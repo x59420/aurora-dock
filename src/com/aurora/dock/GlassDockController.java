@@ -2835,6 +2835,15 @@ final class GlassDockController {
             if (root0 instanceof ViewGroup) {
                 sweepBottomStrip((ViewGroup) root0, h, sw, sh);
             }
+            // 底栏这一条上「还在画东西」的宿主自己的层：整条压掉。
+            //
+            // 用户报的现象很具体：图标和文字跟着底栏的 alpha 一起没了，可那一条的
+            // 底色还在 —— 说明底色不是底栏自己画的，是它底下 / 旁边另一层在画。
+            // 与其逐层猜（各家写法都不一样），干脆把「完全落在底栏这一条里、又不是
+            // 视频层、不是滚动内容」的层全部压掉：这一条只留我们的玻璃。
+            if (DockPrefs.bottomTransparent(h.bar.getContext())) {
+                wipeBand(root0, h, expanded);
+            }
             // 每 2 秒在整棵树上找一遍模糊 / 遮罩类层：频道页换页会换实例，
             // 装上时抓到的那个已经不是画面上那一个了，只扫底栏往上三层够不着。
             if (++h.bandSweeps % 5 == 0 && root0 instanceof ViewGroup) {
@@ -3147,6 +3156,52 @@ final class GlassDockController {
         Glass.log("Dock:导航栏那条上的层 " + v.getClass().getSimpleName()
                 + " " + r.width() + "x" + r.height() + " bottom=" + r.bottom
                 + "/" + sh + (insideScrolling(v) ? " 在滚动容器里" : ""));
+    }
+
+    /**
+     * 把「完全落在底栏这一条里」的宿主层压掉（alpha → 0，登记在 SelfMask，可还原）。
+     *
+     * 为什么按几何而不是按类名：淘宝 / 闲鱼 / 拼多多 / 得物 / 贴吧 的底栏底图，
+     * 有的是底栏容器自己的背景、有的是它 sibling 的一个纯色 View、有的是自绘层。
+     * 按类名认永远会漏，按几何认一条：整块都在底栏这一带 → 它就是底栏的一部分。
+     * 视频层（SurfaceView / TextureView）和滚动内容不碰。
+     */
+    private static void wipeBand(View root, Holder h, Rect band) {
+        if (root == null || h == null || band == null || band.height() <= 0) return;
+        try {
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(root);
+            int budget = 1200;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == h.shield) continue;
+                if (h.layer != null && v == h.layer.view()) continue;  // 整棵子树都是我们的
+                if (v == h.bar) {
+                    // 底栏本身继续走原来的 alpha 遮罩，子节点不用再单独压。
+                    SelfMask.mask(v);
+                    continue;
+                }
+                if (v instanceof android.view.SurfaceView
+                        || v instanceof android.view.TextureView) continue;
+                if (v.getVisibility() != View.VISIBLE) continue;
+                Rect r = windowRect(v);
+                boolean inside = r.width() > 0 && r.height() > 0
+                        && r.top >= band.top - dp(v, 3)
+                        && r.bottom <= band.bottom + dp(v, 6);
+                if (inside && !scrollable(v)
+                        && SelfMask.effectiveAlpha(v) > 0.02f
+                        && (v.getBackground() != null || v.getForeground() != null
+                            || v.getClass() != View.class)) {
+                    SelfMask.mask(v);
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-wipe", "底栏整条压暗出错 " + t);
+        }
     }
 
     /** 包住底栏、而且高度就是底部那一条的容器（一般是底栏外层），它自己带底色就压掉它。 */
@@ -4008,8 +4063,12 @@ final class GlassDockController {
             // 宿主只在那里铺了它的底色 / 窗口底色，采它只会得到一块死色 ——
             // 这就是「怎么调透明度都像没透明」的真正原因。
             // 上方多留一块，玻璃才有真东西可采（模糊 / 折射才有内容可折）。
-            Rect region = new Rect(tabsRect.left - pad, top - pill - pad,
-                    tabsRect.right + pad, top + pill + pad);
+            // 采样区改成**整屏宽**：底栏那一条要整条处理（两侧留白处也是原生底栏，
+            // 只盖中间那一块，旁边就会露出原生底色 —— 用户说的「没消除干净」）。
+            int overlayWidth = iso.view().getWidth();
+            if (overlayWidth <= 0) overlayWidth = baseWidth;
+            Rect region = new Rect(0, top - pill - pad,
+                    overlayWidth, top + pill + pad);
             Rect regionInWindow = new Rect(region);
             regionInWindow.offset(overlayLoc[0], overlayLoc[1]);
 
