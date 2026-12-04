@@ -3258,6 +3258,24 @@ final class GlassDockController {
         DockLayer iso = h.layer;
         if (iso == null) return;
         try {
+            // 虚拟底栏的替身是按装那一刻的窗口尺寸摆的：转屏 / 分屏 / 手势条高度变了
+            // 都要重新贴到最下面，否则玻璃会停在旧位置，露出半截原生底栏。
+            if (h.virtual && h.bar != null) {
+                View decorView = act.getWindow() == null ? null : act.getWindow().getDecorView();
+                if (decorView != null && decorView.getWidth() > 0 && decorView.getHeight() > 0) {
+                    ViewGroup.LayoutParams raw = h.bar.getLayoutParams();
+                    if (raw instanceof FrameLayout.LayoutParams) {
+                        FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) raw;
+                        int wantTop = Math.max(0, decorView.getHeight()
+                                - navigationBarInsetBottom(act) - h.bar.getHeight());
+                        if (flp.topMargin != wantTop || flp.width != decorView.getWidth()) {
+                            flp.topMargin = wantTop;
+                            flp.width = decorView.getWidth();
+                            h.bar.setLayoutParams(flp);
+                        }
+                    }
+                }
+            }
             int night = act.getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK;
             boolean dark = night == Configuration.UI_MODE_NIGHT_YES;

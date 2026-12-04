@@ -86,14 +86,39 @@ final class ComposeProbe {
                     return a.left - b.left;
                 }
             });
+            // 底栏里每一格是同一行、同一条底边的。悬浮按钮（X 那个发帖按钮）
+            // 比底栏高十几 dp，差一点点就会被算成多出来的一格 —— 按 12dp 卡死。
+            float den = act.getResources().getDisplayMetrics().density;
+            int tol = Math.max(1, (int) (12f * den));
+            int baseBottom = keep.get(0).bottom;
+            for (int i = 0; i < keep.size(); i++) baseBottom = Math.max(baseBottom, keep.get(i).bottom);
+            List<Rect> row = new ArrayList<Rect>();
+            for (int i = 0; i < keep.size(); i++) {
+                Rect r = keep.get(i);
+                if (Math.abs(r.bottom - baseBottom) > tol) continue;
+                row.add(r);
+            }
+            if (row.size() < 3 || row.size() > 6) return null;
+            keep = row;
+            // 宽度也得是一个量级（真格子宽度差不多，混进来的圆按钮会明显窄）。
+            int widths = 0;
+            for (int i = 0; i < keep.size(); i++) widths += keep.get(i).width();
+            int median = widths / keep.size();
+            List<Rect> even = new ArrayList<Rect>();
+            for (int i = 0; i < keep.size(); i++) {
+                Rect r = keep.get(i);
+                if (r.width() < median * 0.55f || r.width() > median * 1.9f) continue;
+                even.add(r);
+            }
+            if (even.size() < 3 || even.size() > 6) return null;
+            keep = even;
+
             int top = Integer.MAX_VALUE;
             int bottom = 0;
             int left = Integer.MAX_VALUE;
             int right = 0;
-            int baseBottom = keep.get(0).bottom;
             for (int i = 0; i < keep.size(); i++) {
                 Rect r = keep.get(i);
-                if (Math.abs(r.bottom - baseBottom) > sh * 0.05f) return null;
                 top = Math.min(top, r.top);
                 bottom = Math.max(bottom, r.bottom);
                 left = Math.min(left, r.left);
