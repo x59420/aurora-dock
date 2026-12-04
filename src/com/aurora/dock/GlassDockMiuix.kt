@@ -343,10 +343,12 @@ private fun GeneralCard(state: SettingsModel, log: LogBridge?, dark: Boolean) {
         ArrowPreference(
             startAction = { PrefIcon(Icons.Rounded.SystemUpdate) },
             title = "检测更新",
-            summary = "打开 GitHub 仓库",
+            summary = "打开 GitHub 发行页",
             onClick = {
+                // 以前指向的是已经删掉的 wechat-glass 仓库（点开 404），
+                // 现在直接开到当前仓库的 Releases 页。
                 ctx.startActivity(Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://github.com/x59420/wechat-glass")))
+                    Uri.parse("https://github.com/x59420/aurora-dock/releases")))
             },
         )
 

@@ -2971,7 +2971,9 @@ final class GlassDockController {
     /** 包住底栏、而且高度就是底部那一条的容器（一般是底栏外层），它自己带底色就压掉它。 */
     private static void maskStripAncestors(Holder h, Rect band, int sw, int sh) {
         View cur = h.bar;
-        for (int depth = 0; depth < 4; depth++) {
+        // 往上找 6 层：国内这几个 App 的底栏外面常套两层容器（一层管阴影、一层管背景），
+        // 只找 4 层的话最外面那层底色会留下来，看着就是「原生底栏还在」。
+        for (int depth = 0; depth < 6; depth++) {
             ViewParent p = cur.getParent();
             if (!(p instanceof ViewGroup)) return;
             cur = (View) p;
@@ -3253,7 +3255,77 @@ final class GlassDockController {
     private static ViewGroup findTabLayout(View root) {
         ViewGroup hinted = findByHints(root);
         if (hinted != null) return hinted;
-        return findTabLayoutByShape(root);
+        ViewGroup shaped = findTabLayoutByShape(root);
+        if (shaped != null) return shaped;
+        // 最后一档：不管容器自己多高，只看「里面那一排」。
+        // 国内这几个 App（小红书 / 淘宝 / 拼多多 / 得物 / 贴吧…）的底栏外面常套着一个
+        // 整屏高的 FrameLayout，按「容器要矮」去量永远不合格 —— 这一档直接量子 View
+        // 铺出来的那一排：3~6 个、同一行、等宽、贴着屏幕最下面，就强制接管。
+        return findBarByChildren(root);
+    }
+
+    /**
+     * 强制认底栏：不看外层容器多高，只看「子 View 排出来的那一排」。
+     *
+     * 微信 / QQ 是结构已知的专用识别；其余宿主以前是「容器必须贴底、整宽、够矮」，
+     * 套着一层整屏容器的底栏就永远认不到，用户看到的就是「这个 App 没生效」。
+     * 这里按子项自身的位置算：同一行、3~6 个、总宽够、底边贴屏幕下沿。
+     */
+    private static ViewGroup findBarByChildren(View root) {
+        if (!(root instanceof ViewGroup)) return null;
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add(root);
+        int budget = 6000;
+        ViewGroup best = null;
+        int bestBottom = -1;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (!(v instanceof ViewGroup)) continue;
+            ViewGroup g = (ViewGroup) v;
+            if (g.getVisibility() != View.VISIBLE) continue;
+            if (scrollable(g)) continue;
+            int n = g.getChildCount();
+            if (n >= 3 && n <= 6) {
+                int[] loc = new int[2];
+                g.getLocationInWindow(loc);
+                int sw = root.getWidth();
+                int sh = root.getHeight();
+                int top = Integer.MAX_VALUE;
+                int bottom = Integer.MIN_VALUE;
+                int left = Integer.MAX_VALUE;
+                int right = Integer.MIN_VALUE;
+                int valid = 0;
+                for (int i = 0; i < n; i++) {
+                    View c = g.getChildAt(i);
+                    if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                    if (c.getWidth() <= 0 || c.getHeight() <= 0) continue;
+                    int ct = loc[1] + c.getTop();
+                    int cb = ct + c.getHeight();
+                    if (ct < top) top = ct;
+                    if (cb > bottom) bottom = cb;
+                    int cl = loc[0] + c.getLeft();
+                    if (cl < left) left = cl;
+                    if (cl + c.getWidth() > right) right = cl + c.getWidth();
+                    valid++;
+                }
+                boolean ok = valid >= 3 && sw > 0 && sh > 0
+                        && right - left >= sw * 0.4f
+                        && bottom - top >= dp(g, 28)
+                        && bottom - top <= dp(g, 110)
+                        && bottom >= sh * 0.82f
+                        && left >= -sw * 0.05f && right <= sw * 1.05f;
+                if (ok && bottom > bestBottom) {
+                    bestBottom = bottom;
+                    best = g;
+                }
+            }
+            for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+        }
+        if (best != null) {
+            Glass.log("Dock:强制接管底栏（按子项排布认出 " + best.getClass().getSimpleName()
+                    + " " + best.getWidth() + "x" + best.getHeight() + "）");
+        }
+        return best;
     }
 
     /**
