@@ -1290,6 +1290,10 @@ final class QqDockController {
             // 底栏自己还是最上层，barSpotHits 那五个点永远命中的是底栏，判不出来。
             // 这条改从内容区取点，谁盖在内容上就是谁。
             if (!drawer && contentOverlay(decor, h)) drawer = true;
+            // 头像侧栏还有第三种挂法：不在内容容器里，而是直接挂在窗口下（和内容容器平级）。
+            // 上面那条只看内容容器内部，这种就永远看不见 —— 用户报的「点头像 / 列表右滑
+            // 那个界面 Dock 还是不收」多半就是这一种。这里改成看「窗口下最上层的那一页」。
+            if (!drawer && topLayerCover(decor, h)) drawer = true;
             // 聊天页输入框是强信号：一出现就当轮收，不再等 600ms 的三轮去抖
             // （用户报的「进聊天/群聊 Dock 收得不及时」就是这三轮 + 隔轮采样的叠加）。
             boolean chat = !drawer && hasChatInput(decor, h);
@@ -1566,6 +1570,76 @@ final class QqDockController {
      * 这里改从内容区取点（屏幕上方三分处、45% 宽），爬到「内容容器下面那一层」再量尺寸：
      * 盖上来的是整页（够宽够高）就认。首页自己的内容层在装上那一刻记进基线，不计。
      */
+    /**
+     * 「窗口下最上面那一层」被一整页占着。
+     *
+     * 头像侧栏 / 个人中心在 QQ 里有三种挂法：
+     *   1. 独立窗口（PopupWindow / Dialog）→ 弹层钩子记账，已经能收；
+     *   2. 内容容器里的一个子层 → contentOverlay 能认；
+     *   3. 直接挂在窗口下、和内容容器平级 → 前两条都看不见。
+     *
+     * 第 3 种就是「点了头像、或者消息列表右滑，那个界面出来了 Dock 却还在」。
+     * 这里不看类名、也不看基线，只问一件事：内容区那一片最上面那一层是谁，
+     * 它是不是一整页、并且不含底栏（含底栏的就是首页自己）。
+     */
+    private static boolean topLayerCover(View decor, Holder h) {
+        if (!(decor instanceof ViewGroup) || h == null) return false;
+        try {
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            float[] xs = { 0.16f, 0.38f, 0.60f };
+            float[] ys = { 0.20f, 0.45f, 0.70f };
+            int hits = 0;
+            String name = "";
+            for (int i = 0; i < xs.length; i++) {
+                for (int j = 0; j < ys.length; j++) {
+                    View layer = topLayer(decor, Math.max(1, (int) (sw * xs[i])),
+                            Math.max(1, (int) (sh * ys[j])), h);
+                    if (layer == null) continue;
+                    if (inBaseline(h, layer)) continue;
+                    if (SelfMask.masked(layer)) continue;
+                    if (SelfMask.effectiveAlpha(layer) < 0.3f) continue;
+                    Rect r = rectIn(layer, decor);
+                    if (r.width() < sw * 0.45f || r.height() < sh * 0.45f) continue;
+                    hits++;
+                    if (name.isEmpty()) name = layer.getClass().getSimpleName();
+                }
+            }
+            if (hits >= 6) {
+                h.lastWhy = "整页盖在内容上（" + name + "）";
+                return true;
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("qq-toplayer", "QQ:整页判据出错 " + t);
+        }
+        return false;
+    }
+
+    /** 命中点往上爬到「比首页那一层再下一层」：也就是真正盖在内容上的那一层。 */
+    private static View topLayer(View decor, int x, int y, Holder h) {
+        View hit = topAt(decor, x, y, h);
+        if (hit == null) return null;
+        if (h != null && h.bar != null && inside(hit, h.bar)) return null;
+        View best = hit;
+        View cur = hit;
+        ViewParent p = cur.getParent();
+        int guard = 0;
+        while (p instanceof View && guard++ < 40) {
+            View parent = (View) p;
+            if (parent == decor) break;
+            // 再往上就是「含底栏的首页那一层」了：停在这里，盖着它的这一层才是"一页"。
+            if (h != null && h.bar != null && inside(h.bar, parent)) break;
+            best = parent;
+            cur = parent;
+            p = parent.getParent();
+        }
+        if (best == hit && cur == hit && h != null && h.bar != null && inside(h.bar, best)) {
+            return null;
+        }
+        return best;
+    }
+
     private static boolean contentOverlay(View decor, Holder h) {
         int hits = contentOverlayHits(decor, h);
         if (hits < 0) return false;
@@ -1614,8 +1688,7 @@ final class QqDockController {
     }
 
     /** 命中的 View 往上爬到「内容容器下面那一层」：这一层才是"一页"。 */
-    private static View pageInContent(View hit, Holder h) {
-        if (hit == null || h == null || h.content == null) return null;
+    private static View pageInContent(View hit, Holder h) {        if (hit == null || h == null || h.content == null) return null;
         if (hit != h.content && !inside(hit, h.content)) return null;
         View best = null;
         View cur = hit;
@@ -1822,7 +1895,9 @@ final class QqDockController {
                 }
                 String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
                 boolean hint = cn.contains("drawer") || cn.contains("settingme")
-                        || cn.contains("sidebar") || cn.contains("slidepanel");
+                        || cn.contains("sidebar") || cn.contains("slidepanel")
+                        || cn.contains("slidingmenu") || cn.contains("sideslip")
+                        || cn.contains("leftpanel") || cn.contains("personalcenter");
                 if (hint && v.getVisibility() == View.VISIBLE) {
                     Rect r = rectIn(v, decor);
                     // 上一版只看类名 + 尺寸 + alpha：QQ 首页那个侧栏容器在树里是常驻的，

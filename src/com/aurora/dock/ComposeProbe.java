@@ -32,6 +32,9 @@ final class ComposeProbe {
         /** 底栏在窗口坐标里的上下边。 */
         int barTop;
         int barBottom;
+        /** 原生那一排格子的左右边界：玻璃按它对齐，才能和原生一样长。 */
+        int barLeft;
+        int barRight;
     }
 
     private ComposeProbe() {
@@ -131,6 +134,8 @@ final class ComposeProbe {
             out.count = keep.size();
             out.barTop = top;
             out.barBottom = bottom;
+            out.barLeft = left;
+            out.barRight = right;
             return out;
         } catch (Throwable t) {
             return null;

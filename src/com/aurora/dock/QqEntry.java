@@ -407,7 +407,9 @@ public final class QqEntry {
                             String cn = cls.getName().toLowerCase(java.util.Locale.ROOT);
                             cached = cn.contains("settingme") || cn.contains("drawer")
                                     || cn.contains("sidebar") || cn.contains("slidepanel")
-                                    || cn.contains("slidingmenu") || cn.contains("sidepanel");
+                                    || cn.contains("slidingmenu") || cn.contains("sidepanel")
+                                    || cn.contains("sideslip") || cn.contains("leftpanel")
+                                    || cn.contains("personalcenter");
                             synchronized (COVER_CLASS) { COVER_CLASS.put(cls, cached); }
                         }
                         if (!cached) return;

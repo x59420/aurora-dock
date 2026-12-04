@@ -556,6 +556,10 @@ final class WxDockController {
 
     static void onAnyPause(Activity act) {
         if (act == null) return;
+        // 聊天页 / 二级页正在退场：这一刻就把首页的玻璃摆回去。
+        // 等首页 onResume + 下一轮 200ms 轮询才显示，用户看到的就是"返回列表慢一拍"；
+        // 实际上首页的窗口一直活着，提前摆好完全看不见，退场一结束它就是现成的一帧。
+        if (!isHost(act) && act.isFinishing()) showHostAfterLeave(act);
         // 故意不清空 TOP：清空之后「有没有别的页面压在上面」就变成未知，
         // 轮询里会被判成"没人盖住"而把 Dock 又显示出来。保留最后一个前台页面更安全。
         //
@@ -568,6 +572,7 @@ final class WxDockController {
     /** 页面要走了（onPause / onStop），立刻收起，不等轮询。 */
     static void onAnyStop(Activity act) {
         if (act == null) return;
+        if (!isHost(act) && act.isFinishing()) showHostAfterLeave(act);
         // 同上：切后台不主动收，回来就不用重建；被别的页面盖住的那次收起交给 resume / focus。
         if (NON_HOST && isHost(act)) hideNow(act);
     }
@@ -1109,7 +1114,11 @@ final class WxDockController {
                         SUB_PAGE = false;
                         NON_HOST = false;
                     }
-                    boolean strongBlocked = chatOpen || otherOnTop
+                    // 添加朋友 / 扫一扫 / 手机联系人这些页：只要认出来就当轮拦，
+                    // 不再走「连续两轮（400ms）才认」的软判据 —— 那 400ms 就是用户看到的
+                    // 「添加朋友页上 Dock 先冒出来、再收下去」。
+                    boolean hardSub = knownSubNow;
+                    boolean strongBlocked = chatOpen || otherOnTop || hardSub
                             || (top != null && isBlockedPage(top));
                     // SUB_PAGE 是「按标题 / 树形状推断出来的二级页」，判错一帧就会把 Dock
                     // 打掉再长回来 —— 用户看到的就是「从某些界面返回时闪一下」。
@@ -1659,8 +1668,12 @@ final class WxDockController {
                             } else if (!open && was) {
                                 synchronized (PANEL_COVERED) { PANEL_COVERED.put(act, Boolean.FALSE); }
                                 setCovered(act, false);
-                                kickShow(act, 40L);
-                                Glass.log("底栏:「＋」面板关闭，Dock 放回");
+                                // 以前这里是 40ms 后立刻摆出来：面板里点的如果是「添加朋友」，
+                                // 那一页还在渲染，Dock 就先冒出来、下一轮再收 —— 用户看到的就是
+                                // 「添加朋友那儿还是会出现 Dock 再隐藏」。改成先静默一小会儿，
+                                // 让目标页面把标题渲染出来，再交给轮询按真实页面判断。
+                                lockShow(act, 450L);
+                                Glass.log("底栏:「＋」面板关闭，等页面稳定再判断");
                             }
                         } catch (Throwable ignored) {
                         }
@@ -1978,6 +1991,17 @@ final class WxDockController {
     static void showNow(Activity act) {
         if (act == null) return;
         if (!homeReadyNow(act)) return;
+        showNowSoft(act);
+    }
+
+    /**
+     * 「先把玻璃摆回去」的软版本：不看系统记的前台是谁。
+     *
+     * 用在「聊天页已经在退场」这一刻 —— 此时 resumedActivity() 还是聊天页，
+     * 严格判据必然不过，白等一下轮轮询。真正的拦人判据（「＋」面板、添加朋友页）
+     * 照样生效。
+     */
+    private static void showNowSoft(Activity act) {
         DockLayer iso;
         synchronized (OVERLAYS) { iso = OVERLAYS.get(act); }
         if (iso == null) return;
@@ -2005,6 +2029,50 @@ final class WxDockController {
         } catch (Throwable ignored) {
         }
     }
+
+    /** 宿主的一个页面正在退场（聊天 / 二级页）：把还活着的首页玻璃先摆回去。 */
+    private static void showHostAfterLeave(Activity leaving) {
+        List<Activity> hosts;
+        synchronized (OVERLAYS) {
+            hosts = new ArrayList<Activity>(OVERLAYS.keySet());
+        }
+        for (int i = 0; i < hosts.size(); i++) {
+            final Activity host = hosts.get(i);
+            if (host == null || host == leaving) continue;
+            if (!isHost(host) || host.isFinishing() || host.isDestroyed()) continue;
+            View decor = safeDecor(host);
+            if (decor == null) continue;
+            // 面板 / 添加朋友页还在屏上：这时候不能摆。
+            if (isPlusPanel(decor) || isAddFriendPage(decor)) continue;
+            boolean covered;
+            synchronized (COVERED) {
+                Boolean flag = COVERED.get(host);
+                covered = flag != null && flag;
+            }
+            if (covered) continue;
+            NON_HOST = false;
+            stopSuppressGuard();
+            SUB_PAGE = false;
+            SUB_HITS = 0;
+            synchronized (RETURN_AT) { RETURN_AT.put(host, SystemClock.uptimeMillis()); }
+            if (!isVisibleNow(host)) {
+                showNowSoft(host);
+                Glass.log("底栏:上一页退场，Dock 提前摆回（不等轮询）");
+            }
+        }
+    }
+
+    private static boolean isVisibleNow(Activity act) {
+        DockLayer iso;
+        synchronized (OVERLAYS) { iso = OVERLAYS.get(act); }
+        if (iso == null) return false;
+        try {
+            return iso.view().getVisibility() == View.VISIBLE && iso.view().getAlpha() > 0.5f;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
 
     /** delay 毫秒后再确认一次首页在前台就显示；用来兜转场里那一两帧。 */
     private static void kickShow(final Activity act, long delay) {

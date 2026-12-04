@@ -88,6 +88,15 @@ final class GlassDockController {
     /** 已经挂过「底栏晚到」监听 / 上次扫描时间的页面。 */
     private static final WeakHashMap<Activity, Boolean> DISCOVER = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Long> LAST_SCAN = new WeakHashMap<>();
+    /**
+     * 每个宿主只让「主页面」挂 Dock。
+     *
+     * 之前是「哪个 Activity 认得出底栏就在哪个页面装」——YouTube 点「创作」会开一个新
+     * Activity，那个页面底部本身也有一排等宽可点的格子，于是被当成底栏接管，整条 Dock
+     * 跟着跑到创作页上。同一个 App 只允许一个页面挂 Dock，第二个页面一律不接。
+     */
+    private static final WeakHashMap<String, java.lang.ref.WeakReference<Activity>> HOME =
+            new WeakHashMap<>();
 
     static final class Holder {
         /** 宿主会重建底栏节点：换节点时在线换掉，不拆整个 Dock（拆了就有几百毫秒空窗）。 */
@@ -211,6 +220,14 @@ final class GlassDockController {
         String[] virtualLabels;
         /** 用户在玻璃上点过哪一格：Compose 那边读不到选中态，先按最近一次点击算。 */
         int virtualSelected;
+        /** 原生那一排在窗口里的左右边界：玻璃按它对齐，别整屏铺开（太长了）。 */
+        int virtualLeft;
+        int virtualRight;
+        /** 宿主当前是不是深色（按它自己的底色算，不只看系统）。 */
+        boolean dark;
+        long darkAt;
+        /** 「底栏被整屏页面盖住」连续命中的轮数（YouTube 首页点开 Shorts 就是这种）。 */
+        int coverStreak;
 
         Holder(ViewGroup bar) {
             this.bar = bar;
@@ -220,6 +237,142 @@ final class GlassDockController {
     private GlassDockController() {
     }
 
+    /** 这一页能不能挂 Dock：同包已经有活着的「主页面」时，别的页面一律不接。 */
+    private static boolean isHomeFor(Activity act) {
+        try {
+            String pkg = act.getPackageName();
+            synchronized (HOME) {
+                java.lang.ref.WeakReference<Activity> ref = HOME.get(pkg);
+                Activity home = ref == null ? null : ref.get();
+                if (home == null || home == act) return true;
+                if (home.isFinishing() || home.isDestroyed()) {
+                    HOME.remove(pkg);
+                    return true;
+                }
+                return false;
+            }
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private static void markHome(Activity act) {
+        if (act == null) return;
+        try {
+            String pkg = act.getPackageName();
+            synchronized (HOME) {
+                java.lang.ref.WeakReference<Activity> ref = HOME.get(pkg);
+                Activity home = ref == null ? null : ref.get();
+                if (home != null && home != act && !home.isFinishing() && !home.isDestroyed()) {
+                    return;
+                }
+                HOME.put(pkg, new java.lang.ref.WeakReference<Activity>(act));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void clearHome(Activity act) {
+        if (act == null) return;
+        try {
+            String pkg = act.getPackageName();
+            synchronized (HOME) {
+                java.lang.ref.WeakReference<Activity> ref = HOME.get(pkg);
+                if (ref != null && ref.get() == act) HOME.remove(pkg);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 宿主此刻是不是深色。
+     *
+     * 不能只看 Configuration.uiMode —— 那反映的是**系统**深浅色。YouTube / X / Spotify
+     * 都能在 App 里单独切主题（跟随系统 / 浅色 / 深色），用户在 App 里切成深色、系统还是
+     * 浅色时，旧判据就一直给浅色，玻璃跟 App 对不上。这里改按宿主自己的底色算：
+     * 底栏 → 内容容器 → 采样画面，三层里第一个拿到不透明底色的说了算。
+     */
+    private static boolean hostDark(Activity act, Holder h) {
+        long now = SystemClock.uptimeMillis();
+        if (h.darkAt != 0L && now - h.darkAt < 700L) return h.dark;
+        boolean dark;
+        try {
+            Integer solid = solidBg(h == null ? null : h.bar);
+            if (solid == null) solid = solidBg(h == null ? null : h.content);
+            if (solid != null) {
+                dark = luma(solid) < 0.5f;
+            } else {
+                Boolean fromFrame = frameDark(h);
+                if (fromFrame != null) {
+                    dark = fromFrame;
+                } else {
+                    int night = act.getResources().getConfiguration().uiMode
+                            & Configuration.UI_MODE_NIGHT_MASK;
+                    dark = night == Configuration.UI_MODE_NIGHT_YES;
+                }
+            }
+        } catch (Throwable t) {
+            dark = false;
+        }
+        if (h != null) {
+            if (h.dark != dark) h.lastSig = "";
+            h.dark = dark;
+            h.darkAt = now;
+        }
+        return dark;
+    }
+
+    /** 这一层（或往上三层）有没有一块不透明的纯色底。 */
+    private static Integer solidBg(View v) {
+        try {
+            View cur = v;
+            for (int i = 0; i < 4 && cur != null; i++) {
+                android.graphics.drawable.Drawable d = cur.getBackground();
+                if (d instanceof android.graphics.drawable.ColorDrawable) {
+                    int c = ((android.graphics.drawable.ColorDrawable) d).getColor();
+                    if (android.graphics.Color.alpha(c) >= 200) return c;
+                }
+                ViewParent p = cur.getParent();
+                cur = p instanceof View ? (View) p : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** 采样画面整体是亮还是暗（底色拿不到时的兜底）。 */
+    private static Boolean frameDark(Holder h) {
+        if (h == null || h.backdrop == null) return null;
+        try {
+            Bitmap b = h.backdrop.bitmap();
+            if (b == null || b.isRecycled() || b.getWidth() <= 0 || b.getHeight() <= 0) return null;
+            int w = b.getWidth();
+            int ht = b.getHeight();
+            long sum = 0L;
+            int n = 0;
+            for (int i = 1; i <= 5; i++) {
+                for (int j = 1; j <= 5; j++) {
+                    int px = b.getPixel(Math.min(w - 1, w * i / 6), Math.min(ht - 1, ht * j / 6));
+                    sum += (long) (luma(px) * 1000f);
+                    n++;
+                }
+            }
+            if (n == 0) return null;
+            float avg = (sum / (float) n) / 1000f;
+            // 灰区（0.42~0.58）不表态，保持上一次的判断，避免视频画面一亮一暗就翻。
+            if (avg < 0.42f) return Boolean.TRUE;
+            if (avg > 0.58f) return Boolean.FALSE;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static float luma(int color) {
+        return (0.2126f * android.graphics.Color.red(color)
+                + 0.7152f * android.graphics.Color.green(color)
+                + 0.0722f * android.graphics.Color.blue(color)) / 255f;
+    }
+
     // ------------------------------------------------------------ 生命周期
 
     /** 页面回到前台：已经有玻璃就只显示，没有就重新装。 */
@@ -227,6 +380,13 @@ final class GlassDockController {
         if (act == null) return;
         if (!DockPrefs.enabled(act) || !DockPrefs.hostEnabled(act, act.getPackageName())) {
             detach(act);
+            return;
+        }
+        // 同一个 App 已经在别的页面挂了 Dock：这一页是后开的二级页，不接管。
+        if (!isHomeFor(act)) {
+            Holder other;
+            synchronized (ALL) { other = ALL.get(act); }
+            if (other != null) detach(act);
             return;
         }
         Glass.setVerbose(DockPrefs.logEnabled(act));
@@ -640,6 +800,7 @@ final class GlassDockController {
         } catch (Throwable ignored) {
         }
         Glass.log("Dock:玻璃层已拆除");
+        clearHome(act);
     }
 
     /** 设置页改了开关：关掉的那个进程立刻复原。 */
@@ -978,6 +1139,7 @@ final class GlassDockController {
         MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("Dock:Dock 已挂上（" + describe(bar) + "）");
+        markHome(act);
         return true;
     }
 
@@ -1121,6 +1283,10 @@ final class GlassDockController {
             }
             h.virtualLabels = labels;
             h.virtualSelected = 0;
+            if (probe != null) {
+                h.virtualLeft = probe.barLeft;
+                h.virtualRight = probe.barRight;
+            }
             h.content = content;
             h.lastAttachAt = SystemClock.uptimeMillis();
             h.hitReliable = true;
@@ -1263,6 +1429,7 @@ final class GlassDockController {
             Glass.log("Dock:Dock 已挂上（虚拟底栏 " + h.virtualCount + " 格"
                     + (probe != null ? "，按 Compose 语义树定位" : "，按宿主默认格数")
                     + " · " + barTop + "-" + barBottom + "）");
+            markHome(act);
             return true;
         } catch (Throwable t) {
             Glass.warnOnce("dock-virtual", "Dock:虚拟底栏挂载失败 " + t);
@@ -1324,6 +1491,32 @@ final class GlassDockController {
                         + " → " + latest.getClass().getSimpleName() + "），在线接管");
                 retarget(act, h, latest);
                 return;
+            }
+        }
+
+        // 虚拟底栏：格数 / 左右边界一开始可能没读到（Compose 语义树要等首屏组合完）。
+        // 没读到就前 60 秒每 2 秒补探一次；读到了就 10 秒才校一次（遍历语义树不便宜）。
+        if (h.virtual && decorV instanceof ViewGroup) {
+            boolean missing = h.virtualRight <= h.virtualLeft;
+            boolean due = missing ? (h.tick < 300 && h.tick % 10 == 0) : (h.tick % 50 == 0);
+            if (due) {
+                ComposeProbe.Result late = null;
+                try {
+                    late = ComposeProbe.probe(act, (View) decorV);
+                } catch (Throwable ignored) {
+                }
+                if (late != null && late.barRight > late.barLeft) {
+                    boolean changed = late.count != h.virtualCount
+                            || late.barLeft != h.virtualLeft || late.barRight != h.virtualRight;
+                    h.virtualCount = Math.max(3, late.count);
+                    h.virtualLeft = late.barLeft;
+                    h.virtualRight = late.barRight;
+                    if (changed) {
+                        h.lastSig = "";
+                        Glass.log("Dock:虚拟底栏重新对齐（" + h.virtualCount + " 格 · "
+                                + late.barLeft + "-" + late.barRight + "）");
+                    }
+                }
             }
         }
 
@@ -1606,9 +1799,64 @@ final class GlassDockController {
             h.lastWhy = "上面压了另一页（" + top.getClass().getSimpleName() + "）";
             return false;
         }
+        // ③ 同一个页面里换成了整屏内容：YouTube 从首页点开 Shorts 就是这种 ——
+        //    底栏节点还在、位置也没变，但整屏播放器压在它上面，底栏那一条已经不是底栏的了。
+        //
+        //    这条只认「盖上来的是整屏层（宽过半、高过七成）」，所以 Instagram 的搜索页、
+        //    Play / X 的搜索框这些带着底栏的页面不会误判 —— 它们的底栏还在最上面。
+        if (barCoveredByFullPage(decor, h)) return false;
         h.deepHide = false;
         h.hardHide = false;
         return true;
+    }
+
+    /**
+     * 底栏那一条是不是被一整页盖住了（不认类名、不看基线）。
+     *
+     * 和 QQ 那套的区别：这里**不排除基线层**。因为正常带底栏的页面上，底栏永远是
+     * 那一条最上面的东西，一个采样点都盖不到；只有真的换成了整屏内容（Shorts、播放器、
+     * 全屏图片）才会盖到，而且盖它的那一层一定是整屏。所以基线在这里反而是干扰项。
+     */
+    private static boolean barCoveredByFullPage(View decor, Holder h) {
+        if (decor == null || h == null || h.bar == null || h.virtual) {
+            if (h != null) h.coverStreak = 0;
+            return false;
+        }
+        try {
+            Rect br = rectIn(h.bar, decor);
+            if (br.width() <= 0 || br.height() <= 0) return false;
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            int y = br.centerY();
+            float[] ratios = { 0.08f, 0.30f, 0.50f, 0.70f, 0.92f };
+            int hits = 0;
+            String name = "";
+            for (int i = 0; i < ratios.length; i++) {
+                int x = br.left + (int) (br.width() * ratios[i]);
+                View hit = topAt(decor, x, y, h);
+                if (hit == null || inside(hit, h.bar)) continue;
+                View page = pageLayerFrom(hit, h);
+                if (page == null || SelfMask.masked(page)) continue;
+                if (SelfMask.effectiveAlpha(page) < 0.5f) continue;
+                Rect r = rectIn(page, decor);
+                if (r.width() < sw * 0.5f || r.height() < sh * 0.7f) continue;
+                hits++;
+                if (name.isEmpty()) name = page.getClass().getSimpleName();
+            }
+            if (hits < 4) {
+                h.coverStreak = 0;
+                return false;
+            }
+            // 连续两轮（≈400ms）才认：转场那一下子不算。
+            if (++h.coverStreak < 2) return false;
+            h.lastWhy = "底栏被整屏页面盖住（" + name + " " + hits + "/5）";
+            h.hardHide = true;
+            h.deepHide = true;
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** 底栏本身还在不在、位置对不对（和页面无关的"硬件判据"）。 */
@@ -3277,9 +3525,8 @@ final class GlassDockController {
                     }
                 }
             }
-            int night = act.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK;
-            boolean dark = night == Configuration.UI_MODE_NIGHT_YES;
+            // 深浅色按宿主自己的底色算（YouTube 这类 App 内可单独切主题，系统 uiMode 不作数）。
+            boolean dark = hostDark(act, h);
             iso.setAppearance(100, false, dark ? 2 : 1);
 
             int[] overlayLoc = new int[2];
@@ -3311,9 +3558,26 @@ final class GlassDockController {
             int available = baseWidth - edge * 2;
             if (available <= 0) return;
             int desired = tabWidth * count + (int) (8f * density);
-            // 和微信同一套算法：胶囊占满「屏宽 - 左右留白」，格子在里面均分。
-            int tabsWidth = Math.min(available, Math.max(desired, available));
-            int left = edge + Math.max(0, (available - tabsWidth) / 2);
+            int tabsWidth;
+            int left;
+            if (h.virtual && h.virtualRight > h.virtualLeft) {
+                // Compose 宿主：按原生那一排格子的实际左右边界定长度。
+                // 以前一律铺满整屏，X / Spotify 这种居中窄条的底栏就成了"一条特别长的玻璃"。
+                int padV = (int) (10f * density);
+                int l = Math.max(0, h.virtualLeft - padV);
+                int r = Math.min(baseWidth, h.virtualRight + padV);
+                if (r - l < (int) (120f * density)) {
+                    int mid = (l + r) / 2;
+                    l = Math.max(0, mid - (int) (90f * density));
+                    r = Math.min(baseWidth, l + (int) (180f * density));
+                }
+                tabsWidth = Math.max(1, r - l);
+                left = l;
+            } else {
+                // 和微信同一套算法：胶囊占满「屏宽 - 左右留白」，格子在里面均分。
+                tabsWidth = Math.min(available, Math.max(desired, available));
+                left = edge + Math.max(0, (available - tabsWidth) / 2);
+            }
             int top = bandTop + barH - gapPx - pill;
 
             // 以窗口可见区域底边为准，bottomGap 才真正生效。
@@ -3426,19 +3690,27 @@ final class GlassDockController {
                     for (int i = 0; i < count; i++) labels[i] = showLabels ? fallbackLabel(i) : "";
                 }
             }
-            if (h.icons == null || h.icons.length != count || sig != h.tabsSig) {
+            boolean needIcons = h.icons == null || sig != h.tabsSig
+                    || (!h.virtual && h.icons.length != count);
+            if (needIcons) {
                 float d = act.getResources().getDisplayMetrics().density;
-                Bitmap[] icons = new Bitmap[count];
-                for (int i = 0; i < count; i++) {
-                    // 图标按格子自己的名字认语义：QQ 的四个 tab 是 消息/频道/联系人/动态，
-                    // 死按下标画会把频道和联系人画反（上一版就是这么反的）。
-                    // 名字认不出来才退回这个版本的固定顺序。
-                    // 图标直接用宿主自己那一格画出来的位图：各个 App 的图标各不相同，
-                    // 模块自己再画一套既对不上也会过时。
-                    Bitmap mine = real && i < h.tabs.size() ? bitmapOf(h.tabs.get(i)) : null;
-                    icons[i] = mine;
+                if (h.virtual) {
+                    // Compose 宿主读不到真实图标。传一个空表 = 「一格图标都别画」，
+                    // 渲染层只在有真实图标时才画图，否则只显示文字（不再画那套通用线稿）。
+                    h.icons = new Bitmap[0];
+                } else {
+                    Bitmap[] icons = new Bitmap[count];
+                    for (int i = 0; i < count; i++) {
+                        // 图标按格子自己的名字认语义：QQ 的四个 tab 是 消息/频道/联系人/动态，
+                        // 死按下标画会把频道和联系人画反（上一版就是这么反的）。
+                        // 名字认不出来才退回这个版本的固定顺序。
+                        // 图标直接用宿主自己那一格画出来的位图：各个 App 的图标各不相同，
+                        // 模块自己再画一套既对不上也会过时。
+                        Bitmap mine = real && i < h.tabs.size() ? bitmapOf(h.tabs.get(i)) : null;
+                        icons[i] = mine;
+                    }
+                    h.icons = icons;
                 }
-                h.icons = icons;
                 h.tabsSig = sig;
             }
             iso.setTabs(labels, h.icons, Math.max(0, selected));

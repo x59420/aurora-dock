@@ -450,7 +450,10 @@ fun FloatingBottomBar(
                 LocalFloatingBottomBarTabScale provides {
                     lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
                 },
-                LocalContentColor provides accentColor,
+                // 这一层是「按住拖动时拎起来的那颗」取样用的底图，之前把它刷成了主题色
+                // （Miuix 的 primary，蓝的），于是长按拖动时图标和文字会突然变成蓝色。
+                // 宿主原生是「选中一颗亮色、其余跟随玻璃内容色」，这里必须和主层用同一套色。
+                LocalContentColor provides tabContentColor,
             ) {
                 Row(
                     Modifier

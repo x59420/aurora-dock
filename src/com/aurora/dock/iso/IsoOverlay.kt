@@ -588,15 +588,21 @@ private fun GlassSurface(
                             val isSelected = index == selectedIndex
                             val ink = if (accent != 0 && isSelected) Color(accent)
                                       else LocalContentColor.current
-                            if (nativeIcon != null) {
-                                androidx.compose.foundation.Image(
-                                    bitmap = nativeIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
-                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink)
-                                )
-                            } else {
-                                LineTabIcon(index = index, color = ink)
+                            // icons 为空 = 这个宿主一个真实图标都没取到（Compose 宿主就是这样）：
+                            // 干脆不画图标，只留文字。以前这里会退回一套通用线稿图标 ——
+                            // 在 Play / X / Threads / GitHub / Spotify 上跟原生完全对不上，
+                            // 用户看到的就是「tab 图标都不对」。
+                            if (icons.isNotEmpty()) {
+                                if (nativeIcon != null) {
+                                    androidx.compose.foundation.Image(
+                                        bitmap = nativeIcon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink)
+                                    )
+                                } else {
+                                    LineTabIcon(index = index, color = ink)
+                                }
                             }
                             // 关掉文字标签时不再塞一个空 Text —— 空 Text 照样占 14sp 的行高，
                             // 图标会被顶在上面。没有这个兄弟节点，Column 自然把图标居中。
