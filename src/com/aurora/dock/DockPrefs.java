@@ -17,8 +17,8 @@ final class DockPrefs {
     private static final String KEY_ENABLED = "enabled";
     private static final String KEY_HEIGHT = "dock_height_dp";
     private static final String KEY_TAB_WIDTH = "tab_width_dp";
-    private static final String KEY_SIDE_MARGIN = "side_margin_dp";
-    private static final String KEY_BOTTOM_GAP = "bottom_gap_dp";
+    private static final String KEY_SIDE_MARGIN = "side_margin_dp_v2";
+    private static final String KEY_BOTTOM_GAP = "bottom_gap_dp_v2";
     private static final String KEY_SHOW_PLUS = "show_plus";
     private static final String KEY_SHOW_LABELS = "show_labels";
     private static final String KEY_ENTRY_OFFSET = "entry_top_offset_dp";
@@ -59,8 +59,8 @@ final class DockPrefs {
     /** 默认值就是 0.4.x 一直在用的那套参数：64dp 高、单格 76dp、左右各 24dp、离底 8dp。 */
     static final int DEF_HEIGHT = 64;
     static final int DEF_TAB_WIDTH = 76;
-    static final int DEF_SIDE_MARGIN = 40;
-    static final int DEF_BOTTOM_GAP = 8;
+    static final int DEF_SIDE_MARGIN = 12;
+    static final int DEF_BOTTOM_GAP = 2;
 
     static final int MIN_HEIGHT = 52;
     static final int MAX_HEIGHT = 88;

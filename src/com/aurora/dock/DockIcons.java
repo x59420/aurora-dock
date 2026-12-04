@@ -62,7 +62,9 @@ final class DockIcons {
         if (s.isEmpty()) return -1;
 
         if (s.contains("购物车") || s.contains("购物袋") || s.contains("商城")
-                || s.contains("超市") || s.contains("买菜") || s.contains("百亿")) return CART;
+                || s.contains("超市") || s.contains("买菜") || s.contains("百亿")
+                // 小红书那个就是光秃秃的「购物」两个字；写死成购物车/购物袋会漏。
+                || s.contains("购物")) return CART;
         if (s.contains("领券") || s.contains("优惠") || s.contains("卡券")
                 || s.contains("权益") || s.contains("券")) return TICKET;
         if (s.contains("个人中心") || s.contains("我的") || s.contains("我的淘宝")

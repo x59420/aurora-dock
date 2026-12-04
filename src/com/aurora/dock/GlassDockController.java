@@ -3887,10 +3887,10 @@ final class GlassDockController {
             int count = tabCountOf(h);
             // 虚拟底栏（Compose 宿主）必须整条铺满：原生底栏压不掉，只能靠玻璃整块盖住它，
             // 留了边距就会露出原生那一排图标。高度直接取原生底栏的高度，位置也贴死。
-            int edge = h.virtual ? 0 : (int) (Math.min(12, DockPrefs.sideMarginDp(act)) * density);
+            int edge = h.virtual ? 0 : (int) (DockPrefs.sideMarginDp(act) * density);
             int pill = h.virtual ? barH : (int) (DockPrefs.heightDp(act) * density);
             int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
-            int gapPx = h.virtual ? 0 : (int) (Math.min(2, DockPrefs.bottomGapDp(act)) * density);
+            int gapPx = h.virtual ? 0 : (int) (DockPrefs.bottomGapDp(act) * density);
 
             // 玻璃要盖住整条底栏，而不是只在中间悬一块。
             // 以前留白 40dp、高度 64dp，而原生底栏一般有 80~92dp：左右和下面三边都露着
