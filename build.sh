@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# glassdock-more 构建脚本：Compose/Kotlin + Java 的 LSPosed 模块。
+# wxglass 构建脚本：Compose/Kotlin + Java 的 LSPosed 模块。
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
@@ -11,7 +11,7 @@ if [ ! -f libs/api-82.jar ]; then
   curl -fsSL -o libs/api-82.jar https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar
 fi
 
-export WXGLASS_KEYSTORE_PASSWORD="${WXGLASS_KEYSTORE_PASSWORD:-wxglass2024}"
+export AURORA_KEYSTORE_PASSWORD="${AURORA_KEYSTORE_PASSWORD:-wxglass2024}"
 GRADLE_BIN="${GRADLE_BIN:-gradle}"
 
 echo "== Gradle assembleRelease =="

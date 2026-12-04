@@ -19,6 +19,9 @@ interface DockLayer {
 
     void setGeometry(Rect region, Rect tabs, Rect plus);
 
+    /** 图标 / 文字颜色（0 = 跟随玻璃内容色）。微信要原生绿 0xFF07C160。 */
+    void setAccent(int color);
+
     void setBackdrop(Bitmap bitmap);
 
     void clearBackdrop();

@@ -5,7 +5,13 @@
 
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
+    <!--
+        九个宿主全部在这里声明一遍（Android 11+ 不声明查不到别的应用的图标）。
+        设置页那一排应用图标就是靠这个 queries 拿到的；漏一个那一格就退回通用图标。
+    -->
     <queries>
+        <package android:name="com.tencent.mm" />
+        <package android:name="com.tencent.mobileqq" />
         <package android:name="com.instagram.android" />
         <package android:name="com.google.android.youtube" />
         <package android:name="com.instagram.barcelona" />
@@ -21,6 +27,10 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false">
 
+        <!--
+            日志接收端：宿主进程里的模块把运行日志用**显式广播**发到这里，
+            落盘到模块自己的 files/host.log，设置页才能看 / 导出 / 清空。
+        -->
         <receiver
             android:name=".LogReceiver"
             android:exported="true">
@@ -29,6 +39,24 @@
             </intent-filter>
         </receiver>
 
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription"
+            android:value="Aurora Dock —— 微信 / QQ / Instagram / YouTube / Threads / Play 商店 / X / GitHub / Spotify 的液态玻璃 Dock。" />
+        <meta-data android:name="xposedminversion" android:value="82" />
+        <!--
+            作用域：LSPosed 以 META-INF/xposed/scope.list 为准，这里同步一份，
+            按老格式读作用域的框架也能一次带全九个。
+            ⚠️ 这九个包名必须和 src/com/aurora/dock/Hosts.java 里的清单一致。
+        -->
+        <meta-data android:name="xposedscope"
+            android:value="com.tencent.mm,com.tencent.mobileqq,com.instagram.android,com.google.android.youtube,com.instagram.barcelona,com.android.vending,com.twitter.android,com.github.android,com.spotify.music" />
+
+        <activity
+            android:name=".SettingsActivity"
+            android:label="Aurora Dock"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+
         <receiver
             android:name=".InjectedReceiver"
             android:exported="true">
@@ -36,20 +64,6 @@
                 <action android:name="com.aurora.dock.INJECTED" />
             </intent-filter>
         </receiver>
-
-        <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription"
-            android:value="Aurora Dock —— Instagram / YouTube / Threads / Play / X / GitHub / Spotify 的液态玻璃 Dock。" />
-        <meta-data android:name="xposedminversion" android:value="82" />
-        <!-- 作用域：LSPosed 以 META-INF/xposed/scope.list 为准，这里同步一份。 -->
-        <meta-data android:name="xposedscope"
-            android:value="com.instagram.android,com.google.android.youtube,com.instagram.barcelona,com.android.vending,com.twitter.android,com.github.android,com.spotify.music" />
-
-        <activity
-            android:name=".SettingsActivity"
-            android:label="Aurora Dock"
-            android:exported="true"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
         <activity-alias
             android:name=".Launcher"

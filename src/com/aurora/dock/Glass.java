@@ -10,25 +10,25 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * glassdock-more 的公共常量与日志。
+ * Aurora Dock 的公共常量与日志。
  *
- * 这个模块把宿主底部那一条原生导航栏换成悬浮液态玻璃 Dock。
- * 玻璃的形状、材质、参数沿用 dydock（KernelSU + Miuix 那套渲染器），
- * 点击仍然转发给宿主自己的原生导航项，模块不接管任何切换逻辑。
+ * 这个模块只做一件事：把微信底部那一条原生导航栏换成悬浮液态玻璃 Dock。
+ * 玻璃的形状、材质、参数全部沿用 dydock（KernelSU + Miuix 那套渲染器），
+ * 点击仍然是转发给微信自己的原生导航项，模块不接管任何切换逻辑。
  */
 public final class Glass {
 
-    /** 模块名。 */
-    static final String TAG_PREFIX = "glassdock";
+    /** 宿主包名。 */
+    static final String HOST = "com.tencent.mm";
 
     /** 模块自己的包名（设置界面在模块进程里跑）。 */
     static final String PKG = "com.aurora.dock";
 
     /** LSPosed 日志里搜索这个 tag。 */
-    static final String TAG = "glassdock";
+    static final String TAG = "AuroraDock";
 
     /** 版本号，和 build.gradle.kts 里的 versionName 一起改。 */
-    static final String VER = "0.1.1";
+    static final String VER = "0.1.2";
 
     private static volatile boolean verbose = true;
     private static final Set<String> SAID = new HashSet<String>();

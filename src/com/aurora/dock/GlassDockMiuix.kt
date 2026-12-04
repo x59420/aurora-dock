@@ -142,25 +142,6 @@ internal fun GlassDockMiuixSettings(
                 bottom = padding.calculateBottomPadding() + 12.dp,
             )) {
                 item {
-                    val ctx = LocalContext.current
-                    val prefs = remember { ctx.getSharedPreferences("aurora_dock_settings", 0) }
-                    // 宿主进程注入成功后会写这份 prefs；同进程写、同进程读，注册监听就能实时变色，
-                    // 不用退出去再进来。
-                    var status by remember { mutableStateOf(prefs.getBoolean("hosts_injected", false)) }
-                    var injectedCount by remember { mutableIntStateOf(prefs.getInt("injected_count", 0)) }
-                    androidx.compose.runtime.DisposableEffect(prefs) {
-                        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener {
-                                p, key ->
-                            if (key == null || key == "hosts_injected") {
-                                status = p.getBoolean("hosts_injected", false)
-                            }
-                            if (key == null || key == "injected_count") {
-                                injectedCount = p.getInt("injected_count", 0)
-                            }
-                        }
-                        prefs.registerOnSharedPreferenceChangeListener(listener)
-                        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-                    }
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 4.dp)
                             .padding(top = 8.dp, bottom = 12.dp),
@@ -169,13 +150,6 @@ internal fun GlassDockMiuixSettings(
                         Text("Aurora Dock", color = MiuixTheme.colorScheme.onBackground,
                             fontSize = 32.sp, fontWeight = FontWeight.Normal,
                             modifier = Modifier.weight(1f))
-                        Box(Modifier.size(8.dp).background(
-                            if (status) Color(0xFF34C759) else Color(0xFFFF453A), CircleShape))
-                        Text(
-                            if (status) "已注入${if (injectedCount > 0) " $injectedCount/${Hosts.count()}" else ""}"
-                            else "未注入",
-                            color = MiuixTheme.colorScheme.onBackground,
-                            fontSize = 16.sp, modifier = Modifier.padding(start = 6.dp))
                     }
                 }
                 item {
@@ -188,6 +162,25 @@ internal fun GlassDockMiuixSettings(
             }
             }
         }
+    }
+}
+
+/**
+ * 宿主自己那个应用图标。拿不到（没装 / 包管理器不给）才退回通用图标，
+ * 不再七个 App 全用同一颗。
+ */
+@Composable
+private fun HostIcon(pkg: String) {
+    val ctx = LocalContext.current
+    val bmp = remember(pkg) {
+        runCatching {
+            ctx.packageManager.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap()
+        }.getOrNull()
+    }
+    if (bmp != null) {
+        Image(bitmap = bmp, contentDescription = null, modifier = Modifier.size(28.dp))
+    } else {
+        PrefIcon(Icons.Rounded.Apps)
     }
 }
 
@@ -204,7 +197,7 @@ private fun HostsCard(state: SettingsModel, dark: Boolean) {
     ) {
         hosts.forEachIndexed { index, pkg ->
             SwitchPreference(
-                startAction = { PrefIcon(Icons.Rounded.Apps) },
+                startAction = { HostIcon(pkg) },
                 title = Hosts.label(pkg),
                 summary = Hosts.desc(pkg),
                 checked = state.hostsEnabled.value.contains(pkg),

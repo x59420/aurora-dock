@@ -7,7 +7,7 @@ import android.content.IntentFilter;
 import android.os.Build;
 
 /**
- * 设置界面（模块进程）→ 宿主进程 的即时同步通道。
+ * 设置界面（模块进程）→ 抖音进程 的即时同步通道。
  *
  * 原来只靠 `XSharedPreferences` 去读模块那份 prefs 文件：写入用的是 apply()（异步落盘），
  * 文件又是「临时文件 + rename」换上去的，权限会跟着丢，宿主那边经常读到旧值甚至读不到 ——
@@ -15,7 +15,7 @@ import android.os.Build;
  *
  * 现在两条腿走路：
  *   1. 写入改成同步 commit()，落盘后立刻把文件设成可读（DockPrefs.publish）；
- *   2. 设置界面每改一次，直接给每个宿主进程发一个广播，宿主收到就写进自己的 prefs 并马上应用。
+ *   2. 设置界面每改一次，直接给抖音进程发一个广播，宿主收到就写进自己的 prefs 并马上应用。
  *      这条路不依赖文件权限，最快，也最稳。
  */
 public final class SettingsSync {
@@ -120,16 +120,16 @@ public final class SettingsSync {
             changed = true;
         }
         if (intent.hasExtra("hosts")) {
+            // 按行分隔的宿主包名：哪一格开着、哪一格关掉，一次带过来。
             String raw = intent.getStringExtra("hosts");
-            java.util.Set<String> hosts = new java.util.LinkedHashSet<String>();
+            java.util.Set<String> set = new java.util.LinkedHashSet<String>();
             if (raw != null) {
                 for (String part : raw.split("\n")) {
                     String p = part.trim();
-                    if (!p.isEmpty()) hosts.add(p);
+                    if (!p.isEmpty()) set.add(p);
                 }
             }
-            DockPrefs.setEnabledHosts(context, hosts);
-            GlassDockController.applySettings();
+            DockPrefs.setEnabledHosts(context, set);
             changed = true;
         }
         if (intent.hasExtra("video_tint")) {
@@ -139,6 +139,8 @@ public final class SettingsSync {
         }
         if (!changed) return;
         Glass.log("设置:收到设置界面的改动，立刻应用");
+        if (Hosts.isWechat(context.getPackageName())) WxDockController.applySettingsToAll();
+        if (Hosts.isQq(context.getPackageName())) QqDockController.applySettings();
         GlassDockController.applySettings();
     }
 
@@ -176,7 +178,7 @@ public final class SettingsSync {
                 }
             }
             intent.putExtra("hosts", sb.toString());
-            // 逐个包发：各个宿主在自己的进程里收，不依赖谁先起来。
+            // 逐个包发：各宿主在自己进程里收，不依赖谁先起来。
             for (String pkg : Hosts.all()) {
                 try {
                     Intent one = new Intent(intent);

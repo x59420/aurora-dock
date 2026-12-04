@@ -16,8 +16,8 @@ android {
         applicationId = "com.aurora.dock"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
     }
 
     sourceSets {
@@ -43,8 +43,8 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = rootProject.file("keystore/wxglass.jks")
-            val signingPassword = providers.environmentVariable("WXGLASS_KEYSTORE_PASSWORD").orElse("wxglass2024").get()
+            storeFile = rootProject.file("keystore/aurora.jks")
+            val signingPassword = providers.environmentVariable("AURORA_KEYSTORE_PASSWORD").orElse("wxglass2024").get()
             storePassword = signingPassword
             keyAlias = "wxglass"
             keyPassword = signingPassword

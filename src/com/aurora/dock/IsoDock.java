@@ -64,6 +64,7 @@ final class IsoDock implements DockLayer {
     }
 
     private final Method setGeometryMethod;
+    private final Method setAccentMethod;
     private final Method setBackdropMethod;
     private final Method clearBackdropMethod;
     private final Method setTabsMethod;
@@ -77,6 +78,7 @@ final class IsoDock implements DockLayer {
     private IsoDock(View view, Class<?> iso) throws NoSuchMethodException {
         this.view = view;
         this.setGeometryMethod = iso.getMethod("setGeometry", Rect.class, Rect.class, Rect.class);
+        this.setAccentMethod = iso.getMethod("setAccent", int.class);
         this.setBackdropMethod = iso.getMethod("setBackdrop", Bitmap.class);
         this.clearBackdropMethod = iso.getMethod("clearBackdrop");
         this.setTabsMethod = iso.getMethod("setTabs", String[].class, Bitmap[].class, int.class);
@@ -88,37 +90,6 @@ final class IsoDock implements DockLayer {
 
     static void setModulePath(String path) {
         if (path != null && !path.isEmpty()) modulePathHint = path;
-    }
-
-    /** 用 Dock 的隔离类加载器在宿主 Activity 内显示设置 Dialog。 */
-    static boolean showSettings(Activity activity) {
-        if (activity == null) return false;
-        try {
-            Class<?> base = isoClass;
-            if (base == null) {
-                String apk = moduleApk(activity);
-                if (apk == null) {
-                    Glass.warn("设置面板:找不到模块 APK");
-                    return false;
-                }
-                File opt = new File(activity.getCodeCacheDir(), OPT_DIR);
-                if (!opt.isDirectory() && !opt.mkdirs()) {
-                    Glass.warn("设置面板:隔离缓存目录不可写");
-                }
-                String libs = nativeLibraryDir(activity, apk, opt, message -> Glass.log(message));
-                base = loadClass(apk, opt, libs, message -> Glass.log(message));
-                if (base == null) return false;
-                isoClass = base;
-            }
-            // 设置入口改成直接拉起模块自己的设置页（SettingsActivity），
-            // 不再在宿主里弹一个隔离加载的设置浮层 —— 各个宿主的层级各不相同，
-            // 浮层容易被它们自己的窗口盖住，反而是个坑。
-            Glass.warn("设置面板:改为打开模块设置页");
-            return true;
-        } catch (Throwable t) {
-            Glass.error("设置面板隔离加载失败", t);
-            return false;
-        }
     }
 
     /**
@@ -280,6 +251,11 @@ final class IsoDock implements DockLayer {
     @Override
     public void setGeometry(Rect region, Rect tabs, Rect plus) {
         invoke(setGeometryMethod, "setGeometry", region, tabs, plus);
+    }
+
+    @Override
+    public void setAccent(int color) {
+        invoke(setAccentMethod, "setAccent", color);
     }
 
     @Override

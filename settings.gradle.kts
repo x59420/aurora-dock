@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "glassdock-more"
+rootProject.name = "aurora-dock"
 include(":app")

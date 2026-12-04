@@ -11,8 +11,8 @@ import android.os.Bundle;
  * 圆角卡片、状态栏/导航栏透明。这个类只负责把 Compose 挂上去。
  *
  * 入口有两个：
- *   1. 微信「＋」面板上的那颗 Aurora Dock 胶囊（WxPlusPage）；
- *   2. 桌面 / LSPosed 里的 Aurora Dock 图标（本 Activity 的 LAUNCHER 入口）。
+ *   桌面 / LSPosed 里的 Aurora Dock 图标（本 Activity 的 LAUNCHER 入口）。
+ * 宿主应用里不再有任何设置入口。
  */
 public final class SettingsActivity extends Activity {
 

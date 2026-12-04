@@ -148,6 +148,8 @@ class IsoOverlay private constructor(
     private val hideSurface = mutableStateOf(false)
     /** 0=跟随系统 1=浅色 2=深色；0 时行为和以前完全一致。 */
     private val themeMode = mutableIntStateOf(0)
+    /** 图标 / 文字的自定义颜色（0 = 不指定，跟玻璃内容色走）。微信要原生绿。 */
+    private val accentColor = mutableIntStateOf(0)
 
     @Volatile
     private var disposed = false
@@ -219,6 +221,7 @@ class IsoOverlay private constructor(
                     surfaceAlpha = glassAlpha.value,
                     hideSurface = hideSurface.value,
                     dark = dark,
+                    accent = accentColor.intValue,
                     onTabClick = { index -> onTabClick.accept(index) },
                     onPlusClick = { onPlusClick.run() },
                     onLongPress = { onLongPress.run() },
@@ -254,6 +257,11 @@ class IsoOverlay private constructor(
     }
 
     /** 宿主采来的底栏那一条真实画面。所有权交给这里，宿主每帧给的都是新副本。 */
+    /** 图标 / 文字颜色。传 0 恢复默认（跟随玻璃内容色）。 */
+    fun setAccent(color: Int) {
+        accentColor.intValue = color
+    }
+
     fun setBackdrop(bitmap: Bitmap?) {
         if (disposed || bitmap == null || bitmap.isRecycled) return
         backdropImage.value = try {
@@ -430,6 +438,7 @@ private fun GlassSurface(
     surfaceAlpha: Float,
     hideSurface: Boolean,
     dark: Boolean,
+    accent: Int,
     hostPainter: Consumer<android.graphics.Canvas>?,
     onTabClick: (Int) -> Unit,
     onPlusClick: () -> Unit,
@@ -446,9 +455,13 @@ private fun GlassSurface(
     //   2. 没有 painter：仍旧用宿主采好的 Bitmap（老系统 / 宿主画不出来时的兜底）。
     val regionLeft = region.left.toFloat()
     val regionTop = region.top.toFloat()
+    // 把宿主内容画进图层这条路一旦抛过一次错（某些 ROM 上 hardware canvas 不接受
+    // 宿主的某些 View），就永久退回「宿主采好的位图」那条，别每帧都去撞同一个异常、
+    // 也别让玻璃退化成一块死色 —— 那看起来就是「没有映射画面 / 没有折射」。
+    val painterBroken = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val backdrop = rememberLayerBackdrop(onDraw = {
         val painter = hostPainter
-        if (painter != null && size.width > 0f && size.height > 0f) {
+        if (painter != null && !painterBroken.get() && size.width > 0f && size.height > 0f) {
             try {
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
@@ -458,7 +471,21 @@ private fun GlassSurface(
                     native.restoreToCount(save)
                 }
             } catch (_: Throwable) {
-                drawRect(color = Color(0xFF1C1D22), size = size)
+                painterBroken.set(true)
+                val frame = image.value
+                if (frame != null && size.width > 0f && size.height > 0f) {
+                    drawImage(
+                        image = frame,
+                        dstOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                        dstSize = androidx.compose.ui.unit.IntSize(
+                            size.width.toInt().coerceAtLeast(1),
+                            size.height.toInt().coerceAtLeast(1),
+                        ),
+                        filterQuality = FilterQuality.Low,
+                    )
+                } else {
+                    drawRect(color = Color(0xFF1C1D22), size = size)
+                }
             }
         } else {
             val frame = image.value
@@ -515,7 +542,7 @@ private fun GlassSurface(
                     // 每一帧都重新录一次这一条：内容在滚、视频在动，图层必须跟着重录。
                     // 只读 tick 不改状态，所以只会重绘、不会触发重组。
                     .drawWithContent {
-                        if (hostPainter != null) frameTick
+                        if (hostPainter != null && !painterBroken.get()) frameTick
                         drawContent()
                     }
                     .layerBackdrop(backdrop)
@@ -555,17 +582,16 @@ private fun GlassSurface(
                             // 选中 / 未选中跟着玻璃自己的内容色走）；
                             // 取不到才退回 dydock 那套手绘线稿图标。
                             val nativeIcon = icons.getOrNull(index)
+                            val ink = if (accent != 0) Color(accent) else LocalContentColor.current
                             if (nativeIcon != null) {
                                 androidx.compose.foundation.Image(
                                     bitmap = nativeIcon,
                                     contentDescription = null,
                                     modifier = Modifier.size(24.dp),
-                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                                        LocalContentColor.current
-                                    )
+                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink)
                                 )
                             } else {
-                                LineTabIcon(index = index, color = LocalContentColor.current)
+                                LineTabIcon(index = index, color = ink)
                             }
                             // 关掉文字标签时不再塞一个空 Text —— 空 Text 照样占 14sp 的行高，
                             // 图标会被顶在上面。没有这个兄弟节点，Column 自然把图标居中。
@@ -576,7 +602,8 @@ private fun GlassSurface(
                                     lineHeight = 14.sp,
                                     maxLines = 1,
                                     softWrap = false,
-                                    overflow = TextOverflow.Visible
+                                    overflow = TextOverflow.Visible,
+                                    color = if (accent != 0) Color(accent) else Color.Unspecified
                                 )
                             }
                         }

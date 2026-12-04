@@ -4,7 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * glassdock-more 自己的配置。
+ * Aurora Dock 自己的配置。
  *
  * 存在抖音进程里的私有 SharedPreferences 中：模块的代码本来就跑在宿主进程里，
  * 设置页（注入在抖音设置页里的那个入口）和 Dock 用的是进程里的同一份，
@@ -25,7 +25,13 @@ final class DockPrefs {
     /** 日志开关：关掉之后只留警告/错误，LSPosed 里不再刷日常流程。 */
     private static final String KEY_LOG = "verbose_log";
     private static final String KEY_HIDE_DESKTOP = "hide_desktop_icon";
+    /** 启用着玻璃 Dock 的宿主包名（换行分隔）。 */
     private static final String KEY_HOSTS = "enabled_hosts";
+    private static final String KEY_QQ_ENABLED = "qq_enabled";
+    private static final String KEY_QQ_HEIGHT = "qq_height_dp";
+    private static final String KEY_QQ_TAB_WIDTH = "qq_tab_width_dp";
+    private static final String KEY_QQ_SIDE_MARGIN = "qq_side_margin_dp";
+    private static final String KEY_QQ_BOTTOM_GAP = "qq_bottom_gap_dp";
     private static final String KEY_THEME_MODE = "theme_mode";
     /** 玻璃表面的不透明度（0-100，100 = 现在这套默认浓淡）。 */
     private static final String KEY_GLASS_ALPHA = "glass_alpha";
@@ -64,6 +70,20 @@ final class DockPrefs {
                 .getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }
 
+    /** 微信开关：总开关 + 微信这一格。 */
+    static boolean wxEnabled(Context context) {
+        return enabled(context) && hostEnabled(context, Hosts.WX);
+    }
+
+    /** QQ 开关：总开关 + QQ 这一格。 */
+    static boolean qqEnabled(Context context) {
+        return enabled(context) && hostEnabled(context, Hosts.QQ);
+    }
+
+    static void setQqEnabled(Context context, boolean value) {
+        setHostEnabled(context, Hosts.QQ, value);
+    }
+
     /** 启用着玻璃 Dock 的宿主包名集合（默认全开）。 */
     static java.util.Set<String> enabledHosts(Context context) {
         String raw = prefs(context).getString(KEY_HOSTS, null);
@@ -87,12 +107,27 @@ final class DockPrefs {
                 sb.append(p);
             }
         }
-        prefs(context).edit().putString(KEY_HOSTS, sb.toString()).commit();
+        writeString(context, KEY_HOSTS, sb.toString());
     }
 
     static boolean hostEnabled(Context context, String pkg) {
         return enabledHosts(context).contains(pkg);
     }
+
+    static void setHostEnabled(Context context, String pkg, boolean value) {
+        java.util.Set<String> set = enabledHosts(context);
+        if (value) set.add(pkg); else set.remove(pkg);
+        setEnabledHosts(context, set);
+    }
+
+    static int qqHeightDp(Context context) { return readInt(context, KEY_QQ_HEIGHT, DEF_HEIGHT); }
+    static void setQqHeightDp(Context context, int value) { writeInt(context, KEY_QQ_HEIGHT, value); }
+    static int qqTabWidthDp(Context context) { return readInt(context, KEY_QQ_TAB_WIDTH, DEF_TAB_WIDTH); }
+    static void setQqTabWidthDp(Context context, int value) { writeInt(context, KEY_QQ_TAB_WIDTH, value); }
+    static int qqSideMarginDp(Context context) { return readInt(context, KEY_QQ_SIDE_MARGIN, DEF_SIDE_MARGIN); }
+    static void setQqSideMarginDp(Context context, int value) { writeInt(context, KEY_QQ_SIDE_MARGIN, value); }
+    static int qqBottomGapDp(Context context) { return readInt(context, KEY_QQ_BOTTOM_GAP, DEF_BOTTOM_GAP); }
+    static void setQqBottomGapDp(Context context, int value) { writeInt(context, KEY_QQ_BOTTOM_GAP, value); }
 
     static boolean enabled(Context context) {
         return readBool(context, KEY_ENABLED, true);
@@ -256,7 +291,7 @@ final class DockPrefs {
     private static long lastSyncAt;
 
     /**
-     * 把模块自己那个设置页（桌面图标的 Aurora Dock 设置）里改的东西同步进来。
+     * 把模块自己那个设置页（桌面图标的设置）里改的东西同步进来。
      *
      * 设置页跑在模块进程里，写的是模块包名的 SharedPreferences；
      * 这边（抖音进程）用 XSharedPreferences 直接读那份文件，谁的版本号新用谁的。
@@ -294,7 +329,6 @@ final class DockPrefs {
             editor.putBoolean(KEY_BOTTOM_TRANSPARENT,
                     remote.getBoolean(KEY_BOTTOM_TRANSPARENT, true));
             editor.putBoolean(KEY_VIDEO_TINT, remote.getBoolean(KEY_VIDEO_TINT, true));
-            // 按宿主的开关也要跟着过来：冷启动时广播可能还没到，宿主得从文件里读到同一份。
             String hostsRaw = remote.getString(KEY_HOSTS, null);
             if (hostsRaw != null) editor.putString(KEY_HOSTS, hostsRaw);
             editor.putLong(KEY_REV, remoteRev);
@@ -346,6 +380,15 @@ final class DockPrefs {
     private static void writeInt(Context context, String key, int value) {
         try {
             prefs(context).edit().putInt(key, value)
+                    .putLong(KEY_REV, System.currentTimeMillis()).commit();
+            publishIfModule(context);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void writeString(Context context, String key, String value) {
+        try {
+            prefs(context).edit().putString(key, value)
                     .putLong(KEY_REV, System.currentTimeMillis()).commit();
             publishIfModule(context);
         } catch (Throwable ignored) {

@@ -57,6 +57,11 @@ final class FallbackDock implements DockLayer {
     }
 
     @Override
+    public void setAccent(int color) {
+        glass.setAccent(color);
+    }
+
+    @Override
     public void setBackdrop(Bitmap bitmap) {
         glass.setBackdrop(bitmap);
     }
@@ -105,6 +110,13 @@ final class FallbackDock implements DockLayer {
 
         private final Consumer<String> log;
         private final IntConsumer onTab;
+
+        private int accent = 0;
+
+        void setAccent(int color) {
+            accent = color;
+            invalidate();
+        }
 
         private Bitmap raw;
         private Bitmap blurred;
@@ -223,15 +235,26 @@ final class FallbackDock implements DockLayer {
                     float half = iconSize / 2f;
                     iconBox.set(cx - half, centerY - half, cx + half, centerY + half);
                     image.setAlpha(on ? 255 : 190);
+                    if (accent != 0) {
+                        image.setColorFilter(new android.graphics.PorterDuffColorFilter(
+                                accent, android.graphics.PorterDuff.Mode.SRC_IN));
+                    } else {
+                        image.setColorFilter(null);
+                    }
                     canvas.drawBitmap(icon, null, iconBox, image);
                     image.setAlpha(255);
+                    image.setColorFilter(null);
                 }
 
                 String label = i < labels.length ? labels[i] : "";
                 if (label != null && label.length() > 0) {
                     text.setFakeBoldText(on);
-                    text.setColor(dark ? (on ? 0xFFFFFFFF : 0xCCFFFFFF)
-                            : (on ? 0xFF000000 : 0xAA000000));
+                    if (accent != 0) {
+                        text.setColor(accent);
+                    } else {
+                        text.setColor(dark ? (on ? 0xFFFFFFFF : 0xCCFFFFFF)
+                                : (on ? 0xFF000000 : 0xAA000000));
+                    }
                     canvas.drawText(label, cx, tabs.bottom - labelSize * 0.55f, text);
                 }
             }

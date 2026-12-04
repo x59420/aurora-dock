@@ -38,7 +38,7 @@ jobs:
 
       - name: Build signed APK
         env:
-          WXGLASS_KEYSTORE_PASSWORD: ${{ secrets.WXGLASS_KEYSTORE_PASSWORD }}
+          AURORA_KEYSTORE_PASSWORD: ${{ secrets.AURORA_KEYSTORE_PASSWORD }}
         run: bash build.sh
 
       - name: Upload APK artifact

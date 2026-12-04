@@ -9,60 +9,38 @@ import android.view.Window;
 
 import java.lang.reflect.Method;
 
-import de.robv.android.xposed.IXposedHookLoadPackage;
-import de.robv.android.xposed.IXposedHookZygoteInit;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 /**
- * QQ 入口：只做底部 Dock，页面识别与适配在 GlassDockController。
+ * 通用宿主入口：微信 / QQ 以外的那些 App（Instagram / YouTube / Threads / Play / X / GitHub / Spotify）。
+ *
+ * 这些 App 的底栏各写各的，所以识别交给 GlassDockController 走几何 + 结构；
+ * 这里只负责把框架级的钩子挂上：Application.onCreate、Activity 生命周期、弹层、导航栏颜色。
  *
  * 注入这件事的坑都在这儿：
- *   1. LSPosed 只有把 QQ 勾进作用域（scope.list / 推荐应用）才会加载本模块进宿主 进程 ——
- *      没勾的话这个类根本不会被执行，日志里一行都不会有；
+ *   1. LSPosed 只有把宿主勾进作用域才会加载本模块进它的进程 —— 没勾这个类根本不会被执行，
+ *      日志里一行都不会有；
  *   2. Application.onCreate 的钩子有可能装晚（宿主的 Application 已经建好），
  *      那就收不到回调 —— 所以这里额外用 ActivityThread.currentApplication() 反射补一次，
  *      并且在每个 Activity.onCreate 里再兜一次，保证设置同步通道一定挂上；
- *   3. 只 hook 帧类（Activity / Application），宿主改版改不到系统类，类名对不上顶多是不接管，
- *      不会把宿主弄崩。
+ *   3. 只 hook 框架类（Activity / Application / PopupWindow / Dialog），宿主改版改不到系统类，
+ *      类名对不上顶多是不接管，不会把宿主弄崩。
  */
-public final class Entry implements IXposedHookLoadPackage, IXposedHookZygoteInit {
+public final class GenericEntry {
 
 
     private static volatile boolean appHooksDone = false;
     private static volatile boolean lifecycleHooked = false;
 
-    private Entry() {
+    private GenericEntry() {
     }
 
-    @Override
-    public void initZygote(StartupParam startupParam) {
-        try {
-            IsoDock.setModulePath(startupParam.modulePath);
-        } catch (Throwable ignored) {
-        }
-    }
 
-    /**
-     * LSPosed 就是靠这个方法把模块调起来的。
-     *
-     * 少了它，xposed_init 里的类能被加载，但框架找不到入口，宿主里什么都不会发生 ——
-     * 表现出来就是「装上了、作用域也勾了，但一个 App 都没生效」。
-     */
-    @Override
-    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lp) {
-        if (lp == null || lp.packageName == null) return;
-        if (!Hosts.isHost(lp.packageName)) return;
-        install(lp);
-        try {
-            Glass.log("模块已装载进 " + Hosts.shortName(lp.packageName)
-                    + "（" + lp.packageName + "）");
-        } catch (Throwable ignored) {
-        }
-    }
 
+    /** 由 WxEntry 按包名分发进来。 */
     static void install(XC_LoadPackage.LoadPackageParam lp) {
         try {
             Glass.log("入口已加载：Aurora Dock " + Glass.VER
