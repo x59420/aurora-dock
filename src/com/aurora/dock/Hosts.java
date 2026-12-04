@@ -117,6 +117,27 @@ final class Hosts {
         return new String[]{"1", "2", "3", "4", "5"};
     }
 
+    /**
+     * 宿主的品牌色：宿主自己没给出可用的选中色时，用它兜底。
+     *
+     * 用户报「有些软件没有高亮色」—— 那些宿主的底栏文字 / 图标全是黑白灰，
+     * 从里面根本取不到强调色，于是长按拖动时一个格子都不变色。
+     * 这里按 App 自己的品牌色补一个，保证每个宿主都有高亮色可看。
+     */
+    static int accent(String pkg) {
+        if (WX.equals(pkg)) return 0xFF07C160;
+        if (QQ.equals(pkg)) return 0xFF12B7F5;
+        if (IG.equals(pkg)) return 0xFFE1306C;
+        if (YT.equals(pkg)) return 0xFFFF0033;
+        if (XHS.equals(pkg)) return 0xFFFF2E4C;
+        if (XIANYU.equals(pkg)) return 0xFFFFB300;
+        if (TAOBAO.equals(pkg)) return 0xFFFF5000;
+        if (PDD.equals(pkg)) return 0xFFE02E24;
+        if (DEWU.equals(pkg)) return 0xFF00BFA5;
+        if (TIEBA.equals(pkg)) return 0xFF3A7BF7;
+        return 0;
+    }
+
     /** 设置页里每行右边那句小字：这个宿主的底栏长什么样。 */
     static String desc(String pkg) {
         if (isWechat(pkg)) return "原生四格";

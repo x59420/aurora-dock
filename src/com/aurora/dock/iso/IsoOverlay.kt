@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -84,6 +85,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
 import java.util.function.Consumer
 import java.util.function.IntConsumer
 
@@ -563,6 +565,42 @@ private fun GlassSurface(
             )
         }
 
+        // 没有 AGSL（Android 13 以下 / 着色器编译失败）时的「映射画面」兜底。
+        //
+        // 这一段以前是空的：低版本上胶囊只能画一层半透明色，用户看到的就是
+        // 「没有映射画面、没有折射、底栏不透明」。现在把宿主采来的那一帧直接铺进
+        // 胶囊形状里 —— 至少这一格是真画面（宿主会继续刷新），再叠一层很淡的底色。
+        if (!isBlurEnabled) {
+            val frame = image.value
+            if (frame != null && region.width() > 0 && tabsRect.width() > 0) {
+                Box(
+                    modifier = Modifier
+                        .offset(with(density) { region.left.toDp() }, with(density) { region.top.toDp() })
+                        .size(
+                            with(density) { region.width().toDp() },
+                            with(density) { region.height().toDp() }
+                        )
+                ) {
+                    androidx.compose.foundation.Image(
+                        bitmap = frame,
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier
+                            .offset(
+                                with(density) { (tabsRect.left - region.left).toDp() },
+                                with(density) { (tabsRect.top - region.top).toDp() }
+                            )
+                            .size(
+                                with(density) { tabsRect.width().toDp() },
+                                with(density) { tabsRect.height().toDp() }
+                            )
+                            .clip(CircleShape)
+                            .graphicsLayer { alpha = 0.92f }
+                    )
+                }
+            }
+        }
+
         if (labels.isNotEmpty() && tabsRect.width() > 0 && tabsRect.height() > 0) {
             Box(
                 modifier = Modifier
@@ -589,7 +627,10 @@ private fun GlassSurface(
                     // 没拖动时它就等于选中项（LaunchedEffect 会同步）。
                     // 以前这里固定写死 selectedIndex —— 用户在微信上长按把高亮拖走之后，
                     // 原来那一颗仍然亮着高亮色，就是这条造成的。
-                    val followed = drag.toInt().coerceIn(0, labels.lastIndex)
+                    // 用四舍五入而不是截断：拖动时手指过了半格，高亮就该交给下一颗。
+                    // 以前写的是 toInt()，从第 1 格拖到第 2 格要等进度到 1.0 才换，
+                    // 中间那一段「原来选中的那颗一直亮着」，看起来就是没跟手。
+                    val followed = drag.roundToInt().coerceIn(0, labels.lastIndex)
                     labels.forEachIndexed { index, label ->
                         val isSelected = index == followed
                         FloatingBottomBarItem(

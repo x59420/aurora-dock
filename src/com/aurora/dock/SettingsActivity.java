@@ -2,35 +2,59 @@ package com.aurora.dock;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.util.TypedValue;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
 /**
  * 设置页入口。
  *
- * 界面本身在 SettingsHost + SettingsScreen（Compose）：整屏液态玻璃、顶部分类、
- * 圆角卡片、状态栏/导航栏透明。这个类只负责把 Compose 挂上去。
+ * 界面在 SettingsView：**纯原生 View**，不含 Compose / Miuix。
+ * 前两版用 ComposeView + 手搓生命周期宿主，用户那边点开就闪退，
+ * 加了「崩溃兜底」也还是崩，所以这条路不再用了。
  *
- * 入口有两个：
- *   桌面 / LSPosed 里的 Aurora Dock 图标（本 Activity 的 LAUNCHER 入口）。
- * 宿主应用里不再有任何设置入口。
+ * 这里的 onCreate 只有一件事：把 SettingsView 挂上去；真出意外就用一页可复制的
+ * 错误文字顶住，绝不让进程退出。
  */
 public final class SettingsActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        DesktopIcon.apply(this, DockPrefs.hideDesktopIcon(this));
         try {
-            SettingsHost.attach(this, Glass.ver(this));
+            DesktopIcon.apply(this, DockPrefs.hideDesktopIcon(this));
+        } catch (Throwable ignored) {
+        }
+        try {
+            new SettingsView(this).show();
         } catch (Throwable t) {
-            android.widget.TextView tv = new android.widget.TextView(this);
-            tv.setText("界面初始化失败：" + t);
-            tv.setPadding(48, 48, 48, 48);
-            setContentView(tv);
+            showFallback(t);
         }
     }
 
-    /** 从微信进程里拉起设置页。 */
+    /** 极端情况下的兜底页：能看见、能选中、能把异常复制出来。 */
+    private void showFallback(Throwable t) {
+        try {
+            boolean dark = (getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            TextView tv = new TextView(this);
+            tv.setText("设置页没能画出来：\n\n" + android.util.Log.getStackTraceString(t));
+            tv.setTextIsSelectable(true);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            tv.setTextColor(dark ? Color.WHITE : Color.BLACK);
+            tv.setBackgroundColor(dark ? Color.BLACK : Color.WHITE);
+            tv.setPadding(48, 96, 48, 48);
+            ScrollView sc = new ScrollView(this);
+            sc.addView(tv);
+            setContentView(sc);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 从宿主进程里拉起设置页。 */
     static boolean open(Activity host) {
         try {
             Intent intent = new Intent();

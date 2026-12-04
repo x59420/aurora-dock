@@ -75,6 +75,9 @@ final class DockIcons {
                 || s.contains("搜")) return SEARCH;
         if (s.contains("发布") || s.contains("创作") || s.contains("拍摄")
                 || s.contains("发帖") || s.contains("加号") || s.equals("＋") || s.equals("+")) return PLUS;
+        // 拼多多的第二格叫「推荐」，其实就是多多视频：先按视频画，
+        // 不然会落到「关注 / 推荐」那颗星上，和原生对不上。
+        if (s.contains("推荐")) return VIDEO;
         if (s.contains("视频") || s.contains("短视频") || s.contains("Shorts")
                 || s.contains("Reels") || s.contains("reels") || s.contains("放映")
                 || s.contains("番剧") || s.contains("影视")) return VIDEO;
@@ -85,8 +88,11 @@ final class DockIcons {
         if (s.contains("会玩") || s.contains("社区") || s.contains("动态")
                 || s.contains("广场") || s.contains("圈子") || s.contains("发现")) return COMPASS;
         if (s.contains("逛逛") || s.contains("分类") || s.contains("全部")) return GRID_DOTS;
-        if (s.contains("闲鱼") || s.contains("得物") || s.contains("购买")
-                || s.contains("好物") || s.contains("首页") || s.contains("主页")
+        // 得物第二格「购买」是商城入口，以前被归到「首页」那颗房子上，
+        // 就是用户说的「图标哪里不合适」。现在归购物袋。
+        if (s.contains("购买") || s.contains("好物")) return BAG;
+        if (s.contains("闲鱼") || s.contains("得物")
+                || s.contains("首页") || s.contains("主页")
                 || s.contains("home") || s.contains("Home")) return HOME;
         if (s.contains("直播") || s.contains("开播")) return FIRE;
         return -1;

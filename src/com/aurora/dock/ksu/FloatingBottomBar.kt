@@ -265,10 +265,15 @@ fun FloatingBottomBar(
     val surfaceTint = if (isInDark) Color(0xFF1B1C21) else surfaceContainer
     val containerColor = when {
         hideSurface -> Color.Transparent
-        isBlurEnabled -> surfaceTint.copy(alpha = (if (isInDark) 0.32f else 0.26f) * surfaceScale)
-        // 没有模糊可用时也保持半透明：里面没有采样画面，底下的真实内容照样透上来。
+        // 0.1.9：表面再压透一档。
+        // 0.1.7 的 0.26 / 0.32 在白底页面（淘宝 / 拼多多 / 闲鱼）上看起来仍然是一块灰白板，
+        // 用户就是看着这块板说「底栏透明没生效」。现在交回给底下的真实内容：
+        // 玻璃只留一层很淡的底色 + 模糊 / 折射 / 高光，那才是液态玻璃该有的样子。
+        isBlurEnabled -> surfaceTint.copy(alpha = (if (isInDark) 0.22f else 0.14f) * surfaceScale)
+        // 没有 AGSL（< Android 13 / 着色器编译失败）时，界面层会把采样到的画面
+        // 直接铺在胶囊里（见 IsoOverlay），这里只留更淡的一层，别把它盖掉。
         else -> (if (isInDark) Color(0xFF15161A) else Color.White)
-            .copy(alpha = (if (isInDark) 0.54f else 0.48f) * surfaceScale)
+            .copy(alpha = (if (isInDark) 0.28f else 0.20f) * surfaceScale)
     }
 
     val tabsBackdrop = rememberLayerBackdrop()
@@ -276,6 +281,16 @@ fun FloatingBottomBar(
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
     val dragProgress = remember { androidx.compose.runtime.mutableFloatStateOf(selectedIndex.toFloat()) }
+    /**
+     * 拖动时"真正跟手"的那条进度。
+     *
+     * [DampedDragAnimation.value] 是弹簧出来的，手指已经到下一格了它还在路上 ——
+     * 用户说的「高亮不够跟手」就是这条：高亮块 / 被拎起来的那颗落后半拍。
+     * 拖动期间改用这一条（按手指位移原样累加，不过弹簧），松手后再交回弹簧值。
+     */
+    val rawProgress = remember { androidx.compose.runtime.mutableFloatStateOf(selectedIndex.toFloat()) }
+    val dragging = remember { androidx.compose.runtime.mutableStateOf(false) }
+
 
     var tabWidthPx by remember { mutableFloatStateOf(0f) }
     var totalWidthPx by remember { mutableFloatStateOf(0f) }
@@ -318,6 +333,8 @@ fun FloatingBottomBar(
             },
             onDragStarted = { position ->
                 val v = indexAt(position.x).toFloat()
+                dragging.value = true
+                rawProgress.floatValue = v
                 dragProgress.floatValue = v
                 updateValue(v)
             },
@@ -328,6 +345,8 @@ fun FloatingBottomBar(
                     onSelectedUpdated(targetIndex)
                 }
                 dragProgress.floatValue = targetIndex.toFloat()
+                rawProgress.floatValue = targetIndex.toFloat()
+                dragging.value = false
                 updateValue(targetIndex.toFloat())
                 animationScope.launch {
                     offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
@@ -335,6 +354,8 @@ fun FloatingBottomBar(
             },
             onDragCancelled = {
                 dragProgress.floatValue = currentIndex.toFloat()
+                rawProgress.floatValue = currentIndex.toFloat()
+                dragging.value = false
                 updateValue(currentIndex.toFloat())
                 animationScope.launch {
                     offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
@@ -346,6 +367,7 @@ fun FloatingBottomBar(
                         .coerceIn(0f, (tabsCount - 1).toFloat())
                     updateValue(next)
                     dragProgress.floatValue = next
+                    rawProgress.floatValue = next
                     animationScope.launch {
                         offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
                     }
@@ -355,8 +377,14 @@ fun FloatingBottomBar(
     }
 
     val progressValue = dampedDragAnimation.progress.value
+    // 高亮块 / 取样胶囊的位置：拖动期间用跟手的原始进度，其余时候用弹簧值。
+    // 读的都是 snapshot state，写在 graphicsLayer / composition 里都能自己刷新。
+    val followProgress: () -> Float = {
+        if (dragging.value) rawProgress.floatValue else dampedDragAnimation.value
+    }
     LaunchedEffect(selectedIndex) {
         dragProgress.floatValue = selectedIndex.toFloat()
+        rawProgress.floatValue = selectedIndex.toFloat()
         if (currentIndex != selectedIndex) {
             currentIndex = selectedIndex
             dampedDragAnimation.animateToValue(selectedIndex.toFloat())
@@ -462,7 +490,7 @@ fun FloatingBottomBar(
                 LocalContentColor provides tabContentColor,
                 LocalFloatingBottomBarTabProgress provides dampedDragAnimation.progress,
             ) {
-                content(::activateTab, progressValue)
+                content(::activateTab, if (dragging.value) rawProgress.floatValue else progressValue)
             }
         }
 
@@ -505,7 +533,7 @@ fun FloatingBottomBar(
                         .height(innerHeight)
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    content = { content(::activateTab, progressValue) }
+                    content = { content(::activateTab, if (dragging.value) rawProgress.floatValue else progressValue) }
                 )
             }
         }
@@ -517,7 +545,7 @@ fun FloatingBottomBar(
                     Modifier
                         .padding(horizontal = 4.dp)
                         .graphicsLayer {
-                            val progressOffset = dampedDragAnimation.value * tabWidthPx
+                            val progressOffset = followProgress() * tabWidthPx
                             translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
                         }
                         .drawBackdrop(
@@ -564,7 +592,7 @@ fun FloatingBottomBar(
                     Modifier
                         .padding(horizontal = 4.dp)
                         .graphicsLayer {
-                            val progressOffset = dampedDragAnimation.value * tabWidthPx
+                            val progressOffset = followProgress() * tabWidthPx
                             translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
                         }
                         .clip(pillShape)
@@ -590,7 +618,7 @@ fun FloatingBottomBar(
                                     translationX = if (isLtr) -progressOffset else progressOffset
                                 },
                             verticalAlignment = Alignment.CenterVertically,
-                            content = { content(::activateTab, progressValue) },
+                            content = { content(::activateTab, if (dragging.value) rawProgress.floatValue else progressValue) },
                         )
                     }
                 }

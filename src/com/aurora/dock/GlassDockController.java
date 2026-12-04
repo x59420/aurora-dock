@@ -1667,6 +1667,9 @@ final class GlassDockController {
         if (!h.virtual) {
             SelfMask.mask(h.bar);
             if (h.blur != null) SelfMask.mask(h.blur);
+            // 宿主换页时会把我们摘掉的底色重新写回来（淘宝的个人中心 / 拼多多的领券页 /
+            // 闲鱼的聊天页都是这种），每轮再摘一次，否则那几条底栏看起来就是不透明。
+            if (DockPrefs.bottomTransparent(act)) SelfMask.reclearBackgrounds();
         }
         ensureGuard(act, h);
         h.tick++;
@@ -2001,7 +2004,11 @@ final class GlassDockController {
                 View hit = topAt(decor, cr.centerX(), ys[i], h);
                 if (hit == null || inside(hit, h.bar)) continue;
                 View page = pageInContent(hit, h);
-                if (page == null || inBaseline(h, page) || SelfMask.masked(page)) continue;
+                if (page == null || SelfMask.masked(page)) continue;
+                // Instagram 的评论 / 转发是「常驻的底部 sheet 容器」：装上那一刻它就在树里，
+                // 于是进了基线、当年被判成"不是新出现的一页"，点开评论永远不收。
+                // 现在只要这一层真的带一个下半屏输入框（评论框），即使它在基线里也算换页。
+                if (inBaseline(h, page) && !hasLowerEdit(page, h)) continue;
                 if (SelfMask.effectiveAlpha(page) < 0.5f) continue;
                 if (!paintsSomething(page)) continue;
                 Rect r = rectIn(page, decor);
@@ -3147,7 +3154,7 @@ final class GlassDockController {
         View cur = h.bar;
         // 往上找 6 层：国内这几个 App 的底栏外面常套两层容器（一层管阴影、一层管背景），
         // 只找 4 层的话最外面那层底色会留下来，看着就是「原生底栏还在」。
-        for (int depth = 0; depth < 6; depth++) {
+        for (int depth = 0; depth < 10; depth++) {
             ViewParent p = cur.getParent();
             if (!(p instanceof ViewGroup)) return;
             cur = (View) p;
@@ -3155,10 +3162,12 @@ final class GlassDockController {
             if (cur.getParent() == null) return;
             Rect r = windowRect(cur);
             if (r.width() <= 0 || r.height() <= 0) continue;
-            boolean strip = r.width() >= sw * 0.9f
-                    && r.height() <= band.height()
-                    && r.bottom >= sh - dp(cur, 4)
-                    && r.top >= band.top - dp(cur, 6);
+            // 这几家的底栏外层常带一点上下留白（高度比原生底栏高一截），
+            // 以前卡死「高度 <= 底栏高度」，那层就被漏掉了 —— 底栏看着就是不透明。
+            boolean strip = r.width() >= sw * 0.85f
+                    && r.height() <= band.height() * 1.8f
+                    && r.bottom >= sh - dp(cur, 8)
+                    && r.top >= band.top - dp(cur, 14);
             if (!strip || cur.getBackground() == null) continue;
             if (SelfMask.effectiveAlpha(cur) <= 0.01f) continue;
             maskBgOnly(cur, h, "底栏容器 " + cur.getClass().getSimpleName());
@@ -4153,6 +4162,17 @@ final class GlassDockController {
                     int c = tv.data;
                     if (!plainInk(c)) return c;
                 }
+                if (act.getTheme().resolveAttribute(android.R.attr.colorAccent, tv, true)) {
+                    int c = tv.data;
+                    if (!plainInk(c)) return c;
+                }
+            }
+            // 宿主底栏是纯黑白灰的（淘宝 / 得物 / 贴吧 都有这种版本）：
+            // 一个强调色都取不到，拖动时就没有任何一格变色。
+            // 用宿主自己的品牌色兜底 —— 每个宿主都得有高亮色。
+            if (act != null) {
+                int brand = Hosts.accent(act.getPackageName());
+                if (brand != 0) return brand;
             }
         } catch (Throwable ignored) {
         }
@@ -4196,12 +4216,47 @@ final class GlassDockController {
         return max - min < 26;
     }
 
-    private static String labelOf(View v, int index) {        if (v == null) return fallbackLabel(index);
+    private static String labelOf(View v, int index) {
+        if (v == null) return fallbackLabel(index);
         CharSequence cd = v.getContentDescription();
-        if (!TextUtils.isEmpty(cd)) return cd.toString();
-        String t = textOf(v);
-        if (!TextUtils.isEmpty(t)) return t;
+        String raw = !TextUtils.isEmpty(cd) ? cd.toString() : textOf(v);
+        String clean = cleanLabel(raw);
+        if (!TextUtils.isEmpty(clean)) return clean;
+        // 宿主的无障碍描述里只有状态词（「未选中」这种）时不要把它当名字，
+        // 宁可退回序号，也不要在 Dock 上写四个字的状态。
         return fallbackLabel(index);
+    }
+
+    /**
+     * 清理宿主给的标签文字。
+     *
+     * 国内 App 的 tab 常把状态写进 contentDescription —— 闲鱼的格子就是
+     * 「闲鱼，未选中」这种，直接拿来当 Dock 文字，屏幕上就会多出「未选中」。
+     * 这里按分隔符切段、丢掉状态词 / 计数 / 按钮说明，只留第一个有意义的片段。
+     */
+    private static String cleanLabel(String raw) {
+        if (raw == null) return "";
+        String s = raw.replace('\u00A0', ' ').trim();
+        if (s.isEmpty()) return "";
+        // 去掉括号里的补充（「消息(3)」「首页（第1个标签）」）
+        s = s.replaceAll("[（(][^）)]{0,16}[）)]", " ");
+        for (String part : s.split("[\\s，,、|/·:：;；]+")) {
+            String t = part.trim();
+            if (t.isEmpty()) continue;
+            String low = t.toLowerCase(Locale.ROOT);
+            if (low.contains("未选中") || low.contains("已选中") || low.contains("未选择")
+                    || low.contains("已选择") || low.contains("选中")
+                    || low.contains("selected") || low.contains("unselected")
+                    || low.contains("tab") || low.contains("标签") || low.contains("按钮")
+                    || low.contains("双击") || low.contains("点击")
+                    || low.contains("第") || low.matches("\\d+")) {
+                continue;
+            }
+            t = t.replaceAll("\\d+$", "");
+            if (t.isEmpty() || t.matches("\\d+")) continue;
+            return t.length() > 10 ? t.substring(0, 10) : t;
+        }
+        return "";
     }
 
     private static String textOf(View v) {

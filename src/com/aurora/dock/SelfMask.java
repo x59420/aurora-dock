@@ -44,6 +44,27 @@ final class SelfMask {
         }
     }
 
+    /**
+     * 宿主把我们摘掉的底色又写回来了 —— 再摘一次。
+     *
+     * 淘宝 / 闲鱼 / 拼多多 / 得物 / 贴吧 换页（个人中心、领券、聊天、视频）时会把底栏那层
+     * 容器的背景重新设一遍，我们只在页面切换那一瞬间摘过一次，之后那一层又变成不透明，
+     * 用户看到的就是「底栏没有透明」。轮询里每轮补一刀，代价只有几次 getBackground。
+     */
+    static void reclearBackgrounds() {
+        java.util.List<View> dead = null;
+        synchronized (ORIGINAL_BG) {
+            for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
+                try {
+                    if (v.getBackground() != null) {
+                        v.setBackground(null);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
     static boolean backgroundCleared(View v) {
         if (v == null) return false;
         synchronized (ORIGINAL_BG) {
