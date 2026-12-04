@@ -294,6 +294,9 @@ final class DockPrefs {
             editor.putBoolean(KEY_BOTTOM_TRANSPARENT,
                     remote.getBoolean(KEY_BOTTOM_TRANSPARENT, true));
             editor.putBoolean(KEY_VIDEO_TINT, remote.getBoolean(KEY_VIDEO_TINT, true));
+            // 按宿主的开关也要跟着过来：冷启动时广播可能还没到，宿主得从文件里读到同一份。
+            String hostsRaw = remote.getString(KEY_HOSTS, null);
+            if (hostsRaw != null) editor.putString(KEY_HOSTS, hostsRaw);
             editor.putLong(KEY_REV, remoteRev);
             editor.apply();
             Glass.setVerbose(remote.getBoolean(KEY_LOG, true));

@@ -926,7 +926,15 @@ final class GlassDockController {
             }
         }
 
-        // QQ 自己会时不时把底栏 alpha / 背景刷回来，这里每轮压一次。
+        // 模块设置页改的东西从文件里兜一次（广播没收到 / 宿主冷启动时靠这条）。
+        if (h.tick % 10 == 0) {
+            try {
+                DockPrefs.syncFromModule(act);
+            } catch (Throwable ignored) {
+            }
+        }
+
+        // 宿主自己会时不时把底栏 alpha / 背景刷回来，这里每轮压一次。
         SelfMask.mask(h.bar);
         if (h.blur != null) SelfMask.mask(h.blur);
         ensureGuard(act, h);
