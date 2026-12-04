@@ -1,0 +1,7 @@
+name=GlassDock More
+version=0.1.0
+versionCode=1
+author=x59420
+description=Instagram / YouTube / Threads / Play / X / GitHub / Spotify 液态玻璃 Dock
+minApiVersion=82
+targetApiVersion=93

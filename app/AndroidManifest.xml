@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.zaka.glassmore">
+
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
+
+    <queries>
+        <package android:name="com.instagram.android" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.instagram.barcelona" />
+        <package android:name="com.android.vending" />
+        <package android:name="com.twitter.android" />
+        <package android:name="com.github.android" />
+        <package android:name="com.spotify.music" />
+    </queries>
+
+    <application
+        android:label="GlassDock More"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:allowBackup="false">
+
+        <receiver
+            android:name=".LogReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.zaka.glassmore.LOG" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".InjectedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.zaka.glassmore.INJECTED" />
+            </intent-filter>
+        </receiver>
+
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription"
+            android:value="GlassDock More —— Instagram / YouTube / Threads / Play / X / GitHub / Spotify 的液态玻璃 Dock。" />
+        <meta-data android:name="xposedminversion" android:value="82" />
+        <!-- 作用域：LSPosed 以 META-INF/xposed/scope.list 为准，这里同步一份。 -->
+        <meta-data android:name="xposedscope"
+            android:value="com.instagram.android,com.google.android.youtube,com.instagram.barcelona,com.android.vending,com.twitter.android,com.github.android,com.spotify.music" />
+
+        <activity
+            android:name=".SettingsActivity"
+            android:label="GlassDock More"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+
+        <activity-alias
+            android:name=".Launcher"
+            android:targetActivity=".SettingsActivity"
+            android:exported="true"
+            android:label="GlassDock More"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>
