@@ -257,12 +257,18 @@ fun FloatingBottomBar(
     // 深色以前给的是**不透明**的 #242424，而它是画在模糊层上面的：
     // 等于把整块玻璃盖死 —— 深色下就只剩一块死灰，映射画面 / 折射 / 高光全都看不见。
     // 现在浅色深色用同一套透明度，深色只是换一个更沉的中性色。
+    //
+    // 0.1.7：把表面再压透一档，并且**不再有实色分支**。
+    // 用户报的「底栏没有透明」（Instagram / 得物 / 拼多多 / 淘宝 / 闲鱼 / 贴吧 全都一样）
+    // 根子就在这两条：浅色 0.40 的表面色在白色页面上就是一块灰白板；
+    // 而 AGSL 不可用时直接画实色 —— 怎么看都是原生底栏没动过。
     val surfaceTint = if (isInDark) Color(0xFF1B1C21) else surfaceContainer
     val containerColor = when {
         hideSurface -> Color.Transparent
-        isBlurEnabled -> surfaceTint.copy(alpha = (if (isInDark) 0.44f else 0.4f) * surfaceScale)
-        // 没有模糊可采样时才用实心（那种情况下一块干净的底色反而更好看）。
-        else -> if (isInDark) Color(0xFF242424).copy(alpha = surfaceScale) else surfaceContainer.copy(surfaceScale)
+        isBlurEnabled -> surfaceTint.copy(alpha = (if (isInDark) 0.32f else 0.26f) * surfaceScale)
+        // 没有模糊可用时也保持半透明：里面没有采样画面，底下的真实内容照样透上来。
+        else -> (if (isInDark) Color(0xFF15161A) else Color.White)
+            .copy(alpha = (if (isInDark) 0.54f else 0.48f) * surfaceScale)
     }
 
     val tabsBackdrop = rememberLayerBackdrop()

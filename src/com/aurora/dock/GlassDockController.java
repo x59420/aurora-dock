@@ -918,7 +918,16 @@ final class GlassDockController {
                     }
                     attempt(act, n + 1);
                 } catch (Throwable t) {
+                    // 抛异常也必须把「正在装」的标记放掉（或者接着重试）。
+                    // 上一版这里是直接吞掉、标记一直挂着 —— 这个页面之后就永远不会再试，
+                    // 用户看到的就是「拼多多进多多视频再返回，Dock 没了 / 变回原生底栏」。
                     Glass.warn("Dock:安装出错 " + t);
+                    if (n + 1 < triesFor(act)) {
+                        doneTrying(act);
+                        attempt(act, n + 1);
+                    } else {
+                        doneTrying(act);
+                    }
                 }
             }
         }, n == 0 ? 250L : RETRY_MS);
@@ -1840,9 +1849,66 @@ final class GlassDockController {
         //    这条只认「盖上来的是整屏层（宽过半、高过七成）」，所以 Instagram 的搜索页、
         //    Play / X 的搜索框这些带着底栏的页面不会误判 —— 它们的底栏还在最上面。
         if (barCoveredByFullPage(decor, h)) return false;
+        // ④ 内容型宿主（Instagram / YouTube）：点评论、转发、Shorts 是「内容整页换掉」——
+        //    底栏节点还在原位、那一带也没被盖住，几何判据全判"该显示"，可这一页不该再挂 Dock。
+        //    电商那几个宿主（淘宝 / 拼多多 / 闲鱼 / 得物 / 贴吧）不跑这条：
+        //    它们的二级页仍然带底栏，收掉反而像「模块又失效了」。
+        if (Hosts.collapsesOnFullPage(act.getPackageName()) && contentReplaced(decor, h)) {
+            h.lastWhy = "内容换成了整页（评论 / 转发 / 全屏播放）";
+            h.hardHide = true;
+            return false;
+        }
         h.deepHide = false;
         h.hardHide = false;
         return true;
+    }
+
+    /**
+     * 内容区是不是「整页换掉了」。
+     *
+     * Instagram 点评论、点转发，YouTube 点开 Shorts / 播放页，都是这种：
+     * 底栏节点还在原位、底栏那一带也没被盖住（所以几何判据全判"该显示"），
+     * 但用户看到的是一整页新内容，Dock 挂在上面就是挡路。
+     *
+     * 只在内容区靠下的两条横线上采样：真正的整页（评论区 / 播放器）一定盖到这里，
+     * 而列表滚动、下拉刷新这些只是同一个列表层在动，不会冒出新层。
+     * 首页本来就有的那几层在基线里，不算。
+     */
+    private static boolean contentReplaced(View decor, Holder h) {
+        if (decor == null || h == null || h.content == null || !h.baselineReady) {
+            if (h != null) h.pageHits = 0;
+            return false;
+        }
+        try {
+            int sw = decor.getWidth();
+            if (sw <= 0) return false;
+            Rect cr = rectIn(h.content, decor);
+            if (cr.width() <= 0 || cr.height() <= 0) return false;
+            int[] ys = {
+                    cr.top + (int) (cr.height() * 0.72f),
+                    cr.top + (int) (cr.height() * 0.90f) };
+            int hits = 0;
+            for (int i = 0; i < ys.length; i++) {
+                View hit = topAt(decor, cr.centerX(), ys[i], h);
+                if (hit == null || inside(hit, h.bar)) continue;
+                View page = pageInContent(hit, h);
+                if (page == null || inBaseline(h, page) || SelfMask.masked(page)) continue;
+                if (SelfMask.effectiveAlpha(page) < 0.5f) continue;
+                if (!paintsSomething(page)) continue;
+                Rect r = rectIn(page, decor);
+                if (r.width() < sw * 0.8f || r.height() < cr.height() * 0.55f) continue;
+                hits++;
+            }
+            if (hits < 2) {
+                h.pageHits = 0;
+                return false;
+            }
+            // 连着两轮（≈400ms）才认，转场那一下不算。
+            if (++h.pageHits < 2) return false;
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /**
@@ -1852,8 +1918,7 @@ final class GlassDockController {
      * 那一条最上面的东西，一个采样点都盖不到；只有真的换成了整屏内容（Shorts、播放器、
      * 全屏图片）才会盖到，而且盖它的那一层一定是整屏。所以基线在这里反而是干扰项。
      */
-    private static boolean barCoveredByFullPage(View decor, Holder h) {
-        if (decor == null || h == null || h.bar == null || h.virtual) {
+    private static boolean barCoveredByFullPage(View decor, Holder h) {        if (decor == null || h == null || h.bar == null || h.virtual) {
             if (h != null) h.coverStreak = 0;
             return false;
         }
@@ -3724,7 +3789,11 @@ final class GlassDockController {
             }
             // 深浅色按宿主自己的底色算（YouTube 这类 App 内可单独切主题，系统 uiMode 不作数）。
             boolean dark = hostDark(act, h);
-            iso.setAppearance(100, false, dark ? 2 : 1);
+            // 设置页里的「玻璃透明度」以前是死的（三处控制器都写死 100），这里接上真值。
+            iso.setAppearance(DockPrefs.glassAlpha(act), false, dark ? 2 : 1);
+            // 高亮色：宿主自己的原生选中色。以前只有微信传了 accent，
+            // 其它宿主一颗都不会变色 —— 就是「除了微信，别的都没有长按拖动高亮色」。
+            iso.setAccent(hostAccent(act, h));
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);
@@ -3743,10 +3812,23 @@ final class GlassDockController {
             int count = tabCountOf(h);
             // 虚拟底栏（Compose 宿主）必须整条铺满：原生底栏压不掉，只能靠玻璃整块盖住它，
             // 留了边距就会露出原生那一排图标。高度直接取原生底栏的高度，位置也贴死。
-            int edge = h.virtual ? 0 : (int) (DockPrefs.sideMarginDp(act) * density);
+            int edge = h.virtual ? 0 : (int) (Math.min(12, DockPrefs.sideMarginDp(act)) * density);
             int pill = h.virtual ? barH : (int) (DockPrefs.heightDp(act) * density);
             int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
-            int gapPx = h.virtual ? 0 : (int) (DockPrefs.bottomGapDp(act) * density);
+            int gapPx = h.virtual ? 0 : (int) (Math.min(2, DockPrefs.bottomGapDp(act)) * density);
+
+            // 玻璃要盖住整条底栏，而不是只在中间悬一块。
+            // 以前留白 40dp、高度 64dp，而原生底栏一般有 80~92dp：左右和下面三边都露着
+            // 宿主自己的底色，用户看到的就是「底栏没有透明」—— 玻璃只盖住了中间一截。
+            if (!h.virtual && barH > 0) {
+                int navIn = navigationBarInsetBottom(act);
+                int barVisible = Math.max(0, barH - navIn);
+                if (barVisible > 0) {
+                    // 高度跟原生底栏对齐（最多 96dp，别把整屏吃掉）
+                    int want = Math.min(barVisible, (int) (96f * density));
+                    if (want > pill) pill = want;
+                }
+            }
 
             int bandTop = band.top - overlayLoc[1];
 
@@ -3895,13 +3977,12 @@ final class GlassDockController {
                     h.icons = new Bitmap[0];
                 } else {
                     Bitmap[] icons = new Bitmap[count];
+                    float d2 = act.getResources().getDisplayMetrics().density;
                     for (int i = 0; i < count; i++) {
-                        // 图标按格子自己的名字认语义：QQ 的四个 tab 是 消息/频道/联系人/动态，
-                        // 死按下标画会把频道和联系人画反（上一版就是这么反的）。
-                        // 名字认不出来才退回这个版本的固定顺序。
-                        // 图标直接用宿主自己那一格画出来的位图：各个 App 的图标各不相同，
-                        // 模块自己再画一套既对不上也会过时。
-                        Bitmap mine = real && i < h.tabs.size() ? bitmapOf(h.tabs.get(i)) : null;
+                        // 先按格子自己的名字给一枚线稿图标（和微信 / QQ 那两套同一画法、
+                        // 同一线宽，摆在玻璃上是同一个观感）；认不出语义才回退宿主原生位图。
+                        Bitmap mine = DockIcons.of(real && i < names.length ? names[i] : null, i, d2);
+                        if (mine == null && real && i < h.tabs.size()) mine = bitmapOf(h.tabs.get(i));
                         icons[i] = mine;
                     }
                     h.icons = icons;
@@ -3934,8 +4015,79 @@ final class GlassDockController {
         return 0;
     }
 
-    private static String labelOf(View v, int index) {
-        if (v == null) return fallbackLabel(index);
+    /**
+     * 宿主底栏的「原生强调色」：选中那一格的文字色 / 图标 tint。
+     *
+     * 用户要的是「按应用原生的颜色」高亮。国内这些 App 的 tab 选中态基本都靠
+     * TextView.setTextColor / ImageView.setImageTintList 换成一个品牌色，未选中是灰。
+     * 所以先看选中格；宿主不给 selected 标记（Instagram 那种自绘的）就看谁不是灰阶。
+     * 都拿不到才退回主题的 colorPrimary —— 总比没有强。
+     */
+    private static int hostAccent(Activity act, Holder h) {
+        try {
+            if (h != null && h.tabs.size() >= 3) {
+                for (int i = 0; i < h.tabs.size(); i++) {
+                    View tab = h.tabs.get(i);
+                    if (tab != null && isSelected(tab)) {
+                        int c = inkOf(tab);
+                        if (c != 0) return c;
+                    }
+                }
+                for (int i = 0; i < h.tabs.size(); i++) {
+                    int c = inkOf(h.tabs.get(i));
+                    if (c != 0) return c;
+                }
+            }
+            if (act != null) {
+                android.util.TypedValue tv = new android.util.TypedValue();
+                if (act.getTheme().resolveAttribute(android.R.attr.colorPrimary, tv, true)) {
+                    int c = tv.data;
+                    if (!plainInk(c)) return c;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    /** 从一格里的文字 / 图标 tint 取颜色；取到的必须是「有颜色」的，灰黑白不算强调色。 */
+    private static int inkOf(View v) {
+        if (v == null) return 0;
+        try {
+            if (v instanceof TextView) {
+                int c = ((TextView) v).getCurrentTextColor();
+                if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
+            }
+            if (v instanceof ImageView) {
+                android.content.res.ColorStateList tint = ((ImageView) v).getImageTintList();
+                if (tint != null) {
+                    int c = tint.getDefaultColor();
+                    if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    int c = inkOf(g.getChildAt(i));
+                    if (c != 0) return c;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    /** 灰阶（黑白灰）：这不是强调色，选中态不会用它们。 */
+    private static boolean plainInk(int c) {
+        int r = android.graphics.Color.red(c);
+        int g = android.graphics.Color.green(c);
+        int b = android.graphics.Color.blue(c);
+        int max = Math.max(r, Math.max(g, b));
+        int min = Math.min(r, Math.min(g, b));
+        return max - min < 26;
+    }
+
+    private static String labelOf(View v, int index) {        if (v == null) return fallbackLabel(index);
         CharSequence cd = v.getContentDescription();
         if (!TextUtils.isEmpty(cd)) return cd.toString();
         String t = textOf(v);

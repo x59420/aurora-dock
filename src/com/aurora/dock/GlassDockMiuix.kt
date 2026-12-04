@@ -38,6 +38,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.drawBackdrop
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Dialog
@@ -134,17 +140,40 @@ internal fun GlassDockMiuixSettings(
                 SettingsDock(tab, backdrop, dark) { tab = it }
             },
         ) { padding ->
+            // 滚动折叠量：0 = 在顶部（大标题全显），1 = 已经滚进去（顶栏小标题全显）。
+            val density = LocalDensity.current
+            val collapse by remember(density) {
+                derivedStateOf {
+                    val idx = listState.firstVisibleItemIndex
+                    if (idx > 0) 1f else {
+                        val limit = 46f * density.density
+                        (listState.firstVisibleItemScrollOffset / limit).coerceIn(0f, 1f)
+                    }
+                }
+            }
+            // 顶栏就用状态栏 + 52dp，背景是「采样下面内容 + 高斯模糊」，
+            // 和 KernelSU 那套一样：没滚动时整条透明只留大标题，滚起来才落下来。
+            val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val barBg = if (dark) Color(0xFF0D0D0F) else Color(0xFFF7F7F7)
             Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
             Box(Modifier.fillMaxSize().background(if (dark) Color.Black else Color(0xFFF7F7F7)))
             LazyColumn(state = listState, contentPadding = PaddingValues(
                 start = 12.dp, end = 12.dp,
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
+                top = statusTop + 12.dp,
                 bottom = padding.calculateBottomPadding() + 12.dp,
             )) {
                 item {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 4.dp)
-                            .padding(top = 8.dp, bottom = 12.dp),
+                            .padding(top = 8.dp, bottom = 12.dp)
+                            // 大标题随滚动缩小 + 淡出：视觉上就是「落回顶栏」那一下。
+                            .graphicsLayer {
+                                val s = 1f - 0.16f * collapse
+                                scaleX = s
+                                scaleY = s
+                                alpha = 1f - collapse
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                            },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("Aurora Dock", color = MiuixTheme.colorScheme.onBackground,
@@ -159,6 +188,28 @@ internal fun GlassDockMiuixSettings(
                         else -> GeneralCard(state, log, dark)
                     }
                 }
+            }
+            // 顶栏：画在内容之后，采样的是它下面那一层，再叠高斯模糊。
+            Box(
+                Modifier.align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(statusTop + 52.dp)
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { RectangleShape },
+                        effects = { blur(18.dp.toPx(), 18.dp.toPx()) },
+                        onDrawSurface = { drawRect(barBg.copy(alpha = 0.72f * collapse)) },
+                    )
+            ) {
+                Text(
+                    "Aurora Dock",
+                    color = MiuixTheme.colorScheme.onBackground,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.align(Alignment.BottomStart)
+                        .padding(start = 20.dp, bottom = 15.dp)
+                        .graphicsLayer { alpha = collapse },
+                )
             }
             }
         }
@@ -530,10 +581,24 @@ private fun SettingsDock(selected: Int, backdrop: top.yukonga.miuix.kmp.blur.Bac
                     },
                 ) {
                     val nearest = progressValue.roundToInt().coerceIn(0, tabs.lastIndex)
+                    val near = index == nearest
                     val accent = Color(0xFF3E87F8.toInt())
-                    val ink = if (index == nearest) accent
+                    val ink = if (near) accent
                         else if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        modifier = Modifier
+                            .padding(horizontal = 1.dp)
+                            // 跟手高亮：nearest 就是当前拖动位置，长按拖到哪一颗，
+                            // 这颗底色和图标就跟着亮起来（主题蓝），松手停在新的一格。
+                            // 以前只有浮起来那一层带颜色，主层永远是正文色，看起来就是"没高亮"。
+                            .background(
+                                if (near) accent.copy(alpha = if (dark) 0.22f else 0.13f)
+                                else Color.Transparent,
+                                RoundedCornerShape(16.dp)
+                            )
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         TabIcon(index, ink)
                         Text(label, color = ink, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
                         Spacer(Modifier.height(3.dp))

@@ -1795,7 +1795,7 @@ final class WxDockController {
             int night = act.getResources().getConfiguration().uiMode
                     & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
             boolean wechatDark = night == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-            iso.setAppearance(100, false, wechatDark ? 2 : 1);
+            iso.setAppearance(DockPrefs.glassAlpha(act), false, wechatDark ? 2 : 1);
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);

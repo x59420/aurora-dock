@@ -494,7 +494,10 @@ private fun GlassSurface(
                         filterQuality = FilterQuality.Low,
                     )
                 } else {
-                    drawRect(color = Color(0xFF1C1D22), size = size)
+                    // 画面拿不到时**什么都不画**。
+                    // 以前这里垫了一块不透明深色，等于把玻璃后面整块盖死 ——
+                    // 用户看到的就是「底栏没有透明 / 没有映射画面」，而且换多少宿主都一样。
+                    // 留空之后玻璃表面是半透明的，底下的真实内容照样透上来。
                 }
             }
         } else {
@@ -510,8 +513,9 @@ private fun GlassSurface(
                     filterQuality = FilterQuality.Low,
                 )
             } else if (size.width > 0f && size.height > 0f) {
-                // 一帧画面都没有（视频受保护抓不到 / 刚进页面）：先垫一层中性深色。
-                drawRect(color = Color(0xFF1C1D22), size = size)
+                // 一帧画面都没有（视频受保护抓不到 / 刚进页面 / 宿主画不进图层）：
+                // 同样留空，让玻璃表面的半透明色直接叠在窗口真实内容上。
+                // 垫不透明色的做法只会得到一块死色 —— 那就是「底栏不透明」的直接来源。
             }
         }
     })
@@ -580,10 +584,16 @@ private fun GlassSurface(
                     darkOverride = dark,
                     contentColor = contentColor,
                     accentOverride = accent
-                ) { activate, _ ->
+                ) { activate, drag ->
+                    // 拖动时高亮跟着手指那一颗走：progress 就是当前拖动位置，
+                    // 没拖动时它就等于选中项（LaunchedEffect 会同步）。
+                    // 以前这里固定写死 selectedIndex —— 用户在微信上长按把高亮拖走之后，
+                    // 原来那一颗仍然亮着高亮色，就是这条造成的。
+                    val followed = drag.toInt().coerceIn(0, labels.lastIndex)
                     labels.forEachIndexed { index, label ->
+                        val isSelected = index == followed
                         FloatingBottomBarItem(
-                            selected = index == selectedIndex,
+                            selected = isSelected,
                             onClick = { activate(index) },
                             // KernelSU 的 BottomBarMiuix 就是给每个 item 定 76dp 最小宽度，
                             // FloatingBottomBar 用的是 width(IntrinsicSize.Min)，没有这个下限
@@ -595,9 +605,8 @@ private fun GlassSurface(
                             // 取不到才退回 dydock 那套手绘线稿图标。
                             val nativeIcon = icons.getOrNull(index)
                             // 原生微信 / QQ 的底栏是「选中一颗亮色，其余是浅色/深色的字和图标」。
-                            // 之前把 accent 套到了全部格子上，四颗一起变绿，和原生完全不一样。
-                            // 现在只给选中那颗上 accent，未选中的跟随玻璃自己的内容色（浅色/深色）。
-                            val isSelected = index == selectedIndex
+                            // 只给当前高亮那一颗上 accent（拖动时就是手指那一颗），
+                            // 未选中的跟随玻璃自己的内容色（浅色/深色）。
                             // 主层：选中那颗是高亮色，其余是玻璃内容色；
                             // 拖动取样层（FloatingBottomBar 里那层透明的镜像）里 LocalContentColor
                             // 已经是 accent，被拎起来那颗因此一直是高亮的 —— 拖动时看得见。

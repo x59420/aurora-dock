@@ -2994,7 +2994,7 @@ final class QqDockController {
             int night = act.getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK;
             boolean dark = night == Configuration.UI_MODE_NIGHT_YES;
-            iso.setAppearance(100, false, dark ? 2 : 1);
+            iso.setAppearance(DockPrefs.glassAlpha(act), false, dark ? 2 : 1);
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);

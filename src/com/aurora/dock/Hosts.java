@@ -68,6 +68,18 @@ final class Hosts {
         return isWechat(pkg) || isQq(pkg);
     }
 
+    /**
+     * 点开二级页（评论 / 转发 / 全屏播放）时，Dock 要不要跟着收。
+     *
+     * 只给内容型宿主开：Instagram / YouTube 的这些页面是整块换掉的，底栏节点还在原位，
+     * 几何判据一律判"该显示"，可放在那一页就是挡路（用户报的就是这个）。
+     * 电商那几个（淘宝 / 拼多多 / 闲鱼 / 得物 / 贴吧）的二级页仍然带底栏，
+     * 收掉反而像"模块又失效了"，所以不开。
+     */
+    static boolean collapsesOnFullPage(String pkg) {
+        return IG.equals(pkg) || YT.equals(pkg);
+    }
+
     static String label(String pkg) {
         for (int i = 0; i < ALL.length; i++) if (ALL[i].equals(pkg)) return LABELS[i];
         return pkg == null ? "" : pkg;

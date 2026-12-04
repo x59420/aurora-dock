@@ -34,7 +34,7 @@ public final class Glass {
      * 排查时根本分不清用户装的是哪一版。现在优先读模块 APK 自己的 versionName，
      * 读不到才用这个常量兜底；改版只需要改 build.gradle.kts 一处。
      */
-    static final String VER_FALLBACK = "0.1.6";
+    static final String VER_FALLBACK = "0.1.7";
 
     private static volatile String verCache;
 
