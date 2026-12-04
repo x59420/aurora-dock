@@ -1310,10 +1310,11 @@ final class GlassDockController {
             attempt(act, 0);
             return;
         }
-        // 整棵树找一遍新的 QQTabLayout 很贵（QQ 首页上千个节点），2 秒查一次足够：
+        // 整棵树找一遍新的底栏很贵（Play / X 这种 Compose 界面动辄上千节点），2 秒查一次足够：
         // 宿主真重建底栏时，上面那条 isAttachedToWindow 检查多半已经先把它逮住了。
+        // 虚拟底栏是照屏幕底部摆的替身，跟宿主的节点无关，直接跳过这一趟遍历。
         View decorV = act.getWindow() == null ? null : act.getWindow().getDecorView();
-        if (decorV instanceof ViewGroup && h.tick % 10 == 0) {
+        if (!h.virtual && decorV instanceof ViewGroup && h.tick % 10 == 0) {
             ViewGroup latest = findTabLayout((View) decorV);
             if (!h.virtual && latest != null && latest != h.bar
                     && latest.isAttachedToWindow() && latest.getWidth() > 0
