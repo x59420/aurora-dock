@@ -3295,10 +3295,18 @@ final class GlassDockController {
                 int left = Integer.MAX_VALUE;
                 int right = Integer.MIN_VALUE;
                 int valid = 0;
+                int minW = Integer.MAX_VALUE;
+                int maxW = 0;
+                int withInk = 0;
                 for (int i = 0; i < n; i++) {
                     View c = g.getChildAt(i);
                     if (c == null || c.getVisibility() != View.VISIBLE) continue;
                     if (c.getWidth() <= 0 || c.getHeight() <= 0) continue;
+                    if (c.getWidth() < minW) minW = c.getWidth();
+                    if (c.getWidth() > maxW) maxW = c.getWidth();
+                    // 每一格得有点内容（图标或文字）。底部的「取消 / 确定」这种按钮条
+                    // 也有三四个等宽块，但它通常只有文字、没有图标位；真正的底栏每格都有图标。
+                    if (hasIconOrText(c)) withInk++;
                     int ct = loc[1] + c.getTop();
                     int cb = ct + c.getHeight();
                     if (ct < top) top = ct;
@@ -3308,7 +3316,9 @@ final class GlassDockController {
                     if (cl + c.getWidth() > right) right = cl + c.getWidth();
                     valid++;
                 }
-                boolean ok = valid >= 3 && sw > 0 && sh > 0
+                // 等宽（允许中间那个「＋」宽出一截）+ 每格都有图标或文字，才像底栏。
+                boolean equalish = minW > 0 && maxW <= minW * 2.4f;
+                boolean ok = valid >= 3 && withInk >= valid - 1 && equalish && sw > 0 && sh > 0
                         && right - left >= sw * 0.4f
                         && bottom - top >= dp(g, 28)
                         && bottom - top <= dp(g, 110)
@@ -3431,6 +3441,29 @@ final class GlassDockController {
             for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
         }
         return best;
+    }
+
+    /** 这一格里有图标或文字（底栏的每一格都有；普通按钮条不一定）。 */
+    private static boolean hasIconOrText(View v) {
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        q.add(v);
+        int budget = 60;
+        while (!q.isEmpty() && budget-- > 0) {
+            View cur = q.poll();
+            if (cur == null) continue;
+            if (cur instanceof android.widget.ImageView) {
+                if (((android.widget.ImageView) cur).getDrawable() != null) return true;
+            }
+            if (cur instanceof android.widget.TextView) {
+                CharSequence t = ((android.widget.TextView) cur).getText();
+                if (t != null && t.length() > 0) return true;
+            }
+            if (cur instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) cur;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+        return false;
     }
 
     /** 这一层是不是「一排等宽（近似）格子」，或者只套了一层那样的格子。 */
