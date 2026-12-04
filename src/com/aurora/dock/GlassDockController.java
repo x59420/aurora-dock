@@ -306,18 +306,29 @@ final class GlassDockController {
         if (h.darkAt != 0L && now - h.darkAt < 700L) return h.dark;
         boolean dark;
         try {
-            Integer solid = solidBg(h == null ? null : h.bar);
-            if (solid == null) solid = solidBg(h == null ? null : h.content);
-            if (solid != null) {
-                dark = luma(solid) < 0.5f;
+            // ① 先看底栏自己的文字色：这一条最诚实。
+            //    YouTube 夜间模式把底栏文字刷成浅色、白天是深色，而它的底栏背景是透明的，
+            //    以前按「背景纯色」判，一路往上摸到窗口那层白底 —— 夜间就还是白玻璃黑字。
+            Boolean byInk = darkByBarInk(h);
+            if (byInk != null) {
+                dark = byInk;
             } else {
-                Boolean fromFrame = frameDark(h);
-                if (fromFrame != null) {
-                    dark = fromFrame;
+                Integer solid = solidBg(h == null ? null : h.bar);
+                if (solid == null && h != null) solid = solidBg(h.content);
+                Boolean byShell = darkByStatusBar(act);
+                if (solid != null) {
+                    dark = luma(solid) < 0.5f;
+                } else if (byShell != null) {
+                    dark = byShell;
                 } else {
-                    int night = act.getResources().getConfiguration().uiMode
-                            & Configuration.UI_MODE_NIGHT_MASK;
-                    dark = night == Configuration.UI_MODE_NIGHT_YES;
+                    Boolean fromFrame = frameDark(h);
+                    if (fromFrame != null) {
+                        dark = fromFrame;
+                    } else {
+                        int night = act.getResources().getConfiguration().uiMode
+                                & Configuration.UI_MODE_NIGHT_MASK;
+                        dark = night == Configuration.UI_MODE_NIGHT_YES;
+                    }
                 }
             }
         } catch (Throwable t) {
@@ -329,6 +340,70 @@ final class GlassDockController {
             h.darkAt = now;
         }
         return dark;
+    }
+
+    /**
+     * 按底栏文字颜色判深浅：文字是浅色 = 宿主在用深色主题。
+     *
+     * 只看文字、不看背景 —— 国内这些宿主和 YouTube 的底栏背景常常是全透明或带模糊，
+     * 往上找纯色底会摸到窗口那一层，而那一层经常和当前主题不是一回事
+     * （YouTube 夜间就是典型：窗口底还是白的，底栏和文字已经翻了）。
+     */
+    private static Boolean darkByBarInk(Holder h) {
+        if (h == null || h.tabs.isEmpty()) return null;
+        float sum = 0f;
+        int n = 0;
+        for (int i = 0; i < h.tabs.size() && n < 6; i++) {
+            int c = anyTextColor(h.tabs.get(i));
+            if (c == 0) continue;
+            sum += luma(c);
+            n++;
+        }
+        if (n == 0) return null;
+        return (sum / n) > 0.55f;
+    }
+
+    /** 取这一格（子树）里第一个带可见文字的 TextView 颜色；不排除灰阶，黑白也要。 */
+    private static int anyTextColor(View v) {
+        if (v == null) return 0;
+        try {
+            if (v instanceof TextView) {
+                CharSequence t = ((TextView) v).getText();
+                if (!TextUtils.isEmpty(t)) {
+                    int c = ((TextView) v).getCurrentTextColor();
+                    if (android.graphics.Color.alpha(c) > 160) return c;
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    int c = anyTextColor(g.getChildAt(i));
+                    if (c != 0) return c;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    /**
+     * 系统栏图标颜色：宿主切主题时会把「浅色状态栏 / 浅色导航栏」这两个标志翻过来。
+     * 设了浅色状态栏（深色图标）= 它在用浅色主题。没设就返回 null，交给别的判据。
+     */
+    private static Boolean darkByStatusBar(Activity act) {
+        try {
+            Window w = act == null ? null : act.getWindow();
+            if (w == null) return null;
+            View decor = w.getDecorView();
+            if (decor == null) return null;
+            int flags = decor.getSystemUiVisibility();
+            boolean lightStatus = (flags & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) != 0;
+            boolean lightNav = Build.VERSION.SDK_INT >= 26
+                    && (flags & View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) != 0;
+            if (lightStatus || lightNav) return false;
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     /** 这一层（或往上三层）有没有一块不透明的纯色底。 */
