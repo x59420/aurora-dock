@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    package="com.zaka.glassmore">
+    package="com.aurora.dock">
 
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
@@ -16,7 +16,7 @@
     </queries>
 
     <application
-        android:label="GlassDock More"
+        android:label="Aurora Dock"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false">
@@ -25,7 +25,7 @@
             android:name=".LogReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="com.zaka.glassmore.LOG" />
+                <action android:name="com.aurora.dock.LOG" />
             </intent-filter>
         </receiver>
 
@@ -33,13 +33,13 @@
             android:name=".InjectedReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="com.zaka.glassmore.INJECTED" />
+                <action android:name="com.aurora.dock.INJECTED" />
             </intent-filter>
         </receiver>
 
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription"
-            android:value="GlassDock More —— Instagram / YouTube / Threads / Play / X / GitHub / Spotify 的液态玻璃 Dock。" />
+            android:value="Aurora Dock —— Instagram / YouTube / Threads / Play / X / GitHub / Spotify 的液态玻璃 Dock。" />
         <meta-data android:name="xposedminversion" android:value="82" />
         <!-- 作用域：LSPosed 以 META-INF/xposed/scope.list 为准，这里同步一份。 -->
         <meta-data android:name="xposedscope"
@@ -47,7 +47,7 @@
 
         <activity
             android:name=".SettingsActivity"
-            android:label="GlassDock More"
+            android:label="Aurora Dock"
             android:exported="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
@@ -55,7 +55,7 @@
             android:name=".Launcher"
             android:targetActivity=".SettingsActivity"
             android:exported="true"
-            android:label="GlassDock More"
+            android:label="Aurora Dock"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher"
             android:enabled="true">
