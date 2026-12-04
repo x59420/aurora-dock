@@ -1928,7 +1928,8 @@ final class GlassDockController {
         //    底栏节点还在原位、那一带也没被盖住，几何判据全判"该显示"，可这一页不该再挂 Dock。
         //    电商那几个宿主（淘宝 / 拼多多 / 闲鱼 / 得物 / 贴吧）不跑这条：
         //    它们的二级页仍然带底栏，收掉反而像「模块又失效了」。
-        if (Hosts.collapsesOnFullPage(act.getPackageName()) && contentReplaced(decor, h)) {
+        if (Hosts.collapsesOnFullPage(act.getPackageName())
+                && contentReplaced(decor, h) && hasLowerEdit(decor, h)) {
             h.lastWhy = "内容换成了整页（评论 / 转发 / 全屏播放）";
             h.hardHide = true;
             return false;
@@ -1936,6 +1937,39 @@ final class GlassDockController {
         h.deepHide = false;
         h.hardHide = false;
         return true;
+    }
+
+    /**
+     * 内容区里有没有一个「在屏幕下半部分」的输入框。
+     *
+     * 这是给「整页换掉」那条判据配的限定条件：Instagram 的评论页、转发页都是整页新层，
+     * 但 Reels 本身也是整页 —— 只看几何会把 Reels 一起收掉（用户明确要 Reels 里 Dock 在）。
+     * 评论 / 转发一定带输入框，Reels 没有，用它区分最省事。
+     */
+    private static boolean hasLowerEdit(View decor, Holder h) {
+        if (decor == null) return false;
+        try {
+            int sh = decor.getHeight();
+            if (sh <= 0) return false;
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(decor);
+            int budget = 900;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                if (h != null && (v == h.layer.view() || v == h.shield)) continue;
+                if (v instanceof EditText) {
+                    Rect r = rectIn(v, decor);
+                    if (r.height() > 0 && r.centerY() > sh * 0.5f) return true;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     /**
