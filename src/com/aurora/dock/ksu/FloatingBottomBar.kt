@@ -244,10 +244,15 @@ fun FloatingBottomBar(
     val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
     // 默认值（surfaceAlpha = 1f、不隐藏）算出来和以前完全一致：仍是不透明的这一层。
     val surfaceScale = surfaceAlpha.coerceIn(0f, 1f)
+    // 深色以前给的是**不透明**的 #242424，而它是画在模糊层上面的：
+    // 等于把整块玻璃盖死 —— 深色下就只剩一块死灰，映射画面 / 折射 / 高光全都看不见。
+    // 现在浅色深色用同一套透明度，深色只是换一个更沉的中性色。
+    val surfaceTint = if (isInDark) Color(0xFF1B1C21) else surfaceContainer
     val containerColor = when {
         hideSurface -> Color.Transparent
-        isBlurEnabled -> if (isInDark) Color(0xFF242424) else surfaceContainer.copy(0.4f * surfaceScale)
-        else -> if (isInDark) Color(0xFF242424) else surfaceContainer.copy(surfaceScale)
+        isBlurEnabled -> surfaceTint.copy(alpha = (if (isInDark) 0.44f else 0.4f) * surfaceScale)
+        // 没有模糊可采样时才用实心（那种情况下一块干净的底色反而更好看）。
+        else -> if (isInDark) Color(0xFF242424).copy(alpha = surfaceScale) else surfaceContainer.copy(surfaceScale)
     }
 
     val tabsBackdrop = rememberLayerBackdrop()

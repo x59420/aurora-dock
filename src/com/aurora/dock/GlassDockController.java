@@ -1291,7 +1291,15 @@ final class GlassDockController {
             h.lastAttachAt = SystemClock.uptimeMillis();
             h.hitReliable = true;
 
-            final int shift = barH;
+            // 取景偏移：0 = 直接取原生底栏自己那一块。
+            //
+            // 这五个宿主的底栏是宿主自己画在 Compose 画布上的，藏不掉（没有 View 节点可压 alpha）。
+            // 以前是「往上看一个底栏高度」，结果玻璃里是上方内容的糊影，原生那排图标还从
+            // 半透明的表面底下透出来 —— 看着就是两条栏叠在一起，又丑又乱。
+            // 现在直接把原生那一排本身作为玻璃的映射画面：图标位置、颜色、选中态全是宿主
+            // 自己的真实像素，透过毛玻璃呈现（"把原生做成玻璃质感"），既没有重影也不用
+            // 再画一套对不上的通用图标。文字标签同时关掉，避免和原生那排字叠在一起。
+            final int shift = 0;
             final Backdrop backdrop = new Backdrop();
             backdrop.setContent(content);
             backdrop.setSampleScale();
@@ -3681,11 +3689,9 @@ final class GlassDockController {
             // 格子没换人就不重画位图；换了（首次 / 页面重建 / tab 增减）才重画。
             if (!real) {
                 if (h.virtual && h.virtualLabels != null) {
-                    // Compose 宿主的格子读不到 View，文案按宿主自己那几页的名字写死一份。
-                    for (int i = 0; i < count; i++) {
-                        String name = i < h.virtualLabels.length ? h.virtualLabels[i] : fallbackLabel(i);
-                        labels[i] = showLabels ? name : "";
-                    }
+                    // Compose 宿主的映射画面就是原生底栏自己（图标、文字、选中态都在里面），
+                    // 再叠一层我们自己的文字只会和原生那排字糟成一团 —— 这里一律留空。
+                    for (int i = 0; i < count; i++) labels[i] = "";
                 } else {
                     for (int i = 0; i < count; i++) labels[i] = showLabels ? fallbackLabel(i) : "";
                 }

@@ -1,6 +1,6 @@
 name=Aurora Dock
-version=0.1.4
-versionCode=5
+version=0.1.5
+versionCode=6
 author=x59420
 description=微信 / QQ / Instagram / YouTube / Threads / Play 商店 / X / GitHub / Spotify 的液态玻璃 Dock。装上后这九个宿主会在 LSPosed 里自动勾选。
 minApiVersion=82
