@@ -6,7 +6,7 @@
 
 玻璃的形状 / 模糊 / 折射 / 点击转发沿用 KernelSU `FloatingBottomBar` 那一套；点击仍然转发给宿主自己的原生导航项，模块不接管切换逻辑。
 
-当前版本：**0.1.7**（versionCode 8，包名 `com.aurora.dock`）
+当前版本：**0.1.8**（versionCode 9，包名 `com.aurora.dock`）
 
 > 包名是 `com.aurora.dock`，跟以前的 `wxglass` / `GlassDock More` 不是同一个应用。
 > 装之前把旧的那些卸掉，否则 LSPosed 里会出现两个模块、抢同一批宿主。

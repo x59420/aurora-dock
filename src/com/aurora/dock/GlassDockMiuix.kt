@@ -39,11 +39,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Dialog
@@ -151,8 +148,7 @@ internal fun GlassDockMiuixSettings(
                     }
                 }
             }
-            // 顶栏就用状态栏 + 52dp，背景是「采样下面内容 + 高斯模糊」，
-            // 和 KernelSU 那套一样：没滚动时整条透明只留大标题，滚起来才落下来。
+            // 顶栏就用状态栏 + 52dp：没滚动时整条透明只留大标题，滚起来才落下来。
             val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val barBg = if (dark) Color(0xFF0D0D0F) else Color(0xFFF7F7F7)
             Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
@@ -189,17 +185,16 @@ internal fun GlassDockMiuixSettings(
                     }
                 }
             }
-            // 顶栏：画在内容之后，采样的是它下面那一层，再叠高斯模糊。
+            // 顶栏：滚起来才落下来（没滚动时完全透明，只有大标题）。
+            //
+            // 0.1.7 这里用的是「采样底下一层 + 高斯模糊」，等于在页面上再挂一套 backdrop
+            // 渲染，和底栏那套叠在一起。对设置页来说没必要，而且多一条能在组合期抛异常的
+            // 路径 —— 现在改成同色的半透明底，观感一样，稳。
             Box(
                 Modifier.align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .height(statusTop + 52.dp)
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { RectangleShape },
-                        effects = { blur(18.dp.toPx(), 18.dp.toPx()) },
-                        onDrawSurface = { drawRect(barBg.copy(alpha = 0.72f * collapse)) },
-                    )
+                    .background(barBg.copy(alpha = 0.92f * collapse))
             ) {
                 Text(
                     "Aurora Dock",

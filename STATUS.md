@@ -1,7 +1,31 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.1.7（versionCode 8）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
+**0.1.8（versionCode 9）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
+
+## 0.1.8 改了什么
+
+用户报：**设置一开就闪退**。
+
+### 一、设置页的生命周期宿主改成 androidx 现在要求的顺序
+`SettingsHost` 里那个手搓的 `HostLifecycleOwner` 一直只调 `performRestore(null)`，
+没调 `performAttach()` —— androidx.savedstate 1.3 之后这条顺序是硬要求，
+不合规会在 `ComposeView` 组合期抛异常。现在先 `performAttach()` 再 `performRestore(null)`，
+并且每条都用 runCatching 兜住，不让它把整个进程带走。
+
+### 二、Compose 外面套了一层崩溃兜底
+新增 `CrashSafeRoot`：`onMeasure` / `onLayout` / `dispatchDraw` 三处包 try/catch。
+组合、测量、绘制任何阶段真抛了异常，就把 Compose 换成一页可滚动、可复制的错误文字，
+同时写进模块日志（其它 → 查看日志）。以后再有闪退，是「一页错误」而不是「点开就没了」。
+
+### 三、顶栏不再挂第二套 backdrop
+0.1.7 给设置页顶栏加了「采样底下一层 + 18dp 高斯模糊」，等于在同一个页面上再挂一套
+backdrop 渲染（底栏那套已经在用了）。设置页不需要这层，改成同色的半透明底，
+滚动时的大小标题过渡照旧。
+
+### 四、顺手
+- `SettingsState` 从组合体内挪到 `attach()` 里建一次，不再每次重组都重建。
+- module.prop 的 version / versionCode 之前还停在 0.1.6 / 7，现在跟 build.gradle.kts 对齐。
 
 ## 0.1.7 改了什么（按用户这一轮报的九条）
 
