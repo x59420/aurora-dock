@@ -582,7 +582,12 @@ private fun GlassSurface(
                             // 选中 / 未选中跟着玻璃自己的内容色走）；
                             // 取不到才退回 dydock 那套手绘线稿图标。
                             val nativeIcon = icons.getOrNull(index)
-                            val ink = if (accent != 0) Color(accent) else LocalContentColor.current
+                            // 原生微信 / QQ 的底栏是「选中一颗亮色，其余是浅色/深色的字和图标」。
+                            // 之前把 accent 套到了全部格子上，四颗一起变绿，和原生完全不一样。
+                            // 现在只给选中那颗上 accent，未选中的跟随玻璃自己的内容色（浅色/深色）。
+                            val isSelected = index == selectedIndex
+                            val ink = if (accent != 0 && isSelected) Color(accent)
+                                      else LocalContentColor.current
                             if (nativeIcon != null) {
                                 androidx.compose.foundation.Image(
                                     bitmap = nativeIcon,
@@ -603,7 +608,8 @@ private fun GlassSurface(
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Visible,
-                                    color = if (accent != 0) Color(accent) else Color.Unspecified
+                                    color = if (accent != 0 && isSelected) Color(accent)
+                                            else Color.Unspecified
                                 )
                             }
                         }

@@ -63,6 +63,38 @@ final class Hosts {
         return pkg == null ? "" : pkg;
     }
 
+    /**
+     * 这些宿主的界面整屏都是 Compose 画的，底栏不是 View。
+     *
+     * 视图树里只有一个 Compose 画布，「下面那一排格子」根本不存在 View 节点，
+     * 所以几何判据在它们身上永远认不到东西 —— 用户看到的就是「这个 App 没生效」。
+     * 这些宿主认不到 View 底栏时按屏幕底部那一条接管（虚拟底栏）。
+     */
+    static boolean needsVirtual(String pkg) {
+        return PLAY.equals(pkg) || THREADS.equals(pkg) || X.equals(pkg)
+                || GH.equals(pkg) || SPOTIFY.equals(pkg);
+    }
+
+    /** 虚拟底栏的默认格数（Compose 语义树读不到时用）。 */
+    static int tabs(String pkg) {
+        if (PLAY.equals(pkg)) return 4;
+        if (X.equals(pkg)) return 5;
+        if (THREADS.equals(pkg)) return 5;
+        if (GH.equals(pkg)) return 4;
+        if (SPOTIFY.equals(pkg)) return 4;
+        return 4;
+    }
+
+    /** 虚拟底栏的默认文案（读不到宿主的真实文字时用）。 */
+    static String[] tabLabels(String pkg) {
+        if (PLAY.equals(pkg)) return new String[]{"游戏", "应用", "图书", "优惠"};
+        if (X.equals(pkg)) return new String[]{"主页", "搜索", "社区", "通知", "私信"};
+        if (THREADS.equals(pkg)) return new String[]{"主页", "搜索", "发布", "动态", "我的"};
+        if (GH.equals(pkg)) return new String[]{"主页", "通知", "探索", "我的"};
+        if (SPOTIFY.equals(pkg)) return new String[]{"主页", "搜索", "资料库", "创建"};
+        return new String[]{"1", "2", "3", "4"};
+    }
+
     /** 设置页里每行右边那句小字：这个宿主的底栏长什么样。 */
     static String desc(String pkg) {
         if (isWechat(pkg)) return "原生四格";

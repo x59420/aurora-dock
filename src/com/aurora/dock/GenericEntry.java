@@ -35,6 +35,15 @@ public final class GenericEntry {
     private static volatile boolean appHooksDone = false;
     private static volatile boolean lifecycleHooked = false;
 
+    /** 系统记的「最上面那一页」：判断是不是有别的 Activity 压上来了。 */
+    private static volatile java.lang.ref.WeakReference<Activity> TOP =
+            new java.lang.ref.WeakReference<Activity>(null);
+
+    static Activity topActivity() {
+        java.lang.ref.WeakReference<Activity> ref = TOP;
+        return ref == null ? null : ref.get();
+    }
+
     private GenericEntry() {
     }
 
@@ -155,6 +164,7 @@ public final class GenericEntry {
                 public void onActivityResumed(Activity a) {
                     try {
                         if (!Hosts.isHost(a.getPackageName())) return;
+                        TOP = new java.lang.ref.WeakReference<Activity>(a);
                         GlassDockController.attach(a);
                         // 「设置」页里插一条 GlassDock 入口（和微信那边同一个位置逻辑）。
                         InjectedReceiver.report(a, a.getPackageName());
@@ -214,6 +224,7 @@ public final class GenericEntry {
                         if (a == null || !Hosts.isHost(a.getPackageName())) return;
                         String name = a.getClass().getName();
                         if (name.contains("Splash")) Glass.log("Dock:Activity resume " + name);
+                        TOP = new java.lang.ref.WeakReference<Activity>(a);
                         GlassDockController.attach(a);
                         InjectedReceiver.report(a, a.getPackageName());
                     } catch (Throwable t) {

@@ -4,7 +4,7 @@
 
 玻璃的形状 / 模糊 / 折射 / 点击转发沿用 KernelSU `FloatingBottomBar` 那一套；点击仍然转发给宿主自己的原生导航项，模块不接管切换逻辑。
 
-当前版本：**0.1.2**（versionCode 3，包名 `com.aurora.dock`）
+当前版本：**0.1.3**（versionCode 4，包名 `com.aurora.dock`）
 
 > 这是全新的包名，跟以前的 `wxglass` / `GlassDock More` 不是同一个应用。装之前把旧的那个卸掉，
 > 否则 LSPosed 里会出现两个模块、抢同一批宿主。
@@ -17,11 +17,16 @@
 | QQ | `com.tencent.mobileqq` | 原生底栏 | 专用（TabWidget / 钩子） |
 | Instagram | `com.instagram.android` | 底部五格 | 几何 + 结构 |
 | YouTube | `com.google.android.youtube` | PivotBar 四格 | 几何 + 结构 |
-| Threads | `com.instagram.barcelona` | 底部五格 | 几何 + 结构 |
-| Play 商店 | `com.android.vending` | 底部四格 | 几何 + 结构 |
-| X | `com.twitter.android` | 底部五格 | 几何 + 结构 |
-| GitHub | `com.github.android` | 底部四格 | 几何 + 结构 |
-| Spotify | `com.spotify.music` | 底部四格 | 几何 + 结构 |
+| Threads | `com.instagram.barcelona` | 底部五格 | Compose 语义树 + 虚拟底栏 |
+| Play 商店 | `com.android.vending` | 底部四格 | Compose 语义树 + 虚拟底栏 |
+| X | `com.twitter.android` | 底部五格 | Compose 语义树 + 虚拟底栏 |
+| GitHub | `com.github.android` | 底部四格 | Compose 语义树 + 虚拟底栏 |
+| Spotify | `com.spotify.music` | 底部四格 | Compose 语义树 + 虚拟底栏 |
+
+Threads / Play 商店 / X / GitHub / Spotify 这五个新版的界面整屏是 Compose 画的，
+底栏那排格子不是 View 节点，几何判据认不到。它们走**虚拟底栏**：
+在屏幕最下面摆一条替身定位置，玻璃整条铺满把原生底栏盖住，
+格数 / 位置优先读 Compose 语义树，读不到按宿主默认；点击按同一坐标转发给宿主，切页照旧。
 
 九个宿主在代码里只有**一份清单**（`src/com/aurora/dock/Hosts.java`）：设置页按它生成、
 `scope.list` 和 `xposedscope` 按它写、注入按它放行。设置页不会再少两个、作用域不会再漏两个。

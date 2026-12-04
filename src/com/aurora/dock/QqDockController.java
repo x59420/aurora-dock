@@ -235,14 +235,53 @@ final class QqDockController {
         attempt(act, 0);
     }
 
-    /** 页面切走（进了聊天页 / 切到后台）：先收起来，不拆玻璃，回来能立刻显示。 */
+    /**
+     * 宿主自己把某一层显出来了（QqEntry 盯 View.setVisibility 调的）。
+     *
+     * 头像侧栏 / 抽屉不一定是 PopupWindow，也不一定换 Activity，有些版本就是
+     * 主界面里的一层 View：show 出来、盖在内容上，底栏还在它下面。几何采样能认到，
+     * 但那要等一轮（200ms + 两轮去抖）；这里在它显示的那一刻直接收，最干脆。
+     */
+    static void onCoverLayer(Activity act, boolean shown) {
+        if (act == null) return;
+        Holder h;
+        synchronized (ALL) { h = ALL.get(act); }
+        if (h == null || !h.live) return;
+        if (shown) {
+            h.hardHide = true;
+            h.deepHide = true;
+            if (isVisible(h)) {
+                h.lastWhy = "宿主侧栏 / 抽屉层显示";
+                hide(act, h);
+                Glass.log("QQ:Dock 收起（宿主侧栏 / 抽屉层显示）");
+            }
+        } else {
+            h.hardHide = false;
+            h.deepHide = false;
+            h.spotStreak = 0;
+            h.pageHits = 0;
+            if (!h.fastChat && hostBackInFront(act, h) && !isVisible(h)) {
+                show(act, h);
+                Glass.log("QQ:侧栏关闭，Dock 放回");
+            }
+        }
+    }
+    /**
+     * 页面切走（进聊天页 / 切后台）。
+     *
+     * 这里**不再主动隐藏**：切到最近任务卡片时，系统截的就是这一帧，
+     * 一 pause 就 hide 的话卡片里没有 Dock，回来还得重新长出来 —— 用户报的
+     * 「返回后台卡片 Dock 消失了」就是这条。
+     *
+     * 真正进聊天页 / 二级页时，onPageStarted / onLeaving 已经在转场开始前收掉了；
+     * 弹层 / 侧栏由弹层钩子收。这里只记一个「暂停」标记，让轮询停下来别乱显示。
+     */
     static void pause(Activity act) {
         if (act == null) return;
         Holder h;
         synchronized (ALL) { h = ALL.get(act); }
         if (h != null) {
             h.paused = true;
-            hide(act, h);
         }
     }
 
@@ -356,6 +395,11 @@ final class QqDockController {
                 public void run() {
                     try {
                         if (!h.live || !h.paused) return;
+                        // 新页面还在最上面（哪怕它没抢焦点）就不能放回来：
+                        // 上一版只看「主界面有焦点」，侧栏那种不抢焦点的页面就被判成
+                        // 「没盖住」，1.6 秒后 Dock 自己又冒出来了。
+                        Activity topNow = QqEntry.topActivity();
+                        if (topNow != null && topNow != a && !topNow.isFinishing()) return;
                         if (hostBackInFront(a, h)) {
                             h.paused = false;
                             Glass.log("QQ:Dock 自愈（新页面没盖住主界面）");
@@ -394,6 +438,10 @@ final class QqDockController {
                     // 新页面真起来了：焦点不在本页，保持收起。
                     if (!from.hasWindowFocus()) return;
                     if (from.isFinishing() || from.isDestroyed()) return;
+                    // 除了焦点，还要确认系统记的前台就是本页：侧栏 / 半透明页面
+                    // 不抢焦点，只按焦点判断会把 Dock 又摆出来。
+                    Activity topNow = QqEntry.topActivity();
+                    if (topNow != null && topNow != from && !topNow.isFinishing()) return;
                     h.paused = false;
                     show(from, h);
                     Glass.log("QQ:Dock 恢复显示（新页面没起来）");
@@ -934,7 +982,12 @@ final class QqDockController {
             Activity top = QqEntry.topActivity();
             // 只在「那一页真的拿到了窗口焦点」时才认：弹层关掉后主界面不会重新 onResume，
             // TOP 还停在弹层上，不加这一条 Dock 就永远回不来了。
-            if (top != null && top != act && !top.isFinishing() && top.hasWindowFocus()) {
+            // 以前还要求「那一页拿到了窗口焦点」，可 QQ 的头像侧栏 / 抽屉很多是
+            // 半透明窗口，压根不抢焦点 —— 于是永远判不出来，Dock 就一直挂着。
+            // 现在只要系统记的前台不是本页、而且那一页还没结束，就当它压在上面。
+            if (top != null && top != act && !top.isFinishing() && !top.isDestroyed()
+                    && top.getWindow() != null
+                    && top.getWindow().getDecorView().getWindowVisibility() == View.VISIBLE) {
                 if (isVisible(h)) {
                     h.lastWhy = "上面压了另一页（" + top.getClass().getSimpleName() + "）";
                     hide(act, h);
@@ -1089,6 +1142,10 @@ final class QqDockController {
         if (now - h.hiddenSince < 4500L) return;
         h.hiddenSince = now;
         if (h.fastChat) return;
+        // 明确判出「有一整页压上来 / 侧栏开着 / 弹层在前台」时不许自愈。
+        // 上一版这里无条件放回来，于是头像侧栏开着的时候，Dock 收起来 4.5 秒又自己
+        // 冒出来 —— 用户看到的就是「点头像 Dock 还是不收」。
+        if (h.deepHide || h.hardHide || h.popups > 0) return;
         if (!barGeometryOk(act, h)) return;
         h.deepHide = false;
         h.hardHide = false;

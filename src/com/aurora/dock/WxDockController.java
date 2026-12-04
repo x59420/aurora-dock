@@ -165,6 +165,11 @@ final class WxDockController {
     private static final WeakHashMap<Activity, Long> RESUMED_AT = new WeakHashMap<Activity, Long>();
     /** 首页上又叠了一层自己的面板（「＋」菜单）时，Dock 先收起来。 */
     private static final WeakHashMap<Activity, Boolean> COVERED = new WeakHashMap<Activity, Boolean>();
+    /** 「＋」面板是自己画在 decor 里还是独立 window，两条路都记一笔，收起 / 放回都用同一套。 */
+    private static final WeakHashMap<Activity, Boolean> PANEL_COVERED =
+            new WeakHashMap<Activity, Boolean>();
+    private static final WeakHashMap<Activity, android.view.ViewTreeObserver.OnGlobalLayoutListener>
+            PANEL_WATCH = new WeakHashMap<Activity, android.view.ViewTreeObserver.OnGlobalLayoutListener>();
     /** 首页窗口当前有没有焦点。失焦基本等于「被别的页面/弹窗盖住了」。 */
     private static final WeakHashMap<Activity, Boolean> FOCUSED = new WeakHashMap<Activity, Boolean>();
 
@@ -409,7 +414,14 @@ final class WxDockController {
         synchronized (BARS) { known = BARS.get(act); }
         if (known != null && known.getVisibility() == View.VISIBLE) SelfMask.mask(known);
         if (OVERLAYS.containsKey(act)) {
-            // 回到前台：重新贴一次位置（转屏 / 分屏后会用到），并让 Dock 立刻出现。
+            // 从聊天页 / 二级页返回首页：这一下必须当帧就摆出来。
+            //
+            // 以前的时序是：上一页把 Dock 收起来时上了 500ms 的显示锁，回来还要等轮询
+            // 连续两轮（400ms）判据稳定 —— 用户看到的就是「返回列表，Dock 慢一拍才出来」。
+            // 现在只要系统记的前台已经是首页、没有聊天输入框 / 添加朋友面板，就立刻显示；
+            // 80ms 后再补一次，兜住「首页先 resume、聊天页还在退场」的那一帧。
+            kickShow(act, 0L);
+            kickShow(act, 80L);
             Runnable refresh = POLLERS.get(act);
             if (refresh != null) {
                 refresh.run();
@@ -570,6 +582,21 @@ final class WxDockController {
             if (shield.getVisibility() != want) shield.setVisibility(want);
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * 宿主马上要开一个新页面（startActivity）：当帧收起 Dock。
+     *
+     * 「＋ → 添加朋友」是最典型的一条：面板里点下去到 AddFriendUI 的 onStart
+     * 中间有转场，Dock 会露一下再消失 —— 用户说的「闪一下」就是这一段。
+     * 这里在发车那一刻就收，并且压 500ms 不许显示（Intent 没起来轮询会自己放回来）。
+     */
+    static void onLeaving(Activity from) {
+        if (from == null || !isHost(from)) return;
+        hideNow(from);
+        setShield(from, false);
+        lockShow(from, 500L);
+        Glass.log("底栏:发起新页面，提前收起");
     }
 
     /** 立刻收起 Dock（不拆玻璃层，回来还能接着用）。 */
@@ -888,6 +915,8 @@ final class WxDockController {
 
         final boolean[] live = new boolean[]{true};
         synchronized (LIVE) { LIVE.put(act, Boolean.TRUE); }
+        // 「＋」面板一露头就当帧收 Dock（它不走 Activity 生命周期，只能盯布局）。
+        attachPanelWatcher(act, decor);
         final int[] lastWindowW = new int[]{decor.getWidth()};
         final int[] lastWindowH = new int[]{decor.getHeight()};
         final Rect[] band = new Rect[]{null};
@@ -1545,6 +1574,118 @@ final class WxDockController {
         return false;
     }
 
+    /**
+     * 右上角「＋」展开的那块面板。
+     *
+     * 它不是 Activity，也不一定是 PopupWindow（有的版本直接 addView 到 decor），
+     * 所以「进入其它页面就收」这套判据管不到它 —— 用户看到的就是面板弹出来之后
+     * Dock 还挂着，等下一轮才消失（那一下就是「闪一下再消失」）。
+     *
+     * 认法：面板第一行一定是「扫一扫 / 收付款」并排两颗，而「发现」页里这些词
+     * 是一行一行竖着排的。两颗同一 Y、横向分开、都在屏幕上半部分 = 面板开着。
+     */
+    private static boolean isPlusPanel(View decor) {
+        if (!(decor instanceof ViewGroup)) return false;
+        try {
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            java.util.IdentityHashMap<View, Boolean> seen = new java.util.IdentityHashMap<View, Boolean>();
+            q.add(decor);
+            int budget = 6000;
+            int[] loc = new int[2];
+            int screenH = decor.getResources().getDisplayMetrics().heightPixels;
+            int screenW = decor.getResources().getDisplayMetrics().widthPixels;
+            View scan = null, pay = null;
+            int scanX = 0, payX = 0, scanY = 0, payY = 0;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
+                if (v instanceof android.widget.TextView && v.isShown()) {
+                    CharSequence cs = ((android.widget.TextView) v).getText();
+                    String t = cs == null ? "" : cs.toString().trim();
+                    v.getLocationInWindow(loc);
+                    if (loc[1] < screenH * 0.72f) {
+                        if (t.equals("扫一扫")) { scan = v; scanX = loc[0]; scanY = loc[1]; }
+                        else if (t.equals("收付款")) { pay = v; payX = loc[0]; payY = loc[1]; }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        View c = g.getChildAt(i);
+                        if (c != null && !c.getClass().getName().startsWith(Glass.PKG)) q.add(c);
+                    }
+                }
+            }
+            if (scan == null || pay == null) return false;
+            int rowTolerance = (int) (24f * decor.getResources().getDisplayMetrics().density);
+            boolean sameRow = Math.abs(scanY - payY) <= rowTolerance;
+            boolean sideBySide = Math.abs(scanX - payX) > screenW * 0.18f;
+            return sameRow && sideBySide;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 盯「＋」面板：它一露头就当帧收起 Dock，关掉再把 Dock 放回来。
+     * 布局回调很频繁，150ms 节流一次，开销可以忽略。
+     */
+    private static void attachPanelWatcher(final Activity act, final View decor) {
+        if (decor == null || decor.getViewTreeObserver() == null) return;
+        synchronized (PANEL_WATCH) {
+            if (PANEL_WATCH.containsKey(act)) return;
+        }
+        final long[] last = new long[]{0L};
+        android.view.ViewTreeObserver.OnGlobalLayoutListener l =
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        try {
+                            long now = SystemClock.uptimeMillis();
+                            if (now - last[0] < 150L) return;
+                            last[0] = now;
+                            boolean open = isPlusPanel(decor);
+                            boolean was;
+                            synchronized (PANEL_COVERED) {
+                                Boolean f = PANEL_COVERED.get(act);
+                                was = f != null && f;
+                            }
+                            if (open && !was) {
+                                synchronized (PANEL_COVERED) { PANEL_COVERED.put(act, Boolean.TRUE); }
+                                setCovered(act, true);
+                                hideNow(act);
+                                setShield(act, false);
+                                Glass.log("底栏:「＋」面板打开，已收起");
+                            } else if (!open && was) {
+                                synchronized (PANEL_COVERED) { PANEL_COVERED.put(act, Boolean.FALSE); }
+                                setCovered(act, false);
+                                kickShow(act, 40L);
+                                Glass.log("底栏:「＋」面板关闭，Dock 放回");
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                };
+        try {
+            decor.getViewTreeObserver().addOnGlobalLayoutListener(l);
+            synchronized (PANEL_WATCH) { PANEL_WATCH.put(act, l); }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void removePanelWatcher(Activity act) {
+        if (act == null) return;
+        android.view.ViewTreeObserver.OnGlobalLayoutListener l;
+        synchronized (PANEL_WATCH) { l = PANEL_WATCH.remove(act); }
+        synchronized (PANEL_COVERED) { PANEL_COVERED.remove(act); }
+        if (l == null) return;
+        try {
+            View decor = safeDecor(act);
+            if (decor != null) decor.getViewTreeObserver().removeOnGlobalLayoutListener(l);
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** 添加朋友页是 LauncherUI 里的 Fragment，底栏选中项仍是微信，不能只看 tab。 */
     private static boolean isAddFriendPage(View decor) {
         if (!(decor instanceof ViewGroup)) return false;
@@ -1807,6 +1948,79 @@ final class WxDockController {
         return IN_MS;
     }
 
+    /**
+     * 现在这一刻是不是「首页真的在前台」：系统记的前台就是本页（或读不到）、
+     * 没有聊天输入框、也没有添加朋友 / 扫一扫那一类面板。
+     */
+    private static boolean homeReadyNow(Activity act) {
+        if (act == null || act.isFinishing() || act.isDestroyed()) return false;
+        try {
+            Activity resumed = resumedActivity();
+            if (resumed != null && resumed != act && !resumed.isFinishing()) return false;
+            View decor = safeDecor(act);
+            if (decor == null) return false;
+            if (hasChatInput(decor)) return false;
+            if (isAddFriendPage(decor)) return false;
+            if (isPlusPanel(decor)) return false;
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 立刻把 Dock 摆出来（不做淡入）。
+     *
+     * 从聊天页 / 二级页 / «＋» 面板返回时用这条：轮询那套判据还在等底栏量尺寸、等焦点，
+     * 等它稳下来就是用户说的「慢一拍」。这里直接按「玻璃层 + 底栏都还在」显示，
+     * 下一轮轮询再接管（判据不一致的话它会自己收回去，不会长期错着）。
+     */
+    static void showNow(Activity act) {
+        if (act == null) return;
+        if (!homeReadyNow(act)) return;
+        DockLayer iso;
+        synchronized (OVERLAYS) { iso = OVERLAYS.get(act); }
+        if (iso == null) return;
+        boolean covered;
+        synchronized (COVERED) {
+            Boolean flag = COVERED.get(act);
+            covered = flag != null && flag;
+        }
+        if (covered) return;
+        try {
+            View v = iso.view();
+            v.animate().cancel();
+            v.setVisibility(View.VISIBLE);
+            v.setAlpha(1f);
+            v.setTranslationY(0f);
+            setShield(act, true);
+            ViewGroup bar;
+            synchronized (BARS) { bar = BARS.get(act); }
+            if (bar != null) SelfMask.mask(bar);
+            Backdrop bd = BACKDROPS.get(act);
+            if (bd != null) bd.setActive(true);
+            // 上一页留下的「刚收起，先别显示」静默期，回首页当场作废。
+            synchronized (SHOW_LOCK) { SHOW_LOCK.remove(act); }
+            synchronized (HIDDEN_AT) { HIDDEN_AT.remove(act); }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** delay 毫秒后再确认一次首页在前台就显示；用来兜转场里那一两帧。 */
+    private static void kickShow(final Activity act, long delay) {
+        MAIN.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (!homeReadyNow(act)) return;
+                    if (showLocked(act)) return;
+                    showNow(act);
+                } catch (Throwable ignored) {
+                }
+            }
+        }, Math.max(0L, delay));
+    }
+
     private static void animate(final View view, final boolean show) {
         animate(view, show, false);
     }
@@ -1951,6 +2165,7 @@ final class WxDockController {
     static void teardown(Activity act, String reason) {
         if (act == null) return;
         removeGuard(act);
+        removePanelWatcher(act);
         DockLayer iso;
         Backdrop backdrop;
         ViewGroup bar;

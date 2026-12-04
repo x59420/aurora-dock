@@ -64,6 +64,8 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
         hookActivityPause();
         hookActivityDestroy();
         hookWindowFocus();
+        hookStarts();
+        hookPopups();
         hookApplication();
         registerToCurrentApplication();
         hookTabBarCreated(lp.classLoader);
@@ -214,6 +216,140 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
         } catch (Throwable t) {
             Glass.warn("挂 Activity.onDestroy 失败: " + t);
         }
+    }
+
+    /**
+     * 「＋ → 添加朋友」这类：点下去的那一刻就把首页的 Dock 收掉。
+     *
+     * 添加朋友页要等它自己的 onCreate / onStart 才有人通知我们，中间这段时间
+     * 正是转场 —— 用户看到 Dock 在页面上闪一下才消失。这里在 startActivity
+     * 发车时先收，并且 500ms 内不许再显示（Intent 没起来轮询会自己放回来）。
+     */
+    private static void hookStarts() {
+        XC_MethodHook hook = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                try {
+                    Object self = param.thisObject;
+                    if (!(self instanceof Activity)) return;
+                    WxDockController.onLeaving((Activity) self);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        try {
+            XposedHelpers.findAndHookMethod(Activity.class, "startActivity",
+                    android.content.Intent.class, hook);
+            XposedHelpers.findAndHookMethod(Activity.class, "startActivityForResult",
+                    android.content.Intent.class, int.class, hook);
+            XposedHelpers.findAndHookMethod(Activity.class, "startActivity",
+                    android.content.Intent.class, android.os.Bundle.class, hook);
+            Glass.log("底栏:已挂上 startActivity 提前收起");
+        } catch (Throwable t) {
+            Glass.warn("底栏:挂 startActivity 失败 " + t);
+        }
+    }
+
+    /**
+     * 「＋」面板 / 大弹层：出来就收 Dock，关掉再放回来。
+     *
+     * 只认「够大的」：＋面板是整屏宽、接近半屏高；长按菜单、输入法候选是小窗，
+     * 不能因为它们把底栏收掉。
+     */
+    private static void hookPopups() {
+        final java.util.WeakHashMap<Object, Boolean> counted =
+                new java.util.WeakHashMap<Object, Boolean>();
+        XC_MethodHook shown = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(final MethodHookParam param) {
+                try {
+                    final Object self = param.thisObject;
+                    final Activity a = popupActivity(param);
+                    if (a == null) return;
+                    View content = popupContent(self);
+                    if (content == null) return;
+                    content.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                View c = popupContent(self);
+                                if (c == null) return;
+                                android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+                                if (c.getWidth() >= dm.widthPixels * 0.55f
+                                        || c.getHeight() >= dm.heightPixels * 0.28f) {
+                                    counted.put(self, Boolean.TRUE);
+                                    WxDockController.setCovered(a, true);
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        XC_MethodHook gone = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    Object self = param.thisObject;
+                    if (counted.remove(self) == null) return;
+                    Activity a = popupActivity(param);
+                    if (a != null) WxDockController.setCovered(a, false);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        try {
+            Class<?> pw = android.widget.PopupWindow.class;
+            for (String m : new String[]{"showAtLocation", "showAsDropDown"}) {
+                XposedBridge.hookAllMethods(pw, m, shown);
+            }
+            XposedBridge.hookAllMethods(pw, "dismiss", gone);
+            Class<?> dlg = android.app.Dialog.class;
+            XposedBridge.hookAllMethods(dlg, "show", shown);
+            XposedBridge.hookAllMethods(dlg, "dismiss", gone);
+            XposedBridge.hookAllMethods(dlg, "hide", gone);
+            Glass.log("底栏:已挂上弹层 / 面板监听");
+        } catch (Throwable t) {
+            Glass.warn("底栏:挂弹层监听失败 " + t);
+        }
+    }
+
+    private static View popupContent(Object self) {
+        try {
+            if (self instanceof android.widget.PopupWindow) {
+                return ((android.widget.PopupWindow) self).getContentView();
+            }
+            if (self instanceof android.app.Dialog) {
+                android.view.Window w = ((android.app.Dialog) self).getWindow();
+                return w == null ? null : w.getDecorView();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static Activity popupActivity(XC_MethodHook.MethodHookParam param) {
+        try {
+            Object self = param.thisObject;
+            if (self instanceof android.app.Dialog) {
+                return activityOf(((android.app.Dialog) self).getWindow() == null
+                        ? null : ((android.app.Dialog) self).getWindow().getDecorView());
+            }
+            if (param.args != null) {
+                for (int i = 0; i < param.args.length; i++) {
+                    if (param.args[i] instanceof View) {
+                        Activity a = activityOf((View) param.args[i]);
+                        if (a != null) return a;
+                    }
+                }
+            }
+            View c = popupContent(self);
+            if (c != null) return activityOf(c);
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     /** 设置界面的改动通过广播立刻同步进来；顺便挂上系统生命周期回调。 */

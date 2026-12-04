@@ -262,6 +262,22 @@ public final class Backdrop {
         return content;
     }
 
+    /**
+     * 取景往「上面」挪多少像素。
+     *
+     * Compose 宿主的底栏不是 View，压不掉，只能用玻璃整条盖上去。可玻璃是半透的，
+     * 底下那排原生图标会透出来变成重影。所以取景不取底栏那一条，而是把它上面
+     * 那一条挪下来 —— 玻璃里看到的是内容区的磨砂，原生底栏被整块遮住。
+     */
+    private int shiftY;
+
+    void setContentShift(int dy) {
+        if (dy == shiftY) return;
+        shiftY = dy;
+        uiValid = false;
+        force = true;
+    }
+
     /** 采集区域（窗口坐标，px） */
     void setRegion(Rect r) {
         if (r == null || r.isEmpty()) return;
@@ -471,7 +487,7 @@ public final class Backdrop {
                 uc.scale(kx, ky);
                 int[] cl = new int[2];
                 c.getLocationInWindow(cl);
-                uc.translate(cl[0] - region.left, cl[1] - region.top);
+                uc.translate(cl[0] - region.left, cl[1] - region.top + shiftY);
                 c.draw(uc);
                 uiValid = true;
             } catch (Throwable t) {

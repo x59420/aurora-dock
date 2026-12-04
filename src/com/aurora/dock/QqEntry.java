@@ -73,6 +73,7 @@ public final class QqEntry {
         hookStarts();
         hookWindowColors();
         hookPopups();
+        hookCoverLayers();
 
         // 模块可能加载得比 Application 建好还晚：直接补挂一次。
         try {
@@ -374,6 +375,66 @@ public final class QqEntry {
         } catch (Throwable t) {
             Glass.warn("QQ:挂弹层监听失败 " + t);
         }
+    }
+
+    /**
+     * 头像侧栏 / 抽屉这类「主界面里的一层 View」。
+     *
+     * 很多 QQ 版本不用 PopupWindow，也不换 Activity：侧栏就是主界面上一个
+     * 带 SettingMe / Drawer 特征的 View，点一下 setVisibility(VISIBLE) 推出来。
+     * 等几何采样认到要 200ms + 两轮去抖，用户看到的就是「点了头像 Dock 还在」。
+     * 这里直接盯 setVisibility：它一显示就收，一隐藏就放回来。
+     */
+    private static final java.util.WeakHashMap<Class<?>, Boolean> COVER_CLASS =
+            new java.util.WeakHashMap<Class<?>, Boolean>();
+
+    private static void hookCoverLayers() {
+        try {
+            XposedBridge.hookAllMethods(View.class, "setVisibility", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        Object self = param.thisObject;
+                        if (!(self instanceof View)) return;
+                        if (param.args == null || param.args.length < 1) return;
+                        Object arg = param.args[0];
+                        if (!(arg instanceof Integer)) return;
+                        View v = (View) self;
+                        Class<?> cls = v.getClass();
+                        Boolean cached;
+                        synchronized (COVER_CLASS) { cached = COVER_CLASS.get(cls); }
+                        if (cached == null) {
+                            String cn = cls.getName().toLowerCase(java.util.Locale.ROOT);
+                            cached = cn.contains("settingme") || cn.contains("drawer")
+                                    || cn.contains("sidebar") || cn.contains("slidepanel")
+                                    || cn.contains("slidingmenu") || cn.contains("sidepanel");
+                            synchronized (COVER_CLASS) { COVER_CLASS.put(cls, cached); }
+                        }
+                        if (!cached) return;
+                        Activity a = activityOf(v);
+                        if (a == null || !HOST.equals(a.getPackageName())) return;
+                        QqDockController.onCoverLayer(a, ((Integer) arg) == View.VISIBLE);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            Glass.log("QQ:已挂上侧栏 / 抽屉层监听");
+        } catch (Throwable t) {
+            Glass.warn("QQ:挂侧栏层监听失败 " + t);
+        }
+    }
+
+    private static Activity activityOf(View view) {
+        try {
+            android.content.Context c = view.getContext();
+            while (c instanceof android.content.ContextWrapper) {
+                if (c instanceof Activity) return (Activity) c;
+                c = ((android.content.ContextWrapper) c).getBaseContext();
+            }
+            if (c instanceof Activity) return (Activity) c;
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     /** 弹层的内容 View（PopupWindow / Dialog 都走这里）。 */

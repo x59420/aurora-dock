@@ -28,7 +28,7 @@ public final class Glass {
     static final String TAG = "AuroraDock";
 
     /** 版本号，和 build.gradle.kts 里的 versionName 一起改。 */
-    static final String VER = "0.1.2";
+    static final String VER = "0.1.3";
 
     private static volatile boolean verbose = true;
     private static final Set<String> SAID = new HashSet<String>();
