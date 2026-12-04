@@ -203,7 +203,10 @@ class IsoOverlay private constructor(
             }
             val controller = remember(dark) {
                 ThemeController(
-                    ColorSchemeMode.System,
+                    // 用宿主的深浅色，而不是「跟随系统」：微信可以在 App 内单独切深色，
+                    // 系统浅色 + 微信深色时用 System 会拿到一套浅色主题（正文色是深色），
+                    // 压在深色玻璃上就看不见了。
+                    if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light,
                     isDark = dark,
                     paletteStyle = ThemePaletteStyle.TonalSpot,
                     colorSpec = ThemeColorSpec.Spec2025
@@ -453,6 +456,13 @@ private fun GlassSurface(
     //      View 树直接画进 GraphicsLayer，玻璃采样这层纹理。全程在 GPU 上，
     //      滚动/视频跟手，不用每隔 33ms 做一次「截屏 + 回读」，也就不卡了。
     //   2. 没有 painter：仍旧用宿主采好的 Bitmap（老系统 / 宿主画不出来时的兜底）。
+    // 玻璃上图标 / 文字的颜色，按宿主自己的深浅色算，不用主题的 onSurface。
+    //
+    // 微信这类宿主可以在 App 内单独切深浅色，和系统不一致；主题（Miuix）跟着系统走的话，
+    // 深色玻璃上会压一行深色的字 —— 正常状态勉强能看见，被拎起来那一颗直接把背景换成
+    // 玻璃映射的画面，就彻底看不见了（用户报的「文字和图标没颜色」）。
+    val contentColor = if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
+
     val regionLeft = region.left.toFloat()
     val regionTop = region.top.toFloat()
     // 把宿主内容画进图层这条路一旦抛过一次错（某些 ROM 上 hardware canvas 不接受
@@ -567,7 +577,9 @@ private fun GlassSurface(
                     barHeight = with(density) { tabsRect.height().toDp() },
                     surfaceAlpha = surfaceAlpha,
                     hideSurface = hideSurface,
-                    darkOverride = dark
+                    darkOverride = dark,
+                    contentColor = contentColor,
+                    accentOverride = accent
                 ) { activate, _ ->
                     labels.forEachIndexed { index, label ->
                         FloatingBottomBarItem(
@@ -586,6 +598,9 @@ private fun GlassSurface(
                             // 之前把 accent 套到了全部格子上，四颗一起变绿，和原生完全不一样。
                             // 现在只给选中那颗上 accent，未选中的跟随玻璃自己的内容色（浅色/深色）。
                             val isSelected = index == selectedIndex
+                            // 主层：选中那颗是高亮色，其余是玻璃内容色；
+                            // 拖动取样层（FloatingBottomBar 里那层透明的镜像）里 LocalContentColor
+                            // 已经是 accent，被拎起来那颗因此一直是高亮的 —— 拖动时看得见。
                             val ink = if (accent != 0 && isSelected) Color(accent)
                                       else LocalContentColor.current
                             // icons 为空 = 这个宿主一个真实图标都没取到（Compose 宿主就是这样）：
@@ -614,8 +629,9 @@ private fun GlassSurface(
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Visible,
-                                    color = if (accent != 0 && isSelected) Color(accent)
-                                            else Color.Unspecified
+                                    // 这里以前是 Color.Unspecified（交给主题），主题跟系统的深浅色
+                                    // 和宿主不一致时会落成和玻璃同色的字 —— 现在直接给 ink。
+                                    color = ink
                                 )
                             }
                         }

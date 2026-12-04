@@ -511,6 +511,12 @@ private fun SettingsDock(selected: Int, backdrop: top.yukonga.miuix.kmp.blur.Bac
             surfaceAlpha = 1f,
             hideSurface = false,
             darkOverride = dark,
+            // 和宿主 App 里的 Dock 用同一套着色规则：
+            //   · 拖动时被拎起来那一颗 = 高亮色（这里用设置页自己的蓝）；
+            //   · 其余跟随内容色（按深浅色给，不再交给主题的 onSurface）。
+            // 以前这里没传高亮色，拖动时取样层里只有正文色，看起来就是「拖起来没颜色」。
+            contentColor = if (dark) Color(0xFFEDEDED) else Color(0xFF161616),
+            accentOverride = 0xFF3E87F8.toInt(),
             modifier = Modifier.fillMaxWidth(),
         ) { activate, progressValue ->
             tabs.forEachIndexed { index, label ->
@@ -522,8 +528,9 @@ private fun SettingsDock(selected: Int, backdrop: top.yukonga.miuix.kmp.blur.Bac
                     },
                 ) {
                     val nearest = progressValue.roundToInt().coerceIn(0, tabs.lastIndex)
-                    val ink = if (index == nearest) Color(0xFF3E87F8)
-                        else if (dark) Color.White else MiuixTheme.colorScheme.onSurface
+                    val accent = Color(0xFF3E87F8.toInt())
+                    val ink = if (index == nearest) accent
+                        else if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         TabIcon(index, ink)
                         Text(label, color = ink, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)

@@ -136,6 +136,21 @@ final class QqDockController {
         final List<View> bgCleared = new ArrayList<>();
         /** 侧边栏打开这种「一定是整页压上来」的信号：不走 600ms 去抖，当轮就收。 */
         boolean hardHide;
+        /**
+         * 现在真的显示着的「侧栏 / 个人中心」层，以及它们各自是什么时候显示的。
+         *
+         * 以前这里是 onCoverLayer(shown) 一个布尔：只要收到一次 setVisibility(GONE) 就
+         * 立刻把闸门打开。QQ 的侧栏容器在打开/关闭动画里会连着刷好几次可见性 ——
+         * 日志里「收起 → 3 毫秒后侧栏关闭、Dock 放回」就是这么来的，用户看到的是
+         * 「闪一下又出来了」。
+         * 现在改成记账：只认真的在屏幕上的那一层；关掉也要 400ms 缓冲，短暂闪烁不放开。
+         */
+        final java.util.IdentityHashMap<View, Long> coverViews = new java.util.IdentityHashMap<>();
+        /** 侧栏层全部关掉之后再等这么久才放 Dock 回来（挡关闭动画里的抖动）。 */
+        long coverReleaseAt;
+        /** 宿主自己的 DrawerLayout 刚 openDrawer 过（三种挂法里最明确的一种信号）。 */
+        boolean drawerLatch;
+        long drawerLatchAt;
         /** 底栏那一条还有几个采样点归底栏自己占着（-1 = 量不出来）。 */
         int spotHits;
         /** 采样点上"盖着底栏的整页"有几个。 */
@@ -242,30 +257,118 @@ final class QqDockController {
      * 主界面里的一层 View：show 出来、盖在内容上，底栏还在它下面。几何采样能认到，
      * 但那要等一轮（200ms + 两轮去抖）；这里在它显示的那一刻直接收，最干脆。
      */
-    static void onCoverLayer(Activity act, boolean shown) {
+    static void onCoverLayer(Activity act, View layer, boolean shown) {
         if (act == null) return;
         Holder h;
         synchronized (ALL) { h = ALL.get(act); }
         if (h == null || !h.live) return;
         if (shown) {
-            h.hardHide = true;
-            h.deepHide = true;
-            if (isVisible(h)) {
-                h.lastWhy = "宿主侧栏 / 抽屉层显示";
-                hide(act, h);
-                Glass.log("QQ:Dock 收起（宿主侧栏 / 抽屉层显示）");
-            }
+            if (!plausibleCover(act, layer, h)) return;
+            synchronized (h.coverViews) { h.coverViews.put(layer, SystemClock.uptimeMillis()); }
+            h.coverReleaseAt = 0L;
         } else {
-            h.hardHide = false;
-            h.deepHide = false;
-            h.spotStreak = 0;
-            h.pageHits = 0;
-            if (!h.fastChat && hostBackInFront(act, h) && !isVisible(h)) {
-                show(act, h);
-                Glass.log("QQ:侧栏关闭，Dock 放回");
+            boolean had;
+            synchronized (h.coverViews) { had = h.coverViews.remove(layer) != null; }
+            // 只给「真的关掉过一层」加缓冲。QQ 首页上带 drawer 字样的容器会时不时刷一次
+            // GONE，无条件加缓冲的话 Dock 会被反复压住 400ms，看起来就是一直在闪。
+            if (had) {
+                boolean empty;
+                synchronized (h.coverViews) { empty = h.coverViews.isEmpty(); }
+                if (empty) h.coverReleaseAt = SystemClock.uptimeMillis() + 400L;
             }
         }
     }
+
+    /** 宿主 DrawerLayout 的 open/close（QQ 有些版本就是用标准 DrawerLayout 做的侧栏）。 */
+    static void onDrawerState(Activity act, boolean open) {
+        if (act == null) return;
+        Holder h;
+        synchronized (ALL) { h = ALL.get(act); }
+        if (h == null || !h.live) return;
+        h.drawerLatch = open;
+        if (open) h.drawerLatchAt = SystemClock.uptimeMillis();
+        else h.coverReleaseAt = SystemClock.uptimeMillis() + 400L;
+    }
+
+    /**
+     * 这一层像不像「盖上来的一整页」。
+     *
+     * 侧栏容器在 QQ 的树上花样很多，光看类名会误伤（有些容器一直在刷可见性）。
+     * 这里只认真的占着屏幕一大块、而且真的显示着的那一层。
+     */
+    private static boolean plausibleCover(Activity act, View v, Holder h) {
+        if (v == null || !v.isAttachedToWindow() || !v.isShown()) return false;
+        // 页面根 / 内容容器（底栏就在它里面）永远不算「侧栏」：
+        // 这类容器在 QQ 里会跟着布局反复刷可见性，把它当侧栏，Dock 会一直收着不出来。
+        if (h != null && h.bar != null && (inside(v, h.bar) || inside(h.bar, v))) return false;
+        if (v.getWindowVisibility() != View.VISIBLE) return false;
+        // 尺寸不在这里卡：刚 setVisibility(VISIBLE) 的那一帧面板往往还没布局（0x0），
+        // 卡了就会把真正的侧栏漏掉。尺寸交给 coverLatch 在后面几轮核（拿到尺寸才算数）。
+        try {
+            if (SelfMask.effectiveAlpha(v) < 0.35f) return false;
+        } catch (Throwable t) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 侧栏 / 个人中心是不是真的在前台。
+     *
+     * 三个条件任一成立就算：记账里有一层还显示着（稳定 150ms 以上，挡掉布局里的假可见）、
+     * 关闭后的 400ms 缓冲期，或者刚收到宿主 DrawerLayout 的 openDrawer。
+     */
+    private static boolean coverLatch(Holder h) {
+        long now = SystemClock.uptimeMillis();
+        if (h.drawerLatch) {
+            if (now - h.drawerLatchAt < 10000L) {
+                h.coverReleaseAt = now + 400L;
+                h.lastWhy = "侧栏（DrawerLayout）在前台";
+                return true;
+            }
+            h.drawerLatch = false;
+        }
+        boolean any = false;
+        synchronized (h.coverViews) {
+            java.util.Iterator<java.util.Map.Entry<View, Long>> it = h.coverViews.entrySet().iterator();
+            int sw = 0;
+            int sh = 0;
+            try {
+                sw = h.bar.getResources().getDisplayMetrics().widthPixels;
+                sh = h.bar.getResources().getDisplayMetrics().heightPixels;
+            } catch (Throwable ignored) {
+            }
+            while (it.hasNext()) {
+                java.util.Map.Entry<View, Long> e = it.next();
+                View v = e.getKey();
+                if (v == null || !v.isAttachedToWindow() || !v.isShown()) {
+                    it.remove();
+                    continue;
+                }
+                long age = now - e.getValue();
+                boolean big = sw > 0 && sh > 0
+                        && v.getWidth() >= sw * 0.45f && v.getHeight() >= sh * 0.45f;
+                if (!big) {
+                    // 一直是 0 尺寸 / 小碎块：不是一页，别让它把 Dock 压着。
+                    if (age > 400L) it.remove();
+                    continue;
+                }
+                // 刚显示的那一下不认：QQ 在打开动画里会把同一层连着置 VISIBLE / GONE 好几次。
+                if (age >= 150L) any = true;
+            }
+        }
+        if (any) {
+            h.coverReleaseAt = now + 400L;
+            h.lastWhy = "侧栏 / 个人中心页面在前台";
+            return true;
+        }
+        if (now < h.coverReleaseAt) {
+            h.lastWhy = "侧栏刚关，等一帧";
+            return true;
+        }
+        return false;
+    }
+
     /**
      * 页面切走（进聊天页 / 切后台）。
      *
@@ -282,6 +385,11 @@ final class QqDockController {
         synchronized (ALL) { h = ALL.get(act); }
         if (h != null) {
             h.paused = true;
+            // 页面切走时侧栏的可见性事件可能收不到（有的版本直接把整层 detach 掉），
+            // 记账留着会让 Dock 回来以后一直收着 —— 这里清一次，回来重新判断。
+            synchronized (h.coverViews) { h.coverViews.clear(); }
+            h.coverReleaseAt = 0L;
+            h.drawerLatch = false;
         }
     }
 
@@ -1218,6 +1326,11 @@ final class QqDockController {
         //      在视图树里根本采样不到，几何判据全瞎）。由 QqEntry 的 show/dismiss 钩子记账，
         //      只要还开着一个就收着 —— 这是「点头像弹出来的界面 Dock 不收」最硬的一条。
         if (h.popups > 0) { h.lastWhy = "宿主弹层/对话框在前台"; return false; }
+
+        // ⓪-2 侧栏 / 个人中心（点头像、消息列表右滑出来的那一页）。
+        //      这一层在 QQ 里压在底栏下面，几何采样永远摸到的是底栏自己，认不出来；
+        //      所以按「宿主的可见性事件」记账，并且只在它真的显示着的时候收着。
+        if (coverLatch(h)) { h.hardHide = true; h.deepHide = true; return false; }
 
         // ⓪ 聊天页（私聊 / 群聊 / 频道会话）已经铺开：这是最硬的一条，每轮都在 tick 里算，
         //    认到就当轮收，不等去抖。

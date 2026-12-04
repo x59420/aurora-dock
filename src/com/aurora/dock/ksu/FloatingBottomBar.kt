@@ -235,12 +235,22 @@ fun FloatingBottomBar(
     hideSurface: Boolean = false,
     /** 深浅色：null = 跟随系统（默认，和以前一样）。 */
     darkOverride: Boolean? = null,
+    /**
+     * 图标 / 文字的颜色。null = 用主题的 onSurface。
+     *
+     * 宿主自己给的配色（微信绿、玻璃层按深浅色算出来的灰）走这个参数，不依赖主题：
+     * Miuix 的 onSurface 跟着主题走，宿主自己的深浅色和系统不一致时会对不上，
+     * 深色玻璃上压一行深色字 —— 看着就是「文字和图标没颜色」。
+     */
+    contentColor: Color? = null,
+    /** 拖动时被拎起来的那一颗用的颜色（0 = 不指定，跟随 contentColor）。 */
+    accentOverride: Int = 0,
     content: @Composable RowScope.((Int) -> Unit, Float) -> Unit
 ) {
     val isInDark = darkOverride ?: isSystemInDarkTheme()
     val pillShape = remember { CircleShape }
     val accentColor = MiuixTheme.colorScheme.primary
-    val tabContentColor = MiuixTheme.colorScheme.onSurface
+    val tabContentColor = contentColor ?: MiuixTheme.colorScheme.onSurface
     val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
     // 默认值（surfaceAlpha = 1f、不隐藏）算出来和以前完全一致：仍是不透明的这一层。
     val surfaceScale = surfaceAlpha.coerceIn(0f, 1f)
@@ -455,10 +465,14 @@ fun FloatingBottomBar(
                 LocalFloatingBottomBarTabScale provides {
                     lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
                 },
-                // 这一层是「按住拖动时拎起来的那颗」取样用的底图，之前把它刷成了主题色
-                // （Miuix 的 primary，蓝的），于是长按拖动时图标和文字会突然变成蓝色。
-                // 宿主原生是「选中一颗亮色、其余跟随玻璃内容色」，这里必须和主层用同一套色。
-                LocalContentColor provides tabContentColor,
+                // 这一层是「按住拖动时拎起来的那颗」取样用的底图 —— 玻璃上被拎起来的那颗胶囊
+                // 就是从这里取样的，所以这一层的颜色 = 拖动时看到的颜色。
+                //
+                // 0.1.4 把它从主题色改成了正文色（onSurface）：宿主配了 accent（微信绿）时，
+                // 正文色在深色玻璃上基本看不见，用户看到的就是「长按一拖，文字和图标没颜色了」。
+                // 现在按「被拎起来就该是高亮色」来：有 accent 用 accent，没有才用正文色。
+                LocalContentColor provides
+                        (if (accentOverride != 0) Color(accentOverride) else tabContentColor),
             ) {
                 Row(
                     Modifier
@@ -553,7 +567,12 @@ fun FloatingBottomBar(
                         .width(tabWidthDp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides accentColor) {
+                    // 无模糊（低版本 / AGSL 不可用）时的选中块：颜色和主层保持一致 ——
+                    // 有 accent 用 accent，没有才是正文色，别在这里退回主题的蓝。
+                    CompositionLocalProvider(
+                        LocalContentColor provides
+                                (if (accentOverride != 0) Color(accentOverride) else tabContentColor)
+                    ) {
                         Row(
                             Modifier
                                 .clearAndSetSemantics {}

@@ -27,6 +27,15 @@ final class DockPrefs {
     private static final String KEY_HIDE_DESKTOP = "hide_desktop_icon";
     /** 启用着玻璃 Dock 的宿主包名（换行分隔）。 */
     private static final String KEY_HOSTS = "enabled_hosts";
+    /**
+     * 上一次写盘时「宿主清单」长什么样。
+     *
+     * 宿主清单变了（0.1.6 删了五个 Compose 宿主、加了小红书 / 闲鱼 / 淘宝 / 拼多多 / 得物），
+     * 升级上来的手机上 KEY_HOSTS 里只有旧的那九个 —— 不在里面就等于没勾，新加的五个
+     * 用户得自己去设置页点一遍。用户要的是「新加的自动勾上」，所以这里记一份旧清单，
+     * 对不上的包按「新增」处理自动加进去；用户自己关掉的（旧清单里本来就有）不受影响。
+     */
+    private static final String KEY_HOSTS_REV = "enabled_hosts_rev";
     private static final String KEY_QQ_ENABLED = "qq_enabled";
     private static final String KEY_QQ_HEIGHT = "qq_height_dp";
     private static final String KEY_QQ_TAB_WIDTH = "qq_tab_width_dp";
@@ -90,13 +99,43 @@ final class DockPrefs {
         java.util.Set<String> out = new java.util.LinkedHashSet<String>();
         if (raw == null) {
             out.addAll(java.util.Arrays.asList(Hosts.all()));
+            rememberHostsRev(context);
             return out;
         }
         for (String part : raw.split("\n")) {
             String p = part.trim();
             if (!p.isEmpty()) out.add(p);
         }
+        // 宿主清单升级：旧清单里没有的包 = 这次新加的宿主，默认开。
+        // 用户自己关掉的那些本来就在旧清单里，不会被重新打开。
+        String rev = prefs(context).getString(KEY_HOSTS_REV, "");
+        java.util.Set<String> known = new java.util.LinkedHashSet<String>();
+        for (String part : rev.split("\n")) {
+            String p = part.trim();
+            if (!p.isEmpty()) known.add(p);
+        }
+        boolean changed = false;
+        for (String p : Hosts.all()) {
+            if (!known.contains(p) && out.add(p)) changed = true;
+        }
+        if (changed || !rev.equals(revString())) {
+            setEnabledHosts(context, out);
+            rememberHostsRev(context);
+        }
         return out;
+    }
+
+    private static String revString() {
+        StringBuilder sb = new StringBuilder();
+        for (String p : Hosts.all()) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(p);
+        }
+        return sb.toString();
+    }
+
+    private static void rememberHostsRev(Context context) {
+        writeString(context, KEY_HOSTS_REV, revString());
     }
 
     static void setEnabledHosts(Context context, java.util.Set<String> hosts) {
@@ -108,6 +147,7 @@ final class DockPrefs {
             }
         }
         writeString(context, KEY_HOSTS, sb.toString());
+        rememberHostsRev(context);
     }
 
     static boolean hostEnabled(Context context, String pkg) {

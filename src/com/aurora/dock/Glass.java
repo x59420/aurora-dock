@@ -27,8 +27,43 @@ public final class Glass {
     /** LSPosed 日志里搜索这个 tag。 */
     static final String TAG = "AuroraDock";
 
-    /** 版本号，和 build.gradle.kts 里的 versionName 一起改。 */
-    static final String VER = "0.1.3";
+    /**
+     * 版本号。
+     *
+     * 以前这里是个手写常量，改版经常忘了同步 —— 日志里一直打印旧版本号（0.1.3），
+     * 排查时根本分不清用户装的是哪一版。现在优先读模块 APK 自己的 versionName，
+     * 读不到才用这个常量兜底；改版只需要改 build.gradle.kts 一处。
+     */
+    static final String VER_FALLBACK = "0.1.6";
+
+    private static volatile String verCache;
+
+    static String ver(Context context) {
+        if (context != null) {
+            String v = verCache;
+            if (v != null) return v;
+            try {
+                android.content.pm.PackageInfo pi = context.getPackageManager()
+                        .getPackageInfo(PKG, 0);
+                if (pi != null && pi.versionName != null && pi.versionName.length() > 0) {
+                    verCache = pi.versionName;
+                    return pi.versionName;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        String v = verCache;
+        return v != null ? v : VER_FALLBACK;
+    }
+
+    /** 宿主进程里没有现成 Context 时用这个：Xposed 给的当前 Application。 */
+    static String ver() {
+        try {
+            return ver(android.app.AndroidAppHelper.currentApplication());
+        } catch (Throwable t) {
+            return ver((Context) null);
+        }
+    }
 
     private static volatile boolean verbose = true;
     private static final Set<String> SAID = new HashSet<String>();

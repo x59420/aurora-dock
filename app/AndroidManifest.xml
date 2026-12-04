@@ -14,11 +14,12 @@
         <package android:name="com.tencent.mobileqq" />
         <package android:name="com.instagram.android" />
         <package android:name="com.google.android.youtube" />
-        <package android:name="com.instagram.barcelona" />
-        <package android:name="com.android.vending" />
-        <package android:name="com.twitter.android" />
-        <package android:name="com.github.android" />
-        <package android:name="com.spotify.music" />
+        <package android:name="com.xingin.xhs" />
+        <package android:name="com.taobao.idlefish" />
+        <package android:name="com.taobao.taobao" />
+        <package android:name="com.xunmeng.pinduoduo" />
+        <package android:name="com.shizhuang.duapp" />
+        <package android:name="com.baidu.tieba" />
     </queries>
 
     <application
@@ -41,7 +42,7 @@
 
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription"
-            android:value="Aurora Dock —— 微信 / QQ / Instagram / YouTube / Threads / Play 商店 / X / GitHub / Spotify 的液态玻璃 Dock。" />
+            android:value="Aurora Dock —— 微信 / QQ / Instagram / YouTube / 小红书 / 闲鱼 / 淘宝 / 拼多多 / 得物 / 百度贴吧的液态玻璃 Dock。" />
         <meta-data android:name="xposedminversion" android:value="82" />
         <!--
             作用域：LSPosed 以 META-INF/xposed/scope.list 为准，这里同步一份，
@@ -49,7 +50,7 @@
             ⚠️ 这九个包名必须和 src/com/aurora/dock/Hosts.java 里的清单一致。
         -->
         <meta-data android:name="xposedscope"
-            android:value="com.tencent.mm,com.tencent.mobileqq,com.instagram.android,com.google.android.youtube,com.instagram.barcelona,com.android.vending,com.twitter.android,com.github.android,com.spotify.music" />
+            android:value="com.tencent.mm,com.tencent.mobileqq,com.instagram.android,com.google.android.youtube,com.xingin.xhs,com.taobao.idlefish,com.taobao.taobao,com.xunmeng.pinduoduo,com.shizhuang.duapp,com.baidu.tieba" />
 
         <activity
             android:name=".SettingsActivity"

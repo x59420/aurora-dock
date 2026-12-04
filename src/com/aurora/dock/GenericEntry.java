@@ -52,7 +52,7 @@ public final class GenericEntry {
     /** 由 WxEntry 按包名分发进来。 */
     static void install(XC_LoadPackage.LoadPackageParam lp) {
         try {
-            Glass.log("入口已加载：Aurora Dock " + Glass.VER
+            Glass.log("入口已加载：Aurora Dock " + Glass.ver()
                     + "（进程 " + lp.processName + "）");
         } catch (Throwable ignored) {
         }

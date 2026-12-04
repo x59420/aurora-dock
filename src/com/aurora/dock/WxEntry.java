@@ -46,7 +46,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
             return;
         }
 
-        Glass.log("Aurora Dock " + Glass.VER + " 装载进微信（只替换底部导航栏）");
+        Glass.log("Aurora Dock " + Glass.ver() + " 装载进微信（只替换底部导航栏）");
 
         // api-82 的桩里没有 modulePath，LSPosed 运行时才有 —— 反射读，读不到就算了
         // （IsoDock 自己还有三条兜底能翻出模块 APK 路径）。
@@ -73,7 +73,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
         hookNonHostPages(lp.classLoader);
 
         // 装没装上，一眼就能看出来：进微信弹一条，省得再来回猜。
-        Glass.toast(Glass.VER + " 已加载");
+        Glass.toast(Glass.ver() + " 已加载");
     }
 
     /**

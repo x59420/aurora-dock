@@ -21,7 +21,7 @@ public final class SettingsActivity extends Activity {
         super.onCreate(savedInstanceState);
         DesktopIcon.apply(this, DockPrefs.hideDesktopIcon(this));
         try {
-            SettingsHost.attach(this, Glass.VER);
+            SettingsHost.attach(this, Glass.ver(this));
         } catch (Throwable t) {
             android.widget.TextView tv = new android.widget.TextView(this);
             tv.setText("界面初始化失败：" + t);

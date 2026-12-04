@@ -228,6 +228,15 @@ final class GlassDockController {
         long darkAt;
         /** 「底栏被整屏页面盖住」连续命中的轮数（YouTube 首页点开 Shorts 就是这种）。 */
         int coverStreak;
+        /**
+         * 基线是不是真的量到了。
+         *
+         * 装上那一刻底栏常常还没布局完（尺寸 0），这时 captureBaseline 量出来是空的 ——
+         * 以前就这么带着一份空基线跑，首页本来就有的常驻层（YouTube / Instagram 都是
+         * 一整层 FrameLayout 垫在下面）会被当成「整屏页面盖上来」，Dock 挂上就收，
+         * 用户看到的就是「这版直接不显示了」。现在等底栏真的有尺寸了再量一次。
+         */
+        boolean baselineReady;
 
         Holder(ViewGroup bar) {
             this.bar = bar;
@@ -1122,7 +1131,9 @@ final class GlassDockController {
         pushBackdrop(h);
         applyNavBar(act, h);
         // 这一步必须在底栏已经压透明、玻璃已经挂上之后：记的是"首页本来就该有的样子"。
+        // 底栏这时常常还没布局完（尺寸 0），量不到就留空，交给 tick 在底栏有尺寸后补量。
         captureBaseline(decor, h);
+        h.baselineReady = !h.baselineLayers.isEmpty();
 
         h.poll = new Runnable() {
             @Override
@@ -1175,6 +1186,7 @@ final class GlassDockController {
             h.hardHide = false;
             h.baselineLayers.clear();
             h.baselineRects.clear();
+            h.baselineReady = false;
             h.lastW = -1;
             h.lastH = -1;
             h.lastWhy = "";
@@ -1183,7 +1195,10 @@ final class GlassDockController {
             pushBackdrop(h);
             applyNavBar(act, h);
             View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
-            if (decor != null) captureBaseline(decor, h);
+            if (decor != null) {
+                captureBaseline(decor, h);
+                h.baselineReady = !h.baselineLayers.isEmpty();
+            }
             Glass.log("Dock:已接管新的底栏节点（" + describe(latest) + "）");
         } catch (Throwable t) {
             Glass.warnOnce("dock-retarget", "Dock:换底栏节点失败 " + t);
@@ -1208,6 +1223,11 @@ final class GlassDockController {
             if (latest.getWidth() < sw * 0.5f) return false;
             int[] nl = new int[2];
             latest.getLocationInWindow(nl);
+            // 必须在屏幕里：Instagram 的分页把下一页摆在 x = 屏宽的位置上（日志里
+            // 「NestableRecyclerView 1280x657 @1280,1164」就是），那一页根本看不见，
+            // 却被当成新底栏接管 —— 一进一出把真底栏的玻璃拆了又装，用户看到的就是闪烁。
+            if (nl[0] < -sw * 0.05f || nl[0] > sw * 0.55f) return false;
+            if (nl[0] + latest.getWidth() > sw * 1.05f) return false;
             if (nl[1] + latest.getHeight() < sh * 0.80f) return false;
             int[] ol = new int[2];
             old.getLocationInWindow(ol);
@@ -1551,6 +1571,13 @@ final class GlassDockController {
             }
         }
 
+        // 基线没量到（装上那一刻底栏还没布局完）就在这里补一次：量到了再参与遮挡判断。
+        if (!h.baselineReady && h.bar.getWidth() > 0 && h.bar.getHeight() > 0
+                && decorV instanceof ViewGroup) {
+            captureBaseline((View) decorV, h);
+            h.baselineReady = !h.baselineLayers.isEmpty();
+        }
+
         // 宿主自己会时不时把底栏 alpha / 背景刷回来，这里每轮压一次。
         // 虚拟底栏（Compose 宿主）没有可以压的原生节点，整条靠玻璃盖住，这里不碰宿主的树。
         if (!h.virtual) {
@@ -1830,6 +1857,9 @@ final class GlassDockController {
             if (h != null) h.coverStreak = 0;
             return false;
         }
+        // 基线还没量到（底栏没布局完）就不判：这一条能成立的前提是「知道首页本来长什么样」，
+        // 拿一份空基线去判，首页自带的常驻层全都会被当成整屏页面压上来。
+        if (!h.baselineReady) return false;
         try {
             Rect br = rectIn(h.bar, decor);
             if (br.width() <= 0 || br.height() <= 0) return false;
@@ -1846,7 +1876,17 @@ final class GlassDockController {
                 if (hit == null || inside(hit, h.bar)) continue;
                 View page = pageLayerFrom(hit, h);
                 if (page == null || SelfMask.masked(page)) continue;
+                // 首页本来就有的那一层（装上那一刻就压在底栏这一带的最上面）不算遮挡。
+                // YouTube / Instagram 都是这种结构：一整层 FrameLayout 包着内容，底栏
+                // 只是它下面的一个兄弟 —— 以前不排除基线，Dock 挂上 400ms 就被判「被
+                // 整屏页面盖住」收掉，用户看到的就是「这版直接没有 Dock」。
+                if (inBaseline(h, page)) continue;
                 if (SelfMask.effectiveAlpha(page) < 0.5f) continue;
+                // 光「是一整页」还不够：YouTube / Instagram 首页上面本来就垫着一层透明的
+                // FrameLayout（整屏大、但不画东西），按位置算它「盖住了底栏」，
+                // 可实际上底栏和它的图标清清楚楚在那儿 —— 这一层不算遮挡。
+                // 真正的全屏内容（Shorts 播放器、全屏图片）一定有视频画面或实底。
+                if (!paintsSomething(page)) continue;
                 Rect r = rectIn(page, decor);
                 if (r.width() < sw * 0.5f || r.height() < sh * 0.7f) continue;
                 hits++;
@@ -1861,6 +1901,50 @@ final class GlassDockController {
             h.lastWhy = "底栏被整屏页面盖住（" + name + " " + hits + "/5）";
             h.hardHide = true;
             h.deepHide = true;
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 这一层（或它的子树里）真的画了东西吗：视频画面，或者一块实底。
+     *
+     * 只看「这块地方最上面是谁」会被透明的容器骗 —— 它是整屏的，但什么都没画。
+     * 真盖住一页的东西一定满足其一：有 SurfaceView / TextureView（视频），
+     * 或者自己/子树上有一层不透明底色的 View。预算给得很小，只看前 200 个节点。
+     */
+    private static boolean paintsSomething(View v) {
+        if (v == null) return false;
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        q.add(v);
+        int budget = 200;
+        while (!q.isEmpty() && budget-- > 0) {
+            View cur = q.poll();
+            if (cur == null) continue;
+            if (cur instanceof android.view.SurfaceView
+                    || cur instanceof android.view.TextureView) {
+                return true;
+            }
+            if (opaqueBackground(cur)) return true;
+            if (cur instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) cur;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+        return false;
+    }
+
+    private static boolean opaqueBackground(View v) {
+        try {
+            android.graphics.drawable.Drawable d = v.getBackground();
+            if (d == null) d = v.getForeground();
+            if (d == null) return false;
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                int c = ((android.graphics.drawable.ColorDrawable) d).getColor();
+                return android.graphics.Color.alpha(c) >= 200;
+            }
+            // 渐变 / 形状 / 图片这些多半是实底或半透明底，算它画了东西。
             return true;
         } catch (Throwable t) {
             return false;

@@ -42,7 +42,7 @@ public final class QqEntry {
 
     static void install(XC_LoadPackage.LoadPackageParam lp) {
         try {
-            Glass.log("QQ 入口已加载：Aurora Dock " + Glass.VER
+            Glass.log("QQ 入口已加载：Aurora Dock " + Glass.ver()
                     + "（进程 " + lp.processName + "）");
         } catch (Throwable ignored) {
         }
@@ -415,14 +415,67 @@ public final class QqEntry {
                         if (!cached) return;
                         Activity a = activityOf(v);
                         if (a == null || !HOST.equals(a.getPackageName())) return;
-                        QqDockController.onCoverLayer(a, ((Integer) arg) == View.VISIBLE);
+                        QqDockController.onCoverLayer(a, v, ((Integer) arg) == View.VISIBLE);
                     } catch (Throwable ignored) {
                     }
                 }
             });
+            hookDrawerLayout();
             Glass.log("QQ:已挂上侧栏 / 抽屉层监听");
         } catch (Throwable t) {
             Glass.warn("QQ:挂侧栏层监听失败 " + t);
+        }
+    }
+
+    /**
+     * 标准 DrawerLayout 的 openDrawer / closeDrawer。
+     *
+     * 用户报的那一页（点头像、消息列表右滑）在 QQ 的新版本里就是一个抽屉，
+     * 但它压在底栏下面，几何采样摸不到；可见性事件又会被打开动画刷好几次。
+     * openDrawer 是宿主自己说「我把抽屉打开了」，这一条最干脆：打开就收，关掉才放。
+     */
+    private static void hookDrawerLayout() {
+        String[] names = {
+                "androidx.drawerlayout.widget.DrawerLayout",
+                "android.support.v4.widget.DrawerLayout",
+        };
+        for (String name : names) {
+            Class<?> c;
+            try {
+                c = Class.forName(name);
+            } catch (Throwable ignored) {
+                continue;
+            }
+            XC_MethodHook opened = new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!(param.thisObject instanceof View)) return;
+                        Activity a = activityOf((View) param.thisObject);
+                        if (a == null || !HOST.equals(a.getPackageName())) return;
+                        QqDockController.onDrawerState(a, true);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            XC_MethodHook closed = new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!(param.thisObject instanceof View)) return;
+                        Activity a = activityOf((View) param.thisObject);
+                        if (a == null || !HOST.equals(a.getPackageName())) return;
+                        QqDockController.onDrawerState(a, false);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            try {
+                XposedBridge.hookAllMethods(c, "openDrawer", opened);
+                XposedBridge.hookAllMethods(c, "closeDrawer", closed);
+                XposedBridge.hookAllMethods(c, "closeDrawers", closed);
+            } catch (Throwable ignored) {
+            }
         }
     }
 
