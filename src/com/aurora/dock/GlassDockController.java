@@ -4002,7 +4002,13 @@ final class GlassDockController {
             Rect tabsRect = new Rect(left, top, left + tabsWidth, top + pill);
             Rect plusRect = new Rect();
             int pad = (int) (40f * density);
-            Rect region = new Rect(tabsRect.left - pad, top - pad,
+            // 采样区往上多带一整块「胶囊高度」。
+            //
+            // 玻璃要透出的是**底栏上方那一截真实内容**：底栏那一块背后是页面的空档，
+            // 宿主只在那里铺了它的底色 / 窗口底色，采它只会得到一块死色 ——
+            // 这就是「怎么调透明度都像没透明」的真正原因。
+            // 上方多留一块，玻璃才有真东西可采（模糊 / 折射才有内容可折）。
+            Rect region = new Rect(tabsRect.left - pad, top - pill - pad,
                     tabsRect.right + pad, top + pill + pad);
             Rect regionInWindow = new Rect(region);
             regionInWindow.offset(overlayLoc[0], overlayLoc[1]);
