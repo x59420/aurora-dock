@@ -2269,7 +2269,11 @@ final class GlassDockController {
         // 本来就是页面内容。结果就是抖音这类宿主：首页左上角菜单、我 tab 右上角的展开菜单、
         // 进别人主页，整页都盖满了，Dock 还挂在那儿不收。
         // 这里补一条不看底栏那一条的判据：内容区出现「新的一整页」（不在基线里、盖满八成全屏）。
-        if ((h.contentPulled || h.barCollapsed || Hosts.isVideoHost(act.getPackageName()))
+        // 注意这里还必须有 YouTube / Instagram：YouTube 根本不走「让位 / 铺底」
+        // （takeOverBand 对它直接 return），底栏也不是视频宿主 —— 只用前两个条件的话，
+        // 这条判据在 YouTube 上从头到尾一次都不会执行，这就是「进别人主页永远不收」的真根。
+        if ((h.contentPulled || h.barCollapsed || Hosts.isVideoHost(act.getPackageName())
+                || Hosts.pagedPushCounts(act.getPackageName()))
                 && Hosts.swapsInContent(act.getPackageName())) {
             if (contentPageSwapped(decor, h, act.getPackageName())) {
                 h.lastWhy = "内容区换成了新的一页";
