@@ -31,12 +31,15 @@ final class Hosts {
     static final String PDD = "com.xunmeng.pinduoduo";
     static final String DEWU = "com.shizhuang.duapp";
     static final String TIEBA = "com.baidu.tieba";
+    static final String DOUYIN = "com.ss.android.ugc.aweme";
+    static final String KUAISHOU = "com.smile.gifmaker";
 
     private static final String[] ALL = {
-            WX, QQ, IG, YT, XHS, XIANYU, TAOBAO, PDD, DEWU, TIEBA };
+            WX, QQ, IG, YT, XHS, XIANYU, TAOBAO, PDD, DEWU, TIEBA, DOUYIN, KUAISHOU };
 
     private static final String[] LABELS = {
-            "微信", "QQ", "Instagram", "YouTube", "小红书", "闲鱼", "淘宝", "拼多多", "得物", "百度贴吧" };
+            "微信", "QQ", "Instagram", "YouTube", "小红书", "闲鱼", "淘宝", "拼多多", "得物", "百度贴吧",
+            "抖音", "快手" };
 
     private Hosts() {
     }
@@ -80,6 +83,29 @@ final class Hosts {
         return IG.equals(pkg) || YT.equals(pkg);
     }
 
+    /**
+     * 「原生底栏被宿主隐藏」这条判据对它是误报，不能拿它收 Dock。
+     *
+     * 拼多多切 tab 时会把 PddTabView 自己 setVisibility 一下（换页动画 / 重建），
+     * 底栏其实还在原位。我们一看到它 GONE 就收 Dock，几百毫秒后又看到它回来，
+     * 用户看到的就是「点我领券这个 tab 一直在闪」。这家的页面切换靠「上面压了另一页」
+     * 那条判据就够（进商品详情是新的 Activity），底栏可见性不用管。
+     */
+    static boolean ignoresBarVisibility(String pkg) {
+        return PDD.equals(pkg);
+    }
+
+    /**
+     * 视频流宿主：底栏背后是正在播的视频画面。
+     *
+     * 抖音 / 快手这类宿主，底栏那一带背后是 VideoView / TextureView 的实时画面，
+     * 玻璃要透出的是视频的模糊与折射，而不是页面底色 —— 所以取景必须走窗口直采
+     * （PixelCopy 会把视频层一起采进来），内容也要真的铺到底栏下面。
+     */
+    static boolean isVideoHost(String pkg) {
+        return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
+    }
+
     static String label(String pkg) {
         for (int i = 0; i < ALL.length; i++) if (ALL[i].equals(pkg)) return LABELS[i];
         return pkg == null ? "" : pkg;
@@ -113,6 +139,8 @@ final class Hosts {
         if (PDD.equals(pkg)) return new String[]{"首页", "推荐", "聊天", "个人中心"};
         if (DEWU.equals(pkg)) return new String[]{"得物", "购买", "社区", "我"};
         if (TIEBA.equals(pkg)) return new String[]{"首页", "视频", "＋", "消息", "我的"};
+        if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "＋", "消息", "我"};
+        if (KUAISHOU.equals(pkg)) return new String[]{"首页", "发现", "＋", "消息", "我"};
         if (IG.equals(pkg)) return new String[]{"首页", "搜索", "发布", "Reels", "我的"};
         return new String[]{"1", "2", "3", "4", "5"};
     }
@@ -135,6 +163,8 @@ final class Hosts {
         if (PDD.equals(pkg)) return 0xFFE02E24;
         if (DEWU.equals(pkg)) return 0xFF00BFA5;
         if (TIEBA.equals(pkg)) return 0xFF3A7BF7;
+        if (DOUYIN.equals(pkg)) return 0xFFFE2C55;
+        if (KUAISHOU.equals(pkg)) return 0xFFFF4906;
         return 0;
     }
 
@@ -150,6 +180,8 @@ final class Hosts {
         if (PDD.equals(pkg)) return "底部四格";
         if (DEWU.equals(pkg)) return "底部四格";
         if (TIEBA.equals(pkg)) return "底部五格";
+        if (DOUYIN.equals(pkg)) return "底部五格";
+        if (KUAISHOU.equals(pkg)) return "底部五格";
         return "";
     }
 
@@ -165,6 +197,8 @@ final class Hosts {
         if (PDD.equals(pkg)) return "PDD";
         if (DEWU.equals(pkg)) return "DW";
         if (TIEBA.equals(pkg)) return "TIEBA";
+        if (DOUYIN.equals(pkg)) return "DY";
+        if (KUAISHOU.equals(pkg)) return "KS";
         return "?";
     }
 

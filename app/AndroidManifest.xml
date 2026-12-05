@@ -20,6 +20,8 @@
         <package android:name="com.xunmeng.pinduoduo" />
         <package android:name="com.shizhuang.duapp" />
         <package android:name="com.baidu.tieba" />
+        <package android:name="com.ss.android.ugc.aweme" />
+        <package android:name="com.smile.gifmaker" />
     </queries>
 
     <application
@@ -42,7 +44,7 @@
 
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription"
-            android:value="Aurora Dock —— 微信 / QQ / Instagram / YouTube / 小红书 / 闲鱼 / 淘宝 / 拼多多 / 得物 / 百度贴吧的液态玻璃 Dock。" />
+            android:value="Aurora Dock —— 微信 / QQ / Instagram / YouTube / 小红书 / 闲鱼 / 淘宝 / 拼多多 / 得物 / 百度贴吧 / 抖音 / 快手的液态玻璃 Dock。" />
         <meta-data android:name="xposedminversion" android:value="82" />
         <!--
             作用域：LSPosed 以 META-INF/xposed/scope.list 为准，这里同步一份，
@@ -50,7 +52,7 @@
             ⚠️ 这九个包名必须和 src/com/aurora/dock/Hosts.java 里的清单一致。
         -->
         <meta-data android:name="xposedscope"
-            android:value="com.tencent.mm,com.tencent.mobileqq,com.instagram.android,com.google.android.youtube,com.xingin.xhs,com.taobao.idlefish,com.taobao.taobao,com.xunmeng.pinduoduo,com.shizhuang.duapp,com.baidu.tieba" />
+            android:value="com.tencent.mm,com.tencent.mobileqq,com.instagram.android,com.google.android.youtube,com.xingin.xhs,com.taobao.idlefish,com.taobao.taobao,com.xunmeng.pinduoduo,com.shizhuang.duapp,com.baidu.tieba,com.ss.android.ugc.aweme,com.smile.gifmaker" />
 
         <activity
             android:name=".SettingsActivity"

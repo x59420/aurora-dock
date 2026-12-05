@@ -133,6 +133,8 @@ final class GlassDockController {
         long deepDisabledUntil;
         /** 「整页压上来」连续命中的轮数：一帧不算，稳两轮再收。 */
         int pageHits;
+        /** 「转发 / 分享面板盖上来」连续命中的轮数。 */
+        int sheetHits;
         /** 上一次重装玻璃层的时间：底栏节点抖动时不许连续重装。 */
         long lastAttachAt;
         /** 底栏那几个采样点能不能用来判「被页面盖住」（装上时先量一次，量不准就整条不用）。 */
@@ -1290,6 +1292,9 @@ final class GlassDockController {
         MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("Dock:Dock 已挂上（" + describe(bar) + "）");
+        if (Hosts.isVideoHost(act.getPackageName())) {
+            Glass.log("Dock:视频流宿主，玻璃取窗口实时画面（含视频层）");
+        }
         markHome(act);
         return true;
     }
@@ -2018,8 +2023,11 @@ final class GlassDockController {
         //    底栏节点还在原位、那一带也没被盖住，几何判据全判"该显示"，可这一页不该再挂 Dock。
         //    电商那几个宿主（淘宝 / 拼多多 / 闲鱼 / 得物 / 贴吧）不跑这条：
         //    它们的二级页仍然带底栏，收掉反而像「模块又失效了」。
-        if (Hosts.collapsesOnFullPage(act.getPackageName())
-                && contentReplaced(decor, h) && hasLowerEdit(decor, h)) {
+        boolean pageGone = contentReplaced(decor, h) && hasLowerEdit(decor, h);
+        // 转发 / 分享面板：整页盖上来，但没有输入框（以前只认「有下半屏输入框」，
+        // Instagram 点转发、点 Reels 的转发都漏掉了，Dock 就压在面板上）。
+        if (!pageGone) pageGone = hasShareSheet(decor, h);
+        if (Hosts.collapsesOnFullPage(act.getPackageName()) && pageGone) {
             h.lastWhy = "内容换成了整页（评论 / 转发 / 全屏播放）";
             h.hardHide = true;
             return false;
@@ -2058,6 +2066,84 @@ final class GlassDockController {
                 }
             }
         } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * 屏幕上是不是盖着一个「转发 / 分享」面板。
+     *
+     * 用户报：Instagram 首页点帖子的转发、Reels 里点转发，Dock 都没收起来（还有一个
+     * 不认识的按钮点了也不收）。这些面板和评论页不一样 —— 里面没有输入框，所以以前
+     * 那条「有下半屏输入框才算换页」永远不成立。
+     *
+     * 这里换一条判据：屏幕下半部分出现「分享到 / 转发 / 发送给 / 复制链接」这类文字，
+     * 而且它所在的那一层是整屏宽、够高的一页（不是列表里的一条内容）。
+     * 两轮（≈400ms）确认，避免信息流里正好划过一条带这几个字的帖子就误收。
+     */
+    private static boolean hasShareSheet(View decor, Holder h) {
+        if (decor == null) return false;
+        boolean found = false;
+        try {
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(decor);
+            int budget = 1200;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                if (h != null) {
+                    if (v == h.shield) continue;
+                    try {
+                        if (h.layer != null && v == h.layer.view()) continue;
+                    } catch (Throwable ignored) {
+                    }
+                    if (h.content != null && inside(v, h.content)) continue;
+                }
+                if (v instanceof TextView) {
+                    CharSequence cs = ((TextView) v).getText();
+                    String t = cs == null ? "" : cs.toString();
+                    if (t.length() > 0 && t.length() < 24
+                            && (t.contains("分享到") || t.contains("分享给")
+                            || t.contains("转发到") || t.contains("发送给")
+                            || t.contains("复制链接") || t.equals("分享") || t.equals("转发"))) {
+                        Rect r = rectIn(v, decor);
+                        if (r.height() > 0 && r.centerY() > sh * 0.35f
+                                && inBigSheet(v, h, decor, sw, sh)) {
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+            found = false;
+        }
+        if (h == null) return false;
+        if (found) {
+            if (++h.sheetHits >= 2) return true;
+        } else {
+            h.sheetHits = 0;
+        }
+        return false;
+    }
+
+    /** 这枚文字上面是不是压着「一整页」面板（整屏宽、至少占屏幕三分之一高）。 */
+    private static boolean inBigSheet(View v, Holder h, View decor, int sw, int sh) {
+        View cur = v;
+        int guard = 0;
+        while (cur != null && cur != decor && guard++ < 12) {
+            Rect r = rectIn(cur, decor);
+            if (r.width() >= sw * 0.85f && r.height() >= sh * 0.3f
+                    && !scrollable(cur) && !insideScrolling(cur)) return true;
+            ViewParent p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
         }
         return false;
     }
@@ -2236,7 +2322,11 @@ final class GlassDockController {
             // 让位之后底栏高度是 0，「没尺寸」是正常的：按原高度往上还原这一带。
             r.top = r.bottom - Math.max(1, h.barOrigH);
         }
-        if (!barVisibleLenient(bar)) { h.lastWhy = "原生底栏被宿主隐藏"; return false; }
+        if (act != null && !Hosts.ignoresBarVisibility(act.getPackageName())
+                && !barVisibleLenient(bar)) {
+            h.lastWhy = "原生底栏被宿主隐藏";
+            return false;
+        }
         int sw = decor == null ? 0 : decor.getWidth();
         int sh = decor == null ? 0 : decor.getHeight();
         if (r.width() <= 0 || r.height() <= 0) { h.lastWhy = "底栏没有尺寸"; return false; }
@@ -3012,6 +3102,13 @@ final class GlassDockController {
                     // 不会跟着底栏一起压掉。用户报的「中间的原生按钮没有去掉」就是这一条。
                     maskCenterAction(bar, h, band, sw0, sh0);
                     maskStripAncestors(h, band, sw0, sh0);
+                    // 让位状态下这两个以前整轮都不跑，于是「导航栏那条底色随内容一起铺下来」
+                    // 和「底栏上沿那条 1px 细线」就一直留着 —— 得物 / Instagram / 拼多多报的就是它们。
+                    if (root0 instanceof ViewGroup) {
+                        sweepNavStripUnder((ViewGroup) root0, bar, h, sw0, sh0);
+                        clearThinLines((ViewGroup) root0, bar, h, band, sw0, sh0);
+                        clearBandScrims((ViewGroup) root0, bar, h, band, sw0);
+                    }
                 }
                 return;
             }
@@ -3051,6 +3148,7 @@ final class GlassDockController {
             // 既有背景又是叶子的情况上一版都没收干净。这里按几何收一遍。
             if (root0 instanceof ViewGroup) {
                 sweepBottomStrip((ViewGroup) root0, h, sw, sh);
+                clearThinLines((ViewGroup) root0, bar, h, expanded, sw, sh);
             }
             // 中间那颗原生浮动按钮（闲鱼发布 / 贴吧 +）：它不在底栏里，得单独认、单独压。
             maskCenterAction(bar, h, band, sw, sh);
@@ -3116,7 +3214,30 @@ final class GlassDockController {
             if (!SelfMask.masked(action)) {
                 SelfMask.mask(action);
                 h.centerMasked = true;
-                Glass.log("Dock:中间那颗原生按钮已去掉 " + action.getClass().getSimpleName());
+                Glass.log("Dock:中间那颗原生按钮已去掉 " + action.getClass().getSimpleName()
+                        + " " + action.getWidth() + "x" + action.getHeight());
+            }
+            // 「＋」常常是「可点容器 + 里面一张图」：只压里面那张图，容器自己的底色 /
+            // 阴影还留着一个圆。爹也小、也在中间的话一起压掉。
+            try {
+                ViewParent pp = action.getParent();
+                if (pp instanceof View && !(pp instanceof ViewGroup && ((ViewGroup) pp).getChildCount() > 4)) {
+                    View parent = (View) pp;
+                    if (parent != h.bar && !inside(h.bar, parent)) {
+                        Rect pr = windowRect(parent);
+                        Rect ar = windowRect(action);
+                        boolean tight = pr.width() <= ar.width() * 1.8f
+                                && pr.height() <= ar.height() * 1.8f
+                                && Math.abs(pr.centerX() - ar.centerX()) <= dp(action, 8);
+                        if (tight && SelfMask.effectiveAlpha(parent) > 0.02f
+                                && !SelfMask.masked(parent)) {
+                            SelfMask.mask(parent);
+                            Glass.log("Dock:中间那颗原生按钮的外层已去掉 "
+                                    + parent.getClass().getSimpleName());
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
             }
         } catch (Throwable t) {
             Glass.warnOnce("dock-center", "Dock:中间按钮处理出错 " + t);
@@ -3146,10 +3267,17 @@ final class GlassDockController {
                     } catch (Throwable ignored) {
                     }
                     skipSubtree = inside(v, h.bar);
-                    if (!skipSubtree && v.getVisibility() == View.VISIBLE && v.isClickable()) {
+                    // 点击可能挂在外层容器上（贴吧的「＋」就是一个可点容器包着一张图，
+                    // 自己 isClickable() 是 false），所以「自己可点」或「爹可点」都算。
+                    boolean pressable = v.isClickable()
+                            || (v.getParent() instanceof View
+                            && ((View) v.getParent()).isClickable());
+                    if (!skipSubtree && v.getVisibility() == View.VISIBLE && pressable) {
                         Rect r = windowRect(v);
+                        // 贴吧/闲鱼那颗「＋」常常是个凸出来的圆：允许高出底栏一整个按钮，
+                        // 也允许比底栏里那些格子宽一点。
                         if (r.width() > 0 && r.height() > 0
-                                && r.width() <= sw * 0.45f && r.height() <= sh * 0.2f
+                                && r.width() <= sw * 0.55f && r.height() <= sh * 0.32f
                                 && r.centerX() >= cx - tolX && r.centerX() <= cx + tolX
                                 && r.top >= lowLimit && r.bottom <= highLimit
                                 && !scrollable(v) && !insideScrolling(v)
@@ -3407,6 +3535,185 @@ final class GlassDockController {
             if (v instanceof ViewGroup) {
                 Rect vr = windowRect(v);
                 if (vr.height() > 0 && !Rect.intersects(vr, strip)) continue;
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+    }
+
+    /**
+     * 「内容已经铺到底栏下面」时的导航栏那一条。
+     *
+     * 平时 sweepNavStrip 只在没让位的时候跑，可这些宿主一旦让位（内容铺到底），
+     * 导航栏那一条上宿主自己铺的底色 / 遮罩还在 —— 用户报的「得物 / Instagram
+     * 系统导航栏背景没有透明」就是这一条。
+     *
+     * 让位状态下只认「不是内容」的层：整屏宽、贴着屏幕底、高度不超过导航栏三倍，
+     * 而且不在列表 / 分页里（列表本体是内容，摘它的底色会让内容透掉）。
+     */
+    private static void sweepNavStripUnder(ViewGroup root, ViewGroup bar, Holder h, int sw, int sh) {
+        if (root == null || bar == null || sw <= 0 || sh <= 0) return;
+        int navH = dp(bar, 48);
+        try {
+            android.view.WindowInsets insets = bar.getRootWindowInsets();
+            if (insets != null && Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                        android.view.WindowInsets.Type.navigationBars());
+                if (bars != null) navH = Math.max(navH, bars.bottom);
+            }
+        } catch (Throwable ignored) {
+        }
+        final int maxH = Math.max(navH * 3, dp(bar, 48));
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add(root);
+        int budget = 900;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null || v == bar) continue;
+            if (h != null) {
+                if (v == h.shield) continue;
+                try {
+                    if (h.layer != null && v == h.layer.view()) continue;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (inside(v, bar)) continue;
+            if (v.getVisibility() != View.VISIBLE) continue;
+            if (scrollable(v) || insideScrolling(v)) continue;
+            if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) continue;
+            if (SelfMask.masked(v) || SelfMask.backgroundCleared(v)) continue;
+            if (SelfMask.effectiveAlpha(v) <= 0.01f) continue;
+            Rect r = windowRect(v);
+            boolean hit = r.width() >= sw * 0.9f && r.height() > 0 && r.height() <= maxH
+                    && r.bottom >= sh - dp(v, 4) && r.top >= sh - maxH - dp(v, 16);
+            if (hit) {
+                if (hasChildren(v)) {
+                    if (v.getBackground() != null) {
+                        maskBgOnly(v, h, "铺底导航栏容器 " + v.getClass().getSimpleName()
+                                + " " + r.width() + "x" + r.height());
+                    }
+                } else if (!v.isClickable() && !(v instanceof TextView)
+                        && !(v instanceof ImageView) && !(v instanceof EditText)
+                        && !(v instanceof android.widget.Button)) {
+                    clearBandLayer(v, h, "铺底导航栏底色 " + v.getClass().getSimpleName()
+                            + " " + r.width() + "x" + r.height());
+                }
+            }
+            if (v instanceof ViewGroup) {
+                Rect vr = windowRect(v);
+                if (vr.height() > 0 && vr.bottom < sh - maxH - dp(v, 16)) continue;
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+    }
+
+    /**
+     * 底部那一条上的「细线」。
+     *
+     * 用户报的「拼多多 / Instagram 底色去掉了，但会有一条长长的细线」：那是宿主在底栏
+     * 上沿铺的分隔线 / 阴影，高度只有 1~3px、贴在底栏这一带的顶上，不在底栏里，
+     * 前面的清扫要么把它当"太薄的内容"跳过，要么因为让位之后整轮清扫不跑而漏掉。
+     * 这里按几何单独收：屏幕宽度的 60% 以上、高度不超过 6dp、落在底栏这一带（含上沿
+     * 一点）的细条，一律摘底色；没有底色、自己也不画字 / 图的，才压 alpha。
+     */
+    private static void clearThinLines(ViewGroup root, ViewGroup bar, Holder h, Rect band, int sw, int sh) {
+        if (root == null || band == null || sw <= 0 || sh <= 0) return;
+        int maxThin = dp(bar, 6);
+        int top = Math.max(0, band.top - dp(bar, 20));
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add(root);
+        int budget = 900;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null || v == bar) continue;
+            if (h != null) {
+                if (v == h.shield) continue;
+                try {
+                    if (h.layer != null && v == h.layer.view()) continue;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (inside(v, bar)) continue;
+            if (v.getVisibility() != View.VISIBLE) continue;
+            if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) continue;
+            if (scrollable(v) || insideScrolling(v)) continue;
+            if (SelfMask.masked(v) || SelfMask.backgroundCleared(v)) continue;
+            if (SelfMask.effectiveAlpha(v) <= 0.01f) continue;
+            Rect r = windowRect(v);
+            boolean thin = r.height() > 0 && r.height() <= maxThin
+                    && r.width() >= sw * 0.6f
+                    && r.bottom >= top && r.top <= sh;
+            if (!thin) {
+                if (v instanceof ViewGroup) {
+                    Rect vr = windowRect(v);
+                    if (vr.height() > 0 && vr.bottom < top) continue;
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+                continue;
+            }
+            if (v.getBackground() != null || v.getForeground() != null) {
+                maskBgOnly(v, h, "底栏上沿细线 " + v.getClass().getSimpleName()
+                        + " " + r.width() + "x" + r.height());
+            } else if (!v.isClickable() && !hasChildren(v)
+                    && !(v instanceof TextView) && !(v instanceof ImageView)) {
+                maskOnce(v, h, "底栏上沿细线 " + v.getClass().getSimpleName()
+                        + " " + r.width() + "x" + r.height());
+            }
+        }
+    }
+
+    /**
+     * 底栏这一带上的「渐变遮罩」。
+     *
+     * 抖音 / 快手 / 小红书这类视频流 App 会在底栏上方铺一层黑色渐变（让白字看得清），
+     * 它是整屏宽、几十到一百多 dp 高、没有子 View、自己 draw 渐变。内容铺到底栏下面
+     * 之后整条清扫不跑，这层就一直留着 —— 玻璃背后不是视频，而是一块压暗的灰。
+     *
+     * 只认：叶子节点、不可点、不是文字/图标/编辑框、不在列表里、整屏宽、高度不超过
+     * 底栏的 2.5 倍、而且就压在底栏这一带上。视频层（SurfaceView / TextureView）不碰。
+     */
+    private static void clearBandScrims(ViewGroup root, ViewGroup bar, Holder h, Rect band, int sw) {
+        if (root == null || band == null || band.height() <= 0 || sw <= 0) return;
+        int maxH = Math.max(band.height() * 5 / 2, dp(bar, 120));
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add(root);
+        int budget = 900;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null || v == bar) continue;
+            if (h != null) {
+                if (v == h.shield) continue;
+                try {
+                    if (h.layer != null && v == h.layer.view()) continue;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (inside(v, bar)) continue;
+            if (v.getVisibility() != View.VISIBLE) continue;
+            if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) continue;
+            if (scrollable(v) || insideScrolling(v)) continue;
+            if (SelfMask.masked(v) || SelfMask.backgroundCleared(v)) continue;
+            if (SelfMask.effectiveAlpha(v) <= 0.01f) continue;
+            Rect r = windowRect(v);
+            boolean bandTop = r.top >= band.top - dp(v, 8) && r.top <= band.top + band.height() / 2;
+            boolean hit = r.width() >= sw * 0.85f && r.height() > 0 && r.height() <= maxH
+                    && bandTop && r.bottom >= band.top;
+            if (hit && !hasChildren(v) && !v.isClickable()
+                    && !(v instanceof TextView) && !(v instanceof ImageView)
+                    && !(v instanceof EditText) && !(v instanceof android.widget.Button)) {
+                if (v.getBackground() != null || v.getForeground() != null) {
+                    maskBgOnly(v, h, "底栏上沿遮罩 " + v.getClass().getSimpleName()
+                            + " " + r.width() + "x" + r.height());
+                } else if (!v.getClass().getName().startsWith("android.widget.")) {
+                    maskOnce(v, h, "底栏上沿遮罩 " + v.getClass().getSimpleName()
+                            + " " + r.width() + "x" + r.height());
+                }
+            }
+            if (v instanceof ViewGroup) {
+                Rect vr = windowRect(v);
+                if (vr.height() > 0 && vr.bottom < band.top - maxH) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
@@ -5018,6 +5325,16 @@ final class GlassDockController {
                 }
             }
             if (act != null) {
+                // 先给宿主自己的品牌色。
+                //
+                // 用户报「贴吧 / Instagram 拖动高亮怎么是绿色」：这两个宿主的底栏是纯黑白灰，
+                // 从格子里取不到强调色，落到主题的 colorPrimary —— 而 colorPrimary 是宿主
+                // 主题里一个跟我们无关的通配色（有的版本正好是绿色），一眼就不对。
+                // 品牌色是确定的（贴吧蓝、IG 粉红），先给它。
+                int brand = Hosts.accent(act.getPackageName());
+                if (brand != 0) return brand;
+            }
+            if (act != null) {
                 android.util.TypedValue tv = new android.util.TypedValue();
                 if (act.getTheme().resolveAttribute(android.R.attr.colorPrimary, tv, true)) {
                     int c = tv.data;
@@ -5027,13 +5344,6 @@ final class GlassDockController {
                     int c = tv.data;
                     if (!plainInk(c)) return c;
                 }
-            }
-            // 宿主底栏是纯黑白灰的（淘宝 / 得物 / 贴吧 都有这种版本）：
-            // 一个强调色都取不到，拖动时就没有任何一格变色。
-            // 用宿主自己的品牌色兜底 —— 每个宿主都得有高亮色。
-            if (act != null) {
-                int brand = Hosts.accent(act.getPackageName());
-                if (brand != 0) return brand;
             }
         } catch (Throwable ignored) {
         }

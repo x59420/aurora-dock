@@ -85,6 +85,20 @@ public final class Backdrop {
     private int lastLoggedLayerCount = -1;
     private int meanAlpha;
     private int meanLuma = 255;
+    /** 这一帧的亮度方差：接近 0 就是"一整块纯色"，玻璃后面没有可折的东西。 */
+    private int meanVariance;
+    /**
+     * 取景自动上移。
+     *
+     * 淘宝购物车 / 得物「我」/ 小红书「我」这些页面，胶囊正对着的那一条本身就是一块
+     * 纯色（页面内容到那里就结束了），采回来是一张没有任何细节的纯色图，玻璃看起来
+     * 就是"没采到背景"。这里在「连续若干帧都是纯色」时把取景往上挪一个胶囊高度
+     * （那里才是真实内容），挪上去还是纯色就放弃，不再来回折腾。
+     */
+    private int autoShift;
+    private boolean autoShiftDone;
+    private int flatFrames;
+    private int shiftedFrames;
     /**
      * 内容树的主色。
      *
@@ -199,6 +213,11 @@ public final class Backdrop {
         }
         final Bitmap dest = ui;
         final Rect src = new Rect(region);
+        if (autoShift > 0) {
+            // 取景上移：胶囊正对的那一条是纯色时，改采它上面那一块真实内容。
+            src.offset(0, -autoShift);
+            if (src.top < 0) src.offset(0, -src.top);
+        }
         liveSrc.set(src);
         inflight++;
         try {
@@ -213,6 +232,7 @@ public final class Backdrop {
                                 uiValid = true;
                                 try {
                                     compose();
+                                    noteFrameFlatness();
                                     notifyFrame();
                                     note = "live ok";
                                 } catch (Throwable t) {
@@ -288,6 +308,11 @@ public final class Backdrop {
             releaseBitmaps();
             uiValid = false;
         }
+        // 换了页面 / 换了位置：自动上移那套重新判断一次。
+        autoShift = 0;
+        autoShiftDone = false;
+        flatFrames = 0;
+        shiftedFrames = 0;
         force = true;
         note = "换区域 " + r.width() + "x" + r.height();
     }
@@ -395,7 +420,8 @@ public final class Backdrop {
     String desc() {
         return note + " · " + region.width() + "x" + region.height()
                 + " · 视频层 " + layers.size()
-                + " · alpha " + meanAlpha + " · luma " + meanLuma;
+                + " · alpha " + meanAlpha + " · luma " + meanLuma
+                + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
     }
 
     void setOnFrame(Runnable r) {
@@ -725,6 +751,45 @@ public final class Backdrop {
         registeredVto = null;
     }
 
+    /**
+     * 胶囊正对的那一条是不是"一整块纯色"。
+     *
+     * 是的话（淘宝购物车、得物「我」、小红书「我」这类页面的底边就是一片纯色），
+     * 玻璃采到的图没有任何细节，看起来就是"没采到背景"。这里把取景往上挪一个
+     * 胶囊高度再采；挪上去还是纯色就放弃，避免来回翻。
+     */
+    private void noteFrameFlatness() {
+        try {
+            if (hasVideo()) {
+                flatFrames = 0;
+                shiftedFrames = 0;
+                return;
+            }
+            boolean flat = meanVariance <= 4 && meanAlpha >= 16;
+            if (!flat) {
+                flatFrames = 0;
+                shiftedFrames = 0;
+                return;
+            }
+            if (autoShift == 0) {
+                if (autoShiftDone) return;
+                if (++flatFrames < 10) return;
+                autoShift = Math.max(8, region.height());
+                flatFrames = 0;
+                force = true;
+                Glass.log("背景采样:这条是纯色，取景上移 " + autoShift + "px 再采");
+            } else if (++shiftedFrames >= 12) {
+                autoShift = 0;
+                autoShiftDone = true;
+                flatFrames = 0;
+                shiftedFrames = 0;
+                force = true;
+                Glass.log("背景采样:上移之后还是纯色，保持原取景");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void measure() {
         if (out == null || out.isRecycled()) return;
         int w = out.getWidth();
@@ -733,15 +798,18 @@ public final class Backdrop {
         int stepY = Math.max(1, h / 12);
         long alphaSum = 0L;
         long lumaSum = 0L;
+        long lumaSq = 0L;
         long signature = 1125899906842597L;
         int count = 0;
         for (int y = 0; y < h; y += stepY) {
             for (int x = 0; x < w; x += stepX) {
                 int pixel = out.getPixel(x, y);
                 alphaSum += (pixel >>> 24) & 0xFF;
-                lumaSum += ((pixel >> 16 & 0xFF) * 299
+                int luma = ((pixel >> 16 & 0xFF) * 299
                         + (pixel >> 8 & 0xFF) * 587
                         + (pixel & 0xFF) * 114) / 1000;
+                lumaSum += luma;
+                lumaSq += (long) luma * luma;
                 signature = signature * 31 + pixel;
                 count++;
             }
@@ -749,6 +817,9 @@ public final class Backdrop {
         if (count > 0) {
             meanAlpha = (int) (alphaSum / count);
             meanLuma = (int) (lumaSum / count);
+            long mean = lumaSum / count;
+            long var = lumaSq / count - mean * mean;
+            meanVariance = (int) Math.max(0, var);
             frameSignature = signature;
         }
     }

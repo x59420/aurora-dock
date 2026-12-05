@@ -1,5 +1,34 @@
 # Aurora Dock 状态
 
+## 当前版本
+**0.1.13（versionCode 14）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
+
+## 这一版改了什么（0.1.13）
+
+### 宿主：新增抖音 / 快手
+- 抖音 41.4.0（`com.ss.android.ugc.aweme`）、快手 14.11.10（`com.smile.gifmaker`）；
+- 现在 12 个宿主，`Hosts.java` / `scope.list` / `xposedscope` / `queries` / `module.prop` / README 已同步。
+
+### 按用户报的八条
+1. 闲鱼 tab/消息、小红书 市集/我、得物 底色：让位（内容铺到底）之后原本整轮跳过清扫，
+   现在让位状态下也跑 `maskStripAncestors` / `sweepNavStripUnder` / `clearThinLines`
+   （仍保留 bandSane 校验，不会一口气压整屏）。
+2. 淘宝购物车采不到背景：`Backdrop` 加「纯色帧自动上移取景」——连续 10 帧方差 ≤4 就把
+   取样区域上移一个胶囊高度再采，还纯色就放弃并置 autoShiftDone（`setRegion` 时重置）。
+3. 拼多多「点我领券」闪：`Hosts.ignoresBarVisibility(PDD)=true`，不再用
+   「原生底栏被宿主隐藏」收 Dock（进商品详情仍是新 Activity，由 top-activity 判据管）。
+4. 得物 / Instagram 导航栏没透明：新增 `sweepNavStripUnder`，铺底状态下清导航栏那一条上
+   非内容层的底色。
+5. 拼多多 / Instagram 长细线：新增 `clearThinLines`（宽 ≥60% 屏宽、高 ≤6dp、底栏带到上沿 20dp）。
+6. 贴吧「＋」还在：`findCenterAction` 接受「爹可点」，尺寸上限放宽到 0.55sw / 0.32sh，
+   并连带压掉那颗按钮的小外层容器。
+7. 贴吧 / IG 拖到高亮是绿色：`hostAccent` 把宿主品牌色放到主题 colorPrimary 之前；
+   `FloatingBottomBar` 的选中块底色改成 accentOverride（有宿主强调色就用它）。
+8. IG 转发 / Reels 转发不收 Dock：新增 `hasShareSheet`（下半屏 + 分享类文字 + 一整页容器，
+   连中两轮才收）。
+
+# Aurora Dock 状态
+
 ## 0.1.12（versionCode 13）
 
 用户这一轮报了九条，外加两条补充（离底默认值、贴吧 dock 位置过低）。只改点到的，别处不动。

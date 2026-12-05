@@ -249,7 +249,12 @@ fun FloatingBottomBar(
 ) {
     val isInDark = darkOverride ?: isSystemInDarkTheme()
     val pillShape = remember { CircleShape }
-    val accentColor = MiuixTheme.colorScheme.primary
+    // 选中块 / 拖动高亮用的强调色。
+    // 以前这里取的是 Miuix 主题的 primary —— 那是**我们自己的**主题色，跟宿主没关系，
+    // 贴吧 / Instagram 上就成了一块绿色（用户报的「高亮怎么是绿色」）。
+    // 宿主给了强调色就用宿主的（它自己底栏的选中色 / 品牌色），没有才退回主题色。
+    val accentColor = if (accentOverride != 0) Color(accentOverride)
+                      else MiuixTheme.colorScheme.primary
     val tabContentColor = contentColor ?: MiuixTheme.colorScheme.onSurface
     val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
     // 默认值（surfaceAlpha = 1f、不隐藏）算出来和以前完全一致：仍是不透明的这一层。
