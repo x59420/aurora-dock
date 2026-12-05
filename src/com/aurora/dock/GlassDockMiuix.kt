@@ -229,7 +229,7 @@ private fun LookCard(state: SettingsModel, dark: Boolean) {
         ),
     ) {
         Text(
-            "尺寸对 7 个宿主同时生效，改完回到 App 一秒内到位。",
+            "尺寸对 ${Hosts.count()} 个宿主同时生效，改完回到 App 一秒内到位。",
             color = if (dark) Color(0xFF9A9AA2) else Color(0xFF6E6E76),
             fontSize = 13.sp,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

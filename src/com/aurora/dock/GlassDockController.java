@@ -174,6 +174,24 @@ final class GlassDockController {
         long lastLeavingAt;
         /** 底栏那一条扫过几轮（给"每 N 轮做一次的活"用）。 */
         int bandSweeps;
+        /**
+         * 原生底栏让位：高度压成 0，把它占的那一块交给页面内容。
+         *
+         * 只把底栏画透明是没用的 —— 底栏那一条背后本来就没有像素（页面内容到那里就停了），
+         * 露出来的是宿主窗口底色，所以怎么调透明度都是一条死色带。
+         * 让它让位以后内容会真正铺到屏幕最底，玻璃背后才是画面，折射也才有东西可折。
+         */
+        boolean barCollapsed;
+        /** 用「负 topMargin」让位（内容垫到底栏下面）而不是把高度压成 0。 */
+        boolean barNegativeMargin;
+        int barOrigH;
+        int barOrigLpHeight = Integer.MIN_VALUE;
+        int barOrigTopMargin = Integer.MIN_VALUE;
+        /** 这家宿主的布局不适合让位（会让底栏飘走）：不再尝试，只做透明。 */
+        boolean bleedSkip;
+        /** 为了把内容铺到底而改过的 padding / 裁剪（拆的时候原样还回去）。 */
+        final java.util.IdentityHashMap<View, int[]> padSaved = new java.util.IdentityHashMap<>();
+        final java.util.IdentityHashMap<ViewGroup, int[]> clipSaved = new java.util.IdentityHashMap<>();
         /** 导航栏那条的候选诊断是不是已经打过（每页只打一次，别刷屏）。 */
         boolean navLogged;
         long navLoggedAt;
@@ -743,6 +761,8 @@ final class GlassDockController {
                         public boolean onPreDraw() {
                             try {
                                 if (!h.live) return true;
+                                // 原生底栏一旦被接管就一直是透明的：不因为 Dock 收起就还原。
+                                // 还原会出现「先闪一下原生底栏」的观感，也不是彻底替换。
                                 if (!h.virtual && h.bar != null && h.bar.getAlpha() > 0.01f) {
                                     SelfMask.mask(h.bar);
                                 }
@@ -861,6 +881,7 @@ final class GlassDockController {
             }
         }
         restoreNavBar(act, h);
+        restoreBand(h);
         for (int i = 0; i < h.bandMasked.size(); i++) {
             try {
                 SelfMask.restore(h.bandMasked.get(i));
@@ -919,6 +940,15 @@ final class GlassDockController {
         }
         // 底栏那一带透明了，系统导航栏那条也得跟着透，不然四个 tab 里总有两个下面挂一条色带。
         applyNavBar(act, h);
+        // 显示这一帧就把原生底栏压掉并让位，别等下一轮轮询（会露出一下原生栏）。
+        try {
+            if (!h.virtual) {
+                SelfMask.mask(h.bar);
+                if (h.blur != null) SelfMask.mask(h.blur);
+                takeOverBand(act, h);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static void hide(Activity act, Holder h) {
@@ -1252,6 +1282,22 @@ final class GlassDockController {
                 SelfMask.restore(old);
             } catch (Throwable ignored) {
             }
+            // 换节点前先把旧底栏的高度还回去，新节点按它自己的高度重新让位。
+            try {
+                if (h.barCollapsed && old != null && h.barOrigLpHeight != Integer.MIN_VALUE) {
+                    ViewGroup.LayoutParams olp = old.getLayoutParams();
+                    if (olp != null && olp.height == 0) {
+                        olp.height = h.barOrigLpHeight;
+                        old.setLayoutParams(olp);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            h.barCollapsed = false;
+            h.barNegativeMargin = false;
+            h.barOrigH = 0;
+            h.barOrigLpHeight = Integer.MIN_VALUE;
+            h.barOrigTopMargin = Integer.MIN_VALUE;
             h.bar = latest;
             h.blur = findBlur(latest);
             SelfMask.mask(latest);
@@ -1672,6 +1718,8 @@ final class GlassDockController {
             if (DockPrefs.bottomTransparent(act)) SelfMask.reclearBackgrounds();
         }
         ensureGuard(act, h);
+        // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
+        if (isVisible(h) && h.tick % 4 == 0) takeOverBand(act, h);
         h.tick++;
         // 每 10 秒一条心跳：下次出问题时，日志里能直接看到"当时是哪条判据把它按住的"。
         if (h.tick % 50 == 0) {
@@ -1803,7 +1851,7 @@ final class GlassDockController {
             h.hiddenSince = now;
             return;
         }
-        if (now - h.hiddenSince < 4500L) return;
+        if (now - h.hiddenSince < 1600L) return;
         h.hiddenSince = now;
         if (h.fastChat) return;
         if (!barGeometryOk(act, h)) return;
@@ -1874,10 +1922,9 @@ final class GlassDockController {
         if (!barGeometryOk(act, h)) return false;
         if (decor == null) return true;
 
-        // ⓪-1 宿主弹了一个弹层 / 对话框 / 侧栏（这类东西常常是另一个 window，
-        //      在视图树里根本采样不到，几何判据全瞎）。由 QqEntry 的 show/dismiss 钩子记账，
-        //      只要还开着一个就收着 —— 这是「点头像弹出来的界面 Dock 不收」最硬的一条。
-        if (h.popups > 0) { h.lastWhy = "宿主弹层/对话框在前台"; return false; }
+        // ⓪-1 弹层记账在通用宿主上不可靠：这些 App 的弹层经常直接 removeView、
+        //      dismiss 钩子吃不到，记账一挂 Dock 就再也不出来（贴吧、小红书都踩过）。
+        //      而且真正的对话框是另一个 window，本来就盖在 Dock 上面，不需要我们收。
 
         // ⓪ 聊天页（私聊 / 群聊 / 频道会话）已经铺开：这是最硬的一条，每轮都在 tick 里算，
         //    认到就当轮收，不等去抖。
@@ -1886,12 +1933,9 @@ final class GlassDockController {
         // ① 窗口失焦：头像侧栏、设置弹层、独立窗口的抽屉、对话框都会让主界面失焦。
         //    只在「这个页面本来拿到过焦点」时才用（有些机型/页面永远不给焦点），
         //    而且要连续 3 轮（600ms），输入法、转场那一下不算。
-        if (h.sawFocus && h.blurStreak >= 2 && !act.hasWindowFocus()) {
-            h.lastWhy = "窗口失去焦点（有弹层/侧栏压上来）";
-            h.hardHide = true;
-            h.deepHide = true;
-            return false;
-        }
+        // ① 窗口失焦：这条只对 QQ 那种「侧栏是同一 Activity 里的独立窗口」有意义。
+        //    通用宿主上它全是误报 —— 输入法、切后台回来、系统弹窗、下拉刷新都会让窗口
+        //    短暂失焦，日志里 Instagram / 淘宝 / 拼多多 / 闲鱼的 Dock 就是被它按掉的。
 
         // ② 先看最硬的一条：底栏那一条还归不归底栏自己。
         //
@@ -2038,6 +2082,9 @@ final class GlassDockController {
             if (h != null) h.coverStreak = 0;
             return false;
         }
+        // 底栏让位以后，内容本来就会铺到它下面 —— 这一带上摸到的「整页内容」是正常的，
+        // 拿它判「底栏被盖住」会永远成立。
+        if (h.barCollapsed) { h.coverStreak = 0; return false; }
         // 基线还没量到（底栏没布局完）就不判：这一条能成立的前提是「知道首页本来长什么样」，
         // 拿一份空基线去判，首页自带的常驻层全都会被当成整屏页面压上来。
         if (!h.baselineReady) return false;
@@ -2135,9 +2182,13 @@ final class GlassDockController {
     /** 底栏本身还在不在、位置对不对（和页面无关的"硬件判据"）。 */
     private static boolean barGeometryOk(Activity act, Holder h) {
         ViewGroup bar = h.bar;
-        if (!visibleChain(bar)) { h.lastWhy = "原生底栏被宿主隐藏"; return false; }
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         Rect r = decor == null ? windowRect(bar) : rectIn(bar, decor);
+        if (h.barCollapsed) {
+            // 让位之后底栏高度是 0，「没尺寸」是正常的：按原高度往上还原这一带。
+            r.top = r.bottom - Math.max(1, h.barOrigH);
+        }
+        if (!visibleChain(bar)) { h.lastWhy = "原生底栏被宿主隐藏"; return false; }
         int sw = decor == null ? 0 : decor.getWidth();
         int sh = decor == null ? 0 : decor.getHeight();
         if (r.width() <= 0 || r.height() <= 0) { h.lastWhy = "底栏没有尺寸"; return false; }
@@ -2174,7 +2225,11 @@ final class GlassDockController {
                 // 我们自己压成 0 的节点用原值判；但如果压之前它本来就是透明的，
                 // 那就不是"宿主藏起来了"，不能拿它当收起 Dock 的理由（否则永久出不来）。
                 if (SelfMask.effectiveAlpha(cur) <= 0.02f
-                        && !SelfMask.originallyInvisible(cur)) {
+                        && !SelfMask.originallyInvisible(cur)
+                        && !SelfMask.masked(cur)) {
+                    // 只有「宿主自己」把它压掉的才算隐藏。我们自己压成 0 的层
+                    // （底栏、伴生层、让位后的底栏）如果也当成隐藏，就是自己把自己判死：
+                    // 贴吧那种「Dock 装上一秒就收起、再也不出来」就是这么来的。
                     return false;
                 }
                 ViewParent p = cur.getParent();
@@ -2798,6 +2853,19 @@ final class GlassDockController {
         try {
             ViewGroup bar = h.bar;
             Rect band = windowRect(bar);
+            if (h.barCollapsed) {
+                // 让位之后这一带压着的已经是页面内容了：只清底栏外层容器自己的底色，
+                // 再做整条清扫会把内容层一起压掉 —— 那就是「玻璃背后变成一块死色」。
+                if (band.height() <= 0) {
+                    band.bottom = band.top;
+                    band.top = band.bottom - Math.max(1, h.barOrigH);
+                }
+                View root0 = bar.getRootView();
+                int sw0 = root0 == null ? 0 : root0.getWidth();
+                int sh0 = root0 == null ? 0 : root0.getHeight();
+                if (sw0 > 0 && sh0 > 0) maskStripAncestors(h, band, sw0, sh0);
+                return;
+            }
             if (band.height() <= 0) return;
             View root0 = bar.getRootView();
             int sw = root0 == null ? 0 : root0.getWidth();
@@ -2841,7 +2909,9 @@ final class GlassDockController {
             // 底色还在 —— 说明底色不是底栏自己画的，是它底下 / 旁边另一层在画。
             // 与其逐层猜（各家写法都不一样），干脆把「完全落在底栏这一条里、又不是
             // 视频层、不是滚动内容」的层全部压掉：这一条只留我们的玻璃。
-            if (DockPrefs.bottomTransparent(h.bar.getContext())) {
+            if (DockPrefs.bottomTransparent(h.bar.getContext()) && !h.barCollapsed) {
+                // 让位之后这一带已经是页面内容了，再整条压掉就会把内容一起压没 ——
+                // 那是「Dock 背后的画面变成一块死色」的另一半原因。
                 wipeBand(root0, h, expanded);
             }
             // 每 2 秒在整棵树上找一遍模糊 / 遮罩类层：频道页换页会换实例，
@@ -3166,6 +3236,283 @@ final class GlassDockController {
      * 按类名认永远会漏，按几何认一条：整块都在底栏这一带 → 它就是底栏的一部分。
      * 视频层（SurfaceView / TextureView）和滚动内容不碰。
      */
+    /**
+     * 原生底栏「让位」：把它自己的高度压成 0，把它占的那一块让给页面内容。
+     *
+     * 为什么要动高度而不是继续压 alpha / 摘背景：
+     * 这几个宿主（淘宝 / 拼多多 / 闲鱼 / 小红书 / 得物 / 贴吧 / Instagram）的页面内容
+     * 到原生底栏上沿就结束了。把底栏画透明，露出来的是窗口底色 —— 一条死色带，
+     * 玻璃背后没有像素，折射和透明度怎么调都是「还有一层底色」。
+     * 底栏让位以后内容会真正铺到屏幕最底，玻璃背后就是画面本身。
+     *
+     * 只对「纯底栏」做：子树里不能藏着页面主体（有些 TabHost 自己就是内容容器，
+     * 高度压成 0 会把整页内容一起压没），所以先过一遍结构检查。
+     */
+    private static void takeOverBand(Activity act, Holder h) {
+        if (h == null || h.virtual || h.bar == null) return;
+        if (!DockPrefs.bottomTransparent(act)) return;
+        // 用户点名：YouTube 不动（只有折射那条要跟着回 0.1.6）。
+        if (Hosts.YT.equals(act.getPackageName())) return;
+        try {
+            ViewGroup bar = h.bar;
+            if (bar.getWidth() <= 0) return;
+            if (h.barCollapsed) {
+                if (h.barNegativeMargin) {
+                    if (!hasNegativeTopMargin(bar)) {
+                        // 宿主换页时会把布局改回去：每轮确认一次。
+                        applyNegativeMargin(bar, h);
+                    } else if (!barStillAtBottom(bar)) {
+                        // 让位之后底栏没贴在屏幕底（这一家的内容不是靠 weight 撑满的），
+                        // 再让就飘到屏幕中间了：撤掉这个负边距，底栏仍然保持透明。
+                        restoreTopMargin(h);
+                        h.bleedSkip = true;
+                        Glass.log("Dock:这家让位会把底栏挪走，只保持透明");
+                    }
+                }
+                bleedContent(h);
+                return;
+            }
+            if (h.bleedSkip) return;
+            int now = bar.getHeight();
+            if (now <= 0) return;
+            if (!looksLikePureBar(bar)) {
+                Glass.warnOnce("dock-takeover", "Dock:底栏子树里有页面主体，只做透明、不让位");
+                return;
+            }
+            h.barOrigH = now;
+            boolean ok = false;
+            // 首选：垂直 LinearLayout 里的底栏，给它一个负的 topMargin。
+            // 这样父容器会把这一个底栏高度重新分给上面那块内容（带 weight 的），
+            // 内容就正好铺到屏幕最底，而底栏自己还在原位、格子照常测量 ——
+            // 图标 / 文字不会因为高度变 0 而量丢。
+            if (parentIsVerticalLinear(bar)) {
+                ok = applyNegativeMargin(bar, h);
+            }
+            if (!ok) {
+                // 父容器不是「竖排、且能把空间让给内容」的那种（FrameLayout / RelativeLayout
+                // 这类底栏本来就是一整页盖在内容上），那就只压透明 —— 这一带背后本来就是
+                // 页面内容，不需要再动布局。绝不去压底栏高度：那会把里面的格子量成 0，
+                // 图标和文字就跟着没了。
+                Glass.warnOnce("dock-takeover-skip",
+                        "Dock:这家底栏外层不是竖排容器，跳过让位，只做透明");
+            }
+            bleedContent(h);
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-takeover", "Dock:底栏让位出错 " + t);
+        }
+    }
+
+    /** 让位之后底栏还贴不贴在窗口底边（偏了就是布局没让出空间，得撤）。 */
+    private static boolean barStillAtBottom(ViewGroup bar) {
+        try {
+            View root = bar.getRootView();
+            if (root == null) return true;
+            int[] loc = new int[2];
+            bar.getLocationInWindow(loc);
+            int bottom = loc[1] + bar.getHeight();
+            int sh = root.getHeight();
+            if (sh <= 0) return true;
+            return bottom >= sh - dp(bar, 12);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private static void restoreTopMargin(Holder h) {
+        try {
+            if (h == null || h.bar == null) return;
+            ViewGroup.LayoutParams lp = h.bar.getLayoutParams();
+            if (lp instanceof ViewGroup.MarginLayoutParams
+                    && h.barOrigTopMargin != Integer.MIN_VALUE) {
+                ((ViewGroup.MarginLayoutParams) lp).topMargin = h.barOrigTopMargin;
+                h.bar.setLayoutParams(lp);
+            }
+        } catch (Throwable ignored) {
+        }
+        h.barCollapsed = false;
+        h.barNegativeMargin = false;
+    }
+
+    private static boolean parentIsVerticalLinear(View bar) {
+        try {
+            ViewParent p = bar.getParent();
+            if (!(p instanceof android.widget.LinearLayout)) return false;
+            return ((android.widget.LinearLayout) p).getOrientation()
+                    == android.widget.LinearLayout.VERTICAL;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean hasNegativeTopMargin(View bar) {
+        try {
+            ViewGroup.LayoutParams lp = bar.getLayoutParams();
+            return lp instanceof ViewGroup.MarginLayoutParams
+                    && ((ViewGroup.MarginLayoutParams) lp).topMargin < 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean applyNegativeMargin(ViewGroup bar, Holder h) {
+        try {
+            ViewGroup.LayoutParams lp = bar.getLayoutParams();
+            if (!(lp instanceof ViewGroup.MarginLayoutParams)) return false;
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            if (h.barOrigTopMargin == Integer.MIN_VALUE) h.barOrigTopMargin = mlp.topMargin;
+            mlp.topMargin = -Math.max(1, h.barOrigH);
+            bar.setLayoutParams(mlp);
+            h.barCollapsed = true;
+            h.barNegativeMargin = true;
+            Glass.log("Dock:原生底栏让位（内容垫到它下面，" + h.barOrigH + "px）");
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 这一块是不是"纯底栏"（只装那排格子，没有页面主体）。 */
+    private static boolean looksLikePureBar(ViewGroup bar) {
+        try {
+            View root = bar.getRootView();
+            int sh = root == null ? 0 : root.getHeight();
+            int bh = bar.getHeight();
+            if (bh <= 0) return false;
+            if (sh > 0 && bh > sh * 0.32f) return false;
+            for (int i = 0; i < bar.getChildCount(); i++) {
+                View c = bar.getChildAt(i);
+                if (c == null) continue;
+                if (!childFitsBar(c, bh, sh)) return false;
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int j = 0; j < g.getChildCount(); j++) {
+                        if (!childFitsBar(g.getChildAt(j), bh, sh)) return false;
+                    }
+                }
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean childFitsBar(View c, int bh, int sh) {
+        if (c == null) return true;
+        if (c instanceof android.view.SurfaceView || c instanceof android.view.TextureView) return false;
+        if (scrollable(c)) return false;
+        int hh = c.getHeight();
+        if (hh > bh * 1.5f) return false;
+        if (sh > 0 && hh > sh * 0.3f) return false;
+        return true;
+    }
+
+    /**
+     * 内容铺到屏幕最底：把贴着底部的滚动容器的下内边距 / 裁剪放开。
+     *
+     * 这几家的列表普遍带「paddingBottom = 底栏高度 + clipToPadding = true」，
+     * 只把底栏让位、不改这个，最后一条内容还是停在原位，底下照样是空的。
+     */
+    private static void bleedContent(Holder h) {
+        if (h == null || h.bar == null) return;
+        try {
+            View root = h.bar.getRootView();
+            if (!(root instanceof ViewGroup)) return;
+            int[] loc = new int[2];
+            h.bar.getLocationInWindow(loc);
+            int bandTop = loc[1] - Math.max(1, h.barOrigH);
+            int sw = root.getWidth();
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(root);
+            int budget = 1500;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                if (h.layer != null && v == h.layer.view()) continue;
+                if (v == h.shield) continue;
+                if (v.getVisibility() != View.VISIBLE) continue;
+                if (scrollable(v)) {
+                    Rect r = windowRect(v);
+                    boolean reachesBottom = r.height() > 0 && r.bottom >= bandTop - dp(v, 24);
+                    boolean wide = r.width() >= sw * 0.7f;
+                    if (reachesBottom && wide) {
+                        boolean clipPad = v instanceof ViewGroup
+                                && ((ViewGroup) v).getClipToPadding();
+                        if (!h.padSaved.containsKey(v)) {
+                            h.padSaved.put(v, new int[]{v.getPaddingBottom(),
+                                    clipPad ? 1 : 0});
+                        }
+                        if (v.getPaddingBottom() != 0) {
+                            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                                    v.getPaddingRight(), 0);
+                        }
+                        if (clipPad) ((ViewGroup) v).setClipToPadding(false);
+                        ViewParent p = v.getParent();
+                        int depth = 0;
+                        while (p instanceof ViewGroup && depth++ < 4) {
+                            ViewGroup g = (ViewGroup) p;
+                            if (g == root) break;
+                            if (!h.clipSaved.containsKey(g)) {
+                                h.clipSaved.put(g, new int[]{g.getClipChildren() ? 1 : 0,
+                                        g.getClipToPadding() ? 1 : 0});
+                            }
+                            if (g.getClipChildren()) g.setClipChildren(false);
+                            if (g.getClipToPadding()) g.setClipToPadding(false);
+                            p = g.getParent();
+                        }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-bleed", "Dock:内容铺底出错 " + t);
+        }
+    }
+
+    /** 拆 Dock / 关掉开关时把底栏高度和内容内边距还原。 */
+    private static void restoreBand(Holder h) {
+        if (h == null) return;
+        try {
+            if (h.barCollapsed && h.bar != null) {
+                ViewGroup.LayoutParams lp = h.bar.getLayoutParams();
+                if (h.barNegativeMargin && lp instanceof ViewGroup.MarginLayoutParams
+                        && h.barOrigTopMargin != Integer.MIN_VALUE) {
+                    ((ViewGroup.MarginLayoutParams) lp).topMargin = h.barOrigTopMargin;
+                    h.bar.setLayoutParams(lp);
+                } else if (h.barOrigLpHeight != Integer.MIN_VALUE && lp != null && lp.height == 0) {
+                    lp.height = h.barOrigLpHeight;
+                    h.bar.setLayoutParams(lp);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        h.barCollapsed = false;
+        h.barNegativeMargin = false;
+        h.barOrigTopMargin = Integer.MIN_VALUE;
+        try {
+            for (java.util.Map.Entry<View, int[]> e : h.padSaved.entrySet()) {
+                View v = e.getKey();
+                int[] val = e.getValue();
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), val[0]);
+                if (v instanceof ViewGroup) ((ViewGroup) v).setClipToPadding(val[1] == 1);
+            }
+        } catch (Throwable ignored) {
+        }
+        h.padSaved.clear();
+        try {
+            for (java.util.Map.Entry<ViewGroup, int[]> e : h.clipSaved.entrySet()) {
+                ViewGroup g = e.getKey();
+                int[] val = e.getValue();
+                g.setClipChildren(val[0] == 1);
+                g.setClipToPadding(val[1] == 1);
+            }
+        } catch (Throwable ignored) {
+        }
+        h.clipSaved.clear();
+    }
+
     private static void wipeBand(View root, Holder h, Rect band) {
         if (root == null || h == null || band == null || band.height() <= 0) return;
         try {
@@ -3999,12 +4346,19 @@ final class GlassDockController {
             Rect band = new Rect();
             int[] loc = new int[2];
             h.bar.getLocationInWindow(loc);
-            int barH = h.bar.getHeight();
+            int barH = h.barCollapsed ? h.barOrigH : h.bar.getHeight();
             if (barH <= 0) {
                 // 还没布局：按 56dp 兜一个，后面轮询会换成真实值。
                 barH = (int) (56f * act.getResources().getDisplayMetrics().density);
             }
-            band.set(0, loc[1], h.bar.getWidth() > 0 ? h.bar.getWidth() : 1080, loc[1] + barH);
+            int bandW = h.bar.getWidth() > 0 ? h.bar.getWidth() : 1080;
+            if (h.barCollapsed) {
+                // 接管之后底栏高度被压成 0，它自己就贴在窗口底边：
+                // 这一带按「原高度」往上还原，玻璃才不会一路掉到屏幕外。
+                band.set(0, loc[1] - barH, bandW, loc[1]);
+            } else {
+                band.set(0, loc[1], bandW, loc[1] + barH);
+            }
 
             float density = act.getResources().getDisplayMetrics().density;
             int count = tabCountOf(h);
@@ -4084,16 +4438,19 @@ final class GlassDockController {
             int pad = (int) (40f * density);
             // 采样区往上多带一整块「胶囊高度」。
             //
-            // 玻璃要透出的是**底栏上方那一截真实内容**：底栏那一块背后是页面的空档，
-            // 宿主只在那里铺了它的底色 / 窗口底色，采它只会得到一块死色 ——
-            // 这就是「怎么调透明度都像没透明」的真正原因。
-            // 上方多留一块，玻璃才有真东西可采（模糊 / 折射才有内容可折）。
-            // 采样区改成**整屏宽**：底栏那一条要整条处理（两侧留白处也是原生底栏，
-            // 只盖中间那一块，旁边就会露出原生底色 —— 用户说的「没消除干净」）。
+            // 采样区就是胶囊自己那一块（0.1.6 的取法）。以前把采样区抬到「底栏上方一条」、
+            // 再把那一条的画面挪进胶囊里，那不算折射，是把画面搬到别的位置 ——
+            // 所以用户说「折射不是 0.1.6 那个味道」。
+            // 现在底栏让位、内容铺到屏幕最底，胶囊背后本来就是页面画面，原位采就行。
             int overlayWidth = iso.view().getWidth();
             if (overlayWidth <= 0) overlayWidth = baseWidth;
-            Rect region = new Rect(0, top - pill - pad,
-                    overlayWidth, top + pill + pad);
+            // 取景回到 0.1.6：就采胶囊自己那一块（不是从上面挪一段下来）。
+            // 底栏让位之后，胶囊背后压着的就是页面真实画面，折射才有真东西可折。
+            int regLeft = Math.max(0, left - pad);
+            int regRight = Math.min(overlayWidth, left + tabsWidth + pad);
+            Rect region = new Rect(regLeft, Math.max(0, top - pad),
+                    regRight, Math.min(overlayHeight > 0 ? overlayHeight : top + pill + pad,
+                            top + pill + pad));
             Rect regionInWindow = new Rect(region);
             regionInWindow.offset(overlayLoc[0], overlayLoc[1]);
 
@@ -4102,10 +4459,10 @@ final class GlassDockController {
 
             // 挡板跟着原生底栏走：位置变了就挪，别让它盖到内容区。
             // 底栏还没量出高度时（loc/高度都是 0）宁可不拦，也不能在屏幕顶上铺一块吃触摸的透明层。
-            if (h.shield != null && h.bar.getHeight() > 0 && h.bar.getWidth() > 0) {
+            if (h.shield != null && barH > 0 && h.bar.getWidth() > 0) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) h.shield.getLayoutParams();
                 int shTop = band.top - overlayLoc[1];
-                int shHeight = h.bar.getHeight();
+                int shHeight = barH;
                 if (lp.width != baseWidth || lp.height != shHeight || lp.topMargin != shTop) {
                     lp.width = baseWidth;
                     lp.height = shHeight;

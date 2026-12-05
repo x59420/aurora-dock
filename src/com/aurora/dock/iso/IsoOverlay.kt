@@ -473,31 +473,6 @@ private fun GlassSurface(
     // 也别让玻璃退化成一块死色 —— 那看起来就是「没有映射画面 / 没有折射」。
     val painterBroken = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
 
-    // 底栏区域在图层里的位置。
-    //
-    // 玻璃真正要采的是「底栏上方那一条真实内容」：底栏那一块背后是页面空档，
-    // 宿主只在那里铺了自己的底色 / 窗口底色，采它永远是一块死色 ——
-    // 这就是「透明度怎么调都像没透明」的根因。
-    val bandTopLocal = (tabsRect.top - region.top).toFloat().coerceAtLeast(0f)
-    val bandHeightLocal = tabsRect.height().coerceAtLeast(1).toFloat()
-
-    /** 把位图上「底栏上方一条」铺进底栏区域（拿不到宿主绘制管线时的兜底映射）。 */
-    fun androidx.compose.ui.graphics.drawscope.DrawScope.mirrorIntoBand(frame: ImageBitmap) {
-        val w = frame.width
-        val h = frame.height
-        if (w <= 0 || h <= 0) return
-        val srcTop = (bandTopLocal - bandHeightLocal).toInt().coerceIn(0, maxOf(0, h - 1))
-        val srcH = bandHeightLocal.toInt().coerceIn(1, h - srcTop)
-        drawImage(
-            image = frame,
-            srcOffset = androidx.compose.ui.unit.IntOffset(0, srcTop),
-            srcSize = androidx.compose.ui.unit.IntSize(w, srcH),
-            dstOffset = androidx.compose.ui.unit.IntOffset(0, bandTopLocal.toInt()),
-            dstSize = androidx.compose.ui.unit.IntSize(w, bandHeightLocal.toInt()),
-            filterQuality = FilterQuality.Low,
-        )
-    }
-
     val backdrop = rememberLayerBackdrop(onDraw = {
         val painter = hostPainter
         if (painter != null && !painterBroken.get() && size.width > 0f && size.height > 0f) {
@@ -508,14 +483,6 @@ private fun GlassSurface(
                     native.translate(-regionLeft, -regionTop)
                     painter.accept(native)
                     native.restoreToCount(save)
-                    // 第二遍：把整棵树再往下挪「一个胶囊高度」，只裁在底栏区域内。
-                    // 于是底栏位置上出现的是它正上方那一条页面的真实内容 ——
-                    // 玻璃的模糊 / 折射 / 高光全都作用在真内容上，看起来就是透的。
-                    val save2 = native.save()
-                    native.clipRect(0f, bandTopLocal, size.width, bandTopLocal + bandHeightLocal)
-                    native.translate(-regionLeft, -regionTop + bandHeightLocal)
-                    painter.accept(native)
-                    native.restoreToCount(save2)
                 }
             } catch (_: Throwable) {
                 painterBroken.set(true)
@@ -530,7 +497,6 @@ private fun GlassSurface(
                         ),
                         filterQuality = FilterQuality.Low,
                     )
-                    mirrorIntoBand(frame)
                 }
                 // 画面拿不到时什么都不画：垫不透明色只会得到一块死色。
             }
@@ -546,7 +512,6 @@ private fun GlassSurface(
                     ),
                     filterQuality = FilterQuality.Low,
                 )
-                mirrorIntoBand(frame)
             }
             // 一帧画面都没有（视频受保护 / 刚进页面 / 宿主画不进图层）：同样留空，
             // 让玻璃表面的半透明色叠在窗口真实内容上。
@@ -596,10 +561,9 @@ private fun GlassSurface(
             )
         }
 
-        // 没有 AGSL（Android 13 以下 / 着色器编译失败）时的「映射画面」兜底。
-        //
-        // 取的是「底栏上方那一条」真实内容铺进胶囊里（不是底栏自己那块死色），
-        // 所以低版本上看起来也是透出上面内容的玻璃，而不是一块半透明板。
+        // 没有 AGSL（Android 13 以下 / 着色器编译失败）时，把采样到的那一块真实画面
+        // 按胶囊在采样区里的位置原样铺进去 —— 和 0.1.6 一样：折射的就是胶囊背后
+        // 那一段画面本身，不是从上面挪一段下来。
         if (!isBlurEnabled) {
             val frame = image.value
             if (frame != null && tabsRect.width() > 0 && tabsRect.height() > 0) {
@@ -618,8 +582,14 @@ private fun GlassSurface(
                     if (w > 0 && h > 0) {
                         val dstW = size.width.toInt().coerceAtLeast(1)
                         val dstH = size.height.toInt().coerceAtLeast(1)
-                        val srcTop = (bandTopLocal - dstH).toInt().coerceIn(0, maxOf(0, h - 1))
-                        val srcH = dstH.coerceAtMost(h - srcTop).coerceAtLeast(1)
+                        // 采样区是「胶囊 + 四周留白」，按比例把胶囊那一块裁出来，
+                        // 位置对得上才不会有上下偏移。
+                        val regionH = region.height().coerceAtLeast(1)
+                        val k = h / regionH.toFloat()
+                        val srcTop = ((tabsRect.top - region.top) * k).toInt()
+                            .coerceIn(0, maxOf(0, h - 1))
+                        val srcH = (tabsRect.height() * k).toInt()
+                            .coerceAtMost(h - srcTop).coerceAtLeast(1)
                         drawImage(
                             image = frame,
                             srcOffset = androidx.compose.ui.unit.IntOffset(0, srcTop),
