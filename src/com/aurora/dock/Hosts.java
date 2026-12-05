@@ -186,8 +186,17 @@ final class Hosts {
         return false;
     }
 
-    /** 虚拟底栏的默认格数（Compose 语义树读不到时用）。 */
-    static int tabs(String pkg) {
+    /**
+     * 这一格必须用宿主自己的图标，不要换成我们画的那套线稿。
+     *
+     * Instagram 第五格是「你自己」—— 原生画的是你的头像照片，任何线稿（人形 / 房子）
+     * 都对不上，用户看着就是「第五个图标不对」。这一格直接取原生位图。
+     */
+    static boolean nativeIconAt(String pkg, int index, int count) {
+        return IG.equals(pkg) && count >= 4 && index == count - 1;
+    }
+
+    /** 虚拟底栏的默认格数（Compose 语义树读不到时用）。 */    static int tabs(String pkg) {
         if (YT.equals(pkg)) return 4;
         if (WX.equals(pkg)) return 4;
         if (QQ.equals(pkg)) return 4;
