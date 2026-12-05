@@ -34,6 +34,11 @@
 7. 快手：`Hosts.splitPlus` → 四格 + 右边独立＋（`plusRect`），点击转发回中间格。
 8. 抖音：同上；`DockIcons.PEOPLE`（朋友=两个人）；`badgeOf()` 读原生未读数 →
    `setBadges` 画到图标右上角；`h.videoPage` 时不采背景、停采样，静态页恢复。
+   追加：首页左上角菜单 / 我 tab 右上角菜单 / 进别人主页不收 Dock —— 根因是
+   `barCoveredByFullPage()` 在 `barCollapsed || contentPulled` 时整条 return false，
+   让位后这条判据等于没有。新增 `contentPageSwapped()`（内容区四点、非基线、≥80% 屏高、
+   连续 3 轮，只对抖音/快手），`GenericEntry.topActivity()` 失焦时反射
+   `ActivityThread.mActivities` 找 resumed 的那一页。
 
 新增接口：`DockLayer.setPlus(int,int)` / `setBadges(int[])`，`IsoDock` 反射桥接，
 `IsoOverlay.setPlus/setBadges`；`FallbackDock` 空实现。

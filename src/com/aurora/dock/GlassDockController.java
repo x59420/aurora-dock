@@ -133,6 +133,8 @@ final class GlassDockController {
         long deepDisabledUntil;
         /** 「整页压上来」连续命中的轮数：一帧不算，稳两轮再收。 */
         int pageHits;
+        /** 「内容区换成新的一页」连续命中的轮数（抖音菜单 / 别人主页用）。 */
+        int pageSwapHits;
         /** 「转发 / 分享面板盖上来」连续命中的轮数。 */
         int sheetHits;
         /** 上一次重装玻璃层的时间：底栏节点抖动时不许连续重装。 */
@@ -291,6 +293,8 @@ final class GlassDockController {
         int shownSelected;
         /** 当前这一页是视频流（抖音首页 / 快手精选这类）：不采背景，只用玻璃本身的颜色。 */
         boolean videoPage;
+        /** 玻璃上是不是「一排 + 右边独立＋」的形状（抖音 / 快手）。 */
+        boolean splitPlusUi;
         /** 上一次同步的角标签名：没变就不重传。 */
         int badgeSig = -1;
         /** 上一帧玻璃里有没有真实背景（视频页 / 采不到时为 true）。 */
@@ -1324,9 +1328,10 @@ final class GlassDockController {
         ensureGuard(act, h);
         ensureLayoutWatcher(act, h);
 
-        // 先把外观 / 位置 / 格子刷一遍，再起轮询。
-        applyGeometry(act, h);
+        // 先把外观 / 格子 / 位置刷一遍，再起轮询。
+        // 顺序有讲究：先同步格子（定下画几格、＋是不是拆出去），几何才知道该怎么摆。
         refreshTabs(act, h);
+        applyGeometry(act, h);
         pushBackdrop(h);
         applyNavBar(act, h);
         // 这一步必须在底栏已经压透明、玻璃已经挂上之后：记的是"首页本来就该有的样子"。
@@ -1416,8 +1421,8 @@ final class GlassDockController {
             h.lastW = -1;
             h.lastH = -1;
             h.lastWhy = "";
-            applyGeometry(act, h);
             refreshTabs(act, h);
+            applyGeometry(act, h);
             pushBackdrop(h);
             applyNavBar(act, h);
             View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -2124,6 +2129,16 @@ final class GlassDockController {
             h.hardHide = true;
             return false;
         }
+        // 让位（内容铺到底）之后，上面那条「底栏被整页盖住」整条是跳过的 —— 那一带摸到的
+        // 本来就是页面内容。结果就是抖音这类宿主：首页左上角菜单、我 tab 右上角的展开菜单、
+        // 进别人主页，整页都盖满了，Dock 还挂在那儿不收。
+        // 这里补一条不看底栏那一条的判据：内容区出现「新的一整页」（不在基线里、盖满八成全屏）。
+        if ((h.contentPulled || h.barCollapsed) && Hosts.isVideoHost(act.getPackageName())) {
+            if (contentPageSwapped(decor, h)) {
+                h.lastWhy = "内容区换成了新的一页";
+                return false;
+            }
+        }
         // 整屏视频（拼多多「多多视频」）：Dock 压在上面挡字幕和进度条，收起来；
         // 滑走之后视频表面消失，下一轮就自己回来。别的宿主不走这条。
         if (Hosts.hidesInVideo(act.getPackageName()) && videoSurfaceFullscreen(decor, h)) {
@@ -2184,6 +2199,55 @@ final class GlassDockController {
                 }
             }
         } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * 内容区是不是换成了「新的一整页」（不在基线里、盖满八成全屏）。
+     *
+     * 和 {@link #contentReplaced} 的区别：那个是给 Instagram / YouTube 的「带输入框的评论页」
+     * 用的；这条是给「内容已经铺到底栏下面」的宿主补的 —— 那种状态下底栏那一带没法判，
+     * 只能从内容区看：菜单、别人主页这种整页换上来时，内容区四个高度点摸到的都是同一个
+     * 新层，而且它盖满八成全屏。
+     *
+     * 只在抖音 / 快手开（它们的二级页本来就不带底栏，收掉是对的）。要求连续三轮，
+     * 转场动画那一两帧不算。
+     */
+    private static boolean contentPageSwapped(View decor, Holder h) {
+        if (!(decor instanceof ViewGroup) || h == null || h.content == null) return false;
+        try {
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            float[] ys = { 0.18f, 0.42f, 0.66f, 0.88f };
+            int hits = 0;
+            String name = "";
+            for (int i = 0; i < ys.length; i++) {
+                View hit = topAt(decor, Math.max(1, (int) (sw * 0.5f)),
+                        Math.max(1, (int) (sh * ys[i])), h);
+                if (hit == null) continue;
+                if (h.bar != null && inside(hit, h.bar)) continue;
+                View page = pageInContent(hit, h);
+                if (page == null) continue;
+                if (inBaseline(h, page)) continue;
+                if (SelfMask.masked(page)) continue;
+                if (SelfMask.effectiveAlpha(page) < 0.5f) continue;
+                Rect r = rectIn(page, decor);
+                if (r.width() < sw * 0.8f || r.height() < sh * 0.8f) continue;
+                hits++;
+                if (name.isEmpty()) name = page.getClass().getSimpleName();
+            }
+            if (hits >= 3) {
+                if (++h.pageSwapHits >= 3) {
+                    h.lastWhy = "内容区换成了新的一页（" + name + " " + hits + "/4）";
+                    return true;
+                }
+                return false;
+            }
+            h.pageSwapHits = 0;
+        } catch (Throwable t) {
+            h.pageSwapHits = 0;
         }
         return false;
     }
@@ -5295,7 +5359,7 @@ final class GlassDockController {
             int nativeCount = tabCountOf(h);
             // 玻璃上画几格：抖音 / 快手把中间的＋拆到右边之后，一排里只剩四格。
             int count = h.shownCount > 0 ? h.shownCount : nativeCount;
-            boolean splitPlus = count > 0 && count < nativeCount;
+            boolean splitPlus = h.splitPlusUi;
             // 虚拟底栏（Compose 宿主）必须整条铺满：原生底栏压不掉，只能靠玻璃整块盖住它，
             // 留了边距就会露出原生那一排图标。高度直接取原生底栏的高度，位置也贴死。
             int edge = h.virtual ? 0 : (int) (DockPrefs.sideMarginDp(act) * density);
@@ -5539,10 +5603,20 @@ final class GlassDockController {
 
             // 抖音 / 快手：把中间那颗＋从一排里拆出去，玻璃只画左边四格。
             // 用户要的形状是「四格一条 + 右边紧挨一颗独立的＋」，跟原生「五格中间＋」不一样。
-            boolean split = real && plusSlot && mid >= 0
-                    && Hosts.splitPlus(pkg) && count >= 5;
+            //
+            // 两种宿主结构都要认：
+            //   · 抖音：底栏 5 格，中间那格就是发布键 —— 拆掉它，一排剩 4 格；
+            //   · 快手：底栏只报 4 格（发布键是浮在底栏外面的独立按钮，不在 tab 列表里）——
+            //     一排本来就是 4 格，右边再补一颗我们自己的＋，点击转发给那颗原生按钮。
+            boolean hostSplits = real && Hosts.splitPlus(pkg);
+            boolean split = hostSplits && (mid >= 0 ? count >= 5 : count == 4);
+            if (hostSplits) {
+                // 发布键不在 tab 列表里的那种，也得让 maskCenterAction 去找原生那颗按钮。
+                h.centerPlusSlot = true;
+            }
+            h.splitPlusUi = split;
             int shown;
-            if (split) {
+            if (split && mid >= 0) {
                 shown = count - 1;
                 h.tabMap = new int[shown];
                 int k = 0;

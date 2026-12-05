@@ -41,7 +41,46 @@ public final class GenericEntry {
 
     static Activity topActivity() {
         java.lang.ref.WeakReference<Activity> ref = TOP;
-        return ref == null ? null : ref.get();
+        Activity top = ref == null ? null : ref.get();
+        // 主界面还拿着焦点：那它就是前台，不用再去问系统（每 200ms 反射一次太费）。
+        if (top != null) {
+            try {
+                if (top.hasWindowFocus() && !top.isFinishing()) return top;
+            } catch (Throwable ignored) {
+            }
+        }
+        // 失焦 / 还没记账：问一次 ActivityThread 现在 resumed 的是哪一个。
+        // 抖音「进别人主页」就是这种：用户明明进了新页面，不这么做 Dock 就一直不收。
+        Activity resumed = resumedFromActivityThread();
+        if (resumed != null) return resumed;
+        return top;
+    }
+
+    /** 反射 ActivityThread.mActivities，找 resumed=true 的那个。拿不到就返回 null。 */
+    private static Activity resumedFromActivityThread() {
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Method current = at.getMethod("currentActivityThread");
+            Object thread = current.invoke(null);
+            if (thread == null) return null;
+            java.lang.reflect.Field mapField = at.getDeclaredField("mActivities");
+            mapField.setAccessible(true);
+            Object map = mapField.get(thread);
+            if (!(map instanceof java.util.Map)) return null;
+            for (Object record : ((java.util.Map<?, ?>) map).values()) {
+                if (record == null) continue;
+                java.lang.reflect.Field resumedField =
+                        record.getClass().getDeclaredField("resumed");
+                resumedField.setAccessible(true);
+                if (!Boolean.TRUE.equals(resumedField.get(record))) continue;
+                java.lang.reflect.Field actField = record.getClass().getDeclaredField("activity");
+                actField.setAccessible(true);
+                Object act = actField.get(record);
+                if (act instanceof Activity) return (Activity) act;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private GenericEntry() {
