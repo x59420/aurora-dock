@@ -1399,7 +1399,7 @@ final class GlassDockController {
             //     旧判据只卡了"够靠下"，于是把它当成新底栏接管，玻璃就画到视频那一层上；
             //   · 不能太高（超过屏高 28% 就不是底栏）；
             //   · 不能缩成一窄条（真正的底栏都是整屏宽）。
-            if (nl[1] + latest.getHeight() > sh + dp(latest, 16)) return false;
+            if (nl[1] + latest.getHeight() > sh + dp(latest, 6)) return false;
             if (latest.getHeight() > sh * 0.28f) return false;
             if (latest.getWidth() < sw * 0.8f) return false;
             int[] ol = new int[2];
