@@ -3596,6 +3596,7 @@ final class GlassDockController {
                     if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
                     ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
                     if (!h.marginSaved.containsKey(c)) {
+                        if (h.marginSaved.size() >= 8) continue;
                         h.marginSaved.put(c, new int[]{mlp.bottomMargin, mlp.topMargin});
                     }
                     int want = h.marginSaved.get(c)[0] - bh;
@@ -3622,7 +3623,24 @@ final class GlassDockController {
     /** 宿主换页会重设 layoutParams：每轮把内容那个负底边距补回去（很便宜，只碰记下来的那几个）。 */
     private static void reapplyContentPull(Holder h) {
         try {
-            if (h == null || h.marginSaved.isEmpty()) return;
+            if (h == null || h.marginSaved.isEmpty()) {
+                if (h != null) h.contentPulled = false;
+                return;
+            }
+            // 宿主把内容层整个换掉了（换了页面 / 换了 Activity 的根）：记着的那几个都不在窗口上了，
+            // 这时候不能继续认为自己"已经铺过"，要重新找一次新的内容层。
+            boolean anyAttached = false;
+            for (java.util.Map.Entry<View, int[]> e : h.marginSaved.entrySet()) {
+                if (e.getKey() != null && e.getKey().isAttachedToWindow()) {
+                    anyAttached = true;
+                    break;
+                }
+            }
+            if (!anyAttached) {
+                h.marginSaved.clear();
+                h.contentPulled = false;
+                return;
+            }
             for (java.util.Map.Entry<View, int[]> e : h.marginSaved.entrySet()) {
                 View c = e.getKey();
                 int[] val = e.getValue();
