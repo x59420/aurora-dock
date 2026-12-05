@@ -3793,6 +3793,7 @@ final class GlassDockController {
             boolean inBarBranch = inside(v, bar);
             if (!inBarBranch && !SelfMask.masked(v) && !SelfMask.backgroundCleared(v)
                     && v.getVisibility() == View.VISIBLE
+                    && !looksLikeContentWidget(v)
                     && SelfMask.effectiveAlpha(v) > 0.01f) {
                 Rect r = windowRect(v);
                 boolean band = r.width() >= sw * 0.9f && r.height() > 0
@@ -3863,6 +3864,9 @@ final class GlassDockController {
             if (v.getVisibility() != View.VISIBLE) continue;
             if (scrollable(v) || insideScrolling(v)) continue;
             if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) continue;
+            // 内容控件不碰（列表的加载页脚、下拉刷新、播放器这些：日志里淘宝那个
+            // TBDefaultLoadMoreFooter 就是从这里被摘掉底色的）。
+            if (looksLikeContentWidget(v)) continue;
             if (SelfMask.masked(v) || SelfMask.backgroundCleared(v)) continue;
             if (SelfMask.effectiveAlpha(v) <= 0.01f) continue;
             Rect r = windowRect(v);
@@ -4573,6 +4577,10 @@ final class GlassDockController {
     /** 容器只摘底色，不动 alpha、不动子 View（底栏外层、导航栏那条占位层用这个）。 */
     private static void maskBgOnly(View v, Holder h, String why) {
         if (v == null) return;
+        // 最后一道闸：不管从哪条清扫路径进来的，内容控件（进度条 / 播放器 / 列表 /
+        // 加载页脚 / 下拉刷新 …）都不许摘底色。放在这里是因为调用点有好几处，
+        // 逐处加容易漏 —— 日志里快手进度条、淘宝页脚被误伤就是这么漏出去的。
+        if (looksLikeContentWidget(v)) return;
         boolean fresh = !SelfMask.backgroundCleared(v);
         if (fresh) Glass.log("Dock:底栏底色摘掉 " + why);
         SelfMask.clearBackground(v);
@@ -4652,6 +4660,8 @@ final class GlassDockController {
     }
 
     private static void maskOnce(View v, Holder h, String why) {
+        if (v == null) return;
+        if (looksLikeContentWidget(v)) return;
         boolean fresh = !SelfMask.masked(v);
         if (fresh) Glass.log("Dock:底栏伴生层压掉 " + why);
         SelfMask.mask(v);
