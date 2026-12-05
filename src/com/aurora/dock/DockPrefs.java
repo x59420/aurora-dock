@@ -18,7 +18,7 @@ final class DockPrefs {
     private static final String KEY_HEIGHT = "dock_height_dp";
     private static final String KEY_TAB_WIDTH = "tab_width_dp";
     private static final String KEY_SIDE_MARGIN = "side_margin_dp_v3";
-    private static final String KEY_BOTTOM_GAP = "bottom_gap_dp_v2";
+    private static final String KEY_BOTTOM_GAP = "bottom_gap_dp_v3";
     private static final String KEY_SHOW_PLUS = "show_plus";
     private static final String KEY_SHOW_LABELS = "show_labels";
     private static final String KEY_ENTRY_OFFSET = "entry_top_offset_dp";
@@ -60,7 +60,7 @@ final class DockPrefs {
     static final int DEF_HEIGHT = 64;
     static final int DEF_TAB_WIDTH = 76;
     static final int DEF_SIDE_MARGIN = 40;
-    static final int DEF_BOTTOM_GAP = 2;
+    static final int DEF_BOTTOM_GAP = 8;
 
     static final int MIN_HEIGHT = 52;
     static final int MAX_HEIGHT = 88;
