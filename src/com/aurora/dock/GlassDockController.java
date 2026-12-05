@@ -2942,14 +2942,6 @@ final class GlassDockController {
     }
 
     /**
-     * 底栏那一条上的"伴生层"清扫：原生模糊底在个别 tab（用户报的是频道页）会换成另一个实例
-     * 或者干脆换了一层没名字的底色，光靠装的时候抓到的那个 blur 盖不住。
-     *
-     * 只扫"底栏父级往上三层"的子树，而且只认这几类：类名带 blur/mask/shadow/scrim/gradient/tabbar，
-     * 或者是没有子 View、不可点、宽度接近整屏的裸 View（底色/遮罩）。绝不碰列表、视频、按钮，
-     * 免得把内容一起清掉。
-     */
-    /**
      * 底栏这一带（band）是不是一块可信的「屏幕底部那一条」。
      *
      * 只要这一条不成立，后面所有"落在底栏这一带里"的清扫就必须停手 ——
@@ -2976,6 +2968,14 @@ final class GlassDockController {
         return true;
     }
 
+    /**
+     * 底栏那一条上的"伴生层"清扫：原生模糊底在个别 tab（用户报的是频道页）会换成另一个实例
+     * 或者干脆换了一层没名字的底色，光靠装的时候抓到的那个 blur 盖不住。
+     *
+     * 只扫"底栏父级往上三层"的子树，而且只认这几类：类名带 blur/mask/shadow/scrim/gradient/tabbar，
+     * 或者是没有子 View、不可点、宽度接近整屏的裸 View（底色/遮罩）。绝不碰列表、视频、按钮，
+     * 免得把内容一起清掉。
+     */
     private static void maskBandLayers(Holder h) {
         try {
             ViewGroup bar = h.bar;
@@ -3007,7 +3007,12 @@ final class GlassDockController {
                 View root0 = bar.getRootView();
                 int sw0 = root0 == null ? 0 : root0.getWidth();
                 int sh0 = root0 == null ? 0 : root0.getHeight();
-                if (sw0 > 0 && sh0 > 0) maskStripAncestors(h, band, sw0, sh0);
+                if (sw0 > 0 && sh0 > 0) {
+                    // 内容铺到底栏下面之后，中间那颗原生浮动按钮还在原位画着 —— 它不在底栏里，
+                    // 不会跟着底栏一起压掉。用户报的「中间的原生按钮没有去掉」就是这一条。
+                    maskCenterAction(bar, h, band, sw0, sh0);
+                    maskStripAncestors(h, band, sw0, sh0);
+                }
                 return;
             }
             if (band.height() <= 0) return;
@@ -3071,14 +3076,6 @@ final class GlassDockController {
         }
     }
 
-    /**
-     * 只扫「画在底栏上面」的那些层（z 序在底栏之后），压在底栏这一带上的装饰就压掉。
-     *
-     * 为什么按 z 序而不是按类名 / 按扫描带：
-     *  - 频道页下拉时那层半透明是 QQ 临时加的，类名不固定、还会换实例，按名字认总会漏；
-     *  - 它常常挂在列表 / 分页里，按「不在滚动容器里」过滤又会被整条跳过；
-     *  - 内容（视频、列表）永远画在底栏下面，按 z 序分就能只动装饰、不碰内容。
-     */
     /**
      * 底栏中间那颗原生浮动按钮（闲鱼的黄色「发布」、贴吧的「+」）。
      *
@@ -3176,6 +3173,14 @@ final class GlassDockController {
         }
     }
 
+    /**
+     * 只扫「画在底栏上面」的那些层（z 序在底栏之后），压在底栏这一带上的装饰就压掉。
+     *
+     * 为什么按 z 序而不是按类名 / 按扫描带：
+     *  - 频道页下拉时那层半透明是 QQ 临时加的，类名不固定、还会换实例，按名字认总会漏；
+     *  - 它常常挂在列表 / 分页里，按「不在滚动容器里」过滤又会被整条跳过；
+     *  - 内容（视频、列表）永远画在底栏下面，按 z 序分就能只动装饰、不碰内容。
+     */
     private static void sweepAboveBar(ViewGroup decor, Holder h, Rect band, int sh) {
         if (h == null || h.bar == null || decor == null || band == null) return;
         try {
@@ -4908,7 +4913,11 @@ final class GlassDockController {
                             && (md == null || md.length() == 0);
                     int named = 0;
                     for (int i = 0; i < count; i++) {
-                        if (i != mid && names[i] != null && names[i].length() > 0) named++;
+                        if (i == mid) continue;
+                        // 必须是"宿主真的给了名字"的格子（不是按下标兜底编出来的），
+                        // 否则一整排都是纯图标的底栏会被误判成"中间有颗加号"。
+                        if (names[i] != null && names[i].length() > 0
+                                && !names[i].equals(fallbackLabel(i))) named++;
                     }
                     if (blank && named >= count - 2) {
                         names[mid] = "＋";
