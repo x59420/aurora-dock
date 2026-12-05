@@ -1,7 +1,40 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.1.14（versionCode 15）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
+**0.1.15（versionCode 16）**
+
+## 0.1.15 改了什么（这一轮）
+
+只动用户点名的显隐 / 点击 / ＋ / 底色，玻璃参数没动。
+
+1. **自愈逻辑不再跟判据打架**（用户报的「进别人主页、点菜单、点分享都不收」的根因）
+   `reviveIfStuck` 收起 1.6 秒就无条件放回来，等于把硬判据的结果抹掉。新增
+   `awayStillTrue()`：另一页 / 整屏视频 / 分享面板 / 左侧抽屉 / 宿主藏底栏 / 内容区整页换新，
+   只要还成立就一直收着；连续 25 秒 + 底栏原位 + 系统说最上面是它，才当判据卡死放回来。
+   同时把这几条 false 分支都标成 `hardHide` + `hardWhy`。
+2. **抖音频繁显隐**：`contentPageSwapped` 排除分页容器（ViewPager/ViewPager2）里的 tab 页、
+   排除「刚点过玻璃格子」1.8 秒内、基线没量到时不判；阈值 0.8→0.86。
+3. **切页 / ＋ 点了没反应**：日志 `NoSuchMethodException setCurrentTab` 说明 performClick
+   没走触摸链、反射兜底也不存在。改成 `tapCenterIn()` 送真实 DOWN/UP，160ms 后仍没切才
+   performClick；`onPlus` 走 `tapCenterOf(centerAction)`。
+4. **抖音 / 快手＋改玻璃**：IsoOverlay 里 plusRect 走 `drawBackdrop`（同 backdrop、vibrancy、
+   blur 4dp、lens 13/11），表面色用宿主品牌色 20%/26%，字形用品牌色。inline（贴吧）仍是实色块。
+5. **铺底底色**：新增 `clearBandBgsUnder()`，铺底状态下摘底栏带内宿主纯色容器的背景
+   （只摘背景，不改 alpha、不动子 View）。
+6. **分享面板**：`hasShareSheet` 不再整块跳过 content 内的层（IG 分享面板就在 content 里），
+   内容区命中时要求容器从下半屏开始（`inBigSheet(..., requireLower)`）。
+   补「发送至」。
+7. **贴吧原生＋**：`findCenterAction` 宽度上限 0.55→0.62sw、高 0.32→0.34sh、中心容差
+   0.16→0.22sw、上探 1.0→1.6 个底栏高、可点判断看到上两层。
+8. **抽屉**：`leftSheetOpen` 接受「窗口级整宽抽屉」（抖音侧边菜单），其余几何不变。
+
+### 未验证 / 没动
+- 淘宝购物车采不到背景、Instagram 系统导航栏底色、小红书点发布后顶部一排黑：没有现场，
+  这版没硬改（README 里也写明了）。
+- 构建：Gradle 9.7.1 + JDK 21 + SDK 37，`assembleRelease` 通过；签名 SHA-256 34d880…e37d，
+  与 0.1.14 同一把（可直接覆盖）。
+
+## 0.1.14（versionCode 15），包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
 
 ## 这一版改了什么（0.1.14）
 

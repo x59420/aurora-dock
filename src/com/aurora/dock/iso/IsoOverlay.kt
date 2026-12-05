@@ -71,8 +71,12 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.aurora.dock.ksu.FloatingBottomBar
 import com.aurora.dock.ksu.FloatingBottomBarItem
+import com.aurora.dock.ksu.liquid.lens
+import com.aurora.dock.ksu.liquid.vibrancy
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
@@ -797,7 +801,15 @@ private fun GlassSurface(
             }
         }
 
+        // 抖音 / 快手右边那颗独立的＋：跟胶囊用同一套玻璃材质（同一个 backdrop、
+        // 同样的模糊 / 折射 / 表面色），颜色取宿主品牌色 —— 用户要的是「同一个玻璃，
+        // 但＋默认有颜色」。以前这里是一块实色圆角块，跟玻璃不是一路。
         if (plusRect.width() > 0 && plusRect.height() > 0) {
+            val tint = if (plusTint != 0) Color(plusTint) else Color(0xFFFE2C55)
+            val plusScale = surfaceAlpha.coerceIn(0f, 1f)
+            val plusShape = androidx.compose.foundation.shape.RoundedCornerShape(
+                with(density) { (plusRect.height() * 0.40f).toDp() }
+            )
             Box(
                 modifier = Modifier
                     .offset(with(density) { plusRect.left.toDp() }, with(density) { plusRect.top.toDp() })
@@ -805,16 +817,33 @@ private fun GlassSurface(
                         with(density) { plusRect.width().toDp() },
                         with(density) { plusRect.height().toDp() }
                     )
-                    .clip(
-                        androidx.compose.foundation.shape.RoundedCornerShape(
-                            with(density) { (plusRect.height() * 0.3f).toDp() }
-                        )
+                    .clip(plusShape)
+                    .then(
+                        if (isBlurEnabled && !hideSurface) {
+                            Modifier.drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { plusShape },
+                                effects = {
+                                    padding = 40.dp.toPx()
+                                    vibrancy()
+                                    blur(4.dp.toPx(), 4.dp.toPx())
+                                    lens(
+                                        refractionHeight = 13.dp.toPx(),
+                                        refractionAmount = 11.dp.toPx()
+                                    )
+                                },
+                                onDrawSurface = {
+                                    drawRect(tint.copy(alpha = (if (dark) 0.26f else 0.20f) * plusScale))
+                                }
+                            )
+                        } else {
+                            Modifier.background(tint.copy(alpha = if (dark) 0.34f else 0.26f), plusShape)
+                        }
                     )
-                    .background(if (plusTint != 0) Color(plusTint) else Color(0xFFFE2C55))
                     .clickable(onClick = onPlusClick),
                 contentAlignment = Alignment.Center
             ) {
-                Text("+", color = Color.White, fontSize = 34.sp, lineHeight = 34.sp)
+                Text("+", color = tint, fontSize = 30.sp, lineHeight = 30.sp)
             }
         }
     }

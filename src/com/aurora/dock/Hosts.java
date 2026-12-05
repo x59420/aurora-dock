@@ -96,6 +96,19 @@ final class Hosts {
     }
 
     /**
+     * 这些宿主「点开二级页」是压在内容区上面的一整页（不是带底栏的新页面），
+     * 底栏那一带量不出「被盖住」（内容已经铺到底栏下面了），只能从内容区判。
+     *
+     * 用户报的：抖音首页左上角菜单 / 我 tab 右上角菜单 / 进别人主页、YouTube 从首页或
+     * Shorts 进别人主页、Instagram 点分享 —— 都是这种。判断时会跳过「分页容器里的 tab 页」
+     * 和「刚点过玻璃格子」的那一下，所以换 tab 不会被误收。
+     */
+    static boolean swapsInContent(String pkg) {
+        return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg)
+                || YT.equals(pkg) || IG.equals(pkg);
+    }
+
+    /**
      * 视频流宿主：底栏背后是正在播的视频画面。
      *
      * 抖音 / 快手这类宿主，底栏那一带背后是 VideoView / TextureView 的实时画面，
