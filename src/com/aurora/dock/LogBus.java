@@ -37,7 +37,11 @@ public final class LogBus {
 
     private static volatile boolean scheduled;
     private static volatile Context app;
-    private static volatile boolean disabled;
+    /**
+     * 默认是「关」。只有在宿主进程里读过设置、确认用户打开了「记录日志」，
+     * 才会被 setEnabled(true) 打开 —— 这样设置里没开的时候一条日志都不会被收集。
+     */
+    private static volatile boolean disabled = true;
     private static volatile int failures;
 
     private LogBus() {

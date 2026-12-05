@@ -93,7 +93,10 @@ final class DockIcons {
                 || s.contains("搜") || low.equals("search") || low.equals("explore")) return SEARCH;
         if (s.contains("发布") || s.contains("创作") || s.contains("拍摄")
                 || s.contains("发帖") || s.contains("加号") || s.equals("＋") || s.equals("+")
-                || low.equals("create") || low.equals("post")) return PLUS;
+                // 闲鱼中间那颗是「卖闲置」：以前不认，于是被当成普通格子，
+                // 既拆不掉原生那颗按钮、也不会画成加号（用户报的「卖闲置又出现了」）。
+                || s.contains("闲置") || s.contains("卖")
+                || low.equals("create") || low.equals("post") || low.equals("sell")) return PLUS;
         // 拼多多的第二格叫「推荐」，其实就是多多视频：先按视频画，
         // 不然会落到「关注 / 推荐」那颗星上，和原生对不上。
         if (s.contains("推荐")) return VIDEO;

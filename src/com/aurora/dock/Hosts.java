@@ -109,6 +109,17 @@ final class Hosts {
     }
 
     /**
+     * 二级页也塞在同一个分页容器（ViewPager / ViewPager2）里的宿主：换页判据要照跑。
+     *
+     * 用户报「YouTube 首页和 Shorts 进别人主页 Dock 不收」：YouTube 把频道页当一个新的
+     * 分页页面塞进主容器里，几何上看和「切 tab」一模一样，旧判据一律跳过 —— 于是永远不收。
+     * 现在允许认，但「刚切过 tab」那一下由底栏选中态变化挡掉（见 refreshTabs）。
+     */
+    static boolean pagedPushCounts(String pkg) {
+        return YT.equals(pkg) || IG.equals(pkg);
+    }
+
+    /**
      * 视频流宿主：底栏背后是正在播的视频画面。
      *
      * 抖音 / 快手这类宿主，底栏那一带背后是 VideoView / TextureView 的实时画面，

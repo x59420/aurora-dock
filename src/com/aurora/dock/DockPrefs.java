@@ -242,9 +242,15 @@ final class DockPrefs {
         DesktopIcon.apply(context, value);
     }
 
-    /** 日志开关（默认开）：关掉只保留警告/错误。 */
+    /**
+     * 日志开关（默认关）。
+     *
+     * 用户明确要求：他没开的时候不许悄悄记录任何宿主的日志。
+     * 以前默认是开，所以设置页一打开就有一堆别人 App 的运行记录，看着很不舒服。
+     * 现在默认关，只有他自己在设置里打开，才会开始收集（也才会写那个文件）。
+     */
     static boolean logEnabled(Context context) {
-        return readBool(context, KEY_LOG, true);
+        return readBool(context, KEY_LOG, false);
     }
 
     /** 0=跟随系统，1=浅色，2=深色。 */
@@ -360,7 +366,7 @@ final class DockPrefs {
             editor.putInt(KEY_SIDE_MARGIN, remote.getInt(KEY_SIDE_MARGIN, DEF_SIDE_MARGIN));
             editor.putInt(KEY_BOTTOM_GAP, remote.getInt(KEY_BOTTOM_GAP, DEF_BOTTOM_GAP));
             editor.putInt(KEY_ENTRY_OFFSET, remote.getInt(KEY_ENTRY_OFFSET, 0));
-            editor.putBoolean(KEY_LOG, remote.getBoolean(KEY_LOG, true));
+            editor.putBoolean(KEY_LOG, remote.getBoolean(KEY_LOG, false));
             editor.putBoolean(KEY_HIDE_DESKTOP,
                     remote.getBoolean(KEY_HIDE_DESKTOP, false));
             editor.putInt(KEY_THEME_MODE, remote.getInt(KEY_THEME_MODE, 0));
@@ -373,7 +379,7 @@ final class DockPrefs {
             if (hostsRaw != null) editor.putString(KEY_HOSTS, hostsRaw);
             editor.putLong(KEY_REV, remoteRev);
             editor.apply();
-            Glass.setVerbose(remote.getBoolean(KEY_LOG, true));
+            Glass.setVerbose(remote.getBoolean(KEY_LOG, false));
             return true;
         } catch (Throwable t) {
             return false;

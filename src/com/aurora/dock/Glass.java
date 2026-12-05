@@ -34,7 +34,7 @@ public final class Glass {
      * 排查时根本分不清用户装的是哪一版。现在优先读模块 APK 自己的 versionName，
      * 读不到才用这个常量兜底；改版只需要改 build.gradle.kts 一处。
      */
-    static final String VER_FALLBACK = "0.1.15";
+    static final String VER_FALLBACK = "0.1.16";
 
     private static volatile String verCache;
 
@@ -95,7 +95,7 @@ public final class Glass {
         }
     }
 
-    private static volatile boolean verbose = true;
+    private static volatile boolean verbose = false;
     private static final Set<String> SAID = new HashSet<String>();
 
     private Glass() {
@@ -124,7 +124,7 @@ public final class Glass {
             Log.w(TAG, message);
         } catch (Throwable ignored) {
         }
-        LogBus.write("W " + message);
+        if (verbose) LogBus.write("W " + message);
     }
 
     static void error(String message, Throwable t) {
@@ -132,7 +132,7 @@ public final class Glass {
             Log.e(TAG, message, t);
         } catch (Throwable ignored) {
         }
-        LogBus.write("E " + message + (t == null ? "" : (" <- " + t)));
+        if (verbose) LogBus.write("E " + message + (t == null ? "" : (" <- " + t)));
     }
 
     /** 弹一条提示。只在主线程上、拿得到 Context 的时候弹，任何异常都吞掉。 */

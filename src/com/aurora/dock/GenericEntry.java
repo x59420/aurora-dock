@@ -3,6 +3,7 @@ package com.aurora.dock;
 import android.app.Activity;
 import android.app.Application;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -514,6 +515,52 @@ public final class GenericEntry {
                     }
                 }
             });
+            // 导航栏「背景一下出现一下消失」的根在半空：宿主每次换页都会把
+            // SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION 清掉，清掉之后窗口不再画到导航栏下面，
+            // 系统就拿窗口底色把那一条补上 —— 看起来就是底下闪出一条色带，
+            // 同时底栏几何量到的高度跟着变，Dock 也跟着一闪一闪。
+            // 我们每 200ms 轮询补一次 flag，永远补不过宿主自己那一帧，所以直接在它写之前改掉。
+            XposedBridge.hookAllMethods(android.view.View.class, "setSystemUiVisibility",
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (!(param.thisObject instanceof android.view.View)) return;
+                                if (param.args == null || param.args.length != 1
+                                        || !(param.args[0] instanceof Integer)) return;
+                                android.view.View v = (android.view.View) param.thisObject;
+                                Activity act = GlassDockController.activityOf(v.getContext());
+                                if (act == null) return;
+                                Window w = act.getWindow();
+                                if (w == null || w.getDecorView() != v) return;
+                                if (!GlassDockController.wantsTransparentNav(w)) return;
+                                int flags = (Integer) param.args[0];
+                                int want = flags
+                                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                                if (want != flags) param.args[0] = want;
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            // 系统的「导航栏对比度保护」会给透明导航栏垫一层半透明灰，看着就是没透，
+            // 而且它会在宿主每次设颜色时又被打开。这里一并按住。
+            if (Build.VERSION.SDK_INT >= 29) {
+                XposedBridge.hookAllMethods(phone, "setNavigationBarContrastEnforced",
+                        new XC_MethodHook() {
+                            @Override
+                            protected void beforeHookedMethod(MethodHookParam param) {
+                                try {
+                                    if (!(param.thisObject instanceof Window)) return;
+                                    Window w = (Window) param.thisObject;
+                                    if (GlassDockController.wantsTransparentNav(w)) {
+                                        param.args[0] = false;
+                                    }
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        });
+            }
             Glass.log("Dock:已接管窗口导航栏颜色");
         } catch (Throwable t) {
             Glass.warn("Dock:挂导航栏颜色失败 " + t);

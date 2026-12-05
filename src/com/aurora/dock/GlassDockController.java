@@ -137,6 +137,11 @@ final class GlassDockController {
         int pageSwapHits;
         /** 「转发 / 分享面板盖上来」连续命中的轮数。 */
         int sheetHits;
+        /** 「底部弹层（更多 / 选项面板）升上来」连续命中的轮数 + 那一层的类名（进日志用）。 */
+        int bottomSheetHits;
+        String lastSheetName = "";
+        /** 上一轮扫出来的结论（隔轮扫，中间那轮沿用）。 */
+        boolean bottomSheetHeld;
         /** 上一次重装玻璃层的时间：底栏节点抖动时不许连续重装。 */
         long lastAttachAt;
         /** 底栏那几个采样点能不能用来判「被页面盖住」（装上时先量一次，量不准就整条不用）。 */
@@ -291,6 +296,10 @@ final class GlassDockController {
         int shownCount;
         /** 玻璃上的选中项（已经映射过；-1 = 这一页没有选中格）。 */
         int shownSelected;
+        /** 上一轮看到的那一格：变了就说明刚切过 tab（用来挡「换页」误判）。 */
+        int lastShownSelected = -1;
+        /** 原生底栏里那颗「＋」是第几格（-1 = 没有）。点我们那格 / 压原生按钮都用它。 */
+        int plusNativeIndex = -1;
         /** 当前这一页是视频流（抖音首页 / 快手精选这类）：不采背景，只用玻璃本身的颜色。 */
         boolean videoPage;
         /** 玻璃上是不是「一排 + 右边独立＋」的形状（抖音 / 快手）。 */
@@ -1202,19 +1211,25 @@ final class GlassDockController {
             @Override
             public void accept(int index) {
                 try {
-                    List<View> list = h.tabs;
+                    // 实测一把当下的格子：宿主换页 / 换 tab 之后经常把底栏里的格子换一批新
+                    // 实例，拿着上一轮抓到的旧节点去 dispatch，sendTouch 给了也没人接 ——
+                    // 用户看到的就是「切到别的 tab 以后再点首页，点了没反应」。
+                    List<View> list = freshTabs(h);
                     // 玻璃上的第几格 ≠ 原生第几格：抖音 / 快手把中间的＋拆到了右边，
                     // 一排只剩四格。这里按宿主算好的映射表转回原生下标，再走原生那一下。
                     final int nativeIndex;
-                    if (h.tabMap != null && index >= 0 && index < h.tabMap.length) {
+                    if (h.tabMap != null && index >= 0 && index < h.tabMap.length
+                            && h.tabMap[index] < list.size()) {
                         nativeIndex = h.tabMap[index];
                     } else {
                         nativeIndex = index;
                     }
                     // 中间那颗原生的浮动按钮（闲鱼的发布、贴吧的 +）被我们画掉了，
                     // 点我们这格就得让它接住 —— 它是独立的一颗按钮，不在底栏的格子里。
-                    if (h.centerMasked && h.centerAction != null && list != null
-                            && list.size() >= 3 && nativeIndex == list.size() / 2) {
+                    // 以前这里是「原生下标 == 格数一半」就算＋，快手把消息排在中间那格时，
+                    // 点消息就会去点拍摄（用户报的那条）。现在按真正认出来的＋下标判。
+                    if (h.centerMasked && h.centerAction != null
+                            && h.plusNativeIndex >= 0 && nativeIndex == h.plusNativeIndex) {
                         tapCenterOf(h.centerAction);
                         return;
                     }
@@ -1230,21 +1245,8 @@ final class GlassDockController {
                         // 才补一次 performClick。
                         h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                         h.pageSwapHits = 0;
-                        tapCenterIn(tab, h.bar);
-                        final View tabF = tab;
-                        final int wantF = nativeIndex;
-                        MAIN.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (!h.live) return;
-                                try {
-                                    int cur = currentTab(h.bar);
-                                    if (cur >= 0 && cur == wantF) return;
-                                    tabF.performClick();
-                                } catch (Throwable ignored) {
-                                }
-                            }
-                        }, 160L);
+                        // 真实按下 / 抬起（分两帧，别同一个 loop 里连发）+ 失败重试。
+                        tapTabRobust(h, tab, nativeIndex, 0);
                         // 切页之后 QQ 会给新页面重设导航栏底色（联系人 / 动态这两页最明显），
                         // 这里立刻压一次、120ms 后再补一次，别等下一轮 200ms 轮询露出色带。
                         applyNavBar(act, h);
@@ -1274,10 +1276,23 @@ final class GlassDockController {
                     h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                     h.pageSwapHits = 0;
                     if (h.centerAction != null) {
-                        // 和格子一样：真实按下 / 抬起。原生那颗＋的点击也常常挂在容器上，
-                        // performClick 不走触摸链，日志里就是「点了没反应」。
-                        if (tapCenterOf(h.centerAction)) return;
-                        h.centerAction.performClick();
+                        // 和格子一样：真实按下 / 抬起，而且分两帧送。
+                        // 原生那颗＋的点击常常挂在容器上，performClick 不走触摸链，
+                        // 同一个 loop 里连发 DOWN/UP 又会被当成无效触摸 ——
+                        // 日志里「点＋没反应」两条都踩过，所以这里先分帧真点，
+                        // 220ms 后还没起来再补一次 performClick。
+                        ViewParent p = h.centerAction.getParent();
+                        if (p instanceof View) tapCenterIn2(h.centerAction, (View) p);
+                        final View act2 = h.centerAction;
+                        MAIN.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    if (h.live && act2.isAttachedToWindow()) act2.performClick();
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        }, 220L);
                         return;
                     }
                     List<View> list = h.tabs;
@@ -1941,9 +1956,17 @@ final class GlassDockController {
 
         // 弹层记账的兜底：dismiss 钩子万一没吃到（有些弹层是直接 removeView 的），
         // 记账会一直挂着，Dock 就再也不出来了。按超时自动复位一次。
-        if (h.popups > 0 && SystemClock.uptimeMillis() - h.popupAt > 8000L) {
-            h.popups = 0;
-            Glass.log("Dock:弹层记账超时，自动复位");
+        if (h.popups > 0) {
+            // 清账两条件：窗口把焦点拿回来了（弹层关了），或者记太久（dismiss 钩子没吃到）。
+            // 以前只按 8 秒硬清：用户开着一个底部弹层看十几秒，第 9 秒 Dock 就自己回来了。
+            boolean regained = false;
+            try {
+                regained = act.hasWindowFocus();
+            } catch (Throwable ignored) {
+            }
+            if (regained || SystemClock.uptimeMillis() - h.popupAt > 30000L) {
+                h.popups = 0;
+            }
         }
 
         boolean ok = hostShowsDock(act, h);
@@ -2038,6 +2061,13 @@ final class GlassDockController {
         //   进别人主页 / 点左上角菜单 / 点开多多视频，判据明明认得出来，收了 1.6 秒又被
         //   这段自愈放回来 —— 看着就是「判据没用」。所以先复查：收起原因还成立就别动。
         if (awayStillTrue(act, h)) {
+            // 整屏视频这条不参与「判据卡死就强行放回来」的兜底。
+            //
+            // 它和别的判据不一样：视频在的时候它就是一直成立，强行放回来只会变成
+            // 「收回 1.6 秒 → 放回 → 再收」的循环，用户看到的就是 Dock 一下一下地闪
+            // （拼多多日志里那条 12:40、13:07 两轮一模一样）。视频划走之后
+            // awayStillTrue 自己就返回 false，正常显示照旧。
+            if (h.hardWhy != null && h.hardWhy.startsWith("整屏视频播放")) return;
             if (h.awaySince == 0L) h.awaySince = now;
             // 保险：连续 25 秒都判成「不在这一页」、底栏还在原位、系统也说最上面就是它，
             // 那就是判据自己卡死了（常驻的一层永远命中），这时才强行放回来。
@@ -2104,7 +2134,7 @@ final class GlassDockController {
             if (Hosts.collapsesOnFullPage(pkg) && contentReplaced(decor, h)
                     && hasLowerEdit(decor, h)) return true;
             if (Hosts.swapsInContent(pkg) && SystemClock.uptimeMillis() >= h.tabSwitchUntil
-                    && contentPageSwapped(decor, h)) return true;
+                    && contentPageSwapped(decor, h, pkg)) return true;
         } catch (Throwable ignored) {
         }
         return false;
@@ -2159,10 +2189,16 @@ final class GlassDockController {
      */
     private static boolean hostShowsDock(Activity act, Holder h) {
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
-        if (!barGeometryOk(act, h)) return false;
+        if (!barGeometryOk(act, h)) {
+            // 抖动锁只保护「底栏可见性 / 位置」这一类硬件判据。
+            //
+            // 以前它放在最前面，等于把下面所有页面判据一起按住 —— 用户报的
+            // 「Instagram 点分享 Dock 收了一下立马又弹回来」就是它：先按判据收起，
+            // 半秒后被这条锁放回来，日志里写着「显隐在抖，5 秒内保持显示」。
+            // 页面级的硬判据（进别人主页 / 点分享 / 打开底部弹层）绝不能被锁盖掉。
+            return h.holdUntil != 0L && SystemClock.uptimeMillis() < h.holdUntil;
+        }
         if (decor == null) return true;
-        // 刚刚在抖（显示→收起→显示，几秒内好几趟）：先锁住显示，别再跟着判据抽风。
-        if (h.holdUntil != 0L && SystemClock.uptimeMillis() < h.holdUntil) return true;
 
         // ⓪-1 弹层记账在通用宿主上不可靠：这些 App 的弹层经常直接 removeView、
         //      dismiss 钩子吃不到，记账一挂 Dock 就再也不出来（贴吧、小红书都踩过）。
@@ -2235,7 +2271,7 @@ final class GlassDockController {
         // 这里补一条不看底栏那一条的判据：内容区出现「新的一整页」（不在基线里、盖满八成全屏）。
         if ((h.contentPulled || h.barCollapsed || Hosts.isVideoHost(act.getPackageName()))
                 && Hosts.swapsInContent(act.getPackageName())) {
-            if (contentPageSwapped(decor, h)) {
+            if (contentPageSwapped(decor, h, act.getPackageName())) {
                 h.lastWhy = "内容区换成了新的一页";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
@@ -2258,8 +2294,25 @@ final class GlassDockController {
         // 转发 / 分享面板：整页盖上来，但没有输入框（以前只认「有下半屏输入框」，
         // Instagram 点转发、点 Reels 的转发都漏掉了，Dock 就压在面板上）。
         if (!pageGone) pageGone = hasShareSheet(decor, h);
-        if (Hosts.collapsesOnFullPage(act.getPackageName()) && pageGone) {
-            h.lastWhy = "内容换成了整页（评论 / 转发 / 全屏播放）";
+        // 独立窗口的弹层（IG 的「更多」、分享面板都是 DialogFragment，自己一个 window）：
+        // 它在另一个窗口里，我们在 Activity 的视图树上怎么扫都扫不到 —— 只能用
+        // 「对话框确实弹了（show 钩子）+ 主窗口失去焦点」这两个信号合起来认。
+        // 只有连续 3 轮（600ms）才算，输入法弹起、切后台那种单帧失焦不算。
+        if (Hosts.collapsesOnFullPage(act.getPackageName())
+                && h.popups > 0 && h.blurStreak >= 3) {
+            h.lastWhy = "弹层在前台（独立窗口）";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            return false;
+        }
+        // 底部弹层（Reels 右下那两条杠「更多」、IG 的选项面板）：从下半屏升上来的一整块。
+        // 它没有分享类文字、也没有输入框，上面两条都认不到，Dock 就一直压在面板上。
+        boolean bottomSheet = false;
+        if (!pageGone) bottomSheet = bottomSheetOpen(decor, h);
+        if (Hosts.collapsesOnFullPage(act.getPackageName()) && (pageGone || bottomSheet)) {
+            h.lastWhy = bottomSheet
+                    ? "底部弹层打开（" + h.lastSheetName + "）"
+                    : "内容换成了整页（评论 / 转发 / 全屏播放）";
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
             return false;
@@ -2297,7 +2350,20 @@ final class GlassDockController {
                         || v instanceof android.view.TextureView) {
                     if (v.getVisibility() == View.VISIBLE && v.isShown()) {
                         Rect r = rectIn(v, decor);
-                        if (r.width() >= sw * 0.7f && r.height() >= sh * 0.55f) return true;
+                        if (r.width() < sw * 0.7f || r.height() < sh * 0.55f) continue;
+                        // 光是「屏幕上一大块视频」还不够 —— 拼多多「点我领券」页顶上有一块
+                        // 自动播放的预览视频，尺寸也够大，于是整页被判成「整屏视频播放」，
+                        // Dock 收起来、1.6 秒后自愈放回、再收起 —— 用户看到的就是「一直闪」。
+                        // 真正的整屏视频一定会盖住底栏那一条：要求视频矩形包含底栏中心点。
+                        if (h != null && h.bar != null && h.bar.getWidth() > 0) {
+                            Rect br = rectIn(h.bar, decor);
+                            int wantY = h.barCollapsed
+                                    ? br.bottom - Math.max(1, h.barOrigH / 2) : br.centerY();
+                            int wantX = sw / 2;
+                            if (r.contains(wantX, wantY)) return true;
+                            continue;
+                        }
+                        return true;
                     }
                 }
                 if (v instanceof ViewGroup) {
@@ -2321,7 +2387,7 @@ final class GlassDockController {
      * 只在抖音 / 快手开（它们的二级页本来就不带底栏，收掉是对的）。要求连续三轮，
      * 转场动画那一两帧不算。
      */
-    private static boolean contentPageSwapped(View decor, Holder h) {
+    private static boolean contentPageSwapped(View decor, Holder h, String pkg) {
         if (!(decor instanceof ViewGroup) || h == null || h.content == null) return false;
         // 基线还没量到（刚挂上、底栏还没布局完）：这时候整棵树对谁来说都是「新的」，
         // 判下去就必然是「换了一页」。抖音日志开头那一串「收起 → 恢复」就是它。
@@ -2349,7 +2415,10 @@ final class GlassDockController {
                 if (page == null) continue;
                 // 分页容器里的页面是宿主自己的 tab 页（抖音首页 / 朋友、YouTube 各个 tab）：
                 // 换 tab 会换实例，但那不是「压上来一整页」，不能收 Dock。
-                if (insidePager(page, h)) continue;
+                // 分页容器里的页面一般是宿主自己的 tab 页（换 tab 会换实例，不能当换页）。
+                // 但 YouTube / Instagram 把「别人主页 / 详情」也塞进同一个分页容器里，
+                // 一律跳过就永远认不出来 —— 这两家放行，靠「底栏选中态刚变过」挡误判。
+                if (insidePager(page, h) && !Hosts.pagedPushCounts(pkg)) continue;
                 if (inBaseline(h, page)) continue;
                 if (SelfMask.masked(page)) continue;
                 if (SelfMask.effectiveAlpha(page) < 0.5f) continue;
@@ -2390,6 +2459,74 @@ final class GlassDockController {
             cur = p instanceof View ? (View) p : null;
         }
         return false;
+    }
+
+    /**
+     * 屏幕下半部分有没有「从下面升上来的一整块面板」（底部弹层 / 更多菜单 / 选项面板）。
+     *
+     * 用户报的是 Instagram Reels 右下角那两条杠（更多）点了 Dock 不收；同类还有 IG 的
+     * 选项面板、某些宿主的「发送到」面板。这些面板有三个共同点，正好可以和别的东西区分开：
+     *   1. 整屏宽（≥85%），从下半屏某处开始一直铺到屏幕底；
+     *   2. 高度至少占屏幕四分之一 —— 小圆点、toast、输入法提示条都不够；
+     *   3. 不在基线里（装上那一刻首页本来没有这一层），而且它自己会画东西（有底色或文字）。
+     *
+     * 只在「整页换掉就收起」的那两个内容型宿主（IG / YT）上开：电商宿主的二级页
+     * 常常也带一个底部浮条，收掉反而像模块失效。
+     */
+    private static boolean bottomSheetOpen(View decor, Holder h) {
+        if (h == null || decor == null) return false;
+        if (!h.baselineReady) {
+            h.bottomSheetHits = 0;
+            return false;
+        }
+        // 全树扫一遍不便宜（IG 的视图树几千个节点），而弹层不会 200ms 内出现又消失：
+        // 隔一轮扫一次，中间那轮沿用上次结果。
+        if (h.tick % 2 != 0) return h.bottomSheetHeld;
+        boolean found = false;
+        String name = "";
+        try {
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return h.bottomSheetHeld;
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(decor);
+            int budget = 900;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                if (h.bar != null && inside(v, h.bar)) continue;
+                if (v == h.shield) continue;
+                try {
+                    if (h.layer != null && v == h.layer.view()) continue;
+                } catch (Throwable ignored) {
+                }
+                if (SelfMask.masked(v) || SelfMask.effectiveAlpha(v) < 0.5f) continue;
+                if (scrollable(v) || insideScrolling(v)) continue;
+                if (looksLikeContentWidget(v)) continue;
+                if (inBaseline(h, v)) continue;
+                Rect r = rectIn(v, decor);
+                if (r.width() < sw * 0.85f) continue;
+                if (r.height() < sh * 0.25f) continue;
+                if (r.height() > sh * 0.85f) continue;      // 整页换掉的由别的判据管
+                if (r.top < sh * 0.25f) continue;           // 必须是从下半屏开始的
+                if (r.bottom < sh * 0.90f) continue;        // 必须铺到接近屏幕底
+                if (!paintsSomething(v)) continue;
+                found = true;
+                name = v.getClass().getSimpleName();
+                break;
+            }
+        } catch (Throwable ignored) {
+            found = false;
+        }
+        if (found) {
+            h.lastSheetName = name;
+            if (++h.bottomSheetHits >= 2) h.bottomSheetHeld = true;
+        } else {
+            h.bottomSheetHits = 0;
+            h.lastSheetName = "";
+            h.bottomSheetHeld = false;
+        }
+        return h.bottomSheetHeld;
     }
 
     /**
@@ -2453,8 +2590,15 @@ final class GlassDockController {
                 }
             }
             boolean notFullPage = r.right <= sw * 0.97f || windowOverlay;
+            // 整宽的那种必须是「真的有菜单」的一层：≥3 个可点的行。
+            //
+            // 淘宝日志里那一串「左侧抽屉盖住底栏（Canvas 1280x2707）」就是误报：
+            // 那是一个整屏的自绘 Canvas（页面底图），它整宽、盖住底栏、挂在窗口下，
+            // 于是每次刷新都被当成抽屉 —— Dock 反复被收起，购物车那一页连背景都采不到。
+            // 真正的整宽抽屉（抖音侧边菜单）里面一定是一排可点的菜单项。
+            boolean menuLike = !windowOverlay || countClickables(layer, 6) >= 3;
             boolean coversBar = r.top <= br.top && r.bottom >= br.bottom - dp(layer, 8);
-            if (leftAligned && big && notFullPage && coversBar
+            if (leftAligned && big && notFullPage && menuLike && coversBar
                     && SelfMask.effectiveAlpha(layer) > 0.3f) {
                 Glass.log("Dock:左侧抽屉盖住底栏（" + layer.getClass().getSimpleName()
                         + " " + r.width() + "x" + r.height() + "）");
@@ -2464,6 +2608,30 @@ final class GlassDockController {
             Glass.warnOnce("dock-sheet", "左侧抽屉判定出错 " + t);
         }
         return false;
+    }
+
+    /** 这一层子树里有多少个「可点的行」（认抽屉用：真抽屉是一排菜单项）。 */
+    private static int countClickables(View v, int limit) {
+        if (v == null) return 0;
+        int n = 0;
+        try {
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 300;
+            while (!q.isEmpty() && budget-- > 0) {
+                View cur = q.poll();
+                if (cur == null) continue;
+                if (cur != v && cur.isClickable() && cur.getWidth() > 0) {
+                    if (++n >= limit) return n;
+                }
+                if (cur instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) cur;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return n;
     }
 
     /**
@@ -3639,7 +3807,9 @@ final class GlassDockController {
                                           Rect band, int sw, int sh) {
         if (root == null || bar == null || band == null) return;
         if (band.height() <= 0 || band.width() < sw * 0.5f) return;
-        int maxH = (int) (band.height() * 1.35f);
+        // 快手 / 小红书 / 闲鱼 底下那条色带常常是「底栏 + 导航栏」一起的一个容器，
+        // 高度是底栏的 1.8 倍左右，卡 1.35 倍永远漏掉 —— 用户眼里就是「那条底色怎么还在」。
+        int maxH = (int) (band.height() * 2f);
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
         int budget = 700;
@@ -4079,7 +4249,9 @@ final class GlassDockController {
             }
         } catch (Throwable ignored) {
         }
-        final int maxH = Math.max(navH * 3, dp(bar, 48));
+        // 放宽到 4 倍导航栏高：快手 / 小红书这些把「导航栏那一条」和底栏一起包在
+        // 同一个容器里，那条容器比三倍导航栏高一点，卡死 3 倍就一直摘不到它的底色。
+        final int maxH = Math.max(navH * 4, dp(bar, 120));
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
         int budget = 900;
@@ -4382,6 +4554,35 @@ final class GlassDockController {
         }
     }
 
+    /** 这个 View 所在的宿主是不是视频流 App（抖音 / 快手）。 */
+    private static boolean videoHost(View v) {
+        try {
+            Context ctx = v.getContext();
+            Activity act = activityOf(ctx);
+            return act != null && Hosts.isVideoHost(act.getPackageName());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 这棵子树里有没有视频表面（SurfaceView / TextureView）。 */
+    private static boolean hasVideoSurface(View v, int depth) {
+        if (v == null || depth < 0) return false;
+        try {
+            if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) {
+                return true;
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    if (hasVideoSurface(g.getChildAt(i), depth - 1)) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     /** 让位之后底栏还贴不贴在窗口底边（偏了就是布局没让出空间，得撤）。 */
     /**
      * 通用「让位」：底栏原地不动，把页面内容用负 bottomMargin 铺到它下面。
@@ -4411,6 +4612,7 @@ final class GlassDockController {
             int sw = root.getWidth();
             if (sh <= 0 || sw <= 0) return false;
             int bh = Math.max(1, h.barOrigH > 0 ? h.barOrigH : bar.getHeight());
+            boolean videoHost = videoHost(bar);
             View cur = bar;
             for (int level = 0; level < 3; level++) {
                 ViewParent pp = cur.getParent();
@@ -4423,6 +4625,14 @@ final class GlassDockController {
                     if (c.getVisibility() != View.VISIBLE) continue;
                     Rect r = windowRect(c);
                     if (r.width() < sw * 0.6f || r.height() < sh * 0.3f) continue;
+                    // 快手「精选」整页发黑就是这条：那一块的兄弟正好是播放器容器，
+                    // 给它负底边距等于把 SurfaceView 拽长，表面直接黑掉、不再出画面。
+                    // 所以视频宿主：只在第一层找、而且兄弟子树里绝不能有视频表面；
+                    // 找不到就保持「只透明、不让位」，宁可底下露一点底色也不要黑屏。
+                    if (videoHost) {
+                        if (level > 0) break;
+                        if (hasVideoSurface(c, 5)) continue;
+                    }
                     ViewGroup.LayoutParams lp = c.getLayoutParams();
                     if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
                     ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
@@ -4435,6 +4645,23 @@ final class GlassDockController {
                         mlp.bottomMargin = want;
                         try { c.setLayoutParams(mlp); } catch (Throwable ignored) {
                         }
+                    }
+                    // 内容自己的下内边距也要清掉：很多宿主的根容器 paddingBottom
+                    // 正好等于导航栏 / 底栏高度，只把外边距拉下去、里边的 padding 还在，
+                    // 内容就停在导航栏上沿 —— 露出那条就是用户说的「底下还有一小条底色」。
+                    try {
+                        int pb = c.getPaddingBottom();
+                        if (pb > 0 && pb <= bh * 2) {
+                            if (!h.padSaved.containsKey(c)) {
+                                h.padSaved.put(c, new int[]{pb,
+                                        c instanceof ViewGroup && ((ViewGroup) c)
+                                                .getClipToPadding() ? 1 : 0});
+                            }
+                            c.setPadding(c.getPaddingLeft(), c.getPaddingTop(),
+                                    c.getPaddingRight(), 0);
+                            if (c instanceof ViewGroup) ((ViewGroup) c).setClipToPadding(false);
+                        }
+                    } catch (Throwable ignored) {
                     }
                     any = true;
                 }
@@ -4631,19 +4858,13 @@ final class GlassDockController {
                                     v.getPaddingRight(), 0);
                         }
                         if (clipPad) ((ViewGroup) v).setClipToPadding(false);
-                        ViewParent p = v.getParent();
-                        int depth = 0;
-                        while (p instanceof ViewGroup && depth++ < 4) {
-                            ViewGroup g = (ViewGroup) p;
-                            if (g == root) break;
-                            if (!h.clipSaved.containsKey(g)) {
-                                h.clipSaved.put(g, new int[]{g.getClipChildren() ? 1 : 0,
-                                        g.getClipToPadding() ? 1 : 0});
-                            }
-                            if (g.getClipChildren()) g.setClipChildren(false);
-                            if (g.getClipToPadding()) g.setClipToPadding(false);
-                            p = g.getParent();
-                        }
+                        // 只动这个列表自己，绝不动它的祖先容器。
+                        //
+                        // 上一版在这一段顺手把上面四层容器的 clipChildren / clipToPadding
+                        // 放开了 —— 结果列表滚出自己边界时不裁剪，卡片直接画到页面顶部
+                        // 那排控件上面（用户报的「小红书首页、拼多多商品卡翻着翻着盖住
+                        // 最顶部的控件」就是这条）。列表要铺到底栏下面，只需要它自己
+                        // clipToPadding = false + paddingBottom 归零，祖先那几层完全不用碰。
                     }
                 }
                 if (v instanceof ViewGroup) {
@@ -4814,6 +5035,9 @@ final class GlassDockController {
         // 加载页脚 / 下拉刷新 …）都不许摘底色。放在这里是因为调用点有好几处，
         // 逐处加容易漏 —— 日志里快手进度条、淘宝页脚被误伤就是这么漏出去的。
         if (looksLikeContentWidget(v)) return;
+        // 子树里有视频表面的一律不碰：摘它的底色 / 前景等于把视频层扒掉，
+        // 快手「精选」整页发黑就是这么来的（日志里那条「底栏底色摘掉 ImageSwitchView」）。
+        if (hasVideoSurface(v, 2)) return;
         boolean fresh = !SelfMask.backgroundCleared(v);
         if (fresh) Glass.log("Dock:底栏底色摘掉 " + why);
         SelfMask.clearBackground(v);
@@ -4895,6 +5119,7 @@ final class GlassDockController {
     private static void maskOnce(View v, Holder h, String why) {
         if (v == null) return;
         if (looksLikeContentWidget(v)) return;
+        if (hasVideoSurface(v, 2)) return;
         boolean fresh = !SelfMask.masked(v);
         if (fresh) Glass.log("Dock:底栏伴生层压掉 " + why);
         SelfMask.mask(v);
@@ -5783,7 +6008,7 @@ final class GlassDockController {
             int selected = -1;
             for (int i = 0; i < count && real; i++) {
                 View tab = h.tabs.get(i);
-                names[i] = labelOf(tab, i);
+                names[i] = labelOf(tab, i, pkg);
                 sig = sig * 31 + System.identityHashCode(tab)
                         + (names[i] == null ? 0 : names[i].hashCode());
                 if (selected < 0 && isSelected(tab)) selected = i;
@@ -5808,7 +6033,13 @@ final class GlassDockController {
                         if (names[i] != null && names[i].length() > 0
                                 && !names[i].equals(fallbackLabel(i))) named++;
                     }
-                    if (blank && named >= count - 2) {
+                    // 只有「真的空格」或者「字面就是发布 / 拍摄 / 卖闲置」才算＋。
+                    // 以前只看「空格 + 两边有名字」，快手把「消息」放在中间那一格时，
+                    // 消息两个字是有的、可它没有 contentDescription，就被判成空格 ——
+                    // 于是消息这一格被当成＋ 拆掉，点消息反而点了＋（用户报的那条）。
+                    boolean plusWord = names[mid] != null
+                            && DockIcons.kindOf(names[mid]) == DockIcons.PLUS;
+                    if ((blank || plusWord) && named >= count - 2) {
                         names[mid] = "＋";
                         sig = sig * 31 + 0x5A17;
                     } else {
@@ -5818,13 +6049,23 @@ final class GlassDockController {
                     mid = -1;
                 }
             }
-            // 抖音 / 快手是「四格 + 中间发布键」的固定结构：不管中间那格有没有写名字
-            // （有些版本给了 contentDescription「拍摄」），都按发布键处理。
-            // 用户要的形状就是「左边四格 + 右边一颗独立的＋」。
+            // 抖音 / 快手是「四格 + 中间发布键」的固定结构，按固定结构认。
+            //
+            // 但中间那格必须先确认它「真的是发布键」：空格 / 拍摄 / 发布 / 发视频，
+            // 或者它的名字本来就落在 PLUS 那一类。以前这里无条件把中间那格当＋，
+            // 快手把「消息」排到中间那一格时，消息就被当成＋ 拆掉 —— 点消息直接跳拍摄页。
             if (real && Hosts.splitPlus(pkg) && count >= 5 && (count & 1) == 1) {
-                mid = count / 2;
-                names[mid] = "＋";
-                sig = sig * 31 + 0x5A17;
+                int want = count / 2;
+                String nm = want < names.length ? names[want] : null;
+                boolean plusWord = nm != null && DockIcons.kindOf(nm) == DockIcons.PLUS;
+                boolean blankCell = want < h.tabs.size() && isBlankCell(h.tabs.get(want));
+                if (plusWord || blankCell) {
+                    mid = want;
+                    names[mid] = "＋";
+                    sig = sig * 31 + 0x5A17;
+                } else {
+                    mid = -1;
+                }
             }
             // 贴吧的＋是排在中间那一格里的实心块：同样按固定结构认，
             // 不管它的无障碍描述写的是什么。
@@ -5842,7 +6083,9 @@ final class GlassDockController {
                     plusSlot = true;
                 }
             }
-            h.centerPlusSlot = plusSlot;
+            h.centerPlusSlot = plusSlot || (real && Hosts.splitPlus(pkg) && mid < 0
+                    && count == 4);
+            h.plusNativeIndex = mid;
 
             // 抖音 / 快手：把中间那颗＋从一排里拆出去，玻璃只画左边四格。
             // 用户要的形状是「四格一条 + 右边紧挨一颗独立的＋」，跟原生「五格中间＋」不一样。
@@ -5882,6 +6125,17 @@ final class GlassDockController {
                 }
             }
             h.shownSelected = shownSelected;
+            // 底栏选中态变了 = 刚切过 tab（不管这一下是用户点原生底栏、还是点我们玻璃转发）。
+            //
+            // 以前只有「点我们玻璃格子」才置冷却，用户用手指直接点原生底栏切 tab 时没有，
+            // 于是新 tab 页被当成「压上来一整页」，收起一下又出来 —— 快手日志里那一串
+            // 「内容区换成了新的一页」就是它。现在按选中态自己判，哪条路点进来都算。
+            if (shownSelected >= 0 && h.lastShownSelected >= 0
+                    && shownSelected != h.lastShownSelected) {
+                h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
+                h.pageSwapHits = 0;
+            }
+            if (shownSelected >= 0) h.lastShownSelected = shownSelected;
 
             String[] labels = new String[shown];
             String[] shownNames = new String[shown];
@@ -5968,6 +6222,24 @@ final class GlassDockController {
     }
 
     /**
+     * 这一格是不是「什么都没写」的按钮格（中间那颗发布键通常就是这样：
+     * 只有一个图形，没有文字、也没有无障碍描述）。
+     *
+     * 注意「没文字」不等于「空格」：快手把「消息」排在中间那一格时，它是有文字的，
+     * 只是没有 contentDescription —— 以前只看 contentDescription，就把它当成空格了。
+     */
+    private static boolean isBlankCell(View v) {
+        if (v == null) return true;
+        try {
+            if (!TextUtils.isEmpty(textOf(v))) return false;
+            CharSequence cd = v.getContentDescription();
+            return TextUtils.isEmpty(cd);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
      * 这一格里有没有未读角标（纯数字的小 TextView），有就返回数字。
      *
      * 抖音原生底栏的角标是贴在图标右上角的一个小红点 + 数字。我们把原生底栏画透明之后
@@ -5985,18 +6257,15 @@ final class GlassDockController {
                 if (v instanceof TextView) {
                     CharSequence t = ((TextView) v).getText();
                     String s = t == null ? "" : t.toString().trim();
-                    // 只认「纯数字 / 99+」这种，而且不能等于这一格的名字（那是标签不是角标）。
-                    if (s.length() > 0 && s.length() <= 4 && !s.equals(label)) {
-                        String num = s.endsWith("+") ? s.substring(0, s.length() - 1) : s;
-                        boolean digits = num.length() > 0;
-                        for (int i = 0; i < num.length(); i++) {
-                            char c = num.charAt(i);
-                            if (c < '0' || c > '9') {
-                                digits = false;
-                                break;
-                            }
-                        }
-                        if (digits) {
+                    // 认两种：纯数字（「3」「99+」），以及「未读消息 3」「3 条未读」这种
+                    // 带字的角标（抖音给的是后者，以前完全读不到，所以没有红点）。
+                    if (s.length() > 0 && s.length() <= 16 && !s.equals(label)) {
+                        String num = s.replaceAll("[^0-9]", "");
+                        boolean plausible = num.length() > 0
+                                && (s.replaceAll("[0-9+\\s]", "").length() <= 6)
+                                && (s.length() <= 4 || s.contains("未读") || s.contains("条")
+                                || s.contains("新"));
+                        if (plausible) {
                             try {
                                 return Math.max(1, Integer.parseInt(num));
                             } catch (Throwable ignored) {
@@ -6121,14 +6390,31 @@ final class GlassDockController {
         return max - min < 26;
     }
 
-    private static String labelOf(View v, int index) {
-        if (v == null) return fallbackLabel(index);
+    private static String labelOf(View v, int index, String pkg) {
+        if (v == null) return hostLabel(pkg, index);
         CharSequence cd = v.getContentDescription();
         String raw = !TextUtils.isEmpty(cd) ? cd.toString() : textOf(v);
         String clean = cleanLabel(raw);
         if (!TextUtils.isEmpty(clean)) return clean;
-        // 宿主的无障碍描述里只有状态词（「未选中」这种）时不要把它当名字，
-        // 宁可退回序号，也不要在 Dock 上写四个字的状态。
+        // 宿主的无障碍描述里只有状态词（「未选中」这种）时不要把它当名字。
+        // 以前这里退回的是序号（1/2/3/4），Dock 上就出现四个数字 —— 现在是先用
+        // 这个宿主的默认标签（消息 / 我 / 首页…），实在没有才退回序号。
+        return hostLabel(pkg, index);
+    }
+
+    /** 宿主这一格的默认标签（认不出真实文字时兜底）。 */
+    private static String hostLabel(String pkg, int index) {
+        try {
+            if (pkg != null) {
+                String[] def = Hosts.tabLabels(pkg);
+                if (def != null && index >= 0 && index < def.length
+                        && def[index] != null && def[index].length() > 0
+                        && !def[index].equals(String.valueOf(index + 1))) {
+                    return def[index];
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         return fallbackLabel(index);
     }
 
@@ -6149,6 +6435,11 @@ final class GlassDockController {
             String t = part.trim();
             if (t.isEmpty()) continue;
             String low = t.toLowerCase(Locale.ROOT);
+            // 「未读消息」「3 条未读」「新消息 12」这类是角标信息，不是这一格的名字。
+            // 用户明确要求：消息那一格就写「消息」，未读数画到图标右上角去。
+            if (low.contains("未读") || low.contains("条新") || low.contains("新消息")) {
+                continue;
+            }
             if (low.contains("未选中") || low.contains("已选中") || low.contains("未选择")
                     || low.contains("已选择") || low.contains("选中")
                     || low.contains("selected") || low.contains("unselected")
@@ -6298,6 +6589,105 @@ final class GlassDockController {
             up.recycle();
         } catch (Throwable t) {
             Glass.warnOnce("dock-tap-real", "Dock:点击转发失败 " + t);
+        }
+    }
+
+    /** 当下这一排格子（宿主会换实例，点之前必须重新取一次）。 */
+    private static List<View> freshTabs(Holder h) {
+        try {
+            List<View> fresh = tabItems(h.bar);
+            if (fresh != null && fresh.size() >= 3) {
+                if (fresh.size() == h.tabs.size()) {
+                    h.tabs.clear();
+                    h.tabs.addAll(fresh);
+                }
+                return fresh;
+            }
+        } catch (Throwable ignored) {
+        }
+        return h.tabs;
+    }
+
+    /** 这一排里当前选中的是第几格（认不出来返回 -1）。 */
+    private static int selectedIndexOf(ViewGroup bar, List<View> list) {
+        try {
+            if (list != null) {
+                for (int i = 0; i < list.size(); i++) {
+                    if (isSelected(list.get(i))) return i;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    /**
+     * 点一格底栏：按下 / 抬起分两帧送（跟手指一样），没切过去再补一次、最后按比例兜底。
+     *
+     * 为什么必须分帧：以前 DOWN 和 UP 在同一个 loop 里连着 dispatch，很多宿主
+     * （YouTube 的 PivotBar、快手的 BottomActionBar）会把它当成一次无效触摸 ——
+     * 日志里就是「点了没反应，但也没有报错」。分帧之后它们才会走完整的按下 / 抬起流程。
+     */
+    private static void tapTabRobust(final Holder h, final View tab, final int want,
+                                     final int attempt) {
+        if (h == null || tab == null || !h.live || h.bar == null) return;
+        try {
+            if (attempt == 0 || attempt == 1) {
+                tapCenterIn2(tab, h.bar);
+                if (attempt == 1) tab.performClick();
+            } else {
+                int n = h.tabs == null ? 0 : h.tabs.size();
+                if (n >= 3) tapRatio(h.bar, want, n);
+                else if (attempt == 2) tab.performClick();
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-tap-robust", "Dock:格子点击转发失败 " + t);
+        }
+        if (attempt >= 2) return;
+        MAIN.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!h.live) return;
+                int cur = selectedIndexOf(h.bar, h.tabs);
+                // 选中态读不出来就别乱补点（再点一次首页在 YouTube 上会回顶部）。
+                if (cur < 0 || cur == want) return;
+                tapTabRobust(h, tab, want, attempt + 1);
+            }
+        }, attempt == 0 ? 300L : 420L);
+    }
+
+    /** 把 DOWN / UP 拆到两帧去送：同一帧连发的触摸不少宿主直接忽略。 */
+    private static void tapCenterIn2(View target, View host) {
+        if (target == null || host == null) return;
+        try {
+            int[] hl = new int[2];
+            int[] tl = new int[2];
+            host.getLocationInWindow(hl);
+            target.getLocationInWindow(tl);
+            final float x = tl[0] - hl[0] + target.getWidth() / 2f;
+            final float y = tl[1] - hl[1] + target.getHeight() / 2f;
+            if (x < 0f || y < 0f || x > host.getWidth() || y > host.getHeight()) return;
+            final long now = SystemClock.uptimeMillis();
+            final android.view.MotionEvent down = android.view.MotionEvent.obtain(
+                    now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+            host.dispatchTouchEvent(down);
+            MAIN.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        android.view.MotionEvent up = android.view.MotionEvent.obtain(
+                                now, SystemClock.uptimeMillis(),
+                                android.view.MotionEvent.ACTION_UP, x, y, 0);
+                        host.dispatchTouchEvent(up);
+                        up.recycle();
+                    } catch (Throwable ignored) {
+                    } finally {
+                        down.recycle();
+                    }
+                }
+            }, 60L);
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-tap-real2", "Dock:点击转发失败 " + t);
         }
     }
 

@@ -807,9 +807,16 @@ private fun GlassSurface(
         if (plusRect.width() > 0 && plusRect.height() > 0) {
             val tint = if (plusTint != 0) Color(plusTint) else Color(0xFFFE2C55)
             val plusScale = surfaceAlpha.coerceIn(0f, 1f)
-            val plusShape = androidx.compose.foundation.shape.RoundedCornerShape(
-                with(density) { (plusRect.height() * 0.40f).toDp() }
-            )
+            // 用户点名的形状：右边那颗＋要是「圆的」，不是圆角方块。
+            // rect 本身就是正方形（宽高都取 plusSize），所以直接用圆形。
+            val plusShape: androidx.compose.ui.graphics.Shape =
+                if (kotlin.math.abs(plusRect.width() - plusRect.height()) <= 2) {
+                    androidx.compose.foundation.shape.CircleShape
+                } else {
+                    androidx.compose.foundation.shape.RoundedCornerShape(
+                        with(density) { (plusRect.height() * 0.5f).toDp() }
+                    )
+                }
             Box(
                 modifier = Modifier
                     .offset(with(density) { plusRect.left.toDp() }, with(density) { plusRect.top.toDp() })

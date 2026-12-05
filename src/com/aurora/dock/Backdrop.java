@@ -696,7 +696,23 @@ public final class Backdrop {
                     n++;
                 }
             }
-            if (n < 4) return;
+            if (n < 4) {
+                // 整棵内容树都画不出东西（淘宝购物车那种：列表挂在硬件层 / WebView 上，
+                // 软件画布画下来是空的）。这时候不能再留着上一次的颜色 —— 那就是用户说的
+                // 「dock 取不到背景，一块死色」。按深浅模式给一层接近页面底色的中性色，
+                // 玻璃至少还是「一层磨砂」，不是一块黑板。
+                boolean darkUi = false;
+                try {
+                    if (content != null) {
+                        int mode = content.getContext().getResources().getConfiguration().uiMode
+                                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+                        darkUi = mode == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                    }
+                } catch (Throwable ignored) {
+                }
+                uiTint = darkUi ? 0xFF26282D : 0xFFEFF1F5;
+                return;
+            }
             int cr = (int) (r / n), cg = (int) (g / n), cb = (int) (b / n);
             // 太暗的界面（纯黑视频页）抬一点亮度，别让兜底色看起来还是一块黑。
             int luma = (cr * 299 + cg * 587 + cb * 114) / 1000;
