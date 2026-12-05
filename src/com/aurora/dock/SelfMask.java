@@ -23,6 +23,9 @@ final class SelfMask {
     /** 被我们摘掉背景的容器：只摘底色，子 View 照常画（底栏外层、导航栏那条占位层用这个）。 */
     private static final WeakHashMap<View, android.graphics.drawable.Drawable> ORIGINAL_BG =
             new WeakHashMap<View, android.graphics.drawable.Drawable>();
+    /** 同一批容器被我们摘掉的前景 drawable（那条色带常常画在前景上）。 */
+    private static final WeakHashMap<View, android.graphics.drawable.Drawable> ORIGINAL_FG =
+            new WeakHashMap<View, android.graphics.drawable.Drawable>();
 
     private SelfMask() {
     }
@@ -37,9 +40,15 @@ final class SelfMask {
         if (v == null) return;
         try {
             synchronized (ORIGINAL_BG) {
-                if (!ORIGINAL_BG.containsKey(v)) ORIGINAL_BG.put(v, v.getBackground());
+                if (!ORIGINAL_BG.containsKey(v)) {
+                    ORIGINAL_BG.put(v, v.getBackground());
+                    ORIGINAL_FG.put(v, v.getForeground());
+                }
             }
+            // 底色和前景色一起摘：很多宿主把那条色带做成 View 的背景或前景 drawable
+            // （前景常是渐变 / 遮罩），只摘背景会留下一条。
             v.setBackground(null);
+            v.setForeground(null);
         } catch (Throwable ignored) {
         }
     }
@@ -59,6 +68,9 @@ final class SelfMask {
                     if (v.getBackground() != null) {
                         v.setBackground(null);
                     }
+                    if (v.getForeground() != null) {
+                        v.setForeground(null);
+                    }
                 } catch (Throwable ignored) {
                 }
             }
@@ -75,12 +87,18 @@ final class SelfMask {
     static void restoreBackground(View v) {
         if (v == null) return;
         android.graphics.drawable.Drawable d;
+        android.graphics.drawable.Drawable f;
         synchronized (ORIGINAL_BG) {
             if (!ORIGINAL_BG.containsKey(v)) return;
             d = ORIGINAL_BG.remove(v);
+            f = ORIGINAL_FG.remove(v);
         }
         try {
             v.setBackground(d);
+        } catch (Throwable ignored) {
+        }
+        try {
+            v.setForeground(f);
         } catch (Throwable ignored) {
         }
     }

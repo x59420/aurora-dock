@@ -2995,6 +2995,10 @@ final class QqDockController {
                     & Configuration.UI_MODE_NIGHT_MASK;
             boolean dark = night == Configuration.UI_MODE_NIGHT_YES;
             iso.setAppearance(DockPrefs.glassAlpha(act), false, dark ? 2 : 1);
+            // 长按拖动的高亮色：取底栏选中那一格的原生颜色（QQ 就是那颗蓝），
+            // 取不到才用 QQ 品牌蓝兜底。以前这条路径一次都没设过，accent 一直是 0，
+            // 所以拖动时一格都不变色 —— 用户报的「QQ 还是没有高亮色」。
+            iso.setAccent(nativeAccent(act, h));
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);
@@ -3207,6 +3211,70 @@ final class QqDockController {
             }
         }
         return false;
+    }
+
+    /**
+     * 底栏的原生强调色：选中那一格的文字色 / 图标 tint。
+     *
+     * 用户要的是「按应用原生的颜色」——QQ 就是那颗蓝。宿主给不出颜色（有的版本底栏
+     * 全是黑白灰）时用 QQ 品牌蓝兜底，保证拖动时一定有高亮，不会是「一格都不变色」。
+     */
+    private static int nativeAccent(Activity act, Holder h) {
+        try {
+            if (h != null && h.tabs.size() >= 3) {
+                for (int i = 0; i < h.tabs.size(); i++) {
+                    View tab = h.tabs.get(i);
+                    if (tab != null && isSelected(tab)) {
+                        int c = inkColor(tab);
+                        if (c != 0) return c;
+                    }
+                }
+                for (int i = 0; i < h.tabs.size(); i++) {
+                    int c = inkColor(h.tabs.get(i));
+                    if (c != 0) return c;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (act != null) {
+                int brand = Hosts.accent(act.getPackageName());
+                if (brand != 0) return brand;
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0xFF12B7F5;
+    }
+
+    /** 从一格里的文字 / 图标 tint 取颜色；黑白灰不算强调色。 */
+    private static int inkColor(View v) {
+        if (v == null) return 0;
+        try {
+            if (v instanceof android.widget.TextView) {
+                int c = ((android.widget.TextView) v).getCurrentTextColor();
+                if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
+            }
+            if (v instanceof android.widget.ImageView) {
+                android.content.res.ColorStateList tint =
+                        ((android.widget.ImageView) v).getImageTintList();
+                if (tint != null) {
+                    int c = tint.getDefaultColor();
+                    if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    /** 黑白灰 / 近似无色：不能拿来当高亮色。 */
+    private static boolean plainInk(int c) {
+        int r = (c >> 16) & 0xFF;
+        int g = (c >> 8) & 0xFF;
+        int b = c & 0xFF;
+        int max = Math.max(r, Math.max(g, b));
+        int min = Math.min(r, Math.min(g, b));
+        return max - min < 24;
     }
 
     private static Bitmap bitmapOf(View v) {

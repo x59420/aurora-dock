@@ -2937,7 +2937,7 @@ final class GlassDockController {
                                 + " " + r.width() + "x" + r.height());
                     }
                 } else {
-                    maskOnce(v, h, "底栏上方装饰 " + v.getClass().getSimpleName()
+                    clearBandLayer(v, h, "底栏上方装饰 " + v.getClass().getSimpleName()
                             + " " + r.width() + "x" + r.height());
                 }
             } else if (!hasChildren(v) && v.getClass() == View.class
@@ -3010,7 +3010,7 @@ final class GlassDockController {
                     }
                 } else if (!v.isClickable() && !(v instanceof TextView)
                         && !(v instanceof ImageView) && !(v instanceof EditText)) {
-                    maskOnce(v, h, "底部条 " + v.getClass().getSimpleName()
+                    clearBandLayer(v, h, "底部条 " + v.getClass().getSimpleName()
                             + " " + r.width() + "x" + r.height());
                 }
             }
@@ -3080,7 +3080,7 @@ final class GlassDockController {
                         maskBgOnly(v, h, "导航栏容器 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
                     } else if (!insideScrolling(v)) {
-                        maskOnce(v, h, "导航栏底色 " + v.getClass().getSimpleName()
+                        clearBandLayer(v, h, "导航栏底色 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
                     }
                 }
@@ -3188,11 +3188,21 @@ final class GlassDockController {
                 boolean inside = r.width() > 0 && r.height() > 0
                         && r.top >= band.top - dp(v, 3)
                         && r.bottom <= band.bottom + dp(v, 6);
-                if (inside && !scrollable(v)
-                        && SelfMask.effectiveAlpha(v) > 0.02f
-                        && (v.getBackground() != null || v.getForeground() != null
-                            || v.getClass() != View.class)) {
-                    SelfMask.mask(v);
+                boolean wide = r.width() >= band.width() * 0.6f;
+                if (inside && wide && !scrollable(v)
+                        && SelfMask.effectiveAlpha(v) > 0.02f) {
+                    if (v.getBackground() != null || v.getForeground() != null) {
+                        // 有底色的：只摘底色，露出页面真实内容。
+                        // 以前这一律 alpha → 0，压掉的是「装着内容的那一层」，
+                        // 底色反而留在更下面，就成了「图标文字没了、底色还在」。
+                        maskBgOnly(v, h, "底栏整条 " + v.getClass().getSimpleName()
+                                + " " + v.getWidth() + "x" + v.getHeight());
+                    } else if (v.getClass() != View.class && !v.isClickable()
+                            && !(v instanceof TextView) && !(v instanceof ImageView)) {
+                        // 没有底色、自己会画的装饰层（自绘遮罩 / 渐变）：这层才压 alpha。
+                        maskOnce(v, h, "底栏整条 " + v.getClass().getSimpleName()
+                                + " " + v.getWidth() + "x" + v.getHeight());
+                    }
                 }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
@@ -3284,6 +3294,21 @@ final class GlassDockController {
         }
     }
 
+    /**
+     * 底栏 / 导航栏那一条上的层：有底色就只摘底色，没有底色才压 alpha。
+     *
+     * 用户那句很直接：「你既然能加一层毛玻璃，为什么不能直接移除底色」。
+     * 摘掉背景 / 前景 drawable 之后露出的是页面真实内容；压 alpha 也能露出来，
+     * 但会把这层自己的东西（文字、图标、自绘）一起抹掉 —— 之前「文字图标没了、
+     * 底色还在」就是压错了层，真正画那条底色的层一个都没摘。
+     */
+    private static void clearBandLayer(View v, Holder h, String why) {
+        if (v == null) return;
+        boolean hasPaint = v.getBackground() != null || v.getForeground() != null;
+        if (hasPaint) maskBgOnly(v, h, why);
+        else maskOnce(v, h, why);
+    }
+
     private static void maskOnce(View v, Holder h, String why) {
         boolean fresh = !SelfMask.masked(v);
         if (fresh) Glass.log("Dock:底栏伴生层压掉 " + why);
@@ -3355,7 +3380,7 @@ final class GlassDockController {
                             && r.top <= band.bottom
                             && translucent(v);
                     if ((sameBand && (hint || plain)) || (loose && !insideScrolling(v)) || overlay) {
-                        maskOnce(v, h, v.getClass().getSimpleName()
+                        clearBandLayer(v, h, v.getClass().getSimpleName()
                                 + " " + v.getWidth() + "x" + v.getHeight());
                     }
                 }

@@ -8,3 +8,4 @@ libs/api-82.jar
 .DS_Store
 local.properties
 output/
+.bak-*/

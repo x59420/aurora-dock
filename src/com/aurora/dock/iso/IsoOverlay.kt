@@ -13,9 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -75,9 +73,6 @@ import com.aurora.dock.ksu.FloatingBottomBar
 import com.aurora.dock.ksu.FloatingBottomBarItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.blur
-import com.aurora.dock.ksu.liquid.vibrancy
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
@@ -599,65 +594,6 @@ private fun GlassSurface(
                     }
                     .layerBackdrop(backdrop)
             )
-        }
-
-        // 整条底栏区域（整屏宽 × 胶囊高）统一盖一层「上方真实内容」的毛玻璃。
-        //
-        // 原生底栏不是每个宿主都能拔干净：图标 / 文字跟着底栏的 alpha 一起没了，
-        // 但底下常另有一层在画（宿主自己的底栏容器、窗口底色、模糊替身），
-        // 屏幕上就是一条「底色还在」的横带 —— 用户说的「原生底栏没消除干净」。
-        // 与其一层一层去猜是谁画的，不如把这一条整条用真内容的模糊盖住。
-        if (region.width() > 0 && tabsRect.width() > 0 && tabsRect.height() > 0) {
-            if (isBlurEnabled) {
-                Box(
-                    modifier = Modifier
-                        .offset(0.dp, with(density) { tabsRect.top.toDp() })
-                        .fillMaxWidth()
-                        .height(with(density) { tabsRect.height().toDp() })
-                        .drawBackdrop(
-                            backdrop = backdrop,
-                            shape = { RectangleShape },
-                            effects = {
-                                padding = maxOf(padding, 30.dp.toPx())
-                                vibrancy()
-                                blur(10.dp.toPx(), 10.dp.toPx())
-                            },
-                            onDrawSurface = {
-                                drawRect(
-                                    (if (dark) Color(0xFF14151A) else Color.White)
-                                        .copy(alpha = 0.05f + 0.12f * (1f - surfaceAlpha.coerceIn(0f, 1f)))
-                                )
-                            },
-                        )
-                )
-            } else {
-                val frame = image.value
-                if (frame != null) {
-                    Canvas(
-                        modifier = Modifier
-                            .offset(0.dp, with(density) { tabsRect.top.toDp() })
-                            .fillMaxWidth()
-                            .height(with(density) { tabsRect.height().toDp() })
-                    ) {
-                        val w = frame.width
-                        val h = frame.height
-                        if (w > 0 && h > 0) {
-                            val dstW = size.width.toInt().coerceAtLeast(1)
-                            val dstH = size.height.toInt().coerceAtLeast(1)
-                            val srcTop = (bandTopLocal - dstH).toInt().coerceIn(0, maxOf(0, h - 1))
-                            val srcH = dstH.coerceAtMost(h - srcTop).coerceAtLeast(1)
-                            drawImage(
-                                image = frame,
-                                srcOffset = androidx.compose.ui.unit.IntOffset(0, srcTop),
-                                srcSize = androidx.compose.ui.unit.IntSize(w, srcH),
-                                dstOffset = androidx.compose.ui.unit.IntOffset.Zero,
-                                dstSize = androidx.compose.ui.unit.IntSize(dstW, dstH),
-                                filterQuality = FilterQuality.Low,
-                            )
-                        }
-                    }
-                }
-            }
         }
 
         // 没有 AGSL（Android 13 以下 / 着色器编译失败）时的「映射画面」兜底。
