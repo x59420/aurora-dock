@@ -7,6 +7,8 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
+import java.util.Locale;
+
 /**
  * 通用宿主（Instagram / YouTube / 小红书 / 闲鱼 / 淘宝 / 拼多多 / 得物 / 百度贴吧）的 tab 图标。
  *
@@ -42,8 +44,10 @@ final class DockIcons {
     static final int FIRE = 12;
     static final int STAR = 13;
     static final int GRID_DOTS = 14;
+    /** 两个人：抖音「朋友」、IG 的「关注 / 好友」这类。 */
+    static final int PEOPLE = 15;
 
-    private static final int KINDS = 15;
+    private static final int KINDS = 16;
     private static final Bitmap[] CACHE = new Bitmap[KINDS];
     private static int cacheSize = 0;
 
@@ -60,28 +64,45 @@ final class DockIcons {
         if (label == null) return -1;
         String s = label.trim();
         if (s.isEmpty()) return -1;
+        // 英文标签也认：Instagram 的底栏给的是 Home / Search / Reels / Shop / Profile
+        // 这种，以前只认中文，一整排都认不出来 → 全部回退原生位图，缩小之后发糊，
+        // 用户看到的就是「主页那格图标不对」。
+        String low = s.toLowerCase(Locale.ROOT);
 
         if (s.contains("购物车") || s.contains("购物袋") || s.contains("商城")
                 || s.contains("超市") || s.contains("买菜") || s.contains("百亿")
+                || s.contains("商店")
                 // 小红书那个就是光秃秃的「购物」两个字；写死成购物车/购物袋会漏。
-                || s.contains("购物")) return CART;
+                || s.contains("购物")
+                || low.equals("shop") || low.equals("store")) return CART;
         if (s.contains("领券") || s.contains("优惠") || s.contains("卡券")
                 || s.contains("权益") || s.contains("券")) return TICKET;
         if (s.contains("个人中心") || s.contains("我的") || s.contains("我的淘宝")
-                || s.equals("我") || s.contains("账号") || s.contains("我的闲鱼")) return ME;
+                || s.equals("我") || s.contains("账号") || s.contains("我的闲鱼")
+                || s.contains("个人主页") || low.equals("profile") || low.equals("me")
+                || low.equals("account") || low.equals("you")) return ME;
+        // 「朋友 / 好友」是两个人：抖音第二格、IG 的 following 都是这颗。
+        if (s.contains("朋友") || s.contains("好友") || s.contains("关注的人")
+                || low.equals("friends") || low.equals("following")
+                || low.contains("people")) return PEOPLE;
         if (s.contains("消息") || s.contains("聊天") || s.contains("私信")
-                || s.contains("会话") || s.contains("通讯录") || s.contains("联系人")) return MSG;
+                || s.contains("会话") || s.contains("通讯录") || s.contains("联系人")
+                || low.equals("messages") || low.equals("direct")
+                || low.contains("inbox") || low.equals("chat")) return MSG;
         if (s.contains("搜索") || s.contains("探索") || s.contains("查找")
-                || s.contains("搜")) return SEARCH;
+                || s.contains("搜") || low.equals("search") || low.equals("explore")) return SEARCH;
         if (s.contains("发布") || s.contains("创作") || s.contains("拍摄")
-                || s.contains("发帖") || s.contains("加号") || s.equals("＋") || s.equals("+")) return PLUS;
+                || s.contains("发帖") || s.contains("加号") || s.equals("＋") || s.equals("+")
+                || low.equals("create") || low.equals("post")) return PLUS;
         // 拼多多的第二格叫「推荐」，其实就是多多视频：先按视频画，
         // 不然会落到「关注 / 推荐」那颗星上，和原生对不上。
         if (s.contains("推荐")) return VIDEO;
         if (s.contains("视频") || s.contains("短视频") || s.contains("Shorts")
                 || s.contains("Reels") || s.contains("reels") || s.contains("放映")
                 || s.contains("番剧") || s.contains("影视")) return VIDEO;
-        if (s.contains("订阅") || s.contains("通知") || s.contains("提醒")) return BELL;
+        if (s.contains("订阅") || s.contains("通知") || s.contains("提醒")
+                || low.contains("activity") || low.contains("notification")
+                || low.contains("likes")) return BELL;
         if (s.contains("榜单") || s.contains("排行") || s.contains("热榜")
                 || s.contains("资讯") || s.contains("同城")) return LIST;
         if (s.contains("关注") || s.contains("推荐")) return STAR;
@@ -163,6 +184,7 @@ final class DockIcons {
             case TICKET: ticket(c, p, k); break;
             case FIRE: fire(c, p, k); break;
             case STAR: star(c, p, k); break;
+            case PEOPLE: people(c, p, k); break;
             default: gridDots(c, p, k); break;
         }
         return b;
@@ -221,6 +243,22 @@ final class DockIcons {
         ph.quadTo(5.6f * k, 14.6f * k, 12f * k, 14.6f * k);
         ph.quadTo(18.4f * k, 14.6f * k, 19f * k, 20.2f * k);
         c.drawPath(ph, p);
+    }
+
+    /** 两个人：抖音「朋友」、IG「关注的人」。和前几颗同一套线宽。 */
+    private static void people(Canvas c, Paint p, float k) {
+        c.drawCircle(8.6f * k, 8.4f * k, 3.0f * k, p);
+        Path a = path();
+        a.moveTo(2.8f * k, 19.4f * k);
+        a.quadTo(3.8f * k, 14.4f * k, 8.6f * k, 14.4f * k);
+        a.quadTo(12.4f * k, 14.4f * k, 13.2f * k, 17.2f * k);
+        c.drawPath(a, p);
+        c.drawCircle(16.4f * k, 9.4f * k, 2.6f * k, p);
+        Path b = path();
+        b.moveTo(12.6f * k, 19.4f * k);
+        b.quadTo(13.6f * k, 15.2f * k, 16.4f * k, 15.2f * k);
+        b.quadTo(19.6f * k, 15.2f * k, 20.4f * k, 19.4f * k);
+        c.drawPath(b, p);
     }
 
     private static void search(Canvas c, Paint p, float k) {

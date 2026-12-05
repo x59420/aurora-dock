@@ -1,7 +1,44 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.1.13（versionCode 14）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
+**0.1.14（versionCode 15）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
+
+## 这一版改了什么（0.1.14）
+
+用户这一次的日志是 0.1.13 装的、日志却报 0.1.8 —— 先修的就是这个：
+
+- `Glass.ver()` 原来在宿主进程里 `getPackageInfo("com.aurora.dock")`，Android 11+ 包可见性
+  挡住查询后就落到写死的 `VER_FALLBACK`。现在按模块 APK 路径 `getPackageArchiveInfo` 解析，
+  兜底常量也同步成 0.1.14。
+
+日志里定位到的两处误伤（都在清扫里）：
+
+- `NasaFeaturedSeekBar 1280x328`（快手精选视频进度条）被 `maskOnce` 压成 alpha 0 → 视频页发黑；
+- `TBDefaultLoadMoreFooter 1280x325`（淘宝列表加载页脚）被 `maskStripAncestors` 摘底色 → 底部空白。
+- 新增 `looksLikeContentWidget()`：进度条 / 播放器 / 视频表面 / 列表 / 分页 / WebView /
+  加载页脚 / 下拉刷新 / 占位骨架 / 指示器，一律不压。`clearBandLayer`、`wipeBand`、
+  `maskStripAncestors` 三处都过这道闸。
+
+用户点名的八条：
+
+1. 闲鱼：铺底状态下照常清扫；`sameBarPlace` 加「可点格子 ≥3」，商品页两颗按钮条不再被当底栏；
+   渲染层异常 / 该显示没画出来 → 8 秒节流重装。
+2. 淘宝购物车：`Backdrop` 取景上移改成最多三级（`autoShiftStep`），每级一个采样区高度。
+3. 拼多多：显隐抖动锁（1.8 秒内上一次 show 之后又被收 → 锁显示 5 秒）；`hidesInVideo(PDD)`
+   + `videoSurfaceFullscreen()`（SurfaceView/TextureView ≥70%×55%）看视频收起。
+4. 小红书：`leftSheetOpen()` —— 贴左边缘、宽 50%~98%、高 ≥62%、盖住底栏，不认类名。
+   「顶部透明 / 返回全黑 / 一长条删除」这版只加了保护（内容控件不压、位置异常回退），没动范围。
+5. Instagram：`DockIcons.kindOf` 认英文标签（Home/Search/Reels/Shop/Profile…）；
+   导航栏清扫在铺底态照旧跑。
+6. 贴吧：中间加号格按固定结构强制识别（`Hosts.inlinePlus`），渲染层画实色圆角块。
+7. 快手：`Hosts.splitPlus` → 四格 + 右边独立＋（`plusRect`），点击转发回中间格。
+8. 抖音：同上；`DockIcons.PEOPLE`（朋友=两个人）；`badgeOf()` 读原生未读数 →
+   `setBadges` 画到图标右上角；`h.videoPage` 时不采背景、停采样，静态页恢复。
+
+新增接口：`DockLayer.setPlus(int,int)` / `setBadges(int[])`，`IsoDock` 反射桥接，
+`IsoOverlay.setPlus/setBadges`；`FallbackDock` 空实现。
+
+## 0.1.13（versionCode 14）
 
 ## 这一版改了什么（0.1.13）
 

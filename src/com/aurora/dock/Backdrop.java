@@ -96,6 +96,8 @@ public final class Backdrop {
      * （那里才是真实内容），挪上去还是纯色就放弃，不再来回折腾。
      */
     private int autoShift;
+    /** 上移了几级（1..3）：一级不够就再往上找，最多三级。 */
+    private int autoShiftStep;
     private boolean autoShiftDone;
     private int flatFrames;
     private int shiftedFrames;
@@ -310,6 +312,7 @@ public final class Backdrop {
         }
         // 换了页面 / 换了位置：自动上移那套重新判断一次。
         autoShift = 0;
+        autoShiftStep = 0;
         autoShiftDone = false;
         flatFrames = 0;
         shiftedFrames = 0;
@@ -774,17 +777,30 @@ public final class Backdrop {
             if (autoShift == 0) {
                 if (autoShiftDone) return;
                 if (++flatFrames < 10) return;
-                autoShift = Math.max(8, region.height());
+                autoShiftStep = 1;
+                autoShift = Math.max(8, region.height()) * autoShiftStep;
                 flatFrames = 0;
                 force = true;
                 Glass.log("背景采样:这条是纯色，取景上移 " + autoShift + "px 再采");
             } else if (++shiftedFrames >= 12) {
-                autoShift = 0;
-                autoShiftDone = true;
-                flatFrames = 0;
-                shiftedFrames = 0;
-                force = true;
-                Glass.log("背景采样:上移之后还是纯色，保持原取景");
+                // 还是纯色：再往上挪一级。淘宝购物车这种页面，底部那一块白得挺高，
+                // 只挪一个胶囊高度还在白区里（用户说的「购物车 tab 还是采不到背景」）。
+                // 最多挪三级，再多就要采到顶栏 / 状态栏了。
+                if (autoShiftStep < 3 && region.top - autoShift > 0) {
+                    autoShiftStep++;
+                    autoShift = Math.max(8, region.height()) * autoShiftStep;
+                    shiftedFrames = 0;
+                    force = true;
+                    Glass.log("背景采样:还是纯色，再上移一级到 " + autoShift + "px");
+                } else {
+                    autoShift = 0;
+                    autoShiftStep = 0;
+                    autoShiftDone = true;
+                    flatFrames = 0;
+                    shiftedFrames = 0;
+                    force = true;
+                    Glass.log("背景采样:上移之后还是纯色，保持原取景");
+                }
             }
         } catch (Throwable ignored) {
         }

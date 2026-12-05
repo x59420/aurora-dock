@@ -106,6 +106,46 @@ final class Hosts {
         return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
     }
 
+    /**
+     * 「＋」从中间那一格拆出来，放到右边当一颗独立悬浮按钮。
+     *
+     * 用户明确要的就是抖音 / 快手这个形状：左边四格是一整条胶囊，
+     * ＋ 紧挨着它右边、自己是单独一颗。宿主原生是「四格 + 中间发布键」，
+     * 玻璃这边只画四格，中间那格交给右边那颗按钮转发。
+     */
+    static boolean splitPlus(String pkg) {
+        return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
+    }
+
+    /**
+     * 「＋」还留在原来那一排里，但画成一块实色（贴近宿主原生那颗按钮）。
+     * 贴吧原生那颗＋就是一块蓝色实心圆角块。
+     */
+    static boolean inlinePlus(String pkg) {
+        return TIEBA.equals(pkg);
+    }
+
+    /**
+     * 这一页是视频流：不采背景，只用玻璃本身的半透明 + 动态深浅色。
+     *
+     * 抖音的首页 / 朋友、快手的精选，底栏背后是视频画面，窗口直采经常只能拿到黑帧
+     * （受保护 / SurfaceView 抓不到），采回来的图反而让玻璃发黑、还不稳。
+     * 用户要的是「视频区就别采背景了，玻璃样式就行」。
+     */
+    static boolean skipsBackdropInVideo(String pkg) {
+        return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
+    }
+
+    /**
+     * 看整屏视频时把 Dock 收起来（滑走再出来）。
+     *
+     * 用户点名的是拼多多「多多视频」：那块视频占满整屏，Dock 压在上面挡字幕 / 进度条。
+     * 抖音 / 快手不在这里 —— 它们首页就是视频流，Dock 必须一直在。
+     */
+    static boolean hidesInVideo(String pkg) {
+        return PDD.equals(pkg);
+    }
+
     static String label(String pkg) {
         for (int i = 0; i < ALL.length; i++) if (ALL[i].equals(pkg)) return LABELS[i];
         return pkg == null ? "" : pkg;

@@ -34,14 +34,15 @@ public final class Glass {
      * 排查时根本分不清用户装的是哪一版。现在优先读模块 APK 自己的 versionName，
      * 读不到才用这个常量兜底；改版只需要改 build.gradle.kts 一处。
      */
-    static final String VER_FALLBACK = "0.1.8";
+    static final String VER_FALLBACK = "0.1.14";
 
     private static volatile String verCache;
 
     static String ver(Context context) {
+        String v = verCache;
+        if (v != null) return v;
+        // 1) 模块自己的进程里：直接问包管理器（最快也最准）。
         if (context != null) {
-            String v = verCache;
-            if (v != null) return v;
             try {
                 android.content.pm.PackageInfo pi = context.getPackageManager()
                         .getPackageInfo(PKG, 0);
@@ -52,8 +53,37 @@ public final class Glass {
             } catch (Throwable ignored) {
             }
         }
-        String v = verCache;
-        return v != null ? v : VER_FALLBACK;
+        // 2) 宿主进程里：Android 11+ 的包可见性会挡住 getPackageInfo(别的包)，
+        //    这条以前直接落到写死的常量上，于是日志里永远显示旧版本号
+        //    （用户装的是 0.1.13，日志却报 0.1.8，排查时很容易被带偏）。
+        //    这里改成顺着模块自己的 APK 路径解析版本，不依赖包可见性。
+        String fromApk = versionFromApk();
+        if (fromApk != null) {
+            verCache = fromApk;
+            return fromApk;
+        }
+        return VER_FALLBACK;
+    }
+
+    /** 从模块 APK 自己的 manifest 里读 versionName。 */
+    private static String versionFromApk() {
+        try {
+            String path = null;
+            java.security.CodeSource source = Glass.class.getProtectionDomain().getCodeSource();
+            if (source != null && source.getLocation() != null) {
+                path = android.net.Uri.decode(source.getLocation().getPath());
+            }
+            if (path == null || !path.endsWith(".apk")) return null;
+            Context ctx = android.app.AndroidAppHelper.currentApplication();
+            if (ctx == null) return null;
+            android.content.pm.PackageInfo pi = ctx.getPackageManager()
+                    .getPackageArchiveInfo(path, 0);
+            if (pi != null && pi.versionName != null && pi.versionName.length() > 0) {
+                return pi.versionName;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     /** 宿主进程里没有现成 Context 时用这个：Xposed 给的当前 Application。 */

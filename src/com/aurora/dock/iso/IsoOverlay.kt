@@ -152,7 +152,20 @@ class IsoOverlay private constructor(
     /** 0=跟随系统 1=浅色 2=深色；0 时行为和以前完全一致。 */
     private val themeMode = mutableIntStateOf(0)
     /** 图标 / 文字的自定义颜色（0 = 不指定，跟玻璃内容色走）。微信要原生绿。 */
-    private val accentColor = mutableIntStateOf(0)
+    private var accentColor = mutableIntStateOf(0)
+    /**
+     * 那颗「＋」画成一块实色（和宿主原生那颗一个观感）。
+     * 0 = 不画实色块；其他值是 ARGB。
+     */
+    private var plusTint = mutableIntStateOf(0)
+    /**
+     * 「＋」在哪一格上画成实色块。
+     *   -1 = 不用（＋ 走 plusRect，独立那一颗悬浮按钮，抖音 / 快手）
+     *   >=0 = 就在 tabs 的这一格里画（贴吧这种 + 在中间一排里的）
+     */
+    private var plusInline = mutableIntStateOf(-1)
+    /** 每格的角标数（0 = 不画）。抖音「消息」那种未读角标。 */
+    private var badges = mutableStateOf<List<Int>>(emptyList())
 
     @Volatile
     private var disposed = false
@@ -228,6 +241,9 @@ class IsoOverlay private constructor(
                     hideSurface = hideSurface.value,
                     dark = dark,
                     accent = accentColor.intValue,
+                    plusTint = plusTint.intValue,
+                    plusInline = plusInline.intValue,
+                    badges = badges.value,
                     onTabClick = { index -> onTabClick.accept(index) },
                     onPlusClick = { onPlusClick.run() },
                     onLongPress = { onLongPress.run() },
@@ -266,6 +282,24 @@ class IsoOverlay private constructor(
     /** 图标 / 文字颜色。传 0 恢复默认（跟随玻璃内容色）。 */
     fun setAccent(color: Int) {
         accentColor.intValue = color
+    }
+
+    /**
+     * 「＋」的外观：一块实色（贴近宿主原生那颗），而不是圆形的红点。
+     * @param color 0 = 保持默认；其它 ARGB
+     * @param inlineIndex -1 = ＋ 是独立悬浮按钮（走 plusRect）；>=0 = 画在 tabs 这一格里
+     */
+    fun setPlus(color: Int, inlineIndex: Int) {
+        if (disposed) return
+        if (plusTint.intValue != color) plusTint.intValue = color
+        if (plusInline.intValue != inlineIndex) plusInline.intValue = inlineIndex
+    }
+
+    /** 每格的角标数，长度和 tabs 对齐；0 / 不足长度的一律不画。 */
+    fun setBadges(counts: IntArray) {
+        if (disposed) return
+        val list = counts.map { it.coerceAtLeast(0) }
+        if (badges.value != list) badges.value = list
     }
 
     fun setBackdrop(bitmap: Bitmap?) {
@@ -445,6 +479,9 @@ private fun GlassSurface(
     hideSurface: Boolean,
     dark: Boolean,
     accent: Int,
+    plusTint: Int = 0,
+    plusInline: Int = -1,
+    badges: List<Int> = emptyList(),
     hostPainter: Consumer<android.graphics.Canvas>?,
     onTabClick: (Int) -> Unit,
     onPlusClick: () -> Unit,
@@ -659,7 +696,7 @@ private fun GlassSurface(
                             // 干脆不画图标，只留文字。以前这里会退回一套通用线稿图标 ——
                             // 在 Play / X / Threads / GitHub / Spotify 上跟原生完全对不上，
                             // 用户看到的就是「tab 图标都不对」。
-                            if (icons.isNotEmpty()) {
+                            if (icons.isNotEmpty() && index != plusInline) {
                                 if (nativeIcon != null) {
                                     androidx.compose.foundation.Image(
                                         bitmap = nativeIcon,
@@ -673,7 +710,7 @@ private fun GlassSurface(
                             }
                             // 关掉文字标签时不再塞一个空 Text —— 空 Text 照样占 14sp 的行高，
                             // 图标会被顶在上面。没有这个兄弟节点，Column 自然把图标居中。
-                            if (label.isNotEmpty()) {
+                            if (label.isNotEmpty() && index != plusInline) {
                                 Text(
                                     text = label,
                                     fontSize = 11.sp,
@@ -692,6 +729,74 @@ private fun GlassSurface(
             }
         }
 
+        // 中间那一格是「＋」的宿主（贴吧这种 ＋ 就在一排里的）：
+        // 把这一格画成一块实色圆角块 + 白加号，和宿主原生那颗一个观感。
+        if (plusInline in labels.indices && plusTint != 0
+            && tabsRect.width() > 0 && tabsRect.height() > 0
+        ) {
+            val n = labels.size.coerceAtLeast(1)
+            val cellW = tabsRect.width().toFloat() / n
+            val blockW = cellW * 0.76f
+            val blockH = tabsRect.height().toFloat() * 0.60f
+            val cx = tabsRect.left + cellW * (plusInline + 0.5f)
+            val cy = tabsRect.top + tabsRect.height() / 2f
+            Box(
+                modifier = Modifier
+                    .offset(
+                        with(density) { (cx - blockW / 2f).toDp() },
+                        with(density) { (cy - blockH / 2f).toDp() }
+                    )
+                    .size(
+                        with(density) { blockW.toDp() },
+                        with(density) { blockH.toDp() }
+                    )
+                    .clip(
+                        androidx.compose.foundation.shape.RoundedCornerShape(
+                            with(density) { (blockH * 0.3f).toDp() }
+                        )
+                    )
+                    .background(Color(plusTint))
+                    .clickable(onClick = onPlusClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("+", color = Color.White, fontSize = 26.sp, lineHeight = 26.sp)
+            }
+        }
+
+        // 角标（抖音「消息」那种未读数）：压在图标右上角，跟宿主原生位置一致。
+        // 以前没有这一层，数字只能在文字底下，看着就是「角标位置不对」。
+        if (badges.isNotEmpty() && tabsRect.width() > 0 && tabsRect.height() > 0
+            && labels.isNotEmpty()
+        ) {
+            val n = labels.size.coerceAtLeast(1)
+            val cellW = tabsRect.width().toFloat() / n
+            val dot = with(density) { 15.dp.toPx() }
+            badges.forEachIndexed { i, count ->
+                if (count <= 0 || i >= n) return@forEachIndexed
+                val cx = tabsRect.left + cellW * (i + 0.5f) + cellW * 0.17f
+                val cy = tabsRect.top + tabsRect.height() * 0.28f
+                Box(
+                    modifier = Modifier
+                        .offset(
+                            with(density) { (cx - dot / 2f).toDp() },
+                            with(density) { (cy - dot / 2f).toDp() }
+                        )
+                        .size(with(density) { dot.toDp() })
+                        .clip(CircleShape)
+                        .background(Color(0xFFFE2C55)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (count > 99) "99+" else count.toString(),
+                        color = Color.White,
+                        fontSize = 9.sp,
+                        lineHeight = 9.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
         if (plusRect.width() > 0 && plusRect.height() > 0) {
             Box(
                 modifier = Modifier
@@ -700,8 +805,12 @@ private fun GlassSurface(
                         with(density) { plusRect.width().toDp() },
                         with(density) { plusRect.height().toDp() }
                     )
-                    .clip(CircleShape)
-                    .background(Color(0xFFFE2C55))
+                    .clip(
+                        androidx.compose.foundation.shape.RoundedCornerShape(
+                            with(density) { (plusRect.height() * 0.3f).toDp() }
+                        )
+                    )
+                    .background(if (plusTint != 0) Color(plusTint) else Color(0xFFFE2C55))
                     .clickable(onClick = onPlusClick),
                 contentAlignment = Alignment.Center
             ) {

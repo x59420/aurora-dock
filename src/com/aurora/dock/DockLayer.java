@@ -30,6 +30,12 @@ interface DockLayer {
 
     void setTabs(String[] labels, Bitmap[] icons, int selected);
 
+    /** 「＋」的外观：color=0 保持默认；inlineIndex=-1 表示独立悬浮按钮，>=0 表示画在 tabs 这一格。 */
+    void setPlus(int color, int inlineIndex);
+
+    /** 每格的角标数（0 = 不画）。 */
+    void setBadges(int[] counts);
+
     boolean isBroken();
 
     boolean hasDrawn();

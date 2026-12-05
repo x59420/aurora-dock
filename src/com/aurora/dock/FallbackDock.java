@@ -81,6 +81,16 @@ final class FallbackDock implements DockLayer {
         glass.setTabs(labels, icons, selected);
     }
 
+    // 兜底渲染器只画胶囊 + 图标，没有独立的「＋」和角标：留空不算错，
+    // 主路径（IsoDock）才有这两样。
+    @Override
+    public void setPlus(int color, int inlineIndex) {
+    }
+
+    @Override
+    public void setBadges(int[] counts) {
+    }
+
     @Override
     public boolean isBroken() {
         return false;
