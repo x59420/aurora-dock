@@ -1282,8 +1282,16 @@ final class GlassDockController {
                 SelfMask.restore(old);
             } catch (Throwable ignored) {
             }
-            // 换节点前先把旧底栏的高度还回去，新节点按它自己的高度重新让位。
+            // 换节点前先把旧底栏的让位还回去，新节点按它自己的高度重新让位。
             try {
+                if (old != null && h.barNegativeMargin) {
+                    ViewGroup.LayoutParams olp = old.getLayoutParams();
+                    if (olp instanceof ViewGroup.MarginLayoutParams
+                            && h.barOrigTopMargin != Integer.MIN_VALUE) {
+                        ((ViewGroup.MarginLayoutParams) olp).topMargin = h.barOrigTopMargin;
+                        old.setLayoutParams(olp);
+                    }
+                }
                 if (h.barCollapsed && old != null && h.barOrigLpHeight != Integer.MIN_VALUE) {
                     ViewGroup.LayoutParams olp = old.getLayoutParams();
                     if (olp != null && olp.height == 0) {
