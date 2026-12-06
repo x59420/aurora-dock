@@ -92,7 +92,57 @@ final class Hosts {
      * 那条判据就够（进商品详情是新的 Activity），底栏可见性不用管。
      */
     static boolean ignoresBarVisibility(String pkg) {
-        return PDD.equals(pkg);
+        // YouTube 的 PivotBar 在转场 / 换页动画里会短暂 setVisibility(GONE)，一两帧就回来。
+        // 以前拿它当「宿主把底栏藏了」，日志里就是 12:17:09 收起、12:17:11 又恢复地来回摆。
+        return PDD.equals(pkg) || YT.equals(pkg);
+    }
+
+    /**
+     * 顶部出现「返回 / 订阅 / 作品」这类标记，就说明压上了新的一页（不是主页面）。
+     *
+     * 用户报的：YouTube 首页 / Shorts 进别人主页、抖音进别人主页、快手进别人主页，
+     * Dock 都不收。这几家的二级页是「同一个底栏 + 上面换一页」，底栏节点还在原位，
+     * 几何判据全判「该显示」；而它们的分页容器又会把内容层的实例换掉，
+     * 换页判据要么跳过、要么认不出来。这几家的二级页有一个共同点：
+     * 顶部一定有返回键；YouTube 频道页还有「订阅」，抖音 / 快手的个人主页有「作品」。
+     */
+    static boolean backMeansPushed(String pkg) {
+        return YT.equals(pkg) || DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
+    }
+
+    /**
+     * 底部评论 / 分享 / 更多面板打开就收起。
+     *
+     * 以前只有 Instagram / YouTube 吃这条，抖音「视频区点评论」、快手「精选点评论」
+     * 就一直不收 —— 它们的面板和 IG 一样是从下面升上来的整宽面板。
+     */
+    static boolean sheetsHide(String pkg) {
+        return IG.equals(pkg) || YT.equals(pkg)
+                || DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
+    }
+
+    /**
+     * 「四格一排 + 右边独立＋」宿主的固定顺序（原生标签认不出来 / 认成角标数字时兜底）。
+     *
+     * 抖音原生是 首页 / 朋友 / ＋ / 消息 / 我；快手是 首页 / 精选 / ＋ / 消息 / 我。
+     * 用户报「消息那一格变成了一个人头图标、文字也没了」—— 那一格读出来的名字是角标数字，
+     * 认不出语义就退回原生位图，图标和文字就一起跑了。按这张表兜住就不会再错。
+     */
+    static String[] splitLabels(String pkg) {
+        if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "消息", "我"};
+        if (KUAISHOU.equals(pkg)) return new String[]{"首页", "精选", "消息", "我"};
+        return null;
+    }
+
+    /**
+     * 底栏这一条上的底色必须清干净（小红书 / 闲鱼 / 快手）。
+     *
+     * 这三家的底栏底色是「底栏 + 系统导航栏」一整块容器画的，而且常常挂在列表 / 分页里，
+     * 以前被「不在滚动容器里」这条整段跳过 —— 用户看到的就是「四个 tab 的原生底色又回来了」。
+     * 只摘背景 drawable、不动子 View，所以放行是安全的。
+     */
+    static boolean forceBandClear(String pkg) {
+        return XHS.equals(pkg) || XIANYU.equals(pkg) || KUAISHOU.equals(pkg);
     }
 
     /**

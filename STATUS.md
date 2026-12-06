@@ -1,3 +1,42 @@
+## 本轮（0.1.18）改了什么 —— 按用户报的八条
+
+### 1. YouTube 进别人主页不收 / 回来后不出现 / 点评论闪退
+- `Hosts.ignoresBarVisibility` 加上 YT：PivotBar 在转场里会短暂 GONE，
+  日志里 12:17:09 收起 / 12:17:11 恢复 的来回就是这条。
+- 新增 `pushedPageOpen()` + `Hosts.backMeansPushed`（YT / 抖音 / 快手）：
+  顶部返回键（contentDescription 含 返回/back/up）或「订阅 / 已订阅 / Subscribe / 作品 / 私密」，
+  连续两轮就收；认到之后保持 25 秒，并且只有「内容区回到 goodPageKey 那一页」才提前放回。
+- `rememberGoodPage` 不再把二级页记成正常页（这是「回来不出现」的根）。
+- `bitmapOf` 加尺寸闸：>1024 直接放弃，大的缩到 128 —— 点评论那次闪退最可能是
+  认错节点后按整页尺寸建位图 OOM。
+
+### 2. Instagram 分享面板 / 两条杠 / 导航栏底色
+- `hasShareSheet` / `bottomSheetOpen` 加粘滞（`sheetHoldUntil`，2 秒）：滑动换节点不弹回。
+- 底部面板高度门槛 0.25 → 0.10（loose 宿主），Reels「更多」面板不再被过滤。
+- 弹层记账复位改成「这个弹层期间真的失焦过」才按焦点清；PopupWindow 不抢焦点，
+  以前每一轮都被清空。
+- `sweepNavStrip*` 不再跳过滚动容器里的条带层（只摘背景）。
+
+### 3. 贴吧原生＋
+- 可点判定 4 层 → 6 层祖先。
+- inlinePlus 宿主新增几何兜底（方块 / 居中 / 底栏带内 / 不可点也算）。
+- 内嵌＋块从 76%×60% 放大到 96%×94%，视觉上整格盖住。
+
+### 4/6/7. 小红书 / 闲鱼 / 快手 底色
+- `Hosts.forceBandClear` + `clearBandBgsUnder` 放宽：允许滚动容器里的条带层、
+  允许类名像内容控件、上下界放宽到 2.4 倍底栏高、底边贴到 band.bottom。
+- 没让位成功的宿主也跑这条清扫（以前只在 collapsed 分支跑）。
+
+### 5. 拼多多
+- 整屏视频：0.62/0.48 → 0.86/0.62，并要求 r.top<=0.25sh、r.bottom>=0.92sh。
+- 连续 2 轮才认，认到粘 2 秒（`videoHoldUntil`）。
+
+### 8. 抖音
+- 布局监听里的「聊天页快判」只给 `Hosts.isDedicated`（微信 / QQ）：
+  通用宿主上它每 60ms 跑一次，日志里那串「聊天页已铺开，当帧收 / 恢复显示」就是它。
+- `Hosts.splitLabels`：四格读出来是角标数字 / 空字时按 首页/朋友/消息/我 兜底。
+- 独立＋的「＋」笔画改成白色（以前跟底色同色，看着像空按钮）。
+
 # Aurora Dock 状态
 
 ## 当前版本

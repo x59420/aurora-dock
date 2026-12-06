@@ -740,8 +740,12 @@ private fun GlassSurface(
         ) {
             val n = labels.size.coerceAtLeast(1)
             val cellW = tabsRect.width().toFloat() / n
-            val blockW = cellW * 0.76f
-            val blockH = tabsRect.height().toFloat() * 0.60f
+            // 贴吧那颗原生＋是凸出来的一大块（还带外发光 / 阴影容器），
+            // 我们这块画小了就会露出来 —— 用户报的「原生一块＋按钮还是没有去除」。
+            // 现在按整格铺满（略留 2dp），保证把它整个盖住。
+            val blockW = cellW * 0.96f
+            val blockH = (tabsRect.height().toFloat() * 0.94f)
+                .coerceAtMost(cellW * 0.96f)
             val cx = tabsRect.left + cellW * (plusInline + 0.5f)
             val cy = tabsRect.top + tabsRect.height() / 2f
             Box(
@@ -850,7 +854,7 @@ private fun GlassSurface(
                     .clickable(onClick = onPlusClick),
                 contentAlignment = Alignment.Center
             ) {
-                Text("+", color = tint, fontSize = 30.sp, lineHeight = 30.sp)
+                Text("+", color = Color.White, fontSize = 30.sp, lineHeight = 30.sp)
             }
         }
     }
