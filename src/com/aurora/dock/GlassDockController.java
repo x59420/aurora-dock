@@ -2135,6 +2135,13 @@ final class GlassDockController {
             // （拼多多日志里那条 12:40、13:07 两轮一模一样）。视频划走之后
             // awayStillTrue 自己就返回 false，正常显示照旧。
             if (h.hardWhy != null && h.hardWhy.startsWith("整屏视频播放")) return;
+            // 「压上了新的一页」同理：人还在别人主页上，强行放回来只是在人家页面上闪一下。
+            // 返回首页时 pushedPageOpen 自己就返回 false，正常显示照旧。
+            if (h.hardWhy != null && h.hardWhy.startsWith("压上了新的一页")) return;
+            // 底部弹层 / 独立窗口弹层同理：面板还开着，放回来就是压在面板上。
+            if (h.hardWhy != null && (h.hardWhy.startsWith("底部弹层")
+                    || h.hardWhy.startsWith("弹层在前台")
+                    || h.hardWhy.startsWith("内容换成了整页"))) return;
             if (h.awaySince == 0L) h.awaySince = now;
             // 保险：连续 25 秒都判成「不在这一页」、底栏还在原位、系统也说最上面就是它，
             // 那就是判据自己卡死了（常驻的一层永远命中），这时才强行放回来。
