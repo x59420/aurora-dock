@@ -78,36 +78,58 @@ final class ShapeKit {
         }
     }
 
-    /** 把线框围起来的内部填实：从四边往里灌，灌不到的透明像素就是「洞」。 */
+    /**
+     * 把线框围起来的内部填实：从四边往里灌，灌不到的透明像素就是「洞」。
+     *
+     * 0.1.32 修：以前直接在原图上灌。图标一旦被裁到贴边（polish 之后就是这样），
+     * 四条边全被笔画占着，外部一个像素都灌不进去 —— 于是「灌不到 = 内部」成立，
+     * 整张图被填成一块实心方块（用户报的「实心图标直接填满」就是这个）。
+     * 现在先给四周补一圈透明边再灌；灌完还是几乎整块填满的，直接判失败让上层换路。
+     */
     private static boolean[] fillInterior(boolean[] on, int w, int h) {
-        boolean[] outside = new boolean[w * h];
-        int[] queue = new int[w * h];
+        int W = w + 2;
+        int H = h + 2;
+        boolean[] pad = new boolean[W * H];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                pad[(y + 1) * W + (x + 1)] = on[y * w + x];
+            }
+        }
+        boolean[] outside = new boolean[W * H];
+        int[] queue = new int[W * H];
         int head = 0;
         int tail = 0;
-        for (int x = 0; x < w; x++) {
-            tail = seed(on, outside, queue, tail, x, 0, w);
-            tail = seed(on, outside, queue, tail, x, h - 1, w);
+        for (int x = 0; x < W; x++) {
+            tail = seed(pad, outside, queue, tail, x, 0, W);
+            tail = seed(pad, outside, queue, tail, x, H - 1, W);
         }
-        for (int y = 0; y < h; y++) {
-            tail = seed(on, outside, queue, tail, 0, y, w);
-            tail = seed(on, outside, queue, tail, w - 1, y, w);
+        for (int y = 0; y < H; y++) {
+            tail = seed(pad, outside, queue, tail, 0, y, W);
+            tail = seed(pad, outside, queue, tail, W - 1, y, W);
         }
         while (head < tail) {
             int idx = queue[head++];
-            int x = idx % w;
-            int y = idx / w;
-            if (x > 0) tail = seed(on, outside, queue, tail, x - 1, y, w);
-            if (x < w - 1) tail = seed(on, outside, queue, tail, x + 1, y, w);
-            if (y > 0) tail = seed(on, outside, queue, tail, x, y - 1, w);
-            if (y < h - 1) tail = seed(on, outside, queue, tail, x, y + 1, w);
+            int x = idx % W;
+            int y = idx / W;
+            if (x > 0) tail = seed(pad, outside, queue, tail, x - 1, y, W);
+            if (x < W - 1) tail = seed(pad, outside, queue, tail, x + 1, y, W);
+            if (y > 0) tail = seed(pad, outside, queue, tail, x, y - 1, W);
+            if (y < H - 1) tail = seed(pad, outside, queue, tail, x, y + 1, W);
         }
         boolean[] out = new boolean[w * h];
         boolean any = false;
-        for (int i = 0; i < out.length; i++) {
-            // 四边灌不到的地方（图形本身 + 图形围出来的洞）全部填实，灌得到的留在外面。
-            out[i] = !outside[i];
-            if (out[i]) any = true;
+        int filled = 0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                boolean v = !outside[(y + 1) * W + (x + 1)];
+                out[y * w + x] = v;
+                if (v) {
+                    any = true;
+                    filled++;
+                }
+            }
         }
+        if (filled > out.length * 0.955f) return null;
         return any ? out : null;
     }
 

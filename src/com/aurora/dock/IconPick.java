@@ -92,7 +92,13 @@ final class IconPick {
         //      · 缩放裁切带一圈糊边 → 缩到 24dp 就发虚（「小红书图标太模糊」）；
         //      · 自绘图标每帧画的东西不一样 → 隔几秒换一个样子（「QQ 图标过一会会变动」）。
         //    矢量没有这三个问题：形状是官方包里的原图、任意尺寸都锐利、而且是静态的。
-        if (NativeAssets.has(pkg)) {
+        // 0.1.32：**有内置矢量的宿主，一律不再碰宿主自己的图标**。
+        // 以前这里只写了「优先用矢量」，但下面第 ② 步还在：一旦某格 slotFor 对不上
+        // （宿主改了格子数），就会回落到「运行时抓宿主那一格」。那一抓就会带出过渡帧、
+        // 底色和缩放误差 —— 用户看到的就是「实心块 / 糊边」。现在加一个硬开关：
+        // 只要这家有内置资源，取形这条路整个关掉，缺口由手绘兜底。
+        boolean builtin = NativeAssets.has(pkg);
+        if (builtin) {
             line = NativeAssets.icon(pkg, index, count, density, false);
             fill = NativeAssets.icon(pkg, index, count, density, true);
             // 内置矢量里也有多色的（小红书中间那颗「红底白加号」）：留着原色，
@@ -104,7 +110,7 @@ final class IconPick {
         //    取形会把 StateListDrawable 的「未选中 / 选中」两态都解析出来，等于直接拿到
         //    原生那两套图。抓回来的东西要过质量闸（见 grab 里的 scrub）——
         //    带底色 / 实心色块 / 空图一律丢掉，宁可走手绘也不拿一块色块顶替。
-        if (line == null && fill == null && cell != null) {
+        if (!builtin && line == null && fill == null && cell != null) {
             NativeIcons.Variant v = grab(cell, selected, shot);
             if (v != null) {
                 line = v.line;

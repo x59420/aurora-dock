@@ -1,44 +1,59 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.1.31（versionCode 31）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
+**0.1.32（versionCode 32）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
 
-## 本轮（0.1.31）改了什么 —— 按用户报的五条
+## 本轮（0.1.32）改了什么 —— 用户报的六条
 
 1. **微信不动**（用户明确要求，`WxDockController` 一行没碰）。
-2. **QQ 图标过一会会变** → 取形缓存 2.5s → 60s；QQ 走内置官方矢量，不再运行时抓。
-3. **小红书图标模糊 / 中间一块红色＋**
-   - 模糊：改走内置矢量（`NativeAssets`），不再缩放裁切抓来的位图；
-   - 红块：`looksPhotographic` 重写（色相 + 饱和度判多色），红底白加号 → 保留原色；
-     `ic_xhs_post.xml` 重画成「红圆 + 白加号」两层。
-4. **淘宝 / 得物 / 拼多多 / YouTube 实心图标填满**
-   - YouTube 走内置矢量（`ic_yt_*`）；
-   - 淘宝 / 得物 / 拼多多 没有内置资源，仍走取形，但新增 `NativeIcons.usableIcon` 质量闸：
-     四角透明、覆盖率 2%~90%、外框填充率 ≤0.97、大块实心（cov>0.62 且 fill>0.93）直接丢。
-     丢掉后退内置矢量或手绘，不再拿色块顶替。
-5. **小红书中间按钮没反应** → `tapTabRobust` 补点前加 `h.popups > 0` 判断（已弹面板就不再补点）。
+2. **QQ 图标不是官方的两套** → 从官方安装包（8.2.11）里提出
+   `res/r/k/skin_tab_icon_*`（normal / selected），轮廓用 OpenCV 重建为矢量。
+   **QQ 官方这两套形状本来就是同一个、只换颜色**，所以两套共用同一份路径，
+   选中态交给渲染层着色 —— 以前拿 selected 去「实心化」，圆环中间被灌满，
+   屏上就是一个实心白饼。
+3. **小红书图标模糊 + 中间＋没反应**
+   - 模糊：根因不是资源，是 `NativeAssets.draw()` 之后还调了 `polish()`：
+     按墨迹裁齐、补成 88% 方块 → 矢量被缩一次，玻璃层再放大一次，24dp 上就是灰边。
+     **0.1.32 起矢量不再 polish**，渲染尺寸从「封顶 96px」提到 144~384px。
+   - ＋：那颗是**弹出型**按钮（点了弹发布面板、不切 tab、选中态不变）。
+     以前「没切过去 → 300ms 补点一次」正好把刚弹出来的面板点掉。现在
+     `isPopupSlot()` 命中后一律不补点，并且点击走 `tapDeepestAt()`
+     （按坐标找真正接住这一下的 view），不再盲点格子中心。
+4. **淘宝 / 得物 / 拼多多 / YouTube 实心图标被填满**
+   - 直接原因①：旧的一批 drawable 里「线框版」其实是实心剪影（line/fill 几乎相同）；
+   - 直接原因②：`ShapeKit.fillInterior()` 从四边灌水，图标一被裁到贴边，
+     外部灌不进去 → 整张图判成内部 → 填成实心方块。
+     现在灌水前先补一圈透明边，填满率 > 95.5% 直接判失败。
+   - 现在四家全部换成**两套独立的矢量路径**（line 用描边、fill 用填色），
+     淘宝 / YouTube 按官方底栏实拍逐格重绘；拼多多的首页 / 聊天 / 我的、得物的字标
+     用的是官方包里那颗。
+5. **包名 / 命名**：已经是 `com.aurora.dock`、模块名 Aurora Dock，不关联任何 App。
+6. **不再有任何「运行时抓宿主图标」**：`IconPick` 加硬开关 ——
+   只要这家有内置资源（现在七家全有），取形那条路整个关掉，缺口由手绘兜底。
 
-## 架构（这版定下来的优先级）
+## 图标来源（逐家）
+| 宿主 | 来源 |
+|---|---|
+| 微信 | 官方包 SVG（原样保留，用户要求不动） |
+| QQ | 官方包 `res/r/k/skin_tab_icon_*` 提取 → 矢量重建 |
+| 小红书 | 官方包 `res/d/index_new_*` 提取 → 矢量重建 |
+| 拼多多 | 首页/聊天/我的：官方包 `res/x/bu*` 提取；多多视频/领券：按实拍重绘 |
+| 得物 | 第一格字标：官方包 `res/l/fv`；购买/探索/我：按实拍重绘 |
+| 淘宝 / YouTube | 官方包里图标为服务端下发 / 资源混淆无法对应，按实拍逐格重绘 |
+
+## 架构
 `IconPick.put()`：
-1. 有内置官方矢量（微信 / 小红书 / QQ / YouTube）→ 直接用；
-2. 没有 → 从宿主底栏取形（`NativeIcons.capture`）+ 质量闸（`scrub`）；
+1. 有内置矢量（七家都有）→ 直接用，**不再取形**；
+2. 没有内置资源的宿主 → 取形 + 质量闸；
 3. 再没有 → `HostIcons` 手绘兜底。
 
-## 算法验证（本地 Python 复刻同一套判据）
-- 红底白加号 → keepColor=True
-- 黑色线框图标 → False（跟着玻璃着色）
-- 纯红实心图标 → False
-- 微信绿实心 → False
-- 彩色头像 → True
-
 ## 产物自检
-- `gradle assembleRelease` 通过（Gradle 9.7.1 + JDK 21 + compileSdk 37）。
-- versionCode 31 / versionName 0.1.31；`assets/xposed_init` = com.aurora.dock.WxEntry；
-  scope.list 七行；module.prop 0.1.31；签名 34d880…（与 0.1.30 同一把，可直接覆盖安装）。
-- dex 里确认存在：IconPick / NativeIcons / ShapeKit / NativeAssets / HostIcons；
-  `usableIcon`、`looksPhotographic` 各一份。
-- **没有真机验证**：图标是否与各家原生一致、QQ 是否还会自己变、小红书中间按钮能否弹出、
-  淘宝/得物/拼多多的实心态是否还会填满，这四项要装上看。
+- 本地 `gradle assembleRelease` 通过（Gradle 9.7.1 + AGP 9.4.1 + JDK 17/21）。
+- aapt2：`com.aurora.dock` / versionCode 32 / 0.1.32。
+- apksigner：34d880…e37d，与 0.1.31 同一把，可直接覆盖安装。
+- dex 里确认存在 `NativeAssets`、`IconPick`，且 `ic_pdd_home_line/fill` 等资源名已打进包。
+- **没有真机验证**：图标观感、小红书＋能否弹出、拼多多/得物/淘宝/YouTube 的实心态
+  这四项要装上看。
 
 ## 没动的地方
-玻璃参数、形状、尺寸档位、设置页布局、显隐判据、YouTube 点击、拼多多领券、小红书底色清扫。
+玻璃参数、形状、尺寸档位、设置页布局、显隐判据、微信 / QQ 的页面识别。

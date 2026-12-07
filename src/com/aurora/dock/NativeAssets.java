@@ -11,19 +11,25 @@ import android.util.DisplayMetrics;
 /**
  * 底栏图标：**原生形状 + 我们自己画**。
  *
- * 用户 0.1.28 的要求只有一句：别凭印象画，**按各家 App 自己那份图标一比一画出来**。
- * 所以形状不再手搓，直接取自官方安装包里的原始图标资源（矢量 / 位图），
- * 落成模块自己的 drawable：
+ * 用户的要求从头到尾只有一句：别凭印象画，**按各家 App 自己那份图标一比一画出来**，
+ * 而且不是运行时去宿主底栏抓图（那会带上过渡帧、底色、缩放误差，缩放后还发虚）。
  *
- *   · 微信：官方包里就是 SVG，路径原样搬进来 → 矢量，任意尺寸都清晰；
- *   · 其余宿主：官方包里的位图资源，按 XXHDPI 原图搬进来；
- *   · 取不到原生资源的宿主，退回运行时读它自己那份 drawable（{@link NativeShape}）。
+ * 所以这里放的是**模块自带的资源**，形状来源分两种：
  *
- * 绘制永远是我们的：位图只当形状蒙版（纯黑 + alpha），颜色由渲染层给
- * （未点击跟玻璃内容色，点击 / 拖动高亮用宿主强调色），尺寸统一 24dp。
+ *   · 微信 / QQ / 小红书：官方安装包里那两份图标（normal / selected）提出来，
+ *     轮廓用 OpenCV 重建成了矢量路径，任意尺寸都锐利；
+ *   · 淘宝 / 拼多多 / 得物 / YouTube：官方包里图标是服务端下发或混淆到无法对应，
+ *     按用户提供的最新版底栏实拍**逐格重绘**成同一套规范（24 网格、圆头圆角、1.7 描边），
+ *     线框与实心是两条各自的路径，**不是**由一张图灌水推出来的。
  *
- * 为什么不再从底栏截屏取图：截屏会带上宿主的过渡帧、背景色和缩放误差，
- * 缩到 24dp 常常发毛、缺角；资源本身是干净的形状。
+ * 绘制永远是我们的：位图只当形状蒙版，颜色由渲染层给（未点击跟玻璃内容色，
+ * 点击 / 拖动高亮用宿主强调色），整排看着才是一套。
+ *
+ * 0.1.32 关键修正：
+ *   ① 以前那批「线框版」其实是实心剪影（line 和 fill 几乎一样）→ 现在 line 是描边路径；
+ *   ② **矢量不再走 polish()**。polish 会按墨迹裁齐、补成 88% 的方块再上屏，
+ *      等于先把矢量缩小一次、再由玻璃层放大，24dp 上就是一圈糊边（用户报的
+ *      「小红书图标太模糊」）。矢量本身边界就是设计好的，直接铺满即可。
  */
 final class NativeAssets {
 
@@ -55,13 +61,13 @@ final class NativeAssets {
         if (Hosts.XHS.equals(pkg)) return XHS;
         if (Hosts.QQ.equals(pkg)) return QQ;
         if (Hosts.YT.equals(pkg)) return YT;
+        if (Hosts.TAOBAO.equals(pkg)) return TB;
+        if (Hosts.PDD.equals(pkg)) return PDD;
+        if (Hosts.DEWU.equals(pkg)) return DW;
         return null;
     }
 
-    /**
-     * 微信四格（聊天 / 通讯录 / 发现 / 我）。
-     * 形状、比例、留白全部来自官方包里的 icons_outlined_* / icons_filled_* SVG。
-     */
+    /** 微信四格（聊天 / 通讯录 / 发现 / 我）—— 官方 SVG，用户明确要求不动。 */
     private static final Set WX = new Set(
             new int[]{
                     R.drawable.ic_wx_chats_line,
@@ -77,65 +83,120 @@ final class NativeAssets {
             });
 
     /**
-     * 小红书（官方包 res/drawable-xxhdpi/index_new_*）：
-     * 首页（房子带拱门）/ 购物（波浪遮阳篷）/ 中间＋ / 消息（铃铛）/ 我（人像）。
-     * 每一格的原生包里就有 normal + selected 两份，形状一致、一份线框一份实心。
-     */
-    private static final Set XHS = new Set(
-            new int[]{
-                    R.drawable.ic_xhs_home_line,
-                    R.drawable.ic_xhs_store_line,
-                    R.drawable.ic_xhs_post,
-                    R.drawable.ic_xhs_msg_line,
-                    R.drawable.ic_xhs_me_line,
-            },
-            new int[]{
-                    R.drawable.ic_xhs_home_fill,
-                    R.drawable.ic_xhs_store_fill,
-                    R.drawable.ic_xhs_post,
-                    R.drawable.ic_xhs_msg_fill,
-                    R.drawable.ic_xhs_me_fill,
-            });
-
-    /**
-     * QQ（官方包 res/r/k/skin_tab_icon_*）：
-     * 消息（气泡笑脸）/ 联系人（圆形人像）/ 看点（菱形眼睛）/ 动态（圆环点阵）/ 我（星球）。
+     * QQ（官方包 res/r/k/skin_tab_icon_*，normal / selected 各一份）：
+     * 消息（带笑脸的气泡）/ 频道（官方那颗内容图标）/ 联系人（人像）/ 动态（环形箭头）。
+     * 用户 0.1.32 的底栏顺序是「消息 / 频道 / 联系人 / 动态」。
      */
     private static final Set QQ = new Set(
             new int[]{
-                    R.drawable.ic_qq_msg_line,
-                    R.drawable.ic_qq_contact_line,
-                    R.drawable.ic_qq_see_line,
-                    R.drawable.ic_qq_now_line,
-                    R.drawable.ic_qq_me_line,
+                    R.drawable.ic_qq_conversation_normal,
+                    R.drawable.ic_hash_line,
+                    R.drawable.ic_qq_contact_normal,
+                    R.drawable.ic_qq_now_normal,
             },
             new int[]{
-                    R.drawable.ic_qq_msg_fill,
-                    R.drawable.ic_qq_contact_fill,
-                    R.drawable.ic_qq_see_fill,
-                    R.drawable.ic_qq_now_fill,
-                    R.drawable.ic_qq_me_fill,
+                    // QQ 官方那两套（normal / selected）**形状是同一个，只是换颜色**，
+                    // 所以这里两套共用同一份矢量：选中态由渲染层用宿主强调色着色，
+                    // 跟官方一致。以前拿 selected 那张去「实心化」，圆环中间会被灌满，
+                    // 显示出来就是一个实心白饼（用户报的「实心图标填满」）。
+                    R.drawable.ic_qq_conversation_normal,
+                    R.drawable.ic_hash_fill,
+                    R.drawable.ic_qq_contact_normal,
+                    R.drawable.ic_qq_now_normal,
             });
 
     /**
-     * YouTube（官方包 res/drawable-xxhdpi/ic_tab_*）：
-     * 首页（房子）/ Shorts（闪电）/ 中间＋（原生是九宫格底，图标自己画）/ 订阅（方框+播放三角）/ 我（人像）。
-     * 原生这四颗只有一套图形（选中只换颜色），所以两套用同一张 —— 形状本来就是同一个。
+     * 小红书（官方包 res/d/index_new_*，normal / selected）：
+     * 首页（房子）/ 市集（遮阳篷商店）/ 中间＋ / 消息（铃铛）/ 我（人像）。
      */
-    private static final Set YT = new Set(
+    private static final Set XHS = new Set(
             new int[]{
-                    R.drawable.ic_yt_home_line,
-                    R.drawable.ic_yt_shorts_line,
-                    0,
-                    R.drawable.ic_yt_subs_line,
-                    R.drawable.ic_yt_me_line,
+                    R.drawable.ic_xhs_home_normal,
+                    R.drawable.ic_xhs_store_normal,
+                    R.drawable.ic_xhs_post,
+                    R.drawable.ic_xhs_msg_normal,
+                    R.drawable.ic_xhs_me_normal,
             },
             new int[]{
-                    R.drawable.ic_yt_home_fill,
-                    R.drawable.ic_yt_shorts_fill,
-                    0,
-                    R.drawable.ic_yt_subs_fill,
-                    R.drawable.ic_yt_me_fill,
+                    R.drawable.ic_xhs_home_selected,
+                    R.drawable.ic_xhs_store_selected,
+                    R.drawable.ic_xhs_post,
+                    R.drawable.ic_xhs_msg_selected,
+                    R.drawable.ic_xhs_me_selected,
+            });
+
+    /** YouTube：首页 / Shorts / ＋ / 订阅 / 我的。 */
+    private static final Set YT = new Set(
+            new int[]{
+                    R.drawable.ic_home_line,
+                    R.drawable.ic_shorts_line,
+                    R.drawable.ic_plus_line,
+                    R.drawable.ic_subs_line,
+                    R.drawable.ic_person_line,
+            },
+            new int[]{
+                    R.drawable.ic_home_fill,
+                    R.drawable.ic_shorts_fill,
+                    R.drawable.ic_plus_fill,
+                    R.drawable.ic_subs_fill,
+                    R.drawable.ic_person_fill,
+            });
+
+    /** 淘宝：首页 / 视频 / 消息 / 购物车 / 我的淘宝。 */
+    private static final Set TB = new Set(
+            new int[]{
+                    R.drawable.ic_home_line,
+                    R.drawable.ic_play_line,
+                    R.drawable.ic_chat_dots_line,
+                    R.drawable.ic_cart_line,
+                    R.drawable.ic_smile_line,
+            },
+            new int[]{
+                    R.drawable.ic_home_fill,
+                    R.drawable.ic_play_fill,
+                    R.drawable.ic_chat_dots_fill,
+                    R.drawable.ic_cart_fill,
+                    R.drawable.ic_smile_fill,
+            });
+
+    /**
+     * 拼多多：首页 / 多多视频 / 点我领券 / 聊天 / 个人中心。
+     * 首页、聊天、个人中心是官方包里那颗（res/x/bu* 一组，normal / selected 各一份）；
+     * 多多视频与领券在包里是服务端下发的贴图，按底栏实拍重绘成同一套规范。
+     */
+    private static final Set PDD = new Set(
+            new int[]{
+                    R.drawable.ic_pdd_home_line,
+                    R.drawable.ic_tvplay_line,
+                    R.drawable.ic_ticket_line,
+                    R.drawable.ic_pdd_chat_line,
+                    R.drawable.ic_pdd_mine_line,
+            },
+            new int[]{
+                    R.drawable.ic_pdd_home_fill,
+                    R.drawable.ic_tvplay_fill,
+                    R.drawable.ic_ticket_fill,
+                    R.drawable.ic_pdd_chat_fill,
+                    R.drawable.ic_pdd_mine_fill,
+            });
+
+    /**
+     * 得物：得物 / 购买（购物袋）/ 探索（星球）/ 我（幽灵）。
+     * 第一格是官方包里那颗字标（res/l/fv），其余三颗包里只有动态皮肤位图、
+     * 没有可对应的静态资源，按底栏实拍重绘成同一套规范（线框 / 实心两条独立路径）。
+     */
+    private static final Set DW = new Set(
+            new int[]{
+                    R.drawable.ic_dew_logo_line,
+                    R.drawable.ic_bag_line,
+                    R.drawable.ic_planet_line,
+                    R.drawable.ic_ghost_line,
+            },
+            new int[]{
+                    R.drawable.ic_dew_logo_line,
+                    R.drawable.ic_bag_fill,
+                    R.drawable.ic_planet_fill,
+                    R.drawable.ic_ghost_fill,
             });
 
     /** 这个宿主有没有内建的原生图标资源。 */
@@ -152,22 +213,29 @@ final class NativeAssets {
     private static int slotFor(String pkg, int count, int index) {
         int[] map;
         if (Hosts.XHS.equals(pkg)) {
-            // 用户口径（0.1.30）：小红书底栏是 首页 / 市集 / ＋ / 消息 / 我。
+            // 首页 / 市集 / ＋ / 消息 / 我
             if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
             else if (count == 4) map = new int[]{0, 1, 3, 4};
-            else map = new int[]{0, 3, 4};
+            else if (count == 3) map = new int[]{0, 3, 4};
+            else return index < 5 ? index : -1;
         } else if (Hosts.QQ.equals(pkg)) {
-            // 用户口径（0.1.30）：QQ 底栏是 消息 / 频道 / 联系人 / 动态 四格。
-            // 内置顺序是 msg / contact / see / now / me，
-            // 所以「频道」取 see（菱形眼睛那颗内容类图标）、「动态」取 now（圆环点阵）。
-            if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
-            else if (count == 4) map = new int[]{0, 2, 1, 3};
-            else map = new int[]{0, 1, 3};
+            // 消息 / 频道 / 联系人 / 动态（四格）；五格时才补进「我」
+            if (count >= 5) map = new int[]{0, 1, 2, 3, 2};
+            else if (count == 4) map = new int[]{0, 1, 2, 3};
+            else if (count == 3) map = new int[]{0, 2, 3};
+            else return index < 4 ? index : -1;
         } else if (Hosts.YT.equals(pkg)) {
-            // 中间那颗＋原生不是 drawable（是 Compose 画的），这里留空。
-            if (count >= 5) map = new int[]{0, 1, -1, 3, 4};
+            if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
             else if (count == 4) map = new int[]{0, 1, 3, 4};
             else map = new int[]{0, 3, 4};
+        } else if (Hosts.TAOBAO.equals(pkg) || Hosts.PDD.equals(pkg)) {
+            if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
+            else if (count == 4) map = new int[]{0, 1, 2, 4};
+            else map = new int[]{0, 2, 4};
+        } else if (Hosts.DEWU.equals(pkg)) {
+            if (count >= 4) map = new int[]{0, 1, 2, 3};
+            else if (count == 3) map = new int[]{0, 2, 3};
+            else map = new int[]{0, 2};
         } else {
             // 微信：四格一一对应
             map = new int[]{0, 1, 2, 3};
@@ -196,9 +264,11 @@ final class NativeAssets {
     // ------------------------------------------------------------------ 渲染
 
     private static synchronized Bitmap render(int id, float density) {
-        int px = (int) (24 * Math.max(3f, density * 2f));
-        if (px < 96) px = 96;
-        if (px > 256) px = 256;
+        // 24dp 在 3x 屏是 72px，以前封顶 96px 再加 polish 缩放，24dp 上就是糊的。
+        // 现在按 4x 起步（96px）并放到 384px：玻璃层怎么放大都够用。
+        int px = (int) (24 * Math.max(4f, density * 2.4f));
+        if (px < 144) px = 144;
+        if (px > 384) px = 384;
         if (px != cachePx) {
             CACHE.clear();
             cachePx = px;
@@ -227,10 +297,9 @@ final class NativeAssets {
             // 矢量的 viewport 已经是设计好的 24dp 比例，直接铺满 —— 留白与原生一致。
             d.setBounds(0, 0, px, px);
             d.draw(c);
-            // 和取形那条路走同一套后处理：按墨迹裁齐 + 统一留白，
-            // 这样矢量图标和位图图标摆在一排时大小一致。
-            Bitmap polished = NativeIcons.polish(out);
-            return polished != null ? polished : out;
+            // 0.1.32：矢量不再 polish。裁齐 + 补 88% 方块会让图标先缩一次，
+            // 玻璃层再放大回去，边上就带一圈灰（「图标模糊」就是这么来的）。
+            return out;
         } catch (Throwable t) {
             Glass.warnOnce("native-asset-" + id, "内建图标渲染失败: " + t);
             return null;

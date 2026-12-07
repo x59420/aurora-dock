@@ -7883,8 +7883,19 @@ final class GlassDockController {
     private static void tapTabRobust(final Holder h, final View tab, final int want,
                                      final int attempt) {
         if (h == null || tab == null || !h.live || h.bar == null) return;
+        // 0.1.32：小红书 / YouTube / 拼多多 中间那颗是**弹出型**按钮（发布面板、创建、
+        // 领券页），点了不切 tab，选中态也不变。以前「没切过去 → 300ms 后再点一次」
+        // 正好把刚弹出来的面板又点掉了 —— 用户看到的就是「中间那颗按钮没反应」。
+        // 这一格只认第一次点击，之后一律不补。必须在 try 外面取，下面的延时 Runnable 要用。
+        final boolean popSlot = isPopupSlot(pkgOfView(h.bar), want);
         try {
             String hostPkg = pkgOfView(h.bar);
+            if (attempt == 0 && popSlot) {
+                // 先按坐标找真正接住这一下的那个 view（弹出键常浮在格子上，不是格子本身），
+                // 找到就直接点它；找不到再走原来的格子触摸。
+                if (!tapDeepestAt(h.bar, tab)) tapCenterIn2(tab, h.bar);
+                return;
+            }
             if (attempt == 0 && Hosts.clickFirst(hostPkg)) {
                 // YouTube：PivotBar 的点击挂在容器上，先送假触摸会被它当成滑动手势的起点，
                 // 第一下不切页，要等 300ms 的补点才动 —— 用户感觉就是「点 tab 有延迟」。
@@ -7906,6 +7917,9 @@ final class GlassDockController {
             @Override
             public void run() {
                 if (!h.live) return;
+                // 弹出型中间格（小红书发布 / YouTube 创建 / 拼多多领券）一律不补点：
+                // 它们本来就不切 tab，补那一下只会把刚弹出来的面板点掉。
+                if (popSlot) return;
                 // 已经弹出面板 / 对话框了就不用补点。
                 // 小红书中间那颗「＋」弹的是发布面板、根本不切 tab，选中态一直是原来那一格 ——
                 // 以前会被判成「没点中」再补一下，刚弹出来的面板当场被点掉，
@@ -7917,6 +7931,73 @@ final class GlassDockController {
                 tapTabRobust(h, tab, want, attempt + 1);
             }
         }, attempt == 0 ? 300L : 420L);
+    }
+
+    /**
+     * 这一格是不是「弹出型」的中间按钮（点了不切 tab，而是弹一个面板）。
+     *
+     * 这三家的中间格都是这样：小红书＝发布、YouTube＝创建、拼多多＝点我领券。
+     * 弹出型格子的补点逻辑必须关掉，否则面板刚起来就被补的那一下点没了。
+     */
+    private static boolean isPopupSlot(String pkg, int index) {
+        if (pkg == null) return false;
+        if (Hosts.XHS.equals(pkg) || Hosts.YT.equals(pkg) || Hosts.PDD.equals(pkg)) return index == 2;
+        return false;
+    }
+
+    /**
+     * 按坐标把这一下送到**真正接住它的那个 view**。
+     *
+     * 弹出键（小红书的红圆＋、YouTube 的＋、拼多多的领券）是浮在格子上面的一层，
+     * 有的还不在底栏的格子列表里。以前一律对「格子中心」发触摸，格子中心未必落在
+     * 那颗按钮上（按钮可能偏上、偏小），点了就没反应。
+     *
+     * @return false = 没找到合适的落点，调用方自己兜底
+     */
+    private static boolean tapDeepestAt(View bar, View tab) {
+        try {
+            if (!(bar instanceof ViewGroup) || tab == null) return false;
+            int[] tl = new int[2];
+            tab.getLocationInWindow(tl);
+            float x = tl[0] + tab.getWidth() / 2f;
+            float y = tl[1] + tab.getHeight() / 2f;
+            View hit = deepestAt((ViewGroup) bar, x, y, 0);
+            if (hit == null) return false;
+            // 往上找第一个能接点击的（很多宿主把点击挂在容器的 OnClickListener 上）。
+            View clickable = hit;
+            while (clickable != null && !clickable.isClickable() && clickable != bar) {
+                android.view.ViewParent p = clickable.getParent();
+                clickable = (p instanceof View) ? (View) p : null;
+            }
+            if (clickable == null) clickable = hit;
+            if (clickable == bar) return false;
+            clickable.performClick();
+            return true;
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-tap-deep", "Dock:定位点击失败 " + t);
+            return false;
+        }
+    }
+
+    /** 在 root 这棵树里找屏幕上包含 (x,y) 的最深的那一层 view。 */
+    private static View deepestAt(ViewGroup root, float x, float y, int depth) {
+        if (depth > 24) return null;
+        try {
+            for (int i = root.getChildCount() - 1; i >= 0; i--) {
+                View c = root.getChildAt(i);
+                if (c.getVisibility() != View.VISIBLE || c.getAlpha() <= 0.02f) continue;
+                int[] l = new int[2];
+                c.getLocationInWindow(l);
+                if (x < l[0] || y < l[1] || x > l[0] + c.getWidth() || y > l[1] + c.getHeight()) continue;
+                if (c instanceof ViewGroup) {
+                    View deep = deepestAt((ViewGroup) c, x, y, depth + 1);
+                    if (deep != null) return deep;
+                }
+                return c;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     /** 把 DOWN / UP 拆到两帧去送：同一帧连发的触摸不少宿主直接忽略。 */

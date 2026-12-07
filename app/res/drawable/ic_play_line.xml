@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aurora Dock 内置底栏图标：play_line（线框） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M4.6,6.6 A2.2,2.2 0 0 1 6.8,4.4 H17.2 A2.2,2.2 0 0 1 19.4,6.6 V17.4 A2.2,2.2 0 0 1 17.2,19.6 H6.8 A2.2,2.2 0 0 1 4.6,17.4 Z M10.2,8.6 V15.4 L15.6,12 Z" />
+</vector>

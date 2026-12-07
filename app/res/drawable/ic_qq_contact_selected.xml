@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aurora Dock 内置底栏图标：形状取自官方安装包资源（矢量重建，非截图抠图）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M9.97,1.00 L6.21,2.45 L3.03,5.34 L1.00,9.68 L1.00,14.32 L2.74,18.37 L6.50,21.84 L9.68,23.00 L14.32,23.00 L18.37,21.26 L21.84,17.50 L23.00,14.32 L23.00,9.68 L21.84,6.50 L18.37,2.74 L15.47,1.29 Z M8.82,3.61 L10.26,3.61 L10.55,4.76 L13.74,5.05 L16.05,7.66 L16.34,11.42 L14.03,14.89 L14.03,15.76 L17.50,17.21 L18.08,18.37 L15.18,20.39 L10.26,20.68 L7.37,19.53 L6.21,18.37 L6.79,17.21 L10.26,15.76 L10.26,14.89 L7.66,10.84 L8.24,9.68 L8.24,7.37 L7.37,4.47 Z" />
+</vector>

@@ -1,6 +1,6 @@
 name=Aurora Dock
-version=0.1.31
-versionCode=31
+version=0.1.32
+versionCode=32
 author=x59420
 description=液态玻璃 Dock：微信 / QQ / YouTube / 小红书 / 淘宝 / 拼多多 / 得物。图标形状取自各家官方安装包（线框 + 实心两套原图）。
 minApiVersion=82

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aurora Dock 内置底栏图标：home_fill（实心） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M12,2.9 L2.7,10.9 L4.4,12.9 L5.3,12.1 L5.3,20.6 L10.1,20.6 L10.1,15.2 L13.9,15.2 L13.9,20.6 L18.7,20.6 L18.7,12.1 L19.6,12.9 L21.3,10.9 Z" />
+</vector>
