@@ -1908,7 +1908,8 @@ final class WxDockController {
                 Bitmap[] icons = new Bitmap[count];
                 for (int i = 0; i < count; i++) {
                     labels[i] = showLabels ? WxTabBar.defaultLabel(i) : "";
-                    icons[i] = WxIcons.of(i, density);
+                    // 格子还没认出来：没有原生图标可取，留空（不画线稿）。
+                    icons[i] = null;
                 }
                 iso.setTabs(labels, icons, 0);
                 return;
@@ -1923,8 +1924,10 @@ final class WxDockController {
                 // 0.1.20：用户要求「dock 图标改为原生图标」—— 先取微信那一格自己的图标，
                 // 取不到（还没布局 / 那一格没有 ImageView）才退回我们画的线稿。
                 // 颜色仍由玻璃层统一着色（选中那颗强调色），所以选中态不受影响。
+                // 只要原生图标：先取那一格的 drawable，取不到就把这一格自己画出来
+                // （只取上半部分），保证一定有原生图标，绝不用线稿顶替。
                 Bitmap mine = WxTabBar.drawableToBitmap(WxTabBar.findIcon(item, 0, 6));
-                if (mine == null) mine = WxIcons.of(WxIcons.kindOf(label, i), density);
+                if (mine == null) mine = GlassDockController.iconByDrawingCell(item);
                 icons[i] = mine;
             }
             int selected = WxTabBar.selectedIndex(items);

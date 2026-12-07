@@ -6815,8 +6815,20 @@ final class GlassDockController {
                     for (int i = 0; i < shown; i++) labels[i] = showLabels ? fallbackLabel(i) : "";
                 }
             }
+            // 有格子的原生图标还没取到时，隔几轮再试（宿主布局完成后就能取到）。
+            // 没这条的话签名不变就再也不重取，那一格会一直是空的。
+            boolean missingIcon = false;
+            if (h.icons != null) {
+                for (int i = 0; i < h.icons.length; i++) {
+                    if (h.icons[i] == null) {
+                        missingIcon = true;
+                        break;
+                    }
+                }
+            }
             boolean needIcons = h.icons == null || sig != h.tabsSig
-                    || (!h.virtual && h.icons.length != shown);
+                    || (!h.virtual && h.icons.length != shown)
+                    || (missingIcon && h.tick % 3 == 0);
             if (needIcons) {
                 if (h.virtual) {
                     h.icons = new Bitmap[0];
@@ -6825,18 +6837,16 @@ final class GlassDockController {
                     Bitmap[] icons = new Bitmap[shown];
                     for (int i = 0; i < shown; i++) {
                         int nativeIdx = h.tabMap[i];
-                        String nm = shownNames[i];
-                        // 0.1.20：优先取宿主自己那一格的图标（形状和原生完全一致），
-                        // 只有取不到（格子还没布局 / 图标是自绘 View）才退回我们画的线稿。
+                        // 用户明确：**只要原生图标，不要线稿代替**。
+                        // 所以这里只取宿主格子自己的图标；取不到就留 null —— 渲染层对 null
+                        // 的处理是不画图标（只留文字），绝不换成我们画的那套线稿。
                         Bitmap mine = null;
                         if (real && nativeIdx >= 0 && nativeIdx < h.tabs.size()) {
                             mine = bitmapOf(h.tabs.get(nativeIdx));
-                        }
-                        if (mine == null) {
-                            // 原生取不到（格子里是自绘 View / 还没布局）：按语义线稿兜底，
-                            // 总比留一个空格子强。DockIcons 认不出这个名字时自己会返回 null，
-                            // 那时渲染层还有它自己的兜底图标。
-                            mine = DockIcons.of(nm, nativeIdx, d2);
+                            if (mine == null) {
+                                // 布局还没完成的那一两轮：换成从 drawable 直接取（不依赖宽高）。
+                                mine = iconFromCell(h.tabs.get(nativeIdx));
+                            }
                         }
                         icons[i] = mine;
                     }
@@ -7166,20 +7176,19 @@ final class GlassDockController {
 
     private static Bitmap bitmapOf(View v) {
         try {
+            // ① 先按 drawable 取：ImageView 的图标、TextView 的 compound drawable（有些宿主的
+            //    底栏格子就是「TextView + 上下 drawable」）。这条路不依赖布局尺寸，
+            //    挂上那一两轮也能拿到真图标。
+            android.graphics.drawable.Drawable d = findDrawable(v);
+            if (d != null) {
+                Bitmap db = drawableBitmap(d);
+                if (db != null && hasInk(db)) return db;
+            }
             View icon = findIcon(v);
             // 有些宿主的底栏图标不是 ImageView（自绘 View / 复用容器），以前直接当成
             // 「取不到」退回线稿 —— 用户看到的就是「图标还是没换成原生」。
             if (icon == null) icon = findIconByShape(v);
             if (icon == null) return null;
-            // ① 直接取 drawable：布局还没完成（getWidth()==0）时 drawable 已经有内容了，
-            //    以前只走 draw()，那一轮拿不到图标，格子就退回线稿 —— 用户看到的就是
-            //    「图标和原生不一样」。
-            if (icon instanceof android.widget.ImageView) {
-                android.graphics.drawable.Drawable d =
-                        ((android.widget.ImageView) icon).getDrawable();
-                Bitmap db = drawableBitmap(d);
-                if (db != null && hasInk(db)) return db;
-            }
             // ② 自绘图标（不是 ImageView、或者 drawable 是空的自定义画法）：让它自己画一遍。
             int w = icon.getWidth();
             int h = icon.getHeight();
@@ -7195,11 +7204,148 @@ final class GlassDockController {
             Canvas c = new Canvas(b);
             c.scale(scale, scale);
             icon.draw(c);
-            // 画出来是张全透明的空图（认错节点 / 还没画）—— 当没拿到，别拿它顶替原生图标。
-            return hasInk(b) ? b : null;
+            // 画出来是张全透明的空图（认错节点 / 还没画）—— 继续下一层兜底。
+            if (hasInk(b)) return b;
+        } catch (Throwable ignored) {
+        }
+        // ③ 最后一层：直接把这一格自己画出来，只取上半部分（图标在上、文字在下）。
+        //    这条路不依赖 ImageView / drawable / 类名，宿主怎么画都能拿到原样图标。
+        return iconByDrawingCell(v);
+    }
+
+    /**
+     * 把这一格「画」成图标位图：画布只取格子上方 68% 高度，下部的文字自然被裁掉。
+     *
+     * 三条好处：不依赖 ImageView、不依赖 drawable、不依赖任何宿主类名；
+     * 自绘图标（QQ TabDragAnimationView、各家 Canvas 图标）也能拿到。
+     * 画完还把四角的底色抠成透明，免得带出一块方背景。
+     */
+    static Bitmap iconByDrawingCell(View cell) {
+        if (cell == null) return null;
+        try {
+            int w = cell.getWidth();
+            int h = cell.getHeight();
+            if (w <= 0 || h <= 0) return null;
+            if (w > 1024 || h > 1024) return null;
+            float scale = Math.min(1f, 128f / Math.max(w, h));
+            int bw = Math.max(1, (int) (w * scale));
+            int bh = Math.max(1, (int) (h * scale));
+            int iconH = Math.max(1, (int) (bh * 0.68f));
+            Bitmap b = Bitmap.createBitmap(bw, iconH, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            c.scale(scale, scale);
+            // 格子自己被父层 alpha 遮住时，直接 draw 不受影响（View.draw 只应用自身 alpha）。
+            cell.draw(c);
+            stripCellBackground(b);
+            Bitmap trimmed = trimTransparent(b);
+            return (trimmed != null && hasInk(trimmed)) ? trimmed : null;
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** 把和四角同色的像素抠成透明（宿主给格子铺了一层纯色底时用）。 */
+    private static void stripCellBackground(Bitmap b) {
+        try {
+            int w = b.getWidth();
+            int h = b.getHeight();
+            if (w < 4 || h < 4) return;
+            int c00 = b.getPixel(0, 0);
+            int c10 = b.getPixel(w - 1, 0);
+            int c01 = b.getPixel(0, h - 1);
+            int c11 = b.getPixel(w - 1, h - 1);
+            if (android.graphics.Color.alpha(c00) < 200) return; // 本来就是透明底
+            if (!near(c00, c10) || !near(c00, c01) || !near(c00, c11)) return;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    if (near(b.getPixel(x, y), c00)) b.setPixel(x, y, 0);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean near(int a, int b) {
+        return Math.abs(((a >> 16) & 0xFF) - ((b >> 16) & 0xFF)) < 18
+                && Math.abs(((a >> 8) & 0xFF) - ((b >> 8) & 0xFF)) < 18
+                && Math.abs((a & 0xFF) - (b & 0xFF)) < 18;
+    }
+
+    /** 裁掉四周的透明空白，图标本身铺满。 */
+    private static Bitmap trimTransparent(Bitmap b) {
+        if (b == null) return null;
+        try {
+            int w = b.getWidth();
+            int h = b.getHeight();
+            int left = w, top = h, right = -1, bottom = -1;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    if (android.graphics.Color.alpha(b.getPixel(x, y)) > 24) {
+                        if (x < left) left = x;
+                        if (x > right) right = x;
+                        if (y < top) top = y;
+                        if (y > bottom) bottom = y;
+                    }
+                }
+            }
+            if (right < 0 || bottom < 0) return null;
+            int cw = right - left + 1;
+            int ch = bottom - top + 1;
+            if (cw == w && ch == h) return b;
+            return Bitmap.createBitmap(b, left, top, cw, ch);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * 从这一格里找原生图标 drawable。
+     *
+     * 覆盖三种写法：ImageView 的 src、TextView 的 compound drawable（上下左右）、
+     * CompoundButton 的 button。都找不到才轮到「按几何找一块自己画的」。
+     */
+    private static android.graphics.drawable.Drawable findDrawable(View v) {
+        if (v == null) return null;
+        try {
+            if (v instanceof android.widget.ImageView) {
+                android.graphics.drawable.Drawable d =
+                        ((android.widget.ImageView) v).getDrawable();
+                if (d != null) return d;
+            }
+            if (v instanceof android.widget.CompoundButton) {
+                android.graphics.drawable.Drawable d =
+                        ((android.widget.CompoundButton) v).getButtonDrawable();
+                if (d != null) return d;
+            }
+            if (v instanceof android.widget.TextView) {
+                android.widget.TextView t = (android.widget.TextView) v;
+                android.graphics.drawable.Drawable[] ds = t.getCompoundDrawables();
+                for (int i = 0; ds != null && i < ds.length; i++) {
+                    if (ds[i] != null) return ds[i];
+                }
+                android.graphics.drawable.Drawable[] dr = t.getCompoundDrawablesRelative();
+                for (int i = 0; dr != null && i < dr.length; i++) {
+                    if (dr[i] != null) return dr[i];
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    android.graphics.drawable.Drawable d = findDrawable(g.getChildAt(i));
+                    if (d != null) return d;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** 只要 drawable，不要自己画的：给「布局还没完成」那一两轮用的第二次机会。 */
+    private static Bitmap iconFromCell(View cell) {
+        android.graphics.drawable.Drawable d = findDrawable(cell);
+        if (d == null) return null;
+        Bitmap b = drawableBitmap(d);
+        return (b != null && hasInk(b)) ? b : null;
     }
 
     /**

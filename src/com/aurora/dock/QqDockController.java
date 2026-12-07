@@ -3136,16 +3136,10 @@ final class QqDockController {
                 float d = act.getResources().getDisplayMetrics().density;
                 Bitmap[] icons = new Bitmap[count];
                 for (int i = 0; i < count; i++) {
-                    // 0.1.20：用户要求「dock 图标改为原生图标」—— 直接取那一格的原生图标，
-                    // 形状和 QQ 底栏一模一样；取不到才按名字认语义画线稿兜底。
+                    // 只要原生图标：直接取那一格自己的（QQ 是自绘的 TabDragAnimationView，
+                    // 走形状兜底也能取到）。取不到就留空，不再用线稿顶替。
                     Bitmap mine = null;
                     if (real && i < h.tabs.size()) mine = bitmapOf(h.tabs.get(i));
-                    if (mine == null) {
-                        String name = real ? names[i]
-                                : FALLBACK_LABELS[Math.min(i, FALLBACK_LABELS.length - 1)];
-                        int kind = QqIcons.kindOf(name, i);
-                        mine = QqIcons.of(kind, d);
-                    }
                     icons[i] = mine;
                 }
                 h.icons = icons;
@@ -3283,38 +3277,39 @@ final class QqDockController {
 
     private static Bitmap bitmapOf(View v) {
         try {
-            View icon = findIcon(v);
-            if (icon == null) return null;
-            // 先直接取 drawable：布局还没完成（getWidth()==0）时 drawable 已经有内容，
-            // 以前那一轮拿不到就退回线稿 —— 用户看到的就是「图标和原生不一样」。
-            if (icon instanceof android.widget.ImageView) {
-                android.graphics.drawable.Drawable d =
-                        ((android.widget.ImageView) icon).getDrawable();
-                if (d != null) {
-                    int dw = d.getIntrinsicWidth();
-                    int dh = d.getIntrinsicHeight();
-                    if (dw > 0 && dh > 0) {
-                        float ds = Math.min(1f, 128f / Math.max(dw, dh));
-                        int bw = Math.max(1, (int) (dw * ds));
-                        int bh = Math.max(1, (int) (dh * ds));
-                        Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-                        Canvas c = new Canvas(b);
-                        d.setBounds(0, 0, bw, bh);
-                        d.draw(c);
-                        return hasInk(b) ? b : null;
-                    }
+            // ① drawable 通道：ImageView 的 src、TextView 的 compound drawable。
+            android.graphics.drawable.Drawable d = drawableOf(v);
+            if (d != null) {
+                int dw = d.getIntrinsicWidth();
+                int dh = d.getIntrinsicHeight();
+                if (dw > 0 && dh > 0) {
+                    float ds = Math.min(1f, 128f / Math.max(dw, dh));
+                    int bw = Math.max(1, (int) (dw * ds));
+                    int bh = Math.max(1, (int) (dh * ds));
+                    Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                    Canvas c = new Canvas(b);
+                    d.setBounds(0, 0, bw, bh);
+                    d.draw(c);
+                    if (hasInk(b)) return b;
                 }
             }
+            View icon = findIcon(v);
+            // QQ 底栏的图标是自绘的 TabDragAnimationView（不是 ImageView），
+            // 找不到 ImageView 时按几何找「最像图标的那一块」再让它自己画。
+            if (icon == null) icon = findIconByShape(v);
+            if (icon == null) return null;
             if (icon.getWidth() <= 0 || icon.getHeight() <= 0) return null;
             Bitmap b = Bitmap.createBitmap(icon.getWidth(), icon.getHeight(),
                     Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
             icon.draw(c);
-            // 画出来是全透明 = 没画东西，不能当图标用（否则格子会变成一片空白）。
-            return hasInk(b) ? b : null;
-        } catch (Throwable t) {
-            return null;
+            // 画出来是全透明 = 没画东西，继续下一层兜底。
+            if (hasInk(b)) return b;
+        } catch (Throwable ignored) {
         }
+        // 最后一层：把这一格自己画出来（只取上半部分）。QQ 的图标是自绘的，
+        // 这条路不依赖 ImageView / drawable，能保证一定拿到原样图标。
+        return GlassDockController.iconByDrawingCell(v);
     }
 
     /** 位图里有没有像素（全透明 = 没画东西）。 */
@@ -3333,6 +3328,85 @@ final class QqDockController {
         } catch (Throwable ignored) {
         }
         return false;
+    }
+
+    /** 从这一格里找原生图标 drawable（ImageView 的 src / TextView 的 compound drawable）。 */
+    private static android.graphics.drawable.Drawable drawableOf(View v) {
+        if (v == null) return null;
+        try {
+            if (v instanceof android.widget.ImageView) {
+                android.graphics.drawable.Drawable d =
+                        ((android.widget.ImageView) v).getDrawable();
+                if (d != null) return d;
+            }
+            if (v instanceof android.widget.TextView) {
+                android.widget.TextView t = (android.widget.TextView) v;
+                android.graphics.drawable.Drawable[] ds = t.getCompoundDrawables();
+                for (int i = 0; ds != null && i < ds.length; i++) {
+                    if (ds[i] != null) return ds[i];
+                }
+                android.graphics.drawable.Drawable[] dr = t.getCompoundDrawablesRelative();
+                for (int i = 0; dr != null && i < dr.length; i++) {
+                    if (dr[i] != null) return dr[i];
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    android.graphics.drawable.Drawable d = drawableOf(g.getChildAt(i));
+                    if (d != null) return d;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** 格子里没有 ImageView 时，按几何找「像图标」的那一块（不碰文字、比格子小、偏上）。 */
+    private static View findIconByShape(View cell) {
+        try {
+            if (!(cell instanceof ViewGroup)) return null;
+            int cw = cell.getWidth();
+            int ch = cell.getHeight();
+            if (cw <= 0 || ch <= 0) return null;
+            int[] cl = new int[2];
+            cell.getLocationInWindow(cl);
+            View best = null;
+            float bestScore = -1f;
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(cell);
+            int budget = 60;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                if (v != cell && v.getVisibility() == View.VISIBLE
+                        && !(v instanceof android.widget.TextView)) {
+                    int w = v.getWidth();
+                    int h = v.getHeight();
+                    if (w > 0 && h > 0 && w <= cw * 0.85f && h <= ch * 0.75f) {
+                        float ratio = (float) w / (float) h;
+                        if (ratio > 0.55f && ratio < 1.8f) {
+                            int[] vl = new int[2];
+                            v.getLocationInWindow(vl);
+                            float top = (vl[1] - cl[1]) / (float) ch;
+                            float score = (1f - Math.abs(ratio - 1f)) * 0.6f
+                                    + (1f - Math.min(1f, Math.max(0f, top))) * 0.4f;
+                            if (score > bestScore) {
+                                bestScore = score;
+                                best = v;
+                            }
+                        }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+            return best;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private static View findIcon(View v) {

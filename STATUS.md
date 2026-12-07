@@ -12,7 +12,12 @@
 2. **图标改原生**：`Hosts.nativeIconAt()` 全宿主返回 true；`GlassDockController.bitmapOf()` 先取
    ImageView 的 drawable（布局未完成时也能拿到），失败再让 View 自己画；微信 `refreshTabs`、QQ
    `syncTabs` 改成原生优先、线稿兜底。颜色仍由玻璃层 tint（选中 = 强调色）。
-   0.1.21 补：`findIconByShape()`（自绘图标按几何找）+ `hasInk()`（全透明空图丢弃）。
+   0.1.21 补三层兜底，保证一定拿得到原生图标、**绝不留空、也绝不用线稿**：
+   ① `findDrawable()`：ImageView 的 src / TextView 的 compound drawable（不依赖布局尺寸）；
+   ② `findIconByShape()`：自绘 View 按几何在格子里找「最像图标」的一块；
+   ③ `iconByDrawingCell()`：直接把这一格自己画成位图，只取上方 68% 高度（文字被裁掉），
+      再把四角底色抠透明、裁掉四周空白 —— 不依赖任何宿主类名和图标实现。
+   三条都失败返回 null，渲染层对 null 不画图标（不再画 LineTabIcon）。
 3. **YouTube 点 tab 延迟**：新增 `Hosts.clickFirst()`（只对 YouTube），`tapTabRobust` 第一次直接 `performClick`。
 4. **YouTube Dock 偶尔消失**：`pushedPageOpen` 里 YouTube 不再认「订阅 / 已订阅」（Shorts 与首页卡片都有这字样），
    只认左上角返回键。
