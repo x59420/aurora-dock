@@ -42,9 +42,8 @@ interface DockLayer {
     /**
      * 高亮（选中 / 拖动跟随）那一格的原生**实心**图标，以及是否要保留原色。
      *
-     * 用户要的观感只有一条：高亮格＝原生实心（着色），其余格＝原生线性。
-     * 图标两套都由 {@link NativeIcons} 从宿主那一格里取，这里只负责换着画。
-     * fills 可以是 null（这一家确实没有实心版），那就退回 icons 那一份。
+     * 高亮格＝实心版（着色），其余格＝线性版。两套都由 HostIcons 按宿主原生形状画，
+     * 这里只负责按当前高亮换着画。fills 可以是 null，那就退回 icons 那一份。
      */
     default void setTabFills(Bitmap[] fills, boolean[] keepColor) {
     }

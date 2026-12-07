@@ -398,8 +398,8 @@ class IsoOverlay private constructor(
     /**
      * 选中（高亮）那一格的原生实心图标。
      *
-     * 用户要的观感是一条：高亮格＝原生实心（着色），其余格＝原生线性。
-     * 两套都从宿主那一格里取（NativeIcons），这里只按当前高亮挑一份。
+     * 高亮格＝实心版（着色），其余格＝线性版。
+     * 两套都是模块自绘的（HostIcons 按宿主原生形状画），这里只按当前高亮挑一份。
      * 拖动时「当前高亮」跟着手指走，所以拖动中拎起来那一格也会自动变成实心。
      */
     fun setTabFills(fillArray: Array<Bitmap?>?, keepArray: BooleanArray?) {
