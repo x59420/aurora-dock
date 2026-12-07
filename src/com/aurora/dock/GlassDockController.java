@@ -7167,6 +7167,9 @@ final class GlassDockController {
     private static Bitmap bitmapOf(View v) {
         try {
             View icon = findIcon(v);
+            // 有些宿主的底栏图标不是 ImageView（自绘 View / 复用容器），以前直接当成
+            // 「取不到」退回线稿 —— 用户看到的就是「图标还是没换成原生」。
+            if (icon == null) icon = findIconByShape(v);
             if (icon == null) return null;
             // ① 直接取 drawable：布局还没完成（getWidth()==0）时 drawable 已经有内容了，
             //    以前只走 draw()，那一轮拿不到图标，格子就退回线稿 —— 用户看到的就是
@@ -7175,7 +7178,7 @@ final class GlassDockController {
                 android.graphics.drawable.Drawable d =
                         ((android.widget.ImageView) icon).getDrawable();
                 Bitmap db = drawableBitmap(d);
-                if (db != null) return db;
+                if (db != null && hasInk(db)) return db;
             }
             // ② 自绘图标（不是 ImageView、或者 drawable 是空的自定义画法）：让它自己画一遍。
             int w = icon.getWidth();
@@ -7192,10 +7195,83 @@ final class GlassDockController {
             Canvas c = new Canvas(b);
             c.scale(scale, scale);
             icon.draw(c);
-            return b;
+            // 画出来是张全透明的空图（认错节点 / 还没画）—— 当没拿到，别拿它顶替原生图标。
+            return hasInk(b) ? b : null;
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /**
+     * 格子里没有 ImageView 时，按几何找一个「像图标」的叶子 View。
+     *
+     * 判据很保守：不是文字、宽高比接近 1、比整个格子小一圈、位置偏上。
+     * 认错最多是抓到一个空白位图 —— 下面 {@link #hasInk} 会把它拦掉，退回线稿，
+     * 不会出现「图标变成一个黑方块」。
+     */
+    private static View findIconByShape(View cell) {
+        try {
+            if (!(cell instanceof ViewGroup)) return null;
+            int cw = cell.getWidth();
+            int ch = cell.getHeight();
+            if (cw <= 0 || ch <= 0) return null;
+            int[] cl = new int[2];
+            cell.getLocationInWindow(cl);
+            View best = null;
+            float bestScore = -1f;
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(cell);
+            int budget = 60;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                if (v != cell && v.getVisibility() == View.VISIBLE
+                        && !(v instanceof android.widget.TextView)) {
+                    int w = v.getWidth();
+                    int h = v.getHeight();
+                    if (w > 0 && h > 0 && w <= cw * 0.85f && h <= ch * 0.75f) {
+                        float ratio = (float) w / (float) h;
+                        if (ratio > 0.55f && ratio < 1.8f) {
+                            int[] vl = new int[2];
+                            v.getLocationInWindow(vl);
+                            float top = (vl[1] - cl[1]) / (float) ch;
+                            // 越方、越靠上越像图标
+                            float score = (1f - Math.abs(ratio - 1f)) * 0.6f
+                                    + (1f - Math.min(1f, Math.max(0f, top))) * 0.4f;
+                            if (score > bestScore) {
+                                bestScore = score;
+                                best = v;
+                            }
+                        }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+            return best;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 位图里有没有像素（全透明 = 没画东西，不能当图标用）。 */
+    private static boolean hasInk(Bitmap b) {
+        if (b == null || b.isRecycled()) return false;
+        try {
+            int w = b.getWidth();
+            int h = b.getHeight();
+            int stepX = Math.max(1, w / 12);
+            int stepY = Math.max(1, h / 12);
+            for (int y = 0; y < h; y += stepY) {
+                for (int x = 0; x < w; x += stepX) {
+                    if (android.graphics.Color.alpha(b.getPixel(x, y)) > 24) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     /**

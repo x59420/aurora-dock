@@ -3301,7 +3301,7 @@ final class QqDockController {
                         Canvas c = new Canvas(b);
                         d.setBounds(0, 0, bw, bh);
                         d.draw(c);
-                        return b;
+                        return hasInk(b) ? b : null;
                     }
                 }
             }
@@ -3310,11 +3310,29 @@ final class QqDockController {
                     Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
             icon.draw(c);
-            // 图标是 tint 过的，直接画可能全黑：按当前 alpha 判断一下，全透明就当没拿到。
-            return b;
+            // 画出来是全透明 = 没画东西，不能当图标用（否则格子会变成一片空白）。
+            return hasInk(b) ? b : null;
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** 位图里有没有像素（全透明 = 没画东西）。 */
+    private static boolean hasInk(Bitmap b) {
+        if (b == null || b.isRecycled()) return false;
+        try {
+            int w = b.getWidth();
+            int h = b.getHeight();
+            int stepX = Math.max(1, w / 12);
+            int stepY = Math.max(1, h / 12);
+            for (int y = 0; y < h; y += stepY) {
+                for (int x = 0; x < w; x += stepX) {
+                    if (android.graphics.Color.alpha(b.getPixel(x, y)) > 24) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static View findIcon(View v) {

@@ -1,10 +1,10 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.1.20（versionCode 21）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
+**0.1.21（versionCode 22）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
 本轮基线：线上 0.1.19。
 
-## 本轮（0.1.20）改了什么 —— 按用户报的九条
+## 本轮（0.1.21 / 0.1.20）改了什么 —— 按用户报的九条
 
 1. **删宿主**：抖音 / 快手 / 闲鱼 / Instagram / 百度贴吧。`Hosts.ALL` 只留七个，
    常量定义保留（各条判据里还有引用，删常量只会换来编译错误，从 ALL 里摘掉就够）。
@@ -12,6 +12,7 @@
 2. **图标改原生**：`Hosts.nativeIconAt()` 全宿主返回 true；`GlassDockController.bitmapOf()` 先取
    ImageView 的 drawable（布局未完成时也能拿到），失败再让 View 自己画；微信 `refreshTabs`、QQ
    `syncTabs` 改成原生优先、线稿兜底。颜色仍由玻璃层 tint（选中 = 强调色）。
+   0.1.21 补：`findIconByShape()`（自绘图标按几何找）+ `hasInk()`（全透明空图丢弃）。
 3. **YouTube 点 tab 延迟**：新增 `Hosts.clickFirst()`（只对 YouTube），`tapTabRobust` 第一次直接 `performClick`。
 4. **YouTube Dock 偶尔消失**：`pushedPageOpen` 里 YouTube 不再认「订阅 / 已订阅」（Shorts 与首页卡片都有这字样），
    只认左上角返回键。
