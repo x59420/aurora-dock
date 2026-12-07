@@ -106,6 +106,8 @@ final class QqDockController {
         long iconLastAt;
         /** 每格图标是在什么状态下取的：1 = 未选中（线框版，可长期用），0 = 选中（实心版，暂用）。 */
         int[] iconState;
+        /** 切完 tab 头 0.7 秒宿主还在换图标：这段窗口内抓到的一律只当临时用。 */
+        long iconSettleUntil;
 
         /** Activity 已经 pause（被别的窗口盖住 / 切后台）：轮询不许再把玻璃拉回来。 */
         boolean paused;
@@ -3145,6 +3147,7 @@ final class QqDockController {
             if (selected >= 0 && selected != h.iconSelIndex) {
                 h.iconSelIndex = selected;
                 h.iconRefreshUntil = nowMs + 2500L;
+                h.iconSettleUntil = nowMs + 700L;
             }
             boolean sigChanged = sig != h.tabsSig;
             boolean provisional = false;
@@ -3181,7 +3184,13 @@ final class QqDockController {
                         continue;
                     }
                     boolean sel = (i == selected) || isSelected(cell);
+                    boolean settled = nowMs >= h.iconSettleUntil;
                     if (prev != null && sel && !sigChanged) {
+                        icons[i] = prev;
+                        states[i] = 0;
+                        continue;
+                    }
+                    if (prev != null && !settled && (h.tick & 1) != 0) {
                         icons[i] = prev;
                         states[i] = 0;
                         continue;
@@ -3189,7 +3198,7 @@ final class QqDockController {
                     Bitmap mine = bitmapOf(cell);
                     if (mine != null) {
                         icons[i] = mine;
-                        states[i] = sel ? 0 : 1;
+                        states[i] = (sel || !settled) ? 0 : 1;
                     } else if (prev != null) {
                         icons[i] = prev;
                         states[i] = prevState;

@@ -129,6 +129,14 @@ final class GlassDockController {
         int iconSelIndex = -1;
         /** 这段时间内每轮都重取一次图标：抓宿主切完态之后换上的那套。 */
         long iconRefreshUntil;
+        /**
+         * 图标「稳定下来」的时刻。
+         *
+         * 刚切 tab 的头几百毫秒宿主还在换图标的过程中，这时候抓到的可能仍是上一态那一份
+         * （实心版）。这段窗口内抓到的一律只当临时垫用（state=0），过了再抓才算数 ——
+         * 否则会把实心版当成本格子的常驻图标，切走之后那一格永远是实心的。
+         */
+        long iconSettleUntil;
         Bitmap[] icons;
         /**
          * 每格图标是在什么状态下取的。
@@ -6818,7 +6826,8 @@ final class GlassDockController {
             // 这一段窗口内每轮重新取一次，把两套图标各自对应的那一套拿到手。
             if (shownSelected >= 0 && shownSelected != h.iconSelIndex) {
                 h.iconSelIndex = shownSelected;
-                h.iconRefreshUntil = SystemClock.uptimeMillis() + 900L;
+                h.iconRefreshUntil = SystemClock.uptimeMillis() + 2500L;
+                h.iconSettleUntil = SystemClock.uptimeMillis() + 700L;
             }
             if (shownSelected >= 0 && h.lastShownSelected >= 0
                     && shownSelected != h.lastShownSelected) {
@@ -6918,6 +6927,9 @@ final class GlassDockController {
                             // 那一格还是实心的 —— 用户报的「长按拖到别的格子，原来那格还是实心」
                             // 就是这个。所以只认「这一格没被选中时取的」那一份（state=1）。
                             boolean sel = (nativeIdx == selected) || isSelected(cell);
+                            // 刚切完 tab 的头 0.7 秒宿主还在换图标，这时候抓到的可能是实心版，
+                            // 只能当临时用；过了这一段再抓才算「线框版」。
+                            boolean settled = SystemClock.uptimeMillis() >= h.iconSettleUntil;
                             if (prev != null && prevState == 1) {
                                 // 已经有线框版：一直用，绝不再被实心版盖掉。
                                 icons[i] = prev;
@@ -6932,6 +6944,13 @@ final class GlassDockController {
                                 have++;
                                 continue;
                             }
+                            if (prev != null && !settled && h.tick % 2 != 0) {
+                                // 稳定窗口内、临时图标：隔一轮再抓一次，别每 200ms 重画五张图。
+                                icons[i] = prev;
+                                states[i] = 0;
+                                have++;
+                                continue;
+                            }
                             Bitmap mine = bitmapOf(cell);
                             if (mine == null) {
                                 // 布局还没完成的那一两轮：换成从 drawable 直接取（不依赖宽高）。
@@ -6939,8 +6958,8 @@ final class GlassDockController {
                             }
                             if (mine != null) {
                                 icons[i] = mine;
-                                states[i] = sel ? 0 : 1;
-                                if (sel) have++; else canon++;
+                                states[i] = (sel || !settled) ? 0 : 1;
+                                if (states[i] == 1) canon++; else have++;
                             } else if (prev != null) {
                                 icons[i] = prev;
                                 states[i] = prevState;
