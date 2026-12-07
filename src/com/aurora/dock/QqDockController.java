@@ -3136,14 +3136,16 @@ final class QqDockController {
                 float d = act.getResources().getDisplayMetrics().density;
                 Bitmap[] icons = new Bitmap[count];
                 for (int i = 0; i < count; i++) {
-                    // 图标按格子自己的名字认语义：QQ 的四个 tab 是 消息/频道/联系人/动态，
-                    // 死按下标画会把频道和联系人画反（上一版就是这么反的）。
-                    // 名字认不出来才退回这个版本的固定顺序。
-                    String name = real ? names[i]
-                            : FALLBACK_LABELS[Math.min(i, FALLBACK_LABELS.length - 1)];
-                    int kind = QqIcons.kindOf(name, i);
-                    Bitmap mine = QqIcons.of(kind, d);
-                    if (mine == null && real && i < h.tabs.size()) mine = bitmapOf(h.tabs.get(i));
+                    // 0.1.20：用户要求「dock 图标改为原生图标」—— 直接取那一格的原生图标，
+                    // 形状和 QQ 底栏一模一样；取不到才按名字认语义画线稿兜底。
+                    Bitmap mine = null;
+                    if (real && i < h.tabs.size()) mine = bitmapOf(h.tabs.get(i));
+                    if (mine == null) {
+                        String name = real ? names[i]
+                                : FALLBACK_LABELS[Math.min(i, FALLBACK_LABELS.length - 1)];
+                        int kind = QqIcons.kindOf(name, i);
+                        mine = QqIcons.of(kind, d);
+                    }
                     icons[i] = mine;
                 }
                 h.icons = icons;
@@ -3283,6 +3285,26 @@ final class QqDockController {
         try {
             View icon = findIcon(v);
             if (icon == null) return null;
+            // 先直接取 drawable：布局还没完成（getWidth()==0）时 drawable 已经有内容，
+            // 以前那一轮拿不到就退回线稿 —— 用户看到的就是「图标和原生不一样」。
+            if (icon instanceof android.widget.ImageView) {
+                android.graphics.drawable.Drawable d =
+                        ((android.widget.ImageView) icon).getDrawable();
+                if (d != null) {
+                    int dw = d.getIntrinsicWidth();
+                    int dh = d.getIntrinsicHeight();
+                    if (dw > 0 && dh > 0) {
+                        float ds = Math.min(1f, 128f / Math.max(dw, dh));
+                        int bw = Math.max(1, (int) (dw * ds));
+                        int bh = Math.max(1, (int) (dh * ds));
+                        Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                        Canvas c = new Canvas(b);
+                        d.setBounds(0, 0, bw, bh);
+                        d.draw(c);
+                        return b;
+                    }
+                }
+            }
             if (icon.getWidth() <= 0 || icon.getHeight() <= 0) return null;
             Bitmap b = Bitmap.createBitmap(icon.getWidth(), icon.getHeight(),
                     Bitmap.Config.ARGB_8888);

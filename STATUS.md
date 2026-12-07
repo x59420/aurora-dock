@@ -1,43 +1,36 @@
-## 本轮（0.1.18）改了什么 —— 按用户报的八条
-
-### 1. YouTube 进别人主页不收 / 回来后不出现 / 点评论闪退
-- `Hosts.ignoresBarVisibility` 加上 YT：PivotBar 在转场里会短暂 GONE，
-  日志里 12:17:09 收起 / 12:17:11 恢复 的来回就是这条。
-- 新增 `pushedPageOpen()` + `Hosts.backMeansPushed`（YT / 抖音 / 快手）：
-  顶部返回键（contentDescription 含 返回/back/up）或「订阅 / 已订阅 / Subscribe / 作品 / 私密」，
-  连续两轮就收；认到之后保持 25 秒，并且只有「内容区回到 goodPageKey 那一页」才提前放回。
-- `rememberGoodPage` 不再把二级页记成正常页（这是「回来不出现」的根）。
-- `bitmapOf` 加尺寸闸：>1024 直接放弃，大的缩到 128 —— 点评论那次闪退最可能是
-  认错节点后按整页尺寸建位图 OOM。
-
-### 2. Instagram 分享面板 / 两条杠 / 导航栏底色
-- `hasShareSheet` / `bottomSheetOpen` 加粘滞（`sheetHoldUntil`，2 秒）：滑动换节点不弹回。
-- 底部面板高度门槛 0.25 → 0.10（loose 宿主），Reels「更多」面板不再被过滤。
-- 弹层记账复位改成「这个弹层期间真的失焦过」才按焦点清；PopupWindow 不抢焦点，
-  以前每一轮都被清空。
-- `sweepNavStrip*` 不再跳过滚动容器里的条带层（只摘背景）。
-
-### 3. 贴吧原生＋
-- 可点判定 4 层 → 6 层祖先。
-- inlinePlus 宿主新增几何兜底（方块 / 居中 / 底栏带内 / 不可点也算）。
-- 内嵌＋块从 76%×60% 放大到 96%×94%，视觉上整格盖住。
-
-### 4/6/7. 小红书 / 闲鱼 / 快手 底色
-- `Hosts.forceBandClear` + `clearBandBgsUnder` 放宽：允许滚动容器里的条带层、
-  允许类名像内容控件、上下界放宽到 2.4 倍底栏高、底边贴到 band.bottom。
-- 没让位成功的宿主也跑这条清扫（以前只在 collapsed 分支跑）。
-
-### 5. 拼多多
-- 整屏视频：0.62/0.48 → 0.86/0.62，并要求 r.top<=0.25sh、r.bottom>=0.92sh。
-- 连续 2 轮才认，认到粘 2 秒（`videoHoldUntil`）。
-
-### 8. 抖音
-- 布局监听里的「聊天页快判」只给 `Hosts.isDedicated`（微信 / QQ）：
-  通用宿主上它每 60ms 跑一次，日志里那串「聊天页已铺开，当帧收 / 恢复显示」就是它。
-- `Hosts.splitLabels`：四格读出来是角标数字 / 空字时按 首页/朋友/消息/我 兜底。
-- 独立＋的「＋」笔画改成白色（以前跟底色同色，看着像空按钮）。
-
 # Aurora Dock 状态
+
+## 当前版本
+**0.1.20（versionCode 21）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
+本轮基线：线上 0.1.19。
+
+## 本轮（0.1.20）改了什么 —— 按用户报的九条
+
+1. **删宿主**：抖音 / 快手 / 闲鱼 / Instagram / 百度贴吧。`Hosts.ALL` 只留七个，
+   常量定义保留（各条判据里还有引用，删常量只会换来编译错误，从 ALL 里摘掉就够）。
+   `scope.list`、`AndroidManifest` 的 `xposedscope` 与 `queries` 同步成七个；设置页按 `Hosts.all()` 生成，自动跟着变。
+2. **图标改原生**：`Hosts.nativeIconAt()` 全宿主返回 true；`GlassDockController.bitmapOf()` 先取
+   ImageView 的 drawable（布局未完成时也能拿到），失败再让 View 自己画；微信 `refreshTabs`、QQ
+   `syncTabs` 改成原生优先、线稿兜底。颜色仍由玻璃层 tint（选中 = 强调色）。
+3. **YouTube 点 tab 延迟**：新增 `Hosts.clickFirst()`（只对 YouTube），`tapTabRobust` 第一次直接 `performClick`。
+4. **YouTube Dock 偶尔消失**：`pushedPageOpen` 里 YouTube 不再认「订阅 / 已订阅」（Shorts 与首页卡片都有这字样），
+   只认左上角返回键。
+5. **拼多多点我领券一直闪**：新增 `Hosts.noContentSwap()`（只对拼多多），`contentPageSwapped` 直接返回 false。
+6. **小红书底色**：`maskBandLayers` 里 `bandSane` 不过时用新增的 `repairBand()` 补矩形
+   （日志证据：换页瞬间底栏量成 `Rect(0, 2707 - 1280, 2707)`，以前整轮跳过）。
+7. **日志按 App 区分**：`Glass.procTag()` 从进程名取宿主中文名，`log/warn/error` 统一加 `[微信]` 这种前缀，
+   子进程保留后缀。
+8. 设置页 / 作用域 / 文档同步（用户点名要求）。
+9. 没动玻璃参数、形状、尺寸档位、设置页布局。
+
+## 本地验证到哪一步
+- `gradle assembleRelease` 通过（Gradle 9.7.1 + JDK 21 + compileSdk 37）。
+- 产物自检：`scope.list` 七行、`xposedscope` 七个包、`xposed_init` 入口、版本 0.1.20/21、
+  签名 34d880…（与 0.1.19 同一把，可直接覆盖安装）。
+- dex 里确认存在：`procTag` / `tagged` / `repairBand` / `drawableBitmap` / `noContentSwap` / `clickFirst`。
+- **没有真机验证**：图标是否与各家原生完全一致、YouTube 点 tab 手感、拼多多领券页是否不再闪、
+  小红书底部色带是否清干净，这四项要装上看。
+
 
 ## 当前版本
 **0.1.17（versionCode 18）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。

@@ -34,12 +34,14 @@ final class Hosts {
     static final String DOUYIN = "com.ss.android.ugc.aweme";
     static final String KUAISHOU = "com.smile.gifmaker";
 
+    // 0.1.20：按用户要求去掉 Instagram / 闲鱼 / 百度贴吧 / 抖音 / 快手 五个宿主。
+    // 常量本身留着 —— 各条判据里还有 `X.equals(pkg)` 的引用，删常量只会换来一堆编译错误，
+    // 从 ALL 里摘掉就够了：作用域、设置页、注入放行、日志短名全部以 ALL 为准。
     private static final String[] ALL = {
-            WX, QQ, IG, YT, XHS, XIANYU, TAOBAO, PDD, DEWU, TIEBA, DOUYIN, KUAISHOU };
+            WX, QQ, YT, XHS, TAOBAO, PDD, DEWU };
 
     private static final String[] LABELS = {
-            "微信", "QQ", "Instagram", "YouTube", "小红书", "闲鱼", "淘宝", "拼多多", "得物", "百度贴吧",
-            "抖音", "快手" };
+            "微信", "QQ", "YouTube", "小红书", "淘宝", "拼多多", "得物" };
 
     private Hosts() {
     }
@@ -248,11 +250,34 @@ final class Hosts {
     /**
      * 这一格必须用宿主自己的图标，不要换成我们画的那套线稿。
      *
-     * Instagram 第五格是「你自己」—— 原生画的是你的头像照片，任何线稿（人形 / 房子）
-     * 都对不上，用户看着就是「第五个图标不对」。这一格直接取原生位图。
+     * 0.1.20：用户要求「dock 图标改为原生图标（只改图标）」—— 现在是**所有宿主每一格**
+     * 都取宿主底栏里那一格自己的图标位图；取不到（还没布局 / 是自绘 View）才退回线稿。
+     * 颜色仍由玻璃层统一着色：选中那颗是强调色，其余跟随玻璃内容色，所以选中态不会丢。
      */
     static boolean nativeIconAt(String pkg, int index, int count) {
-        return IG.equals(pkg) && count >= 4 && index == count - 1;
+        return true;
+    }
+
+    /**
+     * 点玻璃格子时优先走 performClick，而不是先送一轮假触摸。
+     *
+     * YouTube 的 PivotBar 是「父容器接管点击」，假触摸会被它当成滑动手势的起点，
+     * 第一下经常不切页 —— 得等 300ms 后的补点，用户感觉就是「点 tab 有延迟」。
+     * 直接 performClick 一次到位；没切过去再走触摸 + 比例兜底。
+     */
+    static boolean clickFirst(String pkg) {
+        return YT.equals(pkg);
+    }
+
+    /**
+     * 「内容区换了一整页」这条判据对它不算数（拼多多）。
+     *
+     * 拼多多的页面切换会成批换掉内容层的实例，领券那页还有个自动播放的预览视频，
+     * 于是这条判据在那页反复成立：收起 → 1.6 秒自愈放回 → 再收起，用户看到的就是
+     * 「点我领券一直闪」。它的二级页都是新的 Activity，走 onPageStarted 那条收起就够。
+     */
+    static boolean noContentSwap(String pkg) {
+        return PDD.equals(pkg);
     }
 
     /** 虚拟底栏的默认格数（Compose 语义树读不到时用）。 */    static int tabs(String pkg) {

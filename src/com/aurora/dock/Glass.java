@@ -113,26 +113,94 @@ public final class Glass {
     static void log(String message) {
         if (!verbose) return;
         try {
-            Log.i(TAG, message);
+            Log.i(TAG, tagged(message));
         } catch (Throwable ignored) {
         }
-        LogBus.write("I " + message);
+        LogBus.write("I " + tagged(message));
     }
 
     static void warn(String message) {
         try {
-            Log.w(TAG, message);
+            Log.w(TAG, tagged(message));
         } catch (Throwable ignored) {
         }
-        if (verbose) LogBus.write("W " + message);
+        if (verbose) LogBus.write("W " + tagged(message));
     }
 
     static void error(String message, Throwable t) {
         try {
-            Log.e(TAG, message, t);
+            Log.e(TAG, tagged(message), t);
         } catch (Throwable ignored) {
         }
-        if (verbose) LogBus.write("E " + message + (t == null ? "" : (" <- " + t)));
+        if (verbose) LogBus.write("E " + tagged(message) + (t == null ? "" : (" <- " + t)));
+    }
+
+    /** 当前进程的标签：模块装进了哪个 App，日志就带哪个名字。 */
+    private static volatile String procTag;
+
+    /**
+     * 日志前面那个「哪个软件」的标记。
+     *
+     * 用户报「日志分不清是哪个 App 的」—— 模块是所有宿主共用一个 APK，日志导出在一份文件里，
+     * 以前每行只有 `Dock:` 开头，七八个 App 混在一起根本看不出来是哪一家。
+     * 这里按进程名取（模块在每个宿主进程里都跑，进程名就是包名），换成中文短名：
+     * 微信 / QQ / YouTube / 小红书 / 淘宝 / 拼多多 / 得物；子进程保留后缀（QQ:MSF 这种）。
+     */
+    static String procTag() {
+        String cached = procTag;
+        if (cached != null) return cached;
+        String pkg = null;
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            try {
+                java.lang.reflect.Method m = at.getDeclaredMethod("currentProcessName");
+                Object v = m.invoke(null);
+                if (v instanceof String) pkg = (String) v;
+            } catch (Throwable ignored) {
+            }
+            if (pkg == null) {
+                java.lang.reflect.Method m = at.getDeclaredMethod("currentPackageName");
+                Object v = m.invoke(null);
+                if (v instanceof String) pkg = (String) v;
+            }
+        } catch (Throwable ignored) {
+        }
+        if (pkg == null) {
+            try {
+                Context c = android.app.AndroidAppHelper.currentApplication();
+                if (c != null) pkg = c.getPackageName();
+            } catch (Throwable ignored) {
+            }
+        }
+        if (pkg == null || pkg.length() == 0) {
+            procTag = "";
+            return "";
+        }
+        String main = pkg;
+        String sub = "";
+        int i = pkg.indexOf(':');
+        if (i > 0) {
+            main = pkg.substring(0, i);
+            sub = pkg.substring(i);
+        }
+        String label;
+        if (PKG.equals(main)) {
+            label = "设置";
+        } else {
+            label = Hosts.label(main);
+            if (label == null || label.length() == 0) label = main;
+        }
+        String tag = sub.length() > 0 ? label + sub : label;
+        procTag = tag;
+        return tag;
+    }
+
+    private static String tagged(String message) {
+        String tag = procTag();
+        String msg = message == null ? "" : message;
+        if (tag.length() == 0) return msg;
+        String prefix = "[" + tag + "] ";
+        return msg.startsWith(prefix) ? msg : prefix + msg;
     }
 
     /** 弹一条提示。只在主线程上、拿得到 Context 的时候弹，任何异常都吞掉。 */

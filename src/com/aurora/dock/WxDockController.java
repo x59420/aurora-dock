@@ -1920,10 +1920,11 @@ final class WxDockController {
                 String label = WxTabBar.label(item);
                 labels[i] = showLabels ? (label.length() == 0
                         ? WxTabBar.defaultLabel(i) : label) : "";
-                // 图标按格子自己的名字认语义（微信 / 通讯录 / 发现 / 我），
-                // 跟 QQ 那套一样画成线稿；认不出来才退回从原生图标抓的位图。
-                Bitmap mine = WxIcons.of(WxIcons.kindOf(label, i), density);
-                if (mine == null) mine = WxTabBar.drawableToBitmap(WxTabBar.findIcon(item, 0, 6));
+                // 0.1.20：用户要求「dock 图标改为原生图标」—— 先取微信那一格自己的图标，
+                // 取不到（还没布局 / 那一格没有 ImageView）才退回我们画的线稿。
+                // 颜色仍由玻璃层统一着色（选中那颗强调色），所以选中态不受影响。
+                Bitmap mine = WxTabBar.drawableToBitmap(WxTabBar.findIcon(item, 0, 6));
+                if (mine == null) mine = WxIcons.of(WxIcons.kindOf(label, i), density);
                 icons[i] = mine;
             }
             int selected = WxTabBar.selectedIndex(items);

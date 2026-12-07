@@ -6,22 +6,17 @@
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
     <!--
-        九个宿主全部在这里声明一遍（Android 11+ 不声明查不到别的应用的图标）。
+        七个宿主全部在这里声明一遍（Android 11+ 不声明查不到别的应用的图标）。
         设置页那一排应用图标就是靠这个 queries 拿到的；漏一个那一格就退回通用图标。
     -->
     <queries>
         <package android:name="com.tencent.mm" />
         <package android:name="com.tencent.mobileqq" />
-        <package android:name="com.instagram.android" />
         <package android:name="com.google.android.youtube" />
         <package android:name="com.xingin.xhs" />
-        <package android:name="com.taobao.idlefish" />
         <package android:name="com.taobao.taobao" />
         <package android:name="com.xunmeng.pinduoduo" />
         <package android:name="com.shizhuang.duapp" />
-        <package android:name="com.baidu.tieba" />
-        <package android:name="com.ss.android.ugc.aweme" />
-        <package android:name="com.smile.gifmaker" />
     </queries>
 
     <application
@@ -44,15 +39,15 @@
 
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription"
-            android:value="Aurora Dock —— 微信 / QQ / Instagram / YouTube / 小红书 / 闲鱼 / 淘宝 / 拼多多 / 得物 / 百度贴吧 / 抖音 / 快手的液态玻璃 Dock。" />
+            android:value="Aurora Dock —— 微信 / QQ / YouTube / 小红书 / 淘宝 / 拼多多 / 得物的液态玻璃 Dock。" />
         <meta-data android:name="xposedminversion" android:value="82" />
         <!--
             作用域：LSPosed 以 META-INF/xposed/scope.list 为准，这里同步一份，
-            按老格式读作用域的框架也能一次带全九个。
-            ⚠️ 这九个包名必须和 src/com/aurora/dock/Hosts.java 里的清单一致。
+            按老格式读作用域的框架也能一次带全七个。
+            ⚠️ 这七个包名必须和 src/com/aurora/dock/Hosts.java 里的清单一致。
         -->
         <meta-data android:name="xposedscope"
-            android:value="com.tencent.mm,com.tencent.mobileqq,com.instagram.android,com.google.android.youtube,com.xingin.xhs,com.taobao.idlefish,com.taobao.taobao,com.xunmeng.pinduoduo,com.shizhuang.duapp,com.baidu.tieba,com.ss.android.ugc.aweme,com.smile.gifmaker" />
+            android:value="com.tencent.mm,com.tencent.mobileqq,com.google.android.youtube,com.xingin.xhs,com.taobao.taobao,com.xunmeng.pinduoduo,com.shizhuang.duapp" />
 
         <activity
             android:name=".SettingsActivity"

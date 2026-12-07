@@ -2578,6 +2578,12 @@ final class GlassDockController {
      */
     private static boolean contentPageSwapped(View decor, Holder h, String pkg) {
         if (!(decor instanceof ViewGroup) || h == null || h.content == null) return false;
+        // 拼多多：这条判据在「点我领券」那页会反复成立（内容层成批换实例 + 页里有预览视频），
+        // 收起来又被自愈放回，看着就是「一直闪」。它的二级页都是新 Activity，走那条就行。
+        if (Hosts.noContentSwap(pkg)) {
+            h.pageSwapHits = 0;
+            return false;
+        }
         // 基线还没量到（刚挂上、底栏还没布局完）：这时候整棵树对谁来说都是「新的」，
         // 判下去就必然是「换了一页」。抖音日志开头那一串「收起 → 恢复」就是它。
         if (!h.baselineReady) return false;
@@ -2719,7 +2725,10 @@ final class GlassDockController {
                     }
                 }
                 // ② 二级页专有的文字
-                if (v instanceof TextView) {
+                // YouTube 只认①（左上角返回键）：Shorts 流里每条视频右下角都有「订阅」、
+                // 首页卡片里也有，以前拿「订阅」当二级页标记，一滑到那种卡片就收起并保持
+                // 25 秒 —— 用户看到的就是「Dock 偶尔会消失」。
+                if (!Hosts.YT.equals(pkg) && v instanceof TextView) {
                     String t = textOf(v);
                     if (t.length() > 0 && t.length() <= 8 && r.top < sh * 0.45f) {
                         String low = t.toLowerCase(Locale.ROOT);
@@ -4104,6 +4113,32 @@ final class GlassDockController {
     }
 
     /**
+     * 底栏矩形「位置对、高度没量到」时补一个能用的（只给 forceBandClear 那几个宿主）。
+     *
+     * 日志证据：`底栏这一带量得不对（Rect(0, 2707 - 1280, 2707) 屏 1280x2772）` ——
+     * 位置在屏幕最下面、但 top==bottom（换页那一瞬 getHeight() 是 0）。以前这一轮整段
+     * 跳过，那家（小红书）的底色就永远清不掉。这里按之前量到过的底栏高度补出来，
+     * 其余状态（整条 (0,0) 那种彻底不可信的）照旧跳过，绝不放宽到会误压整屏。
+     */
+    private static Rect repairBand(Holder h, Rect band, int rootW, int rootH) {
+        try {
+            if (h == null || band == null || rootW <= 0 || rootH <= 0) return null;
+            if (h.bar == null) return null;
+            if (!Hosts.forceBandClear(pkgOfView(h.bar))) return null;
+            int barH = h.barOrigH > 0 ? h.barOrigH : h.bar.getHeight();
+            if (barH <= 0) return null;
+            if (band.top < rootH * 0.5f) return null;
+            int bottom = band.bottom;
+            if (bottom < rootH * 0.72f) return null;
+            Rect r = new Rect(band.left, bottom - barH, band.right, bottom);
+            if (r.width() <= 0 || r.height() <= 0) return null;
+            return r;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
      * 底栏那一条上的"伴生层"清扫：原生模糊底在个别 tab（用户报的是频道页）会换成另一个实例
      * 或者干脆换了一层没名字的底色，光靠装的时候抓到的那个 blur 盖不住。
      *
@@ -4119,6 +4154,13 @@ final class GlassDockController {
             int rootW = rootNow == null ? 0 : rootNow.getWidth();
             int rootH = rootNow == null ? 0 : rootNow.getHeight();
             if (!bandSane(h, band, rootW, rootH)) {
+                Rect fixed = repairBand(h, band, rootW, rootH);
+                if (fixed != null) {
+                    // 位置对、只是高度没量到（换页那一瞬 getHeight() 是 0）：
+                    // 以前整轮跳过，于是那几个宿主（小红书最明显）的底色怎么都清不掉。
+                    // 用底栏原来量到过的高度补一个，接着照常清扫。
+                    band = fixed;
+                } else {
                 // 底栏这一带量出来不可信就整轮不压。
                 //
                 // 这条校验是 0.1.8 那批日志里最大的坑：宿主换页 / 换节点的那一瞬间，
@@ -4130,7 +4172,8 @@ final class GlassDockController {
                     Glass.log("Dock:底栏这一带量得不对（" + band + " 屏 " + rootW + "x" + rootH
                             + "），这轮不压底色");
                 }
-                return;
+                    return;
+                }
             }
             if (h.barCollapsed || h.contentPulled) {
                 // 让位 / 内容已经铺到底栏下面：这一带压着的已经是页面内容了，
@@ -6783,10 +6826,17 @@ final class GlassDockController {
                     for (int i = 0; i < shown; i++) {
                         int nativeIdx = h.tabMap[i];
                         String nm = shownNames[i];
-                        Bitmap mine = Hosts.nativeIconAt(pkg, i, shown)
-                                ? null : DockIcons.of(nm, nativeIdx, d2);
-                        if (mine == null && real && nativeIdx < h.tabs.size()) {
+                        // 0.1.20：优先取宿主自己那一格的图标（形状和原生完全一致），
+                        // 只有取不到（格子还没布局 / 图标是自绘 View）才退回我们画的线稿。
+                        Bitmap mine = null;
+                        if (real && nativeIdx >= 0 && nativeIdx < h.tabs.size()) {
                             mine = bitmapOf(h.tabs.get(nativeIdx));
+                        }
+                        if (mine == null) {
+                            // 原生取不到（格子里是自绘 View / 还没布局）：按语义线稿兜底，
+                            // 总比留一个空格子强。DockIcons 认不出这个名字时自己会返回 null，
+                            // 那时渲染层还有它自己的兜底图标。
+                            mine = DockIcons.of(nm, nativeIdx, d2);
                         }
                         icons[i] = mine;
                     }
@@ -7118,6 +7168,16 @@ final class GlassDockController {
         try {
             View icon = findIcon(v);
             if (icon == null) return null;
+            // ① 直接取 drawable：布局还没完成（getWidth()==0）时 drawable 已经有内容了，
+            //    以前只走 draw()，那一轮拿不到图标，格子就退回线稿 —— 用户看到的就是
+            //    「图标和原生不一样」。
+            if (icon instanceof android.widget.ImageView) {
+                android.graphics.drawable.Drawable d =
+                        ((android.widget.ImageView) icon).getDrawable();
+                Bitmap db = drawableBitmap(d);
+                if (db != null) return db;
+            }
+            // ② 自绘图标（不是 ImageView、或者 drawable 是空的自定义画法）：让它自己画一遍。
             int w = icon.getWidth();
             int h = icon.getHeight();
             if (w <= 0 || h <= 0) return null;
@@ -7132,7 +7192,35 @@ final class GlassDockController {
             Canvas c = new Canvas(b);
             c.scale(scale, scale);
             icon.draw(c);
-            // 图标是 tint 过的，直接画可能全黑：按当前 alpha 判断一下，全透明就当没拿到。
+            return b;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * 把一个 drawable 画成位图（按它自己的固有尺寸，最大 128）。
+     *
+     * 只取形状（alpha），颜色到玻璃层再统一 tint —— ImageView 上的 imageTintList
+     * 是在 onDraw 里应用的，直接画 drawable 拿到的是没被染成灰/黑的原始图标，
+     * 正好适合当「形状来源」。
+     */
+    private static Bitmap drawableBitmap(android.graphics.drawable.Drawable d) {
+        if (d == null) return null;
+        try {
+            int w = d.getIntrinsicWidth();
+            int h = d.getIntrinsicHeight();
+            if (w <= 0 || h <= 0) {
+                // 没有固有尺寸（ShapeDrawable / ColorDrawable 之类）多半不是图标，放弃。
+                return null;
+            }
+            float scale = Math.min(1f, 128f / Math.max(w, h));
+            int bw = Math.max(1, (int) (w * scale));
+            int bh = Math.max(1, (int) (h * scale));
+            Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            d.setBounds(0, 0, bw, bh);
+            d.draw(c);
             return b;
         } catch (Throwable t) {
             return null;
@@ -7251,7 +7339,13 @@ final class GlassDockController {
                                      final int attempt) {
         if (h == null || tab == null || !h.live || h.bar == null) return;
         try {
-            if (attempt == 0 || attempt == 1) {
+            String hostPkg = pkgOfView(h.bar);
+            if (attempt == 0 && Hosts.clickFirst(hostPkg)) {
+                // YouTube：PivotBar 的点击挂在容器上，先送假触摸会被它当成滑动手势的起点，
+                // 第一下不切页，要等 300ms 的补点才动 —— 用户感觉就是「点 tab 有延迟」。
+                // 这一家直接 performClick，一次到位；没切过去 300ms 后照旧走触摸 + 比例兜底。
+                tab.performClick();
+            } else if (attempt == 0 || attempt == 1) {
                 tapCenterIn2(tab, h.bar);
                 if (attempt == 1) tab.performClick();
             } else {
