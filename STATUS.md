@@ -1,6 +1,34 @@
 # Aurora Dock 状态
 
 ## 当前版本
+**0.1.24（versionCode 25）**，包名 `com.aurora.dock`，签名沿用同一把 keystore。
+本轮基线：线上 0.1.23（versionCode 24）。
+
+## 本轮（0.1.24）改了什么
+用户报「上一版做完 LSPosed 识别不到」。逐项把线上 0.1.23 的包解出来核了一遍：
+`xposedmodule=true`、`xposedminversion=82`、`assets/xposed_init`、
+`META-INF/xposed/module.prop`、`scope.list` 七行、入口类 `WxEntry` 在 dex 里且实现了
+`IXposedHookLoadPackage` / `IXposedHookZygoteInit`、v2+ 签名块在 —— **包本身不缺东西**。
+
+顺着这条线查出两个真问题，这版修掉：
+
+1. **`xposedscope` 分隔符错**：清单里用逗号分隔七个包名，LSPosed 读老式声明时按 `;` 切
+   （`ModuleUtil.getScopeList()`），结果七个包名被当成一个不存在的包，等于零作用域。
+   改成 `;`。（`META-INF/xposed/scope.list` 是现代格式、一行一个，本来是对的。）
+2. **`module.prop` 版本号停在 0.1.22 / versionCode 23**：0.1.22 之后没同步过。
+   对齐成 0.1.24 / 25。
+
+没动：玻璃形状/模糊/折射/尺寸、图标取法、点击转发、显隐判据、设置页。
+
+## 本地验证
+- 用 aapt2 解线上 0.1.23 包逐项核对（见上表，全过）。
+- `gradle assembleRelease` + CI 构建通过，产物自检：versionCode 25 / versionName 0.1.24、
+  `xposedscope` 已为分号分隔、`module.prop` 版本对齐、签名同一把（可覆盖安装）。
+- **没有真机验证**：LSPosed 里能不能正常列出模块、七个作用域是否自动勾上，要装上看。
+  如果装上还是列不出来，按 README「0.1.24」那节五条排查（安装是否成功 / 管理器刷新 /
+  主用户 / 框架状态 / 日志页搜包名）。
+
+## 当前版本
 **0.1.23（versionCode 24）**，包名 `com.aurora.dock`，签名同一把 keystore（SHA-256 34d880…e37d）。
 本轮基线：线上 0.1.22（versionCode 23）。
 

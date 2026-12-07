@@ -6,13 +6,56 @@
 
 玻璃的形状 / 模糊 / 折射 / 点击转发沿用 KernelSU `FloatingBottomBar` 那一套；点击仍然转发给宿主自己的原生导航项，模块不接管切换逻辑。
 
-当前版本：**0.1.23**（versionCode 24，包名 `com.aurora.dock`）
+当前版本：**0.1.24**（versionCode 25，包名 `com.aurora.dock`）
 
 > 包名是 `com.aurora.dock`，跟以前的 `wxglass` / `GlassDock More` 不是同一个应用。
 > 装之前把旧的那些卸掉，否则 LSPosed 里会出现两个模块、抢同一批宿主。
 
 宿主：**微信 / QQ / YouTube / 小红书 / 淘宝 / 拼多多 / 得物**（七个）。
 设置页的宿主列表、LSPosed 作用域都按 `Hosts.java` 这一处生成，不会走散。
+
+## 0.1.24：LSPosed 识别 / 作用域修复
+
+这版只修「管理器认不到模块 / 作用域对不上」，玻璃、图标、点击、显隐一行没动。
+
+### 1. 作用域声明分隔符写错了（真 bug）
+清单里的 `xposedscope` 一直用**逗号**分隔七个包名。LSPosed 解析这份老式声明时是按
+**分号**切的（`ModuleUtil.getScopeList()` → `split(";")`），于是七个包名被当成
+**一个**叫 `com.tencent.mm,com.tencent.mobileqq,…` 的包 —— 等于一个作用域都没声明。
+现在改成分号，管理器里那一排宿主才能正常对上、自动勾上。
+
+（`META-INF/xposed/scope.list` 那份是现代格式，一行一个，本来就是对的；
+错的是给老式框架读的那份副本。）
+
+### 2. `module.prop` 的版本号一直停在 0.1.22
+0.1.22 之后每次发版都忘了同步它，包里写的是 `version=0.1.22 / versionCode=23`。
+LSPosed 的模块信息里版本号取自 APK 本身，所以显示是对的；但 `module.prop` 是给
+「新式模块」和其它工具读的，留着旧号只会让人以为没更新。这版对齐成 0.1.24 / 25。
+
+### 3. 包结构复核（这次专门逐项查过）
+线上 0.1.23 那个包解出来是这样，入口和元数据都是齐的：
+
+| 检查项 | 结果 |
+|---|---|
+| `AndroidManifest.xml` 的 `xposedmodule` | `true` ✅ |
+| `xposedminversion` | `82` ✅ |
+| `assets/xposed_init` | `com.aurora.dock.WxEntry` ✅ |
+| `META-INF/xposed/module.prop` | 存在 ✅ |
+| `META-INF/xposed/scope.list` | 七行 ✅ |
+| 入口类 `WxEntry` | 在 dex 里，实现 `IXposedHookLoadPackage` + `IXposedHookZygoteInit` ✅ |
+| APK 签名块 / 包名 / versionCode | `com.aurora.dock` / 24 / v2+ 签名块在 ✅ |
+
+也就是说**「装完 LSPosed 列表里没有这个模块」不是包缺东西**，按下面顺序排：
+
+1. **先确认到底装上了没**：桌面/应用列表里有没有 `Aurora Dock`，打开设置页，标题下面写着版本。
+   没有这个应用 = 安装被系统拒了（常见是同包名不同签名的旧包没删干净）。
+2. **强杀 LSPosed 管理器再打开**，或者在管理器里下拉刷新；不行就重启一次手机。
+   管理器只在收到 `PACKAGE_REPLACED` 时刷新模块列表，某些 ROM 上这条广播会被省掉。
+3. **确认没装进工作资料 / 私密空间**：LSPosed 只列主用户（用户 0）里的包。
+4. **看 LSPosed 首页的状态**：框架版本那一栏如果是灰的 / 提示未激活，模块列表会整片空，
+   跟模块本身无关。
+5. 装完在 LSPosed 的「日志」页搜 `com.aurora.dock`，能搜到加载记录就说明模块已被识别，
+   搜不到再回来找我。
 
 ## 0.1.23：图标统一成「高亮实心、其余线性」+ 微信流畅度
 

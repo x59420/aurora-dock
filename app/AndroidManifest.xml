@@ -44,10 +44,14 @@
         <!--
             作用域：LSPosed 以 META-INF/xposed/scope.list 为准，这里同步一份，
             按老格式读作用域的框架也能一次带全七个。
+            ⚠️ 分隔符必须是分号。LSPosed 读这份老式声明时是按 ";" 切的
+            （ModuleUtil.getScopeList → split(";")），写成逗号会被当成
+            **一个**叫 “com.x,com.y,com.z…” 的包名，等于一个作用域都没声明，
+            管理器里就会表现成“作用域对不上 / 勾不到”。
             ⚠️ 这七个包名必须和 src/com/aurora/dock/Hosts.java 里的清单一致。
         -->
         <meta-data android:name="xposedscope"
-            android:value="com.tencent.mm,com.tencent.mobileqq,com.google.android.youtube,com.xingin.xhs,com.taobao.taobao,com.xunmeng.pinduoduo,com.shizhuang.duapp" />
+            android:value="com.tencent.mm;com.tencent.mobileqq;com.google.android.youtube;com.xingin.xhs;com.taobao.taobao;com.xunmeng.pinduoduo;com.shizhuang.duapp" />
 
         <activity
             android:name=".SettingsActivity"
