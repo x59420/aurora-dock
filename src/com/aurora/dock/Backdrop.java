@@ -96,6 +96,14 @@ public final class Backdrop {
      * （那里才是真实内容），挪上去还是纯色就放弃，不再来回折腾。
      */
     private int autoShift;
+    /**
+     * 允不允许「纯色就上移取景」。
+     *
+     * 这套机制是按「一条横胶囊」设计的：上移一个胶囊高度，画面还能对上。
+     * 扇形 Dock 的采样区是一整块方形、球散在上方，挪上去就整块错位了 ——
+     * 所以扇形那条路上把它关掉。默认 true，其它宿主行为一点不变。
+     */
+    private boolean shiftEnabled = true;
     /** 上移了几级（1..3）：一级不够就再往上找，最多三级。 */
     private int autoShiftStep;
     private boolean autoShiftDone;
@@ -318,6 +326,18 @@ public final class Backdrop {
         shiftedFrames = 0;
         force = true;
         note = "换区域 " + r.width() + "x" + r.height();
+    }
+
+    /** 纯色上移取景：扇形 Dock 关掉（整块方形区域挪上去就对不上了）。 */
+    void setShiftEnabled(boolean value) {
+        if (shiftEnabled == value) return;
+        shiftEnabled = value;
+        if (!value) {
+            autoShift = 0;
+            autoShiftStep = 0;
+            flatFrames = 0;
+            shiftedFrames = 0;
+        }
     }
 
     Rect region() {
@@ -779,6 +799,11 @@ public final class Backdrop {
      */
     private void noteFrameFlatness() {
         try {
+            if (!shiftEnabled) {
+                flatFrames = 0;
+                shiftedFrames = 0;
+                return;
+            }
             if (hasVideo()) {
                 flatFrames = 0;
                 shiftedFrames = 0;

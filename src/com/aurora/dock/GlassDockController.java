@@ -6485,7 +6485,12 @@ final class GlassDockController {
                 }
 
                 h.fanAnchorRect = fanAnchor;
-                if (h.backdrop != null) h.backdrop.setRegion(fanRegionWin);
+                if (h.backdrop != null) {
+                    // 采样区是一整块方形、球散在上方：「纯色就上移取景」那套按胶囊设计的，
+                    // 挪上去整块就错位了，扇形这条路上关掉。
+                    h.backdrop.setShiftEnabled(false);
+                    h.backdrop.setRegion(fanRegionWin);
+                }
                 iso.setGeometry(fanRegion, fanAnchor, new Rect());
                 iso.setFan(true, fanAnchor, h.fanOpen);
 
@@ -6508,6 +6513,7 @@ final class GlassDockController {
 
             h.fanUi = false;
             iso.setFan(false, null, false);
+            if (h.backdrop != null) h.backdrop.setShiftEnabled(true);
             // 采样区往上多带一整块「胶囊高度」。
             //
             // 采样区就是胶囊自己那一块（0.1.6 的取法）。以前把采样区抬到「底栏上方一条」、
