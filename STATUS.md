@@ -1,6 +1,29 @@
 # Aurora Dock 状态
 
 ## 当前版本
+**0.1.25（versionCode 26）**，包名 `com.aurora.dock`，签名沿用同一把 keystore。
+本轮基线：线上 0.1.24（versionCode 25）。
+
+## 本轮（0.1.25）改了什么
+用户报「长按拖动时照到的图标是另外的图标（不是样式变化），所有宿主都一样」。
+
+根因两条：
+1. `fills`（实心版）在原生解析不出第二套图时，被 `HostIcons.fill()` 用**自绘图**顶上；
+   拖动高亮经过那一格就切到 `fill` → 显示的是我们画的图，不是宿主原生。
+   已在 `GlassDockController` / `QqDockController` / `WxDockController` 三处改成
+   `v.fill = v.line`（复用同一张原生图），只有「一格原生图都没有」时才画。
+2. `IsoOverlay` 的图标版本判断用的是拖动跟随格（`drag.roundToInt()`），
+   改成真正选中那一格（`selectedIndex`）：拖动只改高亮颜色，不改图标版本。
+
+没动：玻璃形状/模糊/折射/尺寸、点击转发、显隐判据、设置页、字号/间距。
+
+## 本地验证
+- 三处 Java 改动 + 一处 Kotlin 改动，逐段复核缩进与语法（本机无 Android 平台包，
+  编译交给 CI）。
+- 待 CI：`assembleRelease` 通过 + 产物 versionName 0.1.25 / versionCode 26 + 签名同一把。
+- **没有真机验证**：长按拖动时每一格图标是否都还是宿主自己那张，要装上看。
+
+## 当前版本
 **0.1.24（versionCode 25）**，包名 `com.aurora.dock`，签名沿用同一把 keystore。
 本轮基线：线上 0.1.23（versionCode 24）。
 

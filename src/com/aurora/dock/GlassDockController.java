@@ -7012,8 +7012,8 @@ final class GlassDockController {
                             shotDone = true;
                         }
                         NativeIcons.Variant v = NativeIcons.capture(cell, sel, shot);
-                        // 取不到原生图标就别空着：按这一家底栏的真实样式补一套同款
-                        // （线性 + 实心两套都画，高亮格照样是实心）。
+                        // 取不到原生图标才补：按这一家底栏的真实样式画一套同款。
+                        // 有原生图时就只用原生图 —— 实心版也复用同一张，不再自己画。
                         float density = cell.getResources().getDisplayMetrics().density;
                         if (v.line == null) {
                             if (!v.keepColor) {
@@ -7022,8 +7022,11 @@ final class GlassDockController {
                             if (v.fill == null) {
                                 v.fill = HostIcons.fill(pkg, shownNames[i], i, shown, density);
                             }
-                        } else if (v.fill == null && !v.keepColor) {
-                            v.fill = HostIcons.fill(pkg, shownNames[i], i, shown, density);
+                        } else if (v.fill == null) {
+                            // 原生只有一套样式（多数宿主「选中」只换颜色、不换图）：
+                            // 实心版复用同一张原生图。自己画的跟宿主原生不是一个图形，
+                            // 长按拖动经过那一格就会显示成「另外的图标」。
+                            v.fill = v.line;
                         }
                         // 头像这类：两套就是同一张，不再画线稿顶替。
                         if (v.line == null) v.line = v.fill;

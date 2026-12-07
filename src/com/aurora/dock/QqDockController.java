@@ -3223,8 +3223,9 @@ final class QqDockController {
                         if (v.fill == null) {
                             v.fill = HostIcons.fill(pkg, names[i], i, count, density);
                         }
-                    } else if (v.fill == null && !v.keepColor) {
-                        v.fill = HostIcons.fill(pkg, names[i], i, count, density);
+                    } else if (v.fill == null) {
+                        // 同上：原生没有单独的实心版时复用同一张原生图，不用自己画的顶替。
+                        v.fill = v.line;
                     }
                     if (v.line == null) v.line = v.fill;
                     if (v.line != null) lines[i] = v.line;
