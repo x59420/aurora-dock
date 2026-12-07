@@ -97,6 +97,13 @@ final class QqDockController {
         /** 上次画图标那批格子的身份签名：没换人就不重画位图（200ms 一轮，重画太费）。 */
         int tabsSig = 0;
         Bitmap[] icons;
+        /**
+         * 原生图标是两套：选中那颗实心填色、其余线框（深浅色还各有一套）。
+         * 选中态一变就重新取一轮，否则选中那颗还顶着上一态的图标。
+         */
+        int iconSelIndex = -1;
+        long iconRefreshUntil;
+        long iconLastAt;
 
         /** Activity 已经 pause（被别的窗口盖住 / 切后台）：轮询不许再把玻璃拉回来。 */
         boolean paused;
@@ -3132,7 +3139,17 @@ final class QqDockController {
             if (!real) {
                 for (int i = 0; i < count; i++) labels[i] = showLabels ? FALLBACK_LABELS[i] : "";
             }
-            if (h.icons == null || h.icons.length != count || sig != h.tabsSig) {
+            long nowMs = SystemClock.uptimeMillis();
+            if (selected >= 0 && selected != h.iconSelIndex) {
+                h.iconSelIndex = selected;
+                h.iconRefreshUntil = nowMs + 900L;
+            }
+            // 刚切过 tab（宿主换上另一套图标）每轮重取；另外每 5 秒兜底重取一次，
+            // 跟上深浅色切换 / 宿主自己换图标。
+            boolean periodic = nowMs - h.iconLastAt > 5000L;
+            if (h.icons == null || h.icons.length != count || sig != h.tabsSig
+                    || nowMs < h.iconRefreshUntil || periodic) {
+                h.iconLastAt = nowMs;
                 float d = act.getResources().getDisplayMetrics().density;
                 Bitmap[] icons = new Bitmap[count];
                 for (int i = 0; i < count; i++) {

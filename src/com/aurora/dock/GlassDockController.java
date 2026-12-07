@@ -117,6 +117,14 @@ final class GlassDockController {
         String lastSig = "";
         /** 上次画图标那批格子的身份签名：没换人就不重画位图（200ms 一轮，重画太费）。 */
         int tabsSig = 0;
+        /**
+         * 原生图标是**两套**：选中那颗是实心填色版，其余是线框版（深浅色模式还各有一套）。
+         * 所以选中态一变、或者主题变了，就得重新从宿主那一格取一次 drawable ——
+         * 否则选中那颗还顶着上一态的线框图标，看着就是「图标不对」。
+         */
+        int iconSelIndex = -1;
+        /** 这段时间内每轮都重取一次图标：抓宿主切完态之后换上的那套。 */
+        long iconRefreshUntil;
         Bitmap[] icons;
 
         /** Activity 已经 pause（被别的窗口盖住 / 切后台）：轮询不许再把玻璃拉回来。 */
@@ -6763,6 +6771,12 @@ final class GlassDockController {
             // 以前只有「点我们玻璃格子」才置冷却，用户用手指直接点原生底栏切 tab 时没有，
             // 于是新 tab 页被当成「压上来一整页」，收起一下又出来 —— 快手日志里那一串
             // 「内容区换成了新的一页」就是它。现在按选中态自己判，哪条路点进来都算。
+            // 选中态变了：原生会换上另一套图标（实心 → 线框 / 线框 → 实心），
+            // 这一段窗口内每轮重新取一次，把两套图标各自对应的那一套拿到手。
+            if (shownSelected >= 0 && shownSelected != h.iconSelIndex) {
+                h.iconSelIndex = shownSelected;
+                h.iconRefreshUntil = SystemClock.uptimeMillis() + 900L;
+            }
             if (shownSelected >= 0 && h.lastShownSelected >= 0
                     && shownSelected != h.lastShownSelected) {
                 h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
@@ -6828,7 +6842,11 @@ final class GlassDockController {
             }
             boolean needIcons = h.icons == null || sig != h.tabsSig
                     || (!h.virtual && h.icons.length != shown)
-                    || (missingIcon && h.tick % 3 == 0);
+                    || (missingIcon && h.tick % 3 == 0)
+                    // 刚切过 tab（原生换了一套图标）：这几轮每轮重取
+                    || SystemClock.uptimeMillis() < h.iconRefreshUntil
+                    // 兜底周期重取（约 5 秒一次）：跟上深浅色切换 / 宿主自己换图标
+                    || h.tick % 25 == 0;
             if (needIcons) {
                 if (h.virtual) {
                     h.icons = new Bitmap[0];
