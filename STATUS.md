@@ -1,6 +1,34 @@
 # Aurora Dock 状态
 
 ## 当前版本
+**0.1.29（versionCode 29）**，包名 `com.aurora.dock`，签名沿用同一把 keystore。
+本轮基线：线上 0.1.28（versionCode 28）。
+
+## 本轮（0.1.29）改了什么
+用户口径：微信 / YouTube 已经完美（**一行不动**）；QQ / 小红书 / 淘宝 / 拼多多 / 得物
+「太敷衍」——要么线框和实心不一致，要么长按拖动时实心不跟手。要求这五家按原生一比一
+自己画两套（一套描边、一套实心），两套细节对得上，拖动时实心跟手。
+
+1. `Hosts.selfDrawn(pkg)`：QQ / 小红书 / 淘宝 / 拼多多 / 得物 为 true。
+2. `IconPick.put()`：这五家**不再取原生**（不调 `NativeIcons.capture`、不拍 `snapshot`），
+   line / fill 直接来自 `HostIcons`；微信（官方矢量）和 YouTube（原生两套）的路没动。
+   根因就是取形那条：原生大多只给一套，`fill` 被赋成和 `line` 同一张 →
+   拖动时没有实心图可跟。
+3. `HostIcons`：house / person / people / chat / cart / bag / plusSquare / flame
+   全部重写成**一份几何、两种画法**（线框描边；实心同路径填色 + cutFace / cutEdge 挖空）。
+   以前两种模式各写一套坐标（人像 r3.8 vs r3.5、房子 2.6–21.4 vs 3.1–20.9）就是「细节对不上」。
+4. 顺序表按格数分开写：QQ（消息/频道/联系人/动态）、小红书 5 格含圆角方块＋、
+   淘宝 5 格含购物车、拼多多 5 格含券、得物 4 格（得物/购买/社区/我）；新增「频道」文字语义。
+
+没动：微信 / YouTube 图标、玻璃形状 / 模糊 / 折射 / 尺寸 / 8dp 离底 / 点击转发 / 显隐判据 / 设置页。
+
+## 本地验证
+- 8 个重写的形状按同一套坐标渲图核对：16 格全部可辨认、上下两排轮廓一致、无空格缺件。
+- `javac`（android-37 + api-82 + R 桩）编译通过，无 error。
+- 待 CI：`assembleRelease` 通过 + versionName 0.1.29 / versionCode 29 + 签名同一把。
+- **没有真机验证**：拖动是否跟手、各家图标像不像原生，要装上看。
+
+## 当前版本
 **0.1.28（versionCode 29）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（34d880…e37d）。
 本轮基线：线上 0.1.27（versionCode 28）。
 

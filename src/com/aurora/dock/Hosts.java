@@ -77,6 +77,24 @@ final class Hosts {
         return true;
     }
 
+    /**
+     * 这几家的图标**完全不碰原生**，两套全部由 {@link HostIcons} 照原生一比一画。
+     *
+     * 用户 0.1.29 的要求：微信 / YouTube 这两家已经完美（保持原样，一行不动）；
+     * 其余的 QQ / 小红书 / 淘宝 / 拼多多 / 得物「做得很敷衍」——要么线框和实心不一致，
+     * 要么长按拖动时实心不跟手。
+     *
+     * 根因就在取图那条路上：这几家的原生 drawable 大多只有一套（选中只换颜色、不换图），
+     * 抓不到第二套就把线性版复制给实心版 → 拖动时根本没有实心图可跟；
+     * 偶尔抓到的两张又压根不是一个图形（淘宝首页未选中是小房子、选中是「淘」logo）。
+     * 所以这五家一律走自绘：一个形状两种画法，线框描边、实心填色，细节天然对得上。
+     */
+    static boolean selfDrawn(String pkg) {
+        if (pkg == null) return false;
+        return QQ.equals(pkg) || XHS.equals(pkg) || TAOBAO.equals(pkg)
+                || PDD.equals(pkg) || DEWU.equals(pkg);
+    }
+
     static boolean isQq(String pkg) {
         return QQ.equals(pkg);
     }

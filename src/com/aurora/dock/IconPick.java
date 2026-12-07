@@ -65,7 +65,14 @@ final class IconPick {
         Bitmap line = null;
         Bitmap fill = null;
         boolean keep = false;
-        if (cell != null && !NativeAssets.has(pkg)) {
+        // QQ / 小红书 / 淘宝 / 拼多多 / 得物：**不取原生**，两套都由 HostIcons 画。
+        // 这五家的原生图给不出一致的「线框 + 实心」，抓来抓去只会得到「实心就是线框那张」
+        // —— 用户看到的就是「线框和实心不一致」「长按拖动实心不跟手」。
+        if (Hosts.selfDrawn(pkg)) {
+            line = HostIcons.line(pkg, label, index, count, density);
+            fill = HostIcons.fill(pkg, label, index, count, density);
+            keep = false;
+        } else if (cell != null && !NativeAssets.has(pkg)) {
             NativeIcons.Variant v = grab(cell, selected, shot);
             if (v != null) {
                 line = v.line;

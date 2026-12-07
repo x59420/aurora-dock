@@ -147,23 +147,31 @@ final class HostIcons {
             // Chats / Contacts / Discover / Me
             table = new int[]{WECHAT, CONTACTS, DISCOVER, PERSON};
         } else if (Hosts.QQ.equals(p)) {
-            // 消息 / 联系人 / 动态 / 我的（联系人那颗是两个人）
-            table = new int[]{CHAT, PEOPLE, STAR, PERSON};
+            // 消息 / 频道 / 联系人 / 动态（频道那颗是圆角矩形 + 播放三角）
+            if (count == 4) return new int[]{CHAT, VIDEO, PEOPLE, STAR}[index];
+            table = new int[]{CHAT, VIDEO, PEOPLE, STAR, PERSON};
         } else if (Hosts.YT.equals(p)) {
             // Home / Shorts / ＋ / Subscriptions / Library —— 是五格，不是四格
             table = new int[]{HOME, SHORTS, PLUS, SUBSCRIBE, LIBRARY};
         } else if (Hosts.XHS.equals(p)) {
             // 首页 / 热门 / ＋ / 消息 / 我 —— 第二格是「热门」，不是购物
+            if (count == 5) return new int[]{HOME, FLAME, PLUS_SQUARE, CHAT, PERSON}[index];
+            if (count == 4) return new int[]{HOME, FLAME, CHAT, PERSON}[index];
             table = new int[]{HOME, FLAME, PLUS_SQUARE, CHAT, PERSON};
         } else if (Hosts.TAOBAO.equals(p)) {
             // 首页 / 逛逛 / 消息 / 购物车 / 我的淘宝
+            if (count == 5) return new int[]{HOME, VIDEO, CHAT, CART, PERSON}[index];
+            if (count == 4) return new int[]{HOME, VIDEO, CART, PERSON}[index];
             table = new int[]{HOME, VIDEO, CHAT, CART, PERSON};
         } else if (Hosts.PDD.equals(p)) {
-            // 首页 / 推荐（多多视频）/ 聊天 / 个人中心
-            table = new int[]{HOME, VIDEO, CHAT, PERSON};
+            // 首页 / 多多视频 / 聊天 / 领券 / 个人中心
+            if (count >= 5) return new int[]{HOME, VIDEO, CHAT, TICKET, PERSON}[index];
+            if (count == 4) return new int[]{HOME, VIDEO, CHAT, PERSON}[index];
+            table = new int[]{HOME, VIDEO, CHAT, TICKET, PERSON};
         } else if (Hosts.DEWU.equals(p)) {
             // 得物 / 购买 / 社区 / 我
-            table = new int[]{HOME, BAG, DISCOVER, PERSON};
+            if (count >= 4) return new int[]{HOME, BAG, DISCOVER, PERSON}[index];
+            table = new int[]{HOME, BAG, PERSON};
         } else {
             return -1;
         }
@@ -213,6 +221,8 @@ final class HostIcons {
         if (s.contains("shorts") || s.contains("Shorts")) return SHORTS;
         if (s.contains("热门") || s.contains("热搜") || s.contains("热榜")
                 || s.contains("直播") || s.contains("开播")) return FLAME;
+        // QQ「频道」：圆角矩形里一颗播放三角（和视频同一颗）
+        if (s.contains("频道")) return VIDEO;
         if (s.contains("视频") || s.contains("逛逛") || s.contains("推荐")
                 || s.contains("放映") || s.contains("影视")
                 || low.equals("reels") || low.equals("video")) return VIDEO;
@@ -292,6 +302,57 @@ final class HostIcons {
         return b;
     }
 
+    // ------------------------------------------------- 两套画法的公共笔刷
+
+    /**
+     * 描边笔。线框版用它；实心版只在「把手 / 十字」这类没有面积的路径上用它。
+     */
+    private static Paint stroker(float k) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.BLACK);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(STROKE * k);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        return p;
+    }
+
+    private static Paint filler() {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.BLACK);
+        p.setStyle(Paint.Style.FILL);
+        return p;
+    }
+
+    /** 实心版挖掉一块「面」（门洞、三角、指针、小点）。 */
+    private static void cutFace(Canvas c, Path path) {
+        if (path == null) return;
+        Paint cl = clear();
+        cl.setStyle(Paint.Style.FILL);
+        c.drawPath(path, cl);
+    }
+
+    /** 实心版挖掉一条「线」（十字、虚线：这类路径没有面积，只能描边清）。 */
+    private static void cutEdge(Canvas c, float k, Path path) {
+        if (path == null) return;
+        Paint cl = clear();
+        cl.setStyle(Paint.Style.STROKE);
+        cl.setStrokeWidth(STROKE * k);
+        c.drawPath(path, cl);
+    }
+
+    /**
+     * 一块部件：**线框和实心用同一份路径**，只有描边 / 填色的区别。
+     *
+     * 0.1.29 起，这几个宿主（QQ / 小红书 / 淘宝 / 拼多多 / 得物）的每一颗图标都只写一份几何，
+     * 两套画法共用。以前两种模式各画各的坐标（比如人像：实心 r3.8、线框 r3.5），
+     * 用户看着就是「线框和实心不是一个图标」。
+     */
+    private static void part(Canvas c, float k, boolean filled, Path path) {
+        if (path == null) return;
+        c.drawPath(path, filled ? filler() : stroker(k));
+    }
+
     /** 实心版里挖掉一块（细节线、内部图形）。 */
     private static Paint clear() {
         Paint clear = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -303,43 +364,29 @@ final class HostIcons {
 
     // ---------------------------------------------------------------- 房子
 
+
     private static void home(Canvas c, Paint p, float k, boolean filled) {
+        // 线框 / 实心共用这一份轮廓（屋顶 + 墙），只挖一扇门。
+        Path body = new Path();
+        body.moveTo(12f * k, 3.0f * k);
+        body.lineTo(21.0f * k, 10.6f * k);
+        body.lineTo(19.4f * k, 20.8f * k);
+        body.lineTo(4.6f * k, 20.8f * k);
+        body.lineTo(3.0f * k, 10.6f * k);
+        body.close();
+        Path door = new Path();
+        door.moveTo(9.8f * k, 20.8f * k);
+        door.lineTo(9.8f * k, 14.8f * k);
+        door.lineTo(14.2f * k, 14.8f * k);
+        door.lineTo(14.2f * k, 20.8f * k);
+        door.close();
         if (filled) {
-            Path body = new Path();
-            body.moveTo(12f * k, 2.9f * k);
-            body.lineTo(21.4f * k, 10.9f * k);
-            body.lineTo(21.4f * k, 21.0f * k);
-            body.lineTo(2.6f * k, 21.0f * k);
-            body.lineTo(2.6f * k, 10.9f * k);
-            body.close();
-            c.drawPath(body, p);
-            // 门洞挖空：实心房子中间留一扇门，才认得出是「首页」。
-            Paint cl = clear();
-            Path door = new Path();
-            door.moveTo(9.6f * k, 21.0f * k);
-            door.lineTo(9.6f * k, 14.8f * k);
-            door.lineTo(14.4f * k, 14.8f * k);
-            door.lineTo(14.4f * k, 21.0f * k);
-            door.close();
-            c.drawPath(door, cl);
+            c.drawPath(body, filler());
+            cutFace(c, door);
         } else {
-            Path roof = new Path();
-            roof.moveTo(3.1f * k, 10.8f * k);
-            roof.lineTo(12f * k, 3.2f * k);
-            roof.lineTo(20.9f * k, 10.8f * k);
-            c.drawPath(roof, p);
-            Path wall = new Path();
-            wall.moveTo(5.2f * k, 9.4f * k);
-            wall.lineTo(5.2f * k, 20.4f * k);
-            wall.lineTo(18.8f * k, 20.4f * k);
-            wall.lineTo(18.8f * k, 9.4f * k);
-            c.drawPath(wall, p);
-            Path door = new Path();
-            door.moveTo(9.8f * k, 20.4f * k);
-            door.lineTo(9.8f * k, 14.4f * k);
-            door.lineTo(14.2f * k, 14.4f * k);
-            door.lineTo(14.2f * k, 20.4f * k);
-            c.drawPath(door, p);
+            Paint s = stroker(k);
+            c.drawPath(body, s);
+            c.drawPath(door, s);
         }
     }
 
@@ -453,85 +500,65 @@ final class HostIcons {
 
     // ---------------------------------------------------------------- 人像
 
+
     private static void person(Canvas c, Paint p, float k, boolean filled) {
-        if (filled) {
-            c.drawCircle(12f * k, 8.0f * k, 3.8f * k, p);
-            Path body = new Path();
-            body.moveTo(3.4f * k, 21.0f * k);
-            body.quadTo(4.4f * k, 13.4f * k, 12f * k, 13.4f * k);
-            body.quadTo(19.6f * k, 13.4f * k, 20.6f * k, 21.0f * k);
-            body.close();
-            c.drawPath(body, p);
-        } else {
-            c.drawCircle(12f * k, 8.0f * k, 3.5f * k, p);
-            Path body = new Path();
-            body.moveTo(4.6f * k, 20.6f * k);
-            body.quadTo(5.2f * k, 14.2f * k, 12f * k, 14.2f * k);
-            body.quadTo(18.8f * k, 14.2f * k, 19.4f * k, 20.6f * k);
-            c.drawPath(body, p);
-        }
+        Path head = new Path();
+        head.addCircle(12f * k, 8.0f * k, 3.6f * k, Path.Direction.CW);
+        Path shoulders = new Path();
+        shoulders.moveTo(4.4f * k, 20.7f * k);
+        shoulders.quadTo(5.2f * k, 14.0f * k, 12f * k, 14.0f * k);
+        shoulders.quadTo(18.8f * k, 14.0f * k, 19.6f * k, 20.7f * k);
+        part(c, k, filled, head);
+        part(c, k, filled, shoulders);
     }
 
+
     private static void people(Canvas c, Paint p, float k, boolean filled) {
-        if (filled) {
-            c.drawCircle(8.8f * k, 8.2f * k, 3.5f * k, p);
-            Path a = new Path();
-            a.moveTo(2.4f * k, 20.8f * k);
-            a.quadTo(3.4f * k, 13.6f * k, 8.8f * k, 13.6f * k);
-            a.quadTo(14.2f * k, 13.6f * k, 15.2f * k, 20.8f * k);
-            a.close();
-            c.drawPath(a, p);
-            c.drawCircle(17.2f * k, 9.4f * k, 2.7f * k, p);
-            Path b = new Path();
-            b.moveTo(15.6f * k, 14.4f * k);
-            b.quadTo(21.4f * k, 14.6f * k, 21.8f * k, 20.8f * k);
-            b.lineTo(15.4f * k, 20.8f * k);
-            b.close();
-            c.drawPath(b, p);
-        } else {
-            c.drawCircle(8.8f * k, 8.2f * k, 3.1f * k, p);
-            Path a = new Path();
-            a.moveTo(3.0f * k, 20.6f * k);
-            a.quadTo(3.8f * k, 14.0f * k, 8.8f * k, 14.0f * k);
-            a.quadTo(13.8f * k, 14.0f * k, 14.6f * k, 20.6f * k);
-            c.drawPath(a, p);
-            c.drawCircle(17.0f * k, 9.4f * k, 2.6f * k, p);
-            Path b = new Path();
-            b.moveTo(15.4f * k, 14.8f * k);
-            b.quadTo(21.0f * k, 14.4f * k, 21.4f * k, 20.6f * k);
-            c.drawPath(b, p);
-        }
+        // 后面那位（小一圈），先画
+        Path head2 = new Path();
+        head2.addCircle(17.2f * k, 9.4f * k, 2.6f * k, Path.Direction.CW);
+        Path body2 = new Path();
+        body2.moveTo(15.6f * k, 14.6f * k);
+        body2.quadTo(21.2f * k, 14.8f * k, 21.7f * k, 20.8f * k);
+        part(c, k, filled, head2);
+        part(c, k, filled, body2);
+        // 前面那位
+        Path head1 = new Path();
+        head1.addCircle(8.8f * k, 8.2f * k, 3.4f * k, Path.Direction.CW);
+        Path body1 = new Path();
+        body1.moveTo(2.6f * k, 20.8f * k);
+        body1.quadTo(3.6f * k, 13.8f * k, 8.8f * k, 13.8f * k);
+        body1.quadTo(14.0f * k, 13.8f * k, 15.0f * k, 20.8f * k);
+        part(c, k, filled, head1);
+        part(c, k, filled, body1);
     }
 
     // ---------------------------------------------------------------- 气泡
 
+
     private static void chat(Canvas c, Paint p, float k, boolean filled) {
-        RectF box = new RectF(3.2f * k, 4.0f * k, 20.8f * k, 16.4f * k);
-        float r = 4.2f * k;
-        if (filled) {
-            c.drawRoundRect(box, r, r, p);
-            Path tail = new Path();
-            tail.moveTo(7.4f * k, 15.4f * k);
-            tail.lineTo(6.2f * k, 20.6f * k);
-            tail.lineTo(12.6f * k, 16.4f * k);
-            tail.close();
-            c.drawPath(tail, p);
-            Paint dot = clear();
-            dot.setStyle(Paint.Style.FILL);
-            c.drawCircle(8.2f * k, 10.2f * k, 1.0f * k, dot);
-            c.drawCircle(12f * k, 10.2f * k, 1.0f * k, dot);
-            c.drawCircle(15.8f * k, 10.2f * k, 1.0f * k, dot);
-        } else {
-            c.drawRoundRect(box, r, r, p);
-            Path tail = new Path();
-            tail.moveTo(7.6f * k, 16.2f * k);
-            tail.lineTo(6.6f * k, 20.6f * k);
-            tail.lineTo(12.6f * k, 16.6f * k);
-            c.drawPath(tail, p);
-            Paint d = dotPaint(p);
-            c.drawCircle(8.2f * k, 10.2f * k, 0.85f * k, d);
-            c.drawCircle(12f * k, 10.2f * k, 0.85f * k, d);
-            c.drawCircle(15.8f * k, 10.2f * k, 0.85f * k, d);
+        Path bubble = new Path();
+        bubble.addRoundRect(new RectF(3.2f * k, 4.0f * k, 20.8f * k, 16.4f * k),
+                4.2f * k, 4.2f * k, Path.Direction.CW);
+        Path tail = new Path();
+        tail.moveTo(7.6f * k, 15.6f * k);
+        tail.lineTo(6.2f * k, 20.6f * k);
+        tail.lineTo(12.8f * k, 16.4f * k);
+        tail.close();
+        // 气泡和小尾巴合成一条轮廓：描边时不会在交界处多一道横线。
+        Path body = new Path(bubble);
+        boolean merged = false;
+        try {
+            merged = body.op(tail, Path.Op.UNION);
+        } catch (Throwable ignored) {
+        }
+        part(c, k, filled, merged ? body : bubble);
+        // 三个点：线框版是实心点、实心版挖成洞，位置和大小完全一样。
+        for (int i = 0; i < 3; i++) {
+            Path dot = new Path();
+            dot.addCircle((8.2f + i * 3.8f) * k, 10.2f * k, 0.95f * k, Path.Direction.CW);
+            if (filled) cutFace(c, dot);
+            else c.drawPath(dot, filler());
         }
     }
 
@@ -576,61 +603,40 @@ final class HostIcons {
 
     // ---------------------------------------------------------------- 购物
 
+
     private static void cart(Canvas c, Paint p, float k, boolean filled) {
         Path basket = new Path();
-        basket.moveTo(2.8f * k, 4.2f * k);
-        basket.lineTo(6.0f * k, 4.2f * k);
-        basket.lineTo(8.3f * k, 14.8f * k);
-        basket.lineTo(18.8f * k, 14.8f * k);
-        basket.lineTo(20.8f * k, 7.4f * k);
-        basket.lineTo(6.9f * k, 7.4f * k);
-        if (filled) {
-            Path solid = new Path();
-            solid.moveTo(7.2f * k, 7.2f * k);
-            solid.lineTo(21.2f * k, 7.2f * k);
-            solid.lineTo(19.0f * k, 15.2f * k);
-            solid.lineTo(8.1f * k, 15.2f * k);
-            solid.close();
-            c.drawPath(solid, p);
-            Paint s = new Paint(p);
-            s.setStyle(Paint.Style.STROKE);
-            s.setStrokeWidth(STROKE * k);
-            Path handle = new Path();
-            handle.moveTo(2.8f * k, 4.2f * k);
-            handle.lineTo(6.2f * k, 4.2f * k);
-            handle.lineTo(7.2f * k, 7.2f * k);
-            c.drawPath(handle, s);
-        } else {
-            c.drawPath(basket, p);
-        }
-        c.drawCircle(9.4f * k, 19.2f * k, 1.6f * k, p);
-        c.drawCircle(17.8f * k, 19.2f * k, 1.6f * k, p);
+        basket.moveTo(7.3f * k, 7.6f * k);
+        basket.lineTo(20.9f * k, 7.6f * k);
+        basket.lineTo(19.1f * k, 15.2f * k);
+        basket.lineTo(8.5f * k, 15.2f * k);
+        basket.close();
+        part(c, k, filled, basket);
+        // 把手是根线：两种模式都描边
+        Path handle = new Path();
+        handle.moveTo(2.8f * k, 4.2f * k);
+        handle.lineTo(6.1f * k, 4.2f * k);
+        handle.lineTo(7.3f * k, 7.6f * k);
+        c.drawPath(handle, stroker(k));
+        // 轮子两种模式都是实心小圆
+        c.drawCircle(9.4f * k, 19.2f * k, 1.6f * k, filler());
+        c.drawCircle(17.8f * k, 19.2f * k, 1.6f * k, filler());
     }
 
+
     private static void bag(Canvas c, Paint p, float k, boolean filled) {
-        RectF box = new RectF(4.0f * k, 7.2f * k, 20.0f * k, 20.8f * k);
-        float r = 2.8f * k;
-        if (filled) {
-            // 袋身填实，提手用实心描边画（不能 CLEAR：会把提手整条挖没，图标矮一截）。
-            c.drawRoundRect(box, r, r, p);
-            Paint s = new Paint(p);
-            s.setStyle(Paint.Style.STROKE);
-            s.setStrokeWidth(STROKE * k);
-            Path handle = new Path();
-            handle.moveTo(8.6f * k, 7.2f * k);
-            handle.lineTo(8.6f * k, 6.4f * k);
-            handle.quadTo(12f * k, 3.0f * k, 15.4f * k, 6.4f * k);
-            handle.lineTo(15.4f * k, 7.2f * k);
-            c.drawPath(handle, s);
-        } else {
-            c.drawRoundRect(box, r, r, p);
-            Path handle = new Path();
-            handle.moveTo(8.6f * k, 7.8f * k);
-            handle.lineTo(8.6f * k, 6.4f * k);
-            handle.quadTo(12f * k, 3.2f * k, 15.4f * k, 6.4f * k);
-            handle.lineTo(15.4f * k, 7.8f * k);
-            c.drawPath(handle, p);
-        }
+        Path body = new Path();
+        body.addRoundRect(new RectF(4.0f * k, 7.4f * k, 20.0f * k, 20.8f * k),
+                2.8f * k, 2.8f * k, Path.Direction.CW);
+        part(c, k, filled, body);
+        // 提手两种模式都描边（实心版也画，否则实心比线框矮一截）
+        Paint s = stroker(k);
+        Path handle = new Path();
+        handle.moveTo(8.6f * k, 7.6f * k);
+        handle.lineTo(8.6f * k, 6.4f * k);
+        handle.quadTo(12f * k, 3.2f * k, 15.4f * k, 6.4f * k);
+        handle.lineTo(15.4f * k, 7.6f * k);
+        c.drawPath(handle, s);
     }
 
     // ---------------------------------------------------------------- 加号
@@ -818,46 +824,50 @@ final class HostIcons {
     }
 
     /** 小红书中间那颗＋：实心圆角方块 + 白加号（原生就是方块，不是圆圈）。 */
+
     private static void plusSquare(Canvas c, Paint p, float k, boolean filled) {
-        RectF box = new RectF(3.8f * k, 3.8f * k, 20.2f * k, 20.2f * k);
-        float r = 5.6f * k;
-        c.drawRoundRect(box, r, r, p);
+        Path box = new Path();
+        box.addRoundRect(new RectF(3.8f * k, 3.8f * k, 20.2f * k, 20.2f * k),
+                5.6f * k, 5.6f * k, Path.Direction.CW);
+        Path v = new Path();
+        v.moveTo(12f * k, 7.7f * k);
+        v.lineTo(12f * k, 16.3f * k);
+        Path h = new Path();
+        h.moveTo(7.7f * k, 12f * k);
+        h.lineTo(16.3f * k, 12f * k);
         if (filled) {
+            c.drawPath(box, filler());
             Paint cl = clear();
             cl.setStyle(Paint.Style.STROKE);
-            cl.setStrokeWidth(2.4f * k);
-            c.drawLine(12f * k, 7.6f * k, 12f * k, 16.4f * k, cl);
-            c.drawLine(7.6f * k, 12f * k, 16.4f * k, 12f * k, cl);
+            cl.setStrokeWidth(2.3f * k);
+            cl.setStrokeCap(Paint.Cap.ROUND);
+            c.drawPath(v, cl);
+            c.drawPath(h, cl);
         } else {
-            c.drawLine(12f * k, 7.8f * k, 12f * k, 16.2f * k, p);
-            c.drawLine(7.8f * k, 12f * k, 16.2f * k, 12f * k, p);
+            Paint s = stroker(k);
+            c.drawPath(box, s);
+            c.drawPath(v, s);
+            c.drawPath(h, s);
         }
     }
 
+
     private static void flame(Canvas c, Paint p, float k, boolean filled) {
-        Path ph = new Path();
-        ph.moveTo(12f * k, 3.4f * k);
-        ph.quadTo(16.6f * k, 8.4f * k, 16.6f * k, 12.6f * k);
-        ph.quadTo(16.6f * k, 17.8f * k, 12f * k, 20.2f * k);
-        ph.quadTo(7.4f * k, 17.8f * k, 7.4f * k, 12.6f * k);
-        ph.quadTo(7.4f * k, 9.4f * k, 10.4f * k, 7.2f * k);
-        c.drawPath(ph, p);
-        if (filled) {
-            Paint cl = clear();
-            cl.setStyle(Paint.Style.FILL);
-            Path inner = new Path();
-            inner.moveTo(12f * k, 11.8f * k);
-            inner.quadTo(14.2f * k, 14.0f * k, 12.8f * k, 17.2f * k);
-            inner.quadTo(11.0f * k, 15.8f * k, 12f * k, 11.8f * k);
-            inner.close();
-            c.drawPath(inner, cl);
-        } else {
-            Path inner = new Path();
-            inner.moveTo(12f * k, 12.0f * k);
-            inner.quadTo(14.0f * k, 14.2f * k, 12.6f * k, 17.0f * k);
-            inner.quadTo(11.0f * k, 15.6f * k, 12f * k, 12.0f * k);
-            c.drawPath(inner, p);
-        }
+        Path outer = new Path();
+        outer.moveTo(12f * k, 3.4f * k);
+        outer.quadTo(16.6f * k, 8.4f * k, 16.6f * k, 12.6f * k);
+        outer.quadTo(16.6f * k, 17.8f * k, 12f * k, 20.2f * k);
+        outer.quadTo(7.4f * k, 17.8f * k, 7.4f * k, 12.6f * k);
+        outer.quadTo(7.4f * k, 9.4f * k, 10.4f * k, 7.2f * k);
+        outer.close();
+        Path inner = new Path();
+        inner.moveTo(12f * k, 11.9f * k);
+        inner.quadTo(14.1f * k, 14.1f * k, 12.7f * k, 17.1f * k);
+        inner.quadTo(11.0f * k, 15.7f * k, 12f * k, 11.9f * k);
+        inner.close();
+        part(c, k, filled, outer);
+        if (filled) cutFace(c, inner);
+        else c.drawPath(inner, stroker(k));
     }
 
     private static void listIcon(Canvas c, Paint p, float k, boolean filled) {
