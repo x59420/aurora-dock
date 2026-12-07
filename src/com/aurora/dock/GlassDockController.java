@@ -148,10 +148,20 @@ final class GlassDockController {
          * 切走之后那一格该是线框，画面上却还是实心。现在只认「未选中时取的」那一份。
          */
         int[] iconState;
+        /** 高亮（选中 / 拖动跟随）那一格的原生实心图标：和 icons（线性版）一一对应。 */
+        Bitmap[] iconFills;
+        /** 照片型图标（头像这种）不要着色。 */
+        boolean[] iconKeep;
         /** 图标诊断日志打过没有（每个 tabsSig 只打一次，别刷屏）。 */
         int iconLoggedSig = Integer.MIN_VALUE;
         /** 最少显示到什么时候：页面判据自激时不许「出一下就没了」（拼多多领券页那种闪）。 */
         long showGuardUntil;
+        /** 抗抖动锁：这段时间内显隐直接按 flapLockShow 走，不再跟着判据来回切。 */
+        long flapLockUntil;
+        boolean flapLockShow;
+        /** 上一次推给渲染层的 label / 选中 / 图标签名：没变就不推，省掉每 200ms 一次重组。 */
+        int tabsPushSig;
+        int fillPushSig;
 
         /** Activity 已经 pause（被别的窗口盖住 / 切后台）：轮询不许再把玻璃拉回来。 */
         boolean paused;
@@ -1608,6 +1618,8 @@ final class GlassDockController {
             if (items.size() >= 3) h.tabs.addAll(items);
             h.tabsSig = 0;
             h.icons = null;
+            h.iconFills = null;
+            h.iconKeep = null;
             h.hitReliable = true;
             h.spotHits = -1;
             h.spotBig = 0;
@@ -2130,6 +2142,12 @@ final class GlassDockController {
         }
 
         boolean ok = hostShowsDock(act, h);
+        // 抗抖动锁：同一页在几秒内「收起来 → 又放回」来回三次以上，就按上一次稳定下来的
+        // 状态锁 6 秒。拼多多领券页那种判据自激（收 1.6 秒 → 自愈放回 → 再收）以前只靠
+        // 「保持显示」的 holdUntil，对它不起作用；现在这条是直接盖住显隐结果，到点自动放开。
+        if (h.flapLockUntil > SystemClock.uptimeMillis()) {
+            ok = h.flapLockShow;
+        }
         boolean visible = isVisible(h);
         if (!ok) {
             h.okStreak = 0;
@@ -2351,6 +2369,14 @@ final class GlassDockController {
             h.holdUntil = now + 5000L;
             Glass.log("Dock:显隐在抖，5 秒内保持显示");
         }
+        // 再来一道更硬的：8 秒内来回三次以上 → 把「显示」这个状态直接锁 6 秒。
+        // 只锁一段时间，到点自动放开，不会把某一页永久按死。
+        if (h.flips >= 3 && now >= h.flapLockUntil) {
+            h.flapLockUntil = now + 6000L;
+            h.flapLockShow = true;
+            h.flips = 0;
+            Glass.log("Dock:这一页显隐反复来回，先稳 6 秒不再收放");
+        }
     }
 
     // ------------------------------------------------------------ 页面状态
@@ -2564,8 +2590,12 @@ final class GlassDockController {
                         // 0.1.18：以前 0.62 / 0.48 太松 —— 拼多多「点我领券」页顶上那块
                         // 自动播放的预览视频也够大，于是被判成整屏视频、收起来、再自愈放回，
                         // 用户看到的就是「一直闪」。真正的整屏视频必须几乎铺满整屏。
-                        if (r.width() < sw * 0.86f || r.height() < sh * 0.62f) continue;
-                        if (r.top > sh * 0.25f || r.bottom < sh * 0.92f) continue;
+                        // 真的「整屏视频」是贴顶到贴底的：播放器从状态栏那一带一直铺到屏幕最下。
+                        // 拼多多「点我领券」页顶上那块自动播放的预览视频达不到这个程度，
+                        // 以前 0.25 的顶边余量正好把它也算了进去 —— 收起 / 放回 / 再收起，
+                        // 用户看到的就是「一直闪」。现在要求贴顶 + 几乎整屏高。
+                        if (r.width() < sw * 0.92f || r.height() < sh * 0.86f) continue;
+                        if (r.top > sh * 0.06f || r.bottom < sh * 0.96f) continue;
                         // 光是「屏幕上一大块视频」还不够 —— 拼多多「点我领券」页顶上有一块
                         // 自动播放的预览视频，尺寸也够大，于是整页被判成「整屏视频播放」，
                         // Dock 收起来、1.6 秒后自愈放回、再收起 —— 用户看到的就是「一直闪」。
@@ -4380,8 +4410,35 @@ final class GlassDockController {
             }
             if (SelfMask.backgroundCleared(v)) continue;
             if (SelfMask.effectiveAlpha(v) <= 0.01f) continue;
-            if (v.getBackground() == null) continue;
             Rect r = windowRect(v);
+            if (v.getBackground() == null && v.getForeground() == null) {
+                // 没有 background / foreground，却是自己 onDraw 里填了一条纯色（小红书「我」
+                // 页底部那条、导航栏那条最常见）：以前这里直接 continue，所以怎么扫都扫不掉。
+                // 只在 force 宿主、且这一层是「叶子 + 整宽 + 贴着屏幕最底 + 不高」时才压 alpha，
+                // 认错最多是那一条透明，绝不会把列表 / 视频 / 内容压掉。
+                boolean leafContainer = !(v instanceof ViewGroup)
+                        || ((ViewGroup) v).getChildCount() == 0;
+                if (force && leafContainer
+                        && !(v instanceof android.view.SurfaceView)
+                        && !(v instanceof android.view.TextureView)
+                        && r.width() >= sw * 0.85f && r.height() > 0 && r.height() <= maxH
+                        && r.top >= band.top - (int) (band.height() * 1.2f)
+                        && r.bottom >= band.top + band.height() / 2
+                        && r.bottom <= sh + dp(v, 4)) {
+                    String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
+                    boolean content = cn.contains("recycler") || cn.contains("list")
+                            || cn.contains("pager") || cn.contains("web")
+                            || cn.contains("video") || cn.contains("player")
+                            || cn.contains("image") || cn.contains("photo")
+                            || cn.contains("surface");
+                    if (!content) {
+                        maskOnce(v, h, "底部自绘色条 " + v.getClass().getSimpleName()
+                                + " " + r.width() + "x" + r.height());
+                        cleared++;
+                    }
+                }
+                continue;
+            }
             // 0.1.17：以前还要求 r.bottom <= band.bottom + 10dp。
             // 可快手 / 闲鱼 / 小红书那条色带常常一直铺到系统导航栏，bottom 比底栏低一截，
             // 这条一律不成立 —— 用户看到的就是「底色又全部回来了」。现在只要求
@@ -6881,108 +6938,136 @@ final class GlassDockController {
                     for (int i = 0; i < shown; i++) labels[i] = showLabels ? fallbackLabel(i) : "";
                 }
             }
-            // 有格子的原生图标还没取到时，隔几轮再试（宿主布局完成后就能取到）。
-            // 没这条的话签名不变就再也不重取，那一格会一直是空的。
-            boolean missingIcon = false;
-            boolean provisionalIcon = false;
+            // 图标：一格两套（线性 / 实心）。
+            //
+            // 用户要的观感是一条：**高亮那一格是原生实心（着色），其余格是原生线性**。
+            // 以前的逻辑只认「未选中时抓到的那一份」，选中格永远顶着线框 → 看起来就是
+            // 「选中了还是线稿」。现在两套分开存，渲染层按当前高亮挑，互不覆盖。
+            boolean missingLine = false;
             if (h.icons != null) {
                 for (int i = 0; i < h.icons.length; i++) {
                     if (h.icons[i] == null) {
-                        missingIcon = true;
+                        missingLine = true;
                         break;
                     }
-                    if (h.iconState != null && i < h.iconState.length && h.iconState[i] == 0) {
-                        provisionalIcon = true;
-                    }
+                }
+            }
+            // 高亮那一格还没有实心版：立刻补一次（切 tab 后它已经是实心态了）。
+            boolean missingFill = false;
+            if (!h.virtual && shownSelected >= 0) {
+                if (h.iconFills == null || h.iconFills.length != shown
+                        || h.iconFills[shownSelected] == null) {
+                    missingFill = true;
                 }
             }
             boolean needIcons = h.icons == null || sig != h.tabsSig
                     || (!h.virtual && h.icons.length != shown)
-                    || (missingIcon && h.tick % 3 == 0)
-                    // 手上只有「选中态取到的实心版」：每轮看一眼，那一格变回未选中就立刻换成线框版。
-                    || provisionalIcon
+                    || (missingLine && h.tick % 2 == 0)
+                    || missingFill
                     || SystemClock.uptimeMillis() < h.iconRefreshUntil
-                    || h.tick % 25 == 0;
+                    || h.tick % 50 == 0;
             if (needIcons) {
                 if (h.virtual) {
                     h.icons = new Bitmap[0];
-                    h.iconState = new int[0];
+                    h.iconFills = new Bitmap[0];
+                    h.iconKeep = new boolean[0];
                 } else {
                     boolean sigChanged = sig != h.tabsSig;
-                    int[] states = new int[shown];
-                    Bitmap[] icons = new Bitmap[shown];
-                    int have = 0, canon = 0;
+                    Bitmap[] lines = new Bitmap[shown];
+                    Bitmap[] fills = new Bitmap[shown];
+                    boolean[] keeps = new boolean[shown];
+                    int haveLine = 0, haveFill = 0;
+                    NativeIcons.Shot shot = null;
+                    boolean shotDone = false;
                     for (int i = 0; i < shown; i++) {
                         int nativeIdx = h.tabMap[i];
-                        Bitmap prev = (!sigChanged && h.icons != null && i < h.icons.length)
+                        Bitmap prevLine = (!sigChanged && h.icons != null && i < h.icons.length)
                                 ? h.icons[i] : null;
-                        int prevState = (!sigChanged && h.iconState != null && i < h.iconState.length)
-                                ? h.iconState[i] : 0;
+                        Bitmap prevFill = (!sigChanged && h.iconFills != null
+                                && i < h.iconFills.length) ? h.iconFills[i] : null;
+                        boolean prevKeep = !sigChanged && h.iconKeep != null
+                                && i < h.iconKeep.length && h.iconKeep[i];
+                        lines[i] = prevLine;
+                        fills[i] = prevFill;
+                        keeps[i] = prevKeep;
                         // 用户明确：**只要原生图标，不要线稿代替**。
-                        // 所以这里只取宿主格子自己的图标；取不到就留 null —— 渲染层对 null
-                        // 的处理是不画图标（只留文字），绝不换成我们画的那套线稿。
-                        if (real && nativeIdx >= 0 && nativeIdx < h.tabs.size()) {
-                            View cell = h.tabs.get(nativeIdx);
-                            // 宿主选中那一格会换上「实心」图标。实心版当常驻图标用，切走之后
-                            // 那一格还是实心的 —— 用户报的「长按拖到别的格子，原来那格还是实心」
-                            // 就是这个。所以只认「这一格没被选中时取的」那一份（state=1）。
-                            boolean sel = (nativeIdx == selected) || isSelected(cell);
-                            // 刚切完 tab 的头 0.7 秒宿主还在换图标，这时候抓到的可能是实心版，
-                            // 只能当临时用；过了这一段再抓才算「线框版」。
-                            boolean settled = SystemClock.uptimeMillis() >= h.iconSettleUntil;
-                            if (prev != null && prevState == 1) {
-                                // 已经有线框版：一直用，绝不再被实心版盖掉。
-                                icons[i] = prev;
-                                states[i] = 1;
-                                canon++;
-                                continue;
-                            }
-                            if (prev != null && sel && !sigChanged) {
-                                // 只有实心版、这一格现在还选中着：先留着，等它变回未选中再取。
-                                icons[i] = prev;
-                                states[i] = 0;
-                                have++;
-                                continue;
-                            }
-                            if (prev != null && !settled && h.tick % 2 != 0) {
-                                // 稳定窗口内、临时图标：隔一轮再抓一次，别每 200ms 重画五张图。
-                                icons[i] = prev;
-                                states[i] = 0;
-                                have++;
-                                continue;
-                            }
-                            Bitmap mine = bitmapOf(cell);
-                            if (mine == null) {
-                                // 布局还没完成的那一两轮：换成从 drawable 直接取（不依赖宽高）。
-                                mine = iconFromCell(cell);
-                            }
-                            if (mine != null) {
-                                icons[i] = mine;
-                                states[i] = (sel || !settled) ? 0 : 1;
-                                if (states[i] == 1) canon++; else have++;
-                            } else if (prev != null) {
-                                icons[i] = prev;
-                                states[i] = prevState;
-                            }
-                        } else if (prev != null) {
-                            icons[i] = prev;
-                            states[i] = prevState;
+                        if (!real || nativeIdx < 0 || nativeIdx >= h.tabs.size()) continue;
+                        View cell = h.tabs.get(nativeIdx);
+                        // 这一格现在是不是「高亮态」：是的话这次抓到的图就当实心版存。
+                        boolean sel = (nativeIdx == selected) || isSelected(cell);
+                        boolean settled = SystemClock.uptimeMillis() >= h.iconSettleUntil;
+                        boolean want = sigChanged
+                                || prevLine == null
+                                || (sel && prevFill == null)
+                                || (!sel && prevFill == null && settled)
+                                || (SystemClock.uptimeMillis() < h.iconRefreshUntil && h.tick % 2 == 0)
+                                || h.tick % 50 == 0;
+                        if (!want) {
+                            if (prevLine != null) haveLine++;
+                            if (prevFill != null) haveFill++;
+                            continue;
                         }
+                        if (!shotDone) {
+                            shot = NativeIcons.snapshot(h.bar);
+                            shotDone = true;
+                        }
+                        NativeIcons.Variant v = NativeIcons.capture(cell, sel, shot);
+                        // 取不到原生图标就别空着：按这一家底栏的真实样式补一套同款
+                        // （线性 + 实心两套都画，高亮格照样是实心）。
+                        float density = cell.getResources().getDisplayMetrics().density;
+                        if (v.line == null) {
+                            v.line = HostIcons.line(pkg, shownNames[i], i, shown, density);
+                            v.fill = HostIcons.fill(pkg, shownNames[i], i, shown, density);
+                        } else if (v.fill == null && !v.keepColor) {
+                            v.fill = HostIcons.fill(pkg, shownNames[i], i, shown, density);
+                        }
+                        if (v.line != null) lines[i] = v.line;
+                        if (v.fill != null) fills[i] = v.fill;
+                        if (v.keepColor) keeps[i] = true;
+                        // 这次没抓到对应的一份：另一份先顶上，至少不留空。
+                        // 只抓到「选中态」那一张时不能拿它当线性版：淘宝首页选中态是「淘」logo，
+                        // 线性态是个小房子 —— 以前就是这么把房子顶成 logo 的。
+                        if (sel && lines[i] == null) {
+                            Bitmap drawn = v.keepColor ? null
+                                    : HostIcons.line(pkg, shownNames[i], i, shown, density);
+                            lines[i] = drawn != null ? drawn : fills[i];
+                        }
+                        if (!sel && fills[i] == null) fills[i] = lines[i];
+                        if (lines[i] != null) haveLine++;
+                        if (fills[i] != null) haveFill++;
                     }
-                    h.icons = icons;
-                    h.iconState = states;
+                    h.icons = lines;
+                    h.iconFills = fills;
+                    h.iconKeep = keeps;
                     if (h.iconLoggedSig != sig) {
                         h.iconLoggedSig = sig;
-                        // 一行诊断：这次到底取到了几格、其中有几格是「未选中（线框）版」。
-                        // 下次用户发日志，能直接看出是哪家、卡在哪一层。
-                        Glass.log("Dock:图标 " + shown + " 格（取到 " + (have + canon)
-                                + " · 线框版 " + canon
-                                + " · 取不到 " + (shown - have - canon) + "）");
+                        // 一行诊断：这次到底取到了几格、其中几格有实心版。
+                        Glass.log("Dock:图标 " + shown + " 格（线性 " + haveLine
+                                + " · 实心 " + haveFill
+                                + " · 取不到 " + Math.max(0, shown - haveLine) + "）");
                     }
                 }
                 h.tabsSig = sig;
             }
-            iso.setTabs(labels, h.icons, Math.max(0, shownSelected));
+            // 只有真的变了才推给渲染层：每 200ms 无脑 setTabs 会让 Compose 每 200ms 重组一次，
+            // 五格图标的进程里这就是实打实的掉帧来源（微信那边用户已经明确说卡了）。
+            int pushSig = 17;
+            for (int i = 0; i < shown; i++) pushSig = pushSig * 31 + labels[i].hashCode();
+            pushSig = pushSig * 31 + Math.max(0, shownSelected);
+            pushSig = pushSig * 31 + System.identityHashCode(h.icons);
+            // 玻璃层重建过（换节点 / 重挂）也要重推一次，否则新层上是空的。
+            pushSig = pushSig * 31 + System.identityHashCode(h.layer);
+            if (pushSig != h.tabsPushSig) {
+                h.tabsPushSig = pushSig;
+                iso.setTabs(labels, h.icons, Math.max(0, shownSelected));
+            }
+            int fillSig = System.identityHashCode(h.iconFills) * 31
+                    + System.identityHashCode(h.iconKeep)
+                    + System.identityHashCode(h.layer);
+            if (fillSig != h.fillPushSig && h.iconFills != null && h.iconKeep != null) {
+                h.fillPushSig = fillSig;
+                iso.setTabFills(h.iconFills, h.iconKeep);
+            }
 
             // 角标：抖音「消息」那种未读数。数字变了才重传。
             int badgeSig = 17;

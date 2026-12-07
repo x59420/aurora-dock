@@ -69,6 +69,7 @@ final class IsoDock implements DockLayer {
     private final Method setBackdropMethod;
     private final Method clearBackdropMethod;
     private final Method setTabsMethod;
+    private final Method setTabFillsMethod;
     private final Method setPlusMethod;
     private final Method setBadgesMethod;
     private final Method setAppearanceMethod;
@@ -86,6 +87,7 @@ final class IsoDock implements DockLayer {
         this.setBackdropMethod = iso.getMethod("setBackdrop", Bitmap.class);
         this.clearBackdropMethod = iso.getMethod("clearBackdrop");
         this.setTabsMethod = iso.getMethod("setTabs", String[].class, Bitmap[].class, int.class);
+        this.setTabFillsMethod = iso.getMethod("setTabFills", Bitmap[].class, boolean[].class);
         this.setPlusMethod = iso.getMethod("setPlus", int.class, int.class);
         this.setBadgesMethod = iso.getMethod("setBadges", int[].class);
         this.setAppearanceMethod = iso.getMethod("setAppearance", int.class, boolean.class, int.class);
@@ -296,6 +298,11 @@ final class IsoDock implements DockLayer {
     @Override
     public void setTabs(String[] labels, Bitmap[] icons, int selected) {
         invoke(setTabsMethod, "setTabs", labels, icons, selected);
+    }
+
+    @Override
+    public void setTabFills(Bitmap[] fills, boolean[] keepColor) {
+        invoke(setTabFillsMethod, "setTabFills", fills, keepColor);
     }
 
     @Override

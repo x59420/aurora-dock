@@ -154,6 +154,10 @@ class IsoOverlay private constructor(
     private val backdropImage = mutableStateOf<ImageBitmap?>(null)
     private var labels by mutableStateOf<List<String>>(emptyList())
     private var icons by mutableStateOf<List<ImageBitmap?>>(emptyList())
+    /** 同一批格子的「原生实心」版（选中 / 拖动跟随那一格用它）。 */
+    private var fills by mutableStateOf<List<ImageBitmap?>>(emptyList())
+    /** 照片型图标（头像那格）：不要 tint，否则会变成一块纯色。 */
+    private var keepColors by mutableStateOf<List<Boolean>>(emptyList())
     private var selectedIndex by mutableIntStateOf(0)
     /** 玻璃表面不透明度（0..1）。1f = 默认外观，一点不变。 */
     private val glassAlpha = mutableStateOf(1f)
@@ -252,6 +256,8 @@ class IsoOverlay private constructor(
                     plusRect = plusRect,
                     labels = labels,
                     icons = icons,
+                    fills = fills,
+                    keepColors = keepColors,
                     selectedIndex = selectedIndex,
                     surfaceAlpha = glassAlpha.value,
                     hideSurface = hideSurface.value,
@@ -389,6 +395,29 @@ class IsoOverlay private constructor(
         selectedIndex = selected.coerceIn(0, maxOf(0, labelArray.size - 1))
     }
 
+    /**
+     * 选中（高亮）那一格的原生实心图标。
+     *
+     * 用户要的观感是一条：高亮格＝原生实心（着色），其余格＝原生线性。
+     * 两套都从宿主那一格里取（NativeIcons），这里只按当前高亮挑一份。
+     * 拖动时「当前高亮」跟着手指走，所以拖动中拎起来那一格也会自动变成实心。
+     */
+    fun setTabFills(fillArray: Array<Bitmap?>?, keepArray: BooleanArray?) {
+        if (disposed) return
+        fills = (fillArray ?: emptyArray()).map { bitmap ->
+            if (bitmap == null || bitmap.isRecycled) {
+                null
+            } else {
+                try {
+                    bitmap.asImageBitmap()
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+        }
+        keepColors = (keepArray ?: BooleanArray(0)).map { it }
+    }
+
     fun isBroken(): Boolean = composeView.broken
 
     fun hasDrawn(): Boolean = drawn.get()
@@ -515,6 +544,8 @@ private fun GlassSurface(
     plusRect: Rect,
     labels: List<String>,
     icons: List<ImageBitmap?>,
+    fills: List<ImageBitmap?> = emptyList(),
+    keepColors: List<Boolean> = emptyList(),
     selectedIndex: Int,
     surfaceAlpha: Float,
     hideSurface: Boolean,
@@ -729,7 +760,14 @@ private fun GlassSurface(
                             // 优先用微信原生导航项的图标位图（按当前配色着色，
                             // 选中 / 未选中跟着玻璃自己的内容色走）；
                             // 取不到才退回 dydock 那套手绘线稿图标。
-                            val nativeIcon = icons.getOrNull(index)
+                            // 高亮格用宿主原生的「实心」版，其余格用原生「线性」版；
+                            // 实心版没取到才退回线性版（不再出现「选中了还是线框」）。
+                            val nativeIcon = if (isSelected) {
+                                fills.getOrNull(index) ?: icons.getOrNull(index)
+                            } else {
+                                icons.getOrNull(index)
+                            }
+                            val keepNativeColor = keepColors.getOrNull(index) == true
                             // 原生微信 / QQ 的底栏是「选中一颗亮色，其余是浅色/深色的字和图标」。
                             // 只给当前高亮那一颗上 accent（拖动时就是手指那一颗），
                             // 未选中的跟随玻璃自己的内容色（浅色/深色）。
@@ -752,7 +790,9 @@ private fun GlassSurface(
                                     // 0.1.22：图标位图现在是按显示尺寸 2 倍以上栅格化的，
                                     // 交给高画质缩放下采样，边缘才不会有锯齿。
                                     filterQuality = FilterQuality.High,
-                                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink)
+                                    // 头像这类照片原样画；单色矢量图标统一按当前配色着色。
+                                    colorFilter = if (keepNativeColor) null
+                                    else androidx.compose.ui.graphics.ColorFilter.tint(ink)
                                 )
                             }
                             // 关掉文字标签时不再塞一个空 Text —— 空 Text 照样占 14sp 的行高，

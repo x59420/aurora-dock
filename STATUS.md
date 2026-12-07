@@ -1,6 +1,33 @@
 # Aurora Dock 状态
 
 ## 当前版本
+**0.1.23（versionCode 24）**，包名 `com.aurora.dock`，签名同一把 keystore（SHA-256 34d880…e37d）。
+本轮基线：线上 0.1.22（versionCode 23）。
+
+## 本轮（0.1.23）改了什么
+1. **图标统一两套**：`NativeIcons` —— 每格存 line（未选中/线性）与 fill（选中/实心），
+   渲染层按当前高亮（含拖动跟随）挑；drawable 是状态图时两种状态各画一份，
+   不是状态图时切到那一格补抓。修淘宝 / 得物 / 拼多多 / YouTube 没有原生选中实心。
+2. **取不到原生图标就画同款**：`HostIcons`（逐宿主逐格的线性 + 实心），
+   外加 `NativeIcons.snapshot/cropIcon`（整条底栏快照按格子裁，不依赖类名 / drawable）。
+   修 QQ / 小红书 / 淘宝首页 / YouTube「我」。
+3. **淘宝首页**：只抓到选中态的 logo 时不再当线性版用，线性版用同款小房子补。
+4. **图标偏小**：`polish` 增加 cropTopIfTall + padSquare，得物那几颗铺满 24dp。
+5. **头像不着色**：`keepColor`（照片型检测），YouTube「我」原样显示。
+6. **微信卡顿**：判据合并成一次扫描（`Scan`，200ms 一份快照）；图标按签名缓存；
+   底栏节点缓存；同样内容不再每 200ms 推给渲染层。
+7. **拼多多闪**：整屏视频判据收紧到贴顶贴底 + 新增抗抖动锁（6 秒）。
+8. **小红书底色**：底部自绘纯色层（无 background 的叶子层）纳入清扫。
+9. 没动玻璃形状 / 模糊 / 折射 / 尺寸 / 设置页 / 点击转发。
+
+## 本地验证
+- `gradle assembleRelease` 通过（Gradle 9.7.1 + JDK 21 + compileSdk 37）。
+- 产物自检：versionCode 24 / versionName 0.1.23、签名 34d880…（同一把）、
+  dex 内可见 NativeIcons / HostIcons / setTabFills / padSquare / cropIcon。
+- **没有真机验证**：图标是否与各家原生一致、选中实心是否跟上、微信是否不卡、
+  拼多多是否不闪、小红书底色是否清干净，这五项要装上看。
+
+## 历史版本
 **0.1.22（versionCode 23）**，包名 `com.aurora.dock`，签名同一把 keystore（SHA-256 34d880…e37d）。
 本轮基线：线上 0.1.21（versionCode 22）。
 
@@ -29,7 +56,7 @@
   拼多多领券页是否不再闪、小红书色带是否清干净，这五项要装上看。
 - 新增诊断日志：`Dock:图标 N 格（取到 x · 线框版 y · 取不到 z）`，每个格子签名只打一次。
 
-## 当前版本
+## 历史版本
 **0.1.21（versionCode 22）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
 本轮基线：线上 0.1.19。
 
@@ -67,7 +94,7 @@
   小红书底部色带是否清干净，这四项要装上看。
 
 
-## 当前版本
+## 历史版本
 **0.1.17（versionCode 18）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
 基线：线上 0.1.16（git f62dc53）。
 

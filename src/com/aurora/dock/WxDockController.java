@@ -1269,150 +1269,54 @@ final class WxDockController {
     }
 
     /** 明确知道是二级页的标题；这些优先于主标题判断。 */
-    private static boolean hasExplicitNonMainTitle(View root) {
-        if (!(root instanceof ViewGroup)) return false;
+        private static boolean hasExplicitNonMainTitle(View root) {
         // 通讯录列表里本身就有「群聊」「新的朋友」这些词，不能当二级页标题。
         if (isContactsPage(root)) return false;
-        java.util.ArrayDeque<View> queue = new java.util.ArrayDeque<View>();
-        java.util.IdentityHashMap<View, Boolean> seen =
-                new java.util.IdentityHashMap<View, Boolean>();
-        queue.add(root);
-        int budget = 8000;
-        int[] loc = new int[2];
-        int screenH = root.getResources().getDisplayMetrics().heightPixels;
-        while (!queue.isEmpty() && budget-- > 0) {
-            View v = queue.poll();
-            if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
-            if (v instanceof android.widget.TextView && v.isShown()) {
-                v.getLocationInWindow(loc);
-                if (loc[1] < screenH * 0.12f) {
-                    CharSequence cs = ((android.widget.TextView) v).getText();
-                    if (cs != null) {
-                        String t = cs.toString().trim();
-                        if (t.equals("添加朋友") || t.equals("发起群聊")
-                                || t.equals("选择联系人") || t.equals("新的朋友")
-                                || t.equals("群聊") || t.equals("微信支付")
-                                || t.equals("微信团队") || t.equals("微信运动")) {
-                            return true;
-                        }
-                    }
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    View c = g.getChildAt(i);
-                    if (c != null && !c.getClass().getName().startsWith(Glass.PKG)) {
-                        queue.add(c);
-                    }
-                }
-            }
+        Scan s = scan(root);
+        int limit = (int) (s.h * 0.12f);
+        for (int i = 0; i < s.texts.size(); i++) {
+            if (s.ys.get(i) >= limit) continue;
+            if (inSet(s.texts.get(i), SUB_TITLES)) return true;
         }
         return false;
     }
 
     /** 顶部是否还是「微信 / 通讯录 / 发现 / 我」主 tab 标题。 */
-    private static boolean hasMainTitle(View root) {
-        if (!(root instanceof ViewGroup)) return false;
-        java.util.ArrayDeque<View> queue = new java.util.ArrayDeque<View>();
-        java.util.IdentityHashMap<View, Boolean> seen =
-                new java.util.IdentityHashMap<View, Boolean>();
-        queue.add(root);
-        int budget = 6000;
-        int[] loc = new int[2];
-        int screenH = root.getResources().getDisplayMetrics().heightPixels;
-        while (!queue.isEmpty() && budget-- > 0) {
-            View v = queue.poll();
-            if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
-            if (v instanceof android.widget.TextView && v.isShown()) {
-                v.getLocationInWindow(loc);
-                if (loc[1] < screenH * 0.18f) {
-                    CharSequence cs = ((android.widget.TextView) v).getText();
-                    if (cs != null) {
-                        String t = cs.toString().trim();
-                        String base = cleanTitle(t);
-                        if (base.equals("微信") || base.equals("通讯录")
-                                || base.equals("发现") || base.equals("我")
-                                || base.equals("WeChat") || base.equals("Chats")
-                                || base.equals("Contacts") || base.equals("Discover")
-                                || base.equals("Me")) {
-                            return true;
-                        }
-                    }
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    View c = g.getChildAt(i);
-                    if (c != null && !c.getClass().getName().startsWith(Glass.PKG)) {
-                        queue.add(c);
-                    }
-                }
+        private static boolean hasMainTitle(View root) {
+        Scan s = scan(root);
+        int limit = (int) (s.h * 0.18f);
+        for (int i = 0; i < s.texts.size(); i++) {
+            if (s.ys.get(i) >= limit) continue;
+            String base = cleanTitle(s.texts.get(i));
+            if (base == null) continue;
+            if (inSet(base, MAIN_TITLES)
+                    || inSet(base.toLowerCase(java.util.Locale.ROOT), MAIN_TITLES)) {
+                return true;
             }
         }
         return false;
     }
 
     /** 添加朋友 / 发起群聊这类二级页没有底部输入框，但顶部标题不是主 tab。 */
-    private static boolean hasNonMainPageTitle(View root) {
-        try {
-            if (!(root instanceof ViewGroup)) return false;
-            java.util.ArrayDeque<View> queue = new java.util.ArrayDeque<View>();
-            java.util.IdentityHashMap<View, Boolean> seen =
-                    new java.util.IdentityHashMap<View, Boolean>();
-            queue.add(root);
-            int budget = 12000;
-            int[] loc = new int[2];
-            int screenH = root.getResources().getDisplayMetrics().heightPixels;
-            while (!queue.isEmpty() && budget-- > 0) {
-                View v = queue.poll();
-                if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
-                if (v instanceof android.widget.TextView && v.isShown()) {
-                    v.getLocationInWindow(loc);
-                    if (loc[1] < screenH * 0.22f) {
-                        CharSequence cs = ((android.widget.TextView) v).getText();
-                        if (cs != null) {
-                            String t = cs.toString().trim();
-                            String base = cleanTitle(t);
-                            if (base.equals("微信") || base.equals("通讯录")
-                                    || base.equals("发现") || base.equals("我")
-                                    || base.equals("WeChat") || base.equals("Chats")
-                                    || base.equals("Contacts") || base.equals("Discover")
-                                    || base.equals("Me")) {
-                                continue;
-                            }
-                            if (t.equals("添加朋友") || t.equals("发起群聊")
-                                    || t.equals("选择联系人") || t.equals("新的朋友")
-                                    || t.equals("群聊") || t.equals("微信支付")
-                                    || t.equals("微信团队") || t.equals("微信运动")) return true;
-                            // 顶部居中的二级页标题：微信支付 / 服务号 / 公众号文章…
-                            int screenW = root.getResources().getDisplayMetrics().widthPixels;
-                            int status = root.getResources().getIdentifier(
-                                    "status_bar_height", "dimen", "android");
-                            int statusH = status > 0
-                                    ? root.getResources().getDimensionPixelSize(status)
-                                    : (int) (26 * root.getResources().getDisplayMetrics().density);
-                            if (loc[0] > screenW * 0.22f && loc[0] < screenW * 0.78f
-                                    && loc[1] < statusH + 80 * root.getResources()
-                                    .getDisplayMetrics().density
-                                    && t.length() > 0 && t.length() <= 16) {
-                                return true;
-                            }
-                        }
-                    }
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) {
-                        View c = g.getChildAt(i);
-                        if (c != null && !c.getClass().getName().startsWith(Glass.PKG)) {
-                            queue.add(c);
-                        }
-                    }
-                }
+        private static boolean hasNonMainPageTitle(View root) {
+        Scan s = scan(root);
+        int limit = (int) (s.h * 0.22f);
+        int centerLimit = s.statusH + (int) (80 * root.getResources().getDisplayMetrics().density);
+        for (int i = 0; i < s.texts.size(); i++) {
+            if (s.ys.get(i) >= limit) continue;
+            String t = s.texts.get(i);
+            String base = cleanTitle(t);
+            if (base != null && (inSet(base, MAIN_TITLES)
+                    || inSet(base.toLowerCase(java.util.Locale.ROOT), MAIN_TITLES))) {
+                continue;
             }
-        } catch (Throwable ignored) {
+            if (inSet(t, SUB_TITLES)) return true;
+            // 顶部居中的二级页标题：微信支付 / 服务号 / 公众号文章…
+            int x = s.xs.get(i);
+            if (x > s.w * 0.22f && x < s.w * 0.78f
+                    && s.ys.get(i) < centerLimit && t.length() > 0 && t.length() <= 16) {
+                return true;
+            }
         }
         return false;
     }
@@ -1445,56 +1349,10 @@ final class WxDockController {
         return false;
     }
 
-    private static boolean hasChatInput(View root) {
-        try {
-            if (!(root instanceof ViewGroup)) return false;
-            if (hasChatRoot((ViewGroup) root)) return true;
-            java.util.ArrayDeque<View> queue = new java.util.ArrayDeque<View>();
-            java.util.IdentityHashMap<View, Boolean> seen =
-                    new java.util.IdentityHashMap<View, Boolean>();
-            queue.add(root);
-            int budget = 12000;
-            int[] loc = new int[2];
-            int screenH = root.getResources().getDisplayMetrics().heightPixels;
-            while (!queue.isEmpty() && budget-- > 0) {
-                View v = queue.poll();
-                if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
-                if (v instanceof android.widget.EditText && v.isShown()
-                        && v.getWidth() > 0 && v.getHeight() > 0) {
-                    // 输入法弹出后输入框会上移，不能再只看 y 坐标；
-                    // 真正的判据是它属于聊天输入栏（父容器类名带 chat/footer）。
-                    View p = v;
-                    int guard = 0;
-                    while (p != null && guard++ < 7) {
-                        String cn = p.getClass().getName().toLowerCase(java.util.Locale.ROOT);
-                        if (cn.contains("chat") || cn.contains("footer")) return true;
-                        Object parent = p.getParent();
-                        p = parent instanceof View ? (View) parent : null;
-                    }
-                    v.getLocationInWindow(loc);
-                    if (loc[1] > screenH * 0.55f) {
-                        CharSequence hint = ((android.widget.EditText) v).getHint();
-                        String h = hint == null ? "" : hint.toString();
-                        // 首页/搜索页也有 EditText，不能只凭“底部有输入框”就认成聊天。
-                        if (h.contains("按住") || h.contains("说话")
-                                || h.contains("转文字")) {
-                            return true;
-                        }
-                    }
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) {
-                        View c = g.getChildAt(i);
-                        if (c != null && !c.getClass().getName().startsWith(Glass.PKG)) {
-                            queue.add(c);
-                        }
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
+        private static boolean hasChatInput(View root) {
+        if (!(root instanceof ViewGroup)) return false;
+        Scan s = scan(root);
+        return s.chatRoot || s.chatInput;
     }
 
     // ------------------------------------------------------------ 几何
@@ -1538,38 +1396,135 @@ final class WxDockController {
      * 胶囊按设置的高度 / 单格宽度算，整组按屏幕宽度居中，底部离手势条留间距。
      * 微信没有「＋」，所以 plusRect 给空矩形，渲染层自然不画那个圆球。
      */
-    /** 顶部标题明确是二级页：微信运动/团队/支付/添加朋友等。 */
-    private static boolean isKnownSubPage(View decor) {
-        if (!(decor instanceof ViewGroup)) return false;
+
+    // ---------------------------------------------------- 轮询扫描：一轮只走一遍树
+
+    /**
+     * 一轮里要用到的所有「页面事实」的快照。
+     *
+     * 背景：微信首页的视图树有几万个节点。以前每 200ms 一轮的轮询里，标题判据、聊天判据、
+     * 通讯录判据、＋面板判据各自把整棵树走一遍（预算 6000~12000），有的还一轮调两次，
+     * 一秒就是十几万次视图访问 —— 用户看到的就是「微信怎么这么卡」。
+     * 现在一轮只走一遍，事实收进这里，所有判据都从快照里读。
+     */
+    static final class Scan {
+        long at;
+        int w;
+        int h;
+        int statusH;
+        final java.util.ArrayList<String> texts = new java.util.ArrayList<String>();
+        final java.util.ArrayList<Integer> xs = new java.util.ArrayList<Integer>();
+        final java.util.ArrayList<Integer> ys = new java.util.ArrayList<Integer>();
+        boolean chatInput;
+        /** 树里有聊天页独有的节点（聊天列表 / 头像 / 输入栏容器）。 */
+        boolean chatRoot;
+        boolean plusPanel;
+    }
+
+    private static final java.util.WeakHashMap<View, Scan> SCANS =
+            new java.util.WeakHashMap<View, Scan>();
+    /** 同一个窗口最多 200ms 扫一次：一轮轮询里的七八条判据共用这一份。 */
+    private static final long SCAN_TTL_MS = 200L;
+
+    static Scan scan(View decor) {
+        Scan s = new Scan();
+        if (!(decor instanceof ViewGroup)) return s;
+        long now = SystemClock.uptimeMillis();
+        Scan cached;
+        synchronized (SCANS) { cached = SCANS.get(decor); }
+        int dw = decor.getWidth();
+        int dh = decor.getHeight();
+        if (cached != null && now - cached.at < SCAN_TTL_MS
+                && cached.w == dw && cached.h == dh) {
+            return cached;
+        }
+        s.at = now;
+        s.w = dw;
+        s.h = dh;
+        try {
+            if (decor.getContext() instanceof Activity) {
+                Activity a = (Activity) decor.getContext();
+                if (a.getWindow() != null && a.getWindow().getDecorView().getRootWindowInsets() != null) {
+                    s.statusH = a.getWindow().getDecorView().getRootWindowInsets()
+                            .getInsets(android.view.WindowInsets.Type.statusBars()).top;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (s.h <= 0) s.h = decor.getResources().getDisplayMetrics().heightPixels;
+        if (s.w <= 0) s.w = decor.getResources().getDisplayMetrics().widthPixels;
+        float density = decor.getResources().getDisplayMetrics().density;
+        int bottomLimit = (int) (s.h * 0.78f);
+        String scanText = null, payText = null;
+        int scanX = 0, payX = 0, scanY = 0, payY = 0;
         try {
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
             java.util.IdentityHashMap<View, Boolean> seen = new java.util.IdentityHashMap<View, Boolean>();
             q.add(decor);
+            int budget = 16000;
             int[] loc = new int[2];
-            int status = 0;
-            if (decor.getContext() instanceof Activity) {
-                Activity a = (Activity) decor.getContext();
-                if (a.getWindow() != null && a.getWindow().getDecorView().getRootWindowInsets() != null) {
-                    status = a.getWindow().getDecorView().getRootWindowInsets()
-                            .getInsets(android.view.WindowInsets.Type.statusBars()).top;
-                }
-            }
-            int limit = status + (int) (64 * decor.getResources().getDisplayMetrics().density);
-            int budget = 8000;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
+                if (v.getClass().getName().startsWith(Glass.PKG)) continue;
                 if (v instanceof android.widget.TextView && v.isShown()) {
-                    v.getLocationInWindow(loc);
-                    if (loc[1] < limit) {
-                        String t = ((android.widget.TextView) v).getText() == null ? ""
-                                : ((android.widget.TextView) v).getText().toString().trim();
-                        if (t.equals("微信运动") || t.equals("微信团队")
-                                || t.equals("微信支付") || t.equals("添加朋友")
-                                || t.equals("发起群聊") || t.equals("选择联系人")) {
-                            return true;
+                    CharSequence cs = ((android.widget.TextView) v).getText();
+                    String t = cs == null ? "" : cs.toString().trim();
+                    if (!t.isEmpty()) {
+                        v.getLocationInWindow(loc);
+                        if (loc[1] < bottomLimit) {
+                            s.texts.add(t);
+                            s.xs.add(loc[0]);
+                            s.ys.add(loc[1]);
+                            if (loc[1] < s.h * 0.72f) {
+                                if (t.equals("扫一扫")) {
+                                    scanText = t;
+                                    scanX = loc[0];
+                                    scanY = loc[1];
+                                } else if (t.equals("收付款")) {
+                                    payText = t;
+                                    payX = loc[0];
+                                    payY = loc[1];
+                                }
+                            }
                         }
                     }
+                }
+                // 聊天输入框：真正的判据是「它属于聊天输入栏」（父容器类名带 chat/footer），
+                // 或者下半屏、提示语是「按住 说话」这类。
+                // 聊天页独有的节点：以前这是另一次 12000 预算的全树遍历，现在同一次走完。
+                if (!s.chatRoot) {
+                    String cn0 = v.getClass().getName();
+                    if (cn0.contains("ChattingAvatar") || cn0.contains("MMChattingListView")
+                            || cn0.contains("ChattingFooter") || cn0.contains("chatting.viewitems")) {
+                        if (v.isShown() && v.getWidth() > 0 && v.getHeight() > 0) s.chatRoot = true;
+                    }
+                }
+                if (!s.chatInput && v instanceof android.widget.EditText && v.isShown()
+                        && v.getWidth() > 0 && v.getHeight() > 0) {
+                    View p = v;
+                    int guard = 0;
+                    boolean hit = false;
+                    while (p != null && guard++ < 7) {
+                        String cn = p.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                        if (cn.contains("chat") || cn.contains("footer")) {
+                            hit = true;
+                            break;
+                        }
+                        Object parent = p.getParent();
+                        p = parent instanceof View ? (View) parent : null;
+                    }
+                    if (!hit) {
+                        v.getLocationInWindow(loc);
+                        if (loc[1] > s.h * 0.55f) {
+                            CharSequence hint = ((android.widget.EditText) v).getHint();
+                            String h = hint == null ? "" : hint.toString();
+                            if (h.contains("按住") || h.contains("说话") || h.contains("转文字")) {
+                                hit = true;
+                            }
+                        }
+                    }
+                    if (hit) s.chatInput = true;
                 }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
@@ -1580,6 +1535,48 @@ final class WxDockController {
                 }
             }
         } catch (Throwable ignored) {
+        }
+        // ＋ 面板第一行一定是「扫一扫 / 收付款」并排两颗；「发现」页里这些词是竖着一行一个。
+        if (scanText != null && payText != null) {
+            int rowTolerance = (int) (24f * density);
+            boolean sameRow = Math.abs(scanY - payY) <= rowTolerance;
+            boolean sideBySide = Math.abs(scanX - payX) > s.w * 0.18f;
+            s.plusPanel = sameRow && sideBySide;
+        }
+        synchronized (SCANS) { SCANS.put(decor, s); }
+        return s;
+    }
+
+    private static final String[] MAIN_TITLES = {
+            "微信", "通讯录", "发现", "我",
+            "wechat", "chats", "contacts", "discover", "me"
+    };
+    private static final String[] SUB_TITLES = {
+            "添加朋友", "发起群聊", "选择联系人", "新的朋友",
+            "群聊", "微信支付", "微信团队", "微信运动"
+    };
+
+    private static boolean inSet(String t, String[] set) {
+        if (t == null) return false;
+        for (int i = 0; i < set.length; i++) {
+            if (set[i].equals(t)) return true;
+        }
+        return false;
+    }
+
+    /** 顶部标题明确是二级页：微信运动/团队/支付/添加朋友等。 */
+        /** 顶部标题明确是二级页：微信运动/团队/支付/添加朋友等。 */
+    private static boolean isKnownSubPage(View decor) {
+        Scan s = scan(decor);
+        int limit = s.statusH + (int) (64 * decor.getResources().getDisplayMetrics().density);
+        for (int i = 0; i < s.texts.size(); i++) {
+            if (s.ys.get(i) >= limit) continue;
+            String t = s.texts.get(i);
+            if (t.equals("微信运动") || t.equals("微信团队")
+                    || t.equals("微信支付") || t.equals("添加朋友")
+                    || t.equals("发起群聊") || t.equals("选择联系人")) {
+                return true;
+            }
         }
         return false;
     }
@@ -1594,46 +1591,8 @@ final class WxDockController {
      * 认法：面板第一行一定是「扫一扫 / 收付款」并排两颗，而「发现」页里这些词
      * 是一行一行竖着排的。两颗同一 Y、横向分开、都在屏幕上半部分 = 面板开着。
      */
-    private static boolean isPlusPanel(View decor) {
-        if (!(decor instanceof ViewGroup)) return false;
-        try {
-            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            java.util.IdentityHashMap<View, Boolean> seen = new java.util.IdentityHashMap<View, Boolean>();
-            q.add(decor);
-            int budget = 6000;
-            int[] loc = new int[2];
-            int screenH = decor.getResources().getDisplayMetrics().heightPixels;
-            int screenW = decor.getResources().getDisplayMetrics().widthPixels;
-            View scan = null, pay = null;
-            int scanX = 0, payX = 0, scanY = 0, payY = 0;
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
-                if (v instanceof android.widget.TextView && v.isShown()) {
-                    CharSequence cs = ((android.widget.TextView) v).getText();
-                    String t = cs == null ? "" : cs.toString().trim();
-                    v.getLocationInWindow(loc);
-                    if (loc[1] < screenH * 0.72f) {
-                        if (t.equals("扫一扫")) { scan = v; scanX = loc[0]; scanY = loc[1]; }
-                        else if (t.equals("收付款")) { pay = v; payX = loc[0]; payY = loc[1]; }
-                    }
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) {
-                        View c = g.getChildAt(i);
-                        if (c != null && !c.getClass().getName().startsWith(Glass.PKG)) q.add(c);
-                    }
-                }
-            }
-            if (scan == null || pay == null) return false;
-            int rowTolerance = (int) (24f * decor.getResources().getDisplayMetrics().density);
-            boolean sameRow = Math.abs(scanY - payY) <= rowTolerance;
-            boolean sideBySide = Math.abs(scanX - payX) > screenW * 0.18f;
-            return sameRow && sideBySide;
-        } catch (Throwable t) {
-            return false;
-        }
+        private static boolean isPlusPanel(View decor) {
+        return scan(decor).plusPanel;
     }
 
     /**
@@ -1701,74 +1660,32 @@ final class WxDockController {
     }
 
     /** 添加朋友页是 LauncherUI 里的 Fragment，底栏选中项仍是微信，不能只看 tab。 */
+        /** 添加朋友页是 LauncherUI 里的 Fragment，底栏选中项仍是微信，不能只看 tab。 */
     private static boolean isAddFriendPage(View decor) {
-        if (!(decor instanceof ViewGroup)) return false;
-        try {
-            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            java.util.IdentityHashMap<View, Boolean> seen = new java.util.IdentityHashMap<View, Boolean>();
-            q.add(decor);
-            java.util.HashSet<String> hits = new java.util.HashSet<String>();
-            int budget = 12000;
-            int[] loc = new int[2];
-            int screenH = decor.getResources().getDisplayMetrics().heightPixels;
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
-                if (v instanceof android.widget.TextView && v.isShown()) {
-                    v.getLocationInWindow(loc);
-                    if (loc[1] < screenH * 0.65f) {
-                        CharSequence cs = ((android.widget.TextView) v).getText();
-                        if (cs != null) {
-                            String t = cs.toString().trim();
-                            if (t.equals("添加朋友") || t.equals("扫一扫")
-                                    || t.equals("手机联系人") || t.equals("雷达")
-                                    || t.equals("面对面建群")) {
-                                hits.add(t);
-                            }
-                        }
-                    }
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) {
-                        View c = g.getChildAt(i);
-                        if (c != null && !c.getClass().getName().startsWith(Glass.PKG)) q.add(c);
-                    }
-                }
+        Scan s = scan(decor);
+        int limit = (int) (s.h * 0.65f);
+        java.util.HashSet<String> hits = new java.util.HashSet<String>();
+        for (int i = 0; i < s.texts.size(); i++) {
+            if (s.ys.get(i) >= limit) continue;
+            String t = s.texts.get(i);
+            if (t.equals("添加朋友") || t.equals("扫一扫")
+                    || t.equals("手机联系人") || t.equals("雷达")
+                    || t.equals("面对面建群")) {
+                hits.add(t);
             }
-            return hits.size() >= 2;
-        } catch (Throwable t) {
-            return false;
         }
+        return hits.size() >= 2;
     }
 
     /** 通讯录页会强制软件渲染，Compose 的 RuntimeShader 不能用。 */
+        /** 通讯录页会强制软件渲染，Compose 的 RuntimeShader 不能用。 */
     private static boolean isContactsPage(View decor) {
-        if (!(decor instanceof ViewGroup)) return false;
-        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-        java.util.IdentityHashMap<View, Boolean> seen = new java.util.IdentityHashMap<View, Boolean>();
-        q.add(decor);
-        int[] loc = new int[2];
-        int budget = 8000;
-        while (!q.isEmpty() && budget-- > 0) {
-            View v = q.poll();
-            if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
-            if (v instanceof android.widget.TextView && v.isShown()) {
-                v.getLocationInWindow(loc);
-                if (loc[1] < decor.getHeight() * 0.18f) {
-                    String t = ((android.widget.TextView) v).getText() == null ? ""
-                            : ((android.widget.TextView) v).getText().toString().trim();
-                    String base = t.replaceAll("\\s*\\(\\d+\\)\\s*$", "").trim();
-                    if (base.equals("通讯录") || base.equals("Contacts")) return true;
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    View c = g.getChildAt(i);
-                    if (c != null && !c.getClass().getName().startsWith(Glass.PKG)) q.add(c);
-                }
-            }
+        Scan s = scan(decor);
+        int limit = (int) (s.h * 0.18f);
+        for (int i = 0; i < s.texts.size(); i++) {
+            if (s.ys.get(i) >= limit) continue;
+            String base = s.texts.get(i).replaceAll("\\s*\\(\\d+\\)\\s*$", "").trim();
+            if (base.equals("通讯录") || base.equals("Contacts")) return true;
         }
         return false;
     }
@@ -1777,8 +1694,16 @@ final class WxDockController {
     private static boolean isOnMainTab(Activity act, View decor) {
         try {
             if (!(decor instanceof ViewGroup)) return false;
-            ViewGroup bar = WxTabBar.find((ViewGroup) decor, act);
-            if (bar == null) return false;
+            // 底栏节点是缓存的：以前这里每 200ms 全树找一遍（预算 20 万节点），
+            // 光这一条就够把微信拖卡。只有缓存失效 / 节点掉出窗口才重新找。
+            ViewGroup bar;
+            synchronized (BARS) { bar = BARS.get(act); }
+            if (bar == null || !bar.isAttachedToWindow() || bar.getWidth() <= 0) {
+                ViewGroup found = WxTabBar.find((ViewGroup) decor, act);
+                if (found == null) return false;
+                bar = found;
+                synchronized (BARS) { BARS.put(act, bar); }
+            }
             List<View> items = WxTabBar.items(bar);
             if (items == null || items.size() < 3) return false;
             int idx = WxTabBar.selectedIndex(items);
@@ -1896,12 +1821,31 @@ final class WxDockController {
 
     // ------------------------------------------------------------ 图标 / 选中态
 
+        /**
+     * 图标缓存：微信一格两套（线性 / 实心），只在「格子换人 / 选了别的 tab / 深浅色变了 /
+     * 标签开关变了」时才重取。
+     *
+     * 以前这里每 200ms 就把四个格子各画一遍、再逐像素扫一遍（每格几万次 getPixel），
+     * 一秒钟几十兆的临时位图 —— 用户那边就是「微信怎么这么卡」。现在签名不变直接返回，
+     * 连 setTabs 都不调（调了会让 Compose 重组一次）。
+     */
+    private static final class IconCache {
+        DockLayer layer;
+        int sig;
+        int count;
+        long at;
+        /** 刚切完 tab 的 0.7 秒内宿主还在换图标：这段时间多抓两轮，别把线框当实心存下来。 */
+        long settleAt;
+    }
+
+    private static final java.util.WeakHashMap<Activity, IconCache> ICONS =
+            new java.util.WeakHashMap<Activity, IconCache>();
+
     private static void refreshTabs(Activity act, DockLayer iso, List<View> items) {
         if (iso == null) return;
         try {
             boolean showLabels = DockPrefs.showLabels(act);
             int count = tabCount(items);
-            float density = act.getResources().getDisplayMetrics().density;
             if (items == null || items.size() < 3) {
                 // 格子还没认出来：用微信那四个默认标签兜着，别让 Dock 空着。
                 String[] labels = new String[count];
@@ -1915,23 +1859,75 @@ final class WxDockController {
                 return;
             }
             String[] labels = new String[count];
-            Bitmap[] icons = new Bitmap[count];
+            int sig = 17;
             for (int i = 0; i < count; i++) {
                 View item = items.get(i);
                 String label = WxTabBar.label(item);
                 labels[i] = showLabels ? (label.length() == 0
                         ? WxTabBar.defaultLabel(i) : label) : "";
-                // 0.1.20：用户要求「dock 图标改为原生图标」—— 先取微信那一格自己的图标，
-                // 取不到（还没布局 / 那一格没有 ImageView）才退回我们画的线稿。
-                // 颜色仍由玻璃层统一着色（选中那颗强调色），所以选中态不受影响。
-                // 只要原生图标：先取那一格的 drawable，取不到就把这一格自己画出来
-                // （只取上半部分），保证一定有原生图标，绝不用线稿顶替。
-                Bitmap mine = WxTabBar.drawableToBitmap(WxTabBar.findIcon(item, 0, 6));
-                if (mine == null) mine = GlassDockController.iconByDrawingCell(item);
-                icons[i] = mine;
+                sig = sig * 31 + System.identityHashCode(item) + labels[i].hashCode();
             }
             int selected = WxTabBar.selectedIndex(items);
-            iso.setTabs(labels, icons, selected < 0 ? 0 : selected);
+            if (selected < 0) selected = 0;
+            int night = act.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            sig = sig * 31 + selected;
+            sig = sig * 31 + (showLabels ? 1 : 0);
+            sig = sig * 31 + night;
+
+            IconCache cache;
+            synchronized (ICONS) { cache = ICONS.get(act); }
+            boolean settling = cache != null && SystemClock.uptimeMillis() < cache.settleAt;
+            if (cache != null && cache.layer == iso && cache.sig == sig
+                    && cache.count == count && !settling) {
+                return; // 一点没变：不重画、也不惊动渲染层
+            }
+            Bitmap[] icons = new Bitmap[count];
+            Bitmap[] fills = new Bitmap[count];
+            boolean[] keep = new boolean[count];
+            NativeIcons.Shot shot = null;
+            for (int i = 0; i < count; i++) {
+                View item = items.get(i);
+                boolean sel = i == selected;
+                if (shot == null) {
+                    ViewParent parent = item.getParent();
+                    if (parent instanceof ViewGroup) shot = NativeIcons.snapshot((ViewGroup) parent);
+                }
+                NativeIcons.Variant v = NativeIcons.capture(item, sel, shot);
+                // 取不到原生图标就别空着：按微信底栏那四颗的真实样式补一套同款。
+                float density = item.getResources().getDisplayMetrics().density;
+                if (v.line == null) {
+                    v.line = HostIcons.line(Hosts.WX, labels[i], i, count, density);
+                    v.fill = HostIcons.fill(Hosts.WX, labels[i], i, count, density);
+                } else if (v.fill == null && !v.keepColor) {
+                    v.fill = HostIcons.fill(Hosts.WX, labels[i], i, count, density);
+                }
+                icons[i] = v.line;
+                fills[i] = v.fill;
+                keep[i] = v.keepColor;
+                if (icons[i] == null) {
+                    Bitmap drawn = v.keepColor ? null
+                            : HostIcons.line(Hosts.WX, labels[i], i, count, density);
+                    icons[i] = drawn != null ? drawn : fills[i];
+                }
+                if (fills[i] == null) fills[i] = icons[i];
+            }
+            iso.setTabs(labels, icons, selected);
+            iso.setTabFills(fills, keep);
+            IconCache fresh = new IconCache();
+            fresh.layer = iso;
+            fresh.sig = sig;
+            fresh.count = count;
+            fresh.at = SystemClock.uptimeMillis();
+            fresh.settleAt = (cache == null || cache.layer != iso || cache.sig != sig)
+                    ? fresh.at + 700L : 0L;
+            synchronized (ICONS) { ICONS.put(act, fresh); }
+            int haveLine = 0, haveFill = 0;
+            for (int i = 0; i < count; i++) {
+                if (icons[i] != null) haveLine++;
+                if (fills[i] != null) haveFill++;
+            }
+            Glass.log("底栏:图标 " + count + " 格（线性 " + haveLine + " · 实心 " + haveFill + "）");
         } catch (Throwable t) {
             Glass.warnOnce("iso-tabs", "同步导航状态失败: " + t);
         }

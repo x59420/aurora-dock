@@ -97,6 +97,10 @@ final class QqDockController {
         /** 上次画图标那批格子的身份签名：没换人就不重画位图（200ms 一轮，重画太费）。 */
         int tabsSig = 0;
         Bitmap[] icons;
+        /** 高亮（选中 / 拖动跟随）那一格的原生实心图标，和 icons（线性版）一一对应。 */
+        Bitmap[] iconFills;
+        /** 照片型图标不要着色。 */
+        boolean[] iconKeep;
         /**
          * 原生图标是两套：选中那颗实心填色、其余线框（深浅色还各有一套）。
          * 选中态一变就重新取一轮，否则选中那颗还顶着上一态的图标。
@@ -108,6 +112,11 @@ final class QqDockController {
         int[] iconState;
         /** 切完 tab 头 0.7 秒宿主还在换图标：这段窗口内抓到的一律只当临时用。 */
         long iconSettleUntil;
+        /** 图标诊断日志打过没有（同一个签名只打一次，别刷屏）。 */
+        int iconLoggedSig = Integer.MIN_VALUE;
+        /** 上一次推给渲染层的签名：没变就不推，省掉每 200ms 一次重组。 */
+        int tabsPushSig;
+        int fillPushSig;
 
         /** Activity 已经 pause（被别的窗口盖住 / 切后台）：轮询不许再把玻璃拉回来。 */
         boolean paused;
@@ -3150,65 +3159,112 @@ final class QqDockController {
                 h.iconSettleUntil = nowMs + 700L;
             }
             boolean sigChanged = sig != h.tabsSig;
-            boolean provisional = false;
-            if (h.iconState != null) {
-                for (int i = 0; i < h.iconState.length; i++) {
-                    if (h.iconState[i] == 0 && h.icons != null && i < h.icons.length
-                            && h.icons[i] != null) {
-                        provisional = true;
-                        break;
-                    }
+            boolean missingLine = false;
+            for (int i = 0; h.icons != null && i < h.icons.length; i++) {
+                if (h.icons[i] == null) {
+                    missingLine = true;
+                    break;
                 }
             }
+            boolean missingFill = real && selected >= 0
+                    && (h.iconFills == null || h.iconFills.length != count
+                        || h.iconFills[selected] == null);
             // 刚切过 tab（宿主换上另一套图标）每轮重取；另外每 5 秒兜底重取一次，
             // 跟上深浅色切换 / 宿主自己换图标。
             boolean periodic = nowMs - h.iconLastAt > 5000L;
             if (h.icons == null || h.icons.length != count || sigChanged
-                    || provisional || nowMs < h.iconRefreshUntil || periodic) {
+                    || missingLine || missingFill
+                    || nowMs < h.iconRefreshUntil || periodic) {
                 h.iconLastAt = nowMs;
-                Bitmap[] icons = new Bitmap[count];
-                int[] states = new int[count];
+                // 一格两套（线性 / 实心）：用户要的观感是一条 —— 高亮格是原生实心（着色），
+                // 其余格是原生线性。两套分开存，渲染层按当前高亮挑，绝不互相覆盖。
+                Bitmap[] lines = new Bitmap[count];
+                Bitmap[] fills = new Bitmap[count];
+                boolean[] keeps = new boolean[count];
+                int haveLine = 0, haveFill = 0;
+                NativeIcons.Shot shot = null;
+                boolean shotDone = false;
                 for (int i = 0; i < count; i++) {
-                    // 只要原生图标：直接取那一格自己的（QQ 是自绘的 TabDragAnimationView，
-                    // 走形状兜底也能取到）。取不到就留空，不再用线稿顶替。
                     if (!real || i >= h.tabs.size()) continue;
                     View cell = h.tabs.get(i);
-                    Bitmap prev = (!sigChanged && h.icons != null && i < h.icons.length)
+                    Bitmap prevLine = (!sigChanged && h.icons != null && i < h.icons.length)
                             ? h.icons[i] : null;
-                    int prevState = (!sigChanged && h.iconState != null && i < h.iconState.length)
-                            ? h.iconState[i] : 0;
-                    if (prev != null && prevState == 1) {
-                        // 已经有线框版：一直用。选中态切走之后那一格绝不再顶着实心图标。
-                        icons[i] = prev;
-                        states[i] = 1;
-                        continue;
-                    }
+                    Bitmap prevFill = (!sigChanged && h.iconFills != null
+                            && i < h.iconFills.length) ? h.iconFills[i] : null;
+                    boolean prevKeep = !sigChanged && h.iconKeep != null
+                            && i < h.iconKeep.length && h.iconKeep[i];
+                    lines[i] = prevLine;
+                    fills[i] = prevFill;
+                    keeps[i] = prevKeep;
                     boolean sel = (i == selected) || isSelected(cell);
                     boolean settled = nowMs >= h.iconSettleUntil;
-                    if (prev != null && sel && !sigChanged) {
-                        icons[i] = prev;
-                        states[i] = 0;
+                    boolean want = sigChanged || prevLine == null
+                            || (sel && prevFill == null)
+                            || (!sel && prevFill == null && settled)
+                            || (nowMs < h.iconRefreshUntil && (h.tick & 1) == 0) || periodic;
+                    if (!want) {
+                        if (prevLine != null) haveLine++;
+                        if (prevFill != null) haveFill++;
                         continue;
                     }
-                    if (prev != null && !settled && (h.tick & 1) != 0) {
-                        icons[i] = prev;
-                        states[i] = 0;
-                        continue;
+                    if (!shotDone) {
+                        shot = NativeIcons.snapshot(h.bar);
+                        shotDone = true;
                     }
-                    Bitmap mine = bitmapOf(cell);
-                    if (mine != null) {
-                        icons[i] = mine;
-                        states[i] = (sel || !settled) ? 0 : 1;
-                    } else if (prev != null) {
-                        icons[i] = prev;
-                        states[i] = prevState;
+                    NativeIcons.Variant v = NativeIcons.capture(cell, sel, shot);
+                    // 取不到原生图标就别空着：按 QQ 底栏那四颗的真实样式补一套同款
+                    // （线性 + 实心两套，高亮格照样是实心）。
+                    float density = cell.getResources().getDisplayMetrics().density;
+                    String pkg = act.getPackageName();
+                    if (v.line == null) {
+                        v.line = HostIcons.line(pkg, names[i], i, count, density);
+                        v.fill = HostIcons.fill(pkg, names[i], i, count, density);
+                    } else if (v.fill == null && !v.keepColor) {
+                        v.fill = HostIcons.fill(pkg, names[i], i, count, density);
                     }
+                    if (v.line != null) lines[i] = v.line;
+                    if (v.fill != null) fills[i] = v.fill;
+                    if (v.keepColor) keeps[i] = true;
+                    // 只抓到「选中态」那一张时，不能拿它当线性版：淘宝首页选中态是「淘」logo，
+                    // 线性态其实是个小房子 —— 以前就是这么把房子顶成 logo 的。
+                    // 现在线性那份优先用同款图标补（认得出来才补），补不了才退回实心版。
+                    if (sel && lines[i] == null) {
+                        Bitmap drawn = v.keepColor ? null
+                                : HostIcons.line(pkg, names[i], i, count, density);
+                        lines[i] = drawn != null ? drawn : fills[i];
+                    }
+                    if (!sel && fills[i] == null) fills[i] = lines[i];
+                    if (lines[i] != null) haveLine++;
+                    if (fills[i] != null) haveFill++;
                 }
-                h.icons = icons;
-                h.iconState = states;
+                h.icons = lines;
+                h.iconFills = fills;
+                h.iconKeep = keeps;
                 h.tabsSig = sig;
+                if (h.iconLoggedSig != sig) {
+                    h.iconLoggedSig = sig;
+                    Glass.log("QQ:图标 " + count + " 格（线性 " + haveLine
+                            + " · 实心 " + haveFill + "）");
+                }
             }
-            iso.setTabs(labels, h.icons, Math.max(0, selected));
+            // 没变就不推给渲染层（每 200ms 无脑推一次会让 Compose 每 200ms 重组一次）。
+            int pushSig = 17;
+            for (int i = 0; i < count; i++) pushSig = pushSig * 31 + labels[i].hashCode();
+            pushSig = pushSig * 31 + Math.max(0, selected);
+            pushSig = pushSig * 31 + System.identityHashCode(h.icons);
+            // 玻璃层重建过（换节点 / 重挂）也要重推一次，否则新层上是空的。
+            pushSig = pushSig * 31 + System.identityHashCode(h.layer);
+            if (pushSig != h.tabsPushSig) {
+                h.tabsPushSig = pushSig;
+                iso.setTabs(labels, h.icons, Math.max(0, selected));
+            }
+            int fillSig = System.identityHashCode(h.iconFills) * 31
+                    + System.identityHashCode(h.iconKeep)
+                    + System.identityHashCode(h.layer);
+            if (fillSig != h.fillPushSig && h.iconFills != null && h.iconKeep != null) {
+                h.fillPushSig = fillSig;
+                iso.setTabFills(h.iconFills, h.iconKeep);
+            }
         } catch (Throwable t) {
             Glass.warnOnce("qq-tabs", "QQ:同步导航状态失败 " + t);
         }
