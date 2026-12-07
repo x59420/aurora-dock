@@ -1897,11 +1897,16 @@ final class WxDockController {
                 // 取不到原生图标就别空着：按微信底栏那四颗的真实样式补一套同款。
                 float density = item.getResources().getDisplayMetrics().density;
                 if (v.line == null) {
-                    v.line = HostIcons.line(Hosts.WX, labels[i], i, count, density);
-                    v.fill = HostIcons.fill(Hosts.WX, labels[i], i, count, density);
+                    if (!v.keepColor) {
+                        v.line = HostIcons.line(Hosts.WX, labels[i], i, count, density);
+                    }
+                    if (v.fill == null) {
+                        v.fill = HostIcons.fill(Hosts.WX, labels[i], i, count, density);
+                    }
                 } else if (v.fill == null && !v.keepColor) {
                     v.fill = HostIcons.fill(Hosts.WX, labels[i], i, count, density);
                 }
+                if (v.line == null) v.line = v.fill;
                 icons[i] = v.line;
                 fills[i] = v.fill;
                 keep[i] = v.keepColor;

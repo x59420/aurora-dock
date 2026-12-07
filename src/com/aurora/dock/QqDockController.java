@@ -3217,11 +3217,16 @@ final class QqDockController {
                     float density = cell.getResources().getDisplayMetrics().density;
                     String pkg = act.getPackageName();
                     if (v.line == null) {
-                        v.line = HostIcons.line(pkg, names[i], i, count, density);
-                        v.fill = HostIcons.fill(pkg, names[i], i, count, density);
+                        if (!v.keepColor) {
+                            v.line = HostIcons.line(pkg, names[i], i, count, density);
+                        }
+                        if (v.fill == null) {
+                            v.fill = HostIcons.fill(pkg, names[i], i, count, density);
+                        }
                     } else if (v.fill == null && !v.keepColor) {
                         v.fill = HostIcons.fill(pkg, names[i], i, count, density);
                     }
+                    if (v.line == null) v.line = v.fill;
                     if (v.line != null) lines[i] = v.line;
                     if (v.fill != null) fills[i] = v.fill;
                     if (v.keepColor) keeps[i] = true;

@@ -7016,11 +7016,17 @@ final class GlassDockController {
                         // （线性 + 实心两套都画，高亮格照样是实心）。
                         float density = cell.getResources().getDisplayMetrics().density;
                         if (v.line == null) {
-                            v.line = HostIcons.line(pkg, shownNames[i], i, shown, density);
-                            v.fill = HostIcons.fill(pkg, shownNames[i], i, shown, density);
+                            if (!v.keepColor) {
+                                v.line = HostIcons.line(pkg, shownNames[i], i, shown, density);
+                            }
+                            if (v.fill == null) {
+                                v.fill = HostIcons.fill(pkg, shownNames[i], i, shown, density);
+                            }
                         } else if (v.fill == null && !v.keepColor) {
                             v.fill = HostIcons.fill(pkg, shownNames[i], i, shown, density);
                         }
+                        // 头像这类：两套就是同一张，不再画线稿顶替。
+                        if (v.line == null) v.line = v.fill;
                         if (v.line != null) lines[i] = v.line;
                         if (v.fill != null) fills[i] = v.fill;
                         if (v.keepColor) keeps[i] = true;
