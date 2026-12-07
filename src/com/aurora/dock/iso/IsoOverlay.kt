@@ -1048,7 +1048,9 @@ private fun FanDock(
                         )
                     }
                 )
-                .clickable { onTabClick(index) },
+                // 收起状态下这几颗球是透明的，但透明不等于点不到 ——
+                // 必须显式关掉点击，否则用户点到屏幕左上方那一带会莫名其妙切页。
+                .clickable(enabled = open) { onTabClick(index) },
             contentAlignment = Alignment.Center
         ) {
             if (isPlus) {
