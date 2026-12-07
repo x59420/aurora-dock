@@ -62,6 +62,11 @@ final class FallbackDock implements DockLayer {
     }
 
     @Override
+    public boolean supportsFan() {
+        return false;
+    }
+
+    @Override
     public void setAccent(int color) {
         glass.setAccent(color);
     }

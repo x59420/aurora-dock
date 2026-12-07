@@ -261,6 +261,11 @@ final class IsoDock implements DockLayer {
     }
 
     @Override
+    public boolean supportsFan() {
+        return true;
+    }
+
+    @Override
     public void setFan(boolean enabled, Rect anchor, boolean open) {
         if (setFanMethod == null) return;
         invoke(setFanMethod, "setFan", enabled, anchor, open);

@@ -25,6 +25,9 @@ interface DockLayer {
      */
     void setFan(boolean enabled, Rect anchor, boolean open);
 
+    /** 这一层认不认识扇形。兜底渲染器不认识 —— 那边要退回原来那一排。 */
+    boolean supportsFan();
+
     /** 图标 / 文字颜色（0 = 跟随玻璃内容色）。微信要原生绿 0xFF07C160。 */
     void setAccent(int color);
 

@@ -339,6 +339,8 @@ final class GlassDockController {
         boolean fanOpen;
         /** 最近一次开 / 合的时刻：用来自动收起（展开后没人点就缩回去）。 */
         long fanOpenAt;
+        /** 当前那颗球的位置：点它的时候要当场就用，不能等下一轮轮询。 */
+        Rect fanAnchorRect;
         /** 上一次同步的角标签名：没变就不重传。 */
         int badgeSig = -1;
         /** 上一帧玻璃里有没有真实背景（视频页 / 采不到时为 true）。 */
@@ -1086,6 +1088,21 @@ final class GlassDockController {
         }
     }
 
+    /**
+     * 把扇形当前的开 / 合状态立刻推给渲染层。
+     *
+     * 轮询是 200ms 一轮，点完要等下一轮才动的话，那半拍就是「点了没反应」。
+     */
+    private static void pushFan(Holder h) {
+        try {
+            if (h == null || h.layer == null || h.fanAnchorRect == null) return;
+            if (!h.layer.supportsFan()) return;
+            h.layer.setFan(true, h.fanAnchorRect, h.fanOpen);
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-fan-push", "Dock:扇形状态推送失败 " + t);
+        }
+    }
+
     private static void hide(Activity act, Holder h) {
         try {
             h.lastHideAt = SystemClock.uptimeMillis();
@@ -1282,6 +1299,7 @@ final class GlassDockController {
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
                     h.fanOpenAt = 0L;
+                    pushFan(h);
                     // 实测一把当下的格子：宿主换页 / 换 tab 之后经常把底栏里的格子换一批新
                     // 实例，拿着上一轮抓到的旧节点去 dispatch，sendTouch 给了也没人接 ——
                     // 用户看到的就是「切到别的 tab 以后再点首页，点了没反应」。
@@ -1394,6 +1412,9 @@ final class GlassDockController {
                 try {
                     h.fanOpen = !h.fanOpen;
                     h.fanOpenAt = SystemClock.uptimeMillis();
+                    // 当场把状态推给渲染层：等下一轮 200ms 轮询的话，
+                    // 用户点一下要愣一下才散开，手感就是「点了没反应」。
+                    pushFan(h);
                 } catch (Throwable t) {
                     Glass.warnOnce("dock-fan-toggle", "Dock:扇形开关失败 " + t);
                 }
@@ -6427,7 +6448,9 @@ final class GlassDockController {
             //
             // 这里只算两样东西：那颗球放在哪、采样区多大（要把整个展开区都罩住，
             // 否则展开出来的球采不到自己背后的画面）。
-            if (Hosts.fanDock(act.getPackageName())) {
+            // 兜底渲染器（Compose 起不来时的纯 Canvas 版）不认识扇形，那种情况退回一排，
+            // 至少还是一个能用的底栏，而不是一颗不知道点哪儿的格子。
+            if (Hosts.fanDock(act.getPackageName()) && iso.supportsFan()) {
                 h.fanUi = true;
                 int ball = (int) (56f * density);
                 int minBall = (int) (44f * density);
@@ -6461,6 +6484,7 @@ final class GlassDockController {
                     h.fanOpen = false;
                 }
 
+                h.fanAnchorRect = fanAnchor;
                 if (h.backdrop != null) h.backdrop.setRegion(fanRegionWin);
                 iso.setGeometry(fanRegion, fanAnchor, new Rect());
                 iso.setFan(true, fanAnchor, h.fanOpen);
