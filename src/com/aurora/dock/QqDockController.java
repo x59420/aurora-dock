@@ -3176,70 +3176,19 @@ final class QqDockController {
                     || missingLine || missingFill
                     || nowMs < h.iconRefreshUntil || periodic) {
                 h.iconLastAt = nowMs;
-                // 一格两套（线性 / 实心）：用户要的观感是一条 —— 高亮格是原生实心（着色），
-                // 其余格是原生线性。两套分开存，渲染层按当前高亮挑，绝不互相覆盖。
+                // 一格两套（未点击线性 / 点击实心），全部自绘。
+                // 形状按 QQ 原生那四颗（气泡 / 通讯录 / 星 / 单人）画，不再从底栏截图。
                 Bitmap[] lines = new Bitmap[count];
                 Bitmap[] fills = new Bitmap[count];
                 boolean[] keeps = new boolean[count];
+                float density = act.getResources().getDisplayMetrics().density;
+                String pkg = act.getPackageName();
                 int haveLine = 0, haveFill = 0;
-                NativeIcons.Shot shot = null;
-                boolean shotDone = false;
                 for (int i = 0; i < count; i++) {
-                    if (!real || i >= h.tabs.size()) continue;
-                    View cell = h.tabs.get(i);
-                    Bitmap prevLine = (!sigChanged && h.icons != null && i < h.icons.length)
-                            ? h.icons[i] : null;
-                    Bitmap prevFill = (!sigChanged && h.iconFills != null
-                            && i < h.iconFills.length) ? h.iconFills[i] : null;
-                    boolean prevKeep = !sigChanged && h.iconKeep != null
-                            && i < h.iconKeep.length && h.iconKeep[i];
-                    lines[i] = prevLine;
-                    fills[i] = prevFill;
-                    keeps[i] = prevKeep;
-                    boolean sel = (i == selected) || isSelected(cell);
-                    boolean settled = nowMs >= h.iconSettleUntil;
-                    boolean want = sigChanged || prevLine == null
-                            || (sel && prevFill == null)
-                            || (!sel && prevFill == null && settled)
-                            || (nowMs < h.iconRefreshUntil && (h.tick & 1) == 0) || periodic;
-                    if (!want) {
-                        if (prevLine != null) haveLine++;
-                        if (prevFill != null) haveFill++;
-                        continue;
-                    }
-                    if (!shotDone) {
-                        shot = NativeIcons.snapshot(h.bar);
-                        shotDone = true;
-                    }
-                    NativeIcons.Variant v = NativeIcons.capture(cell, sel, shot);
-                    // 取不到原生图标就别空着：按 QQ 底栏那四颗的真实样式补一套同款
-                    // （线性 + 实心两套，高亮格照样是实心）。
-                    float density = cell.getResources().getDisplayMetrics().density;
-                    String pkg = act.getPackageName();
-                    if (v.line == null) {
-                        if (!v.keepColor) {
-                            v.line = HostIcons.line(pkg, names[i], i, count, density);
-                        }
-                        if (v.fill == null) {
-                            v.fill = HostIcons.fill(pkg, names[i], i, count, density);
-                        }
-                    } else if (v.fill == null) {
-                        // 同上：原生没有单独的实心版时复用同一张原生图，不用自己画的顶替。
-                        v.fill = v.line;
-                    }
-                    if (v.line == null) v.line = v.fill;
-                    if (v.line != null) lines[i] = v.line;
-                    if (v.fill != null) fills[i] = v.fill;
-                    if (v.keepColor) keeps[i] = true;
-                    // 只抓到「选中态」那一张时，不能拿它当线性版：淘宝首页选中态是「淘」logo，
-                    // 线性态其实是个小房子 —— 以前就是这么把房子顶成 logo 的。
-                    // 现在线性那份优先用同款图标补（认得出来才补），补不了才退回实心版。
-                    if (sel && lines[i] == null) {
-                        Bitmap drawn = v.keepColor ? null
-                                : HostIcons.line(pkg, names[i], i, count, density);
-                        lines[i] = drawn != null ? drawn : fills[i];
-                    }
-                    if (!sel && fills[i] == null) fills[i] = lines[i];
+                    String nm = (names != null && i < names.length) ? names[i] : null;
+                    if (nm == null || nm.length() == 0) nm = FALLBACK_LABELS[i];
+                    lines[i] = HostIcons.line(pkg, nm, i, count, density);
+                    fills[i] = HostIcons.fill(pkg, nm, i, count, density);
                     if (lines[i] != null) haveLine++;
                     if (fills[i] != null) haveFill++;
                 }

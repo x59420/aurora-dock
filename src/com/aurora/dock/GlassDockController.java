@@ -6960,90 +6960,34 @@ final class GlassDockController {
                     missingFill = true;
                 }
             }
+            // 图标全部自绘：不再有「周期重取原生图」这回事，位图本身带缓存，
+            // 只在格数 / 标签 / 宿主变了时才重建一次。
             boolean needIcons = h.icons == null || sig != h.tabsSig
                     || (!h.virtual && h.icons.length != shown)
-                    || (missingLine && h.tick % 2 == 0)
-                    || missingFill
-                    || SystemClock.uptimeMillis() < h.iconRefreshUntil
-                    || h.tick % 50 == 0;
+                    || missingLine || missingFill;
             if (needIcons) {
                 if (h.virtual) {
                     h.icons = new Bitmap[0];
                     h.iconFills = new Bitmap[0];
                     h.iconKeep = new boolean[0];
                 } else {
-                    boolean sigChanged = sig != h.tabsSig;
                     Bitmap[] lines = new Bitmap[shown];
                     Bitmap[] fills = new Bitmap[shown];
                     boolean[] keeps = new boolean[shown];
                     int haveLine = 0, haveFill = 0;
-                    NativeIcons.Shot shot = null;
-                    boolean shotDone = false;
+                    // 0.1.27：图标全部自绘，不再从宿主底栏截图取图。
+                    // 形状按各家原生那一颗画（HostIcons 里每个宿主一张顺序表），
+                    // 未点击 = 线性，点击 / 拖动高亮 = 实心，颜色一律交给渲染层。
+                    float density = h.bar.getResources().getDisplayMetrics().density;
                     for (int i = 0; i < shown; i++) {
-                        int nativeIdx = h.tabMap[i];
-                        Bitmap prevLine = (!sigChanged && h.icons != null && i < h.icons.length)
-                                ? h.icons[i] : null;
-                        Bitmap prevFill = (!sigChanged && h.iconFills != null
-                                && i < h.iconFills.length) ? h.iconFills[i] : null;
-                        boolean prevKeep = !sigChanged && h.iconKeep != null
-                                && i < h.iconKeep.length && h.iconKeep[i];
-                        lines[i] = prevLine;
-                        fills[i] = prevFill;
-                        keeps[i] = prevKeep;
-                        // 用户明确：**只要原生图标，不要线稿代替**。
-                        if (!real || nativeIdx < 0 || nativeIdx >= h.tabs.size()) continue;
-                        View cell = h.tabs.get(nativeIdx);
-                        // 这一格现在是不是「高亮态」：是的话这次抓到的图就当实心版存。
-                        boolean sel = (nativeIdx == selected) || isSelected(cell);
-                        boolean settled = SystemClock.uptimeMillis() >= h.iconSettleUntil;
-                        boolean want = sigChanged
-                                || prevLine == null
-                                || (sel && prevFill == null)
-                                || (!sel && prevFill == null && settled)
-                                || (SystemClock.uptimeMillis() < h.iconRefreshUntil && h.tick % 2 == 0)
-                                || h.tick % 50 == 0;
-                        if (!want) {
-                            if (prevLine != null) haveLine++;
-                            if (prevFill != null) haveFill++;
-                            continue;
+                        String nm = (shownNames != null && i < shownNames.length)
+                                ? shownNames[i] : null;
+                        if (nm == null || nm.length() == 0) {
+                            nm = (i < labels.length) ? labels[i] : null;
                         }
-                        if (!shotDone) {
-                            shot = NativeIcons.snapshot(h.bar);
-                            shotDone = true;
-                        }
-                        NativeIcons.Variant v = NativeIcons.capture(cell, sel, shot);
-                        // 取不到原生图标才补：按这一家底栏的真实样式画一套同款。
-                        // 有原生图时就只用原生图 —— 实心版也复用同一张，不再自己画。
-                        float density = cell.getResources().getDisplayMetrics().density;
-                        // 只有 QQ / 小红书用我们按原生画的那一套；其它宿主只用原生两套。
-                        boolean drew = Hosts.drawnIcons(pkg);
-                        if (v.line == null) {
-                            if (drew && !v.keepColor) {
-                                v.line = HostIcons.line(pkg, shownNames[i], i, shown, density);
-                            }
-                            if (drew && v.fill == null) {
-                                v.fill = HostIcons.fill(pkg, shownNames[i], i, shown, density);
-                            }
-                        } else if (v.fill == null) {
-                            // 原生只有一套样式（多数宿主「选中」只换颜色、不换图）：
-                            // 实心版复用同一张原生图。自己画的跟宿主原生不是一个图形，
-                            // 长按拖动经过那一格就会显示成「另外的图标」。
-                            v.fill = v.line;
-                        }
-                        // 头像这类：两套就是同一张，不再画线稿顶替。
-                        if (v.line == null) v.line = v.fill;
-                        if (v.line != null) lines[i] = v.line;
-                        if (v.fill != null) fills[i] = v.fill;
-                        if (v.keepColor) keeps[i] = true;
-                        // 这次没抓到对应的一份：另一份先顶上，至少不留空。
-                        // 只抓到「选中态」那一张时不能拿它当线性版：淘宝首页选中态是「淘」logo，
-                        // 线性态是个小房子 —— 以前就是这么把房子顶成 logo 的。
-                        if (sel && lines[i] == null) {
-                            Bitmap drawn = (drew && !v.keepColor)
-                                    ? HostIcons.line(pkg, shownNames[i], i, shown, density) : null;
-                            lines[i] = drawn != null ? drawn : fills[i];
-                        }
-                        if (!sel && fills[i] == null) fills[i] = lines[i];
+                        lines[i] = HostIcons.line(pkg, nm, i, shown, density);
+                        fills[i] = HostIcons.fill(pkg, nm, i, shown, density);
+                        keeps[i] = false;
                         if (lines[i] != null) haveLine++;
                         if (fills[i] != null) haveFill++;
                     }

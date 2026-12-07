@@ -1850,12 +1850,18 @@ final class WxDockController {
                 // 格子还没认出来：用微信那四个默认标签兜着，别让 Dock 空着。
                 String[] labels = new String[count];
                 Bitmap[] icons = new Bitmap[count];
+                Bitmap[] fills = new Bitmap[count];
+                boolean[] keep = new boolean[count];
+                float density = act.getResources().getDisplayMetrics().density;
                 for (int i = 0; i < count; i++) {
                     labels[i] = showLabels ? WxTabBar.defaultLabel(i) : "";
-                    // 格子还没认出来：没有原生图标可取，留空（不画线稿）。
-                    icons[i] = null;
+                    // 格子还没认出来也照画：形状按微信原生那四颗的顺序兜底。
+                    icons[i] = HostIcons.line(Hosts.WX, WxTabBar.defaultLabel(i), i, count, density);
+                    fills[i] = HostIcons.fill(Hosts.WX, WxTabBar.defaultLabel(i), i, count, density);
+                    keep[i] = false;
                 }
                 iso.setTabs(labels, icons, 0);
+                iso.setTabFills(fills, keep);
                 return;
             }
             String[] labels = new String[count];
@@ -1885,23 +1891,17 @@ final class WxDockController {
             Bitmap[] icons = new Bitmap[count];
             Bitmap[] fills = new Bitmap[count];
             boolean[] keep = new boolean[count];
-            NativeIcons.Shot shot = null;
+            // 0.1.27：图标全部自绘，不再从微信底栏上截图。
+            // 形状按微信原生那四颗（双气泡 / 通讯录 / 指南针 / 单人）画，
+            // 未点击是线性（跟玻璃内容色）、点击是实心（跟微信绿 / 拖动高亮）。
+            float density = act.getResources().getDisplayMetrics().density;
             for (int i = 0; i < count; i++) {
                 View item = items.get(i);
-                boolean sel = i == selected;
-                if (shot == null) {
-                    ViewParent parent = item.getParent();
-                    if (parent instanceof ViewGroup) shot = NativeIcons.snapshot((ViewGroup) parent);
-                }
-                NativeIcons.Variant v = NativeIcons.capture(item, sel, shot);
-                // 微信只用原生那两套（未点击 / 点击），**不掺我们画的图**。
-                // 缺哪一套就用另一套原生图顶上：图标还是宿主自己那张，
-                // 长按拖动高亮经过那一格不会冒出「另外的图标」。
-                if (v.line == null) v.line = v.fill;
-                if (v.fill == null) v.fill = v.line;
-                icons[i] = v.line;
-                fills[i] = v.fill;
-                keep[i] = v.keepColor;
+                String name = WxTabBar.label(item);
+                if (name == null || name.length() == 0) name = WxTabBar.defaultLabel(i);
+                icons[i] = HostIcons.line(Hosts.WX, name, i, count, density);
+                fills[i] = HostIcons.fill(Hosts.WX, name, i, count, density);
+                keep[i] = false;
             }
             iso.setTabs(labels, icons, selected);
             iso.setTabFills(fills, keep);

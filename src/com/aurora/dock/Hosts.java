@@ -65,12 +65,16 @@ final class Hosts {
     }
 
     /**
-     * 这两家的原生图标取不出来（QQ 是自绘 / 小红书走 Litho），允许我们自己按原生画一套
-     * （未点击线性 + 点击实心）。**其它宿主一律只用原生那两套，不掺自绘图** ——
-     * 掺了就会出现「长按拖动经过某一格，冒出另外的图标」。
+     * 图标一律用我们自己按原生画的那套（{@link HostIcons}）。
+     *
+     * 0.1.27：用户要求**所有宿主**的 Dock 图标都改成自绘，不再从宿主底栏上截图取图。
+     * 原因是截下来的图各家线宽 / 圆角 / 大小都不一样，缩到 24dp 还会发虚、缺角、
+     * 偶尔抓到过渡帧；一排摆在一起明显不是一套。
+     * 现在只保留自绘这一条路：形状按各家原生那一颗的真实语义画，
+     * 颜色交给渲染层（未点击跟玻璃内容色、点击 / 拖动用宿主强调色）。
      */
     static boolean drawnIcons(String pkg) {
-        return QQ.equals(pkg) || XHS.equals(pkg);
+        return true;
     }
 
     static boolean isQq(String pkg) {
@@ -289,8 +293,11 @@ final class Hosts {
         return PDD.equals(pkg);
     }
 
-    /** 虚拟底栏的默认格数（Compose 语义树读不到时用）。 */    static int tabs(String pkg) {
-        if (YT.equals(pkg)) return 4;
+    /** 虚拟底栏的默认格数（Compose 语义树读不到时用）。 */
+    static int tabs(String pkg) {
+        if (YT.equals(pkg)) return 5;
+        if (PDD.equals(pkg)) return 4;
+        if (DEWU.equals(pkg)) return 4;
         if (WX.equals(pkg)) return 4;
         if (QQ.equals(pkg)) return 4;
         return 5;
@@ -298,8 +305,8 @@ final class Hosts {
 
     /** 虚拟底栏的默认文案（读不到宿主的真实文字时用）。 */
     static String[] tabLabels(String pkg) {
-        if (YT.equals(pkg)) return new String[]{"首页", "Shorts", "订阅", "我的"};
-        if (XHS.equals(pkg)) return new String[]{"首页", "购物", "＋", "消息", "我"};
+        if (YT.equals(pkg)) return new String[]{"首页", "Shorts", "＋", "订阅", "资料库"};
+        if (XHS.equals(pkg)) return new String[]{"首页", "热门", "＋", "消息", "我"};
         if (XIANYU.equals(pkg)) return new String[]{"闲鱼", "会玩", "消息", "我的"};
         if (TAOBAO.equals(pkg)) return new String[]{"首页", "逛逛", "消息", "购物车", "我的"};
         if (PDD.equals(pkg)) return new String[]{"首页", "推荐", "聊天", "个人中心"};
