@@ -7015,11 +7015,13 @@ final class GlassDockController {
                         // 取不到原生图标才补：按这一家底栏的真实样式画一套同款。
                         // 有原生图时就只用原生图 —— 实心版也复用同一张，不再自己画。
                         float density = cell.getResources().getDisplayMetrics().density;
+                        // 只有 QQ / 小红书用我们按原生画的那一套；其它宿主只用原生两套。
+                        boolean drew = Hosts.drawnIcons(pkg);
                         if (v.line == null) {
-                            if (!v.keepColor) {
+                            if (drew && !v.keepColor) {
                                 v.line = HostIcons.line(pkg, shownNames[i], i, shown, density);
                             }
-                            if (v.fill == null) {
+                            if (drew && v.fill == null) {
                                 v.fill = HostIcons.fill(pkg, shownNames[i], i, shown, density);
                             }
                         } else if (v.fill == null) {
@@ -7037,8 +7039,8 @@ final class GlassDockController {
                         // 只抓到「选中态」那一张时不能拿它当线性版：淘宝首页选中态是「淘」logo，
                         // 线性态是个小房子 —— 以前就是这么把房子顶成 logo 的。
                         if (sel && lines[i] == null) {
-                            Bitmap drawn = v.keepColor ? null
-                                    : HostIcons.line(pkg, shownNames[i], i, shown, density);
+                            Bitmap drawn = (drew && !v.keepColor)
+                                    ? HostIcons.line(pkg, shownNames[i], i, shown, density) : null;
                             lines[i] = drawn != null ? drawn : fills[i];
                         }
                         if (!sel && fills[i] == null) fills[i] = lines[i];

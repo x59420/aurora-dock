@@ -64,6 +64,15 @@ final class Hosts {
         return WX.equals(pkg);
     }
 
+    /**
+     * 这两家的原生图标取不出来（QQ 是自绘 / 小红书走 Litho），允许我们自己按原生画一套
+     * （未点击线性 + 点击实心）。**其它宿主一律只用原生那两套，不掺自绘图** ——
+     * 掺了就会出现「长按拖动经过某一格，冒出另外的图标」。
+     */
+    static boolean drawnIcons(String pkg) {
+        return QQ.equals(pkg) || XHS.equals(pkg);
+    }
+
     static boolean isQq(String pkg) {
         return QQ.equals(pkg);
     }

@@ -747,13 +747,6 @@ private fun GlassSurface(
                     // 以前写的是 toInt()，从第 1 格拖到第 2 格要等进度到 1.0 才换，
                     // 中间那一段「原来选中的那颗一直亮着」，看起来就是没跟手。
                     val followed = drag.roundToInt().coerceIn(0, labels.lastIndex)
-                    // 真正被选中的那一格（点过 / 宿主当前 tab）。
-                    // 拖动时高亮跟着手指走没问题，但**图标版本绝不能跟着走**：
-                    // 以前是「高亮到哪一格，那一格就换实心版」，手指一拖，
-                    // 那颗 tab 的图标就变成另一套（实心 / 更粗）的样子 ——
-                    // 用户报的「长按拖动照出来的图标不一样，所有软件都一样」就是这条。
-                    // 现在图标版本只认真正选中的那一格，拖动只改颜色，不改图标。
-                    val solidIndex = selectedIndex.coerceIn(0, labels.lastIndex)
                     labels.forEachIndexed { index, label ->
                         val isSelected = index == followed
                         FloatingBottomBarItem(
@@ -769,8 +762,9 @@ private fun GlassSurface(
                             // 取不到才退回 dydock 那套手绘线稿图标。
                             // 高亮格用宿主原生的「实心」版，其余格用原生「线性」版；
                             // 实心版没取到才退回线性版（不再出现「选中了还是线框」）。
-                            // 注意：这里判的是 solidIndex（真正选中那格），不是 isSelected（拖动跟随那格）。
-                            val nativeIcon = if (index == solidIndex) {
+                            // 长按拖动高亮经过的那一格，显示的就是它「点击时」的那套图标
+                            // （宿主原生的选中版；QQ / 小红书 是我们按原生画的那套）。
+                            val nativeIcon = if (isSelected) {
                                 fills.getOrNull(index) ?: icons.getOrNull(index)
                             } else {
                                 icons.getOrNull(index)

@@ -1894,29 +1894,14 @@ final class WxDockController {
                     if (parent instanceof ViewGroup) shot = NativeIcons.snapshot((ViewGroup) parent);
                 }
                 NativeIcons.Variant v = NativeIcons.capture(item, sel, shot);
-                // 取不到原生图标就别空着：按微信底栏那四颗的真实样式补一套同款。
-                float density = item.getResources().getDisplayMetrics().density;
-                if (v.line == null) {
-                    if (!v.keepColor) {
-                        v.line = HostIcons.line(Hosts.WX, labels[i], i, count, density);
-                    }
-                    if (v.fill == null) {
-                        v.fill = HostIcons.fill(Hosts.WX, labels[i], i, count, density);
-                    }
-                } else if (v.fill == null) {
-                    // 同上：原生没有单独的实心版时复用同一张原生图，不用自己画的顶替。
-                    v.fill = v.line;
-                }
+                // 微信只用原生那两套（未点击 / 点击），**不掺我们画的图**。
+                // 缺哪一套就用另一套原生图顶上：图标还是宿主自己那张，
+                // 长按拖动高亮经过那一格不会冒出「另外的图标」。
                 if (v.line == null) v.line = v.fill;
+                if (v.fill == null) v.fill = v.line;
                 icons[i] = v.line;
                 fills[i] = v.fill;
                 keep[i] = v.keepColor;
-                if (icons[i] == null) {
-                    Bitmap drawn = v.keepColor ? null
-                            : HostIcons.line(Hosts.WX, labels[i], i, count, density);
-                    icons[i] = drawn != null ? drawn : fills[i];
-                }
-                if (fills[i] == null) fills[i] = icons[i];
             }
             iso.setTabs(labels, icons, selected);
             iso.setTabFills(fills, keep);

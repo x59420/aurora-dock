@@ -1,6 +1,28 @@
 # Aurora Dock 状态
 
 ## 当前版本
+**0.1.26（versionCode 27）**，包名 `com.aurora.dock`，签名沿用同一把 keystore。
+本轮基线：线上 0.1.25（versionCode 26）。
+
+## 本轮（0.1.26）改了什么
+用户澄清：要的是「未点击 / 点击两套原生图标，不要自己画的那套」，
+长按拖动高亮显示的就是那一格**点击时**的图标；只有 QQ / 小红书 要用我们按原生画的。
+
+1. `Hosts.drawnIcons(pkg)`：只对 `com.tencent.mobileqq` / `com.xingin.xhs` 返回 true。
+2. `GlassDockController`：三处 `HostIcons` 调用都加上 `drew` 门控；
+   非 QQ/小红书 缺哪套就用另一套原生图，一格都没有就不画（只留文字）。
+3. `WxDockController`：删掉全部 `HostIcons`，只留原生两套。
+4. `QqDockController`：保留（QQ 原生取不出来）。
+5. `IsoOverlay`：拖动高亮那格用 `fills`（点击版），回到 `isSelected` 判断。
+
+没动：玻璃参数、点击转发、显隐判据、设置页。
+
+## 本地验证
+- Java / Kotlin 改动逐段复核；编译交给 CI（本机没有 Android 平台包）。
+- 待 CI：`assembleRelease` 通过 + versionName 0.1.26 / versionCode 27 + 签名同一把。
+- **没有真机验证**：长按拖动每一格是否都显示该格点击时的原生图标，要装上看。
+
+## 当前版本
 **0.1.25（versionCode 26）**，包名 `com.aurora.dock`，签名沿用同一把 keystore。
 本轮基线：线上 0.1.24（versionCode 25）。
 
