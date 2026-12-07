@@ -7906,6 +7906,11 @@ final class GlassDockController {
             @Override
             public void run() {
                 if (!h.live) return;
+                // 已经弹出面板 / 对话框了就不用补点。
+                // 小红书中间那颗「＋」弹的是发布面板、根本不切 tab，选中态一直是原来那一格 ——
+                // 以前会被判成「没点中」再补一下，刚弹出来的面板当场被点掉，
+                // 用户看到的就是「中间那颗按钮没反应」。其它弹出型的格子同理。
+                if (h.popups > 0) return;
                 int cur = selectedIndexOf(h.bar, h.tabs);
                 // 选中态读不出来就别乱补点（再点一次首页在 YouTube 上会回顶部）。
                 if (cur < 0 || cur == want) return;

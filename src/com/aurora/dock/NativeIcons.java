@@ -469,10 +469,69 @@ final class NativeIcons {
     }
 
     /**
-     * 这张图是不是「照片型」（头像 / 用户头像那一格）。
+     * 这张图能不能当图标用 —— 抓回来的图过不了这一关就直接丢掉，宁可用内置矢量 / 手绘。
      *
-     * 单色矢量图标（哪怕有实心填色）量化之后颜色种类很少；照片会有几十上百种。
-     * 这种图标再按强调色 tint 就变成一块纯色圆饼了，所以渲染层要放过它。
+     * 以前只看「有没有像素」，于是把三种东西全放过去了：
+     *   · **带底色的整格**（宿主给格子铺了纯色底，或者走「整格画一遍」那条路）——
+     *     渲染层再着一次色就是一整块实心色，用户看到的就是「实心图标直接填满了」；
+     *   · **实心方块**（抠底色没抠干净的残渣）—— 同上；
+     *   · **空图 / 认错节点抓到的一小片**。
+     *
+     * 判据：四角必须透明；覆盖率在图标区间；外框内不能填得满满当当（方块 fill≈1，
+     * 圆形图标 fill≈0.785，实心房子这类 fill≈0.8~0.9）。
+     */
+    static boolean usableIcon(Bitmap b) {
+        if (b == null || b.isRecycled()) return false;
+        try {
+            int w = b.getWidth();
+            int h = b.getHeight();
+            if (w < 8 || h < 8) return false;
+            // ① 四角不透明 = 带底色
+            if (Color.alpha(b.getPixel(0, 0)) > 40
+                    || Color.alpha(b.getPixel(w - 1, 0)) > 40
+                    || Color.alpha(b.getPixel(0, h - 1)) > 40
+                    || Color.alpha(b.getPixel(w - 1, h - 1)) > 40) return false;
+            // ② 覆盖率 + 外框填充率
+            int opaque = 0;
+            int left = w, top = h, right = -1, bottom = -1;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    if (Color.alpha(b.getPixel(x, y)) <= 60) continue;
+                    opaque++;
+                    if (x < left) left = x;
+                    if (x > right) right = x;
+                    if (y < top) top = y;
+                    if (y > bottom) bottom = y;
+                }
+            }
+            if (opaque <= 0) return false;
+            float cov = opaque / (float) (w * h);
+            if (cov < 0.02f || cov > 0.90f) return false;
+            int bw = right - left + 1;
+            int bh = bottom - top + 1;
+            if (bw < 4 || bh < 4) return false;
+            float fill = opaque / (float) (bw * bh);
+            if (fill > 0.97f) return false;          // 实心方块
+            if (cov > 0.62f && fill > 0.93f) return false;  // 大块实心残渣
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 这张图要不要保留原色（不能按强调色 tint）。
+     *
+     * 两种情况：
+     *   ① **照片型**（「我」那一格是用户头像）—— 颜色有几十上百种，tint 完就是一块纯色圆饼；
+     *   ② **多色图标**（小红书中间那颗「红底白加号」、淘宝那种彩色 logo）——
+     *      一 tint 就被压成一个单色剪影：红底和白加号变成同一个颜色，
+     *      用户看到的就是「一块实心的＋」。
+     *
+     * ② 不能用「颜色种类多」来判 —— 单色图标的抗锯齿边缘量化之后也有十几种颜色。
+     * 用色相 + 饱和度区分：单色图标要么整张没有饱和度（黑白灰），要么饱和度全在同一个
+     * 色相上（纯红色图标）；「红底 + 白字」这种同时存在「高饱和有色像素」和
+     * 「低饱和亮像素」，才是真的多色。
      */
     static boolean looksPhotographic(Bitmap b) {
         if (b == null || b.isRecycled()) return false;
@@ -480,18 +539,42 @@ final class NativeIcons {
             int w = b.getWidth();
             int h = b.getHeight();
             HashSet<Integer> colors = new HashSet<Integer>();
-            int stepX = Math.max(1, w / 24);
-            int stepY = Math.max(1, h / 24);
+            int[][] hueBucket = new int[12][1];
+            int total = 0;
+            int colored = 0;
+            int white = 0;
+            int stepX = Math.max(1, w / 48);
+            int stepY = Math.max(1, h / 48);
+            float[] hsv = new float[3];
             for (int y = 0; y < h; y += stepY) {
                 for (int x = 0; x < w; x += stepX) {
                     int c = b.getPixel(x, y);
                     if (Color.alpha(c) < 40) continue;
-                    // 量化到 5 位，避免抗锯齿把同一种颜色算成几十种。
+                    total++;
                     colors.add(((c >> 19) & 0x1F) << 10
                             | ((c >> 11) & 0x1F) << 5 | ((c >> 3) & 0x1F));
-                    if (colors.size() > 28) return true;
+                    if (colors.size() > 60) return true;   // 照片
+                    Color.colorToHSV(c, hsv);
+                    if (hsv[1] > 0.30f && hsv[2] > 0.12f) {
+                        colored++;
+                        hueBucket[Math.min(11, (int) (hsv[0] / 30f))][0]++;
+                    } else if (hsv[1] < 0.16f && hsv[2] > 0.78f) {
+                        white++;
+                    }
                 }
             }
+            if (total <= 0) return false;
+            if (colored <= total * 0.12f) return false;      // 整张没有饱和度 = 单色图标
+            // 有色 + 白 = 红底白加号这种。阈值放得很低（3.5%）：小红书那颗加号只占圆的
+            // 五分之一，卡 12% 会漏掉它，漏掉就被着色压成一块纯红圆盘。
+            // 单色图标的抗锯齿边是「本色的半透明」，不会被算成白色，所以不会误判。
+            if (white >= total * 0.035f) return true;
+            // 两种以上明显不同的色相（各自占比都超过 12%）= 多色
+            int distinct = 0;
+            for (int i = 0; i < 12; i++) {
+                if (hueBucket[i][0] > total * 0.12f) distinct++;
+            }
+            return distinct >= 2;
         } catch (Throwable ignored) {
         }
         return false;

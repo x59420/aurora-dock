@@ -18,8 +18,15 @@ import java.util.WeakHashMap;
  */
 final class IconPick {
 
-    /** 取形有点贵（要把宿主的 drawable 栅格化），一格 2.5 秒内只取一次。 */
-    private static final long TTL = 2500L;
+    /**
+     * 取形缓存的存活时间。
+     *
+     * 以前是 2.5 秒 —— 每 2.5 秒把格子重新画一遍。宿主底栏有选中过渡动画时，
+     * 每次重取都可能落到动画的另一个中间帧，隔几秒图标就换一个样子（用户报的
+     * 「QQ 图标过一会会变动」就是这么来的）。现在放到 60 秒：正常使用中基本只取一次，
+     * 真正换图标（切 tab / 换主题 / 底栏重建）由 {@link #invalidate()} 立刻作废。
+     */
+    private static final long TTL = 60000L;
     private static final WeakHashMap<View, NativeIcons.Variant> CACHE = new WeakHashMap<>();
     private static final WeakHashMap<View, Long> STAMP = new WeakHashMap<>();
 
@@ -37,6 +44,9 @@ final class IconPick {
         NativeIcons.Variant v = null;
         try {
             v = NativeIcons.capture(cell, selected, shot);
+            // 抓回来的两套各过一道闸：带底色 / 实心色块 / 空图一律丢掉。
+            // 丢掉之后上层会退到内置矢量或手绘，不会把一块色块画到玻璃上。
+            scrub(v);
         } catch (Throwable ignored) {
         }
         synchronized (CACHE) {
@@ -44,6 +54,14 @@ final class IconPick {
             STAMP.put(cell, now);
         }
         return v;
+    }
+
+    /** 抓回来的图标过质量闸，不合格的一份直接置空。 */
+    private static void scrub(NativeIcons.Variant v) {
+        if (v == null) return;
+        if (v.line != null && !NativeIcons.usableIcon(v.line)) v.line = null;
+        if (v.fill != null && !NativeIcons.usableIcon(v.fill)) v.fill = null;
+        if (v.line == null && v.fill == null) v.keepColor = false;
     }
 
     /** 底栏换了 / 主题变了：把旧的取形结果整体丢掉。 */
@@ -65,16 +83,27 @@ final class IconPick {
         Bitmap line = null;
         Bitmap fill = null;
         boolean keep = false;
-        // ① 微信：官方 SVG 矢量内置资源，一行不动。
-        if (Hosts.WX.equals(pkg) && NativeAssets.has(pkg)) {
+        // ① 有官方矢量资源的宿主（微信 / 小红书 / QQ / YouTube）：**一律用矢量**。
+        //
+        //    0.1.30 是反过来的 —— 先抓宿主当前的图标，抓不到才用矢量。结果就出在「抓」这一步：
+        //    抓下来的是「那一刻的渲染结果」，不是图标本身。
+        //      · 带底色的格子被整块画下来 → 玻璃层再着一次色 → 一整块实心色（用户报的
+        //        「淘宝 / 得物 / 拼多多 / YouTube 实心图标直接填满了」）；
+        //      · 缩放裁切带一圈糊边 → 缩到 24dp 就发虚（「小红书图标太模糊」）；
+        //      · 自绘图标每帧画的东西不一样 → 隔几秒换一个样子（「QQ 图标过一会会变动」）。
+        //    矢量没有这三个问题：形状是官方包里的原图、任意尺寸都锐利、而且是静态的。
+        if (NativeAssets.has(pkg)) {
             line = NativeAssets.icon(pkg, index, count, density, false);
             fill = NativeAssets.icon(pkg, index, count, density, true);
-            keep = false;
+            // 内置矢量里也有多色的（小红书中间那颗「红底白加号」）：留着原色，
+            // 一着色就压成单色剪影，看着就是「一块实心色块」。
+            Bitmap probe = fill != null ? fill : line;
+            keep = NativeIcons.looksPhotographic(probe);
         }
-        // ② 其余宿主：**直接从宿主自己底栏上取那颗原生图标**。
-        //    这是唯一能跟着版本走的路 —— 内置资源是照某个版本画的，宿主一改版就对不上
-        //    （用户报的「你查的版本不对」就是这个问题）。取形会把 StateListDrawable 的
-        //    「未选中 / 选中」两态都解析出来，等于直接拿到原生那两套图。
+        // ② 没有内置资源的宿主（淘宝 / 拼多多 / 得物）：从它自己的底栏取那一格。
+        //    取形会把 StateListDrawable 的「未选中 / 选中」两态都解析出来，等于直接拿到
+        //    原生那两套图。抓回来的东西要过质量闸（见 grab 里的 scrub）——
+        //    带底色 / 实心色块 / 空图一律丢掉，宁可走手绘也不拿一块色块顶替。
         if (line == null && fill == null && cell != null) {
             NativeIcons.Variant v = grab(cell, selected, shot);
             if (v != null) {
@@ -83,12 +112,7 @@ final class IconPick {
                 keep = v.keepColor;
             }
         }
-        // ③ 取不到（宿主自绘 / 这一帧还没布局）= 内建原生资源兜底（小红书 / QQ / YouTube）。
-        if (line == null && fill == null && NativeAssets.has(pkg)) {
-            line = NativeAssets.icon(pkg, index, count, density, false);
-            fill = NativeAssets.icon(pkg, index, count, density, true);
-        }
-        // ④ 手绘兜底：前三条一点没拿到才用，只求别开天窗。
+        // ③ 手绘兜底：前两条一点没拿到才用，只求别开天窗。
         if (line == null && fill == null) {
             line = HostIcons.line(pkg, label, index, count, density);
             fill = HostIcons.fill(pkg, label, index, count, density);
