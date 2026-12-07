@@ -2,7 +2,7 @@
 
 把底部导航栏换成液态玻璃 Dock 的 LSPosed 模块（七宿主版）。
 
-仓库：[x59420/glassdock-more](https://github.com/x59420/glassdock-more) · 发行包在 Releases
+仓库：[x59420/aurora-dock](https://github.com/x59420/aurora-dock) · 发行包在 Releases
 
 玻璃的形状 / 模糊 / 折射 / 点击转发沿用 KernelSU `FloatingBottomBar` 那一套；点击仍然转发给宿主自己的原生导航项，模块不接管切换逻辑。
 
