@@ -74,6 +74,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.aurora.dock.ksu.FloatingBottomBar
 import com.aurora.dock.ksu.FloatingBottomBarItem
+import com.aurora.dock.ksu.LocalFloatingBottomBarSample
 import com.aurora.dock.ksu.liquid.lens
 import com.aurora.dock.ksu.liquid.vibrancy
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -747,8 +748,13 @@ private fun GlassSurface(
                     // 以前写的是 toInt()，从第 1 格拖到第 2 格要等进度到 1.0 才换，
                     // 中间那一段「原来选中的那颗一直亮着」，看起来就是没跟手。
                     val followed = drag.roundToInt().coerceIn(0, labels.lastIndex)
+                    // 取样层（被拎起来那颗胶囊的底图）里，每一格都按「已经拎起来」画：
+                    // 这样拖动时慢慢滑过去的那一颗，图标和字一直保持着色 + 实心，
+                    // 不会「胶囊滑到了、里面却还是线框」。主层不受影响。
+                    val sampled = LocalFloatingBottomBarSample.current
                     labels.forEachIndexed { index, label ->
                         val isSelected = index == followed
+                        val showFill = sampled || isSelected
                         FloatingBottomBarItem(
                             selected = isSelected,
                             onClick = { activate(index) },
@@ -764,7 +770,7 @@ private fun GlassSurface(
                             // 实心版没取到才退回线性版（不再出现「选中了还是线框」）。
                             // 长按拖动高亮经过的那一格，显示的就是它「点击时」的那套图标
                             // （宿主原生的选中版；QQ / 小红书 是我们按原生画的那套）。
-                            val nativeIcon = if (isSelected) {
+                            val nativeIcon = if (showFill) {
                                 fills.getOrNull(index) ?: icons.getOrNull(index)
                             } else {
                                 icons.getOrNull(index)
@@ -776,7 +782,7 @@ private fun GlassSurface(
                             // 主层：选中那颗是高亮色，其余是玻璃内容色；
                             // 拖动取样层（FloatingBottomBar 里那层透明的镜像）里 LocalContentColor
                             // 已经是 accent，被拎起来那颗因此一直是高亮的 —— 拖动时看得见。
-                            val ink = if (accent != 0 && isSelected) Color(accent)
+                            val ink = if (accent != 0 && (isSelected || sampled)) Color(accent)
                                       else LocalContentColor.current
                             // icons 为空 = 这个宿主一个真实图标都没取到（Compose 宿主就是这样）：
                             // 干脆不画图标，只留文字。以前这里会退回一套通用线稿图标 ——

@@ -1899,9 +1899,9 @@ final class WxDockController {
                 View item = items.get(i);
                 String name = WxTabBar.label(item);
                 if (name == null || name.length() == 0) name = WxTabBar.defaultLabel(i);
-                icons[i] = HostIcons.line(Hosts.WX, name, i, count, density);
-                fills[i] = HostIcons.fill(Hosts.WX, name, i, count, density);
-                keep[i] = false;
+                // 形状：微信官方包里的原始矢量（内建），取不到才读它当前这一格的 drawable。
+                IconPick.put(Hosts.WX, name, i, count, density, item, i == selected, null,
+                        icons, fills, keep);
             }
             iso.setTabs(labels, icons, selected);
             iso.setTabFills(fills, keep);

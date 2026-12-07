@@ -94,6 +94,14 @@ import kotlin.math.sin
 
 val LocalFloatingBottomBarTabScale = staticCompositionLocalOf { { 1f } }
 
+/**
+ * 这一层是「被拎起来的那颗」取样用的预览层。
+ *
+ * 用户在预览层里看到的永远是**实心那颗**：拖动时胶囊走到哪，里面就是实心的图标 +
+ * 高亮色，不会出现「胶囊已经滑到下一格、里面还是线框」的断层。
+ */
+val LocalFloatingBottomBarSample = staticCompositionLocalOf { false }
+
 private val iosIndicatorSpecular: Highlight = Highlight(
     width = 1.dp,
     alpha = 1f,
@@ -512,6 +520,7 @@ fun FloatingBottomBar(
                 // 现在按「被拎起来就该是高亮色」来：有 accent 用 accent，没有才用正文色。
                 LocalContentColor provides
                         (if (accentOverride != 0) Color(accentOverride) else tabContentColor),
+                LocalFloatingBottomBarSample provides true,
             ) {
                 Row(
                     Modifier
@@ -610,7 +619,8 @@ fun FloatingBottomBar(
                     // 有 accent 用 accent，没有才是正文色，别在这里退回主题的蓝。
                     CompositionLocalProvider(
                         LocalContentColor provides
-                                (if (accentOverride != 0) Color(accentOverride) else tabContentColor)
+                                (if (accentOverride != 0) Color(accentOverride) else tabContentColor),
+                        LocalFloatingBottomBarSample provides true
                     ) {
                         Row(
                             Modifier

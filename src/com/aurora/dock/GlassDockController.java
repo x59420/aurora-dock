@@ -6985,9 +6985,13 @@ final class GlassDockController {
                         if (nm == null || nm.length() == 0) {
                             nm = (i < labels.length) ? labels[i] : null;
                         }
-                        lines[i] = HostIcons.line(pkg, nm, i, shown, density);
-                        fills[i] = HostIcons.fill(pkg, nm, i, shown, density);
-                        keeps[i] = false;
+                        // 形状：宿主自己那份图标（内建原生矢量优先，其次它当前的 drawable）。
+                        int nativeIdx2 = (h.tabMap != null && i < h.tabMap.length)
+                                ? h.tabMap[i] : i;
+                        View cell = (h.tabs != null && nativeIdx2 >= 0
+                                && nativeIdx2 < h.tabs.size()) ? h.tabs.get(nativeIdx2) : null;
+                        IconPick.put(pkg, nm, i, shown, density, cell,
+                                nativeIdx2 == shownSelected, null, lines, fills, keeps);
                         if (lines[i] != null) haveLine++;
                         if (fills[i] != null) haveFill++;
                     }

@@ -3187,8 +3187,10 @@ final class QqDockController {
                 for (int i = 0; i < count; i++) {
                     String nm = (names != null && i < names.length) ? names[i] : null;
                     if (nm == null || nm.length() == 0) nm = FALLBACK_LABELS[i];
-                    lines[i] = HostIcons.line(pkg, nm, i, count, density);
-                    fills[i] = HostIcons.fill(pkg, nm, i, count, density);
+                    // 形状取自 QQ 自己的图标资源（官方包那套原生图），颜色由渲染层涂。
+                    View cell = h.tabs != null && i < h.tabs.size() ? h.tabs.get(i) : null;
+                    IconPick.put(pkg, nm, i, count, density, cell, i == selected, null,
+                            lines, fills, keeps);
                     if (lines[i] != null) haveLine++;
                     if (fills[i] != null) haveFill++;
                 }

@@ -345,6 +345,11 @@ final class IsoDock implements DockLayer {
     }
 
     /** 模块 APK 在哪：先问 LSPosed，再翻自己的类加载器，再看类来源，最后问包管理器。 */
+    /** 给图标资源加载用：拿模块本体的 APK 路径。 */
+    static String moduleApkPath(Context context) {
+        return moduleApk(context);
+    }
+
     private static String moduleApk(Context context) {
         String hint = modulePathHint;
         if (isFile(hint)) return hint;

@@ -1,6 +1,35 @@
 # Aurora Dock 状态
 
 ## 当前版本
+**0.1.28（versionCode 29）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（34d880…e37d）。
+本轮基线：线上 0.1.27（versionCode 28）。
+
+## 本轮（0.1.28）改了什么
+用户反馈两条：① 自绘图标跟原生完全不像，要按原生一比一画；② 长按拖动时「填实的部分」也要跟手。
+
+1. **图标形状改为取官方包的原生资源**：
+   - 新增 `NativeAssets.java`：内置的原生矢量图标（当前为微信四格 × 线/实共 8 张），
+     资源在 `app/res/drawable/ic_wx_*.xml`，由官方包里的 `icons_outlined_*` / `icons_filled_*` SVG 转换而来；
+   - 新增 `IconPick.java`：一格图标的三层来源（内建矢量 → 宿主 drawable 取形 → 手绘兜底），
+     并做 2.5 秒取形缓存；只拿到一套时两边共用，绝不混搭两个形状；
+   - 恢复 `NativeIcons.java`（0.1.27 删掉的取形实现），作为没有内建资源时的来源；
+   - `NativeIcons.polish()` 增加统一留白：墨迹占画布 88%，矢量与位图图标摆在一起视觉重量一致。
+2. **拖动跟手**：`FloatingBottomBar` 新增 `LocalFloatingBottomBarSample`，
+   取样层（被拎起来那颗的底图）里每格都按实心 + 强调色画；`IsoOverlay` 据此选 `fills` 那套。
+   拖动时胶囊滑到哪，里面都是实心带色的图标，不再半路变回线框。
+3. 版本号 / `module.prop` / README 同步；module.prop 描述改成十二宿主。
+
+## 本轮验证
+- 微信 8 张矢量：把生成的矢量再渲回 SVG，与官方 SVG 用无头浏览器各渲 240×240 逐像素比对，
+  **IoU 全部 100.00%**（墨迹像素数完全一致）。
+- 本地真编译通过（Gradle 9.7.1 + JDK 21 + Android SDK 37）。
+- 产物自检：versionCode 29 / 0.1.28、8 张 `ic_wx_*` 在资源表里、`NativeAssets` / `IconPick` /
+  `NativeIcons` / `LocalFloatingBottomBarSample` 都在 dex 里。
+- 签名：apksigner 验签通过，证书 SHA-256 `34d880c1…27e37d`（与旧版同一把，可覆盖安装）。
+- **没有真机验证**：其它宿主的取形效果、拖动观感要装上看。
+
+
+## 当前版本
 **0.1.27（versionCode 28）**，包名 `com.aurora.dock`，签名沿用同一把 keystore。
 本轮基线：线上 0.1.26（versionCode 27）。
 

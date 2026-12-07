@@ -88,6 +88,9 @@ final class HostIcons {
 
     private static synchronized Bitmap bitmap(String pkg, String label, int index, int count,
                                               float density, boolean filled) {
+        // ① 内建的原生图标资源（形状取自官方包，颜色由渲染层给）。
+        Bitmap asset = NativeAssets.icon(pkg, index, count, density, filled);
+        if (asset != null) return asset;
         int kind = kindOf(pkg, label, index, count);
         if (kind < 0) return null;
         // 按显示尺寸的 2 倍以上栅格化：缩到 24dp 时边缘才干净。
