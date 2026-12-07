@@ -749,6 +749,9 @@ private fun GlassSurface(
                                     bitmap = nativeIcon,
                                     contentDescription = null,
                                     modifier = Modifier.size(24.dp),
+                                    // 0.1.22：图标位图现在是按显示尺寸 2 倍以上栅格化的，
+                                    // 交给高画质缩放下采样，边缘才不会有锯齿。
+                                    filterQuality = FilterQuality.High,
                                     colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink)
                                 )
                             }

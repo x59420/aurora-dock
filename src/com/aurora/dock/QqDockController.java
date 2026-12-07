@@ -104,6 +104,8 @@ final class QqDockController {
         int iconSelIndex = -1;
         long iconRefreshUntil;
         long iconLastAt;
+        /** 每格图标是在什么状态下取的：1 = 未选中（线框版，可长期用），0 = 选中（实心版，暂用）。 */
+        int[] iconState;
 
         /** Activity 已经 pause（被别的窗口盖住 / 切后台）：轮询不许再把玻璃拉回来。 */
         boolean paused;
@@ -3142,24 +3144,59 @@ final class QqDockController {
             long nowMs = SystemClock.uptimeMillis();
             if (selected >= 0 && selected != h.iconSelIndex) {
                 h.iconSelIndex = selected;
-                h.iconRefreshUntil = nowMs + 900L;
+                h.iconRefreshUntil = nowMs + 2500L;
+            }
+            boolean sigChanged = sig != h.tabsSig;
+            boolean provisional = false;
+            if (h.iconState != null) {
+                for (int i = 0; i < h.iconState.length; i++) {
+                    if (h.iconState[i] == 0 && h.icons != null && i < h.icons.length
+                            && h.icons[i] != null) {
+                        provisional = true;
+                        break;
+                    }
+                }
             }
             // 刚切过 tab（宿主换上另一套图标）每轮重取；另外每 5 秒兜底重取一次，
             // 跟上深浅色切换 / 宿主自己换图标。
             boolean periodic = nowMs - h.iconLastAt > 5000L;
-            if (h.icons == null || h.icons.length != count || sig != h.tabsSig
-                    || nowMs < h.iconRefreshUntil || periodic) {
+            if (h.icons == null || h.icons.length != count || sigChanged
+                    || provisional || nowMs < h.iconRefreshUntil || periodic) {
                 h.iconLastAt = nowMs;
-                float d = act.getResources().getDisplayMetrics().density;
                 Bitmap[] icons = new Bitmap[count];
+                int[] states = new int[count];
                 for (int i = 0; i < count; i++) {
                     // 只要原生图标：直接取那一格自己的（QQ 是自绘的 TabDragAnimationView，
                     // 走形状兜底也能取到）。取不到就留空，不再用线稿顶替。
-                    Bitmap mine = null;
-                    if (real && i < h.tabs.size()) mine = bitmapOf(h.tabs.get(i));
-                    icons[i] = mine;
+                    if (!real || i >= h.tabs.size()) continue;
+                    View cell = h.tabs.get(i);
+                    Bitmap prev = (!sigChanged && h.icons != null && i < h.icons.length)
+                            ? h.icons[i] : null;
+                    int prevState = (!sigChanged && h.iconState != null && i < h.iconState.length)
+                            ? h.iconState[i] : 0;
+                    if (prev != null && prevState == 1) {
+                        // 已经有线框版：一直用。选中态切走之后那一格绝不再顶着实心图标。
+                        icons[i] = prev;
+                        states[i] = 1;
+                        continue;
+                    }
+                    boolean sel = (i == selected) || isSelected(cell);
+                    if (prev != null && sel && !sigChanged) {
+                        icons[i] = prev;
+                        states[i] = 0;
+                        continue;
+                    }
+                    Bitmap mine = bitmapOf(cell);
+                    if (mine != null) {
+                        icons[i] = mine;
+                        states[i] = sel ? 0 : 1;
+                    } else if (prev != null) {
+                        icons[i] = prev;
+                        states[i] = prevState;
+                    }
                 }
                 h.icons = icons;
+                h.iconState = states;
                 h.tabsSig = sig;
             }
             iso.setTabs(labels, h.icons, Math.max(0, selected));

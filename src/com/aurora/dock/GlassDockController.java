@@ -73,6 +73,10 @@ final class GlassDockController {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     /** 轮询间隔：同步图标 / 选中态 / 位置 / 采样。 */
     private static final long POLL_MS = 200L;
+    /** 图标位图的栅格化边长：24dp 在 3.x 屏上约 80~90px，这里按 2 倍以上画，避免锯齿。 */
+    private static final int ICON_RASTER_PX = 192;
+    private static final int ICON_RASTER_MIN = 96;
+    private static final int ICON_RASTER_MAX = 256;
     /** 找底栏的重试次数与间隔。通用宿主的底栏要等首屏 / 首页数据回来才建。 */
     private static final int MAX_TRIES = 40;
     private static final long RETRY_MS = 300L;
@@ -126,6 +130,20 @@ final class GlassDockController {
         /** 这段时间内每轮都重取一次图标：抓宿主切完态之后换上的那套。 */
         long iconRefreshUntil;
         Bitmap[] icons;
+        /**
+         * 每格图标是在什么状态下取的。
+         *   1 = 取的时候那一格**没被选中**，拿到的是线框版 —— 可以一直留着用；
+         *   0 = 取的时候那一格正被选中，拿到的是实心版 —— 只是先垫上，等它变回未选中要重取。
+         *
+         * 用户报的「选中实心后长按拖到别处，原来那一格还是实心」就是这条没有：
+         * 以前选中态一换就整批重取，但只要有一次取到实心版就一直留着，
+         * 切走之后那一格该是线框，画面上却还是实心。现在只认「未选中时取的」那一份。
+         */
+        int[] iconState;
+        /** 图标诊断日志打过没有（每个 tabsSig 只打一次，别刷屏）。 */
+        int iconLoggedSig = Integer.MIN_VALUE;
+        /** 最少显示到什么时候：页面判据自激时不许「出一下就没了」（拼多多领券页那种闪）。 */
+        long showGuardUntil;
 
         /** Activity 已经 pause（被别的窗口盖住 / 切后台）：轮询不许再把玻璃拉回来。 */
         boolean paused;
@@ -373,6 +391,8 @@ final class GlassDockController {
         int pushedHits;
         /** 上一轮的推送页判定结果（隔轮扫，中间那轮沿用）。 */
         boolean pushedHeld;
+        /** 连续几次扫描没再看到「二级页标记」（YouTube 用：看不到就很快放回来）。 */
+        int pushedMiss;
         /** 推送页判定的保持截止：二级页往下滑、标记滚出屏幕时也不会立刻把 Dock 放回来。 */
         long pushedKeepUntil;
         /**
@@ -1065,6 +1085,10 @@ final class GlassDockController {
 
     private static void show(Activity act, Holder h) {
         h.lastShowAt = SystemClock.uptimeMillis();
+        // 拼多多：摆出来之后这一段时间内不许被软判据收掉（抗闪）。
+        if (Hosts.noContentSwap(act.getPackageName())) {
+            h.showGuardUntil = h.lastShowAt + 1500L;
+        }
         // 这一页是「能显示 Dock 的正常页」：把它的形状记下来，换页判据之后按它对照。
         rememberGoodPage(act, h);
         try {
@@ -2102,6 +2126,15 @@ final class GlassDockController {
         if (!ok) {
             h.okStreak = 0;
             if (visible) {
+                // 拼多多「点我领券」那个页面：判据会在同一页上反复成立又失效，
+                // 收 1.6 秒 → 自愈放回 → 再收，用户看到的就是「一直闪」。
+                // 刚摆出来的这一段不许收（整页压上来那种硬信号照收）。
+                if (Hosts.noContentSwap(act.getPackageName())
+                        && !h.hardHide
+                        && SystemClock.uptimeMillis() < h.showGuardUntil) {
+                    h.hideStreak = 0;
+                    return;
+                }
                 // 侧边栏这种「整页已经压上来了」的信号不走去抖，当轮就收；
                 // 其余判据仍然要连续 3 轮（600ms）确认，单帧误判不许把玻璃打掉。
                 if (!h.hardHide && ++h.hideStreak < 3) {
@@ -2761,18 +2794,25 @@ final class GlassDockController {
         } catch (Throwable ignored) {
             found = false;
         }
+        boolean yt = Hosts.YT.equals(pkg);
         if (found) {
-            if (++h.pushedHits >= 2) {
+            h.pushedMiss = 0;
+            // YouTube 多要一轮（3 次扫描 ≈ 600ms）：Shorts 播放器、全屏页的左上角返回键
+            // 会短暂出现一下就消失，一命中就按 25 秒收起，用户看到的就是「偶尔消失」。
+            if (++h.pushedHits >= (yt ? 3 : 2)) {
                 h.pushedHeld = true;
                 // 留一段保持：个人主页一往下滑，「作品」就滚出屏幕了 ——
                 // 那时候不能立刻把 Dock 放回来（人还在别人主页上）。
-                h.pushedKeepUntil = now + 25000L;
+                // YouTube 只认左上角返回键（它一直挂着、滚动也不影响），所以不用留这么久。
+                h.pushedKeepUntil = now + (yt ? 5000L : 25000L);
             }
         } else {
             h.pushedHits = 0;
+            if (yt) h.pushedMiss++;
             // 只有「内容区已经是那个正常页（首页 / 当前 tab）」才提前放回来；
-            // 否则等保持时间到（最多 8 秒）再放 —— 宁可晚一点，也不许在二级页上闪出来。
-            if (!h.pushedHeld || now >= h.pushedKeepUntil || goodPageNow(decor, h)) {
+            // 否则等保持时间到再放 —— 宁可晚一点，也不许在二级页上闪出来。
+            if (!h.pushedHeld || now >= h.pushedKeepUntil || goodPageNow(decor, h)
+                    || (yt && h.pushedMiss >= 2)) {
                 h.pushedHeld = false;
             }
         }
@@ -4255,7 +4295,10 @@ final class GlassDockController {
             // （小红书 / 闲鱼 / 快手的某些版本）那条色带永远没人摘 —— 用户就是
             // 「底色怎么又全部出现了」。这里也跑一遍，只摘背景，不动子 View。
             if (root0 instanceof ViewGroup) {
-                clearBandBgsUnder((ViewGroup) root0, bar, h, band, sw, sh);
+                // forceBandClear 的宿主（小红书这类）底下那条色带常常一路铺到系统导航栏，
+                // 只扫底栏本身那一条会漏掉下面半截 —— 用扩到屏底的矩形再扫一遍。
+                Rect bgs = Hosts.forceBandClear(pkgOfView(bar)) ? expanded : band;
+                clearBandBgsUnder((ViewGroup) root0, bar, h, bgs, sw, sh);
             }
 
             // 底栏这一条上「还在画东西」的宿主自己的层：整条压掉。
@@ -6832,43 +6875,91 @@ final class GlassDockController {
             // 有格子的原生图标还没取到时，隔几轮再试（宿主布局完成后就能取到）。
             // 没这条的话签名不变就再也不重取，那一格会一直是空的。
             boolean missingIcon = false;
+            boolean provisionalIcon = false;
             if (h.icons != null) {
                 for (int i = 0; i < h.icons.length; i++) {
                     if (h.icons[i] == null) {
                         missingIcon = true;
                         break;
                     }
+                    if (h.iconState != null && i < h.iconState.length && h.iconState[i] == 0) {
+                        provisionalIcon = true;
+                    }
                 }
             }
             boolean needIcons = h.icons == null || sig != h.tabsSig
                     || (!h.virtual && h.icons.length != shown)
                     || (missingIcon && h.tick % 3 == 0)
-                    // 刚切过 tab（原生换了一套图标）：这几轮每轮重取
+                    // 手上只有「选中态取到的实心版」：每轮看一眼，那一格变回未选中就立刻换成线框版。
+                    || provisionalIcon
                     || SystemClock.uptimeMillis() < h.iconRefreshUntil
-                    // 兜底周期重取（约 5 秒一次）：跟上深浅色切换 / 宿主自己换图标
                     || h.tick % 25 == 0;
             if (needIcons) {
                 if (h.virtual) {
                     h.icons = new Bitmap[0];
+                    h.iconState = new int[0];
                 } else {
-                    float d2 = act.getResources().getDisplayMetrics().density;
+                    boolean sigChanged = sig != h.tabsSig;
+                    int[] states = new int[shown];
                     Bitmap[] icons = new Bitmap[shown];
+                    int have = 0, canon = 0;
                     for (int i = 0; i < shown; i++) {
                         int nativeIdx = h.tabMap[i];
+                        Bitmap prev = (!sigChanged && h.icons != null && i < h.icons.length)
+                                ? h.icons[i] : null;
+                        int prevState = (!sigChanged && h.iconState != null && i < h.iconState.length)
+                                ? h.iconState[i] : 0;
                         // 用户明确：**只要原生图标，不要线稿代替**。
                         // 所以这里只取宿主格子自己的图标；取不到就留 null —— 渲染层对 null
                         // 的处理是不画图标（只留文字），绝不换成我们画的那套线稿。
-                        Bitmap mine = null;
                         if (real && nativeIdx >= 0 && nativeIdx < h.tabs.size()) {
-                            mine = bitmapOf(h.tabs.get(nativeIdx));
+                            View cell = h.tabs.get(nativeIdx);
+                            // 宿主选中那一格会换上「实心」图标。实心版当常驻图标用，切走之后
+                            // 那一格还是实心的 —— 用户报的「长按拖到别的格子，原来那格还是实心」
+                            // 就是这个。所以只认「这一格没被选中时取的」那一份（state=1）。
+                            boolean sel = (nativeIdx == selected) || isSelected(cell);
+                            if (prev != null && prevState == 1) {
+                                // 已经有线框版：一直用，绝不再被实心版盖掉。
+                                icons[i] = prev;
+                                states[i] = 1;
+                                canon++;
+                                continue;
+                            }
+                            if (prev != null && sel && !sigChanged) {
+                                // 只有实心版、这一格现在还选中着：先留着，等它变回未选中再取。
+                                icons[i] = prev;
+                                states[i] = 0;
+                                have++;
+                                continue;
+                            }
+                            Bitmap mine = bitmapOf(cell);
                             if (mine == null) {
                                 // 布局还没完成的那一两轮：换成从 drawable 直接取（不依赖宽高）。
-                                mine = iconFromCell(h.tabs.get(nativeIdx));
+                                mine = iconFromCell(cell);
                             }
+                            if (mine != null) {
+                                icons[i] = mine;
+                                states[i] = sel ? 0 : 1;
+                                if (sel) have++; else canon++;
+                            } else if (prev != null) {
+                                icons[i] = prev;
+                                states[i] = prevState;
+                            }
+                        } else if (prev != null) {
+                            icons[i] = prev;
+                            states[i] = prevState;
                         }
-                        icons[i] = mine;
                     }
                     h.icons = icons;
+                    h.iconState = states;
+                    if (h.iconLoggedSig != sig) {
+                        h.iconLoggedSig = sig;
+                        // 一行诊断：这次到底取到了几格、其中有几格是「未选中（线框）版」。
+                        // 下次用户发日志，能直接看出是哪家、卡在哪一层。
+                        Glass.log("Dock:图标 " + shown + " 格（取到 " + (have + canon)
+                                + " · 线框版 " + canon
+                                + " · 取不到 " + (shown - have - canon) + "）");
+                    }
                 }
                 h.tabsSig = sig;
             }
@@ -7196,69 +7287,206 @@ final class GlassDockController {
         try {
             // ① 先按 drawable 取：ImageView 的图标、TextView 的 compound drawable（有些宿主的
             //    底栏格子就是「TextView + 上下 drawable」）。这条路不依赖布局尺寸，
-            //    挂上那一两轮也能拿到真图标。
+            //    挂上那一两轮也能拿到真图标；按高分辨率栅格化，缩到 24dp 不会有锯齿。
             android.graphics.drawable.Drawable d = findDrawable(v);
             if (d != null) {
                 Bitmap db = drawableBitmap(d);
                 if (db != null && hasInk(db)) return db;
             }
+            // ② 格子里没有 ImageView：按几何找一块「像图标」的，只把那一块单独画下来。
+            //    这条路给出的是「只有图标」的位图，最干净，优先于整格取。
             View icon = findIcon(v);
-            // 有些宿主的底栏图标不是 ImageView（自绘 View / 复用容器），以前直接当成
-            // 「取不到」退回线稿 —— 用户看到的就是「图标还是没换成原生」。
             if (icon == null) icon = findIconByShape(v);
-            if (icon == null) return null;
-            // ② 自绘图标（不是 ImageView、或者 drawable 是空的自定义画法）：让它自己画一遍。
-            int w = icon.getWidth();
-            int h = icon.getHeight();
-            if (w <= 0 || h <= 0) return null;
-            // 尺寸闸：认错节点时这里可能是一整张页面大图，直接按原尺寸建位图会 OOM，
-            // 宿主当场闪退（YouTube 点评论那次闪退最可能就是这种）。
-            // 只接受「像图标」的尺寸，大的一律缩到 128 以内再画。
-            if (w > 1024 || h > 1024) return null;
-            float scale = Math.min(1f, 128f / Math.max(w, h));
-            int bw = Math.max(1, (int) (w * scale));
-            int bh = Math.max(1, (int) (h * scale));
-            Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(b);
-            c.scale(scale, scale);
-            icon.draw(c);
-            // 画出来是张全透明的空图（认错节点 / 还没画）—— 继续下一层兜底。
-            if (hasInk(b)) return b;
+            if (icon != null) {
+                Bitmap one = drawViewIcon(icon);
+                if (one != null) return one;
+            }
         } catch (Throwable ignored) {
         }
-        // ③ 最后一层：直接把这一格自己画出来，只取上半部分（图标在上、文字在下）。
-        //    这条路不依赖 ImageView / drawable / 类名，宿主怎么画都能拿到原样图标。
+        // ③ 最后一层：直接把这一格自己画出来（摘底色 + 文字变透明 + 方形归一）。
+        //    不依赖 ImageView / drawable / 类名，自绘图标（QQ 的 TabDragAnimationView、
+        //    YouTube 的 Litho 图标、淘宝 / 小红书的自定义格子）都能拿到。
         return iconByDrawingCell(v);
     }
 
     /**
-     * 把这一格「画」成图标位图：画布只取格子上方 68% 高度，下部的文字自然被裁掉。
+     * 只把一个「图标 View」画成位图（摘掉它自己的背景，按 2 倍栅格化）。
      *
-     * 三条好处：不依赖 ImageView、不依赖 drawable、不依赖任何宿主类名；
-     * 自绘图标（QQ TabDragAnimationView、各家 Canvas 图标）也能拿到。
-     * 画完还把四角的底色抠成透明，免得带出一块方背景。
+     * 和整格取相比不会把旁边的文字一起框进来 —— 用户报的「淘宝 / 得物图标太小」
+     * 就是整格里混进了文字，缩进 24dp 之后图标只剩中间一小块。
+     */
+    private static Bitmap drawViewIcon(View icon) {
+        if (icon == null) return null;
+        android.graphics.drawable.Drawable oldBg = null;
+        boolean bgCleared = false;
+        try {
+            int w = icon.getWidth();
+            int h = icon.getHeight();
+            if (w <= 0 || h <= 0) return null;
+            if (w > 1024 || h > 1024) return null;
+            float scale = Math.min(2f, 512f / Math.max(w, h));
+            if (scale < 1f) scale = 1f;
+            int bw = Math.max(1, (int) (w * scale));
+            int bh = Math.max(1, (int) (h * scale));
+            oldBg = icon.getBackground();
+            if (oldBg != null) {
+                icon.setBackground(null);
+                bgCleared = true;
+            }
+            Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            c.scale(scale, scale);
+            icon.draw(c);
+            stripCellBackground(b);
+            Bitmap trimmed = trimTransparent(b);
+            if (trimmed != null && hasInk(trimmed)) return squareUp(trimmed);
+        } catch (Throwable ignored) {
+        } finally {
+            if (bgCleared) {
+                try {
+                    icon.setBackground(oldBg);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 把这一格「干干净净」画成图标位图。
+     *
+     * 这条是所有宿主最后也最稳的一条路：不依赖 ImageView、不依赖 drawable、不依赖类名，
+     * 宿主怎么画底栏格子都能原样拿下来。0.1.22 改了三处（用户报的「QQ / YouTube / 淘宝 /
+     * 小红书 / 得物取不到原生图标」「淘宝 / 得物的图标太小」都在这条路上）：
+     *
+     *   1. **先摘掉格子自己的背景 drawable**：以前带着一层不透明底色画，四角抠色抠不掉
+     *      （底色是渐变 / 圆角描边时 {@link #stripCellBackground} 直接放弃），整块就废了；
+     *   2. **把格子里的文字变透明**（不动布局，只改颜色）：文字混进来之后，
+     *      整块位图又宽又扁，缩到 24dp 图标就只剩几个像素 —— 这就是「图标太小」；
+     *   3. **按 2 倍栅格化 + 方形归一**：屏幕上 80px 的图标按 160px 画下来，缩到 24dp 才不糊。
+     *
+     * 全程只在主线程同步做，改完立刻还原（布局不动，最多一次重绘）。
      */
     static Bitmap iconByDrawingCell(View cell) {
         if (cell == null) return null;
+        java.util.ArrayList<android.widget.TextView> tinted = new java.util.ArrayList<>();
+        java.util.ArrayList<Integer> colors = new java.util.ArrayList<>();
+        android.graphics.drawable.Drawable oldBg = null;
+        boolean bgCleared = false;
+        Bitmap result = null;
         try {
             int w = cell.getWidth();
             int h = cell.getHeight();
             if (w <= 0 || h <= 0) return null;
-            if (w > 1024 || h > 1024) return null;
-            float scale = Math.min(1f, 128f / Math.max(w, h));
+            if (w > 2048 || h > 2048) return null;
+            float scale = Math.min(2f, 640f / Math.max(w, h));
+            if (scale < 1f) scale = 1f;
             int bw = Math.max(1, (int) (w * scale));
             int bh = Math.max(1, (int) (h * scale));
-            int iconH = Math.max(1, (int) (bh * 0.68f));
-            Bitmap b = Bitmap.createBitmap(bw, iconH, Bitmap.Config.ARGB_8888);
+
+            oldBg = cell.getBackground();
+            if (oldBg != null) {
+                cell.setBackground(null);
+                bgCleared = true;
+            }
+            collectTexts(cell, tinted, colors, 0);
+            for (int i = 0; i < tinted.size(); i++) {
+                // 只把字变透明：compound drawable（图标就是这颗 TextView 上下 drawable 的宿主）
+                // 依然会画出来，布局也不用重算。
+                tinted.get(i).setTextColor(0x00000000);
+            }
+
+            Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
             c.scale(scale, scale);
-            // 格子自己被父层 alpha 遮住时，直接 draw 不受影响（View.draw 只应用自身 alpha）。
             cell.draw(c);
             stripCellBackground(b);
             Bitmap trimmed = trimTransparent(b);
-            return (trimmed != null && hasInk(trimmed)) ? trimmed : null;
+            if (trimmed != null && hasInk(trimmed)) {
+                result = squareUp(cropTopIfTall(trimmed));
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            for (int i = 0; i < tinted.size(); i++) {
+                try {
+                    tinted.get(i).setTextColor(colors.get(i));
+                } catch (Throwable ignored) {
+                }
+            }
+            if (bgCleared) {
+                try {
+                    cell.setBackground(oldBg);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return result;
+    }
+
+    private static void collectTexts(View v, java.util.List<android.widget.TextView> out,
+                                     java.util.List<Integer> colors, int depth) {
+        if (v == null || depth > 8) return;
+        if (v instanceof android.widget.TextView) {
+            android.widget.TextView t = (android.widget.TextView) v;
+            CharSequence cs = t.getText();
+            if (cs != null && cs.length() > 0) {
+                out.add(t);
+                colors.add(t.getCurrentTextColor());
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                collectTexts(g.getChildAt(i), out, colors, depth + 1);
+            }
+        }
+    }
+
+    /**
+     * 拿到的是一整条「图标 + 文字」，又高又瘦时按上方裁一段。
+     *
+     * 正常情况（文字已经变透明）不会走到这里；只有宿主自己在 onDraw 里画文字时才会，
+     * 这时候按比例裁掉下面那截，剩下的就是图标。
+     */
+    private static Bitmap cropTopIfTall(Bitmap b) {
+        try {
+            int w = b.getWidth();
+            int h = b.getHeight();
+            if (w <= 0 || h <= 0) return b;
+            if (h < w * 1.45f) return b;
+            int keep = Math.max(1, (int) (h * 0.62f));
+            Bitmap cut = Bitmap.createBitmap(b, 0, 0, w, keep);
+            Bitmap again = trimTransparent(cut);
+            return again != null ? again : cut;
         } catch (Throwable t) {
-            return null;
+            return b;
+        }
+    }
+
+    /**
+     * 又宽又扁的位图＝把旁边的文字 / 留白一起框进来了，按中间裁成方形。
+     *
+     * 用户报的「淘宝 / 得物的原生图标太小」：整格取下来是 320x110 那么一条，
+     * 玻璃按 24dp 等比缩进去，图标只剩中间一小块。裁成方形之后再交给玻璃，就填满了。
+     * 图标本身横向的（很少见）也最多是左右各让一点，比缩成一条可接受得多。
+     */
+    private static Bitmap squareUp(Bitmap b) {
+        try {
+            if (b == null) return null;
+            int w = b.getWidth();
+            int h = b.getHeight();
+            if (w <= 0 || h <= 0) return b;
+            float ratio = w / (float) h;
+            if (ratio <= 1.45f && ratio >= 0.69f) return b;
+            int side = Math.min(w, h);
+            if (side <= 0) return b;
+            int left = Math.max(0, (w - side) / 2);
+            int top = Math.max(0, (h - side) / 2);
+            Bitmap cut = Bitmap.createBitmap(b, left, top, side, side);
+            Bitmap again = trimTransparent(cut);
+            return (again != null && hasInk(again)) ? again : cut;
+        } catch (Throwable t) {
+            return b;
         }
     }
 
@@ -7393,15 +7621,20 @@ final class GlassDockController {
                         && !(v instanceof android.widget.TextView)) {
                     int w = v.getWidth();
                     int h = v.getHeight();
-                    if (w > 0 && h > 0 && w <= cw * 0.85f && h <= ch * 0.75f) {
+                    if (w > 0 && h > 0 && w <= cw * 0.95f && h <= ch * 0.85f) {
                         float ratio = (float) w / (float) h;
-                        if (ratio > 0.55f && ratio < 1.8f) {
+                        if (ratio > 0.5f && ratio < 2.0f) {
                             int[] vl = new int[2];
                             v.getLocationInWindow(vl);
                             float top = (vl[1] - cl[1]) / (float) ch;
-                            // 越方、越靠上越像图标
-                            float score = (1f - Math.abs(ratio - 1f)) * 0.6f
-                                    + (1f - Math.min(1f, Math.max(0f, top))) * 0.4f;
+                            // 越方、越靠上越像图标；类名里带 icon / image 的直接加分
+                            // （淘宝 / 得物 / YouTube 的格子容器叫 ImageView、IconView 这类）。
+                            String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
+                            float hint = (cn.contains("icon") || cn.contains("image")
+                                    || cn.contains("img") || cn.contains("drawable")) ? 0.35f : 0f;
+                            float score = (1f - Math.abs(ratio - 1f)) * 0.5f
+                                    + (1f - Math.min(1f, Math.max(0f, top))) * 0.3f
+                                    + hint;
                             if (score > bestScore) {
                                 bestScore = score;
                                 best = v;
@@ -7445,18 +7678,24 @@ final class GlassDockController {
      * 是在 onDraw 里应用的，直接画 drawable 拿到的是没被染成灰/黑的原始图标，
      * 正好适合当「形状来源」。
      */
-    private static Bitmap drawableBitmap(android.graphics.drawable.Drawable d) {
+    static Bitmap drawableBitmap(android.graphics.drawable.Drawable d) {
         if (d == null) return null;
         try {
-            int w = d.getIntrinsicWidth();
-            int h = d.getIntrinsicHeight();
-            if (w <= 0 || h <= 0) {
+            int iw = d.getIntrinsicWidth();
+            int ih = d.getIntrinsicHeight();
+            if (iw <= 0 || ih <= 0) {
                 // 没有固有尺寸（ShapeDrawable / ColorDrawable 之类）多半不是图标，放弃。
                 return null;
             }
-            float scale = Math.min(1f, 128f / Math.max(w, h));
-            int bw = Math.max(1, (int) (w * scale));
-            int bh = Math.max(1, (int) (h * scale));
+            // 以前按固有尺寸画、最大 128：微信那种 24dp 图标固有尺寸常常只有六七十像素，
+            // 玻璃再按 24dp 画出去，边缘就是一圈锯齿（用户这次报的第一条）。
+            // 现在统一栅格化到「显示尺寸的 2 倍以上」（96~256），矢量图在这个尺寸上重画，
+            // 位图也在这个尺寸上平滑缩放一次，再由玻璃按高画质缩到 24dp，边缘是干净的。
+            int side = Math.max(iw, ih);
+            int target = Math.min(ICON_RASTER_MAX, Math.max(ICON_RASTER_MIN,
+                    Math.max(side, ICON_RASTER_PX)));
+            int bw = Math.max(1, Math.round(target * (iw / (float) side)));
+            int bh = Math.max(1, Math.round(target * (ih / (float) side)));
             Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
             d.setBounds(0, 0, bw, bh);

@@ -400,18 +400,18 @@ final class WxTabBar {
     /** 自己画一份图标位图：不走 androidx.core 的 toBitmap，避开宿主那份 old androidx。 */
     static Bitmap drawableToBitmap(Drawable drawable) {
         if (drawable == null) return null;
+        // 0.1.22：以前按固有尺寸画、最大 128。微信那四颗图标的固有尺寸常常只有
+        // 六七十像素，玻璃再按 24dp 画出去，边缘就是一圈锯齿（用户报的「锯齿感太重」）。
+        // 现在统一走 GlassDockController 那套「按显示尺寸 2 倍以上栅格化」，矢量在这个
+        // 尺寸上重画、位图在这个尺寸上平滑缩放一次，缩到 24dp 才干净。
+        Bitmap b = GlassDockController.drawableBitmap(drawable);
+        if (b != null) return b;
         try {
-            int width = drawable.getIntrinsicWidth();
-            int height = drawable.getIntrinsicHeight();
-            if (width <= 0 || height <= 0) {
-                width = 24;
-                height = 24;
-            }
-            width = Math.max(1, Math.min(128, width));
-            height = Math.max(1, Math.min(128, height));
+            Rect old = new Rect(drawable.getBounds());
+            int width = 96;
+            int height = 96;
             Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bitmap);
-            Rect old = new Rect(drawable.getBounds());
             drawable.setBounds(0, 0, width, height);
             drawable.draw(canvas);
             drawable.setBounds(old);

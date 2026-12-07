@@ -1,6 +1,35 @@
 # Aurora Dock 状态
 
 ## 当前版本
+**0.1.22（versionCode 23）**，包名 `com.aurora.dock`，签名同一把 keystore（SHA-256 34d880…e37d）。
+本轮基线：线上 0.1.21（versionCode 22）。
+
+## 本轮（0.1.22）改了什么 —— 按用户报的九条 + 两条补充
+1. **微信图标锯齿**：`drawableBitmap` 从「按固有尺寸、最大 128」改成按显示尺寸 2 倍以上
+   栅格化（96~256），`WxTabBar.drawableToBitmap` 直接复用；Compose `Image` 用 `FilterQuality.High`。
+2. **QQ / YouTube / 淘宝 / 小红书取不到原生图标**：`bitmapOf` 重排为
+   drawable → 几何图标 View 单独画 → **整格重画**；`iconByDrawingCell` 重写为
+   「摘掉格子背景 drawable + 文字变透明 + 2 倍栅格 + 裁边归一」，不再依赖 ImageView / 类名。
+3. **淘宝 / 得物图标太小**：整格取图把文字一起框进去了；新增 `squareUp()` 把宽扁结果裁成方形。
+4. **选中实心残留（所有宿主）**：`Holder.iconState[]` 记录每格图标取自「选中 / 未选中」，
+   只认未选中那一份（线框版），选中态交给玻璃上强调色；QQ 控制器同样处理。
+5. **拼多多领券页一直闪**：`Holder.showGuardUntil`，摆出来后 1.5 秒内软判据不许收
+   （硬信号照收）。
+6. **小红书底色**：`forceBandClear` 宿主清扫矩形从底栏那一条扩到屏底（含系统导航栏那条）。
+7. **YouTube 偶尔消失**：`pushedPageOpen` 对 YouTube 改成三轮确认、持有 25s→5s、
+   连续两轮看不到返回键就放回（新增 `Holder.pushedMiss`）。
+8. `module.prop` 的版本 / 描述同步成 0.1.22 + 七个宿主（以前还写着 0.1.17 和十二个）。
+9. 没动玻璃参数、形状、尺寸、设置页布局；微信 / QQ / YouTube 的其余逻辑未改。
+
+## 本地验证到哪一步
+- `gradle assembleRelease` 通过（Gradle 9.7.1 + JDK 21 + compileSdk 37）。
+- 产物自检：versionCode 23 / versionName 0.1.22、`scope.list` 七行、`xposed_init` 入口、
+  `module.prop` 描述已同步、签名 34d880…（与 0.1.21 同一把，可覆盖安装）。
+- **没有真机验证**：图标是否与各家原生完全一致、是否还有锯齿、选中态切走后是否回到线框、
+  拼多多领券页是否不再闪、小红书色带是否清干净，这五项要装上看。
+- 新增诊断日志：`Dock:图标 N 格（取到 x · 线框版 y · 取不到 z）`，每个格子签名只打一次。
+
+## 当前版本
 **0.1.21（versionCode 22）**，包名 `com.aurora.dock`，签名沿用同一把 keystore（SHA-256 34d880…e37d）。
 本轮基线：线上 0.1.19。
 
