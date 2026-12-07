@@ -8,6 +8,9 @@ import android.os.Build
 import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -73,6 +76,7 @@ import com.aurora.dock.ksu.FloatingBottomBar
 import com.aurora.dock.ksu.FloatingBottomBarItem
 import com.aurora.dock.ksu.liquid.lens
 import com.aurora.dock.ksu.liquid.vibrancy
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.blur
@@ -113,6 +117,8 @@ class IsoOverlay private constructor(
     private val onTabClick: IntConsumer,
     private val onPlusClick: Runnable,
     private val onLongPress: Runnable,
+    /** 扇形 Dock 的基座球被点了一下：展开 / 收回。 */
+    private val onFanToggle: Runnable,
     /**
      * 宿主页面内容的「画师」：把微信这一页的内容画到给定 Canvas 上（窗口坐标）。
      *
@@ -170,6 +176,12 @@ class IsoOverlay private constructor(
     private var plusInline = mutableIntStateOf(-1)
     /** 每格的角标数（0 = 不画）。抖音「消息」那种未读角标。 */
     private var badges = mutableStateOf<List<Int>>(emptyList())
+    /** 扇形模式（只在抖音上开）：平时一颗球，点开五个沿弧线散开。 */
+    private var fanEnabled = mutableIntStateOf(0)
+    /** 收起态那颗球的矩形（overlay 坐标）。 */
+    private var fanAnchor = mutableStateOf(Rect())
+    /** 扇形是不是展开着。 */
+    private var fanOpen = mutableIntStateOf(0)
 
     @Volatile
     private var disposed = false
@@ -251,6 +263,10 @@ class IsoOverlay private constructor(
                     onTabClick = { index -> onTabClick.accept(index) },
                     onPlusClick = { onPlusClick.run() },
                     onLongPress = { onLongPress.run() },
+                    fanEnabled = fanEnabled.intValue != 0,
+                    fanAnchor = fanAnchor.value,
+                    fanOpen = fanOpen.intValue != 0,
+                    onFanToggle = { onFanToggle.run() },
                     hostPainter = hostPainter,
                     onDrawn = {
                         if (drawn.compareAndSet(false, true)) log("玻璃已绘制")
@@ -268,9 +284,10 @@ class IsoOverlay private constructor(
             onTabClick: IntConsumer,
             onPlusClick: Runnable,
             onLongPress: Runnable,
+            onFanToggle: Runnable,
             hostPainter: Consumer<android.graphics.Canvas>?
         ): IsoOverlay = IsoOverlay(
-            context, onLog, onTabClick, onPlusClick, onLongPress, hostPainter
+            context, onLog, onTabClick, onPlusClick, onLongPress, onFanToggle, hostPainter
         )
     }
 
@@ -280,6 +297,26 @@ class IsoOverlay private constructor(
         this.region = Rect(region)
         this.tabsRect = Rect(tabs)
         this.plusRect = Rect(plus)
+    }
+
+    /**
+     * 扇形模式（只抖音）。
+     *
+     * @param enabled true = 收起态只画 anchor 那一颗球，展开时五个沿弧线散开
+     * @param anchor  收起态那颗球的矩形（非空时才更新，避免每轮把位置清零）
+     * @param open    true = 已经展开
+     */
+    fun setFan(enabled: Boolean, anchor: Rect?, open: Boolean) {
+        if (disposed) return
+        val want = if (enabled) 1 else 0
+        if (fanEnabled.intValue != want) fanEnabled.intValue = want
+        if (anchor != null && anchor.width() > 0 && anchor.height() > 0
+            && fanAnchor.value != anchor
+        ) {
+            fanAnchor.value = Rect(anchor)
+        }
+        val wantOpen = if (open) 1 else 0
+        if (fanOpen.intValue != wantOpen) fanOpen.intValue = wantOpen
     }
 
     /** 宿主采来的底栏那一条真实画面。所有权交给这里，宿主每帧给的都是新副本。 */
@@ -490,7 +527,12 @@ private fun GlassSurface(
     onTabClick: (Int) -> Unit,
     onPlusClick: () -> Unit,
     onLongPress: () -> Unit,
-    onDrawn: () -> Unit
+    onDrawn: () -> Unit,
+    /** 扇形模式（只抖音）：收起态一颗球，点开五个沿弧线散开。 */
+    fanEnabled: Boolean = false,
+    fanAnchor: Rect = Rect(),
+    fanOpen: Boolean = false,
+    onFanToggle: () -> Unit = {}
 ) {
     // 背景层只做记录，不负责显示：画面由宿主画进这一层，
     // 玻璃（drawBackdrop）自己去采样。界面上不会再画一份副本。
@@ -605,7 +647,7 @@ private fun GlassSurface(
         // 没有 AGSL（Android 13 以下 / 着色器编译失败）时，把采样到的那一块真实画面
         // 按胶囊在采样区里的位置原样铺进去 —— 和 0.1.6 一样：折射的就是胶囊背后
         // 那一段画面本身，不是从上面挪一段下来。
-        if (!isBlurEnabled) {
+        if (!isBlurEnabled && !fanEnabled) {
             val frame = image.value
             if (frame != null && tabsRect.width() > 0 && tabsRect.height() > 0) {
                 Canvas(
@@ -644,7 +686,7 @@ private fun GlassSurface(
             }
         }
 
-        if (labels.isNotEmpty() && tabsRect.width() > 0 && tabsRect.height() > 0) {
+        if (!fanEnabled && labels.isNotEmpty() && tabsRect.width() > 0 && tabsRect.height() > 0) {
             Box(
                 modifier = Modifier
                     .offset(with(density) { tabsRect.left.toDp() }, with(density) { tabsRect.top.toDp() })
@@ -735,7 +777,7 @@ private fun GlassSurface(
 
         // 中间那一格是「＋」的宿主（贴吧这种 ＋ 就在一排里的）：
         // 把这一格画成一块实色圆角块 + 白加号，和宿主原生那颗一个观感。
-        if (plusInline in labels.indices && plusTint != 0
+        if (!fanEnabled && plusInline in labels.indices && plusTint != 0
             && tabsRect.width() > 0 && tabsRect.height() > 0
         ) {
             val n = labels.size.coerceAtLeast(1)
@@ -773,7 +815,7 @@ private fun GlassSurface(
 
         // 角标（抖音「消息」那种未读数）：压在图标右上角，跟宿主原生位置一致。
         // 以前没有这一层，数字只能在文字底下，看着就是「角标位置不对」。
-        if (badges.isNotEmpty() && tabsRect.width() > 0 && tabsRect.height() > 0
+        if (!fanEnabled && badges.isNotEmpty() && tabsRect.width() > 0 && tabsRect.height() > 0
             && labels.isNotEmpty()
         ) {
             val n = labels.size.coerceAtLeast(1)
@@ -808,7 +850,7 @@ private fun GlassSurface(
         // 抖音 / 快手右边那颗独立的＋：跟胶囊用同一套玻璃材质（同一个 backdrop、
         // 同样的模糊 / 折射 / 表面色），颜色取宿主品牌色 —— 用户要的是「同一个玻璃，
         // 但＋默认有颜色」。以前这里是一块实色圆角块，跟玻璃不是一路。
-        if (plusRect.width() > 0 && plusRect.height() > 0) {
+        if (!fanEnabled && plusRect.width() > 0 && plusRect.height() > 0) {
             val tint = if (plusTint != 0) Color(plusTint) else Color(0xFFFE2C55)
             val plusScale = surfaceAlpha.coerceIn(0f, 1f)
             // 用户点名的形状：右边那颗＋要是「圆的」，不是圆角方块。
@@ -856,6 +898,267 @@ private fun GlassSurface(
             ) {
                 Text("+", color = Color.White, fontSize = 30.sp, lineHeight = 30.sp)
             }
+        }
+
+        // 扇形模式（只抖音）：平时一颗球，点开五个沿弧线散开。
+        if (fanEnabled && fanAnchor.width() > 0 && labels.isNotEmpty()) {
+            FanDock(
+                backdrop = backdrop,
+                anchor = fanAnchor,
+                open = fanOpen,
+                labels = labels,
+                icons = icons,
+                selectedIndex = selectedIndex,
+                isBlurEnabled = isBlurEnabled,
+                surfaceAlpha = surfaceAlpha,
+                hideSurface = hideSurface,
+                dark = dark,
+                accent = accent,
+                badges = badges,
+                plusIndex = plusInline,
+                onTabClick = onTabClick,
+                onToggle = onFanToggle
+            )
+        }
+    }
+}
+
+
+/**
+ * 扇形 Dock（只抖音）。
+ *
+ * 收起态只有一颗玻璃球贴在右边（就是宿主算好的 anchor）；点它，五个控件以这颗球为圆心
+ * 沿一段弧线散开，再点那颗球收回。
+ *
+ * 为什么这么做：一条横胶囊再怎么透明，也要占掉屏幕最下面一整条 —— 视频、信息流最底下
+ * 那一块永远被压着；一颗球只占一个点，挡不住什么，也让「某些页面没收起」不再那么碍事。
+ *
+ * 性能口径和原来那条胶囊一致：展开动画只在绘制阶段读进度（offset / graphicsLayer 都是
+ * 延迟读取，不触发重组），玻璃背景仍然用宿主那一块采样，动画期间一帧都不重采 ——
+ * 所以不会出现以前那种「动画走一帧就重截一次背景」的顿感。
+ */
+@Composable
+private fun FanDock(
+    backdrop: Backdrop,
+    anchor: Rect,
+    open: Boolean,
+    labels: List<String>,
+    icons: List<ImageBitmap?>,
+    selectedIndex: Int,
+    isBlurEnabled: Boolean,
+    surfaceAlpha: Float,
+    hideSurface: Boolean,
+    dark: Boolean,
+    accent: Int,
+    badges: List<Int>,
+    /** 哪一格是那颗「＋」（-1 = 没有）。扇形里它就是发布键那颗球。 */
+    plusIndex: Int = -1,
+    onTabClick: (Int) -> Unit,
+    onToggle: () -> Unit
+) {
+    val density = LocalDensity.current
+    val ball = minOf(anchor.width(), anchor.height()).toFloat()
+    if (ball <= 0f) return
+    val half = ball / 2f
+    val cx = anchor.left + anchor.width() / 2f
+    val cy = anchor.top + anchor.height() / 2f
+    val n = labels.size.coerceAtLeast(1)
+    // 展开半径 = 球心到最远那颗球心的距离。1.72 颗球径：相邻两颗之间留一点缝，
+    // 不贴着也不至于散到屏幕外面去（抖音这颗球贴在右边，整段弧只往左上走）。
+    val reach = ball * 1.72f
+    val surfaceScale = surfaceAlpha.coerceIn(0f, 1f)
+    val tint = if (dark) Color(0xFF1B1C21) else Color.White
+    val surfaceInk = if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
+    val plusFallback = if (accent != 0) Color(accent) else Color(0xFFFE2C55)
+    val shape = CircleShape
+
+    // 展开 / 收回的进度。只在绘制阶段读它，不触发重组。
+    val progress = remember { androidx.compose.animation.core.Animatable(if (open) 1f else 0f) }
+    LaunchedEffect(open) {
+        try {
+            progress.animateTo(
+                targetValue = if (open) 1f else 0f,
+                animationSpec = androidx.compose.animation.core.tween(
+                    durationMillis = 190,
+                    easing = androidx.compose.animation.core.FastOutSlowInEasing
+                )
+            )
+        } catch (_: Throwable) {
+        }
+    }
+
+    // 内容球：从「正左」到「正上」走四分之一圆，按原生顺序排（首页 … 我）。
+    labels.forEachIndexed { index, label ->
+        val step = if (n <= 1) 0.0 else 90.0 / (n - 1)
+        val rad = Math.toRadians(180.0 + index * step)
+        val dx = (reach * kotlin.math.cos(rad)).toFloat()
+        val dy = (-reach * kotlin.math.sin(rad)).toFloat()
+        // 那一格是「＋」：宿主把它的文字清空了（一排时那一格只画色块），
+        // 所以这里不能靠文字认，直接看宿主传进来的下标。
+        val isPlus = index == plusIndex
+        val isSelected = index == selectedIndex
+        val ink = if (accent != 0 && isSelected) Color(accent) else surfaceInk
+        val dot = with(density) { 15.dp.toPx() }
+        val badge = badges.getOrNull(index) ?: 0
+
+        Box(
+            modifier = Modifier
+                .offset {
+                    val t = progress.value
+                    androidx.compose.ui.unit.IntOffset(
+                        (cx + dx * t - half).toInt(),
+                        (cy + dy * t - half).toInt()
+                    )
+                }
+                .size(with(density) { ball.toDp() })
+                .graphicsLayer {
+                    val t = progress.value
+                    alpha = t
+                    scaleX = 0.35f + 0.65f * t
+                    scaleY = 0.35f + 0.65f * t
+                }
+                .clip(shape)
+                .then(
+                    if (isBlurEnabled && !hideSurface) {
+                        Modifier.drawBackdrop(
+                            backdrop = backdrop,
+                            shape = { shape },
+                            effects = {
+                                padding = 40.dp.toPx()
+                                vibrancy()
+                                blur(4.dp.toPx(), 4.dp.toPx())
+                                lens(
+                                    refractionHeight = 13.dp.toPx(),
+                                    refractionAmount = 11.dp.toPx()
+                                )
+                            },
+                            onDrawSurface = {
+                                if (isPlus) {
+                                    drawRect(plusFallback.copy(alpha = if (dark) 0.78f else 0.72f))
+                                } else {
+                                    drawRect(tint.copy(alpha = (if (dark) 0.22f else 0.14f) * surfaceScale))
+                                }
+                            }
+                        )
+                    } else {
+                        Modifier.background(
+                            (if (isPlus) plusFallback else tint)
+                                .copy(alpha = if (isPlus) 0.8f else 0.3f),
+                            shape
+                        )
+                    }
+                )
+                .clickable { onTabClick(index) },
+            contentAlignment = Alignment.Center
+        ) {
+            if (isPlus) {
+                Text("+", color = Color.White, fontSize = 24.sp, lineHeight = 24.sp)
+            } else {
+                val icon = icons.getOrNull(index)
+                if (icon != null) {
+                    androidx.compose.foundation.Image(
+                        bitmap = icon,
+                        contentDescription = label,
+                        modifier = Modifier.size(22.dp),
+                        colorFilter = ColorFilter.tint(ink)
+                    )
+                } else {
+                    LineTabIcon(index = index, color = ink)
+                }
+            }
+            if (badge > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(
+                            with(density) { (dot * 0.42f).toDp() },
+                            with(density) { (-dot * 0.12f).toDp() }
+                        )
+                        .size(with(density) { dot.toDp() })
+                        .clip(CircleShape)
+                        .background(Color(0xFFFE2C55)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (badge > 99) "99+" else badge.toString(),
+                        color = Color.White,
+                        fontSize = 9.sp,
+                        lineHeight = 9.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+
+    // 基座球：一直在（收起态就是它），展开时变成 ×、点一下收回。
+    Box(
+        modifier = Modifier
+            .offset(with(density) { anchor.left.toDp() }, with(density) { anchor.top.toDp() })
+            .size(with(density) { ball.toDp() })
+            .clip(shape)
+            .then(
+                if (isBlurEnabled && !hideSurface) {
+                    Modifier.drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { shape },
+                        effects = {
+                            padding = 40.dp.toPx()
+                            vibrancy()
+                            blur(4.dp.toPx(), 4.dp.toPx())
+                            lens(
+                                refractionHeight = 13.dp.toPx(),
+                                refractionAmount = 11.dp.toPx()
+                            )
+                        },
+                        onDrawSurface = {
+                            drawRect(tint.copy(alpha = (if (dark) 0.24f else 0.16f) * surfaceScale))
+                        }
+                    )
+                } else {
+                    Modifier.background(tint.copy(alpha = 0.34f), shape)
+                }
+            )
+            .clickable { onToggle() },
+        contentAlignment = Alignment.Center
+    ) {
+        // 收起态那颗球显示「当前在哪一页」的图标：一眼就知道自己在首页还是消息页。
+        val selIdx = if (labels.isEmpty()) 0 else selectedIndex.coerceIn(0, labels.lastIndex)
+        val baseIcon = icons.getOrNull(selIdx) ?: icons.firstOrNull()
+        if (baseIcon != null) {
+            androidx.compose.foundation.Image(
+                bitmap = baseIcon,
+                contentDescription = "dock",
+                modifier = Modifier
+                    .size(22.dp)
+                    .graphicsLayer { alpha = 1f - progress.value },
+                colorFilter = ColorFilter.tint(surfaceInk)
+            )
+        }
+        // × ：展开时压在上面出现，收回时跟着淡掉。只画两条线，不依赖字体。
+        Canvas(
+            modifier = Modifier
+                .size(16.dp)
+                .graphicsLayer {
+                    alpha = progress.value
+                    rotationZ = 90f * (1f - progress.value)
+                }
+        ) {
+            val pad = size.minDimension * 0.12f
+            drawLine(
+                color = surfaceInk,
+                start = Offset(pad, pad),
+                end = Offset(size.width - pad, size.height - pad),
+                strokeWidth = size.minDimension * 0.13f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = surfaceInk,
+                start = Offset(size.width - pad, pad),
+                end = Offset(pad, size.height - pad),
+                strokeWidth = size.minDimension * 0.13f,
+                cap = StrokeCap.Round
+            )
         }
     }
 }

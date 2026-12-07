@@ -56,6 +56,11 @@ final class FallbackDock implements DockLayer {
         glass.setGeometry(region, tabs);
     }
 
+    /** 兜底渲染器不认识扇形：抖音在这一层起不来时，仍旧画原来那一排。 */
+    @Override
+    public void setFan(boolean enabled, Rect anchor, boolean open) {
+    }
+
     @Override
     public void setAccent(int color) {
         glass.setAccent(color);

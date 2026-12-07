@@ -19,6 +19,12 @@ interface DockLayer {
 
     void setGeometry(Rect region, Rect tabs, Rect plus);
 
+    /**
+     * 扇形模式（只抖音）：收起态是 anchor 那一颗球，open = 五个控件沿弧线散开。
+     * 关掉时回到一排胶囊，其它宿主完全不受影响。
+     */
+    void setFan(boolean enabled, Rect anchor, boolean open);
+
     /** 图标 / 文字颜色（0 = 跟随玻璃内容色）。微信要原生绿 0xFF07C160。 */
     void setAccent(int color);
 

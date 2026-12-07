@@ -64,6 +64,7 @@ final class IsoDock implements DockLayer {
     }
 
     private final Method setGeometryMethod;
+    private final Method setFanMethod;
     private final Method setAccentMethod;
     private final Method setBackdropMethod;
     private final Method clearBackdropMethod;
@@ -80,6 +81,7 @@ final class IsoDock implements DockLayer {
     private IsoDock(View view, Class<?> iso) throws NoSuchMethodException {
         this.view = view;
         this.setGeometryMethod = iso.getMethod("setGeometry", Rect.class, Rect.class, Rect.class);
+        this.setFanMethod = iso.getMethod("setFan", boolean.class, Rect.class, boolean.class);
         this.setAccentMethod = iso.getMethod("setAccent", int.class);
         this.setBackdropMethod = iso.getMethod("setBackdrop", Bitmap.class);
         this.clearBackdropMethod = iso.getMethod("clearBackdrop");
@@ -101,7 +103,8 @@ final class IsoDock implements DockLayer {
      * 由调用方保留抖音原生底栏，绝不在宿主里硬塞一套可能撞版本的 Compose。
      */
     static IsoDock create(Context context, Consumer<String> log, IntConsumer onTab, Runnable onPlus,
-                          Runnable onLongPress, Consumer<android.graphics.Canvas> hostPainter) {
+                          Runnable onLongPress, Runnable onFanToggle,
+                          Consumer<android.graphics.Canvas> hostPainter) {
         if (context == null) return null;
         Class<?> iso = isoClass;
         if (iso == null) {
@@ -136,9 +139,9 @@ final class IsoDock implements DockLayer {
         try {
             Method create = iso.getMethod("create", Context.class,
                     Consumer.class, IntConsumer.class, Runnable.class, Runnable.class,
-                    Consumer.class);
+                    Runnable.class, Consumer.class);
             Object overlay = create.invoke(null, context, log, onTab, onPlus, onLongPress,
-                    hostPainter);
+                    onFanToggle, hostPainter);
             if (!(overlay instanceof View)) {
                 log.accept("隔离类没有返回 View：" + overlay);
                 return null;
@@ -255,6 +258,12 @@ final class IsoDock implements DockLayer {
     @Override
     public void setGeometry(Rect region, Rect tabs, Rect plus) {
         invoke(setGeometryMethod, "setGeometry", region, tabs, plus);
+    }
+
+    @Override
+    public void setFan(boolean enabled, Rect anchor, boolean open) {
+        if (setFanMethod == null) return;
+        invoke(setFanMethod, "setFan", enabled, anchor, open);
     }
 
     @Override

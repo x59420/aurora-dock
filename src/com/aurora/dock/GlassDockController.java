@@ -328,6 +328,17 @@ final class GlassDockController {
         boolean videoPage;
         /** 玻璃上是不是「一排 + 右边独立＋」的形状（抖音 / 快手）。 */
         boolean splitPlusUi;
+        /**
+         * 扇形 Dock（只抖音）：平时一颗玻璃球贴在右边，点开五个控件沿弧线散开。
+         *
+         * 用户要的就是这个形状 —— 一条横胶囊再透明也占满屏幕最下面一整条，
+         * 一颗球只占一个点，视频和信息流最底下那一块就不会被压着。
+         */
+        boolean fanUi;
+        /** 扇形当前是展开着的。 */
+        boolean fanOpen;
+        /** 最近一次开 / 合的时刻：用来自动收起（展开后没人点就缩回去）。 */
+        long fanOpenAt;
         /** 上一次同步的角标签名：没变就不重传。 */
         int badgeSig = -1;
         /** 上一帧玻璃里有没有真实背景（视频页 / 采不到时为 true）。 */
@@ -1078,6 +1089,9 @@ final class GlassDockController {
     private static void hide(Activity act, Holder h) {
         try {
             h.lastHideAt = SystemClock.uptimeMillis();
+            // 扇形跟着一起合上：下次出来先从一颗球开始。
+            h.fanOpen = false;
+            h.fanOpenAt = 0L;
             View v = h.layer.view();
             v.animate().cancel();
             v.setAlpha(0f);
@@ -1265,6 +1279,9 @@ final class GlassDockController {
             @Override
             public void accept(int index) {
                 try {
+                    // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
+                    h.fanOpen = false;
+                    h.fanOpenAt = 0L;
                     // 实测一把当下的格子：宿主换页 / 换 tab 之后经常把底栏里的格子换一批新
                     // 实例，拿着上一轮抓到的旧节点去 dispatch，sendTouch 给了也没人接 ——
                     // 用户看到的就是「切到别的 tab 以后再点首页，点了没反应」。
@@ -1369,8 +1386,22 @@ final class GlassDockController {
             }
         };
 
+        // 扇形 Dock 的基座球：点一下展开 / 收回。展开状态记在 Holder 上，
+        // 几何（球放在哪、展开区多大）下一轮 setGeometry 会跟着重算。
+        final Runnable onFanToggle = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    h.fanOpen = !h.fanOpen;
+                    h.fanOpenAt = SystemClock.uptimeMillis();
+                } catch (Throwable t) {
+                    Glass.warnOnce("dock-fan-toggle", "Dock:扇形开关失败 " + t);
+                }
+            }
+        };
+
         DockLayer layer = IsoDock.create(act, glassLog, onTab, onPlus,
-                new Runnable() { @Override public void run() { } },
+                new Runnable() { @Override public void run() { } }, onFanToggle,
                 painter);
         if (layer == null) {
             Glass.warn("Dock:Compose 渲染器没起来，改用兜底玻璃层");
@@ -1720,6 +1751,7 @@ final class GlassDockController {
             };
 
             DockLayer layer = IsoDock.create(act, glassLog, onTab,
+                    new Runnable() { @Override public void run() { } },
                     new Runnable() { @Override public void run() { } },
                     new Runnable() { @Override public void run() { } },
                     painter);
@@ -6386,6 +6418,72 @@ final class GlassDockController {
                 plusRect.set(pl, plusTop, pl + plusSize, plusTop + plusSize);
             }
             int pad = (int) (40f * density);
+
+            // ------------------------------------------------ 扇形（只抖音）
+            //
+            // 平时只有一颗玻璃球贴在右边，点开五个控件沿弧线散开。
+            // 一条横胶囊再透明也占满屏幕最下面一整条；一颗球只占一个点，
+            // 视频 / 信息流最底下那一块就不会被压着，某些页面没来得及收起也不碍事。
+            //
+            // 这里只算两样东西：那颗球放在哪、采样区多大（要把整个展开区都罩住，
+            // 否则展开出来的球采不到自己背后的画面）。
+            if (Hosts.fanDock(act.getPackageName())) {
+                h.fanUi = true;
+                int ball = (int) (56f * density);
+                int minBall = (int) (44f * density);
+                if (ball < minBall) ball = minBall;
+                if (pill > 0 && ball > pill) ball = pill;      // 别比原生底栏还高
+                int halfBall = ball / 2;
+                // 右边留 edge（默认 40dp），球心在它左侧；纵向和原来那条胶囊同一个中心。
+                int cx = baseWidth - edge - halfBall;
+                if (cx < halfBall + 2) cx = halfBall + 2;
+                int cy = top + pill / 2;
+                Rect fanAnchor = new Rect(cx - halfBall, cy - halfBall, cx + halfBall, cy + halfBall);
+
+                int reach = (int) (ball * 1.72f) + halfBall;
+                int overlayW = iso.view().getWidth();
+                if (overlayW <= 0) overlayW = baseWidth;
+                int overlayH = iso.view().getHeight();
+                int rRight = Math.min(overlayW, cx + halfBall + pad);
+                int rBottom = cy + halfBall + pad;
+                if (overlayH > 0 && rBottom > overlayH) rBottom = overlayH;
+                Rect fanRegion = new Rect(
+                        Math.max(0, cx - reach - pad),
+                        Math.max(0, cy - reach - pad),
+                        Math.max(1, rRight),
+                        Math.max(1, rBottom));
+                Rect fanRegionWin = new Rect(fanRegion);
+                fanRegionWin.offset(overlayLoc[0], overlayLoc[1]);
+
+                // 展开着没人管就自己缩回去（点了球 / 切了页都会重新计时）。
+                // 先判再传：这一轮就该是合上的样子，别等下一轮。
+                if (h.fanOpen && SystemClock.uptimeMillis() - h.fanOpenAt > 6000L) {
+                    h.fanOpen = false;
+                }
+
+                if (h.backdrop != null) h.backdrop.setRegion(fanRegionWin);
+                iso.setGeometry(fanRegion, fanAnchor, new Rect());
+                iso.setFan(true, fanAnchor, h.fanOpen);
+
+                // 挡板跟原来一样压在原生底栏那一条上：那颗球和展开区都在玻璃层里，
+                // 玻璃层的点击优先级更高，这里不用改。
+                if (h.shield != null && barH > 0 && h.bar.getWidth() > 0) {
+                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) h.shield.getLayoutParams();
+                    int shTop = band.top - overlayLoc[1];
+                    int shHeight = barH;
+                    if (lp.width != baseWidth || lp.height != shHeight || lp.topMargin != shTop) {
+                        lp.width = baseWidth;
+                        lp.height = shHeight;
+                        lp.topMargin = shTop;
+                        lp.leftMargin = 0;
+                        h.shield.setLayoutParams(lp);
+                    }
+                }
+                return;
+            }
+
+            h.fanUi = false;
+            iso.setFan(false, null, false);
             // 采样区往上多带一整块「胶囊高度」。
             //
             // 采样区就是胶囊自己那一块（0.1.6 的取法）。以前把采样区抬到「底栏上方一条」、
@@ -6552,8 +6650,13 @@ final class GlassDockController {
             //   · 快手：底栏只报 4 格（发布键是浮在底栏外面的独立按钮，不在 tab 列表里）——
             //     一排本来就是 4 格，右边再补一颗我们自己的＋，点击转发给那颗原生按钮。
             boolean hostSplits = real && Hosts.splitPlus(pkg);
+            // 扇形模式（只抖音）例外：五个控件都要画成球散开，所以＋不单独拆出去，
+            // 它就占一排里的那一格（图标 / 文字都按「＋」画，点击转发给原生发布键）。
+            boolean fanHost = real && Hosts.fanDock(pkg);
+            h.fanUi = fanHost;
+            if (fanHost) hostSplits = false;
             boolean split = hostSplits && (mid >= 0 ? count >= 5 : count == 4);
-            if (hostSplits) {
+            if (hostSplits || (fanHost && Hosts.splitPlus(pkg))) {
                 // 发布键不在 tab 列表里的那种，也得让 maskCenterAction 去找原生那颗按钮。
                 h.centerPlusSlot = true;
             }
@@ -6591,6 +6694,8 @@ final class GlassDockController {
                     && shownSelected != h.lastShownSelected) {
                 h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                 h.pageSwapHits = 0;
+                h.fanOpen = false;
+                h.fanOpenAt = 0L;
             }
             if (shownSelected >= 0) h.lastShownSelected = shownSelected;
 
@@ -6605,9 +6710,14 @@ final class GlassDockController {
                 // 抖音 / 快手：读出来的名字是角标数字（「3」）或者干脆空的时候，
                 // 按这一家固定的四格顺序兜住（首页 / 朋友 / 消息 / 我）。
                 // 以前兜不住，消息那一格就成了「一个人头图标 + 没有文字」。
-                if (fixed != null && i < fixed.length) {
+                // fixed 是「拆掉＋之后的四格」顺序（首页 / 朋友 / 消息 / 我）。
+                // 扇形模式没有拆＋，五格都在，所以第 mid 格之后要往后错一位，
+                // 否则「消息」会拿到「我」的名字、最后一格又对不上。
+                int fixedIdx = i;
+                if (fanHost && mid >= 0 && i > mid) fixedIdx = i - 1;
+                if (fixed != null && fixedIdx >= 0 && fixedIdx < fixed.length) {
                     String nm = shownNames[i] == null ? "" : shownNames[i].trim();
-                    if (nm.isEmpty() || nm.matches("[0-9+]+")) shownNames[i] = fixed[i];
+                    if (nm.isEmpty() || nm.matches("[0-9+]+")) shownNames[i] = fixed[fixedIdx];
                 }
                 if (nativeIdx == mid) shownNames[i] = "＋";
                 labels[i] = showLabels ? shownNames[i] : "";
@@ -6669,6 +6779,9 @@ final class GlassDockController {
             if (plusColor == 0) plusColor = hostAccent(act, h);
             if (split) {
                 iso.setPlus(plusColor, -1);
+            } else if (fanHost && mid >= 0) {
+                // 扇形：＋ 就是散开的那颗球，告诉渲染层它在第几格。
+                iso.setPlus(plusColor, mid);
             } else if (real && plusSlot && mid >= 0 && Hosts.inlinePlus(pkg)) {
                 iso.setPlus(plusColor, mid);
             } else {
