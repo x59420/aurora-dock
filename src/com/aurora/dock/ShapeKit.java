@@ -1,0 +1,150 @@
+package com.aurora.dock;
+
+import android.graphics.Bitmap;
+
+/**
+ * 从一个图标的位图里推出「另一个状态」的那一套。
+ *
+ * 为什么需要：不是每家宿主都肯给两套图。淘宝 / 得物那类 StateListDrawable 里
+ * 未选中和选中是两张不同的图，取形时能一起拿到；但拼多多这种自己用 Canvas 画的格子
+ * 往往只有屏幕上那一套，拿不到「另一套」。
+ *
+ * 以前碰到这种情况是直接把同一张复制给两边 —— 形状看着没问题，但「拖动时实心跟手」
+ * 就没了（两张一模一样，看不出状态）。现在改成从这一张**推**出另一张：
+ *
+ *   · 拿到的是实心 → 取它的轮廓（腐蚀后与原图异或）得到线框版；
+ *   · 拿到的是线框 → 把它围起来的内部填实，得到实心版。
+ *
+ * 两套的形状来自同一份像素，所以细节天然对得上，不会出现「线框是房子、实心是 logo」。
+ */
+final class ShapeKit {
+
+    private ShapeKit() {
+    }
+
+    /** 这张图更像实心（墨迹覆盖率高于这个值）就当成实心版处理。 */
+    private static final float SOLID_RATIO = 0.42f;
+
+    /**
+     * 补出另一套。
+     *
+     * @param src  已有的那一套（可能为 null）
+     * @param want 想要实心还是线框
+     * @return 推导出来的位图；推不出来返回 null
+     */
+    static Bitmap other(Bitmap src, boolean want) {
+        if (src == null || src.isRecycled()) return null;
+        try {
+            int w = src.getWidth();
+            int h = src.getHeight();
+            if (w < 8 || h < 8) return null;
+            int[] px = new int[w * h];
+            src.getPixels(px, 0, w, 0, 0, w, h);
+
+            boolean[] on = new boolean[w * h];
+            int count = 0;
+            for (int i = 0; i < px.length; i++) {
+                on[i] = (px[i] >>> 24) > 60;
+                if (on[i]) count++;
+            }
+            if (count == 0) return null;
+            float ratio = count / (float) px.length;
+            boolean srcIsSolid = ratio >= SOLID_RATIO;
+            // 要的和现有的本来就是同一种画法，没得推。
+            if (want == srcIsSolid) return null;
+
+            boolean[] out;
+            if (want) {
+                out = fillInterior(on, w, h);
+            } else {
+                out = strokeOf(on, w, h);
+            }
+            if (out == null) return null;
+
+            int[] dst = new int[w * h];
+            int produced = 0;
+            for (int i = 0; i < out.length; i++) {
+                // 颜色一律给黑：渲染层按状态统一 tint，这里只要形状。
+                dst[i] = out[i] ? 0xFF000000 : 0;
+                if (out[i]) produced++;
+            }
+            if (produced == 0) return null;
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            b.setPixels(dst, 0, w, 0, 0, w, h);
+            return b;
+        } catch (Throwable t) {
+            Glass.warnOnce("shapekit", "形状推导失败: " + t);
+            return null;
+        }
+    }
+
+    /** 把线框围起来的内部填实：从四边往里灌，灌不到的透明像素就是「洞」。 */
+    private static boolean[] fillInterior(boolean[] on, int w, int h) {
+        boolean[] outside = new boolean[w * h];
+        int[] queue = new int[w * h];
+        int head = 0;
+        int tail = 0;
+        for (int x = 0; x < w; x++) {
+            tail = seed(on, outside, queue, tail, x, 0, w);
+            tail = seed(on, outside, queue, tail, x, h - 1, w);
+        }
+        for (int y = 0; y < h; y++) {
+            tail = seed(on, outside, queue, tail, 0, y, w);
+            tail = seed(on, outside, queue, tail, w - 1, y, w);
+        }
+        while (head < tail) {
+            int idx = queue[head++];
+            int x = idx % w;
+            int y = idx / w;
+            if (x > 0) tail = seed(on, outside, queue, tail, x - 1, y, w);
+            if (x < w - 1) tail = seed(on, outside, queue, tail, x + 1, y, w);
+            if (y > 0) tail = seed(on, outside, queue, tail, x, y - 1, w);
+            if (y < h - 1) tail = seed(on, outside, queue, tail, x, y + 1, w);
+        }
+        boolean[] out = new boolean[w * h];
+        boolean any = false;
+        for (int i = 0; i < out.length; i++) {
+            // 四边灌不到的地方（图形本身 + 图形围出来的洞）全部填实，灌得到的留在外面。
+            out[i] = !outside[i];
+            if (out[i]) any = true;
+        }
+        return any ? out : null;
+    }
+
+    private static int seed(boolean[] on, boolean[] outside, int[] queue, int tail, int x, int y, int w) {
+        int i = y * w + x;
+        if (on[i] || outside[i]) return tail;
+        outside[i] = true;
+        queue[tail] = i;
+        return tail + 1;
+    }
+
+    /** 取轮廓：把实心图往里缩两圈，再减去缩过的部分，剩下的就是一圈线。 */
+    private static boolean[] strokeOf(boolean[] on, int w, int h) {
+        int radius = Math.max(1, Math.round(Math.min(w, h) / 22f));
+        boolean[] eroded = on.clone();
+        for (int r = 0; r < radius; r++) {
+            boolean[] next = eroded.clone();
+            for (int y = 1; y < h - 1; y++) {
+                int row = y * w;
+                for (int x = 1; x < w - 1; x++) {
+                    int i = row + x;
+                    if (!eroded[i]) continue;
+                    if (!eroded[i - 1] || !eroded[i + 1] || !eroded[i - w] || !eroded[i + w]) {
+                        next[i] = false;
+                    }
+                }
+            }
+            eroded = next;
+        }
+        boolean[] out = new boolean[w * h];
+        boolean any = false;
+        for (int i = 0; i < out.length; i++) {
+            if (on[i] && !eroded[i]) {
+                out[i] = true;
+                any = true;
+            }
+        }
+        return any ? out : null;
+    }
+}

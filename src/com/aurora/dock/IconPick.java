@@ -65,14 +65,17 @@ final class IconPick {
         Bitmap line = null;
         Bitmap fill = null;
         boolean keep = false;
-        // QQ / 小红书 / 淘宝 / 拼多多 / 得物：**不取原生**，两套都由 HostIcons 画。
-        // 这五家的原生图给不出一致的「线框 + 实心」，抓来抓去只会得到「实心就是线框那张」
-        // —— 用户看到的就是「线框和实心不一致」「长按拖动实心不跟手」。
-        if (Hosts.selfDrawn(pkg)) {
-            line = HostIcons.line(pkg, label, index, count, density);
-            fill = HostIcons.fill(pkg, label, index, count, density);
+        // ① 微信：官方 SVG 矢量内置资源，一行不动。
+        if (Hosts.WX.equals(pkg) && NativeAssets.has(pkg)) {
+            line = NativeAssets.icon(pkg, index, count, density, false);
+            fill = NativeAssets.icon(pkg, index, count, density, true);
             keep = false;
-        } else if (cell != null && !NativeAssets.has(pkg)) {
+        }
+        // ② 其余宿主：**直接从宿主自己底栏上取那颗原生图标**。
+        //    这是唯一能跟着版本走的路 —— 内置资源是照某个版本画的，宿主一改版就对不上
+        //    （用户报的「你查的版本不对」就是这个问题）。取形会把 StateListDrawable 的
+        //    「未选中 / 选中」两态都解析出来，等于直接拿到原生那两套图。
+        if (line == null && fill == null && cell != null) {
             NativeIcons.Variant v = grab(cell, selected, shot);
             if (v != null) {
                 line = v.line;
@@ -80,13 +83,22 @@ final class IconPick {
                 keep = v.keepColor;
             }
         }
+        // ③ 取不到（宿主自绘 / 这一帧还没布局）= 内建原生资源兜底（小红书 / QQ / YouTube）。
+        if (line == null && fill == null && NativeAssets.has(pkg)) {
+            line = NativeAssets.icon(pkg, index, count, density, false);
+            fill = NativeAssets.icon(pkg, index, count, density, true);
+        }
+        // ④ 手绘兜底：前三条一点没拿到才用，只求别开天窗。
         if (line == null && fill == null) {
-            // 取形这条路一点没拿到（宿主自绘 / 认不出格子）：退回内建矢量或手绘。
             line = HostIcons.line(pkg, label, index, count, density);
             fill = HostIcons.fill(pkg, label, index, count, density);
         }
-        // 只拿到一套时两边共用同一张 —— 绝不能让线性版和实心版是两个不同的图形，
-        // 否则长按拖动经过那一格会「换了个图标」（0.1.25 的老毛病）。
+        // 只拿到一套（宿主自绘格子 / 状态列表里只有一份）时，从这一套**推**出另一套：
+        // 实心取轮廓变线框、线框填内部变实心。推出来的形状和原来那份完全一致，
+        // 拖动时「实心跟手」才成立。
+        if (line == null && fill != null) line = ShapeKit.other(fill, false);
+        if (fill == null && line != null) fill = ShapeKit.other(line, true);
+        // 实在推不出来（图太小 / 全空）才共用同一张 —— 绝不能让线性版和实心版是两个图形。
         if (line == null) line = fill;
         if (fill == null) fill = line;
         if (lines != null && index < lines.length) lines[index] = line;

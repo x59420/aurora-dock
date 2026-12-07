@@ -52,6 +52,9 @@ final class NativeAssets {
     private static Set setOf(String pkg) {
         if (pkg == null) return null;
         if (Hosts.WX.equals(pkg)) return WX;
+        if (Hosts.XHS.equals(pkg)) return XHS;
+        if (Hosts.QQ.equals(pkg)) return QQ;
+        if (Hosts.YT.equals(pkg)) return YT;
         return null;
     }
 
@@ -73,9 +76,104 @@ final class NativeAssets {
                     R.drawable.ic_wx_me_fill,
             });
 
+    /**
+     * 小红书（官方包 res/drawable-xxhdpi/index_new_*）：
+     * 首页（房子带拱门）/ 购物（波浪遮阳篷）/ 中间＋ / 消息（铃铛）/ 我（人像）。
+     * 每一格的原生包里就有 normal + selected 两份，形状一致、一份线框一份实心。
+     */
+    private static final Set XHS = new Set(
+            new int[]{
+                    R.drawable.ic_xhs_home_line,
+                    R.drawable.ic_xhs_store_line,
+                    R.drawable.ic_xhs_post,
+                    R.drawable.ic_xhs_msg_line,
+                    R.drawable.ic_xhs_me_line,
+            },
+            new int[]{
+                    R.drawable.ic_xhs_home_fill,
+                    R.drawable.ic_xhs_store_fill,
+                    R.drawable.ic_xhs_post,
+                    R.drawable.ic_xhs_msg_fill,
+                    R.drawable.ic_xhs_me_fill,
+            });
+
+    /**
+     * QQ（官方包 res/r/k/skin_tab_icon_*）：
+     * 消息（气泡笑脸）/ 联系人（圆形人像）/ 看点（菱形眼睛）/ 动态（圆环点阵）/ 我（星球）。
+     */
+    private static final Set QQ = new Set(
+            new int[]{
+                    R.drawable.ic_qq_msg_line,
+                    R.drawable.ic_qq_contact_line,
+                    R.drawable.ic_qq_see_line,
+                    R.drawable.ic_qq_now_line,
+                    R.drawable.ic_qq_me_line,
+            },
+            new int[]{
+                    R.drawable.ic_qq_msg_fill,
+                    R.drawable.ic_qq_contact_fill,
+                    R.drawable.ic_qq_see_fill,
+                    R.drawable.ic_qq_now_fill,
+                    R.drawable.ic_qq_me_fill,
+            });
+
+    /**
+     * YouTube（官方包 res/drawable-xxhdpi/ic_tab_*）：
+     * 首页（房子）/ Shorts（闪电）/ 中间＋（原生是九宫格底，图标自己画）/ 订阅（方框+播放三角）/ 我（人像）。
+     * 原生这四颗只有一套图形（选中只换颜色），所以两套用同一张 —— 形状本来就是同一个。
+     */
+    private static final Set YT = new Set(
+            new int[]{
+                    R.drawable.ic_yt_home_line,
+                    R.drawable.ic_yt_shorts_line,
+                    0,
+                    R.drawable.ic_yt_subs_line,
+                    R.drawable.ic_yt_me_line,
+            },
+            new int[]{
+                    R.drawable.ic_yt_home_fill,
+                    R.drawable.ic_yt_shorts_fill,
+                    0,
+                    R.drawable.ic_yt_subs_fill,
+                    R.drawable.ic_yt_me_fill,
+            });
+
     /** 这个宿主有没有内建的原生图标资源。 */
     static boolean has(String pkg) {
         return setOf(pkg) != null;
+    }
+
+    /**
+     * 宿主格子数可能和官方包里的对不上（改了版、少一颗中间按钮），
+     * 所以每家的「第 index 格该用第几个内置图标」单独写死，绝不按比例硬套。
+     *
+     * @return -1 = 这一格没有内置资源（交给调用方走别的路）
+     */
+    private static int slotFor(String pkg, int count, int index) {
+        int[] map;
+        if (Hosts.XHS.equals(pkg)) {
+            // 用户口径（0.1.30）：小红书底栏是 首页 / 市集 / ＋ / 消息 / 我。
+            if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
+            else if (count == 4) map = new int[]{0, 1, 3, 4};
+            else map = new int[]{0, 3, 4};
+        } else if (Hosts.QQ.equals(pkg)) {
+            // 用户口径（0.1.30）：QQ 底栏是 消息 / 频道 / 联系人 / 动态 四格。
+            // 内置顺序是 msg / contact / see / now / me，
+            // 所以「频道」取 see（菱形眼睛那颗内容类图标）、「动态」取 now（圆环点阵）。
+            if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
+            else if (count == 4) map = new int[]{0, 2, 1, 3};
+            else map = new int[]{0, 1, 3};
+        } else if (Hosts.YT.equals(pkg)) {
+            // 中间那颗＋原生不是 drawable（是 Compose 画的），这里留空。
+            if (count >= 5) map = new int[]{0, 1, -1, 3, 4};
+            else if (count == 4) map = new int[]{0, 1, 3, 4};
+            else map = new int[]{0, 3, 4};
+        } else {
+            // 微信：四格一一对应
+            map = new int[]{0, 1, 2, 3};
+        }
+        if (index < 0 || index >= map.length) return -1;
+        return map[index];
     }
 
     /**
@@ -88,12 +186,8 @@ final class NativeAssets {
         if (set == null || count <= 0 || index < 0) return null;
         int[] ids = filled ? set.fill : set.line;
         if (ids.length == 0) return null;
-        int at = index;
-        if (count != ids.length) {
-            // 宿主改版多/少一格时按比例取，绝不整排错位。
-            at = (int) ((long) index * ids.length / count);
-            at = Math.min(ids.length - 1, Math.max(0, at));
-        }
+        int at = slotFor(pkg, count, index);
+        if (at < 0 || at >= ids.length) return null;
         int id = ids[at];
         if (id == 0) return null;
         return render(id, density);

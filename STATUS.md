@@ -1,6 +1,37 @@
 # Aurora Dock 状态
 
 ## 当前版本
+**0.1.30（versionCode 30）**，包名 `com.aurora.dock`，签名沿用同一把 keystore。
+本轮基线：线上 0.1.29（versionCode 29）。
+
+## 本轮（0.1.30）改了什么
+用户口径：只不动微信；QQ / 小红书（以及 YouTube）的图标要**照原生一比一**，
+线框一套、实心（带颜色）一套。原话两句：「位置都没查对」「下一个矢量图工具一比一画出来」。
+
+1. `IconPick.put()` 来源顺序重排：**运行时原生取形优先** → 内置矢量兜底 → 手绘兜底。
+   微信单独走第 0 条（官方 SVG 内置资源，一行不动）。
+   这样不管宿主装的是哪个版本，取到的都是那个版本的原生图标，不会再有「查的版本不对」。
+2. 新增 `ShapeKit`：只拿到一套原生图时，从这一份推出另一套
+   （实心→腐蚀取轮廓成线框；线框→灌水填洞成实心），两套形状同源，拖动跟手才成立。
+3. 内置资源全部换成矢量：`app/res/drawable/ic_{xhs,qq,yt}_*.xml`，
+   由官方包里的位图描出来（OpenCV findContours RETR_CCOMP + approxPolyDP + 三次贝塞尔，
+   evenOdd 填充）。与原生位图逐像素 IoU 94.6%~98.9%；aapt2 compile 全部通过。
+   旧的 `app/res/drawable-nodpi/*.png` 已删除。
+4. `NativeAssets.slotFor()` 按真机顺序改：
+   - QQ（4 格）：消息 / 频道 / 联系人 / 动态 → map {0,2,1,3}
+   - 小红书（5 格）：首页 / 市集 / ＋ / 消息 / 我 → map {0,1,2,3,4}
+   - YouTube（5 格）：首页 / Shorts / ＋（原生无 drawable，留空）/ 订阅 / 我
+5. 版本号 / `module.prop` / README 同步。
+
+没动：玻璃形状 / 模糊 / 折射 / 尺寸 / 8dp 离底 / 点击转发 / 显隐判据 / 设置页 / 微信图标。
+
+## 本地验证
+- 矢量资源：aapt2 compile 通过；与原生位图 IoU 94.6%~98.9%。
+- Java：javac（android-37 + api-82）编译通过（除 SettingsActivity 对 Kotlin 的跨语言引用，属正常）。
+- 待 CI：assembleRelease + 版本号 0.1.30 / versionCode 30 + 同一把签名。
+- **没有真机验证**：图标像不像、拖动是否跟手，要装上看。
+
+## 当前版本
 **0.1.29（versionCode 29）**，包名 `com.aurora.dock`，签名沿用同一把 keystore。
 本轮基线：线上 0.1.28（versionCode 28）。
 
