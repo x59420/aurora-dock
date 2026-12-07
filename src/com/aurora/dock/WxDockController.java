@@ -858,7 +858,8 @@ final class WxDockController {
         }
         DockLayer created = null;
         if (!Boolean.TRUE.equals(FORCE_FALLBACK.get(act))) {
-            created = IsoDock.create(act, glassLog, onTab, onPlus, onLongPress, hostPainter);
+            created = IsoDock.create(act, glassLog, onTab, onPlus, onLongPress,
+                    new Runnable() { @Override public void run() { } }, hostPainter);
         }
         if (created == null) {
             Glass.warn("底栏:Compose 渲染器没起来，改用兜底玻璃层");

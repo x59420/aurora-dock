@@ -951,6 +951,7 @@ final class QqDockController {
         DockLayer layer = IsoDock.create(act, glassLog, onTab,
                 new Runnable() { @Override public void run() { } },
                 new Runnable() { @Override public void run() { } },
+                new Runnable() { @Override public void run() { } },
                 painter);
         if (layer == null) {
             Glass.warn("QQ:Compose 渲染器没起来，改用兜底玻璃层");
