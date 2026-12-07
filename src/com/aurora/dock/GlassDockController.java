@@ -6990,8 +6990,11 @@ final class GlassDockController {
                                 ? h.tabMap[i] : i;
                         View cell = (h.tabs != null && nativeIdx2 >= 0
                                 && nativeIdx2 < h.tabs.size()) ? h.tabs.get(nativeIdx2) : null;
+                        // 注意：shownSelected 是「可见格」序号，不是原生格序号，
+                        // 这里必须拿 i 比，不能拿 nativeIdx2 比 —— 比错了会把选中格的
+                        // 实心图标存进线性那一格，切 tab 后整排图标看着就错位了。
                         IconPick.put(pkg, nm, i, shown, density, cell,
-                                nativeIdx2 == shownSelected, null, lines, fills, keeps);
+                                i == shownSelected, null, lines, fills, keeps);
                         if (lines[i] != null) haveLine++;
                         if (fills[i] != null) haveFill++;
                     }
