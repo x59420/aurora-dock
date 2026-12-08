@@ -879,7 +879,7 @@ private fun GlassSurface(
                                 onDrawSurface = {
                                     drawRect(
                                         Color(plusTint).copy(
-                                            alpha = (if (dark) 0.18f else 0.12f) \* surfaceAlpha
+                                            alpha = (if (dark) 0.18f else 0.12f) * surfaceAlpha
                                         )
                                     )
                                 }
