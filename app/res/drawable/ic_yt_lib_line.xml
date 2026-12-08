@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Aurora Dock 内置底栏图标（自绘，24 网格 / 圆头圆角，线框与实心各自一套路径）。 -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-        <path android:pathData="M3.4,5.2 V18.8" android:fillColor="#00000000" android:fillType="evenOdd" android:strokeColor="#FF000000" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-        <path android:pathData="M9.00,3.20 h9.60 a2.20,2.20 0 0 1 2.20,0 v13.20 a2.20,2.20 0 0 1 -2.20,0 h-9.60 a2.20,2.20 0 0 1 -2.20,0 v-13.20 a2.20,2.20 0 0 1 2.20,0 Z" android:fillColor="#00000000" android:fillType="evenOdd" android:strokeColor="#FF000000" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-        <path android:pathData="M10.9,8.6 L16.7,12 L10.9,15.4 Z" android:fillColor="#00000000" android:fillType="evenOdd" android:strokeColor="#FF000000" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-</vector>

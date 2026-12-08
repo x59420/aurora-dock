@@ -26,6 +26,8 @@ final class SelfMask {
     /** 同一批容器被我们摘掉的前景 drawable（那条色带常常画在前景上）。 */
     private static final WeakHashMap<View, android.graphics.drawable.Drawable> ORIGINAL_FG =
             new WeakHashMap<View, android.graphics.drawable.Drawable>();
+    /** 每一层被宿主「刷回底色」的次数 / 统计窗口起点 / 停手截止：用来掐掉逐帧刷回导致的闪。 */
+    private static final WeakHashMap<View, long[]> REHITS = new WeakHashMap<View, long[]>();
 
     private SelfMask() {
     }
@@ -63,8 +65,32 @@ final class SelfMask {
     static void reclearBackgrounds() {
         java.util.List<View> dead = null;
         synchronized (ORIGINAL_BG) {
+            long now = android.os.SystemClock.uptimeMillis();
             for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
                 try {
+                    boolean reset = v.getBackground() != null || v.getForeground() != null;
+                    if (!reset) continue;
+                    // 宿主每帧把底色刷回来、我们又每 100ms 摘一次 —— 那一层就会变成
+                    // 「亮一下暗一下」的闪（拼多多领券页 / 小红书市集页报的「一直闪」）。
+                    // 同一层 5 秒内被刷回 3 次以上，就认为它在逐帧重设，这一页先认输：
+                    // 停手 8 秒再试（宁可那条底色先留着，也不能让页面一直闪）。
+                    long[] st = REHITS.get(v);
+                    if (st == null) {
+                        st = new long[]{0L, now, 0L};
+                        REHITS.put(v, st);
+                    }
+                    if (now - st[1] > 5000L) {
+                        st[0] = 0L;
+                        st[1] = now;
+                    }
+                    if (now < st[2]) continue;
+                    if (++st[0] > 3L) {
+                        st[2] = now + 8000L;
+                        st[0] = 0L;
+                        Glass.log("SelfMask:这一层每帧刷回底色，暂停摘除 8 秒（" +
+                                v.getClass().getSimpleName() + "）");
+                        continue;
+                    }
                     if (v.getBackground() != null) {
                         v.setBackground(null);
                     }

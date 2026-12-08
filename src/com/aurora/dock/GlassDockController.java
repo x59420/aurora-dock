@@ -266,6 +266,11 @@ final class GlassDockController {
         final java.util.IdentityHashMap<View, int[]> marginSaved = new java.util.IdentityHashMap<>();
         /** 已经给内容做过"铺到底"（找到位置后就每轮复查一次，不重复遍历全树）。 */
         boolean contentPulled;
+        /** 这一页「铺底」铺了几次 / 第一次的时刻：用来识别宿主每轮重建内容层导致的页面闪。 */
+        int pullCount;
+        long pullFirstAt;
+        /** 铺底抖动后的冷却截止时刻（这段时间不再改布局参数，页面才不会一直抖）。 */
+        long pullSkipUntil;
         /** 底栏中间那颗原生浮动按钮（闲鱼的发布、贴吧的 + 之类），去掉它、点击转发给它。 */
         View centerAction;
         /** 中间那颗按钮是不是已经被我们压掉（宿主会重建，每轮复查）。 */
@@ -4346,6 +4351,15 @@ final class GlassDockController {
                         // 「那一条底色还是没去掉」就是这种）：只摘背景，不动 alpha、不动子 View。
                         clearBandBgsUnder((ViewGroup) root0, bar, h, band, sw0, sh0);
                     }
+                    // ★ 小红书 / 闲鱼 / 快手 的「那一条底色」专用清扫，以前写在下面那个
+                    //   「没让位」的分支里，可这三家几乎每页都是 contentPulled = true，
+                    //   所以这两段从头到尾没被执行过 —— 用户从 0.1.16 报到现在的
+                    //   「小红书底色还是没去掉」就是这么来的。只摘背景 / 不动 alpha，
+                    //   在铺底状态下也安全。
+                    if (Hosts.forceBandClear(pkgOfView(bar))) {
+                        clearBarSelfBg(h, band, sw0, sh0);
+                        clearBottomBandBgs((ViewGroup) root0, h, band, sw0, sh0);
+                    }
                 }
                 return;
             }
@@ -5463,6 +5477,20 @@ final class GlassDockController {
      */
     private static boolean pullContentUnder(ViewGroup bar, Holder h) {
         try {
+            // 同一页反复「铺底 → 内容层被换掉 → 再铺底」，每次都会改一次布局参数，
+            // 页面就跟着抖一下 —— 用户看到的是「这一页一直在闪」（拼多多「点我领券」）。
+            // 4 秒内已经铺过 3 次就说明这家的内容层是每轮重建的，这一页不再铺，
+            // 只保持底栏透明：少一层垫底，也绝不能让页面一直抖。
+            long now0 = android.os.SystemClock.uptimeMillis();
+            if (!h.contentPulled && now0 < h.pullSkipUntil) return false;
+            if (!h.contentPulled && h.pullCount >= 3 && now0 - h.pullFirstAt < 4000L) {
+                // 冷却 8 秒再试一次：这一页要是真的每轮都重建内容层，就一直是「不铺」，
+                // 页面也就不再抖；等它稳定下来（宿主换页 / 动画结束）还能自己恢复。
+                h.pullSkipUntil = now0 + 8000L;
+                h.pullCount = 0;
+                Glass.log("Dock:这一页反复重建内容层，暂停铺底 8 秒（避免页面闪）");
+                return false;
+            }
             // 已经铺过一次：之后每轮只把边距补回去（宿主会重设），不再重复遍历、不再刷日志。
             if (h.contentPulled) {
                 reapplyContentPull(h);
@@ -5529,6 +5557,13 @@ final class GlassDockController {
                 }
                 if (any) {
                     h.contentPulled = true;
+                    long nowPull = android.os.SystemClock.uptimeMillis();
+                    if (h.pullCount == 0 || nowPull - h.pullFirstAt > 4000L) {
+                        h.pullFirstAt = nowPull;
+                        h.pullCount = 1;
+                    } else {
+                        h.pullCount++;
+                    }
                     Glass.log("Dock:内容铺到底栏下面（负底边距 " + bh + "px，第 " + (level + 1) + " 层）");
                     return true;
                 }
