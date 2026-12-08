@@ -65,7 +65,11 @@ final class HostIcons {
     private static final int LIBRARY = 20;
     /** 小红书中间那颗＋：实心圆角方块 + 白加号（不是圆圈）。 */
     private static final int PLUS_SQUARE = 21;
-    private static final int KINDS = 22;
+    /** 文件夹（阿里云盘「文件」）。 */
+    private static final int FOLDER = 22;
+    /** 相册（阿里云盘「相册」）：圆角方块 + 山 + 太阳。 */
+    private static final int PHOTO = 23;
+    private static final int KINDS = 24;
 
     /** [形状][0 = 未点击线性 · 1 = 点击实心] */
     private static final Bitmap[][] CACHE = new Bitmap[KINDS][2];
@@ -168,6 +172,20 @@ final class HostIcons {
             if (count >= 5) return new int[]{HOME, VIDEO, CHAT, TICKET, PERSON}[index];
             if (count == 4) return new int[]{HOME, VIDEO, CHAT, PERSON}[index];
             table = new int[]{HOME, VIDEO, CHAT, TICKET, PERSON};
+        } else if (Hosts.TIEBA.equals(p)) {
+            // 百度贴吧 22.15.5.0 原生底栏：首页 / 视频 / ＋ / 消息 / 我的
+            if (count == 5) return new int[]{HOME, VIDEO, PLUS, CHAT, PERSON}[index];
+            if (count == 4) return new int[]{HOME, VIDEO, CHAT, PERSON}[index];
+            table = new int[]{HOME, VIDEO, PLUS, CHAT, PERSON};
+        } else if (Hosts.ALIYUN.equals(p)) {
+            // 阿里云盘 6.22.0：底栏是服务端下发的 4 格（首页 / 文件 / 相册 / 我的 这一套）
+            if (count == 4) return new int[]{HOME, FOLDER, PHOTO, PERSON}[index];
+            if (count == 5) return new int[]{HOME, FOLDER, PHOTO, CHAT, PERSON}[index];
+            table = new int[]{HOME, FOLDER, PHOTO, PERSON};
+        } else if (Hosts.TXF.equals(p)) {
+            // 腾讯先锋 7.x：首页 / 游戏 / 发现 / 我的（发布位不在底栏里）
+            if (count == 4) return new int[]{HOME, VIDEO, DISCOVER, PERSON}[index];
+            table = new int[]{HOME, VIDEO, DISCOVER, PERSON};
         } else if (Hosts.DEWU.equals(p)) {
             // 得物 / 购买 / 社区 / 我
             if (count >= 4) return new int[]{HOME, BAG, DISCOVER, PERSON}[index];
@@ -235,6 +253,9 @@ final class HostIcons {
         if (s.contains("动态") || s.contains("关注")) return STAR;
         if (s.contains("榜单") || s.contains("排行") || s.contains("资讯")
                 || s.contains("同城")) return LIST;
+        if (s.contains("文件") || s.contains("网盘") || s.contains("云盘")) return FOLDER;
+        if (s.contains("相册") || s.contains("照片") || s.contains("图片")) return PHOTO;
+        if (s.contains("游戏") || s.contains("云游戏")) return VIDEO;
         if (s.contains("分类") || s.contains("全部") || s.contains("宫格")) return GRID4;
         // 「我的 / 我 / 个人中心」放最后：上面那些更具体的都判完了。
         if (s.contains("我的") || s.equals("我") || s.contains("个人中心") || s.contains("账号")
@@ -297,6 +318,8 @@ final class HostIcons {
             case SUBSCRIBE: subscribe(c, p, k, filled); break;
             case LIBRARY: library(c, p, k, filled); break;
             case PLUS_SQUARE: plusSquare(c, p, k, filled); break;
+            case FOLDER: folder(c, p, k, filled); break;
+            case PHOTO: photo(c, p, k, filled); break;
             default: listIcon(c, p, k, filled); break;
         }
         return b;
@@ -884,5 +907,47 @@ final class HostIcons {
             cl.setStyle(Paint.Style.FILL);
             c.drawCircle(18.4f * k, 17.2f * k, 1.4f * k, cl);
         }
+    }
+
+    /** 文件夹：上面一个短盖，下面一个大身。线框 / 实心共用同一份轮廓。 */
+    private static void folder(Canvas c, Paint p, float k, boolean filled) {
+        Path body = new Path();
+        body.moveTo(3.2f * k, 6.6f * k);
+        body.lineTo(9.6f * k, 6.6f * k);
+        body.lineTo(11.4f * k, 8.8f * k);
+        body.lineTo(20.8f * k, 8.8f * k);
+        body.lineTo(20.8f * k, 19.4f * k);
+        body.lineTo(3.2f * k, 19.4f * k);
+        body.close();
+        part(c, k, filled, body);
+        if (filled) {
+            // 实心版挖一道「盖沿」，两套看着是同一个文件夹。
+            Path cut = new Path();
+            cut.moveTo(3.2f * k, 10.6f * k);
+            cut.lineTo(20.8f * k, 10.6f * k);
+            cutEdge(c, k, cut);
+        }
+    }
+
+    /** 相册：圆角方块 + 一座山 + 一颗太阳。 */
+    private static void photo(Canvas c, Paint p, float k, boolean filled) {
+        Path frame = new Path();
+        frame.addRoundRect(new RectF(3.2f * k, 4.6f * k, 20.8f * k, 19.4f * k),
+                2.6f * k, 2.6f * k, Path.Direction.CW);
+        part(c, k, filled, frame);
+        Path hill = new Path();
+        hill.moveTo(5.4f * k, 17.4f * k);
+        hill.lineTo(10.0f * k, 11.6f * k);
+        hill.lineTo(13.4f * k, 15.4f * k);
+        hill.lineTo(15.6f * k, 13.0f * k);
+        hill.lineTo(18.6f * k, 17.4f * k);
+        if (filled) {
+            cutFace(c, hill);
+        } else {
+            c.drawPath(hill, p);
+        }
+        Path sun = new Path();
+        sun.addCircle(15.8f * k, 8.6f * k, 1.5f * k, Path.Direction.CW);
+        if (filled) cutFace(c, sun); else c.drawPath(sun, p);
     }
 }

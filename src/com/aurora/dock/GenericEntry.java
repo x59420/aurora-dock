@@ -372,26 +372,41 @@ public final class GenericEntry {
                     if (a == null || !Hosts.isHost(a.getPackageName())) return;
                     // 弹层在 show 之后还没量出尺寸，等一帧再看：小菜单、长按气泡不该收 Dock，
                     // 头像侧栏 / 个人中心这种整页的才收。
-                    View v = contentOf(self);
-                    if (v == null) {
-                        countPopup(self, a);
-                        return;
-                    }
-                    v.post(new Runnable() {
+                    // 0.1.36：以前「刚 show 还量不到尺寸」就直接记账 —— 那是最大的一个误报源。
+                    // YouTube 有一堆小气泡（工具条提示、投屏小窗、迷你播放器菜单）在 show 的
+                    // 那一帧 content 还是 null，全都被记成「弹层在前台」，Dock 就一路收起。
+                    // 现在量不到就等两帧再量；还量不到就算了，不记账。
+                    final View v = contentOf(self);
+                    final Runnable measure = new Runnable() {
                         @Override
                         public void run() {
                             try {
                                 View c = contentOf(self);
                                 if (c == null) return;
                                 android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-                                if (c.getWidth() >= dm.widthPixels * 0.40f
-                                        || c.getHeight() >= dm.heightPixels * 0.30f) {
-                                    countPopup(self, a);
-                                }
+                                int w = c.getWidth() > 0 ? c.getWidth()
+                                        : c.getLayoutParams() == null ? 0 : c.getLayoutParams().width;
+                                int hh = c.getHeight() > 0 ? c.getHeight()
+                                        : c.getLayoutParams() == null ? 0 : c.getLayoutParams().height;
+                                // 只有「像一页 / 一整块面板」的才收 Dock：
+                                //   ① 整宽 + 够高（底部弹层），② 或者又宽又高（对话框）。
+                                boolean sheet = w >= dm.widthPixels * 0.80f
+                                        && hh >= dm.heightPixels * 0.22f;
+                                boolean dialog = w >= dm.widthPixels * 0.40f
+                                        && hh >= dm.heightPixels * 0.40f;
+                                if (sheet || dialog) countPopup(self, a);
                             } catch (Throwable ignored) {
                             }
                         }
-                    });
+                    };
+                    if (v != null) {
+                        v.post(measure);
+                    } else {
+                        new android.os.Handler(android.os.Looper.getMainLooper())
+                                .postDelayed(measure, 48L);
+                        new android.os.Handler(android.os.Looper.getMainLooper())
+                                .postDelayed(measure, 160L);
+                    }
                 } catch (Throwable ignored) {
                 }
             }

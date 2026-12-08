@@ -1380,9 +1380,17 @@ final class GlassDockController {
                     // 点我们这格就得让它接住 —— 它是独立的一颗按钮，不在底栏的格子里。
                     // 以前这里是「原生下标 == 格数一半」就算＋，快手把消息排在中间那格时，
                     // 点消息就会去点拍摄（用户报的那条）。现在按真正认出来的＋下标判。
-                    if (h.centerMasked && h.centerAction != null
-                            && h.plusNativeIndex >= 0 && nativeIndex == h.plusNativeIndex) {
-                        tapCenterOf(h.centerAction);
+                    // 中间那颗＋：只要认到了原生那颗浮动按钮，这一下就一律交给它。
+                    //
+                    // 0.1.36：以前只认「plusNativeIndex」这一个下标，小红书那颗红圆＋
+                    // 常常认不出下标（它是浮在格子上的一层 Lottie），于是走的是「点中间那一格」——
+                    // 而那一格根本不是发布键（原生那颗不在格子里），点了当然没反应。
+                    // 现在中间这几格（弹出型）只要认到 centerAction 就直接点它。
+                    String hp = pkgOfView(h.bar);
+                    boolean plusSlotHit = nativeIndex == h.plusNativeIndex
+                            || (Hosts.inlinePlus(hp) && nativeIndex == 2);
+                    if (h.centerAction != null && plusSlotHit) {
+                        tapMaskedCenter(h);
                         return;
                     }
                     if (list != null && nativeIndex >= 0 && nativeIndex < list.size()) {
@@ -2140,6 +2148,21 @@ final class GlassDockController {
                 h.paused = false;
                 Glass.log("Dock:Dock 自愈（宿主回到前台）");
             } else {
+                // 0.1.36：同一个 App 的另一个页面压在上面时必须收起。
+                //
+                // 淘宝点「视频」tab 起的就是这样的页面：主界面被 pause 掉，那一页在前面，
+                // 以前 tick 走到这儿直接 return —— 玻璃就一直挂在人家页面上，用户看到的是
+                // 「淘宝点了视频 tab，Dock 没按原生逻辑收起」。日志里那句
+                // 「心跳 显示=1 暂停=1 原因=原生底栏被宿主隐藏」就是这个现场。
+                // 回桌面 / 最近任务时最上面是别的包（launcher / systemui），这时不能收：
+                // 任务卡片截的就是当前这一帧。
+                if (sameAppPageInFront(act)) {
+                    if (isVisible(h)) {
+                        Glass.log("Dock:Dock 收起（同一 App 的另一页在前台）");
+                        hide(act, h);
+                    }
+                    h.hiddenSince = 0L;
+                }
                 return;
             }
         }
@@ -2440,6 +2463,9 @@ final class GlassDockController {
     private static boolean hostShowsDock(Activity act, Holder h) {
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (!barGeometryOk(act, h)) {
+            // 拼多多：几何判据（底栏被重建 / 高度瞬间量成 0）一律不参与显隐，
+            // 否则「点我领券」那页就是收一下放一下地闪。它真正的换页都是新 Activity。
+            if (Hosts.stickyDisplay(act.getPackageName())) return isVisible(h);
             // 0.1.33：几何判据失败不再当轮就收。
             // 宿主换 tab / 换页动画里底栏会短暂被挪走、高度变 0（日志里那串
             // 「Dock 收起（底栏没有尺寸）」→「恢复显示」就是它），用户看到的就是闪。
@@ -2457,6 +2483,8 @@ final class GlassDockController {
         }
         h.geoBadStreak = 0;
         if (decor == null) return true;
+        // 显示优先的宿主（拼多多）：页面级软判据一律不参与，只认最硬的那几条。
+        final boolean sticky = Hosts.stickyDisplay(act.getPackageName());
 
         // ⓪-1 弹层记账在通用宿主上不可靠：这些 App 的弹层经常直接 removeView、
         //      dismiss 钩子吃不到，记账一挂 Dock 就再也不出来（贴吧、小红书都踩过）。
@@ -2508,7 +2536,8 @@ final class GlassDockController {
         //
         //    这条只认「盖上来的是整屏层（宽过半、高过七成）」，所以 Instagram 的搜索页、
         //    Play / X 的搜索框这些带着底栏的页面不会误判 —— 它们的底栏还在最上面。
-        if (Hosts.coversBarHides(act.getPackageName()) && barCoveredByFullPage(decor, h)) {
+        if (!sticky && Hosts.coversBarHides(act.getPackageName())
+                && barCoveredByFullPage(decor, h)) {
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
             return false;
@@ -2517,7 +2546,7 @@ final class GlassDockController {
         //     闲鱼 / 贴吧的侧边栏都是这种）。不认类名，只看几何：
         //     贴着屏幕左边、宽过半屏但不到整屏、高过屏幕六成、而且确实盖住了底栏那一条。
         //     整屏换页不走这条（那种由上面的判据管），所以不会把普通页面当抽屉。
-        if (leftSheetOpen(decor, h)) {
+        if (!sticky && leftSheetOpen(decor, h)) {
             h.lastWhy = "左侧抽屉打开";
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
@@ -2544,7 +2573,8 @@ final class GlassDockController {
         // 注意这里还必须有 YouTube / Instagram：YouTube 根本不走「让位 / 铺底」
         // （takeOverBand 对它直接 return），底栏也不是视频宿主 —— 只用前两个条件的话，
         // 这条判据在 YouTube 上从头到尾一次都不会执行，这就是「进别人主页永远不收」的真根。
-        if ((h.contentPulled || h.barCollapsed || Hosts.isVideoHost(act.getPackageName())
+        if (!sticky
+                && (h.contentPulled || h.barCollapsed || Hosts.isVideoHost(act.getPackageName())
                 || Hosts.pagedPushCounts(act.getPackageName()))
                 && Hosts.swapsInContent(act.getPackageName())) {
             if (contentPageSwapped(decor, h, act.getPackageName())) {
@@ -2591,10 +2621,10 @@ final class GlassDockController {
         //    底栏节点还在原位、那一带也没被盖住，几何判据全判"该显示"，可这一页不该再挂 Dock。
         //    电商那几个宿主（淘宝 / 拼多多 / 闲鱼 / 得物 / 贴吧）不跑这条：
         //    它们的二级页仍然带底栏，收掉反而像「模块又失效了」。
-        boolean pageGone = contentReplaced(decor, h) && hasLowerEdit(decor, h);
+        boolean pageGone = !sticky && contentReplaced(decor, h) && hasLowerEdit(decor, h);
         // 转发 / 分享面板：整页盖上来，但没有输入框（以前只认「有下半屏输入框」，
         // Instagram 点转发、点 Reels 的转发都漏掉了，Dock 就压在面板上）。
-        if (!pageGone) pageGone = hasShareSheet(decor, h);
+        if (!sticky && !pageGone) pageGone = hasShareSheet(decor, h);
         // 独立窗口的弹层（IG 的「更多」、分享面板都是 DialogFragment，自己一个 window）：
         // 它在另一个窗口里，我们在 Activity 的视图树上怎么扫都扫不到 —— 只能用
         // 「对话框确实弹了（show 钩子）+ 主窗口失去焦点」这两个信号合起来认。
@@ -2610,7 +2640,7 @@ final class GlassDockController {
         // 底部弹层（Reels 右下那两条杠「更多」、IG 的选项面板）：从下半屏升上来的一整块。
         // 它没有分享类文字、也没有输入框，上面两条都认不到，Dock 就一直压在面板上。
         boolean bottomSheet = false;
-        if (!pageGone) bottomSheet = bottomSheetOpen(decor, h, act.getPackageName());
+        if (!sticky && !pageGone) bottomSheet = bottomSheetOpen(decor, h, act.getPackageName());
         if (Hosts.sheetsHide(act.getPackageName()) && (pageGone || bottomSheet)) {
             h.lastWhy = bottomSheet
                     ? "底部弹层打开（" + h.lastSheetName + "）"
@@ -2770,6 +2800,11 @@ final class GlassDockController {
                 // 不是压上来的新页。YouTube 从 Shorts 回首页、Instagram 从别人主页返回
                 // 都靠这一条认出来 —— 以前没有它，判据一成立就再也不放回来。
                 if (h.goodPageKey != null && h.goodPageKey.equals(pageKey(page))) continue;
+                // 播放器 / 进度条 / 视频表面不是「新的一页」。
+                // YouTube 日志里那条「Dock 收起（内容区换成了新的一页（InlineTimeBarWrapper 4/4））」
+                // 就是把它当成了换页：收起 → 1.6 秒后自愈放回 → 再收起，
+                // 用户看到的是「YouTube 时不时自己收一下 / 又自己出来」。
+                if (isPlayerLayer(page)) continue;
                 if (SelfMask.masked(page)) continue;
                 if (SelfMask.effectiveAlpha(page) < 0.5f) continue;
                 Rect r = rectIn(page, decor);
@@ -2789,6 +2824,26 @@ final class GlassDockController {
             h.pageSwapHits = 0;
         }
         return false;
+    }
+
+    /**
+     * 这一层是播放器 / 进度条 / 视频表面（不是「一整页内容」）。
+     *
+     * 这类层在 YouTube（InlineTimeBarWrapper）、拼多多（多多视频）里都盖满整屏，
+     * 拿去当「内容区换成了新的一页」就会把 Dock 收掉 —— 但它们只是画面本身。
+     */
+    private static boolean isPlayerLayer(View v) {
+        if (v == null) return false;
+        if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) {
+            return true;
+        }
+        try {
+            String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
+            return cn.contains("timebar") || cn.contains("player") || cn.contains("videoview")
+                    || cn.contains("surface") || cn.contains("inline");
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /**
@@ -3455,6 +3510,27 @@ final class GlassDockController {
         }
         if (sh > 0 && r.bottom < sh * 0.55f) { h.lastWhy = "底栏不在屏幕下方 " + r; return false; }
         return true;
+    }
+
+    /**
+     * 同一个 App 的、另一个页面正压在上面（不是桌面 / 最近任务）。
+     *
+     * 淘宝的「视频」tab、部分宿主的全屏播放页都是「另开一页把主界面 pause 掉」，
+     * 肉眼上就是换页了；这时 Dock 必须跟着收。回桌面时最上面是 launcher，
+     * 那属于「切到后台」，不能收（最近任务卡片截的是当前帧）。
+     */
+    private static boolean sameAppPageInFront(Activity act) {
+        try {
+            if (act == null || act.isFinishing() || act.isDestroyed()) return false;
+            Activity top = GenericEntry.topActivity();
+            if (top == null || top == act) return false;
+            if (top.isFinishing() || top.isDestroyed()) return false;
+            String mine = act.getPackageName();
+            String other = top.getPackageName();
+            return mine != null && mine.equals(other);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** 宿主重新回到前台（拿到焦点、还是当前页面）：用来解掉可能卡住的暂停标记。 */
@@ -4360,6 +4436,18 @@ final class GlassDockController {
                         clearBarSelfBg(h, band, sw0, sh0);
                         clearBottomBandBgs((ViewGroup) root0, h, band, sw0, sh0);
                     }
+                    // 0.1.36：铺底状态下以前整段跳过下面这几样，于是
+                    // 「底栏这一带最上面还压着一层宿主自己的东西」永远没人管 ——
+                    // 小红书从 0.1.16 报到现在的「底色一直去不掉」就卡在这。
+                    // 这几条都只摘背景 / 压装饰层，绝不碰滚动内容和视频。
+                    if (root0 instanceof ViewGroup) {
+                        sweepBlurEverywhere(h, (ViewGroup) root0, band, sw0);
+                    }
+                    punchBandTopPaint((View) root0, h, band, sw0, sh0);
+                    if (Hosts.forceBandClear(pkgOfView(bar)) && h.tick % 50 == 0
+                            && root0 instanceof ViewGroup) {
+                        dumpBandLayers(h, bar, band, sw0, sh0);
+                    }
                 }
                 return;
             }
@@ -4535,6 +4623,28 @@ final class GlassDockController {
                 if (wide && low && flat && hasPaint && !SelfMask.backgroundCleared(cur)) {
                     maskBgOnly(cur, h, "底栏自身底色 " + cur.getClass().getSimpleName()
                             + " " + r.width() + "x" + r.height());
+                } else if (wide && low && hasPaint && !flat
+                        && Hosts.forceBandClear(pkgOfView(h.bar))
+                        && cur.getParent() != null
+                        && !cur.getClass().getName().startsWith("android.widget.FrameLayout")
+                        && cur != h.bar.getRootView()
+                        && cur.getParent() != h.bar.getRootView()
+                        && hasSolidColorBg(cur)
+                        && !SelfMask.backgroundCleared(cur)) {
+                    // 比上限高、但确实在画一块纯色底的祖先（小红书的 IndexView 就是这种）：
+                    // 只给 forceBandClear 的几家摘，而且是最后一道 ——
+                    // 子 View 照常画，摘掉的只是它底下那层纯色，最多换回窗口底色。
+                    // 窗口根 / 根的直接子层不碰（那是整页底色，摘了会露黑）。
+                    int maxTall = (int) (sh * 0.98f);
+                    if (r.height() <= maxTall && r.width() >= sw * 0.9f) {
+                        maskBgOnly(cur, h, "底栏高个祖先底色 "
+                                + cur.getClass().getSimpleName()
+                                + " " + r.width() + "x" + r.height());
+                    } else if (h.tick % 50 == 0) {
+                        Glass.log("Dock:底栏祖先带底色但太高没摘 "
+                                + cur.getClass().getSimpleName()
+                                + " " + r.width() + "x" + r.height() + " 上限 " + maxH);
+                    }
                 } else if (wide && low && hasPaint && !flat && h.tick % 50 == 0) {
                     // 这一层也画着底色，只是「太高」没敢摘。日志留一条，下次就知道
                     // 底色到底是哪一层画的（小红书那条色带查了几轮都是这么漏的）。
@@ -4546,6 +4656,110 @@ final class GlassDockController {
             ViewParent p = cur.getParent();
             cur = (p instanceof View) ? (View) p : null;
         }
+    }
+
+    /** 这层的背景是不是一块纯色（ColorDrawable / 纯色 GradientDrawable）。 */
+    private static boolean hasSolidColorBg(View v) {
+        if (v == null) return false;
+        try {
+            android.graphics.drawable.Drawable d = v.getBackground();
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                return android.graphics.Color.alpha(
+                        ((android.graphics.drawable.ColorDrawable) d).getColor()) > 200;
+            }
+            if (d instanceof android.graphics.drawable.GradientDrawable) {
+                // GradientDrawable 的纯色（没设渐变）也算：getColor() 是 ColorStateList。
+                android.content.res.ColorStateList cs =
+                        ((android.graphics.drawable.GradientDrawable) d).getColor();
+                if (cs != null) {
+                    return android.graphics.Color.alpha(cs.getDefaultColor()) > 200;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * 底栏这一带上「最上面那一层」如果自己就是一块纯色底 / 遮罩，把它的底色摘掉。
+     *
+     * 为什么要有这一条：clearBottomBandBgs / clearBarSelfBg 都是按几何从上往下捞，
+     * 认的是「宽、贴底、不高」。可小红书这类宿主会把底栏底色画在一块更高的容器上
+     * （日志里那句「底栏祖先带底色但太高没摘 IndexView 1280x2772 上限 548」），
+     * 按几何永远捞不到；而它确实是那一带最上面画着的东西。
+     *
+     * 这里换成点位法：在底栏这一带取 15 个点，看每个点最上面是谁 ——
+     * 如果它不是内容（滚动列表 / 视频 / 图片 / 按钮），而是个带背景的容器，
+     * 那它就是「盖在内容上面的一层底色」，摘掉它只摘背景、不动 alpha、不动子 View。
+     * 点位法天然不会误伤内容：内容在上面时，最上面摸到的就是内容本身。
+     */
+    private static void punchBandTopPaint(View decor, Holder h, Rect band, int sw, int sh) {
+        if (decor == null || h == null || band == null) return;
+        if (band.height() <= 0 || sw <= 0 || sh <= 0) return;
+        float[] xs = { 0.10f, 0.28f, 0.50f, 0.72f, 0.90f };
+        float[] ys = { 0.22f, 0.52f, 0.82f };
+        int cleared = 0;
+        for (int i = 0; i < xs.length && cleared < 5; i++) {
+            for (int j = 0; j < ys.length && cleared < 5; j++) {
+                try {
+                    int x = Math.max(1, (int) (sw * xs[i]));
+                    int y = band.top + Math.max(1, (int) (band.height() * ys[j]));
+                    if (y >= sh) continue;
+                    View hit = topAt(decor, x, y, h);
+                    if (hit == null) continue;
+                    if (h.bar != null && inside(hit, h.bar)) continue;
+                    View paint = paintLayerOf(hit, decor, h, band, sw);
+                    if (paint == null) continue;
+                    if (SelfMask.backgroundCleared(paint)) continue;
+                    maskBgOnly(paint, h, "底栏压着的纯色层 " + paint.getClass().getSimpleName()
+                            + " " + paint.getWidth() + "x" + paint.getHeight());
+                    cleared++;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    /** paintLayerOf：从命中的那一层往上找「真正在画这块底色的那一层」。 */
+    private static View paintLayerOf(View hit, View decor, Holder h, Rect band, int sw) {
+        if (hit == null || decor == null) return null;
+        View cur = hit;
+        int guard = 0;
+        while (cur != null && cur != decor && guard++ < 8) {
+            // 内容 / 视频 / 图片 / 文字一律不碰：那本来就是画面的一部分。
+            if (cur instanceof android.view.SurfaceView
+                    || cur instanceof android.view.TextureView
+                    || cur instanceof android.widget.ImageView
+                    || cur instanceof android.widget.TextView
+                    || cur instanceof android.widget.EditText
+                    || cur instanceof android.widget.Button
+                    || cur instanceof android.widget.ListView
+                    || cur instanceof android.widget.ScrollView) {
+                return null;
+            }
+            String cn0 = cur.getClass().getName().toLowerCase(Locale.ROOT);
+            if (cn0.contains("recycler") || cn0.contains("listview")
+                    || cn0.contains("viewpager") || cn0.contains("webview")) {
+                return null;
+            }
+            if (scrollable(cur) || insideScrolling(cur)) return null;
+            if (looksLikeContentWidget(cur)) return null;
+            if (cur.getBackground() != null || cur.getForeground() != null) {
+                Rect r = rectIn(cur, decor);
+                // 太高的一层不在这儿摘（可能是页面根 / 窗口底），交给 clearBarSelfBg 的兜底。
+                // 必须「贴着这一带的最底」——底栏底色永远是贴底的；
+                // 信息流里的卡片只是正好划过这一段，不会被当成底色。
+                boolean anchoredBottom = r.bottom >= band.bottom - dp(cur, 6);
+                if (anchoredBottom && r.width() >= sw * 0.85f && r.height() > 0
+                        && r.height() <= Math.max(band.height() * 6, dp(cur, 300))) {
+                    return cur;
+                }
+                return null;
+            }
+            ViewParent p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+        }
+        return null;
     }
 
     /**
@@ -8283,6 +8497,45 @@ final class GlassDockController {
         } catch (Throwable t) {
             Glass.warnOnce("dock-tap-real2", "Dock:点击转发失败 " + t);
         }
+    }
+
+    /**
+     * 点「被我们压成 alpha=0 的那颗原生＋」。
+     *
+     * 宿主做命中检测时会跳过 alpha≈0 的层，所以直接递触摸会落到它背后的东西上 ——
+     * 点之前先临时还原成不透明，点完 400ms 再压回去。小红书那颗红圆＋就是这个坑。
+     */
+    private static boolean tapMaskedCenter(final Holder h) {
+        if (h == null || h.centerAction == null) return false;
+        final View target = h.centerAction;
+        final ViewParent p0 = target.getParent();
+        final View parent = p0 instanceof View ? (View) p0 : null;
+        final boolean wasMasked = SelfMask.masked(target);
+        final boolean parentMasked = parent != null && SelfMask.masked(parent);
+        if (wasMasked) SelfMask.restore(target);
+        if (parentMasked) SelfMask.restore(parent);
+        boolean hit = false;
+        try {
+            hit = h.bar != null && tapDeepestAt(h.bar, target);
+            if (!hit) {
+                if (parent != null) tapCenterIn2(target, parent);
+                else if (h.bar != null) tapCenterIn2(target, h.bar);
+            }
+        } catch (Throwable ignored) {
+        }
+        MAIN.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (wasMasked && target.isAttachedToWindow()) SelfMask.mask(target);
+                    if (parentMasked && parent != null && parent.isAttachedToWindow()) {
+                        SelfMask.mask(parent);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }, 400L);
+        return hit;
     }
 
     /** 点 target 自己：事件交给它的父容器（那颗原生「＋」常常就是这么接点击的）。 */

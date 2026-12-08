@@ -34,14 +34,20 @@ final class Hosts {
     static final String DOUYIN = "com.ss.android.ugc.aweme";
     static final String KUAISHOU = "com.smile.gifmaker";
 
+    /** 阿里云盘 6.22.0（官方包解析确认：包名 com.alicloud.databox，BottomNavigationView）。 */
+    static final String ALIYUN = "com.alicloud.databox";
+    /** 腾讯先锋（官方包解析确认：包名 com.tencent.gamereva，自绘 LinearLayout 底栏）。 */
+    static final String TXF = "com.tencent.gamereva";
+
     // 0.1.20：按用户要求去掉 Instagram / 闲鱼 / 百度贴吧 / 抖音 / 快手 五个宿主。
     // 常量本身留着 —— 各条判据里还有 `X.equals(pkg)` 的引用，删常量只会换来一堆编译错误，
     // 从 ALL 里摘掉就够了：作用域、设置页、注入放行、日志短名全部以 ALL 为准。
     private static final String[] ALL = {
-            WX, QQ, YT, XHS, TAOBAO, PDD, DEWU };
+            WX, QQ, YT, XHS, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF };
 
     private static final String[] LABELS = {
-            "微信", "QQ", "YouTube", "小红书", "淘宝", "拼多多", "得物" };
+            "微信", "QQ", "YouTube", "小红书", "淘宝", "拼多多", "得物",
+            "百度贴吧", "阿里云盘", "腾讯先锋" };
 
     private Hosts() {
     }
@@ -137,9 +143,14 @@ final class Hosts {
      * 那条判据就够（进商品详情是新的 Activity），底栏可见性不用管。
      */
     static boolean ignoresBarVisibility(String pkg) {
-        // YouTube 的 PivotBar 在转场 / 换页动画里会短暂 setVisibility(GONE)，一两帧就回来。
-        // 以前拿它当「宿主把底栏藏了」，日志里就是 12:17:09 收起、12:17:11 又恢复地来回摆。
-        return PDD.equals(pkg) || YT.equals(pkg);
+        // 拼多多切 tab 时会把 PddTabView 整个 setVisibility 一下，底栏其实还在原位。
+        //
+        // 0.1.36：YouTube 从这里摘出去了。用户报「YouTube 很多界面 Dock 没按原生显隐」——
+        // 根因就是这条：PivotBar 在很多页面（播放页 / 频道页 / 搜索）是真的被 GONE 掉的，
+        // 我们一直当它「只是转场闪一下」，于是 Dock 硬留在那里。
+        // 转场那一两帧的抖动交给 hostShowsDock 里的连续 4 轮（≈800ms）去抖，
+        // 真的收起来了照样收 —— 和原生保持一致。
+        return PDD.equals(pkg);
     }
 
     /**
@@ -187,7 +198,9 @@ final class Hosts {
      * 只摘背景 drawable、不动子 View，所以放行是安全的。
      */
     static boolean forceBandClear(String pkg) {
-        return XHS.equals(pkg) || XIANYU.equals(pkg) || KUAISHOU.equals(pkg);
+        return XHS.equals(pkg) || XIANYU.equals(pkg) || KUAISHOU.equals(pkg)
+                // 0.1.36：用户要求新加的三家「强行替换」——原生底栏 + 底栏及以下的底色一起清掉。
+                || TIEBA.equals(pkg) || ALIYUN.equals(pkg) || TXF.equals(pkg);
     }
 
     /**
@@ -241,7 +254,10 @@ final class Hosts {
      * 贴吧原生那颗＋就是一块蓝色实心圆角块。
      */
     static boolean inlinePlus(String pkg) {
-        return TIEBA.equals(pkg);
+        // 贴吧：原生＋就是排在中间那一格的实色块。
+        // 小红书（0.1.36 用户点名）：中间那颗＋要**固定红**那一套，不跟选中态走 ——
+        // 所以也走 inlinePlus，交给渲染层画成一块实色圆角块 + 白加号。
+        return TIEBA.equals(pkg) || XHS.equals(pkg);
     }
 
     /**
@@ -334,6 +350,18 @@ final class Hosts {
         return PDD.equals(pkg);
     }
 
+    /**
+     * 这个宿主的 Dock 一律「显示优先」：只认最硬的那几条（换 Activity / 整屏视频），
+     * 页面级软判据（左侧抽屉 / 内容区换页 / 底栏被盖住）一律不参与。
+     *
+     * 拼多多「点我领券」那一页会成批换内容层实例，软判据在同一页上反复成立又失效，
+     * 结果就是「收 1.6 秒 → 自愈放回 → 再收」，用户看到的是页面一直在闪。
+     * 这家本来就没有靠软判据的场景（二级页都是新 Activity），直接把它排除掉最干净。
+     */
+    static boolean stickyDisplay(String pkg) {
+        return PDD.equals(pkg);
+    }
+
     /** 虚拟底栏的默认格数（Compose 语义树读不到时用）。 */
     static int tabs(String pkg) {
         if (YT.equals(pkg)) return 5;
@@ -341,6 +369,8 @@ final class Hosts {
         if (DEWU.equals(pkg)) return 4;
         if (WX.equals(pkg)) return 4;
         if (QQ.equals(pkg)) return 4;
+        if (ALIYUN.equals(pkg)) return 4;
+        if (TXF.equals(pkg)) return 4;
         return 5;
     }
 
@@ -356,6 +386,10 @@ final class Hosts {
         if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "＋", "消息", "我"};
         if (KUAISHOU.equals(pkg)) return new String[]{"首页", "发现", "＋", "消息", "我"};
         if (IG.equals(pkg)) return new String[]{"首页", "搜索", "发布", "Reels", "我的"};
+        // 阿里云盘的底栏是服务端下发的 menu（首页 / 文件 / 订阅 / 视频 / 我的 里挑几个），
+        // 格数不固定 —— 这里只是「读不到真实文字」时的兜底，真实文字优先。
+        if (ALIYUN.equals(pkg)) return new String[]{"首页", "文件", "相册", "我的"};
+        if (TXF.equals(pkg)) return new String[]{"首页", "游戏", "发现", "我的"};
         return new String[]{"1", "2", "3", "4", "5"};
     }
 
@@ -379,6 +413,8 @@ final class Hosts {
         if (TIEBA.equals(pkg)) return 0xFF3A7BF7;
         if (DOUYIN.equals(pkg)) return 0xFFFE2C55;
         if (KUAISHOU.equals(pkg)) return 0xFFFF4906;
+        if (ALIYUN.equals(pkg)) return 0xFF1E6FFF;
+        if (TXF.equals(pkg)) return 0xFFFF6A00;
         return 0;
     }
 
@@ -396,6 +432,8 @@ final class Hosts {
         if (TIEBA.equals(pkg)) return "底部五格";
         if (DOUYIN.equals(pkg)) return "底部五格";
         if (KUAISHOU.equals(pkg)) return "底部五格";
+        if (ALIYUN.equals(pkg)) return "底部四格";
+        if (TXF.equals(pkg)) return "底部四格";
         return "";
     }
 
@@ -413,6 +451,8 @@ final class Hosts {
         if (TIEBA.equals(pkg)) return "TIEBA";
         if (DOUYIN.equals(pkg)) return "DY";
         if (KUAISHOU.equals(pkg)) return "KS";
+        if (ALIYUN.equals(pkg)) return "ALI";
+        if (TXF.equals(pkg)) return "TXF";
         return "?";
     }
 

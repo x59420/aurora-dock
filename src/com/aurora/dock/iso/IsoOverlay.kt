@@ -855,43 +855,14 @@ private fun GlassSurface(
                             with(density) { (blockH * 0.3f).toDp() }
                         )
                     )
-                    .then(
-                        // 用户说的「中间的＋固定红色一块」：以前这里是一块死色板，跟旁边那排
-                        // 玻璃完全不是一个东西。现在同一套玻璃材质（同一个 backdrop、同样的
-                        // 模糊 / 折射 / 高光），只把「＋」本身染成宿主强调色。
-                        if (isBlurEnabled && !hideSurface) {
-                            Modifier.drawBackdrop(
-                                backdrop = backdrop,
-                                shape = {
-                                    androidx.compose.foundation.shape.RoundedCornerShape(
-                                        with(density) { (blockH * 0.3f).toDp() }
-                                    )
-                                },
-                                effects = {
-                                    padding = 40.dp.toPx()
-                                    vibrancy()
-                                    blur(4.dp.toPx(), 4.dp.toPx())
-                                    lens(
-                                        refractionHeight = 13.dp.toPx(),
-                                        refractionAmount = 11.dp.toPx()
-                                    )
-                                },
-                                onDrawSurface = {
-                                    drawRect(
-                                        Color(plusTint).copy(
-                                            alpha = (if (dark) 0.18f else 0.12f) * surfaceAlpha
-                                        )
-                                    )
-                                }
-                            )
-                        } else {
-                            Modifier.background(Color(plusTint).copy(alpha = 0.16f))
-                        }
-                    )
+                    // 0.1.36（用户点名）：中间那颗＋要「原生那一套」—— 一整块实色圆角块 + 白加号，
+                    // 颜色固定用宿主品牌色（小红书＝品牌红，贴吧＝品牌蓝），不跟选中态 / 玻璃透明度走。
+                    // 以前这里给的是一块玻璃材质 + 染色加号，在原生那颗实色＋旁边一眼就不是一套。
+                    .background(Color(plusTint))
                     .clickable(onClick = onPlusClick),
                 contentAlignment = Alignment.Center
             ) {
-                Text("+", color = Color(plusTint), fontSize = 26.sp, lineHeight = 26.sp)
+                Text("+", color = Color.White, fontSize = 30.sp, lineHeight = 30.sp)
             }
         }
 
