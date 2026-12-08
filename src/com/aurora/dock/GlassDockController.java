@@ -1423,23 +1423,56 @@ final class GlassDockController {
                     h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                     h.pageSwapHits = 0;
                     if (h.centerAction != null) {
-                        // 和格子一样：真实按下 / 抬起，而且分两帧送。
-                        // 原生那颗＋的点击常常挂在容器上，performClick 不走触摸链，
-                        // 同一个 loop 里连发 DOWN/UP 又会被当成无效触摸 ——
-                        // 日志里「点＋没反应」两条都踩过，所以这里先分帧真点，
-                        // 220ms 后还没起来再补一次 performClick。
-                        ViewParent p = h.centerAction.getParent();
-                        if (p instanceof View) tapCenterIn2(h.centerAction, (View) p);
+                        // 小红书那颗「＋」（发帖）点了没反应，根因在这里：
+                        // 原生那颗按钮是被我们压成 alpha=0 的，而宿主的命中检测会直接跳过
+                        // alpha≈0 的层 —— 我们照常把 DOWN/UP 递过去，落到的是它背后的东西。
+                        // 现在点之前先把它临时还原成不透明，点完 400ms 再压回去。
                         final View act2 = h.centerAction;
+                        final ViewParent p = act2.getParent();
+                        final View parent = p instanceof View ? (View) p : null;
+                        final boolean wasMasked = SelfMask.masked(act2);
+                        final boolean parentMasked = parent != null && SelfMask.masked(parent);
+                        if (wasMasked) SelfMask.restore(act2);
+                        if (parentMasked) SelfMask.restore(parent);
+                        // 真实按下 / 抬起 + 命中检测到最深那一层，两条一起走：
+                        // 有的宿主把点击挂在里面那张图上，有的挂在外面那层容器上。
+                        boolean hit = tapDeepestAt(h.bar, act2);
+                        if (!hit) {
+                            if (parent != null) tapCenterIn2(act2, parent);
+                            else tapCenterIn2(act2, h.bar);
+                        }
                         MAIN.postDelayed(new Runnable() {
                             @Override
                             public void run() {
                                 try {
-                                    if (h.live && act2.isAttachedToWindow()) act2.performClick();
+                                    if (!h.live) return;
+                                    if (act2.isAttachedToWindow() && !act2.isShown()) {
+                                        // 面板已经拉起来了，不用再补点
+                                    }
+                                    // 400ms 还没起来（没弹层、没换页）：按坐标再点一次底栏中间那一格。
+                                    if (h.popups == 0) {
+                                        List<View> fresh = freshTabs(h);
+                                        int n = fresh == null ? 0 : fresh.size();
+                                        if (n >= 3) {
+                                            View midTab = fresh.get(n / 2);
+                                            if (midTab != null) {
+                                                boolean ok2 = tapDeepestAt(h.bar, midTab);
+                                                if (!ok2) tapCenterIn2(midTab, h.bar);
+                                            }
+                                        }
+                                    }
                                 } catch (Throwable ignored) {
+                                } finally {
+                                    try {
+                                        if (wasMasked && act2.isAttachedToWindow()) SelfMask.mask(act2);
+                                        if (parentMasked && parent != null && parent.isAttachedToWindow()) {
+                                            SelfMask.mask(parent);
+                                        }
+                                    } catch (Throwable ignored) {
+                                    }
                                 }
                             }
-                        }, 220L);
+                        }, 400L);
                         return;
                     }
                     List<View> list = h.tabs;
@@ -2523,7 +2556,19 @@ final class GlassDockController {
         // 滑走之后视频表面消失，下一轮就自己回来。别的宿主不走这条。
         if (Hosts.hidesInVideo(act.getPackageName())) {
             long vnow = SystemClock.uptimeMillis();
-            if (videoSurfaceFullscreen(decor, h)) {
+            // 只在「多多视频」那一格用这条判据。领券页 / 聊天 / 个人中心也有大块自动播放视频，
+            // 照旧判就会是「收起 → 2 秒后自愈放回 → 再收起」，用户看到的就是一直在闪。
+            int videoTab = Hosts.videoTabIndex(act.getPackageName());
+            boolean onVideoTab = videoTab < 0 || h.shownSelected < 0 || h.shownSelected == videoTab;
+            if (!onVideoTab) {
+                h.videoHits = 0;
+                h.videoHoldUntil = 0L;
+                if (h.tick % 50 == 0) {
+                    Glass.log("Dock:整屏视频判据跳过（当前第 " + h.shownSelected
+                            + " 格，不是视频页 " + videoTab + "）");
+                }
+            }
+            if (onVideoTab && videoSurfaceFullscreen(decor, h)) {
                 // 连续两轮（≈400ms）才算：转场 / 切页那一帧偶尔会量到一块大视频，
                 // 拼多多的「点我领券」页就是这么闪起来的。认到之后粘 2 秒，
                 // 上下滑切换视频那两帧扫描落空也不会把 Dock 放回来。
@@ -2531,7 +2576,7 @@ final class GlassDockController {
             } else {
                 h.videoHits = 0;
             }
-            if (h.videoHoldUntil > vnow) {
+            if (onVideoTab && h.videoHoldUntil > vnow) {
                 h.lastWhy = "整屏视频播放";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
@@ -4373,6 +4418,12 @@ final class GlassDockController {
                 clearBarSelfBg(h, band, sw, sh);
                 if (root0 instanceof ViewGroup) clearBottomBandBgs((ViewGroup) root0, h, band, sw, sh);
             }
+            // forceBandClear 的宿主（小红书 / 闲鱼）每 10 秒打一份这一带的层清单：
+            // 底色到底是哪一层画的，看这个就知道。
+            if (Hosts.forceBandClear(pkgOfView(bar)) && h.tick % 50 == 0
+                    && root0 instanceof ViewGroup) {
+                dumpBandLayers(h, bar, band, sw, sh);
+            }
             // 每 2 秒在整棵树上找一遍模糊 / 遮罩类层：频道页换页会换实例，
             // 装上时抓到的那个已经不是画面上那一个了，只扫底栏往上三层够不着。
             if (++h.bandSweeps % 5 == 0 && root0 instanceof ViewGroup) {
@@ -4461,22 +4512,75 @@ final class GlassDockController {
         if (sw <= 0 || band.height() <= 0) return;
         int maxH = (int) Math.max(band.height() * 2.6f, dp(h.bar, 110f));
         View cur = h.bar;
-        for (int depth = 0; depth < 4 && cur != null; depth++) {
+        for (int depth = 0; depth < 8 && cur != null; depth++) {
             try {
                 Rect r = windowRect(cur);
                 boolean wide = r.width() >= sw * 0.6f;
                 boolean low = r.bottom >= sh * 0.75f;
                 boolean flat = r.height() > 0 && r.height() <= maxH;
-                if (wide && low && flat
-                        && (cur.getBackground() != null || cur.getForeground() != null)
-                        && !SelfMask.backgroundCleared(cur)) {
+                boolean hasPaint = cur.getBackground() != null || cur.getForeground() != null;
+                if (wide && low && flat && hasPaint && !SelfMask.backgroundCleared(cur)) {
                     maskBgOnly(cur, h, "底栏自身底色 " + cur.getClass().getSimpleName()
                             + " " + r.width() + "x" + r.height());
+                } else if (wide && low && hasPaint && !flat && h.tick % 50 == 0) {
+                    // 这一层也画着底色，只是「太高」没敢摘。日志留一条，下次就知道
+                    // 底色到底是哪一层画的（小红书那条色带查了几轮都是这么漏的）。
+                    Glass.log("Dock:底栏祖先带底色但太高没摘 " + cur.getClass().getSimpleName()
+                            + " " + r.width() + "x" + r.height() + " 上限 " + maxH);
                 }
             } catch (Throwable ignored) {
             }
             ViewParent p = cur.getParent();
             cur = (p instanceof View) ? (View) p : null;
+        }
+    }
+
+    /**
+     * 把「底栏这一带」上还活着的层打一份清单（每 10 秒一次）。
+     *
+     * 用户催了几轮「小红书底色就是去不掉」，而日志里连一条「底栏底色摘掉」都没有 ——
+     * 说明清扫根本没认出那一层。没有现场就只能继续猜，所以这里把这一带每一层的
+     * 类名 / 尺寸 / 透明度 / 有没有背景 / 有没有被我们处理过，全打出来。
+     */
+    private static void dumpBandLayers(Holder h, ViewGroup bar, Rect band, int sw, int sh) {
+        if (h == null || bar == null || band == null || band.height() <= 0) return;
+        View root = bar.getRootView();
+        if (!(root instanceof ViewGroup)) return;
+        try {
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add((ViewGroup) root);
+            int budget = 900;
+            int shown = 0;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                if (v != root && v.getVisibility() != View.VISIBLE) continue;
+                Rect r = windowRect(v);
+                boolean hit = r.width() > 0 && r.height() > 0
+                        && r.width() >= sw * 0.6f
+                        && r.bottom > band.top - dp(v, 8)
+                        && r.top < sh;
+                if (hit && shown < 12) {
+                    String bg = v.getBackground() == null ? "-"
+                            : v.getBackground().getClass().getSimpleName();
+                    String fg = v.getForeground() == null ? "-"
+                            : v.getForeground().getClass().getSimpleName();
+                    Glass.log("Dock:底栏带层 " + v.getClass().getSimpleName()
+                            + " " + r.width() + "x" + r.height() + "@" + r.top + "," + r.bottom
+                            + " bg=" + bg + " fg=" + fg
+                            + " 原始alpha=" + SelfMask.effectiveAlpha(v)
+                            + (SelfMask.masked(v) ? " [已压]" : "")
+                            + (SelfMask.backgroundCleared(v) ? " [已摘底色]" : "")
+                            + " 子=" + (v instanceof ViewGroup ? ((ViewGroup) v).getChildCount() : 0));
+                    shown++;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-band-dump", "Dock:底栏带层清单失败 " + t);
         }
     }
 
@@ -6598,7 +6702,9 @@ final class GlassDockController {
             boolean splitPlus = h.splitPlusUi;
             // 虚拟底栏（Compose 宿主）必须整条铺满：原生底栏压不掉，只能靠玻璃整块盖住它，
             // 留了边距就会露出原生那一排图标。高度直接取原生底栏的高度，位置也贴死。
-            int edge = h.virtual ? 0 : (int) (DockPrefs.sideMarginDp(act) * density);
+            // 五格底栏默认 24dp、四格 40dp：按这一条实际画了几格来选。
+            int edge = h.virtual ? 0
+                    : (int) (DockPrefs.sideMarginDp(act, count) * density);
             int pill = h.virtual ? barH : (int) (DockPrefs.heightDp(act) * density);
             int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
             int gapPx = h.virtual ? 0 : (int) (DockPrefs.bottomGapDp(act) * density);

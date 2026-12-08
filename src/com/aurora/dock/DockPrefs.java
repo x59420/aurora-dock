@@ -18,6 +18,8 @@ final class DockPrefs {
     private static final String KEY_HEIGHT = "dock_height_dp";
     private static final String KEY_TAB_WIDTH = "tab_width_dp";
     private static final String KEY_SIDE_MARGIN = "side_margin_dp_v3";
+    /** 五格底栏（小红书 / 淘宝 / 拼多多 / YouTube / 得物）单独一套左右留白。 */
+    private static final String KEY_SIDE_MARGIN_5 = "side_margin_5_dp_v1";
     private static final String KEY_BOTTOM_GAP = "bottom_gap_dp_v3";
     private static final String KEY_SHOW_PLUS = "show_plus";
     private static final String KEY_SHOW_LABELS = "show_labels";
@@ -60,6 +62,8 @@ final class DockPrefs {
     static final int DEF_HEIGHT = 64;
     static final int DEF_TAB_WIDTH = 76;
     static final int DEF_SIDE_MARGIN = 40;
+    /** 五格底栏默认留白 24dp：四格那条按 40dp 显得空，五格再留 40 就挤了。 */
+    static final int DEF_SIDE_MARGIN_5 = 24;
     static final int DEF_BOTTOM_GAP = 8;
 
     static final int MIN_HEIGHT = 52;
@@ -209,6 +213,7 @@ final class DockPrefs {
         writeInt(context, KEY_TAB_WIDTH, clamp(value, MIN_TAB_WIDTH, MAX_TAB_WIDTH));
     }
 
+    /** 四格底栏（微信 / QQ 四格）用的左右留白。 */
     static int sideMarginDp(Context context) {
         return clamp(readInt(context, KEY_SIDE_MARGIN, DEF_SIDE_MARGIN),
                 MIN_SIDE_MARGIN, MAX_SIDE_MARGIN);
@@ -216,6 +221,26 @@ final class DockPrefs {
 
     static void setSideMarginDp(Context context, int value) {
         writeInt(context, KEY_SIDE_MARGIN, clamp(value, MIN_SIDE_MARGIN, MAX_SIDE_MARGIN));
+    }
+
+    /** 五格底栏用的左右留白（默认 24dp）。 */
+    static int sideMargin5Dp(Context context) {
+        return clamp(readInt(context, KEY_SIDE_MARGIN_5, DEF_SIDE_MARGIN_5),
+                MIN_SIDE_MARGIN, MAX_SIDE_MARGIN);
+    }
+
+    static void setSideMargin5Dp(Context context, int value) {
+        writeInt(context, KEY_SIDE_MARGIN_5, clamp(value, MIN_SIDE_MARGIN, MAX_SIDE_MARGIN));
+    }
+
+    /**
+     * 按格子数选留白：五格（含五格以上）走那一套 24dp 的，四格走 40dp 的。
+     *
+     * 用户要的是「五个 tab 的软件左右留白 24dp，四个 tab 的照旧 40dp」，
+     * 而且设置页里两项分开调 —— 所以这里不接受「一个值管全部」。
+     */
+    static int sideMarginDp(Context context, int tabCount) {
+        return tabCount >= 5 ? sideMargin5Dp(context) : sideMarginDp(context);
     }
 
     static int bottomGapDp(Context context) {
@@ -364,6 +389,8 @@ final class DockPrefs {
             editor.putInt(KEY_HEIGHT, remote.getInt(KEY_HEIGHT, DEF_HEIGHT));
             editor.putInt(KEY_TAB_WIDTH, remote.getInt(KEY_TAB_WIDTH, DEF_TAB_WIDTH));
             editor.putInt(KEY_SIDE_MARGIN, remote.getInt(KEY_SIDE_MARGIN, DEF_SIDE_MARGIN));
+            editor.putInt(KEY_SIDE_MARGIN_5,
+                    remote.getInt(KEY_SIDE_MARGIN_5, DEF_SIDE_MARGIN_5));
             editor.putInt(KEY_BOTTOM_GAP, remote.getInt(KEY_BOTTOM_GAP, DEF_BOTTOM_GAP));
             editor.putInt(KEY_ENTRY_OFFSET, remote.getInt(KEY_ENTRY_OFFSET, 0));
             editor.putBoolean(KEY_LOG, remote.getBoolean(KEY_LOG, false));

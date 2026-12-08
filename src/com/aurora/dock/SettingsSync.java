@@ -96,6 +96,11 @@ public final class SettingsSync {
                     DockPrefs.DEF_SIDE_MARGIN));
             changed = true;
         }
+        if (intent.hasExtra("side_margin_5")) {
+            DockPrefs.setSideMargin5Dp(context, intent.getIntExtra("side_margin_5",
+                    DockPrefs.DEF_SIDE_MARGIN_5));
+            changed = true;
+        }
         if (intent.hasExtra("bottom_gap")) {
             DockPrefs.setBottomGapDp(context, intent.getIntExtra("bottom_gap",
                     DockPrefs.DEF_BOTTOM_GAP));
@@ -148,7 +153,8 @@ public final class SettingsSync {
 
     /** 设置界面每改一项就调一次：广播出去 + （兜底）把 prefs 文件设成可读。 */
     static void push(Context context, boolean enabled, boolean showPlus, boolean showLabels,
-                     boolean verboseLog, int height, int tabWidth, int sideMargin, int bottomGap,
+                     boolean verboseLog, int height, int tabWidth, int sideMargin, int sideMargin5,
+                     int bottomGap,
                      boolean bottomTransparent, boolean videoTint,
                      int themeMode, int glassAlpha, boolean hideBackground,
                      java.util.Set<String> hosts) {
@@ -162,6 +168,7 @@ public final class SettingsSync {
             intent.putExtra("height", height);
             intent.putExtra("tab_width", tabWidth);
             intent.putExtra("side_margin", sideMargin);
+            intent.putExtra("side_margin_5", sideMargin5);
             intent.putExtra("bottom_gap", bottomGap);
             intent.putExtra("bottom_transparent", bottomTransparent);
             intent.putExtra("video_tint", videoTint);

@@ -1729,7 +1729,7 @@ final class WxDockController {
             float density = act.getResources().getDisplayMetrics().density;
             int tabs = Math.max(1, count);
             int bandTop = bandRect.top - overlayLoc[1];
-            int edge = (int) (DockPrefs.sideMarginDp(act) * density);
+            int edge = (int) (DockPrefs.sideMarginDp(act, tabs) * density);
             int pill = (int) (DockPrefs.heightDp(act) * density);
             int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
             int innerPad = (int) (8f * density);

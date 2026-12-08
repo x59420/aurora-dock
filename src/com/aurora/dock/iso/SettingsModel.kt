@@ -22,6 +22,8 @@ internal interface SettingsModel {
     val height: MutableState<Int>
     val tabWidth: MutableState<Int>
     val sideMargin: MutableState<Int>
+    /** 五格底栏（小红书 / 淘宝 / 拼多多 / YouTube / 得物）的左右留白，默认 24dp。 */
+    val sideMargin5: MutableState<Int>
     val bottomGap: MutableState<Int>
 
     fun setEnabled(value: Boolean)
@@ -39,6 +41,7 @@ internal interface SettingsModel {
     fun setHeight(value: Int)
     fun setTabWidth(value: Int)
     fun setSideMargin(value: Int)
+    fun setSideMargin5(value: Int)
     fun setBottomGap(value: Int)
     fun reset()
 }

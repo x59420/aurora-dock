@@ -274,6 +274,17 @@ final class Hosts {
         return PDD.equals(pkg);
     }
 
+    /**
+     * 「整屏视频自动收起」只对某一格生效时，返回那一格的下标；<0 = 不限。
+     *
+     * 拼多多的问题是：领券页顶上那块自动播放的预览视频按几何看也够大、也盖住底栏，
+     * 于是判据每轮都成立 → 收起、2 秒后放开、再收起，用户看到的就是「一直闪」。
+     * 真正的整屏视频只出现在「多多视频」那一格（底栏第 2 格），按选中的格子卡住即可。
+     */
+    static int videoTabIndex(String pkg) {
+        return PDD.equals(pkg) ? 1 : -1;
+    }
+
     static String label(String pkg) {
         for (int i = 0; i < ALL.length; i++) if (ALL[i].equals(pkg)) return LABELS[i];
         return pkg == null ? "" : pkg;

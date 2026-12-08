@@ -1,15 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Aurora Dock 内置底栏图标：官方 APK 的原始矢量路径（Lottie 原始路径，非描摹）。 -->
+<!-- Aurora Dock 内置底栏图标：官方 APK 的 Lottie 原始路径（遮罩按剪裁路径还原）。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="58"
-    android:viewportHeight="58">
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="58" android:viewportHeight="58">
     <group android:scaleX="1.35" android:scaleY="1.35" android:pivotX="29" android:pivotY="29">
-        <group android:translateX="43.306" android:translateY="38.473" android:scaleX="1.00000" android:scaleY="1.00000"><group android:translateX="0.000" android:translateY="0.000" android:scaleX="1.00000" android:scaleY="1.00000"><path android:fillColor="@android:color/transparent" android:strokeColor="#FF000000" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="miter" android:fillType="evenOdd" android:pathData="M-3.437999963760376,-1.2489999532699585 C-3.437999963760376,-1.2489999532699585 1.6360000371932983,-1.2489999532699585 2.9749999046325684,-1.2489999532699585"/></group></group>
-        <group android:translateX="23.960" android:translateY="30.120" android:scaleX="1.00000" android:scaleY="1.00000"><group android:translateX="0.000" android:translateY="0.000" android:scaleX="1.00000" android:scaleY="1.00000"><path android:fillColor="@android:color/transparent" android:strokeColor="#FF000000" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="miter" android:fillType="evenOdd" android:pathData="M-14.767999649047852,7.086999893188477 C-14.767999649047852,7.086999893188477 5.683000087738037,7.086999893188477 5.683000087738037,7.086999893188477 C5.683000087738037,7.086999893188477 11.779000282287598,16.559999465942383 12.067000389099121,17.049999237060547 C12.354999542236328,17.540000915527344 13.104999542236328,17.783000946044922 13.222000122070312,16.94300079345703 C13.33899974822998,16.10300064086914 17.875,-18.759000778198242 17.875,-18.759000778198242"/></group></group>
-        <group android:translateX="17.800" android:translateY="29.560" android:scaleX="1.00000" android:scaleY="1.00000"><group android:translateX="0.000" android:translateY="0.000" android:scaleX="1.00000" android:scaleY="1.00000"><path android:fillColor="@android:color/transparent" android:strokeColor="#FF000000" android:strokeWidth="4" android:strokeLineCap="butt" android:strokeLineJoin="miter" android:fillType="evenOdd" android:pathData="M0 0"/></group></group>
-        <group android:translateX="17.800" android:translateY="29.560" android:scaleX="1.00000" android:scaleY="1.00000"><group android:translateX="0.000" android:translateY="0.000" android:scaleX="1.00000" android:scaleY="1.00000"><path android:fillColor="@android:color/transparent" android:strokeColor="#FF000000" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="miter" android:fillType="evenOdd" android:pathData="M-1.253999948501587,18.139999389648438 C-1.253999948501587,18.139999389648438 4.25,-18.190000534057617 4.25,-18.190000534057617"/></group></group>
-        <group android:translateX="30.400" android:translateY="18.920" android:scaleX="1.00000" android:scaleY="1.00000"><group android:translateX="0.000" android:translateY="0.000" android:scaleX="1.00000" android:scaleY="1.00000"><path android:fillColor="@android:color/transparent" android:strokeColor="#FF000000" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="miter" android:fillType="evenOdd" android:pathData="M-17.826000213623047,1.2089999914169312 C-17.826000213623047,1.2089999914169312 18.489999771118164,1.2089999914169312 18.489999771118164,1.2089999914169312"/></group></group>
+    <group>
+        <group android:translateX="43.3060" android:translateY="38.4730">
+        <path android:strokeColor="#FF000000" android:strokeWidth="4" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData=" M-3.437999963760376,-1.2489999532699585 C-3.437999963760376,-1.2489999532699585 1.6360000371932983,-1.2489999532699585 2.9749999046325684,-1.2489999532699585"/>
+        </group>
+        <group android:translateX="23.9600" android:translateY="30.1200">
+        <path android:strokeColor="#FF000000" android:strokeWidth="4" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData=" M-14.767999649047852,7.086999893188477 C-14.767999649047852,7.086999893188477 5.683000087738037,7.086999893188477 5.683000087738037,7.086999893188477 C5.683000087738037,7.086999893188477 11.779000282287598,16.559999465942383 12.067000389099121,17.049999237060547 C12.354999542236328,17.540000915527344 13.104999542236328,17.783000946044922 13.222000122070312,16.94300079345703 C13.33899974822998,16.10300064086914 17.875,-18.759000778198242 17.875,-18.759000778198242"/>
+        </group>
+        <group android:translateX="17.8000" android:translateY="29.5600">
+        <path android:strokeColor="#FF000000" android:strokeWidth="4" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M0 0"/>
+        </group>
+        <group android:translateX="17.8000" android:translateY="29.5600">
+        <path android:strokeColor="#FF000000" android:strokeWidth="4" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData=" M-1.253999948501587,18.139999389648438 C-1.253999948501587,18.139999389648438 4.25,-18.190000534057617 4.25,-18.190000534057617"/>
+        </group>
+        <group android:translateX="30.4000" android:translateY="18.9200">
+        <path android:strokeColor="#FF000000" android:strokeWidth="4" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData=" M-17.826000213623047,1.2089999914169312 C-17.826000213623047,1.2089999914169312 18.489999771118164,1.2089999914169312 18.489999771118164,1.2089999914169312"/>
+        </group>
+    </group>
     </group>
 </vector>

@@ -243,7 +243,8 @@ private fun LookCard(state: SettingsModel, dark: Boolean) {
         )
         MiuixSlider("Dock 高度", state.height.value, 52, 88, state::setHeight, Icons.Rounded.Height)
         MiuixSlider("图标宽度", state.tabWidth.value, 60, 100, state::setTabWidth, Icons.Rounded.Straighten)
-        MiuixSlider("左右留白", state.sideMargin.value, 12, 40, state::setSideMargin, Icons.Rounded.SpaceBar)
+        MiuixSlider("左右留白（4 格）", state.sideMargin.value, 12, 40, state::setSideMargin, Icons.Rounded.SpaceBar)
+        MiuixSlider("左右留白（5 格）", state.sideMargin5.value, 12, 40, state::setSideMargin5, Icons.Rounded.SpaceBar)
         MiuixSlider("离底部距离", state.bottomGap.value, 0, 28, state::setBottomGap, Icons.Rounded.VerticalAlignBottom)
         MiuixSlider("玻璃透明度", state.glassAlpha.value, 40, 100, state::setGlassAlpha, Icons.Rounded.Opacity)
     }

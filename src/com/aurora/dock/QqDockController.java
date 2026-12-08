@@ -3037,7 +3037,7 @@ final class QqDockController {
 
             float density = act.getResources().getDisplayMetrics().density;
             int count = h.tabs.size() >= 3 ? h.tabs.size() : FALLBACK_LABELS.length;
-            int edge = (int) (DockPrefs.sideMarginDp(act) * density);
+            int edge = (int) (DockPrefs.sideMarginDp(act, count) * density);
             int pill = (int) (DockPrefs.heightDp(act) * density);
             int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
             int gapPx = (int) (DockPrefs.bottomGapDp(act) * density);

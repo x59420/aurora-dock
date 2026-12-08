@@ -855,11 +855,43 @@ private fun GlassSurface(
                             with(density) { (blockH * 0.3f).toDp() }
                         )
                     )
-                    .background(Color(plusTint))
+                    .then(
+                        // 用户说的「中间的＋固定红色一块」：以前这里是一块死色板，跟旁边那排
+                        // 玻璃完全不是一个东西。现在同一套玻璃材质（同一个 backdrop、同样的
+                        // 模糊 / 折射 / 高光），只把「＋」本身染成宿主强调色。
+                        if (isBlurEnabled && !hideSurface) {
+                            Modifier.drawBackdrop(
+                                backdrop = backdrop,
+                                shape = {
+                                    androidx.compose.foundation.shape.RoundedCornerShape(
+                                        with(density) { (blockH * 0.3f).toDp() }
+                                    )
+                                },
+                                effects = {
+                                    padding = 40.dp.toPx()
+                                    vibrancy()
+                                    blur(4.dp.toPx(), 4.dp.toPx())
+                                    lens(
+                                        refractionHeight = 13.dp.toPx(),
+                                        refractionAmount = 11.dp.toPx()
+                                    )
+                                },
+                                onDrawSurface = {
+                                    drawRect(
+                                        Color(plusTint).copy(
+                                            alpha = (if (dark) 0.18f else 0.12f) * surfaceScale
+                                        )
+                                    )
+                                }
+                            )
+                        } else {
+                            Modifier.background(Color(plusTint).copy(alpha = 0.16f))
+                        }
+                    )
                     .clickable(onClick = onPlusClick),
                 contentAlignment = Alignment.Center
             ) {
-                Text("+", color = Color.White, fontSize = 26.sp, lineHeight = 26.sp)
+                Text("+", color = Color(plusTint), fontSize = 26.sp, lineHeight = 26.sp)
             }
         }
 

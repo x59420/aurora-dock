@@ -25,6 +25,7 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     override val height = mutableStateOf(DockPrefs.heightDp(ctx))
     override val tabWidth = mutableStateOf(DockPrefs.tabWidthDp(ctx))
     override val sideMargin = mutableStateOf(DockPrefs.sideMarginDp(ctx))
+    override val sideMargin5 = mutableStateOf(DockPrefs.sideMargin5Dp(ctx))
     override val bottomGap = mutableStateOf(DockPrefs.bottomGapDp(ctx))
 
     override fun setEnabled(value: Boolean) {
@@ -96,6 +97,10 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
         sideMargin.value = value; DockPrefs.setSideMarginDp(ctx, value); push()
     }
 
+    override fun setSideMargin5(value: Int) {
+        sideMargin5.value = value; DockPrefs.setSideMargin5Dp(ctx, value); push()
+    }
+
     override fun setBottomGap(value: Int) {
         bottomGap.value = value; DockPrefs.setBottomGapDp(ctx, value); push()
     }
@@ -115,6 +120,7 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
         height.value = DockPrefs.DEF_HEIGHT; DockPrefs.setHeightDp(ctx, DockPrefs.DEF_HEIGHT)
         tabWidth.value = DockPrefs.DEF_TAB_WIDTH; DockPrefs.setTabWidthDp(ctx, DockPrefs.DEF_TAB_WIDTH)
         sideMargin.value = DockPrefs.DEF_SIDE_MARGIN; DockPrefs.setSideMarginDp(ctx, DockPrefs.DEF_SIDE_MARGIN)
+        sideMargin5.value = DockPrefs.DEF_SIDE_MARGIN_5; DockPrefs.setSideMargin5Dp(ctx, DockPrefs.DEF_SIDE_MARGIN_5)
         bottomGap.value = DockPrefs.DEF_BOTTOM_GAP; DockPrefs.setBottomGapDp(ctx, DockPrefs.DEF_BOTTOM_GAP)
         push()
     }
@@ -129,6 +135,7 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
             height.value,
             tabWidth.value,
             sideMargin.value,
+            sideMargin5.value,
             bottomGap.value,
             bottomTransparent.value,
             videoTint.value,
