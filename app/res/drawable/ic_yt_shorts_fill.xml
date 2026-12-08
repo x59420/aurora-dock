@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aurora Dock 内置底栏图标：按官方底栏造型手绘的矢量（24 网格，描边 1.7 圆头圆角）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FF000000" android:fillType="evenOdd"
+        android:pathData="M9.2,2.6 L14.8,2.6 A3.6,3.6 0 0 1 18.4,6.2 L18.4,17.8 A3.6,3.6 0 0 1 14.8,21.4 L9.2,21.4 A3.6,3.6 0 0 1 5.6,17.8 L5.6,6.2 A3.6,3.6 0 0 1 9.2,2.6 Z M10.6,8.6 L16.2,12.0 L10.6,15.4 Z"/>
+</vector>

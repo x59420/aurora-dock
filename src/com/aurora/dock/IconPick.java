@@ -103,8 +103,11 @@ final class IconPick {
             fill = NativeAssets.icon(pkg, index, count, density, true);
             // 内置矢量里也有多色的（小红书中间那颗「红底白加号」）：留着原色，
             // 一着色就压成单色剪影，看着就是「一块实心色块」。
-            Bitmap probe = fill != null ? fill : line;
-            keep = NativeIcons.looksPhotographic(probe);
+            // 0.1.33：只按**选中态**那一份判断要不要保留原色。
+            // 官方那几套（QQ 蓝底白图 / 淘宝橙色 / 小红书红）本身就是彩色的，
+            // 而线框版是单色，必须交给渲染层 tint —— 以前一个布尔同时管两份，
+            // 结果线框在深色玻璃上永远是黑的（看着就是「没图标」）。
+            keep = NativeAssets.brandColored(fill);
         }
         // ② 没有内置资源的宿主（淘宝 / 拼多多 / 得物）：从它自己的底栏取那一格。
         //    取形会把 StateListDrawable 的「未选中 / 选中」两态都解析出来，等于直接拿到

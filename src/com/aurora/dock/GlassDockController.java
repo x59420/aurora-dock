@@ -156,6 +156,14 @@ final class GlassDockController {
         int iconLoggedSig = Integer.MIN_VALUE;
         /** 最少显示到什么时候：页面判据自激时不许「出一下就没了」（拼多多领券页那种闪）。 */
         long showGuardUntil;
+        /**
+         * 底栏几何判据连续失败了几轮。
+         *
+         * 换页动画 / 底栏重建的那一两百毫秒里，底栏会被挪走、getHeight() 会变 0，
+         * 以前当轮就判「底栏不在了」把 Dock 收掉 —— 拼多多「点我领券」一直在闪，
+         * 有一半就是这条。现在连续 4 轮（≈800ms）都失败才算数。
+         */
+        int geoBadStreak;
         /** 抗抖动锁：这段时间内显隐直接按 flapLockShow 走，不再跟着判据来回切。 */
         long flapLockUntil;
         boolean flapLockShow;
@@ -2397,6 +2405,13 @@ final class GlassDockController {
     private static boolean hostShowsDock(Activity act, Holder h) {
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (!barGeometryOk(act, h)) {
+            // 0.1.33：几何判据失败不再当轮就收。
+            // 宿主换 tab / 换页动画里底栏会短暂被挪走、高度变 0（日志里那串
+            // 「Dock 收起（底栏没有尺寸）」→「恢复显示」就是它），用户看到的就是闪。
+            // 连续 4 轮（≈800ms）都失败才认；期间保持当前状态，不收也不重摆。
+            if (h.holdUntil != 0L && SystemClock.uptimeMillis() < h.holdUntil) return true;
+            if (++h.geoBadStreak < 4) return isVisible(h);
+            h.geoBadStreak = 0;
             // 抖动锁只保护「底栏可见性 / 位置」这一类硬件判据。
             //
             // 以前它放在最前面，等于把下面所有页面判据一起按住 —— 用户报的
@@ -2405,6 +2420,7 @@ final class GlassDockController {
             // 页面级的硬判据（进别人主页 / 点分享 / 打开底部弹层）绝不能被锁盖掉。
             return h.holdUntil != 0L && SystemClock.uptimeMillis() < h.holdUntil;
         }
+        h.geoBadStreak = 0;
         if (decor == null) return true;
 
         // ⓪-1 弹层记账在通用宿主上不可靠：这些 App 的弹层经常直接 removeView、
@@ -2457,7 +2473,7 @@ final class GlassDockController {
         //
         //    这条只认「盖上来的是整屏层（宽过半、高过七成）」，所以 Instagram 的搜索页、
         //    Play / X 的搜索框这些带着底栏的页面不会误判 —— 它们的底栏还在最上面。
-        if (barCoveredByFullPage(decor, h)) {
+        if (Hosts.coversBarHides(act.getPackageName()) && barCoveredByFullPage(decor, h)) {
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
             return false;
@@ -4350,6 +4366,13 @@ final class GlassDockController {
                 // 那是「Dock 背后的画面变成一块死色」的另一半原因。
                 wipeBand(root0, h, expanded);
             }
+            // forceBandClear 的宿主（小红书 / 闲鱼 / 快手）：底栏自己那一层 /
+            // 包着它的容器本身带底色时，上面的清扫都会跳过（那是「底栏」，不是装饰层），
+            // 于是玻璃背后永远铺着一条原生色带 —— 用户报的「底色怎么又全部出现了」。
+            if (Hosts.forceBandClear(pkgOfView(bar))) {
+                clearBarSelfBg(h, band, sw, sh);
+                if (root0 instanceof ViewGroup) clearBottomBandBgs((ViewGroup) root0, h, band, sw, sh);
+            }
             // 每 2 秒在整棵树上找一遍模糊 / 遮罩类层：频道页换页会换实例，
             // 装上时抓到的那个已经不是画面上那一个了，只扫底栏往上三层够不着。
             if (++h.bandSweeps % 5 == 0 && root0 instanceof ViewGroup) {
@@ -4370,6 +4393,93 @@ final class GlassDockController {
      * 这一条只摘背景 drawable：绝不改 alpha、绝不动子 View。就算认错一层，最多是那一层
      * 后面露出页面内容 —— 不会像 0.1.8 那样一口气把内容整块压没。
      */
+    /**
+     * forceBandClear 宿主（小红书 / 闲鱼 / 快手）最后一道：全树扫「贴着屏幕最底、
+     * 整宽、高度不超过底栏 2.6 倍」的层，只要它自己带背景（background / foreground）
+     * 就摘掉。
+     *
+     * 这几家的底色来源很野：有的画在底栏自己身上、有的画在包着它的容器上、
+     * 有的挂在分页容器里、还有的是「底栏 + 系统导航栏」合起来的一整块。
+     * 逐层猜写法永远漏，只认几何 —— 贴底 + 整宽 + 不高，这三条同时成立的不可能是内容区。
+     * 只摘背景 drawable，不动 alpha、不动子 View，认错最多是少一条底色，不会把内容压没。
+     */
+    private static void clearBottomBandBgs(ViewGroup root, Holder h, Rect band, int sw, int sh) {
+        if (root == null || h == null || band == null) return;
+        if (sw <= 0 || sh <= 0 || band.height() <= 0) return;
+        int maxH = (int) Math.max(band.height() * 2.6f, dp(root, 110f));
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add(root);
+        int budget = 900, cleared = 0;
+        while (!q.isEmpty() && budget-- > 0 && cleared < 12) {
+            View v = q.poll();
+            if (v == null || v == h.shield) continue;
+            try {
+                if (h.layer != null && v == h.layer.view()) continue;
+            } catch (Throwable ignored) {
+            }
+            if (v instanceof android.view.SurfaceView
+                    || v instanceof android.view.TextureView) continue;
+            try {
+                if (v.getVisibility() != View.VISIBLE) continue;
+                Rect r = windowRect(v);
+                boolean wide = r.width() >= sw * 0.85f;
+                boolean low = r.top >= sh * 0.62f && r.bottom >= sh * 0.9f;
+                boolean flat = r.height() > 0 && r.height() <= maxH;
+                if (wide && low && flat
+                        && (v.getBackground() != null || v.getForeground() != null)
+                        && !SelfMask.backgroundCleared(v)
+                        && SelfMask.effectiveAlpha(v) > 0.02f) {
+                    String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
+                    boolean content = cn.contains("recycler") || cn.contains("pager")
+                            || cn.contains("web") || cn.contains("video")
+                            || cn.contains("player") || cn.contains("list");
+                    if (!content) {
+                        maskBgOnly(v, h, "底部整宽底色 " + v.getClass().getSimpleName()
+                                + " " + r.width() + "x" + r.height());
+                        cleared++;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+    }
+
+    /**
+     * 底栏自己那一层、以及包着它的容器上带的底色，一起摘掉（只摘背景，不动 alpha、不动子 View）。
+     *
+     * 小红书 / 闲鱼 / 快手的底栏底色经常不是「旁边某一层」画的，而是底栏自己
+     * setBackground 出来的，或者是它外面那层容器画的。普通清扫会跳过底栏本身，
+     * 于是怎么扫都扫不掉。这里只认「贴底、整宽、高不过底栏的 2.6 倍」的几何，
+     * 认错最多是摘掉一条不该有的背景，绝不会碰到列表 / 视频。
+     */
+    private static void clearBarSelfBg(Holder h, Rect band, int sw, int sh) {
+        if (h == null || h.bar == null || band == null) return;
+        if (sw <= 0 || band.height() <= 0) return;
+        int maxH = (int) Math.max(band.height() * 2.6f, dp(h.bar, 110f));
+        View cur = h.bar;
+        for (int depth = 0; depth < 4 && cur != null; depth++) {
+            try {
+                Rect r = windowRect(cur);
+                boolean wide = r.width() >= sw * 0.6f;
+                boolean low = r.bottom >= sh * 0.75f;
+                boolean flat = r.height() > 0 && r.height() <= maxH;
+                if (wide && low && flat
+                        && (cur.getBackground() != null || cur.getForeground() != null)
+                        && !SelfMask.backgroundCleared(cur)) {
+                    maskBgOnly(cur, h, "底栏自身底色 " + cur.getClass().getSimpleName()
+                            + " " + r.width() + "x" + r.height());
+                }
+            } catch (Throwable ignored) {
+            }
+            ViewParent p = cur.getParent();
+            cur = (p instanceof View) ? (View) p : null;
+        }
+    }
+
     private static void clearBandBgsUnder(ViewGroup root, ViewGroup bar, Holder h,
                                           Rect band, int sw, int sh) {
         if (root == null || bar == null || band == null) return;

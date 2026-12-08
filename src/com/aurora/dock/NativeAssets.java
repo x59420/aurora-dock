@@ -89,20 +89,20 @@ final class NativeAssets {
      */
     private static final Set QQ = new Set(
             new int[]{
-                    R.drawable.ic_qq_conversation_normal,
-                    R.drawable.ic_hash_line,
-                    R.drawable.ic_qq_contact_normal,
-                    R.drawable.ic_qq_now_normal,
+                    R.drawable.ic_qq_message_line,
+                    R.drawable.ic_qq_channel_line,
+                    R.drawable.ic_qq_contact_line,
+                    R.drawable.ic_qq_activity_line,
             },
             new int[]{
-                    // QQ 官方那两套（normal / selected）**形状是同一个，只是换颜色**，
-                    // 所以这里两套共用同一份矢量：选中态由渲染层用宿主强调色着色，
-                    // 跟官方一致。以前拿 selected 那张去「实心化」，圆环中间会被灌满，
-                    // 显示出来就是一个实心白饼（用户报的「实心图标填满」）。
-                    R.drawable.ic_qq_conversation_normal,
-                    R.drawable.ic_hash_fill,
-                    R.drawable.ic_qq_contact_normal,
-                    R.drawable.ic_qq_now_normal,
+                    // 选中态是官方那一套「蓝底 + 白色图案」，不是把线框灌实心：
+                    // 0.1.33 起两套都用官方 APK 里 Lottie 的原始路径（用户提供），
+                    // 线框只取描边、选中取填充+描边，各自成形状。颜色交给渲染层：
+                    // 官方这一套本身是彩色的（#0099FF / 白），所以图标保留原色。
+                    R.drawable.ic_qq_message_fill,
+                    R.drawable.ic_qq_channel_fill,
+                    R.drawable.ic_qq_contact_fill,
+                    R.drawable.ic_qq_activity_fill,
             });
 
     /**
@@ -125,38 +125,46 @@ final class NativeAssets {
                     R.drawable.ic_xhs_me_selected,
             });
 
-    /** YouTube：首页 / Shorts / ＋ / 订阅 / 我的。 */
+    /**
+     * YouTube：首页 / Shorts / ＋ / 订阅 / 资料库。
+     * 官方包里这几颗是 Compose 矢量、资源名混淆后对不上，按官方底栏造型手绘
+     * （线框 1.7 描边 / 实心带镂空细节，两套各自成形状 —— 不会再出现「实心填成一整块」）。
+     */
     private static final Set YT = new Set(
             new int[]{
-                    R.drawable.ic_home_line,
-                    R.drawable.ic_shorts_line,
-                    R.drawable.ic_plus_line,
-                    R.drawable.ic_subs_line,
-                    R.drawable.ic_person_line,
+                    R.drawable.ic_yt_home_line,
+                    R.drawable.ic_yt_shorts_line,
+                    R.drawable.ic_yt_plus_line,
+                    R.drawable.ic_yt_subs_line,
+                    R.drawable.ic_yt_lib_line,
             },
             new int[]{
-                    R.drawable.ic_home_fill,
-                    R.drawable.ic_shorts_fill,
-                    R.drawable.ic_plus_fill,
-                    R.drawable.ic_subs_fill,
-                    R.drawable.ic_person_fill,
+                    R.drawable.ic_yt_home_fill,
+                    R.drawable.ic_yt_shorts_fill,
+                    R.drawable.ic_yt_plus_fill,
+                    R.drawable.ic_yt_subs_fill,
+                    R.drawable.ic_yt_lib_fill,
             });
 
-    /** 淘宝：首页 / 视频 / 消息 / 购物车 / 我的淘宝。 */
+    /**
+     * 淘宝：首页 / 视频 / 消息 / 购物车 / 我的淘宝。
+     * 0.1.33 起用用户从官方 APK 底栏导出的**真矢量**（1184~2128 的官方 viewport），
+     * 未点击是官方线框、点击是官方橙色（首页那颗是「淘」字圆标）。
+     */
     private static final Set TB = new Set(
             new int[]{
-                    R.drawable.ic_home_line,
-                    R.drawable.ic_play_line,
-                    R.drawable.ic_chat_dots_line,
-                    R.drawable.ic_cart_line,
-                    R.drawable.ic_smile_line,
+                    R.drawable.ic_tb_home_line,
+                    R.drawable.ic_tb_video_line,
+                    R.drawable.ic_tb_message_line,
+                    R.drawable.ic_tb_cart_line,
+                    R.drawable.ic_tb_mine_line,
             },
             new int[]{
-                    R.drawable.ic_home_fill,
-                    R.drawable.ic_play_fill,
-                    R.drawable.ic_chat_dots_fill,
-                    R.drawable.ic_cart_fill,
-                    R.drawable.ic_smile_fill,
+                    R.drawable.ic_tb_home_fill,
+                    R.drawable.ic_tb_video_fill,
+                    R.drawable.ic_tb_message_fill,
+                    R.drawable.ic_tb_cart_fill,
+                    R.drawable.ic_tb_mine_fill,
             });
 
     /**
@@ -181,23 +189,51 @@ final class NativeAssets {
             });
 
     /**
-     * 得物：得物 / 购买（购物袋）/ 探索（星球）/ 我（幽灵）。
-     * 第一格是官方包里那颗字标（res/l/fv），其余三颗包里只有动态皮肤位图、
-     * 没有可对应的静态资源，按底栏实拍重绘成同一套规范（线框 / 实心两条独立路径）。
+     * 得物：得物（字标）/ 购买（购物袋）/ 探索（星球）/ 我（幽灵）。
+     * 第一格是官方包里那颗字标；其余三颗按官方底栏造型手绘，实心版内部细节挖空，
+     * 不会糊成一块色块（用户报的「实心图标直接填满」）。
      */
     private static final Set DW = new Set(
             new int[]{
                     R.drawable.ic_dew_logo_line,
-                    R.drawable.ic_bag_line,
-                    R.drawable.ic_planet_line,
-                    R.drawable.ic_ghost_line,
+                    R.drawable.ic_dw_bag_line,
+                    R.drawable.ic_dw_planet_line,
+                    R.drawable.ic_dw_ghost_line,
             },
             new int[]{
                     R.drawable.ic_dew_logo_line,
-                    R.drawable.ic_bag_fill,
-                    R.drawable.ic_planet_fill,
-                    R.drawable.ic_ghost_fill,
+                    R.drawable.ic_dw_bag_fill,
+                    R.drawable.ic_dw_planet_fill,
+                    R.drawable.ic_dw_ghost_fill,
             });
+
+    /**
+     * 这一格「选中态」的图标本身是不是彩色的（官方那套蓝底白图 / 橙色字标）。
+     *
+     * 是彩色的就保留原色（tint 会把蓝底白图压成一块纯色，用户报的「实心图标填满」就是这么来的）；
+     * 单色（黑）的那套照常由渲染层着色，深浅模式才跟得上。
+     */
+    static boolean brandColored(Bitmap b) {
+        if (b == null || b.isRecycled()) return false;
+        try {
+            int w = b.getWidth(), h = b.getHeight();
+            int stepX = Math.max(1, w / 48), stepY = Math.max(1, h / 48);
+            int total = 0, chroma = 0;
+            float[] hsv = new float[3];
+            for (int y = 0; y < h; y += stepY) {
+                for (int x = 0; x < w; x += stepX) {
+                    int c = b.getPixel(x, y);
+                    if (android.graphics.Color.alpha(c) < 40) continue;
+                    total++;
+                    android.graphics.Color.colorToHSV(c, hsv);
+                    if (hsv[1] > 0.35f && hsv[2] > 0.15f) chroma++;
+                }
+            }
+            return total > 0 && chroma * 100 / total >= 3;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 
     /** 这个宿主有没有内建的原生图标资源。 */
     static boolean has(String pkg) {

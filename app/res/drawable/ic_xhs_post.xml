@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Aurora Dock 内置底栏图标：形状取自官方安装包资源（矢量重建，非截图抠图）。 -->
+<!-- Aurora Dock 内置底栏图标：按官方底栏造型手绘的矢量（24 网格，描边 1.7 圆头圆角）。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#FF000000"
-        android:fillType="evenOdd"
-        android:pathData="M1.97,5.35 L1.00,7.04 L1.00,16.96 L2.45,19.13 L4.38,20.10 L19.62,20.10 L22.27,18.41 L23.00,16.96 L23.00,7.04 L21.55,4.87 L19.62,3.90 L4.38,3.90 Z M11.88,7.77 L12.60,7.77 L13.09,8.25 L13.09,11.15 L15.99,11.15 L16.47,11.64 L16.47,12.36 L15.99,12.85 L13.09,12.85 L13.09,15.75 L12.60,16.23 L11.88,16.23 L11.40,15.75 L11.40,12.85 L8.49,12.85 L8.01,12.36 L8.01,11.64 L8.49,11.15 L11.40,11.15 L11.40,8.25 Z" />
+    <path android:fillColor="#FF2442" android:pathData="M12,2.6 A9.4,9.4 0 1 1 12,21.4 A9.4,9.4 0 1 1 12,2.6 Z"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round"
+        android:fillColor="@android:color/transparent" android:pathData="M12,7.6 L12,16.4 M7.6,12 L16.4,12"/>
 </vector>

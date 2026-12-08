@@ -117,6 +117,18 @@ final class Hosts {
     }
 
     /**
+     * 「底栏被一整页盖住」这条判据对它是误报（拼多多）。
+     *
+     * 拼多多切 tab / 开「点我领券」时，整页内容会铺到底栏上方（SwipeLayerParent 那种
+     * 透明整屏容器、领券页顶上还有一块自动播放的预览视频），五个采样点能摸到四个「整页」，
+     * 判据连续两轮成立就把 Dock 收掉，几百毫秒后又自愈放回 —— 用户看到的就是
+     * 「点我领券一直闪」。这家真正的二级页都是新的 Activity，交给 onPageStarted 就够。
+     */
+    static boolean coversBarHides(String pkg) {
+        return !PDD.equals(pkg);
+    }
+
+    /**
      * 「原生底栏被宿主隐藏」这条判据对它是误报，不能拿它收 Dock。
      *
      * 拼多多切 tab 时会把 PddTabView 自己 setVisibility 一下（换页动画 / 重建），

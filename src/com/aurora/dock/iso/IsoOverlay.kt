@@ -775,7 +775,8 @@ private fun GlassSurface(
                             } else {
                                 icons.getOrNull(index)
                             }
-                            val keepNativeColor = keepColors.getOrNull(index) == true
+                            // 只有「实心 / 选中」那一份可能是官方彩色图标；线框版一律由渲染层着色。
+                            val keepNativeColor = showFill && keepColors.getOrNull(index) == true
                             // 原生微信 / QQ 的底栏是「选中一颗亮色，其余是浅色/深色的字和图标」。
                             // 只给当前高亮那一颗上 accent（拖动时就是手指那一颗），
                             // 未选中的跟随玻璃自己的内容色（浅色/深色）。
