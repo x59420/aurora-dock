@@ -1446,9 +1446,6 @@ final class GlassDockController {
                             public void run() {
                                 try {
                                     if (!h.live) return;
-                                    if (act2.isAttachedToWindow() && !act2.isShown()) {
-                                        // 面板已经拉起来了，不用再补点
-                                    }
                                     // 400ms 还没起来（没弹层、没换页）：按坐标再点一次底栏中间那一格。
                                     if (h.popups == 0) {
                                         List<View> fresh = freshTabs(h);
@@ -2559,7 +2556,9 @@ final class GlassDockController {
             // 只在「多多视频」那一格用这条判据。领券页 / 聊天 / 个人中心也有大块自动播放视频，
             // 照旧判就会是「收起 → 2 秒后自愈放回 → 再收起」，用户看到的就是一直在闪。
             int videoTab = Hosts.videoTabIndex(act.getPackageName());
-            boolean onVideoTab = videoTab < 0 || h.shownSelected < 0 || h.shownSelected == videoTab;
+            // 选中格读不出来（-1）时按「不在视频页」处理：宁可这一帧不收起，
+            // 也不许进入「收起 → 放回 → 再收起」的循环 —— 那就是用户看到的闪。
+            boolean onVideoTab = videoTab < 0 || h.shownSelected == videoTab;
             if (!onVideoTab) {
                 h.videoHits = 0;
                 h.videoHoldUntil = 0L;
