@@ -8607,6 +8607,25 @@ final class GlassDockController {
         final boolean parentMasked = parent != null && SelfMask.masked(parent);
         if (wasMasked) SelfMask.restore(target);
         if (parentMasked) SelfMask.restore(parent);
+        // 0.1.37：现在「＋」是「图 + 容器 + 阴影」一串连着压的（见 maskCenterAction），
+        // 只还原两层的话外圈那几层还是 alpha=0，宿主的命中检测照样跳过去。
+        // 往上把这一串里被我们压过的都临时还原，点完再一起压回去。
+        final java.util.List<View> chainRestored = new java.util.ArrayList<View>();
+        try {
+            View cur = parent != null ? parent : target;
+            for (int up = 0; up < 4; up++) {
+                ViewParent pp = cur.getParent();
+                if (!(pp instanceof View)) break;
+                View anc = (View) pp;
+                if (anc == h.bar || inside(h.bar, anc)) break;
+                if (SelfMask.masked(anc)) {
+                    SelfMask.restore(anc);
+                    chainRestored.add(anc);
+                }
+                cur = anc;
+            }
+        } catch (Throwable ignored) {
+        }
         boolean hit = false;
         try {
             hit = h.bar != null && tapDeepestAt(h.bar, target);
@@ -8623,6 +8642,9 @@ final class GlassDockController {
                     if (wasMasked && target.isAttachedToWindow()) SelfMask.mask(target);
                     if (parentMasked && parent != null && parent.isAttachedToWindow()) {
                         SelfMask.mask(parent);
+                    }
+                    for (View anc : chainRestored) {
+                        if (anc != null && anc.isAttachedToWindow()) SelfMask.mask(anc);
                     }
                 } catch (Throwable ignored) {
                 }
