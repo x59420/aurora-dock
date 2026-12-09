@@ -1192,6 +1192,13 @@ final class GlassDockController {
         }
         // 我们改过的窗口底色不留在宿主页面上，收起来就还它原样。
         restoreNavBar(act, h);
+        // 让位宿主（内容已经铺到底栏下面）在玻璃收起时要把底栏 alpha 还回去，
+        // 否则二级页 / 弹层底下一片空。下次玻璃出来时 maskBandLayers 会再压一次。
+        // 只对让位宿主做：普通宿主的底栏显隐仍然完全跟随宿主自己的判据。
+        try {
+            if (h.contentPulled && h.bar != null) SelfMask.restore(h.bar);
+        } catch (Throwable ignored) {
+        }
     }
 
     private static boolean isVisible(Holder h) {
@@ -1390,7 +1397,36 @@ final class GlassDockController {
                     boolean plusSlotHit = nativeIndex == h.plusNativeIndex
                             || (Hosts.inlinePlus(hp) && nativeIndex == 2);
                     if (h.centerAction != null && plusSlotHit) {
-                        tapMaskedCenter(h);
+                        // 0.1.40：以前这里只点「认到的那颗」（日志里的 AppCompatImageView 65x65）。
+                        // 那颗在很多版本上只是＋的**装饰图**，真正的发布逻辑挂在底栏自己那条
+                        // 触摸链上（小红书就是 TabBarView 自绘 + 自己接手指），点图什么都不会发生
+                        // —— 用户看到的正是「点＋没触发原生发帖」。
+                        // 现在先按原生那条路点中间那一格，没反应再退回点被压掉的那颗。
+                        int mid = (nativeIndex >= 0 && list != null && nativeIndex < list.size())
+                                ? nativeIndex
+                                : (list == null || list.isEmpty() ? -1 : list.size() / 2);
+                        if (mid >= 0 && list != null && mid < list.size()) {
+                            h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
+                            h.pageSwapHits = 0;
+                            tapTabRobust(h, list.get(mid), mid, 0);
+                        }
+                        MAIN.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    if (!h.live || h.popups > 0) return;
+                                    // 页面真换了说明原生那条路走通了，别再补一下把它点掉。
+                                    if (h.pageSwapHits > 0) return;
+                                    if (tapMaskedCenter(h)) return;
+                                    // 两条路都没人接（宿主把点击挂在自己的自绘区域上）：
+                                    // 最后按比例直接往底栏中间送一次按下 / 抬起。
+                                    List<View> fresh = freshTabs(h);
+                                    int n = fresh == null ? 0 : fresh.size();
+                                    if (n >= 3 && h.bar != null) tapRatio(h.bar, n / 2, n);
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        }, 420L);
                         return;
                     }
                     if (list != null && nativeIndex >= 0 && nativeIndex < list.size()) {
@@ -4603,6 +4639,24 @@ final class GlassDockController {
                 // 那是「Dock 背后的画面变成一块死色」的另一半原因。
                 wipeBand(root0, h, expanded);
             }
+            // 0.1.40：和底栏「同一个矩形」的那一层。
+            //
+            // 用户的四条报错（小红书 / 阿里云盘 / 贴吧 …）在日志里是同一个形状：
+            //   Dock:底栏带层 View 1280x211@2561,2772 bg=ColorDrawable 原始alpha=1.0
+            //   Dock:底栏带层 View 1280x163@2524,2687 bg=ColorDrawable 原始alpha=1.0
+            // 尺寸、位置跟底栏一模一样，但它不是底栏、也不是底栏的父子 —— 它是兄弟节点，
+            // 专门用来画那条底色的。逐层猜「谁画的」永远会漏，直接按「和底栏重合」认。
+            if (root0 instanceof ViewGroup) {
+                maskBarTwins((ViewGroup) root0, bar, h, sw);
+            }
+            // 让位（内容铺到底栏下面）之后 wipeBand 整段是跳过的 —— 那一带已经是页面内容，
+            // 不能整条压。但底栏自己那层还画着不透明底色，压在上面就是「还有一层底色」。
+            // 这里只压底栏自身，内容在它下面一层，动不到。
+            if (h.contentPulled && h.bar != null && isVisible(h) && !SelfMask.masked(h.bar)
+                    && band.height() > 0 && band.height() <= Math.max(sh * 0.32f, dp(h.bar, 180f))
+                    && !scrollable(h.bar) && !hasVideoSurface(h.bar, 2)) {
+                SelfMask.mask(h.bar);
+            }
             // forceBandClear 的宿主（小红书 / 闲鱼 / 快手）：底栏自己那一层 /
             // 包着它的容器本身带底色时，上面的清扫都会跳过（那是「底栏」，不是装饰层），
             // 于是玻璃背后永远铺着一条原生色带 —— 用户报的「底色怎么又全部出现了」。
@@ -5111,11 +5165,11 @@ final class GlassDockController {
                     Rect pr = windowRect(parent);
                     if (pr.width() <= 0 || pr.height() <= 0) break;
                     int maxW = Math.min((int) (sw * 0.5f),
-                            (int) (Math.max(ar.width(), dp(parent, 56f)) * 2.4f));
-                    int maxH = Math.min((int) (band.height() * 1.6f),
-                            (int) (Math.max(ar.height(), dp(parent, 56f)) * 2.4f));
+                            (int) (Math.max(ar.width(), dp(parent, 56f)) * 2.8f));
+                    int maxH = Math.min((int) (band.height() * 2.2f),
+                            (int) (Math.max(ar.height(), dp(parent, 56f)) * 2.8f));
                     boolean tight = pr.width() <= maxW && pr.height() <= maxH
-                            && Math.abs(pr.centerX() - ar.centerX()) <= dp(parent, 10);
+                            && Math.abs(pr.centerX() - ar.centerX()) <= dp(parent, 14);
                     if (!tight) break;
                     if (looksLikeContentWidget(parent) || hasVideoSurface(parent, 2)) break;
                     if (SelfMask.effectiveAlpha(parent) > 0.02f && !SelfMask.masked(parent)) {
@@ -5128,8 +5182,67 @@ final class GlassDockController {
                 }
             } catch (Throwable ignored) {
             }
+            // 0.1.40：贴吧报了两轮「原生那一块＋还在」。它的＋不是一个节点，而是
+            // 「自绘块 + 外面套着的底板 + 阴影」一串，认到的那颗 TbImage 只是里面那张图，
+            // 外面那块底板既没被 tight 判据收进来（比图大得多），也不是底栏的格子。
+            // 这里按几何再扫一遍：屏幕中线附近、落在底栏这一带（允许凸出一格）、
+            // 四四方方、带底色或自绘的块 —— 一律压掉。只对「中间那格是＋」的宿主跑。
+            maskCenterBlock(bar, h, band, sw, sh);
         } catch (Throwable t) {
             Glass.warnOnce("dock-center", "Dock:中间按钮处理出错 " + t);
+        }
+    }
+
+    /**
+     * 底栏中间那块「底板」的几何清扫（贴吧 / 小红书的原生＋外壳）。
+     */
+    private static void maskCenterBlock(ViewGroup bar, Holder h, Rect band, int sw, int sh) {
+        if (bar == null || h == null || band == null || sw <= 0) return;
+        if (!h.centerPlusSlot) return;
+        View root = bar.getRootView();
+        if (!(root instanceof ViewGroup)) return;
+        int cx = sw / 2;
+        int tolX = (int) dp(bar, 26f);
+        int top = band.top - (int) (band.height() * 1.4f);
+        int bottom = Math.min(sh, band.bottom + dp(bar, 10f));
+        int minSide = (int) dp(bar, 40f);
+        int maxSide = (int) dp(bar, 170f);
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        q.add(root);
+        int budget = 900, hits = 0;
+        while (!q.isEmpty() && budget-- > 0 && hits < 6) {
+            View v = q.poll();
+            if (v == null || v == root || v == bar) continue;
+            if (v == h.shield) continue;
+            try {
+                if (h.layer != null && v == h.layer.view()) continue;
+            } catch (Throwable ignored) {
+            }
+            if (v instanceof android.view.SurfaceView
+                    || v instanceof android.view.TextureView) continue;
+            if (v.getVisibility() != View.VISIBLE) continue;
+            if (SelfMask.masked(v) || SelfMask.effectiveAlpha(v) <= 0.02f) continue;
+            if (scrollable(v) || looksLikeContentWidget(v)) continue;
+            if (v instanceof android.widget.TextView || v instanceof android.widget.EditText) continue;
+            if (hasVideoSurface(v, 1)) continue;
+            Rect r = windowRect(v);
+            boolean squarish = r.width() >= minSide && r.height() >= minSide
+                    && r.width() <= maxSide && r.height() <= maxSide
+                    && Math.abs(r.width() - r.height()) <= Math.max(r.width(), r.height()) * 0.55f;
+            boolean centered = Math.abs(r.centerX() - cx) <= tolX
+                    && r.top >= top && r.bottom <= bottom;
+            if (squarish && centered) {
+                SelfMask.mask(v);
+                hits++;
+                Glass.log("Dock:中间那块底板已去掉 " + v.getClass().getSimpleName()
+                        + " " + r.width() + "x" + r.height());
+            }
+            if (v instanceof ViewGroup) {
+                Rect vr = windowRect(v);
+                if (vr.height() > 0 && vr.bottom < top) continue;
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
         }
     }
 
@@ -6254,6 +6367,59 @@ final class GlassDockController {
             }
         } catch (Throwable t) {
             Glass.warnOnce("dock-wipe", "底栏整条压暗出错 " + t);
+        }
+    }
+
+    /**
+     * 和底栏「同一个矩形」的兄弟层 —— 那条去不掉的底色绝大多数就在这一层上。
+     *
+     * 判据只有几何：跟底栏的左右几乎同宽、上下沿差不了几个 dp、不是底栏本身、
+     * 不是底栏的父子、不是滚动内容、不是视频。认错最多是少一条底色，伤不到内容。
+     *
+     * 摘掉背景之后宿主如果每帧刷回来，SelfMask 会把它改压 alpha（不闪），所以
+     * 小红书 / 拼多多那两种"一边刷一边闪"的循环也一起收掉了。
+     */
+    private static void maskBarTwins(ViewGroup root, ViewGroup bar, Holder h, int sw) {
+        if (root == null || bar == null || h == null) return;
+        Rect br = windowRect(bar);
+        if (br.width() <= 0 || br.height() <= 0) return;
+        int tolW = (int) (sw * 0.06f);
+        int tolH = (int) dp(bar, 14f);
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        q.add(root);
+        int budget = 1200;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null || v == root || v == bar) continue;
+            if (v == h.shield) continue;
+            try {
+                if (h.layer != null && v == h.layer.view()) continue;
+            } catch (Throwable ignored) {
+            }
+            if (v instanceof android.view.SurfaceView
+                    || v instanceof android.view.TextureView) continue;
+            if (v.getVisibility() != View.VISIBLE) continue;
+            if (v.getBackground() == null && v.getForeground() == null) continue;
+            if (SelfMask.backgroundCleared(v)) continue;
+            if (SelfMask.masked(v)) continue;
+            if (scrollable(v) || hasVideoSurface(v, 2)) continue;
+            boolean rel = inside(v, bar) || inside(bar, v);
+            Rect r = windowRect(v);
+            boolean same = !rel
+                    && r.width() > 0 && r.height() > 0
+                    && Math.abs(r.width() - br.width()) <= tolW
+                    && Math.abs(r.top - br.top) <= tolH
+                    && Math.abs(r.bottom - br.bottom) <= tolH;
+            if (same) {
+                maskBgOnly(v, h, "底栏同框底层 " + v.getClass().getSimpleName()
+                        + " " + r.width() + "x" + r.height());
+            }
+            if (v instanceof ViewGroup) {
+                Rect vr = windowRect(v);
+                if (vr.height() > 0 && vr.bottom <= br.top - tolH) continue;
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
         }
     }
 

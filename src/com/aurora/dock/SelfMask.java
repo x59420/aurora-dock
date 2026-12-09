@@ -37,6 +37,30 @@ final class SelfMask {
      */
     private static final WeakHashMap<View, Boolean> GIVE_UP = new WeakHashMap<View, Boolean>();
 
+    /**
+     * 被我们「整条压成透明」的层（宿主每帧刷回底色的那些）。
+     *
+     * 这些层不走摘背景那条路，改压 alpha，所以每轮要看一眼有没有被宿主改回来。
+     */
+    private static final WeakHashMap<View, Boolean> ALPHA_KILLED = new WeakHashMap<View, Boolean>();
+
+    /** 这层看起来是「整宽的一条」（底栏 / 色带 / 细线），压 alpha 不会带走内容。 */
+    private static boolean looksLikeStrip(View v) {
+        try {
+            if (v == null) return false;
+            View root = v.getRootView();
+            int sw = root == null ? 0 : root.getWidth();
+            int sh = root == null ? 0 : root.getHeight();
+            int w = v.getWidth();
+            int h = v.getHeight();
+            if (sw <= 0 || sh <= 0 || w <= 0 || h <= 0) return false;
+            return w >= sw * 0.55f && h <= sh * 0.25f;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+
     private SelfMask() {
     }
 
@@ -74,6 +98,19 @@ final class SelfMask {
      * 用户看到的就是「底栏没有透明」。轮询里每轮补一刀，代价只有几次 getBackground。
      */
     static void reclearBackgrounds() {
+        // 先看「已经压成透明」的那几层有没有被宿主改回来（有的宿主换页时会 setAlpha(1)）。
+        synchronized (ALPHA_KILLED) {
+            for (View v : new java.util.ArrayList<View>(ALPHA_KILLED.keySet())) {
+                try {
+                    if (!v.isAttachedToWindow()) {
+                        ALPHA_KILLED.remove(v);
+                        continue;
+                    }
+                    if (v.getAlpha() > 0.02f) v.setAlpha(0f);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
         synchronized (ORIGINAL_BG) {
             long now = android.os.SystemClock.uptimeMillis();
             java.util.List<View> quit = null;
@@ -115,9 +152,23 @@ final class SelfMask {
                     ORIGINAL_BG.remove(v);
                     ORIGINAL_FG.remove(v);
                     REHITS.remove(v);
-                    synchronized (GIVE_UP) { GIVE_UP.put(v, Boolean.TRUE); }
-                    Glass.log("SelfMask:这一层每帧刷回底色，这一页不再摘（避免页面一直闪）"
-                            + "（" + v.getClass().getSimpleName() + "）");
+                    // 0.1.40：以前这里是「认输」—— 这一层从此再也不摘，底色就留在屏幕上
+                    // （小红书「底部还有一层底色」、拼多多「领券页一直闪」都是它）。
+                    //
+                    // 换一招：宿主在 draw / onLayout 里重设 background，我们摘多少次都会被刷回；
+                    // 但它管不到 View 自己的 alpha。所以对「整宽的一条」直接 alpha → 0 ——
+                    // 一次到位、不闪、底色也没了。只在几何确实是「一条」时才这么干，
+                    // 免得把装着内容的容器一起压没。
+                    if (looksLikeStrip(v)) {
+                        mask(v);
+                        synchronized (ALPHA_KILLED) { ALPHA_KILLED.put(v, Boolean.TRUE); }
+                        Glass.log("SelfMask:这一层每帧刷回底色，改压透明（不闪了）"
+                                + "（" + v.getClass().getSimpleName() + "）");
+                    } else {
+                        synchronized (GIVE_UP) { GIVE_UP.put(v, Boolean.TRUE); }
+                        Glass.log("SelfMask:这一层每帧刷回底色，这一页不再摘（避免页面一直闪）"
+                                + "（" + v.getClass().getSimpleName() + "）");
+                    }
                 }
             }
         }
@@ -222,6 +273,9 @@ final class SelfMask {
         }
         synchronized (GIVE_UP) {
             GIVE_UP.clear();
+        }
+        synchronized (ALPHA_KILLED) {
+            ALPHA_KILLED.clear();
         }
         synchronized (REHITS) {
             REHITS.clear();

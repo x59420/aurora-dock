@@ -41,15 +41,27 @@ final class Hosts {
     /** 番茄小说 7.4.7.32（包名 com.dragon.read，原生 View 底栏）。 */
     static final String FANQIE = "com.dragon.read";
 
+    // 0.1.40 新加（用户点名）：整屏 Compose 的三家，底栏不是 View，
+    // 只能靠 ComposeProbe 读语义树 + 虚拟底栏。以前 0.1.6 因为「取不到原生图标」
+    // 把这类宿主去掉了，现在图标已经是自绘那套，这个理由不成立了。
+    /** Google Play 商店 50.2.11。 */
+    static final String PLAY = "com.android.vending";
+    /** Threads 458.0.0.54。 */
+    static final String THREADS = "com.instagram.barcelona";
+    /** GitHub 1.287.0。 */
+    static final String GITHUB = "com.github.android";
+
     // 0.1.20：按用户要求去掉 Instagram / 闲鱼 / 百度贴吧 / 抖音 / 快手 五个宿主。
     // 常量本身留着 —— 各条判据里还有 `X.equals(pkg)` 的引用，删常量只会换来一堆编译错误，
     // 从 ALL 里摘掉就够了：作用域、设置页、注入放行、日志短名全部以 ALL 为准。
     private static final String[] ALL = {
-            WX, QQ, YT, XHS, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF, FANQIE };
+            WX, QQ, YT, XHS, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF, FANQIE,
+            PLAY, THREADS, GITHUB };
 
     private static final String[] LABELS = {
             "微信", "QQ", "YouTube", "小红书", "淘宝", "拼多多", "得物",
-            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说" };
+            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说",
+            "Google Play", "Threads", "GitHub" };
 
     private Hosts() {
     }
@@ -317,7 +329,7 @@ final class Hosts {
      * 方法保留，是因为接管逻辑里还有这条分支，留一个统一的开关比到处删干净更安全。
      */
     static boolean needsVirtual(String pkg) {
-        return false;
+        return PLAY.equals(pkg) || THREADS.equals(pkg) || GITHUB.equals(pkg);
     }
 
     /**
@@ -367,6 +379,9 @@ final class Hosts {
 
     /** 虚拟底栏的默认格数（Compose 语义树读不到时用）。 */
     static int tabs(String pkg) {
+        if (PLAY.equals(pkg)) return 4;
+        if (THREADS.equals(pkg)) return 5;
+        if (GITHUB.equals(pkg)) return 4;
         if (YT.equals(pkg)) return 5;
         if (PDD.equals(pkg)) return 4;
         if (DEWU.equals(pkg)) return 4;
@@ -396,6 +411,10 @@ final class Hosts {
         if (TXF.equals(pkg)) return new String[]{"首页", "游戏", "发现", "我的"};
         // 番茄小说：书城 / 书架 / 短剧 / 我的（真实文字优先，这里是兜底）
         if (FANQIE.equals(pkg)) return new String[]{"书城", "书架", "短剧", "我的"};
+        // Play 商店底栏：游戏 / 应用 / 优惠 / 图书（各家版本会调顺序，真实文字优先）
+        if (PLAY.equals(pkg)) return new String[]{"游戏", "应用", "优惠", "图书"};
+        if (THREADS.equals(pkg)) return new String[]{"首页", "搜索", "创建", "动态", "我的"};
+        if (GITHUB.equals(pkg)) return new String[]{"首页", "通知", "探索", "我的"};
         return new String[]{"1", "2", "3", "4", "5"};
     }
 
@@ -422,6 +441,9 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return 0xFF1E6FFF;
         if (TXF.equals(pkg)) return 0xFFFF6A00;
         if (FANQIE.equals(pkg)) return 0xFFF8463C;
+        if (PLAY.equals(pkg)) return 0xFF01875F;
+        if (THREADS.equals(pkg)) return 0xFF000000;
+        if (GITHUB.equals(pkg)) return 0xFF1F883D;
         return 0;
     }
 
@@ -462,6 +484,9 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return "ALI";
         if (TXF.equals(pkg)) return "TXF";
         if (FANQIE.equals(pkg)) return "FQ";
+        if (PLAY.equals(pkg)) return "PLAY";
+        if (THREADS.equals(pkg)) return "TH";
+        if (GITHUB.equals(pkg)) return "GH";
         return "?";
     }
 

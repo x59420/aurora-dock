@@ -1,7 +1,46 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.1.37（versionCode 37）**，包名 `com.aurora.dock`，签名 34d880…e37d（与 0.1.36 同一把，可直接覆盖安装）。
+**0.1.40（versionCode 40）**，包名 `com.aurora.dock`，签名 34d880…e37d（同一把，可直接覆盖安装）。
+
+## 本轮（0.1.40）改了什么
+
+日志两份（`aurora-log-1209-0938`、`aurora-log-1209-1235`）对着代码查的，只动下面这几处。
+
+### 1. 小红书「还有一层底色」
+- 日志铁证：`SelfMask:这一层每帧刷回底色，这一页不再摘（避免页面一直闪）（TabBarView）`。
+  以前遇到宿主每帧刷回底色就**认输**，这一页再也不摘 —— 底色就永远留着。
+- 现在：整宽的一条不再摘背景，直接 `alpha → 0`（宿主重设 background 管不到 alpha），
+  并且每轮复查 alpha。
+- 新增 `maskBarTwins`：和底栏**同一个矩形**的兄弟层（日志 `View 1280x211@2561,2772`）直接认，
+  不再逐层猜谁画的。
+- 让位（contentPulled）时补一条：只压底栏自身的 alpha（内容在下面一层，动不到）。
+  安全阀：底栏高度 ≤ 屏高 32%、不是滚动容器、子树里没有视频表面；玻璃收起时还原。
+
+### 2. 小红书 / 贴吧中间「＋」不触发原生逻辑
+- 根因：以前只点「认到的那颗」，日志里是 `AppCompatImageView 65x65` —— 装饰图。
+  小红书的发布逻辑在 TabBarView 自己那条触摸链上。
+- 现在：先点底栏中间那一格（原生路）→ 420ms 没反应再点被压掉的那颗 → 还不行按比例送
+  按下 / 抬起。
+- 贴吧原生＋残留：外层判据 2.4 → 2.8 倍、高度上限 1.6 → 2.2 倍；新增 `maskCenterBlock`
+  按几何压「屏幕中线附近、四四方方、带底色」的底板（最多 6 层）。
+
+### 3. 拼多多「点我领券」一直闪
+同 1 的根因：以前摘背景 → 刷回 → 认输。现在改压 alpha，不来回。
+
+### 4. 阿里云盘底色
+- 日志 `View 1280x163@2524,2687 bg=ColorDrawable` 与底栏完全同框 → `maskBarTwins` 命中。
+- 让位宿主压底栏自身 alpha（以前 `wipeBand` 在 contentPulled 时整段跳过）。
+
+### 5. 新增三家宿主
+Google Play `com.android.vending` 50.2.11 / Threads `com.instagram.barcelona` 458.0.0 /
+GitHub `com.github.android` 1.287.0。三家整屏 Compose → 虚拟底栏（ComposeProbe 读语义树）。
+`Hosts.java` / `scope.list` / `xposedscope` / `queries` / 设置页 / README 同步 14 个。
+
+### 已排除过的方向（别重复走）
+- 拼多多的闪不是「判据误收 Dock」：`stickyDisplay` / `noContentSwap` / `coversBarHides` 早就关了。
+  日志里收 / 放是干净的，闪来自底色清扫那一路。
+- 小红书不是「底栏自身遮罩没压」：wipeBand 在 contentPulled 时根本不跑，所以压不到。
 
 ## 本轮（0.1.37）改了什么
 
