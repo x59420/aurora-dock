@@ -464,6 +464,9 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return "底部四格";
         if (TXF.equals(pkg)) return "底部四格";
         if (FANQIE.equals(pkg)) return "底部四格";
+        if (PLAY.equals(pkg)) return "Compose 四格";
+        if (THREADS.equals(pkg)) return "Compose 五格";
+        if (GITHUB.equals(pkg)) return "Compose 四格";
         return "";
     }
 
