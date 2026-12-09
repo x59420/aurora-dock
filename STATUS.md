@@ -12,6 +12,8 @@
 （`ORIGINAL_BG` / `ORIGINAL` / `ALPHA_KILLED`）的 background / foreground 再摘一遍、
 alpha > 0 的再压回 0。宿主下一帧又刷回来也无所谓，下一帧还在同一位置压住。
 用复用缓冲（`FRAME_BG` / `FRAME_ALPHA`）逐帧跑，不 new 列表。
+**微信 / YouTube 不加这一刀**（`ensureGuard` 里按包名排除）—— 这两家上一版已经很好，
+不去压它们的还原时机。
 → 拼多多的整页闪、清洁后被刷回来的底色，根子都是这里。
 
 ### 1. 拼多多「点我领券」一直闪

@@ -944,6 +944,10 @@ final class GlassDockController {
         try {
             View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
             if (decor == null || decor.getViewTreeObserver() == null) return;
+            // 微信 / YouTube 已经是「很完美」的两家，绘制前这一刀不往它们身上加，
+            // 免得把它们的还原时机也一起压住。
+            final boolean frameEnforce = !(Hosts.WX.equals(act.getPackageName())
+                    || Hosts.YT.equals(act.getPackageName()));
             android.view.ViewTreeObserver.OnPreDrawListener l =
                     new android.view.ViewTreeObserver.OnPreDrawListener() {
                         @Override
@@ -953,7 +957,7 @@ final class GlassDockController {
                                 // 这一帧还没画：先把宿主刚刷回来的底色 / alpha 压住。
                                 // 200ms 轮询只能发现，救不了「刷回 -> 立刻画出来」的那几帧
                                 // （拼多多领券页整页闪白就是这么来的）。
-                                SelfMask.enforceFrame();
+                                if (frameEnforce) SelfMask.enforceFrame();
                                 // 原生底栏一旦被接管就一直是透明的：不因为 Dock 收起就还原。
                                 // 还原会出现「先闪一下原生底栏」的观感，也不是彻底替换。
                                 if (!h.virtual && h.bar != null && h.bar.getAlpha() > 0.01f) {
