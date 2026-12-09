@@ -1,0 +1,38 @@
+Aurora Dock · 小红书 / 闲鱼 原生底栏图标
+========================================
+
+规范（两套共用同一网格，换色不变形）
+- 画布 24 x 24，viewBox="0 0 24 24"，按 24dp 使用最佳
+- 线框（line）：fill=none，stroke=#000000，stroke-width=1.7，linecap/linejoin=round
+- 实心（fill）：整片 fill=#000000，负形（门洞、眼睛、播放三角）用 #FFFFFF 抠出
+- 描边重心统一压在 3.3 ~ 20.7 之间，视觉重量对齐，不贴边
+
+文件清单
+xhs/    小红书（首页 home / 市集 store / 发布 post / 消息 msg / 我 me）
+  home-line.svg  home-fill.svg      房子：线框为描边轮廓，实心为整块 + 白门洞
+  store-line.svg store-fill.svg     市集：购物袋，线框描边，实心袋身 + 粗提手
+  post.svg                          发布：红底 #FF2442 圆 + 白加号（官方配色，单文件）
+  msg-line.svg   msg-fill.svg       消息：铃铛，实心版带白色铃舌负形
+  me-line.svg    me-fill.svg        我：头像，实心版头 + 肩为一体
+
+xianyu/ 闲鱼（闲鱼 home / 会玩 play / 发布 post / 消息 msg / 我的 me）
+  home-line.svg  home-fill.svg      闲鱼：鱼身 + 尾鳍，实心版带白眼负形
+  play-line.svg  play-fill.svg      会玩：圆 + 播放三角，实心版圆底 + 白三角
+  post.svg                          发布：橙黄底 #FFB300 圆 + 白加号（闲鱼品牌色）
+  msg-line.svg   msg-fill.svg       消息：圆角对话气泡
+  me-line.svg    me-fill.svg        我的：头像
+
+改色
+- 线框、实心全部是纯黑，直接把 #000000 批量替换成目标色即可（两套一起换就是深/浅色主题）
+- 发布那颗是品牌色，单独保留；若宿主整体着色，把 #FF2442 / #FFB300 换成 000000 也能直接当单色用
+- 白色负形不要改成透明，改了实心会糊成一坨
+
+使用
+- SVG 可直接拖进 Figma / Illustrator / Sketch，导入即按 24 网格对齐
+- Android 侧如需转 vector drawable：把 path 的 d 原样搬进 <path android:pathData>，
+  线框补 strokeWidth=1.7 / strokeLineCap=round / strokeLineJoin=round / fillColor=#00000000
+
+来源说明
+- 小红书 home / msg / me 三条与模块内置矢量一致（模块里那套是按官方底栏两态逐像素对齐的）
+- 小红书 store、闲鱼全套是按官方底栏造型在同一网格上重绘的矢量
+- 全部为 24 网格纯几何路径，无位图、无字体依赖，任意倍率不失真

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+<title>闲鱼 tab 卖闲置（纯路径兜底：黄底 + 加号）</title>
+  <circle cx="12" cy="12" r="11" fill="#FFE03C"/>
+  <path d="M12 6.9 12 17.1M6.9 12 17.1 12" fill="none" stroke="#1A1A1A" stroke-width="2.0" stroke-linecap="round"/>
+</svg>

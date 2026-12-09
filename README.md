@@ -9,7 +9,7 @@
 玻璃的形状、折射、模糊、点击转发沿用 KernelSU 的 `FloatingBottomBar` 那一套。
 点击**转发给宿主自己的原生导航项**，模块不接管页面切换逻辑，所以各家的功能一个都不少。
 
-当前版本：**0.1.42**（versionCode 42）
+当前版本：**0.1.43**（versionCode 43）
 
 > 包名是 `com.aurora.dock`。以前的 `wxglass` / `GlassDock More` 是另外的应用，
 > 装之前把它们卸掉，否则 LSPosed 里会有两个模块抢同一批宿主。
@@ -22,7 +22,7 @@
 | QQ | `com.tencent.mobileqq` | 四格，专用控制器（TabHost + TabWidget 结构识别） |
 | YouTube | `com.google.android.youtube` | 五格（首页 / Shorts / ＋ / 订阅 / 我的） |
 | 小红书 | `com.xingin.xhs` | 五格（首页 / 市集 / ＋ / 消息 / 我） |
-| 闲鱼 | `com.taobao.idlefish` | 五格（闲鱼 / 会玩 / ＋ / 消息 / 我的），只针对 7.29.50 校准 |
+| 闲鱼 | `com.taobao.idlefish` | 五格（闲鱼 / 同城 / 卖闲置 / 消息 / 我的），只针对 7.29.50 校准 |
 | 淘宝 | `com.taobao.taobao` | 五格 |
 | 拼多多 | `com.xunmeng.pinduoduo` | 五格（首页 / 多多视频 / 领券 / 聊天 / 我的） |
 | 得物 | `com.shizhuang.duapp` | 四格（得物 / 购买 / 探索 / 我） |

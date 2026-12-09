@@ -8,6 +8,7 @@ import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 
 import java.util.Locale;
 
@@ -81,7 +82,17 @@ final class HostIcons {
     private static final int COIN = 27;
     /** 短剧（番茄小说）：竖屏手机 + 播放三角（番茄是竖屏短剧，不是横的播放框）。 */
     private static final int DRAMA = 28;
-    private static final int KINDS = 29;
+    /** 同城（闲鱼第二格）：定位针轮廓 + 中心圆点，不是火焰也不是榜单。 */
+    private static final int CITY = 29;
+    /** 卖闲置（闲鱼中间那颗）：实心圆 + 卖字（原生是黄钮黑字）。 */
+    private static final int SELL = 30;
+    /** 闲鱼「闲鱼」格：圆角五边形 + 中间一竖（不是房子，也不是通用首页）。 */
+    private static final int XY_HOME = 31;
+    /** 闲鱼「消息」格：单个圆角气泡 + 两只眼睛（不是微信那种叠两个）。 */
+    private static final int BUBBLE = 32;
+    /** 闲鱼「我的」格：圆脸 + 一条笑弧（不是人像剪影）。 */
+    private static final int FACE = 33;
+    private static final int KINDS = 34;
 
     /** [形状][0 = 未点击线性 · 1 = 点击实心] */
     private static final Bitmap[][] CACHE = new Bitmap[KINDS][2];
@@ -180,10 +191,12 @@ final class HostIcons {
             if (count == 4) return new int[]{HOME, VIDEO, CART, PERSON}[index];
             table = new int[]{HOME, VIDEO, CHAT, CART, PERSON};
         } else if (Hosts.XIANYU.equals(p)) {
-            // 闲鱼 7.29.50 原生底栏：闲鱼 / 会玩 / ＋ / 消息 / 我的（四格版本没有＋）
-            if (count >= 5) return new int[]{HOME, FLAME, PLUS, CHAT, PERSON}[index];
-            if (count == 4) return new int[]{HOME, FLAME, CHAT, PERSON}[index];
-            table = new int[]{HOME, FLAME, PLUS, CHAT, PERSON};
+            // 闲鱼 7.29.50 真实原生底栏（用户截图核对）：闲鱼 / 同城 / 卖闲置 / 消息 / 我的。
+            // 之前按「闲鱼 / 会玩 / ＋ / 消息 / 我的」画的，第二格火焰、中间那颗加号都不对：
+            // 第二格是定位针 + 中心点（同城），中间是黄色圆钮里的「卖」字。
+            if (count >= 5) return new int[]{XY_HOME, CITY, SELL, BUBBLE, FACE}[index];
+            if (count == 4) return new int[]{XY_HOME, CITY, BUBBLE, FACE}[index];
+            table = new int[]{XY_HOME, CITY, SELL, BUBBLE, FACE};
         } else if (Hosts.PDD.equals(p)) {
             // 首页 / 多多视频 / 聊天 / 领券 / 个人中心
             if (count >= 5) return new int[]{HOME, VIDEO, CHAT, TICKET, PERSON}[index];
@@ -214,7 +227,9 @@ final class HostIcons {
             table = new int[]{BOOK, SHELF, DRAMA, PERSON};
         } else if (Hosts.DEWU.equals(p)) {
             // 得物 / 购买 / 社区 / 我
-            if (count >= 4) return new int[]{HOME, BAG, DISCOVER, PERSON}[index];
+            // 只有恰好 4 格才能直接取下标：多一格（宿主加了「消息」）时直接取会越界，
+            // 落到下面按比例映射的兜底里。
+            if (count == 4) return new int[]{HOME, BAG, DISCOVER, PERSON}[index];
             table = new int[]{HOME, BAG, PERSON};
         } else {
             return -1;
@@ -248,12 +263,17 @@ final class HostIcons {
             return Hosts.WX.equals(pkg) ? CONTACTS : PEOPLE;
         }
         if (s.contains("微信")) return WECHAT;
+        // 闲鱼第二格以前叫「会玩」，7.29.50 改叫「同城」：两套文字都落到定位针那一颗。
+        if (Hosts.XIANYU.equals(pkg) && (s.contains("同城") || s.contains("会玩"))) return CITY;
         if (s.contains("发现") || s.contains("探索") || s.contains("社区")
-                || s.contains("广场") || s.contains("会玩")
+                || s.contains("广场")
                 || low.equals("discover") || low.equals("explore")) return DISCOVER;
         if (s.contains("消息") || s.contains("聊天") || s.contains("私信")
                 || s.contains("会话") || low.equals("messages") || low.equals("direct")
-                || low.equals("chat") || low.equals("chats") || low.equals("inbox")) return CHAT;
+                || low.equals("chat") || low.equals("chats") || low.equals("inbox")) {
+            if (Hosts.XIANYU.equals(pkg)) return BUBBLE;
+            return CHAT;
+        }
         if (s.contains("朋友") || s.contains("好友")
                 || low.equals("friends") || low.equals("following")) return PEOPLE;
         // YouTube「订阅」不是铃铛：矩形里一个播放三角，上面两条短横线。
@@ -280,6 +300,7 @@ final class HostIcons {
         if (s.contains("发布") || s.contains("创作") || s.contains("拍摄") || s.contains("发帖")
                 || s.contains("卖闲置") || s.equals("＋") || s.equals("+")
                 || low.equals("create") || low.equals("post") || low.equals("sell")) {
+            if (Hosts.XIANYU.equals(pkg)) return SELL;
             return Hosts.XHS.equals(pkg) ? PLUS_SQUARE : PLUS;
         }
         if (s.contains("动态") || s.contains("关注")) return STAR;
@@ -297,11 +318,17 @@ final class HostIcons {
         // 「我的 / 我 / 个人中心」放最后：上面那些更具体的都判完了。
         if (s.contains("我的") || s.equals("我") || s.contains("个人中心") || s.contains("账号")
                 || s.contains("个人主页") || low.equals("me") || low.equals("profile")
-                || low.equals("you") || low.equals("account")) return PERSON;
+                || low.equals("you") || low.equals("account")) {
+            if (Hosts.XIANYU.equals(pkg)) return FACE;
+            return PERSON;
+        }
         // 得物第二格「购买」是商城入口，归购物袋。
         if (s.contains("购买") || s.contains("好物")) return BAG;
         if (s.contains("首页") || s.contains("主页") || s.contains("得物") || s.contains("闲鱼")
-                || low.equals("home")) return HOME;
+                || low.equals("home")) {
+            if (Hosts.XIANYU.equals(pkg)) return XY_HOME;
+            return HOME;
+        }
         return -1;
     }
 
@@ -362,6 +389,11 @@ final class HostIcons {
             case SHELF: shelf(c, k, filled); break;
             case COIN: coin(c, k, filled); break;
             case DRAMA: drama(c, k, filled); break;
+            case CITY: city(c, k, filled); break;
+            case SELL: sell(c, k, filled); break;
+            case XY_HOME: xyHome(c, k, filled); break;
+            case BUBBLE: bubble(c, k, filled); break;
+            case FACE: face(c, k, filled); break;
             default: listIcon(c, p, k, filled); break;
         }
         return b;
@@ -1144,6 +1176,145 @@ final class HostIcons {
             Paint s = stroker(k);
             c.drawRoundRect(screen, r, r, s);
             c.drawPath(tri, filler());
+        }
+    }
+
+    /**
+     * 闲鱼「同城」：上尖下圆的定位针 + 中心一点。
+     *
+     * 用户 7.29.50 截图核对过：第二格不是火焰、也不是榜单，是这个 pin。
+     */
+    private static void city(Canvas c, float k, boolean filled) {
+        Path pin = new Path();
+        pin.moveTo(12f * k, 3.2f * k);
+        pin.cubicTo(8.05f * k, 3.2f * k, 5.0f * k, 6.2f * k, 5.0f * k, 9.95f * k);
+        pin.cubicTo(5.0f * k, 14.3f * k, 9.5f * k, 18.75f * k, 11.3f * k, 20.35f * k);
+        pin.cubicTo(11.72f * k, 20.73f * k, 12.28f * k, 20.73f * k, 12.7f * k, 20.35f * k);
+        pin.cubicTo(14.5f * k, 18.75f * k, 19.0f * k, 14.3f * k, 19.0f * k, 9.95f * k);
+        pin.cubicTo(19.0f * k, 6.2f * k, 15.95f * k, 3.2f * k, 12f * k, 3.2f * k);
+        pin.close();
+        if (filled) {
+            c.drawPath(pin, filler());
+            Paint cl = clear();
+            cl.setStyle(Paint.Style.FILL);
+            c.drawCircle(12f * k, 9.9f * k, 2.4f * k, cl);
+        } else {
+            Paint s = stroker(k);
+            c.drawPath(pin, s);
+            // 原生那颗中心是实心点，不是小圆圈。
+            c.drawCircle(12f * k, 9.9f * k, 2.15f * k, filler());
+        }
+    }
+
+    /**
+     * 闲鱼「闲鱼」格：上尖下圆的圆角五边形，中间一竖。
+     *
+     * 用户截图核对：这一格既不是通用房子，也不是小黄鱼，就是这个形状。
+     */
+    private static void xyHome(Canvas c, float k, boolean filled) {
+        Path body = new Path();
+        body.moveTo(12f * k, 3.35f * k);
+        body.cubicTo(12.62f * k, 3.35f * k, 13.12f * k, 3.55f * k, 13.55f * k, 3.88f * k);
+        body.lineTo(18.6f * k, 8.2f * k);
+        body.cubicTo(19.6f * k, 9.0f * k, 20.45f * k, 9.95f * k, 20.45f * k, 11.25f * k);
+        body.lineTo(20.45f * k, 15.6f * k);
+        body.cubicTo(20.45f * k, 17.95f * k, 19.05f * k, 19.6f * k, 16.7f * k, 19.6f * k);
+        body.lineTo(7.3f * k, 19.6f * k);
+        body.cubicTo(4.95f * k, 19.6f * k, 3.55f * k, 17.95f * k, 3.55f * k, 15.6f * k);
+        body.lineTo(3.55f * k, 11.25f * k);
+        body.cubicTo(3.55f * k, 9.95f * k, 4.4f * k, 9.0f * k, 5.4f * k, 8.2f * k);
+        body.lineTo(10.45f * k, 3.88f * k);
+        body.cubicTo(10.88f * k, 3.55f * k, 11.38f * k, 3.35f * k, 12f * k, 3.35f * k);
+        body.close();
+        if (filled) {
+            c.drawPath(body, filler());
+            Paint cl = clear();
+            cl.setStyle(Paint.Style.STROKE);
+            cl.setStrokeWidth(1.9f * k);
+            cl.setStrokeCap(Paint.Cap.ROUND);
+            c.drawLine(12f * k, 8.5f * k, 12f * k, 13.4f * k, cl);
+        } else {
+            Paint s = stroker(k);
+            c.drawPath(body, s);
+            c.drawLine(12f * k, 8.5f * k, 12f * k, 13.4f * k, s);
+        }
+    }
+
+    /** 闲鱼「消息」格：一个圆角气泡 + 左下小尾巴 + 两只眼睛。 */
+    private static void bubble(Canvas c, float k, boolean filled) {
+        Path body = new Path();
+        RectF box = new RectF(4.9f * k, 4.3f * k, 19.1f * k, 15.9f * k);
+        float r = 3.6f * k;
+        body.addRoundRect(box, r, r, Path.Direction.CW);
+        Path tail = new Path();
+        tail.moveTo(8.6f * k, 14.6f * k);
+        tail.lineTo(6.3f * k, 18.9f * k);
+        tail.lineTo(11.4f * k, 15.4f * k);
+        tail.close();
+        // 尾巴并进气泡，避免描边在接缝处留下一道内部线。
+        body.op(tail, Path.Op.UNION);
+        if (filled) {
+            c.drawPath(body, filler());
+            Paint cl = clear();
+            cl.setStyle(Paint.Style.FILL);
+            c.drawCircle(9.55f * k, 10.1f * k, 1.0f * k, cl);
+            c.drawCircle(14.45f * k, 10.1f * k, 1.0f * k, cl);
+        } else {
+            Paint s = stroker(k);
+            c.drawPath(body, s);
+            c.drawCircle(9.55f * k, 10.1f * k, 1.0f * k, filler());
+            c.drawCircle(14.45f * k, 10.1f * k, 1.0f * k, filler());
+        }
+    }
+
+    /** 闲鱼「我的」格：圆脸 + 一条笑弧（原生不是人像剪影）。 */
+    private static void face(Canvas c, float k, boolean filled) {
+        if (filled) {
+            c.drawCircle(12f * k, 12f * k, 8.7f * k, filler());
+            Paint cl = clear();
+            cl.setStyle(Paint.Style.STROKE);
+            cl.setStrokeWidth(1.9f * k);
+            cl.setStrokeCap(Paint.Cap.ROUND);
+            Path smile = new Path();
+            smile.moveTo(8.6f * k, 11.2f * k);
+            smile.quadTo(12f * k, 14.6f * k, 15.4f * k, 11.2f * k);
+            c.drawPath(smile, cl);
+        } else {
+            Paint s = stroker(k);
+            c.drawCircle(12f * k, 12f * k, 8.7f * k, s);
+            Path smile = new Path();
+            smile.moveTo(8.6f * k, 11.2f * k);
+            smile.quadTo(12f * k, 14.6f * k, 15.4f * k, 11.2f * k);
+            c.drawPath(smile, s);
+        }
+    }
+
+    /**
+     * 闲鱼「卖闲置」：实心圆钮里一个「卖」字（原生那颗是黄底黑字）。
+     *
+     * 颜色由渲染层给，这里只画形状和字；字用负形挖掉，实心版就是「圆 + 透明白字」。
+     */
+    private static void sell(Canvas c, float k, boolean filled) {
+        float cy = 12f * k;
+        Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        t.setTextAlign(Paint.Align.CENTER);
+        t.setTextSize(10.2f * k);
+        Paint.FontMetrics fm = t.getFontMetrics();
+        float base = cy - (fm.ascent + fm.descent) / 2f;
+        if (filled) {
+            c.drawCircle(12f * k, cy, 9.6f * k, filler());
+            Paint cl = clear();
+            cl.setTypeface(t.getTypeface());
+            cl.setTextAlign(Paint.Align.CENTER);
+            cl.setTextSize(10.2f * k);
+            c.drawText("卖", 12f * k, base, cl);
+        } else {
+            Paint s = stroker(k);
+            c.drawCircle(12f * k, cy, 9.6f * k, s);
+            t.setColor(Color.BLACK);
+            t.setStyle(Paint.Style.FILL);
+            c.drawText("卖", 12f * k, base, t);
         }
     }
 }

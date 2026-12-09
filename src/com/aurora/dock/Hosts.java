@@ -402,7 +402,8 @@ final class Hosts {
     static String[] tabLabels(String pkg) {
         if (YT.equals(pkg)) return new String[]{"首页", "Shorts", "＋", "订阅", "资料库"};
         if (XHS.equals(pkg)) return new String[]{"首页", "热门", "＋", "消息", "我"};
-        if (XIANYU.equals(pkg)) return new String[]{"闲鱼", "会玩", "消息", "我的"};
+        // 闲鱼 7.29.50（用户截图核对）：闲鱼 / 同城 / 卖闲置 / 消息 / 我的 —— 五格，中间那颗是「卖」。
+        if (XIANYU.equals(pkg)) return new String[]{"闲鱼", "同城", "卖闲置", "消息", "我的"};
         if (TAOBAO.equals(pkg)) return new String[]{"首页", "逛逛", "消息", "购物车", "我的"};
         if (PDD.equals(pkg)) return new String[]{"首页", "推荐", "聊天", "个人中心"};
         if (DEWU.equals(pkg)) return new String[]{"得物", "购买", "社区", "我"};
