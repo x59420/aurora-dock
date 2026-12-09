@@ -26,8 +26,16 @@ final class SelfMask {
     /** 同一批容器被我们摘掉的前景 drawable（那条色带常常画在前景上）。 */
     private static final WeakHashMap<View, android.graphics.drawable.Drawable> ORIGINAL_FG =
             new WeakHashMap<View, android.graphics.drawable.Drawable>();
-    /** 每一层被宿主「刷回底色」的次数 / 统计窗口起点 / 停手截止：用来掐掉逐帧刷回导致的闪。 */
+    /** 每一层被宿主「刷回底色」的统计：{连击次数, 窗口起点, 停手截止, 上一次我们摘掉的时刻}。 */
     private static final WeakHashMap<View, long[]> REHITS = new WeakHashMap<View, long[]>();
+    /**
+     * 认输名单：这一层在每帧把底色刷回来，我们摘一次它刷一次 → 屏幕上就是一直闪。
+     *
+     * 拼多多「点我领券」那一页从 0.1.2x 报到现在就是这个：以前停手 8 秒再接着摘，
+     * 于是闪停了 8 秒又来一轮，用户看到的还是「一直闪」。现在一旦判定它在逐帧刷，
+     * 就直接把它从名单里摘掉、这一页再也不碰它（宁可那一层底色留着，也不再闪）。
+     */
+    private static final WeakHashMap<View, Boolean> GIVE_UP = new WeakHashMap<View, Boolean>();
 
     private SelfMask() {
     }
@@ -40,6 +48,9 @@ final class SelfMask {
      */
     static void clearBackground(View v) {
         if (v == null) return;
+        synchronized (GIVE_UP) {
+            if (GIVE_UP.containsKey(v)) return;
+        }
         try {
             synchronized (ORIGINAL_BG) {
                 if (!ORIGINAL_BG.containsKey(v)) {
@@ -63,34 +74,33 @@ final class SelfMask {
      * 用户看到的就是「底栏没有透明」。轮询里每轮补一刀，代价只有几次 getBackground。
      */
     static void reclearBackgrounds() {
-        java.util.List<View> dead = null;
         synchronized (ORIGINAL_BG) {
             long now = android.os.SystemClock.uptimeMillis();
+            java.util.List<View> quit = null;
             for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
                 try {
                     boolean reset = v.getBackground() != null || v.getForeground() != null;
                     if (!reset) continue;
-                    // 宿主每帧把底色刷回来、我们又每 100ms 摘一次 —— 那一层就会变成
-                    // 「亮一下暗一下」的闪（拼多多领券页 / 小红书市集页报的「一直闪」）。
-                    // 同一层 5 秒内被刷回 3 次以上，就认为它在逐帧重设，这一页先认输：
-                    // 停手 8 秒再试（宁可那条底色先留着，也不能让页面一直闪）。
+                    // 宿主每帧把底色刷回来、我们又每 200ms 摘一次 —— 那一层就会变成
+                    // 「亮一下暗一下」的闪（拼多多领券页报的「一直闪」就是这么来的）。
+                    //
+                    // 判断「是不是逐帧在刷」只看一件事：**我们刚摘完，它多快又回来了**。
+                    //   · 紧接着（1.5 秒内）就回来 = 它自己在 draw / onLayout 里每帧重设 → 认输
+                    //   · 隔了很久才回来 = 宿主换页时重设一次，属于正常，再摘一次就好
+                    // 认输的层从名单里摘掉，这一页再也不碰 —— 闪一次就停，不会 8 秒后又来一轮。
                     long[] st = REHITS.get(v);
                     if (st == null) {
-                        st = new long[]{0L, now, 0L};
+                        st = new long[]{0L, now, 0L, 0L};
                         REHITS.put(v, st);
                     }
-                    if (now - st[1] > 5000L) {
-                        st[0] = 0L;
-                        st[1] = now;
-                    }
-                    if (now < st[2]) continue;
-                    if (++st[0] > 3L) {
-                        st[2] = now + 8000L;
-                        st[0] = 0L;
-                        Glass.log("SelfMask:这一层每帧刷回底色，暂停摘除 8 秒（" +
-                                v.getClass().getSimpleName() + "）");
+                    boolean instant = st[3] > 0L && now - st[3] < 1500L;
+                    st[0] = instant ? st[0] + 1L : 0L;
+                    if (st[0] >= 2L) {
+                        if (quit == null) quit = new java.util.ArrayList<View>();
+                        quit.add(v);
                         continue;
                     }
+                    st[3] = now;
                     if (v.getBackground() != null) {
                         v.setBackground(null);
                     }
@@ -100,11 +110,26 @@ final class SelfMask {
                 } catch (Throwable ignored) {
                 }
             }
+            if (quit != null) {
+                for (View v : quit) {
+                    ORIGINAL_BG.remove(v);
+                    ORIGINAL_FG.remove(v);
+                    REHITS.remove(v);
+                    synchronized (GIVE_UP) { GIVE_UP.put(v, Boolean.TRUE); }
+                    Glass.log("SelfMask:这一层每帧刷回底色，这一页不再摘（避免页面一直闪）"
+                            + "（" + v.getClass().getSimpleName() + "）");
+                }
+            }
         }
     }
 
     static boolean backgroundCleared(View v) {
         if (v == null) return false;
+        synchronized (GIVE_UP) {
+            // 认输的那一层也算「不用再管」：否则下一轮清扫又会把它摘一遍，
+            // 闪就永远停不下来。
+            if (GIVE_UP.containsKey(v)) return true;
+        }
         synchronized (ORIGINAL_BG) {
             return ORIGINAL_BG.containsKey(v);
         }
@@ -194,6 +219,12 @@ final class SelfMask {
     static void clear() {
         synchronized (ORIGINAL) {
             ORIGINAL.clear();
+        }
+        synchronized (GIVE_UP) {
+            GIVE_UP.clear();
+        }
+        synchronized (REHITS) {
+            REHITS.clear();
         }
     }
 }

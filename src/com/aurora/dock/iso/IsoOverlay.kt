@@ -770,6 +770,26 @@ private fun GlassSurface(
                             // 实心版没取到才退回线性版（不再出现「选中了还是线框」）。
                             // 长按拖动高亮经过的那一格，显示的就是它「点击时」的那套图标
                             // （宿主原生的选中版；QQ / 小红书 是我们按原生画的那套）。
+                            // 中间那颗＋：它就是这一格的内容（不是浮在玻璃上的一层）。
+                            if (index == plusInline && plusTint != 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(
+                                            androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                                        )
+                                        .background(Color(plusTint)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "+",
+                                        color = Color.White,
+                                        fontSize = 17.sp,
+                                        lineHeight = 17.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                             val nativeIcon = if (showFill) {
                                 fills.getOrNull(index) ?: icons.getOrNull(index)
                             } else {
@@ -825,46 +845,11 @@ private fun GlassSurface(
             }
         }
 
-        // 中间那一格是「＋」的宿主（贴吧这种 ＋ 就在一排里的）：
-        // 把这一格画成一块实色圆角块 + 白加号，和宿主原生那颗一个观感。
-        if (!fanEnabled && plusInline in labels.indices && plusTint != 0
-            && tabsRect.width() > 0 && tabsRect.height() > 0
-        ) {
-            val n = labels.size.coerceAtLeast(1)
-            val cellW = tabsRect.width().toFloat() / n
-            // 贴吧那颗原生＋是凸出来的一大块（还带外发光 / 阴影容器），
-            // 我们这块画小了就会露出来 —— 用户报的「原生一块＋按钮还是没有去除」。
-            // 现在按整格铺满（略留 2dp），保证把它整个盖住。
-            val blockW = cellW * 0.96f
-            val blockH = (tabsRect.height().toFloat() * 0.94f)
-                .coerceAtMost(cellW * 0.96f)
-            val cx = tabsRect.left + cellW * (plusInline + 0.5f)
-            val cy = tabsRect.top + tabsRect.height() / 2f
-            Box(
-                modifier = Modifier
-                    .offset(
-                        with(density) { (cx - blockW / 2f).toDp() },
-                        with(density) { (cy - blockH / 2f).toDp() }
-                    )
-                    .size(
-                        with(density) { blockW.toDp() },
-                        with(density) { blockH.toDp() }
-                    )
-                    .clip(
-                        androidx.compose.foundation.shape.RoundedCornerShape(
-                            with(density) { (blockH * 0.3f).toDp() }
-                        )
-                    )
-                    // 0.1.36（用户点名）：中间那颗＋要「原生那一套」—— 一整块实色圆角块 + 白加号，
-                    // 颜色固定用宿主品牌色（小红书＝品牌红，贴吧＝品牌蓝），不跟选中态 / 玻璃透明度走。
-                    // 以前这里给的是一块玻璃材质 + 染色加号，在原生那颗实色＋旁边一眼就不是一套。
-                    .background(Color(plusTint))
-                    .clickable(onClick = onPlusClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("+", color = Color.White, fontSize = 30.sp, lineHeight = 30.sp)
-            }
-        }
+        // 0.1.37（用户点名）：贴吧 / 小红书的「＋」以前是**画在玻璃上面**的一整块
+        // 实色大方块（比一排格子都高），所以看着是「盖在 dock 上」的浮层。
+        // 现在它就是一格：画在这一格的内容里（跟图标同一个位置、同一个 26dp 大小），
+        // 只在选中 / 拖动时跟着一起亮，形状是原生那颗圆角块 + 白加号。
+        // 原生那颗由控制器压掉（见 maskCenterAction），所以不会露出来。
 
         // 角标（抖音「消息」那种未读数）：压在图标右上角，跟宿主原生位置一致。
         // 以前没有这一层，数字只能在文字底下，看着就是「角标位置不对」。

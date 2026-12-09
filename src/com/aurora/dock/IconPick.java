@@ -109,7 +109,20 @@ final class IconPick {
             // 结果线框在深色玻璃上永远是黑的（看着就是「没图标」）。
             keep = NativeAssets.brandColored(fill);
         }
-        // ② 没有内置资源的宿主（淘宝 / 拼多多 / 得物）：从它自己的底栏取那一格。
+        // ② 没有内置资源的宿主（贴吧 / 阿里云盘 / 腾讯先锋 / 番茄小说）：
+        //    **先走自绘**（{@link HostIcons} 里每家一张顺序表，一套线框一套实心，
+        //    同一个形状两种画法）。只有自绘认不出这一格（返回 null）才去宿主底栏取形。
+        //
+        //    0.1.37 用户点名的现象：「贴吧除了首页，另外三个 tab 的实心直接填充满了」。
+        //    根因就在取形那条路：宿主大多只给一套图，另一套由 {@link ShapeKit} 从这一套
+        //    「灌内部」推出来 —— 灌出来就是把轮廓填成一整块实色，孔洞全糊死。
+        //    自绘有现成的两套，不需要推，所以能自绘就绝不去抓。
+        if (!builtin && line == null && fill == null
+                && HostIcons.kindOf(pkg, label, index, count) >= 0) {
+            line = HostIcons.line(pkg, label, index, count, density);
+            fill = HostIcons.fill(pkg, label, index, count, density);
+        }
+        // ③ 自绘也认不出这一格：从宿主自己的底栏取那一格（老路，兜底用）。
         //    取形会把 StateListDrawable 的「未选中 / 选中」两态都解析出来，等于直接拿到
         //    原生那两套图。抓回来的东西要过质量闸（见 grab 里的 scrub）——
         //    带底色 / 实心色块 / 空图一律丢掉，宁可走手绘也不拿一块色块顶替。

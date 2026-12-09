@@ -38,16 +38,18 @@ final class Hosts {
     static final String ALIYUN = "com.alicloud.databox";
     /** 腾讯先锋（官方包解析确认：包名 com.tencent.gamereva，自绘 LinearLayout 底栏）。 */
     static final String TXF = "com.tencent.gamereva";
+    /** 番茄小说 7.4.7.32（包名 com.dragon.read，原生 View 底栏）。 */
+    static final String FANQIE = "com.dragon.read";
 
     // 0.1.20：按用户要求去掉 Instagram / 闲鱼 / 百度贴吧 / 抖音 / 快手 五个宿主。
     // 常量本身留着 —— 各条判据里还有 `X.equals(pkg)` 的引用，删常量只会换来一堆编译错误，
     // 从 ALL 里摘掉就够了：作用域、设置页、注入放行、日志短名全部以 ALL 为准。
     private static final String[] ALL = {
-            WX, QQ, YT, XHS, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF };
+            WX, QQ, YT, XHS, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF, FANQIE };
 
     private static final String[] LABELS = {
             "微信", "QQ", "YouTube", "小红书", "淘宝", "拼多多", "得物",
-            "百度贴吧", "阿里云盘", "腾讯先锋" };
+            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说" };
 
     private Hosts() {
     }
@@ -200,7 +202,8 @@ final class Hosts {
     static boolean forceBandClear(String pkg) {
         return XHS.equals(pkg) || XIANYU.equals(pkg) || KUAISHOU.equals(pkg)
                 // 0.1.36：用户要求新加的三家「强行替换」——原生底栏 + 底栏及以下的底色一起清掉。
-                || TIEBA.equals(pkg) || ALIYUN.equals(pkg) || TXF.equals(pkg);
+                || TIEBA.equals(pkg) || ALIYUN.equals(pkg) || TXF.equals(pkg)
+                || FANQIE.equals(pkg);
     }
 
     /**
@@ -371,6 +374,7 @@ final class Hosts {
         if (QQ.equals(pkg)) return 4;
         if (ALIYUN.equals(pkg)) return 4;
         if (TXF.equals(pkg)) return 4;
+        if (FANQIE.equals(pkg)) return 4;
         return 5;
     }
 
@@ -390,6 +394,8 @@ final class Hosts {
         // 格数不固定 —— 这里只是「读不到真实文字」时的兜底，真实文字优先。
         if (ALIYUN.equals(pkg)) return new String[]{"首页", "文件", "相册", "我的"};
         if (TXF.equals(pkg)) return new String[]{"首页", "游戏", "发现", "我的"};
+        // 番茄小说：书城 / 书架 / 短剧 / 我的（真实文字优先，这里是兜底）
+        if (FANQIE.equals(pkg)) return new String[]{"书城", "书架", "短剧", "我的"};
         return new String[]{"1", "2", "3", "4", "5"};
     }
 
@@ -415,6 +421,7 @@ final class Hosts {
         if (KUAISHOU.equals(pkg)) return 0xFFFF4906;
         if (ALIYUN.equals(pkg)) return 0xFF1E6FFF;
         if (TXF.equals(pkg)) return 0xFFFF6A00;
+        if (FANQIE.equals(pkg)) return 0xFFF8463C;
         return 0;
     }
 
@@ -434,6 +441,7 @@ final class Hosts {
         if (KUAISHOU.equals(pkg)) return "底部五格";
         if (ALIYUN.equals(pkg)) return "底部四格";
         if (TXF.equals(pkg)) return "底部四格";
+        if (FANQIE.equals(pkg)) return "底部四格";
         return "";
     }
 
@@ -453,6 +461,7 @@ final class Hosts {
         if (KUAISHOU.equals(pkg)) return "KS";
         if (ALIYUN.equals(pkg)) return "ALI";
         if (TXF.equals(pkg)) return "TXF";
+        if (FANQIE.equals(pkg)) return "FQ";
         return "?";
     }
 

@@ -58,7 +58,11 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     }
 
     override fun setLogEnabled(value: Boolean) {
-        logEnabled.value = value; DockPrefs.setLogEnabled(ctx, value); push()
+        logEnabled.value = value; DockPrefs.setLogEnabled(ctx, value)
+        // 关掉就把已经收上来的那份清掉：以前关了再去"获取日志"，读到的还是上一轮留下的
+        // 那一整份，看着就像"关了也能获取到"。
+        if (!value) runCatching { LogStore.clear(ctx) }
+        push()
     }
 
     override fun setHideDesktop(value: Boolean) {

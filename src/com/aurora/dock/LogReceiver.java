@@ -17,6 +17,10 @@ public final class LogReceiver extends BroadcastReceiver {
         try {
             if (context == null || intent == null) return;
             if (!LogBus.ACTION.equals(intent.getAction())) return;
+            // 0.1.37：开关关掉以后，运行中的宿主进程可能还留着上一轮打开的 verbose，
+            // 于是日志照样往这儿送、设置页照样能"获取到"。
+            // 落盘这一端也认一下开关：关着就直接丢掉，不再写进文件。
+            if (!DockPrefs.logEnabled(context)) return;
             String lines = intent.getStringExtra(LogBus.EXTRA_LINES);
             if (lines == null || lines.length() == 0) return;
             LogStore.append(context.getApplicationContext(), lines);

@@ -20,6 +20,7 @@
         <package android:name="com.baidu.tieba" />
         <package android:name="com.alicloud.databox" />
         <package android:name="com.tencent.gamereva" />
+        <package android:name="com.dragon.read" />
     </queries>
 
     <application
@@ -42,7 +43,7 @@
 
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription"
-            android:value="Aurora Dock —— 微信 / QQ / YouTube / 小红书 / 淘宝 / 拼多多 / 得物 / 百度贴吧 / 阿里云盘 / 腾讯先锋的液态玻璃 Dock。" />
+            android:value="Aurora Dock —— 微信 / QQ / YouTube / 小红书 / 淘宝 / 拼多多 / 得物 / 百度贴吧 / 阿里云盘 / 腾讯先锋 / 番茄小说的液态玻璃 Dock。" />
         <meta-data android:name="xposedminversion" android:value="82" />
         <!--
             作用域：LSPosed 以 META-INF/xposed/scope.list 为准，这里同步一份，
@@ -54,7 +55,7 @@
             ⚠️ 这七个包名必须和 src/com/aurora/dock/Hosts.java 里的清单一致。
         -->
         <meta-data android:name="xposedscope"
-            android:value="com.tencent.mm;com.tencent.mobileqq;com.google.android.youtube;com.xingin.xhs;com.taobao.taobao;com.xunmeng.pinduoduo;com.shizhuang.duapp;com.baidu.tieba;com.alicloud.databox;com.tencent.gamereva" />
+            android:value="com.tencent.mm;com.tencent.mobileqq;com.google.android.youtube;com.xingin.xhs;com.taobao.taobao;com.xunmeng.pinduoduo;com.shizhuang.duapp;com.baidu.tieba;com.alicloud.databox;com.tencent.gamereva;com.dragon.read" />
 
         <activity
             android:name=".SettingsActivity"

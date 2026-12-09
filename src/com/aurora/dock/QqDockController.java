@@ -1064,6 +1064,15 @@ final class QqDockController {
     }
 
     private static void tick(Activity act, Holder h) {
+        // 0.1.37：设置页跑在模块进程，这边靠 XSharedPreferences 比版本号兜底。
+        // 以前只有微信那边做了这一步，QQ 里没有 —— 结果「日志开关」这类设置在
+        // QQ 冷启动（没收到广播）时永远读的是旧值：开了不记录、关了还在记。
+        if (h.tick % 10 == 0) {
+            try {
+                DockPrefs.syncFromModule(act);
+            } catch (Throwable ignored) {
+            }
+        }
         if (act.isFinishing() || act.isDestroyed()) {
             detach(act);
             return;

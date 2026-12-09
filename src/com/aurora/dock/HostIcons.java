@@ -69,7 +69,11 @@ final class HostIcons {
     private static final int FOLDER = 22;
     /** 相册（阿里云盘「相册」）：圆角方块 + 山 + 太阳。 */
     private static final int PHOTO = 23;
-    private static final int KINDS = 24;
+    /** 游戏（腾讯先锋第二格）：手柄轮廓 + 十字键 + 两颗按键。 */
+    private static final int GAME = 24;
+    /** 书架 / 书城（番茄小说）：两本立着的书 + 一本斜靠的。 */
+    private static final int BOOK = 25;
+    private static final int KINDS = 26;
 
     /** [形状][0 = 未点击线性 · 1 = 点击实心] */
     private static final Bitmap[][] CACHE = new Bitmap[KINDS][2];
@@ -184,8 +188,17 @@ final class HostIcons {
             table = new int[]{HOME, FOLDER, PHOTO, PERSON};
         } else if (Hosts.TXF.equals(p)) {
             // 腾讯先锋 7.x：首页 / 游戏 / 发现 / 我的（发布位不在底栏里）
-            if (count == 4) return new int[]{HOME, VIDEO, DISCOVER, PERSON}[index];
-            table = new int[]{HOME, VIDEO, DISCOVER, PERSON};
+            // 0.1.37（用户点名「自己找两套对应的图标」）：第二格是「游戏」，
+            // 以前借用播放框那一颗，和原生那个手柄差着一截。现在按手柄画，两套都对得上。
+            if (count == 4) return new int[]{HOME, GAME, DISCOVER, PERSON}[index];
+            if (count == 5) return new int[]{HOME, GAME, DISCOVER, CHAT, PERSON}[index];
+            table = new int[]{HOME, GAME, DISCOVER, PERSON};
+        } else if (Hosts.FANQIE.equals(p)) {
+            // 番茄小说 7.4.7.32：书城 / 书架 / 短剧 / 我的（真实文字优先，这里是兜底）
+            if (count == 4) return new int[]{HOME, BOOK, VIDEO, PERSON}[index];
+            if (count == 3) return new int[]{HOME, BOOK, PERSON}[index];
+            if (count >= 5) return new int[]{HOME, BOOK, VIDEO, CHAT, PERSON}[index];
+            table = new int[]{HOME, BOOK, VIDEO, PERSON};
         } else if (Hosts.DEWU.equals(p)) {
             // 得物 / 购买 / 社区 / 我
             if (count >= 4) return new int[]{HOME, BAG, DISCOVER, PERSON}[index];
@@ -255,7 +268,11 @@ final class HostIcons {
                 || s.contains("同城")) return LIST;
         if (s.contains("文件") || s.contains("网盘") || s.contains("云盘")) return FOLDER;
         if (s.contains("相册") || s.contains("照片") || s.contains("图片")) return PHOTO;
-        if (s.contains("游戏") || s.contains("云游戏")) return VIDEO;
+        // 腾讯先锋第二格「游戏」：手柄，不是播放框。
+        if (s.contains("游戏") || s.contains("云游戏")) return GAME;
+        // 番茄小说：书城 / 书架 / 听书 都归「书」。
+        if (s.contains("书架") || s.contains("书城") || s.contains("听书")
+                || s.contains("小说") || s.contains("书店")) return BOOK;
         if (s.contains("分类") || s.contains("全部") || s.contains("宫格")) return GRID4;
         // 「我的 / 我 / 个人中心」放最后：上面那些更具体的都判完了。
         if (s.contains("我的") || s.equals("我") || s.contains("个人中心") || s.contains("账号")
@@ -320,6 +337,8 @@ final class HostIcons {
             case PLUS_SQUARE: plusSquare(c, p, k, filled); break;
             case FOLDER: folder(c, p, k, filled); break;
             case PHOTO: photo(c, p, k, filled); break;
+            case GAME: game(c, p, k, filled); break;
+            case BOOK: book(c, p, k, filled); break;
             default: listIcon(c, p, k, filled); break;
         }
         return b;
@@ -949,5 +968,87 @@ final class HostIcons {
         Path sun = new Path();
         sun.addCircle(15.8f * k, 8.6f * k, 1.5f * k, Path.Direction.CW);
         if (filled) cutFace(c, sun); else c.drawPath(sun, p);
+    }
+
+    /**
+     * 游戏手柄（腾讯先锋「游戏」那一格）。
+     *
+     * 线框 / 实心共用同一份手柄轮廓：实心只在同一块区域里挖出十字键和两颗按键，
+     * 外形和线框逐点一致 —— 长按拖动切到实心时不会「换了一个图标」。
+     */
+    private static void game(Canvas c, Paint p, float k, boolean filled) {
+        Path pad = new Path();
+        pad.moveTo(7.4f * k, 7.0f * k);
+        pad.lineTo(16.6f * k, 7.0f * k);
+        pad.quadTo(19.2f * k, 7.0f * k, 20.2f * k, 9.4f * k);
+        pad.lineTo(22.0f * k, 15.4f * k);
+        pad.quadTo(22.6f * k, 18.0f * k, 20.2f * k, 18.2f * k);
+        pad.quadTo(18.8f * k, 18.3f * k, 17.6f * k, 16.6f * k);
+        pad.lineTo(15.8f * k, 14.4f * k);
+        pad.lineTo(8.2f * k, 14.4f * k);
+        pad.lineTo(6.4f * k, 16.6f * k);
+        pad.quadTo(5.2f * k, 18.3f * k, 3.8f * k, 18.2f * k);
+        pad.quadTo(1.4f * k, 18.0f * k, 2.0f * k, 15.4f * k);
+        pad.lineTo(3.8f * k, 9.4f * k);
+        pad.quadTo(4.8f * k, 7.0f * k, 7.4f * k, 7.0f * k);
+        pad.close();
+        part(c, k, filled, pad);
+        // 十字键（左边）
+        Path cross = new Path();
+        cross.moveTo(7.0f * k, 9.8f * k);
+        cross.lineTo(7.0f * k, 13.6f * k);
+        cross.moveTo(5.1f * k, 11.7f * k);
+        cross.lineTo(8.9f * k, 11.7f * k);
+        // 两颗按键（右边）
+        Path dots = new Path();
+        dots.addCircle(16.4f * k, 10.6f * k, 1.15f * k, Path.Direction.CW);
+        dots.addCircle(18.6f * k, 12.6f * k, 1.15f * k, Path.Direction.CW);
+        if (filled) {
+            cutEdge(c, k, cross);
+            Path cut = new Path();
+            cut.addCircle(16.4f * k, 10.6f * k, 1.25f * k, Path.Direction.CW);
+            cut.addCircle(18.6f * k, 12.6f * k, 1.25f * k, Path.Direction.CW);
+            cutFace(c, cut);
+        } else {
+            Paint s = stroker(k);
+            c.drawPath(cross, s);
+            c.drawPath(dots, s);
+        }
+    }
+
+    /** 书（番茄小说「书架 / 书城」）：两本立着的 + 一本斜靠的，线框与实心同一份轮廓。 */
+    private static void book(Canvas c, Paint p, float k, boolean filled) {
+        RectF a = new RectF(3.2f * k, 5.0f * k, 8.6f * k, 19.6f * k);
+        RectF b = new RectF(9.4f * k, 3.4f * k, 14.8f * k, 19.6f * k);
+        Path lean = new Path();
+        lean.moveTo(15.6f * k, 5.6f * k);
+        lean.lineTo(20.6f * k, 4.2f * k);
+        lean.lineTo(22.4f * k, 18.0f * k);
+        lean.lineTo(17.4f * k, 19.4f * k);
+        lean.close();
+        float r = 1.4f * k;
+        if (filled) {
+            c.drawRoundRect(a, r, r, filler());
+            c.drawRoundRect(b, r, r, filler());
+            c.drawPath(lean, filler());
+            // 书脊 / 书页的细节在实心版里挖出来：两套一眼是同一叠书。
+            Path cut = new Path();
+            cut.moveTo(5.9f * k, 6.2f * k);
+            cut.lineTo(5.9f * k, 18.4f * k);
+            cut.moveTo(12.1f * k, 4.6f * k);
+            cut.lineTo(12.1f * k, 18.4f * k);
+            cut.moveTo(16.6f * k, 7.0f * k);
+            cut.lineTo(21.2f * k, 5.7f * k);
+            cutEdge(c, k, cut);
+        } else {
+            Paint s = stroker(k);
+            c.drawRoundRect(a, r, r, s);
+            c.drawRoundRect(b, r, r, s);
+            c.drawPath(lean, s);
+            Paint s2 = stroker(k);
+            s2.setStrokeWidth(1.2f * k);
+            c.drawLine(5.9f * k, 6.2f * k, 5.9f * k, 18.4f * k, s2);
+            c.drawLine(12.1f * k, 4.6f * k, 12.1f * k, 18.4f * k, s2);
+        }
     }
 }

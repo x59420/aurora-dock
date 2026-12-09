@@ -4435,6 +4435,7 @@ final class GlassDockController {
                     if (Hosts.forceBandClear(pkgOfView(bar))) {
                         clearBarSelfBg(h, band, sw0, sh0);
                         clearBottomBandBgs((ViewGroup) root0, h, band, sw0, sh0);
+                        sweepBarGapStrip((ViewGroup) root0, bar, h, band, sw0, sh0);
                     }
                     // 0.1.36：铺底状态下以前整段跳过下面这几样，于是
                     // 「底栏这一带最上面还压着一层宿主自己的东西」永远没人管 ——
@@ -4517,7 +4518,10 @@ final class GlassDockController {
             // 于是玻璃背后永远铺着一条原生色带 —— 用户报的「底色怎么又全部出现了」。
             if (Hosts.forceBandClear(pkgOfView(bar))) {
                 clearBarSelfBg(h, band, sw, sh);
-                if (root0 instanceof ViewGroup) clearBottomBandBgs((ViewGroup) root0, h, band, sw, sh);
+                if (root0 instanceof ViewGroup) {
+                    clearBottomBandBgs((ViewGroup) root0, h, band, sw, sh);
+                    sweepBarGapStrip((ViewGroup) root0, bar, h, band, sw, sh);
+                }
             }
             // forceBandClear 的宿主（小红书 / 闲鱼）每 10 秒打一份这一带的层清单：
             // 底色到底是哪一层画的，看这个就知道。
@@ -4575,7 +4579,12 @@ final class GlassDockController {
                 if (v.getVisibility() != View.VISIBLE) continue;
                 Rect r = windowRect(v);
                 boolean wide = r.width() >= sw * 0.85f;
-                boolean low = r.top >= sh * 0.62f && r.bottom >= sh * 0.9f;
+                // 0.1.37：以前要求「底边 >= 屏高 90%」。阿里云盘的底栏没贴到屏底
+                // （日志里底栏 Rect(0,2524-1280,2687)，屏 2772），它底栏外面那层
+                // 1280x163 的纯色 View 就永远差 85px 不达标 —— 那一块底色怎么都去不掉。
+                // 现在改成「贴着底栏自己的底边」，有没有贴到物理屏底都算。
+                boolean low = r.top >= sh * 0.55f
+                        && r.bottom >= Math.min(sh * 0.9f, band.bottom - dp(root, 6));
                 boolean flat = r.height() > 0 && r.height() <= maxH;
                 if (wide && low && flat
                         && (v.getBackground() != null || v.getForeground() != null)
@@ -4594,6 +4603,49 @@ final class GlassDockController {
             } catch (Throwable ignored) {
             }
             if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+    }
+
+    /**
+     * 底栏底边到屏幕底之间那一条（系统导航栏 / 手势区）上，宿主自己铺的底色。
+     *
+     * 阿里云盘的底栏没贴到屏底：日志里底栏 Rect(0,2524-1280,2687)、屏 2772，
+     * 底下那 85px 是宿主自己铺的一层色 —— 玻璃只在底栏那一带，露出来的就是这条色带，
+     * 用户看到的就是「阿里云盘底色没有去除」。
+     *
+     * 只认「整宽、就落在这一段里、不高、有底色、不是内容」的层，只摘背景 drawable。
+     */
+    private static void sweepBarGapStrip(ViewGroup root, ViewGroup bar, Holder h,
+                                         Rect band, int sw, int sh) {
+        if (root == null || bar == null || band == null || sw <= 0 || sh <= 0) return;
+        if (band.bottom >= sh - dp(bar, 6)) return;   // 底栏本来就贴屏底，没有这一段
+        int maxH = Math.max(dp(bar, 120), sh - band.bottom);
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add(root);
+        int budget = 900;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null || v == root || v == bar) continue;
+            if (h != null && (v == h.shield || (h.layer != null && v == h.layer.view()))) continue;
+            if (inside(v, bar)) continue;
+            if (v.getVisibility() != View.VISIBLE) continue;
+            if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) continue;
+            if (looksLikeContentWidget(v) || scrollable(v)) continue;
+            if (SelfMask.backgroundCleared(v) || SelfMask.masked(v)) continue;
+            if (SelfMask.effectiveAlpha(v) <= 0.02f) continue;
+            Rect r = windowRect(v);
+            boolean hit = r.width() >= sw * 0.9f && r.height() > 0 && r.height() <= maxH
+                    && r.top >= band.bottom - dp(v, 6) && r.top < sh;
+            if (hit && (v.getBackground() != null || v.getForeground() != null)) {
+                maskBgOnly(v, h, "底栏下沿那条底色 " + v.getClass().getSimpleName()
+                        + " " + r.width() + "x" + r.height());
+            }
+            if (v instanceof ViewGroup) {
+                Rect vr = windowRect(v);
+                if (vr.height() > 0 && vr.bottom <= band.bottom + dp(v, 6)) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
@@ -4945,25 +4997,44 @@ final class GlassDockController {
                 Glass.log("Dock:中间那颗原生按钮已去掉 " + action.getClass().getSimpleName()
                         + " " + action.getWidth() + "x" + action.getHeight());
             }
-            // 「＋」常常是「可点容器 + 里面一张图」：只压里面那张图，容器自己的底色 /
-            // 阴影还留着一个圆。爹也小、也在中间的话一起压掉。
+            // 「＋」常常是「可点容器 + 里面一张图 + 外面还套着阴影 / 外发光层」：
+            // 只压里面那张图，容器自己那块底色和阴影还留着，用户看到的就是
+            // 「原生的中间按钮还是没有去掉」（贴吧 / 小红书 报了整整两轮）。
+            //
+            // 0.1.37：从这颗按钮往上连压四层，每一层都要「还在这一格中间、没比上一层大太多」。
+            // 宽高都卡在上一层的 2.4 倍以内（且不超过半屏宽 / 一格半高），所以最坏也只是把
+            // 这一格里的东西压掉，压不到旁边的 tab。
             try {
-                ViewParent pp = action.getParent();
-                if (pp instanceof View && !(pp instanceof ViewGroup && ((ViewGroup) pp).getChildCount() > 4)) {
+                View cur = action;
+                int guard = 0;
+                while (guard++ < 4) {
+                    ViewParent pp = cur.getParent();
+                    if (!(pp instanceof View)) break;
                     View parent = (View) pp;
-                    if (parent != h.bar && !inside(h.bar, parent)) {
-                        Rect pr = windowRect(parent);
-                        Rect ar = windowRect(action);
-                        boolean tight = pr.width() <= ar.width() * 1.8f
-                                && pr.height() <= ar.height() * 1.8f
-                                && Math.abs(pr.centerX() - ar.centerX()) <= dp(action, 8);
-                        if (tight && SelfMask.effectiveAlpha(parent) > 0.02f
-                                && !SelfMask.masked(parent)) {
-                            SelfMask.mask(parent);
-                            Glass.log("Dock:中间那颗原生按钮的外层已去掉 "
-                                    + parent.getClass().getSimpleName());
-                        }
+                    if (parent == h.bar || inside(h.bar, parent)) break;
+                    if (parent == h.shield) break;
+                    try {
+                        if (h.layer != null && parent == h.layer.view()) break;
+                    } catch (Throwable ignored) {
                     }
+                    Rect ar = windowRect(action);
+                    Rect pr = windowRect(parent);
+                    if (pr.width() <= 0 || pr.height() <= 0) break;
+                    int maxW = Math.min((int) (sw * 0.5f),
+                            (int) (Math.max(ar.width(), dp(parent, 56f)) * 2.4f));
+                    int maxH = Math.min((int) (band.height() * 1.6f),
+                            (int) (Math.max(ar.height(), dp(parent, 56f)) * 2.4f));
+                    boolean tight = pr.width() <= maxW && pr.height() <= maxH
+                            && Math.abs(pr.centerX() - ar.centerX()) <= dp(parent, 10);
+                    if (!tight) break;
+                    if (looksLikeContentWidget(parent) || hasVideoSurface(parent, 2)) break;
+                    if (SelfMask.effectiveAlpha(parent) > 0.02f && !SelfMask.masked(parent)) {
+                        SelfMask.mask(parent);
+                        Glass.log("Dock:中间那颗原生按钮的外层已去掉 "
+                                + parent.getClass().getSimpleName()
+                                + " " + pr.width() + "x" + pr.height());
+                    }
+                    cur = parent;
                 }
             } catch (Throwable ignored) {
             }
@@ -7019,6 +7090,11 @@ final class GlassDockController {
 
             // 以窗口可见区域底边为准，bottomGap 才真正生效。
             // 虚拟底栏例外：它的位置就是原生底栏的位置，抬上去反而会在下面留一条原生色带。
+            //
+            // 0.1.37：可见区底边再和「屏幕底 - 系统导航栏」取小。
+            // 贴吧 / 腾讯先锋这类宿主把内容画到了物理屏底（insets = 0），可见区底边就是屏底，
+            // 只在可见区上算会把 Dock 压到手势条里。取小之后和别的宿主完全同一个高度。
+            int navBottom0 = navigationBarInsetBottom(act);
             if (!h.virtual) {
                 try {
                     Rect visible = new Rect();
@@ -7026,6 +7102,11 @@ final class GlassDockController {
                     if (decor != null) {
                         decor.getWindowVisibleDisplayFrame(visible);
                         int visibleBottom = visible.bottom - overlayLoc[1];
+                        int overlayH = iso.view().getHeight();
+                        int hardBottom = overlayH > 0 && navBottom0 > 0 ? overlayH - navBottom0 : 0;
+                        if (hardBottom > 0 && (visibleBottom <= 0 || visibleBottom > hardBottom)) {
+                            visibleBottom = hardBottom;
+                        }
                         if (visibleBottom > 0) top = visibleBottom - gapPx - pill;
                     }
                 } catch (Throwable ignored) {
@@ -7192,11 +7273,23 @@ final class GlassDockController {
                 if (insets != null) {
                     android.graphics.Insets bars = insets.getInsets(
                             android.view.WindowInsets.Type.navigationBars());
-                    if (bars != null) return Math.max(0, bars.bottom);
+                    if (bars != null && bars.bottom > 0) return bars.bottom;
                 }
             }
+            // 0.1.37（用户点名「百度贴吧 dock 位置怎么这么低」）：
+            // 贴吧 / 腾讯先锋这类边界到边的宿主，窗口自己画到屏幕最底，导航栏 insets
+            // 读完是 0 —— 于是「离底部 8dp」就变成离**物理屏底** 8dp，Dock 直接压在手势条上，
+            // 比别的宿主低一截（日志里：贴吧 Dock 底边 2746 / 屏底 2772，
+            // 小红书同一时刻是 2681 / 2772）。
+            // 0 在这几种宿主上并不代表"没有系统手势区"，这里补一个手势条高度的兜底，
+            // 上限 20dp：既不比系统手势区更高，也不会把 Dock 抬到不贴着底栏。
+            float density = act.getResources().getDisplayMetrics().density;
             int id = act.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
-            if (id > 0) return act.getResources().getDimensionPixelSize(id);
+            int res = 0;
+            if (id > 0) res = act.getResources().getDimensionPixelSize(id);
+            int gesture = (int) (20f * density);
+            if (res > 0) return Math.min(res, gesture);
+            return gesture;
         } catch (Throwable ignored) {
         }
         return 0;
