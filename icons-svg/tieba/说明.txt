@@ -1,0 +1,30 @@
+Aurora Dock · 百度贴吧 原生底栏图标（两套）
+==========================================
+
+规范（与 小红书 / 闲鱼 两套共用同一网格，换色不变形）
+- 画布 24 x 24，viewBox="0 0 24 24"，按 24dp 使用最佳
+- 线框（line，未选中态）：fill=none，stroke=#000000，stroke-width=1.7，linecap/linejoin=round
+- 实心（fill，选中态）：整片 fill=#000000，负形（列表横线、气泡里的字线）用透明镂空（fill-rule=evenodd）
+- 描边重心统一压在 3.3 ~ 20.9 之间，视觉重量对齐，不贴边
+
+文件清单（5 格：首页 / 进吧 / 发布 / 消息 / 我的）
+  home-line.svg  home-fill.svg    首页：房子（线框轮廓 / 实心整块屋顶+墙体）
+  bar-line.svg   bar-fill.svg     进吧：圆角帖子面板 + 三道文本线（实心版按 evenodd 镂空文本线）
+  post.svg                        发布：品牌蓝 #3A7BF7 圆 + 白色加号（单文件，两态共用）
+  msg-line.svg   msg-fill.svg     消息：对话气泡 + 两道文本线（实心版镂空）
+  me-line.svg    me-fill.svg      我的：头像（头 + 肩，实心版两块独立形）
+
+改色
+- 线框 / 实心全部纯黑，批量把 #000000 换成目标色即可（两套一起换 = 深/浅色主题）
+- 发布那颗是品牌色 #3A7BF7；整站单色化时换成 000000 也能直接当单色用
+- 镂空是 evenodd 透明洞，不要填白色也不要把洞补上，补了实心会糊成一坨
+
+使用
+- SVG 可直接拖进 Figma / Illustrator / Sketch，导入即按 24 网格对齐
+- Android 侧转 vector drawable：path 的 d 原样搬进 <path android:pathData>，
+  线框补 strokeWidth=1.7 / strokeLineCap=round / strokeLineJoin=round / fillColor=#00000000，
+  实心补 android:fillType="evenOdd"
+
+来源说明
+- 按贴吧原生底栏 5 格的造型（房子 / 帖子面板 / 蓝色加号 / 气泡 / 头像）在 24 网格上重绘的纯几何矢量
+- 无位图、无字体依赖，任意倍率不失真

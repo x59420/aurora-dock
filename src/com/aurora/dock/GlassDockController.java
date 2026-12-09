@@ -4716,9 +4716,75 @@ final class GlassDockController {
             if (++h.bandSweeps % 5 == 0 && root0 instanceof ViewGroup) {
                 sweepBlurEverywhere(h, (ViewGroup) root0, expanded, sw);
             }
+            // 贴吧：中间那颗原生「＋」不管藏在哪一层，每一轮都确认一遍它是的的确确压没了。
+            if (Hosts.centerPlusAlways(pkgOfView(bar))) maskMiddleCell(h, bar, band, sw);
+            // 最后一道：这一带如果只剩一块死色（内容本来就没铺到这儿），
+            // 拿正上方的真实画面拉一条补上去 —— 看到的才是玻璃，不是一条纯色。
+            if (h.layer != null && Hosts.forceBandClear(pkgOfView(bar))) {
+                BandFill.ensure(h.layer.view(), band);
+            }
         } catch (Throwable t) {
             Glass.warnOnce("dock-band", "QQ:底栏伴生层清扫出错 " + t);
         }
+    }
+
+    /**
+     * 贴吧中间那颗「＋」：底栏自己那一格里画着它，外面还套着两三层容器。
+     *
+     * 用户连着几版都在说「原生的一块＋还在」，说明靠几何找一次不够 ——
+     * 换页 / 重绘 / 换实例之后它又回来了。这里改成：只要宿主是「中间那颗是发布键」的
+     * 类型，**每一轮**把底栏里中心那一格连同它里面的东西再压一遍，认不到就什么都不做。
+     */
+    private static void maskMiddleCell(Holder h, ViewGroup bar, Rect band, int sw) {
+        try {
+            int cx = sw / 2;
+            int tol = Math.max(2, (int) (sw * 0.10f));
+            for (int i = 0; i < bar.getChildCount(); i++) {
+                View c = bar.getChildAt(i);
+                if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                Rect r = windowRect(c);
+                if (r.width() <= 0 || r.height() <= 0) continue;
+                if (r.centerX() < cx - tol || r.centerX() > cx + tol) continue;
+                if (r.height() > band.height() * 2.2f) continue;
+                if (c instanceof ViewGroup && hasRealText((ViewGroup) c, 0)) continue;
+                if (!SelfMask.masked(c) && SelfMask.effectiveAlpha(c) > 0.02f) {
+                    SelfMask.mask(c);
+                }
+                maskInnerPieces(c, 0);
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-tieba-plus", "贴吧中间格压不掉 " + t);
+        }
+    }
+
+    /** 那一格里还有自己单独画底色的零件，一并压掉。 */
+    private static void maskInnerPieces(View v, int depth) {
+        if (!(v instanceof ViewGroup) || depth > 3) return;
+        ViewGroup g = (ViewGroup) v;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c == null) continue;
+            if (c.getVisibility() == View.VISIBLE) {
+                if (!SelfMask.masked(c) && SelfMask.effectiveAlpha(c) > 0.02f
+                        && (c.getBackground() != null || c instanceof android.widget.ImageView)) {
+                    SelfMask.mask(c);
+                }
+                maskInnerPieces(c, depth + 1);
+            }
+        }
+    }
+
+    /** 这棵子树里有没有真的在写字（有字就不是「发布键」，别动）。 */
+    private static boolean hasRealText(ViewGroup g, int depth) {
+        if (depth > 3) return false;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c == null) continue;
+            if (c instanceof android.widget.TextView
+                    && !TextUtils.isEmpty(((android.widget.TextView) c).getText())) return true;
+            if (c instanceof ViewGroup && hasRealText((ViewGroup) c, depth + 1)) return true;
+        }
+        return false;
     }
 
     /**

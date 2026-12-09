@@ -1128,6 +1128,16 @@ final class WxDockController {
                     else SUB_HITS = 0;
                     boolean blocked = strongBlocked || (SUB_PAGE && SUB_HITS >= 2);
                     boolean active = !otherOnTop && !blocked && !NON_HOST;
+
+                    // 右上角那颗玻璃胶囊（搜索 + ＋）：只挂在 首页 / 通讯录 / 发现 三个主 tab 上，
+                    // 「我」和聊天页 / 二级页一律不挂 —— 用户明确说过只改这三个界面。
+                    try {
+                        java.util.List<View> its = targets[0];
+                        int sel = its == null ? -1 : WxTabBar.selectedIndex(its);
+                        WxTopGlass.sync(act, decor, mainTab && !blocked && !chatOpen
+                                && sel >= 0 && sel != 3);
+                    } catch (Throwable ignored) {
+                    }
                     boolean covered;
                     synchronized (COVERED) {
                         Boolean flag = COVERED.get(act);
@@ -2224,6 +2234,10 @@ final class WxDockController {
 
     static void teardown(Activity act, String reason) {
         if (act == null) return;
+        try {
+            WxTopGlass.release(act);
+        } catch (Throwable ignored) {
+        }
         removeGuard(act);
         removePanelWatcher(act);
         DockLayer iso;
