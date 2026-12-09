@@ -36,6 +36,16 @@ final class WxGlassPanel {
             int radius = (int) (18f * density + 0.5f);
             View panel = findPanel(content);
             if (panel == null) return;
+            // 整屏的弹层（表情面板、朋友圈浮层、全屏 dialog）不动：那本来就该是整块，
+            // 硬套个小圆角反而把微信自己的版式改歪。只改「菜单 / 面板」这类小块。
+            try {
+                int sw = act.getResources().getDisplayMetrics().widthPixels;
+                int sh2 = act.getResources().getDisplayMetrics().heightPixels;
+                int w = panel.getWidth() > 0 ? panel.getWidth() : content.getWidth();
+                int h = panel.getHeight() > 0 ? panel.getHeight() : content.getHeight();
+                if (w >= sw * 0.96f && h >= sh2 * 0.85f) return;
+            } catch (Throwable ignored) {
+            }
             panel.setBackground(newPanelBg(dark, radius));
             final float r = radius;
             panel.setClipToOutline(true);
