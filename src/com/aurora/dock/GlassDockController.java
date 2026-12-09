@@ -2139,6 +2139,10 @@ final class GlassDockController {
         // 上面那些压不住的伴生层（频道页那块灰、导航栏那条底色）400ms 扫一遍：
         // 频道页在顶部用力下拉时那层半透明是跟着手势出来的，600ms 一轮会明显慢半拍。
         if (!h.virtual && h.tick % 2 == 0) maskBandLayers(h);
+        // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
+        // 每一轮都压一遍。宿主每帧都在重写自己的背景，隔轮跑就正好隔一帧漏出来 ——
+        // 用户看到的「闪一下又没了」就是这么来的。
+        if (!h.virtual) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
         // 主界面 pause 掉，标记一挂就再也不复位，Dock 会永久消失。宿主重新拿到焦点的
@@ -4373,6 +4377,92 @@ final class GlassDockController {
      * 或者是没有子 View、不可点、宽度接近整屏的裸 View（底色/遮罩）。绝不碰列表、视频、按钮，
      * 免得把内容一起清掉。
      */
+    /**
+     * 底栏「伴生整条」硬清扫（0.1.38）。
+     *
+     * 用户连报几轮同一件事：快手 / 淘宝 / 贴吧 / 阿里云盘 的底栏下面还压着一条**整宽的深色底**，
+     * 拼多多那一条则是「闪一下 —— 没了 —— 又闪一下」。
+     * 日志里看得清清楚楚：那一条和底栏是**同一个矩形**（快手 1280x266 / 淘宝 1280x211 /
+     * 贴吧 1280x141），但它是底栏的兄弟节点，宿主每帧都把自己的背景 Drawable 重新 new 一个
+     * 塞回去。我们按「摘背景」去处理，就变成 摘掉 → 宿主写回 → 摘掉，人眼看到的就是闪。
+     *
+     * 所以这里换一条不会被打回来的路：**同几何 = 同一块装饰，直接把 alpha 压到 0**。
+     * alpha 是 View 自己的属性，宿主换背景换不到它，压一次就一直有效；
+     * 宿主重建节点的话下一轮（200ms）会再认出来，同样压掉。
+     *
+     * 判据收得很紧，宁可不压也不误伤：
+     *   · 只压「和底栏同宽(≥半屏) + 上下沿和底栏对齐(±14dp)」的那一层（twin）；
+     *   · 视频 / 内容控件 / 可滚动容器 / 挡板 / 我们自己的玻璃层 一律不碰；
+     *   · 宽但不同高（只是「铺底的一条」）只摘背景、不动 alpha，跟以前一样。
+     */
+    private static void purgeBandCompanions(Holder h) {
+        try {
+            if (h == null || h.bar == null) return;
+            ViewGroup bar = h.bar;
+            View root = bar.getRootView();
+            if (!(root instanceof ViewGroup)) return;
+            int sw = root.getWidth();
+            int sh = root.getHeight();
+            if (sw <= 0 || sh <= 0) return;
+            Rect band = windowRect(bar);
+            if (!bandSane(h, band, sw, sh)) {
+                Rect fixed = repairBand(h, band, sw, sh);
+                if (fixed == null) return;
+                band = fixed;
+            }
+            if (band.height() <= 0) return;
+            // 底栏永远在屏幕下半截。量到上半屏去了（换页那一瞬）就这轮不碰。
+            if (band.top < sh * 0.45f) return;
+            final int tol = dp(bar, 14);
+            final int maxH = (int) Math.max(band.height() * 2.8f, dp(bar, 140f));
+            final ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(root);
+            int budget = 900;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == bar || v == root) continue;
+                if (h.shield != null && v == h.shield) continue;
+                if (h.layer != null && v == h.layer.view()) continue;
+                if (v.getVisibility() != View.VISIBLE) continue;
+                if (v instanceof android.view.SurfaceView
+                        || v instanceof android.view.TextureView) continue;
+                Rect r = windowRect(v);
+                if (r.width() <= 0 || r.height() <= 0) continue;
+                // 和底栏同宽同高的一层：宿主自己那层「底栏底色」（多数时候就是它）。
+                boolean twin = r.width() >= sw * 0.5f
+                        && Math.abs(r.top - band.top) <= tol
+                        && Math.abs(r.bottom - band.bottom) <= tol;
+                // 只铺在这一带、整宽、不太高的一条：只摘背景。
+                boolean strip = !twin && r.width() >= sw * 0.85f && r.height() <= maxH
+                        && r.top >= band.top - tol && r.top < sh;
+                if (twin || strip) {
+                    boolean leaf = !(v instanceof ViewGroup)
+                            || ((ViewGroup) v).getChildCount() == 0;
+                    if (hasVideoSurface(v, 2)) {
+                        // 子树里有视频表面：摘 / 压都会把画面扒掉，不碰。
+                    } else if (leaf && twin && !looksLikeContentWidget(v)) {
+                        // 上面那条底色大半是个空 View（有背景、没子节点）。压 alpha 才不会闪。
+                        maskOnce(v, h, "底栏同一条 " + v.getClass().getSimpleName()
+                                + " " + r.width() + "x" + r.height());
+                    } else {
+                        // 容器 / 只铺底的一条：只摘底色，alpha 和子 View 都不动。
+                        maskBgOnly(v, h, "底栏同一条 " + v.getClass().getSimpleName()
+                                + " " + r.width() + "x" + r.height(), true);
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    // 整棵都在底栏上沿以上 120dp 以外的子树，跟这一带没关系，不再往下走。
+                    if (r.bottom >= band.top - dp(v, 120)) {
+                        ViewGroup g = (ViewGroup) v;
+                        for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Glass.log("Dock:底栏伴生清扫出错 " + t);
+        }
+    }
+
     private static void maskBandLayers(Holder h) {
         try {
             ViewGroup bar = h.bar;
@@ -8626,14 +8716,35 @@ final class GlassDockController {
             }
         } catch (Throwable ignored) {
         }
+        // 0.1.38：先走宿主自己那条点击回调。
+        // 小红书那颗「＋」是底栏自己 onDraw 画出来的，合成触摸落进去只点亮了选中态，
+        // 没走到发布逻辑（用户报「点中间＋不触发原生发布」）。performClick 调的就是
+        // 宿主自己挂的 onClickListener，和手指点是一个效果；返回 false 再退回合成触摸。
         boolean hit = false;
         try {
-            hit = h.bar != null && tapDeepestAt(h.bar, target);
-            if (!hit) {
-                if (parent != null) tapCenterIn2(target, parent);
-                else if (h.bar != null) tapCenterIn2(target, h.bar);
+            View c = target;
+            for (int up = 0; up < 7 && c != null; up++) {
+                if (c.isClickable() || c.hasOnClickListeners()) {
+                    hit = c.performClick();
+                    if (hit) break;
+                }
+                ViewParent pp = c.getParent();
+                if (!(pp instanceof View)) break;
+                View nxt = (View) pp;
+                if (nxt == h.bar || (h.bar != null && inside(h.bar, nxt))) break;
+                c = nxt;
             }
         } catch (Throwable ignored) {
+        }
+        if (!hit) {
+            try {
+                hit = h.bar != null && tapDeepestAt(h.bar, target);
+                if (!hit) {
+                    if (parent != null) tapCenterIn2(target, parent);
+                    else if (h.bar != null) tapCenterIn2(target, h.bar);
+                }
+            } catch (Throwable ignored) {
+            }
         }
         MAIN.postDelayed(new Runnable() {
             @Override

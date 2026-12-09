@@ -781,13 +781,28 @@ private fun GlassSurface(
                                         .background(Color(plusTint)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = "+",
-                                        color = Color.White,
-                                        fontSize = 17.sp,
-                                        lineHeight = 17.sp,
-                                        maxLines = 1
-                                    )
+                                    // 以前这里是一个 Text("+")：字形的加号基线不居中，
+                                    // 摆在 26dp 方格里肉眼就是偏下偏左（用户连报了两轮）。
+                                    // 现在直接画两根圆头短棒 —— 十字中心就是方格正中心，
+                                    // 跟字体、字号、行高都没关系。
+                                    Canvas(modifier = Modifier.size(26.dp)) {
+                                        val arm = size.minDimension * 0.52f
+                                        val thick = size.minDimension * 0.105f
+                                        val cx = size.width / 2f
+                                        val cy = size.height / 2f
+                                        drawRoundRect(
+                                            color = Color.White,
+                                            topLeft = Offset(cx - arm / 2f, cy - thick / 2f),
+                                            size = Size(arm, thick),
+                                            cornerRadius = CornerRadius(thick / 2f, thick / 2f)
+                                        )
+                                        drawRoundRect(
+                                            color = Color.White,
+                                            topLeft = Offset(cx - thick / 2f, cy - arm / 2f),
+                                            size = Size(thick, arm),
+                                            cornerRadius = CornerRadius(thick / 2f, thick / 2f)
+                                        )
+                                    }
                                 }
                             }
                             val nativeIcon = if (showFill) {
@@ -934,7 +949,25 @@ private fun GlassSurface(
                     .clickable(onClick = onPlusClick),
                 contentAlignment = Alignment.Center
             ) {
-                Text("+", color = Color.White, fontSize = 30.sp, lineHeight = 30.sp)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val s = size.minDimension
+                    val arm = s * 0.46f
+                    val thick = s * 0.115f
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(cx - arm / 2f, cy - thick / 2f),
+                        size = Size(arm, thick),
+                        cornerRadius = CornerRadius(thick / 2f, thick / 2f)
+                    )
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(cx - thick / 2f, cy - arm / 2f),
+                        size = Size(thick, arm),
+                        cornerRadius = CornerRadius(thick / 2f, thick / 2f)
+                    )
+                }
             }
         }
 

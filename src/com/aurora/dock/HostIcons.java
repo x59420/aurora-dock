@@ -71,9 +71,17 @@ final class HostIcons {
     private static final int PHOTO = 23;
     /** 游戏（腾讯先锋第二格）：手柄轮廓 + 十字键 + 两颗按键。 */
     private static final int GAME = 24;
-    /** 书架 / 书城（番茄小说）：两本立着的书 + 一本斜靠的。 */
+    /** 书城（番茄小说）：两本立着的书 + 一本斜靠的。 */
     private static final int BOOK = 25;
-    private static final int KINDS = 26;
+    /** 书架（番茄小说）：三本竖着的书 + 一条隔板。
+     *  0.1.38 之前「书城 / 书架 / 听书」都归 BOOK，一格排下来两颗一模一样，
+     *  用户看到的就成了「图标不对、书城和书架分不出来」。 */
+    private static final int SHELF = 26;
+    /** 赚钱 / 福利（番茄小说）：一枚硬币 + ￥。 */
+    private static final int COIN = 27;
+    /** 短剧（番茄小说）：竖屏手机 + 播放三角（番茄是竖屏短剧，不是横的播放框）。 */
+    private static final int DRAMA = 28;
+    private static final int KINDS = 29;
 
     /** [形状][0 = 未点击线性 · 1 = 点击实心] */
     private static final Bitmap[][] CACHE = new Bitmap[KINDS][2];
@@ -195,10 +203,10 @@ final class HostIcons {
             table = new int[]{HOME, GAME, DISCOVER, PERSON};
         } else if (Hosts.FANQIE.equals(p)) {
             // 番茄小说 7.4.7.32：书城 / 书架 / 短剧 / 我的（真实文字优先，这里是兜底）
-            if (count == 4) return new int[]{HOME, BOOK, VIDEO, PERSON}[index];
-            if (count == 3) return new int[]{HOME, BOOK, PERSON}[index];
-            if (count >= 5) return new int[]{HOME, BOOK, VIDEO, CHAT, PERSON}[index];
-            table = new int[]{HOME, BOOK, VIDEO, PERSON};
+            if (count == 4) return new int[]{BOOK, SHELF, DRAMA, PERSON}[index];
+            if (count == 3) return new int[]{BOOK, SHELF, PERSON}[index];
+            if (count >= 5) return new int[]{BOOK, SHELF, DRAMA, COIN, PERSON}[index];
+            table = new int[]{BOOK, SHELF, DRAMA, PERSON};
         } else if (Hosts.DEWU.equals(p)) {
             // 得物 / 购买 / 社区 / 我
             if (count >= 4) return new int[]{HOME, BAG, DISCOVER, PERSON}[index];
@@ -250,6 +258,12 @@ final class HostIcons {
         if (low.equals("library") || s.contains("资料库") || s.contains("媒体库")) return LIBRARY;
         if (s.contains("通知") || s.contains("提醒") || low.equals("notifications")) return BELL;
         if (s.contains("shorts") || s.contains("Shorts")) return SHORTS;
+        // 番茄小说：短剧是竖屏的，跟「视频 / 推荐」那个横播放框不是同一颗。
+        if (s.contains("短剧") || s.contains("剧场") || s.contains("追剧")) return DRAMA;
+        // 番茄小说：赚钱（福利 / 金币 / 红包）是一枚硬币。
+        if (s.contains("赚钱") || s.contains("福利") || s.contains("金币")
+                || s.contains("红包") || s.contains("领钱") || s.contains("奖励")
+                || s.contains("任务")) return COIN;
         if (s.contains("热门") || s.contains("热搜") || s.contains("热榜")
                 || s.contains("直播") || s.contains("开播")) return FLAME;
         // QQ「频道」：圆角矩形里一颗播放三角（和视频同一颗）
@@ -270,9 +284,10 @@ final class HostIcons {
         if (s.contains("相册") || s.contains("照片") || s.contains("图片")) return PHOTO;
         // 腾讯先锋第二格「游戏」：手柄，不是播放框。
         if (s.contains("游戏") || s.contains("云游戏")) return GAME;
-        // 番茄小说：书城 / 书架 / 听书 都归「书」。
-        if (s.contains("书架") || s.contains("书城") || s.contains("听书")
-                || s.contains("小说") || s.contains("书店")) return BOOK;
+        // 番茄小说：书城 / 书架 / 听书 都是「书」，但**书架和书城不是同一个图标**。
+        if (s.contains("书架")) return SHELF;
+        if (s.contains("书城") || s.contains("听书") || s.contains("书店")) return BOOK;
+        if (s.contains("小说")) return BOOK;
         if (s.contains("分类") || s.contains("全部") || s.contains("宫格")) return GRID4;
         // 「我的 / 我 / 个人中心」放最后：上面那些更具体的都判完了。
         if (s.contains("我的") || s.equals("我") || s.contains("个人中心") || s.contains("账号")
@@ -339,6 +354,9 @@ final class HostIcons {
             case PHOTO: photo(c, p, k, filled); break;
             case GAME: game(c, p, k, filled); break;
             case BOOK: book(c, p, k, filled); break;
+            case SHELF: shelf(c, k, filled); break;
+            case COIN: coin(c, k, filled); break;
+            case DRAMA: drama(c, k, filled); break;
             default: listIcon(c, p, k, filled); break;
         }
         return b;
@@ -1049,6 +1067,78 @@ final class HostIcons {
             s2.setStrokeWidth(1.2f * k);
             c.drawLine(5.9f * k, 6.2f * k, 5.9f * k, 18.4f * k, s2);
             c.drawLine(12.1f * k, 4.6f * k, 12.1f * k, 18.4f * k, s2);
+        }
+    }
+
+    /** 书架（番茄小说「书架」）：三本竖着的书 + 一条隔板，和「书城」那叠斜书一眼分得开。 */
+    private static void shelf(Canvas c, float k, boolean filled) {
+        RectF a = new RectF(4.0f * k, 4.6f * k, 7.6f * k, 18.0f * k);
+        RectF b = new RectF(8.6f * k, 6.2f * k, 12.2f * k, 18.0f * k);
+        RectF d = new RectF(13.4f * k, 3.6f * k, 17.0f * k, 18.0f * k);
+        RectF board = new RectF(3.0f * k, 18.4f * k, 21.0f * k, 20.2f * k);
+        float r = 1.1f * k;
+        if (filled) {
+            c.drawRoundRect(a, r, r, filler());
+            c.drawRoundRect(b, r, r, filler());
+            c.drawRoundRect(d, r, r, filler());
+            c.drawRoundRect(board, r, r, filler());
+        } else {
+            Paint s = stroker(k);
+            c.drawRoundRect(a, r, r, s);
+            c.drawRoundRect(b, r, r, s);
+            c.drawRoundRect(d, r, r, s);
+            c.drawRoundRect(board, r, r, s);
+        }
+    }
+
+    /** 赚钱（番茄小说「赚钱 / 福利」）：一枚硬币，里面一个 ￥。实心版把 ￥ 挖出来。 */
+    private static void coin(Canvas c, float k, boolean filled) {
+        float r = 8.4f * k;
+        float cx = 12f * k;
+        float cy = 12f * k;
+        Path yen = new Path();
+        // ￥：上面一个 V，下面一竖 + 两横
+        yen.moveTo(8.9f * k, 7.6f * k);
+        yen.lineTo(12f * k, 11.4f * k);
+        yen.lineTo(15.1f * k, 7.6f * k);
+        yen.moveTo(12f * k, 11.4f * k);
+        yen.lineTo(12f * k, 16.6f * k);
+        yen.moveTo(9.4f * k, 12.9f * k);
+        yen.lineTo(14.6f * k, 12.9f * k);
+        yen.moveTo(9.4f * k, 14.9f * k);
+        yen.lineTo(14.6f * k, 14.9f * k);
+        if (filled) {
+            Path disc = new Path();
+            disc.addCircle(cx, cy, r, Path.Direction.CW);
+            c.drawPath(disc, filler());
+            Path cut = new Path(yen);
+            cutEdge(c, k, cut);
+        } else {
+            Paint s = stroker(k);
+            c.drawCircle(cx, cy, r, s);
+            Paint s2 = stroker(k);
+            s2.setStrokeWidth(1.3f * k);
+            c.drawPath(yen, s2);
+        }
+    }
+
+    /** 短剧（番茄小说）：竖屏手机 + 中间播放三角。番茄那一格是竖的短剧，不是横播放框。 */
+    private static void drama(Canvas c, float k, boolean filled) {
+        RectF screen = new RectF(5.6f * k, 2.8f * k, 18.4f * k, 21.2f * k);
+        float r = 3.0f * k;
+        Path tri = new Path();
+        tri.moveTo(10.4f * k, 8.6f * k);
+        tri.lineTo(15.4f * k, 12.0f * k);
+        tri.lineTo(10.4f * k, 15.4f * k);
+        tri.close();
+        if (filled) {
+            c.drawRoundRect(screen, r, r, filler());
+            // 三角是有面积的：实心版要整块挖掉，描边清只会留下一圈轮廓。
+            cutFace(c, tri);
+        } else {
+            Paint s = stroker(k);
+            c.drawRoundRect(screen, r, r, s);
+            c.drawPath(tri, filler());
         }
     }
 }
