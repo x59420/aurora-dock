@@ -29,12 +29,9 @@
 | 阿里云盘 | `com.alicloud.databox` | 四格（BottomNavigationView，只针对 6.22.0 校准） |
 | 腾讯先锋 | `com.tencent.gamereva` | 四格（自绘 LinearLayout 底栏，只针对 7.x 校准） |
 | 番茄小说 | `com.dragon.read` | 四格（书城 / 书架 / 短剧 / 我的），只针对 7.4.7 校准 |
-| Google Play | `com.android.vending` | 四格，整屏 Compose，走虚拟底栏（读语义树），只针对 50.2.11 校准 |
-| Threads | `com.instagram.barcelona` | 五格，整屏 Compose，走虚拟底栏，只针对 458.0.0 校准 |
-| GitHub | `com.github.android` | 四格，整屏 Compose，走虚拟底栏，只针对 1.287.0 校准 |
 
 作用域（`scope.list` + 清单里的 `xposedscope`）与设置页的宿主列表都从 `Hosts.java` 一处生成，
-不会走散。**升级后记得在 LSPosed 里手动确认这 14 个包都勾上了**，框架不会自动补勾新增的包。
+不会走散。**升级后记得在 LSPosed 里手动确认这 11 个包都勾上了**，框架不会自动补勾新增的包。
 
 ## 图标：全部来自各家官方件
 
@@ -115,12 +112,23 @@ bg=ColorDrawable`）—— 它不是底栏、不是底栏的父子，是兄弟�
 以前的「底部整宽底色」清扫要求贴到屏底 90%，阿里云盘底栏下面还有 85px 系统导航栏，
 永远差一点。现在两条都补上：让位宿主压底栏自身 + 同框兄弟层清扫。
 
-### 5. 新增三个宿主
+### 5. 新增三个宿主（0.1.41 已按用户要求删除）
 
-Google Play（`com.android.vending` 50.2.11）、Threads（`com.instagram.barcelona` 458.0.0）、
-GitHub（`com.github.android` 1.287.0）。三家都是整屏 Compose，底栏不是 View，
-走 `ComposeProbe` 读语义树 + 虚拟底栏，图标用自绘那套。
-`Hosts.java`、`scope.list`、`xposedscope`、`queries`、设置页、README 全部同步成 **14 个**。
+Google Play / Threads / GitHub 三个宿主在 0.1.41 里删掉了（`Hosts.ALL` 摘除、
+`needsVirtual()` 恒 false、作用域与清单同步），现在共 **11 个宿主**。
+
+## 0.1.41 改了什么
+
+1. **底色被宿主刷回来就闪**：新增绘制前拦截（`SelfMask.enforceFrame`，挂在 `onPreDraw`），
+   这一帧还没画就先摘背景 / 压 alpha。拼多多领券页整页闪、清完又回弹的底色都在这里解决。
+2. **不再「认输」**：以前同一层连续刷回两次就永久放弃，底色留在屏幕上；现在整宽的一条改压
+   alpha，其余每帧压住。
+3. **底栏带清扫放宽**：高度上限 2.6→3.2 倍、名额 12→40、budget 900→4000；
+   没有子 View 的整宽条不再被类名（list / player / video）挡掉 —— 小红书那条 1280x211 的底色。
+   番茄小说并进「强行替换」名单。
+4. **贴吧中间那颗「＋」**：图压住后不再提前 return，外层链和底板清扫每轮都跑；
+   底板尺寸上限 170→230dp，命中后往上再压 2 层外壳（去阴影淡边）。
+5. **删掉 Google Play / Threads / GitHub 三个宿主**。
 
 ## 0.1.39 改了什么
 
