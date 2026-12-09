@@ -46,10 +46,10 @@ final class Hosts {
     // 常量本身留着 —— 各条判据里还有 `X.equals(pkg)` 的引用，删常量只会换来一堆编译错误，
     // 从 ALL 里摘掉就够了：作用域、设置页、注入放行、日志短名全部以 ALL 为准。
     private static final String[] ALL = {
-            WX, QQ, YT, XHS, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF, FANQIE };
+            WX, QQ, YT, XHS, XIANYU, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF, FANQIE };
 
     private static final String[] LABELS = {
-            "微信", "QQ", "YouTube", "小红书", "淘宝", "拼多多", "得物",
+            "微信", "QQ", "YouTube", "小红书", "闲鱼", "淘宝", "拼多多", "得物",
             "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说" };
 
     private Hosts() {
@@ -292,7 +292,9 @@ final class Hosts {
      * 抖音 / 快手不在这里 —— 它们首页就是视频流，Dock 必须一直在。
      */
     static boolean hidesInVideo(String pkg) {
-        return PDD.equals(pkg);
+        // 0.1.42：淘宝也走这条。用户报「点视频 tab 后 Dock 还挂着，得开始翻视频才收」——
+        // 两家的视频页都是「底栏不动、上面那一格换成视频流」，按选中的格子判最直接。
+        return PDD.equals(pkg) || TAOBAO.equals(pkg);
     }
 
     /**
@@ -303,7 +305,22 @@ final class Hosts {
      * 真正的整屏视频只出现在「多多视频」那一格（底栏第 2 格），按选中的格子卡住即可。
      */
     static int videoTabIndex(String pkg) {
-        return PDD.equals(pkg) ? 1 : -1;
+        // 淘宝：首页 / 视频 / 消息 / 购物车 / 我的；拼多多：首页 / 多多视频 / 聊天 / 领券 / 个人中心。
+        // 两家都在第 2 格（下标 1）。
+        if (PDD.equals(pkg) || TAOBAO.equals(pkg)) return 1;
+        return -1;
+    }
+
+    /** 视频那一格的名字（读不到下标时按名字兜）。 */
+    static String[] videoTabNames(String pkg) {
+        if (PDD.equals(pkg)) return new String[]{"多多视频", "视频"};
+        if (TAOBAO.equals(pkg)) return new String[]{"视频", "逛逛"};
+        return new String[0];
+    }
+
+    /** 中间那颗「＋」不在底栏格子里、必须无条件按几何去找的宿主（贴吧）。 */
+    static boolean centerPlusAlways(String pkg) {
+        return TIEBA.equals(pkg);
     }
 
     static String label(String pkg) {

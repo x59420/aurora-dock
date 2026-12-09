@@ -377,6 +377,15 @@ final class GlassDockController {
         int shownCount;
         /** 玻璃上的选中项（已经映射过；-1 = 这一页没有选中格）。 */
         int shownSelected;
+        /**
+         * 当前选中那一格的原生文字（「视频」「多多视频」这种）。
+         *
+         * 0.1.42：淘宝 / 拼多多报「点了视频 tab 还得翻一下才收」—— 有些版本 tab 顺序
+         * 会调、下标不可靠，文字是能直接读到的，两条一起判才稳。
+         */
+        String shownName = null;
+        /** 为「底色下沉」铺到窗口根上的那个颜色（宿主会定期重置，每帧补一次）。 */
+        Integer rootSunk = null;
         /** 上一轮看到的那一格：变了就说明刚切过 tab（用来挡「换页」误判）。 */
         int lastShownSelected = -1;
         /** 原生底栏里那颗「＋」是第几格（-1 = 没有）。点我们那格 / 压原生按钮都用它。 */
@@ -958,6 +967,14 @@ final class GlassDockController {
                                 // 200ms 轮询只能发现，救不了「刷回 -> 立刻画出来」的那几帧
                                 // （拼多多领券页整页闪白就是这么来的）。
                                 if (frameEnforce) SelfMask.enforceFrame();
+                                // 底色下沉之后，宿主偶尔会把窗口根的背景重置掉 ——
+                                // 每帧补一次，回落的那一帧也不会闪出透明底。
+                                if (h.rootSunk != null && h.bar != null) {
+                                    View rk = h.bar.getRootView();
+                                    if (rk != null && rk.getBackground() == null) {
+                                        rk.setBackgroundColor(h.rootSunk);
+                                    }
+                                }
                                 // 原生底栏一旦被接管就一直是透明的：不因为 Dock 收起就还原。
                                 // 还原会出现「先闪一下原生底栏」的观感，也不是彻底替换。
                                 if (!h.virtual && h.bar != null && h.bar.getAlpha() > 0.01f) {
@@ -2632,37 +2649,28 @@ final class GlassDockController {
                 return false;
             }
         }
-        // 整屏视频（拼多多「多多视频」）：Dock 压在上面挡字幕和进度条，收起来；
-        // 滑走之后视频表面消失，下一轮就自己回来。别的宿主不走这条。
-        if (Hosts.hidesInVideo(act.getPackageName())) {
-            long vnow = SystemClock.uptimeMillis();
-            // 只在「多多视频」那一格用这条判据。领券页 / 聊天 / 个人中心也有大块自动播放视频，
-            // 照旧判就会是「收起 → 2 秒后自愈放回 → 再收起」，用户看到的就是一直在闪。
-            int videoTab = Hosts.videoTabIndex(act.getPackageName());
-            // 选中格读不出来（-1）时按「不在视频页」处理：宁可这一帧不收起，
-            // 也不许进入「收起 → 放回 → 再收起」的循环 —— 那就是用户看到的闪。
-            boolean onVideoTab = videoTab < 0 || h.shownSelected == videoTab;
-            if (!onVideoTab) {
-                h.videoHits = 0;
-                h.videoHoldUntil = 0L;
-                if (h.tick % 50 == 0) {
-                    Glass.log("Dock:整屏视频判据跳过（当前第 " + h.shownSelected
-                            + " 格，不是视频页 " + videoTab + "）");
-                }
-            }
-            if (onVideoTab && videoSurfaceFullscreen(decor, h)) {
-                // 连续两轮（≈400ms）才算：转场 / 切页那一帧偶尔会量到一块大视频，
-                // 拼多多的「点我领券」页就是这么闪起来的。认到之后粘 2 秒，
-                // 上下滑切换视频那两帧扫描落空也不会把 Dock 放回来。
-                if (++h.videoHits >= 2) h.videoHoldUntil = vnow + 2000L;
-            } else {
-                h.videoHits = 0;
-            }
-            if (onVideoTab && h.videoHoldUntil > vnow) {
-                h.lastWhy = "整屏视频播放";
+        // 视频那一格（拼多多「多多视频」/ 淘宝「视频」）：点进去就收，不等画面铺满。
+        //
+        // 0.1.42：以前拼多多要「整屏视频连续两轮」才收，淘宝根本没接这条 ——
+        // 用户点「视频」tab 之后 Dock 还挂着，得开始翻视频才收，点左上角返回才回来。
+        // 那两条判据本来的用途是防「领券页自动播放的预览视频」误判（收起→放回→再收起＝一直闪），
+        // 而「当前选中的就是第几格 / 这一格叫什么」是宿主自己给的确定信息，
+        // 比几何判据准得多：选中视频格才收，别的格一律不碰，闪的根就没了。
+        if (!sticky && Hosts.hidesInVideo(act.getPackageName())) {
+            String vpkg = act.getPackageName();
+            if (onVideoTabOf(vpkg, h)) {
+                h.lastWhy = "切到了视频那一格（" + (h.shownName == null ? "视频" : h.shownName) + "）";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
+                h.videoHits = 0;
+                h.videoHoldUntil = 0L;
                 return false;
+            }
+            h.videoHits = 0;
+            h.videoHoldUntil = 0L;
+            if (h.tick % 50 == 0) {
+                Glass.log("Dock:视频判据跳过（当前第 " + h.shownSelected + " 格「"
+                        + (h.shownName == null ? "" : h.shownName) + "」，不是视频页）");
             }
         }
         // ④ 内容型宿主（Instagram / YouTube）：点评论、转发、Shorts 是「内容整页换掉」——
@@ -2709,6 +2717,28 @@ final class GlassDockController {
      * 只认 SurfaceView / TextureView（视频真正画在这两种上），按几何判大小，
      * 不认类名 —— 各家用不同的播放器，类名一换就认不出来了。
      */
+    /**
+     * 当前这一页是不是「视频那一格」。
+     *
+     * 两条一起判：选中的下标 == 那一格的下标，或者选中的那一格文字就是「视频 / 多多视频」。
+     * 下标会随宿主改版挪位，文字是宿主自己给的，两条都认才敢收；
+     * 两条都不成立（读不出来）时按「不是视频页」处理 —— 宁可这一帧不收，也不许乱收。
+     */
+    private static boolean onVideoTabOf(String pkg, Holder h) {
+        if (h == null) return false;
+        try {
+            int idx = Hosts.videoTabIndex(pkg);
+            if (idx >= 0 && h.shownSelected == idx) return true;
+            String nm = h.shownName == null ? "" : h.shownName.trim();
+            if (nm.length() == 0) return false;
+            for (String want : Hosts.videoTabNames(pkg)) {
+                if (want != null && want.equals(nm)) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private static boolean videoSurfaceFullscreen(View decor, Holder h) {
         if (!(decor instanceof ViewGroup)) return false;
         try {
@@ -4779,8 +4809,12 @@ final class GlassDockController {
     private static void sweepBarGapStrip(ViewGroup root, ViewGroup bar, Holder h,
                                          Rect band, int sw, int sh) {
         if (root == null || bar == null || band == null || sw <= 0 || sh <= 0) return;
-        if (band.bottom >= sh - dp(bar, 6)) return;   // 底栏本来就贴屏底，没有这一段
-        int maxH = Math.max(dp(bar, 120), sh - band.bottom);
+        // 0.1.42：以前「底栏本来就贴屏底」时整条跳过 —— 阿里云盘 / 番茄小说那条
+        // 恰好压在底栏的下半截（这两家的底栏把系统导航栏一起吃进来了），
+        // 于是永远扫不到，用户看到的永远是「框住的地方好大一块底色没去除」。
+        // 现在不管底栏贴不贴屏底都跑：扫描窗口从底栏的上半截开始，一直到屏幕最底。
+        int scanTop = band.top + Math.max(1, band.height() / 2);
+        int maxH = Math.max(dp(bar, 160), sh - scanTop);
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
         int budget = 900;
@@ -4796,14 +4830,14 @@ final class GlassDockController {
             if (SelfMask.effectiveAlpha(v) <= 0.02f) continue;
             Rect r = windowRect(v);
             boolean hit = r.width() >= sw * 0.9f && r.height() > 0 && r.height() <= maxH
-                    && r.top >= band.bottom - dp(v, 6) && r.top < sh;
+                    && r.top >= scanTop - dp(v, 6) && r.top < sh;
             if (hit && (v.getBackground() != null || v.getForeground() != null)) {
                 maskBgOnly(v, h, "底栏下沿那条底色 " + v.getClass().getSimpleName()
                         + " " + r.width() + "x" + r.height());
             }
             if (v instanceof ViewGroup) {
                 Rect vr = windowRect(v);
-                if (vr.height() > 0 && vr.bottom <= band.bottom + dp(v, 6)) continue;
+                if (vr.height() > 0 && vr.bottom <= scanTop) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
@@ -4823,7 +4857,9 @@ final class GlassDockController {
         if (sw <= 0 || band.height() <= 0) return;
         int maxH = (int) Math.max(band.height() * 2.6f, dp(h.bar, 110f));
         View cur = h.bar;
-        for (int depth = 0; depth < 8 && cur != null; depth++) {
+        // 0.1.42：8 层爬到小红书的 IndexView 有时差一层（中间夹了分页容器 + 内容壳），
+        // 放宽到 12 层，保证整屏根容器一定在扫描范围里。
+        for (int depth = 0; depth < 12 && cur != null; depth++) {
             try {
                 Rect r = windowRect(cur);
                 boolean wide = r.width() >= sw * 0.6f;
@@ -4835,37 +4871,98 @@ final class GlassDockController {
                             + " " + r.width() + "x" + r.height());
                 } else if (wide && low && hasPaint && !flat
                         && Hosts.forceBandClear(pkgOfView(h.bar))
-                        && cur.getParent() != null
-                        && !cur.getClass().getName().startsWith("android.widget.FrameLayout")
                         && cur != h.bar.getRootView()
-                        && cur.getParent() != h.bar.getRootView()
-                        && hasSolidColorBg(cur)
                         && !SelfMask.backgroundCleared(cur)) {
-                    // 比上限高、但确实在画一块纯色底的祖先（小红书的 IndexView 就是这种）：
-                    // 只给 forceBandClear 的几家摘，而且是最后一道 ——
-                    // 子 View 照常画，摘掉的只是它底下那层纯色，最多换回窗口底色。
-                    // 窗口根 / 根的直接子层不碰（那是整页底色，摘了会露黑）。
-                    int maxTall = (int) (sh * 0.98f);
-                    if (r.height() <= maxTall && r.width() >= sw * 0.9f) {
-                        maskBgOnly(cur, h, "底栏高个祖先底色 "
+                    // 比上限高、但确实在画底色的祖先 —— 小红书的 IndexView 1280x2772 就是这种。
+                    //
+                    // 0.1.42（用户要求「强制压透明」）：以前这里卡「不能高过整屏 98%」，
+                    // 整屏根容器永远差一点点被跳过。日志里「底栏祖先带底色但太高没摘」刷了 151 次，
+                    // 用户看到的就是「改了十几版一点效果都没有」。
+                    //
+                    // 现在不看高度：只要是底栏的祖先、整宽、落在屏幕下半截、自己带底色，
+                    // 一律把背景摘掉。怕露黑？摘之前先把这一层的底色「下沉」到窗口根
+                    // （颜色照搬）—— 整页还是原来那个颜色，只是那块实心色不再压在玻璃背后，
+                    // 玻璃背后从此是页面内容本身。
+                    if (r.width() >= sw * 0.9f) {
+                        sinkToWindowRoot(cur, h);
+                        maskBgOnly(cur, h, "底栏整屏祖先底色已压透明 "
                                 + cur.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
                     } else if (h.tick % 50 == 0) {
-                        Glass.log("Dock:底栏祖先带底色但太高没摘 "
+                        Glass.log("Dock:底栏祖先带底色没摘（宽度没铺满）"
                                 + cur.getClass().getSimpleName()
-                                + " " + r.width() + "x" + r.height() + " 上限 " + maxH);
+                                + " " + r.width() + "x" + r.height());
                     }
                 } else if (wide && low && hasPaint && !flat && h.tick % 50 == 0) {
-                    // 这一层也画着底色，只是「太高」没敢摘。日志留一条，下次就知道
-                    // 底色到底是哪一层画的（小红书那条色带查了几轮都是这么漏的）。
-                    Glass.log("Dock:底栏祖先带底色但太高没摘 " + cur.getClass().getSimpleName()
-                            + " " + r.width() + "x" + r.height() + " 上限 " + maxH);
+                    // 这一层也画着底色，只是这一家不在强行清扫名单里，不动它。
+                    Glass.log("Dock:底栏祖先带底色（这家不做强行清扫，跳过） "
+                            + cur.getClass().getSimpleName()
+                            + " " + r.width() + "x" + r.height());
                 }
             } catch (Throwable ignored) {
             }
             ViewParent p = cur.getParent();
             cur = (p instanceof View) ? (View) p : null;
         }
+    }
+
+    /**
+     * 把这一层的底色「下沉」到窗口根：颜色照搬，摘背景之前先垫好底。
+     *
+     * 为什么要有这一步：整屏根容器（小红书 IndexView）把那层纯色摘掉以后，
+     * 底下要是一层兜底都没有，就是整页透明 / 发黑。把同一个颜色铺到窗口根上，
+     * 页面看起来还是原来那个底色，只是那块实心色不再压在玻璃后面 ——
+     * 玻璃能透出内容，用户要的「底色去掉」就是这个效果，不会穿帮。
+     */
+    private static void sinkToWindowRoot(View v, Holder h) {
+        if (v == null) return;
+        try {
+            View root = v.getRootView();
+            if (root == null || root == v) return;
+            if (opaqueBg(root)) return;
+            Integer color = solidColorOf(v);
+            if (color == null) return;
+            root.setBackgroundColor(color);
+            if (h != null) h.rootSunk = color;
+            Glass.log("Dock:底色下沉到窗口根 #" + Integer.toHexString(color));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 这一层自己铺着不透明底色（纯色或其它不透明 drawable）。 */
+    private static boolean opaqueBg(View v) {
+        if (v == null) return false;
+        try {
+            android.graphics.drawable.Drawable d = v.getBackground();
+            if (d == null) return false;
+            if (hasSolidColorBg(v)) return true;
+            return d.getOpacity() == android.graphics.PixelFormat.OPAQUE;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 这一层如果是纯色底，把那个颜色取出来（不要求不透明）。 */
+    private static Integer solidColorOf(View v) {
+        if (v == null) return null;
+        try {
+            android.graphics.drawable.Drawable d = v.getBackground();
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                int c = ((android.graphics.drawable.ColorDrawable) d).getColor();
+                if (android.graphics.Color.alpha(c) > 200) return c;
+                return null;
+            }
+            if (d instanceof android.graphics.drawable.GradientDrawable) {
+                android.content.res.ColorStateList cs =
+                        ((android.graphics.drawable.GradientDrawable) d).getColor();
+                if (cs != null) {
+                    int c = cs.getDefaultColor();
+                    if (android.graphics.Color.alpha(c) > 200) return c;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     /** 这层的背景是不是一块纯色（ColorDrawable / 纯色 GradientDrawable）。 */
@@ -5125,7 +5222,10 @@ final class GlassDockController {
             // 只有「中间那格是发布 / +」的宿主才去找那颗浮动按钮。
             // 别的宿主（信息流里贴底的卡片也是可点的、也在屏幕中间）一律不碰，
             // 免得把内容里的按钮当底栏按钮压掉。
-            if (!h.centerPlusSlot) {
+            // 0.1.42：贴吧的＋不在 tab 列表里，选中格也常读不出来，
+            // 以前 centerPlusSlot 判 false 就整段不跑，于是「原生那一块＋」一直在。
+            // 贴吧点名了就无条件按几何去找（只在这一家里开，别的宿主不变）。
+            if (!h.centerPlusSlot && !Hosts.centerPlusAlways(pkgOfView(bar))) {
                 if (h.centerAction != null) {
                     h.centerAction = null;
                     h.centerMasked = false;
@@ -5216,7 +5316,7 @@ final class GlassDockController {
      */
     private static void maskCenterBlock(ViewGroup bar, Holder h, Rect band, int sw, int sh) {
         if (bar == null || h == null || band == null || sw <= 0) return;
-        if (!h.centerPlusSlot) return;
+        if (!h.centerPlusSlot && !Hosts.centerPlusAlways(pkgOfView(bar))) return;
         View root = bar.getRootView();
         if (!(root instanceof ViewGroup)) return;
         int cx = sw / 2;
@@ -5903,6 +6003,17 @@ final class GlassDockController {
         if (!DockPrefs.bottomTransparent(act)) return;
         // 用户点名：YouTube 不动（只有折射那条要跟着回 0.1.6）。
         if (Hosts.YT.equals(act.getPackageName())) return;
+        // 0.1.42：视频那一格不让位（拼多多「多多视频」/ 淘宝「视频」）。
+        // 用户点名：全屏视频画面不需要下沉。这一页 Dock 本来就收着，
+        // 让位只会给内容加一个负底边距 —— 画面被拽长、回来时底部多一条，
+        // 所以这一格把之前铺过的还回去，老老实实保持原样。
+        try {
+            if (Hosts.hidesInVideo(act.getPackageName()) && onVideoTabOf(act.getPackageName(), h)) {
+                restoreContentPull(h);
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
         try {
             ViewGroup bar = h.bar;
             if (bar.getWidth() <= 0) return;
@@ -6108,6 +6219,54 @@ final class GlassDockController {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /**
+     * 把「让位」铺出去的边距原样还回去（进视频那一格时用）。
+     *
+     * 只碰记下来的那几个 View，而且写回的是铺底之前存下的原值 ——
+     * 不重新布局、不遍历整棵树，切 tab 不会顿一下。
+     */
+    private static void restoreContentPull(Holder h) {
+        if (h == null) return;
+        try {
+            if (h.contentPulled) {
+                for (java.util.Map.Entry<View, int[]> e : h.marginSaved.entrySet()) {
+                    View c = e.getKey();
+                    if (c == null) continue;
+                    int[] val = e.getValue();
+                    ViewGroup.LayoutParams lp = c.getLayoutParams();
+                    if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
+                    ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                    if (mlp.bottomMargin != val[0]) {
+                        mlp.bottomMargin = val[0];
+                        try { c.setLayoutParams(mlp); } catch (Throwable ignored) {
+                        }
+                    }
+                }
+                for (java.util.Map.Entry<View, int[]> e : h.padSaved.entrySet()) {
+                    View c = e.getKey();
+                    if (c == null) continue;
+                    int[] val = e.getValue();
+                    if (val == null || val.length == 0) continue;
+                    try {
+                        if (c.getPaddingBottom() != val[0]) {
+                            c.setPadding(c.getPaddingLeft(), c.getPaddingTop(),
+                                    c.getPaddingRight(), val[0]);
+                            if (c instanceof ViewGroup && c.getParent() instanceof View) {
+                                // clipToPadding 原来是开着的话也一起还原，避免留副作用。
+                                ((ViewGroup) c).setClipToPadding(val.length > 1 && val[1] == 1);
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        h.marginSaved.clear();
+        h.padSaved.clear();
+        h.contentPulled = false;
     }
 
     /** 宿主换页会重设 layoutParams：每轮把内容那个负底边距补回去（很便宜，只碰记下来的那几个）。 */
@@ -7780,6 +7939,13 @@ final class GlassDockController {
                 if (nativeIdx == mid) labels[i] = "";   // ＋ 那一格只画块，不写字
                 badges[i] = real && nativeIdx < h.tabs.size()
                         ? badgeOf(h.tabs.get(nativeIdx), shownNames[i]) : 0;
+            }
+
+            try {
+                h.shownName = (shownSelected >= 0 && shownSelected < shownNames.length)
+                        ? shownNames[shownSelected] : null;
+            } catch (Throwable ignored) {
+                h.shownName = null;
             }
 
             // 视频页：抖音首页 / 朋友、快手精选这些页面不采背景，只用玻璃本身的颜色。

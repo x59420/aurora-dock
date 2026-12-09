@@ -179,6 +179,11 @@ final class HostIcons {
             if (count == 5) return new int[]{HOME, VIDEO, CHAT, CART, PERSON}[index];
             if (count == 4) return new int[]{HOME, VIDEO, CART, PERSON}[index];
             table = new int[]{HOME, VIDEO, CHAT, CART, PERSON};
+        } else if (Hosts.XIANYU.equals(p)) {
+            // 闲鱼 7.29.50 原生底栏：闲鱼 / 会玩 / ＋ / 消息 / 我的（四格版本没有＋）
+            if (count >= 5) return new int[]{HOME, FLAME, PLUS, CHAT, PERSON}[index];
+            if (count == 4) return new int[]{HOME, FLAME, CHAT, PERSON}[index];
+            table = new int[]{HOME, FLAME, PLUS, CHAT, PERSON};
         } else if (Hosts.PDD.equals(p)) {
             // 首页 / 多多视频 / 聊天 / 领券 / 个人中心
             if (count >= 5) return new int[]{HOME, VIDEO, CHAT, TICKET, PERSON}[index];
