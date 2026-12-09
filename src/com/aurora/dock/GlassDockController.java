@@ -950,6 +950,10 @@ final class GlassDockController {
                         public boolean onPreDraw() {
                             try {
                                 if (!h.live) return true;
+                                // 这一帧还没画：先把宿主刚刷回来的底色 / alpha 压住。
+                                // 200ms 轮询只能发现，救不了「刷回 -> 立刻画出来」的那几帧
+                                // （拼多多领券页整页闪白就是这么来的）。
+                                SelfMask.enforceFrame();
                                 // 原生底栏一旦被接管就一直是透明的：不因为 Dock 收起就还原。
                                 // 还原会出现「先闪一下原生底栏」的观感，也不是彻底替换。
                                 if (!h.virtual && h.bar != null && h.bar.getAlpha() > 0.01f) {
@@ -4706,11 +4710,13 @@ final class GlassDockController {
     private static void clearBottomBandBgs(ViewGroup root, Holder h, Rect band, int sw, int sh) {
         if (root == null || h == null || band == null) return;
         if (sw <= 0 || sh <= 0 || band.height() <= 0) return;
-        int maxH = (int) Math.max(band.height() * 2.6f, dp(root, 110f));
+        // 0.1.41：上限放宽 + 名额从 12 提到 40。小红书那种 1280x211 的纯色条
+        // 排在一堆祖先层后面，以前名额被前面几层吃光，它压根轮不上。
+        int maxH = (int) Math.max(band.height() * 3.2f, dp(root, 140f));
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
-        int budget = 900, cleared = 0;
-        while (!q.isEmpty() && budget-- > 0 && cleared < 12) {
+        int budget = 4000, cleared = 0;
+        while (!q.isEmpty() && budget-- > 0 && cleared < 40) {
             View v = q.poll();
             if (v == null || v == h.shield) continue;
             try {
@@ -4738,7 +4744,11 @@ final class GlassDockController {
                     boolean content = cn.contains("recycler") || cn.contains("pager")
                             || cn.contains("web") || cn.contains("video")
                             || cn.contains("player") || cn.contains("list");
-                    if (!content) {
+                    // 没有子 View、整宽、就这么一条的层，不管类名里带什么字，
+                    // 都不可能是内容区（内容区必有子节点）—— 小红书那条 211 高的底色就是这样。
+                    boolean bareStrip = !(v instanceof ViewGroup)
+                            || ((ViewGroup) v).getChildCount() == 0;
+                    if (!content || bareStrip) {
                         maskBgOnly(v, h, "底部整宽底色 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
                         cleared++;
@@ -5134,8 +5144,12 @@ final class GlassDockController {
                 }
             }
             if (action == null) return;
-            if (SelfMask.effectiveAlpha(action) <= 0.02f) return;
-            if (!SelfMask.masked(action)) {
+            // 0.1.41：以前这里只要「那颗图已经压住了」就直接 return，于是下面两段清扫
+            // （外层链 + 中间的底板）只跑得到第一次 —— 第一次布局还没稳、量出来的矩形不对，
+            // 之后就再没机会了。贴吧那个「＋」正是这么漏的：日志里刷了几十行
+            // 「中间那颗原生按钮已去掉 TbImage 42x42」，外面那块板一次都没被碰过。
+            // 现在改成：图压住了也继续往下跑清扫，只是不再重复压它。
+            if (SelfMask.effectiveAlpha(action) > 0.02f && !SelfMask.masked(action)) {
                 SelfMask.mask(action);
                 h.centerMasked = true;
                 Glass.log("Dock:中间那颗原生按钮已去掉 " + action.getClass().getSimpleName()
@@ -5205,12 +5219,13 @@ final class GlassDockController {
         int tolX = (int) dp(bar, 26f);
         int top = band.top - (int) (band.height() * 1.4f);
         int bottom = Math.min(sh, band.bottom + dp(bar, 10f));
-        int minSide = (int) dp(bar, 40f);
-        int maxSide = (int) dp(bar, 170f);
+        int minSide = (int) dp(bar, 34f);
+        // 0.1.41：贴吧那块蓝底板比里面那张 42x42 的图大得多，170dp 的上限收不进来。
+        int maxSide = (int) dp(bar, 230f);
         java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
         q.add(root);
-        int budget = 900, hits = 0;
-        while (!q.isEmpty() && budget-- > 0 && hits < 6) {
+        int budget = 3000, hits = 0;
+        while (!q.isEmpty() && budget-- > 0 && hits < 10) {
             View v = q.poll();
             if (v == null || v == root || v == bar) continue;
             if (v == h.shield) continue;
@@ -5236,6 +5251,34 @@ final class GlassDockController {
                 hits++;
                 Glass.log("Dock:中间那块底板已去掉 " + v.getClass().getSimpleName()
                         + " " + r.width() + "x" + r.height());
+                // 这颗底板外面常常还套着一层「阴影 / 外发光」容器，尺寸比它大一圈，
+                // 单看它自己不满足「四四方方」，但一起压掉才不会留一圈淡边。
+                View cur = v;
+                for (int up = 0; up < 2; up++) {
+                    ViewParent pp = cur.getParent();
+                    if (!(pp instanceof View)) break;
+                    View pv = (View) pp;
+                    if (pv == bar || pv == root || pv == h.shield) break;
+                    try {
+                        if (h.layer != null && pv == h.layer.view()) break;
+                    } catch (Throwable ignored) {
+                    }
+                    Rect pr2 = windowRect(pv);
+                    Rect cr = windowRect(cur);
+                    if (pr2.width() <= 0 || pr2.height() <= 0) break;
+                    if (pr2.width() > cr.width() * 1.9f || pr2.height() > cr.height() * 1.9f) break;
+                    if (Math.abs(pr2.centerX() - cx) > tolX) break;
+                    if (pr2.top < top || pr2.bottom > bottom) break;
+                    if (looksLikeContentWidget(pv) || hasVideoSurface(pv, 2)) break;
+                    if (!SelfMask.masked(pv) && SelfMask.effectiveAlpha(pv) > 0.02f) {
+                        SelfMask.mask(pv);
+                        hits++;
+                        Glass.log("Dock:中间那块底板的外壳也去掉 "
+                                + pv.getClass().getSimpleName()
+                                + " " + pr2.width() + "x" + pr2.height());
+                    }
+                    cur = pv;
+                }
             }
             if (v instanceof ViewGroup) {
                 Rect vr = windowRect(v);

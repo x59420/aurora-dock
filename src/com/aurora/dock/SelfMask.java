@@ -44,6 +44,63 @@ final class SelfMask {
      */
     private static final WeakHashMap<View, Boolean> ALPHA_KILLED = new WeakHashMap<View, Boolean>();
 
+    /** 绘制前拦截用的复用缓冲区（每帧都跑，不能每帧 new 列表）。 */
+    private static final java.util.ArrayList<View> FRAME_BG = new java.util.ArrayList<View>();
+    private static final java.util.ArrayList<View> FRAME_ALPHA = new java.util.ArrayList<View>();
+
+    /** 已经打过日志的层（同一层别每 200ms 重复打一行）。 */
+    private static final java.util.ArrayList<View> quitLogged = new java.util.ArrayList<View>();
+
+    /**
+     * 每帧绘制之前跑一遍：把宿主刚刚刷回来的底色 / alpha 再压回去。
+     *
+     * 200ms 轮询只能「发现」，拦不住「刷回 -> 画出来」这一帧 —— 拼多多领券页一直闪、
+     * 小红书 / 番茄 / 阿里云盘那条底色清了又回来，根子都在这里：宿主在 draw / onLayout
+     * 里把 background 重新设一遍，我们要等下一轮轮询才摘，中间那些帧已经画到屏幕上了。
+     *
+     * 挂在 onPreDraw 上就简单了：这一帧还没画，先摘 / 先压，画出来就是干净的；
+     * 宿主下一帧再刷回来也无所谓，下一帧还在同一个位置压住。全程不闪。
+     */
+    static void enforceFrame() {
+        try {
+            synchronized (FRAME_BG) {
+                FRAME_BG.clear();
+                synchronized (ORIGINAL_BG) {
+                    if (!ORIGINAL_BG.isEmpty()) FRAME_BG.addAll(ORIGINAL_BG.keySet());
+                }
+                for (int i = 0, n = FRAME_BG.size(); i < n; i++) {
+                    View v = FRAME_BG.get(i);
+                    try {
+                        if (v == null || !v.isAttachedToWindow()) continue;
+                        if (v.getBackground() != null) v.setBackground(null);
+                        if (v.getForeground() != null) v.setForeground(null);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                FRAME_BG.clear();
+            }
+            synchronized (FRAME_ALPHA) {
+                FRAME_ALPHA.clear();
+                synchronized (ORIGINAL) {
+                    if (!ORIGINAL.isEmpty()) FRAME_ALPHA.addAll(ORIGINAL.keySet());
+                }
+                synchronized (ALPHA_KILLED) {
+                    if (!ALPHA_KILLED.isEmpty()) FRAME_ALPHA.addAll(ALPHA_KILLED.keySet());
+                }
+                for (int i = 0, n = FRAME_ALPHA.size(); i < n; i++) {
+                    View v = FRAME_ALPHA.get(i);
+                    try {
+                        if (v == null || !v.isAttachedToWindow()) continue;
+                        if (v.getAlpha() > 0.01f) v.setAlpha(0f);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                FRAME_ALPHA.clear();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** 这层看起来是「整宽的一条」（底栏 / 色带 / 细线），压 alpha 不会带走内容。 */
     private static boolean looksLikeStrip(View v) {
         try {
@@ -113,7 +170,6 @@ final class SelfMask {
         }
         synchronized (ORIGINAL_BG) {
             long now = android.os.SystemClock.uptimeMillis();
-            java.util.List<View> quit = null;
             for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
                 try {
                     boolean reset = v.getBackground() != null || v.getForeground() != null;
@@ -133,8 +189,27 @@ final class SelfMask {
                     boolean instant = st[3] > 0L && now - st[3] < 1500L;
                     st[0] = instant ? st[0] + 1L : 0L;
                     if (st[0] >= 2L) {
-                        if (quit == null) quit = new java.util.ArrayList<View>();
-                        quit.add(v);
+                        // 0.1.41：以前这里是「认输」—— 这一层从此再也不摘，底色就留在屏幕上
+                        // （小红书 / 番茄 / 阿里云盘报的「底色还是有」就是它）。
+                        // 现在不认输：整宽的一条继续留在名单里、改成压 alpha，其余交给
+                        // 绘制前那一刀压住 —— 每一帧画之前都是干净的，屏幕上看不到闪。
+                        st[0] = 0L;
+                        boolean strip = looksLikeStrip(v);
+                        if (strip) {
+                            if (v.getBackground() != null) v.setBackground(null);
+                            if (v.getForeground() != null) v.setForeground(null);
+                            mask(v);
+                            synchronized (ALPHA_KILLED) { ALPHA_KILLED.put(v, Boolean.TRUE); }
+                        }
+                        st[3] = now;
+                        if (!quitLogged.contains(v)) {
+                            quitLogged.add(v);
+                            Glass.log(strip
+                                    ? "SelfMask:这一层每帧刷回底色，改压透明（不闪了）（"
+                                        + v.getClass().getSimpleName() + "）"
+                                    : "SelfMask:这一层每帧刷回底色，改成绘制前压住（"
+                                        + v.getClass().getSimpleName() + "）");
+                        }
                         continue;
                     }
                     st[3] = now;
@@ -145,30 +220,6 @@ final class SelfMask {
                         v.setForeground(null);
                     }
                 } catch (Throwable ignored) {
-                }
-            }
-            if (quit != null) {
-                for (View v : quit) {
-                    ORIGINAL_BG.remove(v);
-                    ORIGINAL_FG.remove(v);
-                    REHITS.remove(v);
-                    // 0.1.40：以前这里是「认输」—— 这一层从此再也不摘，底色就留在屏幕上
-                    // （小红书「底部还有一层底色」、拼多多「领券页一直闪」都是它）。
-                    //
-                    // 换一招：宿主在 draw / onLayout 里重设 background，我们摘多少次都会被刷回；
-                    // 但它管不到 View 自己的 alpha。所以对「整宽的一条」直接 alpha → 0 ——
-                    // 一次到位、不闪、底色也没了。只在几何确实是「一条」时才这么干，
-                    // 免得把装着内容的容器一起压没。
-                    if (looksLikeStrip(v)) {
-                        mask(v);
-                        synchronized (ALPHA_KILLED) { ALPHA_KILLED.put(v, Boolean.TRUE); }
-                        Glass.log("SelfMask:这一层每帧刷回底色，改压透明（不闪了）"
-                                + "（" + v.getClass().getSimpleName() + "）");
-                    } else {
-                        synchronized (GIVE_UP) { GIVE_UP.put(v, Boolean.TRUE); }
-                        Glass.log("SelfMask:这一层每帧刷回底色，这一页不再摘（避免页面一直闪）"
-                                + "（" + v.getClass().getSimpleName() + "）");
-                    }
                 }
             }
         }

@@ -21,9 +21,6 @@
         <package android:name="com.alicloud.databox" />
         <package android:name="com.tencent.gamereva" />
         <package android:name="com.dragon.read" />
-        <package android:name="com.android.vending" />
-        <package android:name="com.instagram.barcelona" />
-        <package android:name="com.github.android" />
     </queries>
 
     <application
@@ -58,7 +55,7 @@
             ⚠️ 这七个包名必须和 src/com/aurora/dock/Hosts.java 里的清单一致。
         -->
         <meta-data android:name="xposedscope"
-            android:value="com.tencent.mm;com.tencent.mobileqq;com.google.android.youtube;com.xingin.xhs;com.taobao.taobao;com.xunmeng.pinduoduo;com.shizhuang.duapp;com.baidu.tieba;com.alicloud.databox;com.tencent.gamereva;com.dragon.read;com.android.vending;com.instagram.barcelona;com.github.android" />
+            android:value="com.tencent.mm;com.tencent.mobileqq;com.google.android.youtube;com.xingin.xhs;com.taobao.taobao;com.xunmeng.pinduoduo;com.shizhuang.duapp;com.baidu.tieba;com.alicloud.databox;com.tencent.gamereva;com.dragon.read" />
 
         <activity
             android:name=".SettingsActivity"
