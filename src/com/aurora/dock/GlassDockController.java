@@ -167,6 +167,8 @@ final class GlassDockController {
         /** 抗抖动锁：这段时间内显隐直接按 flapLockShow 走，不再跟着判据来回切。 */
         long flapLockUntil;
         boolean flapLockShow;
+        /** 同一页上第几次进锁：越锁越久，页面/选中格变了才清零。 */
+        int flapStick;
         /** 上一次推给渲染层的 label / 选中 / 图标签名：没变就不推，省掉每 200ms 一次重组。 */
         int tabsPushSig;
         int fillPushSig;
@@ -2503,10 +2505,15 @@ final class GlassDockController {
         // 再来一道更硬的：8 秒内来回三次以上 → 把「显示」这个状态直接锁 6 秒。
         // 只锁一段时间，到点自动放开，不会把某一页永久按死。
         if (h.flips >= 3 && now >= h.flapLockUntil) {
-            h.flapLockUntil = now + 6000L;
+            // 同一页反复抖就一次比一次锁得久（6s → 20s → 60s）：
+            // 拼多多「点我领券」这种页面，锁 6 秒放开后下一轮又抖起来，
+            // 用户看到的就是「一直在闪」。锁不住就是因为每次都重新数 6 秒。
+            h.flapStick = Math.min(h.flapStick + 1, 3);
+            long ms = h.flapStick <= 1 ? 6000L : (h.flapStick == 2 ? 20000L : 60000L);
+            h.flapLockUntil = now + ms;
             h.flapLockShow = true;
             h.flips = 0;
-            Glass.log("Dock:这一页显隐反复来回，先稳 6 秒不再收放");
+            Glass.log("Dock:这一页显隐反复来回，" + (ms / 1000) + " 秒内不再收放");
         }
     }
 
@@ -7958,6 +7965,7 @@ final class GlassDockController {
                     }
                 }
             }
+            if (h.shownSelected != shownSelected) h.flapStick = 0;
             h.shownSelected = shownSelected;
             // 底栏选中态变了 = 刚切过 tab（不管这一下是用户点原生底栏、还是点我们玻璃转发）。
             //
