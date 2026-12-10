@@ -4691,6 +4691,13 @@ final class GlassDockController {
             if (root0 instanceof ViewGroup) {
                 killBandLeaves((ViewGroup) root0, h, expanded);
             }
+            // 0.1.46：玻璃胶囊下沿 → 屏幕最底之间那一条。
+            // 用户四张截图（小红书 / 闲鱼 / 番茄 / 阿里云盘）红框圈的都是这个位置：
+            // 底栏本身清干净了，可胶囊底边往下还露一条宿主自己的纯色条（导航栏占位 /
+            // 原生渐变遮罩）。这里按几何把「整宽、很薄、自己是叶子、带底色」的条压掉。
+            if (root0 instanceof ViewGroup) {
+                nukeBottomStrip((ViewGroup) root0, bar, h, sw, sh);
+            }
             // 0.1.40：和底栏「同一个矩形」的那一层。
             //
             // 用户的四条报错（小红书 / 阿里云盘 / 贴吧 …）在日志里是同一个形状：
@@ -5384,6 +5391,9 @@ final class GlassDockController {
             // 这里按几何再扫一遍：屏幕中线附近、落在底栏这一带（允许凸出一格）、
             // 四四方方、带底色或自绘的块 —— 一律压掉。只对「中间那格是＋」的宿主跑。
             maskCenterBlock(bar, h, band, sw, sh);
+            // 0.1.46：贴吧 / 闲鱼这种「中间那颗原生＋」，要是下一版还没压干净，
+            // 这份清单能直接指出屏幕中线那一带还有哪一层在画（每个宿主每次启动只打一份）。
+            if (Hosts.centerPlusAlways(pkgOfView(bar))) dumpCenterArea(bar, h, band, sw, sh);
         } catch (Throwable t) {
             Glass.warnOnce("dock-center", "Dock:中间按钮处理出错 " + t);
         }
@@ -5398,12 +5408,13 @@ final class GlassDockController {
         View root = bar.getRootView();
         if (!(root instanceof ViewGroup)) return;
         int cx = sw / 2;
-        int tolX = (int) dp(bar, 26f);
+        // 0.1.46：贴吧那颗蓝底板 26dp 的中线容差太紧（它常常偏一两像素就溜掉），放到 40dp。
+        int tolX = (int) dp(bar, 40f);
         int top = band.top - (int) (band.height() * 1.4f);
         int bottom = Math.min(sh, band.bottom + dp(bar, 10f));
-        int minSide = (int) dp(bar, 34f);
+        int minSide = (int) dp(bar, 28f);
         // 0.1.41：贴吧那块蓝底板比里面那张 42x42 的图大得多，170dp 的上限收不进来。
-        int maxSide = (int) dp(bar, 230f);
+        int maxSide = (int) dp(bar, 300f);
         java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
         q.add(root);
         int budget = 3000, hits = 0;
@@ -5468,6 +5479,65 @@ final class GlassDockController {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
+        }
+    }
+
+    /**
+     * 屏幕中线这一带「还有哪一层在画」—— 只给「中间那格是＋」的宿主打，每个宿主一次。
+     *
+     * 目的不是修，是让下一份日志能直接指到那一层：类名、位置、尺寸、有没有底色、
+     * 是不是被我们压过了。用户那边装上、进这一页就能拿到。
+     */
+    private static final java.util.HashSet<String> DUMP_CENTER = new java.util.HashSet<String>();
+
+    private static void dumpCenterArea(ViewGroup bar, Holder h, Rect band, int sw, int sh) {
+        if (bar == null || band == null || sw <= 0) return;
+        String pkg = pkgOfView(bar);
+        if (pkg == null) return;
+        synchronized (DUMP_CENTER) {
+            if (!DUMP_CENTER.add(pkg)) return;
+        }
+        try {
+            View root = bar.getRootView();
+            if (!(root instanceof ViewGroup)) return;
+            int cx = sw / 2;
+            int tolX = (int) dp(bar, 60f);
+            int top = band.top - (int) (band.height() * 2.0f);
+            int bottom = Math.min(sh, band.bottom + dp(bar, 12f));
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(root);
+            int budget = 3000, n = 0;
+            while (!q.isEmpty() && budget-- > 0 && n < 14) {
+                View v = q.poll();
+                if (v == null || v == root) continue;
+                if (v == h.shield) continue;
+                try {
+                    if (h.layer != null && v == h.layer.view()) continue;
+                } catch (Throwable ignored) {
+                }
+                Rect r = windowRect(v);
+                boolean near = r.width() > 0 && r.height() > 0
+                        && Math.abs(r.centerX() - cx) <= tolX
+                        && r.top >= top && r.bottom <= bottom;
+                if (near) {
+                    n++;
+                    String bg = v.getBackground() == null ? "none"
+                            : v.getBackground().getClass().getSimpleName();
+                    Glass.log("Dock:中线那带 " + v.getClass().getSimpleName()
+                            + " " + r.width() + "x" + r.height()
+                            + "@" + r.left + "," + r.top
+                            + " bg=" + bg
+                            + " alpha=" + SelfMask.effectiveAlpha(v)
+                            + (SelfMask.masked(v) ? " 已压" : "")
+                            + (v.isClickable() ? " 可点" : ""));
+                }
+                if (v instanceof ViewGroup && r.height() > 0 && r.bottom >= top) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dump-center-err", "中线清单出错 " + t);
         }
     }
 
@@ -6093,8 +6163,15 @@ final class GlassDockController {
         } catch (Throwable ignored) {
         }
         // 0.1.45：不给内容让位的宿主（拼多多）—— 布局一动它就闪。
+        // 0.1.46：以前这里只把内容还回去，可下面「底栏收起」那条分支还会给底栏套负
+        // topMargin、再走通用让位 —— 宿主重排一次、页面抖一下，"点我领券"那张卡
+        // 就一直闪。用户说的是「布局一动就闪」，那这一家就彻底不动布局：
+        // 只做透明（透明在别的地方做），让位这一段整段不跑。
         if (Hosts.noContentPull(act.getPackageName())) {
             if (h.contentPulled) restoreContentPull(h);
+            if (h.barNegativeMargin) restoreTopMargin(h);
+            bleedContent(h);
+            return;
         }
         try {
             ViewGroup bar = h.bar;
@@ -6216,6 +6293,14 @@ final class GlassDockController {
      */
     private static boolean pullContentUnder(ViewGroup bar, Holder h) {
         try {
+            // 0.1.46：拼多多这类「布局一动就闪」的宿主，任何路子都不许再动内容层的边距。
+            // 以前只在 takeOverBand 里拦了一道，别的分支（收起后改用通用让位）还会绕回来，
+            // 于是「铺底 → 还回去 → 再铺底」来回一次，用户看到的是一整页在闪。
+            // 这里才是真正改布局的入口，堵在这儿最保险。
+            if (Hosts.noContentPull(pkgOfView(bar))) {
+                if (h != null && h.contentPulled) restoreContentPull(h);
+                return false;
+            }
             // 同一页反复「铺底 → 内容层被换掉 → 再铺底」，每次都会改一次布局参数，
             // 页面就跟着抖一下 —— 用户看到的是「这一页一直在闪」（拼多多「点我领券」）。
             // 4 秒内已经铺过 3 次就说明这家的内容层是每轮重建的，这一页不再铺，
@@ -6312,7 +6397,96 @@ final class GlassDockController {
                 }
                 cur = parent;
             }
+            // 0.1.46：底栏外面既不是竖排容器、兄弟里也挑不出「够大的内容层」
+            // （闲鱼 / 番茄就是这样：页面主体和底栏根本不在同一层）—— 往上到窗口根，
+            // 把「不装着底栏的那块最大区域」当成页面主体，给它一个负的 bottomMargin。
+            // 这条铺成了，玻璃背后就是真画面；铺不成还是老老实实只做透明。
+            if (pullContentUnderFromRoot(bar, h, sw, sh, bh)) return true;
             return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 通用让位的兜底：从窗口根往下找「不装着底栏的最大一块」，给它负的 bottomMargin。
+     *
+     * 为什么还要这一条：闲鱼 / 番茄的底栏和页面主体不在同一个父容器里，
+     * 底栏往上三层都碰不到主体，日志里就是「跳过让位，只做透明」，
+     * 于是底栏那一条永远是一块宿主自己的底色（用户报的「还有一小块底色没去掉」）。
+     *
+     * 判据只按几何 + 结构：够宽（>0.7 屏宽）、够高（>0.4 屏高）、不是底栏自己那一支、
+     * 不是视频层、不是可滚动容器本身。认错最多是多给一个负边距（下一轮自己会撤），
+     * 不会压掉任何一层。
+     */
+    private static boolean pullContentUnderFromRoot(ViewGroup bar, Holder h, int sw, int sh, int bh) {
+        if (bar == null || h == null || sw <= 0 || sh <= 0 || bh <= 0) return false;
+        if (Hosts.noContentPull(pkgOfView(bar))) return false;
+        if (videoHost(bar)) return false;
+        try {
+            View top = bar.getRootView();
+            if (!(top instanceof ViewGroup)) return false;
+            View best = null;
+            int bestArea = 0;
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(top);
+            int budget = 800;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == top) continue;
+                if (v == h.shield || v == bar || inside(bar, v) || inside(v, bar)) continue;
+                if (h.layer != null && v == h.layer.view()) continue;
+                if (v.getVisibility() != View.VISIBLE) continue;
+                if (hasVideoSurface(v, 2)) continue;
+                Rect r = windowRect(v);
+                if (r.width() < sw * 0.7f || r.height() > sh * 1.1f) continue;
+                int area = r.width() * r.height();
+                if (area < sw * sh * 0.4f) continue;
+                if (area > bestArea) {
+                    bestArea = area;
+                    best = v;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+            if (best == null) return false;
+            ViewGroup.LayoutParams lp = best.getLayoutParams();
+            if (!(lp instanceof ViewGroup.MarginLayoutParams)) return false;
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            if (!h.marginSaved.containsKey(best)) {
+                if (h.marginSaved.size() >= 8) return false;
+                h.marginSaved.put(best, new int[]{mlp.bottomMargin, mlp.topMargin});
+            }
+            int want = h.marginSaved.get(best)[0] - bh;
+            if (mlp.bottomMargin != want) {
+                mlp.bottomMargin = want;
+                try {
+                    best.setLayoutParams(mlp);
+                } catch (Throwable ignored) {
+                }
+            }
+            try {
+                int pb = best.getPaddingBottom();
+                if (pb > 0 && pb <= bh * 2) {
+                    if (!h.padSaved.containsKey(best)) {
+                        h.padSaved.put(best, new int[]{pb,
+                                best instanceof ViewGroup && ((ViewGroup) best).getClipToPadding() ? 1 : 0});
+                    }
+                    best.setPadding(best.getPaddingLeft(), best.getPaddingTop(),
+                            best.getPaddingRight(), 0);
+                    if (best instanceof ViewGroup) ((ViewGroup) best).setClipToPadding(false);
+                }
+            } catch (Throwable ignored) {
+            }
+            relaxScrollInsets(best, h, bh);
+            h.contentPulled = true;
+            h.pullCount = 1;
+            h.pullFirstAt = android.os.SystemClock.uptimeMillis();
+            Glass.log("Dock:内容铺到底栏下面（根层让位 " + bh + "px，"
+                    + best.getClass().getSimpleName() + "）");
+            return true;
         } catch (Throwable t) {
             return false;
         }
@@ -6707,6 +6881,64 @@ final class GlassDockController {
             }
         } catch (Throwable t) {
             Glass.warnOnce("dock-wipe", "底栏整条压暗出错 " + t);
+        }
+    }
+
+    /**
+     * 玻璃胶囊下沿 → 屏幕最底那一条上的宿主纯色条 —— 0.1.46 新增。
+     *
+     * 用户四张截图（小红书 / 闲鱼 / 番茄 / 阿里云盘）红框圈的都是同一个位置：
+     * 底栏本身早清干净了，可胶囊底边往下还露一条宿主自己的颜色。日志里那一条常常是
+     * 「底部整宽底色 View 1280x3」「FrameLayout 1280x16」这种极薄的占位层，
+     * 也有的是原生导航栏渐变遮罩 —— 它们全都比底栏矮、比底栏靠下，
+     * 以前的清扫（按底栏这一条算）要么漏掉、要么把它当成「页面内容」放过去了。
+     *
+     * 只认三样：整宽（≥0.6 屏宽）、很薄（≤0.18 屏高）、自己是叶子且带底色。
+     * 叶子层里不可能装着内容，压掉最多少一层装饰；带点击的、能滚的、视频的一概不碰。
+     */
+    private static void nukeBottomStrip(ViewGroup root, ViewGroup bar, Holder h, int sw, int sh) {
+        if (root == null || h == null || sw <= 0 || sh <= 0) return;
+        int top = (int) (sh * 0.84f);
+        try {
+            if (bar != null) {
+                Rect br = windowRect(bar);
+                if (br.height() > 0) top = Math.min(top, br.top + br.height() / 2);
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(root);
+            int budget = 900;
+            int hits = 0;
+            while (!q.isEmpty() && budget-- > 0 && hits < 6) {
+                View v = q.poll();
+                if (v == null || v == root || v == bar || v == h.shield) continue;
+                if (h.layer != null && v == h.layer.view()) continue;
+                if (inside(bar, v)) continue;                 // 底栏自己的子树不动
+                if (v.getVisibility() != View.VISIBLE) continue;
+                if (v instanceof android.view.SurfaceView
+                        || v instanceof android.view.TextureView) continue;
+                if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() > 0) {
+                    Rect vr = windowRect(v);
+                    if (vr.height() > 0 && vr.bottom < top) continue;
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                    continue;
+                }
+                if (v.getBackground() == null && v.getForeground() == null) continue;
+                if (SelfMask.backgroundCleared(v) || SelfMask.masked(v)) continue;
+                if (SelfMask.effectiveAlpha(v) <= 0.02f) continue;
+                if (v.isClickable() || scrollable(v) || hasVideoSurface(v, 1)) continue;
+                if (v instanceof android.widget.TextView || v instanceof android.widget.ImageView) continue;
+                Rect r = windowRect(v);
+                if (r.width() <= 0 || r.height() <= 0) continue;
+                if (r.width() < sw * 0.6f) continue;
+                if (r.height() > sh * 0.18f) continue;
+                if (r.top < top || r.bottom > sh + dp(v, 8)) continue;
+                maskBgOnly(v, h, "胶囊下沿那条底色 " + v.getClass().getSimpleName()
+                        + " " + r.width() + "x" + r.height());
+                hits++;
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-bottom-strip", "胶囊下沿清扫出错 " + t);
         }
     }
 
