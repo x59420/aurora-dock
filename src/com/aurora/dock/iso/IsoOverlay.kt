@@ -174,6 +174,12 @@ class IsoOverlay private constructor(
      */
     private var plusTint = mutableIntStateOf(0)
     /**
+     * 独立那颗「＋」画成相机图标（只抖音）。
+     *
+     * 用户点名：抖音右边那颗要「纯相机图标、不要文字」。快手仍然是＋，所以做成开关。
+     */
+    private var plusCamera = mutableStateOf(false)
+    /**
      * 「＋」在哪一格上画成实色块。
      *   -1 = 不用（＋ 走 plusRect，独立那一颗悬浮按钮，抖音 / 快手）
      *   >=0 = 就在 tabs 的这一格里画（贴吧这种 + 在中间一排里的）
@@ -266,6 +272,7 @@ class IsoOverlay private constructor(
                     accent = accentColor.intValue,
                     plusTint = plusTint.intValue,
                     plusInline = plusInline.intValue,
+                    plusCamera = plusCamera.value,
                     badges = badges.value,
                     onTabClick = { index -> onTabClick.accept(index) },
                     onPlusClick = { onPlusClick.run() },
@@ -341,6 +348,15 @@ class IsoOverlay private constructor(
         if (disposed) return
         if (plusTint.intValue != color) plusTint.intValue = color
         if (plusInline.intValue != inlineIndex) plusInline.intValue = inlineIndex
+    }
+
+    /**
+     * 独立那颗「＋」画成相机图标（用户点名：抖音要纯相机、不要文字）。
+     * 只影响 plusRect 那颗独立按钮；画在格子里的「＋」（贴吧 / 小红书）不受影响。
+     */
+    fun setPlusCamera(on: Boolean) {
+        if (disposed) return
+        if (plusCamera.value != on) plusCamera.value = on
     }
 
     /** 每格的角标数，长度和 tabs 对齐；0 / 不足长度的一律不画。 */
@@ -554,6 +570,7 @@ private fun GlassSurface(
     accent: Int,
     plusTint: Int = 0,
     plusInline: Int = -1,
+    plusCamera: Boolean = false,
     badges: List<Int> = emptyList(),
     hostPainter: Consumer<android.graphics.Canvas>?,
     onTabClick: (Int) -> Unit,
@@ -951,22 +968,54 @@ private fun GlassSurface(
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val s = size.minDimension
-                    val arm = s * 0.46f
-                    val thick = s * 0.115f
                     val cx = size.width / 2f
                     val cy = size.height / 2f
-                    drawRoundRect(
-                        color = Color.White,
-                        topLeft = Offset(cx - arm / 2f, cy - thick / 2f),
-                        size = Size(arm, thick),
-                        cornerRadius = CornerRadius(thick / 2f, thick / 2f)
-                    )
-                    drawRoundRect(
-                        color = Color.White,
-                        topLeft = Offset(cx - thick / 2f, cy - arm / 2f),
-                        size = Size(thick, arm),
-                        cornerRadius = CornerRadius(thick / 2f, thick / 2f)
-                    )
+                    if (plusCamera) {
+                        // 纯相机图标：机身 + 顶部取景器 + 镜头，全白线稿，一个字都不写。
+                        val stroke = s * 0.072f
+                        val bodyW = s * 0.62f
+                        val bodyH = s * 0.44f
+                        val bodyLeft = cx - bodyW / 2f
+                        val bodyTop = cy - bodyH / 2f + s * 0.045f
+                        // 顶部取景器（机身正上方的小凸块）
+                        drawRoundRect(
+                            color = Color.White,
+                            topLeft = Offset(cx - s * 0.115f, bodyTop - s * 0.105f),
+                            size = Size(s * 0.23f, s * 0.12f),
+                            cornerRadius = CornerRadius(s * 0.035f, s * 0.035f),
+                            style = Stroke(width = stroke)
+                        )
+                        // 机身
+                        drawRoundRect(
+                            color = Color.White,
+                            topLeft = Offset(bodyLeft, bodyTop),
+                            size = Size(bodyW, bodyH),
+                            cornerRadius = CornerRadius(s * 0.11f, s * 0.11f),
+                            style = Stroke(width = stroke)
+                        )
+                        // 镜头
+                        drawCircle(
+                            color = Color.White,
+                            radius = s * 0.115f,
+                            center = Offset(cx, bodyTop + bodyH / 2f),
+                            style = Stroke(width = stroke)
+                        )
+                    } else {
+                        val arm = s * 0.46f
+                        val thick = s * 0.115f
+                        drawRoundRect(
+                            color = Color.White,
+                            topLeft = Offset(cx - arm / 2f, cy - thick / 2f),
+                            size = Size(arm, thick),
+                            cornerRadius = CornerRadius(thick / 2f, thick / 2f)
+                        )
+                        drawRoundRect(
+                            color = Color.White,
+                            topLeft = Offset(cx - thick / 2f, cy - arm / 2f),
+                            size = Size(thick, arm),
+                            cornerRadius = CornerRadius(thick / 2f, thick / 2f)
+                        )
+                    }
                 }
             }
         }

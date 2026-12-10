@@ -273,6 +273,10 @@ final class GlassDockController {
         long pullFirstAt;
         /** 铺底抖动后的冷却截止时刻（这段时间不再改布局参数，页面才不会一直抖）。 */
         long pullSkipUntil;
+        /** 上一次放开列表下内边距的时刻：全树遍历很贵，而且每轮改一次布局会让页面抖。 */
+        long lastBleedAt;
+        /** 上一次把「内容层的父链」放开裁剪的时刻（只做一次，宿主换了会重来）。 */
+        long lastUnclipAt;
         /** 底栏中间那颗原生浮动按钮（闲鱼的发布、贴吧的 + 之类），去掉它、点击转发给它。 */
         View centerAction;
         /** 中间那颗按钮是不是已经被我们压掉（宿主会重建，每轮复查）。 */
@@ -6414,6 +6418,10 @@ final class GlassDockController {
                     // 还卡着 —— 内容就会停在原来底栏的上沿，露出来那一条依旧是底色。
                     // 这里顺着内容子树把「贴着底边、带下内边距」的滚动容器一起放开。
                     relaxScrollInsets(c, h, bh);
+                    // 0.1.48：内容层自己是拉长了，可它的父容器还按原尺寸裁剪 ——
+                    // 多出来的那一截画不出来，屏幕上仍是窗口底色。这一条才是
+                    // 「底下永远露一条」的真根。
+                    unclipUpward(c, h);
                     any = true;
                 }
                 if (any) {
@@ -6514,6 +6522,7 @@ final class GlassDockController {
             } catch (Throwable ignored) {
             }
             relaxScrollInsets(best, h, bh);
+            unclipUpward(best, h);
             h.contentPulled = true;
             h.pullCount = 1;
             h.pullFirstAt = android.os.SystemClock.uptimeMillis();
@@ -6593,11 +6602,51 @@ final class GlassDockController {
                 best.setLayoutParams(mlp);
             } catch (Throwable ignored) {
             }
+            unclipUpward(best, h);
             Glass.log("Dock:导航栏那一条补铺（负底边距 " + strip + "px，"
                     + best.getClass().getSimpleName() + "）");
             return true;
         } catch (Throwable t) {
             return false;
+        }
+    }
+
+    /**
+     * 把「内容层 → 窗口根」这条父链的裁剪放开（0.1.48 新增）。
+     *
+     * 这是「底下永远露一条宿主底色」真正的根因：
+     * 铺底的做法是给内容层一个负的 bottomMargin，它自己的高度因此多出「底栏那块」，
+     * 可它的父容器高度没变，而 ViewGroup 默认 clipChildren = true ——
+     * 多出来的那一截根本不会画出来。于是布局上确实铺到底了、屏幕上那条还是窗口底色，
+     * 怎么调玻璃透明度都去不掉。
+     *
+     * 只放开「装着内容层的容器」这一条链，**内容层自己那一层不碰**：
+     * 上一版就是顺手把列表自己（滚动容器）的 clipChildren 也放开，
+     * 结果列表项滚出自己边界，卡片直接盖到页面顶部那排控件上（小红书 / 拼多多）。
+     *
+     * 记进 clipSaved，拆 Dock / 还原布局时逐层放回去。
+     */
+    private static void unclipUpward(View c, Holder h) {
+        if (c == null || h == null) return;
+        try {
+            View cur = c;
+            for (int depth = 0; depth < 12; depth++) {
+                ViewParent p = cur.getParent();
+                if (!(p instanceof ViewGroup)) return;
+                ViewGroup g = (ViewGroup) p;
+                // 可滚动的容器不放开：它一旦不裁剪，滚动内容会翻到外面去。
+                if (!scrollable(g) && g.getClipChildren()) {
+                    if (!h.clipSaved.containsKey(g)) {
+                        if (h.clipSaved.size() >= 24) return;
+                        h.clipSaved.put(g, new int[]{g.getClipChildren() ? 1 : 0,
+                                g.getClipToPadding() ? 1 : 0});
+                    }
+                    g.setClipChildren(false);
+                }
+                if (g.getParent() == null) return;
+                cur = g;
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -6890,6 +6939,12 @@ final class GlassDockController {
      */
     private static void bleedContent(Holder h) {
         if (h == null || h.bar == null) return;
+        // 全树遍历 + 改列表 padding 会让宿主重新测量一次。每 200ms 一轮、
+        // 每轮都跑，页面就一直重排 —— 拼多多「点我领券」闪就是这么来的。
+        // 现在按时间节流：两秒最多动一次，同一棵树动够了就不再动。
+        long now = SystemClock.uptimeMillis();
+        if (now - h.lastBleedAt < 2000) return;
+        h.lastBleedAt = now;
         try {
             View root = h.bar.getRootView();
             if (!(root instanceof ViewGroup)) return;
@@ -8449,13 +8504,28 @@ final class GlassDockController {
             //   · 抖音：底栏 5 格，中间那格就是发布键 —— 拆掉它，一排剩 4 格；
             //   · 快手：底栏只报 4 格（发布键是浮在底栏外面的独立按钮，不在 tab 列表里）——
             //     一排本来就是 4 格，右边再补一颗我们自己的＋，点击转发给那颗原生按钮。
-            boolean hostSplits = real && Hosts.splitPlus(pkg);
+            boolean hostSplits = Hosts.splitPlus(pkg);
+            // 抖音 / 快手读不到真实格（Compose 底栏、还没布局完）时 real 是 false，
+            // 以前 hostSplits 跟着 false —— 于是五格里那个＋原地不动，永远拆不出去，
+            // 用户看到的还是「dock 中间一个＋」。这一家的底栏结构是固定的，不依赖 real。
+            //
+            // 但只有「读不到真实文字」时才按固定结构猜中间那格，
+            // 读得到的时候仍走上面那套 plusWord / blankCell 判定（免得把「消息」当＋ 拆了）。
+            if (hostSplits && mid < 0 && !real && count >= 5 && (count & 1) == 1) {
+                mid = count / 2;
+                names[mid] = "＋";
+                sig = sig * 31 + 0x5A17;
+            }
             // 扇形模式（只抖音）例外：五个控件都要画成球散开，所以＋不单独拆出去，
             // 它就占一排里的那一格（图标 / 文字都按「＋」画，点击转发给原生发布键）。
             boolean fanHost = real && Hosts.fanDock(pkg);
             h.fanUi = fanHost;
             if (fanHost) hostSplits = false;
-            boolean split = hostSplits && (mid >= 0 ? count >= 5 : count == 4);
+            boolean split = hostSplits && (mid >= 0 ? count >= 5
+                    // 抖音 / 快手：底栏只报 4 格（发布键浮在底栏外），一排 4 格再补一颗。
+                    // 贴吧不行 —— 它报 4 格说明宿主自己已经把发布键搬走了（搬到右上角），
+                    // 这时候再补一颗就是凭空多出来一个＋。
+                    : (count == 4 && !Hosts.TIEBA.equals(pkg)));
             if (hostSplits || (fanHost && Hosts.splitPlus(pkg))) {
                 // 发布键不在 tab 列表里的那种，也得让 maskCenterAction 去找原生那颗按钮。
                 h.centerPlusSlot = true;
@@ -8661,6 +8731,9 @@ final class GlassDockController {
             // 「＋」：抖音 / 快手是右边一颗独立的实色按钮；贴吧是排在中间那一格的实色块。
             int plusColor = Hosts.accent(pkg);
             if (plusColor == 0) plusColor = hostAccent(act, h);
+            // 抖音：右边那颗独立按钮画成纯相机图标、不带文字（用户点名）。
+            // 快手没提，保持加号。
+            iso.setPlusCamera(Hosts.DOUYIN.equals(pkg));
             if (split) {
                 iso.setPlus(plusColor, -1);
             } else if (fanHost && mid >= 0) {

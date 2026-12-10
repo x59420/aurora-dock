@@ -257,7 +257,11 @@ final class Hosts {
      * 玻璃这边只画四格，中间那格交给右边那颗按钮转发。
      */
     static boolean splitPlus(String pkg) {
-        return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
+        // 0.1.48：贴吧也进来。用户点名「贴吧中间还是＋，不是已经挪走了吗」——
+        // 宿主那颗发布键到底有没有搬到右上角我们控制不了，但我们自己的玻璃里
+        // 中间那一格必须不再是一块蓝色＋。拆出去之后一排就是首页 / 视频 / 消息 / 我的，
+        // ＋ 变成右边紧挨着的一颗独立按钮，点击照样转发给宿主那颗发布键。
+        return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg) || TIEBA.equals(pkg);
     }
 
     /**
@@ -265,10 +269,12 @@ final class Hosts {
      * 贴吧原生那颗＋就是一块蓝色实心圆角块。
      */
     static boolean inlinePlus(String pkg) {
-        // 贴吧：原生＋就是排在中间那一格的实色块。
         // 小红书（0.1.36 用户点名）：中间那颗＋要**固定红**那一套，不跟选中态走 ——
-        // 所以也走 inlinePlus，交给渲染层画成一块实色圆角块 + 白加号。
-        return TIEBA.equals(pkg) || XHS.equals(pkg);
+        // 交给渲染层画成一块实色圆角块 + 白加号。
+        //
+        // 贴吧 0.1.48 从这里拿掉了：它的＋现在跟抖音一样拆到右边当独立一颗（见 splitPlus），
+        // 中间那一格不再是＋，所以不需要「在格子里画实色块」这条。
+        return XHS.equals(pkg);
     }
 
     /**
@@ -361,15 +367,16 @@ final class Hosts {
     }
 
     /**
-     * 图标**先取宿主原生那一格**，取不到才用我们自绘（0.1.47）。
+     * 图标**先取宿主原生那一格**，取不到才用我们自绘。
      *
-     * 用户对贴吧连着两版的要求是「把别人的 tab 图标移植过来」——参考项目
-     * ForbidAd4TieBa 的做法是压根不动原生图标（底栏一格是 MainTabBottomOptIndicator，
-     * 图标 / 文字 / 红点全由宿主自己画），所以这里改成先抓原生。
-     * 只有贴吧开：别家已经调好，不在这一版的范围里。
+     * 0.1.47 曾经对贴吧开过：想「移植原生图标」。结果翻车 ——
+     * 贴吧原生只给出一套图（选中态或未选中态之一），另一套只能由 ShapeKit
+     * 从这套图反推「轮廓 + 内部」；推不出来的时候整个轮廓被填成一块实色，
+     * 孔洞全糊死，五格图标就是「实心铺满」的样子（用户这版的截图）。
+     * 现在关掉，贴吧回到 HostIcons 自绘线稿，选中态用强调色描。
      */
     static boolean nativeFirst(String pkg) {
-        return TIEBA.equals(pkg);
+        return false;
     }
 
     /**
@@ -416,7 +423,14 @@ final class Hosts {
         // 以前为了玻璃能透出画面，会给内容套负底边距 + 把列表下内边距归零，
         // 视频画面就被拽长了。现在这一家只做透明、玻璃背后用窗口实时画面，
         // 画面本身一个像素都不动。
-        return PDD.equals(pkg) || DOUYIN.equals(pkg);
+        //
+        // 0.1.48：拼多多从这条里拿出去。
+        //
+        // 它不让位，底栏那一块就没有内容垫在下面 ——「聊天 / 个人中心」两个 tab
+        // 底下又露回宿主底色（用户这版点名的「底色又出现了」）。闪的源头是
+        // bleedContent 每轮改列表 padding，这条改成按时间节流 + 只做一次，
+        // 让位本身不再碰布局，两个毛病一起收。
+        return DOUYIN.equals(pkg);
     }
 
     static boolean stickyDisplay(String pkg) {
