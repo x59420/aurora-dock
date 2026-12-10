@@ -54,6 +54,10 @@ interface DockLayer {
     /** 每格的角标数（0 = 不画）。 */
     void setBadges(int[] counts);
 
+    /** 独立那颗「＋」画成相机图标（0.1.48，抖音）；默认什么都不做。 */
+    default void setPlusCamera(boolean on) {
+    }
+
     boolean isBroken();
 
     boolean hasDrawn();
