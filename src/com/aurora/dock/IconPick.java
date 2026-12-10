@@ -117,6 +117,20 @@ final class IconPick {
         //    根因就在取形那条路：宿主大多只给一套图，另一套由 {@link ShapeKit} 从这一套
         //    「灌内部」推出来 —— 灌出来就是把轮廓填成一整块实色，孔洞全糊死。
         //    自绘有现成的两套，不需要推，所以能自绘就绝不去抓。
+        //
+        //    0.1.47 例外：贴吧用户连着两版要求「把别人的 tab 图标移植过来」。
+        //    参考项目（ForbidAd4TieBa）的做法是**根本不动原生图标**：它的底栏是
+        //    MainTabBottomOptIndicator + getContentTv 那一套，图标永远是宿主自己画的。
+        //    所以这一家把顺序倒过来：先取宿主原生那一格（含它的两套状态），
+        //    取不到才用我们的自绘。形状从此跟原生一模一样，换版本也跟得上。
+        if (!builtin && Hosts.nativeFirst(pkg) && line == null && fill == null && cell != null) {
+            NativeIcons.Variant v0 = grab(cell, selected, shot);
+            if (v0 != null) {
+                line = v0.line;
+                fill = v0.fill;
+                keep = v0.keepColor;
+            }
+        }
         if (!builtin && line == null && fill == null
                 && HostIcons.kindOf(pkg, label, index, count) >= 0) {
             line = HostIcons.line(pkg, label, index, count, density);

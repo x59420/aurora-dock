@@ -2205,7 +2205,8 @@ final class GlassDockController {
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
         // 每一轮都压一遍。宿主每帧都在重写自己的背景，隔轮跑就正好隔一帧漏出来 ——
         // 用户看到的「闪一下又没了」就是这么来的。
-        if (!h.virtual) purgeBandCompanions(h);
+        // 0.1.47：拼多多除外 —— 它每轮被我们动一下页面就抖，这条正是「一直闪」的推手之一。
+        if (!h.virtual && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
         // 主界面 pause 掉，标记一挂就再也不复位，Dock 会永久消失。宿主重新拿到焦点的
@@ -4573,6 +4574,19 @@ final class GlassDockController {
                     return;
                 }
             }
+            // 0.1.47：拼多多这类「动一下就闪」的宿主，只做「底栏自己透明」。
+            // 底栏自己的背景摘掉（聊天 / 个人中心那两个 tab 的底色就是它），
+            // 底栏本身压透明；底栏以外的层一个都不碰 —— 不再让页面跟着重排。
+            if (Hosts.minimalSweep(pkgOfView(bar))) {
+                View r0 = bar.getRootView();
+                int sw0 = r0 == null ? 0 : r0.getWidth();
+                int sh0 = r0 == null ? 0 : r0.getHeight();
+                if (sw0 > 0 && sh0 > 0 && band.height() > 0) {
+                    clearBarSelfBg(h, band, sw0, sh0);
+                }
+                if (!SelfMask.masked(bar)) SelfMask.mask(bar);
+                return;
+            }
             if (h.barCollapsed || h.contentPulled) {
                 // 让位 / 内容已经铺到底栏下面：这一带压着的已经是页面内容了，
                 // 再做整条清扫会把内容一起压掉 —— 那就是「玻璃背后变成一块死色」。
@@ -4616,6 +4630,15 @@ final class GlassDockController {
                         sweepBlurEverywhere(h, (ViewGroup) root0, band, sw0);
                     }
                     punchBandTopPaint((View) root0, h, band, sw0, sh0);
+                    // 0.1.47：这两条以前只写在下面「没让位」那个分支里，
+                    // 而小红书 / 闲鱼 / 阿里云盘 / 番茄几乎每页都是「已经让位」——
+                    // 于是「底栏带里那条叶子纯色」和「胶囊下沿那条」一次都没扫过，
+                    // 用户看到的永远是「底下还有一条底色」。这里补进让位分支：
+                    // 两条都只碰叶子层 / 装饰层，绝不动内容。
+                    if (root0 instanceof ViewGroup) {
+                        killBandLeaves((ViewGroup) root0, h, band);
+                        nukeBottomStrip((ViewGroup) root0, bar, h, sw0, sh0);
+                    }
                     if (Hosts.forceBandClear(pkgOfView(bar)) && h.tick % 50 == 0
                             && root0 instanceof ViewGroup) {
                         dumpBandLayers(h, bar, band, sw0, sh0);
@@ -4766,7 +4789,8 @@ final class GlassDockController {
                 if (r.width() <= 0 || r.height() <= 0) continue;
                 if (r.centerX() < cx - tol || r.centerX() > cx + tol) continue;
                 if (r.height() > band.height() * 2.2f) continue;
-                if (c instanceof ViewGroup && hasRealText((ViewGroup) c, 0)) continue;
+                if (c instanceof ViewGroup && hasRealText((ViewGroup) c, 0)
+                        && !Hosts.centerPlusAlways(pkgOfView(bar))) continue;
                 if (!SelfMask.masked(c) && SelfMask.effectiveAlpha(c) > 0.02f) {
                     SelfMask.mask(c);
                 }
@@ -4959,34 +4983,20 @@ final class GlassDockController {
                         && Hosts.forceBandClear(pkgOfView(h.bar))
                         && cur != h.bar.getRootView()
                         && !SelfMask.backgroundCleared(cur)) {
-                    // 比上限高、但确实在画底色的祖先 —— 小红书的 IndexView 1280x2772 就是这种。
+                    // 0.1.47：**这里绝对不能再摘。**
                     //
-                    // 0.1.42（用户要求「强制压透明」）：以前这里卡「不能高过整屏 98%」，
-                    // 整屏根容器永远差一点点被跳过。日志里「底栏祖先带底色但太高没摘」刷了 151 次，
-                    // 用户看到的就是「改了十几版一点效果都没有」。
+                    // 0.1.46 在这条分支里把「比底栏高很多的整宽祖先」也压透明了，
+                    // 结果小红书那层 1280x2772 的 IndexView 被摘掉背景 —— 那是整页的底，
+                    // 摘掉之后整页后面只剩窗口底色，用户看到的就是「顶栏和底栏一片黑」。
                     //
-                    // 现在不看高度：只要是底栏的祖先、整宽、落在屏幕下半截、自己带底色，
-                    // 一律把背景摘掉。怕露黑？摘之前先把这一层的底色「下沉」到窗口根
-                    // （颜色照搬）—— 整页还是原来那个颜色，只是那块实心色不再压在玻璃背后，
-                    // 玻璃背后从此是页面内容本身。
-                    if (r.width() >= sw * 0.9f) {
-                        // 0.1.45：不再 sinkToWindowRoot()。
-                        //
-                        // 上一版把那层颜色「照搬到窗口根」，等于把刚摘掉的同一个颜色
-                        // 原样又铺回玻璃背后 —— 用户看到的就是「改了十几版一点变化都没有」。
-                        // 现在只在「内容真的铺到了底栏下面」时才摘这层祖先底色：
-                        // 摘掉之后玻璃背后是页面内容本身，不是同一个色。
-                        if (!h.contentPulled) {
-                            if (h.tick % 50 == 0) {
-                                Glass.log("Dock:底栏祖先底色先不动（内容还没铺到底栏下面）"
-                                        + cur.getClass().getSimpleName()
-                                        + " " + r.width() + "x" + r.height());
-                            }
-                        } else {
-                            maskBgOnly(cur, h, "底栏整屏祖先底色已压透明 "
-                                    + cur.getClass().getSimpleName()
-                                    + " " + r.width() + "x" + r.height());
-                        }
+                    // 用户报的「底色没去除」从来不是这一层画的：底栏那一条是由
+                    // 「和底栏同框的叶子层 / 底栏自己的背景」画的，那些由
+                    // killBandLeaves / clearBottomBandBgs / clearBarSelfBg 的第一支处理。
+                    // 整屏根容器只记一笔日志，永远不碰。
+                    if (h.tick % 50 == 0) {
+                        Glass.log("Dock:整屏祖先带底色，不摘（摘了整页会发黑） "
+                                + cur.getClass().getSimpleName()
+                                + " " + r.width() + "x" + r.height());
                     }
                 } else if (wide && low && hasPaint && !flat && h.tick % 50 == 0) {
                     // 这一层也画着底色，只是这一家不在强行清扫名单里，不动它。
@@ -6168,9 +6178,14 @@ final class GlassDockController {
         // 就一直闪。用户说的是「布局一动就闪」，那这一家就彻底不动布局：
         // 只做透明（透明在别的地方做），让位这一段整段不跑。
         if (Hosts.noContentPull(act.getPackageName())) {
-            if (h.contentPulled) restoreContentPull(h);
+            // 0.1.47：完全不动布局 —— 连 bleedContent（按底栏高度归零列表的 paddingBottom、
+            // 放开 clipToPadding）也不再跑。
+            //
+            // 抖音：用户点名「视频区画面不要下沉」，这条就是拽画面的那只手。
+            // 拼多多：布局一动就闪，这条同样是「动一下」。
+            // 这里只把以前铺过的还回去，然后整段退出；底栏透明在 maskBandLayers 里照常做。
+            restoreLayoutPulls(h);
             if (h.barNegativeMargin) restoreTopMargin(h);
-            bleedContent(h);
             return;
         }
         try {
@@ -6200,6 +6215,13 @@ final class GlassDockController {
                                 Glass.log("Dock:这家改用内容让位（底栏不动），有真画面了");
                             } else {
                                 h.bleedSkip = true;
+                                // 0.1.47：整条让位不成，至少把导航栏那一条补上。
+                                try {
+                                    View r0 = bar.getRootView();
+                                    int rootH0 = r0 == null ? 0 : r0.getHeight();
+                                    if (rootH0 > 0) pullStripUnder(bar, h, rootH0);
+                                } catch (Throwable ignored) {
+                                }
                                 Glass.log("Dock:这家让位会把底栏挪走，只保持透明");
                             }
                         }
@@ -6236,6 +6258,17 @@ final class GlassDockController {
                 // 玻璃背后就是画面本身。淘宝 / 拼多多 / 闲鱼 / 小红书 / 得物 / 贴吧 / IG 走这条。
                 ok = pullContentUnder(bar, h);
                 if (!ok) {
+                    // 0.1.47：整条让位铺不成时，至少把「底栏底边 → 屏幕最底」那一条补上。
+                    // 阿里云盘 / 闲鱼 / 番茄露的就是那一条（窗口自己的底色，摘不得），
+                    // 以前这里直接认输，于是那一条永远是纯色。
+                    try {
+                        View r0 = bar.getRootView();
+                        int rootH0 = r0 == null ? 0 : r0.getHeight();
+                        if (rootH0 > 0 && pullStripUnder(bar, h, rootH0)) {
+                            Glass.log("Dock:整条让位没成，导航栏那一条已补铺");
+                        }
+                    } catch (Throwable ignored) {
+                    }
                     Glass.warnOnce("dock-takeover-skip",
                             "Dock:这家底栏外层不是竖排容器，跳过让位，只做透明");
                 }
@@ -6493,6 +6526,82 @@ final class GlassDockController {
     }
 
     /**
+     * 只把「底栏底边 → 屏幕最底」那一条（系统导航栏 / 手势区）铺上内容。
+     *
+     * 0.1.47 新增。为什么单独来这一招：
+     *   - 阿里云盘 / 闲鱼 / 番茄的底栏没贴到物理屏底（日志里 2687 / 2707 / 2772），
+     *     底下那 60~85px 是窗口自己的底色 —— 那一层是 DecorView，摘掉整页就发黑，
+     *     摘不得；内容又不会画到那一条下面，所以永远露着一条纯色。
+     *   - 完整的「让位」（整条底栏高度）对这三家不一定成立（外层容器结构不支持），
+     *     但「只铺到屏幕最底」这 60~85px 绝大多数情况下是同一块内容容器的负底边距，
+     *     幅度小、不会改变页面结构，铺失敗也只是维持原样。
+     *
+     * 只动一个 View 的 bottomMargin，原值记进 marginSaved，收起 / 拆掉时原样还回去。
+     */
+    private static boolean pullStripUnder(ViewGroup bar, Holder h, int sh) {
+        if (bar == null || h == null || sh <= 0) return false;
+        if (Hosts.noContentPull(pkgOfView(bar))) return false;
+        try {
+            Rect br = windowRect(bar);
+            if (br.height() <= 0 || br.bottom <= 0) return false;
+            int strip = sh - br.bottom;
+            int minStrip = Math.max(2, (int) dp(bar, 4f));
+            if (strip <= minStrip || strip > dp(bar, 140f)) return false;
+            View root = bar.getRootView();
+            if (!(root instanceof ViewGroup)) return false;
+            int sw = root.getWidth();
+            if (sw <= 0) return false;
+            View best = null;
+            int bestArea = 0;
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(root);
+            int budget = 700;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == root) continue;
+                if (v == h.shield || v == bar) continue;
+                if (h.layer != null && v == h.layer.view()) continue;
+                if (inside(v, bar) || inside(bar, v)) continue;
+                if (v.getVisibility() != View.VISIBLE) continue;
+                if (hasVideoSurface(v, 2)) continue;
+                if (!(v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
+                Rect r = windowRect(v);
+                if (r.width() < sw * 0.6f) continue;
+                if (r.height() < sh * 0.25f) continue;
+                if (r.bottom < br.top) continue;      // 已经停在底栏上面的不算
+                int area = r.width() * r.height();
+                if (area > bestArea) {
+                    bestArea = area;
+                    best = v;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+            if (best == null) return false;
+            ViewGroup.MarginLayoutParams mlp =
+                    (ViewGroup.MarginLayoutParams) best.getLayoutParams();
+            if (!h.marginSaved.containsKey(best)) {
+                if (h.marginSaved.size() >= 10) return false;
+                h.marginSaved.put(best, new int[]{mlp.bottomMargin, mlp.topMargin});
+            }
+            int want = h.marginSaved.get(best)[0] - strip;
+            if (mlp.bottomMargin == want) return true;
+            mlp.bottomMargin = want;
+            try {
+                best.setLayoutParams(mlp);
+            } catch (Throwable ignored) {
+            }
+            Glass.log("Dock:导航栏那一条补铺（负底边距 " + strip + "px，"
+                    + best.getClass().getSimpleName() + "）");
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
      * 放开内容子树里滚动容器的下内边距（0.1.45）。
      *
      * 这几家的列表都是「paddingBottom = 底栏高度 + clipToPadding = true」：
@@ -6527,6 +6636,62 @@ final class GlassDockController {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * 只把「铺底 / 放开列表内边距」这些布局改动还回去（不动底栏的透明遮罩）。
+     *
+     * 0.1.47 新增：抖音 / 拼多多这两家现在一律不给内容让位（{@link Hosts#noContentPull}），
+     * 但旧版本可能在同一个 Holder 上已经铺过 —— 每轮确认一遍「还回去了没」，
+     * 免得装上新版之后视频画面还保持被拽长 / 列表还留着被归零的内边距。
+     */
+    private static void restoreLayoutPulls(Holder h) {
+        if (h == null) return;
+        try {
+            if (h.contentPulled) restoreContentPull(h);
+        } catch (Throwable ignored) {
+        }
+        try {
+            for (java.util.Map.Entry<View, int[]> e : h.padSaved.entrySet()) {
+                View c = e.getKey();
+                if (c == null) continue;
+                int[] val = e.getValue();
+                if (val == null || val.length == 0) continue;
+                c.setPadding(c.getPaddingLeft(), c.getPaddingTop(), c.getPaddingRight(), val[0]);
+                if (c instanceof ViewGroup) ((ViewGroup) c).setClipToPadding(val[1] == 1);
+            }
+        } catch (Throwable ignored) {
+        }
+        h.padSaved.clear();
+        try {
+            for (java.util.Map.Entry<View, int[]> e : h.marginSaved.entrySet()) {
+                View c = e.getKey();
+                if (c == null) continue;
+                int[] val = e.getValue();
+                if (val == null || val.length < 2) continue;
+                ViewGroup.LayoutParams lp = c.getLayoutParams();
+                if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
+                ((ViewGroup.MarginLayoutParams) lp).bottomMargin = val[0];
+                ((ViewGroup.MarginLayoutParams) lp).topMargin = val[1];
+                try { c.setLayoutParams(lp); } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        h.marginSaved.clear();
+        try {
+            for (java.util.Map.Entry<ViewGroup, int[]> e : h.clipSaved.entrySet()) {
+                ViewGroup g = e.getKey();
+                if (g == null) continue;
+                int[] val = e.getValue();
+                if (val == null || val.length < 2) continue;
+                g.setClipChildren(val[0] == 1);
+                g.setClipToPadding(val[1] == 1);
+            }
+        } catch (Throwable ignored) {
+        }
+        h.clipSaved.clear();
+        h.contentPulled = false;
     }
 
     /**
@@ -7178,6 +7343,14 @@ final class GlassDockController {
     private static boolean looksLikeContentWidget(View v) {
         if (v == null) return true;
         String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
+        // 0.1.47：「indicator」以前一律当成内容控件跳过，可贴吧底栏那一格叫
+        // MainTabBottomOptIndicator —— 于是中间那颗原生＋（以及它的底板）每一轮都被
+        // 这一条挡在门外，日志里永远看不到「中间那块底板已去掉」。
+        // 现在只有「视频 / 播放器 / 进度」这一类 indicator 才算内容，tab 指示器不算。
+        boolean indicator = cn.contains("indicator")
+                && (cn.contains("video") || cn.contains("player")
+                || cn.contains("progress") || cn.contains("seek")
+                || cn.contains("loading") || cn.contains("scroll"));
         return cn.contains("seekbar") || cn.contains("progress") || cn.contains("slider")
                 || cn.contains("video") || cn.contains("player") || cn.contains("surface")
                 || cn.contains("textureview") || cn.contains("webview")
@@ -7185,7 +7358,7 @@ final class GlassDockController {
                 || cn.contains("gridview") || cn.contains("viewpager")
                 || cn.contains("loadmore") || cn.contains("empty")
                 || cn.contains("refresh") || cn.contains("skeleton")
-                || cn.contains("placeholder") || cn.contains("indicator");
+                || cn.contains("placeholder") || indicator;
     }
 
     private static void maskOnce(View v, Holder h, String why) {

@@ -274,11 +274,11 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                             try {
                                 View c = popupContent(self);
                                 if (c == null) return;
-                                // ＋ 面板 / 长按菜单：都改成「一整块玻璃胶囊」（iOS 8.0.81 那种）。
-                                try {
-                                    WxGlassPanel.restyle(a, c, self);
-                                } catch (Throwable ignored) {
-                                }
+                                // 0.1.47：用户点名取消这一处。
+                                // 「＋」菜单弹窗、聊天消息长按菜单一律恢复微信原生面板：
+                                // 不换玻璃底、不套圆角、不加长按拖动。这里整段停用，
+                                // 弹层只保留下面那条「够大就收起 Dock」的原有判据。
+                                // （WxGlassPanel 类留着，避免别处引用编译不过，逻辑不再调用。）
                                 android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
                                 if (c.getWidth() >= dm.widthPixels * 0.55f
                                         || c.getHeight() >= dm.heightPixels * 0.28f) {

@@ -62,6 +62,18 @@ final class WxTopGlass {
 
     static void sync(Activity act, View decorView, boolean want) {
         if (act == null || decorView == null) return;
+        // 0.1.47：用户点名取消微信右上角的悬浮玻璃胶囊（搜索 / ＋）。
+        // 这里整条停用：已经挂上的先摘掉，之后不再新建、不再重算几何。
+        // 顶栏恢复微信原生，其它（底栏 Dock / 显隐判据）一行没动。
+        release(act);
+        return;
+    }
+
+    /**
+     * 原来的实现（0.1.45 及以前）。停用保留，改回来只需要把上面的 return 去掉。
+     */
+    private static void syncInner(Activity act, View decorView, boolean want) {
+        if (act == null || decorView == null) return;
         if (!(decorView instanceof ViewGroup)) return;
         final ViewGroup decor = (ViewGroup) decorView;
         try {

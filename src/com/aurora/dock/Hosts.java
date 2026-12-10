@@ -277,7 +277,10 @@ final class Hosts {
      * 只对抖音开。其它宿主仍然是一排胶囊 —— 用户明确说过「只动抖音，别的地方不要动」。
      */
     static boolean fanDock(String pkg) {
-        return DOUYIN.equals(pkg);
+        // 0.1.47：用户点名「抖音 dock 恢复到原来的悬浮完整 dock」——
+        // 扇形（一颗球点开散开五个）从这一版起不再启用，抖音和别家一样是一排玻璃胶囊，
+        // 左边四个 tab、右边一颗独立的＋。方法留着（渲染器还认这个开关），只是不再对谁为 true。
+        return false;
     }
 
     /**
@@ -358,6 +361,18 @@ final class Hosts {
     }
 
     /**
+     * 图标**先取宿主原生那一格**，取不到才用我们自绘（0.1.47）。
+     *
+     * 用户对贴吧连着两版的要求是「把别人的 tab 图标移植过来」——参考项目
+     * ForbidAd4TieBa 的做法是压根不动原生图标（底栏一格是 MainTabBottomOptIndicator，
+     * 图标 / 文字 / 红点全由宿主自己画），所以这里改成先抓原生。
+     * 只有贴吧开：别家已经调好，不在这一版的范围里。
+     */
+    static boolean nativeFirst(String pkg) {
+        return TIEBA.equals(pkg);
+    }
+
+    /**
      * 点玻璃格子时优先走 performClick，而不是先送一轮假触摸。
      *
      * YouTube 的 PivotBar 是「父容器接管点击」，假触摸会被它当成滑动手势的起点，
@@ -395,11 +410,35 @@ final class Hosts {
      * 父容器就要重新测量一次 —— 页面就抖一下。底色清扫照跑，只不做布局改动。
      */
     static boolean noContentPull(String pkg) {
-        return PDD.equals(pkg);
+        // 0.1.47：抖音也进来。
+        //
+        // 用户点名「抖音 dock 恢复到原来的悬浮完整 dock，视频区画面不要下沉」——
+        // 以前为了玻璃能透出画面，会给内容套负底边距 + 把列表下内边距归零，
+        // 视频画面就被拽长了。现在这一家只做透明、玻璃背后用窗口实时画面，
+        // 画面本身一个像素都不动。
+        return PDD.equals(pkg) || DOUYIN.equals(pkg);
     }
 
     static boolean stickyDisplay(String pkg) {
         return PDD.equals(pkg);
+    }
+
+    /**
+     * 这一家只做「底栏自己透明」，其它清扫一律不跑（0.1.47）。
+     *
+     * 拼多多「点我领券」从 0.1.37 报到现在的「一直闪」：那一页的内容层是 Yoga 布局、
+     * 每轮都在重建实例，我们每 200ms 去摘它身上某一层底色 / 给它记账，
+     * 宿主就跟着重排一次 —— 一遍一遍就是闪。用户截图上那一页连排版都散了，就是这么来的。
+     *
+     * 现在这一家只保留两件事：把底栏自己的背景摘掉、把底栏压透明。
+     * 底栏以外的层一个都不碰，页面就再没有「被我们动过」的地方。
+     */
+    static boolean minimalSweep(String pkg) {
+        // 0.1.47 最终没有启用：真正的「闪」源头是布局被反复改动
+        // （takeOverBand 里那条 bleedContent 每轮都在改列表的 paddingBottom / clipToPadding），
+        // 那条已经去掉了。底色清扫本身不碰布局，留着才能把「聊天 / 个人中心两个 tab 的底色」
+        // 清掉 —— 关掉清扫只会让底色回来。
+        return false;
     }
 
     /** 虚拟底栏的默认格数（Compose 语义树读不到时用）。 */
