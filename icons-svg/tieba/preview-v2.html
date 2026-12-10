@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>贴吧底栏两套 tab 图标 · 24×24</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin:0; padding:28px; font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; background:#f5f6f8; color:#1c1c1e; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  p.sub { margin:0 0 22px; color:#6e6e76; }
+  .row { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:26px; }
+  .cell { background:#fff; border-radius:16px; padding:14px 16px 10px; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .cell svg { width:44px; height:44px; display:block; margin:0 auto 6px; }
+  .cell span { font-size:12px; color:#6e6e76; }
+  .dark { background:#141416; padding:22px; border-radius:18px; }
+  .dark .cell { background:#242427; box-shadow:none; }
+  .dark .cell span { color:#9a9aa2; }
+  .dark .cell svg path, .dark .cell svg circle, .dark .cell svg rect { stroke:#fff; }
+  .dark .cell svg[fill="#000000"] path { fill:#fff; stroke:none; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; max-width:520px; }
+</style>
+</head>
+<body>
+<h1>百度贴吧 · 底栏两套 tab 图标</h1>
+<p class="sub">顺序：首页 / 进吧 / 小卖部 / 消息 / 我的 · 24×24 · 线框 stroke 1.7 · 实心带白负形</p>
+
+<h3>线框（未选中）</h3>
+<div class="row" id="line"></div>
+
+<h3>实心（选中）</h3>
+<div class="row" id="fill"></div>
+
+<h3>深色底</h3>
+<div class="dark"><div class="grid" id="dark"></div></div>
+
+<script>
+const items = [
+  ['首页','home'],['进吧','bar'],['小卖部','shop'],['消息','msg'],['我的','me']
+];
+function cell(kind, base, label, scale){
+  const wrap = document.createElement('div');
+  wrap.className = 'cell';
+  const img = document.createElement('img');
+  img.src = base + '-' + kind + '.svg';
+  img.width = 44; img.height = 44; img.alt = label; img.style.display='block'; img.style.margin='0 auto 6px';
+  if (scale) { img.style.width='34px'; img.style.height='34px'; }
+  const sp = document.createElement('span'); sp.textContent = label;
+  wrap.appendChild(img); wrap.appendChild(sp);
+  return wrap;
+}
+const L = document.getElementById('line'), F = document.getElementById('fill'), D = document.getElementById('dark');
+items.forEach(([label, base]) => {
+  L.appendChild(cell('line', base, label));
+  F.appendChild(cell('fill', base, label));
+  D.appendChild(cell('line', base, label, true));
+});
+</script>
+</body>
+</html>

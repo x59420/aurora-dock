@@ -192,7 +192,7 @@ private fun HostsCard(state: SettingsModel, dark: Boolean) {
     // 0.1.49：宿主按分类归组，每个分类上面一条小标题，点一下展开 / 收起。
     // 默认全部展开（免得有人以为应用丢了）；收起状态只活在这一页里，不进设置存储。
     val cats = remember { Hosts.categories().toList() }
-    var collapsed by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val collapsed = state.collapsedCats.value
     val muted = if (dark) Color(0xFF9A9AA2) else Color(0xFF6E6E76)
     Card(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -210,7 +210,7 @@ private fun HostsCard(state: SettingsModel, dark: Boolean) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            collapsed = if (open) collapsed + cat else collapsed - cat
+                            state.setCatCollapsed(cat, open)
                         }
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,

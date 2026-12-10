@@ -967,7 +967,10 @@ private fun GlassSurface(
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val s = size.minDimension
+                    // 0.1.50（用户点名抖音）：右边那颗相机图标「太大了」。
+                    // 按钮现在和胶囊等高，图标再按满尺寸画就成了贴边的一整块；
+                    // 这里给相机单独收一圈（72%），加号保持原比例。
+                    val s = size.minDimension * (if (plusCamera) 0.72f else 1f)
                     val cx = size.width / 2f
                     val cy = size.height / 2f
                     if (plusCamera) {

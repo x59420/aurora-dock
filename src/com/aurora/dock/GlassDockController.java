@@ -250,6 +250,15 @@ final class GlassDockController {
         int barOrigH;
         int barOrigLpHeight = Integer.MIN_VALUE;
         int barOrigTopMargin = Integer.MIN_VALUE;
+        /** 原生底栏被我们「高度归零」了（不是负边距那种让位，是真的不占布局）。 */
+        boolean barZeroed;
+        /** 归零前它在窗口里的上下边：玻璃几何按这个还原，位置不会被 65px 的差带跑。 */
+        int barZeroTop = Integer.MIN_VALUE;
+        int barZeroBottom = Integer.MIN_VALUE;
+        /** 上一次把高度重新压成 0 的时刻（宿主会把 LayoutParams 改回去，限频重压）。 */
+        long lastZeroAt;
+        /** 拼多多领券页：已经把我们动过的层全部还原、这一页不再插手（止闪）。 */
+        boolean couponFrozen;
         /** 这家宿主的布局不适合让位（会让底栏飘走）：不再尝试，只做透明。 */
         boolean bleedSkip;
         /** 为了把内容铺到底而改过的 padding / 裁剪（拆的时候原样还回去）。 */
@@ -1039,10 +1048,16 @@ final class GlassDockController {
                                 long now = SystemClock.uptimeMillis();
                                 if (now - h.lastLayoutAt < 60L) return;
                                 h.lastLayoutAt = now;
-                                // 「聊天页」是微信 / QQ 的语义。通用宿主（抖音 / 快手 / IG…）
-                                // 上任何一页都可能有个输入框，套这条就是日志里那一串
-                                // 「Dock 收起（聊天页已铺开，当帧收）/ 恢复显示」的来回摆。
-                                if (!Hosts.isDedicated(act.getPackageName())) return;
+                                // 「聊天页」本来是微信 / QQ 的语义。通用宿主上任何一页都可能有
+                                // 输入框，套这条会来回摆（抖音首页的评论框就是这种）。
+                                //
+                                // 0.1.50（用户点名）：抖音消息页点进私聊 / 群聊，输入框就在
+                                // 下半屏、Dock 却压在它上面 —— 玻璃挡住了输入框，用户看到的是
+                                // 「输入框被隐藏了」。抖音 / 快手现在也走这条：判据本身要求
+                                // 「下半屏的 EditText + 长得像聊天输入框」，评论区那种
+                                // （有内容、有发送按钮、紧贴底栏）不会命中。
+                                if (!Hosts.isDedicated(act.getPackageName())
+                                        && !Hosts.isVideoHost(act.getPackageName())) return;
                                 boolean chat = fastChatLayer(decorRef);
                                 h.fastChat = chat;
                                 if (chat && isVisible(h)) {
@@ -1105,6 +1120,7 @@ final class GlassDockController {
             }
         }
         restoreNavBar(act, h);
+        restoreZeroBar(h);
         restoreBand(h);
         for (int i = 0; i < h.bandMasked.size(); i++) {
             try {
@@ -1737,6 +1753,9 @@ final class GlassDockController {
             }
             h.barCollapsed = false;
             h.barNegativeMargin = false;
+            h.barZeroed = false;
+            h.barZeroTop = Integer.MIN_VALUE;
+            h.barZeroBottom = Integer.MIN_VALUE;
             h.barOrigH = 0;
             h.barOrigLpHeight = Integer.MIN_VALUE;
             h.barOrigTopMargin = Integer.MIN_VALUE;
@@ -2302,11 +2321,17 @@ final class GlassDockController {
             }
         }
 
+        h.hardHide = false;
         boolean ok = hostShowsDock(act, h);
         // 抗抖动锁：同一页在几秒内「收起来 → 又放回」来回三次以上，就按上一次稳定下来的
         // 状态锁 6 秒。拼多多领券页那种判据自激（收 1.6 秒 → 自愈放回 → 再收）以前只靠
         // 「保持显示」的 holdUntil，对它不起作用；现在这条是直接盖住显隐结果，到点自动放开。
-        if (h.flapLockUntil > SystemClock.uptimeMillis()) {
+        //
+        // 0.1.50（抖音）：这把锁以前会把**硬判据**一起盖掉 —— 日志里「显隐在抖，5 秒内保持显示」
+        // 之后紧接着用户点了消息进聊天，输入框都露出来了 Dock 还压在上面，就是不收。
+        // 硬信号（聊天输入框 / 整页盖住底栏 / 侧栏抽屉 / 分享面板）代表「这一页真的不是主界面」，
+        // 任何防抖锁都不许压它。
+        if (h.flapLockUntil > SystemClock.uptimeMillis() && !h.hardHide) {
             ok = h.flapLockShow;
         }
         boolean visible = isVisible(h);
@@ -2777,6 +2802,43 @@ final class GlassDockController {
         return h.shownSelected == 3;
     }
 
+    /**
+     * 拼多多「点我领券」这一页：把我们在这页上做过的所有改动原样还回去。
+     *
+     * 顺序很重要 —— 先把登记表里的层还原（背景 / alpha），再清表，
+     * 最后把布局侧的改动（边距 / padding / 裁剪 / 底栏高度）还回去。
+     * 只还原一次（调用方用 couponFrozen 挡着），之后这一页就是宿主自己的页面。
+     */
+    private static void restoreCouponPage(Holder h) {
+        if (h == null) return;
+        try {
+            for (int i = 0; i < h.bandMasked.size(); i++) {
+                try {
+                    SelfMask.restore(h.bandMasked.get(i));
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        h.bandMasked.clear();
+        try {
+            for (int i = 0; i < h.bgCleared.size(); i++) {
+                try {
+                    SelfMask.restoreBackground(h.bgCleared.get(i));
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        h.bgCleared.clear();
+        try {
+            SelfMask.restore(h.bar);
+        } catch (Throwable ignored) {
+        }
+        restoreLayoutPulls(h);
+        restoreZeroBar(h);
+    }
+
     private static boolean onVideoTabOf(String pkg, Holder h) {
         if (h == null) return false;
         try {
@@ -2896,6 +2958,18 @@ final class GlassDockController {
         // 拼多多：这条判据在「点我领券」那页会反复成立（内容层成批换实例 + 页里有预览视频），
         // 收起来又被自愈放回，看着就是「一直闪」。它的二级页都是新 Activity，走那条就行。
         if (Hosts.noContentSwap(pkg)) {
+            h.pageSwapHits = 0;
+            return false;
+        }
+        // 0.1.50（抖音 / 快手）：这一条在视频流宿主上**永远是误报**。
+        //
+        // 日志现场：首页往下滑一格、「内容区换成了新的一页（ConstraintLayout 4/4）」就成立一次，
+        // 收起 → 1.6 秒自愈放回 → 再收起，最后把「显隐在抖」那把锁也点了 —— 于是用户从消息页
+        // 点进聊天时，输入框都出来了 Dock 还压在下面不收。
+        // 这两家的信息流每一屏都是一个新的整屏容器，指纹天然一直在变，判据没有意义。
+        // 它们真正的「不是主界面」信号很明确：聊天输入框、左侧菜单、整页盖住底栏，
+        // 全部由 hostShowsDock 里那几条硬判据负责。
+        if (Hosts.isVideoHost(pkg)) {
             h.pageSwapHits = 0;
             return false;
         }
@@ -4636,11 +4710,22 @@ final class GlassDockController {
             // 前面试过的办法（单独列在 STATUS 里）都只治了「收放判据」，没治到这一层。
             // 现在这一页直接跳过所有清扫：Dock 照常显示、玻璃照常画，页面不动它。
             if (Hosts.PDD.equals(pkgOfView(bar)) && onCouponPage(h)) {
-                if (h.tick % 50 == 0) {
-                    Glass.log("Dock:拼多多领券页，本轮不扫底色（避免页面重绘闪）");
+                // 0.1.50：以前只是「这一轮不扫」，可之前扫过的层还挂在 SelfMask 的登记表里，
+                // onPreDraw 每帧继续压 —— 页面被我们每帧改一次，宿主就跟着重绘一次，
+                // 用户看到的就是「一直闪」。
+                // 现在进这一页就把我们动过的东西**全部还回去**（背景 / alpha / 边距 / 高度），
+                // 登记表清空，页面回到 100% 原生；之后这一页一次都不碰。
+                if (!h.couponFrozen) {
+                    h.couponFrozen = true;
+                    try {
+                        restoreCouponPage(h);
+                        Glass.log("Dock:拼多多领券页已整页退回原生（不再碰它，止闪）");
+                    } catch (Throwable ignored) {
+                    }
                 }
                 return;
             }
+            h.couponFrozen = false;
 
             // 0.1.47：拼多多这类「动一下就闪」的宿主，只做「底栏自己透明」。
             // 底栏自己的背景摘掉（聊天 / 个人中心那两个 tab 的底色就是它），
@@ -6255,7 +6340,20 @@ final class GlassDockController {
             //
             // 抖音：用户点名「视频区画面不要下沉」，这条就是拽画面的那只手。
             // 拼多多：布局一动就闪，这条同样是「动一下」。
-            // 这里只把以前铺过的还回去，然后整段退出；底栏透明在 maskBandLayers 里照常做。
+            //
+            // 0.1.50（用户点名抖音消息 / 商城 / 团购 / 精选 / 经验那几页的底色）：
+            // 那几页背后根本没有画面 —— 列表内容到原底栏上沿就结束了，剩下的是页面底色，
+            // 玻璃透出它，看着就是「一条底色怎么都去不掉」。
+            //
+            // 这里有个坑：商城 / 团购 / 精选 / 经验是抖音**顶部的子页**，底栏选中的还是
+            // 「首页」那一格，按 videoPage 判会一直当成视频页跳过 —— 于是这几页永远不铺。
+            // 所以抖音 / 快手不再看 videoPage：统一只做最轻的那一步 ——
+            // 把滚动容器**自己**的 paddingBottom 归零、clipToPadding 关掉。
+            // 不改外框高度、不碰视频表面、不套负边距（那才是「拽画面」的手），2 秒最多一次。
+            if (Hosts.isVideoHost(act.getPackageName())) {
+                bleedContent(h);
+                return;
+            }
             restoreLayoutPulls(h);
             if (h.barNegativeMargin) restoreTopMargin(h);
             return;
@@ -6263,6 +6361,12 @@ final class GlassDockController {
         try {
             ViewGroup bar = h.bar;
             if (bar.getWidth() <= 0) return;
+            // 0.1.50（用户点名四家底色）：不再跟「哪一层画了那条色」较劲，
+            // 直接把原生底栏从布局里拿掉 —— 内容区由宿主自己铺到屏底，那一带才有真像素。
+            // 只对 zeroBarHeight 名单生效，其它宿主一行不变。
+            if (Hosts.zeroBarHeight(act.getPackageName())) {
+                applyZeroBar(act, h);
+            }
             if (h.barCollapsed) {
                 if (h.barNegativeMargin) {
                     if (!hasNegativeTopMargin(bar)) {
@@ -6380,8 +6484,7 @@ final class GlassDockController {
         return false;
     }
 
-    /** 让位之后底栏还贴不贴在窗口底边（偏了就是布局没让出空间，得撤）。 */
-    /**
+    /** 让位之后底栏还贴不贴在窗口底边（偏了就是布局没让出空间，得撤）。 */    /**
      * 通用「让位」：底栏原地不动，把页面内容用负 bottomMargin 铺到它下面。
      *
      * 为什么不能只靠负 topMargin：那招只在「竖排 LinearLayout + 上面那块带 weight」时成立。
@@ -6961,6 +7064,81 @@ final class GlassDockController {
             return true;
         } catch (Throwable t) {
             return false;
+        }
+    }
+
+    /**
+     * 把原生底栏**从布局里拿掉**：LayoutParams.height 直接改成 0。
+     *
+     * 和上面那个「负 topMargin」的区别：负边距只是把底栏往上拽一段，父容器仍然按原高度
+     * 分配空间，页面内容也就还是停在原处；这个是真的不占位，宿主会按「这一页没有底栏」
+     * 重新布局，内容区自己长到屏幕最底。
+     *
+     * 为什么必须这么做：小红书 / 闲鱼 / 番茄 / 阿里云盘那一带**根本没有像素**，是页面
+     * 内容结束之后剩下的窗口底色。摘背景、压 alpha、扫同框兄弟层都只是在「没有像素」
+     * 这件事上做表面文章 —— 用户看到的就是「怎么改都是同一条色」。
+     *
+     * 频率控制：宿主换页时会把自己的 LayoutParams 写回去，这里只在「高度不是 0」时
+     * 重设一次，且至少隔 1.2 秒，避免每帧 setLayoutParams 把页面抖起来。
+     */
+    private static void applyZeroBar(Activity act, Holder h) {
+        try {
+            ViewGroup bar = h == null ? null : h.bar;
+            if (bar == null) return;
+            int[] loc = new int[2];
+            bar.getLocationInWindow(loc);
+            int bh = bar.getHeight();
+            boolean first = !h.barZeroed;
+            if (first) {
+                View root0 = bar.getRootView();
+                int sh0 = root0 == null ? 0 : root0.getHeight();
+                if (bh <= 0 || (sh0 > 0 && bh > sh0 * 0.32f)) return;
+                h.barOrigH = bh;
+                h.barZeroTop = loc[1];
+                h.barZeroBottom = loc[1] + bh;
+            }
+            ViewGroup.LayoutParams lp = bar.getLayoutParams();
+            if (lp == null) return;
+            if (lp.height == 0) {
+                h.barZeroed = true;
+                h.barCollapsed = true;
+                return;
+            }
+            long now = android.os.SystemClock.uptimeMillis();
+            if (!first && now - h.lastZeroAt < 2000L) return;
+            if (h.barOrigLpHeight == Integer.MIN_VALUE) h.barOrigLpHeight = lp.height;
+            lp.height = 0;
+            bar.setLayoutParams(lp);
+            h.barZeroed = true;
+            h.barCollapsed = true;
+            h.lastZeroAt = now;
+            if (first) {
+                Glass.log("Dock:原生底栏已从布局里拿掉（高度归零 " + h.barOrigH
+                        + "px，内容交给宿主自己铺到屏底）");
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-zero-bar", "Dock:底栏高度归零失败 " + t);
+        }
+    }
+
+    /** 还原被归零的底栏高度（拆层 / 关闭 Dock 时）。 */
+    private static void restoreZeroBar(Holder h) {
+        try {
+            if (h == null) return;
+            if (h.bar != null && h.barZeroed) {
+                ViewGroup.LayoutParams lp = h.bar.getLayoutParams();
+                if (lp != null && lp.height == 0 && h.barOrigLpHeight != Integer.MIN_VALUE) {
+                    lp.height = h.barOrigLpHeight;
+                    h.bar.setLayoutParams(lp);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (h != null) {
+            h.barZeroed = false;
+            h.barCollapsed = false;
+            h.barZeroTop = Integer.MIN_VALUE;
+            h.barZeroBottom = Integer.MIN_VALUE;
         }
     }
 
@@ -8302,7 +8480,12 @@ final class GlassDockController {
                 barH = (int) (56f * act.getResources().getDisplayMetrics().density);
             }
             int bandW = h.bar.getWidth() > 0 ? h.bar.getWidth() : 1080;
-            if (h.barCollapsed) {
+            if (h.barZeroed && h.barZeroTop != Integer.MIN_VALUE
+                    && h.barZeroBottom > h.barZeroTop) {
+                // 高度归零之后底栏自己贴在父容器底边，位置会变（番茄差 65px）。
+                // 玻璃仍按归零前量到的矩形画，位置不会被带跑。
+                band.set(0, h.barZeroTop, bandW, h.barZeroBottom);
+            } else if (h.barCollapsed) {
                 // 接管之后底栏高度被压成 0，它自己就贴在窗口底边：
                 // 这一带按「原高度」往上还原，玻璃才不会一路掉到屏幕外。
                 band.set(0, loc[1] - barH, bandW, loc[1]);
@@ -8344,12 +8527,12 @@ final class GlassDockController {
             int available = baseWidth - edge * 2;
             if (available <= 0) return;
             int desired = tabWidth * count + (int) (8f * density);
-            // 独立那颗＋的尺寸：正方形，边长取「胶囊高度」但不超过一格宽的两倍，
-            // 也不超过可用宽度的 22%（小屏上不至于把四格挤没）。
-            int plusSize = splitPlus
-                    ? Math.max((int) (40f * density),
-                            Math.min(pill, (int) Math.min(56f * density, available * 0.22f)))
-                    : 0;
+            // 独立那颗＋的尺寸：正方形，边长 = 胶囊高度（和左边那一排完全等高）。
+            // 0.1.50（用户点名抖音）：「右边相机图标太大了，高度也和左边的不一致」——
+            // 以前这里取的是 40~56dp 之间的一个值，和胶囊高度（64dp 起）不是一回事，
+            // 右边那颗就成了一个又大又高、比胶囊冒出头的小方块。现在直接等高，
+            // 图标本身再按按钮内边距收一圈（渲染层负责）。
+            int plusSize = splitPlus ? pill : 0;
             int plusW = plusSize;
             int plusGap = splitPlus ? (int) (8f * density) : 0;
             int tabsWidth;
@@ -8617,7 +8800,7 @@ final class GlassDockController {
             // 它常常只有一个图形、没有文字（也没有无障碍描述）。
             // 判据很保守：格数是奇数、中间那格一个字都没有、而左右两边都有名字。
             int mid = -1;
-            if (real && count >= 5 && (count & 1) == 1) {
+            if (real && count >= 5 && (count & 1) == 1 && !Hosts.noCenterPlusSlot(pkg)) {
                 mid = count / 2;
                 if (mid < h.tabs.size()) {
                     View mv = h.tabs.get(mid);

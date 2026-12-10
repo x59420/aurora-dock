@@ -371,6 +371,42 @@ final class Hosts {
         return TIEBA.equals(pkg);
     }
 
+    /**
+     * 底栏中间那一格**永远不是发布键**的宿主（贴吧）。
+     *
+     * 用户报：「贴吧 dock 中间怎么还是＋的图标，不是已经改为小卖部了吗，文字和图标没有同步」。
+     * 根因：贴吧底栏中间那格是宿主自己画的蓝色圆＋（没有文字、没有 contentDescription），
+     * 被判成「发布键」→ 那一格的文字被改成「＋」、图标也跟着画＋，把「小卖部」顶掉了。
+     *
+     * 实际上贴吧的发布键是**浮在底栏外面**的一颗独立按钮，五个格子就是五个真 tab：
+     * 首页 / 进吧 / 小卖部 / 消息 / 我的。所以这一家不认中间格，浮动那颗交给
+     * {@link #centerPlusAlways(String)} 单独按几何压掉。
+     */
+    static boolean noCenterPlusSlot(String pkg) {
+        return TIEBA.equals(pkg);
+    }
+
+    /**
+     * 直接让原生底栏「从布局里消失」的宿主（高度归零）。
+     *
+     * 用户连着几版都在问「小红书 / 闲鱼 / 番茄 / 阿里云盘那条底色到底能不能去掉」。
+     * 以前试过的是：摘底栏背景、摘外层容器、摘同框兄弟、摘底栏带叶子、压 alpha、
+     * 内容负边距让位、放开父容器裁剪……全都没有真正解决 —— 因为**那条色根本不是
+     * 某一层画的，而是「底栏还占着布局」这个事实本身**：页面内容到它上沿就结束了，
+     * 它下面没有任何像素，把底栏画透明，露出来只能是窗口底色。
+     *
+     * 这一版换的是另一条路：把底栏自己的 LayoutParams.height 改成 0。
+     * 宿主会当作「这一页没有底栏」重新布局，内容区自然长到屏幕最底；玻璃仍在原来的
+     * 高度上画（几何用归零前记下来的矩形还原），点击照旧转发给原生格子。
+     *
+     * 拼多多不在里面（布局一动它就闪），抖音 / 快手也不在（视频画面不能被拽）。
+     */
+    static boolean zeroBarHeight(String pkg) {
+        if (pkg == null) return false;
+        return XHS.equals(pkg) || XIANYU.equals(pkg) || FANQIE.equals(pkg)
+                || ALIYUN.equals(pkg);
+    }
+
     static String label(String pkg) {
         for (int i = 0; i < ALL.length; i++) if (ALL[i].equals(pkg)) return LABELS[i];
         return pkg == null ? "" : pkg;

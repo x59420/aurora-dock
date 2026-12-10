@@ -5,7 +5,7 @@
 - 包名：`com.aurora.dock`
 - 仓库：`x59420/aurora-dock`（原名 `glassdock-more`）
 - 发行包：Releases 里的 `auroradock-<版本>.apk`
-- 当前版本：**0.1.49**（versionCode 49）
+- 当前版本：**0.1.50**（versionCode 50）
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU `FloatingBottomBar` 那一套；
 点格子**转发给宿主自己的导航项**，模块不接管页面切换，各家的功能一个都不少。

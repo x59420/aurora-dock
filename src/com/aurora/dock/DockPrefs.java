@@ -38,6 +38,8 @@ final class DockPrefs {
      * 对不上的包按「新增」处理自动加进去；用户自己关掉的（旧清单里本来就有）不受影响。
      */
     private static final String KEY_HOSTS_REV = "enabled_hosts_rev";
+    /** 设置页宿主分类里被收起的那些分类名（换 tab / 重开设置都要记住）。 */
+    private static final String KEY_HOSTS_COLLAPSED = "hosts_collapsed_cats";
     private static final String KEY_QQ_ENABLED = "qq_enabled";
     private static final String KEY_QQ_HEIGHT = "qq_height_dp";
     private static final String KEY_QQ_TAB_WIDTH = "qq_tab_width_dp";
@@ -156,6 +158,33 @@ final class DockPrefs {
 
     static boolean hostEnabled(Context context, String pkg) {
         return enabledHosts(context).contains(pkg);
+    }
+
+    /** 设置页里被收起的宿主分类。空集合 = 全部展开。 */
+    static java.util.Set<String> collapsedCats(Context context) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<String>();
+        try {
+            String raw = prefs(context).getString(KEY_HOSTS_COLLAPSED, "");
+            if (raw == null) return out;
+            for (String part : raw.split("\n")) {
+                String p = part.trim();
+                if (!p.isEmpty()) out.add(p);
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    static void setCollapsedCats(Context context, java.util.Set<String> cats) {
+        StringBuilder sb = new StringBuilder();
+        if (cats != null) {
+            for (String c : cats) {
+                if (c == null || c.trim().isEmpty()) continue;
+                if (sb.length() > 0) sb.append('\n');
+                sb.append(c.trim());
+            }
+        }
+        writeString(context, KEY_HOSTS_COLLAPSED, sb.toString());
     }
 
     static void setHostEnabled(Context context, String pkg, boolean value) {

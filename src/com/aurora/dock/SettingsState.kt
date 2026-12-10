@@ -27,6 +27,14 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     override val sideMargin = mutableStateOf(DockPrefs.sideMarginDp(ctx))
     override val sideMargin5 = mutableStateOf(DockPrefs.sideMargin5Dp(ctx))
     override val bottomGap = mutableStateOf(DockPrefs.bottomGapDp(ctx))
+    override val collapsedCats = mutableStateOf(DockPrefs.collapsedCats(ctx))
+
+    override fun setCatCollapsed(cat: String, collapsed: Boolean) {
+        val next = collapsedCats.value.toMutableSet()
+        if (collapsed) next.add(cat) else next.remove(cat)
+        collapsedCats.value = next
+        DockPrefs.setCollapsedCats(ctx, next)
+    }
 
     override fun setEnabled(value: Boolean) {
         enabled.value = value

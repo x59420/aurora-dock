@@ -26,8 +26,12 @@ internal interface SettingsModel {
     val sideMargin5: MutableState<Int>
     val bottomGap: MutableState<Int>
 
+    /** 设置页宿主分类里被收起的分类名。 */
+    val collapsedCats: MutableState<Set<String>>
+
     fun setEnabled(value: Boolean)
     fun setHostEnabled(pkg: String, value: Boolean)
+    fun setCatCollapsed(cat: String, collapsed: Boolean)
     fun setAllHosts(value: Boolean)
     fun setShowPlus(value: Boolean)
     fun setShowLabels(value: Boolean)
