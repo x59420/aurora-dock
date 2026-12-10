@@ -22,6 +22,8 @@
         <package android:name="com.alicloud.databox" />
         <package android:name="com.tencent.gamereva" />
         <package android:name="com.dragon.read" />
+        <package android:name="com.ss.android.ugc.aweme" />
+        <package android:name="com.smile.gifmaker" />
     </queries>
 
     <application

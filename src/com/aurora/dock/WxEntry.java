@@ -276,7 +276,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                                 if (c == null) return;
                                 // ＋ 面板 / 长按菜单：都改成「一整块玻璃胶囊」（iOS 8.0.81 那种）。
                                 try {
-                                    WxGlassPanel.restyle(a, c);
+                                    WxGlassPanel.restyle(a, c, self);
                                 } catch (Throwable ignored) {
                                 }
                                 android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();

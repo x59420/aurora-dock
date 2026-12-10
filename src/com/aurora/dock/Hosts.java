@@ -46,11 +46,12 @@ final class Hosts {
     // 常量本身留着 —— 各条判据里还有 `X.equals(pkg)` 的引用，删常量只会换来一堆编译错误，
     // 从 ALL 里摘掉就够了：作用域、设置页、注入放行、日志短名全部以 ALL 为准。
     private static final String[] ALL = {
-            WX, QQ, YT, XHS, XIANYU, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF, FANQIE };
+            WX, QQ, YT, XHS, XIANYU, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF, FANQIE,
+            DOUYIN, KUAISHOU };
 
     private static final String[] LABELS = {
             "微信", "QQ", "YouTube", "小红书", "闲鱼", "淘宝", "拼多多", "得物",
-            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说" };
+            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说", "抖音", "快手" };
 
     private Hosts() {
     }
@@ -201,11 +202,16 @@ final class Hosts {
      * 只摘背景 drawable、不动子 View，所以放行是安全的。
      */
     static boolean forceBandClear(String pkg) {
-        return XHS.equals(pkg) || XIANYU.equals(pkg) || KUAISHOU.equals(pkg)
-                // 0.1.36：用户要求新加的三家「强行替换」——原生底栏 + 底栏及以下的底色一起清掉。
-                // 0.1.41：番茄小说也并进来（它那条底栏下面整条亮色带从来没被扫过）。
-                || TIEBA.equals(pkg) || ALIYUN.equals(pkg) || TXF.equals(pkg)
-                || FANQIE.equals(pkg);
+        // 0.1.45：不再一家一家点名。
+        //
+        // 用户连着几版都在问「为什么这几个软件的底色还是去不掉」——根因不在名单，
+        // 而在两件事：① 清完又把同一个颜色「下沉」回窗口根，等于原地铺了一遍；
+        // ② 只有名单里的宿主才跑强行清扫，名单外的（淘宝 / 拼多多 / 得物）那条色带
+        //    只有普通清扫，宿主一刷回来就留着。
+        // 现在凡是走通用识别、又要底栏透明的宿主，一律走强行清扫那一条路。
+        if (pkg == null) return false;
+        if (WX.equals(pkg) || QQ.equals(pkg) || YT.equals(pkg)) return false;
+        return true;
     }
 
     /**
@@ -381,6 +387,17 @@ final class Hosts {
      * 结果就是「收 1.6 秒 → 自愈放回 → 再收」，用户看到的是页面一直在闪。
      * 这家本来就没有靠软判据的场景（二级页都是新 Activity），直接把它排除掉最干净。
      */
+    /**
+     * 这一家不给内容让位（0.1.45）。
+     *
+     * 拼多多「点我领券」一直闪，最后一条可能的路就是「让位」本身：
+     * 那一页的内容层每轮都会被重建，我们每次给它套一个负底边距，
+     * 父容器就要重新测量一次 —— 页面就抖一下。底色清扫照跑，只不做布局改动。
+     */
+    static boolean noContentPull(String pkg) {
+        return PDD.equals(pkg);
+    }
+
     static boolean stickyDisplay(String pkg) {
         return PDD.equals(pkg);
     }

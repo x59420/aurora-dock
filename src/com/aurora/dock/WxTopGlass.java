@@ -211,17 +211,23 @@ final class WxTopGlass {
         a.setAlpha(0f);
         b.setAlpha(0f);
 
-        int d = (int) (getDensity() * 3f);
-        int capTop = Math.min(ra.top, rb.top) - (int) (getDensity() * 5f);
-        int capBottom = Math.max(ra.bottom, rb.bottom) + (int) (getDensity() * 5f);
-        int capLeft = ra.left - (int) (getDensity() * 8f);
-        int capRight = rb.right + (int) (getDensity() * 8f);
-        int minH = (int) (getDensity() * 30f);
+        // 0.1.45：胶囊几何重算。上一版是「两颗图标各外扩 8dp / 5dp」，
+        // 微信两版图标的间距不一样，套出来有时候太窄、有时候一头挤一头空。
+        // 现在按「等高胶囊 + 均匀两格」定：高度取两颗图标的最大高度再补 8dp（最低 34dp），
+        // 右沿对齐右边那颗图标再加 12dp，左沿按同等两格宽度往回退。
+        float dn = getDensity();
+        int minH = (int) (dn * 34f);
+        int capTop = Math.min(ra.top, rb.top) - (int) (dn * 4f);
+        int capBottom = Math.max(ra.bottom, rb.bottom) + (int) (dn * 4f);
         if (capBottom - capTop < minH) {
             int cy = (capTop + capBottom) / 2;
             capTop = cy - minH / 2;
             capBottom = cy + minH / 2;
         }
+        int slot = Math.max((int) (dn * 44f),
+                Math.max(rb.right - ra.left, (int) (dn * 40f)) / 2 + (int) (dn * 10f));
+        int capRight = Math.min(sw - (int) (dn * 2f), rb.right + (int) (dn * 12f));
+        int capLeft = capRight - slot * 2;
         Rect cap = new Rect(capLeft, capTop, capRight, capBottom);
         layer.apply(cap, ra, rb, WxTheme.isDark(act));
         show();
@@ -381,15 +387,31 @@ final class WxTopGlass {
             if (capWin.width() < 4) return;
             int[] self = new int[2];
             getLocationInWindow(self);
+            capLocal.set(capWin.left - self[0], capWin.top - self[1],
+                    capWin.right - self[0], capWin.bottom - self[1]);
             int color = dark ? 0xF2FFFFFF : 0xE61A1A1A;
             glyph.setStyle(Paint.Style.STROKE);
             glyph.setStrokeWidth(dp(1.9f));
             glyph.setStrokeCap(Paint.Cap.ROUND);
             glyph.setColor(color);
 
+            // 两颗字形按胶囊均分摆（原生图标已经被压透明，位置由我们自己定），
+            // 中间一条极淡的竖线，和 iOS 那颗「搜索 / ＋」双格胶囊一致。
+            float sy = capLocal.centerY();
+            float third = capWin.width() / 3f;
+            float sx = capLocal.left + third;
+            float px0 = capLocal.left + third * 2f;
+            // 中间分隔线
+            Paint thin = glyph;
+            int oldColor = thin.getColor();
+            float oldW = thin.getStrokeWidth();
+            thin.setColor(dark ? 0x24FFFFFF : 0x1A000000);
+            thin.setStrokeWidth(dp(1f));
+            canvas.drawLine(capLocal.centerX(), capLocal.centerY() - capWin.height() * 0.26f,
+                    capLocal.centerX(), capLocal.centerY() + capWin.height() * 0.26f, thin);
+            thin.setColor(oldColor);
+            thin.setStrokeWidth(oldW);
             // 放大镜
-            float sx = searchWin.centerX() - self[0];
-            float sy = searchWin.centerY() - self[1];
             if (searchWin.width() > 0) {
                 float r = dp(4.6f);
                 canvas.drawCircle(sx - dp(0.6f), sy - dp(0.6f), r, glyph);
@@ -397,8 +419,8 @@ final class WxTopGlass {
                         sx + dp(4.4f), sy + dp(4.4f), glyph);
             }
             // 加号
-            float px = plusWin.centerX() - self[0];
-            float py = plusWin.centerY() - self[1];
+            float px = px0;
+            float py = sy;
             if (plusWin.width() > 0) {
                 float arm = dp(5.2f);
                 canvas.drawLine(px - arm, py, px + arm, py, glyph);

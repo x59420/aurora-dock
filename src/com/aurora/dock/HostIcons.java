@@ -202,6 +202,16 @@ final class HostIcons {
             if (count >= 5) return new int[]{HOME, VIDEO, CHAT, TICKET, PERSON}[index];
             if (count == 4) return new int[]{HOME, VIDEO, CHAT, PERSON}[index];
             table = new int[]{HOME, VIDEO, CHAT, TICKET, PERSON};
+        } else if (Hosts.DOUYIN.equals(p)) {
+            // 抖音 41.5.0：首页 / 朋友 / ＋ / 消息 / 我（＋ 单独一颗，走 splitPlus）
+            if (count >= 5) return new int[]{HOME, PEOPLE, PLUS, CHAT, PERSON}[index];
+            if (count == 4) return new int[]{HOME, PEOPLE, CHAT, PERSON}[index];
+            table = new int[]{HOME, PEOPLE, PLUS, CHAT, PERSON};
+        } else if (Hosts.KUAISHOU.equals(p)) {
+            // 快手 14.11：首页 / 发现 / ＋ / 消息 / 我（发现那颗是罗盘，扁平化后与搜索近似）
+            if (count >= 5) return new int[]{HOME, SEARCH, PLUS, CHAT, PERSON}[index];
+            if (count == 4) return new int[]{HOME, SEARCH, CHAT, PERSON}[index];
+            table = new int[]{HOME, SEARCH, PLUS, CHAT, PERSON};
         } else if (Hosts.TIEBA.equals(p)) {
             // 百度贴吧 22.15.5.0 原生底栏：首页 / 视频 / ＋ / 消息 / 我的
             if (count == 5) return new int[]{HOME, VIDEO, PLUS, CHAT, PERSON}[index];

@@ -170,6 +170,12 @@ public final class GenericEntry {
 
     /** 设置同步通道 + 系统生命周期回调，整个进程只挂一次。 */
     private static void attachToApplication(final Application app) {
+        // 贴吧：把发布键交给右上角的实验开关（只这一家、只这一个 key）。
+        try {
+            if (Hosts.TIEBA.equals(app.getPackageName())) TiebaPublish.install();
+        } catch (Throwable t) {
+            Glass.warnOnce("tieba-publish-entry", "Dock:贴吧发布键开关挂载失败 " + t);
+        }
         try {
             SettingsSync.register(app);
         } catch (Throwable t) {
