@@ -4975,12 +4975,8 @@ final class GlassDockController {
                                         + cur.getClass().getSimpleName()
                                         + " " + r.width() + "x" + r.height());
                             }
-                        } else if (r.width() >= sw * 0.9f) {
+                        } else {
                             maskBgOnly(cur, h, "底栏整屏祖先底色已压透明 "
-                                    + cur.getClass().getSimpleName()
-                                    + " " + r.width() + "x" + r.height());
-                        } else if (h.tick % 50 == 0) {
-                            Glass.log("Dock:底栏祖先带底色没摘（宽度没铺满）"
                                     + cur.getClass().getSimpleName()
                                     + " " + r.width() + "x" + r.height());
                         }
