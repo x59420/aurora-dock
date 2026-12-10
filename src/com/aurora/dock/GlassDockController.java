@@ -2202,7 +2202,13 @@ final class GlassDockController {
             if (h.blur != null) SelfMask.mask(h.blur);
             // 宿主换页时会把我们摘掉的底色重新写回来（淘宝的个人中心 / 拼多多的领券页 /
             // 闲鱼的聊天页都是这种），每轮再摘一次，否则那几条底栏看起来就是不透明。
-            if (DockPrefs.bottomTransparent(act)) SelfMask.reclearBackgrounds();
+            // 0.1.49：拼多多领券页冻结 —— 那一页是 RN(Yoga) 渲染，宿主每帧成批重建实例，
+            // 我们每轮「刷回就再摘一次」它的某一层，它就要跟着重绘一次 = 一直闪。
+            // 这一页干脆一次都不碰（既不扫也不补摘），Dock 显示完全不受影响。
+            boolean pddCouponFrozen = Hosts.PDD.equals(act.getPackageName()) && onCouponPage(h);
+            if (DockPrefs.bottomTransparent(act) && !pddCouponFrozen) {
+                SelfMask.reclearBackgrounds();
+            }
         }
         ensureGuard(act, h);
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
@@ -4635,6 +4641,7 @@ final class GlassDockController {
                 }
                 return;
             }
+
             // 0.1.47：拼多多这类「动一下就闪」的宿主，只做「底栏自己透明」。
             // 底栏自己的背景摘掉（聊天 / 个人中心那两个 tab 的底色就是它），
             // 底栏本身压透明；底栏以外的层一个都不碰 —— 不再让页面跟着重排。
