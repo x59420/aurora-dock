@@ -8787,7 +8787,10 @@ final class GlassDockController {
                 // 抖音那个「消息变成我」就是补格补错位造成的：五格没拆＋，兜底表只有四格，
                 // 于是第 4 格拿了兜底表的第 4 项「我」。写死之后不会再错。
                 String[] forced = Hosts.fixedLabels(pkg);
-                if (forced != null && i < forced.length && nativeIdx != mid) {
+                // 格数必须完全对上才覆盖：贴吧哪一版把发布键搬走后只报 4 格时，
+                // 五格表不能硬套前四项（那样「消息」会顶掉「小卖部」）。
+                if (forced != null && forced.length == shown && i < forced.length
+                        && nativeIdx != mid) {
                     shownNames[i] = forced[i];
                 }
                 if (nativeIdx == mid) shownNames[i] = "＋";
