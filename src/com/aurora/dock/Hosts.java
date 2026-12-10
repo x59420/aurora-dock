@@ -191,6 +191,8 @@ final class Hosts {
     static String[] splitLabels(String pkg) {
         if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "消息", "我"};
         if (KUAISHOU.equals(pkg)) return new String[]{"首页", "精选", "消息", "我"};
+        // 0.1.48：贴吧的＋也拆出去了，一排四格顺序就是这四家（读不到文字时兜住）。
+        if (TIEBA.equals(pkg)) return new String[]{"首页", "视频", "消息", "我的"};
         return null;
     }
 
