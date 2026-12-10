@@ -46,7 +46,7 @@
 
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription"
-            android:value="Aurora Dock —— 微信 / QQ / YouTube / 小红书 / 淘宝 / 拼多多 / 得物 / 百度贴吧 / 阿里云盘 / 腾讯先锋 / 番茄小说的液态玻璃 Dock。" />
+            android:value="Aurora Dock —— 给 14 个原生底栏 App 换上液态玻璃 Dock：微信 / QQ / YouTube / 小红书 / 闲鱼 / 淘宝 / 拼多多 / 得物 / 百度贴吧 / 阿里云盘 / 腾讯先锋 / 番茄小说 / 抖音 / 快手。" />
         <meta-data android:name="xposedminversion" android:value="82" />
         <!--
             作用域：LSPosed 以 META-INF/xposed/scope.list 为准，这里同步一份，

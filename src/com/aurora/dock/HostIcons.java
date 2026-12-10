@@ -208,15 +208,18 @@ final class HostIcons {
             if (count == 4) return new int[]{HOME, PEOPLE, CHAT, PERSON}[index];
             table = new int[]{HOME, PEOPLE, PLUS, CHAT, PERSON};
         } else if (Hosts.KUAISHOU.equals(p)) {
-            // 快手 14.11：首页 / 发现 / ＋ / 消息 / 我（发现那颗是罗盘，扁平化后与搜索近似）
-            if (count >= 5) return new int[]{HOME, SEARCH, PLUS, CHAT, PERSON}[index];
-            if (count == 4) return new int[]{HOME, SEARCH, CHAT, PERSON}[index];
-            table = new int[]{HOME, SEARCH, PLUS, CHAT, PERSON};
+            // 快手 14.11：首页 / 精选 / ＋ / 消息 / 我。
+            // 0.1.49：第二格「精选」以前画的是放大镜，用户点名「精选 tab 图标不对（换一个）」——
+            // 快手那颗是罗盘（指针 + 外圈刻度），和「发现」是同一颗，改回来。
+            if (count >= 5) return new int[]{HOME, DISCOVER, PLUS, CHAT, PERSON}[index];
+            if (count == 4) return new int[]{HOME, DISCOVER, CHAT, PERSON}[index];
+            table = new int[]{HOME, DISCOVER, PLUS, CHAT, PERSON};
         } else if (Hosts.TIEBA.equals(p)) {
-            // 百度贴吧 22.15.5.0 原生底栏：首页 / 视频 / ＋ / 消息 / 我的
-            if (count == 5) return new int[]{HOME, VIDEO, PLUS, CHAT, PERSON}[index];
-            if (count == 4) return new int[]{HOME, VIDEO, CHAT, PERSON}[index];
-            table = new int[]{HOME, VIDEO, PLUS, CHAT, PERSON};
+            // 百度贴吧 0.1.49（用户点名）：首页 / 进吧 / 小卖部 / 消息 / 我的 —— 五格都不是＋。
+            // 进吧是列表，小卖部是购物袋，中间那颗蓝＋不再占格。
+            if (count == 5) return new int[]{HOME, LIST, BAG, CHAT, PERSON}[index];
+            if (count == 4) return new int[]{HOME, LIST, CHAT, PERSON}[index];
+            table = new int[]{HOME, LIST, BAG, CHAT, PERSON};
         } else if (Hosts.ALIYUN.equals(p)) {
             // 阿里云盘 6.22.0：底栏是服务端下发的 4 格（首页 / 文件 / 相册 / 我的 这一套）
             if (count == 4) return new int[]{HOME, FOLDER, PHOTO, PERSON}[index];
@@ -275,9 +278,13 @@ final class HostIcons {
         if (s.contains("微信")) return WECHAT;
         // 闲鱼第二格以前叫「会玩」，7.29.50 改叫「同城」：两套文字都落到定位针那一颗。
         if (Hosts.XIANYU.equals(pkg) && (s.contains("同城") || s.contains("会玩"))) return CITY;
+        // 快手的第二格叫「精选」，画的是罗盘（和「发现」同一颗）。
         if (s.contains("发现") || s.contains("探索") || s.contains("社区")
-                || s.contains("广场")
+                || s.contains("广场") || s.contains("精选")
                 || low.equals("discover") || low.equals("explore")) return DISCOVER;
+        // 贴吧的「进吧」是并联的贴吧列表，「小卖部」是购物袋。
+        if (s.contains("进吧") || s.contains("贴吧")) return LIST;
+        if (s.contains("小卖部")) return BAG;
         if (s.contains("消息") || s.contains("聊天") || s.contains("私信")
                 || s.contains("会话") || low.equals("messages") || low.equals("direct")
                 || low.equals("chat") || low.equals("chats") || low.equals("inbox")) {

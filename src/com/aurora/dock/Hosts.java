@@ -191,9 +191,38 @@ final class Hosts {
     static String[] splitLabels(String pkg) {
         if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "消息", "我"};
         if (KUAISHOU.equals(pkg)) return new String[]{"首页", "精选", "消息", "我"};
-        // 0.1.48：贴吧的＋也拆出去了，一排四格顺序就是这四家（读不到文字时兜住）。
-        if (TIEBA.equals(pkg)) return new String[]{"首页", "视频", "消息", "我的"};
         return null;
+    }
+
+    /**
+     * 这几家的底栏顺序是**固定的**，直接按这张表画，不再看读出来的文字。
+     *
+     * 用户 0.1.49 点名：「抖音 dock 顺序为 首页 / 朋友 / 消息 / 我（现在消息那格显示的是我）」，
+     * 「贴吧顺序为 首页 / 进吧 / 小卖部 / 消息 / 我的」。
+     *
+     * 根因在抖音：玻璃里那五格里有一颗是发布键，某一版没认出来 → 没拆 → 五格都在，
+     * 兜底表却按四格填，于是第 3 格拿到「消息」、第 4 格拿到「我」—— 消息变成了人像。
+     * 与其继续猜，不如把这三家的顺序写死：格数一对上就直接按表画。
+     */
+    static String[] fixedLabels(String pkg) {
+        if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "消息", "我"};
+        if (KUAISHOU.equals(pkg)) return new String[]{"首页", "精选", "消息", "我"};
+        if (TIEBA.equals(pkg)) return new String[]{"首页", "进吧", "小卖部", "消息", "我的"};
+        return null;
+    }
+
+    /**
+     * 底栏那一条必须**硬扫**干净的宿主（用户 0.1.49 点名）。
+     *
+     * 闲鱼 / 番茄小说 / 小红书 / 阿里云盘：日志里都能看到「和底栏同框的兄弟层」——
+     * 尺寸和底栏一模一样、自己带一个 ColorDrawable、没有子 View，就是它把那条底色
+     * 画在已经铺到底的内容上面。普通清扫会因为它挂在列表 / 分页里、或者「类名像内容控件」
+     * 而被跳过；这一条只按几何认，摘背景 + 必要时压 alpha，不动子 View。
+     */
+    static boolean bandHardClear(String pkg) {
+        if (pkg == null) return false;
+        return XHS.equals(pkg) || XIANYU.equals(pkg) || FANQIE.equals(pkg)
+                || ALIYUN.equals(pkg) || KUAISHOU.equals(pkg) || DOUYIN.equals(pkg);
     }
 
     /**
@@ -259,11 +288,13 @@ final class Hosts {
      * 玻璃这边只画四格，中间那格交给右边那颗按钮转发。
      */
     static boolean splitPlus(String pkg) {
-        // 0.1.48：贴吧也进来。用户点名「贴吧中间还是＋，不是已经挪走了吗」——
-        // 宿主那颗发布键到底有没有搬到右上角我们控制不了，但我们自己的玻璃里
-        // 中间那一格必须不再是一块蓝色＋。拆出去之后一排就是首页 / 视频 / 消息 / 我的，
-        // ＋ 变成右边紧挨着的一颗独立按钮，点击照样转发给宿主那颗发布键。
-        return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg) || TIEBA.equals(pkg);
+        // 0.1.49：贴吧从这里拿掉。
+        //
+        // 用户这回说得很具体：「贴吧 dock 不需要右边那个＋，顺序是 首页 / 进吧 /
+        // 小卖部 / 消息 / 我的」。它的底栏本来就是五个 tab（中间那格是「小卖部」*），
+        // 上一版把中间那格当成发布键拆掉了 —— 于是 4 格 + 右边凭空多一颗＋。
+        // 现在贴吧不拆：五格原样画，原生那颗浮动＋照旧单独压掉。
+        return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
     }
 
     /**
@@ -479,7 +510,8 @@ final class Hosts {
         if (TAOBAO.equals(pkg)) return new String[]{"首页", "逛逛", "消息", "购物车", "我的"};
         if (PDD.equals(pkg)) return new String[]{"首页", "推荐", "聊天", "个人中心"};
         if (DEWU.equals(pkg)) return new String[]{"得物", "购买", "社区", "我"};
-        if (TIEBA.equals(pkg)) return new String[]{"首页", "视频", "＋", "消息", "我的"};
+        // 贴吧 0.1.49（用户点名）：首页 / 进吧 / 小卖部 / 消息 / 我的 —— 五格，中间不是＋。
+        if (TIEBA.equals(pkg)) return new String[]{"首页", "进吧", "小卖部", "消息", "我的"};
         if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "＋", "消息", "我"};
         if (KUAISHOU.equals(pkg)) return new String[]{"首页", "发现", "＋", "消息", "我"};
         if (IG.equals(pkg)) return new String[]{"首页", "搜索", "发布", "Reels", "我的"};
@@ -517,6 +549,70 @@ final class Hosts {
         if (TXF.equals(pkg)) return 0xFFFF6A00;
         if (FANQIE.equals(pkg)) return 0xFFF8463C;
         return 0;
+    }
+
+    /**
+     * 设置页「宿主」那一页的分类（0.1.49）。
+     *
+     * 用户要求：宿主按类别归好，每类上面一个能展开 / 收起的小标题。
+     * 分类只影响设置页的排版，和注入、作用域、识别逻辑一律无关。
+     */
+    static final String CAT_SOCIAL = "社交聊天";
+    static final String CAT_VIDEO = "视频内容";
+    static final String CAT_SHOP = "购物二手";
+    static final String CAT_TOOL = "工具其它";
+
+    static String[] categories() {
+        return new String[]{CAT_SOCIAL, CAT_VIDEO, CAT_SHOP, CAT_TOOL};
+    }
+
+    static String categoryOf(String pkg) {
+        if (pkg == null) return CAT_TOOL;
+        if (WX.equals(pkg) || QQ.equals(pkg)) return CAT_SOCIAL;
+        if (YT.equals(pkg) || DOUYIN.equals(pkg) || KUAISHOU.equals(pkg)
+                || XHS.equals(pkg) || FANQIE.equals(pkg)) return CAT_VIDEO;
+        if (TAOBAO.equals(pkg) || PDD.equals(pkg) || XIANYU.equals(pkg)
+                || DEWU.equals(pkg)) return CAT_SHOP;
+        return CAT_TOOL;
+    }
+
+    /**
+     * 分类里各家的排序键（0.1.49：用户要求「应用按首字母顺序排序」）。
+     *
+     * 界面上的名字是中文，取的是拼音首字母；英文名直接用自己。
+     * 两个字的用全拼首字母（抖音 DY / 得物 DW），这样同首字母时也有稳定次序。
+     */
+    static String sortKey(String pkg) {
+        if (pkg == null) return "ZZ";
+        if (WX.equals(pkg)) return "WX";          // 微信
+        if (QQ.equals(pkg)) return "QQ";          // QQ
+        if (YT.equals(pkg)) return "YT";          // YouTube
+        if (XHS.equals(pkg)) return "XHS";        // 小红书
+        if (XIANYU.equals(pkg)) return "XY";      // 闲鱼
+        if (TAOBAO.equals(pkg)) return "TB";      // 淘宝
+        if (PDD.equals(pkg)) return "PDD";        // 拼多多
+        if (DEWU.equals(pkg)) return "DW";        // 得物
+        if (TIEBA.equals(pkg)) return "BDTB";     // 百度贴吧
+        if (ALIYUN.equals(pkg)) return "ALYP";    // 阿里云盘
+        if (TXF.equals(pkg)) return "TXXF";       // 腾讯先锋
+        if (FANQIE.equals(pkg)) return "FQXS";    // 番茄小说
+        if (DOUYIN.equals(pkg)) return "DY";      // 抖音
+        if (KUAISHOU.equals(pkg)) return "KS";    // 快手
+        return label(pkg);
+    }
+
+    /** 按分类排好的宿主，分类里按拼音 / 字母首字母排（A→Z）。 */
+    static java.util.List<String> hostsOf(String cat) {
+        java.util.ArrayList<String> out = new java.util.ArrayList<String>();
+        for (String p : ALL) if (categoryOf(p).equals(cat)) out.add(p);
+        java.util.Collections.sort(out, new java.util.Comparator<String>() {
+            @Override
+            public int compare(String a, String b) {
+                int c = sortKey(a).compareToIgnoreCase(sortKey(b));
+                return c != 0 ? c : label(a).compareTo(label(b));
+            }
+        });
+        return out;
     }
 
     /** 设置页里每行右边那句小字：这个宿主的底栏长什么样。 */

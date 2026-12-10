@@ -72,6 +72,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -187,7 +188,12 @@ private fun HostIcon(pkg: String) {
 @Composable
 private fun HostsCard(state: SettingsModel, dark: Boolean) {
     // 直接按 Hosts.all() 生成：以后加宿主只改 Hosts 一处，设置页不会再把新应用漏掉。
-    val hosts = remember { Hosts.all().toList() }
+    //
+    // 0.1.49：宿主按分类归组，每个分类上面一条小标题，点一下展开 / 收起。
+    // 默认全部展开（免得有人以为应用丢了）；收起状态只活在这一页里，不进设置存储。
+    val cats = remember { Hosts.categories().toList() }
+    var collapsed by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val muted = if (dark) Color(0xFF9A9AA2) else Color(0xFF6E6E76)
     Card(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         colors = CardColors(
@@ -195,14 +201,48 @@ private fun HostsCard(state: SettingsModel, dark: Boolean) {
             if (dark) Color.White else Color(0xFF1C1C1E),
         ),
     ) {
-        hosts.forEachIndexed { index, pkg ->
-            SwitchPreference(
-                startAction = { HostIcon(pkg) },
-                title = Hosts.label(pkg),
-                summary = Hosts.desc(pkg),
-                checked = state.hostsEnabled.value.contains(pkg),
-                onCheckedChange = { state.setHostEnabled(pkg, it) },
-            )
+        cats.forEach { cat ->
+            val items = Hosts.hostsOf(cat)
+            if (items.isNotEmpty()) {
+                val open = !collapsed.contains(cat)
+                val on = items.count { state.hostsEnabled.value.contains(it) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            collapsed = if (open) collapsed + cat else collapsed - cat
+                        }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        cat,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = muted,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text("$on/${items.size}", fontSize = 12.sp, color = muted)
+                    Icon(
+                        if (open) Icons.Rounded.KeyboardArrowDown
+                        else Icons.Rounded.KeyboardArrowRight,
+                        contentDescription = if (open) "收起" else "展开",
+                        tint = muted,
+                        modifier = Modifier.size(20.dp).padding(start = 4.dp),
+                    )
+                }
+                if (open) {
+                    items.forEach { pkg ->
+                        SwitchPreference(
+                            startAction = { HostIcon(pkg) },
+                            title = Hosts.label(pkg),
+                            summary = Hosts.desc(pkg),
+                            checked = state.hostsEnabled.value.contains(pkg),
+                            onCheckedChange = { state.setHostEnabled(pkg, it) },
+                        )
+                    }
+                }
+            }
         }
         ArrowPreference(
             title = "全部启用",

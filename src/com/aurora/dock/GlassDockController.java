@@ -1604,6 +1604,19 @@ final class GlassDockController {
         }
         h.layer = layer;
         h.backdrop = backdrop;
+        // 0.1.49：把玻璃层排除在「画内容树」之外。
+        //
+        // 贴吧日志里有一行致命错误：
+        //   [QQ玻璃] Compose 在 draw 阶段出错：Software rendering doesn't support RuntimeShader
+        //   Dock:玻璃层已拆除
+        // 原因是宿主某些页面走软件渲染，我们为了采样会把整棵视图树（包括自己的玻璃层）
+        // 画进一张软件位图 —— Compose 的着色器在软件画布上直接抛异常，
+        // 玻璃层就被拆掉重挂，看着就是「dock 闪一下没了」。
+        // 采样时跳过自己，这条错就没了。
+        try {
+            if (backdrop != null && layer != null) backdrop.setExcluded(layer.view());
+        } catch (Throwable ignored) {
+        }
 
         // 挡板：盖住原生底栏那一条，吃掉落在这里的触摸。
         // 玻璃只在自己的胶囊上消费事件，其余区域是穿透的 —— 没有这层，
@@ -1960,6 +1973,10 @@ final class GlassDockController {
             }
             h.layer = layer;
             h.backdrop = backdrop;
+            try {
+                if (backdrop != null && layer != null) backdrop.setExcluded(layer.view());
+            } catch (Throwable ignored) {
+            }
 
             // 挡板盖住底栏那一条：原生底栏还在下面，别让手点穿过去。
             try {
@@ -2668,7 +2685,12 @@ final class GlassDockController {
         // 那两条判据本来的用途是防「领券页自动播放的预览视频」误判（收起→放回→再收起＝一直闪），
         // 而「当前选中的就是第几格 / 这一格叫什么」是宿主自己给的确定信息，
         // 比几何判据准得多：选中视频格才收，别的格一律不碰，闪的根就没了。
-        if (!sticky && Hosts.hidesInVideo(act.getPackageName())) {
+        // 0.1.49：拼多多单独放行，淘宝一个字不动。
+        // 用户说得很清楚：「淘宝的视频 dock 显隐没问题，我要的是多多的多多视频也这样」。
+        // 拼多多 stickyDisplay = true，这条以前对它一次都没跑过，所以多多视频点进去
+        // dock 不收；现在只对拼多多摘掉 sticky 这个闸，判据本身和淘宝完全一致。
+        boolean videoTabJudge = !sticky || Hosts.PDD.equals(act.getPackageName());
+        if (videoTabJudge && Hosts.hidesInVideo(act.getPackageName())) {
             String vpkg = act.getPackageName();
             if (onVideoTabOf(vpkg, h)) {
                 h.lastWhy = "切到了视频那一格（" + (h.shownName == null ? "视频" : h.shownName) + "）";
@@ -2736,12 +2758,35 @@ final class GlassDockController {
      * 下标会随宿主改版挪位，文字是宿主自己给的，两条都认才敢收；
      * 两条都不成立（读不出来）时按「不是视频页」处理 —— 宁可这一帧不收，也不许乱收。
      */
+    /**
+     * 拼多多「点我领券」那一页（底栏第 4 格）。
+     *
+     * 名字优先（「领券 / 券」），读不到名字才看下标。这一页只用来「跳过清扫」，
+     * 判错最多是多扫一轮，不会影响显隐。
+     */
+    private static boolean onCouponPage(Holder h) {
+        if (h == null) return false;
+        String nm = h.shownName == null ? "" : h.shownName.trim();
+        if (nm.length() > 0) return nm.contains("领券") || nm.contains("券");
+        return h.shownSelected == 3;
+    }
+
     private static boolean onVideoTabOf(String pkg, Holder h) {
         if (h == null) return false;
         try {
             int idx = Hosts.videoTabIndex(pkg);
-            if (idx >= 0 && h.shownSelected == idx) return true;
             String nm = h.shownName == null ? "" : h.shownName.trim();
+            // 拼多多：文字优先。
+            // 它切 tab 时会成批重建内容层，下标在转场那几帧会读成上一格，
+            // 光看下标就会在「聊天 / 领券」上误判成多多视频（收起 → 放回 → 再收起 = 闪）。
+            // 淘宝那条一个字没动（用户明确说淘宝的显隐没问题）。
+            if (Hosts.PDD.equals(pkg) && nm.length() > 0) {
+                for (String want : Hosts.videoTabNames(pkg)) {
+                    if (want != null && want.equals(nm)) return true;
+                }
+                return false;
+            }
+            if (idx >= 0 && h.shownSelected == idx) return true;
             if (nm.length() == 0) return false;
             for (String want : Hosts.videoTabNames(pkg)) {
                 if (want != null && want.equals(nm)) return true;
@@ -4578,6 +4623,18 @@ final class GlassDockController {
                     return;
                 }
             }
+            // 0.1.49：拼多多「点我领券」这一页，一个字节都不碰。
+            //
+            // 这一页是 RN（Yoga 布局）渲的，宿主自己每帧成批重建实例；我们每 200ms 摘一次
+            // 它身上的底色 / 压一次 alpha，它就要重绘一次 —— 屏幕上看就是一直闪。
+            // 前面试过的办法（单独列在 STATUS 里）都只治了「收放判据」，没治到这一层。
+            // 现在这一页直接跳过所有清扫：Dock 照常显示、玻璃照常画，页面不动它。
+            if (Hosts.PDD.equals(pkgOfView(bar)) && onCouponPage(h)) {
+                if (h.tick % 50 == 0) {
+                    Glass.log("Dock:拼多多领券页，本轮不扫底色（避免页面重绘闪）");
+                }
+                return;
+            }
             // 0.1.47：拼多多这类「动一下就闪」的宿主，只做「底栏自己透明」。
             // 底栏自己的背景摘掉（聊天 / 个人中心那两个 tab 的底色就是它），
             // 底栏本身压透明；底栏以外的层一个都不碰 —— 不再让页面跟着重排。
@@ -4642,6 +4699,8 @@ final class GlassDockController {
                     if (root0 instanceof ViewGroup) {
                         killBandLeaves((ViewGroup) root0, h, band);
                         nukeBottomStrip((ViewGroup) root0, bar, h, sw0, sh0);
+                        // 0.1.49：用户点名的四家（闲鱼 / 番茄 / 小红书 / 阿里云盘）在这里硬扫。
+                        killBandHard(h, band, sw0, sh0);
                     }
                     if (Hosts.forceBandClear(pkgOfView(bar)) && h.tick % 50 == 0
                             && root0 instanceof ViewGroup) {
@@ -4724,6 +4783,8 @@ final class GlassDockController {
             // 原生渐变遮罩）。这里按几何把「整宽、很薄、自己是叶子、带底色」的条压掉。
             if (root0 instanceof ViewGroup) {
                 nukeBottomStrip((ViewGroup) root0, bar, h, sw, sh);
+                // 没让位 / 没铺底的页面（抖音消息页、快手首页这些）也走同一条硬扫。
+                killBandHard(h, band, sw, sh);
             }
             // 0.1.40：和底栏「同一个矩形」的那一层。
             //
@@ -7184,6 +7245,125 @@ final class GlassDockController {
      *
      * 这里只认「叶子层」（childCount == 0）：不可能装着内容，压掉不会误伤。
      */
+    /**
+     * 底栏那一条的**硬扫**（0.1.49）。
+     *
+     * 用户连着好多版在报同一件事：闲鱼 / 番茄小说 / 小红书 / 阿里云盘 底下那条底色
+     * 一直去不掉。日志里这几家是同一个形状 —— 和底栏同框的一层兄弟节点：
+     *   Dock:底栏带层 View 1280x211@2561,2772 bg=ColorDrawable 原始alpha=1.0 子=0
+     * 它没有子 View、自己带一个 ColorDrawable、宽度整屏、上下沿和底栏对齐。
+     * 以前的清扫会因为它挂在列表 / 分页里、或者类名像内容控件而整段跳过。
+     *
+     * 这一条只按几何认，三种处理：
+     *   · 和底栏同框的纯色叶子（不带内容）→ 摘背景，宿主刷回来就改压 alpha（不闪）；
+     *   · 底栏这一带里的普通叶子 → 只摘背景，不动 alpha；
+     *   · 容器 → 只摘背景，子 View 一个不碰（内容还在）。
+     * 视频 / 滚动容器 / 图片文字一律不压 alpha，最多摘背景。
+     */
+    private static void killBandHard(Holder h, Rect band, int sw, int sh) {
+        if (h == null || h.bar == null || band == null) return;
+        if (band.height() <= 0 || sw <= 0 || sh <= 0) return;
+        ViewGroup bar = h.bar;
+        String pkg = pkgOfView(bar);
+        if (!Hosts.bandHardClear(pkg)) return;
+        View root = bar.getRootView();
+        if (!(root instanceof ViewGroup)) return;
+        // 拼多多那一页每轮都在重建实例：扫太勤 = 一直闪，三 tick（约 600ms）一次就够。
+        boolean pdd = Hosts.PDD.equals(pkg);
+        if (pdd && h.tick % 3 != 0) return;
+        final int tol = dp(bar, 16);
+        final int maxH = Math.max((int) (band.height() * 2.6f), dp(bar, 140f));
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add((ViewGroup) root);
+        int budget = 3000;
+        try {
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == h.shield) continue;
+                try {
+                    if (h.layer != null && v == h.layer.view()) continue;
+                } catch (Throwable ignored) {
+                }
+                if (v != bar && inside(v, bar)) continue;   // 底栏子树单独处理
+                if (v.getVisibility() != View.VISIBLE) continue;
+                if (v instanceof android.view.SurfaceView
+                        || v instanceof android.view.TextureView) continue;
+                Rect r = windowRect(v);
+                if (r.width() <= 0 || r.height() <= 0) continue;
+                boolean onBand = r.width() >= sw * 0.55f
+                        && r.bottom >= band.bottom - tol
+                        && r.top <= band.bottom
+                        && r.height() <= maxH;
+                if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() > 0) {
+                    if (onBand && v != bar) {
+                        if (v.getBackground() != null || v.getForeground() != null) {
+                            if (!SelfMask.backgroundCleared(v)) {
+                                maskBgOnly(v, h, "底栏硬扫·容器 " + v.getClass().getSimpleName()
+                                        + " " + r.width() + "x" + r.height(), true);
+                            }
+                        }
+                    }
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                    continue;
+                }
+                if (!onBand) continue;
+                if (scrollable(v) || hasVideoSurface(v, 2)) continue;
+                boolean hasPaint = v.getBackground() != null || v.getForeground() != null;
+                if (!hasPaint) continue;
+                // 已经处理过、宿主又刷回来了：这一层在逐帧刷底色，改压 alpha 才不闪。
+                if (SelfMask.backgroundCleared(v) || SelfMask.masked(v)) {
+                    if (SelfMask.masked(v)) continue;
+                    boolean deco = decorativeBandLeaf(v);
+                    if (deco) {
+                        SelfMask.clearBackground(v);
+                        SelfMask.mask(v);
+                        Glass.warnOnce("dock-hard-" + v.getClass().getName(),
+                                "Dock:底栏硬扫·刷回底色改压透明 " + v.getClass().getSimpleName()
+                                        + " " + r.width() + "x" + r.height());
+                    } else {
+                        // 有内容的一层：只再摘一次背景，绝不压 alpha。
+                        maskBgOnly(v, h, "底栏硬扫·再摘 " + v.getClass().getSimpleName(), true);
+                    }
+                    continue;
+                }
+                maskBgOnly(v, h, "底栏硬扫 " + v.getClass().getSimpleName()
+                        + " " + r.width() + "x" + r.height(), true);
+                // 和底栏同框的纯装饰层：光摘背景不够（有些宿主每帧 new 一个 Drawable 塞回来），
+                // 直接把 alpha 压掉，一劳永逸。
+                if (decorativeBandLeaf(v)) {
+                    Rect br = windowRect(bar);
+                    boolean twin = Math.abs(r.top - br.top) <= tol
+                            && Math.abs(r.bottom - br.bottom) <= tol;
+                    if (twin) {
+                        SelfMask.mask(v);
+                        Glass.warnOnce("dock-hard-twin-" + v.getClass().getName(),
+                                "Dock:底栏硬扫·同框层压透明 " + v.getClass().getSimpleName()
+                                        + " " + r.width() + "x" + r.height());
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-hard", "Dock:底栏硬扫出错 " + t);
+        }
+    }
+
+    /**
+     * 这一层是「专门画底色的叶子」：没有子 View、不是图片 / 文字 / 按钮、自己是纯色底。
+     * 只有这种层才允许直接压 alpha（压掉最多少一条色带，不会带走内容）。
+     */
+    private static boolean decorativeBandLeaf(View v) {
+        if (v == null) return false;
+        if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() > 0) return false;
+        if (v instanceof android.widget.ImageView) return false;
+        if (v instanceof android.widget.TextView) return false;
+        if (v instanceof android.widget.Button || v instanceof android.widget.EditText) return false;
+        if (v.isClickable() || v.isLongClickable()) return false;
+        if (scrollable(v) || hasVideoSurface(v, 1)) return false;
+        android.graphics.drawable.Drawable d = v.getBackground();
+        return d instanceof android.graphics.drawable.ColorDrawable;
+    }
+
     private static void killBandLeaves(ViewGroup root, Holder h, Rect band) {
         if (root == null || h == null || band == null || band.height() <= 0) return;
         try {
@@ -8469,7 +8649,13 @@ final class GlassDockController {
                 String nm = want < names.length ? names[want] : null;
                 boolean plusWord = nm != null && DockIcons.kindOf(nm) == DockIcons.PLUS;
                 boolean blankCell = want < h.tabs.size() && isBlankCell(h.tabs.get(want));
-                if (plusWord || blankCell) {
+                // 0.1.49：抖音 / 快手这两家的底栏结构是死的 —— 五格、正中间那颗就是发布键。
+                // 以前只认「空格 / 字面写着拍摄」，某几版那颗＋的文字是「发视频」或者干脆
+                // 读出来是空串以外的占位字，于是判不中 → 不拆 → 五格都画出来，
+                // 兜底表按四格填 → 第 4 格（消息）拿到了「我」（用户这版报的正是这个）。
+                // 现在只要中间那格不是明确的 tab 词（首页 / 消息 / 我 …），就按发布键拆。
+                boolean knownTab = nm != null && isKnownTabWord(nm);
+                if (plusWord || blankCell || !knownTab) {
                     mid = want;
                     names[mid] = "＋";
                     sig = sig * 31 + 0x5A17;
@@ -8596,6 +8782,13 @@ final class GlassDockController {
                 if (fixed != null && fixedIdx >= 0 && fixedIdx < fixed.length) {
                     String nm = shownNames[i] == null ? "" : shownNames[i].trim();
                     if (nm.isEmpty() || nm.matches("[0-9+]+")) shownNames[i] = fixed[fixedIdx];
+                }
+                // 0.1.49：这三家的顺序是固定的，直接按表画（不再「只补空的那几格」）。
+                // 抖音那个「消息变成我」就是补格补错位造成的：五格没拆＋，兜底表只有四格，
+                // 于是第 4 格拿了兜底表的第 4 项「我」。写死之后不会再错。
+                String[] forced = Hosts.fixedLabels(pkg);
+                if (forced != null && i < forced.length && nativeIdx != mid) {
+                    shownNames[i] = forced[i];
                 }
                 if (nativeIdx == mid) shownNames[i] = "＋";
                 labels[i] = showLabels ? shownNames[i] : "";
@@ -8747,6 +8940,24 @@ final class GlassDockController {
         } catch (Throwable t) {
             Glass.warnOnce("dock-tabs", "QQ:同步导航状态失败 " + t);
         }
+    }
+
+    /**
+     * 这一格文字是不是「明确的 tab 名」。
+     *
+     * 抖音 / 快手拆中间那颗发布键时用：正中间那格如果不是任何已知的 tab 名，
+     * 就按发布键处理。以前只认「空格」，某几版读出来是个占位字，就判不中了。
+     */
+    private static boolean isKnownTabWord(String nm) {
+        if (nm == null) return false;
+        String s = nm.trim();
+        if (s.isEmpty()) return false;
+        String[] words = {"首页", "朋友", "消息", "我", "我的", "精选", "发现", "进吧",
+                "小卖部", "视频", "购物车", "个人中心", "推荐", "聊天", "书城", "书架",
+                "短剧", "同城", "卖闲置", "得物", "购买", "社区", "游戏", "文件",
+                "相册", "订阅", "资料库", "逛逛", "热搜", "关注"};
+        for (String w : words) if (s.equals(w) || s.contains(w)) return true;
+        return false;
     }
 
     /** 视频流页面里的「静态页」标签：这几个 tab 背后不是视频，照常采背景。 */
