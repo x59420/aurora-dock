@@ -4567,6 +4567,13 @@ final class GlassDockController {
             if (h == null || band == null || rootW <= 0 || rootH <= 0) return null;
             if (h.bar == null) return null;
             if (!Hosts.forceBandClear(pkgOfView(h.bar))) return null;
+            // 高度归零之后 bar 自己贴在父容器底边，windowRect 量出来是 0 高 ——
+            // 这时清扫范围必须用归零前那个矩形，否则会按「底栏底边 = 屏底」重算，
+            // 番茄这种差 65px 的宿主就会多扫一条、把导航区的东西一起压掉。
+            if (h.barZeroed && h.barZeroTop != Integer.MIN_VALUE
+                    && h.barZeroBottom > h.barZeroTop) {
+                return new Rect(band.left, h.barZeroTop, band.right, h.barZeroBottom);
+            }
             int barH = h.barOrigH > 0 ? h.barOrigH : h.bar.getHeight();
             if (barH <= 0) return null;
             if (band.top < rootH * 0.5f) return null;
