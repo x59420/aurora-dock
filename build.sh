@@ -11,6 +11,17 @@ if [ ! -f libs/api-82.jar ]; then
   curl -fsSL -o libs/api-82.jar https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar
 fi
 
+# module.prop 里的版本号必须和 gradle 一致 —— 以前靠手改，0.1.51 那次就漏成 0.1.50，
+# 装上去 LSPosed 里显示的版本和实际包对不上。这里在打包前自动同步，不再有第二次。
+PROP="app/resources/META-INF/xposed/module.prop"
+GRADLE_VERSION_NAME=$(grep -m1 "versionName" app/build.gradle.kts | cut -d '"' -f2)
+GRADLE_VERSION_CODE=$(grep -m1 "versionCode" app/build.gradle.kts | sed 's/[^0-9]//g')
+if [ -n "$GRADLE_VERSION_NAME" ] && [ -n "$GRADLE_VERSION_CODE" ] && [ -f "$PROP" ]; then
+  sed -i "s/^version=.*/version=$GRADLE_VERSION_NAME/" "$PROP"
+  sed -i "s/^versionCode=.*/versionCode=$GRADLE_VERSION_CODE/" "$PROP"
+  echo "== module.prop 同步：$GRADLE_VERSION_NAME / $GRADLE_VERSION_CODE =="
+fi
+
 export AURORA_KEYSTORE_PASSWORD="${AURORA_KEYSTORE_PASSWORD:-wxglass2024}"
 GRADLE_BIN="${GRADLE_BIN:-gradle}"
 

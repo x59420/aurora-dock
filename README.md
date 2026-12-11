@@ -5,7 +5,7 @@
 - 包名：`com.aurora.dock`
 - 仓库：`x59420/aurora-dock`（原名 `glassdock-more`）
 - 发行包：Releases 里的 `auroradock-<版本>.apk`
-- 当前版本：**0.1.52**（versionCode 52）
+- 当前版本：**0.1.53**（versionCode 53）
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU `FloatingBottomBar` 那一套；
 点格子**转发给宿主自己的导航项**，模块不接管页面切换，各家的功能一个都不少。
@@ -67,6 +67,15 @@ gradle assembleRelease
 ```
 
 签名用 `keystore/aurora.jks`，密码取环境变量 `AURORA_KEYSTORE_PASSWORD`（默认 `wxglass2024`）。
+
+## 0.1.53 改了什么
+
+功能和 0.1.52 完全一致，只修了版本元数据：
+
+- `module.prop` 里一直写着 0.1.51 / 51（0.1.52 发了但没同步），装上去 LSPosed 的模块页
+  显示的是错的版本号。现在改成 0.1.53 / 53。
+- `build.sh` 里加了自动同步：打包前从 `app/build.gradle.kts` 读 versionName / versionCode
+  写进 `module.prop`。以后改版本只改一处，不会再漂。
 
 ## 0.1.52 改了什么
 

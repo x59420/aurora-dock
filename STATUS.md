@@ -1,7 +1,30 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.1.52（versionCode 52）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.1.53（versionCode 53）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 本轮（0.1.53）改了什么
+
+只修版本元数据，功能和 0.1.52 一致。
+
+- 线上包（v0.1.52-build.105）拆开核对时发现 `META-INF/xposed/module.prop` 还是
+  `version=0.1.51 / versionCode=51` —— 0.1.52 漏同步了，LSPosed 模块页会显示错版本。
+  已改成 0.1.53 / 53。
+- `build.sh` 加了一段：打包前从 `app/build.gradle.kts` 读出版本写回 `module.prop`，
+  以后只改 gradle 一处，不再出现「装的版本和显示的版本不一致」。
+
+### 0.1.52 六条的实现位置（本轮逐条在代码里核过，未改）
+1. 拼多多：`Hosts.noContentPull` 含 PDD；`stickyDisplay` / `ignoresBarVisibility` 均改回
+   false；`hidesInVideo` / `videoTabIndex` 里去掉 PDD；新增 `clearBarHairlines()`（1~8px
+   全宽细线，扫描起点扩到同框父容器）。
+2. 闲鱼 / 番茄点击：`unzeroForTap` + `tapAfterLayout`（70ms × 4 按真实尺寸派发，
+   量不到退 performClick），rezero 延时 1500ms。
+3. 闲鱼「卖」：`Hosts.accent` = `#FFB300`，渲染层 inline 格画圆形色块 + 白色图标。
+4. 四家底色：`growContentToBottom()`（内容容器补到屏底）+ `restoreZeroBar` 按原值还原。
+5. 抖音：`bandHardClear` / `forceBandClear` / `swapsInContent` 等退出；plus 尺寸 = pill
+   （不是 0.86），表面 alpha 与胶囊同为 0.22 / 0.14。
+6. 贴吧状态栏：`applyNavBar` 对 TIEBA 直接 return（不再改 systemUiVisibility）；
+   `maskBgOnly` 最底层加「bottom ≤ 屏高 12% 一律不碰」的闸，所有清扫路径都过。
 
 ## 本轮（0.1.52）改了什么
 
