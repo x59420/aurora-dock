@@ -87,6 +87,8 @@ final class GlassDockController {
     private static final int VIRTUAL_AFTER = 5;
 
     private static final WeakHashMap<Activity, Holder> ALL = new WeakHashMap<>();
+    /** 玻璃层被宿主反复摘出窗口时，告警一分钟最多一条，免得把日志刷爆。 */
+    private static long orphanWarnAt;
     /** 正在重试安装的页面：onCreate / onResume 会重复叫 attach，这里去重。 */
     private static final WeakHashMap<Activity, Boolean> TRYING = new WeakHashMap<>();
     /** 已经挂过「底栏晚到」监听 / 上次扫描时间的页面。 */
@@ -1189,17 +1191,20 @@ final class GlassDockController {
         h.live = false;
         try {
             if (h.poll != null) MAIN.removeCallbacks(h.poll);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Glass.warn("Dock:拆除未完成 停轮询 " + t);
         }
         removeGuard(h);
         removeLayoutWatcher(h);
         try {
             if (h.layer != null) h.layer.dispose();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Glass.warn("Dock:拆除未完成 释放玻璃层 " + t);
         }
         try {
             if (h.backdrop != null) h.backdrop.setActive(false);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Glass.warn("Dock:拆除未完成 关背景 " + t);
         }
         removeShield(h);
         // 虚拟底栏那条替身是自己加进 decor 的，拆的时候要一起拿走，不然会一直压在上面。
@@ -1207,7 +1212,8 @@ final class GlassDockController {
             try {
                 ViewParent p = h.bar.getParent();
                 if (p instanceof ViewGroup) ((ViewGroup) p).removeView(h.bar);
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                Glass.warn("Dock:拆除未完成 摘下替身底栏 " + t);
             }
         }
         restoreNavBar(act, h);
@@ -1216,24 +1222,28 @@ final class GlassDockController {
         for (int i = 0; i < h.bandMasked.size(); i++) {
             try {
                 SelfMask.restore(h.bandMasked.get(i));
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                Glass.warn("Dock:拆除未完成 还原带状遮罩 " + t);
             }
         }
         h.bandMasked.clear();
         for (int i = 0; i < h.bgCleared.size(); i++) {
             try {
                 SelfMask.restoreBackground(h.bgCleared.get(i));
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                Glass.warn("Dock:拆除未完成 还原背景 " + t);
             }
         }
         h.bgCleared.clear();
         try {
             SelfMask.restore(h.bar);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Glass.warn("Dock:拆除未完成 还原底栏 " + t);
         }
         try {
             if (h.blur != null) SelfMask.restore(h.blur);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Glass.warn("Dock:拆除未完成 还原模糊层 " + t);
         }
         Glass.log("Dock:玻璃层已拆除");
         clearHome(act);
@@ -2258,6 +2268,12 @@ final class GlassDockController {
             boolean orphan = lv == null || lv.getParent() == null || !lv.isAttachedToWindow()
                     || (decorV instanceof ViewGroup && lv.getParent() != decorV);
             if (orphan) {
+                long orphanNow = SystemClock.uptimeMillis();
+                if (orphanNow - orphanWarnAt > 60000L) {
+                    orphanWarnAt = orphanNow;
+                    Glass.warn("Dock:玻璃层被宿主摘出窗口（tick=" + h.tick
+                            + "；若频繁出现会变成每 200ms 拆装一次）");
+                }
                 Glass.log("Dock:玻璃层已不在窗口里（宿主移出），重新挂一次");
                 detach(act);
                 attempt(act, 0);
