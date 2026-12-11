@@ -140,7 +140,6 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                         Glass.setVerbose(DockPrefs.logEnabled(act));
                         LogStore.append(act, "微信 打开");
                         WxDockController.onAnyResume(act);
-                        InjectedReceiver.report(act, Glass.HOST);
                         View decor = act.getWindow() == null
                                 ? null : act.getWindow().getDecorView();
                         if (decor != null) {

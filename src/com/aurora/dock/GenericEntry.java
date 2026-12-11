@@ -141,15 +141,6 @@ public final class GenericEntry {
             Glass.warn("Dock:补挂 Application 失败 " + t);
         }
 
-        // 走到这里说明模块已经真的加载进这个宿主进程了 —— 回报一次，设置页右上角才会变绿。
-        try {
-            Object app = currentApplication();
-            if (app instanceof android.content.Context) {
-                InjectedReceiver.report((android.content.Context) app, lp.packageName);
-            }
-        } catch (Throwable t) {
-            Glass.warn("Dock:注入状态回报失败 " + t);
-        }
     }
 
     private static void hookApplicationCreate() {
@@ -222,8 +213,6 @@ public final class GenericEntry {
                         if (!Hosts.isHost(a.getPackageName())) return;
                         TOP = new java.lang.ref.WeakReference<Activity>(a);
                         GlassDockController.attach(a);
-                        // 「设置」页里插一条 GlassDock 入口（和微信那边同一个位置逻辑）。
-                        InjectedReceiver.report(a, a.getPackageName());
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-lifecycle-resume", "Dock:onResume 处理失败 " + t);
                     }
@@ -282,7 +271,6 @@ public final class GenericEntry {
                         if (name.contains("Splash")) Glass.log("Dock:Activity resume " + name);
                         TOP = new java.lang.ref.WeakReference<Activity>(a);
                         GlassDockController.attach(a);
-                        InjectedReceiver.report(a, a.getPackageName());
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-hook-resume", "Dock:onResume 钩子失败 " + t);
                     }
