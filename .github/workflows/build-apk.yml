@@ -3,6 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -50,7 +51,8 @@ jobs:
           retention-days: 14
 
   release:
-    if: github.ref == 'refs/heads/main'
+    # 只有打 tag 才发版：往 main 推代码只构建、不污染 Releases。
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -72,15 +74,22 @@ jobs:
           APK="$(find artifact -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           VER="$(basename "$APK" .apk | sed 's/^auroradock-//')"
-          TAG="v${VER}-build.${GITHUB_RUN_NUMBER}"
+          TAG="${GITHUB_REF_NAME}"
+          case "$TAG" in
+            *"$VER"*) ;;
+            *) echo "ERROR: tag $TAG 与 APK 版本 $VER 不一致，检查 module.prop / versionName"; exit 1 ;;
+          esac
           PRE=""
           case "$VER" in *test*|*beta*|*TEST*|*BETA*) PRE="--prerelease" ;; esac
-          # GitHub 的发版接口偶尔会返回 500（build.38 那次就是），重试几次再判失败。
+          # GitHub 的发版接口偶尔会返回 500。重试前先清掉上一次留下的草稿和 tag，
+          # 否则第二次会撞上「tag 已存在」直接 500，重试等于没重试。
           for i in 1 2 3; do
-            gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+            if [ "$i" -gt 1 ]; then
+              gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+            fi
             if gh release create "$TAG" "$APK" $PRE \
-              --title "Aurora Dock ${VER} (build ${GITHUB_RUN_NUMBER})${PRE:+ · 测试版}" \
-              --notes "自动构建发布。源码提交：${GITHUB_SHA}${PRE:+；这是测试版，不保证稳定。}"; then
+              --title "Aurora Dock ${VER}${PRE:+ · 测试版}" \
+              --notes "源码提交：${GITHUB_SHA}${PRE:+；这是测试版，不保证稳定。}"; then
               ok=1; break
             fi
             echo "第 $i 次发版失败，10 秒后重试"

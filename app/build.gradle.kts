@@ -76,6 +76,22 @@ android {
     }
 }
 
+
+// 版本号双源兜底：不管走 build.sh、gradlew 还是 Android Studio，构建前都把 gradle 的
+// versionName / versionCode 写回 module.prop。0.1.52 那次线上包显示 0.1.51 就是漏同步。
+val modulePropFile = rootProject.file("app/resources/META-INF/xposed/module.prop")
+val moduleVersionName = android.defaultConfig.versionName ?: ""
+val moduleVersionCode = android.defaultConfig.versionCode ?: 0
+tasks.matching { it.name == "preBuild" }.configureEach {
+    doFirst {
+        if (modulePropFile.exists()) {
+            val synced = modulePropFile.readText()
+                .replace(Regex("(?m)^version=.*$"), "version=$moduleVersionName")
+                .replace(Regex("(?m)^versionCode=.*$"), "versionCode=$moduleVersionCode")
+            modulePropFile.writeText(synced)
+        }
+    }
+}
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.ui:ui")
