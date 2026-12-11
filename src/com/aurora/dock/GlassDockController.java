@@ -5179,8 +5179,24 @@ final class GlassDockController {
             int maxH = dp(h.bar, 8f);
             int minW = (int) (sw * 0.6f);
             ArrayDeque<View> q = new ArrayDeque<View>();
-            q.add(h.bar);
-            int budget = 120;
+            // 从底栏的「外层」开始扫：拼多多那条细线有时候不在底栏自己里面，
+            // 而是和底栏同框、紧贴在它上下沿的一个兄弟 View。只往上走一层，
+            // 且父容器不能比底栏高太多（避免变成全页扫描）。
+            View start = h.bar;
+            try {
+                android.view.ViewParent pp = h.bar.getParent();
+                if (pp instanceof ViewGroup) {
+                    ViewGroup par = (ViewGroup) pp;
+                    View rootv = h.bar.getRootView();
+                    if (par != rootv && par.getHeight() > 0
+                            && sh > 0 && par.getHeight() <= sh * 0.4f) {
+                        start = par;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            q.add(start);
+            int budget = 200;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
