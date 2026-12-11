@@ -3757,8 +3757,10 @@ final class GlassDockController {
         ViewGroup bar = h.bar;
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         Rect r = decor == null ? windowRect(bar) : rectIn(bar, decor);
-        if (h.barCollapsed) {
-            // 让位之后底栏高度是 0，「没尺寸」是正常的：按原高度往上还原这一带。
+        if (h.barCollapsed || h.barZeroed) {
+            // 让位 / 高度归零之后底栏高度是 0，「没尺寸」是正常的：按原高度往上还原这一带。
+            // 0.1.51：barZeroed 也要认 —— 否则四家（闲鱼 / 小红书 / 番茄 / 阿里云盘）
+            // 在显隐新判据里会被当成「原生底栏不在原位」，Dock 永远不显示。
             r.top = r.bottom - Math.max(1, h.barOrigH);
         }
         if ((r.width() <= 0 || r.height() <= 0) && h.barOrigH > 0) {
