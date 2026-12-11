@@ -21,7 +21,7 @@ public final class LogReceiver extends BroadcastReceiver {
             // 于是日志照样往这儿送、设置页照样能"获取到"。
             // 落盘这一端也认一下开关：关着就直接丢掉，不再写进文件。
             if (!DockPrefs.logEnabled(context)) return;
-            if (!ReceiverGuard.fromHost(context, intent)) return;
+            if (!ReceiverGuard.fromHost(context, this, intent)) return;
             String lines = intent.getStringExtra(LogBus.EXTRA_LINES);
             if (lines == null || lines.length() == 0) return;
             LogStore.append(context.getApplicationContext(), lines);

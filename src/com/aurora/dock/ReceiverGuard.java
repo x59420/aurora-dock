@@ -1,8 +1,10 @@
 package com.aurora.dock;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.os.Build;
 
 /**
  * 广播来源校验。
@@ -14,8 +16,8 @@ import android.content.pm.PackageManager;
  * 能做的、也是唯一有意义的一条：只接受 14 个宿主 App 发来的广播。
  * 包名唯一，第三方应用无法伪装成 com.tencent.mm，足以挡掉「任意 App 灌日志」。
  *
- * 拿不到 uid（少数机型 / 老框架返回 -1）时放行 —— 宁可放过，
- * 不做「因为拿不到证据就判定有罪」的误伤。
+ * 发送方 uid 取自 BroadcastReceiver.getSendingUid()（Android 14 / API 34 起），
+ * 更老的系统上拿不到 —— 拿不到就放行，宁可放过也不误伤正常上报。
  */
 final class ReceiverGuard {
 
@@ -23,13 +25,15 @@ final class ReceiverGuard {
     }
 
     /** @return true = 放行（来源是已知宿主，或拿不到 uid 无法判定） */
-    static boolean fromHost(Context ctx, Intent intent) {
+    static boolean fromHost(Context ctx, BroadcastReceiver receiver, Intent intent) {
         if (ctx == null || intent == null) return false;
-        int uid;
-        try {
-            uid = intent.getSendingUid();
-        } catch (Throwable t) {
-            return true;
+        int uid = -1;
+        if (Build.VERSION.SDK_INT >= 34 && receiver != null) {
+            try {
+                uid = receiver.getSendingUid();
+            } catch (Throwable t) {
+                return true;
+            }
         }
         if (uid < 0) return true;
         try {
