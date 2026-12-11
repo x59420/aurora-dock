@@ -1,1 +1,110 @@
-cGx1Z2lucyB7CiAgICBpZCgiY29tLmFuZHJvaWQuYXBwbGljYXRpb24iKQogICAgaWQoIm9yZy5qZXRicmFpbnMua290bGluLnBsdWdpbi5jb21wb3NlIikKfQoKYW5kcm9pZCB7CiAgICBuYW1lc3BhY2UgPSAiY29tLmF1cm9yYS5kb2NrIgogICAgY29tcGlsZVNkayB7CiAgICAgICAgdmVyc2lvbiA9IHJlbGVhc2UoMzcpIHsKICAgICAgICAgICAgbWlub3JBcGlMZXZlbCA9IDAKICAgICAgICB9CiAgICB9CiAgICBidWlsZFRvb2xzVmVyc2lvbiA9ICIzNy4wLjAiCgogICAgZGVmYXVsdENvbmZpZyB7CiAgICAgICAgYXBwbGljYXRpb25JZCA9ICJjb20uYXVyb3JhLmRvY2siCiAgICAgICAgbWluU2RrID0gMjYKICAgICAgICB0YXJnZXRTZGsgPSAzNAogICAgICAgIHZlcnNpb25Db2RlID0gNTkKICAgICAgICB2ZXJzaW9uTmFtZSA9ICIwLjEuNTkiCiAgICB9CgogICAgc291cmNlU2V0cyB7CiAgICAgICAgZ2V0QnlOYW1lKCJtYWluIikgewogICAgICAgICAgICBtYW5pZmVzdC5zcmNGaWxlKHJvb3RQcm9qZWN0LmZpbGUoImFwcC9BbmRyb2lkTWFuaWZlc3QueG1sIikpCiAgICAgICAgICAgIGphdmEuc3JjRGlycyhyb290UHJvamVjdC5maWxlKCJzcmMiKSkKICAgICAgICAgICAgLy8gQUdQIDkgYnVpbHQtaW4gS290bGluIGhhcyBhIHNlcGFyYXRlIEtvdGxpbiBzb3VyY2UgZGlyZWN0b3J5IHNldC4KICAgICAgICAgICAga290bGluLmRpcmVjdG9yaWVzLmFkZChyb290UHJvamVjdC5maWxlKCJzcmMiKS5hYnNvbHV0ZVBhdGgpCiAgICAgICAgICAgIHJlcy5zcmNEaXJzKHJvb3RQcm9qZWN0LmZpbGUoImFwcC9yZXMiKSkKICAgICAgICAgICAgYXNzZXRzLnNyY0RpcnMocm9vdFByb2plY3QuZmlsZSgiYXBwL2Fzc2V0cyIpKQogICAgICAgICAgICByZXNvdXJjZXMuc3JjRGlycyhyb290UHJvamVjdC5maWxlKCJhcHAvcmVzb3VyY2VzIikpCiAgICAgICAgfQogICAgfQoKICAgIGJ1aWxkRmVhdHVyZXMgewogICAgICAgIGNvbXBvc2UgPSB0cnVlCiAgICB9CgogICAgY29tcGlsZU9wdGlvbnMgewogICAgICAgIHNvdXJjZUNvbXBhdGliaWxpdHkgPSBKYXZhVmVyc2lvbi5WRVJTSU9OXzE3CiAgICAgICAgdGFyZ2V0Q29tcGF0aWJpbGl0eSA9IEphdmFWZXJzaW9uLlZFUlNJT05fMTcKICAgIH0KCiAgICBzaWduaW5nQ29uZmlncyB7CiAgICAgICAgY3JlYXRlKCJyZWxlYXNlIikgewogICAgICAgICAgICBzdG9yZUZpbGUgPSByb290UHJvamVjdC5maWxlKCJrZXlzdG9yZS9hdXJvcmEuamtzIikKICAgICAgICAgICAgdmFsIHNpZ25pbmdQYXNzd29yZCA9IHByb3ZpZGVycy5lbnZpcm9ubWVudFZhcmlhYmxlKCJBVVJPUkFfS0VZU1RPUkVfUEFTU1dPUkQiKS5vckVsc2UoInd4Z2xhc3MyMDI0IikuZ2V0KCkKICAgICAgICAgICAgc3RvcmVQYXNzd29yZCA9IHNpZ25pbmdQYXNzd29yZAogICAgICAgICAgICBrZXlBbGlhcyA9ICJ3eGdsYXNzIgogICAgICAgICAgICBrZXlQYXNzd29yZCA9IHNpZ25pbmdQYXNzd29yZAogICAgICAgIH0KICAgIH0KCiAgICBidWlsZFR5cGVzIHsKICAgICAgICByZWxlYXNlIHsKICAgICAgICAgICAgLy8g5Ymq5o6J5rKh55So5Yiw55qE5Luj56CBL+i1hOa6kOadpeWOi+S9k+enr++8m+exu+WQjeS4jea3t+a3hu+8iC1kb250b2JmdXNjYXRl77yJ77yMCiAgICAgICAgICAgIC8vIOS/neivgSBMU1Bvc2VkIOaMiSBhc3NldHMveHBvc2VkX2luaXQg6YeM55qE5YWo5ZCN5Yqg6L295YWl5Y+j57G75LiN5Ye66Zeu6aKY44CCCiAgICAgICAgICAgIGlzTWluaWZ5RW5hYmxlZCA9IHRydWUKICAgICAgICAgICAgaXNTaHJpbmtSZXNvdXJjZXMgPSB0cnVlCiAgICAgICAgICAgIC8vIOW/hemhu+aYvuW8j+WjsOaYju+8jOWQpuWImSBSOCDor7vkuI3liLAga2VlcCDop4TliJnvvIzkvJrmiormqKHlnZfoh6rlt7HnmoTnsbvkuZ/oo4HlhYnjgIIKICAgICAgICAgICAgcHJvZ3VhcmRGaWxlcygKICAgICAgICAgICAgICAgIGdldERlZmF1bHRQcm9ndWFyZEZpbGUoInByb2d1YXJkLWFuZHJvaWQtb3B0aW1pemUudHh0IiksCiAgICAgICAgICAgICAgICByb290UHJvamVjdC5maWxlKCJhcHAvcHJvZ3VhcmQtcnVsZXMucHJvIikKICAgICAgICAgICAgKQogICAgICAgICAgICBzaWduaW5nQ29uZmlnID0gc2lnbmluZ0NvbmZpZ3MuZ2V0QnlOYW1lKCJyZWxlYXNlIikKICAgICAgICB9CiAgICAgICAgZGVidWcgewogICAgICAgICAgICBzaWduaW5nQ29uZmlnID0gc2lnbmluZ0NvbmZpZ3MuZ2V0QnlOYW1lKCJyZWxlYXNlIikKICAgICAgICB9CiAgICB9CgogICAgcGFja2FnaW5nIHsKICAgICAgICByZXNvdXJjZXMgewogICAgICAgICAgICBleGNsdWRlcyArPSBzZXRPZigiTUVUQS1JTkYvREVQRU5ERU5DSUVTIiwgIk1FVEEtSU5GL0xJQ0VOU0UqIiwgIk1FVEEtSU5GL05PVElDRSoiKQogICAgICAgIH0KICAgIH0KfQoKCi8vIOeJiOacrOWPt+WPjOa6kOWFnOW6le+8muS4jeeuoei1sCBidWlsZC5zaOOAgWdyYWRsZXcg6L+Y5pivIEFuZHJvaWQgU3R1ZGlv77yM5p6E5bu65YmN6YO95oqKIGdyYWRsZSDnmoQKLy8gdmVyc2lvbk5hbWUgLyB2ZXJzaW9uQ29kZSDlhpnlm54gbW9kdWxlLnByb3DjgIIwLjEuNTIg6YKj5qyh57q/5LiK5YyF5pi+56S6IDAuMS41MSDlsLHmmK/mvI/lkIzmraXjgIIKdmFsIG1vZHVsZVByb3BGaWxlID0gcm9vdFByb2plY3QuZmlsZSgiYXBwL3Jlc291cmNlcy9NRVRBLUlORi94cG9zZWQvbW9kdWxlLnByb3AiKQp2YWwgbW9kdWxlVmVyc2lvbk5hbWUgPSBhbmRyb2lkLmRlZmF1bHRDb25maWcudmVyc2lvbk5hbWUgPzogIiIKdmFsIG1vZHVsZVZlcnNpb25Db2RlID0gYW5kcm9pZC5kZWZhdWx0Q29uZmlnLnZlcnNpb25Db2RlID86IDAKdGFza3MubWF0Y2hpbmcgeyBpdC5uYW1lID09ICJwcmVCdWlsZCIgfS5jb25maWd1cmVFYWNoIHsKICAgIGRvRmlyc3QgewogICAgICAgIGlmIChtb2R1bGVQcm9wRmlsZS5leGlzdHMoKSkgewogICAgICAgICAgICB2YWwgc3luY2VkID0gbW9kdWxlUHJvcEZpbGUucmVhZFRleHQoKQogICAgICAgICAgICAgICAgLnJlcGxhY2UoUmVnZXgoIig/bSledmVyc2lvbj0uKiQiKSwgInZlcnNpb249JG1vZHVsZVZlcnNpb25OYW1lIikKICAgICAgICAgICAgICAgIC5yZXBsYWNlKFJlZ2V4KCIoP20pXnZlcnNpb25Db2RlPS4qJCIpLCAidmVyc2lvbkNvZGU9JG1vZHVsZVZlcnNpb25Db2RlIikKICAgICAgICAgICAgbW9kdWxlUHJvcEZpbGUud3JpdGVUZXh0KHN5bmNlZCkKICAgICAgICB9CiAgICB9Cn0KZGVwZW5kZW5jaWVzIHsKICAgIGltcGxlbWVudGF0aW9uKHBsYXRmb3JtKCJhbmRyb2lkeC5jb21wb3NlOmNvbXBvc2UtYm9tOjIwMjYuMDkuMDAiKSkKICAgIGltcGxlbWVudGF0aW9uKCJhbmRyb2lkeC5jb21wb3NlLnVpOnVpIikKICAgIGltcGxlbWVudGF0aW9uKCJhbmRyb2lkeC5jb21wb3NlLmZvdW5kYXRpb246Zm91bmRhdGlvbiIpCiAgICBpbXBsZW1lbnRhdGlvbigiYW5kcm9pZHguY29tcG9zZS5tYXRlcmlhbDM6bWF0ZXJpYWwzIikKICAgIGltcGxlbWVudGF0aW9uKCJhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbjphbmltYXRpb24iKQogICAgaW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmNvbXBvc2UubWF0ZXJpYWw6bWF0ZXJpYWwtaWNvbnMtZXh0ZW5kZWQiKQogICAgaW1wbGVtZW50YXRpb24oImFuZHJvaWR4LmNvcmU6Y29yZS1rdHg6MS4xNy4wIikKICAgIGltcGxlbWVudGF0aW9uKCJhbmRyb2lkeC5saWZlY3ljbGU6bGlmZWN5Y2xlLXJ1bnRpbWUta3R4OjIuMTEuMCIpCiAgICBpbXBsZW1lbnRhdGlvbigidG9wLnl1a29uZ2EubWl1aXgua21wOm1pdWl4LXVpLWFuZHJvaWQ6MC45LjQiKQogICAgaW1wbGVtZW50YXRpb24oInRvcC55dWtvbmdhLm1pdWl4LmttcDptaXVpeC1wcmVmZXJlbmNlLWFuZHJvaWQ6MC45LjQiKQogICAgaW1wbGVtZW50YXRpb24oInRvcC55dWtvbmdhLm1pdWl4LmttcDptaXVpeC1ibHVyLWFuZHJvaWQ6MC45LjQiKQogICAgY29tcGlsZU9ubHkoZmlsZXMocm9vdFByb2plY3QuZmlsZSgibGlicy9hcGktODIuamFyIikpKQogICAgLy8g5Y+q5Zyo57yW6K+R5pyf55So5LiA5LiLIFJlY3ljbGVyVmlldyDnmoTnsbvlnovvvIzov5DooYzmnJ/nm7TmjqXnlKjlvq7kv6Hov5vnqIvph4zpgqPkuIDku73vvIzkuI3ph43lpI3miZPljIXjgIIKICAgIGNvbXBpbGVPbmx5KCJhbmRyb2lkeC5yZWN5Y2xlcnZpZXc6cmVjeWNsZXJ2aWV3OjEuNC4wIikKfQo=
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "com.aurora.dock"
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 0
+        }
+    }
+    buildToolsVersion = "37.0.0"
+
+    defaultConfig {
+        applicationId = "com.aurora.dock"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 58
+        versionName = "0.1.58"
+    }
+
+    sourceSets {
+        getByName("main") {
+            manifest.srcFile(rootProject.file("app/AndroidManifest.xml"))
+            java.srcDirs(rootProject.file("src"))
+            // AGP 9 built-in Kotlin has a separate Kotlin source directory set.
+            kotlin.directories.add(rootProject.file("src").absolutePath)
+            res.srcDirs(rootProject.file("app/res"))
+            assets.srcDirs(rootProject.file("app/assets"))
+            resources.srcDirs(rootProject.file("app/resources"))
+        }
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("keystore/aurora.jks")
+            val signingPassword = providers.environmentVariable("AURORA_KEYSTORE_PASSWORD").orElse("wxglass2024").get()
+            storePassword = signingPassword
+            keyAlias = "wxglass"
+            keyPassword = signingPassword
+        }
+    }
+
+    buildTypes {
+        release {
+            // 剪掉没用到的代码/资源来压体积；类名不混淆（-dontobfuscate），
+            // 保证 LSPosed 按 assets/xposed_init 里的全名加载入口类不出问题。
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // 必须显式声明，否则 R8 读不到 keep 规则，会把模块自己的类也裁光。
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                rootProject.file("app/proguard-rules.pro")
+            )
+            signingConfig = signingConfigs.getByName("release")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
+        }
+    }
+}
+
+
+// 版本号双源兜底：不管走 build.sh、gradlew 还是 Android Studio，构建前都把 gradle 的
+// versionName / versionCode 写回 module.prop。0.1.52 那次线上包显示 0.1.51 就是漏同步。
+val modulePropFile = rootProject.file("app/resources/META-INF/xposed/module.prop")
+val moduleVersionName = android.defaultConfig.versionName ?: ""
+val moduleVersionCode = android.defaultConfig.versionCode ?: 0
+tasks.matching { it.name == "preBuild" }.configureEach {
+    doFirst {
+        if (modulePropFile.exists()) {
+            val synced = modulePropFile.readText()
+                .replace(Regex("(?m)^version=.*$"), "version=$moduleVersionName")
+                .replace(Regex("(?m)^versionCode=.*$"), "versionCode=$moduleVersionCode")
+            modulePropFile.writeText(synced)
+        }
+    }
+}
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.animation:animation")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
+    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.4")
+    implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.4")
+    implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.4")
+    compileOnly(files(rootProject.file("libs/api-82.jar")))
+    // 只在编译期用一下 RecyclerView 的类型，运行期直接用微信进程里那一份，不重复打包。
+    compileOnly("androidx.recyclerview:recyclerview:1.4.0")
+}
