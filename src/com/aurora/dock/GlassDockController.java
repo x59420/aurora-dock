@@ -2274,6 +2274,32 @@ final class GlassDockController {
                     Glass.warn("Dock:玻璃层被宿主摘出窗口（tick=" + h.tick
                             + "；若频繁出现会变成每 200ms 拆装一次）");
                 }
+                // 层本身没坏、只是被宿主移出了窗口：挂回 decor 最上层就行。
+                // 原来一律走 detach + attempt（重建 drawable、重算遮罩，几十毫秒），
+                // 宿主一踢就重装，就成了 200ms 一次的拆装循环，表现是整机发烫。
+                boolean rehung = false;
+                if (lv != null && decorV instanceof ViewGroup && lv.getParent() != decorV) {
+                    try {
+                        ViewParent oldParent = lv.getParent();
+                        if (oldParent instanceof ViewGroup) ((ViewGroup) oldParent).removeView(lv);
+                        ((ViewGroup) decorV).addView(lv, new FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT));
+                        rehung = true;
+                    } catch (Throwable t) {
+                        Glass.warn("Dock:玻璃层挂不回去，改成整套重装 " + t);
+                    }
+                }
+                if (rehung) {
+                    if (orphanNow - orphanWarnAt > 60000L) {
+                        orphanWarnAt = orphanNow;
+                        Glass.warn("Dock:玻璃层被宿主移出窗口，已直接挂回（tick=" + h.tick + "）");
+                    }
+                    return;
+                }
+                // 挂不回去（层已经坏了 / 整个窗口都不在）：才整套重装，且 3 秒内只放一次，
+                // 免得宿主每轮都摘、我们每轮都装。最坏情况晚 3 秒恢复。
+                if (orphanNow - h.lastAttachAt < 3000L) return;
                 Glass.log("Dock:玻璃层已不在窗口里（宿主移出），重新挂一次");
                 detach(act);
                 attempt(act, 0);

@@ -22,7 +22,6 @@ final class Hosts {
     static final String WX = "com.tencent.mm";
     static final String QQ = "com.tencent.mobileqq";
 
-    static final String IG = "com.instagram.android";
     static final String YT = "com.google.android.youtube";
 
     static final String XHS = "com.xingin.xhs";
@@ -123,7 +122,7 @@ final class Hosts {
      * 收掉反而像"模块又失效了"，所以不开。
      */
     static boolean collapsesOnFullPage(String pkg) {
-        return IG.equals(pkg) || YT.equals(pkg);
+        return YT.equals(pkg);
     }
 
     /**
@@ -183,11 +182,11 @@ final class Hosts {
      * 底部评论 / 分享 / 更多面板打开就收起。
      *
      * 以前只有 Instagram / YouTube 吃这条，抖音「视频区点评论」、快手「精选点评论」
-     * 就一直不收 —— 它们的面板和 IG 一样是从下面升上来的整宽面板。
+     * 就一直不收 —— 它们的面板和 YouTube 一样是从下面升上来的整宽面板。
      */
     static boolean sheetsHide(String pkg) {
         // 0.1.52：抖音退出（同上）。
-        return IG.equals(pkg) || YT.equals(pkg) || KUAISHOU.equals(pkg);
+        return YT.equals(pkg) || KUAISHOU.equals(pkg);
     }
 
     /**
@@ -286,7 +285,7 @@ final class Hosts {
      */
     static boolean swapsInContent(String pkg) {
         // 0.1.52（用户点名）：抖音退出所有“自己猜页面”的判据，显隐只跟原生底栏。
-        return KUAISHOU.equals(pkg) || YT.equals(pkg) || IG.equals(pkg);
+        return KUAISHOU.equals(pkg) || YT.equals(pkg);
     }
 
     /**
@@ -297,7 +296,7 @@ final class Hosts {
      * 现在允许认，但「刚切过 tab」那一下由底栏选中态变化挡掉（见 refreshTabs）。
      */
     static boolean pagedPushCounts(String pkg) {
-        return YT.equals(pkg) || IG.equals(pkg);
+        return YT.equals(pkg);
     }
 
     /**
@@ -608,7 +607,6 @@ final class Hosts {
         if (TIEBA.equals(pkg)) return new String[]{"首页", "进吧", "小卖部", "消息", "我的"};
         if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "＋", "消息", "我"};
         if (KUAISHOU.equals(pkg)) return new String[]{"首页", "发现", "＋", "消息", "我"};
-        if (IG.equals(pkg)) return new String[]{"首页", "搜索", "发布", "Reels", "我的"};
         // 阿里云盘的底栏是服务端下发的 menu（首页 / 文件 / 订阅 / 视频 / 我的 里挑几个），
         // 格数不固定 —— 这里只是「读不到真实文字」时的兜底，真实文字优先。
         if (ALIYUN.equals(pkg)) return new String[]{"首页", "文件", "相册", "我的"};
@@ -629,7 +627,6 @@ final class Hosts {
     static int accent(String pkg) {
         if (WX.equals(pkg)) return 0xFF07C160;
         if (QQ.equals(pkg)) return 0xFF12B7F5;
-        if (IG.equals(pkg)) return 0xFFE1306C;
         if (YT.equals(pkg)) return 0xFFFF0033;
         if (XHS.equals(pkg)) return 0xFFFF2E4C;
         if (XIANYU.equals(pkg)) return 0xFFFFB300;
@@ -713,7 +710,6 @@ final class Hosts {
     static String desc(String pkg) {
         if (isWechat(pkg)) return "原生四格";
         if (isQq(pkg)) return "原生底栏";
-        if (IG.equals(pkg)) return "底部五格";
         if (YT.equals(pkg)) return "PivotBar 四格";
         if (XHS.equals(pkg)) return "底部五格";
         if (XIANYU.equals(pkg)) return "底部四格";
@@ -733,7 +729,6 @@ final class Hosts {
     static String shortName(String pkg) {
         if (isWechat(pkg)) return "WX";
         if (isQq(pkg)) return "QQ";
-        if (IG.equals(pkg)) return "IG";
         if (YT.equals(pkg)) return "YT";
         if (XHS.equals(pkg)) return "XHS";
         if (XIANYU.equals(pkg)) return "XY";
