@@ -301,6 +301,14 @@ final class GlassDockController {
          * 露出来的还是窗口底色。这就是「改了十几版底色都去不掉」的最后一道门。
          */
         final java.util.IdentityHashMap<View, int[]> growSaved = new java.util.IdentityHashMap<>();
+        /**
+         * 底栏外面那几层「纯包装容器」被压掉的透明度（原值）。
+         *
+         * 0.1.55 新增：阿里云盘 / 闲鱼这类宿主的底栏外面还套着 1~2 层整宽、只有底栏高的
+         * 包装 FrameLayout，底色画在那层上。摘背景它会每帧刷回来（看着一直闪），
+         * 压透明度它管不到 —— 但拆 Dock 的时候必须还回去，否则宿主那条底栏永远消失。
+         */
+        final java.util.IdentityHashMap<View, Float> alphaSaved = new java.util.IdentityHashMap<>();
         /** 底栏中间那颗原生浮动按钮（闲鱼的发布、贴吧的 + 之类），去掉它、点击转发给它。 */
         View centerAction;
         /** 中间那颗按钮是不是已经被我们压掉（宿主会重建，每轮复查）。 */
@@ -7013,7 +7021,11 @@ final class GlassDockController {
                                 g.getPaddingRight(), 0);
                         g.setClipToPadding(false);
                     }
-                    if (pb > 0) g.setClipChildren(false);
+                    // 0.1.55：这里不再 setClipChildren(false)。
+                    // 放开它等于允许列表把子项画到自己的边界外面 —— 滚起来卡片会画到
+                    // 页面顶部那排控件上面（用户这次报的「小红书首页的发现那一排小控件
+                    // 全跑到最上面」就是这条，以前 0.1.45 修过一次祖先层，这一处漏了）。
+                    // 铺到底栏下面只需要 paddingBottom = 0 + clipToPadding = false，够用。
                 } catch (Throwable ignored) {
                 }
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -7267,6 +7279,7 @@ final class GlassDockController {
                 h.barZeroed = true;
                 h.barCollapsed = true;
                 zeroBarParent(h);
+                muteBarWrappers(h);
                 return;
             }
             long now = android.os.SystemClock.uptimeMillis();
@@ -7279,6 +7292,7 @@ final class GlassDockController {
             lp.height = 0;
             bar.setLayoutParams(lp);
             zeroBarParent(h);
+            muteBarWrappers(h);
             h.barZeroed = true;
             h.barCollapsed = true;
             h.lastZeroAt = now;
@@ -7306,6 +7320,24 @@ final class GlassDockController {
      *
      * 限频 600ms：宿主换页会把自己的高度写回来，这里只在「确实短了」时才改一次。
      */
+    /**
+     * 系统栏占的高度：nav=true 取导航栏，false 取状态栏。
+     *
+     * 用 rootWindowInsets 而不是资源里的「导航栏高度」——手势条 / 三键导航 / 折叠屏
+     * 各不相同，只有 insets 是这一台机器此刻的真实值。
+     */
+    private static int sysBarsInset(View v, boolean nav) {
+        try {
+            if (v == null || Build.VERSION.SDK_INT < 23) return 0;
+            android.view.WindowInsets wi = v.getRootWindowInsets();
+            if (wi == null) return 0;
+            int val = nav ? wi.getSystemWindowInsetBottom() : wi.getSystemWindowInsetTop();
+            return Math.max(0, val);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
     private static void growContentToBottom(Holder h) {
         if (h == null || h.bar == null) return;
         long now = SystemClock.uptimeMillis();
@@ -7320,6 +7352,13 @@ final class GlassDockController {
             int bh = Math.max(1, h.barOrigH);
             int wantH = sh - bh;
             int tol = dp(h.bar, 14f);
+            // 0.1.55：这家底栏下面还有系统导航栏（阿里云盘那种 85px）时，
+            // 「短了正好一个底栏高」永远差一点点，于是上一版一次都没铺过 ——
+            // 用户看到的就是「阿里云盘底色还是没去掉」。这里把导航栏也算进去。
+            int navInset = sysBarsInset(root, true);
+            int insetTop = sysBarsInset(root, false);
+            // 只在循环外取一次：pkgOfView 要沿父链往上找，放进 700 节点的循环里太费。
+            final boolean xhs = Hosts.XHS.equals(pkgOfView(h.bar));
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 700;
@@ -7354,11 +7393,20 @@ final class GlassDockController {
                 //     现在照样按「屏高 - 自身 top」补一个显式高度。
                 boolean shortByBar = Math.abs(r.height() - wantH) <= tol
                         || (r.height() >= sh * 0.55f && r.bottom > sh / 2
-                            && sh - r.bottom >= 0 && sh - r.bottom <= bh + tol * 2);
+                            && sh - r.bottom >= 0 && sh - r.bottom <= bh + navInset + tol * 2);
                 int lph = v.getLayoutParams().height;
                 boolean growable = lph > 0 ? lph < sh
                         : lph == ViewGroup.LayoutParams.MATCH_PARENT;
-                if (shortByBar && growable && sh - r.bottom > 0) {
+                // 0.1.55：从屏幕最上面就铺满的整屏容器不碰（只对小红书收紧，其它宿主一行不改）。
+                //
+                // 上一版把判据放宽到「MATCH_PARENT 也补显式高度」，结果小红书首页那个
+                // 从 top≈0 开始、height=-1 的整页容器被写成了死高度 —— 它内部那排顶部小控件
+                // （关注 / 发现 / 附近那些）按父容器高度算位置，一下就全挤到屏幕最上面去。
+                // 那种容器本来就是铺满的，缺的那一截由它里面的列表自己补。
+                boolean fullScreenTop = xhs
+                        && lph == ViewGroup.LayoutParams.MATCH_PARENT
+                        && r.top <= insetTop + dp(v, 8f) && r.height() >= sh * 0.85f;
+                if (shortByBar && growable && !fullScreenTop && sh - r.bottom > 0) {
                     if (!h.growSaved.containsKey(v)) {
                         h.growSaved.put(v, new int[]{lph});
                     }
@@ -7551,6 +7599,58 @@ final class GlassDockController {
             par.setLayoutParams(lp);
             h.barParentZeroed = true;
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 把底栏外面那几层「纯包装容器」压成透明（0.1.55）。
+     *
+     * 阿里云盘 / 闲鱼这类的层级是：内容容器 → 一层整宽、只有底栏高的 FrameLayout →
+     * 底栏（TabLayout / 自绘那一条）。那条底色就是这层包装容器画的。
+     * 以前只摘它的背景：宿主每帧又把 ColorDrawable 写回来 → 看着一会儿有一会儿没（闪）。
+     * 压 alpha 是宿主管不到的地方，一次就干净，而且不改布局、不影响里面底栏的绘制位置
+     * （我们自己那层玻璃画在它上面，图标是我们自己画的，所以压了也不缺东西）。
+     *
+     * 只认「整宽 + 高度和底栏差不多 + 除了底栏没有别的可见孩子」的层，绝不碰内容容器。
+     */
+    private static void muteBarWrappers(Holder h) {
+        try {
+            ViewGroup bar = h == null ? null : h.bar;
+            if (bar == null) return;
+            View root = bar.getRootView();
+            int sw = root == null ? 0 : root.getWidth();
+            if (sw <= 0) return;
+            int bh = Math.max(1, h.barOrigH);
+            int tol = dp(bar, 18f);
+            View cur = bar;
+            for (int depth = 0; depth < 4; depth++) {
+                ViewParent p = cur.getParent();
+                if (!(p instanceof ViewGroup)) return;
+                ViewGroup par = (ViewGroup) p;
+                if (par == root) return;                 // 窗口根永远不碰
+                Rect r = windowRect(par);
+                boolean wrap = r.width() >= sw * 0.9f && r.height() > 0
+                        && Math.abs(r.height() - bh) <= tol;
+                int others = 0;
+                for (int i = 0; i < par.getChildCount(); i++) {
+                    View c = par.getChildAt(i);
+                    if (c == null || c == cur) continue;
+                    if (c.getVisibility() == View.VISIBLE) others++;
+                }
+                if (wrap && others == 0) {
+                    if (!h.alphaSaved.containsKey(par)) {
+                        h.alphaSaved.put(par, par.getAlpha());
+                    }
+                    if (par.getAlpha() > 0f) par.setAlpha(0f);
+                    if (par.getBackground() != null) par.setBackground(null);
+                } else {
+                    // 一旦遇到「不是纯包装」的层就停：再往上是内容区，绝不动。
+                    return;
+                }
+                cur = par;
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-mute-wrap", "Dock:底栏包装层处理失败 " + t);
         }
     }
 
@@ -7747,6 +7847,15 @@ final class GlassDockController {
         } catch (Throwable ignored) {
         }
         h.clipSaved.clear();
+        try {
+            for (java.util.Map.Entry<View, Float> e : h.alphaSaved.entrySet()) {
+                View v = e.getKey();
+                Float a = e.getValue();
+                if (v != null && a != null && v.isAttachedToWindow()) v.setAlpha(a);
+            }
+        } catch (Throwable ignored) {
+        }
+        h.alphaSaved.clear();
     }
 
     private static void wipeBand(View root, Holder h, Rect band) {
@@ -10556,7 +10665,14 @@ final class GlassDockController {
                 if (!tapDeepestAt(h.bar, tab)) tapCenterIn2(tab, h.bar);
                 return;
             }
-            if (attempt == 0 && Hosts.clickFirst(hostPkg)) {
+            if (attempt == 0 && Hosts.zeroBarHeight(hostPkg)) {
+                // 0.1.55（用户连报三版「闲鱼 / 番茄点 tab 没反应」）：小红书 / 闲鱼 /
+                // 番茄 / 阿里云盘这四家的底栏都是自绘的，格子那层不接点击 —— 真正处理
+                // 触摸的是底栏容器本身。所以第一下直接把 DOWN/UP 派给底栏（坐标按等分算，
+                // 不依赖格子有没有量到尺寸），分帧发。performClick / 派给格子留给下一轮补点。
+                int n0 = h.tabs == null ? 0 : h.tabs.size();
+                tapRatio(h.bar, want, n0 >= 3 ? n0 : Math.max(3, tabCountOf(h)));
+            } else if (attempt == 0 && Hosts.clickFirst(hostPkg)) {
                 // YouTube：PivotBar 的点击挂在容器上，先送假触摸会被它当成滑动手势的起点，
                 // 第一下不切页，要等 300ms 的补点才动 —— 用户感觉就是「点 tab 有延迟」。
                 // 这一家直接 performClick，一次到位；没切过去 300ms 后照旧走触摸 + 比例兜底。
@@ -10587,7 +10703,12 @@ final class GlassDockController {
                 if (h.popups > 0) return;
                 int cur = selectedIndexOf(h.bar, h.tabs);
                 // 选中态读不出来就别乱补点（再点一次首页在 YouTube 上会回顶部）。
-                if (cur < 0 || cur == want) return;
+                //
+                // 0.1.55（闲鱼 / 番茄）：这两家的选中态是自绘的，selected 标记经常读不到
+                // （cur = -1）。以前这里直接 return，于是「第一下没点中」之后再没有任何补救 ——
+                // 用户怎么点都是没反应。这两家继续补，最多补到第二轮。
+                if (cur == want) return;
+                if (cur < 0 && !Hosts.zeroBarHeight(pkgOfView(h.bar))) return;
                 tapTabRobust(h, tab, want, attempt + 1);
             }
         }, attempt == 0 ? 300L : 420L);
@@ -10791,19 +10912,38 @@ final class GlassDockController {
     }
 
     private static void tapRatio(View bar, int index, int count) {
+        if (bar == null) return;
         try {
+            int w = bar.getWidth();
+            int hgt = bar.getHeight();
+            if (w <= 0 || hgt <= 0) return;
             // 注意：dispatchTouchEvent 要的是「相对这个 View」的坐标，不是窗口坐标。
-            float x = bar.getWidth() * (index + 0.5f) / Math.max(1, count);
-            float y = bar.getHeight() * 0.5f;
-            long now = android.os.SystemClock.uptimeMillis();
+            final float x = w * (index + 0.5f) / Math.max(1, count);
+            final float y = hgt * 0.5f;
+            final long downAt = android.os.SystemClock.uptimeMillis();
             android.view.MotionEvent down = android.view.MotionEvent.obtain(
-                    now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
-            android.view.MotionEvent up = android.view.MotionEvent.obtain(
-                    now, now + 40, android.view.MotionEvent.ACTION_UP, x, y, 0);
+                    downAt, downAt, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
             bar.dispatchTouchEvent(down);
-            bar.dispatchTouchEvent(up);
             down.recycle();
-            up.recycle();
+            // 0.1.55：UP 必须真的分帧发出去。
+            //
+            // 以前 DOWN / UP 在同一个 loop 里连着 dispatch，事件时间戳写的是 +40ms，
+            // 但实际间隔是 0 —— 自绘底栏（闲鱼 MainNavigateTabIndicator、番茄那条、
+            // 小红书 TabBarView）按真实帧算手指位移和点击时长，这种情况直接当「无效触摸」
+            // 丢掉：不报错、也不切页，用户看到的就是「点 tab 没反应」。
+            MAIN.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        long upAt = android.os.SystemClock.uptimeMillis();
+                        android.view.MotionEvent up = android.view.MotionEvent.obtain(
+                                downAt, upAt, android.view.MotionEvent.ACTION_UP, x, y, 0);
+                        bar.dispatchTouchEvent(up);
+                        up.recycle();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, 70L);
         } catch (Throwable ignored) {
         }
     }
