@@ -289,6 +289,12 @@ final class GlassDockController {
         /** 上一次把「比屏底少一截的内容容器」拉满了的时刻（限频，别每帧改布局）。 */
         long lastGrowAt;
         /**
+         * 用户正在点格子：这段时间里 applyZeroBar 不许把高度重新压回 0。
+         * 0.1.52 新增 —— 上一版「点 tab 没反应」的第二个原因就在这里：点之前把高度还原了，
+         * 可 200ms 后的轮询又按「高度不是 0 就重压」把它改回 0，派发时格子又没尺寸了。
+         */
+        long barTapUntil;
+        /**
          * 为了让内容真的铺到屏底，改过高度的那些容器（原值）。
          * 0.1.52 新增：前面几版只把**底栏**拿掉，可内容容器自己的高度是宿主写死的
          * 「屏高 - 底栏高」，底栏没了它也不会变长 —— 底栏那一块还是没像素，
@@ -7243,6 +7249,8 @@ final class GlassDockController {
                 return;
             }
             long now = android.os.SystemClock.uptimeMillis();
+            // 0.1.52：用户手上这一下还没走完，别把高度又压回去。
+            if (now < h.barTapUntil) return;
             // 0.1.52：宿主写回高度的间隔改短。以前 2 秒一次，宿主写回去之后
             // 那一块底色会实打实地回来两秒 —— 用户看到的就是「底色一会儿有一会儿没」。
             if (!first && now - h.lastZeroAt < 800L) return;
@@ -7394,6 +7402,8 @@ final class GlassDockController {
             } catch (Throwable ignored) {
             }
             h.barZeroed = false;
+            // 这一秒半之内不许重压（rezeroAfterTap 到点会自己压回去）。
+            h.barTapUntil = android.os.SystemClock.uptimeMillis() + 1600L;
             return true;
         } catch (Throwable t) {
             return false;
