@@ -55,6 +55,9 @@ final class SelfMask {
     private static final java.util.WeakHashMap<View, Boolean> GUARD_LOGGED =
             new java.util.WeakHashMap<View, Boolean>();
 
+    /** stripGuard 的帧计数（每两帧跑一次）。 */
+    private static int GUARD_FRAME = 0;
+
     /**
      * 每帧绘制之前跑一遍：把宿主刚刚刷回来的底色 / alpha 再压回去。
      *
@@ -258,6 +261,10 @@ final class SelfMask {
     static void stripGuard(View root, android.graphics.Rect band, int barH, int sw, int sh) {
         if (!(root instanceof android.view.ViewGroup)) return;
         if (band == null || band.height() <= 0 || sw <= 0 || sh <= 0) return;
+        // 每两帧扫一次（≈30 次/秒）。已经登记过的层由 enforceFrame 每帧压住，
+        // 这里只负责「发现宿主刚 new 出来的新实例」，隔一帧最多晚 33ms，肉眼看不出；
+        // 但主线程那一趟遍历的开销直接砍一半。
+        if ((++GUARD_FRAME & 1) != 0) return;
         final int limitH = Math.max(1, (int) (Math.max(band.height(), barH) * 1.4f));
         final int minW = (int) (sw * 0.85f);
         final int topSlack = Math.max(1, (int) (band.height() * 0.5f));
