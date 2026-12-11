@@ -467,6 +467,16 @@ final class GlassDockController {
         long videoHoldUntil;
         /** 整屏视频连续命中的轮数（挡转场那一帧的误判）。 */
         int videoHits;
+        /**
+         * 0.1.51：底栏高度归零时，那个「只包着底栏」的父容器也一起归零。
+         *
+         * 只把底栏自己设成 0 高的时候，宿主很多是「按父容器高度布局」的：
+         * 父容器还占着那一条的高度，内容照样停在上沿 —— 用户看到的就是
+         * 「高度归零了，底色还是去不掉」。所以父容器（只包这一条底栏的那种）也一起收掉。
+         */
+        java.lang.ref.WeakReference<ViewGroup> barParentRef;
+        int barParentOrigLpHeight = Integer.MIN_VALUE;
+        boolean barParentZeroed;
 
         Holder(ViewGroup bar) {
             this.bar = bar;
@@ -2245,14 +2255,21 @@ final class GlassDockController {
                     + " 焦点=" + (hasFocus ? 1 : 0)
                     + " 原因=" + h.lastWhy);
         }
-        // 上面那些压不住的伴生层（频道页那块灰、导航栏那条底色）400ms 扫一遍：
-        // 频道页在顶部用力下拉时那层半透明是跟着手势出来的，600ms 一轮会明显慢半拍。
-        if (!h.virtual && h.tick % 2 == 0) maskBandLayers(h);
+        // 上面那些压不住的伴生层（频道页那块灰、导航栏那条底色）600ms 扫一遍：
+        // 频道页在顶部用力下拉时那层半透明是跟着手势出来的，900ms 一轮会明显慢半拍。
+        //
+        // 0.1.51（用户报「番茄小说点 tab 有点卡顿」）：以前是每 400ms 一轮，
+        // 每一轮里串着十来趟全树遍历（每趟预算 900 节点）—— 页面树一大就是几百毫秒的主线程活，
+        // 点 tab 当然卡。现在整条降成 600ms，并且把里面最贵的那几趟再单独降到 1.8 秒一轮
+        // （见 maskBandLayers 里的 bandSweeps 分频）。
+        if (!h.virtual && h.tick % 3 == 0) maskBandLayers(h);
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
         // 每一轮都压一遍。宿主每帧都在重写自己的背景，隔轮跑就正好隔一帧漏出来 ——
         // 用户看到的「闪一下又没了」就是这么来的。
         // 0.1.47：拼多多除外 —— 它每轮被我们动一下页面就抖，这条正是「一直闪」的推手之一。
-        if (!h.virtual && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
+        // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
+        if (!h.virtual && h.tick % 2 == 0
+                && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
         // 主界面 pause 掉，标记一挂就再也不复位，Dock 会永久消失。宿主重新拿到焦点的
@@ -2322,34 +2339,23 @@ final class GlassDockController {
         }
 
         h.hardHide = false;
-        boolean ok = hostShowsDock(act, h);
-        // 抗抖动锁：同一页在几秒内「收起来 → 又放回」来回三次以上，就按上一次稳定下来的
-        // 状态锁 6 秒。拼多多领券页那种判据自激（收 1.6 秒 → 自愈放回 → 再收）以前只靠
-        // 「保持显示」的 holdUntil，对它不起作用；现在这条是直接盖住显隐结果，到点自动放开。
-        //
-        // 0.1.50（抖音）：这把锁以前会把**硬判据**一起盖掉 —— 日志里「显隐在抖，5 秒内保持显示」
-        // 之后紧接着用户点了消息进聊天，输入框都露出来了 Dock 还压在上面，就是不收。
-        // 硬信号（聊天输入框 / 整页盖住底栏 / 侧栏抽屉 / 分享面板）代表「这一页真的不是主界面」，
-        // 任何防抖锁都不许压它。
-        if (h.flapLockUntil > SystemClock.uptimeMillis() && !h.hardHide) {
-            ok = h.flapLockShow;
-        }
+        // 0.1.51：通用宿主的显隐只由「原生底栏自己」决定（见 hostShowsDockSimple）。
+        // 以前那一大套自造判据（内容换页 / 顶部返回键 / 视频格 / 分享面板 / 弹层记账 /
+        // 左侧抽屉 / 抗抖动锁……）互相打架，用户看到的「该收不收、不该收乱收、
+        // Dock 盖住页面」全是这么来的。
+        boolean ok = hostShowsDockSimple(act, h);
+        // 0.1.51：抗抖动锁整个删掉。
+        // 它以前会把「原生底栏已经没了 / 整页盖上来」这类硬事实一起盖回去 ——
+        // 日志里「底栏被整屏页面盖住 5/5」却仍然显示=1、抖音进聊天不收，
+        // 就是被这把锁按住的。显隐交给原生，就不需要我们自己防抖。
         boolean visible = isVisible(h);
         if (!ok) {
             h.okStreak = 0;
             if (visible) {
-                // 拼多多「点我领券」那个页面：判据会在同一页上反复成立又失效，
-                // 收 1.6 秒 → 自愈放回 → 再收，用户看到的就是「一直闪」。
-                // 刚摆出来的这一段不许收（整页压上来那种硬信号照收）。
-                if (Hosts.noContentSwap(act.getPackageName())
-                        && !h.hardHide
-                        && SystemClock.uptimeMillis() < h.showGuardUntil) {
-                    h.hideStreak = 0;
-                    return;
-                }
-                // 侧边栏这种「整页已经压上来了」的信号不走去抖，当轮就收；
-                // 其余判据仍然要连续 3 轮（600ms）确认，单帧误判不许把玻璃打掉。
-                if (!h.hardHide && ++h.hideStreak < 3) {
+                // 0.1.51：只保留一条最小防闪 —— 同一页连续 2 轮（≈400ms）都判「该收」
+                // 才真收，单帧量歪（换页那一瞬底栏高度是 0）不会把玻璃打掉。
+                // 以前那几条「刚摆出来不许收」「锁几秒」全删了：它们正是该收不收的根。
+                if (++h.hideStreak < 2) {
                     h.hiddenSince = 0L;
                     return;
                 }
@@ -2573,6 +2579,59 @@ final class GlassDockController {
     // ------------------------------------------------------------ 页面状态
 
     /**
+     * 0.1.51：通用宿主的显隐 —— **只由原生底栏自己决定**。
+     *
+     * 用户的原话是：「逻辑简单一点，就是替换 dock，然后其它的全部还是交于原生的逻辑
+     * （比如显隐等等等）」。所以这里只留三条原生事实，其余一律不做：
+     *
+     *   ① 上面真的压了另一个 Activity（宿主自己的页面切换，系统记的栈是准的）；
+     *   ② 原生底栏自己不见了 / 不在原位了（宿主藏了它、重建了它、挪走了它）；
+     *   ③ 底栏那一条已经被一整页盖住了（纯几何采样，不认类名）。
+     *
+     * 删掉的是什么：内容区换页指纹、顶部返回键 / 订阅 / 作品的识别、视频格判据、
+     * 底部弹层、分享面板、弹层记账、左侧抽屉、窗口失焦、显示保持、抗抖动锁。
+     * 这些每一条都是「我们自己猜」，猜错的表现就是用户报的那几类：
+     * 该收不收（Dock 盖在页面上、挡住输入框）、不该收乱收（Dock 突然消失）、
+     * 收放来回抖（页面一直在闪）。
+     */
+    private static boolean hostShowsDockSimple(Activity act, Holder h) {
+        if (h == null) return true;
+        // ① 另一个 Activity 压在上面
+        Activity top = GenericEntry.topActivity();
+        if (top != null && top != act && !top.isFinishing() && !top.isDestroyed()) {
+            h.lastWhy = "上面压了另一页（" + top.getClass().getSimpleName() + "）";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            return false;
+        }
+        // ② 原生底栏自身：宿主藏了 / 重建了 / 挪走了 —— 跟着它走。
+        //    连续 2 轮（≈400ms）确认，单帧量歪不打断。
+        if (!barGeometryOk(act, h)) {
+            if (++h.geoBadStreak < 2) return isVisible(h);
+            h.geoBadStreak = 0;
+            h.lastWhy = "原生底栏不在原位";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            return false;
+        }
+        h.geoBadStreak = 0;
+        // ③ 底栏那一条被一整页盖住（纯几何，5 点采样里命中 4 点以上）。
+        //    拼多多例外：它的透明整屏容器会让这一条常态化成立，收敛在这里就一直是「闪」。
+        View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        if (decor != null && Hosts.coversBarHides(act.getPackageName())
+                && barCoveredByFullPage(decor, h)) {
+            h.lastWhy = "底栏被整页盖住";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            return false;
+        }
+        h.deepHide = false;
+        h.hardHide = false;
+        h.hardWhy = null;
+        return true;
+    }
+
+    /**
      * 这一帧该不该显示 Dock。
      *
      * 0.21.1 原来只有一条判据：Activity 有没有 pause。QQ 的头像侧栏、私聊/群聊都是同一个
@@ -2584,8 +2643,10 @@ final class GlassDockController {
      *   2. 底栏还在不在原来的位置（全宽、贴屏幕下沿）—— 页面切换时它会被挪走/改宽；
      *   3. 左侧头像侧栏（QQSettingMe / Drawer 这类）有没有盖上来；
      *   4. 聊天页（私聊/群聊）有没有压上来：输入栏在屏上，或者底栏那几个点被别的页面盖住。
+     *
+     * 0.1.51 起通用宿主不再走这里（见 hostShowsDockSimple），仅留作回退参考。
      */
-    private static boolean hostShowsDock(Activity act, Holder h) {
+    private static boolean hostShowsDockLegacy(Activity act, Holder h) {
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (!barGeometryOk(act, h)) {
             // 拼多多：几何判据（底栏被重建 / 高度瞬间量成 0）一律不参与显隐，
@@ -4684,6 +4745,10 @@ final class GlassDockController {
     private static void maskBandLayers(Holder h) {
         try {
             ViewGroup bar = h.bar;
+            // 0.1.51：最贵的那几趟（一趟 900 节点起，串着十来趟就是主线程重活）
+            // 不再每轮都跑，隔 3 轮（≈1.8 秒）跑一次。要清的那些层是静态的，
+            // 宿主刷回来也以秒计；每 600ms 全树扫十遍只会让页面卡（番茄点 tab）。
+            final boolean deep = (++h.bandSweeps % 3 == 0);
             Rect band = windowRect(bar);
             View rootNow = bar.getRootView();
             int rootW = rootNow == null ? 0 : rootNow.getWidth();
@@ -4761,10 +4826,10 @@ final class GlassDockController {
                     // 内容铺到底栏下面之后，中间那颗原生浮动按钮还在原位画着 —— 它不在底栏里，
                     // 不会跟着底栏一起压掉。用户报的「中间的原生按钮没有去掉」就是这一条。
                     maskCenterAction(bar, h, band, sw0, sh0);
-                    maskStripAncestors(h, band, sw0, sh0);
+                    if (deep) maskStripAncestors(h, band, sw0, sh0);
                     // 让位状态下这两个以前整轮都不跑，于是「导航栏那条底色随内容一起铺下来」
                     // 和「底栏上沿那条 1px 细线」就一直留着 —— 得物 / Instagram / 拼多多报的就是它们。
-                    if (root0 instanceof ViewGroup) {
+                    if (deep && root0 instanceof ViewGroup) {
                         sweepNavStripUnder((ViewGroup) root0, bar, h, sw0, sh0);
                         clearThinLines((ViewGroup) root0, bar, h, band, sw0, sh0);
                         clearBandScrims((ViewGroup) root0, bar, h, band, sw0);
@@ -4777,7 +4842,7 @@ final class GlassDockController {
                     //   所以这两段从头到尾没被执行过 —— 用户从 0.1.16 报到现在的
                     //   「小红书底色还是没去掉」就是这么来的。只摘背景 / 不动 alpha，
                     //   在铺底状态下也安全。
-                    if (Hosts.forceBandClear(pkgOfView(bar))) {
+                    if (deep && Hosts.forceBandClear(pkgOfView(bar))) {
                         clearBarSelfBg(h, band, sw0, sh0);
                         clearBottomBandBgs((ViewGroup) root0, h, band, sw0, sh0);
                         sweepBarGapStrip((ViewGroup) root0, bar, h, band, sw0, sh0);
@@ -4786,16 +4851,16 @@ final class GlassDockController {
                     // 「底栏这一带最上面还压着一层宿主自己的东西」永远没人管 ——
                     // 小红书从 0.1.16 报到现在的「底色一直去不掉」就卡在这。
                     // 这几条都只摘背景 / 压装饰层，绝不碰滚动内容和视频。
-                    if (root0 instanceof ViewGroup) {
+                    if (deep && root0 instanceof ViewGroup) {
                         sweepBlurEverywhere(h, (ViewGroup) root0, band, sw0);
+                        punchBandTopPaint((View) root0, h, band, sw0, sh0);
                     }
-                    punchBandTopPaint((View) root0, h, band, sw0, sh0);
                     // 0.1.47：这两条以前只写在下面「没让位」那个分支里，
                     // 而小红书 / 闲鱼 / 阿里云盘 / 番茄几乎每页都是「已经让位」——
                     // 于是「底栏带里那条叶子纯色」和「胶囊下沿那条」一次都没扫过，
                     // 用户看到的永远是「底下还有一条底色」。这里补进让位分支：
                     // 两条都只碰叶子层 / 装饰层，绝不动内容。
-                    if (root0 instanceof ViewGroup) {
+                    if (deep && root0 instanceof ViewGroup) {
                         killBandLeaves((ViewGroup) root0, h, band);
                         nukeBottomStrip((ViewGroup) root0, bar, h, sw0, sh0);
                         // 0.1.49：用户点名的四家（闲鱼 / 番茄 / 小红书 / 阿里云盘）在这里硬扫。
@@ -4822,27 +4887,27 @@ final class GlassDockController {
             expanded.bottom = Math.max(expanded.bottom, sh);
 
             View cur = bar;
-            for (int depth = 0; depth < 3; depth++) {
+            for (int depth = 0; deep && depth < 3; depth++) {
                 ViewParent p = cur.getParent();
                 if (!(p instanceof ViewGroup)) break;
                 cur = (View) p;
                 sweepBand((ViewGroup) cur, bar, expanded, h, sw);
             }
             // 包住底栏的那几层容器自己带底色时，也一起压掉。
-            maskStripAncestors(h, expanded, sw, sh);
+            if (deep) maskStripAncestors(h, expanded, sw, sh);
             // 按层级扫「画在底栏上面」的装饰层：频道页下拉时那层半透明、导航栏上那层
             // 底色、原生模糊底的替身，全都在这里。不认类名，所以换版本也跑得掉。
-            if (root0 instanceof ViewGroup) {
+            if (deep && root0 instanceof ViewGroup) {
                 sweepAboveBar((ViewGroup) root0, h, expanded, sh);
             }
             // 系统导航栏那一条上宿主自己铺的底色 / 占位 View。
-            if (root0 instanceof ViewGroup) {
+            if (deep && root0 instanceof ViewGroup) {
                 sweepNavStrip((ViewGroup) root0, bar, h, sw, sh);
             }
             // 屏幕最底下那一条（底栏 + 系统导航栏）上任何不透明的宽条：
             // 频道页底部那块灰、联系人/动态页导航栏底色，很多是这样一个"素"容器，
             // 既有背景又是叶子的情况上一版都没收干净。这里按几何收一遍。
-            if (root0 instanceof ViewGroup) {
+            if (deep && root0 instanceof ViewGroup) {
                 sweepBottomStrip((ViewGroup) root0, h, sw, sh);
                 clearThinLines((ViewGroup) root0, bar, h, expanded, sw, sh);
             }
@@ -4851,7 +4916,7 @@ final class GlassDockController {
             // 这一条以前只在「让位 / 铺底」那条分支里跑，于是没让位成功的宿主
             // （小红书 / 闲鱼 / 快手的某些版本）那条色带永远没人摘 —— 用户就是
             // 「底色怎么又全部出现了」。这里也跑一遍，只摘背景，不动子 View。
-            if (root0 instanceof ViewGroup) {
+            if (deep && root0 instanceof ViewGroup) {
                 // forceBandClear 的宿主（小红书这类）底下那条色带常常一路铺到系统导航栏，
                 // 只扫底栏本身那一条会漏掉下面半截 —— 用扩到屏底的矩形再扫一遍。
                 Rect bgs = Hosts.forceBandClear(pkgOfView(bar)) ? expanded : band;
@@ -4864,7 +4929,8 @@ final class GlassDockController {
             // 底色还在 —— 说明底色不是底栏自己画的，是它底下 / 旁边另一层在画。
             // 与其逐层猜（各家写法都不一样），干脆把「完全落在底栏这一条里、又不是
             // 视频层、不是滚动内容」的层全部压掉：这一条只留我们的玻璃。
-            if (DockPrefs.bottomTransparent(h.bar.getContext()) && !h.barCollapsed && !h.contentPulled) {
+            if (deep && DockPrefs.bottomTransparent(h.bar.getContext())
+                    && !h.barCollapsed && !h.contentPulled) {
                 // 没让位：这一带还是宿主自己画的，整条压掉。
                 wipeBand(root0, h, expanded);
             }
@@ -4873,14 +4939,14 @@ final class GlassDockController {
             // 整宽、自己带底色，压在内容上面。以前只有 wipeBand 认它，而 wipeBand
             // 在让位时是整段跳过的，于是这条底色永远留着。
             // 这里每轮单独扫一遍「叶子层」，只碰没有子节点的，内容一律不动。
-            if (root0 instanceof ViewGroup) {
+            if (deep && root0 instanceof ViewGroup) {
                 killBandLeaves((ViewGroup) root0, h, expanded);
             }
             // 0.1.46：玻璃胶囊下沿 → 屏幕最底之间那一条。
             // 用户四张截图（小红书 / 闲鱼 / 番茄 / 阿里云盘）红框圈的都是这个位置：
             // 底栏本身清干净了，可胶囊底边往下还露一条宿主自己的纯色条（导航栏占位 /
             // 原生渐变遮罩）。这里按几何把「整宽、很薄、自己是叶子、带底色」的条压掉。
-            if (root0 instanceof ViewGroup) {
+            if (deep && root0 instanceof ViewGroup) {
                 nukeBottomStrip((ViewGroup) root0, bar, h, sw, sh);
                 // 没让位 / 没铺底的页面（抖音消息页、快手首页这些）也走同一条硬扫。
                 killBandHard(h, band, sw, sh);
@@ -4892,7 +4958,7 @@ final class GlassDockController {
             //   Dock:底栏带层 View 1280x163@2524,2687 bg=ColorDrawable 原始alpha=1.0
             // 尺寸、位置跟底栏一模一样，但它不是底栏、也不是底栏的父子 —— 它是兄弟节点，
             // 专门用来画那条底色的。逐层猜「谁画的」永远会漏，直接按「和底栏重合」认。
-            if (root0 instanceof ViewGroup) {
+            if (deep && root0 instanceof ViewGroup) {
                 maskBarTwins((ViewGroup) root0, bar, h, sw);
             }
             // 让位（内容铺到底栏下面）之后 wipeBand 整段是跳过的 —— 那一带已经是页面内容，
@@ -4921,7 +4987,7 @@ final class GlassDockController {
             }
             // 每 2 秒在整棵树上找一遍模糊 / 遮罩类层：频道页换页会换实例，
             // 装上时抓到的那个已经不是画面上那一个了，只扫底栏往上三层够不着。
-            if (++h.bandSweeps % 5 == 0 && root0 instanceof ViewGroup) {
+            if (deep && root0 instanceof ViewGroup) {
                 sweepBlurEverywhere(h, (ViewGroup) root0, expanded, sw);
             }
             // 贴吧：中间那颗原生「＋」不管藏在哪一层，每一轮都确认一遍它是的的确确压没了。
@@ -7109,6 +7175,7 @@ final class GlassDockController {
             if (lp.height == 0) {
                 h.barZeroed = true;
                 h.barCollapsed = true;
+                zeroBarParent(h);
                 return;
             }
             long now = android.os.SystemClock.uptimeMillis();
@@ -7116,6 +7183,7 @@ final class GlassDockController {
             if (h.barOrigLpHeight == Integer.MIN_VALUE) h.barOrigLpHeight = lp.height;
             lp.height = 0;
             bar.setLayoutParams(lp);
+            zeroBarParent(h);
             h.barZeroed = true;
             h.barCollapsed = true;
             h.lastZeroAt = now;
@@ -7128,10 +7196,116 @@ final class GlassDockController {
         }
     }
 
+    /**
+     * 点格子之前把归零的底栏临时还原：格子要有真实尺寸，触摸才派发得进去。
+     *
+     * @return true = 这一下做了还原（调用方等布局落定后重试）
+     */
+    private static boolean unzeroForTap(Holder h) {
+        try {
+            ViewGroup bar = h == null ? null : h.bar;
+            if (bar == null) return false;
+            ViewGroup.LayoutParams lp = bar.getLayoutParams();
+            if (lp == null) return false;
+            if (lp.height != 0) {
+                h.barZeroed = false;
+                return true;
+            }
+            int want = h.barOrigLpHeight != Integer.MIN_VALUE ? h.barOrigLpHeight : h.barOrigH;
+            if (want <= 0) return false;
+            lp.height = want;
+            bar.setLayoutParams(lp);
+            unzeroBarParent(h);
+            h.barZeroed = false;
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 点完再归零（保持「内容铺到屏底」这个状态）。 */
+    private static void rezeroAfterTap(Holder h) {
+        try {
+            ViewGroup bar = h == null ? null : h.bar;
+            if (bar == null || !h.live) return;
+            ViewGroup.LayoutParams lp = bar.getLayoutParams();
+            if (lp == null) return;
+            if (h.barOrigLpHeight == Integer.MIN_VALUE) h.barOrigLpHeight = lp.height;
+            if (lp.height != 0) {
+                lp.height = 0;
+                bar.setLayoutParams(lp);
+            }
+            zeroBarParent(h);
+            h.barZeroed = true;
+            h.barCollapsed = true;
+            h.lastZeroAt = android.os.SystemClock.uptimeMillis();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 只包着这一条底栏的父容器（高度和底栏差不多、孩子很少）。 */
+    private static ViewGroup barParentOf(Holder h) {
+        try {
+            if (h == null || h.bar == null) return null;
+            android.view.ViewParent p = h.bar.getParent();
+            if (!(p instanceof ViewGroup)) return null;
+            ViewGroup par = (ViewGroup) p;
+            View root = h.bar.getRootView();
+            if (par == root) return null;
+            int parH = par.getHeight();
+            if (parH <= 0) return null;
+            int limit = Math.max(h.barOrigH, 1) + dp(h.bar, 48);
+            if (parH > limit) return null;
+            if (par.getChildCount() > 4) return null;
+            return par;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void zeroBarParent(Holder h) {
+        try {
+            ViewGroup par = barParentOf(h);
+            if (par == null) return;
+            ViewGroup.LayoutParams lp = par.getLayoutParams();
+            if (lp == null) return;
+            if (h.barParentRef == null || h.barParentRef.get() != par) {
+                h.barParentRef = new java.lang.ref.WeakReference<ViewGroup>(par);
+                h.barParentOrigLpHeight = Integer.MIN_VALUE;
+                h.barParentZeroed = false;
+            }
+            if (lp.height == 0) {
+                h.barParentZeroed = true;
+                return;
+            }
+            if (h.barParentOrigLpHeight == Integer.MIN_VALUE) h.barParentOrigLpHeight = lp.height;
+            lp.height = 0;
+            par.setLayoutParams(lp);
+            h.barParentZeroed = true;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void unzeroBarParent(Holder h) {
+        try {
+            if (h == null) return;
+            ViewGroup par = h.barParentRef == null ? null : h.barParentRef.get();
+            if (par == null) return;
+            ViewGroup.LayoutParams lp = par.getLayoutParams();
+            if (lp != null && lp.height == 0 && h.barParentOrigLpHeight != Integer.MIN_VALUE) {
+                lp.height = h.barParentOrigLpHeight;
+                par.setLayoutParams(lp);
+            }
+            h.barParentZeroed = false;
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** 还原被归零的底栏高度（拆层 / 关闭 Dock 时）。 */
     private static void restoreZeroBar(Holder h) {
         try {
             if (h == null) return;
+            unzeroBarParent(h);
             if (h.bar != null && h.barZeroed) {
                 ViewGroup.LayoutParams lp = h.bar.getLayoutParams();
                 if (lp != null && lp.height == 0 && h.barOrigLpHeight != Integer.MIN_VALUE) {
@@ -8539,7 +8713,10 @@ final class GlassDockController {
             // 以前这里取的是 40~56dp 之间的一个值，和胶囊高度（64dp 起）不是一回事，
             // 右边那颗就成了一个又大又高、比胶囊冒出头的小方块。现在直接等高，
             // 图标本身再按按钮内边距收一圈（渲染层负责）。
-            int plusSize = splitPlus ? pill : 0;
+            // 0.1.51（用户两次点名「右边那颗相机太大」）：
+            // 按钮原来和胶囊等高（直径 = 胶囊高度），视觉上比左边那一条更抓眼。
+            // 这里收成 0.86 倍胶囊高、并在下面垂直居中，跟左边胶囊齐平但小一圈。
+            int plusSize = splitPlus ? Math.round(pill * 0.86f) : 0;
             int plusW = plusSize;
             int plusGap = splitPlus ? (int) (8f * density) : 0;
             int tabsWidth;
@@ -9986,6 +10163,30 @@ final class GlassDockController {
     private static void tapTabRobust(final Holder h, final View tab, final int want,
                                      final int attempt) {
         if (h == null || tab == null || !h.live || h.bar == null) return;
+        // 0.1.51（用户报「闲鱼点 tab 没反应」）：闲鱼 / 小红书 / 番茄 / 阿里云盘这四家
+        // 的底栏高度被我们归零了（为了让内容铺到屏底），格子跟着量成 0 高 ——
+        // 而点击转发是按「格子现在的中心点」派发触摸的，高度 0 直接落在宿主视图外面，
+        // 一下都点不进去。所以点之前先把它临时恢复成原高度，等布局落定再派发，之后再归零。
+        if (h.barZeroed) {
+            final boolean ok = unzeroForTap(h);
+            if (ok) {
+                MAIN.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!h.live) return;
+                        tapTabRobust(h, tab, want, attempt);
+                    }
+                }, 90L);
+                MAIN.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!h.live) return;
+                        rezeroAfterTap(h);
+                    }
+                }, 900L);
+            }
+            return;
+        }
         // 0.1.32：小红书 / YouTube / 拼多多 中间那颗是**弹出型**按钮（发布面板、创建、
         // 领券页），点了不切 tab，选中态也不变。以前「没切过去 → 300ms 后再点一次」
         // 正好把刚弹出来的面板又点掉了 —— 用户看到的就是「中间那颗按钮没反应」。

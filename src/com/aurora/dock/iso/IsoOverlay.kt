@@ -970,7 +970,10 @@ private fun GlassSurface(
                     // 0.1.50（用户点名抖音）：右边那颗相机图标「太大了」。
                     // 按钮现在和胶囊等高，图标再按满尺寸画就成了贴边的一整块；
                     // 这里给相机单独收一圈（72%），加号保持原比例。
-                    val s = size.minDimension * (if (plusCamera) 0.72f else 1f)
+                    // 0.1.51：用户两次说「右边那颗相机太大」。按钮直径上一步已经收到
+                    // 胶囊高的 0.86，这里再把线稿收一圈（0.56）—— 视觉上和左边四格齐平、
+                    // 不再抢眼。加号保持原比例。
+                    val s = size.minDimension * (if (plusCamera) 0.56f else 1f)
                     val cx = size.width / 2f
                     val cy = size.height / 2f
                     if (plusCamera) {
