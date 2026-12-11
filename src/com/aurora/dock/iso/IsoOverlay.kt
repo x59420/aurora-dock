@@ -1054,8 +1054,13 @@ private fun GlassSurface(
                             style = Stroke(width = stroke)
                         )
                     } else {
-                        val arm = s * 0.46f
-                        val thick = s * 0.115f
+                        // 0.1.58（用户第 6 条）：「快手 dock 右边的『+』符号太大了」。
+                        // 按钮（那颗圆）尺寸是按原生底栏等高算的，没问题；大的是**里面那道笔画** ——
+                        // 以前画满 0.46 倍直径、还 0.115 粗，在 96dp 的圆里就是一支贴着边的大十字。
+                        // 这里单独把这一家的加号收一圈（0.34 / 0.095），圆不动、位置不动。
+                        // 抖音走的是相机图标那条分支（plusCamera），完全不受影响。
+                        val arm = s * 0.34f
+                        val thick = s * 0.095f
                         drawRoundRect(
                             color = Color.White,
                             topLeft = Offset(cx - arm / 2f, cy - thick / 2f),

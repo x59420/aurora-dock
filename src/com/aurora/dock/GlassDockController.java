@@ -1050,6 +1050,29 @@ final class GlassDockController {
                                 // 200ms 轮询只能发现，救不了「刷回 -> 立刻画出来」的那几帧
                                 // （拼多多领券页整页闪白就是这么来的）。
                                 if (frameEnforce) SelfMask.enforceFrame();
+                                // 0.1.58：底栏那一条的「逐帧薄层守卫」。
+                                //
+                                // 番茄 / 闲鱼 / 拼多多 / 阿里云盘 / 快手 / 抖音消息页这几家，
+                                // 那条底色不是「同一层被刷回来」，而是宿主每隔一两秒把那一层
+                                // 重新 new 一个 —— 新实例不在登记表里，轮询永远慢半拍，
+                                // 用户看到的就是「摘了又回来」。这里每帧按几何认一遍：
+                                // 整宽 + 很薄 + 落在底栏这一带 + 叶子层 + 自带底色，摘掉并登记。
+                                try {
+                                    String gp = act.getPackageName();
+                                    if (Hosts.stripGuard(gp) && h.bar != null && isVisible(h)
+                                            && stripGuardOn(h, gp)) {
+                                        View gr = h.bar.getRootView();
+                                        if (gr != null) {
+                                            android.graphics.Rect gb = windowRect(h.bar);
+                                            int gsw = gr.getWidth();
+                                            int gsh = gr.getHeight();
+                                            if (gb.height() > 0 && gsw > 0 && gsh > 0) {
+                                                SelfMask.stripGuard(gr, gb, h.barOrigH, gsw, gsh);
+                                            }
+                                        }
+                                    }
+                                } catch (Throwable ignored) {
+                                }
                                 // 底色下沉之后，宿主偶尔会把窗口根的背景重置掉 ——
                                 // 每帧补一次，回落的那一帧也不会闪出透明底。
                                 if (h.rootSunk != null && h.bar != null) {
@@ -2971,6 +2994,20 @@ final class GlassDockController {
         restoreZeroBar(h);
     }
 
+    /**
+     * 「底栏那一条的逐帧薄层守卫」在这一页要不要跑。
+     *
+     * 抖音例外：用户第 5 条只点名了「消息 tab 底色」，首页 / 朋友是视频流，
+     * 底栏背后是实时画面，那一带一律不碰（0.1.52 那条「抖音只替换 dock」照旧生效）。
+     */
+    private static boolean stripGuardOn(Holder h, String pkg) {
+        if (h == null || pkg == null) return false;
+        if (!Hosts.stripGuard(pkg)) return false;
+        if (!Hosts.DOUYIN.equals(pkg)) return true;
+        String nm = h.shownName == null ? "" : h.shownName.trim();
+        return nm.contains("消息");
+    }
+
     private static boolean onVideoTabOf(String pkg, Holder h) {
         if (h == null) return false;
         try {
@@ -2982,7 +3019,7 @@ final class GlassDockController {
             // 淘宝那条一个字没动（用户明确说淘宝的显隐没问题）。
             if (Hosts.PDD.equals(pkg) && nm.length() > 0) {
                 for (String want : Hosts.videoTabNames(pkg)) {
-                    if (want != null && want.equals(nm)) return true;
+                    if (want != null && nm.contains(want)) return true;
                 }
                 return false;
             }
@@ -4900,6 +4937,19 @@ final class GlassDockController {
                 // 以前这一段是「底栏以外一个层都不碰」，可这条线在底栏**里面** ——
                 // 玻璃只盖住胶囊那块，它就横穿整屏露出来，看着就是一条很长的细线。
                 if (sw0 > 0) clearBarHairlines(h, sw0, sh0);
+                // 0.1.58（用户第 3 条）：错过等一年 / 聊天 / 个人中心这三个 tab 的底色。
+                // 「一个层都不碰」把这条也一起挡掉了：那层是**叶子**（没有子 View、整宽、
+                // 很薄、自己带一个 ColorDrawable），摘它的背景不会让页面重排 —— 「一直闪」
+                // 是改布局 / 改边距造成的，不是这一刀。领券页在上面的 couponFrozen 里整页跳过。
+                View mr = bar.getRootView();
+                if (mr instanceof ViewGroup) {
+                    Rect bandP = band;
+                    if (bandP.height() <= 0) {
+                        bandP = new Rect(band);
+                        bandP.bottom = bandP.top + Math.max(1, h.barOrigH);
+                    }
+                    killBandLeaves((ViewGroup) mr, h, bandP);
+                }
                 if (!SelfMask.masked(bar)) SelfMask.mask(bar);
                 return;
             }

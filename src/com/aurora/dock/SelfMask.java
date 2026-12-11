@@ -51,6 +51,10 @@ final class SelfMask {
     /** 已经打过日志的层（同一层别每 200ms 重复打一行）。 */
     private static final java.util.ArrayList<View> quitLogged = new java.util.ArrayList<View>();
 
+    /** 已经打过「逐帧守住了」这行日志的窗口根（一个窗口一行就够）。 */
+    private static final java.util.WeakHashMap<View, Boolean> GUARD_LOGGED =
+            new java.util.WeakHashMap<View, Boolean>();
+
     /**
      * 每帧绘制之前跑一遍：把宿主刚刚刷回来的底色 / alpha 再压回去。
      *
@@ -231,6 +235,95 @@ final class SelfMask {
                 } catch (Throwable ignored) {
                 }
             }
+        }
+    }
+
+    /**
+     * 每一帧绘制前扫一遍「底栏那一条里的整宽薄叶子层」，有底色就摘掉并登记。
+     *
+     * 为什么要在每帧做：这几家（番茄 / 闲鱼 / 拼多多 / 阿里云盘 / 快手 / 抖音消息页）的
+     * 那条底色不是「同一层被刷回来」，而是**宿主每隔一两秒把那一层重新 new 一个**。
+     * 新实例不在登记表里，600ms / 1.8s 的轮询永远比它慢半拍 —— 用户看到的就是
+     * 「摘了又回来、底色一直在」。这里不猜是谁，只按几何认：
+     *   整宽（>= 屏宽 85%）、很薄（<= 底栏高 1.4 倍）、完全落在底栏这一带、
+     *   是叶子层（没有子 View）、自己带背景 / 前景。
+     * 容器、列表、视频、内容控件一律不碰；只摘背景 drawable，不动 alpha、不动子 View。
+     *
+     * @param root  窗口根
+     * @param band  底栏这一带的矩形（窗口坐标）；高度为 0 时自动放弃
+     * @param barH  原生底栏高度（像素），用来卡「薄」
+     * @param sw    屏宽
+     * @param sh    屏高
+     */
+    static void stripGuard(View root, android.graphics.Rect band, int barH, int sw, int sh) {
+        if (!(root instanceof android.view.ViewGroup)) return;
+        if (band == null || band.height() <= 0 || sw <= 0 || sh <= 0) return;
+        final int limitH = Math.max(1, (int) (Math.max(band.height(), barH) * 1.4f));
+        final int minW = (int) (sw * 0.85f);
+        final int topSlack = Math.max(1, (int) (band.height() * 0.5f));
+        final int[] loc = new int[2];
+        int added = 0;
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        q.add(root);
+        int budget = 500;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null) continue;
+            try {
+                if (!v.isAttachedToWindow() || v.getVisibility() != View.VISIBLE) continue;
+                int w = v.getWidth();
+                int hgt = v.getHeight();
+                if (w <= 0 || hgt <= 0) continue;
+                v.getLocationInWindow(loc);
+                int l = loc[0], t = loc[1], r = l + w, b = t + hgt;
+                // 和底栏这一带（一直延伸到屏底）没有交集：整棵子树都不用看。
+                if (b < band.top || r <= 0 || l >= sw) continue;
+                if (t > sh) continue;
+                boolean candidate = w >= minW
+                        && hgt <= limitH
+                        && t >= band.top - topSlack
+                        && (!(v instanceof android.view.ViewGroup)
+                            || ((android.view.ViewGroup) v).getChildCount() == 0)
+                        && !isProtected(v);
+                if (candidate && (v.getBackground() != null || v.getForeground() != null)) {
+                    if (added < 8) {
+                        clearBackground(v);
+                        // clearBackground 只在首次登记时打日志，这里补一句来源，
+                        // 下次看日志能分清「轮询摘的」和「每帧守住的」。
+                        if (backgroundCleared(v)) added++;
+                    }
+                }
+                if (v instanceof android.view.ViewGroup) {
+                    // 只往下走「确实压到底栏这一带」的分支 —— 页面顶部那些子树一个节点都不碰，
+                    // 每帧的开销就压到了几十个节点（不然整棵树 500 节点 × 60 帧太贵）。
+                    if (b >= band.top) {
+                        android.view.ViewGroup g = (android.view.ViewGroup) v;
+                        for (int i = 0, n = g.getChildCount(); i < n; i++) {
+                            View c = g.getChildAt(i);
+                            if (c != null) q.add(c);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (added > 0 && !GUARD_LOGGED.containsKey(root)) {
+            GUARD_LOGGED.put(root, Boolean.TRUE);
+            Glass.log("SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）");
+        }
+    }
+
+    /** 视频 / 列表 / 滚动 / 输入这类层绝不碰（摘了就是黑屏或内容没了）。 */
+    private static boolean isProtected(View v) {
+        try {
+            String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            return cn.contains("surface") || cn.contains("texture") || cn.contains("video")
+                    || cn.contains("player") || cn.contains("recyclerview")
+                    || cn.contains("scrollview") || cn.contains("viewpager")
+                    || cn.contains("edittext") || cn.contains("webview")
+                    || cn.contains("imageview");
+        } catch (Throwable t) {
+            return true;
         }
     }
 
