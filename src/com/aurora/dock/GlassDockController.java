@@ -7574,17 +7574,17 @@ final class GlassDockController {
         try {
             if (h == null || v == null || anchors == null || top0 == null) return;
             if (!h.live || !v.isAttachedToWindow()) return;
-            int tol = dp(v, 6f);
-            boolean moved = false;
+            int tol = dp(v, 10f);
+            // 必须「至少两个锚点同时位移」才算被挤走：单个锚点动一下可能只是它自己在做
+            // 入场动画 / 换了内容，为此把一个该铺的容器永久拉黑，代价是那条底色又回来。
+            int movedCount = 0;
             for (int i = 0; i < anchors.size(); i++) {
                 View a = anchors.get(i);
                 if (a == null || !a.isAttachedToWindow()) continue;
                 if (top0[i] == Integer.MIN_VALUE) continue;
-                if (Math.abs(windowRect(a).top - top0[i]) > tol) {
-                    moved = true;
-                    break;
-                }
+                if (Math.abs(windowRect(a).top - top0[i]) > tol) movedCount++;
             }
+            boolean moved = anchors.size() > 1 ? movedCount >= 2 : movedCount >= 1;
             if (!moved) return;
             ViewGroup.LayoutParams lp = v.getLayoutParams();
             if (lp != null) {
