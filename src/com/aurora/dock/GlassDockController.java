@@ -309,12 +309,30 @@ final class GlassDockController {
          * 压透明度它管不到 —— 但拆 Dock 的时候必须还回去，否则宿主那条底栏永远消失。
          */
         final java.util.IdentityHashMap<View, Float> alphaSaved = new java.util.IdentityHashMap<>();
+        /**
+         * 铺底时「一改高度就把页面顶部控件挤走」的容器（0.1.56）。
+         *
+         * 改一个容器的高度，它内部按父高算位置的东西（小红书首页那排「关注 / 发现 / 附近」）
+         * 就会整体位移。改完校验一次，位移了就还原高度、并记在这里永远不再碰它。
+         */
+        final java.util.IdentityHashMap<View, Boolean> growTopBad = new java.util.IdentityHashMap<>();
+        /**
+         * 拼多多是不是已经铺过一次底（0.1.56）。
+         *
+         * 它那一页的内容层每轮重建，反复改边距就是「一直闪」的来源。用户要的是
+         * 「底色去掉，但别动那个会闪的东西」—— 所以只铺一次，之后宿主写回也不再改。
+         */
+        boolean pddPulledOnce;
+        /** 底栏底边 → 屏底那一条是不是已经补过一次（0.1.56）。 */
+        boolean stripPulled;
         /** 底栏中间那颗原生浮动按钮（闲鱼的发布、贴吧的 + 之类），去掉它、点击转发给它。 */
         View centerAction;
         /** 中间那颗按钮是不是已经被我们压掉（宿主会重建，每轮复查）。 */
         boolean centerMasked;
         /** 底栏中间那格是不是「发布 / +」这种特殊格：只有这种宿主才去找那颗浮动按钮。 */
         boolean centerPlusSlot;
+        /** 只做「导航栏透明」、完全不动 systemUiVisibility 的宿主（抖音 / 拼多多）。 */
+        boolean navLight;
         /** 导航栏那条的候选诊断是不是已经打过（每页只打一次，别刷屏）。 */
         boolean navLogged;
         long navLoggedAt;
@@ -6525,6 +6543,21 @@ final class GlassDockController {
             // 把玻璃画上去，显隐跟原生底栏走。底下缺的像素是抖音自己的事。
             restoreLayoutPulls(h);
             if (h.barNegativeMargin) restoreTopMargin(h);
+            // 0.1.56（用户第 3 条）：拼多多「底色又回来了」。
+            //
+            // 0.1.52 为了「不闪」把它整条让位关掉了，代价就是底栏那一带彻底没有像素，
+            // 露出来的就是它自己的页面底色。用户这次说得很清楚：底色要去，
+            // 但**别去动那个会闪的东西**。闪的根子是「反复改布局」（每轮改一次边距、
+            // 宿主就重排一次），所以这里只铺一次：铺成了记下来，之后宿主写回也不再碰。
+            if (Hosts.PDD.equals(act.getPackageName()) && !h.pddPulledOnce) {
+                h.pddPulledOnce = true;
+                try {
+                    if (pullContentUnder(h.bar, h, true)) {
+                        Glass.log("Dock:拼多多只铺这一次（之后不再改布局，避免页面闪）");
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
             return;
         }
         try {
@@ -6538,6 +6571,20 @@ final class GlassDockController {
                 // 0.1.52：底栏不占位之后，内容容器自己还停在「屏高 - 底栏高」——
                 // 这一条才是底色一直去不掉的最后一道门（见 growContentToBottom）。
                 growContentToBottom(h);
+                // 0.1.56（用户第 4 条：阿里云盘「还是有一小块底色没去除」）：
+                // 这家的底栏压根没贴到物理屏底（日志里 2687，屏 2772，差 85px）。
+                // 那一截里没有任何页面像素，露出的是窗口自己的颜色 —— 内容铺到屏底也没用。
+                // 这里只给「底栏底边 → 屏底」这一条补一次负底边距，幅度小、不动页面结构。
+                if (!h.stripPulled) {
+                    try {
+                        View r0 = bar.getRootView();
+                        int rootH0 = r0 == null ? 0 : r0.getHeight();
+                        if (rootH0 > 0 && pullStripUnder(bar, h, rootH0)) {
+                            h.stripPulled = true;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
             }
             if (h.barCollapsed) {
                 if (h.barNegativeMargin) {
@@ -6672,12 +6719,20 @@ final class GlassDockController {
      * 最多往上找三层：有些宿主把底栏包在第二层容器里，真正的兄弟在那上面一层。
      */
     private static boolean pullContentUnder(ViewGroup bar, Holder h) {
+        return pullContentUnder(bar, h, false);
+    }
+
+    /**
+     * @param force true = 这一家平时禁止动布局（拼多多），但这一次是用户点名要「只铺一次」。
+     *              跳过 noContentPull 与「反复重建就暂停」这两道闸，其它判据完全一样。
+     */
+    private static boolean pullContentUnder(ViewGroup bar, Holder h, boolean force) {
         try {
             // 0.1.46：拼多多这类「布局一动就闪」的宿主，任何路子都不许再动内容层的边距。
             // 以前只在 takeOverBand 里拦了一道，别的分支（收起后改用通用让位）还会绕回来，
             // 于是「铺底 → 还回去 → 再铺底」来回一次，用户看到的是一整页在闪。
             // 这里才是真正改布局的入口，堵在这儿最保险。
-            if (Hosts.noContentPull(pkgOfView(bar))) {
+            if (!force && Hosts.noContentPull(pkgOfView(bar))) {
                 if (h != null && h.contentPulled) restoreContentPull(h);
                 return false;
             }
@@ -6686,8 +6741,8 @@ final class GlassDockController {
             // 4 秒内已经铺过 3 次就说明这家的内容层是每轮重建的，这一页不再铺，
             // 只保持底栏透明：少一层垫底，也绝不能让页面一直抖。
             long now0 = android.os.SystemClock.uptimeMillis();
-            if (!h.contentPulled && now0 < h.pullSkipUntil) return false;
-            if (!h.contentPulled && h.pullCount >= 3 && now0 - h.pullFirstAt < 4000L) {
+            if (!force && !h.contentPulled && now0 < h.pullSkipUntil) return false;
+            if (!force && !h.contentPulled && h.pullCount >= 3 && now0 - h.pullFirstAt < 4000L) {
                 // 冷却 8 秒再试一次：这一页要是真的每轮都重建内容层，就一直是「不铺」，
                 // 页面也就不再抖；等它稳定下来（宿主换页 / 动画结束）还能自己恢复。
                 h.pullSkipUntil = now0 + 8000L;
@@ -6785,7 +6840,7 @@ final class GlassDockController {
             // （闲鱼 / 番茄就是这样：页面主体和底栏根本不在同一层）—— 往上到窗口根，
             // 把「不装着底栏的那块最大区域」当成页面主体，给它一个负的 bottomMargin。
             // 这条铺成了，玻璃背后就是真画面；铺不成还是老老实实只做透明。
-            if (pullContentUnderFromRoot(bar, h, sw, sh, bh)) return true;
+            if (pullContentUnderFromRoot(bar, h, sw, sh, bh, force)) return true;
             return false;
         } catch (Throwable t) {
             return false;
@@ -6804,8 +6859,13 @@ final class GlassDockController {
      * 不会压掉任何一层。
      */
     private static boolean pullContentUnderFromRoot(ViewGroup bar, Holder h, int sw, int sh, int bh) {
+        return pullContentUnderFromRoot(bar, h, sw, sh, bh, false);
+    }
+
+    private static boolean pullContentUnderFromRoot(ViewGroup bar, Holder h, int sw, int sh, int bh,
+                                                     boolean force) {
         if (bar == null || h == null || sw <= 0 || sh <= 0 || bh <= 0) return false;
-        if (Hosts.noContentPull(pkgOfView(bar))) return false;
+        if (!force && Hosts.noContentPull(pkgOfView(bar))) return false;
         if (videoHost(bar)) return false;
         try {
             View top = bar.getRootView();
@@ -6895,6 +6955,12 @@ final class GlassDockController {
         if (Hosts.noContentPull(pkgOfView(bar))) return false;
         try {
             Rect br = windowRect(bar);
+            if (br.height() <= 0 && h.barZeroBottom != Integer.MIN_VALUE && h.barOrigH > 0) {
+                // 0.1.56：这一家的底栏已经被我们归零了（阿里云盘 / 闲鱼 / 番茄），
+                // 实时量出来是 0 高 —— 用归零前记下的底边还原出它原来的矩形。
+                int top = h.barZeroBottom - h.barOrigH;
+                br = new Rect(br.left, top, br.right, h.barZeroBottom);
+            }
             if (br.height() <= 0 || br.bottom <= 0) return false;
             int strip = sh - br.bottom;
             int minStrip = Math.max(2, (int) dp(bar, 4f));
@@ -7356,9 +7422,6 @@ final class GlassDockController {
             // 「短了正好一个底栏高」永远差一点点，于是上一版一次都没铺过 ——
             // 用户看到的就是「阿里云盘底色还是没去掉」。这里把导航栏也算进去。
             int navInset = sysBarsInset(root, true);
-            int insetTop = sysBarsInset(root, false);
-            // 只在循环外取一次：pkgOfView 要沿父链往上找，放进 700 节点的循环里太费。
-            final boolean xhs = Hosts.XHS.equals(pkgOfView(h.bar));
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 700;
@@ -7397,21 +7460,25 @@ final class GlassDockController {
                 int lph = v.getLayoutParams().height;
                 boolean growable = lph > 0 ? lph < sh
                         : lph == ViewGroup.LayoutParams.MATCH_PARENT;
-                // 0.1.55：从屏幕最上面就铺满的整屏容器不碰（只对小红书收紧，其它宿主一行不改）。
+                // 0.1.56：删掉 0.1.55 那条「小红书整屏容器不补高度」的排他判据。
                 //
-                // 上一版把判据放宽到「MATCH_PARENT 也补显式高度」，结果小红书首页那个
-                // 从 top≈0 开始、height=-1 的整页容器被写成了死高度 —— 它内部那排顶部小控件
-                // （关注 / 发现 / 附近那些）按父容器高度算位置，一下就全挤到屏幕最上面去。
-                // 那种容器本来就是铺满的，缺的那一截由它里面的列表自己补。
-                boolean fullScreenTop = xhs
-                        && lph == ViewGroup.LayoutParams.MATCH_PARENT
-                        && r.top <= insetTop + dp(v, 8f) && r.height() >= sh * 0.85f;
-                if (shortByBar && growable && !fullScreenTop && sh - r.bottom > 0) {
+                // 它没生效（getSystemWindowInsetTop 在 edge-to-edge 的宿主上常常返回 0，
+                // 而那个容器的 top 是状态栏高度，条件永远不成立），副作用却是把「铺底」
+                // 从一处该铺的地方漏掉了 —— 用户看到的就是「顶部小控件没变好，底色倒是回来了」。
+                //
+                // 现在换成「改完校验」：先照常补高度（底色这块保持 0.1.54 的状态），
+                // 补完下一帧比一次顶部锚点的位置，真被挤走了就还原高度、并把这一个容器
+                // 永久跳过。底部该铺的照铺，顶部该在原位的不会被挤走。
+                if (shortByBar && growable && !h.growTopBad.containsKey(v) && sh - r.bottom > 0) {
                     if (!h.growSaved.containsKey(v)) {
                         h.growSaved.put(v, new int[]{lph});
                     }
                     int target = Math.max(Math.max(lph, r.height()), sh - Math.max(0, r.top));
                     if (target > lph) {
+                        final View fv = v;
+                        final int origLp = lph;
+                        final java.util.ArrayList<View> anchors = collectTopAnchors(v, sh);
+                        final int[] top0 = anchorTops(anchors);
                         try {
                             ViewGroup.LayoutParams lp = v.getLayoutParams();
                             lp.height = target;
@@ -7422,6 +7489,14 @@ final class GlassDockController {
                             }
                         } catch (Throwable ignored) {
                         }
+                        if (top0 != null && top0.length > 0) {
+                            MAIN.postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                    verifyTopAnchors(h, fv, origLp, anchors, top0);
+                                }
+                            }, 140L);
+                        }
                     }
                 }
                 if (v instanceof ViewGroup) {
@@ -7431,6 +7506,96 @@ final class GlassDockController {
             }
         } catch (Throwable t) {
             Glass.warnOnce("dock-grow-content", "Dock:内容铺到屏底出错 " + t);
+        }
+    }
+
+    /**
+     * 抓「页面顶部那排控件」当锚点（0.1.56）。
+     *
+     * 只往里走到滚动容器为止：滚动容器里的东西本来就会随滚动变化，拿它当锚点等于每滚
+     * 一下就判一次「位移了」，那会把所有铺底全撤掉。最多 14 个、深度 5 层，够用又不贵。
+     */
+    private static java.util.ArrayList<View> collectTopAnchors(View v, int sh) {
+        java.util.ArrayList<View> out = new java.util.ArrayList<View>();
+        try {
+            if (!(v instanceof ViewGroup)) return out;
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            java.util.ArrayDeque<Integer> qd = new java.util.ArrayDeque<Integer>();
+            q.add(v);
+            qd.add(0);
+            int budget = 220;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                Integer d = qd.poll();
+                if (c == null || d == null) continue;
+                if (c != v) {
+                    Rect r = windowRect(c);
+                    if (r.height() > 0 && r.top >= 0 && r.top < sh * 0.30f) {
+                        out.add(c);
+                        if (out.size() >= 14) return out;
+                    }
+                }
+                if (d >= 4) continue;
+                if (c != v && scrollable(c)) continue;
+                if (!(c instanceof ViewGroup)) continue;
+                ViewGroup g = (ViewGroup) c;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    q.add(g.getChildAt(i));
+                    qd.add(d + 1);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    private static int[] anchorTops(java.util.ArrayList<View> anchors) {
+        if (anchors == null || anchors.isEmpty()) return null;
+        int[] out = new int[anchors.size()];
+        for (int i = 0; i < anchors.size(); i++) {
+            try {
+                out[i] = windowRect(anchors.get(i)).top;
+            } catch (Throwable t) {
+                out[i] = Integer.MIN_VALUE;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * 补完高度之后校验一次：顶部锚点被挤走了就把高度还原，并把这个容器拉进黑名单。
+     *
+     * 为什么必须校验而不是提前判断：哪一层改了高度会挤到顶部，纯看布局参数是看不出来的
+     * （要看它内部的约束），只有真改一次、下一帧量一次才知道。代价是一次多余的重排，
+     * 换来的是「底部该铺的照铺、顶部该在原位的绝不被挤走」。
+     */
+    private static void verifyTopAnchors(Holder h, View v, int origLp,
+                                         java.util.ArrayList<View> anchors, int[] top0) {
+        try {
+            if (h == null || v == null || anchors == null || top0 == null) return;
+            if (!h.live || !v.isAttachedToWindow()) return;
+            int tol = dp(v, 6f);
+            boolean moved = false;
+            for (int i = 0; i < anchors.size(); i++) {
+                View a = anchors.get(i);
+                if (a == null || !a.isAttachedToWindow()) continue;
+                if (top0[i] == Integer.MIN_VALUE) continue;
+                if (Math.abs(windowRect(a).top - top0[i]) > tol) {
+                    moved = true;
+                    break;
+                }
+            }
+            if (!moved) return;
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp != null) {
+                lp.height = origLp;
+                v.setLayoutParams(lp);
+            }
+            h.growSaved.remove(v);
+            h.growTopBad.put(v, Boolean.TRUE);
+            Glass.log("Dock:铺底会把顶部控件挤走，已还原高度并跳过 "
+                    + v.getClass().getSimpleName());
+        } catch (Throwable ignored) {
         }
     }
 
@@ -8468,14 +8633,18 @@ final class GlassDockController {
         try {
             Window w = act.getWindow();
             if (w == null) return;
-            // 0.1.54（用户点名「抖音只替换底栏」「拼多多按 PddLG 来」）：
-            // 这两家的窗口 / insets / 系统栏一律不碰 —— PddLG 的 README 写得很清楚
-            // 「不动窗口与页面」，抖音这边用户要的是「只替换底栏」。
-            // 以前我们对它们设导航栏颜色、改 systemUiVisibility、清 translucent 标记，
-            // 那些都是窗口级改动，宿主自己按页面算的值会被我们覆盖掉，
-            // 表现就是「有些界面不对劲」。现在这两家只在底栏那一块画玻璃。
+            // 0.1.56（用户第 3、5 条）：抖音 / 拼多多改成「只透明系统导航栏」。
+            //
+            // 0.1.54 为了「不动窗口」把这两家整段 return 了，代价就是导航栏那一条
+            // （抖音 65px、拼多多 91px）一直是窗口自己的颜色 —— 玻璃下面永远垫一块。
+            // 用户这次说得很明确：不要下沉页面，**只透明底色和系统导航栏**。
+            // 所以这里只做三件不改布局的事：导航栏色透明、清分隔线、关对比度保护；
+            // systemUiVisibility 一个位都不碰（页面重排、状态栏时有时无都出在它身上）。
             if (Hosts.DOUYIN.equals(act.getPackageName())
-                    || Hosts.PDD.equals(act.getPackageName())) return;
+                    || Hosts.PDD.equals(act.getPackageName())) {
+                applyNavBarLight(w, h);
+                return;
+            }
             if (!h.navSaved) {
                 h.navColor = w.getNavigationBarColor();
                 h.navFlags = w.getDecorView().getSystemUiVisibility();
@@ -8544,9 +8713,64 @@ final class GlassDockController {
         }
     }
 
+    /**
+     * 只把系统导航栏弄透明（0.1.56，用户第 3、5 条：抖音 / 拼多多）。
+     *
+     * 只做不改布局的三件事：导航栏色透明、分隔线透明、关掉系统对比度保护
+     * （不关的话透明导航栏上会被垫一层半透明灰）。
+     * **不碰 systemUiVisibility**：那一位一改，宿主就整套重算窗口，页面跟着抖，
+     * 用户看到的就是「一会儿透明一会儿又不透明」。
+     * 原值都记在 h 上，收起 / 拆 Dock 时照旧还原（navLight 告诉我们不用还 flag）。
+     */
+    private static void applyNavBarLight(Window w, Holder h) {
+        try {
+            h.navLight = true;
+            if (!h.navSaved) {
+                h.navColor = w.getNavigationBarColor();
+                if (Build.VERSION.SDK_INT >= 29) h.navContrast = w.isNavigationBarContrastEnforced();
+                if (!h.navWinSaved) {
+                    h.navWinFlags = w.getAttributes().flags;
+                    h.navWinSaved = true;
+                }
+                h.navSaved = true;
+            }
+            int cur = w.getNavigationBarColor();
+            if (cur != android.graphics.Color.TRANSPARENT) {
+                h.navColor = cur;
+                w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            }
+            if (Build.VERSION.SDK_INT >= 28
+                    && w.getNavigationBarDividerColor() != android.graphics.Color.TRANSPARENT) {
+                w.setNavigationBarDividerColor(android.graphics.Color.TRANSPARENT);
+            }
+            if (Build.VERSION.SDK_INT >= 29 && w.isNavigationBarContrastEnforced()) {
+                w.setNavigationBarContrastEnforced(false);
+            }
+            // 只补「让 setNavigationBarColor 生效」这一个位，外加清掉 translucent 导航栏标记。
+            // 这两个都只影响系统栏怎么画，不影响任何页面布局。
+            android.view.WindowManager.LayoutParams lp = w.getAttributes();
+            boolean dirty = false;
+            if ((lp.flags & android.view.WindowManager.LayoutParams
+                    .FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS) == 0) {
+                lp.flags |= android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS;
+                dirty = true;
+            }
+            if ((lp.flags & android.view.WindowManager.LayoutParams
+                    .FLAG_TRANSLUCENT_NAVIGATION) != 0) {
+                lp.flags &= ~android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION;
+                dirty = true;
+            }
+            if (dirty) w.setAttributes(lp);
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-nav-light", "Dock:导航栏透明（轻量）失败 " + t);
+        }
+    }
+
     private static void restoreNavBar(Activity act, Holder h) {
         if (h == null || !h.navSaved) return;
         h.navSaved = false;
+        boolean light = h.navLight;
+        h.navLight = false;
         try {
             Window w = act == null ? null : act.getWindow();
             if (w == null) return;
@@ -8561,7 +8785,7 @@ final class GlassDockController {
                 }
             }
             View decor = w.getDecorView();
-            if (decor.getSystemUiVisibility() != h.navFlags) {
+            if (!light && decor.getSystemUiVisibility() != h.navFlags) {
                 decor.setSystemUiVisibility(h.navFlags);
             }
         } catch (Throwable ignored) {
@@ -10673,6 +10897,26 @@ final class GlassDockController {
                 // 小红书 / 阿里云盘的用户没报过点不动，逻辑保持原样不动。
                 int n0 = h.tabs == null ? 0 : h.tabs.size();
                 tapRatio(h.bar, want, n0 >= 3 ? n0 : Math.max(3, tabCountOf(h)));
+                // 0.1.56（用户第 1 条：闲鱼 / 番茄切 tab 还是没反应）：只派触摸这条路
+                // 在自绘底栏上不够 —— 有的格子自己挂了 OnClickListener，有的宿主的触摸
+                // 分发要求完整的 DOWN→MOVE→UP 序列才认。这里补一次 performClick（格子
+                // 没挂监听就是空操作，不会点第二次），两条路一起走。
+                try {
+                    tab.performClick();
+                } catch (Throwable ignored) {
+                }
+            } else if (attempt == 1
+                    && (Hosts.XIANYU.equals(hostPkg) || Hosts.FANQIE.equals(hostPkg))) {
+                // 0.1.56：上面两条都试过还没切过去，就直接翻页面容器。
+                //
+                // 这两家真正装页面的是 ViewPager2（闲鱼日志里 MainNavigateTabViewPager），
+                // 底栏只是个「指示器 + 手势」的外壳：外壳的触摸没被吃掉时，页面一个都不动，
+                // 表现就是「一直固定在打开的那个界面」。直接 setCurrentItem 是最后一道、
+                // 也是最确定的一道。找不到分页容器就什么都不做（维持原样）。
+                if (!pagerJump(h, want)) {
+                    int n = h.tabs == null ? 0 : h.tabs.size();
+                    if (n >= 3) tapRatio(h.bar, want, n);
+                }
             } else if (attempt == 0 && Hosts.clickFirst(hostPkg)) {
                 // YouTube：PivotBar 的点击挂在容器上，先送假触摸会被它当成滑动手势的起点，
                 // 第一下不切页，要等 300ms 的补点才动 —— 用户感觉就是「点 tab 有延迟」。
@@ -10912,6 +11156,86 @@ final class GlassDockController {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /**
+     * 直接翻页面容器（0.1.56，用户第 1 条）。
+     *
+     * 闲鱼 / 番茄的底栏是「指示器」：它自己只画图标文字，真正装页面的是 ViewPager2。
+     * 底栏那层不接触摸的时候，我们派多少次触摸都不会切页 —— 用户看到的就是
+     * 「一直固定在打开的那个界面」。这里直接找到那个分页容器、setCurrentItem。
+     *
+     * 只在「触摸那条路试完还没切过去」时才走（attempt == 1），所以不会重复切。
+     * 找不到分页容器就返回 false，调用方维持原样的兜底，不会误切。
+     */
+    private static boolean pagerJump(Holder h, int want) {
+        try {
+            ViewGroup bar = h == null ? null : h.bar;
+            if (bar == null || h.tabs == null) return false;
+            int n = h.tabs.size();
+            if (n <= 2 || want < 0 || want >= n) return false;
+            String pkg = pkgOfView(bar);
+            // 中间那颗是「卖闲置 / 发布」：它本来就不切页，不能拿它去翻页面。
+            boolean midSlot = (n % 2 == 1)
+                    && (Hosts.XIANYU.equals(pkg) || Hosts.inlinePlus(pkg)
+                        || isPopupSlot(pkg, want));
+            if (midSlot && want == n / 2) return false;
+            int idx = want;
+            // 有占位格时，右侧那几格在分页容器里的下标要往前挪一位。
+            if (midSlot && want > n / 2) idx = want - 1;
+            View root = bar.getRootView();
+            if (!(root instanceof ViewGroup)) return false;
+            int sw = root.getWidth();
+            int sh = root.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            View best = null;
+            int bestArea = 0;
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(root);
+            int budget = 500;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                if (v == h.shield || v == bar || inside(v, bar) || inside(bar, v)) continue;
+                if (h.layer != null && v == h.layer.view()) continue;
+                if (v.getVisibility() != View.VISIBLE) continue;
+                String cn = v.getClass().getName();
+                if (cn.contains("ViewPager")) {
+                    Rect r = windowRect(v);
+                    if (r.width() >= sw * 0.7f && r.height() >= sh * 0.4f
+                            && r.height() <= sh * 1.05f) {
+                        int area = r.width() * r.height();
+                        if (area > bestArea) {
+                            bestArea = area;
+                            best = v;
+                        }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+            if (best == null) return false;
+            if (!callSetCurrentItem(best, idx)) return false;
+            Glass.log("Dock:直接翻页 " + best.getClass().getSimpleName() + " → " + idx);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean callSetCurrentItem(View pager, int idx) {
+        for (Class<?> c = pager.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Method m = c.getMethod("setCurrentItem", int.class);
+                m.setAccessible(true);
+                m.invoke(pager, idx);
+                return true;
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
     }
 
     private static void tapRatio(View bar, int index, int count) {
