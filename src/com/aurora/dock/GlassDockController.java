@@ -10665,11 +10665,12 @@ final class GlassDockController {
                 if (!tapDeepestAt(h.bar, tab)) tapCenterIn2(tab, h.bar);
                 return;
             }
-            if (attempt == 0 && Hosts.zeroBarHeight(hostPkg)) {
-                // 0.1.55（用户连报三版「闲鱼 / 番茄点 tab 没反应」）：小红书 / 闲鱼 /
-                // 番茄 / 阿里云盘这四家的底栏都是自绘的，格子那层不接点击 —— 真正处理
-                // 触摸的是底栏容器本身。所以第一下直接把 DOWN/UP 派给底栏（坐标按等分算，
-                // 不依赖格子有没有量到尺寸），分帧发。performClick / 派给格子留给下一轮补点。
+            if (attempt == 0 && (Hosts.XIANYU.equals(hostPkg) || Hosts.FANQIE.equals(hostPkg))) {
+                // 0.1.55（用户连报三版「闲鱼 / 番茄点 tab 没反应」）：这两家的底栏是自绘的
+                // （闲鱼 MainNavigateTabIndicator、番茄那一条），格子那层不接点击 ——
+                // 真正处理触摸的是底栏容器本身。所以第一下直接把 DOWN/UP 派给底栏
+                // （坐标按等分算，不依赖格子有没有量到尺寸），并且分帧发。
+                // 小红书 / 阿里云盘的用户没报过点不动，逻辑保持原样不动。
                 int n0 = h.tabs == null ? 0 : h.tabs.size();
                 tapRatio(h.bar, want, n0 >= 3 ? n0 : Math.max(3, tabCountOf(h)));
             } else if (attempt == 0 && Hosts.clickFirst(hostPkg)) {
@@ -10708,7 +10709,9 @@ final class GlassDockController {
                 // （cur = -1）。以前这里直接 return，于是「第一下没点中」之后再没有任何补救 ——
                 // 用户怎么点都是没反应。这两家继续补，最多补到第二轮。
                 if (cur == want) return;
-                if (cur < 0 && !Hosts.zeroBarHeight(pkgOfView(h.bar))) return;
+                boolean selfDrawn = Hosts.XIANYU.equals(pkgOfView(h.bar))
+                        || Hosts.FANQIE.equals(pkgOfView(h.bar));
+                if (cur < 0 && !selfDrawn) return;
                 tapTabRobust(h, tab, want, attempt + 1);
             }
         }, attempt == 0 ? 300L : 420L);
