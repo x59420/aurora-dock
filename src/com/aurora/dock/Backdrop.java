@@ -817,7 +817,10 @@ public final class Backdrop {
             }
             if (autoShift == 0) {
                 if (autoShiftDone) return;
-                if (++flatFrames < 10) return;
+                // 0.1.54：10 帧（≈0.3s）太久。底栏那一条是宿主自己的纯色带时，
+                // 这 0.3 秒里玻璃就是一块死色 —— 用户报的「底色还是没去掉」有一半是它。
+                // 4 帧就够确认「这不是画面细节，是一条纯色」，立刻上移取景。
+                if (++flatFrames < 4) return;
                 autoShiftStep = 1;
                 autoShift = Math.max(8, region.height()) * autoShiftStep;
                 flatFrames = 0;
@@ -827,7 +830,7 @@ public final class Backdrop {
                 // 还是纯色：再往上挪一级。淘宝购物车这种页面，底部那一块白得挺高，
                 // 只挪一个胶囊高度还在白区里（用户说的「购物车 tab 还是采不到背景」）。
                 // 最多挪三级，再多就要采到顶栏 / 状态栏了。
-                if (autoShiftStep < 3 && region.top - autoShift > 0) {
+                if (autoShiftStep < 4 && region.top - autoShift > 0) {
                     autoShiftStep++;
                     autoShift = Math.max(8, region.height()) * autoShiftStep;
                     shiftedFrames = 0;

@@ -185,6 +185,14 @@ class IsoOverlay private constructor(
      *   >=0 = 就在 tabs 的这一格里画（贴吧这种 + 在中间一排里的）
      */
     private var plusInline = mutableIntStateOf(-1)
+    /**
+     * 中间那一格固定画「圆角方块 + 加号」，不管取没取到图标（小红书）。
+     *
+     * 用户 0.1.54 点名：「小红书 dock 中间的按钮怎么变成这么个玩意了，改为原生的
+     * 圆角方块图，中间有个 +」。小红书原生那颗就是一块红色圆角方块 + 白色加号；
+     * 以前这一格抓到图标时会画成「圆形 + 图标」（闲鱼那种），小红书就会变成个怪圆点。
+     */
+    private var plusSquare = mutableStateOf(false)
     /** 每格的角标数（0 = 不画）。抖音「消息」那种未读角标。 */
     private var badges = mutableStateOf<List<Int>>(emptyList())
     /** 扇形模式（只在抖音上开）：平时一颗球，点开五个沿弧线散开。 */
@@ -273,6 +281,7 @@ class IsoOverlay private constructor(
                     plusTint = plusTint.intValue,
                     plusInline = plusInline.intValue,
                     plusCamera = plusCamera.value,
+                    plusSquare = plusSquare.value,
                     badges = badges.value,
                     onTabClick = { index -> onTabClick.accept(index) },
                     onPlusClick = { onPlusClick.run() },
@@ -357,6 +366,12 @@ class IsoOverlay private constructor(
     fun setPlusCamera(on: Boolean) {
         if (disposed) return
         if (plusCamera.value != on) plusCamera.value = on
+    }
+
+    /** 中间那一格固定画「圆角方块 + ＋」（小红书）。 */
+    fun setPlusSquare(on: Boolean) {
+        if (disposed) return
+        if (plusSquare.value != on) plusSquare.value = on
     }
 
     /** 每格的角标数，长度和 tabs 对齐；0 / 不足长度的一律不画。 */
@@ -571,6 +586,7 @@ private fun GlassSurface(
     plusTint: Int = 0,
     plusInline: Int = -1,
     plusCamera: Boolean = false,
+    plusSquare: Boolean = false,
     badges: List<Int> = emptyList(),
     hostPainter: Consumer<android.graphics.Canvas>?,
     onTabClick: (Int) -> Unit,
@@ -793,7 +809,9 @@ private fun GlassSurface(
                                 // 原生就是一颗黄色圆按钮 + 白色图标 —— 不是加号。
                                 // 所以这一格有图标时画成圆形 + 图标，没有图标（小红书）才画圆角块 + ＋。
                                 val inlineIcon = icons.getOrNull(index)
-                                val inlineHasIcon = inlineIcon != null
+                                // plusSquare = 这一家的中间格固定是「圆角方块 + ＋」，
+                                // 哪怕从宿主那儿抓到了图标也不用（小红书那颗怪圆的根因）。
+                                val inlineHasIcon = inlineIcon != null && !plusSquare
                                 Box(
                                     modifier = Modifier
                                         .size(26.dp)

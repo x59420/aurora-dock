@@ -133,6 +133,15 @@ final class SelfMask {
             if (GIVE_UP.containsKey(v)) return;
         }
         try {
+            // 0.1.54：已经干净就一个字节都别动。
+            //
+            // setBackground(null) 是**无条件**的 setter：drawable 本来就是 null 时它照样
+            // 走到 updateDrawable → invalidate(true) → requestLayout()。这条函数在轮询里
+            // 每 200ms 对底栏 / 外层 / 同框兄弟各调一次，等于一直把宿主这一支标脏重绘 ——
+            // 拼多多「点我领券」那种整页闪、别家底栏偶尔颤一下，有很大一部分是这一条自己
+            // 造成的（宿主每次重排都会把底栏一起重新画一遍）。
+            // 现在先看有没有东西可摘，没有就直接返回，宿主那边一帧都不会被打断。
+            if (v.getBackground() == null && v.getForeground() == null) return;
             synchronized (ORIGINAL_BG) {
                 if (!ORIGINAL_BG.containsKey(v)) {
                     ORIGINAL_BG.put(v, v.getBackground());

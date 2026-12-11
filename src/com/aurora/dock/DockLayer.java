@@ -58,6 +58,13 @@ interface DockLayer {
     default void setPlusCamera(boolean on) {
     }
 
+    /**
+     * 中间那一格固定画「圆角方块 + ＋」（小红书，0.1.54）。
+     * 默认什么都不做 —— 兜底渲染器本来就只画方块 + ＋。
+     */
+    default void setPlusSquare(boolean on) {
+    }
+
     boolean isBroken();
 
     boolean hasDrawn();

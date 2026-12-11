@@ -73,6 +73,7 @@ final class IsoDock implements DockLayer {
     private final Method setPlusMethod;
     private final Method setBadgesMethod;
     private final Method setPlusCameraMethod;
+    private final Method setPlusSquareMethod;
     private final Method setAppearanceMethod;
     private final Method isBrokenMethod;
     private final Method hasDrawnMethod;
@@ -97,6 +98,12 @@ final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setPlusCameraMethod = cam;
+        Method sq = null;
+        try {
+            sq = iso.getMethod("setPlusSquare", boolean.class);
+        } catch (Throwable ignored) {
+        }
+        this.setPlusSquareMethod = sq;
         this.setAppearanceMethod = iso.getMethod("setAppearance", int.class, boolean.class, int.class);
         this.isBrokenMethod = iso.getMethod("isBroken");
         this.hasDrawnMethod = iso.getMethod("hasDrawn");
@@ -326,6 +333,12 @@ final class IsoDock implements DockLayer {
     public void setPlusCamera(boolean on) {
         if (setPlusCameraMethod == null) return;
         invoke(setPlusCameraMethod, "setPlusCamera", on);
+    }
+
+    @Override
+    public void setPlusSquare(boolean on) {
+        if (setPlusSquareMethod == null) return;
+        invoke(setPlusSquareMethod, "setPlusSquare", on);
     }
 
     @Override

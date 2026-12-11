@@ -135,6 +135,12 @@ final class Hosts {
      * 「点我领券一直闪」。这家真正的二级页都是新的 Activity，交给 onPageStarted 就够。
      */
     static boolean coversBarHides(String pkg) {
+        // 0.1.54（用户点名「抖音还有好多界面都不对劲，重来，只替换底栏」）：
+        // 抖音退出这条判据。它的内容（视频流、详情、直播）本来就铺满全屏、压在底栏那一带，
+        // 五个采样点几乎每一页都能摸到「一整页」，判据于是随页面来回成立 / 失效 ——
+        // 用户看到的就是「好多界面 Dock 位置和显隐都不对」。
+        // 现在这一家只看原生底栏自己：底栏在就显示、底栏不在就收（外加换 Activity）。
+        if (DOUYIN.equals(pkg)) return false;
         return !PDD.equals(pkg);
     }
 

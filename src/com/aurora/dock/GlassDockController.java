@@ -2277,7 +2277,12 @@ final class GlassDockController {
         // 每一轮里串着十来趟全树遍历（每趟预算 900 节点）—— 页面树一大就是几百毫秒的主线程活，
         // 点 tab 当然卡。现在整条降成 600ms，并且把里面最贵的那几趟再单独降到 1.8 秒一轮
         // （见 maskBandLayers 里的 bandSweeps 分频）。
-        if (!h.virtual && h.tick % 3 == 0) maskBandLayers(h);
+        // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
+        // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
+        // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
+        if (!h.virtual && h.tick % 3 == 0 && !Hosts.DOUYIN.equals(act.getPackageName())) {
+            maskBandLayers(h);
+        }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
         // 每一轮都压一遍。宿主每帧都在重写自己的背景，隔轮跑就正好隔一帧漏出来 ——
         // 用户看到的「闪一下又没了」就是这么来的。
@@ -7338,14 +7343,26 @@ final class GlassDockController {
                     continue;
                 }
                 // 「短了一截」：要么正好等于 屏高-底栏高，要么明显短于屏底但还占了大半屏。
+                //
+                // 0.1.54（用户第 6 条：小红书 / 闲鱼 / 番茄 / 阿里云盘底色还是没去掉）：
+                // 判据放宽两处 ——
+                //   · 以前要求「差的正好是一个底栏高度」。可这四家的内容容器常常被宿主写成
+                //     「屏高 - 底栏 - 系统导航栏」，差的是底栏 + 那一条；差一点点就整条不成立，
+                //     于是这一版一次都没铺过（看起来就是「说修了但没变」）。
+                //     现在只要「底边落在屏幕下方四分之一里、还没到屏底」就算；
+                //   · height 写成 MATCH_PARENT(-1) 的容器以前整条跳过（lph > 0 不成立），
+                //     现在照样按「屏高 - 自身 top」补一个显式高度。
                 boolean shortByBar = Math.abs(r.height() - wantH) <= tol
-                        || (r.height() >= sh * 0.6f && sh - r.bottom >= bh - tol && r.bottom > sh / 2);
+                        || (r.height() >= sh * 0.55f && r.bottom > sh / 2
+                            && sh - r.bottom >= 0 && sh - r.bottom <= bh + tol * 2);
                 int lph = v.getLayoutParams().height;
-                if (shortByBar && lph > 0 && lph < sh) {
+                boolean growable = lph > 0 ? lph < sh
+                        : lph == ViewGroup.LayoutParams.MATCH_PARENT;
+                if (shortByBar && growable && sh - r.bottom > 0) {
                     if (!h.growSaved.containsKey(v)) {
                         h.growSaved.put(v, new int[]{lph});
                     }
-                    int target = Math.max(lph, sh - Math.max(0, r.top));
+                    int target = Math.max(Math.max(lph, r.height()), sh - Math.max(0, r.top));
                     if (target > lph) {
                         try {
                             ViewGroup.LayoutParams lp = v.getLayoutParams();
@@ -7407,10 +7424,18 @@ final class GlassDockController {
             lp.height = want;
             bar.setLayoutParams(lp);
             unzeroBarParent(h);
-            // 0.1.52（用户报「闲鱼 / 番茄点 tab 没反应」）：光把 lp.height 写回去不够 ——
-            // 宿主这一层已经被我们归零好几秒了，它不一定马上重排，格子的宽高还是 0。
-            // 我们按「格子现在的中心点」派发触摸，格子没尺寸就等于点在视图外面。
-            // 这里显式把这一条和它的父容器标脏，等下一帧量出真尺寸再派发。
+            // 0.1.54（用户继续报「闲鱼 / 番茄切 tab 还是没反应」）：不再等宿主下一帧。
+            //
+            // 这一条底栏（和它的父容器）被我们归零已经好几秒了，`setLayoutParams` 只是把
+            // 新高度写进去、标脏一次；宿主什么时候重排是它自己的事（有的页面根本不重排，
+            // 有的要等动画结束）。等不到就是格子宽高仍然是 0 —— 我们按格子中心点派发触摸，
+            // 点在视图外面，一下都进不去。0.1.52 的「等 4×70ms 再 performClick 兜底」在
+            // 这几家上照样点不动，就是因为它量的时候还是 0。
+            //
+            // 现在直接同步量一次、同步 layout 一次：格子在**这一瞬间**就有真实坐标了，
+            // 派发立刻能命中。宿主的下一帧重排会把我们这次的尺寸覆盖成一样的值，
+            // 不会打架（我们是按它自己的原始高度还原的）。
+            forceLayoutBar(h, want);
             try {
                 bar.requestLayout();
                 ViewParent bp = bar.getParent();
@@ -7423,6 +7448,46 @@ final class GlassDockController {
             return true;
         } catch (Throwable t) {
             return false;
+        }
+    }
+
+    /**
+     * 同步把底栏量一遍、摆一遍（0.1.54）。
+     *
+     * `measure` + `layout` 是同步的：调用返回之后每个格子就已经有真实宽高了，
+     * 不依赖宿主下一帧、也不依赖父容器愿不愿意重排。这就是「点了没反应」的正解 ——
+     * 触摸派发要的是坐标，坐标来自 layout，而 layout 我们可以自己触发。
+     */
+    private static void forceLayoutBar(Holder h, int wantH) {
+        try {
+            ViewGroup bar = h == null ? null : h.bar;
+            if (bar == null || wantH <= 0) return;
+            int w = bar.getWidth();
+            if (w <= 0) {
+                // 归零之后自身宽也常常是 0：用窗口宽（底栏本来就是整宽）。
+                View root = bar.getRootView();
+                w = root == null ? 0 : root.getWidth();
+            }
+            if (w <= 0) return;
+            int exactW = View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY);
+            int exactH = View.MeasureSpec.makeMeasureSpec(wantH, View.MeasureSpec.EXACTLY);
+            bar.measure(exactW, exactH);
+            int left = bar.getLeft();
+            int top = bar.getTop();
+            if (top <= 0 && bar.getHeight() == 0) {
+                // 被归零之后 top 常常也是 0：按归零前记下的底边（没有就按屏底）贴回去。
+                int bottom = h.barZeroBottom > 0 ? h.barZeroBottom : 0;
+                if (bottom <= 0) {
+                    View root = bar.getRootView();
+                    bottom = root == null ? 0 : root.getHeight();
+                }
+                top = Math.max(0, bottom - wantH);
+            }
+            bar.layout(left, top, left + w, top + wantH);
+            if (h.tick % 20 == 0) {
+                Glass.log("Dock:点前已同步摆好底栏 " + w + "x" + wantH + "@" + top);
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -8294,6 +8359,14 @@ final class GlassDockController {
         try {
             Window w = act.getWindow();
             if (w == null) return;
+            // 0.1.54（用户点名「抖音只替换底栏」「拼多多按 PddLG 来」）：
+            // 这两家的窗口 / insets / 系统栏一律不碰 —— PddLG 的 README 写得很清楚
+            // 「不动窗口与页面」，抖音这边用户要的是「只替换底栏」。
+            // 以前我们对它们设导航栏颜色、改 systemUiVisibility、清 translucent 标记，
+            // 那些都是窗口级改动，宿主自己按页面算的值会被我们覆盖掉，
+            // 表现就是「有些界面不对劲」。现在这两家只在底栏那一块画玻璃。
+            if (Hosts.DOUYIN.equals(act.getPackageName())
+                    || Hosts.PDD.equals(act.getPackageName())) return;
             if (!h.navSaved) {
                 h.navColor = w.getNavigationBarColor();
                 h.navFlags = w.getDecorView().getSystemUiVisibility();
@@ -8320,10 +8393,11 @@ final class GlassDockController {
             }
             View decor = w.getDecorView();
             int f = decor.getSystemUiVisibility();
-            // 0.1.52（用户报「百度贴吧偶尔会隐藏状态栏」）：贴吧这个宿主的系统栏 flag
-            // 由它自己按页面管，我们一改它就整套重算 —— 表现就是状态栏时有时无。
-            // 这一家只做「导航栏颜色透明」，flag 一个都不碰。
-            if (Hosts.TIEBA.equals(act.getPackageName())) return;
+            // 0.1.52 曾经为了「贴吧偶尔隐藏状态栏」这一家整段跳过 flag —— 结果导航栏
+            // 颜色虽然是透明，但窗口没有「把系统栏画在内容下面」（LAYOUT_HIDE_NAVIGATION），
+            // 系统仍然按窗口底色填那一条，看着就是**导航栏没透**（用户这次报的第 3 条）。
+            // 现在恢复：只 OR 上这两个位，其它位一个都不清 —— 状态栏相关的 flag 原样保留，
+            // 所以不会再出现「状态栏时有时无」。
             int want = f | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                     | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
             if (want != f) {
@@ -9265,7 +9339,12 @@ final class GlassDockController {
             }
             // 贴吧的＋是排在中间那一格里的实心块：同样按固定结构认，
             // 不管它的无障碍描述写的是什么。
-            if (real && Hosts.inlinePlus(pkg) && count >= 5 && (count & 1) == 1 && mid < 0) {
+            //
+            // 0.1.54（用户点名小红书）：不再要求 real。小红书底栏偶尔读不出格子名
+            // （分页容器换了实例那一瞬），real=false 时这一整段被跳过 —— 中间那格就没画成
+            // 圆角方块，变成了空白 / 抓到什么画什么。这一家的底栏结构是死的（五格、正中间
+            // 就是发布键），不靠读也认得出来。
+            if (Hosts.inlinePlus(pkg) && count >= 5 && (count & 1) == 1 && mid < 0) {
                 mid = count / 2;
                 // 0.1.52：闲鱼中间那格是「卖闲置」，它有自己的图标和文字 ——
                 // 不能像小红书那样把名字改成「＋」，否则用户看到的是「卖变成了加号」。
@@ -9533,6 +9612,8 @@ final class GlassDockController {
             // 抖音：右边那颗独立按钮画成纯相机图标、不带文字（用户点名）。
             // 快手没提，保持加号。
             iso.setPlusCamera(Hosts.DOUYIN.equals(pkg));
+            // 小红书：中间那颗固定「圆角方块 + ＋」，不跟抓到的图标走（0.1.54）。
+            iso.setPlusSquare(Hosts.XHS.equals(pkg));
             if (split) {
                 iso.setPlus(plusColor, -1);
             } else if (fanHost && mid >= 0) {
@@ -10442,14 +10523,16 @@ final class GlassDockController {
         if (h.barZeroed) {
             final boolean ok = unzeroForTap(h);
             if (ok) {
-                // 0.1.52：不再「等 90ms 就当布局好了」。改成轮询格子的真实尺寸，
-                // 一量到就派发，最多等 4 次（≈350ms）；一直量不到就直接 performClick 兜底。
+                // 0.1.54：布局已经在 unzeroForTap 里同步摆好了，这里只等一个短帧
+                // （16ms）让宿主的触摸分发线程处于正常状态，再派发那一下。
+                // 以前是 100ms + 最多 4×70ms 轮询，用户按下去要等半秒才有反应；
+                // 更糟的是那几家根本不重排，轮询到底还是 0 尺寸，直接点空。
                 MAIN.postDelayed(new Runnable() {
                     @Override
                     public void run() {
                         tapAfterLayout(h, tab, want, attempt, 0);
                     }
-                }, 100L);
+                }, 16L);
                 MAIN.postDelayed(new Runnable() {
                     @Override
                     public void run() {
