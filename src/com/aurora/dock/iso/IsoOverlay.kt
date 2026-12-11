@@ -789,20 +789,38 @@ private fun GlassSurface(
                             // （宿主原生的选中版；QQ / 小红书 是我们按原生画的那套）。
                             // 中间那颗＋：它就是这一格的内容（不是浮在玻璃上的一层）。
                             if (index == plusInline && plusTint != 0) {
+                                // 0.1.52（用户点名闲鱼）：「卖闲置」那一格自带图标，
+                                // 原生就是一颗黄色圆按钮 + 白色图标 —— 不是加号。
+                                // 所以这一格有图标时画成圆形 + 图标，没有图标（小红书）才画圆角块 + ＋。
+                                val inlineIcon = icons.getOrNull(index)
+                                val inlineHasIcon = inlineIcon != null
                                 Box(
                                     modifier = Modifier
                                         .size(26.dp)
                                         .clip(
-                                            androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                                            if (inlineHasIcon) {
+                                                androidx.compose.foundation.shape.CircleShape
+                                            } else {
+                                                androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                                            }
                                         )
                                         .background(Color(plusTint)),
                                     contentAlignment = Alignment.Center
                                 ) {
+                                    if (inlineHasIcon) {
+                                        androidx.compose.foundation.Image(
+                                            bitmap = inlineIcon!!,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                            filterQuality = FilterQuality.High,
+                                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White)
+                                        )
+                                    }
                                     // 以前这里是一个 Text("+")：字形的加号基线不居中，
                                     // 摆在 26dp 方格里肉眼就是偏下偏左（用户连报了两轮）。
                                     // 现在直接画两根圆头短棒 —— 十字中心就是方格正中心，
                                     // 跟字体、字号、行高都没关系。
-                                    Canvas(modifier = Modifier.size(26.dp)) {
+                                    else Canvas(modifier = Modifier.size(26.dp)) {
                                         val arm = size.minDimension * 0.52f
                                         val thick = size.minDimension * 0.105f
                                         val cx = size.width / 2f
@@ -858,7 +876,11 @@ private fun GlassSurface(
                             }
                             // 关掉文字标签时不再塞一个空 Text —— 空 Text 照样占 14sp 的行高，
                             // 图标会被顶在上面。没有这个兄弟节点，Column 自然把图标居中。
-                            if (label.isNotEmpty() && index != plusInline) {
+                            // 0.1.52：带图标的 inline 格（闲鱼「卖闲置」）文字照常显示，
+                            // 只有小红书那种纯＋的格子不显示文字。
+                            if (label.isNotEmpty()
+                                && (index != plusInline || icons.getOrNull(index) != null)
+                            ) {
                                 Text(
                                     text = label,
                                     fontSize = 11.sp,
@@ -956,11 +978,18 @@ private fun GlassSurface(
                                     )
                                 },
                                 onDrawSurface = {
-                                    drawRect(tint.copy(alpha = (if (dark) 0.26f else 0.20f) * plusScale))
+                                    // 0.1.52（用户点名）：「背景颜色也和左边一样透明」。
+                                    // 以前这里写的是 0.26 / 0.20，而左边胶囊是 0.22 / 0.14 ——
+                                    // 右边那颗看着比胶囊实一截。现在两边同一组数（见
+                                    // ksu/FloatingBottomBar.kt 的 containerColor）。
+                                    drawRect(tint.copy(alpha = (if (dark) 0.22f else 0.14f) * plusScale))
                                 }
                             )
                         } else {
-                            Modifier.background(tint.copy(alpha = if (dark) 0.34f else 0.26f), plusShape)
+                            Modifier.background(
+                                tint.copy(alpha = if (dark) 0.28f else 0.20f),
+                                plusShape
+                            )
                         }
                     )
                     .clickable(onClick = onPlusClick),

@@ -1,7 +1,49 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.1.51（versionCode 51）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.1.52（versionCode 52）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 本轮（0.1.52）改了什么
+
+用户 6 条 + 一份日志（`aurora-log-1211-2159`）。
+
+### 0. 日志先说结论
+- 抖音 130 条心跳全是「显示=1 原因=底栏没有尺寸」，同时伴随「1280x2 的纯色 View 被摘掉」——
+  那一条 2px 全宽层就是用户说的「很长的细线」来源；
+- 闲鱼 / 番茄的底栏是「高度归零」状态（日志里 `原生底栏已从布局里拿掉（高度归零 163px）`），
+  点击转发按格子中心派发，高度 0 → 点在视图外，这就是「点 tab 没反应」；
+- 拼多多在「内容铺到底栏下面（负底边距 276px）」—— PddLG 明确不做这件事；
+- 四家日志里都有 `底栏祖先带底色 DecorView 1280x2772`，说明底栏归零后内容容器没跟着变长。
+
+### 1. 拼多多 —— 完整按 PddLG（第 1 条）
+`Hosts.noContentPull` 加入 PDD（不让位、不 bleed）；`stickyDisplay` 取消；
+`ignoresBarVisibility` 取消（不再忽略底栏可见性）；`hidesInVideo` / `videoTabIndex` 去掉 PDD；
+新增 `clearBarHairlines()` 专摘底栏内部 1~8px 的全宽细线。
+
+### 2. 闲鱼点 tab / 番茄点 tab（第 2、4 条）
+`unzeroForTap` 加 requestLayout；新增 `tapAfterLayout()`：按真实尺寸派发，
+70ms 一次最多 4 次，量不到退 `performClick`。rezero 延时 900 → 1500ms。
+
+### 3. 闲鱼中间「卖」固定黄（第 2 条）
+`inlinePlus` 加 XIANYU；控制器不再改它的名字；渲染层 inline 格有图标时画「圆形色块 + 白色图标」。
+
+### 4. 四家底色（第 3 条）
+新增 `growContentToBottom()`：把「屏高 − 底栏高」的固定高度容器补到屏底，
+`restoreZeroBar` 里按原值还原；重压间隔 2000 → 800ms。
+
+### 5. 抖音（第 5 条）
+退出 `bandHardClear` / `forceBandClear` / `swapsInContent` / `backMeansPushed` / `sheetsHide`；
+`purgeBandCompanions` 对抖音不跑；`noContentPull` 分支不再 bleedContent；
+plus 尺寸 `pill * 0.86` → `pill`；渲染层 plus 表面色与胶囊统一（0.22 / 0.14）。
+
+### 6. 贴吧状态栏（第 6 条）
+`applyNavBar` 对 TIEBA 不改 systemUiVisibility；`maskBgOnly` 最底层加「顶部 12% 不碰」保护。
+
+### 没动的
+玻璃参数、微信 / QQ、其余宿主识别与显隐、作用域。
+
+### 已知未验证
+本地 assembleRelease 通过（Gradle 9.7.1 / JDK 21 / SDK 37），产物待核验；真机表现仍需确认。
 
 ## 本轮（0.1.51）改了什么
 

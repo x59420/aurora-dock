@@ -147,14 +147,16 @@ final class Hosts {
      * 那条判据就够（进商品详情是新的 Activity），底栏可见性不用管。
      */
     static boolean ignoresBarVisibility(String pkg) {
-        // 拼多多切 tab 时会把 PddTabView 整个 setVisibility 一下，底栏其实还在原位。
+        // 0.1.52（用户点名）：拼多多也交还给原生。
         //
-        // 0.1.36：YouTube 从这里摘出去了。用户报「YouTube 很多界面 Dock 没按原生显隐」——
-        // 根因就是这条：PivotBar 在很多页面（播放页 / 频道页 / 搜索）是真的被 GONE 掉的，
-        // 我们一直当它「只是转场闪一下」，于是 Dock 硬留在那里。
-        // 转场那一两帧的抖动交给 hostShowsDock 里的连续 4 轮（≈800ms）去抖，
-        // 真的收起来了照样收 —— 和原生保持一致。
-        return PDD.equals(pkg);
+        // 用户的原话是「一直闪的那个界面的逻辑全部按它的来（PddLG），它等于是完全
+        // 交给官方自己来控制」。PddLG 的 README 里写得很清楚：它只做布局手术 +
+        // 清底栏背景，**不动窗口、不动页面、不做任何页面级判据** —— 显隐就是
+        // 底栏自己什么时候在、什么时候不在。
+        //
+        // 以前这一家被单独排除掉（忽略底栏可见性），等于我们自己替它决定显隐，
+        // 所以「多多视频」这类页面只能靠猜视频格。现在不猜了。
+        return false;
     }
 
     /**
@@ -167,7 +169,8 @@ final class Hosts {
      * 顶部一定有返回键；YouTube 频道页还有「订阅」，抖音 / 快手的个人主页有「作品」。
      */
     static boolean backMeansPushed(String pkg) {
-        return YT.equals(pkg) || DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
+        // 0.1.52：抖音退出（同上，只认原生底栏）。
+        return YT.equals(pkg) || KUAISHOU.equals(pkg);
     }
 
     /**
@@ -177,8 +180,8 @@ final class Hosts {
      * 就一直不收 —— 它们的面板和 IG 一样是从下面升上来的整宽面板。
      */
     static boolean sheetsHide(String pkg) {
-        return IG.equals(pkg) || YT.equals(pkg)
-                || DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
+        // 0.1.52：抖音退出（同上）。
+        return IG.equals(pkg) || YT.equals(pkg) || KUAISHOU.equals(pkg);
     }
 
     /**
@@ -221,8 +224,10 @@ final class Hosts {
      */
     static boolean bandHardClear(String pkg) {
         if (pkg == null) return false;
+        // 0.1.52（用户点名）：抖音从这里退出 —— 用户要「只替换 dock，其它逻辑全部交官方」，
+        // 那就连底栏这一带的强行清扫也不做，只摘底栏自己的背景。
         return XHS.equals(pkg) || XIANYU.equals(pkg) || FANQIE.equals(pkg)
-                || ALIYUN.equals(pkg) || KUAISHOU.equals(pkg) || DOUYIN.equals(pkg);
+                || ALIYUN.equals(pkg) || KUAISHOU.equals(pkg);
     }
 
     /**
@@ -241,7 +246,9 @@ final class Hosts {
         //    只有普通清扫，宿主一刷回来就留着。
         // 现在凡是走通用识别、又要底栏透明的宿主，一律走强行清扫那一条路。
         if (pkg == null) return false;
-        if (WX.equals(pkg) || QQ.equals(pkg) || YT.equals(pkg)) return false;
+        // 0.1.52（用户点名抖音）：「只替换 dock，其它所有逻辑全部交给官方控制」。
+        // 抖音不再做底栏那一带的强行清扫 —— 只摘底栏自己的背景。
+        if (WX.equals(pkg) || QQ.equals(pkg) || YT.equals(pkg) || DOUYIN.equals(pkg)) return false;
         return true;
     }
 
@@ -254,8 +261,8 @@ final class Hosts {
      * 和「刚点过玻璃格子」的那一下，所以换 tab 不会被误收。
      */
     static boolean swapsInContent(String pkg) {
-        return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg)
-                || YT.equals(pkg) || IG.equals(pkg);
+        // 0.1.52（用户点名）：抖音退出所有“自己猜页面”的判据，显隐只跟原生底栏。
+        return KUAISHOU.equals(pkg) || YT.equals(pkg) || IG.equals(pkg);
     }
 
     /**
@@ -307,7 +314,11 @@ final class Hosts {
         //
         // 贴吧 0.1.48 从这里拿掉了：它的＋现在跟抖音一样拆到右边当独立一颗（见 splitPlus），
         // 中间那一格不再是＋，所以不需要「在格子里画实色块」这条。
-        return XHS.equals(pkg);
+        //
+        // 0.1.52（用户点名闲鱼）：中间那一格「卖闲置」原生就是一颗黄色圆按钮，
+        // 用户要「dock 中间的『卖』图标默认为黄色」。渲染层现在会按「这一格自带图标」
+        // 画成黄底 + 白色图标（不是加号），所以这一家只需要进这张表。
+        return XHS.equals(pkg) || XIANYU.equals(pkg);
     }
 
     /**
@@ -342,7 +353,9 @@ final class Hosts {
     static boolean hidesInVideo(String pkg) {
         // 0.1.42：淘宝也走这条。用户报「点视频 tab 后 Dock 还挂着，得开始翻视频才收」——
         // 两家的视频页都是「底栏不动、上面那一格换成视频流」，按选中的格子判最直接。
-        return PDD.equals(pkg) || TAOBAO.equals(pkg);
+        // 0.1.52（用户点名）：拼多多从这里拿出去 —— 它现在整条显隐都交给原生底栏，
+        // 不再按「视频格」自己猜（见 PddLG：它完全不判页面）。淘宝保持原样。
+        return TAOBAO.equals(pkg);
     }
 
     /**
@@ -355,7 +368,7 @@ final class Hosts {
     static int videoTabIndex(String pkg) {
         // 淘宝：首页 / 视频 / 消息 / 购物车 / 我的；拼多多：首页 / 多多视频 / 聊天 / 领券 / 个人中心。
         // 两家都在第 2 格（下标 1）。
-        if (PDD.equals(pkg) || TAOBAO.equals(pkg)) return 1;
+        if (TAOBAO.equals(pkg)) return 1;
         return -1;
     }
 
@@ -493,17 +506,21 @@ final class Hosts {
         // 视频画面就被拽长了。现在这一家只做透明、玻璃背后用窗口实时画面，
         // 画面本身一个像素都不动。
         //
-        // 0.1.48：拼多多从这条里拿出去。
+        // 0.1.52（用户点名）：拼多多回来，而且是“整条路彻底不动”。
         //
-        // 它不让位，底栏那一块就没有内容垫在下面 ——「聊天 / 个人中心」两个 tab
-        // 底下又露回宿主底色（用户这版点名的「底色又出现了」）。闪的源头是
-        // bleedContent 每轮改列表 padding，这条改成按时间节流 + 只做一次，
-        // 让位本身不再碰布局，两个毛病一起收。
-        return DOUYIN.equals(pkg);
+        // 用户的原话：「一直闪的那个界面的逻辑全部按它的来（PddLG）……它等于是完全
+        // 交给官方自己来控制」。PddLG 的做法是：底栏搬进自己的容器、清掉背景，
+        // **不动窗口、不动页面**（README 里写着“拼多多自己管理 insets，页面已铺满并
+        // 自带底部预留”）。我们以前给内容套负底边距（日志里那条
+        // 「内容铺到底栏下面（负底边距 276px）」），每套一次它就要重排一次 ——
+        // 看起来就是那一页一直在闪。现在拼多多和抖音一样：布局一个像素都不动。
+        return DOUYIN.equals(pkg) || PDD.equals(pkg);
     }
 
     static boolean stickyDisplay(String pkg) {
-        return PDD.equals(pkg);
+        // 0.1.52：拼多多的“显示优先”撤掉。显示优先等于我们自己替它决定显隐，
+        // 而用户要的是「完全交给官方控制」。现在它和别家一样走原生底栏那条路。
+        return false;
     }
 
     /**
