@@ -7962,7 +7962,7 @@ final class GlassDockController {
             h.growSaved.remove(v);
             int[] rec = h.growTopBad.get(v);
             int n = rec == null ? 1 : rec[0] + 1;
-            h.growTopBad.put(v, new int[]{n, android.os.SystemClock.uptimeMillis()});
+            h.growTopBad.put(v, new int[]{n, (int) android.os.SystemClock.uptimeMillis()});
             Glass.log("Dock:铺底会把顶部控件挤走，已还原高度（第 " + n + " 次）"
                     + v.getClass().getSimpleName());
         } catch (Throwable ignored) {
