@@ -2197,10 +2197,13 @@ final class GlassDockController {
                     now, now, android.view.MotionEvent.ACTION_DOWN, lx, ly, 0);
             android.view.MotionEvent up = android.view.MotionEvent.obtain(
                     now, now + 40, android.view.MotionEvent.ACTION_UP, lx, ly, 0);
-            target.dispatchTouchEvent(down);
-            target.dispatchTouchEvent(up);
-            down.recycle();
-            up.recycle();
+            try {
+                target.dispatchTouchEvent(down);
+                target.dispatchTouchEvent(up);
+            } finally {
+                down.recycle();
+                up.recycle();
+            }
         } catch (Throwable t) {
             Glass.warnOnce("dock-tap-virtual", "Dock:虚拟底栏点击转发失败 " + t);
         }
@@ -4043,8 +4046,22 @@ final class GlassDockController {
         }
     }
 
+    /** 量位置用的临时数组：一秒要建十几次，留一份反复用就够了。 */
+    private static final ThreadLocal<int[]> LOC_A = new ThreadLocal<int[]>() {
+        @Override
+        protected int[] initialValue() {
+            return new int[2];
+        }
+    };
+    private static final ThreadLocal<int[]> LOC_B = new ThreadLocal<int[]>() {
+        @Override
+        protected int[] initialValue() {
+            return new int[2];
+        }
+    };
+
     private static Rect windowRect(View v) {
-        int[] loc = new int[2];
+        int[] loc = LOC_A.get();
         try {
             v.getLocationInWindow(loc);
         } catch (Throwable ignored) {
@@ -4054,8 +4071,8 @@ final class GlassDockController {
 
     /** v 的矩形，换算到 root 的坐标系里（判断"是不是同一块地方"必须同一个坐标系）。 */
     private static Rect rectIn(View v, View root) {
-        int[] vl = new int[2];
-        int[] rl = new int[2];
+        int[] vl = LOC_A.get();
+        int[] rl = LOC_B.get();
         try {
             v.getLocationInWindow(vl);
             root.getLocationInWindow(rl);
@@ -9470,22 +9487,45 @@ final class GlassDockController {
         return null;
     }
 
+    /** 「取格子数 / 取第 N 格」这两条反射每 200ms 要问一次，问过一次记住就够。 */
+    private static final java.util.HashMap<Class<?>, Method[]> TAB_METHODS = new java.util.HashMap<>();
+    /** Tab 对象里那个私有 view 字段，同样按类缓存。 */
+    private static final java.util.HashMap<Class<?>, Field> TAB_VIEW = new java.util.HashMap<>();
+
+    private static Method[] tabMethods(Class<?> cls) {
+        synchronized (TAB_METHODS) {
+            Method[] hit = TAB_METHODS.get(cls);
+            if (hit != null) return hit[0] == null ? null : hit;
+        }
+        Method[] m = new Method[2];
+        try {
+            m[0] = cls.getMethod("getTabCount");
+            m[1] = cls.getMethod("getTabAt", int.class);
+        } catch (Throwable ignored) {
+        }
+        synchronized (TAB_METHODS) {
+            TAB_METHODS.put(cls, m);
+        }
+        return m[0] == null ? null : m;
+    }
+
     private static List<View> tabItems(ViewGroup bar) {
         List<View> out = new ArrayList<>();
-        try {
-            Method count = bar.getClass().getMethod("getTabCount");
-            Method at = bar.getClass().getMethod("getTabAt", int.class);
-            int n = (Integer) count.invoke(bar);
-            if (n > 0) {
-                for (int i = 0; i < n; i++) {
-                    Object tab = at.invoke(bar, i);
-                    if (tab == null) continue;
-                    View v = tabView(tab);
-                    if (v != null && v.getVisibility() == View.VISIBLE) out.add(v);
+        Method[] cached = tabMethods(bar.getClass());
+        if (cached != null) {
+            try {
+                int n = (Integer) cached[0].invoke(bar);
+                if (n > 0) {
+                    for (int i = 0; i < n; i++) {
+                        Object tab = cached[1].invoke(bar, i);
+                        if (tab == null) continue;
+                        View v = tabView(tab);
+                        if (v != null && v.getVisibility() == View.VISIBLE) out.add(v);
+                    }
+                    if (out.size() >= 3) return out;
                 }
-                if (out.size() >= 3) return out;
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
         out.clear();
         // 兜底：TabLayout 里能点的、高度一致的那一排（壳里套壳的往里钻）。
@@ -9512,15 +9552,33 @@ final class GlassDockController {
         Class<?> c = tab.getClass();
         while (c != null && c != Object.class) {
             try {
-                Field f = c.getDeclaredField("view");
-                f.setAccessible(true);
-                Object v = f.get(tab);
-                if (v instanceof View) return (View) v;
+                Field f = tabViewField(c);
+                if (f != null) {
+                    Object v = f.get(tab);
+                    if (v instanceof View) return (View) v;
+                }
             } catch (Throwable ignored) {
             }
             c = c.getSuperclass();
         }
         return null;
+    }
+
+    /** 某个类里那个 "view" 字段，找不到就记一个 null，下次不用再找。 */
+    private static Field tabViewField(Class<?> c) {
+        synchronized (TAB_VIEW) {
+            if (TAB_VIEW.containsKey(c)) return TAB_VIEW.get(c);
+        }
+        Field f = null;
+        try {
+            f = c.getDeclaredField("view");
+            f.setAccessible(true);
+        } catch (Throwable ignored) {
+        }
+        synchronized (TAB_VIEW) {
+            TAB_VIEW.put(c, f);
+        }
+        return f;
     }
 
     /**
@@ -11119,10 +11177,13 @@ final class GlassDockController {
                     now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
             android.view.MotionEvent up = android.view.MotionEvent.obtain(
                     now, now + 40, android.view.MotionEvent.ACTION_UP, x, y, 0);
-            host.dispatchTouchEvent(down);
-            host.dispatchTouchEvent(up);
-            down.recycle();
-            up.recycle();
+            try {
+                host.dispatchTouchEvent(down);
+                host.dispatchTouchEvent(up);
+            } finally {
+                down.recycle();
+                up.recycle();
+            }
         } catch (Throwable t) {
             Glass.warnOnce("dock-tap-real", "Dock:点击转发失败 " + t);
         }
@@ -11442,18 +11503,25 @@ final class GlassDockController {
             final long now = SystemClock.uptimeMillis();
             final android.view.MotionEvent down = android.view.MotionEvent.obtain(
                     now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
-            host.dispatchTouchEvent(down);
+            boolean downSent = false;
+            try {
+                host.dispatchTouchEvent(down);
+                downSent = true;
+            } finally {
+                if (!downSent) down.recycle();
+            }
             MAIN.postDelayed(new Runnable() {
                 @Override
                 public void run() {
+                    android.view.MotionEvent up = null;
                     try {
-                        android.view.MotionEvent up = android.view.MotionEvent.obtain(
+                        up = android.view.MotionEvent.obtain(
                                 now, SystemClock.uptimeMillis(),
                                 android.view.MotionEvent.ACTION_UP, x, y, 0);
                         host.dispatchTouchEvent(up);
-                        up.recycle();
                     } catch (Throwable ignored) {
                     } finally {
+                        if (up != null) up.recycle();
                         down.recycle();
                     }
                 }
@@ -11650,8 +11718,11 @@ final class GlassDockController {
             final long downAt = android.os.SystemClock.uptimeMillis();
             android.view.MotionEvent down = android.view.MotionEvent.obtain(
                     downAt, downAt, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
-            bar.dispatchTouchEvent(down);
-            down.recycle();
+            try {
+                bar.dispatchTouchEvent(down);
+            } finally {
+                down.recycle();
+            }
             // 0.1.55：UP 必须真的分帧发出去。
             //
             // 以前 DOWN / UP 在同一个 loop 里连着 dispatch，事件时间戳写的是 +40ms，
@@ -11665,8 +11736,11 @@ final class GlassDockController {
                         long upAt = android.os.SystemClock.uptimeMillis();
                         android.view.MotionEvent up = android.view.MotionEvent.obtain(
                                 downAt, upAt, android.view.MotionEvent.ACTION_UP, x, y, 0);
-                        bar.dispatchTouchEvent(up);
-                        up.recycle();
+                        try {
+                            bar.dispatchTouchEvent(up);
+                        } finally {
+                            up.recycle();
+                        }
                     } catch (Throwable ignored) {
                     }
                 }
