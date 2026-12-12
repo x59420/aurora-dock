@@ -31,16 +31,14 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean needsBackdropPump() {
-        // 用 painter 就不需要位图采集；位图采集要重绘页面，那正是闪的来源。
-        return false;
+        return true;
     }
 
     @Override
     boolean usesPainter() {
-        // 0.1.118（用户：要背景 + 不闪）：回到 painter 实时画 ——
-        // 位图那条要「把页面重绘进位图」，采一次就整页重绘一次，那就是闪。
-        // painter 是硬件直接画，不重绘页面；配合下面正确坐标的裁剪，开销也只限玻璃那一块。
-        return true;
+        // 0.1.122：闪已确定 = 把页面内容实时画进玻璃（painter 这条路）。
+        // 0.1.117 的位图路径同时满足「有背景」和「不闪」—— 回到它。
+        return false;
     }
 
     @Override
@@ -58,7 +56,7 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean bitmapBackdrop() {
-        return false;
+        return true;
     }
 
     @Override
