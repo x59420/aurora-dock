@@ -1876,6 +1876,15 @@ final class GlassDockController {
             h.bar = latest;
             h.blur = findBlur(latest);
             SelfMask.mask(latest);
+            // 换底栏节点＝新的一轮：移植层立刻按新节点的几何做一遍，不等下一轮轮询。
+            // 虚拟底栏（Spotify 那种）的 bar 是我们自己画的覆盖层，不是原生底栏，
+            // 移植层对它没有意义（拿覆盖层的高度去回收原生占位会动错布局）。
+            if (!h.virtual) {
+                try {
+                    LiquidTabPort.maintain(act, latest, 0);
+                } catch (Throwable ignored) {
+                }
+            }
             if (h.blur != null) SelfMask.mask(h.blur);
             h.tabs.clear();
             List<View> items = tabItems(latest);
@@ -2388,6 +2397,12 @@ final class GlassDockController {
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
         if (isVisible(h) && h.tick % 4 == 0) takeOverBand(act, h);
+        // 0.1.69：LiquidTab 移植层（清原生 chrome / 回收底栏占位 / 扫底栏带）。
+        // 只对 Hosts.liquidPorted 为真的宿主生效，抖音淘宝拼多多闲鱼 YouTube 与
+        // 微信 / QQ 一个都不碰。里面每一步都带节流、都是幂等的，失败只吞掉不抛。
+        if (!h.virtual && h.tick % 2 == 0 && h.bar != null) {
+            LiquidTabPort.maintain(act, h.bar, h.barOrigH);
+        }
         h.tick++;
         // 每 10 秒一条心跳：下次出问题时，日志里能直接看到"当时是哪条判据把它按住的"。
         if (h.tick % 50 == 0) {

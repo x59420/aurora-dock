@@ -24,6 +24,7 @@
         <package android:name="com.dragon.read" />
         <package android:name="com.ss.android.ugc.aweme" />
         <package android:name="com.smile.gifmaker" />
+        <package android:name="com.spotify.music" />
     </queries>
 
     <application
@@ -58,7 +59,7 @@
             ⚠️ 这 14 个包名必须和 src/com/aurora/dock/Hosts.java 里的清单一致。
         -->
         <meta-data android:name="xposedscope"
-            android:value="com.tencent.mm;com.tencent.mobileqq;com.google.android.youtube;com.xingin.xhs;com.taobao.idlefish;com.taobao.taobao;com.xunmeng.pinduoduo;com.shizhuang.duapp;com.baidu.tieba;com.alicloud.databox;com.tencent.gamereva;com.dragon.read;com.ss.android.ugc.aweme;com.smile.gifmaker" />
+            android:value="com.tencent.mm;com.tencent.mobileqq;com.google.android.youtube;com.xingin.xhs;com.taobao.idlefish;com.taobao.taobao;com.xunmeng.pinduoduo;com.shizhuang.duapp;com.baidu.tieba;com.alicloud.databox;com.tencent.gamereva;com.dragon.read;com.ss.android.ugc.aweme;com.smile.gifmaker;com.spotify.music" />
 
         <activity
             android:name=".SettingsActivity"

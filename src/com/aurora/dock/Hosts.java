@@ -39,6 +39,15 @@ final class Hosts {
     static final String TXF = "com.tencent.gamereva";
     /** 番茄小说 7.4.7.32（包名 com.dragon.read，原生 View 底栏）。 */
     static final String FANQIE = "com.dragon.read";
+    /**
+     * Spotify（包名 com.spotify.music）。
+     *
+     * 0.1.69：用户要求「新增 Spotify 也按 LiquidTab 那套来，但底栏做我的样式」。
+     * 它新版整屏是 Compose，底栏那一排在视图树里没有节点（只有一个 ComposeView），
+     * 所以走虚拟底栏那条路：位置 / 格数用 Compose 语义树读（ComposeProbe 本来就是为
+     * 它写的），玻璃用我们自己的那套画，点击按坐标转发给原生那一排。
+     */
+    static final String SPOTIFY = "com.spotify.music";
 
 
     // 0.1.20：按用户要求去掉 Instagram / 闲鱼 / 百度贴吧 / 抖音 / 快手 五个宿主。
@@ -46,11 +55,11 @@ final class Hosts {
     // 从 ALL 里摘掉就够了：作用域、设置页、注入放行、日志短名全部以 ALL 为准。
     private static final String[] ALL = {
             WX, QQ, YT, XHS, XIANYU, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF, FANQIE,
-            DOUYIN, KUAISHOU };
+            DOUYIN, KUAISHOU, SPOTIFY };
 
     private static final String[] LABELS = {
             "微信", "QQ", "YouTube", "小红书", "闲鱼", "淘宝", "拼多多", "得物",
-            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说", "抖音", "快手" };
+            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说", "抖音", "快手", "Spotify" };
 
     private Hosts() {
     }
@@ -467,7 +476,9 @@ final class Hosts {
      */
     static boolean needsVirtual(String pkg) {
         // 0.1.41：整屏 Compose 的三家已删掉，现在每个宿主底栏都是原生 View。
-        return false;
+        // 0.1.69：Spotify 回来 —— 它新版底栏画在 Compose 画布上，树里没有节点，
+        // 只能走虚拟底栏（ComposeProbe 读语义树定位置 / 格数，玻璃用我们自己那套）。
+        return SPOTIFY.equals(pkg);
     }
 
     /**
@@ -591,6 +602,8 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return 4;
         if (TXF.equals(pkg)) return 4;
         if (FANQIE.equals(pkg)) return 4;
+        // Spotify 底部三格：首页 / 搜索 / 资料库
+        if (SPOTIFY.equals(pkg)) return 3;
         return 5;
     }
 
@@ -613,6 +626,8 @@ final class Hosts {
         if (TXF.equals(pkg)) return new String[]{"首页", "游戏", "发现", "我的"};
         // 番茄小说：书城 / 书架 / 短剧 / 我的（真实文字优先，这里是兜底）
         if (FANQIE.equals(pkg)) return new String[]{"书城", "书架", "短剧", "我的"};
+        // Spotify：首页 / 搜索 / 资料库（虚拟底栏读不到真实文字时用）
+        if (SPOTIFY.equals(pkg)) return new String[]{"首页", "搜索", "资料库"};
         // Play 商店底栏：游戏 / 应用 / 优惠 / 图书（各家版本会调顺序，真实文字优先）
         return new String[]{"1", "2", "3", "4", "5"};
     }
@@ -639,6 +654,7 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return 0xFF1E6FFF;
         if (TXF.equals(pkg)) return 0xFFFF6A00;
         if (FANQIE.equals(pkg)) return 0xFFF8463C;
+        if (SPOTIFY.equals(pkg)) return 0xFF1DB954;
         return 0;
     }
 
@@ -661,7 +677,8 @@ final class Hosts {
         if (pkg == null) return CAT_TOOL;
         if (WX.equals(pkg) || QQ.equals(pkg)) return CAT_SOCIAL;
         if (YT.equals(pkg) || DOUYIN.equals(pkg) || KUAISHOU.equals(pkg)
-                || XHS.equals(pkg) || FANQIE.equals(pkg)) return CAT_VIDEO;
+                || XHS.equals(pkg) || FANQIE.equals(pkg)
+                || SPOTIFY.equals(pkg)) return CAT_VIDEO;
         if (TAOBAO.equals(pkg) || PDD.equals(pkg) || XIANYU.equals(pkg)
                 || DEWU.equals(pkg)) return CAT_SHOP;
         return CAT_TOOL;
@@ -722,6 +739,7 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return "底部四格";
         if (TXF.equals(pkg)) return "底部四格";
         if (FANQIE.equals(pkg)) return "底部四格";
+        if (SPOTIFY.equals(pkg)) return "底部三格（Compose）";
         return "";
     }
 
@@ -741,7 +759,33 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return "ALI";
         if (TXF.equals(pkg)) return "TXF";
         if (FANQIE.equals(pkg)) return "FQ";
+        if (SPOTIFY.equals(pkg)) return "SPOT";
         return "?";
+    }
+
+    /**
+     * 用户 0.1.69 点名的五家：**保留我们自己的 dock 和我自己的那套逻辑**。
+     *
+     * 原话：「抖音/淘宝/拼多多/闲鱼/YouTube 保留我的 dock，其它全部照他的来」。
+     * 这一条就是那个名单 —— 下面的 LiquidTab 移植层对它们一律不生效。
+     */
+    static boolean keepsOwnDock(String pkg) {
+        if (pkg == null) return false;
+        return DOUYIN.equals(pkg) || TAOBAO.equals(pkg) || PDD.equals(pkg)
+                || XIANYU.equals(pkg) || YT.equals(pkg);
+    }
+
+    /**
+     * 走 LiquidTab 移植层（{@link LiquidTabPort}）的宿主。
+     *
+     * 名单 = 除上面五家之外的全部宿主。微信 / QQ 有各自的专用控制器（WxDockController /
+     * QqDockController），用户多轮明确「微信一行不动」，所以也不进这条。
+     */
+    static boolean liquidPorted(String pkg) {
+        if (pkg == null) return false;
+        if (keepsOwnDock(pkg)) return false;
+        if (isDedicated(pkg)) return false;
+        return isHost(pkg);
     }
 
     /** 作用域字符串（manifest 的 xposedscope 与 scope.list 用同一份，别手改）。 */

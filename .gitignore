@@ -12,3 +12,6 @@ libs/api-82.jar
 local.properties
 .bak-*/
 .toolchain/
+
+gradle-home/
+gradle-9.6.1/

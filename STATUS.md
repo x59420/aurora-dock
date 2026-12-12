@@ -871,3 +871,43 @@ GitHub `com.github.android` 1.287.0。三家整屏 Compose → 虚拟底栏（Co
 - 验证：assembleRelease 通过；versionName 0.1.39 / versionCode 39；签名证书与旧版同一把
   （34d880...e37d，DER 逐字节比对一致）；dex 内 短剧/赚钱/福利/书城/书架 均在
 - 未验证：图标观感、底栏那条底色在各家真实页面上的表现，仍需真机
+
+## 0.1.69（2026-12-12）
+
+用户要求：「把 big-dictator/LiquidTab 的逻辑移植过来。抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube
+保留我的 dock，其它全部照他的来（包括去除底色、显隐逻辑等等）；新增 Spotify 也按他的来，
+但 dock 要做我的样式；不要动其它的东西。」
+
+### 分组（`Hosts.keepsOwnDock` / `Hosts.liquidPorted`）
+- 保留原样：抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube（用户点名）+ 微信 / QQ（专用控制器，多轮要求不动）。
+- 走移植层：小红书 / 得物 / 百度贴吧 / 阿里云盘 / 腾讯先锋 / 番茄小说 / Spotify。
+
+### 新增 `LiquidTabPort`（照 LiquidTab 源码搬的三手）
+1. 清原生 chrome —— 对应 `GlassInstaller.install`：
+   底栏背景 / backgroundTintList / 底部 padding 归零；底栏往上 4 层内「高度 ≤196dp 且宽度过半屏」
+   的外壳背景一并摘掉、放开 clipChildren / clipToPadding；内容容器放开裁剪。
+2. 回收原生底栏占位 —— 对应 `removeNativeTabInset` / `removeTiebaNativeTabInset` /
+   `XianyuPageChrome.update`：整宽的页根 / 分页容器上，等于底栏高度的 bottomMargin、
+   以及「整宽 + 够高」页根上等于底栏高度的 paddingBottom，归零并放开 clipToPadding。
+   只在几何签名变化时做结构改动（LiquidTab 注释里就写了每帧改边距会让玻璃上下跳）。
+   已被我们 `applyZeroBar` 归零过高度的四家（小红书 / 闲鱼 / 番茄 / 阿里云盘）跳过。
+3. 底栏带内几何扫底 —— 对应 `TiebaNavigationState.clearBottomBlock`：
+   600ms 一轮，窗口根往下扫，整宽 + 落在「底栏上沿往上一个底栏高度 → 屏幕底」+
+   底边贴屏底 + 高度不超过 3 个底栏，带背景 / 前景的装饰层摘掉背景；
+   视频 / Surface / Texture / WebView / Recycler / Compose 一律跳过。
+
+显隐**没有重写**：0.1.51 起通用宿主就是 `hostShowsDockSimple`（另一个 Activity 压上来 /
+原生底栏不在原位 / 被整页盖住），和 LiquidTab「玻璃跟着原生底栏走」是同一条原则。
+
+### Spotify（`com.spotify.music`）
+新版整屏 Compose，底栏不是 View → 走虚拟底栏（`installVirtual`）：ComposeProbe 读语义树定位
+与格数，玻璃仍是我们这套（IsoDock / FallbackDock），点击按坐标转发。
+新增：`Hosts.tabs/tabLabels/accent(0xFF1DB954)/category/sortKey/desc/shortName/needsVirtual`、
+`HostIcons` 三格（HOME / SEARCH / LIBRARY）、scope.list、manifest queries 与 xposedscope。
+
+### 验证
+- 本地从零构建通过（Gradle 9.6.1 + AGP 9.4.1 + JDK 17，SDK Platform 37 / Build-Tools 37）。
+- aapt2：`com.aurora.dock` / versionCode 69 / 0.1.69。
+- apksigner：`34d880…e37d`，和 0.1.68 同一把。
+- dex 内 LiquidTabPort 存在；scope.list 与 manifest xposedscope 都是 15 个包名。
+- 未验证：真机。移植层的三手都是静态改，实际效果要看各家真实页面。

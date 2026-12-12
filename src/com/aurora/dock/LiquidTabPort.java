@@ -1,0 +1,355 @@
+package com.aurora.dock;
+
+import android.app.Activity;
+import android.graphics.Rect;
+import android.os.SystemClock;
+import android.view.SurfaceView;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.WeakHashMap;
+
+/**
+ * LiquidTab 移植层（0.1.69）。
+ *
+ * 用户的要求：「把那套逻辑移植过来，抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube 保留我的 dock，
+ * 其它全部照他的来（包括去除底色、显隐逻辑等等）」。
+ *
+ * 所以这里只放**能跨宿主复用、又在 LiquidTab 里真实存在的那几手**，一条一条对着它源码搬：
+ *
+ * ① 安装时清原生 chrome（GlassInstaller.install 那一段）
+ *    · 底栏自己：背景置空、backgroundTintList 置空、底部 padding 归零；
+ *    · 外壳：底栏上面那几层壳（高度不超过 196dp、宽度过半屏那种）背景一并置空，
+ *      clipChildren / clipToPadding 放开 —— 底栏那一条「色带」很多时候根本不是底栏
+ *      自己画的，是它外面那层壳画的；
+ *    · 内容容器同样放开裁剪，玻璃的折射边缘才不会被切掉。
+ *    我们以前的清扫是按「和底栏同几何的层」去找，漏的正是这几层壳（它们比底栏高）。
+ *
+ * ② 回收原生底栏占位（XhsNavigationState.removeNativeTabInset /
+ *    TiebaNativeChrome.removeTiebaNativeTabInset / XianyuPageChrome.update）
+ *    · 宿主把「底栏高度」当成页面根的下边距 / 下内边距留着时，底栏那一带下面是**空的**，
+ *      玻璃画上去透出来只能是自己那层底 —— 这就是「底色怎么都去不掉」的另一半。
+ *    · LiquidTab 的做法：只动「整宽 + 够高」的页面根，把等于底栏高度的下边距 / 下内边距
+ *      归零，并放开 clipToPadding；行内的小控件一个都不碰。
+ *    · 它踩过的坑也照搬了：只在几何签名变化时才做结构改动，不然每帧改一次边距，
+ *      宿主就一直重排（它注释里写的是「会让玻璃层上下跳」）。
+ *
+ * ③ 底栏带内几何扫底（TiebaNavigationState.clearBottomBlock）
+ *    · 600ms 一轮，从窗口根扫：整宽、落在「底栏上沿往上 72dp → 屏幕底」这一带、
+ *      带背景 / 前景的层，摘掉背景（只摘 drawable，不动 alpha、不动子 View）。
+ *    · 这一手专治「宿主隔一会儿 new 一个新层」——新的那层只要画在这一带就会被摘。
+ *
+ * 显隐这一块**没有重写**：我们 0.1.51 起就是「只由原生底栏自己决定」
+ * （hostShowsDockSimple：另一个 Activity 压上来 / 原生底栏不在原位 / 被整页盖住），
+ * 和 LiquidTab 让玻璃跟着原生底栏走是同一条原则，再叠一套只会互相打架。
+ *
+ * 只对 {@link Hosts#liquidPorted(String)} 为真的宿主生效：
+ * 抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube 一行不碰，微信 / QQ 的专用实现也一行不碰。
+ */
+final class LiquidTabPort {
+
+    private LiquidTabPort() {
+    }
+
+    /** 每个 Activity 上次做「占位回收」时的几何签名（LiquidTab 也是这么防布局回环的）。 */
+    private static final WeakHashMap<Activity, long[]> RESERVE_SIG = new WeakHashMap<Activity, long[]>();
+    /** 每个 Activity 上次扫底栏带的时间。 */
+    private static final WeakHashMap<Activity, Long> LAST_SWEEP = new WeakHashMap<Activity, Long>();
+    /** 已经打过日志的宿主（同一个包只打一次，日志不至于刷屏）。 */
+    private static final HashSet<String> LOGGED = new HashSet<String>();
+    /** 扫底日志的节流：清一次打一行就够了，不然 600ms 一行会把日志刷满。 */
+    private static final WeakHashMap<Activity, Long> LAST_CLEAR_LOG = new WeakHashMap<Activity, Long>();
+
+    /**
+     * 每轮的维护入口：清 chrome → 回收占位 → 扫底栏带。
+     *
+     * 全都是幂等的、都带节流，失败了就安静跳过 —— 这一层绝不能把宿主弄崩。
+     */
+    static void maintain(Activity act, ViewGroup bar, int origBarH) {
+        if (act == null || bar == null) return;
+        String pkg;
+        try {
+            pkg = act.getPackageName();
+        } catch (Throwable t) {
+            return;
+        }
+        if (!Hosts.liquidPorted(pkg)) return;
+        try {
+            suppressChrome(act, bar);
+        } catch (Throwable ignored) {
+        }
+        try {
+            releaseReserve(act, bar, origBarH);
+        } catch (Throwable ignored) {
+        }
+        try {
+            sweepBand(act, bar, origBarH);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---------------------------------------------------------------- ① 清原生 chrome
+
+    private static void suppressChrome(Activity act, ViewGroup bar) {
+        View contentV = act.findViewById(android.R.id.content);
+        if (contentV instanceof ViewGroup) {
+            ViewGroup content = (ViewGroup) contentV;
+            // 玻璃的折射 / 内阴影会溢出底栏边界，容器必须放开裁剪（LiquidTab 装完必做的一步）。
+            if (content.getClipChildren() && content.getChildCount() > 0) content.setClipChildren(false);
+            if (content.getClipToPadding()) content.setClipToPadding(false);
+        }
+
+        // 底栏自己：底色 / 着色 / 下内边距。
+        if (bar.getBackground() != null) SelfMask.clearBackground(bar);
+        try {
+            if (bar.getBackgroundTintList() != null) bar.setBackgroundTintList(null);
+        } catch (Throwable ignored) {
+        }
+        if (bar.getPaddingBottom() != 0) {
+            bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), bar.getPaddingRight(), 0);
+        }
+
+        // 外壳：底栏和内容之间那几层「只有底栏那么高」的壳，底色常常是它们画的。
+        float d = act.getResources().getDisplayMetrics().density;
+        int maxShellH = (int) (196f * d);
+        int contentW = contentV != null && contentV.getWidth() > 0 ? contentV.getWidth() : bar.getWidth();
+        ViewGroup parent = bar.getParent() instanceof ViewGroup ? (ViewGroup) bar.getParent() : null;
+        int hops = 0;
+        while (parent != null && hops < 4) {
+            boolean isContent = parent.getId() == android.R.id.content
+                    || (contentV != null && parent == contentV);
+            if (!isContent && parent.getHeight() > 0 && parent.getHeight() <= maxShellH
+                    && parent.getWidth() >= contentW * 0.5f) {
+                if (parent.getBackground() != null) SelfMask.clearBackground(parent);
+                try {
+                    if (parent.getBackgroundTintList() != null) parent.setBackgroundTintList(null);
+                } catch (Throwable ignored) {
+                }
+                if (parent.getClipChildren()) parent.setClipChildren(false);
+                if (parent.getClipToPadding()) parent.setClipToPadding(false);
+            }
+            ViewParent up = parent.getParent();
+            parent = up instanceof ViewGroup ? (ViewGroup) up : null;
+            hops++;
+        }
+    }
+
+    // ---------------------------------------------------------------- ② 回收原生占位
+
+    private static void releaseReserve(Activity act, ViewGroup bar, int origBarH) {
+        View contentV = act.findViewById(android.R.id.content);
+        if (!(contentV instanceof ViewGroup)) return;
+        ViewGroup content = (ViewGroup) contentV;
+
+        // 我们自己把底栏高度归零过的（小红书 / 闲鱼 / 番茄 / 阿里云盘那四家），
+        // 布局那边已经由 applyZeroBar 处理，这里再动一次就是重复手术，跳过。
+        try {
+            ViewGroup.LayoutParams blp = bar.getLayoutParams();
+            if (blp != null && blp.height == 0) return;
+        } catch (Throwable ignored) {
+        }
+
+        int reserve = bar.getHeight() > 0 ? bar.getHeight() : origBarH;
+        if (reserve <= 0) return;
+
+        Rect band = bandRect(bar, origBarH);
+        if (band.height() <= 0) return;
+
+        long sig = (((long) content.getWidth() * 31L + content.getHeight()) * 31L + reserve) * 31L + band.top;
+        long[] prev = RESERVE_SIG.get(act);
+        if (prev != null && prev.length > 0 && prev[0] == sig) return;
+
+        int[] fixed = new int[1];
+        scanReserve(content, bar, reserve, fixed, 0);
+        RESERVE_SIG.put(act, new long[]{sig});
+
+        if (fixed[0] > 0) {
+            Glass.log("Dock:LiquidTab移植 —— 回收原生底栏占位 " + fixed[0] + " 处（"
+                    + Hosts.shortName(act.getPackageName()) + "）");
+            if (LOGGED.add("reserve:" + act.getPackageName())) {
+                Glass.log("Dock:LiquidTab移植 —— " + Hosts.label(act.getPackageName())
+                        + " 走移植层（清 chrome / 回收占位 / 扫底栏带）");
+            }
+        }
+    }
+
+    private static void scanReserve(ViewGroup parent, View bar, int reserve, int[] fixed, int depth) {
+        if (depth > 3) return;
+        float d = parent.getResources().getDisplayMetrics().density;
+        int tolerance = Math.max(2, (int) (2f * d));
+        int parentW = parent.getWidth();
+        if (parentW <= 0) return;
+        int count = parent.getChildCount();
+        for (int i = 0; i < count; i++) {
+            View child = parent.getChildAt(i);
+            if (child == null || child == bar) continue;
+            if (child.getVisibility() != View.VISIBLE) continue;
+            int w = child.getWidth();
+            // 只碰整宽的那几层：页面根 / 分页容器。行内控件、卡片、按钮一律不动。
+            boolean fullWidth = w > 0 && w >= parentW * 0.86f;
+            if (fullWidth) {
+                try {
+                    ViewGroup.LayoutParams lp = child.getLayoutParams();
+                    if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
+                        if (m.bottomMargin >= reserve - tolerance && m.bottomMargin <= reserve + tolerance) {
+                            m.bottomMargin = 0;
+                            child.setLayoutParams(m);
+                            fixed[0]++;
+                        }
+                    }
+                    // 页面根把底栏高度当下内边距留着：只在「整宽 + 够高」的页根上归零。
+                    int pb = child.getPaddingBottom();
+                    if (depth <= 1 && child instanceof ViewGroup
+                            && pb >= reserve - tolerance && pb <= reserve + tolerance
+                            && child.getHeight() >= parent.getHeight() * 0.5f) {
+                        child.setPadding(child.getPaddingLeft(), child.getPaddingTop(),
+                                child.getPaddingRight(), 0);
+                        ((ViewGroup) child).setClipToPadding(false);
+                        fixed[0]++;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            if (child instanceof ViewGroup && (fullWidth || depth == 0)) {
+                scanReserve((ViewGroup) child, bar, reserve, fixed, depth + 1);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- ③ 扫底栏带
+
+    private static void sweepBand(Activity act, ViewGroup bar, int origBarH) {
+        long now = SystemClock.uptimeMillis();
+        Long last = LAST_SWEEP.get(act);
+        if (last != null && now - last < 600L) return;
+        LAST_SWEEP.put(act, now);
+
+        View rootV = bar.getRootView();
+        if (!(rootV instanceof ViewGroup)) return;
+        ViewGroup root = (ViewGroup) rootV;
+        int rw = root.getWidth();
+        int rh = root.getHeight();
+        if (rw <= 0 || rh <= 0) return;
+
+        Rect band = bandRect(bar, origBarH);
+        if (band.height() <= 0) return;
+
+        float d = act.getResources().getDisplayMetrics().density;
+        int widthSlack = (int) (144f * d);      // 左右各差 144dp 以内仍算整宽
+        // 起算线：底栏上沿再往上「一个底栏高度」。
+        // LiquidTab 的 clearBottomBlock 收得更紧（只从底栏下沿 -48dp 起算），但那一条只够
+        // 清系统导航栏那一带；用户报的色带是跟着底栏一起上来的一条，所以往上放一个底栏高度，
+        // 再高就属于页面容器了 —— 那种整块白的页根摘掉背景会把整页弄花。
+        int above = band.height() > 0 ? band.height() : (int) (72f * d);
+        int bottomSlack = (int) (56f * d);      // 底边必须贴到屏底附近
+        int minH = (int) (18f * d);
+        int maxH = Math.max(band.height() * 3, (int) (160f * d));
+
+        // 底栏自己那条链（底栏 + 它的祖先）不碰：那是给玻璃让位的地方，不是要摘的装饰层。
+        HashSet<View> chain = new HashSet<View>();
+        View cur = bar;
+        int guard = 0;
+        while (cur != null && guard++ < 40) {
+            chain.add(cur);
+            ViewParent p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+        }
+
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(root);
+        int visited = 0;
+        int cleared = 0;
+        while (!stack.isEmpty() && visited++ < 1500) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null || chain.contains(v)) continue;
+            if (v.getVisibility() != View.VISIBLE) continue;
+            // 这一层（以及它下面所有东西）的可见矩形：整棵子树都落在这一带以外就直接剪掉，
+            // 大页面上这一步能把一次扫描从两千多个节点砍到几十个。
+            Rect r = new Rect();
+            if (!v.getGlobalVisibleRect(r)) continue;
+            if (r.bottom < band.top - above) continue;
+            if (r.top > rh) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                int n = g.getChildCount();
+                for (int i = 0; i < n; i++) stack.add(g.getChildAt(i));
+            }
+            if (v == root) continue;
+            if (v.getBackground() == null && v.getForeground() == null) continue;
+            if (r.width() < rw - widthSlack) continue;
+            if (r.top < band.top - above) continue;
+            if (r.bottom < rh - bottomSlack) continue;
+            if (r.height() < minH || r.height() > maxH) continue;
+            if (isContentLike(v)) continue;
+            SelfMask.clearBackground(v);
+            cleared++;
+        }
+        if (cleared > 0) {
+            Long prevLog = LAST_CLEAR_LOG.get(act);
+            if (prevLog == null || now - prevLog > 5000L) {
+                LAST_CLEAR_LOG.put(act, now);
+                Glass.log("Dock:LiquidTab移植 —— 底栏带内清掉 " + cleared + " 层底色（"
+                        + Hosts.shortName(act.getPackageName()) + "）");
+            }
+        }
+    }
+
+    /**
+     * 这些层是内容 / 画面 / 播放器：整宽贴底也不能摘（摘了就是画面缺一块）。
+     * LiquidTab 的 clearBottomBlock 同样只处理「装饰块」，这里把它那条判断写细一点。
+     */
+    private static boolean isContentLike(View v) {
+        if (v instanceof EditText || v instanceof TextView || v instanceof ImageView) return true;
+        if (v instanceof SurfaceView || v instanceof TextureView) return true;
+        String name = v.getClass().getName();
+        String low = name.toLowerCase(Locale.US);
+        return low.contains("surface") || low.contains("texture") || low.contains("player")
+                || low.contains("video") || low.contains("webview") || low.contains("recycler")
+                || low.contains("listview") || low.contains("scroll") || low.contains("pager")
+                || low.contains("image") || low.contains("compose") || low.contains("canvas")
+                || low.contains("edit");
+    }
+
+    /**
+     * 底栏所在的「那一条」，窗口坐标。
+     *
+     * 小红花 / 闲鱼 / 番茄 / 阿里云盘这几家被我们做过「高度归零」（宿主以为这一页没有底栏），
+     * 这时 bar 的实际高度是 0；但那一带该清扫的范围还是原来的高度，所以用记下来的
+     * origBarH 从底边往上还原（GlassDockController.barGeometryOk 也是同一个还原方式）。
+     */
+    private static Rect bandRect(View bar, int origBarH) {
+        Rect r = windowRect(bar);
+        if (r.height() > 0) return r;
+        if (origBarH <= 0) return r;
+        int bottom = r.bottom;
+        try {
+            int[] loc = new int[2];
+            bar.getLocationInWindow(loc);
+            bottom = loc[1] + Math.max(bar.getHeight(), 0);
+        } catch (Throwable ignored) {
+        }
+        r.set(r.left, bottom - origBarH, r.right, bottom);
+        return r;
+    }
+
+    private static Rect windowRect(View v) {
+        Rect r = new Rect();
+        if (v == null) return r;
+        try {
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            r.set(loc[0], loc[1], loc[0] + v.getWidth(), loc[1] + v.getHeight());
+        } catch (Throwable ignored) {
+        }
+        return r;
+    }
+}
