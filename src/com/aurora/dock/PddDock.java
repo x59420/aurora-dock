@@ -155,7 +155,7 @@ final class PddDock {
         //
         // 所以我们这边：不再铺底（那是每页一次 relayout，RN 页整块重绘）、不再逐帧补边距。
         // 0.1.98：让位恢复 —— 底色就是「内容没铺到玻璃后面」。
-        pddContentInset(act, h);
+        contentInset(act, h);
         // 0.1.100：投票算「多半在哪一格」，只用来决定取景要不要上移。
         try {
             int sel = h.shownSelected;
@@ -180,7 +180,7 @@ final class PddDock {
         long pnow = android.os.SystemClock.uptimeMillis();
         if (pnow - h.pddDiagAt > 10000L) {
             h.pddDiagAt = pnow;
-            Glass.log("Dock:拼多多状态 " + pddInsetState(h) + " " + bandPaintState(h)
+            Glass.log("Dock:拼多多状态 " + insetState(h) + " " + bandPaintState(h)
                     + " 让位=" + (INSET_DONE.containsKey(h.pddMainContent) ? "已做过" : "未做")
                     + " 采样=" + (h.backdrop == null ? "无" : h.backdrop.stateNote())
                     + " 画=" + h.pddPaintCalls + "/失败" + h.pddPaintFails
@@ -188,9 +188,6 @@ final class PddDock {
                     + " 票=" + h.pddSelVotes[0] + "/" + h.pddSelVotes[1] + "/" + h.pddSelVotes[2]
                     + "/" + h.pddSelVotes[3] + "/" + h.pddSelVotes[4]);
         }
-        // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
-        // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。
-        navStripPerPage(act, h);
     }
 
     static void contentInset(Activity act, GlassDockController.Holder h) {
