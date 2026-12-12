@@ -1809,3 +1809,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 纯搬迁不改行为；PddDock 自带 windowRect；通用类只剩接管/量几何/画玻璃。
 
 版本 0.1.119 / 119。
+
+## 0.1.120（2026-12-13）
+
+拼多多最后两处通用类分支（videoTabByNameFirst / popupSlot）改走策略；
+GlassDockController 里 Hosts.PDD.equals 归零。
+
+版本 0.1.120 / 120。

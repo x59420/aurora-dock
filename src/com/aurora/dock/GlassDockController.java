@@ -3879,7 +3879,7 @@ final class GlassDockController {
             // 它切 tab 时会成批重建内容层，下标在转场那几帧会读成上一格，
             // 光看下标就会在「聊天 / 领券」上误判成多多视频（收起 → 放回 → 再收起 = 闪）。
             // 淘宝那条一个字没动（用户明确说淘宝的显隐没问题）。
-            if (Hosts.PDD.equals(pkg) && nm.length() > 0) {
+            if (HostPolicies.of(pkg).videoTabByNameFirst() && nm.length() > 0) {
                 for (String want : Hosts.videoTabNames(pkg)) {
                     if (want != null && nm.contains(want)) return true;
                 }
@@ -12717,7 +12717,8 @@ final class GlassDockController {
      */
     private static boolean isPopupSlot(String pkg, int index) {
         if (pkg == null) return false;
-        if (Hosts.XHS.equals(pkg) || Hosts.YT.equals(pkg) || Hosts.PDD.equals(pkg)) return index == 2;
+        if (HostPolicies.of(pkg).popupSlot(index)) return true;
+        if (Hosts.XHS.equals(pkg) || Hosts.YT.equals(pkg)) return index == 2;
         // 0.1.71（用户第 7 条）：闲鱼中间那颗「卖闲置」也是弹出型 —— 它弹的是发布页，
         // 不切 tab、选中态也不变。以前它不在这一条里，点完那一下之后
         // 「没切过去 → 补一次 + 240ms 后直接翻页」两条都跑了：用户看到的就是

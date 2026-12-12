@@ -18,6 +18,18 @@ final class PddHostPolicy extends HostPolicy {
     }
 
     @Override
+    boolean videoTabByNameFirst() {
+        // 这家切 tab 时会成批重建内容层，下标在转场那几帧读成上一格 —— 只能文字优先。
+        return true;
+    }
+
+    @Override
+    boolean popupSlot(int index) {
+        // 第 3 格（下标 2）是「点我领券」，点了弹面板、不切 tab。
+        return index == 2;
+    }
+
+    @Override
     boolean needsBackdropPump() {
         // 用 painter 就不需要位图采集；位图采集要重绘页面，那正是闪的来源。
         return false;

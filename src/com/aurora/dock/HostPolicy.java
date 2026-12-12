@@ -62,6 +62,16 @@ abstract class HostPolicy {
         return false;
     }
 
+    /** 视频格判据是否「文字优先」（有名字就只认名字，不再退回下标）。 */
+    boolean videoTabByNameFirst() {
+        return false;
+    }
+
+    /** 这一格是不是「弹出型」的中间按钮（点了不切 tab，弹面板）。 */
+    boolean popupSlot(int index) {
+        return false;
+    }
+
     /** 要不要驱动位图采集（pump）。用 painter 的宿主不需要。 */
     boolean needsBackdropPump() {
         return true;
