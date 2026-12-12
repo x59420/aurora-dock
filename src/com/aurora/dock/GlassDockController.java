@@ -3820,10 +3820,25 @@ final class GlassDockController {
      *
      * @return true 表示这一拍应当收起 Dock
      */
+    /**
+     * 0.1.88：多多视频只认「格子文字里有『多多视频』」，不再退到下标。
+     * 下标在拼多多上是抖的（日志里 0/2/3/4 乱跳），拿它判会把聊天 / 领券当成视频页，
+     * Dock 就收一下放一下。文字读不到就当不是视频页（宁可不收，也不乱收）。
+     */
+    private static boolean pddVideoTabByName(Holder h) {
+        if (h == null) return false;
+        String nm = h.shownName == null ? "" : h.shownName.trim();
+        if (nm.length() == 0) return false;
+        for (String want : Hosts.videoTabNames(Hosts.PDD)) {
+            if (want != null && nm.contains(want)) return true;
+        }
+        return false;
+    }
+
     private static boolean pddVideoLockStep(Holder h) {
         if (h == null) return false;
         long now = SystemClock.uptimeMillis();
-        if (onVideoTabOf(Hosts.PDD, h)) {
+        if (pddVideoTabByName(h)) {
             if (!h.pddVideoLocked) {
                 Glass.log("Dock:多多视频 —— 进入即锁定隐藏（返回才解除）");
             }
@@ -7715,9 +7730,13 @@ final class GlassDockController {
      * 每次铺都是一次 relayout，而拼多多这几页是 RN 渲染、整块提交 —— 于是
      * 「铺一次 → 宿主重排 → 整页重绘」，反复铺就反复闪，不铺底色又回来。
      *
-     * 0.1.86 照参照实现（LiquidTab 的 PddNavigationState）改成：
-     * 不做任何页面背景清扫、不再铺底，只在「大促 / 聊天」两格改一次内容容器的高度和
-     * 底边距（见 {@link #pddContentInset}），离开那两格立刻还原。
+     * 0.1.86 照参照实现（LiquidTab 的 PddNavigationState）：不做任何页面背景清扫、不再铺底，
+     * 只改一次主内容容器的高度 / 底边距，让内容铺到底栏下面。
+     *
+     * 0.1.88：**不再看选中格**。参照实现能按页签开合，是因为它有宿主给的 committed selection；
+     * 我们的 `shownSelected` 在拼多多上是抖的（日志里 0/2/3/4 乱跳），拿它当开关就等于
+     * 每 1~2 秒改一次布局 —— 每次都是一次整页重绘（闪），让位也存不住（底色回）。
+     * 现在改成「找到就铺上，之后只做幂等检查」，整个会话只写一次布局。
      */
     private static void pddTakeOverBand(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
@@ -7757,8 +7776,6 @@ final class GlassDockController {
             View content = h.pddMainContent;
             if (content == null || !content.isAttachedToWindow() || content.getParent() != frame) {
                 h.pddMainContent = null;
-                h.pddOrigHeight = 0;
-                h.pddInsetApplied = false;
                 for (int i = 0; i < frame.getChildCount(); i++) {
                     View c = frame.getChildAt(i);
                     if (c == null || c == bar) continue;
@@ -7771,41 +7788,34 @@ final class GlassDockController {
                 }
             }
             if (content == null) return;
-            int sel = h.shownSelected;
-            if (sel != h.pddPendingSel) {
-                h.pddPendingSel = sel;
-                h.pddSelHits = 1;
-            } else if (h.pddSelHits < 3) {
-                h.pddSelHits++;
-                if (h.pddSelHits >= 3) h.pddSettledSel = sel;
-            }
-            if (h.pddSettledSel >= 0) sel = h.pddSettledSel;
-            long now = android.os.SystemClock.uptimeMillis();
-            boolean want = sel == PDD_PROMO_INDEX || sel == PDD_CHAT_INDEX;
-            if (want == h.pddInsetApplied) return;
-            // 两次改动至少隔 1.2 秒：即便读数还在抖，也不会把页面拖进重绘循环。
-            if (now - h.pddInsetAt < 1200L) return;
-            h.pddInsetAt = now;
             ViewGroup.LayoutParams lp = content.getLayoutParams();
             if (lp == null) return;
-            if (want) {
-                if (h.pddOrigHeight <= 0 && lp.height > 0) h.pddOrigHeight = lp.height;
+            boolean changed = false;
+            if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
                 lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
-                if (lp instanceof ViewGroup.MarginLayoutParams) {
-                    h.pddOrigBottomMargin = ((ViewGroup.MarginLayoutParams) lp).bottomMargin;
-                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = 0;
-                }
-            } else {
-                if (h.pddOrigHeight > 0) lp.height = h.pddOrigHeight;
-                if (lp instanceof ViewGroup.MarginLayoutParams) {
-                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = h.pddOrigBottomMargin;
+                changed = true;
+            }
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                if (mlp.bottomMargin != 0) {
+                    mlp.bottomMargin = 0;
+                    changed = true;
                 }
             }
+            // 内容自己的下内边距也归零：很多宿主的根容器 paddingBottom 正好等于底栏高度，
+            // 只改外边距、内容仍停在底栏上沿，露出来那一条还是底色。
+            int bh = Math.max(1, h.barOrigH > 0 ? h.barOrigH : bar.getHeight());
+            int pb = content.getPaddingBottom();
+            if (pb > 0 && pb <= bh * 2) {
+                content.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
+                        content.getPaddingRight(), 0);
+                changed = true;
+            }
+            if (!changed) return;
             content.setLayoutParams(lp);
             content.requestLayout();
-            frame.requestLayout();
-            h.pddInsetApplied = want;
-            Glass.log("Dock:拼多多内容让位 " + (want ? "开" : "关") + "（第 " + sel + " 格）");
+            Glass.log("Dock:拼多多内容让位（主内容 " + content.getClass().getSimpleName()
+                    + " 铺到底栏下面，只做这一次）");
         } catch (Throwable ignored) {
         }
     }

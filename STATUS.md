@@ -1557,3 +1557,12 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 + 两次改动间隔 ≥1.2s。
 
 版本 0.1.87 / 87。未真机验证。
+
+## 0.1.88（2026-12-12）
+
+0.1.87 的「连续 3 拍同值」仍不够：21:29 日志里 shownSelected 0/2/3/4 乱跳，让位跟着开/关。
+
+改：让位改成一次性幂等（找到就设 MATCH_PARENT + bottomMargin 0 + paddingBottom 0，
+之后只在值不同时写，不还原、不看选中格）。多多视频判据改 name-only。
+
+版本 0.1.88 / 88。未真机验证。

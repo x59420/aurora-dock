@@ -4,7 +4,7 @@
 
 - 包名 `com.aurora.dock`
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
-- 当前版本：**0.1.87**
+- 当前版本：**0.1.88**
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU 的 `FloatingBottomBar`。
 点格子转发给宿主自己的导航项，模块不接管页面切换，各家的功能一个都不少。
@@ -76,6 +76,25 @@ Dock 没出来：先看 LSPosed 作用域，再去模块设置页「日志」导
 
 Dock 图标全部是模块自带的矢量，不抓宿主截图。一套线框、一套实心，
 未选中跟玻璃内容色，选中和拖动高亮用该应用的品牌色。
+
+## 0.1.88 改了什么
+
+0.1.87 的「稳定选中格」还是不够：21:29 的日志里 `shownSelected` 照样 0/2/3/4 乱跳，
+让位跟着开→关→开，每 1~2 秒一次 `setLayoutParams + requestLayout` = 一直重绘（闪），
+让位也存不住（底色回）。
+
+结论：**这个开关不该存在。** 参照实现能按页签开合，是因为它有宿主给的 committed selection；
+我们拿到的 `shownSelected` 是抖的，用它当开关必然抖动。
+
+这一版把让位改成**一次性、幂等**：
+
+- 找到主内容容器（`MainFrameContainerView` 里整宽 + 占七成高的 FrameLayout）就铺上：
+  `height=MATCH_PARENT`、`bottomMargin=0`、`paddingBottom=0`；
+- 之后只在「值不一样」时才写（幂等），**不再还原、不再看任何格子**；
+- 整个会话只写一次布局 —— 没有 relayout，就没有整页重绘。
+
+另外：「多多视频」的判据改成只认格子文字里有「多多视频」，不再退到下标
+（下标抖动会把聊天 / 领券误判成视频页，Dock 就收一下放一下）。
 
 ## 0.1.87 改了什么
 
