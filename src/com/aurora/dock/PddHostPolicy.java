@@ -19,18 +19,16 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean usesPainter() {
-        // 0.1.114（用户：为什么不能像闲鱼那样透明）：闲鱼是实时画内容（painter），
-        // 拼多多被我改成位图背景之后就是死的。这里改回 painter —— 但画的是 mainContent
-        // （参照实现 resolveBackdropScene = mainContent），content 在这家会画空。
-        return true;
+        // 0.1.116（用户：又闪了，哪个改动引起的）：是 0.1.115 去掉裁剪引起的 ——
+        // 说明「裁剪」确实是止闪的那一刀；但 0.1.114 带着裁剪时画面又是空的，
+        // 所以 painter 这条路在这家上两头不讨好。
+        // 回到用户实测过「有背景、不闪」的位图路径（0.1.110~0.1.113 就是这个配置）。
+        return false;
     }
 
     @Override
     boolean clipPainter() {
-        // 0.1.115（用户：怎么还是获取不到背景，和闲鱼还有什么差别）：
-        // 差别只剩这一条 —— 闲鱼不裁剪，拼多多被我额外裁了一次。
-        // 裁剪的坐标系如果对不上，整块画面就被裁掉，表现就是「有 painter、没背景」。
-        // 先和闲鱼完全一致：不裁剪。闪如果回来，再单独用正确的矩形去裁。
+        // 不用 painter，这一项无关。
         return false;
     }
 
@@ -41,8 +39,7 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean bitmapBackdrop() {
-        // 走 painter 就不需要位图采集了。
-        return false;
+        return true;
     }
 
     @Override

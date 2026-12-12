@@ -1780,3 +1780,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：PddHostPolicy.clipPainter=false，与闲鱼完全一致。若闪回来，再按玻璃窗口矩形重算裁剪。
 
 版本 0.1.115 / 115。
+
+## 0.1.116（2026-12-12）
+
+用户：又闪了，哪个改动引起的。是 0.1.115 去掉 clipRect。painter 在这家两头不讨好（不裁=闪，裁=空）。
+回到位图路径（0.1.110~113 实测有背景且不闪）。
+
+版本 0.1.116 / 116。
