@@ -1132,3 +1132,15 @@ spotify 根本没按照它的做；不要动其它的。」
 - `javac`（android-35 android.jar + libs/api-82.jar）全量通过（SettingsActivity 除外，
   它引用的 Kotlin `SettingsHost` 不在 javac 范围）。
 - 未验证：真机。控件上抬 / 评论区收起 / 贝壳那一条的实际观感都要装上确认。
+
+### 附：`aurora-log-1212-1515` 复核（这版改完、包出来之后收到的）
+日志证实了三件事，和这版的改法对得上：
+1. **番茄是五格**（`BottomTabBarLayout 1228x143 tabs=5`）—— 所以「书架 = 下标 3、我的 = 下标 4」
+   是对的；原来 `fanqie()` 只认 `== 3`，我的那一页永远轮不到。
+2. **闲鱼点中间那颗会被「翻页兜底」再补一下**：日志里 `点第 3 格 → 触摸没切页 → 直接翻页 → 3`
+   这一串就是二次动作的来源；中间那颗（下标 2）现在按弹出型处理，不会再落到这条兜底。
+3. **抖音的显隐是跟着原生底栏走的**：`Dock 收起（聊天页已铺开）` 之后一直
+   `原因=底栏没有尺寸`（暂停=1），这正是 LiquidTab 那套「底栏不在就不显示」，不用再加判据。
+4. 番茄那几页（书架 / 我的）的树里有 `SafeComposeHost / ComposeView / AndroidComposeView` ——
+   页面是 Compose 画的，那条色带很可能是 Compose 自己按 insets 留出来的，不是某个 View 的
+   background；本版先用「页根还到屏底」这一手，若还留着，下一步要按 insets 那条路走。
