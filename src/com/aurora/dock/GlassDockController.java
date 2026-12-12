@@ -1140,7 +1140,7 @@ final class GlassDockController {
                                 // 让位原来最快也要等一轮 200ms 的 tick；宿主把高度写回之后，
                                 // 那一轮之间的每一帧都在露底色。挂到绘制前：这一帧还没画，
                                 // 先确认主内容有没有铺到底栏下面，不对就当场补（只在值不同时才写）。
-                                if (Hosts.PDD.equals(act.getPackageName())) {
+                                if (PddPolicy.insetEveryTick(act.getPackageName())) {
                                     try {
                                         pddContentInset(act, h);
                                     } catch (Throwable ignored) {
@@ -1167,7 +1167,7 @@ final class GlassDockController {
                                                 // 别家照旧隔帧 —— 开销只加在这一家身上。
                                                 SelfMask.stripGuard(gr, gb, h.barOrigH, gsw, gsh,
                                                         Hosts.bandColorFix(gp),
-                                                        Hosts.PDD.equals(gp));
+                                                        PddPolicy.is(gp));
                                             }
                                         }
                                     }
@@ -1185,7 +1185,7 @@ final class GlassDockController {
                                 // 还原会出现「先闪一下原生底栏」的观感，也不是彻底替换。
                                 if (!h.virtual && h.bar != null && h.bar.getAlpha() > 0.01f) {
                                     // 0.1.97 诊断：拼多多只在第一次压，之后不再每帧碰它。
-                                    if (!Hosts.PDD.equals(act.getPackageName()) || !h.pddBarMaskedOnce) {
+                                    if (!PddPolicy.maskBarOnce(act.getPackageName()) || !h.pddBarMaskedOnce) {
                                         SelfMask.mask(h.bar);
                                         h.pddBarMaskedOnce = true;
                                     }
@@ -1605,7 +1605,7 @@ final class GlassDockController {
         // 0.1.97 把它关掉、只留 painter，结果 painter 在这家上静默画不出东西。
         // 现在拼多多回到位图这条路：不给 painter，让玻璃用 backdrop 的帧。
         final boolean livePaint = Build.VERSION.SDK_INT >= 31
-                && !Hosts.PDD.equals(act.getPackageName());
+                && PddPolicy.usesPainter(act.getPackageName());
         Consumer<Canvas> painter = null;
         if (livePaint) {
             painter = new Consumer<Canvas>() {
@@ -1619,7 +1619,7 @@ final class GlassDockController {
                         //   `resolveBackdropScene(host) = mainContent`
                         // 我们本来就记着这个容器（h.pddMainContent），改成优先画它。
                         View paintTarget = content;
-                        if (Hosts.PDD.equals(act.getPackageName())) {
+                        if (PddPolicy.paintMainContentFirst(act.getPackageName())) {
                             View mc = h.pddMainContent;
                             if (mc != null && mc.isAttachedToWindow() && mc.isShown()
                                     && mc.getWidth() > 0 && mc.getHeight() > 0) {
@@ -1636,7 +1636,7 @@ final class GlassDockController {
                         // 0.1.111（用户：所有软件的 dock 都取不到背景了）：这一句原来对所有宿主都生效，
                         // 而它只在拼多多上验证过 —— 别家被裁到错位置，画面就空了。
                         // 现在只对拼多多裁剪（那一刀是为了止闪），其它宿主一行不动。
-                        if (Hosts.PDD.equals(act.getPackageName())) {
+                        if (PddPolicy.clipPainter(act.getPackageName())) {
                             canvas.clipRect(0, 0, canvas.getWidth(), canvas.getHeight());
                         }
                         // 0.1.99（用户：底色还是没去掉）：底栏背后本来就没有内容 ——
@@ -1974,7 +1974,7 @@ final class GlassDockController {
                 // 拼多多改成窗口直采（PixelCopy 合成后的像素），并且取景上移一个底栏高度，
                 // 抓的是玻璃上方那块内容，不会把玻璃自己拍进去。
                 // 0.1.110：拼多多回到位图采集（内容树 → 位图 → 玻璃当背景）。
-                if (Hosts.PDD.equals(act.getPackageName())) {
+                if (PddPolicy.bitmapBackdrop(act.getPackageName())) {
                     h.backdrop.setActive(true);
                 }
                 h.backdrop.pump();
@@ -2571,7 +2571,7 @@ final class GlassDockController {
             // 这一页干脆一次都不碰（既不扫也不补摘），Dock 显示完全不受影响。
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
-            boolean pddNoSweep = Hosts.PDD.equals(act.getPackageName());
+            boolean pddNoSweep = PddPolicy.skipBandSweeps(act.getPackageName());
             if (DockPrefs.bottomTransparent(act) && !pddNoSweep) {
                 SelfMask.reclearBackgrounds();
             }
@@ -2589,7 +2589,7 @@ final class GlassDockController {
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
-        if (isVisible(h) && Hosts.PDD.equals(pkgOfView(h.bar))) {
+        if (isVisible(h) && PddPolicy.insetEveryTick(pkgOfView(h.bar))) {
             try {
                 pddContentInset(act, h);
             } catch (Throwable ignored) {
@@ -3684,7 +3684,7 @@ final class GlassDockController {
         if (videoTabJudge && Hosts.hidesInVideo(act.getPackageName())) {
             String vpkg = act.getPackageName();
             // 0.1.82：拼多多走状态机（进 → 锁；翻视频/读不到 → 保持锁；回到别的格 → 解锁）。
-            if (Hosts.PDD.equals(vpkg) && pddVideoLockStep(h)) {
+            if (PddPolicy.is(vpkg) && pddVideoLockStep(h)) {
                 h.lastWhy = "多多视频（已锁定隐藏，返回才解除）";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
@@ -3878,7 +3878,7 @@ final class GlassDockController {
     private static boolean stripGuardOn(Holder h, String pkg) {
         if (h == null || pkg == null) return false;
         // 0.1.86：拼多多不再走逐帧薄层守卫（LiquidTab 对这家一把都不扫）。
-        if (Hosts.PDD.equals(pkg)) return false;
+        if (PddPolicy.skipStripGuard(pkg)) return false;
         if (!Hosts.stripGuard(pkg)) return false;
         // 0.1.78 曾经在「错过等一年」这一页把逐帧守卫整条停掉，理由是「摘一次宿主重画一次」。
         // 0.1.82 实测推翻了这个理由：录屏拆 127 帧，那一页在守卫**停着**的情况下
@@ -5864,7 +5864,7 @@ final class GlassDockController {
             // 它身上的底色 / 压一次 alpha，它就要重绘一次 —— 屏幕上看就是一直闪。
             // 前面试过的办法（单独列在 STATUS 里）都只治了「收放判据」，没治到这一层。
             // 现在这一页直接跳过所有清扫：Dock 照常显示、玻璃照常画，页面不动它。
-            if (Hosts.PDD.equals(pkgOfView(bar)) && onCouponPage(h)) {
+            if (PddPolicy.is(pkgOfView(bar)) && onCouponPage(h)) {
                 // 0.1.50：以前只是「这一轮不扫」，可之前扫过的层还挂在 SelfMask 的登记表里，
                 // onPreDraw 每帧继续压 —— 页面被我们每帧改一次，宿主就跟着重绘一次，
                 // 用户看到的就是「一直闪」。
@@ -5906,7 +5906,7 @@ final class GlassDockController {
                 // 0.1.86：拼多多整条清扫停用（照 LiquidTab），只留着「底栏内部那条细线」
                 // 和底栏自己的 mask —— 这两样都只碰底栏自身，不碰页面。
                 if (sw0 > 0) clearBarHairlines(h, sw0, sh0);
-                boolean pddNoSweep = Hosts.PDD.equals(pkgOfView(bar));
+                boolean pddNoSweep = PddPolicy.skipBandSweeps(pkgOfView(bar));
                 // 0.1.58（用户第 3 条）：错过等一年 / 聊天 / 个人中心这三个 tab 的底色。
                 // 「一个层都不碰」把这条也一起挡掉了：那层是**叶子**（没有子 View、整宽、
                 // 很薄、自己带一个 ColorDrawable），摘它的背景不会让页面重排 —— 「一直闪」
@@ -7661,7 +7661,7 @@ final class GlassDockController {
             // 露出来的就是它自己的页面底色。用户这次说得很清楚：底色要去，
             // 但**别去动那个会闪的东西**。闪的根子是「反复改布局」（每轮改一次边距、
             // 宿主就重排一次），所以这里只铺一次：铺成了记下来，之后宿主写回也不再碰。
-            if (Hosts.PDD.equals(act.getPackageName())) {
+            if (PddPolicy.is(act.getPackageName())) {
                 // 0.1.57（用户第 3 条：错过等一年 / 聊天 / 个人中心底色都还在）：
                 //
                 // 0.1.56 是「全局只铺一次」，只有当时那一页铺上了；换页之后宿主重建了
@@ -8042,7 +8042,7 @@ final class GlassDockController {
         // 而 pddPulledOnce 已经为 true —— 于是铺一次就被还回去，之后同页再也不补。
         // 要让底栏那一带一直有真像素，就得留着；只在视频格（pddTakeOverBand 顶部）
         // 和领券页（restoreCouponPage）这两处还原。
-        if (Hosts.PDD.equals(pkgOfView(h.bar))) {
+        if (PddPolicy.is(pkgOfView(h.bar))) {
             pddTakeOverBand(act, h);
             return;
         }
@@ -8397,7 +8397,7 @@ final class GlassDockController {
         // 「每 3 拍就动页面」的事 —— 在系统导航栏那一条里逐层摘背景、再补一次让位。
         // 参照实现（LiquidTab）对拼多多一步都不做。摘一次宿主就重绘一次，
         // 整页跟着亮一下 —— 用户看到的就是「底色」和「闪」。这一家整段停掉。
-        if (Hosts.PDD.equals(pkgOfView(h.bar))) return;
+        if (PddPolicy.skipNavStrip(pkgOfView(h.bar))) return;
         if (h.tick % 3 != 0) return;
         try {
             View rootV = h.bar.getRootView();
@@ -9845,12 +9845,12 @@ final class GlassDockController {
         ViewGroup bar = h.bar;
         String pkg = pkgOfView(bar);
         // 0.1.86：拼多多整条清扫停用（照 LiquidTab：它一点清扫都不做，所以不闪、也不掉色）。
-        if (Hosts.PDD.equals(pkg)) return;
+        if (PddPolicy.skipBandSweeps(pkg)) return;
         if (!Hosts.bandHardClear(pkg)) return;
         View root = bar.getRootView();
         if (!(root instanceof ViewGroup)) return;
         // 拼多多那一页每轮都在重建实例：扫太勤 = 一直闪，三 tick（约 600ms）一次就够。
-        boolean pdd = Hosts.PDD.equals(pkg);
+        boolean pdd = PddPolicy.is(pkg);
         if (pdd && h.tick % 3 != 0) return;
         final int tol = dp(bar, 16);
         final int maxH = Math.max((int) (band.height() * 2.6f), dp(bar, 140f));
@@ -10385,7 +10385,7 @@ final class GlassDockController {
             // 用户这次说得很明确：不要下沉页面，**只透明底色和系统导航栏**。
             // 所以这里只做三件不改布局的事：导航栏色透明、清分隔线、关对比度保护；
             // systemUiVisibility 一个位都不碰（页面重排、状态栏时有时无都出在它身上）。
-            if (Hosts.PDD.equals(act.getPackageName())) {
+            if (PddPolicy.is(act.getPackageName())) {
                 applyNavBarLight(w, h);
                 return;
             }

@@ -1751,3 +1751,11 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：裁剪只对拼多多生效。
 
 版本 0.1.111 / 111。
+
+## 0.1.112（2026-12-12）
+
+用户要求：拼多多不要走通用路径。新增 PddPolicy.java，把拼多多的所有决策点集中到一处
+（painter 与否、裁剪、画源、背景采集方式、让位、清扫跳过、alpha 节奏、取景位移）；
+通用路径里 17 处内联判断全部改为询问 PddPolicy，行为不变。
+
+版本 0.1.112 / 112。
