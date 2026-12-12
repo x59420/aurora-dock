@@ -31,7 +31,7 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean usesRenderNode() {
-        return false;
+        return true;
     }
 
     @Override
@@ -41,9 +41,8 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean usesPainter() {
-        // 0.1.125：退回方案 A。实测结论：只要把宿主页面画进玻璃（不论每帧重放还是 RenderNode
-        // 缓存重放），拼多多都会整页重绘 → 闪。这家不透内容。
-        return false;
+        // 0.1.126：保留内容（RenderNode 那条），只把「重录」的频率压下来。
+        return true;
     }
 
     @Override

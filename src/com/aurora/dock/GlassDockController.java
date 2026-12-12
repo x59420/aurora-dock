@@ -352,6 +352,8 @@ final class GlassDockController {
         /** 0.1.124：painter 用的 RenderNode 缓存（内容变了才重录）。 */
         Object pddNode;
         long pddNodeAt;
+        /** 0.1.126：上次重录时间 —— 重录一次就是一次整页重绘，必须限频。 */
+        long pddNodeRecAt;
         int pddNodeW;
         int pddNodeH;
         /** 0.1.121：让位低频确认用 —— 发现没覆盖的起始时间 / 上次写布局时间。 */
@@ -1667,9 +1669,13 @@ final class GlassDockController {
                                 int nw = rv != null ? rv.getWidth() : paintTarget.getWidth();
                                 int nh = rv != null ? rv.getHeight() : paintTarget.getHeight();
                                 long at = paintTarget.getDrawingTime();
+                                long nowRec = android.os.SystemClock.uptimeMillis();
                                 if (nw > 0 && nh > 0) {
-                                    if (node == null || h.pddNodeW != nw || h.pddNodeH != nh
-                                            || h.pddNodeAt != at) {
+                                    // 0.1.126：重录 = 一次整页重绘。内容变了也最多 600ms 录一次，
+                                    // 其余帧只画缓存 —— 闪的频率从「每帧」降到「约 1.6Hz」。
+                                    boolean needRec = node == null || h.pddNodeW != nw || h.pddNodeH != nh
+                                            || (h.pddNodeAt != at && nowRec - h.pddNodeRecAt > 600L);
+                                    if (needRec) {
                                         if (node == null) {
                                             node = new android.graphics.RenderNode("aurora-pdd");
                                             h.pddNode = node;
@@ -1682,6 +1688,7 @@ final class GlassDockController {
                                         h.pddNodeW = nw;
                                         h.pddNodeH = nh;
                                         h.pddNodeAt = at;
+                                        h.pddNodeRecAt = nowRec;
                                     }
                                     canvas.drawRenderNode(node);
                                     drawnByNode = true;
