@@ -349,6 +349,11 @@ final class GlassDockController {
         boolean pddPullFailLogged;
         /** 0.1.97：拼多多底栏只压一次 alpha，之后不再每帧碰它。 */
         boolean pddBarMaskedOnce;
+        /** 0.1.124：painter 用的 RenderNode 缓存（内容变了才重录）。 */
+        Object pddNode;
+        long pddNodeAt;
+        int pddNodeW;
+        int pddNodeH;
         /** 0.1.121：让位低频确认用 —— 发现没覆盖的起始时间 / 上次写布局时间。 */
         long pddGapSince;
         long pddInsetWriteAt;
@@ -1651,7 +1656,40 @@ final class GlassDockController {
                         // 用户看到的就是「dock 取不到背景」。先退回 0，恢复 0.1.98 的显示。
                         int shiftUp = 0;
                         canvas.translate(loc[0], loc[1] + shiftUp);
-                        paintTarget.draw(canvas);
+                        // 0.1.124：用 RenderNode 缓存内容 —— 内容没变就只画上次录好的显示列表，
+                        // 不再每帧重放视图树（每帧重放 = 整页重绘 = 闪）。
+                        boolean drawnByNode = false;
+                        if (android.os.Build.VERSION.SDK_INT >= 29
+                                && HostPolicies.of(act.getPackageName()).usesRenderNode()) {
+                            try {
+                                android.view.RenderNode node = (android.view.RenderNode) h.pddNode;
+                                View rv = paintTarget.getRootView();
+                                int nw = rv != null ? rv.getWidth() : paintTarget.getWidth();
+                                int nh = rv != null ? rv.getHeight() : paintTarget.getHeight();
+                                long at = paintTarget.getDrawingTime();
+                                if (nw > 0 && nh > 0) {
+                                    if (node == null || h.pddNodeW != nw || h.pddNodeH != nh
+                                            || h.pddNodeAt != at) {
+                                        if (node == null) {
+                                            node = new android.view.RenderNode("aurora-pdd");
+                                            h.pddNode = node;
+                                        }
+                                        node.setPosition(0, 0, nw, nh);
+                                        android.graphics.RecordingCanvas rc = node.beginRecording(nw, nh);
+                                        rc.translate(loc[0], loc[1] + shiftUp);
+                                        paintTarget.draw(rc);
+                                        node.endRecording();
+                                        h.pddNodeW = nw;
+                                        h.pddNodeH = nh;
+                                        h.pddNodeAt = at;
+                                    }
+                                    canvas.drawRenderNode(node);
+                                    drawnByNode = true;
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        if (!drawnByNode) paintTarget.draw(canvas);
                         canvas.restoreToCount(save);
                     } catch (Throwable t) {
                         h.pddPaintFails++;

@@ -72,6 +72,11 @@ abstract class HostPolicy {
         return false;
     }
 
+    /** painter 是否用 RenderNode 缓存（内容变了才重录）。 */
+    boolean usesRenderNode() {
+        return false;
+    }
+
     /** 要不要驱动位图采集（pump）。用 painter 的宿主不需要。 */
     boolean needsBackdropPump() {
         return true;

@@ -1837,3 +1837,11 @@ GlassDockController 里 Hosts.PDD.equals 归零。
 让位恢复每拍即时确认。这是实测不闪的稳定态，代价是玻璃不透内容。
 
 版本 0.1.123 / 123。
+
+## 0.1.124（2026-12-13）
+
+用户要求做 GPU 纹理改造。painter 改为 RenderNode 显示列表缓存：
+内容变化（getDrawingTime 变化）才重录，其余帧只 drawRenderNode。
+SDK<29 或异常时退回直接绘制。
+
+版本 0.1.124 / 124。

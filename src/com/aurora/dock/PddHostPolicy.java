@@ -30,20 +30,25 @@ final class PddHostPolicy extends HostPolicy {
     }
 
     @Override
+    boolean usesRenderNode() {
+        // 每帧重放视图树 = 整页重绘 = 闪。改成「内容变了才重新录一遍，平时只画缓存」。
+        return true;
+    }
+
+    @Override
     boolean needsBackdropPump() {
         return false;
     }
 
     @Override
     boolean usesPainter() {
-        // 方案 A（0.1.123）：不采画面。玻璃用自身磨砂色 —— 这是实测「不闪」的稳定态。
-        // 透出内容那条等 Backdrop 换成 GPU 纹理后再开。
-        return false;
+        // 0.1.124：用 painter，但画的是「缓存的 RenderNode」，不再每帧重放视图树。
+        return true;
     }
 
     @Override
     boolean clipPainter() {
-        return false;
+        return true;
     }
 
     @Override
