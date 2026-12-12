@@ -55,7 +55,7 @@ final class TxfDock {
                         GlassDockController.nukeBottomStrip((ViewGroup) root, bar, h, sw, sh);
                         GlassDockController.sweepBand((ViewGroup) root, bar, expanded, h, sw);
                         GlassDockController.sweepBarGapStrip((ViewGroup) root, bar, h, band, sw, sh);
-                        GlassDockController.clearBandBgsUnder((ViewGroup) root, bar, h, band, sw);
+                        GlassDockController.clearBandBgsUnder((ViewGroup) root, bar, h, band, sw, sh);
                     }
                 }
             } catch (Throwable ignored) {
