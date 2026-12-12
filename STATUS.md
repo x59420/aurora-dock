@@ -1623,3 +1623,12 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：拼多多改窗口直采（PixelCopy），取景上移一个底栏高度；修 setWindow 在 active 下不重启 liveTick 的 bug。
 
 版本 0.1.94 / 94。未真机验证。
+
+## 0.1.95（2026-12-12）
+
+实测截图：底栏背后已经是页面自己的深色（没有白带），所以「底色」= 页面被重建时那一帧浅色空页。
+最后一处每拍动页面的操作是 navStripPerPage（每 3 拍摘背景 + 补让位），参照实现没有这一步。
+
+改：navStripPerPage 对拼多多直接 return。至此拼多多整条路「一个字节都不动」。
+
+版本 0.1.95 / 95。未真机验证。

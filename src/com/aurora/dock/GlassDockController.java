@@ -8271,6 +8271,11 @@ final class GlassDockController {
      */
     private static void navStripPerPage(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
+        // 0.1.95（用户：底色一直没去掉、而且一直闪）：这一段是拼多多身上最后一件
+        // 「每 3 拍就动页面」的事 —— 在系统导航栏那一条里逐层摘背景、再补一次让位。
+        // 参照实现（LiquidTab）对拼多多一步都不做。摘一次宿主就重绘一次，
+        // 整页跟着亮一下 —— 用户看到的就是「底色」和「闪」。这一家整段停掉。
+        if (Hosts.PDD.equals(pkgOfView(h.bar))) return;
         if (h.tick % 3 != 0) return;
         try {
             View rootV = h.bar.getRootView();
