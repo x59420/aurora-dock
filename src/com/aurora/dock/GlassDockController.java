@@ -9874,14 +9874,7 @@ final class GlassDockController {
                 int groupW = tabsWidth + (splitPlus ? plusW + plusGap : 0);
                 left = edge + Math.max(0, (available - groupW) / 2);
             }
-            // 0.1.60：底栏铺到物理屏底时，gapPx 会让玻璃底边离屏底差一条 ——
-            // 那一条正是用户截图里露出来的白线（玻璃 2473~2681，底栏 2609~2772）。
-            // 这种页面直接把 gap 当成 0，玻璃贴着底栏底边。
-            int overlayH0 = iso.view().getHeight();
-            boolean barAtBottom0 = overlayH0 > 0
-                    && bandTop + barH >= overlayH0 - dp(h.bar, 40f);
-            int gapUse = barAtBottom0 ? 0 : gapPx;
-            int top = bandTop + barH - gapUse - pill;
+            int top = bandTop + barH - gapPx - pill;
 
             // 以窗口可见区域底边为准，bottomGap 才真正生效。
             // 虚拟底栏例外：它的位置就是原生底栏的位置，抬上去反而会在下面留一条原生色带。
@@ -9902,13 +9895,7 @@ final class GlassDockController {
                         if (hardBottom > 0 && (visibleBottom <= 0 || visibleBottom > hardBottom)) {
                             visibleBottom = hardBottom;
                         }
-                        if (visibleBottom > 0) {
-                            int vTarget = visibleBottom - gapUse - pill;
-                            int bTarget = bandTop + barH - gapUse - pill;
-                            // 底栏本身才是真实位置。getWindowVisibleDisplayFrame 在很多
-                            // edge-to-edge 宿主上只报到「屏底 - 导航栏」，照它算就抬起一条。
-                            top = barAtBottom0 ? bTarget : Math.max(vTarget, bTarget);
-                        }
+                        if (visibleBottom > 0) top = visibleBottom - gapPx - pill;
                     }
                 } catch (Throwable ignored) {
                 }
@@ -9916,7 +9903,7 @@ final class GlassDockController {
 
             int navBottom = navigationBarInsetBottom(act);
             int overlayHeight = iso.view().getHeight();
-            if (overlayHeight > 0 && navBottom > 0 && !barAtBottom0) {
+            if (overlayHeight > 0 && navBottom > 0) {
                 int limit = overlayHeight - navBottom - pill;
                 if (top > limit) top = limit;
             }
@@ -9924,7 +9911,7 @@ final class GlassDockController {
             // 位置兜一层：宿主换页 / 让位中途会让「可见区」或 band 短暂量歪，
             // 日志里就有一条 Rect(130,1475-1150,1683) —— 玻璃一下跳到屏幕上半。
             // 和「贴着原生底栏」算出来的位置差太多就以底栏为准。
-            int fromBand = bandTop + barH - gapUse - pill;
+            int fromBand = bandTop + barH - gapPx - pill;
             if (Math.abs(top - fromBand) > Math.max(pill, barH) * 2) {
                 top = fromBand;
             }
