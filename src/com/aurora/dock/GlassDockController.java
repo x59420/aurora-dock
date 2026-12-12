@@ -7944,6 +7944,47 @@ final class GlassDockController {
     
 
     /** 0.1.149：腾讯先锋照 0.1.55 原样搬过来的让位流程（只给这一家用）。 */
+    /** 0.1.153：底栏中心点的命中链（谁在画那块色）。只打日志。 */
+    private static void dumpBandHitChain(Holder h) {
+        try {
+            if (h == null || h.bar == null) return;
+            View root = h.bar.getRootView();
+            if (!(root instanceof ViewGroup)) return;
+            ViewGroup g = (ViewGroup) root;
+            int sw = g.getWidth(), sh = g.getHeight();
+            if (sw <= 0 || sh <= 0) return;
+            int px = sw / 2;
+            int py = Math.max(1, h.barOrigH > 0 ? sh - h.barOrigH / 2 : sh - 100);
+            java.util.ArrayList<String> hits = new java.util.ArrayList<String>();
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(g);
+            int budget = 4000;
+            while (!q.isEmpty() && budget-- > 0 && hits.size() < 14) {
+                View v = q.poll();
+                if (v == null) continue;
+                try {
+                    if (v.getVisibility() != View.VISIBLE) continue;
+                    if (h.layer != null && v == h.layer.view()) continue;
+                    Rect r = windowRectOf(v);
+                    boolean covers = px >= r.left && px < r.right && py >= r.top && py < r.bottom;
+                    if (covers && v.getWidth() > sw * 0.5f) {
+                        hits.add(v.getClass().getSimpleName() + " " + r.width() + "x" + r.height()
+                                + "@" + r.top + " bg=" + (v.getBackground() == null ? "-"
+                                : v.getBackground().getClass().getSimpleName())
+                                + " a=" + String.format(java.util.Locale.ROOT, "%.2f", v.getAlpha()));
+                    }
+                    if (v instanceof ViewGroup) {
+                        ViewGroup vg = (ViewGroup) v;
+                        for (int ci = 0, n = vg.getChildCount(); ci < n; ci++) q.add(vg.getChildAt(ci));
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            Glass.log("Dock:底栏命中链 (" + px + "," + py + ")：" + hits);
+        } catch (Throwable ignored) {
+        }
+    }
+
 private static void takeOverBand55(Activity act, Holder h) {
         if (h == null || h.virtual || h.bar == null) return;
         if (!DockPrefs.bottomTransparent(act)) return;
@@ -8121,6 +8162,7 @@ private static void takeOverBand55(Activity act, Holder h) {
         // 0.1.151（用户：单独加的不要了，恢复到 0.1.55）：腾讯先锋直接走 0.1.55 原版流程。
         if (Hosts.TXF.equals(pkgOfView(h.bar))) {
             takeOverBand55(act, h);
+            if (h.tick % 50 == 0) dumpBandHitChain(h);
             return;
         }
         // 0.1.73（用户第 5、6、9 条）：整条「让位」路线撤掉。
