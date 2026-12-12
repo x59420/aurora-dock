@@ -1656,7 +1656,11 @@ final class GlassDockController {
                     }
                 }
             };
-        } else {
+        } else if (Build.VERSION.SDK_INT < 31) {
+            // 0.1.117（用户：有个屁的背景）：这里原来无条件设窗口，于是「没有 painter」的宿主
+            // 会走窗口 PixelCopy —— 而我们的玻璃层就在同一个窗口里，等于把玻璃自己拍进玻璃，
+            // 画面当然是一片死色。只有系统真没有 PAG 能力（<31）时才退回窗口直采；
+            // 其余情况不设窗口，交给 pump() 走「画内容树」那条（它把玻璃层排除在外）。
             backdrop.setWindow(act.getWindow());
         }
 
