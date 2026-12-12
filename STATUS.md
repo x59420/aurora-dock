@@ -1816,3 +1816,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 GlassDockController 里 Hosts.PDD.equals 归零。
 
 版本 0.1.120 / 120。
+
+## 0.1.121（2026-12-13）
+
+用户选方案 A：背景保留、闪基本消失。让位从「每帧确认」降为低频：
+未覆盖持续 800ms 才补一次，补完 1.5s 内不再写；onPreDraw 调用整段删除。
+
+版本 0.1.121 / 121。

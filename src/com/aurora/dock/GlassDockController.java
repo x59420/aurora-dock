@@ -349,6 +349,9 @@ final class GlassDockController {
         boolean pddPullFailLogged;
         /** 0.1.97：拼多多底栏只压一次 alpha，之后不再每帧碰它。 */
         boolean pddBarMaskedOnce;
+        /** 0.1.121：让位低频确认用 —— 发现没覆盖的起始时间 / 上次写布局时间。 */
+        long pddGapSince;
+        long pddInsetWriteAt;
         /** 0.1.108：painter 被调用 / 抛异常的次数（判断「画不上背景」到底卡在哪）。 */
         int pddPaintCalls;
         int pddPaintFails;
@@ -1140,12 +1143,7 @@ final class GlassDockController {
                                 // 让位原来最快也要等一轮 200ms 的 tick；宿主把高度写回之后，
                                 // 那一轮之间的每一帧都在露底色。挂到绘制前：这一帧还没画，
                                 // 先确认主内容有没有铺到底栏下面，不对就当场补（只在值不同时才写）。
-                                if (HostPolicies.of(act.getPackageName()).insetEveryTick()) {
-                                    try {
-                                        PddDock.contentInset(act, h);
-                                    } catch (Throwable ignored) {
-                                    }
-                                }
+
                                 // 0.1.58：底栏那一条的「逐帧薄层守卫」。
                                 //
                                 // 番茄 / 闲鱼 / 拼多多 / 阿里云盘 / 快手 / 抖音消息页这几家，

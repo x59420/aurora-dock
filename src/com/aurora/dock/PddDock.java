@@ -213,6 +213,24 @@ final class PddDock {
                 }
             }
             if (content == null) return;
+            // 0.1.121（方案 A）：低频确认。每帧写布局 = 每帧重绘 = 闪；
+            // 这里改成「发现没覆盖 → 等 800ms 仍未覆盖 → 写一次 → 1.5 秒内不再写」。
+            int bh0 = Math.max(1, h.barOrigH > 0 ? h.barOrigH : h.bar.getHeight());
+            int[] ml0 = new int[2];
+            content.getLocationInWindow(ml0);
+            int[] bl0 = new int[2];
+            h.bar.getLocationInWindow(bl0);
+            boolean covered = ml0[1] + content.getHeight() >= bl0[1];
+            long now0 = SystemClock.uptimeMillis();
+            if (covered) {
+                h.pddGapSince = 0L;
+                return;
+            }
+            if (h.pddGapSince == 0L) h.pddGapSince = now0;
+            if (now0 - h.pddGapSince < 800L) return;
+            if (now0 - h.pddInsetWriteAt < 1500L) return;
+            h.pddInsetWriteAt = now0;
+            h.pddGapSince = 0L;
             // 0.1.102（日志：h 2620 → 2395，主内容底 2772 → 2547）：宿主会把自己的高度改回去，
             // 而 0.1.89 起我们「一个实例只写一次」，所以它一改回去底色就回来。
             // 闪的根因已查明是「每帧重画整页」（0.1.98 已修），跟写布局无关，
