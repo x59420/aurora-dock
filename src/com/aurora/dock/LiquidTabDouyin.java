@@ -189,28 +189,75 @@ final class LiquidTabDouyin {
         liftVideoControls(root, rootW, rootH, barH, d);
     }
 
-    /** 控件原来被我们挪过多少（0 = 没动过），用来判断需不需要再写一次。 */
-    private static final WeakHashMap<View, Integer> DY_LIFT = new WeakHashMap<View, Integer>();
+    /**
+     * 我们给某个控件写过的下边距（0 = 没动过）。值为 null 表示没接管。
+     *
+     * 0.1.72（用户第 1 条）：这里从 translationY 换成下边距 —— 照 LiquidTab
+     * `douyin/DouyinControlMarginGuard.kt` + `DouyinPageController.liftDouyinControlByMargin`。
+     * 上一版用 translationY：抖音每帧动画（点赞飘 / 进度条刷新 / 切页）都会把 translationY
+     * 重写回去，玻璃一出现控件就掉回原位，用户看到的就是「控件根本没移到 dock 上面」。
+     * 用 LayoutParams.bottomMargin 时宿主自己不会去改它，再加一层 requestLayout 兜底
+     * （宿主重排时把我们的值写回去），位置才稳得住。
+     */
+    private static final WeakHashMap<View, Integer> DY_MARGIN = new WeakHashMap<View, Integer>();
+    private static boolean dyMarginGuardInstalled = false;
+
+    /** 照 LiquidTab DouyinControlMarginGuard：宿主每次 requestLayout 前把我们的下边距写回去。 */
+    private static void installMarginGuard() {
+        if (dyMarginGuardInstalled) return;
+        dyMarginGuardInstalled = true;
+        try {
+            de.robv.android.xposed.XposedBridge.hookAllMethods(
+                    View.class, "requestLayout",
+                    new de.robv.android.xposed.XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                Object self = param.thisObject;
+                                if (!(self instanceof View)) return;
+                                View v = (View) self;
+                                Integer want;
+                                synchronized (DY_MARGIN) {
+                                    want = DY_MARGIN.get(v);
+                                }
+                                if (want == null) return;
+                                ViewGroup.LayoutParams lp = v.getLayoutParams();
+                                if (!(lp instanceof ViewGroup.MarginLayoutParams)) return;
+                                ViewGroup.MarginLayoutParams mp = (ViewGroup.MarginLayoutParams) lp;
+                                // 只写回我们那一份，不做额外遍历、不递归 requestLayout。
+                                if (mp.bottomMargin != want) mp.bottomMargin = want;
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            Glass.log("Dock:抖音控件下边距已接管（宿主重排也压不回去）");
+        } catch (Throwable t) {
+            Glass.warnOnce("dy-margin-guard", "Dock:抖音控件边距守卫没装上 " + t);
+        }
+    }
 
     /**
-     * 把视频页的控件抬到玻璃上沿（0.1.71）。
+     * 把视频页的控件抬到玻璃上沿（0.1.72，照 LiquidTab `liftDouyinControlByMargin`）。
      *
-     * 认法照 LiquidTab：底栏控件根 `i7` / `ja`，进度条 `wje` / `xw_` / `cez` / `v5j` /
-     * `progress_bar`。只抬「定高、不是整屏、且真的压到玻璃那一带」的，最多 220dp。
-     * 用 translationY 而不是改边距：不触发宿主重排，滑视频的时候不会跳。
+     * 认法：① 资源名（`i7` / `ja` / `i-6` 控件根，`wje` / `xw_` / `cez` / `v5j` /
+     * `progress_bar` 进度条）；② 几何兜底 —— 整宽、贴底、**不含视频 Surface**、
+     * 里面有紧凑的底部控件。抖音的资源名每个版本都在换，只认名字会时不时全落空。
+     *
+     * 只改 LayoutParams.bottomMargin，不动 translationY、不改高度、不碰视频 Surface。
      */
     private static void liftVideoControls(ViewGroup root, int rootW, int rootH, int barH, float d) {
         try {
             if (rootH <= 0 || barH <= 0) return;
+            installMarginGuard();
             int clearanceTop = rootH - barH;
             int gap = Math.max(1, (int) (3f * d));
-            int maxLift = (int) (220f * d);
-            int maxHeight = (int) (rootH * 0.40f);
+            int maxLift = (int) (260f * d);
             ArrayList<View> stack = new ArrayList<View>();
             stack.add(root);
             int visited = 0;
             int[] rootLoc = new int[2];
             root.getLocationInWindow(rootLoc);
+            ArrayList<View> targets = new ArrayList<View>();
             while (!stack.isEmpty() && visited++ < 2500) {
                 View v = stack.remove(stack.size() - 1);
                 if (v == null) continue;
@@ -220,30 +267,87 @@ final class LiquidTabDouyin {
                 }
                 if (!v.isAttachedToWindow() || !v.isShown()) continue;
                 if (v.getWidth() <= 0 || v.getHeight() <= 0) continue;
-                if (v.getHeight() > maxHeight) continue;
                 String idName = nameOf(v);
-                boolean target = "i7".equals(idName) || "ja".equals(idName)
+                boolean named = "i7".equals(idName) || "ja".equals(idName) || "i-6".equals(idName)
                         || "wje".equals(idName) || "xw_".equals(idName)
                         || "cez".equals(idName) || "v5j".equals(idName)
                         || "progress_bar".equals(idName);
-                if (!target) continue;
+                if (!named) continue;
+                // 控件根里套着视频 Surface 的那种整屏容器不动 —— 一抬整段视频跟着上移，
+                // 底部会空出一条。LiquidTab 那条 `!douyinContainerHostsVideoSurface` 同理。
+                if (v.getHeight() >= rootH * 0.85f && containsSurface(v, root)) continue;
+                targets.add(v);
+            }
+
+            // 嵌套的控件根只抬最里面那个（LiquidTab：「别同时抬它和它的包装层」）。
+            for (int i = 0; i < targets.size(); i++) {
+                View v = targets.get(i);
+                boolean hasInner = false;
+                for (int j = 0; j < targets.size(); j++) {
+                    if (i == j) continue;
+                    if (descendantOf(targets.get(j), v)) {
+                        hasInner = true;
+                        break;
+                    }
+                }
+                if (hasInner) continue;
+
+                ViewGroup.LayoutParams lp = v.getLayoutParams();
+                if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
+                ViewGroup.MarginLayoutParams mp = (ViewGroup.MarginLayoutParams) lp;
+
                 int[] loc = new int[2];
                 v.getLocationInWindow(loc);
-                int top = loc[1] - rootLoc[1] - Math.round(v.getTranslationY());
-                int bottom = top + v.getHeight();
-                int lift = bottom - (clearanceTop - gap);
+                // 减掉我们上一次加进去的那一份，按原生的位置算目标。
+                int baseBottom = loc[1] - rootLoc[1] + v.getHeight() - mp.bottomMargin;
+                int lift = baseBottom - (clearanceTop - gap);
                 if (lift < 0) lift = 0;
                 if (lift > maxLift) lift = maxLift;
-                Integer had = DY_LIFT.get(v);
+                Integer had;
+                synchronized (DY_MARGIN) {
+                    had = DY_MARGIN.get(v);
+                }
                 int hadLift = had == null ? 0 : had;
                 if (hadLift == lift) continue;
-                // 已经抬过的，先把上一次的量补回来再按原生位置算 ——
-                // top 里已经减掉 translationY，所以这里直接写新值即可。
-                v.setTranslationY(-lift);
-                DY_LIFT.put(v, lift);
+                if (lift == 0) {
+                    synchronized (DY_MARGIN) {
+                        DY_MARGIN.remove(v);
+                    }
+                    if (mp.bottomMargin == hadLift) {
+                        mp.bottomMargin = 0;
+                        v.setLayoutParams(mp);
+                    }
+                    continue;
+                }
+                synchronized (DY_MARGIN) {
+                    DY_MARGIN.put(v, lift);
+                }
+                if (mp.bottomMargin != lift) {
+                    mp.bottomMargin = lift;
+                    v.setLayoutParams(mp);
+                }
+            }
+            if (!dyLiftLogged) {
+                dyLiftLogged = true;
+                Glass.log("Dock:抖音视频页控件已按玻璃上沿抬高（下边距，"
+                        + targets.size() + " 个控件根）");
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    private static boolean dyLiftLogged = false;
+
+    /** [v] 是不是 [ancestor] 的后代（抬高时只认最里面那一层）。 */
+    private static boolean descendantOf(View v, View ancestor) {
+        View cur = v;
+        int guard = 0;
+        while (cur != null && guard++ < 24) {
+            if (cur == ancestor) return true;
+            ViewParent up = cur.getParent();
+            cur = up instanceof View ? (View) up : null;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------ ①② feed / 页根

@@ -140,22 +140,25 @@ final class LiquidTabHosts {
         View content = st.mainContent;
         if (content == null) return;
 
-        // 0.1.71（用户第 5 条）：三页底色（错过等一年 / 聊天 / 个人中心）一直没去掉，
-        // 是因为这里只认「选中格下标 == 2 或 3」。拼多多是五格（首页 / 多多视频 / 点我领券 /
-        // 聊天 / 个人中心），PddTabView 的选中标记常常读不到（sel 恒为 -1），
-        // 于是这一整段一次都没执行过 —— 内容容器就一直留着底栏那一条占位。
+        // 0.1.72（用户第 6 条）：这一段「内容让位」整体停用。
         //
-        // 现在按下标 + 选中格文字两条一起认，并且「连续两轮同一个结论」才动布局：
-        // 换页那一两帧下标会跳，一改一还原就是用户看到的「一直闪」。
+        // LiquidTab 的 pdd 适配（PddNavigationState）里没有改内容高度 / 边距这一步 ——
+        // 它只压原生 chrome、抬顶部浮标。我们以前按页签改 MainFrameContainerView 的
+        // 高度和边距，而拼多多每页成批重建实例，改一次就重排一次：
+        // 「点我领券」「错过等一年」那两页的闪就是这么来的。
+        // 现在只保留「压分隔线 + 抬顶部按钮」，内容布局一个像素都不动。
         int sel = selectedIndex(bar);
         String selText = selectedLabelText(bar);
-        boolean chatLike = sel == PDD_CHAT
-                || (selText != null && (selText.contains("聊天") || selText.contains("消息")));
-        boolean promoLike = sel == PDD_PROMOTION
-                || (selText != null && (selText.contains("领券") || selText.contains("等一年")));
-        boolean profileLike = sel == 4 || (selText != null
-                && (selText.contains("个人中心") || selText.contains("我的") || selText.contains("我的")));
-        boolean want = chatLike || promoLike || profileLike;
+        boolean want = false;
+        if (false) {
+            boolean chatLike = sel == PDD_CHAT
+                    || (selText != null && (selText.contains("聊天") || selText.contains("消息")));
+            boolean promoLike = sel == PDD_PROMOTION
+                    || (selText != null && (selText.contains("领券") || selText.contains("等一年")));
+            boolean profileLike = sel == 4 || (selText != null
+                    && (selText.contains("个人中心") || selText.contains("我的")));
+            want = chatLike || promoLike || profileLike;
+        }
         if (want != st.wantInset) {
             if (++st.wantHits < 2) {
                 liftPddTopAction(act, bar);
@@ -587,6 +590,7 @@ final class LiquidTabHosts {
     private static final WeakHashMap<Activity, Long> TB_FEED_PROBE = new WeakHashMap<Activity, Long>();
     /** 购物车 Weex 视口的原始内边距（抬结算栏用）。 */
     private static final WeakHashMap<View, int[]> TB_CART_PAD = new WeakHashMap<View, int[]>();
+    private static boolean TB_CART_LOGGED = false;
 
     /**
      * 淘宝购物车（第 4 格）：`icart_weex_root_view` 里最大的滚动容器本来只占它自己那点高度，
@@ -608,8 +612,12 @@ final class LiquidTabHosts {
         // 所以放在 selectedIndex 判断之前。
         adjustTaobaoCoupon(act, bar);
 
-        if (selectedIndex(bar) != 3) return;
-
+        // 0.1.72（用户第 5 条）：这里不再靠「选中格 == 3」当门票。
+        //
+        // 淘宝的底栏是 TBFragmentTabHost，选中态经常读不到（sel = -1），
+        // 而购物车那一页真正能认出来的事实是「`icart_weex_root_view` 在屏上」——
+        // LiquidTab 的 adjustCart 也是先找这个根，再按它的几何算内边距。
+        // 所以直接把「找到根」当条件：找到就处理，找不到就跳过，和选中态无关。
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (!(decor instanceof ViewGroup)) return;
 
@@ -659,6 +667,11 @@ final class LiquidTabHosts {
                 if (cart.getPaddingBottom() != want) {
                     cart.setPadding(base[0], base[1], base[2], want);
                     cart.requestLayout();
+                    if (!TB_CART_LOGGED) {
+                        TB_CART_LOGGED = true;
+                        Glass.log("Dock:淘宝购物车结算栏已抬到玻璃上方（Weex 内边距 " + want
+                                + "px，玻璃上沿 " + barTop0 + "）");
+                    }
                 }
                 if (cart instanceof ViewGroup) {
                     ViewGroup cg = (ViewGroup) cart;
@@ -892,17 +905,16 @@ final class LiquidTabHosts {
         if (!(decor instanceof ViewGroup)) return;
         ViewGroup root = (ViewGroup) decor;
 
-        // 0.1.71（用户第 8 条）：番茄是五格（书城 / 短剧 / 赚钱 / 书架 / 我的）。
-        // 这里原来写死「下标 == 3」，而 3 是书架、4 才是我 —— 而且它切页时下标经常读不到，
-        // 于是「书架 / 我的两页底色还是没去掉」。现在按下标 + 选中格文字两条认。
+        // 0.1.72（用户第 2 条：「书架和我的底色还是没有去除」）：
+        //
+        // 这里不再拿「选中格 == 3 / 4」当门票。番茄的页面是 Compose 画的
+        // （日志里那几棵 `SafeComposeHost / AndroidComposeView`），底栏的自绘选中态
+        // 经常读不到（sel = -1、文字也读空），于是书架 / 我的两页一次都没扩过。
+        //
+        // 现在的判据只看几何：页根底边落在底栏上沿附近、且没到屏底 → 补到屏底。
+        // 书城那几页本来就铺满（desired <= 当前高度），不会被改。
         int sel = selectedIndex(bar);
         String selText = selectedLabelText(bar);
-        boolean mine = sel == 3 || sel == 4
-                || (selText != null && (selText.contains("书架") || selText.contains("我的")));
-        if (!mine) {
-            restoreFq(st);
-            return;
-        }
         if (st.page != null && !st.page.isAttachedToWindow()) {
             st.page = null;
             st.expanded = false;

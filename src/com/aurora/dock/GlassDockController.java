@@ -338,6 +338,8 @@ final class GlassDockController {
          */
         Object pddPullKey;
         long pddPullAt;
+        /** 0.1.72：拼多多「不动布局」这条只打一次日志。 */
+        boolean pddNoLayoutLogged;
         /** 番茄短剧页：这一页上的布局改动已经还回去了（0.1.57）。 */
         boolean dramaRestored;
         /** 导航栏那一条当前这一页的标识 / 这一页是不是已经补铺过（0.1.57）。 */
@@ -1163,6 +1165,17 @@ final class GlassDockController {
                                 // （有内容、有发送按钮、紧贴底栏）不会命中。
                                 if (!Hosts.isDedicated(act.getPackageName())
                                         && !Hosts.isVideoHost(act.getPackageName())) return;
+                                // 0.1.72（用户第 1 条）：抖音 / 快手不再走「聊天页」这条。
+                                //
+                                // 照 LiquidTab 的 douyin 适配：它的 `pageAllowsNavigation` 恒为
+                                // true —— 显隐只有一条依据，就是原生底栏自己在不在
+                                // （进私聊 / 群聊时抖音自己会把底栏收走，玻璃跟着收）。
+                                //
+                                // 我们以前额外加了一条 EditText 判据，而它只在布局回调里算：
+                                // tick 每轮把 fastChat 清成 false（显示），下一帧布局回调又
+                                // 判成聊天页（收起）—— 日志里那一串
+                                // 「Dock 收起（聊天页已铺开）」→「Dock 恢复显示」的抖动就是它。
+                                if (Hosts.isVideoHost(act.getPackageName())) return;
                                 boolean chat = fastChatLayer(decorRef);
                                 h.fastChat = chat;
                                 if (chat && isVisible(h)) {
@@ -2582,7 +2595,9 @@ final class GlassDockController {
 
         applyGeometry(act, h);
         refreshTabs(act, h);
-        maybeFanqieLanding(act, h);
+        // 0.1.72（用户第 2 条）：番茄「启动默认落到书架」整段停用。
+        // 用户原话：「不是默认打开要到书架，你把打开番茄小说、还有点击 dock 各个 tab 的动作
+        // 全部恢复到官方默认」。所以打开哪一页就是宿主自己那页，我们一下都不点。
         pushBackdrop(h);
         // 视频页不采背景：把采样停掉（省电也少一堆黑帧），切回静态页再开。
         if (h.backdrop != null) {
@@ -7029,28 +7044,20 @@ final class GlassDockController {
             // 但**别去动那个会闪的东西**。闪的根子是「反复改布局」（每轮改一次边距、
             // 宿主就重排一次），所以这里只铺一次：铺成了记下来，之后宿主写回也不再碰。
             if (Hosts.PDD.equals(act.getPackageName())) {
-                // 0.1.57（用户第 3 条：错过等一年 / 聊天 / 个人中心底色都还在）：
+                // 0.1.72（用户第 6 条：「拼多多的底色去除的不够彻底，错过等一年界面还是一直闪！」）
                 //
-                // 0.1.56 是「全局只铺一次」，只有当时那一页铺上了；换页之后宿主重建了
-                // 内容层，我们早就不再管 —— 于是每一页的底栏那一条都露着自己的底色。
-                // 现在按「这一页」记账：内容容器换了实例（真的换页了）才再铺一次，
-                // 同一页第二次一个像素都不动。既不闪，也不漏页。
-                View key = pddPageKey(h);
-                long pnow = android.os.SystemClock.uptimeMillis();
-                boolean newPage = key != null && key != h.pddPullKey;
-                if (!h.pddPulledOnce || (newPage && pnow - h.pddPullAt > 1200L)) {
-                    h.pddPulledOnce = true;
-                    h.pddPullKey = key;
-                    h.pddPullAt = pnow;
-                    try {
-                        if (pullContentUnder(h.bar, h, true)) {
-                            Glass.log("Dock:拼多多这一页铺一次底（换页才会再铺，同一页不重复动）");
-                        }
-                    } catch (Throwable ignored) {
-                    }
+                // 照 LiquidTab 的 pdd 适配：它**一帧都不动页面布局** —— 只把原生底栏
+                // （PddTabView 那一层壳）压成透明，页面结构归宿主自己。
+                //
+                // 我们以前每页调用一次 pullContentUnder（给内容套负底边距 + 改高度），
+                // 拼多多每页的内容树都很大、换页又成批重建实例，我们一动它就得重排一次，
+                // 于是「点我领券」「错过等一年」这些活动页就一直闪。
+                // 现在这条整段停用：不铺底、不套边距、不改高度。
+                // 底色交给 SelfMask 的逐帧叶子清扫（只摘背景、不动布局）。
+                if (!h.pddNoLayoutLogged) {
+                    h.pddNoLayoutLogged = true;
+                    Glass.log("Dock:拼多多这一家不动页面布局（照 LiquidTab，只压底栏 + 逐帧清扫底色）");
                 }
-                // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
-                // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。
                 navStripPerPage(act, h);
                 return;
             }
@@ -10125,7 +10132,15 @@ final class GlassDockController {
             // 五格底栏默认 24dp、四格 40dp：按这一条实际画了几格来选。
             int edge = h.virtual ? 0
                     : (int) (DockPrefs.sideMarginDp(act, count) * density);
-            int pill = h.virtual ? barH : (int) (DockPrefs.heightDp(act) * density);
+            int pill = h.virtual
+                    // 0.1.72（用户第 7 条：「spotify 你按照它的做啊，怎么还是自己的想法」）：
+                    //
+                    // 以前虚拟底栏（只有 Spotify 走这条）是「高度 = 原生底栏高、左右铺满」——
+                    // 那是我们自己的做法。LiquidTab 的默认版式是：底栏高 56dp、
+                    // 单栏宽 76dp、格与格之间留 12dp、整条居中。这里就按它这套来，
+                    // 原生底栏比 56dp 矮时用原生的高度（不硬撑）。
+                    ? Math.min(barH, (int) (56f * density))
+                    : (int) (DockPrefs.heightDp(act) * density);
             int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
             int gapPx = h.virtual ? 0 : (int) (DockPrefs.bottomGapDp(act) * density);
 
@@ -10166,18 +10181,20 @@ final class GlassDockController {
             int tabsWidth;
             int left;
             if (h.virtual && h.virtualRight > h.virtualLeft) {
-                // Compose 宿主：按原生那一排格子的实际左右边界定长度。
-                // 以前一律铺满整屏，X / Spotify 这种居中窄条的底栏就成了"一条特别长的玻璃"。
-                int padV = (int) (10f * density);
-                int l = Math.max(0, h.virtualLeft - padV);
-                int r = Math.min(baseWidth, h.virtualRight + padV);
-                if (r - l < (int) (120f * density)) {
-                    int mid = (l + r) / 2;
-                    l = Math.max(0, mid - (int) (90f * density));
-                    r = Math.min(baseWidth, l + (int) (180f * density));
+                // 0.1.72：照 LiquidTab 的默认版式 —— 每格 76dp、居中，不再铺满原生那条。
+                // 原生比这个窄时（少见的窄屏 / 大字体），退回按原生左右边界算。
+                int slot = (int) (76f * density);
+                int wantW = slot * Math.max(1, count);
+                int mid = (h.virtualLeft + h.virtualRight) / 2;
+                if (wantW > (h.virtualRight - h.virtualLeft) + (int) (24f * density)) {
+                    int padV = (int) (10f * density);
+                    int l = Math.max(0, h.virtualLeft - padV);
+                    int r = Math.min(baseWidth, h.virtualRight + padV);
+                    wantW = Math.max(1, r - l);
+                    mid = (l + r) / 2;
                 }
-                tabsWidth = Math.max(1, r - l);
-                left = l;
+                tabsWidth = Math.max(1, Math.min(baseWidth, wantW));
+                left = Math.max(0, Math.min(baseWidth - tabsWidth, mid - tabsWidth / 2));
             } else {
                 // 和微信同一套算法：胶囊占满「屏宽 - 左右留白」，格子在里面均分。
                 // 抖音 / 快手例外：右边要给独立那颗＋留位置，一排只占剩下那一段，
@@ -10209,7 +10226,11 @@ final class GlassDockController {
             // 这一家换一个思路：**让玻璃自己盖到物理屏底**。Dock 是我们自己的浮层，
             // 把底边放到底之后那一条就不再是纯色，而是玻璃（背后是模糊的窗口底色）。
             // 只对阿里云盘开，别的宿主位置一个像素不动。
-            boolean extendToBottom = Hosts.ALIYUN.equals(act.getPackageName());
+            // 0.1.72（用户第 3 条）：「阿里云盘不是把 dock 移下去啊，是去除底色」。
+            // 0.1.71 让玻璃盖到物理屏底，用户看到的是 dock 变长/下移，颜色还在。
+            // 这条整段撤掉，回到和别家一致的位置；底色走 LiquidTabHosts.aliyun()
+            // 的「底栏那一带内容铺到屏底 + 摘掉底栏自身/父容器背景」。
+            boolean extendToBottom = false;
             if (!h.virtual) {
                 try {
                     Rect visible = new Rect();
@@ -11682,15 +11703,27 @@ final class GlassDockController {
      * 而这两家恰恰没在格子上挂监听。
      */
     private static void tapNoLayout(final Holder h, final View tab, final int want) {
+        String pkg = null;
+        try {
+            pkg = pkgOfView(h == null ? null : h.bar);
+        } catch (Throwable ignored) {
+        }
+        // 0.1.72：闲鱼 / 番茄连这条也不翻页了 —— 只点真实控件一次。
+        // （用户第 2 / 4 条：动作全部恢复官方默认，不许我们再 setCurrentItem 插手。）
+        if (Hosts.XIANYU.equals(pkg) || Hosts.FANQIE.equals(pkg)) {
+            if (tapRealCell(h, want)) return;
+            try {
+                int n = h == null || h.tabs == null ? 0 : h.tabs.size();
+                if (n >= 3 && h.bar != null) tapRatio(h.bar, want, n);
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
         try {
             if (tab != null) tab.performClick();
         } catch (Throwable ignored) {
         }
         try {
-            String pkg = pkgOfView(h == null ? null : h.bar);
-            if (Hosts.XIANYU.equals(pkg) || Hosts.FANQIE.equals(pkg)) {
-                if (pagerJump(h, want)) return;
-            }
             int n = h == null || h.tabs == null ? 0 : h.tabs.size();
             if (n >= 3 && h.bar != null) tapRatio(h.bar, want, n);
         } catch (Throwable ignored) {
@@ -11751,57 +11784,32 @@ final class GlassDockController {
                 return;
             }
             if (attempt == 0 && (Hosts.XIANYU.equals(hostPkg) || Hosts.FANQIE.equals(hostPkg))) {
-                // 0.1.55：这两家底栏自绘，真正处理触摸的是底栏容器本身，先把 DOWN/UP 派给底栏。
-                // 0.1.56 / 0.1.57：只派触摸时灵时不灵，于是又补了 performClick + 深层点击。
+                // 0.1.72（用户第 2 / 4 条）：这两家按 LiquidTab 的做法来 —— **只点真实控件，一次**。
                 //
-                // 0.1.59 试过"先触摸、240ms 后没翻页再补点"的阶梯 —— 日志证明它没用：
-                // 每一行都是「先派触摸；点击前页=-1」，pagerPos 在这两家读不到当前页，
-                // 于是"没翻"这个判断永远成立，补点照样发出去，照样刷新。
+                // LiquidTab 的 `XianyuAdapter#dispatchNavigationTap` 就是：
+                //   闲鱼中间那颗 → 找 `post_wrapper` 调 performClick；
+                //   其它格       → 找底栏里那一行 `indicator_itmes` 的第 N 个子 View 调 performClick。
+                // 全程不派合成触摸、不翻 ViewPager、不补点。
                 //
-                // 0.1.60：一次点击只发一次触摸，**任何情况下都不补点**。
-                // 补点之所以致命，是因为它落在刚刚切过去的那个格子上 —— 这两家的 tab
-                // 把「再点当前格」解释成回到顶部 / 刷新，于是切换动作本身变成了刷新。
-                // 真没翻过去时改用 setCurrentItem 直接翻页：它不产生触摸事件，不会刷新。
-                int n0 = h.tabs == null ? 0 : h.tabs.size();
-                tapRatio(h.bar, want, n0 >= 3 ? n0 : Math.max(3, tabCountOf(h)));
-                Glass.log("Dock:点第 " + want + " 格（" + Hosts.label(hostPkg) + "，只派一次触摸）");
-                MAIN.postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!h.live || h.bar == null) return;
-                        int now = pagerPos(h);
-                        if (now < 0) {
-                            Glass.log("Dock:点完读不到当前页，按已处理算（不再补点）");
-                            return;
-                        }
-                        if (now == want) {
-                            Glass.log("Dock:已在第 " + want + " 页，不再补点");
-                            return;
-                        }
-                        if (pagerJump(h, want)) {
-                            Glass.log("Dock:触摸没切页，已直接翻到第 " + want + " 页");
-                        } else {
-                            Glass.log("Dock:触摸没切页，也找不到分页容器");
-                        }
-                    }
-                }, 240L);
-                // 0.1.66：闲鱼 / 番茄派完这一次就结束，绝不落到下面的补点链。
-                // 补点链靠 selectedIndexOf 判断前一步成没成，而这两家自绘底栏读不到选中态
-                // （恒为 -1），代码里又写着「自绘的读不到也继续补」—— 于是一次点击补到
-                // attempt 2，一共三次触摸，其中一次落在当前格，被解释成刷新。
+                // 我们以前是「派一次触摸 + 240ms 后读不到页就 setCurrentItem 翻页」。
+                // 日志里那串「点第 3 格 → 触摸没切页 → 直接翻到第 3 页」就是两次动作：
+                // 原生那一下其实已经响应了（动画还没走完、pagerPos 读到旧值），
+                // 我们又强制翻一次 —— 用户看到的就是「点一下动两次」「点卖触发两次」，
+                // 而且动画被硬切，番茄那边就是「点 tab 有点卡」。
+                boolean ok = tapRealCell(h, want);
+                Glass.log("Dock:点第 " + want + " 格（" + Hosts.label(hostPkg)
+                        + "，" + (ok ? "原生 performClick 一次" : "回退坐标触摸一次") + "）");
+                if (!ok) {
+                    int n0 = h.tabs == null ? 0 : h.tabs.size();
+                    tapRatio(h.bar, want, n0 >= 3 ? n0 : Math.max(3, tabCountOf(h)));
+                }
+                // 一次就结束：不补点、不翻页。切没切过去由原生自己决定。
                 return;
             } else if (attempt == 1
                     && (Hosts.XIANYU.equals(hostPkg) || Hosts.FANQIE.equals(hostPkg))) {
-                // 0.1.56：上面两条都试过还没切过去，就直接翻页面容器。
-                //
-                // 这两家真正装页面的是 ViewPager2（闲鱼日志里 MainNavigateTabViewPager），
-                // 底栏只是个「指示器 + 手势」的外壳：外壳的触摸没被吃掉时，页面一个都不动，
-                // 表现就是「一直固定在打开的那个界面」。直接 setCurrentItem 是最后一道、
-                // 也是最确定的一道。找不到分页容器就什么都不做（维持原样）。
-                if (!pagerJump(h, want)) {
-                    int n = h.tabs == null ? 0 : h.tabs.size();
-                    if (n >= 3) tapRatio(h.bar, want, n);
-                }
+                // 0.1.72：这条路完全停用（这两家已经在 attempt 0 里 return，走不到这里）。
+                // 保留一个真点击兜底，不再 setCurrentItem 插手官方行为。
+                tapRealCell(h, want);
             } else if (attempt == 0 && Hosts.clickFirst(hostPkg)) {
                 // YouTube：PivotBar 的点击挂在容器上，先送假触摸会被它当成滑动手势的起点，
                 // 第一下不切页，要等 300ms 的补点才动 —— 用户感觉就是「点 tab 有延迟」。
@@ -11811,9 +11819,9 @@ final class GlassDockController {
                 tapCenterIn2(tab, h.bar);
                 if (attempt == 1) tab.performClick();
             } else {
-                // 0.1.57：最后一轮对闲鱼 / 番茄直接翻页面容器（它们的底栏只是指示器）。
-                if ((Hosts.XIANYU.equals(hostPkg) || Hosts.FANQIE.equals(hostPkg))
-                        && pagerJump(h, want)) {
+                // 0.1.72：最后一轮对闲鱼 / 番茄只补一次真点击，不再 setCurrentItem。
+                if (Hosts.XIANYU.equals(hostPkg) || Hosts.FANQIE.equals(hostPkg)) {
+                    tapRealCell(h, want);
                     return;
                 }
                 int n = h.tabs == null ? 0 : h.tabs.size();
@@ -11877,6 +11885,50 @@ final class GlassDockController {
      *
      * @return false = 没找到合适的落点，调用方自己兜底
      */
+    /**
+     * 照 LiquidTab 的做法点一次真实控件（闲鱼 / 番茄）。
+     *
+     * 闲鱼中间那颗「卖」是浮在格子上的一层 `post_wrapper`，点格子中心未必命中它，
+     * 所以按名字单独找一次（LiquidTab `XianyuAdapter#dispatchNavigationTap` 也是这么写的）。
+     * 其余格：从格子里往下找第一个真正接点击的 View 调 performClick。
+     *
+     * @return true = 已经用真实控件的点击处理掉了
+     */
+    private static boolean tapRealCell(Holder h, int want) {
+        if (h == null || h.bar == null) return false;
+        try {
+            String pkg = pkgOfView(h.bar);
+            if (Hosts.XIANYU.equals(pkg) && want == 2) {
+                View post = findViewByEntryName(h.bar, "post_wrapper");
+                if (post != null && post.isShown() && post.performClick()) return true;
+            }
+            View tab = (h.tabs != null && want >= 0 && want < h.tabs.size())
+                    ? h.tabs.get(want) : null;
+            if (tab == null) return false;
+            View deepest = deepestClickable(tab, 0);
+            if (deepest != null && deepest != tab && deepest.performClick()) return true;
+            return tab.performClick();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 格子里第一个自己接点击的子 View（宿主常把监听挂在内层那颗图标上）。 */
+    private static View deepestClickable(View v, int depth) {
+        if (v == null || depth > 6) return null;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c == null || !c.isShown()) continue;
+                View deep = deepestClickable(c, depth + 1);
+                if (deep != null) return deep;
+                if (c.isClickable()) return c;
+            }
+        }
+        return v.isClickable() ? v : null;
+    }
+
     private static boolean tapDeepestAt(View bar, View tab) {
         try {
             if (!(bar instanceof ViewGroup) || tab == null) return false;
