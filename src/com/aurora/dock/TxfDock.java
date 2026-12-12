@@ -36,6 +36,9 @@ final class TxfDock {
                 int rootH = r0 == null ? 0 : r0.getHeight();
                 if (rootH > 0) GlassDockController.pullStripUnder(bar, h, rootH);
             }
+            // 0.1.143（日志：内容只到 2581，屏高 2772，中间是 ConstraintLayout 的 ColorDrawable）：
+            // 让位铺不动这一截 —— 直接把内容容器拉到屏底（小红书/闲鱼用的同一招）。
+            GlassDockController.growContentToBottom(h);
             GlassDockController.navStripPerPage(act, h);
             if (ok && !h.txfPulled) {
                 h.txfPulled = true;

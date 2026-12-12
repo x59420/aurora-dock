@@ -8909,7 +8909,7 @@ final class GlassDockController {
         }
     }
 
-    private static void growContentToBottom(Holder h) {
+    static void growContentToBottom(Holder h) {
         if (h == null || h.bar == null) return;
         long now = SystemClock.uptimeMillis();
         if (now - h.lastGrowAt < 600L) return;
