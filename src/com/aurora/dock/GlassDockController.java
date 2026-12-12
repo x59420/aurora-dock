@@ -7434,7 +7434,7 @@ final class GlassDockController {
         try {
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
             q.add(c);
-            int budget = 160;
+            int budget = 600;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
@@ -7442,12 +7442,21 @@ final class GlassDockController {
                 ViewGroup g = (ViewGroup) v;
                 try {
                     int pb = g.getPaddingBottom();
-                    if (pb > 0 && pb <= bh * 2) {
+                    if (pb > 0 && pb <= bh * 3) {
                         if (!h.padSaved.containsKey(g)) {
                             h.padSaved.put(g, new int[]{pb, g.getClipToPadding() ? 1 : 0});
                         }
                         g.setPadding(g.getPaddingLeft(), g.getPaddingTop(),
                                 g.getPaddingRight(), 0);
+                        g.setClipToPadding(false);
+                    }
+                    // 0.1.64：paddingBottom 本来就是 0、但「按 padding 裁剪」还开着的时候，
+                    // 滚到底最后一项仍会被裁在底栏上沿 —— 玻璃那边就只剩底色。
+                    // 对滚动容器一律放开，值先记进 padSaved 以便还原。
+                    if (g.getClipToPadding() && scrollable(g)) {
+                        if (!h.padSaved.containsKey(g)) {
+                            h.padSaved.put(g, new int[]{pb, 1});
+                        }
                         g.setClipToPadding(false);
                     }
                     // 0.1.55：这里不再 setClipChildren(false)。
@@ -11762,22 +11771,34 @@ final class GlassDockController {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
-            if (best == null) return -1;
+            if (best == null) {
+                Glass.log("Dock:pager 读不到（没找到 ViewPager 容器）");
+                return -1;
+            }
             for (Class<?> c = best.getClass(); c != null; c = c.getSuperclass()) {
                 try {
                     java.lang.reflect.Method m = c.getMethod("getCurrentItem");
                     Object o = m.invoke(best);
-                    if (o instanceof Integer) return (Integer) o;
+                    if (o instanceof Integer) {
+                        Glass.log("Dock:pager 页=" + o + " 类=" + best.getClass().getName());
+                        return (Integer) o;
+                    }
                 } catch (Throwable ignored) {
                 }
-                try {
-                    java.lang.reflect.Field f = c.getDeclaredField("mCurItem");
-                    f.setAccessible(true);
-                    Object o = f.get(best);
-                    if (o instanceof Integer) return (Integer) o;
-                } catch (Throwable ignored) {
+                for (String fn : new String[]{"mCurrentItem", "mCurItem"}) {
+                    try {
+                        java.lang.reflect.Field f = c.getDeclaredField(fn);
+                        f.setAccessible(true);
+                        Object o = f.get(best);
+                        if (o instanceof Integer) {
+                            Glass.log("Dock:pager 页=" + o + " 字段=" + fn + " 类=" + best.getClass().getName());
+                            return (Integer) o;
+                        }
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
+            Glass.log("Dock:pager 读不到 currentItem 类=" + best.getClass().getName());
             return -1;
         } catch (Throwable t) {
             return -1;
@@ -11920,6 +11941,7 @@ final class GlassDockController {
             int bandTop = loc[1] - Math.max(1, h.barOrigH);
             StringBuilder sb = new StringBuilder();
             int hit = 0;
+            int scrHit = 0;
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 1200;
@@ -11949,6 +11971,20 @@ final class GlassDockController {
                                 .append(']');
                     }
                     hit++;
+                }
+                // 0.1.65：滚动容器单独列一行，不占上面 hit 的名额。
+                // 「内容透不到底」到底是 paddingBottom 挡着、还是 clipToPadding 裁掉、
+                // 还是内容本来就少，只看这一行的 padB / clipPad 就能分清楚。
+                if (scrollable(v) && r.width() >= sw * 0.6f && scrHit < 6) {
+                    if (v instanceof ViewGroup) {
+                        ViewGroup sg = (ViewGroup) v;
+                        sb.append(" [滚动 ").append(v.getClass().getSimpleName())
+                                .append(' ').append(r.width()).append('x').append(r.height())
+                                .append(" padB=").append(sg.getPaddingBottom())
+                                .append(" clipPad=").append(sg.getClipToPadding() ? 1 : 0)
+                                .append(']');
+                        scrHit++;
+                    }
                 }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
