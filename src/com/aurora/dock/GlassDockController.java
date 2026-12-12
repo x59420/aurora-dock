@@ -8442,7 +8442,7 @@ final class GlassDockController {
         }
     }
 
-    private static boolean pullStripUnder(ViewGroup bar, Holder h, int sh) {
+    static boolean pullStripUnder(ViewGroup bar, Holder h, int sh) {
         if (bar == null || h == null || sh <= 0) return false;
         // 0.1.57：抖音 / 拼多多也要能补这一条（它们只是「不许动页面结构」，
         // 这一条本来就只动一小截边距，所以放行；整条让位那几手它们仍然一律不跑）。
@@ -8773,7 +8773,7 @@ final class GlassDockController {
         h.barNegativeMargin = false;
     }
 
-    private static boolean parentIsVerticalLinear(View bar) {
+    static boolean parentIsVerticalLinear(View bar) {
         try {
             ViewParent p = bar.getParent();
             if (!(p instanceof android.widget.LinearLayout)) return false;
@@ -8794,7 +8794,7 @@ final class GlassDockController {
         }
     }
 
-    private static boolean applyNegativeMargin(ViewGroup bar, Holder h) {
+    static boolean applyNegativeMargin(ViewGroup bar, Holder h) {
         try {
             ViewGroup.LayoutParams lp = bar.getLayoutParams();
             if (!(lp instanceof ViewGroup.MarginLayoutParams)) return false;
@@ -9428,7 +9428,7 @@ final class GlassDockController {
     }
 
     /** 这一块是不是"纯底栏"（只装那排格子，没有页面主体）。 */
-    private static boolean looksLikePureBar(ViewGroup bar) {
+    static boolean looksLikePureBar(ViewGroup bar) {
         try {
             View root = bar.getRootView();
             int sh = root == null ? 0 : root.getHeight();
