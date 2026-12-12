@@ -1725,9 +1725,8 @@ final class GlassDockController {
                                                     h.pddEffect = android.graphics.RenderEffect.createBlurEffect(
                                                             r, r, android.graphics.Shader.TileMode.CLAMP);
                                                 }
-                                                if (node.getRenderEffect() != h.pddEffect) {
-                                                    node.setRenderEffect((android.graphics.RenderEffect) h.pddEffect);
-                                                }
+                                                // RenderNode 没有 getRenderEffect()，只在「本次重录」时设一次。
+                                                node.setRenderEffect((android.graphics.RenderEffect) h.pddEffect);
                                             } catch (Throwable ignored) {
                                             }
                                         }
