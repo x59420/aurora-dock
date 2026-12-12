@@ -20,6 +20,9 @@ final class TxfDock {
         try {
             // 0.1.138：照 0.1.69 的做法 —— 那一版对所有非 noContentPull 宿主每轮都铺一次，
             // 腾讯先锋就是靠这条去底色的。这里不再按页记账，直接每轮铺（幂等）。
+            // 0.1.140（用户：照以前的代码）：0.1.69 的通用路径除了铺底，还会跑
+            // navStripPerPage —— 补「底栏下沿 → 屏底」那一条。当时腾讯先锋就是靠这两步干净的。
+            GlassDockController.navStripPerPage(act, h);
             boolean ok = GlassDockController.pullContentUnder(h.bar, h, true);
             if (ok && !h.txfPulled) {
                 h.txfPulled = true;

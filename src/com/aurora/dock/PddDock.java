@@ -184,7 +184,15 @@ final class PddDock {
         // ① 底部评论占位文字（「发条友善的评论」/「说点什么」，那一页特有）
         // ② 或大面积视频表面（宽 ≥60% 屏、高 ≥45% 屏）
         // 不读底栏、不读选中格。解锁逻辑保持原样。
-        if (videoTabByName(h) || videoPageByContent(h)) {
+        // 0.1.140（用户：照以前的代码）：老版本就是「下标==1 或 名字含多多视频」，
+        // 下标要连续两拍确认（转场那几帧会读到上一格）。
+        if (h.shownSelected == 1) {
+            if (h.videoHits < 2) h.videoHits++;
+        } else {
+            h.videoHits = 0;
+        }
+        boolean byIndex = h.videoHits >= 2;
+        if (videoTabByName(h) || byIndex || videoPageByContent(h)) {
             if (!h.pddVideoLocked) {
                 Glass.log("Dock:多多视频 —— 进入即锁定隐藏（返回才解除）");
             }

@@ -8333,7 +8333,7 @@ final class GlassDockController {
      *   ② 打印一次这一条的层级（类名 / 尺寸 / 背景类型），下次还在的话直接按类名点掉；
      *   ③ 限频：600ms 一轮，换页才重新打印。
      */
-    private static void navStripPerPage(Activity act, Holder h) {
+    static void navStripPerPage(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
         // 0.1.95（用户：底色一直没去掉、而且一直闪）：这一段是拼多多身上最后一件
         // 「每 3 拍就动页面」的事 —— 在系统导航栏那一条里逐层摘背景、再补一次让位。
