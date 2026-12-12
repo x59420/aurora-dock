@@ -187,6 +187,8 @@ final class LiquidTabDouyin {
         // 这里只处理**固定高度**的控件（高度 ≤ 屏高 40%），整屏覆盖层一律不动 ——
         // 那种一平移整页都跟着走（LiquidTab 对它们用的是改下边距，风险高，这里不碰）。
         liftVideoControls(root, rootW, rootH, barH, d);
+        // 评论区那条「留下你的精彩评论」输入框：同一套抬起方式（下边距 + 守卫）。
+        liftCommentInput(root, rootW, rootH, barH, d);
     }
 
     /**
@@ -337,6 +339,107 @@ final class LiquidTabDouyin {
     }
 
     private static boolean dyLiftLogged = false;
+
+    /**
+     * 评论区那条评论输入框抬到玻璃上方（0.1.72，用户追加）。
+     *
+     * 抖音评论区展开后，底部那条「留下你的精彩评论 / 说点什么」会正好压在玻璃上，
+     * 玻璃一挡就点不到、字也看不见。
+     *
+     * 做法跟上面控件根完全一套（也就是 LiquidTab 那套）：找输入框自己所在的那条
+     * **整宽底部条**，给它加 bottomMargin 抬到「玻璃上沿 − 3dp」，并交给同一个守卫
+     * （宿主重排也压不回去）。只碰这一条，评论列表、视频、其它浮层一个像素不动。
+     */
+    private static void liftCommentInput(ViewGroup root, int rootW, int rootH, int barH, float d) {
+        try {
+            if (rootH <= 0 || barH <= 0) return;
+            int clearanceTop = rootH - barH;
+            int gap = Math.max(1, (int) (3f * d));
+            int maxHeight = (int) (rootH * 0.30f);
+
+            ArrayList<View> stack = new ArrayList<View>();
+            stack.add(root);
+            int visited = 0;
+            View bar = null;
+            int[] rootLoc = new int[2];
+            root.getLocationInWindow(rootLoc);
+            while (!stack.isEmpty() && visited++ < 2500 && bar == null) {
+                View v = stack.remove(stack.size() - 1);
+                if (v == null) continue;
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+                if (!v.isAttachedToWindow() || !v.isShown()) continue;
+                if (!(v instanceof android.widget.EditText)) continue;
+                if (v.getWidth() <= 0 || v.getHeight() <= 0) continue;
+
+                // 往上找「整宽、够薄、贴着屏幕下半部」的那一条 —— 那是评论条的外壳。
+                // 输入框本身只有中间一截，直接给它加边距会被父容器自己重新排版吃掉。
+                View candidate = v;
+                View cur = v;
+                int guard = 0;
+                while (cur != null && guard++ < 8) {
+                    if (cur.getWidth() >= rootW * 0.85f
+                            && cur.getHeight() > 0 && cur.getHeight() <= maxHeight
+                            && cur.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                        candidate = cur;
+                    }
+                    ViewParent up = cur.getParent();
+                    cur = up instanceof View ? (View) up : null;
+                }
+                int[] loc = new int[2];
+                candidate.getLocationInWindow(loc);
+                // 只有真的压在玻璃那一带才抬（上半屏的输入框不是评论条）。
+                if (loc[1] + candidate.getHeight() < clearanceTop) continue;
+                bar = candidate;
+            }
+            if (bar == null) return;
+
+            ViewGroup.LayoutParams lp = bar.getLayoutParams();
+            if (!(lp instanceof ViewGroup.MarginLayoutParams)) return;
+            ViewGroup.MarginLayoutParams mp = (ViewGroup.MarginLayoutParams) lp;
+
+            int[] loc = new int[2];
+            bar.getLocationInWindow(loc);
+            int baseBottom = loc[1] - rootLoc[1] + bar.getHeight() - mp.bottomMargin;
+            int lift = baseBottom - (clearanceTop - gap);
+            if (lift < 0) lift = 0;
+            int maxLift = (int) (260f * d);
+            if (lift > maxLift) lift = maxLift;
+
+            Integer had;
+            synchronized (DY_MARGIN) {
+                had = DY_MARGIN.get(bar);
+            }
+            int hadLift = had == null ? 0 : had;
+            if (hadLift == lift) return;
+            if (lift == 0) {
+                synchronized (DY_MARGIN) {
+                    DY_MARGIN.remove(bar);
+                }
+                if (mp.bottomMargin == hadLift) {
+                    mp.bottomMargin = 0;
+                    bar.setLayoutParams(mp);
+                }
+                return;
+            }
+            synchronized (DY_MARGIN) {
+                DY_MARGIN.put(bar, lift);
+            }
+            if (mp.bottomMargin != lift) {
+                mp.bottomMargin = lift;
+                bar.setLayoutParams(mp);
+            }
+            if (!dyCommentLogged) {
+                dyCommentLogged = true;
+                Glass.log("Dock:抖音评论区输入框已抬到玻璃上方（下边距 " + lift + "px）");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean dyCommentLogged = false;
 
     /** [v] 是不是 [ancestor] 的后代（抬高时只认最里面那一层）。 */
     private static boolean descendantOf(View v, View ancestor) {

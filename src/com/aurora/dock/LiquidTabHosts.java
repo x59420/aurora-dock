@@ -873,6 +873,8 @@ final class LiquidTabHosts {
         View page;
         int originalHeight;
         int originalBottomMargin;
+        /** 页根原来的下内边距（Compose 页面常把 insets 落在这里）。 */
+        int originalPaddingBottom = -1;
         boolean expanded;
         long lastPass;
     }
@@ -978,6 +980,16 @@ final class LiquidTabHosts {
                         ((ViewGroup.MarginLayoutParams) lp).bottomMargin = 0;
                     }
                     page.setLayoutParams(lp);
+                    // 0.1.72：番茄的页面是 Compose 画的，光把高度补到屏底还不够 ——
+                    // 页根自己的 paddingBottom 常常就是「导航栏 / 底栏高度」那一截，
+                    // 内容按 padding 缩在里面，底下照样是一条底色。这里一起归零。
+                    if (st.originalPaddingBottom < 0) {
+                        st.originalPaddingBottom = page.getPaddingBottom();
+                        if (st.originalPaddingBottom > 0) {
+                            page.setPadding(page.getPaddingLeft(), page.getPaddingTop(),
+                                    page.getPaddingRight(), 0);
+                        }
+                    }
                     page.requestLayout();
                     st.expanded = true;
                 }
@@ -1007,6 +1019,11 @@ final class LiquidTabHosts {
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
                     ((ViewGroup.MarginLayoutParams) lp).bottomMargin = st.originalBottomMargin;
                 }
+                if (st.originalPaddingBottom > 0) {
+                    st.page.setPadding(st.page.getPaddingLeft(), st.page.getPaddingTop(),
+                            st.page.getPaddingRight(), st.originalPaddingBottom);
+                }
+                st.originalPaddingBottom = -1;
                 st.page.setLayoutParams(lp);
                 st.page.requestLayout();
             }

@@ -10153,6 +10153,13 @@ final class GlassDockController {
                 if (barVisible > 0) {
                     // 高度跟原生底栏对齐（最多 96dp，别把整屏吃掉）
                     int want = Math.min(barVisible, (int) (96f * density));
+                    // 0.1.72（用户第 6 条「拼多多底色去除得不够彻底」）：
+                    // 拼多多的 PddTabView 一直铺到物理屏底（日志里 276px，含 65px 导航栏带），
+                    // 我们按「减掉导航栏」算高度，玻璃就只盖到 211px —— 底下那 65px
+                    // 露的还是它自己的底色。这一家按整条算，玻璃盖满。
+                    if (Hosts.PDD.equals(act.getPackageName())) {
+                        want = Math.min(barH, (int) (96f * density));
+                    }
                     if (want > pill) pill = want;
                 }
             }
@@ -11778,6 +11785,20 @@ final class GlassDockController {
         try {
             final String hostPkg = pkgOfView(h.bar);
             if (attempt == 0 && popSlot) {
+                final String p = pkgOfView(h.bar);
+                // 0.1.72：闲鱼中间那颗「卖」先按 LiquidTab 的方式真点一次
+                // （`post_wrapper` 的 performClick），不再先发合成触摸 ——
+                // 触摸 + 宿主自己那一下，用户看到的就是「点一次卖，动两次」。
+                if (Hosts.XIANYU.equals(p) || Hosts.FANQIE.equals(p)) {
+                    boolean ok = tapRealCell(h, want);
+                    Glass.log("Dock:点第 " + want + " 格（" + Hosts.label(p)
+                            + "，" + (ok ? "原生 performClick 一次" : "回退坐标触摸一次") + "）");
+                    if (!ok) {
+                        int n1 = h.tabs == null ? 0 : h.tabs.size();
+                        tapRatio(h.bar, want, n1 >= 3 ? n1 : Math.max(3, tabCountOf(h)));
+                    }
+                    return;
+                }
                 // 先按坐标找真正接住这一下的那个 view（弹出键常浮在格子上，不是格子本身），
                 // 找到就直接点它；找不到再走原来的格子触摸。
                 if (!tapDeepestAt(h.bar, tab)) tapCenterIn2(tab, h.bar);
