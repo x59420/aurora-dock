@@ -1587,6 +1587,10 @@ final class GlassDockController {
                         int[] loc = new int[2];
                         content.getLocationInWindow(loc);
                         int save = canvas.save();
+                        // 0.1.98（用户：参照实现不闪，照它做）：玻璃只要自己那一块像素。
+                        // 以前每帧把**整棵内容树**（含长列表 / RN 页）重画一遍，一帧两倍工作量，
+                        // RN 页就掉帧、闪。先裁到画布（也就是玻璃）范围再画。
+                        canvas.clipRect(0, 0, canvas.getWidth(), canvas.getHeight());
                         canvas.translate(loc[0], loc[1]);
                         content.draw(canvas);
                         canvas.restoreToCount(save);
@@ -7765,8 +7769,8 @@ final class GlassDockController {
         // 背景采样只取主内容。用户说「它一点问题都没有」，我们就别再自作聪明。
         //
         // 所以我们这边：不再铺底（那是每页一次 relayout，RN 页整块重绘）、不再逐帧补边距。
-        // 0.1.97（诊断版）：拼多多只保留「压原生底栏 + 画玻璃」，让位/采集/逐帧压全部停。
-        if (false) pddContentInset(act, h);
+        // 0.1.98：让位恢复 —— 底色就是「内容没铺到玻璃后面」。
+        pddContentInset(act, h);
         // 0.1.89：10 秒一行状态（上一版的探针在 0.1.86 改结构时被弄丢了）。
         // 现在能同时看到：底栏自己 / 外壳 / 根窗口的底色，以及玻璃到底采到了什么。
         long pnow = android.os.SystemClock.uptimeMillis();
