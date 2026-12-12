@@ -1737,3 +1737,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 退回 content 兜底。
 
 版本 0.1.109 / 109。
+
+## 0.1.110（2026-12-12）
+
+用户：以前的获取背景方法能不能用。可以 —— 以前就是位图采集（日志里 采样=有帧 亮度=39）。
+改：拼多多 painter 置空，改回 backdrop 位图；采集重新打开（setActive + pump）。
+
+版本 0.1.110 / 110。

@@ -1600,7 +1600,12 @@ final class GlassDockController {
 
         // 31+ 把内容树画进 GraphicsLayer，玻璃直接采样纹理（滚动/视频都是实时的）；
         // 老系统退回窗口直采。
-        final boolean livePaint = Build.VERSION.SDK_INT >= 31;
+        // 0.1.110（用户：以前的获取背景方法能不能用）：以前拼多多走的是「把内容树画进位图、
+        // 玻璃用这张位图当背景」—— 日志里 `采样=有帧 亮度=39 说明=ok` 就是那条，是通的。
+        // 0.1.97 把它关掉、只留 painter，结果 painter 在这家上静默画不出东西。
+        // 现在拼多多回到位图这条路：不给 painter，让玻璃用 backdrop 的帧。
+        final boolean livePaint = Build.VERSION.SDK_INT >= 31
+                && !Hosts.PDD.equals(act.getPackageName());
         Consumer<Canvas> painter = null;
         if (livePaint) {
             painter = new Consumer<Canvas>() {
@@ -1963,14 +1968,11 @@ final class GlassDockController {
                 // View.draw(software Canvas) 会让带硬件图层的页面整块重绘，采一次闪一次。
                 // 拼多多改成窗口直采（PixelCopy 合成后的像素），并且取景上移一个底栏高度，
                 // 抓的是玻璃上方那块内容，不会把玻璃自己拍进去。
+                // 0.1.110：拼多多回到位图采集（内容树 → 位图 → 玻璃当背景）。
                 if (Hosts.PDD.equals(act.getPackageName())) {
-                    // 0.1.107（用户：以前 painter 能画上背景，别用会让闪回来的那条）：
-                    // 撤回 0.1.106 的窗口 PixelCopy —— 那条虽然能出画面，但会重新引入抖动。
-                    // 拼多多只用 painter（实时画 + 裁剪），位图采集保持关闭。
-                    h.backdrop.setActive(false);
-                } else {
-                    h.backdrop.pump();
+                    h.backdrop.setActive(true);
                 }
+                h.backdrop.pump();
             } catch (Throwable ignored) {
             }
         }
