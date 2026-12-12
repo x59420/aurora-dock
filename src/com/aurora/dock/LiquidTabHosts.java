@@ -1140,9 +1140,15 @@ final class LiquidTabHosts {
             st = new GenericState();
             GENERIC.put(act, st);
         }
-        zeroNavInsets(act, st);
-        stretchChain(act, bar, st);
-    }
+        // inset 归零是照小红书那份实现搬的，只在有参照的两家开：
+        // 换监听器会顶掉宿主自己的 OnApplyWindowInsetsListener，没有参照的三家不能盲上。
+        String pkg = "";
+        try {
+            pkg = act.getPackageName();
+        } catch (Throwable ignored) {
+        }
+        if (Hosts.XHS.equals(pkg) || Hosts.TIEBA.equals(pkg)) zeroNavInsets(act, st);
+        stretchChain(act, bar, st);    }
 
     /**
      * 把 content 的「导航栏」下内边距归零（小红书那条）。
