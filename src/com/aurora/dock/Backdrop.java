@@ -123,6 +123,13 @@ public final class Backdrop {
     private long lastNotifiedSignature;
     private boolean notified;
     private String note = "未采集";
+
+    /** 0.1.89：给拼多多的探针用 —— 采到没有、亮度多少、上移了几级。 */
+    String stateNote() {
+        return (hasFrame() ? "有帧" : "无帧") + " 亮度=" + meanLuma
+                + " 上移=" + autoShift + (autoShiftDone ? "(已放弃)" : "")
+                + " 说明=" + note;
+    }
     private String lastDiagnostic = "";
     private long lastDiagnosticAt;
 

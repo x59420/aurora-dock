@@ -3406,15 +3406,9 @@ final class GlassDockController {
         // ② 原生底栏自身：宿主藏了 / 重建了 / 挪走了 —— 跟着它走。
         //    连续 2 轮（≈400ms）确认，单帧量歪不打断。
         if (!barGeometryOk(act, h)) {
-            // 0.1.86（照 LiquidTab `retainNavigationWhenNativeRowHidden`）：
-            // 拼多多的规则是「原生底栏不在原位时，只有首页那一格保留 Dock」。
-            // 多多视频、二级页都落在这条里 —— 不用再猜页面、也不会翻着翻着又冒出来。
-            if (Hosts.PDD.equals(act.getPackageName()) && h.shownSelected != 0) {
-                h.lastWhy = "拼多多：原生底栏不在原位且不在首页（第 " + h.shownSelected + " 格）";
-                h.hardHide = true;
-                h.hardWhy = h.lastWhy;
-                return false;
-            }
+            // 0.1.89：撤回 0.1.86 那条「拼多多原生底栏不在原位且不在首页就收」——
+            // `shownSelected` 在拼多多上是抖的，日志里就出现过「收起（…不在首页（第 1 格））」
+            // 把 Dock 莫名其妙收掉。多多视频仍由名字判据（pddVideoLockStep）负责。
             if (++h.geoBadStreak < 2) return isVisible(h);
             h.geoBadStreak = 0;
             h.lastWhy = "原生底栏不在原位";
@@ -7749,6 +7743,15 @@ final class GlassDockController {
         //
         // 所以我们这边：不再铺底（那是每页一次 relayout，RN 页整块重绘）、不再逐帧补边距。
         pddContentInset(act, h);
+        // 0.1.89：10 秒一行状态（上一版的探针在 0.1.86 改结构时被弄丢了）。
+        // 现在能同时看到：底栏自己 / 外壳 / 根窗口的底色，以及玻璃到底采到了什么。
+        long pnow = android.os.SystemClock.uptimeMillis();
+        if (pnow - h.pddDiagAt > 10000L) {
+            h.pddDiagAt = pnow;
+            Glass.log("Dock:拼多多状态 " + bandPaintState(h)
+                    + " 让位=" + (PDD_INSET_DONE.containsKey(h.pddMainContent) ? "已做过" : "未做")
+                    + " 采样=" + (h.backdrop == null ? "无" : h.backdrop.stateNote()));
+        }
         // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
         // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。
         navStripPerPage(act, h);
@@ -7764,6 +7767,17 @@ final class GlassDockController {
     /** 拼多多五格：首页 0 / 多多视频 1 / 大促狂降价 2 / 聊天 3 / 个人中心 4（同 LiquidTab）。 */
     private static final int PDD_PROMO_INDEX = 2;
     private static final int PDD_CHAT_INDEX = 3;
+
+    /**
+     * 0.1.89：已经让位过的内容容器。同**一个实例**只写一次布局。
+     *
+     * 21:41 的日志证明宿主每 2 秒就把 height / bottomMargin 写回它自己的值，
+     * 我们每写一次 = 一次 relayout = 一次整页重绘 —— 所以「只做这一次」实际做了 5 遍。
+     * 现在按实例记账：写过就不再碰。宿主改回去就让它回去，宁可这一页露底色，
+     * 也不许再进「你改我改」的循环（那才是用户看到的闪）。
+     */
+    private static final java.util.WeakHashMap<View, Boolean> PDD_INSET_DONE =
+            new java.util.WeakHashMap<View, Boolean>();
 
     private static void pddContentInset(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
@@ -7788,6 +7802,7 @@ final class GlassDockController {
                 }
             }
             if (content == null) return;
+            if (PDD_INSET_DONE.containsKey(content)) return;
             ViewGroup.LayoutParams lp = content.getLayoutParams();
             if (lp == null) return;
             boolean changed = false;
@@ -7811,11 +7826,12 @@ final class GlassDockController {
                         content.getPaddingRight(), 0);
                 changed = true;
             }
+            PDD_INSET_DONE.put(content, Boolean.TRUE);
             if (!changed) return;
             content.setLayoutParams(lp);
             content.requestLayout();
             Glass.log("Dock:拼多多内容让位（主内容 " + content.getClass().getSimpleName()
-                    + " 铺到底栏下面，只做这一次）");
+                    + "，这个实例只写这一次）");
         } catch (Throwable ignored) {
         }
     }
