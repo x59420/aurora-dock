@@ -1316,3 +1316,28 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 
 验证：javac（android-35 + Xposed API 82）全量通过，改动文件零告警级错误。
 未验证：无真机，观感与是否真的透需要用户装上确认。
+
+## 0.1.76（2026-12-12）
+
+用户 9 条，逐条落到代码：
+
+1. 百度贴吧回 0.1.70：退出 0.1.75 的通用移植层（`isGenericHost` / `hasLiquidTabRules` 去掉 XHS/TIEBA），
+   并重新走 0.1.70 的让位入口。
+2. 淘宝回 0.1.71：`LiquidTabHosts.taobao()` 恢复 `selectedIndex(bar) != 3` 门票；
+   停用 0.1.73 在 `GlassDockController#adjustTaobaoCart` 里的第二份同功能实现（重复写 padding）。
+3. 闲鱼回 0.1.70：恢复让位（`zeroBarHeight` + `takeOverBandLegacy`）。
+4. 小红书回 0.1.70：同上，且不再进 0.1.75 的 inset 归零 / 窗口链拉伸。
+5. 京东只有 3 格：`Hosts.forcedTabs()` 固定 5 格补齐；`refreshTabs` 按补齐格数画；
+   点击按 `tabMap` 长度转发比例；`fixedLabels` 补京东五项文案。
+6. 阿里云盘 / 中国电信 / 中国联通 / 番茄小说 底色：电信/联通进 `bandHardClear` + `stripGuard`；
+   `SelfMask.stripGuard` 允许「只装底栏的包装容器」（≤4 子 View、高 ≤1.4×底栏）参与摘背景。
+7. Spotify 全删：常量 / ALL / LABELS / tabs / tabLabels / accent / category / desc / shortName /
+   HostIcons / scope.list / queries / xposedscope / module.prop，现 17 个宿主。
+8. 抖音：删掉我们那份 `LiquidTabDouyin.java`（1033 行）；把 LiquidTab 的
+   `DouyinPageController.kt` / `DouyinControlMarginGuard.kt` / `DouyinFeedCornerMasks.kt`
+   逐字节拷进 `src/io/github/offlineglass/hook/adapters/douyin/`，用 `DouyinBridge.kt` 调它
+   （对方是 `internal`，Java 直接调会撞 Kotlin 的字节码改名），并照 `DouyinAdapter` 把
+   `suppressNativeBottomChrome` 原样接上。我们自己的抖音适配全部删除：
+   splitPlus / fixedLabels / splitLabels / stripGuard / LiquidTabPort / 显隐特判 / 扇贝相机键。
+
+验证：Gradle 9.7.1 + JDK21 + SDK37 编过 debug 与 release；三份抖音源码与上游 `diff` 完全一致。

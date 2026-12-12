@@ -171,7 +171,8 @@ final class LiquidTabPort {
      * 最依赖「padding 归零」的，照旧清。
      */
     private static boolean keepsNativeBarPadding(String pkg) {
-        return Hosts.DOUYIN.equals(pkg) || Hosts.TAOBAO.equals(pkg) || Hosts.PDD.equals(pkg)
+        // 0.1.76（用户第 8 条）：抖音退出移植层 —— 它的页面逻辑只跑 LiquidTab 那份控制器。
+        return Hosts.TAOBAO.equals(pkg) || Hosts.PDD.equals(pkg)
                 || Hosts.XIANYU.equals(pkg) || Hosts.YT.equals(pkg);
     }
 

@@ -8,6 +8,8 @@ import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import io.github.offlineglass.hook.adapters.douyin.DouyinBridge;
+
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.WeakHashMap;
@@ -49,7 +51,10 @@ final class LiquidTabHosts {
             if (Hosts.PDD.equals(pkg)) pdd(act, bar);
             else if (Hosts.XIANYU.equals(pkg)) xianyu(act, bar);
             else if (Hosts.YT.equals(pkg)) youtube(act, bar, origBarH);
-            else if (Hosts.DOUYIN.equals(pkg)) LiquidTabDouyin.apply(act, bar, origBarH);
+            // 0.1.76（用户第 8 条）：「把我的抖音删掉，直接用它的」——
+            // 抖音这一家不再用我们那份简化移植，直接执行 LiquidTab 原样的
+            // DouyinPageController（源码整份在 io.github.offlineglass.hook.adapters.douyin）。
+            else if (Hosts.DOUYIN.equals(pkg)) DouyinBridge.apply(act, bar, origBarH);
             else if (Hosts.TAOBAO.equals(pkg)) taobao(act, bar);
             else if (Hosts.FANQIE.equals(pkg)) fanqie(act, bar);
             else if (isGenericHost(pkg)) genericHost(act, bar);
@@ -613,12 +618,12 @@ final class LiquidTabHosts {
         // 所以放在 selectedIndex 判断之前。
         adjustTaobaoCoupon(act, bar);
 
-        // 0.1.72（用户第 5 条）：这里不再靠「选中格 == 3」当门票。
-        //
-        // 淘宝的底栏是 TBFragmentTabHost，选中态经常读不到（sel = -1），
-        // 而购物车那一页真正能认出来的事实是「`icart_weex_root_view` 在屏上」——
-        // LiquidTab 的 adjustCart 也是先找这个根，再按它的几何算内边距。
-        // 所以直接把「找到根」当条件：找到就处理，找不到就跳过，和选中态无关。
+        // 0.1.76（用户第 2 条）：淘宝退回到 0.1.71 —— 那一版就是「选中格 == 购物车」
+        // 才动 Weex 视口的内边距。0.1.72 把这道门票去掉之后，别的页签上只要那个
+        // Weex 根还在树里就会一直被补 padding，配合下面 0.1.73 那份重复实现，
+        // 购物车结算栏被顶了两次。现在恢复门票，并且只由这一处写内边距。
+        if (selectedIndex(bar) != 3) return;
+
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (!(decor instanceof ViewGroup)) return;
 
@@ -1126,10 +1131,15 @@ final class LiquidTabHosts {
     private static final WeakHashMap<Activity, GenericState> GENERIC =
             new WeakHashMap<Activity, GenericState>();
 
-    /** 走「通用移植路径」的五家：LiquidTab 里只有前两家有专用实现，后三家同构。 */
+    /**
+     * 走「通用移植路径」的三家：阿里云盘 / 中国电信 / 中国联通（同构）。
+     *
+     * 0.1.76（用户第 1、4 条）：小红书 / 百度贴吧退出这一层 —— 用户要求这两家回到
+     * 0.1.70 的行为。0.1.75 把它们加进来之后，inset 归零 + 窗口链拉伸把 Dock 一路
+     * 拽到了手势条上，正是那一版之后才有的毛病。
+     */
     private static boolean isGenericHost(String pkg) {
-        return Hosts.XHS.equals(pkg) || Hosts.TIEBA.equals(pkg)
-                || Hosts.ALIYUN.equals(pkg) || Hosts.TELECOM.equals(pkg)
+        return Hosts.ALIYUN.equals(pkg) || Hosts.TELECOM.equals(pkg)
                 || Hosts.UNICOM.equals(pkg);
     }
 
@@ -1147,8 +1157,9 @@ final class LiquidTabHosts {
             pkg = act.getPackageName();
         } catch (Throwable ignored) {
         }
-        if (Hosts.XHS.equals(pkg) || Hosts.TIEBA.equals(pkg)) zeroNavInsets(act, st);
-        stretchChain(act, bar, st);    }
+        // 0.1.76：小红书 / 贴吧已退出这一层，这里只剩三家同构的宿主走窗口链拉伸。
+        stretchChain(act, bar, st);
+    }
 
     /**
      * 把 content 的「导航栏」下内边距归零（小红书那条）。

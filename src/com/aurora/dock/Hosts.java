@@ -46,27 +46,17 @@ final class Hosts {
     static final String UNICOM = "com.sinovatech.unicom.ui";
     /** 中国电信营业厅（包名 com.ct.client）。 */
     static final String TELECOM = "com.ct.client";
-    /**
-     * Spotify（包名 com.spotify.music）。
-     *
-     * 0.1.69：用户要求「新增 Spotify 也按 LiquidTab 那套来，但底栏做我的样式」。
-     * 它新版整屏是 Compose，底栏那一排在视图树里没有节点（只有一个 ComposeView），
-     * 所以走虚拟底栏那条路：位置 / 格数用 Compose 语义树读（ComposeProbe 本来就是为
-     * 它写的），玻璃用我们自己的那套画，点击按坐标转发给原生那一排。
-     */
-    static final String SPOTIFY = "com.spotify.music";
-
 
     // 0.1.20：按用户要求去掉 Instagram / 闲鱼 / 百度贴吧 / 抖音 / 快手 五个宿主。
     // 常量本身留着 —— 各条判据里还有 `X.equals(pkg)` 的引用，删常量只会换来一堆编译错误，
     // 从 ALL 里摘掉就够了：作用域、设置页、注入放行、日志短名全部以 ALL 为准。
     private static final String[] ALL = {
             WX, QQ, YT, XHS, XIANYU, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF, FANQIE,
-            DOUYIN, KUAISHOU, SPOTIFY, JD, UNICOM, TELECOM };
+            DOUYIN, KUAISHOU, JD, UNICOM, TELECOM };
 
     private static final String[] LABELS = {
             "微信", "QQ", "YouTube", "小红书", "闲鱼", "淘宝", "拼多多", "得物",
-            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说", "抖音", "快手", "Spotify",
+            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说", "抖音", "快手",
             "京东", "中国联通", "中国电信" };
 
     private Hosts() {
@@ -214,7 +204,6 @@ final class Hosts {
      * 认不出语义就退回原生位图，图标和文字就一起跑了。按这张表兜住就不会再错。
      */
     static String[] splitLabels(String pkg) {
-        if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "消息", "我"};
         if (KUAISHOU.equals(pkg)) return new String[]{"首页", "精选", "消息", "我"};
         return null;
     }
@@ -230,9 +219,11 @@ final class Hosts {
      * 与其继续猜，不如把这三家的顺序写死：格数一对上就直接按表画。
      */
     static String[] fixedLabels(String pkg) {
-        if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "消息", "我"};
         if (KUAISHOU.equals(pkg)) return new String[]{"首页", "精选", "消息", "我"};
         if (TIEBA.equals(pkg)) return new String[]{"首页", "进吧", "小卖部", "消息", "我的"};
+        // 0.1.76（用户第 5 条）：京东固定五格。接管那一轮只读出三格时按这张表补齐，
+        // 否则后两格没有文字、图标和名字也对不上。
+        if (JD.equals(pkg)) return new String[]{"首页", "逛", "消息", "购物车", "我的"};
         return null;
     }
 
@@ -248,8 +239,11 @@ final class Hosts {
         if (pkg == null) return false;
         // 0.1.52（用户点名）：抖音从这里退出 —— 用户要「只替换 dock，其它逻辑全部交官方」，
         // 那就连底栏这一带的强行清扫也不做，只摘底栏自己的背景。
+        // 0.1.76（用户第 6 条）：补上中国电信 / 中国联通 —— 这两家和阿里云盘同构，
+        // 底栏外面那层「和底栏同框、自己画底色」的兄弟层以前根本没进这条硬扫。
         return XHS.equals(pkg) || XIANYU.equals(pkg) || FANQIE.equals(pkg)
-                || ALIYUN.equals(pkg) || KUAISHOU.equals(pkg);
+                || ALIYUN.equals(pkg) || KUAISHOU.equals(pkg)
+                || TELECOM.equals(pkg) || UNICOM.equals(pkg);
     }
 
     /**
@@ -288,8 +282,10 @@ final class Hosts {
      */
     static boolean stripGuard(String pkg) {
         if (pkg == null) return false;
+        // 0.1.76（用户第 6 条）：电信 / 联通也接进逐帧守卫。
         return FANQIE.equals(pkg) || XIANYU.equals(pkg) || PDD.equals(pkg)
-                || ALIYUN.equals(pkg) || KUAISHOU.equals(pkg) || DOUYIN.equals(pkg);
+                || ALIYUN.equals(pkg) || KUAISHOU.equals(pkg)
+                || TELECOM.equals(pkg) || UNICOM.equals(pkg);
     }
 
     /**
@@ -341,7 +337,9 @@ final class Hosts {
         // 小卖部 / 消息 / 我的」。它的底栏本来就是五个 tab（中间那格是「小卖部」*），
         // 上一版把中间那格当成发布键拆掉了 —— 于是 4 格 + 右边凭空多一颗＋。
         // 现在贴吧不拆：五格原样画，原生那颗浮动＋照旧单独压掉。
-        return DOUYIN.equals(pkg) || KUAISHOU.equals(pkg);
+        // 0.1.76（用户第 8 条）：抖音退出 —— 不再做「四格 + 右边独立＋」，
+        // 抖音的五格 / 中间发布键原样交给 LiquidTab 那份控制器与 adapter。
+        return KUAISHOU.equals(pkg);
     }
 
     /**
@@ -465,13 +463,12 @@ final class Hosts {
      * 拼多多不在里面（布局一动它就闪），抖音 / 快手也不在（视频画面不能被拽）。
      */
     static boolean zeroBarHeight(String pkg) {
-        // 0.1.73（用户第 5 条「阿里云盘不要下沉啊，只压掉底栏」）：整条路线下线。
-        //
-        // 把底栏高度压成 0 = 把宿主的 insets 变成 0，内容会被拽到屏幕最底 ——
-        // 这就是你说的「下沉」。后面再用 growContentToBottom 补内容高度，等于
-        // 我们自己重排了一遍页面，控件 / 评论框 / 结算栏位置全跟着错。
-        // 现在一个宿主都不走这条路：底栏留在原位，只压像素。
-        return false;
+        if (pkg == null) return false;
+        // 0.1.76（用户第 3、4 条）：闲鱼 / 小红书回到 0.1.70 的行为 ——
+        // 那个版本这两家走的是「底栏高度归零 + 内容铺到屏底」，底栏位置和底色都是对的；
+        // 0.1.73 把整条路线关掉之后，它们的 Dock 位置跟着原生底栏一起落到了手势条上。
+        // 只放这两家，其它宿主保持 0.1.75 的做法（阿里云盘 queda 在下沉那条投诉里，不放）。
+        return XHS.equals(pkg) || XIANYU.equals(pkg);
     }
 
     static String label(String pkg) {
@@ -487,10 +484,8 @@ final class Hosts {
      * 方法保留，是因为接管逻辑里还有这条分支，留一个统一的开关比到处删干净更安全。
      */
     static boolean needsVirtual(String pkg) {
-        // 0.1.41：整屏 Compose 的三家已删掉，现在每个宿主底栏都是原生 View。
-        // 0.1.69：Spotify 回来 —— 它新版底栏画在 Compose 画布上，树里没有节点，
-        // 只能走虚拟底栏（ComposeProbe 读语义树定位置 / 格数，玻璃用我们自己那套）。
-        return SPOTIFY.equals(pkg);
+        // 0.1.76：Spotify 按用户要求取消，现在一个宿主都不走虚拟底栏。
+        return false;
     }
 
     /**
@@ -565,6 +560,13 @@ final class Hosts {
         // 列表 paddingBottom 归零、导航栏补铺），每一样都在改宿主布局 ——
         // 结算栏被顶下去、评论框被压住、视频画面被拽长、拼多多自激闪烁，全是它带来的。
         // 现在无条件返回 true：所有让位分支一律不执行。
+        //
+        // 0.1.76（用户第 1~4 条）：贴吧 / 淘宝 / 闲鱼 / 小红书这四家按用户要求退回到
+        // 各自点名的那一版（贴吧/闲鱼/小红书 0.1.70、淘宝 0.1.71）—— 那几版它们是走
+        // 「内容给底栏让位」这条路的，底部那一条才是它们的正常样子。这里只对四家放行，
+        // 其它宿主（拼多多 / 抖音 / 番茄 / 阿里云盘 …）保持 0.1.75 的「页面零改动」。
+        if (XHS.equals(pkg) || XIANYU.equals(pkg) || TIEBA.equals(pkg)
+                || TAOBAO.equals(pkg)) return false;
         return true;
     }
 
@@ -632,13 +634,34 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return 4;
         if (TXF.equals(pkg)) return 4;
         if (FANQIE.equals(pkg)) return 4;
-        // Spotify 底部三格：首页 / 搜索 / 资料库
-        if (SPOTIFY.equals(pkg)) return 3;
         // 京东（照 LiquidTab 的 jd TargetSpec）：首页 / 逛 / 消息 / 购物车 / 我的
         if (JD.equals(pkg)) return 5;
         // 联通 / 电信营业厅：五格
         if (UNICOM.equals(pkg) || TELECOM.equals(pkg)) return 5;
         return 5;
+    }
+
+    /**
+     * 这四家按用户要求退回各自点名的那一版（贴吧 / 闲鱼 / 小红书 0.1.70、淘宝 0.1.71）。
+     *
+     * 0.1.73 撤掉的「让位」流程只对它们重新启用；其它宿主保持 0.1.75 的「页面零改动」。
+     */
+    static boolean legacyLayout(String pkg) {
+        if (pkg == null) return false;
+        return XHS.equals(pkg) || XIANYU.equals(pkg) || TIEBA.equals(pkg) || TAOBAO.equals(pkg);
+    }
+
+    /**
+     * 结构固定、格数已知的宿主：读出来的格子比这个少，就按这个数画。
+     *
+     * 0.1.76（用户第 5 条「京东 dock 怎么只有三个 tab」）：京东 MainFrameActivity 的
+     * 底栏是五格（首页 / 逛 / 消息 / 购物车 / 我的），但它有两格在接管那一轮
+     * 还没铺出尺寸 / 被红点层挡着读成不可见，我们的「认到几格画几格」就只剩三格。
+     * 这一家结构是死的，读少了就按 5 格等分画，点击也按 5 等分转发。
+     */
+    static int forcedTabs(String pkg) {
+        if (JD.equals(pkg)) return 5;
+        return 0;
     }
 
     /** 虚拟底栏的默认文案（读不到宿主的真实文字时用）。 */
@@ -652,7 +675,8 @@ final class Hosts {
         if (DEWU.equals(pkg)) return new String[]{"得物", "购买", "社区", "我"};
         // 贴吧 0.1.49（用户点名）：首页 / 进吧 / 小卖部 / 消息 / 我的 —— 五格，中间不是＋。
         if (TIEBA.equals(pkg)) return new String[]{"首页", "进吧", "小卖部", "消息", "我的"};
-        if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "＋", "消息", "我"};
+        // 0.1.76：文案按 LiquidTab 的 douyin TargetSpec#entryLabels（首页 / 朋友 / 发布 / 消息 / 我）。
+        if (DOUYIN.equals(pkg)) return new String[]{"首页", "朋友", "发布", "消息", "我"};
         if (KUAISHOU.equals(pkg)) return new String[]{"首页", "发现", "＋", "消息", "我"};
         // 阿里云盘的底栏是服务端下发的 menu（首页 / 文件 / 订阅 / 视频 / 我的 里挑几个），
         // 格数不固定 —— 这里只是「读不到真实文字」时的兜底，真实文字优先。
@@ -660,8 +684,6 @@ final class Hosts {
         if (TXF.equals(pkg)) return new String[]{"首页", "游戏", "发现", "我的"};
         // 番茄小说：书城 / 书架 / 短剧 / 我的（真实文字优先，这里是兜底）
         if (FANQIE.equals(pkg)) return new String[]{"书城", "书架", "短剧", "我的"};
-        // Spotify：首页 / 搜索 / 资料库（虚拟底栏读不到真实文字时用）
-        if (SPOTIFY.equals(pkg)) return new String[]{"首页", "搜索", "资料库"};
         // 京东：首页 / 逛 / 消息 / 购物车 / 我的（真实文字优先，这是兜底）
         if (JD.equals(pkg)) return new String[]{"首页", "逛", "消息", "购物车", "我的"};
         // 中国联通 / 中国电信营业厅：五格，真实文字优先
@@ -696,7 +718,6 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return 0xFF1E6FFF;
         if (TXF.equals(pkg)) return 0xFFFF6A00;
         if (FANQIE.equals(pkg)) return 0xFFF8463C;
-        if (SPOTIFY.equals(pkg)) return 0xFF1DB954;
         // 京东红（照 LiquidTab 的 defaultAccentColor 0xFFE2231A）
         if (JD.equals(pkg)) return 0xFFE2231A;
         // 联通红 / 电信蓝
@@ -724,8 +745,7 @@ final class Hosts {
         if (pkg == null) return CAT_TOOL;
         if (WX.equals(pkg) || QQ.equals(pkg)) return CAT_SOCIAL;
         if (YT.equals(pkg) || DOUYIN.equals(pkg) || KUAISHOU.equals(pkg)
-                || XHS.equals(pkg) || FANQIE.equals(pkg)
-                || SPOTIFY.equals(pkg)) return CAT_VIDEO;
+                || XHS.equals(pkg) || FANQIE.equals(pkg)) return CAT_VIDEO;
         if (TAOBAO.equals(pkg) || PDD.equals(pkg) || XIANYU.equals(pkg)
                 || DEWU.equals(pkg) || JD.equals(pkg)) return CAT_SHOP;
         return CAT_TOOL;
@@ -789,7 +809,6 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return "底部四格";
         if (TXF.equals(pkg)) return "底部四格";
         if (FANQIE.equals(pkg)) return "底部四格";
-        if (SPOTIFY.equals(pkg)) return "底部三格（Compose）";
         if (JD.equals(pkg)) return "底部五格";
         if (UNICOM.equals(pkg)) return "底部五格";
         if (TELECOM.equals(pkg)) return "底部五格";
@@ -812,7 +831,6 @@ final class Hosts {
         if (ALIYUN.equals(pkg)) return "ALI";
         if (TXF.equals(pkg)) return "TXF";
         if (FANQIE.equals(pkg)) return "FQ";
-        if (SPOTIFY.equals(pkg)) return "SPOT";
         if (JD.equals(pkg)) return "JD";
         if (UNICOM.equals(pkg)) return "LT";
         if (TELECOM.equals(pkg)) return "DX";
@@ -854,10 +872,11 @@ final class Hosts {
         // 中国电信 / 中国联通。前两家在 LiquidTab 里有专用实现（XhsAdapter 的导航栏 inset
         // 归零、TiebaNativeChrome 的窗口链拉满），后三家结构相同，走同一条通用路径。
         // 它们以前只能靠旧的几何清扫，所以「别人那边去掉了、我们这边去不掉」。
+        // 0.1.76（用户第 1、4 条）：小红书 / 百度贴吧退回 0.1.70 —— 这两家不进移植层的
+        // 窗口链拉伸 / 导航栏 inset 归零（0.1.75 才加进来的，正是它把 Dock 拽低了）。
         return DOUYIN.equals(pkg) || TAOBAO.equals(pkg) || PDD.equals(pkg)
                 || XIANYU.equals(pkg) || YT.equals(pkg) || FANQIE.equals(pkg)
-                || XHS.equals(pkg) || TIEBA.equals(pkg) || ALIYUN.equals(pkg)
-                || TELECOM.equals(pkg) || UNICOM.equals(pkg);
+                || ALIYUN.equals(pkg) || TELECOM.equals(pkg) || UNICOM.equals(pkg);
     }
 
     /** 作用域字符串（manifest 的 xposedscope 与 scope.list 用同一份，别手改）。 */

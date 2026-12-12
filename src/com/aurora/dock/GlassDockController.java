@@ -462,6 +462,8 @@ final class GlassDockController {
         int[] tabMap;
         /** 玻璃上画几格（splitPlus 时 = 原生格数 - 1）。 */
         int shownCount;
+        /** 「读出的格数比固定结构少、已按声明补齐」这条日志只打一次。 */
+        boolean forcedTabsLogged;
         /** 玻璃上的选中项（已经映射过；-1 = 这一页没有选中格）。 */
         int shownSelected;
         /**
@@ -1021,7 +1023,6 @@ final class GlassDockController {
         // 显隐只跟原生底栏走：底栏在就显示、底栏不在 / 换 Activity 才收。
         // 这条「发起新页面提前收」本来是给 QQ 点会话用的，落到抖音上就变成
         // 「收一下 → 1.6 秒后没起来 → 自愈放回来」，用户看到的就是闪。
-        if (Hosts.DOUYIN.equals(from.getPackageName())) return;
         final Holder h;
         synchronized (ALL) { h = ALL.get(from); }
         if (h == null || !h.live || h.paused) return;
@@ -1661,6 +1662,9 @@ final class GlassDockController {
                     }
                     // 格子没认全：按比例点到底栏对应位置，走 QQ 自己的触摸链。
                     int n = (list == null || list.size() < 3) ? tabCountOf(h) : list.size();
+                    // 0.1.76：格数补齐过（京东 3 → 5）时按补齐后的格数转发比例，
+                    // 否则第 4、5 格的比例落到 1.0 以外，点哪格都没反应。
+                    if (h.tabMap != null && h.tabMap.length > n) n = h.tabMap.length;
                     tapRatio(h.bar, index, n);
                 } catch (Throwable t) {
                     Glass.warnOnce("dock-tab-click", "QQ:转发导航点击失败 " + t);
@@ -2452,7 +2456,9 @@ final class GlassDockController {
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
         if (isVisible(h) && h.tick % 4 == 0) takeOverBand(act, h);
         // 淘宝购物车：把结算栏排到玻璃上方（0.1.73，只动那一个视口的 paddingBottom）。
-        if (isVisible(h) && h.tick % 2 == 0) adjustTaobaoCart(act, h);
+        // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
+        // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
+        // if (isVisible(h) && h.tick % 2 == 0) adjustTaobaoCart(act, h);
         // 闲鱼：外壳 chrome 压像素（0.1.73，照参照实现搬）。
         if (isVisible(h) && h.tick % 4 == 0
                 && Hosts.XIANYU.equals(pkgOfView(h.bar))) {
@@ -2464,10 +2470,7 @@ final class GlassDockController {
         if (!h.virtual && h.tick % 2 == 0 && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             try {
-                if (Hosts.DOUYIN.equals(pkgOfView(h.bar)) && h.layer != null) {
-                    android.graphics.Rect gr = windowRect(h.layer.view());
-                    LiquidTabDouyin.glassTopWindow = gr.height() > 0 ? gr.top : -1;
-                }
+                // 0.1.76：抖音原样执行 LiquidTab 那份控制器，这里不再给它塞任何我们的参数。
             } catch (Throwable ignored) {
             }
             LiquidTabPort.maintain(act, h.bar, h.barOrigH);
@@ -2495,7 +2498,7 @@ final class GlassDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if (!h.virtual && h.tick % 3 == 0 && !Hosts.DOUYIN.equals(act.getPackageName())) {
+        if (!h.virtual && h.tick % 3 == 0) {
             maskBandLayers(h);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
@@ -2506,8 +2509,7 @@ final class GlassDockController {
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
         if (!h.virtual && h.tick % 2 == 0
-                && !Hosts.minimalSweep(pkgOfView(h.bar))
-                && !Hosts.DOUYIN.equals(pkgOfView(h.bar))) purgeBandCompanions(h);
+                && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
         // 主界面 pause 掉，标记一挂就再也不复位，Dock 会永久消失。宿主重新拿到焦点的
@@ -3519,10 +3521,7 @@ final class GlassDockController {
      */
     private static boolean stripGuardOn(Holder h, String pkg) {
         if (h == null || pkg == null) return false;
-        if (!Hosts.stripGuard(pkg)) return false;
-        if (!Hosts.DOUYIN.equals(pkg)) return true;
-        String nm = h.shownName == null ? "" : h.shownName.trim();
-        return nm.contains("消息");
+        return Hosts.stripGuard(pkg);
     }
 
     private static boolean onVideoTabOf(String pkg, Holder h) {
@@ -7128,8 +7127,254 @@ final class GlassDockController {
      * 只对「纯底栏」做：子树里不能藏着页面主体（有些 TabHost 自己就是内容容器，
      * 高度压成 0 会把整页内容一起压没），所以先过一遍结构检查。
      */
+    /**
+     * 0.1.70 / 0.1.71 的让位流程（原样接回来）。
+     *
+     * 0.1.73 把整条「让位」路线撤掉了，原因是它在拼多多 / 抖音 / 结算栏那几处会反复改布局。
+     * 但用户 0.1.76 点名：贴吧 / 淘宝 / 闲鱼 / 小红书在各自那一版（贴吧/闲鱼/小红书 0.1.70、
+     * 淘宝 0.1.71）是正常的 —— 那几版它们就是走这条让位流程的。
+     *
+     * 所以这里把那一版的原流程整段接回来，**只给这四家用**；其它宿主仍然走下面
+     * 「只还原、不动页面」的新路线，多动一下都不会发生。
+     */
+    private static void takeOverBandLegacy(Activity act, Holder h) {
+        if (h == null || h.virtual || h.bar == null) return;
+        if (!DockPrefs.bottomTransparent(act)) return;
+        // 用户点名：YouTube 不动（只有折射那条要跟着回 0.1.6）。
+        if (Hosts.YT.equals(act.getPackageName())) return;
+        // 0.1.42：视频那一格不让位（拼多多「多多视频」/ 淘宝「视频」）。
+        // 用户点名：全屏视频画面不需要下沉。这一页 Dock 本来就收着，
+        // 让位只会给内容加一个负底边距 —— 画面被拽长、回来时底部多一条，
+        // 所以这一格把之前铺过的还回去，老老实实保持原样。
+        try {
+            if (Hosts.hidesInVideo(act.getPackageName()) && onVideoTabOf(act.getPackageName(), h)) {
+                restoreContentPull(h);
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        // 0.1.57（用户第 2 条：番茄小说「短剧界面不要下沉，只是短剧界面」）：
+        //
+        // 短剧页是一整屏竖版视频，「铺到屏底 / 把容器拉长 / 套负边距」这几手在那一页上
+        // 全都会让画面重新排一次 —— 用户看到的就是整页往下沉一截。
+        // 那一页本来就没有「底栏上面那条死色」的问题（视频铺满），所以这一页
+        // 只保留「底栏归零」（不然原生底栏会冒回来），内容布局一个像素都不碰，
+        // 之前铺过的全部还回去。离开短剧页照旧走下面的正常流程。
+        try {
+            if (Hosts.FANQIE.equals(act.getPackageName()) && onDramaTab(h)) {
+                if (!h.dramaRestored) {
+                    h.dramaRestored = true;
+                    restoreContentPull(h);
+                    restoreLayoutPulls(h);
+                    if (h.barNegativeMargin) restoreTopMargin(h);
+                    Glass.log("Dock:番茄短剧页 —— 不铺底、不让位，只保持底栏归零");
+                }
+                if (Hosts.zeroBarHeight(act.getPackageName())) applyZeroBar(act, h);
+                return;
+            }
+            h.dramaRestored = false;
+        } catch (Throwable ignored) {
+        }
+        // 0.1.45：不给内容让位的宿主（拼多多）—— 布局一动它就闪。
+        // 0.1.46：以前这里只把内容还回去，可下面「底栏收起」那条分支还会给底栏套负
+        // topMargin、再走通用让位 —— 宿主重排一次、页面抖一下，"点我领券"那张卡
+        // 就一直闪。用户说的是「布局一动就闪」，那这一家就彻底不动布局：
+        // 只做透明（透明在别的地方做），让位这一段整段不跑。
+        if (Hosts.noContentPull(act.getPackageName())) {
+            // 0.1.47：完全不动布局 —— 连 bleedContent（按底栏高度归零列表的 paddingBottom、
+            // 放开 clipToPadding）也不再跑。
+            //
+            // 抖音：用户点名「视频区画面不要下沉」，这条就是拽画面的那只手。
+            // 拼多多：布局一动就闪，这条同样是「动一下」。
+            //
+            // 0.1.50（用户点名抖音消息 / 商城 / 团购 / 精选 / 经验那几页的底色）：
+            // 那几页背后根本没有画面 —— 列表内容到原底栏上沿就结束了，剩下的是页面底色，
+            // 玻璃透出它，看着就是「一条底色怎么都去不掉」。
+            //
+            // 这里有个坑：商城 / 团购 / 精选 / 经验是抖音**顶部的子页**，底栏选中的还是
+            // 「首页」那一格，按 videoPage 判会一直当成视频页跳过 —— 于是这几页永远不铺。
+            // 所以抖音 / 快手不再看 videoPage：统一只做最轻的那一步 ——
+            // 把滚动容器**自己**的 paddingBottom 归零、clipToPadding 关掉。
+            // 不改外框高度、不碰视频表面、不套负边距（那才是「拽画面」的手），2 秒最多一次。
+            // 0.1.52（用户点名抖音）：「只替换 dock，其它所有逻辑全部交给官方控制」。
+            //
+            // 以前抖音在这条分支里还会跑 bleedContent（把列表的 paddingBottom 归零、
+            // 放开 clipToPadding），等于让内容自己长到底栏下面 —— 那是“动页面”。
+            // 现在抖音连这一步都不做：内容一个像素不动，只把底栏自己弄透明、
+            // 把玻璃画上去，显隐跟原生底栏走。底下缺的像素是抖音自己的事。
+            restoreLayoutPulls(h);
+            if (h.barNegativeMargin) restoreTopMargin(h);
+            // 0.1.56（用户第 3 条）：拼多多「底色又回来了」。
+            //
+            // 0.1.52 为了「不闪」把它整条让位关掉了，代价就是底栏那一带彻底没有像素，
+            // 露出来的就是它自己的页面底色。用户这次说得很清楚：底色要去，
+            // 但**别去动那个会闪的东西**。闪的根子是「反复改布局」（每轮改一次边距、
+            // 宿主就重排一次），所以这里只铺一次：铺成了记下来，之后宿主写回也不再碰。
+            if (Hosts.PDD.equals(act.getPackageName())) {
+                // 0.1.57（用户第 3 条：错过等一年 / 聊天 / 个人中心底色都还在）：
+                //
+                // 0.1.56 是「全局只铺一次」，只有当时那一页铺上了；换页之后宿主重建了
+                // 内容层，我们早就不再管 —— 于是每一页的底栏那一条都露着自己的底色。
+                // 现在按「这一页」记账：内容容器换了实例（真的换页了）才再铺一次，
+                // 同一页第二次一个像素都不动。既不闪，也不漏页。
+                View key = pddPageKey(h);
+                long pnow = android.os.SystemClock.uptimeMillis();
+                boolean newPage = key != null && key != h.pddPullKey;
+                if (!h.pddPulledOnce || (newPage && pnow - h.pddPullAt > 1200L)) {
+                    h.pddPulledOnce = true;
+                    h.pddPullKey = key;
+                    h.pddPullAt = pnow;
+                    try {
+                        if (pullContentUnder(h.bar, h, true)) {
+                            Glass.log("Dock:拼多多这一页铺一次底（换页才会再铺，同一页不重复动）");
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
+                // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。
+                navStripPerPage(act, h);
+                return;
+            }
+            // 0.1.57（用户第 4 条：抖音「底色和系统导航栏背景都没有透明」）：
+            //
+            // 抖音的底栏底边停在 2707，屏底是 2772 —— 中间那 65px 就是系统导航栏，
+            // 窗口没把内容画到那一条下面，露的是窗口底色（玻璃再好也透不过去）。
+            // 这里只做一件事：把「底栏底边 → 屏底」这一小条用内容铺上，
+            // 不碰容器高度、不碰视频表面、不套整条负边距 —— 视频区一个像素不动。
+            navStripPerPage(act, h);
+            return;
+        }
+        try {
+            ViewGroup bar = h.bar;
+            if (bar.getWidth() <= 0) return;
+            // 0.1.50（用户点名四家底色）：不再跟「哪一层画了那条色」较劲，
+            // 直接把原生底栏从布局里拿掉 —— 内容区由宿主自己铺到屏底，那一带才有真像素。
+            // 只对 zeroBarHeight 名单生效，其它宿主一行不变。
+            if (Hosts.zeroBarHeight(act.getPackageName())) {
+                applyZeroBar(act, h);
+                // 0.1.52：底栏不占位之后，内容容器自己还停在「屏高 - 底栏高」——
+                // 这一条才是底色一直去不掉的最后一道门（见 growContentToBottom）。
+                growContentToBottom(h);
+                // 0.1.56（用户第 4 条：阿里云盘「还是有一小块底色没去除」）：
+                // 这家的底栏压根没贴到物理屏底（日志里 2687，屏 2772，差 85px）。
+                // 那一截里没有任何页面像素，露出的是窗口自己的颜色 —— 内容铺到屏底也没用。
+                // 这里只给「底栏底边 → 屏底」这一条补一次负底边距，幅度小、不动页面结构。
+                if (!h.stripPulled) {
+                    try {
+                        View r0 = bar.getRootView();
+                        int rootH0 = r0 == null ? 0 : r0.getHeight();
+                        if (rootH0 > 0 && pullStripUnder(bar, h, rootH0)) {
+                            h.stripPulled = true;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                // 0.1.57（用户第 5 条：阿里云盘「系统导航栏那块区域还有一小块底色」）：
+                // 上面那条只在「整条让位没成」时才会补，而这家一直卡在两个前提上：
+                //   ① 候选容器必须是**底栏的兄弟** —— 可阿里云盘装内容的 ConstraintLayout
+                //      本身就是底栏的祖先，被 `inside(bar, v)` 整条跳过，所以一次都没铺过；
+                //   ② 补过一次就不再试，换页之后新容器又露出来。
+                // 现在这条单独走「按页补」：底栏底边到屏底那一条（<=140dp 才算，
+                // 超过就说明不是导航栏那一条，不碰）找一层整宽容器把底边拉下去，
+                // 换页（容器实例变了）才会再来一次。
+                navStripPerPage(act, h);
+            }
+            if (h.barCollapsed) {
+                if (h.barNegativeMargin) {
+                    if (!hasNegativeTopMargin(bar)) {
+                        // 宿主换页时会把布局改回去：每轮确认一次。
+                        applyNegativeMargin(bar, h);
+                    } else if (!barStillAtBottom(bar)) {
+                        // 让位之后底栏没贴在屏幕底（这一家的内容不是靠 weight 撑满的），
+                        // 再让就飘到屏幕中间了：撤掉这个负边距，底栏仍然保持透明。
+                        //
+                        // 0.1.17：以前一帧量歪就撤，宿主换页那一下布局还没落定时
+                        // 「量歪 → 撤 → 再让 → 再量歪」来回摆，用户看到的是原生底栏
+                        // 和玻璃在抢位置。现在必须连续三轮都不在底部才撤。
+                        if (++h.offBottomHits >= 3) {
+                            restoreTopMargin(h);
+                            // 0.1.45：负 topMargin 这家撑不动（底栏会整体被拽上去），
+                            // 但「给内容一个负的 bottomMargin」这条通用路通常还能走 ——
+                            // 阿里云盘 / 番茄就是这种：底栏是 BottomNavigationView，
+                            // 父容器虽然是竖排，可它自己不带 weight，让出来的空间没人接。
+                            // 以前这里直接认输（"只保持透明"），于是底栏那一条永远是
+                            // 宿主自己的底色。现在先试通用让位，试成了就有真画面。
+                            if (!h.contentPulled && pullContentUnder(h.bar, h)) {
+                                Glass.log("Dock:这家改用内容让位（底栏不动），有真画面了");
+                            } else {
+                                h.bleedSkip = true;
+                                // 0.1.47：整条让位不成，至少把导航栏那一条补上。
+                                try {
+                                    View r0 = bar.getRootView();
+                                    int rootH0 = r0 == null ? 0 : r0.getHeight();
+                                    if (rootH0 > 0) pullStripUnder(bar, h, rootH0);
+                                } catch (Throwable ignored) {
+                                }
+                                Glass.log("Dock:这家让位会把底栏挪走，只保持透明");
+                            }
+                        }
+                    } else {
+                        h.offBottomHits = 0;
+                    }
+                }
+                if (h.contentPulled) reapplyContentPull(h);
+                bleedContent(h);
+                return;
+            }
+            if (h.bleedSkip) return;
+            if (Hosts.noContentPull(act.getPackageName())) return;
+            int now = bar.getHeight();
+            if (now <= 0) return;
+            if (!looksLikePureBar(bar)) {
+                Glass.warnOnce("dock-takeover", "Dock:底栏子树里有页面主体，只做透明、不让位");
+                return;
+            }
+            h.barOrigH = now;
+            boolean ok = false;
+            // 首选：垂直 LinearLayout 里的底栏，给它一个负的 topMargin。
+            // 这样父容器会把这一个底栏高度重新分给上面那块内容（带 weight 的），
+            // 内容就正好铺到屏幕最底，而底栏自己还在原位、格子照常测量 ——
+            // 图标 / 文字不会因为高度变 0 而量丢。
+            if (parentIsVerticalLinear(bar)) {
+                ok = applyNegativeMargin(bar, h);
+            }
+            if (!ok) {
+                // 父容器不是「竖排、且能把空间让给内容」的那几种。以前这里直接放弃、
+                // 只把底栏画透明 —— 结果就是这八家宿主里大半都是"底栏那一带还是块死色"。
+                // 现在换一招通用的：底栏原地不动（格子照常测量、点击照常转发），
+                // 给它的内容兄弟一个负的 bottomMargin，让页面内容铺到屏幕最底，
+                // 玻璃背后就是画面本身。淘宝 / 拼多多 / 闲鱼 / 小红书 / 得物 / 贴吧 / IG 走这条。
+                ok = pullContentUnder(bar, h);
+                if (!ok) {
+                    // 0.1.47：整条让位铺不成时，至少把「底栏底边 → 屏幕最底」那一条补上。
+                    // 阿里云盘 / 闲鱼 / 番茄露的就是那一条（窗口自己的底色，摘不得），
+                    // 以前这里直接认输，于是那一条永远是纯色。
+                    try {
+                        View r0 = bar.getRootView();
+                        int rootH0 = r0 == null ? 0 : r0.getHeight();
+                        if (rootH0 > 0 && pullStripUnder(bar, h, rootH0)) {
+                            Glass.log("Dock:整条让位没成，导航栏那一条已补铺");
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    Glass.warnOnce("dock-takeover-skip",
+                            "Dock:这家底栏外层不是竖排容器，跳过让位，只做透明");
+                }
+            }
+            bleedContent(h);
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-takeover", "Dock:底栏让位出错 " + t);
+        }
+    }
+
     private static void takeOverBand(Activity act, Holder h) {
         if (h == null || h.virtual || h.bar == null) return;
+        // 0.1.76（用户第 1~4 条）：点名的四家走各自那一版的让位流程。
+        if (Hosts.legacyLayout(pkgOfView(h.bar))) {
+            takeOverBandLegacy(act, h);
+            return;
+        }
         // 0.1.73（用户第 5、6、9 条）：整条「让位」路线撤掉。
         //
         // 参照 LiquidTab 的做法：原生底栏留在原位 —— 尺寸、层级、padding、insets
@@ -9424,8 +9669,7 @@ final class GlassDockController {
             // 用户这次说得很明确：不要下沉页面，**只透明底色和系统导航栏**。
             // 所以这里只做三件不改布局的事：导航栏色透明、清分隔线、关对比度保护；
             // systemUiVisibility 一个位都不碰（页面重排、状态栏时有时无都出在它身上）。
-            if (Hosts.DOUYIN.equals(act.getPackageName())
-                    || Hosts.PDD.equals(act.getPackageName())) {
+            if (Hosts.PDD.equals(act.getPackageName())) {
                 applyNavBarLight(w, h);
                 return;
             }
@@ -10471,12 +10715,23 @@ final class GlassDockController {
             boolean real = h.tabs.size() >= 3;
             String pkg = act.getPackageName();
             int count = tabCountOf(h);
+            // 0.1.76（用户第 5 条）：京东这类结构固定的底栏，读少的格数按声明补齐。
+            int declared = Hosts.forcedTabs(pkg);
+            if (declared > count) {
+                if (!h.forcedTabsLogged) {
+                    h.forcedTabsLogged = true;
+                    Glass.log("Dock:" + Hosts.label(pkg) + " 只读出 " + count
+                            + " 格，按固定的 " + declared + " 格等分接管");
+                }
+                count = declared;
+            }
             boolean showLabels = DockPrefs.showLabels(act);
             // 先按「原生格数」把每一格读一遍：名字、选中态、身份签名。
             String[] names = new String[count];
             int sig = real ? 0 : 1;
             int selected = -1;
             for (int i = 0; i < count && real; i++) {
+                if (i >= h.tabs.size()) break;
                 View tab = h.tabs.get(i);
                 names[i] = labelOf(tab, i, pkg);
                 sig = sig * 31 + System.identityHashCode(tab)
@@ -10821,7 +11076,7 @@ final class GlassDockController {
             if (plusColor == 0) plusColor = hostAccent(act, h);
             // 抖音：右边那颗独立按钮画成纯相机图标、不带文字（用户点名）。
             // 快手没提，保持加号。
-            iso.setPlusCamera(Hosts.DOUYIN.equals(pkg));
+            iso.setPlusCamera(false);
             // 小红书：中间那颗固定「圆角方块 + ＋」，不跟抓到的图标走（0.1.54）。
             iso.setPlusSquare(Hosts.XHS.equals(pkg));
             if (split) {

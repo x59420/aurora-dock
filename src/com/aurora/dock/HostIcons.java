@@ -253,12 +253,6 @@ final class HostIcons {
             if (count == 3) return new int[]{BOOK, SHELF, PERSON}[index];
             if (count >= 5) return new int[]{BOOK, SHELF, DRAMA, COIN, PERSON}[index];
             table = new int[]{BOOK, SHELF, DRAMA, PERSON};
-        } else if (Hosts.SPOTIFY.equals(p)) {
-            // Spotify：首页 / 搜索 / 资料库（三格）。资料库那颗原生是「书架 + 收藏」，
-            // 我们用 Library 那一套（和 YouTube 的「资料库」同一颗，线稿 / 实心各一套）。
-            if (index < 0) return -1;
-            if (count == 3) return new int[]{HOME, SEARCH, LIBRARY}[index];
-            table = new int[]{HOME, SEARCH, LIBRARY};
         } else if (Hosts.DEWU.equals(p)) {
             // 得物 / 购买 / 社区 / 我
             // 只有恰好 4 格才能直接取下标：多一格（宿主加了「消息」）时直接取会越界，

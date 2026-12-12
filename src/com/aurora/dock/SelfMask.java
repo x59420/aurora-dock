@@ -286,11 +286,17 @@ final class SelfMask {
                 // 和底栏这一带（一直延伸到屏底）没有交集：整棵子树都不用看。
                 if (b < band.top || r <= 0 || l >= sw) continue;
                 if (t > sh) continue;
+                // 0.1.76（用户第 6 条：阿里云盘 / 电信 / 联通 / 番茄的底色「彻底」要去掉）：
+                // 以前只认「没有子 View 的叶子」，可这几家的底色是那层**只装着底栏的包装容器**
+                // 画的（有子 View，所以永远被跳过）。这里放行「高度不超过底栏 1.4 倍、
+                // 孩子不超过 4 个」的容器：只摘它的背景 drawable，不动 alpha、不动任何子 View，
+                // 内容不会少一块；再往上那种整屏容器仍然一律不碰。
+                boolean containerOk = !(v instanceof android.view.ViewGroup)
+                        || ((android.view.ViewGroup) v).getChildCount() <= 4;
                 boolean candidate = w >= minW
                         && hgt <= limitH
                         && t >= band.top - topSlack
-                        && (!(v instanceof android.view.ViewGroup)
-                            || ((android.view.ViewGroup) v).getChildCount() == 0)
+                        && containerOk
                         && !isProtected(v);
                 if (candidate && (v.getBackground() != null || v.getForeground() != null)) {
                     if (added < 8) {
