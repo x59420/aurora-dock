@@ -1586,3 +1586,13 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 修：setRegion 加容差（位置 <3px、尺寸 <8px 视为未变）。
 
 版本 0.1.90 / 90。未真机验证。
+
+## 0.1.91（2026-12-12）
+
+21:55 日志：`采样=无帧 说明=换区域 1280x429` 一直不变成 ok —— 采集从未跑过。
+查代码：pump() 只有 WxDockController 在调，原生宿主无人驱动 capture() →
+玻璃永远无帧 → 画回退色 #EFF1F5（近白）= 用户看到的「底色」。
+
+改：tick 里对原生宿主调 pump()；pump() 在无帧时强制采一次（静态页 drawCount 不变）。
+
+版本 0.1.91 / 91。未真机验证。

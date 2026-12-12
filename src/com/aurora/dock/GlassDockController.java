@@ -1898,6 +1898,16 @@ final class GlassDockController {
         refreshTabs(act, h);
         applyGeometry(act, h);
         pushBackdrop(h);
+        // 0.1.91（日志：`采样=无帧 … 说明=换区域`，从来不是 `ok`）：
+        // 采集泵以前只有微信那条路在调，原生宿主没人驱动 —— `capture()` 一次都没跑，
+        // 玻璃永远没有背景帧，只能画回退色（#EFF1F5 近白）→ 用户看到的那条「底色」。
+        // pump() 自带节流（UI_GAP_MS + 变化检测），这里每拍叫一次即可。
+        if (h.backdrop != null) {
+            try {
+                h.backdrop.pump();
+            } catch (Throwable ignored) {
+            }
+        }
         applyNavBar(act, h);
         // 这一步必须在底栏已经压透明、玻璃已经挂上之后：记的是"首页本来就该有的样子"。
         // 底栏这时常常还没布局完（尺寸 0），量不到就留空，交给 tick 在底栏有尺寸后补量。

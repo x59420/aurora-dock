@@ -484,6 +484,9 @@ public final class Backdrop {
         attachPreDraw();
         int drawn = drawCount.get();
         boolean changed = drawn != lastPumpedDrawCount;
+        // 0.1.91：还没采到过帧就必须采一次。静态页面不重绘，drawCount 不变，
+        // 光靠「变化检测」会一直不采 —— 日志里 `采样=无帧` 从头挂到尾就是这个。
+        if (!hasFrame()) changed = true;
         // 播放中的视频层不会让 View 树重绘，只看「重绘次数」的话画面会冻在第一帧，
         // 玻璃里就是一张不动的旧截图。有活着的视频层时按固定节奏重新抓。
         boolean live = hasLiveVideoLayer();
