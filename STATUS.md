@@ -1773,3 +1773,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：PddHostPolicy.usesPainter=true（画 mainContent），bitmapBackdrop=false。
 
 版本 0.1.114 / 114。
+
+## 0.1.115（2026-12-12）
+
+用户：怎么还是获取不到背景，和闲鱼还有什么差别。差别只剩 clipRect。
+改：PddHostPolicy.clipPainter=false，与闲鱼完全一致。若闪回来，再按玻璃窗口矩形重算裁剪。
+
+版本 0.1.115 / 115。

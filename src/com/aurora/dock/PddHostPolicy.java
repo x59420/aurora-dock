@@ -27,7 +27,11 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean clipPainter() {
-        return true;
+        // 0.1.115（用户：怎么还是获取不到背景，和闲鱼还有什么差别）：
+        // 差别只剩这一条 —— 闲鱼不裁剪，拼多多被我额外裁了一次。
+        // 裁剪的坐标系如果对不上，整块画面就被裁掉，表现就是「有 painter、没背景」。
+        // 先和闲鱼完全一致：不裁剪。闪如果回来，再单独用正确的矩形去裁。
+        return false;
     }
 
     @Override
