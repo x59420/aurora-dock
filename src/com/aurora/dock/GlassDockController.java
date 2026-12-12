@@ -11761,15 +11761,17 @@ final class GlassDockController {
             if (sw <= 0 || sh <= 0) return -1;
             View best = null;
             int bestArea = 0;
+            // 0.1.67：同 pagerJump —— 包含底栏的那个才是主分页容器，优先用它。
+            // 否则读到的是页面内部另那个 ViewPager（番茄 InterceptSelectViewPager）的页码，
+            // 「前一步成没成」全判错。
+            View holder = null;
+            int holderArea = 0;
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 400;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
-                // 0.1.66：去掉 inside(bar, v)。闲鱼 / 番茄的底栏就长在主分页容器
-                // MainNavigateTabViewPager 里（它是 bar 的父级），这条「v 包含 bar 就跳过」
-                // 把唯一那个真分页容器排掉了，于是永远读不到当前页。
                 if (v == h.shield || v == bar || inside(v, bar)) continue;
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
@@ -11782,6 +11784,10 @@ final class GlassDockController {
                             bestArea = area;
                             best = v;
                         }
+                        if (inside(bar, v) && area > holderArea) {
+                            holderArea = area;
+                            holder = v;
+                        }
                     }
                 }
                 if (v instanceof ViewGroup) {
@@ -11789,6 +11795,7 @@ final class GlassDockController {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            if (holder != null) best = holder;
             if (best == null) {
                 Glass.log("Dock:pager 读不到（没找到 ViewPager 容器）");
                 return -1;
@@ -11845,15 +11852,18 @@ final class GlassDockController {
             if (sw <= 0 || sh <= 0) return false;
             View best = null;
             int bestArea = 0;
+            // 0.1.67：包含底栏的那个 ViewPager 才是「主分页容器」，优先用它。
+            // 番茄书架页里另有一个 InterceptSelectViewPager（1280x2620，几乎整屏），
+            // 只按面积选就会选中它 —— setCurrentItem 翻的是书架内部，用户看到的是
+            // 「点书架结果跳到子页面」。底栏就长在主容器里，这个特征是可靠判据。
+            View holder = null;
+            int holderArea = 0;
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 500;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
-                // 0.1.66：去掉 inside(bar, v)。闲鱼 / 番茄的底栏就长在主分页容器
-                // MainNavigateTabViewPager 里（它是 bar 的父级），这条「v 包含 bar 就跳过」
-                // 把唯一那个真分页容器排掉了，于是永远读不到当前页。
                 if (v == h.shield || v == bar || inside(v, bar)) continue;
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
@@ -11867,12 +11877,24 @@ final class GlassDockController {
                             bestArea = area;
                             best = v;
                         }
+                        if (inside(bar, v) && area > holderArea) {
+                            holderArea = area;
+                            holder = v;
+                        }
                     }
                 }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
+            }
+            if (holder != null) {
+                if (holder != best) {
+                    Glass.log("Dock:主容器优先 " + holder.getClass().getSimpleName()
+                            + "（放弃按面积选中的 "
+                            + (best == null ? "无" : best.getClass().getSimpleName()) + "）");
+                }
+                best = holder;
             }
             if (best == null) return false;
             if (!callSetCurrentItem(best, idx)) return false;
