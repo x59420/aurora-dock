@@ -4,7 +4,7 @@
 
 - 包名 `com.aurora.dock`
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
-- 当前版本：**0.1.113**
+- 当前版本：**0.1.114**
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU 的 `FloatingBottomBar`。
 点格子转发给宿主自己的导航项，模块不接管页面切换，各家的功能一个都不少。
@@ -76,6 +76,20 @@ Dock 没出来：先看 LSPosed 作用域，再去模块设置页「日志」导
 
 Dock 图标全部是模块自带的矢量，不抓宿主截图。一套线框、一套实心，
 未选中跟玻璃内容色，选中和拖动高亮用该应用的品牌色。
+
+## 0.1.114 改了什么：拼多多也走实时绘制（和闲鱼同一条路）
+
+用户问：为什么拼多多不能像闲鱼那样透明？
+
+差别就在这一条：闲鱼是 **painter 实时把内容画进玻璃层**（所以能透出画面、还有磨砂感），
+而拼多多在 0.1.110 被我改成了「位图背景」，画面是死的。
+
+0.1.109 试过让拼多多也用 painter，但画的是 `android.R.id.content`，在这家会画空。
+参照实现画的是 **mainContent**（`resolveBackdropScene = mainContent`），我们本来就记着它
+（`h.pddMainContent`，让位用的就是同一个容器）。
+
+所以这一版：`PddHostPolicy.usesPainter()` 改回 true，画源优先 mainContent，
+位图采集关掉 —— 和闲鱼走完全同一条链路。
 
 ## 0.1.113 改了什么：每个宿主一份策略（拆开的第一步）
 

@@ -1766,3 +1766,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 拼多多策略独立成 PddHostPolicy；通用路径 19 处内联判断改为询问策略，行为不变。
 
 版本 0.1.113 / 113。
+
+## 0.1.114（2026-12-12）
+
+用户：为什么拼多多不能像闲鱼那样透明。差别是闲鱼走 painter 实时绘制，拼多多被我改成位图。
+改：PddHostPolicy.usesPainter=true（画 mainContent），bitmapBackdrop=false。
+
+版本 0.1.114 / 114。

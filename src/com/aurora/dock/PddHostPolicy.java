@@ -19,7 +19,10 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean usesPainter() {
-        return false;
+        // 0.1.114（用户：为什么不能像闲鱼那样透明）：闲鱼是实时画内容（painter），
+        // 拼多多被我改成位图背景之后就是死的。这里改回 painter —— 但画的是 mainContent
+        // （参照实现 resolveBackdropScene = mainContent），content 在这家会画空。
+        return true;
     }
 
     @Override
@@ -34,7 +37,8 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean bitmapBackdrop() {
-        return true;
+        // 走 painter 就不需要位图采集了。
+        return false;
     }
 
     @Override
