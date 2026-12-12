@@ -1341,3 +1341,44 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
    splitPlus / fixedLabels / splitLabels / stripGuard / LiquidTabPort / 显隐特判 / 扇贝相机键。
 
 验证：Gradle 9.7.1 + JDK21 + SDK37 编过 debug 与 release；三份抖音源码与上游 `diff` 完全一致。
+
+## 0.1.77（2026-12-12）
+
+用户三条：①抖音「搬过来了却没效果」②闲鱼 消息 / 我的 tab 底色回到 0.1.69 ③抖音之外，闲鱼中间「卖」点不动。
+本轮只动这三条相关的地方，玻璃参数 / 图标 / 作用域（17 家）一行没碰。
+
+### 1. 抖音：控制器被真正驱动起来
+- 新增 `DouyinBridge` 的每帧入口：挂宿主窗口 `OnPreDrawListener` → `DouyinPageController.update`。
+  上游是 `GlassHostLayout#onPreDraw` 每帧调（`DouyinNavigationState:72`），我们以前只有
+  `LiquidTabPort.maintain` 里 400ms 一次（`POLL_MS=200`、`tick%2`），抖音每帧的动画写入追不上。
+  控制器内部 32ms 节流不变。
+- 高度语义修正：控制器算 `clearanceTop = root.height - barHeightPx`，上游传
+  `glassHostHeightPx()`（配置的玻璃高度）。我们以前传 `origBarH`（原生底栏，矮 20~30px）。
+  现在 `GlassDockController` 每轮把 `h.glassTopOnScreen` 写进桥接层，桥接层按
+  「窗口底 − 玻璃上沿」折算，越界（不在屏幕下半截）才退回底栏高度。
+- 日志：`Dock:抖音控制器已挂上每帧回调` / `Dock:抖音控制器 清除线=Npx 屏高=… 玻璃顶=…` 変化时一条 /
+  每 150 次泵一条心跳 / 异常 `warnOnce` 一次。为此 `Glass` 新增 `logPublic` / `warnOncePublic`
+  （`log` / `warnOnce` 是包内可见的，`io.github.offlineglass.*` 的 Kotlin 调不到 —— 这也是以前整段静默的原因）。
+
+### 2. 闲鱼 消息 / 我的 底色
+真因：0.1.76 让闲鱼回到 `zeroBarHeight` 后，`applyZeroBar` 每轮把底栏 `lp.height` 写成 0，
+`LiquidTabHosts.xianyu()` 里 `st.nativeRow.getHeight()` 与 `bar.getHeight()` 都是 0 →
+`if (reserve <= 0) return;` 直接返回，`releaseXy()` 全套（Flutter 视口 −底栏高、页根 padding
+归零、首页列表边界下延）一次没跑。0.1.69 能去底色，是因为那版底栏还有真实高度。
+- 修：`xianyu(act, bar, origBarH)` 增加原高度入参，`reserve` 依次取 nativeRow → bar → origBarH → 56dp。
+- `releaseXy` 的 padding / bottomMargin 比较加 2px 容差（归零值常有 1~2px 误差）。
+- 新增日志 `Dock:闲鱼占位高度=Npx（原生底栏 … / 归零前 …）`。
+
+### 3. 闲鱼中间「卖」
+真因同 2：底栏压扁后只在壳子树里找 `post_wrapper` 拿不到 → 返回 false → 落到
+「按原生格子点中间那一格」，而发布键不在格子里，于是什么都不发生。
+- `xianyuTapDirect`：壳里找不到 → 从 `bar.getRootView()` 整棵树里找；
+- 命中后 `performClick`，返回 false（宿主挂的是 `OnTouchListener`）时补一次本地坐标 DOWN/UP；
+- 仍认不到 → `xianyuFloatingTap()`：从根视图往「卖」那一格中心发一次（底栏压成 0 高时用
+  `barOrigH` / `barZeroBottom` 折算位置），交给宿主自己的命中检测。依旧只发一下。
+
+### 验证
+- 本地 `gradle assembleRelease`（Gradle 9.7.1 / JDK 21 / SDK 37）通过。
+- versionName 0.1.77 / versionCode 77 / module.prop 同步；签名与 0.1.76 同一把（可覆盖安装）。
+- **未做真机验证**：抖音控件抬升与铺底、闲鱼两页底色、「卖」的实际响应都要装上确认。
+  抖音现在有日志可查：`Dock:抖音控制器 清除线=…`（没有这条 = 桥接没被调到）。

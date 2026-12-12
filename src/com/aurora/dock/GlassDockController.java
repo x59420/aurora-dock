@@ -2470,9 +2470,16 @@ final class GlassDockController {
         // 微信 / QQ 一个都不碰。里面每一步都带节流、都是幂等的，失败只吞掉不抛。
         if (!h.virtual && h.tick % 2 == 0 && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
-            try {
-                // 0.1.76：抖音原样执行 LiquidTab 那份控制器，这里不再给它塞任何我们的参数。
-            } catch (Throwable ignored) {
+            // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
+            // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
+            // 我们传的是原生底栏高度（比玻璃矮 20~30px），于是控件和铺底都差那一截。
+            // 现在把玻璃上沿按窗口坐标写进桥接层，由它折算成控制器要的那个数。
+            if (Hosts.DOUYIN.equals(pkgOfView(h.bar))) {
+                try {
+                    io.github.offlineglass.hook.adapters.douyin.DouyinBridge
+                            .setGlassTop(act, h.glassTopOnScreen);
+                } catch (Throwable ignored) {
+                }
             }
             LiquidTabPort.maintain(act, h.bar, h.barOrigH);
         }
@@ -3043,12 +3050,19 @@ final class GlassDockController {
     private static boolean xianyuTapDirect(Holder h, int index) {
         if (h == null || h.bar == null) return false;
         ViewGroup shell = xianyuShell(h.bar);
-        if (shell == null) return false;
         View target = null;
         try {
             if (index == 2) {
-                target = findViewByEntryName(shell, "post_wrapper");
-            } else {
+                // 0.1.77（用户第 3 条：中间那颗「卖」点不动了）：
+                // 0.1.76 把闲鱼放回「底栏高度归零」之后，壳里的布局每轮被压扁，
+                // 只在壳这棵子树里找 `post_wrapper` 很容易拿不到 —— 拿不到就整条路径
+                // 返回 false，落到下面「按原生格子点中间那一格」，而发布键根本不在格子里。
+                // 先在壳里找，找不到再从整棵窗口树里找（它是浮层，未必挂在壳下面）。
+                if (shell != null) target = findViewByEntryName(shell, "post_wrapper");
+                if (!usableTapTarget(target)) {
+                    target = findViewByEntryName(h.bar.getRootView(), "post_wrapper");
+                }
+            } else if (shell != null) {
                 View row = findViewByEntryName(shell, "indicator_itmes");
                 if (row instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) row;
@@ -3057,13 +3071,140 @@ final class GlassDockController {
             }
         } catch (Throwable ignored) {
         }
+
+        if (index == 2) {
+            if (usableTapTarget(target)) {
+                // 发布键有可能挂的是 OnTouchListener 而不是 OnClickListener（performClick 会返回 false）。
+                boolean clicked = false;
+                try {
+                    clicked = target.performClick();
+                } catch (Throwable ignored) {
+                }
+                if (!clicked) clicked = sendTapAt(target);
+                if (clicked) {
+                    Glass.log("Dock:闲鱼直发点击 post_wrapper "
+                            + target.getClass().getSimpleName() + " " + target.getWidth()
+                            + "x" + target.getHeight());
+                    return true;
+                }
+            }
+            // 最后一条兜底：按窗口坐标从根上发一次触摸，落在「卖」那一格的中心。
+            // 浮层就压在那一格上，交给宿主自己的命中检测去接 —— 仍然只发一下。
+            if (xianyuFloatingTap(h)) {
+                Glass.log("Dock:闲鱼中间格按坐标直发（没认到 post_wrapper）");
+                return true;
+            }
+            return false;
+        }
+
         if (target == null) return false;
         try {
             target.performClick();
-            Glass.log("Dock:闲鱼直发点击 " + (index == 2 ? "post_wrapper" : ("第" + index + "格"))
-                    + " " + target.getClass().getSimpleName());
+            Glass.log("Dock:闲鱼直发点击 第" + index + "格 "
+                    + target.getClass().getSimpleName());
             return true;
         } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 这个 view 现在真的能被点（attached + 有尺寸；alpha 不影响 performClick / 触摸派发）。 */
+    private static boolean usableTapTarget(View v) {
+        return v != null && v.isAttachedToWindow() && v.getWidth() > 0 && v.getHeight() > 0;
+    }
+
+    /** 给一个 view 自己发一次按下 / 抬起（坐标用它的本地坐标）。 */
+    private static boolean sendTapAt(View v) {
+        if (v == null || v.getWidth() <= 0 || v.getHeight() <= 0) return false;
+        long now = SystemClock.uptimeMillis();
+        float x = v.getWidth() / 2f;
+        float y = v.getHeight() / 2f;
+        android.view.MotionEvent down = android.view.MotionEvent.obtain(
+                now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+        android.view.MotionEvent up = android.view.MotionEvent.obtain(
+                now, now + 40, android.view.MotionEvent.ACTION_UP, x, y, 0);
+        boolean handled = false;
+        try {
+            handled = v.dispatchTouchEvent(down);
+            v.dispatchTouchEvent(up);
+        } catch (Throwable ignored) {
+        } finally {
+            down.recycle();
+            up.recycle();
+        }
+        return handled;
+    }
+
+    /**
+     * 闲鱼中间那颗「卖」：从根视图往「底栏中间那一格的上方」送一次触摸。
+     *
+     * 只在认不到 `post_wrapper` 时用。格子中线是对的，浮层就压在那儿 ——
+     * 派发走宿主自己的 `dispatchTouchEvent`，命中检测、选中态、发布页全按原生的走。
+     */
+    private static boolean xianyuFloatingTap(Holder h) {
+        if (h == null || h.bar == null) return false;
+        try {
+            View bar = h.bar;
+            View cell = null;
+            ViewGroup shell = xianyuShell(bar);
+            if (shell != null) {
+                View row = findViewByEntryName(shell, "indicator_itmes");
+                if (row instanceof ViewGroup && ((ViewGroup) row).getChildCount() >= 3) {
+                    cell = ((ViewGroup) row).getChildAt(2);
+                }
+            }
+            View host = bar.getRootView();
+            if (!(host instanceof ViewGroup)) return false;
+            int[] hl = new int[2];
+            int[] cl = new int[2];
+            host.getLocationInWindow(hl);
+            float x;
+            float y;
+            if (usableTapTarget(cell)) {
+                cell.getLocationInWindow(cl);
+                x = cl[0] - hl[0] + cell.getWidth() / 2f;
+                y = cl[1] - hl[1] + cell.getHeight() / 2f;
+            } else {
+                // 底栏被压成 0 高时量不到格子：退回「底栏原位置的中线」，
+                // 高度用归零前的原值兜底（barOrigH），再往上抬半格。
+                int bh = h.barOrigH > 0 ? h.barOrigH : 0;
+                int bottom = h.barZeroBottom != Integer.MIN_VALUE
+                        ? h.barZeroBottom - hl[1] : host.getHeight();
+                x = host.getWidth() / 2f;
+                y = bottom - bh / 2f;
+            }
+            if (x <= 0 || y <= 0 || x >= host.getWidth() || y >= host.getHeight()) return false;
+            final View hostView = host;
+            final long now = SystemClock.uptimeMillis();
+            final float fx = x;
+            final float fy = y;
+            final android.view.MotionEvent down = android.view.MotionEvent.obtain(
+                    now, now, android.view.MotionEvent.ACTION_DOWN, fx, fy, 0);
+            boolean downSent = false;
+            try {
+                downSent = hostView.dispatchTouchEvent(down);
+            } finally {
+                if (!downSent) down.recycle();
+            }
+            MAIN.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    android.view.MotionEvent up = null;
+                    try {
+                        up = android.view.MotionEvent.obtain(
+                                now, SystemClock.uptimeMillis(),
+                                android.view.MotionEvent.ACTION_UP, fx, fy, 0);
+                        hostView.dispatchTouchEvent(up);
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (up != null) up.recycle();
+                        down.recycle();
+                    }
+                }
+            }, 40L);
+            return true;
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-xianyu-tap", "Dock:闲鱼中间格派发失败 " + t);
             return false;
         }
     }

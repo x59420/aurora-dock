@@ -49,7 +49,7 @@ final class LiquidTabHosts {
         }
         try {
             if (Hosts.PDD.equals(pkg)) pdd(act, bar);
-            else if (Hosts.XIANYU.equals(pkg)) xianyu(act, bar);
+            else if (Hosts.XIANYU.equals(pkg)) xianyu(act, bar, origBarH);
             else if (Hosts.YT.equals(pkg)) youtube(act, bar, origBarH);
             // 0.1.76（用户第 8 条）：「把我的抖音删掉，直接用它的」——
             // 抖音这一家不再用我们那份简化移植，直接执行 LiquidTab 原样的
@@ -341,6 +341,7 @@ final class LiquidTabHosts {
         View shell;
         int homeContainerId = View.NO_ID;
         int homeRefreshId = View.NO_ID;
+        int lastReserve;
         long lastPass;
     }
 
@@ -358,7 +359,7 @@ final class LiquidTabHosts {
      *    一个底栏高度（bottomMargin = -底栏高），让那截占位跑到屏幕外面去；
      *  - 首页的列表边界顺着系统导航栏那一段再往下延一点（只在系统栏高度以内）。
      */
-    private static void xianyu(Activity act, ViewGroup bar) {
+    private static void xianyu(Activity act, ViewGroup bar, int origBarH) {
         long now = android.os.SystemClock.uptimeMillis();
         XyState st = XY.get(act);
         if (st == null) {
@@ -403,7 +404,26 @@ final class LiquidTabHosts {
         if (pager == null) return;
         int reserve = (st.nativeRow != null && st.nativeRow.getHeight() > 0)
                 ? st.nativeRow.getHeight() : bar.getHeight();
+        // 0.1.77（用户第 2 条：消息 / 我的 tab 的底色又回来了）：
+        // 0.1.76 把闲鱼放回「底栏高度归零 + 内容铺底」的让位路线（Hosts.zeroBarHeight），
+        // 于是 applyZeroBar 每轮把底栏的布局高度写成 0 —— nativeRow 和 bar 都量出 0，
+        // 以前这里直接 return，下面 releaseXy 一整套（消息页 Flutter 视口 / 我的页
+        // 页根 padding / 首页列表边界）一次都不跑，那两页的底色就再也去不掉。
+        // 0.1.69 能去掉，是因为那一版底栏还有真实高度。归零前的原值在 barOrigH 里，
+        // 拿它兜底即可，既保留 0.1.76 的位置，又回到 0.1.69 的去底色效果。
+        if (reserve <= 0) reserve = origBarH;
+        if (reserve <= 0) {
+            try {
+                reserve = Math.round(56f * act.getResources().getDisplayMetrics().density);
+            } catch (Throwable ignored) {
+            }
+        }
         if (reserve <= 0) return;
+        if (st.lastReserve != reserve) {
+            st.lastReserve = reserve;
+            Glass.log("Dock:闲鱼占位高度=" + reserve + "px（原生底栏 " + bar.getHeight()
+                    + " / 归零前 " + origBarH + "）");
+        }
 
         View root = pager.getRootView();
         int[] rootLoc = new int[2];
@@ -441,7 +461,7 @@ final class LiquidTabHosts {
             }
         }
         // 个人中心这类：把 reserve 当下内边距留在页面根上。
-        if (depth == 1 && view.getPaddingBottom() == reserve) {
+        if (depth == 1 && Math.abs(view.getPaddingBottom() - reserve) <= 2) {
             ViewParent par = view.getParent();
             if (par instanceof View && ((View) par).getWidth() > 0
                     && view.getWidth() >= ((View) par).getWidth() * 0.9f) {
@@ -450,7 +470,7 @@ final class LiquidTabHosts {
             }
         }
         if (depth > 0 && lp != null && lp.height == ViewGroup.LayoutParams.MATCH_PARENT
-                && lp.bottomMargin == reserve) {
+                && Math.abs(lp.bottomMargin - reserve) <= 2) {
             ViewParent par = view.getParent();
             if (par instanceof View && ((View) par).getWidth() > 0
                     && view.getWidth() >= ((View) par).getWidth() * 0.9f) {

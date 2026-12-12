@@ -257,6 +257,21 @@ public final class Glass {
         }
     }
 
+    /**
+     * 给同模块其它包用的日志入口（0.1.77）。
+     *
+     * `log` / `warnOnce` 是包内可见的，移植层的 Kotlin（`io.github.offlineglass.*`）调不到，
+     * 结果就是移植层整段静默：跑没跑、抛没抛异常，日志里一行都看不到。
+     */
+    public static void logPublic(String message) {
+        log(message);
+    }
+
+    /** 同上，同一个 key 只记一次。 */
+    public static void warnOncePublic(String key, String message) {
+        warnOnce(key, message);
+    }
+
     /** 同一个 key 只记一次，避免每秒刷屏把日志刷爆。 */
     static void warnOnce(String key, String message) {
         synchronized (SAID) {
