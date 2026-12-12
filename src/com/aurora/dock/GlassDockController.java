@@ -363,6 +363,18 @@ final class GlassDockController {
         long pddReapplyAt;
         /** 0.1.84：同一页最多铺几次。每次铺都是一次 relayout，RN 页就整块重绘一次。 */
         int pddPullTries;
+        /**
+         * 0.1.87（照 LiquidTab `PddAdapter.usesCommittedSelection`）：只认「稳定下来的选中格」。
+         *
+         * 21:28 的日志：`内容让位 开(3) → 关(4) → 开(3) → 关(4)` 每 1~2 秒翻一次 ——
+         * 拼多多换页会把底栏成批重建，`shownSelected` 那几拍读到的是旧值 / 别的格子，
+         * 我们每翻一次就 setLayoutParams + 两次 requestLayout，等于每 1~2 秒整页重绘一次。
+         * 现在连续 3 拍读到同一个格子才认，抖的一律当没看见。
+         */
+        int pddPendingSel = -1;
+        int pddSelHits;
+        int pddSettledSel = -1;
+        long pddInsetAt;
         /** 0.1.86（照 LiquidTab PddNavigationState）：主内容容器 + 有没有做过让位。 */
         View pddMainContent;
         int pddOrigHeight;
@@ -7760,8 +7772,20 @@ final class GlassDockController {
             }
             if (content == null) return;
             int sel = h.shownSelected;
+            if (sel != h.pddPendingSel) {
+                h.pddPendingSel = sel;
+                h.pddSelHits = 1;
+            } else if (h.pddSelHits < 3) {
+                h.pddSelHits++;
+                if (h.pddSelHits >= 3) h.pddSettledSel = sel;
+            }
+            if (h.pddSettledSel >= 0) sel = h.pddSettledSel;
+            long now = android.os.SystemClock.uptimeMillis();
             boolean want = sel == PDD_PROMO_INDEX || sel == PDD_CHAT_INDEX;
             if (want == h.pddInsetApplied) return;
+            // 两次改动至少隔 1.2 秒：即便读数还在抖，也不会把页面拖进重绘循环。
+            if (now - h.pddInsetAt < 1200L) return;
+            h.pddInsetAt = now;
             ViewGroup.LayoutParams lp = content.getLayoutParams();
             if (lp == null) return;
             if (want) {

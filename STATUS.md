@@ -1547,3 +1547,13 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 显隐加「原生底栏不在原位时只有首页保留」。
 
 版本 0.1.86 / 86。未真机验证。
+
+## 0.1.87（2026-12-12）
+
+21:28 日志：`内容让位 开(2/3) ↔ 关(4/1)` 每 1~2 秒翻一次，`shownSelected` 抖动。
+后果：每次翻转 = setLayoutParams + 2×requestLayout = 整页重绘（闪），让位也存不住（底色回）。
+
+修：照 LiquidTab `PddAdapter.usesCommittedSelection` 加「稳定选中格」（连续 3 拍同值才认）
++ 两次改动间隔 ≥1.2s。
+
+版本 0.1.87 / 87。未真机验证。
