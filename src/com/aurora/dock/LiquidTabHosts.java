@@ -6,7 +6,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.WeakHashMap;
 
@@ -47,7 +49,7 @@ final class LiquidTabHosts {
             if (Hosts.PDD.equals(pkg)) pdd(act, bar);
             else if (Hosts.XIANYU.equals(pkg)) xianyu(act, bar);
             else if (Hosts.YT.equals(pkg)) youtube(act, bar, origBarH);
-            else if (Hosts.DOUYIN.equals(pkg)) douyin(act, bar);
+            else if (Hosts.DOUYIN.equals(pkg)) LiquidTabDouyin.apply(act, bar, origBarH);
             else if (Hosts.TAOBAO.equals(pkg)) taobao(act, bar);
         } catch (Throwable ignored) {
         }
@@ -168,6 +170,131 @@ final class LiquidTabHosts {
             } catch (Throwable ignored) {
             }
         }
+
+        // 顶部的「返回顶部」浮标：LiquidTab 的 adjustFloatingActions，抬到玻璃上沿上方 10dp。
+        // 跟页签无关，每一轮都跟着玻璃位置走。
+        liftPddTopAction(act, bar);
+    }
+
+    private static final WeakHashMap<Activity, WeakReference<View>> PDD_TOP =
+            new WeakHashMap<Activity, WeakReference<View>>();
+    private static final WeakHashMap<View, Float> PDD_TOP_BASE = new WeakHashMap<View, Float>();
+    private static final WeakHashMap<Activity, Long> PDD_TOP_PROBE = new WeakHashMap<Activity, Long>();
+
+    /**
+     * 拼多多首页那个「返回顶部」小圆钮：原生位置在底栏上方，玻璃一出来就压在它身上。
+     * LiquidTab 的做法是把它沿 y 轴抬到「玻璃上沿 − 10dp」，其他一律不动
+     * （只在找不到时才按几何兜底：右下角、可点、34~112dp 的方块）。
+     */
+    private static void liftPddTopAction(Activity act, ViewGroup bar) {
+        if (!bar.isAttachedToWindow()) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        if (!(decor instanceof ViewGroup)) return;
+
+        View target = null;
+        WeakReference<View> ref = PDD_TOP.get(act);
+        if (ref != null) {
+            View v = ref.get();
+            if (v != null && v.isAttachedToWindow() && v.isShown()) target = v;
+        }
+        if (target == null) {
+            Long probe = PDD_TOP_PROBE.get(act);
+            if (probe != null && now - probe < 500L) return;
+            PDD_TOP_PROBE.put(act, now);
+            target = findPddTopAction((ViewGroup) decor, bar);
+            if (target == null) return;
+            PDD_TOP.put(act, new WeakReference<View>(target));
+        }
+
+        float d = act.getResources().getDisplayMetrics().density;
+        int[] barLoc = new int[2];
+        bar.getLocationInWindow(barLoc);
+        int barTop = barLoc[1];
+        if (barTop <= 0) return;
+        int desiredBottom = barTop - (int) (10f * d);
+
+        Float base = PDD_TOP_BASE.get(target);
+        if (base == null) {
+            base = target.getTranslationY();
+            PDD_TOP_BASE.put(target, base);
+        }
+        int[] loc = new int[2];
+        target.getLocationInWindow(loc);
+        int currentBottom = loc[1] + target.getHeight();
+        float wanted = base - Math.max(0, currentBottom - desiredBottom);
+        if (Math.abs(target.getTranslationY() - wanted) > 0.5f) {
+            target.setTranslationY(wanted);
+        }
+    }
+
+    private static View findPddTopAction(ViewGroup root, ViewGroup bar) {
+        float d = root.getResources().getDisplayMetrics().density;
+        int minSize = (int) (34f * d);
+        int maxSize = (int) (112f * d);
+        int[] barLoc = new int[2];
+        bar.getLocationInWindow(barLoc);
+        int barTop = barLoc[1];
+
+        View labelled = null;
+        View fallback = null;
+        float fallbackScore = Float.MAX_VALUE;
+
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 2500) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null || v == bar) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+            if (!v.isShown() || v.getAlpha() <= 0.02f) continue;
+
+            String label = v instanceof TextView ? String.valueOf(((TextView) v).getText()) : "";
+            CharSequence desc = v.getContentDescription();
+            if (desc != null) label = label + "|" + desc;
+            String idName = "";
+            try {
+                idName = nameOf(v).toLowerCase(java.util.Locale.US);
+            } catch (Throwable ignored) {
+            }
+            boolean isTop = label.contains("顶部") || label.contains("回顶部")
+                    || idName.contains("back_top") || idName.contains("backtop")
+                    || idName.contains("to_top");
+            if (isTop) {
+                View cur = v;
+                View best = v;
+                int hops = 0;
+                while (cur != null && hops++ < 7) {
+                    if (cur.getWidth() >= minSize && cur.getWidth() <= maxSize
+                            && cur.getHeight() >= minSize && cur.getHeight() <= maxSize) {
+                        best = cur;
+                        if (cur.isClickable()) labelled = cur;
+                    }
+                    ViewParent up = cur.getParent();
+                    cur = up instanceof View ? (View) up : null;
+                }
+                if (labelled == null) labelled = best;
+            }
+            if (v.getWidth() >= minSize && v.getWidth() <= maxSize
+                    && v.getHeight() >= minSize && v.getHeight() <= maxSize && v.isClickable()) {
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                int bottom = loc[1] + v.getHeight();
+                if (loc[0] + v.getWidth() * 0.5f >= root.getWidth() * 0.72f
+                        && bottom > barTop && loc[1] < barTop + bar.getHeight()) {
+                    float score = Math.abs(v.getWidth() - v.getHeight())
+                            + Math.abs(bottom - barTop) * 0.1f;
+                    if (score < fallbackScore) {
+                        fallbackScore = score;
+                        fallback = v;
+                    }
+                }
+            }
+        }
+        return labelled != null ? labelled : fallback;
     }
 
     // ------------------------------------------------------------------ ② 闲鱼
@@ -433,139 +560,6 @@ final class LiquidTabHosts {
         st.extension = 0;
     }
 
-    // ------------------------------------------------------------------ ④ 抖音
-
-    private static final WeakHashMap<Activity, Long> DY_LAST = new WeakHashMap<Activity, Long>();
-    /** 一轮最多看这么多视图（LiquidTab 里也是这个量级，抖音的树又深又宽）。 */
-    private static final int DY_MAX_VIEWS = 1200;
-
-    /**
-     * 抖音：把「feeds 那一块」铺到底栏底下，底栏那一条不再占位置。
-     *
-     * 逐条对 `douyin/DouyinPageController.kt`：
-     *  - 精选流的根：自身 id = `dir`、父 = `i=+`、宽 ≥ 屏宽 80%、高 ≥ 屏高 50% →
-     *    父容器 paddingBottom 归零、clipToPadding=false；自己的 bottomMargin=0、height=MATCH_PARENT；
-     *    再顺着 `dly / diw / dk2 / dk1` 这一条刷新链逐层同样处理（卡片和进度条不动）。
-     *  - `s+i` + SkyLightTouchEventFrameLayout（视频手势层）→ 父容器 paddingBottom 归零，
-     *    自己 bottomMargin=0 / height=MATCH_PARENT。
-     *  - `s3m` / `i=-` → 在不在精选流下面才处理，同样归零。
-     *
-     * LiquidTab 是每帧做的（宿主换页会把 inset 写回来）；这里按 200ms 一轮补，
-     * 只在值不对时才 setLayoutParams + requestLayout，避免一直重排。
-     */
-    private static void douyin(Activity act, ViewGroup bar) {
-        long now = android.os.SystemClock.uptimeMillis();
-        Long last = DY_LAST.get(act);
-        if (last != null && now - last < 200L) return;
-        DY_LAST.put(act, now);
-
-        View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
-        if (!(decor instanceof ViewGroup)) return;
-        int rootW = decor.getWidth();
-        int rootH = decor.getHeight();
-        if (rootW <= 0 || rootH <= 0) return;
-
-        ArrayList<View> stack = new ArrayList<View>();
-        stack.add(decor);
-        int visited = 0;
-        while (!stack.isEmpty() && visited++ < DY_MAX_VIEWS) {
-            View v = stack.remove(stack.size() - 1);
-            if (v == null || !v.isShown()) continue;
-
-            String n = nameOf(v);
-            // 精选流的根
-            if ("dir".equals(n) && v.getParent() instanceof View) {
-                View parent = (View) v.getParent();
-                if ("i=+".equals(nameOf(parent))
-                        && v.getWidth() >= rootW * 0.8f
-                        && v.getHeight() >= rootH * 0.5f) {
-                    flushParentPad(parent);
-                    marginZero(v);
-                    if (v instanceof ViewGroup) {
-                        ViewGroup cur = (ViewGroup) v;
-                        String[] chain = new String[]{"dly", "diw", "dk2", "dk1"};
-                        for (int i = 0; i < chain.length; i++) {
-                            View child = firstChildNamed(cur, chain[i]);
-                            if (child == null) break;
-                            flushParentPad(cur);
-                            marginZero(child);
-                            if (!(child instanceof ViewGroup)) break;
-                            cur = (ViewGroup) child;
-                        }
-                    }
-                }
-            }
-            // 视频手势层
-            if ("s+i".equals(n)
-                    && "SkyLightTouchEventFrameLayout".equals(v.getClass().getSimpleName())) {
-                if (v.getParent() instanceof View) flushParentPad((View) v.getParent());
-                marginZero(v);
-            }
-            // 页面根（评论区 / 侧边那些 full-height 的页）
-            if (("s3m".equals(n) || "i=-".equals(n)) && !underDouyinLocalPage(v)) {
-                marginZero(v);
-            }
-
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                int cnt = g.getChildCount();
-                for (int i = 0; i < cnt; i++) stack.add(g.getChildAt(i));
-            }
-        }
-    }
-
-    /**
-     * 同 LiquidTab 的 `douyinIsUnderLocalPage`：附近页那一套（NearbySkyLightTouchEventFrameLayout）
-     * 自己的布局不能按 feed 的方式改，否则那一页会整块上移。
-     */
-    private static boolean underDouyinLocalPage(View v) {
-        View cur = v;
-        int guard = 0;
-        while (cur != null && guard++ < 24) {
-            if ("NearbySkyLightTouchEventFrameLayout".equals(cur.getClass().getSimpleName())) return true;
-            ViewParent up = cur.getParent();
-            cur = up instanceof View ? (View) up : null;
-        }
-        return false;
-    }
-
-    private static void flushParentPad(View parent) {
-        try {
-            if (parent.getPaddingBottom() != 0) {
-                parent.setPadding(parent.getPaddingLeft(), parent.getPaddingTop(),
-                        parent.getPaddingRight(), 0);
-            }
-            if (parent instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) parent;
-                if (g.getClipToPadding()) g.setClipToPadding(false);
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void marginZero(View v) {
-        try {
-            ViewGroup.LayoutParams lp = v.getLayoutParams();
-            if (!(lp instanceof ViewGroup.MarginLayoutParams)) return;
-            ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
-            if (m.bottomMargin == 0 && m.height == ViewGroup.LayoutParams.MATCH_PARENT) return;
-            m.bottomMargin = 0;
-            m.height = ViewGroup.LayoutParams.MATCH_PARENT;
-            v.setLayoutParams(m);
-            v.requestLayout();
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static View firstChildNamed(ViewGroup parent, String name) {
-        if (parent == null) return null;
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View c = parent.getChildAt(i);
-            if (c != null && name.equals(nameOf(c))) return c;
-        }
-        return null;
-    }
-
     // ------------------------------------------------------------------ ⑤ 淘宝
 
     private static final WeakHashMap<Activity, Long> TB_LAST = new WeakHashMap<Activity, Long>();
@@ -588,6 +582,10 @@ final class LiquidTabHosts {
         Long last = TB_LAST.get(act);
         if (last != null && now - last < 300L) return;
         TB_LAST.put(act, now);
+
+        // 首页那条「立即领取 / 领券」横条：LiquidTab 的 adjustCoupon。所有页签都可能出现，
+        // 所以放在 selectedIndex 判断之前。
+        adjustTaobaoCoupon(act, bar);
 
         if (selectedIndex(bar) != 3) return;
 
@@ -668,6 +666,131 @@ final class LiquidTabHosts {
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+        }
+        return best;
+    }
+
+    // 淘宝首页那条领券横条：{原 translationY}（LiquidTab 的 taobaoCouponBaseTranslations）。
+    private static final WeakHashMap<View, Float> TB_COUPON_BASE = new WeakHashMap<View, Float>();
+    private static final WeakHashMap<Activity, WeakReference<View>> TB_COUPON =
+            new WeakHashMap<Activity, WeakReference<View>>();
+    private static final WeakHashMap<Activity, Long> TB_COUPON_PROBE = new WeakHashMap<Activity, Long>();
+
+    /**
+     * 淘宝首页底部那条领券横条（LiquidTab `TaobaoPageChrome.adjustCoupon`）。
+     *
+     * 那条横条的原生位置正好压在底栏上，玻璃出来以后它要么被盖住、要么把玻璃顶上去。
+     * LiquidTab 的做法是**只挪它**（translationY），底边停在玻璃上沿往上 4dp，并且
+     * 放开上面 6 层祖先的裁剪 —— 布局结构一个像素不动，所以来回切页不会跳。
+     *
+     * 认法：优先稳定 id `homepage_pop_view`（淘宝把它当整块运营模块的容器）；
+     * 认不到就按几何兜底：整宽（≥92%）、高 28~100dp、底边贴着原生底栏顶边的那一层。
+     */
+    private static void adjustTaobaoCoupon(Activity act, ViewGroup bar) {
+        if (!bar.isAttachedToWindow()) return;
+        long now = android.os.SystemClock.uptimeMillis();
+
+        View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        if (!(decor instanceof ViewGroup)) return;
+        ViewGroup root = (ViewGroup) decor;
+
+        View strip = null;
+        WeakReference<View> ref = TB_COUPON.get(act);
+        if (ref != null) {
+            View v = ref.get();
+            if (v != null && v.isAttachedToWindow() && v.isShown()) strip = v;
+        }
+        if (strip == null) {
+            int id = 0;
+            try {
+                id = act.getResources().getIdentifier("homepage_pop_view", "id", act.getPackageName());
+            } catch (Throwable ignored) {
+            }
+            if (id != 0) {
+                View v = root.findViewById(id);
+                if (v != null && v.isAttachedToWindow() && v.isShown()) {
+                    strip = v;
+                    TB_COUPON.put(act, new WeakReference<View>(v));
+                }
+            }
+        }
+        if (strip == null) {
+            Long probe = TB_COUPON_PROBE.get(act);
+            if (probe != null && now - probe < 500L) return;
+            TB_COUPON_PROBE.put(act, now);
+            strip = findTaobaoCouponByGeometry(root, bar);
+            if (strip == null) return;
+            TB_COUPON.put(act, new WeakReference<View>(strip));
+        }
+        if (strip == null || !strip.isAttachedToWindow()) return;
+
+        float d = act.getResources().getDisplayMetrics().density;
+        int[] barLoc = new int[2];
+        bar.getLocationInWindow(barLoc);
+        int barTop = barLoc[1];
+        if (barTop <= 0) return;
+        int desiredBottom = barTop - (int) (4f * d);
+
+        Float base = TB_COUPON_BASE.get(strip);
+        if (base == null) {
+            base = strip.getTranslationY();
+            TB_COUPON_BASE.put(strip, base);
+        }
+        int[] loc = new int[2];
+        strip.getLocationInWindow(loc);
+        float applied = strip.getTranslationY() - base;
+        int originalBottom = (int) (loc[1] + strip.getHeight() - applied);
+        float wanted = base + (desiredBottom - originalBottom);
+        if (Math.abs(strip.getTranslationY() - wanted) > 0.5f) {
+            strip.setTranslationY(wanted);
+        }
+        // 位移以后要能画到底栏那一条里，上面 6 层祖先放开裁剪。
+        ViewParent up = strip.getParent();
+        int hops = 0;
+        while (up instanceof ViewGroup && hops++ < 6) {
+            ViewGroup g = (ViewGroup) up;
+            try {
+                if (g.getClipChildren()) g.setClipChildren(false);
+                if (g.getClipToPadding()) g.setClipToPadding(false);
+            } catch (Throwable ignored) {
+            }
+            up = g.getParent();
+        }
+    }
+
+    private static View findTaobaoCouponByGeometry(ViewGroup root, ViewGroup bar) {
+        float d = root.getResources().getDisplayMetrics().density;
+        int[] barLoc = new int[2];
+        bar.getLocationInWindow(barLoc);
+        int barTop = barLoc[1];
+        int minH = (int) (28f * d);
+        int maxH = (int) (100f * d);
+        View best = null;
+        int bestScore = Integer.MAX_VALUE;
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 1500) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null || v == root || v == bar) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+            if (!v.isShown()) continue;
+            if (v.getWidth() < root.getWidth() * 0.92f) continue;
+            if (v.getHeight() < minH || v.getHeight() > maxH) continue;
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            int top = loc[1];
+            int bottom = top + v.getHeight();
+            if (top >= barTop) continue;
+            if (bottom < barTop - (int) (8f * d) || bottom > barTop + (int) (14f * d)) continue;
+            int score = Math.abs(bottom - barTop) + (v instanceof ViewGroup ? 0 : 20);
+            if (score < bestScore) {
+                bestScore = score;
+                best = v;
             }
         }
         return best;

@@ -899,6 +899,22 @@ GitHub `com.github.android` 1.287.0。三家整屏 Compose → 虚拟底栏（Co
 显隐**没有重写**：0.1.51 起通用宿主就是 `hostShowsDockSimple`（另一个 Activity 压上来 /
 原生底栏不在原位 / 被整页盖住），和 LiquidTab「玻璃跟着原生底栏走」是同一条原则。
 
+### 补搬（用户要求「其它所有东西都要搬」）
+- 新增 `LiquidTabDouyin`，把 `DouyinPageController` 里**跟布局有关**的全搬了：
+  ① 精选流铺底（`bottom_space` 压掉、兄弟 `viewpager` 扩到屏底，RelativeLayout 走 ALIGN_PARENT_BOTTOM）；
+  ② pager 里每个整宽页根铺到底（「视频能到底、图文不能」的根因）；
+  ③ 图片页（`mia` / 最大整宽 ImageView）沿父链扩到屏底 + CENTER_CROP；
+  ④ 消息页（`tv_title=消息` + `zny`，`p0+` 宿主，带下拉刷新保护）；
+  ⑤ 团购页（`ehh` 内容与同底边整宽层铺到底，`jwn` 返回顶部抬到玻璃上方 8dp）；
+  ⑥ 领券页（`0wNK`，高度收到玻璃上沿往上 21dp）；
+  还有 `dir / i=+ / s+i / s3m / i=-` 这几层原有的归零（`NearbySkyLightTouchEventFrameLayout` 那条页内例外照搬）。
+- 拼多多补 `adjustFloatingActions`：首页「返回顶部」浮标抬到玻璃上沿往上 10dp（带几何兜底）。
+- 淘宝补 `adjustCoupon`：首页 `homepage_pop_view` 领券横条只挪 translationY，底边停在玻璃上沿往上 4dp，
+  放开 6 层祖先裁剪；认不到 id 时按「整宽 + 28~100dp + 底边贴底栏顶」几何兜底。
+- **没搬的**：LiquidTab 的玻璃渲染本身（`GlassHostLayout` 1.4 万行、光学采样、视频取景、
+  图标绘制）—— dock 和玻璃是用户自己那套，按他的要求保留；淘宝秒杀页（`adjustFlashSaleControls`）
+  依赖它自己的场景判定（`TaobaoScene`），会牵进另一套识别，这轮没动。
+
 ### Spotify（`com.spotify.music`）
 新版整屏 Compose，底栏不是 View → 走虚拟底栏（`installVirtual`）：ComposeProbe 读语义树定位
 与格数，玻璃仍是我们这套（IsoDock / FallbackDock），点击按坐标转发。
@@ -942,6 +958,22 @@ spotify 根本没按照它的做；不要动其它的。」
    只放开宿主内容那一侧祖先的裁剪。
 4. 抖音 / 淘宝：只走 `LiquidTabPort` 的通用三手。它们在 LiquidTab 里的专用代码和那边的
    视频层 / 光学采样 / 浮层让位绑得太深，硬搬会缺画面，按用户「不要动其它的」没有引入。
+
+### 补搬（用户要求「其它所有东西都要搬」）
+- 新增 `LiquidTabDouyin`，把 `DouyinPageController` 里**跟布局有关**的全搬了：
+  ① 精选流铺底（`bottom_space` 压掉、兄弟 `viewpager` 扩到屏底，RelativeLayout 走 ALIGN_PARENT_BOTTOM）；
+  ② pager 里每个整宽页根铺到底（「视频能到底、图文不能」的根因）；
+  ③ 图片页（`mia` / 最大整宽 ImageView）沿父链扩到屏底 + CENTER_CROP；
+  ④ 消息页（`tv_title=消息` + `zny`，`p0+` 宿主，带下拉刷新保护）；
+  ⑤ 团购页（`ehh` 内容与同底边整宽层铺到底，`jwn` 返回顶部抬到玻璃上方 8dp）；
+  ⑥ 领券页（`0wNK`，高度收到玻璃上沿往上 21dp）；
+  还有 `dir / i=+ / s+i / s3m / i=-` 这几层原有的归零（`NearbySkyLightTouchEventFrameLayout` 那条页内例外照搬）。
+- 拼多多补 `adjustFloatingActions`：首页「返回顶部」浮标抬到玻璃上沿往上 10dp（带几何兜底）。
+- 淘宝补 `adjustCoupon`：首页 `homepage_pop_view` 领券横条只挪 translationY，底边停在玻璃上沿往上 4dp，
+  放开 6 层祖先裁剪；认不到 id 时按「整宽 + 28~100dp + 底边贴底栏顶」几何兜底。
+- **没搬的**：LiquidTab 的玻璃渲染本身（`GlassHostLayout` 1.4 万行、光学采样、视频取景、
+  图标绘制）—— dock 和玻璃是用户自己那套，按他的要求保留；淘宝秒杀页（`adjustFlashSaleControls`）
+  依赖它自己的场景判定（`TaobaoScene`），会牵进另一套识别，这轮没动。
 
 ### Spotify
 - 0.1.69 要等五次常规识别（约 1.5 秒）才转虚拟底栏，而且这五轮里只要认到一个假 View，
