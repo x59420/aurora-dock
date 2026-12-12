@@ -39,6 +39,13 @@ final class Hosts {
     static final String TXF = "com.tencent.gamereva";
     /** 番茄小说 7.4.7.32（包名 com.dragon.read，原生 View 底栏）。 */
     static final String FANQIE = "com.dragon.read";
+
+    /** 京东（包名 com.jingdong.app.mall；MainFrameActivity，五格：首页 / 逛 / 消息 / 购物车 / 我的）。 */
+    static final String JD = "com.jingdong.app.mall";
+    /** 中国联通营业厅（包名 com.sinovatech.unicom.ui）。 */
+    static final String UNICOM = "com.sinovatech.unicom.ui";
+    /** 中国电信营业厅（包名 com.ct.client）。 */
+    static final String TELECOM = "com.ct.client";
     /**
      * Spotify（包名 com.spotify.music）。
      *
@@ -55,11 +62,12 @@ final class Hosts {
     // 从 ALL 里摘掉就够了：作用域、设置页、注入放行、日志短名全部以 ALL 为准。
     private static final String[] ALL = {
             WX, QQ, YT, XHS, XIANYU, TAOBAO, PDD, DEWU, TIEBA, ALIYUN, TXF, FANQIE,
-            DOUYIN, KUAISHOU, SPOTIFY };
+            DOUYIN, KUAISHOU, SPOTIFY, JD, UNICOM, TELECOM };
 
     private static final String[] LABELS = {
             "微信", "QQ", "YouTube", "小红书", "闲鱼", "淘宝", "拼多多", "得物",
-            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说", "抖音", "快手", "Spotify" };
+            "百度贴吧", "阿里云盘", "腾讯先锋", "番茄小说", "抖音", "快手", "Spotify",
+            "京东", "中国联通", "中国电信" };
 
     private Hosts() {
     }
@@ -626,6 +634,10 @@ final class Hosts {
         if (FANQIE.equals(pkg)) return 4;
         // Spotify 底部三格：首页 / 搜索 / 资料库
         if (SPOTIFY.equals(pkg)) return 3;
+        // 京东（照 LiquidTab 的 jd TargetSpec）：首页 / 逛 / 消息 / 购物车 / 我的
+        if (JD.equals(pkg)) return 5;
+        // 联通 / 电信营业厅：五格
+        if (UNICOM.equals(pkg) || TELECOM.equals(pkg)) return 5;
         return 5;
     }
 
@@ -650,6 +662,11 @@ final class Hosts {
         if (FANQIE.equals(pkg)) return new String[]{"书城", "书架", "短剧", "我的"};
         // Spotify：首页 / 搜索 / 资料库（虚拟底栏读不到真实文字时用）
         if (SPOTIFY.equals(pkg)) return new String[]{"首页", "搜索", "资料库"};
+        // 京东：首页 / 逛 / 消息 / 购物车 / 我的（真实文字优先，这是兜底）
+        if (JD.equals(pkg)) return new String[]{"首页", "逛", "消息", "购物车", "我的"};
+        // 中国联通 / 中国电信营业厅：五格，真实文字优先
+        if (UNICOM.equals(pkg)) return new String[]{"首页", "服务", "发现", "商城", "我的"};
+        if (TELECOM.equals(pkg)) return new String[]{"首页", "服务", "商城", "消息", "我的"};
         // Play 商店底栏：游戏 / 应用 / 优惠 / 图书（各家版本会调顺序，真实文字优先）
         return new String[]{"1", "2", "3", "4", "5"};
     }
@@ -680,6 +697,11 @@ final class Hosts {
         if (TXF.equals(pkg)) return 0xFFFF6A00;
         if (FANQIE.equals(pkg)) return 0xFFF8463C;
         if (SPOTIFY.equals(pkg)) return 0xFF1DB954;
+        // 京东红（照 LiquidTab 的 defaultAccentColor 0xFFE2231A）
+        if (JD.equals(pkg)) return 0xFFE2231A;
+        // 联通红 / 电信蓝
+        if (UNICOM.equals(pkg)) return 0xFFE60012;
+        if (TELECOM.equals(pkg)) return 0xFF0066CC;
         return 0;
     }
 
@@ -705,7 +727,7 @@ final class Hosts {
                 || XHS.equals(pkg) || FANQIE.equals(pkg)
                 || SPOTIFY.equals(pkg)) return CAT_VIDEO;
         if (TAOBAO.equals(pkg) || PDD.equals(pkg) || XIANYU.equals(pkg)
-                || DEWU.equals(pkg)) return CAT_SHOP;
+                || DEWU.equals(pkg) || JD.equals(pkg)) return CAT_SHOP;
         return CAT_TOOL;
     }
 
@@ -731,6 +753,9 @@ final class Hosts {
         if (FANQIE.equals(pkg)) return "FQXS";    // 番茄小说
         if (DOUYIN.equals(pkg)) return "DY";      // 抖音
         if (KUAISHOU.equals(pkg)) return "KS";    // 快手
+        if (JD.equals(pkg)) return "JD";          // 京东
+        if (UNICOM.equals(pkg)) return "ZGLT";    // 中国联通
+        if (TELECOM.equals(pkg)) return "ZGDX";   // 中国电信
         return label(pkg);
     }
 
@@ -765,6 +790,9 @@ final class Hosts {
         if (TXF.equals(pkg)) return "底部四格";
         if (FANQIE.equals(pkg)) return "底部四格";
         if (SPOTIFY.equals(pkg)) return "底部三格（Compose）";
+        if (JD.equals(pkg)) return "底部五格";
+        if (UNICOM.equals(pkg)) return "底部五格";
+        if (TELECOM.equals(pkg)) return "底部五格";
         return "";
     }
 
@@ -785,6 +813,9 @@ final class Hosts {
         if (TXF.equals(pkg)) return "TXF";
         if (FANQIE.equals(pkg)) return "FQ";
         if (SPOTIFY.equals(pkg)) return "SPOT";
+        if (JD.equals(pkg)) return "JD";
+        if (UNICOM.equals(pkg)) return "LT";
+        if (TELECOM.equals(pkg)) return "DX";
         return "?";
     }
 

@@ -197,6 +197,21 @@ final class HostIcons {
             if (count >= 5) return new int[]{XY_HOME, CITY, SELL, BUBBLE, FACE}[index];
             if (count == 4) return new int[]{XY_HOME, CITY, BUBBLE, FACE}[index];
             table = new int[]{XY_HOME, CITY, SELL, BUBBLE, FACE};
+        } else if (Hosts.JD.equals(p)) {
+            // 京东（照 LiquidTab 的 jd TargetSpec）：首页 / 逛 / 消息 / 购物车 / 我的
+            if (count == 5) return new int[]{HOME, VIDEO, CHAT, CART, PERSON}[index];
+            if (count == 4) return new int[]{HOME, VIDEO, CART, PERSON}[index];
+            table = new int[]{HOME, VIDEO, CHAT, CART, PERSON};
+        } else if (Hosts.UNICOM.equals(p)) {
+            // 中国联通营业厅：首页 / 服务 / 发现 / 商城 / 我的
+            if (count == 5) return new int[]{HOME, LIST, DISCOVER, BAG, PERSON}[index];
+            if (count == 4) return new int[]{HOME, LIST, BAG, PERSON}[index];
+            table = new int[]{HOME, LIST, DISCOVER, BAG, PERSON};
+        } else if (Hosts.TELECOM.equals(p)) {
+            // 中国电信营业厅：首页 / 服务 / 商城 / 消息 / 我的
+            if (count == 5) return new int[]{HOME, LIST, BAG, CHAT, PERSON}[index];
+            if (count == 4) return new int[]{HOME, LIST, BAG, PERSON}[index];
+            table = new int[]{HOME, LIST, BAG, CHAT, PERSON};
         } else if (Hosts.PDD.equals(p)) {
             // 首页 / 多多视频 / 聊天 / 领券 / 个人中心
             if (count >= 5) return new int[]{HOME, VIDEO, CHAT, TICKET, PERSON}[index];

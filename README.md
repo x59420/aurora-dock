@@ -4,14 +4,14 @@
 
 - 包名 `com.aurora.dock`
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
-- 当前版本：**0.1.73**
+- 当前版本：**0.1.74**
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU 的 `FloatingBottomBar`。
 点格子转发给宿主自己的导航项，模块不接管页面切换，各家的功能一个都不少。
 
 ## 支持的应用
 
-一共 15 个。作用域已写成静态清单，装上默认全选（个别 LSPosed 版本覆盖升级后要手勾一次 + 重启）：
+一共 18 个。作用域已写成静态清单，装上默认全选（个别 LSPosed 版本覆盖升级后要手勾一次 + 重启）：
 
 | 应用 | 包名 |
 | --- | --- |
@@ -30,6 +30,9 @@
 | 抖音 | `com.ss.android.ugc.aweme` |
 | 快手 | `com.smile.gifmaker` |
 | Spotify | `com.spotify.music` |
+| 京东 | `com.jingdong.app.mall` |
+| 中国联通 | `com.sinovatech.unicom.ui` |
+| 中国电信 | `com.ct.client` |
 
 微信 / QQ 用各自的专用识别；其余按「屏幕下方 + 整宽 + 一排等宽格子」的几何认底栏。
 认不到就保持原生，不会盖出一条假底栏。Spotify 的底栏画在 Compose 画布上、树里没有节点，
@@ -70,6 +73,26 @@ Dock 没出来：先看 LSPosed 作用域，再去模块设置页「日志」导
 
 Dock 图标全部是模块自带的矢量，不抓宿主截图。一套线框、一套实心，
 未选中跟玻璃内容色，选中和拖动高亮用该应用的品牌色。
+
+## 0.1.74 改了什么
+
+新增三个宿主（都走「只压原生底栏像素、页面零改动」这条统一路线）：
+
+| 应用 | 包名 | 底栏 |
+| --- | --- | --- |
+| 京东 | `com.jingdong.app.mall` | 五格：首页 / 逛 / 消息 / 购物车 / 我的（`MainFrameActivity`，id `tg` / `fl`，品牌色 `#E2231A`） |
+| 中国联通 | `com.sinovatech.unicom.ui` | 营业厅五格：首页 / 服务 / 发现 / 商城 / 我的 |
+| 中国电信 | `com.ct.client` | 营业厅五格：首页 / 服务 / 商城 / 消息 / 我的 |
+
+京东按 LiquidTab 的 `jd` TargetSpec 对齐（包名、Activity、id 提示、五格文字、品牌色）；
+联通 / 电信没有现成参照，走通用识别（屏幕下方 + 整宽 + 一排等宽可点格子），
+文字兜底如上表，真实文字优先。
+
+同步的地方：`Hosts` 常量 / `ALL` / `LABELS` / `tabs` / `tabLabels` / `accent` /
+`categoryOf` / `sortKey` / `desc` / `shortName`、`HostIcons.byHost` 图标表、
+`scope.list`、清单 `queries` 与 `xposedscope`。设置页由 `Hosts` 生成，自动多出三行。
+
+装完去 LSPosed 里把这三个新 App 勾上（新增作用域框架不会自动补勾），再强停一次对应 App。
 
 ## 0.1.73 改了什么
 

@@ -1274,3 +1274,24 @@ spotify 根本没按照它的做；不要动其它的。」
 
 本地 `assembleRelease`（Gradle 9.7.1 / JDK 21 / SDK 37）通过；
 versionName 0.1.73 / versionCode 73；真机未验证。
+
+## 0.1.74（2026-12-12）
+
+新增三个宿主。
+
+| App | 包名 | 依据 | 底栏 |
+| --- | --- | --- | --- |
+| 京东 | `com.jingdong.app.mall` | LiquidTab `jd/TargetSpec.kt`（activityHints `MainFrameActivity`、idHints `tg`/`fl`、textHints 首页/逛/消息/购物车/我的、accent `0xFFE2231A`） | 五格 |
+| 中国联通 | `com.sinovatech.unicom.ui` | 无参照，通用几何识别 | 五格（首页/服务/发现/商城/我的） |
+| 中国电信 | `com.ct.client` | 无参照，通用几何识别 | 五格（首页/服务/商城/消息/我的） |
+
+同步点：`Hosts`（常量 / ALL / LABELS / tabs / tabLabels / accent / categoryOf / sortKey /
+desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSON；
+联通 HOME·LIST·DISCOVER·BAG·PERSON；电信 HOME·LIST·BAG·CHAT·PERSON）、
+`app/resources/META-INF/xposed/scope.list`（18 行）、清单 `queries` 与 `xposedscope`。
+
+三家自动继承 0.1.73 的统一路线：只压原生底栏像素、页面零改动、结构化清外壳 chrome。
+
+验证：本地 `assembleRelease` 通过；`module.prop` = 0.1.74 / 74；
+包内 `scope.list` 18 行且含三家包名；签名同上一把（34d880…e37d）。真机未验证 ——
+三家底栏的真实文字 / 格数 / 图标形状需要装上确认。
