@@ -354,6 +354,8 @@ final class GlassDockController {
         long pddNodeAt;
         /** 0.1.126：上次重录时间 —— 重录一次就是一次整页重绘，必须限频。 */
         long pddNodeRecAt;
+        /** 0.1.131：这一份显示列表是照着哪个 View 录的（换页才重录）。 */
+        Object pddPaintingView;
         int pddNodeW;
         int pddNodeH;
         /** 0.1.121：让位低频确认用 —— 发现没覆盖的起始时间 / 上次写布局时间。 */
@@ -1679,10 +1681,14 @@ final class GlassDockController {
                                 long at = paintTarget.getDrawingTime();
                                 long nowRec = android.os.SystemClock.uptimeMillis();
                                 if (nw > 0 && nh > 0) {
-                                    // 0.1.126：重录 = 一次整页重绘。内容变了也最多 600ms 录一次，
-                                    // 其余帧只画缓存 —— 闪的频率从「每帧」降到「约 1.6Hz」。
+                                    // 0.1.131（照参照实现）：**只录一次**。它的重录条件是
+                                    // 「场景签名变了」，默认适配器永不强制每帧重录；录完只重放
+                                    // drawRenderNode —— 子视图自己的显示列表是活的，滚动照样更新。
+                                    // 我们之前拿 getDrawingTime() 当条件，而拼多多每帧都失效，
+                                    // 于是每帧重录 = 每帧整页重绘 = 闪。
+                                    // 现在只在「没有节点 / 尺寸变了 / 画源换了（换页）」时录。
                                     boolean needRec = node == null || h.pddNodeW != nw || h.pddNodeH != nh
-                                            || (h.pddNodeAt != at && nowRec - h.pddNodeRecAt > 600L);
+                                            || h.pddPaintingView != paintTarget;
                                     if (needRec) {
                                         if (node == null) {
                                             node = new android.graphics.RenderNode("aurora-pdd");
@@ -1697,6 +1703,7 @@ final class GlassDockController {
                                         h.pddNodeH = nh;
                                         h.pddNodeAt = at;
                                         h.pddNodeRecAt = nowRec;
+                                        h.pddPaintingView = paintTarget;
                                     }
                                     canvas.drawRenderNode(node);
                                     drawnByNode = true;
