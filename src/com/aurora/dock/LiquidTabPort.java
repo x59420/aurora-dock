@@ -90,6 +90,15 @@ final class LiquidTabPort {
             releaseReserve(act, bar, origBarH);
         } catch (Throwable ignored) {
         }
+        // 0.1.70：抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube 这五家的**页面结构**按 LiquidTab
+        // 各自的适配目录处理（拼多多的聊天/领券页占位、闲鱼的 pager 页根、YouTube 的 Shorts）。
+        // 只有页面结构，渲染和 dock 还是我们自己的。
+        if (Hosts.hasLiquidTabRules(pkg)) {
+            try {
+                LiquidTabHosts.apply(act, bar, origBarH);
+            } catch (Throwable ignored) {
+            }
+        }
         try {
             sweepBand(act, bar, origBarH);
         } catch (Throwable ignored) {

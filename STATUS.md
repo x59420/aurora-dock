@@ -911,3 +911,46 @@ GitHub `com.github.android` 1.287.0。三家整屏 Compose → 虚拟底栏（Co
 - apksigner：`34d880…e37d`，和 0.1.68 同一把。
 - dex 内 LiquidTabPort 存在；scope.list 与 manifest xposedscope 都是 15 个包名。
 - 未验证：真机。移植层的三手都是静态改，实际效果要看各家真实页面。
+
+## 0.1.70（2026-12-12）
+
+用户要求：「上一版的意思是这几个也要按照那个仓库做，只是 dock 依旧是我的 dock，
+其它逻辑按照它的（big-dictator/LiquidTab）—— 抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube；
+spotify 根本没按照它的做；不要动其它的。」
+
+### 分组反过来（`Hosts.liquidPorted` / `Hosts.keepsOwnDock`）
+- 0.1.69 是「五家排除、其余走移植层」，正好和用户要的相反。
+- 0.1.70 起 `liquidPorted` = 全部宿主（微信 / QQ 仍因各自的专用控制器不进），
+  `keepsOwnDock` 变成空名单（方法名保留，以后要加回排除项不必改调用点）。
+- 新增 `Hosts.hasLiquidTabRules(pkg)`：这五家另外走宿主专用页面规则。
+
+### 新增 `LiquidTabHosts`（逐条对 LiquidTab 各适配目录）
+1. 拼多多 —— `pdd/PddNavigationState.kt#suppressNativeChrome`：
+   `PddTabView` 外面是 `MainFrameContainerView`；把底栏正上方 1~2dp 的整宽分隔线压掉；
+   兄弟里整宽且占七成高以上的 `FrameLayout` 记为主内容；只在**聊天页（3）/ 点我领券（2）**
+   把它的 height 设 MATCH_PARENT、bottomMargin 归零，离开这两页原样还原。
+   选中格是从原生底栏里按 isSelected + 水平中心算出来的（LiquidTab 用 adapterResolvedSelection）。
+2. 闲鱼 —— `xianyu/XianyuPageChrome.kt`：
+   `indicator_item_container` 取原生底栏、兄弟 `id_pager` 取页面容器；
+   页根 bottomMargin == 底栏高 → 归零；整宽页根 paddingBottom == 底栏高 → 归零；
+   消息页（FlutterSplashView / FlutterTextureView）把视口下边距设成 -底栏高，占位移出屏幕；
+   首页 `home_container` / `home_swipe_refresh` 顺着系统导航栏那一段再延一点（不超过系统栏高）。
+   300ms 一轮（LiquidTab 也是按几何变化才动布局，避免重排回环）。
+3. YouTube —— `youtube/YouTubeShortsLayout.kt`：
+   `reel_watch_fragment_root` 找 Shorts 根；祖先里的 `pane_fragment_container` paddingBottom
+   归零；再按「内容区底 - 页面底」的差额把 Shorts 根下边距往下延（上限内容区 1/4），
+   只放开宿主内容那一侧祖先的裁剪。
+4. 抖音 / 淘宝：只走 `LiquidTabPort` 的通用三手。它们在 LiquidTab 里的专用代码和那边的
+   视频层 / 光学采样 / 浮层让位绑得太深，硬搬会缺画面，按用户「不要动其它的」没有引入。
+
+### Spotify
+- 0.1.69 要等五次常规识别（约 1.5 秒）才转虚拟底栏，而且这五轮里只要认到一个假 View，
+  玻璃就贴错地方。现在 Compose 宿主（`Hosts.needsVirtual`）第一轮失败后直接走虚拟底栏，
+  位置 / 格数仍由 `ComposeProbe` 读语义树定，玻璃仍是 IsoDock（FloatingBottomBar + lens /
+  innerShadow / vibrancy），取景偏移 0（直接取原生那一排像素）。
+
+### 验证
+- `javac -cp android-35/android.jar` 单文件语法检查：`LiquidTabHosts` 通过。
+- 本机 java 的 `/etc/java-17-openjdk/security/java.security` 缺失（镜像裁剪），
+  已补回标准文件；本地 Gradle 仍连不上依赖源，出包由 CI 做。
+- 未验证：真机。三家的页面规则都是静态改布局，实际效果要看各自真实页面。

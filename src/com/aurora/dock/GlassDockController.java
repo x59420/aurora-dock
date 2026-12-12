@@ -1382,9 +1382,11 @@ final class GlassDockController {
                         return;
                     }
                     // Compose 宿主（Play / X / Threads / GitHub / Spotify）的底栏不是 View，
-                    // 再等也等不出来。给一秒多的时间让常规识别的先跑完，还没有就用虚拟底栏接管，
-                    // 不能一直拖着让用户看着原生底栏不动。
-                    if (n >= VIRTUAL_AFTER && Hosts.needsVirtual(act.getPackageName())) {
+                    // 再等也等不出来。0.1.70 起这类宿主只等一轮常规识别就交给虚拟底栏：
+                    // Spotify 以前要等五次（一秒半）才出玻璃，中间那段时间原生底栏就那样敞着，
+                    // 而且这五轮里只要有一次认到个假的 View，玻璃就贴错地方 —— 用户说的
+                    // 「spotify 根本没按那套做」就是这个。现在直接走虚拟那条，位置由语义树定。
+                    if (n >= 1 && Hosts.needsVirtual(act.getPackageName())) {
                         if (installVirtual(act)) {
                             doneTrying(act);
                             return;

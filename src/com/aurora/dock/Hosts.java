@@ -764,28 +764,34 @@ final class Hosts {
     }
 
     /**
-     * 用户 0.1.69 点名的五家：**保留我们自己的 dock 和我自己的那套逻辑**。
+     * 用户 0.1.70：抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube 这几家**也要**走 LiquidTab 的
+     * 那套逻辑（去底色、占位回收、页面特例），**只有底栏外观和交互还是我们自己的 dock**。
      *
-     * 原话：「抖音/淘宝/拼多多/闲鱼/YouTube 保留我的 dock，其它全部照他的来」。
-     * 这一条就是那个名单 —— 下面的 LiquidTab 移植层对它们一律不生效。
+     * 原话：「上一版的意思是这几个也要按照那个仓库做，只是 dock 依旧是我的 dock，
+     * 其它逻辑按照它的」。所以这一条现在是**空名单**，只留一个方法名给调用点用，
+     * 免得以后再加回排除项时又要改一堆地方。
      */
     static boolean keepsOwnDock(String pkg) {
-        if (pkg == null) return false;
-        return DOUYIN.equals(pkg) || TAOBAO.equals(pkg) || PDD.equals(pkg)
-                || XIANYU.equals(pkg) || YT.equals(pkg);
+        return false;
     }
 
     /**
      * 走 LiquidTab 移植层（{@link LiquidTabPort}）的宿主。
      *
-     * 名单 = 除上面五家之外的全部宿主。微信 / QQ 有各自的专用控制器（WxDockController /
-     * QqDockController），用户多轮明确「微信一行不动」，所以也不进这条。
+     * 0.1.70 起 = 全部宿主（含上面那五家）。微信 / QQ 有各自的专用控制器
+     * （WxDockController / QqDockController），用户多轮明确「微信一行不动」，所以不进这条。
      */
     static boolean liquidPorted(String pkg) {
         if (pkg == null) return false;
-        if (keepsOwnDock(pkg)) return false;
         if (isDedicated(pkg)) return false;
         return isHost(pkg);
+    }
+
+    /** 这几家的页面结构在 LiquidTab 里有专用适配，移植层要按它单独处理。 */
+    static boolean hasLiquidTabRules(String pkg) {
+        if (pkg == null) return false;
+        return DOUYIN.equals(pkg) || TAOBAO.equals(pkg) || PDD.equals(pkg)
+                || XIANYU.equals(pkg) || YT.equals(pkg);
     }
 
     /** 作用域字符串（manifest 的 xposedscope 与 scope.list 用同一份，别手改）。 */
