@@ -41,8 +41,8 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean usesPainter() {
-        // 0.1.126：保留内容（RenderNode 那条），只把「重录」的频率压下来。
-        return true;
+        // 0.1.127：不画内容。玻璃半透明，页面直接在玻璃下面透上来。
+        return false;
     }
 
     @Override
