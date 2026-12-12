@@ -116,13 +116,16 @@ final class LiquidTabPort {
             if (content.getClipToPadding()) content.setClipToPadding(false);
         }
 
-        // 底栏自己：底色 / 着色 / 下内边距。
+        // 底栏自己：底色 / 着色。
         if (bar.getBackground() != null) SelfMask.clearBackground(bar);
         try {
             if (bar.getBackgroundTintList() != null) bar.setBackgroundTintList(null);
         } catch (Throwable ignored) {
         }
-        if (bar.getPaddingBottom() != 0) {
+        // 底栏的下内边距归零：LiquidTab 是给「底栏自己就是一条纯色胶囊」那种布局做的。
+        // 我们这五家（抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube）的图标位置是从原生底栏里抓的，
+        // 动它内边距会让图标整体往上跳，所以这几家不碰 —— 底色照清，几何不动。
+        if (bar.getPaddingBottom() != 0 && !Hosts.hasLiquidTabRules(act.getPackageName())) {
             bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), bar.getPaddingRight(), 0);
         }
 

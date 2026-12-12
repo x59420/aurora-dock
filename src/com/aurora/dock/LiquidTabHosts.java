@@ -47,6 +47,8 @@ final class LiquidTabHosts {
             if (Hosts.PDD.equals(pkg)) pdd(act, bar);
             else if (Hosts.XIANYU.equals(pkg)) xianyu(act, bar);
             else if (Hosts.YT.equals(pkg)) youtube(act, bar, origBarH);
+            else if (Hosts.DOUYIN.equals(pkg)) douyin(act, bar);
+            else if (Hosts.TAOBAO.equals(pkg)) taobao(act, bar);
         } catch (Throwable ignored) {
         }
     }
@@ -429,6 +431,246 @@ final class LiquidTabHosts {
         }
         st.page = null;
         st.extension = 0;
+    }
+
+    // ------------------------------------------------------------------ ④ 抖音
+
+    private static final WeakHashMap<Activity, Long> DY_LAST = new WeakHashMap<Activity, Long>();
+    /** 一轮最多看这么多视图（LiquidTab 里也是这个量级，抖音的树又深又宽）。 */
+    private static final int DY_MAX_VIEWS = 1200;
+
+    /**
+     * 抖音：把「feeds 那一块」铺到底栏底下，底栏那一条不再占位置。
+     *
+     * 逐条对 `douyin/DouyinPageController.kt`：
+     *  - 精选流的根：自身 id = `dir`、父 = `i=+`、宽 ≥ 屏宽 80%、高 ≥ 屏高 50% →
+     *    父容器 paddingBottom 归零、clipToPadding=false；自己的 bottomMargin=0、height=MATCH_PARENT；
+     *    再顺着 `dly / diw / dk2 / dk1` 这一条刷新链逐层同样处理（卡片和进度条不动）。
+     *  - `s+i` + SkyLightTouchEventFrameLayout（视频手势层）→ 父容器 paddingBottom 归零，
+     *    自己 bottomMargin=0 / height=MATCH_PARENT。
+     *  - `s3m` / `i=-` → 在不在精选流下面才处理，同样归零。
+     *
+     * LiquidTab 是每帧做的（宿主换页会把 inset 写回来）；这里按 200ms 一轮补，
+     * 只在值不对时才 setLayoutParams + requestLayout，避免一直重排。
+     */
+    private static void douyin(Activity act, ViewGroup bar) {
+        long now = android.os.SystemClock.uptimeMillis();
+        Long last = DY_LAST.get(act);
+        if (last != null && now - last < 200L) return;
+        DY_LAST.put(act, now);
+
+        View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        if (!(decor instanceof ViewGroup)) return;
+        int rootW = decor.getWidth();
+        int rootH = decor.getHeight();
+        if (rootW <= 0 || rootH <= 0) return;
+
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(decor);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < DY_MAX_VIEWS) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null || !v.isShown()) continue;
+
+            String n = nameOf(v);
+            // 精选流的根
+            if ("dir".equals(n) && v.getParent() instanceof View) {
+                View parent = (View) v.getParent();
+                if ("i=+".equals(nameOf(parent))
+                        && v.getWidth() >= rootW * 0.8f
+                        && v.getHeight() >= rootH * 0.5f) {
+                    flushParentPad(parent);
+                    marginZero(v);
+                    if (v instanceof ViewGroup) {
+                        ViewGroup cur = (ViewGroup) v;
+                        String[] chain = new String[]{"dly", "diw", "dk2", "dk1"};
+                        for (int i = 0; i < chain.length; i++) {
+                            View child = firstChildNamed(cur, chain[i]);
+                            if (child == null) break;
+                            flushParentPad(cur);
+                            marginZero(child);
+                            if (!(child instanceof ViewGroup)) break;
+                            cur = (ViewGroup) child;
+                        }
+                    }
+                }
+            }
+            // 视频手势层
+            if ("s+i".equals(n)
+                    && "SkyLightTouchEventFrameLayout".equals(v.getClass().getSimpleName())) {
+                if (v.getParent() instanceof View) flushParentPad((View) v.getParent());
+                marginZero(v);
+            }
+            // 页面根（评论区 / 侧边那些 full-height 的页）
+            if (("s3m".equals(n) || "i=-".equals(n)) && !underDouyinLocalPage(v)) {
+                marginZero(v);
+            }
+
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                int cnt = g.getChildCount();
+                for (int i = 0; i < cnt; i++) stack.add(g.getChildAt(i));
+            }
+        }
+    }
+
+    /**
+     * 同 LiquidTab 的 `douyinIsUnderLocalPage`：附近页那一套（NearbySkyLightTouchEventFrameLayout）
+     * 自己的布局不能按 feed 的方式改，否则那一页会整块上移。
+     */
+    private static boolean underDouyinLocalPage(View v) {
+        View cur = v;
+        int guard = 0;
+        while (cur != null && guard++ < 24) {
+            if ("NearbySkyLightTouchEventFrameLayout".equals(cur.getClass().getSimpleName())) return true;
+            ViewParent up = cur.getParent();
+            cur = up instanceof View ? (View) up : null;
+        }
+        return false;
+    }
+
+    private static void flushParentPad(View parent) {
+        try {
+            if (parent.getPaddingBottom() != 0) {
+                parent.setPadding(parent.getPaddingLeft(), parent.getPaddingTop(),
+                        parent.getPaddingRight(), 0);
+            }
+            if (parent instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) parent;
+                if (g.getClipToPadding()) g.setClipToPadding(false);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void marginZero(View v) {
+        try {
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (!(lp instanceof ViewGroup.MarginLayoutParams)) return;
+            ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
+            if (m.bottomMargin == 0 && m.height == ViewGroup.LayoutParams.MATCH_PARENT) return;
+            m.bottomMargin = 0;
+            m.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            v.setLayoutParams(m);
+            v.requestLayout();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static View firstChildNamed(ViewGroup parent, String name) {
+        if (parent == null) return null;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View c = parent.getChildAt(i);
+            if (c != null && name.equals(nameOf(c))) return c;
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ ⑤ 淘宝
+
+    private static final WeakHashMap<Activity, Long> TB_LAST = new WeakHashMap<Activity, Long>();
+    private static final WeakHashMap<Activity, View> TB_CART = new WeakHashMap<Activity, View>();
+    private static final WeakHashMap<Activity, View> TB_FEED = new WeakHashMap<Activity, View>();
+    private static final WeakHashMap<Activity, Long> TB_FEED_PROBE = new WeakHashMap<Activity, Long>();
+
+    /**
+     * 淘宝购物车（第 4 格）：`icart_weex_root_view` 里最大的滚动容器本来只占它自己那点高度，
+     * 玻璃底下就是它页面根的底色。
+     *
+     * 照 `taobao/TaobaoPageChrome.kt#extendTaobaoCartFeedUnderGlass`：
+     * 把那个滚动容器的高度拉到「购物车根底边 − 它自己的顶边」，再把上面 8 层祖先的裁剪放开，
+     * 内容就铺到玻璃下面去了 —— 底栏那一条不再占位置。
+     *
+     * 只在购物车这一格动，别的页签一个像素不碰（LiquidTab 的 adjustCart 也是 `selectedIndex != 3` 直接返回）。
+     */
+    private static void taobao(Activity act, ViewGroup bar) {
+        long now = android.os.SystemClock.uptimeMillis();
+        Long last = TB_LAST.get(act);
+        if (last != null && now - last < 300L) return;
+        TB_LAST.put(act, now);
+
+        if (selectedIndex(bar) != 3) return;
+
+        View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        if (!(decor instanceof ViewGroup)) return;
+
+        View cart = TB_CART.get(act);
+        if (cart == null || !cart.isAttachedToWindow() || !cart.isShown()) {
+            int id;
+            try {
+                id = act.getResources().getIdentifier("icart_weex_root_view", "id", act.getPackageName());
+            } catch (Throwable t) {
+                return;
+            }
+            if (id == 0) return;
+            View v = decor.findViewById(id);
+            if (!(v instanceof ViewGroup)) return;
+            cart = v;
+            TB_CART.put(act, cart);
+        }
+        int cartW = cart.getWidth();
+        int cartH = cart.getHeight();
+        if (cartW <= 0 || cartH <= 0) return;
+
+        View feed = TB_FEED.get(act);
+        if (feed == null || !feed.isAttachedToWindow() || !feed.isShown()) {
+            Long probe = TB_FEED_PROBE.get(act);
+            if (probe != null && now - probe < 500L) return;
+            TB_FEED_PROBE.put(act, now);
+            feed = biggestScroller((ViewGroup) cart, cartW);
+            if (feed == null || feed.getHeight() < cartH * 0.3f) return;
+            TB_FEED.put(act, feed);
+        }
+
+        int[] cartLoc = new int[2];
+        int[] feedLoc = new int[2];
+        cart.getLocationInWindow(cartLoc);
+        feed.getLocationInWindow(feedLoc);
+        int desired = (cartLoc[1] + cartH) - feedLoc[1];
+        if (desired <= feed.getHeight()) return;
+        try {
+            ViewGroup.LayoutParams lp = feed.getLayoutParams();
+            if (lp != null && lp.height != desired) {
+                lp.height = desired;
+                feed.setLayoutParams(lp);
+            }
+        } catch (Throwable ignored) {
+        }
+        // 上面 8 层祖先放开裁剪，多出来的那一段才画得出来。
+        ViewParent up = feed.getParent();
+        int hops = 0;
+        while (up instanceof ViewGroup && hops++ < 8) {
+            ViewGroup g = (ViewGroup) up;
+            try {
+                if (g.getClipChildren()) g.setClipChildren(false);
+                if (g.getClipToPadding()) g.setClipToPadding(false);
+            } catch (Throwable ignored) {
+            }
+            up = g.getParent();
+        }
+    }
+
+    private static View biggestScroller(ViewGroup root, int rootW) {
+        View best = null;
+        int bestH = 0;
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 800) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null || v == root || !v.isShown()) continue;
+            String cls = v.getClass().getName().toLowerCase(java.util.Locale.US);
+            boolean scrollable = cls.contains("scroll") || cls.contains("recycler");
+            if (scrollable && v.getWidth() >= rootW * 0.85f && v.getHeight() > bestH) {
+                best = v;
+                bestH = v.getHeight();
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+        }
+        return best;
     }
 
     // ------------------------------------------------------------------ 公共小工具
