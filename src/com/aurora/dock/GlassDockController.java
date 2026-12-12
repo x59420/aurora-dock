@@ -347,6 +347,8 @@ final class GlassDockController {
         long pddDiagAt;
         /** 0.1.81：这一页「铺不成」只报一次，别把日志刷满。 */
         boolean pddPullFailLogged;
+        /** 0.1.97：拼多多底栏只压一次 alpha，之后不再每帧碰它。 */
+        boolean pddBarMaskedOnce;
         /**
          * 0.1.82（用户：点多多视频 Dock 就该消失，翻视频也一直消失，只有返回才回来）：
          * 「多多视频」改成状态机，不再每拍重新判。
