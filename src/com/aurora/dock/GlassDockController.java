@@ -359,6 +359,8 @@ final class GlassDockController {
         long pddVideoLockAt;
         /** 解除锁定时连续读到「非视频格」的轮数（2 轮才认，转场那几帧不算）。 */
         int pddBackHits;
+        /** 0.1.83：铺底「补边距」的节流时间 —— RN 页每帧写布局就是每帧重绘。 */
+        long pddReapplyAt;
         /** 0.1.72：拼多多「不动布局」这条只打一次日志。 */
         boolean pddNoLayoutLogged;
         /** 番茄短剧页：这一页上的布局改动已经还回去了（0.1.57）。 */
@@ -7718,7 +7720,10 @@ final class GlassDockController {
         //
         // reapplyContentPull 只在「当前值 ≠ 该有的值」时才 setLayoutParams，
         // 宿主没动过就一个字节都不写、不会重排、不会闪 —— 所以每拍补一次是安全的。
-        if (h.contentPulled) {
+        if (h.contentPulled && pnow - h.pddReapplyAt > 400L) {
+            // 0.1.83：补边距也节流。这一页是 RN 渲染，每帧 setLayoutParams 等于每帧重绘；
+            // 400ms 一次足够把宿主写回的值补上，又不会把页面拖进重绘循环。
+            h.pddReapplyAt = pnow;
             try {
                 reapplyContentPull(h);
             } catch (Throwable ignored) {
@@ -7849,6 +7854,21 @@ final class GlassDockController {
         }
     }
 
+    /** 子树里有没有滚动容器（拼多多铺底要认准「真正装内容的那一块」）。 */
+    private static boolean hasScrollableIn(View v, int depth) {
+        if (v == null || depth <= 0) return false;
+        try {
+            if (scrollable(v)) return true;
+            if (!(v instanceof ViewGroup)) return false;
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0, n = g.getChildCount(); i < n && i < 12; i++) {
+                if (hasScrollableIn(g.getChildAt(i), depth - 1)) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     /** 这个 View 所在的宿主是不是视频流 App（抖音 / 快手）。 */
     private static boolean videoHost(View v) {
         try {
@@ -7943,12 +7963,32 @@ final class GlassDockController {
                 if (!(pp instanceof ViewGroup)) break;
                 ViewGroup parent = (ViewGroup) pp;
                 boolean any = false;
+                // 0.1.83（日志：页=IsoOverlay，铺底铺在覆盖层上）：
+                // 拼多多根下最大那块常常是个覆盖层（IsoOverlay），铺它等于没铺 ——
+                // 内容一个像素没动，底栏那一带还是页面白底。
+                // 这里先看这一层有没有「带滚动容器的兄弟」，有就只认它；
+                // 类名带 overlay 的一律跳过。
+                boolean scrollSibling = false;
                 for (int i = 0; i < parent.getChildCount(); i++) {
                     View c = parent.getChildAt(i);
                     if (c == null || c == cur || inside(c, bar) || inside(bar, c)) continue;
                     if (c.getVisibility() != View.VISIBLE) continue;
+                    if (c.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("overlay")) continue;
+                    Rect r0 = windowRect(c);
+                    if (r0.width() < sw * 0.6f || r0.height() < sh * 0.3f) continue;
+                    if (hasScrollableIn(c, 8)) {
+                        scrollSibling = true;
+                        break;
+                    }
+                }
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View c = parent.getChildAt(i);
+                    if (c == null || c == cur || inside(c, bar) || inside(bar, c)) continue;
+                    if (c.getVisibility() != View.VISIBLE) continue;
+                    if (c.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("overlay")) continue;
                     Rect r = windowRect(c);
                     if (r.width() < sw * 0.6f || r.height() < sh * 0.3f) continue;
+                    if (scrollSibling && !hasScrollableIn(c, 8)) continue;
                     // 快手「精选」整页发黑就是这条：那一块的兄弟正好是播放器容器，
                     // 给它负底边距等于把 SurfaceView 拽长，表面直接黑掉、不再出画面。
                     // 所以视频宿主：只在第一层找、而且兄弟子树里绝不能有视频表面；

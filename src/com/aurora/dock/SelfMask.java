@@ -356,6 +356,14 @@ final class SelfMask {
     private static boolean isProtected(View v) {
         try {
             String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            // 0.1.83（日志：底栏底色摘掉 底栏硬扫·容器 YogaLayoutV8 1280x159，每 2~5 秒重来一次）：
+            // 拼多多那三页（消息 / 个人中心 / 错过等一年）是 RN 渲染的。Yoga 节点的样式由
+            // JS 线程持有，我们 setBackground(null) 之后它下一次提交会把整套样式重新套回来，
+            // 而 RN 页通常是一层硬件图层整块提交 —— 那一下就是**整页**重绘：
+            // 图片层、卡片底色、页面底色一起消失，下一帧又回来。录屏量到的 15~30Hz、
+            // 每帧约 45% 像素在变、文字和红标不动，就是它。
+            // 所以 RN 节点一律不碰：不摘背景、不压 alpha。底色改用「铺底」那条路解决。
+            if (cn.contains("yoga") || cn.contains("react") || cn.contains("hippo")) return true;
             return cn.contains("surface") || cn.contains("texture") || cn.contains("video")
                     || cn.contains("player") || cn.contains("recyclerview")
                     || cn.contains("scrollview") || cn.contains("viewpager")
