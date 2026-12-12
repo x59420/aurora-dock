@@ -7595,9 +7595,30 @@ final class GlassDockController {
      * 内容容器换了实例（真的换页了）才铺一次；同一页第二次一个像素都不动 ——
      * 改布局会喂 RN 页面重排，所以这里的时间和次数限制不能去掉。
      * 领券 / 错过等一年那一页整页跳过（couponFrozen）。
+     *
+     * 0.1.80：和 0.1.69 逐句对过，差两处，这里补齐。
+     *   1) 0.1.69 在铺底之前先拦「视频那一格」（hidesInVideo + onVideoTabOf → restoreContentPull）。
+     *      0.1.79 把铺底接回来了，可这道拦截只留在 takeOverBandLegacy 里，拼多多走不到 ——
+     *      多多视频那一页照样被套负底边距，画面被拽长（0.1.42 就是为这个加的）。
+     *   2) 0.1.69 的顺序是 restoreLayoutPulls → 再判断要不要铺。restore 那一下会把刚铺的
+     *      边距还原、contentPulled 归 false，而 pddPulledOnce 已经为 true、同页又不算 newPage，
+     *      于是这一页等于「铺一拍就被还回去、再也不补」—— 0.1.69 的底色其实是别的清扫在管。
+     *      这里**不**照抄这一处：铺成就留着（详见 takeOverBand 里的注释），
+     *      只在视频格 / 领券页这两个点名不许动的页面还原。
      */
     private static void pddTakeOverBand(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
+        // 0.1.42 / 0.1.69 原样：多多视频是一整屏视频，这一页一个像素都不动。
+        // 铺过的还回去，并且把「这一页已铺」的账清掉 —— 用户从视频格退回首页时
+        // 内容容器常常是同一个实例（pageKey 不变），不清账就永远不再铺，首页底色又回来了。
+        if (Hosts.hidesInVideo(pkgOfView(h.bar)) && onVideoTabOf(pkgOfView(h.bar), h)) {
+            try {
+                if (h.contentPulled) restoreContentPull(h);
+            } catch (Throwable ignored) {
+            }
+            h.pddPulledOnce = false;
+            return;
+        }
         if (onCouponPage(h)) {
             navStripPerPage(act, h);
             return;
@@ -7636,6 +7657,12 @@ final class GlassDockController {
         // 而拼多多不在 legacyLayout 名单 —— 也就是说从 0.1.73 起，拼多多这条**一次都没跑过**。
         // 不管怎么加强清扫，宿主底下那条纯色都还在，所以底色怎么都回不来。
         // 现在按 0.1.69 的原样接回来（每页只动一次布局，领券页仍然整页跳过）。
+        //
+        // 0.1.80：这一家**不进**下面那条 restoreLayoutPulls。0.1.69 是每 4 拍先还原、
+        // 再判断要不要铺，还原那一下就把刚铺的边距和 contentPulled 一起清掉，
+        // 而 pddPulledOnce 已经为 true —— 于是铺一次就被还回去，之后同页再也不补。
+        // 要让底栏那一带一直有真像素，就得留着；只在视频格（pddTakeOverBand 顶部）
+        // 和领券页（restoreCouponPage）这两处还原。
         if (Hosts.PDD.equals(pkgOfView(h.bar))) {
             pddTakeOverBand(act, h);
             return;

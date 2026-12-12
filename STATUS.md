@@ -1436,3 +1436,23 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 2. `LiquidTabHosts.pdd()` 开头补 `suppressPddChrome(frame, bar)`：bar alpha=0 / bg / tint / foreground 全摘，frame 及其父层背景摘掉；
 3. 0.1.78 的 `killBandHard` / `clearBottomBandBgs` 真正接进 minimal 分支（之前那条分支提前 return，名单改了等于没改）；
 4. 逐帧守卫对领券页停跑（止闪），冻结判据三条。
+
+## 0.1.80（2026-12-12）
+
+用户：「核对一下拼多多有没有回退到 0.1.69 的逻辑」。逐句对完（0.1.69 = 65ab83f）：
+
+- `pullContentUnder(force=true)` 本体：两版**逐字节相同**（6003 字符，diff 空）。
+- `restoreLayoutPulls` / `pddPageKey` / `navStripPerPage` 的调用参数：一致。
+- 差两处，都在拼多多这一条路上：
+
+1. **视频格拦截**。0.1.69 的 `takeOverBand` 顶部有
+   `hidesInVideo(pkg) && onVideoTabOf(pkg,h) → restoreContentPull + return`；
+   0.1.79 只把 PDD 分支搬进了 `takeOverBand`，这道拦截留在了 `takeOverBandLegacy`，
+   拼多多进不去 → 多多视频页被铺底、画面被拽长。已在 `pddTakeOverBand` 开头补回，
+   并清 `pddPulledOnce`（退回首页常常是同一个 pageKey，不清账就不补）。
+2. **还原顺序**。0.1.69 每 4 拍先 `restoreLayoutPulls` 再判断铺不铺；还原会把
+   `contentPulled` 清成 false，而 `pddPulledOnce` 已是 true → 铺一次就被还回去、再也不补。
+   0.1.80 明确**不**照抄：拼多多不进那条还原，只在视频格 / 领券页（`restoreCouponPage`）还原。
+
+改：`GlassDockController.pddTakeOverBand`（+15 行）+ 两处注释；版本号 0.1.80 / 80。
+未做真机验证。
