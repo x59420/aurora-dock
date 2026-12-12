@@ -31,8 +31,7 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean usesRenderNode() {
-        // 每帧重放视图树 = 整页重绘 = 闪。改成「内容变了才重新录一遍，平时只画缓存」。
-        return true;
+        return false;
     }
 
     @Override
@@ -42,8 +41,9 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean usesPainter() {
-        // 0.1.124：用 painter，但画的是「缓存的 RenderNode」，不再每帧重放视图树。
-        return true;
+        // 0.1.125：退回方案 A。实测结论：只要把宿主页面画进玻璃（不论每帧重放还是 RenderNode
+        // 缓存重放），拼多多都会整页重绘 → 闪。这家不透内容。
+        return false;
     }
 
     @Override
