@@ -7985,7 +7985,7 @@ final class GlassDockController {
         }
     }
 
-private static void takeOverBand55(Activity act, Holder h) {
+static void takeOverBand55(Activity act, Holder h) {
         if (h == null || h.virtual || h.bar == null) return;
         if (!DockPrefs.bottomTransparent(act)) return;
         // 用户点名：YouTube 不动（只有折射那条要跟着回 0.1.6）。
@@ -8161,7 +8161,7 @@ private static void takeOverBand55(Activity act, Holder h) {
         // 直接走 0.1.55 原版 takeOverBand55，不做任何单独分支。
         // 0.1.151（用户：单独加的不要了，恢复到 0.1.55）：腾讯先锋直接走 0.1.55 原版流程。
         if (Hosts.TXF.equals(pkgOfView(h.bar))) {
-            takeOverBand55(act, h);
+            TxfDock.onTick(act, h);
             if (h.tick % 50 == 0) dumpBandHitChain(h);
             return;
         }
