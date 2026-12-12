@@ -1703,3 +1703,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 保留让位每拍确认（去延迟）。
 
 版本 0.1.104 / 104。
+
+## 0.1.105（2026-12-12）
+
+用户：底色消失还要快一点。让位从 tick（200ms）搬到 onPreDraw（每帧），
+延迟降到一帧；写入仍是「值不同才写」。
+
+版本 0.1.105 / 105。

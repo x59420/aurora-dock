@@ -1133,6 +1133,16 @@ final class GlassDockController {
                                 // 200ms 轮询只能发现，救不了「刷回 -> 立刻画出来」的那几帧
                                 // （拼多多领券页整页闪白就是这么来的）。
                                 if (frameEnforce) SelfMask.enforceFrame();
+                                // 0.1.105（用户：底色消失还要快一点）：
+                                // 让位原来最快也要等一轮 200ms 的 tick；宿主把高度写回之后，
+                                // 那一轮之间的每一帧都在露底色。挂到绘制前：这一帧还没画，
+                                // 先确认主内容有没有铺到底栏下面，不对就当场补（只在值不同时才写）。
+                                if (Hosts.PDD.equals(act.getPackageName())) {
+                                    try {
+                                        pddContentInset(act, h);
+                                    } catch (Throwable ignored) {
+                                    }
+                                }
                                 // 0.1.58：底栏那一条的「逐帧薄层守卫」。
                                 //
                                 // 番茄 / 闲鱼 / 拼多多 / 阿里云盘 / 快手 / 抖音消息页这几家，
