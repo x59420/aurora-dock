@@ -122,10 +122,65 @@ final class PddDock {
         return false;
     }
 
+    /**
+     * 0.1.136：只看页面内容判断「在不在多多视频」。
+     * 不依赖底栏 / 选中格（那两样在视频页本来就被藏掉或读不准）。
+     */
+    static boolean videoPageByContent(GlassDockController.Holder h) {
+        try {
+            if (h == null || h.bar == null) return false;
+            View root = h.bar.getRootView();
+            if (!(root instanceof ViewGroup)) return false;
+            ViewGroup g = (ViewGroup) root;
+            int sw = g.getWidth();
+            int sh = g.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(g);
+            int budget = 500;
+            int videoW = 0, videoH = 0;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                try {
+                    if (v.getVisibility() != View.VISIBLE) continue;
+                    if (v == h.bar) continue;
+                    if (h.layer != null && v == h.layer.view()) continue;
+                    if (v instanceof android.widget.TextView) {
+                        CharSequence t = ((android.widget.TextView) v).getText();
+                        if (t != null) {
+                            String tx = t.toString();
+                            if (tx.contains("发条友善的评论") || tx.contains("说点什么")
+                                    || tx.contains("友善的评论")) {
+                                return true;
+                            }
+                        }
+                    }
+                    if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) {
+                        if (v.getWidth() > videoW) videoW = v.getWidth();
+                        if (v.getHeight() > videoH) videoH = v.getHeight();
+                    }
+                    if (v instanceof ViewGroup) {
+                        ViewGroup vg = (ViewGroup) v;
+                        for (int i = 0, n = vg.getChildCount(); i < n; i++) q.add(vg.getChildAt(i));
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            return videoW >= sw * 0.6f && videoH >= sh * 0.45f;
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     static boolean videoLockStep(GlassDockController.Holder h) {
         if (h == null) return false;
         long now = SystemClock.uptimeMillis();
-        if (videoTabByName(h)) {
+        // 0.1.136（用户：只管判定隐藏）：进入判定加一条「只看页面内容」——
+        // ① 底部评论占位文字（「发条友善的评论」/「说点什么」，那一页特有）
+        // ② 或大面积视频表面（宽 ≥60% 屏、高 ≥45% 屏）
+        // 不读底栏、不读选中格。解锁逻辑保持原样。
+        if (videoTabByName(h) || videoPageByContent(h)) {
             if (!h.pddVideoLocked) {
                 Glass.log("Dock:多多视频 —— 进入即锁定隐藏（返回才解除）");
             }
