@@ -192,7 +192,11 @@ final class PddDock {
             h.videoHits = 0;
         }
         boolean byIndex = h.videoHits >= 2;
-        if (videoTabByName(h) || byIndex || videoPageByContent(h)) {
+        // 0.1.144（照参照实现）：它的规则是「原生底栏被宿主藏起来时，只有首页保留 dock」。
+        // 拼多多进多多视频后宿主自己把底栏藏了 → 这里也要认这条。
+        boolean barHidden = h.bar == null || !h.bar.isShown() || h.bar.getHeight() <= 0;
+        boolean byBarHidden = barHidden && h.shownSelected != 0;
+        if (videoTabByName(h) || byIndex || byBarHidden || videoPageByContent(h)) {
             if (!h.pddVideoLocked) {
                 Glass.log("Dock:多多视频 —— 进入即锁定隐藏（返回才解除）");
             }
