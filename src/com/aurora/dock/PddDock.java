@@ -135,9 +135,13 @@ final class PddDock {
             int sw = g.getWidth();
             int sh = g.getHeight();
             if (sw <= 0 || sh <= 0) return false;
+            // 0.1.139（日志：判据一条都没命中，评论条那棵子树没扫到）：
+            // 改成只看两个顶层特征，扫描从 DecorView 顶层开始、预算放到 3000。
+            //   ① 顶部那排文字「直播 / 关注 / 短剧 / 推荐」任一出现 —— 这一页特有；
+            //   ② 存在大面积视频表面（宽 ≥50% 屏、高 ≥35% 屏）。
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
             q.add(g);
-            int budget = 500;
+            int budget = 3000;
             int videoW = 0, videoH = 0;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
@@ -149,9 +153,9 @@ final class PddDock {
                     if (v instanceof android.widget.TextView) {
                         CharSequence t = ((android.widget.TextView) v).getText();
                         if (t != null) {
-                            String tx = t.toString();
-                            if (tx.contains("发条友善的评论") || tx.contains("说点什么")
-                                    || tx.contains("友善的评论")) {
+                            String tx = t.toString().trim();
+                            if (tx.equals("直播") || tx.equals("关注") || tx.equals("短剧")
+                                    || tx.equals("推荐") || tx.contains("发条友善的评论")) {
                                 return true;
                             }
                         }
@@ -167,7 +171,7 @@ final class PddDock {
                 } catch (Throwable ignored) {
                 }
             }
-            return videoW >= sw * 0.6f && videoH >= sh * 0.45f;
+            return videoW >= sw * 0.5f && videoH >= sh * 0.35f;
         } catch (Throwable ignored) {
         }
         return false;

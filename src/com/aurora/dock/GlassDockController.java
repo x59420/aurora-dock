@@ -6403,7 +6403,7 @@ final class GlassDockController {
      *
      * 只认「整宽、就落在这一段里、不高、有底色、不是内容」的层，只摘背景 drawable。
      */
-    private static void sweepBarGapStrip(ViewGroup root, ViewGroup bar, Holder h,
+    static void sweepBarGapStrip(ViewGroup root, ViewGroup bar, Holder h,
                                          Rect band, int sw, int sh) {
         if (root == null || bar == null || band == null || sw <= 0 || sh <= 0) return;
         // 0.1.42：以前「底栏本来就贴屏底」时整条跳过 —— 阿里云盘 / 番茄小说那条
@@ -8061,6 +8061,8 @@ final class GlassDockController {
             if (band.height() <= 0 || sw <= 0 || sh <= 0) return;
             if (h.bar.getBackground() != null) h.bar.setBackground(null);
             clearBottomBandBgs((ViewGroup) root, h, band, sw, sh);
+            // 0.1.139：日志显示让位已生效、内容层也摘过，残留是「底栏自身 + 下沿到屏底那一条」。
+            sweepBarGapStrip((ViewGroup) root, h.bar, h, band, sw, sh);
             if (!h.txfPulled) {
                 h.txfPulled = true;
                 Glass.log("Dock:腾讯先锋铺不成底，改摘底栏带薄层");
