@@ -4,7 +4,7 @@
 
 - 包名 `com.aurora.dock`
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
-- 当前版本：**0.1.108**
+- 当前版本：**0.1.109**
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU 的 `FloatingBottomBar`。
 点格子转发给宿主自己的导航项，模块不接管页面切换，各家的功能一个都不少。
@@ -76,6 +76,15 @@ Dock 没出来：先看 LSPosed 作用域，再去模块设置页「日志」导
 
 Dock 图标全部是模块自带的矢量，不抓宿主截图。一套线框、一套实心，
 未选中跟玻璃内容色，选中和拖动高亮用该应用的品牌色。
+
+## 0.1.109 改了什么
+
+诊断结果：`画=8/失败0` —— painter 有被调用、没抛异常，但玻璃里是纯色，
+说明 `content.draw()` 在拼多多上**静默画不出东西**（RN 的根容器画不进这层）。
+
+参照实现画的不是 `android.R.id.content`，而是它自己的 mainContent
+（`resolveBackdropScene(host) = mainContent`）。我们本来就记着这个容器（`h.pddMainContent`），
+这一版改成优先画它，画不出来再退回 content。
 
 ## 0.1.108 改了什么
 

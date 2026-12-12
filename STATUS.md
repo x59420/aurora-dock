@@ -1730,3 +1730,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 用户：还是获取不到背景。加诊断：painter 调用次数/失败次数进状态行。
 
 版本 0.1.108 / 108。
+
+## 0.1.109（2026-12-12）
+
+日志 `画=8/失败0` 但玻璃纯色 → content.draw 静默失败。改为画 h.pddMainContent（照参照实现），
+退回 content 兜底。
+
+版本 0.1.109 / 109。

@@ -1608,9 +1608,22 @@ final class GlassDockController {
                 public void accept(Canvas canvas) {
                     h.pddPaintCalls++;
                     try {
-                        if (!content.isAttachedToWindow() || !content.isShown()) return;
+                        // 0.1.109（日志：画=8/失败0，但玻璃里是纯色）：painter 有被调用，
+                        // 只是 `content.draw()` 在拼多多上画不出东西 —— RN 的根容器画不进这层，
+                        // 而且是静默失败。参照实现画的是它自己的 mainContent，不是 content：
+                        //   `resolveBackdropScene(host) = mainContent`
+                        // 我们本来就记着这个容器（h.pddMainContent），改成优先画它。
+                        View paintTarget = content;
+                        if (Hosts.PDD.equals(act.getPackageName())) {
+                            View mc = h.pddMainContent;
+                            if (mc != null && mc.isAttachedToWindow() && mc.isShown()
+                                    && mc.getWidth() > 0 && mc.getHeight() > 0) {
+                                paintTarget = mc;
+                            }
+                        }
+                        if (!paintTarget.isAttachedToWindow() || !paintTarget.isShown()) return;
                         int[] loc = new int[2];
-                        content.getLocationInWindow(loc);
+                        paintTarget.getLocationInWindow(loc);
                         int save = canvas.save();
                         // 0.1.98（用户：参照实现不闪，照它做）：玻璃只要自己那一块像素。
                         // 以前每帧把**整棵内容树**（含长列表 / RN 页）重画一遍，一帧两倍工作量，
@@ -1625,7 +1638,7 @@ final class GlassDockController {
                         // 用户看到的就是「dock 取不到背景」。先退回 0，恢复 0.1.98 的显示。
                         int shiftUp = 0;
                         canvas.translate(loc[0], loc[1] + shiftUp);
-                        content.draw(canvas);
+                        paintTarget.draw(canvas);
                         canvas.restoreToCount(save);
                     } catch (Throwable t) {
                         h.pddPaintFails++;
