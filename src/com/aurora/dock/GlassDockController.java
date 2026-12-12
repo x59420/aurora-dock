@@ -7968,6 +7968,16 @@ final class GlassDockController {
             }
             boolean moved = anchors.size() > 1 ? movedCount >= 2 : movedCount >= 1;
             if (!moved) return;
+            // 0.1.66：番茄小说放行。它的书架页是 Compose 的瀑布流列表，铺底之后顶部锚点
+            // 会跟着页面入场动画位移 —— 这和「被挤走」长得一模一样。日志里书架那一条
+            // NestedBookshelfRecyclerview 连续被判了两次挤走、高度还原两次，结果就是
+            // 书架永远铺不到底栏后面，玻璃一直透出页面底色。宁可顶部控件偶尔露出一点，
+            // 也要让书架铺上去。
+            if (Hosts.FANQIE.equals(pkgOfView(h.bar))) {
+                Glass.log("Dock:顶部有位移但番茄放行，不还原高度 "
+                        + v.getClass().getSimpleName());
+                return;
+            }
             ViewGroup.LayoutParams lp = v.getLayoutParams();
             if (lp != null) {
                 lp.height = origLp;
@@ -11454,6 +11464,11 @@ final class GlassDockController {
                         }
                     }
                 }, 240L);
+                // 0.1.66：闲鱼 / 番茄派完这一次就结束，绝不落到下面的补点链。
+                // 补点链靠 selectedIndexOf 判断前一步成没成，而这两家自绘底栏读不到选中态
+                // （恒为 -1），代码里又写着「自绘的读不到也继续补」—— 于是一次点击补到
+                // attempt 2，一共三次触摸，其中一次落在当前格，被解释成刷新。
+                return;
             } else if (attempt == 1
                     && (Hosts.XIANYU.equals(hostPkg) || Hosts.FANQIE.equals(hostPkg))) {
                 // 0.1.56：上面两条都试过还没切过去，就直接翻页面容器。
@@ -11752,7 +11767,10 @@ final class GlassDockController {
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
-                if (v == h.shield || v == bar || inside(v, bar) || inside(bar, v)) continue;
+                // 0.1.66：去掉 inside(bar, v)。闲鱼 / 番茄的底栏就长在主分页容器
+                // MainNavigateTabViewPager 里（它是 bar 的父级），这条「v 包含 bar 就跳过」
+                // 把唯一那个真分页容器排掉了，于是永远读不到当前页。
+                if (v == h.shield || v == bar || inside(v, bar)) continue;
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (v.getClass().getName().contains("ViewPager")) {
@@ -11833,7 +11851,10 @@ final class GlassDockController {
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
-                if (v == h.shield || v == bar || inside(v, bar) || inside(bar, v)) continue;
+                // 0.1.66：去掉 inside(bar, v)。闲鱼 / 番茄的底栏就长在主分页容器
+                // MainNavigateTabViewPager 里（它是 bar 的父级），这条「v 包含 bar 就跳过」
+                // 把唯一那个真分页容器排掉了，于是永远读不到当前页。
+                if (v == h.shield || v == bar || inside(v, bar)) continue;
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
                 String cn = v.getClass().getName();
@@ -11983,6 +12004,14 @@ final class GlassDockController {
                                 .append(" padB=").append(sg.getPaddingBottom())
                                 .append(" clipPad=").append(sg.getClipToPadding() ? 1 : 0)
                                 .append(']');
+                        // 0.1.66：单独再打一行。拼进上面那串会被系统截断，
+                        // 之前 padB 一直看不到就是这个原因。
+                        Glass.log("Dock:滚动容器 " + v.getClass().getSimpleName()
+                                + " " + r.width() + "x" + r.height()
+                                + " top=" + r.top + " bottom=" + r.bottom
+                                + " padB=" + sg.getPaddingBottom()
+                                + " clipPad=" + (sg.getClipToPadding() ? 1 : 0)
+                                + " 子=" + sg.getChildCount());
                         scrHit++;
                     }
                 }
