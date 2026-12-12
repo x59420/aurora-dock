@@ -36,7 +36,7 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean needsBackdropPump() {
-        return true;
+        return false;
     }
 
     @Override
@@ -63,7 +63,7 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean bitmapBackdrop() {
-        return true;
+        return false;
     }
 
     @Override
