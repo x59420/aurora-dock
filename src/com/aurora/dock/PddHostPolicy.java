@@ -47,8 +47,8 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean usesPainter() {
-        // 0.1.128：不画内容；背景改用「低频位图采集」（用户问还有没有别的获取背景方式）。
-        return false;
+        // 0.1.131 修：0.1.129 关掉后忘了打开，RenderNode 那套根本没跑（日志 画=0）。
+        return true;
     }
 
     @Override
