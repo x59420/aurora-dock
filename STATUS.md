@@ -1295,3 +1295,24 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 验证：本地 `assembleRelease` 通过；`module.prop` = 0.1.74 / 74；
 包内 `scope.list` 18 行且含三家包名；签名同上一把（34d880…e37d）。真机未验证 ——
 三家底栏的真实文字 / 格数 / 图标形状需要装上确认。
+
+## 0.1.75（2026-12-12）
+用户第 1、2 条（第九次问「为什么老是不搬完」）。这次先查了「到底搬了几家」：
+`LiquidTabHosts.apply()` 只有 PDD / XIANYU / YT / DOUYIN / TAOBAO / FANQIE 六家，
+用户点名的九家里 **XHS / TIEBA / ALIYUN / TELECOM / UNICOM 五家从未进过移植层**。
+
+改动：
+1. `LiquidTabHosts` 新增 `genericHost()`（五家共用）：
+   - `zeroNavInsets()`：照 `xhs/XhsAdapter.kt#prepareContentForInstall`，把 `android.R.id.content`
+     的 navigationBars inset 置 0（只动这一种，状态栏/IME 不碰），宿主自己把内容铺下去。
+   - `stretchChain()`：照 `tieba/TiebaNativeChrome.kt#removeTiebaNativeTabInset`，
+     沿底栏祖先链拉满（paddingBottom/bottomMargin/height），**只在几何签名变化时做一次**，
+     避免每轮改布局喂出重排回环（这是前几版「改→闪→回退→底色回来」的死循环根源）。
+   - 内容补高只动「底栏上面那个兄弟」，不会再把顶部控件挤走。
+2. `Hosts.hasLiquidTabRules()` 补进这五家（否则 maintain 根本不会调 apply）。
+3. 抖音：控件抬升基准从「底栏上沿」改为「玻璃上沿」（`LiquidTabDouyin.glassTopWindow`，
+   由 `GlassDockController` 每 2 tick 写入）。日志证据：玻璃 top 2538 / 底栏 top 2613。
+4. `onLeaving()` 抖音直接 return，去掉「提前收 → 自愈」那一闪。
+
+验证：javac（android-35 + Xposed API 82）全量通过，改动文件零告警级错误。
+未验证：无真机，观感与是否真的透需要用户装上确认。

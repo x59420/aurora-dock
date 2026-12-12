@@ -31,6 +31,23 @@ import java.util.WeakHashMap;
  * 只在值真的不对时才 setLayoutParams / requestLayout，不会一直重排。
  */
 final class LiquidTabDouyin {
+    /**
+     * 玻璃上沿在窗口里的 Y（0.1.75）。
+     *
+     * 抖音的控件以前抬到「原生底栏上沿」，可玻璃是浮在底栏**上面**的一条，
+     * 玻璃上沿比底栏上沿还高 —— 抬到底栏上沿的控件仍然压在玻璃里。
+     * 用户那句「视频区界面的控件还是下沉的状态」就是这个。
+     * 由控制器每轮写进来；拿不到（<=0）就退回原来的算法。
+     */
+    static volatile int glassTopWindow = -1;
+
+    private static int clearanceFor(int rootH, int barH) {
+        int base = Math.max(0, rootH - barH);
+        int g = glassTopWindow;
+        if (g > 0 && g < base) return g;
+        return base;
+    }
+
 
     private LiquidTabDouyin() {
     }
@@ -63,7 +80,7 @@ final class LiquidTabDouyin {
         float d = act.getResources().getDisplayMetrics().density;
 
         int barH = bar.getHeight() > 0 ? bar.getHeight() : origBarH;
-        int clearanceTop = Math.max(0, rootH - barH);
+        int clearanceTop = clearanceFor(rootH, barH);
 
         // ---- 扫描：bottom_space / pager 候选 / feed 根 / 手势层 / 页面根
         View bottomSpace = null;
@@ -251,7 +268,7 @@ final class LiquidTabDouyin {
         try {
             if (rootH <= 0 || barH <= 0) return;
             installMarginGuard();
-            int clearanceTop = rootH - barH;
+            int clearanceTop = clearanceFor(rootH, barH);
             int gap = Math.max(1, (int) (3f * d));
             int maxLift = (int) (260f * d);
             ArrayList<View> stack = new ArrayList<View>();
@@ -353,7 +370,7 @@ final class LiquidTabDouyin {
     private static void liftCommentInput(ViewGroup root, int rootW, int rootH, int barH, float d) {
         try {
             if (rootH <= 0 || barH <= 0) return;
-            int clearanceTop = rootH - barH;
+            int clearanceTop = clearanceFor(rootH, barH);
             int gap = Math.max(1, (int) (3f * d));
             int maxHeight = (int) (rootH * 0.30f);
 

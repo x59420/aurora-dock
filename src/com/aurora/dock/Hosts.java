@@ -850,8 +850,14 @@ final class Hosts {
      */
     static boolean hasLiquidTabRules(String pkg) {
         if (pkg == null) return false;
+        // 0.1.75：补上用户点名却一直没进这一层的五家 —— 小红书 / 百度贴吧 / 阿里云盘 /
+        // 中国电信 / 中国联通。前两家在 LiquidTab 里有专用实现（XhsAdapter 的导航栏 inset
+        // 归零、TiebaNativeChrome 的窗口链拉满），后三家结构相同，走同一条通用路径。
+        // 它们以前只能靠旧的几何清扫，所以「别人那边去掉了、我们这边去不掉」。
         return DOUYIN.equals(pkg) || TAOBAO.equals(pkg) || PDD.equals(pkg)
-                || XIANYU.equals(pkg) || YT.equals(pkg) || FANQIE.equals(pkg);
+                || XIANYU.equals(pkg) || YT.equals(pkg) || FANQIE.equals(pkg)
+                || XHS.equals(pkg) || TIEBA.equals(pkg) || ALIYUN.equals(pkg)
+                || TELECOM.equals(pkg) || UNICOM.equals(pkg);
     }
 
     /** 作用域字符串（manifest 的 xposedscope 与 scope.list 用同一份，别手改）。 */

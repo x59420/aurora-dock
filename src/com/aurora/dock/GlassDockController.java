@@ -1016,6 +1016,12 @@ final class GlassDockController {
      */
     static void onLeaving(final Activity from) {
         if (from == null) return;
+        // 0.1.75（用户第 2 条：「dock 显隐的逻辑也没有搬过来」）：
+        // LiquidTab 的抖音适配里 pageAllowsNavigation 恒为 true、也没有「提前收」这一手 ——
+        // 显隐只跟原生底栏走：底栏在就显示、底栏不在 / 换 Activity 才收。
+        // 这条「发起新页面提前收」本来是给 QQ 点会话用的，落到抖音上就变成
+        // 「收一下 → 1.6 秒后没起来 → 自愈放回来」，用户看到的就是闪。
+        if (Hosts.DOUYIN.equals(from.getPackageName())) return;
         final Holder h;
         synchronized (ALL) { h = ALL.get(from); }
         if (h == null || !h.live || h.paused) return;
@@ -2456,6 +2462,14 @@ final class GlassDockController {
         // 只对 Hosts.liquidPorted 为真的宿主生效，抖音淘宝拼多多闲鱼 YouTube 与
         // 微信 / QQ 一个都不碰。里面每一步都带节流、都是幂等的，失败只吞掉不抛。
         if (!h.virtual && h.tick % 2 == 0 && h.bar != null) {
+            // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
+            try {
+                if (Hosts.DOUYIN.equals(pkgOfView(h.bar)) && h.layer != null) {
+                    android.graphics.Rect gr = windowRect(h.layer.view());
+                    LiquidTabDouyin.glassTopWindow = gr.height() > 0 ? gr.top : -1;
+                }
+            } catch (Throwable ignored) {
+            }
             LiquidTabPort.maintain(act, h.bar, h.barOrigH);
         }
         h.tick++;
