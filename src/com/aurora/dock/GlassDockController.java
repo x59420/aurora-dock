@@ -7851,6 +7851,11 @@ final class GlassDockController {
                             ViewGroup.LayoutParams lp = v.getLayoutParams();
                             lp.height = target;
                             v.setLayoutParams(lp);
+                            // 0.1.61（用户：「我就是要内容透到最底部」）：只把外层容器拉高还不够 ——
+                            // 里面的滚动容器自己还留着「paddingBottom = 底栏高度」，内容滚到
+                            // 那一行就停住，底栏后面仍然是空的。这里同步把内边距放开、
+                            // clipToPadding 关掉，列表才能真的画到底栏下面。
+                            relaxScrollInsets(v, h, bh);
                             if (h.tick % 50 == 0 || h.growSaved.size() <= 2) {
                                 Glass.log("Dock:内容区已铺到屏底 " + v.getClass().getSimpleName()
                                         + " " + r.width() + "x" + lph + " → " + target);
