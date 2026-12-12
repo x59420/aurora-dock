@@ -4,7 +4,7 @@
 
 - 包名 `com.aurora.dock`
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
-- 当前版本：**0.1.135**
+- 当前版本：**0.1.152**
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU 的 `FloatingBottomBar`。
 点格子转发给宿主自己的导航项，模块不接管页面切换，各家的功能一个都不少。
