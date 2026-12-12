@@ -53,11 +53,15 @@ final class TxfDock {
                         continue;
                     }
                     Rect r = GlassDockController.windowRectOf(v);
-                    boolean sameRect = Math.abs(r.left - br.left) <= 4
-                            && Math.abs(r.top - br.top) <= 4
-                            && Math.abs(r.width() - br.width()) <= 4
-                            && Math.abs(r.height() - br.height()) <= 4;
-                    if (sameRect) {
+                    // 0.1.155：命中链里那层是 1280x191@2516，而底栏是 @2581 —— 差 65px，
+                    // 严格的「同框」判据把它排除了。改成按重叠比例：同宽 + 高度相近 + 与底栏纵向重叠 >60%。
+                    int overlapTop = Math.max(r.top, br.top);
+                    int overlapBottom = Math.min(r.bottom, br.bottom);
+                    int overlap = Math.max(0, overlapBottom - overlapTop);
+                    boolean sameBand = Math.abs(r.width() - br.width()) <= 8
+                            && r.height() <= (int) (br.height() * 1.8f)
+                            && overlap >= br.height() * 0.6f;
+                    if (sameBand) {
                         v.setBackground(null);
                         Glass.log("Dock:腾讯先锋摘掉底栏同框底色层 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
