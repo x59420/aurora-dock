@@ -1612,19 +1612,6 @@ final class GlassDockController {
                         int shiftUp = 0;
                         canvas.translate(loc[0], loc[1] + shiftUp);
                         content.draw(canvas);
-                        // 0.1.103（用户：玻璃没有透明度了）：现在玻璃背后是真实内容，
-                        // 1:1 透出来看着像「没有玻璃」。叠一层很薄的雾面，恢复磨砂质感。
-                        // 只在拼多多上加，别的宿主一行不动。
-                        if (Hosts.PDD.equals(act.getPackageName())) {
-                            boolean dark = false;
-                            try {
-                                dark = (act.getResources().getConfiguration().uiMode
-                                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                                        == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-                            } catch (Throwable ignored) {
-                            }
-                            canvas.drawColor(dark ? 0x26000000 : 0x1AFFFFFF);
-                        }
                         canvas.restoreToCount(save);
                     } catch (Throwable t) {
                         Glass.warnOnce("dock-painter", "QQ:内容画进玻璃图层失败 " + t);
