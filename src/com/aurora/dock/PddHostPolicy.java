@@ -31,22 +31,19 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean needsBackdropPump() {
-        return true;
+        return false;
     }
 
     @Override
     boolean usesPainter() {
-        // 0.1.122：闪已确定 = 把页面内容实时画进玻璃（painter 这条路）。
-        // 0.1.117 的位图路径同时满足「有背景」和「不闪」—— 回到它。
+        // 方案 A（0.1.123）：不采画面。玻璃用自身磨砂色 —— 这是实测「不闪」的稳定态。
+        // 透出内容那条等 Backdrop 换成 GPU 纹理后再开。
         return false;
     }
 
     @Override
     boolean clipPainter() {
-        // 0.1.118：要裁，但**按玻璃自己的窗口矩形**裁（见 GlassDockController 里那一处）。
-        // 以前写的是 clipRect(0,0,画布宽,画布高)，在窗口坐标下等于裁屏幕左上角 →
-        // 玻璃区域全被裁掉 = 「没背景」。闪就是「没裁、每帧画整页」。
-        return true;
+        return false;
     }
 
     @Override
@@ -56,7 +53,7 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean bitmapBackdrop() {
-        return true;
+        return false;
     }
 
     @Override
@@ -81,6 +78,6 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean maskBarOnce() {
-        return true;
+        return false;
     }
 }
