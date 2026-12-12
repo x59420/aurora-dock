@@ -9659,7 +9659,7 @@ final class GlassDockController {
      * 只认三样：整宽（≥0.6 屏宽）、很薄（≤0.18 屏高）、自己是叶子且带底色。
      * 叶子层里不可能装着内容，压掉最多少一层装饰；带点击的、能滚的、视频的一概不碰。
      */
-    private static void nukeBottomStrip(ViewGroup root, ViewGroup bar, Holder h, int sw, int sh) {
+    static void nukeBottomStrip(ViewGroup root, ViewGroup bar, Holder h, int sw, int sh) {
         if (root == null || h == null || sw <= 0 || sh <= 0) return;
         int top = (int) (sh * 0.84f);
         try {
@@ -9951,7 +9951,7 @@ final class GlassDockController {
     }
 
     /** 包住底栏、而且高度就是底部那一条的容器（一般是底栏外层），它自己带底色就压掉它。 */
-    private static void maskStripAncestors(Holder h, Rect band, int sw, int sh) {
+    static void maskStripAncestors(Holder h, Rect band, int sw, int sh) {
         View cur = h.bar;
         // 往上找 6 层：国内这几个 App 的底栏外面常套两层容器（一层管阴影、一层管背景），
         // 只找 4 层的话最外面那层底色会留下来，看着就是「原生底栏还在」。
@@ -10195,7 +10195,7 @@ final class GlassDockController {
         }
     }
 
-    private static void sweepBand(ViewGroup root, ViewGroup bar, Rect band, Holder h, int sw) {
+    static void sweepBand(ViewGroup root, ViewGroup bar, Rect band, Holder h, int sw) {
         if (root == null) return;
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);

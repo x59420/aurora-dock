@@ -48,6 +48,12 @@ final class TxfDock {
                     int sw = ((ViewGroup) root).getWidth();
                     int sh = ((ViewGroup) root).getHeight();
                     if (band.height() > 0 && sw > 0 && sh > 0) {
+                        // 0.1.146：照 0.1.55 的三件套，整条带来一遍（当年腾讯先锋就是靠这套干净的）。
+                        android.graphics.Rect expanded = new android.graphics.Rect(band);
+                        expanded.bottom = sh;
+                        GlassDockController.maskStripAncestors(h, expanded, sw, sh);
+                        GlassDockController.nukeBottomStrip((ViewGroup) root, bar, h, sw, sh);
+                        GlassDockController.sweepBand((ViewGroup) root, bar, expanded, h, sw);
                         GlassDockController.sweepBarGapStrip((ViewGroup) root, bar, h, band, sw, sh);
                         GlassDockController.clearBandBgsUnder((ViewGroup) root, bar, h, band, sw);
                     }
