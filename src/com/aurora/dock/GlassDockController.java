@@ -364,6 +364,9 @@ final class GlassDockController {
         long pddSelChangedAt;
         boolean pddNodeRecorded;
         Object pddEffect;
+        /** 0.1.137：腾讯先锋让位记账（哪一页、是否已铺）。 */
+        Object txfPageKey;
+        boolean txfPulled;
         /** 0.1.134：场景签名（选中格 + 内容滚动位置），变了才重录。 */
         int pddNodeSig = Integer.MIN_VALUE;
         int pddNodeW;
@@ -7957,6 +7960,12 @@ final class GlassDockController {
             PddDock.takeOverBand(act, h);
             return;
         }
+        // 0.1.137：腾讯先锋的让位（0.1.73 撤掉整条让位后它一次都没再铺过）。
+        // 单独写在 TxfDock，通用逻辑不动。
+        if (HostPolicies.of(pkgOfView(h.bar)).usesOwnTakeOver()) {
+            TxfDock.takeOverBand(act, h);
+            return;
+        }
         // 0.1.73（用户第 5、6、9 条）：整条「让位」路线撤掉。
         //
         // 参照 LiquidTab 的做法：原生底栏留在原位 —— 尺寸、层级、padding、insets
@@ -8040,7 +8049,7 @@ final class GlassDockController {
      *
      * 最多往上找三层：有些宿主把底栏包在第二层容器里，真正的兄弟在那上面一层。
      */
-    private static boolean pullContentUnder(ViewGroup bar, Holder h) {
+    static boolean pullContentUnder(ViewGroup bar, Holder h) {
         return pullContentUnder(bar, h, false);
     }
 
@@ -8048,7 +8057,7 @@ final class GlassDockController {
      * @param force true = 这一家平时禁止动布局（拼多多），但这一次是用户点名要「只铺一次」。
      *              跳过 noContentPull 与「反复重建就暂停」这两道闸，其它判据完全一样。
      */
-    private static boolean pullContentUnder(ViewGroup bar, Holder h, boolean force) {
+    static boolean pullContentUnder(ViewGroup bar, Holder h, boolean force) {
         try {
             // 0.1.46：拼多多这类「布局一动就闪」的宿主，任何路子都不许再动内容层的边距。
             // 以前只在 takeOverBand 里拦了一道，别的分支（收起后改用通用让位）还会绕回来，

@@ -18,6 +18,7 @@ final class HostPolicies {
 
     static {
         TABLE.put(Hosts.PDD, new PddHostPolicy());
+        TABLE.put(Hosts.TXF, new TxfHostPolicy());
     }
 
     static HostPolicy of(String pkg) {
