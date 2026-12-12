@@ -259,7 +259,7 @@ final class SelfMask {
      * @param sh    屏高
      */
     static void stripGuard(View root, android.graphics.Rect band, int barH, int sw, int sh) {
-        stripGuard(root, band, barH, sw, sh, false);
+        stripGuard(root, band, barH, sw, sh, false, false);
     }
 
     /**
@@ -268,12 +268,24 @@ final class SelfMask {
      */
     static void stripGuard(View root, android.graphics.Rect band, int barH, int sw, int sh,
                            boolean allowContainers) {
+        stripGuard(root, band, barH, sw, sh, allowContainers, false);
+    }
+
+    /**
+     * @param everyFrame 每帧都扫（不再隔帧）。
+     *        0.1.82（用户：「底色去掉得不干脆，每次都出现一下再消失」）：
+     *        隔帧扫等于最多晚 33ms 才摘 —— 宿主把底色画回来的那一帧已经上屏了，
+     *        看到的就是「露一下再消失」。拼多多改成每帧扫：这一帧还没画就先摘掉。
+     *        遍历本身被几何裁到底栏那一条，开销是几十个节点，不是整棵树。
+     */
+    static void stripGuard(View root, android.graphics.Rect band, int barH, int sw, int sh,
+                           boolean allowContainers, boolean everyFrame) {
         if (!(root instanceof android.view.ViewGroup)) return;
         if (band == null || band.height() <= 0 || sw <= 0 || sh <= 0) return;
         // 每两帧扫一次（≈30 次/秒）。已经登记过的层由 enforceFrame 每帧压住，
         // 这里只负责「发现宿主刚 new 出来的新实例」，隔一帧最多晚 33ms，肉眼看不出；
         // 但主线程那一趟遍历的开销直接砍一半。
-        if ((++GUARD_FRAME & 1) != 0) return;
+        if (!everyFrame && (++GUARD_FRAME & 1) != 0) return;
         final int limitH = Math.max(1, (int) (Math.max(band.height(), barH) * 1.4f));
         final int minW = (int) (sw * 0.85f);
         final int topSlack = Math.max(1, (int) (band.height() * 0.5f));
@@ -302,7 +314,11 @@ final class SelfMask {
                 // 内容不会少一块；再往上那种整屏容器仍然一律不碰。
                 boolean containerOk = !(v instanceof android.view.ViewGroup)
                         || (allowContainers
-                            && ((android.view.ViewGroup) v).getChildCount() <= 4);
+                            && ((android.view.ViewGroup) v).getChildCount() <= 4
+                            // 0.1.82：容器也按「贴不贴底栏」卡一下，但只卡到原来的
+                            // topSlack（半个底栏高），不额外收紧 —— 0.1.76 那批
+                            // 「只装着底栏的包装容器」上沿本来就会高出底栏一点。
+                            && t >= band.top - topSlack);
                 boolean candidate = w >= minW
                         && hgt <= limitH
                         && t >= band.top - topSlack

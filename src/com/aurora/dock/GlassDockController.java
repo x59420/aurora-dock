@@ -347,6 +347,18 @@ final class GlassDockController {
         long pddDiagAt;
         /** 0.1.81：这一页「铺不成」只报一次，别把日志刷满。 */
         boolean pddPullFailLogged;
+        /**
+         * 0.1.82（用户：点多多视频 Dock 就该消失，翻视频也一直消失，只有返回才回来）：
+         * 「多多视频」改成状态机，不再每拍重新判。
+         *
+         * 每拍判的死穴是：一翻视频，宿主把底栏藏了、选中格读不到 → 判据当拍变 false
+         * → Dock 立刻回来。锁定之后，「读不到」只当「还在里面」，只有当明确看到
+         * 另一个格子（= 用户按了左上角返回 / 侧滑返回）才解除。
+         */
+        boolean pddVideoLocked;
+        long pddVideoLockAt;
+        /** 解除锁定时连续读到「非视频格」的轮数（2 轮才认，转场那几帧不算）。 */
+        int pddBackHits;
         /** 0.1.72：拼多多「不动布局」这条只打一次日志。 */
         boolean pddNoLayoutLogged;
         /** 番茄短剧页：这一页上的布局改动已经还回去了（0.1.57）。 */
@@ -1106,8 +1118,11 @@ final class GlassDockController {
                                             int gsw = gr.getWidth();
                                             int gsh = gr.getHeight();
                                             if (gb.height() > 0 && gsw > 0 && gsh > 0) {
+                                                // 0.1.82：拼多多每帧扫（同帧摘，不再等隔帧），
+                                                // 别家照旧隔帧 —— 开销只加在这一家身上。
                                                 SelfMask.stripGuard(gr, gb, h.barOrigH, gsw, gsh,
-                                                        Hosts.bandColorFix(gp));
+                                                        Hosts.bandColorFix(gp),
+                                                        Hosts.PDD.equals(gp));
                                             }
                                         }
                                     }
@@ -2620,7 +2635,9 @@ final class GlassDockController {
                 Glass.log("Dock:Dock 收起（" + h.lastWhy + "）");
                 hide(act, h);
                 h.hiddenSince = 0L;
-                noteFlip(h);
+                // 0.1.82：多多视频的收起是我们自己锁定状态机要的结果，不是判据自激，
+                // 别喂给 noteFlip —— 它会当成「反复误判」把 hardHide 抹掉、还锁 5 秒显示。
+                if (!h.pddVideoLocked) noteFlip(h);
             } else {
                 h.hideStreak = 0;
             }
@@ -3548,6 +3565,15 @@ final class GlassDockController {
         boolean videoTabJudge = !sticky;
         if (videoTabJudge && Hosts.hidesInVideo(act.getPackageName())) {
             String vpkg = act.getPackageName();
+            // 0.1.82：拼多多走状态机（进 → 锁；翻视频/读不到 → 保持锁；回到别的格 → 解锁）。
+            if (Hosts.PDD.equals(vpkg) && pddVideoLockStep(h)) {
+                h.lastWhy = "多多视频（已锁定隐藏，返回才解除）";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                h.videoHits = 0;
+                h.videoHoldUntil = 0L;
+                return false;
+            }
             if (onVideoTabOf(vpkg, h)) {
                 h.lastWhy = "切到了视频那一格（" + (h.shownName == null ? "视频" : h.shownName) + "）";
                 h.hardHide = true;
@@ -3734,12 +3760,61 @@ final class GlassDockController {
     private static boolean stripGuardOn(Holder h, String pkg) {
         if (h == null || pkg == null) return false;
         if (!Hosts.stripGuard(pkg)) return false;
-        // 0.1.78（用户：错过等一年那一页一直闪）：冻结只挡了 200ms 那一路清扫，
-        // **逐帧守卫没挡** —— 它在 onPreDraw 里每两帧按几何把底栏那一带的整宽薄层
-        // 背景摘掉一次，而拼多多这一页是 RN 渲染、每帧都在重建实例：
-        // 摘一次 → 宿主重绘一次 → 再摘一次，屏幕上看就是一直闪。
-        // 既然这一页约定「一个字节都不碰」，逐帧守卫也必须一起停。
-        if (Hosts.PDD.equals(pkg) && onCouponPage(h)) return false;
+        // 0.1.78 曾经在「错过等一年」这一页把逐帧守卫整条停掉，理由是「摘一次宿主重画一次」。
+        // 0.1.82 实测推翻了这个理由：录屏拆 127 帧，那一页在守卫**停着**的情况下
+        // 仍然 15~30Hz 整页翻（彩色 34% ↔ 0%），说明那次频闪不是这里造成的。
+        // 而用户在意的正是这一页的底色「出现一下再消失」—— 停了守卫，底色只会一直在。
+        // 所以这里不再跳过：这一页照常同帧摘（只摘底栏那一条、不碰布局），
+        // 整页频闪另查（见 README 0.1.82 的说明）。
+        return true;
+    }
+
+    /**
+     * 0.1.82：拼多多「多多视频」的隐藏状态机。
+     *
+     * 用户说得很清楚：「点多多视频 dock 就应该消失，翻动视频就一直消失，
+     * 除非点左上角的返回或系统两侧返回，dock 才出现」。
+     *
+     * 以前是每拍重判「选中的是不是视频格」：一翻视频宿主就把底栏藏起来 / 选中格读不到，
+     * 判据当拍变 false，Dock 立刻冒出来 —— 用户看到的就是「翻一下又出现」。
+     * 现在是状态机：
+     *   · 认到「在多多视频」→ 上锁，并记时间；
+     *   · 上锁期间：读不到底栏 / 读到视频格 → 一律维持隐藏（这就是「一直消失」）；
+     *   · 上锁期间连续 2 拍读到**明确的另一个格**（左上角返回 / 侧滑返回都会回到首页那一格）
+     *     → 解锁，Dock 回来；
+     *   · 进锁头 800ms 内不看解锁条件（转场那几帧的选中格还是旧值）。
+     *
+     * @return true 表示这一拍应当收起 Dock
+     */
+    private static boolean pddVideoLockStep(Holder h) {
+        if (h == null) return false;
+        long now = SystemClock.uptimeMillis();
+        if (onVideoTabOf(Hosts.PDD, h)) {
+            if (!h.pddVideoLocked) {
+                Glass.log("Dock:多多视频 —— 进入即锁定隐藏（返回才解除）");
+            }
+            h.pddVideoLocked = true;
+            h.pddVideoLockAt = now;
+            h.pddBackHits = 0;
+            return true;
+        }
+        if (!h.pddVideoLocked) return false;
+        if (now - h.pddVideoLockAt < 800L) return true;
+        String nm = h.shownName == null ? "" : h.shownName.trim();
+        boolean readable = nm.length() > 0 || h.shownSelected >= 0;
+        // 底栏自己都不在屏上了（视频页会被宿主藏掉）—— 这就是「还在里面翻视频」，
+        // 读到的 shownSelected 是锁上之前那一格的旧值，不能拿它当「已返回」。
+        boolean barShown = h.bar != null && h.bar.isShown();
+        if (!readable || !barShown) {
+            h.pddBackHits = 0;
+            return true;
+        }
+        if (++h.pddBackHits >= 2) {
+            h.pddVideoLocked = false;
+            h.pddBackHits = 0;
+            Glass.log("Dock:多多视频 —— 已回到第 " + h.shownSelected + " 格「" + nm + "」，解除锁定");
+            return false;
+        }
         return true;
     }
 
@@ -7669,11 +7744,60 @@ final class GlassDockController {
             h.pddDiagAt = pnow;
             Glass.log("Dock:拼多多铺底状态 已铺=" + h.contentPulled
                     + " 记账层数=" + h.marginSaved.size()
-                    + " 页=" + (key == null ? "读不到" : key.getClass().getSimpleName()));
+                    + " 页=" + (key == null ? "读不到" : key.getClass().getSimpleName())
+                    + " 领券冻结=" + h.couponFrozen
+                    + " " + bandPaintState(h));
         }
         // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
         // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。
         navStripPerPage(act, h);
+    }
+
+    /**
+     * 0.1.82 探针：底栏那一带的纯白到底是谁画的。
+     *
+     * 录屏逐帧量出来的事实是：底栏那一条 127 帧主色恒为 (255,255,255)，
+     * 玻璃背后没有内容像素。可能是①原生底栏自己的背景；②它上一层的壳；
+     * ③窗口根被我们刷成底色（rootSunk）；④玻璃自己那层近乎不透明的着色。
+     * 这四样在两个日志周期里各打一次，就不用再猜。
+     */
+    private static String bandPaintState(Holder h) {
+        try {
+            if (h == null || h.bar == null) return "带=读不到";
+            StringBuilder sb = new StringBuilder();
+            sb.append("bar alpha=").append(String.format(java.util.Locale.ROOT, "%.2f", h.bar.getAlpha()))
+              .append(" barBg=").append(bgName(h.bar));
+            ViewParent pv = h.bar.getParent();
+            if (pv instanceof View) {
+                View p1 = (View) pv;
+                sb.append(" 父=").append(p1.getClass().getSimpleName()).append("/").append(bgName(p1));
+                ViewParent pv2 = p1.getParent();
+                if (pv2 instanceof View) {
+                    View p2 = (View) pv2;
+                    sb.append(" 祖父=").append(p2.getClass().getSimpleName()).append("/").append(bgName(p2));
+                }
+            }
+            sb.append(" rootSunk=").append(h.rootSunk == null ? "未设"
+                    : "#" + Integer.toHexString(h.rootSunk));
+            return sb.toString();
+        } catch (Throwable t) {
+            return "带=读失败";
+        }
+    }
+
+    /** 背景的可读描述：没有 / 纯色值 / 类名。 */
+    private static String bgName(View v) {
+        try {
+            android.graphics.drawable.Drawable d = v.getBackground();
+            if (d == null) return "无";
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                android.graphics.drawable.ColorDrawable cd = (android.graphics.drawable.ColorDrawable) d;
+                return "#" + Integer.toHexString(cd.getColor());
+            }
+            return d.getClass().getSimpleName();
+        } catch (Throwable t) {
+            return "?";
+        }
     }
 
     private static void takeOverBand(Activity act, Holder h) {
