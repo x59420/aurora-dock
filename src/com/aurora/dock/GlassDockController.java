@@ -1606,10 +1606,10 @@ final class GlassDockController {
                         // 列表在底栏上沿就结束了，那一块是页面自己的底色，采也只能采到它。
                         // 拼多多改成「取景上移一个底栏高度」：画的是玻璃**上方**那一条真实内容，
                         // 视觉上等于内容延伸到底栏下面。纯取景，不动页面，不会触发重绘。
-                        // 0.1.100：只在「下面本来没内容」的格子（2/3/4）上移；首页保持原位，
-                        // 否则首页也会变成「采上面那条」，看起来像取不到背景。
-                        int shiftUp = (Hosts.PDD.equals(act.getPackageName()) && h.pddShift)
-                                ? Math.max(1, h.barOrigH > 0 ? h.barOrigH : 200) : 0;
+                        // 0.1.101：取景上移（0.1.99/0.1.100）把玻璃画空了 ——
+                        // 位移量超过玻璃自身高度，可见区域整块落到内容上方，什么也画不出来，
+                        // 用户看到的就是「dock 取不到背景」。先退回 0，恢复 0.1.98 的显示。
+                        int shiftUp = 0;
                         canvas.translate(loc[0], loc[1] + shiftUp);
                         content.draw(canvas);
                         canvas.restoreToCount(save);
@@ -7798,10 +7798,15 @@ final class GlassDockController {
                 for (int i = 0; i < h.pddSelVotes.length; i++) h.pddSelVotes[i] /= 2;
             }
             int best = 0;
-            for (int i = 1; i < h.pddSelVotes.length; i++) {
+            int total = 0;
+            for (int i = 0; i < h.pddSelVotes.length; i++) {
+                total += h.pddSelVotes[i];
                 if (h.pddSelVotes[i] > h.pddSelVotes[best]) best = i;
             }
-            h.pddShift = best >= 2;
+            // 0.1.101（用户：那三页底色还在）：这三页拼多多经常读不到选中格
+            // （shownSelected = -1），票全是 0 → best=0 → 被判成首页 → 不上移 → 底色照旧。
+            // 反过来判：**默认上移**，只有「确实投过票、而且首页占多数」时才不上移。
+            h.pddShift = !(total >= 3 && best == 0);
         } catch (Throwable ignored) {
         }
         // 0.1.89：10 秒一行状态（上一版的探针在 0.1.86 改结构时被弄丢了）。
@@ -7809,9 +7814,12 @@ final class GlassDockController {
         long pnow = android.os.SystemClock.uptimeMillis();
         if (pnow - h.pddDiagAt > 10000L) {
             h.pddDiagAt = pnow;
-            Glass.log("Dock:拼多多状态 " + bandPaintState(h)
+            Glass.log("Dock:拼多多状态 " + pddInsetState(h) + " " + bandPaintState(h)
                     + " 让位=" + (PDD_INSET_DONE.containsKey(h.pddMainContent) ? "已做过" : "未做")
-                    + " 采样=" + (h.backdrop == null ? "无" : h.backdrop.stateNote()));
+                    + " 采样=" + (h.backdrop == null ? "无" : h.backdrop.stateNote())
+                    + " 取景上移=" + (h.pddShift ? "开" : "关")
+                    + " 票=" + h.pddSelVotes[0] + "/" + h.pddSelVotes[1] + "/" + h.pddSelVotes[2]
+                    + "/" + h.pddSelVotes[3] + "/" + h.pddSelVotes[4]);
         }
         // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
         // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。
@@ -7849,6 +7857,30 @@ final class GlassDockController {
             return sb.toString();
         } catch (Throwable t) {
             return "带=读失败";
+        }
+    }
+
+    /**
+     * 0.1.101：让位到底成没成 —— 直接量坐标，不再靠猜。
+     * 主内容的下沿有没有越过底栏上沿，是「底栏后面有没有内容」的唯一判据。
+     */
+    private static String pddInsetState(Holder h) {
+        try {
+            if (h == null || h.bar == null) return "让位=?";
+            View mc = h.pddMainContent;
+            if (mc == null || !mc.isAttachedToWindow()) return "让位=无主内容";
+            int[] ml = new int[2];
+            mc.getLocationInWindow(ml);
+            int mcBottom = ml[1] + mc.getHeight();
+            int[] bl = new int[2];
+            h.bar.getLocationInWindow(bl);
+            int barTop = bl[1];
+            boolean covers = mcBottom >= barTop;
+            return "让位=主内容底" + mcBottom + "/底栏上沿" + barTop
+                    + (covers ? "(已覆盖)" : "(未覆盖)")
+                    + " h=" + mc.getHeight() + " padB=" + mc.getPaddingBottom();
+        } catch (Throwable t) {
+            return "让位=?";
         }
     }
 
