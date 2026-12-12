@@ -1794,3 +1794,11 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：仅 SDK<31 才走窗口直采，其余走画内容树（排除玻璃层）。
 
 版本 0.1.117 / 117。
+
+## 0.1.118（2026-12-12）
+
+用户要求：保持背景的同时解决闪。
+改：拼多多回到 painter（硬件画，不重绘页面）；裁剪按 windowRect(bar)（窗口坐标），
+修掉 0.1.114 裁错导致「没背景」；用 painter 时不再 pump 位图采集。
+
+版本 0.1.118 / 118。

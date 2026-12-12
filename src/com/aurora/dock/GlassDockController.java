@@ -1637,7 +1637,12 @@ final class GlassDockController {
                         // 而它只在拼多多上验证过 —— 别家被裁到错位置，画面就空了。
                         // 现在只对拼多多裁剪（那一刀是为了止闪），其它宿主一行不动。
                         if (HostPolicies.of(act.getPackageName()).clipPainter()) {
-                            canvas.clipRect(0, 0, canvas.getWidth(), canvas.getHeight());
+                            // 0.1.118：按玻璃自己的窗口矩形裁（窗口坐标），不再是 0..画布宽高 ——
+                            // 那个在窗口坐标下等于屏幕左上角，会把玻璃区域整块裁掉。
+                            Rect cr = windowRect(h.bar);
+                            if (cr.width() > 0 && cr.height() > 0) {
+                                canvas.clipRect(cr.left, cr.top, cr.right, cr.bottom);
+                            }
                         }
                         // 0.1.99（用户：底色还是没去掉）：底栏背后本来就没有内容 ——
                         // 列表在底栏上沿就结束了，那一块是页面自己的底色，采也只能采到它。
@@ -1977,11 +1982,15 @@ final class GlassDockController {
                 // View.draw(software Canvas) 会让带硬件图层的页面整块重绘，采一次闪一次。
                 // 拼多多改成窗口直采（PixelCopy 合成后的像素），并且取景上移一个底栏高度，
                 // 抓的是玻璃上方那块内容，不会把玻璃自己拍进去。
-                // 0.1.110：拼多多回到位图采集（内容树 → 位图 → 玻璃当背景）。
-                if (HostPolicies.of(act.getPackageName()).bitmapBackdrop()) {
-                    h.backdrop.setActive(true);
+                // 0.1.118：按策略决定要不要驱动位图采集。用 painter 的宿主（含拼多多）不采 ——
+                // 位图采集要把页面重绘一遍，那正是闪的来源。
+                HostPolicy pol = HostPolicies.of(act.getPackageName());
+                if (pol.needsBackdropPump()) {
+                    if (pol.bitmapBackdrop()) h.backdrop.setActive(true);
+                    h.backdrop.pump();
+                } else {
+                    h.backdrop.setActive(false);
                 }
-                h.backdrop.pump();
             } catch (Throwable ignored) {
             }
         }

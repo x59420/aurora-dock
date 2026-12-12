@@ -18,18 +18,25 @@ final class PddHostPolicy extends HostPolicy {
     }
 
     @Override
-    boolean usesPainter() {
-        // 0.1.116（用户：又闪了，哪个改动引起的）：是 0.1.115 去掉裁剪引起的 ——
-        // 说明「裁剪」确实是止闪的那一刀；但 0.1.114 带着裁剪时画面又是空的，
-        // 所以 painter 这条路在这家上两头不讨好。
-        // 回到用户实测过「有背景、不闪」的位图路径（0.1.110~0.1.113 就是这个配置）。
+    boolean needsBackdropPump() {
+        // 用 painter 就不需要位图采集；位图采集要重绘页面，那正是闪的来源。
         return false;
     }
 
     @Override
+    boolean usesPainter() {
+        // 0.1.118（用户：要背景 + 不闪）：回到 painter 实时画 ——
+        // 位图那条要「把页面重绘进位图」，采一次就整页重绘一次，那就是闪。
+        // painter 是硬件直接画，不重绘页面；配合下面正确坐标的裁剪，开销也只限玻璃那一块。
+        return true;
+    }
+
+    @Override
     boolean clipPainter() {
-        // 不用 painter，这一项无关。
-        return false;
+        // 0.1.118：要裁，但**按玻璃自己的窗口矩形**裁（见 GlassDockController 里那一处）。
+        // 以前写的是 clipRect(0,0,画布宽,画布高)，在窗口坐标下等于裁屏幕左上角 →
+        // 玻璃区域全被裁掉 = 「没背景」。闪就是「没裁、每帧画整页」。
+        return true;
     }
 
     @Override
@@ -39,7 +46,7 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean bitmapBackdrop() {
-        return true;
+        return false;
     }
 
     @Override

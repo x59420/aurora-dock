@@ -62,6 +62,11 @@ abstract class HostPolicy {
         return false;
     }
 
+    /** 要不要驱动位图采集（pump）。用 painter 的宿主不需要。 */
+    boolean needsBackdropPump() {
+        return true;
+    }
+
     /** 玻璃取景位移（px）。 */
     int painterShift() {
         return 0;
