@@ -235,9 +235,12 @@ public final class Backdrop {
         }
         final Bitmap dest = ui;
         final Rect src = new Rect(region);
-        if (autoShift > 0) {
-            // 取景上移：胶囊正对的那一条是纯色时，改采它上面那一块真实内容。
-            src.offset(0, -autoShift);
+        // 0.1.96（用户：只有首页去除了底色）：这里原来只应用 autoShift，**没应用 shiftY** ——
+        // 而我们给拼多多设的「取景上移一个底栏高度」正是 shiftY。结果窗口直采一直在采
+        // 底栏那一条本身（纯色），玻璃里就是那片底色。现在两者都算上。
+        int up = Math.max(0, autoShift) + Math.max(0, shiftY);
+        if (up > 0) {
+            src.offset(0, -up);
             if (src.top < 0) src.offset(0, -src.top);
         }
         liveSrc.set(src);

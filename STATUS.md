@@ -1632,3 +1632,12 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：navStripPerPage 对拼多多直接 return。至此拼多多整条路「一个字节都不动」。
 
 版本 0.1.95 / 95。未真机验证。
+
+## 0.1.96（2026-12-12）
+
+用户：只有首页去除了底色。根因：captureLive 只应用 autoShift，漏了 shiftY ——
+0.1.94 给拼多多设的取景上移一直没生效，采的还是底栏那一条（纯色）。
+
+改：窗口直采取景 = autoShift + shiftY。
+
+版本 0.1.96 / 96。未真机验证。
