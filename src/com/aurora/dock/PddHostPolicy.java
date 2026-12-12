@@ -30,8 +30,14 @@ final class PddHostPolicy extends HostPolicy {
     }
 
     @Override
-    boolean usesRenderNode() {
+    boolean skipPainterOnPromo() {
         return true;
+    }
+
+    @Override
+    boolean usesRenderNode() {
+        // 0.1.135：这套只服务特殊页，其它页走闲鱼的直接绘制。
+        return false;
     }
 
     @Override
@@ -53,11 +59,12 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean clipPainter() {
-        return true;
+        return false;
     }
 
     @Override
     boolean paintMainContentFirst() {
+        // 特殊页与普通页都画主内容容器（和参照实现一致）。
         return true;
     }
 

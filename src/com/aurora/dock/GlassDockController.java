@@ -1680,6 +1680,13 @@ final class GlassDockController {
                         canvas.translate(loc[0], loc[1] + shiftUp);
                         // 0.1.124：用 RenderNode 缓存内容 —— 内容没变就只画上次录好的显示列表，
                         // 不再每帧重放视图树（每帧重放 = 整页重绘 = 闪）。
+                        // 0.1.135（用户：只有「错过等一年」那一页闪）：按页分流 ——
+                        // 那一页不画内容（玻璃用自身磨砂色），其它页完全走闲鱼那条直接绘制的路。
+                        if (HostPolicies.of(act.getPackageName()).skipPainterOnPromo()
+                                && PddDock.isPromoPage(h)) {
+                            canvas.restoreToCount(save);
+                            return;
+                        }
                         boolean drawnByNode = false;
                         if (android.os.Build.VERSION.SDK_INT >= 29
                                 && HostPolicies.of(act.getPackageName()).usesRenderNode()) {

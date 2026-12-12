@@ -40,6 +40,16 @@ final class PddDock {
         return new Rect(loc[0], loc[1], loc[0] + v.getWidth(), loc[1] + v.getHeight());
     }
 
+    /** 0.1.135：「错过等一年」那一页（文字优先，读不到退下标 2）。 */
+    static boolean isPromoPage(GlassDockController.Holder h) {
+        if (h == null) return false;
+        String nm = h.shownName == null ? "" : h.shownName.trim();
+        if (nm.length() > 0) {
+            return nm.contains("错过") || nm.contains("领券") || nm.contains("大促");
+        }
+        return h.shownSelected == 2;
+    }
+
     static boolean onCouponPage(GlassDockController.Holder h) {
         if (h == null) return false;
         // ① 选中格文字（「点我领券」）—— 最可靠的一条，拼多多读得到文字时就用它。

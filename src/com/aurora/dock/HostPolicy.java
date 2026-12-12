@@ -77,6 +77,11 @@ abstract class HostPolicy {
         return false;
     }
 
+    /** 「错过等一年」这类页是否直接不画内容（那页一画就闪）。 */
+    boolean skipPainterOnPromo() {
+        return false;
+    }
+
     /** painter 是否用 RenderNode 缓存（内容变了才重录）。 */
     boolean usesRenderNode() {
         return false;
