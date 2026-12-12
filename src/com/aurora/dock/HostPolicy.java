@@ -1,0 +1,69 @@
+package com.aurora.dock;
+
+/**
+ * 单家宿主的策略基类（0.1.113）。
+ *
+ * 目的：通用路径（GlassDockController）**不再出现任何「如果是某家 App 就…」**。
+ * 每家自己的差异都写在自己的 policy 里，通用代码只问策略。
+ *
+ * 默认实现就是「通用宿主」的行为；某家要不一样，继承它并覆盖对应方法，
+ * 然后在 {@link HostPolicies} 里登记。加一家 = 新增一个类 + 一行登记，
+ * 不会碰到任何别家的代码。
+ */
+abstract class HostPolicy {
+
+    /** 这一份策略是不是属于拼多多（少数地方仍需要按身份区分）。 */
+    boolean isPdd() {
+        return false;
+    }
+
+    /** 用不用 painter 实时把内容画进玻璃层。 */
+    boolean usesPainter() {
+        return true;
+    }
+
+    /** painter 里要不要先把画布裁到玻璃自身矩形。 */
+    boolean clipPainter() {
+        return false;
+    }
+
+    /** painter 的画源是否优先用主内容容器。 */
+    boolean paintMainContentFirst() {
+        return false;
+    }
+
+    /** 背景采集是否走位图（setActive + pump）。 */
+    boolean bitmapBackdrop() {
+        return false;
+    }
+
+    /** 内容让位是否每拍确认（宿主会写回的情况下要）。 */
+    boolean insetEveryTick() {
+        return false;
+    }
+
+    /** 是否整条跳过底栏带的背景清扫。 */
+    boolean skipBandSweeps() {
+        return false;
+    }
+
+    /** 是否跳过逐帧薄层守卫。 */
+    boolean skipStripGuard() {
+        return false;
+    }
+
+    /** 是否跳过系统导航栏那一条的补给。 */
+    boolean skipNavStrip() {
+        return false;
+    }
+
+    /** 底栏 alpha 是否只压一次。 */
+    boolean maskBarOnce() {
+        return false;
+    }
+
+    /** 玻璃取景位移（px）。 */
+    int painterShift() {
+        return 0;
+    }
+}

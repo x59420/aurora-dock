@@ -1,0 +1,64 @@
+package com.aurora.dock;
+
+/**
+ * 拼多多（0.1.113）。
+ *
+ * 这家的特点都在这里，别家一行不受影响：
+ *  - RN 页，`content.draw()` 静默画不出 → 不用 painter，走位图背景；
+ *  - 会反复重建内容层、把高度写回 → 让位每拍确认；
+ *  - 一帧重画整页就闪 → painter 裁剪（若启用 painter）；
+ *  - 任何背景清扫都会让它整块重绘 → 全部跳过；
+ *  - 取景位移必须为 0（位移大于玻璃高度会把画面画空）。
+ */
+final class PddHostPolicy extends HostPolicy {
+
+    @Override
+    boolean isPdd() {
+        return true;
+    }
+
+    @Override
+    boolean usesPainter() {
+        return false;
+    }
+
+    @Override
+    boolean clipPainter() {
+        return true;
+    }
+
+    @Override
+    boolean paintMainContentFirst() {
+        return true;
+    }
+
+    @Override
+    boolean bitmapBackdrop() {
+        return true;
+    }
+
+    @Override
+    boolean insetEveryTick() {
+        return true;
+    }
+
+    @Override
+    boolean skipBandSweeps() {
+        return true;
+    }
+
+    @Override
+    boolean skipStripGuard() {
+        return true;
+    }
+
+    @Override
+    boolean skipNavStrip() {
+        return true;
+    }
+
+    @Override
+    boolean maskBarOnce() {
+        return true;
+    }
+}

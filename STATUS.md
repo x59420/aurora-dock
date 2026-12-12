@@ -1759,3 +1759,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 通用路径里 17 处内联判断全部改为询问 PddPolicy，行为不变。
 
 版本 0.1.112 / 112。
+
+## 0.1.113（2026-12-12）
+
+用户要求：把所有软件分开。第一步落地：引入 HostPolicy / HostPolicies 注册表，
+拼多多策略独立成 PddHostPolicy；通用路径 19 处内联判断改为询问策略，行为不变。
+
+版本 0.1.113 / 113。
