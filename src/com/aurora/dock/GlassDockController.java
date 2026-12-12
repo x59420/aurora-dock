@@ -343,6 +343,10 @@ final class GlassDockController {
          */
         Object pddPullKey;
         long pddPullAt;
+        /** 0.1.81：拼多多铺底状态诊断日志的上一次时间（10 秒一行，用来在没有截图时判断）。 */
+        long pddDiagAt;
+        /** 0.1.81：这一页「铺不成」只报一次，别把日志刷满。 */
+        boolean pddPullFailLogged;
         /** 0.1.72：拼多多「不动布局」这条只打一次日志。 */
         boolean pddNoLayoutLogged;
         /** 番茄短剧页：这一页上的布局改动已经还回去了（0.1.57）。 */
@@ -7626,16 +7630,46 @@ final class GlassDockController {
         View key = pddPageKey(h);
         long pnow = android.os.SystemClock.uptimeMillis();
         boolean newPage = key != null && key != h.pddPullKey;
-        if (!h.pddPulledOnce || (newPage && pnow - h.pddPullAt > 1200L)) {
-            h.pddPulledOnce = true;
+        if (newPage) {
             h.pddPullKey = key;
+            h.pddPullFailLogged = false;
+        }
+        // 0.1.81（用户：0.1.80 装上底色还在）：只铺一次是不够的。
+        //
+        // 拼多多的内容层每次重排都会把 bottomMargin 写回它自己的值（RN 那一套每帧算布局），
+        // 我们铺完就再也不看 —— 宿主一写回，底栏那一带立刻又是它自己的底色，
+        // 而 pddPulledOnce 已经是 true，这一页再也不会补。0.1.56~0.1.80 的「铺一次」其实
+        // 都是这个下场：铺上那一两帧是好的，之后静悄悄地失效。
+        //
+        // reapplyContentPull 只在「当前值 ≠ 该有的值」时才 setLayoutParams，
+        // 宿主没动过就一个字节都不写、不会重排、不会闪 —— 所以每拍补一次是安全的。
+        if (h.contentPulled) {
+            try {
+                reapplyContentPull(h);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (!h.contentPulled
+                && (!h.pddPulledOnce || newPage || pnow - h.pddPullAt > 1200L)) {
+            h.pddPulledOnce = true;
             h.pddPullAt = pnow;
             try {
                 if (pullContentUnder(h.bar, h, true)) {
-                    Glass.log("Dock:拼多多这一页铺一次底（换页才会再铺，同一页不重复动）");
+                    Glass.log("Dock:拼多多这一页铺一次底（换页才会再铺，之后每拍补边距）");
+                } else if (!h.pddPullFailLogged) {
+                    h.pddPullFailLogged = true;
+                    Glass.log("Dock:拼多多这一页铺不成底（底栏外面找不到够大的内容层）");
                 }
             } catch (Throwable ignored) {
             }
+        }
+        // 0.1.81：10 秒一行状态。没有截图的时候，这三行就能判断是
+        // 「根本没铺」「铺了被宿主改回」「铺成了但色层在内容之上」中的哪一种。
+        if (pnow - h.pddDiagAt > 10000L) {
+            h.pddDiagAt = pnow;
+            Glass.log("Dock:拼多多铺底状态 已铺=" + h.contentPulled
+                    + " 记账层数=" + h.marginSaved.size()
+                    + " 页=" + (key == null ? "读不到" : key.getClass().getSimpleName()));
         }
         // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
         // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。

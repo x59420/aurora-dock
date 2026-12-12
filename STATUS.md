@@ -1456,3 +1456,22 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 
 改：`GlassDockController.pddTakeOverBand`（+15 行）+ 两处注释；版本号 0.1.80 / 80。
 未做真机验证。
+
+## 0.1.81（2026-12-12）
+
+用户实测：0.1.80 装上，拼多多底色还在。复盘 0.1.80 的说法，两处话说满了：
+
+1. 「完全回退到 0.1.69」—— 只核对了铺底那一条路径（`pullContentUnder` 逐字节相同），
+   清扫 / 遮罩 / 外壳压像素这些 0.1.69→0.1.80 全改过，没有逐条对齐，不能算完全回退；
+2. 更要紧的是：`pullContentUnder` 只是给内容层套负 `bottomMargin`，宿主每次重排都会写回。
+   `pddPulledOnce` 一旦为 true，同一页就不再补 —— 从 0.1.56 到 0.1.80 的「铺一次」
+   都是铺上几帧后静悄悄失效。0.1.69 里那条 `restoreLayoutPulls → 判断铺不铺` 的顺序
+   让这件事更彻底（铺一拍就被还原）。
+
+改（`pddTakeOverBand`）：
+- 每轮 `reapplyContentPull(h)`：只在值不同时写 `setLayoutParams`，不重排、不闪；
+- `!contentPulled` 时按 1.2 秒节流重试铺底（内容层被换新 / 上次没铺成都能自愈）；
+- 新增 `pddDiagAt` / `pddPullFailLogged`：10 秒一行 `拼多多铺底状态 已铺=… 记账层数=…`，
+  铺不成单独报一行。
+
+版本 0.1.81 / 81。未真机验证，等日志。
