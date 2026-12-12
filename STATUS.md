@@ -928,6 +928,13 @@ GitHub `com.github.android` 1.287.0。三家整屏 Compose → 虚拟底栏（Co
     不清背景、不压 alpha），切走即还原；书城 / 赚钱两页本来就干净，不动。
   · 卡顿：`sweepBand` 对番茄把扫描周期从 600ms 放到 1.5s、节点上限从 1500 砍到 700。
 
+### 百度贴吧图标（用户提供的「贴吧底栏图标_保形曲线版」）
+- 用户提供的 5 格 × 线框/实心（`vd/*.xml`，24×24 网格，过点三次贝塞尔重建）落到
+  `app/res/drawable/ic_tb_{home,bar,shop,msg,me}_{line,fill}.xml`。
+- `NativeAssets` 新增 `TIEBA` 资源表 + `slotFor` 映射（5 格一一对应，4 格/3 格保住首页、消息、我的）。
+- 实心态是贴吧紫 `#7859FF`，按原色保留（`keepColors`）；线框态纯黑，继续由渲染层着色。
+- 旧的 `ic_tb_cart / message / mine / video` 资源保留不动（不影响）。
+
 ### Spotify（`com.spotify.music`）
 新版整屏 Compose，底栏不是 View → 走虚拟底栏（`installVirtual`）：ComposeProbe 读语义树定位
 与格数，玻璃仍是我们这套（IsoDock / FallbackDock），点击按坐标转发。
@@ -1000,6 +1007,13 @@ spotify 根本没按照它的做；不要动其它的。」
   · 底色：「我的」那一格把页面根高度还给屏底（`LiquidTabHosts.fanqie`，同闲鱼页根思路，
     不清背景、不压 alpha），切走即还原；书城 / 赚钱两页本来就干净，不动。
   · 卡顿：`sweepBand` 对番茄把扫描周期从 600ms 放到 1.5s、节点上限从 1500 砍到 700。
+
+### 百度贴吧图标（用户提供的「贴吧底栏图标_保形曲线版」）
+- 用户提供的 5 格 × 线框/实心（`vd/*.xml`，24×24 网格，过点三次贝塞尔重建）落到
+  `app/res/drawable/ic_tb_{home,bar,shop,msg,me}_{line,fill}.xml`。
+- `NativeAssets` 新增 `TIEBA` 资源表 + `slotFor` 映射（5 格一一对应，4 格/3 格保住首页、消息、我的）。
+- 实心态是贴吧紫 `#7859FF`，按原色保留（`keepColors`）；线框态纯黑，继续由渲染层着色。
+- 旧的 `ic_tb_cart / message / mine / video` 资源保留不动（不影响）。
 
 ### Spotify
 - 0.1.69 要等五次常规识别（约 1.5 秒）才转虚拟底栏，而且这五轮里只要认到一个假 View，

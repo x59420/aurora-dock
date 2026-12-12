@@ -10547,6 +10547,10 @@ final class GlassDockController {
                         // 实心图标存进线性那一格，切 tab 后整排图标看着就错位了。
                         IconPick.put(pkg, nm, i, shown, density, cell,
                                 i == shownSelected, null, lines, fills, keeps);
+                        // 贴吧 0.1.70：用户给的这套图标，实心态本身就是贴吧紫 #7859FF
+                        // （线框态是纯黑，继续交给渲染层着色）。选中时保留原色，
+                        // 不要被强调色再染一遍。
+                        if (Hosts.TIEBA.equals(pkg)) keeps[i] = true;
                         if (lines[i] != null) haveLine++;
                         if (fills[i] != null) haveFill++;
                     }

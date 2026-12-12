@@ -61,8 +61,32 @@ final class NativeAssets {
         if (Hosts.TAOBAO.equals(pkg)) return TB;
         if (Hosts.PDD.equals(pkg)) return PDD;
         if (Hosts.DEWU.equals(pkg)) return DW;
+        if (Hosts.TIEBA.equals(pkg)) return TIEBA;
         return null;
     }
+
+    /**
+     * 百度贴吧五格（首页 / 进吧 / 小卖部 / 消息 / 我的）—— 0.1.70 用户提供的一整套：
+     * 1280×2772 深色截图逐像素提取、16 倍亚像素重采样、过点三次贝塞尔重建的保形曲线版。
+     *
+     * 线框态是纯黑（会被渲染层当成剪影着色：未点击跟玻璃内容色），
+     * 实心态是贴吧紫 #7859FF —— 这一套按原色保留（见 GlassDockController 里贴吧的 keepColors）。
+     */
+    private static final Set TIEBA = new Set(
+            new int[]{
+                    R.drawable.ic_tb_home_line,
+                    R.drawable.ic_tb_bar_line,
+                    R.drawable.ic_tb_shop_line,
+                    R.drawable.ic_tb_msg_line,
+                    R.drawable.ic_tb_me_line,
+            },
+            new int[]{
+                    R.drawable.ic_tb_home_fill,
+                    R.drawable.ic_tb_bar_fill,
+                    R.drawable.ic_tb_shop_fill,
+                    R.drawable.ic_tb_msg_fill,
+                    R.drawable.ic_tb_me_fill,
+            });
 
     /** 微信四格（聊天 / 通讯录 / 发现 / 我）—— 官方 SVG，用户明确要求不动。 */
     private static final Set WX = new Set(
@@ -268,6 +292,11 @@ final class NativeAssets {
             if (count >= 4) map = new int[]{0, 1, 2, 3};
             else if (count == 3) map = new int[]{0, 2, 3};
             else map = new int[]{0, 2};
+        } else if (Hosts.TIEBA.equals(pkg)) {
+            // 首页 / 进吧 / 小卖部 / 消息 / 我的 —— 少格时保住首尾和消息
+            if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
+            else if (count == 4) map = new int[]{0, 1, 3, 4};
+            else map = new int[]{0, 3, 4};
         } else {
             // 微信：四格一一对应
             map = new int[]{0, 1, 2, 3};
