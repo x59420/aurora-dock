@@ -87,9 +87,29 @@ jobs:
             if [ "$i" -gt 1 ]; then
               gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
             fi
+            # Release 说明从 README 里抽「## <版本> 改了什么」那一节，
+            # 再补上应用数量与源码提交 —— 以前这里只有一行提交号，用户在 Releases
+            # 页面看不到这版到底改了什么。
+            NOTES_FILE="$(mktemp)"
+            {
+              echo "## Aurora Dock ${VER} 改了什么"
+              echo
+              awk -v ver="$VER" '
+                index($0, "## " ver " 改了什么") == 1 { f = 1; next }
+                f && /^## / { exit }
+                f { print }
+              ' README.md
+              echo
+              echo "---"
+              APPS="$(wc -l < app/resources/META-INF/xposed/scope.list | tr -d " ")"
+
+              echo "- 支持应用：${APPS} 个（清单见 README 的「支持的应用」）"
+              echo "- 源码提交：${GITHUB_SHA}"
+              echo "- 覆盖安装：与上一版同一把签名，直接装即可"
+            } > "$NOTES_FILE"
             if gh release create "$TAG" "$APK" $PRE \
               --title "Aurora Dock ${VER}${PRE:+ · 测试版}" \
-              --notes "源码提交：${GITHUB_SHA}${PRE:+；这是测试版，不保证稳定。}"; then
+              --notes-file "$NOTES_FILE"; then
               ok=1; break
             fi
             echo "第 $i 次发版失败，10 秒后重试"
