@@ -364,6 +364,8 @@ final class GlassDockController {
         long pddSelChangedAt;
         boolean pddNodeRecorded;
         Object pddEffect;
+        /** 0.1.134：场景签名（选中格 + 内容滚动位置），变了才重录。 */
+        int pddNodeSig = Integer.MIN_VALUE;
         int pddNodeW;
         int pddNodeH;
         /** 0.1.121：让位低频确认用 —— 发现没覆盖的起始时间 / 上次写布局时间。 */
@@ -1706,9 +1708,15 @@ final class GlassDockController {
                                         h.pddNodeRecorded = false;
                                     }
                                     boolean settled = nowRec0 - h.pddSelChangedAt > 200L;
+                                    // 0.1.134：跟手 —— 除了换页，滚动位置变了也要重录（照参照实现的
+                                    // 「场景签名」思路），但加 300ms 冷却，避免快速滚动时每帧重录。
+                                    int sceneSig = h.shownSelected * 31 + scrollSig(paintTarget);
+                                    boolean sceneChanged = sceneSig != h.pddNodeSig;
+                                    boolean cooled = nowRec0 - h.pddNodeRecAt > 300L;
                                     boolean needRec = node == null || h.pddNodeW != nw || h.pddNodeH != nh
                                             || h.pddPaintingView != paintTarget
-                                            || (!h.pddNodeRecorded && settled);
+                                            || (!h.pddNodeRecorded && settled)
+                                            || (sceneChanged && cooled);
                                     if (needRec) {
                                         if (node == null) {
                                             node = new android.graphics.RenderNode("aurora-pdd");
@@ -4983,6 +4991,35 @@ final class GlassDockController {
             return new int[2];
         }
     };
+
+    /**
+     * 0.1.134：内容滚动位置的粗略签名 —— 取子树里第一个可滚动容器的 scrollY，
+     * 再叠一层「最上沿子 View 的 top」。变了就说明这一页动了，需要重录背景。
+     */
+    private static int scrollSig(View v) {
+        try {
+            View cur = v;
+            for (int depth = 0; cur != null && depth < 6; depth++) {
+                if (cur instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) cur;
+                    int sig = 0;
+                    for (int i = 0, n = Math.min(3, g.getChildCount()); i < n; i++) {
+                        View c = g.getChildAt(i);
+                        if (c != null) sig = sig * 31 + c.getTop();
+                    }
+                    if (g.getChildCount() > 0) {
+                        View first = g.getChildAt(0);
+                        if (first != null) sig = sig * 31 + first.getScrollY();
+                    }
+                    return sig;
+                }
+                ViewParent p = cur.getParent();
+                cur = p instanceof View ? (View) p : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
 
     private static Rect windowRect(View v) {
         int[] loc = LOC_A.get();
