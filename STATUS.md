@@ -1407,3 +1407,32 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 - 0.1.78 / versionCode 78，签名同 0.1.77。
 - 未做真机验证：其它页面的底色、领券页是否真的不闪，都要装上确认。日志关键字：
   `Dock:拼多多领券页已整页退回原生（…；判据=…）`。
+
+## 0.1.79（2026-12-12）
+
+用户追问「底色你恢复到 0.1.69 了？」—— 复核后确认 0.1.78 那一条对拼多多是空转：
+
+- `maskBandLayers` 里 `Hosts.minimalSweep(pkg)`（= 拼多多）先 return，只做
+  `clearBarSelfBg` / `clearBarHairlines` / `killBandLeaves`；
+- `killBandHard` 的两个调用点都在这个 return 之后 —— 把 PDD 加进 `bandHardClear` 没有任何效果。
+
+修：在 minimal 分支里补
+`if (h.tick % 5 == 0) { killBandHard(h, bandP, sw0, sh0); clearBottomBandBgs(...); }`
+（1 秒一次，只摘背景，不动布局 / 子 View）。领券页由 `couponFrozen` 在前面整页返回。
+
+未验证：真机上拼多多各页底色是否真的去掉、领券页是否还闪。
+
+### 0.1.79 补充（用户：「0.1.69 是解决底色了的」）
+
+翻 0.1.69（65ab83f）源码对比确认：
+- 0.1.69 的 `minimalSweep` 里也含拼多多，`bandHardClear` 也不含它 —— 所以底色**不是**清扫解决的；
+- 0.1.69 拼多多走的是 `takeOverBand` 里的「按页铺一次底」：`pullContentUnder(h.bar, h, true)`
+  （0.1.56/0.1.57 的做法），内容层铺到底栏下面 → 底栏那一带是真像素；
+- 0.1.73 撤掉让位后，这段只剩在 `takeOverBandLegacy`（只有 `legacyLayout` 四家进得去），
+  拼多多从那一版起**一次都没跑过** —— 这就是底色回来的真因。
+
+本版：
+1. `takeOverBand` 对拼多多直接调 `pddTakeOverBand()`（0.1.69 原样：pageKey + 1200ms 节流 + navStripPerPage，领券页跳过）；
+2. `LiquidTabHosts.pdd()` 开头补 `suppressPddChrome(frame, bar)`：bar alpha=0 / bg / tint / foreground 全摘，frame 及其父层背景摘掉；
+3. 0.1.78 的 `killBandHard` / `clearBottomBandBgs` 真正接进 minimal 分支（之前那条分支提前 return，名单改了等于没改）；
+4. 逐帧守卫对领券页停跑（止闪），冻结判据三条。

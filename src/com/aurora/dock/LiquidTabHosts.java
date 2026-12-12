@@ -110,6 +110,11 @@ final class LiquidTabHosts {
             st.insetRemoved = false;
         }
 
+        // 0.1.79：照 LiquidTab `PddNavigationState.suppressNativeChrome` 的第一步 ——
+        // 底栏这棵子树（PddTabView）自己 alpha 归零、背景 / tint / 前景全摘。
+        // 我们以前只摘了它的 background，alpha 还留着，壳上那层底色照样画出来。
+        suppressPddChrome(frame, bar);
+
         float d = act.getResources().getDisplayMetrics().density;
         int dividerMax = Math.max(1, (int) (2f * d));
         int fullW = (int) (frame.getWidth() * 0.95f);
@@ -210,6 +215,52 @@ final class LiquidTabHosts {
         // 顶部的「返回顶部」浮标：LiquidTab 的 adjustFloatingActions，抬到玻璃上沿上方 10dp。
         // 跟页签无关，每一轮都跟着玻璃位置走。
         liftPddTopAction(act, bar);
+    }
+
+    /**
+     * 拼多多底栏外壳压制（0.1.79）。
+     *
+     * 照 LiquidTab `PddNavigationState.suppressNativeChrome`：`PddTabView` 整棵 alpha 归零、
+     * background / backgroundTintList / foreground 全摘；它外面那层 `MainFrameContainerView`
+     * 和再上一层（宿主画「底栏这一条底色」的位置）的背景一起摘掉。
+     *
+     * 只摘像素（alpha / 背景），不动子 View、不动布局 —— 图标和点击都还是原生的。
+     * 每一步只在第一次真正改动时打一条日志，下次看 log 就知道底色到底住在哪一层。
+     */
+    private static void suppressPddChrome(ViewGroup frame, ViewGroup bar) {
+        try {
+            if (bar.getAlpha() != 0f) {
+                bar.setAlpha(0f);
+                Glass.log("Dock:拼多多底栏 alpha 归零 " + bar.getClass().getSimpleName());
+            }
+            if (bar.getBackground() != null) {
+                bar.setBackground(null);
+                Glass.log("Dock:拼多多底栏背景已摘 " + bar.getClass().getSimpleName());
+            }
+            try {
+                if (bar.getBackgroundTintList() != null) bar.setBackgroundTintList(null);
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (bar.getForeground() != null) bar.setForeground(null);
+            } catch (Throwable ignored) {
+            }
+            if (frame.getBackground() != null) {
+                frame.setBackground(null);
+                Glass.log("Dock:拼多多底栏外壳背景已摘 "
+                        + frame.getClass().getSimpleName());
+            }
+            ViewParent fp = frame.getParent();
+            if (fp instanceof View) {
+                View gp = (View) fp;
+                if (gp.getBackground() != null) {
+                    gp.setBackground(null);
+                    Glass.log("Dock:拼多多底栏外壳上一层的背景已摘 "
+                            + gp.getClass().getSimpleName());
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static final WeakHashMap<Activity, WeakReference<View>> PDD_TOP =

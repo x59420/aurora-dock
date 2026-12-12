@@ -5702,6 +5702,21 @@ final class GlassDockController {
                         bandP.bottom = bandP.top + Math.max(1, h.barOrigH);
                     }
                     killBandLeaves((ViewGroup) mr, h, bandP);
+                    // 0.1.79（用户：拼多多底色要回到去掉了的那一版）：
+                    // 0.1.78 只是把拼多多塞进了 `bandHardClear` 名单，可这一家走的是
+                    // `minimalSweep` 这条**提前 return** 的分支 —— `killBandHard` 根本轮不到，
+                    // 名单改了等于没改（只有 `bandColorFix` 那条逐帧容器摘底色生效了）。
+                    //
+                    // 这里把两条按几何的清扫接回这个分支：
+                    //   · killBandHard：和底栏同框的兄弟层（宿主那条 ColorDrawable），只摘背景；
+                    //   · clearBottomBandBgs：底栏这一带整宽的薄层，只摘背景。
+                    // 两条都不碰子 View、不改布局 —— 闪的根子是改布局和逐帧摘，不是它们；
+                    // 领券 / 错过等一年那一页在上面 `couponFrozen` 已经整页返回，这里也碰不到它。
+                    // 节流到 5 tick（≈1 秒）一次，RN 页面也不至于被扫得太勤。
+                    if (h.tick % 5 == 0 && sw0 > 0 && sh0 > 0) {
+                        killBandHard(h, bandP, sw0, sh0);
+                        clearBottomBandBgs((ViewGroup) mr, h, bandP, sw0, sh0);
+                    }
                 }
                 if (!SelfMask.masked(bar)) SelfMask.mask(bar);
                 return;
@@ -7439,23 +7454,7 @@ final class GlassDockController {
                     navStripPerPage(act, h);
                     return;
                 }
-                View key = pddPageKey(h);
-                long pnow = android.os.SystemClock.uptimeMillis();
-                boolean newPage = key != null && key != h.pddPullKey;
-                if (!h.pddPulledOnce || (newPage && pnow - h.pddPullAt > 1200L)) {
-                    h.pddPulledOnce = true;
-                    h.pddPullKey = key;
-                    h.pddPullAt = pnow;
-                    try {
-                        if (pullContentUnder(h.bar, h, true)) {
-                            Glass.log("Dock:拼多多这一页铺一次底（换页才会再铺，同一页不重复动）");
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-                // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
-                // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。
-                navStripPerPage(act, h);
+                pddTakeOverBand(act, h);
                 return;
             }
             // 0.1.57（用户第 4 条：抖音「底色和系统导航栏背景都没有透明」）：
@@ -7590,11 +7589,55 @@ final class GlassDockController {
         }
     }
 
+    /**
+     * 拼多多「按页铺一次底」（0.1.56/0.1.57 的做法，0.1.69 用的就是这一条）。
+     *
+     * 内容容器换了实例（真的换页了）才铺一次；同一页第二次一个像素都不动 ——
+     * 改布局会喂 RN 页面重排，所以这里的时间和次数限制不能去掉。
+     * 领券 / 错过等一年那一页整页跳过（couponFrozen）。
+     */
+    private static void pddTakeOverBand(Activity act, Holder h) {
+        if (h == null || h.bar == null) return;
+        if (onCouponPage(h)) {
+            navStripPerPage(act, h);
+            return;
+        }
+        View key = pddPageKey(h);
+        long pnow = android.os.SystemClock.uptimeMillis();
+        boolean newPage = key != null && key != h.pddPullKey;
+        if (!h.pddPulledOnce || (newPage && pnow - h.pddPullAt > 1200L)) {
+            h.pddPulledOnce = true;
+            h.pddPullKey = key;
+            h.pddPullAt = pnow;
+            try {
+                if (pullContentUnder(h.bar, h, true)) {
+                    Glass.log("Dock:拼多多这一页铺一次底（换页才会再铺，同一页不重复动）");
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
+        // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。
+        navStripPerPage(act, h);
+    }
+
     private static void takeOverBand(Activity act, Holder h) {
         if (h == null || h.virtual || h.bar == null) return;
         // 0.1.76（用户第 1~4 条）：点名的四家走各自那一版的让位流程。
         if (Hosts.legacyLayout(pkgOfView(h.bar))) {
             takeOverBandLegacy(act, h);
+            return;
+        }
+        // 0.1.79（用户：0.1.69 是解决底色的）：拼多多回到 0.1.69 那条底色路线。
+        //
+        // 0.1.69 拼多多能去底色，靠的不是清扫 —— 是「按页铺一次底」：
+        // pullContentUnder(force) 把内容层铺到底栏下面，底栏那一带就有真像素了。
+        // 0.1.73 把整条让位撤掉之后，这段只剩在 legacyLayout 的 takeOverBandLegacy 里，
+        // 而拼多多不在 legacyLayout 名单 —— 也就是说从 0.1.73 起，拼多多这条**一次都没跑过**。
+        // 不管怎么加强清扫，宿主底下那条纯色都还在，所以底色怎么都回不来。
+        // 现在按 0.1.69 的原样接回来（每页只动一次布局，领券页仍然整页跳过）。
+        if (Hosts.PDD.equals(pkgOfView(h.bar))) {
+            pddTakeOverBand(act, h);
             return;
         }
         // 0.1.73（用户第 5、6、9 条）：整条「让位」路线撤掉。
