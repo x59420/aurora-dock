@@ -1160,7 +1160,11 @@ final class GlassDockController {
                                 // 原生底栏一旦被接管就一直是透明的：不因为 Dock 收起就还原。
                                 // 还原会出现「先闪一下原生底栏」的观感，也不是彻底替换。
                                 if (!h.virtual && h.bar != null && h.bar.getAlpha() > 0.01f) {
-                                    SelfMask.mask(h.bar);
+                                    // 0.1.97 诊断：拼多多只在第一次压，之后不再每帧碰它。
+                                    if (!Hosts.PDD.equals(gp) || !h.pddBarMaskedOnce) {
+                                        SelfMask.mask(h.bar);
+                                        h.pddBarMaskedOnce = true;
+                                    }
                                 }
                                 if (!h.virtual && h.blur != null && h.blur.getAlpha() > 0.01f) {
                                     SelfMask.mask(h.blur);
@@ -1909,10 +1913,8 @@ final class GlassDockController {
                 // 拼多多改成窗口直采（PixelCopy 合成后的像素），并且取景上移一个底栏高度，
                 // 抓的是玻璃上方那块内容，不会把玻璃自己拍进去。
                 if (Hosts.PDD.equals(act.getPackageName())) {
-                    if (!h.backdrop.hasWindow()) {
-                        h.backdrop.setContentShift(Math.max(1, h.barOrigH > 0 ? h.barOrigH : 200));
-                        h.backdrop.setWindow(act.getWindow());
-                    }
+                    // 0.1.97 诊断：不采背景（玻璃用静态色）。
+                    h.backdrop.setActive(false);
                 } else {
                     h.backdrop.pump();
                 }
@@ -7763,7 +7765,8 @@ final class GlassDockController {
         // 背景采样只取主内容。用户说「它一点问题都没有」，我们就别再自作聪明。
         //
         // 所以我们这边：不再铺底（那是每页一次 relayout，RN 页整块重绘）、不再逐帧补边距。
-        pddContentInset(act, h);
+        // 0.1.97（诊断版）：拼多多只保留「压原生底栏 + 画玻璃」，让位/采集/逐帧压全部停。
+        if (false) pddContentInset(act, h);
         // 0.1.89：10 秒一行状态（上一版的探针在 0.1.86 改结构时被弄丢了）。
         // 现在能同时看到：底栏自己 / 外壳 / 根窗口的底色，以及玻璃到底采到了什么。
         long pnow = android.os.SystemClock.uptimeMillis();
