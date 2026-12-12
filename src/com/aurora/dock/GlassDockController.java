@@ -1662,7 +1662,7 @@ final class GlassDockController {
                         if (android.os.Build.VERSION.SDK_INT >= 29
                                 && HostPolicies.of(act.getPackageName()).usesRenderNode()) {
                             try {
-                                android.view.RenderNode node = (android.view.RenderNode) h.pddNode;
+                                android.graphics.RenderNode node = (android.graphics.RenderNode) h.pddNode;
                                 View rv = paintTarget.getRootView();
                                 int nw = rv != null ? rv.getWidth() : paintTarget.getWidth();
                                 int nh = rv != null ? rv.getHeight() : paintTarget.getHeight();
@@ -1671,7 +1671,7 @@ final class GlassDockController {
                                     if (node == null || h.pddNodeW != nw || h.pddNodeH != nh
                                             || h.pddNodeAt != at) {
                                         if (node == null) {
-                                            node = new android.view.RenderNode("aurora-pdd");
+                                            node = new android.graphics.RenderNode("aurora-pdd");
                                             h.pddNode = node;
                                         }
                                         node.setPosition(0, 0, nw, nh);
