@@ -197,6 +197,11 @@ public final class Backdrop {
         if (window == null) {
             main.removeCallbacks(liveTick);
             liveActive = false;
+        } else if (liveActive) {
+            // 0.1.94：已经 active 的情况下补一个窗口，原来不会重新启动 liveTick
+            // （setActive 是幂等的，第二次调用直接 return）—— 结果就是「设了窗口但没人采」。
+            main.removeCallbacks(liveTick);
+            main.post(liveTick);
         }
         force = true;
     }
@@ -271,6 +276,11 @@ public final class Backdrop {
                 Glass.warnOnce("live-fail", "窗口直采起不来，退回画内容树: " + t);
             }
         }
+    }
+
+    /** 0.1.94：有没有接上窗口直采。 */
+    boolean hasWindow() {
+        return window != null;
     }
 
     void setContent(View v) {

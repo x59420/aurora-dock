@@ -1904,7 +1904,18 @@ final class GlassDockController {
         // pump() 自带节流（UI_GAP_MS + 变化检测），这里每拍叫一次即可。
         if (h.backdrop != null) {
             try {
-                h.backdrop.pump();
+                // 0.1.94（用户：0.1.92 帧稳了但还在闪）：闪来自「把宿主内容树画进软件画布」——
+                // View.draw(software Canvas) 会让带硬件图层的页面整块重绘，采一次闪一次。
+                // 拼多多改成窗口直采（PixelCopy 合成后的像素），并且取景上移一个底栏高度，
+                // 抓的是玻璃上方那块内容，不会把玻璃自己拍进去。
+                if (Hosts.PDD.equals(act.getPackageName())) {
+                    if (!h.backdrop.hasWindow()) {
+                        h.backdrop.setContentShift(Math.max(1, h.barOrigH > 0 ? h.barOrigH : 200));
+                        h.backdrop.setWindow(act.getWindow());
+                    }
+                } else {
+                    h.backdrop.pump();
+                }
             } catch (Throwable ignored) {
             }
         }

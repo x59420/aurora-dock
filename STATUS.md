@@ -1614,3 +1614,12 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：capture() 末尾调 noteFrameFlatness()，note 带「取景上移 N」。
 
 版本 0.1.93 / 93。未真机验证。
+
+## 0.1.94（2026-12-12）
+
+用户：0.1.92 帧稳了但还在闪。判定：闪来自采样方式 —— content.draw(软件 Canvas) 会让
+带硬件图层的 RN 页整块重绘，采一次闪一次。
+
+改：拼多多改窗口直采（PixelCopy），取景上移一个底栏高度；修 setWindow 在 active 下不重启 liveTick 的 bug。
+
+版本 0.1.94 / 94。未真机验证。
