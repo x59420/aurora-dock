@@ -645,6 +645,18 @@ final class Hosts {
     }
 
     /**
+     * 0.1.76（用户第 6 条）：这四家要「彻底去掉底色」。
+     *
+     * 只有它们允许「包装容器也摘背景」这条放宽（容器里只装底栏、孩子 ≤4、高 ≤1.4×底栏）；
+     * 其它宿主保持原来的「只摘叶子层」，不多碰一个 View。
+     */
+    static boolean bandColorFix(String pkg) {
+        if (pkg == null) return false;
+        return ALIYUN.equals(pkg) || TELECOM.equals(pkg)
+                || UNICOM.equals(pkg) || FANQIE.equals(pkg);
+    }
+
+    /**
      * 这四家按用户要求退回各自点名的那一版（贴吧 / 闲鱼 / 小红书 0.1.70、淘宝 0.1.71）。
      *
      * 0.1.73 撤掉的「让位」流程只对它们重新启用；其它宿主保持 0.1.75 的「页面零改动」。

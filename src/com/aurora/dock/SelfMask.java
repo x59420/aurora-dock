@@ -259,6 +259,15 @@ final class SelfMask {
      * @param sh    屏高
      */
     static void stripGuard(View root, android.graphics.Rect band, int barH, int sw, int sh) {
+        stripGuard(root, band, barH, sw, sh, false);
+    }
+
+    /**
+     * @param allowContainers true 时连「只装着底栏的包装容器」也参与摘背景
+     *                        （只有用户点名的四家开这个口子，见 Hosts#bandColorFix）。
+     */
+    static void stripGuard(View root, android.graphics.Rect band, int barH, int sw, int sh,
+                           boolean allowContainers) {
         if (!(root instanceof android.view.ViewGroup)) return;
         if (band == null || band.height() <= 0 || sw <= 0 || sh <= 0) return;
         // 每两帧扫一次（≈30 次/秒）。已经登记过的层由 enforceFrame 每帧压住，
@@ -292,7 +301,8 @@ final class SelfMask {
                 // 孩子不超过 4 个」的容器：只摘它的背景 drawable，不动 alpha、不动任何子 View，
                 // 内容不会少一块；再往上那种整屏容器仍然一律不碰。
                 boolean containerOk = !(v instanceof android.view.ViewGroup)
-                        || ((android.view.ViewGroup) v).getChildCount() <= 4;
+                        || (allowContainers
+                            && ((android.view.ViewGroup) v).getChildCount() <= 4);
                 boolean candidate = w >= minW
                         && hgt <= limitH
                         && t >= band.top - topSlack

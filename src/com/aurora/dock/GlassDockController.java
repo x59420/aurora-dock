@@ -1097,7 +1097,8 @@ final class GlassDockController {
                                             int gsw = gr.getWidth();
                                             int gsh = gr.getHeight();
                                             if (gb.height() > 0 && gsw > 0 && gsh > 0) {
-                                                SelfMask.stripGuard(gr, gb, h.barOrigH, gsw, gsh);
+                                                SelfMask.stripGuard(gr, gb, h.barOrigH, gsw, gsh,
+                                                        Hosts.bandColorFix(gp));
                                             }
                                         }
                                     }
