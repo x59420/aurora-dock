@@ -5827,7 +5827,13 @@ final class GlassDockController {
             // 0.1.42：贴吧的＋不在 tab 列表里，选中格也常读不出来，
             // 以前 centerPlusSlot 判 false 就整段不跑，于是「原生那一块＋」一直在。
             // 贴吧点名了就无条件按几何去找（只在这一家里开，别的宿主不变）。
-            if (!h.centerPlusSlot && !Hosts.centerPlusAlways(pkgOfView(bar))) {
+            // 0.1.68：闲鱼那颗黄色的「卖闲置」也纳进来。它靠 centerPlusSlot 判定，
+            // 而那个值要读到中间格是「发布」才成立 —— 冷启动 / 切页时经常读不出来，
+            // 于是整段直接 return，按钮就露出来了（用户：「压的不够彻底，老是会跑出来，
+            // 重开应用有时候没有」）。闲鱼点名无条件按几何去找，和贴吧同一个待遇。
+            String pkgBar = pkgOfView(bar);
+            if (!h.centerPlusSlot && !Hosts.centerPlusAlways(pkgBar)
+                    && !Hosts.XIANYU.equals(pkgBar)) {
                 if (h.centerAction != null) {
                     h.centerAction = null;
                     h.centerMasked = false;
@@ -7794,6 +7800,11 @@ final class GlassDockController {
             // 「短了正好一个底栏高」永远差一点点，于是上一版一次都没铺过 ——
             // 用户看到的就是「阿里云盘底色还是没去掉」。这里把导航栏也算进去。
             int navInset = sysBarsInset(root, true);
+            // 0.1.68：番茄的容器普遍是「屏高 - 底栏 - 顶部标签行」这种三段式，
+            // 和「短了正好一个底栏」的判据永远差一截，于是刻意对不上、一次都没铺过
+            // —— 用户看到的就是「书架 / 我的 底色一直没去掉」。番茄单独放宽：
+            // 只要高度过半屏、底边还没到屏底，就补。
+            final boolean fanqie = Hosts.FANQIE.equals(pkgOfView(h.bar));
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 700;
@@ -7846,7 +7857,10 @@ final class GlassDockController {
                 // 补完下一帧比一次顶部锚点的位置，真被挤走了就还原高度、并记一次失败
                 // （连续 3 次才算数，15 秒后自动重试，见 topBad）。底部该铺的照铺，
                 // 顶部该在原位的不会被挤走。
-                if (shortByBar && growable && !topBad(h, v) && sh - r.bottom > 0) {
+                boolean shortEnough = fanqie
+                        ? (r.height() >= sh * 0.5f && sh - r.bottom > tol)
+                        : shortByBar;
+                if (shortEnough && growable && (fanqie || !topBad(h, v)) && sh - r.bottom > 0) {
                     if (!h.growSaved.containsKey(v)) {
                         h.growSaved.put(v, new int[]{lph});
                     }
@@ -11761,11 +11775,11 @@ final class GlassDockController {
             if (sw <= 0 || sh <= 0) return -1;
             View best = null;
             int bestArea = 0;
-            // 0.1.67：同 pagerJump —— 包含底栏的那个才是主分页容器，优先用它。
-            // 否则读到的是页面内部另那个 ViewPager（番茄 InterceptSelectViewPager）的页码，
-            // 「前一步成没成」全判错。
-            View holder = null;
-            int holderArea = 0;
+            // 0.1.68：同 pagerJump —— 同父兄弟优先，其次「包含底栏」，最后面积最大。
+            View holderSame = null;
+            int sameArea = 0;
+            View holderWrap = null;
+            int wrapArea = 0;
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 400;
@@ -11784,9 +11798,14 @@ final class GlassDockController {
                             bestArea = area;
                             best = v;
                         }
-                        if (inside(bar, v) && area > holderArea) {
-                            holderArea = area;
-                            holder = v;
+                        if (v.getParent() != null && v.getParent() == bar.getParent()
+                                && area > sameArea) {
+                            sameArea = area;
+                            holderSame = v;
+                        }
+                        if (inside(bar, v) && area > wrapArea) {
+                            wrapArea = area;
+                            holderWrap = v;
                         }
                     }
                 }
@@ -11795,6 +11814,7 @@ final class GlassDockController {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            View holder = holderSame != null ? holderSame : holderWrap;
             if (holder != null) best = holder;
             if (best == null) {
                 Glass.log("Dock:pager 读不到（没找到 ViewPager 容器）");
@@ -11852,12 +11872,16 @@ final class GlassDockController {
             if (sw <= 0 || sh <= 0) return false;
             View best = null;
             int bestArea = 0;
-            // 0.1.67：包含底栏的那个 ViewPager 才是「主分页容器」，优先用它。
-            // 番茄书架页里另有一个 InterceptSelectViewPager（1280x2620，几乎整屏），
-            // 只按面积选就会选中它 —— setCurrentItem 翻的是书架内部，用户看到的是
-            // 「点书架结果跳到子页面」。底栏就长在主容器里，这个特征是可靠判据。
-            View holder = null;
-            int holderArea = 0;
+            // 0.1.68：底栏和页面容器的关系有两种 ——
+            //   · 闲鱼：底栏长在主容器 MainNavigateTabViewPager 里面（父子）
+            //   · 番茄：底栏和页面容器是兄弟，挂在同一个父级下（日志 ActiveFrameLayout 子=5）
+            // 0.1.67 只认父子，番茄上 holder 永远是 null，于是又退回「面积最大」，
+            // 选中了书架自己的 InterceptSelectViewPager —— 用户点书架跳到子页面。
+            // 现在两档都认：同父兄弟优先，其次「包含底栏」，最后才是面积最大。
+            View holderSame = null;
+            int sameArea = 0;
+            View holderWrap = null;
+            int wrapArea = 0;
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 500;
@@ -11877,9 +11901,14 @@ final class GlassDockController {
                             bestArea = area;
                             best = v;
                         }
-                        if (inside(bar, v) && area > holderArea) {
-                            holderArea = area;
-                            holder = v;
+                        if (v.getParent() != null && v.getParent() == bar.getParent()
+                                && area > sameArea) {
+                            sameArea = area;
+                            holderSame = v;
+                        }
+                        if (inside(bar, v) && area > wrapArea) {
+                            wrapArea = area;
+                            holderWrap = v;
                         }
                     }
                 }
@@ -11888,11 +11917,13 @@ final class GlassDockController {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            View holder = holderSame != null ? holderSame : holderWrap;
             if (holder != null) {
                 if (holder != best) {
                     Glass.log("Dock:主容器优先 " + holder.getClass().getSimpleName()
-                            + "（放弃按面积选中的 "
-                            + (best == null ? "无" : best.getClass().getSimpleName()) + "）");
+                            + (holder == holderSame ? "（同父兄弟）" : "（包含底栏）")
+                            + "，放弃按面积选中的 "
+                            + (best == null ? "无" : best.getClass().getSimpleName()));
                 }
                 best = holder;
             }
