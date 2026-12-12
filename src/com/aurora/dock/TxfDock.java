@@ -23,14 +23,17 @@ final class TxfDock {
         try {
             ViewGroup bar = h.bar;
             if (bar.getWidth() <= 0) return;
-            if (!GlassDockController.looksLikePureBar(bar)) return;
+            // 0.1.148：清扫不再受 looksLikePureBar 限制 —— 它只用来决定「要不要让位」。
+            // 之前先 judge 再清扫，判不过就直接 return，清扫一次都没跑（底色当然还在）。
             if (h.barOrigH <= 0) h.barOrigH = Math.max(1, bar.getHeight());
 
             boolean ok = false;
+            if (GlassDockController.looksLikePureBar(bar)) {
             if (GlassDockController.parentIsVerticalLinear(bar)) {
                 ok = GlassDockController.applyNegativeMargin(bar, h);
             }
             if (!ok) ok = GlassDockController.pullContentUnder(bar, h);
+            }
             if (!ok) {
                 View r0 = bar.getRootView();
                 int rootH = r0 == null ? 0 : r0.getHeight();
