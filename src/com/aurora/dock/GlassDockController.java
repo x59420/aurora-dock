@@ -363,6 +363,11 @@ final class GlassDockController {
         long pddReapplyAt;
         /** 0.1.84：同一页最多铺几次。每次铺都是一次 relayout，RN 页就整块重绘一次。 */
         int pddPullTries;
+        /** 0.1.86（照 LiquidTab PddNavigationState）：主内容容器 + 有没有做过让位。 */
+        View pddMainContent;
+        int pddOrigHeight;
+        int pddOrigBottomMargin;
+        boolean pddInsetApplied;
         /** 0.1.72：拼多多「不动布局」这条只打一次日志。 */
         boolean pddNoLayoutLogged;
         /** 番茄短剧页：这一页上的布局改动已经还回去了（0.1.57）。 */
@@ -2469,8 +2474,10 @@ final class GlassDockController {
             // 0.1.49：拼多多领券页冻结 —— 那一页是 RN(Yoga) 渲染，宿主每帧成批重建实例，
             // 我们每轮「刷回就再摘一次」它的某一层，它就要跟着重绘一次 = 一直闪。
             // 这一页干脆一次都不碰（既不扫也不补摘），Dock 显示完全不受影响。
-            boolean pddCouponFrozen = Hosts.PDD.equals(act.getPackageName()) && onCouponPage(h);
-            if (DockPrefs.bottomTransparent(act) && !pddCouponFrozen) {
+            // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
+            // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
+            boolean pddNoSweep = Hosts.PDD.equals(act.getPackageName());
+            if (DockPrefs.bottomTransparent(act) && !pddNoSweep) {
                 SelfMask.reclearBackgrounds();
             }
         }
@@ -3387,6 +3394,15 @@ final class GlassDockController {
         // ② 原生底栏自身：宿主藏了 / 重建了 / 挪走了 —— 跟着它走。
         //    连续 2 轮（≈400ms）确认，单帧量歪不打断。
         if (!barGeometryOk(act, h)) {
+            // 0.1.86（照 LiquidTab `retainNavigationWhenNativeRowHidden`）：
+            // 拼多多的规则是「原生底栏不在原位时，只有首页那一格保留 Dock」。
+            // 多多视频、二级页都落在这条里 —— 不用再猜页面、也不会翻着翻着又冒出来。
+            if (Hosts.PDD.equals(act.getPackageName()) && h.shownSelected != 0) {
+                h.lastWhy = "拼多多：原生底栏不在原位且不在首页（第 " + h.shownSelected + " 格）";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
             if (++h.geoBadStreak < 2) return isVisible(h);
             h.geoBadStreak = 0;
             h.lastWhy = "原生底栏不在原位";
@@ -3763,6 +3779,8 @@ final class GlassDockController {
      */
     private static boolean stripGuardOn(Holder h, String pkg) {
         if (h == null || pkg == null) return false;
+        // 0.1.86：拼多多不再走逐帧薄层守卫（LiquidTab 对这家一把都不扫）。
+        if (Hosts.PDD.equals(pkg)) return false;
         if (!Hosts.stripGuard(pkg)) return false;
         // 0.1.78 曾经在「错过等一年」这一页把逐帧守卫整条停掉，理由是「摘一次宿主重画一次」。
         // 0.1.82 实测推翻了这个理由：录屏拆 127 帧，那一页在守卫**停着**的情况下
@@ -5772,7 +5790,10 @@ final class GlassDockController {
                 // 0.1.52（用户点名拼多多）：底栏内部那条 1~3px 的全宽细线也摘掉。
                 // 以前这一段是「底栏以外一个层都不碰」，可这条线在底栏**里面** ——
                 // 玻璃只盖住胶囊那块，它就横穿整屏露出来，看着就是一条很长的细线。
+                // 0.1.86：拼多多整条清扫停用（照 LiquidTab），只留着「底栏内部那条细线」
+                // 和底栏自己的 mask —— 这两样都只碰底栏自身，不碰页面。
                 if (sw0 > 0) clearBarHairlines(h, sw0, sh0);
+                boolean pddNoSweep = Hosts.PDD.equals(pkgOfView(bar));
                 // 0.1.58（用户第 3 条）：错过等一年 / 聊天 / 个人中心这三个 tab 的底色。
                 // 「一个层都不碰」把这条也一起挡掉了：那层是**叶子**（没有子 View、整宽、
                 // 很薄、自己带一个 ColorDrawable），摘它的背景不会让页面重排 —— 「一直闪」
@@ -5784,7 +5805,7 @@ final class GlassDockController {
                         bandP = new Rect(band);
                         bandP.bottom = bandP.top + Math.max(1, h.barOrigH);
                     }
-                    killBandLeaves((ViewGroup) mr, h, bandP);
+                    if (!pddNoSweep) killBandLeaves((ViewGroup) mr, h, bandP);
                     // 0.1.79（用户：拼多多底色要回到去掉了的那一版）：
                     // 0.1.78 只是把拼多多塞进了 `bandHardClear` 名单，可这一家走的是
                     // `minimalSweep` 这条**提前 return** 的分支 —— `killBandHard` 根本轮不到，
@@ -5796,7 +5817,7 @@ final class GlassDockController {
                     // 两条都不碰子 View、不改布局 —— 闪的根子是改布局和逐帧摘，不是它们；
                     // 领券 / 错过等一年那一页在上面 `couponFrozen` 已经整页返回，这里也碰不到它。
                     // 节流到 5 tick（≈1 秒）一次，RN 页面也不至于被扫得太勤。
-                    if (h.tick % 5 == 0 && sw0 > 0 && sh0 > 0) {
+                    if (!pddNoSweep && h.tick % 5 == 0 && sw0 > 0 && sh0 > 0) {
                         killBandHard(h, bandP, sw0, sh0);
                         clearBottomBandBgs((ViewGroup) mr, h, bandP, sw0, sh0);
                     }
@@ -7676,147 +7697,92 @@ final class GlassDockController {
     }
 
     /**
-     * 拼多多「按页铺一次底」（0.1.56/0.1.57 的做法，0.1.69 用的就是这一条）。
+     * 拼多多这一条的入口（0.1.86 起）。
      *
-     * 内容容器换了实例（真的换页了）才铺一次；同一页第二次一个像素都不动 ——
-     * 改布局会喂 RN 页面重排，所以这里的时间和次数限制不能去掉。
-     * 领券 / 错过等一年那一页整页跳过（couponFrozen）。
+     * 历史：0.1.56~0.1.85 一直靠「铺底」（给内容容器套负 bottomMargin）去底色，
+     * 每次铺都是一次 relayout，而拼多多这几页是 RN 渲染、整块提交 —— 于是
+     * 「铺一次 → 宿主重排 → 整页重绘」，反复铺就反复闪，不铺底色又回来。
      *
-     * 0.1.80：和 0.1.69 逐句对过，差两处，这里补齐。
-     *   1) 0.1.69 在铺底之前先拦「视频那一格」（hidesInVideo + onVideoTabOf → restoreContentPull）。
-     *      0.1.79 把铺底接回来了，可这道拦截只留在 takeOverBandLegacy 里，拼多多走不到 ——
-     *      多多视频那一页照样被套负底边距，画面被拽长（0.1.42 就是为这个加的）。
-     *   2) 0.1.69 的顺序是 restoreLayoutPulls → 再判断要不要铺。restore 那一下会把刚铺的
-     *      边距还原、contentPulled 归 false，而 pddPulledOnce 已经为 true、同页又不算 newPage，
-     *      于是这一页等于「铺一拍就被还回去、再也不补」—— 0.1.69 的底色其实是别的清扫在管。
-     *      这里**不**照抄这一处：铺成就留着（详见 takeOverBand 里的注释），
-     *      只在视频格 / 领券页这两个点名不许动的页面还原。
+     * 0.1.86 照参照实现（LiquidTab 的 PddNavigationState）改成：
+     * 不做任何页面背景清扫、不再铺底，只在「大促 / 聊天」两格改一次内容容器的高度和
+     * 底边距（见 {@link #pddContentInset}），离开那两格立刻还原。
      */
     private static void pddTakeOverBand(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
-        // 0.1.42 / 0.1.69 原样：多多视频是一整屏视频，这一页一个像素都不动。
-        // 铺过的还回去，并且把「这一页已铺」的账清掉 —— 用户从视频格退回首页时
-        // 内容容器常常是同一个实例（pageKey 不变），不清账就永远不再铺，首页底色又回来了。
-        if (Hosts.hidesInVideo(pkgOfView(h.bar)) && onVideoTabOf(pkgOfView(h.bar), h)) {
-            try {
-                if (h.contentPulled) restoreContentPull(h);
-            } catch (Throwable ignored) {
-            }
-            h.pddPulledOnce = false;
-            return;
-        }
-        if (onCouponPage(h)) {
-            navStripPerPage(act, h);
-            return;
-        }
-        View key = pddPageKey(h);
-        long pnow = android.os.SystemClock.uptimeMillis();
-        boolean newPage = key != null && key != h.pddPullKey;
-        if (newPage) {
-            h.pddPullKey = key;
-            h.pddPullFailLogged = false;
-            h.pddPullTries = 0;
-        }
-        // 0.1.81（用户：0.1.80 装上底色还在）：只铺一次是不够的。
+        // 0.1.86：整条改成照 LiquidTab 的 PddNavigationState 做。
         //
-        // 拼多多的内容层每次重排都会把 bottomMargin 写回它自己的值（RN 那一套每帧算布局），
-        // 我们铺完就再也不看 —— 宿主一写回，底栏那一带立刻又是它自己的底色，
-        // 而 pddPulledOnce 已经是 true，这一页再也不会补。0.1.56~0.1.80 的「铺一次」其实
-        // 都是这个下场：铺上那一两帧是好的，之后静悄悄地失效。
+        // 参照实现里拼多多**没有任何清扫**：不摘页面背景、不摘外壳背景、不逐帧动像素。
+        // 它只做三件事：底栏 alpha=0 + 背景/tint/前景摘掉；主内容容器在「大促 / 聊天」
+        // 两格把高度改成 MATCH_PARENT、bottomMargin 归零（离开就还原）；
+        // 背景采样只取主内容。用户说「它一点问题都没有」，我们就别再自作聪明。
         //
-        // reapplyContentPull 只在「当前值 ≠ 该有的值」时才 setLayoutParams，
-        // 宿主没动过就一个字节都不写、不会重排、不会闪 —— 所以每拍补一次是安全的。
-        if (h.contentPulled && pnow - h.pddReapplyAt > 400L) {
-            // 0.1.83：补边距也节流。这一页是 RN 渲染，每帧 setLayoutParams 等于每帧重绘；
-            // 400ms 一次足够把宿主写回的值补上，又不会把页面拖进重绘循环。
-            h.pddReapplyAt = pnow;
-            try {
-                reapplyContentPull(h);
-            } catch (Throwable ignored) {
-            }
-        }
-        // 0.1.84（用户：还是闪）：这一页的内容容器每 2~5 秒被宿主整个换掉一次，
-        // 于是「已铺」被清、再铺、再 relayout —— 每铺一次就是一次整块重绘。
-        // 同一页最多铺 3 次，之后不再动它的布局（要等换页才重新计）。
-        boolean mayPull = !h.contentPulled && h.pddPullTries < 3
-                && (!h.pddPulledOnce || newPage || pnow - h.pddPullAt > 1200L);
-        if (!mayPull && !h.contentPulled && h.pddPullTries >= 3 && !h.pddPullFailLogged) {
-            h.pddPullFailLogged = true;
-            Glass.log("Dock:拼多多这一页已铺满 3 次仍被宿主清掉，停止拉布局（免得一直重绘）");
-        }
-        if (mayPull) {
-            h.pddPulledOnce = true;
-            h.pddPullAt = pnow;
-            h.pddPullTries++;
-            try {
-                if (pullContentUnder(h.bar, h, true)) {
-                    Glass.log("Dock:拼多多这一页铺一次底（换页才会再铺，之后每拍补边距）");
-                } else if (!h.pddPullFailLogged) {
-                    h.pddPullFailLogged = true;
-                    Glass.log("Dock:拼多多这一页铺不成底（底栏外面找不到够大的内容层）");
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        // 0.1.81：10 秒一行状态。没有截图的时候，这三行就能判断是
-        // 「根本没铺」「铺了被宿主改回」「铺成了但色层在内容之上」中的哪一种。
-        if (pnow - h.pddDiagAt > 10000L) {
-            h.pddDiagAt = pnow;
-            Glass.log("Dock:拼多多铺底状态 已铺=" + h.contentPulled
-                    + " 记账层数=" + h.marginSaved.size()
-                    + " 页=" + (key == null ? "读不到" : key.getClass().getSimpleName())
-                    + " 领券冻结=" + h.couponFrozen
-                    + " " + bandPaintState(h));
-        }
+        // 所以我们这边：不再铺底（那是每页一次 relayout，RN 页整块重绘）、不再逐帧补边距。
+        pddContentInset(act, h);
         // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
         // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。
         navStripPerPage(act, h);
     }
 
     /**
-     * 0.1.82 探针：底栏那一带的纯白到底是谁画的。
+     * 拼多多主内容让位（0.1.86，照 LiquidTab `PddNavigationState.suppressNativeChrome`）。
      *
-     * 录屏逐帧量出来的事实是：底栏那一条 127 帧主色恒为 (255,255,255)，
-     * 玻璃背后没有内容像素。可能是①原生底栏自己的背景；②它上一层的壳；
-     * ③窗口根被我们刷成底色（rootSunk）；④玻璃自己那层近乎不透明的着色。
-     * 这四样在两个日志周期里各打一次，就不用再猜。
+     * 参照实现的做法：在 frame（MainFrameContainerView）里找「整宽 + 占七成高的 FrameLayout」，
+     * 只有「大促狂降价(2) / 聊天(3)」这两格把它改成 height=MATCH_PARENT、bottomMargin=0，
+     * 让内容铺到底栏下面；切到别的格立刻还原。一次切换只改一次布局，不逐帧改。
      */
-    private static String bandPaintState(Holder h) {
+    /** 拼多多五格：首页 0 / 多多视频 1 / 大促狂降价 2 / 聊天 3 / 个人中心 4（同 LiquidTab）。 */
+    private static final int PDD_PROMO_INDEX = 2;
+    private static final int PDD_CHAT_INDEX = 3;
+
+    private static void pddContentInset(Activity act, Holder h) {
+        if (h == null || h.bar == null) return;
         try {
-            if (h == null || h.bar == null) return "带=读不到";
-            StringBuilder sb = new StringBuilder();
-            sb.append("bar alpha=").append(String.format(java.util.Locale.ROOT, "%.2f", h.bar.getAlpha()))
-              .append(" barBg=").append(bgName(h.bar));
-            ViewParent pv = h.bar.getParent();
-            if (pv instanceof View) {
-                View p1 = (View) pv;
-                sb.append(" 父=").append(p1.getClass().getSimpleName()).append("/").append(bgName(p1));
-                ViewParent pv2 = p1.getParent();
-                if (pv2 instanceof View) {
-                    View p2 = (View) pv2;
-                    sb.append(" 祖父=").append(p2.getClass().getSimpleName()).append("/").append(bgName(p2));
+            ViewGroup bar = h.bar;
+            ViewParent p = bar.getParent();
+            if (!(p instanceof ViewGroup)) return;
+            ViewGroup frame = (ViewGroup) p;
+            if (!frame.getClass().getName().endsWith(".MainFrameContainerView")) return;
+            View content = h.pddMainContent;
+            if (content == null || !content.isAttachedToWindow() || content.getParent() != frame) {
+                h.pddMainContent = null;
+                h.pddOrigHeight = 0;
+                h.pddInsetApplied = false;
+                for (int i = 0; i < frame.getChildCount(); i++) {
+                    View c = frame.getChildAt(i);
+                    if (c == null || c == bar) continue;
+                    if (!(c instanceof android.widget.FrameLayout)) continue;
+                    if (c.getWidth() < frame.getWidth() * 0.95f) continue;
+                    if (c.getHeight() < frame.getHeight() * 0.70f) continue;
+                    content = c;
+                    h.pddMainContent = c;
+                    break;
                 }
             }
-            sb.append(" rootSunk=").append(h.rootSunk == null ? "未设"
-                    : "#" + Integer.toHexString(h.rootSunk));
-            return sb.toString();
-        } catch (Throwable t) {
-            return "带=读失败";
-        }
-    }
-
-    /** 背景的可读描述：没有 / 纯色值 / 类名。 */
-    private static String bgName(View v) {
-        try {
-            android.graphics.drawable.Drawable d = v.getBackground();
-            if (d == null) return "无";
-            if (d instanceof android.graphics.drawable.ColorDrawable) {
-                android.graphics.drawable.ColorDrawable cd = (android.graphics.drawable.ColorDrawable) d;
-                return "#" + Integer.toHexString(cd.getColor());
+            if (content == null) return;
+            int sel = h.shownSelected;
+            boolean want = sel == PDD_PROMO_INDEX || sel == PDD_CHAT_INDEX;
+            if (want == h.pddInsetApplied) return;
+            ViewGroup.LayoutParams lp = content.getLayoutParams();
+            if (lp == null) return;
+            if (want) {
+                if (h.pddOrigHeight <= 0 && lp.height > 0) h.pddOrigHeight = lp.height;
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    h.pddOrigBottomMargin = ((ViewGroup.MarginLayoutParams) lp).bottomMargin;
+                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = 0;
+                }
+            } else {
+                if (h.pddOrigHeight > 0) lp.height = h.pddOrigHeight;
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = h.pddOrigBottomMargin;
+                }
             }
-            return d.getClass().getSimpleName();
-        } catch (Throwable t) {
-            return "?";
+            content.setLayoutParams(lp);
+            content.requestLayout();
+            frame.requestLayout();
+            h.pddInsetApplied = want;
+            Glass.log("Dock:拼多多内容让位 " + (want ? "开" : "关") + "（第 " + sel + " 格）");
+        } catch (Throwable ignored) {
         }
     }
 
@@ -9638,6 +9604,8 @@ final class GlassDockController {
         if (band.height() <= 0 || sw <= 0 || sh <= 0) return;
         ViewGroup bar = h.bar;
         String pkg = pkgOfView(bar);
+        // 0.1.86：拼多多整条清扫停用（照 LiquidTab：它一点清扫都不做，所以不闪、也不掉色）。
+        if (Hosts.PDD.equals(pkg)) return;
         if (!Hosts.bandHardClear(pkg)) return;
         View root = bar.getRootView();
         if (!(root instanceof ViewGroup)) return;

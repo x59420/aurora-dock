@@ -1529,3 +1529,21 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 修：`suppressPddChrome` 不再摘 frame 及其父层背景，只压底栏自己。
 
 版本 0.1.85 / 85。未真机验证。
+
+## 0.1.86（2026-12-12）
+
+用户点名参照实现 LiquidTab（big-dictator/LiquidTab）的拼多多。读过它的
+`adapters/pdd/PddNavigationState.kt` + `PddAdapter.kt` + `TargetSpec.kt`：
+
+- 它**不做任何页面背景清扫**；只压 PddTabView（alpha/bg/tint/foreground），
+  外壳 MainFrameContainerView 不碰；
+- 主内容只在 index 2（大促狂降价）/ 3（聊天）改成 MATCH_PARENT + bottomMargin 0，切走还原；
+- `retainNavigationWhenNativeRowHidden(selectedIndex) = selectedIndex == HOME_INDEX`；
+- 背景采样只取 mainContent；图标是自己截的原生位图。
+
+我们的问题就是「一直在扫」：三条路径给 RN 节点摘背景 → 整块重绘 → 闪；铺底每次 relayout → 又闪。
+
+改（0.1.86）：拼多多全部清扫关闭；pddTakeOverBand 不再铺底，改 pddContentInset（2/3 格让位一次）；
+显隐加「原生底栏不在原位时只有首页保留」。
+
+版本 0.1.86 / 86。未真机验证。

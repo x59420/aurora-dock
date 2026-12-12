@@ -4,7 +4,7 @@
 
 - 包名 `com.aurora.dock`
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
-- 当前版本：**0.1.85**
+- 当前版本：**0.1.86**
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU 的 `FloatingBottomBar`。
 点格子转发给宿主自己的导航项，模块不接管页面切换，各家的功能一个都不少。
@@ -76,6 +76,34 @@ Dock 没出来：先看 LSPosed 作用域，再去模块设置页「日志」导
 
 Dock 图标全部是模块自带的矢量，不抓宿主截图。一套线框、一套实心，
 未选中跟玻璃内容色，选中和拖动高亮用该应用的品牌色。
+
+## 0.1.86 改了什么
+
+照参照实现（[LiquidTab](https://github.com/big-dictator/LiquidTab) 的
+`adapters/pdd/PddNavigationState.kt`）把拼多多这条线整条重写。
+
+### 参照实现是怎么做的
+
+它**一把都不扫页面**：没有「摘底栏那一带的背景」这种东西，也不逐帧动像素。全部动作只有三样：
+
+1. `PddTabView`：`alpha=0`、`background/backgroundTintList/foreground` 全摘；
+2. 外壳 `MainFrameContainerView` **不碰**；只在里面找「整宽 + 占七成高的 FrameLayout」当主内容，
+   且**只有「大促狂降价(2) / 聊天(3)」两格**把它改成 `height=MATCH_PARENT`、`bottomMargin=0`，
+   切走立刻还原；
+3. 背景采样只取主内容；显隐规则只有一条 —— `retainNavigationWhenNativeRowHidden`
+   只在首页返回 true，所以原生底栏一被藏（多多视频、二级页），Dock 就收。
+
+### 我们之前错在哪
+
+一直在扫。三条清扫路径（逐帧守卫 / 硬扫 / 整宽底色）全在给 RN 节点摘背景，
+摘一次宿主整块重绘一次 —— 这就是闪；而铺底每次都是一次 relayout，同样触发整块重绘。
+
+### 这一版
+
+- 拼多多**所有页面背景清扫全关**：`stripGuard` / `killBandHard` / `clearBottomBandBgs` /
+  `killBandLeaves` / `reclearBackgrounds` 对这家一律跳过，只保留「底栏内部细线」和底栏自己的 mask；
+- 不再铺底，改成 `pddContentInset()`：大促(2) / 聊天(3) 两格让位一次，离开还原（同参照实现）；
+- 显隐加一条：原生底栏不在原位时，**只有首页那一格保留 Dock**（同 `retainNavigationWhenNativeRowHidden`）。
 
 ## 0.1.85 改了什么
 
