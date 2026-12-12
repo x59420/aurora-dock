@@ -4,7 +4,7 @@
 
 - 包名 `com.aurora.dock`
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
-- 当前版本：**0.1.83**
+- 当前版本：**0.1.84**
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU 的 `FloatingBottomBar`。
 点格子转发给宿主自己的导航项，模块不接管页面切换，各家的功能一个都不少。
@@ -76,6 +76,26 @@ Dock 没出来：先看 LSPosed 作用域，再去模块设置页「日志」导
 
 Dock 图标全部是模块自带的矢量，不抓宿主截图。一套线框、一套实心，
 未选中跟玻璃内容色，选中和拖动高亮用该应用的品牌色。
+
+## 0.1.84 改了什么
+
+0.1.83 只挡住了逐帧守卫，21:07 的日志证明**另外两条清扫路径还在摘 RN 节点**：
+
+```
+Dock:底栏底色摘掉 底栏硬扫·容器 YogaLayoutV8 1280x159     ← killBandHard
+Dock:底栏底色摘掉 底部整宽底色 YogaLayoutV8 1280x159      ← clearBottomBandBgs
+```
+
+同时日志里 `Dock:内容铺到底栏下面 … 第 1 层` 每 2~5 秒重来一次 —— 宿主把内容容器整个换掉，
+「已铺」被清、再铺、再 relayout。**每一次 relayout 都是一次整块重绘**，这就是剩下的闪。
+
+这一版：
+
+1. `SelfMask.rnLike()`（yoga / react / hippo）接进 `killBandHard` 与 `clearBottomBandBgs` ——
+   三条清扫路径现在一致：RN 节点一个都不碰。
+2. 同一页最多铺 3 次底。铺满了还宿主被清掉，就停手不再拉布局（等换页再重新计），
+   日志会打 `已铺满 3 次仍被宿主清掉，停止拉布局`。宁可这一页留着白底，
+   也不让它一直被 relayout 拖着闪。
 
 ## 0.1.83 改了什么
 

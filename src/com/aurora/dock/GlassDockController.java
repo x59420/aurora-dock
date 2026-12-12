@@ -361,6 +361,8 @@ final class GlassDockController {
         int pddBackHits;
         /** 0.1.83：铺底「补边距」的节流时间 —— RN 页每帧写布局就是每帧重绘。 */
         long pddReapplyAt;
+        /** 0.1.84：同一页最多铺几次。每次铺都是一次 relayout，RN 页就整块重绘一次。 */
+        int pddPullTries;
         /** 0.1.72：拼多多「不动布局」这条只打一次日志。 */
         boolean pddNoLayoutLogged;
         /** 番茄短剧页：这一页上的布局改动已经还回去了（0.1.57）。 */
@@ -6112,7 +6114,10 @@ final class GlassDockController {
                     // 都不可能是内容区（内容区必有子节点）—— 小红书那条 211 高的底色就是这样。
                     boolean bareStrip = !(v instanceof ViewGroup)
                             || ((ViewGroup) v).getChildCount() == 0;
-                    if (!content || bareStrip) {
+                    // 0.1.84：RN 节点跳过（同上，摘了就是整页重绘）。
+                    if (SelfMask.rnLike(v)) {
+                        // 不动它
+                    } else if (!content || bareStrip) {
                         maskBgOnly(v, h, "底部整宽底色 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
                         cleared++;
@@ -7710,6 +7715,7 @@ final class GlassDockController {
         if (newPage) {
             h.pddPullKey = key;
             h.pddPullFailLogged = false;
+            h.pddPullTries = 0;
         }
         // 0.1.81（用户：0.1.80 装上底色还在）：只铺一次是不够的。
         //
@@ -7729,10 +7735,19 @@ final class GlassDockController {
             } catch (Throwable ignored) {
             }
         }
-        if (!h.contentPulled
-                && (!h.pddPulledOnce || newPage || pnow - h.pddPullAt > 1200L)) {
+        // 0.1.84（用户：还是闪）：这一页的内容容器每 2~5 秒被宿主整个换掉一次，
+        // 于是「已铺」被清、再铺、再 relayout —— 每铺一次就是一次整块重绘。
+        // 同一页最多铺 3 次，之后不再动它的布局（要等换页才重新计）。
+        boolean mayPull = !h.contentPulled && h.pddPullTries < 3
+                && (!h.pddPulledOnce || newPage || pnow - h.pddPullAt > 1200L);
+        if (!mayPull && !h.contentPulled && h.pddPullTries >= 3 && !h.pddPullFailLogged) {
+            h.pddPullFailLogged = true;
+            Glass.log("Dock:拼多多这一页已铺满 3 次仍被宿主清掉，停止拉布局（免得一直重绘）");
+        }
+        if (mayPull) {
             h.pddPulledOnce = true;
             h.pddPullAt = pnow;
+            h.pddPullTries++;
             try {
                 if (pullContentUnder(h.bar, h, true)) {
                     Glass.log("Dock:拼多多这一页铺一次底（换页才会再铺，之后每拍补边距）");
@@ -9644,6 +9659,9 @@ final class GlassDockController {
                 }
                 if (v != bar && inside(v, bar)) continue;   // 底栏子树单独处理
                 if (v != bar && isFooterLike(v)) continue;  // 列表页脚不是底栏容器
+                // 0.1.84：RN 节点一律不碰。日志里这一刀每 600ms 摘一次 YogaLayoutV8，
+                // 宿主下一帧把样式套回来 → 整块重绘 → 用户看到的就是一直在闪。
+                if (SelfMask.rnLike(v)) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (v instanceof android.view.SurfaceView
                         || v instanceof android.view.TextureView) continue;

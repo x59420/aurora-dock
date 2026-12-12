@@ -353,6 +353,17 @@ final class SelfMask {
     }
 
     /** 视频 / 列表 / 滚动 / 输入这类层绝不碰（摘了就是黑屏或内容没了）。 */
+    /** 0.1.84：RN（Yoga / React / Hippo）节点。摘它们的背景会让宿主整块重绘 = 整页闪。 */
+    static boolean rnLike(View v) {
+        if (v == null) return false;
+        try {
+            String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            return cn.contains("yoga") || cn.contains("react") || cn.contains("hippo");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static boolean isProtected(View v) {
         try {
             String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);

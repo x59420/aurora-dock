@@ -1507,3 +1507,15 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
    补边距 400ms 节流（RN 页每帧写布局=每帧重绘）。
 
 版本 0.1.83 / 83。未真机验证。
+
+## 0.1.84（2026-12-12）
+
+用户：「还是闪，而且底色偶尔会去不掉，去掉底色太慢了」。21:07 日志两条证据：
+
+1. `底栏硬扫·容器 YogaLayoutV8` / `底部整宽底色 YogaLayoutV8` 仍在刷 —— 0.1.83 只保护了 stripGuard，
+   killBandHard 与 clearBottomBandBgs 另有各一份实现。
+   修：`SelfMask.rnLike()` 接进这两条路径。
+2. `内容铺到底栏下面 … 第 1 层` 每 2~5 秒重来 —— 宿主换掉内容容器 → 重新铺 → relayout → 整块重绘。
+   修：同一页最多铺 3 次，之后停手等换页。
+
+版本 0.1.84 / 84。未真机验证。
