@@ -241,9 +241,13 @@ final class Hosts {
         // 那就连底栏这一带的强行清扫也不做，只摘底栏自己的背景。
         // 0.1.76（用户第 6 条）：补上中国电信 / 中国联通 —— 这两家和阿里云盘同构，
         // 底栏外面那层「和底栏同框、自己画底色」的兄弟层以前根本没进这条硬扫。
+        // 0.1.78（用户：拼多多底色要回到去掉了的那一版）：把拼多多也放进硬扫。
+        // 它那条底色其实是「和底栏同框、自己画 ColorDrawable」的兄弟层，
+        // 普通清扫会因为挂在列表 / 分页里被跳过 —— 0.1.69 那会儿能去掉正是走了按几何硬扫。
+        // 硬扫只摘背景 drawable、不动子 View、不改布局，所以不会把页面顶重排（闪的根子是改布局）。
         return XHS.equals(pkg) || XIANYU.equals(pkg) || FANQIE.equals(pkg)
                 || ALIYUN.equals(pkg) || KUAISHOU.equals(pkg)
-                || TELECOM.equals(pkg) || UNICOM.equals(pkg);
+                || TELECOM.equals(pkg) || UNICOM.equals(pkg) || PDD.equals(pkg);
     }
 
     /**
@@ -652,8 +656,10 @@ final class Hosts {
      */
     static boolean bandColorFix(String pkg) {
         if (pkg == null) return false;
+        // 0.1.78：拼多多也放行「只装着底栏的包装容器」—— 它那条底色有时不是叶子画的，
+        // 而是 PddTabView 外面那层 1~4 个子 View 的壳。只摘背景，不动 alpha、不动子 View。
         return ALIYUN.equals(pkg) || TELECOM.equals(pkg)
-                || UNICOM.equals(pkg) || FANQIE.equals(pkg);
+                || UNICOM.equals(pkg) || FANQIE.equals(pkg) || PDD.equals(pkg);
     }
 
     /**

@@ -1382,3 +1382,28 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 - versionName 0.1.77 / versionCode 77 / module.prop 同步；签名与 0.1.76 同一把（可覆盖安装）。
 - **未做真机验证**：抖音控件抬升与铺底、闲鱼两页底色、「卖」的实际响应都要装上确认。
   抖音现在有日志可查：`Dock:抖音控制器 清除线=…`（没有这条 = 桥接没被调到）。
+
+## 0.1.78（2026-12-12）
+
+用户两条：①拼多多底色回到去掉的那一版 ②「错过等一年」那一页一直闪。
+
+### 1. 底色
+- `Hosts.bandHardClear` 加入 PDD：按几何认「和底栏同框、整宽、带底色」的层，只摘背景。
+- `Hosts.bandColorFix` 加入 PDD：放行「只装着底栏的包装容器」（≤4 子 View），只摘背景 drawable。
+- 两条都不动子 View / 不改布局，避免喂 RN 页面重排。
+
+### 2. 「错过等一年」一直闪
+真因：冻结只挡了 200ms 轮询那一路（`maskBandLayers` 里的 `couponFrozen`），
+**没挡 `onPreDraw` 里的逐帧守卫**。`SelfMask.stripGuard` 每两帧按几何把底栏那一带
+整宽薄层背景摘一次；这一页是 RN 渲染、每帧重建实例 → 摘一次宿主重绘一次 = 一直闪。
+- 修：`stripGuardOn()` 对「拼多多 + 领券页」直接返回 false，冻结覆盖到逐帧守卫。
+- 冻结判据加固（原来只认文字含「券」，读不到退 `shownSelected == 3`，而那是聊天）：
+  ① 选中格文字含券/领券 ② 五格第 3 格（下标 2）③ 页面出现「错过等一年」文案（1 秒探测一次，600 节点预算）。
+  冻结日志带上判据来源。
+- 领券页也不再走 `pullContentUnder` 铺底（改边距 = 重排 = 闪）。
+
+### 验证
+- 本地 `gradle assembleRelease` 通过（aapt2 走 `tools/aapt2-qemu/aapt2` 的 qemu 包装）。
+- 0.1.78 / versionCode 78，签名同 0.1.77。
+- 未做真机验证：其它页面的底色、领券页是否真的不闪，都要装上确认。日志关键字：
+  `Dock:拼多多领券页已整页退回原生（…；判据=…）`。

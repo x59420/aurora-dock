@@ -261,6 +261,11 @@ final class GlassDockController {
         long lastZeroAt;
         /** 拼多多领券页：已经把我们动过的层全部还原、这一页不再插手（止闪）。 */
         boolean couponFrozen;
+        /** 冻结原因（日志用）：文字 / 下标 / 文案，哪一条命中的。 */
+        String couponWhy;
+        /** 拼多多「错过等一年」文案探测的缓存（1 秒一次）。 */
+        long pddCouponProbeAt;
+        boolean pddCouponProbeHit;
         /** 这家宿主的布局不适合让位（会让底栏飘走）：不再尝试，只做透明。 */
         boolean bleedSkip;
         /** 为了把内容铺到底而改过的 padding / 裁剪（拆的时候原样还回去）。 */
@@ -3613,9 +3618,70 @@ final class GlassDockController {
      */
     private static boolean onCouponPage(Holder h) {
         if (h == null) return false;
+        // ① 选中格文字（「点我领券」）—— 最可靠的一条，拼多多读得到文字时就用它。
         String nm = h.shownName == null ? "" : h.shownName.trim();
-        if (nm.length() > 0) return nm.contains("领券") || nm.contains("券");
-        return h.shownSelected == 3;
+        if (nm.length() > 0 && (nm.contains("领券") || nm.contains("券"))) {
+            h.couponWhy = "选中格文字「" + nm + "」";
+            return true;
+        }
+        // ② 五格底栏里「点我领券」是第 3 格（下标 2）。
+        //    0.1.78：原来兜底写的是 `shownSelected == 3`（那是「聊天」），
+        //    拼多多的选中下标经常读不到（-1），文字也常读空 —— 两条一起失效，
+        //    于是「领券 / 错过等一年」这一页根本没被冻结，逐帧守卫照旧每两帧摘一次底色，
+        //    宿主 RN 每帧重建一次实例 = 一直闪。这里按真实格位兜底。
+        if (nm.length() == 0 && h.shownSelected == 2) {
+            h.couponWhy = "第三格选中（下标 2）";
+            return true;
+        }
+        // ③ 页面里出现「错过等一年」这段专属文案 —— 前两条都读不到时最后一道。
+        if (pddCouponTextOnScreen(h)) {
+            h.couponWhy = "页面文案「错过等一年」";
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * 拼多多「错过等一年 / 领券」那一页的文字兜底探测。
+     *
+     * 只认这一段专属文案（首页那些「领券」小字不能认，认了会把首页也冻住）；
+     * 一秒最多扫一次，预算 600 个节点，只在拼多多、只在这一带没冻结的时候跑。
+     */
+    private static boolean pddCouponTextOnScreen(Holder h) {
+        if (h == null || h.bar == null) return false;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - h.pddCouponProbeAt < 1000L) return h.pddCouponProbeHit;
+        h.pddCouponProbeAt = now;
+        boolean hit = false;
+        View root = h.bar.getRootView();
+        if (root instanceof ViewGroup) {
+            try {
+                ArrayDeque<View> q = new ArrayDeque<View>();
+                q.add((ViewGroup) root);
+                int budget = 600;
+                while (!q.isEmpty() && budget-- > 0) {
+                    View v = q.poll();
+                    if (!(v instanceof ViewGroup)) {
+                        if (v instanceof android.widget.TextView && v.isShown()) {
+                            CharSequence t = ((android.widget.TextView) v).getText();
+                            if (t != null && t.toString().contains("错过等一年")) {
+                                hit = true;
+                                break;
+                            }
+                        }
+                        continue;
+                    }
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0, n = g.getChildCount(); i < n; i++) {
+                        View c = g.getChildAt(i);
+                        if (c != null) q.add(c);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        h.pddCouponProbeHit = hit;
+        return hit;
     }
 
     /**
@@ -3663,7 +3729,14 @@ final class GlassDockController {
      */
     private static boolean stripGuardOn(Holder h, String pkg) {
         if (h == null || pkg == null) return false;
-        return Hosts.stripGuard(pkg);
+        if (!Hosts.stripGuard(pkg)) return false;
+        // 0.1.78（用户：错过等一年那一页一直闪）：冻结只挡了 200ms 那一路清扫，
+        // **逐帧守卫没挡** —— 它在 onPreDraw 里每两帧按几何把底栏那一带的整宽薄层
+        // 背景摘掉一次，而拼多多这一页是 RN 渲染、每帧都在重建实例：
+        // 摘一次 → 宿主重绘一次 → 再摘一次，屏幕上看就是一直闪。
+        // 既然这一页约定「一个字节都不碰」，逐帧守卫也必须一起停。
+        if (Hosts.PDD.equals(pkg) && onCouponPage(h)) return false;
+        return true;
     }
 
     private static boolean onVideoTabOf(String pkg, Holder h) {
@@ -5587,7 +5660,8 @@ final class GlassDockController {
                     h.couponFrozen = true;
                     try {
                         restoreCouponPage(h);
-                        Glass.log("Dock:拼多多领券页已整页退回原生（不再碰它，止闪）");
+                        Glass.log("Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据="
+                                + (h.couponWhy == null ? "未记录" : h.couponWhy) + "）");
                     } catch (Throwable ignored) {
                     }
                 }
@@ -7359,6 +7433,12 @@ final class GlassDockController {
                 // 内容层，我们早就不再管 —— 于是每一页的底栏那一条都露着自己的底色。
                 // 现在按「这一页」记账：内容容器换了实例（真的换页了）才再铺一次，
                 // 同一页第二次一个像素都不动。既不闪，也不漏页。
+                // 0.1.78：领券 / 错过等一年这一页已经整页退回原生，这里也不再铺底 ——
+                // 铺底会改内容边距，RN 页面一改就重排，正是那一下闪。
+                if (onCouponPage(h)) {
+                    navStripPerPage(act, h);
+                    return;
+                }
                 View key = pddPageKey(h);
                 long pnow = android.os.SystemClock.uptimeMillis();
                 boolean newPage = key != null && key != h.pddPullKey;
