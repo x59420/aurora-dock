@@ -5962,7 +5962,12 @@ final class GlassDockController {
             // 照参照实现搬：底栏 → parent → parent.parent → 再上一层，逐层清背景，
             // 同宽兄弟装饰压 alpha。不靠几何猜，所以「底色到底画在哪」不用再猜。
             // 拼多多跳过（用户点名那一页整页不许碰）。
-            if (!Hosts.minimalSweep(pkgOfView(bar))) suppressChromeStructural(h);
+            // 0.1.152（用户：单独加的不要了 + 上一轮比对结论）：腾讯先锋不走这条。
+            // 它是 0.1.73 新增的「底栏父链三层逐层清背景」，0.1.55 没有它；
+            // 这家是自绘底栏，被这么清会触发它重画回来 —— 就是那条色带。
+            if (!Hosts.minimalSweep(pkgOfView(bar)) && !Hosts.TXF.equals(pkgOfView(bar))) {
+                suppressChromeStructural(h);
+            }
 
             // 0.1.47：拼多多这类「动一下就闪」的宿主，只做「底栏自己透明」。
             // 底栏自己的背景摘掉（聊天 / 个人中心那两个 tab 的底色就是它），
