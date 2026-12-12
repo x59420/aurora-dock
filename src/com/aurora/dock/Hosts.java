@@ -595,7 +595,10 @@ final class Hosts {
     /** 虚拟底栏的默认格数（Compose 语义树读不到时用）。 */
     static int tabs(String pkg) {
         if (YT.equals(pkg)) return 5;
-        if (PDD.equals(pkg)) return 4;
+        // 0.1.71：拼多多是五格（首页 / 多多视频 / 点我领券 / 聊天 / 个人中心）。
+        // 以前写 4，读不到真实文字时兜底的标签就整体错位一格 ——
+        // 「点我领券 / 聊天 / 个人中心」三页的底色识别（按文字 / 下标）跟着一起错。
+        if (PDD.equals(pkg)) return 5;
         if (DEWU.equals(pkg)) return 4;
         if (WX.equals(pkg)) return 4;
         if (QQ.equals(pkg)) return 4;
@@ -614,7 +617,7 @@ final class Hosts {
         // 闲鱼 7.29.50（用户截图核对）：闲鱼 / 同城 / 卖闲置 / 消息 / 我的 —— 五格，中间那颗是「卖」。
         if (XIANYU.equals(pkg)) return new String[]{"闲鱼", "同城", "卖闲置", "消息", "我的"};
         if (TAOBAO.equals(pkg)) return new String[]{"首页", "逛逛", "消息", "购物车", "我的"};
-        if (PDD.equals(pkg)) return new String[]{"首页", "推荐", "聊天", "个人中心"};
+        if (PDD.equals(pkg)) return new String[]{"首页", "多多视频", "点我领券", "聊天", "个人中心"};
         if (DEWU.equals(pkg)) return new String[]{"得物", "购买", "社区", "我"};
         // 贴吧 0.1.49（用户点名）：首页 / 进吧 / 小卖部 / 消息 / 我的 —— 五格，中间不是＋。
         if (TIEBA.equals(pkg)) return new String[]{"首页", "进吧", "小卖部", "消息", "我的"};
@@ -648,7 +651,10 @@ final class Hosts {
         if (TAOBAO.equals(pkg)) return 0xFFFF5000;
         if (PDD.equals(pkg)) return 0xFFE02E24;
         if (DEWU.equals(pkg)) return 0xFF00BFA5;
-        if (TIEBA.equals(pkg)) return 0xFF3A7BF7;
+        // 0.1.71：贴吧的强调色改成图标那套紫 #7859FF。
+        // 用户报「贴吧 tab 文字怎么还是蓝色，把蓝色换成同样的紫色」——
+        // 图标实心态本来就是贴吧紫（原色保留），只有文字/线框还在跟宿主原生的蓝。
+        if (TIEBA.equals(pkg)) return 0xFF7859FF;
         if (DOUYIN.equals(pkg)) return 0xFFFE2C55;
         if (KUAISHOU.equals(pkg)) return 0xFFFF4906;
         if (ALIYUN.equals(pkg)) return 0xFF1E6FFF;
@@ -731,7 +737,7 @@ final class Hosts {
         if (XHS.equals(pkg)) return "底部五格";
         if (XIANYU.equals(pkg)) return "底部四格";
         if (TAOBAO.equals(pkg)) return "底部五格";
-        if (PDD.equals(pkg)) return "底部四格";
+        if (PDD.equals(pkg)) return "底部五格";
         if (DEWU.equals(pkg)) return "底部四格";
         if (TIEBA.equals(pkg)) return "底部五格";
         if (DOUYIN.equals(pkg)) return "底部五格";

@@ -1040,3 +1040,95 @@ spotify 根本没按照它的做；不要动其它的。」
 - 本机 java 的 `/etc/java-17-openjdk/security/java.security` 缺失（镜像裁剪），
   已补回标准文件；本地 Gradle 仍连不上依赖源，出包由 CI 做。
 - 未验证：真机。三家的页面规则都是静态改布局，实际效果要看各自真实页面。
+
+## 0.1.71（2026-12-12）
+
+用户 10 条 + 追加 1 条（番茄启动默认页）。只动点名的位置。
+
+### 1. 贴吧 tab 文字蓝 → 紫（第 1 条）
+- `Hosts.accent(TIEBA)`：`0xFF3A7BF7` → `0xFF7859FF`（和图标实心态同一支紫）。
+- `hostAccent`：贴吧**先给品牌色**，不再去读原生那一格里的文字色 ——
+  它原生选中态就是蓝的，先读的话文字永远是蓝的（用户看到「图标紫、文字蓝」两套色）。
+
+### 2. 淘宝首页实心图变紫（第 6 条前半）—— 资源名撞车
+- 0.1.70 给贴吧新增的那套矢量里有 `ic_tb_home_line/fill`，和淘宝原有的同名，
+  **把淘宝首页那颗覆盖成了贴吧紫**（`ic_tb_home_fill.xml` 里是 `#FF7859FF`）。
+- 处理：贴吧那 10 个资源统一改名 `ic_tieba_*`，`NativeAssets.TIEBA` 同步；
+  淘宝的 `ic_tb_home_line/fill` 从 0.1.69 那一版（9cd869f^）原样取回。
+- 淘宝其它四格（video / message / cart / mine）本来就没被动过，仍然原样。
+
+### 3. 淘宝购物车「结算」抬到 Dock 上方（第 6 条后半）
+- 照 LiquidTab `TaobaoPageChrome.adjustCart`：购物车是整屏 Weex 场景，结算栏钉在
+  Weex 视口底边，平移子 View 无效 —— 给 `icart_weex_root_view` 设
+  `paddingBottom = 购物车底边 − (底栏顶 − 4dp)`（上限 45% 视口高），Weex 自己会把
+  原生结算栏摆在玻璃正上方。原内边距记在 `TB_CART_PAD`，切走那一格不动它。
+
+### 4. 闲鱼中间「卖」点一次触发两次（第 7 条）
+- 根因：`isPopupSlot` 里没有闲鱼。中间那颗是弹出型（弹发布页、不切 tab），
+  第 0 轮派完触摸后，240ms 的「没切页 → 直接翻页兜底」照样执行 —— 于是
+  「发布页弹出来 + 底栏顺手翻到第 3 页」= 两次动作。
+- 现在 `isPopupSlot(XIANYU, 2) = true`：点一次就结束，不补点、不翻页。
+
+### 5. 小红书左上角菜单侧边栏（第 3 条）
+- `hostShowsDockSimple` 里给小红书接上 `leftSheetOpen`（本来就是按几何认：
+  贴左边、宽过半屏、高过六成、盖住底栏那一条）。侧边栏一开就收起，关了回去。
+- 只对小红书开，其它宿主显隐一行不动。
+
+### 6. YouTube（第 2 条）
+- **Shorts 不再下沉**：`LiquidTabHosts.youtube()` 里「pane_fragment_container
+  paddingBottom 归零 + Shorts 根下边距往下延」两条整段停用，只保留还原；
+  `restoreYt` 补上 bottomMargin 的还原，热更新时旧值会被还回去。
+- **评论区 / 别人主页不许压在 Dock 下面**：
+  · 新增 `ytSheetOpen()`：资源名带 `engagement_panel` / `bottom_sheet`、或类名带
+    `BottomSheet`，可见、≥85% 屏宽、≥15% 屏高、底边压在屏幕下部 → 判定评论区开着；
+    200ms 一轮、认到粘 1.5 秒（Litho 树大，不每帧扫）。
+  · 频道页 / 别人主页：复用 `contentPageSwapped`（YouTube 走 `pagedPushCounts`，
+    频道页塞在同一个分页容器里也能认出来）。
+  · 两条都放在 `youtubeRetain` **之前**：以前 retain 无条件把「Shorts 根还在」
+    当成「还在主页」，所以评论区、别人主页都压不住。
+
+### 7. 拼多多（第 5 条）
+- **格数**：`Hosts.tabs/ tabLabels` 4 → 5（首页 / 多多视频 / 点我领券 / 聊天 / 个人中心）。
+  以前写 4，读不到文字时兜底标签整体错位一格。
+- **底色（错过等一年 / 聊天 / 个人中心）**：`LiquidTabHosts.pdd()` 改成
+  「下标 + 选中格文字」两条一起认（`PddTabView` 的选中标记常读不到，sel 恒 -1，
+  这一整段以前一次都没跑过）；并且连续两轮同一结论才动布局 ——
+  换页那两帧下标会跳，一改一还原就是「闪」。
+- **闪**：`LiquidTabPort.maintain` 对拼多多停掉 `releaseReserve`（每轮改边距）和
+  `sweepBand`（每 600ms 扫树摘背景）。这两条是唯一还在动它页面的地方；
+  它的页面结构现在只由 `pdd()` 管（和 LiquidTab 那份 pdd 适配做的事一致）。
+
+### 8. 番茄小说（第 8 条 + 追加）
+- **书架 / 我的 底色**：`fanqie()` 原来写死 `selectedIndex == 3`，而五格里 3 是书架、4 是我，
+  且下标经常读不到。现在「下标 3/4 + 选中格文字含 书架/我的」都算。
+- **卡顿**：`fanqie()` 遍历从 400ms → 800ms、节点 900 → 600；
+  `LiquidTabPort.sweepBand` 对它 1.5s → 2.2s、节点 700 → 500。
+- **启动默认页**：新增 `maybeFanqieLanding()` —— 首屏摆稳 1.2 秒后，如果当前还停在
+  「书城」（下标 0）就按一次「书架」那一格，只做一次；用户自己停在别的页一律不抢。
+  按选中格文字找「书架」，读不到按五格兜底 index 3；8 秒还认不出就放弃。
+
+### 9. 抖音（第 9 条）
+- **视频页控件**：新增 `liftVideoControls()`（照 LiquidTab `liftDouyinControl`）：
+  认 `i7` / `ja`（控件根）、`wje` / `xw_` / `cez` / `v5j` / `progress_bar`（进度条），
+  把底边抬到「玻璃上沿 − 3dp」，最多 220dp。只抬**定高**控件（≤40% 屏高），
+  整屏覆盖层不碰（那种一平移整页跟着走）。用 translationY，不触发宿主重排。
+- **显隐**：没再动。LiquidTab 的抖音 `pageAllowsNavigation` 恒为 true ——
+  它的「显隐逻辑」就是「原生底栏在就显示、二级页跟底栏一起走」，
+  这正是我们 0.1.51 起的 `hostShowsDockSimple`。再叠一套页面判据就会回到
+  以前「该收不收 / 乱收」的老路（0.1.54 已经踩过一次）。
+
+### 10. 阿里云盘底色（第 4 条）—— 换了一种做法
+- 前面十版都在「让页面内容盖住系统导航栏那一条」，而那一带宿主**根本不画像素**。
+- 这一版让**玻璃自己盖到物理屏底**：`applyGeometry` 对阿里云盘跳过
+  「屏幕底 − 导航栏」那道收尾（`extendToBottom`），Dock 底边落到 2772。
+  那 85px 从此是玻璃，不再是纯色。只对阿里云盘开，其它宿主位置一个像素不动。
+
+### 11. 没动的
+微信 / QQ 的全部逻辑、玻璃参数（模糊 / 折射 / 圆角 / 透明度）、图标取图链路
+（除淘宝被覆盖的两张资源恢复）、作用域清单（15 个照旧）、其余宿主的显隐判据。
+
+### 验证
+- `aapt2 compile --dir app/res` + `aapt2 link`（生成 R.java）通过。
+- `javac`（android-35 android.jar + libs/api-82.jar）全量通过（SettingsActivity 除外，
+  它引用的 Kotlin `SettingsHost` 不在 javac 范围）。
+- 未验证：真机。控件上抬 / 评论区收起 / 贝壳那一条的实际观感都要装上确认。

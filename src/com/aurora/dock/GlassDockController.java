@@ -521,6 +521,15 @@ final class GlassDockController {
          * 用户看到的就是「翻一下分享界面 Dock 又出现了」。认到之后粘住 2 秒。
          */
         long sheetHoldUntil;
+        /** 番茄启动落地页（0.1.71）：只做一次。 */
+        boolean fanqieLanded;
+        long fanqieSeenAt;
+
+        /** YouTube 评论区 / 底部弹层的粘滞状态（0.1.71）。 */
+        boolean ytSheetHeld;
+        int ytSheetHits;
+        long ytSheetHoldUntil;
+        long ytSheetScanAt;
         /**
          * 整屏视频的粘滞截止时刻（拼多多多多视频）。
          *
@@ -2573,6 +2582,7 @@ final class GlassDockController {
 
         applyGeometry(act, h);
         refreshTabs(act, h);
+        maybeFanqieLanding(act, h);
         pushBackdrop(h);
         // 视频页不采背景：把采样停掉（省电也少一堆黑帧），切回静态页再开。
         if (h.backdrop != null) {
@@ -2774,6 +2784,73 @@ final class GlassDockController {
      *
      * 返回 null 表示「这条不表态」。
      */
+    /**
+     * YouTube 的评论区 / 底部弹层是不是开在最上面（0.1.71）。
+     *
+     * 认法按结构，不认某一个固定类名：
+     *   · 资源名里带 engagement_panel / bottom_sheet（YouTube 的评论区就是 engagement_panel），
+     *     或者类名里带 BottomSheet；
+     *   · 可见、够宽（≥85% 屏宽）、够高（≥15% 屏高）、底边压在屏幕下部。
+     *
+     * 这三条同时成立时，屏幕上最下面那一块就是它 —— Dock 绝不能浮在它上面。
+     */
+    private static boolean ytSheetOpen(View decor, Holder h) {
+        if (!(decor instanceof ViewGroup)) return false;
+        try {
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            // 扫一次不便宜（YouTube 是 Litho，树很大）：200ms 一轮 + 认到之后粘 1.5 秒。
+            long now = SystemClock.uptimeMillis();
+            if (h != null) {
+                if (h.ytSheetHoldUntil > now) return true;
+                if (now - h.ytSheetScanAt < 200L) return h.ytSheetHeld;
+                h.ytSheetScanAt = now;
+            }
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 900;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                if (h != null && v == h.shield) continue;
+                try {
+                    if (h != null && h.layer != null && v == h.layer.view()) continue;
+                } catch (Throwable ignored) {
+                }
+                String idName = "";
+                try {
+                    if (v.getId() != View.NO_ID) {
+                        idName = v.getResources().getResourceEntryName(v.getId());
+                    }
+                } catch (Throwable ignored) {
+                }
+                String cls = v.getClass().getSimpleName();
+                boolean looksSheet = (idName != null
+                        && (idName.contains("engagement_panel") || idName.contains("bottom_sheet")))
+                        || (cls != null && cls.contains("BottomSheet"));
+                if (looksSheet) {
+                    Rect r = rectIn(v, decor);
+                    if (r.width() >= sw * 0.85f && r.height() >= sh * 0.15f
+                            && r.bottom >= sh * 0.90f && r.top > sh * 0.10f) {
+                        if (h != null) {
+                            h.ytSheetHeld = true;
+                            h.ytSheetHoldUntil = now + 1500L;
+                        }
+                        return true;
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (h != null) h.ytSheetHeld = false;
+        return false;
+    }
+
     private static Boolean youtubeRetain(View decor, Holder h) {
         if (decor == null) return null;
         try {
@@ -2861,6 +2938,53 @@ final class GlassDockController {
         }
     }
 
+    /**
+     * 番茄小说：启动后默认停在「书架」那一格（0.1.71，用户第 11 条）。
+     *
+     * 用户的原话：「这两个 tab 界面我打开的时候默认应该是在我画圈的那个页面，
+     * 但是现在打开默认会跳到我截图的这个页面」—— 圈出来的是「书架」，实际停在「书城」。
+     *
+     * 只做一次、只在启动那一下：等首屏摆稳（1.2 秒）后，如果当前选中还是「书城」，
+     * 就按一次「书架」那一格；用户自己停在别的页（比如上次看的我的）一律不抢。
+     * 8 秒还认不出格子就放弃，绝不每轮去点。
+     */
+    private static void maybeFanqieLanding(Activity act, Holder h) {
+        if (h == null || h.bar == null) return;
+        if (!Hosts.FANQIE.equals(act.getPackageName())) return;
+        if (h.fanqieLanded) return;
+        long now = SystemClock.uptimeMillis();
+        if (h.fanqieSeenAt == 0L) {
+            h.fanqieSeenAt = now;
+            return;
+        }
+        if (now - h.fanqieSeenAt < 1200L) return;
+        if (h.tabs.size() < 4) {
+            if (now - h.fanqieSeenAt > 8000L) h.fanqieLanded = true;
+            return;
+        }
+        int cur = selectedIndexOf(h.bar, h.tabs);
+        int want = -1;
+        for (int i = 0; i < h.tabs.size(); i++) {
+            String tx = cleanLabel(textOf(h.tabs.get(i)));
+            if (tx != null && tx.contains("书架")) {
+                want = i;
+                break;
+            }
+        }
+        // 文字读不到时按五格布局兜底：书城 / 短剧 / 赚钱 / 书架 / 我的。
+        if (want < 0 && h.tabs.size() >= 5) want = 3;
+        h.fanqieLanded = true;
+        if (want < 0 || want >= h.tabs.size()) return;
+        // 只有「还在书城」才切：别把用户自己选的页抢回来。
+        if (cur != 0) return;
+        View cell = h.tabs.get(want);
+        if (cell == null) return;
+        h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
+        h.pageSwapHits = 0;
+        tapTabRobust(h, cell, want, 0);
+        Glass.log("Dock:番茄启动默认落到「书架」（第 " + want + " 格）");
+    }
+
     private static boolean hostShowsDockSimple(Activity act, Holder h) {
         if (h == null) return true;
         // ① 另一个 Activity 压在上面
@@ -2876,13 +3000,48 @@ final class GlassDockController {
         //    Home 那一格同理，只要 watch 页没出来就保留。这两条以前我们没有，所以
         //    YouTube 在 Shorts / 下滑时 dock 会忽隐忽现。
         if (Hosts.YT.equals(act.getPackageName())) {
-            Boolean retain = youtubeRetain(decorOf(act), h);
+            // 0.1.71（用户第 2 条）：评论区 / 别人主页要压住 Dock，不能浮在它们上面。
+            //
+            // 以前这两条判据根本没进显隐主路径（只有自愈兜底会用），而 retain 又无条件
+            // 把「Shorts 根还在」当成「还在主页」—— 于是 Shorts 上点开评论、从首页点进
+            // 别人主页，Dock 都还挂在最上层。这里放在 retain 之前：只要评论区开着
+            // （YouTube 的 engagement_panel / 任何 BottomSheet），或者内容区被推上来一整页
+            // （频道页 / 别人主页），就按「收起」处理。
+            View ytDecor = decorOf(act);
+            if (ytSheetOpen(ytDecor, h)) {
+                h.lastWhy = "评论 / 弹层盖住";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
+            if (contentPageSwapped(ytDecor, h, Hosts.YT)) {
+                h.lastWhy = "压上了新的一页";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
+            Boolean retain = youtubeRetain(ytDecor, h);
             if (retain != null && retain) {
                 h.geoBadStreak = 0;
                 h.deepHide = false;
                 h.hardHide = false;
                 h.hardWhy = null;
                 return true;
+            }
+        }
+        // ①.6 小红书：左上角那颗菜单拉出来的侧边栏（「我」这一页尤其明显）。
+        //
+        // 用户第 3 条：「tab 界面点击左上角菜单后的侧边栏，dock 要收起来，或者不能在它上面」。
+        // 侧边栏是一个贴左边、宽过半屏、高过六成、盖住底栏那一带的抽屉 ——
+        // leftSheetOpen 本来就是按这几条几何认的（不认类名），以前只在自愈兜底里用，
+        // 现在接进显隐主路径。只对小红书开，别的宿主一行不动。
+        if (Hosts.XHS.equals(act.getPackageName())) {
+            View xhsDecor = decorOf(act);
+            if (leftSheetOpen(xhsDecor, h)) {
+                h.lastWhy = "左侧侧边栏打开";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
             }
         }
         // ② 原生底栏自身：宿主藏了 / 重建了 / 挪走了 —— 跟着它走。
@@ -10043,6 +10202,14 @@ final class GlassDockController {
             // 贴吧 / 腾讯先锋这类宿主把内容画到了物理屏底（insets = 0），可见区底边就是屏底，
             // 只在可见区上算会把 Dock 压到手势条里。取小之后和别的宿主完全同一个高度。
             int navBottom0 = navigationBarInsetBottom(act);
+            // 0.1.71（用户第 4 条：阿里云盘「底色还是没有去除，再找找别的方法」）：
+            // 以前所有宿主都按「屏幕底 − 系统导航栏」收尾，玻璃底边停在导航栏上沿，
+            // 下面那 85px 就是窗口/系统栏那一块纯色 —— 试过的十条路都在让页面内容去盖它，
+            // 但那一条里宿主根本不画像素。
+            // 这一家换一个思路：**让玻璃自己盖到物理屏底**。Dock 是我们自己的浮层，
+            // 把底边放到底之后那一条就不再是纯色，而是玻璃（背后是模糊的窗口底色）。
+            // 只对阿里云盘开，别的宿主位置一个像素不动。
+            boolean extendToBottom = Hosts.ALIYUN.equals(act.getPackageName());
             if (!h.virtual) {
                 try {
                     Rect visible = new Rect();
@@ -10051,10 +10218,12 @@ final class GlassDockController {
                         decor.getWindowVisibleDisplayFrame(visible);
                         int visibleBottom = visible.bottom - overlayLoc[1];
                         int overlayH = iso.view().getHeight();
-                        int hardBottom = overlayH > 0 && navBottom0 > 0 ? overlayH - navBottom0 : 0;
+                        int hardBottom = overlayH > 0 && !extendToBottom && navBottom0 > 0
+                                ? overlayH - navBottom0 : 0;
                         if (hardBottom > 0 && (visibleBottom <= 0 || visibleBottom > hardBottom)) {
                             visibleBottom = hardBottom;
                         }
+                        if (extendToBottom && overlayH > 0) visibleBottom = overlayH;
                         if (visibleBottom > 0) top = visibleBottom - gapPx - pill;
                     }
                 } catch (Throwable ignored) {
@@ -10063,7 +10232,7 @@ final class GlassDockController {
 
             int navBottom = navigationBarInsetBottom(act);
             int overlayHeight = iso.view().getHeight();
-            if (overlayHeight > 0 && navBottom > 0) {
+            if (overlayHeight > 0 && navBottom > 0 && !extendToBottom) {
                 int limit = overlayHeight - navBottom - pill;
                 if (top > limit) top = limit;
             }
@@ -10740,6 +10909,13 @@ final class GlassDockController {
      */
     private static int hostAccent(Activity act, Holder h) {
         try {
+            // 0.1.71（用户第 1 条）：贴吧的强调色**直接**用品牌紫，不去读原生那一格。
+            // 原因是它的原生选中态就是蓝色（#3A7BF7 那一套），而用户要的是「换成同样的紫色」
+            // —— 图标实心那套是紫的、文字还是蓝的，看着就是两套颜色。
+            if (act != null && Hosts.TIEBA.equals(act.getPackageName())) {
+                int brand = Hosts.accent(Hosts.TIEBA);
+                if (brand != 0) return brand;
+            }
             if (h != null && h.tabs.size() >= 3) {
                 for (int i = 0; i < h.tabs.size(); i++) {
                     View tab = h.tabs.get(i);
@@ -11684,6 +11860,11 @@ final class GlassDockController {
     private static boolean isPopupSlot(String pkg, int index) {
         if (pkg == null) return false;
         if (Hosts.XHS.equals(pkg) || Hosts.YT.equals(pkg) || Hosts.PDD.equals(pkg)) return index == 2;
+        // 0.1.71（用户第 7 条）：闲鱼中间那颗「卖闲置」也是弹出型 —— 它弹的是发布页，
+        // 不切 tab、选中态也不变。以前它不在这一条里，点完那一下之后
+        // 「没切过去 → 补一次 + 240ms 后直接翻页」两条都跑了：用户看到的就是
+        // 「点一次卖，触发两次动作」（发布页弹出来 + 底栏顺手切到第 3 页）。
+        if (Hosts.XIANYU.equals(pkg)) return index == 2;
         return false;
     }
 

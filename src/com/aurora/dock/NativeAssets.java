@@ -74,18 +74,18 @@ final class NativeAssets {
      */
     private static final Set TIEBA = new Set(
             new int[]{
-                    R.drawable.ic_tb_home_line,
-                    R.drawable.ic_tb_bar_line,
-                    R.drawable.ic_tb_shop_line,
-                    R.drawable.ic_tb_msg_line,
-                    R.drawable.ic_tb_me_line,
+                    R.drawable.ic_tieba_home_line,
+                    R.drawable.ic_tieba_bar_line,
+                    R.drawable.ic_tieba_shop_line,
+                    R.drawable.ic_tieba_msg_line,
+                    R.drawable.ic_tieba_me_line,
             },
             new int[]{
-                    R.drawable.ic_tb_home_fill,
-                    R.drawable.ic_tb_bar_fill,
-                    R.drawable.ic_tb_shop_fill,
-                    R.drawable.ic_tb_msg_fill,
-                    R.drawable.ic_tb_me_fill,
+                    R.drawable.ic_tieba_home_fill,
+                    R.drawable.ic_tieba_bar_fill,
+                    R.drawable.ic_tieba_shop_fill,
+                    R.drawable.ic_tieba_msg_fill,
+                    R.drawable.ic_tieba_me_fill,
             });
 
     /** 微信四格（聊天 / 通讯录 / 发现 / 我）—— 官方 SVG，用户明确要求不动。 */

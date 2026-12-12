@@ -86,9 +86,18 @@ final class LiquidTabPort {
             suppressChrome(act, bar);
         } catch (Throwable ignored) {
         }
-        try {
-            releaseReserve(act, bar, origBarH);
-        } catch (Throwable ignored) {
+        // 0.1.71（用户第 5 条：拼多多「错过等一年」还是闪）：
+        // 拼多多的页面是 RN(Yoga) 渲染、每帧成批换实例，**只要有人动它的布局或树它就重排一次**。
+        // LiquidTab 那份 pdd 适配也只做三件事：压底栏本身、压那条分隔线、
+        // 给「聊天 / 领券 / 个人中心」把主内容的下边距还回去。
+        // 所以这一家不再走「回收占位」和「扫底栏带」这两条通用路（它们每 600ms 改一次边距 /
+        // 摘一次背景），页面结构只由 LiquidTabHosts.pdd() 管。
+        boolean pddHost = Hosts.PDD.equals(pkg);
+        if (!pddHost) {
+            try {
+                releaseReserve(act, bar, origBarH);
+            } catch (Throwable ignored) {
+            }
         }
         // 0.1.70：抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube 这五家的**页面结构**按 LiquidTab
         // 各自的适配目录处理（拼多多的聊天/领券页占位、闲鱼的 pager 页根、YouTube 的 Shorts）。
@@ -99,9 +108,11 @@ final class LiquidTabPort {
             } catch (Throwable ignored) {
             }
         }
-        try {
-            sweepBand(act, bar, origBarH);
-        } catch (Throwable ignored) {
+        if (!pddHost) {
+            try {
+                sweepBand(act, bar, origBarH);
+            } catch (Throwable ignored) {
+            }
         }
     }
 
@@ -254,7 +265,7 @@ final class LiquidTabPort {
         boolean novel = Hosts.FANQIE.equals(act.getPackageName());
         // 番茄小说这一类「一屏幕长列表」的宿主，整棵树扫一遍太重（用户报的卡顿）。
         // 底色那一带又是静态的，没必要 600ms 一轮 —— 放到 1.5 秒，并且节点上限砍到 700。
-        long interval = novel ? 1500L : 600L;
+        long interval = novel ? 2200L : 600L;
         Long last = LAST_SWEEP.get(act);
         if (last != null && now - last < interval) return;
         LAST_SWEEP.put(act, now);
@@ -294,7 +305,7 @@ final class LiquidTabPort {
         stack.add(root);
         int visited = 0;
         int cleared = 0;
-        int maxVisited = novel ? 700 : 1500;
+        int maxVisited = novel ? 500 : 1500;
         while (!stack.isEmpty() && visited++ < maxVisited) {
             View v = stack.remove(stack.size() - 1);
             if (v == null || chain.contains(v)) continue;

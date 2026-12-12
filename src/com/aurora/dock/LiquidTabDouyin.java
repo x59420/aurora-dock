@@ -177,6 +177,73 @@ final class LiquidTabDouyin {
         adjustGroupBuyPage(root, rootW, rootH, d, barH);
         adjustCouponPage(act, root, rootW, rootH, d, clearanceTop);
 
+        // ---- ⑦ 视频页上的控件（0.1.71，用户第 9 条）
+        //
+        // 「视频界面上的控件你没有把它的逻辑搬过来」—— LiquidTab 的
+        // DouyinPageController#liftDouyinControl 做的就是这一件事：视频页右侧那一列
+        // （点赞 / 评论 / 分享）和底部进度条，原生位置正好压在玻璃上，
+        // 把它们的底边抬到「玻璃上沿 − 3dp」。
+        //
+        // 这里只处理**固定高度**的控件（高度 ≤ 屏高 40%），整屏覆盖层一律不动 ——
+        // 那种一平移整页都跟着走（LiquidTab 对它们用的是改下边距，风险高，这里不碰）。
+        liftVideoControls(root, rootW, rootH, barH, d);
+    }
+
+    /** 控件原来被我们挪过多少（0 = 没动过），用来判断需不需要再写一次。 */
+    private static final WeakHashMap<View, Integer> DY_LIFT = new WeakHashMap<View, Integer>();
+
+    /**
+     * 把视频页的控件抬到玻璃上沿（0.1.71）。
+     *
+     * 认法照 LiquidTab：底栏控件根 `i7` / `ja`，进度条 `wje` / `xw_` / `cez` / `v5j` /
+     * `progress_bar`。只抬「定高、不是整屏、且真的压到玻璃那一带」的，最多 220dp。
+     * 用 translationY 而不是改边距：不触发宿主重排，滑视频的时候不会跳。
+     */
+    private static void liftVideoControls(ViewGroup root, int rootW, int rootH, int barH, float d) {
+        try {
+            if (rootH <= 0 || barH <= 0) return;
+            int clearanceTop = rootH - barH;
+            int gap = Math.max(1, (int) (3f * d));
+            int maxLift = (int) (220f * d);
+            int maxHeight = (int) (rootH * 0.40f);
+            ArrayList<View> stack = new ArrayList<View>();
+            stack.add(root);
+            int visited = 0;
+            int[] rootLoc = new int[2];
+            root.getLocationInWindow(rootLoc);
+            while (!stack.isEmpty() && visited++ < 2500) {
+                View v = stack.remove(stack.size() - 1);
+                if (v == null) continue;
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+                if (!v.isAttachedToWindow() || !v.isShown()) continue;
+                if (v.getWidth() <= 0 || v.getHeight() <= 0) continue;
+                if (v.getHeight() > maxHeight) continue;
+                String idName = nameOf(v);
+                boolean target = "i7".equals(idName) || "ja".equals(idName)
+                        || "wje".equals(idName) || "xw_".equals(idName)
+                        || "cez".equals(idName) || "v5j".equals(idName)
+                        || "progress_bar".equals(idName);
+                if (!target) continue;
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                int top = loc[1] - rootLoc[1] - Math.round(v.getTranslationY());
+                int bottom = top + v.getHeight();
+                int lift = bottom - (clearanceTop - gap);
+                if (lift < 0) lift = 0;
+                if (lift > maxLift) lift = maxLift;
+                Integer had = DY_LIFT.get(v);
+                int hadLift = had == null ? 0 : had;
+                if (hadLift == lift) continue;
+                // 已经抬过的，先把上一次的量补回来再按原生位置算 ——
+                // top 里已经减掉 translationY，所以这里直接写新值即可。
+                v.setTranslationY(-lift);
+                DY_LIFT.put(v, lift);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     // ------------------------------------------------------------ ①② feed / 页根

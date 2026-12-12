@@ -65,6 +65,9 @@ final class LiquidTabHosts {
         int originalBottomMargin;
         boolean insetRemoved;
         long lastLog;
+        /** 这一页要不要回收底栏占位（连续两轮确认，防换页那两帧来回改布局 = 闪）。 */
+        boolean wantInset;
+        int wantHits;
     }
 
     private static final WeakHashMap<Activity, PddState> PDD = new WeakHashMap<Activity, PddState>();
@@ -137,8 +140,31 @@ final class LiquidTabHosts {
         View content = st.mainContent;
         if (content == null) return;
 
+        // 0.1.71（用户第 5 条）：三页底色（错过等一年 / 聊天 / 个人中心）一直没去掉，
+        // 是因为这里只认「选中格下标 == 2 或 3」。拼多多是五格（首页 / 多多视频 / 点我领券 /
+        // 聊天 / 个人中心），PddTabView 的选中标记常常读不到（sel 恒为 -1），
+        // 于是这一整段一次都没执行过 —— 内容容器就一直留着底栏那一条占位。
+        //
+        // 现在按下标 + 选中格文字两条一起认，并且「连续两轮同一个结论」才动布局：
+        // 换页那一两帧下标会跳，一改一还原就是用户看到的「一直闪」。
         int sel = selectedIndex(bar);
-        boolean removeInset = sel == PDD_CHAT || sel == PDD_PROMOTION;
+        String selText = selectedLabelText(bar);
+        boolean chatLike = sel == PDD_CHAT
+                || (selText != null && (selText.contains("聊天") || selText.contains("消息")));
+        boolean promoLike = sel == PDD_PROMOTION
+                || (selText != null && (selText.contains("领券") || selText.contains("等一年")));
+        boolean profileLike = sel == 4 || (selText != null
+                && (selText.contains("个人中心") || selText.contains("我的") || selText.contains("我的")));
+        boolean want = chatLike || promoLike || profileLike;
+        if (want != st.wantInset) {
+            if (++st.wantHits < 2) {
+                liftPddTopAction(act, bar);
+                return;
+            }
+            st.wantHits = 0;
+            st.wantInset = want;
+        }
+        boolean removeInset = st.wantInset;
         if (removeInset && !st.insetRemoved) {
             try {
                 ViewGroup.LayoutParams lp = content.getLayoutParams();
@@ -512,85 +538,19 @@ final class LiquidTabHosts {
      *  - 再算「页面底边到内容区底边」的差，把 Shorts 根的下边距按这个差往下延（不超过内容区的四分之一），
      *    这样解码层的位置不动，只是底下那截占位被吃掉。
      */
+    /**
+     * YouTube —— 0.1.71（用户第 2 条）：**Shorts 页不再下沉**。
+     *
+     * 0.1.70 照 LiquidTab 的 YouTubeShortsLayout 把 Shorts 根的下边距往下延、
+     * 把 pane_fragment_container 的 paddingBottom 归零，页面向下铺满 ——
+     * 用户看到的就是「Shorts 界面整个往下沉」。现在这两条都不做：
+     * Shorts 页保持原生布局一个像素不动，玻璃就浮在它上面。
+     * （以前延过的先按原值还回去，避免热更新时旧值留在页面上。）
+     */
     private static void youtube(Activity act, ViewGroup bar, int origBarH) {
-        long now = android.os.SystemClock.uptimeMillis();
         YtState st = YT.get(act);
-        if (st == null) {
-            st = new YtState();
-            YT.put(act, st);
-        }
-        if (now - st.lastScan < 200L) return;
-        st.lastScan = now;
-
-        View contentV = act.findViewById(android.R.id.content);
-        if (!(contentV instanceof ViewGroup)) return;
-        ViewGroup content = (ViewGroup) contentV;
-
-        View shorts = st.page;
-        if (shorts == null || !shorts.isAttachedToWindow() || !shorts.isShown()) {
-            shorts = findByNameInAncestors(bar, "reel_watch_fragment_root");
-            if (shorts == null) shorts = findByName(content, "reel_watch_fragment_root", 0);
-            if (shorts == null) {
-                if (st.page != null) restoreYt(st);
-                return;
-            }
-            st.page = (ViewGroup) shorts;
-            try {
-                ViewGroup.LayoutParams lp = shorts.getLayoutParams();
-                st.baseMargin = lp instanceof ViewGroup.MarginLayoutParams
-                        ? ((ViewGroup.MarginLayoutParams) lp).bottomMargin : 0;
-            } catch (Throwable ignored) {
-            }
-            st.extension = 0;
-        }
-
-        // pane_fragment_container：底栏高度记在 paddingBottom 上。
-        ArrayList<View> chain = ancestorsOf(shorts, content);
-        boolean paddingChanged = false;
-        for (int i = 0; i < chain.size(); i++) {
-            View v = chain.get(i);
-            if (v.getPaddingBottom() > 0 && nameOf(v).equals("pane_fragment_container")) {
-                st.paddings.put(v, v.getPaddingBottom());
-                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), 0);
-                paddingChanged = true;
-            }
-        }
-        if (paddingChanged) return;    // 让宿主先按新内边距重排一帧
-
-        View host = shorts;
-        int[] hostLoc = new int[2];
-        int[] contentLoc = new int[2];
-        host.getLocationInWindow(hostLoc);
-        content.getLocationInWindow(contentLoc);
-        int contentBottom = contentLoc[1] + content.getHeight();
-        int naturalBottom = hostLoc[1] + host.getHeight() - st.extension;
-        int deficit = contentBottom - naturalBottom;
-        int maxDeficit = (int) (content.getHeight() * 0.25f);
-        if (deficit < 0) deficit = 0;
-        if (deficit > maxDeficit) deficit = maxDeficit;
-
-        try {
-            ViewGroup.LayoutParams lp = shorts.getLayoutParams();
-            if (lp instanceof ViewGroup.MarginLayoutParams) {
-                ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
-                if (deficit != st.extension || m.bottomMargin != st.baseMargin - deficit) {
-                    st.extension = deficit;
-                    m.bottomMargin = st.baseMargin - deficit;
-                    shorts.setLayoutParams(m);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-
-        // 只放开宿主内容那一侧的裁剪（DecorView / 窗口轮廓不动，避免破坏自由窗口圆角）。
-        for (int i = 0; i < chain.size(); i++) {
-            View v = chain.get(i);
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                if (g.getClipChildren()) g.setClipChildren(false);
-                if (g.getClipToPadding()) g.setClipToPadding(false);
-            }
-        }
+        if (st == null) return;
+        restoreYt(st);
     }
 
     private static void restoreYt(YtState st) {
@@ -602,6 +562,17 @@ final class LiquidTabHosts {
                 }
             }
             st.paddings.clear();
+            View page = st.page;
+            if (page != null) {
+                ViewGroup.LayoutParams lp = page.getLayoutParams();
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
+                    if (m.bottomMargin != st.baseMargin) {
+                        m.bottomMargin = st.baseMargin;
+                        page.setLayoutParams(m);
+                    }
+                }
+            }
         } catch (Throwable ignored) {
         }
         st.page = null;
@@ -614,6 +585,8 @@ final class LiquidTabHosts {
     private static final WeakHashMap<Activity, View> TB_CART = new WeakHashMap<Activity, View>();
     private static final WeakHashMap<Activity, View> TB_FEED = new WeakHashMap<Activity, View>();
     private static final WeakHashMap<Activity, Long> TB_FEED_PROBE = new WeakHashMap<Activity, Long>();
+    /** 购物车 Weex 视口的原始内边距（抬结算栏用）。 */
+    private static final WeakHashMap<View, int[]> TB_CART_PAD = new WeakHashMap<View, int[]>();
 
     /**
      * 淘宝购物车（第 4 格）：`icart_weex_root_view` 里最大的滚动容器本来只占它自己那点高度，
@@ -657,6 +630,43 @@ final class LiquidTabHosts {
         int cartW = cart.getWidth();
         int cartH = cart.getHeight();
         if (cartW <= 0 || cartH <= 0) return;
+
+        // 0.1.71（用户第 6 条后半）：把购物车底部那条「结算」抬到 Dock 上方。
+        //
+        // 照 LiquidTab `TaobaoPageChrome.adjustCart`：购物车是整屏的 Weex 场景，
+        // 结算栏钉在 Weex 视口底边 —— 平移 Android 子 View 对它无效（它自己画）。
+        // 唯一有效的做法是给 Weex 视口本身留出「玻璃 + 安全间距」那么高的下内边距，
+        // Weex 就会把原生结算栏摆在玻璃正上方。原值记下来，切走那一格就还回去。
+        try {
+            int[] barLoc0 = new int[2];
+            bar.getLocationInWindow(barLoc0);
+            int barTop0 = barLoc0[1];
+            float d0 = act.getResources().getDisplayMetrics().density;
+            if (barTop0 > 0) {
+                int[] cl = new int[2];
+                cart.getLocationInWindow(cl);
+                int cartBottom0 = cl[1] + cartH;
+                int[] base = TB_CART_PAD.get(cart);
+                if (base == null) {
+                    base = new int[]{cart.getPaddingLeft(), cart.getPaddingTop(),
+                            cart.getPaddingRight(), cart.getPaddingBottom()};
+                    TB_CART_PAD.put(cart, base);
+                }
+                int want = cartBottom0 - (barTop0 - (int) (4f * d0));
+                int max = (int) (cartH * 0.45f);
+                if (want < base[3]) want = base[3];
+                if (want > max) want = max;
+                if (cart.getPaddingBottom() != want) {
+                    cart.setPadding(base[0], base[1], base[2], want);
+                    cart.requestLayout();
+                }
+                if (cart instanceof ViewGroup) {
+                    ViewGroup cg = (ViewGroup) cart;
+                    if (cg.getClipToPadding()) cg.setClipToPadding(false);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
 
         View feed = TB_FEED.get(act);
         if (feed == null || !feed.isAttachedToWindow() || !feed.isShown()) {
@@ -872,14 +882,23 @@ final class LiquidTabHosts {
             st = new FqState();
             FQ.put(act, st);
         }
-        if (now - st.lastPass < 400L) return;
+        // 0.1.71（用户第 8 条「番茄还是卡顿」）：这一趟要遍历整棵树，400ms 一轮太重。
+        // 页根找到之后本来就很便宜，只有「还没找到」那几轮贵 —— 现在 800ms 一轮，
+        // 节点上限 900 → 600。
+        if (now - st.lastPass < 800L) return;
         st.lastPass = now;
 
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (!(decor instanceof ViewGroup)) return;
         ViewGroup root = (ViewGroup) decor;
 
-        boolean mine = selectedIndex(bar) == 3;
+        // 0.1.71（用户第 8 条）：番茄是五格（书城 / 短剧 / 赚钱 / 书架 / 我的）。
+        // 这里原来写死「下标 == 3」，而 3 是书架、4 才是我 —— 而且它切页时下标经常读不到，
+        // 于是「书架 / 我的两页底色还是没去掉」。现在按下标 + 选中格文字两条认。
+        int sel = selectedIndex(bar);
+        String selText = selectedLabelText(bar);
+        boolean mine = sel == 3 || sel == 4
+                || (selText != null && (selText.contains("书架") || selText.contains("我的")));
         if (!mine) {
             restoreFq(st);
             return;
@@ -901,7 +920,7 @@ final class LiquidTabHosts {
             ArrayList<View> stack = new ArrayList<View>();
             stack.add(root);
             int visited = 0;
-            while (!stack.isEmpty() && visited++ < 900) {
+            while (!stack.isEmpty() && visited++ < 600) {
                 View v = stack.remove(stack.size() - 1);
                 if (v == null || v == root || v == bar) continue;
                 if (v instanceof ViewGroup) {
@@ -1013,6 +1032,59 @@ final class LiquidTabHosts {
         } catch (Throwable ignored) {
         }
         return -1;
+    }
+
+    /**
+     * 底栏里当前选中那一格的文字（读不到就返回 null）。
+     *
+     * 拼多多 / 番茄这类自绘底栏的选中标记经常读不到，但文字几乎总在 ——
+     * 「聊天 / 个人中心 / 领券」这些页签按文字认最稳。
+     */
+    private static String selectedLabelText(View bar) {
+        try {
+            final ArrayList<View> hits = new ArrayList<View>();
+            collectSelected(bar, hits, 0);
+            if (hits.isEmpty()) return null;
+            final ArrayList<int[]> centers = new ArrayList<int[]>();
+            for (int i = 0; i < hits.size(); i++) {
+                View v = hits.get(i);
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                centers.add(new int[]{loc[0] + v.getWidth() / 2, i});
+            }
+            java.util.Collections.sort(centers, new java.util.Comparator<int[]>() {
+                @Override
+                public int compare(int[] a, int[] b) {
+                    return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0);
+                }
+            });
+            String text = textOf(hits.get(centers.get(0)[1]));
+            if (text != null && text.length() > 0) return text;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** 这一格里的文字（优先 TextView，其次 contentDescription）。 */
+    private static String textOf(View v) {
+        if (v == null) return null;
+        try {
+            if (v instanceof android.widget.TextView) {
+                CharSequence cs = ((android.widget.TextView) v).getText();
+                if (cs != null && cs.length() > 0) return cs.toString();
+            }
+            CharSequence cd = v.getContentDescription();
+            if (cd != null && cd.length() > 0) return cd.toString();
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    String t = textOf(g.getChildAt(i));
+                    if (t != null && t.length() > 0) return t;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private static void collectSelected(View v, ArrayList<View> out, int depth) {
