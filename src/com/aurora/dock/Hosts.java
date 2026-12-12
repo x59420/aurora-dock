@@ -444,7 +444,10 @@ final class Hosts {
      * {@link #centerPlusAlways(String)} 单独按几何压掉。
      */
     static boolean noCenterPlusSlot(String pkg) {
-        return TIEBA.equals(pkg);
+        // 0.1.76（用户第 8 条）：抖音也进来 —— 它中间那格是原生发布键，
+        // 我们不再把中间那格当「＋」拆 / 压（那套是我们自己的适配，已经删掉）。
+        // 五格原样画，点击原样转发给它自己。
+        return TIEBA.equals(pkg) || DOUYIN.equals(pkg);
     }
 
     /**
