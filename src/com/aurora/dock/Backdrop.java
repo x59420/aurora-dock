@@ -329,11 +329,19 @@ public final class Backdrop {
         int dw = Math.abs(r.width() - region.width());
         int dh = Math.abs(r.height() - region.height());
         if (!region.isEmpty() && dx < 3 && dy < 3 && dw < 8 && dh < 8) return;
+        // 0.1.92：只差底边、而且差得不多（< 60px）时钉住上一次的值。
+        // 日志里 468 ↔ 429 就是底边在跳（`min(overlayHeight, top+pill+pad)` 两头取到不同值）——
+        // 宽度没变、只有高度差 39px 的这种，一律沿用旧底边，采样区就稳了。
+        if (!region.isEmpty() && dx < 3 && dw < 8 && dh > 0 && dh < 60) return;
         boolean sizeChanged = dw > 0 || dh > 0;
         region.set(r);
+        // 0.1.92（日志：采样区 468 ↔ 429 来回跳 39px）：原来这里一变化就 releaseBitmaps +
+        // uiValid=false，等于把已经采到的那一帧扔掉 —— 玻璃当场变「无帧」，画回退白，
+        // 然后下一次采样又被打断，永远补不回来。
+        // 位图不在这里动：capture() 自己会按新尺寸重建（它本来就有 size 检查）。
+        // 这里只失效一次重采标记，旧帧继续用，直到新帧出来为止。
         if (sizeChanged) {
-            releaseBitmaps();
-            uiValid = false;
+            force = true;
         }
         // 换了页面 / 换了位置：自动上移那套重新判断一次。
         autoShift = 0;

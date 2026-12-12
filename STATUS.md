@@ -1596,3 +1596,12 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：tick 里对原生宿主调 pump()；pump() 在无帧时强制采一次（静态页 drawCount 不变）。
 
 版本 0.1.91 / 91。未真机验证。
+
+## 0.1.92（2026-12-12）
+
+22:02 日志：第一次 `采样=有帧 亮度=39 说明=ok`（1280x468），15 秒后变 `无帧 说明=换区域 1280x429`。
+采样区底边在 468/429 间跳，每次跳都 releaseBitmaps + uiValid=false → 已采的帧被扔掉 → 回退白。
+
+改：setRegion 不再扔位图；只差底边且 <60px 的抖动忽略、钉住旧值。
+
+版本 0.1.92 / 92。未真机验证。
