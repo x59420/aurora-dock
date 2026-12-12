@@ -1724,3 +1724,9 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 拼多多只走 painter（实时画 + 裁剪）+ 每帧让位。
 
 版本 0.1.107 / 107。
+
+## 0.1.108（2026-12-12）
+
+用户：还是获取不到背景。加诊断：painter 调用次数/失败次数进状态行。
+
+版本 0.1.108 / 108。

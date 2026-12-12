@@ -349,6 +349,9 @@ final class GlassDockController {
         boolean pddPullFailLogged;
         /** 0.1.97：拼多多底栏只压一次 alpha，之后不再每帧碰它。 */
         boolean pddBarMaskedOnce;
+        /** 0.1.108：painter 被调用 / 抛异常的次数（判断「画不上背景」到底卡在哪）。 */
+        int pddPaintCalls;
+        int pddPaintFails;
         /**
          * 0.1.100：拼多多「当前多半在哪一格」的投票（0~4）。
          *
@@ -1603,6 +1606,7 @@ final class GlassDockController {
             painter = new Consumer<Canvas>() {
                 @Override
                 public void accept(Canvas canvas) {
+                    h.pddPaintCalls++;
                     try {
                         if (!content.isAttachedToWindow() || !content.isShown()) return;
                         int[] loc = new int[2];
@@ -1624,7 +1628,8 @@ final class GlassDockController {
                         content.draw(canvas);
                         canvas.restoreToCount(save);
                     } catch (Throwable t) {
-                        Glass.warnOnce("dock-painter", "QQ:内容画进玻璃图层失败 " + t);
+                        h.pddPaintFails++;
+                        Glass.warnOnce("dock-painter", "Dock:内容画进玻璃图层失败 " + t);
                     }
                 }
             };
@@ -7838,6 +7843,7 @@ final class GlassDockController {
             Glass.log("Dock:拼多多状态 " + pddInsetState(h) + " " + bandPaintState(h)
                     + " 让位=" + (PDD_INSET_DONE.containsKey(h.pddMainContent) ? "已做过" : "未做")
                     + " 采样=" + (h.backdrop == null ? "无" : h.backdrop.stateNote())
+                    + " 画=" + h.pddPaintCalls + "/失败" + h.pddPaintFails
                     + " 取景上移=" + (h.pddShift ? "开" : "关")
                     + " 票=" + h.pddSelVotes[0] + "/" + h.pddSelVotes[1] + "/" + h.pddSelVotes[2]
                     + "/" + h.pddSelVotes[3] + "/" + h.pddSelVotes[4]);
