@@ -7937,7 +7937,10 @@ final class GlassDockController {
                 }
             }
             if (content == null) return;
-            if (PDD_INSET_DONE.containsKey(content)) return;
+            // 0.1.102（日志：h 2620 → 2395，主内容底 2772 → 2547）：宿主会把自己的高度改回去，
+            // 而 0.1.89 起我们「一个实例只写一次」，所以它一改回去底色就回来。
+            // 闪的根因已查明是「每帧重画整页」（0.1.98 已修），跟写布局无关，
+            // 所以这里改成「每次发现不对就补回来」—— 只在值真的不同时才写，天然幂等。
             ViewGroup.LayoutParams lp = content.getLayoutParams();
             if (lp == null) return;
             boolean changed = false;
