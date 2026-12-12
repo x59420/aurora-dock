@@ -241,8 +241,12 @@ final class LiquidTabPort {
 
     private static void sweepBand(Activity act, ViewGroup bar, int origBarH) {
         long now = SystemClock.uptimeMillis();
+        boolean novel = Hosts.FANQIE.equals(act.getPackageName());
+        // 番茄小说这一类「一屏幕长列表」的宿主，整棵树扫一遍太重（用户报的卡顿）。
+        // 底色那一带又是静态的，没必要 600ms 一轮 —— 放到 1.5 秒，并且节点上限砍到 700。
+        long interval = novel ? 1500L : 600L;
         Long last = LAST_SWEEP.get(act);
-        if (last != null && now - last < 600L) return;
+        if (last != null && now - last < interval) return;
         LAST_SWEEP.put(act, now);
 
         View rootV = bar.getRootView();
@@ -280,7 +284,8 @@ final class LiquidTabPort {
         stack.add(root);
         int visited = 0;
         int cleared = 0;
-        while (!stack.isEmpty() && visited++ < 1500) {
+        int maxVisited = novel ? 700 : 1500;
+        while (!stack.isEmpty() && visited++ < maxVisited) {
             View v = stack.remove(stack.size() - 1);
             if (v == null || chain.contains(v)) continue;
             if (v.getVisibility() != View.VISIBLE) continue;

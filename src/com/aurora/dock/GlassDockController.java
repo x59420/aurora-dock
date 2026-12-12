@@ -2765,6 +2765,102 @@ final class GlassDockController {
      * 该收不收（Dock 盖在页面上、挡住输入框）、不该收乱收（Dock 突然消失）、
      * 收放来回抖（页面一直在闪）。
      */
+
+    /**
+     * YouTube 的「该不该保留 Dock」（照 LiquidTab `YouTubeNavigationState`）：
+     *  · Shorts 页（`reel_watch_fragment_root` 在屏上）→ 保留；
+     *  · Home 那一格（选中第 0 格）且 watch 页不可见 → 保留；
+     *  · 其它情况交给通用判据（watch 页打开时原生底栏本来就藏了，跟着它收）。
+     *
+     * 返回 null 表示「这条不表态」。
+     */
+    private static Boolean youtubeRetain(View decor, Holder h) {
+        if (decor == null) return null;
+        try {
+            View shorts = findViewByEntryName(decor, "reel_watch_fragment_root");
+            if (shorts != null && shorts.isShown() && shorts.getHeight() > 0) return Boolean.TRUE;
+
+            int sel = selectedIndexOf(h != null ? h.bar : null);
+            if (sel != 0) return null;
+            View watch = findViewByEntryName(decor,
+                    "next_gen_watch_layout_no_player_fragment_container");
+            if (watch == null || !watch.isShown()) return Boolean.TRUE;
+            return null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static View decorOf(Activity act) {
+        try {
+            return act.getWindow() == null ? null : act.getWindow().getDecorView();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 按资源 entry 名找视图（YouTube 那几个 id 是稳定的资源名）。 */
+    private static View findViewByEntryName(View root, String entry) {
+        if (!(root instanceof ViewGroup)) return null;
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 2000) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null) continue;
+            if (v.getId() != View.NO_ID) {
+                try {
+                    if (entry.equals(v.getResources().getResourceEntryName(v.getId()))) return v;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+        }
+        return null;
+    }
+
+    /** 原生底栏里当前选中的那一格（按水平中心排序的位次）。 */
+    private static int selectedIndexOf(View bar) {
+        if (bar == null) return -1;
+        try {
+            final ArrayList<View> hits = new ArrayList<View>();
+            collectSelectedViews(bar, hits, 0);
+            if (hits.isEmpty()) return -1;
+            final ArrayList<int[]> centers = new ArrayList<int[]>();
+            for (int i = 0; i < hits.size(); i++) {
+                View v = hits.get(i);
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                centers.add(new int[]{loc[0] + v.getWidth() / 2, i});
+            }
+            java.util.Collections.sort(centers, new java.util.Comparator<int[]>() {
+                @Override
+                public int compare(int[] a, int[] b) {
+                    return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0);
+                }
+            });
+            for (int i = 0; i < centers.size(); i++) {
+                if (centers.get(i)[1] == 0) return i;
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    private static void collectSelectedViews(View v, ArrayList<View> out, int depth) {
+        if (v == null || depth > 4) return;
+        if (v.isSelected() && v.getWidth() > 0) out.add(v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                collectSelectedViews(g.getChildAt(i), out, depth + 1);
+            }
+        }
+    }
+
     private static boolean hostShowsDockSimple(Activity act, Holder h) {
         if (h == null) return true;
         // ① 另一个 Activity 压在上面
@@ -2774,6 +2870,20 @@ final class GlassDockController {
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
             return false;
+        }
+        // ①.5 YouTube：LiquidTab 的 retainNavigationWhenNativeRowHidden。
+        //    Shorts 页它自己会把原生底栏藏起来，但我们仍然把玻璃留着（LiquidTab 就是这么做的）；
+        //    Home 那一格同理，只要 watch 页没出来就保留。这两条以前我们没有，所以
+        //    YouTube 在 Shorts / 下滑时 dock 会忽隐忽现。
+        if (Hosts.YT.equals(act.getPackageName())) {
+            Boolean retain = youtubeRetain(decorOf(act), h);
+            if (retain != null && retain) {
+                h.geoBadStreak = 0;
+                h.deepHide = false;
+                h.hardHide = false;
+                h.hardWhy = null;
+                return true;
+            }
         }
         // ② 原生底栏自身：宿主藏了 / 重建了 / 挪走了 —— 跟着它走。
         //    连续 2 轮（≈400ms）确认，单帧量歪不打断。

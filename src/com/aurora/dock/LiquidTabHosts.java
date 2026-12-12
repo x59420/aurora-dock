@@ -51,6 +51,7 @@ final class LiquidTabHosts {
             else if (Hosts.YT.equals(pkg)) youtube(act, bar, origBarH);
             else if (Hosts.DOUYIN.equals(pkg)) LiquidTabDouyin.apply(act, bar, origBarH);
             else if (Hosts.TAOBAO.equals(pkg)) taobao(act, bar);
+            else if (Hosts.FANQIE.equals(pkg)) fanqie(act, bar);
         } catch (Throwable ignored) {
         }
     }
@@ -333,6 +334,11 @@ final class LiquidTabHosts {
         if (now - st.lastPass < 300L) return;
         st.lastPass = now;
 
+        // 先把整个壳压掉（LiquidTab `XianyuAdapter.suppressNativeBottomChrome`）：
+        // 闲鱼那条底色不是内层画的，是外面的壳（id_indicator / MainNavigateTabIndicator）画的，
+        // 壳上还挂着背景图。只压内层 alpha / 摘内层背景，那一层壳的像素永远还在。
+        suppressXianyuShell(bar);
+
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (!(decor instanceof ViewGroup)) return;
         View shellV = act.findViewById(android.R.id.content);
@@ -440,6 +446,48 @@ final class LiquidTabHosts {
             for (int i = 0; i < g.getChildCount(); i++) {
                 releaseXy(g.getChildAt(i), depth + 1, reserve, shellH, screenBottom, gestureReserve, st);
             }
+        }
+    }
+
+    /**
+     * 闲鱼的壳：从底栏往上找 `id_indicator` 或 `MainNavigateTabIndicator` 那一层，
+     * 整层 alpha 归零（记原值，退出时还原）、elevation / translationZ 归零，
+     * 再把几个具名的导航表面（`home_indicator_root` / `indicator_item_container` /
+     * `indicator_bg` / `indicator_itmes`）的背景和前景摘掉。
+     *
+     * LiquidTab 的原注释：「壳上带背景图、分隔线和发布按钮，只压它的像素，图标和点击全部保留」。
+     */
+    private static void suppressXianyuShell(ViewGroup bar) {
+        try {
+            ViewGroup shell = null;
+            View cur = bar;
+            int guard = 0;
+            while (cur != null && guard++ < 16) {
+                if (cur instanceof ViewGroup) {
+                    String n = nameOf(cur);
+                    String cls = cur.getClass().getName();
+                    if ("id_indicator".equals(n)
+                            || cls.equals("com.taobao.idlefish.maincontainer.MainNavigateTabIndicator")) {
+                        shell = (ViewGroup) cur;
+                        break;
+                    }
+                }
+                ViewParent up = cur.getParent();
+                cur = up instanceof View ? (View) up : null;
+            }
+            if (shell == null) return;
+            if (shell.getAlpha() != 0f) SelfMask.mask(shell);
+            if (shell.getElevation() != 0f) shell.setElevation(0f);
+            if (shell.getTranslationZ() != 0f) shell.setTranslationZ(0f);
+            String[] ids = new String[]{"home_indicator_root", "indicator_item_container",
+                    "indicator_bg", "indicator_itmes"};
+            for (int i = 0; i < ids.length; i++) {
+                View v = findByIdName(shell, ids[i], 0);
+                if (v != null && (v.getBackground() != null || v.getForeground() != null)) {
+                    SelfMask.clearBackground(v);
+                }
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -794,6 +842,147 @@ final class LiquidTabHosts {
             }
         }
         return best;
+    }
+
+    // ------------------------------------------------------------------ ⑥ 番茄小说
+
+    private static final class FqState {
+        View page;
+        int originalHeight;
+        int originalBottomMargin;
+        boolean expanded;
+        long lastPass;
+    }
+
+    private static final WeakHashMap<Activity, FqState> FQ = new WeakHashMap<Activity, FqState>();
+
+    /**
+     * 番茄小说「我的」那一页：底栏高度被它当成页面根的下边距 / 下内边距留着，
+     * 底下那一截就是它自己的底色（用户报的「书城和赚钱去掉了，消息 / 我的没有」）。
+     *
+     * 做法跟闲鱼的 `XianyuPageChrome` 同一个思路：把**页面根**的高度还给屏底，
+     * 底下的内容自己就盖上来了 —— 不清背景、不压 alpha，所以不会出现整页变透明。
+     *
+     * 只处理「我的」这一格（索引 3）；切到别的页签立刻还原。
+     */
+    private static void fanqie(Activity act, ViewGroup bar) {
+        long now = android.os.SystemClock.uptimeMillis();
+        FqState st = FQ.get(act);
+        if (st == null) {
+            st = new FqState();
+            FQ.put(act, st);
+        }
+        if (now - st.lastPass < 400L) return;
+        st.lastPass = now;
+
+        View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        if (!(decor instanceof ViewGroup)) return;
+        ViewGroup root = (ViewGroup) decor;
+
+        boolean mine = selectedIndex(bar) == 3;
+        if (!mine) {
+            restoreFq(st);
+            return;
+        }
+        if (st.page != null && !st.page.isAttachedToWindow()) {
+            st.page = null;
+            st.expanded = false;
+        }
+        if (st.page == null) {
+            float d = act.getResources().getDisplayMetrics().density;
+            int[] barLoc = new int[2];
+            bar.getLocationInWindow(barLoc);
+            int barTop = barLoc[1];
+            if (barTop <= 0) return;
+            int rootW = root.getWidth();
+            int rootH = root.getHeight();
+            View best = null;
+            int bestArea = 0;
+            ArrayList<View> stack = new ArrayList<View>();
+            stack.add(root);
+            int visited = 0;
+            while (!stack.isEmpty() && visited++ < 900) {
+                View v = stack.remove(stack.size() - 1);
+                if (v == null || v == root || v == bar) continue;
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+                if (!v.isShown() || v.getWidth() < rootW * 0.9f) continue;
+                if (v.getHeight() < rootH * 0.4f) continue;
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                int bottom = loc[1] + v.getHeight();
+                // 底边落在「底栏上沿」附近（±24dp / 一个底栏高）才认，避免抓到大卡片。
+                if (bottom < barTop - (int) (24f * d) || bottom > barTop + bar.getHeight()) continue;
+                int area = v.getWidth() * v.getHeight();
+                if (area > bestArea) {
+                    bestArea = area;
+                    best = v;
+                }
+            }
+            if (best == null) return;
+            st.page = best;
+            try {
+                ViewGroup.LayoutParams lp = best.getLayoutParams();
+                if (lp != null && lp.height > 0) st.originalHeight = lp.height;
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    st.originalBottomMargin = ((ViewGroup.MarginLayoutParams) lp).bottomMargin;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        View page = st.page;
+        if (page == null) return;
+        if (!st.expanded) {
+            try {
+                int[] loc = new int[2];
+                page.getLocationInWindow(loc);
+                int desired = root.getHeight() - loc[1];
+                ViewGroup.LayoutParams lp = page.getLayoutParams();
+                if (lp != null && desired > page.getHeight()) {
+                    lp.height = desired;
+                    if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        ((ViewGroup.MarginLayoutParams) lp).bottomMargin = 0;
+                    }
+                    page.setLayoutParams(lp);
+                    page.requestLayout();
+                    st.expanded = true;
+                }
+            } catch (Throwable ignored) {
+            }
+            // 上面几层放开裁剪，多出来的那一段才画得出来。
+            ViewParent up = page.getParent();
+            int hops = 0;
+            while (up instanceof ViewGroup && hops++ < 4) {
+                ViewGroup g = (ViewGroup) up;
+                try {
+                    if (g.getClipChildren()) g.setClipChildren(false);
+                    if (g.getClipToPadding()) g.setClipToPadding(false);
+                } catch (Throwable ignored) {
+                }
+                up = g.getParent();
+            }
+        }
+    }
+
+    private static void restoreFq(FqState st) {
+        if (st == null || !st.expanded || st.page == null) return;
+        try {
+            ViewGroup.LayoutParams lp = st.page.getLayoutParams();
+            if (lp != null) {
+                if (st.originalHeight > 0) lp.height = st.originalHeight;
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = st.originalBottomMargin;
+                }
+                st.page.setLayoutParams(lp);
+                st.page.requestLayout();
+            }
+        } catch (Throwable ignored) {
+        }
+        st.expanded = false;
+        st.page = null;
     }
 
     // ------------------------------------------------------------------ 公共小工具
