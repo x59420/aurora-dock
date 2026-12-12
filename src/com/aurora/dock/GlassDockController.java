@@ -350,6 +350,15 @@ final class GlassDockController {
         /** 0.1.97：拼多多底栏只压一次 alpha，之后不再每帧碰它。 */
         boolean pddBarMaskedOnce;
         /**
+         * 0.1.100：拼多多「当前多半在哪一格」的投票（0~4）。
+         *
+         * `shownSelected` 本身在拼多多上是抖的，但它只用来决定「玻璃要不要取景上移」——
+         * 不改布局、不触发重绘，所以抖一下最多是取景跳一下。用投票把多数结果取出来，
+         * 首页（下面本来就有内容）就不上移，其它格上移。
+         */
+        final int[] pddSelVotes = new int[5];
+        boolean pddShift;
+        /**
          * 0.1.82（用户：点多多视频 Dock 就该消失，翻视频也一直消失，只有返回才回来）：
          * 「多多视频」改成状态机，不再每拍重新判。
          *
@@ -1597,7 +1606,9 @@ final class GlassDockController {
                         // 列表在底栏上沿就结束了，那一块是页面自己的底色，采也只能采到它。
                         // 拼多多改成「取景上移一个底栏高度」：画的是玻璃**上方**那一条真实内容，
                         // 视觉上等于内容延伸到底栏下面。纯取景，不动页面，不会触发重绘。
-                        int shiftUp = Hosts.PDD.equals(act.getPackageName())
+                        // 0.1.100：只在「下面本来没内容」的格子（2/3/4）上移；首页保持原位，
+                        // 否则首页也会变成「采上面那条」，看起来像取不到背景。
+                        int shiftUp = (Hosts.PDD.equals(act.getPackageName()) && h.pddShift)
                                 ? Math.max(1, h.barOrigH > 0 ? h.barOrigH : 200) : 0;
                         canvas.translate(loc[0], loc[1] + shiftUp);
                         content.draw(canvas);
@@ -7779,6 +7790,20 @@ final class GlassDockController {
         // 所以我们这边：不再铺底（那是每页一次 relayout，RN 页整块重绘）、不再逐帧补边距。
         // 0.1.98：让位恢复 —— 底色就是「内容没铺到玻璃后面」。
         pddContentInset(act, h);
+        // 0.1.100：投票算「多半在哪一格」，只用来决定取景要不要上移。
+        try {
+            int sel = h.shownSelected;
+            if (sel >= 0 && sel < h.pddSelVotes.length) h.pddSelVotes[sel]++;
+            if (h.tick % 24 == 0) {
+                for (int i = 0; i < h.pddSelVotes.length; i++) h.pddSelVotes[i] /= 2;
+            }
+            int best = 0;
+            for (int i = 1; i < h.pddSelVotes.length; i++) {
+                if (h.pddSelVotes[i] > h.pddSelVotes[best]) best = i;
+            }
+            h.pddShift = best >= 2;
+        } catch (Throwable ignored) {
+        }
         // 0.1.89：10 秒一行状态（上一版的探针在 0.1.86 改结构时被弄丢了）。
         // 现在能同时看到：底栏自己 / 外壳 / 根窗口的底色，以及玻璃到底采到了什么。
         long pnow = android.os.SystemClock.uptimeMillis();
