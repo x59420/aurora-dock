@@ -67,6 +67,12 @@ final class PddHostPolicy extends HostPolicy {
     }
 
     @Override
+    boolean insetInPreDraw() {
+        // 0.1.130：按用户要求回到 0.1.105 的速度（每帧绘制前确认）。
+        return true;
+    }
+
+    @Override
     boolean insetEveryTick() {
         return true;
     }

@@ -37,6 +37,11 @@ abstract class HostPolicy {
         return false;
     }
 
+    /** 内容让位是否在绘制前（每帧）确认 —— 0.1.105 那种速度。 */
+    boolean insetInPreDraw() {
+        return false;
+    }
+
     /** 内容让位是否每拍确认（宿主会写回的情况下要）。 */
     boolean insetEveryTick() {
         return false;
