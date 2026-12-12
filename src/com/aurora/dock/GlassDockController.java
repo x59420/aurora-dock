@@ -360,6 +360,10 @@ final class GlassDockController {
         int pddNodeBaseX;
         int pddNodeBaseY;
         int pddNodeSel = -1;
+        /** 0.1.133：切页时间 / 是否已录过 / 缓存的模糊效果。 */
+        long pddSelChangedAt;
+        boolean pddNodeRecorded;
+        Object pddEffect;
         int pddNodeW;
         int pddNodeH;
         /** 0.1.121：让位低频确认用 —— 发现没覆盖的起始时间 / 上次写布局时间。 */
@@ -1684,6 +1688,7 @@ final class GlassDockController {
                                 int nh = rv != null ? rv.getHeight() : paintTarget.getHeight();
                                 long at = paintTarget.getDrawingTime();
                                 long nowRec = android.os.SystemClock.uptimeMillis();
+                                long nowRec0 = nowRec;
                                 if (nw > 0 && nh > 0) {
                                     // 0.1.131（照参照实现）：**只录一次**。它的重录条件是
                                     // 「场景签名变了」，默认适配器永不强制每帧重录；录完只重放
@@ -1693,9 +1698,16 @@ final class GlassDockController {
                                     // 现在只在「没有节点 / 尺寸变了 / 画源换了（换页）」时录。
                                     // 0.1.132：换页也要重录 —— 拼多多各 tab 共用同一个内容容器实例，
                                     // 只看实例会一直用首页那份（其它页就没背景）。
+                                    // 0.1.133：① 切页后延迟 200ms 再重录 —— 立刻录正好撞在转场动画里，
+                                    // 那一下就是「微闪」。② 选中格变了只记时间，不马上录。
+                                    if (h.pddNodeSel != h.shownSelected) {
+                                        h.pddNodeRecorded = true;
+                                        h.pddSelChangedAt = nowRec0;
+                                    }
+                                    boolean settled = nowRec0 - h.pddSelChangedAt > 200L;
                                     boolean needRec = node == null || h.pddNodeW != nw || h.pddNodeH != nh
                                             || h.pddPaintingView != paintTarget
-                                            || h.pddNodeSel != h.shownSelected;
+                                            || (!h.pddNodeRecorded && settled);
                                     if (needRec) {
                                         if (node == null) {
                                             node = new android.graphics.RenderNode("aurora-pdd");
@@ -1704,13 +1716,18 @@ final class GlassDockController {
                                         node.setPosition(0, 0, nw, nh);
                                         // 0.1.131（照参照实现）：模糊/折射挂在 GPU 效果上，
                                         // 不再依赖「每帧把页面画一遍」—— 这是它不闪的关键。
+                                        // 0.1.133：effect 只建一次。以前每次重录都新建一个 RenderEffect，
+                                        // 等于每次重编译着色器 —— 那一下就是「微闪」。
                                         if (android.os.Build.VERSION.SDK_INT >= 31) {
                                             try {
-                                                float r = 18f;
-                                                android.graphics.RenderEffect fx =
-                                                        android.graphics.RenderEffect.createBlurEffect(
-                                                                r, r, android.graphics.Shader.TileMode.CLAMP);
-                                                node.setRenderEffect(fx);
+                                                if (h.pddEffect == null) {
+                                                    float r = 18f;
+                                                    h.pddEffect = android.graphics.RenderEffect.createBlurEffect(
+                                                            r, r, android.graphics.Shader.TileMode.CLAMP);
+                                                }
+                                                if (node.getRenderEffect() != h.pddEffect) {
+                                                    node.setRenderEffect((android.graphics.RenderEffect) h.pddEffect);
+                                                }
                                             } catch (Throwable ignored) {
                                             }
                                         }
