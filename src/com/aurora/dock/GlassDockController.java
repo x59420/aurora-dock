@@ -1695,6 +1695,18 @@ final class GlassDockController {
                                             h.pddNode = node;
                                         }
                                         node.setPosition(0, 0, nw, nh);
+                                        // 0.1.131（照参照实现）：模糊/折射挂在 GPU 效果上，
+                                        // 不再依赖「每帧把页面画一遍」—— 这是它不闪的关键。
+                                        if (android.os.Build.VERSION.SDK_INT >= 31) {
+                                            try {
+                                                float r = 18f;
+                                                android.graphics.RenderEffect fx =
+                                                        android.graphics.RenderEffect.createBlurEffect(
+                                                                r, r, android.graphics.Shader.TileMode.CLAMP);
+                                                node.setRenderEffect(fx);
+                                            } catch (Throwable ignored) {
+                                            }
+                                        }
                                         android.graphics.RecordingCanvas rc = node.beginRecording(nw, nh);
                                         rc.translate(loc[0], loc[1] + shiftUp);
                                         paintTarget.draw(rc);
