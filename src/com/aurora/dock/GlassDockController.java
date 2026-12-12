@@ -1187,7 +1187,7 @@ final class GlassDockController {
                                             && stripGuardOn(h, gp)) {
                                         View gr = h.bar.getRootView();
                                         if (gr != null) {
-                                            android.graphics.Rect gb = windowRect(h.bar);
+                                            android.graphics.Rect gb = windowRectOf(h.bar);
                                             int gsw = gr.getWidth();
                                             int gsh = gr.getHeight();
                                             if (gb.height() > 0 && gsw > 0 && gsh > 0) {
@@ -1667,7 +1667,7 @@ final class GlassDockController {
                         if (HostPolicies.of(act.getPackageName()).clipPainter()) {
                             // 0.1.118：按玻璃自己的窗口矩形裁（窗口坐标），不再是 0..画布宽高 ——
                             // 那个在窗口坐标下等于屏幕左上角，会把玻璃区域整块裁掉。
-                            Rect cr = windowRect(h.bar);
+                            Rect cr = windowRectOf(h.bar);
                             if (cr.width() > 0 && cr.height() > 0) {
                                 canvas.clipRect(cr.left, cr.top, cr.right, cr.bottom);
                             }
@@ -4868,7 +4868,7 @@ final class GlassDockController {
     private static boolean barGeometryOk(Activity act, Holder h) {
         ViewGroup bar = h.bar;
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
-        Rect r = decor == null ? windowRect(bar) : rectIn(bar, decor);
+        Rect r = decor == null ? windowRectOf(bar) : rectIn(bar, decor);
         if (h.barCollapsed || h.barZeroed) {
             // 让位 / 高度归零之后底栏高度是 0，「没尺寸」是正常的：按原高度往上还原这一带。
             // 0.1.51：barZeroed 也要认 —— 否则四家（闲鱼 / 小红书 / 番茄 / 阿里云盘）
@@ -5034,7 +5034,7 @@ final class GlassDockController {
         return 0;
     }
 
-    private static Rect windowRect(View v) {
+    static Rect windowRectOf(View v) {
         int[] loc = LOC_A.get();
         try {
             v.getLocationInWindow(loc);
@@ -5840,7 +5840,7 @@ final class GlassDockController {
             int sw = root.getWidth();
             int sh = root.getHeight();
             if (sw <= 0 || sh <= 0) return;
-            Rect band = windowRect(bar);
+            Rect band = windowRectOf(bar);
             if (!bandSane(h, band, sw, sh)) {
                 Rect fixed = repairBand(h, band, sw, sh);
                 if (fixed == null) return;
@@ -5862,7 +5862,7 @@ final class GlassDockController {
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (v instanceof android.view.SurfaceView
                         || v instanceof android.view.TextureView) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 if (r.width() <= 0 || r.height() <= 0) continue;
                 // 和底栏同宽同高的一层：宿主自己那层「底栏底色」（多数时候就是它）。
                 boolean twin = r.width() >= sw * 0.5f
@@ -5906,7 +5906,7 @@ final class GlassDockController {
             // 不再每轮都跑，隔 3 轮（≈1.8 秒）跑一次。要清的那些层是静态的，
             // 宿主刷回来也以秒计；每 600ms 全树扫十遍只会让页面卡（番茄点 tab）。
             final boolean deep = (++h.bandSweeps % 3 == 0);
-            Rect band = windowRect(bar);
+            Rect band = windowRectOf(bar);
             View rootNow = bar.getRootView();
             int rootW = rootNow == null ? 0 : rootNow.getWidth();
             int rootH = rootNow == null ? 0 : rootNow.getHeight();
@@ -6215,7 +6215,7 @@ final class GlassDockController {
             for (int i = 0; i < bar.getChildCount(); i++) {
                 View c = bar.getChildAt(i);
                 if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                Rect r = windowRect(c);
+                Rect r = windowRectOf(c);
                 if (r.width() <= 0 || r.height() <= 0) continue;
                 if (r.centerX() < cx - tol || r.centerX() > cx + tol) continue;
                 if (r.height() > band.height() * 2.2f) continue;
@@ -6301,7 +6301,7 @@ final class GlassDockController {
                     || v instanceof android.view.TextureView) continue;
             try {
                 if (v.getVisibility() != View.VISIBLE) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 boolean wide = r.width() >= sw * 0.85f;
                 // 0.1.37：以前要求「底边 >= 屏高 90%」。阿里云盘的底栏没贴到屏底
                 // （日志里底栏 Rect(0,2524-1280,2687)，屏 2772），它底栏外面那层
@@ -6381,7 +6381,7 @@ final class GlassDockController {
                 if (v == null) continue;
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v == h.shield) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 boolean hair = r.width() >= minW && r.height() > 0 && r.height() <= maxH;
                 boolean painted = v.getBackground() != null || v.getForeground() != null;
                 if (hair && painted && !SelfMask.backgroundCleared(v)) {
@@ -6428,7 +6428,7 @@ final class GlassDockController {
             if (looksLikeContentWidget(v) || scrollable(v)) continue;
             if (SelfMask.backgroundCleared(v) || SelfMask.masked(v)) continue;
             if (SelfMask.effectiveAlpha(v) <= 0.02f) continue;
-            Rect r = windowRect(v);
+            Rect r = windowRectOf(v);
             boolean hit = r.width() >= sw * 0.9f && r.height() > 0 && r.height() <= maxH
                     && r.top >= scanTop - dp(v, 6) && r.top < sh;
             if (hit && (v.getBackground() != null || v.getForeground() != null)) {
@@ -6436,7 +6436,7 @@ final class GlassDockController {
                         + " " + r.width() + "x" + r.height());
             }
             if (v instanceof ViewGroup) {
-                Rect vr = windowRect(v);
+                Rect vr = windowRectOf(v);
                 if (vr.height() > 0 && vr.bottom <= scanTop) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -6461,7 +6461,7 @@ final class GlassDockController {
         // 放宽到 12 层，保证整屏根容器一定在扫描范围里。
         for (int depth = 0; depth < 12 && cur != null; depth++) {
             try {
-                Rect r = windowRect(cur);
+                Rect r = windowRectOf(cur);
                 boolean wide = r.width() >= sw * 0.6f;
                 boolean low = r.bottom >= sh * 0.75f;
                 boolean flat = r.height() > 0 && r.height() <= maxH;
@@ -6674,7 +6674,7 @@ final class GlassDockController {
                 View v = q.poll();
                 if (v == null) continue;
                 if (v != root && v.getVisibility() != View.VISIBLE) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 boolean hit = r.width() > 0 && r.height() > 0
                         && r.width() >= sw * 0.6f
                         && r.bottom > band.top - dp(v, 8)
@@ -6703,7 +6703,7 @@ final class GlassDockController {
         }
     }
 
-    private static void clearBandBgsUnder(ViewGroup root, ViewGroup bar, Holder h,
+    static void clearBandBgsUnder(ViewGroup root, ViewGroup bar, Holder h,
                                           Rect band, int sw, int sh) {
         if (root == null || bar == null || band == null) return;
         if (band.height() <= 0 || band.width() < sw * 0.5f) return;
@@ -6733,17 +6733,17 @@ final class GlassDockController {
                 // 「底色永远去不掉」。这三家只按几何（整宽 + 贴着底栏 + 不太高）放行，
                 // 而且只摘背景 drawable。
                 if (!force) continue;
-                Rect fr = windowRect(v);
+                Rect fr = windowRectOf(v);
                 if (fr.height() <= 0 || fr.height() > maxH) continue;
             }
             if (looksLikeContentWidget(v)) {
                 if (!force) continue;
-                Rect cr0 = windowRect(v);
+                Rect cr0 = windowRectOf(v);
                 if (cr0.height() <= 0 || cr0.height() > maxH) continue;
             }
             if (SelfMask.backgroundCleared(v)) continue;
             if (SelfMask.effectiveAlpha(v) <= 0.01f) continue;
-            Rect r = windowRect(v);
+            Rect r = windowRectOf(v);
             if (v.getBackground() == null && v.getForeground() == null) {
                 // 没有 background / foreground，却是自己 onDraw 里填了一条纯色（小红书「我」
                 // 页底部那条、导航栏那条最常见）：以前这里直接 continue，所以怎么扫都扫不掉。
@@ -6786,7 +6786,7 @@ final class GlassDockController {
                 cleared++;
             }
             if (v instanceof ViewGroup) {
-                Rect vr = windowRect(v);
+                Rect vr = windowRectOf(v);
                 if (vr.height() > 0 && vr.bottom < band.top - dp(v, 12)) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -6870,8 +6870,8 @@ final class GlassDockController {
                         if (h.layer != null && parent == h.layer.view()) break;
                     } catch (Throwable ignored) {
                     }
-                    Rect ar = windowRect(action);
-                    Rect pr = windowRect(parent);
+                    Rect ar = windowRectOf(action);
+                    Rect pr = windowRectOf(parent);
                     if (pr.width() <= 0 || pr.height() <= 0) break;
                     int maxW = Math.min((int) (sw * 0.5f),
                             (int) (Math.max(ar.width(), dp(parent, 56f)) * 2.8f));
@@ -6939,7 +6939,7 @@ final class GlassDockController {
             if (scrollable(v) || looksLikeContentWidget(v)) continue;
             if (v instanceof android.widget.TextView || v instanceof android.widget.EditText) continue;
             if (hasVideoSurface(v, 1)) continue;
-            Rect r = windowRect(v);
+            Rect r = windowRectOf(v);
             boolean squarish = r.width() >= minSide && r.height() >= minSide
                     && r.width() <= maxSide && r.height() <= maxSide
                     && Math.abs(r.width() - r.height()) <= Math.max(r.width(), r.height()) * 0.55f;
@@ -6962,8 +6962,8 @@ final class GlassDockController {
                         if (h.layer != null && pv == h.layer.view()) break;
                     } catch (Throwable ignored) {
                     }
-                    Rect pr2 = windowRect(pv);
-                    Rect cr = windowRect(cur);
+                    Rect pr2 = windowRectOf(pv);
+                    Rect cr = windowRectOf(cur);
                     if (pr2.width() <= 0 || pr2.height() <= 0) break;
                     if (pr2.width() > cr.width() * 1.9f || pr2.height() > cr.height() * 1.9f) break;
                     if (Math.abs(pr2.centerX() - cx) > tolX) break;
@@ -6980,7 +6980,7 @@ final class GlassDockController {
                 }
             }
             if (v instanceof ViewGroup) {
-                Rect vr = windowRect(v);
+                Rect vr = windowRectOf(v);
                 if (vr.height() > 0 && vr.bottom < top) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -7021,7 +7021,7 @@ final class GlassDockController {
                     if (h.layer != null && v == h.layer.view()) continue;
                 } catch (Throwable ignored) {
                 }
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 boolean near = r.width() > 0 && r.height() > 0
                         && Math.abs(r.centerX() - cx) <= tolX
                         && r.top >= top && r.bottom <= bottom;
@@ -7086,7 +7086,7 @@ final class GlassDockController {
                     }
                     if (!skipSubtree && v.getVisibility() == View.VISIBLE
                             && (pressable || inlinePlusHost)) {
-                        Rect r = windowRect(v);
+                        Rect r = windowRectOf(v);
                         // 贴吧/闲鱼那颗「＋」常常是个凸出来的圆：允许高出底栏一整个按钮，
                         // 也允许比底栏里那些格子宽一点。
                         if (r.width() > 0 && r.height() > 0
@@ -7114,7 +7114,7 @@ final class GlassDockController {
                 }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
-                    Rect vr = windowRect(v);
+                    Rect vr = windowRectOf(v);
                     if (vr.height() > 0 && vr.bottom < lowLimit) continue;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
@@ -7191,7 +7191,7 @@ final class GlassDockController {
         if (v.getVisibility() != View.VISIBLE) return;
         if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) return;
         if (SelfMask.effectiveAlpha(v) <= 0.02f) return;
-        Rect r = windowRect(v);
+        Rect r = windowRectOf(v);
         if (r.width() <= 0 || r.height() <= 0) return;
         if (!Rect.intersects(r, band)) return;
 
@@ -7282,7 +7282,7 @@ final class GlassDockController {
             if (v.getVisibility() != View.VISIBLE) continue;
             if (v instanceof android.view.SurfaceView
                     || v instanceof android.view.TextureView) continue;
-            Rect r = windowRect(v);
+            Rect r = windowRectOf(v);
             if (r.width() <= 0 || r.height() <= 0) continue;
             boolean strip = r.width() >= sw * 0.92f
                     && r.height() <= maxH
@@ -7302,7 +7302,7 @@ final class GlassDockController {
             }
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
-                Rect vr = windowRect(v);
+                Rect vr = windowRectOf(v);
                 // 整棵子树都在这条带上面 → 不用往下看了（QQ 首页上千个节点，全扫会掉帧）。
                 if (vr.height() > 0 && vr.bottom < sh - maxH - dp(v, 8)) continue;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -7352,7 +7352,7 @@ final class GlassDockController {
                     && v.getVisibility() == View.VISIBLE
                     && !looksLikeContentWidget(v)
                     && SelfMask.effectiveAlpha(v) > 0.01f) {
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 boolean band = r.width() >= sw * 0.9f && r.height() > 0
                         && r.height() <= navH * 3.2f
                         && r.bottom >= sh - dp(v, 3);
@@ -7374,7 +7374,7 @@ final class GlassDockController {
                 }
             }
             if (v instanceof ViewGroup) {
-                Rect vr = windowRect(v);
+                Rect vr = windowRectOf(v);
                 if (vr.height() > 0 && !Rect.intersects(vr, strip)) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -7431,7 +7431,7 @@ final class GlassDockController {
             if (looksLikeContentWidget(v)) continue;
             if (SelfMask.masked(v) || SelfMask.backgroundCleared(v)) continue;
             if (SelfMask.effectiveAlpha(v) <= 0.01f) continue;
-            Rect r = windowRect(v);
+            Rect r = windowRectOf(v);
             boolean hit = r.width() >= sw * 0.9f && r.height() > 0 && r.height() <= maxH
                     && r.bottom >= sh - dp(v, 4) && r.top >= sh - maxH - dp(v, 16);
             if (hit) {
@@ -7448,7 +7448,7 @@ final class GlassDockController {
                 }
             }
             if (v instanceof ViewGroup) {
-                Rect vr = windowRect(v);
+                Rect vr = windowRectOf(v);
                 if (vr.height() > 0 && vr.bottom < sh - maxH - dp(v, 16)) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -7488,13 +7488,13 @@ final class GlassDockController {
             if (scrollable(v) || insideScrolling(v)) continue;
             if (SelfMask.masked(v) || SelfMask.backgroundCleared(v)) continue;
             if (SelfMask.effectiveAlpha(v) <= 0.01f) continue;
-            Rect r = windowRect(v);
+            Rect r = windowRectOf(v);
             boolean thin = r.height() > 0 && r.height() <= maxThin
                     && r.width() >= sw * 0.6f
                     && r.bottom >= top && r.top <= sh;
             if (!thin) {
                 if (v instanceof ViewGroup) {
-                    Rect vr = windowRect(v);
+                    Rect vr = windowRectOf(v);
                     if (vr.height() > 0 && vr.bottom < top) continue;
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -7544,7 +7544,7 @@ final class GlassDockController {
             if (scrollable(v) || insideScrolling(v)) continue;
             if (SelfMask.masked(v) || SelfMask.backgroundCleared(v)) continue;
             if (SelfMask.effectiveAlpha(v) <= 0.01f) continue;
-            Rect r = windowRect(v);
+            Rect r = windowRectOf(v);
             boolean bandTop = r.top >= band.top - dp(v, 8) && r.top <= band.top + band.height() / 2;
             boolean hit = r.width() >= sw * 0.85f && r.height() > 0 && r.height() <= maxH
                     && bandTop && r.bottom >= band.top;
@@ -7560,7 +7560,7 @@ final class GlassDockController {
                 }
             }
             if (v instanceof ViewGroup) {
-                Rect vr = windowRect(v);
+                Rect vr = windowRectOf(v);
                 if (vr.height() > 0 && vr.bottom < band.top - maxH) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -7594,7 +7594,7 @@ final class GlassDockController {
             if (hint && v.getVisibility() == View.VISIBLE && h != null
                     && !inside(v, h.bar) && !SelfMask.masked(v)
                     && SelfMask.effectiveAlpha(v) > 0.01f) {
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 boolean hit = r.width() >= sw * 0.6f && r.height() > 0
                         && r.height() <= Math.max(band.height() * 4, dp(v, 220))
                         && r.top <= band.bottom && r.bottom >= band.top
@@ -8058,7 +8058,7 @@ final class GlassDockController {
             if (h == null || h.bar == null) return;
             View root = h.bar.getRootView();
             if (!(root instanceof ViewGroup)) return;
-            Rect band = windowRect(h.bar);
+            Rect band = windowRectOf(h.bar);
             int sw = ((ViewGroup) root).getWidth();
             int sh = ((ViewGroup) root).getHeight();
             if (band.height() <= 0 || sw <= 0 || sh <= 0) return;
@@ -8135,7 +8135,7 @@ final class GlassDockController {
                     if (c == null || c == cur || inside(c, bar) || inside(bar, c)) continue;
                     if (c.getVisibility() != View.VISIBLE) continue;
                     if (c.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("overlay")) continue;
-                    Rect r0 = windowRect(c);
+                    Rect r0 = windowRectOf(c);
                     if (r0.width() < sw * 0.6f || r0.height() < sh * 0.3f) continue;
                     if (hasScrollableIn(c, 8)) {
                         scrollSibling = true;
@@ -8147,7 +8147,7 @@ final class GlassDockController {
                     if (c == null || c == cur || inside(c, bar) || inside(bar, c)) continue;
                     if (c.getVisibility() != View.VISIBLE) continue;
                     if (c.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("overlay")) continue;
-                    Rect r = windowRect(c);
+                    Rect r = windowRectOf(c);
                     if (r.width() < sw * 0.6f || r.height() < sh * 0.3f) continue;
                     if (scrollSibling && !hasScrollableIn(c, 8)) continue;
                     // 快手「精选」整页发黑就是这条：那一块的兄弟正好是播放器容器，
@@ -8258,7 +8258,7 @@ final class GlassDockController {
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (hasVideoSurface(v, 2)) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 if (r.width() < sw * 0.7f || r.height() > sh * 1.1f) continue;
                 int area = r.width() * r.height();
                 if (area < sw * sh * 0.4f) continue;
@@ -8350,7 +8350,7 @@ final class GlassDockController {
             ViewGroup root = (ViewGroup) rootV;
             int rootH = root.getHeight();
             if (rootH <= 0) return;
-            Rect br = windowRect(h.bar);
+            Rect br = windowRectOf(h.bar);
             if (br.height() <= 0 && h.barZeroBottom != Integer.MIN_VALUE && h.barOrigH > 0) {
                 br = new Rect(br.left, h.barZeroBottom - h.barOrigH, br.right, h.barZeroBottom);
             }
@@ -8382,7 +8382,7 @@ final class GlassDockController {
                 }
                 if (inside(v, h.bar)) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 boolean inStrip = r.width() >= root.getWidth() * 0.9f
                         && r.height() > 0
                         && r.top >= bandTop && r.bottom <= rootH + dp(v, 2f);
@@ -8450,7 +8450,7 @@ final class GlassDockController {
         // 0.1.57：抖音 / 拼多多也要能补这一条（它们只是「不许动页面结构」，
         // 这一条本来就只动一小截边距，所以放行；整条让位那几手它们仍然一律不跑）。
         try {
-            Rect br = windowRect(bar);
+            Rect br = windowRectOf(bar);
             if (br.height() <= 0 && h.barZeroBottom != Integer.MIN_VALUE && h.barOrigH > 0) {
                 // 0.1.56：这一家的底栏已经被我们归零了（阿里云盘 / 闲鱼 / 番茄），
                 // 实时量出来是 0 高 —— 用归零前记下的底边还原出它原来的矩形。
@@ -8479,7 +8479,7 @@ final class GlassDockController {
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (hasVideoSurface(v, 2)) continue;
                 if (!(v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 if (r.width() < sw * 0.6f) continue;
                 if (r.height() < sh * 0.25f) continue;
                 if (r.bottom < br.top) continue;      // 已经停在底栏上面的不算
@@ -8943,10 +8943,10 @@ final class GlassDockController {
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (v.getLayoutParams() == null) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 if (r.width() < sw * 0.8f || r.height() <= 0) {
                     if (v instanceof ViewGroup) {
-                        Rect vr = windowRect(v);
+                        Rect vr = windowRectOf(v);
                         if (!(vr.height() > 0 && vr.bottom <= r.top)) {
                             ViewGroup g = (ViewGroup) v;
                             for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -9052,7 +9052,7 @@ final class GlassDockController {
                 Integer d = qd.poll();
                 if (c == null || d == null) continue;
                 if (c != v) {
-                    Rect r = windowRect(c);
+                    Rect r = windowRectOf(c);
                     if (r.height() > 0 && r.top >= 0 && r.top < sh * 0.30f) {
                         out.add(c);
                         if (out.size() >= 14) return out;
@@ -9077,7 +9077,7 @@ final class GlassDockController {
         int[] out = new int[anchors.size()];
         for (int i = 0; i < anchors.size(); i++) {
             try {
-                out[i] = windowRect(anchors.get(i)).top;
+                out[i] = windowRectOf(anchors.get(i)).top;
             } catch (Throwable t) {
                 out[i] = Integer.MIN_VALUE;
             }
@@ -9105,7 +9105,7 @@ final class GlassDockController {
                 View a = anchors.get(i);
                 if (a == null || !a.isAttachedToWindow()) continue;
                 if (top0[i] == Integer.MIN_VALUE) continue;
-                if (Math.abs(windowRect(a).top - top0[i]) > tol) movedCount++;
+                if (Math.abs(windowRectOf(a).top - top0[i]) > tol) movedCount++;
             }
             boolean moved = anchors.size() > 1 ? movedCount >= 2 : movedCount >= 1;
             if (!moved) return;
@@ -9357,7 +9357,7 @@ final class GlassDockController {
                 if (!(p instanceof ViewGroup)) return;
                 ViewGroup par = (ViewGroup) p;
                 if (par == root) return;                 // 窗口根永远不碰
-                Rect r = windowRect(par);
+                Rect r = windowRectOf(par);
                 boolean wrap = r.width() >= sw * 0.9f && r.height() > 0
                         && Math.abs(r.height() - bh) <= tol;
                 int others = 0;
@@ -9496,7 +9496,7 @@ final class GlassDockController {
                 if (v == h.shield) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (scrollable(v)) {
-                    Rect r = windowRect(v);
+                    Rect r = windowRectOf(v);
                     boolean reachesBottom = r.height() > 0 && r.bottom >= bandTop - dp(v, 24);
                     boolean wide = r.width() >= sw * 0.7f;
                     if (reachesBottom && wide) {
@@ -9617,7 +9617,7 @@ final class GlassDockController {
                 if (v instanceof android.view.SurfaceView
                         || v instanceof android.view.TextureView) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 boolean inside = r.width() > 0 && r.height() > 0
                         && r.top >= band.top - dp(v, 3)
                         && r.bottom <= band.bottom + dp(v, 6);
@@ -9664,7 +9664,7 @@ final class GlassDockController {
         int top = (int) (sh * 0.84f);
         try {
             if (bar != null) {
-                Rect br = windowRect(bar);
+                Rect br = windowRectOf(bar);
                 if (br.height() > 0) top = Math.min(top, br.top + br.height() / 2);
             }
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
@@ -9680,7 +9680,7 @@ final class GlassDockController {
                 if (v instanceof android.view.SurfaceView
                         || v instanceof android.view.TextureView) continue;
                 if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() > 0) {
-                    Rect vr = windowRect(v);
+                    Rect vr = windowRectOf(v);
                     if (vr.height() > 0 && vr.bottom < top) continue;
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -9691,7 +9691,7 @@ final class GlassDockController {
                 if (SelfMask.effectiveAlpha(v) <= 0.02f) continue;
                 if (v.isClickable() || scrollable(v) || hasVideoSurface(v, 1)) continue;
                 if (v instanceof android.widget.TextView || v instanceof android.widget.ImageView) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 if (r.width() <= 0 || r.height() <= 0) continue;
                 if (r.width() < sw * 0.6f) continue;
                 if (r.height() > sh * 0.18f) continue;
@@ -9790,7 +9790,7 @@ final class GlassDockController {
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (v instanceof android.view.SurfaceView
                         || v instanceof android.view.TextureView) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 if (r.width() <= 0 || r.height() <= 0) continue;
                 boolean onBand = r.width() >= sw * 0.55f
                         && r.bottom >= band.bottom - tol
@@ -9834,7 +9834,7 @@ final class GlassDockController {
                 // 和底栏同框的纯装饰层：光摘背景不够（有些宿主每帧 new 一个 Drawable 塞回来），
                 // 直接把 alpha 压掉，一劳永逸。
                 if (decorativeBandLeaf(v)) {
-                    Rect br = windowRect(bar);
+                    Rect br = windowRectOf(bar);
                     boolean twin = Math.abs(r.top - br.top) <= tol
                             && Math.abs(r.bottom - br.bottom) <= tol;
                     if (twin) {
@@ -9881,7 +9881,7 @@ final class GlassDockController {
                     if (g.getChildCount() == 0) {
                         // 空容器也算画底的（ClipDrawable 那种），照下面同一套判据走。
                     } else {
-                        Rect vr = windowRect(v);
+                        Rect vr = windowRectOf(v);
                         if (vr.height() > 0 && vr.bottom <= band.top - dp(v, 10)) continue;
                         for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                         continue;
@@ -9892,7 +9892,7 @@ final class GlassDockController {
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (v.getBackground() == null && v.getForeground() == null) continue;
                 if (SelfMask.backgroundCleared(v) || SelfMask.masked(v)) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 if (r.width() <= 0 || r.height() <= 0) continue;
                 if (r.top < band.top - dp(v, 6)) continue;
                 if (r.bottom > band.bottom + dp(v, 10)) continue;
@@ -9908,7 +9908,7 @@ final class GlassDockController {
 
     private static void maskBarTwins(ViewGroup root, ViewGroup bar, Holder h, int sw) {
         if (root == null || bar == null || h == null) return;
-        Rect br = windowRect(bar);
+        Rect br = windowRectOf(bar);
         if (br.width() <= 0 || br.height() <= 0) return;
         int tolW = (int) (sw * 0.06f);
         int tolH = (int) dp(bar, 14f);
@@ -9931,7 +9931,7 @@ final class GlassDockController {
             if (SelfMask.masked(v)) continue;
             if (scrollable(v) || hasVideoSurface(v, 2)) continue;
             boolean rel = inside(v, bar) || inside(bar, v);
-            Rect r = windowRect(v);
+            Rect r = windowRectOf(v);
             boolean same = !rel
                     && r.width() > 0 && r.height() > 0
                     && Math.abs(r.width() - br.width()) <= tolW
@@ -9942,7 +9942,7 @@ final class GlassDockController {
                         + " " + r.width() + "x" + r.height());
             }
             if (v instanceof ViewGroup) {
-                Rect vr = windowRect(v);
+                Rect vr = windowRectOf(v);
                 if (vr.height() > 0 && vr.bottom <= br.top - tolH) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -9961,7 +9961,7 @@ final class GlassDockController {
             cur = (View) p;
             if (cur == h.layer.view() || cur == h.shield) return;
             if (cur.getParent() == null) return;
-            Rect r = windowRect(cur);
+            Rect r = windowRectOf(cur);
             if (r.width() <= 0 || r.height() <= 0) continue;
             // 这几家的底栏外层常带一点上下留白（高度比原生底栏高一截），
             // 以前卡死「高度 <= 底栏高度」，那层就被漏掉了 —— 底栏看着就是不透明。
@@ -10021,7 +10021,7 @@ final class GlassDockController {
                 if (shell.getId() == android.R.id.content) return;
             } catch (Throwable ignored) {
             }
-            Rect r = windowRect(shell);
+            Rect r = windowRectOf(shell);
             if (r.height() <= 0 || r.height() > sh * 0.45f) return;
             String name = shell.getClass().getSimpleName();
             if (shell.getBackground() != null && !looksLikeContentWidget(shell)) {
@@ -10091,7 +10091,7 @@ final class GlassDockController {
             View rf = v.getRootView();
             int shTip = rf == null ? 0 : rf.getHeight();
             if (shTip > 0) {
-                Rect rt = windowRect(v);
+                Rect rt = windowRectOf(v);
                 if (rt.height() > 0 && rt.bottom <= shTip * 0.12f) return;
             }
         } catch (Throwable ignored) {
@@ -10229,7 +10229,7 @@ final class GlassDockController {
                         && !insideScrolling(v);
 
                 if (v.getVisibility() == View.VISIBLE && SelfMask.effectiveAlpha(v) > 0.01f) {
-                    Rect r = windowRect(v);
+                    Rect r = windowRectOf(v);
                     // 普通底色层：老老实实待在底栏这一带。
                     boolean sameBand = r.height() > 0
                             && r.width() >= sw * 0.6f
@@ -10265,7 +10265,7 @@ final class GlassDockController {
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 // 不在这一带里的子树整棵跳过：QQ 首页上千个节点，全扫会掉帧。
-                Rect vr = windowRect(v);
+                Rect vr = windowRectOf(v);
                 if (vr.height() > 0 && !Rect.intersects(vr, band)) continue;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
@@ -13194,7 +13194,7 @@ final class GlassDockController {
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (v.getClass().getName().contains("ViewPager")) {
-                    Rect r = windowRect(v);
+                    Rect r = windowRectOf(v);
                     if (r.width() >= sw * 0.7f && r.height() >= sh * 0.4f
                             && r.height() <= sh * 1.05f) {
                         int area = r.width() * r.height();
@@ -13297,7 +13297,7 @@ final class GlassDockController {
                 if (v.getVisibility() != View.VISIBLE) continue;
                 String cn = v.getClass().getName();
                 if (cn.contains("ViewPager")) {
-                    Rect r = windowRect(v);
+                    Rect r = windowRectOf(v);
                     if (r.width() >= sw * 0.7f && r.height() >= sh * 0.4f
                             && r.height() <= sh * 1.05f) {
                         int area = r.width() * r.height();
@@ -13429,7 +13429,7 @@ final class GlassDockController {
                 if (v == h.shield) continue;
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
-                Rect r = windowRect(v);
+                Rect r = windowRectOf(v);
                 if (r.height() > 0 && r.width() >= sw * 0.6f
                         && r.bottom >= bandTop - dp(v, 24)) {
                     if (hit < 20) {

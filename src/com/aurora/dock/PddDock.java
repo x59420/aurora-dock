@@ -216,6 +216,14 @@ final class PddDock {
             h.pddBackHits = 0;
             return true;
         }
+        // 0.1.145：解锁收紧 —— 只有在首页（下标 0）且名字可读、且不含视频字样，连续两拍才算「返回」。
+        boolean homeish = h.shownSelected == 0
+                && nm.length() > 0
+                && !nm.contains("多多视频");
+        if (!homeish) {
+            h.pddBackHits = 0;
+            return true;
+        }
         if (++h.pddBackHits >= 2) {
             h.pddVideoLocked = false;
             h.pddBackHits = 0;

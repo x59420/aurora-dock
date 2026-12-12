@@ -39,6 +39,21 @@ final class TxfDock {
             // 0.1.143（日志：内容只到 2581，屏高 2772，中间是 ConstraintLayout 的 ColorDrawable）：
             // 让位铺不动这一截 —— 直接把内容容器拉到屏底（小红书/闲鱼用的同一招）。
             GlassDockController.growContentToBottom(h);
+            // 0.1.145：底色还在 —— 除了让位，每轮再把「底栏自身背景 + 下沿到屏底那一条」扫掉。
+            try {
+                if (bar.getBackground() != null) bar.setBackground(null);
+                android.view.View root = bar.getRootView();
+                if (root instanceof ViewGroup) {
+                    android.graphics.Rect band = GlassDockController.windowRectOf(bar);
+                    int sw = ((ViewGroup) root).getWidth();
+                    int sh = ((ViewGroup) root).getHeight();
+                    if (band.height() > 0 && sw > 0 && sh > 0) {
+                        GlassDockController.sweepBarGapStrip((ViewGroup) root, bar, h, band, sw, sh);
+                        GlassDockController.clearBandBgsUnder((ViewGroup) root, bar, h, band, sw);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
             GlassDockController.navStripPerPage(act, h);
             if (ok && !h.txfPulled) {
                 h.txfPulled = true;
