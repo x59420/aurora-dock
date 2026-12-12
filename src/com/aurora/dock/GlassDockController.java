@@ -1612,6 +1612,19 @@ final class GlassDockController {
                         int shiftUp = 0;
                         canvas.translate(loc[0], loc[1] + shiftUp);
                         content.draw(canvas);
+                        // 0.1.103（用户：玻璃没有透明度了）：现在玻璃背后是真实内容，
+                        // 1:1 透出来看着像「没有玻璃」。叠一层很薄的雾面，恢复磨砂质感。
+                        // 只在拼多多上加，别的宿主一行不动。
+                        if (Hosts.PDD.equals(act.getPackageName())) {
+                            boolean dark = false;
+                            try {
+                                dark = (act.getResources().getConfiguration().uiMode
+                                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                                        == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                            } catch (Throwable ignored) {
+                            }
+                            canvas.drawColor(dark ? 0x26000000 : 0x1AFFFFFF);
+                        }
                         canvas.restoreToCount(save);
                     } catch (Throwable t) {
                         Glass.warnOnce("dock-painter", "QQ:内容画进玻璃图层失败 " + t);
@@ -2549,6 +2562,15 @@ final class GlassDockController {
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
         if (isVisible(h) && h.tick % 4 == 0) takeOverBand(act, h);
+        // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
+        // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
+        // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
+        if (isVisible(h) && Hosts.PDD.equals(pkgOfView(h.bar))) {
+            try {
+                pddContentInset(act, h);
+            } catch (Throwable ignored) {
+            }
+        }
         // 淘宝购物车：把结算栏排到玻璃上方（0.1.73，只动那一个视口的 paddingBottom）。
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
