@@ -7764,6 +7764,48 @@ final class GlassDockController {
      * 只有「大促狂降价(2) / 聊天(3)」这两格把它改成 height=MATCH_PARENT、bottomMargin=0，
      * 让内容铺到底栏下面；切到别的格立刻还原。一次切换只改一次布局，不逐帧改。
      */
+    /**
+     * 0.1.82 探针：底栏那一带的纯白到底是谁画的（0.1.86 重构时被弄丢，0.1.89 补回）。
+     */
+    private static String bandPaintState(Holder h) {
+        try {
+            if (h == null || h.bar == null) return "带=读不到";
+            StringBuilder sb = new StringBuilder();
+            sb.append("bar alpha=").append(String.format(java.util.Locale.ROOT, "%.2f", h.bar.getAlpha()))
+              .append(" barBg=").append(bgName(h.bar));
+            ViewParent pv = h.bar.getParent();
+            if (pv instanceof View) {
+                View p1 = (View) pv;
+                sb.append(" 父=").append(p1.getClass().getSimpleName()).append("/").append(bgName(p1));
+                ViewParent pv2 = p1.getParent();
+                if (pv2 instanceof View) {
+                    View p2 = (View) pv2;
+                    sb.append(" 祖父=").append(p2.getClass().getSimpleName()).append("/").append(bgName(p2));
+                }
+            }
+            sb.append(" rootSunk=").append(h.rootSunk == null ? "未设"
+                    : "#" + Integer.toHexString(h.rootSunk));
+            return sb.toString();
+        } catch (Throwable t) {
+            return "带=读失败";
+        }
+    }
+
+    /** 背景的可读描述：没有 / 纯色值 / 类名。 */
+    private static String bgName(View v) {
+        try {
+            android.graphics.drawable.Drawable d = v.getBackground();
+            if (d == null) return "无";
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                android.graphics.drawable.ColorDrawable cd = (android.graphics.drawable.ColorDrawable) d;
+                return "#" + Integer.toHexString(cd.getColor());
+            }
+            return d.getClass().getSimpleName();
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
     /** 拼多多五格：首页 0 / 多多视频 1 / 大促狂降价 2 / 聊天 3 / 个人中心 4（同 LiquidTab）。 */
     private static final int PDD_PROMO_INDEX = 2;
     private static final int PDD_CHAT_INDEX = 3;
