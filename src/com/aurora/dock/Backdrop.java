@@ -319,7 +319,17 @@ public final class Backdrop {
     void setRegion(Rect r) {
         if (r == null || r.isEmpty()) return;
         if (r.equals(region)) return;
-        boolean sizeChanged = r.width() != region.width() || r.height() != region.height();
+        // 0.1.90（日志：`采样=无帧 … 说明=换区域 1280x468` 与 `1280x429` 交替）：
+        // 采样区每拍差个几十像素就当成「换区域」，一换就 releaseBitmaps + force，
+        // 位图永远重建、永远采不满一帧 —— 玻璃于是画自己的回退色（纯白），
+        // 用户看到的「底色」就是那块回退面板。
+        // 这里给个容差：位置差 < 3px、尺寸差 < 8px 一律当作没变，不重置、不强采。
+        int dx = Math.abs(r.left - region.left);
+        int dy = Math.abs(r.top - region.top);
+        int dw = Math.abs(r.width() - region.width());
+        int dh = Math.abs(r.height() - region.height());
+        if (!region.isEmpty() && dx < 3 && dy < 3 && dw < 8 && dh < 8) return;
+        boolean sizeChanged = dw > 0 || dh > 0;
         region.set(r);
         if (sizeChanged) {
             releaseBitmaps();
