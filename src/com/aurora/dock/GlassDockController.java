@@ -356,6 +356,10 @@ final class GlassDockController {
         long pddNodeRecAt;
         /** 0.1.131：这一份显示列表是照着哪个 View 录的（换页才重录）。 */
         Object pddPaintingView;
+        /** 0.1.132：录制时的底栏窗口原点 + 录制时的选中格（换页要重录）。 */
+        int pddNodeBaseX;
+        int pddNodeBaseY;
+        int pddNodeSel = -1;
         int pddNodeW;
         int pddNodeH;
         /** 0.1.121：让位低频确认用 —— 发现没覆盖的起始时间 / 上次写布局时间。 */
@@ -1687,8 +1691,11 @@ final class GlassDockController {
                                     // 我们之前拿 getDrawingTime() 当条件，而拼多多每帧都失效，
                                     // 于是每帧重录 = 每帧整页重绘 = 闪。
                                     // 现在只在「没有节点 / 尺寸变了 / 画源换了（换页）」时录。
+                                    // 0.1.132：换页也要重录 —— 拼多多各 tab 共用同一个内容容器实例，
+                                    // 只看实例会一直用首页那份（其它页就没背景）。
                                     boolean needRec = node == null || h.pddNodeW != nw || h.pddNodeH != nh
-                                            || h.pddPaintingView != paintTarget;
+                                            || h.pddPaintingView != paintTarget
+                                            || h.pddNodeSel != h.shownSelected;
                                     if (needRec) {
                                         if (node == null) {
                                             node = new android.graphics.RenderNode("aurora-pdd");
@@ -1707,17 +1714,29 @@ final class GlassDockController {
                                             } catch (Throwable ignored) {
                                             }
                                         }
+                                        // 0.1.132：位置对不上 —— 之前录的是窗口坐标，画 node 时
+                                        // 又落在玻璃画布原点，等于多偏了一个玻璃原点。
+                                        // 现在统一按「底栏窗口原点」为基准录，画的时候再补回同一个原点。
+                                        int[] bl = new int[2];
+                                        h.bar.getLocationInWindow(bl);
                                         android.graphics.RecordingCanvas rc = node.beginRecording(nw, nh);
-                                        rc.translate(loc[0], loc[1] + shiftUp);
+                                        rc.translate(loc[0] - bl[0], loc[1] - bl[1] + shiftUp);
                                         paintTarget.draw(rc);
                                         node.endRecording();
+                                        h.pddNodeBaseX = bl[0];
+                                        h.pddNodeBaseY = bl[1];
                                         h.pddNodeW = nw;
                                         h.pddNodeH = nh;
                                         h.pddNodeAt = at;
                                         h.pddNodeRecAt = nowRec;
                                         h.pddPaintingView = paintTarget;
+                                        h.pddNodeSel = h.shownSelected;
                                     }
+                                    // 把「底栏窗口原点」换回到当前画布坐标系（画布此刻已平移过 loc）。
+                                    int sx = canvas.save();
+                                    canvas.translate(h.pddNodeBaseX - loc[0], h.pddNodeBaseY - loc[1]);
                                     canvas.drawRenderNode(node);
+                                    canvas.restoreToCount(sx);
                                     drawnByNode = true;
                                 }
                             } catch (Throwable ignored) {
