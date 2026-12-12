@@ -1593,7 +1593,13 @@ final class GlassDockController {
                         // 以前每帧把**整棵内容树**（含长列表 / RN 页）重画一遍，一帧两倍工作量，
                         // RN 页就掉帧、闪。先裁到画布（也就是玻璃）范围再画。
                         canvas.clipRect(0, 0, canvas.getWidth(), canvas.getHeight());
-                        canvas.translate(loc[0], loc[1]);
+                        // 0.1.99（用户：底色还是没去掉）：底栏背后本来就没有内容 ——
+                        // 列表在底栏上沿就结束了，那一块是页面自己的底色，采也只能采到它。
+                        // 拼多多改成「取景上移一个底栏高度」：画的是玻璃**上方**那一条真实内容，
+                        // 视觉上等于内容延伸到底栏下面。纯取景，不动页面，不会触发重绘。
+                        int shiftUp = Hosts.PDD.equals(act.getPackageName())
+                                ? Math.max(1, h.barOrigH > 0 ? h.barOrigH : 200) : 0;
+                        canvas.translate(loc[0], loc[1] + shiftUp);
                         content.draw(canvas);
                         canvas.restoreToCount(save);
                     } catch (Throwable t) {

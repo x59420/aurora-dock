@@ -1659,3 +1659,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：painter 先 clipRect 到玻璃矩形；恢复内容让位（0.1.97 诊断版关掉了）。
 
 版本 0.1.98 / 98。未真机验证。
+
+## 0.1.99（2026-12-12）
+
+0.1.98 止闪（painter 每帧重画整页 → clipRect）。底色仍在：那几页列表没铺到底栏后面。
+改：painter 对拼多多取景上移一个底栏高度（纯取景，不动页面）。
+
+版本 0.1.99 / 99。未真机验证。
