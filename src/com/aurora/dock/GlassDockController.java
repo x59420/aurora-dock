@@ -2719,7 +2719,10 @@ final class GlassDockController {
         // 光看截图分不清是「列表已到底、下面本来就空白的白底」还是「列表内边距没归零」。
         // 每 12 秒把带内的关键 View 打一遍（类名 / 尺寸 / 位置 / paddingBottom / clipToPadding
         // / 有没有背景 / alpha / 子数），下次日志一到就能定死是哪一种。
-        if (isVisible(h) && h.tick % 120 == 0 && Hosts.zeroBarHeight(pkgOfView(h.bar))) {
+        if (isVisible(h) && h.tick % 120 == 0
+                && (Hosts.zeroBarHeight(pkgOfView(h.bar)) || Hosts.TXF.equals(pkgOfView(h.bar)))) {
+            // 0.1.142：把腾讯先锋也纳入「每 12 秒把底栏这一带的层打一遍」，
+            // 底色到底由哪一层画，日志直接给出类名/尺寸/背景/alpha。
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
