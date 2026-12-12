@@ -1519,3 +1519,13 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
    修：同一页最多铺 3 次，之后停手等换页。
 
 版本 0.1.84 / 84。未真机验证。
+
+## 0.1.85（2026-12-12）
+
+21:15 日志：RN/Yoga 那几条已消失，只剩 `拼多多底栏外壳背景已摘 MainFrameContainerView`
+每 1~3 秒重来。判定：摘整页大容器的背景 → invalidate → 整页重绘 → 剩下的闪；
+而且摘掉露出白底、宿主写回变深 → 底色忽有忽无。
+
+修：`suppressPddChrome` 不再摘 frame 及其父层背景，只压底栏自己。
+
+版本 0.1.85 / 85。未真机验证。

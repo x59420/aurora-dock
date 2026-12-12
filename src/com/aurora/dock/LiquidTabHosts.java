@@ -227,6 +227,9 @@ final class LiquidTabHosts {
      * 只摘像素（alpha / 背景），不动子 View、不动布局 —— 图标和点击都还是原生的。
      * 每一步只在第一次真正改动时打一条日志，下次看 log 就知道底色到底住在哪一层。
      */
+    /** 0.1.85：外壳背景只说明一次，不再反复摘。 */
+    private static boolean PDD_SHELL_STRIPPED = false;
+
     private static void suppressPddChrome(ViewGroup frame, ViewGroup bar) {
         try {
             if (bar.getAlpha() != 0f) {
@@ -245,19 +248,16 @@ final class LiquidTabHosts {
                 if (bar.getForeground() != null) bar.setForeground(null);
             } catch (Throwable ignored) {
             }
-            if (frame.getBackground() != null) {
-                frame.setBackground(null);
-                Glass.log("Dock:拼多多底栏外壳背景已摘 "
-                        + frame.getClass().getSimpleName());
-            }
-            ViewParent fp = frame.getParent();
-            if (fp instanceof View) {
-                View gp = (View) fp;
-                if (gp.getBackground() != null) {
-                    gp.setBackground(null);
-                    Glass.log("Dock:拼多多底栏外壳上一层的背景已摘 "
-                            + gp.getClass().getSimpleName());
-                }
+            // 0.1.85（日志：`拼多多底栏外壳背景已摘 MainFrameContainerView` 每 1~3 秒重来一次）：
+            // 外壳那两层不再动。
+            //
+            // 它是整页的大容器，宿主每隔一两秒就把自己的背景（#ff1a1a1a）写回来一次；
+            // 我们一摘，这一层就 invalidate，整页跟着重绘 —— 用户看到的就是「一直在闪」，
+            // 而且摘掉之后露出来的是页面白底，「底色」还会随宿主写回 / 我们摘掉来回变。
+            // 这两层在玻璃背后，留着它反而是稳定的深色；压住底栏自己（alpha / 背景）就够了。
+            if (!PDD_SHELL_STRIPPED) {
+                PDD_SHELL_STRIPPED = true;
+                Glass.log("Dock:拼多多外壳背景不再摘（改为保留，避免整页重绘）");
             }
         } catch (Throwable ignored) {
         }
