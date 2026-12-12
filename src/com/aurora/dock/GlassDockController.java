@@ -8577,6 +8577,20 @@ final class GlassDockController {
      *   · 容器 → 只摘背景，子 View 一个不碰（内容还在）。
      * 视频 / 滚动容器 / 图片文字一律不压 alpha，最多摘背景。
      */
+    /**
+     * 列表的「到底了 / 加载更多」页脚。
+     *
+     * 0.1.60：闲鱼消息页的 PowerDefaultLoadMoreFooter 是个 1280x325 的页脚，
+     * 宽度和位置都落在底栏那一条里，于是被 killBandHard 当成「底栏容器」摘了底色。
+     * 摘完露出的是列表白底，看起来一模一样 —— 白摘一趟，还顺手把「到底了」提示弄没了。
+     * 这里按类名把它整棵子树排除掉。
+     */
+    private static boolean isFooterLike(View v) {
+        if (v == null) return false;
+        String n = v.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT);
+        return n.contains("loadmore") || n.contains("footer") || n.contains("nomore");
+    }
+
     private static void killBandHard(Holder h, Rect band, int sw, int sh) {
         if (h == null || h.bar == null || band == null) return;
         if (band.height() <= 0 || sw <= 0 || sh <= 0) return;
@@ -8602,6 +8616,7 @@ final class GlassDockController {
                 } catch (Throwable ignored) {
                 }
                 if (v != bar && inside(v, bar)) continue;   // 底栏子树单独处理
+                if (v != bar && isFooterLike(v)) continue;  // 列表页脚不是底栏容器
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (v instanceof android.view.SurfaceView
                         || v instanceof android.view.TextureView) continue;
@@ -11394,44 +11409,35 @@ final class GlassDockController {
                 // 0.1.55：这两家底栏自绘，真正处理触摸的是底栏容器本身，先把 DOWN/UP 派给底栏。
                 // 0.1.56 / 0.1.57：只派触摸时灵时不灵，于是又补了 performClick + 深层点击。
                 //
-                // 0.1.59（用户报「点一下 tab 就触发刷新」）：那三条路以前是**一起发**的 ——
-                // 一次点击等于三次点击。闲鱼的 tab 自带「再点一下回到顶部 / 刷新」，三连点
-                // 就是刷新一次。现在改成阶梯式：先派触摸，240ms 后看页面有没有真的翻过去，
-                // 没翻才补 performClick，再不翻才补深层点击。任何一步生效就停手。
+                // 0.1.59 试过"先触摸、240ms 后没翻页再补点"的阶梯 —— 日志证明它没用：
+                // 每一行都是「先派触摸；点击前页=-1」，pagerPos 在这两家读不到当前页，
+                // 于是"没翻"这个判断永远成立，补点照样发出去，照样刷新。
+                //
+                // 0.1.60：一次点击只发一次触摸，**任何情况下都不补点**。
+                // 补点之所以致命，是因为它落在刚刚切过去的那个格子上 —— 这两家的 tab
+                // 把「再点当前格」解释成回到顶部 / 刷新，于是切换动作本身变成了刷新。
+                // 真没翻过去时改用 setCurrentItem 直接翻页：它不产生触摸事件，不会刷新。
                 int n0 = h.tabs == null ? 0 : h.tabs.size();
                 tapRatio(h.bar, want, n0 >= 3 ? n0 : Math.max(3, tabCountOf(h)));
-                final int before = pagerPos(h);
-                Glass.log("Dock:点第 " + want + " 格（" + Hosts.label(hostPkg)
-                        + "，先派触摸；点击前页=" + before + "）");
+                Glass.log("Dock:点第 " + want + " 格（" + Hosts.label(hostPkg) + "，只派一次触摸）");
                 MAIN.postDelayed(new Runnable() {
                     @Override
                     public void run() {
                         if (!h.live || h.bar == null) return;
                         int now = pagerPos(h);
-                        if (now >= 0 && now != before) {
-                            Glass.log("Dock:触摸已切页 " + before + " → " + now + "，不再补点");
+                        if (now < 0) {
+                            Glass.log("Dock:点完读不到当前页，按已处理算（不再补点）");
                             return;
                         }
-                        try {
-                            tab.performClick();
-                        } catch (Throwable ignored) {
+                        if (now == want) {
+                            Glass.log("Dock:已在第 " + want + " 页，不再补点");
+                            return;
                         }
-                        MAIN.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (!h.live || h.bar == null) return;
-                                int now2 = pagerPos(h);
-                                if (now2 >= 0 && now2 != before) {
-                                    Glass.log("Dock:performClick 已切页 " + before + " → " + now2);
-                                    return;
-                                }
-                                try {
-                                    tapDeepestAt(h.bar, tab);
-                                } catch (Throwable ignored) {
-                                }
-                                Glass.log("Dock:补深层点击（" + Hosts.label(pkgOfView(h.bar)) + "）");
-                            }
-                        }, 240L);
+                        if (pagerJump(h, want)) {
+                            Glass.log("Dock:触摸没切页，已直接翻到第 " + want + " 页");
+                        } else {
+                            Glass.log("Dock:触摸没切页，也找不到分页容器");
+                        }
                     }
                 }, 240L);
             } else if (attempt == 1
@@ -11921,7 +11927,7 @@ final class GlassDockController {
                 Rect r = windowRect(v);
                 if (r.height() > 0 && r.width() >= sw * 0.6f
                         && r.bottom >= bandTop - dp(v, 24)) {
-                    if (hit < 8) {
+                    if (hit < 20) {
                         sb.append(" [").append(v.getClass().getSimpleName())
                                 .append(' ').append(r.width()).append('x').append(r.height())
                                 .append(" @").append(r.top);
@@ -11930,7 +11936,8 @@ final class GlassDockController {
                             sb.append(" padB=").append(g.getPaddingBottom())
                                     .append(" clipPad=").append(g.getClipToPadding() ? 1 : 0);
                         }
-                        sb.append(" bg=").append(v.getBackground() == null ? 0 : 1)
+                        sb.append(" bg=").append(v.getBackground() == null ? "-"
+                                        : v.getBackground().getClass().getSimpleName())
                                 .append(" a=").append(Math.round(v.getAlpha() * 100))
                                 .append(" 子=")
                                 .append(v instanceof ViewGroup ? ((ViewGroup) v).getChildCount() : 0)
