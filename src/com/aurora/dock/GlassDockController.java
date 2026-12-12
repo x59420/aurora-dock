@@ -355,6 +355,13 @@ final class GlassDockController {
         boolean centerMasked;
         /** 底栏中间那格是不是「发布 / +」这种特殊格：只有这种宿主才去找那颗浮动按钮。 */
         boolean centerPlusSlot;
+        /**
+         * 玻璃条顶边在屏幕上的 Y 坐标（0.1.73）。
+         *
+         * 淘宝购物车那一页的结算栏钉在 Weex 视口底边，要把它排到玻璃上方，
+         * 就得知道玻璃真正的顶边在哪 —— 用这个值算要留多少底部内边距。
+         */
+        int glassTopOnScreen;
         /** 只做「导航栏透明」、完全不动 systemUiVisibility 的宿主（抖音 / 拼多多）。 */
         boolean navLight;
         /** 导航栏那条的候选诊断是不是已经打过（每页只打一次，别刷屏）。 */
@@ -1222,6 +1229,10 @@ final class GlassDockController {
         removeGuard(h);
         removeLayoutWatcher(h);
         try {
+            restoreTaobaoCart();
+        } catch (Throwable ignored) {
+        }
+        try {
             if (h.layer != null) h.layer.dispose();
         } catch (Throwable t) {
             Glass.warn("Dock:拆除未完成 释放玻璃层 " + t);
@@ -1585,6 +1596,11 @@ final class GlassDockController {
                             h.pageSwapHits = 0;
                             tapTabRobust(h, list.get(mid), mid, 0);
                         }
+                        // 0.1.73（用户第 1 条）：闲鱼这颗「卖」只发第一下，绝不补点。
+                        // 0.1.71 只是把它加进了 isPopupSlot（关掉 tapTabRobust 内部的重试），
+                        // 这一段 420ms 的补点还在：用户看到的仍然是「点一次弹两个窗口」。
+                        // 这一家到这里就结束，不再 tapMaskedCenter、不再 tapRatio。
+                        if (Hosts.XIANYU.equals(hp)) return;
                         MAIN.postDelayed(new Runnable() {
                             @Override
                             public void run() {
@@ -2421,6 +2437,8 @@ final class GlassDockController {
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
         if (isVisible(h) && h.tick % 4 == 0) takeOverBand(act, h);
+        // 淘宝购物车：把结算栏排到玻璃上方（0.1.73，只动那一个视口的 paddingBottom）。
+        if (isVisible(h) && h.tick % 2 == 0) adjustTaobaoCart(act, h);
         // 0.1.69：LiquidTab 移植层（清原生 chrome / 回收底栏占位 / 扫底栏带）。
         // 只对 Hosts.liquidPorted 为真的宿主生效，抖音淘宝拼多多闲鱼 YouTube 与
         // 微信 / QQ 一个都不碰。里面每一步都带节流、都是幂等的，失败只吞掉不抛。
@@ -5303,6 +5321,13 @@ final class GlassDockController {
             }
             h.couponFrozen = false;
 
+            // 0.1.73（用户第 8、9 条）：先走一遍**结构化**的外壳 chrome 压制。
+            //
+            // 照参照实现搬：底栏 → parent → parent.parent → 再上一层，逐层清背景，
+            // 同宽兄弟装饰压 alpha。不靠几何猜，所以「底色到底画在哪」不用再猜。
+            // 拼多多跳过（用户点名那一页整页不许碰）。
+            if (!Hosts.minimalSweep(pkgOfView(bar))) suppressChromeStructural(h);
+
             // 0.1.47：拼多多这类「动一下就闪」的宿主，只做「底栏自己透明」。
             // 底栏自己的背景摘掉（聊天 / 个人中心那两个 tab 的底色就是它），
             // 底栏本身压透明；底栏以外的层一个都不碰 —— 不再让页面跟着重排。
@@ -6972,224 +6997,27 @@ final class GlassDockController {
      */
     private static void takeOverBand(Activity act, Holder h) {
         if (h == null || h.virtual || h.bar == null) return;
-        if (!DockPrefs.bottomTransparent(act)) return;
-        // 用户点名：YouTube 不动（只有折射那条要跟着回 0.1.6）。
-        if (Hosts.YT.equals(act.getPackageName())) return;
-        // 0.1.42：视频那一格不让位（拼多多「多多视频」/ 淘宝「视频」）。
-        // 用户点名：全屏视频画面不需要下沉。这一页 Dock 本来就收着，
-        // 让位只会给内容加一个负底边距 —— 画面被拽长、回来时底部多一条，
-        // 所以这一格把之前铺过的还回去，老老实实保持原样。
-        try {
-            if (Hosts.hidesInVideo(act.getPackageName()) && onVideoTabOf(act.getPackageName(), h)) {
-                restoreContentPull(h);
-                return;
-            }
-        } catch (Throwable ignored) {
-        }
-        // 0.1.57（用户第 2 条：番茄小说「短剧界面不要下沉，只是短剧界面」）：
+        // 0.1.73（用户第 5、6、9 条）：整条「让位」路线撤掉。
         //
-        // 短剧页是一整屏竖版视频，「铺到屏底 / 把容器拉长 / 套负边距」这几手在那一页上
-        // 全都会让画面重新排一次 —— 用户看到的就是整页往下沉一截。
-        // 那一页本来就没有「底栏上面那条死色」的问题（视频铺满），所以这一页
-        // 只保留「底栏归零」（不然原生底栏会冒回来），内容布局一个像素都不碰，
-        // 之前铺过的全部还回去。离开短剧页照旧走下面的正常流程。
+        // 参照 LiquidTab 的做法：原生底栏留在原位 —— 尺寸、层级、padding、insets
+        // 全部不动，只把 alpha 归零，玻璃叠在它上面，页面一个像素都不动。
+        //
+        // 我们以前在这里做的事（而且按宿主分别开）：底栏高度归零、给底栏套负 topMargin、
+        // 给内容套负 bottomMargin、把列表 paddingBottom 归零、给导航栏那一条补铺……
+        // 每一样都是在改宿主的布局。后果就是：结算栏被顶下去、评论框被压住、
+        // 视频画面被拽长、拼多多那一页自激闪烁、四家的底色清了又回来。
+        // 用户连着报了十几版，根都在这里。
+        //
+        // 现在这里只做一件事：把历史上改过的布局还回去。
+        // 底栏透明 + 玻璃叠加交给 SelfMask / applyGeometry / suppressChromeStructural。
         try {
-            if (Hosts.FANQIE.equals(act.getPackageName()) && onDramaTab(h)) {
-                if (!h.dramaRestored) {
-                    h.dramaRestored = true;
-                    restoreContentPull(h);
-                    restoreLayoutPulls(h);
-                    if (h.barNegativeMargin) restoreTopMargin(h);
-                    Glass.log("Dock:番茄短剧页 —— 不铺底、不让位，只保持底栏归零");
-                }
-                if (Hosts.zeroBarHeight(act.getPackageName())) applyZeroBar(act, h);
-                return;
-            }
-            h.dramaRestored = false;
-        } catch (Throwable ignored) {
-        }
-        // 0.1.45：不给内容让位的宿主（拼多多）—— 布局一动它就闪。
-        // 0.1.46：以前这里只把内容还回去，可下面「底栏收起」那条分支还会给底栏套负
-        // topMargin、再走通用让位 —— 宿主重排一次、页面抖一下，"点我领券"那张卡
-        // 就一直闪。用户说的是「布局一动就闪」，那这一家就彻底不动布局：
-        // 只做透明（透明在别的地方做），让位这一段整段不跑。
-        if (Hosts.noContentPull(act.getPackageName())) {
-            // 0.1.47：完全不动布局 —— 连 bleedContent（按底栏高度归零列表的 paddingBottom、
-            // 放开 clipToPadding）也不再跑。
-            //
-            // 抖音：用户点名「视频区画面不要下沉」，这条就是拽画面的那只手。
-            // 拼多多：布局一动就闪，这条同样是「动一下」。
-            //
-            // 0.1.50（用户点名抖音消息 / 商城 / 团购 / 精选 / 经验那几页的底色）：
-            // 那几页背后根本没有画面 —— 列表内容到原底栏上沿就结束了，剩下的是页面底色，
-            // 玻璃透出它，看着就是「一条底色怎么都去不掉」。
-            //
-            // 这里有个坑：商城 / 团购 / 精选 / 经验是抖音**顶部的子页**，底栏选中的还是
-            // 「首页」那一格，按 videoPage 判会一直当成视频页跳过 —— 于是这几页永远不铺。
-            // 所以抖音 / 快手不再看 videoPage：统一只做最轻的那一步 ——
-            // 把滚动容器**自己**的 paddingBottom 归零、clipToPadding 关掉。
-            // 不改外框高度、不碰视频表面、不套负边距（那才是「拽画面」的手），2 秒最多一次。
-            // 0.1.52（用户点名抖音）：「只替换 dock，其它所有逻辑全部交给官方控制」。
-            //
-            // 以前抖音在这条分支里还会跑 bleedContent（把列表的 paddingBottom 归零、
-            // 放开 clipToPadding），等于让内容自己长到底栏下面 —— 那是“动页面”。
-            // 现在抖音连这一步都不做：内容一个像素不动，只把底栏自己弄透明、
-            // 把玻璃画上去，显隐跟原生底栏走。底下缺的像素是抖音自己的事。
             restoreLayoutPulls(h);
-            if (h.barNegativeMargin) restoreTopMargin(h);
-            // 0.1.56（用户第 3 条）：拼多多「底色又回来了」。
-            //
-            // 0.1.52 为了「不闪」把它整条让位关掉了，代价就是底栏那一带彻底没有像素，
-            // 露出来的就是它自己的页面底色。用户这次说得很清楚：底色要去，
-            // 但**别去动那个会闪的东西**。闪的根子是「反复改布局」（每轮改一次边距、
-            // 宿主就重排一次），所以这里只铺一次：铺成了记下来，之后宿主写回也不再碰。
-            if (Hosts.PDD.equals(act.getPackageName())) {
-                // 0.1.72（用户第 6 条：「拼多多的底色去除的不够彻底，错过等一年界面还是一直闪！」）
-                //
-                // 照 LiquidTab 的 pdd 适配：它**一帧都不动页面布局** —— 只把原生底栏
-                // （PddTabView 那一层壳）压成透明，页面结构归宿主自己。
-                //
-                // 我们以前每页调用一次 pullContentUnder（给内容套负底边距 + 改高度），
-                // 拼多多每页的内容树都很大、换页又成批重建实例，我们一动它就得重排一次，
-                // 于是「点我领券」「错过等一年」这些活动页就一直闪。
-                // 现在这条整段停用：不铺底、不套边距、不改高度。
-                // 底色交给 SelfMask 的逐帧叶子清扫（只摘背景、不动布局）。
-                if (!h.pddNoLayoutLogged) {
-                    h.pddNoLayoutLogged = true;
-                    Glass.log("Dock:拼多多这一家不动页面布局（照 LiquidTab，只压底栏 + 逐帧清扫底色）");
-                }
-                navStripPerPage(act, h);
-                return;
+            if (h.barNegativeMargin) {
+                restoreTopMargin(h);
+                h.barNegativeMargin = false;
             }
-            // 0.1.57（用户第 4 条：抖音「底色和系统导航栏背景都没有透明」）：
-            //
-            // 抖音的底栏底边停在 2707，屏底是 2772 —— 中间那 65px 就是系统导航栏，
-            // 窗口没把内容画到那一条下面，露的是窗口底色（玻璃再好也透不过去）。
-            // 这里只做一件事：把「底栏底边 → 屏底」这一小条用内容铺上，
-            // 不碰容器高度、不碰视频表面、不套整条负边距 —— 视频区一个像素不动。
-            navStripPerPage(act, h);
-            return;
-        }
-        try {
-            ViewGroup bar = h.bar;
-            if (bar.getWidth() <= 0) return;
-            // 0.1.50（用户点名四家底色）：不再跟「哪一层画了那条色」较劲，
-            // 直接把原生底栏从布局里拿掉 —— 内容区由宿主自己铺到屏底，那一带才有真像素。
-            // 只对 zeroBarHeight 名单生效，其它宿主一行不变。
-            if (Hosts.zeroBarHeight(act.getPackageName())) {
-                applyZeroBar(act, h);
-                // 0.1.52：底栏不占位之后，内容容器自己还停在「屏高 - 底栏高」——
-                // 这一条才是底色一直去不掉的最后一道门（见 growContentToBottom）。
-                growContentToBottom(h);
-                // 0.1.56（用户第 4 条：阿里云盘「还是有一小块底色没去除」）：
-                // 这家的底栏压根没贴到物理屏底（日志里 2687，屏 2772，差 85px）。
-                // 那一截里没有任何页面像素，露出的是窗口自己的颜色 —— 内容铺到屏底也没用。
-                // 这里只给「底栏底边 → 屏底」这一条补一次负底边距，幅度小、不动页面结构。
-                if (!h.stripPulled) {
-                    try {
-                        View r0 = bar.getRootView();
-                        int rootH0 = r0 == null ? 0 : r0.getHeight();
-                        if (rootH0 > 0 && pullStripUnder(bar, h, rootH0)) {
-                            h.stripPulled = true;
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-                // 0.1.57（用户第 5 条：阿里云盘「系统导航栏那块区域还有一小块底色」）：
-                // 上面那条只在「整条让位没成」时才会补，而这家一直卡在两个前提上：
-                //   ① 候选容器必须是**底栏的兄弟** —— 可阿里云盘装内容的 ConstraintLayout
-                //      本身就是底栏的祖先，被 `inside(bar, v)` 整条跳过，所以一次都没铺过；
-                //   ② 补过一次就不再试，换页之后新容器又露出来。
-                // 现在这条单独走「按页补」：底栏底边到屏底那一条（<=140dp 才算，
-                // 超过就说明不是导航栏那一条，不碰）找一层整宽容器把底边拉下去，
-                // 换页（容器实例变了）才会再来一次。
-                navStripPerPage(act, h);
-            }
-            if (h.barCollapsed) {
-                if (h.barNegativeMargin) {
-                    if (!hasNegativeTopMargin(bar)) {
-                        // 宿主换页时会把布局改回去：每轮确认一次。
-                        applyNegativeMargin(bar, h);
-                    } else if (!barStillAtBottom(bar)) {
-                        // 让位之后底栏没贴在屏幕底（这一家的内容不是靠 weight 撑满的），
-                        // 再让就飘到屏幕中间了：撤掉这个负边距，底栏仍然保持透明。
-                        //
-                        // 0.1.17：以前一帧量歪就撤，宿主换页那一下布局还没落定时
-                        // 「量歪 → 撤 → 再让 → 再量歪」来回摆，用户看到的是原生底栏
-                        // 和玻璃在抢位置。现在必须连续三轮都不在底部才撤。
-                        if (++h.offBottomHits >= 3) {
-                            restoreTopMargin(h);
-                            // 0.1.45：负 topMargin 这家撑不动（底栏会整体被拽上去），
-                            // 但「给内容一个负的 bottomMargin」这条通用路通常还能走 ——
-                            // 阿里云盘 / 番茄就是这种：底栏是 BottomNavigationView，
-                            // 父容器虽然是竖排，可它自己不带 weight，让出来的空间没人接。
-                            // 以前这里直接认输（"只保持透明"），于是底栏那一条永远是
-                            // 宿主自己的底色。现在先试通用让位，试成了就有真画面。
-                            if (!h.contentPulled && pullContentUnder(h.bar, h)) {
-                                Glass.log("Dock:这家改用内容让位（底栏不动），有真画面了");
-                            } else {
-                                h.bleedSkip = true;
-                                // 0.1.47：整条让位不成，至少把导航栏那一条补上。
-                                try {
-                                    View r0 = bar.getRootView();
-                                    int rootH0 = r0 == null ? 0 : r0.getHeight();
-                                    if (rootH0 > 0) pullStripUnder(bar, h, rootH0);
-                                } catch (Throwable ignored) {
-                                }
-                                Glass.log("Dock:这家让位会把底栏挪走，只保持透明");
-                            }
-                        }
-                    } else {
-                        h.offBottomHits = 0;
-                    }
-                }
-                if (h.contentPulled) reapplyContentPull(h);
-                bleedContent(h);
-                return;
-            }
-            if (h.bleedSkip) return;
-            if (Hosts.noContentPull(act.getPackageName())) return;
-            int now = bar.getHeight();
-            if (now <= 0) return;
-            if (!looksLikePureBar(bar)) {
-                Glass.warnOnce("dock-takeover", "Dock:底栏子树里有页面主体，只做透明、不让位");
-                return;
-            }
-            h.barOrigH = now;
-            boolean ok = false;
-            // 首选：垂直 LinearLayout 里的底栏，给它一个负的 topMargin。
-            // 这样父容器会把这一个底栏高度重新分给上面那块内容（带 weight 的），
-            // 内容就正好铺到屏幕最底，而底栏自己还在原位、格子照常测量 ——
-            // 图标 / 文字不会因为高度变 0 而量丢。
-            if (parentIsVerticalLinear(bar)) {
-                ok = applyNegativeMargin(bar, h);
-            }
-            if (!ok) {
-                // 父容器不是「竖排、且能把空间让给内容」的那几种。以前这里直接放弃、
-                // 只把底栏画透明 —— 结果就是这八家宿主里大半都是"底栏那一带还是块死色"。
-                // 现在换一招通用的：底栏原地不动（格子照常测量、点击照常转发），
-                // 给它的内容兄弟一个负的 bottomMargin，让页面内容铺到屏幕最底，
-                // 玻璃背后就是画面本身。淘宝 / 拼多多 / 闲鱼 / 小红书 / 得物 / 贴吧 / IG 走这条。
-                ok = pullContentUnder(bar, h);
-                if (!ok) {
-                    // 0.1.47：整条让位铺不成时，至少把「底栏底边 → 屏幕最底」那一条补上。
-                    // 阿里云盘 / 闲鱼 / 番茄露的就是那一条（窗口自己的底色，摘不得），
-                    // 以前这里直接认输，于是那一条永远是纯色。
-                    try {
-                        View r0 = bar.getRootView();
-                        int rootH0 = r0 == null ? 0 : r0.getHeight();
-                        if (rootH0 > 0 && pullStripUnder(bar, h, rootH0)) {
-                            Glass.log("Dock:整条让位没成，导航栏那一条已补铺");
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                    Glass.warnOnce("dock-takeover-skip",
-                            "Dock:这家底栏外层不是竖排容器，跳过让位，只做透明");
-                }
-            }
-            bleedContent(h);
         } catch (Throwable t) {
-            Glass.warnOnce("dock-takeover", "Dock:底栏让位出错 " + t);
+            Glass.warnOnce("dock-takeover", "Dock:还原布局出错 " + t);
         }
     }
 
@@ -9137,6 +8965,75 @@ final class GlassDockController {
         }
     }
 
+    /**
+     * 照参照实现的做法，把底栏外侧那几层「外壳 chrome」的底色压掉（0.1.73）。
+     *
+     * 参照实现（LiquidTab 的 DouyinAdapter.suppressNativeBottomChrome）就十来行，但够用，
+     * 而且不靠几何猜：
+     *
+     * <pre>
+     *   navigation.background = null
+     *   rowShell = navigation.parent     → background = null，同宽兄弟 alpha = 0
+     *   chrome   = rowShell.parent       → background = null，盖住底栏的兄弟 alpha = 0
+     *   chrome.parent                    → background = null
+     * </pre>
+     *
+     * 用户那句「评论区的评论框并不是抬高，而是压掉了背景」走的就是这条路：
+     * 评论输入框待的那条 bar 属于外壳这一层，把底色压掉，玻璃就能透出来，
+     * 位置一个像素都不用动。
+     *
+     * 我们以前按几何扫（整宽 + 贴底 + 带底色），参数调一次修好一家坏一家，
+     * 还经常漏掉最外面那层。这条结构化路径固定往上走，每层都清。
+     *
+     * 安全闸必须留着（参照实现只服务抖音，我们要覆盖十几家）：
+     * 整页高度的容器、content、decorView、我们自己的层，一律不碰 ——
+     * 真把整页底色扒掉就是露黑，比留一条色带糟得多。
+     */
+    private static void suppressChromeStructural(Holder h) {
+        if (h == null || h.virtual) return;
+        final ViewGroup navigation = h.bar;
+        if (navigation == null) return;
+        final View decor = navigation.getRootView();
+        final int sh = decor == null ? 0 : decor.getHeight();
+        final int nw = navigation.getWidth();
+        if (sh <= 0 || nw <= 0) return;
+        final View content = h.content;
+        final View ourLayer = h.layer == null ? null : h.layer.view();
+
+        View cur = navigation;
+        for (int depth = 0; depth < 4; depth++) {
+            ViewParent p = cur.getParent();
+            if (!(p instanceof ViewGroup)) return;
+            ViewGroup shell = (ViewGroup) p;
+            if (shell == decor || shell == content || shell == ourLayer || shell == h.shield) return;
+            try {
+                if (shell.getId() == android.R.id.content) return;
+            } catch (Throwable ignored) {
+            }
+            Rect r = windowRect(shell);
+            if (r.height() <= 0 || r.height() > sh * 0.45f) return;
+            String name = shell.getClass().getSimpleName();
+            if (shell.getBackground() != null && !looksLikeContentWidget(shell)) {
+                maskBgOnly(shell, h, "底栏外壳第" + (depth + 1) + "层 " + name);
+            }
+            // 同一层里和底栏同宽的兄弟：底栏的装饰条 / 底色板，压 alpha。
+            for (int i = 0; i < shell.getChildCount(); i++) {
+                View child;
+                try {
+                    child = shell.getChildAt(i);
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                if (child == null || child == cur || child == navigation) continue;
+                if (child.getWidth() <= 0 || child.getHeight() <= 0) continue;
+                if (child.getWidth() < nw * 0.8f) continue;
+                if (child.getHeight() > sh * 0.45f) continue;
+                maskOnce(child, h, "底栏外壳同宽装饰 " + child.getClass().getSimpleName());
+            }
+            cur = shell;
+        }
+    }
+
     /** 这个 View 是不是在列表 / 分页这类会滚动的容器里（那种属于页面内容，不能压）。 */
     private static boolean insideScrolling(View v) {
         View cur = v;
@@ -10144,25 +10041,17 @@ final class GlassDockController {
             int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
             int gapPx = h.virtual ? 0 : (int) (DockPrefs.bottomGapDp(act) * density);
 
-            // 玻璃要盖住整条底栏，而不是只在中间悬一块。
-            // 以前留白 40dp、高度 64dp，而原生底栏一般有 80~92dp：左右和下面三边都露着
-            // 宿主自己的底色，用户看到的就是「底栏没有透明」—— 玻璃只盖住了中间一截。
-            if (!h.virtual && barH > 0) {
-                int navIn = navigationBarInsetBottom(act);
-                int barVisible = Math.max(0, barH - navIn);
-                if (barVisible > 0) {
-                    // 高度跟原生底栏对齐（最多 96dp，别把整屏吃掉）
-                    int want = Math.min(barVisible, (int) (96f * density));
-                    // 0.1.72（用户第 6 条「拼多多底色去除得不够彻底」）：
-                    // 拼多多的 PddTabView 一直铺到物理屏底（日志里 276px，含 65px 导航栏带），
-                    // 我们按「减掉导航栏」算高度，玻璃就只盖到 211px —— 底下那 65px
-                    // 露的还是它自己的底色。这一家按整条算，玻璃盖满。
-                    if (Hosts.PDD.equals(act.getPackageName())) {
-                        want = Math.min(barH, (int) (96f * density));
-                    }
-                    if (want > pill) pill = want;
-                }
-            }
+            // 0.1.73（用户第 3、4、6 条）：**删掉「胶囊高度跟着原生底栏走」。**
+            //
+            // 以前这里是：原生底栏多高，玻璃就多高（上限 96dp，拼多多还按整条算）。
+            // 后果很直接：
+            //   · 拼多多原生底栏很高 → dock 跟着变高（第 4 条「dock 高度怎么高了」）
+            //   · 抖音 / 淘宝原生底栏 90dp 往上 → 玻璃顶边压住购物车结算栏、
+            //     压住评论输入框（第 3、6 条「控件怎么还没抬高到 dock 上方」）
+            // 而且它并没有解决底色 —— 拼多多按整条盖满了，底色照样在。
+            //
+            // 现在玻璃高度只认用户设的那个值，原生底栏的几何一概不参与：
+            // 它只负责接点击（alpha 归零），玻璃在它上面按自己的尺寸画。
 
             int bandTop = band.top - overlayLoc[1];
 
@@ -10274,6 +10163,8 @@ final class GlassDockController {
             }
 
             Rect tabsRect = new Rect(left, top, left + tabsWidth, top + pill);
+            // 0.1.73：记下玻璃条顶边的屏幕坐标（淘宝购物车用它算结算栏要留多高）。
+            h.glassTopOnScreen = tabsRect.top + overlayLoc[1];
             Rect plusRect = new Rect();
             // 抖音 / 快手：＋ 紧挨着一排右边，自己是一颗独立的悬浮按钮。
             // 尺寸取「一格宽 × 一格宽」，在胶囊高度里垂直居中 —— 直接用胶囊高度会变成
@@ -11659,6 +11550,108 @@ final class GlassDockController {
         } catch (Throwable ignored) {
         }
         return -1;
+    }
+
+    /** 淘宝购物车视口的原始内边距（还原用）。 */
+    private static final WeakHashMap<View, int[]> TAOBAO_CART_PAD = new WeakHashMap<>();
+    private static final WeakHashMap<View, Boolean> TAOBAO_CART_UNCLIPPED = new WeakHashMap<>();
+
+    /**
+     * 淘宝「购物车」那一页：把结算栏排到玻璃上方（0.1.73，用户第 3 条）。
+     *
+     * 用户原话：「淘宝购物车界面的结算还要再抬高，因为我的高度比它的项目高」——
+     * 我们的胶囊比淘宝原生底栏高，结算栏正好落在玻璃背后被挡住。
+     *
+     * 这一页是整屏 Weex 场景，结算栏钉死在 Weex 视口的**底边**，所以平移里面任何
+     * View 都没用（整条灰/橙结算栏会一直待在玻璃后面）。参照实现的做法是给视口本身
+     * 留出底部内边距，让 Weex 自己把结算栏排到玻璃上方 —— 这里照同一条路：
+     * 只改 `icart_weex_root_view` 这一个容器的 paddingBottom，
+     * 高度 = 视口底边 − 玻璃顶边，离开购物车立刻还原。
+     */
+    private static void adjustTaobaoCart(Activity act, Holder h) {
+        if (act == null || h == null || h.virtual || h.bar == null) return;
+        if (!Hosts.TAOBAO.equals(act.getPackageName())) return;
+        final View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        if (decor == null) return;
+
+        // 购物车是第 4 格：首页 / 视频 / 消息 / 购物车 / 我的淘宝。
+        final int selected = selectedIndexOf(h.bar, freshTabs(h));
+        View cart = null;
+        if (selected == 3) {
+            int id = 0;
+            try {
+                id = act.getResources().getIdentifier(
+                        "icart_weex_root_view", "id", act.getPackageName());
+            } catch (Throwable ignored) {
+            }
+            if (id != 0) {
+                try {
+                    View v = decor.findViewById(id);
+                    if (v != null && v.isAttachedToWindow() && v.isShown()
+                            && v.getWidth() > 0 && v.getHeight() > 0) {
+                        cart = v;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        if (cart == null) {
+            restoreTaobaoCart();
+            return;
+        }
+        final int glassTop = h.glassTopOnScreen;
+        if (glassTop <= 0) return;
+
+        final int cartH = cart.getHeight();
+        int[] base = TAOBAO_CART_PAD.get(cart);
+        if (base == null) {
+            base = new int[]{cart.getPaddingLeft(), cart.getPaddingTop(),
+                    cart.getPaddingRight(), cart.getPaddingBottom()};
+            TAOBAO_CART_PAD.put(cart, base);
+        }
+        int[] loc = new int[2];
+        try {
+            cart.getLocationOnScreen(loc);
+        } catch (Throwable ignored) {
+            return;
+        }
+        final int cartBottom = loc[1] + cartH;
+        int need = cartBottom - glassTop;
+        if (need < base[3]) need = base[3];
+        final int cap = (int) (cartH * 0.45f);
+        if (need > cap) need = cap;
+        if (need <= 0) return;
+        if (cart.getPaddingBottom() == need && cart.getPaddingLeft() == base[0]) return;
+        try {
+            cart.setPadding(base[0], base[1], base[2], need);
+            cart.requestLayout();
+            if (!Boolean.TRUE.equals(TAOBAO_CART_UNCLIPPED.get(cart))) {
+                TAOBAO_CART_UNCLIPPED.put(cart, Boolean.TRUE);
+                if (cart instanceof ViewGroup) {
+                    ((ViewGroup) cart).setClipChildren(false);
+                    ((ViewGroup) cart).setClipToPadding(false);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 离开购物车 / 拆层时把视口内边距还回去。 */
+    private static void restoreTaobaoCart() {
+        if (TAOBAO_CART_PAD.isEmpty()) return;
+        List<View> keys = new ArrayList<>(TAOBAO_CART_PAD.keySet());
+        for (int i = 0; i < keys.size(); i++) {
+            View v = keys.get(i);
+            int[] b = TAOBAO_CART_PAD.get(v);
+            if (v == null || b == null || b.length < 4) continue;
+            try {
+                if (v.getPaddingBottom() != b[3]) {
+                    v.setPadding(b[0], b[1], b[2], b[3]);
+                    v.requestLayout();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     /**

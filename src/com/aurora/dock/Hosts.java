@@ -457,9 +457,13 @@ final class Hosts {
      * 拼多多不在里面（布局一动它就闪），抖音 / 快手也不在（视频画面不能被拽）。
      */
     static boolean zeroBarHeight(String pkg) {
-        if (pkg == null) return false;
-        return XHS.equals(pkg) || XIANYU.equals(pkg) || FANQIE.equals(pkg)
-                || ALIYUN.equals(pkg);
+        // 0.1.73（用户第 5 条「阿里云盘不要下沉啊，只压掉底栏」）：整条路线下线。
+        //
+        // 把底栏高度压成 0 = 把宿主的 insets 变成 0，内容会被拽到屏幕最底 ——
+        // 这就是你说的「下沉」。后面再用 growContentToBottom 补内容高度，等于
+        // 我们自己重排了一遍页面，控件 / 评论框 / 结算栏位置全跟着错。
+        // 现在一个宿主都不走这条路：底栏留在原位，只压像素。
+        return false;
     }
 
     static String label(String pkg) {
@@ -543,6 +547,21 @@ final class Hosts {
      * 父容器就要重新测量一次 —— 页面就抖一下。底色清扫照跑，只不做布局改动。
      */
     static boolean noContentPull(String pkg) {
+        // 0.1.73（用户第 5、6、9 条）：**所有宿主都不给内容让位**。
+        //
+        // 参照的 LiquidTab 从头到尾只有一条原则：原生底栏留在原位（尺寸 / 层级 /
+        // padding / insets 全不动），alpha 归零把像素压掉，玻璃叠在上面，
+        // 页面一个像素都不动，insets 交给宿主自己算。
+        //
+        // 我们以前按宿主分别开关「让位」（底栏归零、负 topMargin、内容负 bottomMargin、
+        // 列表 paddingBottom 归零、导航栏补铺），每一样都在改宿主布局 ——
+        // 结算栏被顶下去、评论框被压住、视频画面被拽长、拼多多自激闪烁，全是它带来的。
+        // 现在无条件返回 true：所有让位分支一律不执行。
+        return true;
+    }
+
+    /** 历史分支保留（不再被调用），仅用于对照旧行为。 */
+    private static boolean noContentPullLegacy(String pkg) {
         // 0.1.47：抖音也进来。
         //
         // 用户点名「抖音 dock 恢复到原来的悬浮完整 dock，视频区画面不要下沉」——
