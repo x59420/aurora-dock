@@ -1701,8 +1701,9 @@ final class GlassDockController {
                                     // 0.1.133：① 切页后延迟 200ms 再重录 —— 立刻录正好撞在转场动画里，
                                     // 那一下就是「微闪」。② 选中格变了只记时间，不马上录。
                                     if (h.pddNodeSel != h.shownSelected) {
-                                        h.pddNodeRecorded = true;
                                         h.pddSelChangedAt = nowRec0;
+                                        // 换页要清掉「已录」，否则永远不重录 —— 各 tab 只看到首页那份。
+                                        h.pddNodeRecorded = false;
                                     }
                                     boolean settled = nowRec0 - h.pddSelChangedAt > 200L;
                                     boolean needRec = node == null || h.pddNodeW != nw || h.pddNodeH != nh
