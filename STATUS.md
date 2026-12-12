@@ -935,6 +935,13 @@ GitHub `com.github.android` 1.287.0。三家整屏 Compose → 虚拟底栏（Co
 - 实心态是贴吧紫 `#7859FF`，按原色保留（`keepColors`）；线框态纯黑，继续由渲染层着色。
 - 旧的 `ic_tb_cart / message / mine / video` 资源保留不动（不影响）。
 
+### 自检（0.1.70 交付前）
+- 抖音扫描合并成一遍（原来主扫描 + 通用归零两遍 3000 节点），周期 200→300ms，上限 2500。
+- 修：番茄的专用钩子原先没被调用 —— `hasLiquidTabRules` 里没有 `FANQIE`，已补。
+- 修：番茄进这条名单后，底栏 padding 归零那一步会被误跳过；改成只对这五家跳过
+  （`keepsNativeBarPadding`）。
+- `aapt2 compile --dir app/res` 通过（含新增的 10 个贴吧矢量）。
+
 ### Spotify（`com.spotify.music`）
 新版整屏 Compose，底栏不是 View → 走虚拟底栏（`installVirtual`）：ComposeProbe 读语义树定位
 与格数，玻璃仍是我们这套（IsoDock / FallbackDock），点击按坐标转发。
@@ -1014,6 +1021,13 @@ spotify 根本没按照它的做；不要动其它的。」
 - `NativeAssets` 新增 `TIEBA` 资源表 + `slotFor` 映射（5 格一一对应，4 格/3 格保住首页、消息、我的）。
 - 实心态是贴吧紫 `#7859FF`，按原色保留（`keepColors`）；线框态纯黑，继续由渲染层着色。
 - 旧的 `ic_tb_cart / message / mine / video` 资源保留不动（不影响）。
+
+### 自检（0.1.70 交付前）
+- 抖音扫描合并成一遍（原来主扫描 + 通用归零两遍 3000 节点），周期 200→300ms，上限 2500。
+- 修：番茄的专用钩子原先没被调用 —— `hasLiquidTabRules` 里没有 `FANQIE`，已补。
+- 修：番茄进这条名单后，底栏 padding 归零那一步会被误跳过；改成只对这五家跳过
+  （`keepsNativeBarPadding`）。
+- `aapt2 compile --dir app/res` 通过（含新增的 10 个贴吧矢量）。
 
 ### Spotify
 - 0.1.69 要等五次常规识别（约 1.5 秒）才转虚拟底栏，而且这五轮里只要认到一个假 View，

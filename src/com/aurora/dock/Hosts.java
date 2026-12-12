@@ -787,11 +787,15 @@ final class Hosts {
         return isHost(pkg);
     }
 
-    /** 这几家的页面结构在 LiquidTab 里有专用适配，移植层要按它单独处理。 */
+    /**
+     * 这几家的页面结构在 LiquidTab 里有专用适配，移植层要按它单独处理。
+     * 番茄小说不在 LiquidTab 的适配清单里（它没有这家），但「我的」那一页的底色
+     * 跟闲鱼是同一个毛病（页面根留着底栏高度的占位），所以让它也走一遍专用钩子。
+     */
     static boolean hasLiquidTabRules(String pkg) {
         if (pkg == null) return false;
         return DOUYIN.equals(pkg) || TAOBAO.equals(pkg) || PDD.equals(pkg)
-                || XIANYU.equals(pkg) || YT.equals(pkg);
+                || XIANYU.equals(pkg) || YT.equals(pkg) || FANQIE.equals(pkg);
     }
 
     /** 作用域字符串（manifest 的 xposedscope 与 scope.list 用同一份，别手改）。 */

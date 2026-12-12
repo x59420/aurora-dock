@@ -35,9 +35,9 @@ final class LiquidTabDouyin {
     private LiquidTabDouyin() {
     }
 
-    private static final int MAX_VIEWS = 3000;
+    private static final int MAX_VIEWS = 2500;
     private static final int MAX_DEPTH = 24;
-    private static final long INTERVAL_MS = 200L;
+    private static final long INTERVAL_MS = 300L;
 
     private static final WeakHashMap<Activity, Long> LAST = new WeakHashMap<Activity, Long>();
     /** 消息页链上每一层的基线顶边（LiquidTab 的 douyinMessageBaselineTops）。 */
@@ -84,9 +84,37 @@ final class LiquidTabDouyin {
                     pagerCandidates.add(v);
                 }
             }
-            if (("dir".equals(idName) || "s+i".equals(idName) || "s3m".equals(idName)
-                    || "i=-".equals(idName)) && v.getParent() instanceof View) {
-                // 后面按 id 逐个处理，这里只是提前剪枝，不做改动
+            // 精选流根 / 手势层 / 页面根：跟扫描合并处理，别再多走一遍整棵树
+            // （抖音的树很大，两遍 3000 节点在 200ms 一轮里就是实打实的掉帧）。
+            if (v.isShown()) {
+                if ("dir".equals(idName) && v.getParent() instanceof View) {
+                    View parent = (View) v.getParent();
+                    if ("i=+".equals(nameOf(parent))
+                            && v.getWidth() >= rootW * 0.8f && v.getHeight() >= rootH * 0.5f) {
+                        flushParentPad(parent);
+                        marginZero(v);
+                        if (v instanceof ViewGroup) {
+                            ViewGroup cur = (ViewGroup) v;
+                            String[] chain = new String[]{"dly", "diw", "dk2", "dk1"};
+                            for (int k = 0; k < chain.length; k++) {
+                                View child = firstChildNamed(cur, chain[k]);
+                                if (child == null) break;
+                                flushParentPad(cur);
+                                marginZero(child);
+                                if (!(child instanceof ViewGroup)) break;
+                                cur = (ViewGroup) child;
+                            }
+                        }
+                    }
+                }
+                if ("s+i".equals(idName)
+                        && "SkyLightTouchEventFrameLayout".equals(v.getClass().getSimpleName())) {
+                    if (v.getParent() instanceof View) flushParentPad((View) v.getParent());
+                    marginZero(v);
+                }
+                if (("s3m".equals(idName) || "i=-".equals(idName)) && !underLocalPage(v)) {
+                    marginZero(v);
+                }
             }
 
             if (v instanceof ViewGroup) {
@@ -149,49 +177,6 @@ final class LiquidTabDouyin {
         adjustGroupBuyPage(root, rootW, rootH, d, barH);
         adjustCouponPage(act, root, rootW, rootH, d, clearanceTop);
 
-        // ---- ② 精选流根 + 手势层 + 页面根（原来的通用归零）
-        stack.clear();
-        stack.add(root);
-        visited = 0;
-        while (!stack.isEmpty() && visited++ < MAX_VIEWS) {
-            View v = stack.remove(stack.size() - 1);
-            if (v == null || !v.isShown()) continue;
-            String n = nameOf(v);
-
-            if ("dir".equals(n) && v.getParent() instanceof View) {
-                View parent = (View) v.getParent();
-                if ("i=+".equals(nameOf(parent))
-                        && v.getWidth() >= rootW * 0.8f && v.getHeight() >= rootH * 0.5f) {
-                    flushParentPad(parent);
-                    marginZero(v);
-                    if (v instanceof ViewGroup) {
-                        ViewGroup cur = (ViewGroup) v;
-                        String[] chain = new String[]{"dly", "diw", "dk2", "dk1"};
-                        for (int i = 0; i < chain.length; i++) {
-                            View child = firstChildNamed(cur, chain[i]);
-                            if (child == null) break;
-                            flushParentPad(cur);
-                            marginZero(child);
-                            if (!(child instanceof ViewGroup)) break;
-                            cur = (ViewGroup) child;
-                        }
-                    }
-                }
-            }
-            if ("s+i".equals(n)
-                    && "SkyLightTouchEventFrameLayout".equals(v.getClass().getSimpleName())) {
-                if (v.getParent() instanceof View) flushParentPad((View) v.getParent());
-                marginZero(v);
-            }
-            if (("s3m".equals(n) || "i=-".equals(n)) && !underLocalPage(v)) {
-                marginZero(v);
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                int cnt = g.getChildCount();
-                for (int i = 0; i < cnt; i++) stack.add(g.getChildAt(i));
-            }
-        }
     }
 
     // ------------------------------------------------------------ ①② feed / 页根

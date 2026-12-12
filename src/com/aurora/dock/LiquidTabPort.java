@@ -125,7 +125,7 @@ final class LiquidTabPort {
         // 底栏的下内边距归零：LiquidTab 是给「底栏自己就是一条纯色胶囊」那种布局做的。
         // 我们这五家（抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube）的图标位置是从原生底栏里抓的，
         // 动它内边距会让图标整体往上跳，所以这几家不碰 —— 底色照清，几何不动。
-        if (bar.getPaddingBottom() != 0 && !Hosts.hasLiquidTabRules(act.getPackageName())) {
+        if (bar.getPaddingBottom() != 0 && !keepsNativeBarPadding(act.getPackageName())) {
             bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), bar.getPaddingRight(), 0);
         }
 
@@ -152,6 +152,16 @@ final class LiquidTabPort {
             parent = up instanceof ViewGroup ? (ViewGroup) up : null;
             hops++;
         }
+    }
+
+    /**
+     * 这五家的原生底栏里，图标位置是从宿主那儿抓的，底栏自己的下内边距不能动
+     * （动了整排图标会往上跳）。番茄不在这条里 —— 它的底栏是我们自己接管的那几家里
+     * 最依赖「padding 归零」的，照旧清。
+     */
+    private static boolean keepsNativeBarPadding(String pkg) {
+        return Hosts.DOUYIN.equals(pkg) || Hosts.TAOBAO.equals(pkg) || Hosts.PDD.equals(pkg)
+                || Hosts.XIANYU.equals(pkg) || Hosts.YT.equals(pkg);
     }
 
     // ---------------------------------------------------------------- ② 回收原生占位
