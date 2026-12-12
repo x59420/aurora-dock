@@ -1163,7 +1163,7 @@ final class GlassDockController {
                                 // 还原会出现「先闪一下原生底栏」的观感，也不是彻底替换。
                                 if (!h.virtual && h.bar != null && h.bar.getAlpha() > 0.01f) {
                                     // 0.1.97 诊断：拼多多只在第一次压，之后不再每帧碰它。
-                                    if (!Hosts.PDD.equals(gp) || !h.pddBarMaskedOnce) {
+                                    if (!Hosts.PDD.equals(act.getPackageName()) || !h.pddBarMaskedOnce) {
                                         SelfMask.mask(h.bar);
                                         h.pddBarMaskedOnce = true;
                                     }
