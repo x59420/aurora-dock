@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewParent;
+import java.util.ArrayDeque;
 import android.widget.FrameLayout;
 
 /**
@@ -56,7 +58,7 @@ final class PddDock {
             return true;
         }
         // ③ 页面里出现「错过等一年」这段专属文案 —— 前两条都读不到时最后一道。
-        if (pddCouponTextOnScreen(h)) {
+        if (couponTextOnScreen(h)) {
             h.couponWhy = "页面文案「错过等一年」";
             return true;
         }
@@ -113,7 +115,7 @@ final class PddDock {
     static boolean videoLockStep(GlassDockController.Holder h) {
         if (h == null) return false;
         long now = SystemClock.uptimeMillis();
-        if (pddVideoTabByName(h)) {
+        if (videoTabByName(h)) {
             if (!h.pddVideoLocked) {
                 Glass.log("Dock:多多视频 —— 进入即锁定隐藏（返回才解除）");
             }
@@ -142,7 +144,7 @@ final class PddDock {
         return true;
     }
 
-    static void takeOverBand(Activity act, Holder h) {
+    static void takeOverBand(Activity act, GlassDockController.Holder h) {
         if (h == null || h.bar == null) return;
         // 0.1.86：整条改成照 LiquidTab 的 PddNavigationState 做。
         //
@@ -191,7 +193,7 @@ final class PddDock {
         navStripPerPage(act, h);
     }
 
-    static void contentInset(Activity act, Holder h) {
+    static void contentInset(Activity act, GlassDockController.Holder h) {
         if (h == null || h.bar == null) return;
         try {
             ViewGroup bar = h.bar;
