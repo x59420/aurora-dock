@@ -1946,8 +1946,17 @@ final class GlassDockController {
                 // 拼多多改成窗口直采（PixelCopy 合成后的像素），并且取景上移一个底栏高度，
                 // 抓的是玻璃上方那块内容，不会把玻璃自己拍进去。
                 if (Hosts.PDD.equals(act.getPackageName())) {
-                    // 0.1.97 诊断：不采背景（玻璃用静态色）。
-                    h.backdrop.setActive(false);
+                    // 0.1.106（用户：玻璃还是不透明）：0.1.97 起把拼多多的背景采集关掉了，
+                    // 只剩「painter 实时画」这一条 —— 而 content.draw() 在 RN 页上经常静默画不出，
+                    // 层里是空的，玻璃就只剩自己的表面色（看着就是一块不透明的深色）。
+                    // 参照实现是两条都留着：优先实时画，画不出就退回真实位图。
+                    // 这里把位图这条接回来，取景位移 0（就是用户说的「以前那种」）。
+                    if (!h.backdrop.hasWindow()) {
+                        h.backdrop.setContentShift(0);
+                        h.backdrop.setWindow(act.getWindow());
+                    }
+                    h.backdrop.setActive(true);
+                    h.backdrop.pump();
                 } else {
                     h.backdrop.pump();
                 }

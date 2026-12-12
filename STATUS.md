@@ -1710,3 +1710,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 延迟降到一帧；写入仍是「值不同才写」。
 
 版本 0.1.105 / 105。
+
+## 0.1.106（2026-12-12）
+
+用户：玻璃还是不透明。原因：0.1.97 关了拼多多背景采集，只剩 painter；RN 页 content.draw 静默失败 →
+层空 → 玻璃显示表面色。改：接回窗口 PixelCopy（位移 0），painter 与位图双路。
+
+版本 0.1.106 / 106。
