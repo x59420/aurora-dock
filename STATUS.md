@@ -1717,3 +1717,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 层空 → 玻璃显示表面色。改：接回窗口 PixelCopy（位移 0），painter 与位图双路。
 
 版本 0.1.106 / 106。
+
+## 0.1.107（2026-12-12）
+
+用户：以前 painter 能画上背景，别用会影响闪/底色的那条。撤回 0.1.106 的 PixelCopy，
+拼多多只走 painter（实时画 + 裁剪）+ 每帧让位。
+
+版本 0.1.107 / 107。
