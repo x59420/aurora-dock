@@ -1744,3 +1744,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：拼多多 painter 置空，改回 backdrop 位图；采集重新打开（setActive + pump）。
 
 版本 0.1.110 / 110。
+
+## 0.1.111（2026-12-12）
+
+用户：所有软件 dock 都取不到背景。原因：0.1.98 的 clipRect 是全局的，只在拼多多验证过。
+改：裁剪只对拼多多生效。
+
+版本 0.1.111 / 111。
