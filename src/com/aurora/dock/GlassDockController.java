@@ -7938,42 +7938,6 @@ final class GlassDockController {
 
     
 
-    /**
-     * 0.1.150：腾讯先锋专用 —— 清掉「全屏且自带纯色背景」的那两层（DecorView / 全屏 ConstraintLayout）。
-     * 日志里这两层是 ColorDrawable，正是底栏那一带的颜色来源；通用路径因为有「整页会发黑」的保护不清它们。
-     * 只对这一家、只清屏幕尺寸的层，别的宿主一行不动。
-     */
-    private static void txfClearScreenBackgrounds(Holder h) {
-        try {
-            if (h == null || h.bar == null) return;
-            View root = h.bar.getRootView();
-            if (!(root instanceof ViewGroup)) return;
-            ViewGroup g = (ViewGroup) root;
-            int sw = g.getWidth(), sh = g.getHeight();
-            if (sw <= 0 || sh <= 0) return;
-            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            q.add(g);
-            int budget = 200;
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null) continue;
-                try {
-                    Rect r = windowRectOf(v);
-                    boolean full = r.width() >= sw * 0.95f && r.height() >= sh * 0.95f;
-                    if (full && v.getBackground() != null) {
-                        v.setBackground(null);
-                    }
-                    if (v instanceof ViewGroup) {
-                        ViewGroup vg = (ViewGroup) v;
-                        for (int i = 0, n = vg.getChildCount(); i < n && i < 8; i++) q.add(vg.getChildAt(i));
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
     /** 0.1.149：腾讯先锋照 0.1.55 原样搬过来的让位流程（只给这一家用）。 */
 private static void takeOverBand55(Activity act, Holder h) {
         if (h == null || h.virtual || h.bar == null) return;
@@ -8148,10 +8112,10 @@ private static void takeOverBand55(Activity act, Holder h) {
             return;
         }
         // 0.1.137：腾讯先锋的让位（0.1.73 撤掉整条让位后它一次都没再铺过）。
-        // 单独写在 TxfDock，通用逻辑不动。
-        if (HostPolicies.of(pkgOfView(h.bar)).usesOwnTakeOver()) {
+        // 直接走 0.1.55 原版 takeOverBand55，不做任何单独分支。
+        // 0.1.151（用户：单独加的不要了，恢复到 0.1.55）：腾讯先锋直接走 0.1.55 原版流程。
+        if (Hosts.TXF.equals(pkgOfView(h.bar))) {
             takeOverBand55(act, h);
-            txfClearScreenBackgrounds(h);
             return;
         }
         // 0.1.73（用户第 5、6、9 条）：整条「让位」路线撤掉。

@@ -77,11 +77,6 @@ abstract class HostPolicy {
         return false;
     }
 
-    /** 这家是否走自己的让位实现（写在各自的 XxxDock 里）。 */
-    boolean usesOwnTakeOver() {
-        return false;
-    }
-
     /** 「错过等一年」这类页是否直接不画内容（那页一画就闪）。 */
     boolean skipPainterOnPromo() {
         return false;
