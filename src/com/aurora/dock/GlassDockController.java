@@ -1580,6 +1580,14 @@ final class GlassDockController {
                     // 而那一格根本不是发布键（原生那颗不在格子里），点了当然没反应。
                     // 现在中间这几格（弹出型）只要认到 centerAction 就直接点它。
                     String hp = pkgOfView(h.bar);
+                    // 0.1.73（用户第 1 条）：闲鱼按参照实现直发 —— 找 post_wrapper / indicator_itmes
+                    // 的第 index 个，一次 performClick，不补点、不按比例兜底。
+                    if (Hosts.XIANYU.equals(hp) && xianyuTapDirect(h, nativeIndex)) {
+                        h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
+                        h.pageSwapHits = 0;
+                        applyNavBar(act, h);
+                        return;
+                    }
                     boolean plusSlotHit = nativeIndex == h.plusNativeIndex
                             || (Hosts.inlinePlus(hp) && nativeIndex == 2);
                     if (h.centerAction != null && plusSlotHit) {
@@ -2439,6 +2447,11 @@ final class GlassDockController {
         if (isVisible(h) && h.tick % 4 == 0) takeOverBand(act, h);
         // 淘宝购物车：把结算栏排到玻璃上方（0.1.73，只动那一个视口的 paddingBottom）。
         if (isVisible(h) && h.tick % 2 == 0) adjustTaobaoCart(act, h);
+        // 闲鱼：外壳 chrome 压像素（0.1.73，照参照实现搬）。
+        if (isVisible(h) && h.tick % 4 == 0
+                && Hosts.XIANYU.equals(pkgOfView(h.bar))) {
+            suppressXianyuChrome(h);
+        }
         // 0.1.69：LiquidTab 移植层（清原生 chrome / 回收底栏占位 / 扫底栏带）。
         // 只对 Hosts.liquidPorted 为真的宿主生效，抖音淘宝拼多多闲鱼 YouTube 与
         // 微信 / QQ 一个都不碰。里面每一步都带节流、都是幂等的，失败只吞掉不抛。
@@ -2930,6 +2943,112 @@ final class GlassDockController {
             }
         }
         return null;
+    }
+
+    /**
+     * 闲鱼：找底栏的 chrome 外壳（0.1.73，照 LiquidTab 的 XianyuNavigationState.shell 搬）。
+     *
+     * 闲鱼的底色 / 分隔线 / 发布键都挂在 `id_indicator` 这一层外壳上，
+     * 只压格子本身（navigation）根本压不到它。参照实现是直接把这层外壳整条 alpha 归零。
+     * 类名兜底是 `com.taobao.idlefish.maincontainer.MainNavigateTabIndicator`。
+     */
+    private static ViewGroup xianyuShell(View bar) {
+        if (bar == null) return null;
+        View cur = bar;
+        int guard = 0;
+        while (cur != null && guard++ < 12) {
+            try {
+                if (cur.getId() != View.NO_ID
+                        && "id_indicator".equals(
+                        cur.getResources().getResourceEntryName(cur.getId()))
+                        && cur instanceof ViewGroup) {
+                    return (ViewGroup) cur;
+                }
+            } catch (Throwable ignored) {
+            }
+            if (cur instanceof ViewGroup
+                    && "com.taobao.idlefish.maincontainer.MainNavigateTabIndicator"
+                    .equals(cur.getClass().getName())) {
+                return (ViewGroup) cur;
+            }
+            ViewParent p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+        }
+        return bar instanceof ViewGroup ? (ViewGroup) bar : null;
+    }
+
+    /**
+     * 闲鱼外壳像素压制（0.1.73）。
+     *
+     * 照参照实现的三步：外壳 alpha 归零、elevation / translationZ 归零、
+     * 再把四个命名导航表面（home_indicator_root / indicator_item_container /
+     * indicator_bg / indicator_itmes）的 background / foreground 摘掉。
+     * 格子的图与点击监听一个都不动 —— 只压像素。
+     */
+    private static void suppressXianyuChrome(Holder h) {
+        if (h == null || h.bar == null || h.virtual) return;
+        ViewGroup shell = xianyuShell(h.bar);
+        if (shell == null) return;
+        try {
+            if (shell != h.bar && SelfMask.effectiveAlpha(shell) > 0.01f) {
+                SelfMask.mask(shell);
+            }
+            if (shell.getElevation() != 0f) shell.setElevation(0f);
+            if (shell.getTranslationZ() != 0f) shell.setTranslationZ(0f);
+        } catch (Throwable ignored) {
+        }
+        String[] names = {"home_indicator_root", "indicator_item_container",
+                "indicator_bg", "indicator_itmes"};
+        for (int i = 0; i < names.length; i++) {
+            try {
+                View v = findViewByEntryName(shell, names[i]);
+                if (v == null) continue;
+                if (v.getBackground() != null) SelfMask.clearBackground(v);
+                if (v.getForeground() != null) {
+                    try {
+                        v.setForeground(null);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /**
+     * 闲鱼：直接点目标，**只点一次**（0.1.73，照参照实现的 dispatchNavigationTap 搬）。
+     *
+     * 中间那颗找 `post_wrapper`，其它格找 `indicator_itmes` 的第 index 个子 View，
+     * 然后一次 performClick —— 不补点、不按比例兜底。
+     * 用户第 1 条「卖还是会触发两次窗口，只保留第一次」的根就在补点上，
+     * 这条路径把"只发一次"写死。
+     */
+    private static boolean xianyuTapDirect(Holder h, int index) {
+        if (h == null || h.bar == null) return false;
+        ViewGroup shell = xianyuShell(h.bar);
+        if (shell == null) return false;
+        View target = null;
+        try {
+            if (index == 2) {
+                target = findViewByEntryName(shell, "post_wrapper");
+            } else {
+                View row = findViewByEntryName(shell, "indicator_itmes");
+                if (row instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) row;
+                    if (index >= 0 && index < g.getChildCount()) target = g.getChildAt(index);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (target == null) return false;
+        try {
+            target.performClick();
+            Glass.log("Dock:闲鱼直发点击 " + (index == 2 ? "post_wrapper" : ("第" + index + "格"))
+                    + " " + target.getClass().getSimpleName());
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** 原生底栏里当前选中的那一格（按水平中心排序的位次）。 */

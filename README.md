@@ -4,7 +4,7 @@
 
 - 包名 `com.aurora.dock`
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
-- 当前版本：**0.1.70**
+- 当前版本：**0.1.73**
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU 的 `FloatingBottomBar`。
 点格子转发给宿主自己的导航项，模块不接管页面切换，各家的功能一个都不少。
@@ -70,6 +70,29 @@ Dock 没出来：先看 LSPosed 作用域，再去模块设置页「日志」导
 
 Dock 图标全部是模块自带的矢量，不抓宿主截图。一套线框、一套实心，
 未选中跟玻璃内容色，选中和拖动高亮用该应用的品牌色。
+
+## 0.1.73 改了什么
+
+用户 8 条 + 两处补充（「评论框不是抬高，是压掉背景」「按它的源代码全搬过来」）。
+玻璃参数（模糊 / 折射 / 高光 / 圆角 / 高度 / 留白）一个都没动。
+
+**核心：整条「让位」路线下线。** 参照实现只有一条原则 —— 原生底栏留在原位
+（尺寸、层级、padding、insets 全不动），`alpha = 0` 把像素压掉，玻璃叠在上面，页面不动。
+我们以前按宿主分别开「让位」（底栏高度归零、负 topMargin、内容负 bottomMargin、
+列表 paddingBottom 归零、导航栏补铺），每一样都在改宿主布局，于是阿里云盘下沉、
+抖音控件和评论框位置错、拼多多整页闪、结算栏被顶下去。
+现在 `zeroBarHeight()` 恒 false、`noContentPull()` 恒 true，`takeOverBand()` 只负责还原。
+
+- **闲鱼「卖」点一次弹两次**：改成直发 —— 中间那颗找 `post_wrapper`、其它格找
+  `indicator_itmes` 的第 index 个，一次 `performClick`，不补点；同时把 `id_indicator`
+  那层外壳 `alpha = 0`（底色 / 分隔线 / 发布键都挂在它上面），四个命名导航表面摘背景。
+- **淘宝购物车结算栏**：第 4 格时给 `icart_weex_root_view` 留底部内边距 =
+  视口底边 − 玻璃顶边，离开还原。Weex 场景平移内部 View 无效。
+- **拼多多 dock 变高 / 抖音控件被挡**：删掉 `applyGeometry` 里
+  「胶囊高度 = 原生底栏高度（上限 96dp）」那一整段。玻璃高度只认设置值。
+- **底色**：照 `suppressNativeBottomChrome` 搬结构化清扫 —— 底栏 → parent →
+  parent.parent → 再上一层，逐层清背景，同宽兄弟装饰压 alpha；
+  整页高度的容器 / content / decorView 一律不碰（防止扒掉整页露黑）。
 
 ## 构建
 

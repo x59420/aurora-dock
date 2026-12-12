@@ -1230,3 +1230,47 @@ spotify 根本没按照它的做；不要动其它的。」
 4. 番茄那几页（书架 / 我的）的树里有 `SafeComposeHost / ComposeView / AndroidComposeView` ——
    页面是 Compose 画的，那条色带很可能是 Compose 自己按 insets 留出来的，不是某个 View 的
    background；本版先用「页根还到屏底」这一手，若还留着，下一步要按 insets 那条路走。
+
+## 0.1.73（2026-12-12）
+
+用户 8 条 + 「评论框不是抬高，是压掉背景」「按 LiquidTab 源码全搬」。
+
+### 结构变更
+
+| 改动 | 位置 | 解决 |
+| --- | --- | --- |
+| `zeroBarHeight()` 恒 false | `Hosts` | 阿里云盘/番茄/小红书/闲鱼不再下沉 |
+| `noContentPull()` 恒 true | `Hosts` | 所有宿主不再改内容边距 |
+| `takeOverBand()` 只做还原 | `GlassDockController` | 负边距/padding/补铺全停 |
+| 删「pill = 原生底栏高（≤96dp）」 | `applyGeometry` | 拼多多变高、抖音/淘宝遮结算栏与评论框 |
+| 新增 `suppressChromeStructural()` | `GlassDockController` | 逐层清外壳背景（照 DouyinAdapter.suppressNativeBottomChrome） |
+| 新增 `adjustTaobaoCart()` | `GlassDockController` | 淘宝购物车结算栏排在玻璃上方 |
+| 新增 `xianyuShell()` / `suppressXianyuChrome()` / `xianyuTapDirect()` | `GlassDockController` | 闲鱼点一次弹两次 + 外壳底色 |
+
+### 闲鱼（照 XianyuAdapter / XianyuNavigationState 搬）
+
+- shell 定位：向上找 `id_indicator` 或 `com.taobao.idlefish.maincontainer.MainNavigateTabIndicator`
+- 压制：`shell.alpha = 0`、elevation/translationZ 归零，
+  `home_indicator_root` / `indicator_item_container` / `indicator_bg` / `indicator_itmes` 摘 background/foreground
+- 点击：index==2 → `post_wrapper`；否则 `indicator_itmes` 第 index 子 View；单次 `performClick`
+
+### 淘宝购物车（照 TaobaoPageChrome.adjustCart 搬）
+
+`icart_weex_root_view` 的 paddingBottom = `cartBottom - glassTopOnScreen`，
+上限 45% 视口高，`clipChildren/clipToPadding = false`，离开购物车即还原。
+`h.glassTopOnScreen` 由 `applyGeometry()` 写入。
+
+### 未搬 / 未做
+
+- LiquidTab 的渲染管线（GlassHostLayout 369KB、Miuix、RenderNode 光学层）未搬：
+  它和本模块的 KernelSU 渲染派生实现不同，硬搬等于重写整个模块。
+- 淘宝优惠券条 / 闪购控件调整（TaobaoPageChrome.adjustCoupon/adjustFlashSaleControls）未搬：
+  用户本轮未点名，按「没说到的地方不要动」处理。
+- 抖音页面规则（DouyinPageController 2760 行）未逐条搬：本模块已有自己的显隐判据，
+  本轮只补了 chrome 压制与几何。
+- 拼多多领券页仍整页不碰（止闪优先）。
+
+### 验证
+
+本地 `assembleRelease`（Gradle 9.7.1 / JDK 21 / SDK 37）通过；
+versionName 0.1.73 / versionCode 73；真机未验证。
