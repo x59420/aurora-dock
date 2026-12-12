@@ -18,16 +18,15 @@ final class TxfDock {
     static void takeOverBand(Activity act, GlassDockController.Holder h) {
         if (h == null || h.bar == null) return;
         try {
-            Object key = pageKey(h);
-            boolean newPage = key != h.txfPageKey;
-            if (newPage) {
-                h.txfPageKey = key;
-                h.txfPulled = false;
-            }
-            if (h.txfPulled) return;
-            if (GlassDockController.pullContentUnder(h.bar, h, true)) {
+            // 0.1.138：照 0.1.69 的做法 —— 那一版对所有非 noContentPull 宿主每轮都铺一次，
+            // 腾讯先锋就是靠这条去底色的。这里不再按页记账，直接每轮铺（幂等）。
+            boolean ok = GlassDockController.pullContentUnder(h.bar, h, true);
+            if (ok && !h.txfPulled) {
                 h.txfPulled = true;
-                Glass.log("Dock:腾讯先锋这一页铺一次底（内容铺到底栏下面）");
+                Glass.log("Dock:腾讯先锋内容铺到底栏下面（每轮确认，宿主写回就补）");
+            } else if (!ok && !h.txfPulled) {
+                // 铺不上就退一步：只摘底栏自身的背景 + 底栏带薄层（不动布局）。
+                GlassDockController.txfFallbackSweep(h);
             }
         } catch (Throwable ignored) {
         }

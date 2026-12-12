@@ -8049,6 +8049,26 @@ final class GlassDockController {
      *
      * 最多往上找三层：有些宿主把底栏包在第二层容器里，真正的兄弟在那上面一层。
      */
+    /** 0.1.138：腾讯先锋铺不上底时的兜底清扫（只摘背景，不动布局）。 */
+    static void txfFallbackSweep(Holder h) {
+        try {
+            if (h == null || h.bar == null) return;
+            View root = h.bar.getRootView();
+            if (!(root instanceof ViewGroup)) return;
+            Rect band = windowRect(h.bar);
+            int sw = ((ViewGroup) root).getWidth();
+            int sh = ((ViewGroup) root).getHeight();
+            if (band.height() <= 0 || sw <= 0 || sh <= 0) return;
+            if (h.bar.getBackground() != null) h.bar.setBackground(null);
+            clearBottomBandBgs((ViewGroup) root, h, band, sw, sh);
+            if (!h.txfPulled) {
+                h.txfPulled = true;
+                Glass.log("Dock:腾讯先锋铺不成底，改摘底栏带薄层");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     static boolean pullContentUnder(ViewGroup bar, Holder h) {
         return pullContentUnder(bar, h, false);
     }
