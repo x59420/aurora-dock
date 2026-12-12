@@ -1605,3 +1605,12 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 改：setRegion 不再扔位图；只差底边且 <60px 的抖动忽略、钉住旧值。
 
 版本 0.1.92 / 92。未真机验证。
+
+## 0.1.93（2026-12-12）
+
+22:08 日志：`采样=有帧 亮度=39 说明=ok` 稳定 30 秒 —— 帧保住了，但采的是一片深色（外壳 #1a1a1a）。
+原因：noteFrameFlatness（纯色就上移取景）只挂在 captureLive 回调里，画树路径没调用。
+
+改：capture() 末尾调 noteFrameFlatness()，note 带「取景上移 N」。
+
+版本 0.1.93 / 93。未真机验证。

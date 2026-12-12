@@ -597,8 +597,14 @@ public final class Backdrop {
         }
 
         compose();
+        // 0.1.93（日志：`采样=有帧 亮度=39` —— 采到了，但采的是一片深色）：
+        // 「纯色就上移取景」这套以前只挂在 PixelCopy 的回调里（见 captureLive），
+        // 而我们这条「画内容树」的路径根本没调它 —— 于是底栏后面是纯色时，
+        // 玻璃就一直对着那块纯色，亮度永远上不去，看起来就是一条死色带。
+        // 这里在每次画树采集后也判一次：连续几帧纯色就把取景上移一级（最多四级）。
+        noteFrameFlatness();
         notifyFrame();
-        note = "ok";
+        note = "ok" + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
         logCaptureState(now);
         return true;
     }
