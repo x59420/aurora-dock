@@ -1802,3 +1802,10 @@ desc / shortName）、`HostIcons.byHost`（京东 HOME·VIDEO·CHAT·CART·PERSO
 修掉 0.1.114 裁错导致「没背景」；用 painter 时不再 pump 位图采集。
 
 版本 0.1.118 / 118。
+
+## 0.1.119（2026-12-13）
+
+用户：每个软件都独立。第一家搬拼多多：10 个 pdd* 方法从 GlassDockController 移到 PddDock.java，
+纯搬迁不改行为；PddDock 自带 windowRect；通用类只剩接管/量几何/画玻璃。
+
+版本 0.1.119 / 119。

@@ -4,7 +4,7 @@
 
 - 包名 `com.aurora.dock`
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
-- 当前版本：**0.1.118**
+- 当前版本：**0.1.119**
 
 玻璃的折射 / 模糊 / 内阴影沿用 KernelSU 的 `FloatingBottomBar`。
 点格子转发给宿主自己的导航项，模块不接管页面切换，各家的功能一个都不少。
@@ -76,6 +76,23 @@ Dock 没出来：先看 LSPosed 作用域，再去模块设置页「日志」导
 
 Dock 图标全部是模块自带的矢量，不抓宿主截图。一套线框、一套实心，
 未选中跟玻璃内容色，选中和拖动高亮用该应用的品牌色。
+
+## 0.1.119 改了什么：拼多多独立成 PddDock.java
+
+用户要求「每个软件都独立」。第一家搬的是拼多多，**纯搬迁，不改任何行为**：
+
+从 `GlassDockController`（通用类，17 家共用）移出 10 个方法到 `PddDock.java`：
+
+- `onCouponPage` / `couponTextOnScreen`（领券页判据）
+- `videoTabByName` / `videoLockStep`（多多视频格锁定）
+- `takeOverBand` / `contentInset`（让位）
+- `pageKey`（这一页的标识）
+- `bandPaintState` / `bgName` / `insetState`（诊断）
+
+通用类现在只剩三件事：接管底栏、量几何、画玻璃。凡是「拼多多怎么怎么样」的判断都在 `PddDock` 里，
+连它要用的 `windowRect` 都是自己带了一份，不再借用通用类的私有工具。
+
+配套：`PddHostPolicy` 管开关，`PddDock` 管实现，两者都不碰别家。
 
 ## 0.1.118 改了什么：painter + 正确裁剪（背景与闪同时要）
 

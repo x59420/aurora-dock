@@ -1142,7 +1142,7 @@ final class GlassDockController {
                                 // 先确认主内容有没有铺到底栏下面，不对就当场补（只在值不同时才写）。
                                 if (HostPolicies.of(act.getPackageName()).insetEveryTick()) {
                                     try {
-                                        pddContentInset(act, h);
+                                        PddDock.contentInset(act, h);
                                     } catch (Throwable ignored) {
                                     }
                                 }
@@ -2604,7 +2604,7 @@ final class GlassDockController {
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
         if (isVisible(h) && HostPolicies.of(pkgOfView(h.bar)).insetEveryTick()) {
             try {
-                pddContentInset(act, h);
+                PddDock.contentInset(act, h);
             } catch (Throwable ignored) {
             }
         }
@@ -3697,7 +3697,7 @@ final class GlassDockController {
         if (videoTabJudge && Hosts.hidesInVideo(act.getPackageName())) {
             String vpkg = act.getPackageName();
             // 0.1.82：拼多多走状态机（进 → 锁；翻视频/读不到 → 保持锁；回到别的格 → 解锁）。
-            if (HostPolicies.of(vpkg).isPdd() && pddVideoLockStep(h)) {
+            if (HostPolicies.of(vpkg).isPdd() && PddDock.videoLockStep(h)) {
                 h.lastWhy = "多多视频（已锁定隐藏，返回才解除）";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
@@ -3777,30 +3777,7 @@ final class GlassDockController {
      * 名字优先（「领券 / 券」），读不到名字才看下标。这一页只用来「跳过清扫」，
      * 判错最多是多扫一轮，不会影响显隐。
      */
-    private static boolean onCouponPage(Holder h) {
-        if (h == null) return false;
-        // ① 选中格文字（「点我领券」）—— 最可靠的一条，拼多多读得到文字时就用它。
-        String nm = h.shownName == null ? "" : h.shownName.trim();
-        if (nm.length() > 0 && (nm.contains("领券") || nm.contains("券"))) {
-            h.couponWhy = "选中格文字「" + nm + "」";
-            return true;
-        }
-        // ② 五格底栏里「点我领券」是第 3 格（下标 2）。
-        //    0.1.78：原来兜底写的是 `shownSelected == 3`（那是「聊天」），
-        //    拼多多的选中下标经常读不到（-1），文字也常读空 —— 两条一起失效，
-        //    于是「领券 / 错过等一年」这一页根本没被冻结，逐帧守卫照旧每两帧摘一次底色，
-        //    宿主 RN 每帧重建一次实例 = 一直闪。这里按真实格位兜底。
-        if (nm.length() == 0 && h.shownSelected == 2) {
-            h.couponWhy = "第三格选中（下标 2）";
-            return true;
-        }
-        // ③ 页面里出现「错过等一年」这段专属文案 —— 前两条都读不到时最后一道。
-        if (pddCouponTextOnScreen(h)) {
-            h.couponWhy = "页面文案「错过等一年」";
-            return true;
-        }
-        return false;
-    }
+    
 
     /**
      * 拼多多「错过等一年 / 领券」那一页的文字兜底探测。
@@ -3808,42 +3785,7 @@ final class GlassDockController {
      * 只认这一段专属文案（首页那些「领券」小字不能认，认了会把首页也冻住）；
      * 一秒最多扫一次，预算 600 个节点，只在拼多多、只在这一带没冻结的时候跑。
      */
-    private static boolean pddCouponTextOnScreen(Holder h) {
-        if (h == null || h.bar == null) return false;
-        long now = android.os.SystemClock.uptimeMillis();
-        if (now - h.pddCouponProbeAt < 1000L) return h.pddCouponProbeHit;
-        h.pddCouponProbeAt = now;
-        boolean hit = false;
-        View root = h.bar.getRootView();
-        if (root instanceof ViewGroup) {
-            try {
-                ArrayDeque<View> q = new ArrayDeque<View>();
-                q.add((ViewGroup) root);
-                int budget = 600;
-                while (!q.isEmpty() && budget-- > 0) {
-                    View v = q.poll();
-                    if (!(v instanceof ViewGroup)) {
-                        if (v instanceof android.widget.TextView && v.isShown()) {
-                            CharSequence t = ((android.widget.TextView) v).getText();
-                            if (t != null && t.toString().contains("错过等一年")) {
-                                hit = true;
-                                break;
-                            }
-                        }
-                        continue;
-                    }
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0, n = g.getChildCount(); i < n; i++) {
-                        View c = g.getChildAt(i);
-                        if (c != null) q.add(c);
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        h.pddCouponProbeHit = hit;
-        return hit;
-    }
+    
 
     /**
      * 拼多多「点我领券」这一页：把我们在这页上做过的所有改动原样还回去。
@@ -3924,47 +3866,9 @@ final class GlassDockController {
      * 下标在拼多多上是抖的（日志里 0/2/3/4 乱跳），拿它判会把聊天 / 领券当成视频页，
      * Dock 就收一下放一下。文字读不到就当不是视频页（宁可不收，也不乱收）。
      */
-    private static boolean pddVideoTabByName(Holder h) {
-        if (h == null) return false;
-        String nm = h.shownName == null ? "" : h.shownName.trim();
-        if (nm.length() == 0) return false;
-        for (String want : Hosts.videoTabNames(Hosts.PDD)) {
-            if (want != null && nm.contains(want)) return true;
-        }
-        return false;
-    }
+    
 
-    private static boolean pddVideoLockStep(Holder h) {
-        if (h == null) return false;
-        long now = SystemClock.uptimeMillis();
-        if (pddVideoTabByName(h)) {
-            if (!h.pddVideoLocked) {
-                Glass.log("Dock:多多视频 —— 进入即锁定隐藏（返回才解除）");
-            }
-            h.pddVideoLocked = true;
-            h.pddVideoLockAt = now;
-            h.pddBackHits = 0;
-            return true;
-        }
-        if (!h.pddVideoLocked) return false;
-        if (now - h.pddVideoLockAt < 800L) return true;
-        String nm = h.shownName == null ? "" : h.shownName.trim();
-        boolean readable = nm.length() > 0 || h.shownSelected >= 0;
-        // 底栏自己都不在屏上了（视频页会被宿主藏掉）—— 这就是「还在里面翻视频」，
-        // 读到的 shownSelected 是锁上之前那一格的旧值，不能拿它当「已返回」。
-        boolean barShown = h.bar != null && h.bar.isShown();
-        if (!readable || !barShown) {
-            h.pddBackHits = 0;
-            return true;
-        }
-        if (++h.pddBackHits >= 2) {
-            h.pddVideoLocked = false;
-            h.pddBackHits = 0;
-            Glass.log("Dock:多多视频 —— 已回到第 " + h.shownSelected + " 格「" + nm + "」，解除锁定");
-            return false;
-        }
-        return true;
-    }
+    
 
     private static boolean onVideoTabOf(String pkg, Holder h) {
         if (h == null) return false;
@@ -5877,7 +5781,7 @@ final class GlassDockController {
             // 它身上的底色 / 压一次 alpha，它就要重绘一次 —— 屏幕上看就是一直闪。
             // 前面试过的办法（单独列在 STATUS 里）都只治了「收放判据」，没治到这一层。
             // 现在这一页直接跳过所有清扫：Dock 照常显示、玻璃照常画，页面不动它。
-            if (HostPolicies.of(pkgOfView(bar)).isPdd() && onCouponPage(h)) {
+            if (HostPolicies.of(pkgOfView(bar)).isPdd() && PddDock.onCouponPage(h)) {
                 // 0.1.50：以前只是「这一轮不扫」，可之前扫过的层还挂在 SelfMask 的登记表里，
                 // onPreDraw 每帧继续压 —— 页面被我们每帧改一次，宿主就跟着重绘一次，
                 // 用户看到的就是「一直闪」。
@@ -7683,11 +7587,11 @@ final class GlassDockController {
                 // 同一页第二次一个像素都不动。既不闪，也不漏页。
                 // 0.1.78：领券 / 错过等一年这一页已经整页退回原生，这里也不再铺底 ——
                 // 铺底会改内容边距，RN 页面一改就重排，正是那一下闪。
-                if (onCouponPage(h)) {
+                if (PddDock.onCouponPage(h)) {
                     navStripPerPage(act, h);
                     return;
                 }
-                pddTakeOverBand(act, h);
+                PddDock.takeOverBand(act, h);
                 return;
             }
             // 0.1.57（用户第 4 条：抖音「底色和系统导航栏背景都没有透明」）：
@@ -7837,54 +7741,7 @@ final class GlassDockController {
      * 每 1~2 秒改一次布局 —— 每次都是一次整页重绘（闪），让位也存不住（底色回）。
      * 现在改成「找到就铺上，之后只做幂等检查」，整个会话只写一次布局。
      */
-    private static void pddTakeOverBand(Activity act, Holder h) {
-        if (h == null || h.bar == null) return;
-        // 0.1.86：整条改成照 LiquidTab 的 PddNavigationState 做。
-        //
-        // 参照实现里拼多多**没有任何清扫**：不摘页面背景、不摘外壳背景、不逐帧动像素。
-        // 它只做三件事：底栏 alpha=0 + 背景/tint/前景摘掉；主内容容器在「大促 / 聊天」
-        // 两格把高度改成 MATCH_PARENT、bottomMargin 归零（离开就还原）；
-        // 背景采样只取主内容。用户说「它一点问题都没有」，我们就别再自作聪明。
-        //
-        // 所以我们这边：不再铺底（那是每页一次 relayout，RN 页整块重绘）、不再逐帧补边距。
-        // 0.1.98：让位恢复 —— 底色就是「内容没铺到玻璃后面」。
-        pddContentInset(act, h);
-        // 0.1.100：投票算「多半在哪一格」，只用来决定取景要不要上移。
-        try {
-            int sel = h.shownSelected;
-            if (sel >= 0 && sel < h.pddSelVotes.length) h.pddSelVotes[sel]++;
-            if (h.tick % 24 == 0) {
-                for (int i = 0; i < h.pddSelVotes.length; i++) h.pddSelVotes[i] /= 2;
-            }
-            int best = 0;
-            int total = 0;
-            for (int i = 0; i < h.pddSelVotes.length; i++) {
-                total += h.pddSelVotes[i];
-                if (h.pddSelVotes[i] > h.pddSelVotes[best]) best = i;
-            }
-            // 0.1.101（用户：那三页底色还在）：这三页拼多多经常读不到选中格
-            // （shownSelected = -1），票全是 0 → best=0 → 被判成首页 → 不上移 → 底色照旧。
-            // 反过来判：**默认上移**，只有「确实投过票、而且首页占多数」时才不上移。
-            h.pddShift = !(total >= 3 && best == 0);
-        } catch (Throwable ignored) {
-        }
-        // 0.1.89：10 秒一行状态（上一版的探针在 0.1.86 改结构时被弄丢了）。
-        // 现在能同时看到：底栏自己 / 外壳 / 根窗口的底色，以及玻璃到底采到了什么。
-        long pnow = android.os.SystemClock.uptimeMillis();
-        if (pnow - h.pddDiagAt > 10000L) {
-            h.pddDiagAt = pnow;
-            Glass.log("Dock:拼多多状态 " + pddInsetState(h) + " " + bandPaintState(h)
-                    + " 让位=" + (PDD_INSET_DONE.containsKey(h.pddMainContent) ? "已做过" : "未做")
-                    + " 采样=" + (h.backdrop == null ? "无" : h.backdrop.stateNote())
-                    + " 画=" + h.pddPaintCalls + "/失败" + h.pddPaintFails
-                    + " 取景上移=" + (h.pddShift ? "开" : "关")
-                    + " 票=" + h.pddSelVotes[0] + "/" + h.pddSelVotes[1] + "/" + h.pddSelVotes[2]
-                    + "/" + h.pddSelVotes[3] + "/" + h.pddSelVotes[4]);
-        }
-        // 多多视频那一页窗口会自己长高（日志里 3048），系统导航栏那一条
-        // 一直是它自己的底色。这条只补「底栏底边 → 屏底」那一小条，不动页面结构。
-        navStripPerPage(act, h);
-    }
+    
 
     /**
      * 拼多多主内容让位（0.1.86，照 LiquidTab `PddNavigationState.suppressNativeChrome`）。
@@ -7896,68 +7753,16 @@ final class GlassDockController {
     /**
      * 0.1.82 探针：底栏那一带的纯白到底是谁画的（0.1.86 重构时被弄丢，0.1.89 补回）。
      */
-    private static String bandPaintState(Holder h) {
-        try {
-            if (h == null || h.bar == null) return "带=读不到";
-            StringBuilder sb = new StringBuilder();
-            sb.append("bar alpha=").append(String.format(java.util.Locale.ROOT, "%.2f", h.bar.getAlpha()))
-              .append(" barBg=").append(bgName(h.bar));
-            ViewParent pv = h.bar.getParent();
-            if (pv instanceof View) {
-                View p1 = (View) pv;
-                sb.append(" 父=").append(p1.getClass().getSimpleName()).append("/").append(bgName(p1));
-                ViewParent pv2 = p1.getParent();
-                if (pv2 instanceof View) {
-                    View p2 = (View) pv2;
-                    sb.append(" 祖父=").append(p2.getClass().getSimpleName()).append("/").append(bgName(p2));
-                }
-            }
-            sb.append(" rootSunk=").append(h.rootSunk == null ? "未设"
-                    : "#" + Integer.toHexString(h.rootSunk));
-            return sb.toString();
-        } catch (Throwable t) {
-            return "带=读失败";
-        }
-    }
+    
 
     /**
      * 0.1.101：让位到底成没成 —— 直接量坐标，不再靠猜。
      * 主内容的下沿有没有越过底栏上沿，是「底栏后面有没有内容」的唯一判据。
      */
-    private static String pddInsetState(Holder h) {
-        try {
-            if (h == null || h.bar == null) return "让位=?";
-            View mc = h.pddMainContent;
-            if (mc == null || !mc.isAttachedToWindow()) return "让位=无主内容";
-            int[] ml = new int[2];
-            mc.getLocationInWindow(ml);
-            int mcBottom = ml[1] + mc.getHeight();
-            int[] bl = new int[2];
-            h.bar.getLocationInWindow(bl);
-            int barTop = bl[1];
-            boolean covers = mcBottom >= barTop;
-            return "让位=主内容底" + mcBottom + "/底栏上沿" + barTop
-                    + (covers ? "(已覆盖)" : "(未覆盖)")
-                    + " h=" + mc.getHeight() + " padB=" + mc.getPaddingBottom();
-        } catch (Throwable t) {
-            return "让位=?";
-        }
-    }
+    
 
     /** 背景的可读描述：没有 / 纯色值 / 类名。 */
-    private static String bgName(View v) {
-        try {
-            android.graphics.drawable.Drawable d = v.getBackground();
-            if (d == null) return "无";
-            if (d instanceof android.graphics.drawable.ColorDrawable) {
-                android.graphics.drawable.ColorDrawable cd = (android.graphics.drawable.ColorDrawable) d;
-                return "#" + Integer.toHexString(cd.getColor());
-            }
-            return d.getClass().getSimpleName();
-        } catch (Throwable t) {
-            return "?";
-        }
-    }
+    
 
     /** 拼多多五格：首页 0 / 多多视频 1 / 大促狂降价 2 / 聊天 3 / 个人中心 4（同 LiquidTab）。 */
     private static final int PDD_PROMO_INDEX = 2;
@@ -7974,65 +7779,7 @@ final class GlassDockController {
     private static final java.util.WeakHashMap<View, Boolean> PDD_INSET_DONE =
             new java.util.WeakHashMap<View, Boolean>();
 
-    private static void pddContentInset(Activity act, Holder h) {
-        if (h == null || h.bar == null) return;
-        try {
-            ViewGroup bar = h.bar;
-            ViewParent p = bar.getParent();
-            if (!(p instanceof ViewGroup)) return;
-            ViewGroup frame = (ViewGroup) p;
-            if (!frame.getClass().getName().endsWith(".MainFrameContainerView")) return;
-            View content = h.pddMainContent;
-            if (content == null || !content.isAttachedToWindow() || content.getParent() != frame) {
-                h.pddMainContent = null;
-                for (int i = 0; i < frame.getChildCount(); i++) {
-                    View c = frame.getChildAt(i);
-                    if (c == null || c == bar) continue;
-                    if (!(c instanceof android.widget.FrameLayout)) continue;
-                    if (c.getWidth() < frame.getWidth() * 0.95f) continue;
-                    if (c.getHeight() < frame.getHeight() * 0.70f) continue;
-                    content = c;
-                    h.pddMainContent = c;
-                    break;
-                }
-            }
-            if (content == null) return;
-            // 0.1.102（日志：h 2620 → 2395，主内容底 2772 → 2547）：宿主会把自己的高度改回去，
-            // 而 0.1.89 起我们「一个实例只写一次」，所以它一改回去底色就回来。
-            // 闪的根因已查明是「每帧重画整页」（0.1.98 已修），跟写布局无关，
-            // 所以这里改成「每次发现不对就补回来」—— 只在值真的不同时才写，天然幂等。
-            ViewGroup.LayoutParams lp = content.getLayoutParams();
-            if (lp == null) return;
-            boolean changed = false;
-            if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
-                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
-                changed = true;
-            }
-            if (lp instanceof ViewGroup.MarginLayoutParams) {
-                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-                if (mlp.bottomMargin != 0) {
-                    mlp.bottomMargin = 0;
-                    changed = true;
-                }
-            }
-            // 内容自己的下内边距也归零：很多宿主的根容器 paddingBottom 正好等于底栏高度，
-            // 只改外边距、内容仍停在底栏上沿，露出来那一条还是底色。
-            int bh = Math.max(1, h.barOrigH > 0 ? h.barOrigH : bar.getHeight());
-            int pb = content.getPaddingBottom();
-            if (pb > 0 && pb <= bh * 2) {
-                content.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
-                        content.getPaddingRight(), 0);
-                changed = true;
-            }
-            PDD_INSET_DONE.put(content, Boolean.TRUE);
-            if (!changed) return;
-            content.setLayoutParams(lp);
-            content.requestLayout();
-            Glass.log("Dock:拼多多内容让位（主内容 " + content.getClass().getSimpleName()
-                    + "，这个实例只写这一次）");
-        } catch (Throwable ignored) {
-        }
-    }
+    
 
     private static void takeOverBand(Activity act, Holder h) {
         if (h == null || h.virtual || h.bar == null) return;
@@ -8056,7 +7803,7 @@ final class GlassDockController {
         // 要让底栏那一带一直有真像素，就得留着；只在视频格（pddTakeOverBand 顶部）
         // 和领券页（restoreCouponPage）这两处还原。
         if (HostPolicies.of(pkgOfView(h.bar)).isPdd()) {
-            pddTakeOverBand(act, h);
+            PddDock.takeOverBand(act, h);
             return;
         }
         // 0.1.73（用户第 5、6、9 条）：整条「让位」路线撤掉。
@@ -8497,35 +8244,7 @@ final class GlassDockController {
     }
 
     /** 拼多多「这一页」的标识：内容根下面那个最大的、不是底栏那条链的子节点。 */
-    private static View pddPageKey(Holder h) {
-        try {
-            if (h == null || h.bar == null) return null;
-            View root = h.bar.getRootView();
-            View cur = h.bar;
-            while (cur != null && cur.getParent() != root) {
-                ViewParent p = cur.getParent();
-                if (!(p instanceof View)) return null;
-                cur = (View) p;
-            }
-            if (!(root instanceof ViewGroup) || cur == null) return null;
-            ViewGroup g = (ViewGroup) root;
-            View best = null;
-            int bestArea = 0;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View c = g.getChildAt(i);
-                if (c == null || c == cur) continue;
-                Rect r = windowRect(c);
-                int area = r.width() * r.height();
-                if (area > bestArea) {
-                    bestArea = area;
-                    best = c;
-                }
-            }
-            return best;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
+    
 
     /** 番茄这一页是不是「短剧」（用户点名：短剧界面不要下沉，别的页照旧）。 */
     private static boolean onDramaTab(Holder h) {
