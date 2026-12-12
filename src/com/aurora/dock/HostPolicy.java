@@ -77,6 +77,11 @@ abstract class HostPolicy {
         return false;
     }
 
+    /** 位图采集的间隔（tick 数）。1 = 每拍。 */
+    int backdropPumpEveryTicks() {
+        return 1;
+    }
+
     /** 要不要驱动位图采集（pump）。用 painter 的宿主不需要。 */
     boolean needsBackdropPump() {
         return true;

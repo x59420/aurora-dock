@@ -2030,7 +2030,8 @@ final class GlassDockController {
                 HostPolicy pol = HostPolicies.of(act.getPackageName());
                 if (pol.needsBackdropPump()) {
                     if (pol.bitmapBackdrop()) h.backdrop.setActive(true);
-                    h.backdrop.pump();
+                    // 0.1.128：采集要重绘页面，按宿主给节奏；拼多多 10 拍（≈2 秒）一次。
+                    if (h.tick % Math.max(1, pol.backdropPumpEveryTicks()) == 0) h.backdrop.pump();
                 } else {
                     h.backdrop.setActive(false);
                 }
@@ -10860,11 +10861,8 @@ final class GlassDockController {
             // 0.1.127（用户：换方法）：拼多多不再「画内容进玻璃」，改成玻璃自身半透明 ——
             // 页面本来就在玻璃后面，靠合成透上来即可，完全不需要采样，也就不会有重绘。
             // 90% 会让它看起来是块实心板，这里压到 55%，直接透出下面的页面。
-            int alphaPct = DockPrefs.glassAlpha(act);
-            if (HostPolicies.of(act.getPackageName()).isPdd()) {
-                alphaPct = Math.min(alphaPct, 55);
-            }
-            iso.setAppearance(alphaPct, false, dark ? 2 : 1);
+            // 0.1.128：撤掉 55% 上限 —— 那会把图标和文字一起变透明（看不见了）。
+            iso.setAppearance(DockPrefs.glassAlpha(act), false, dark ? 2 : 1);
             // 高亮色：宿主自己的原生选中色。以前只有微信传了 accent，
             // 其它宿主一颗都不会变色 —— 就是「除了微信，别的都没有长按拖动高亮色」。
             iso.setAccent(hostAccent(act, h));

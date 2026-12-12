@@ -36,12 +36,18 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean needsBackdropPump() {
-        return false;
+        return true;
+    }
+
+    @Override
+    int backdropPumpEveryTicks() {
+        // 每 10 拍（≈2 秒）采一次：采一次会重绘一次，间隔越长闪越少、画面越旧。
+        return 10;
     }
 
     @Override
     boolean usesPainter() {
-        // 0.1.127：不画内容。玻璃半透明，页面直接在玻璃下面透上来。
+        // 0.1.128：不画内容；背景改用「低频位图采集」（用户问还有没有别的获取背景方式）。
         return false;
     }
 
@@ -57,7 +63,7 @@ final class PddHostPolicy extends HostPolicy {
 
     @Override
     boolean bitmapBackdrop() {
-        return false;
+        return true;
     }
 
     @Override
