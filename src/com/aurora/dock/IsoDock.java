@@ -40,7 +40,7 @@ import dalvik.system.PathClassLoader;
  * 跨加载器只传框架类型（View / Bitmap / Rect / Context）和 java.util.function 回调，
  * 这两边都能看见，不需要共享任何模块类。
  */
-final class IsoDock implements DockLayer {
+public final class IsoDock implements DockLayer {
 
     private static final String ISO_CLASS = "com.aurora.dock.iso.IsoOverlay";
     private static final String OPT_DIR = "aurora-iso";
@@ -110,7 +110,7 @@ final class IsoDock implements DockLayer {
         this.disposeMethod = iso.getMethod("dispose");
     }
 
-    static void setModulePath(String path) {
+    public static void setModulePath(String path) {
         if (path != null && !path.isEmpty()) modulePathHint = path;
     }
 
@@ -118,7 +118,7 @@ final class IsoDock implements DockLayer {
      * 建一个在隔离类加载器里跑的玻璃层。任何一步失败都返回 null，
      * 由调用方保留抖音原生底栏，绝不在宿主里硬塞一套可能撞版本的 Compose。
      */
-    static IsoDock create(Context context, Consumer<String> log, IntConsumer onTab, Runnable onPlus,
+    public static IsoDock create(Context context, Consumer<String> log, IntConsumer onTab, Runnable onPlus,
                           Runnable onLongPress, Runnable onFanToggle,
                           Consumer<android.graphics.Canvas> hostPainter) {
         if (context == null) return null;
@@ -372,7 +372,7 @@ final class IsoDock implements DockLayer {
 
     /** 模块 APK 在哪：先问 LSPosed，再翻自己的类加载器，再看类来源，最后问包管理器。 */
     /** 给图标资源加载用：拿模块本体的 APK 路径。 */
-    static String moduleApkPath(Context context) {
+    public static String moduleApkPath(Context context) {
         return moduleApk(context);
     }
 

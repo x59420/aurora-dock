@@ -29,7 +29,7 @@ import java.util.Locale;
  * 形状选择顺序：① 宿主固定顺序表（原生底栏顺序是稳定的）→ ② 格子文字语义 → ③ 按下标兜底。
  * 三条都认不出来时才返回 null（调用方不画图标，只留文字），绝不塞一个对不上的图。
  */
-final class HostIcons {
+public final class HostIcons {
 
     private static final float GRID = 24f;
     /** 描边宽度：24 网格里 1.9，和各家原生图标的视觉重量接近。 */
@@ -104,12 +104,12 @@ final class HostIcons {
     // ------------------------------------------------------------------ 对外
 
     /** 未点击（线性）。 */
-    static Bitmap line(String pkg, String label, int index, int count, float density) {
+    public static Bitmap line(String pkg, String label, int index, int count, float density) {
         return bitmap(pkg, label, index, count, density, false);
     }
 
     /** 点击 / 拖动高亮（实心）。 */
-    static Bitmap fill(String pkg, String label, int index, int count, float density) {
+    public static Bitmap fill(String pkg, String label, int index, int count, float density) {
         return bitmap(pkg, label, index, count, density, true);
     }
 
@@ -144,7 +144,7 @@ final class HostIcons {
      *
      * @return -1 表示认不出来（调用方不画图标）
      */
-    static int kindOf(String pkg, String label, int index, int count) {
+    public static int kindOf(String pkg, String label, int index, int count) {
         // ① 宿主固定表：原生底栏顺序稳定，比任何猜测都准。
         int byHost = byHost(pkg, index, count);
         // ② 文字语义：宿主改版换了顺序时，以它自己写的字为准。

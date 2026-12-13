@@ -125,7 +125,7 @@ public final class Backdrop {
     private String note = "未采集";
 
     /** 0.1.89：给拼多多的探针用 —— 采到没有、亮度多少、上移了几级。 */
-    String stateNote() {
+    public String stateNote() {
         return (hasFrame() ? "有帧" : "无帧") + " 亮度=" + meanLuma
                 + " 上移=" + autoShift + (autoShiftDone ? "(已放弃)" : "")
                 + " 说明=" + note;
@@ -150,16 +150,16 @@ public final class Backdrop {
                 }
             };
 
-    Backdrop() {
+    public Backdrop() {
         clear.setXfermode(new android.graphics.PorterDuffXfermode(PorterDuff.Mode.CLEAR));
     }
 
     /** 模糊全部由 Miuix 的 GPU 着色器完成，这里只需要决定采样分辨率。 */
-    void setSampleScale() {
+    public void setSampleScale() {
         downscaleFactor = android.os.Build.VERSION.SDK_INT >= 33 ? 1f : 4f;
     }
 
-    float downscaleFactor() {
+    public float downscaleFactor() {
         return downscaleFactor;
     }
 
@@ -190,7 +190,7 @@ public final class Backdrop {
     };
 
     /** 换用窗口直采。传 null 就退回画内容树。 */
-    void setWindow(android.view.Window w) {
+    public void setWindow(android.view.Window w) {
         if (window == w) return;
         window = w;
         liveFails = 0;
@@ -207,7 +207,7 @@ public final class Backdrop {
     }
 
     /** Dock 显示 / 收起：收起时停掉采样，省电也省帧。 */
-    void setActive(boolean active) {
+    public void setActive(boolean active) {
         if (liveActive == active) return;
         liveActive = active;
         main.removeCallbacks(liveTick);
@@ -282,11 +282,11 @@ public final class Backdrop {
     }
 
     /** 0.1.94：有没有接上窗口直采。 */
-    boolean hasWindow() {
+    public boolean hasWindow() {
         return window != null;
     }
 
-    void setContent(View v) {
+    public void setContent(View v) {
         if (v == content) return;
         detachPreDraw();
         content = v;
@@ -304,11 +304,11 @@ public final class Backdrop {
      * 正常情况下它已经被隐藏了，这里只是兜一层：万一宿主又把它设回可见，
      * 宁可这一帧不画树，也不能把一条原生底栏画进玻璃里。
      */
-    void setExcluded(View v) {
+    public void setExcluded(View v) {
         excluded = v;
     }
 
-    View content() {
+    public View content() {
         return content;
     }
 
@@ -321,7 +321,7 @@ public final class Backdrop {
      */
     private int shiftY;
 
-    void setContentShift(int dy) {
+    public void setContentShift(int dy) {
         if (dy == shiftY) return;
         shiftY = dy;
         uiValid = false;
@@ -329,7 +329,7 @@ public final class Backdrop {
     }
 
     /** 采集区域（窗口坐标，px） */
-    void setRegion(Rect r) {
+    public void setRegion(Rect r) {
         if (r == null || r.isEmpty()) return;
         if (r.equals(region)) return;
         // 0.1.90（日志：`采样=无帧 … 说明=换区域 1280x468` 与 `1280x429` 交替）：
@@ -367,7 +367,7 @@ public final class Backdrop {
     }
 
     /** 纯色上移取景：扇形 Dock 关掉（整块方形区域挪上去就对不上了）。 */
-    void setShiftEnabled(boolean value) {
+    public void setShiftEnabled(boolean value) {
         if (shiftEnabled == value) return;
         shiftEnabled = value;
         if (!value) {
@@ -378,11 +378,11 @@ public final class Backdrop {
         }
     }
 
-    Rect region() {
+    public Rect region() {
         return region;
     }
 
-    Bitmap bitmap() {
+    public Bitmap bitmap() {
         if (out == null || out.isRecycled()) return null;
         if (meanAlpha < 8 && !hasVideo()) return null;
         return out;
@@ -445,7 +445,7 @@ public final class Backdrop {
     }
 
     /** 有没有一帧可用的画面（没有就别指望玻璃透出东西来） */
-    boolean hasFrame() {
+    public boolean hasFrame() {
         return bitmap() != null;
     }
 
@@ -457,7 +457,7 @@ public final class Backdrop {
      * 有视频层帧时不判黑（暗场视频属于画面内容）；只有在视频层也没有、采样又几乎全黑时，
      * 才说明底下根本没画出东西，这时候把背景图丢掉，玻璃只保留自己的模糊。
      */
-    boolean looksBlack() {
+    public boolean looksBlack() {
         if (meanLuma >= 12) return false;
         // 整片黑：只有在「有视频层但采不到」的时候才认定是采样失败，玻璃改用半透明回退。
         // 纯粹的暗色页面照旧用真实画面，不会被误判。
@@ -474,18 +474,18 @@ public final class Backdrop {
         return false;
     }
 
-    long frameStamp() {
+    public long frameStamp() {
         return frameStamp;
     }
 
-    String desc() {
+    public String desc() {
         return note + " · " + region.width() + "x" + region.height()
                 + " · 视频层 " + layers.size()
                 + " · alpha " + meanAlpha + " · luma " + meanLuma
                 + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
     }
 
-    void setOnFrame(Runnable r) {
+    public void setOnFrame(Runnable r) {
         onFrame = r;
     }
 
@@ -499,7 +499,7 @@ public final class Backdrop {
      * 只在「宿主重绘过」或者「区域/采集根换过」的时候才真的重画，
      * 静态页面（比如个人页）不会每秒画十遍树。
      */
-    void pump() {
+    public void pump() {
         if (window != null) return; // 窗口直采模式：帧由 liveTick 自驱
         if (content == null || region.isEmpty()) return;
         attachPreDraw();
@@ -523,7 +523,7 @@ public final class Backdrop {
     // ------------------------------------------------------------------ 采集
 
     /** 重采一帧：内容树 + 视频层。开销按区域算，别每帧都调（走 pump）。 */
-    boolean capture() {
+    public boolean capture() {
         View c = content;
         if (c == null || region.isEmpty()) {
             note = "没根视图或没区域";
@@ -1190,7 +1190,7 @@ public final class Backdrop {
         return null;
     }
 
-    void release() {
+    public void release() {
         liveActive = false;
         window = null;
         main.removeCallbacksAndMessages(null);

@@ -1,5 +1,7 @@
 package com.aurora.dock;
 
+import com.aurora.dock.apps.HostPolicy;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -57,7 +59,7 @@ import java.util.function.IntConsumer;
  *   3. 玻璃必须走隔离类加载器（IsoDock）——QQ 进程自带一整套 androidx / compose，
  *      用宿主加载器 new ComposeView 会被顶包，异常被护栏吞掉，表现就是"装了没反应"。
  */
-final class GlassDockController {
+public final class GlassDockController {
 
     /** 底栏特征类名（有就优先，没有就纯按几何找）。 */
     private static final String[] BAR_HINTS = {
@@ -104,33 +106,33 @@ final class GlassDockController {
     private static final WeakHashMap<String, java.lang.ref.WeakReference<Activity>> HOME =
             new WeakHashMap<>();
 
-    static final class Holder {
+    public static final class Holder {
         /** 宿主会重建底栏节点：换节点时在线换掉，不拆整个 Dock（拆了就有几百毫秒空窗）。 */
-        ViewGroup bar;
-        View blur;
+        public ViewGroup bar;
+        public View blur;
         /** 压在原生底栏那一条上的透明挡板：原生已经透明了，但绝不能再让它吃到点击。 */
-        View shield;
-        DockLayer layer;
-        Backdrop backdrop;
-        final List<View> tabs = new ArrayList<>();
+        public View shield;
+        public DockLayer layer;
+        public Backdrop backdrop;
+        public final List<View> tabs = new ArrayList<>();
         /** 轮询还活着吗。 */
-        boolean live = true;
-        Runnable poll;
+        public boolean live = true;
+        public Runnable poll;
         /** 上一次量到的窗口尺寸，变了就重量位置。 */
-        int lastW = -1;
-        int lastH = -1;
+        public int lastW = -1;
+        public int lastH = -1;
         /** 日志去抖：同一句只在值变化时打一次。 */
-        String lastSig = "";
+        public String lastSig = "";
         /** 上次画图标那批格子的身份签名：没换人就不重画位图（200ms 一轮，重画太费）。 */
-        int tabsSig = 0;
+        public int tabsSig = 0;
         /**
          * 原生图标是**两套**：选中那颗是实心填色版，其余是线框版（深浅色模式还各有一套）。
          * 所以选中态一变、或者主题变了，就得重新从宿主那一格取一次 drawable ——
          * 否则选中那颗还顶着上一态的线框图标，看着就是「图标不对」。
          */
-        int iconSelIndex = -1;
+        public int iconSelIndex = -1;
         /** 这段时间内每轮都重取一次图标：抓宿主切完态之后换上的那套。 */
-        long iconRefreshUntil;
+        public long iconRefreshUntil;
         /**
          * 图标「稳定下来」的时刻。
          *
@@ -138,8 +140,8 @@ final class GlassDockController {
          * （实心版）。这段窗口内抓到的一律只当临时垫用（state=0），过了再抓才算数 ——
          * 否则会把实心版当成本格子的常驻图标，切走之后那一格永远是实心的。
          */
-        long iconSettleUntil;
-        Bitmap[] icons;
+        public long iconSettleUntil;
+        public Bitmap[] icons;
         /**
          * 每格图标是在什么状态下取的。
          *   1 = 取的时候那一格**没被选中**，拿到的是线框版 —— 可以一直留着用；
@@ -149,15 +151,15 @@ final class GlassDockController {
          * 以前选中态一换就整批重取，但只要有一次取到实心版就一直留着，
          * 切走之后那一格该是线框，画面上却还是实心。现在只认「未选中时取的」那一份。
          */
-        int[] iconState;
+        public int[] iconState;
         /** 高亮（选中 / 拖动跟随）那一格的原生实心图标：和 icons（线性版）一一对应。 */
-        Bitmap[] iconFills;
+        public Bitmap[] iconFills;
         /** 照片型图标（头像这种）不要着色。 */
-        boolean[] iconKeep;
+        public boolean[] iconKeep;
         /** 图标诊断日志打过没有（每个 tabsSig 只打一次，别刷屏）。 */
-        int iconLoggedSig = Integer.MIN_VALUE;
+        public int iconLoggedSig = Integer.MIN_VALUE;
         /** 最少显示到什么时候：页面判据自激时不许「出一下就没了」（拼多多领券页那种闪）。 */
-        long showGuardUntil;
+        public long showGuardUntil;
         /**
          * 底栏几何判据连续失败了几轮。
          *
@@ -165,80 +167,80 @@ final class GlassDockController {
          * 以前当轮就判「底栏不在了」把 Dock 收掉 —— 拼多多「点我领券」一直在闪，
          * 有一半就是这条。现在连续 4 轮（≈800ms）都失败才算数。
          */
-        int geoBadStreak;
+        public int geoBadStreak;
         /** 抗抖动锁：这段时间内显隐直接按 flapLockShow 走，不再跟着判据来回切。 */
-        long flapLockUntil;
-        boolean flapLockShow;
+        public long flapLockUntil;
+        public boolean flapLockShow;
         /** 同一页上第几次进锁：越锁越久，页面/选中格变了才清零。 */
-        int flapStick;
+        public int flapStick;
         /** 上一次推给渲染层的 label / 选中 / 图标签名：没变就不推，省掉每 200ms 一次重组。 */
-        int tabsPushSig;
-        int fillPushSig;
+        public int tabsPushSig;
+        public int fillPushSig;
 
         /** Activity 已经 pause（被别的窗口盖住 / 切后台）：轮询不许再把玻璃拉回来。 */
-        boolean paused;
+        public boolean paused;
         /** 连续几轮判定「首页在前」：抖一下不算，稳两轮再显示。 */
-        int okStreak;
+        public int okStreak;
         /** 连续几轮判定「不该显示」：单帧误判不许把玻璃打掉。 */
-        int hideStreak;
+        public int hideStreak;
         /** 最近一次收起的时间 + 短时间内来回收放了几次：用来发现判据自激。 */
-        long lastFlipAt;
-        int flips;
+        public long lastFlipAt;
+        public int flips;
         /** 判据自激熔断：这段时间内只按底栏可见性判断，到点自动恢复（绝不再永久停用）。 */
-        boolean deepDisabled;
-        long deepDisabledUntil;
+        public boolean deepDisabled;
+        public long deepDisabledUntil;
         /** 「整页压上来」连续命中的轮数：一帧不算，稳两轮再收。 */
-        int pageHits;
+        public int pageHits;
         /** 「内容区换成新的一页」连续命中的轮数（抖音菜单 / 别人主页用）。 */
-        int pageSwapHits;
+        public int pageSwapHits;
         /** 「转发 / 分享面板盖上来」连续命中的轮数。 */
-        int sheetHits;
+        public int sheetHits;
         /** 「底部弹层（更多 / 选项面板）升上来」连续命中的轮数 + 那一层的类名（进日志用）。 */
-        int bottomSheetHits;
-        String lastSheetName = "";
+        public int bottomSheetHits;
+        public String lastSheetName = "";
         /** 上一轮扫出来的结论（隔轮扫，中间那轮沿用）。 */
-        boolean bottomSheetHeld;
+        public boolean bottomSheetHeld;
         /** 上一次重装玻璃层的时间：底栏节点抖动时不许连续重装。 */
-        long lastAttachAt;
+        public long lastAttachAt;
         /** 底栏那几个采样点能不能用来判「被页面盖住」（装上时先量一次，量不准就整条不用）。 */
-        boolean hitReliable = true;
+        public boolean hitReliable = true;
         /** 轮询计数：给「隔几轮才做一次的活」用。 */
-        int tick;
+        public int tick;
         /** 这一次判定的原因，进日志用。 */
-        String lastWhy = "";
+        public String lastWhy = "";
         /** 侧栏/聊天页/被盖住这三条比较费，隔一轮算一次，结果缓存在这。 */
-        boolean deepHide;
+        public boolean deepHide;
         /** 导航栏原状态，收起 / 拆除的时候还回去。 */
-        boolean navSaved;
-        int navColor;
-        int navFlags;
-        boolean navContrast;
+        public boolean navSaved;
+        public int navColor;
+        public int navFlags;
+        public boolean navContrast;
         /** 窗口 flags 原值（导航栏透明要动到 DRAWS_SYSTEM_BAR_BACKGROUNDS）。 */
-        boolean navWinSaved;
-        int navWinFlags;
+        public boolean navWinSaved;
+        public int navWinFlags;
         /** 底栏那一条上被我们压掉的伴生层 / 容器（拆除时逐个还原）。 */
         final List<View> bandMasked = new ArrayList<>();
         /** 只被我们摘掉背景的容器（拆除时把原来的 drawable 还回去）。 */
         final List<View> bgCleared = new ArrayList<>();
         /** 侧边栏打开这种「一定是整页压上来」的信号：不走 600ms 去抖，当轮就收。 */
-        boolean hardHide;
+        public boolean hardHide;
         /** 底栏那一条还有几个采样点归底栏自己占着（-1 = 量不出来）。 */
-        int spotHits;
+        public int spotHits;
         /** 采样点上"盖着底栏的整页"有几个。 */
-        int spotBig;
+        public int spotBig;
         /** 侧栏候选诊断是不是已经打过（限频，别刷屏）。 */
-        long drawerLoggedAt;
+        public long drawerLoggedAt;
         /** 「底栏位置被占住」连续成立的轮数。 */
-        int spotStreak;
+        public int spotStreak;
         /** 占住底栏的是谁（进日志用）。 */
-        String spotWhy = "";
+        public String spotWhy = "";
         /** 每次绘制前把原生底栏压回去的钩子：宿主自己刷回 alpha 也来不及露脸。 */
-        android.view.ViewTreeObserver.OnPreDrawListener guard;
-        View guardDecor;
+        public android.view.ViewTreeObserver.OnPreDrawListener guard;
+        public View guardDecor;
         /** 最近一次「发起新页面、提前收起」的时间。 */
-        long lastLeavingAt;
+        public long lastLeavingAt;
         /** 底栏那一条扫过几轮（给"每 N 轮做一次的活"用）。 */
-        int bandSweeps;
+        public int bandSweeps;
         /**
          * 原生底栏让位：高度压成 0，把它占的那一块交给页面内容。
          *
@@ -246,28 +248,28 @@ final class GlassDockController {
          * 露出来的是宿主窗口底色，所以怎么调透明度都是一条死色带。
          * 让它让位以后内容会真正铺到屏幕最底，玻璃背后才是画面，折射也才有东西可折。
          */
-        boolean barCollapsed;
+        public boolean barCollapsed;
         /** 用「负 topMargin」让位（内容垫到底栏下面）而不是把高度压成 0。 */
-        boolean barNegativeMargin;
-        int barOrigH;
-        int barOrigLpHeight = Integer.MIN_VALUE;
-        int barOrigTopMargin = Integer.MIN_VALUE;
+        public boolean barNegativeMargin;
+        public int barOrigH;
+        public int barOrigLpHeight = Integer.MIN_VALUE;
+        public int barOrigTopMargin = Integer.MIN_VALUE;
         /** 原生底栏被我们「高度归零」了（不是负边距那种让位，是真的不占布局）。 */
-        boolean barZeroed;
+        public boolean barZeroed;
         /** 归零前它在窗口里的上下边：玻璃几何按这个还原，位置不会被 65px 的差带跑。 */
-        int barZeroTop = Integer.MIN_VALUE;
-        int barZeroBottom = Integer.MIN_VALUE;
+        public int barZeroTop = Integer.MIN_VALUE;
+        public int barZeroBottom = Integer.MIN_VALUE;
         /** 上一次把高度重新压成 0 的时刻（宿主会把 LayoutParams 改回去，限频重压）。 */
-        long lastZeroAt;
+        public long lastZeroAt;
         /** 拼多多领券页：已经把我们动过的层全部还原、这一页不再插手（止闪）。 */
-        boolean couponFrozen;
+        public boolean couponFrozen;
         /** 冻结原因（日志用）：文字 / 下标 / 文案，哪一条命中的。 */
-        String couponWhy;
+        public String couponWhy;
         /** 拼多多「错过等一年」文案探测的缓存（1 秒一次）。 */
-        long pddCouponProbeAt;
-        boolean pddCouponProbeHit;
+        public long pddCouponProbeAt;
+        public boolean pddCouponProbeHit;
         /** 这家宿主的布局不适合让位（会让底栏飘走）：不再尝试，只做透明。 */
-        boolean bleedSkip;
+        public boolean bleedSkip;
         /** 为了把内容铺到底而改过的 padding / 裁剪（拆的时候原样还回去）。 */
         final java.util.IdentityHashMap<View, int[]> padSaved = new java.util.IdentityHashMap<>();
         final java.util.IdentityHashMap<ViewGroup, int[]> clipSaved = new java.util.IdentityHashMap<>();
@@ -283,24 +285,24 @@ final class GlassDockController {
          */
         final java.util.IdentityHashMap<View, int[]> marginSaved = new java.util.IdentityHashMap<>();
         /** 已经给内容做过"铺到底"（找到位置后就每轮复查一次，不重复遍历全树）。 */
-        boolean contentPulled;
+        public boolean contentPulled;
         /** 这一页「铺底」铺了几次 / 第一次的时刻：用来识别宿主每轮重建内容层导致的页面闪。 */
-        int pullCount;
-        long pullFirstAt;
+        public int pullCount;
+        public long pullFirstAt;
         /** 铺底抖动后的冷却截止时刻（这段时间不再改布局参数，页面才不会一直抖）。 */
-        long pullSkipUntil;
+        public long pullSkipUntil;
         /** 上一次放开列表下内边距的时刻：全树遍历很贵，而且每轮改一次布局会让页面抖。 */
-        long lastBleedAt;
+        public long lastBleedAt;
         /** 上一次把「内容层的父链」放开裁剪的时刻（只做一次，宿主换了会重来）。 */
-        long lastUnclipAt;
+        public long lastUnclipAt;
         /** 上一次把「比屏底少一截的内容容器」拉满了的时刻（限频，别每帧改布局）。 */
-        long lastGrowAt;
+        public long lastGrowAt;
         /**
          * 用户正在点格子：这段时间里 applyZeroBar 不许把高度重新压回 0。
          * 0.1.52 新增 —— 上一版「点 tab 没反应」的第二个原因就在这里：点之前把高度还原了，
          * 可 200ms 后的轮询又按「高度不是 0 就重压」把它改回 0，派发时格子又没尺寸了。
          */
-        long barTapUntil;
+        public long barTapUntil;
         /**
          * 为了让内容真的铺到屏底，改过高度的那些容器（原值）。
          * 0.1.52 新增：前面几版只把**底栏**拿掉，可内容容器自己的高度是宿主写死的
@@ -332,7 +334,7 @@ final class GlassDockController {
          * 它那一页的内容层每轮重建，反复改边距就是「一直闪」的来源。用户要的是
          * 「底色去掉，但别动那个会闪的东西」—— 所以只铺一次，之后宿主写回也不再改。
          */
-        boolean pddPulledOnce;
+        public boolean pddPulledOnce;
         /**
          * 拼多多「这一页」的标识（0.1.57）。
          *
@@ -341,42 +343,42 @@ final class GlassDockController {
          * 现在按「这一页的内容容器」记账：换页了（容器换了实例）就再铺一次，
          * 同一页第二次一律不碰 —— 既铺上底，也不会因为反复改边距而闪。
          */
-        Object pddPullKey;
-        long pddPullAt;
+        public Object pddPullKey;
+        public long pddPullAt;
         /** 0.1.81：拼多多铺底状态诊断日志的上一次时间（10 秒一行，用来在没有截图时判断）。 */
-        long pddDiagAt;
+        public long pddDiagAt;
         /** 0.1.81：这一页「铺不成」只报一次，别把日志刷满。 */
-        boolean pddPullFailLogged;
+        public boolean pddPullFailLogged;
         /** 0.1.97：拼多多底栏只压一次 alpha，之后不再每帧碰它。 */
-        boolean pddBarMaskedOnce;
+        public boolean pddBarMaskedOnce;
         /** 0.1.124：painter 用的 RenderNode 缓存（内容变了才重录）。 */
-        Object pddNode;
-        long pddNodeAt;
+        public Object pddNode;
+        public long pddNodeAt;
         /** 0.1.126：上次重录时间 —— 重录一次就是一次整页重绘，必须限频。 */
-        long pddNodeRecAt;
+        public long pddNodeRecAt;
         /** 0.1.131：这一份显示列表是照着哪个 View 录的（换页才重录）。 */
-        Object pddPaintingView;
+        public Object pddPaintingView;
         /** 0.1.132：录制时的底栏窗口原点 + 录制时的选中格（换页要重录）。 */
-        int pddNodeBaseX;
-        int pddNodeBaseY;
-        int pddNodeSel = -1;
+        public int pddNodeBaseX;
+        public int pddNodeBaseY;
+        public int pddNodeSel = -1;
         /** 0.1.133：切页时间 / 是否已录过 / 缓存的模糊效果。 */
-        long pddSelChangedAt;
-        boolean pddNodeRecorded;
-        Object pddEffect;
+        public long pddSelChangedAt;
+        public boolean pddNodeRecorded;
+        public Object pddEffect;
         /** 0.1.137：腾讯先锋让位记账（哪一页、是否已铺）。 */
-        Object txfPageKey;
-        boolean txfPulled;
+        public Object txfPageKey;
+        public boolean txfPulled;
         /** 0.1.134：场景签名（选中格 + 内容滚动位置），变了才重录。 */
-        int pddNodeSig = Integer.MIN_VALUE;
-        int pddNodeW;
-        int pddNodeH;
+        public int pddNodeSig = Integer.MIN_VALUE;
+        public int pddNodeW;
+        public int pddNodeH;
         /** 0.1.121：让位低频确认用 —— 发现没覆盖的起始时间 / 上次写布局时间。 */
-        long pddGapSince;
-        long pddInsetWriteAt;
+        public long pddGapSince;
+        public long pddInsetWriteAt;
         /** 0.1.108：painter 被调用 / 抛异常的次数（判断「画不上背景」到底卡在哪）。 */
-        int pddPaintCalls;
-        int pddPaintFails;
+        public int pddPaintCalls;
+        public int pddPaintFails;
         /**
          * 0.1.100：拼多多「当前多半在哪一格」的投票（0~4）。
          *
@@ -384,8 +386,8 @@ final class GlassDockController {
          * 不改布局、不触发重绘，所以抖一下最多是取景跳一下。用投票把多数结果取出来，
          * 首页（下面本来就有内容）就不上移，其它格上移。
          */
-        final int[] pddSelVotes = new int[5];
-        boolean pddShift;
+        public final int[] pddSelVotes = new int[5];
+        public boolean pddShift;
         /**
          * 0.1.82（用户：点多多视频 Dock 就该消失，翻视频也一直消失，只有返回才回来）：
          * 「多多视频」改成状态机，不再每拍重新判。
@@ -394,14 +396,14 @@ final class GlassDockController {
          * → Dock 立刻回来。锁定之后，「读不到」只当「还在里面」，只有当明确看到
          * 另一个格子（= 用户按了左上角返回 / 侧滑返回）才解除。
          */
-        boolean pddVideoLocked;
-        long pddVideoLockAt;
+        public boolean pddVideoLocked;
+        public long pddVideoLockAt;
         /** 解除锁定时连续读到「非视频格」的轮数（2 轮才认，转场那几帧不算）。 */
-        int pddBackHits;
+        public int pddBackHits;
         /** 0.1.83：铺底「补边距」的节流时间 —— RN 页每帧写布局就是每帧重绘。 */
-        long pddReapplyAt;
+        public long pddReapplyAt;
         /** 0.1.84：同一页最多铺几次。每次铺都是一次 relayout，RN 页就整块重绘一次。 */
-        int pddPullTries;
+        public int pddPullTries;
         /**
          * 0.1.87（照 LiquidTab `PddAdapter.usesCommittedSelection`）：只认「稳定下来的选中格」。
          *
@@ -410,44 +412,44 @@ final class GlassDockController {
          * 我们每翻一次就 setLayoutParams + 两次 requestLayout，等于每 1~2 秒整页重绘一次。
          * 现在连续 3 拍读到同一个格子才认，抖的一律当没看见。
          */
-        int pddPendingSel = -1;
-        int pddSelHits;
-        int pddSettledSel = -1;
-        long pddInsetAt;
+        public int pddPendingSel = -1;
+        public int pddSelHits;
+        public int pddSettledSel = -1;
+        public long pddInsetAt;
         /** 0.1.86（照 LiquidTab PddNavigationState）：主内容容器 + 有没有做过让位。 */
-        View pddMainContent;
-        int pddOrigHeight;
-        int pddOrigBottomMargin;
-        boolean pddInsetApplied;
+        public View pddMainContent;
+        public int pddOrigHeight;
+        public int pddOrigBottomMargin;
+        public boolean pddInsetApplied;
         /** 0.1.72：拼多多「不动布局」这条只打一次日志。 */
-        boolean pddNoLayoutLogged;
+        public boolean pddNoLayoutLogged;
         /** 番茄短剧页：这一页上的布局改动已经还回去了（0.1.57）。 */
-        boolean dramaRestored;
+        public boolean dramaRestored;
         /** 导航栏那一条当前这一页的标识 / 这一页是不是已经补铺过（0.1.57）。 */
-        String navStripKey;
-        boolean navStripPulled;
+        public String navStripKey;
+        public boolean navStripPulled;
         /** 导航栏那一位 systemUiVisibility 是我们改的（收起时要还回去）。 */
-        boolean navFlagsSaved;
+        public boolean navFlagsSaved;
         /** 底栏底边 → 屏底那一条是不是已经补过一次（0.1.56）。 */
-        boolean stripPulled;
+        public boolean stripPulled;
         /** 底栏中间那颗原生浮动按钮（闲鱼的发布、贴吧的 + 之类），去掉它、点击转发给它。 */
-        View centerAction;
+        public View centerAction;
         /** 中间那颗按钮是不是已经被我们压掉（宿主会重建，每轮复查）。 */
-        boolean centerMasked;
+        public boolean centerMasked;
         /** 底栏中间那格是不是「发布 / +」这种特殊格：只有这种宿主才去找那颗浮动按钮。 */
-        boolean centerPlusSlot;
+        public boolean centerPlusSlot;
         /**
          * 玻璃条顶边在屏幕上的 Y 坐标（0.1.73）。
          *
          * 淘宝购物车那一页的结算栏钉在 Weex 视口底边，要把它排到玻璃上方，
          * 就得知道玻璃真正的顶边在哪 —— 用这个值算要留多少底部内边距。
          */
-        int glassTopOnScreen;
+        public int glassTopOnScreen;
         /** 只做「导航栏透明」、完全不动 systemUiVisibility 的宿主（抖音 / 拼多多）。 */
-        boolean navLight;
+        public boolean navLight;
         /** 导航栏那条的候选诊断是不是已经打过（每页只打一次，别刷屏）。 */
-        boolean navLogged;
-        long navLoggedAt;
+        public boolean navLogged;
+        public long navLoggedAt;
         /**
          * 装上那一刻，底栏采样点最顶层「这一页」都是谁。
          *
@@ -458,49 +460,49 @@ final class GlassDockController {
          */
         final List<View> baselineLayers = new ArrayList<>();
         /** 有没有见过窗口拿到焦点：从没拿到过焦点的机型，不能用"失焦"当收起判据。 */
-        boolean sawFocus;
+        public boolean sawFocus;
         /** 连续失焦的轮数。 */
-        int blurStreak;
+        public int blurStreak;
         /** 收起时刻：连续收着太久要自愈，绝不让 Dock 永久消失。 */
-        long hiddenSince;
+        public long hiddenSince;
         /** 这一轮快速判据认到的聊天页（每轮都算，不等隔轮）。 */
-        boolean fastChat;
+        public boolean fastChat;
         /** 布局监听的节流时间。 */
-        long lastLayoutAt;
-        android.view.ViewTreeObserver.OnGlobalLayoutListener layout;
-        View layoutDecor;
+        public long lastLayoutAt;
+        public android.view.ViewTreeObserver.OnGlobalLayoutListener layout;
+        public View layoutDecor;
 
         /** 最近一次收起的时刻：刚收起来的 300ms 内先等一轮（防转场闪），之后第一轮 ok 就立刻摆回来。 */
-        long lastHideAt;
+        public long lastHideAt;
         /** 基线层各自的位置：侧栏 / 抽屉滑进来之后位置变了，就不再算「常驻装饰」。 */
         final List<Rect> baselineRects = new ArrayList<>();
         /** 页面内容容器（android.R.id.content）：判「有整页盖在内容上」（头像侧栏、二级页）。 */
-        View content;
+        public View content;
         /** 正在显示的弹层 / 对话框个数：有的话 Dock 一直收着，全部关掉才放回来。 */
-        int popups;
+        public int popups;
         /** 最近一次弹层打开的时间：用来兜「dismiss 钩子没吃到」的僵尸计数。 */
-        long popupAt;
+        public long popupAt;
         /** 这个弹层期间窗口真的失焦过（PopupWindow 不抢焦点，靠这个区分）。 */
-        boolean popupLostFocus;
+        public boolean popupLostFocus;
         /** 内容区被判成「被整页盖住」的连续轮数。 */
-        int overlayStreak;
+        public int overlayStreak;
         /** 最近一次弹层收起的时间：收起后给一轮缓冲，别让 Dock 在关闭动画中间冒出来。 */
-        long popupClosedAt;
+        public long popupClosedAt;
         /** 这个宿主的底栏是 Compose 画的（视图树里没有格子），用我们自己摆的一条虚拟底栏接管。 */
-        boolean virtual;
+        public boolean virtual;
         /** 虚拟底栏的格数与文案。 */
-        int virtualCount;
-        String[] virtualLabels;
+        public int virtualCount;
+        public String[] virtualLabels;
         /** 用户在玻璃上点过哪一格：Compose 那边读不到选中态，先按最近一次点击算。 */
-        int virtualSelected;
+        public int virtualSelected;
         /** 原生那一排在窗口里的左右边界：玻璃按它对齐，别整屏铺开（太长了）。 */
-        int virtualLeft;
-        int virtualRight;
+        public int virtualLeft;
+        public int virtualRight;
         /** 宿主当前是不是深色（按它自己的底色算，不只看系统）。 */
-        boolean dark;
-        long darkAt;
+        public boolean dark;
+        public long darkAt;
         /** 「底栏被整屏页面盖住」连续命中的轮数（YouTube 首页点开 Shorts 就是这种）。 */
-        int coverStreak;
+        public int coverStreak;
         /**
          * 基线是不是真的量到了。
          *
@@ -509,7 +511,7 @@ final class GlassDockController {
          * 一整层 FrameLayout 垫在下面）会被当成「整屏页面盖上来」，Dock 挂上就收，
          * 用户看到的就是「这版直接不显示了」。现在等底栏真的有尺寸了再量一次。
          */
-        boolean baselineReady;
+        public boolean baselineReady;
 
         /**
          * 刚挂上那几秒：这几秒里每一轮都把「内容区此刻看到的层」补进基线。
@@ -519,10 +521,10 @@ final class GlassDockController {
          * 被判成「内容区换成了新的一页」——抖音 / 快手挂上两三轮就收起、再也不回来。
          * 这几秒里补进来的层就是这个页面本来就该有的东西，不算「压上来的新页」。
          */
-        long baselineWarmUntil;
+        public long baselineWarmUntil;
 
         /** 「让位之后底栏不在屏幕底」连续命中了几轮（用来挡布局中途量歪那一两帧）。 */
-        int offBottomHits;
+        public int offBottomHits;
 
         /**
          * 「上一次 Dock 正常显示时，内容区那一页长什么样」的指纹（类名 + 父类 + id + 子节点数）。
@@ -531,7 +533,7 @@ final class GlassDockController {
          * 内容层一重建，就又成了「不在基线里的新页」，判据一直成立 —— Dock 收起后再也不回来；
          * 反过来把判据放宽，进别人主页又不收了。有了这个指纹，回首页（同一类页）能认出来。
          */
-        String goodPageKey;
+        public String goodPageKey;
 
         /**
          * 「显示的格子 → 原生格子下标」。
@@ -540,51 +542,51 @@ final class GlassDockController {
          * 「左边四格 + 右边一颗独立的＋」。所以玻璃只画四格，点击时再按这张表
          * 映射回原生那一格去转发；那半张表同时用来同步选中态。
          */
-        int[] tabMap;
+        public int[] tabMap;
         /** 玻璃上画几格（splitPlus 时 = 原生格数 - 1）。 */
-        int shownCount;
+        public int shownCount;
         /** 「读出的格数比固定结构少、已按声明补齐」这条日志只打一次。 */
-        boolean forcedTabsLogged;
+        public boolean forcedTabsLogged;
         /** 玻璃上的选中项（已经映射过；-1 = 这一页没有选中格）。 */
-        int shownSelected;
+        public int shownSelected;
         /**
          * 当前选中那一格的原生文字（「视频」「多多视频」这种）。
          *
          * 0.1.42：淘宝 / 拼多多报「点了视频 tab 还得翻一下才收」—— 有些版本 tab 顺序
          * 会调、下标不可靠，文字是能直接读到的，两条一起判才稳。
          */
-        String shownName = null;
+        public String shownName = null;
         /** 为「底色下沉」铺到窗口根上的那个颜色（宿主会定期重置，每帧补一次）。 */
-        Integer rootSunk = null;
+        public Integer rootSunk = null;
         /** 上一轮看到的那一格：变了就说明刚切过 tab（用来挡「换页」误判）。 */
-        int lastShownSelected = -1;
+        public int lastShownSelected = -1;
         /** 原生底栏里那颗「＋」是第几格（-1 = 没有）。点我们那格 / 压原生按钮都用它。 */
-        int plusNativeIndex = -1;
+        public int plusNativeIndex = -1;
         /** 当前这一页是视频流（抖音首页 / 快手精选这类）：不采背景，只用玻璃本身的颜色。 */
-        boolean videoPage;
+        public boolean videoPage;
         /** 玻璃上是不是「一排 + 右边独立＋」的形状（抖音 / 快手）。 */
-        boolean splitPlusUi;
+        public boolean splitPlusUi;
         /**
          * 扇形 Dock（只抖音）：平时一颗玻璃球贴在右边，点开五个控件沿弧线散开。
          *
          * 用户要的就是这个形状 —— 一条横胶囊再透明也占满屏幕最下面一整条，
          * 一颗球只占一个点，视频和信息流最底下那一块就不会被压着。
          */
-        boolean fanUi;
+        public boolean fanUi;
         /** 扇形当前是展开着的。 */
-        boolean fanOpen;
+        public boolean fanOpen;
         /** 最近一次开 / 合的时刻：用来自动收起（展开后没人点就缩回去）。 */
-        long fanOpenAt;
+        public long fanOpenAt;
         /** 当前那颗球的位置：点它的时候要当场就用，不能等下一轮轮询。 */
-        Rect fanAnchorRect;
+        public Rect fanAnchorRect;
         /** 上一次同步的角标签名：没变就不重传。 */
-        int badgeSig = -1;
+        public int badgeSig = -1;
         /** 上一帧玻璃里有没有真实背景（视频页 / 采不到时为 true）。 */
-        boolean lastBackdropEmpty;
+        public boolean lastBackdropEmpty;
         /** 显隐在抖时锁住显示的截止时刻（0 = 没锁）。 */
-        long holdUntil;
+        public long holdUntil;
         /** 上一次把 Dock 摆出来的时刻：用来判「刚显示就又被收掉」。 */
-        long lastShowAt;
+        public long lastShowAt;
         /**
          * 「确认不在这一页」从什么时候开始算。
          *
@@ -592,19 +594,19 @@ final class GlassDockController {
          * 点开整屏视频，Dock 收一下又被这条放回来，看着就是「怎么都不收」。
          * 现在收起原因还成立就一直收着，只有连续成立超过 25 秒才当判据卡死处理。
          */
-        long awaySince;
+        public long awaySince;
         /** 这一次收起是硬判据（整页 / 视频 / 弹层 / 另一页）：不走去抖，也不许被自愈抢回来。 */
-        String hardWhy;
+        public String hardWhy;
         /** 用户刚点过玻璃上的格子：这段时间内「换了一页」不算压上来的新页（切 tab 会换页实例）。 */
-        long tabSwitchUntil;
+        public long tabSwitchUntil;
         /** 「新压上一页」连续命中的轮数（顶部返回 / 订阅 / 作品）。 */
-        int pushedHits;
+        public int pushedHits;
         /** 上一轮的推送页判定结果（隔轮扫，中间那轮沿用）。 */
-        boolean pushedHeld;
+        public boolean pushedHeld;
         /** 连续几次扫描没再看到「二级页标记」（YouTube 用：看不到就很快放回来）。 */
-        int pushedMiss;
+        public int pushedMiss;
         /** 推送页判定的保持截止：二级页往下滑、标记滚出屏幕时也不会立刻把 Dock 放回来。 */
-        long pushedKeepUntil;
+        public long pushedKeepUntil;
         /**
          * 底部弹层的粘滞截止时刻。
          *
@@ -612,25 +614,25 @@ final class GlassDockController {
          * 扫描那一轮可能什么都摸不到 —— 以前就按「面板关了」处理，Dock 弹回来，
          * 用户看到的就是「翻一下分享界面 Dock 又出现了」。认到之后粘住 2 秒。
          */
-        long sheetHoldUntil;
+        public long sheetHoldUntil;
         /** 番茄启动落地页（0.1.71）：只做一次。 */
-        boolean fanqieLanded;
-        long fanqieSeenAt;
+        public boolean fanqieLanded;
+        public long fanqieSeenAt;
 
         /** YouTube 评论区 / 底部弹层的粘滞状态（0.1.71）。 */
-        boolean ytSheetHeld;
-        int ytSheetHits;
-        long ytSheetHoldUntil;
-        long ytSheetScanAt;
+        public boolean ytSheetHeld;
+        public int ytSheetHits;
+        public long ytSheetHoldUntil;
+        public long ytSheetScanAt;
         /**
          * 整屏视频的粘滞截止时刻（拼多多多多视频）。
          *
          * 上下滑切换视频那一两帧里 SurfaceView 会被拆掉重建，扫描正中空档就判「没视频」，
          * Dock 冒出来又收回去 —— 用户报的「翻看视频的时候 Dock 又出来了」。认到之后粘住 2 秒。
          */
-        long videoHoldUntil;
+        public long videoHoldUntil;
         /** 整屏视频连续命中的轮数（挡转场那一帧的误判）。 */
-        int videoHits;
+        public int videoHits;
         /**
          * 0.1.51：底栏高度归零时，那个「只包着底栏」的父容器也一起归零。
          *
@@ -638,9 +640,9 @@ final class GlassDockController {
          * 父容器还占着那一条的高度，内容照样停在上沿 —— 用户看到的就是
          * 「高度归零了，底色还是去不掉」。所以父容器（只包这一条底栏的那种）也一起收掉。
          */
-        java.lang.ref.WeakReference<ViewGroup> barParentRef;
-        int barParentOrigLpHeight = Integer.MIN_VALUE;
-        boolean barParentZeroed;
+        public java.lang.ref.WeakReference<ViewGroup> barParentRef;
+        public int barParentOrigLpHeight = Integer.MIN_VALUE;
+        public boolean barParentZeroed;
 
         Holder(ViewGroup bar) {
             this.bar = bar;
@@ -864,7 +866,7 @@ final class GlassDockController {
     // ------------------------------------------------------------ 生命周期
 
     /** 页面回到前台：已经有玻璃就只显示，没有就重新装。 */
-    static void attach(final Activity act) {
+    public static void attach(final Activity act) {
         if (act == null) return;
         if (!DockPrefs.enabled(act) || !DockPrefs.hostEnabled(act, act.getPackageName())) {
             detach(act);
@@ -910,7 +912,7 @@ final class GlassDockController {
      * 的话卡片里就没有 Dock 了。进别的 Activity 的那次收起由 onPageStarted /
      * onLeaving 在转场前完成。
      */
-    static void pause(Activity act) {
+    public static void pause(Activity act) {
         if (act == null) return;
         Holder h;
         synchronized (ALL) { h = ALL.get(act); }
@@ -971,7 +973,7 @@ final class GlassDockController {
      * 它们压根不在主界面的视图树里 —— 几何采样、内容区采样，全都看不到它们。
      * 所以「点了头像 Dock 不收起」这件事，光靠采样是修不好的，必须在 show 的那一刻记账。
      */
-    static void onPopupShown(Activity act) {
+    public static void onPopupShown(Activity act) {
         List<Activity> list = popupTargets(act);
         long now = SystemClock.uptimeMillis();
         for (int i = 0; i < list.size(); i++) {
@@ -991,7 +993,7 @@ final class GlassDockController {
     }
 
     /** 弹层关掉了：记账减一，全关完把 Dock 还回去。 */
-    static void onPopupDismissed(Activity act) {
+    public static void onPopupDismissed(Activity act) {
         List<Activity> list = popupTargets(act);
         for (int i = 0; i < list.size(); i++) {
             Activity a = list.get(i);
@@ -1020,7 +1022,7 @@ final class GlassDockController {
      * 写回窗口，我们每 200ms 去改一次，总有不到 200ms 的空档，看起来就是"一条色带"。
      * 干脆在它写进去之前就改成透明 —— 没有比赛，就没有空档。
      */
-    static boolean wantsTransparentNav(Window w) {
+    public static boolean wantsTransparentNav(Window w) {
         try {
             Activity act = activityOf(w == null ? null : w.getContext());
             if (act == null) return false;
@@ -1033,7 +1035,7 @@ final class GlassDockController {
     }
 
     /** 从任意 Context 往上找 Activity。 */
-    static Activity activityOf(Context ctx) {
+    public static Activity activityOf(Context ctx) {
         try {
             while (ctx instanceof ContextWrapper) {
                 if (ctx instanceof Activity) return (Activity) ctx;
@@ -1051,7 +1053,7 @@ final class GlassDockController {
      * 转场那几百毫秒里 Dock 还挂在主界面上 —— 用户看到的就是「进聊天收得不及时」。
      * onActivityStarted 比 onResume 早，而且跟宿主有没有调 super 无关，在这里先收掉。
      */
-    static void onPageStarted(Activity act) {
+    public static void onPageStarted(Activity act) {
         if (act == null) return;
         Holder self;
         synchronized (ALL) { self = ALL.get(act); }
@@ -1097,7 +1099,7 @@ final class GlassDockController {
      *
      * 只 hide 不置 paused —— 万一这个 Intent 最后没起来（被拦/被替换），轮询会自己把它放回来。
      */
-    static void onLeaving(final Activity from) {
+    public static void onLeaving(final Activity from) {
         if (from == null) return;
         // 0.1.75（用户第 2 条：「dock 显隐的逻辑也没有搬过来」）：
         // LiquidTab 的抖音适配里 pageAllowsNavigation 恒为 true、也没有「提前收」这一手 ——
@@ -1165,7 +1167,7 @@ final class GlassDockController {
                                 // contentInset 只在值真的不同时才写布局。
                                 if (HostPolicies.of(act.getPackageName()).insetInPreDraw()) {
                                     try {
-                                        PddDock.contentInset(act, h);
+                                        com.aurora.dock.apps.pdd.PddDock.contentInset(act, h);
                                     } catch (Throwable ignored) {
                                     }
                                 }
@@ -1323,7 +1325,7 @@ final class GlassDockController {
     }
 
     /** 页面销毁：整层释放，把原生底栏还回去。 */
-    static void detach(Activity act) {
+    public static void detach(Activity act) {
         if (act == null) return;
         doneTrying(act);
         Holder h;
@@ -1395,7 +1397,7 @@ final class GlassDockController {
     }
 
     /** 设置页改了开关：关掉的那个进程立刻复原。 */
-    static void applySettings() {
+    public static void applySettings() {
         List<Activity> list = new ArrayList<>();
         synchronized (ALL) { list.addAll(ALL.keySet()); }
         for (Activity a : list) {
@@ -1528,12 +1530,6 @@ final class GlassDockController {
                     // Spotify 以前要等五次（一秒半）才出玻璃，中间那段时间原生底栏就那样敞着，
                     // 而且这五轮里只要有一次认到个假的 View，玻璃就贴错地方 —— 用户说的
                     // 「spotify 根本没按那套做」就是这个。现在直接走虚拟那条，位置由语义树定。
-                    if (n >= 1 && Hosts.needsVirtual(act.getPackageName())) {
-                        if (installVirtual(act)) {
-                            doneTrying(act);
-                            return;
-                        }
-                    }
                     if (n + 1 >= triesFor(act)) {
                         doneTrying(act);
                         Glass.warn("Dock:重试 " + triesFor(act) + " 次仍未认到底栏（"
@@ -1686,7 +1682,7 @@ final class GlassDockController {
                         // 0.1.135（用户：只有「错过等一年」那一页闪）：按页分流 ——
                         // 那一页不画内容（玻璃用自身磨砂色），其它页完全走闲鱼那条直接绘制的路。
                         if (HostPolicies.of(act.getPackageName()).skipPainterOnPromo()
-                                && PddDock.isPromoPage(h)) {
+                                && com.aurora.dock.apps.pdd.PddDock.isPromoPage(h)) {
                             canvas.restoreToCount(save);
                             return;
                         }
@@ -2140,6 +2136,17 @@ final class GlassDockController {
         MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("Dock:Dock 已挂上（" + describe(bar) + "）");
+        // 0.1.156：把这家走的是哪条策略写进日志。联通 / 电信这种「装上去没反应」的宿主，
+        // 有这一行就能一眼看出是没认到底栏，还是认到了但走的路线不对。
+        try {
+            String pk = act.getPackageName();
+            Glass.log("Dock:宿主策略 " + Hosts.shortName(pk)
+                    + "（底栏归零=" + Hosts.zeroBarHeight(pk)
+                    + " · 逐帧守卫=" + Hosts.stripGuard(pk)
+                    + " · 硬扫=" + Hosts.bandHardClear(pk)
+                    + " · 让位=" + (!Hosts.noContentPull(pk)) + "）");
+        } catch (Throwable ignored) {
+        }
         if (Hosts.isVideoHost(act.getPackageName())) {
             Glass.log("Dock:视频流宿主，玻璃取窗口实时画面（含视频层）");
         }
@@ -2732,7 +2739,7 @@ final class GlassDockController {
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
         if (isVisible(h) && HostPolicies.of(pkgOfView(h.bar)).insetEveryTick()) {
             try {
-                PddDock.contentInset(act, h);
+                com.aurora.dock.apps.pdd.PddDock.contentInset(act, h);
             } catch (Throwable ignored) {
             }
         }
@@ -3825,7 +3832,7 @@ final class GlassDockController {
         if (videoTabJudge && Hosts.hidesInVideo(act.getPackageName())) {
             String vpkg = act.getPackageName();
             // 0.1.82：拼多多走状态机（进 → 锁；翻视频/读不到 → 保持锁；回到别的格 → 解锁）。
-            if (HostPolicies.of(vpkg).isPdd() && PddDock.videoLockStep(h)) {
+            if (HostPolicies.of(vpkg).isPdd() && com.aurora.dock.apps.pdd.PddDock.videoLockStep(h)) {
                 h.lastWhy = "多多视频（已锁定隐藏，返回才解除）";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
@@ -5034,7 +5041,7 @@ final class GlassDockController {
         return 0;
     }
 
-    static Rect windowRectOf(View v) {
+    public static Rect windowRectOf(View v) {
         int[] loc = LOC_A.get();
         try {
             v.getLocationInWindow(loc);
@@ -5938,7 +5945,7 @@ final class GlassDockController {
             // 它身上的底色 / 压一次 alpha，它就要重绘一次 —— 屏幕上看就是一直闪。
             // 前面试过的办法（单独列在 STATUS 里）都只治了「收放判据」，没治到这一层。
             // 现在这一页直接跳过所有清扫：Dock 照常显示、玻璃照常画，页面不动它。
-            if (HostPolicies.of(pkgOfView(bar)).isPdd() && PddDock.onCouponPage(h)) {
+            if (HostPolicies.of(pkgOfView(bar)).isPdd() && com.aurora.dock.apps.pdd.PddDock.onCouponPage(h)) {
                 // 0.1.50：以前只是「这一轮不扫」，可之前扫过的层还挂在 SelfMask 的登记表里，
                 // onPreDraw 每帧继续压 —— 页面被我们每帧改一次，宿主就跟着重绘一次，
                 // 用户看到的就是「一直闪」。
@@ -7749,11 +7756,11 @@ final class GlassDockController {
                 // 同一页第二次一个像素都不动。既不闪，也不漏页。
                 // 0.1.78：领券 / 错过等一年这一页已经整页退回原生，这里也不再铺底 ——
                 // 铺底会改内容边距，RN 页面一改就重排，正是那一下闪。
-                if (PddDock.onCouponPage(h)) {
+                if (com.aurora.dock.apps.pdd.PddDock.onCouponPage(h)) {
                     navStripPerPage(act, h);
                     return;
                 }
-                PddDock.takeOverBand(act, h);
+                com.aurora.dock.apps.pdd.PddDock.takeOverBand(act, h);
                 return;
             }
             // 0.1.57（用户第 4 条：抖音「底色和系统导航栏背景都没有透明」）：
@@ -7985,7 +7992,7 @@ final class GlassDockController {
         }
     }
 
-static void takeOverBand55(Activity act, Holder h) {
+public static void takeOverBand55(Activity act, Holder h) {
         if (h == null || h.virtual || h.bar == null) return;
         if (!DockPrefs.bottomTransparent(act)) return;
         // 用户点名：YouTube 不动（只有折射那条要跟着回 0.1.6）。
@@ -8154,14 +8161,14 @@ static void takeOverBand55(Activity act, Holder h) {
         // 要让底栏那一带一直有真像素，就得留着；只在视频格（pddTakeOverBand 顶部）
         // 和领券页（restoreCouponPage）这两处还原。
         if (HostPolicies.of(pkgOfView(h.bar)).isPdd()) {
-            PddDock.takeOverBand(act, h);
+            com.aurora.dock.apps.pdd.PddDock.takeOverBand(act, h);
             return;
         }
         // 0.1.137：腾讯先锋的让位（0.1.73 撤掉整条让位后它一次都没再铺过）。
         // 直接走 0.1.55 原版 takeOverBand55，不做任何单独分支。
         // 0.1.151（用户：单独加的不要了，恢复到 0.1.55）：腾讯先锋直接走 0.1.55 原版流程。
         if (Hosts.TXF.equals(pkgOfView(h.bar))) {
-            TxfDock.onTick(act, h);
+            com.aurora.dock.apps.tencentpioneer.TxfDock.onTick(act, h);
             if (h.tick % 50 == 0) dumpBandHitChain(h);
             return;
         }
@@ -8249,7 +8256,7 @@ static void takeOverBand55(Activity act, Holder h) {
      * 最多往上找三层：有些宿主把底栏包在第二层容器里，真正的兄弟在那上面一层。
      */
     /** 0.1.138：腾讯先锋铺不上底时的兜底清扫（只摘背景，不动布局）。 */
-    static void txfFallbackSweep(Holder h) {
+    public static void txfFallbackSweep(Holder h) {
         try {
             if (h == null || h.bar == null) return;
             View root = h.bar.getRootView();
@@ -8270,7 +8277,7 @@ static void takeOverBand55(Activity act, Holder h) {
         }
     }
 
-    static boolean pullContentUnder(ViewGroup bar, Holder h) {
+    public static boolean pullContentUnder(ViewGroup bar, Holder h) {
         return pullContentUnder(bar, h, false);
     }
 
@@ -8278,7 +8285,7 @@ static void takeOverBand55(Activity act, Holder h) {
      * @param force true = 这一家平时禁止动布局（拼多多），但这一次是用户点名要「只铺一次」。
      *              跳过 noContentPull 与「反复重建就暂停」这两道闸，其它判据完全一样。
      */
-    static boolean pullContentUnder(ViewGroup bar, Holder h, boolean force) {
+    public static boolean pullContentUnder(ViewGroup bar, Holder h, boolean force) {
         try {
             // 0.1.46：拼多多这类「布局一动就闪」的宿主，任何路子都不许再动内容层的边距。
             // 以前只在 takeOverBand 里拦了一道，别的分支（收起后改用通用让位）还会绕回来，
@@ -8532,7 +8539,7 @@ static void takeOverBand55(Activity act, Holder h) {
      *   ② 打印一次这一条的层级（类名 / 尺寸 / 背景类型），下次还在的话直接按类名点掉；
      *   ③ 限频：600ms 一轮，换页才重新打印。
      */
-    static void navStripPerPage(Activity act, Holder h) {
+    public static void navStripPerPage(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
         // 0.1.95（用户：底色一直没去掉、而且一直闪）：这一段是拼多多身上最后一件
         // 「每 3 拍就动页面」的事 —— 在系统导航栏那一条里逐层摘背景、再补一次让位。
@@ -8641,7 +8648,7 @@ static void takeOverBand55(Activity act, Holder h) {
         }
     }
 
-    static boolean pullStripUnder(ViewGroup bar, Holder h, int sh) {
+    public static boolean pullStripUnder(ViewGroup bar, Holder h, int sh) {
         if (bar == null || h == null || sh <= 0) return false;
         // 0.1.57：抖音 / 拼多多也要能补这一条（它们只是「不许动页面结构」，
         // 这一条本来就只动一小截边距，所以放行；整条让位那几手它们仍然一律不跑）。
@@ -8972,7 +8979,7 @@ static void takeOverBand55(Activity act, Holder h) {
         h.barNegativeMargin = false;
     }
 
-    static boolean parentIsVerticalLinear(View bar) {
+    public static boolean parentIsVerticalLinear(View bar) {
         try {
             ViewParent p = bar.getParent();
             if (!(p instanceof android.widget.LinearLayout)) return false;
@@ -8993,7 +9000,7 @@ static void takeOverBand55(Activity act, Holder h) {
         }
     }
 
-    static boolean applyNegativeMargin(ViewGroup bar, Holder h) {
+    public static boolean applyNegativeMargin(ViewGroup bar, Holder h) {
         try {
             ViewGroup.LayoutParams lp = bar.getLayoutParams();
             if (!(lp instanceof ViewGroup.MarginLayoutParams)) return false;
@@ -9105,7 +9112,7 @@ static void takeOverBand55(Activity act, Holder h) {
         }
     }
 
-    static void growContentToBottom(Holder h) {
+    public static void growContentToBottom(Holder h) {
         if (h == null || h.bar == null) return;
         long now = SystemClock.uptimeMillis();
         if (now - h.lastGrowAt < 600L) return;
@@ -9627,7 +9634,7 @@ static void takeOverBand55(Activity act, Holder h) {
     }
 
     /** 这一块是不是"纯底栏"（只装那排格子，没有页面主体）。 */
-    static boolean looksLikePureBar(ViewGroup bar) {
+    public static boolean looksLikePureBar(ViewGroup bar) {
         try {
             View root = bar.getRootView();
             int sh = root == null ? 0 : root.getHeight();
@@ -9855,7 +9862,7 @@ static void takeOverBand55(Activity act, Holder h) {
      * 只认三样：整宽（≥0.6 屏宽）、很薄（≤0.18 屏高）、自己是叶子且带底色。
      * 叶子层里不可能装着内容，压掉最多少一层装饰；带点击的、能滚的、视频的一概不碰。
      */
-    static void nukeBottomStrip(ViewGroup root, ViewGroup bar, Holder h, int sw, int sh) {
+    public static void nukeBottomStrip(ViewGroup root, ViewGroup bar, Holder h, int sw, int sh) {
         if (root == null || h == null || sw <= 0 || sh <= 0) return;
         int top = (int) (sh * 0.84f);
         try {
@@ -10147,7 +10154,7 @@ static void takeOverBand55(Activity act, Holder h) {
     }
 
     /** 包住底栏、而且高度就是底部那一条的容器（一般是底栏外层），它自己带底色就压掉它。 */
-    static void maskStripAncestors(Holder h, Rect band, int sw, int sh) {
+    public static void maskStripAncestors(Holder h, Rect band, int sw, int sh) {
         View cur = h.bar;
         // 往上找 6 层：国内这几个 App 的底栏外面常套两层容器（一层管阴影、一层管背景），
         // 只找 4 层的话最外面那层底色会留下来，看着就是「原生底栏还在」。
@@ -10391,7 +10398,7 @@ static void takeOverBand55(Activity act, Holder h) {
         }
     }
 
-    static void sweepBand(ViewGroup root, ViewGroup bar, Rect band, Holder h, int sw) {
+    public static void sweepBand(ViewGroup root, ViewGroup bar, Rect band, Holder h, int sw) {
         if (root == null) return;
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
@@ -11400,67 +11407,6 @@ static void takeOverBand55(Activity act, Holder h) {
             // 否则展开出来的球采不到自己背后的画面）。
             // 兜底渲染器（Compose 起不来时的纯 Canvas 版）不认识扇形，那种情况退回一排，
             // 至少还是一个能用的底栏，而不是一颗不知道点哪儿的格子。
-            if (Hosts.fanDock(act.getPackageName()) && iso.supportsFan()) {
-                h.fanUi = true;
-                int ball = (int) (56f * density);
-                int minBall = (int) (44f * density);
-                if (ball < minBall) ball = minBall;
-                if (pill > 0 && ball > pill) ball = pill;      // 别比原生底栏还高
-                int halfBall = ball / 2;
-                // 右边留 edge（默认 40dp），球心在它左侧；纵向和原来那条胶囊同一个中心。
-                int cx = baseWidth - edge - halfBall;
-                if (cx < halfBall + 2) cx = halfBall + 2;
-                int cy = top + pill / 2;
-                Rect fanAnchor = new Rect(cx - halfBall, cy - halfBall, cx + halfBall, cy + halfBall);
-
-                int reach = (int) (ball * 1.72f) + halfBall;
-                int overlayW = iso.view().getWidth();
-                if (overlayW <= 0) overlayW = baseWidth;
-                int overlayH = iso.view().getHeight();
-                int rRight = Math.min(overlayW, cx + halfBall + pad);
-                int rBottom = cy + halfBall + pad;
-                if (overlayH > 0 && rBottom > overlayH) rBottom = overlayH;
-                Rect fanRegion = new Rect(
-                        Math.max(0, cx - reach - pad),
-                        Math.max(0, cy - reach - pad),
-                        Math.max(1, rRight),
-                        Math.max(1, rBottom));
-                Rect fanRegionWin = new Rect(fanRegion);
-                fanRegionWin.offset(overlayLoc[0], overlayLoc[1]);
-
-                // 展开着没人管就自己缩回去（点了球 / 切了页都会重新计时）。
-                // 先判再传：这一轮就该是合上的样子，别等下一轮。
-                if (h.fanOpen && SystemClock.uptimeMillis() - h.fanOpenAt > 6000L) {
-                    h.fanOpen = false;
-                }
-
-                h.fanAnchorRect = fanAnchor;
-                if (h.backdrop != null) {
-                    // 采样区是一整块方形、球散在上方：「纯色就上移取景」那套按胶囊设计的，
-                    // 挪上去整块就错位了，扇形这条路上关掉。
-                    h.backdrop.setShiftEnabled(false);
-                    h.backdrop.setRegion(fanRegionWin);
-                }
-                iso.setGeometry(fanRegion, fanAnchor, new Rect());
-                iso.setFan(true, fanAnchor, h.fanOpen);
-
-                // 挡板跟原来一样压在原生底栏那一条上：那颗球和展开区都在玻璃层里，
-                // 玻璃层的点击优先级更高，这里不用改。
-                if (h.shield != null && barH > 0 && h.bar.getWidth() > 0) {
-                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) h.shield.getLayoutParams();
-                    int shTop = band.top - overlayLoc[1];
-                    int shHeight = barH;
-                    if (lp.width != baseWidth || lp.height != shHeight || lp.topMargin != shTop) {
-                        lp.width = baseWidth;
-                        lp.height = shHeight;
-                        lp.topMargin = shTop;
-                        lp.leftMargin = 0;
-                        h.shield.setLayoutParams(lp);
-                    }
-                }
-                return;
-            }
-
             h.fanUi = false;
             iso.setFan(false, null, false);
             if (h.backdrop != null) h.backdrop.setShiftEnabled(true);
@@ -11680,9 +11626,9 @@ static void takeOverBand55(Activity act, Holder h) {
             }
             // 扇形模式（只抖音）例外：五个控件都要画成球散开，所以＋不单独拆出去，
             // 它就占一排里的那一格（图标 / 文字都按「＋」画，点击转发给原生发布键）。
-            boolean fanHost = real && Hosts.fanDock(pkg);
-            h.fanUi = fanHost;
-            if (fanHost) hostSplits = false;
+            // 0.2.0：扇形 Dock 这条实验早就下线了（没有宿主再用），直接把状态收成 false。
+            boolean fanHost = false;
+            h.fanUi = false;
             boolean split = hostSplits && (mid >= 0 ? count >= 5
                     // 抖音 / 快手：底栏只报 4 格（发布键浮在底栏外），一排 4 格再补一颗。
                     // 贴吧不行 —— 它报 4 格说明宿主自己已经把发布键搬走了（搬到右上角），
@@ -12330,7 +12276,7 @@ static void takeOverBand55(Activity act, Holder h) {
      *
      * 全程只在主线程同步做，改完立刻还原（布局不动，最多一次重绘）。
      */
-    static Bitmap iconByDrawingCell(View cell) {
+    public static Bitmap iconByDrawingCell(View cell) {
         if (cell == null) return null;
         java.util.ArrayList<android.widget.TextView> tinted = new java.util.ArrayList<>();
         java.util.ArrayList<Integer> colors = new java.util.ArrayList<>();
@@ -12641,7 +12587,7 @@ static void takeOverBand55(Activity act, Holder h) {
      * 是在 onDraw 里应用的，直接画 drawable 拿到的是没被染成灰/黑的原始图标，
      * 正好适合当「形状来源」。
      */
-    static Bitmap drawableBitmap(android.graphics.drawable.Drawable d) {
+    public static Bitmap drawableBitmap(android.graphics.drawable.Drawable d) {
         if (d == null) return null;
         try {
             int iw = d.getIntrinsicWidth();

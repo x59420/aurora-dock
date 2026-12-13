@@ -1,28 +1,20 @@
 package com.aurora.dock;
 
-import java.util.HashMap;
-import java.util.Map;
+import com.aurora.dock.apps.HostPolicy;
+import com.aurora.dock.apps.HostRegistry;
 
 /**
- * 宿主策略注册表（0.1.113）。
+ * 宿主策略的门面。
  *
- * 加一家：写一个 {@link HostPolicy} 子类，在这里 put 一行。通用代码不改。
+ * 以前这里是一张 Map + 一行 {@code put(Hosts.PDD, new PddHostPolicy())}，
+ * 等于在平台层又留了一份「按包名认人」的表。现在只问 {@link HostRegistry}：
+ * 每家的策略写在它自己的包里（例如 {@code apps/pdd/PddPolicy.java}）。
  */
 final class HostPolicies {
 
     private HostPolicies() {}
 
-    private static final HostPolicy GENERIC = new HostPolicy() { };
-
-    private static final Map<String, HostPolicy> TABLE = new HashMap<String, HostPolicy>();
-
-    static {
-        TABLE.put(Hosts.PDD, new PddHostPolicy());
-    }
-
     static HostPolicy of(String pkg) {
-        if (pkg == null) return GENERIC;
-        HostPolicy p = TABLE.get(pkg);
-        return p == null ? GENERIC : p;
+        return HostRegistry.of(pkg).policy();
     }
 }

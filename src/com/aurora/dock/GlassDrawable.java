@@ -21,7 +21,7 @@ import android.graphics.drawable.Drawable;
  *
  * 采不到背景（老系统 / 受限窗口）就只画表面色——看上去还是玻璃，只是背后没画面。
  */
-final class GlassDrawable extends Drawable {
+public final class GlassDrawable extends Drawable {
 
     private final Paint imagePaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
     private final Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -37,17 +37,17 @@ final class GlassDrawable extends Drawable {
     private final boolean dense;
     private Bitmap backdrop;
 
-    GlassDrawable(float radiusPx, boolean dark) {
+    public GlassDrawable(float radiusPx, boolean dark) {
         this(radiusPx, dark, false);
     }
 
-    GlassDrawable(float radiusPx, boolean dark, boolean dense) {
+    public GlassDrawable(float radiusPx, boolean dark, boolean dense) {
         this.radiusPx = radiusPx;
         this.dark = dark;
         this.dense = dense;
     }
 
-    void setBackdrop(Bitmap bitmap) {
+    public void setBackdrop(Bitmap bitmap) {
         backdrop = bitmap == null ? null : blur(bitmap, 10);
         invalidateSelf();
     }

@@ -1,0 +1,63 @@
+package com.aurora.dock.apps.xhs;
+
+import com.aurora.dock.apps.HostAdapter;
+
+/**
+ * 小红书（com.xingin.xhs）的适配入口。
+ *
+ * 只做组装：身份 / 结构来自 XhsAssets，页面判据在 XhsPages，底色与让位在 XhsSweep。
+ * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
+ */
+public final class XhsAdapter extends HostAdapter {
+
+    @Override public String pkg() { return XhsAssets.PKG; }
+    @Override public String label() { return XhsAssets.LABEL; }
+    @Override public String category() { return XhsAssets.category(); }
+    @Override public String sortKey() { return XhsAssets.sortKey(); }
+    @Override public String desc() { return XhsAssets.desc(); }
+    @Override public String shortName() { return XhsAssets.shortName(); }
+    @Override public boolean dedicated() { return false; }
+
+    // ---- 结构 ----
+    @Override public int tabs() { return XhsAssets.tabs(); }
+    @Override public String[] tabLabels() { return XhsAssets.tabLabels(); }
+    @Override public int forcedTabs() { return XhsAssets.forcedTabs(); }
+    @Override public String[] splitLabels() { return XhsAssets.splitLabels(); }
+    @Override public String[] fixedLabels() { return XhsAssets.fixedLabels(); }
+    @Override public int accent() { return XhsAssets.accent(); }
+    @Override public boolean selfDrawn() { return XhsAssets.selfDrawn(); }
+    @Override public boolean nativeFirst() { return XhsAssets.nativeFirst(); }
+    @Override public boolean splitPlus() { return XhsPages.splitPlus(); }
+    @Override public boolean inlinePlus() { return XhsPages.inlinePlus(); }
+    @Override public boolean noCenterPlusSlot() { return XhsPages.noCenterPlusSlot(); }
+    @Override public boolean centerPlusAlways() { return XhsPages.centerPlusAlways(); }
+    @Override public boolean clickFirst() { return XhsPages.clickFirst(); }
+
+    // ---- 页面判据 ----
+    @Override public boolean hasLiquidTabRules() { return XhsPages.hasLiquidTabRules(); }
+    @Override public boolean collapsesOnFullPage() { return XhsPages.collapsesOnFullPage(); }
+    @Override public boolean coversBarHides() { return XhsPages.coversBarHides(); }
+    @Override public boolean ignoresBarVisibility() { return XhsPages.ignoresBarVisibility(); }
+    @Override public boolean backMeansPushed() { return XhsPages.backMeansPushed(); }
+    @Override public boolean sheetsHide() { return XhsPages.sheetsHide(); }
+    @Override public boolean swapsInContent() { return XhsPages.swapsInContent(); }
+    @Override public boolean pagedPushCounts() { return XhsPages.pagedPushCounts(); }
+    @Override public boolean noContentSwap() { return XhsPages.noContentSwap(); }
+    @Override public boolean stickyDisplay() { return XhsPages.stickyDisplay(); }
+    @Override public boolean isVideoHost() { return XhsPages.isVideoHost(); }
+    @Override public boolean skipsBackdropInVideo() { return XhsPages.skipsBackdropInVideo(); }
+    @Override public boolean hidesInVideo() { return XhsPages.hidesInVideo(); }
+    @Override public int videoTabIndex() { return XhsPages.videoTabIndex(); }
+    @Override public String[] videoTabNames() { return XhsPages.videoTabNames(); }
+
+    // ---- 底色与让位 ----
+    @Override public boolean bandHardClear() { return XhsSweep.bandHardClear(); }
+    @Override public boolean forceBandClear() { return XhsSweep.forceBandClear(); }
+    @Override public boolean stripGuard() { return XhsSweep.stripGuard(); }
+    @Override public boolean bandColorFix() { return XhsSweep.bandColorFix(); }
+    @Override public boolean zeroBarHeight() { return XhsSweep.zeroBarHeight(); }
+    @Override public boolean minimalSweep() { return XhsSweep.minimalSweep(); }
+    @Override public boolean noContentPull() { return XhsSweep.noContentPull(); }
+    @Override public boolean legacyLayout() { return XhsSweep.legacyLayout(); }
+    @Override public boolean needsVirtual() { return XhsSweep.needsVirtual(); }
+}

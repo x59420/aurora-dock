@@ -91,9 +91,19 @@ public final class GenericEntry {
 
     /** 由 WxEntry 按包名分发进来。 */
     static void install(XC_LoadPackage.LoadPackageParam lp) {
+        // 0.1.156：先把日志开关按模块进程那份配置对一次。
+        //
+        // 联通 / 电信这种宿主从来没收到过设置广播，宿主进程里那份配置永远是「关」，
+        // 于是装上也一行日志都没有 —— 用户连「它到底走到哪一步」都拿不到。
+        // 这里直接读一次模块自己的配置：用户开着日志，就从第一行进日志。
+        try {
+            if (!Glass.verbose() && DockPrefs.moduleLogEnabled()) Glass.setVerbose(true);
+        } catch (Throwable ignored) {
+        }
         try {
             Glass.log("入口已加载：Aurora Dock " + Glass.ver()
-                    + "（进程 " + lp.processName + "）");
+                    + "（进程 " + lp.processName + " · 日志 "
+                    + (Glass.verbose() ? "开" : "关") + "）");
         } catch (Throwable ignored) {
         }
 

@@ -125,7 +125,7 @@ public final class QqEntry {
                 public void onActivityCreated(Activity a, Bundle b) {
                     try {
                         if (!HOST.equals(a.getPackageName())) return;
-                        QqDockController.attach(a);
+                        com.aurora.dock.apps.qq.QqDockController.attach(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-lifecycle-create", "QQ:onCreate 处理失败 " + t);
                     }
@@ -136,7 +136,7 @@ public final class QqEntry {
                     try {
                         if (!HOST.equals(a.getPackageName())) return;
                         // 聊天 / 群聊这类页面一起来就先收 Dock，不等它们 onResume。
-                        QqDockController.onPageStarted(a);
+                        com.aurora.dock.apps.qq.QqDockController.onPageStarted(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-lifecycle-start", "QQ:onStart 处理失败 " + t);
                     }
@@ -147,7 +147,7 @@ public final class QqEntry {
                     try {
                         if (!HOST.equals(a.getPackageName())) return;
                         noteResumed(a);
-                        QqDockController.attach(a);
+                        com.aurora.dock.apps.qq.QqDockController.attach(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-lifecycle-resume", "QQ:onResume 处理失败 " + t);
                     }
@@ -157,7 +157,7 @@ public final class QqEntry {
                 public void onActivityPaused(Activity a) {
                     try {
                         if (!HOST.equals(a.getPackageName())) return;
-                        QqDockController.pause(a);
+                        com.aurora.dock.apps.qq.QqDockController.pause(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-lifecycle-pause", "QQ:onPause 处理失败 " + t);
                     }
@@ -175,7 +175,7 @@ public final class QqEntry {
                 public void onActivityDestroyed(Activity a) {
                     try {
                         if (!HOST.equals(a.getPackageName())) return;
-                        QqDockController.detach(a);
+                        com.aurora.dock.apps.qq.QqDockController.detach(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-lifecycle-destroy", "QQ:onDestroy 处理失败 " + t);
                     }
@@ -194,7 +194,7 @@ public final class QqEntry {
     }
 
     /** 当前最上面那一页（可能为 null）。 */
-    static Activity topActivity() {
+    public static Activity topActivity() {
         java.lang.ref.WeakReference<Activity> ref = TOP;
         return ref == null ? null : ref.get();
     }
@@ -216,7 +216,7 @@ public final class QqEntry {
                         String name = a.getClass().getName();
                         if (name.contains("Splash")) Glass.log("QQ:Activity resume " + name);
                         noteResumed(a);
-                        QqDockController.attach(a);
+                        com.aurora.dock.apps.qq.QqDockController.attach(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-hook-resume", "QQ:onResume 钩子失败 " + t);
                     }
@@ -228,7 +228,7 @@ public final class QqEntry {
                     try {
                         Activity a = (Activity) param.thisObject;
                         if (a == null || !HOST.equals(a.getPackageName())) return;
-                        QqDockController.onPageStarted(a);
+                        com.aurora.dock.apps.qq.QqDockController.onPageStarted(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-hook-start", "QQ:onStart 钩子失败 " + t);
                     }
@@ -240,7 +240,7 @@ public final class QqEntry {
                     try {
                         Activity a = (Activity) param.thisObject;
                         if (a == null || !HOST.equals(a.getPackageName())) return;
-                        QqDockController.pause(a);
+                        com.aurora.dock.apps.qq.QqDockController.pause(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-hook-pause", "QQ:onPause 钩子失败 " + t);
                     }
@@ -252,7 +252,7 @@ public final class QqEntry {
                     try {
                         Activity a = (Activity) param.thisObject;
                         if (a == null || !HOST.equals(a.getPackageName())) return;
-                        QqDockController.detach(a);
+                        com.aurora.dock.apps.qq.QqDockController.detach(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-hook-destroy", "QQ:onDestroy 钩子失败 " + t);
                     }
@@ -282,7 +282,7 @@ public final class QqEntry {
                     if (!(self instanceof Activity)) return;
                     Activity a = (Activity) self;
                     if (!HOST.equals(a.getPackageName())) return;
-                    QqDockController.onLeaving(a);
+                    com.aurora.dock.apps.qq.QqDockController.onLeaving(a);
                 } catch (Throwable ignored) {
                 }
             }
@@ -356,7 +356,7 @@ public final class QqEntry {
                     if (!counted) return;
                     Activity a = activityOfParam(param);
                     if (a == null) return;
-                    QqDockController.onPopupDismissed(a);
+                    com.aurora.dock.apps.qq.QqDockController.onPopupDismissed(a);
                 } catch (Throwable ignored) {
                 }
             }
@@ -415,7 +415,7 @@ public final class QqEntry {
                         if (!cached) return;
                         Activity a = activityOf(v);
                         if (a == null || !HOST.equals(a.getPackageName())) return;
-                        QqDockController.onCoverLayer(a, v, ((Integer) arg) == View.VISIBLE);
+                        com.aurora.dock.apps.qq.QqDockController.onCoverLayer(a, v, ((Integer) arg) == View.VISIBLE);
                     } catch (Throwable ignored) {
                     }
                 }
@@ -453,7 +453,7 @@ public final class QqEntry {
                         if (!(param.thisObject instanceof View)) return;
                         Activity a = activityOf((View) param.thisObject);
                         if (a == null || !HOST.equals(a.getPackageName())) return;
-                        QqDockController.onDrawerState(a, true);
+                        com.aurora.dock.apps.qq.QqDockController.onDrawerState(a, true);
                     } catch (Throwable ignored) {
                     }
                 }
@@ -465,7 +465,7 @@ public final class QqEntry {
                         if (!(param.thisObject instanceof View)) return;
                         Activity a = activityOf((View) param.thisObject);
                         if (a == null || !HOST.equals(a.getPackageName())) return;
-                        QqDockController.onDrawerState(a, false);
+                        com.aurora.dock.apps.qq.QqDockController.onDrawerState(a, false);
                     } catch (Throwable ignored) {
                     }
                 }
@@ -513,7 +513,7 @@ public final class QqEntry {
             if (COUNTED.containsKey(self)) return;
             COUNTED.put(self, Boolean.TRUE);
         }
-        QqDockController.onPopupShown(a);
+        com.aurora.dock.apps.qq.QqDockController.onPopupShown(a);
     }
 
     /** 从 PopupWindow / Dialog 的参数里找出它挂在哪个页面上。 */
@@ -521,12 +521,12 @@ public final class QqEntry {
         try {
             Object self = param.thisObject;
             if (self instanceof android.app.Dialog) {
-                return QqDockController.activityOf(((android.app.Dialog) self).getContext());
+                return com.aurora.dock.apps.qq.QqDockController.activityOf(((android.app.Dialog) self).getContext());
             }
             if (self instanceof android.widget.PopupWindow && param.args != null) {
                 for (int i = 0; i < param.args.length; i++) {
                     if (param.args[i] instanceof View) {
-                        Activity a = QqDockController.activityOf(
+                        Activity a = com.aurora.dock.apps.qq.QqDockController.activityOf(
                                 ((View) param.args[i]).getContext());
                         if (a != null) return a;
                     }
@@ -534,7 +534,7 @@ public final class QqEntry {
                 try {
                     View content = ((android.widget.PopupWindow) self).getContentView();
                     if (content != null) {
-                        return QqDockController.activityOf(content.getContext());
+                        return com.aurora.dock.apps.qq.QqDockController.activityOf(content.getContext());
                     }
                 } catch (Throwable ignored) {
                 }
@@ -560,7 +560,7 @@ public final class QqEntry {
                     try {
                         if (!(param.thisObject instanceof Window)) return;
                         Window w = (Window) param.thisObject;
-                        if (QqDockController.wantsTransparentNav(w)) {
+                        if (com.aurora.dock.apps.qq.QqDockController.wantsTransparentNav(w)) {
                             param.args[0] = Color.TRANSPARENT;
                         }
                     } catch (Throwable ignored) {
@@ -573,7 +573,7 @@ public final class QqEntry {
                     try {
                         if (!(param.thisObject instanceof Window)) return;
                         Window w = (Window) param.thisObject;
-                        if (QqDockController.wantsTransparentNav(w)) {
+                        if (com.aurora.dock.apps.qq.QqDockController.wantsTransparentNav(w)) {
                             param.args[0] = Color.TRANSPARENT;
                         }
                     } catch (Throwable ignored) {

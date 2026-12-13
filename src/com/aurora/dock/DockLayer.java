@@ -13,9 +13,9 @@ import android.view.View;
  *
  * 控制器只认这个接口，所以"渲染器挂了"不会变成"整个模块没反应"。
  */
-interface DockLayer {
+public interface DockLayer {
 
-    View view();
+    public View view();
 
     void setGeometry(Rect region, Rect tabs, Rect plus);
 

@@ -1,0 +1,63 @@
+package com.aurora.dock.apps.taobao;
+
+import com.aurora.dock.apps.HostAdapter;
+
+/**
+ * 淘宝（com.taobao.taobao）的适配入口。
+ *
+ * 只做组装：身份 / 结构来自 TaobaoAssets，页面判据在 TaobaoPages，底色与让位在 TaobaoSweep。
+ * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
+ */
+public final class TaobaoAdapter extends HostAdapter {
+
+    @Override public String pkg() { return TaobaoAssets.PKG; }
+    @Override public String label() { return TaobaoAssets.LABEL; }
+    @Override public String category() { return TaobaoAssets.category(); }
+    @Override public String sortKey() { return TaobaoAssets.sortKey(); }
+    @Override public String desc() { return TaobaoAssets.desc(); }
+    @Override public String shortName() { return TaobaoAssets.shortName(); }
+    @Override public boolean dedicated() { return false; }
+
+    // ---- 结构 ----
+    @Override public int tabs() { return TaobaoAssets.tabs(); }
+    @Override public String[] tabLabels() { return TaobaoAssets.tabLabels(); }
+    @Override public int forcedTabs() { return TaobaoAssets.forcedTabs(); }
+    @Override public String[] splitLabels() { return TaobaoAssets.splitLabels(); }
+    @Override public String[] fixedLabels() { return TaobaoAssets.fixedLabels(); }
+    @Override public int accent() { return TaobaoAssets.accent(); }
+    @Override public boolean selfDrawn() { return TaobaoAssets.selfDrawn(); }
+    @Override public boolean nativeFirst() { return TaobaoAssets.nativeFirst(); }
+    @Override public boolean splitPlus() { return TaobaoPages.splitPlus(); }
+    @Override public boolean inlinePlus() { return TaobaoPages.inlinePlus(); }
+    @Override public boolean noCenterPlusSlot() { return TaobaoPages.noCenterPlusSlot(); }
+    @Override public boolean centerPlusAlways() { return TaobaoPages.centerPlusAlways(); }
+    @Override public boolean clickFirst() { return TaobaoPages.clickFirst(); }
+
+    // ---- 页面判据 ----
+    @Override public boolean hasLiquidTabRules() { return TaobaoPages.hasLiquidTabRules(); }
+    @Override public boolean collapsesOnFullPage() { return TaobaoPages.collapsesOnFullPage(); }
+    @Override public boolean coversBarHides() { return TaobaoPages.coversBarHides(); }
+    @Override public boolean ignoresBarVisibility() { return TaobaoPages.ignoresBarVisibility(); }
+    @Override public boolean backMeansPushed() { return TaobaoPages.backMeansPushed(); }
+    @Override public boolean sheetsHide() { return TaobaoPages.sheetsHide(); }
+    @Override public boolean swapsInContent() { return TaobaoPages.swapsInContent(); }
+    @Override public boolean pagedPushCounts() { return TaobaoPages.pagedPushCounts(); }
+    @Override public boolean noContentSwap() { return TaobaoPages.noContentSwap(); }
+    @Override public boolean stickyDisplay() { return TaobaoPages.stickyDisplay(); }
+    @Override public boolean isVideoHost() { return TaobaoPages.isVideoHost(); }
+    @Override public boolean skipsBackdropInVideo() { return TaobaoPages.skipsBackdropInVideo(); }
+    @Override public boolean hidesInVideo() { return TaobaoPages.hidesInVideo(); }
+    @Override public int videoTabIndex() { return TaobaoPages.videoTabIndex(); }
+    @Override public String[] videoTabNames() { return TaobaoPages.videoTabNames(); }
+
+    // ---- 底色与让位 ----
+    @Override public boolean bandHardClear() { return TaobaoSweep.bandHardClear(); }
+    @Override public boolean forceBandClear() { return TaobaoSweep.forceBandClear(); }
+    @Override public boolean stripGuard() { return TaobaoSweep.stripGuard(); }
+    @Override public boolean bandColorFix() { return TaobaoSweep.bandColorFix(); }
+    @Override public boolean zeroBarHeight() { return TaobaoSweep.zeroBarHeight(); }
+    @Override public boolean minimalSweep() { return TaobaoSweep.minimalSweep(); }
+    @Override public boolean noContentPull() { return TaobaoSweep.noContentPull(); }
+    @Override public boolean legacyLayout() { return TaobaoSweep.legacyLayout(); }
+    @Override public boolean needsVirtual() { return TaobaoSweep.needsVirtual(); }
+}

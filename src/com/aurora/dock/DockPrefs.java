@@ -10,7 +10,7 @@ import android.content.SharedPreferences;
  * 设置页（注入在抖音设置页里的那个入口）和 Dock 用的是进程里的同一份，
  * 不需要跨进程、也不需要读写模块 APK 所在目录。
  */
-final class DockPrefs {
+public final class DockPrefs {
 
     static final String NAME = "aurora_dock_settings";
 
@@ -86,21 +86,21 @@ final class DockPrefs {
     }
 
     /** 微信开关：总开关 + 微信这一格。 */
-    static boolean wxEnabled(Context context) {
+    public static boolean wxEnabled(Context context) {
         return enabled(context) && hostEnabled(context, Hosts.WX);
     }
 
     /** QQ 开关：总开关 + QQ 这一格。 */
-    static boolean qqEnabled(Context context) {
+    public static boolean qqEnabled(Context context) {
         return enabled(context) && hostEnabled(context, Hosts.QQ);
     }
 
-    static void setQqEnabled(Context context, boolean value) {
+    public static void setQqEnabled(Context context, boolean value) {
         setHostEnabled(context, Hosts.QQ, value);
     }
 
     /** 启用着玻璃 Dock 的宿主包名集合（默认全开）。 */
-    static java.util.Set<String> enabledHosts(Context context) {
+    public static java.util.Set<String> enabledHosts(Context context) {
         String raw = prefs(context).getString(KEY_HOSTS, null);
         java.util.Set<String> out = new java.util.LinkedHashSet<String>();
         if (raw == null) {
@@ -144,7 +144,7 @@ final class DockPrefs {
         writeString(context, KEY_HOSTS_REV, revString());
     }
 
-    static void setEnabledHosts(Context context, java.util.Set<String> hosts) {
+    public static void setEnabledHosts(Context context, java.util.Set<String> hosts) {
         StringBuilder sb = new StringBuilder();
         if (hosts != null) {
             for (String p : hosts) {
@@ -156,12 +156,12 @@ final class DockPrefs {
         rememberHostsRev(context);
     }
 
-    static boolean hostEnabled(Context context, String pkg) {
+    public static boolean hostEnabled(Context context, String pkg) {
         return enabledHosts(context).contains(pkg);
     }
 
     /** 设置页里被收起的宿主分类。空集合 = 全部展开。 */
-    static java.util.Set<String> collapsedCats(Context context) {
+    public static java.util.Set<String> collapsedCats(Context context) {
         java.util.Set<String> out = new java.util.LinkedHashSet<String>();
         try {
             String raw = prefs(context).getString(KEY_HOSTS_COLLAPSED, "");
@@ -175,7 +175,7 @@ final class DockPrefs {
         return out;
     }
 
-    static void setCollapsedCats(Context context, java.util.Set<String> cats) {
+    public static void setCollapsedCats(Context context, java.util.Set<String> cats) {
         StringBuilder sb = new StringBuilder();
         if (cats != null) {
             for (String c : cats) {
@@ -187,7 +187,7 @@ final class DockPrefs {
         writeString(context, KEY_HOSTS_COLLAPSED, sb.toString());
     }
 
-    static void setHostEnabled(Context context, String pkg, boolean value) {
+    public static void setHostEnabled(Context context, String pkg, boolean value) {
         java.util.Set<String> set = enabledHosts(context);
         if (value) set.add(pkg); else set.remove(pkg);
         setEnabledHosts(context, set);
@@ -202,63 +202,63 @@ final class DockPrefs {
     static int qqBottomGapDp(Context context) { return readInt(context, KEY_QQ_BOTTOM_GAP, DEF_BOTTOM_GAP); }
     static void setQqBottomGapDp(Context context, int value) { writeInt(context, KEY_QQ_BOTTOM_GAP, value); }
 
-    static boolean enabled(Context context) {
+    public static boolean enabled(Context context) {
         return readBool(context, KEY_ENABLED, true);
     }
 
-    static void setEnabled(Context context, boolean value) {
+    public static void setEnabled(Context context, boolean value) {
         writeBool(context, KEY_ENABLED, value);
     }
 
-    static boolean showPlusButton(Context context) {
+    public static boolean showPlusButton(Context context) {
         return readBool(context, KEY_SHOW_PLUS, true);
     }
 
-    static void setShowPlusButton(Context context, boolean value) {
+    public static void setShowPlusButton(Context context, boolean value) {
         writeBool(context, KEY_SHOW_PLUS, value);
     }
 
-    static boolean showLabels(Context context) {
+    public static boolean showLabels(Context context) {
         return readBool(context, KEY_SHOW_LABELS, true);
     }
 
-    static void setShowLabels(Context context, boolean value) {
+    public static void setShowLabels(Context context, boolean value) {
         writeBool(context, KEY_SHOW_LABELS, value);
     }
 
-    static int heightDp(Context context) {
+    public static int heightDp(Context context) {
         return clamp(readInt(context, KEY_HEIGHT, DEF_HEIGHT), MIN_HEIGHT, MAX_HEIGHT);
     }
 
-    static void setHeightDp(Context context, int value) {
+    public static void setHeightDp(Context context, int value) {
         writeInt(context, KEY_HEIGHT, clamp(value, MIN_HEIGHT, MAX_HEIGHT));
     }
 
-    static int tabWidthDp(Context context) {
+    public static int tabWidthDp(Context context) {
         return clamp(readInt(context, KEY_TAB_WIDTH, DEF_TAB_WIDTH), MIN_TAB_WIDTH, MAX_TAB_WIDTH);
     }
 
-    static void setTabWidthDp(Context context, int value) {
+    public static void setTabWidthDp(Context context, int value) {
         writeInt(context, KEY_TAB_WIDTH, clamp(value, MIN_TAB_WIDTH, MAX_TAB_WIDTH));
     }
 
     /** 四格底栏（微信 / QQ 四格）用的左右留白。 */
-    static int sideMarginDp(Context context) {
+    public static int sideMarginDp(Context context) {
         return clamp(readInt(context, KEY_SIDE_MARGIN, DEF_SIDE_MARGIN),
                 MIN_SIDE_MARGIN, MAX_SIDE_MARGIN);
     }
 
-    static void setSideMarginDp(Context context, int value) {
+    public static void setSideMarginDp(Context context, int value) {
         writeInt(context, KEY_SIDE_MARGIN, clamp(value, MIN_SIDE_MARGIN, MAX_SIDE_MARGIN));
     }
 
     /** 五格底栏用的左右留白（默认 24dp）。 */
-    static int sideMargin5Dp(Context context) {
+    public static int sideMargin5Dp(Context context) {
         return clamp(readInt(context, KEY_SIDE_MARGIN_5, DEF_SIDE_MARGIN_5),
                 MIN_SIDE_MARGIN, MAX_SIDE_MARGIN);
     }
 
-    static void setSideMargin5Dp(Context context, int value) {
+    public static void setSideMargin5Dp(Context context, int value) {
         writeInt(context, KEY_SIDE_MARGIN_5, clamp(value, MIN_SIDE_MARGIN, MAX_SIDE_MARGIN));
     }
 
@@ -268,30 +268,30 @@ final class DockPrefs {
      * 用户要的是「五个 tab 的软件左右留白 24dp，四个 tab 的照旧 40dp」，
      * 而且设置页里两项分开调 —— 所以这里不接受「一个值管全部」。
      */
-    static int sideMarginDp(Context context, int tabCount) {
+    public static int sideMarginDp(Context context, int tabCount) {
         return tabCount >= 5 ? sideMargin5Dp(context) : sideMarginDp(context);
     }
 
-    static int bottomGapDp(Context context) {
+    public static int bottomGapDp(Context context) {
         return clamp(readInt(context, KEY_BOTTOM_GAP, DEF_BOTTOM_GAP),
                 MIN_BOTTOM_GAP, MAX_BOTTOM_GAP);
     }
 
-    static void setBottomGapDp(Context context, int value) {
+    public static void setBottomGapDp(Context context, int value) {
         writeInt(context, KEY_BOTTOM_GAP, clamp(value, MIN_BOTTOM_GAP, MAX_BOTTOM_GAP));
     }
 
     /** 设置入口在抖音设置页里往下挪多少（避开顶部标题栏）。 */
-    static int entryOffsetDp(Context context) {
+    public static int entryOffsetDp(Context context) {
         return clamp(readInt(context, KEY_ENTRY_OFFSET, 0), 0, 240);
     }
 
     /** 隐藏桌面图标；设置 Activity 仍可被微信入口调用。 */
-    static boolean hideDesktopIcon(Context context) {
+    public static boolean hideDesktopIcon(Context context) {
         return readBool(context, KEY_HIDE_DESKTOP, false);
     }
 
-    static void setHideDesktopIcon(Context context, boolean value) {
+    public static void setHideDesktopIcon(Context context, boolean value) {
         writeBool(context, KEY_HIDE_DESKTOP, value);
         DesktopIcon.apply(context, value);
     }
@@ -303,64 +303,86 @@ final class DockPrefs {
      * 以前默认是开，所以设置页一打开就有一堆别人 App 的运行记录，看着很不舒服。
      * 现在默认关，只有他自己在设置里打开，才会开始收集（也才会写那个文件）。
      */
-    static boolean logEnabled(Context context) {
-        return readBool(context, KEY_LOG, false);
+    public static boolean logEnabled(Context context) {
+        if (readBool(context, KEY_LOG, false)) return true;
+        // 0.2.0：宿主自己那份还是「关」时，再问一次模块进程的真实设置 ——
+        // 联通 / 电信这类没收到过设置广播的宿主，以前就卡死在这里，一行日志都没有。
+        return moduleLogEnabled();
+    }
+
+    /**
+     * 跨进程读一次「记录日志」开关（0.2.0）。
+     *
+     * 宿主进程里的配置是它自己那一份，设置页靠广播把值送过来。可要是这台宿主
+     * 从来没收到过广播（联通 / 电信就是这样），它就永远认为用户没开日志 ——
+     * 于是「装上去连一行日志都没有」。这里直接读模块进程那份配置。
+     * 读不到就当没开，绝不擅自打开记录。
+     */
+    public static boolean moduleLogEnabled() {
+        try {
+            de.robv.android.xposed.XSharedPreferences p =
+                    new de.robv.android.xposed.XSharedPreferences("com.aurora.dock", NAME);
+            p.reload();
+            return p.getBoolean(KEY_LOG, false);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** 0=跟随系统，1=浅色，2=深色。 */
-    static int themeMode(Context context) {
+    public static int themeMode(Context context) {
         return clamp(readInt(context, KEY_THEME_MODE, 0), 0, 2);
     }
 
-    static void setThemeMode(Context context, int value) {
+    public static void setThemeMode(Context context, int value) {
         writeInt(context, KEY_THEME_MODE, clamp(value, 0, 2));
     }
 
     /** 玻璃表面不透明度，0-100。默认 100 = 和以前一模一样，不改外观。 */
-    static int glassAlpha(Context context) {
+    public static int glassAlpha(Context context) {
         return clamp(readInt(context, KEY_GLASS_ALPHA, 100), 0, 100);
     }
 
-    static void setGlassAlpha(Context context, int value) {
+    public static void setGlassAlpha(Context context, int value) {
         writeInt(context, KEY_GLASS_ALPHA, clamp(value, 0, 100));
     }
 
     /** 隐藏玻璃背景：只留图标和「＋」，不画那块玻璃。默认关。 */
-    static boolean hideGlassBackground(Context context) {
+    public static boolean hideGlassBackground(Context context) {
         return readBool(context, KEY_HIDE_BG, false);
     }
 
-    static void setHideGlassBackground(Context context, boolean value) {
+    public static void setHideGlassBackground(Context context, boolean value) {
         writeBool(context, KEY_HIDE_BG, value);
     }
 
     /** 底部背景透明。默认开；关掉就保留抖音原生那条底色。 */
-    static boolean bottomTransparent(Context context) {
+    public static boolean bottomTransparent(Context context) {
         return readBool(context, KEY_BOTTOM_TRANSPARENT, true);
     }
 
-    static void setBottomTransparent(Context context, boolean value) {
+    public static void setBottomTransparent(Context context, boolean value) {
         writeBool(context, KEY_BOTTOM_TRANSPARENT, value);
     }
 
     /** 视频画面抓不到时的主色兜底。默认开；关掉就是原来的黑玻璃。 */
-    static boolean videoTintFallback(Context context) {
+    public static boolean videoTintFallback(Context context) {
         return readBool(context, KEY_VIDEO_TINT, true);
     }
 
-    static void setVideoTintFallback(Context context, boolean value) {
+    public static void setVideoTintFallback(Context context, boolean value) {
         writeBool(context, KEY_VIDEO_TINT, value);
     }
 
-    static void setLogEnabled(Context context, boolean value) {
+    public static void setLogEnabled(Context context, boolean value) {
         writeBool(context, KEY_LOG, value);
     }
 
-    static void setEntryOffsetDp(Context context, int value) {
+    public static void setEntryOffsetDp(Context context, int value) {
         writeInt(context, KEY_ENTRY_OFFSET, clamp(value, 0, 240));
     }
 
-    static void resetAll(Context context) {
+    public static void resetAll(Context context) {
         try {
             prefs(context).edit().clear()
                     .putLong(KEY_REV, System.currentTimeMillis()).apply();
@@ -375,7 +397,7 @@ final class DockPrefs {
      * XSharedPreferences 直接读这个文件。这里把文件和目录设成「其他用户可读/可进入」，
      * 不需要 Xposed API（模块进程里没有那个类），纯 java.io 就够。
      */
-    static void publish(Context context) {
+    public static void publish(Context context) {
         try {
             String dataDir = context.getApplicationInfo().dataDir;
             java.io.File file = new java.io.File(dataDir, "shared_prefs/" + NAME + ".xml");
@@ -399,7 +421,7 @@ final class DockPrefs {
      *
      * @return 有变化返回 true
      */
-    static boolean syncFromModule(Context context) {
+    public static boolean syncFromModule(Context context) {
         long now = android.os.SystemClock.uptimeMillis();
         if (now - lastSyncAt < 1000L) return false;
         lastSyncAt = now;
@@ -497,7 +519,7 @@ final class DockPrefs {
         }
     }
 
-    static int clamp(int value, int min, int max) {
+    public static int clamp(int value, int min, int max) {
         return value < min ? min : (value > max ? max : value);
     }
 }

@@ -17,7 +17,7 @@ import java.util.WeakHashMap;
  * 处理办法：凡是本模块为了给玻璃让位而改的 alpha，都在这里记下原值；判可见性的时候用
  * 原值参与计算，绝不再把自己的改动当成宿主的意图。
  */
-final class SelfMask {
+public final class SelfMask {
 
     private static final WeakHashMap<View, Float> ORIGINAL = new WeakHashMap<View, Float>();
     /** 被我们摘掉背景的容器：只摘底色，子 View 照常画（底栏外层、导航栏那条占位层用这个）。 */
@@ -68,7 +68,7 @@ final class SelfMask {
      * 挂在 onPreDraw 上就简单了：这一帧还没画，先摘 / 先压，画出来就是干净的；
      * 宿主下一帧再刷回来也无所谓，下一帧还在同一个位置压住。全程不闪。
      */
-    static void enforceFrame() {
+    public static void enforceFrame() {
         try {
             synchronized (FRAME_BG) {
                 FRAME_BG.clear();
@@ -134,7 +134,7 @@ final class SelfMask {
      * 底栏外层这种容器如果整层 alpha 归零，里面的东西会一起没掉；
      * 而它露在外面的其实只是那一块底色 —— 摘背景才是对症的。
      */
-    static void clearBackground(View v) {
+    public static void clearBackground(View v) {
         if (v == null) return;
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
@@ -170,7 +170,7 @@ final class SelfMask {
      * 容器的背景重新设一遍，我们只在页面切换那一瞬间摘过一次，之后那一层又变成不透明，
      * 用户看到的就是「底栏没有透明」。轮询里每轮补一刀，代价只有几次 getBackground。
      */
-    static void reclearBackgrounds() {
+    public static void reclearBackgrounds() {
         // 先看「已经压成透明」的那几层有没有被宿主改回来（有的宿主换页时会 setAlpha(1)）。
         synchronized (ALPHA_KILLED) {
             for (View v : new java.util.ArrayList<View>(ALPHA_KILLED.keySet())) {
@@ -258,7 +258,7 @@ final class SelfMask {
      * @param sw    屏宽
      * @param sh    屏高
      */
-    static void stripGuard(View root, android.graphics.Rect band, int barH, int sw, int sh) {
+    public static void stripGuard(View root, android.graphics.Rect band, int barH, int sw, int sh) {
         stripGuard(root, band, barH, sw, sh, false, false);
     }
 
@@ -354,7 +354,7 @@ final class SelfMask {
 
     /** 视频 / 列表 / 滚动 / 输入这类层绝不碰（摘了就是黑屏或内容没了）。 */
     /** 0.1.84：RN（Yoga / React / Hippo）节点。摘它们的背景会让宿主整块重绘 = 整页闪。 */
-    static boolean rnLike(View v) {
+    public static boolean rnLike(View v) {
         if (v == null) return false;
         try {
             String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
@@ -385,7 +385,7 @@ final class SelfMask {
         }
     }
 
-    static boolean backgroundCleared(View v) {
+    public static boolean backgroundCleared(View v) {
         if (v == null) return false;
         synchronized (GIVE_UP) {
             // 认输的那一层也算「不用再管」：否则下一轮清扫又会把它摘一遍，
@@ -397,7 +397,7 @@ final class SelfMask {
         }
     }
 
-    static void restoreBackground(View v) {
+    public static void restoreBackground(View v) {
         if (v == null) return;
         android.graphics.drawable.Drawable d;
         android.graphics.drawable.Drawable f;
@@ -417,7 +417,7 @@ final class SelfMask {
     }
 
     /** 归零并把原值记下来（重复调用不会覆盖第一次记下的原值）。 */
-    static void mask(View v) {
+    public static void mask(View v) {
         if (v == null) return;
         synchronized (ORIGINAL) {
             if (!ORIGINAL.containsKey(v)) ORIGINAL.put(v, v.getAlpha());
@@ -429,7 +429,7 @@ final class SelfMask {
     }
 
     /** 还原成原值；没登记过就还原成 1。 */
-    static void restore(View v) {
+    public static void restore(View v) {
         if (v == null) return;
         Float a;
         synchronized (ORIGINAL) {
@@ -442,7 +442,7 @@ final class SelfMask {
     }
 
     /** 这个 View 的 alpha 被我们改过时返回「原本的」alpha，否则返回当前值。 */
-    static float effectiveAlpha(View v) {
+    public static float effectiveAlpha(View v) {
         if (v == null) return 1f;
         synchronized (ORIGINAL) {
             Float a = ORIGINAL.get(v);
@@ -462,7 +462,7 @@ final class SelfMask {
      * 或者本来就是透明的。一旦把 0 记成"原值"，可见性判据就永远认为它被隐藏，
      * Dock 再也不会显示 —— 这也是「出现一下立马不见了」的一种。
      */
-    static boolean originallyInvisible(View v) {
+    public static boolean originallyInvisible(View v) {
         if (v == null) return false;
         synchronized (ORIGINAL) {
             Float a = ORIGINAL.get(v);
@@ -470,7 +470,7 @@ final class SelfMask {
         }
     }
 
-    static boolean masked(View v) {
+    public static boolean masked(View v) {
         if (v == null) return false;
         synchronized (ORIGINAL) {
             return ORIGINAL.containsKey(v);
@@ -478,7 +478,7 @@ final class SelfMask {
     }
 
     /** 页面销毁时把所有登记清掉，避免稀疏表里留下失效引用。 */
-    static void clear() {
+    public static void clear() {
         synchronized (ORIGINAL) {
             ORIGINAL.clear();
         }

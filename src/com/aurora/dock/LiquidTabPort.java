@@ -91,7 +91,7 @@ final class LiquidTabPort {
         // LiquidTab 那份 pdd 适配也只做三件事：压底栏本身、压那条分隔线、
         // 给「聊天 / 领券 / 个人中心」把主内容的下边距还回去。
         // 所以这一家不再走「回收占位」和「扫底栏带」这两条通用路（它们每 600ms 改一次边距 /
-        // 摘一次背景），页面结构只由 LiquidTabHosts.pdd() 管。
+        // 摘一次背景），页面结构只由 hosts/pdd/PddChrome 管。
         boolean pddHost = Hosts.PDD.equals(pkg);
         if (!pddHost) {
             try {
@@ -104,7 +104,7 @@ final class LiquidTabPort {
         // 只有页面结构，渲染和 dock 还是我们自己的。
         if (Hosts.hasLiquidTabRules(pkg)) {
             try {
-                LiquidTabHosts.apply(act, bar, origBarH);
+                com.aurora.dock.apps.HostChrome.apply(act, bar, origBarH);
             } catch (Throwable ignored) {
             }
         }

@@ -1,0 +1,63 @@
+package com.aurora.dock.apps.youtube;
+
+import com.aurora.dock.apps.HostAdapter;
+
+/**
+ * YouTube（com.google.android.youtube）的适配入口。
+ *
+ * 只做组装：身份 / 结构来自 YoutubeAssets，页面判据在 YoutubePages，底色与让位在 YoutubeSweep。
+ * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
+ */
+public final class YoutubeAdapter extends HostAdapter {
+
+    @Override public String pkg() { return YoutubeAssets.PKG; }
+    @Override public String label() { return YoutubeAssets.LABEL; }
+    @Override public String category() { return YoutubeAssets.category(); }
+    @Override public String sortKey() { return YoutubeAssets.sortKey(); }
+    @Override public String desc() { return YoutubeAssets.desc(); }
+    @Override public String shortName() { return YoutubeAssets.shortName(); }
+    @Override public boolean dedicated() { return false; }
+
+    // ---- 结构 ----
+    @Override public int tabs() { return YoutubeAssets.tabs(); }
+    @Override public String[] tabLabels() { return YoutubeAssets.tabLabels(); }
+    @Override public int forcedTabs() { return YoutubeAssets.forcedTabs(); }
+    @Override public String[] splitLabels() { return YoutubeAssets.splitLabels(); }
+    @Override public String[] fixedLabels() { return YoutubeAssets.fixedLabels(); }
+    @Override public int accent() { return YoutubeAssets.accent(); }
+    @Override public boolean selfDrawn() { return YoutubeAssets.selfDrawn(); }
+    @Override public boolean nativeFirst() { return YoutubeAssets.nativeFirst(); }
+    @Override public boolean splitPlus() { return YoutubePages.splitPlus(); }
+    @Override public boolean inlinePlus() { return YoutubePages.inlinePlus(); }
+    @Override public boolean noCenterPlusSlot() { return YoutubePages.noCenterPlusSlot(); }
+    @Override public boolean centerPlusAlways() { return YoutubePages.centerPlusAlways(); }
+    @Override public boolean clickFirst() { return YoutubePages.clickFirst(); }
+
+    // ---- 页面判据 ----
+    @Override public boolean hasLiquidTabRules() { return YoutubePages.hasLiquidTabRules(); }
+    @Override public boolean collapsesOnFullPage() { return YoutubePages.collapsesOnFullPage(); }
+    @Override public boolean coversBarHides() { return YoutubePages.coversBarHides(); }
+    @Override public boolean ignoresBarVisibility() { return YoutubePages.ignoresBarVisibility(); }
+    @Override public boolean backMeansPushed() { return YoutubePages.backMeansPushed(); }
+    @Override public boolean sheetsHide() { return YoutubePages.sheetsHide(); }
+    @Override public boolean swapsInContent() { return YoutubePages.swapsInContent(); }
+    @Override public boolean pagedPushCounts() { return YoutubePages.pagedPushCounts(); }
+    @Override public boolean noContentSwap() { return YoutubePages.noContentSwap(); }
+    @Override public boolean stickyDisplay() { return YoutubePages.stickyDisplay(); }
+    @Override public boolean isVideoHost() { return YoutubePages.isVideoHost(); }
+    @Override public boolean skipsBackdropInVideo() { return YoutubePages.skipsBackdropInVideo(); }
+    @Override public boolean hidesInVideo() { return YoutubePages.hidesInVideo(); }
+    @Override public int videoTabIndex() { return YoutubePages.videoTabIndex(); }
+    @Override public String[] videoTabNames() { return YoutubePages.videoTabNames(); }
+
+    // ---- 底色与让位 ----
+    @Override public boolean bandHardClear() { return YoutubeSweep.bandHardClear(); }
+    @Override public boolean forceBandClear() { return YoutubeSweep.forceBandClear(); }
+    @Override public boolean stripGuard() { return YoutubeSweep.stripGuard(); }
+    @Override public boolean bandColorFix() { return YoutubeSweep.bandColorFix(); }
+    @Override public boolean zeroBarHeight() { return YoutubeSweep.zeroBarHeight(); }
+    @Override public boolean minimalSweep() { return YoutubeSweep.minimalSweep(); }
+    @Override public boolean noContentPull() { return YoutubeSweep.noContentPull(); }
+    @Override public boolean legacyLayout() { return YoutubeSweep.legacyLayout(); }
+    @Override public boolean needsVirtual() { return YoutubeSweep.needsVirtual(); }
+}

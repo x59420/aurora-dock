@@ -22,7 +22,7 @@ public final class Glass {
     static final String HOST = "com.tencent.mm";
 
     /** 模块自己的包名（设置界面在模块进程里跑）。 */
-    static final String PKG = "com.aurora.dock";
+    public static final String PKG = "com.aurora.dock";
 
     /** LSPosed 日志里搜索这个 tag。 */
     static final String TAG = "AuroraDock";
@@ -38,7 +38,7 @@ public final class Glass {
 
     private static volatile String verCache;
 
-    static String ver(Context context) {
+    public static String ver(Context context) {
         String v = verCache;
         if (v != null) return v;
         // 1) 模块自己的进程里：直接问包管理器（最快也最准）。
@@ -87,7 +87,7 @@ public final class Glass {
     }
 
     /** 宿主进程里没有现成 Context 时用这个：Xposed 给的当前 Application。 */
-    static String ver() {
+    public static String ver() {
         try {
             return ver(android.app.AndroidAppHelper.currentApplication());
         } catch (Throwable t) {
@@ -101,16 +101,16 @@ public final class Glass {
     private Glass() {
     }
 
-    static void setVerbose(boolean value) {
+    public static void setVerbose(boolean value) {
         verbose = value;
         LogBus.setEnabled(value);
     }
 
-    static boolean verbose() {
+    public static boolean verbose() {
         return verbose;
     }
 
-    static void log(String message) {
+    public static void log(String message) {
         if (!verbose) return;
         try {
             Log.i(TAG, tagged(message));
@@ -119,7 +119,7 @@ public final class Glass {
         LogBus.write("I " + tagged(message));
     }
 
-    static void warn(String message) {
+    public static void warn(String message) {
         try {
             Log.w(TAG, tagged(message));
         } catch (Throwable ignored) {
@@ -127,7 +127,7 @@ public final class Glass {
         if (verbose) LogBus.write("W " + tagged(message));
     }
 
-    static void error(String message, Throwable t) {
+    public static void error(String message, Throwable t) {
         try {
             Log.e(TAG, tagged(message), t);
         } catch (Throwable ignored) {
@@ -146,7 +146,7 @@ public final class Glass {
      * 这里按进程名取（模块在每个宿主进程里都跑，进程名就是包名），换成中文短名：
      * 微信 / QQ / YouTube / 小红书 / 淘宝 / 拼多多 / 得物；子进程保留后缀（QQ:MSF 这种）。
      */
-    static String procTag() {
+    public static String procTag() {
         String cached = procTag;
         if (cached != null) return cached;
         String pkg = null;
@@ -204,7 +204,7 @@ public final class Glass {
     }
 
     /** 弹一条提示。只在主线程上、拿得到 Context 的时候弹，任何异常都吞掉。 */
-    static void toast(final Context context, final String message) {
+    public static void toast(final Context context, final String message) {
         if (context == null) return;
         try {
             new Handler(Looper.getMainLooper()).post(new Runnable() {
@@ -222,7 +222,7 @@ public final class Glass {
     }
 
     /** 宿主进程里拿不到现成 Context 时用：跟系统要当前 Application。 */
-    static void toast(final String message) {
+    public static void toast(final String message) {
         try {
             Class<?> activityThread = Class.forName("android.app.ActivityThread");
             Object app = activityThread.getMethod("currentApplication").invoke(null);
@@ -239,7 +239,7 @@ public final class Glass {
     }
 
     /** 宿主进程里拿当前 Application；拿来读配置、弹提示。拿不到返回 null。 */
-    static Context context() {
+    public static Context context() {
         try {
             Object app = app();
             return app instanceof Context ? (Context) app : null;
@@ -273,7 +273,7 @@ public final class Glass {
     }
 
     /** 同一个 key 只记一次，避免每秒刷屏把日志刷爆。 */
-    static void warnOnce(String key, String message) {
+    public static void warnOnce(String key, String message) {
         synchronized (SAID) {
             if (!SAID.add(key)) return;
         }

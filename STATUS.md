@@ -1,7 +1,28 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.1.58（versionCode 58）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.0（versionCode 200）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.0（2026-12-13）代码按 App 分目录 + 回归修复
+
+结构：`apps/<app>/{Assets,Pages,Sweep,Adapter}.java`，平台层只问 `HostAdapter`，
+`HostPolicies` 不再自己存表（拼多多的脾气搬进 `apps/pdd/PddPolicy.java`），
+`HostChrome` 只按包名分派一行。
+
+核对方式：把 0.1.155 的 `Hosts.java` 单独编译成对照程序，逐家逐项比 44 个开关，
+差异清零后才收工。修掉的回归：
+
+- 阿里云盘 / 番茄 / 联通 / 电信：`zeroBarHeight` 与 `noContentPull` 被写反（底色去不掉的根）；
+- 腾讯先锋：多开 `stripGuard`（0.1.155 没有，会把自绘底栏刷回来）；
+- 十家丢了 `accent`（长按高亮退默认色）；淘宝丢了 `selfDrawn`；YouTube 丢了 `hasLiquidTabRules`；
+- `xposedscope` 漏了 `com.immomo.momo`。
+
+陌陌（9.23.7）接入；联通 / 电信日志走 `DockPrefs.moduleLogEnabled()`（跨进程读模块设置）。
+
+验证：本地 Gradle 9.6.1 从零构建通过；aapt2 验 `com.aurora.dock / 200 / 0.2.0`；
+apksigner 验签名同一把；包内 18 家 adapter 类逐个确认在 dex 里；scope.list / module.prop 解包核对。
+
+## 历史
 
 ## 本轮（0.1.58）改了什么
 

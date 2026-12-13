@@ -1,0 +1,63 @@
+package com.aurora.dock.apps.xianyu;
+
+import com.aurora.dock.apps.HostAdapter;
+
+/**
+ * 闲鱼（com.taobao.idlefish）的适配入口。
+ *
+ * 只做组装：身份 / 结构来自 XianyuAssets，页面判据在 XianyuPages，底色与让位在 XianyuSweep。
+ * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
+ */
+public final class XianyuAdapter extends HostAdapter {
+
+    @Override public String pkg() { return XianyuAssets.PKG; }
+    @Override public String label() { return XianyuAssets.LABEL; }
+    @Override public String category() { return XianyuAssets.category(); }
+    @Override public String sortKey() { return XianyuAssets.sortKey(); }
+    @Override public String desc() { return XianyuAssets.desc(); }
+    @Override public String shortName() { return XianyuAssets.shortName(); }
+    @Override public boolean dedicated() { return false; }
+
+    // ---- 结构 ----
+    @Override public int tabs() { return XianyuAssets.tabs(); }
+    @Override public String[] tabLabels() { return XianyuAssets.tabLabels(); }
+    @Override public int forcedTabs() { return XianyuAssets.forcedTabs(); }
+    @Override public String[] splitLabels() { return XianyuAssets.splitLabels(); }
+    @Override public String[] fixedLabels() { return XianyuAssets.fixedLabels(); }
+    @Override public int accent() { return XianyuAssets.accent(); }
+    @Override public boolean selfDrawn() { return XianyuAssets.selfDrawn(); }
+    @Override public boolean nativeFirst() { return XianyuAssets.nativeFirst(); }
+    @Override public boolean splitPlus() { return XianyuPages.splitPlus(); }
+    @Override public boolean inlinePlus() { return XianyuPages.inlinePlus(); }
+    @Override public boolean noCenterPlusSlot() { return XianyuPages.noCenterPlusSlot(); }
+    @Override public boolean centerPlusAlways() { return XianyuPages.centerPlusAlways(); }
+    @Override public boolean clickFirst() { return XianyuPages.clickFirst(); }
+
+    // ---- 页面判据 ----
+    @Override public boolean hasLiquidTabRules() { return XianyuPages.hasLiquidTabRules(); }
+    @Override public boolean collapsesOnFullPage() { return XianyuPages.collapsesOnFullPage(); }
+    @Override public boolean coversBarHides() { return XianyuPages.coversBarHides(); }
+    @Override public boolean ignoresBarVisibility() { return XianyuPages.ignoresBarVisibility(); }
+    @Override public boolean backMeansPushed() { return XianyuPages.backMeansPushed(); }
+    @Override public boolean sheetsHide() { return XianyuPages.sheetsHide(); }
+    @Override public boolean swapsInContent() { return XianyuPages.swapsInContent(); }
+    @Override public boolean pagedPushCounts() { return XianyuPages.pagedPushCounts(); }
+    @Override public boolean noContentSwap() { return XianyuPages.noContentSwap(); }
+    @Override public boolean stickyDisplay() { return XianyuPages.stickyDisplay(); }
+    @Override public boolean isVideoHost() { return XianyuPages.isVideoHost(); }
+    @Override public boolean skipsBackdropInVideo() { return XianyuPages.skipsBackdropInVideo(); }
+    @Override public boolean hidesInVideo() { return XianyuPages.hidesInVideo(); }
+    @Override public int videoTabIndex() { return XianyuPages.videoTabIndex(); }
+    @Override public String[] videoTabNames() { return XianyuPages.videoTabNames(); }
+
+    // ---- 底色与让位 ----
+    @Override public boolean bandHardClear() { return XianyuSweep.bandHardClear(); }
+    @Override public boolean forceBandClear() { return XianyuSweep.forceBandClear(); }
+    @Override public boolean stripGuard() { return XianyuSweep.stripGuard(); }
+    @Override public boolean bandColorFix() { return XianyuSweep.bandColorFix(); }
+    @Override public boolean zeroBarHeight() { return XianyuSweep.zeroBarHeight(); }
+    @Override public boolean minimalSweep() { return XianyuSweep.minimalSweep(); }
+    @Override public boolean noContentPull() { return XianyuSweep.noContentPull(); }
+    @Override public boolean legacyLayout() { return XianyuSweep.legacyLayout(); }
+    @Override public boolean needsVirtual() { return XianyuSweep.needsVirtual(); }
+}

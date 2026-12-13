@@ -16,7 +16,7 @@ import java.util.WeakHashMap;
  * 不管哪一条，出来的都是**纯形状位图**（颜色由渲染层统一涂：未点跟着玻璃内容色、
  * 点击与拖动高亮用宿主强调色），所以整排看着是一套。
  */
-final class IconPick {
+public final class IconPick {
 
     /**
      * 取形缓存的存活时间。
@@ -65,7 +65,7 @@ final class IconPick {
     }
 
     /** 底栏换了 / 主题变了：把旧的取形结果整体丢掉。 */
-    static void invalidate() {
+    public static void invalidate() {
         synchronized (CACHE) {
             CACHE.clear();
             STAMP.clear();
@@ -77,7 +77,7 @@ final class IconPick {
      *
      * @param cell 宿主底栏里对应的那一格（可以为 null：认不出格子时只用内建资源）
      */
-    static void put(String pkg, String label, int index, int count, float density,
+    public static void put(String pkg, String label, int index, int count, float density,
                     View cell, boolean selected, NativeIcons.Shot shot,
                     Bitmap[] lines, Bitmap[] fills, boolean[] keeps) {
         Bitmap line = null;
@@ -123,14 +123,6 @@ final class IconPick {
         //    MainTabBottomOptIndicator + getContentTv 那一套，图标永远是宿主自己画的。
         //    所以这一家把顺序倒过来：先取宿主原生那一格（含它的两套状态），
         //    取不到才用我们的自绘。形状从此跟原生一模一样，换版本也跟得上。
-        if (!builtin && Hosts.nativeFirst(pkg) && line == null && fill == null && cell != null) {
-            NativeIcons.Variant v0 = grab(cell, selected, shot);
-            if (v0 != null) {
-                line = v0.line;
-                fill = v0.fill;
-                keep = v0.keepColor;
-            }
-        }
         if (!builtin && line == null && fill == null
                 && HostIcons.kindOf(pkg, label, index, count) >= 0) {
             line = HostIcons.line(pkg, label, index, count, density);

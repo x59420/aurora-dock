@@ -25,7 +25,7 @@ import java.util.function.IntConsumer;
  * 图标 + 文字 + 选中态。效果比 Miuix 那版朴素（折射/色散没有），但保证看得见、
  * 点得动，交互照样转发给微信原生底栏。
  */
-final class FallbackDock implements DockLayer {
+public final class FallbackDock implements DockLayer {
 
     private final GlassView glass;
     private final Consumer<String> log;
@@ -35,7 +35,7 @@ final class FallbackDock implements DockLayer {
         this.log = log;
     }
 
-    static FallbackDock create(Context context, Consumer<String> log, IntConsumer onTab) {
+    public static FallbackDock create(Context context, Consumer<String> log, IntConsumer onTab) {
         try {
             GlassView view = new GlassView(context, log, onTab);
             log.accept("兜底渲染器已启动（Compose 渲染器这次的加载没成功，先用 Canvas 版）");
@@ -133,7 +133,7 @@ final class FallbackDock implements DockLayer {
 
         private int accent = 0;
 
-        void setAccent(int color) {
+        public void setAccent(int color) {
             accent = color;
             invalidate();
         }
@@ -162,26 +162,26 @@ final class FallbackDock implements DockLayer {
             stroke.setStyle(Paint.Style.STROKE);
         }
 
-        void setGeometry(Rect region, Rect tabs) {
+        public void setGeometry(Rect region, Rect tabs) {
             if (tabs != null) this.tabs.set(tabs);
             invalidate();
         }
 
-        void setBackdrop(Bitmap bitmap) {
+        public void setBackdrop(Bitmap bitmap) {
             if (bitmap == raw) return;
             raw = bitmap;
             blurred = null;
             invalidate();
         }
 
-        void setAppearance(int alphaPercent, boolean hideBackground, int themeMode) {
+        public void setAppearance(int alphaPercent, boolean hideBackground, int themeMode) {
             this.alphaPercent = alphaPercent;
             this.hideBackground = hideBackground;
             this.dark = themeMode != 1;
             invalidate();
         }
 
-        void setTabs(String[] labels, Bitmap[] icons, int selected) {
+        public void setTabs(String[] labels, Bitmap[] icons, int selected) {
             this.labels = labels == null ? new String[0] : labels;
             this.icons = icons == null ? new Bitmap[0] : icons;
             this.selected = selected;

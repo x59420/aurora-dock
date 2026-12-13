@@ -69,7 +69,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
         hookApplication();
         registerToCurrentApplication();
         hookTabBarCreated(lp.classLoader);
-        WxChatFragment.hook(lp.classLoader);
+        com.aurora.dock.apps.wechat.WxChatFragment.hook(lp.classLoader);
         hookNonHostPages(lp.classLoader);
 
         // 装没装上，一眼就能看出来：进微信弹一条，省得再来回猜。
@@ -92,7 +92,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                         if (!(param.thisObject instanceof Activity)) return;
                         Activity act = (Activity) param.thisObject;
                         registerLifecycle(act.getApplication());
-                        WxDockController.onAnyCreate(act);
+                        com.aurora.dock.apps.wechat.WxDockController.onAnyCreate(act);
                     } catch (Throwable t) {
                         Glass.warnOnce("create", "onCreate 处理失败: " + t);
                     }
@@ -115,7 +115,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                         if (param.args == null || param.args.length < 1) return;
                         Object value = param.args[0];
                         if (!(value instanceof Boolean)) return;
-                        WxDockController.onFocusChanged((Activity) param.thisObject,
+                        com.aurora.dock.apps.wechat.WxDockController.onFocusChanged((Activity) param.thisObject,
                                 (Boolean) value);
                     } catch (Throwable t) {
                         Glass.warnOnce("focus", "onWindowFocusChanged 处理失败: " + t);
@@ -139,7 +139,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                         final Activity act = (Activity) self;
                         Glass.setVerbose(DockPrefs.logEnabled(act));
                         LogStore.append(act, "微信 打开");
-                        WxDockController.onAnyResume(act);
+                        com.aurora.dock.apps.wechat.WxDockController.onAnyResume(act);
                         View decor = act.getWindow() == null
                                 ? null : act.getWindow().getDecorView();
                         if (decor != null) {
@@ -173,7 +173,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                 try {
                     Object self = param.thisObject;
                     if (!(self instanceof Activity)) return;
-                    WxDockController.onAnyPause((Activity) self);
+                    com.aurora.dock.apps.wechat.WxDockController.onAnyPause((Activity) self);
                 } catch (Throwable t) {
                     Glass.warnOnce("pause", "onPause 处理失败: " + t);
                 }
@@ -185,7 +185,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                 try {
                     Object self = param.thisObject;
                     if (!(self instanceof Activity)) return;
-                    WxDockController.onAnyStop((Activity) self);
+                    com.aurora.dock.apps.wechat.WxDockController.onAnyStop((Activity) self);
                 } catch (Throwable t) {
                     Glass.warnOnce("stop", "onStop 处理失败: " + t);
                 }
@@ -206,7 +206,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                     try {
                         Object self = param.thisObject;
                         if (!(self instanceof Activity)) return;
-                        WxDockController.release((Activity) self);
+                        com.aurora.dock.apps.wechat.WxDockController.release((Activity) self);
                     } catch (Throwable t) {
                         Glass.warnOnce("destroy", "onDestroy 处理失败: " + t);
                     }
@@ -231,7 +231,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                 try {
                     Object self = param.thisObject;
                     if (!(self instanceof Activity)) return;
-                    WxDockController.onLeaving((Activity) self);
+                    com.aurora.dock.apps.wechat.WxDockController.onLeaving((Activity) self);
                 } catch (Throwable ignored) {
                 }
             }
@@ -282,7 +282,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                                 if (c.getWidth() >= dm.widthPixels * 0.55f
                                         || c.getHeight() >= dm.heightPixels * 0.28f) {
                                     counted.put(self, Boolean.TRUE);
-                                    WxDockController.setCovered(a, true);
+                                    com.aurora.dock.apps.wechat.WxDockController.setCovered(a, true);
                                 }
                             } catch (Throwable ignored) {
                             }
@@ -299,7 +299,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                     Object self = param.thisObject;
                     if (counted.remove(self) == null) return;
                     Activity a = popupActivity(param);
-                    if (a != null) WxDockController.setCovered(a, false);
+                    if (a != null) com.aurora.dock.apps.wechat.WxDockController.setCovered(a, false);
                 } catch (Throwable ignored) {
                 }
             }
@@ -395,7 +395,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                         @Override
                         protected void afterHookedMethod(MethodHookParam param) {
                             try {
-                                if (WxDockController.DISABLED) return;
+                                if (com.aurora.dock.apps.wechat.WxDockController.DISABLED) return;
                                 if (!(param.thisObject instanceof View)) return;
                                 // 先让位：从微信画出底栏到我们的玻璃画出来这段时间，
                                 // 原生的那条先藏起来，别让用户看到两条栏叠在一起。
@@ -405,7 +405,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                                 new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                                     @Override
                                     public void run() {
-                                        WxDockController.onHostResume(act);
+                                        com.aurora.dock.apps.wechat.WxDockController.onHostResume(act);
                                     }
                                 }, 900L);
                             } catch (Throwable t) {
@@ -447,9 +447,9 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                             protected void afterHookedMethod(MethodHookParam param) {
                                 try {
                                     if (param.thisObject instanceof Activity) {
-                                        WxDockController.onAnyStart((Activity) param.thisObject);
+                                        com.aurora.dock.apps.wechat.WxDockController.onAnyStart((Activity) param.thisObject);
                                     }
-                                    WxDockController.suppress(true);
+                                    com.aurora.dock.apps.wechat.WxDockController.suppress(true);
                                 } catch (Throwable ignored) {
                                 }
                             }
@@ -513,7 +513,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                 @Override
                 public void onActivityStarted(Activity activity) {
                     try {
-                        WxDockController.onAnyStart(activity);
+                        com.aurora.dock.apps.wechat.WxDockController.onAnyStart(activity);
                     } catch (Throwable t) {
                         Glass.warnOnce("lifecycle-start", "onActivityStarted 处理失败: " + t);
                     }
@@ -523,7 +523,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                 public void onActivityResumed(Activity activity) {
                     try {
                         Glass.setVerbose(DockPrefs.logEnabled(activity));
-                        WxDockController.onAnyResume(activity);
+                        com.aurora.dock.apps.wechat.WxDockController.onAnyResume(activity);
                         final Activity page = activity;
                         View decor = activity.getWindow() == null
                                 ? null : activity.getWindow().getDecorView();
@@ -543,7 +543,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                 public void onActivityPaused(Activity activity) {
                     try {
                         LogStore.append(activity, "微信 关闭");
-                        WxDockController.onAnyPause(activity);
+                        com.aurora.dock.apps.wechat.WxDockController.onAnyPause(activity);
                         // 页面切走就停止顶栏那一路的连续截图采样，回来再开。
                     } catch (Throwable t) {
                         Glass.warnOnce("lifecycle-pause", "onActivityPaused 处理失败: " + t);
@@ -561,7 +561,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                 @Override
                 public void onActivityDestroyed(Activity activity) {
                     try {
-                        WxDockController.release(activity);
+                        com.aurora.dock.apps.wechat.WxDockController.release(activity);
                     } catch (Throwable t) {
                         Glass.warnOnce("lifecycle-destroy", "onActivityDestroyed 处理失败: " + t);
                     }

@@ -1,0 +1,63 @@
+package com.aurora.dock.apps.fanqie;
+
+import com.aurora.dock.apps.HostAdapter;
+
+/**
+ * 番茄小说（com.dragon.read）的适配入口。
+ *
+ * 只做组装：身份 / 结构来自 FanqieAssets，页面判据在 FanqiePages，底色与让位在 FanqieSweep。
+ * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
+ */
+public final class FanqieAdapter extends HostAdapter {
+
+    @Override public String pkg() { return FanqieAssets.PKG; }
+    @Override public String label() { return FanqieAssets.LABEL; }
+    @Override public String category() { return FanqieAssets.category(); }
+    @Override public String sortKey() { return FanqieAssets.sortKey(); }
+    @Override public String desc() { return FanqieAssets.desc(); }
+    @Override public String shortName() { return FanqieAssets.shortName(); }
+    @Override public boolean dedicated() { return false; }
+
+    // ---- 结构 ----
+    @Override public int tabs() { return FanqieAssets.tabs(); }
+    @Override public String[] tabLabels() { return FanqieAssets.tabLabels(); }
+    @Override public int forcedTabs() { return FanqieAssets.forcedTabs(); }
+    @Override public String[] splitLabels() { return FanqieAssets.splitLabels(); }
+    @Override public String[] fixedLabels() { return FanqieAssets.fixedLabels(); }
+    @Override public int accent() { return FanqieAssets.accent(); }
+    @Override public boolean selfDrawn() { return FanqieAssets.selfDrawn(); }
+    @Override public boolean nativeFirst() { return FanqieAssets.nativeFirst(); }
+    @Override public boolean splitPlus() { return FanqiePages.splitPlus(); }
+    @Override public boolean inlinePlus() { return FanqiePages.inlinePlus(); }
+    @Override public boolean noCenterPlusSlot() { return FanqiePages.noCenterPlusSlot(); }
+    @Override public boolean centerPlusAlways() { return FanqiePages.centerPlusAlways(); }
+    @Override public boolean clickFirst() { return FanqiePages.clickFirst(); }
+
+    // ---- 页面判据 ----
+    @Override public boolean hasLiquidTabRules() { return FanqiePages.hasLiquidTabRules(); }
+    @Override public boolean collapsesOnFullPage() { return FanqiePages.collapsesOnFullPage(); }
+    @Override public boolean coversBarHides() { return FanqiePages.coversBarHides(); }
+    @Override public boolean ignoresBarVisibility() { return FanqiePages.ignoresBarVisibility(); }
+    @Override public boolean backMeansPushed() { return FanqiePages.backMeansPushed(); }
+    @Override public boolean sheetsHide() { return FanqiePages.sheetsHide(); }
+    @Override public boolean swapsInContent() { return FanqiePages.swapsInContent(); }
+    @Override public boolean pagedPushCounts() { return FanqiePages.pagedPushCounts(); }
+    @Override public boolean noContentSwap() { return FanqiePages.noContentSwap(); }
+    @Override public boolean stickyDisplay() { return FanqiePages.stickyDisplay(); }
+    @Override public boolean isVideoHost() { return FanqiePages.isVideoHost(); }
+    @Override public boolean skipsBackdropInVideo() { return FanqiePages.skipsBackdropInVideo(); }
+    @Override public boolean hidesInVideo() { return FanqiePages.hidesInVideo(); }
+    @Override public int videoTabIndex() { return FanqiePages.videoTabIndex(); }
+    @Override public String[] videoTabNames() { return FanqiePages.videoTabNames(); }
+
+    // ---- 底色与让位 ----
+    @Override public boolean bandHardClear() { return FanqieSweep.bandHardClear(); }
+    @Override public boolean forceBandClear() { return FanqieSweep.forceBandClear(); }
+    @Override public boolean stripGuard() { return FanqieSweep.stripGuard(); }
+    @Override public boolean bandColorFix() { return FanqieSweep.bandColorFix(); }
+    @Override public boolean zeroBarHeight() { return FanqieSweep.zeroBarHeight(); }
+    @Override public boolean minimalSweep() { return FanqieSweep.minimalSweep(); }
+    @Override public boolean noContentPull() { return FanqieSweep.noContentPull(); }
+    @Override public boolean legacyLayout() { return FanqieSweep.legacyLayout(); }
+    @Override public boolean needsVirtual() { return FanqieSweep.needsVirtual(); }
+}

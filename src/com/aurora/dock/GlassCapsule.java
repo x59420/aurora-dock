@@ -30,7 +30,7 @@ import android.view.View;
  * 所以画出来的是玻璃**背后**的东西，不会把玻璃自己再画进去，也就没有重影。
  * 采样 400ms 一次：微信首页这块背景本来就是静的，没必要每帧抓。
  */
-final class GlassCapsule extends View {
+public final class GlassCapsule extends View {
 
     private static final long CAPTURE_MS = 400L;
 
@@ -66,7 +66,7 @@ final class GlassCapsule extends View {
             };
     private final Rect captureBand = new Rect();
 
-    GlassCapsule(Context context) {
+    public GlassCapsule(Context context) {
         super(context);
         setWillNotDraw(false);
         setBackgroundColor(Color.TRANSPARENT);
@@ -75,7 +75,7 @@ final class GlassCapsule extends View {
     // ------------------------------------------------------------ 外部设置
 
     /** 绑到宿主页面：content 用来采样，region 是胶囊在**窗口坐标**里的位置。 */
-    void bind(Activity activity, Rect regionInWindow) {
+    public void bind(Activity activity, Rect regionInWindow) {
         View content = activity == null ? null : activity.findViewById(android.R.id.content);
         if (content != contentRoot) {
             detachScrollWatcher();
@@ -91,7 +91,7 @@ final class GlassCapsule extends View {
     }
 
     /** 胶囊位置（窗口坐标）。 */
-    void setRegion(Rect regionInWindow) {
+    public void setRegion(Rect regionInWindow) {
         if (regionInWindow == null) return;
         int[] self = new int[2];
         getLocationInWindow(self);
@@ -102,20 +102,20 @@ final class GlassCapsule extends View {
         invalidate();
     }
 
-    void setCornerRadius(float r) {
+    public void setCornerRadius(float r) {
         pillShape = false;
         radius = r;
         invalidate();
     }
 
-    void setDark(boolean dark) {
+    public void setDark(boolean dark) {
         if (this.dark == dark) return;
         this.dark = dark;
         invalidate();
     }
 
     /** 开始 / 停止按 400ms 采一次背景。页面切走就停。 */
-    void setActive(boolean value) {
+    public void setActive(boolean value) {
         // 纯色玻璃：不再映射下面的画面，也不再按帧采样。
         active = value;
         main.removeCallbacks(capture);
@@ -126,12 +126,12 @@ final class GlassCapsule extends View {
         invalidate();
     }
 
-    boolean hasFrame() {
+    public boolean hasFrame() {
         // 纯色玻璃不需要等采样帧，直接允许上层隐藏原生图标。
         return true;
     }
 
-    void release() {
+    public void release() {
         active = false;
         main.removeCallbacks(capture);
         detachScrollWatcher();
@@ -302,7 +302,7 @@ final class GlassCapsule extends View {
         return super.onTouchEvent(event);
     }
 
-    boolean inside(float x, float y) {
+    public boolean inside(float x, float y) {
         return capsule.contains(x, y);
     }
 }
