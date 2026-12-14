@@ -111,14 +111,8 @@ public abstract class HostAdapter {
     /** 这家有一整屏竖版视频页（番茄「短剧」）：那一页不许下沉 / 不许让位。 */
     public boolean hasDramaPage() { return false; }
 
-    /** 装上时自动落到第几格（<0 = 不抢）。 */
-    public int autoLandIndex() { return -1; }
-
     /** 点格子直接对着宿主的真实控件发一次（找具名 View performClick），不走坐标触摸。 */
     public boolean directTapCell() { return false; }
-
-    /** 每 4 拍压一次「底栏外壳」的 chrome（外壳是宿主自己画的那一圈底色）。 */
-    public boolean shellChromeAlpha() { return false; }
 
     /** 中间那一格有自己的名字（「卖闲置」），画实色块时不要把文字改成「＋」。 */
     public boolean keepsPlusName() { return false; }
@@ -284,6 +278,82 @@ public abstract class HostAdapter {
 
     /** 图标优先取宿主原生那一格。 */
     public boolean nativeFirst() { return false; }
+
+    /** 底栏外壳像素压制（闲鱼的 id_indicator 外壳）：平台层按节拍调用，实现在各家 Chrome。 */
+    public void suppressShellChrome(android.view.View bar, boolean virtual) {}
+
+    /** 直发点击：直接点目标格、只点一次（闲鱼）。返回 true = 已处理。 */
+    public boolean directTap(android.view.View bar, int index, int barOrigH, int barZeroBottom) { return false; }
+
+    /** 弹出格的真实点击目标 View（闲鱼的 post_wrapper 浮层），null = 没有。 */
+    public android.view.View popupTarget(android.view.View bar) { return null; }
+
+    /** 评论区 / 底部弹层是不是开在最上面（YouTube 的 engagement_panel）。 */
+    public boolean sheetOpen(android.app.Activity act, android.view.View decor, android.view.View bar,
+                             android.view.View shield, android.view.View layerView) { return false; }
+
+    /** 原生底栏被宿主藏起时是否仍保留玻璃（YouTube Shorts / Home）。null = 不表态。 */
+    public Boolean retainWhenNativeHidden(android.view.View decor, android.view.View bar) { return null; }
+
+    /** 这一页要整页冻结、一个像素都不碰（拼多多领券页）。 */
+    public boolean onFrozenPage(com.aurora.dock.GlassDockController.Holder h) { return false; }
+
+    /** 底栏让位整条自己管（拼多多 / 腾讯先锋）。返回 true = 平台层不再走通用让位。 */
+    public boolean takeOverBand(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { return false; }
+
+    /** stripGuard 每帧扫（拼多多：同帧摘，不隔帧）。 */
+    public boolean stripGuardEveryFrame() { return false; }
+
+    /** 底色清扫的节拍除数（拼多多每 3 拍一次，其余每拍）。 */
+    public int bandSweepTickMod() { return 1; }
+
+    /** 导航栏只做轻量透明、不下沉页面（拼多多）。 */
+    public boolean navBarLightOnly() { return false; }
+
+    /** 内容让位确认（拼多多的 contentInset：只在值不同时写布局）。 */
+    public void contentInset(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) {}
+
+    /** 大促页（拼多多「错过等一年」：painter 不画内容）。 */
+    public boolean onPromoPage(com.aurora.dock.GlassDockController.Holder h) { return false; }
+
+    /** 内建原生图标资源·线框（R.drawable 数组，null = 这家没有内建资源）。表在各家 Assets。 */
+    public int[] nativeIconLine() { return null; }
+
+    /** 内建原生图标资源·实心（与线框同序）。 */
+    public int[] nativeIconFill() { return null; }
+
+    /** 格子数与官方不一致时，第 index 格用第几个内置图标；null = 平台层按 {0,1,2,3} 兜底。 */
+    public int[] nativeIconSlots(int count) { return null; }
+
+    /** 自绘图标顺序表·显式档：这个格子数下每格画什么形状（IconKind 编号）；null = 走 iconKindTable 比例兜底。 */
+    public int[] iconKinds(int count) { return null; }
+
+    /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射；null = 这家没有顺序表。 */
+    public int[] iconKindTable() { return null; }
+
+    /** 「购物/商城」画购物车而不是购物袋（小红书市集）。 */
+    public boolean shopIconIsCart() { return false; }
+
+    /** 「联系人」画通讯录本子而不是两个人（微信）。 */
+    public boolean contactsIconIsBook() { return false; }
+
+    /** 「同城/会玩」画定位针（闲鱼第二格）。 */
+    public boolean cityIconIsPin() { return false; }
+
+    /** 「消息」画单气泡带眼睛而不是通用气泡（闲鱼）。 */
+    public boolean messageIconIsBubble() { return false; }
+
+    /** 中间发布键画「卖」字圆钮而不是加号（闲鱼）。 */
+    public boolean plusIconIsSell() { return false; }
+
+    /** 中间发布键画圆角方块加号而不是圆圈加号（小红书）。 */
+    public boolean plusIconIsSquare() { return false; }
+
+    /** 「我的」画圆脸笑弧而不是人像剪影（闲鱼）。 */
+    public boolean personIconIsFace() { return false; }
+
+    /** 「首页」画五边形标记而不是房子（闲鱼）。 */
+    public boolean homeIconIsXy() { return false; }
 
     // ---------------------------------------------------------------- 渲染策略
 

@@ -27,6 +27,11 @@ public final class QqAdapter extends HostAdapter {
     @Override public int accent() { return QqAssets.accent(); }
     @Override public boolean selfDrawn() { return QqAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return QqAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return QqAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return QqAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return QqAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return QqAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return QqAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return QqPages.splitPlus(); }
     @Override public boolean inlinePlus() { return QqPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return QqPages.noCenterPlusSlot(); }

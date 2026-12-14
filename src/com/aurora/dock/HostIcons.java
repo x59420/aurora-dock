@@ -35,64 +35,45 @@ public final class HostIcons {
     /** 描边宽度：24 网格里 1.9，和各家原生图标的视觉重量接近。 */
     private static final float STROKE = 1.9f;
 
-    // ------------------------------------------------------------------ 形状表
+    // ------------------------------------------------------------------ 形状表（编号见 IconKind）
 
-    private static final int HOME = 0;
-    /** 微信那两颗叠着的对话气泡。 */
-    private static final int WECHAT = 1;
-    /** 通讯录：一本带书脊的本子 + 封面上的人。 */
-    private static final int CONTACTS = 2;
-    private static final int DISCOVER = 3;
-    private static final int PERSON = 4;
-    private static final int PEOPLE = 5;
-    private static final int CHAT = 6;
-    /** 播放：横的圆角矩形 + 三角（逛逛 / 视频 / 推荐）。 */
-    private static final int VIDEO = 7;
-    /** Shorts：竖的播放键。 */
-    private static final int SHORTS = 8;
-    private static final int CART = 9;
-    private static final int BAG = 10;
-    private static final int PLUS = 11;
-    private static final int BELL = 12;
-    private static final int STAR = 13;
-    private static final int GRID4 = 14;
-    private static final int SEARCH = 15;
-    private static final int TICKET = 16;
-    private static final int FLAME = 17;
-    private static final int LIST = 18;
-    /** YouTube「订阅」：矩形里一个播放三角，上面两条短横线。 */
-    private static final int SUBSCRIBE = 19;
-    /** YouTube「资料库」：两个叠起来的矩形 + 右上角播放三角。 */
-    private static final int LIBRARY = 20;
-    /** 小红书中间那颗＋：实心圆角方块 + 白加号（不是圆圈）。 */
-    private static final int PLUS_SQUARE = 21;
-    /** 文件夹（阿里云盘「文件」）。 */
-    private static final int FOLDER = 22;
-    /** 相册（阿里云盘「相册」）：圆角方块 + 山 + 太阳。 */
-    private static final int PHOTO = 23;
-    /** 游戏（腾讯先锋第二格）：手柄轮廓 + 十字键 + 两颗按键。 */
-    private static final int GAME = 24;
-    /** 书城（番茄小说）：两本立着的书 + 一本斜靠的。 */
-    private static final int BOOK = 25;
-    /** 书架（番茄小说）：三本竖着的书 + 一条隔板。
-     *  0.1.38 之前「书城 / 书架 / 听书」都归 BOOK，一格排下来两颗一模一样，
-     *  用户看到的就成了「图标不对、书城和书架分不出来」。 */
-    private static final int SHELF = 26;
-    /** 赚钱 / 福利（番茄小说）：一枚硬币 + ￥。 */
-    private static final int COIN = 27;
-    /** 短剧（番茄小说）：竖屏手机 + 播放三角（番茄是竖屏短剧，不是横的播放框）。 */
-    private static final int DRAMA = 28;
-    /** 同城（闲鱼第二格）：定位针轮廓 + 中心圆点，不是火焰也不是榜单。 */
-    private static final int CITY = 29;
-    /** 卖闲置（闲鱼中间那颗）：实心圆 + 卖字（原生是黄钮黑字）。 */
-    private static final int SELL = 30;
-    /** 闲鱼「闲鱼」格：圆角五边形 + 中间一竖（不是房子，也不是通用首页）。 */
-    private static final int XY_HOME = 31;
-    /** 闲鱼「消息」格：单个圆角气泡 + 两只眼睛（不是微信那种叠两个）。 */
-    private static final int BUBBLE = 32;
-    /** 闲鱼「我的」格：圆脸 + 一条笑弧（不是人像剪影）。 */
-    private static final int FACE = 33;
-    private static final int KINDS = 34;
+    private static final int HOME = IconKind.HOME;
+    private static final int WECHAT = IconKind.WECHAT;
+    private static final int CONTACTS = IconKind.CONTACTS;
+    private static final int DISCOVER = IconKind.DISCOVER;
+    private static final int PERSON = IconKind.PERSON;
+    private static final int PEOPLE = IconKind.PEOPLE;
+    private static final int CHAT = IconKind.CHAT;
+    private static final int VIDEO = IconKind.VIDEO;
+    private static final int SHORTS = IconKind.SHORTS;
+    private static final int CART = IconKind.CART;
+    private static final int BAG = IconKind.BAG;
+    private static final int PLUS = IconKind.PLUS;
+    private static final int BELL = IconKind.BELL;
+    private static final int STAR = IconKind.STAR;
+    private static final int GRID4 = IconKind.GRID4;
+    private static final int SEARCH = IconKind.SEARCH;
+    private static final int TICKET = IconKind.TICKET;
+    private static final int FLAME = IconKind.FLAME;
+    private static final int LIST = IconKind.LIST;
+    private static final int SUBSCRIBE = IconKind.SUBSCRIBE;
+    private static final int LIBRARY = IconKind.LIBRARY;
+    private static final int PLUS_SQUARE = IconKind.PLUS_SQUARE;
+    private static final int FOLDER = IconKind.FOLDER;
+    private static final int PHOTO = IconKind.PHOTO;
+    private static final int GAME = IconKind.GAME;
+    private static final int BOOK = IconKind.BOOK;
+    private static final int SHELF = IconKind.SHELF;
+    private static final int COIN = IconKind.COIN;
+    private static final int DRAMA = IconKind.DRAMA;
+    private static final int CITY = IconKind.CITY;
+    private static final int SELL = IconKind.SELL;
+    private static final int XY_HOME = IconKind.XY_HOME;
+    private static final int BUBBLE = IconKind.BUBBLE;
+    private static final int FACE = IconKind.FACE;
+    private static final int KINDS = IconKind.KINDS;
+
+
 
     /** [形状][0 = 未点击线性 · 1 = 点击实心] */
     private static final Bitmap[][] CACHE = new Bitmap[KINDS][2];
@@ -165,106 +146,22 @@ public final class HostIcons {
     /**
      * 各宿主底栏的固定顺序（按真实原生底栏）。
      *
-     * count 对不上时（宿主改版多/少一格）按比例取，不会整排错位。
+     * 表本身在各家 Assets 里（iconKinds 显式档 + iconKindTable 兜底表，0.2.5 搬入），
+     * 这里只剩通用算法：显式档直接取，兜底表在格子数对不上时按比例映射，
+     * 不会整排错位。越界下标返回 -1（旧实现显式档直接 arr[index] 会抛异常，
+     * 调用方从不传越界下标，这里改成安全返回）。
      */
     private static int byHost(String pkg, int index, int count) {
-        String p = pkg == null ? "" : pkg;
-        int[] table;
-        if (Hosts.WX.equals(p)) {
-            // Chats / Contacts / Discover / Me
-            table = new int[]{WECHAT, CONTACTS, DISCOVER, PERSON};
-        } else if (Hosts.QQ.equals(p)) {
-            // 消息 / 频道 / 联系人 / 动态（频道那颗是圆角矩形 + 播放三角）
-            if (count == 4) return new int[]{CHAT, VIDEO, PEOPLE, STAR}[index];
-            table = new int[]{CHAT, VIDEO, PEOPLE, STAR, PERSON};
-        } else if (Hosts.YT.equals(p)) {
-            // Home / Shorts / ＋ / Subscriptions / Library —— 是五格，不是四格
-            table = new int[]{HOME, SHORTS, PLUS, SUBSCRIBE, LIBRARY};
-        } else if (Hosts.XHS.equals(p)) {
-            // 首页 / 热门 / ＋ / 消息 / 我 —— 第二格是「热门」，不是购物
-            if (count == 5) return new int[]{HOME, FLAME, PLUS_SQUARE, CHAT, PERSON}[index];
-            if (count == 4) return new int[]{HOME, FLAME, CHAT, PERSON}[index];
-            table = new int[]{HOME, FLAME, PLUS_SQUARE, CHAT, PERSON};
-        } else if (Hosts.TAOBAO.equals(p)) {
-            // 首页 / 逛逛 / 消息 / 购物车 / 我的淘宝
-            if (count == 5) return new int[]{HOME, VIDEO, CHAT, CART, PERSON}[index];
-            if (count == 4) return new int[]{HOME, VIDEO, CART, PERSON}[index];
-            table = new int[]{HOME, VIDEO, CHAT, CART, PERSON};
-        } else if (Hosts.XIANYU.equals(p)) {
-            // 闲鱼 7.29.50 真实原生底栏（用户截图核对）：闲鱼 / 同城 / 卖闲置 / 消息 / 我的。
-            // 之前按「闲鱼 / 会玩 / ＋ / 消息 / 我的」画的，第二格火焰、中间那颗加号都不对：
-            // 第二格是定位针 + 中心点（同城），中间是黄色圆钮里的「卖」字。
-            if (count >= 5) return new int[]{XY_HOME, CITY, SELL, BUBBLE, FACE}[index];
-            if (count == 4) return new int[]{XY_HOME, CITY, BUBBLE, FACE}[index];
-            table = new int[]{XY_HOME, CITY, SELL, BUBBLE, FACE};
-        } else if (Hosts.JD.equals(p)) {
-            // 京东（照 LiquidTab 的 jd TargetSpec）：首页 / 逛 / 消息 / 购物车 / 我的
-            if (count == 5) return new int[]{HOME, VIDEO, CHAT, CART, PERSON}[index];
-            if (count == 4) return new int[]{HOME, VIDEO, CART, PERSON}[index];
-            table = new int[]{HOME, VIDEO, CHAT, CART, PERSON};
-        } else if (Hosts.UNICOM.equals(p)) {
-            // 中国联通营业厅：首页 / 服务 / 发现 / 商城 / 我的
-            if (count == 5) return new int[]{HOME, LIST, DISCOVER, BAG, PERSON}[index];
-            if (count == 4) return new int[]{HOME, LIST, BAG, PERSON}[index];
-            table = new int[]{HOME, LIST, DISCOVER, BAG, PERSON};
-        } else if (Hosts.TELECOM.equals(p)) {
-            // 中国电信营业厅：首页 / 服务 / 商城 / 消息 / 我的
-            if (count == 5) return new int[]{HOME, LIST, BAG, CHAT, PERSON}[index];
-            if (count == 4) return new int[]{HOME, LIST, BAG, PERSON}[index];
-            table = new int[]{HOME, LIST, BAG, CHAT, PERSON};
-        } else if (Hosts.PDD.equals(p)) {
-            // 首页 / 多多视频 / 聊天 / 领券 / 个人中心
-            if (count >= 5) return new int[]{HOME, VIDEO, CHAT, TICKET, PERSON}[index];
-            if (count == 4) return new int[]{HOME, VIDEO, CHAT, PERSON}[index];
-            table = new int[]{HOME, VIDEO, CHAT, TICKET, PERSON};
-        } else if (Hosts.DOUYIN.equals(p)) {
-            // 抖音 41.5.0：首页 / 朋友 / ＋ / 消息 / 我（＋ 单独一颗，走 splitPlus）
-            if (count >= 5) return new int[]{HOME, PEOPLE, PLUS, CHAT, PERSON}[index];
-            if (count == 4) return new int[]{HOME, PEOPLE, CHAT, PERSON}[index];
-            table = new int[]{HOME, PEOPLE, PLUS, CHAT, PERSON};
-        } else if (Hosts.KUAISHOU.equals(p)) {
-            // 快手 14.11：首页 / 精选 / ＋ / 消息 / 我。
-            // 0.1.49：第二格「精选」以前画的是放大镜，用户点名「精选 tab 图标不对（换一个）」——
-            // 快手那颗是罗盘（指针 + 外圈刻度），和「发现」是同一颗，改回来。
-            if (count >= 5) return new int[]{HOME, DISCOVER, PLUS, CHAT, PERSON}[index];
-            if (count == 4) return new int[]{HOME, DISCOVER, CHAT, PERSON}[index];
-            table = new int[]{HOME, DISCOVER, PLUS, CHAT, PERSON};
-        } else if (Hosts.TIEBA.equals(p)) {
-            // 百度贴吧 0.1.49（用户点名）：首页 / 进吧 / 小卖部 / 消息 / 我的 —— 五格都不是＋。
-            // 进吧是列表，小卖部是购物袋，中间那颗蓝＋不再占格。
-            if (count == 5) return new int[]{HOME, LIST, BAG, CHAT, PERSON}[index];
-            if (count == 4) return new int[]{HOME, LIST, CHAT, PERSON}[index];
-            table = new int[]{HOME, LIST, BAG, CHAT, PERSON};
-        } else if (Hosts.ALIYUN.equals(p)) {
-            // 阿里云盘 6.22.0：底栏是服务端下发的 4 格（首页 / 文件 / 相册 / 我的 这一套）
-            if (count == 4) return new int[]{HOME, FOLDER, PHOTO, PERSON}[index];
-            if (count == 5) return new int[]{HOME, FOLDER, PHOTO, CHAT, PERSON}[index];
-            table = new int[]{HOME, FOLDER, PHOTO, PERSON};
-        } else if (Hosts.TXF.equals(p)) {
-            // 腾讯先锋 7.x：首页 / 游戏 / 发现 / 我的（发布位不在底栏里）
-            // 0.1.37（用户点名「自己找两套对应的图标」）：第二格是「游戏」，
-            // 以前借用播放框那一颗，和原生那个手柄差着一截。现在按手柄画，两套都对得上。
-            if (count == 4) return new int[]{HOME, GAME, DISCOVER, PERSON}[index];
-            if (count == 5) return new int[]{HOME, GAME, DISCOVER, CHAT, PERSON}[index];
-            table = new int[]{HOME, GAME, DISCOVER, PERSON};
-        } else if (Hosts.FANQIE.equals(p)) {
-            // 番茄小说 7.4.7.32：书城 / 书架 / 短剧 / 我的（真实文字优先，这里是兜底）
-            if (count == 4) return new int[]{BOOK, SHELF, DRAMA, PERSON}[index];
-            if (count == 3) return new int[]{BOOK, SHELF, PERSON}[index];
-            if (count >= 5) return new int[]{BOOK, SHELF, DRAMA, COIN, PERSON}[index];
-            table = new int[]{BOOK, SHELF, DRAMA, PERSON};
-        } else if (Hosts.DEWU.equals(p)) {
-            // 得物 / 购买 / 社区 / 我
-            // 只有恰好 4 格才能直接取下标：多一格（宿主加了「消息」）时直接取会越界，
-            // 落到下面按比例映射的兜底里。
-            if (count == 4) return new int[]{HOME, BAG, DISCOVER, PERSON}[index];
-            table = new int[]{HOME, BAG, PERSON};
-        } else {
-            return -1;
+        if (index < 0 || count <= 0) return -1;
+        int[] explicit = Hosts.iconKinds(pkg, count);
+        if (explicit != null) {
+            return index < explicit.length ? explicit[index] : -1;
         }
-        if (index < 0) return -1;
-        if (count == table.length) return table[index];
-        if (count <= 0) return -1;
+        int[] table = Hosts.iconKindTable(pkg);
+        if (table == null) return -1;
+        if (count == table.length) {
+            return index < table.length ? table[index] : -1;
+        }
         int at = (int) ((long) index * table.length / count);
         return table[Math.min(table.length - 1, Math.max(0, at))];
     }
@@ -281,18 +178,18 @@ public final class HostIcons {
                 || low.equals("cart")) return CART;
         if (s.contains("购物") || s.contains("商城") || s.contains("超市") || s.contains("商店")
                 || low.equals("shop") || low.equals("store")) {
-            return Hosts.XHS.equals(pkg) ? CART : BAG;
+            return Hosts.shopIconIsCart(pkg) ? CART : BAG;
         }
         if (s.contains("领券") || s.contains("优惠") || s.contains("卡券")
                 || s.contains("权益") || s.contains("券")) return TICKET;
         // 微信的通讯录是「人像 + 右侧两条横线」，QQ 的「联系人」是两个人，形状不一样。
         if (s.contains("通讯录")) return CONTACTS;
         if (s.contains("联系人") || low.equals("contacts")) {
-            return Hosts.WX.equals(pkg) ? CONTACTS : PEOPLE;
+            return Hosts.contactsIconIsBook(pkg) ? CONTACTS : PEOPLE;
         }
         if (s.contains("微信")) return WECHAT;
-        // 闲鱼第二格以前叫「会玩」，7.29.50 改叫「同城」：两套文字都落到定位针那一颗。
-        if (Hosts.XIANYU.equals(pkg) && (s.contains("同城") || s.contains("会玩"))) return CITY;
+        // 闲鱼第二格以前叫「会玩」，7.29.50 改叫「同城」：两套文字都落到定位针那一颗（能力位在闲鱼 Assets）。
+        if (Hosts.cityIconIsPin(pkg) && (s.contains("同城") || s.contains("会玩"))) return CITY;
         // 快手的第二格叫「精选」，画的是罗盘（和「发现」同一颗）。
         if (s.contains("发现") || s.contains("探索") || s.contains("社区")
                 || s.contains("广场") || s.contains("精选")
@@ -303,8 +200,7 @@ public final class HostIcons {
         if (s.contains("消息") || s.contains("聊天") || s.contains("私信")
                 || s.contains("会话") || low.equals("messages") || low.equals("direct")
                 || low.equals("chat") || low.equals("chats") || low.equals("inbox")) {
-            if (Hosts.XIANYU.equals(pkg)) return BUBBLE;
-            return CHAT;
+            return Hosts.messageIconIsBubble(pkg) ? BUBBLE : CHAT;
         }
         if (s.contains("朋友") || s.contains("好友")
                 || low.equals("friends") || low.equals("following")) return PEOPLE;
@@ -332,8 +228,8 @@ public final class HostIcons {
         if (s.contains("发布") || s.contains("创作") || s.contains("拍摄") || s.contains("发帖")
                 || s.contains("卖闲置") || s.equals("＋") || s.equals("+")
                 || low.equals("create") || low.equals("post") || low.equals("sell")) {
-            if (Hosts.XIANYU.equals(pkg)) return SELL;
-            return Hosts.XHS.equals(pkg) ? PLUS_SQUARE : PLUS;
+            if (Hosts.plusIconIsSell(pkg)) return SELL;
+            return Hosts.plusIconIsSquare(pkg) ? PLUS_SQUARE : PLUS;
         }
         if (s.contains("动态") || s.contains("关注")) return STAR;
         if (s.contains("榜单") || s.contains("排行") || s.contains("资讯")
@@ -351,15 +247,13 @@ public final class HostIcons {
         if (s.contains("我的") || s.equals("我") || s.contains("个人中心") || s.contains("账号")
                 || s.contains("个人主页") || low.equals("me") || low.equals("profile")
                 || low.equals("you") || low.equals("account")) {
-            if (Hosts.XIANYU.equals(pkg)) return FACE;
-            return PERSON;
+            return Hosts.personIconIsFace(pkg) ? FACE : PERSON;
         }
         // 得物第二格「购买」是商城入口，归购物袋。
         if (s.contains("购买") || s.contains("好物")) return BAG;
         if (s.contains("首页") || s.contains("主页") || s.contains("得物") || s.contains("闲鱼")
                 || low.equals("home")) {
-            if (Hosts.XIANYU.equals(pkg)) return XY_HOME;
-            return HOME;
+            return Hosts.homeIconIsXy(pkg) ? XY_HOME : HOME;
         }
         return -1;
     }

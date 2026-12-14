@@ -27,6 +27,12 @@ public final class WechatAdapter extends HostAdapter {
     @Override public int accent() { return WechatAssets.accent(); }
     @Override public boolean selfDrawn() { return WechatAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return WechatAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return WechatAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return WechatAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return WechatAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return WechatAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return WechatAssets.iconKindTable(); }
+    @Override public boolean contactsIconIsBook() { return WechatAssets.contactsIconIsBook(); }
     @Override public boolean splitPlus() { return WechatPages.splitPlus(); }
     @Override public boolean inlinePlus() { return WechatPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return WechatPages.noCenterPlusSlot(); }

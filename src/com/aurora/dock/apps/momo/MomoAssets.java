@@ -2,6 +2,8 @@ package com.aurora.dock.apps.momo;
 
 import com.aurora.dock.apps.HostAdapter;
 
+import static com.aurora.dock.IconKind.*;
+
 /**
  * 陌陌 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。
  *
@@ -32,4 +34,17 @@ public final class MomoAssets {
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }
     public static boolean nativeFirst() { return false; }
+
+    /** 这家没有内建原生图标资源（走自绘 / 宿主取形）。 */
+    public static int[] nativeIconLine() { return null; }
+
+    public static int[] nativeIconFill() { return null; }
+
+    public static int[] nativeIconSlots(int count) { return null; }
+
+    /** 暂无自绘图标顺序表（靠文字语义与下标兜底；补表需要真机抓真实标签）。 */
+    public static int[] iconKinds(int count) { return null; }
+
+    public static int[] iconKindTable() { return null; }
+
 }

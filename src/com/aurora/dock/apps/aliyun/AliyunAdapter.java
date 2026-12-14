@@ -27,6 +27,11 @@ public final class AliyunAdapter extends HostAdapter {
     @Override public int accent() { return AliyunAssets.accent(); }
     @Override public boolean selfDrawn() { return AliyunAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return AliyunAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return AliyunAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return AliyunAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return AliyunAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return AliyunAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return AliyunAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return AliyunPages.splitPlus(); }
     @Override public boolean inlinePlus() { return AliyunPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return AliyunPages.noCenterPlusSlot(); }

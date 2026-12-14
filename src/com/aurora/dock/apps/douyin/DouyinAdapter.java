@@ -27,6 +27,11 @@ public final class DouyinAdapter extends HostAdapter {
     @Override public int accent() { return DouyinAssets.accent(); }
     @Override public boolean selfDrawn() { return DouyinAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return DouyinAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return DouyinAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return DouyinAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return DouyinAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return DouyinAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return DouyinAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return DouyinPages.splitPlus(); }
     @Override public boolean inlinePlus() { return DouyinPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return DouyinPages.noCenterPlusSlot(); }

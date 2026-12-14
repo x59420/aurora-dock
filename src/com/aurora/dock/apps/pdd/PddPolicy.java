@@ -13,11 +13,6 @@ package com.aurora.dock.apps.pdd;
 public final class PddPolicy extends com.aurora.dock.apps.HostPolicy {
 
     @Override
-    public boolean isPdd() {
-        return true;
-    }
-
-    @Override
     public boolean videoTabByNameFirst() {
         // 这家切 tab 时会成批重建内容层，下标在转场那几帧读成上一格 —— 只能文字优先。
         return true;

@@ -2,6 +2,8 @@ package com.aurora.dock.apps.jd;
 
 import com.aurora.dock.apps.HostAdapter;
 
+import static com.aurora.dock.IconKind.*;
+
 /**
  * 京东 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。
  *
@@ -32,4 +34,23 @@ public final class JdAssets {
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }
     public static boolean nativeFirst() { return false; }
+
+    /** 这家没有内建原生图标资源（走自绘 / 宿主取形）。 */
+    public static int[] nativeIconLine() { return null; }
+
+    public static int[] nativeIconFill() { return null; }
+
+    public static int[] nativeIconSlots(int count) { return null; }
+
+    /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
+    public static int[] iconKinds(int count) {
+        // 京东（照 LiquidTab 的 jd TargetSpec）：首页 / 逛 / 消息 / 购物车 / 我的
+        if (count == 5) return new int[]{HOME, VIDEO, CHAT, CART, PERSON};
+        if (count == 4) return new int[]{HOME, VIDEO, CART, PERSON};
+        return null;
+    }
+
+    /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
+    public static int[] iconKindTable() { return new int[]{HOME, VIDEO, CHAT, CART, PERSON}; }
+
 }

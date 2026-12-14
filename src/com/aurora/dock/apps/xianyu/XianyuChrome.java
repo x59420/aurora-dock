@@ -1,6 +1,7 @@
 package com.aurora.dock.apps.xianyu;
 
 import android.app.Activity;
+import android.os.SystemClock;
 import android.content.res.Resources;
 import android.view.View;
 import android.view.ViewGroup;
@@ -255,4 +256,276 @@ public final class XianyuChrome {
         }
     }
 
+
+    // ------------------------------------------------------------------ 外壳压制与直发点击（0.2.5 从 GlassDockController 搬入）
+
+    private static final android.os.Handler MAIN_HANDLER =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** 弹出格的真实点击目标：中间那颗「卖」的浮层 post_wrapper（平台层 tapRealCell 问这里）。 */
+    public static View popupTarget(View bar) {
+        return findByEntryName(bar, "post_wrapper");
+    }
+
+    /**
+     * 闲鱼：找底栏的 chrome 外壳（0.1.73，照 LiquidTab 的 XianyuNavigationState.shell 搬）。
+     *
+     * 闲鱼的底色 / 分隔线 / 发布键都挂在 `id_indicator` 这一层外壳上，
+     * 只压格子本身（navigation）根本压不到它。参照实现是直接把这层外壳整条 alpha 归零。
+     * 类名兜底是 `com.taobao.idlefish.maincontainer.MainNavigateTabIndicator`。
+     */
+    private static ViewGroup shellOf(View bar) {
+        if (bar == null) return null;
+        View cur = bar;
+        int guard = 0;
+        while (cur != null && guard++ < 12) {
+            try {
+                if (cur.getId() != View.NO_ID
+                        && "id_indicator".equals(
+                        cur.getResources().getResourceEntryName(cur.getId()))
+                        && cur instanceof ViewGroup) {
+                    return (ViewGroup) cur;
+                }
+            } catch (Throwable ignored) {
+            }
+            if (cur instanceof ViewGroup
+                    && "com.taobao.idlefish.maincontainer.MainNavigateTabIndicator"
+                    .equals(cur.getClass().getName())) {
+                return (ViewGroup) cur;
+            }
+            ViewParent p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+        }
+        return bar instanceof ViewGroup ? (ViewGroup) bar : null;
+    }
+
+    /**
+     * 闲鱼外壳像素压制（0.1.73）。
+     *
+     * 照参照实现的三步：外壳 alpha 归零、elevation / translationZ 归零、
+     * 再把四个命名导航表面（home_indicator_root / indicator_item_container /
+     * indicator_bg / indicator_itmes）的 background / foreground 摘掉。
+     * 格子的图与点击监听一个都不动 —— 只压像素。
+     */
+    public static void suppressShellChrome(View bar, boolean virtual) {
+        if (bar == null || virtual) return;
+        ViewGroup shell = shellOf(bar);
+        if (shell == null) return;
+        try {
+            if (shell != bar && SelfMask.effectiveAlpha(shell) > 0.01f) {
+                SelfMask.mask(shell);
+            }
+            if (shell.getElevation() != 0f) shell.setElevation(0f);
+            if (shell.getTranslationZ() != 0f) shell.setTranslationZ(0f);
+        } catch (Throwable ignored) {
+        }
+        String[] names = {"home_indicator_root", "indicator_item_container",
+                "indicator_bg", "indicator_itmes"};
+        for (int i = 0; i < names.length; i++) {
+            try {
+                View v = findByEntryName(shell, names[i]);
+                if (v == null) continue;
+                if (v.getBackground() != null) SelfMask.clearBackground(v);
+                if (v.getForeground() != null) {
+                    try {
+                        v.setForeground(null);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /**
+     * 闲鱼：直接点目标，**只点一次**（0.1.73，照参照实现的 dispatchNavigationTap 搬）。
+     *
+     * 中间那颗找 `post_wrapper`，其它格找 `indicator_itmes` 的第 index 个子 View，
+     * 然后一次 performClick —— 不补点、不按比例兜底。
+     * 用户第 1 条「卖还是会触发两次窗口，只保留第一次」的根就在补点上，
+     * 这条路径把"只发一次"写死。
+     */
+    public static boolean tapDirect(View bar, int index, int barOrigH, int barZeroBottom) {
+        if (bar == null) return false;
+        ViewGroup shell = shellOf(bar);
+        View target = null;
+        try {
+            if (index == 2) {
+                // 0.1.77（用户第 3 条：中间那颗「卖」点不动了）：
+                // 0.1.76 把闲鱼放回「底栏高度归零」之后，壳里的布局每轮被压扁，
+                // 只在壳这棵子树里找 `post_wrapper` 很容易拿不到 —— 拿不到就整条路径
+                // 返回 false，落到下面「按原生格子点中间那一格」，而发布键根本不在格子里。
+                // 先在壳里找，找不到再从整棵窗口树里找（它是浮层，未必挂在壳下面）。
+                if (shell != null) target = findByEntryName(shell, "post_wrapper");
+                if (!usableTapTarget(target)) {
+                    target = findByEntryName(bar.getRootView(), "post_wrapper");
+                }
+            } else if (shell != null) {
+                View row = findByEntryName(shell, "indicator_itmes");
+                if (row instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) row;
+                    if (index >= 0 && index < g.getChildCount()) target = g.getChildAt(index);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        if (index == 2) {
+            if (usableTapTarget(target)) {
+                // 发布键有可能挂的是 OnTouchListener 而不是 OnClickListener（performClick 会返回 false）。
+                boolean clicked = false;
+                try {
+                    clicked = target.performClick();
+                } catch (Throwable ignored) {
+                }
+                if (!clicked) clicked = sendTapAt(target);
+                if (clicked) {
+                    Glass.log("Dock:闲鱼直发点击 post_wrapper "
+                            + target.getClass().getSimpleName() + " " + target.getWidth()
+                            + "x" + target.getHeight());
+                    return true;
+                }
+            }
+            // 最后一条兜底：按窗口坐标从根上发一次触摸，落在「卖」那一格的中心。
+            // 浮层就压在那一格上，交给宿主自己的命中检测去接 —— 仍然只发一下。
+            if (floatingTap(bar, barOrigH, barZeroBottom)) {
+                Glass.log("Dock:闲鱼中间格按坐标直发（没认到 post_wrapper）");
+                return true;
+            }
+            return false;
+        }
+
+        if (target == null) return false;
+        try {
+            target.performClick();
+            Glass.log("Dock:闲鱼直发点击 第" + index + "格 "
+                    + target.getClass().getSimpleName());
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 这个 view 现在真的能被点（attached + 有尺寸；alpha 不影响 performClick / 触摸派发）。 */
+    private static boolean usableTapTarget(View v) {
+        return v != null && v.isAttachedToWindow() && v.getWidth() > 0 && v.getHeight() > 0;
+    }
+
+    /** 给一个 view 自己发一次按下 / 抬起（坐标用它的本地坐标）。 */
+    private static boolean sendTapAt(View v) {
+        if (v == null || v.getWidth() <= 0 || v.getHeight() <= 0) return false;
+        long now = SystemClock.uptimeMillis();
+        float x = v.getWidth() / 2f;
+        float y = v.getHeight() / 2f;
+        android.view.MotionEvent down = android.view.MotionEvent.obtain(
+                now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+        android.view.MotionEvent up = android.view.MotionEvent.obtain(
+                now, now + 40, android.view.MotionEvent.ACTION_UP, x, y, 0);
+        boolean handled = false;
+        try {
+            handled = v.dispatchTouchEvent(down);
+            v.dispatchTouchEvent(up);
+        } catch (Throwable ignored) {
+        } finally {
+            down.recycle();
+            up.recycle();
+        }
+        return handled;
+    }
+
+    /**
+     * 闲鱼中间那颗「卖」：从根视图往「底栏中间那一格的上方」送一次触摸。
+     *
+     * 只在认不到 `post_wrapper` 时用。格子中线是对的，浮层就压在那儿 ——
+     * 派发走宿主自己的 `dispatchTouchEvent`，命中检测、选中态、发布页全按原生的走。
+     */
+    private static boolean floatingTap(View bar, int barOrigH, int barZeroBottom) {
+        if (bar == null) return false;
+        try {
+            View cell = null;
+            ViewGroup shell = shellOf(bar);
+            if (shell != null) {
+                View row = findByEntryName(shell, "indicator_itmes");
+                if (row instanceof ViewGroup && ((ViewGroup) row).getChildCount() >= 3) {
+                    cell = ((ViewGroup) row).getChildAt(2);
+                }
+            }
+            View host = bar.getRootView();
+            if (!(host instanceof ViewGroup)) return false;
+            int[] hl = new int[2];
+            int[] cl = new int[2];
+            host.getLocationInWindow(hl);
+            float x;
+            float y;
+            if (usableTapTarget(cell)) {
+                cell.getLocationInWindow(cl);
+                x = cl[0] - hl[0] + cell.getWidth() / 2f;
+                y = cl[1] - hl[1] + cell.getHeight() / 2f;
+            } else {
+                // 底栏被压成 0 高时量不到格子：退回「底栏原位置的中线」，
+                // 高度用归零前的原值兜底（barOrigH），再往上抬半格。
+                int bh = barOrigH > 0 ? barOrigH : 0;
+                int bottom = barZeroBottom != Integer.MIN_VALUE
+                        ? barZeroBottom - hl[1] : host.getHeight();
+                x = host.getWidth() / 2f;
+                y = bottom - bh / 2f;
+            }
+            if (x <= 0 || y <= 0 || x >= host.getWidth() || y >= host.getHeight()) return false;
+            final View hostView = host;
+            final long now = SystemClock.uptimeMillis();
+            final float fx = x;
+            final float fy = y;
+            final android.view.MotionEvent down = android.view.MotionEvent.obtain(
+                    now, now, android.view.MotionEvent.ACTION_DOWN, fx, fy, 0);
+            boolean downSent = false;
+            try {
+                downSent = hostView.dispatchTouchEvent(down);
+            } finally {
+                if (!downSent) down.recycle();
+            }
+            MAIN_HANDLER.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    android.view.MotionEvent up = null;
+                    try {
+                        up = android.view.MotionEvent.obtain(
+                                now, SystemClock.uptimeMillis(),
+                                android.view.MotionEvent.ACTION_UP, fx, fy, 0);
+                        hostView.dispatchTouchEvent(up);
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (up != null) up.recycle();
+                        down.recycle();
+                    }
+                }
+            }, 40L);
+            return true;
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-xianyu-tap", "Dock:闲鱼中间格派发失败 " + t);
+            return false;
+        }
+    }
+
+    /** 按资源 entry 名找视图（与平台层同名工具同一套 DFS 语义，搬家时原样带过来）。 */
+    private static View findByEntryName(View root, String entry) {
+        if (!(root instanceof ViewGroup)) return null;
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 2000) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null) continue;
+            if (v.getId() != View.NO_ID) {
+                try {
+                    if (entry.equals(v.getResources().getResourceEntryName(v.getId()))) return v;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+        }
+        return null;
+    }
 }

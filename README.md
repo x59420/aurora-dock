@@ -6,7 +6,7 @@
 在上面画一条玻璃，点格子转发回宿主自己的导航项 —— 页面切换始终由宿主完成。
 
 - 包名：`com.aurora.dock`
-- 当前版本：**0.2.3**（versionCode 203）
+- 当前版本：**0.2.5**（versionCode 205）
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
 - 逐版变更：[STATUS.md](STATUS.md)（每一版改了什么、查到的根因是什么，都记在里面）
 
@@ -56,7 +56,7 @@
 ## 代码结构
 
 一家一个文件夹，改一家不会碰到别家。平台层不认识任何 App 的名字 —— 差异全部通过
-`apps/HostAdapter` 的能力位表达（0.2.3 起平台主控制器里按包名的分支已清零）。
+`apps/HostAdapter` 的能力位表达（0.2.3 起平台主控制器、0.2.5 起图标表里按包名的分支已清零）。
 
 ```
 src/com/aurora/dock/
@@ -68,6 +68,10 @@ src/com/aurora/dock/
 ├── IsoDock.java               隔离类加载器里的渲染宿主
 ├── FallbackDock.java          Compose 不可用时的兜底底栏
 ├── Hosts.java                 宿主清单门面（包名常量 + 转给 adapter）
+├── HostIcons.java             自绘图标引擎（形状库 + 文字语义 + 比例兜底，不认识包名）
+├── IconKind.java              自绘图标的形状编号（只增不改）
+├── NativeAssets.java          内建原生图标的渲染引擎（资源表在各家 Assets）
+├── IconPick.java              一格图标取哪一份：内建原生 → 宿主取形 → 自绘
 ├── DockPrefs.java             配置
 ├── ksu/                       KernelSU 液态玻璃（Compose）
 ├── iso/                       设置页的隔离渲染
@@ -77,7 +81,7 @@ src/com/aurora/dock/
     ├── HostRegistry.java      包名 → adapter（唯一一份清单）
     ├── HostChrome.java        页面规则的调度
     └── <app>/
-        ├── <App>Assets.java   数据：包名、格数、标签、品牌色、设置页文案
+        ├── <App>Assets.java   数据：包名、格数、标签、品牌色、图标表、设置页文案
         ├── <App>Pages.java    判据：什么时候该收、视频页怎么认、点击怎么派发
         ├── <App>Sweep.java    底色与让位开关：硬扫、逐帧守卫、底栏归零、内容让位
         └── <App>Adapter.java  组装，把上面三份接到平台层

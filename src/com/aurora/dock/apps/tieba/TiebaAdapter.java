@@ -27,6 +27,11 @@ public final class TiebaAdapter extends HostAdapter {
     @Override public int accent() { return TiebaAssets.accent(); }
     @Override public boolean selfDrawn() { return TiebaAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return TiebaAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return TiebaAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return TiebaAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return TiebaAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return TiebaAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return TiebaAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return TiebaPages.splitPlus(); }
     @Override public boolean inlinePlus() { return TiebaPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return TiebaPages.noCenterPlusSlot(); }

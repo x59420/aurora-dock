@@ -27,6 +27,13 @@ public final class XhsAdapter extends HostAdapter {
     @Override public int accent() { return XhsAssets.accent(); }
     @Override public boolean selfDrawn() { return XhsAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return XhsAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return XhsAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return XhsAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return XhsAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return XhsAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return XhsAssets.iconKindTable(); }
+    @Override public boolean shopIconIsCart() { return XhsAssets.shopIconIsCart(); }
+    @Override public boolean plusIconIsSquare() { return XhsAssets.plusIconIsSquare(); }
     @Override public boolean splitPlus() { return XhsPages.splitPlus(); }
     @Override public boolean inlinePlus() { return XhsPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return XhsPages.noCenterPlusSlot(); }

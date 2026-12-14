@@ -27,6 +27,12 @@ public final class TxfAdapter extends HostAdapter {
     @Override public int accent() { return TxfAssets.accent(); }
     @Override public boolean selfDrawn() { return TxfAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return TxfAssets.nativeFirst(); }
+    @Override public boolean takeOverBand(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { TxfDock.onTick(act, h); return true; }
+    @Override public int[] nativeIconLine() { return TxfAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return TxfAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return TxfAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return TxfAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return TxfAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return TxfPages.splitPlus(); }
     @Override public boolean inlinePlus() { return TxfPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return TxfPages.noCenterPlusSlot(); }

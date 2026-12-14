@@ -27,6 +27,11 @@ public final class FanqieAdapter extends HostAdapter {
     @Override public int accent() { return FanqieAssets.accent(); }
     @Override public boolean selfDrawn() { return FanqieAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return FanqieAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return FanqieAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return FanqieAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return FanqieAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return FanqieAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return FanqieAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return FanqiePages.splitPlus(); }
     @Override public boolean inlinePlus() { return FanqiePages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return FanqiePages.noCenterPlusSlot(); }
@@ -42,11 +47,6 @@ public final class FanqieAdapter extends HostAdapter {
     /** 0.2.3：它有一整屏竖版视频（短剧）页，那一页不许下沉 / 让位。 */
     @Override public boolean hasDramaPage() { return true; }
 
-    /**
-     * 0.2.3：文字读不到时的兜底落位 —— 五格布局是「书城 / 短剧 / 赚钱 / 书架 / 我的」，
-     * 「书架」是第 4 格（下标 3）。能读到文字时仍按文字找，读不到才用这个数。
-     */
-    @Override public int autoLandIndex() { return 3; }
 
     /** 0.2.3：内容容器是「屏高 − 底栏 − 顶部行」，判据不放宽就一次都铺不上。 */
     @Override public boolean looseGrow() { return true; }

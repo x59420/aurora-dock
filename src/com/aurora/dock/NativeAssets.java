@@ -50,182 +50,15 @@ final class NativeAssets {
     private NativeAssets() {
     }
 
-    // ------------------------------------------------------------------ 资源表
+    // ------------------------------------------------------------------ 资源表（表在各家 Assets，0.2.5 搬入）
 
     private static Set setOf(String pkg) {
         if (pkg == null) return null;
-        if (Hosts.WX.equals(pkg)) return WX;
-        if (Hosts.XHS.equals(pkg)) return XHS;
-        if (Hosts.QQ.equals(pkg)) return QQ;
-        if (Hosts.YT.equals(pkg)) return YT;
-        if (Hosts.TAOBAO.equals(pkg)) return TB;
-        if (Hosts.PDD.equals(pkg)) return PDD;
-        if (Hosts.DEWU.equals(pkg)) return DW;
-        if (Hosts.TIEBA.equals(pkg)) return TIEBA;
-        return null;
+        int[] line = Hosts.nativeIconLine(pkg);
+        int[] fill = Hosts.nativeIconFill(pkg);
+        if (line == null || fill == null) return null;
+        return new Set(line, fill);
     }
-
-    /**
-     * 百度贴吧五格（首页 / 进吧 / 小卖部 / 消息 / 我的）—— 0.1.70 用户提供的一整套：
-     * 1280×2772 深色截图逐像素提取、16 倍亚像素重采样、过点三次贝塞尔重建的保形曲线版。
-     *
-     * 线框态是纯黑（会被渲染层当成剪影着色：未点击跟玻璃内容色），
-     * 实心态是贴吧紫 #7859FF —— 这一套按原色保留（见 GlassDockController 里贴吧的 keepColors）。
-     */
-    private static final Set TIEBA = new Set(
-            new int[]{
-                    R.drawable.ic_tieba_home_line,
-                    R.drawable.ic_tieba_bar_line,
-                    R.drawable.ic_tieba_shop_line,
-                    R.drawable.ic_tieba_msg_line,
-                    R.drawable.ic_tieba_me_line,
-            },
-            new int[]{
-                    R.drawable.ic_tieba_home_fill,
-                    R.drawable.ic_tieba_bar_fill,
-                    R.drawable.ic_tieba_shop_fill,
-                    R.drawable.ic_tieba_msg_fill,
-                    R.drawable.ic_tieba_me_fill,
-            });
-
-    /** 微信四格（聊天 / 通讯录 / 发现 / 我）—— 官方 SVG，用户明确要求不动。 */
-    private static final Set WX = new Set(
-            new int[]{
-                    R.drawable.ic_wx_chats_line,
-                    R.drawable.ic_wx_contacts_line,
-                    R.drawable.ic_wx_discover_line,
-                    R.drawable.ic_wx_me_line,
-            },
-            new int[]{
-                    R.drawable.ic_wx_chats_fill,
-                    R.drawable.ic_wx_contacts_fill,
-                    R.drawable.ic_wx_discover_fill,
-                    R.drawable.ic_wx_me_fill,
-            });
-
-    /**
-     * QQ（官方包 res/r/k/skin_tab_icon_*，normal / selected 各一份）：
-     * 消息（带笑脸的气泡）/ 频道（官方那颗内容图标）/ 联系人（人像）/ 动态（环形箭头）。
-     * 用户 0.1.32 的底栏顺序是「消息 / 频道 / 联系人 / 动态」。
-     */
-    private static final Set QQ = new Set(
-            new int[]{
-                    R.drawable.ic_qq_message_line,
-                    R.drawable.ic_qq_channel_line,
-                    R.drawable.ic_qq_contact_line,
-                    R.drawable.ic_qq_activity_line,
-            },
-            new int[]{
-                    // 选中态是官方那一套「蓝底 + 白色图案」，不是把线框灌实心：
-                    // 0.1.33 起两套都用官方 APK 里 Lottie 的原始路径（用户提供），
-                    // 线框只取描边、选中取填充+描边，各自成形状。颜色交给渲染层：
-                    // 官方这一套本身是彩色的（#0099FF / 白），所以图标保留原色。
-                    R.drawable.ic_qq_message_fill,
-                    R.drawable.ic_qq_channel_fill,
-                    R.drawable.ic_qq_contact_fill,
-                    R.drawable.ic_qq_activity_fill,
-            });
-
-    /**
-     * 小红书（官方包 res/d/index_new_*，normal / selected）：
-     * 首页（房子）/ 市集（遮阳篷商店，0.1.35 换成官方包里的原图）/ 中间＋ / 消息（铃铛）/ 我（人像）。
-     */
-    private static final Set XHS = new Set(
-            new int[]{
-                    R.drawable.ic_xhs_home_normal,
-                    R.drawable.ic_xhs_store_normal,
-                    R.drawable.ic_xhs_post,
-                    R.drawable.ic_xhs_msg_normal,
-                    R.drawable.ic_xhs_me_normal,
-            },
-            new int[]{
-                    R.drawable.ic_xhs_home_selected,
-                    R.drawable.ic_xhs_store_selected,
-                    R.drawable.ic_xhs_post,
-                    R.drawable.ic_xhs_msg_selected,
-                    R.drawable.ic_xhs_me_selected,
-            });
-
-    /**
-     * YouTube：首页 / Shorts / ＋ / 订阅 / 我的。
-     * 这四颗用 Google 官方图标集 Material Symbols 的线框 + 实心两态（和 YouTube 底栏同一套造型），
-     * Shorts 那颗直接取官方包里的底栏图标本体 —— 不再手绘。
-     */
-    private static final Set YT = new Set(
-            new int[]{
-                    R.drawable.ic_yt_home_line,
-                    R.drawable.ic_yt_shorts_line,
-                    R.drawable.ic_yt_plus_line,
-                    R.drawable.ic_yt_subs_line,
-                    R.drawable.ic_yt_lib_line,
-            },
-            new int[]{
-                    R.drawable.ic_yt_home_fill,
-                    R.drawable.ic_yt_shorts_fill,
-                    R.drawable.ic_yt_plus_fill,
-                    R.drawable.ic_yt_subs_fill,
-                    R.drawable.ic_yt_lib_fill,
-            });
-
-    /**
-     * 淘宝：首页 / 视频 / 消息 / 购物车 / 我的淘宝。
-     * 0.1.33 起用用户从官方 APK 底栏导出的**真矢量**（1184~2128 的官方 viewport），
-     * 未点击是官方线框、点击是官方橙色（首页那颗是「淘」字圆标）。
-     */
-    private static final Set TB = new Set(
-            new int[]{
-                    R.drawable.ic_tb_home_line,
-                    R.drawable.ic_tb_video_line,
-                    R.drawable.ic_tb_message_line,
-                    R.drawable.ic_tb_cart_line,
-                    R.drawable.ic_tb_mine_line,
-            },
-            new int[]{
-                    R.drawable.ic_tb_home_fill,
-                    R.drawable.ic_tb_video_fill,
-                    R.drawable.ic_tb_message_fill,
-                    R.drawable.ic_tb_cart_fill,
-                    R.drawable.ic_tb_mine_fill,
-            });
-
-    /**
-     * 拼多多：首页 / 多多视频 / 点我领券 / 聊天 / 个人中心。
-     * 首页、聊天、个人中心是官方包里那颗（res/x/bu* 一组，normal / selected 各一份）；
-     * 多多视频与领券在包里是服务端下发的贴图，按底栏实拍重绘成同一套规范。
-     */
-    private static final Set PDD = new Set(
-            new int[]{
-                    R.drawable.ic_pdd_home_line,
-                    R.drawable.ic_tvplay_line,
-                    R.drawable.ic_ticket_line,
-                    R.drawable.ic_pdd_chat_line,
-                    R.drawable.ic_pdd_mine_line,
-            },
-            new int[]{
-                    R.drawable.ic_pdd_home_fill,
-                    R.drawable.ic_tvplay_fill,
-                    R.drawable.ic_ticket_fill,
-                    R.drawable.ic_pdd_chat_fill,
-                    R.drawable.ic_pdd_mine_fill,
-            });
-
-    /**
-     * 得物：得物（官方字标）/ 购买（购物袋）/ 探索（多面体）/ 我（人像卡）。
-     * 四颗全部取自官方包 assets/iconfont.ttf 里对应的字形，不再手绘。
-     */
-    private static final Set DW = new Set(
-            new int[]{
-                    R.drawable.ic_dew_logo_line,
-                    R.drawable.ic_dw_bag_line,
-                    R.drawable.ic_dw_planet_line,
-                    R.drawable.ic_dw_ghost_line,
-            },
-            new int[]{
-                    R.drawable.ic_dew_logo_line,
-                    R.drawable.ic_dw_bag_fill,
-                    R.drawable.ic_dw_planet_fill,
-                    R.drawable.ic_dw_ghost_fill,
-            });
 
     /**
      * 这一格「选中态」的图标本身是不是彩色的（官方那套蓝底白图 / 橙色字标）。
@@ -267,40 +100,8 @@ final class NativeAssets {
      * @return -1 = 这一格没有内置资源（交给调用方走别的路）
      */
     private static int slotFor(String pkg, int count, int index) {
-        int[] map;
-        if (Hosts.XHS.equals(pkg)) {
-            // 首页 / 市集 / ＋ / 消息 / 我
-            if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
-            else if (count == 4) map = new int[]{0, 1, 3, 4};
-            else if (count == 3) map = new int[]{0, 3, 4};
-            else return index < 5 ? index : -1;
-        } else if (Hosts.QQ.equals(pkg)) {
-            // 消息 / 频道 / 联系人 / 动态（四格）；五格时才补进「我」
-            if (count >= 5) map = new int[]{0, 1, 2, 3, 2};
-            else if (count == 4) map = new int[]{0, 1, 2, 3};
-            else if (count == 3) map = new int[]{0, 2, 3};
-            else return index < 4 ? index : -1;
-        } else if (Hosts.YT.equals(pkg)) {
-            if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
-            else if (count == 4) map = new int[]{0, 1, 3, 4};
-            else map = new int[]{0, 3, 4};
-        } else if (Hosts.TAOBAO.equals(pkg) || Hosts.PDD.equals(pkg)) {
-            if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
-            else if (count == 4) map = new int[]{0, 1, 2, 4};
-            else map = new int[]{0, 2, 4};
-        } else if (Hosts.DEWU.equals(pkg)) {
-            if (count >= 4) map = new int[]{0, 1, 2, 3};
-            else if (count == 3) map = new int[]{0, 2, 3};
-            else map = new int[]{0, 2};
-        } else if (Hosts.TIEBA.equals(pkg)) {
-            // 首页 / 进吧 / 小卖部 / 消息 / 我的 —— 少格时保住首尾和消息
-            if (count >= 5) map = new int[]{0, 1, 2, 3, 4};
-            else if (count == 4) map = new int[]{0, 1, 3, 4};
-            else map = new int[]{0, 3, 4};
-        } else {
-            // 微信：四格一一对应
-            map = new int[]{0, 1, 2, 3};
-        }
+        int[] map = Hosts.nativeIconSlots(pkg, count);
+        if (map == null) map = new int[]{0, 1, 2, 3};
         if (index < 0 || index >= map.length) return -1;
         return map[index];
     }

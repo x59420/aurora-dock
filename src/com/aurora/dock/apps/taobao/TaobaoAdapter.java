@@ -27,6 +27,11 @@ public final class TaobaoAdapter extends HostAdapter {
     @Override public int accent() { return TaobaoAssets.accent(); }
     @Override public boolean selfDrawn() { return TaobaoAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return TaobaoAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return TaobaoAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return TaobaoAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return TaobaoAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return TaobaoAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return TaobaoAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return TaobaoPages.splitPlus(); }
     @Override public boolean inlinePlus() { return TaobaoPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return TaobaoPages.noCenterPlusSlot(); }

@@ -165,11 +165,7 @@ public final class Hosts {
 
     public static boolean hasDramaPage(String pkg) { return p(pkg).hasDramaPage(); }
 
-    public static int autoLandIndex(String pkg) { return p(pkg).autoLandIndex(); }
-
     public static boolean directTapCell(String pkg) { return p(pkg).directTapCell(); }
-
-    public static boolean shellChromeAlpha(String pkg) { return p(pkg).shellChromeAlpha(); }
 
     public static boolean keepsPlusName(String pkg) { return p(pkg).keepsPlusName(); }
 
@@ -248,6 +244,57 @@ public final class Hosts {
     public static boolean onlyOwnBar(String pkg) { return p(pkg).onlyOwnBar(); }
 
     public static boolean selfDrawn(String pkg) { return p(pkg).selfDrawn(); }
+
+    public static void suppressShellChrome(String pkg, android.view.View bar, boolean virtual) { p(pkg).suppressShellChrome(bar, virtual); }
+
+    public static boolean directTap(String pkg, android.view.View bar, int index, int barOrigH, int barZeroBottom) { return p(pkg).directTap(bar, index, barOrigH, barZeroBottom); }
+
+    public static android.view.View popupTarget(String pkg, android.view.View bar) { return p(pkg).popupTarget(bar); }
+
+    public static boolean sheetOpen(String pkg, android.app.Activity act, android.view.View decor, android.view.View bar,
+                                    android.view.View shield, android.view.View layerView) { return p(pkg).sheetOpen(act, decor, bar, shield, layerView); }
+
+    public static Boolean retainWhenNativeHidden(String pkg, android.view.View decor, android.view.View bar) { return p(pkg).retainWhenNativeHidden(decor, bar); }
+
+    public static boolean onFrozenPage(String pkg, com.aurora.dock.GlassDockController.Holder h) { return p(pkg).onFrozenPage(h); }
+
+    public static boolean takeOverBand(String pkg, android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { return p(pkg).takeOverBand(act, h); }
+
+    public static boolean stripGuardEveryFrame(String pkg) { return p(pkg).stripGuardEveryFrame(); }
+
+    public static int bandSweepTickMod(String pkg) { return p(pkg).bandSweepTickMod(); }
+
+    public static boolean navBarLightOnly(String pkg) { return p(pkg).navBarLightOnly(); }
+
+    public static void contentInset(String pkg, android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { p(pkg).contentInset(act, h); }
+
+    public static boolean onPromoPage(String pkg, com.aurora.dock.GlassDockController.Holder h) { return p(pkg).onPromoPage(h); }
+
+    public static int[] nativeIconLine(String pkg) { return p(pkg).nativeIconLine(); }
+
+    public static int[] nativeIconFill(String pkg) { return p(pkg).nativeIconFill(); }
+
+    public static int[] nativeIconSlots(String pkg, int count) { return p(pkg).nativeIconSlots(count); }
+
+    public static int[] iconKinds(String pkg, int count) { return p(pkg).iconKinds(count); }
+
+    public static int[] iconKindTable(String pkg) { return p(pkg).iconKindTable(); }
+
+    public static boolean shopIconIsCart(String pkg) { return p(pkg).shopIconIsCart(); }
+
+    public static boolean contactsIconIsBook(String pkg) { return p(pkg).contactsIconIsBook(); }
+
+    public static boolean cityIconIsPin(String pkg) { return p(pkg).cityIconIsPin(); }
+
+    public static boolean messageIconIsBubble(String pkg) { return p(pkg).messageIconIsBubble(); }
+
+    public static boolean plusIconIsSell(String pkg) { return p(pkg).plusIconIsSell(); }
+
+    public static boolean plusIconIsSquare(String pkg) { return p(pkg).plusIconIsSquare(); }
+
+    public static boolean personIconIsFace(String pkg) { return p(pkg).personIconIsFace(); }
+
+    public static boolean homeIconIsXy(String pkg) { return p(pkg).homeIconIsXy(); }
 
     /** 微信 / QQ 之外、登记在案的宿主都走 LiquidTab 移植层。 */
     public static boolean liquidPorted(String pkg) {

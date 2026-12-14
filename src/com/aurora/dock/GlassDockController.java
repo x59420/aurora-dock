@@ -618,8 +618,6 @@ public final class GlassDockController {
          */
         public long sheetHoldUntil;
         /** 番茄启动落地页（0.1.71）：只做一次。 */
-        public boolean fanqieLanded;
-        public long fanqieSeenAt;
 
         /** YouTube 评论区 / 底部弹层的粘滞状态（0.1.71）。 */
         public boolean ytSheetHeld;
@@ -1168,7 +1166,7 @@ public final class GlassDockController {
                                 // contentInset 只在值真的不同时才写布局。
                                 if (HostPolicies.of(act.getPackageName()).insetInPreDraw()) {
                                     try {
-                                        com.aurora.dock.apps.pdd.PddDock.contentInset(act, h);
+                                        Hosts.contentInset(act.getPackageName(), act, h);
                                     } catch (Throwable ignored) {
                                     }
                                 }
@@ -1198,7 +1196,7 @@ public final class GlassDockController {
                                                 // 别家照旧隔帧 —— 开销只加在这一家身上。
                                                 SelfMask.stripGuard(gr, gb, h.barOrigH, gsw, gsh,
                                                         Hosts.bandColorFix(gp),
-                                                        HostPolicies.of(gp).isPdd());
+                                                        Hosts.stripGuardEveryFrame(gp));
                                             }
                                         }
                                     }
@@ -1681,7 +1679,7 @@ public final class GlassDockController {
                         // 0.1.135（用户：只有「错过等一年」那一页闪）：按页分流 ——
                         // 那一页不画内容（玻璃用自身磨砂色），其它页完全走闲鱼那条直接绘制的路。
                         if (HostPolicies.of(act.getPackageName()).skipPainterOnPromo()
-                                && com.aurora.dock.apps.pdd.PddDock.isPromoPage(h)) {
+                                && Hosts.onPromoPage(act.getPackageName(), h)) {
                             canvas.restoreToCount(save);
                             return;
                         }
@@ -1828,7 +1826,7 @@ public final class GlassDockController {
                     String hp = pkgOfView(h.bar);
                     // 0.1.73（用户第 1 条）：闲鱼按参照实现直发 —— 找 post_wrapper / indicator_itmes
                     // 的第 index 个，一次 performClick，不补点、不按比例兜底。
-                    if (Hosts.directTapCell(hp) && xianyuTapDirect(h, nativeIndex)) {
+                    if (Hosts.directTapCell(hp) && Hosts.directTap(hp, h.bar, nativeIndex, h.barOrigH, h.barZeroBottom)) {
                         h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                         h.pageSwapHits = 0;
                         applyNavBar(act, h);
@@ -2738,7 +2736,7 @@ public final class GlassDockController {
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
         if (isVisible(h) && HostPolicies.of(pkgOfView(h.bar)).insetEveryTick()) {
             try {
-                com.aurora.dock.apps.pdd.PddDock.contentInset(act, h);
+                Hosts.contentInset(act.getPackageName(), act, h);
             } catch (Throwable ignored) {
             }
         }
@@ -2746,10 +2744,9 @@ public final class GlassDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // if (isVisible(h) && h.tick % 2 == 0) adjustTaobaoCart(act, h);
-        // 闲鱼：外壳 chrome 压像素（0.1.73，照参照实现搬）。
-        if (isVisible(h) && h.tick % 4 == 0
-                && Hosts.shellChromeAlpha(pkgOfView(h.bar))) {
-            suppressXianyuChrome(h);
+        // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
+        if (isVisible(h) && h.tick % 4 == 0) {
+            Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar, h.virtual);
         }
         // 0.1.69：LiquidTab 移植层（清原生 chrome / 回收底栏占位 / 扫底栏带）。
         // 只对 Hosts.liquidPorted 为真的宿主生效，抖音淘宝拼多多闲鱼 YouTube 与
@@ -3143,90 +3140,6 @@ public final class GlassDockController {
      *
      * 返回 null 表示「这条不表态」。
      */
-    /**
-     * YouTube 的评论区 / 底部弹层是不是开在最上面（0.1.71）。
-     *
-     * 认法按结构，不认某一个固定类名：
-     *   · 资源名里带 engagement_panel / bottom_sheet（YouTube 的评论区就是 engagement_panel），
-     *     或者类名里带 BottomSheet；
-     *   · 可见、够宽（≥85% 屏宽）、够高（≥15% 屏高）、底边压在屏幕下部。
-     *
-     * 这三条同时成立时，屏幕上最下面那一块就是它 —— Dock 绝不能浮在它上面。
-     */
-    private static boolean ytSheetOpen(View decor, Holder h) {
-        if (!(decor instanceof ViewGroup)) return false;
-        try {
-            int sw = decor.getWidth();
-            int sh = decor.getHeight();
-            if (sw <= 0 || sh <= 0) return false;
-            // 扫一次不便宜（YouTube 是 Litho，树很大）：200ms 一轮 + 认到之后粘 1.5 秒。
-            long now = SystemClock.uptimeMillis();
-            if (h != null) {
-                if (h.ytSheetHoldUntil > now) return true;
-                if (now - h.ytSheetScanAt < 200L) return h.ytSheetHeld;
-                h.ytSheetScanAt = now;
-            }
-            ArrayDeque<View> q = new ArrayDeque<View>();
-            q.add(decor);
-            int budget = 900;
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null || v.getVisibility() != View.VISIBLE) continue;
-                if (h != null && v == h.shield) continue;
-                try {
-                    if (h != null && h.layer != null && v == h.layer.view()) continue;
-                } catch (Throwable ignored) {
-                }
-                String idName = "";
-                try {
-                    if (v.getId() != View.NO_ID) {
-                        idName = v.getResources().getResourceEntryName(v.getId());
-                    }
-                } catch (Throwable ignored) {
-                }
-                String cls = v.getClass().getSimpleName();
-                boolean looksSheet = (idName != null
-                        && (idName.contains("engagement_panel") || idName.contains("bottom_sheet")))
-                        || (cls != null && cls.contains("BottomSheet"));
-                if (looksSheet) {
-                    Rect r = rectIn(v, decor);
-                    if (r.width() >= sw * 0.85f && r.height() >= sh * 0.15f
-                            && r.bottom >= sh * 0.90f && r.top > sh * 0.10f) {
-                        if (h != null) {
-                            h.ytSheetHeld = true;
-                            h.ytSheetHoldUntil = now + 1500L;
-                        }
-                        return true;
-                    }
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        if (h != null) h.ytSheetHeld = false;
-        return false;
-    }
-
-    private static Boolean youtubeRetain(View decor, Holder h) {
-        if (decor == null) return null;
-        try {
-            View shorts = findViewByEntryName(decor, "reel_watch_fragment_root");
-            if (shorts != null && shorts.isShown() && shorts.getHeight() > 0) return Boolean.TRUE;
-
-            int sel = selectedIndexOf(h != null ? h.bar : null);
-            if (sel != 0) return null;
-            View watch = findViewByEntryName(decor,
-                    "next_gen_watch_layout_no_player_fragment_container");
-            if (watch == null || !watch.isShown()) return Boolean.TRUE;
-            return null;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
     private static View decorOf(Activity act) {
         try {
             return act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -3256,246 +3169,6 @@ public final class GlassDockController {
             }
         }
         return null;
-    }
-
-    /**
-     * 闲鱼：找底栏的 chrome 外壳（0.1.73，照 LiquidTab 的 XianyuNavigationState.shell 搬）。
-     *
-     * 闲鱼的底色 / 分隔线 / 发布键都挂在 `id_indicator` 这一层外壳上，
-     * 只压格子本身（navigation）根本压不到它。参照实现是直接把这层外壳整条 alpha 归零。
-     * 类名兜底是 `com.taobao.idlefish.maincontainer.MainNavigateTabIndicator`。
-     */
-    private static ViewGroup xianyuShell(View bar) {
-        if (bar == null) return null;
-        View cur = bar;
-        int guard = 0;
-        while (cur != null && guard++ < 12) {
-            try {
-                if (cur.getId() != View.NO_ID
-                        && "id_indicator".equals(
-                        cur.getResources().getResourceEntryName(cur.getId()))
-                        && cur instanceof ViewGroup) {
-                    return (ViewGroup) cur;
-                }
-            } catch (Throwable ignored) {
-            }
-            if (cur instanceof ViewGroup
-                    && "com.taobao.idlefish.maincontainer.MainNavigateTabIndicator"
-                    .equals(cur.getClass().getName())) {
-                return (ViewGroup) cur;
-            }
-            ViewParent p = cur.getParent();
-            cur = p instanceof View ? (View) p : null;
-        }
-        return bar instanceof ViewGroup ? (ViewGroup) bar : null;
-    }
-
-    /**
-     * 闲鱼外壳像素压制（0.1.73）。
-     *
-     * 照参照实现的三步：外壳 alpha 归零、elevation / translationZ 归零、
-     * 再把四个命名导航表面（home_indicator_root / indicator_item_container /
-     * indicator_bg / indicator_itmes）的 background / foreground 摘掉。
-     * 格子的图与点击监听一个都不动 —— 只压像素。
-     */
-    private static void suppressXianyuChrome(Holder h) {
-        if (h == null || h.bar == null || h.virtual) return;
-        ViewGroup shell = xianyuShell(h.bar);
-        if (shell == null) return;
-        try {
-            if (shell != h.bar && SelfMask.effectiveAlpha(shell) > 0.01f) {
-                SelfMask.mask(shell);
-            }
-            if (shell.getElevation() != 0f) shell.setElevation(0f);
-            if (shell.getTranslationZ() != 0f) shell.setTranslationZ(0f);
-        } catch (Throwable ignored) {
-        }
-        String[] names = {"home_indicator_root", "indicator_item_container",
-                "indicator_bg", "indicator_itmes"};
-        for (int i = 0; i < names.length; i++) {
-            try {
-                View v = findViewByEntryName(shell, names[i]);
-                if (v == null) continue;
-                if (v.getBackground() != null) SelfMask.clearBackground(v);
-                if (v.getForeground() != null) {
-                    try {
-                        v.setForeground(null);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    /**
-     * 闲鱼：直接点目标，**只点一次**（0.1.73，照参照实现的 dispatchNavigationTap 搬）。
-     *
-     * 中间那颗找 `post_wrapper`，其它格找 `indicator_itmes` 的第 index 个子 View，
-     * 然后一次 performClick —— 不补点、不按比例兜底。
-     * 用户第 1 条「卖还是会触发两次窗口，只保留第一次」的根就在补点上，
-     * 这条路径把"只发一次"写死。
-     */
-    private static boolean xianyuTapDirect(Holder h, int index) {
-        if (h == null || h.bar == null) return false;
-        ViewGroup shell = xianyuShell(h.bar);
-        View target = null;
-        try {
-            if (index == 2) {
-                // 0.1.77（用户第 3 条：中间那颗「卖」点不动了）：
-                // 0.1.76 把闲鱼放回「底栏高度归零」之后，壳里的布局每轮被压扁，
-                // 只在壳这棵子树里找 `post_wrapper` 很容易拿不到 —— 拿不到就整条路径
-                // 返回 false，落到下面「按原生格子点中间那一格」，而发布键根本不在格子里。
-                // 先在壳里找，找不到再从整棵窗口树里找（它是浮层，未必挂在壳下面）。
-                if (shell != null) target = findViewByEntryName(shell, "post_wrapper");
-                if (!usableTapTarget(target)) {
-                    target = findViewByEntryName(h.bar.getRootView(), "post_wrapper");
-                }
-            } else if (shell != null) {
-                View row = findViewByEntryName(shell, "indicator_itmes");
-                if (row instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) row;
-                    if (index >= 0 && index < g.getChildCount()) target = g.getChildAt(index);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-
-        if (index == 2) {
-            if (usableTapTarget(target)) {
-                // 发布键有可能挂的是 OnTouchListener 而不是 OnClickListener（performClick 会返回 false）。
-                boolean clicked = false;
-                try {
-                    clicked = target.performClick();
-                } catch (Throwable ignored) {
-                }
-                if (!clicked) clicked = sendTapAt(target);
-                if (clicked) {
-                    Glass.log("Dock:闲鱼直发点击 post_wrapper "
-                            + target.getClass().getSimpleName() + " " + target.getWidth()
-                            + "x" + target.getHeight());
-                    return true;
-                }
-            }
-            // 最后一条兜底：按窗口坐标从根上发一次触摸，落在「卖」那一格的中心。
-            // 浮层就压在那一格上，交给宿主自己的命中检测去接 —— 仍然只发一下。
-            if (xianyuFloatingTap(h)) {
-                Glass.log("Dock:闲鱼中间格按坐标直发（没认到 post_wrapper）");
-                return true;
-            }
-            return false;
-        }
-
-        if (target == null) return false;
-        try {
-            target.performClick();
-            Glass.log("Dock:闲鱼直发点击 第" + index + "格 "
-                    + target.getClass().getSimpleName());
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    /** 这个 view 现在真的能被点（attached + 有尺寸；alpha 不影响 performClick / 触摸派发）。 */
-    private static boolean usableTapTarget(View v) {
-        return v != null && v.isAttachedToWindow() && v.getWidth() > 0 && v.getHeight() > 0;
-    }
-
-    /** 给一个 view 自己发一次按下 / 抬起（坐标用它的本地坐标）。 */
-    private static boolean sendTapAt(View v) {
-        if (v == null || v.getWidth() <= 0 || v.getHeight() <= 0) return false;
-        long now = SystemClock.uptimeMillis();
-        float x = v.getWidth() / 2f;
-        float y = v.getHeight() / 2f;
-        android.view.MotionEvent down = android.view.MotionEvent.obtain(
-                now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
-        android.view.MotionEvent up = android.view.MotionEvent.obtain(
-                now, now + 40, android.view.MotionEvent.ACTION_UP, x, y, 0);
-        boolean handled = false;
-        try {
-            handled = v.dispatchTouchEvent(down);
-            v.dispatchTouchEvent(up);
-        } catch (Throwable ignored) {
-        } finally {
-            down.recycle();
-            up.recycle();
-        }
-        return handled;
-    }
-
-    /**
-     * 闲鱼中间那颗「卖」：从根视图往「底栏中间那一格的上方」送一次触摸。
-     *
-     * 只在认不到 `post_wrapper` 时用。格子中线是对的，浮层就压在那儿 ——
-     * 派发走宿主自己的 `dispatchTouchEvent`，命中检测、选中态、发布页全按原生的走。
-     */
-    private static boolean xianyuFloatingTap(Holder h) {
-        if (h == null || h.bar == null) return false;
-        try {
-            View bar = h.bar;
-            View cell = null;
-            ViewGroup shell = xianyuShell(bar);
-            if (shell != null) {
-                View row = findViewByEntryName(shell, "indicator_itmes");
-                if (row instanceof ViewGroup && ((ViewGroup) row).getChildCount() >= 3) {
-                    cell = ((ViewGroup) row).getChildAt(2);
-                }
-            }
-            View host = bar.getRootView();
-            if (!(host instanceof ViewGroup)) return false;
-            int[] hl = new int[2];
-            int[] cl = new int[2];
-            host.getLocationInWindow(hl);
-            float x;
-            float y;
-            if (usableTapTarget(cell)) {
-                cell.getLocationInWindow(cl);
-                x = cl[0] - hl[0] + cell.getWidth() / 2f;
-                y = cl[1] - hl[1] + cell.getHeight() / 2f;
-            } else {
-                // 底栏被压成 0 高时量不到格子：退回「底栏原位置的中线」，
-                // 高度用归零前的原值兜底（barOrigH），再往上抬半格。
-                int bh = h.barOrigH > 0 ? h.barOrigH : 0;
-                int bottom = h.barZeroBottom != Integer.MIN_VALUE
-                        ? h.barZeroBottom - hl[1] : host.getHeight();
-                x = host.getWidth() / 2f;
-                y = bottom - bh / 2f;
-            }
-            if (x <= 0 || y <= 0 || x >= host.getWidth() || y >= host.getHeight()) return false;
-            final View hostView = host;
-            final long now = SystemClock.uptimeMillis();
-            final float fx = x;
-            final float fy = y;
-            final android.view.MotionEvent down = android.view.MotionEvent.obtain(
-                    now, now, android.view.MotionEvent.ACTION_DOWN, fx, fy, 0);
-            boolean downSent = false;
-            try {
-                downSent = hostView.dispatchTouchEvent(down);
-            } finally {
-                if (!downSent) down.recycle();
-            }
-            MAIN.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    android.view.MotionEvent up = null;
-                    try {
-                        up = android.view.MotionEvent.obtain(
-                                now, SystemClock.uptimeMillis(),
-                                android.view.MotionEvent.ACTION_UP, fx, fy, 0);
-                        hostView.dispatchTouchEvent(up);
-                    } catch (Throwable ignored) {
-                    } finally {
-                        if (up != null) up.recycle();
-                        down.recycle();
-                    }
-                }
-            }, 40L);
-            return true;
-        } catch (Throwable t) {
-            Glass.warnOnce("dock-xianyu-tap", "Dock:闲鱼中间格派发失败 " + t);
-            return false;
-        }
     }
 
     /** 原生底栏里当前选中的那一格（按水平中心排序的位次）。 */
@@ -3537,57 +3210,6 @@ public final class GlassDockController {
         }
     }
 
-    /**
-     * 番茄小说：启动后默认停在「书架」那一格（0.1.71，用户第 11 条）。
-     *
-     * 用户的原话：「这两个 tab 界面我打开的时候默认应该是在我画圈的那个页面，
-     * 但是现在打开默认会跳到我截图的这个页面」—— 圈出来的是「书架」，实际停在「书城」。
-     *
-     * 只做一次、只在启动那一下：等首屏摆稳（1.2 秒）后，如果当前选中还是「书城」，
-     * 就按一次「书架」那一格；用户自己停在别的页（比如上次看的我的）一律不抢。
-     * 8 秒还认不出格子就放弃，绝不每轮去点。
-     */
-    private static void maybeFanqieLanding(Activity act, Holder h) {
-        if (h == null || h.bar == null) return;
-        // 0.2.3：落位目标也收进能力位（{@link HostAdapter#autoLandIndex}，目前只有番茄开）。
-        // 平台层不再认识番茄是谁；哪一家要「启动落位」在它自己的 Adapter 里说一声就行。
-        final String pkgLand = act.getPackageName();
-        if (Hosts.autoLandIndex(pkgLand) < 0) return;
-        if (h.fanqieLanded) return;
-        long now = SystemClock.uptimeMillis();
-        if (h.fanqieSeenAt == 0L) {
-            h.fanqieSeenAt = now;
-            return;
-        }
-        if (now - h.fanqieSeenAt < 1200L) return;
-        if (h.tabs.size() < 4) {
-            if (now - h.fanqieSeenAt > 8000L) h.fanqieLanded = true;
-            return;
-        }
-        int cur = selectedIndexOf(h.bar, h.tabs);
-        int want = -1;
-        for (int i = 0; i < h.tabs.size(); i++) {
-            String tx = cleanLabel(textOf(h.tabs.get(i)));
-            if (tx != null && tx.contains("书架")) {
-                want = i;
-                break;
-            }
-        }
-        // 文字读不到时按五格布局兜底（书城 / 短剧 / 赚钱 / 书架 / 我的 → 第 4 格）。
-        // 这个下标也由各家自己声明的 autoLandIndex 给，平台层不写死。
-        if (want < 0 && h.tabs.size() >= 5) want = Hosts.autoLandIndex(pkgLand);
-        h.fanqieLanded = true;
-        if (want < 0 || want >= h.tabs.size()) return;
-        // 只有「还在书城」才切：别把用户自己选的页抢回来。
-        if (cur != 0) return;
-        View cell = h.tabs.get(want);
-        if (cell == null) return;
-        h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
-        h.pageSwapHits = 0;
-        tapTabRobust(h, cell, want, 0);
-        Glass.log("Dock:番茄启动默认落到「书架」（第 " + want + " 格）");
-    }
-
     private static boolean hostShowsDockSimple(Activity act, Holder h) {
         if (h == null) return true;
         // ① 另一个 Activity 压在上面
@@ -3611,7 +3233,12 @@ public final class GlassDockController {
             // （YouTube 的 engagement_panel / 任何 BottomSheet），或者内容区被推上来一整页
             // （频道页 / 别人主页），就按「收起」处理。
             View ytDecor = decorOf(act);
-            if (ytSheetOpen(ytDecor, h)) {
+            View layerView = null;
+            try {
+                if (h.layer != null) layerView = h.layer.view();
+            } catch (Throwable ignored) {
+            }
+            if (Hosts.sheetOpen(act.getPackageName(), act, ytDecor, h.bar, h.shield, layerView)) {
                 h.lastWhy = "评论 / 弹层盖住";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
@@ -3623,7 +3250,7 @@ public final class GlassDockController {
                 h.hardWhy = h.lastWhy;
                 return false;
             }
-            Boolean retain = youtubeRetain(ytDecor, h);
+            Boolean retain = Hosts.retainWhenNativeHidden(act.getPackageName(), ytDecor, h.bar);
             if (retain != null && retain) {
                 h.geoBadStreak = 0;
                 h.deepHide = false;
@@ -3667,226 +3294,6 @@ public final class GlassDockController {
         if (decor != null && Hosts.coversBarHides(act.getPackageName())
                 && barCoveredByFullPage(decor, h)) {
             h.lastWhy = "底栏被整页盖住";
-            h.hardHide = true;
-            h.hardWhy = h.lastWhy;
-            return false;
-        }
-        h.deepHide = false;
-        h.hardHide = false;
-        h.hardWhy = null;
-        return true;
-    }
-
-    /**
-     * 这一帧该不该显示 Dock。
-     *
-     * 0.21.1 原来只有一条判据：Activity 有没有 pause。QQ 的头像侧栏、私聊/群聊都是同一个
-     * Activity 里换页，pause 根本不会来，所以玻璃就一直挂在最上层 —— 用户看到的
-     * 「侧栏打开了 Dock 不收起」「进私聊了 Dock 还在」都是这一条造成的。
-     *
-     * 现在按四条判：
-     *   1. 原生底栏自己/祖先还被宿主显示着（宿主把整块藏了，我们也不该露头）；
-     *   2. 底栏还在不在原来的位置（全宽、贴屏幕下沿）—— 页面切换时它会被挪走/改宽；
-     *   3. 左侧头像侧栏（QQSettingMe / Drawer 这类）有没有盖上来；
-     *   4. 聊天页（私聊/群聊）有没有压上来：输入栏在屏上，或者底栏那几个点被别的页面盖住。
-     *
-     * 0.1.51 起通用宿主不再走这里（见 hostShowsDockSimple），仅留作回退参考。
-     */
-    private static boolean hostShowsDockLegacy(Activity act, Holder h) {
-        View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
-        if (!barGeometryOk(act, h)) {
-            // 拼多多：几何判据（底栏被重建 / 高度瞬间量成 0）一律不参与显隐，
-            // 否则「点我领券」那页就是收一下放一下地闪。它真正的换页都是新 Activity。
-            if (Hosts.stickyDisplay(act.getPackageName())) return isVisible(h);
-            // 0.1.33：几何判据失败不再当轮就收。
-            // 宿主换 tab / 换页动画里底栏会短暂被挪走、高度变 0（日志里那串
-            // 「Dock 收起（底栏没有尺寸）」→「恢复显示」就是它），用户看到的就是闪。
-            // 连续 4 轮（≈800ms）都失败才认；期间保持当前状态，不收也不重摆。
-            if (h.holdUntil != 0L && SystemClock.uptimeMillis() < h.holdUntil) return true;
-            if (++h.geoBadStreak < 4) return isVisible(h);
-            h.geoBadStreak = 0;
-            // 抖动锁只保护「底栏可见性 / 位置」这一类硬件判据。
-            //
-            // 以前它放在最前面，等于把下面所有页面判据一起按住 —— 用户报的
-            // 「Instagram 点分享 Dock 收了一下立马又弹回来」就是它：先按判据收起，
-            // 半秒后被这条锁放回来，日志里写着「显隐在抖，5 秒内保持显示」。
-            // 页面级的硬判据（进别人主页 / 点分享 / 打开底部弹层）绝不能被锁盖掉。
-            return h.holdUntil != 0L && SystemClock.uptimeMillis() < h.holdUntil;
-        }
-        h.geoBadStreak = 0;
-        if (decor == null) return true;
-        // 显示优先的宿主（拼多多）：页面级软判据一律不参与，只认最硬的那几条。
-        final boolean sticky = Hosts.stickyDisplay(act.getPackageName());
-
-        // ⓪-1 弹层记账在通用宿主上不可靠：这些 App 的弹层经常直接 removeView、
-        //      dismiss 钩子吃不到，记账一挂 Dock 就再也不出来（贴吧、小红书都踩过）。
-        //      而且真正的对话框是另一个 window，本来就盖在 Dock 上面，不需要我们收。
-
-        // ⓪ 聊天页（私聊 / 群聊 / 频道会话）已经铺开：这是最硬的一条，每轮都在 tick 里算，
-        //    认到就当轮收，不等去抖。
-        if (h.fastChat) { h.lastWhy = "聊天页已铺开"; return false; }
-
-        // ① 窗口失焦：头像侧栏、设置弹层、独立窗口的抽屉、对话框都会让主界面失焦。
-        //    只在「这个页面本来拿到过焦点」时才用（有些机型/页面永远不给焦点），
-        //    而且要连续 3 轮（600ms），输入法、转场那一下不算。
-        // ① 窗口失焦：这条只对 QQ 那种「侧栏是同一 Activity 里的独立窗口」有意义。
-        //    通用宿主上它全是误报 —— 输入法、切后台回来、系统弹窗、下拉刷新都会让窗口
-        //    短暂失焦，日志里 Instagram / 淘宝 / 拼多多 / 闲鱼的 Dock 就是被它按掉的。
-
-        // ② 先看最硬的一条：底栏那一条还归不归底栏自己。
-        //
-        // 头像侧栏（点头像 / 消息列表右滑）、同一 Activity 里换出来的二级页、搜索结果页，
-        // 都是"整层盖在底栏上面"——不管它叫什么类名、在不在这个窗口里、是不是常驻节点，
-        // 只要底栏那一排采样点上摸到的已经不是底栏，就说明被盖住了。
-        //
-        // 这条判据纯几何、不认类名，也不受装上那一刻采样准不准的影响（上一版把
-        // hitReliable 一次性量死，量歪了整套判据就永久空转，侧栏怎么开都不收）。
-        //
-        // 光"不是底栏"还不够：底栏上面本来就可能有装饰层。所以还要求盖上来的是
-        // 一整页（宽高都过 45%）才算 —— 侧栏、二级页都是整页，渐变小条不算。
-        // 装上那一刻就存在的那几层记在 baselineLayers 里，不算遮挡（否则常驻装饰层
-        // 会把 Dock 永远判成"被盖住"，用户看到的就是"Dock 直接没了"）。
-        // 七个通用宿主不再跑 QQ 那套「底栏被盖住 / 聊天输入框 / 侧栏」深判据。
-        //
-        // 这些 App 和微信 / QQ 的结构完全不是一回事：Instagram 的搜索页、YouTube 的
-        // 评论区、Play 商店和 X 的搜索框都会让「聊天输入框」「整页覆盖」这两条成立。
-        // 套过来就是用户报的「YouTube 生效但直接消失」「Instagram 点搜索 / 探索就没了」。
-        //
-        // 通用宿主只认两条硬事实：
-        //   1. 系统记的最上面那一页还是不是本页（进了别的 Activity 就收）；
-        //   2. 原生底栏还在不在原位（宿主自己藏了底栏，我们也不该硬摆一个出来）。
-        // 其余一律按「显示」处理 —— 宁可多显示一帧，也不许 Dock 突然消失。
-        Activity top = GenericEntry.topActivity();
-        if (top != null && top != act && !top.isFinishing() && !top.isDestroyed()) {
-            h.lastWhy = "上面压了另一页（" + top.getClass().getSimpleName() + "）";
-            h.hardHide = true;
-            h.hardWhy = h.lastWhy;
-            return false;
-        }
-        // ③ 同一个页面里换成了整屏内容：YouTube 从首页点开 Shorts 就是这种 ——
-        //    底栏节点还在、位置也没变，但整屏播放器压在它上面，底栏那一条已经不是底栏的了。
-        //
-        //    这条只认「盖上来的是整屏层（宽过半、高过七成）」，所以 Instagram 的搜索页、
-        //    Play / X 的搜索框这些带着底栏的页面不会误判 —— 它们的底栏还在最上面。
-        if (!sticky && Hosts.coversBarHides(act.getPackageName())
-                && barCoveredByFullPage(decor, h)) {
-            h.hardHide = true;
-            h.hardWhy = h.lastWhy;
-            return false;
-        }
-        // ⓷ 左侧抽屉 / 侧栏：从屏幕左边滑进来的一整块（小红书「我」点左上角展开、
-        //     闲鱼 / 贴吧的侧边栏都是这种）。不认类名，只看几何：
-        //     贴着屏幕左边、宽过半屏但不到整屏、高过屏幕六成、而且确实盖住了底栏那一条。
-        //     整屏换页不走这条（那种由上面的判据管），所以不会把普通页面当抽屉。
-        if (!sticky && leftSheetOpen(decor, h)) {
-            h.lastWhy = "左侧抽屉打开";
-            h.hardHide = true;
-            h.hardWhy = h.lastWhy;
-            return false;
-        }
-        // ⓸ 「压上了新的一页」：顶部出现了返回键 / 订阅 / 作品这类二级页标记。
-        //
-        // YouTube 首页 / Shorts 进别人主页、抖音进别人主页、快手进别人主页，都是
-        // 「底栏不动、上面换一整页」。它们的分页容器会把内容层实例换掉，换页判据要么
-        // 因为「这一页在分页容器里」被跳过、要么因为指纹相同认不出来 —— 所以这两家
-        // 一直不收。顶部标记是这几家二级页唯一稳定的共同点，认得出来就收。
-        if (Hosts.backMeansPushed(act.getPackageName())) {
-            if (pushedPageOpen(decor, h, act.getPackageName())) {
-                h.lastWhy = "压上了新的一页（顶部返回 / 订阅 / 作品）";
-                h.hardHide = true;
-                h.hardWhy = h.lastWhy;
-                return false;
-            }
-        }
-        // 让位（内容铺到底）之后，上面那条「底栏被整页盖住」整条是跳过的 —— 那一带摸到的
-        // 本来就是页面内容。结果就是抖音这类宿主：首页左上角菜单、我 tab 右上角的展开菜单、
-        // 进别人主页，整页都盖满了，Dock 还挂在那儿不收。
-        // 这里补一条不看底栏那一条的判据：内容区出现「新的一整页」（不在基线里、盖满八成全屏）。
-        // 注意这里还必须有 YouTube / Instagram：YouTube 根本不走「让位 / 铺底」
-        // （takeOverBand 对它直接 return），底栏也不是视频宿主 —— 只用前两个条件的话，
-        // 这条判据在 YouTube 上从头到尾一次都不会执行，这就是「进别人主页永远不收」的真根。
-        if (!sticky
-                && (h.contentPulled || h.barCollapsed || Hosts.isVideoHost(act.getPackageName())
-                || Hosts.pagedPushCounts(act.getPackageName()))
-                && Hosts.swapsInContent(act.getPackageName())) {
-            if (contentPageSwapped(decor, h, act.getPackageName())) {
-                h.lastWhy = "内容区换成了新的一页";
-                h.hardHide = true;
-                h.hardWhy = h.lastWhy;
-                return false;
-            }
-        }
-        // 视频那一格（拼多多「多多视频」/ 淘宝「视频」）：点进去就收，不等画面铺满。
-        //
-        // 0.1.42：以前拼多多要「整屏视频连续两轮」才收，淘宝根本没接这条 ——
-        // 用户点「视频」tab 之后 Dock 还挂着，得开始翻视频才收，点左上角返回才回来。
-        // 那两条判据本来的用途是防「领券页自动播放的预览视频」误判（收起→放回→再收起＝一直闪），
-        // 而「当前选中的就是第几格 / 这一格叫什么」是宿主自己给的确定信息，
-        // 比几何判据准得多：选中视频格才收，别的格一律不碰，闪的根就没了。
-        // 0.1.49：拼多多单独放行，淘宝一个字不动。
-        // 用户说得很清楚：「淘宝的视频 dock 显隐没问题，我要的是多多的多多视频也这样」。
-        // 拼多多 stickyDisplay = true，这条以前对它一次都没跑过，所以多多视频点进去
-        // dock 不收；现在只对拼多多摘掉 sticky 这个闸，判据本身和淘宝完全一致。
-        // 0.1.57（用户第 3 条）：拼多多退出这一条。
-        //
-        // 「点多多视频 Dock 就一直收着，只有按返回 / 侧滑才出来」—— 因为它的原生底栏
-        // 被我们压得只剩玻璃，Dock 一收就没有任何东西能点回别的 tab，等于把出口关了。
-        // 抖音还留着一个出口（原生底栏照旧在），拼多多没有，所以这一家不再自动收。
-        boolean videoTabJudge = !sticky;
-        if (videoTabJudge && Hosts.hidesInVideo(act.getPackageName())) {
-            String vpkg = act.getPackageName();
-            // 0.1.82：拼多多走状态机（进 → 锁；翻视频/读不到 → 保持锁；回到别的格 → 解锁）。
-            if (HostPolicies.of(vpkg).isPdd() && com.aurora.dock.apps.pdd.PddDock.videoLockStep(h)) {
-                h.lastWhy = "多多视频（已锁定隐藏，返回才解除）";
-                h.hardHide = true;
-                h.hardWhy = h.lastWhy;
-                h.videoHits = 0;
-                h.videoHoldUntil = 0L;
-                return false;
-            }
-            if (onVideoTabOf(vpkg, h)) {
-                h.lastWhy = "切到了视频那一格（" + (h.shownName == null ? "视频" : h.shownName) + "）";
-                h.hardHide = true;
-                h.hardWhy = h.lastWhy;
-                h.videoHits = 0;
-                h.videoHoldUntil = 0L;
-                return false;
-            }
-            h.videoHits = 0;
-            h.videoHoldUntil = 0L;
-            if (h.tick % 50 == 0) {
-                Glass.log("Dock:视频判据跳过（当前第 " + h.shownSelected + " 格「"
-                        + (h.shownName == null ? "" : h.shownName) + "」，不是视频页）");
-            }
-        }
-        // ④ 内容型宿主（Instagram / YouTube）：点评论、转发、Shorts 是「内容整页换掉」——
-        //    底栏节点还在原位、那一带也没被盖住，几何判据全判"该显示"，可这一页不该再挂 Dock。
-        //    电商那几个宿主（淘宝 / 拼多多 / 闲鱼 / 得物 / 贴吧）不跑这条：
-        //    它们的二级页仍然带底栏，收掉反而像「模块又失效了」。
-        boolean pageGone = !sticky && contentReplaced(decor, h) && hasLowerEdit(decor, h);
-        // 转发 / 分享面板：整页盖上来，但没有输入框（以前只认「有下半屏输入框」，
-        // Instagram 点转发、点 Reels 的转发都漏掉了，Dock 就压在面板上）。
-        if (!sticky && !pageGone) pageGone = hasShareSheet(decor, h);
-        // 独立窗口的弹层（IG 的「更多」、分享面板都是 DialogFragment，自己一个 window）：
-        // 它在另一个窗口里，我们在 Activity 的视图树上怎么扫都扫不到 —— 只能用
-        // 「对话框确实弹了（show 钩子）+ 主窗口失去焦点」这两个信号合起来认。
-        // 只有连续 3 轮（600ms）才算，输入法弹起、切后台那种单帧失焦不算。
-        // PopupWindow 不一定会抢走窗口焦点（Instagram Reels 那个「更多」面板就不抢），
-        // 所以这里不再要求失焦：弹层记账本身已经按尺寸筛过（>=40% 宽 / >=30% 高）。
-        if (Hosts.collapsesOnFullPage(act.getPackageName()) && h.popups > 0) {
-            h.lastWhy = "弹层在前台（独立窗口）";
-            h.hardHide = true;
-            h.hardWhy = h.lastWhy;
-            return false;
-        }
-        // 底部弹层（Reels 右下那两条杠「更多」、IG 的选项面板）：从下半屏升上来的一整块。
-        // 它没有分享类文字、也没有输入框，上面两条都认不到，Dock 就一直压在面板上。
-        boolean bottomSheet = false;
-        if (!sticky && !pageGone) bottomSheet = bottomSheetOpen(decor, h, act.getPackageName());
-        if (Hosts.sheetsHide(act.getPackageName()) && (pageGone || bottomSheet)) {
-            h.lastWhy = bottomSheet
-                    ? "底部弹层打开（" + h.lastSheetName + "）"
-                    : "内容换成了整页（评论 / 转发 / 全屏播放）";
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
             return false;
@@ -5944,7 +5351,7 @@ public final class GlassDockController {
             // 它身上的底色 / 压一次 alpha，它就要重绘一次 —— 屏幕上看就是一直闪。
             // 前面试过的办法（单独列在 STATUS 里）都只治了「收放判据」，没治到这一层。
             // 现在这一页直接跳过所有清扫：Dock 照常显示、玻璃照常画，页面不动它。
-            if (HostPolicies.of(pkgOfView(bar)).isPdd() && com.aurora.dock.apps.pdd.PddDock.onCouponPage(h)) {
+            if (Hosts.onFrozenPage(pkgOfView(bar), h)) {
                 // 0.1.50：以前只是「这一轮不扫」，可之前扫过的层还挂在 SelfMask 的登记表里，
                 // onPreDraw 每帧继续压 —— 页面被我们每帧改一次，宿主就跟着重绘一次，
                 // 用户看到的就是「一直闪」。
@@ -7747,20 +7154,14 @@ public final class GlassDockController {
             // 露出来的就是它自己的页面底色。用户这次说得很清楚：底色要去，
             // 但**别去动那个会闪的东西**。闪的根子是「反复改布局」（每轮改一次边距、
             // 宿主就重排一次），所以这里只铺一次：铺成了记下来，之后宿主写回也不再碰。
-            if (HostPolicies.of(act.getPackageName()).isPdd()) {
-                // 0.1.57（用户第 3 条：错过等一年 / 聊天 / 个人中心底色都还在）：
-                //
-                // 0.1.56 是「全局只铺一次」，只有当时那一页铺上了；换页之后宿主重建了
-                // 内容层，我们早就不再管 —— 于是每一页的底栏那一条都露着自己的底色。
-                // 现在按「这一页」记账：内容容器换了实例（真的换页了）才再铺一次，
-                // 同一页第二次一个像素都不动。既不闪，也不漏页。
-                // 0.1.78：领券 / 错过等一年这一页已经整页退回原生，这里也不再铺底 ——
-                // 铺底会改内容边距，RN 页面一改就重排，正是那一下闪。
-                if (com.aurora.dock.apps.pdd.PddDock.onCouponPage(h)) {
-                    navStripPerPage(act, h);
-                    return;
-                }
-                com.aurora.dock.apps.pdd.PddDock.takeOverBand(act, h);
+            // 拼多多那一家的让位在它自己的 PddDock 里（按页记账、领券页退回原生）：
+            // 领券页只补导航栏那一条，其余页走它自己的 takeOverBand。
+            boolean frozenPage = Hosts.onFrozenPage(act.getPackageName(), h);
+            if (!frozenPage && Hosts.takeOverBand(act.getPackageName(), act, h)) {
+                return;
+            }
+            if (frozenPage) {
+                navStripPerPage(act, h);
                 return;
             }
             // 0.1.57（用户第 4 条：抖音「底色和系统导航栏背景都没有透明」）：
@@ -7933,20 +7334,6 @@ public final class GlassDockController {
     /** 背景的可读描述：没有 / 纯色值 / 类名。 */
     
 
-    /** 拼多多五格：首页 0 / 多多视频 1 / 大促狂降价 2 / 聊天 3 / 个人中心 4（同 LiquidTab）。 */
-    private static final int PDD_PROMO_INDEX = 2;
-    private static final int PDD_CHAT_INDEX = 3;
-
-    /**
-     * 0.1.89：已经让位过的内容容器。同**一个实例**只写一次布局。
-     *
-     * 21:41 的日志证明宿主每 2 秒就把 height / bottomMargin 写回它自己的值，
-     * 我们每写一次 = 一次 relayout = 一次整页重绘 —— 所以「只做这一次」实际做了 5 遍。
-     * 现在按实例记账：写过就不再碰。宿主改回去就让它回去，宁可这一页露底色，
-     * 也不许再进「你改我改」的循环（那才是用户看到的闪）。
-     */
-    private static final java.util.WeakHashMap<View, Boolean> PDD_INSET_DONE =
-            new java.util.WeakHashMap<View, Boolean>();
 
     
 
@@ -8161,19 +7548,15 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 而 pddPulledOnce 已经为 true —— 于是铺一次就被还回去，之后同页再也不补。
         // 要让底栏那一带一直有真像素，就得留着；只在视频格（pddTakeOverBand 顶部）
         // 和领券页（restoreCouponPage）这两处还原。
-        if (HostPolicies.of(pkgOfView(h.bar)).isPdd()) {
-            com.aurora.dock.apps.pdd.PddDock.takeOverBand(act, h);
-            return;
-        }
-        // 0.1.137：腾讯先锋的让位（0.1.73 撤掉整条让位后它一次都没再铺过）。
-        // 直接走 0.1.55 原版 takeOverBand55，不做任何单独分支。
-        // 0.1.151（用户：单独加的不要了，恢复到 0.1.55）：腾讯先锋直接走 0.1.55 原版流程。
-        if (Hosts.separateBandPath(pkgOfView(h.bar))) {
-            com.aurora.dock.apps.tencentpioneer.TxfDock.onTick(act, h);
-            // 0.2.2：它同样走不到下面那段通用让位（这里直接 return 了），
-            // 所以「按高度补到屏底」在这一支单独接一次。
-            if (Hosts.bandFill(pkgOfView(h.bar))) growContentToBottom(h);
-            if (h.tick % 50 == 0) dumpBandHitChain(h);
+        // 拼多多 / 腾讯先锋的让位在各家自己的 Dock 里（takeOverBand 分派）：
+        // 拼多多整条自己管；腾讯先锋走它自己的 onTick + 下面这两步平台补齐。
+        if (Hosts.takeOverBand(pkgOfView(h.bar), act, h)) {
+            if (Hosts.separateBandPath(pkgOfView(h.bar))) {
+                // 0.2.2：它同样走不到下面那段通用让位（这里直接 return 了），
+                // 所以「按高度补到屏底」在这一支单独接一次。
+                if (Hosts.bandFill(pkgOfView(h.bar))) growContentToBottom(h);
+                if (h.tick % 50 == 0) dumpBandHitChain(h);
+            }
             return;
         }
         // 0.1.73（用户第 5、6、9 条）：整条「让位」路线撤掉。
@@ -10051,8 +9434,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         View root = bar.getRootView();
         if (!(root instanceof ViewGroup)) return;
         // 拼多多那一页每轮都在重建实例：扫太勤 = 一直闪，三 tick（约 600ms）一次就够。
-        boolean pdd = HostPolicies.of(pkg).isPdd();
-        if (pdd && h.tick % 3 != 0) return;
+        if (h.tick % Hosts.bandSweepTickMod(pkg) != 0) return;
         final int tol = dp(bar, 16);
         final int maxH = Math.max((int) (band.height() * 2.6f), dp(bar, 140f));
         ArrayDeque<View> q = new ArrayDeque<View>();
@@ -10623,7 +10005,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 用户这次说得很明确：不要下沉页面，**只透明底色和系统导航栏**。
             // 所以这里只做三件不改布局的事：导航栏色透明、清分隔线、关对比度保护；
             // systemUiVisibility 一个位都不碰（页面重排、状态栏时有时无都出在它身上）。
-            if (HostPolicies.of(act.getPackageName()).isPdd()) {
+            if (Hosts.navBarLightOnly(act.getPackageName())) {
                 applyNavBarLight(w, h);
                 return;
             }
@@ -13111,7 +12493,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         try {
             String pkg = pkgOfView(h.bar);
             if (Hosts.popupSlot(pkg, want)) {
-                View post = findViewByEntryName(h.bar, "post_wrapper");
+                View post = Hosts.popupTarget(pkg, h.bar);
                 if (post != null && post.isShown() && post.performClick()) return true;
             }
             View tab = (h.tabs != null && want >= 0 && want < h.tabs.size())

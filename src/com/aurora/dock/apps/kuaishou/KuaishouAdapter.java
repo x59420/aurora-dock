@@ -27,6 +27,11 @@ public final class KuaishouAdapter extends HostAdapter {
     @Override public int accent() { return KuaishouAssets.accent(); }
     @Override public boolean selfDrawn() { return KuaishouAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return KuaishouAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return KuaishouAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return KuaishouAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return KuaishouAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return KuaishouAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return KuaishouAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return KuaishouPages.splitPlus(); }
     @Override public boolean inlinePlus() { return KuaishouPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return KuaishouPages.noCenterPlusSlot(); }

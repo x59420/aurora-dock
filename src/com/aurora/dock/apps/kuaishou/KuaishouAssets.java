@@ -2,6 +2,8 @@ package com.aurora.dock.apps.kuaishou;
 
 import com.aurora.dock.apps.HostAdapter;
 
+import static com.aurora.dock.IconKind.*;
+
 /**
  * 快手 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。
  *
@@ -32,4 +34,25 @@ public final class KuaishouAssets {
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }
     public static boolean nativeFirst() { return false; }
+
+    /** 这家没有内建原生图标资源（走自绘 / 宿主取形）。 */
+    public static int[] nativeIconLine() { return null; }
+
+    public static int[] nativeIconFill() { return null; }
+
+    public static int[] nativeIconSlots(int count) { return null; }
+
+    /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
+    public static int[] iconKinds(int count) {
+        // 快手 14.11：首页 / 精选 / ＋ / 消息 / 我。
+        // 0.1.49：第二格「精选」以前画的是放大镜，用户点名「精选 tab 图标不对（换一个）」——
+        // 快手那颗是罗盘（指针 + 外圈刻度），和「发现」是同一颗，改回来。
+        if (count >= 5) return new int[]{HOME, DISCOVER, PLUS, CHAT, PERSON};
+        if (count == 4) return new int[]{HOME, DISCOVER, CHAT, PERSON};
+        return null;
+    }
+
+    /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
+    public static int[] iconKindTable() { return new int[]{HOME, DISCOVER, PLUS, CHAT, PERSON}; }
+
 }

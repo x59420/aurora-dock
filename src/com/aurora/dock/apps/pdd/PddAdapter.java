@@ -33,6 +33,18 @@ public final class PddAdapter extends HostAdapter {
     @Override public int accent() { return PddAssets.accent(); }
     @Override public boolean selfDrawn() { return PddAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return PddAssets.nativeFirst(); }
+    @Override public boolean onFrozenPage(com.aurora.dock.GlassDockController.Holder h) { return PddDock.onCouponPage(h); }
+    @Override public boolean takeOverBand(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { PddDock.takeOverBand(act, h); return true; }
+    @Override public boolean stripGuardEveryFrame() { return true; }
+    @Override public int bandSweepTickMod() { return 3; }
+    @Override public boolean navBarLightOnly() { return true; }
+    @Override public void contentInset(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { PddDock.contentInset(act, h); }
+    @Override public boolean onPromoPage(com.aurora.dock.GlassDockController.Holder h) { return PddDock.isPromoPage(h); }
+    @Override public int[] nativeIconLine() { return PddAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return PddAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return PddAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return PddAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return PddAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return PddPages.splitPlus(); }
     @Override public boolean inlinePlus() { return PddPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return PddPages.noCenterPlusSlot(); }

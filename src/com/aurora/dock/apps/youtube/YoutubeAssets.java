@@ -2,6 +2,9 @@ package com.aurora.dock.apps.youtube;
 
 import com.aurora.dock.apps.HostAdapter;
 
+import com.aurora.dock.R;
+import static com.aurora.dock.IconKind.*;
+
 /**
  * YouTube 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。
  *
@@ -32,4 +35,32 @@ public final class YoutubeAssets {
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }
     public static boolean nativeFirst() { return false; }
+
+    /**
+     * YouTube：首页 / Shorts / ＋ / 订阅 / 我的。
+     * 这四颗用 Google 官方图标集 Material Symbols 的线框 + 实心两态（和 YouTube 底栏同一套造型），
+     * Shorts 那颗直接取官方包里的底栏图标本体 —— 不再手绘。
+     */
+    /** 线框数组（与实心同序）。 */
+    public static int[] nativeIconLine() { return new int[]{R.drawable.ic_yt_home_line, R.drawable.ic_yt_shorts_line, R.drawable.ic_yt_plus_line, R.drawable.ic_yt_subs_line, R.drawable.ic_yt_lib_line}; }
+
+    /** 内建原生图标资源·实心（与线框同序）。 */
+    public static int[] nativeIconFill() { return new int[]{R.drawable.ic_yt_home_fill, R.drawable.ic_yt_shorts_fill, R.drawable.ic_yt_plus_fill, R.drawable.ic_yt_subs_fill, R.drawable.ic_yt_lib_fill}; }
+
+    /** 格子数与官方不一致时，第 index 格用第几个内置图标。 */
+    public static int[] nativeIconSlots(int count) {
+        if (count >= 5) return new int[]{0, 1, 2, 3, 4};
+        if (count == 4) return new int[]{0, 1, 3, 4};
+        return new int[]{0, 3, 4};
+    }
+
+    /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
+    public static int[] iconKinds(int count) {
+        // Home / Shorts / ＋ / Subscriptions / Library —— 是五格，不是四格
+        return null;
+    }
+
+    /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
+    public static int[] iconKindTable() { return new int[]{HOME, SHORTS, PLUS, SUBSCRIBE, LIBRARY}; }
+
 }

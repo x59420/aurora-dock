@@ -27,6 +27,14 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override public int accent() { return YoutubeAssets.accent(); }
     @Override public boolean selfDrawn() { return YoutubeAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return YoutubeAssets.nativeFirst(); }
+    @Override public boolean sheetOpen(android.app.Activity act, android.view.View decor, android.view.View bar,
+                                       android.view.View shield, android.view.View layerView) { return YoutubeChrome.sheetOpen(act, decor, bar, shield, layerView); }
+    @Override public Boolean retainWhenNativeHidden(android.view.View decor, android.view.View bar) { return YoutubeChrome.retainWhenNativeHidden(decor, bar); }
+    @Override public int[] nativeIconLine() { return YoutubeAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return YoutubeAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return YoutubeAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return YoutubeAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return YoutubeAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return YoutubePages.splitPlus(); }
     @Override public boolean inlinePlus() { return YoutubePages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return YoutubePages.noCenterPlusSlot(); }

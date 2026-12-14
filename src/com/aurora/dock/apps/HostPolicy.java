@@ -15,11 +15,6 @@ public abstract class HostPolicy {
     /** 通用宿主那一套（平台层默认用它）。 */
     public static final HostPolicy GENERIC_POLICY = new HostPolicy() { };
 
-    /** 这一份策略是不是属于拼多多（少数地方仍需要按身份区分）。 */
-    public boolean isPdd() {
-        return false;
-    }
-
     /** 用不用 painter 实时把内容画进玻璃层。 */
     public boolean usesPainter() {
         return true;

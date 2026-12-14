@@ -27,6 +27,11 @@ public final class JdAdapter extends HostAdapter {
     @Override public int accent() { return JdAssets.accent(); }
     @Override public boolean selfDrawn() { return JdAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return JdAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return JdAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return JdAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return JdAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return JdAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return JdAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return JdPages.splitPlus(); }
     @Override public boolean inlinePlus() { return JdPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return JdPages.noCenterPlusSlot(); }

@@ -27,6 +27,16 @@ public final class XianyuAdapter extends HostAdapter {
     @Override public int accent() { return XianyuAssets.accent(); }
     @Override public boolean selfDrawn() { return XianyuAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return XianyuAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return XianyuAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return XianyuAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return XianyuAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return XianyuAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return XianyuAssets.iconKindTable(); }
+    @Override public boolean cityIconIsPin() { return XianyuAssets.cityIconIsPin(); }
+    @Override public boolean messageIconIsBubble() { return XianyuAssets.messageIconIsBubble(); }
+    @Override public boolean plusIconIsSell() { return XianyuAssets.plusIconIsSell(); }
+    @Override public boolean personIconIsFace() { return XianyuAssets.personIconIsFace(); }
+    @Override public boolean homeIconIsXy() { return XianyuAssets.homeIconIsXy(); }
     @Override public boolean splitPlus() { return XianyuPages.splitPlus(); }
     @Override public boolean inlinePlus() { return XianyuPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return XianyuPages.noCenterPlusSlot(); }
@@ -38,9 +48,11 @@ public final class XianyuAdapter extends HostAdapter {
 
     /** 0.2.3：直发那条（找 post_wrapper / indicator_itmes 的具名控件点一次）。 */
     @Override public boolean directTapCell() { return true; }
+    @Override public void suppressShellChrome(android.view.View bar, boolean virtual) { XianyuChrome.suppressShellChrome(bar, virtual); }
+    @Override public boolean directTap(android.view.View bar, int index, int barOrigH, int barZeroBottom) { return XianyuChrome.tapDirect(bar, index, barOrigH, barZeroBottom); }
+    @Override public android.view.View popupTarget(android.view.View bar) { return XianyuChrome.popupTarget(bar); }
 
     /** 0.2.3：底栏外壳那一圈 chrome 要按拍压掉。 */
-    @Override public boolean shellChromeAlpha() { return true; }
 
     /** 0.2.3：中间那颗是「卖闲置」，名字保持原样，别改成「＋」。 */
     @Override public boolean keepsPlusName() { return true; }

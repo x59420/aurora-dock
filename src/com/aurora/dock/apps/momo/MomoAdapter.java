@@ -27,6 +27,11 @@ public final class MomoAdapter extends HostAdapter {
     @Override public int accent() { return MomoAssets.accent(); }
     @Override public boolean selfDrawn() { return MomoAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return MomoAssets.nativeFirst(); }
+    @Override public int[] nativeIconLine() { return MomoAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return MomoAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return MomoAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return MomoAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return MomoAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return MomoPages.splitPlus(); }
     @Override public boolean inlinePlus() { return MomoPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return MomoPages.noCenterPlusSlot(); }

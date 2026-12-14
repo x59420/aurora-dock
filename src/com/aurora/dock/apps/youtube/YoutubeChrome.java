@@ -1,6 +1,8 @@
 package com.aurora.dock.apps.youtube;
 
 import android.app.Activity;
+import android.graphics.Rect;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -25,6 +27,7 @@ import com.aurora.dock.apps.xianyu.XianyuAdapter;
 import com.aurora.dock.apps.youtube.YoutubeAdapter;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.WeakHashMap;
 
@@ -103,4 +106,181 @@ public final class YoutubeChrome {
         st.extension = 0;
     }
 
+
+    // ------------------------------------------------------------------ 评论弹层与保留判据（0.2.5 从 GlassDockController 搬入）
+
+    private static final class SheetState {
+        boolean held;
+        long holdUntil;
+        long scanAt;
+    }
+
+    private static final WeakHashMap<Activity, SheetState> SHEETS = new WeakHashMap<Activity, SheetState>();
+
+    private static final ThreadLocal<int[]> LOC_A = new ThreadLocal<int[]>() {
+        @Override protected int[] initialValue() { return new int[2]; }
+    };
+    private static final ThreadLocal<int[]> LOC_B = new ThreadLocal<int[]>() {
+        @Override protected int[] initialValue() { return new int[2]; }
+    };
+
+    /**
+     * YouTube 的评论区 / 底部弹层是不是开在最上面（0.1.71）。
+     *
+     * 认法按结构，不认某一个固定类名：
+     *   · 资源名里带 engagement_panel / bottom_sheet（YouTube 的评论区就是 engagement_panel），
+     *     或者类名里带 BottomSheet；
+     *   · 可见、够宽（≥85% 屏宽）、够高（≥15% 屏高）、底边压在屏幕下部。
+     *
+     * 这三条同时成立时，屏幕上最下面那一块就是它 —— Dock 绝不能浮在它上面。
+     */
+    public static boolean sheetOpen(Activity act, View decor, View bar,
+                                  View shield, View layerView) {
+        if (!(decor instanceof ViewGroup)) return false;
+        SheetState st = act == null ? null : SHEETS.get(act);
+        if (st == null && act != null) {
+            st = new SheetState();
+            SHEETS.put(act, st);
+        }
+        try {
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            // 扫一次不便宜（YouTube 是 Litho，树很大）：200ms 一轮 + 认到之后粘 1.5 秒。
+            long now = SystemClock.uptimeMillis();
+            if (st != null) {
+                if (st.holdUntil > now) return true;
+                if (now - st.scanAt < 200L) return st.held;
+                st.scanAt = now;
+            }
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 900;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                if (v == shield) continue;
+                if (layerView != null && v == layerView) continue;
+                String idName = "";
+                try {
+                    if (v.getId() != View.NO_ID) {
+                        idName = v.getResources().getResourceEntryName(v.getId());
+                    }
+                } catch (Throwable ignored) {
+                }
+                String cls = v.getClass().getSimpleName();
+                boolean looksSheet = (idName != null
+                        && (idName.contains("engagement_panel") || idName.contains("bottom_sheet")))
+                        || (cls != null && cls.contains("BottomSheet"));
+                if (looksSheet) {
+                    Rect r = rectIn(v, decor);
+                    if (r.width() >= sw * 0.85f && r.height() >= sh * 0.15f
+                            && r.bottom >= sh * 0.90f && r.top > sh * 0.10f) {
+                        if (st != null) {
+                            st.held = true;
+                            st.holdUntil = now + 1500L;
+                        }
+                        return true;
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (st != null) st.held = false;
+        return false;
+    }
+
+    public static Boolean retainWhenNativeHidden(View decor, View bar) {
+        if (decor == null) return null;
+        try {
+            View shorts = findByEntryName(decor, "reel_watch_fragment_root");
+            if (shorts != null && shorts.isShown() && shorts.getHeight() > 0) return Boolean.TRUE;
+
+            int sel = selectedIndexOf(bar);
+            if (sel != 0) return null;
+            View watch = findByEntryName(decor,
+                    "next_gen_watch_layout_no_player_fragment_container");
+            if (watch == null || !watch.isShown()) return Boolean.TRUE;
+            return null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static int selectedIndexOf(View bar) {
+        if (bar == null) return -1;
+        try {
+            final ArrayList<View> hits = new ArrayList<View>();
+            collectSelectedViews(bar, hits, 0);
+            if (hits.isEmpty()) return -1;
+            final ArrayList<int[]> centers = new ArrayList<int[]>();
+            for (int i = 0; i < hits.size(); i++) {
+                View v = hits.get(i);
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                centers.add(new int[]{loc[0] + v.getWidth() / 2, i});
+            }
+            java.util.Collections.sort(centers, new java.util.Comparator<int[]>() {
+                @Override
+                public int compare(int[] a, int[] b) {
+                    return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0);
+                }
+            });
+            for (int i = 0; i < centers.size(); i++) {
+                if (centers.get(i)[1] == 0) return i;
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    private static void collectSelectedViews(View v, ArrayList<View> out, int depth) {
+        if (v == null || depth > 4) return;
+        if (v.isSelected() && v.getWidth() > 0) out.add(v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                collectSelectedViews(g.getChildAt(i), out, depth + 1);
+            }
+        }
+    }
+
+    private static Rect rectIn(View v, View root) {
+        int[] vl = LOC_A.get();
+        int[] rl = LOC_B.get();
+        try {
+            v.getLocationInWindow(vl);
+            root.getLocationInWindow(rl);
+        } catch (Throwable ignored) {
+        }
+        return new Rect(vl[0] - rl[0], vl[1] - rl[1],
+                vl[0] - rl[0] + v.getWidth(), vl[1] - rl[1] + v.getHeight());
+    }
+
+    /** 按资源 entry 名找视图（YouTube 那几个 id 是稳定的资源名）。 */
+    private static View findByEntryName(View root, String entry) {
+        if (!(root instanceof ViewGroup)) return null;
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 2000) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null) continue;
+            if (v.getId() != View.NO_ID) {
+                try {
+                    if (entry.equals(v.getResources().getResourceEntryName(v.getId()))) return v;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+        }
+        return null;
+    }
 }
