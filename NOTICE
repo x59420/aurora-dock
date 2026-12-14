@@ -1,59 +1,103 @@
-wxglass (WeChat dock liquid glass)
-Copyright (C) 2025 Zaka
+Aurora Dock —— Android 底部导航栏的液态玻璃 Dock（LSPosed 模块）
+Copyright (C) 2026 x59420
 
-本项目是「微信底部导航栏 → 悬浮液态玻璃 Dock」的 LSPosed 模块，
-外观与几何参数沿用同作者的 dydock（抖音底栏液态玻璃）。
+个人项目，非官方、非商业。自有代码与资源按 Apache License 2.0 发布，见 LICENSE。
+本文件列的是「哪一段代码从哪来」，请与 README 的「致谢与来源」一起看。
 
-This product includes software developed as part of:
+================================================================
+一、玻璃渲染（本地移植，Apache-2.0 / GPL-3.0）
+================================================================
 
   tiann / KernelSU
   https://github.com/tiann/KernelSU
-  FloatingBottomBar 以及 liquid/*、animation/*、modifier/* 的移植来源。
+  License: GPL-3.0
+  来源：FloatingBottomBar 以及 liquid/*、animation/*、modifier/*。
 
   compose-miuix-ui (top.yukonga.miuix)
   https://github.com/miuix-kotlin-multiplatform/compose-miuix-ui
-  KernelSU 那份底栏改编自其 IosLiquidGlassNavigationBar 示例，Apache License 2.0。
+  License: Apache-2.0
+  KernelSU 那份底栏改编自其 IosLiquidGlassNavigationBar 示例。
 
   Kyant0 / AndroidLiquidGlass
   https://github.com/Kyant0/AndroidLiquidGlass
   Copyright (C) 2025 Kyant
-  Licensed under the Apache License, Version 2.0.
-  折射着色器、方向高光、色散与弹簧动画的来源。
+  License: Apache-2.0
+  来源：折射着色器、方向高光、色散与弹簧动画。
 
   lengroo / pdd-LiquidGlass
   https://github.com/lengroo/pdd-LiquidGlass
-  MIT License.
-  「只接管指定区域、用宿主内容当玻璃背景」的思路来源。
+  License: MIT
+  来源：「只接管指定区域、用宿主内容当玻璃背景」的思路。
 
-Derived portions used in this project:
+衍生文件：
 
-  - src/com/zaka/wechatglass/ksu/FloatingBottomBar.kt
-      底栏容器、拖动 / 弹簧回位、高光与选中态，移植自 KernelSU 的
-      FloatingBottomBar 与 compose-miuix-ui 的 IosLiquidGlassNavigationBar 示例。
+  src/com/aurora/dock/ksu/FloatingBottomBar.kt
+      底栏容器、拖动 / 弹簧回位、高光与选中态（KernelSU + compose-miuix-ui）
 
-  - src/com/zaka/wechatglass/ksu/liquid/Lens.kt
-  - src/com/zaka/wechatglass/ksu/liquid/InnerShadow.kt
-  - src/com/zaka/wechatglass/ksu/liquid/Vibrancy.kt
-  - src/com/zaka/wechatglass/ksu/liquid/CombinedBackdrop.kt
-      折射（圆角 SDF）、内阴影、vibrancy 与合成背板，参数与效果的顺序
-      （vibrancy → blur → lens → highlight → surface tint → inner shadow）
-      跟随 AndroidLiquidGlass。
+  src/com/aurora/dock/ksu/liquid/{Lens,InnerShadow,Vibrancy,CombinedBackdrop}.kt
+      折射（圆角 SDF）、内阴影、vibrancy 与合成背板；
+      效果顺序 vibrancy → blur → lens → highlight → surface tint → inner shadow 跟随 AndroidLiquidGlass
 
-  - src/com/zaka/wechatglass/ksu/animation/DampedDragAnimation.kt
-  - src/com/zaka/wechatglass/ksu/animation/InteractiveHighlight.kt
-  - src/com/zaka/wechatglass/ksu/modifier/DragGestureInspector.kt
-      拖动阻尼、按压高光与手势探测，同源自 KernelSU / compose-miuix-ui。
+  src/com/aurora/dock/ksu/animation/{DampedDragAnimation,InteractiveHighlight}.kt
+  src/com/aurora/dock/ksu/modifier/DragGestureInspector.kt
+      拖动阻尼、按压高光与手势探测（KernelSU / compose-miuix-ui）
 
-  - src/com/zaka/wechatglass/iso/IsoOverlay.kt
-      玻璃层的组装（采样背板、胶囊、图标与文字、点击转发）改编自
-      dydock 的同名文件。
+  src/com/aurora/dock/iso/IsoOverlay.kt
+      玻璃层组装（采样背板、胶囊、图标与文字、点击转发）
+      改编自同作者早期的 dydock 同名文件
 
-  - src/com/zaka/wechatglass/WxDockController.java
-  - src/com/zaka/wechatglass/WxTabBar.java
-      宿主适配层为本项目针对微信重写：定位 LauncherUIBottomTabView、
-      量位置、隐藏原生底栏、把点击转发回原生导航项。
+================================================================
+二、抖音页面适配（GPL-3.0，原样移植）
+================================================================
 
-上述项目的版权归各自作者所有。衍生部分同样以 Apache License 2.0 发布。
+  big-dictator / LiquidTab
+  https://github.com/big-dictator/LiquidTab
+  License: GPL-3.0（原文见 licenses/GPL-3.0.txt）
 
-本项目仅供学习、研究与个人非商业用途；为非官方第三方模块，
-与腾讯及微信官方无隶属关系。
+  src/io/github/offlineglass/hook/adapters/douyin/DouyinPageController.kt
+  src/io/github/offlineglass/hook/adapters/douyin/DouyinControlMarginGuard.kt
+  src/io/github/offlineglass/hook/adapters/douyin/DouyinFeedCornerMasks.kt
+      这三个文件与上游逐字节一致（未修改）。包路径保留原样。
+
+  src/io/github/offlineglass/hook/adapters/douyin/DouyinBridge.kt
+  src/io/github/offlineglass/hook/GlassShim.kt
+      本项目写的桥接层：让 Java 侧能调用上面三份（上游类是 internal），
+      并把「谁调它、拿什么高度调」补上；另含一道「页面级层永不压 alpha」的保护。
+
+  说明：`suppressNativeBottomChrome` 的实现照上游 `DouyinAdapter` 搬；
+  调用侧的定位判据（`root_view` 五格行）也按上游 `findNavigation` 复刻。
+
+================================================================
+三、页面规则参考（思路来源，非逐行搬运）
+================================================================
+
+  big-dictator / LiquidTab（GPL-3.0）
+      闲鱼 / 淘宝 / 拼多多 / 小红书 / 贴吧 / YouTube 的「页面根铺到底、底栏占位回收、
+      按页让位」等规则，思路来自该仓库对应的 adapter。
+
+  aikavvak12una / ForbidAd4TieBa
+  https://github.com/aikavvak12una/ForbidAd4TieBa
+      贴吧「中间那颗＋搬到右上角」的实现思路。
+
+  Xposed-Modules-Repo / io.github.yingxingyswx_design.wechatglass
+  https://github.com/Xposed-Modules-Repo/io.github.yingxingyswx_design.wechatglass
+      微信底栏 / 顶栏玻璃化的早期参考（本项目微信部分已重写）。
+
+================================================================
+四、图标与素材
+================================================================
+
+  各家 App 的图标按原生造型**自绘**，源文件在 icons-svg/。
+  本仓库不打包、不分发任何宿主应用的图片资源；各商标、名称、图形归各自权利人所有。
+
+  贴吧那一套图标由使用者提供的「贴吧底栏图标·保形曲线版」整理而来。
+
+================================================================
+五、许可边界
+================================================================
+
+  自有代码：Apache License 2.0（LICENSE）
+  第二节列出的抖音移植文件：GPL-3.0（licenses/GPL-3.0.txt）
+  第三节只是思路参考，不含逐行复制；若权利人认为标注不合适，请联系调整或移除。
+
+  上述项目的版权归各自作者所有。

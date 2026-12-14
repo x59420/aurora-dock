@@ -1,38 +1,44 @@
 # 参考实现
 
-新增功能前先看这两个仓库，避免重复试错。
+新增功能前先看这两个仓库，能少走很多弯路。这里只记「在哪里看什么」，代码来源与许可见
+[NOTICE](NOTICE) 和 README 的「致谢与来源」。
 
-## 1. 官方微信液态玻璃 UI
+## 1. 微信液态玻璃 UI（早期参考）
 
-- https://github.com/Xposed-Modules-Repo/io.github.yingxingyswx_design.wechatglass
-- 本地源码：`/root/workspace/official-wxglass/src`
-- 版本参考：`1.3.3`
+- 仓库：<https://github.com/Xposed-Modules-Repo/io.github.yingxingyswx_design.wechatglass>
+- 参考版本：`1.3.3`
 
-关键文件：
+看这几处就够：
 
-- `app/src/main/java/com/wechatglass/WeChatBlurBar.java`
-  - 反射微信自带的 `com.tencent.mm.ui.blur.BlurView`
-  - 用 `ll5.k` / `ll5.f` 配 BlurController
-  - 这是 GPU 实时模糊，不是截图后渐变
-- `app/src/main/java/com/wechatglass/GlassRenderer.java`
-  - `RenderNode` + `RenderEffect` 做 GPU 模糊
-  - 失败时回退纯色
-- `app/src/main/java/com/wechatglass/HomeGlassHook.java`
-  - 顶栏锚点是 `androidx.appcompat.widget.ActionBarContainer`
-  - 不要在全树里猜“最后两个可点 View”
-- `app/src/main/java/com/wechatglass/ChatBubbleStyler.java`
-  - 聊天时间不是只读 adapter
-  - 递归扫行 View 的 `tag`、字段、MVVM/ViewModel 对象图
-- 官方没有实现消息防撤回
+- `WeChatBlurBar.java` —— 反射微信自带的 `com.tencent.mm.ui.blur.BlurView`，
+  用 `ll5.k` / `ll5.f` 配 BlurController。这是 GPU 实时模糊，不是截图后渐变。
+- `GlassRenderer.java` —— `RenderNode` + `RenderEffect` 做 GPU 模糊，失败回退纯色。
+- `HomeGlassHook.java` —— 顶栏锚点是 `androidx.appcompat.widget.ActionBarContainer`。
 
-## 2. OKK
+本项目的微信部分是在这些结论的基础上重写的（`apps/wechat/`），没有直接沿用其代码。
 
-- https://github.com/lovkem1/OKK
-- 用途待补充；新增功能前先拉下来看结构和实现。
+## 2. LiquidTab（页面适配的主要参照）
 
-## 结论
+- 仓库：<https://github.com/big-dictator/LiquidTab>
+- 许可：GPL-3.0（`licenses/GPL-3.0.txt`）
 
-- 顶栏：优先反射微信 `BlurView` + `RenderNode`，不要自己截图做渐变
-- 聊天时间：优先递归扫 View tag / MVVM 对象图
-- Dock 页面判断：聊天/添加朋友是 `LauncherUI` 内的 Fragment，不能只 hook Activity
-- 防撤回：官方无参考，需要单独做
+值得对照的地方：
+
+- `adapters/douyin/` —— 抖音的页面几何与控件避让（本项目原样移植了其中三份文件）。
+- `adapters/{xianyu,taobao,pdd,xhs,tieba,youtube}/` —— 「页面根铺到屏底、回收底栏占位、
+  按页让位」这一套规则的具体写法。
+- `GlassInstaller.kt` —— 安装流程、`glassHostHeightPx` 的口径（清除线就是胶囊高度）。
+
+注意：它是 GPL-3.0。抄它整段代码进来时，请注意本仓库的许可边界（见 NOTICE 第五节）。
+
+## 3. 贴吧「＋」按钮
+
+- 仓库：<https://github.com/aikavvak12una/ForbidAd4TieBa>
+- 用途：贴吧中间那颗「＋」搬到右上角、以及第 5 格的处理思路。
+
+## 4. 玻璃与动画
+
+- <https://github.com/tiann/KernelSU>（`FloatingBottomBar`、`liquid/`）
+- <https://github.com/miuix-kotlin-multiplatform/compose-miuix-ui>（`IosLiquidGlassNavigationBar` 示例）
+- <https://github.com/Kyant0/AndroidLiquidGlass>（折射 / 高光 / 色散）
+- <https://github.com/lengroo/pdd-LiquidGlass>（「只接管指定区域」的思路）

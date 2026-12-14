@@ -13,7 +13,7 @@ This project ports/adapts the following UI components from tiann/KernelSU
 - .../ui/component/liquid/CombinedBackdrop.kt
 - .../ui/component/liquid/Vibrancy.kt
 
-The files were copied into src/com/zaka/douyin/glass/ksu/ with only these
+The files were copied into src/com/aurora/dock/ksu/ with only these
 changes: the package declaration, the import paths, and one guarded call so
 that InteractiveHighlight (which constructs a RuntimeShader) is skipped below
 API 33. Nothing else in the ported code was rewritten, and the glass
