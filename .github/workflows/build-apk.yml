@@ -51,8 +51,9 @@ jobs:
           retention-days: 14
 
   release:
-    # 只有打 tag 才发版：往 main 推代码只构建、不污染 Releases。
-    if: startsWith(github.ref, 'refs/tags/v')
+    # 打 tag 发版；往 main 推代码时，若当前版本号还没有对应 Release，也顺手发版
+    # （版本号没变就跳过，不重复发）。这样升版提交推上 main 即完成发版，不用再手动打 tag。
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -74,11 +75,19 @@ jobs:
           APK="$(find artifact -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           VER="$(basename "$APK" .apk | sed 's/^auroradock-//')"
-          TAG="${GITHUB_REF_NAME}"
-          case "$TAG" in
-            *"$VER"*) ;;
-            *) echo "ERROR: tag $TAG 与 APK 版本 $VER 不一致，检查 module.prop / versionName"; exit 1 ;;
-          esac
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+            case "$TAG" in
+              *"$VER"*) ;;
+              *) echo "ERROR: tag $TAG 与 APK 版本 $VER 不一致，检查 module.prop / versionName"; exit 1 ;;
+            esac
+          else
+            TAG="v${VER}"
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              echo "Release $TAG 已存在（版本号未变），跳过发版"
+              exit 0
+            fi
+          fi
           PRE=""
           case "$VER" in *test*|*beta*|*TEST*|*BETA*) PRE="--prerelease" ;; esac
           # GitHub 的发版接口偶尔会返回 500。重试前先清掉上一次留下的草稿和 tag，
@@ -87,18 +96,28 @@ jobs:
             if [ "$i" -gt 1 ]; then
               gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
             fi
-            # Release 说明从 README 里抽「## <版本> 改了什么」那一节，
-            # 再补上应用数量与源码提交 —— 以前这里只有一行提交号，用户在 Releases
-            # 页面看不到这版到底改了什么。
+            # Release 说明从 STATUS.md 抽「## <版本>（日期）…」那一节的「### 改了什么」
+            # （没有这一小节就抽整节），再补上应用数量与源码提交。
+            # 以前从 README 抽，更新日志搬到 STATUS 后抽了个空（0.2.4 的 Release 说明是空的）。
             NOTES_FILE="$(mktemp)"
+            BODY="$(awk -v ver="$VER" '
+              index($0, "## " ver "（") == 1 { in_ver = 1; next }
+              in_ver && /^## / { exit }
+              in_ver && /^### 改了什么/ { f = 1; next }
+              f && /^### / { exit }
+              f { print }
+            ' STATUS.md)"
+            if [ -z "$(echo "$BODY" | tr -d '[:space:]')" ]; then
+              BODY="$(awk -v ver="$VER" '
+                index($0, "## " ver "（") == 1 { f = 1; next }
+                f && /^## / { exit }
+                f { print }
+              ' STATUS.md)"
+            fi
             {
               echo "## Aurora Dock ${VER} 改了什么"
               echo
-              awk -v ver="$VER" '
-                index($0, "## " ver " 改了什么") == 1 { f = 1; next }
-                f && /^## / { exit }
-                f { print }
-              ' README.md
+              echo "$BODY"
               echo
               echo "---"
               APPS="$(wc -l < app/resources/META-INF/xposed/scope.list | tr -d " ")"
@@ -108,6 +127,7 @@ jobs:
               echo "- 覆盖安装：与上一版同一把签名，直接装即可"
             } > "$NOTES_FILE"
             if gh release create "$TAG" "$APK" $PRE \
+              --target "$GITHUB_SHA" \
               --title "Aurora Dock ${VER}${PRE:+ · 测试版}" \
               --notes-file "$NOTES_FILE"; then
               ok=1; break
