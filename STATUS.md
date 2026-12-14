@@ -33,6 +33,11 @@
 玻璃背后有真像素。
 
 - 番茄 / 腾讯先锋 / 阿里云盘 / 联通 / 电信：`noContentPull` 改 false（只动这五家）。
+- **关键一步**：0.1.73 撤掉让位之后，`takeOverBand` 的通用分支只剩「把改过的布局还回去」，
+  挂着 `noContentPull=false` 也走不到铺底那一行（那四个宿主的 `legacyLayout` 都是 false）。
+  所以这一版把让位接回通用分支（只对 `noContentPull=false` 的宿主）：
+  底栏尺寸 / 位置 / 点击一个字节不动，只给内容一个负 bottomMargin，再加一次 bleedContent
+  （两秒节流）和 navStripPerPage。
 - 阿里云盘另加一条：它的窗口比屏幕短 85px（底栏底 2687 / 屏 2772），那一截里宿主
   **一个像素都不画**，摘谁都没用。现在把 content 的「导航栏下内边距」归零
   （`HostAdapter#zeroNavInset`，只有它开），宿主自己把内容铺到屏底。

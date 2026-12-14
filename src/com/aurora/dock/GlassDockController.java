@@ -8196,6 +8196,34 @@ public static void takeOverBand55(Activity act, Holder h) {
         } catch (Throwable t) {
             Glass.warnOnce("dock-takeover", "Dock:还原布局出错 " + t);
         }
+        // 0.2.1：显式允许让位的宿主（番茄 / 阿里云盘 / 联通 / 电信）走「底栏不动、
+        // 内容铺到它下面」。
+        //
+        // 0.1.73 把整条让位撤掉之后，这一段的通用分支只剩「把改过的布局还回去」——
+        // 也就是说这四个国家的 noContentPull 挂成什么都无所谓，它们根本走不到铺底那一行。
+        // 而它们的底栏是自绘 / Compose / 整屏 ConstraintLayout 画的，没有背景可摘，
+        // 所以那条底色从 0.1.30 一直报到今天。这里把让位接回来（只对 noContentPull=false 的宿主）：
+        // 底栏尺寸 / 位置 / 点击一个字节不动，只给内容一个负的 bottomMargin。
+        try {
+            String pk = pkgOfView(h.bar);
+            if (!Hosts.noContentPull(pk)) {
+                if (!h.contentPulled && pullContentUnder(h.bar, h)) {
+                    Glass.log("Dock:内容让位已生效（底栏不动，" + pk + "）");
+                } else if (h.contentPulled) {
+                    reapplyContentPull(h);
+                }
+                if (!h.contentPulled) {
+                    // 整条让位铺不成时，至少把「底栏底边 → 屏幕最底」那一条补上。
+                    View r0 = h.bar.getRootView();
+                    int rootH0 = r0 == null ? 0 : r0.getHeight();
+                    if (rootH0 > 0) pullStripUnder(h.bar, h, rootH0);
+                }
+                bleedContent(h);
+                navStripPerPage(act, h);
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("dock-takeover-pull", "Dock:让位出错 " + t);
+        }
     }
 
     /** 子树里有没有滚动容器（拼多多铺底要认准「真正装内容的那一块」）。 */
