@@ -1,7 +1,64 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.2（versionCode 202）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.3（versionCode 203）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.3（2026-12-14）「按 App 分目录」重构推进：平台层按包名分支清零
+
+用户要求：把上一版留下的未完成项尽量多推进，并且做完自查。
+
+### 进度（结论先行）
+
+| 位置 | 0.2.2 剩余 | 0.2.3 剩余 |
+|---|---|---|
+| `GlassDockController`（平台主控制器） | 35 处 | **0** |
+| `LiquidTabPort`（移植层入口） | 4 处 | **0** |
+| `GenericEntry`（LSPosed 入口） | 2 处 | **0** |
+| `HostIcons` / `NativeAssets`（图标 / 资产表） | 39 处 | 39 处（下一轮） |
+
+也就是说：**行为分支已经全部收进各家的 `HostAdapter` 能力位，平台层不再认识任何一家是谁**。
+剩下的是两张「包名 → 图标/资产对象」的查表，属于数据而不是分支逻辑，下一轮搬进
+`apps/<app>/<App>Assets` 里收尾。
+
+### 本轮新收的能力位（15 个，都只落在各自 Adapter）
+
+`tapRealCellOnly`（闲鱼/番茄：只点真实控件一次）·
+`looseGrow`（番茄：铺底判据放宽 + 顶部锚点位移放行）·
+`keepsIconFill` / `brandAccentFirst`（贴吧：实心态保留紫、强调色直接用品牌紫）·
+`popupSlot`（小红书 / YouTube / 闲鱼 / 拼多多：中间那颗是弹出型）·
+`slowPushConfirm`（YouTube：返回键一闪而过要多验一轮）·
+`contentSwapCollapses`（YouTube：频道页 / 别人主页压住 Dock）·
+`selectionSelfDrawn`（闲鱼/番茄：`isSelected` 读不出来也不能放弃补点）·
+`leftSheetHides`（小红书：左上角抽屉）·
+`hasDramaPage` / `autoLandIndex`（番茄：短剧页不让位、启动落到书架）·
+`directTapCell` / `shellChromeAlpha` / `keepsPlusName`（闲鱼）·
+`separateBandPath`（腾讯先锋：底栏带走自己的流程）·
+`keepsBarPadding`（淘宝 / 拼多多 / 闲鱼 / YouTube）·
+`layoutSensitive`（拼多多：不走回收占位 / 扫底栏带）·
+`ownHooks`（贴吧：自己的发布键 hook）·
+`liquidTabPort`（抖音：把胶囊高度喂给移植层控制器）
+
+### 顺手清掉的三处死代码（都不改行为）
+
+1. `adjustTaobaoCart` / `restoreTaobaoCart` + 两个静态表（3.9KB）：0.1.76 起调用点已经注释掉，
+   结算栏只由移植层写；`teardown` 里还留着一次 `restoreTaobaoCart()` 调用 —— 函数定义一删就是
+   编译错误，本轮把这处调用也一起去掉。
+2. 二级页文字判据里那条「YouTube 认订阅」：外层已经排除了 YouTube，永远进不去。
+3. 两个 legacy 流程里的「YouTube 不动」：YT 的 `legacyLayout` 是 false，根本到不了那里。
+
+### 自查（编译前手动过的）
+
+- 全量扫 `apps/**` 有没有重复方法定义 → 抓到 1 处：`XianyuAdapter` 里
+  `centerPlusAlways()` 被我新加了一条、跟原来的 `XianyuPages.centerPlusAlways()` 冲突。
+  已改成把值写回 `XianyuPages`（true），Adapter 只留一条转发。
+- 删死代码后全量搜引用：`restoreTaobaoCart` 只剩 teardown 那一处，已处理；`TAOBAO_CART_*` 无引用。
+- 括号平衡：`GlassDockController` 的 `(` 比 `)` 多 1，这是**改之前就有的**（在一段注释/字符串里），
+  和本轮改动无关（对 HEAD 版本比过，数值一样）。
+- 所有新能力位都在 `Hosts` 里有同签名包装，`Hosts.XXX(pkg)` 全量可解析。
+
+### 核对
+断言：`versionCode 203 / versionName 0.2.3`、签名与前几版同一把、包内含新逻辑。
+没有真机，实际观感要装机看。
 
 ## 0.2.2（2026-12-14）抖音黑屏 + 让位自抵消 + 五家底色
 

@@ -32,6 +32,8 @@ public final class TaobaoAdapter extends HostAdapter {
     @Override public boolean noCenterPlusSlot() { return TaobaoPages.noCenterPlusSlot(); }
     @Override public boolean centerPlusAlways() { return TaobaoPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return TaobaoPages.clickFirst(); }
+    /** 0.2.3：原生底栏的下内边距不能动（图标位置是抓来的）。 */
+    @Override public boolean keepsBarPadding() { return true; }
 
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return TaobaoPages.hasLiquidTabRules(); }

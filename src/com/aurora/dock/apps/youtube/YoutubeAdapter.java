@@ -33,6 +33,17 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override public boolean centerPlusAlways() { return YoutubePages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return YoutubePages.clickFirst(); }
 
+    /** 0.2.3：中间那颗是「创建」，弹出型。 */
+    @Override public boolean popupSlot(int index) { return index == 2; }
+
+    /** 0.2.3：Shorts / 全屏页的返回键只闪一下，要多验一轮才认定压了新页。 */
+    @Override public boolean slowPushConfirm() { return true; }
+    /** 0.2.3：原生底栏的下内边距不能动（图标位置是抓来的）。 */
+    @Override public boolean keepsBarPadding() { return true; }
+
+    /** 0.2.3：频道页 / 别人主页是「内容区整页换掉」，这一页要压住 Dock。 */
+    @Override public boolean contentSwapCollapses() { return true; }
+
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return YoutubePages.hasLiquidTabRules(); }
     @Override public boolean collapsesOnFullPage() { return YoutubePages.collapsesOnFullPage(); }

@@ -29,6 +29,8 @@ public final class XianyuPages {
     public static boolean splitPlus() { return false; }
     public static boolean inlinePlus() { return true; }
     public static boolean noCenterPlusSlot() { return false; }
-    public static boolean centerPlusAlways() { return false; }
+    // 0.2.3：中间那颗是发布键，按几何无条件去找（跟贴吧同待遇；
+    // 以前这条判据是平台层里一句 Hosts.XIANYU，现在归它自己）。
+    public static boolean centerPlusAlways() { return true; }
     public static boolean clickFirst() { return false; }
 }

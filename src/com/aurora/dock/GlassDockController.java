@@ -1340,10 +1340,8 @@ public final class GlassDockController {
         }
         removeGuard(h);
         removeLayoutWatcher(h);
-        try {
-            restoreTaobaoCart();
-        } catch (Throwable ignored) {
-        }
+        // 0.2.3：淘宝结算栏那条内边距已经交给移植层（apps/taobao/TaobaoChrome），
+        // 这里的第二份实现（adjustTaobaoCart / restoreTaobaoCart）连同两个静态表一起删掉了。
         try {
             if (h.layer != null) h.layer.dispose();
         } catch (Throwable t) {
@@ -1830,7 +1828,7 @@ public final class GlassDockController {
                     String hp = pkgOfView(h.bar);
                     // 0.1.73（用户第 1 条）：闲鱼按参照实现直发 —— 找 post_wrapper / indicator_itmes
                     // 的第 index 个，一次 performClick，不补点、不按比例兜底。
-                    if (Hosts.XIANYU.equals(hp) && xianyuTapDirect(h, nativeIndex)) {
+                    if (Hosts.directTapCell(hp) && xianyuTapDirect(h, nativeIndex)) {
                         h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                         h.pageSwapHits = 0;
                         applyNavBar(act, h);
@@ -1856,7 +1854,7 @@ public final class GlassDockController {
                         // 0.1.71 只是把它加进了 isPopupSlot（关掉 tapTabRobust 内部的重试），
                         // 这一段 420ms 的补点还在：用户看到的仍然是「点一次弹两个窗口」。
                         // 这一家到这里就结束，不再 tapMaskedCenter、不再 tapRatio。
-                        if (Hosts.XIANYU.equals(hp)) return;
+                        if (Hosts.directTapCell(hp)) return;
                         MAIN.postDelayed(new Runnable() {
                             @Override
                             public void run() {
@@ -2750,7 +2748,7 @@ public final class GlassDockController {
         // if (isVisible(h) && h.tick % 2 == 0) adjustTaobaoCart(act, h);
         // 闲鱼：外壳 chrome 压像素（0.1.73，照参照实现搬）。
         if (isVisible(h) && h.tick % 4 == 0
-                && Hosts.XIANYU.equals(pkgOfView(h.bar))) {
+                && Hosts.shellChromeAlpha(pkgOfView(h.bar))) {
             suppressXianyuChrome(h);
         }
         // 0.1.69：LiquidTab 移植层（清原生 chrome / 回收底栏占位 / 扫底栏带）。
@@ -2762,7 +2760,8 @@ public final class GlassDockController {
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
             // 我们传的是原生底栏高度（比玻璃矮 20~30px），于是控件和铺底都差那一截。
             // 现在把玻璃上沿按窗口坐标写进桥接层，由它折算成控制器要的那个数。
-            if (Hosts.DOUYIN.equals(pkgOfView(h.bar))) {
+            // 0.2.3：这一段也收进能力位（{@code liquidTabPort}）—— 平台层不再点名抖音。
+            if (Hosts.liquidTabPort(pkgOfView(h.bar))) {
                 try {
                     io.github.offlineglass.hook.adapters.douyin.DouyinBridge
                             .setGlassHeight(act, h.glassPillPx);
@@ -3550,7 +3549,10 @@ public final class GlassDockController {
      */
     private static void maybeFanqieLanding(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
-        if (!Hosts.FANQIE.equals(act.getPackageName())) return;
+        // 0.2.3：落位目标也收进能力位（{@link HostAdapter#autoLandIndex}，目前只有番茄开）。
+        // 平台层不再认识番茄是谁；哪一家要「启动落位」在它自己的 Adapter 里说一声就行。
+        final String pkgLand = act.getPackageName();
+        if (Hosts.autoLandIndex(pkgLand) < 0) return;
         if (h.fanqieLanded) return;
         long now = SystemClock.uptimeMillis();
         if (h.fanqieSeenAt == 0L) {
@@ -3563,7 +3565,7 @@ public final class GlassDockController {
             return;
         }
         int cur = selectedIndexOf(h.bar, h.tabs);
-        int want = -1;
+        int want = Hosts.autoLandIndex(pkgLand);
         for (int i = 0; i < h.tabs.size(); i++) {
             String tx = cleanLabel(textOf(h.tabs.get(i)));
             if (tx != null && tx.contains("书架")) {
@@ -3571,8 +3573,6 @@ public final class GlassDockController {
                 break;
             }
         }
-        // 文字读不到时按五格布局兜底：书城 / 短剧 / 赚钱 / 书架 / 我的。
-        if (want < 0 && h.tabs.size() >= 5) want = 3;
         h.fanqieLanded = true;
         if (want < 0 || want >= h.tabs.size()) return;
         // 只有「还在书城」才切：别把用户自己选的页抢回来。
@@ -3599,7 +3599,7 @@ public final class GlassDockController {
         //    Shorts 页它自己会把原生底栏藏起来，但我们仍然把玻璃留着（LiquidTab 就是这么做的）；
         //    Home 那一格同理，只要 watch 页没出来就保留。这两条以前我们没有，所以
         //    YouTube 在 Shorts / 下滑时 dock 会忽隐忽现。
-        if (Hosts.YT.equals(act.getPackageName())) {
+        if (Hosts.contentSwapCollapses(act.getPackageName())) {
             // 0.1.71（用户第 2 条）：评论区 / 别人主页要压住 Dock，不能浮在它们上面。
             //
             // 以前这两条判据根本没进显隐主路径（只有自愈兜底会用），而 retain 又无条件
@@ -3614,7 +3614,7 @@ public final class GlassDockController {
                 h.hardWhy = h.lastWhy;
                 return false;
             }
-            if (contentPageSwapped(ytDecor, h, Hosts.YT)) {
+            if (contentPageSwapped(ytDecor, h, act.getPackageName())) {
                 h.lastWhy = "压上了新的一页";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
@@ -3635,7 +3635,7 @@ public final class GlassDockController {
         // 侧边栏是一个贴左边、宽过半屏、高过六成、盖住底栏那一带的抽屉 ——
         // leftSheetOpen 本来就是按这几条几何认的（不认类名），以前只在自愈兜底里用，
         // 现在接进显隐主路径。只对小红书开，别的宿主一行不动。
-        if (Hosts.XHS.equals(act.getPackageName())) {
+        if (Hosts.leftSheetHides(act.getPackageName())) {
             View xhsDecor = decorOf(act);
             if (leftSheetOpen(xhsDecor, h)) {
                 h.lastWhy = "左侧侧边栏打开";
@@ -4309,17 +4309,12 @@ public final class GlassDockController {
                 // YouTube 只认①（左上角返回键）：Shorts 流里每条视频右下角都有「订阅」、
                 // 首页卡片里也有，以前拿「订阅」当二级页标记，一滑到那种卡片就收起并保持
                 // 25 秒 —— 用户看到的就是「Dock 偶尔会消失」。
-                if (!Hosts.YT.equals(pkg) && v instanceof TextView) {
+                if (!Hosts.slowPushConfirm(pkg) && v instanceof TextView) {
                     String t = textOf(v);
                     if (t.length() > 0 && t.length() <= 8 && r.top < sh * 0.45f) {
-                        String low = t.toLowerCase(Locale.ROOT);
-                        boolean hit;
-                        if (Hosts.YT.equals(pkg)) {
-                            hit = t.equals("订阅") || t.equals("已订阅")
-                                    || low.equals("subscribe") || low.equals("subscribed");
-                        } else {
-                            hit = t.equals("作品") || t.equals("私密");
-                        }
+                        // 0.2.3：这里原来还有一条「YouTube 认订阅」的分支，永远进不去
+                        // （外层已经排除了 slowPushConfirm 的宿主）—— 删掉，别留着误导人。
+                        boolean hit = t.equals("作品") || t.equals("私密");
                         if (hit && !scrollable(v)) {
                             found = true;
                             break;
@@ -4334,7 +4329,7 @@ public final class GlassDockController {
         } catch (Throwable ignored) {
             found = false;
         }
-        boolean yt = Hosts.YT.equals(pkg);
+        boolean yt = Hosts.slowPushConfirm(pkg);
         if (found) {
             h.pushedMiss = 0;
             // YouTube 多要一轮（3 次扫描 ≈ 600ms）：Shorts 播放器、全屏页的左上角返回键
@@ -6829,8 +6824,7 @@ public final class GlassDockController {
             // 于是整段直接 return，按钮就露出来了（用户：「压的不够彻底，老是会跑出来，
             // 重开应用有时候没有」）。闲鱼点名无条件按几何去找，和贴吧同一个待遇。
             String pkgBar = pkgOfView(bar);
-            if (!h.centerPlusSlot && !Hosts.centerPlusAlways(pkgBar)
-                    && !Hosts.XIANYU.equals(pkgBar)) {
+            if (!h.centerPlusSlot && !Hosts.centerPlusAlways(pkgBar)) {
                 if (h.centerAction != null) {
                     h.centerAction = null;
                     h.centerMasked = false;
@@ -7680,7 +7674,8 @@ public final class GlassDockController {
         if (h == null || h.virtual || h.bar == null) return;
         if (!DockPrefs.bottomTransparent(act)) return;
         // 用户点名：YouTube 不动（只有折射那条要跟着回 0.1.6）。
-        if (Hosts.YT.equals(act.getPackageName())) return;
+        // 0.2.3：原来这里有一句「YouTube 不动」—— YT 的 legacyLayout 是 false，
+        // 根本走不到这两个 legacy 流程，那句话是死代码，删掉免得再被当成有效判据。
         // 0.1.42：视频那一格不让位（拼多多「多多视频」/ 淘宝「视频」）。
         // 用户点名：全屏视频画面不需要下沉。这一页 Dock 本来就收着，
         // 让位只会给内容加一个负底边距 —— 画面被拽长、回来时底部多一条，
@@ -7700,7 +7695,7 @@ public final class GlassDockController {
         // 只保留「底栏归零」（不然原生底栏会冒回来），内容布局一个像素都不碰，
         // 之前铺过的全部还回去。离开短剧页照旧走下面的正常流程。
         try {
-            if (Hosts.FANQIE.equals(act.getPackageName()) && onDramaTab(h)) {
+            if (Hosts.hasDramaPage(act.getPackageName()) && onDramaTab(h)) {
                 if (!h.dramaRestored) {
                     h.dramaRestored = true;
                     restoreContentPull(h);
@@ -7998,7 +7993,8 @@ public static void takeOverBand55(Activity act, Holder h) {
         if (h == null || h.virtual || h.bar == null) return;
         if (!DockPrefs.bottomTransparent(act)) return;
         // 用户点名：YouTube 不动（只有折射那条要跟着回 0.1.6）。
-        if (Hosts.YT.equals(act.getPackageName())) return;
+        // 0.2.3：原来这里有一句「YouTube 不动」—— YT 的 legacyLayout 是 false，
+        // 根本走不到这两个 legacy 流程，那句话是死代码，删掉免得再被当成有效判据。
         // 0.1.42：视频那一格不让位（拼多多「多多视频」/ 淘宝「视频」）。
         // 用户点名：全屏视频画面不需要下沉。这一页 Dock 本来就收着，
         // 让位只会给内容加一个负底边距 —— 画面被拽长、回来时底部多一条，
@@ -8169,7 +8165,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 0.1.137：腾讯先锋的让位（0.1.73 撤掉整条让位后它一次都没再铺过）。
         // 直接走 0.1.55 原版 takeOverBand55，不做任何单独分支。
         // 0.1.151（用户：单独加的不要了，恢复到 0.1.55）：腾讯先锋直接走 0.1.55 原版流程。
-        if (Hosts.TXF.equals(pkgOfView(h.bar))) {
+        if (Hosts.separateBandPath(pkgOfView(h.bar))) {
             com.aurora.dock.apps.tencentpioneer.TxfDock.onTick(act, h);
             // 0.2.2：它同样走不到下面那段通用让位（这里直接 return 了），
             // 所以「按高度补到屏底」在这一支单独接一次。
@@ -9216,7 +9212,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 和「短了正好一个底栏」的判据永远差一截，于是刻意对不上、一次都没铺过
             // —— 用户看到的就是「书架 / 我的 底色一直没去掉」。番茄单独放宽：
             // 只要高度过半屏、底边还没到屏底，就补。
-            final boolean fanqie = Hosts.FANQIE.equals(pkgOfView(h.bar));
+            final boolean fanqie = Hosts.looseGrow(pkgOfView(h.bar));
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 700;
@@ -9399,8 +9395,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             // NestedBookshelfRecyclerview 连续被判了两次挤走、高度还原两次，结果就是
             // 书架永远铺不到底栏后面，玻璃一直透出页面底色。宁可顶部控件偶尔露出一点，
             // 也要让书架铺上去。
-            if (Hosts.FANQIE.equals(pkgOfView(h.bar))) {
-                Glass.log("Dock:顶部有位移但番茄放行，不还原高度 "
+            if (Hosts.looseGrow(pkgOfView(h.bar))) {
+                Glass.log("Dock:顶部有位移但这家放行，不还原高度 "
                         + v.getClass().getSimpleName());
                 return;
             }
@@ -11711,7 +11707,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 // 0.1.52：闲鱼中间那格是「卖闲置」，它有自己的图标和文字 ——
                 // 不能像小红书那样把名字改成「＋」，否则用户看到的是「卖变成了加号」。
                 // 这里只把它记成「要画实色块的那一格」，名字保持原样。
-                if (!Hosts.XIANYU.equals(pkg)) names[mid] = "＋";
+                if (!Hosts.keepsPlusName(pkg)) names[mid] = "＋";
                 sig = sig * 31 + 0x5A17;
             }
             // 给 maskCenterAction 用：中间那格是发布 / + 才去找那颗原生浮动按钮。
@@ -11927,7 +11923,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                         // 贴吧 0.1.70：用户给的这套图标，实心态本身就是贴吧紫 #7859FF
                         // （线框态是纯黑，继续交给渲染层着色）。选中时保留原色，
                         // 不要被强调色再染一遍。
-                        if (Hosts.TIEBA.equals(pkg)) keeps[i] = true;
+                        if (Hosts.keepsIconFill(pkg)) keeps[i] = true;
                         if (lines[i] != null) haveLine++;
                         if (fills[i] != null) haveFill++;
                     }
@@ -12120,8 +12116,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 0.1.71（用户第 1 条）：贴吧的强调色**直接**用品牌紫，不去读原生那一格。
             // 原因是它的原生选中态就是蓝色（#3A7BF7 那一套），而用户要的是「换成同样的紫色」
             // —— 图标实心那套是紫的、文字还是蓝的，看着就是两套颜色。
-            if (act != null && Hosts.TIEBA.equals(act.getPackageName())) {
-                int brand = Hosts.accent(Hosts.TIEBA);
+            if (act != null && Hosts.brandAccentFirst(act.getPackageName())) {
+                int brand = Hosts.accent(act.getPackageName());
                 if (brand != 0) return brand;
             }
             if (h != null && h.tabs.size() >= 3) {
@@ -12849,107 +12845,14 @@ public static void takeOverBand55(Activity act, Holder h) {
         return -1;
     }
 
-    /** 淘宝购物车视口的原始内边距（还原用）。 */
-    private static final WeakHashMap<View, int[]> TAOBAO_CART_PAD = new WeakHashMap<>();
-    private static final WeakHashMap<View, Boolean> TAOBAO_CART_UNCLIPPED = new WeakHashMap<>();
-
-    /**
-     * 淘宝「购物车」那一页：把结算栏排到玻璃上方（0.1.73，用户第 3 条）。
+    /*
+     * 淘宝购物车结算栏抬高（0.1.73）—— **已下线**（0.2.3）。
      *
-     * 用户原话：「淘宝购物车界面的结算还要再抬高，因为我的高度比它的项目高」——
-     * 我们的胶囊比淘宝原生底栏高，结算栏正好落在玻璃背后被挡住。
-     *
-     * 这一页是整屏 Weex 场景，结算栏钉死在 Weex 视口的**底边**，所以平移里面任何
-     * View 都没用（整条灰/橙结算栏会一直待在玻璃后面）。参照实现的做法是给视口本身
-     * 留出底部内边距，让 Weex 自己把结算栏排到玻璃上方 —— 这里照同一条路：
-     * 只改 `icart_weex_root_view` 这一个容器的 paddingBottom，
-     * 高度 = 视口底边 − 玻璃顶边，离开购物车立刻还原。
+     * 0.1.76 起这一件事只由移植层那一处写（{@code apps/taobao/TaobaoChrome}），
+     * 这里的第二份实现调用点早就注释掉了，函数和它那两个静态表一直烂在文件里：
+     * 这就是「平台层还认识淘宝是谁」的最后几处之一。删掉不影响任何行为
+     * （宿主换页时移植层那条照旧会还内边距）。
      */
-    private static void adjustTaobaoCart(Activity act, Holder h) {
-        if (act == null || h == null || h.virtual || h.bar == null) return;
-        if (!Hosts.TAOBAO.equals(act.getPackageName())) return;
-        final View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
-        if (decor == null) return;
-
-        // 购物车是第 4 格：首页 / 视频 / 消息 / 购物车 / 我的淘宝。
-        final int selected = selectedIndexOf(h.bar, freshTabs(h));
-        View cart = null;
-        if (selected == 3) {
-            int id = 0;
-            try {
-                id = act.getResources().getIdentifier(
-                        "icart_weex_root_view", "id", act.getPackageName());
-            } catch (Throwable ignored) {
-            }
-            if (id != 0) {
-                try {
-                    View v = decor.findViewById(id);
-                    if (v != null && v.isAttachedToWindow() && v.isShown()
-                            && v.getWidth() > 0 && v.getHeight() > 0) {
-                        cart = v;
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-        if (cart == null) {
-            restoreTaobaoCart();
-            return;
-        }
-        final int glassTop = h.glassTopOnScreen;
-        if (glassTop <= 0) return;
-
-        final int cartH = cart.getHeight();
-        int[] base = TAOBAO_CART_PAD.get(cart);
-        if (base == null) {
-            base = new int[]{cart.getPaddingLeft(), cart.getPaddingTop(),
-                    cart.getPaddingRight(), cart.getPaddingBottom()};
-            TAOBAO_CART_PAD.put(cart, base);
-        }
-        int[] loc = new int[2];
-        try {
-            cart.getLocationOnScreen(loc);
-        } catch (Throwable ignored) {
-            return;
-        }
-        final int cartBottom = loc[1] + cartH;
-        int need = cartBottom - glassTop;
-        if (need < base[3]) need = base[3];
-        final int cap = (int) (cartH * 0.45f);
-        if (need > cap) need = cap;
-        if (need <= 0) return;
-        if (cart.getPaddingBottom() == need && cart.getPaddingLeft() == base[0]) return;
-        try {
-            cart.setPadding(base[0], base[1], base[2], need);
-            cart.requestLayout();
-            if (!Boolean.TRUE.equals(TAOBAO_CART_UNCLIPPED.get(cart))) {
-                TAOBAO_CART_UNCLIPPED.put(cart, Boolean.TRUE);
-                if (cart instanceof ViewGroup) {
-                    ((ViewGroup) cart).setClipChildren(false);
-                    ((ViewGroup) cart).setClipToPadding(false);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /** 离开购物车 / 拆层时把视口内边距还回去。 */
-    private static void restoreTaobaoCart() {
-        if (TAOBAO_CART_PAD.isEmpty()) return;
-        List<View> keys = new ArrayList<>(TAOBAO_CART_PAD.keySet());
-        for (int i = 0; i < keys.size(); i++) {
-            View v = keys.get(i);
-            int[] b = TAOBAO_CART_PAD.get(v);
-            if (v == null || b == null || b.length < 4) continue;
-            try {
-                if (v.getPaddingBottom() != b[3]) {
-                    v.setPadding(b[0], b[1], b[2], b[3]);
-                    v.requestLayout();
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-    }
 
     /**
      * 点一格底栏：按下 / 抬起分两帧送（跟手指一样），没切过去再补一次、最后按比例兜底。
@@ -13007,7 +12910,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         }
         // 0.1.72：闲鱼 / 番茄连这条也不翻页了 —— 只点真实控件一次。
         // （用户第 2 / 4 条：动作全部恢复官方默认，不许我们再 setCurrentItem 插手。）
-        if (Hosts.XIANYU.equals(pkg) || Hosts.FANQIE.equals(pkg)) {
+        if (Hosts.tapRealCellOnly(pkg)) {
             if (tapRealCell(h, want)) return;
             try {
                 int n = h == null || h.tabs == null ? 0 : h.tabs.size();
@@ -13079,7 +12982,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 // 0.1.72：闲鱼中间那颗「卖」先按 LiquidTab 的方式真点一次
                 // （`post_wrapper` 的 performClick），不再先发合成触摸 ——
                 // 触摸 + 宿主自己那一下，用户看到的就是「点一次卖，动两次」。
-                if (Hosts.XIANYU.equals(p) || Hosts.FANQIE.equals(p)) {
+                if (Hosts.tapRealCellOnly(p)) {
                     boolean ok = tapRealCell(h, want);
                     Glass.log("Dock:点第 " + want + " 格（" + Hosts.label(p)
                             + "，" + (ok ? "原生 performClick 一次" : "回退坐标触摸一次") + "）");
@@ -13094,7 +12997,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (!tapDeepestAt(h.bar, tab)) tapCenterIn2(tab, h.bar);
                 return;
             }
-            if (attempt == 0 && (Hosts.XIANYU.equals(hostPkg) || Hosts.FANQIE.equals(hostPkg))) {
+            if (attempt == 0 && Hosts.tapRealCellOnly(hostPkg)) {
                 // 0.1.72（用户第 2 / 4 条）：这两家按 LiquidTab 的做法来 —— **只点真实控件，一次**。
                 //
                 // LiquidTab 的 `XianyuAdapter#dispatchNavigationTap` 就是：
@@ -13116,8 +13019,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 }
                 // 一次就结束：不补点、不翻页。切没切过去由原生自己决定。
                 return;
-            } else if (attempt == 1
-                    && (Hosts.XIANYU.equals(hostPkg) || Hosts.FANQIE.equals(hostPkg))) {
+            } else if (attempt == 1 && Hosts.tapRealCellOnly(hostPkg)) {
                 // 0.1.72：这条路完全停用（这两家已经在 attempt 0 里 return，走不到这里）。
                 // 保留一个真点击兜底，不再 setCurrentItem 插手官方行为。
                 tapRealCell(h, want);
@@ -13131,7 +13033,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (attempt == 1) tab.performClick();
             } else {
                 // 0.1.72：最后一轮对闲鱼 / 番茄只补一次真点击，不再 setCurrentItem。
-                if (Hosts.XIANYU.equals(hostPkg) || Hosts.FANQIE.equals(hostPkg)) {
+                if (Hosts.tapRealCellOnly(hostPkg)) {
                     tapRealCell(h, want);
                     return;
                 }
@@ -13162,8 +13064,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 // （cur = -1）。以前这里直接 return，于是「第一下没点中」之后再没有任何补救 ——
                 // 用户怎么点都是没反应。这两家继续补，最多补到第二轮。
                 if (cur == want) return;
-                boolean selfDrawn = Hosts.XIANYU.equals(pkgOfView(h.bar))
-                        || Hosts.FANQIE.equals(pkgOfView(h.bar));
+                boolean selfDrawn = Hosts.selectionSelfDrawn(pkgOfView(h.bar));
                 if (cur < 0 && !selfDrawn) return;
                 tapTabRobust(h, tab, want, attempt + 1);
             }
@@ -13177,15 +13078,11 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 弹出型格子的补点逻辑必须关掉，否则面板刚起来就被补的那一下点没了。
      */
     private static boolean isPopupSlot(String pkg, int index) {
-        if (pkg == null) return false;
-        if (HostPolicies.of(pkg).popupSlot(index)) return true;
-        if (Hosts.XHS.equals(pkg) || Hosts.YT.equals(pkg)) return index == 2;
-        // 0.1.71（用户第 7 条）：闲鱼中间那颗「卖闲置」也是弹出型 —— 它弹的是发布页，
-        // 不切 tab、选中态也不变。以前它不在这一条里，点完那一下之后
-        // 「没切过去 → 补一次 + 240ms 后直接翻页」两条都跑了：用户看到的就是
-        // 「点一次卖，触发两次动作」（发布页弹出来 + 底栏顺手切到第 3 页）。
-        if (Hosts.XIANYU.equals(pkg)) return index == 2;
-        return false;
+        // 0.2.3：这一条也收进能力位了（{@link HostAdapter#popupSlot}：
+        // 小红书 / YouTube 的中间键、闲鱼那顆「卖闲置」、拼多多「点我领券」）。
+        // 平台层不再认识任何一家的包名 —— 以前闲鱼那句漏在外面，
+        // 结果是「点一次卖触发两次动作」（发布页弹出来 + 底栏顺手切到第 3 页）。
+        return pkg != null && Hosts.popupSlot(pkg, index);
     }
 
     /**
@@ -13210,7 +13107,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         if (h == null || h.bar == null) return false;
         try {
             String pkg = pkgOfView(h.bar);
-            if (Hosts.XIANYU.equals(pkg) && want == 2) {
+            if (Hosts.popupSlot(pkg, want)) {
                 View post = findViewByEntryName(h.bar, "post_wrapper");
                 if (post != null && post.isShown() && post.performClick()) return true;
             }
@@ -13535,8 +13432,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             String pkg = pkgOfView(bar);
             // 中间那颗是「卖闲置 / 发布」：它本来就不切页，不能拿它去翻页面。
             boolean midSlot = (n % 2 == 1)
-                    && (Hosts.XIANYU.equals(pkg) || Hosts.inlinePlus(pkg)
-                        || isPopupSlot(pkg, want));
+                    && (Hosts.inlinePlus(pkg) || isPopupSlot(pkg, want));
             if (midSlot && want == n / 2) return false;
             int idx = want;
             // 有占位格时，右侧那几格在分页容器里的下标要往前挪一位。

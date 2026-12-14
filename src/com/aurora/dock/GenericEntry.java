@@ -130,7 +130,7 @@ public final class GenericEntry {
         // 贴吧：发布键交给右上角的实验开关。这里先拿宿主真正的 ClassLoader 挂一次，
         // Application 建好之后 attachToApplication 里还会再补一次（换页面 / 换实例时不丢）。
         try {
-            if (Hosts.TIEBA.equals(lp.packageName)) TiebaPublish.install(lp.classLoader);
+            if (Hosts.ownHooks(lp.packageName)) TiebaPublish.install(lp.classLoader);
         } catch (Throwable t) {
             Glass.warnOnce("tieba-publish-early", "Dock:贴吧发布键开关提前挂载失败 " + t);
         }
@@ -181,7 +181,7 @@ public final class GenericEntry {
     private static void attachToApplication(final Application app) {
         // 贴吧：把发布键交给右上角的实验开关（只这一家、只这一个 key）。
         try {
-            if (Hosts.TIEBA.equals(app.getPackageName())) {
+            if (Hosts.ownHooks(app.getPackageName())) {
                 TiebaPublish.install(app.getClassLoader());
             }
         } catch (Throwable t) {

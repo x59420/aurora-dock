@@ -33,6 +33,21 @@ public final class FanqieAdapter extends HostAdapter {
     @Override public boolean centerPlusAlways() { return FanqiePages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return FanqiePages.clickFirst(); }
 
+    /** 0.2.3：番茄只点真实控件一次（点 tab 的卡顿就出在这条「触摸 + 强制翻页」上）。 */
+    @Override public boolean tapRealCellOnly() { return true; }
+
+    /** 0.2.3：选中态自绘，`isSelected` 常读不到。 */
+    @Override public boolean selectionSelfDrawn() { return true; }
+
+    /** 0.2.3：它有一整屏竖版视频（短剧）页，那一页不许下沉 / 让位。 */
+    @Override public boolean hasDramaPage() { return true; }
+
+    /** 0.2.3：装上时按一次「书架」那一格（第二个），用户自己停在别的页就不抢。 */
+    @Override public int autoLandIndex() { return 1; }
+
+    /** 0.2.3：内容容器是「屏高 − 底栏 − 顶部行」，判据不放宽就一次都铺不上。 */
+    @Override public boolean looseGrow() { return true; }
+
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return FanqiePages.hasLiquidTabRules(); }
     @Override public boolean collapsesOnFullPage() { return FanqiePages.collapsesOnFullPage(); }

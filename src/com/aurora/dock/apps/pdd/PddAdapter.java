@@ -38,6 +38,10 @@ public final class PddAdapter extends HostAdapter {
     @Override public boolean noCenterPlusSlot() { return PddPages.noCenterPlusSlot(); }
     @Override public boolean centerPlusAlways() { return PddPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return PddPages.clickFirst(); }
+    /** 0.2.3：原生底栏的下内边距不能动（图标位置是抓来的）。 */
+    @Override public boolean keepsBarPadding() { return true; }
+    /** 0.2.3：RN(Yoga) 渲染，布局一动就重排 —— 不走回收占位 / 扫底栏带。 */
+    @Override public boolean layoutSensitive() { return true; }
 
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return PddPages.hasLiquidTabRules(); }

@@ -33,6 +33,12 @@ public final class XhsAdapter extends HostAdapter {
     @Override public boolean centerPlusAlways() { return XhsPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return XhsPages.clickFirst(); }
 
+    /** 0.2.3：中间那颗是「发布」，弹出型（弹出面板，不切 tab）。 */
+    @Override public boolean popupSlot(int index) { return index == 2; }
+
+    /** 0.2.3：左上角菜单拉出来的侧边栏盖住底栏那一带时，Dock 要收起来。 */
+    @Override public boolean leftSheetHides() { return true; }
+
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return XhsPages.hasLiquidTabRules(); }
     @Override public boolean collapsesOnFullPage() { return XhsPages.collapsesOnFullPage(); }

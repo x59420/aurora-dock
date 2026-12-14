@@ -145,6 +145,42 @@ public final class Hosts {
 
     public static boolean clickFirst(String pkg) { return p(pkg).clickFirst(); }
 
+    public static boolean tapRealCellOnly(String pkg) { return p(pkg).tapRealCellOnly(); }
+
+    public static boolean looseGrow(String pkg) { return p(pkg).looseGrow(); }
+
+    public static boolean keepsIconFill(String pkg) { return p(pkg).keepsIconFill(); }
+
+    public static boolean popupSlot(String pkg, int index) { return p(pkg).popupSlot(index); }
+
+    public static boolean slowPushConfirm(String pkg) { return p(pkg).slowPushConfirm(); }
+
+    public static boolean contentSwapCollapses(String pkg) { return p(pkg).contentSwapCollapses(); }
+
+    public static boolean selectionSelfDrawn(String pkg) { return p(pkg).selectionSelfDrawn(); }
+
+    public static boolean brandAccentFirst(String pkg) { return p(pkg).brandAccentFirst(); }
+
+    public static boolean leftSheetHides(String pkg) { return p(pkg).leftSheetHides(); }
+
+    public static boolean hasDramaPage(String pkg) { return p(pkg).hasDramaPage(); }
+
+    public static int autoLandIndex(String pkg) { return p(pkg).autoLandIndex(); }
+
+    public static boolean directTapCell(String pkg) { return p(pkg).directTapCell(); }
+
+    public static boolean shellChromeAlpha(String pkg) { return p(pkg).shellChromeAlpha(); }
+
+    public static boolean keepsPlusName(String pkg) { return p(pkg).keepsPlusName(); }
+
+    public static boolean separateBandPath(String pkg) { return p(pkg).separateBandPath(); }
+
+    public static boolean keepsBarPadding(String pkg) { return p(pkg).keepsBarPadding(); }
+
+    public static boolean layoutSensitive(String pkg) { return p(pkg).layoutSensitive(); }
+
+    public static boolean ownHooks(String pkg) { return p(pkg).ownHooks(); }
+
     public static int accent(String pkg) { return p(pkg).accent(); }
 
     public static boolean bandHardClear(String pkg) { return p(pkg).bandHardClear(); }

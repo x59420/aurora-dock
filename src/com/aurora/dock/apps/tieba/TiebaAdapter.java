@@ -33,6 +33,14 @@ public final class TiebaAdapter extends HostAdapter {
     @Override public boolean centerPlusAlways() { return TiebaPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return TiebaPages.clickFirst(); }
 
+    /** 0.2.3：用户给的那套图标实心态本身就是贴吧紫，选中时不要再被强调色染一遍。 */
+    @Override public boolean keepsIconFill() { return true; }
+
+    /** 0.2.3：原生选中态是蓝的，用户要的是紫 —— 强调色直接用品牌色，不读原生那一格。 */
+    @Override public boolean brandAccentFirst() { return true; }
+    /** 0.2.3：装它自己的 hook（发布键搬到右上角 / 中间那颗＋）。 */
+    @Override public boolean ownHooks() { return true; }
+
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return TiebaPages.hasLiquidTabRules(); }
     @Override public boolean collapsesOnFullPage() { return TiebaPages.collapsesOnFullPage(); }

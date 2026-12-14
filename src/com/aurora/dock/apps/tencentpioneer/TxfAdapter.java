@@ -33,6 +33,9 @@ public final class TxfAdapter extends HostAdapter {
     @Override public boolean centerPlusAlways() { return TxfPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return TxfPages.clickFirst(); }
 
+    /** 0.2.3：这一家的底栏带走它自己那条流程（TxfDock.onTick），平台层不再点名。 */
+    @Override public boolean separateBandPath() { return true; }
+
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return TxfPages.hasLiquidTabRules(); }
     @Override public boolean collapsesOnFullPage() { return TxfPages.collapsesOnFullPage(); }

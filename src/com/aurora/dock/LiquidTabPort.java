@@ -92,7 +92,8 @@ final class LiquidTabPort {
         // 给「聊天 / 领券 / 个人中心」把主内容的下边距还回去。
         // 所以这一家不再走「回收占位」和「扫底栏带」这两条通用路（它们每 600ms 改一次边距 /
         // 摘一次背景），页面结构只由 apps/pdd/PddChrome 管。
-        boolean pddHost = Hosts.PDD.equals(pkg);
+        // 0.2.3：收进能力位（layoutSensitive）—— 平台层不再点名拼多多。
+        boolean pddHost = Hosts.layoutSensitive(pkg);
         if (!pddHost) {
             try {
                 releaseReserve(act, bar, origBarH);
@@ -172,8 +173,8 @@ final class LiquidTabPort {
      */
     private static boolean keepsNativeBarPadding(String pkg) {
         // 0.1.76（用户第 8 条）：抖音退出移植层 —— 它的页面逻辑只跑 LiquidTab 那份控制器。
-        return Hosts.TAOBAO.equals(pkg) || Hosts.PDD.equals(pkg)
-                || Hosts.XIANYU.equals(pkg) || Hosts.YT.equals(pkg);
+        // 0.2.3：这四家各自在 Adapter 里声明（keepsBarPadding）。
+        return Hosts.keepsBarPadding(pkg);
     }
 
     // ---------------------------------------------------------------- ② 回收原生占位
@@ -263,7 +264,8 @@ final class LiquidTabPort {
 
     private static void sweepBand(Activity act, ViewGroup bar, int origBarH) {
         long now = SystemClock.uptimeMillis();
-        boolean novel = Hosts.FANQIE.equals(act.getPackageName());
+        // 0.2.3：整屏长列表的宿主（番茄那类）扫得太重，靠 looseGrow 那一档降频。
+        boolean novel = Hosts.looseGrow(act.getPackageName());
         // 番茄小说这一类「一屏幕长列表」的宿主，整棵树扫一遍太重（用户报的卡顿）。
         // 底色那一带又是静态的，没必要 600ms 一轮 —— 放到 1.5 秒，并且节点上限砍到 700。
         long interval = novel ? 2200L : 600L;

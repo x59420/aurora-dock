@@ -33,6 +33,26 @@ public final class XianyuAdapter extends HostAdapter {
     @Override public boolean centerPlusAlways() { return XianyuPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return XianyuPages.clickFirst(); }
 
+    /** 0.2.3：闲鱼只点真实控件一次（不派合成触摸、不补点、不翻页）。 */
+    @Override public boolean tapRealCellOnly() { return true; }
+
+    /** 0.2.3：直发那条（找 post_wrapper / indicator_itmes 的具名控件点一次）。 */
+    @Override public boolean directTapCell() { return true; }
+
+    /** 0.2.3：底栏外壳那一圈 chrome 要按拍压掉。 */
+    @Override public boolean shellChromeAlpha() { return true; }
+
+    /** 0.2.3：中间那颗是「卖闲置」，名字保持原样，别改成「＋」。 */
+    @Override public boolean keepsPlusName() { return true; }
+    /** 0.2.3：底栏的内边距不能动（图标位置是抓来的）。 */
+    @Override public boolean keepsBarPadding() { return true; }
+
+    /** 0.2.3：选中态自绘，`isSelected` 常读不到 —— 补点不能因此放弃。 */
+    @Override public boolean selectionSelfDrawn() { return true; }
+
+    /** 0.2.3：中间那颗「卖闲置」是弹出型（弹发布页，不切 tab）。 */
+    @Override public boolean popupSlot(int index) { return index == 2; }
+
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return XianyuPages.hasLiquidTabRules(); }
     @Override public boolean collapsesOnFullPage() { return XianyuPages.collapsesOnFullPage(); }

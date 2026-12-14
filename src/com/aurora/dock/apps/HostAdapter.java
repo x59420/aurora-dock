@@ -69,6 +69,72 @@ public abstract class HostAdapter {
     /** 点格子优先 performClick（不做假触摸）。 */
     public boolean clickFirst() { return false; }
 
+    /**
+     * 点格子「只点真实控件一次」（0.2.3）。
+     *
+     * 闲鱼 / 番茄：按 LiquidTab 的做法 —— 找真实控件 performClick 一次就结束，
+     * 不派合成触摸、不补点、更不 setCurrentItem 翻页。以前是「触摸 + 240ms 后读不到页
+     * 就强制翻页」，原生那一下其实已经响应了（动画还没走完），于是用户看到「点一下动两次」。
+     */
+    public boolean tapRealCellOnly() { return false; }
+
+    /**
+     * 铺底判据放宽（0.2.3，番茄）。
+     *
+     * 它的内容容器高度普遍是「屏高 − 底栏 − 顶部标签行」，跟「短了正好一个底栏」永远差一截，
+     * 卡死这条判据就一次都铺不上；书架页是 Compose 瀑布流，顶部锚点会跟入场动画一起位移，
+     * 被「挤走」误判还原之后那一页就永远铺不到底栏后面。
+     */
+    public boolean looseGrow() { return false; }
+
+    /** 自绘图标保留原色，不按强调色再染一遍（贴吧那套实心态本身就是品牌紫）。 */
+    public boolean keepsIconFill() { return false; }
+
+    /** 这一格是不是「弹出型」的中间键（点了弹面板，不切 tab、选中态也不变）。 */
+    public boolean popupSlot(int index) { return policy().popupSlot(index); }
+
+    /** 二级页判据要不要「多验一轮」才认定（YouTube：返回键会一闪而过）。 */
+    public boolean slowPushConfirm() { return false; }
+
+    /** 「内容区整页换掉」就算压了新页、要收起 Dock（内容型宿主）。 */
+    public boolean contentSwapCollapses() { return false; }
+
+    /** 选中态是自绘的，`isSelected` 经常读不出来（闲鱼 / 番茄）—— 补点判据不能因读不到就放弃。 */
+    public boolean selectionSelfDrawn() { return false; }
+
+    /** 强调色直接用品牌色，不去读原生那一格（贴吧：原生是蓝，用户要的是紫）。 */
+    public boolean brandAccentFirst() { return false; }
+
+    /** 左侧抽屉（左上角菜单）打开时要收起 Dock。 */
+    public boolean leftSheetHides() { return false; }
+
+    /** 这家有一整屏竖版视频页（番茄「短剧」）：那一页不许下沉 / 不许让位。 */
+    public boolean hasDramaPage() { return false; }
+
+    /** 装上时自动落到第几格（<0 = 不抢）。 */
+    public int autoLandIndex() { return -1; }
+
+    /** 点格子直接对着宿主的真实控件发一次（找具名 View performClick），不走坐标触摸。 */
+    public boolean directTapCell() { return false; }
+
+    /** 每 4 拍压一次「底栏外壳」的 chrome（外壳是宿主自己画的那一圈底色）。 */
+    public boolean shellChromeAlpha() { return false; }
+
+    /** 中间那一格有自己的名字（「卖闲置」），画实色块时不要把文字改成「＋」。 */
+    public boolean keepsPlusName() { return false; }
+
+    /** 这一家的「底栏带」走它自己的那条流程（不走通用 takeOverBand）。 */
+    public boolean separateBandPath() { return false; }
+
+    /** 原生底栏的下内边距不许动（图标位置是从宿主抓的，动了整排图标会往上跳）。 */
+    public boolean keepsBarPadding() { return false; }
+
+    /** 布局一动就整页重排的宿主（RN / Yoga 渲染）：不走「回收占位」和「扫底栏带」这两条路。 */
+    public boolean layoutSensitive() { return false; }
+
+    /** 这一家要装它自己的 hook（例如贴吧的「发布键搬到右上角」）。 */
+    public boolean ownHooks() { return false; }
+
     /** 品牌色兜底（宿主自己的底栏取不到强调色时用）。 */
     public int accent() { return 0; }
 
