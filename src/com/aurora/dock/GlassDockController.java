@@ -3565,7 +3565,7 @@ public final class GlassDockController {
             return;
         }
         int cur = selectedIndexOf(h.bar, h.tabs);
-        int want = Hosts.autoLandIndex(pkgLand);
+        int want = -1;
         for (int i = 0; i < h.tabs.size(); i++) {
             String tx = cleanLabel(textOf(h.tabs.get(i)));
             if (tx != null && tx.contains("书架")) {
@@ -3573,6 +3573,9 @@ public final class GlassDockController {
                 break;
             }
         }
+        // 文字读不到时按五格布局兜底（书城 / 短剧 / 赚钱 / 书架 / 我的 → 第 4 格）。
+        // 这个下标也由各家自己声明的 autoLandIndex 给，平台层不写死。
+        if (want < 0 && h.tabs.size() >= 5) want = Hosts.autoLandIndex(pkgLand);
         h.fanqieLanded = true;
         if (want < 0 || want >= h.tabs.size()) return;
         // 只有「还在书城」才切：别把用户自己选的页抢回来。

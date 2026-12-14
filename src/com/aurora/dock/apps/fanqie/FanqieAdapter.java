@@ -42,8 +42,11 @@ public final class FanqieAdapter extends HostAdapter {
     /** 0.2.3：它有一整屏竖版视频（短剧）页，那一页不许下沉 / 让位。 */
     @Override public boolean hasDramaPage() { return true; }
 
-    /** 0.2.3：装上时按一次「书架」那一格（第二个），用户自己停在别的页就不抢。 */
-    @Override public int autoLandIndex() { return 1; }
+    /**
+     * 0.2.3：文字读不到时的兜底落位 —— 五格布局是「书城 / 短剧 / 赚钱 / 书架 / 我的」，
+     * 「书架」是第 4 格（下标 3）。能读到文字时仍按文字找，读不到才用这个数。
+     */
+    @Override public int autoLandIndex() { return 3; }
 
     /** 0.2.3：内容容器是「屏高 − 底栏 − 顶部行」，判据不放宽就一次都铺不上。 */
     @Override public boolean looseGrow() { return true; }
