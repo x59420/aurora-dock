@@ -6,7 +6,7 @@
 在上面画一条玻璃，点格子转发回宿主自己的导航项 —— 页面切换始终由宿主完成。
 
 - 包名：`com.aurora.dock`
-- 当前版本：**0.2.5**（versionCode 205）
+- 当前版本：**0.2.6**（versionCode 206）
 - 发行包：[Releases](https://github.com/x59420/aurora-dock/releases)
 - 逐版变更：[STATUS.md](STATUS.md)（每一版改了什么、查到的根因是什么，都记在里面）
 

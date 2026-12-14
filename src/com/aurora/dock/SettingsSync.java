@@ -144,8 +144,7 @@ public final class SettingsSync {
         }
         if (!changed) return;
         Glass.log("设置:收到设置界面的改动，立刻应用");
-        if (Hosts.isWechat(context.getPackageName())) com.aurora.dock.apps.wechat.WxDockController.applySettingsToAll();
-        if (Hosts.isQq(context.getPackageName())) com.aurora.dock.apps.qq.QqDockController.applySettings();
+        Hosts.applySettings(context.getPackageName());
         GlassDockController.applySettings();
     }
 

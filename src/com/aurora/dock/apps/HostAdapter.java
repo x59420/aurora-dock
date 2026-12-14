@@ -126,8 +126,6 @@ public abstract class HostAdapter {
     /** 布局一动就整页重排的宿主（RN / Yoga 渲染）：不走「回收占位」和「扫底栏带」这两条路。 */
     public boolean layoutSensitive() { return false; }
 
-    /** 这一家要装它自己的 hook（例如贴吧的「发布键搬到右上角」）。 */
-    public boolean ownHooks() { return false; }
 
     /** 这一家的页面逻辑由 LiquidTab 移植层控制器驱动（抖音）：需要把胶囊高度喂给它。 */
     public boolean liquidTabPort() { return false; }
@@ -315,6 +313,12 @@ public abstract class HostAdapter {
 
     /** 大促页（拼多多「错过等一年」：painter 不画内容）。 */
     public boolean onPromoPage(com.aurora.dock.GlassDockController.Holder h) { return false; }
+
+    /** 挂自家专属 hook（贴吧发布键实验开关）。平台层在入口与 Application 建好后各调一次。 */
+    public void installOwnHooks(ClassLoader cl) {}
+
+    /** 设置变更后刷新自家控制器（微信 / QQ 的专用控制器）。 */
+    public void applySettings() {}
 
     /** 内建原生图标资源·线框（R.drawable 数组，null = 这家没有内建资源）。表在各家 Assets。 */
     public int[] nativeIconLine() { return null; }

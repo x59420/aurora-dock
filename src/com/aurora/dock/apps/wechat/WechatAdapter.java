@@ -27,6 +27,7 @@ public final class WechatAdapter extends HostAdapter {
     @Override public int accent() { return WechatAssets.accent(); }
     @Override public boolean selfDrawn() { return WechatAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return WechatAssets.nativeFirst(); }
+    @Override public void applySettings() { WxDockController.applySettingsToAll(); }
     @Override public int[] nativeIconLine() { return WechatAssets.nativeIconLine(); }
     @Override public int[] nativeIconFill() { return WechatAssets.nativeIconFill(); }
     @Override public int[] nativeIconSlots(int count) { return WechatAssets.nativeIconSlots(count); }

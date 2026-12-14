@@ -127,12 +127,12 @@ public final class GenericEntry {
         } catch (Throwable ignored) {
         }
 
-        // 贴吧：发布键交给右上角的实验开关。这里先拿宿主真正的 ClassLoader 挂一次，
-        // Application 建好之后 attachToApplication 里还会再补一次（换页面 / 换实例时不丢）。
+        // 各家专属 hook（贴吧发布键交给右上角的实验开关）：这里先拿宿主真正的
+        // ClassLoader 挂一次，Application 建好之后 attachToApplication 里还会再补一次。
         try {
-            if (Hosts.ownHooks(lp.packageName)) TiebaPublish.install(lp.classLoader);
+            Hosts.installOwnHooks(lp.packageName, lp.classLoader);
         } catch (Throwable t) {
-            Glass.warnOnce("tieba-publish-early", "Dock:贴吧发布键开关提前挂载失败 " + t);
+            Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
 
         hookApplicationCreate();
@@ -179,13 +179,11 @@ public final class GenericEntry {
 
     /** 设置同步通道 + 系统生命周期回调，整个进程只挂一次。 */
     private static void attachToApplication(final Application app) {
-        // 贴吧：把发布键交给右上角的实验开关（只这一家、只这一个 key）。
+        // 各家专属 hook 再补一次（换页面 / 换实例时不丢）。
         try {
-            if (Hosts.ownHooks(app.getPackageName())) {
-                TiebaPublish.install(app.getClassLoader());
-            }
+            Hosts.installOwnHooks(app.getPackageName(), app.getClassLoader());
         } catch (Throwable t) {
-            Glass.warnOnce("tieba-publish-entry", "Dock:贴吧发布键开关挂载失败 " + t);
+            Glass.warnOnce("own-hooks-entry", "Dock:专属 hook 挂载失败 " + t);
         }
         try {
             SettingsSync.register(app);

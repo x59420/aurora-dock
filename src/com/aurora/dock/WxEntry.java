@@ -40,7 +40,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lp) {
         if (lp == null) return;
         if (QqEntry.HOST.equals(lp.packageName)) { QqEntry.install(lp); return; }
-        if (!Glass.HOST.equals(lp.packageName)) {
+        if (!Hosts.WX.equals(lp.packageName)) {
             // 微信 / QQ 以外的宿主：走通用识别（几何 + 结构），不再按包名写死逻辑。
             if (Hosts.isHost(lp.packageName)) GenericEntry.install(lp);
             return;

@@ -18,9 +18,6 @@ import java.util.Set;
  */
 public final class Glass {
 
-    /** 宿主包名。 */
-    static final String HOST = "com.tencent.mm";
-
     /** 模块自己的包名（设置界面在模块进程里跑）。 */
     public static final String PKG = "com.aurora.dock";
 

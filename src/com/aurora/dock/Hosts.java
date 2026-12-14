@@ -58,14 +58,6 @@ public final class Hosts {
         return HostRegistry.of(pkg).pkg().equals(pkg) && pkg != null;
     }
 
-    public static boolean isWechat(String pkg) {
-        return WX.equals(pkg);
-    }
-
-    public static boolean isQq(String pkg) {
-        return QQ.equals(pkg);
-    }
-
     /** 微信 / QQ 有自己的专用控制器；其余走通用识别。 */
     public static boolean isDedicated(String pkg) {
         return p(pkg).dedicated();
@@ -175,8 +167,6 @@ public final class Hosts {
 
     public static boolean layoutSensitive(String pkg) { return p(pkg).layoutSensitive(); }
 
-    public static boolean ownHooks(String pkg) { return p(pkg).ownHooks(); }
-
     public static boolean liquidTabPort(String pkg) { return p(pkg).liquidTabPort(); }
 
     public static int accent(String pkg) { return p(pkg).accent(); }
@@ -269,6 +259,10 @@ public final class Hosts {
     public static void contentInset(String pkg, android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { p(pkg).contentInset(act, h); }
 
     public static boolean onPromoPage(String pkg, com.aurora.dock.GlassDockController.Holder h) { return p(pkg).onPromoPage(h); }
+
+    public static void installOwnHooks(String pkg, ClassLoader cl) { p(pkg).installOwnHooks(cl); }
+
+    public static void applySettings(String pkg) { p(pkg).applySettings(); }
 
     public static int[] nativeIconLine(String pkg) { return p(pkg).nativeIconLine(); }
 

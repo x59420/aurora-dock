@@ -27,6 +27,7 @@ public final class QqAdapter extends HostAdapter {
     @Override public int accent() { return QqAssets.accent(); }
     @Override public boolean selfDrawn() { return QqAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return QqAssets.nativeFirst(); }
+    @Override public void applySettings() { QqDockController.applySettings(); }
     @Override public int[] nativeIconLine() { return QqAssets.nativeIconLine(); }
     @Override public int[] nativeIconFill() { return QqAssets.nativeIconFill(); }
     @Override public int[] nativeIconSlots(int count) { return QqAssets.nativeIconSlots(count); }
