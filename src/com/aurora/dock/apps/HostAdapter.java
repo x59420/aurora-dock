@@ -4,11 +4,11 @@ package com.aurora.dock.apps;
  * 单个宿主的「差异表」（0.2.0）。
  *
  * 这一版把「如果是某家 App 就…」从共用代码里彻底搬出来了：
- * 每一家一个包（hosts/&lt;app&gt;），自己那份 {@link HostAdapter} 只写自己的差异，
+ * 每一家一个包（apps/&lt;app&gt;），自己那份 {@link HostAdapter} 只写自己的差异，
  * 通用值的默认实现就是「一个普通宿主」。
  *
- * 加一家 = 在 hosts/ 下建一个包 + 一个 Profile + {@link Profiles} 里登记一行，
- * 不用碰任何别家的文件，也不会因为改一家把另一家改坏。
+ * 加一家 = 在 apps/ 下建一个包（Assets / Pages / Sweep / Adapter）+ {@link HostRegistry}
+ * 里登记一行，不用碰任何别家的文件，也不会因为改一家把另一家改坏。
  */
 public abstract class HostAdapter {
 
@@ -149,6 +149,53 @@ public abstract class HostAdapter {
 
     /** 走 LiquidTab 移植层的专用页面规则。 */
     public boolean hasLiquidTabRules() { return false; }
+
+    /**
+     * 这一家的页面规则（0.2.1）。
+     *
+     * 0.2.0 的 {@code HostChrome} 是按**日志短名**分派的，于是「联通」的短名是 LT、
+     * switch 里写的是 UNICOM（永远进不去），快手 KS 根本没写（掉到 default）——
+     * 这就是「重构完但没收尾」的那一处。现在改成每家自己实现这个方法，
+     * 平台层只问一句，不再认识任何一家的短名 / 类名。
+     */
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        if (hasLiquidTabRules()) com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+    }
+
+    /**
+     * 这一家**只许动底栏自己那一支**（抖音）。
+     *
+     * 用户的原始要求是「抖音只替换 dock，别的逻辑全部交官方」：它的列表 / 播放器 /
+     * 浮层和底栏那一带是同一批节点，我们任何一次底色清扫都可能把画面扒掉。
+     * 打开这一条之后，所有清扫入口（{@code maskBgOnly} / {@code maskOnce}）
+     * 只要目标不在底栏子树里就直接返回 —— 页面一个节点都不碰。
+     */
+    public boolean onlyOwnBar() { return false; }
+
+    /** 绘制前那一刀（SelfMask.enforceFrame）要不要上。微信 / YouTube 已经是「很完美」的两家，不往上加。 */
+    public boolean frameEnforce() { return true; }
+
+    /** 跳过「底栏父链三层逐层清背景」这条结构化压制（0.1.73 新增，自绘底栏的宿主会被它刷回来）。 */
+    public boolean skipStructuralChrome() { return false; }
+
+    /** 中间那颗「＋」画成方形底座（小红书）。 */
+    public boolean plusSquareGlyph() { return false; }
+
+    /** 底栏只有 4 格、里面没有＋（贴吧：发布键浮在底栏外面）。 */
+    public boolean fourTabsWithoutPlus() { return false; }
+
+    /** 每 12 秒把「底栏这一带」的层清单打进日志（底色定位用）。 */
+    public boolean dumpsBand() { return false; }
+
+    /**
+     * 把 content 的「系统导航栏下内边距」归零（0.2.1）。
+     *
+     * 只给**窗口比屏幕短一截**的那家用：阿里云盘的底栏底边在 2687，屏底 2772，
+     * 中间那 85px 是它自己按导航栏 inset 留出来的占位 —— 那一带没有任何页面像素，
+     * 摘谁都不画，玻璃透过去就是那条死色。归零之后宿主会自己把内容铺下去，
+     * 那一截就变成真画面（Dock 位置另有「屏底 − 导航栏」的钳制，不会被拽进手势条）。
+     */
+    public boolean zeroNavInset() { return false; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public boolean selfDrawn() { return false; }

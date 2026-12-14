@@ -13,7 +13,7 @@ import java.util.Arrays;
  * 各家里共用的页面小工具（0.2.0）。
  *
  * 只放「跟哪一家无关」的东西：读选中格、读文字、找父链、找 id / 名字。
- * 只属于某一家的逻辑一律在 hosts/&lt;app&gt;/ 里。
+ * 只属于某一家的逻辑一律在 apps/&lt;app&gt;/ 里。
  */
 public final class ChromeKit {
 

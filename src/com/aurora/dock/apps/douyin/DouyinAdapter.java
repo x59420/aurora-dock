@@ -60,4 +60,20 @@ public final class DouyinAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return DouyinSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return DouyinSweep.legacyLayout(); }
     @Override public boolean needsVirtual() { return DouyinSweep.needsVirtual(); }
+
+    // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
+    @Override
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        io.github.offlineglass.hook.adapters.douyin.DouyinBridge.apply(act, bar, origBarH);
+    }
+
+    /**
+     * 用户从 0.1.52 起反复强调的一条：「抖音只替换 dock，别的逻辑全部交官方」。
+     *
+     * 它的内容层（播放器 / 列表 / 浮层）和底栏那一带共用一批节点，我们任何一次
+     * 「底栏那一条」的清扫都可能把画面扒掉（日志里那条「底栏底色摘掉 View 1280x360」
+     * 就在视频区）。打开这条之后，清扫入口只允许碰底栏子树，页面一个节点都不碰。
+     */
+    @Override
+    public boolean onlyOwnBar() { return true; }
 }

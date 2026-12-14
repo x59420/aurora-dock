@@ -101,6 +101,17 @@ public final class GenericChrome {
         }
         // 0.1.76：小红书 / 贴吧已退出这一层，这里只剩三家同构的宿主走窗口链拉伸。
         stretchChain(act, bar, st);
+        // 0.2.1（用户第 2 条：阿里云盘「底色还是没有去除，再找找别的方法」）：
+        //
+        // 它的窗口比屏幕短一截（日志里底栏底 2687 / 屏 2772，差 85px），那一截里
+        // 宿主**一个像素都不画** —— 摘背景摘不到、拉内容也拉不到，试过的招都在这一带失效。
+        // 唯一还没试过的是「让它自己不要留这条占位」：把 content 的导航栏下内边距归零，
+        // 宿主自己的布局就会铺到物理屏底。只对显式开关的那一家生效（{@code zeroNavInset}），
+        // 其它宿主一个字节都不动。
+        try {
+            if (com.aurora.dock.apps.HostRegistry.of(pkg).zeroNavInset()) zeroNavInsets(act, st);
+        } catch (Throwable ignored) {
+        }
     }
 
     /**

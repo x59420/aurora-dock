@@ -60,4 +60,10 @@ public final class TaobaoAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return TaobaoSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return TaobaoSweep.legacyLayout(); }
     @Override public boolean needsVirtual() { return TaobaoSweep.needsVirtual(); }
+
+    // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
+    @Override
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        TaobaoChrome.apply(act, bar);
+    }
 }

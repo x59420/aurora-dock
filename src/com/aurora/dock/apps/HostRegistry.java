@@ -23,7 +23,7 @@ import com.aurora.dock.apps.momo.MomoAdapter;
  * 宿主登记表（0.2.0）：包名 → Adapter。
  *
  * 唯一的一份清单：作用域、设置页、注入放行、日志短名全部从它来。
- * 加一家 = hosts/ 下建一个包 + 一个 Profile + 这里加一行。
+ * 加一家 = apps/ 下建一个包（Assets / Pages / Sweep / Adapter）+ 这里加一行。
  */
 public final class HostRegistry {
 

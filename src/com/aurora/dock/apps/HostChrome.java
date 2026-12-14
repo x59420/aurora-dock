@@ -3,19 +3,16 @@ package com.aurora.dock.apps;
 import android.app.Activity;
 import android.view.ViewGroup;
 
-import com.aurora.dock.apps.fanqie.FanqieChrome;
-import com.aurora.dock.apps.generic.GenericChrome;
-import com.aurora.dock.apps.pdd.PddChrome;
-import com.aurora.dock.apps.taobao.TaobaoChrome;
-import com.aurora.dock.apps.xianyu.XianyuChrome;
-import com.aurora.dock.apps.youtube.YoutubeChrome;
-
-import io.github.offlineglass.hook.adapters.douyin.DouyinBridge;
-
 /**
- * 页面规则的调度（0.2.0）。
+ * 页面规则的调度（0.2.1）。
  *
- * 每一家的页面规则都在自己的包里，这里只按包名分派一行。
+ * 0.2.0 这一层是 `switch (shortName)` —— 拿**日志短名**当分派键，于是：
+ *  - 联通短名是 `LT`，switch 里写的是 `UNICOM`：那一条永远进不去；
+ *  - 快手短名是 `KS`，switch 里根本没写：掉到 default 靠 `hasLiquidTabRules()` 兜；
+ *  - 一句话里出现两套名字（LT 和 UNICOM 都在），改一家很容易改漏。
+ *
+ * 现在这里只剩一句转发：每家自己实现 {@link HostAdapter#applyChrome}，
+ * 平台层不再认识任何一家的短名、类名。
  */
 public final class HostChrome {
 
@@ -23,37 +20,9 @@ public final class HostChrome {
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         if (act == null || bar == null) return;
-        String pkg;
         try {
-            pkg = act.getPackageName();
-        } catch (Throwable t) {
-            return;
-        }
-        try {
-            switch (HostRegistry.of(pkg).shortName()) {
-                case "PDD": PddChrome.apply(act, bar); break;
-                case "XY": XianyuChrome.apply(act, bar, origBarH); break;
-                case "YT": YoutubeChrome.apply(act, bar, origBarH); break;
-                case "TB": TaobaoChrome.apply(act, bar); break;
-                case "FQ": FanqieChrome.apply(act, bar); break;
-                case "DY": DouyinBridge.apply(act, bar, origBarH); break;
-                case "XHS":
-                case "TIEBA":
-                case "ALI":
-                case "LT":
-                case "DX":
-                case "MM":
-                case "JD":
-                case "DW":
-                case "TXF":
-                case "UNICOM":
-                case "MOMO":
-                    GenericChrome.apply(act, bar);
-                    break;
-                default:
-                    if (HostRegistry.of(pkg).hasLiquidTabRules()) GenericChrome.apply(act, bar);
-                    break;
-            }
+            String pkg = act.getPackageName();
+            HostRegistry.of(pkg).applyChrome(act, bar, origBarH);
         } catch (Throwable ignored) {
         }
     }

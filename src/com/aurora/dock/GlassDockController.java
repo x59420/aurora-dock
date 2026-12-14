@@ -445,6 +445,8 @@ public final class GlassDockController {
          * 就得知道玻璃真正的顶边在哪 —— 用这个值算要留多少底部内边距。
          */
         public int glassTopOnScreen;
+        /** 胶囊本身的高度（px）。抖音移植层的「清除线」要的就是它，不是到窗口底的距离。 */
+        public int glassPillPx;
         /** 只做「导航栏透明」、完全不动 systemUiVisibility 的宿主（抖音 / 拼多多）。 */
         public boolean navLight;
         /** 导航栏那条的候选诊断是不是已经打过（每页只打一次，别刷屏）。 */
@@ -1151,8 +1153,7 @@ public final class GlassDockController {
             if (decor == null || decor.getViewTreeObserver() == null) return;
             // 微信 / YouTube 已经是「很完美」的两家，绘制前这一刀不往它们身上加，
             // 免得把它们的还原时机也一起压住。
-            final boolean frameEnforce = !(Hosts.WX.equals(act.getPackageName())
-                    || Hosts.YT.equals(act.getPackageName()));
+            final boolean frameEnforce = Hosts.frameEnforce(act.getPackageName());
             android.view.ViewTreeObserver.OnPreDrawListener l =
                     new android.view.ViewTreeObserver.OnPreDrawListener() {
                         @Override
@@ -2727,7 +2728,7 @@ public final class GlassDockController {
         // 每 12 秒把带内的关键 View 打一遍（类名 / 尺寸 / 位置 / paddingBottom / clipToPadding
         // / 有没有背景 / alpha / 子数），下次日志一到就能定死是哪一种。
         if (isVisible(h) && h.tick % 120 == 0
-                && (Hosts.zeroBarHeight(pkgOfView(h.bar)) || Hosts.TXF.equals(pkgOfView(h.bar)))) {
+                && (Hosts.zeroBarHeight(pkgOfView(h.bar)) || Hosts.dumpsBand(pkgOfView(h.bar)))) {
             // 0.1.142：把腾讯先锋也纳入「每 12 秒把底栏这一带的层打一遍」，
             // 底色到底由哪一层画，日志直接给出类名/尺寸/背景/alpha。
             dumpBand(h);
@@ -2764,7 +2765,7 @@ public final class GlassDockController {
             if (Hosts.DOUYIN.equals(pkgOfView(h.bar))) {
                 try {
                     io.github.offlineglass.hook.adapters.douyin.DouyinBridge
-                            .setGlassTop(act, h.glassTopOnScreen);
+                            .setGlassHeight(act, h.glassPillPx);
                 } catch (Throwable ignored) {
                 }
             }
@@ -5972,7 +5973,8 @@ public final class GlassDockController {
             // 0.1.152（用户：单独加的不要了 + 上一轮比对结论）：腾讯先锋不走这条。
             // 它是 0.1.73 新增的「底栏父链三层逐层清背景」，0.1.55 没有它；
             // 这家是自绘底栏，被这么清会触发它重画回来 —— 就是那条色带。
-            if (!Hosts.minimalSweep(pkgOfView(bar)) && !Hosts.TXF.equals(pkgOfView(bar))) {
+            if (!Hosts.minimalSweep(pkgOfView(bar))
+                    && !Hosts.skipStructuralChrome(pkgOfView(bar))) {
                 suppressChromeStructural(h);
             }
 
@@ -10277,6 +10279,9 @@ public static void takeOverBand55(Activity act, Holder h) {
      */
     private static void maskBgOnly(View v, Holder h, String why, boolean allowContentWidget) {
         if (v == null) return;
+        // 0.2.1：这一家只许动底栏自己那一支（抖音）—— 页面树的节点一个都不碰。
+        // 放在最前面，是因为调用点有十来处，逐处加必漏。
+        if (ownBarOnly(h) && !inOwnBar(v, h)) return;
         // 最后一道闸：不管从哪条清扫路径进来的，内容控件（进度条 / 播放器 / 列表 /
         // 加载页脚 / 下拉刷新 …）都不许摘底色。放在这里是因为调用点有好几处，
         // 逐处加容易漏 —— 日志里快手进度条、淘宝页脚被误伤就是这么漏出去的。
@@ -10385,8 +10390,42 @@ public static void takeOverBand55(Activity act, Holder h) {
                 || cn.contains("placeholder") || indicator;
     }
 
+    /**
+     * 这一家的页面树是不是「一个节点都不许碰」（0.2.1）。
+     *
+     * 抖音：用户从 0.1.52 起的要求就是「只替换 dock，其余全交官方」。
+     * 它的播放器 / 列表 / 浮层和底栏那一带共用节点，我们任何一次清扫都有概率把画面扒掉。
+     */
+    private static boolean ownBarOnly(Holder h) {
+        if (h == null || h.bar == null) return false;
+        try {
+            return Hosts.onlyOwnBar(pkgOfView(h.bar));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 目标是不是底栏自己那一支（底栏本身，或者底栏里面的格子）。 */
+    private static boolean inOwnBar(View v, Holder h) {
+        if (v == null) return false;
+        if (h == null || h.bar == null) return false;
+        if (v == h.bar) return true;
+        try {
+            ViewParent p = v.getParent();
+            int guard = 0;
+            while (p instanceof View && guard++ < 12) {
+                if (p == h.bar) return true;
+                p = ((View) p).getParent();
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private static void maskOnce(View v, Holder h, String why) {
         if (v == null) return;
+        // 0.2.1：这一家只许动底栏自己那一支（抖音）。
+        if (ownBarOnly(h) && !inOwnBar(v, h)) return;
         if (looksLikeContentWidget(v)) return;
         if (hasVideoSurface(v, 2)) return;
         boolean fresh = !SelfMask.masked(v);
@@ -11382,6 +11421,9 @@ public static void takeOverBand55(Activity act, Holder h) {
             Rect tabsRect = new Rect(left, top, left + tabsWidth, top + pill);
             // 0.1.73：记下玻璃条顶边的屏幕坐标（淘宝购物车用它算结算栏要留多高）。
             h.glassTopOnScreen = tabsRect.top + overlayLoc[1];
+            // 0.2.1：胶囊本身的高度也记下来 —— 抖音移植层要的就是这个数
+            // （上游 `glassHostHeightPx` = config.barHeight * density，也就是玻璃宿主的高度）。
+            h.glassPillPx = pill;
             Rect plusRect = new Rect();
             // 抖音 / 快手：＋ 紧挨着一排右边，自己是一颗独立的悬浮按钮。
             // 尺寸取「一格宽 × 一格宽」，在胶囊高度里垂直居中 —— 直接用胶囊高度会变成
@@ -11633,7 +11675,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     // 抖音 / 快手：底栏只报 4 格（发布键浮在底栏外），一排 4 格再补一颗。
                     // 贴吧不行 —— 它报 4 格说明宿主自己已经把发布键搬走了（搬到右上角），
                     // 这时候再补一颗就是凭空多出来一个＋。
-                    : (count == 4 && !Hosts.TIEBA.equals(pkg)));
+                    : (count == 4 && !Hosts.fourTabsWithoutPlus(pkg)));
             if (hostSplits || (fanHost && Hosts.splitPlus(pkg))) {
                 // 发布键不在 tab 列表里的那种，也得让 maskCenterAction 去找原生那颗按钮。
                 h.centerPlusSlot = true;
@@ -11857,7 +11899,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 快手没提，保持加号。
             iso.setPlusCamera(false);
             // 小红书：中间那颗固定「圆角方块 + ＋」，不跟抓到的图标走（0.1.54）。
-            iso.setPlusSquare(Hosts.XHS.equals(pkg));
+            iso.setPlusSquare(Hosts.plusSquareGlyph(pkg));
             if (split) {
                 iso.setPlus(plusColor, -1);
             } else if (fanHost && mid >= 0) {
@@ -12638,6 +12680,14 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 玻璃反而发黑、还一直抖。用户要的就是「视频区别采背景，玻璃样式就行」。
             // 这里直接清掉背景，只留玻璃本身（深浅色仍然按画面动态判断）。
             if (h.videoPage) {
+                iso.clearBackdrop();
+                h.lastBackdropEmpty = true;
+                return;
+            }
+            // 0.2.1（用户第 3 条：抖音黑屏）：宿主有视频层、可视频那一帧根本抓不到
+            // （日志里「抓视频画面失败 code=1」），这时候剩下来的整屏图是一块发暗的死色，
+            // 画进玻璃就是一块黑。与其拿它当背景，不如只留玻璃材质本身。
+            if (Hosts.skipsBackdropInVideo(pkgOfView(h.bar)) && backdrop.videoOnlyWithoutFrame()) {
                 iso.clearBackdrop();
                 h.lastBackdropEmpty = true;
                 return;

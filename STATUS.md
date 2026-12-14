@@ -1,7 +1,63 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.0（versionCode 200）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.1（versionCode 201）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.1（2026-12-14）重构收尾 + 五家底色 + 抖音对齐原版
+
+用户 3 条：①按上一版（0.2.0）的代码分类查未完成项并继续；②番茄 / 腾讯先锋 / 联通 /
+电信 / 阿里云盘底色；③抖音黑屏，且要和 LiquidTab 一模一样。
+
+### ① 0.2.0「按 App 分目录」没收尾的地方（已补）
+
+1. **页面规则是按「日志短名」分派的**，两处直接错：
+   联通短名是 `LT`、switch 里写的是 `UNICOM`（那条永远进不去）；
+   快手 `KS` 根本没写进 switch（掉到 default）。现在改成每家自己实现
+   `HostAdapter#applyChrome`，平台层只问一句，不再认识任何一家的短名 / 类名。
+   同时给 9 家（小红书 / 贴吧 / 阿里云盘 / 联通 / 电信 / 陌陌 / 京东 / 得物 / 腾讯先锋）
+   显式接上通用页面规则 —— 它们的 `hasLiquidTabRules` 是 false，走默认实现会漏掉（会回归）。
+2. **平台层还留着 38 处 `Hosts.XX.equals(pkg)`**（「平台层去掉所有按包名分支」没做完）。
+   这一版把 6 处纯开关型的收成能力位：`frameEnforce` / `skipStructuralChrome` /
+   `plusSquareGlyph` / `fourTabsWithoutPlus` / `dumpsBand`。**还剩 32 处**（闲鱼 14、
+   番茄 10、YouTube 7、小红书 2、贴吧 2、淘宝 1、腾讯先锋 1、抖音 1），
+   全是点击派发 / 翻页兜底 / 页面判据这类有状态的逻辑，需要逐条设计能力位，下一轮继续。
+3. 注释里还写着 `hosts/<app>/<App>Profile.java`（旧路径旧类名），全改成 `apps/<app>/<App>Adapter.java`。
+
+### ② 五家底色
+
+这五家从 0.1.73 起就被一刀切成「页面零改动（noContentPull=true）」，只能靠摘背景去底色；
+可它们的底栏是自绘 / Compose / 整屏 ConstraintLayout 画的，**没有背景可摘** —— 所以
+从 0.1.30 报到现在的「底色一直没去掉」一直在原地打转。
+
+现在改成和已经修好的小红书 / 闲鱼 / 贴吧 / 淘宝同一条路：**给内容让位**，
+玻璃背后有真像素。
+
+- 番茄 / 腾讯先锋 / 阿里云盘 / 联通 / 电信：`noContentPull` 改 false（只动这五家）。
+- 阿里云盘另加一条：它的窗口比屏幕短 85px（底栏底 2687 / 屏 2772），那一截里宿主
+  **一个像素都不画**，摘谁都没用。现在把 content 的「导航栏下内边距」归零
+  （`HostAdapter#zeroNavInset`，只有它开），宿主自己把内容铺到屏底。
+  这条以前在 `GenericChrome` 里写好了但没接上 —— 也是 0.2.0 留下的半截活。
+
+### ③ 抖音
+
+1. **黑屏的闸**：用户从 0.1.52 起就要求「抖音只替换 dock，别的全交官方」，但我们的
+   清扫一直在动它的页面树（日志里「底栏底色摘掉 MultiSegmentMaskView」「压掉
+   FlareUIHostView」「底栏伴生层压掉 FpsControlFrameLayout」都在视频区那一带）。
+   新增 `HostAdapter#onlyOwnBar`（只有抖音开），闸放在两个清扫总入口
+   （`maskBgOnly` / `maskOnce`）：目标不在底栏子树里就直接返回，页面一个节点都不碰。
+2. **清除线口径对回上游**：上游传的是 `glassHostHeightPx` = **胶囊自己的高度**；
+   我们 0.1.77 折算成「窗口底 − 玻璃上沿」，那个数里含着底部留白 + 系统导航栏
+   （日志里 299px，胶囊实际 208px），控件被多抬了近 100px。
+   现在 `DouyinBridge` 直接收胶囊高度，和上游一个语义。
+3. 抓不到视频帧（日志「抓视频画面失败 code=1」）时不再把那张发暗的整屏图喂给玻璃 ——
+   一有视频层但没有可用帧，就只用玻璃材质（`Backdrop#videoOnlyWithoutFrame`）。
+
+### 核对
+
+本地 Gradle 9.7.1 + JDK17 + SDK 37 从零 `assembleRelease` 通过（1m44s）；
+aapt2 验 `com.aurora.dock / 201 / 0.2.1`；apksigner 验签名 34d880…E37D（同一把，可覆盖）；
+包内 `META-INF/xposed/module.prop` = 0.2.1/201、`scope.list` 18 家齐。
+没有真机，让位 / 归零的实际观感要装机看。
 
 ## 0.2.0（2026-12-13）代码按 App 分目录 + 回归修复
 

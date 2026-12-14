@@ -467,6 +467,18 @@ public final class Backdrop {
         return false;
     }
 
+    /**
+     * 有没有「视频层，但一帧都没抓到」（0.2.1）。
+     *
+     * 抖音这类宿主：窗口直采 / PixelCopy 拿到的是一张发暗的整屏图，视频本身抓不到
+     * （日志里那句「抓视频画面失败 code=1」）。这种帧画到玻璃里就是一块黑 ——
+     * 用户报的「抖音黑屏」有一半是它。检测到这条就干脆不用这张图，玻璃只留材质。
+     */
+    public boolean videoOnlyWithoutFrame() {
+        if (layers.isEmpty()) return false;
+        return !hasFrameLayer();
+    }
+
     private boolean hasFrameLayer() {
         for (Layer l : layers) {
             if (l.usable && l.valid && l.frame != null && !l.frame.isRecycled()) return true;

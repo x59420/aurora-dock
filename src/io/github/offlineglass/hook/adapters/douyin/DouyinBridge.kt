@@ -23,9 +23,11 @@ import kotlin.math.roundToInt
  * 现在照 LiquidTab `GlassHostLayout#onPreDraw` + `DouyinNavigationState#onHostPreDraw`：
  *   1. **每帧驱动** —— 挂在宿主窗口的 `OnPreDrawListener` 上，控制器自己按 32ms 节流；
  *      以前是 `LiquidTabPort.maintain` 里 400ms 一次，抖音每帧的动画写入根本追不上。
- *   2. **玻璃上沿** —— 控制器算的是 `clearanceTop = root.height - barHeightPx`，
- *      上游传的是玻璃宿主高度；我们以前传原生底栏高度（比玻璃矮 20~30px），
- *      控件和铺底就都差那一截。现在按「窗口底 − 玻璃上沿」折算。
+ *   2. **清除线** —— 控制器算的是 `clearanceTop = root.height - barHeightPx`，
+ *      上游传的是 `glassHostHeightPx` = **玻璃宿主（胶囊）本身的高度**。
+ *      0.1.77 我们折算成「窗口底 − 玻璃上沿」，那个数里含着底部留白 + 系统导航栏，
+ *      比胶囊高出一大截（日志里 299px 对 208px），控件就被多抬了近百像素。
+ *      0.2.1 改回和上游一模一样的语义：直接传胶囊高度。
  *
  * 每一步都打日志：链路有没有跑、算出来的清除线是多少、抛没抛异常，日志里直接能看。
  */
@@ -40,7 +42,8 @@ object DouyinBridge {
     private class State {
         var ctrl: DouyinPageController? = null
         var bar: WeakReference<View>? = null
-        var glassTopPx: Int = 0
+        /** 胶囊（玻璃宿主）本身的高度，px —— 上游 `glassHostHeightPx` 的等价物。 */
+        var glassHeightPx: Int = 0
         var fallbackBarH: Int = 0
         var lastPumpAt: Long = 0L
         var pumps: Int = 0
@@ -84,15 +87,16 @@ object DouyinBridge {
     }
 
     /**
-     * `GlassDockController` 每轮把玻璃上沿（窗口坐标）写进来。
+     * `GlassDockController` 每轮把胶囊高度写进来（= 上游的 `glassHostHeightPx`）。
      *
-     * 上游传的是 `glassHostHeightPx()`（配置的玻璃高度），本模块的玻璃高度由设置页决定，
-     * 所以这里用「窗口底 − 玻璃上沿」，语义和上游一致：控件要清到这条线以上。
+     * 上游那边这个数是 `config.barHeight * density`，也就是玻璃宿主自己的高度；
+     * 控制器拿它算 `clearanceTop = root.height - barHeightPx`，即「控件要清到这条线以上」。
+     * 我们以前传「窗口底 − 玻璃上沿」，多了底部留白和系统导航栏，抬得过高。
      */
     @JvmStatic
-    fun setGlassTop(act: Activity?, topPx: Int) {
-        if (act == null || topPx <= 0) return
-        state(act).glassTopPx = topPx
+    fun setGlassHeight(act: Activity?, heightPx: Int) {
+        if (act == null || heightPx <= 0) return
+        state(act).glassHeightPx = heightPx
     }
 
     /** 宿主窗口每帧画之前泵一次（等价于上游的 `onHostPreDraw`）。 */
@@ -131,11 +135,11 @@ object DouyinBridge {
             st.lastClearance = clearance
             Glass.logPublic(
                 "Dock:抖音控制器 清除线=" + clearance + "px 屏高=" + root.height +
-                    " 玻璃顶=" + st.glassTopPx + " 底栏高=" + bar.height,
+                    " 胶囊高=" + st.glassHeightPx + " 底栏高=" + bar.height,
             )
         } else if (st.pumps % HEARTBEAT_EVERY == 0) {
             Glass.logPublic(
-                "Dock:抖音控制器 心跳 清除线=" + clearance + "px 玻璃顶=" + st.glassTopPx +
+                "Dock:抖音控制器 心跳 清除线=" + clearance + "px 胶囊高=" + st.glassHeightPx +
                     " 次=" + st.pumps,
             )
         }
@@ -149,19 +153,15 @@ object DouyinBridge {
         }
     }
 
-    /** 控制器要的「底栏占位高度」：优先玻璃上沿，其次原生底栏，最后按 56dp 兜底。 */
+    /**
+     * 控制器要的「底栏占位高度」：和上游同一口径 —— 玻璃宿主（胶囊）自己的高度。
+     *
+     * 兜底顺序：胶囊高度 → 原生底栏高度 → 56dp。
+     * 只有胶囊还没量出来（<=0 或大到不像话）才退回后面两个，读数正常时一律用胶囊高度。
+     */
     private fun clearanceFor(st: State, bar: View, root: ViewGroup): Int {
-        val top = st.glassTopPx
-        if (top > 0) {
-            try {
-                val loc = IntArray(2)
-                root.getLocationInWindow(loc)
-                val clearance = loc[1] + root.height - top
-                // 玻璃上沿在屏幕下半截才算有效读数，否则退回底栏高度。
-                if (clearance in 1..(root.height / 2)) return clearance
-            } catch (ignored: Throwable) {
-            }
-        }
+        val pill = st.glassHeightPx
+        if (pill in 1..(root.height / 2)) return pill
         if (st.fallbackBarH > 0) return st.fallbackBarH
         val density = try {
             bar.resources.displayMetrics.density

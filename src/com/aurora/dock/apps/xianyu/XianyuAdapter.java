@@ -60,4 +60,10 @@ public final class XianyuAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return XianyuSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return XianyuSweep.legacyLayout(); }
     @Override public boolean needsVirtual() { return XianyuSweep.needsVirtual(); }
+
+    // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
+    @Override
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        XianyuChrome.apply(act, bar, origBarH);
+    }
 }

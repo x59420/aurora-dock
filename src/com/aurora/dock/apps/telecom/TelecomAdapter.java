@@ -60,4 +60,12 @@ public final class TelecomAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return TelecomSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return TelecomSweep.legacyLayout(); }
     @Override public boolean needsVirtual() { return TelecomSweep.needsVirtual(); }
+
+    // ---- 页面规则（0.2.1）----
+    // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，
+    // 但它自己的 hasLiquidTabRules 是 false —— 靠默认实现会漏掉，所以这里显式接上。
+    @Override
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+    }
 }

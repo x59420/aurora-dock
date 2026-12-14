@@ -60,4 +60,19 @@ public final class AliyunAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return AliyunSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return AliyunSweep.legacyLayout(); }
     @Override public boolean needsVirtual() { return AliyunSweep.needsVirtual(); }
+
+    /**
+     * 阿里云盘：窗口比屏幕短一截（日志里底栏底 2687 / 屏 2772，差 85px），
+     * 那一条里宿主不画任何像素，摘背景摘不到、让位也铺不到。
+     * 把 content 的导航栏下内边距归零，宿主自己会把内容铺到屏底。
+     */
+    @Override public boolean zeroNavInset() { return true; }
+
+    // ---- 页面规则（0.2.1）----
+    // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，
+    // 但它自己的 hasLiquidTabRules 是 false —— 靠默认实现会漏掉，所以这里显式接上。
+    @Override
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+    }
 }

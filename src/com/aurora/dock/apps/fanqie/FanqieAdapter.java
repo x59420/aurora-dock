@@ -60,4 +60,10 @@ public final class FanqieAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return FanqieSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return FanqieSweep.legacyLayout(); }
     @Override public boolean needsVirtual() { return FanqieSweep.needsVirtual(); }
+
+    // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
+    @Override
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        FanqieChrome.apply(act, bar);
+    }
 }

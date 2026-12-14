@@ -7,10 +7,10 @@ import com.aurora.dock.apps.HostRegistry;
  * 宿主清单的**门面**（0.2.0）。
  *
  * 以前这里是九百行「如果是某家 App 就…」，改一家动不动就把另一家带坏。
- * 现在每家的差异都在自己的包里（{@code hosts/<app>/<App>Profile.java}），
+ * 现在每家的差异都在自己的包里（{@code apps/<app>/<App>Adapter.java}），
  * 这份文件只做三件事：包名常量、清单数组、把问询转给对应的 Profile。
  *
- * 加一家：hosts/ 下建包 + 一个 Profile + {@link Profiles} 登记一行，
+ * 加一家：apps/ 下建包 + 一个 Adapter + {@link HostRegistry} 登记一行，
  * 再补 scope.list 与清单 queries（那是给 LSPosed / 系统的静态声明，没法运行时生成）。
  */
 public final class Hosts {
@@ -192,6 +192,19 @@ public final class Hosts {
     public static String[] videoTabNames(String pkg) { return p(pkg).videoTabNames(); }
 
     public static boolean hasLiquidTabRules(String pkg) { return p(pkg).hasLiquidTabRules(); }
+
+    public static boolean frameEnforce(String pkg) { return p(pkg).frameEnforce(); }
+
+    public static boolean skipStructuralChrome(String pkg) { return p(pkg).skipStructuralChrome(); }
+
+    public static boolean plusSquareGlyph(String pkg) { return p(pkg).plusSquareGlyph(); }
+
+    public static boolean fourTabsWithoutPlus(String pkg) { return p(pkg).fourTabsWithoutPlus(); }
+
+    public static boolean dumpsBand(String pkg) { return p(pkg).dumpsBand(); }
+
+    /** 这一家只许动底栏自己那一支（抖音），页面树的节点一个都不碰。 */
+    public static boolean onlyOwnBar(String pkg) { return p(pkg).onlyOwnBar(); }
 
     public static boolean selfDrawn(String pkg) { return p(pkg).selfDrawn(); }
 

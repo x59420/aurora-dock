@@ -60,4 +60,13 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return YoutubeSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return YoutubeSweep.legacyLayout(); }
     @Override public boolean needsVirtual() { return YoutubeSweep.needsVirtual(); }
+
+    // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
+    @Override
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        YoutubeChrome.apply(act, bar, origBarH);
+    }
+
+    // ---- 0.2.1：平台层里剩下的按包名分支，收回成能力位 ----
+    @Override public boolean frameEnforce() { return false; }
 }
