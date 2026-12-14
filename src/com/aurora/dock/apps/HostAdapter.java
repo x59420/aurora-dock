@@ -135,6 +135,9 @@ public abstract class HostAdapter {
     /** 这一家要装它自己的 hook（例如贴吧的「发布键搬到右上角」）。 */
     public boolean ownHooks() { return false; }
 
+    /** 这一家的页面逻辑由 LiquidTab 移植层控制器驱动（抖音）：需要把胶囊高度喂给它。 */
+    public boolean liquidTabPort() { return false; }
+
     /** 品牌色兜底（宿主自己的底栏取不到强调色时用）。 */
     public int accent() { return 0; }
 

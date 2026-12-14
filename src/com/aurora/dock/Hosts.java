@@ -181,6 +181,8 @@ public final class Hosts {
 
     public static boolean ownHooks(String pkg) { return p(pkg).ownHooks(); }
 
+    public static boolean liquidTabPort(String pkg) { return p(pkg).liquidTabPort(); }
+
     public static int accent(String pkg) { return p(pkg).accent(); }
 
     public static boolean bandHardClear(String pkg) { return p(pkg).bandHardClear(); }

@@ -30,6 +30,9 @@ public final class DouyinAdapter extends HostAdapter {
     @Override public boolean splitPlus() { return DouyinPages.splitPlus(); }
     @Override public boolean inlinePlus() { return DouyinPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return DouyinPages.noCenterPlusSlot(); }
+
+    /** 0.2.3：页面逻辑由移植层控制器驱动，需要把胶囊高度喂给它（控制器的「清除线」）。 */
+    @Override public boolean liquidTabPort() { return true; }
     @Override public boolean centerPlusAlways() { return DouyinPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return DouyinPages.clickFirst(); }
 
