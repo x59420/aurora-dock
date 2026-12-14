@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import com.aurora.dock.Glass
 import java.lang.ref.WeakReference
+import java.util.ArrayDeque
 import java.util.WeakHashMap
 import kotlin.math.roundToInt
 
@@ -79,11 +80,60 @@ object DouyinBridge {
         pump(act, st, true)
         if (bar is ViewGroup) {
             try {
-                suppressNativeBottomChrome(bar)
+                // 0.2.2（用户第 3 条：抖音整屏黑、有声音）：
+                //
+                // 以前这里直接把 `bar`（抖音的 MainBottomTabContainer）交给
+                // `suppressNativeBottomChrome`。那个函数是从上游原样搬的，可上游传给它的
+                // 是**它自己找出来的五格行**（`root_view`：宽 ≥ 90% 根宽、5 个可点子 View），
+                // 上游的祖先链只有两层 chrome。我们传的是外层容器，同一个函数往上走两层，
+                // 到达的就已经是「装整个页面」的那一层了 —— 里面高度 ≥ 底栏 80% 的兄弟
+                // 正好是整块内容区，`alpha = 0f` 一压，整页就黑：声音照放、界面全黑。
+                //
+                // 现在按上游一模一样的判据先把五格行找出来，找不到就**一个 alpha 都不碰**。
+                val row = findNavigationRow(bar)
+                if (row != null) suppressNativeBottomChrome(row)
             } catch (t: Throwable) {
                 logOnce(act, st, "Dock:抖音压 chrome 异常 " + t)
             }
         }
+    }
+
+    /**
+     * 照上游 `DouyinAdapter#findNavigation` 的判据找出真正的那排五格导航。
+     *
+     * 上游认的是 `resourceEntryName == "root_view"` + 5 个可点子 View + 宽 ≥ 90% 根宽；
+     * 抖音换版本偶尔把 id 改掉，所以再加一条纯结构兜底（5 个可点子 View + 宽 ≥ 90% 底栏宽）。
+     * 两条都找不到就返回 null —— 宁可不压 chrome，也绝不往页面那一层动 alpha。
+     */
+    private fun findNavigationRow(bar: ViewGroup): ViewGroup? {
+        val root = bar.rootView as? ViewGroup
+        val rootWidth = root?.width ?: 0
+        var structural: ViewGroup? = null
+        var budget = 60
+        val queue = ArrayDeque<ViewGroup>()
+        queue.add(bar)
+        while (queue.isNotEmpty() && budget-- > 0) {
+            val g = queue.removeFirst()
+            val wide = g.width > 0 && (
+                (rootWidth > 0 && g.width >= rootWidth * 0.9f) || g.width >= bar.width * 0.9f
+                )
+            if (wide && g.childCount == 5 && (0 until 5).all { g.getChildAt(it).isClickable }) {
+                if (entryName(g) == "root_view") return g
+                if (structural == null) structural = g
+            }
+            for (i in 0 until g.childCount) {
+                val c = g.getChildAt(i)
+                if (c is ViewGroup) queue.add(c)
+            }
+        }
+        return structural
+    }
+
+    private fun entryName(v: View): String? = try {
+        val id = v.id
+        if (id == View.NO_ID) null else v.resources.getResourceEntryName(id)
+    } catch (t: Throwable) {
+        null
     }
 
     /**
@@ -186,18 +236,25 @@ object DouyinBridge {
      */
     private fun suppressNativeBottomChrome(navigation: ViewGroup) {
         navigation.background = null
+        val navH = navigation.height.coerceAtLeast(1)
+        // 「页面级」的层一律不碰（0.2.2）：哪怕上层容器结构跟上游不一样、
+        // 祖先链里混进了整块内容区，也不许把它压成透明 —— 那一下就是整屏黑（有声音）。
+        // 底栏的 chrome 最多也就几倍底栏高，超过 4 倍的一定是页面。
+        val pageSized = { v: View -> v.height > navH * 4 }
         val rowShell = navigation.parent as? ViewGroup ?: return
         rowShell.background = null
         for (index in 0 until rowShell.childCount) {
             val child = rowShell.getChildAt(index)
-            if (child !== navigation && child.width >= navigation.width * 0.8f) child.alpha = 0f
+            if (child !== navigation && child.width >= navigation.width * 0.8f &&
+                !pageSized(child)
+            ) child.alpha = 0f
         }
         val chrome = rowShell.parent as? ViewGroup ?: return
         chrome.background = null
         for (index in 0 until chrome.childCount) {
             val child = chrome.getChildAt(index)
             if (child !== rowShell && child.width >= navigation.width * 0.8f &&
-                child.height >= navigation.height * 0.8f
+                child.height >= navigation.height * 0.8f && !pageSized(child)
             ) child.alpha = 0f
         }
         (chrome.parent as? ViewGroup)?.background = null

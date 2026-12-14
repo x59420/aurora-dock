@@ -161,6 +161,9 @@ public final class Hosts {
 
     public static boolean noContentPull(String pkg) { return p(pkg).noContentPull(); }
 
+    /** 内容容器被宿主算死成「屏高 − 底栏高」时，按高度补到屏底（0.2.2）。 */
+    public static boolean bandFill(String pkg) { return p(pkg).bandFill(); }
+
     public static boolean legacyLayout(String pkg) { return p(pkg).legacyLayout(); }
 
     public static boolean collapsesOnFullPage(String pkg) { return p(pkg).collapsesOnFullPage(); }

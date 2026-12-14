@@ -61,6 +61,14 @@ public final class FanqieAdapter extends HostAdapter {
     @Override public boolean legacyLayout() { return FanqieSweep.legacyLayout(); }
     @Override public boolean needsVirtual() { return FanqieSweep.needsVirtual(); }
 
+    /**
+     * 0.2.2（用户第 2 条：底色一直没去掉）：这家的底栏是自绘 / Compose 画的，
+     * 没有背景可摘；内容容器的高度又被宿主写死成「屏高 − 底栏高」——
+     * 底栏那一带根本没有页面像素，玻璃透过去就是那条死色。
+     * 打开这一条之后，平台层会把那个死高度按几何补回屏底（原值记着，换页还原）。
+     */
+    @Override public boolean bandFill() { return true; }
+
     // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {

@@ -1,7 +1,70 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.1（versionCode 201）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.2（versionCode 202）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.2（2026-12-14）抖音黑屏 + 让位自抵消 + 五家底色
+
+用户 3 条：①按上一版的代码分类查未完成项并继续；②番茄 / 腾讯先锋 / 联通 / 电信 /
+阿里云盘底色；③抖音黑屏（有声音、几个界面全黑），要和 LiquidTab 一模一样。
+
+### ① 抖音黑屏 —— 根因在**调用侧**，不在移植的那三份文件
+
+`DouyinPageController` / `DouyinControlMarginGuard` / `DouyinFeedCornerMasks` 三份
+跟 `big-dictator/LiquidTab` 逐字节 `diff` 一致（本轮又核了一遍，没漂）。
+
+问题出在 `DouyinBridge.apply` 把**外层容器**（`MainBottomTabContainer`）交给了
+`suppressNativeBottomChrome`。上游传给这个函数的是它自己 `findNavigation` 找出来的
+**五格行**（`resourceEntryName == "root_view"`、5 个可点子 View、宽 ≥ 90% 根宽），
+它的祖先链只有两层 chrome。我们传外层容器，同一个函数往上走两层就已经到「装整页」的
+那层了 —— 里面宽 ≥ 80% 底栏、高 ≥ 80% 底栏的兄弟正是整块内容区，`alpha = 0f` 一压：
+**声音照放、界面全黑**，跟用户描述完全对上。
+
+- 新增 `findNavigationRow()`：照上游判据先找 `root_view`，找不到用纯结构兜底
+  （5 个可点子 View + 宽 ≥ 90% 底栏宽）；**都找不到就一个 alpha 都不碰**。
+- `suppressNativeBottomChrome` 加一道硬闸：**页面级（高 > 4× 底栏高）的层永远不压 alpha**。
+  上层结构再怎么变，也不会再出现「整页黑」。
+- 清除线口径 0.2.1 已经是胶囊高度（= 上游 `glassHostHeightPx`），本轮未动。
+
+### ② 五家底色 —— 让位被自己每轮还原掉
+
+日志（`aurora-log-1214-1033.txt`，阿里云盘 10:25:49~10:25:52）是决定性证据：
+
+```
+10:25:49 内容铺到底栏下面（负底边距 163px，第 2 层）
+10:25:49 内容让位已生效
+10:25:50 内容铺到底栏下面（负底边距 163px，第 2 层）   ← 又铺一次
+10:25:52 这一页反复重建内容层，暂停铺底 8 秒（避免页面闪）
+```
+
+`takeOverBand` 每轮先 `restoreLayoutPulls(h)` 再让位：**一还原就把刚铺的
+bottomMargin + contentPulled 一起清掉**，于是「铺 → 还原 → 再铺」自激三轮，
+触发 8 秒冷却 —— 底栏那一带又只剩宿主底色。从 0.1.30 报到现在的「改不掉」，
+一半是它。
+
+- 允许让位的宿主（`noContentPull == false`）**不再每轮还原**；只有「只做透明」的宿主才还原。
+- 跨轮保留的前提是「盯住的那几层还在树上」：新增 `pullTargetsAlive()`，
+  宿主换页把内容层换掉时清掉旧边距重新找，不会把边距挂在已离树的 View 上。
+- 五家新增能力位 `HostAdapter#bandFill`（番茄 / 腾讯先锋 / 联通 / 电信 / 阿里云盘）：
+  它们的底栏是自绘 / Compose / 整屏 ConstraintLayout，**没有背景可摘**；内容容器高度
+  又是宿主写死的「屏高 − 底栏高」，铺不上时那一带一个像素都没有。打开这一位之后
+  平台层调 `growContentToBottom(h)` 把这个死高度**按几何补回屏底**
+  （只改 `LayoutParams.height`，原值记进 `growSaved`，换页 / 拆 Dock 原样还原，
+  改完 140ms 校验顶部锚点有没有被挤走）。
+
+### ③ 上一版留下的未完成项（按分类过了一遍）
+
+- 平台层还有 **35 处按宿主的 `Hosts.XX` 分支**（闲鱼 14 / 番茄 10 / YouTube 8 / 贴吧 3），
+  全是点击派发、翻页兜底、页面判据这类**有状态**的逻辑，需要逐条设计能力位 ——
+  这部分本轮没动（改了没有真机验证就是回归风险），下一轮继续。
+- 快手没有 `applyChrome` 是**正确的**：0.1.155 的旧分派表里也没有 KS，它本来就不吃页面规则，
+  不是 0.2.1 说的「漏派」。这条核对结论记在这里，免得下次又被当成 bug 改一遍。
+
+### 核对
+本地 JDK 的系统 `java.security` 悬空（`/etc/java-17-openjdk` 不存在），`gradle` 起不来，
+所以本轮编译与出包走 GitHub Actions（CI 环境 JDK 21 + Gradle 9.7.1）。
+断言：`versionCode 202 / versionName 0.2.2`、签名与前几版同一把、包内含新逻辑。
+没有真机，黑屏 / 底色 / 闪烁的实际观感要装机看。
 
 ## 0.2.1（2026-12-14）重构收尾 + 五家底色 + 抖音对齐原版
 

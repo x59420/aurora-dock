@@ -8171,6 +8171,9 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 0.1.151（用户：单独加的不要了，恢复到 0.1.55）：腾讯先锋直接走 0.1.55 原版流程。
         if (Hosts.TXF.equals(pkgOfView(h.bar))) {
             com.aurora.dock.apps.tencentpioneer.TxfDock.onTick(act, h);
+            // 0.2.2：它同样走不到下面那段通用让位（这里直接 return 了），
+            // 所以「按高度补到屏底」在这一支单独接一次。
+            if (Hosts.bandFill(pkgOfView(h.bar))) growContentToBottom(h);
             if (h.tick % 50 == 0) dumpBandHitChain(h);
             return;
         }
@@ -8187,8 +8190,25 @@ public static void takeOverBand55(Activity act, Holder h) {
         //
         // 现在这里只做一件事：把历史上改过的布局还回去。
         // 底栏透明 + 玻璃叠加交给 SelfMask / applyGeometry / suppressChromeStructural。
+        //
+        // 0.2.2（用户第 2 条：五家底色还是没去掉）：**允许让位的宿主不再每轮还原**。
+        //
+        // 这里的还原和下面那段让位是同一轮里的两个动作，一还原就把刚铺好的
+        // bottomMargin + contentPulled 一起清掉，于是每一轮都是「铺一次 → 还原 → 再铺」，
+        // 自己跟自己打架。日志里就是这么写的（阿里云盘 10:25:49 / 10:25:50 连铺两次，
+        // 10:25:52 就「这一页反复重建内容层，暂停铺底 8 秒」）——铺底被打断之后，
+        // 底栏那一带又只剩宿主自己的底色，用户看到的还是「没去掉」。
+        // 现在只有「不许让位」的宿主才还原（它们本来就只做透明）。
+        String pkTake = pkgOfView(h.bar);
+        boolean keepPull = !Hosts.noContentPull(pkTake);
         try {
-            restoreLayoutPulls(h);
+            if (!keepPull) {
+                restoreLayoutPulls(h);
+            } else {
+                // 宿主换页会把内容层整个换掉：盯着的那几层一旦离树，就把旧边距清掉重找。
+                if (h.contentPulled && !pullTargetsAlive(h)) restoreLayoutPulls(h);
+                if (h.contentPulled) reapplyContentPull(h);
+            }
             if (h.barNegativeMargin) {
                 restoreTopMargin(h);
                 h.barNegativeMargin = false;
@@ -8220,6 +8240,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                 }
                 bleedContent(h);
                 navStripPerPage(act, h);
+                // 0.2.2（用户第 2 条）：番茄 / 联通 / 电信 / 阿里云盘的内容容器高度是宿主
+                // 写死的「屏高 − 底栏高」，让位铺不上时那一带一个像素都没有 —— 摘背景摘不到、
+                // 拉边距也拉不动，只剩这一招：把那个死高度按几何补回屏底（原值记着，换页还原）。
+                // 它自己 600ms 限频、改完 140ms 校验顶部锚点，不会每帧改布局。
+                if (Hosts.bandFill(pk)) growContentToBottom(h);
             }
         } catch (Throwable t) {
             Glass.warnOnce("dock-takeover-pull", "Dock:让位出错 " + t);
@@ -8900,6 +8925,33 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 只碰记下来的那几个 View，而且写回的是铺底之前存下的原值 ——
      * 不重新布局、不遍历整棵树，切 tab 不会顿一下。
      */
+    /**
+     * 铺底盯着的那几层还在树上吗（0.2.2）。
+     *
+     * 宿主换页会把内容层整个换掉 —— 旧的那块 View 已经离树，边距留在它身上一点用都没有，
+     * 新页面那一带就又是底色。以前每轮都「还原 + 重新找」，所以换页自然能跟上；
+     * 现在为了让位不被自己打断、改成跨轮保留，就得在这里补一句「目标还在不在」。
+     */
+    private static boolean pullTargetsAlive(Holder h) {
+        if (h == null) return false;
+        try {
+            boolean any = false;
+            for (View v : h.marginSaved.keySet()) {
+                if (v == null) continue;
+                any = true;
+                if (!v.isAttachedToWindow()) return false;
+            }
+            for (View v : h.padSaved.keySet()) {
+                if (v == null) continue;
+                any = true;
+                if (!v.isAttachedToWindow()) return false;
+            }
+            return any;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static void restoreContentPull(Holder h) {
         if (h == null) return;
         try {

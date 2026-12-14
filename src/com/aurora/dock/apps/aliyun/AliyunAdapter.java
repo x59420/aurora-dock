@@ -62,6 +62,14 @@ public final class AliyunAdapter extends HostAdapter {
     @Override public boolean needsVirtual() { return AliyunSweep.needsVirtual(); }
 
     /**
+     * 0.2.2（用户第 2 条：底色一直没去掉）：这家的底栏是自绘 / Compose 画的，
+     * 没有背景可摘；内容容器的高度又被宿主写死成「屏高 − 底栏高」——
+     * 底栏那一带根本没有页面像素，玻璃透过去就是那条死色。
+     * 打开这一条之后，平台层会把那个死高度按几何补回屏底（原值记着，换页还原）。
+     */
+    @Override public boolean bandFill() { return true; }
+
+    /**
      * 阿里云盘：窗口比屏幕短一截（日志里底栏底 2687 / 屏 2772，差 85px），
      * 那一条里宿主不画任何像素，摘背景摘不到、让位也铺不到。
      * 把 content 的导航栏下内边距归零，宿主自己会把内容铺到屏底。

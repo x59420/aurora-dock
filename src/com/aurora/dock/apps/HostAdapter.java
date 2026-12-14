@@ -188,6 +188,19 @@ public abstract class HostAdapter {
     public boolean dumpsBand() { return false; }
 
     /**
+     * 让位铺不成时，把「比屏底短一截的内容容器」按高度补到屏底（0.2.2）。
+     *
+     * 只给这几家用：番茄 / 腾讯先锋 / 联通 / 电信 / 阿里云盘。它们的底栏是自绘 /
+     * Compose / 整屏 ConstraintLayout，**没有背景可摘**；内容容器的高度又是宿主自己
+     * 算死的「屏高 − 底栏高」，底栏那一带压根没有像素 —— 摘谁都不画，玻璃透过去
+     * 就是那条去不掉的底色。唯一没试过的一招就是把这个死高度补回屏底。
+     *
+     * 实现见 {@code GlassDockController#growContentToBottom}：只改 LayoutParams.height，
+     * 原值记着、换页 / 拆 Dock 时原样还回去，改完 140ms 还会校验顶部锚点有没有被挤走。
+     */
+    public boolean bandFill() { return false; }
+
+    /**
      * 把 content 的「系统导航栏下内边距」归零（0.2.1）。
      *
      * 只给**窗口比屏幕短一截**的那家用：阿里云盘的底栏底边在 2687，屏底 2772，
