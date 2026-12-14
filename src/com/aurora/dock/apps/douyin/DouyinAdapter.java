@@ -84,4 +84,32 @@ public final class DouyinAdapter extends HostAdapter {
      */
     @Override
     public boolean onlyOwnBar() { return true; }
+
+    // ---- 0.2.7：对齐 LiquidTab 原版的帧级机制（实现都在 DouyinBridge / DouyinSampler）----
+
+    /** 显隐只看原生行在不在，每泵复核（原版 preDraw 决策），不再 200ms 轮询+两轮确认。 */
+    @Override public boolean frameVisibility() { return true; }
+
+    @Override
+    public Boolean frameRowReady(android.app.Activity act) {
+        return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.rowReady(act);
+    }
+
+    /** 显隐走原版场景动画参数（缩到 1/3 宽、0.72 高、下沉、300ms），翻视频时收成紧凑态。 */
+    @Override public boolean collapseAnimation() { return true; }
+
+    @Override
+    public boolean scrollFlipping(android.app.Activity act) {
+        return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.flipping(act);
+    }
+
+    /** 视频帧走 SurfaceControl 层捕获通道（PixelCopy 在抖音播放器缓冲上拿不到帧）。 */
+    @Override
+    public com.aurora.dock.VideoSampler videoSampler() { return DouyinSampler.INSTANCE; }
+
+    /** 商城页只停视频采样（原版 blocksBackdropSampling=shopPageActive），普通捕获照常。 */
+    @Override
+    public boolean videoSamplingBlocked(android.app.Activity act) {
+        return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.shopActive(act);
+    }
 }

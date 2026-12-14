@@ -43,6 +43,14 @@ object DouyinBridge {
     private class State {
         var ctrl: DouyinPageController? = null
         var bar: WeakReference<View>? = null
+        /** 0.2.7：帧级状态（照 LiquidTab：显隐只看原生行在不在，商城只停视频采样）。 */
+        var row: WeakReference<ViewGroup>? = null
+        var rowReady: Boolean? = null
+        var shopActive: Boolean = false
+        var shopView: WeakReference<View>? = null
+        var pager: WeakReference<View>? = null
+        var lastPagerScroll: Int = Int.MIN_VALUE
+        var lastFlipAt: Long = 0L
         /** 胶囊（玻璃宿主）本身的高度，px —— 上游 `glassHostHeightPx` 的等价物。 */
         var glassHeightPx: Int = 0
         var fallbackBarH: Int = 0
@@ -200,6 +208,150 @@ object DouyinBridge {
             ctrl.update(bar, clearance)
         } catch (t: Throwable) {
             logOnce(act, st, "Dock:抖音控制器异常 " + t)
+        }
+        // 0.2.7：帧级状态与 chrome 复压（照 LiquidTab 的 preDraw 节奏）。
+        // 原版每 preDraw 复压一次底栏 chrome、显隐只看原生行挂载/尺寸/祖先可见性；
+        // 以前我们只在 apply() 时压一次、显隐走 200ms 轮询+两轮确认，进出直播间慢半拍。
+        try {
+            updateFrameState(act, st, bar, root)
+        } catch (t: Throwable) {
+            logOnce(act, st, "Dock:抖音帧状态异常 " + t)
+        }
+    }
+
+    /**
+     * 原生五格行此刻能不能当显隐依据：已挂载、尺寸>0、祖先链全 VISIBLE。
+     * null = 还没认出行（平台退回轮询判据）。
+     */
+    @JvmStatic
+    fun rowReady(act: Activity?): Boolean? {
+        if (act == null) return null
+        return states[act]?.rowReady
+    }
+
+    /** 商城页是否在前台（原版：商城只停视频采样，不藏 dock）。 */
+    @JvmStatic
+    fun shopActive(act: Activity?): Boolean {
+        if (act == null) return false
+        return states[act]?.shopActive == true
+    }
+
+    /** feed 正在翻页/滑动（最近 350ms 内 pager 滚动位置变过）。 */
+    @JvmStatic
+    fun flipping(act: Activity?): Boolean {
+        if (act == null) return false
+        val st = states[act] ?: return false
+        return SystemClock.uptimeMillis() - st.lastFlipAt < 350L
+    }
+
+    private fun updateFrameState(act: Activity, st: State, bar: View, root: ViewGroup) {
+        val barGroup = bar as? ViewGroup ?: return
+        var row = st.row?.get()
+        if (row == null || !row.isAttachedToWindow) {
+            row = findNavigationRow(barGroup)
+            st.row = row?.let { WeakReference(it) }
+        }
+        if (row == null) {
+            st.rowReady = null
+        } else {
+            // 每泵复压 chrome：宿主把背景刷回来，下一泵就压回去（原版是每 preDraw）。
+            suppressNativeBottomChrome(row)
+            st.rowReady = row.width > 0 && row.height > 0 && ancestorsVisible(row)
+        }
+        st.shopActive = detectShop(st, root)
+        detectFlip(st, root)
+    }
+
+    private fun ancestorsVisible(v: View): Boolean {
+        var cur: View? = v
+        var hops = 0
+        while (cur != null && hops++ < 16) {
+            if (cur.visibility != View.VISIBLE) return false
+            cur = cur.parent as? View
+        }
+        return true
+    }
+
+    /**
+     * 商城识别（照控制器里的判据）：id 名 `pmr` 的层可见、宽 ≥ 85% 根宽、横向在屏内。
+     * id 对不上新版时退回文字判据：选中频道文字含「商城」。
+     */
+    private fun detectShop(st: State, root: ViewGroup): Boolean {
+        var pmr = st.shopView?.get()
+        if (pmr == null || !pmr.isAttachedToWindow) {
+            pmr = findByEntryName(root, "pmr", 1400)
+            st.shopView = pmr?.let { WeakReference(it) }
+        }
+        if (pmr != null && pmr.isShown && pmr.width >= root.width * 0.85f) {
+            val loc = IntArray(2)
+            pmr.getLocationInWindow(loc)
+            if (loc[0] < root.width && loc[0] + pmr.width > 0) return true
+        }
+        return false
+    }
+
+    private fun findByEntryName(root: ViewGroup, name: String, budget: Int): View? {
+        var left = budget
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        while (queue.isNotEmpty() && left-- > 0) {
+            val v = queue.removeFirst()
+            if (entryName(v) == name) return v
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+            }
+        }
+        return null
+    }
+
+    /** 翻页检测：整屏竖滑 pager 的 scrollY / 当前页变化即记一次翻动。 */
+    private fun detectFlip(st: State, root: ViewGroup) {
+        var pager = st.pager?.get()
+        if (pager == null || !pager.isAttachedToWindow) {
+            pager = findFeedPager(root)
+            st.pager = pager?.let { WeakReference(it) }
+            st.lastPagerScroll = Int.MIN_VALUE
+        }
+        if (pager == null) return
+        val pos = pagerScrollPos(pager)
+        if (pos == Int.MIN_VALUE) return
+        if (st.lastPagerScroll != Int.MIN_VALUE && pos != st.lastPagerScroll) {
+            st.lastFlipAt = SystemClock.uptimeMillis()
+        }
+        st.lastPagerScroll = pos
+    }
+
+    private fun findFeedPager(root: ViewGroup): View? {
+        var budget = 900
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        var best: View? = null
+        var bestArea = 0
+        while (queue.isNotEmpty() && budget-- > 0) {
+            val v = queue.removeFirst()
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+            }
+            if (!v.isShown) continue
+            val n = v.javaClass.name
+            if (!n.contains("Pager") && !n.contains("Recycler")) continue
+            if (v.width < root.width * 0.9f || v.height < root.height * 0.7f) continue
+            val area = v.width * v.height
+            if (area > bestArea) {
+                bestArea = area
+                best = v
+            }
+        }
+        return best
+    }
+
+    private fun pagerScrollPos(pager: View): Int {
+        // ViewPager2 / RecyclerView：用 computeVerticalScrollOffset；老 ViewPager 用 scrollY。
+        return try {
+            val m = pager.javaClass.getMethod("computeVerticalScrollOffset")
+            (m.invoke(pager) as? Int) ?: pager.scrollY
+        } catch (t: Throwable) {
+            pager.scrollY
         }
     }
 

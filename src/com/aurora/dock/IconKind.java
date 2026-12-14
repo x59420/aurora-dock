@@ -64,7 +64,15 @@ public final class IconKind {
     public static final int BUBBLE = 32;
     /** 闲鱼「我的」格：圆脸 + 一条笑弧（不是人像剪影）。 */
     public static final int FACE = 33;
-    public static final int KINDS = 34;
+    /** 信封（X「私信」）。 */
+    public static final int MAIL = 34;
+    /** 四角星芒（X「Grok」）。 */
+    public static final int SPARK = 35;
+    /** 音乐库（Spotify）：两根竖条 + 一根斜条。 */
+    public static final int MUSIC_LIBRARY = 36;
+    /** 爱心（Threads「活动」）。 */
+    public static final int HEART = 37;
+    public static final int KINDS = 38;
 
     private IconKind() {
     }

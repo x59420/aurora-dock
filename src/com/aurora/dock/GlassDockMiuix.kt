@@ -1,7 +1,6 @@
 package com.aurora.dock
 
-import android.content.Intent
-import android.net.Uri
+import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,7 +59,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Article
-import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.DoneAll
@@ -381,14 +380,12 @@ private fun GeneralCard(state: SettingsModel, log: LogBridge?, dark: Boolean) {
             summary = if (text.isBlank()) "暂无日志" else "点击查看日志明细",
             onClick = { showLog = true },
         )
+        var showVersion by remember { mutableStateOf(false) }
         ArrowPreference(
-            startAction = { PrefIcon(Icons.Rounded.SystemUpdate) },
-            title = "检测更新",
-            summary = "打开 GitHub 发行页",
-            onClick = {
-                ctx.startActivity(Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://github.com/x59420/aurora-dock/releases")))
-            },
+            startAction = { PrefIcon(Icons.Rounded.Info) },
+            title = "版本信息",
+            summary = "Aurora Dock ${moduleVersionName(ctx)}",
+            onClick = { showVersion = true },
         )
 
         if (showLog) {
@@ -398,6 +395,26 @@ private fun GeneralCard(state: SettingsModel, log: LogBridge?, dark: Boolean) {
                 onExport = { payload -> log?.export(payload) },
                 onClear = { log?.clear(); showLog = false },
             )
+        }
+        if (showVersion) {
+            Dialog(onDismissRequest = { showVersion = false }) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(cs.surfaceContainer).padding(20.dp)
+                ) {
+                    Text("版本信息", color = fg, fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(14.dp))
+                    VersionRow("版本", moduleVersionName(ctx), fg, sub)
+                    VersionRow("版本号", moduleVersionCode(ctx).toString(), fg, sub)
+                    VersionRow("支持应用", "${Hosts.count()} 个", fg, sub)
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Text("关闭", color = cs.primary, fontSize = 15.sp,
+                            modifier = Modifier.clickable { showVersion = false }.padding(10.dp))
+                    }
+                }
+            }
         }
         if (confirmReset) {
             Dialog(onDismissRequest = { confirmReset = false }) {
@@ -604,4 +621,23 @@ private fun MiuixSlider(label: String, value: Int, min: Int, max: Int, onChange:
 private fun PrefIcon(icon: ImageVector) {
     Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp),
         tint = MiuixTheme.colorScheme.onBackground)
+}
+
+private fun moduleVersionName(ctx: Context): String =
+    runCatching { ctx.packageManager.getPackageInfo("com.aurora.dock", 0).versionName }
+        .getOrNull() ?: "未知"
+
+private fun moduleVersionCode(ctx: Context): Long =
+    runCatching { ctx.packageManager.getPackageInfo("com.aurora.dock", 0).longVersionCode }
+        .getOrDefault(0L)
+
+@Composable
+private fun VersionRow(label: String, value: String, fg: Color, sub: Color) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = sub, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(value, color = fg, fontSize = 14.sp)
+    }
 }

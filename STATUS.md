@@ -1,7 +1,60 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.6（versionCode 206）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.7（versionCode 207）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.7（2026-12-15）残留问题清仓：四家底色 + 抖音对齐原版
+
+### 改了什么
+
+- LSPosed 模块介绍精简为一句「用液态玻璃 Dock 替换应用的原生底栏」。
+- 设置页「检测更新」改为「版本信息」：仓库私有后发行页不可达，
+  改为离线弹窗显示版本 / 版本号 / 支持应用数量，不联网、不跳转。
+- **阿里云盘底色**：根因是列表子项被 ConstraintLayout 的 bottom 约束钉在
+  底栏上沿，容器补高了列表也不进底栏带。新增 `AliyunChrome` 把该子项的
+  bottom 锚点改到父容器底边（反射改约束，失败退回负边距）；平台
+  `growContentToBottom` 的可补判据纳入 0dp 子项。
+- **番茄小说底色**：非赚钱页是 Compose 自绘底色（无 drawable，清扫结构性盲视），
+  且 Compose 内部按 navigationBars insets 留底部 padding。`FanqieChrome` 重写：
+  给 content 装 insets 监听归零导航栏下 inset（短剧页除外），页根改多根管理
+  （切页重找、padding 无条件归零），不再只认第一个页根。
+- **联通 / 电信底色「去掉又恢复」**：铺底的顶部锚点校验被首页轮播误触发
+  （每轮还原 + 三振黑名单 15 秒）。新增 `growAnchorExempt` 能力位豁免这两家；
+  平台 `reapplyContentPull` 补齐 padding 与补高高度的重写；
+  `pullTargetsAlive` 改逐项剔除离树条目（不再全有全无整表还原）；
+  两家各加布局监听，宿主重设布局的同一帧把铺底写回去。
+- **抖音对齐 LiquidTab 原版**：
+  - 视频采样移植 SurfaceControl 层捕获通道（`DouyinSampler`，探针轮转 +
+    holder 回调重置 + PixelCopy/TextureView 降级），解决「有的画面获取不到」；
+  - 不再整页关背景：首页各频道（商城 / 团购 / 直播 / 精选 / 经验）恢复采样，
+    只有商城页停视频采样（照原版 `blocksBackdropSampling`）；
+  - 显隐改帧级：preDraw 泵每帧复核原生行挂载/尺寸/祖先可见性并复压 chrome，
+    不再 200ms 轮询 + 两轮确认，进出直播间不再慢半拍；
+  - 新增收起动画（原版场景动画参数：缩到 1/3 宽、0.72 高、下沉、300ms，
+    展开 overshoot + settle），翻视频时收成紧凑态、停稳展开。
+- README 重写：结构收紧，补工作原理与日志反馈说明，构建/发版描述与 CI 现状对齐。
+- **新增 7 家 Compose 宿主（共 25 家）**：Spotify / X / GitHub / Threads /
+  Google Play / ChatGPT / Muse。虚拟底栏照 LiquidTab 的 Compose 模式重做：
+  无障碍语义树读每格矩形、文案、选中态（语义反射兜底）；玻璃自绘图标与标签
+  （不再把原生底栏像素当背景采样，「盖一层玻璃」作废）；取景上移一个底栏高；
+  navigationBars insets 归零让内容铺到玻璃下；点击走无障碍 ACTION_CLICK
+  （合成触摸兜底）；显隐看语义底栏行是否还在（二级页/播放页自动收）。
+  Spotify 迷你播放器条在底栏上方、X 发帖按钮在带外，玻璃只占底栏带不重叠。
+  七家各自独立分类（apps/spotify、apps/x、apps/github、apps/threads、
+  apps/googleplay、apps/chatgpt、apps/muse），作用域/manifest/README 全同步。
+
+### 怎么验证
+
+- 阿里云盘：文件列表滚到底，底栏带内应透出文件行而非纯色。
+- 番茄小说：书城 / 书架 / 赚钱 / 消息 / 我的逐页看底栏带，短剧页视频控件不贴底。
+- 联通 / 电信：切 tab 多次 + 静置 20 秒，底色不再回闪。
+- 抖音：首页各频道玻璃里有真实画面；直播预览与视频同层无分层；
+  翻视频时 Dock 收成紧凑态、停稳展开；进直播间 Dock 立刻收起、返回立刻展开。
+- Spotify / X：玻璃里是自绘图标+标签（非原生糊影），选中态跟随宿主切页；
+  Spotify 迷你播放器条不被玻璃盖住；X 发帖按钮可点；进二级页 Dock 收起。
+- GitHub / Threads / Google Play / ChatGPT / Muse：底栏换成玻璃 Dock，
+  点击切页正常；没有底栏的页面（对话页等）Dock 不出现。
+- 设置页「版本信息」显示 0.2.7 / 207 / 25 个；LSPosed 里模块介绍为一句话。
 
 ## 0.2.6（2026-12-15）分类收尾补丁：最后三处尾巴搬完
 

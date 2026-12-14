@@ -1,0 +1,150 @@
+package com.aurora.dock.apps.unicom;
+
+import android.app.Activity;
+import android.view.View;
+import android.view.ViewGroup;
+
+import com.aurora.dock.Glass;
+
+import java.util.ArrayList;
+import java.util.WeakHashMap;
+
+/**
+ * 中国联通的页面规则（0.2.7）。
+ *
+ * 「底色偶尔能去除、立马又恢复」的三条机制与对策：
+ * ① 铺底的顶部锚点校验被首页轮播/公告的常态位移误触发，每轮还原刚补好的高度、
+ *    三振后 15 秒不再补 —— 适配器打开 growAnchorExempt 豁免校验；
+ * ② 宿主切 tab / 刷数据时重设内容容器 LayoutParams，平台补写节拍 800ms 跟不上 ——
+ *    这里给内容根挂 OnLayoutChangeListener，布局一变就在同一帧把高度/边距/内边距写回去；
+ * ③ 窗口链拉伸仍走 GenericChrome（已验证路径，不动）。
+ */
+public final class UnicomChrome {
+
+    private UnicomChrome() {}
+
+    private static final class State {
+        final WeakHashMap<View, int[]> saved = new WeakHashMap<View, int[]>();
+        boolean listening;
+        long lastPass;
+        boolean logged;
+    }
+
+    private static final WeakHashMap<Activity, State> STATES = new WeakHashMap<Activity, State>();
+
+    public static void apply(Activity act, ViewGroup bar, int origBarH) {
+        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        if (act == null || bar == null) return;
+        State st = STATES.get(act);
+        if (st == null) {
+            st = new State();
+            STATES.put(act, st);
+        }
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - st.lastPass < 400L) return;
+        st.lastPass = now;
+        try {
+            hookLayoutListener(act, bar, st);
+            int fixed = fixContentRoots(act, bar, origBarH, st);
+            if (fixed > 0 && !st.logged) {
+                st.logged = true;
+                Glass.log("Dock:联通内容铺到屏底并挂布局守卫（" + fixed + " 处）");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 内容根布局一变就同步重施（同一帧），把「恢复窗口」从 800ms 压到零。 */
+    private static void hookLayoutListener(final Activity act, final ViewGroup bar, final State st) {
+        if (st.listening) return;
+        View content = act.findViewById(android.R.id.content);
+        if (content == null) return;
+        st.listening = true;
+        content.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b,
+                                       int ol, int ot, int orr, int ob) {
+                try {
+                    fixContentRoots(act, bar, 0, st);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
+
+    /** 找底边停在底栏上沿附近的整宽内容根，补高到屏底 + 边距/内边距归零。幂等、只写漂移值。 */
+    private static int fixContentRoots(Activity act, ViewGroup bar, int origBarH, State st) {
+        View rootV = bar.getRootView();
+        if (!(rootV instanceof ViewGroup)) return 0;
+        ViewGroup root = (ViewGroup) rootV;
+        int rootW = root.getWidth();
+        int rootH = root.getHeight();
+        if (rootW <= 0 || rootH <= 0) return 0;
+        int[] bloc = new int[2];
+        bar.getLocationInWindow(bloc);
+        int barTop = bloc[1];
+        if (barTop <= 0) return 0;
+        float d = act.getResources().getDisplayMetrics().density;
+        int tol = (int) (24f * d);
+        int fixed = 0;
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 900) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null || v == root || v == bar) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+            if (!v.isShown() || v.getWidth() < rootW * 0.85f) continue;
+            if (v.getHeight() < rootH * 0.4f) continue;
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            int bottom = loc[1] + v.getHeight();
+            boolean nearBar = bottom >= barTop - tol && bottom <= barTop + bar.getHeight() + tol;
+            boolean drifted = st.saved.containsKey(v) && bottom < rootH - tol;
+            if (!nearBar && !drifted) continue;
+            if (expand(v, rootH, st)) fixed++;
+        }
+        return fixed;
+    }
+
+    private static boolean expand(View page, int rootH, State st) {
+        boolean changed = false;
+        try {
+            int[] sv = st.saved.get(page);
+            ViewGroup.LayoutParams lp = page.getLayoutParams();
+            if (lp == null) return false;
+            if (sv == null) {
+                sv = new int[]{lp.height,
+                        lp instanceof ViewGroup.MarginLayoutParams
+                                ? ((ViewGroup.MarginLayoutParams) lp).bottomMargin : 0,
+                        page.getPaddingBottom()};
+                st.saved.put(page, sv);
+            }
+            int[] loc = new int[2];
+            page.getLocationInWindow(loc);
+            int desired = rootH - Math.max(0, loc[1]);
+            if (desired > 0 && lp.height != desired) {
+                lp.height = desired;
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = 0;
+                }
+                page.setLayoutParams(lp);
+                changed = true;
+            }
+            if (page.getPaddingBottom() != 0) {
+                page.setPadding(page.getPaddingLeft(), page.getPaddingTop(),
+                        page.getPaddingRight(), 0);
+                changed = true;
+            }
+            if (page instanceof ViewGroup && ((ViewGroup) page).getClipToPadding()) {
+                ((ViewGroup) page).setClipToPadding(false);
+                changed = true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return changed;
+    }
+}

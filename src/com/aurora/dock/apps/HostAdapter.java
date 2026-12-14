@@ -87,6 +87,34 @@ public abstract class HostAdapter {
      */
     public boolean looseGrow() { return false; }
 
+    /**
+     * 铺底的「顶部锚点校验」豁免（0.2.7，联通 / 电信）。
+     *
+     * 校验是防「补高把顶部控件挤走」的，但运营商首页顶部轮播 / 公告 / 倒计时一直在动，
+     * 锚点位移是常态 —— 校验每轮都把刚补好的高度还原、三振后 15 秒不再补，
+     * 表现就是「底色偶尔去掉、立马又恢复」。这类宿主的补高只动内容容器高度、
+     * 顶部控件不在被补容器里被挤，豁免校验、保留补高本身。
+     */
+    public boolean growAnchorExempt() { return false; }
+
+    /** 显隐由每帧 preDraw 的原生行状态驱动（抖音，照 LiquidTab 原版），不走 200ms 轮询确认。 */
+    public boolean frameVisibility() { return false; }
+
+    /** 帧级原生行状态：true = 行在原位可显示，false = 行不在/被盖住，null = 不表态（走轮询判据）。 */
+    public Boolean frameRowReady(android.app.Activity act) { return null; }
+
+    /** 显隐走缩放收起动画（抖音：照 LiquidTab 的场景动画参数），而不是瞬时 alpha。 */
+    public boolean collapseAnimation() { return false; }
+
+    /** 正在翻页/滑动（抖音 feed 翻视频）：Dock 临时收成紧凑态，停稳后展开。 */
+    public boolean scrollFlipping(android.app.Activity act) { return false; }
+
+    /** 这一家的视频帧采样器（抖音 SurfaceControl 通道）；null = 走平台通用采样。 */
+    public com.aurora.dock.VideoSampler videoSampler() { return null; }
+
+    /** 当前页禁止采视频帧（抖音商城页：只停视频采样，普通内容照常采）。 */
+    public boolean videoSamplingBlocked(android.app.Activity act) { return false; }
+
     /** 自绘图标保留原色，不按强调色再染一遍（贴吧那套实心态本身就是品牌紫）。 */
     public boolean keepsIconFill() { return false; }
 

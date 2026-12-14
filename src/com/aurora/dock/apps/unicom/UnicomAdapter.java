@@ -74,11 +74,17 @@ public final class UnicomAdapter extends HostAdapter {
      */
     @Override public boolean bandFill() { return true; }
 
-    // ---- 页面规则（0.2.1）----
-    // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，
-    // 但它自己的 hasLiquidTabRules 是 false —— 靠默认实现会漏掉，所以这里显式接上。
+    /**
+     * 0.2.7：首页顶部轮播 / 公告一直在动，铺底的顶部锚点校验每轮误判还原、
+     * 三振黑名单 15 秒 —— 这就是「底色偶尔去掉、立马又恢复」。豁免校验，保留补高。
+     */
+    @Override public boolean growAnchorExempt() { return true; }
+
+    // ---- 页面规则（0.2.1 通用 / 0.2.7 自有）----
+    // 通用部分（窗口链拉伸）仍走 GenericChrome；自有 UnicomChrome 挂布局监听，
+    // 宿主重设布局的同一帧把铺底写回去，不等平台 800ms 节拍。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        UnicomChrome.apply(act, bar, origBarH);
     }
 }

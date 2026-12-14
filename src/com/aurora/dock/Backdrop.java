@@ -1,5 +1,6 @@
 package com.aurora.dock;
 
+import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -70,6 +71,29 @@ public final class Backdrop {
 
     private View content;
     private View excluded;
+
+    // 0.2.7：各家自带视频采样器（抖音 SurfaceControl 通道）。平台通用 PixelCopy
+    // 在抖音播放器缓冲上拿不到帧；有采样器的宿主走它，普通内容树照常画，
+    // 商城页由 videoSamplingBlocked 只停视频采样（照 LiquidTab 原版）。
+    private VideoSampler sampler;
+    private Activity samplerAct;
+    private boolean samplerBlocked;
+    private Bitmap samplerFrame;
+    private long samplerStamp;
+
+    public void setVideoSampler(VideoSampler s, Activity act) {
+        sampler = s;
+        samplerAct = act;
+    }
+
+    public void setVideoSamplingBlocked(boolean blocked) {
+        samplerBlocked = blocked;
+    }
+
+    private boolean samplerFresh() {
+        return samplerFrame != null && !samplerFrame.isRecycled()
+                && SystemClock.uptimeMillis() - samplerStamp <= LAYER_MAX_AGE_MS;
+    }
     private final Rect region = new Rect();
     private Bitmap ui;
     private Bitmap vid;
@@ -475,6 +499,7 @@ public final class Backdrop {
      * 用户报的「抖音黑屏」有一半是它。检测到这条就干脆不用这张图，玻璃只留材质。
      */
     public boolean videoOnlyWithoutFrame() {
+        if (samplerFresh()) return false;
         if (layers.isEmpty()) return false;
         return !hasFrameLayer();
     }
@@ -522,7 +547,7 @@ public final class Backdrop {
         if (!hasFrame()) changed = true;
         // 播放中的视频层不会让 View 树重绘，只看「重绘次数」的话画面会冻在第一帧，
         // 玻璃里就是一张不动的旧截图。有活着的视频层时按固定节奏重新抓。
-        boolean live = hasLiveVideoLayer();
+        boolean live = hasLiveVideoLayer() || sampler != null;
         if (!changed && !force && !live) return;
         long now = SystemClock.uptimeMillis();
         if (now - lastUiAt < UI_GAP_MS) return;
@@ -605,9 +630,22 @@ public final class Backdrop {
             }
         }
 
-        // 3. 请求新帧
-        for (Layer l : layers) {
-            if (!l.pending) requestFrame(l);
+        // 3. 请求新帧。有自带采样器的宿主走采样器（SurfaceControl），不再发 PixelCopy。
+        if (sampler != null && !samplerBlocked && samplerAct != null) {
+            try {
+                Rect srcRegion = new Rect(region);
+                if (shiftY > 0) srcRegion.offset(0, -shiftY);
+                Bitmap sf = sampler.capture(samplerAct, srcRegion);
+                if (sf != null && !sf.isRecycled()) {
+                    samplerFrame = sf;
+                    samplerStamp = SystemClock.uptimeMillis();
+                }
+            } catch (Throwable ignored) {
+            }
+        } else {
+            for (Layer l : layers) {
+                if (!l.pending) requestFrame(l);
+            }
         }
 
         // 4. UI 层里视频所在的那块挖空，否则视频会被容器自己的深色底盖住 —— 就是黑块
@@ -676,6 +714,11 @@ public final class Backdrop {
         try {
             Canvas vc = new Canvas(vid);
             vc.drawColor(0, PorterDuff.Mode.CLEAR);
+            // 自带采样器的帧垫底（已按玻璃矩形对齐），再叠各层 PixelCopy 帧。
+            if (samplerFresh()) {
+                vc.drawBitmap(samplerFrame, null,
+                        new Rect(0, 0, vid.getWidth(), vid.getHeight()), paint);
+            }
             for (Layer l : layers) {
                 if (!l.usable || !l.valid || l.frame == null || l.frame.isRecycled()) continue;
                 if (l.dst.isEmpty()) continue;
@@ -707,6 +750,7 @@ public final class Backdrop {
 
     /** 有没有一帧真正可用、且不是黑的视频画面。 */
     private boolean hasUsableVideoFrame() {
+        if (samplerFresh()) return true;
         long now = SystemClock.uptimeMillis();
         for (Layer l : layers) {
             if (l.usable && l.valid && l.frame != null && !l.frame.isRecycled()

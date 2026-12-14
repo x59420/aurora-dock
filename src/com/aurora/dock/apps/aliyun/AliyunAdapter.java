@@ -81,11 +81,12 @@ public final class AliyunAdapter extends HostAdapter {
      */
     @Override public boolean zeroNavInset() { return true; }
 
-    // ---- 页面规则（0.2.1）----
-    // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，
-    // 但它自己的 hasLiquidTabRules 是 false —— 靠默认实现会漏掉，所以这里显式接上。
+    // ---- 页面规则（0.2.1 通用 / 0.2.7 自有）----
+    // 通用部分（窗口链拉伸 + zeroNavInsets）仍走 GenericChrome；
+    // 0.2.7 新增 AliyunChrome：把列表子项的 bottom 约束从底栏改锚到屏底
+    // （通用让位补的是外层容器，约束钉住的列表进不了底栏带，底色就是这么剩下的）。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        AliyunChrome.apply(act, bar, origBarH);
     }
 }

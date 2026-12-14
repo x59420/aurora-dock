@@ -236,6 +236,7 @@ public final class GenericChrome {
                     int cur = lp.height;
                     boolean growable = cur == ViewGroup.LayoutParams.MATCH_PARENT
                             || cur == ViewGroup.LayoutParams.WRAP_CONTENT
+                            || cur == 0
                             || (cur > 0 && cur < want);
                     if (growable && want > 0) {
                         lp.height = Math.max(cur, want);

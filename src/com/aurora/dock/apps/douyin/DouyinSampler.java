@@ -1,0 +1,402 @@
+package com.aurora.dock.apps.douyin;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.SystemClock;
+import android.view.PixelCopy;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+
+import com.aurora.dock.Glass;
+import com.aurora.dock.VideoSampler;
+
+import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * 抖音视频帧采样器（0.2.7，照 LiquidTab 的 DouyinVideoSampler 通道顺序移植）。
+ *
+ * 为什么平台通用的 PixelCopy 不够：抖音播放器是 SurfaceView，当前 ROM 上
+ * PixelCopy 读它的缓冲报 ERROR_SOURCE_NO_DATA / code=1，采回来是黑帧 ——
+ * 这就是「有的画面获取不到」。原版的主通道是 SurfaceControl 层捕获：
+ * 只裁玻璃那一条、拿 HardwareBuffer、零整屏回读。
+ *
+ * 通道顺序（每条失败自动降级，全部 try/catch，绝不把宿主弄崩）：
+ * ① SurfaceControl captureLayers（反射隐藏 API，API 34+ 走 android.window.ScreenCapture，
+ *    31~33 走 SurfaceControl.captureLayers）
+ * ② PixelCopy.request(SurfaceView)（目标尺寸用 holder.surfaceFrame）
+ * ③ TextureView.getBitmap
+ *
+ * 候选选择照原版：面积 ≥ 宿主 1/6、与玻璃矩形相交，按重叠面积排序取前 4 个探针轮转；
+ * 拷贝失败 2 次换探针；SurfaceHolder 回调在 surface 创建/销毁时立即重置探针；
+ * 250ms 无回调判 stale。采集在专用 worker 线程，capture() 只返回最近一帧（≤500ms 新鲜度）。
+ */
+public final class DouyinSampler implements VideoSampler {
+
+    public static final DouyinSampler INSTANCE = new DouyinSampler();
+
+    private static final long CAPTURE_INTERVAL_MS = 33L;
+    private static final long RESCAN_MS = 200L;
+    private static final long FRAME_MAX_AGE_MS = 500L;
+    private static final long CALLBACK_TIMEOUT_MS = 250L;
+
+    private DouyinSampler() {}
+
+    private HandlerThread thread;
+    private Handler worker;
+    private volatile boolean capturing;
+    private long lastCaptureAt;
+    private long lastScanAt;
+    private WeakReference<Activity> actRef;
+    private final Rect region = new Rect();
+
+    private final List<View> probes = new ArrayList<View>();
+    private int probeIndex;
+    private int probeFails;
+    private final List<View> callbackHooked = new ArrayList<View>();
+
+    private Bitmap frame;
+    private long frameStamp;
+    private boolean scLogged;
+    private boolean pcLogged;
+
+    @Override
+    public Bitmap capture(Activity act, Rect regionIn) {
+        if (act == null || regionIn == null || regionIn.isEmpty()) return null;
+        actRef = new WeakReference<Activity>(act);
+        synchronized (region) {
+            region.set(regionIn);
+        }
+        ensureWorker();
+        long now = SystemClock.uptimeMillis();
+        if (!capturing && now - lastCaptureAt >= CAPTURE_INTERVAL_MS) {
+            capturing = true;
+            lastCaptureAt = now;
+            worker.post(new Runnable() {
+                @Override public void run() {
+                    try {
+                        captureOnWorker();
+                    } catch (Throwable ignored) {
+                    } finally {
+                        capturing = false;
+                    }
+                }
+            });
+        }
+        Bitmap f = frame;
+        if (f != null && !f.isRecycled() && now - frameStamp <= FRAME_MAX_AGE_MS) return f;
+        return null;
+    }
+
+    @Override
+    public void release() {
+        try {
+            if (thread != null) thread.quitSafely();
+        } catch (Throwable ignored) {
+        }
+        thread = null;
+        worker = null;
+        frame = null;
+        probes.clear();
+        callbackHooked.clear();
+    }
+
+    private void ensureWorker() {
+        if (worker != null) return;
+        thread = new HandlerThread("aurora-douyin-sampler");
+        thread.start();
+        worker = new Handler(thread.getLooper());
+    }
+
+    private void captureOnWorker() {
+        Activity act = actRef == null ? null : actRef.get();
+        if (act == null || act.isFinishing() || act.isDestroyed()) return;
+        Rect reg;
+        synchronized (region) {
+            reg = new Rect(region);
+        }
+        if (reg.isEmpty()) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - lastScanAt >= RESCAN_MS || probes.isEmpty()) {
+            lastScanAt = now;
+            rescan(act, reg);
+        }
+        if (probes.isEmpty()) return;
+        if (probeIndex >= probes.size()) probeIndex = 0;
+        View probe = probes.get(probeIndex);
+        if (probe == null || !probe.isAttachedToWindow() || !probe.isShown()) {
+            nextProbe();
+            return;
+        }
+        Bitmap got = null;
+        Rect dst = new Rect();
+        if (probe instanceof SurfaceView) {
+            got = captureSurfaceControl((SurfaceView) probe, reg, dst);
+            if (got == null) got = capturePixelCopy((SurfaceView) probe, reg, dst);
+        } else if (probe instanceof TextureView) {
+            got = captureTexture((TextureView) probe, reg, dst);
+        }
+        if (got == null) {
+            if (++probeFails >= 2) nextProbe();
+            return;
+        }
+        probeFails = 0;
+        Bitmap out = frame;
+        if (out == null || out.isRecycled()
+                || out.getWidth() != reg.width() || out.getHeight() != reg.height()) {
+            out = Bitmap.createBitmap(reg.width(), reg.height(), Bitmap.Config.ARGB_8888);
+        }
+        Canvas c = new Canvas(out);
+        c.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
+        c.drawBitmap(got, null, dst, null);
+        frame = out;
+        frameStamp = SystemClock.uptimeMillis();
+    }
+
+    private void nextProbe() {
+        probeFails = 0;
+        if (!probes.isEmpty()) probeIndex = (probeIndex + 1) % probes.size();
+    }
+
+    /** 扫描候选视频层：面积 ≥ 宿主 1/6、与玻璃矩形相交，按重叠面积降序取前 4。 */
+    private void rescan(Activity act, Rect reg) {
+        View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        if (!(decor instanceof ViewGroup)) return;
+        int hostArea = Math.max(1, decor.getWidth() * decor.getHeight());
+        final List<View> found = new ArrayList<View>();
+        final List<Integer> overlaps = new ArrayList<Integer>();
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(decor);
+        int budget = 6000;
+        while (!stack.isEmpty() && budget-- > 0) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+            if (!(v instanceof SurfaceView) && !(v instanceof TextureView)) continue;
+            if (!v.isShown() || v.getWidth() <= 16 || v.getHeight() <= 16) continue;
+            if (v.getWidth() * v.getHeight() < hostArea / 6) continue;
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            Rect vr = new Rect(loc[0], loc[1], loc[0] + v.getWidth(), loc[1] + v.getHeight());
+            Rect inter = new Rect();
+            if (!inter.setIntersect(vr, reg)) continue;
+            found.add(v);
+            overlaps.add(inter.width() * inter.height());
+            hookHolderCallback(v);
+        }
+        // 按重叠面积降序（简单选择排序，候选很少）。
+        for (int i = 0; i < found.size(); i++) {
+            for (int j = i + 1; j < found.size(); j++) {
+                if (overlaps.get(j) > overlaps.get(i)) {
+                    View tv = found.get(i); found.set(i, found.get(j)); found.set(j, tv);
+                    Integer ti = overlaps.get(i); overlaps.set(i, overlaps.get(j)); overlaps.set(j, ti);
+                }
+            }
+        }
+        probes.clear();
+        for (int i = 0; i < found.size() && i < 4; i++) probes.add(found.get(i));
+        if (probeIndex >= probes.size()) probeIndex = 0;
+    }
+
+    /** surface 创建/销毁时立即重置探针（不等扫描窗口），照原版。 */
+    private void hookHolderCallback(View v) {
+        if (!(v instanceof SurfaceView) || callbackHooked.contains(v)) return;
+        callbackHooked.add(v);
+        try {
+            ((SurfaceView) v).getHolder().addCallback(new SurfaceHolder.Callback() {
+                @Override public void surfaceCreated(SurfaceHolder holder) { probeFails = 0; }
+                @Override public void surfaceChanged(SurfaceHolder holder, int f, int w, int h) { probeFails = 0; }
+                @Override public void surfaceDestroyed(SurfaceHolder holder) { nextProbe(); }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 区域与视频层的交集（窗口坐标）+ 在层内坐标系的裁剪矩形。 */
+    private boolean computeCrop(View v, Rect reg, Rect dstOut, Rect cropOut) {
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        Rect vr = new Rect(loc[0], loc[1], loc[0] + v.getWidth(), loc[1] + v.getHeight());
+        Rect inter = new Rect();
+        if (!inter.setIntersect(vr, reg)) return false;
+        dstOut.set(inter.left - reg.left, inter.top - reg.top,
+                inter.right - reg.left, inter.bottom - reg.top);
+        // 层内坐标：SurfaceView 的缓冲尺寸可能与 View 尺寸不同，按 surfaceFrame 比例换算。
+        float sx = 1f, sy = 1f;
+        if (v instanceof SurfaceView) {
+            try {
+                Rect sf = ((SurfaceView) v).getHolder().getSurfaceFrame();
+                if (sf != null && sf.width() > 0 && v.getWidth() > 0) {
+                    sx = sf.width() / (float) v.getWidth();
+                    sy = sf.height() / (float) v.getHeight();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        cropOut.set(
+                Math.round((inter.left - vr.left) * sx),
+                Math.round((inter.top - vr.top) * sy),
+                Math.round((inter.right - vr.left) * sx),
+                Math.round((inter.bottom - vr.top) * sy));
+        return cropOut.width() > 0 && cropOut.height() > 0;
+    }
+
+    // ---------------------------------------------------------------- 通道一：SurfaceControl
+
+    private Bitmap captureSurfaceControl(SurfaceView sv, Rect reg, Rect dstOut) {
+        Rect crop = new Rect();
+        if (!computeCrop(sv, reg, dstOut, crop)) return null;
+        try {
+            Object sc = sv.getSurfaceControl();
+            if (sc == null) return null;
+            Class<?> argsCls = Class.forName("android.view.SurfaceControl$CaptureArgs");
+            Class<?> builderCls = Class.forName("android.view.SurfaceControl$CaptureArgs$Builder");
+            Object builder = builderCls.getConstructor(Class.forName("android.view.SurfaceControl"))
+                    .newInstance(sc);
+            try {
+                builderCls.getMethod("setSourceCrop", Rect.class).invoke(builder, crop);
+            } catch (Throwable ignored) {
+            }
+            try {
+                builderCls.getMethod("setFrameScale", float.class).invoke(builder, 1f);
+            } catch (Throwable ignored) {
+            }
+            try {
+                builderCls.getMethod("setCaptureSecureLayers", boolean.class).invoke(builder, true);
+            } catch (Throwable ignored) {
+            }
+            Object args = builderCls.getMethod("build").invoke(builder);
+
+            // 找 captureLayers 入口（34+ 在 android.window.ScreenCapture，旧版在 SurfaceControl）。
+            Method capture = null;
+            Class<?> listenerCls = null;
+            String[] hosts = {"android.window.ScreenCapture", "android.view.SurfaceControl"};
+            for (String host : hosts) {
+                try {
+                    Class<?> hc = Class.forName(host);
+                    for (Method m : hc.getDeclaredMethods()) {
+                        if (!m.getName().equals("captureLayers")) continue;
+                        Class<?>[] ps = m.getParameterTypes();
+                        if (ps.length == 2 && ps[0].isAssignableFrom(argsCls)) {
+                            capture = m;
+                            listenerCls = ps[1];
+                            break;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+                if (capture != null) break;
+            }
+            if (capture == null || listenerCls == null) return null;
+
+            final CountDownLatch latch = new CountDownLatch(1);
+            final Object[] result = new Object[1];
+            Object listener = Proxy.newProxyInstance(
+                    DouyinSampler.class.getClassLoader(),
+                    new Class<?>[]{listenerCls},
+                    new InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxy, Method method, Object[] a) {
+                            if (method.getName().equals("onCaptureCompleted")
+                                    && a != null && a.length >= 1) {
+                                result[0] = a[0];
+                            }
+                            latch.countDown();
+                            return null;
+                        }
+                    });
+            capture.setAccessible(true);
+            capture.invoke(null, args, listener);
+            if (!latch.await(CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)) return null;
+            Object shot = result[0];
+            if (shot == null) return null;
+            Object hb = shot.getClass().getMethod("getHardwareBuffer").invoke(shot);
+            if (hb == null) return null;
+            Object cs = null;
+            try {
+                cs = shot.getClass().getMethod("getColorSpace").invoke(shot);
+            } catch (Throwable ignored) {
+            }
+            Method wrap = Bitmap.class.getMethod("wrapHardwareBuffer",
+                    Class.forName("android.hardware.HardwareBuffer"),
+                    Class.forName("android.graphics.ColorSpace"));
+            Bitmap bmp = (Bitmap) wrap.invoke(null, hb, cs);
+            if (bmp != null && !scLogged) {
+                scLogged = true;
+                Glass.logPublic("Dock:抖音视频采样 SurfaceControl 通道已通");
+            }
+            return bmp;
+        } catch (Throwable t) {
+            if (!scLogged) {
+                scLogged = true;
+                Glass.logPublic("Dock:抖音视频采样 SurfaceControl 不可用，降级 PixelCopy（" + t + "）");
+            }
+            return null;
+        }
+    }
+
+    // ---------------------------------------------------------------- 通道二：PixelCopy
+
+    private Bitmap capturePixelCopy(SurfaceView sv, Rect reg, Rect dstOut) {
+        Rect crop = new Rect();
+        if (!computeCrop(sv, reg, dstOut, crop)) return null;
+        try {
+            final Bitmap dest = Bitmap.createBitmap(crop.width(), crop.height(),
+                    Bitmap.Config.ARGB_8888);
+            final CountDownLatch latch = new CountDownLatch(1);
+            final int[] code = new int[]{-1};
+            PixelCopy.request(sv, crop, dest, new PixelCopy.OnPixelCopyFinishedListener() {
+                @Override
+                public void onPixelCopyFinished(int result) {
+                    code[0] = result;
+                    latch.countDown();
+                }
+            }, worker);
+            if (!latch.await(CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)) return null;
+            if (code[0] != PixelCopy.SUCCESS) {
+                if (!pcLogged) {
+                    pcLogged = true;
+                    Glass.logPublic("Dock:抖音视频采样 PixelCopy 失败 code=" + code[0]);
+                }
+                return null;
+            }
+            return dest;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    // ---------------------------------------------------------------- 通道三：TextureView
+
+    private Bitmap captureTexture(TextureView tv, Rect reg, Rect dstOut) {
+        Rect crop = new Rect();
+        if (!computeCrop(tv, reg, dstOut, crop)) return null;
+        try {
+            Bitmap full = tv.getBitmap(tv.getWidth() / 2, tv.getHeight() / 2);
+            if (full == null) return null;
+            int x = crop.left / 2, y = crop.top / 2;
+            int w = Math.min(crop.width() / 2, full.getWidth() - x);
+            int h = Math.min(crop.height() / 2, full.getHeight() - y);
+            if (w <= 0 || h <= 0) return null;
+            return Bitmap.createBitmap(full, x, y, w, h);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+}

@@ -71,6 +71,10 @@ public final class HostIcons {
     private static final int XY_HOME = IconKind.XY_HOME;
     private static final int BUBBLE = IconKind.BUBBLE;
     private static final int FACE = IconKind.FACE;
+    private static final int MAIL = IconKind.MAIL;
+    private static final int SPARK = IconKind.SPARK;
+    private static final int MUSIC_LIBRARY = IconKind.MUSIC_LIBRARY;
+    private static final int HEART = IconKind.HEART;
     private static final int KINDS = IconKind.KINDS;
 
 
@@ -320,6 +324,10 @@ public final class HostIcons {
             case XY_HOME: xyHome(c, k, filled); break;
             case BUBBLE: bubble(c, k, filled); break;
             case FACE: face(c, k, filled); break;
+            case MAIL: mail(c, p, k, filled); break;
+            case SPARK: spark(c, p, k, filled); break;
+            case MUSIC_LIBRARY: musicLibrary(c, p, k, filled); break;
+            case HEART: heart(c, p, k, filled); break;
             default: listIcon(c, p, k, filled); break;
         }
         return b;
@@ -1194,6 +1202,76 @@ public final class HostIcons {
     }
 
     /** 闲鱼「我的」格：圆脸 + 一条笑弧（原生不是人像剪影）。 */
+    /** 爱心（Threads「活动」）。 */
+    private static void heart(Canvas c, Paint p, float k, boolean filled) {
+        Path h = new Path();
+        h.moveTo(12f * k, 20.2f * k);
+        h.cubicTo(5.2f * k, 15.4f * k, 3.4f * k, 11.8f * k, 3.4f * k, 8.4f * k);
+        h.cubicTo(3.4f * k, 5.4f * k, 5.6f * k, 3.6f * k, 8.0f * k, 3.6f * k);
+        h.cubicTo(9.8f * k, 3.6f * k, 11.2f * k, 4.6f * k, 12f * k, 6.0f * k);
+        h.cubicTo(12.8f * k, 4.6f * k, 14.2f * k, 3.6f * k, 16.0f * k, 3.6f * k);
+        h.cubicTo(18.4f * k, 3.6f * k, 20.6f * k, 5.4f * k, 20.6f * k, 8.4f * k);
+        h.cubicTo(20.6f * k, 11.8f * k, 18.8f * k, 15.4f * k, 12f * k, 20.2f * k);
+        h.close();
+        c.drawPath(h, p);
+    }
+
+    /** 信封：圆角矩形 + V 形封口线（X「私信」）。 */
+    private static void mail(Canvas c, Paint p, float k, boolean filled) {
+        Path box = new Path();
+        box.addRoundRect(3.2f * k, 5.6f * k, 20.8f * k, 18.4f * k, 2.2f * k, 2.2f * k,
+                Path.Direction.CW);
+        c.drawPath(box, p);
+        Path flap = new Path();
+        flap.moveTo(4.4f * k, 7.2f * k);
+        flap.lineTo(12f * k, 13.2f * k);
+        flap.lineTo(19.6f * k, 7.2f * k);
+        if (filled) {
+            Paint cl = clear();
+            cl.setStyle(Paint.Style.STROKE);
+            cl.setStrokeWidth(1.8f * k);
+            cl.setStrokeCap(Paint.Cap.ROUND);
+            cl.setStrokeJoin(Paint.Join.ROUND);
+            c.drawPath(flap, cl);
+        } else {
+            c.drawPath(flap, p);
+        }
+    }
+
+    /** 四角星芒（X「Grok」）：四条弧收向中心。 */
+    private static void spark(Canvas c, Paint p, float k, boolean filled) {
+        Path s = new Path();
+        s.moveTo(12f * k, 3.0f * k);
+        s.quadTo(13.4f * k, 10.6f * k, 21f * k, 12f * k);
+        s.quadTo(13.4f * k, 13.4f * k, 12f * k, 21f * k);
+        s.quadTo(10.6f * k, 13.4f * k, 3.0f * k, 12f * k);
+        s.quadTo(10.6f * k, 10.6f * k, 12f * k, 3.0f * k);
+        s.close();
+        c.drawPath(s, p);
+    }
+
+    /** 音乐库（Spotify）：两根竖条 + 一根斜条。 */
+    private static void musicLibrary(Canvas c, Paint p, float k, boolean filled) {
+        Paint bar = filled ? filler() : stroker(k);
+        bar.setStrokeCap(Paint.Cap.ROUND);
+        if (!filled) bar.setStrokeWidth(2.4f * k);
+        Path b1 = new Path();
+        b1.addRoundRect(4.6f * k, 4.4f * k, 7.4f * k, 19.6f * k, 1.4f * k, 1.4f * k,
+                Path.Direction.CW);
+        c.drawPath(b1, bar);
+        Path b2 = new Path();
+        b2.addRoundRect(9.6f * k, 4.4f * k, 12.4f * k, 19.6f * k, 1.4f * k, 1.4f * k,
+                Path.Direction.CW);
+        c.drawPath(b2, bar);
+        Path b3 = new Path();
+        b3.moveTo(16.2f * k, 5.4f * k);
+        b3.lineTo(19.0f * k, 6.6f * k);
+        b3.lineTo(15.6f * k, 19.4f * k);
+        b3.lineTo(12.8f * k, 18.2f * k);
+        b3.close();
+        c.drawPath(b3, bar);
+    }
+
     private static void face(Canvas c, float k, boolean filled) {
         if (filled) {
             c.drawCircle(12f * k, 12f * k, 8.7f * k, filler());
