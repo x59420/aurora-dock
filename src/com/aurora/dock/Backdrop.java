@@ -352,6 +352,45 @@ public final class Backdrop {
         force = true;
     }
 
+    /**
+     * 镜像延伸取景（0.2.14，虚拟底栏专用）：窗口坐标 mirrorY 以下的采样
+     * 不再把上面画面整体挪下来（用户反馈「上面的画面移到下面了」——平移
+     * 取景让玻璃里的内容和周围对不齐），而是把 mirrorY 上方的内容
+     * 镜像翻下来：分界线处画面连续对齐，玻璃里是内容区的自然延伸，
+     * 原生底栏的图标/文字不会透出来。0 = 关。
+     */
+    private int mirrorY;
+
+    public void setMirrorBelow(int windowY) {
+        if (windowY == mirrorY) return;
+        mirrorY = windowY;
+        uiValid = false;
+        force = true;
+    }
+
+    /** 把 ui 位图 mirrorY 以下的行按镜像行填好（内容树画完后调用）。 */
+    private void applyMirror(float ky) {
+        try {
+            if (mirrorY <= 0 || ui == null || ui.isRecycled()) return;
+            int w = ui.getWidth();
+            int h = ui.getHeight();
+            int r0 = (int) ((mirrorY - region.top) * ky);
+            if (r0 <= 0 || r0 >= h) return;
+            int rows = h - r0;
+            int srcTop = Math.max(0, r0 - rows);
+            int srcRows = r0 - srcTop;
+            if (srcRows <= 0) return;
+            int[] buf = new int[w * srcRows];
+            ui.getPixels(buf, 0, w, 0, srcTop, w, srcRows);
+            for (int i = 0; i < rows; i++) {
+                int srcRow = r0 - 1 - i;
+                if (srcRow < srcTop) srcRow = srcTop;
+                ui.setPixels(buf, (srcRow - srcTop) * w, w, 0, r0 + i, w, 1);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** 采集区域（窗口坐标，px） */
     public void setRegion(Rect r) {
         if (r == null || r.isEmpty()) return;
@@ -616,6 +655,9 @@ public final class Backdrop {
                 c.getLocationInWindow(cl);
                 uc.translate(cl[0] - region.left, cl[1] - region.top + shiftY);
                 c.draw(uc);
+                // 0.2.14：镜像延伸（虚拟底栏）：mirrorY 以下用上方内容镜像填，
+                // 分界对齐，不再平移取景。
+                if (mirrorY > 0 && shiftY == 0) applyMirror(ky);
                 uiValid = true;
             } catch (Throwable t) {
                 // 宿主树里常有 SurfaceView / 硬件位图，软件画布画到一半失败是常态

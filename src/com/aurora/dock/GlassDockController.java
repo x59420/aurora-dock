@@ -95,6 +95,25 @@ public final class GlassDockController {
     private static final WeakHashMap<Activity, Boolean> TRYING = new WeakHashMap<>();
     /** 已经挂过「底栏晚到」监听 / 上次扫描时间的页面。 */
     private static final WeakHashMap<Activity, Boolean> DISCOVER = new WeakHashMap<>();
+    /** 0.2.14：虚拟宿主里成功走过真实 View 接管的页面（模式粘性，防虚拟/接管来回切）。 */
+    private static final WeakHashMap<Activity, Boolean> REAL_BAR_MODE = new WeakHashMap<>();
+
+    /** 真实底栏此刻是不是稳稳坐在屏幕底带里（已挂载、可见、底边 ≥84% 屏高、顶边 ≥60%）。 */
+    private static boolean barInBottomBand(View bar, View decor) {
+        try {
+            if (bar == null || decor == null || !bar.isAttachedToWindow() || !bar.isShown()) {
+                return false;
+            }
+            int sh = decor.getHeight();
+            if (sh <= 0 || bar.getHeight() <= 0) return false;
+            int[] loc = new int[2];
+            bar.getLocationInWindow(loc);
+            int bottom = loc[1] + bar.getHeight();
+            return bottom >= sh * 0.84f && loc[1] >= sh * 0.60f;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
     private static final WeakHashMap<Activity, Long> LAST_SCAN = new WeakHashMap<>();
     /**
      * 每个宿主只让「主页面」挂 Dock。
@@ -516,6 +535,14 @@ public final class GlassDockController {
         public int virtualPillBottom;
         /** 语义 Tab 信号校准成功过（校准过才允许「探不到就收起」；没校准过按主 Activity 显隐）。 */
         public boolean virtualCalibrated;
+        /** 0.2.14：真实 View 底栏连续在底带内的轮数（切接管前的稳定计数，防 GitHub 式抖动）。 */
+        public int realBarStable;
+        /** 0.2.14：底带里曾经探到过节点（未校准时的显隐信号锁存）。 */
+        public boolean virtualBandSeen;
+        /** 0.2.14：底带连续为空的探测轮数（未校准时判「宿主没在显示底栏」）。 */
+        public int virtualBandMiss;
+        /** 0.2.14：镜像延伸的镜面 Y（窗口坐标，原生底栏上边）；取景/盖带共用。 */
+        public int virtualMirrorY;
         /** 当前 Activity 是不是宿主的启动 Activity（探不到信号时的显隐依据）。 */
         public boolean virtualMainActivity;
         /** 宿主当前是不是深色（按它自己的底色算，不只看系统）。 */
@@ -1704,9 +1731,16 @@ public final class GlassDockController {
         // View，能走正常接管（遮罩 + 让位）就不要虚拟盖，虚拟只留给真 Compose 底栏。
         if (Hosts.needsVirtual(act.getPackageName())) {
             ViewGroup realBar = findTabLayout(decor);
-            if (realBar == null || tabItems(realBar).size() < 3) {
+            // 0.2.14 防抖（0.2.13 GitHub 日志：认到真实底栏接管后底栏随滚动
+            // 移出屏幕，玻璃拆除重装时又走虚拟，十几秒内来回切两次）：
+            // 真实底栏必须此刻就在底带内才接管；这个 Activity 之前成功接管过
+            // 的则保持接管偏好（底栏暂时滚出屏幕不算换了形态）。
+            boolean realOk = realBar != null && tabItems(realBar).size() >= 3
+                    && (barInBottomBand(realBar, decor) || REAL_BAR_MODE.containsKey(act));
+            if (!realOk) {
                 return installVirtual(act);
             }
+            REAL_BAR_MODE.put(act, Boolean.TRUE);
             Glass.log("Dock:虚拟宿主认到真实 View 底栏，走正常接管");
         }
 
@@ -2571,14 +2605,23 @@ public final class GlassDockController {
             h.lastAttachAt = SystemClock.uptimeMillis();
             h.hitReliable = true;
 
-            // 取景偏移：往上看一个盖带高度。玻璃自己画图标与标签，背景取底栏
-            // 上方的内容区像素，原生图标不进采样区、不透重影。
-            // 0.2.10：偏移存进 Holder，语义校准后盖带高度变了能跟着更新
-            // （旧版是 final 捕获，校准后取景和盖带对不齐）。
+            // 0.2.14 镜像延伸取景：旧版把取景整体上移一个盖带高度，玻璃里
+            // 看到的是上方画面平移下来，和周围内容对不齐（用户反馈）。
+            // 现在以原生底栏上边为镜面：镜面以下用上方内容镜像填充，
+            // 分界连续对齐，原生图标不进采样区。
             final Backdrop backdrop = new Backdrop();
             backdrop.setContent(content);
             backdrop.setSampleScale();
-            backdrop.setContentShift(h.virtualShift);
+            {
+                View decorNow = act.getWindow() == null ? null
+                        : act.getWindow().getDecorView();
+                float den0 = act.getResources().getDisplayMetrics().density;
+                if (decorNow != null && decorNow.getHeight() > 0) {
+                    h.virtualMirrorY = decorNow.getHeight() - h.virtualBandH
+                            + (int) (4f * den0);
+                }
+            }
+            backdrop.setMirrorBelow(h.virtualMirrorY);
 
             final boolean livePaint = Build.VERSION.SDK_INT >= 31;
             Consumer<Canvas> painter = null;
@@ -2590,10 +2633,20 @@ public final class GlassDockController {
                             if (!content.isAttachedToWindow() || !content.isShown()) return;
                             int[] loc = new int[2];
                             content.getLocationInWindow(loc);
+                            int m = h.virtualMirrorY;
                             int save = canvas.save();
-                            canvas.translate(loc[0], loc[1] + h.virtualShift);
+                            canvas.translate(loc[0], loc[1]);
                             content.draw(canvas);
                             canvas.restoreToCount(save);
+                            if (m > 0) {
+                                save = canvas.save();
+                                canvas.clipRect(0, m, canvas.getWidth(), canvas.getHeight());
+                                canvas.translate(0, 2 * m);
+                                canvas.scale(1f, -1f);
+                                canvas.translate(loc[0], loc[1]);
+                                content.draw(canvas);
+                                canvas.restoreToCount(save);
+                            }
                         } catch (Throwable t) {
                             Glass.warnOnce("dock-painter-v", "Dock:内容画进玻璃图层失败 " + t);
                         }
@@ -2758,6 +2811,7 @@ public final class GlassDockController {
             if (decor == null || h == null || h.bar == null) return;
             if (ComposeProbe.clickTab(act, decor, index)) {
                 Glass.log("Dock:虚拟点击 #" + index + " 路径=" + ComposeProbe.lastClickPath + " 已派发");
+                logClickOutcome(act, decor, index);
                 return;
             }
             int n = Math.max(1, tabCountOf(h));
@@ -2789,8 +2843,71 @@ public final class GlassDockController {
             boolean ok = ComposeProbe.dispatchTap(target, x, y);
             Glass.log("Dock:虚拟点击 #" + index + " 路径=" + path
                     + " 目标=" + target.getClass().getSimpleName() + " 结果=" + ok);
+            logClickOutcome(act, decor, index);
         } catch (Throwable t) {
             Glass.warnOnce("dock-tap-virtual", "Dock:虚拟底栏点击转发失败 " + t);
+        }
+    }
+
+    /**
+     * 点击后 600ms 再探一次选中态（0.2.14）：派发成功 ≠ 页面切了。
+     * 日志里能直接看出点击到底有没有生效，省得靠画面猜。
+     */
+    private static void logClickOutcome(final Activity act, final View decor,
+                                        final int index) {
+        try {
+            decor.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        ComposeProbe.Result r = ComposeProbe.probe(act, decor);
+                        if (r == null) {
+                            Glass.log("Dock:虚拟点击后 #" + index + " 探不到行（未校准）");
+                        } else {
+                            Glass.log("Dock:虚拟点击后 #" + index + " 选中=#" + r.selected
+                                    + (r.selected == index ? " 已切换" : " 未切换"));
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, 600L);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 输入法是否打开（0.2.14 虚拟显隐用）：API 30+ 看 IME inset，旧版看可见区高度。 */
+    private static boolean imeVisible(Activity act) {
+        try {
+            View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+            if (decor == null) return false;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsets insets = decor.getRootWindowInsets();
+                if (insets != null) {
+                    return insets.isVisible(android.view.WindowInsets.Type.ime());
+                }
+            }
+            android.graphics.Rect frame = new android.graphics.Rect();
+            decor.getWindowVisibleDisplayFrame(frame);
+            int sh = decor.getHeight();
+            return sh > 0 && frame.height() < sh * 0.75f;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 窗口是否全屏（0.2.14 虚拟显隐用）：FLAG_FULLSCREEN 或系统栏隐藏标志。 */
+    private static boolean fullscreenWindow(Activity act) {
+        try {
+            if (act.getWindow() == null) return false;
+            int flags = act.getWindow().getAttributes().flags;
+            if ((flags & android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0) {
+                return true;
+            }
+            View decor = act.getWindow().getDecorView();
+            int vis = decor == null ? 0 : decor.getSystemUiVisibility();
+            return (vis & View.SYSTEM_UI_FLAG_FULLSCREEN) != 0;
+        } catch (Throwable t) {
+            return false;
         }
     }
 
@@ -2862,9 +2979,22 @@ public final class GlassDockController {
                 content.getLocationInWindow(cloc);
                 int[] vloc = new int[2];
                 getLocationInWindow(vloc);
+                float den = getResources().getDisplayMetrics().density;
+                // 0.2.14 镜像延伸：旧版把内容整体上移一个带高画进盖带，
+                // 用户看到的是「上面的画面移到下面了」——和周围对不齐。
+                // 现在以原生底栏上边（带顶 +4dp）为镜面：镜面以上画真实
+                // 内容，镜面以下画镜像翻下来的内容，分界处连续对齐，
+                // 原生底栏的图标文字被整块盖住。
+                int m = (int) (4f * den);
                 int save = canvas.save();
-                canvas.translate(cloc[0] - vloc[0],
-                        cloc[1] - vloc[1] - holder.virtualShift);
+                canvas.translate(cloc[0] - vloc[0], cloc[1] - vloc[1]);
+                content.draw(canvas);
+                canvas.restoreToCount(save);
+                save = canvas.save();
+                canvas.clipRect(0, m, getWidth(), getHeight());
+                canvas.translate(0, 2 * m);
+                canvas.scale(1f, -1f);
+                canvas.translate(cloc[0] - vloc[0], cloc[1] - vloc[1]);
                 content.draw(canvas);
                 canvas.restoreToCount(save);
             } catch (Throwable ignored) {
@@ -2911,7 +3041,9 @@ public final class GlassDockController {
                 }
             }
             h.virtualShift = height;
-            if (h.backdrop != null) h.backdrop.setContentShift(height);
+            // 0.2.14：镜面 = 原生底栏上边（带顶 +4dp），校准后带高变了镜面跟着走。
+            h.virtualMirrorY = top + (int) (4f * den);
+            if (h.backdrop != null) h.backdrop.setMirrorBelow(h.virtualMirrorY);
             if (h.virtualCover != null) h.virtualCover.invalidate();
         } catch (Throwable ignored) {
         }
@@ -2956,6 +3088,25 @@ public final class GlassDockController {
                 late = ComposeProbe.probe(act, (View) decorV);
             } catch (Throwable ignored) {
             }
+            // 0.2.14 底带占用显隐（用户反馈「去哪个界面 Dock 都还在」）：
+            // 未校准时以前永远显示，单 Activity 宿主的二级页/播放页也挂着。
+            // 现在看底带里有没有节点：曾经有过、之后连续 8 轮（约 3.2 秒）
+            // 全空 = 宿主没在显示底栏，跟着收；底带恢复有节点就恢复显示。
+            // 底带从来没探到过节点时不收（那是探测问题，不能让首页也消失）。
+            int bandNodes = ComposeProbe.diagSemBand + ComposeProbe.diagA11yBand;
+            if (bandNodes > 0) {
+                h.virtualBandSeen = true;
+                h.virtualBandMiss = 0;
+                if (!h.virtualCalibrated && !h.virtualRowPresent) {
+                    h.virtualRowPresent = true;
+                    Glass.log("Dock:底带恢复有节点，虚拟 Dock 恢复显示");
+                }
+            } else if (h.virtualBandSeen && !h.virtualCalibrated) {
+                if (++h.virtualBandMiss >= 8 && h.virtualRowPresent) {
+                    h.virtualRowPresent = false;
+                    Glass.log("Dock:底带持续为空（宿主没在显示底栏），虚拟 Dock 收起");
+                }
+            }
             if (late != null && late.barRight > late.barLeft) {
                 h.virtualProbeMiss = 0;
                 h.virtualRowPresent = true;
@@ -2995,9 +3146,16 @@ public final class GlassDockController {
             } else if (++h.virtualProbeMiss >= 5) {
                 // 语义行持续探不到：先看是不是真实 View 底栏冒出来了
                 // （宿主换页后底栏形态变了）——是就拆掉虚拟重装走接管。
+                // 0.2.14 防抖：真实底栏要连续 3 轮都稳在底带内才切。0.2.13 的
+                // GitHub 一探到就切、底栏随滚动移出屏幕后又被打回虚拟，
+                // 十几秒切两次，玻璃拆装闪烁。单轮探到先计数不动作。
                 ViewGroup realBar = findTabLayout((View) decorV);
-                if (realBar != null && tabItems(realBar).size() >= 3) {
-                    Glass.log("Dock:虚拟底栏持续探不到语义行，认到真实 View 底栏，切换接管");
+                boolean realStable = realBar != null && tabItems(realBar).size() >= 3
+                        && barInBottomBand(realBar, (View) decorV);
+                h.realBarStable = realStable ? h.realBarStable + 1 : 0;
+                if (h.realBarStable >= 3) {
+                    Glass.log("Dock:虚拟底栏持续探不到语义行，真实 View 底栏连续 "
+                            + h.realBarStable + " 轮在底带内，切换接管");
                     detach(act);
                     attempt(act, 0);
                     return;
@@ -3011,14 +3169,17 @@ public final class GlassDockController {
                                 + " 语义=" + dg[2] + "/" + dg[3]);
                     }
                     h.virtualRowPresent = false;
-                } else if (h.virtualProbeMiss == 5) {
+                } else if (h.virtualProbeMiss == 5 || h.virtualProbeMiss % 25 == 0) {
                     // 0.2.10：从没校准过的宿主不许因探不到而消失——探不到是我们的
                     // 探测问题，不是宿主没底栏。保持显示（已过启动 Activity 门槛），
                     // 只记一次诊断，日志能看出卡在哪条路上。
+                    // 0.2.14：带上细诊断（遍历计数/带内样本），并每 25 轮再记一条
+                    // 看进展——0.2.13 只记总数，四家全 0 分不清卡在哪一步。
                     int[] dg = ComposeProbe.lastDiag;
                     Glass.log("Dock:虚拟探测未校准，按启动Activity保持显示（Tab节点=" + dg[4]
                             + " 画布面积=" + dg[5] + "% a11y=" + dg[0] + "/" + dg[1]
-                            + " 语义=" + dg[2] + "/" + dg[3] + "）");
+                            + " 语义=" + dg[2] + "/" + dg[3] + " · "
+                            + ComposeProbe.lastDiagDetail() + "）");
                 }
             }
         }
@@ -3703,6 +3864,20 @@ public final class GlassDockController {
         // ①.7 虚拟底栏（Spotify / X）：语义底栏行不在 = 宿主没在显示底栏
         //    （二级页 / 播放页），玻璃跟着收。替身 bar 的几何恒真，不能当信号。
         if (h.virtual) {
+            // 0.2.14：输入法打开 / 全屏页面时原生底栏都不在，虚拟 Dock 跟着收
+            // （搜索页、播放页最常见；以前未校准时这类页面也挂着 Dock）。
+            if (imeVisible(act)) {
+                h.lastWhy = "输入法打开";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
+            if (fullscreenWindow(act)) {
+                h.lastWhy = "全屏页面";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
             if (!h.virtualRowPresent) {
                 h.lastWhy = "语义底栏行不在";
                 h.hardHide = true;
@@ -10783,7 +10958,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                         && right - left >= sw * 0.4f
                         && bottom - top >= dp(g, 28)
                         && bottom - top <= dp(g, 110)
-                        && bottom >= sh * 0.82f
+                        // 0.2.14 收紧：真底栏底边贴屏幕最下沿（含导航栏区），
+                        // 0.82 的旧门槛会把详情页中下部的按钮排误认成底栏
+                        // （用户反馈「错误识别别的东西变成 Dock」）。
+                        && bottom >= sh - dp(g, 72)
+                        && top >= sh * 0.78f
                         && left >= -sw * 0.05f && right <= sw * 1.05f;
                 if (ok && bottom > bestBottom) {
                     bestBottom = bottom;

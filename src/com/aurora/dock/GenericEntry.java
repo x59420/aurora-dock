@@ -106,6 +106,14 @@ public final class GenericEntry {
                     + (Glass.verbose() ? "开" : "关") + "）");
         } catch (Throwable ignored) {
         }
+        // 0.2.14 入口心跳：开关读不到时普通日志全被吞，设置页分不清
+        // 「模块没装载」和「通道断了」。心跳绕过本地开关、接收端仍按开关
+        // 落盘，开关开着时能看到入口走到了哪一步（Spotify/X/Threads 无日志排查）。
+        try {
+            LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 进程="
+                    + lp.processName + " 文件开关=" + (Glass.verbose() ? "开" : "关/读不到"));
+        } catch (Throwable ignored) {
+        }
 
         // 只处理主进程：底栏只在主进程里，子进程挂了也白挂（还多一份开销）。
         try {
@@ -194,11 +202,20 @@ public final class GenericEntry {
         // 入口阶段（handleLoadPackage）还没有 Context，日志开关只能靠文件读，
         // 读不到就整段没日志；这里用 Binder 通道补上，从第一页就有日志。
         try {
-            DockPrefs.syncFromModule(app);
+            boolean synced = DockPrefs.syncFromModule(app);
             Glass.setVerbose(DockPrefs.logEnabled(app));
             Glass.log("Dock:设置已同步（日志 " + (Glass.verbose() ? "开" : "关") + "）");
+            // 0.2.14：同步结果也走心跳，Provider 读不到时日志里能直接看到。
+            LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 设置同步="
+                    + (synced ? "有更新" : "无更新/读不到")
+                    + " 日志=" + (Glass.verbose() ? "开" : "关"));
         } catch (Throwable t) {
             Glass.warn("Dock:设置同步失败 " + t);
+            try {
+                LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 设置同步异常="
+                        + t.getClass().getSimpleName());
+            } catch (Throwable ignored) {
+            }
         }
         if (lifecycleHooked) return;
         lifecycleHooked = true;

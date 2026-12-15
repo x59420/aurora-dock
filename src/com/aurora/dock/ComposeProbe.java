@@ -67,11 +67,59 @@ final class ComposeProbe {
     /** 最近一次点击走的路径（日志判读用）：语义OnClick / 无障碍Provider / 无障碍节点 / 坐标派发。 */
     static String lastClickPath = "";
 
+    // 0.2.14 细诊断（0.2.13 真机日志四家全 Tab节点=0 / a11y=0/0 / 语义=0/0，
+    // 只看总数分不清是遍历没走到、bounds 读不到还是签名不对；这些计数和样本
+    // 随「虚拟探测未校准」日志一起打出来，下一次日志能直接定位卡点）。
+    static int diagSemVisited;
+    static int diagSemBounds;
+    static int diagSemBand;
+    static int diagA11yVisited;
+    static int diagA11yBand;
+    static int diagProviders;
+    static int diagVirtualVisited;
+    static String diagDump = "";
+    static String diagError = "";
+    private static int diagDumpCount;
+
+    /** 细诊断一行（控制器拼进未校准日志）。 */
+    static String lastDiagDetail() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("语义访=").append(diagSemVisited)
+                .append(" 有界=").append(diagSemBounds)
+                .append(" 带内=").append(diagSemBand)
+                .append(" a11y访=").append(diagA11yVisited)
+                .append(" a11y带内=").append(diagA11yBand)
+                .append(" Provider=").append(diagProviders)
+                .append(" 虚拟访=").append(diagVirtualVisited);
+        if (diagError.length() > 0) sb.append(" 异常=").append(diagError);
+        if (diagDump.length() > 0) sb.append(" 带内样本[").append(diagDump).append(']');
+        return sb.toString();
+    }
+
+    private static void noteError(Throwable t) {
+        if (t == null || diagError.length() > 0) return;
+        diagError = t.getClass().getSimpleName();
+    }
+
+    private static void resetDiag() {
+        diagSemVisited = 0;
+        diagSemBounds = 0;
+        diagSemBand = 0;
+        diagA11yVisited = 0;
+        diagA11yBand = 0;
+        diagProviders = 0;
+        diagVirtualVisited = 0;
+        diagDump = "";
+        diagError = "";
+        diagDumpCount = 0;
+    }
+
     private ComposeProbe() {
     }
 
     static Result probe(Activity act, View decor) {
         for (int i = 0; i < lastDiag.length; i++) lastDiag[i] = -1;
+        resetDiag();
         // 0.2.10：语义 Tab 节点优先。进程内直接读无障碍虚拟层级并不可靠
         // （getChild 对虚拟子节点经常解析不出来），语义树才是 Compose 宿主
         // 的真实结构；Material3 的 NavigationBarItem 在语义里带 Role.Tab +
@@ -228,10 +276,12 @@ final class ComposeProbe {
     private static void collectA11y(AccessibilityNodeInfo node, int sh,
                                     List<Cell> out, int[] budget, int[] screenLoc) {
         if (node == null || budget[0]-- <= 0) return;
+        diagA11yVisited++;
         try {
             Rect b = new Rect();
             node.getBoundsInScreen(b);
             b.offset(-screenLoc[0], -screenLoc[1]);
+            if (b.width() > 0 && b.height() > 0 && b.bottom >= sh * 0.84f) diagA11yBand++;
             boolean clickable = node.isClickable()
                     || hasAction(node, AccessibilityNodeInfo.ACTION_CLICK);
             if (clickable && b.width() > 0 && b.height() > 0
@@ -331,6 +381,7 @@ final class ComposeProbe {
                 if (v == null) continue;
                 Object provider = accessibilityProvider(v);
                 if (provider != null) {
+                    diagProviders++;
                     collectVirtual(provider, -1, sh, out, new int[]{4000}, screenLoc, 0);
                 }
                 if (v instanceof ViewGroup) {
@@ -354,9 +405,11 @@ final class ComposeProbe {
             Object o = create.invoke(provider, virtualId);
             if (!(o instanceof AccessibilityNodeInfo)) return;
             node = (AccessibilityNodeInfo) o;
+            diagVirtualVisited++;
             Rect b = new Rect();
             node.getBoundsInScreen(b);
             b.offset(-screenLoc[0], -screenLoc[1]);
+            if (b.width() > 0 && b.height() > 0 && b.bottom >= sh * 0.84f) diagA11yBand++;
             boolean clickable = node.isClickable()
                     || hasAction(node, AccessibilityNodeInfo.ACTION_CLICK);
             if (clickable && b.width() > 0 && b.height() > 0
@@ -395,23 +448,51 @@ final class ComposeProbe {
                     .getDeclaredField("mChildNodeIds");
             f.setAccessible(true);
             Object v = f.get(node);
+            if (v == null) return null;
             if (v instanceof long[]) return (long[]) v;
-            if (v instanceof java.util.List) {
-                java.util.List<?> list = (java.util.List<?>) v;
-                long[] ids = new long[list.size()];
-                for (int i = 0; i < list.size(); i++) {
-                    Object e = list.get(i);
+            // 0.2.14：AOSP 里 mChildNodeIds 是 android.util.LongArray，不是 long[]
+            // 也不是 List——旧版两种都认不出，Provider 遍历在根节点就断了，
+            // 虚拟访永远只有根、a11y 永远 0/0（0.2.13 真机日志四家全中）。
+            // 这里按 size()/get(i) 反射读，LongArray / List / 其它数组都覆盖。
+            Method sizeM = find(v.getClass(), "size");
+            Method getM = find(v.getClass(), "get", int.class);
+            if (sizeM != null && getM != null) {
+                Object sz = sizeM.invoke(v);
+                if (sz instanceof Number) {
+                    int n = ((Number) sz).intValue();
+                    long[] ids = new long[n];
+                    for (int i = 0; i < n; i++) {
+                        Object e = getM.invoke(v, i);
+                        ids[i] = e instanceof Number ? ((Number) e).longValue() : 0L;
+                    }
+                    return ids;
+                }
+            }
+            if (v.getClass().isArray()) {
+                int n = java.lang.reflect.Array.getLength(v);
+                long[] ids = new long[n];
+                for (int i = 0; i < n; i++) {
+                    Object e = java.lang.reflect.Array.get(v, i);
                     ids[i] = e instanceof Number ? ((Number) e).longValue() : 0L;
                 }
                 return ids;
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            noteError(t);
         }
         return null;
     }
 
-    /** View 的 AccessibilityNodeProvider（经无障碍委托反射拿；没有返回 null）。 */
+    /** View 的 AccessibilityNodeProvider（公开 API 优先，委托反射兜底；没有返回 null）。 */
     private static Object accessibilityProvider(View v) {
+        try {
+            // 0.2.14：View.getAccessibilityNodeProvider() 是公开 API（内部已处理
+            // 委托与 ViewCompat 适配层），比绕委托反射可靠——Compose / Litho 的
+            // provider 都挂在这条路上。
+            Object p = v.getAccessibilityNodeProvider();
+            if (p != null) return p;
+        } catch (Throwable ignored) {
+        }
         try {
             Object delegate = call(v, "getAccessibilityDelegate");
             if (delegate == null) return null;
@@ -581,6 +662,8 @@ final class ComposeProbe {
         boolean selected;
         boolean hasSelected;
         boolean hasOnClick;
+        /** 节点所属的 ComposeView（多画布合并时点击目标/结果归属用）。 */
+        View composeView;
     }
 
     /**
@@ -592,9 +675,10 @@ final class ComposeProbe {
     private static Result probeSemanticsTabs(Activity act, View decor) {
         try {
             if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return null;
-            View compose = findMainComposeView(decor);
-            if (compose == null) return null;
-            List<TabNode> tabs = collectTabNodes(compose, decor);
+            // 0.2.14：所有 ComposeView 都探一遍再合并。底栏可能不在面积最大
+            // 的那块画布上（GitHub 安装时主画布只占 9%，底栏在另一块上），
+            // 只探最大画布会整排漏掉。
+            List<TabNode> tabs = collectTabNodesAll(decor);
             lastDiag[4] = tabs == null ? 0 : tabs.size();
             if (tabs == null || tabs.size() < 3) return null;
             int sw = decor.getWidth();
@@ -610,7 +694,10 @@ final class ComposeProbe {
                 cells.add(c);
             }
             Result out = buildResult(act, cells, sw, sh);
-            if (out != null) out.composeView = compose;
+            if (out != null) {
+                out.composeView = tabs.get(0).composeView != null
+                        ? tabs.get(0).composeView : findMainComposeView(decor);
+            }
             return out;
         } catch (Throwable t) {
             return null;
@@ -621,9 +708,7 @@ final class ComposeProbe {
     private static boolean clickTabSemantics(Activity act, View decor, int index) {
         try {
             if (decor == null) return false;
-            View compose = findMainComposeView(decor);
-            if (compose == null) return false;
-            List<TabNode> tabs = collectTabNodes(compose, decor);
+            List<TabNode> tabs = collectTabNodesAll(decor);
             if (tabs == null || index < 0 || index >= tabs.size()) return false;
             Object config = call(tabs.get(index).node, "getConfig");
             if (config == null) return false;
@@ -636,6 +721,24 @@ final class ComposeProbe {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** 所有 ComposeView 的 Tab 节点合并（0.2.14）：逐块收集、统一去重排序。 */
+    private static List<TabNode> collectTabNodesAll(View decor) {
+        List<View> views = findComposeViews(decor);
+        if (views.isEmpty()) return null;
+        List<TabNode> all = new ArrayList<TabNode>();
+        for (int i = 0; i < views.size(); i++) {
+            List<TabNode> part = collectTabNodes(views.get(i), decor);
+            if (part != null) all.addAll(part);
+            if (all.size() >= 3 && i == 0) {
+                // 第一块（最大画布）就凑齐一排时不必再探其余画布，省开销；
+                // 但仍要确认成行——成行判断在 buildResult，这里先按数量短路。
+                List<TabNode> dedup = dedupTabs(all);
+                if (dedup.size() >= 3) return dedup;
+            }
+        }
+        return dedupTabs(all);
     }
 
     /** 收集语义 Tab 节点：合并树优先，不够 3 个再看未合并树。返回按 left 排序、去重后的列表。 */
@@ -653,13 +756,18 @@ final class ComposeProbe {
                 Object root = call(owner, roots[i]);
                 if (root == null) continue;
                 List<TabNode> found = new ArrayList<TabNode>();
-                collectTabs(root, loc, sw, sh, found, new int[]{8000});
+                // 0.2.14：预算加大 + 带外子树剪枝（见 collectTabs）。旧版 8000 的
+                // DFS 预算会被信息流上千个语义节点先吃完，底栏（Scaffold 最后一个
+                // 子树）根本走不到——语义=0/0 很可能就是这么来的。
+                collectTabs(root, loc, sw, sh, found, new int[]{30000});
+                for (int k = 0; k < found.size(); k++) found.get(k).composeView = compose;
                 List<TabNode> dedup = dedupTabs(found);
                 if (best == null || dedup.size() > best.size()) best = dedup;
                 if (best.size() >= 3) break;
             }
             return best;
         } catch (Throwable t) {
+            noteError(t);
             return null;
         }
     }
@@ -667,19 +775,33 @@ final class ComposeProbe {
     private static void collectTabs(Object node, int[] loc, int sw, int sh,
                                     List<TabNode> out, int[] budget) {
         if (node == null || budget[0]-- <= 0) return;
+        diagSemVisited++;
         try {
             Rect r = boundsOf(node);
             if (r != null && r.width() > 0 && r.height() > 0) {
+                diagSemBounds++;
                 Rect win = new Rect(r);
                 win.offset(loc[0], loc[1]);
+                // 0.2.14 剪枝：语义节点 bounds 是布局界，子节点都在父界内；
+                // 整棵子树都在底带上方（底边 < 76% 屏高）就不必往下走，
+                // 信息流的大子树直接跳过，预算留给底栏。bounds 读不到的节点
+                // 不剪（照常下钻），根节点全屏界也不会被剪。
+                if (win.bottom < sh * 0.76f) return;
                 if (win.bottom >= sh * 0.80f && win.height() <= sh * 0.16f
                         && win.width() >= sw * 0.05f && win.width() <= sw * 0.70f) {
+                    diagSemBand++;
                     Object config = call(node, "getConfig");
                     if (config != null) {
                         boolean roleTab = isRoleTab(config);
                         Object sel = configGetOrNull(config, "Selected");
                         boolean hasOnClick = configGetOrNull(config, "OnClick") != null;
-                        if (roleTab || (sel instanceof Boolean && hasOnClick)) {
+                        // 0.2.14 签名放宽：自定义底栏格子常用 clickable + Role.Button
+                        // 而不是 selectable 的 Role.Tab。行几何过滤（3-6 格、底边齐、
+                        // 等宽、总宽 ≥60%）在 buildResult 里兜底，误认概率低。
+                        boolean roleButton = roleValue(config) == 1;
+                        noteBandSample(win, config, sel instanceof Boolean, hasOnClick, node);
+                        if (roleTab || (sel instanceof Boolean && hasOnClick)
+                                || (roleButton && hasOnClick)) {
                             TabNode t = new TabNode();
                             t.node = node;
                             t.rect = win;
@@ -693,7 +815,8 @@ final class ComposeProbe {
                     }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            noteError(t);
         }
         List<?> kids = childrenOf(node);
         if (kids != null) {
@@ -703,6 +826,29 @@ final class ComposeProbe {
                 } catch (Throwable ignored) {
                 }
             }
+        }
+    }
+
+    /** 带内节点样本（最多 8 个）：下一次日志能直接看出底栏格子到底挂什么签名。 */
+    private static void noteBandSample(Rect win, Object config, boolean hasSelected,
+                                       boolean hasOnClick, Object node) {
+        try {
+            if (diagDumpCount >= 8) return;
+            diagDumpCount++;
+            StringBuilder sb = new StringBuilder();
+            if (diagDump.length() > 0) sb.append(diagDump).append(" | ");
+            sb.append(win.left).append(',').append(win.top).append('-')
+                    .append(win.right).append(',').append(win.bottom)
+                    .append(" Role=").append(roleValue(config))
+                    .append(" Sel=").append(hasSelected ? 1 : 0)
+                    .append(" Click=").append(hasOnClick ? 1 : 0);
+            String label = semanticsLabel(node);
+            if (label != null && label.length() > 0) {
+                if (label.length() > 12) label = label.substring(0, 12);
+                sb.append(" '").append(label).append('\'');
+            }
+            diagDump = sb.toString();
+        } catch (Throwable ignored) {
         }
     }
 
@@ -733,22 +879,42 @@ final class ComposeProbe {
         return keep;
     }
 
-    /** Role 是不是 Tab（Role.Tab 的 value = 4；读不到 value 就看 toString）。 */
-    private static boolean isRoleTab(Object config) {
+    /**
+     * Role 的数值（Button=1 Checkbox=2 Switch=3 RadioButton=4 Tab=5 Image=6）；
+     * 读不到返回 -1。0.2.14 修：旧版把 Tab 写成 4（那是 RadioButton），且
+     * getField 只找 public 字段——value class 的字段未必 public，读不到时靠
+     * toString 兜底才没全错。现在先 getValue() 再反射字段（含非 public）。
+     */
+    private static int roleValue(Object config) {
         try {
             Object role = configGetOrNull(config, "Role");
-            if (role == null) return false;
-            try {
-                java.lang.reflect.Field f = role.getClass().getField("value");
-                Object v = f.get(role);
-                if (v instanceof Number) return ((Number) v).intValue() == 4;
-            } catch (Throwable ignored) {
+            if (role == null) return -1;
+            Object v = call(role, "getValue");
+            if (v instanceof Number) return ((Number) v).intValue();
+            Class<?> c = role.getClass();
+            while (c != null && c != Object.class) {
+                try {
+                    java.lang.reflect.Field f = c.getDeclaredField("value");
+                    f.setAccessible(true);
+                    Object fv = f.get(role);
+                    if (fv instanceof Number) return ((Number) fv).intValue();
+                    break;
+                } catch (Throwable ignored) {
+                    c = c.getSuperclass();
+                }
             }
             String s = String.valueOf(role);
-            return s.equals("Tab") || s.endsWith(".Tab");
+            if (s.equals("Tab") || s.endsWith(".Tab")) return 5;
+            if (s.equals("Button") || s.endsWith(".Button")) return 1;
+            return -1;
         } catch (Throwable t) {
-            return false;
+            return -1;
         }
+    }
+
+    /** Role 是不是 Tab。 */
+    private static boolean isRoleTab(Object config) {
+        return roleValue(config) == 5;
     }
 
     /** 子孙节点里的第一段文本（格子文案常挂在子 Text 节点上）。 */
@@ -793,24 +959,27 @@ final class ComposeProbe {
     private static Result probeSemantics(Activity act, View decor) {
         try {
             if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return null;
-            View compose = findMainComposeView(decor);
-            if (compose == null) return null;
-            Object owner = call(compose, "getSemanticsOwner");
-            if (owner == null) return null;
-            Object root = call(owner, "getRootSemanticsNode");
-            if (root == null) root = call(owner, "getUnmergedRootSemanticsNode");
-            if (root == null) return null;
-
-            int[] loc = new int[2];
-            compose.getLocationInWindow(loc);
+            // 0.2.14：所有画布都收集再合并（与 Tab 路径一致）。
+            List<View> views = findComposeViews(decor);
+            if (views.isEmpty()) return null;
             int sh = decor.getHeight();
             int sw = decor.getWidth();
             List<Cell> cells = new ArrayList<Cell>();
-            collect(root, loc, sh, cells, new int[]{6000});
+            for (int i = 0; i < views.size(); i++) {
+                View compose = views.get(i);
+                Object owner = call(compose, "getSemanticsOwner");
+                if (owner == null) continue;
+                Object root = call(owner, "getRootSemanticsNode");
+                if (root == null) root = call(owner, "getUnmergedRootSemanticsNode");
+                if (root == null) continue;
+                int[] loc = new int[2];
+                compose.getLocationInWindow(loc);
+                collect(root, loc, sh, cells, new int[]{30000});
+            }
             lastDiag[2] = cells.size();
             Result out = buildResult(act, cells, sw, sh);
             lastDiag[3] = out == null ? 0 : out.count;
-            if (out != null) out.composeView = compose;
+            if (out != null) out.composeView = views.get(0);
             return out;
         } catch (Throwable t) {
             return null;
@@ -819,10 +988,15 @@ final class ComposeProbe {
 
     private static void collect(Object node, int[] loc, int sh, List<Cell> out, int[] budget) {
         if (node == null || budget[0]-- <= 0) return;
+        diagSemVisited++;
         Rect r = boundsOf(node);
         if (r != null && r.width() > 0 && r.height() > 0) {
+            diagSemBounds++;
             Rect win = new Rect(r);
             win.offset(loc[0], loc[1]);
+            // 0.2.14：与 collectTabs 相同的带外子树剪枝。
+            if (win.bottom < sh * 0.76f) return;
+            if (win.bottom >= sh * 0.84f) diagSemBand++;
             if (win.bottom >= sh * 0.84f && win.height() <= sh * 0.14f) {
                 Cell c = new Cell();
                 c.rect = win;
@@ -916,37 +1090,61 @@ final class ComposeProbe {
      * 面积占比记进 lastDiag[5]，日志里能直接看出找对没有。
      */
     static View findMainComposeView(View root) {
+        List<View> views = findComposeViews(root);
+        return views.isEmpty() ? null : views.get(0);
+    }
+
+    /**
+     * 所有 Compose 画布（0.2.14）：面积降序、面积 ≥ decor 1%、最多 4 块。
+     * AndroidComposeView 优先；没有时退回带 getSemanticsOwner 的 View。
+     * 最大画布面积占比记进 lastDiag[5]。
+     */
+    static List<View> findComposeViews(View root) {
+        List<View> out = new ArrayList<View>();
         try {
-            if (root == null) return null;
+            if (root == null) return out;
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
-            View best = null;
-            long bestArea = -1;
-            View loose = null;
-            long looseArea = -1;
+            List<View> strict = new ArrayList<View>();
+            List<View> loose = new ArrayList<View>();
             int budget = 3000;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
                 String cn = v.getClass().getName();
-                long area = (long) Math.max(0, v.getWidth()) * Math.max(0, v.getHeight());
                 if (cn.contains("AndroidComposeView")) {
-                    if (area > bestArea) { bestArea = area; best = v; }
+                    strict.add(v);
                 } else if (hasMethod(v.getClass(), "getSemanticsOwner")) {
-                    if (area > looseArea) { looseArea = area; loose = v; }
+                    loose.add(v);
                 }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
-            View out = best != null ? best : loose;
+            List<View> pool = strict.isEmpty() ? loose : strict;
+            Collections.sort(pool, new Comparator<View>() {
+                @Override
+                public int compare(View a, View b) {
+                    long aa = (long) Math.max(0, a.getWidth()) * Math.max(0, a.getHeight());
+                    long bb = (long) Math.max(0, b.getWidth()) * Math.max(0, b.getHeight());
+                    return aa < bb ? 1 : (aa == bb ? 0 : -1);
+                }
+            });
             long decorArea = (long) Math.max(1, root.getWidth()) * Math.max(1, root.getHeight());
-            lastDiag[5] = out == null ? 0
-                    : (int) (100L * (long) out.getWidth() * (long) out.getHeight() / decorArea);
+            for (int i = 0; i < pool.size() && out.size() < 4; i++) {
+                View v = pool.get(i);
+                long area = (long) Math.max(0, v.getWidth()) * Math.max(0, v.getHeight());
+                if (area * 100L < decorArea) continue;
+                out.add(v);
+            }
+            if (out.isEmpty() && !pool.isEmpty()) out.add(pool.get(0));
+            lastDiag[5] = out.isEmpty() ? 0
+                    : (int) (100L * (long) out.get(0).getWidth()
+                            * (long) out.get(0).getHeight() / decorArea);
             return out;
         } catch (Throwable t) {
-            return null;
+            return out;
         }
     }
 

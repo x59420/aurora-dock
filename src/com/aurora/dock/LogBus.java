@@ -57,6 +57,30 @@ public final class LogBus {
         }
     }
 
+    /**
+     * 入口心跳（0.2.14）：绕过本地开关直接发一条。
+     *
+     * 宿主读不到日志开关时（文件/Provider 都失败），普通日志一条都发不出来，
+     * 设置页看着就是「这家没日志」，分不清是模块没装载还是通道断了。
+     * 心跳不绕过用户的开关：接收端 LogReceiver 仍按开关决定落不落盘——
+     * 开关关着时这条会被直接丢掉，不记录任何东西；开关开着时它能告诉我们
+     * 入口到底走到了哪一步。
+     */
+    static void writeAlways(String line) {
+        if (line == null) return;
+        try {
+            Context ctx = context();
+            if (ctx == null) return;
+            String text = line.length() > MAX_LINE ? line.substring(0, MAX_LINE) : line;
+            Intent intent = new Intent(ACTION);
+            intent.setClassName(Glass.PKG, Glass.PKG + ".LogReceiver");
+            intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+            intent.putExtra(EXTRA_LINES, "I " + text);
+            ctx.sendBroadcast(intent);
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** 日志统一入口：普通流程、警告、错误都从这里进。 */
     static void write(String line) {
         if (disabled || line == null) return;
