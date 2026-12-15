@@ -50,8 +50,10 @@ public final class SettingsProvider extends ContentProvider {
                 if (hosts.length() > 0) hosts.append('\n');
                 hosts.append(pkg);
             }
+            // verbose_log 直接读本地值：走 DockPrefs.logEnabled 会在开关关着时
+            // 反过来 query 自己这个 Provider，无限递归把模块进程拖崩（设置白屏）。
             cursor.addRow(new Object[]{
-                    DockPrefs.logEnabled(ctx) ? 1 : 0,
+                    p.getBoolean("verbose_log", false) ? 1 : 0,
                     p.getLong("settings_rev", 0L),
                     DockPrefs.enabled(ctx) ? 1 : 0,
                     DockPrefs.showPlusButton(ctx) ? 1 : 0,

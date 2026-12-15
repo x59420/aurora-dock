@@ -6,7 +6,7 @@
 点格子转发回宿主自己的导航项，页面切换始终由宿主完成。
 
 - 包名：`com.aurora.dock`
-- 当前版本：**0.2.12**（versionCode 207）
+- 当前版本：**0.2.13**（versionCode 207）
 - 逐版变更与根因记录：[STATUS.md](STATUS.md)
 
 ## 特性

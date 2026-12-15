@@ -327,6 +327,10 @@ public final class DockPrefs {
     private static volatile boolean providerLogValue;
 
     public static boolean moduleLogEnabled(Context context) {
+        // 模块自己的进程里不要 query 自己的 Provider：开关关着时会无限递归。
+        if (context != null && Glass.PKG.equals(context.getPackageName())) {
+            return readBool(context, KEY_LOG, false);
+        }
         if (context != null) {
             long now = android.os.SystemClock.uptimeMillis();
             if (now - providerLogAt < 3000L) return providerLogValue;
@@ -512,6 +516,8 @@ public final class DockPrefs {
      */
     public static boolean syncFromProvider(Context context) {
         if (context == null) return false;
+        // 模块自己的进程不需要（也不能）同步自己。
+        if (Glass.PKG.equals(context.getPackageName())) return false;
         android.database.Cursor c = null;
         try {
             c = context.getContentResolver().query(

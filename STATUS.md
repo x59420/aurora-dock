@@ -1,7 +1,13 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.12（versionCode 212）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.13（versionCode 213）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.13（2026-12-15）修复 0.2.12 设置白屏
+
+### 改了什么
+- 0.2.12 的 SettingsProvider 在组装返回行时调用了 `DockPrefs.logEnabled`；日志开关关着时这条路会反过来 query 自己这个 Provider，无限递归把模块进程拖崩，表现就是打开设置白屏。Provider 改为直接读本地 `verbose_log` 值；`moduleLogEnabled` / `syncFromProvider` 在模块自己的进程里直接短路，不再自查。
+- 本地 javac 全量编译干净。
 
 ## 0.2.12（2026-12-15）日志通道：冷启动读不到开关 + 日志自动上传仓库
 
