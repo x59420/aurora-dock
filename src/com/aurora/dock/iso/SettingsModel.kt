@@ -48,4 +48,11 @@ internal interface SettingsModel {
     fun setSideMargin5(value: Int)
     fun setBottomGap(value: Int)
     fun reset()
+
+    /** 日志自动上传（0.2.12）：GitHub 令牌与最近一次上传状态，只在设置页用。 */
+    val githubToken: MutableState<String>
+    val logUploadStatus: MutableState<String>
+    fun setGithubToken(value: String)
+    fun uploadLogNow()
+    fun refreshLogUploadStatus()
 }
