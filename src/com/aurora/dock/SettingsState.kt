@@ -29,6 +29,24 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     override val bottomGap = mutableStateOf(DockPrefs.bottomGapDp(ctx))
     override val collapsedCats = mutableStateOf(DockPrefs.collapsedCats(ctx))
 
+    /** 日志自动上传（0.2.12）：GitHub 令牌 + 最近一次上传状态，只在本机设置页用。 */
+    val githubToken = mutableStateOf(DockPrefs.githubToken(ctx))
+    val logUploadStatus = mutableStateOf(DockPrefs.logUploadStatus(ctx))
+
+    fun setGithubToken(value: String) {
+        githubToken.value = value
+        DockPrefs.setGithubToken(ctx, value)
+    }
+
+    fun uploadLogNow() {
+        LogUploader.uploadNow(ctx)
+        logUploadStatus.value = "上传中…"
+    }
+
+    fun refreshLogUploadStatus() {
+        logUploadStatus.value = DockPrefs.logUploadStatus(ctx)
+    }
+
     override fun setCatCollapsed(cat: String, collapsed: Boolean) {
         val next = collapsedCats.value.toMutableSet()
         if (collapsed) next.add(cat) else next.remove(cat)

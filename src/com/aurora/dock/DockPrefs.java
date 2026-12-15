@@ -26,6 +26,10 @@ public final class DockPrefs {
     private static final String KEY_ENTRY_OFFSET = "entry_top_offset_dp";
     /** 日志开关：关掉之后只留警告/错误，LSPosed 里不再刷日常流程。 */
     private static final String KEY_LOG = "verbose_log";
+    /** 日志自动上传用的 GitHub 令牌：只存模块自己的配置，不广播、不进 Provider。 */
+    private static final String KEY_GH_TOKEN = "github_log_token";
+    private static final String KEY_LOG_UPLOAD_AT = "log_upload_at";
+    private static final String KEY_LOG_UPLOAD_STATUS = "log_upload_status";
     private static final String KEY_HIDE_DESKTOP = "hide_desktop_icon";
     /** 启用着玻璃 Dock 的宿主包名（换行分隔）。 */
     private static final String KEY_HOSTS = "enabled_hosts";
@@ -307,7 +311,92 @@ public final class DockPrefs {
         if (readBool(context, KEY_LOG, false)) return true;
         // 0.2.0：宿主自己那份还是「关」时，再问一次模块进程的真实设置 ——
         // 联通 / 电信这类没收到过设置广播的宿主，以前就卡死在这里，一行日志都没有。
+        // 0.2.12：先走 ContentProvider（Binder，不依赖文件权限），文件读作兜底。
+        return moduleLogEnabled(context);
+    }
+
+    /**
+     * 跨进程读一次「记录日志」开关（0.2.12，Provider 版）。
+     *
+     * 文件那条路（XSharedPreferences）写入是「临时文件 + rename」，权限会丢，
+     * 冷启动的宿主经常读不到 —— 用户开了日志，某些 App 还是一行都没有。
+     * Provider 走 Binder 由系统拉起模块进程回答，不受文件权限影响。
+     * 3 秒缓存，避免每个页面都跨进程问一次。
+     */
+    private static volatile long providerLogAt;
+    private static volatile boolean providerLogValue;
+
+    public static boolean moduleLogEnabled(Context context) {
+        if (context != null) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - providerLogAt < 3000L) return providerLogValue;
+            try {
+                android.database.Cursor c = context.getContentResolver().query(
+                        SettingsProvider.STATE_URI,
+                        new String[]{"verbose_log"}, null, null, null);
+                if (c != null) {
+                    try {
+                        if (c.moveToFirst()) {
+                            providerLogValue = c.getInt(0) != 0;
+                            providerLogAt = now;
+                            return providerLogValue;
+                        }
+                    } finally {
+                        c.close();
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         return moduleLogEnabled();
+    }
+
+    // ------------------------------------------------------------ 日志自动上传
+
+    public static String githubToken(Context context) {
+        try {
+            String v = prefs(context).getString(KEY_GH_TOKEN, "");
+            return v == null ? "" : v.trim();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    public static void setGithubToken(Context context, String value) {
+        writeString(context, KEY_GH_TOKEN, value == null ? "" : value.trim());
+    }
+
+    public static long logUploadAt(Context context) {
+        try {
+            return prefs(context).getLong(KEY_LOG_UPLOAD_AT, 0L);
+        } catch (Throwable t) {
+            return 0L;
+        }
+    }
+
+    public static void setLogUploadAt(Context context, long at) {
+        try {
+            prefs(context).edit().putLong(KEY_LOG_UPLOAD_AT, at).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String logUploadStatus(Context context) {
+        try {
+            String v = prefs(context).getString(KEY_LOG_UPLOAD_STATUS, "");
+            return v == null ? "" : v;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    public static void setLogUploadStatus(Context context, String status) {
+        try {
+            prefs(context).edit()
+                    .putString(KEY_LOG_UPLOAD_STATUS, status == null ? "" : status)
+                    .apply();
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
@@ -413,6 +502,62 @@ public final class DockPrefs {
     private static long lastSyncAt;
 
     /**
+     * 通过 ContentProvider 把模块设置同步进来（0.2.12）。
+     *
+     * 文件那条路（XSharedPreferences）权限会丢、冷启动经常读不到；
+     * Provider 走 Binder，由系统拉起模块进程回答当前设置。
+     * 版本号比本地新才覆盖，语义和文件版一致。
+     *
+     * @return 有变化返回 true
+     */
+    public static boolean syncFromProvider(Context context) {
+        if (context == null) return false;
+        android.database.Cursor c = null;
+        try {
+            c = context.getContentResolver().query(
+                    SettingsProvider.STATE_URI, null, null, null, null);
+            if (c == null || !c.moveToFirst()) return false;
+            long remoteRev = c.getLong(c.getColumnIndexOrThrow("settings_rev"));
+            long localRev = prefs(context).getLong(KEY_REV, 0L);
+            if (remoteRev <= localRev) return false;
+
+            SharedPreferences.Editor editor = prefs(context).edit();
+            editor.putBoolean(KEY_ENABLED, c.getInt(c.getColumnIndexOrThrow("enabled")) != 0);
+            editor.putBoolean(KEY_SHOW_PLUS, c.getInt(c.getColumnIndexOrThrow("show_plus")) != 0);
+            editor.putBoolean(KEY_SHOW_LABELS, c.getInt(c.getColumnIndexOrThrow("show_labels")) != 0);
+            editor.putInt(KEY_HEIGHT, c.getInt(c.getColumnIndexOrThrow("height")));
+            editor.putInt(KEY_TAB_WIDTH, c.getInt(c.getColumnIndexOrThrow("tab_width")));
+            editor.putInt(KEY_SIDE_MARGIN, c.getInt(c.getColumnIndexOrThrow("side_margin")));
+            editor.putInt(KEY_SIDE_MARGIN_5, c.getInt(c.getColumnIndexOrThrow("side_margin_5")));
+            editor.putInt(KEY_BOTTOM_GAP, c.getInt(c.getColumnIndexOrThrow("bottom_gap")));
+            editor.putInt(KEY_ENTRY_OFFSET, c.getInt(c.getColumnIndexOrThrow("entry_offset")));
+            boolean verbose = c.getInt(c.getColumnIndexOrThrow("verbose_log")) != 0;
+            editor.putBoolean(KEY_LOG, verbose);
+            editor.putBoolean(KEY_HIDE_DESKTOP, c.getInt(c.getColumnIndexOrThrow("hide_desktop")) != 0);
+            editor.putInt(KEY_THEME_MODE, c.getInt(c.getColumnIndexOrThrow("theme_mode")));
+            editor.putInt(KEY_GLASS_ALPHA, c.getInt(c.getColumnIndexOrThrow("glass_alpha")));
+            editor.putBoolean(KEY_HIDE_BG, c.getInt(c.getColumnIndexOrThrow("hide_bg")) != 0);
+            editor.putBoolean(KEY_BOTTOM_TRANSPARENT,
+                    c.getInt(c.getColumnIndexOrThrow("bottom_transparent")) != 0);
+            editor.putBoolean(KEY_VIDEO_TINT, c.getInt(c.getColumnIndexOrThrow("video_tint")) != 0);
+            String hostsRaw = c.getString(c.getColumnIndexOrThrow("hosts"));
+            if (hostsRaw != null) editor.putString(KEY_HOSTS, hostsRaw);
+            editor.putLong(KEY_REV, remoteRev);
+            editor.apply();
+            providerLogValue = verbose;
+            providerLogAt = android.os.SystemClock.uptimeMillis();
+            Glass.setVerbose(verbose);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            if (c != null) {
+                try { c.close(); } catch (Throwable ignored) { }
+            }
+        }
+    }
+
+    /**
      * 把模块自己那个设置页（桌面图标的设置）里改的东西同步进来。
      *
      * 设置页跑在模块进程里，写的是模块包名的 SharedPreferences；
@@ -425,6 +570,8 @@ public final class DockPrefs {
         long now = android.os.SystemClock.uptimeMillis();
         if (now - lastSyncAt < 1000L) return false;
         lastSyncAt = now;
+        // 0.2.12：先走 Provider（不依赖文件权限），读不到再退回文件那条路。
+        if (syncFromProvider(context)) return true;
         try {
             de.robv.android.xposed.XSharedPreferences remote =
                     new de.robv.android.xposed.XSharedPreferences(Glass.PKG, NAME);

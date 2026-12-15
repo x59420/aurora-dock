@@ -5,6 +5,9 @@
 
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
+    <!-- 日志自动上传到 GitHub 仓库（0.2.12）：模块进程自己联网，宿主进程不涉及。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!--
         25 个宿主全部在这里声明一遍（Android 11+ 不声明查不到别的应用的图标）。
         设置页那一排应用图标就是靠这个 queries 拿到的；漏一个那一格就退回通用图标。
@@ -54,6 +57,15 @@
                 <action android:name="com.aurora.dock.LOG" />
             </intent-filter>
         </receiver>
+
+        <!--
+            设置只读通道（0.2.12）：宿主冷启动时通过它读「记录日志」等开关，
+            不再只靠 prefs 文件（权限会丢、经常读不到）。只给设置项，不含令牌。
+        -->
+        <provider
+            android:name=".SettingsProvider"
+            android:authorities="com.aurora.dock.settings"
+            android:exported="true" />
 
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription"

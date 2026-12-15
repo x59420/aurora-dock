@@ -104,6 +104,9 @@ public final class LogBus {
             // 必须写成显式广播：Android 8 以后，给「别的应用的清单接收器」发隐式广播会被直接丢掉，
             // 表现就是设置页日志永远是空的。
             intent.setClassName(Glass.PKG, Glass.PKG + ".LogReceiver");
+            // 模块应用万一处于 stopped 状态（刚更新完还没打开过设置页），
+            // 不带这个标记广播会被系统直接丢掉，日志就永远送不到。
+            intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
             intent.putExtra(EXTRA_LINES, sb.toString());
             ctx.sendBroadcast(intent);
         } catch (Throwable t) {

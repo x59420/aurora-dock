@@ -114,6 +114,9 @@ public final class QqEntry {
     private static void attachToApplication(final Application app) {
         try {
             SettingsSync.register(app);
+            // 0.2.12：Provider 通道补一次设置同步，冷启动就有日志开关。
+            DockPrefs.syncFromModule(app);
+            Glass.setVerbose(DockPrefs.logEnabled(app));
         } catch (Throwable t) {
             Glass.warn("QQ:设置同步通道挂载失败 " + t);
         }

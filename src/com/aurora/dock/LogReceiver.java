@@ -25,6 +25,8 @@ public final class LogReceiver extends BroadcastReceiver {
             String lines = intent.getStringExtra(LogBus.EXTRA_LINES);
             if (lines == null || lines.length() == 0) return;
             LogStore.append(context.getApplicationContext(), lines);
+            // 0.2.12：有新日志就安排一次自动上传（防抖合并，填了令牌才真正上传）。
+            LogUploader.schedule(context);
         } catch (Throwable ignored) {
         }
     }

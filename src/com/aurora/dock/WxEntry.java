@@ -367,6 +367,8 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                             if (!(self instanceof Application)) return;
                             Application app = (Application) self;
                             try {
+                                // 0.2.12：先走 Provider 同步，文件读不到也有日志开关。
+                                DockPrefs.syncFromModule(app);
                                 Glass.setVerbose(DockPrefs.logEnabled(app));
                                 SettingsSync.register(app);
                             } catch (Throwable t) {

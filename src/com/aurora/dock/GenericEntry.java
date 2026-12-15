@@ -190,6 +190,16 @@ public final class GenericEntry {
         } catch (Throwable t) {
             Glass.warn("Dock:设置同步通道挂载失败 " + t);
         }
+        // 0.2.12：Application 起来后立刻通过 Provider 同步一次设置。
+        // 入口阶段（handleLoadPackage）还没有 Context，日志开关只能靠文件读，
+        // 读不到就整段没日志；这里用 Binder 通道补上，从第一页就有日志。
+        try {
+            DockPrefs.syncFromModule(app);
+            Glass.setVerbose(DockPrefs.logEnabled(app));
+            Glass.log("Dock:设置已同步（日志 " + (Glass.verbose() ? "开" : "关") + "）");
+        } catch (Throwable t) {
+            Glass.warn("Dock:设置同步失败 " + t);
+        }
         if (lifecycleHooked) return;
         lifecycleHooked = true;
         try {

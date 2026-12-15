@@ -30,7 +30,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -380,6 +382,17 @@ private fun GeneralCard(state: SettingsModel, log: LogBridge?, dark: Boolean) {
             summary = if (text.isBlank()) "暂无日志" else "点击查看日志明细",
             onClick = { showLog = true },
         )
+        var showUpload by remember { mutableStateOf(false) }
+        ArrowPreference(
+            startAction = { PrefIcon(Icons.Rounded.Article) },
+            title = "日志自动上传",
+            summary = when {
+                state.githubToken.value.isBlank() -> "填一次 GitHub 令牌，日志自动同步到仓库"
+                state.logUploadStatus.value.isBlank() -> "已开启，打开软件后自动上传"
+                else -> state.logUploadStatus.value
+            },
+            onClick = { state.refreshLogUploadStatus(); showUpload = true },
+        )
         var showVersion by remember { mutableStateOf(false) }
         ArrowPreference(
             startAction = { PrefIcon(Icons.Rounded.Info) },
@@ -395,6 +408,52 @@ private fun GeneralCard(state: SettingsModel, log: LogBridge?, dark: Boolean) {
                 onExport = { payload -> log?.export(payload) },
                 onClear = { log?.clear(); showLog = false },
             )
+        }
+        if (showUpload) {
+            var tokenDraft by remember { mutableStateOf(state.githubToken.value) }
+            Dialog(onDismissRequest = { showUpload = false }) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(cs.surfaceContainer).padding(20.dp)
+                ) {
+                    Text("日志自动上传", color = fg, fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "打开软件后，运行日志会自动同步到 GitHub 私有仓库 " +
+                            "x59420/aurora-dock 的 logs/device-log.txt，不用再手动导出。" +
+                            "令牌只存在本机，不会进仓库。",
+                        color = sub, fontSize = 14.sp,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
+                    OutlinedTextField(
+                        value = tokenDraft,
+                        onValueChange = { tokenDraft = it },
+                        label = { Text("GitHub 令牌") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        if (state.logUploadStatus.value.isBlank()) "尚未上传过"
+                        else "最近状态：${state.logUploadStatus.value}",
+                        color = sub, fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 10.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Text("取消", color = Color(0xFFA0A0A8), fontSize = 15.sp,
+                            modifier = Modifier.clickable { showUpload = false }.padding(10.dp))
+                        Text("立即上传", color = cs.primary, fontSize = 15.sp,
+                            modifier = Modifier.clickable {
+                                state.setGithubToken(tokenDraft.trim())
+                                state.uploadLogNow()
+                            }.padding(10.dp))
+                        Text("保存", color = cs.primary, fontSize = 15.sp,
+                            modifier = Modifier.clickable {
+                                state.setGithubToken(tokenDraft.trim())
+                                showUpload = false
+                            }.padding(10.dp))
+                    }
+                }
+            }
         }
         if (showVersion) {
             Dialog(onDismissRequest = { showVersion = false }) {

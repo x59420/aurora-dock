@@ -1,7 +1,19 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.11（versionCode 211）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.12（versionCode 212）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.12（2026-12-15）日志通道：冷启动读不到开关 + 日志自动上传仓库
+
+### 改了什么
+- **根因**：宿主冷启动读「记录日志」开关靠 XSharedPreferences 读模块 prefs 文件，文件写入是「临时文件 + rename」，权限会丢，冷启动的宿主经常读不到——用户明明开了日志，Spotify / X / Muse 等虚拟宿主一行日志都没有（设置广播只送得到当时正在运行的宿主）。
+- **Provider 设置通道**：新增只读 ContentProvider `com.aurora.dock.settings`（Binder，不依赖文件权限、不含令牌）。`syncFromModule` 先走 Provider、文件作兜底；`logEnabled` 跨进程判断也先走 Provider（3 秒缓存）。GenericEntry / QqEntry / WxEntry 在 Application 起来后立刻同步一次，日志从第一页就有。
+- **日志广播防丢**：LogBus 显式广播加 `FLAG_INCLUDE_STOPPED_PACKAGES`，模块应用刚更新完还没打开过设置页时日志也不会被系统丢掉。
+- **日志自动上传**：设置新增「日志自动上传」。填一次 GitHub 细粒度令牌（只存本机模块配置，不进仓库、不广播给宿主），之后打开软件产生的运行日志会在 15 秒防抖后自动同步到私有仓库 `logs/device-log.txt`，不用再手动导出发送。设置里能看最近上传状态、能立即上传。Manifest 新增 INTERNET 权限（仅模块进程上传用）。
+
+### 验证
+- 本地 javac 全量编译干净（Kotlin 仍由 CI 验证）。
+- 真机待验：冷启动 Spotify / X / Muse 后设置页应出现对应日志段；填令牌后仓库 `logs/device-log.txt` 应自动更新。
 
 ## 0.2.11（2026-12-15）虚拟底栏三修：原生栏露出 / tab 识别 / 点击无反应
 
