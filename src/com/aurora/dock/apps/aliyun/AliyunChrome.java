@@ -64,10 +64,15 @@ public final class AliyunChrome {
             long sig = (((long) root.getWidth() * 31L + root.getHeight()) * 31L + barTop) * 31L + barH;
             // 几何没变也每 500ms 复核一次锚点（宿主重排会把约束写回去），
             // 但只在签名变化或锚点漂移时才真正写布局，避免喂宿主重排。
-            int fixed = reanchor(bar, barTop, barH, st);
-            if (fixed > 0 && sig != st.sig) {
+            int[] diag = new int[3];
+            int fixed = reanchor(root, bar, barTop, barH, st, diag);
+            if (sig != st.sig) {
                 st.sig = sig;
-                if (!st.logged) {
+                // 诊断（0.2.8）：命中与未命中都记一行，日志能直接定位卡在哪。
+                Glass.log("Dock:阿里云盘诊断 候选=" + diag[0] + " 已改锚=" + fixed
+                        + " 最近底边差=" + diag[1] + "px 扫描节点=" + diag[2]
+                        + " barTop=" + barTop);
+                if (fixed > 0 && !st.logged) {
                     st.logged = true;
                     Glass.log("Dock:阿里云盘内容约束改锚到屏底（" + fixed + " 处）");
                 }
@@ -76,34 +81,62 @@ public final class AliyunChrome {
         }
     }
 
-    /** 找底边钉在底栏上沿的内容子项并改锚；返回本轮真正改了几处。 */
-    private static int reanchor(ViewGroup bar, int barTop, int barH, State st) {
+    /**
+     * 找底边钉在底栏上沿的内容子项并改锚；返回本轮真正改了几处。
+     *
+     * 0.2.8：改全树扫描（0.2.7 只看底栏父/祖父层的子项，列表容器不在那两层就漏）。
+     * 候选 = 整宽、底边停在底栏上沿附近、且（约束锚在底栏上 或 装着滚动内容）。
+     * diag[0]=候选数，diag[1]=整宽视图里离底栏上沿最近的底边差（诊断用），diag[2]=扫描节点数。
+     */
+    private static int reanchor(View root, ViewGroup bar, int barTop, int barH,
+                                State st, int[] diag) {
         int fixed = 0;
         float d = bar.getResources().getDisplayMetrics().density;
-        int tol = (int) (24f * d);
-        // 底栏的父层与祖父层里找候选（TabLayout 常挂在整屏 ConstraintLayout 下，
-        // 也可能隔一层壳）。
-        ViewGroup scope = bar.getParent() instanceof ViewGroup ? (ViewGroup) bar.getParent() : null;
-        for (int level = 0; level < 2 && scope != null; level++) {
-            int parentW = scope.getWidth();
-            if (parentW > 0) {
-                for (int i = 0; i < scope.getChildCount(); i++) {
-                    View c = scope.getChildAt(i);
-                    if (c == null || c == bar || c.getVisibility() != View.VISIBLE) continue;
-                    if (c.getWidth() < parentW * 0.8f) continue;
-                    int[] loc = new int[2];
-                    c.getLocationInWindow(loc);
-                    int bottom = loc[1] + c.getHeight();
-                    // 底边停在底栏上沿附近（还没铺到屏底）才需要改锚。
-                    if (Math.abs(bottom - barTop) > tol) continue;
-                    if (!hasScrollable(c, 3)) continue;
-                    if (fixChild(c, bar, barH, st)) fixed++;
-                }
+        int tol = (int) (32f * d);
+        int rootW = root.getWidth();
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        q.add(root);
+        int budget = 3000;
+        int nearest = Integer.MAX_VALUE;
+        while (!q.isEmpty() && budget-- > 0) {
+            View c = q.poll();
+            if (c == null) continue;
+            diag[2]++;
+            if (c instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) c;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
-            ViewParent up = scope.getParent();
-            scope = up instanceof ViewGroup ? (ViewGroup) up : null;
+            if (c == bar || c.getVisibility() != View.VISIBLE || c.getWidth() <= 0) continue;
+            if (c.getWidth() < rootW * 0.7f) continue;
+            int[] loc = new int[2];
+            c.getLocationInWindow(loc);
+            int bottom = loc[1] + c.getHeight();
+            int delta = Math.abs(bottom - barTop);
+            if (delta < nearest) nearest = delta;
+            boolean anchored = anchoredToBar(c, bar);
+            if (!anchored && delta > tol) continue;
+            if (!anchored && !hasScrollable(c, 4)) continue;
+            diag[0]++;
+            if (fixChild(c, bar, barH, st)) fixed++;
         }
+        diag[1] = nearest == Integer.MAX_VALUE ? -1 : nearest;
         return fixed;
+    }
+
+    /** ConstraintLayout 子项的 bottom 是否锚在底栏上。 */
+    private static boolean anchoredToBar(View c, ViewGroup bar) {
+        try {
+            ViewGroup.LayoutParams lp = c.getLayoutParams();
+            if (lp == null || !lp.getClass().getName().contains("ConstraintLayout$LayoutParams")) {
+                return false;
+            }
+            int barId = bar.getId();
+            if (barId == View.NO_ID) return false;
+            return lp.getClass().getField("bottomToTop").getInt(lp) == barId
+                    || lp.getClass().getField("bottomToBottom").getInt(lp) == barId;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static boolean fixChild(View c, ViewGroup bar, int barH, State st) {

@@ -478,6 +478,18 @@ private fun LogDialog(
                         val path = onExport(payload)
                         notice = if (path != null) "已导出：$path" else "导出失败"
                     }.padding(8.dp))
+                val clipboardCtx = androidx.compose.ui.platform.LocalContext.current
+                Text("复制", color = Color(0xFF6CB4FF), fontSize = 14.sp,
+                    modifier = Modifier.clickable {
+                        val payload = if (checked.isEmpty()) lines.joinToString("\n")
+                        else checked.sorted().joinToString("\n") { lines[it] }
+                        val cm = clipboardCtx.getSystemService(
+                            android.content.Context.CLIPBOARD_SERVICE)
+                            as? android.content.ClipboardManager
+                        cm?.setPrimaryClip(
+                            android.content.ClipData.newPlainText("aurora-log", payload))
+                        notice = "已复制，可直接粘贴发送"
+                    }.padding(8.dp))
                 Text("清空", color = Color(0xFFFF6B6B), fontSize = 14.sp,
                     modifier = Modifier.clickable { onClear() }.padding(8.dp))
             }

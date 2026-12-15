@@ -53,6 +53,7 @@ public final class FanqieChrome {
         boolean drama;
         long lastPass;
         boolean logged;
+        long diagSig = Long.MIN_VALUE;
     }
 
     private static final WeakHashMap<Activity, FqState> FQ = new WeakHashMap<Activity, FqState>();
@@ -91,11 +92,17 @@ public final class FanqieChrome {
         float d = act.getResources().getDisplayMetrics().density;
         int tol = (int) (24f * d);
 
+        // 0.2.8：先撑 pager 本体。页根住在 ViewPager/ViewPager2 里时，改页根高度
+        // 会被 pager 的量测吃掉（pager 自己停在底栏上沿，子项再高也出不来）；
+        // 把 pager 本体扩到屏底，页根才真能进底栏带。
+        int pagers = growPagers(root, bar, barTop, rootW, rootH, tol, st);
+
         // 扫描页根候选：整宽、高过四成屏、底边停在底栏上沿附近或已贴屏底但带 padding。
         ArrayList<View> stack = new ArrayList<View>();
         stack.add(root);
         int visited = 0;
         int fixed = 0;
+        int candidates = 0;
         while (!stack.isEmpty() && visited++ < 1200) {
             View v = stack.remove(stack.size() - 1);
             if (v == null || v == root || v == bar) continue;
@@ -112,12 +119,48 @@ public final class FanqieChrome {
             boolean nearBar = bottom >= barTop - tol && bottom <= barTop + bar.getHeight() + tol;
             boolean atBottom = bottom >= rootH - tol;
             if (!nearBar && !(atBottom && (compose || v.getPaddingBottom() > 0))) continue;
+            candidates++;
             if (expandRoot(v, rootH, st)) fixed++;
+        }
+        long sig = ((long) pagers * 131L + candidates) * 131L + fixed;
+        if (sig != st.diagSig) {
+            st.diagSig = sig;
+            Glass.log("Dock:番茄诊断 pager已撑=" + pagers + " 页根候选=" + candidates
+                    + " 已扩=" + fixed + " 短剧=" + drama + " barTop=" + barTop);
         }
         if (fixed > 0 && !st.logged) {
             st.logged = true;
             Glass.log("Dock:番茄页根铺到屏底（本轮 " + fixed + " 处）");
         }
+    }
+
+    /**
+     * 把停在底栏上沿的 pager 本体扩到屏底（0.2.8）。pager 扩了，里面的页根
+     * 才有地方长；只改页根会被 pager 量测吃掉。原值记账，幂等。
+     */
+    private static int growPagers(ViewGroup root, ViewGroup bar, int barTop,
+                                  int rootW, int rootH, int tol, FqState st) {
+        int grown = 0;
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 1200) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null || v == root || v == bar) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+            String cn = v.getClass().getName();
+            if (!cn.contains("ViewPager")) continue;
+            if (!v.isShown() || v.getWidth() < rootW * 0.85f) continue;
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            int bottom = loc[1] + v.getHeight();
+            if (bottom < barTop - tol || bottom > barTop + bar.getHeight() + tol) continue;
+            if (expandRoot(v, rootH, st)) grown++;
+        }
+        return grown;
     }
 
     /** 把一个页根扩到屏底：高度补满、底边距与下内边距归零、祖先放开裁剪。幂等。 */

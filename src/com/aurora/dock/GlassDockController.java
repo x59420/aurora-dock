@@ -1673,8 +1673,16 @@ public final class GlassDockController {
         if (content == null) return false;
         if (decor.getWidth() < 50 || decor.getHeight() < 50) return false;
 
-        // 0.2.7：底栏不是 View 的 Compose 宿主（Spotify / X）走虚拟底栏。
-        if (Hosts.needsVirtual(act.getPackageName())) return installVirtual(act);
+        // 0.2.7：底栏不是 View 的 Compose 宿主走虚拟底栏。
+        // 0.2.8：先认真实 View 底栏——RN / 原生混合宿主（Muse 等）的底栏其实是
+        // View，能走正常接管（遮罩 + 让位）就不要虚拟盖，虚拟只留给真 Compose 底栏。
+        if (Hosts.needsVirtual(act.getPackageName())) {
+            ViewGroup realBar = findTabLayout(decor);
+            if (realBar == null || tabItems(realBar).size() < 3) {
+                return installVirtual(act);
+            }
+            Glass.log("Dock:虚拟宿主认到真实 View 底栏，走正常接管");
+        }
 
         final ViewGroup bar = findTabLayout(decor);
         if (bar == null) return false;
@@ -2453,8 +2461,12 @@ public final class GlassDockController {
             int barH;
             int barBottom;
             if (probe != null && probe.barBottom > probe.barTop) {
-                barBottom = Math.min(sh, probe.barBottom);
-                barH = Math.max((int) (36f * density), probe.barBottom - probe.barTop);
+                // 0.2.8：原生 Compose 底栏的背景带一直铺到物理屏底（格子底边之下
+                // 还有导航栏 inset 那一条），替身带必须盖到屏底，否则下面露原生色带；
+                // 顶边再上探 4dp 盖住底栏自身的上内边距。
+                barBottom = sh;
+                int topPad = (int) (4f * density);
+                barH = Math.max((int) (36f * density), sh - probe.barTop + topPad);
             } else {
                 barH = (int) (56f * density);
                 barBottom = sh - navInset;
@@ -2735,10 +2747,12 @@ public final class GlassDockController {
             }
         }
 
-        // 虚拟底栏（0.2.7）：每 800ms 重探一次语义底栏行 ——
+        // 虚拟底栏（0.2.7）：每 400ms 重探一次语义底栏行 ——
         // 它同时是显隐信号（二级页/播放页底栏节点消失 → 收起）、选中态来源、
-        // 文案与几何校准。探不到连续 2 次才判「行不在」，单次落空不打断。
-        if (h.virtual && decorV instanceof ViewGroup && h.tick % 4 == 0) {
+        // 文案与几何校准。
+        // 0.2.8 防抖：探不到连续 5 次（约 2 秒）才判「行不在」——语义树在滚动 /
+        // 动画 / 输入法弹出时会间歇探空，2 次阈值让 Dock 一下出现一下消失。
+        if (h.virtual && decorV instanceof ViewGroup && h.tick % 2 == 0) {
             ComposeProbe.Result late = null;
             try {
                 late = ComposeProbe.probe(act, (View) decorV);
@@ -2766,9 +2780,24 @@ public final class GlassDockController {
                     Glass.log("Dock:虚拟底栏重新对齐（" + h.virtualCount + " 格 · "
                             + late.barLeft + "-" + late.barRight + "）");
                 }
-            } else if (++h.virtualProbeMiss >= 2) {
+            } else if (++h.virtualProbeMiss >= 5) {
+                // 语义行持续探不到：先看是不是真实 View 底栏冒出来了
+                // （宿主换页后底栏形态变了）——是就拆掉虚拟重装走接管。
+                ViewGroup realBar = findTabLayout((View) decorV);
+                if (realBar != null && tabItems(realBar).size() >= 3) {
+                    Glass.log("Dock:虚拟底栏持续探不到语义行，认到真实 View 底栏，切换接管");
+                    detach(act);
+                    attempt(act, 0);
+                    return;
+                }
                 h.virtualRowPresent = false;
             }
+        }
+        // 虚拟路径的双保险：带内若有真实 View 底栏（混合宿主），持续遮罩它，
+        // 免得原生栏从玻璃边上露出来。2 秒查一次足够。
+        if (h.virtual && decorV instanceof ViewGroup && h.tick % 10 == 0) {
+            ViewGroup realBar = findTabLayout((View) decorV);
+            if (realBar != null && realBar != h.bar) SelfMask.mask(realBar);
         }
 
         // 宿主有时会把我们挂在 decor 上的玻璃整层摘掉（切后台再回来、窗口重建、主题切换）。
@@ -11011,13 +11040,11 @@ public static void takeOverBand55(Activity act, Holder h) {
             int edge = h.virtual ? 0
                     : (int) (DockPrefs.sideMarginDp(act, count) * density);
             int pill = h.virtual
-                    // 0.1.72（用户第 7 条：「spotify 你按照它的做啊，怎么还是自己的想法」）：
-                    //
-                    // 以前虚拟底栏（只有 Spotify 走这条）是「高度 = 原生底栏高、左右铺满」——
-                    // 那是我们自己的做法。LiquidTab 的默认版式是：底栏高 56dp、
-                    // 单栏宽 76dp、格与格之间留 12dp、整条居中。这里就按它这套来，
-                    // 原生底栏比 56dp 矮时用原生的高度（不硬撑）。
-                    ? Math.min(barH, (int) (56f * density))
+                    // 0.2.8：虚拟底栏的玻璃必须整带盖满原生底栏带（整宽 + 全高）。
+                    // 原生 Compose 底栏压不掉 alpha，胶囊居中留边就会露出原生
+                    // 背景带与图标（用户报「原生底栏都在」）。格子在整宽里均分，
+                    // 和原生排布一致；悬浮胶囊版式只留给能遮罩原生栏的 View 宿主。
+                    ? barH
                     : (int) (DockPrefs.heightDp(act) * density);
             int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
             int gapPx = h.virtual ? 0 : (int) (DockPrefs.bottomGapDp(act) * density);
@@ -11057,21 +11084,10 @@ public static void takeOverBand55(Activity act, Holder h) {
             int plusGap = splitPlus ? (int) (8f * density) : 0;
             int tabsWidth;
             int left;
-            if (h.virtual && h.virtualRight > h.virtualLeft) {
-                // 0.1.72：照 LiquidTab 的默认版式 —— 每格 76dp、居中，不再铺满原生那条。
-                // 原生比这个窄时（少见的窄屏 / 大字体），退回按原生左右边界算。
-                int slot = (int) (76f * density);
-                int wantW = slot * Math.max(1, count);
-                int mid = (h.virtualLeft + h.virtualRight) / 2;
-                if (wantW > (h.virtualRight - h.virtualLeft) + (int) (24f * density)) {
-                    int padV = (int) (10f * density);
-                    int l = Math.max(0, h.virtualLeft - padV);
-                    int r = Math.min(baseWidth, h.virtualRight + padV);
-                    wantW = Math.max(1, r - l);
-                    mid = (l + r) / 2;
-                }
-                tabsWidth = Math.max(1, Math.min(baseWidth, wantW));
-                left = Math.max(0, Math.min(baseWidth - tabsWidth, mid - tabsWidth / 2));
+            if (h.virtual) {
+                // 0.2.8：整宽铺满（理由见 pill 处），原生底栏带一像素不露。
+                tabsWidth = Math.max(1, baseWidth);
+                left = 0;
             } else {
                 // 和微信同一套算法：胶囊占满「屏宽 - 左右留白」，格子在里面均分。
                 // 抖音 / 快手例外：右边要给独立那颗＋留位置，一排只占剩下那一段，

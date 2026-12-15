@@ -28,6 +28,7 @@ public final class TelecomChrome {
         boolean listening;
         long lastPass;
         boolean logged;
+        long diagSig = Long.MIN_VALUE;
     }
 
     private static final WeakHashMap<Activity, State> STATES = new WeakHashMap<Activity, State>();
@@ -45,7 +46,14 @@ public final class TelecomChrome {
         st.lastPass = now;
         try {
             hookLayoutListener(act, bar, st);
-            int fixed = fixContentRoots(act, bar, origBarH, st);
+            int[] diag = new int[3];
+            int fixed = fixContentRoots(act, bar, origBarH, st, diag);
+            long sig = ((long) diag[0] * 131L + diag[1]) * 131L + fixed;
+            if (sig != st.diagSig) {
+                st.diagSig = sig;
+                Glass.log("Dock:电信诊断 内容根候选=" + diag[0] + " 已扩=" + fixed
+                        + " 最近底边差=" + diag[1] + "px 扫描节点=" + diag[2]);
+            }
             if (fixed > 0 && !st.logged) {
                 st.logged = true;
                 Glass.log("Dock:电信内容铺到屏底并挂布局守卫（" + fixed + " 处）");
@@ -65,7 +73,7 @@ public final class TelecomChrome {
             public void onLayoutChange(View v, int l, int t, int r, int b,
                                        int ol, int ot, int orr, int ob) {
                 try {
-                    fixContentRoots(act, bar, 0, st);
+                    fixContentRoots(act, bar, 0, st, new int[3]);
                 } catch (Throwable ignored) {
                 }
             }
@@ -73,7 +81,7 @@ public final class TelecomChrome {
     }
 
     /** 找底边停在底栏上沿附近的整宽内容根，补高到屏底 + 边距/内边距归零。幂等、只写漂移值。 */
-    private static int fixContentRoots(Activity act, ViewGroup bar, int origBarH, State st) {
+    private static int fixContentRoots(Activity act, ViewGroup bar, int origBarH, State st, int[] diag) {
         View rootV = bar.getRootView();
         if (!(rootV instanceof ViewGroup)) return 0;
         ViewGroup root = (ViewGroup) rootV;
@@ -85,28 +93,34 @@ public final class TelecomChrome {
         int barTop = bloc[1];
         if (barTop <= 0) return 0;
         float d = act.getResources().getDisplayMetrics().density;
-        int tol = (int) (24f * d);
+        int tol = (int) (32f * d);
         int fixed = 0;
         ArrayList<View> stack = new ArrayList<View>();
         stack.add(root);
         int visited = 0;
-        while (!stack.isEmpty() && visited++ < 900) {
+        int nearest = Integer.MAX_VALUE;
+        while (!stack.isEmpty() && visited++ < 1500) {
             View v = stack.remove(stack.size() - 1);
+            diag[2]++;
             if (v == null || v == root || v == bar) continue;
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
             }
-            if (!v.isShown() || v.getWidth() < rootW * 0.85f) continue;
-            if (v.getHeight() < rootH * 0.4f) continue;
+            if (!v.isShown() || v.getWidth() < rootW * 0.8f) continue;
+            if (v.getHeight() < rootH * 0.25f) continue;
             int[] loc = new int[2];
             v.getLocationInWindow(loc);
             int bottom = loc[1] + v.getHeight();
+            int delta = Math.abs(bottom - barTop);
+            if (delta < nearest) nearest = delta;
             boolean nearBar = bottom >= barTop - tol && bottom <= barTop + bar.getHeight() + tol;
             boolean drifted = st.saved.containsKey(v) && bottom < rootH - tol;
             if (!nearBar && !drifted) continue;
+            diag[0]++;
             if (expand(v, rootH, st)) fixed++;
         }
+        diag[1] = nearest == Integer.MAX_VALUE ? -1 : nearest;
         return fixed;
     }
 
