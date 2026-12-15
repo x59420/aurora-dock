@@ -24,9 +24,9 @@ import java.util.List;
  * 识别要拿到**每格的矩形、文案、选中态**，玻璃自己画导航、点击走无障碍动作
  * （或合成触摸打回 ComposeView），原生底栏不再被当作背景采样。
  *
- * 读取路径：优先无障碍节点树（`createAccessibilityNodeInfo`，Compose 的虚拟
- * 层级带 bounds / contentDescription / isSelected / ACTION_CLICK，API 稳定）；
- * 读不到再退回语义树反射（旧路径，只补几何）。
+ * 读取路径（0.2.10）：优先语义 Tab 节点（Role.Tab / Selected+OnClick 签名，
+ * 进程内反射读语义树最可靠）；再退无障碍节点树（decor 根）；最后退回
+ * 语义树通用几何。找画布取面积最大的 AndroidComposeView，不再撞第一块。
  *
  * 全部吞异常：读不到就当没有，绝不允许因为探测失败把宿主弄崩。
  */
@@ -57,45 +57,69 @@ final class ComposeProbe {
         boolean clickable;
     }
 
-    /** 最近一次探测的诊断计数：[a11y原始, a11y成行, 语义原始, 语义成行]，-1=没走那条路。 */
-    static final int[] lastDiag = new int[]{-1, -1, -1, -1};
+    /**
+     * 最近一次探测的诊断计数：
+     * [a11y原始, a11y成行, 语义原始, 语义成行, Tab节点, 主ComposeView面积%]，
+     * -1 = 没走那条路。
+     */
+    static final int[] lastDiag = new int[]{-1, -1, -1, -1, -1, -1};
 
     private ComposeProbe() {
     }
 
     static Result probe(Activity act, View decor) {
-        lastDiag[0] = -1; lastDiag[1] = -1; lastDiag[2] = -1; lastDiag[3] = -1;
-        Result r = probeA11y(act, decor);
+        for (int i = 0; i < lastDiag.length; i++) lastDiag[i] = -1;
+        // 0.2.10：语义 Tab 节点优先。进程内直接读无障碍虚拟层级并不可靠
+        // （getChild 对虚拟子节点经常解析不出来），语义树才是 Compose 宿主
+        // 的真实结构；Material3 的 NavigationBarItem 在语义里带 Role.Tab +
+        // Selected + OnClick，按这个签名认格子比「底部可点行」准得多。
+        Result r = probeSemanticsTabs(act, decor);
+        if (r != null) return r;
+        r = probeA11y(act, decor);
         if (r != null) return r;
         return probeSemantics(act, decor);
     }
 
     /**
-     * 点击第 index 格：优先无障碍 ACTION_CLICK（命中最准），
-     * 失败退回合成触摸打到 ComposeView 的格中心。返回是否已派发。
+     * 点击第 index 格（0.2.10 三级）：
+     * ① 语义 OnClick 直接调用（不依赖坐标，命中最准）；
+     * ② 无障碍 ACTION_CLICK；
+     * ③ 合成触摸打到主 ComposeView 的格中心。
+     * 返回是否已派发。坐标级兜底（按胶囊均分）在控制器 tapVirtual 里。
      */
     static boolean clickTab(Activity act, View decor, int index) {
         try {
+            if (clickTabSemantics(act, decor, index)) return true;
             Result r = probeA11y(act, decor);
-            if (r == null || r.rects == null || index < 0 || index >= r.rects.length) {
-                return false;
+            if (r != null && r.rects != null && index >= 0 && index < r.rects.length) {
+                if (clickA11y(act, decor, index)) return true;
+                View cv = r.composeView != null ? r.composeView : findMainComposeView(decor);
+                if (cv == null) return false;
+                Rect cell = r.rects[index];
+                return dispatchTap(cv, cell.centerX(), cell.centerY());
             }
-            if (clickA11y(act, decor, index)) return true;
-            View cv = r.composeView != null ? r.composeView : findComposeView(decor);
-            if (cv == null) return false;
-            Rect cell = r.rects[index];
+            return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 合成 DOWN/UP 打到 target 的窗口坐标点（wx, wy）。 */
+    static boolean dispatchTap(View target, float wx, float wy) {
+        try {
+            if (target == null || !target.isAttachedToWindow()) return false;
             int[] loc = new int[2];
-            cv.getLocationInWindow(loc);
-            float x = cell.centerX() - loc[0];
-            float y = cell.centerY() - loc[1];
+            target.getLocationInWindow(loc);
+            float x = wx - loc[0];
+            float y = wy - loc[1];
             long now = android.os.SystemClock.uptimeMillis();
             android.view.MotionEvent down = android.view.MotionEvent.obtain(
                     now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
             android.view.MotionEvent up = android.view.MotionEvent.obtain(
                     now, now + 48, android.view.MotionEvent.ACTION_UP, x, y, 0);
             try {
-                cv.dispatchTouchEvent(down);
-                cv.dispatchTouchEvent(up);
+                target.dispatchTouchEvent(down);
+                target.dispatchTouchEvent(up);
             } finally {
                 down.recycle();
                 up.recycle();
@@ -112,9 +136,10 @@ final class ComposeProbe {
         AccessibilityNodeInfo root = null;
         try {
             if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return null;
-            View compose = findComposeView(decor);
-            if (compose == null) return null;
-            root = compose.createAccessibilityNodeInfo();
+            View compose = findMainComposeView(decor);
+            // 0.2.10：从 decor 根读整棵无障碍树（Litho 等非 Compose 宿主的
+            // 虚拟子节点挂在各自的 View 下，从 ComposeView 读会整片漏掉）。
+            root = decor.createAccessibilityNodeInfo();
             if (root == null) return null;
             int sh = decor.getHeight();
             int sw = decor.getWidth();
@@ -141,9 +166,7 @@ final class ComposeProbe {
     private static boolean clickA11y(Activity act, View decor, int index) {
         AccessibilityNodeInfo root = null;
         try {
-            View compose = findComposeView(decor);
-            if (compose == null) return false;
-            root = compose.createAccessibilityNodeInfo();
+            root = decor.createAccessibilityNodeInfo();
             if (root == null) return false;
             List<AccessibilityNodeInfo> nodes = new ArrayList<AccessibilityNodeInfo>();
             collectClickableA11y(root, decor.getHeight(), nodes, new int[]{3000});
@@ -363,12 +386,229 @@ final class ComposeProbe {
         return even;
     }
 
+    // ------------------------------------------------------------------ 语义 Tab 节点（0.2.10 主路径）
+
+    /** 一个语义 Tab 节点：节点对象留着给 OnClick 调用用。 */
+    private static final class TabNode {
+        Object node;
+        Rect rect;
+        String label;
+        boolean selected;
+        boolean hasSelected;
+        boolean hasOnClick;
+    }
+
+    /**
+     * 按 Material3 导航格子的语义签名认底栏：Role.Tab，或「带 Selected 且带
+     * OnClick」。Spotify / X 的自定义底栏格子同样挂 selectable 语义
+     * （Role.Tab + Selected），这一条签名覆盖绝大多数 Compose 底栏；
+     * 认不到再退回通用行探测。
+     */
+    private static Result probeSemanticsTabs(Activity act, View decor) {
+        try {
+            if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return null;
+            View compose = findMainComposeView(decor);
+            if (compose == null) return null;
+            List<TabNode> tabs = collectTabNodes(compose, decor);
+            lastDiag[4] = tabs == null ? 0 : tabs.size();
+            if (tabs == null || tabs.size() < 3) return null;
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            List<Cell> cells = new ArrayList<Cell>();
+            for (int i = 0; i < tabs.size(); i++) {
+                TabNode t = tabs.get(i);
+                Cell c = new Cell();
+                c.rect = t.rect;
+                c.label = t.label;
+                c.selected = t.selected;
+                c.clickable = true;
+                cells.add(c);
+            }
+            Result out = buildResult(act, cells, sw, sh);
+            if (out != null) out.composeView = compose;
+            return out;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 直接调用第 index 个 Tab 节点的语义 OnClick（不依赖坐标）。 */
+    private static boolean clickTabSemantics(Activity act, View decor, int index) {
+        try {
+            if (decor == null) return false;
+            View compose = findMainComposeView(decor);
+            if (compose == null) return false;
+            List<TabNode> tabs = collectTabNodes(compose, decor);
+            if (tabs == null || index < 0 || index >= tabs.size()) return false;
+            Object config = call(tabs.get(index).node, "getConfig");
+            if (config == null) return false;
+            Object onClick = configGetOrNull(config, "OnClick");
+            if (onClick == null) return false;
+            Method invoke = find(onClick.getClass(), "invoke");
+            if (invoke == null) return false;
+            Object r = invoke.invoke(onClick);
+            return !(r instanceof Boolean) || (Boolean) r;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 收集语义 Tab 节点：合并树优先，不够 3 个再看未合并树。返回按 left 排序、去重后的列表。 */
+    private static List<TabNode> collectTabNodes(View compose, View decor) {
+        try {
+            Object owner = call(compose, "getSemanticsOwner");
+            if (owner == null) return null;
+            int[] loc = new int[2];
+            compose.getLocationInWindow(loc);
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            List<TabNode> best = null;
+            String[] roots = new String[]{"getRootSemanticsNode", "getUnmergedRootSemanticsNode"};
+            for (int i = 0; i < roots.length; i++) {
+                Object root = call(owner, roots[i]);
+                if (root == null) continue;
+                List<TabNode> found = new ArrayList<TabNode>();
+                collectTabs(root, loc, sw, sh, found, new int[]{8000});
+                List<TabNode> dedup = dedupTabs(found);
+                if (best == null || dedup.size() > best.size()) best = dedup;
+                if (best.size() >= 3) break;
+            }
+            return best;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void collectTabs(Object node, int[] loc, int sw, int sh,
+                                    List<TabNode> out, int[] budget) {
+        if (node == null || budget[0]-- <= 0) return;
+        try {
+            Rect r = boundsOf(node);
+            if (r != null && r.width() > 0 && r.height() > 0) {
+                Rect win = new Rect(r);
+                win.offset(loc[0], loc[1]);
+                if (win.bottom >= sh * 0.80f && win.height() <= sh * 0.16f
+                        && win.width() >= sw * 0.05f && win.width() <= sw * 0.70f) {
+                    Object config = call(node, "getConfig");
+                    if (config != null) {
+                        boolean roleTab = isRoleTab(config);
+                        Object sel = configGetOrNull(config, "Selected");
+                        boolean hasOnClick = configGetOrNull(config, "OnClick") != null;
+                        if (roleTab || (sel instanceof Boolean && hasOnClick)) {
+                            TabNode t = new TabNode();
+                            t.node = node;
+                            t.rect = win;
+                            t.hasSelected = sel instanceof Boolean;
+                            t.selected = t.hasSelected && (Boolean) sel;
+                            t.hasOnClick = hasOnClick;
+                            t.label = semanticsLabel(node);
+                            if (t.label == null) t.label = descendantText(node, 3);
+                            out.add(t);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        List<?> kids = childrenOf(node);
+        if (kids != null) {
+            for (int i = 0; i < kids.size(); i++) {
+                try {
+                    collectTabs(kids.get(i), loc, sw, sh, out, budget);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    private static List<TabNode> dedupTabs(List<TabNode> found) {
+        List<TabNode> sorted = new ArrayList<TabNode>(found);
+        Collections.sort(sorted, new Comparator<TabNode>() {
+            @Override
+            public int compare(TabNode a, TabNode b) {
+                return (b.rect.width() * b.rect.height())
+                        - (a.rect.width() * a.rect.height());
+            }
+        });
+        List<TabNode> keep = new ArrayList<TabNode>();
+        for (int i = 0; i < sorted.size(); i++) {
+            TabNode t = sorted.get(i);
+            boolean dup = false;
+            for (int j = 0; j < keep.size(); j++) {
+                if (overlapRatio(t.rect, keep.get(j).rect) > 0.6f) { dup = true; break; }
+            }
+            if (!dup) keep.add(t);
+        }
+        Collections.sort(keep, new Comparator<TabNode>() {
+            @Override
+            public int compare(TabNode a, TabNode b) {
+                return a.rect.left - b.rect.left;
+            }
+        });
+        return keep;
+    }
+
+    /** Role 是不是 Tab（Role.Tab 的 value = 4；读不到 value 就看 toString）。 */
+    private static boolean isRoleTab(Object config) {
+        try {
+            Object role = configGetOrNull(config, "Role");
+            if (role == null) return false;
+            try {
+                java.lang.reflect.Field f = role.getClass().getField("value");
+                Object v = f.get(role);
+                if (v instanceof Number) return ((Number) v).intValue() == 4;
+            } catch (Throwable ignored) {
+            }
+            String s = String.valueOf(role);
+            return s.equals("Tab") || s.endsWith(".Tab");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 子孙节点里的第一段文本（格子文案常挂在子 Text 节点上）。 */
+    private static String descendantText(Object node, int depth) {
+        if (node == null || depth < 0) return null;
+        try {
+            List<?> kids = childrenOf(node);
+            if (kids == null) return null;
+            for (int i = 0; i < kids.size(); i++) {
+                String s = semanticsLabel(kids.get(i));
+                if (s != null && s.length() > 0) return s;
+                s = descendantText(kids.get(i), depth - 1);
+                if (s != null && s.length() > 0) return s;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** SemanticsConfiguration.getOrNull（缺失返回 null，不抛）；没有这个方法再退 get+吞异常。 */
+    private static Object configGetOrNull(Object config, String keyName) {
+        try {
+            Object key = semanticsKey(keyName);
+            if (key == null) return null;
+            Class<?> keyClass = Class.forName("androidx.compose.ui.semantics.SemanticsPropertyKey");
+            Method getOrNull = find(config.getClass(), "getOrNull", keyClass);
+            if (getOrNull != null) return getOrNull.invoke(config, key);
+            Method get = find(config.getClass(), "get", keyClass);
+            if (get == null) return null;
+            try {
+                return get.invoke(config, key);
+            } catch (Throwable t) {
+                return null;
+            }
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     // ------------------------------------------------------------------ 语义树兜底（旧路径）
 
     private static Result probeSemantics(Activity act, View decor) {
         try {
             if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return null;
-            View compose = findComposeView(decor);
+            View compose = findMainComposeView(decor);
             if (compose == null) return null;
             Object owner = call(compose, "getSemanticsOwner");
             if (owner == null) return null;
@@ -423,12 +663,7 @@ final class ComposeProbe {
         try {
             Object config = call(node, "getConfig");
             if (config == null) return false;
-            Object key = semanticsKey("Selected");
-            if (key == null) return false;
-            Method get = find(config.getClass(), "get",
-                    Class.forName("androidx.compose.ui.semantics.SemanticsPropertyKey"));
-            if (get == null) return false;
-            Object v = get.invoke(config, key);
+            Object v = configGetOrNull(config, "Selected");
             return v instanceof Boolean && (Boolean) v;
         } catch (Throwable t) {
             return false;
@@ -449,12 +684,7 @@ final class ComposeProbe {
 
     private static String semanticsString(Object config, String keyName) {
         try {
-            Object key = semanticsKey(keyName);
-            if (key == null) return null;
-            Method get = find(config.getClass(), "get",
-                    Class.forName("androidx.compose.ui.semantics.SemanticsPropertyKey"));
-            if (get == null) return null;
-            Object v = get.invoke(config, key);
+            Object v = configGetOrNull(config, keyName);
             if (v instanceof List) {
                 List<?> list = (List<?>) v;
                 if (!list.isEmpty()) {
@@ -494,25 +724,42 @@ final class ComposeProbe {
         }
     }
 
-    /** 找那块 Compose 画布：优先按类名，退一步按「有没有 getSemanticsOwner」。 */
-    private static View findComposeView(View root) {
+    /**
+     * 找承载整屏 UI 的那块 Compose 画布（0.2.10）：取面积最大的
+     * AndroidComposeView。旧版 BFS 撞到第一块就返回——Play / Spotify 页面里
+     * 嵌着小块 ComposeView（卡片、横幅），探错画布自然探不到底栏。
+     * 面积占比记进 lastDiag[5]，日志里能直接看出找对没有。
+     */
+    static View findMainComposeView(View root) {
         try {
+            if (root == null) return null;
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
+            View best = null;
+            long bestArea = -1;
             View loose = null;
-            int budget = 400;
+            long looseArea = -1;
+            int budget = 3000;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
                 String cn = v.getClass().getName();
-                if (cn.contains("AndroidComposeView")) return v;
-                if (loose == null && hasMethod(v.getClass(), "getSemanticsOwner")) loose = v;
+                long area = (long) Math.max(0, v.getWidth()) * Math.max(0, v.getHeight());
+                if (cn.contains("AndroidComposeView")) {
+                    if (area > bestArea) { bestArea = area; best = v; }
+                } else if (hasMethod(v.getClass(), "getSemanticsOwner")) {
+                    if (area > looseArea) { looseArea = area; loose = v; }
+                }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
-            return loose;
+            View out = best != null ? best : loose;
+            long decorArea = (long) Math.max(1, root.getWidth()) * Math.max(1, root.getHeight());
+            lastDiag[5] = out == null ? 0
+                    : (int) (100L * (long) out.getWidth() * (long) out.getHeight() / decorArea);
+            return out;
         } catch (Throwable t) {
             return null;
         }

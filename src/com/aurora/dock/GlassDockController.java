@@ -507,6 +507,15 @@ public final class GlassDockController {
         public boolean virtualRowPresent = true;
         public int virtualProbeMiss;
         public android.graphics.Rect[] virtualRects;
+        /** 0.2.10 虚拟底栏重构：盖带（画移位内容盖住原生栏像素）、取景偏移、胶囊上下边（窗口坐标）。 */
+        public View virtualCover;
+        public int virtualShift;
+        public int virtualPillTop;
+        public int virtualPillBottom;
+        /** 语义 Tab 信号校准成功过（校准过才允许「探不到就收起」；没校准过按主 Activity 显隐）。 */
+        public boolean virtualCalibrated;
+        /** 当前 Activity 是不是宿主的启动 Activity（探不到信号时的显隐依据）。 */
+        public boolean virtualMainActivity;
         /** 宿主当前是不是深色（按它自己的底色算，不只看系统）。 */
         public boolean dark;
         public long darkAt;
@@ -1367,6 +1376,15 @@ public final class GlassDockController {
                 Glass.warn("Dock:拆除未完成 摘下替身底栏 " + t);
             }
         }
+        if (h.virtualCover != null) {
+            try {
+                ViewParent p = h.virtualCover.getParent();
+                if (p instanceof ViewGroup) ((ViewGroup) p).removeView(h.virtualCover);
+            } catch (Throwable t) {
+                Glass.warn("Dock:拆除未完成 摘下盖带 " + t);
+            }
+            h.virtualCover = null;
+        }
         restoreNavBar(act, h);
         restoreZeroBar(h);
         restoreBand(h);
@@ -1459,6 +1477,10 @@ public final class GlassDockController {
         // 侧栏底部的「设置」正好压在那一带上，怎么点都进不去。
         try {
             if (h.shield != null) h.shield.setVisibility(View.VISIBLE);
+            if (h.virtualCover != null) {
+                h.virtualCover.setVisibility(View.VISIBLE);
+                h.virtualCover.invalidate();
+            }
         } catch (Throwable ignored) {
         }
         // 底栏那一带透明了，系统导航栏那条也得跟着透，不然四个 tab 里总有两个下面挂一条色带。
@@ -1522,8 +1544,10 @@ public final class GlassDockController {
         } catch (Throwable ignored) {
         }
         // 挡板跟着一起让开，否则玻璃都收了它还在底栏那一条上吃触摸。
+        // 盖带同理：收起时不许把移位内容画在二级页底下。
         try {
             if (h.shield != null) h.shield.setVisibility(View.GONE);
+            if (h.virtualCover != null) h.virtualCover.setVisibility(View.GONE);
         } catch (Throwable ignored) {
         }
         // 页面在后台就别再采了：采样是这一层最费电的部分。
@@ -2458,23 +2482,33 @@ public final class GlassDockController {
             final float density = act.getResources().getDisplayMetrics().density;
             ComposeProbe.Result probe = ComposeProbe.probe(act, decor);
             int navInset = navigationBarInsetBottom(act);
+            boolean mainActivity = isMainActivity(act);
+            // 0.2.10 显隐解耦：语义信号探不到时不许把 Dock 永久藏掉（Google Play
+            // 就是这样死的）。装载门槛二选一：探到 Tab 行，或当前是宿主的启动
+            // Activity。二级 Activity（详情页等独立窗口）探不到就不装，天然不显示。
+            if (probe == null && !mainActivity) return false;
+            // 盖带几何与胶囊几何分开算：盖带负责一像素不露原生栏（到物理屏底），
+            // 胶囊按原生格子的真实上下边画（探不到时按 64dp 贴导航栏上沿）。
+            int barBottom = sh;
             int barH;
-            int barBottom;
+            int pillTop;
+            int pillBottom;
             if (probe != null && probe.barBottom > probe.barTop) {
-                // 0.2.8：原生 Compose 底栏的背景带一直铺到物理屏底（格子底边之下
-                // 还有导航栏 inset 那一条），替身带必须盖到屏底，否则下面露原生色带；
-                // 顶边再上探 4dp 盖住底栏自身的上内边距。
-                barBottom = sh;
                 int topPad = (int) (4f * density);
                 barH = Math.max((int) (36f * density), sh - probe.barTop + topPad);
+                pillTop = probe.barTop;
+                pillBottom = probe.barBottom;
             } else {
-                barH = (int) (56f * density);
-                barBottom = sh - navInset;
+                // Material3 底栏 80dp + 导航栏 inset：盖带按这个上限盖，
+                // 宁可多盖一点内容区（盖带画的是移位内容，看不出接缝），
+                // 也不能让原生栏顶边从玻璃上方探出来。
+                barH = (int) (80f * density) + navInset;
+                pillBottom = sh - navInset;
+                pillTop = pillBottom - (int) (64f * density);
             }
-            if (barBottom <= 0) barBottom = sh;
-            if (barBottom > sh) barBottom = sh;
             int barTop = Math.max(0, barBottom - barH);
-            if (barH < (int) (30f * density) || barTop + barH > sh) return false;
+            barH = barBottom - barTop;
+            if (barH < (int) (30f * density) || pillBottom <= pillTop) return false;
 
             FrameLayout bar = new FrameLayout(act);
             bar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
@@ -2490,8 +2524,15 @@ public final class GlassDockController {
 
             final Holder h = new Holder(bar);
             h.virtual = true;
-            h.virtualCount = probe != null ? probe.count : Hosts.tabs(act.getPackageName());
+            int forced = Hosts.forcedTabs(act.getPackageName());
+            h.virtualCount = probe != null ? probe.count
+                    : (forced > 0 ? forced : Hosts.tabs(act.getPackageName()));
             if (h.virtualCount < 3) h.virtualCount = 3;
+            h.virtualPillTop = pillTop;
+            h.virtualPillBottom = pillBottom;
+            h.virtualShift = barH;
+            h.virtualCalibrated = probe != null;
+            h.virtualMainActivity = mainActivity;
             String[] labels = Hosts.tabLabels(act.getPackageName());
             if (labels == null || labels.length < h.virtualCount) {
                 String[] grown = new String[h.virtualCount];
@@ -2511,7 +2552,9 @@ public final class GlassDockController {
             }
             h.virtualLabels = labels;
             h.virtualSelected = probe != null && probe.selected >= 0 ? probe.selected : 0;
-            h.virtualRowPresent = probe != null;
+            // 0.2.10：装上就先显示。校准过的宿主靠语义信号收放；没校准过的
+            // 已通过「启动 Activity」门槛，显示是对的（探不到 ≠ 底栏不在）。
+            h.virtualRowPresent = true;
             h.virtualProbeMiss = probe != null ? 0 : 1;
             if (probe != null) {
                 h.virtualLeft = probe.barLeft;
@@ -2525,17 +2568,14 @@ public final class GlassDockController {
             h.lastAttachAt = SystemClock.uptimeMillis();
             h.hitReliable = true;
 
-            // 取景偏移：往上看一个底栏高度（0.2.7 改回，照 LiquidTab 的 Compose 模式）。
-            //
-            // 0.2.7 前这里是 0——直接把原生底栏那一块当玻璃背景采样，图标/文字全靠
-            // 原生像素透出来，用户评「只是在原生地方盖了一层玻璃」。现在玻璃自己画
-            // 图标与标签（自绘引擎 + 语义文案），背景取底栏上方的内容区像素，
-            // 原生那排图标被玻璃胶囊整块盖住，不再透出重影。
-            final int shift = barH;
+            // 取景偏移：往上看一个盖带高度。玻璃自己画图标与标签，背景取底栏
+            // 上方的内容区像素，原生图标不进采样区、不透重影。
+            // 0.2.10：偏移存进 Holder，语义校准后盖带高度变了能跟着更新
+            // （旧版是 final 捕获，校准后取景和盖带对不齐）。
             final Backdrop backdrop = new Backdrop();
             backdrop.setContent(content);
             backdrop.setSampleScale();
-            backdrop.setContentShift(shift);
+            backdrop.setContentShift(h.virtualShift);
 
             final boolean livePaint = Build.VERSION.SDK_INT >= 31;
             Consumer<Canvas> painter = null;
@@ -2548,7 +2588,7 @@ public final class GlassDockController {
                             int[] loc = new int[2];
                             content.getLocationInWindow(loc);
                             int save = canvas.save();
-                            canvas.translate(loc[0], loc[1] + shift);
+                            canvas.translate(loc[0], loc[1] + h.virtualShift);
                             content.draw(canvas);
                             canvas.restoreToCount(save);
                         } catch (Throwable t) {
@@ -2604,6 +2644,21 @@ public final class GlassDockController {
             } catch (Throwable ignored) {
             }
 
+            // 0.2.10 盖带：原生 Compose 底栏压不掉 alpha（整屏一块画布），
+            // 玻璃胶囊之外的带内区域（胶囊上下、导航栏条）以前直接露原生像素。
+            // 盖带把「底栏上方的内容」移位画满整带，原生栏一像素不露；
+            // 胶囊可以按原生格子高度画，不必再为了盖满而拉满整带。
+            try {
+                VirtualCoverView cover = new VirtualCoverView(act, h, content);
+                FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(sw, barH);
+                clp.leftMargin = 0;
+                clp.topMargin = barTop;
+                decor.addView(cover, clp);
+                h.virtualCover = cover;
+            } catch (Throwable t) {
+                Glass.warn("Dock:虚拟底栏盖带挂不上，继续用玻璃层 " + t);
+            }
+
             // 挡板盖住底栏那一条：原生底栏还在下面，别让手点穿过去。
             try {
                 View shield = new View(act);
@@ -2644,7 +2699,9 @@ public final class GlassDockController {
             backdrop.setOnFrame(new Runnable() {
                 @Override
                 public void run() {
-                    if (h.live) pushBackdrop(h);
+                    if (!h.live) return;
+                    pushBackdrop(h);
+                    if (h.virtualCover != null) h.virtualCover.invalidate();
                 }
             });
             backdrop.setActive(true);
@@ -2672,9 +2729,13 @@ public final class GlassDockController {
             };
             MAIN.postDelayed(h.poll, POLL_MS);
 
+            int[] dg0 = ComposeProbe.lastDiag;
             Glass.log("Dock:Dock 已挂上（虚拟底栏 " + h.virtualCount + " 格"
-                    + (probe != null ? "，按 Compose 语义树定位" : "，按宿主默认格数")
-                    + " · " + barTop + "-" + barBottom + "）");
+                    + (probe != null ? "，语义 Tab 校准" : "，未校准·启动Activity门槛")
+                    + " · 盖带 " + barTop + "-" + barBottom
+                    + " · 胶囊 " + pillTop + "-" + pillBottom
+                    + " · 诊断 Tab节点=" + dg0[4] + " 画布面积=" + dg0[5] + "%"
+                    + " a11y=" + dg0[0] + "/" + dg0[1] + " 语义=" + dg0[2] + "/" + dg0[3] + "）");
             markHome(act);
             return true;
         } catch (Throwable t) {
@@ -2684,38 +2745,110 @@ public final class GlassDockController {
     }
 
     /**
-     * 虚拟底栏的点击（0.2.7）：优先无障碍 ACTION_CLICK（命中最准），
-     * 其次合成触摸打回 ComposeView 的格中心，最后退回旧的比例坐标转发。
+     * 虚拟底栏的点击（0.2.10）：语义 OnClick → 无障碍 ACTION_CLICK →
+     * 合成触摸打主 ComposeView 的格中心。坐标兜底按胶囊均分、y 取胶囊中心
+     * （旧版按整个盖带中心算，导航栏条把中心拉低，点在格子下面没反应）。
      */
     private static void tapVirtual(Activity act, Holder h, int index) {
         try {
             View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
             if (decor == null || h == null || h.bar == null) return;
             if (ComposeProbe.clickTab(act, decor, index)) return;
-            int[] bl = new int[2];
-            h.bar.getLocationInWindow(bl);
             int n = Math.max(1, tabCountOf(h));
-            float x = bl[0] + h.bar.getWidth() * (index + 0.5f) / n;
-            float y = bl[1] + h.bar.getHeight() * 0.5f;
-            View target = h.content != null ? h.content : decor;
-            int[] tl = new int[2];
-            target.getLocationInWindow(tl);
-            float lx = x - tl[0];
-            float ly = y - tl[1];
-            long now = SystemClock.uptimeMillis();
-            android.view.MotionEvent down = android.view.MotionEvent.obtain(
-                    now, now, android.view.MotionEvent.ACTION_DOWN, lx, ly, 0);
-            android.view.MotionEvent up = android.view.MotionEvent.obtain(
-                    now, now + 40, android.view.MotionEvent.ACTION_UP, lx, ly, 0);
-            try {
-                target.dispatchTouchEvent(down);
-                target.dispatchTouchEvent(up);
-            } finally {
-                down.recycle();
-                up.recycle();
+            float x;
+            float y;
+            if (h.virtualRects != null && index >= 0 && index < h.virtualRects.length
+                    && h.virtualRects[index] != null) {
+                x = h.virtualRects[index].centerX();
+                y = h.virtualRects[index].centerY();
+            } else {
+                int left = h.virtualLeft;
+                int right = h.virtualRight > left ? h.virtualRight : decor.getWidth();
+                x = left + (right - left) * (index + 0.5f) / n;
+                y = (h.virtualPillTop + h.virtualPillBottom) / 2f;
             }
+            View target = ComposeProbe.findMainComposeView(decor);
+            if (target == null) target = h.content != null ? h.content : decor;
+            ComposeProbe.dispatchTap(target, x, y);
         } catch (Throwable t) {
             Glass.warnOnce("dock-tap-virtual", "Dock:虚拟底栏点击转发失败 " + t);
+        }
+    }
+
+    /** 当前 Activity 是不是宿主的启动 Activity（LAUNCHER 入口）。 */
+    private static boolean isMainActivity(Activity act) {
+        try {
+            android.content.Intent launch = act.getPackageManager()
+                    .getLaunchIntentForPackage(act.getPackageName());
+            if (launch == null || launch.getComponent() == null) return false;
+            return launch.getComponent().getClassName()
+                    .equals(act.getComponentName().getClassName());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 虚拟底栏盖带：把底栏上方的内容移位画满整带，盖住原生 Compose 底栏像素。
+     * 与玻璃取景同一套移位（virtualShift），带内看不出接缝。
+     */
+    private static final class VirtualCoverView extends View {
+        private final Holder holder;
+        private final View content;
+
+        VirtualCoverView(Activity act, Holder holder, View content) {
+            super(act);
+            this.holder = holder;
+            this.content = content;
+            setClickable(false);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            try {
+                if (content == null || !content.isAttachedToWindow() || !content.isShown()) return;
+                int[] cloc = new int[2];
+                content.getLocationInWindow(cloc);
+                int[] vloc = new int[2];
+                getLocationInWindow(vloc);
+                int save = canvas.save();
+                canvas.translate(cloc[0] - vloc[0],
+                        cloc[1] - vloc[1] - holder.virtualShift);
+                content.draw(canvas);
+                canvas.restoreToCount(save);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** 把替身 bar / 盖带 / 挡板三件套摆到同一条带上（盖带顶 = coverTop，底 = 物理屏底）。 */
+    private static void layoutVirtualBand(Activity act, Holder h, int coverTop) {
+        try {
+            View decorView = act.getWindow() == null ? null : act.getWindow().getDecorView();
+            if (decorView == null || decorView.getWidth() <= 0 || decorView.getHeight() <= 0) return;
+            int w = decorView.getWidth();
+            int sh = decorView.getHeight();
+            int top = Math.max(0, Math.min(coverTop, sh - 1));
+            int height = sh - top;
+            View[] parts = new View[]{h.bar, h.virtualCover, h.shield};
+            for (int i = 0; i < parts.length; i++) {
+                View v = parts[i];
+                if (v == null) continue;
+                ViewGroup.LayoutParams raw = v.getLayoutParams();
+                if (raw instanceof FrameLayout.LayoutParams) {
+                    FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) raw;
+                    if (flp.topMargin != top || flp.width != w || flp.height != height) {
+                        flp.topMargin = top;
+                        flp.width = w;
+                        flp.height = height;
+                        v.setLayoutParams(flp);
+                    }
+                }
+            }
+            h.virtualShift = height;
+            if (h.backdrop != null) h.backdrop.setContentShift(height);
+            if (h.virtualCover != null) h.virtualCover.invalidate();
+        } catch (Throwable ignored) {
         }
     }
 
@@ -2761,12 +2894,17 @@ public final class GlassDockController {
             if (late != null && late.barRight > late.barLeft) {
                 h.virtualProbeMiss = 0;
                 h.virtualRowPresent = true;
+                boolean firstCalib = !h.virtualCalibrated;
+                h.virtualCalibrated = true;
                 boolean changed = late.count != h.virtualCount
-                        || late.barLeft != h.virtualLeft || late.barRight != h.virtualRight;
+                        || late.barLeft != h.virtualLeft || late.barRight != h.virtualRight
+                        || late.barTop != h.virtualPillTop || late.barBottom != h.virtualPillBottom;
                 h.virtualCount = Math.max(3, late.count);
                 h.virtualLeft = late.barLeft;
                 h.virtualRight = late.barRight;
                 h.virtualRects = late.rects;
+                h.virtualPillTop = late.barTop;
+                h.virtualPillBottom = late.barBottom;
                 if (late.selected >= 0) h.virtualSelected = late.selected;
                 if (late.labels != null && h.virtualLabels != null) {
                     for (int i = 0; i < h.virtualLabels.length && i < late.labels.length; i++) {
@@ -2777,8 +2915,12 @@ public final class GlassDockController {
                 }
                 if (changed) {
                     h.lastSig = "";
-                    Glass.log("Dock:虚拟底栏重新对齐（" + h.virtualCount + " 格 · "
-                            + late.barLeft + "-" + late.barRight + "）");
+                    float den = act.getResources().getDisplayMetrics().density;
+                    layoutVirtualBand(act, h, late.barTop - (int) (4f * den));
+                    applyGeometry(act, h);
+                    Glass.log("Dock:虚拟底栏" + (firstCalib ? "首次校准" : "重新对齐")
+                            + "（" + h.virtualCount + " 格 · 胶囊 "
+                            + late.barTop + "-" + late.barBottom + "）");
                 }
             } else if (++h.virtualProbeMiss >= 5) {
                 // 语义行持续探不到：先看是不是真实 View 底栏冒出来了
@@ -2790,12 +2932,24 @@ public final class GlassDockController {
                     attempt(act, 0);
                     return;
                 }
-                if (h.virtualRowPresent) {
+                if (h.virtualCalibrated) {
+                    // 校准过的宿主：信号消失 = 宿主真没在显示底栏（二级页/播放页），收起。
+                    if (h.virtualRowPresent) {
+                        int[] dg = ComposeProbe.lastDiag;
+                        Glass.log("Dock:虚拟探测诊断 Tab节点=" + dg[4] + " 画布面积=" + dg[5]
+                                + "% a11y=" + dg[0] + "/" + dg[1]
+                                + " 语义=" + dg[2] + "/" + dg[3]);
+                    }
+                    h.virtualRowPresent = false;
+                } else if (h.virtualProbeMiss == 5) {
+                    // 0.2.10：从没校准过的宿主不许因探不到而消失——探不到是我们的
+                    // 探测问题，不是宿主没底栏。保持显示（已过启动 Activity 门槛），
+                    // 只记一次诊断，日志能看出卡在哪条路上。
                     int[] dg = ComposeProbe.lastDiag;
-                    Glass.log("Dock:虚拟探测诊断 a11y原始=" + dg[0] + " 成行=" + dg[1]
-                            + " 语义原始=" + dg[2] + " 成行=" + dg[3]);
+                    Glass.log("Dock:虚拟探测未校准，按启动Activity保持显示（Tab节点=" + dg[4]
+                            + " 画布面积=" + dg[5] + "% a11y=" + dg[0] + "/" + dg[1]
+                            + " 语义=" + dg[2] + "/" + dg[3] + "）");
                 }
-                h.virtualRowPresent = false;
             }
         }
         // 虚拟路径的双保险：带内若有真实 View 底栏（混合宿主），持续遮罩它，
@@ -10982,22 +11136,16 @@ public static void takeOverBand55(Activity act, Holder h) {
         DockLayer iso = h.layer;
         if (iso == null) return;
         try {
-            // 虚拟底栏的替身是按装那一刻的窗口尺寸摆的：转屏 / 分屏 / 手势条高度变了
-            // 都要重新贴到最下面，否则玻璃会停在旧位置，露出半截原生底栏。
+            // 虚拟底栏的盖带按装那一刻的窗口尺寸摆的：转屏 / 分屏 / 手势条高度变了
+            // 都要重新贴到物理屏底，否则玻璃会停在旧位置，露出半截原生底栏。
+            // 0.2.10：旧版按「屏底 - 导航栏 inset」贴，和装载时的「盖到物理屏底」
+            // 打架，整带被上移一个 inset，屏底露一条原生色带。现在三件套统一
+            // 走 layoutVirtualBand，底边恒为物理屏底；胶囊位置单独按格子上下边算。
             if (h.virtual && h.bar != null) {
                 View decorView = act.getWindow() == null ? null : act.getWindow().getDecorView();
                 if (decorView != null && decorView.getWidth() > 0 && decorView.getHeight() > 0) {
-                    ViewGroup.LayoutParams raw = h.bar.getLayoutParams();
-                    if (raw instanceof FrameLayout.LayoutParams) {
-                        FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) raw;
-                        int wantTop = Math.max(0, decorView.getHeight()
-                                - navigationBarInsetBottom(act) - h.bar.getHeight());
-                        if (flp.topMargin != wantTop || flp.width != decorView.getWidth()) {
-                            flp.topMargin = wantTop;
-                            flp.width = decorView.getWidth();
-                            h.bar.setLayoutParams(flp);
-                        }
-                    }
+                    int coverTop = decorView.getHeight() - h.bar.getHeight();
+                    layoutVirtualBand(act, h, coverTop);
                 }
             }
             // 深浅色按宿主自己的底色算（YouTube 这类 App 内可单独切主题，系统 uiMode 不作数）。
@@ -11048,11 +11196,10 @@ public static void takeOverBand55(Activity act, Holder h) {
             int edge = h.virtual ? 0
                     : (int) (DockPrefs.sideMarginDp(act, count) * density);
             int pill = h.virtual
-                    // 0.2.8：虚拟底栏的玻璃必须整带盖满原生底栏带（整宽 + 全高）。
-                    // 原生 Compose 底栏压不掉 alpha，胶囊居中留边就会露出原生
-                    // 背景带与图标（用户报「原生底栏都在」）。格子在整宽里均分，
-                    // 和原生排布一致；悬浮胶囊版式只留给能遮罩原生栏的 View 宿主。
-                    ? barH
+                    // 0.2.10：胶囊按原生格子的真实高度画（virtualPillTop/Bottom），
+                    // 整带覆盖交给盖带（VirtualCoverView）。0.2.8 把胶囊拉满整带
+                    // 是为了盖原生栏，代价是胶囊过高、图标中心被导航栏条拉低。
+                    ? Math.max(1, h.virtualPillBottom - h.virtualPillTop)
                     : (int) (DockPrefs.heightDp(act) * density);
             int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
             int gapPx = h.virtual ? 0 : (int) (DockPrefs.bottomGapDp(act) * density);
@@ -11112,6 +11259,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                 left = edge + Math.max(0, (available - groupW) / 2);
             }
             int top = bandTop + barH - gapPx - pill;
+            // 0.2.10 虚拟底栏：胶囊上下边直接认原生格子的上下边（校准值），
+            // 不再由盖带底边反推——盖带含导航栏条，反推会把胶囊压进手势条。
+            if (h.virtual && h.virtualPillBottom > h.virtualPillTop) {
+                top = h.virtualPillTop - overlayLoc[1];
+            }
 
             // 以窗口可见区域底边为准，bottomGap 才真正生效。
             // 虚拟底栏例外：它的位置就是原生底栏的位置，抬上去反而会在下面留一条原生色带。

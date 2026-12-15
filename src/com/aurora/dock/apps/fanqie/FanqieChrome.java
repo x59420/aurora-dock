@@ -105,11 +105,15 @@ public final class FanqieChrome {
         int candidates = 0;
         while (!stack.isEmpty() && visited++ < 5000) {
             View v = stack.poll();
-            if (v == null || v == root || v == bar) continue;
-            if (v instanceof ViewGroup) {
+            if (v == null) continue;
+            // 0.2.10 修根跳过 bug：旧版先判 v==root 就 continue，root 的子节点
+            // 永远没入栈，整趟扫描只看了 root 一个节点（番茄/联通/电信诊断全零、
+            // 修复从没触发的真因）。先把子节点入栈，再跳过 root/bar 本身。
+            if (v != bar && v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
             }
+            if (v == root || v == bar) continue;
             if (!v.isShown() || v.getWidth() < rootW * 0.9f) continue;
             if (v.getHeight() < rootH * 0.4f) continue;
             int[] loc = new int[2];
@@ -148,11 +152,15 @@ public final class FanqieChrome {
         int visited = 0;
         while (!stack.isEmpty() && visited++ < 5000) {
             View v = stack.poll();
-            if (v == null || v == root || v == bar) continue;
-            if (v instanceof ViewGroup) {
+            if (v == null) continue;
+            // 0.2.10 修根跳过 bug：旧版先判 v==root 就 continue，root 的子节点
+            // 永远没入栈，整趟扫描只看了 root 一个节点（番茄/联通/电信诊断全零、
+            // 修复从没触发的真因）。先把子节点入栈，再跳过 root/bar 本身。
+            if (v != bar && v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
             }
+            if (v == root || v == bar) continue;
             String cn = v.getClass().getName();
             if (!cn.contains("ViewPager")) continue;
             if (!v.isShown() || v.getWidth() < rootW * 0.85f) continue;

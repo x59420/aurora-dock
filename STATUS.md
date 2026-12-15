@@ -1,7 +1,42 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.9（versionCode 209）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.10（versionCode 210）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.10（2026-12-15）虚拟底栏重构：Spotify / X / Play 等 Compose 宿主
+
+### 改了什么
+
+对照 LiquidTab 复盘后重构虚拟底栏（它的 Compose 先例 bilibili_in 靠专用
+tab_host View + 固定格数 + 自记选中态 + 比例坐标点击，不做通用探测；
+Spotify/X/Play 是整屏单块 ComposeView，没有专用 tab View 可压，
+旧版「通用探测认行」太脆：找错画布、无障碍虚拟层级进程内读不到、
+探不到就把 Dock 藏死）。新逻辑七家虚拟宿主共用：
+
+- **找画布**：取面积最大的 AndroidComposeView（旧版撞第一块，
+  Play/Spotify 页面里的小块 ComposeView 会把探测带偏）。
+- **认格子**：语义 Tab 节点优先（Role.Tab / Selected+OnClick 签名），
+  再退无障碍树（decor 根）、语义通用几何。诊断行带 Tab 节点数与画布面积。
+- **显隐解耦**：探不到信号不再等于藏 Dock。装载门槛 = 探到 Tab 行
+  或当前是宿主启动 Activity；校准过的宿主信号消失才收起（二级页），
+  没校准过的保持显示。二级 Activity 探不到不装。
+- **盖带**：新增盖带把底栏上方内容移位画满整带（到物理屏底），
+  原生栏一像素不露；胶囊改按原生格子真实高度画，不再拉满整带。
+  修正 applyGeometry 把整带上移一个导航栏 inset 的旧矛盾。
+- **点击三级**：语义 OnClick 直接调用 → 无障碍 ACTION_CLICK →
+  合成触摸打主 ComposeView 格中心（y 取胶囊中心，不再被导航栏条拉低）。
+- Google Play / ChatGPT / Muse 补 forcedTabs（4/3/3），探不到时格数不乱。
+- **根跳过 bug（番茄/联通/电信底色老样子的真因）**：三家的内容扫描都是
+  `stack.add(root)` 后先判 `v == root` 就跳过，root 的子节点永远没入栈，
+  整趟扫描只看了 root 一个节点——诊断全零、修复从没触发过。改：先入栈
+  子节点再跳过 root 本身；联通/电信同步改广度优先 + 预算 5000。
+
+### 怎么验证
+
+- Spotify / X / GitHub / Threads / Google Play / ChatGPT / Muse：
+  主页 Dock 显示、原生栏不露、点格子能切页、高亮跟手；
+  进二级页（播放页/详情/设置）Dock 收起，返回恢复。
+- 日志看「虚拟底栏首次校准」或「未校准·启动Activity保持显示」诊断行。
 
 ## 0.2.9（2026-12-15）按真机日志修：四家底色 + 虚拟探测
 

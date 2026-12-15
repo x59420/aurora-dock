@@ -23,7 +23,7 @@ public final class GooglePlayAssets {
     public static int tabs() { return 4; }
     public static String[] tabLabels() { return new String[]{"游戏", "应用", "搜索", "图书"}; }
 
-    public static int forcedTabs() { return 0; }
+    public static int forcedTabs() { return 4; }
 
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }

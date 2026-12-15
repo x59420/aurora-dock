@@ -23,7 +23,7 @@ public final class ChatgptAssets {
     public static int tabs() { return 3; }
     public static String[] tabLabels() { return new String[]{"对话", "探索", "我的"}; }
 
-    public static int forcedTabs() { return 0; }
+    public static int forcedTabs() { return 3; }
 
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
