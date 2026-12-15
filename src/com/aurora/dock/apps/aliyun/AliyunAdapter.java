@@ -89,4 +89,11 @@ public final class AliyunAdapter extends HostAdapter {
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         AliyunChrome.apply(act, bar, origBarH);
     }
+
+    /**
+     * 0.2.9：豁免铺底的顶部锚点校验。日志证据：首页改锚成功后，
+     * 平台「铺底会把顶部控件挤走，已还原高度」把补好的高度还原了——
+     * 文件/我的页靠高度补的那部分就这么被还原回去，底色回来。
+     */
+    @Override public boolean growAnchorExempt() { return true; }
 }

@@ -117,7 +117,12 @@ public final class AliyunChrome {
             if (!anchored && delta > tol) continue;
             if (!anchored && !hasScrollable(c, 4)) continue;
             diag[0]++;
-            if (fixChild(c, bar, barH, st)) fixed++;
+            boolean did = fixChild(c, bar, barH, st);
+            // 0.2.9：改锚只解决「约束钉在底栏」；父容器本身停在底栏上沿时
+            // 子项再怎么锚也到不了屏底（文件/我的页就是这样）。沿祖先链把
+            // 停在底栏带上方的整宽容器逐层扩到屏底。
+            if (expandChain(c, root.getHeight(), st)) did = true;
+            if (did) fixed++;
         }
         diag[1] = nearest == Integer.MAX_VALUE ? -1 : nearest;
         return fixed;
@@ -214,6 +219,52 @@ public final class AliyunChrome {
                 c.setLayoutParams(lp);
             } catch (Throwable ignored) {
             }
+        }
+        return changed;
+    }
+
+    /**
+     * 沿祖先链扩到屏底：当前视图或其整宽祖先的底边停在屏底上方时，
+     * 把高度补到屏底（ConstraintLayout 的 0dp 匹配约束子项跳过改高、改扩父层）。
+     */
+    private static boolean expandChain(View c, int rootH, State st) {
+        boolean changed = false;
+        View cur = c;
+        int[] loc = new int[2];
+        for (int hop = 0; hop < 5 && cur != null; hop++) {
+            cur.getLocationInWindow(loc);
+            int bottom = loc[1] + cur.getHeight();
+            if (bottom >= rootH - 2) break;
+            ViewGroup.LayoutParams lp = cur.getLayoutParams();
+            if (lp == null) break;
+            boolean clMatch = lp.height == 0
+                    && lp.getClass().getName().contains("ConstraintLayout$LayoutParams");
+            if (!clMatch) {
+                int desired = rootH - Math.max(0, loc[1]);
+                if (desired > 0 && lp.height != desired) {
+                    lp.height = desired;
+                    if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        ((ViewGroup.MarginLayoutParams) lp).bottomMargin = 0;
+                    }
+                    try {
+                        cur.setLayoutParams(lp);
+                    } catch (Throwable ignored) {
+                    }
+                    changed = true;
+                }
+            }
+            if (cur instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) cur;
+                if (g.getClipChildren()) { g.setClipChildren(false); changed = true; }
+                if (g.getClipToPadding()) { g.setClipToPadding(false); changed = true; }
+            }
+            if (cur.getPaddingBottom() != 0) {
+                cur.setPadding(cur.getPaddingLeft(), cur.getPaddingTop(),
+                        cur.getPaddingRight(), 0);
+                changed = true;
+            }
+            ViewParent p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
         }
         return changed;
     }

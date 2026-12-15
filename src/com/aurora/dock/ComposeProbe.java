@@ -57,10 +57,14 @@ final class ComposeProbe {
         boolean clickable;
     }
 
+    /** 最近一次探测的诊断计数：[a11y原始, a11y成行, 语义原始, 语义成行]，-1=没走那条路。 */
+    static final int[] lastDiag = new int[]{-1, -1, -1, -1};
+
     private ComposeProbe() {
     }
 
     static Result probe(Activity act, View decor) {
+        lastDiag[0] = -1; lastDiag[1] = -1; lastDiag[2] = -1; lastDiag[3] = -1;
         Result r = probeA11y(act, decor);
         if (r != null) return r;
         return probeSemantics(act, decor);
@@ -118,8 +122,10 @@ final class ComposeProbe {
             int[] screenLoc = new int[2];
             decor.getLocationOnScreen(screenLoc);
             List<Cell> cells = new ArrayList<Cell>();
-            collectA11y(root, sh, cells, new int[]{3000}, screenLoc);
+            collectA11y(root, sh, cells, new int[]{6000}, screenLoc);
+            lastDiag[0] = cells.size();
             Result out = buildResult(act, cells, sw, sh);
+            lastDiag[1] = out == null ? 0 : out.count;
             if (out != null) out.composeView = compose;
             return out;
         } catch (Throwable t) {
@@ -303,7 +309,7 @@ final class ComposeProbe {
         List<Cell> items = new ArrayList<Cell>();
         for (int i = 0; i < raw.size(); i++) {
             Cell c = raw.get(i);
-            if (c.rect.width() < sw * 0.08f || c.rect.width() > sw * 0.60f) continue;
+            if (c.rect.width() < sw * 0.06f || c.rect.width() > sw * 0.65f) continue;
             items.add(c);
         }
         Collections.sort(items, new Comparator<Cell>() {
@@ -322,7 +328,7 @@ final class ComposeProbe {
             }
             if (!dup) keep.add(c);
         }
-        if (keep.size() < 3 || keep.size() > 6) return null;
+        if (keep.size() < 3) return null;
         Collections.sort(keep, new Comparator<Cell>() {
             @Override
             public int compare(Cell a, Cell b) {
@@ -331,14 +337,17 @@ final class ComposeProbe {
         });
         float den = act.getResources().getDisplayMetrics().density;
         int tol = Math.max(1, (int) (12f * den));
-        int baseBottom = keep.get(0).rect.bottom;
-        for (int i = 0; i < keep.size(); i++) {
-            baseBottom = Math.max(baseBottom, keep.get(i).rect.bottom);
-        }
+        // 0.2.9：按底边聚类取最大一簇（旧版锚最大底边，带内混进一个底边更低的
+        // 列表按钮就会把真格子全过滤掉，Google Play 就是这样探不到行）。
         List<Cell> row = new ArrayList<Cell>();
         for (int i = 0; i < keep.size(); i++) {
-            if (Math.abs(keep.get(i).rect.bottom - baseBottom) > tol) continue;
-            row.add(keep.get(i));
+            List<Cell> cluster = new ArrayList<Cell>();
+            for (int j = 0; j < keep.size(); j++) {
+                if (Math.abs(keep.get(j).rect.bottom - keep.get(i).rect.bottom) <= tol) {
+                    cluster.add(keep.get(j));
+                }
+            }
+            if (cluster.size() > row.size()) row = cluster;
         }
         if (row.size() < 3 || row.size() > 6) return null;
         int widths = 0;
@@ -372,8 +381,10 @@ final class ComposeProbe {
             int sh = decor.getHeight();
             int sw = decor.getWidth();
             List<Cell> cells = new ArrayList<Cell>();
-            collect(root, loc, sh, cells, new int[]{3000});
+            collect(root, loc, sh, cells, new int[]{6000});
+            lastDiag[2] = cells.size();
             Result out = buildResult(act, cells, sw, sh);
+            lastDiag[3] = out == null ? 0 : out.count;
             if (out != null) out.composeView = compose;
             return out;
         } catch (Throwable t) {

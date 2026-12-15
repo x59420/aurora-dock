@@ -2790,6 +2790,11 @@ public final class GlassDockController {
                     attempt(act, 0);
                     return;
                 }
+                if (h.virtualRowPresent) {
+                    int[] dg = ComposeProbe.lastDiag;
+                    Glass.log("Dock:虚拟探测诊断 a11y原始=" + dg[0] + " 成行=" + dg[1]
+                            + " 语义原始=" + dg[2] + " 成行=" + dg[3]);
+                }
                 h.virtualRowPresent = false;
             }
         }
@@ -3243,6 +3248,9 @@ public final class GlassDockController {
         if (decor == null) return false;
         String pkg = act.getPackageName();
         try {
+            // 0.2.9 虚拟底栏：语义行不在就是收起原因本身，自愈看门狗不许把它
+            // 当成「判据卡死」放回来（Google Play 日志：收起→放回→收起循环闪）。
+            if (h.virtual) return !h.virtualRowPresent;
             // 宿主自己把底栏藏了（换了整页 / 全屏页）：这就是「不在这一页」。
             if (!barGeometryOk(act, h)) return true;
             if (Hosts.hidesInVideo(pkg)) {

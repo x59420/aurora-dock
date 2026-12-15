@@ -98,13 +98,13 @@ public final class FanqieChrome {
         int pagers = growPagers(root, bar, barTop, rootW, rootH, tol, st);
 
         // 扫描页根候选：整宽、高过四成屏、底边停在底栏上沿附近或已贴屏底但带 padding。
-        ArrayList<View> stack = new ArrayList<View>();
+        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
         stack.add(root);
         int visited = 0;
         int fixed = 0;
         int candidates = 0;
-        while (!stack.isEmpty() && visited++ < 1200) {
-            View v = stack.remove(stack.size() - 1);
+        while (!stack.isEmpty() && visited++ < 5000) {
+            View v = stack.poll();
             if (v == null || v == root || v == bar) continue;
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
@@ -141,11 +141,13 @@ public final class FanqieChrome {
     private static int growPagers(ViewGroup root, ViewGroup bar, int barTop,
                                   int rootW, int rootH, int tol, FqState st) {
         int grown = 0;
-        ArrayList<View> stack = new ArrayList<View>();
+        // 0.2.9：广度优先 + 预算 5000。0.2.8 的深度优先 1200 预算在 Compose
+        // 大树里还没走到 pager 就耗尽了（日志 pager已撑=0）。
+        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
         stack.add(root);
         int visited = 0;
-        while (!stack.isEmpty() && visited++ < 1200) {
-            View v = stack.remove(stack.size() - 1);
+        while (!stack.isEmpty() && visited++ < 5000) {
+            View v = stack.poll();
             if (v == null || v == root || v == bar) continue;
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
@@ -205,6 +207,23 @@ public final class FanqieChrome {
                 ViewGroup g = (ViewGroup) up;
                 if (g.getClipChildren()) { g.setClipChildren(false); changed = true; }
                 if (g.getClipToPadding()) { g.setClipToPadding(false); changed = true; }
+                // 0.2.9：祖先本身停在屏底上方（如 Coordinator 停在 2620）时，
+                // 只放裁剪不够，祖先高度也要补到屏底，否则子项长不出去。
+                int[] gloc = new int[2];
+                g.getLocationInWindow(gloc);
+                int gbottom = gloc[1] + g.getHeight();
+                ViewGroup.LayoutParams glp = g.getLayoutParams();
+                if (glp != null && gbottom < rootH - 2 && g.getWidth() >= page.getWidth() * 0.85f) {
+                    int gdesired = rootH - Math.max(0, gloc[1]);
+                    if (gdesired > 0 && glp.height != gdesired) {
+                        glp.height = gdesired;
+                        if (glp instanceof ViewGroup.MarginLayoutParams) {
+                            ((ViewGroup.MarginLayoutParams) glp).bottomMargin = 0;
+                        }
+                        g.setLayoutParams(glp);
+                        changed = true;
+                    }
+                }
                 up = g.getParent();
             }
             if (changed) page.requestLayout();
