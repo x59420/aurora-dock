@@ -1,4 +1,4 @@
-Aurora Dock 0.2.14 设备日志 · 上传于 2026-12-15 13:20:11
+Aurora Dock 0.2.14 设备日志 · 上传于 2026-12-15 13:20:29
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-15 13:18:30  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
@@ -53,3 +53,32 @@ Aurora Dock 0.2.14 设备日志 · 上传于 2026-12-15 13:20:11
 12-15 13:20:11  I [ChatGPT] Dock:玻璃位置 Rect(0, 2513 - 1280, 2707)（原生底栏 Rect(0, 2565 - 1280, 2772)）
 12-15 13:20:11  I [ChatGPT] Dock:虚拟底栏重新对齐（3 格 · 胶囊 2578-2772）
 12-15 13:20:11  I [ChatGPT] Dock:底栏采样基线 2 层
+12-15 13:20:14  I [ChatGPT] Dock:虚拟点击 #1 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:20:14  I [ChatGPT] Dock:虚拟点击后 #1 选中=#-1 未切换
+12-15 13:20:14  I [ChatGPT] Dock:虚拟点击 #2 路径=无障碍Provider 已派发
+12-15 13:20:15  I [ChatGPT] Dock:虚拟点击后 #2 选中=#-1 未切换
+12-15 13:20:15  I [ChatGPT] Dock:玻璃位置 Rect(0, 2513 - 1280, 2707)（原生底栏 Rect(0, 2565 - 1280, 2772)）
+12-15 13:20:15  I [ChatGPT] Dock:虚拟底栏重新对齐（3 格 · 胶囊 2578-2772）
+12-15 13:20:15  I [ChatGPT] Dock:虚拟点击后 #1 选中=#-1 未切换
+12-15 13:20:15  I [ChatGPT] Dock:虚拟点击 #2 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:20:17  I [ChatGPT] Dock:虚拟点击后 #2 选中=#-1 未切换
+12-15 13:20:17  I [ChatGPT] Dock:虚拟点击 #1 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:20:17  I [ChatGPT] Dock:虚拟点击 #0 路径=无障碍Provider 已派发
+12-15 13:20:17  I [ChatGPT] Dock:虚拟点击后 #1 选中=#-1 未切换
+12-15 13:20:17  I [ChatGPT] Dock:玻璃位置 Rect(0, 2513 - 1280, 2707)（原生底栏 Rect(0, 2565 - 1280, 2772)）
+12-15 13:20:17  I [ChatGPT] Dock:虚拟底栏重新对齐（3 格 · 胶囊 2578-2772）
+12-15 13:20:18  I [ChatGPT] Dock:虚拟点击后 #0 选中=#-1 未切换
+12-15 13:20:18  I [ChatGPT] Dock:虚拟点击 #1 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:20:18  I [ChatGPT] Dock:虚拟点击后 #1 选中=#-1 未切换
+12-15 13:20:18  I [Google Play] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-15 13:20:19  I [ChatGPT] Dock:虚拟点击 #2 路径=无障碍Provider 已派发
+12-15 13:20:19  I [ChatGPT] Dock:玻璃位置 Rect(0, 2513 - 1280, 2707)（原生底栏 Rect(0, 2565 - 1280, 2772)）
+12-15 13:20:19  I [ChatGPT] Dock:虚拟底栏重新对齐（3 格 · 胶囊 2578-2772）
+12-15 13:20:19  I [ChatGPT] Dock:虚拟点击后 #2 选中=#-1 未切换
+12-15 13:20:19  I [ChatGPT] Dock:Dock 收起（输入法打开）
+12-15 13:20:27  I [Muse] Dock:玻璃位置 Rect(0, 2499 - 1280, 2707)（原生底栏 Rect(0, 2447 - 1280, 2772)）
+12-15 13:20:27  I [Muse] Dock:虚拟点击 #3 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:20:27  I [Muse] Dock:虚拟点击 #4 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:20:27  I [Muse] Dock:虚拟点击 #2 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:20:29  I [Muse] Dock:虚拟点击 #1 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:20:29  I [Muse] Dock:虚拟点击 #0 路径=ComposeView派发 目标=AndroidComposeView 结果=true
