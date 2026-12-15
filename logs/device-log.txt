@@ -1,4 +1,4 @@
-Aurora Dock 0.2.14 设备日志 · 上传于 2026-12-15 13:18:45
+Aurora Dock 0.2.14 设备日志 · 上传于 2026-12-15 13:19:11
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-15 13:18:30  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
@@ -8,3 +8,13 @@ Aurora Dock 0.2.14 设备日志 · 上传于 2026-12-15 13:18:45
 12-15 13:18:39  I [Google Play] Dock:底栏采样基线 2 层
 12-15 13:18:39  I [Google Play] Dock:玻璃位置 Rect(0, 2499 - 1280, 2707)（原生底栏 Rect(0, 2447 - 1280, 2772)）
 12-15 13:18:39  I [Google Play] Dock:虚拟探测未校准，按启动Activity保持显示（Tab节点=0 画布面积=100% a11y=0/0 语义=0/0）
+12-15 13:18:46  I [Google Play] Dock:虚拟点击 #3 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:18:46  I [Google Play] Dock:虚拟点击 #2 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:18:46  I [Google Play] Dock:虚拟点击 #1 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:18:47  I [Google Play] Dock:虚拟点击 #0 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:18:47  I [Google Play] Dock:虚拟点击 #2 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:18:47  I [Google Play] Dock:虚拟点击 #3 路径=ComposeView派发 目标=AndroidComposeView 结果=true
+12-15 13:18:49  I [Google Play] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-15 13:18:56  I [Threads] Dock:入口心跳 设置同步=无更新/读不到 日志=关
+12-15 13:19:02  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-15 13:19:05  I [Google Play] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
