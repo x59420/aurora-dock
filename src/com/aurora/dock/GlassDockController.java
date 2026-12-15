@@ -509,6 +509,8 @@ public final class GlassDockController {
         public android.graphics.Rect[] virtualRects;
         /** 0.2.10 虚拟底栏重构：盖带（画移位内容盖住原生栏像素）、取景偏移、胶囊上下边（窗口坐标）。 */
         public View virtualCover;
+        /** 盖带高度（装载/校准时定死，绝不从未布局的 bar 高度反推——0.2.10 就是这么塌成 1px 的）。 */
+        public int virtualBandH;
         public int virtualShift;
         public int virtualPillTop;
         public int virtualPillBottom;
@@ -2530,6 +2532,7 @@ public final class GlassDockController {
             if (h.virtualCount < 3) h.virtualCount = 3;
             h.virtualPillTop = pillTop;
             h.virtualPillBottom = pillBottom;
+            h.virtualBandH = barH;
             h.virtualShift = barH;
             h.virtualCalibrated = probe != null;
             h.virtualMainActivity = mainActivity;
@@ -2753,7 +2756,10 @@ public final class GlassDockController {
         try {
             View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
             if (decor == null || h == null || h.bar == null) return;
-            if (ComposeProbe.clickTab(act, decor, index)) return;
+            if (ComposeProbe.clickTab(act, decor, index)) {
+                Glass.log("Dock:虚拟点击 #" + index + " 路径=" + ComposeProbe.lastClickPath + " 已派发");
+                return;
+            }
             int n = Math.max(1, tabCountOf(h));
             float x;
             float y;
@@ -2767,11 +2773,56 @@ public final class GlassDockController {
                 x = left + (right - left) * (index + 0.5f) / n;
                 y = (h.virtualPillTop + h.virtualPillBottom) / 2f;
             }
+            // 0.2.11：坐标派发打到命中点最深的宿主 View（LithoView 等），
+            // 不再打 android.R.id.content 外壳——外壳分发在部分宿主上
+            // 会被中间层拦截/改向，表现为点了没反应。
             View target = ComposeProbe.findMainComposeView(decor);
-            if (target == null) target = h.content != null ? h.content : decor;
-            ComposeProbe.dispatchTap(target, x, y);
+            String path = "ComposeView派发";
+            if (target == null) {
+                target = deepestHostViewAt(decor, h, x, y);
+                path = "命中派发";
+            }
+            if (target == null) {
+                target = h.content != null ? h.content : decor;
+                path = "内容派发";
+            }
+            boolean ok = ComposeProbe.dispatchTap(target, x, y);
+            Glass.log("Dock:虚拟点击 #" + index + " 路径=" + path
+                    + " 目标=" + target.getClass().getSimpleName() + " 结果=" + ok);
         } catch (Throwable t) {
             Glass.warnOnce("dock-tap-virtual", "Dock:虚拟底栏点击转发失败 " + t);
+        }
+    }
+
+    /** 命中点（窗口坐标）下最深的宿主 View，排除我们自己的替身/盖带/挡板/玻璃层。 */
+    private static View deepestHostViewAt(View decor, Holder h, float wx, float wy) {
+        try {
+            View best = null;
+            java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+            stack.push(decor);
+            int budget = 2000;
+            int[] loc = new int[2];
+            while (!stack.isEmpty() && budget-- > 0) {
+                View v = stack.pop();
+                if (v == null || v == h.bar || v == h.virtualCover || v == h.shield) continue;
+                if (h.layer != null && v == h.layer.view()) continue;
+                if (v.getVisibility() != View.VISIBLE || v.getWidth() <= 0 || v.getHeight() <= 0) {
+                    continue;
+                }
+                v.getLocationInWindow(loc);
+                if (wx < loc[0] || wx >= loc[0] + v.getWidth()
+                        || wy < loc[1] || wy >= loc[1] + v.getHeight()) {
+                    continue;
+                }
+                best = v;
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.push(g.getChildAt(i));
+                }
+            }
+            return best;
+        } catch (Throwable t) {
+            return null;
         }
     }
 
@@ -2821,15 +2872,29 @@ public final class GlassDockController {
         }
     }
 
-    /** 把替身 bar / 盖带 / 挡板三件套摆到同一条带上（盖带顶 = coverTop，底 = 物理屏底）。 */
-    private static void layoutVirtualBand(Activity act, Holder h, int coverTop) {
+    /**
+     * 把替身 bar / 盖带 / 挡板三件套摆到同一条带上（底 = 物理屏底，高 = virtualBandH）。
+     * 0.2.11：高度只认 Holder 里装载/校准时定死的值。0.2.10 从 bar.getHeight()
+     * 反推盖带顶，装载那一刻 bar 还没布局（高 0），整带被压成 1px 且再也长不回来
+     * ——盖带失效、取景偏移变 1，原生底栏图标透过玻璃全露出来（Muse 截图）。
+     */
+    private static void layoutVirtualBand(Activity act, Holder h) {
         try {
             View decorView = act.getWindow() == null ? null : act.getWindow().getDecorView();
             if (decorView == null || decorView.getWidth() <= 0 || decorView.getHeight() <= 0) return;
             int w = decorView.getWidth();
             int sh = decorView.getHeight();
-            int top = Math.max(0, Math.min(coverTop, sh - 1));
-            int height = sh - top;
+            float den = act.getResources().getDisplayMetrics().density;
+            int height = h.virtualBandH;
+            if (height < (int) (30f * den)) {
+                // 兜底：按胶囊上边往上探 4dp 算盖带高（胶囊值是装载时定死的，可信）。
+                height = h.virtualPillBottom > h.virtualPillTop
+                        ? sh - h.virtualPillTop + (int) (4f * den)
+                        : (int) (80f * den) + navigationBarInsetBottom(act);
+                h.virtualBandH = height;
+            }
+            height = Math.max(1, Math.min(height, sh));
+            int top = sh - height;
             View[] parts = new View[]{h.bar, h.virtualCover, h.shield};
             for (int i = 0; i < parts.length; i++) {
                 View v = parts[i];
@@ -2916,7 +2981,12 @@ public final class GlassDockController {
                 if (changed) {
                     h.lastSig = "";
                     float den = act.getResources().getDisplayMetrics().density;
-                    layoutVirtualBand(act, h, late.barTop - (int) (4f * den));
+                    View decorNow = act.getWindow() == null ? null
+                            : act.getWindow().getDecorView();
+                    if (decorNow != null && decorNow.getHeight() > 0) {
+                        h.virtualBandH = decorNow.getHeight() - late.barTop + (int) (4f * den);
+                    }
+                    layoutVirtualBand(act, h);
                     applyGeometry(act, h);
                     Glass.log("Dock:虚拟底栏" + (firstCalib ? "首次校准" : "重新对齐")
                             + "（" + h.virtualCount + " 格 · 胶囊 "
@@ -11142,11 +11212,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 打架，整带被上移一个 inset，屏底露一条原生色带。现在三件套统一
             // 走 layoutVirtualBand，底边恒为物理屏底；胶囊位置单独按格子上下边算。
             if (h.virtual && h.bar != null) {
-                View decorView = act.getWindow() == null ? null : act.getWindow().getDecorView();
-                if (decorView != null && decorView.getWidth() > 0 && decorView.getHeight() > 0) {
-                    int coverTop = decorView.getHeight() - h.bar.getHeight();
-                    layoutVirtualBand(act, h, coverTop);
-                }
+                layoutVirtualBand(act, h);
             }
             // 深浅色按宿主自己的底色算（YouTube 这类 App 内可单独切主题，系统 uiMode 不作数）。
             boolean dark = hostDark(act, h);
@@ -11181,6 +11247,15 @@ public static void takeOverBand55(Activity act, Holder h) {
                 // 接管之后底栏高度被压成 0，它自己就贴在窗口底边：
                 // 这一带按「原高度」往上还原，玻璃才不会一路掉到屏幕外。
                 band.set(0, loc[1] - barH, bandW, loc[1]);
+            } else if (h.virtual) {
+                // 0.2.11：虚拟带几何只认定死的值（盖带高 + 物理屏底），
+                // 不读未布局的替身 bar 位置/高度（装载首帧量到 0 会把玻璃带偏）。
+                View decorNow = act.getWindow() == null ? null
+                        : act.getWindow().getDecorView();
+                int shNow = decorNow != null && decorNow.getHeight() > 0
+                        ? decorNow.getHeight() : loc[1] + barH;
+                barH = h.virtualBandH > 0 ? h.virtualBandH : barH;
+                band.set(0, shNow - barH, bandW, shNow);
             } else {
                 band.set(0, loc[1], bandW, loc[1] + barH);
             }

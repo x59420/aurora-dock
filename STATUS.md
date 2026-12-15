@@ -1,7 +1,35 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.10（versionCode 210）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.11（versionCode 211）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.11（2026-12-15）虚拟底栏三修：原生栏露出 / tab 识别 / 点击无反应
+
+### 改了什么
+
+真机截图（Muse 宿主）定位三个问题，全部在虚拟底栏共用逻辑里：
+
+- **原生栏露出**：盖带高度塌陷。装载首帧替身 bar 还没布局（高 0），
+  applyGeometry 从 bar 高度反推盖带顶，整带被压成 1px 且再也长不回来；
+  取景偏移跟着变 1，原生图标透过玻璃全露。改：盖带高装载/校准时定死
+  存入 Holder，几何一律认它，不再读未布局的 bar。
+- **tab 识别不对**：Litho 宿主（Muse/Threads）的无障碍虚拟子节点在
+  进程内用 node.getChild 解析不出来，探测永远探不到格子，只能盲显；
+  Muse 兜底表还写着 3 格（原生是 5 格），格子全错位。改：新增
+  AccessibilityNodeProvider 虚拟层级遍历（收集 + performAction 点击）；
+  Muse 兜底表改 5 格（对话/动态/发现/目标/我的），图标文案映射补
+  目标/构想。
+- **点击没反应**：坐标派发打 android.R.id.content 外壳，部分宿主
+  中间层会拦；合成事件没标触摸屏来源，Litho 分发会丢。改：派发打
+  命中点最深的宿主 View，事件标 SOURCE_TOUCHSCREEN；每次点击记
+  路径日志（语义OnClick/Provider/命中派发），日志能直接看出卡在哪。
+
+### 怎么验证
+
+- Muse / Threads：5 格对齐、原生栏不露、点每格切页。
+- Spotify / X / Play / GitHub / ChatGPT：同前，另看日志「虚拟点击」行路径。
+- 导出日志：虚拟宿主应出现「首次校准」；点击行路径应为语义OnClick
+  或无障碍Provider（Compose/Litho），坐标派发只应出现在探不到的宿主。
 
 ## 0.2.10（2026-12-15）虚拟底栏重构：Spotify / X / Play 等 Compose 宿主
 

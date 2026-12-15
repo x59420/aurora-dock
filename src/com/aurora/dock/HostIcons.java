@@ -236,6 +236,9 @@ public final class HostIcons {
             return Hosts.plusIconIsSquare(pkg) ? PLUS_SQUARE : PLUS;
         }
         if (s.contains("动态") || s.contains("关注")) return STAR;
+        // Muse（Meta 个人代理）的底栏词：目标=清单、构想=灵感火花。
+        if (s.contains("目标") || low.equals("goals")) return LIST;
+        if (s.contains("构想") || low.equals("ideas")) return SPARK;
         if (s.contains("榜单") || s.contains("排行") || s.contains("资讯")
                 || s.contains("同城")) return LIST;
         if (s.contains("文件") || s.contains("网盘") || s.contains("云盘")) return FOLDER;

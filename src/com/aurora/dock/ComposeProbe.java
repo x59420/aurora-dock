@@ -64,6 +64,9 @@ final class ComposeProbe {
      */
     static final int[] lastDiag = new int[]{-1, -1, -1, -1, -1, -1};
 
+    /** 最近一次点击走的路径（日志判读用）：语义OnClick / 无障碍Provider / 无障碍节点 / 坐标派发。 */
+    static String lastClickPath = "";
+
     private ComposeProbe() {
     }
 
@@ -89,13 +92,24 @@ final class ComposeProbe {
      */
     static boolean clickTab(Activity act, View decor, int index) {
         try {
-            if (clickTabSemantics(act, decor, index)) return true;
+            if (clickTabSemantics(act, decor, index)) {
+                lastClickPath = "语义OnClick";
+                return true;
+            }
+            if (clickA11yProvider(act, decor, index)) {
+                lastClickPath = "无障碍Provider";
+                return true;
+            }
             Result r = probeA11y(act, decor);
             if (r != null && r.rects != null && index >= 0 && index < r.rects.length) {
-                if (clickA11y(act, decor, index)) return true;
+                if (clickA11y(act, decor, index)) {
+                    lastClickPath = "无障碍节点";
+                    return true;
+                }
                 View cv = r.composeView != null ? r.composeView : findMainComposeView(decor);
                 if (cv == null) return false;
                 Rect cell = r.rects[index];
+                lastClickPath = "坐标派发";
                 return dispatchTap(cv, cell.centerX(), cell.centerY());
             }
             return false;
@@ -117,6 +131,10 @@ final class ComposeProbe {
                     now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
             android.view.MotionEvent up = android.view.MotionEvent.obtain(
                     now, now + 48, android.view.MotionEvent.ACTION_UP, x, y, 0);
+            // 0.2.11：标明触摸屏来源。Litho 等框架的触摸分发会看 source，
+            // obtain 默认值在部分宿主上被当成非触摸事件直接丢掉（点击没反应）。
+            down.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            up.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
             try {
                 target.dispatchTouchEvent(down);
                 target.dispatchTouchEvent(up);
@@ -148,6 +166,11 @@ final class ComposeProbe {
             decor.getLocationOnScreen(screenLoc);
             List<Cell> cells = new ArrayList<Cell>();
             collectA11y(root, sh, cells, new int[]{6000}, screenLoc);
+            // 0.2.11：再走一遍各 View 的 AccessibilityNodeProvider 虚拟层级。
+            // Litho（Muse/Threads）与 Compose 的虚拟子节点在进程内用
+            // node.getChild 解析不出来（要走系统无障碍通道），必须直接问
+            // provider 要节点——旧版只走 getChild，这两家永远探不到格子。
+            collectA11yProviders(decor, sh, cells, screenLoc);
             lastDiag[0] = cells.size();
             Result out = buildResult(act, cells, sw, sh);
             lastDiag[1] = out == null ? 0 : out.count;
@@ -235,6 +258,168 @@ final class ComposeProbe {
                 }
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    // ------------------------------------------------------------------ 无障碍 Provider 虚拟层级（0.2.11）
+
+    /** 一个 Provider 虚拟节点：点击时要拿 provider + virtualId 调 performAction。 */
+    private static final class ProviderNode {
+        Object provider;
+        int virtualId;
+        Rect rect; // 窗口坐标
+        String label;
+        boolean selected;
+    }
+
+    /** 遍历真实 View 树，对每个带无障碍委托的 View 收集其虚拟层级里的底部格子。 */
+    private static void collectA11yProviders(View decor, int sh, List<Cell> out, int[] screenLoc) {
+        List<ProviderNode> nodes = collectProviderNodes(decor, sh, screenLoc);
+        for (int i = 0; i < nodes.size(); i++) {
+            ProviderNode pn = nodes.get(i);
+            Cell c = new Cell();
+            c.rect = pn.rect;
+            c.label = pn.label;
+            c.selected = pn.selected;
+            c.clickable = true;
+            out.add(c);
+        }
+    }
+
+    /** 用 Provider 的 performAction 点第 index 格（虚拟层级的正规点击通道）。 */
+    private static boolean clickA11yProvider(Activity act, View decor, int index) {
+        try {
+            if (decor == null) return false;
+            int[] screenLoc = new int[2];
+            decor.getLocationOnScreen(screenLoc);
+            List<ProviderNode> nodes = collectProviderNodes(decor, decor.getHeight(), screenLoc);
+            if (nodes.isEmpty()) return false;
+            List<Cell> cells = new ArrayList<Cell>();
+            for (int i = 0; i < nodes.size(); i++) {
+                Cell c = new Cell();
+                c.rect = nodes.get(i).rect;
+                c.clickable = true;
+                cells.add(c);
+            }
+            List<Cell> row = filterRow(act, cells, decor.getWidth(), decor.getHeight());
+            if (row == null || index < 0 || index >= row.size()) return false;
+            Rect want = row.get(index).rect;
+            for (int i = 0; i < nodes.size(); i++) {
+                ProviderNode pn = nodes.get(i);
+                if (!pn.rect.equals(want)) continue;
+                Method perform = find(pn.provider.getClass(), "performAction",
+                        int.class, int.class, android.os.Bundle.class);
+                if (perform == null) return false;
+                Object r = perform.invoke(pn.provider, pn.virtualId,
+                        AccessibilityNodeInfo.ACTION_CLICK, null);
+                return r instanceof Boolean && (Boolean) r;
+            }
+            return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static List<ProviderNode> collectProviderNodes(View decor, int sh, int[] screenLoc) {
+        List<ProviderNode> out = new ArrayList<ProviderNode>();
+        try {
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 1500;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                Object provider = accessibilityProvider(v);
+                if (provider != null) {
+                    collectVirtual(provider, -1, sh, out, new int[]{4000}, screenLoc, 0);
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    private static void collectVirtual(Object provider, int virtualId, int sh,
+                                       List<ProviderNode> out, int[] budget,
+                                       int[] screenLoc, int depth) {
+        if (provider == null || budget[0]-- <= 0 || depth > 40) return;
+        AccessibilityNodeInfo node = null;
+        try {
+            Method create = find(provider.getClass(), "createAccessibilityNodeInfo", int.class);
+            if (create == null) return;
+            Object o = create.invoke(provider, virtualId);
+            if (!(o instanceof AccessibilityNodeInfo)) return;
+            node = (AccessibilityNodeInfo) o;
+            Rect b = new Rect();
+            node.getBoundsInScreen(b);
+            b.offset(-screenLoc[0], -screenLoc[1]);
+            boolean clickable = node.isClickable()
+                    || hasAction(node, AccessibilityNodeInfo.ACTION_CLICK);
+            if (clickable && b.width() > 0 && b.height() > 0
+                    && b.bottom >= sh * 0.84f && b.height() <= sh * 0.14f) {
+                ProviderNode pn = new ProviderNode();
+                pn.provider = provider;
+                pn.virtualId = virtualId;
+                pn.rect = b;
+                pn.selected = node.isSelected();
+                CharSequence cd = node.getContentDescription();
+                CharSequence tx = node.getText();
+                pn.label = cd != null && cd.length() > 0 ? cd.toString()
+                        : (tx != null && tx.length() > 0 ? tx.toString() : null);
+                out.add(pn);
+            }
+            long[] childIds = childNodeIds(node);
+            if (childIds != null) {
+                for (int i = 0; i < childIds.length; i++) {
+                    int childVirtualId = (int) (childIds[i] >> 32);
+                    collectVirtual(provider, childVirtualId, sh, out, budget, screenLoc, depth + 1);
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (node != null) {
+                try { node.recycle(); } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    /** AccessibilityNodeInfo 的子节点 id 数组（mChildNodeIds，进程内遍历虚拟层级只能反射拿）。 */
+    private static long[] childNodeIds(AccessibilityNodeInfo node) {
+        try {
+            java.lang.reflect.Field f = AccessibilityNodeInfo.class
+                    .getDeclaredField("mChildNodeIds");
+            f.setAccessible(true);
+            Object v = f.get(node);
+            if (v instanceof long[]) return (long[]) v;
+            if (v instanceof java.util.List) {
+                java.util.List<?> list = (java.util.List<?>) v;
+                long[] ids = new long[list.size()];
+                for (int i = 0; i < list.size(); i++) {
+                    Object e = list.get(i);
+                    ids[i] = e instanceof Number ? ((Number) e).longValue() : 0L;
+                }
+                return ids;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** View 的 AccessibilityNodeProvider（经无障碍委托反射拿；没有返回 null）。 */
+    private static Object accessibilityProvider(View v) {
+        try {
+            Object delegate = call(v, "getAccessibilityDelegate");
+            if (delegate == null) return null;
+            Method m = find(delegate.getClass(), "getAccessibilityNodeProvider", View.class);
+            if (m == null) return null;
+            return m.invoke(delegate, v);
+        } catch (Throwable t) {
+            return null;
         }
     }
 
