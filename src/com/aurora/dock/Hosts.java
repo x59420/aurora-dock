@@ -196,6 +196,7 @@ public final class Hosts {
 
     public static boolean liquidTabPort(String pkg) { return p(pkg).liquidTabPort(); }
     public static boolean needsVirtual(String pkg) { return p(pkg).needsVirtual(); }
+    public static int[] virtualOptionalSlots(String pkg) { return p(pkg).virtualOptionalSlots(); }
     public static boolean zeroNavInset(String pkg) { return p(pkg).zeroNavInset(); }
 
     public static int accent(String pkg) { return p(pkg).accent(); }

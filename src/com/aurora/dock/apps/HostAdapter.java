@@ -199,6 +199,15 @@ public abstract class HostAdapter {
     /** 需要虚拟底栏（底栏不是 View 的宿主）。 */
     public boolean needsVirtual() { return false; }
 
+    /**
+     * 虚拟底栏里「可能不存在」的可选格下标（规格格数恒定，缺席时隐藏该格）。
+     *
+     * 照 LiquidTab 的 hidden_mask 思路：格数以规格写死、不靠探测增减；
+     * 某一格在当前账号下不存在（如 Spotify 会员版没有 Premium）时，
+     * 只把那一格藏起来，其余格子顺序/点击映射不变。默认没有可选格。
+     */
+    public int[] virtualOptionalSlots() { return new int[0]; }
+
     // ---------------------------------------------------------------- 显隐判据
 
     /** 点开二级页（评论 / 转发 / 全屏播放）时跟着收。 */

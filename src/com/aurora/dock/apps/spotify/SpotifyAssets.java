@@ -21,15 +21,18 @@ public final class SpotifyAssets {
     public static String shortName() { return "SP"; }
 
     // 2026-12-15 真机截图定版：免费版五格（主页/搜索/音乐库/Premium/创建）；
-    // 会员版没有 Premium 格（四格）。格数以探测实际读到的为准，
-    // 这里的表是已知 tab 集合 + 探测失败时的兜底（用户账号为免费版）。
+    // 会员版没有 Premium 格。格数写死 5 不靠探测增减（LiquidTab 思路），
+    // Premium 缺席时按可选格隐藏，其余四格照常。
     public static int tabs() { return 5; }
     public static String[] tabLabels() {
         return new String[]{"主页", "搜索", "音乐库", "Premium", "创建"};
     }
 
-    /** 探测少读时按这个数画（免费版五格）。 */
+    /** 规格格数写死五格，探测只定位/点击，不改格数。 */
     public static int forcedTabs() { return 5; }
+
+    /** Premium 是可选格：会员版缺席时隐藏（下标 3）。 */
+    public static int[] optionalSlots() { return new int[]{3}; }
 
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
