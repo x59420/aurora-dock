@@ -1,4 +1,4 @@
-Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:06:31
+Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:07:09
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-17 01:03:00  I [QQ] QQ:已挂上系统生命周期回调
@@ -181,3 +181,64 @@ Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:06:31
 12-17 01:06:31  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
 12-17 01:06:31  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
 12-17 01:06:31  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
+12-17 01:06:36  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgView 1280x1
+12-17 01:06:36  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 ComponentHost 1280x1
+12-17 01:06:36  I [Instagram] Dock:Instagram 评论/分享/更多面板开着，Dock 收起（bottom_sheet_container_view 1280x2470@4980）
+12-17 01:06:36  I [Instagram] Dock:Dock 收起（评论 / 分享 / 更多面板盖住）
+12-17 01:06:36  I [Instagram] Dock:底栏伴生层压掉 IgView 1280x13
+12-17 01:06:36  I [Instagram] Dock:底栏底色摘掉 底栏上方容器 TouchInterceptorConstraintLayout 1052x117
+12-17 01:06:36  I [Instagram] Dock:底栏伴生层压掉 底栏整条 TouchInterceptorConstraintLayout 1280x130
+12-17 01:06:36  I [Instagram] Dock:底栏伴生层压掉 底栏整条 TouchInterceptorConstraintLayout 1052x117
+12-17 01:06:36  I [Instagram] Dock:底栏伴生层压掉 底栏整条 IgFrameLayout 889x117
+12-17 01:06:36  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
+12-17 01:06:38  I [Instagram] Dock:Instagram 面板关了，Dock 放回
+12-17 01:06:38  I [Instagram] Dock:Dock 恢复显示
+12-17 01:06:38  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 01:06:38  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-17 01:06:41  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:06:42  I [Instagram] Dock:视频流展开（点圆展开）
+12-17 01:06:42  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 148 · luma 123
+12-17 01:06:45  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-17 01:06:46  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-17 01:06:46  I [Instagram] Dock:视频流展开（点圆展开）
+12-17 01:06:46  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-17 01:06:47  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-17 01:06:47  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 115
+12-17 01:06:49  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-17 01:06:49  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
+12-17 01:06:49  I [Instagram] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SwipeNavigationContainer 1280x2772
+12-17 01:06:49  I [Instagram] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-17 01:06:49  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=11
+12-17 01:06:49  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-17 01:06:49  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-17 01:06:49  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-17 01:06:49  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-17 01:06:49  I [Instagram] Dock:视频流展开（回滑）
+12-17 01:06:50  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-17 01:06:50  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-17 01:06:52  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:06:52  I [Instagram] Dock:视频流展开（点圆展开）
+12-17 01:06:52  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 148 · luma 123
+12-17 01:06:52  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-17 01:06:54  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
+12-17 01:06:54  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:06:54  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
+12-17 01:06:54  I [Instagram] Dock:视频流展开（点圆展开）
+12-17 01:06:56  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-17 01:06:57  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-17 01:06:57  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 147
+12-17 01:06:59  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-17 01:07:01  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
+12-17 01:07:03  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 140
+12-17 01:07:03  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=282px 目标底边=2460 最下底边=2742
+12-17 01:07:03  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-17 01:07:05  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
+12-17 01:07:05  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:07:05  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
+12-17 01:07:07  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:07:07  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 148 · luma 11
+12-17 01:07:09  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=312px 目标底边=2460 最下底边=2772
+12-17 01:07:09  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 01:07:09  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 148 · luma 11 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:07:09  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:07:09  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
