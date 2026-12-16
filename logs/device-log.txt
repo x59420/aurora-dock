@@ -1,4 +1,4 @@
-Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:43:03
+Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:43:26
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-17 01:03:00  I [QQ] QQ:已挂上系统生命周期回调
@@ -1206,3 +1206,77 @@ Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:43:03
 12-17 01:42:31  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
 12-17 01:42:31  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
 12-17 01:42:37  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:43:03  I [Instagram] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-17 01:43:03  I [Instagram] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SwipeNavigationContainer 1280x2772
+12-17 01:43:03  I [Instagram] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-17 01:43:03  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=5
+12-17 01:43:03  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-17 01:43:03  I [Instagram] Dock:底栏带层 View 1280x273@2499,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-17 01:43:03  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-17 01:43:03  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-17 01:43:03  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-17 01:43:03  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-17 01:43:03  I [Instagram] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-17 01:43:03  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=10
+12-17 01:43:03  I [Instagram] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-17 01:43:03  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-17 01:43:03  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-17 01:43:05  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 01:43:08  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 01:43:08  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 99 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:43:08  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:43:08  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 99
+12-17 01:43:09  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgLinearLayout 1280x195
+12-17 01:43:09  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgFrameLayout 1280x195
+12-17 01:43:09  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgLinearLayout 1176x156
+12-17 01:43:09  I [Instagram] Dock:Dock 收起（原生底栏不在原位）
+12-17 01:43:09  I [Instagram] Dock:底栏伴生层压掉 底栏整条 IgLinearLayout 1280x195
+12-17 01:43:09  I [Instagram] Dock:底栏伴生层压掉 底栏整条 IgFrameLayout 1280x195
+12-17 01:43:09  I [Instagram] Dock:底栏伴生层压掉 底栏整条 IgLinearLayout 1176x156
+12-17 01:43:09  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:43:11  I [Instagram] Dock:Dock 恢复显示
+12-17 01:43:11  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 01:43:11  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:43:11  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:43:11  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 01:43:12  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x135
+12-17 01:43:12  I [Instagram] Dock:底栏伴生层压掉 底栏整条 IgTextLayoutView 1241x122
+12-17 01:43:14  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 01:43:14  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:43:14  I [Instagram] Dock:导航栏那条上的层 IgLinearLayout 1280x195 bottom=2772/2772 在滚动容器里
+12-17 01:43:14  I [Instagram] Dock:底栏底色摘掉 导航栏容器 IgLinearLayout 1280x195
+12-17 01:43:14  I [Instagram] Dock:底栏底色摘掉 导航栏容器 IgFrameLayout 1280x195
+12-17 01:43:14  I [Instagram] Dock:底栏伴生层压掉 底栏整条 IgLinearLayout 1280x195
+12-17 01:43:14  I [Instagram] Dock:底栏伴生层压掉 底栏整条 IgFrameLayout 1280x195
+12-17 01:43:14  I [Instagram] Dock:底栏底色摘掉 底栏整条 IgLinearLayout 1176x156
+12-17 01:43:14  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:43:14  I [Instagram] Dock:Dock 收起（原生底栏不在原位）
+12-17 01:43:16  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-17 01:43:16  I [Instagram] Dock:底栏伴生层压掉 底栏整条 IgLinearLayout 1176x156
+12-17 01:43:16  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:43:16  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
+12-17 01:43:16  I [Instagram] Dock:Dock 恢复显示
+12-17 01:43:16  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:43:16  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 01:43:19  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-17 01:43:19  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x135
+12-17 01:43:19  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:43:19  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1059x78
+12-17 01:43:19  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 01:43:19  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 148 · luma 76 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:43:20  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:43:20  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 01:43:20  I [Instagram] Dock:底栏伴生层压掉 View 1176x101
+12-17 01:43:20  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x157
+12-17 01:43:20  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x31
+12-17 01:43:20  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x101
+12-17 01:43:21  I [Instagram] Dock:视频流展开（点圆展开）
+12-17 01:43:21  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-17 01:43:23  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1059x151
+12-17 01:43:23  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 01:43:23  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 85 · luma 47 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:43:23  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=312px 目标底边=2460 最下底边=2772
+12-17 01:43:24  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:43:24  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 01:43:24  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:43:24  I [Instagram] Dock:底栏伴生层压掉 底栏整条 02LR 1059x81
