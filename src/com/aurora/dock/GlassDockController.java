@@ -170,7 +170,7 @@ public final class GlassDockController {
         public boolean[] iconAvatar;
         /** 头像下一次重试时刻：没抓到时短间隔重试（头像异步加载），抓到后 60 秒刷新一次。 */
         public long avatarRetryAt;
-        /** 头像重试间隔（退避：1s→2s→5s→10s 封顶，抓到/切 tab/重建底栏重置）。 */
+        /** 头像重试间隔（退避：1s 起翻倍、10s 封顶，抓到/重建底栏重置）。 */
         public long avatarRetryGap = 1000L;
         public boolean avatarWasOk;
         /** 图标诊断日志打过没有（每个 tabsSig 只打一次，别刷屏）。 */
@@ -11157,24 +11157,47 @@ public static void takeOverBand55(Activity act, Holder h) {
                         if (lines[i] != null) haveLine++;
                         if (fills[i] != null) haveFill++;
                     }
-                    h.icons = lines;
-                    h.iconFills = fills;
-                    h.iconKeep = keeps;
-                    h.iconAvatar = avatars;
                     if (avatarHost) {
-                        boolean gotAvatar = shown > 0 && avatars[shown - 1];
-                        if (gotAvatar) {
+                        boolean gotAvatarRaw = shown > 0 && avatars[shown - 1];
+                        // 这次重建没拿到头像（格子暂时认不出 / 抓空），但上一批
+                        // 图标里末格是好头像：原样搬过来，不许被 person 兜底覆盖。
+                        // IconPick 那边还有一份按包名保留的，这里管 cell 为 null
+                        // 根本没走抓取的那条路。
+                        if (!gotAvatarRaw && shown > 0 && h.icons != null
+                                && h.icons.length == shown && h.iconAvatar != null
+                                && h.iconAvatar.length == shown
+                                && h.iconAvatar[shown - 1]
+                                && h.icons[shown - 1] != null) {
+                            lines[shown - 1] = h.icons[shown - 1];
+                            fills[shown - 1] = h.iconFills != null
+                                    && h.iconFills.length == shown
+                                    && h.iconFills[shown - 1] != null
+                                    ? h.iconFills[shown - 1] : h.icons[shown - 1];
+                            keeps[shown - 1] = true;
+                            avatars[shown - 1] = true;
+                        }
+                        // 显示着头像 ≠ 这次抓到了：可能是保留的旧图在顶
+                        // （IconPick 抓空返回上一份，或上面刚搬过来的）。
+                        // 只有这次重建真走抓取且成功才等 60 秒刷新；
+                        // 顶着旧图/没抓到都继续短间隔退避重试，直到抓到新的。
+                        boolean freshAvatar = gotAvatarRaw && IconPick.avatarFresh(pkg);
+                        if (freshAvatar) {
                             // 抓到了：60 秒后刷新一次（换头像）；日志只在刚抓到时打。
                             h.avatarRetryAt = SystemClock.uptimeMillis() + 60000L;
                             h.avatarRetryGap = 1000L;
                             if (!h.avatarWasOk) Glass.log("Dock:末格头像已抓到");
                         } else {
-                            // 没抓到（头像还没加载完）：短间隔退避重试，不等 60 秒缓存。
+                            // 没抓到（头像还没加载完/这次抓空）：退避重试，
+                            // 1s 起翻倍、10s 封顶，不等 60 秒缓存。
                             h.avatarRetryAt = SystemClock.uptimeMillis() + h.avatarRetryGap;
                             h.avatarRetryGap = Math.min(10000L, h.avatarRetryGap * 2);
                         }
-                        h.avatarWasOk = gotAvatar;
+                        h.avatarWasOk = freshAvatar;
                     }
+                    h.icons = lines;
+                    h.iconFills = fills;
+                    h.iconKeep = keeps;
+                    h.iconAvatar = avatars;
                     if (h.iconLoggedSig != sig) {
                         h.iconLoggedSig = sig;
                         // 一行诊断：这次到底取到了几格、其中几格有实心版。

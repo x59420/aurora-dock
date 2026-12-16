@@ -350,6 +350,11 @@ public final class TiebaGlyphs {
     // dex 有 MaintabAddResponedData / dayIconUrl / selectedIconUrl 等动态下发字段，
     // 「小卖部」官方原图（混淆资源 r/1Ad 未选中线框店铺 / r/Q-7 选中实心店铺，73x73 轮廓追踪）
     public static void tiShop(Canvas c, Paint p, float k, boolean filled) {
+        // 官方原图留白比其余四格大：墨迹仅 15.35×14.44（24 网格），其余四格
+        // 宽 17.0–20.6、高 16.7–17.8，真机上明显小一截。绕墨迹中心
+        // (11.94, 12.13) 放大 1.20 → 18.4×17.3，与相邻格视觉大小对齐。
+        c.save();
+        c.scale(1.20f, 1.20f, 11.94f * k, 12.13f * k);
         if (filled) {
             {
                 Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -497,6 +502,7 @@ public final class TiebaGlyphs {
                 c.drawPath(q, NativeGlyphs.filler(p));
             }
         }
+        c.restore();
     }
 
 

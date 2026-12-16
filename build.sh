@@ -22,6 +22,13 @@ if [ -n "$GRADLE_VERSION_NAME" ] && [ -n "$GRADLE_VERSION_CODE" ] && [ -f "$PROP
   echo "== module.prop 同步：$GRADLE_VERSION_NAME / $GRADLE_VERSION_CODE =="
 fi
 
+# backdrop 2.0.2 要求 compileSdk 37.2+；CI workflow 只装了 37.0 平台，这里补装 37.2
+# （workflow 文件推不了，sdkmanager 在 runner 上可用，license 已在 workflow 接受）。
+if command -v sdkmanager >/dev/null 2>&1; then
+  yes | sdkmanager --licenses >/dev/null 2>&1 || true
+  sdkmanager "platforms;android-37.2" || true
+fi
+
 export AURORA_KEYSTORE_PASSWORD="${AURORA_KEYSTORE_PASSWORD:-wxglass2024}"
 GRADLE_BIN="${GRADLE_BIN:-gradle}"
 

@@ -3,6 +3,7 @@ package com.aurora.dock;
 import android.graphics.Bitmap;
 import android.view.View;
 
+import java.util.HashMap;
 import java.util.WeakHashMap;
 
 /**
@@ -73,6 +74,9 @@ public final class IconPick {
         synchronized (AVATAR) {
             AVATAR.clear();
             AVATAR_STAMP.clear();
+            // LAST_GOOD_AVATAR 不清：底栏重建/换页正是头像最容易抓空的时刻，
+            // 上一份好头像先顶着显示，重抓成功再换新的（见 avatar()）。
+            AVATAR_FRESH.clear();
         }
     }
 
@@ -90,7 +94,7 @@ public final class IconPick {
         // ⓪ 末格头像宿主（Instagram / YouTube）：原生末格是用户头像，
         //    抓原生头像裁圆显示，优先于自绘/内建 person 图标；抓不到走下面原路兜底。
         if (index == count - 1 && count >= 3 && cell != null && Hosts.lastTabAvatar(pkg)) {
-            Bitmap av = avatar(cell);
+            Bitmap av = avatar(pkg, cell);
             if (av != null) {
                 line = av;
                 fill = av;
@@ -180,15 +184,45 @@ public final class IconPick {
     private static final WeakHashMap<View, Bitmap> AVATAR = new WeakHashMap<>();
     private static final WeakHashMap<View, Long> AVATAR_STAMP = new WeakHashMap<>();
 
+    /**
+     * 每家宿主最后一次**成功**抓到的头像（按包名，进程内常驻）。
+     *
+     * 头像抓取是间歇性失败的：原生头像异步加载、切 tab 时宿主换 drawable、
+     * 底栏重建换新格子、60 秒缓存到期重抓那一瞬格子还没布局完 —— 任何一次
+     * 抓空，以前都会把已经显示着的好头像覆盖成 person 兜底（用户报的
+     * 「Instagram 头像有时获取不到」）。现在抓空只说明「这次没抓到」，
+     * 显示继续用上一份好的，重试照常退避进行，抓到新的再换。
+     * 按包名分开存，Instagram / YouTube 不会串头像；底栏重建换了格子
+     * View 也能立刻顶上，不等新格子异步加载完。
+     */
+    private static final HashMap<String, Bitmap> LAST_GOOD_AVATAR = new HashMap<>();
+
+    /** 每家宿主最近一次抓取尝试是否成功（区分「显示的是新抓的」和「保留的旧图」）。 */
+    private static final HashMap<String, Boolean> AVATAR_FRESH = new HashMap<>();
+
     /** 抓头像失败只缓存这么久：头像常是异步加载的，先 person 后头像，不能等 60 秒。 */
     private static final long AVATAR_FAIL_TTL = 800L;
 
-    private static Bitmap avatar(View cell) {
+    /**
+     * 最近一次头像抓取是否真的成功。显示层拿到非空头像不等于抓到了 ——
+     * 可能只是 {@link #LAST_GOOD_AVATAR} 在顶着；上层排重试时要按这个判：
+     * 成功才等 60 秒刷新，顶着旧图时继续短间隔退避重抓。
+     */
+    public static boolean avatarFresh(String pkg) {
+        synchronized (AVATAR) {
+            Boolean f = AVATAR_FRESH.get(pkg);
+            return f != null && f;
+        }
+    }
+
+    private static Bitmap avatar(String pkg, View cell) {
         long now = android.os.SystemClock.uptimeMillis();
         synchronized (AVATAR) {
             Bitmap b = AVATAR.get(cell);
             Long at = AVATAR_STAMP.get(cell);
-            if (at != null && now - at < (b != null ? TTL : AVATAR_FAIL_TTL)) return b;
+            if (at != null && now - at < (b != null ? TTL : AVATAR_FAIL_TTL)) {
+                return b != null ? b : LAST_GOOD_AVATAR.get(pkg);
+            }
         }
         Bitmap b = null;
         try {
@@ -199,8 +233,15 @@ public final class IconPick {
         synchronized (AVATAR) {
             AVATAR.put(cell, b);
             AVATAR_STAMP.put(cell, now);
+            if (b != null) {
+                LAST_GOOD_AVATAR.put(pkg, b);
+                AVATAR_FRESH.put(pkg, Boolean.TRUE);
+            } else {
+                // 抓空不覆盖：LAST_GOOD_AVATAR 原样保留，只记这次没抓到。
+                AVATAR_FRESH.put(pkg, Boolean.FALSE);
+            }
+            return b != null ? b : LAST_GOOD_AVATAR.get(pkg);
         }
-        return b;
     }
 
     /** 方形头像居中裁成圆形（原生末格头像就是圆的）。 */
