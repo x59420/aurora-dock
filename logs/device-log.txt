@@ -1,4 +1,4 @@
-Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:05:51
+Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:06:31
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-17 01:03:00  I [QQ] QQ:已挂上系统生命周期回调
@@ -80,3 +80,104 @@ Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:05:51
 12-17 01:05:43  I [Instagram] [QQ玻璃] 玻璃已绘制
 12-17 01:05:45  I [Instagram] 背景采样:这条是纯色，取景上移 468px 再采
 12-17 01:05:45  I [Instagram] Dock:Dock 收起（原生底栏不在原位）
+12-17 01:05:56  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-17 01:05:56  I [Instagram] Dock:底栏节点换了（TouchInterceptorLinearLayout → ComponentHost），在线接管
+12-17 01:05:56  I [Instagram] Dock:窗口链拉到屏底（第 10 次，com.instagram.android）
+12-17 01:05:56  I [Instagram] Dock:末格头像已抓到
+12-17 01:05:56  I [Instagram] Dock:图标 3 格（线性 3 · 实心 3 · 取不到 0）
+12-17 01:05:56  I [Instagram] Dock:角标=[0, 0, 0]
+12-17 01:05:56  I [Instagram] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2577 - 1280, 2746)）
+12-17 01:05:56  I [Instagram] Dock:底栏采样基线 1 层
+12-17 01:05:56  I [Instagram] Dock:已接管新的底栏节点（com.facebook.litho.ComponentHost 1280x169 @0,2577 tabs=3）
+12-17 01:05:56  I [Instagram] Dock:Dock 恢复显示
+12-17 01:05:56  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:05:57  I [Instagram] Dock:玻璃层已拆除
+12-17 01:05:57  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-17 01:05:57  I [Instagram] Dock:末格头像已抓到
+12-17 01:05:57  I [Instagram] Dock:图标 3 格（线性 3 · 实心 3 · 取不到 0）
+12-17 01:05:57  I [Instagram] Dock:角标=[0, 0, 0]
+12-17 01:05:57  I [Instagram] Dock:玻璃位置 Rect(130, 1293 - 1150, 1501)（原生底栏 Rect(0, 1371 - 1280, 1527)）
+12-17 01:05:57  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:05:57  I [Instagram] Dock:底栏采样基线 1 层
+12-17 01:05:57  I [Instagram] Dock:Dock 已挂上（com.google.android.material.tabs.TabLayout 1280x156 @0,1371 tabs=3）
+12-17 01:05:57  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=true · 让位=false）
+12-17 01:05:57  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-17 01:05:57  I [Instagram] Dock:玻璃位置 Rect(130, 327 - 1150, 535)（原生底栏 Rect(0, 405 - 1280, 561)）
+12-17 01:05:57  I [Instagram] Dock:Dock 收起（原生底栏不在原位）
+12-17 01:06:01  I [Instagram] Dock:Dock 恢复显示
+12-17 01:06:01  I [Instagram] Dock:玻璃位置 Rect(130, 1293 - 1150, 1501)（原生底栏 Rect(0, 1371 - 1280, 1527)）
+12-17 01:06:01  I [Instagram] 背景采样:这条是纯色，取景上移 468px 再采
+12-17 01:06:01  I [Instagram] Dock:玻璃位置 Rect(130, 1527 - 1150, 1735)（原生底栏 Rect(0, 1605 - 1280, 1761)）
+12-17 01:06:02  I [Instagram] Dock:玻璃位置 Rect(130, 1521 - 1150, 1729)（原生底栏 Rect(0, 1599 - 1280, 1755)）
+12-17 01:06:02  I [Instagram] 背景采样:这条是纯色，取景上移 468px 再采
+12-17 01:06:02  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:06:02  I [Instagram] Dock:玻璃位置 Rect(130, 1519 - 1150, 1727)（原生底栏 Rect(0, 1597 - 1280, 1753)）
+12-17 01:06:03  I [Instagram] Dock:玻璃位置 Rect(130, 1381 - 1150, 1589)（原生底栏 Rect(0, 1459 - 1280, 1615)）
+12-17 01:06:03  I [Instagram] Dock:玻璃位置 Rect(130, 912 - 1150, 1120)（原生底栏 Rect(0, 990 - 1280, 1146)）
+12-17 01:06:03  I [Instagram] Dock:Dock 收起（原生底栏不在原位）
+12-17 01:06:06  I [Instagram] Dock:玻璃层已拆除
+12-17 01:06:06  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-17 01:06:06  I [Instagram] Dock:末格头像抓到 路径=顶栏账号
+12-17 01:06:06  I [Instagram] Dock:末格头像已抓到
+12-17 01:06:06  I [Instagram] Dock:图标 6 格（线性 6 · 实心 6 · 取不到 0）
+12-17 01:06:06  I [Instagram] Dock:角标=[0, 130, 0, 1, 0, 0]
+12-17 01:06:06  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2609 - 1280, 2759)）
+12-17 01:06:06  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:06:06  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 01:06:06  I [Instagram] Dock:底栏采样基线 1 层
+12-17 01:06:06  I [Instagram] Dock:Dock 已挂上（com.facebook.litho.ComponentHost 1280x150 @0,2609 tabs=6）
+12-17 01:06:06  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=true · 让位=false）
+12-17 01:06:06  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-17 01:06:06  I [Instagram] Dock:窗口链拉到屏底（第 21 次，com.instagram.android）
+12-17 01:06:08  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-17 01:06:08  I [Instagram] Dock:末格头像已抓到
+12-17 01:06:08  I [Instagram] Dock:图标 7 格（线性 7 · 实心 7 · 取不到 0）
+12-17 01:06:08  I [Instagram] Dock:角标=[0, 119, 0, 0, 0, 7, 0]
+12-17 01:06:08  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2210 - 1280, 2360)）
+12-17 01:06:08  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:06:08  I [Instagram] Dock:底栏采样基线 1 层
+12-17 01:06:08  I [Instagram] Dock:Dock 已挂上（com.facebook.litho.ComponentHost 1280x150 @0,2210 tabs=7）
+12-17 01:06:08  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=true · 让位=false）
+12-17 01:06:08  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-17 01:06:08  I [Instagram] Dock:玻璃层已拆除
+12-17 01:06:11  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-17 01:06:11  I [Instagram] Dock:末格头像已抓到
+12-17 01:06:11  I [Instagram] Dock:图标 3 格（线性 3 · 实心 3 · 取不到 0）
+12-17 01:06:11  I [Instagram] Dock:角标=[0, 0, 0]
+12-17 01:06:11  I [Instagram] Dock:玻璃位置 Rect(130, 1293 - 1150, 1501)（原生底栏 Rect(0, 1371 - 1280, 1527)）
+12-17 01:06:11  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:06:11  I [Instagram] Dock:底栏采样基线 1 层
+12-17 01:06:11  I [Instagram] Dock:Dock 已挂上（com.google.android.material.tabs.TabLayout 1280x156 @0,1371 tabs=3）
+12-17 01:06:11  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=true · 让位=false）
+12-17 01:06:11  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-17 01:06:11  I [Instagram] Dock:窗口链拉到屏底（第 23 次，com.instagram.android）
+12-17 01:06:12  I [Instagram] Dock:玻璃层已拆除
+12-17 01:06:12  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-17 01:06:12  I [Instagram] Dock:末格头像已抓到
+12-17 01:06:12  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-17 01:06:12  I [Instagram] Dock:角标=[0, 0, 0, 0, 0]
+12-17 01:06:12  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2499 - 1280, 2772)）
+12-17 01:06:12  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:06:12  I [Instagram] Dock:底栏采样基线 1 层
+12-17 01:06:12  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x273 @0,2499 tabs=5）
+12-17 01:06:12  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=true · 让位=false）
+12-17 01:06:12  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-17 01:06:12  I [Instagram] 背景采样:这条是纯色，取景上移 468px 再采
+12-17 01:06:16  I [Instagram] 背景采样:还是纯色，再上移一级到 936px
+12-17 01:06:18  I [Instagram] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:06:19  I [Instagram] 背景采样:还是纯色，再上移一级到 1404px
+12-17 01:06:22  I [Instagram] 背景采样:还是纯色，再上移一级到 1872px
+12-17 01:06:22  I [Instagram] 背景采样: frame · ok · 取景上移 1872 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1872 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:06:24  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-17 01:06:24  I [Instagram] 背景采样:上移之后还是纯色，保持原取景
+12-17 01:06:28  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:06:31  I [Instagram] Dock:窗口链拉到屏底（第 25 次，com.instagram.android）
+12-17 01:06:31  I [Instagram] Dock:Instagram Reels overlay 同步补偿 273px（2 个主组件，attach/layout/draw 守卫）
+12-17 01:06:31  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=279px 目标底边=2460 最下底边=2739
+12-17 01:06:31  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgView 1280x247
+12-17 01:06:31  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:06:31  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 01:06:31  I [Instagram] Dock:底栏伴生层压掉 IgView 1280x247
+12-17 01:06:31  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
+12-17 01:06:31  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:06:31  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
