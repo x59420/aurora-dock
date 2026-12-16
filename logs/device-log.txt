@@ -1,4 +1,4 @@
-Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 21:48:39
+Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 21:49:06
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��新应用
@@ -2052,3 +2052,62 @@ Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 21:48:39
 12-16 21:48:38  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=AppCompatImageView gap=0 h=2772 w=1280 padB=0 bg=true
 12-16 21:48:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1172 - 1252, 2141) 计数=[1.2万, 638, 1.1万]
 12-16 21:48:38  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=FrameLayout gap=178 h=2424 padB=0
+12-16 21:48:40  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=RelativeLayout gap=128 h=1758 padB=0
+12-16 21:48:40  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=View gap=0 h=2772 w=1280 padB=0 bg=true
+12-16 21:48:40  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生行不在（帧级）
+12-16 21:48:40  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LivePreviewFrameLayout gap=939 h=2772 w=1280 padB=0 bg=false
+12-16 21:48:41  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=901 h=2424 w=1280 padB=0 bg=false
+12-16 21:48:41  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=ViewLayer gap=583 h=2424 padB=0
+12-16 21:48:41  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=ViewLayer gap=351 h=2424 padB=0
+12-16 21:48:41  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=ViewLayer gap=348 h=2424 padB=0
+12-16 21:48:41  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=ViewLayer gap=497 h=2424 padB=0
+12-16 21:48:42  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=AppCompatImageView gap=-42 h=2772 w=1280 padB=0 bg=true
+12-16 21:48:42  I [抖音] 背景采样: frame · ok · 301x1229 · 视频层 1 · alpha 255 · luma 53
+12-16 21:48:42  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=AppCompatImageView gap=0 h=2772 w=1280 padB=0 bg=true
+12-16 21:48:42  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=3450
+12-16 21:48:42  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1376 - 1252, 2345) 计数=[1.2万, 638, 1.1万]
+12-16 21:48:42  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=FrameLayout gap=110 h=2424 padB=0
+12-16 21:48:42  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=RelativeLayout gap=561 h=1758 padB=0
+12-16 21:48:44  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=RelativeLayout gap=286 h=1758 padB=0
+12-16 21:48:44  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=RelativeLayout gap=236 h=1758 padB=0
+12-16 21:48:44  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=View gap=0 h=2772 w=1280 padB=0 bg=true
+12-16 21:48:47  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=AppCompatImageView gap=0 h=2772 w=1280 padB=0 bg=true
+12-16 21:48:47  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1172 - 1252, 2141) 计数=[1.2万, 638, 1.1万]
+12-16 21:48:47  I [抖音] 背景采样：检测到视频层 2 个（SurfaceRenderView）
+12-16 21:48:47  I [抖音] 背景采样: frame · ok · 301x1229 · 视频层 2 · alpha 255 · luma 39
+12-16 21:48:47  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=AppCompatImageView gap=0 h=2772 w=1280 padB=0 bg=true
+12-16 21:48:47  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=FrameLayout gap=123 h=2772 padB=0
+12-16 21:48:47  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout CheckDrawChildRelativeLayout  近失=LongPressLayout gap=-12 h=2772 w=1280 padB=0 bg=false
+12-16 21:48:47  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout CheckDrawChildRelativeLayout  近失=AppCompatImageView gap=0 h=5544 w=1280 padB=0 bg=true
+12-16 21:48:47  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout CheckDrawChildRelativeLayout  近失=AppCompatImageView gap=-21 h=5544 w=1280 padB=0 bg=true
+12-16 21:48:48  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1131 - 1252, 2100) 计数=[1.2万, 638, 1.1万]
+12-16 21:48:48  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=LongPressLayout gap=1 h=2772 w=1280 padB=0 bg=false
+12-16 21:48:48  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=LongPressLayout gap=0 h=2772 w=1280 padB=0 bg=false
+12-16 21:48:48  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1172 - 1252, 2141) 计数=[1.2万, 638, 1.1万]
+12-16 21:48:48  I [抖音] 背景采样：检测到视频层 1 个（1PBA）
+12-16 21:48:48  I [抖音] 背景采样: frame · ok · 301x1229 · 视频层 1 · alpha 255 · luma 53
+12-16 21:48:48  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=3600
+12-16 21:48:51  I [抖音] Dock:导航栏那条上的层 View 1280x2 bottom=2976/2772
+12-16 21:48:51  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=FrameLayout gap=62 h=2424 padB=0
+12-16 21:48:51  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1523 - 1252, 2492) 计数=[1.2万, 638, 1.1万]
+12-16 21:48:51  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=RelativeLayout gap=557 h=1758 padB=0
+12-16 21:48:51  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=RelativeLayout gap=447 h=1758 padB=0
+12-16 21:48:52  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=RelativeLayout gap=517 h=1758 padB=0
+12-16 21:48:52  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1524 - 1252, 2493) 计数=[1.2万, 638, 1.1万]
+12-16 21:48:52  I [抖音] 背景采样：检测到视频层 2 个（1PBA）
+12-16 21:48:52  I [抖音] 背景采样: frame · ok · 301x1229 · 视频层 2 · alpha 255 · luma 39
+12-16 21:48:52  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=FrameLayout gap=291 h=2424 padB=0
+12-16 21:48:52  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1172 - 1252, 2141) 计数=[1.2万, 638, 1.1万]
+12-16 21:48:52  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=LongPressLayout gap=0 h=2772 w=1280 padB=0 bg=false
+12-16 21:48:52  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=LongPressLayout gap=0 h=2772 w=1280 padB=0 bg=false
+12-16 21:48:52  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生行不在（帧级）
+12-16 21:48:54  I [抖音] 背景采样：检测到视频层 1 个（1PBA）
+12-16 21:48:54  I [抖音] 背景采样: frame · ok · 301x1229 · 视频层 1 · alpha 255 · luma 53
+12-16 21:48:55  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=3750
+12-16 21:49:02  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1108, 1171 - 1251, 2140) 计数=[1.2万, 638, 1.1万]
+12-16 21:49:02  I [抖音] 背景采样: frame · ok · 301x1229 · 视频层 1 · alpha 255 · luma 52
+12-16 21:49:03  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=3900
+12-16 21:49:03  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout CheckDrawChildRelativeLayout  近失=FrameLayout gap=106 h=2424 padB=0
+12-16 21:49:03  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1172 - 1252, 2141) 计数=[239, 51, 10]
+12-16 21:49:03  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout CheckDrawChildRelativeLayout  近失=AppCompatImageView gap=0 h=5544 w=1280 padB=0 bg=true
+12-16 21:49:05  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生行不在（帧级）
