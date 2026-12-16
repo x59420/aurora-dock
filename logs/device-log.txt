@@ -1,4 +1,4 @@
-Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:06:23
+Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:06:58
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �因=
@@ -1812,3 +1812,63 @@ Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:06:23
 12-16 22:06:08  W [QQ] QQ:重试 10 次仍未认到底栏（com.tencent.richframework.gallery.QQGalleryActivity）
 12-16 22:06:16  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
 12-16 22:06:16  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 22:06:24  I [QQ] QQ:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=1 焦点=0 原因=原生底栏被宿主隐藏
+12-16 22:06:27  I [闲鱼] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:06:27  I [闲鱼] Dock:入口心跳 设置请求=已发
+12-16 22:06:28  I [闲鱼] Dock:设置已同步（日志 开）
+12-16 22:06:28  I [闲鱼] Dock:已挂上系统生命周期回调
+12-16 22:06:28  I [闲鱼] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 22:06:28  I [闲鱼] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-16 22:06:28  I [闲鱼] Dock:角标=[0, 0, 0, 0, 0]
+12-16 22:06:28  I [闲鱼] Dock:玻璃位置 Rect(78, 2538 - 1202, 2746)（原生底栏 Rect(0, 2609 - 1280, 2772)）
+12-16 22:06:28  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 22:06:28  I [闲鱼] Dock:底栏采样基线 1 层
+12-16 22:06:28  I [闲鱼] Dock:Dock 已挂上（android.widget.LinearLayout 1280x163 @0,2609 tabs=5）
+12-16 22:06:28  I [闲鱼] Dock:宿主策略 XY（底栏归零=true · 逐帧守卫=true · 硬扫=true · 让位=true）
+12-16 22:06:28  I [闲鱼] [QQ玻璃] 玻璃已绘制
+12-16 22:06:28  I [闲鱼] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-16 22:06:28  I [闲鱼] Dock:滚动容器 MainNavigateTabViewPager 1280x2772 top=0 bottom=2772 padB=0 clipPad=1 子=1
+12-16 22:06:28  I [闲鱼] Dock:滚动容器 ViewPager2 1280x2164 top=445 bottom=2609 padB=0 clipPad=1 子=1
+12-16 22:06:28  I [闲鱼] Dock:滚动容器 TabHorizontalScrollView 1098x143 top=152 bottom=295 padB=0 clipPad=1 子=1
+12-16 22:06:28  I [闲鱼] Dock:滚动容器 RecyclerViewImpl 1280x2164 top=445 bottom=2609 padB=0 clipPad=1 子=5
+12-16 22:06:28  I [闲鱼] Dock:滚动容器 OuterNestedScrollView 1280x2164 top=445 bottom=2609 padB=0 clipPad=1 子=1
+12-16 22:06:28  I [闲鱼] Dock:滚动容器 ViewPager2 1280x2034 top=575 bottom=2609 padB=0 clipPad=1 子=1
+12-16 22:06:28  I [闲鱼] Dock:带内诊断 屏高=2772 带=2608~2772 命中=99 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=3] [LinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=4] [FishLayerViewContainer 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=0] [MainNavigateTabViewPager 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [滚动 MainNavigateTabViewPager 1280x2772 padB=0 clipPad=1] [MainNaviga
+12-16 22:06:28  I [闲鱼] Dock:原生底栏已从布局里拿掉（高度归零 163px，内容交给宿主自己铺到屏底）
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 FrameLayout 1280x-1 → 2772
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 LinearLayout 1280x-1 → 2772
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 HomeChannelDragLayout 1280x0 → 2327
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 ViewPager2 1280x-1 → 2327
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 RecyclerViewImpl 1280x-1 → 2327
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 FrameLayout 1280x-1 → 2327
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 SizeAwareLinearLayout 1280x-1 → 2327
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 OuterNestedScrollView 1280x-1 → 2327
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 LinearLayout 1280x-1 → 2327
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 LinearLayout 1280x2164 → 2327
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 ViewPager2 1280x-1 → 2197
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 RecyclerViewImpl 1280x-1 → 2197
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 FrameLayout 1280x-1 → 2197
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 InnerNestedScrollView 1280x-1 → 2197
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 FrameLayout 1280x2034 → 2197
+12-16 22:06:28  I [闲鱼] Dock:内容区已铺到屏底 NestedRecyclerView 1280x-1 → 2197
+12-16 22:06:28  I [闲鱼] Dock:闲鱼占位高度=163px（原生底栏 163 / 归零前 163）
+12-16 22:06:28  I [闲鱼] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2609 - 1280, 2772)）
+12-16 22:06:30  I [闲鱼] Dock:中间那颗原生按钮已去掉 CardView 192x192
+12-16 22:06:30  I [闲鱼] Dock:中间那颗原生按钮的外层已去掉 RelativeLayout 267x234
+12-16 22:06:30  I [闲鱼] Dock:中间那颗原生按钮的外层已去掉 FrameLayout 267x234
+12-16 22:06:34  I [闲鱼] Dock:闲鱼直发点击 第3格 ForthMainTabView
+12-16 22:06:34  I [闲鱼] Dock:闲鱼直发点击 第4格 FifthMainTabView
+12-16 22:06:40  I [QQ] QQ:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=1 焦点=0 原因=原生底栏被宿主隐藏
+12-16 22:06:40  I [闲鱼] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 22:06:42  I [闲鱼] Dock:闲鱼直发点击 第0格 FirstMainTabView
+12-16 22:06:45  I [闲鱼] Dock:闲鱼直发点击 第4格 FifthMainTabView
+12-16 22:06:45  I [闲鱼] Dock:闲鱼直发点击 第0格 FirstMainTabView
+12-16 22:06:47  I [闲鱼] Dock:闲鱼直发点击 post_wrapper RelativeLayout 267x234
+12-16 22:06:47  I [闲鱼] Dock:Dock 收起（发起新页面，提前收）
+12-16 22:06:47  I [闲鱼] Dock:Dock 自愈（宿主回到前台）
+12-16 22:06:47  I [闲鱼] Dock:底栏底色摘掉 底栏带里那条纯色 View 1280x65
+12-16 22:06:48  I [闲鱼] Dock:闲鱼直发点击 第4格 FifthMainTabView
+12-16 22:06:51  I [闲鱼] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（FishFlutterBoostActivity）
+12-16 22:06:51  I [闲鱼] Dock:闲鱼直发点击 第4格 FifthMainTabView
+12-16 22:06:51  I [闲鱼] Dock:Dock 收起（发起新页面，提前收）
+12-16 22:06:54  I [QQ] QQ:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=1 焦点=0 原因=原生底栏被宿主隐藏
