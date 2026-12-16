@@ -1,4 +1,4 @@
-Aurora Dock 0.2.20 设备日志 · 上传于 2026-12-16 14:25:10
+Aurora Dock 0.2.22 设备日志 · 上传于 2026-12-16 15:31:53
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �=无（整行读不到选中态））
@@ -1159,3 +1159,29 @@ Aurora Dock 0.2.20 设备日志 · 上传于 2026-12-16 14:25:10
 12-16 14:24:59  I [Instagram] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）SimpleVideoLayout
 12-16 14:24:59  I [Instagram] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）SimpleVideoLayout
 12-16 14:25:01  I [Instagram] Dock:铺底会把顶部控件挤走，已还原高度（第 3 次）SimpleVideoLayout
+12-16 14:25:16  I [Instagram] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）SimpleVideoLayout
+12-16 14:25:16  I [Instagram] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）SimpleVideoLayout
+12-16 14:25:18  I [Instagram] Dock:铺底会把顶部控件挤走，已还原高度（第 3 次）SimpleVideoLayout
+12-16 15:31:37  I [微信] 设置:检测到新配置，重新应用
+12-16 15:31:39  I [微信] 设置:检测到新配置，重新应用
+12-16 15:31:44  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 15:31:44  I [YouTube] Dock:入口心跳 设置请求=已发
+12-16 15:31:44  I [YouTube] Dock:设置已同步（日志 开）
+12-16 15:31:44  I [YouTube] Dock:已挂上系统生命周期回调
+12-16 15:31:44  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 15:31:44  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
+12-16 15:31:44  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
+12-16 15:31:44  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-16 15:31:44  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 15:31:44  I [YouTube] Dock:底栏采样基线 2 层
+12-16 15:31:44  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
+12-16 15:31:44  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-16 15:31:44  I [YouTube] [QQ玻璃] 玻璃已绘制
+12-16 15:31:44  I [微信] 设置:检测到新配置，重新应用
+12-16 15:31:45  I [YouTube] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x221
+12-16 15:31:45  I [YouTube] 设置:收到设置界面的改动，立刻应用
+12-16 15:31:46  I [微信] 设置:检测到新配置，重新应用
+12-16 15:31:48  I [微信] 设置:检测到新配置，重新应用
+12-16 15:31:49  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 144x52
+12-16 15:31:49  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 202x78
+12-16 15:31:49  I [YouTube] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x91
