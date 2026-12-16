@@ -1,4 +1,4 @@
-Aurora Dock 0.2.23 设备日志 · 上传于 2026-12-16 16:15:45
+Aurora Dock 0.2.23 设备日志 · 上传于 2026-12-16 16:16:20
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 erFrameLayout
@@ -1894,3 +1894,43 @@ erFrameLayout
 12-16 16:15:31  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
 12-16 16:15:32  I [微信] 设置:检测到新配置，重新应用
 12-16 16:15:34  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:45  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 16:15:45  I [YouTube] Dock:入口心跳 设置请求=已发
+12-16 16:15:45  I [YouTube] Dock:设置已同步（日志 开）
+12-16 16:15:45  I [YouTube] Dock:已挂上系统生命周期回调
+12-16 16:15:45  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 16:15:45  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
+12-16 16:15:45  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[Space Space Space ViewStub ViewStub FrameLayout ClippedCircularImageView AppCompatImageView ConstraintLayout ] drawables=[BitmapDrawable GradientDrawable ]
+12-16 16:15:45  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
+12-16 16:15:45  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-16 16:15:45  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 16:15:45  I [YouTube] Dock:底栏采样基线 2 层
+12-16 16:15:45  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
+12-16 16:15:45  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-16 16:15:45  I [YouTube] [QQ玻璃] 玻璃已绘制
+12-16 16:15:45  I [YouTube] Dock:预热期补基线 +1 → 3 层
+12-16 16:15:45  I [YouTube] Dock:底栏底色摘掉 View 1280x520
+12-16 16:15:45  I [YouTube] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x221
+12-16 16:15:45  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[Space Space Space ViewStub ViewStub ClippedCircularImageView FrameLayout AppCompatImageView ConstraintLayout ] drawables=[BitmapDrawable GradientDrawable ]
+12-16 16:15:46  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:46  I [YouTube] SelfMask:这一层每帧刷回底色，改压透明（不闪了）（PivotBar）
+12-16 16:15:46  I [YouTube] 设置:收到设置界面的改动，立刻应用
+12-16 16:15:48  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:50  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:52  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:53  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 16:15:54  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:56  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:58  I [微信] 设置:检测到新配置，重新应用
+12-16 16:16:00  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgLinearLayout 1280x727
+12-16 16:16:00  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgLinearLayout 1280x241
+12-16 16:16:00  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 HorizontalScrollView 1280x696
+12-16 16:16:00  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 View 1280x104
+12-16 16:16:03  I [Instagram] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:16:03  I [微信] 设置:检测到新配置，重新应用
+12-16 16:16:05  I [微信] 设置:检测到新配置，重新应用
+12-16 16:16:11  I [微信] 设置:检测到新配置，重新应用
+12-16 16:16:13  I [微信] 设置:检测到新配置，重新应用
+12-16 16:16:15  I [微信] 设置:检测到新配置，重新应用
+12-16 16:16:17  I [微信] 设置:检测到新配置，重新应用
+12-16 16:16:20  I [微信] 设置:检测到新配置，重新应用
