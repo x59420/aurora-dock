@@ -157,6 +157,10 @@ public final class Hosts {
 
     public static VideoSampler videoSampler(String pkg) { return p(pkg).videoSampler(); }
 
+    public static boolean textureLiveBackdrop(String pkg) { return p(pkg).textureLiveBackdrop(); }
+
+    public static boolean fastBackdropPump(String pkg) { return p(pkg).fastBackdropPump(); }
+
     public static boolean videoSamplingBlocked(String pkg, android.app.Activity act) { return p(pkg).videoSamplingBlocked(act); }
 
 
@@ -196,9 +200,15 @@ public final class Hosts {
 
     public static String[] feedCollapseNames(String pkg) { return p(pkg).feedCollapseNames(); }
 
+    public static boolean videoPageKeepNative(String pkg) { return p(pkg).videoPageKeepNative(); }
+
     public static boolean onFeedCollapsePage(String pkg, android.app.Activity act,
                                              android.view.ViewGroup bar) {
         return p(pkg).onFeedCollapsePage(act, bar);
+    }
+
+    public static boolean rejectBarCandidate(String pkg, android.view.ViewGroup candidate) {
+        return p(pkg).rejectBarCandidate(candidate);
     }
 
     public static boolean directTapCell(String pkg) { return p(pkg).directTapCell(); }

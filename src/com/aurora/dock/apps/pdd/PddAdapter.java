@@ -73,6 +73,8 @@ public final class PddAdapter extends HostAdapter {
     @Override public String[] videoTabNames() { return PddPages.videoTabNames(); }
     @Override public int feedCollapseTab() { return PddPages.feedCollapseTab(); }
     @Override public String[] feedCollapseNames() { return PddPages.feedCollapseNames(); }
+    /** 视频区保留原生：不抬控件、不去底色、不延伸（用户 2026-12-17 定）。 */
+    @Override public boolean videoPageKeepNative() { return true; }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return PddSweep.bandHardClear(); }
@@ -97,4 +99,8 @@ public final class PddAdapter extends HostAdapter {
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    /** 多多视频/点我领券采样自驱 40ms 快泵（policy 门只开这两页）：
+     *  只靠 200ms tick 泵，玻璃背景 5fps 还叠异步旧帧，用户报采样延迟。 */
+    @Override public boolean fastBackdropPump() { return true; }
 }

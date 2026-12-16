@@ -25,8 +25,8 @@ public final class SettingsProvider extends ContentProvider {
     static final Uri STATE_URI = Uri.parse("content://" + AUTHORITY + "/state");
 
     private static final String[] COLUMNS = {
-            "verbose_log", "settings_rev", "enabled", "show_plus", "show_labels",
-            "entry_offset", "theme_mode", "glass_alpha",
+            "verbose_log", "settings_rev", "enabled", "show_plus",
+            "entry_offset", "theme_mode",
             "hide_bg", "bottom_transparent", "video_tint", "hosts"
     };
 
@@ -56,10 +56,8 @@ public final class SettingsProvider extends ContentProvider {
                     p.getLong("settings_rev", 0L),
                     DockPrefs.enabled(ctx) ? 1 : 0,
                     DockPrefs.showPlusButton(ctx) ? 1 : 0,
-                    DockPrefs.showLabels(ctx) ? 1 : 0,
                     DockPrefs.entryOffsetDp(ctx),
                     DockPrefs.themeMode(ctx),
-                    DockPrefs.glassAlpha(ctx),
                     DockPrefs.hideGlassBackground(ctx) ? 1 : 0,
                     DockPrefs.bottomTransparent(ctx) ? 1 : 0,
                     DockPrefs.videoTintFallback(ctx) ? 1 : 0,

@@ -35,8 +35,17 @@ import java.util.WeakHashMap;
  * 文字判据恒零命中。兜底两路（仅购物车格选中时）：①几何认整宽底栏
  * 容器（排除原生底栏祖先链与自家玻璃层）直接 translationY 抬；
  * ②结算栏在整高 ComposeView 画布内时，用无障碍语义节点确认「结算」
- * 及其底边，给 ComposeView 加底部 padding 把底栏顶到 Dock 上方，
+ * 及其底边，把 ComposeView 高度缩短相应量、底锚内容顶到 Dock 上方，
  * 离开购物车还原。近失诊断带候选/语义底边，下次日志可定点。
+ *
+ * 2026-12-17 用户反馈结算还是没抬高（日志 01:43 上传无京东段、审计）：
+ * 旧兜底三道门槛任一卡住就整路不走——文字有杂命中（hits 非空）但爬栏
+ * 失败时兜底被 hits.isEmpty() 挡掉；选中探针认不出（-1）时 cartTab
+ * 为假、兜底整路跳过；语义搜索正序 3000 预算耗在商品列表、结算节点
+ * 在树尾够不着，且给 ComposeView 加 padding 对 Compose 内容不起作用
+ * （内容照样铺满画布）。改：兜底只看 matched 是否为空；探针认不出时
+ * 语义「结算」在 Dock 带内本身即购物车实证、照走；语义逆序搜+预算
+ * 放宽；顶起改缩高度（底锚栏上移、列表视口变矮），不再用 padding。
  */
 public final class JdChrome {
 
@@ -53,7 +62,7 @@ public final class JdChrome {
             String[] labels = JdAssets.fixedLabels();
             int[] colors = new int[labels.length];
             boolean[] found = new boolean[labels.length];
-            collectLabels(bar, labels, colors, found, 0, new int[]{2000});
+            collectLabels(bar, labels, colors, found, 0, new int[]{4000});
             int got = 0;
             for (boolean f : found) if (f) got++;
             if (got < 3) return -1;
@@ -81,13 +90,15 @@ public final class JdChrome {
 
     private static void collectLabels(View v, String[] labels, int[] colors,
                                       boolean[] found, int depth, int[] budget) {
-        if (v == null || depth > 8 || budget[0]-- <= 0) return;
-        if (v instanceof TextView && v.getVisibility() == View.VISIBLE) {
-            CharSequence t = ((TextView) v).getText();
+        if (v == null || depth > 12 || budget[0]-- <= 0) return;
+        if (v.getVisibility() == View.VISIBLE) {
+            CharSequence t = v instanceof TextView
+                    ? ((TextView) v).getText() : v.getContentDescription();
             if (t != null) {
                 String s = t.toString().trim();
                 for (int i = 0; i < labels.length; i++) {
-                    if (!found[i] && labels[i].equals(s)) {
+                    if (!found[i] && labels[i].equals(s)
+                            && v instanceof TextView) {
                         found[i] = true;
                         colors[i] = ((TextView) v).getCurrentTextColor();
                     }
@@ -127,10 +138,13 @@ public final class JdChrome {
         final WeakHashMap<View, Float> lifted = new WeakHashMap<View, Float>();
         boolean layoutHooked;
         boolean preDrawHooked;
-        View paddedView;
-        int paddedOrig;
-        int paddedAdded;
-        int paddedRawBottom;
+        View shrinkView;
+        int shrinkOrigLpH;
+        int shrinkRawH;
+        int shrinkAdded;
+        int shrinkRawBottom;
+        int shrinkMiss;
+        long lastSemSearchMs;
         int diagN = -1;
         String diagSig = "";
     }
@@ -188,6 +202,18 @@ public final class JdChrome {
 
     private static void scan(Activity act, ViewGroup bar, int origBarH, State st) {
         try {
+            // 京东逛保留原生（用户 2026-12-17 定）：结算栏扫描整条停，
+            // 已抬/已缩的还原。购物车格探针=3 不受影响照常抬。
+            if (probeSelected(bar) == 1) {
+                for (View v : new ArrayList<View>(st.lifted.keySet())) {
+                    Float lift = st.lifted.remove(v);
+                    if (v != null && lift != null && v.getTranslationY() != 0f) {
+                        v.setTranslationY(v.getTranslationY() + lift.floatValue());
+                    }
+                }
+                restoreShrink(st);
+                return;
+            }
             View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
             if (!(decor instanceof ViewGroup)) return;
             ViewGroup root = (ViewGroup) decor;
@@ -300,42 +326,102 @@ public final class JdChrome {
                             + " lift=" + lift + " rawBottom=" + rawBottom;
                 }
             }
-            // 文字零命中兜底（日志实证新版结算栏不在 View 文字树）：
-            // 仅购物车格选中时走，避免把其它页底栏/横条误抬。
+            // 文字路没抬成走兜底（日志实证新版结算栏不在 View 文字树）：
+            // 只看 matched 是否为空——文字有杂命中但爬栏失败不再挡兜底。
+            // 购物车确认两路：选中探针=购物车格，或探针认不出时语义
+            // 「结算」底边落在 Dock 带内（本身即购物车实证）；探针明确
+            // 是其它格时不走，避免把其它页底栏/横条误抬。
             int probeIdx = matched.isEmpty() ? probeSelected(bar) : -1;
             boolean cartTab = probeIdx == 3;
-            if (cartTab && hits.isEmpty()) {
-                View geo = pickGeoCandidate(geoCands, d);
-                if (geo != null) {
-                    geo.getLocationInWindow(loc);
-                    int rawBottom = loc[1] + geo.getHeight()
-                            - Math.round(geo.getTranslationY());
-                    int lift = Math.min(rawBottom - targetBottom, maxLift);
-                    if (lift >= (int) (4f * d)) {
-                        if (geo.getTranslationY() != -lift) {
-                            geo.setTranslationY(-lift);
+            if (matched.isEmpty() && (cartTab || probeIdx < 0)) {
+                // 已缩高维持：不每拍重搜语义，瞬时漏认不还原防闪。
+                if (st.shrinkView != null && cartTab) {
+                    int want = Math.max(0, Math.min(
+                            st.shrinkRawBottom - targetBottom, maxLift));
+                    applyShrink(st, st.shrinkView, want);
+                    matched.add(st.shrinkView);
+                    nearMiss = "Compose缩高维持 added=" + want;
+                } else {
+                    SemHit sem = searchSemantics(composeViews, st, dockTop,
+                            rootW, rootH, d);
+                    if (sem != null) {
+                        st.shrinkMiss = 0;
+                        View geo = pickGeoContaining(geoCands, sem.bottomWin, d);
+                        if (geo != null) {
+                            geo.getLocationInWindow(loc);
+                            int rawBottom = loc[1] + geo.getHeight()
+                                    - Math.round(geo.getTranslationY());
+                            int lift = Math.min(rawBottom - targetBottom, maxLift);
+                            if (lift >= (int) (4f * d)) {
+                                if (geo.getTranslationY() != -lift) {
+                                    geo.setTranslationY(-lift);
+                                }
+                                st.lifted.put(geo, (float) lift);
+                                matched.add(geo);
+                                nearMiss = "语义+几何 " + geo.getClass().getSimpleName()
+                                        + " " + geo.getWidth() + "x" + geo.getHeight()
+                                        + " rawBottom=" + rawBottom
+                                        + " 语义底边=" + sem.bottomWin;
+                            }
                         }
-                        st.lifted.put(geo, (float) lift);
-                        matched.add(geo);
-                        nearMiss = "几何兜底 " + geo.getClass().getSimpleName()
-                                + " " + geo.getWidth() + "x" + geo.getHeight()
-                                + " rawBottom=" + rawBottom;
+                        if (matched.isEmpty()) {
+                            // 语义节点是窄按钮时其底边上方还有栏容器底边，
+                            // 多顶 10dp 整条栏才清出 Dock；整宽节点即栏本身不多顶。
+                            int extra = sem.width >= rootW * 0.9f
+                                    ? 0 : (int) (10f * d);
+                            int added = Math.min(
+                                    sem.bottomWin + extra - targetBottom, maxLift);
+                            if (added >= (int) (4f * d)) {
+                                st.shrinkRawBottom = sem.bottomWin + extra;
+                                applyShrink(st, sem.view, added);
+                                matched.add(sem.view);
+                                nearMiss = "Compose缩高 added=" + added
+                                        + " 语义底边=" + sem.bottomWin
+                                        + " 节点宽=" + sem.width;
+                            } else if (nearMiss.isEmpty()) {
+                                nearMiss = "语义底边=" + sem.bottomWin
+                                        + " added=" + added + " 不需顶";
+                            }
+                        }
+                    } else if (st.shrinkView != null
+                            && (System.currentTimeMillis() - st.lastSemSearchMs < 400
+                                    || ++st.shrinkMiss < 4)) {
+                        // 探针认不出+语义瞬时漏认：先维持缩高，连续漏认才还原。
+                        int want = Math.max(0, Math.min(
+                                st.shrinkRawBottom - targetBottom, maxLift));
+                        applyShrink(st, st.shrinkView, want);
+                        matched.add(st.shrinkView);
+                        nearMiss = "Compose缩高维持(漏认" + st.shrinkMiss + ")";
+                    } else if (cartTab) {
+                        // 语义也没有：纯几何兜底（仅探针确认购物车时）。
+                        View geo = pickGeoCandidate(geoCands, d);
+                        if (geo != null) {
+                            geo.getLocationInWindow(loc);
+                            int rawBottom = loc[1] + geo.getHeight()
+                                    - Math.round(geo.getTranslationY());
+                            int lift = Math.min(rawBottom - targetBottom, maxLift);
+                            if (lift >= (int) (4f * d)) {
+                                if (geo.getTranslationY() != -lift) {
+                                    geo.setTranslationY(-lift);
+                                }
+                                st.lifted.put(geo, (float) lift);
+                                matched.add(geo);
+                                nearMiss = "几何兜底 " + geo.getClass().getSimpleName()
+                                        + " " + geo.getWidth() + "x" + geo.getHeight()
+                                        + " rawBottom=" + rawBottom;
+                            }
+                        }
+                        if (matched.isEmpty() && nearMiss.isEmpty()) {
+                            nearMiss = composeViews.isEmpty()
+                                    ? "无ComposeView" : "语义无结算节点";
+                        }
+                    } else if (nearMiss.isEmpty()) {
+                        nearMiss = "探针认不出且语义无结算";
                     }
                 }
-                if (matched.isEmpty()) {
-                    String r = composePaddingLift(composeViews, st, dockTop,
-                            targetBottom, maxLift, rootH, d);
-                    if (!r.isEmpty()) nearMiss = r;
-                    if (st.paddedView != null) matched.add(st.paddedView);
-                }
             }
-            if (!matched.isEmpty() && st.paddedView != null
-                    && !matched.contains(st.paddedView)) {
-                restorePadding(st);
-            }
-            if (!cartTab && matched.isEmpty() && st.paddedView != null
-                    && probeIdx >= 0) {
-                restorePadding(st);
+            if (st.shrinkView != null && !matched.contains(st.shrinkView)) {
+                restoreShrink(st);
             }
             for (View v : new ArrayList<View>(st.lifted.keySet())) {
                 if (v == null || matched.contains(v)) continue;
@@ -344,13 +430,16 @@ public final class JdChrome {
                     v.setTranslationY(v.getTranslationY() + lift.floatValue());
                 }
             }
-            String sig = matched.size() + "|" + hits.size() + "|" + nearMiss + "|" + dockTop;
+            String sig = matched.size() + "|" + hits.size() + "|" + nearMiss
+                    + "|" + dockTop + "|" + probeIdx;
             if (st.diagN != matched.size() || !sig.equals(st.diagSig)) {
                 st.diagN = matched.size();
                 st.diagSig = sig;
                 Glass.log("Dock:京东结算栏上抬=" + matched.size()
                         + " dockTop=" + dockTop + " target=" + targetBottom
                         + " visited=" + visited + " hits=" + hits.size()
+                        + " 探针=" + probeIdx + " 几何候选=" + geoCands.size()
+                        + " Compose=" + composeViews.size()
                         + (!nearMiss.isEmpty() ? " 近失=" + nearMiss : ""));
             }
         } catch (Throwable ignored) {
@@ -423,40 +512,40 @@ public final class JdChrome {
         return false;
     }
 
-    private static void restorePadding(State st) {
-        try {
-            if (st.paddedView != null) {
-                st.paddedView.setPadding(st.paddedView.getPaddingLeft(),
-                        st.paddedView.getPaddingTop(),
-                        st.paddedView.getPaddingRight(), st.paddedOrig);
-            }
-        } catch (Throwable ignored) {
+    /** 几何候选里挑包住语义结算底边的最高整宽容器（领券条+结算栏整条抬）。 */
+    private static View pickGeoContaining(List<View> cands, int bottomWin, float d) {
+        View best = null;
+        int[] loc = new int[2];
+        for (View c : cands) {
+            c.getLocationInWindow(loc);
+            int rawB = loc[1] + c.getHeight() - Math.round(c.getTranslationY());
+            int rawT = rawB - c.getHeight();
+            if (bottomWin < rawT || bottomWin > rawB + (int) (6f * d)) continue;
+            if (!hasClickable(c, new int[]{400})) continue;
+            if (hasScrollableCover(c, new int[]{400})) continue;
+            if (best == null || c.getHeight() > best.getHeight()) best = c;
         }
-        st.paddedView = null;
-        st.paddedAdded = 0;
-        st.paddedRawBottom = 0;
+        return best;
+    }
+
+    private static final class SemHit {
+        View view;
+        int bottomWin;
+        int width;
     }
 
     /**
-     * 结算栏在整高 ComposeView 画布内：无障碍语义确认「结算」底边后
-     * 加底部 padding 顶起；已顶起时按锁存的原始底边维持，不反复搜语义。
-     * 返回诊断串（空=没认到）。
+     * 在整高 ComposeView 语义树里找「结算/全选/合计」节点，取 Dock 带内
+     * 底边最低者。逆序遍历：结算栏在语义树尾，正序预算先耗在商品列表。
+     * 搜索节流 400ms（布局监听高频触发时不反复建语义树）。
      */
-    private static String composePaddingLift(List<View> composeViews, State st,
-            int dockTop, int targetBottom, int maxLift, int rootH, float d) {
+    private static SemHit searchSemantics(List<View> composeViews, State st,
+            int dockTop, int rootW, int rootH, float d) {
+        long now = System.currentTimeMillis();
+        if (now - st.lastSemSearchMs < 400) return null;
+        st.lastSemSearchMs = now;
+        SemHit best = null;
         try {
-            if (st.paddedView != null) {
-                int want = Math.max(0, Math.min(
-                        st.paddedRawBottom - targetBottom, maxLift));
-                if (want != st.paddedAdded) {
-                    st.paddedAdded = want;
-                    st.paddedView.setPadding(st.paddedView.getPaddingLeft(),
-                            st.paddedView.getPaddingTop(),
-                            st.paddedView.getPaddingRight(),
-                            st.paddedOrig + want);
-                }
-                return "Compose语义padding维持 added=" + want;
-            }
             for (View cv : composeViews) {
                 int[] win = new int[2];
                 int[] scr = new int[2];
@@ -465,48 +554,93 @@ public final class JdChrome {
                 int dy = win[1] - scr[1];
                 AccessibilityNodeInfo rootNode = cv.createAccessibilityNodeInfo();
                 if (rootNode == null) continue;
-                Rect found = findCheckoutNode(rootNode, new int[]{3000});
+                Rect[] found = new Rect[1];
+                findCheckoutNode(rootNode, new int[]{20000}, dy, dockTop, rootH, d, found);
                 try { rootNode.recycle(); } catch (Throwable ignored) {}
-                if (found == null) continue;
-                int bottomWin = found.bottom + dy;
-                if (bottomWin < dockTop - 28f * d || bottomWin > rootH) {
-                    return "Compose语义结算底边=" + bottomWin + " 不在Dock带";
+                if (found[0] == null) continue;
+                int bottomWin = found[0].bottom + dy;
+                if (best == null || bottomWin > best.bottomWin) {
+                    best = new SemHit();
+                    best.view = cv;
+                    best.bottomWin = bottomWin;
+                    best.width = found[0].width();
                 }
-                int added = Math.min(bottomWin - targetBottom, maxLift);
-                if (added < (int) (4f * d)) return "";
-                st.paddedView = cv;
-                st.paddedOrig = cv.getPaddingBottom();
-                st.paddedAdded = added;
-                st.paddedRawBottom = bottomWin;
-                cv.setPadding(cv.getPaddingLeft(), cv.getPaddingTop(),
-                        cv.getPaddingRight(), st.paddedOrig + added);
-                return "Compose语义padding added=" + added
-                        + " 结算底边=" + bottomWin;
             }
         } catch (Throwable ignored) {
         }
-        return composeViews.isEmpty() ? "" : "Compose语义无结算节点";
+        return best;
     }
 
-    private static Rect findCheckoutNode(AccessibilityNodeInfo node, int[] budget) {
-        if (node == null || budget[0]-- <= 0) return null;
+    private static void findCheckoutNode(AccessibilityNodeInfo node, int[] budget,
+            int dy, int dockTop, int rootH, float d, Rect[] best) {
+        if (node == null || budget[0]-- <= 0) return;
         CharSequence t = node.getText();
         CharSequence cd = node.getContentDescription();
         String s = (t == null ? "" : t.toString())
                 + (cd == null ? "" : cd.toString());
-        if (s.contains("结算")) {
+        if (s.contains("结算") || s.contains("全选") || s.contains("合计")) {
             Rect r = new Rect();
             node.getBoundsInScreen(r);
-            if (r.height() > 0 && r.width() > 0) return r;
+            int bottomWin = r.bottom + dy;
+            if (r.height() > 0 && r.width() > 0
+                    && bottomWin >= dockTop - 28f * d && bottomWin <= rootH
+                    && (best[0] == null || bottomWin > best[0].bottom + dy)) {
+                best[0] = r;
+            }
         }
-        for (int i = 0; i < node.getChildCount(); i++) {
+        for (int i = node.getChildCount() - 1; i >= 0; i--) {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child == null) continue;
-            Rect r = findCheckoutNode(child, budget);
+            findCheckoutNode(child, budget, dy, dockTop, rootH, d, best);
             try { child.recycle(); } catch (Throwable ignored) {}
-            if (r != null) return r;
+            if (budget[0] <= 0) return;
         }
-        return null;
+    }
+
+    /**
+     * 缩短 ComposeView 高度顶起底锚结算栏：给 ComposeView 加 padding
+     * 内容不理（照样铺满画布），缩高度后底锚栏上移、列表视口变矮，
+     * 顶边不动。原 LayoutParams 高度记账，离开购物车还原；宿主重排
+     * 把高度写回时下一拍扫描再缩（applyShrink 幂等）。
+     */
+    private static void applyShrink(State st, View cv, int added) {
+        try {
+            if (st.shrinkView != cv) {
+                restoreShrink(st);
+                st.shrinkView = cv;
+                ViewGroup.LayoutParams lp = cv.getLayoutParams();
+                st.shrinkOrigLpH = lp == null ? -2 : lp.height;
+                st.shrinkRawH = cv.getHeight();
+                st.shrinkMiss = 0;
+            }
+            st.shrinkAdded = added;
+            ViewGroup.LayoutParams lp = cv.getLayoutParams();
+            if (lp == null) return;
+            if (lp.height < 0) st.shrinkRawH = cv.getHeight();
+            int wantH = st.shrinkRawH - added;
+            if (wantH > 0 && lp.height != wantH) {
+                lp.height = wantH;
+                cv.setLayoutParams(lp);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void restoreShrink(State st) {
+        try {
+            if (st.shrinkView != null) {
+                ViewGroup.LayoutParams lp = st.shrinkView.getLayoutParams();
+                if (lp != null && lp.height != st.shrinkOrigLpH) {
+                    lp.height = st.shrinkOrigLpH;
+                    st.shrinkView.setLayoutParams(lp);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        st.shrinkView = null;
+        st.shrinkAdded = 0;
+        st.shrinkRawBottom = 0;
+        st.shrinkMiss = 0;
     }
 
     /** 从文字命中爬到整宽栏容器；爬不到返回 null。 */

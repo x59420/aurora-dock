@@ -16,7 +16,6 @@ public final class DockPrefs {
 
     private static final String KEY_ENABLED = "enabled";
     private static final String KEY_SHOW_PLUS = "show_plus";
-    private static final String KEY_SHOW_LABELS = "show_labels";
     private static final String KEY_ENTRY_OFFSET = "entry_top_offset_dp";
     /** 日志开关：关掉之后只留警告/错误，LSPosed 里不再刷日常流程。 */
     private static final String KEY_LOG = "verbose_log";
@@ -38,8 +37,6 @@ public final class DockPrefs {
     /** 设置页宿主分类里被收起的那些分类名（换 tab / 重开设置都要记住）。 */
     private static final String KEY_HOSTS_COLLAPSED = "hosts_collapsed_cats";
     private static final String KEY_THEME_MODE = "theme_mode";
-    /** 玻璃表面的不透明度（0-100，100 = 现在这套默认浓淡）。 */
-    private static final String KEY_GLASS_ALPHA = "glass_alpha";
     /** 隐藏玻璃背景：只留图标，不画那块玻璃。 */
     private static final String KEY_HIDE_BG = "hide_glass_background";
     /** 底部背景透明：清掉原生底栏那一条的底色 / 渐变压暗层。 */
@@ -187,7 +184,6 @@ public final class DockPrefs {
         setEnabledHosts(context, set);
     }
 
-
     public static boolean enabled(Context context) {
         return readBool(context, KEY_ENABLED, true);
     }
@@ -202,14 +198,6 @@ public final class DockPrefs {
 
     public static void setShowPlusButton(Context context, boolean value) {
         writeBool(context, KEY_SHOW_PLUS, value);
-    }
-
-    public static boolean showLabels(Context context) {
-        return readBool(context, KEY_SHOW_LABELS, true);
-    }
-
-    public static void setShowLabels(Context context, boolean value) {
-        writeBool(context, KEY_SHOW_LABELS, value);
     }
 
     /** 设置入口在抖音设置页里往下挪多少（避开顶部标题栏）。 */
@@ -340,15 +328,6 @@ public final class DockPrefs {
         writeInt(context, KEY_THEME_MODE, clamp(value, 0, 2));
     }
 
-    /** 玻璃表面不透明度，0-100。默认 100 = 和以前一模一样，不改外观。 */
-    public static int glassAlpha(Context context) {
-        return clamp(readInt(context, KEY_GLASS_ALPHA, 100), 0, 100);
-    }
-
-    public static void setGlassAlpha(Context context, int value) {
-        writeInt(context, KEY_GLASS_ALPHA, clamp(value, 0, 100));
-    }
-
     /** 隐藏玻璃背景：只留图标和「＋」，不画那块玻璃。默认关。 */
     public static boolean hideGlassBackground(Context context) {
         return readBool(context, KEY_HIDE_BG, false);
@@ -427,12 +406,10 @@ public final class DockPrefs {
             SharedPreferences.Editor editor = prefs(context).edit();
             editor.putBoolean(KEY_ENABLED, c.getInt(c.getColumnIndexOrThrow("enabled")) != 0);
             editor.putBoolean(KEY_SHOW_PLUS, c.getInt(c.getColumnIndexOrThrow("show_plus")) != 0);
-            editor.putBoolean(KEY_SHOW_LABELS, c.getInt(c.getColumnIndexOrThrow("show_labels")) != 0);
             editor.putInt(KEY_ENTRY_OFFSET, c.getInt(c.getColumnIndexOrThrow("entry_offset")));
             boolean verbose = c.getInt(c.getColumnIndexOrThrow("verbose_log")) != 0;
             editor.putBoolean(KEY_LOG, verbose);
             editor.putInt(KEY_THEME_MODE, c.getInt(c.getColumnIndexOrThrow("theme_mode")));
-            editor.putInt(KEY_GLASS_ALPHA, c.getInt(c.getColumnIndexOrThrow("glass_alpha")));
             editor.putBoolean(KEY_HIDE_BG, c.getInt(c.getColumnIndexOrThrow("hide_bg")) != 0);
             editor.putBoolean(KEY_BOTTOM_TRANSPARENT,
                     c.getInt(c.getColumnIndexOrThrow("bottom_transparent")) != 0);
@@ -480,11 +457,9 @@ public final class DockPrefs {
             SharedPreferences.Editor editor = prefs(context).edit();
             editor.putBoolean(KEY_ENABLED, remote.getBoolean(KEY_ENABLED, true));
             editor.putBoolean(KEY_SHOW_PLUS, remote.getBoolean(KEY_SHOW_PLUS, true));
-            editor.putBoolean(KEY_SHOW_LABELS, remote.getBoolean(KEY_SHOW_LABELS, true));
             editor.putInt(KEY_ENTRY_OFFSET, remote.getInt(KEY_ENTRY_OFFSET, 0));
             editor.putBoolean(KEY_LOG, remote.getBoolean(KEY_LOG, false));
             editor.putInt(KEY_THEME_MODE, remote.getInt(KEY_THEME_MODE, 0));
-            editor.putInt(KEY_GLASS_ALPHA, remote.getInt(KEY_GLASS_ALPHA, 100));
             editor.putBoolean(KEY_HIDE_BG, remote.getBoolean(KEY_HIDE_BG, false));
             editor.putBoolean(KEY_BOTTOM_TRANSPARENT,
                     remote.getBoolean(KEY_BOTTOM_TRANSPARENT, true));

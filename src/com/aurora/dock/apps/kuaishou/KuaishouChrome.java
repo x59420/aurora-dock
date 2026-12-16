@@ -35,6 +35,9 @@ import java.util.WeakHashMap;
  *    pager 看待不排除；rawBottom 改单次实测（当前底边−自身
  *    translationY），删记账 prev 防棘轮叠加（拼多多/贴吧同坑）；
  *    成组加纵向相邻条件防带抬过高；零命中打诊断行。
+ *    后续：候选窗 80dp 截断右侧竖列、只有最下几个被抬撞进上半截
+ *    （截图分享/收藏重叠），窗放宽 440dp 整列同组同量，80dp 以上
+ *    只认窄控件；还原只认自己写的 translationY，宿主重置过不下推。
  * 4. 展开抽屉：左右上角展开 Dock 没收。旧判据深度≤3/预算400/
  *    高>50%/顶边≤25%，右上角菜单多半是顶部下拉面板（高不够 50%）
  *    或层级更深。放宽：深度 5、预算 1500、宽 25%~96%，侧抽屉
@@ -82,9 +85,11 @@ public final class KuaishouChrome {
 
     /** 按底栏标签名收集颜色/粗体/字号认选中格；认不出 -1，失败也打诊断。 */
     public static int probeSelected(ViewGroup bar) {
-        // 收起探针每次按下/刷新都会问，300ms 内复用上次结果，别反复扫树。
+        // 收起探针每次按下/刷新都会问，60ms 内复用上次结果，别反复扫树。
+        // 缓存不能长：点击后胶囊已滑到新格，探针还报旧选中 300ms，
+        // 旧格实心橙 + 新格胶囊高亮同时在 = 用户报的选中重影。
         long now = android.os.SystemClock.uptimeMillis();
-        if (bar != null && bar == probeBar && now - probeCacheAt < 300L) {
+        if (bar != null && bar == probeBar && now - probeCacheAt < 60L) {
             return probeCache;
         }
         int result = probeSelectedFresh(bar);
@@ -337,7 +342,8 @@ public final class KuaishouChrome {
             // 装底栏的整宽包装层：只摘背景/前景并登记绘制前守卫，
             // 不动 alpha/子 View。平台 stripGuard 上限 1.4 倍底栏高，
             // 这层 248px（1.73 倍）够不着，宿主写回就闪一拍。
-            if (containsView(v, bar) && v.getHeight() <= Math.max(bar.getHeight(), (int) (56f * d)) * 2.6f
+            if (containsView(v, bar) && v.getHeight() <= Math.max(
+                            Math.max(bar.getHeight(), (int) (56f * d)) * 4f, 320f * d)
                     && loc[1] + v.getHeight() >= rootBottom - 24f * d) {
                 if (v.getBackground() != null || v.getForeground() != null) {
                     v.setBackground(null);
@@ -401,21 +407,20 @@ public final class KuaishouChrome {
                         names.append(v.getClass().getSimpleName()).append("(clip) ");
                     }
                 }
-            } else if (v.getHeight() >= 12f * d && v.getHeight() <= 160f * d
-                    && gapBelow >= -16f * d && gapBelow <= 24f * d
-                    && v.getBackground() != null) {
+            } else if (v.getHeight() >= 12f * d && v.getHeight() <= 200f * d
+                    && gapBelow >= -24f * d && gapBelow <= 32f * d
+                    && (v.getBackground() != null || v.getForeground() != null)) {
                 if (containsView(v, bar) || containsView(bar, v)) continue;
-                // 可点+有文字的真底栏不动；纯底色带清背景。
-                if (hasInteractiveContent(v)) {
-                    if (nearMiss.isEmpty()) {
-                        nearMiss = v.getClass().getSimpleName() + " bandGap=" + gapBelow
-                                + " h=" + v.getHeight() + " interactive";
-                    }
-                    continue;
-                }
+                // 商城/精选底色没去除：这条带常常带可点文字（商城底部条），
+                // 旧判据整条放过、底色留着。只摘背景/前景不动子 View，
+                // 内容照常画、照常点；登记绘制前守卫防宿主切频道写回。
+                boolean interactive = hasInteractiveContent(v);
                 v.setBackground(null);
+                v.setForeground(null);
+                st.bandWrappers.put(v, Boolean.TRUE);
                 cleared++;
-                if (names.length() < 120) names.append(v.getClass().getSimpleName()).append(' ');
+                if (names.length() < 120) names.append(v.getClass().getSimpleName())
+                        .append(interactive ? "(band-i) " : "(band) ");
             } else if (tall && nearMiss.isEmpty()
                     && gapBelow >= -16f * d && gapBelow <= 300f * d) {
                 nearMiss = v.getClass().getSimpleName() + " gap=" + gapBelow
@@ -516,8 +521,11 @@ public final class KuaishouChrome {
                 // 横条与矮包装层底色清掉，下面不再留白带。
                 View cur = best;
                 for (int hop = 0; hop < 4 && cur != null; hop++) {
-                    if (cur.getHeight() <= 180f * d && cur.getBackground() != null) {
+                    if (cur.getHeight() <= 180f * d
+                            && (cur.getBackground() != null || cur.getForeground() != null)) {
                         cur.setBackground(null);
+                        cur.setForeground(null);
+                        st.bandWrappers.put(cur, Boolean.TRUE);
                     }
                     ViewParent parent = cur.getParent();
                     cur = parent instanceof View ? (View) parent : null;
@@ -591,12 +599,22 @@ public final class KuaishouChrome {
         return false;
     }
 
-    /** 控件固定抬高：种子（底边压进 Dock 带）+ 横向重叠且纵向相邻成组同量。 */
+    /**
+     * 控件固定抬高：种子（底边压进 Dock 带）+ 横向重叠且纵向相邻成组同量，
+     * 组内最下底边固定在 Dock 上方 4dp，间距不变、出现即在抬高位。
+     * 收集窗必须盖住整条右侧竖列（头像/赞/评论/分享/收藏/唱片，底边
+     * 跨度约 400dp）：旧窗只有目标线往上 80dp，只有最下几个进组被抬、
+     * 上面的没抬，下半截撞进上半截（用户截图分享与收藏图标计数重叠）。
+     * 窗放宽到 440dp，80dp 以上的链成员只认窄控件（竖列项），宽卡片/
+     * 文案块不靠链带抬；组里没有压进 Dock 带的种子就不抬（lift<4dp 跳过），
+     * 高处无关控件不会被带走。
+     */
     private static void liftControls(ViewGroup root, ViewGroup bar, int dockTop,
                                      float d, State st) {
         int rootW = root.getWidth(), rootH = root.getHeight();
         int targetBottom = dockTop - (int) (4f * d);
-        int nearTop = targetBottom - (int) (80f * d);
+        int nearTop = targetBottom - (int) (440f * d);
+        int seedTop = targetBottom - (int) (80f * d);
         ArrayList<View> cands = new ArrayList<View>();
         ArrayDeque<View> stack = new ArrayDeque<View>();
         stack.add(root);
@@ -607,7 +625,7 @@ public final class KuaishouChrome {
             v.getLocationInWindow(loc);
             if (v != root && (loc[0] + v.getWidth() <= 0 || loc[0] >= rootW)) continue;
             if (v != root && v != bar && v.isShown()
-                    && isControl(v, root, bar, targetBottom, nearTop, rootH, d)) {
+                    && isControl(v, root, bar, targetBottom, nearTop, seedTop, rootH, d)) {
                 cands.add(v);
                 continue; // 最外层命中不再下钻，防子控件二次抬高
             }
@@ -616,25 +634,42 @@ public final class KuaishouChrome {
                 for (int i = g.getChildCount() - 1; i >= 0; i--) stack.add(g.getChildAt(i));
             }
         }
+        // 单次实测快照：成组/抬高量全用同一份未抬几何，不逐对重测
+        // （窗放宽后候选变多，逐对 getLocationInWindow 又慢又可能
+        // 测到宿主动画中间位、组内量不一致）。
+        int n = cands.size();
+        int[] lefts = new int[n];
+        int[] bottoms = new int[n];
+        for (int i = 0; i < n; i++) {
+            View v = cands.get(i);
+            v.getLocationInWindow(loc);
+            lefts[i] = loc[0];
+            bottoms[i] = loc[1] + v.getHeight() - (int) v.getTranslationY();
+        }
         // 成组：横向重叠且纵向相邻（间距 ≤32dp）的候选同组，
         // 组抬高量 = 组内最下未抬底边 − 目标线，间距不变。
-        int n = cands.size();
         int[] group = new int[n];
         for (int i = 0; i < n; i++) group[i] = i;
         for (int i = 0; i < n; i++) {
             for (int j = i + 1; j < n; j++) {
-                if (xOverlap(cands.get(i), cands.get(j))
-                        && yAdjacent(cands.get(i), cands.get(j), d)) union(group, i, j);
+                boolean xOverlap = lefts[i] < lefts[j] + cands.get(j).getWidth()
+                        && lefts[j] < lefts[i] + cands.get(i).getWidth();
+                int gap = Math.max(
+                        (bottoms[j] - cands.get(j).getHeight()) - bottoms[i],
+                        (bottoms[i] - cands.get(i).getHeight()) - bottoms[j]);
+                if (xOverlap && gap <= 32f * d) union(group, i, j);
             }
         }
         HashSet<View> matched = new HashSet<View>();
+        HashSet<Integer> liftedGroups = new HashSet<Integer>();
         int liftedCount = 0;
         int liftSample = 0;
+        int topLiftedBottom = Integer.MAX_VALUE;
         for (int i = 0; i < n; i++) {
             int lift = 0;
             for (int j = 0; j < n; j++) {
                 if (find(group, j) != find(group, i)) continue;
-                lift = Math.max(lift, rawBottom(cands.get(j)) - targetBottom);
+                lift = Math.max(lift, bottoms[j] - targetBottom);
             }
             if (lift < 4f * d) continue;
             if (lift > 120f * d) lift = (int) (120f * d);
@@ -651,37 +686,55 @@ public final class KuaishouChrome {
             }
             st.lifted.put(v, (float) lift);
             matched.add(v);
+            liftedGroups.add(find(group, i));
             liftedCount++;
             liftSample = lift;
+            topLiftedBottom = Math.min(topLiftedBottom, bottoms[i]);
         }
-        // 不再命中的还原（核对宿主没改过 translationY 才动）。
+        // 不再命中的还原：只有 translationY 还是我们写的值才归零。
+        // 宿主已重置/回收复用（ty 变了）就别再加 prev——旧写法
+        // ty+prev 会把已归位的控件再往下推一截，压到下面控件上。
         ArrayList<View> restore = new ArrayList<View>();
         for (java.util.Map.Entry<View, Float> e : st.lifted.entrySet()) {
             if (!matched.contains(e.getKey())) restore.add(e.getKey());
         }
         for (View v : restore) {
             Float prev = st.lifted.remove(v);
-            if (prev != null && v.getTranslationY() != 0f) {
-                v.setTranslationY(v.getTranslationY() + prev.floatValue());
+            if (prev != null
+                    && Math.abs(v.getTranslationY() + prev.floatValue()) <= 2f) {
+                v.setTranslationY(0f);
             }
         }
-        String sig = liftedCount + "@" + targetBottom + "/" + n;
+        String sig = liftedCount + "@" + targetBottom + "/" + n
+                + "/" + liftedGroups.size() + "/" + liftSample;
         if (!sig.equals(st.liftSig)) {
             st.liftSig = sig;
             Glass.log("Dock:快手控件上抬=" + liftedCount + " 候选=" + n
+                    + " 组=" + liftedGroups.size()
                     + " 量=" + liftSample + " dockTop=" + dockTop
-                    + " target=" + targetBottom);
+                    + " target=" + targetBottom
+                    + " 最上底边=" + (topLiftedBottom == Integer.MAX_VALUE
+                            ? -1 : topLiftedBottom));
         }
     }
 
     private static boolean isControl(View v, ViewGroup root, ViewGroup bar,
-                                     int targetBottom, int nearTop, int rootH, float d) {
+                                     int targetBottom, int nearTop, int seedTop,
+                                     int rootH, float d) {
         int w = v.getWidth(), h = v.getHeight();
         if (w < 24f * d || h < 2f * d || h > 120f * d) return false;
         int bottom = rawBottom(v);
         if (bottom <= nearTop || bottom > rootH + 8f * d) return false;
-        // 全宽只认薄条（进度条）；整宽底栏类不动。
-        if (w >= root.getWidth() * 0.9f && h > 16f * d) return false;
+        // 种子带（目标线往上 80dp）之外只认窄控件：右侧竖列项靠
+        // 相邻链整列进组同量抬，宽卡片/文案块高处不进候选，
+        // 防被竖列或底条链带抬、和别的控件撞位。
+        if (bottom <= seedTop && w > 110f * d) return false;
+        // 全宽薄条（进度条）照认；整宽矮工具条（关注页底部条一类）
+        // 带可点内容也认——旧判据整条排除，它固定在屏底被 Dock 盖住
+        // 点不到。无内容整宽层是底色带，归 clearChannelBand，不抬。
+        if (w >= root.getWidth() * 0.9f && h > 16f * d
+                && !(h <= 80f * d && bottom > targetBottom
+                        && hasInteractiveContent(v))) return false;
         if (containsView(v, bar) || containsView(bar, v)) return false;
         if (inScrollContainer(v, root)) return false;
         return v.isClickable() || hasAnyContent(v);
@@ -694,20 +747,6 @@ public final class KuaishouChrome {
         return loc[1] + v.getHeight() - (int) v.getTranslationY();
     }
 
-    private static boolean xOverlap(View a, View b) {
-        int[] la = new int[2], lb = new int[2];
-        a.getLocationInWindow(la);
-        b.getLocationInWindow(lb);
-        return la[0] < lb[0] + b.getWidth() && lb[0] < la[0] + a.getWidth();
-    }
-
-    private static boolean yAdjacent(View a, View b, float d) {
-        int aTop = rawBottom(a) - a.getHeight(), aBot = rawBottom(a);
-        int bTop = rawBottom(b) - b.getHeight(), bBot = rawBottom(b);
-        int gap = Math.max(bTop - aBot, aTop - bBot);
-        return gap <= 32f * d;
-    }
-
     private static int find(int[] g, int i) {
         while (g[i] != i) { g[i] = g[g[i]]; i = g[i]; }
         return i;
@@ -718,9 +757,12 @@ public final class KuaishouChrome {
     }
 
     /**
-     * 滚动列表内的行不抬；但整屏量级的 RecyclerView 是 ViewPager2 本体
-     * （视频页容器），控件住在它里面，不能按列表排除——旧判据正是
-     * 因此恒不命中。ViewPager 祖先同样不排除。
+     * 滚动列表内的行不抬；视频页控件住在 ViewPager2 的横向 RecyclerView
+     * 里，不能按列表排除。旧判据拿「整屏量级」认 pager：关注/消息页的
+     * 纵向列表同样整屏高，底部行被当控件误抬、盖住/顶掉别的内容
+     * （用户报关注、消息两页同病）。改按滚动方向分：纵向滚的
+     * RecyclerView 是列表（排除），横向滚的是 pager 本体（放行）；
+     * 反射读不到方向才退回整屏量级判据。
      */
     private static boolean inScrollContainer(View v, View root) {
         ViewParent p = v.getParent();
@@ -729,15 +771,37 @@ public final class KuaishouChrome {
             View pv = (View) p;
             String n = pv.getClass().getName();
             if (n.contains("RecyclerView")) {
-                boolean pagerSized = pv.getHeight() >= root.getHeight() * 0.8f
-                        && pv.getWidth() >= root.getWidth() * 0.9f;
-                if (!pagerSized) return true;
+                Boolean vertical = recyclerScrollsVertical(pv);
+                if (vertical != null) {
+                    if (vertical) return true;
+                } else {
+                    boolean pagerSized = pv.getHeight() >= root.getHeight() * 0.8f
+                            && pv.getWidth() >= root.getWidth() * 0.9f;
+                    if (!pagerSized) return true;
+                }
             } else if (n.contains("ScrollView") || n.contains("ListView")) {
                 return true;
             }
             p = pv.getParent();
         }
         return false;
+    }
+
+    /** RecyclerView 布局管理器滚动方向：true=纵向列表，false=横向 pager，null=读不到。 */
+    private static Boolean recyclerScrollsVertical(View rv) {
+        try {
+            Object lm = rv.getClass().getMethod("getLayoutManager").invoke(rv);
+            if (lm == null) return null;
+            boolean vert = (Boolean) lm.getClass()
+                    .getMethod("canScrollVertically").invoke(lm);
+            boolean horiz = (Boolean) lm.getClass()
+                    .getMethod("canScrollHorizontally").invoke(lm);
+            if (vert && !horiz) return Boolean.TRUE;
+            if (horiz && !vert) return Boolean.FALSE;
+            return null;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     /** 真底栏判据：可点且有文字；只有其一按纯底色带处理。 */
@@ -828,13 +892,18 @@ public final class KuaishouChrome {
                 ArrayDeque<View> queue = new ArrayDeque<View>();
                 ArrayDeque<Integer> depths = new ArrayDeque<Integer>();
                 queue.add(decor); depths.add(0);
-                int budget = 1500;
+                int budget = 3000;
                 while (!queue.isEmpty() && budget-- > 0 && !open) {
                     View v = queue.poll();
                     int depth = depths.poll();
-                    if (v != decor && depth <= 3 && v.getVisibility() == View.VISIBLE
-                            && !insidePagerOrScroll(v, decor)
-                            && v.getWidth() >= sw * 0.25f && v.getWidth() < sw * 0.96f
+                    // 首页左上角按钮开的抽屉没收（用户报）：抽屉挂得比
+                    // 3 层深、或宽过 96%、或祖先里有频道 pager 被误排。
+                    // 候选放宽到 6 层/98% 宽；全高贴边抽屉不因 pager
+                    // 祖先排除（频道列表行高不够全高，不会误认）。
+                    if (v != decor && depth <= 6 && v.getVisibility() == View.VISIBLE
+                            && (!insidePagerOrScroll(v, decor)
+                                    || v.getHeight() > sh * 0.8f)
+                            && v.getWidth() >= sw * 0.25f && v.getWidth() < sw * 0.98f
                             && v.getHeight() > sh * 0.28f
                             && !v.getClass().getName().contains("ViewPager")
                             && !containsView(v, bar) && !containsView(v, layerView)
@@ -867,7 +936,7 @@ public final class KuaishouChrome {
                                     + " top=" + top;
                         }
                     }
-                    if (!open && depth < 5 && v instanceof ViewGroup
+                    if (!open && depth < 8 && v instanceof ViewGroup
                             && v.getVisibility() == View.VISIBLE) {
                         ViewGroup g = (ViewGroup) v;
                         for (int i = 0; i < g.getChildCount(); i++) {

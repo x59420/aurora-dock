@@ -51,11 +51,18 @@ public final class PddDock {
         boolean coupon = nm.length() > 0
                 ? (nm.contains("错过") || nm.contains("领券") || nm.contains("大促"))
                 : h.shownSelected == 2;
+        // 点我领券是弹窗格（popupSlot）：点了不切 tab，选中格/选中名还停在
+        // 上一格（多半首页），上面两条全落空、采样门从没打开过，领券页
+        // painter 又被 skipPainterOnPromo 跳过 —— 两条路都断，就是用户报的
+        // 「点我领券采不到样」。页面专属文案兜底开门（1 秒缓存扫描）。
+        boolean couponByText = !coupon && !video && couponTextOnScreen(h);
+        coupon = coupon || couponByText;
         boolean on = video || coupon;
         videoPage = video;
         if (on != samplingPage) {
             samplingPage = on;
-            samplingWhy = video ? "多多视频" : coupon ? "点我领券" : "";
+            samplingWhy = video ? "多多视频"
+                    : couponByText ? "点我领券(页面文案)" : coupon ? "点我领券" : "";
             if (on) {
                 com.aurora.dock.Glass.log("Dock:拼多多采样开（" + samplingWhy
                         + "，视频帧/位图进 backdrop 模糊）");
@@ -82,10 +89,13 @@ public final class PddDock {
         if (h == null) return false;
         noteSamplingPage(h);
         String nm = h.shownName == null ? "" : h.shownName.trim();
-        if (nm.length() > 0) {
-            return nm.contains("错过") || nm.contains("领券") || nm.contains("大促");
+        if (nm.length() > 0
+                && (nm.contains("错过") || nm.contains("领券") || nm.contains("大促"))) {
+            return true;
         }
-        return h.shownSelected == 2;
+        if (nm.length() == 0 && h.shownSelected == 2) return true;
+        // 弹窗格选中名不变：页面文案认领券页，painter 跳过与位图泵开门一致。
+        return couponTextOnScreen(h);
     }
 
     public static boolean onCouponPage(com.aurora.dock.GlassDockController.Holder h) {
@@ -125,9 +135,23 @@ public final class PddDock {
             try {
                 ArrayDeque<View> q = new ArrayDeque<View>();
                 q.add((ViewGroup) root);
-                int budget = 600;
+                // RN 树大，600 预算常在到达领券文案前耗尽（采样门不开的
+                // 一半原因）；1 秒缓存下放宽到 6000，跳自家玻璃层。
+                int budget = 6000;
                 while (!q.isEmpty() && budget-- > 0) {
                     View v = q.poll();
+                    if (v == null
+                            || v.getClass().getName().startsWith("com.aurora.")) {
+                        continue;
+                    }
+                    if (v.isShown()) {
+                        CharSequence desc = v.getContentDescription();
+                        if (desc != null
+                                && desc.toString().contains("错过等一年")) {
+                            hit = true;
+                            break;
+                        }
+                    }
                     if (!(v instanceof ViewGroup)) {
                         if (v instanceof android.widget.TextView && v.isShown()) {
                             CharSequence t = ((android.widget.TextView) v).getText();
@@ -191,6 +215,8 @@ public final class PddDock {
             com.aurora.dock.Glass.log("Dock:拼多多状态 " + insetState(h) + " " + bandPaintState(h)
                     + " 让位=" + (INSET_DONE.containsKey(h.pddMainContent) ? "已做过" : "未做")
                     + " 采样=" + (h.backdrop == null ? "无" : h.backdrop.stateNote())
+                    + " 采样页=" + (samplingPage ? "开(" + samplingWhy + ")" : "关")
+                    + " 选中=" + h.shownSelected + "/" + h.shownName
                     + " 画=" + h.pddPaintCalls + "/失败" + h.pddPaintFails
                     + " 取景上移=" + (h.pddShift ? "开" : "关")
                     + " 票=" + h.pddSelVotes[0] + "/" + h.pddSelVotes[1] + "/" + h.pddSelVotes[2]
@@ -200,6 +226,10 @@ public final class PddDock {
 
     public static void contentInset(Activity act, com.aurora.dock.GlassDockController.Holder h) {
         if (h == null || h.bar == null) return;
+        // 多多视频保留原生（用户 2026-12-17 定）：主内容不让位延伸。
+        // videoPage 由 takeOverBand/isPromoPage 每拍刷新；采样照常。
+        noteSamplingPage(h);
+        if (videoPage) return;
         try {
             ViewGroup bar = h.bar;
             ViewParent p = bar.getParent();

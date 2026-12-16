@@ -13,7 +13,12 @@ import com.aurora.dock.Glass;
  * 微信 8.0.5x 的聊天页不是 Activity，而是 LauncherUI 里的 Fragment。
  * 只 hook Activity 生命周期永远看不到“进入聊天”，Dock 就收不起来。
  * 这里直接 hook Fragment 生命周期，按 Fragment 类名判断聊天页：
- * onStart 当帧收（不等 onResume，转场已经开始画了才收就是慢一拍），
+ * 原生底栏在点击处理那一帧就让位（事务提交、转场还没画），只等 onStart
+ * 必然慢一拍 —— 用户 2026-12-17 反馈「比以前快一点，但还没做到像原生」。
+ * 所以信号提前到最早处：FragmentTransaction.add/replace/show 构建事务那一刻
+ * （还在点击处理里、转场第一帧之前）就收；onAttach/onCreateView/onViewCreated/
+ * onStart/onResume 逐级兜底（自研容器不走事务时靠它们）。重复信号由控制器去重。
+ * 事务构建了却没提交的误收，靠布局监听的返回检查摆回，不会长期藏着。
  * onPause / onDestroyView 触发返回检查（节点摘掉当帧摆回，不等轮询）。
  */
 public final class WxChatFragment {
@@ -28,6 +33,8 @@ public final class WxChatFragment {
         hooked = true;
         hookOne(cl, "androidx.fragment.app.Fragment");
         hookOne(cl, "android.app.Fragment");
+        hookTransaction(cl, "androidx.fragment.app.FragmentTransaction");
+        hookTransaction(cl, "android.app.FragmentTransaction");
         Glass.log("聊天Fragment:已挂上");
     }
 
@@ -35,6 +42,30 @@ public final class WxChatFragment {
         try {
             Class<?> cls = XposedHelpers.findClassIfExists(className, cl);
             if (cls == null) return;
+            // 最早的生命周期信号：attach/createView/viewCreated 都在 onStart 之前，
+            // 转场第一帧还没画。子类没调 super 时这几条会漏，事务钩子兜底。
+            String[] early = {"onAttach", "onCreateView", "onViewCreated", "onStart"};
+            for (final String method : early) {
+                XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        try {
+                            if (!isChat(param.thisObject)) return;
+                            Activity act = activityOf(param.thisObject);
+                            if (act == null && param.args != null) {
+                                for (Object a : param.args) {
+                                    if (a instanceof Activity) { act = (Activity) a; break; }
+                                }
+                            }
+                            Glass.log("聊天Fragment:" + method + " "
+                                    + param.thisObject.getClass().getName());
+                            com.aurora.dock.apps.wechat.WxDockController
+                                    .onChatFragmentEnter(act);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
+            }
             XposedBridge.hookAllMethods(cls, "onStart", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
@@ -89,6 +120,40 @@ public final class WxChatFragment {
             });
         } catch (Throwable t) {
             Glass.warn("聊天Fragment:挂 " + className + " 失败: " + t);
+        }
+    }
+
+    /**
+     * 事务构建即收：add/replace/show 的参数里出现聊天 Fragment，
+     * 说明点击处理正在把聊天页推上来 —— 这一刻还在转场第一帧之前，
+     * 与原生底栏让位同帧。commit 是异步的，等它执行/onStart 就晚了。
+     */
+    private static void hookTransaction(ClassLoader cl, String className) {
+        try {
+            Class<?> cls = XposedHelpers.findClassIfExists(className, cl);
+            if (cls == null) return;
+            String[] methods = {"add", "replace", "show"};
+            for (final String method : methods) {
+                XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        try {
+                            if (param.args == null) return;
+                            for (Object a : param.args) {
+                                if (a == null || !isChat(a)) continue;
+                                Glass.log("聊天Fragment:事务" + method + " "
+                                        + a.getClass().getName());
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onChatFragmentEnter(activityOf(a));
+                                return;
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
+            }
+        } catch (Throwable t) {
+            Glass.warn("聊天Fragment:挂事务 " + className + " 失败: " + t);
         }
     }
 

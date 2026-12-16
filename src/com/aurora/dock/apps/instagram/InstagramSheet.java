@@ -29,9 +29,17 @@ import java.util.WeakHashMap;
  * 屏顶 8% 内（整页不是面板）、可见且 alpha 不低。feed/Reels 本体
  * 没有这类 id，不会误收；面板关掉容器 GONE/离树即恢复。
  *
- * 节奏：tick 每 200ms 调一次，扫描 100ms 节流沿用上次结果；
- * 不做长粘滞，关面板下一轮就放 Dock 回来。认到/放开各打一行
- * 日志（带容器名与几何），真机没收时能看是没认到还是几何没过。
+ * 节奏：tick 每 200ms 调一次，扫描 100ms 节流沿用上次结果。
+ * 认到/放开各打一行日志（带容器名与几何）。
+ *
+ * 2026-12-17 日志判读（用户：评论区翻动 Dock 会出现、分享 Dock 没收）：
+ * 面板开着时日志里「面板关了放回」每约 2 秒翻一次 —— 全树 BFS 每拍
+ * 重认，评论列表一翻树变大/顺序变，9000 预算或 alpha 剪枝就把面板
+ * 漏掉一拍，Dock 闪出来。改锁存：认到的面板 View 记下来，后续只
+ * 验它还挂着/可见/有内容，不再全树重认；连续 4 拍验不过才放回。
+ * 分享面板从没认到过（日志无命中），几何闸放宽（内缩悬浮面板
+ * 宽/底边都不到旧闸），名字补 share_sheet 一类，近失打诊断日志
+ * （名字+几何，5 秒一条），下一轮日志能看清分享容器长什么样。
  */
 public final class InstagramSheet {
 
@@ -41,6 +49,11 @@ public final class InstagramSheet {
         long scanAt;
         boolean held;
         String heldName = "";
+        /** 锁存的面板 View：认到后只验它，不全树重认（翻评论漏认闪 Dock）。 */
+        java.lang.ref.WeakReference<View> heldView;
+        int missStreak;
+        String nearMissKey = "";
+        long nearMissAt;
     }
 
     private static final WeakHashMap<Activity, State> STATES =
@@ -57,8 +70,27 @@ public final class InstagramSheet {
         long now = SystemClock.uptimeMillis();
         if (st != null && now - st.scanAt < 100L) return st.held;
         if (st != null) st.scanAt = now;
+        // 锁存优先：面板还挂着就一直收，翻评论/滚动不重认、不闪。
+        if (st != null && st.heldView != null) {
+            View hv = st.heldView.get();
+            if (hv != null && hv.isAttachedToWindow()
+                    && hv.getVisibility() == View.VISIBLE
+                    && hv.getAlpha() >= 0.1f
+                    && hv.getWidth() > 0 && hv.getHeight() > 0
+                    && hasVisibleContent(hv, decor.getWidth())) {
+                st.missStreak = 0;
+                return true;
+            }
+            // 连续 4 拍（约 800ms）验不过才算真关了，单拍抖动不放 Dock。
+            if (++st.missStreak < 4) return true;
+            st.heldView = null;
+            st.missStreak = 0;
+            st.held = false;
+            Glass.log("Dock:Instagram 面板关了，Dock 放回");
+        }
         boolean found = false;
         String foundName = "";
+        View foundView = null;
         try {
             int sw = decor.getWidth();
             int sh = decor.getHeight();
@@ -67,24 +99,41 @@ public final class InstagramSheet {
             decor.getLocationInWindow(decorLoc);
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(decor);
-            int budget = 9000;
+            int budget = 16000;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null || v.getVisibility() != View.VISIBLE) continue;
                 if (v == bar || v == shield || v == layerView) continue;
-                if (v.getAlpha() < 0.5f) continue;
-                if (looksLikeSheet(v)) {
+                // alpha 低不剪子树：滚动/转场时祖先 alpha 抖一下，
+                // 以前整棵面板被剪掉一拍，Dock 就闪出来。
+                if (looksLikeSheet(v) && v.getAlpha() >= 0.1f) {
                     Rect r = rectIn(v, decor, decorLoc);
-                    if (r.width() >= sw * 0.85f
-                            && r.height() >= sh * 0.10f
-                            && r.height() <= sh * 0.92f
-                            && r.bottom >= sh * 0.90f
-                            && r.top >= sh * 0.08f
-                            && hasVisibleContent(v, sw)) {
+                    // 分享是内缩悬浮面板：宽不到整屏、底边不到屏底，
+                    // 旧闸（85% 宽 / 底边 90%）永远过不了。放宽到
+                    // 70% 宽 / 底边 78%，高 12%~96%，顶边不在屏顶 4%。
+                    boolean geo = r.width() >= sw * 0.70f
+                            && r.height() >= sh * 0.12f
+                            && r.height() <= sh * 0.96f
+                            && r.bottom >= sh * 0.78f
+                            && r.top >= sh * 0.04f;
+                    if (geo && hasVisibleContent(v, sw)) {
                         found = true;
+                        foundView = v;
                         foundName = nameOf(v) + " " + r.width() + "x" + r.height()
                                 + "@" + r.top;
                         break;
+                    }
+                    if (st != null && r.width() >= sw * 0.5f
+                            && r.height() >= sh * 0.08f) {
+                        String key = nameOf(v) + " " + r.width() + "x" + r.height()
+                                + "@" + r.top + " geo=" + geo;
+                        if (!key.equals(st.nearMissKey)
+                                && now - st.nearMissAt > 5000L) {
+                            st.nearMissKey = key;
+                            st.nearMissAt = now;
+                            Glass.log("Dock:Instagram 面板近失 " + key
+                                    + " 屏=" + sw + "x" + sh);
+                        }
                     }
                 }
                 if (v instanceof ViewGroup) {
@@ -105,6 +154,10 @@ public final class InstagramSheet {
         if (st != null) {
             st.held = found;
             st.heldName = foundName;
+            if (found && foundView != null) {
+                st.heldView = new java.lang.ref.WeakReference<View>(foundView);
+                st.missStreak = 0;
+            }
         }
         return found;
     }
@@ -135,7 +188,10 @@ public final class InstagramSheet {
         if (cls != null && cls.contains("BottomSheet")) return true;
         String idName = idNameOf(v);
         return idName != null && (idName.contains("bottom_sheet")
-                || idName.contains("modal_sheet"));
+                || idName.contains("modal_sheet")
+                || idName.contains("share_sheet")
+                || idName.contains("direct_share")
+                || idName.contains("clips_share"));
     }
 
     private static String nameOf(View v) {

@@ -68,6 +68,8 @@ public final class FanqieAdapter extends HostAdapter {
     @Override public String[] videoTabNames() { return FanqiePages.videoTabNames(); }
     @Override public int feedCollapseTab() { return FanqiePages.feedCollapseTab(); }
     @Override public String[] feedCollapseNames() { return FanqiePages.feedCollapseNames(); }
+    /** 视频区保留原生：不抬控件、不去底色、不延伸（用户 2026-12-17 定）。 */
+    @Override public boolean videoPageKeepNative() { return true; }
     /** 选中态自绘格号读不到，短剧页自己判（整屏视频面/选中文字）。 */
     @Override public boolean onFeedCollapsePage(android.app.Activity act,
                                                 android.view.ViewGroup bar) {
@@ -108,4 +110,15 @@ public final class FanqieAdapter extends HostAdapter {
     /** 短剧视频输出切 TextureView（TTPlayerView viewType + config 双锚点）。 */
     @Override
     public void installOwnHooks(ClassLoader cl) { FanqieTexture.install(cl); }
+
+    /** 短剧采样延迟（用户 2026-12-17 报）：已切 TextureView，但玻璃背景
+     *  仍走抓帧位图优先于 painter，泵又只在 200ms 轮询 tick 里跑，
+     *  背景只有 5fps、还叠一帧异步旧帧，就是慢半拍。声明 Texture 实时
+     *  路：采样区有 TextureView 层时 painter 实时带视频纹理（40fps），
+     *  位图只垫底；没切成（SurfaceView/受保护面）时 hasTextureVideoLayer
+     *  为假，自动退回位图路。 */
+    @Override public boolean textureLiveBackdrop() { return true; }
+
+    /** 位图兜底路也自驱 40ms 一泵（不等 200ms tick），policy 门默认恒开。 */
+    @Override public boolean fastBackdropPump() { return true; }
 }

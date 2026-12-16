@@ -416,6 +416,58 @@ public final class SelfMask {
         }
     }
 
+    /**
+     * 把 root 这一棵树里被我们摘掉背景的层全部还原（视频区保留原生用）：
+     * except 是原生底栏本身，它的背景摘除保留（Dock 还在替换它）。
+     * 还原即移出登记表，enforceFrame/reclear 不再压它们。
+     */
+    public static void restoreBackgroundsIn(View root, View except) {
+        if (root == null) return;
+        synchronized (ORIGINAL_BG) {
+            for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
+                try {
+                    if (v == null || v == except) continue;
+                    if (v.getRootView() != root) continue;
+                    android.graphics.drawable.Drawable d = ORIGINAL_BG.remove(v);
+                    android.graphics.drawable.Drawable f = ORIGINAL_FG.remove(v);
+                    try { v.setBackground(d); } catch (Throwable ignored) {}
+                    try { v.setForeground(f); } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    /**
+     * 把 root 里被我们压 alpha 的层全部还原（视频区保留原生用）：
+     * except1/except2 是原生底栏与它的模糊层，遮罩保留。
+     */
+    public static void restoreAlphasIn(View root, View except1, View except2) {
+        if (root == null) return;
+        synchronized (ORIGINAL) {
+            for (View v : new java.util.ArrayList<View>(ORIGINAL.keySet())) {
+                try {
+                    if (v == null || v == except1 || v == except2) continue;
+                    if (v.getRootView() != root) continue;
+                    Float a = ORIGINAL.remove(v);
+                    v.setAlpha(a == null ? 1f : a);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        synchronized (ALPHA_KILLED) {
+            for (View v : new java.util.ArrayList<View>(ALPHA_KILLED.keySet())) {
+                try {
+                    if (v == null || v == except1 || v == except2) continue;
+                    if (v.getRootView() != root) continue;
+                    ALPHA_KILLED.remove(v);
+                    if (v.getAlpha() <= 0.01f) v.setAlpha(1f);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
     /** 归零并把原值记下来（重复调用不会覆盖第一次记下的原值）。 */
     public static void mask(View v) {
         if (v == null) return;

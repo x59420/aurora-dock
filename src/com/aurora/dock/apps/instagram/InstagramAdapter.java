@@ -61,6 +61,8 @@ public final class InstagramAdapter extends HostAdapter {
     @Override public String[] videoTabNames() { return InstagramPages.videoTabNames(); }
     @Override public int feedCollapseTab() { return InstagramPages.feedCollapseTab(); }
     @Override public String[] feedCollapseNames() { return InstagramPages.feedCollapseNames(); }
+    /** 视频区保留原生：不抬控件、不去底色、不延伸（用户 2026-12-17 定）。 */
+    @Override public boolean videoPageKeepNative() { return true; }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return InstagramSweep.bandHardClear(); }
@@ -75,8 +77,11 @@ public final class InstagramAdapter extends HostAdapter {
     // ---- 页面规则：走通用页面规则 ----
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
-        // Reels / feed 内容铺到屏底（Dock 背后），不留黑带；只延伸 pager/main 容器链。
+        // Reels 保留原生（用户 2026-12-17 定）：通用延伸也停；
+        // 其它页 feed 内容铺到屏底照常。
+        if (!InstagramExtend.onReelsPage(bar)) {
+            com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        }
         InstagramExtend.apply(act, bar, origBarH);
     }
 
@@ -87,6 +92,15 @@ public final class InstagramAdapter extends HostAdapter {
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    /** 已切 TextureView（InstagramTexture）：painter 实时画树带视频纹理，
+     *  不再让 200ms 一泵的抓帧位图压过 painter（采样延迟根因）。 */
+    @Override
+    public boolean textureLiveBackdrop() { return true; }
+
+    /** 采样延迟统一修（用户 2026-12-17）：抓帧位图自驱 40ms 一泵，
+     *  不等 200ms 轮询 tick（5fps + 一帧异步旧帧就是慢半拍）。 */
+    @Override public boolean fastBackdropPump() { return true; }
 
     /** 评论 / 分享 / 更多面板开着就收 Dock（判据在 InstagramSheet）。 */
     @Override

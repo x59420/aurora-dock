@@ -17,7 +17,7 @@ public final class KuaishouSweep {
     /** 逐帧薄层守卫：宿主重建的实例第一帧就被压住。 */
     public static boolean stripGuard() { return true; }
     /** 允许「只装着底栏的包装容器」也摘背景。 */
-    public static boolean bandColorFix() { return false; }
+    public static boolean bandColorFix() { return true; }
     /** 原生底栏从布局里拿掉（高度归零，内容铺到屏底）。 */
     public static boolean zeroBarHeight() { return false; }
     /** 只摘底栏自己的背景，底栏以外一个层都不碰。 */

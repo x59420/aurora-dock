@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 
 import com.aurora.dock.Glass;
 
@@ -64,6 +66,19 @@ import java.util.WeakHashMap;
  * 高度 <=2.2 倍底栏（或装着底栏的包装层）的层只摘背景/前景 drawable，
  * 不动 alpha、不动子 View，Compose/WebView/视频/列表/RN 受保护类跳过。
  * 诊断行带清底带命中明细，下一版日志能定点是哪一层。
+ *
+ * 0.2.32 真机：底色还是没有去除（日志 01:43 上传、用户 01:52 才报，
+ * 日志里没有电信段）。这次拿官方包 activity_main 对结构（13.3.0 与
+ * 14.0.0 同一布局）：根 RelativeLayout 背景透明，内容 ViewPager2
+ * layout_above 底栏（底边锚在底栏上沿），底栏白色 LinearLayout
+ * alignParentBottom，另有一条整宽 ImageView 灰色投影线 layout_above
+ * 底栏。漏检根子：expand 给 pager 写显式高度时，RelativeLayout 的
+ * ABOVE 规则把底边钉死在底栏上沿，高度变大只让顶边上移，内容从没
+ * 铺到 Dock 后面，玻璃后透出的是透明根后面的窗口白底——清底带摘
+ * 背景摘不到这一层（它根本没有背景）。对策：扩高前摘掉 ABOVE 规则
+ * （原值记账、还原时写回、布局监听里防宿主写回），顶边不动、底边
+ * 延伸到屏底；那条投影线 ImageView（无 src、整宽、薄、贴底栏上沿）
+ * 一并只摘背景。诊断行带 ABOVE 摘除明细。
  */
 public final class TelecomChrome {
 
@@ -80,6 +95,7 @@ public final class TelecomChrome {
         int ext;             // 本次延伸量
         int desiredH;        // 我们写进去的 lp.height
         boolean weight;      // 竖排 LinearLayout 的 weight 子项：不写显式高度
+        int aboveRule;       // 原 RelativeLayout ABOVE 规则目标 id（0=没有/没摘）
     }
 
     private static final class Cand {
@@ -276,6 +292,8 @@ public final class TelecomChrome {
                         .append(' ').append(c.w).append('x').append(c.h)
                         .append('@').append(c.top)
                         .append("+ext").append(ext);
+                Saved svd = st.saved.get(c.v);
+                if (svd != null && svd.aboveRule != 0) detail.append("+ABOVE摘");
             }
         }
         if (chain.isEmpty()) restoreSpacers(st);
@@ -283,7 +301,7 @@ public final class TelecomChrome {
         // 自有清底带：包装容器孩子多/带导航 inset 时平台 stripGuard 够不着，
         // 这里只摘整宽贴带层的背景/前景，子 View 照常画（见类注释 ②）。
         StringBuilder bandDetail = new StringBuilder();
-        int bandCleared = clearBandLayers(root, bar, barTop, barH, rootW, rootH, bandDetail);
+        int bandCleared = clearBandLayers(root, bar, barTop, barH, rootW, rootH, d, bandDetail);
 
         String sig = expanded + "|" + detail + "|" + skip[0] + "," + skip[1] + "," + skip[2]
                 + "," + skip[3] + "," + skip[4] + "|" + restored
@@ -307,7 +325,7 @@ public final class TelecomChrome {
      * 返回本趟新摘的层数，明细写进 detail 供日志定点。
      */
     private static int clearBandLayers(ViewGroup root, ViewGroup bar, int barTop, int barH,
-                                       int rootW, int rootH, StringBuilder detail) {
+                                       int rootW, int rootH, float d, StringBuilder detail) {
         int cleared = 0;
         try {
             int minW = (int) (rootW * 0.85f);
@@ -329,17 +347,26 @@ public final class TelecomChrome {
                 if (v.getBackground() == null && v.getForeground() == null) continue;
                 if (com.aurora.dock.SelfMask.backgroundCleared(v)) continue;
                 String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
-                if (cn.startsWith("com.aurora") || badClass(v)
-                        || cn.contains("recyclerview") || cn.contains("scrollview")
-                        || cn.contains("viewpager") || cn.contains("imageview")
-                        || cn.contains("edittext") || cn.contains("video")
-                        || cn.contains("player")) {
-                    continue;
-                }
                 int[] loc = new int[2];
                 v.getLocationInWindow(loc);
                 int top = loc[1];
                 int bottom = top + h;
+                // 官方包那条灰色投影线：整宽 ImageView、无 src、只有背景、
+                // 薄薄一条贴在底栏上沿（layout_above 底栏）。它正落在玻璃
+                // 区域里横穿 Dock，只摘背景不动别的；有真图（src 非空）
+                // 的 ImageView 不走这个口子。
+                boolean divider = v instanceof ImageView
+                        && ((ImageView) v).getDrawable() == null
+                        && h <= (int) (16f * d)
+                        && bottom >= barTop - (int) (4f * d)
+                        && bottom <= barTop + barH / 2;
+                if (!divider && (cn.startsWith("com.aurora") || badClass(v)
+                        || cn.contains("recyclerview") || cn.contains("scrollview")
+                        || cn.contains("viewpager") || cn.contains("imageview")
+                        || cn.contains("edittext") || cn.contains("video")
+                        || cn.contains("player"))) {
+                    continue;
+                }
                 boolean thinBand = h <= limitH
                         && top >= barTop - (int) (barH * 0.6f)
                         && bottom >= barTop + barH / 2;
@@ -347,7 +374,7 @@ public final class TelecomChrome {
                         && h <= rootH * 0.35f
                         && top >= barTop - (int) (barH * 1.5f)
                         && bottom >= barTop;
-                if (!thinBand && !barWrapper) continue;
+                if (!thinBand && !barWrapper && !divider) continue;
                 com.aurora.dock.SelfMask.clearBackground(v);
                 if (com.aurora.dock.SelfMask.backgroundCleared(v)) {
                     cleared++;
@@ -410,6 +437,20 @@ public final class TelecomChrome {
             }
             sv.ext = ext;
             sv.desiredH = desiredH;
+            // 官方包结构：内容 ViewPager2 layout_above 底栏。ABOVE 在时
+            // RelativeLayout 把底边钉在底栏上沿，显式高度只顶移顶边，
+            // 内容永远铺不到 Dock 后（0.2.32 底色根子）。摘掉规则再扩高：
+            // 顶边不动、底边延伸到屏底。原目标 id 记账，还原时写回；
+            // 宿主改写成新目标也采纳新值再摘，不拿旧账顶回去。
+            if (!sv.weight && lp instanceof RelativeLayout.LayoutParams) {
+                RelativeLayout.LayoutParams rlp = (RelativeLayout.LayoutParams) lp;
+                int above = rlp.getRules()[RelativeLayout.ABOVE];
+                if (above != 0) {
+                    sv.aboveRule = above;
+                    rlp.addRule(RelativeLayout.ABOVE, 0);
+                    page.setLayoutParams(rlp);
+                }
+            }
             if (sv.weight) {
                 // weight 子项写显式高度会被权重分配吃掉（补多少扣多少）：
                 // 收起下方纯占位条，权重自己把内容根铺到父容器底。
@@ -440,10 +481,20 @@ public final class TelecomChrome {
         if (v == null || sv == null) return;
         try {
             ViewGroup.LayoutParams lp = v.getLayoutParams();
+            boolean lpChanged = false;
             if (!sv.weight && lp != null && lp.height == sv.desiredH && sv.desiredH != 0) {
                 lp.height = sv.lpHeight;
-                v.setLayoutParams(lp);
+                lpChanged = true;
             }
+            // ABOVE 规则写回（宿主已改写成别的目标就不覆盖）。
+            if (sv.aboveRule != 0 && lp instanceof RelativeLayout.LayoutParams) {
+                RelativeLayout.LayoutParams rlp = (RelativeLayout.LayoutParams) lp;
+                if (rlp.getRules()[RelativeLayout.ABOVE] == 0) {
+                    rlp.addRule(RelativeLayout.ABOVE, sv.aboveRule);
+                    lpChanged = true;
+                }
+            }
+            if (lpChanged && lp != null) v.setLayoutParams(lp);
             if (v.getPaddingBottom() == sv.paddingBottom + sv.ext && sv.ext != 0) {
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                         v.getPaddingRight(), sv.paddingBottom);
@@ -520,11 +571,24 @@ public final class TelecomChrome {
                             continue;
                         }
                         ViewGroup.LayoutParams lp = page.getLayoutParams();
+                        boolean lpChanged = false;
                         if (!sv.weight && lp != null && sv.desiredH > 0 && lp.height != sv.desiredH
                                 && lp.height == sv.lpHeight) {
                             lp.height = sv.desiredH;
-                            page.setLayoutParams(lp);
+                            lpChanged = true;
                         }
+                        // 宿主切 tab 把 ABOVE 规则写回来：同帧再摘，底边不回缩。
+                        if (sv.aboveRule != 0 && lp instanceof RelativeLayout.LayoutParams) {
+                            RelativeLayout.LayoutParams rlp =
+                                    (RelativeLayout.LayoutParams) lp;
+                            int above = rlp.getRules()[RelativeLayout.ABOVE];
+                            if (above != 0) {
+                                sv.aboveRule = above;
+                                rlp.addRule(RelativeLayout.ABOVE, 0);
+                                lpChanged = true;
+                            }
+                        }
+                        if (lpChanged && lp != null) page.setLayoutParams(lp);
                         int wantPad = sv.paddingBottom + sv.ext;
                         if (page.getPaddingBottom() == sv.paddingBottom
                                 && page.getPaddingBottom() != wantPad) {

@@ -11,10 +11,8 @@ internal interface SettingsModel {
     /** 启用着玻璃 Dock 的宿主包名。 */
     val hostsEnabled: MutableState<Set<String>>
     val showPlus: MutableState<Boolean>
-    val showLabels: MutableState<Boolean>
     val logEnabled: MutableState<Boolean>
     val themeMode: MutableState<Int>
-    val glassAlpha: MutableState<Int>
     val hideBackground: MutableState<Boolean>
     val bottomTransparent: MutableState<Boolean>
     val videoTint: MutableState<Boolean>
@@ -27,10 +25,8 @@ internal interface SettingsModel {
     fun setCatCollapsed(cat: String, collapsed: Boolean)
     fun setAllHosts(value: Boolean)
     fun setShowPlus(value: Boolean)
-    fun setShowLabels(value: Boolean)
     fun setLogEnabled(value: Boolean)
     fun setThemeMode(value: Int)
-    fun setGlassAlpha(value: Int)
     fun setHideBackground(value: Boolean)
     fun setBottomTransparent(value: Boolean)
     fun setVideoTint(value: Boolean)

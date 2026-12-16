@@ -49,7 +49,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 | 文件 | 用途 |
 |---|---|
-| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部三格 Dock（应用/日志/其它），大标题应用名，Dock 预览在应用页顶部，顶栏渐变模糊，卡片/按钮 Kyant 玻璃 |
+| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部三格 Dock（应用/主题/日志），大标题应用名，应用页 LSPosed 状态卡（实色），Dock 预览+主题弹胶囊在主题页，顶栏渐变模糊，卡片/按钮实色 |
 | `DockPrefs.java` | Aurora Dock 自己的配置；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。 |
 | `LogBridge.kt` | 设置页读日志的窄接口。 |
 | `LogBus.java` | 微信进程里的运行日志 -> 模块设置页。 |
@@ -69,14 +69,14 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | 文件 | 用途 |
 |---|---|
 | `ChromeKit.java` | 各家里共用的页面小工具（0.2.0）。 |
-| `HostAdapter.java` | 单个宿主的「差异表」（0.2.0）。 |
+| `HostAdapter.java` | 单个宿主的「差异表」（0.2.0）。含 videoPageKeepNative 能力位：七家视频区（IG Reels/YT Shorts/番茄短剧/淘宝逛逛/京东逛/拼多多视频/支付宝视频）保留原生——不抬控件、不去底色、不延伸，抖音快手不声明不受影响（用户 2026-12-17 定）。 |
 | `HostChrome.java` | 页面规则的调度（0.2.1）。 |
 | `HostPolicy.java` | 单家宿主的策略基类（0.1.113）。 |
 | `HostRegistry.java` | 宿主登记表（0.2.0）：包名 → Adapter。 |
 | `GenericChrome.java` | 通用窗口链拉伸页面规则（仅仍在用的宿主走，见各家 applyChrome） |
 | `Hosts.java` | 宿主清单的门面（0.2.0）。 |
 | `HostPolicies.java` | 宿主策略的门面。 |
-| `LiquidTabPort.java` | LiquidTab 移植层（0.1.69）。 |
+| `LiquidTabPort.java` | LiquidTab 移植层（0.1.69）。视频区保留原生时只摘底栏自己，外壳底色/占位回收/底栏带扫停。 |
 | `NativeGlyphs.java` | 共享图标字形库：多家共用的通用字形 + 各家 Glyphs 共用的笔刷。 |
 | `IconKind.java` | 自绘图标的形状编号（0.2.5 从 HostIcons 抽出）。 |
 | `HostIcons.java` | 图标栅格化与缓存：按各家 Glyphs 路径高清栅格两态位图 |
@@ -85,7 +85,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `IconPick.java` | 一格图标从哪来：优先用宿主自己那份图形，其次内建原生矢量，最后才是手绘兜底。 |
 | `ShapeKit.java` | 从一个图标的位图里推出「另一个状态」的那一套。 |
 | `DockIcons.java` | 通用图标形状判定（标签→形状编号，含中间＋识别） |
-| `SelfMask.java` | 本模块自己施加的 alpha 遮罩登记表。 |
+| `SelfMask.java` | 本模块自己施加的 alpha 遮罩登记表。含整树还原（视频区保留原生进格时非底栏层背景/alpha 还回宿主）。 |
 | `VideoSampler.java` | 视频帧采样器接口（各视频宿主在自己 Adapter 声明实例）。 |
 | `SurfaceVideoSampler.java` | 视频面抓帧：SurfaceControl→PixelCopy→TextureView，真帧进 backdrop 模糊。 |
 | `Glass.java` | Aurora Dock 的公共常量与日志。 |
@@ -131,7 +131,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `FanqieAdapter.java` | 番茄小说（com.dragon.read）的适配入口。 |
 | `FanqieAssets.java` | 番茄小说 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `FanqieChrome.java` | 番茄小说的页面规则（0.2.7 重写）。 |
+| `FanqieChrome.java` | 番茄小说的页面规则（0.2.7 重写）。短剧保留原生：不扩 pager/页根、不抬控件，已扩已抬还原；非短剧页铺底+悬浮抬高照常。 |
 | `FanqieGlyphs.java` | 番茄字形：五格 Remix A 套 + 通用兜底 book/shelf/drama。 |
 | `FanqiePages.java` | 番茄小说 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `FanqieSweep.java` | 番茄小说 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -143,7 +143,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `InstagramAdapter.java` | Instagram（com.instagram.android）的适配入口。 |
 | `InstagramAssets.java` | Instagram 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `InstagramExtend.java` | Instagram 内容铺到屏底：把 pager / 主容器那条链延伸到窗口底边， |
+| `InstagramExtend.java` | Instagram 内容铺到屏底：把 pager / 主容器那条链延伸到窗口底边（Reels 格保留原生：延伸链按记账原值还原、控件一律不抬）。 |
 | `InstagramGlyphs.java` | Instagram 专属图标字形：官方包 459.0.0.47.68 底栏 tab_*_drawable selector 指向的 |
 | `InstagramPages.java` | Instagram 的「页面判据」：什么时候该收、点击怎么派发。 |
 | `InstagramSheet.java` | Instagram 评论/分享/更多底部面板判据：bottom_sheet 容器名+几何闸，开着收 Dock。 |
@@ -190,7 +190,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `PddAdapter.java` | 拼多多（com.xunmeng.pinduoduo）的适配入口。 |
 | `PddAssets.java` | 拼多多 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `PddChrome.java` | 拼多多 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。 |
+| `PddChrome.java` | 拼多多 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。多多视频保留原生：控件不整组抬（整套已删）、分隔线不压。 |
 | `PddDock.java` | 拼多多（0.1.119）—— 这家全部逻辑都在这个文件里。 |
 | `PddGlyphs.java` | pdd 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
 | `PddPages.java` | 拼多多 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
@@ -307,7 +307,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `YoutubeAdapter.java` | YouTube（com.google.android.youtube）的适配入口。 |
 | `YoutubeAssets.java` | YouTube 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `YoutubeChrome.java` | YouTube 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。 |
-| `YoutubeExtend.java` | YouTube Shorts 视频铺到屏底（Dock 背后），控件锚点保持原生位置。 |
+| `YoutubeExtend.java` | YouTube Shorts 保留原生：不延伸/不抬控件/不摘底色带（旧整套已删），只扫视频面换 TextureView 供采样。 |
 | `YoutubeGlyphs.java` | youtube 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
 | `YoutubePages.java` | YouTube 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `YoutubeSweep.java` | YouTube 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -322,7 +322,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `SimuGlyphs.java` | 丝目专属图标字形：自官方包 5.18.0 tab_* PNG alpha 轮廓追踪。 |
 | `SimuPages.java` | 丝目 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `SimuSweep.java` | 丝目 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `SimuChrome.java` | 丝目内容下边距抬到 Dock 上方 4dp（卡片底不沉 Dock 后）+ 导航栏色/分隔线逐轮压透明。 |
+| `SimuChrome.java` | 丝目首页整屏卡片保留抬高（container 下边距=Dock 上方 4dp，rootView 刷页面同色不留底色块）；其它页内容铺到 Dock 后（下边距归零）+ 滚动容器/页面根 paddingBottom 补偿末项停 Dock 上方 4dp + 导航栏色/分隔线逐轮压透明。 |
 
 ### 支付宝 `apps/alipay/`
 

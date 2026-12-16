@@ -14,7 +14,7 @@ public final class TiebaAssets {
     public static final String PKG = "com.baidu.tieba";
     public static final String LABEL = "百度贴吧";
 
-    public static String category() { return HostAdapter.CAT_TOOL; }
+    public static String category() { return HostAdapter.CAT_SOCIAL; }
     public static String sortKey() { return "BDTB"; }
     public static String desc() { return "底部五格"; }
     public static String shortName() { return "TIEBA"; }

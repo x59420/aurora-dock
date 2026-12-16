@@ -32,14 +32,35 @@ import java.util.WeakHashMap;
  * 区域跟随，不动原生布局；上下叠放的成组同量、间距不变。布局监听同帧
  * 扫描（切 tab 新按钮出现即抬，不先沉后跳）；不再命中的已抬按钮还原，
  * 隐藏但还在树上的保留（切回来同帧已在位）。
+ *
+ * 2026-12-17 用户反馈三件（日志 01:43 上传无陌陌段，代码审计）：
+ * ① 更多界面没有东西要抬高，现在错误地抬到别的东西——更多页整页不抬，
+ * 已抬的当场还原；当前格按原生底栏 isSelected 中心/选中文字认（与平台
+ * 同一读法），读不到保持上次读数不翻转。
+ * ② 小宇宙控件高度要和消息/直播一样——小宇宙 pill 原生底边可能停在
+ * 目标线之上（没被 Dock 盖住就进不了候选），与消息/直播抬到目标线的
+ * 底边差一截；小宇宙页候选窗向上放宽，最下那颗底边精确对齐目标线
+ * （高了就下移对齐，只对齐最下那颗，不成组拖带）。
+ * ③ 直播控件没固定住——宿主滚动/动画改 translationY 时旧判据把已抬
+ * 控件判为位移近失、随即还原记账，下一趟又抬回来，来回跳。已抬控件
+ * 不再因宿主改位移被否决，绘制前把 translationY 精确钉回抬升位
+ * （双向都钉，固定高度出现即在位）；瞬时漏认 700ms 内不还原。
  */
 public final class MomoChrome {
 
     private MomoChrome() {}
 
+    /** tab 顺序与 MomoAssets.tabLabels 一致：首页/直播/消息/小宇宙/更多。 */
+    private static final int TAB_UNIVERSE = 3, TAB_MORE = 4;
+    private static final String[] TAB_LABELS = {"首页", "直播", "消息", "小宇宙", "更多"};
+
     private static final class State {
-        /** 已上抬的按钮 → 上抬量 px（还原时核对宿主没改过 translationY）。 */
+        /** 已上抬的按钮 → 上抬量 px（小宇宙对齐下移时为负；还原时只摘我们的偏移）。 */
         final WeakHashMap<View, Float> lifted = new WeakHashMap<View, Float>();
+        /** 已抬按钮瞬时漏认的起始时刻，700ms 内不还原防来回跳。 */
+        final WeakHashMap<View, Long> missSince = new WeakHashMap<View, Long>();
+        /** 当前选中格锁存，读不到保持旧值不翻转；-1 = 还没读到过。 */
+        int selectedTab = -1;
         boolean layoutHooked;
         boolean preDrawHooked;
         boolean scanning;
@@ -73,14 +94,18 @@ public final class MomoChrome {
                 decor.getViewTreeObserver().addOnPreDrawListener(
                         new android.view.ViewTreeObserver.OnPreDrawListener() {
                             @Override public boolean onPreDraw() {
-                                // 点击/重绑时宿主改 translationY 把按钮往上带：
-                                // 绘制前只压回钉定位（不拦宿主下沉隐藏）。
+                                // 固定住：宿主滚动/点击/重绑改 translationY
+                                // （往上带或往下沉）都在绘制前精确钉回抬升位，
+                                // 双向都钉，不等下一趟扫描才回来。隐藏/脱树的
+                                // 不碰，切回来扫描同帧再钉。
                                 for (java.util.Map.Entry<View, Float> e
                                         : new ArrayList<java.util.Map.Entry<View, Float>>(
                                                 st.lifted.entrySet())) {
                                     View v = e.getKey();
                                     if (v != null && e.getValue() != null
-                                            && v.getTranslationY() < -e.getValue() - 2f) {
+                                            && v.isAttachedToWindow() && v.isShown()
+                                            && Math.abs(v.getTranslationY()
+                                                    + e.getValue()) > 2f) {
                                         v.setTranslationY(-e.getValue());
                                     }
                                 }
@@ -134,6 +159,34 @@ public final class MomoChrome {
             int targetBottom = dockTop - (int) (4f * d);
             int maxLift = (int) (168f * d);
 
+            // 当前格：读到才更新锁存，读不到保持旧值不翻转。
+            int tab = readSelectedTab(bar);
+            if (tab >= 0) st.selectedTab = tab;
+            tab = st.selectedTab;
+            if (tab == TAB_MORE) {
+                // 更多界面没有东西要抬高：整页不扫，已抬且还露着的当场
+                // 还原（隐藏在邻页的保留记账，切回去同帧已在位）。
+                int restored = 0;
+                for (View v : new ArrayList<View>(st.lifted.keySet())) {
+                    if (v == null || !v.isAttachedToWindow() || !v.isShown()) continue;
+                    Float lift = st.lifted.remove(v);
+                    st.missSince.remove(v);
+                    if (lift != null && v.getTranslationY() != 0f) {
+                        v.setTranslationY(v.getTranslationY() + lift.floatValue());
+                        restored++;
+                    }
+                }
+                long sig = 0x4d4f5245L + restored;
+                if (sig != st.diagSig) {
+                    st.diagSig = sig;
+                    Glass.log("Dock:陌陌更多页不抬高 还原=" + restored);
+                }
+                return;
+            }
+            // 小宇宙页底边对齐：候选窗向上放宽到目标线以上 80dp，
+            // pill 原生底边停在目标线之上也进候选，下移对齐消息/直播高度。
+            boolean alignUniverse = tab == TAB_UNIVERSE;
+
             ArrayList<View> cand = new ArrayList<View>();
             ArrayList<int[]> geo = new ArrayList<int[]>(); // 未抬 left, top, right, bottom
             int[] near = new int[6];
@@ -154,7 +207,8 @@ public final class MomoChrome {
                     v.getLocationInWindow(loc);
                     // 横向整棵屏外（pager 邻页）剪掉，不耗预算。
                     if (loc[0] + v.getWidth() <= 0 || loc[0] >= rootW) continue;
-                    int reason = checkFab(v, root, rootW, rootH, targetBottom, d, st, loc);
+                    int reason = checkFab(v, root, rootW, rootH, targetBottom, d, st, loc,
+                            alignUniverse);
                     if (reason == -1) {
                         int rawBottom = loc[1] + v.getHeight()
                                 - Math.round(v.getTranslationY());
@@ -188,16 +242,24 @@ public final class MomoChrome {
             });
             int[] amount = new int[n];
             boolean[] assigned = new boolean[n];
+            boolean pullDownUsed = false;
             for (int oi = 0; oi < n; oi++) {
                 int i = order[oi];
                 if (assigned[i]) continue;
-                int amt = Math.max(0, geo.get(i)[3] - targetBottom);
+                int amt = geo.get(i)[3] - targetBottom;
                 if (amt > maxLift) amt = maxLift;
+                if (amt < 0) {
+                    // 下移对齐只给最下那颗（小宇宙 pill 本体），且只对齐
+                    // 一颗；其余候选底边在目标线之上不欠抬高，量归零。
+                    if (!alignUniverse || pullDownUsed) amt = 0;
+                    else pullDownUsed = true;
+                }
                 ArrayList<Integer> group = new ArrayList<Integer>();
                 group.add(i);
                 assigned[i] = true;
                 amount[i] = amt;
-                boolean grew = true;
+                // 下移对齐不成组拖带上面的元素，只动 pill 本体。
+                boolean grew = amt > 0;
                 while (grew) {
                     grew = false;
                     for (int j = 0; j < n; j++) {
@@ -223,12 +285,14 @@ public final class MomoChrome {
 
             int hits = 0;
             int totalAmt = 0;
+            int seedBottom = n > 0 ? geo.get(order[0])[3] : 0;
             java.util.HashSet<View> matched = new java.util.HashSet<View>(cand);
             for (int i = 0; i < n; i++) {
                 View v = cand.get(i);
                 // 单次实测、绝对设定：跑多少趟结果一样，不棘轮。
                 if (v.getTranslationY() != -amount[i]) v.setTranslationY(-amount[i]);
-                if (amount[i] > 0) {
+                st.missSince.remove(v);
+                if (amount[i] != 0) {
                     unclipAncestors(v, root, geo.get(i)[1] - amount[i],
                             geo.get(i)[3] - amount[i]);
                     st.lifted.put(v, (float) amount[i]);
@@ -240,23 +304,36 @@ public final class MomoChrome {
             }
             // 不再命中的已抬按钮还原（切页/按钮消失后不留偏移）；
             // 隐藏但还在树上的保留，宿主改过 translationY 的只摘我们的
-            // 抬升基准、保留宿主自己的偏移。
+            // 抬升基准、保留宿主自己的偏移。瞬时漏认（滚动/动画中判据
+            // 抖一拍）700ms 内不还原，免得直播控件沉下去又抬回来跳。
+            long nowMs = android.os.SystemClock.uptimeMillis();
             for (View v : new ArrayList<View>(st.lifted.keySet())) {
                 if (v == null || matched.contains(v)) continue;
                 if (v.isAttachedToWindow() && !v.isShown()) continue;
+                if (v.isAttachedToWindow()) {
+                    Long since = st.missSince.get(v);
+                    if (since == null) {
+                        st.missSince.put(v, nowMs);
+                        continue;
+                    }
+                    if (nowMs - since < 700L) continue;
+                }
+                st.missSince.remove(v);
                 Float lift = st.lifted.remove(v);
                 if (lift != null && v.getTranslationY() != 0f) {
                     v.setTranslationY(v.getTranslationY() + lift.floatValue());
                 }
             }
             long sig = ((long) hits << 40) + ((long) totalAmt << 20)
+                    + ((long) (tab + 1) << 56) + seedBottom
                     + near[0] * 100000L + near[1] * 10000L + near[2] * 1000L
                     + near[3] * 100L + near[4] * 10L + near[5];
             if (sig != st.diagSig) {
                 st.diagSig = sig;
                 Glass.log("Dock:陌陌悬浮按钮上抬=" + hits
-                        + " 量=" + totalAmt + "px dockTop=" + dockTop
-                        + " 目标底边=" + targetBottom + " 扫描=" + visited
+                        + " 页=" + tab + " 量=" + totalAmt + "px dockTop=" + dockTop
+                        + " 目标底边=" + targetBottom + " 最下底边=" + seedBottom
+                        + " 扫描=" + visited
                         + " 近失[尺寸=" + near[R_SIZE] + " 贴右=" + near[R_RIGHT]
                         + " 底边=" + near[R_BOTTOM] + " 内容=" + near[R_CONTENT]
                         + " 滚动=" + near[R_SCROLL] + " 位移=" + near[R_TY] + "]");
@@ -273,7 +350,8 @@ public final class MomoChrome {
      * -2 与右下无关不计数。
      */
     private static int checkFab(View v, ViewGroup root, int rootW, int rootH,
-                                int targetBottom, float d, State st, int[] loc) {
+                                int targetBottom, float d, State st, int[] loc,
+                                boolean alignUniverse) {
         int w = v.getWidth();
         int h = v.getHeight();
         int right = loc[0] + w;
@@ -286,19 +364,24 @@ public final class MomoChrome {
         if (right < rootW - 48f * d || loc[0] < rootW * 0.3f) {
             return region ? R_RIGHT : -2;
         }
-        // 底边压过目标线才需要抬；顶边在屏幕下部，底边不超出屏底太多
-        // （半藏/屏外元素不认）。
-        if (rawBottom <= targetBottom + 2f * d
+        // 底边压过目标线才需要抬；小宇宙页对齐高度，底边停在目标线
+        // 以上 80dp 内也认（下移对齐到目标线，同消息/直播高度）。
+        // 顶边在屏幕下部，底边不超出屏底太多（半藏/屏外元素不认）。
+        int bottomFloor = alignUniverse
+                ? targetBottom - (int) (80f * d)
+                : targetBottom + (int) (2f * d);
+        if (rawBottom <= bottomFloor
                 || rawBottom > rootH + 24f * d
                 || rawBottom - h < rootH * 0.5f) {
             return region ? R_BOTTOM : -2;
         }
         // 宿主自己在用 translationY（入场/拖动动画）别打架，我们抬的值除外；
-        // 小偏移（≤16dp）不否决，几何按实际 ty 还原。
+        // 小偏移（≤16dp）不否决，几何按实际 ty 还原。已抬的控件宿主改了
+        // 位移也不否决——否决会触发还原记账、下一趟再抬回来，控件就
+        // 固定不住（直播页）；绘制前守卫会把位移钉回抬升位。
         float ty = v.getTranslationY();
         Float prev = st.lifted.get(v);
-        if (ty != 0f && Math.abs(ty) > 16f * d
-                && (prev == null || ty != -prev.floatValue())) {
+        if (prev == null && ty != 0f && Math.abs(ty) > 16f * d) {
             return R_TY;
         }
         if (!hasControlContent(v)) return R_CONTENT;
@@ -320,6 +403,81 @@ public final class MomoChrome {
             p = ((View) p).getParent();
         }
         return -1;
+    }
+
+    /**
+     * 当前选中格下标（0 首页/1 直播/2 消息/3 小宇宙/4 更多），读不到 -1。
+     * 先认选中格文字（与 tabLabels 对上最稳），文字读不到再按 isSelected
+     * 中心位置 ÷ 格数（与平台 selectedIndexOf/Instagram 同一读法；整条栏
+     * 与宽过两格的容器不算证据，多个命中取中位中心）。
+     */
+    private static int readSelectedTab(ViewGroup bar) {
+        try {
+            if (bar == null || bar.getWidth() <= 0) return -1;
+            ArrayList<View> hits = new ArrayList<View>();
+            collectSelected(bar, bar, hits, 0);
+            if (hits.isEmpty()) return -1;
+            for (int i = 0; i < hits.size(); i++) {
+                String t = textOf(hits.get(i), 0);
+                if (t == null) continue;
+                for (int k = 0; k < TAB_LABELS.length; k++) {
+                    if (TAB_LABELS[k].equals(t.trim())) return k;
+                }
+            }
+            ArrayList<Integer> centers = new ArrayList<Integer>();
+            int[] loc = new int[2];
+            for (int i = 0; i < hits.size(); i++) {
+                View v = hits.get(i);
+                v.getLocationInWindow(loc);
+                centers.add(loc[0] + v.getWidth() / 2);
+            }
+            java.util.Collections.sort(centers);
+            int center = centers.get(centers.size() / 2);
+            bar.getLocationInWindow(loc);
+            int idx = (center - loc[0]) * TAB_LABELS.length / bar.getWidth();
+            if (idx < 0) idx = 0;
+            if (idx > TAB_LABELS.length - 1) idx = TAB_LABELS.length - 1;
+            return idx;
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
+    private static void collectSelected(View bar, View v,
+                                        ArrayList<View> out, int depth) {
+        if (v == null || depth > 5) return;
+        if (v != bar && v.isSelected() && v.getWidth() > 0
+                && v.getWidth() <= bar.getWidth() * 2 / TAB_LABELS.length) {
+            out.add(v);
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                collectSelected(bar, g.getChildAt(i), out, depth + 1);
+            }
+        }
+    }
+
+    /** 这一格里的文字（优先 TextView，其次 contentDescription）。 */
+    private static String textOf(View v, int depth) {
+        if (v == null || depth > 4) return null;
+        try {
+            if (v instanceof android.widget.TextView) {
+                CharSequence cs = ((android.widget.TextView) v).getText();
+                if (cs != null && cs.length() > 0) return cs.toString();
+            }
+            CharSequence cd = v.getContentDescription();
+            if (cd != null && cd.length() > 0) return cd.toString();
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    String t = textOf(g.getChildAt(i), depth + 1);
+                    if (t != null && t.length() > 0) return t;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     /** 容器自身不可点也认：子树里有可点/文字/图片就是控件内容。 */

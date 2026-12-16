@@ -87,6 +87,12 @@ public final class KuaishouAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return KuaishouSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return KuaishouSweep.legacyLayout(); }
     @Override public boolean plusNoLabel() { return true; }
+    /** 中间＋放大（用户 01:46 仍报太小）：此前没声明尺寸、恒 24dp，
+     *  橙块实际只有约 22dp 还被渲染层裁成圆。34dp 方位图里橙块约 31dp。 */
+    @Override public float plusIconSizeDp() { return 34f; }
+    /** 橙块是圆角方块不是圆：借 plusWide 的「不裁圆」档整块显示，
+     *  否则 CircleShape 把四角裁掉、看着又小一圈。 */
+    @Override public boolean plusWideGlyph() { return true; }
     /** 中间橙块＋原色两态保留，其余四格 Remix 图标照常着色。 */
     @Override public boolean keepsCenterIcon() { return true; }
 
@@ -97,6 +103,12 @@ public final class KuaishouAdapter extends HostAdapter {
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    /** 采样延迟统一修（用户 2026-12-17）：已切 TextureView，玻璃走 painter
+     *  实时带视频纹理（40fps），抓帧位图只垫底；没切成时自动退回位图路。
+     *  位图兜底也自驱 40ms 一泵，不等 200ms 轮询 tick（5fps 慢半拍）。 */
+    @Override public boolean textureLiveBackdrop() { return true; }
+    @Override public boolean fastBackdropPump() { return true; }
 
     /** 视频输出钉 TextureView（默认已是，防服务端配置翻成 SurfaceView）。 */
     @Override

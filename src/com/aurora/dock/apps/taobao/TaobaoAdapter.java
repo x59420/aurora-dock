@@ -58,6 +58,8 @@ public final class TaobaoAdapter extends HostAdapter {
     @Override public String[] videoTabNames() { return TaobaoPages.videoTabNames(); }
     @Override public int feedCollapseTab() { return TaobaoPages.feedCollapseTab(); }
     @Override public String[] feedCollapseNames() { return TaobaoPages.feedCollapseNames(); }
+    /** 视频区保留原生：不抬控件、不去底色、不延伸（用户 2026-12-17 定）。 */
+    @Override public boolean videoPageKeepNative() { return true; }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return TaobaoSweep.bandHardClear(); }
@@ -82,4 +84,8 @@ public final class TaobaoAdapter extends HostAdapter {
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    /** 采样延迟统一修（用户 2026-12-17）：抓帧位图自驱 40ms 一泵，
+     *  不等 200ms 轮询 tick（5fps + 一帧异步旧帧就是慢半拍）。 */
+    @Override public boolean fastBackdropPump() { return true; }
 }

@@ -73,7 +73,8 @@ final class LiquidTabPort {
      *
      * 全都是幂等的、都带节流，失败了就安静跳过 —— 这一层绝不能把宿主弄崩。
      */
-    static void maintain(Activity act, ViewGroup bar, int origBarH) {
+    static void maintain(Activity act, ViewGroup bar, int origBarH,
+                         boolean keepNativeVideo) {
         if (act == null || bar == null) return;
         String pkg;
         try {
@@ -82,8 +83,10 @@ final class LiquidTabPort {
             return;
         }
         if (!Hosts.liquidPorted(pkg)) return;
+        // 视频区保留原生（用户 2026-12-17 定七家）：外壳底色不摘、占位不
+        // 回收、底栏带不扫；自家页面规则照跑（各家自己停抬高并还原）。
         try {
-            suppressChrome(act, bar);
+            suppressChrome(act, bar, keepNativeVideo);
         } catch (Throwable ignored) {
         }
         // 0.1.71（用户第 5 条：拼多多「错过等一年」还是闪）：
@@ -94,7 +97,7 @@ final class LiquidTabPort {
         // 摘一次背景），页面结构只由 apps/pdd/PddChrome 管。
         // 0.2.3：收进能力位（layoutSensitive）—— 平台层不再点名拼多多。
         boolean pddHost = Hosts.layoutSensitive(pkg);
-        if (!pddHost) {
+        if (!pddHost && !keepNativeVideo) {
             try {
                 releaseReserve(act, bar, origBarH);
             } catch (Throwable ignored) {
@@ -109,7 +112,7 @@ final class LiquidTabPort {
             } catch (Throwable ignored) {
             }
         }
-        if (!pddHost) {
+        if (!pddHost && !keepNativeVideo) {
             try {
                 sweepBand(act, bar, origBarH);
             } catch (Throwable ignored) {
@@ -119,7 +122,8 @@ final class LiquidTabPort {
 
     // ---------------------------------------------------------------- ① 清原生 chrome
 
-    private static void suppressChrome(Activity act, ViewGroup bar) {
+    private static void suppressChrome(Activity act, ViewGroup bar,
+                                       boolean keepNativeVideo) {
         View contentV = act.findViewById(android.R.id.content);
         if (contentV instanceof ViewGroup) {
             ViewGroup content = (ViewGroup) contentV;
@@ -137,10 +141,13 @@ final class LiquidTabPort {
         // 底栏的下内边距归零：LiquidTab 是给「底栏自己就是一条纯色胶囊」那种布局做的。
         // 我们这五家（抖音 / 淘宝 / 拼多多 / 闲鱼 / YouTube）的图标位置是从原生底栏里抓的，
         // 动它内边距会让图标整体往上跳，所以这几家不碰 —— 底色照清，几何不动。
-        if (bar.getPaddingBottom() != 0 && !keepsNativeBarPadding(act.getPackageName())) {
+        if (!keepNativeVideo && bar.getPaddingBottom() != 0
+                && !keepsNativeBarPadding(act.getPackageName())) {
             bar.setPadding(bar.getPaddingLeft(), bar.getPaddingTop(), bar.getPaddingRight(), 0);
         }
 
+        // 视频区保留原生：外壳底色不摘（底栏自己上面已摘，Dock 替换需要）。
+        if (keepNativeVideo) return;
         // 外壳：底栏和内容之间那几层「只有底栏那么高」的壳，底色常常是它们画的。
         float d = act.getResources().getDisplayMetrics().density;
         int maxShellH = (int) (196f * d);

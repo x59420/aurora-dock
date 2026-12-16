@@ -92,6 +92,52 @@ public final class Backdrop {
 
     public boolean hasSampler() { return sampler != null; }
 
+    /** TextureView 实时路（宿主能力位 textureLiveBackdrop）：painter 画树
+     *  实时带视频纹理，位图只垫底；泵也不再等 200ms 轮询，自驱 40ms
+     *  一泵（日志判读：IG 已切 TextureView，但位图合成优先于 painter，
+     *  pump 又只在 tick 里调，玻璃背景只有 5fps，用户报采样延迟）。 */
+    private boolean textureLive;
+    /** 抓帧位图宿主的自驱快泵（能力位 fastBackdropPump）：同 40ms 节拍，
+     *  但每泵先过 policy 门（needsBackdropPump），采样页外不泵。 */
+    private boolean fastPumpEnabled;
+    private java.util.function.BooleanSupplier fastPumpGate;
+    private final Runnable fastPump = new Runnable() {
+        @Override public void run() {
+            if (!textureLive && !fastPumpEnabled) return;
+            if (liveActive && (fastPumpGate == null
+                    || fastPumpGate.getAsBoolean())) pump();
+            main.postDelayed(this, 40L);
+        }
+    };
+
+    public void setTextureLive(boolean value) {
+        if (textureLive == value) return;
+        textureLive = value;
+        main.removeCallbacks(fastPump);
+        if (value || fastPumpEnabled) main.post(fastPump);
+    }
+
+    public void setFastPump(boolean enabled,
+                            java.util.function.BooleanSupplier gate) {
+        fastPumpEnabled = enabled;
+        fastPumpGate = gate;
+        main.removeCallbacks(fastPump);
+        if (enabled || textureLive) main.post(fastPump);
+    }
+
+    public boolean textureLive() { return textureLive; }
+
+    /** 采样区里有没有活着的 TextureView 视频层（painter 能实时带出）。 */
+    public boolean hasTextureVideoLayer() {
+        for (Layer l : layers) {
+            View v = l.view;
+            if (v instanceof TextureView && v.isAttachedToWindow() && v.isShown()
+                    && v.getWidth() > 16 && v.getHeight() > 16
+                    && !l.dst.isEmpty()) return true;
+        }
+        return false;
+    }
+
     private boolean samplerFresh() {
         return samplerFrame != null && !samplerFrame.isRecycled()
                 && SystemClock.uptimeMillis() - samplerStamp <= LAYER_MAX_AGE_MS;
@@ -529,7 +575,7 @@ public final class Backdrop {
         boolean live = hasLiveVideoLayer() || sampler != null;
         if (!changed && !force && !live) return;
         long now = SystemClock.uptimeMillis();
-        if (now - lastUiAt < UI_GAP_MS) return;
+        if (now - lastUiAt < ((textureLive || fastPumpEnabled) ? 40L : UI_GAP_MS)) return;
         lastUiAt = now;
         lastPumpedDrawCount = drawn;
         force = false;

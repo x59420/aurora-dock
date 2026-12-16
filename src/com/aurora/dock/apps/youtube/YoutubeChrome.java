@@ -96,6 +96,7 @@ public final class YoutubeChrome {
         boolean held;
         long holdUntil;
         long scanAt;
+        long diagAt;
     }
 
     private static final WeakHashMap<Activity, SheetState> SHEETS = new WeakHashMap<Activity, SheetState>();
@@ -136,16 +137,21 @@ public final class YoutubeChrome {
                 if (now - st.scanAt < 200L) return st.held;
                 st.scanAt = now;
             }
+            // DFS 深扫：Litho 树很宽，BFS 6000 步经常还没走到主页头部就耗尽；
+            // 深优先先钻内容区，预算放到 20000。底栏子树跳过（里面没有订阅）。
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(decor);
-            int budget = 6000;
+            int budget = 20000;
+            int scanned = 0;
             boolean backTopLeft = false;
             boolean subscribe = false;
+            boolean pushedTitle = false;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null || v.getVisibility() != View.VISIBLE) continue;
-                if (v == shield) continue;
+                if (v == shield || v == bar) continue;
                 if (layerView != null && v == layerView) continue;
+                scanned++;
                 String idName = "";
                 try {
                     if (v.getId() != View.NO_ID) {
@@ -156,20 +162,27 @@ public final class YoutubeChrome {
                 // 他人主页：左上返回 + 上半屏「订阅」按钮。contentPageSwapped
                 // 几何指纹认不到时（页高不足 86%/基线含同类层）靠这条收 Dock；
                 // Shorts 只有订阅 pill 没有左上返回，不误收。
+                // 订阅证据不能只认 TextView：YouTube 是 Litho 自绘，按钮文字
+                // 不在 TextView 里（0.2.32 真机两张他人主页截图都没收，日志无
+                // 命中行），无障碍描述才是 Litho 组件对外暴露的文字，两个都认。
+                // 已订阅状态同理（按钮变「已订阅」仍是他人主页）。
                 try {
                     CharSequence cd = v.getContentDescription();
-                    Rect vr = (cd != null || v instanceof TextView) ? rectIn(v, decor) : null;
+                    CharSequence tx = v instanceof TextView ? ((TextView) v).getText() : null;
+                    Rect vr = (cd != null || tx != null) ? rectIn(v, decor) : null;
                     if (cd != null && vr.left < sw * 0.2f && vr.top < sh * 0.15f
                             && (cd.toString().contains("返回") || cd.toString().contains("Back")
                             || cd.toString().contains("Navigate up"))) backTopLeft = true;
-                    if (v instanceof TextView && vr.top < sh * 0.5f) {
-                        CharSequence t = ((TextView) v).getText();
-                        if (t != null && ("订阅".equals(t.toString().trim())
-                                || "Subscribe".equals(t.toString().trim()))) subscribe = true;
-                    }
-                    if (backTopLeft && subscribe) {
+                    if (vr != null && vr.top < sh * 0.5f && vr.bottom > 0
+                            && (isSubscribeLabel(cd) || isSubscribeLabel(tx))) subscribe = true;
+                    // 搜索页 / 通知页同样是推入页：左上返回 + 顶部搜索框或
+                    // 「通知」标题。首页顶栏也有搜索/通知图标，但没有左上返回，
+                    // 两条凑齐才收，不误收首页（0.2.32 真机点搜索/通知没收）。
+                    if (vr != null && vr.top < sh * 0.2f && vr.bottom > 0
+                            && (isPushedTitle(cd) || isPushedTitle(tx))) pushedTitle = true;
+                    if (backTopLeft && (subscribe || pushedTitle)) {
                         if (st != null) { st.held = true; st.holdUntil = now + 1500L; }
-                        Glass.log("Dock:YouTube 他人主页（返回+订阅），收 Dock");
+                        Glass.log("Dock:YouTube 推入页（返回+" + (subscribe ? "订阅" : "搜索/通知") + "），收 Dock");
                         return true;
                     }
                 } catch (Throwable ignored) {
@@ -191,13 +204,47 @@ public final class YoutubeChrome {
                 }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                    for (int i = g.getChildCount() - 1; i >= 0; i--) q.addFirst(g.getChildAt(i));
                 }
+            }
+            // 只凑到一半证据时留一行诊断（5 秒节流）：下一轮日志能直接看出
+            // 是返回没认到还是订阅没认到，不再靠猜。
+            if ((backTopLeft ^ (subscribe || pushedTitle)) && st != null && now - st.diagAt > 5000L) {
+                st.diagAt = now;
+                Glass.log("Dock:YouTube 推入页判据半命中 返回=" + backTopLeft
+                        + " 订阅=" + subscribe + " 搜索通知=" + pushedTitle + " 扫=" + scanned);
             }
         } catch (Throwable ignored) {
         }
         if (st != null) st.held = false;
         return false;
+    }
+
+    private static boolean isSubscribeLabel(CharSequence t) {
+        if (t == null) return false;
+        String s = t.toString().trim();
+        return "订阅".equals(s) || "已订阅".equals(s)
+                || "Subscribe".equals(s) || "Subscribed".equals(s)
+                || s.startsWith("订阅") && s.length() <= 8;
+    }
+
+    private static boolean isPushedTitle(CharSequence t) {
+        if (t == null) return false;
+        String s = t.toString().trim();
+        return "通知".equals(s) || "Notifications".equals(s)
+                || "搜索".equals(s) || "Search".equals(s)
+                || s.startsWith("搜索 YouTube") || s.startsWith("Search YouTube")
+                // 「你」页点进去的推入页（0.2.32 真机历史记录/媒体库没收）
+                || "历史记录".equals(s) || "History".equals(s)
+                || "媒体库".equals(s) || "Library".equals(s)
+                || "播放列表".equals(s) || "Playlists".equals(s)
+                || "稍后观看".equals(s) || "Watch later".equals(s)
+                || "下载内容".equals(s) || "Downloads".equals(s)
+                || "你的视频".equals(s) || "Your videos".equals(s)
+                // Shorts 点音频进的音频页（0.2.32 真机没收）
+                || "音频".equals(s) || "Audio".equals(s)
+                || "原创音频".equals(s) || "Original audio".equals(s)
+                || "使用此音频".equals(s) || "Use this sound".equals(s);
     }
 
     public static Boolean retainWhenNativeHidden(View decor, View bar) {

@@ -8,12 +8,15 @@ import android.graphics.Path;
  * 丝目专属图标字形：自官方包 5.18.0（appsimu.com 官网 simu_5_18_0.apk）
  * res/mipmap-xxhdpi/tab_*_n/s.png 的 alpha 轮廓追踪转 24 网格矢量，非手绘。
  * 原生两态同形：未选中灰 #5e5e68、选中白，颜色由渲染层 ink 给。
+ * 墨迹占满 24 网格（22~24），五颗统一绕网格中心 (12,12) 缩小 0.85，
+ * 视觉大小与别家 24dp 图标 / 12sp 文字对齐（2026-12-17 用户：图标和文字没统一）。
  */
 public final class SimuGlyphs {
 
     // 首页：自官方包 res/mipmap-xxhdpi/tab_index_n/s.png alpha 轮廓追踪（两态同形、原生靠颜色区分）
     public static void smHome(Canvas c, Paint p, float k, boolean filled) {
         p.setStyle(Paint.Style.FILL);
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
             q.moveTo(12.48f*k, 1.60f*k);
             q.lineTo(13.76f*k, 1.60f*k);
@@ -153,6 +156,7 @@ public final class SimuGlyphs {
     // 动态：自官方包 res/mipmap-xxhdpi/tab_dynamic_n/s.png alpha 轮廓追踪（两态同形、原生靠颜色区分）
     public static void smDynamic(Canvas c, Paint p, float k, boolean filled) {
         p.setStyle(Paint.Style.FILL);
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
             q.moveTo(10.33f*k, 1.00f*k);
             q.lineTo(15.33f*k, 1.33f*k);
@@ -249,6 +253,7 @@ public final class SimuGlyphs {
     // 直播：自官方包 res/mipmap-xxhdpi/tab_stream_n/s.png alpha 轮廓追踪（两态同形、原生靠颜色区分）
     public static void smStream(Canvas c, Paint p, float k, boolean filled) {
         p.setStyle(Paint.Style.FILL);
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
             q.moveTo(6.67f*k, 0.33f*k);
             q.lineTo(8.00f*k, 0.67f*k);
@@ -304,6 +309,7 @@ public final class SimuGlyphs {
     // 消息：自官方包 res/mipmap-xxhdpi/tab_news_n/s.png alpha 轮廓追踪（两态同形、原生靠颜色区分）
     public static void smNews(Canvas c, Paint p, float k, boolean filled) {
         p.setStyle(Paint.Style.FILL);
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
             q.moveTo(2.00f*k, 2.00f*k);
             q.lineTo(22.00f*k, 2.00f*k);
@@ -362,6 +368,7 @@ public final class SimuGlyphs {
     // 我的：自官方包 res/mipmap-xxhdpi/tab_useinfo_n/s.png alpha 轮廓追踪（两态同形、原生靠颜色区分）
     public static void smUseinfo(Canvas c, Paint p, float k, boolean filled) {
         p.setStyle(Paint.Style.FILL);
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
             q.moveTo(10.67f*k, 1.00f*k);
             q.lineTo(13.33f*k, 1.00f*k);

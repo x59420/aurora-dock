@@ -40,6 +40,9 @@ public final class MomoAdapter extends HostAdapter {
     @Override public boolean clickFirst() { return MomoPages.clickFirst(); }
     @Override public boolean keepsIconFill() { return true; }
     @Override public boolean iconBounce() { return true; }
+    /** 直播页采样延迟：泵只在 200ms 轮询 tick 里跑时玻璃背景只有 5fps，
+     *  自驱 40ms 一泵（同拼多多视频页路子，pump 自带节流+变化检测）。 */
+    @Override public boolean fastBackdropPump() { return true; }
 
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return MomoPages.hasLiquidTabRules(); }

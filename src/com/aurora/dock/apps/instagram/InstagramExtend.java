@@ -123,6 +123,20 @@ import java.util.WeakHashMap;
  * 公式 ext+extra（=屏底到 Dock 上方 4dp）为下限锁存，实测只许
  * 往上补、不许往下改，几何基准（rootH/dockTop/ext）大变才重置。
  * 控件位置从此与在场组件无关，首帧即在固定抬高位。
+ *
+ * 现象八（2026-12-17 01:42 用户）：搜索 / 首页点进的视频控件不需要抬高，
+ * 只有 Reels 才抬。日志 01:40:46 起点入视频时「Dock 收起（原生底栏不在
+ * 原位）」反复出现——推入的 clips viewer 里原生栏和 Dock 都不在，控件
+ * 原生锚点就在屏底，再抬一截只会悬空。旧补偿对 pager 里所有 clips
+ * 主组件无条件上抬，分不清入口。区分法：overlay 所在 pager 页 =
+ * 当前选中格 + 页根窗口左偏移 / 屏宽（相邻页 ±1，当前页 0）；页号 ==
+ * Reels 格（1）才抬，搜索（3）/ 首页（0）/ 个人主页（4）页里推入的
+ * viewer 不抬、原样还给宿主 translation；不在 pager 子树里的
+ * （推入层挂在 pager 外 / 回收复用）同样不抬。选中格从原生底栏
+ * isSelected 中心位置读（与平台 feedCollapse 同一读法，日志里 Reels
+ * 收起成按钮证明读得到），scan/sync 时节流刷新，切回 Reels 首帧即抬；
+ * 相邻 Reels 页预补偿保留，滑入不下沉。实测上抬量也只量 Reels 页
+ * 组件，推入 viewer 的屏底锚点不许把锁存量顶大。
  */
 public final class InstagramExtend {
 
@@ -163,6 +177,17 @@ public final class InstagramExtend {
     /** draw 阶段发现爆发窗：布局后一段时间内 media_info 缺席就每帧扫。 */
     private static long scanBurstUntil;
     private static boolean mediaMissing;
+    /** Reels 格号（主页 / Reels / 私信 / 搜索 / 个人主页），与 InstagramPages 一致。 */
+    private static final int REELS_TAB = 1;
+    private static final int TAB_COUNT = 5;
+    /** 原生底栏（读选中格用）与选中格缓存：-1 = 还没读到。 */
+    private static WeakReference<View> barRef;
+    private static int selectedTab = -1;
+    private static long selectedReadAt;
+    /** 原生底栏还在原位（选中格读不到时的兜底信号：推入 viewer 里栏不在原位）。 */
+    private static boolean barInPlace = true;
+    /** 上下文诊断日志签名（选中格 + 栏在位），变了才打一行。 */
+    private static int loggedContext = Integer.MIN_VALUE;
 
     /** 宿主动画模式：无 / 绝对值写入（补偿叠加跟随）/ 相对渐变（斜坡叠加）。 */
     private static final int MODE_NONE = 0;
@@ -178,6 +203,8 @@ public final class InstagramExtend {
         float lastSet;
         boolean hasSet;
         boolean primary;
+        boolean raise = false; // 保留原生后一律不抬（2026-12-17）
+        int pageIndex = -2;   // overlay 所在 pager 页号，-1 = 不在 pager 里
         boolean hostIncreasing; // 宿主 translation 正在增大（下移隐藏），不钉住
         boolean classified; // 兜底组件已确认是 Reels overlay（粘性，不再翻转）
         boolean hooked;
@@ -199,6 +226,56 @@ public final class InstagramExtend {
             new WeakHashMap<View, Boolean>();
     private static final WeakHashMap<View, Boolean> PAD_STICKY =
             new WeakHashMap<View, Boolean>();
+    /** 延伸前原值记账（进 Reels 保留原生时还原）：height/bottomMargin/paddingBottom。 */
+    private static final WeakHashMap<View, int[]> CHAIN_ORIG =
+            new WeakHashMap<View, int[]>();
+
+    private static void recordOrig(View v) {
+        if (CHAIN_ORIG.containsKey(v)) return;
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        int h = lp == null ? ViewGroup.LayoutParams.WRAP_CONTENT : lp.height;
+        int m = lp instanceof ViewGroup.MarginLayoutParams
+                ? ((ViewGroup.MarginLayoutParams) lp).bottomMargin : 0;
+        CHAIN_ORIG.put(v, new int[]{h, m, v.getPaddingBottom()});
+    }
+
+    /** 把延伸链按原值还原（Reels 保留原生）。记账保留，离开 Reels 重新延伸。 */
+    private static void restoreChain() {
+        for (View v : new ArrayList<View>(CHAIN_ORIG.keySet())) {
+            int[] o = CHAIN_ORIG.get(v);
+            if (v == null || o == null || !v.isAttachedToWindow()) continue;
+            try {
+                ViewGroup.LayoutParams lp = v.getLayoutParams();
+                if (lp != null) {
+                    boolean dirty = false;
+                    if (lp.height != o[0]) { lp.height = o[0]; dirty = true; }
+                    if (lp instanceof ViewGroup.MarginLayoutParams
+                            && ((ViewGroup.MarginLayoutParams) lp).bottomMargin != o[1]) {
+                        ((ViewGroup.MarginLayoutParams) lp).bottomMargin = o[1];
+                        dirty = true;
+                    }
+                    if (dirty) v.setLayoutParams(lp);
+                }
+                if (v.getPaddingBottom() != o[2]) {
+                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                            v.getPaddingRight(), o[2]);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** 当前是不是 Reels 格（适配器跳过通用延伸用）。 */
+    public static boolean onReelsPage(ViewGroup bar) {
+        try {
+            if (bar == null) return false;
+            barRef = new WeakReference<View>(bar);
+            refreshSelected(true);
+            return selectedTab == REELS_TAB;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         try {
@@ -225,6 +302,20 @@ public final class InstagramExtend {
             }
             rootHCache = rootGroup.getHeight();
             rootWCache = rootGroup.getWidth();
+            barRef = new WeakReference<View>(bar);
+            densityCache = res.getDisplayMetrics().density;
+            refreshSelected(true);
+            updateBarInPlace(bar);
+            // Reels 保留原生（用户 2026-12-17 定）：延伸链还原、控件
+            // 位移还给宿主，不再延伸/扫描。采样/收起不在这里，照常。
+            if (selectedTab == REELS_TAB) {
+                restoreChain();
+                for (View v : new ArrayList<View>(COMPS.keySet())) {
+                    Comp c = COMPS.get(v);
+                    if (c != null && v.isAttachedToWindow()) sync(v, c);
+                }
+                return;
+            }
             boolean changed = false;
             View pager = null;
             if (pagerId != 0) {
@@ -374,9 +465,94 @@ public final class InstagramExtend {
     }
 
     /**
+     * 刷新选中格缓存：原生底栏里 isSelected 的 View 中心落在第几格
+     * （与平台 selectedIndexOf 同一读法；整条栏/宽过两格的容器不算证据，
+     * 多个命中取中位中心）。读不到保持旧值，不许一帧读空就翻转上下文。
+     * force=false 时 50ms 节流，scan/sync 高频调用不重复扫底栏。
+     */
+    private static void refreshSelected(boolean force) {
+        try {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (!force && now - selectedReadAt < 50L) return;
+            selectedReadAt = now;
+            View bar = barRef == null ? null : barRef.get();
+            if (bar == null || bar.getWidth() <= 0) return;
+            ArrayList<Integer> centers = new ArrayList<Integer>();
+            collectSelectedCenters(bar, bar, centers, 0);
+            if (centers.isEmpty()) return;
+            java.util.Collections.sort(centers);
+            int center = centers.get(centers.size() / 2);
+            int[] barLoc = new int[2];
+            bar.getLocationInWindow(barLoc);
+            int idx = (center - barLoc[0]) * TAB_COUNT / bar.getWidth();
+            if (idx < 0) idx = 0;
+            if (idx > TAB_COUNT - 1) idx = TAB_COUNT - 1;
+            selectedTab = idx;
+            logContext();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void collectSelectedCenters(View bar, View v,
+                                               ArrayList<Integer> centers, int depth) {
+        if (v == null || depth > 4) return;
+        if (v != bar && v.isSelected() && v.getWidth() > 0
+                && v.getWidth() <= bar.getWidth() * 2 / TAB_COUNT) {
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            centers.add(loc[0] + v.getWidth() / 2);
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                collectSelectedCenters(bar, g.getChildAt(i), centers, depth + 1);
+            }
+        }
+    }
+
+    /** 原生底栏还在屏底原位吗（推入 viewer 时宿主把它藏掉/挪走，Dock 跟着收）。 */
+    private static void updateBarInPlace(View bar) {
+        try {
+            if (bar == null || rootHCache <= 0) return;
+            int[] loc = new int[2];
+            bar.getLocationInWindow(loc);
+            int bottom = loc[1] + bar.getHeight();
+            int tol = Math.max(8, Math.round(12f * densityCache));
+            boolean inPlace = bar.getVisibility() == View.VISIBLE
+                    && bar.getHeight() > 0
+                    && bottom >= rootHCache - tol && bottom <= rootHCache + tol;
+            if (inPlace != barInPlace) {
+                barInPlace = inPlace;
+                logContext();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void logContext() {
+        int sig = selectedTab * 2 + (barInPlace ? 1 : 0);
+        if (sig == loggedContext) return;
+        loggedContext = sig;
+        Glass.log("Dock:Instagram 上下文 选中格=" + selectedTab
+                + " 底栏在位=" + barInPlace
+                + "（Reels 保留原生，控件不抬）");
+    }
+
+    /**
+     * 控件一律不抬（用户 2026-12-17 定：Reels 保留原生，搜索/首页
+     * 点入的 viewer 本来就不抬）。sync 据此把位移还给宿主意图。
+     * 旧的按 pager 页号分类整套已删。
+     */
+    private static boolean classifyRaise(View v, Comp c) {
+        c.raise = false;
+        return false;
+    }
+
+    /**
      * 在 pager 子树里找 Reels overlay 并同步补偿。
-     * 主组件无条件补偿（clips 专属，位置/可见性都不看：滑页途中、
-     * 隐藏待显、相邻 item 都预先设好，第一帧就是原生位）。
+     * 主组件只在 Reels 页补偿（classifyRaise 按所在 pager 页分入口：
+     * 搜索/首页点入的 viewer 在各自页里，注册但不抬、还给宿主；
+     * Reels 页滑页途中、隐藏待显、相邻 item 都预先设好，第一帧就是原生位）。
      * 兜底组件仅当主组件 id 解析不到时才按贴底判据启用，
      * 判据用去掉自身 translation 的坐标，与补偿状态无关，不振荡；
      * 一旦确认粘性保持。主组件 id 在时兜底一律不碰 —— feed 帖子的
@@ -398,10 +574,6 @@ public final class InstagramExtend {
         for (View v : hits) {
             if (hasHitAncestor(v, hits)) continue;
             boolean primary = v.getId() == overlayIds[0] || v.getId() == overlayIds[1];
-            if (overlayIds[0] != 0 && v.getId() == overlayIds[0]) ufiCount++;
-            if (overlayIds[1] != 0 && v.getId() == overlayIds[1]) {
-                mediaCount++;
-            }
             // 进度条（scrubber）单独认：它必须在 Dock 上方能拖。feed 视频
             // 里也可能有同 id，只补偿底边贴屏底的那种（Reels），feed 中段
             // 的不碰。已注册的粘性保持，不随滚动翻转。
@@ -411,8 +583,8 @@ public final class InstagramExtend {
                         && !isAnchoredFallback(v, loc)) continue;
                 Comp c = register(v, true);
                 c.classified = true;
+                if (classifyRaise(v, c)) n++;
                 sync(v, c);
-                n++;
                 continue;
             }
             if (!primary) {
@@ -427,8 +599,14 @@ public final class InstagramExtend {
             }
             Comp c = register(v, primary);
             if (!primary) c.classified = true;
+            boolean raise = classifyRaise(v, c);
+            // 爆发窗只盯 Reels 页：推入 viewer 的 media 缺席不触发整树扫。
+            if (raise && overlayIds[0] != 0 && v.getId() == overlayIds[0]) ufiCount++;
+            if (raise && overlayIds[1] != 0 && v.getId() == overlayIds[1]) {
+                mediaCount++;
+            }
             sync(v, c);
-            n++;
+            if (raise) n++;
         }
         // ufi 在而 media_info 缺席 = 左侧还没异步挂载完，draw 爆发窗继续扫。
         mediaMissing = ufiCount > 0 && mediaCount < ufiCount;
@@ -488,6 +666,11 @@ public final class InstagramExtend {
                         || (overlayIds.length > 2 && overlayIds[2] != 0
                                 && id == overlayIds[2]);
                 if (!anchor || !v.isShown() || v.getHeight() <= 0) continue;
+                // 只量 Reels 页：搜索/首页点入的 viewer 锚点在屏底，
+                // 量进来会把锁存上抬量顶大，回到 Reels 控件悬空。
+                Comp comp = COMPS.get(v);
+                if (comp == null) comp = register(v, true);
+                if (!classifyRaise(v, comp)) continue;
                 v.getLocationInWindow(loc);
                 int centerX = loc[0] + v.getWidth() / 2;
                 if (rootWCache > 0 && (centerX < 0 || centerX > rootWCache)) continue;
@@ -637,6 +820,11 @@ public final class InstagramExtend {
     private static void sync(View v, Comp c, boolean absoluteHint) {
         try {
             if (extLatch <= 0) return;
+            // 入口上下文每帧重判：同一组件回收复用到搜索/首页推入的
+            // viewer 时立刻停抬并还给宿主，切回 Reels 页立刻恢复抬高，
+            // 不等 tick。分类只走祖先链 + 节流读选中格，开销可忽略。
+            classifyRaise(v, c);
+            float liftAmt = c.raise ? lift(c) : 0f;
             long now = android.os.SystemClock.uptimeMillis();
             float cur = v.getTranslationY();
             if (!c.known) {
@@ -651,7 +839,7 @@ public final class InstagramExtend {
                     // 上一段相对动画已结束：以宿主最后写入值为意图对齐，
                     // 再处理这次的新写入，分类基准回到对齐后的渲染值。
                     c.hostBase = c.lastHostValue;
-                    c.lastSet = c.hostBase - lift(c);
+                    c.lastSet = c.hostBase - liftAmt;
                     c.mode = MODE_NONE;
                 } else if (animOver) {
                     c.mode = MODE_NONE;
@@ -686,18 +874,19 @@ public final class InstagramExtend {
             }
             float target;
             if (c.mode == MODE_REL) {
-                target = c.lastHostValue - lift(c) * relProgress(c);
+                target = c.lastHostValue - liftAmt * relProgress(c);
             } else {
                 float effectiveBase = c.hostBase;
                 // 固定抬高（全部主组件）：入场滑动期间 hostBase 为正且
                 // 不再增大时按 0 算，目标恒为 -lift，新 item 出现即在
                 // 抬高位、无升起过程，入场偏移不逐条残留成高低差。
-                // 宿主下移隐藏（持续增大）不钉，跟随。
-                if (effectiveBase > 0f && effectiveBase <= lift(c)
+                // 宿主下移隐藏（持续增大）不钉，跟随。不抬时 liftAmt=0，
+                // 也不钉入场偏移，目标恒等于宿主意图，原样还给宿主。
+                if (liftAmt > 0f && effectiveBase > 0f && effectiveBase <= liftAmt
                         && !c.hostIncreasing) {
                     effectiveBase = 0f;
                 }
-                target = effectiveBase - lift(c);
+                target = effectiveBase - liftAmt;
             }
             if (Math.abs(cur - target) > 0.5f) {
                 v.setTranslationY(target);
@@ -812,6 +1001,7 @@ public final class InstagramExtend {
                 // 只记我们真改过的层，不扩大到宿主本来就 MATCH_PARENT 的祖先。
                 if ((stickyH || (!smallAncestor && !squeezeRisk))
                         && lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                    recordOrig(cur);
                     HEIGHT_STICKY.put(cur, Boolean.TRUE);
                     lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
                     dirty = true;
@@ -819,6 +1009,7 @@ public final class InstagramExtend {
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
                     ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
                     if (mlp.bottomMargin != 0) {
+                        recordOrig(cur);
                         mlp.bottomMargin = 0;
                         dirty = true;
                     }
@@ -833,6 +1024,7 @@ public final class InstagramExtend {
                             && parentGroup.getHeight() < rootH / 2))) {
                 int padBottom = parentGroup.getPaddingBottom();
                 if (padBottom >= 1 && padBottom <= maxPad) {
+                    recordOrig(parentGroup);
                     PAD_STICKY.put(parentGroup, Boolean.TRUE);
                     parentGroup.setPadding(parentGroup.getPaddingLeft(),
                             parentGroup.getPaddingTop(),

@@ -29,8 +29,34 @@ public final class AlipayPages {
 
     public static boolean isVideoHost() { return false; }
     public static boolean hidesInVideo() { return false; }
-    public static int videoTabIndex() { return -1; }
-    public static String[] videoTabNames() { return new String[0]; }
+    /**
+     * 中间格（下标 2）是短视频流（直接全屏视频界面），视频采样/收起都认这一格。
+     * 现行版本这一格叫「视频」，老版本叫「生活」（用户 2026-12-17 指正），
+     * 名字判据两个都认，下标不变。
+     */
+    public static int videoTabIndex() { return 2; }
+    public static String[] videoTabNames() { return new String[]{"视频", "生活"}; }
+
+    /**
+     * 视频界面收起逻辑（与 Reels/Shorts/逛逛同套）：视频流上滑翻页
+     * Dock 收成左下角按钮，回滑/点按钮/切 tab 展开。
+     */
+    public static int feedCollapseTab() { return 2; }
+    public static String[] feedCollapseNames() { return new String[]{"视频", "生活"}; }
+
+    /**
+     * 假底栏拒绝（日志 2026-12-17 01:11 实证）：首页信息流的
+     * com.alipay.mobile.tabhomefeeds.multitab.ui.MultiTabBarLayout
+     * （3 格、1280x178 @0,2210）类名含 tabbar 被平台优先认成底栏，
+     * 真五格 TabWidget（1280x176 @0,2531）被在线接管顶掉，玻璃随后
+     * 跟着信息流那条假栏满屏跑、底色清扫也全打在错的那一条上。
+     * 真底栏只有 TabWidget 这一支，信息流多标签条一律跳过。
+     */
+    public static boolean rejectBarCandidate(android.view.ViewGroup candidate) {
+        if (candidate == null) return false;
+        String cn = candidate.getClass().getName();
+        return cn.contains("tabhomefeeds") || cn.contains("MultiTabBarLayout");
+    }
 
     public static boolean splitPlus() { return false; }
     public static boolean inlinePlus() { return false; }

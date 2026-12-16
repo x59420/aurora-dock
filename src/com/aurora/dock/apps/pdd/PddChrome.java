@@ -42,6 +42,11 @@ public final class PddChrome {
 
         suppressPddChrome(frame, bar);
 
+        // 多多视频保留原生：底栏分隔线也不压（底色不去）。
+        if (PddDock.videoPage()) {
+            liftPddFloatingActions(act, bar, origBarH);
+            return;
+        }
         float d = act.getResources().getDisplayMetrics().density;
         int dividerMax = Math.max(1, (int) (2f * d));
         int fullW = (int) (frame.getWidth() * 0.95f);
@@ -127,7 +132,6 @@ public final class PddChrome {
         boolean layoutHooked;
         boolean preDrawHooked;
         long diagSig = Long.MIN_VALUE;
-        long videoDiagSig = Long.MIN_VALUE;
     }
 
     private static final WeakHashMap<Activity, FabState> PDD_FAB =
@@ -223,9 +227,10 @@ public final class PddChrome {
             // 视频页只跑整组那套，悬浮钮记账先还原防双重上抬；离开视频页
             // 反过来还原视频记账，悬浮钮照常。
             if (PddDock.videoPage()) {
+                // 多多视频保留原生（用户 2026-12-17 定）：控件不整组抬高，
+                // 已抬的全部放回；悬浮钮记账也还原防双重位移。
                 restoreLifts(st.lifted, null);
-                scanPddVideoControls(root, bar, rootW, rootH, dockTop,
-                        targetBottom, d, st);
+                restoreLifts(st.videoLifted, null);
                 return;
             }
             restoreLifts(st.videoLifted, null);
@@ -330,272 +335,6 @@ public final class PddChrome {
             if (lift != null && v.getTranslationY() != 0f) {
                 v.setTranslationY(v.getTranslationY() + lift.floatValue());
             }
-        }
-    }
-
-    /**
-     * 多多视频控件整组抬高：右侧操作栏 / 左下文案作者 / 进度条同量上抬，
-     * 组内最下底边精确停在 Dock 上方 4dp（targetBottom），原生间距不变。
-     *
-     * 日志证据（0.2.30，22:14~22:15 视频页）：悬浮钮扫描在视频页只认到
-     * 右下 1~2 颗，量随翻页在 0~388px 间跳（上限 120dp 顶格），其余控件
-     * 没人管、被认到的又逐颗算量 —— 控件相对位置拆散、没到原位；且旧
-     * 写入条件恒假，量根本没落到 translationY 上。
-     *
-     * 单次实测幂等：未抬底边 = 当前底边 − 自身 translationY，绝对设定。
-     * 翻页中入场页控件底边还在屏下（> rootH+8dp）不认、离场页底边已升过
-     * 目标线上方 72dp 不认，两页都不乱抬，停稳后同帧到位、无升起过程；
-     * 量封顶 110dp（底边贴屏底时需抬约 96dp），防瞬态几何把控件拽飞。
-     */
-    private static void scanPddVideoControls(ViewGroup root, ViewGroup bar,
-                                             int rootW, int rootH, int dockTop,
-                                             int targetBottom, float d,
-                                             FabState st) {
-        int maxLift = (int) (110f * d);
-        int secondaryBand = (int) (72f * d);
-        ArrayList<View> cand = new ArrayList<View>();
-        ArrayList<int[]> geo = new ArrayList<int[]>(); // 未抬 left, top, right, bottom
-        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
-        stack.add(root);
-        int visited = 0;
-        int[] loc = new int[2];
-        long scanT0 = android.os.SystemClock.uptimeMillis();
-        while (!stack.isEmpty() && visited++ < 5000) {
-            if ((visited & 255) == 0
-                    && android.os.SystemClock.uptimeMillis() - scanT0 > 14L) break;
-            View v = stack.poll();
-            if (v == null || v == bar) continue;
-            String cn = v.getClass().getName();
-            if (cn.startsWith("com.aurora.")) continue; // 自家玻璃层整棵跳过
-            boolean take = false;
-            if (v != root && v.isShown() && v.getAlpha() > 0.02f
-                    && v.getWidth() >= 12f * d
-                    && v.getHeight() >= Math.max(2, (int) (2f * d))
-                    && v.getHeight() <= rootH * 0.62f
-                    && !(v.getWidth() >= rootW * 0.9f
-                            && v.getHeight() >= rootH * 0.4f)
-                    && !isVideoSurface(v)) {
-                float ty = v.getTranslationY();
-                Float rec = st.videoLifted.get(v);
-                // 已记账的宿主改 ty 也不丢；未记账带大位移的是翻页/入场
-                // 动画中的瞬态几何，不认（停稳 ty 回小再认）。
-                if (rec != null || Math.abs(ty) <= 24f * d) {
-                    v.getLocationInWindow(loc);
-                    int effTy = rec != null ? -Math.round(rec.floatValue())
-                            : Math.round(ty);
-                    int top = loc[1] - effTy;
-                    int bottom = top + v.getHeight();
-                    if (top > rootH * 0.35f
-                            && bottom > targetBottom - secondaryBand
-                            && bottom <= rootH + (int) (8f * d)
-                            && hasControlContent(v)
-                            && !containsVideoSurface(v, rootW, rootH)) {
-                        if (cand.size() < 64) {
-                            cand.add(v);
-                            geo.add(new int[]{loc[0], top,
-                                    loc[0] + v.getWidth(), bottom});
-                        }
-                        take = true; // 最外层已认，子树不入栈防双重上抬
-                    }
-                }
-            }
-            if (!take && v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    View c = g.getChildAt(i);
-                    if (c != null) stack.add(c);
-                }
-            }
-        }
-        // 分组：种子是最下那颗，组量 = 种子底边 − 目标线；纵向相邻
-        // （间距 ≤48dp）且横向重叠过半、或同在底部带内的控件同组同量
-        // （文案在左、操作栏在右不重叠，但同属底部控件组，间距要保）。
-        int n = cand.size();
-        Integer[] order = new Integer[n];
-        for (int i = 0; i < n; i++) order[i] = i;
-        java.util.Arrays.sort(order, new java.util.Comparator<Integer>() {
-            @Override public int compare(Integer a, Integer b) {
-                return geo.get(b)[3] - geo.get(a)[3];
-            }
-        });
-        int[] amount = new int[n];
-        boolean[] assigned = new boolean[n];
-        for (int oi = 0; oi < n; oi++) {
-            int i = order[oi];
-            if (assigned[i]) continue;
-            int amt = Math.max(0, Math.min(maxLift, geo.get(i)[3] - targetBottom));
-            ArrayList<Integer> group = new ArrayList<Integer>();
-            group.add(i);
-            assigned[i] = true;
-            amount[i] = amt;
-            boolean grew = true;
-            while (grew) {
-                grew = false;
-                for (int j = 0; j < n; j++) {
-                    if (assigned[j]) continue;
-                    // 与种子底边差太远的是另一页/上部元素，不并组防串页。
-                    if (geo.get(j)[3] < geo.get(i)[3] - (int) (200f * d)) continue;
-                    for (int k = 0; k < group.size(); k++) {
-                        int[] a = geo.get(group.get(k));
-                        int[] b = geo.get(j);
-                        int overlap = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
-                        int narrower = Math.min(a[2] - a[0], b[2] - b[0]);
-                        boolean nearY = b[1] <= a[3] + (int) (48f * d)
-                                && b[3] >= a[1] - (int) (48f * d);
-                        boolean bothBottomBand = a[3] > targetBottom - secondaryBand
-                                && b[3] > targetBottom - secondaryBand;
-                        if (nearY && (overlap > narrower / 2 || bothBottomBand)) {
-                            assigned[j] = true;
-                            amount[j] = amt;
-                            group.add(j);
-                            grew = true;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        int hits = 0;
-        int maxApplied = 0;
-        java.util.HashSet<View> candSet = new java.util.HashSet<View>(cand);
-        for (int i = 0; i < n; i++) {
-            View v = cand.get(i);
-            if (amount[i] <= 0) {
-                // 底边已不压目标线（离场页）：还原记账，跟宿主自然滑走。
-                Float rec = st.videoLifted.remove(v);
-                if (rec != null && v.getTranslationY() != 0f) {
-                    v.setTranslationY(v.getTranslationY() + rec.floatValue());
-                }
-                continue;
-            }
-            // 宿主明显下沉隐藏（ty 正向 >24dp）不硬拽回；其余绝对设定
-            // 恒钉目标线（旧悬浮钮条件恒假的坑这里不重犯）。
-            if (v.getTranslationY() <= 24f * d
-                    && v.getTranslationY() != -amount[i]) {
-                v.setTranslationY(-amount[i]);
-            }
-            unclipAncestors(v, root, geo.get(i)[1] - amount[i],
-                    geo.get(i)[3] - amount[i]);
-            st.videoLifted.put(v, (float) amount[i]);
-            hits++;
-            maxApplied = Math.max(maxApplied, amount[i]);
-        }
-        // 不再是候选的旧记账：还在底部带内（宿主瞬态改 ty 漏认）保留
-        // 并写回钉住；已离带/离树（翻页回收）还原，复用不带旧抬高。
-        for (View v : new ArrayList<View>(st.videoLifted.keySet())) {
-            if (v == null || candSet.contains(v)) continue;
-            Float rec = st.videoLifted.get(v);
-            if (rec == null) continue;
-            boolean keep = false;
-            if (v.isAttachedToWindow() && v.isShown()) {
-                int[] l2 = new int[2];
-                v.getLocationInWindow(l2);
-                int rawBottom = l2[1] + v.getHeight()
-                        - Math.round(v.getTranslationY());
-                keep = rawBottom > targetBottom - secondaryBand
-                        && rawBottom <= rootH + (int) (8f * d);
-            }
-            if (keep) {
-                if (v.getTranslationY() <= 24f * d
-                        && v.getTranslationY() != -rec.floatValue()) {
-                    v.setTranslationY(-rec.floatValue());
-                }
-            } else {
-                st.videoLifted.remove(v);
-                if (v.getTranslationY() != 0f) {
-                    v.setTranslationY(v.getTranslationY() + rec.floatValue());
-                }
-            }
-        }
-        long sig = hits * 100000L + maxApplied;
-        if (sig != st.videoDiagSig) {
-            st.videoDiagSig = sig;
-            Glass.log("Dock:拼多多视频控件上抬=" + hits
-                    + " 量=" + maxApplied + "px 目标底边=" + targetBottom
-                    + " dockTop=" + dockTop);
-        }
-    }
-
-    private static boolean isVideoSurface(View v) {
-        String cn = v.getClass().getName();
-        return cn.contains("SurfaceView") || cn.contains("TextureView")
-                || cn.contains("GLRender");
-    }
-
-    /** 子树里有大视频面的是页面容器，不是控件（抬了会带动画面）。 */
-    private static boolean containsVideoSurface(View v, int rootW, int rootH) {
-        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
-        stack.add(v);
-        int visited = 0;
-        while (!stack.isEmpty() && visited++ < 400) {
-            View c = stack.poll();
-            if (c == null) continue;
-            if (c != v && isVideoSurface(c)
-                    && c.getWidth() >= rootW * 0.5f
-                    && c.getHeight() >= rootH * 0.3f) {
-                return true;
-            }
-            if (c instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) c;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    View ch = g.getChildAt(i);
-                    if (ch != null) stack.add(ch);
-                }
-            }
-        }
-        return false;
-    }
-
-    /** 带文字/可点/图片内容才算控件；纯背景/渐变层不抬。 */
-    private static boolean hasControlContent(View v) {
-        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
-        stack.add(v);
-        int visited = 0;
-        while (!stack.isEmpty() && visited++ < 200) {
-            View c = stack.poll();
-            if (c == null) continue;
-            try {
-                if (c.isClickable()) return true;
-                if (c instanceof TextView) {
-                    CharSequence t = ((TextView) c).getText();
-                    if (t != null && t.length() > 0) return true;
-                }
-                if (c instanceof android.widget.ImageView) return true;
-            } catch (Throwable ignored) {
-            }
-            if (c instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) c;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    View ch = g.getChildAt(i);
-                    if (ch != null) stack.add(ch);
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * 抬高后放开会裁掉控件的祖先裁剪（同番茄）：只放几何上真会裁到
-     * 抬高后位置的祖先，全高祖先不碰，免滚动内容穿顶栏。
-     */
-    private static void unclipAncestors(View v, ViewGroup root,
-                                        int liftedTop, int liftedBottom) {
-        try {
-            int[] loc = new int[2];
-            ViewParent up = v.getParent();
-            int hops = 0;
-            while (up instanceof ViewGroup && up != root && hops++ < 10) {
-                ViewGroup g = (ViewGroup) up;
-                g.getLocationInWindow(loc);
-                int gTop = loc[1] - (int) g.getTranslationY();
-                int gBottom = gTop + g.getHeight();
-                if (gTop > liftedTop - 2 || gBottom < liftedBottom + 2) {
-                    if (g.getClipChildren()) g.setClipChildren(false);
-                    if (g.getClipToPadding()) g.setClipToPadding(false);
-                }
-                up = g.getParent();
-            }
-        } catch (Throwable ignored) {
         }
     }
 

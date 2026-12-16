@@ -588,6 +588,50 @@ public final class QqEntry {
                     }
                 }
             });
+            // 通用层早就有的两道钩子，QQ 专属入口一直没补（用户 02:10 又报动态/联系人
+            // 导航栏底色、频道底色）：宿主换页时把 LAYOUT_HIDE_NAVIGATION 清掉，窗口就
+            // 不再画到导航栏下面，系统拿窗口底色补那一条；对比度保护被重新打开时，
+            // 透明导航栏上又垫一层半透明灰。轮询 applyNavBar 每 200ms 补一次永远慢
+            // 宿主一帧，直接在它写之前改掉，和通用层同口径。
+            XposedBridge.hookAllMethods(View.class, "setSystemUiVisibility",
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (!(param.thisObject instanceof View)) return;
+                                if (param.args == null || param.args.length != 1
+                                        || !(param.args[0] instanceof Integer)) return;
+                                View v = (View) param.thisObject;
+                                Activity act = QqDockController.activityOf(v.getContext());
+                                if (act == null) return;
+                                Window w = act.getWindow();
+                                if (w == null || w.getDecorView() != v) return;
+                                if (!QqDockController.wantsTransparentNav(w)) return;
+                                int flags = (Integer) param.args[0];
+                                int want = flags
+                                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                                if (want != flags) param.args[0] = want;
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                XposedBridge.hookAllMethods(phone, "setNavigationBarContrastEnforced",
+                        new XC_MethodHook() {
+                            @Override
+                            protected void beforeHookedMethod(MethodHookParam param) {
+                                try {
+                                    if (!(param.thisObject instanceof Window)) return;
+                                    Window w = (Window) param.thisObject;
+                                    if (QqDockController.wantsTransparentNav(w)) {
+                                        param.args[0] = false;
+                                    }
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        });
+            }
             Glass.log("QQ:已接管窗口导航栏颜色");
         } catch (Throwable t) {
             Glass.warn("QQ:挂导航栏颜色失败 " + t);

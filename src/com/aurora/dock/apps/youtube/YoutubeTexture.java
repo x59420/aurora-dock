@@ -15,6 +15,7 @@ import android.view.ViewParent;
 import com.aurora.dock.Glass;
 
 import java.lang.reflect.Field;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,6 +55,44 @@ final class YoutubeTexture {
     private static volatile boolean hooked;
     private static volatile boolean disabled;
     private static boolean okLogged;
+    private static long lastScanAt;
+    private static final java.util.Set<String> DIAG =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
+    private static void diag(String key, String msg) {
+        if (DIAG.add(key)) Glass.log("Dock:YouTubeTexture " + msg);
+    }
+
+    /**
+     * 主动扫描（Shorts 根绑定后每轮 tick 调，2 秒节流）：addView 钩子
+     * 可能漏掉钩子挂上之前就进树、或从复用池直接挂回的视频面。
+     * 根子树里的 SurfaceView 逐个尝试换面，判据仍在 swap 里。
+     */
+    static void scanRoot(View root) {
+        if (root == null || disabled) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastScanAt < 2000L) return;
+        lastScanAt = now;
+        try {
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(root);
+            int budget = 12000;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                if (v instanceof SurfaceView && v.isShown()) {
+                    final SurfaceView sv = (SurfaceView) v;
+                    sv.post(() -> swap(sv, 0));
+                    continue;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = g.getChildCount() - 1; i >= 0; i--) q.addFirst(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
 
     private YoutubeTexture() {
     }
@@ -71,9 +110,20 @@ final class YoutubeTexture {
                         if (disabled || param.args.length != 3) return;
                         if (!(param.args[0] instanceof SurfaceView)) return;
                         final SurfaceView surface = (SurfaceView) param.args[0];
-                        if (surface.getClass() != SurfaceView.class) return;
-                        if (!inPlayerView(surface)) return;
-                        surface.post(() -> swap(surface));
+                        // 子类面也认（0.2.32 真机无任何换面日志，精确类判据
+                        // 可能把宿主的 SurfaceView 子类全挡了）；GL/安全面靠
+                        // 类名排除，双面靠 countSurfaces 排除。
+                        String cn = surface.getClass().getName();
+                        if (cn.contains("GLSurface") || cn.contains("Secure")) {
+                            diag("gl", "跳过 GL/安全面 " + cn);
+                            return;
+                        }
+                        if (!inPlayerView(surface)) {
+                            diag("noplayer", "面不在播放器子树 " + cn);
+                            return;
+                        }
+                        diag("hit", "认到视频面 " + cn + "，尝试换 TextureView");
+                        surface.post(() -> swap(surface, 0));
                     } catch (Throwable ignored) {
                     }
                 }
@@ -88,8 +138,17 @@ final class YoutubeTexture {
     private static boolean inPlayerView(View view) {
         ViewParent parent = view.getParent();
         for (int i = 0; i < 16 && parent instanceof View; i++) {
-            String name = ((View) parent).getClass().getName();
+            View pv = (View) parent;
+            String name = pv.getClass().getName();
             if (REEL_PLAYER_VIEW.equals(name) || PLAYER_VIEW.equals(name)) return true;
+            String simple = pv.getClass().getSimpleName();
+            if (simple.contains("ReelPlayer") || simple.equals("PlayerView")) return true;
+            try {
+                if (pv.getId() != View.NO_ID
+                        && "reel_watch_player".equals(
+                                pv.getResources().getResourceEntryName(pv.getId()))) return true;
+            } catch (Throwable ignored) {
+            }
             parent = parent.getParent();
         }
         return false;
@@ -112,26 +171,44 @@ final class YoutubeTexture {
         View found = null;
         for (int i = 0; i < 16 && parent instanceof View; i++) {
             String name = ((View) parent).getClass().getName();
-            if (PLAYER_VIEW.equals(name)) found = (View) parent;
-            if (REEL_PLAYER_VIEW.equals(name)) return (View) parent;
+            String simple = ((View) parent).getClass().getSimpleName();
+            if (PLAYER_VIEW.equals(name) || simple.equals("PlayerView")) found = (View) parent;
+            if (REEL_PLAYER_VIEW.equals(name) || simple.contains("ReelPlayer")) return (View) parent;
             parent = parent.getParent();
         }
         return found;
     }
 
-    private static void swap(SurfaceView original) {
+    private static void swap(SurfaceView original, int attempt) {
         try {
             if (disabled) return;
             ViewParent parent = original.getParent();
             if (!(parent instanceof ViewGroup)) return;
             View root = playerRoot(original);
-            if (root == null || countSurfaces(root) != 1) return;
+            if (root == null) {
+                // 主动扫描进来的面可能不在认得出的播放器容器里：
+                // 父容器子树里只有这一个面时也换。
+                root = (View) parent;
+            }
+            int surfaces = countSurfaces(root);
+            if (surfaces != 1) {
+                diag("multi", "播放器子树面数=" + surfaces + "，不换");
+                return;
+            }
             final ViewGroup group = (ViewGroup) parent;
             final int index = group.indexOfChild(original);
             if (index < 0) return;
 
             final List<SurfaceHolder.Callback> callbacks = callbacksOf(original);
-            if (callbacks.isEmpty()) return;
+            if (callbacks.isEmpty()) {
+                // callback 常在 addView 之后才注册：延迟重试，别一次放弃。
+                if (attempt < 3) {
+                    original.postDelayed(() -> swap(original, attempt + 1), 400L);
+                } else {
+                    diag("nocb", "面 callback 一直为空，不换（回落帧捕获）");
+                }
+                return;
+            }
 
             final TextureView texture = new TextureView(original.getContext());
             texture.setLayoutParams(original.getLayoutParams());

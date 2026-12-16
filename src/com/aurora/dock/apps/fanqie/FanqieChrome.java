@@ -175,6 +175,15 @@ public final class FanqieChrome {
         // 短剧页底栏被宿主移走时（日志 barTop 2629→2291）几何全是假的：
         // 这时扩页根/pager 是拿假几何改真布局，跳过布局改动，只补控件。
         boolean barDisplaced = drama && barTop + barH < rootH - 2 * tol;
+        // 短剧保留原生（用户 2026-12-17 定）：不扩 pager/页根、不抬控件，
+        // 已扩的还原、已抬的放回。其它页铺底/悬浮抬高照常。
+        if (drama) {
+            restoreExpandedRoots(st);
+            restoreDramaCompensation(st);
+            if (!st.fabLift.isEmpty()) restoreFabLifts(st);
+            st.dramaExt = 0;
+            return;
+        }
         // 0.2.8：先撑 pager 本体。页根住在 ViewPager/ViewPager2 里时，改页根高度
         // 会被 pager 的量测吃掉（pager 自己停在底栏上沿，子项再高也出不来）；
         // 把 pager 本体扩到屏底，页根才真能进底栏带。
@@ -226,26 +235,8 @@ public final class FanqieChrome {
         st.targetBottom = dockTop - (int) (4f * d);
         st.barRef = new java.lang.ref.WeakReference<ViewGroup>(bar);
         hookDramaLayout(root, st);
-        if (drama) {
-            // 短剧铺满：页根/pager 已扩到屏底（铺满本来就好，不动），
-            // 视频面进 Dock 背后无黑带；锚底控件被延伸带下去的，按延伸量抬回原生位。
-            if (!st.fabLift.isEmpty()) restoreFabLifts(st);
-            int ext = rootH - barTop;
-            int maxExt = (int) (140f * d);
-            if (ext > maxExt) ext = maxExt;
-            st.dramaExt = Math.max(0, ext);
-            int hits = compensateDramaOverlays(root, rootW, rootH, tol, st);
-            long dsig = ((long) st.dramaExt << 8) + hits;
-            if (dsig != st.dramaDiagSig) {
-                st.dramaDiagSig = dsig;
-                Glass.log("Dock:番茄短剧铺满 延伸=" + st.dramaExt
-                        + " 控件统一目标底边=" + st.targetBottom + " 控件补偿=" + hits);
-            }
-        } else {
-            // 书城/赚钱/书架/我的右下角都有悬浮元素（用户反馈）：内容铺到
-            // 屏底后它们沉进 Dock 带，固定抬到 Dock 上方 4dp。
-            compensateFabs(root, rootW, rootH, tol, st);
-        }
+        // 短剧已在上面保留原生返回；这里只剩非短剧页右下悬浮元素抬高。
+        compensateFabs(root, rootW, rootH, tol, st);
         if (fixed > 0 && !st.logged) {
             st.logged = true;
             Glass.log("Dock:番茄页根铺到屏底（本轮 " + fixed + " 处）");
@@ -485,6 +476,67 @@ public final class FanqieChrome {
         }
     }
 
+    /**
+     * 抬高后放开会裁掉控件的祖先裁剪：translationY 把控件推出父容器
+     * 上沿时，父容器 clipChildren 默认开着，控件整条被裁没（漫剧条
+     * 立马消失的另一半根因）。只放「几何上真会裁到抬高后位置」的
+     * 祖先，全高祖先（pager/页面根）顶边在控件上方、本来不裁，不碰，
+     * 免得滚动内容穿顶栏。
+     */
+    private static void unclipAncestors(View v, ViewGroup root,
+                                        int liftedTop, int liftedBottom) {
+        try {
+            int[] loc = new int[2];
+            ViewParent up = v.getParent();
+            int hops = 0;
+            while (up instanceof ViewGroup && up != root && hops++ < 10) {
+                ViewGroup g = (ViewGroup) up;
+                g.getLocationInWindow(loc);
+                int gTop = loc[1] - (int) g.getTranslationY();
+                int gBottom = gTop + g.getHeight();
+                if (gTop > liftedTop - 2 || gBottom < liftedBottom + 2) {
+                    if (g.getClipChildren()) g.setClipChildren(false);
+                    if (g.getClipToPadding()) g.setClipToPadding(false);
+                }
+                up = g.getParent();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean isOwnOrBar(View v, FqState st) {
+        ViewGroup bar = st.barRef == null ? null : st.barRef.get();
+        if (v == bar) return true;
+        try {
+            return v.getClass().getName().startsWith("com.aurora.");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+
+    /** 带文字/可点/图片内容才算控件；纯背景/渐变层不抬。 */
+    private static boolean hasControlContent(View v) {
+        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+        stack.add(v);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 200) {
+            View c = stack.poll();
+            if (c == null) continue;
+            try {
+                if (c.isClickable()) return true;
+                if (c instanceof android.widget.TextView) {
+                    CharSequence t = ((android.widget.TextView) c).getText();
+                    if (t != null && t.length() > 0) return true;
+                }
+                if (c instanceof android.widget.ImageView) return true;
+            } catch (Throwable ignored) {
+            }
+            if (c instanceof ViewGroup) addChildren(stack, (ViewGroup) c);
+        }
+        return false;
+    }
+
     /** 短剧页挂布局监听：新 item 布局同帧就补偿，不等 800ms tick（防先沉后跳）。 */
     private static void hookDramaLayout(final ViewGroup root, final FqState st) {
         if (st.dramaLayoutHooked && st.dramaLayoutRoot != null
@@ -544,10 +596,7 @@ public final class FanqieChrome {
                                     int tol = (int) (24f * r.getResources()
                                             .getDisplayMetrics().density);
                                     if (st.drama) {
-                                        if (st.dramaExt > 0) {
-                                            compensateDramaOverlays(r, r.getWidth(),
-                                                    r.getHeight(), tol, st);
-                                        }
+                                        // 短剧保留原生：控件不抬，布局监听只管非短剧页。
                                     } else {
                                         // 切 tab 新页右下悬浮元素布局同帧就抬，
                                         // 出现即在 Dock 上方，不先沉后跳。
@@ -601,278 +650,6 @@ public final class FanqieChrome {
         }
     }
 
-    /**
-     * 短剧控件统一抬高（唯一机制）：实测每个控件未抬时的底边，
-     * 成组（横向重叠+纵向相邻：操作栏/文案/原著条/进度条）同量，
-     * 组内最下那颗的底边精确停在 Dock 上方 4dp（targetBottom），
-     * 其余保持原生间距。translationY 用绝对值设定（=-抬高量），
-     * 每趟按未抬几何重算 —— 幂等，不增量叠加。
-     *
-     * 旧法为何越抬越高：①固定抬高按「延伸量+额外量」整抬，没被延伸
-     * 带下去的控件（锚屏底的 overlay）白抬一个延伸量；②实测兜底是
-     * 增量式（当前值再减差额），成组时已抬成员被新种子反复带入组里
-     * 重复减，fallbackLift 只增不减。统一高度的目标线一直是对的，
-     * 错在两套机制叠加且增量记账。
-     */
-    private static int compensateDramaOverlays(ViewGroup root, int rootW, int rootH,
-                                               int tol, FqState st) {
-        if (st.targetBottom <= 0 || st.dockBottom <= 0
-                || rootW <= 0 || rootH <= 0) return 0;
-        int[] videoBudget = new int[]{8000};
-        ArrayList<View> cand = new ArrayList<View>();
-        ArrayList<int[]> geo = new ArrayList<int[]>(); // 未抬 left, top, right, bottom
-        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
-        stack.add(root);
-        int visited = 0;
-        int[] loc = new int[2];
-        long scanT0 = android.os.SystemClock.uptimeMillis();
-        int bottomCap = Math.max(st.dockBottom + 2 * tol, rootH + tol);
-        while (!stack.isEmpty() && visited++ < 5000) {
-            if ((visited & 255) == 0 && overBudget(scanT0)) break;
-            View v = stack.poll();
-            if (v == null) continue;
-            boolean take = false;
-            if (v != root && !isOwnOrBar(v, st) && v.isShown()
-                    && v.getHeight() >= Math.max(2, tol / 12)
-                    && v.getHeight() <= rootH * 0.62f
-                    && v.getWidth() >= tol
-                    && !(v.getWidth() >= rootW * 0.9f && v.getHeight() >= rootH * 0.4f)
-                    && !(v instanceof SurfaceView) && !(v instanceof TextureView)) {
-                float ty = v.getTranslationY();
-                Integer rec = st.fallbackLift.get(v);
-                // 已锁存的控件宿主改了 ty 也不丢：几何按锁存量还原，
-                // 绘制前守卫再把 ty 写回锁存值，位置钉死不漂移。
-                // 宿主小位移（入场动画收尾/原生偏移 ≤24dp）也认：几何按实际
-                // ty 还原，抬高量从布局位算。旧判据 ty!=0 整棵跳过，漫剧条
-                // 带原生偏移时永远抬不起来、停在 Dock 带里被逐帧守卫压没。
-                boolean ours = rec != null || Math.abs(ty) <= tol;
-                if (ours) {
-                    v.getLocationInWindow(loc);
-                    int effTy = rec != null ? -rec.intValue() : (int) ty;
-                    int top = loc[1] - effTy; // 还原未抬几何
-                    int bottom = top + v.getHeight();
-                    if (top > rootH * 0.35f
-                            // 主候选底边压过目标线；次候选在目标线上方 72dp 内，
-                            // 只在成组时同量（保间距）；贴屏底的背景/视频层不认。
-                            && bottom > st.targetBottom - 3 * tol
-                            && bottom <= bottomCap
-                            && hasControlContent(v)
-                            && !hasFullscreenVideo(v, rootW, rootH, 0, videoBudget)) {
-                        if (cand.size() < MAX_CAND) {
-                            cand.add(v);
-                            geo.add(new int[]{loc[0], top, loc[0] + v.getWidth(), bottom});
-                        }
-                        take = true; // 最外层已认，子树不入栈防双重上抬
-                    }
-                }
-            }
-            if (!take && !isOwnOrBar(v, st) && v instanceof ViewGroup) {
-                addChildren(stack, (ViewGroup) v);
-            }
-        }
-        // 分组：按未抬底边从低到高，种子是组内最下那颗，
-        // 组抬高量 = 种子底边 - 目标线（不压线则 0，还原）。
-        int n = cand.size();
-        Integer[] order = new Integer[n];
-        for (int i = 0; i < n; i++) order[i] = i;
-        java.util.Arrays.sort(order, new java.util.Comparator<Integer>() {
-            @Override public int compare(Integer a, Integer b) {
-                return geo.get(b)[3] - geo.get(a)[3];
-            }
-        });
-        int[] amount = new int[n];
-        boolean[] assigned = new boolean[n];
-        for (int oi = 0; oi < n; oi++) {
-            int i = order[oi];
-            if (assigned[i]) continue;
-            int amt = Math.max(0, geo.get(i)[3] - st.targetBottom);
-            ArrayList<Integer> group = new ArrayList<Integer>();
-            group.add(i);
-            assigned[i] = true;
-            amount[i] = amt;
-            boolean grew = true;
-            while (grew) {
-                grew = false;
-                for (int j = 0; j < n; j++) {
-                    if (assigned[j]) continue;
-                    for (int k = 0; k < group.size(); k++) {
-                        int[] a = geo.get(group.get(k));
-                        int[] b = geo.get(j);
-                        int overlap = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
-                        int narrower = Math.min(a[2] - a[0], b[2] - b[0]);
-                        boolean nearY = b[1] <= a[3] + 2 * tol && b[3] >= a[1] - 2 * tol;
-                        if (overlap > narrower / 2 && nearY) {
-                            assigned[j] = true;
-                            amount[j] = amt;
-                            group.add(j);
-                            grew = true;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        // 固定量锁存（逐控件，不再全局一量套所有组）：旧法取各组最大量
-        // 套到每一组，本来只需小抬的控件被过抬几十 dp，冲出父容器上沿
-        // 被 clipChildren 裁没（观看完整漫剧条+进度条立马消失）。
-        // 现在每个控件只锁自己的量：算出量变小（种子控件暂时消失）时
-        // 保留旧量防漂移，但最多高出本趟算出量 48dp 防历史过抬残留；
-        // 算出量变大（新控件压进 Dock 带）时跟上，保证底边出 Dock 带。
-        for (int i = 0; i < n; i++) {
-            if (amount[i] <= 0) continue;
-            Integer rec = st.fallbackLift.get(cand.get(i));
-            if (rec != null && rec.intValue() > amount[i]) {
-                amount[i] = Math.min(rec.intValue(), amount[i] + 2 * tol);
-            }
-        }
-        int hits = 0;
-        int totalAmt = 0;
-        java.util.HashSet<View> candSet = new java.util.HashSet<View>(cand);
-        for (int i = 0; i < n; i++) {
-            View v = cand.get(i);
-            // 绝对设定，不增量：重算多少趟结果都一样。
-            if (v.getTranslationY() != -amount[i]) v.setTranslationY(-amount[i]);
-            if (amount[i] > 0) {
-                unclipAncestors(v, root, geo.get(i)[1] - amount[i],
-                        geo.get(i)[3] - amount[i]);
-                st.fallbackLift.put(v, amount[i]);
-                hits++;
-                totalAmt += amount[i];
-            } else {
-                st.fallbackLift.remove(v);
-            }
-        }
-        restoreStaleLifts(st, candSet, rootH);
-        if (hits > 0) {
-            long sig = ((long) hits << 16) + totalAmt;
-            if (sig != st.fallbackDiagSig) {
-                st.fallbackDiagSig = sig;
-                Glass.log("Dock:番茄短剧控件统一上抬=" + hits
-                        + " 量=" + totalAmt + "px 目标底边=" + st.targetBottom);
-            }
-        }
-        return hits;
-    }
-
-    /**
-     * 清理不再是候选的旧抬高：祖先已被整组抬（子控件再抬就是双重）、
-     * 已离树（回收复用不能带着旧抬高）、未抬底边已不压目标线 —— 还原。
-     * 宿主改了 translationY 的只销账不碰；隐藏但还在树上的保留，
-     * 显示时同帧已在位。
-     */
-    private static void restoreStaleLifts(FqState st, java.util.HashSet<View> candSet,
-                                          int rootH) {
-        try {
-            for (java.util.Map.Entry<View, Integer> e
-                    : new ArrayList<java.util.Map.Entry<View, Integer>>(
-                            st.fallbackLift.entrySet())) {
-                View v = e.getKey();
-                if (v == null || candSet.contains(v)) continue;
-                int rec = e.getValue() == null ? 0 : e.getValue().intValue();
-                float ty = v.getTranslationY();
-                if (ty != -rec) {
-                    // 宿主清零/动画改值：还在树上就写回锁存量钉住，
-                    // 不销账（销账后下一趟重算正是漂移来源）。
-                    if (v.isAttachedToWindow() && v.isShown()) {
-                        v.setTranslationY(-rec);
-                        continue;
-                    }
-                    st.fallbackLift.remove(v);
-                    continue;
-                }
-                boolean ancestorLifted = false;
-                ViewParent up = v.getParent();
-                int hops = 0;
-                while (up instanceof View && hops++ < 32) {
-                    if (candSet.contains(up)) { ancestorLifted = true; break; }
-                    up = up.getParent();
-                }
-                int[] loc = new int[2];
-                v.getLocationInWindow(loc);
-                int unliftedBottom = loc[1] - (int) ty + v.getHeight();
-                if (ancestorLifted || !v.isAttachedToWindow()
-                        || unliftedBottom <= st.targetBottom + 1
-                        || loc[1] - (int) ty <= rootH * 0.35f) {
-                    v.setTranslationY(0f);
-                    st.fallbackLift.remove(v);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /**
-     * 抬高后放开会裁掉控件的祖先裁剪：translationY 把控件推出父容器
-     * 上沿时，父容器 clipChildren 默认开着，控件整条被裁没（漫剧条
-     * 立马消失的另一半根因）。只放「几何上真会裁到抬高后位置」的
-     * 祖先，全高祖先（pager/页面根）顶边在控件上方、本来不裁，不碰，
-     * 免得滚动内容穿顶栏。
-     */
-    private static void unclipAncestors(View v, ViewGroup root,
-                                        int liftedTop, int liftedBottom) {
-        try {
-            int[] loc = new int[2];
-            ViewParent up = v.getParent();
-            int hops = 0;
-            while (up instanceof ViewGroup && up != root && hops++ < 10) {
-                ViewGroup g = (ViewGroup) up;
-                g.getLocationInWindow(loc);
-                int gTop = loc[1] - (int) g.getTranslationY();
-                int gBottom = gTop + g.getHeight();
-                if (gTop > liftedTop - 2 || gBottom < liftedBottom + 2) {
-                    if (g.getClipChildren()) g.setClipChildren(false);
-                    if (g.getClipToPadding()) g.setClipToPadding(false);
-                }
-                up = g.getParent();
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static boolean isOwnOrBar(View v, FqState st) {
-        ViewGroup bar = st.barRef == null ? null : st.barRef.get();
-        if (v == bar) return true;
-        try {
-            return v.getClass().getName().startsWith("com.aurora.");
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /** 带文字/可点/图片内容才算控件；纯背景/渐变层不抬。 */
-    private static boolean hasControlContent(View v) {
-        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
-        stack.add(v);
-        int visited = 0;
-        while (!stack.isEmpty() && visited++ < 200) {
-            View c = stack.poll();
-            if (c == null) continue;
-            try {
-                if (c.isClickable()) return true;
-                if (c instanceof android.widget.TextView) {
-                    CharSequence t = ((android.widget.TextView) c).getText();
-                    if (t != null && t.length() > 0) return true;
-                }
-                if (c instanceof android.widget.ImageView) return true;
-            } catch (Throwable ignored) {
-            }
-            if (c instanceof ViewGroup) addChildren(stack, (ViewGroup) c);
-        }
-        return false;
-    }
-
-    /**
-     * 非短剧页（书城/赚钱/书架/我的）右下悬浮元素固定抬高。
-     *
-     * 四页右下角各有悬浮元素（回顶/红包/继续阅读类），id 各异且可能随
-     * 版本变，不认 id、只认几何（同陌陌/拼多多）：贴右、底边压过目标线
-     * （Dock 上方 4dp）、悬浮量级尺寸、带文字/可点/图片内容、不在滚动
-     * 容器里（列表项抬了会跟着列表走）。单次实测：未抬底边 = 当前底边
-     * − translationY（实际值，不用记账还原，防宿主清零后棘轮叠加），
-     * translationY 绝对设定，跑多少趟结果一样。上下叠放的成组同量、
-     * 间距不变，组内最下那颗底边停在目标线。布局监听同帧扫描，
-     * 出现即在抬高位、无升起过程；不再命中还原。
-     */
     private static int compensateFabs(ViewGroup root, int rootW, int rootH,
                                       int tol, FqState st) {
         if (st.targetBottom <= 0 || rootW <= 0 || rootH <= 0) return 0;
@@ -1080,6 +857,38 @@ public final class FanqieChrome {
         } catch (Throwable ignored) {
         }
         st.fabLift.clear();
+    }
+
+    /** 把 expandRoot 扩过的页根/pager 按记账原值还原（进短剧页保留原生用）。
+     * 记账保留，离开短剧 expandRoot 会重新断言铺底。祖先层扩高没记账，
+     * 不在这里还原（多为裁剪放开，无底色影响）。 */
+    private static void restoreExpandedRoots(FqState st) {
+        try {
+            for (java.util.Map.Entry<View, Saved> e
+                    : new ArrayList<java.util.Map.Entry<View, Saved>>(
+                            st.roots.entrySet())) {
+                View v = e.getKey();
+                Saved sv = e.getValue();
+                if (v == null || sv == null || !v.isAttachedToWindow()) continue;
+                try {
+                    ViewGroup.LayoutParams lp = v.getLayoutParams();
+                    if (lp != null && lp.height != sv.height) {
+                        lp.height = sv.height;
+                        if (lp instanceof ViewGroup.MarginLayoutParams) {
+                            ((ViewGroup.MarginLayoutParams) lp).bottomMargin
+                                    = sv.bottomMargin;
+                        }
+                        v.setLayoutParams(lp);
+                    }
+                    if (v.getPaddingBottom() != sv.paddingBottom) {
+                        v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                                v.getPaddingRight(), sv.paddingBottom);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static void restoreDramaCompensation(FqState st) {

@@ -120,6 +120,17 @@ public abstract class HostAdapter {
     /** 这一家的视频帧采样器（SurfaceControl 抓帧通道）；null = 走平台通用采样。 */
     public com.aurora.dock.VideoSampler videoSampler() { return null; }
 
+    /** 视频已切 TextureView 且 painter 画树能实时带出视频纹理：玻璃走
+     *  painter 实时采样（40fps），抓帧位图只垫底，不再压过 painter
+     *  （位图泵只在 200ms 轮询里跑，5fps 就是用户说的采样延迟）。 */
+    public boolean textureLiveBackdrop() { return false; }
+
+    /** 采样泵自驱 40ms 一泵（不等 200ms 轮询 tick）：抓帧位图类宿主在
+     *  采样页的玻璃背景只有 5fps、还叠一帧异步旧帧，就是用户说的采样
+     *  延迟。是否真泵仍由 policy.needsBackdropPump() 每拍把关（拼多多
+     *  只在多多视频/点我领券两页开，其它页不泵防 RN 闪）。 */
+    public boolean fastBackdropPump() { return false; }
+
     /** 当前页禁止采视频帧（抖音商城页：只停视频采样，普通内容照常采）。 */
     public boolean videoSamplingBlocked(android.app.Activity act) { return false; }
 
@@ -283,6 +294,16 @@ public abstract class HostAdapter {
     public String[] feedCollapseNames() { return new String[0]; }
 
     /**
+     * 视频区保留原生（用户 2026-12-17 定：Instagram Reels / YouTube Shorts /
+     * 番茄短剧 / 淘宝逛逛 / 京东逛 / 拼多多视频 / 支付宝视频，抖音快手排除）：
+     * 这一格不抬控件、不去底色、不延伸铺底，页面布局原样交给宿主；
+     * Dock 本体与上滑收起、采样照常。平台层在视频格跳过底色清扫/让位/
+     * 占位回收并还原已摘的非底栏层，各家在自己分类里停自家抬高/延伸。
+     * 默认 false = 照旧处理。
+     */
+    public boolean videoPageKeepNative() { return false; }
+
+    /**
      * 选中态自绘、平台读不到格号的宿主（番茄短剧）自己判「现在是不是
      * 视频流界面」。返回 true 时平台直接认，且触摸旁观不再要求按下点
      * 下方有可滚动容器（Compose 竖版 pager 两条都读不到）。
@@ -293,6 +314,14 @@ public abstract class HostAdapter {
 
     /** 走 LiquidTab 移植层的专用页面规则。 */
     public boolean hasLiquidTabRules() { return false; }
+
+    /**
+     * 这个候选节点不是真底栏、找栏时直接跳过（支付宝首页信息流的
+     * MultiTabBarLayout：类名含 tabbar、整宽一排格子，几何判据会把它
+     * 当底栏接管，真五格 TabWidget 反被顶掉）。默认不拒绝；
+     * 哪家有这种「长得像底栏的假栏」哪家在自己分类里声明。
+     */
+    public boolean rejectBarCandidate(android.view.ViewGroup candidate) { return false; }
 
     /**
      * 这一家的页面规则（0.2.1）。

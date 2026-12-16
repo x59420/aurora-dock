@@ -70,6 +70,8 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override public String[] videoTabNames() { return YoutubePages.videoTabNames(); }
     @Override public int feedCollapseTab() { return YoutubePages.feedCollapseTab(); }
     @Override public String[] feedCollapseNames() { return YoutubePages.feedCollapseNames(); }
+    /** 视频区保留原生：不抬控件、不去底色、不延伸（用户 2026-12-17 定）。 */
+    @Override public boolean videoPageKeepNative() { return true; }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return YoutubeSweep.bandHardClear(); }
@@ -103,6 +105,12 @@ public final class YoutubeAdapter extends HostAdapter {
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    /** 采样延迟统一修（用户 2026-12-17）：已切 TextureView，玻璃走 painter
+     *  实时带视频纹理（40fps），抓帧位图只垫底；没切成时自动退回位图路。
+     *  位图兜底也自驱 40ms 一泵，不等 200ms 轮询 tick（5fps 慢半拍）。 */
+    @Override public boolean textureLiveBackdrop() { return true; }
+    @Override public boolean fastBackdropPump() { return true; }
 
     /** Shorts 视频面自建换 TextureView（无原生分支，失败装回回落捕获）。 */
     @Override

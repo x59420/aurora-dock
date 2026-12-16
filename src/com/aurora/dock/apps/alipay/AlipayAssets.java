@@ -20,7 +20,7 @@ public final class AlipayAssets {
     public static String shortName() { return "ZFB"; }
 
     public static int tabs() { return 5; }
-    public static String[] tabLabels() { return new String[]{"首页", "理财", "生活", "消息", "我的"}; }
+    public static String[] tabLabels() { return new String[]{"首页", "理财", "视频", "消息", "我的"}; }
 
     /** 结构固定：读出来的格子少了按这个数画（0 = 不强制）。 */
     public static int forcedTabs() { return 0; }

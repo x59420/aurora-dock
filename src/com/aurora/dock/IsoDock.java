@@ -181,7 +181,7 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setSideRailBackdropMethod = railBackdrop;
-        this.setAppearanceMethod = iso.getMethod("setAppearance", int.class, boolean.class, int.class);
+        this.setAppearanceMethod = iso.getMethod("setAppearance", boolean.class, int.class);
         this.isBrokenMethod = iso.getMethod("isBroken");
         this.hasDrawnMethod = iso.getMethod("hasDrawn");
         this.disposeMethod = iso.getMethod("dispose");
@@ -395,10 +395,10 @@ public final class IsoDock implements DockLayer {
         invoke(setBackdropSuppressedMethod, "setBackdropSuppressed", suppressed);
     }
 
-    /** 玻璃不透明度 / 隐藏玻璃背景 / 深浅模式：默认值就是原来那套外观。 */
+    /** 隐藏玻璃背景 / 深浅模式：玻璃浓淡固定为默认那一档。 */
     @Override
-    public void setAppearance(int alphaPercent, boolean hideBackground, int themeMode) {
-        invoke(setAppearanceMethod, "setAppearance", alphaPercent, hideBackground, themeMode);
+    public void setAppearance(boolean hideBackground, int themeMode) {
+        invoke(setAppearanceMethod, "setAppearance", hideBackground, themeMode);
     }
 
     @Override

@@ -83,10 +83,6 @@ public final class SettingsSync {
             DockPrefs.setShowPlusButton(context, intent.getBooleanExtra("show_plus", true));
             changed = true;
         }
-        if (intent.hasExtra("show_labels")) {
-            DockPrefs.setShowLabels(context, intent.getBooleanExtra("show_labels", true));
-            changed = true;
-        }
         if (intent.hasExtra("verbose_log")) {
             boolean verbose = intent.getBooleanExtra("verbose_log", true);
             DockPrefs.setLogEnabled(context, verbose);
@@ -95,10 +91,6 @@ public final class SettingsSync {
         }
         if (intent.hasExtra("theme_mode")) {
             DockPrefs.setThemeMode(context, intent.getIntExtra("theme_mode", 0));
-            changed = true;
-        }
-        if (intent.hasExtra("glass_alpha")) {
-            DockPrefs.setGlassAlpha(context, intent.getIntExtra("glass_alpha", 100));
             changed = true;
         }
         if (intent.hasExtra("hide_glass_background")) {
@@ -165,12 +157,10 @@ public final class SettingsSync {
             Intent intent = buildIntent(
                     DockPrefs.enabled(context),
                     DockPrefs.showPlusButton(context),
-                    DockPrefs.showLabels(context),
                     DockPrefs.logEnabled(context),
                     DockPrefs.bottomTransparent(context),
                     DockPrefs.videoTintFallback(context),
                     DockPrefs.themeMode(context),
-                    DockPrefs.glassAlpha(context),
                     DockPrefs.hideGlassBackground(context),
                     DockPrefs.enabledHosts(context));
             intent.setPackage(pkg);
@@ -181,20 +171,18 @@ public final class SettingsSync {
         }
     }
 
-    private static Intent buildIntent(boolean enabled, boolean showPlus, boolean showLabels,
+    private static Intent buildIntent(boolean enabled, boolean showPlus,
                                       boolean verboseLog,
                                       boolean bottomTransparent, boolean videoTint,
-                                      int themeMode, int glassAlpha, boolean hideBackground,
+                                      int themeMode, boolean hideBackground,
                                       java.util.Set<String> hosts) {
         Intent intent = new Intent(ACTION);
         intent.putExtra("enabled", enabled);
         intent.putExtra("show_plus", showPlus);
-        intent.putExtra("show_labels", showLabels);
         intent.putExtra("verbose_log", verboseLog);
         intent.putExtra("bottom_transparent", bottomTransparent);
         intent.putExtra("video_tint", videoTint);
         intent.putExtra("theme_mode", themeMode);
-        intent.putExtra("glass_alpha", glassAlpha);
         intent.putExtra("hide_glass_background", hideBackground);
         StringBuilder sb = new StringBuilder();
         if (hosts != null) {
@@ -208,18 +196,17 @@ public final class SettingsSync {
     }
 
     /** 设置界面每改一项就调一次：广播出去 + （兜底）把 prefs 文件设成可读。 */
-    static void push(Context context, boolean enabled, boolean showPlus, boolean showLabels,
+    static void push(Context context, boolean enabled, boolean showPlus,
                      boolean verboseLog,
                      boolean bottomTransparent, boolean videoTint,
-                     int themeMode, int glassAlpha, boolean hideBackground,
+                     int themeMode, boolean hideBackground,
                      java.util.Set<String> hosts) {
         if (context == null) return;
         try {
-            // 外观三项（theme_mode / glass_alpha / hide_glass_background）也在
-            // buildIntent 里：以前漏在广播外面只能等宿主一秒轮询兜底，
-            // 用户在设置里拖透明度会「慢一拍」，看起来就像没生效。
-            Intent intent = buildIntent(enabled, showPlus, showLabels, verboseLog,
-                    bottomTransparent, videoTint, themeMode, glassAlpha,
+            // 外观两项（theme_mode / hide_glass_background）也在 buildIntent 里：
+            // 以前漏在广播外面只能等宿主一秒轮询兜底，看起来就像没生效。
+            Intent intent = buildIntent(enabled, showPlus, verboseLog,
+                    bottomTransparent, videoTint, themeMode,
                     hideBackground, hosts);
             // 逐个包发：各宿主在自己进程里收，不依赖谁先起来。
             for (String pkg : Hosts.all()) {

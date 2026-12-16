@@ -3,7 +3,6 @@ package com.aurora.dock;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -82,8 +81,8 @@ public final class FallbackDock implements DockLayer {
     }
 
     @Override
-    public void setAppearance(int alphaPercent, boolean hideBackground, int themeMode) {
-        glass.setAppearance(alphaPercent, hideBackground, themeMode);
+    public void setAppearance(boolean hideBackground, int themeMode) {
+        glass.setAppearance(hideBackground, themeMode);
     }
 
     @Override
@@ -144,7 +143,6 @@ public final class FallbackDock implements DockLayer {
         private String[] labels = new String[0];
         private Bitmap[] icons = new Bitmap[0];
         private int selected;
-        private int alphaPercent = 82;
         private boolean hideBackground;
         private boolean dark = true;
         private float downX = -1f;
@@ -174,8 +172,7 @@ public final class FallbackDock implements DockLayer {
             invalidate();
         }
 
-        public void setAppearance(int alphaPercent, boolean hideBackground, int themeMode) {
-            this.alphaPercent = alphaPercent;
+        public void setAppearance(boolean hideBackground, int themeMode) {
             this.hideBackground = hideBackground;
             this.dark = themeMode != 1;
             invalidate();
@@ -197,8 +194,6 @@ public final class FallbackDock implements DockLayer {
             box.set(tabs);
             clip.reset();
             clip.addRoundRect(box, radius, radius, Path.Direction.CW);
-
-            float alpha = Math.max(0.2f, Math.min(1f, alphaPercent / 100f));
 
             canvas.save();
             canvas.clipPath(clip);
@@ -222,10 +217,6 @@ public final class FallbackDock implements DockLayer {
             canvas.drawRoundRect(box, radius, radius, fill);
             fill.setShader(null);
 
-            // 透明度按设置来。必须在 clip 里面做——出了 clip 这层会涂满整块屏幕。
-            if (alpha < 0.99f) {
-                canvas.drawColor(Color.argb((int) ((1f - alpha) * 255), 0, 0, 0));
-            }
             canvas.restore();
 
             stroke.setStrokeWidth(dp(1f));

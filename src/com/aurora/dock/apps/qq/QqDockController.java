@@ -248,6 +248,10 @@ public final class QqDockController {
         boolean drawerHidden;
         boolean showCheckScheduled;
         long lastDrawerCheckAt;
+        /** 绘制前底带容器守卫的节流时间（stripGuard 只认叶子，容器靠这道）。 */
+        long lastBandGuardAt;
+        /** 底带近失诊断的限频时间（判据又漏时日志直接说漏在哪一层）。 */
+        long bandDiagAt;
 
         Holder(ViewGroup bar) {
             this.bar = bar;
@@ -743,6 +747,23 @@ public final class QqDockController {
                                     SelfMask.stripGuard(decor, h.bandRect,
                                             h.bar == null ? 0 : h.bar.getHeight(),
                                             decor.getWidth(), decor.getHeight());
+                                }
+                                // stripGuard 只摘叶子薄层，频道页那块底色是带子 View 的
+                                // 容器、每帧守卫够不着，只能等 400ms 清扫，宿主换新实例
+                                // 就露一截。32ms 节流补一道底带容器扫描（只摘背景），
+                                // 新实例第一两帧就压住；Dock 收着时不扫，别误伤聊天页。
+                                long guardNow = SystemClock.uptimeMillis();
+                                if (decor != null && isVisible(h)
+                                        && guardNow - h.lastBandGuardAt >= 32L) {
+                                    h.lastBandGuardAt = guardNow;
+                                    if (decor instanceof ViewGroup) {
+                                        sweepBottomStrip((ViewGroup) decor, h,
+                                                decor.getWidth(), decor.getHeight(), 800);
+                                        if (h.bar != null) {
+                                            sweepNavStrip((ViewGroup) decor, h.bar, h,
+                                                    decor.getWidth(), decor.getHeight(), 800);
+                                        }
+                                    }
                                 }
                                 SelfMask.enforceFrame();
                                 // 抽屉滑入不触发布局（纯 translation），只能在绘制前查：
@@ -2420,13 +2441,13 @@ public final class QqDockController {
             }
             // 系统导航栏那一条上宿主自己铺的底色 / 占位 View。
             if (root0 instanceof ViewGroup) {
-                sweepNavStrip((ViewGroup) root0, bar, h, sw, sh);
+                sweepNavStrip((ViewGroup) root0, bar, h, sw, sh, 4000);
             }
             // 屏幕最底下那一条（底栏 + 系统导航栏）上任何不透明的宽条：
             // 频道页底部那块灰、联系人/动态页导航栏底色，很多是这样一个"素"容器，
             // 既有背景又是叶子的情况上一版都没收干净。这里按几何收一遍。
             if (root0 instanceof ViewGroup) {
-                sweepBottomStrip((ViewGroup) root0, h, sw, sh);
+                sweepBottomStrip((ViewGroup) root0, h, sw, sh, 4000);
             }
             // 每 2 秒在整棵树上找一遍模糊 / 遮罩类层：频道页换页会换实例，
             // 装上时抓到的那个已经不是画面上那一个了，只扫底栏往上三层够不着。
@@ -2494,9 +2515,9 @@ public final class QqDockController {
         if (!Rect.intersects(r, band)) return;
 
         // 只处理严格贴在底部这一带的层：往上盖一大片的是页面本身，绝不碰。
-        boolean nearBand = r.top >= band.top - band.height()
+        boolean nearBand = r.top >= band.top - band.height() - dp(v, 32)
                 && r.bottom <= sh + dp(v, 4)
-                && r.height() <= Math.max(band.height() * 3, dp(v, 160));
+                && r.height() <= Math.max(band.height() * 7 / 2, dp(v, 200));
         boolean interactive = v.isClickable() || v instanceof TextView
                 || v instanceof ImageView || v instanceof EditText
                 || v instanceof android.widget.Button;
@@ -2517,7 +2538,9 @@ public final class QqDockController {
                     && v.getClass().getName().startsWith("android.view.");
             if (hasBg || hint || plainView) {
                 if (hasChildren(v)) {
-                    if (hasBg && !scrollable(v)) {
+                    // 容器只摘背景、子 View 不动，是不是滚动容器都安全；旧判据把
+                    // 类名带 scroll/pager 的底带容器整条放过，频道底色就漏在这。
+                    if (hasBg) {
                         // 容器只摘底色，里面的东西照常画。
                         maskBgOnly(v, h, "底栏上方容器 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
@@ -2554,7 +2577,8 @@ public final class QqDockController {
      * 这个位置不可能是页面内容（内容永远在底栏上面），压掉不会伤到内容：
      * 容器只摘背景（子 View 照常画），叶子才压 alpha。
      */
-    private static void sweepBottomStrip(ViewGroup root, Holder h, int sw, int sh) {
+    private static void sweepBottomStrip(ViewGroup root, Holder h, int sw, int sh,
+                                         int budget) {
         if (root == null || h == null || sw <= 0 || sh <= 0) return;
         int navH = dp(root, 32);
         try {
@@ -2568,10 +2592,15 @@ public final class QqDockController {
             navH = Math.max(navH, dp(root, 48));
         }
         int barH = h.bar == null ? 0 : h.bar.getHeight();
-        int maxH = Math.max(Math.max(navH * 3, barH + navH + dp(root, 8)), dp(root, 72));
+        // 频道页底部容器常是「底栏 + 导航栏 + 一截装饰」整条，旧上限 bar+nav+8
+        // 经常差一截够不着；放宽到 +32dp，仍远小于页面内容高度。
+        int maxH = Math.max(Math.max(navH * 3, barH + navH + dp(root, 32)), dp(root, 96));
+        // 容器底边不一定贴到屏底：有的页底带只到导航栏上沿（底边 = sh-navH），
+        // 旧判据 bottom>=sh-4 整条漏掉。贴到导航栏那一条就算到底。
+        int bottomLine = sh - navH - dp(root, 4);
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
-        int budget = 2500;
+        String nearMiss = null;
         while (!q.isEmpty() && budget-- > 0) {
             View v = q.poll();
             if (v == null || v == root || v == h.shield || v == h.bar) continue;
@@ -2585,32 +2614,51 @@ public final class QqDockController {
                     || v instanceof android.view.TextureView) continue;
             Rect r = windowRect(v);
             if (r.width() <= 0 || r.height() <= 0) continue;
-            boolean strip = r.width() >= sw * 0.92f
+            boolean hasBg = v.getBackground() != null || v.getForeground() != null;
+            boolean strip = r.width() >= sw * 0.88f
                     && r.height() <= maxH
-                    && r.bottom >= sh - dp(v, 4)
+                    && r.bottom >= bottomLine
                     && r.top >= sh - maxH - dp(v, 8);
-            if (strip && SelfMask.effectiveAlpha(v) > 0.01f && !scrollable(v)) {
+            if (strip && SelfMask.effectiveAlpha(v) > 0.01f) {
                 if (hasChildren(v)) {
-                    if ((v.getBackground() != null || v.getForeground() != null)
-                            && !scrollable(v)) {
+                    // 容器只摘背景，滚动容器也安全（子 View 一个不动）。
+                    if (hasBg) {
                         maskBgOnly(v, h, "底部条容器 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
                     }
-                } else if (!v.isClickable() && !(v instanceof TextView)
+                } else if (!scrollable(v) && !insideScrolling(v) && !v.isClickable()
+                        && !(v instanceof TextView)
                         && !(v instanceof ImageView) && !(v instanceof EditText)) {
                     maskOnce(v, h, "底部条 " + v.getClass().getSimpleName()
                             + " " + r.width() + "x" + r.height());
                 }
+            } else if (nearMiss == null && hasBg && !SelfMask.backgroundCleared(v)
+                    && !SelfMask.masked(v)
+                    && r.width() >= sw * 0.7f && r.bottom >= sh - navH * 2
+                    && r.height() <= dp(v, 240)) {
+                // 近失诊断：底带里够宽、带底色、却没被判据收掉的第一层，
+                // 下次日志直接说它卡在宽/高/底边哪一条，不再猜。
+                nearMiss = v.getClass().getSimpleName() + " " + r.width() + "x" + r.height()
+                        + " bottom=" + r.bottom + "/" + sh
+                        + " maxH=" + maxH + " navH=" + navH
+                        + (hasChildren(v) ? " 容器" : " 叶子")
+                        + (scrollable(v) ? " 滚动类" : "")
+                        + (insideScrolling(v) ? " 在滚动容器里" : "");
             }
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 Rect vr = windowRect(v);
-                // 剪枝：不可见、整棵在带上方、横向屏外（分页邻页）都不往下走——
-                // 以前预算被邻页子树耗尽，底条层根本排不到。
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (vr.height() > 0 && vr.bottom < sh - maxH - dp(v, 8)) continue;
                 if (vr.right <= 0 || vr.left >= sw) continue;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+        if (nearMiss != null) {
+            long now = SystemClock.uptimeMillis();
+            if (now - h.bandDiagAt >= 20000L) {
+                h.bandDiagAt = now;
+                Glass.log("QQ:底带近失 " + nearMiss);
             }
         }
     }
@@ -2625,7 +2673,8 @@ public final class QqDockController {
      * 只认：宽度接近整屏、贴着屏幕最底、高度不超过导航栏的两倍多、不在滚动容器里、而且
      * 自己有背景（没有背景的裸 View 压不压都一样，不碰）。
      */
-    private static void sweepNavStrip(ViewGroup root, ViewGroup bar, Holder h, int sw, int sh) {
+    private static void sweepNavStrip(ViewGroup root, ViewGroup bar, Holder h, int sw, int sh,
+                                      int budget) {
         if (root == null || sw <= 0 || sh <= 0) return;
         int navH;
         try {
@@ -2643,7 +2692,6 @@ public final class QqDockController {
         Rect strip = new Rect(0, sh - navH * 4, sw, sh);
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
-        int budget = 2000;
         while (!q.isEmpty() && budget-- > 0) {
             View v = q.poll();
             if (v == null || v == bar) continue;
@@ -2658,9 +2706,9 @@ public final class QqDockController {
                     && SelfMask.effectiveAlpha(v) > 0.01f) {
                 Rect r = windowRect(v);
                 int barH2 = h.bar == null ? 0 : h.bar.getHeight();
-                boolean band = r.width() >= sw * 0.9f && r.height() > 0
-                        && r.height() <= Math.max(navH * 3.2f, barH2 + navH + dp(v, 8))
-                        && r.bottom >= sh - dp(v, 3);
+                boolean band = r.width() >= sw * 0.88f && r.height() > 0
+                        && r.height() <= Math.max(navH * 3.2f, barH2 + navH + dp(v, 32))
+                        && r.bottom >= sh - navH - dp(v, 4);
                 if (band && (v.getBackground() != null || v.getForeground() != null)) {
                     // 诊断：这一层是什么、为什么没压（每页只打一次，别刷屏）。
                     diagNav(h, v, r, sw, sh);
@@ -2671,7 +2719,11 @@ public final class QqDockController {
                         // 恰恰常常挂在列表 / 分页里，于是整条判据一直被跳过。
                         maskBgOnly(v, h, "导航栏容器 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
-                    } else if (!insideScrolling(v)) {
+                    } else if (!insideScrolling(v)
+                            || (r.bottom >= sh - dp(v, 3)
+                                && r.height() <= navH * 1.6f
+                                && !v.isClickable() && !(v instanceof TextView)
+                                && !(v instanceof ImageView))) {
                         maskOnce(v, h, "导航栏底色 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
                     }
@@ -2698,7 +2750,7 @@ public final class QqDockController {
         if (root == null || band == null) return;
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
-        int budget = 1500;
+        int budget = 3000;
         while (!q.isEmpty() && budget-- > 0) {
             View v = q.poll();
             if (v == null) continue;
@@ -2755,7 +2807,7 @@ public final class QqDockController {
     /** 包住底栏、而且高度就是底部那一条的容器（一般是底栏外层），它自己带底色就压掉它。 */
     private static void maskStripAncestors(Holder h, Rect band, int sw, int sh) {
         View cur = h.bar;
-        for (int depth = 0; depth < 4; depth++) {
+        for (int depth = 0; depth < 6; depth++) {
             ViewParent p = cur.getParent();
             if (!(p instanceof ViewGroup)) return;
             cur = (View) p;
@@ -2765,10 +2817,10 @@ public final class QqDockController {
             if (r.width() <= 0 || r.height() <= 0) continue;
             // 包装层常比底栏高一截（底栏+导航栏+装饰），旧判据 height<=band 够不着
             // （快手/YouTube 同病，改 2.6 倍）。只摘背景，子内容照常画。
-            boolean strip = r.width() >= sw * 0.9f
-                    && r.height() <= band.height() * 2.6f
-                    && r.bottom >= sh - dp(cur, 4)
-                    && r.top >= band.top - band.height();
+            boolean strip = r.width() >= sw * 0.88f
+                    && r.height() <= band.height() * 3.2f
+                    && r.bottom >= band.bottom - dp(cur, 4)
+                    && r.top >= band.top - band.height() - dp(cur, 32);
             if (!strip || (cur.getBackground() == null && cur.getForeground() == null)) continue;
             if (SelfMask.effectiveAlpha(cur) <= 0.01f) continue;
             maskBgOnly(cur, h, "底栏容器 " + cur.getClass().getSimpleName());
@@ -2844,7 +2896,7 @@ public final class QqDockController {
         if (root == null) return;
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
-        int budget = 800;
+        int budget = 2500;
         while (!q.isEmpty() && budget-- > 0) {
             View v = q.poll();
             if (v == null || v == bar) continue;
@@ -2903,12 +2955,12 @@ public final class QqDockController {
                     if ((sameBand && (hint || plain)) || (loose && !insideScrolling(v)) || overlay) {
                         maskOnce(v, h, v.getClass().getSimpleName()
                                 + " " + v.getWidth() + "x" + v.getHeight());
-                    } else if (!leaf && !scrollable(v)
+                    } else if (!leaf
                             && (v.getBackground() != null || v.getForeground() != null)
-                            && r.width() >= sw * 0.92f
-                            && r.height() > 0 && r.height() <= band.height() * 2.6f
-                            && r.top >= band.top - band.height()
-                            && r.bottom >= band.bottom - dp(v, 4)) {
+                            && r.width() >= sw * 0.88f
+                            && r.height() > 0 && r.height() <= band.height() * 3.2f
+                            && r.top >= band.top - band.height() - dp(v, 32)
+                            && r.bottom >= band.bottom - dp(v, 8)) {
                         // 整宽底部容器（频道/联系人/动态页那块底色）：只摘背景。
                         maskBgOnly(v, h, "底部容器 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
@@ -3253,7 +3305,7 @@ public final class QqDockController {
             int night = act.getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK;
             boolean dark = night == Configuration.UI_MODE_NIGHT_YES;
-            iso.setAppearance(DockPrefs.glassAlpha(act), false, dark ? 2 : 1);
+            iso.setAppearance(false, dark ? 2 : 1);
             // 长按拖动的高亮色：取底栏选中那一格的原生颜色（QQ 就是那颗蓝），
             // 取不到才用 QQ 品牌蓝兜底。以前这条路径一次都没设过，accent 一直是 0，
             // 所以拖动时一格都不变色 —— 用户报的「QQ 还是没有高亮色」。
@@ -3372,7 +3424,6 @@ public final class QqDockController {
         try {
             boolean real = h.tabs.size() >= 3;
             int count = real ? h.tabs.size() : FALLBACK_LABELS.length;
-            boolean showLabels = DockPrefs.showLabels(act);
             String[] labels = new String[count];
             String[] names = new String[count];
             int sig = real ? 0 : 1;
@@ -3380,7 +3431,7 @@ public final class QqDockController {
             for (int i = 0; i < count && real; i++) {
                 View tab = h.tabs.get(i);
                 names[i] = labelOf(tab, i);
-                labels[i] = showLabels ? names[i] : "";
+                labels[i] = names[i];
                 sig = sig * 31 + System.identityHashCode(tab)
                         + (names[i] == null ? 0 : names[i].hashCode());
                 if (selected < 0 && isSelected(tab)) selected = i;
@@ -3389,7 +3440,7 @@ public final class QqDockController {
 
             // 格子没换人就不重画位图；换了（首次 / 页面重建 / tab 增减）才重画。
             if (!real) {
-                for (int i = 0; i < count; i++) labels[i] = showLabels ? FALLBACK_LABELS[i] : "";
+                for (int i = 0; i < count; i++) labels[i] = FALLBACK_LABELS[i];
             }
             long nowMs = SystemClock.uptimeMillis();
             if (selected >= 0 && selected != h.iconSelIndex) {

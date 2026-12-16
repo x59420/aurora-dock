@@ -20,7 +20,7 @@ public final class SimuAssets {
     public static String shortName() { return "SM"; }
 
     public static int tabs() { return 5; }
-    public static String[] tabLabels() { return new String[]{"首页", "动态", "直播", "消息", "我的"}; }
+    public static String[] tabLabels() { return new String[]{"首页", "消息", "动态", "直播", "我的"}; }
 
     /** 结构固定：读出来的格子少了按这个数画（0 = 不强制）。 */
     public static int forcedTabs() { return 0; }
@@ -50,11 +50,11 @@ public final class SimuAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        if (count >= 5) return new int[]{SM_HOME, SM_DYNAMIC, SM_STREAM, SM_NEWS, SM_MINE};
+        if (count >= 5) return new int[]{SM_HOME, SM_NEWS, SM_DYNAMIC, SM_STREAM, SM_MINE};
         return null;
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{SM_HOME, SM_DYNAMIC, SM_STREAM, SM_NEWS, SM_MINE}; }
+    public static int[] iconKindTable() { return new int[]{SM_HOME, SM_NEWS, SM_DYNAMIC, SM_STREAM, SM_MINE}; }
 
 }

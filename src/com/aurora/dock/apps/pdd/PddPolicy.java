@@ -45,8 +45,9 @@ public final class PddPolicy extends com.aurora.dock.apps.HostPolicy {
 
     @Override
     public int backdropPumpEveryTicks() {
-        // 每 10 拍（≈2 秒）采一次：采一次会重绘一次，间隔越长闪越少、画面越旧。
-        return 10;
+        // 采样页走自驱 40ms 快泵（fastBackdropPump），tick 泵只是兜底；
+        // 旧值 10 拍≈2 秒是采样延迟的一部分，改每拍（pump 自带 40ms 节流）。
+        return 1;
     }
 
     @Override

@@ -46,7 +46,7 @@ public interface DockLayer {
     default void setBackdropSuppressed(boolean suppressed) {
     }
 
-    void setAppearance(int alphaPercent, boolean hideBackground, int themeMode);
+    void setAppearance(boolean hideBackground, int themeMode);
 
     void setTabs(String[] labels, Bitmap[] icons, int selected);
 

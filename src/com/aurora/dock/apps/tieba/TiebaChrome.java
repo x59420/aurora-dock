@@ -1,6 +1,7 @@
 package com.aurora.dock.apps.tieba;
 
 import android.app.Activity;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -34,9 +35,14 @@ public final class TiebaChrome {
         final WeakHashMap<View, Float> lifted = new WeakHashMap<View, Float>();
         /** 已抬按钮 → 抬升时的 dockTop（锁存判据：上沿没动不重算量）。 */
         final WeakHashMap<View, Integer> liftedDockTop = new WeakHashMap<View, Integer>();
+        /** 已抬按钮 → 目标底边（窗口坐标）：绘制前按绝对底边钉，不只钉 ty。 */
+        final WeakHashMap<View, Integer> liftedTarget = new WeakHashMap<View, Integer>();
+        /** 已抬按钮 → 最近一次命中的时刻（漏认滞回：瞬时漏认不立刻还原）。 */
+        final WeakHashMap<View, Long> lastMatched = new WeakHashMap<View, Long>();
         boolean layoutHooked;
         boolean preDrawHooked;
         long diagSig = Long.MIN_VALUE;
+        long lastPinLogAt;
     }
 
     private static final WeakHashMap<Activity, State> STATES =
@@ -66,17 +72,44 @@ public final class TiebaChrome {
                 decor.getViewTreeObserver().addOnPreDrawListener(
                         new android.view.ViewTreeObserver.OnPreDrawListener() {
                             @Override public boolean onPreDraw() {
-                                // 绘制前恒钉 -lift：点击动画逐帧改 ty 时
-                                // 位置纹丝不动（旧法只防上跑超过 2px，
-                                // 下沉/回弹帧照样跳）。宿主真要藏按钮
-                                // 走 GONE/alpha，不靠 ty 下沉，不打架。
+                                // 绘制前钉绝对底边（目标线），不只钉自身 ty：
+                                // 旧法恒钉 -lift 只能挡宿主改按钮自身 ty，
+                                // 点击时祖先容器位移、侧栏布局重排、按钮
+                                // 高度变化都会让底边跟着跑——高度对了、
+                                // 一点还是往上跳就是它。按实测底边与目标
+                                // 的差反向补 ty，画出的每一帧底边恒在目标线。
+                                // 偏差过大（>64dp）多半是切页/回收/宿主
+                                // 真要移走，不硬拽，交给 scan 还原。
                                 for (java.util.Map.Entry<View, Float> e
                                         : new ArrayList<java.util.Map.Entry<View, Float>>(
                                                 st.lifted.entrySet())) {
                                     View v = e.getKey();
-                                    if (v != null && e.getValue() != null && v.isShown()
-                                            && v.getTranslationY() != -e.getValue()) {
-                                        v.setTranslationY(-e.getValue());
+                                    Integer target = v == null ? null
+                                            : st.liftedTarget.get(v);
+                                    if (v == null || e.getValue() == null
+                                            || target == null || !v.isShown()) {
+                                        continue;
+                                    }
+                                    int[] loc = new int[2];
+                                    v.getLocationInWindow(loc);
+                                    int bottom = loc[1] + v.getHeight();
+                                    int diff = bottom - target.intValue();
+                                    if (diff == 0) continue;
+                                    float d = v.getResources().getDisplayMetrics().density;
+                                    if (Math.abs(diff) > 64f * d) continue;
+                                    float newTy = v.getTranslationY() - diff;
+                                    v.setTranslationY(newTy);
+                                    // 记账同步钉后量，scan 锁存/还原不打架。
+                                    st.lifted.put(v, -newTy);
+                                    long now = SystemClock.elapsedRealtime();
+                                    if (Math.abs(diff) > 2 && now - st.lastPinLogAt > 2000) {
+                                        st.lastPinLogAt = now;
+                                        Glass.log("Dock:贴吧管理按钮钉底修正 diff=" + diff
+                                                + " bottom=" + bottom + " target=" + target
+                                                + " ty=" + Math.round(newTy)
+                                                + " h=" + v.getHeight()
+                                                + " scaleY=" + v.getScaleY()
+                                                + " pressed=" + v.isPressed());
                                     }
                                 }
                                 return true;
@@ -127,9 +160,18 @@ public final class TiebaChrome {
             int targetBottom = dockTop - (int) (10f * d);
             int maxLift = (int) (120f * d);
 
+            java.util.HashSet<View> matched = new java.util.HashSet<View>();
+            long now = SystemClock.elapsedRealtime();
+            // 已抬按钮先直接复验：全树 BFS 预算截断/顺序变化漏认一轮时
+            // 不丢记账（旧法漏认即还原、下一轮再抬回来，点击跳一下）。
+            for (View lv : new ArrayList<View>(st.lifted.keySet())) {
+                if (lv != null && isManageButton(lv, root, rootW, rootH, dockTop, d, st)) {
+                    matched.add(lv);
+                    st.lastMatched.put(lv, now);
+                }
+            }
             java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
             stack.add(root);
-            java.util.HashSet<View> matched = new java.util.HashSet<View>();
             int visited = 0;
             while (!stack.isEmpty() && visited++ < 8000) {
                 View v = stack.poll();
@@ -151,7 +193,10 @@ public final class TiebaChrome {
                         // 不入栈子树，子级照常由记账/preDraw 钉住，
                         // 本轮把它记为仍命中防误还原。
                         for (View lv : st.lifted.keySet()) {
-                            if (lv != null && isDescendantOf(lv, v)) matched.add(lv);
+                            if (lv != null && isDescendantOf(lv, v)) {
+                                matched.add(lv);
+                                st.lastMatched.put(lv, now);
+                            }
                         }
                         continue;
                     }
@@ -177,6 +222,8 @@ public final class TiebaChrome {
                         if (ty != want) v.setTranslationY(want);
                         st.lifted.put(v, (float) lift);
                         st.liftedDockTop.put(v, dockTop);
+                        st.liftedTarget.put(v, targetBottom);
+                        st.lastMatched.put(v, now);
                         matched.add(v);
                         continue; // 最外层已抬，子树不再入栈防双重上抬
                     }
@@ -187,9 +234,19 @@ public final class TiebaChrome {
                 }
             }
             // 不再命中的已抬按钮还原（切页/按钮消失后不留偏移）；
-            // 宿主自己写过 translationY 的不碰。
+            // 但瞬时漏认不立刻还原：BFS 预算截断的一轮、点击动画/
+            // 布局重排中判据抖动的一轮，旧法都会先还原再抬回来，
+            // 看着就是点击跳一下。按钮还在显示且 700ms 内命中过就
+            // 先留着（绘制前钉底保位置），真消失/切页超时再还原。
+            boolean budgetHit = visited >= 8000 && !stack.isEmpty();
             for (View v : new ArrayList<View>(st.lifted.keySet())) {
                 if (v == null || matched.contains(v)) continue;
+                if (v.isShown() && v.isAttachedToWindow()) {
+                    Long last = st.lastMatched.get(v);
+                    if (last != null && now - last.longValue() < (budgetHit ? 3000 : 700)) {
+                        continue;
+                    }
+                }
                 unlift(v, st);
             }
             int liftSum = 0;
@@ -218,6 +275,13 @@ public final class TiebaChrome {
         int[] loc = new int[2];
         v.getLocationInWindow(loc);
         Float prev = st.lifted.get(v);
+        // 已抬且实测底边还钉在目标线附近（贴左缘）就恒命中：点击时
+        // 祖先位移/高度变化/语义文字变化让下面任一判据瞬时抖动，
+        // 旧法判不命中→还原→再抬，点击跳一下。位置对就是它。
+        if (prev != null && loc[0] <= 20f * d
+                && Math.abs((loc[1] + h) - (dockTop - (int) (10f * d))) <= 64f * d) {
+            return true;
+        }
         // 未抬底边单次实测 = 当前底边 − ty，与宿主点击动画偏移无关、
         // 恒定不变。旧法再加 delta（宿主偏移）：点击动画把 ty 带偏时
         // rawBottom 跟着偏、可能跌出 Dock 带判不命中→记账被还原→
@@ -272,6 +336,8 @@ public final class TiebaChrome {
     private static void unlift(View v, State st) {
         Float lift = st.lifted.remove(v);
         st.liftedDockTop.remove(v);
+        st.liftedTarget.remove(v);
+        st.lastMatched.remove(v);
         if (lift == null) return;
         float ty = v.getTranslationY();
         if (ty != 0f) v.setTranslationY(ty + lift.floatValue());

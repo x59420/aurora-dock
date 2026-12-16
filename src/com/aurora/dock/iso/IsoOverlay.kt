@@ -177,8 +177,6 @@ class IsoOverlay private constructor(
     /** 标签字号 sp（全宿主恒 12）。 */
     private var labelTextSizeSpState by mutableFloatStateOf(12f)
     private var selectedIndex by mutableIntStateOf(0)
-    /** 玻璃表面不透明度（0..1）。1f = 默认外观，一点不变。 */
-    private val glassAlpha = mutableStateOf(1f)
     /** 隐藏玻璃背景：只留图标。 */
     private val hideSurface = mutableStateOf(false)
     /** 0=跟随系统 1=浅色 2=深色；0 时行为和以前完全一致。 */
@@ -309,7 +307,6 @@ class IsoOverlay private constructor(
                     iconSizes = iconSizes,
                     labelTextSizeSp = labelTextSizeSpState,
                     selectedIndex = selectedIndex,
-                    surfaceAlpha = glassAlpha.value,
                     hideSurface = hideSurface.value,
                     dark = dark,
                     accent = accentColor.intValue,
@@ -512,14 +509,12 @@ class IsoOverlay private constructor(
     }
 
     /**
-     * 外观参数：玻璃不透明度 / 隐藏玻璃背景 / 深浅模式。
-     * 默认（100%、不隐藏、跟随系统）和以前的绘制结果完全一致。
+     * 外观参数：隐藏玻璃背景 / 深浅模式。玻璃浓淡固定，
+     * 默认（不隐藏、跟随系统）和以前的绘制结果完全一致。
      */
-    fun setAppearance(alphaPercent: Int, hide: Boolean, theme: Int) {
+    fun setAppearance(hide: Boolean, theme: Int) {
         if (disposed) return
-        val alpha = (alphaPercent.coerceIn(0, 100)).toFloat() / 100f
         val mode = theme.coerceIn(0, 2)
-        if (glassAlpha.value != alpha) glassAlpha.value = alpha
         if (hideSurface.value != hide) hideSurface.value = hide
         if (themeMode.intValue != mode) themeMode.intValue = mode
     }
@@ -639,7 +634,6 @@ private fun GlassSurface(
     iconSizes: List<Float> = emptyList(),
     labelTextSizeSp: Float = 12f,
     selectedIndex: Int,
-    surfaceAlpha: Float,
     hideSurface: Boolean,
     dark: Boolean,
     accent: Int,
@@ -941,7 +935,6 @@ private fun GlassSurface(
                     tabsCount = labels.size,
                     isBlurEnabled = isBlurEnabled,
                     barWidth = with(density) { tabsRect.width().toDp() },
-                                        surfaceAlpha = surfaceAlpha,
                     hideSurface = hideSurface,
                     darkOverride = dark,
                     contentColor = contentColor,
@@ -1251,7 +1244,6 @@ private fun GlassSurface(
         // 但＋默认有颜色」。以前这里是一块实色圆角块，跟玻璃不是一路。
         if (!fanEnabled && plusRect.width() > 0 && plusRect.height() > 0) {
             val tint = if (plusTint != 0) Color(plusTint) else Color(0xFFFE2C55)
-            val plusScale = surfaceAlpha.coerceIn(0f, 1f)
             // 用户点名的形状：右边那颗＋要是「圆的」，不是圆角方块。
             // rect 本身就是正方形（宽高都取 plusSize），所以直接用圆形。
             val plusShape: androidx.compose.ui.graphics.Shape =
@@ -1294,7 +1286,7 @@ private fun GlassSurface(
                                 onDrawSurface = {
                                     // 与左边胶囊同一组数：表面 alpha 0.4（见
                                     // liquid/LiquidBottomTabs.kt 的 containerColor）。
-                                    drawRect(tint.copy(alpha = 0.4f * plusScale))
+                                    drawRect(tint.copy(alpha = 0.4f))
                                 }
                             )
                         } else {
@@ -1397,7 +1389,7 @@ private fun GlassSurface(
             }
             val railShape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
             val railSurface = (if (dark) Color(0xFF121212) else Color(0xFFFAFAFA))
-                .copy(alpha = 0.4f * surfaceAlpha.coerceIn(0f, 1f))
+                .copy(alpha = 0.4f)
             Box(
                 modifier = Modifier
                     .offset(
@@ -1460,7 +1452,6 @@ private fun GlassSurface(
                 icons = icons,
                 selectedIndex = selectedIndex,
                 isBlurEnabled = isBlurEnabled,
-                surfaceAlpha = surfaceAlpha,
                 hideSurface = hideSurface,
                 dark = dark,
                 accent = accent,
@@ -1495,7 +1486,6 @@ private fun FanDock(
     icons: List<ImageBitmap?>,
     selectedIndex: Int,
     isBlurEnabled: Boolean,
-    surfaceAlpha: Float,
     hideSurface: Boolean,
     dark: Boolean,
     accent: Int,
@@ -1515,7 +1505,6 @@ private fun FanDock(
     // 展开半径 = 球心到最远那颗球心的距离。1.72 颗球径：相邻两颗之间留一点缝，
     // 不贴着也不至于散到屏幕外面去（抖音这颗球贴在右边，整段弧只往左上走）。
     val reach = ball * 1.72f
-    val surfaceScale = surfaceAlpha.coerceIn(0f, 1f)
     val tint = if (dark) Color(0xFF121212) else Color(0xFFFAFAFA)
     val surfaceInk = if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
     val plusFallback = if (accent != 0) Color(accent) else Color(0xFFFE2C55)
@@ -1584,7 +1573,7 @@ private fun FanDock(
                                 if (isPlus) {
                                     drawRect(plusFallback.copy(alpha = if (dark) 0.78f else 0.72f))
                                 } else {
-                                    drawRect(tint.copy(alpha = 0.4f * surfaceScale))
+                                    drawRect(tint.copy(alpha = 0.4f))
                                 }
                             }
                         )
@@ -1660,7 +1649,7 @@ private fun FanDock(
                             )
                         },
                         onDrawSurface = {
-                            drawRect(tint.copy(alpha = 0.4f * surfaceScale))
+                            drawRect(tint.copy(alpha = 0.4f))
                         }
                     )
                 } else {

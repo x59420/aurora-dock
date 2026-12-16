@@ -14,10 +14,8 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     override val enabled = mutableStateOf(DockPrefs.enabled(ctx))
     override val hostsEnabled = mutableStateOf(DockPrefs.enabledHosts(ctx))
     override val showPlus = mutableStateOf(DockPrefs.showPlusButton(ctx))
-    override val showLabels = mutableStateOf(DockPrefs.showLabels(ctx))
     override val logEnabled = mutableStateOf(DockPrefs.logEnabled(ctx))
     override val themeMode = mutableStateOf(DockPrefs.themeMode(ctx))
-    override val glassAlpha = mutableStateOf(DockPrefs.glassAlpha(ctx))
     override val hideBackground = mutableStateOf(DockPrefs.hideGlassBackground(ctx))
     override val bottomTransparent = mutableStateOf(DockPrefs.bottomTransparent(ctx))
     override val videoTint = mutableStateOf(DockPrefs.videoTintFallback(ctx))
@@ -73,9 +71,6 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
         showPlus.value = value; DockPrefs.setShowPlusButton(ctx, value); push()
     }
 
-    override fun setShowLabels(value: Boolean) {
-        showLabels.value = value; DockPrefs.setShowLabels(ctx, value); push()
-    }
 
     override fun setLogEnabled(value: Boolean) {
         logEnabled.value = value; DockPrefs.setLogEnabled(ctx, value)
@@ -89,9 +84,6 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
         themeMode.value = value; DockPrefs.setThemeMode(ctx, value); push()
     }
 
-    override fun setGlassAlpha(value: Int) {
-        glassAlpha.value = value; DockPrefs.setGlassAlpha(ctx, value); push()
-    }
 
     override fun setHideBackground(value: Boolean) {
         hideBackground.value = value; DockPrefs.setHideGlassBackground(ctx, value); push()
@@ -110,12 +102,10 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
             ctx,
             enabled.value,
             showPlus.value,
-            showLabels.value,
             logEnabled.value,
             bottomTransparent.value,
             videoTint.value,
             themeMode.value,
-            glassAlpha.value,
             hideBackground.value,
             hostsEnabled.value,
         )

@@ -376,12 +376,28 @@ public final class WxDockController {
         }
     }
 
+    /** 最近一次聊天进入信号：事务/attach/createView/start/resume 会连发五次，只收一次。 */
+    private static final WeakHashMap<Activity, Long> CHAT_ENTER_AT =
+            new WeakHashMap<Activity, Long>();
+
     /**
-     * 聊天 Fragment 开始进入（onStart，早于 onResume）：当帧收 Dock。
-     * 以前只挂 onResume，Fragment 转场已经开始画了才收，用户看到慢一拍。
+     * 聊天 Fragment 开始进入：当帧收 Dock。信号源已提前到事务构建
+     * （点击处理里、转场第一帧之前，与原生底栏让位同帧），onStart/onResume 只兜底。
      */
     public static void onChatFragmentEnter(Activity act) {
         Activity host = resolveHost(act);
+        if (host != null) {
+            long now = SystemClock.uptimeMillis();
+            synchronized (CHAT_ENTER_AT) {
+                Long last = CHAT_ENTER_AT.get(host);
+                boolean already;
+                synchronized (CHAT_HIDDEN) { already = CHAT_HIDDEN.containsKey(host); }
+                // 已收且 1.2s 内的重复信号直接吞掉（不刷日志、不重启守卫）；
+                // Dock 又被摆出来过（CHAT_HIDDEN 已清）则照常再收，快速进出不漏。
+                if (already && last != null && now - last < 1200L && !isVisibleNow(host)) return;
+                CHAT_ENTER_AT.put(host, now);
+            }
+        }
         if (host != null) {
             synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(host, Boolean.TRUE); }
             View decor = safeDecor(host);
@@ -1850,11 +1866,11 @@ public final class WxDockController {
                                       Rect bandRect, int count) {
         if (iso == null || bandRect == null) return;
         try {
-            // 透明度 / 隐藏玻璃这两项已经从设置里去掉：材质固定成默认那一档。
+            // 隐藏玻璃已从设置里去掉：材质固定成默认那一档。
             int night = act.getResources().getConfiguration().uiMode
                     & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
             boolean wechatDark = night == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-            iso.setAppearance(DockPrefs.glassAlpha(act), false, wechatDark ? 2 : 1);
+            iso.setAppearance(false, wechatDark ? 2 : 1);
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);
@@ -1974,7 +1990,6 @@ public final class WxDockController {
     private static void refreshTabs(Activity act, DockLayer iso, List<View> items) {
         if (iso == null) return;
         try {
-            boolean showLabels = DockPrefs.showLabels(act);
             int count = tabCount(items);
             if (items == null || items.size() < 3) {
                 // 格子还没认出来：用微信那四个默认标签兜着，别让 Dock 空着。
@@ -1984,7 +1999,7 @@ public final class WxDockController {
                 boolean[] keep = new boolean[count];
                 float density = act.getResources().getDisplayMetrics().density;
                 for (int i = 0; i < count; i++) {
-                    labels[i] = showLabels ? com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i) : "";
+                    labels[i] = com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i);
                     // 格子还没认出来也照画：形状按微信原生那四颗的顺序兜底。
                     icons[i] = HostIcons.line(Hosts.WX, com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i), i, count, density);
                     fills[i] = HostIcons.fill(Hosts.WX, com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i), i, count, density);
@@ -1999,8 +2014,8 @@ public final class WxDockController {
             for (int i = 0; i < count; i++) {
                 View item = items.get(i);
                 String label = com.aurora.dock.apps.wechat.WxTabBar.label(item);
-                labels[i] = showLabels ? (label.length() == 0
-                        ? com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i) : label) : "";
+                labels[i] = label.length() == 0
+                        ? com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i) : label;
                 sig = sig * 31 + System.identityHashCode(item) + labels[i].hashCode();
             }
             int selected = com.aurora.dock.apps.wechat.WxTabBar.selectedIndex(items);
@@ -2008,7 +2023,6 @@ public final class WxDockController {
             int night = act.getResources().getConfiguration().uiMode
                     & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
             sig = sig * 31 + selected;
-            sig = sig * 31 + (showLabels ? 1 : 0);
             sig = sig * 31 + night;
 
             IconCache cache;
@@ -2322,6 +2336,16 @@ public final class WxDockController {
                                 ViewGroup bar;
                                 synchronized (BARS) { bar = BARS.get(act); }
                                 if (bar != null && bar.getAlpha() > 0.01f) SelfMask.mask(bar);
+                                // 进聊天信号若落在绘制中途，hideNow 可能赶不上这一帧；
+                                // 绘制前再验一次：聊天已进入而玻璃还露着，这一帧就不许画出来。
+                                boolean chatHidden;
+                                synchronized (CHAT_HIDDEN) {
+                                    chatHidden = CHAT_HIDDEN.containsKey(act);
+                                }
+                                if (chatHidden && isVisibleNow(act)) {
+                                    hideNow(act);
+                                    setShield(act, false);
+                                }
                             } catch (Throwable ignored) {
                             }
                             return true;

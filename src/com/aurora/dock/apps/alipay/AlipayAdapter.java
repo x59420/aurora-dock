@@ -46,6 +46,13 @@ public final class AlipayAdapter extends HostAdapter {
     @Override public boolean ignoresBarVisibility() { return AlipayPages.ignoresBarVisibility(); }
     @Override public boolean backMeansPushed() { return AlipayPages.backMeansPushed(); }
     @Override public boolean sheetsHide() { return AlipayPages.sheetsHide(); }
+    @Override public int feedCollapseTab() { return AlipayPages.feedCollapseTab(); }
+    @Override public String[] feedCollapseNames() { return AlipayPages.feedCollapseNames(); }
+    /** 视频区保留原生：不抬控件、不去底色、不延伸（用户 2026-12-17 定）。 */
+    @Override public boolean videoPageKeepNative() { return true; }
+    @Override public boolean rejectBarCandidate(android.view.ViewGroup candidate) {
+        return AlipayPages.rejectBarCandidate(candidate);
+    }
     @Override public boolean swapsInContent() { return AlipayPages.swapsInContent(); }
     @Override public boolean pagedPushCounts() { return AlipayPages.pagedPushCounts(); }
     @Override public boolean noContentSwap() { return AlipayPages.noContentSwap(); }
@@ -71,4 +78,14 @@ public final class AlipayAdapter extends HostAdapter {
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
     }
+
+    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.SurfaceVideoSampler("支付宝");
+
+    /** 视频格抓帧采样（SurfaceControl→PixelCopy→TextureView）：此前没声明
+     *  采样器，视频面进不了 backdrop 合成。采样延迟统一修（用户
+     *  2026-12-17）：位图自驱 40ms 一泵，不等 200ms 轮询 tick。 */
+    @Override
+    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+    @Override public boolean fastBackdropPump() { return true; }
 }

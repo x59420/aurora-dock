@@ -280,6 +280,10 @@ public final class GlassDockController {
         public long lastZeroAt;
         /** 拼多多领券页：已经把我们动过的层全部还原、这一页不再插手（止闪）。 */
         public boolean couponFrozen;
+        /** 当前在「视频区保留原生」的那一格（能力位 + feedCollapse 格判定，tick 刷新）。 */
+        public boolean videoKeepNative;
+        /** 进视频格时已把非底栏的摘底色/压 alpha/让位还原过一次。 */
+        public boolean videoNativeRestored;
         /** 冻结原因（日志用）：文字 / 下标 / 文案，哪一条命中的。 */
         public String couponWhy;
         /** 拼多多「错过等一年」文案探测的缓存（1 秒一次）。 */
@@ -1182,7 +1186,8 @@ public final class GlassDockController {
                                 if (frameEnforce) SelfMask.enforceFrame();
                                 // 0.1.130：拼多多让位回到「绘制前每帧确认」（0.1.105 的速度）。
                                 // contentInset 只在值真的不同时才写布局。
-                                if (HostPolicies.of(act.getPackageName()).insetInPreDraw()) {
+                                if (!h.videoKeepNative
+                                        && HostPolicies.of(act.getPackageName()).insetInPreDraw()) {
                                     try {
                                         Hosts.contentInset(act.getPackageName(), act, h);
                                     } catch (Throwable ignored) {
@@ -1644,6 +1649,44 @@ public final class GlassDockController {
         return false;
     }
 
+    /**
+     * 当前是不是「视频区保留原生」的那一格：宿主声明了 videoPageKeepNative
+     * 且选中格正是它的视频流格（feedCollapseTab，与收起同一证据）。
+     * 抖音/快手没声明，恒 false，一个字节不受影响。
+     */
+    private static boolean keepNativeVideoPage(Activity act, Holder h) {
+        if (act == null || h == null) return false;
+        try {
+            return Hosts.videoPageKeepNative(act.getPackageName())
+                    && onFeedTabOf(act, h);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 进视频格时把我们动过的东西还回去（只一次）：非底栏层的背景/alpha
+     * 登记、内容让位边距/内边距、补过的容器高度。原生底栏本身的 alpha
+     * 遮罩与背景摘除保留——Dock 还在替换它，还原会出现双底栏。
+     */
+    private static void restoreVideoNativeOnce(Activity act, Holder h) {
+        try {
+            View root = h.bar == null ? null : h.bar.getRootView();
+            SelfMask.restoreBackgroundsIn(root, h.bar);
+            SelfMask.restoreAlphasIn(root, h.bar, h.blur);
+        } catch (Throwable ignored) {
+        }
+        h.bandMasked.clear();
+        h.bgCleared.clear();
+        try { restoreLayoutPulls(h); } catch (Throwable ignored) {}
+        try { restoreGrow(h); } catch (Throwable ignored) {}
+        try {
+            if (h.barNegativeMargin) restoreTopMargin(h);
+        } catch (Throwable ignored) {}
+        Glass.log("Dock:视频区保留原生（不抬控件/不去底色/不延伸，"
+                + Hosts.shortName(act.getPackageName()) + "）");
+    }
+
     private static void setFeedCollapsed(Activity act, Holder h, boolean collapsed, String why) {
         if (h == null || h.layer == null) return;
         if (h.feedCollapsed == collapsed) return;
@@ -1945,7 +1988,7 @@ public final class GlassDockController {
         if (content == null) return false;
         if (decor.getWidth() < 50 || decor.getHeight() < 50) return false;
 
-        final ViewGroup bar = findTabLayout(decor);
+        final ViewGroup bar = findTabLayout(decor, act.getPackageName());
         if (bar == null) return false;
 
         List<View> items = tabItems(bar);
@@ -1972,6 +2015,12 @@ public final class GlassDockController {
         }
 
         final Backdrop backdrop = new Backdrop();
+        backdrop.setTextureLive(Hosts.textureLiveBackdrop(act.getPackageName()));
+        // 抓帧位图宿主（拼多多视频/领券）自驱 40ms 快泵，policy 门把关
+        // 采样页：只靠 200ms tick 泵是 5fps + 一帧旧帧的采样延迟。
+        final String fastPkg = act.getPackageName();
+        backdrop.setFastPump(Hosts.fastBackdropPump(fastPkg),
+                () -> HostPolicies.of(fastPkg).needsBackdropPump());
         backdrop.setContent(content);
         backdrop.setSampleScale();
 
@@ -2583,7 +2632,7 @@ public final class GlassDockController {
             // 换底栏节点＝新的一轮：移植层立刻按新节点的几何做一遍，不等下一轮轮询。
             {
                 try {
-                    LiquidTabPort.maintain(act, latest, 0);
+                    LiquidTabPort.maintain(act, latest, 0, h.videoKeepNative);
                 } catch (Throwable ignored) {
                 }
             }
@@ -2683,11 +2732,23 @@ public final class GlassDockController {
             attempt(act, 0);
             return;
         }
+        // 视频区保留原生（用户 2026-12-17 定七家，抖音快手排除）：进格先
+        // 还原一次，之后本 tick 的清扫/让位/占位回收全部跳过（各入口看
+        // h.videoKeepNative）；Dock 显隐/收起/采样不走这些入口，照常。
+        {
+            boolean keepNative = keepNativeVideoPage(act, h);
+            if (keepNative && !h.videoNativeRestored) {
+                h.videoNativeRestored = true;
+                restoreVideoNativeOnce(act, h);
+            }
+            if (!keepNative) h.videoNativeRestored = false;
+            h.videoKeepNative = keepNative;
+        }
         // 整棵树找一遍新的底栏很贵，2 秒查一次足够：
         // 宿主真重建底栏时，上面那条 isAttachedToWindow 检查多半已经先把它逮住了。
         View decorV = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (decorV instanceof ViewGroup && h.tick % 10 == 0) {
-            ViewGroup latest = findTabLayout((View) decorV);
+            ViewGroup latest = findTabLayout((View) decorV, act.getPackageName());
             if (latest != null && latest != h.bar
                     && latest.isAttachedToWindow() && latest.getWidth() > 0
                     && SystemClock.uptimeMillis() - h.lastAttachAt > 3000L
@@ -2798,7 +2859,8 @@ public final class GlassDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = HostPolicies.of(act.getPackageName()).skipBandSweeps();
-            if (DockPrefs.bottomTransparent(act) && !pddNoSweep) {
+            if (DockPrefs.bottomTransparent(act) && !pddNoSweep
+                    && !h.videoKeepNative) {
                 SelfMask.reclearBackgrounds();
             }
         }
@@ -2818,7 +2880,8 @@ public final class GlassDockController {
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
-        if (isVisible(h) && HostPolicies.of(pkgOfView(h.bar)).insetEveryTick()) {
+        if (isVisible(h) && !h.videoKeepNative
+                && HostPolicies.of(pkgOfView(h.bar)).insetEveryTick()) {
             try {
                 Hosts.contentInset(act.getPackageName(), act, h);
             } catch (Throwable ignored) {
@@ -2828,7 +2891,7 @@ public final class GlassDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && h.tick % 4 == 0) {
+        if (isVisible(h) && !h.videoKeepNative && h.tick % 4 == 0) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // 0.1.69：LiquidTab 移植层（清原生 chrome / 回收底栏占位 / 扫底栏带）。
@@ -2848,7 +2911,7 @@ public final class GlassDockController {
                 } catch (Throwable ignored) {
                 }
             }
-            LiquidTabPort.maintain(act, h.bar, h.barOrigH);
+            LiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative);
         }
         h.tick++;
         // 每 10 秒一条心跳：下次出问题时，日志里能直接看到"当时是哪条判据把它按住的"。
@@ -2883,7 +2946,7 @@ public final class GlassDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if (h.tick % 2 == 0
+        if (h.tick % 2 == 0 && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -3544,6 +3607,8 @@ public final class GlassDockController {
      */
     private static boolean stripGuardOn(Holder h, String pkg) {
         if (h == null || pkg == null) return false;
+        // 视频区保留原生：逐帧摘底色守卫停（底色不去）。
+        if (h.videoKeepNative) return false;
         // 0.1.86：拼多多不再走逐帧薄层守卫（LiquidTab 对这家一把都不扫）。
         if (HostPolicies.of(pkg).skipStripGuard()) return false;
         if (!Hosts.stripGuard(pkg)) return false;
@@ -5409,6 +5474,10 @@ public final class GlassDockController {
                 return;
             }
             h.couponFrozen = false;
+
+            // 视频区保留原生：整条底色清扫停（结构化压制/硬扫/叶子扫全不跑），
+            // 已摘的非底栏层进格时已还原。底栏 alpha 由 tick/preDraw 照常压。
+            if (h.videoKeepNative) return;
 
             // 0.1.73（用户第 8、9 条）：先走一遍**结构化**的外壳 chrome 压制。
             //
@@ -7503,6 +7572,15 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     private static void takeOverBand(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
+        // 视频区保留原生：内容让位/铺底/补高整条停。拼多多自家 takeOverBand
+        // 还要刷新采样页标记（采样照常），只放它进去、它自己跳过让位。
+        if (h.videoKeepNative) {
+            try {
+                Hosts.takeOverBand(pkgOfView(h.bar), act, h);
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
         // 0.1.76（用户第 1~4 条）：点名的四家走各自那一版的让位流程。
         if (Hosts.legacyLayout(pkgOfView(h.bar))) {
             takeOverBandLegacy(act, h);
@@ -10198,16 +10276,16 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 认类名只能覆盖一部分，所以主判据是几何：
      *   屏幕下方、整屏宽、够矮（<=22% 屏高）、里面有一排（>=3）等宽的可点格子。
      */
-    private static ViewGroup findTabLayout(View root) {
-        ViewGroup hinted = findByHints(root);
+    private static ViewGroup findTabLayout(View root, String pkg) {
+        ViewGroup hinted = findByHints(root, pkg);
         if (hinted != null) return hinted;
-        ViewGroup shaped = findTabLayoutByShape(root);
+        ViewGroup shaped = findTabLayoutByShape(root, pkg);
         if (shaped != null) return shaped;
         // 最后一档：不管容器自己多高，只看「里面那一排」。
         // 国内这几个 App（小红书 / 淘宝 / 拼多多 / 得物 / 贴吧…）的底栏外面常套着一个
         // 整屏高的 FrameLayout，按「容器要矮」去量永远不合格 —— 这一档直接量子 View
         // 铺出来的那一排：3~6 个、同一行、等宽、贴着屏幕最下面，就强制接管。
-        return findBarByChildren(root);
+        return findBarByChildren(root, pkg);
     }
 
     /**
@@ -10217,7 +10295,7 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 套着一层整屏容器的底栏就永远认不到，用户看到的就是「这个 App 没生效」。
      * 这里按子项自身的位置算：同一行、3~6 个、总宽够、底边贴屏幕下沿。
      */
-    private static ViewGroup findBarByChildren(View root) {
+    private static ViewGroup findBarByChildren(View root, String pkg) {
         if (!(root instanceof ViewGroup)) return null;
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
@@ -10231,7 +10309,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             if (g.getVisibility() != View.VISIBLE) continue;
             if (scrollable(g)) continue;
             int n = g.getChildCount();
-            if (n >= 3 && n <= 6) {
+            if (n >= 3 && n <= 6 && !Hosts.rejectBarCandidate(pkg, g)) {
                 int[] loc = new int[2];
                 g.getLocationInWindow(loc);
                 int sw = root.getWidth();
@@ -10298,7 +10376,7 @@ public static void takeOverBand55(Activity act, Holder h) {
      *   2. 只像底栏、里面不是一排 → 先记下，继续找更像的；
      *   3. 都没找到一排格子，再退回那层「像底栏」的壳（tabItems 会再往里钻一层）。
      */
-    private static ViewGroup findByHints(View root) {
+    private static ViewGroup findByHints(View root, String pkg) {
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
         int budget = 3000;
@@ -10314,7 +10392,10 @@ public static void takeOverBand55(Activity act, Holder h) {
                 }
                 if (hint) {
                     ViewGroup g = (ViewGroup) v;
-                    if (looksLikeBottomBar(g)) {
+                    if (Hosts.rejectBarCandidate(pkg, g)) {
+                        Glass.warnOnce("dock-reject-bar-" + pkg,
+                                "Dock:假底栏跳过（" + g.getClass().getName() + "）");
+                    } else if (looksLikeBottomBar(g)) {
                         if (looksLikeTabStrip(g)) return g;
                         if (loose == null) loose = g;
                     }
@@ -10358,7 +10439,7 @@ public static void takeOverBand55(Activity act, Holder h) {
      *   · 取「最靠下、最像一排」的那层，而不是 BFS 最后撞到的那层；
      *   · 套了一层壳的（只包着一条格子）会往里钻一层，不再把壳当成底栏。
      */
-    private static ViewGroup findTabLayoutByShape(View root) {
+    private static ViewGroup findTabLayoutByShape(View root, String pkg) {
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
         int budget = 5000;
@@ -10369,7 +10450,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             if (!(v instanceof ViewGroup)) continue;
             ViewGroup g = (ViewGroup) v;
             if (g.getVisibility() != View.VISIBLE) continue;
-            if (!scrollable(g) && looksLikeTabStrip(g)) {
+            if (!scrollable(g) && !Hosts.rejectBarCandidate(pkg, g) && looksLikeTabStrip(g)) {
                 int score = 0;
                 try {
                     int[] loc = new int[2];
@@ -10687,12 +10768,11 @@ public static void takeOverBand55(Activity act, Holder h) {
         try {
             // 深浅色按宿主自己的底色算（YouTube 这类 App 内可单独切主题，系统 uiMode 不作数）。
             boolean dark = hostDark(act, h);
-            // 设置页里的「玻璃透明度」以前是死的（三处控制器都写死 100），这里接上真值。
             // 0.1.127（用户：换方法）：拼多多不再「画内容进玻璃」，改成玻璃自身半透明 ——
             // 页面本来就在玻璃后面，靠合成透上来即可，完全不需要采样，也就不会有重绘。
             // 90% 会让它看起来是块实心板，这里压到 55%，直接透出下面的页面。
             // 0.1.128：撤掉 55% 上限 —— 那会把图标和文字一起变透明（看不见了）。
-            iso.setAppearance(DockPrefs.glassAlpha(act), false, dark ? 2 : 1);
+            iso.setAppearance(false, dark ? 2 : 1);
             // 高亮色：宿主自己的原生选中色。以前只有微信传了 accent，
             // 其它宿主一颗都不会变色 —— 就是「除了微信，别的都没有长按拖动高亮色」。
             iso.setAccent(hostAccent(act, h));
@@ -10937,6 +11017,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                             h.railBackdrop.setSampleScale();
                             h.railBackdrop.setVideoSampler(
                                     new SurfaceVideoSampler("竖条"), act);
+                            // 竖条采样同 Dock 口径（采样延迟统一修）：宿主声明
+                            // Texture 实时/快泵时竖条也自驱 40ms 一泵，不等 tick。
+                            final String railPkg = act.getPackageName();
+                            h.railBackdrop.setTextureLive(
+                                    Hosts.textureLiveBackdrop(railPkg));
+                            h.railBackdrop.setFastPump(
+                                    Hosts.fastBackdropPump(railPkg),
+                                    () -> HostPolicies.of(railPkg).needsBackdropPump());
                             h.railBackdrop.setActive(true);
                         }
                         Rect railRegionInWindow = new Rect(railRegion);
@@ -11051,7 +11139,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 count = declared;
             }
             // 原生只有图标的宿主不画文字，跟原生一致。
-            boolean showLabels = DockPrefs.showLabels(act) && Hosts.nativeLabels(pkg);
+            boolean nativeLabels = Hosts.nativeLabels(pkg);
             // 先按「原生格数」把每一格读一遍：名字、选中态、身份签名。
             String[] names = new String[count];
             int sig = real ? 0 : 1;
@@ -11328,11 +11416,16 @@ public static void takeOverBand55(Activity act, Holder h) {
                 String[] forced = Hosts.fixedLabels(pkg);
                 // 格数必须完全对上才覆盖：贴吧哪一版把发布键搬走后只报 4 格时，
                 // 五格表不能硬套前四项（那样「消息」会顶掉「小卖部」）。
+                // 合成＋（快手）坐标要分清：显示格 mid 是合成＋（nativeIdx=-1），
+                // 原生第 mid 格是真 tab「消息」（显示在 mid+1）。旧判据拿
+                // nativeIdx==mid 认＋格，把消息格名字改成「＋」、标签清掉，
+                // 就是用户报的「消息只有图标没有文字」；＋格认显示坐标。
+                boolean plusShownCell = syntheticPlus ? i == mid : nativeIdx == mid;
                 if (forced != null && forced.length == shown && i < forced.length
-                        && nativeIdx != mid) {
+                        && !plusShownCell) {
                     shownNames[i] = forced[i];
                 }
-                if (nativeIdx == mid && Hosts.keepsPlusName(pkg)) {
+                if (plusShownCell && Hosts.keepsPlusName(pkg)) {
                     // 闲鱼中间格是「卖闲置」，有自己的图标和文字：名字保持原样、
                     // 标签照常显示，不能按纯＋格清掉（清掉就只剩一颗没字的圆环）。
                     if (shownNames[i] == null || shownNames[i].trim().isEmpty()
@@ -11342,11 +11435,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                             shownNames[i] = spec[nativeIdx];
                         }
                     }
-                } else if (nativeIdx == mid) {
+                } else if (plusShownCell) {
                     shownNames[i] = "＋";
                 }
-                labels[i] = showLabels ? shownNames[i] : "";
-                boolean plusCell = nativeIdx == mid || (syntheticPlus && i == mid);
+                labels[i] = nativeLabels ? shownNames[i] : "";
+                boolean plusCell = plusShownCell;
                 if (plusCell && !Hosts.keepsPlusName(pkg)) {
                     labels[i] = "";   // ＋ 那一格只画块，不写字
                 }
@@ -11371,7 +11464,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             h.videoPage = onFeedTabOf(act, h);
 
             if (!real) {
-                    for (int i = 0; i < shown; i++) labels[i] = showLabels ? fallbackLabel(i) : "";
+                    for (int i = 0; i < shown; i++) labels[i] = nativeLabels ? fallbackLabel(i) : "";
             }
             // 图标：一格两套（线性 / 实心）。
             //
@@ -11432,7 +11525,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                         // 实心图标存进线性那一格，切 tab 后整排图标看着就错位了。
                         // 图标恒 24dp（用户定统一大小，不再探测原生尺寸）；
                         // sizes 只记中间格例外（闲鱼 60dp / 抖音宽形＋）。
-                        if ((nativeIdx2 == mid || (syntheticPlus && i == mid))
+                        // 合成＋只认显示格 mid：原生第 mid 格是消息，
+                        // 拿 nativeIdx2==mid 会把消息图标一起放大。
+                        if ((syntheticPlus ? i == mid : nativeIdx2 == mid)
                                 && Hosts.plusIconSizeDp(pkg) > 0f) {
                             sizes[i] = Hosts.plusIconSizeDp(pkg);
                         }
@@ -12255,9 +12350,14 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 只有抓不到真帧时才透明兜底：连 painter 一起停，只留玻璃半透明
             // 材质透出真实视频，绝不拿黑块合成灰板分层。
             boolean videoFrame = backdrop.hasUsableVideoFrame();
+            // TextureView 实时路：painter 画树实时带视频纹理（40fps 重录），
+            // 抓帧位图只垫底。以前位图合成无条件优先，pump 又只在 200ms
+            // 轮询里跑，玻璃背景 5fps 跟不上视频（IG 采样延迟）。
+            boolean textureLive = backdrop.textureLive()
+                    && backdrop.hasTextureVideoLayer();
             // 只在真有视频面且抓不到帧时停采防黑块；视频格误判的非视频页
             // （静态频道/格序读错）照常 painter+位图模糊，不整页没模糊。
-            if (h.videoPage && !videoFrame && backdrop.hasVideoSurfaceInRegion()) {
+            if (h.videoPage && !videoFrame && !textureLive && backdrop.hasVideoSurfaceInRegion()) {
                 iso.setBackdropSuppressed(true);
                 iso.clearBackdrop();
                 h.lastBackdropEmpty = true;
@@ -12266,12 +12366,12 @@ public static void takeOverBand55(Activity act, Holder h) {
             iso.setBackdropSuppressed(false);
             Bitmap sampled = backdrop.bitmap();
             if (sampled == null || sampled.isRecycled()
-                    || (backdrop.looksBlack() && !videoFrame)) {
+                    || (backdrop.looksBlack() && !videoFrame && !textureLive)) {
                 iso.clearBackdrop();
                 h.lastBackdropEmpty = true;
                 return;
             }
-            iso.setBackdrop(sampled, videoFrame);
+            iso.setBackdrop(sampled, videoFrame && !textureLive);
             h.lastBackdropEmpty = false;
         } catch (Throwable t) {
             Glass.warnOnce("dock-backdrop", "QQ:玻璃背景采样失败 " + t);

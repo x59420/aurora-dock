@@ -160,7 +160,11 @@ final class NativeIcons {
                 if (d != null) {
                     Bitmap raw = rasterOriginal(d);
                     Bitmap p = raw != null ? polishAvatar(raw) : null;
-                    if (p != null && !isUniformSolid(p)) {
+                    // 圆形头像 View 上的 drawable 就是头像本身，不再用
+                    // 纯色判据拒：字母头像（单色圆+小字母）不透明像素
+                    // 九成同色，isUniformSolid 会把它误杀（YouTube 第四格
+                    // 一直不是头像）。改用实心覆盖判据挡 person 线框占位。
+                    if (p != null && looksFilledAvatar(p)) {
                         logAvatarPath("圆形头像View drawable");
                         return p;
                     }
@@ -172,7 +176,7 @@ final class NativeIcons {
                     if (oldVis != View.VISIBLE) v.setVisibility(View.VISIBLE);
                     Bitmap drawn = drawViewRaw(v);
                     Bitmap p = drawn != null ? polishAvatar(drawn) : null;
-                    if (p != null && !isUniformSolid(p)) {
+                    if (p != null && looksFilledAvatar(p)) {
                         logAvatarPath("圆形头像View直绘");
                         return p;
                     }
@@ -383,6 +387,7 @@ final class NativeIcons {
                 return null;
             }
             Bitmap b = renderRestored(cell);
+            if (b == null) b = drawViewRaw(cell);
             if (b == null) return null;
             return extractAvatarFromCellBitmap(b, "格");
         } catch (Throwable ignored) {
@@ -487,7 +492,8 @@ final class NativeIcons {
             c.scale(scale, scale);
             root.draw(c);
             return b;
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            avatarDiag.append("渲染失败:").append(t.getClass().getSimpleName()).append(' ');
             return null;
         } finally {
             for (int i = 0; i < tinted.size(); i++) {

@@ -115,6 +115,12 @@ public final class DouyinAdapter extends HostAdapter {
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
 
+    /** 采样延迟统一修（用户 2026-12-17）：已切 TextureView，玻璃走 painter
+     *  实时带视频纹理（40fps），抓帧位图只垫底；没切成时自动退回位图路。
+     *  位图兜底也自驱 40ms 一泵，不等 200ms 轮询 tick（5fps 慢半拍）。 */
+    @Override public boolean textureLiveBackdrop() { return true; }
+    @Override public boolean fastBackdropPump() { return true; }
+
     /** 商城页只停视频采样（原版 blocksBackdropSampling=shopPageActive），普通捕获照常。
      *  直播卡不再停采：直播面同样抓帧进 backdrop 模糊（用户 2026-12-16 决定），
      *  抓不到帧时平台透明兜底，不出分层黑块。 */

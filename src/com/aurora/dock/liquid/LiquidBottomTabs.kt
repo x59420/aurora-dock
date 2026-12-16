@@ -3,7 +3,7 @@
 // Drag gestures sit on the selected capsule only, as in the original.
 // Retained adaptations (user-confirmed): repeat-tap on current tab callbacks
 // host, host brand accent colour,
-// avatar tab, user transparency/hide-glass settings, no-blur fallback,
+// avatar tab, hide-glass setting, no-blur fallback,
 // dark/content-colour overrides, fixed bar width from host geometry,
 // drag-state callback for backdrop recording, nearest-tab progress for
 // icon highlight.
@@ -81,8 +81,6 @@ fun LiquidBottomTabs(
     isBlurEnabled: Boolean = true,
     /** 宿主算好的 Dock 宽度；null = 跟随 modifier 的宽度（设置页预览）。 */
     barWidth: Dp? = null,
-    /** 玻璃表面不透明度 0..1（用户透明度设置，默认 1f 与原版一致）。 */
-    surfaceAlpha: Float = 1f,
     /** 隐藏玻璃背景：不画那块玻璃，只留图标。 */
     hideSurface: Boolean = false,
     /** 深浅色：null = 跟随系统。 */
@@ -107,11 +105,10 @@ fun LiquidBottomTabs(
     val accentColor = if (accentOverride != 0) Color(accentOverride)
                       else MiuixTheme.colorScheme.primary
     val tabContentColor = contentColor ?: MiuixTheme.colorScheme.onSurface
-    val surfaceScale = surfaceAlpha.coerceIn(0f, 1f)
     val containerColor = when {
         hideSurface -> Color.Transparent
         else -> (if (isLightTheme) Color(0xFFFAFAFA) else Color(0xFF121212))
-            .copy(alpha = 0.4f * surfaceScale)
+            .copy(alpha = 0.4f)
     }
 
     val tabsBackdrop = rememberLayerBackdrop()
