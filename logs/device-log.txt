@@ -1,4 +1,4 @@
-Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:05:07
+Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:05:30
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �因=
@@ -1781,3 +1781,24 @@ Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:05:07
 12-16 22:05:07  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
 12-16 22:05:07  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
 12-16 22:05:07  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=1 焦点=0 原因=原生底栏被宿主隐藏
+12-16 22:05:07  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-16 22:05:09  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-16 22:05:09  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 22:05:13  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-16 22:05:15  W [QQ] QQ:重试 10 次仍未认到底栏（com.tencent.richframework.gallery.QQGalleryActivity）
+12-16 22:05:17  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-16 22:05:17  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 22:05:17  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-16 22:05:19  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-16 22:05:19  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 22:05:20  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-16 22:05:22  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-16 22:05:22  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 22:05:22  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-16 22:05:22  I [QQ] QQ:Dock 自愈（宿主回到前台）
+12-16 22:05:22  I [QQ] QQ:Dock 收起（FriendProfileCardActivity 启动）
+12-16 22:05:26  W [QQ] QQ:重试 10 次仍未认到底栏（com.tencent.mobileqq.profilecard.activity.FriendProfileCardActivity）
+12-16 22:05:26  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-16 22:05:26  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 22:05:28  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-16 22:05:30  W [QQ] QQ:重试 10 次仍未认到底栏（com.tencent.richframework.gallery.QQGalleryActivity）
