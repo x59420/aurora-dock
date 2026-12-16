@@ -1,4 +1,4 @@
-Aurora Dock 0.2.15 设备日志 · 上传于 2026-12-16 11:46:28
+Aurora Dock 0.2.15 设备日志 · 上传于 2026-12-16 11:46:46
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-15 13:18:30  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
@@ -626,3 +626,15 @@ Aurora Dock 0.2.15 设备日志 · 上传于 2026-12-16 11:46:28
 12-16 11:46:24  I [Instagram] Dock:点格子前还原底栏 成功（现在 247px，归零前 247px）
 12-16 11:46:26  I [Instagram] Dock:点格子前还原底栏 成功（现在 247px，归零前 247px）
 12-16 11:46:26  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 11:46:28  I [Instagram] Dock:点格子前还原底栏 成功（现在 247px，归零前 247px）
+12-16 11:46:28  I [Instagram] Dock:底栏伴生层压掉 铺底导航栏底色 View 1280x129
+12-16 11:46:31  I [Instagram] Dock:底栏伴生层压掉 底栏上沿细线 IgView 1280x13
+12-16 11:46:37  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 11:46:41  I [Instagram] Dock:滚动容器 ViewPager2 1280x2620 top=152 bottom=2772 padB=0 clipPad=0 子=1
+12-16 11:46:41  I [Instagram] Dock:滚动容器 StickyHeaderListView 1280x2620 top=152 bottom=2772 padB=0 clipPad=0 子=8
+12-16 11:46:41  I [Instagram] Dock:滚动容器 PushRefreshableNestedScrollingParent 1280x2620 top=152 bottom=2772 padB=0 clipPad=0 子=3
+12-16 11:46:41  I [Instagram] Dock:滚动容器 RefreshableNestedScrollingParent 1280x2620 top=152 bottom=2772 padB=0 clipPad=0 子=1
+12-16 11:46:41  I [Instagram] Dock:滚动容器 RefreshableNestedScrollingParent 1280x2438 top=334 bottom=2772 padB=0 clipPad=0 子=2
+12-16 11:46:41  I [Instagram] Dock:滚动容器 DiscoveryRecyclerView 1280x2620 top=152 bottom=2772 padB=0 clipPad=0 子=15
+12-16 11:46:41  I [Instagram] Dock:带内诊断 屏高=2772 带=2525~2772 命中=95 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=4] [LinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FitWindowsLinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [ContentFrameLayout 1280x2772 @0 padB=0 clipPad=0 bg=- a=100 子=3] [IgFrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=6] [SwipeNavigationContainer 1280x2772 @0 padB=0 clipPad=1 bg=ColorD
+12-16 11:46:44  I [Instagram] Dock:点格子前还原底栏 成功（现在 247px，归零前 247px）
