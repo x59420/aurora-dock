@@ -13,6 +13,16 @@ internal interface SettingsModel {
     val showPlus: MutableState<Boolean>
     val logEnabled: MutableState<Boolean>
     val themeMode: MutableState<Int>
+    /** 设置页界面风格：0=液态玻璃，1=Miuix。 */
+    val uiStyle: MutableState<Int>
+    /** Monet 调色盘开关，默认关；开了才出强调色，选了非默认色才出色彩风格/标准。 */
+    val monetEnabled: MutableState<Boolean>
+    /** 强调色下标：0=默认，1..15=色板。 */
+    val accentColor: MutableState<Int>
+    /** 色彩风格下标 0..7。 */
+    val colorStyle: MutableState<Int>
+    /** 色彩标准：0=SPEC_2021，1=SPEC_2025。 */
+    val colorSpec: MutableState<Int>
     val hideBackground: MutableState<Boolean>
     val bottomTransparent: MutableState<Boolean>
     val videoTint: MutableState<Boolean>
@@ -23,10 +33,14 @@ internal interface SettingsModel {
     fun setEnabled(value: Boolean)
     fun setHostEnabled(pkg: String, value: Boolean)
     fun setCatCollapsed(cat: String, collapsed: Boolean)
-    fun setAllHosts(value: Boolean)
     fun setShowPlus(value: Boolean)
     fun setLogEnabled(value: Boolean)
     fun setThemeMode(value: Int)
+    fun setUiStyle(value: Int)
+    fun setMonetEnabled(value: Boolean)
+    fun setAccentColor(value: Int)
+    fun setColorStyle(value: Int)
+    fun setColorSpec(value: Int)
     fun setHideBackground(value: Boolean)
     fun setBottomTransparent(value: Boolean)
     fun setVideoTint(value: Boolean)

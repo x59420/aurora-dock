@@ -37,6 +37,16 @@ public final class DockPrefs {
     /** 设置页宿主分类里被收起的那些分类名（换 tab / 重开设置都要记住）。 */
     private static final String KEY_HOSTS_COLLAPSED = "hosts_collapsed_cats";
     private static final String KEY_THEME_MODE = "theme_mode";
+    /** 设置页界面风格：0=液态玻璃，1=Miuix。只影响设置页自己，不同步宿主。 */
+    private static final String KEY_UI_STYLE = "ui_style";
+    /** 设置页 Monet 调色盘：默认关；开了才出强调色/色彩风格/色彩标准。只影响设置页。 */
+    private static final String KEY_MONET = "monet_enabled";
+    /** 强调色下标：0=默认（系统 Monet 种子），1..15=KernelSU 同款色板。 */
+    private static final String KEY_ACCENT = "accent_color";
+    /** 色彩风格下标：0=TonalSpot 1=Neutral 2=Vibrant 3=Expressive 4=Rainbow 5=FruitSalad 6=Monochrome 7=Fidelity。 */
+    private static final String KEY_COLOR_STYLE = "color_style";
+    /** 色彩标准：0=SPEC_2021，1=SPEC_2025。 */
+    private static final String KEY_COLOR_SPEC = "color_spec";
     /** 隐藏玻璃背景：只留图标，不画那块玻璃。 */
     private static final String KEY_HIDE_BG = "hide_glass_background";
     /** 底部背景透明：清掉原生底栏那一条的底色 / 渐变压暗层。 */
@@ -326,6 +336,51 @@ public final class DockPrefs {
 
     public static void setThemeMode(Context context, int value) {
         writeInt(context, KEY_THEME_MODE, clamp(value, 0, 2));
+    }
+
+    /** 设置页界面风格：0=液态玻璃（旧版玻璃卡+彩色渐变底），1=Miuix（默认）。 */
+    public static int uiStyle(Context context) {
+        return clamp(readInt(context, KEY_UI_STYLE, 1), 0, 1);
+    }
+
+    public static void setUiStyle(Context context, int value) {
+        writeInt(context, KEY_UI_STYLE, clamp(value, 0, 1));
+    }
+
+    /** Monet 调色盘开关，默认关（同 KernelSU）。 */
+    public static boolean monetEnabled(Context context) {
+        return readBool(context, KEY_MONET, false);
+    }
+
+    public static void setMonetEnabled(Context context, boolean value) {
+        writeBool(context, KEY_MONET, value);
+    }
+
+    /** 强调色下标 0..15，0=默认。 */
+    public static int accentColor(Context context) {
+        return clamp(readInt(context, KEY_ACCENT, 0), 0, 15);
+    }
+
+    public static void setAccentColor(Context context, int value) {
+        writeInt(context, KEY_ACCENT, clamp(value, 0, 15));
+    }
+
+    /** 色彩风格下标 0..7，默认 TonalSpot。 */
+    public static int colorStyle(Context context) {
+        return clamp(readInt(context, KEY_COLOR_STYLE, 0), 0, 7);
+    }
+
+    public static void setColorStyle(Context context, int value) {
+        writeInt(context, KEY_COLOR_STYLE, clamp(value, 0, 7));
+    }
+
+    /** 色彩标准 0=SPEC_2021，1=SPEC_2025（默认）。 */
+    public static int colorSpec(Context context) {
+        return clamp(readInt(context, KEY_COLOR_SPEC, 1), 0, 1);
+    }
+
+    public static void setColorSpec(Context context, int value) {
+        writeInt(context, KEY_COLOR_SPEC, clamp(value, 0, 1));
     }
 
     /** 隐藏玻璃背景：只留图标和「＋」，不画那块玻璃。默认关。 */

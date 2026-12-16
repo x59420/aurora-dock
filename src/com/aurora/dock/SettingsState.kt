@@ -16,6 +16,11 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     override val showPlus = mutableStateOf(DockPrefs.showPlusButton(ctx))
     override val logEnabled = mutableStateOf(DockPrefs.logEnabled(ctx))
     override val themeMode = mutableStateOf(DockPrefs.themeMode(ctx))
+    override val uiStyle = mutableStateOf(DockPrefs.uiStyle(ctx))
+    override val monetEnabled = mutableStateOf(DockPrefs.monetEnabled(ctx))
+    override val accentColor = mutableStateOf(DockPrefs.accentColor(ctx))
+    override val colorStyle = mutableStateOf(DockPrefs.colorStyle(ctx))
+    override val colorSpec = mutableStateOf(DockPrefs.colorSpec(ctx))
     override val hideBackground = mutableStateOf(DockPrefs.hideGlassBackground(ctx))
     override val bottomTransparent = mutableStateOf(DockPrefs.bottomTransparent(ctx))
     override val videoTint = mutableStateOf(DockPrefs.videoTintFallback(ctx))
@@ -60,13 +65,6 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
         push()
     }
 
-    override fun setAllHosts(value: Boolean) {
-        val next = if (value) Hosts.all().toSet() else emptySet()
-        hostsEnabled.value = next
-        DockPrefs.setEnabledHosts(ctx, next)
-        push()
-    }
-
     override fun setShowPlus(value: Boolean) {
         showPlus.value = value; DockPrefs.setShowPlusButton(ctx, value); push()
     }
@@ -82,6 +80,28 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
 
     override fun setThemeMode(value: Int) {
         themeMode.value = value; DockPrefs.setThemeMode(ctx, value); push()
+    }
+
+    override fun setUiStyle(value: Int) {
+        // 只影响设置页自己的界面风格，不广播宿主。
+        uiStyle.value = value; DockPrefs.setUiStyle(ctx, value)
+    }
+
+    override fun setMonetEnabled(value: Boolean) {
+        // Monet/强调色只影响设置页自己的主题，不广播宿主。
+        monetEnabled.value = value; DockPrefs.setMonetEnabled(ctx, value)
+    }
+
+    override fun setAccentColor(value: Int) {
+        accentColor.value = value; DockPrefs.setAccentColor(ctx, value)
+    }
+
+    override fun setColorStyle(value: Int) {
+        colorStyle.value = value; DockPrefs.setColorStyle(ctx, value)
+    }
+
+    override fun setColorSpec(value: Int) {
+        colorSpec.value = value; DockPrefs.setColorSpec(ctx, value)
     }
 
 

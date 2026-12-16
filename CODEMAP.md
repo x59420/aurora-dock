@@ -42,6 +42,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `InteractiveHighlight.kt` | Kyant 原版按压泛光高光手势与 shader |
 | `LiquidBottomTab.kt` | Kyant 原版单格组件（图标+文字，取样层标记） |
 | `LiquidBottomTabs.kt` | Kyant 原版底栏组件（容器/取样层/胶囊三层，仅选中胶囊可拖，适配项见文件头） |
+| `LiquidToggle.kt` | Kyant 原版液态开关组件（设置页开关用，dark 由设置主题传入，适配项见文件头） |
 | `IsoOverlay.kt` | 玻璃层本体（独立类加载器）：Dock 绘制/图标文字/角标/收起动画/采样合成 |
 | `SettingsModel.kt` | 设置界面与配置存储的窄接口（隔离渲染器用） |
 
@@ -49,7 +50,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 | 文件 | 用途 |
 |---|---|
-| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部三格 Dock（应用/主题/日志），大标题应用名，应用页 LSPosed 状态卡（实色），Dock 预览+主题弹胶囊在主题页，顶栏渐变模糊，卡片/按钮实色 |
+| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部三格 Dock（应用/主题/日志），大标题应用名，应用页 LSPosed 状态卡（实色），主题页 KernelSU 主题设置布局（居中手机预览+跟随系统/浅色/深色三按钮+界面风格/Monet调色盘选项卡：Monet默认关，开了出强调色15色，选了非默认色才出色彩风格/色彩标准，种子色进MiuixTheme，弹窗悬浮覆盖背景变暗、选中主色字打勾），顶栏渐变模糊，卡片随界面风格（玻璃卡/miuix Card）、开关 Kyant LiquidToggle |
 | `DockPrefs.java` | Aurora Dock 自己的配置；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。 |
 | `LogBridge.kt` | 设置页读日志的窄接口。 |
 | `LogBus.java` | 微信进程里的运行日志 -> 模块设置页。 |

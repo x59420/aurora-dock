@@ -13,10 +13,10 @@ package com.aurora.dock.apps;
 public abstract class HostAdapter {
 
     // ---- 设置页分类 ----
-    public static final String CAT_SOCIAL = "社交聊天";
-    public static final String CAT_VIDEO = "视频内容";
-    public static final String CAT_SHOP = "购物二手";
-    public static final String CAT_TOOL = "工具其它";
+    public static final String CAT_SOCIAL = "社交";
+    public static final String CAT_VIDEO = "视频";
+    public static final String CAT_SHOP = "购物";
+    public static final String CAT_TOOL = "工具";
 
     /** 包名。 */
     public abstract String pkg();
