@@ -1,4 +1,4 @@
-Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:20:41
+Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:21:04
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 2-16 21:53:51  I [番茄小说] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
@@ -1536,3 +1536,72 @@ Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:20:41
 12-16 22:20:30  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
 12-16 22:20:31  I [拼多多] Dock:Dock 收起（同一 App 的另一页在前台）
 12-16 22:20:31  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
+12-16 22:20:41  I [得物] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:20:41  I [得物] Dock:入口心跳 设置请求=已发
+12-16 22:20:44  I [得物] Dock:设置已同步（日志 开）
+12-16 22:20:44  I [得物] Dock:已挂上系统生命周期回调
+12-16 22:20:44  I [得物] 设置:收到设置界面的改动，立刻应用
+12-16 22:20:44  I [得物] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 22:20:44  I [得物] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
+12-16 22:20:44  I [得物] Dock:角标=[0, 0, 0, 0]
+12-16 22:20:44  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
+12-16 22:20:44  I [得物] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 22:20:44  I [得物] Dock:底栏采样基线 2 层
+12-16 22:20:44  I [得物] Dock:Dock 已挂上（com.shizhuang.duapp.modules.home.widget.TabLinearLayout 1280x227 @0,2545 tabs=4）
+12-16 22:20:44  I [得物] Dock:宿主策略 DW（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-16 22:20:44  I [得物] [QQ玻璃] 玻璃已绘制
+12-16 22:20:44  I [得物] Dock:LiquidTab移植 —— 回收原生底栏占位 2 处（DW）
+12-16 22:20:44  I [得物] Dock:LiquidTab移植 —— 得物 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-16 22:20:44  I [得物] Dock:底栏底色摘掉 底部整宽底色 View 1280x227
+12-16 22:20:44  I [得物] Dock:底栏底色摘掉 底部整宽底色 View 1280x2
+12-16 22:20:45  I [得物] Dock:底栏伴生层压掉 View 1280x227
+12-16 22:20:45  I [得物] Dock:底栏底色摘掉 DarkThemeView 1280x227
+12-16 22:20:45  I [得物] Dock:底栏伴生层压掉 FrameLayout 1280x227
+12-16 22:20:45  I [得物] Dock:底栏伴生层压掉 DarkThemeView 1280x227
+12-16 22:20:45  I [得物] Dock:底栏底色摘掉 底栏整条 DarkThemeLinearLayout 1214x235
+12-16 22:20:45  I [得物] Dock:底栏伴生层压掉 底栏整条 LinearLayout 1214x235
+12-16 22:20:45  I [得物] Dock:底栏底色摘掉 底部整宽底色 DarkThemeFrameLayout 1280x599
+12-16 22:20:45  I [得物] Dock:底栏底色摘掉 底部整宽底色 DarkThemeConstraintLayout 1214x573
+12-16 22:20:45  I [得物] 设置:收到设置界面的改动，立刻应用
+12-16 22:20:49  I [得物] Dock:底栏伴生层压掉 底栏整条 DarkThemeLinearLayout 1214x235
+12-16 22:20:54  I [得物] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 22:21:01  I [小红书] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:21:01  I [小红书] Dock:入口心跳 设置请求=已发
+12-16 22:21:04  I [小红书] Dock:设置已同步（日志 开）
+12-16 22:21:04  I [小红书] Dock:已挂上系统生命周期回调
+12-16 22:21:04  I [小红书] 设置:收到设置界面的改动，立刻应用
+12-16 22:21:04  I [小红书] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 22:21:04  I [小红书] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-16 22:21:04  I [小红书] Dock:角标=[0, 0, 0, 0, 0]
+12-16 22:21:04  I [小红书] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2561 - 1280, 2772)）
+12-16 22:21:04  I [小红书] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 22:21:04  I [小红书] Dock:底栏采样基线 2 层
+12-16 22:21:04  I [小红书] Dock:Dock 已挂上（com.xingin.xhs.homepage.tabbar.TabBarView 1280x211 @0,2561 tabs=5）
+12-16 22:21:04  I [小红书] Dock:宿主策略 XHS（底栏归零=true · 逐帧守卫=false · 硬扫=true · 让位=true）
+12-16 22:21:04  I [小红书] [QQ玻璃] 玻璃已绘制
+12-16 22:21:04  I [小红书] Dock:滚动容器 ExploreScrollableViewPager 1280x2626 top=0 bottom=2626 padB=0 clipPad=1 子=1
+12-16 22:21:04  I [小红书] Dock:滚动容器 HomeViewPager 1280x2626 top=0 bottom=2626 padB=0 clipPad=1 子=3
+12-16 22:21:04  I [小红书] Dock:滚动容器 ExploreViewPager 1280x2331 top=295 bottom=2626 padB=0 clipPad=1 子=1
+12-16 22:21:04  I [小红书] Dock:滚动容器 FeedRecyclerView 1280x2331 top=295 bottom=2626 padB=0 clipPad=0 子=0
+12-16 22:21:04  I [小红书] Dock:带内诊断 屏高=2772 带=2560~2772 命中=25 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=3] [SwipeBackLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [LinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FitWindowsLinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [ContentFrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [IndexView
+12-16 22:21:04  I [小红书] Dock:原生底栏已从布局里拿掉（高度归零 211px，内容交给宿主自己铺到屏底）
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 ExploreScrollableViewPager 1280x-1 → 2772
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 ConstraintLayout 1280x-1 → 2772
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 FrameLayout 1280x0 → 2772
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 HomeViewPager 1280x-1 → 2772
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 SmoothExploreView 1280x-1 → 2772
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 FrameLayout 1280x-1 → 2772
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 CoordinatorLayout 1280x-1 → 2477
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 ExploreViewPager 1280x-1 → 2477
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 o0 1280x-1 → 2477
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 SwipeGestureView 1280x-1 → 2477
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 PredictSwipeRefreshLayout 1280x-1 → 2477
+12-16 22:21:04  I [小红书] Dock:内容区已铺到屏底 FeedRecyclerView 1280x-1 → 2477
+12-16 22:21:04  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）HomeViewPager
+12-16 22:21:04  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）SmoothExploreView
+12-16 22:21:04  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）CoordinatorLayout
+12-16 22:21:04  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）ExploreViewPager
+12-16 22:21:04  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）o0
+12-16 22:21:04  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）SwipeGestureView
+12-16 22:21:04  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）PredictSwipeRefreshLayout
+12-16 22:21:04  I [小红书] Dock:入口心跳 设置同步=无更新/读不到 日志=开
