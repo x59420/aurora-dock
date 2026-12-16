@@ -1,4 +1,4 @@
-Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:21:04
+Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:24:33
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 2-16 21:53:51  I [番茄小说] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
@@ -1605,3 +1605,182 @@ Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:21:04
 12-16 22:21:04  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）SwipeGestureView
 12-16 22:21:04  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）PredictSwipeRefreshLayout
 12-16 22:21:04  I [小红书] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 22:21:04  I [小红书] Dock:入口心跳 设置请求=已发
+12-16 22:21:04  I [小红书] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:21:09  I [QQ] QQ:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=1 焦点=0 原因=原生底栏被宿主隐藏
+12-16 22:21:56  I [得物] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 22:21:56  I [得物] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-16 22:21:56  I [得物] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:21:56  I [得物] Dock:底栏带层 View 1280x227@2545,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 22:21:56  I [得物] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 22:21:56  I [得物] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:21:56  I [得物] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 22:21:56  I [得物] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:21:56  I [得物] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:21:56  I [得物] Dock:底栏带层 SmartSwipeWrapper 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:21:56  I [得物] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:21:56  I [得物] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:21:56  I [得物] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 22:21:56  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
+12-16 22:22:02  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
+12-16 22:22:02  I [得物] Dock:Dock 收起（发起新页面，提前收）
+12-16 22:22:06  I [小红书] 设置:收到设置界面的改动，立刻应用
+12-16 22:22:07  I [得物] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 22:22:42  I [小红书] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-16 22:22:42  I [小红书] Dock:点格子前还原底栏 成功（现在 211px，归零前 211px）
+12-16 22:22:44  I [小红书] Dock:点格子前还原底栏 成功（现在 211px，归零前 211px）
+12-16 22:22:44  I [小红书] Dock:底栏底色摘掉 底部整宽底色 RelativeLayout 1280x234
+12-16 22:22:46  I [小红书] Dock:底栏底色摘掉 底部整宽底色 RelativeLayout 1280x234
+12-16 22:22:46  I [小红书] Dock:底栏底色摘掉 底部整宽底色 ConstraintLayout 1280x221
+12-16 22:22:46  I [小红书] Dock:点格子前还原底栏 成功（现在 211px，归零前 211px）
+12-16 22:22:50  I [小红书] Dock:点格子前还原底栏 成功（现在 211px，归零前 211px）
+12-16 22:22:50  I [小红书] Dock:原生底栏已从布局里拿掉（高度归零 211px，内容交给宿主自己铺到屏底）
+12-16 22:22:52  I [小红书] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-16 22:22:52  I [小红书] Dock:左侧抽屉盖住底栏（HomeNavigationView 1001x2772）
+12-16 22:22:52  I [小红书] Dock:Dock 收起（左侧侧边栏打开）
+12-16 22:22:54  I [小红书] Dock:左侧抽屉盖住底栏（HomeNavigationView 1001x2772）
+12-16 22:22:54  I [小红书] Dock:Dock 恢复显示
+12-16 22:23:29  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:23:29  I [Instagram] Dock:入口心跳 设置请求=已发
+12-16 22:23:32  I [Instagram] Dock:设置已同步（日志 开）
+12-16 22:23:32  I [Instagram] Dock:已挂上系统生命周期回调
+12-16 22:23:32  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 22:23:32  I [Instagram] Dock:末格头像抓到 路径=圆形头像View drawable
+12-16 22:23:32  I [Instagram] Dock:末格头像已抓到
+12-16 22:23:32  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-16 22:23:32  I [Instagram] Dock:角标=[0, 0, 0, 0, 0]
+12-16 22:23:32  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-16 22:23:32  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 22:23:32  I [Instagram] Dock:底栏采样基线 2 层
+12-16 22:23:32  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x247 @0,2525 tabs=5）
+12-16 22:23:32  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=true · 让位=false）
+12-16 22:23:32  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-16 22:23:32  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-16 22:23:32  I [Instagram] Dock:窗口链拉到屏底（第 1 次，com.instagram.android）
+12-16 22:23:32  I [Instagram] Dock:Instagram 延伸链 rootH=2772 ViewPager2(h=2373,padB=0,parent=IgFrameLayout,kids=17) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-16 22:23:32  I [Instagram] Dock:Instagram 延伸链 rootH=2772 IgFrameLayout(h=2620,padB=0,parent=IgFrameLayout,kids=17) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-16 22:23:32  I [Instagram] Dock:Instagram 内容链已延伸到屏底（pager/main 容器）
+12-16 22:23:32  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=32px 目标底边=2460 最下底边=2492
+12-16 22:23:32  I [Instagram] Dock:Instagram Reels overlay 同步补偿 247px（2 个主组件，attach/layout/draw 守卫）
+12-16 22:23:32  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-16 22:23:32  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-16 22:23:32  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=279px 目标底边=2460 最下底边=2739
+12-16 22:23:32  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgView 1280x247
+12-16 22:23:33  I [Instagram] Dock:底栏伴生层压掉 IgView 1280x247
+12-16 22:23:33  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 22:23:33  I [Instagram] Dock:底栏伴生层压掉 底栏整条 02LR 1059x81
+12-16 22:23:33  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-16 22:23:46  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:23:46  I [Instagram] Dock:入口心跳 设置请求=已发
+12-16 22:23:48  I [Instagram] Dock:设置已同步（日志 开）
+12-16 22:23:48  I [Instagram] Dock:已挂上系统生命周期回调
+12-16 22:23:48  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-16 22:23:48  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 22:23:48  I [Instagram] Dock:末格头像抓到 路径=圆形头像View drawable
+12-16 22:23:48  I [Instagram] Dock:末格头像已抓到
+12-16 22:23:48  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-16 22:23:48  I [Instagram] Dock:角标=[0, 0, 0, 0, 0]
+12-16 22:23:48  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-16 22:23:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 22:23:48  I [Instagram] Dock:底栏采样基线 2 层
+12-16 22:23:48  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x247 @0,2525 tabs=5）
+12-16 22:23:48  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=true · 让位=false）
+12-16 22:23:48  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-16 22:23:48  I [Instagram] Dock:窗口链拉到屏底（第 1 次，com.instagram.android）
+12-16 22:23:48  I [Instagram] Dock:Instagram 延伸链 rootH=2772 ViewPager2(h=2373,padB=0,parent=IgFrameLayout,kids=17) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-16 22:23:48  I [Instagram] Dock:Instagram 延伸链 rootH=2772 IgFrameLayout(h=2620,padB=0,parent=IgFrameLayout,kids=17) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-16 22:23:48  I [Instagram] Dock:Instagram 内容链已延伸到屏底（pager/main 容器）
+12-16 22:23:48  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=32px 目标底边=2460 最下底边=2492
+12-16 22:23:48  I [Instagram] Dock:Instagram Reels overlay 同步补偿 247px（2 个主组件，attach/layout/draw 守卫）
+12-16 22:23:48  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-16 22:23:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-16 22:23:48  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=279px 目标底边=2460 最下底边=2739
+12-16 22:23:49  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgView 1280x247
+12-16 22:23:49  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-16 22:23:50  I [Instagram] Dock:底栏伴生层压掉 IgView 1280x247
+12-16 22:23:50  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
+12-16 22:23:50  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 22:23:50  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
+12-16 22:23:50  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-16 22:23:54  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 148 · luma 43
+12-16 22:23:54  I [Instagram] Dock:底栏伴生层压掉 View 1176x101
+12-16 22:23:54  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x157
+12-16 22:23:54  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x31
+12-16 22:23:54  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x101
+12-16 22:23:54  I [Instagram] Dock:底栏伴生层压掉 底栏整条 02LR 1059x142
+12-16 22:23:54  I [Instagram] 背景采样:这条是纯色，取景上移 468px 再采
+12-16 22:23:54  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=124px 目标底边=2460 最下底边=2584
+12-16 22:23:56  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=279px 目标底边=2460 最下底边=2739
+12-16 22:23:56  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 22:23:58  I [小红书] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=左侧侧边栏打开
+12-16 22:23:58  I [小红书] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-16 22:23:58  I [小红书] Dock:底栏带层 SwipeBackLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:23:58  I [小红书] Dock:底栏带层 View 1280x211@2561,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 22:23:58  I [小红书] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 22:23:58  I [小红书] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:23:58  I [小红书] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 22:23:58  I [小红书] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:23:58  I [小红书] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:23:58  I [小红书] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:23:58  I [小红书] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:23:58  I [小红书] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:23:58  I [小红书] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 22:23:59  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 22:23:59  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 148 · luma 49 · 取景上移 468
+12-16 22:23:59  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 22:24:02  I [Instagram] Dock:视频流展开（回滑）
+12-16 22:24:02  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 22:24:04  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 148 · luma 62 · 取景上移 468
+12-16 22:24:07  I [Instagram] Dock:Dock 收起（发起新页面，提前收）
+12-16 22:24:07  I [Instagram] Dock:Dock 自愈（宿主回到前台）
+12-16 22:24:11  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ModalActivity）
+12-16 22:24:16  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=32px 目标底边=2460 最下底边=2492
+12-16 22:24:16  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 取景上移 468
+12-16 22:24:16  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=279px 目标底边=2460 最下底边=2739
+12-16 22:24:16  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-16 22:24:18  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 22:24:21  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 148 · luma 51 · 取景上移 468
+12-16 22:24:21  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=124px 目标底边=2460 最下底边=2584
+12-16 22:24:21  I [Instagram] Dock:视频流展开（回滑）
+12-16 22:24:21  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=243px 目标底边=2460 最下底边=2703
+12-16 22:24:21  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ModalActivity）
+12-16 22:24:21  I [Instagram] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SwipeNavigationContainer 1280x2772
+12-16 22:24:21  I [Instagram] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-16 22:24:21  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-16 22:24:21  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:24:21  I [Instagram] Dock:底栏带层 View 1280x247@2525,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 22:24:21  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 22:24:21  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:24:21  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 22:24:21  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:24:21  I [Instagram] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:24:21  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:24:21  I [Instagram] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:24:21  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 22:24:21  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 22:24:22  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=279px 目标底边=2460 最下底边=2739
+12-16 22:24:22  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 22:24:22  I [Instagram] Dock:Dock 收起（发起新页面，提前收）
+12-16 22:24:27  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=32px 目标底边=2460 最下底边=2492
+12-16 22:24:27  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 取景上移 468
+12-16 22:24:27  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=279px 目标底边=2460 最下底边=2739
+12-16 22:24:27  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-16 22:24:27  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x157
+12-16 22:24:27  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x31
+12-16 22:24:27  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x101
+12-16 22:24:28  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=124px 目标底边=2460 最下底边=2584
+12-16 22:24:28  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=279px 目标底边=2460 最下底边=2739
+12-16 22:24:30  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-16 22:24:30  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 42 · luma 8 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 22:24:30  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=312px 目标底边=2460 最下底边=2772
+12-16 22:24:30  I [Instagram] Dock:视频流展开（回滑）
+12-16 22:24:30  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-16 22:24:30  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 取景上移 468
+12-16 22:24:32  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=279px 目标底边=2460 最下底边=2739
+12-16 22:24:32  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 22:24:32  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ModalActivity）
+12-16 22:24:33  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-16 22:24:33  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=312px 目标底边=2460 最下底边=2772
+12-16 22:24:33  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-16 22:24:33  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 148 · luma 17 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 22:24:33  I [Instagram] Dock:视频流展开（回滑）
