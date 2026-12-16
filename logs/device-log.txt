@@ -1,4 +1,4 @@
-Aurora Dock 0.2.23 设备日志 · 上传于 2026-12-16 16:18:17
+Aurora Dock 0.2.23 设备日志 · 上传于 2026-12-16 16:18:59
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 erFrameLayout
@@ -2005,3 +2005,41 @@ erFrameLayout
 12-16 16:18:13  I [微信] 设置:检测到新配置，重新应用
 12-16 16:18:17  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
 12-16 16:18:17  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:19  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:22  I [Instagram] Dock:底栏底色摘掉 底栏上方装饰 View 1280x65
+12-16 16:18:22  I [Instagram] Dock:底栏底色摘掉 底栏硬扫·容器 IgFrameLayout 1280x546
+12-16 16:18:24  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:26  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:27  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-16 16:18:27  I [Instagram] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SwipeNavigationContainer 1280x2772
+12-16 16:18:27  I [Instagram] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-16 16:18:27  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
+12-16 16:18:27  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:18:27  I [Instagram] Dock:底栏带层 View 1280x273@2499,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 16:18:27  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:18:27  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:18:27  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:18:27  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:18:27  I [Instagram] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:18:27  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 16:18:27  I [Instagram] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:18:27  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 16:18:27  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 16:18:31  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:33  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:33  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 ComponentHost 1280x312
+12-16 16:18:33  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x150
+12-16 16:18:33  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x130
+12-16 16:18:36  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 ComponentHost 1280x312
+12-16 16:18:38  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-16 16:18:40  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:41  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 ComponentHost 1280x312
+12-16 16:18:42  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:44  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:46  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:48  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:49  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-16 16:18:50  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:53  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:55  I [微信] 设置:检测到新配置，重新应用
+12-16 16:18:57  I [微信] 设置:检测到新配置，重新应用
