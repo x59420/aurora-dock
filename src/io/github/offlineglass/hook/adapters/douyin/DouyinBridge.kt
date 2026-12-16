@@ -60,6 +60,8 @@ object DouyinBridge {
         var lastFeedDetectAt: Long = 0L
         /** 聊天框/抽屉/菜单/他人主页：Dock 隐藏且控制器不碰布局（不下沉）。 */
         var overlayActive: Boolean = false
+        /** 他人主页单独记：Dock 隐藏后底色带还要清（聊天/抽屉不碰布局）。 */
+        var otherProfileActive: Boolean = false
         var lastOverlayDetectAt: Long = 0L
         /** 频道页/朋友页（商城/精选/团购/热点/经验/朋友）底色带清除节流与诊断签名。 */
         var lastChannelClearAt: Long = 0L
@@ -298,13 +300,26 @@ object DouyinBridge {
         val nowOverlay = SystemClock.uptimeMillis()
         if (nowOverlay - st.lastOverlayDetectAt >= 200L) {
             st.lastOverlayDetectAt = nowOverlay
-            val overlay = detectChat(act, root) || detectDrawer(root) || detectOtherProfile(act, root)
+            val profile = detectOtherProfile(act, root)
+            st.otherProfileActive = profile
+            val overlay = detectChat(act, root) || detectDrawer(root) || profile
             if (overlay != st.overlayActive) {
                 st.overlayActive = overlay
                 Glass.logPublic("Dock:抖音聊天/抽屉/他人主页=" + overlay + "（Dock隐藏=" + overlay + "）")
             }
         }
         if (st.overlayActive) {
+            // 他人主页有一层底色（用户实证）：Dock 藏了，但页面容器停在
+            // 原生底栏上沿、底边留一条底色带，频道页那套清除在 overlay
+            // 分支被跳过所以一直残留。他人主页时照跑几何清除（延伸内容
+            // 到屏底+清纯底色带）；聊天/抽屉仍不碰布局。
+            if (st.otherProfileActive) {
+                val nowProfile = SystemClock.uptimeMillis()
+                if (nowProfile - st.lastChannelClearAt >= 200L) {
+                    st.lastChannelClearAt = nowProfile
+                    clearChannelBottomBand(st, root, bar)
+                }
+            }
             st.rowGoneSince = 0L
             st.rowReady = false
         } else if (rawReady == true) {
