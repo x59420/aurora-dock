@@ -33,6 +33,12 @@ public interface DockLayer {
 
     void setBackdrop(Bitmap bitmap);
 
+    /** 带真视频帧的合成图：渲染层优先画它（painter 画不进视频面，只会黑块），
+     *  玻璃对它照常模糊。普通位图走 setBackdrop，painter 实时路不变。 */
+    default void setBackdrop(Bitmap bitmap, boolean videoComposite) {
+        setBackdrop(bitmap);
+    }
+
     void clearBackdrop();
 
     /** 视频页停采：连 painter 实时采样一起停，玻璃只留自身半透明材质。
@@ -82,11 +88,12 @@ public interface DockLayer {
     default void setPlusWide(boolean on) {
     }
 
-    /** 每格图标尺寸 dp（运行时探测原生图标 View；<=0 的格用 fallbackDp 规格兜底）。 */
-    default void setIconSizes(float[] sizesDp, float fallbackDp) {
+    /** 每格图标尺寸 dp：恒 24，仅中间格例外（闲鱼 60 / 抖音宽形＋）传规格值，
+     *  <=0 的格渲染层按 24 画。 */
+    default void setIconSizes(float[] sizesDp) {
     }
 
-    /** 纯文字 dock 的标签字号 sp（只番茄/抖音/快手传原生字号，其余恒 12）。 */
+    /** 纯文字 dock 的标签字号 sp（只番茄/抖音/快手传大字号规格，其余恒 12）。 */
     default void setLabelTextSizeSp(float sizeSp) {
     }
 
@@ -97,6 +104,11 @@ public interface DockLayer {
     /** 视频流收起：整条 Dock 收成左下角一颗圆按钮（只留选中格图标），
      *  触摸区域随圆缩小、其余穿透回页面控件。兜底渲染器不实现。 */
     default void setFeedCollapsed(boolean collapsed) {
+    }
+
+    /** 右侧竖玻璃条：rect/itemRects 为覆盖层坐标，items 为控件位图；
+     *  rect 为空 = 不画。兜底渲染器不实现。 */
+    default void setSideRail(Rect rect, Rect[] itemRects, Bitmap[] items) {
     }
 
     boolean isBroken();

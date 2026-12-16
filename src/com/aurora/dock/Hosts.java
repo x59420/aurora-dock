@@ -133,6 +133,8 @@ public final class Hosts {
 
     public static boolean inlinePlus(String pkg) { return p(pkg).inlinePlus(); }
 
+    public static boolean syntheticCenterPlus(String pkg) { return p(pkg).syntheticCenterPlus(); }
+
     public static boolean noCenterPlusSlot(String pkg) { return p(pkg).noCenterPlusSlot(); }
 
     public static boolean centerPlusAlways(String pkg) { return p(pkg).centerPlusAlways(); }
@@ -157,13 +159,14 @@ public final class Hosts {
 
     public static boolean videoSamplingBlocked(String pkg, android.app.Activity act) { return p(pkg).videoSamplingBlocked(act); }
 
-    public static boolean backdropSuppressed(String pkg, android.app.Activity act) { return p(pkg).backdropSuppressed(act); }
+
+    public static SideRail sideRail(String pkg, android.app.Activity act,
+                                    android.view.ViewGroup bar) { return p(pkg).sideRail(act, bar); }
 
     public static boolean keepsIconFill(String pkg) { return p(pkg).keepsIconFill(); }
     public static boolean keepsIconLine(String pkg) { return p(pkg).keepsIconLine(); }
 
     public static boolean iconBounce(String pkg) { return p(pkg).iconBounce(); }
-    public static float iconSizeDp(String pkg) { return p(pkg).iconSizeDp(); }
 
     public static boolean lastTabAvatar(String pkg) { return p(pkg).lastTabAvatar(); }
 
@@ -258,7 +261,6 @@ public final class Hosts {
 
     public static boolean isVideoHost(String pkg) { return p(pkg).isVideoHost(); }
 
-    public static boolean skipsBackdropInVideo(String pkg) { return p(pkg).skipsBackdropInVideo(); }
 
     public static boolean hidesInVideo(String pkg) { return p(pkg).hidesInVideo(); }
 

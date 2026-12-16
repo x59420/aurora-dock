@@ -12,7 +12,6 @@ public final class JdAdapter extends HostAdapter {
 
     @Override public String pkg() { return JdAssets.PKG; }
     /** 图标尺寸兜底规格（官方 dimen 图标区含文字，图标本体按 24dp 兜底，运行时探测为准）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return JdAssets.LABEL; }
     @Override public String category() { return JdAssets.category(); }
     @Override public String sortKey() { return JdAssets.sortKey(); }
@@ -52,7 +51,6 @@ public final class JdAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return JdPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return JdPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return JdPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return JdPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return JdPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return JdPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return JdPages.videoTabNames(); }
@@ -77,4 +75,20 @@ public final class JdAdapter extends HostAdapter {
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         JdChrome.apply(act, bar, origBarH);
     }
+
+    /** 选中格自认（标签色，返回声明五格序号）：原生只读出 3 格，
+     *  isSelected 递归扫描会误命中消息格，探针优先。 */
+    @Override
+    public int selectedTabProbe(android.app.Activity act, android.view.ViewGroup bar,
+                                java.util.List<android.view.View> tabs) {
+        return JdChrome.probeSelected(bar);
+    }
+
+    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.SurfaceVideoSampler("京东");
+
+    /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
+     *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
+    @Override
+    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
 }

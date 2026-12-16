@@ -12,7 +12,6 @@ public final class TxfAdapter extends HostAdapter {
 
     @Override public String pkg() { return TxfAssets.PKG; }
     /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return TxfAssets.LABEL; }
     @Override public String category() { return TxfAssets.category(); }
     @Override public String sortKey() { return TxfAssets.sortKey(); }
@@ -61,7 +60,6 @@ public final class TxfAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return TxfPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return TxfPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return TxfPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return TxfPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return TxfPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return TxfPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return TxfPages.videoTabNames(); }

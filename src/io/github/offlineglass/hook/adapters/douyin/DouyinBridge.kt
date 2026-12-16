@@ -606,19 +606,49 @@ object DouyinBridge {
     }
 
     /**
+     * 放开底部裁剪，番茄同法收窄（商城/团购内容透到顶栏，用户实证）：
+     * 容器 paddingTop 是宿主 insets 链给顶栏/状态栏留的，无条件
+     * clipToPadding=false 会让滚动内容穿过顶栏一路画到状态栏。
+     * 顶上有 padding 就保留裁剪、改清 paddingBottom 开底边（底边照样
+     * 铺进 Dock 后面，顶栏裁剪不动）；顶上没 padding 才关 clip 保末项留白。
+     * 抖音从没替换宿主的 insets 监听，顶栏 padding 本身没丢，丢的只是裁剪。
+     */
+    private fun releaseBottomClip(v: ViewGroup): Boolean {
+        if (v.paddingTop > 0) {
+            var changed = false
+            if (!v.clipToPadding) {
+                v.clipToPadding = true
+                changed = true
+            }
+            if (v.paddingBottom != 0) {
+                v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, 0)
+                changed = true
+            }
+            return changed
+        }
+        if (v.clipToPadding) {
+            v.clipToPadding = false
+            return true
+        }
+        return false
+    }
+
+    /**
      * 频道页/朋友页底色带清除（商城/精选/团购/热点/经验/朋友）：几何兜底，不认 id。
      *
-     * 两类目标：
-     * 1. 整宽页面容器（宽 ≥90% 屏、高 ≥50% 屏）底边停在 Dock 带上方
-     *    （距屏底 24~160dp）：内容没铺到底。延伸到底——bottomMargin 清零、
-     *    高度 MATCH_PARENT、父层 paddingBottom 清零 + clipToPadding=false，
-     *    容器自身 paddingBottom 只关 clip 不清零（列表末项留白保留，
-     *    内容能画进 Dock 后面即可）。
-     * 2. 贴屏底的整宽底带（高 20~120dp、底边在屏底 8dp 内、有背景）：
-     *    不是导航行/底栏祖先的，背景清掉，内容透出来。
+     * 0.2.28 真机热点/精选/团购/朋友仍有底色，旧判据没命中，扩大：
+     * 1. 整宽页面容器（宽 ≥80% 屏、高 ≥35% 屏）底边停在 Dock 带上方
+     *    （距屏底 12~220dp）：延伸到底（bottomMargin 清零、MATCH_PARENT、
+     *    父层 paddingBottom 清零 + 关 clip，容器自身只关 clip 保末项留白）。
+     * 2. 容器已贴屏底但 paddingBottom 把内容裁在 Dock 上方：关掉自身与
+     *    父层 clipToPadding，内容画进 Dock 后面（底色带就是这块裁切区）。
+     * 3. 贴屏底整宽底带（高 12~160dp、底边距屏底 -16~24dp、有背景）：
+     *    背景清掉；只有「可点+有文字」的真底栏（商城购买栏）不动。
      *
-     * 防误伤：含导航行的容器不碰；横向不在屏内（pager 邻页）不碰；
-     * 视频面容器底边本就贴屏底，不命中第 1 类。
+     * 扫描改深搜 + 横向屏外剪枝（pager 邻页不入栈），预算 9000：
+     * 旧 BFS 1600 在抖音大树里常耗尽在到达频道容器之前。
+     * 坐标统一到 root 窗口系（root 定位偏移计入），gap 不再算偏。
+     * 防误伤：含导航行/底栏的容器不碰；近失候选进诊断日志。
      */
     private fun clearChannelBottomBand(st: State, root: ViewGroup, bar: View) {
         val density = try {
@@ -627,29 +657,36 @@ object DouyinBridge {
             3f
         }
         val row = st.row?.get()
-        var budget = 1600
+        var budget = 9000
         var expanded = 0
         var cleared = 0
         val names = StringBuilder()
-        val queue = ArrayDeque<View>()
-        queue.add(root)
+        var nearMiss = ""
+        val rootLoc = IntArray(2)
+        root.getLocationInWindow(rootLoc)
+        val rootBottom = rootLoc[1] + root.height
+        val stack = ArrayDeque<View>()
+        stack.add(root)
         val loc = IntArray(2)
-        while (queue.isNotEmpty() && budget-- > 0) {
-            val v = queue.removeFirst()
+        while (stack.isNotEmpty() && budget-- > 0) {
+            val v = stack.removeLast()
+            v.getLocationInWindow(loc)
+            // 横向完全屏外（pager 邻页）整枝剪掉，预算留给在屏页。
+            if (v !== root && (loc[0] + v.width <= 0 || loc[0] >= root.width)) continue
             if (v is ViewGroup) {
-                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+                for (i in v.childCount - 1 downTo 0) stack.add(v.getChildAt(i))
             }
             if (v === root || v === bar || v === row || !v.isShown) continue
-            if (v.width < root.width * 0.9f) continue
-            v.getLocationInWindow(loc)
+            if (v.width < root.width * 0.8f) continue
             if (loc[0] + v.width <= root.width / 2 || loc[0] >= root.width / 2) continue
             val bottom = loc[1] + v.height
-            val gapBelow = root.height - bottom
-            if (v.height >= root.height / 2 &&
-                gapBelow >= (24f * density).toInt() &&
-                gapBelow <= (160f * density).toInt()
+            val gapBelow = rootBottom - bottom
+            val tall = v.height >= root.height * 0.35f
+            if (tall && gapBelow >= (12f * density).toInt() &&
+                gapBelow <= (220f * density).toInt()
             ) {
                 if (row != null && containsView(v, row)) continue
+                if (containsView(v, bar)) continue
                 var changed = false
                 val parent = v.parent as? ViewGroup
                 if (parent != null && parent !== root) {
@@ -660,9 +697,11 @@ object DouyinBridge {
                         )
                         changed = true
                     }
-                    if (parent.clipToPadding) parent.clipToPadding = false
+                    if (releaseBottomClip(parent)) changed = true
                 }
-                if (v is ViewGroup && v.clipToPadding) v.clipToPadding = false
+                if (v is ViewGroup && releaseBottomClip(v)) {
+                    changed = true
+                }
                 val params = v.layoutParams as? ViewGroup.MarginLayoutParams
                 if (params != null &&
                     (params.bottomMargin != 0 ||
@@ -679,41 +718,85 @@ object DouyinBridge {
                     if (names.length < 120) {
                         names.append(v.javaClass.simpleName).append(' ')
                     }
+                } else if (nearMiss.isEmpty()) {
+                    nearMiss = v.javaClass.simpleName + " gap=" + gapBelow +
+                        " h=" + v.height + " padB=" + v.paddingBottom
                 }
-            } else if (v.height >= (20f * density).toInt() &&
-                v.height <= (120f * density).toInt() &&
-                gapBelow in -(8f * density).toInt()..(8f * density).toInt() &&
+            } else if (tall && gapBelow in -(16f * density).toInt()..(12f * density).toInt() &&
+                v is ViewGroup
+            ) {
+                // 已贴屏底但 padding 裁切：关 clip 让内容进 Dock 后面。
+                if (row != null && containsView(v, row)) continue
+                if (containsView(v, bar)) continue
+                var changed = false
+                if (v.paddingBottom >= (16f * density).toInt() &&
+                    releaseBottomClip(v)
+                ) {
+                    changed = true
+                }
+                val parent = v.parent as? ViewGroup
+                if (parent != null && parent !== root &&
+                    parent.paddingBottom >= (16f * density).toInt() &&
+                    releaseBottomClip(parent)
+                ) {
+                    changed = true
+                }
+                if (changed) {
+                    expanded++
+                    if (names.length < 120) {
+                        names.append(v.javaClass.simpleName).append("(clip) ")
+                    }
+                }
+            } else if (v.height >= (12f * density).toInt() &&
+                v.height <= (160f * density).toInt() &&
+                gapBelow in -(16f * density).toInt()..(24f * density).toInt() &&
                 v.background != null
             ) {
                 if (row != null && (containsView(v, row) || containsView(row, v))) continue
                 if (containsView(v, bar)) continue
-                // 有文字/可点的底栏（如商城购买栏）只清纯底色占位带，不动它。
-                if (hasInteractiveContent(v)) continue
+                // 可点+有文字的真底栏（商城购买栏）不动；纯底色带清背景。
+                if (hasInteractiveContent(v)) {
+                    if (nearMiss.isEmpty()) {
+                        nearMiss = v.javaClass.simpleName + " bandGap=" + gapBelow +
+                            " h=" + v.height + " interactive"
+                    }
+                    continue
+                }
                 v.background = null
                 cleared++
                 if (names.length < 120) {
                     names.append(v.javaClass.simpleName).append(' ')
                 }
+            } else if (tall && nearMiss.isEmpty() &&
+                gapBelow in -(16f * density).toInt()..(300f * density).toInt()
+            ) {
+                nearMiss = v.javaClass.simpleName + " gap=" + gapBelow +
+                    " h=" + v.height + " w=" + v.width + " padB=" + v.paddingBottom +
+                    " bg=" + (v.background != null)
             }
         }
-        val sig = expanded.toString() + "/" + cleared + " " + names
-        if ((expanded > 0 || cleared > 0) && sig != st.channelClearSig) {
+        val sig = expanded.toString() + "/" + cleared + " " + names + "|" + nearMiss
+        if (sig != st.channelClearSig) {
             st.channelClearSig = sig
             Glass.logPublic(
                 "Dock:抖音频道底色带 延伸=" + expanded + " 清带=" + cleared +
-                    " 类=" + names,
+                    " 类=" + names + " 近失=" + nearMiss,
             )
         }
     }
 
+    /** 真底栏判据：可点且有文字（如商城购买栏）；只有其一按纯底色带清背景。 */
     private fun hasInteractiveContent(v: View): Boolean {
-        var budget = 60
+        var budget = 120
+        var clickable = false
+        var text = false
         val queue = ArrayDeque<View>()
         queue.add(v)
         while (queue.isNotEmpty() && budget-- > 0) {
             val cur = queue.removeFirst()
-            if (cur.isClickable) return true
-            if (cur is TextView && !cur.text.isNullOrEmpty()) return true
+            if (cur.isClickable) clickable = true
+            if (cur is TextView && !cur.text.isNullOrEmpty()) text = true
+            if (clickable && text) return true
             if (cur is ViewGroup) {
                 for (i in 0 until cur.childCount) queue.add(cur.getChildAt(i))
             }
@@ -789,40 +872,52 @@ object DouyinBridge {
     }
 
     /**
-     * 他人主页识别（用户：进别人主页 Dock 收起来）：「私信」钮 +
-     * （关注/已关注/互相关注）+ 资料统计（获赞/粉丝）在屏上半部同现。
-     * 自己「我」页有「编辑资料」且无私信钮，不误认；feed 作者行只有
-     * 关注、无私信+统计，不误认。Activity 类名带 Profile 直接认
-     * （自己主页走底栏格、不开新 Activity，他人主页才推页）。
+     * 他人主页识别（用户：进别人主页 Dock 收起来）：资料统计「获赞」+
+     * 「粉丝」双现，再加关注钮（「+ 关注」/已关注/互相关注/回关）、
+     * 「私信」、「作品」页签、「抖音号」任一，在屏上 2/3 同现即认。
+     * 不再要求「私信」：0.2.28 真机截图他人主页只有纸飞机图标、无私信
+     * 文字，旧三件套恒差一件，Dock+底色一直都在。自己「我」页统计/
+     * 作品/抖音号俱全，靠「编辑资料」一票否决——所以不能凑齐就提前
+     * 返回，必须扫完预算确认无「编辑资料」再认（它与统计同在主页头
+     * 部，BFS 浅层可达）；feed 作者行只有单个关注、无双统计，不误认；
+     * 朋友/搜索列表至多有粉丝、无获赞，不误认。Activity 类名带
+     * Profile 直接认（自己主页走底栏格、不开新 Activity）。
      */
     private fun detectOtherProfile(act: Activity, root: ViewGroup): Boolean {
         val name = act.javaClass.name
         if (name.contains("Profile") && !name.contains("Main")) return true
-        var budget = 1400
+        var budget = 4000
         val queue = ArrayDeque<View>()
         queue.add(root)
         val loc = IntArray(2)
-        var msg = false
+        var likes = false
+        var fans = false
         var follow = false
-        var stats = false
+        var extra = false
         while (queue.isNotEmpty() && budget-- > 0) {
             val v = queue.removeFirst()
+            if (v.visibility != View.VISIBLE) continue
             if (v is ViewGroup) {
                 for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
             }
             if (v !is TextView || !v.isShown) continue
             val t = v.text?.toString()?.trim() ?: continue
-            if (t == "编辑资料") return false
+            val candidate = t == "编辑资料" || t == "获赞" || t == "粉丝" ||
+                t == "私信" || t.startsWith("作品") || t.startsWith("抖音号") ||
+                (t.contains("关注") && t.length <= 7)
+            if (!candidate) continue
             v.getLocationInWindow(loc)
             if (loc[0] + v.width <= 0 || loc[0] >= root.width) continue
             if (loc[1] < 0 || loc[1] >= root.height * 2 / 3) continue
-            when (t) {
-                "私信" -> msg = true
-                "关注", "已关注", "互相关注", "回关" -> follow = true
-                "获赞", "粉丝" -> stats = true
+            when {
+                t == "编辑资料" -> return false
+                t == "获赞" -> likes = true
+                t == "粉丝" -> fans = true
+                t == "私信" || t.startsWith("作品") || t.startsWith("抖音号") ->
+                    extra = true
+                t.contains("关注") -> follow = true
             }
-            if (msg && follow && stats) return true
         }
-        return false
+        return likes && fans && (follow || extra)
     }
 }

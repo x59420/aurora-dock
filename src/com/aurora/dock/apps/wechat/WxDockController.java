@@ -1838,7 +1838,6 @@ public final class WxDockController {
                 }
                 iso.setTabs(labels, icons, 0);
                 iso.setTabFills(fills, keep);
-                iso.setIconSizes(null, com.aurora.dock.Hosts.iconSizeDp(Hosts.WX));
                 return;
             }
             String[] labels = new String[count];
@@ -1882,11 +1881,6 @@ public final class WxDockController {
             }
             iso.setTabs(labels, icons, selected);
             iso.setTabFills(fills, keep);
-            float[] sizes = new float[count];
-            for (int i = 0; i < count; i++) {
-                sizes[i] = com.aurora.dock.GlassDockController.probeIconDp(items.get(i), density);
-            }
-            iso.setIconSizes(sizes, com.aurora.dock.Hosts.iconSizeDp(Hosts.WX));
             IconCache fresh = new IconCache();
             fresh.layer = iso;
             fresh.sig = sig;

@@ -12,7 +12,6 @@ public final class SimuAdapter extends HostAdapter {
 
     @Override public String pkg() { return SimuAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return SimuAssets.LABEL; }
     @Override public String category() { return SimuAssets.category(); }
     @Override public String sortKey() { return SimuAssets.sortKey(); }
@@ -52,7 +51,6 @@ public final class SimuAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return SimuPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return SimuPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return SimuPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return SimuPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return SimuPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return SimuPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return SimuPages.videoTabNames(); }

@@ -198,30 +198,54 @@ public final class PddChrome {
                     for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
                 }
             }
-            // 聊天页搜索+回顶部是上下叠着的两个钮：逐个抬到同一目标底边会叠成
-            // 一颗。横向重叠的候选按同一上抬量（取最下那颗需要的量）整组抬，
-            // 间距不变、最下那颗底边停在 Dock 上方 4dp，固定高度无升起过程。
-            for (View v : cands) {
+            // 单次实测（同番茄/IG 合并法）：原始底边 = 当前底边 − 自身
+            // translationY，与记账无关、绝对设定、幂等。旧法用记账 prev
+            // 还原，宿主把 translationY 清零（重排/回收）后原始底边被算高
+            // 一个 prev，抬升量棘轮式叠加——个人中心搜索钮越抬越高就是它。
+            int n = cands.size();
+            int[] rawL = new int[n];
+            int[] rawT = new int[n];
+            int[] rawB = new int[n];
+            for (int i = 0; i < n; i++) {
+                View v = cands.get(i);
                 int[] loc = new int[2];
                 v.getLocationInWindow(loc);
-                Float prev = st.lifted.get(v);
-                int rawBottom = loc[1] + v.getHeight()
-                        + (prev == null ? 0 : (int) prev.floatValue());
-                int lift = rawBottom - targetBottom;
-                for (View u : cands) {
-                    if (u == v) continue;
-                    int[] ul = new int[2];
-                    u.getLocationInWindow(ul);
-                    boolean overlapX = ul[0] < loc[0] + v.getWidth()
-                            && loc[0] < ul[0] + u.getWidth();
-                    if (!overlapX) continue;
-                    Float up = st.lifted.get(u);
-                    int uBottom = ul[1] + u.getHeight()
-                            + (up == null ? 0 : (int) up.floatValue());
-                    lift = Math.max(lift, uBottom - targetBottom);
+                rawL[i] = loc[0];
+                rawB[i] = loc[1] + v.getHeight() - Math.round(v.getTranslationY());
+                rawT[i] = rawB[i] - v.getHeight();
+            }
+            // 聊天页搜索+回顶部是上下叠着的两个钮：逐个抬到同一目标底边会
+            // 叠成一颗。只把横向重叠且纵向相邻（间距 ≤32dp）的候选成组，
+            // 同量上抬（取组内最下底边需要的量），间距不变、最下那颗底边
+            // 停在 Dock 上方 4dp。纵向不相邻的横向重叠候选各自实测，
+            // 不被更低的候选带得过高。固定高度无升起过程。
+            boolean[] done = new boolean[n];
+            int maxApplied = 0;
+            for (int i = 0; i < n; i++) {
+                if (done[i]) continue;
+                java.util.ArrayList<Integer> group = new java.util.ArrayList<Integer>();
+                group.add(i);
+                done[i] = true;
+                for (int gi = 0; gi < group.size(); gi++) {
+                    int a = group.get(gi);
+                    for (int j = 0; j < n; j++) {
+                        if (done[j]) continue;
+                        boolean overlapX = rawL[j] < rawL[a] + cands.get(a).getWidth()
+                                && rawL[a] < rawL[j] + cands.get(j).getWidth();
+                        int gapY = Math.max(rawT[j] - rawB[a], rawT[a] - rawB[j]);
+                        if (overlapX && gapY <= (int) (32f * d)) {
+                            done[j] = true;
+                            group.add(j);
+                        }
+                    }
                 }
+                int lift = 0;
+                for (int idx : group) lift = Math.max(lift, rawB[idx] - targetBottom);
                 if (lift > maxLift) lift = maxLift;
-                if (lift >= (int) (4f * d)) {
+                if (lift < (int) (4f * d)) continue;
+                maxApplied = Math.max(maxApplied, lift);
+                for (int idx : group) {
+                    View v = cands.get(idx);
                     if (v.getTranslationY() != -lift) v.setTranslationY(-lift);
                     st.lifted.put(v, (float) lift);
                     matched.add(v);
@@ -235,9 +259,11 @@ public final class PddChrome {
                     v.setTranslationY(0f);
                 }
             }
-            if (matched.size() != st.diagSig) {
-                st.diagSig = matched.size();
+            long sig = matched.size() * 100000L + maxApplied;
+            if (sig != st.diagSig) {
+                st.diagSig = sig;
                 Glass.log("Dock:拼多多悬浮按钮上抬=" + matched.size()
+                        + " 量=" + maxApplied + "px 目标底边=" + targetBottom
                         + " dockTop=" + dockTop);
             }
         } catch (Throwable ignored) {
@@ -261,7 +287,9 @@ public final class PddChrome {
         int[] loc = new int[2];
         v.getLocationInWindow(loc);
         Float prev = st.lifted.get(v);
-        int rawBottom = loc[1] + h + (prev == null ? 0 : (int) prev.floatValue());
+        // 原始底边单次实测：当前底边 − 自身 translationY（记账还原在
+        // 宿主清零 translationY 后会把底边算高，见 scanPddFabs）。
+        int rawBottom = loc[1] + h - Math.round(v.getTranslationY());
         int rawTop = rawBottom - h;
         // 右下角：中心在右四分之一、左界过半屏、右缘不探出太多
         // （截图里搜索钮右缘离屏边还有一截，不要求贴边）。

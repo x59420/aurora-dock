@@ -12,7 +12,6 @@ public final class XianyuAdapter extends HostAdapter {
 
     @Override public String pkg() { return XianyuAssets.PKG; }
     /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return XianyuAssets.LABEL; }
     @Override public String category() { return XianyuAssets.category(); }
     @Override public String sortKey() { return XianyuAssets.sortKey(); }
@@ -84,7 +83,6 @@ public final class XianyuAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return XianyuPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return XianyuPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return XianyuPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return XianyuPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return XianyuPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return XianyuPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return XianyuPages.videoTabNames(); }

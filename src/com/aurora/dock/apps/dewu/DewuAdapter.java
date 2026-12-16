@@ -12,7 +12,6 @@ public final class DewuAdapter extends HostAdapter {
 
     @Override public String pkg() { return DewuAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return DewuAssets.LABEL; }
     @Override public String category() { return DewuAssets.category(); }
     @Override public String sortKey() { return DewuAssets.sortKey(); }
@@ -52,7 +51,6 @@ public final class DewuAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return DewuPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return DewuPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return DewuPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return DewuPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return DewuPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return DewuPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return DewuPages.videoTabNames(); }

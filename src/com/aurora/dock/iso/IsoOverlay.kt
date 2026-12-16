@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -157,8 +158,10 @@ class IsoOverlay private constructor(
     private var plusRect by mutableStateOf(Rect())
     /** 宿主采来的背景帧。用 State 而不是普通变量：玻璃在绘制阶段读它，换帧就自动重录。 */
     private val backdropImage = mutableStateOf<ImageBitmap?>(null)
-    /** 视频页停采：painter 也停，backdrop 留空，玻璃只剩自身半透明材质透出真实视频。 */
+    /** 视频页停采兜底：抓不到真帧时 painter 也停，玻璃只剩半透明材质透出真实视频。 */
     private var backdropSuppressedState by mutableStateOf(false)
+    /** 当前 backdrop 位图带真视频帧：优先画位图合成，painter 画不进视频面。 */
+    private var backdropVideoState by mutableStateOf(false)
     private var labels by mutableStateOf<List<String>>(emptyList())
     private var icons by mutableStateOf<List<ImageBitmap?>>(emptyList())
     /** 同一批格子的「原生实心」版（选中 / 拖动跟随那一格用它）。 */
@@ -169,10 +172,9 @@ class IsoOverlay private constructor(
     private var avatarFlags by mutableStateOf<List<Boolean>>(emptyList())
     /** 未选中图标保留官方原色（腾讯先锋灰阶多层填充，tint 会压成黑剪影）。 */
     private var keepLineColors by mutableStateOf<List<Boolean>>(emptyList())
-    /** 每格图标尺寸 dp（运行时探测原生图标 View；<=0 用 iconFallbackDp 规格兜底）。 */
+    /** 每格图标尺寸 dp：恒 24，仅中间格例外（闲鱼 60 / 抖音宽形＋）传规格值。 */
     private var iconSizes by mutableStateOf<List<Float>>(emptyList())
-    private var iconFallbackDp by mutableFloatStateOf(24f)
-    /** 纯文字 dock 标签字号 sp（番茄/抖音/快手原生字号；其余宿主恒 12）。 */
+    /** 纯文字 dock 标签字号 sp（番茄/抖音/快手大字号规格；其余宿主恒 12）。 */
     private var labelTextSizeSpState by mutableFloatStateOf(12f)
     private var selectedIndex by mutableIntStateOf(0)
     /** 玻璃表面不透明度（0..1）。1f = 默认外观，一点不变。 */
@@ -222,6 +224,11 @@ class IsoOverlay private constructor(
     private var fanOpen = mutableIntStateOf(0)
     /** 视频流收起态（整条收成左下角一颗圆按钮）。 */
     private var feedCollapsed = mutableStateOf(false)
+    /** 右侧竖玻璃条矩形（覆盖层坐标，空 = 不画）。 */
+    private var sideRailRect by mutableStateOf(Rect())
+    /** 竖条内每颗控件的矩形与位图（图标+计数，玻璃内重绘保持清晰）。 */
+    private var sideRailItemRects by mutableStateOf<List<Rect>>(emptyList())
+    private var sideRailItems by mutableStateOf<List<ImageBitmap?>>(emptyList())
 
     @Volatile
     private var disposed = false
@@ -297,7 +304,6 @@ class IsoOverlay private constructor(
                     avatarFlags = avatarFlags,
                     keepLineColors = keepLineColors,
                     iconSizes = iconSizes,
-                    iconFallbackDp = iconFallbackDp,
                     labelTextSizeSp = labelTextSizeSpState,
                     selectedIndex = selectedIndex,
                     surfaceAlpha = glassAlpha.value,
@@ -315,12 +321,16 @@ class IsoOverlay private constructor(
                     onPlusClick = { onPlusClick.run() },
                     onLongPress = { onLongPress.run() },
                     feedCollapsed = feedCollapsed.value,
+                    sideRailRect = sideRailRect,
+                    sideRailItemRects = sideRailItemRects,
+                    sideRailItems = sideRailItems,
                     onFeedExpand = { onFeedExpand.run() },
                     fanEnabled = fanEnabled.intValue != 0,
                     fanAnchor = fanAnchor.value,
                     fanOpen = fanOpen.intValue != 0,
                     onFanToggle = { onFanToggle.run() },
                     hostPainter = if (backdropSuppressedState) null else hostPainter,
+                    backdropVideo = backdropVideoState,
                     onDrawn = {
                         if (drawn.compareAndSet(false, true)) log("玻璃已绘制")
                     }
@@ -381,6 +391,17 @@ class IsoOverlay private constructor(
         if (feedCollapsed.value != collapsed) feedCollapsed.value = collapsed
     }
 
+    /** 右侧竖玻璃条：rect 为空收起；控件位图在玻璃内重绘，触摸穿透回原生。 */
+    fun setSideRail(rect: Rect, itemRects: Array<Rect>, items: Array<Bitmap?>) {
+        if (disposed) return
+        sideRailRect = Rect(rect)
+        sideRailItemRects = itemRects.map { Rect(it) }
+        sideRailItems = items.map { bitmap ->
+            if (bitmap == null || bitmap.isRecycled) null
+            else try { bitmap.asImageBitmap() } catch (_: Throwable) { null }
+        }
+    }
+
     /** 图标 / 文字颜色。传 0 恢复默认（跟随玻璃内容色）。 */
     fun setAccent(color: Int) {
         accentColor.intValue = color
@@ -418,12 +439,11 @@ class IsoOverlay private constructor(
         if (plusWide.value != on) plusWide.value = on
     }
 
-    /** 每格图标尺寸：探测值优先，<=0 的格用规格兜底。 */
-    fun setIconSizes(sizesDp: FloatArray?, fallbackDp: Float) {
+    /** 每格图标尺寸：恒 24，<=0 的格按 24 画，中间格例外传规格值。 */
+    fun setIconSizes(sizesDp: FloatArray?) {
         if (disposed) return
         val list = (sizesDp ?: FloatArray(0)).map { it }
         if (iconSizes != list) iconSizes = list
-        if (fallbackDp > 0f && iconFallbackDp != fallbackDp) iconFallbackDp = fallbackDp
     }
 
     /** 纯文字 dock 标签字号：只对无图标格生效，有图标的宿主仍 12sp。 */
@@ -447,7 +467,12 @@ class IsoOverlay private constructor(
     }
 
     fun setBackdrop(bitmap: Bitmap?) {
+        setBackdrop(bitmap, false)
+    }
+
+    fun setBackdrop(bitmap: Bitmap?, videoComposite: Boolean) {
         if (disposed || bitmap == null || bitmap.isRecycled) return
+        if (backdropVideoState != videoComposite) backdropVideoState = videoComposite
         backdropImage.value = try {
             bitmap.asImageBitmap()
         } catch (t: Throwable) {
@@ -459,6 +484,7 @@ class IsoOverlay private constructor(
     /** 采样画面整片发黑时把它清掉：宁可只留玻璃本身的模糊，也不要一块黑玻璃。 */
     fun clearBackdrop() {
         if (disposed) return
+        backdropVideoState = false
         backdropImage.value = null
     }
 
@@ -466,7 +492,10 @@ class IsoOverlay private constructor(
     fun setBackdropSuppressed(suppressed: Boolean) {
         if (disposed) return
         if (backdropSuppressedState != suppressed) backdropSuppressedState = suppressed
-        if (suppressed) backdropImage.value = null
+        if (suppressed) {
+            backdropVideoState = false
+            backdropImage.value = null
+        }
     }
 
     /**
@@ -595,7 +624,6 @@ private fun GlassSurface(
     avatarFlags: List<Boolean> = emptyList(),
     keepLineColors: List<Boolean> = emptyList(),
     iconSizes: List<Float> = emptyList(),
-    iconFallbackDp: Float = 24f,
     labelTextSizeSp: Float = 12f,
     selectedIndex: Int,
     surfaceAlpha: Float,
@@ -610,6 +638,7 @@ private fun GlassSurface(
     badges: List<Int> = emptyList(),
     iconBounceEnabled: Boolean = false,
     hostPainter: Consumer<android.graphics.Canvas>?,
+    backdropVideo: Boolean = false,
     onTabClick: (Int) -> Unit,
     onPlusClick: () -> Unit,
     onLongPress: () -> Unit,
@@ -617,6 +646,10 @@ private fun GlassSurface(
     /** 视频流收起态：整条收成左下角一颗圆按钮。 */
     feedCollapsed: Boolean = false,
     onFeedExpand: () -> Unit = {},
+    /** 右侧竖玻璃条（iPhone Duo 式）：矩形+控件位图，空矩形不画。 */
+    sideRailRect: Rect = Rect(),
+    sideRailItemRects: List<Rect> = emptyList(),
+    sideRailItems: List<ImageBitmap?> = emptyList(),
     /** 扇形模式（只抖音）：收起态一颗球，点开五个沿弧线散开。 */
     fanEnabled: Boolean = false,
     fanAnchor: Rect = Rect(),
@@ -647,7 +680,20 @@ private fun GlassSurface(
 
     val backdrop = rememberLayerBackdrop(onDraw = {
         val painter = hostPainter
-        if (painter != null && !painterBroken.get() && size.width > 0f && size.height > 0f) {
+        // 带真视频帧的合成位图优先：painter 画 View 树画不进 SurfaceView 视频面，
+        // 只会得到黑块（分层灰板）。位图里视频帧+UI 已合成，玻璃对它照常模糊。
+        if (backdropVideo && image.value != null && size.width > 0f && size.height > 0f) {
+            val frame = image.value!!
+            drawImage(
+                image = frame,
+                dstOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                dstSize = androidx.compose.ui.unit.IntSize(
+                    size.width.toInt().coerceAtLeast(1),
+                    size.height.toInt().coerceAtLeast(1),
+                ),
+                filterQuality = FilterQuality.Low,
+            )
+        } else if (painter != null && !painterBroken.get() && size.width > 0f && size.height > 0f) {
             try {
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
@@ -867,6 +913,9 @@ private fun GlassSurface(
                         LiquidBottomTab(
                             selected = isSelected,
                             onClick = { if (collapse <= 0.5f) activate(index) },
+                            // 收起时选中格不裁剪：格宽随容器缩到约 8dp，
+                            // 裁剪会把滑到圆心的 24dp 图标裁掉大半。
+                            clipContent = !(isSelected && collapse > 0f),
                             // 每格等分宽度
                             // 胶囊会被内容挤到很窄，看起来像「玻璃没出来」。
                             modifier = Modifier.graphicsLayer {
@@ -882,14 +931,23 @@ private fun GlassSurface(
                             // 长按拖动高亮经过的那一格，显示的就是它「点击时」的那套图标
                             // （宿主原生的选中版；QQ / 小红书 是我们按原生画的那套）。
                             // 中间那颗＋：它就是这一格的内容（不是浮在玻璃上的一层）。
-                            // 图标尺寸自适应：探测到的原生尺寸优先，探测不到用该家规格兜底。
+                            // 图标恒 24dp（用户定统一大小）；中间格例外
+                            // （闲鱼 60 / 抖音宽形＋）iconSizes 传规格值。
                             val iconDp = iconSizes.getOrNull(index)?.takeIf { it > 0f }
-                                ?: iconFallbackDp
-                            // 收起圆里选中图标放大到 24dp（原生已更大则保持原生），
-                            // 随 collapse 插值，展开态就是原生尺寸。
+                                ?: 24f
+                            // 收起圆里选中图标 24dp（例外格保持规格），
+                            // 随 collapse 插值。
                             val shownIconDp = if (isSelected) {
                                 iconDp + (maxOf(iconDp, 24f) - iconDp) * collapse
                             } else iconDp
+                            // 收起时格宽只剩约 8dp，Modifier.size 会被父约束
+                            // 压到格宽，24dp 图标实际只画约 8dp（特别小根因）；
+                            // requiredSize 无视父约束，按 24dp 真尺寸画。
+                            val iconSizeModifier = if (isSelected && collapse > 0f) {
+                                Modifier.requiredSize(shownIconDp.dp)
+                            } else {
+                                Modifier.size(shownIconDp.dp)
+                            }
                             // 有文字标签时图标在列里偏上（标签占下半），收起后标签
                             // 淡出但仍占位，图标下移半个标签高回到圆心；
                             // 无标签（纯图标格）图标本就居中，不移。
@@ -904,8 +962,7 @@ private fun GlassSurface(
                                 // 哪怕从宿主那儿抓到了图标也不用（小红书那颗怪圆的根因）。
                                 val inlineHasIcon = inlineIcon != null && !plusSquare
                                 Box(
-                                    modifier = Modifier
-                                        .size(shownIconDp.dp)
+                                    modifier = iconSizeModifier
                                         .graphicsLayer {
                                             translationY = with(density) {
                                                 iconCenterShiftDp.dp.toPx()
@@ -935,7 +992,7 @@ private fun GlassSurface(
                                         androidx.compose.foundation.Image(
                                             bitmap = inlineIcon!!,
                                             contentDescription = null,
-                                            modifier = Modifier.size(shownIconDp.dp),
+                                            modifier = iconSizeModifier,
                                             filterQuality = FilterQuality.High
                                         )
                                     }
@@ -943,7 +1000,7 @@ private fun GlassSurface(
                                     // 摆在 26dp 方格里肉眼就是偏下偏左（用户连报了两轮）。
                                     // 现在直接画两根圆头短棒 —— 十字中心就是方格正中心，
                                     // 跟字体、字号、行高都没关系。
-                                    else Canvas(modifier = Modifier.size(shownIconDp.dp)) {
+                                    else Canvas(modifier = iconSizeModifier) {
                                         val arm = size.minDimension * 0.52f
                                         val thick = size.minDimension * 0.105f
                                         val cx = size.width / 2f
@@ -1015,8 +1072,7 @@ private fun GlassSurface(
                                 androidx.compose.foundation.Image(
                                     bitmap = nativeIcon,
                                     contentDescription = null,
-                                    modifier = Modifier
-                                        .size(shownIconDp.dp)
+                                    modifier = iconSizeModifier
                                         .then(
                                             // 头像选中态描边环（原生 IG 就是这么区分的）
                                             if (isAvatar && (isSelected || sampled)) {
@@ -1050,10 +1106,9 @@ private fun GlassSurface(
                                 // 收起时文字前半程淡出但保留占位：节点摘掉会让
                                 // 图标突然跳到列中心；保留占位 + 图标下移补偿，
                                 // 图标平滑滑到圆心。纯文字宿主（番茄/抖音/快手）
-                                // 标签按原生字号（labelTextSizeSp，探测/兜底）渲染，
-                                // 不再跟图标宿主一样 12sp——纯文字只有字，12sp 太小。
-                                // 收起圆里选中文字就是唯一内容，至少放大到 14sp；
-                                // 原生字号已更大则保持原生。有图标的宿主恒 12sp。
+                                // 纯文字宿主标签按大字号规格渲染（只有字，12sp 太小）；
+                                // 收起圆里选中文字就是唯一内容，至少放大到 14sp。
+                                // 有图标的宿主恒 12sp。
                                 val baseLabelSp = if (noIcons) labelTextSizeSp else 12f
                                 Text(
                                     text = label,
@@ -1138,6 +1193,14 @@ private fun GlassSurface(
                 }
             Box(
                 modifier = Modifier
+                    // 收起成圆时＋球一并淡出缩小，不留一颗孤球在右边；
+                    // 展开时随动画回来。收起过半不再接点击。
+                    .graphicsLayer {
+                        val a = (1f - collapseProgress * 2f).coerceIn(0f, 1f)
+                        alpha = a
+                        scaleX = 0.6f + 0.4f * a
+                        scaleY = 0.6f + 0.4f * a
+                    }
                     .offset(with(density) { plusRect.left.toDp() }, with(density) { plusRect.top.toDp() })
                     .size(
                         with(density) { plusRect.width().toDp() },
@@ -1170,7 +1233,7 @@ private fun GlassSurface(
                             )
                         }
                     )
-                    .clickable(onClick = onPlusClick),
+                    .clickable(enabled = collapseProgress < 0.5f, onClick = onPlusClick),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -1234,6 +1297,66 @@ private fun GlassSurface(
                             cornerRadius = CornerRadius(thick / 2f, thick / 2f)
                         )
                     }
+                }
+            }
+        }
+
+        // 右侧竖玻璃条（iPhone Duo 式，用户决定）：点赞/评论/收藏/分享外套
+        // 竖向液态玻璃胶囊，参数与 Dock 容器完全一致（vibrancy/blur 8dp/
+        // lens 24/24/表面 #FAFAFA|#121212 alpha 0.4）。控件位图在玻璃内
+        // 重绘保持清晰；这里不挂 clickable，触摸穿透回原生控件。
+        if (!fanEnabled && sideRailRect.width() > 0 && sideRailRect.height() > 0) {
+            val railShape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
+            val railSurface = (if (dark) Color(0xFF121212) else Color(0xFFFAFAFA))
+                .copy(alpha = 0.4f * surfaceAlpha.coerceIn(0f, 1f))
+            Box(
+                modifier = Modifier
+                    .offset(
+                        with(density) { sideRailRect.left.toDp() },
+                        with(density) { sideRailRect.top.toDp() }
+                    )
+                    .size(
+                        with(density) { sideRailRect.width().toDp() },
+                        with(density) { sideRailRect.height().toDp() }
+                    )
+                    .then(
+                        if (isBlurEnabled && !hideSurface) {
+                            Modifier.drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { railShape },
+                                effects = {
+                                    padding = 40.dp.toPx()
+                                    vibrancy()
+                                    blur(8.dp.toPx())
+                                    lens(
+                                        refractionHeight = 24.dp.toPx(),
+                                        refractionAmount = 24.dp.toPx()
+                                    )
+                                },
+                                onDrawSurface = { drawRect(railSurface) }
+                            )
+                        } else if (!hideSurface) {
+                            Modifier.background(railSurface, railShape)
+                        } else Modifier
+                    )
+            )
+            sideRailItemRects.forEachIndexed { i, r ->
+                val bmp = sideRailItems.getOrNull(i)
+                if (bmp != null && r.width() > 0 && r.height() > 0) {
+                    androidx.compose.foundation.Image(
+                        bitmap = bmp,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .offset(
+                                with(density) { r.left.toDp() },
+                                with(density) { r.top.toDp() }
+                            )
+                            .size(
+                                with(density) { r.width().toDp() },
+                                with(density) { r.height().toDp() }
+                            ),
+                        filterQuality = FilterQuality.High
+                    )
                 }
             }
         }
@@ -1398,7 +1521,7 @@ private fun FanDock(
                     androidx.compose.foundation.Image(
                         bitmap = icon,
                         contentDescription = label,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(24.dp),
                         colorFilter = ColorFilter.tint(ink)
                     )
                 }

@@ -111,8 +111,6 @@ public final class QqDockController {
         Bitmap[] iconFills;
         /** 照片型图标不要着色。 */
         boolean[] iconKeep;
-        /** 每格探测到的原生图标尺寸 dp（<=0 用规格兜底）。 */
-        float[] iconSizes;
         /**
          * 原生图标是两套：选中那颗实心填色、其余线框（深浅色还各有一套）。
          * 选中态一变就重新取一轮，否则选中那颗还顶着上一态的图标。
@@ -3205,7 +3203,6 @@ public final class QqDockController {
                 Bitmap[] lines = new Bitmap[count];
                 Bitmap[] fills = new Bitmap[count];
                 boolean[] keeps = new boolean[count];
-                float[] sizes = new float[count];
                 float density = act.getResources().getDisplayMetrics().density;
                 String pkg = act.getPackageName();
                 int haveLine = 0, haveFill = 0;
@@ -3214,7 +3211,6 @@ public final class QqDockController {
                     if (nm == null || nm.length() == 0) nm = FALLBACK_LABELS[i];
                     // 形状取自 QQ 自己的图标资源（官方包那套原生图），颜色由渲染层涂。
                     View cell = h.tabs != null && i < h.tabs.size() ? h.tabs.get(i) : null;
-                    sizes[i] = com.aurora.dock.GlassDockController.probeIconDp(cell, density);
                     IconPick.put(pkg, nm, i, count, density, cell, i == selected, null,
                             lines, fills, keeps, null);
                     if (lines[i] != null) haveLine++;
@@ -3223,7 +3219,6 @@ public final class QqDockController {
                 h.icons = lines;
                 h.iconFills = fills;
                 h.iconKeep = keeps;
-                h.iconSizes = sizes;
                 h.tabsSig = sig;
                 if (h.iconLoggedSig != sig) {
                     h.iconLoggedSig = sig;
@@ -3244,13 +3239,10 @@ public final class QqDockController {
             }
             int fillSig = System.identityHashCode(h.iconFills) * 31
                     + System.identityHashCode(h.iconKeep)
-                    + System.identityHashCode(h.iconSizes)
                     + System.identityHashCode(h.layer);
             if (fillSig != h.fillPushSig && h.iconFills != null && h.iconKeep != null) {
                 h.fillPushSig = fillSig;
                 iso.setTabFills(h.iconFills, h.iconKeep);
-                iso.setIconSizes(h.iconSizes,
-                        com.aurora.dock.Hosts.iconSizeDp(act.getPackageName()));
             }
         } catch (Throwable t) {
             Glass.warnOnce("qq-tabs", "QQ:同步导航状态失败 " + t);

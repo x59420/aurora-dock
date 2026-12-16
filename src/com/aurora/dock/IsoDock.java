@@ -67,6 +67,7 @@ public final class IsoDock implements DockLayer {
     private final Method setFanMethod;
     private final Method setAccentMethod;
     private final Method setBackdropMethod;
+    private final Method setBackdropVideoMethod;
     private final Method clearBackdropMethod;
     private final Method setBackdropSuppressedMethod;
     private final Method setTabsMethod;
@@ -82,6 +83,7 @@ public final class IsoDock implements DockLayer {
     private final Method setIconSizesMethod;
     private final Method setLabelTextSizeSpMethod;
     private final Method setFeedCollapsedMethod;
+    private final Method setSideRailMethod;
     private final Method setAppearanceMethod;
     private final Method isBrokenMethod;
     private final Method hasDrawnMethod;
@@ -95,6 +97,12 @@ public final class IsoDock implements DockLayer {
         this.setFanMethod = iso.getMethod("setFan", boolean.class, Rect.class, boolean.class);
         this.setAccentMethod = iso.getMethod("setAccent", int.class);
         this.setBackdropMethod = iso.getMethod("setBackdrop", Bitmap.class);
+        Method backdropVideo = null;
+        try {
+            backdropVideo = iso.getMethod("setBackdrop", Bitmap.class, boolean.class);
+        } catch (Throwable ignored) {
+        }
+        this.setBackdropVideoMethod = backdropVideo;
         this.clearBackdropMethod = iso.getMethod("clearBackdrop");
         Method suppressed = null;
         try {
@@ -144,7 +152,7 @@ public final class IsoDock implements DockLayer {
         this.setIconBounceMethod = bounce;
         Method sizes = null;
         try {
-            sizes = iso.getMethod("setIconSizes", float[].class, float.class);
+            sizes = iso.getMethod("setIconSizes", float[].class);
         } catch (Throwable ignored) {
         }
         this.setIconSizesMethod = sizes;
@@ -160,6 +168,12 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setFeedCollapsedMethod = feed;
+        Method rail = null;
+        try {
+            rail = iso.getMethod("setSideRail", Rect.class, Rect[].class, Bitmap[].class);
+        } catch (Throwable ignored) {
+        }
+        this.setSideRailMethod = rail;
         this.setAppearanceMethod = iso.getMethod("setAppearance", int.class, boolean.class, int.class);
         this.isBrokenMethod = iso.getMethod("isBroken");
         this.hasDrawnMethod = iso.getMethod("hasDrawn");
@@ -353,6 +367,15 @@ public final class IsoDock implements DockLayer {
         invoke(setBackdropMethod, "setBackdrop", bitmap);
     }
 
+    @Override
+    public void setBackdrop(Bitmap bitmap, boolean videoComposite) {
+        if (setBackdropVideoMethod == null) {
+            setBackdrop(bitmap);
+            return;
+        }
+        invoke(setBackdropVideoMethod, "setBackdrop", bitmap, videoComposite);
+    }
+
     /** 采样整片发黑时清掉背景图，别让玻璃变成一块黑玻璃。 */
     @Override
     public void clearBackdrop() {
@@ -428,9 +451,9 @@ public final class IsoDock implements DockLayer {
     }
 
     @Override
-    public void setIconSizes(float[] sizesDp, float fallbackDp) {
+    public void setIconSizes(float[] sizesDp) {
         if (setIconSizesMethod == null) return;
-        invoke(setIconSizesMethod, "setIconSizes", sizesDp, fallbackDp);
+        invoke(setIconSizesMethod, "setIconSizes", sizesDp);
     }
 
     @Override
@@ -443,6 +466,12 @@ public final class IsoDock implements DockLayer {
     public void setFeedCollapsed(boolean collapsed) {
         if (setFeedCollapsedMethod == null) return;
         invoke(setFeedCollapsedMethod, "setFeedCollapsed", collapsed);
+    }
+
+    @Override
+    public void setSideRail(Rect rect, Rect[] itemRects, Bitmap[] items) {
+        if (setSideRailMethod == null) return;
+        invoke(setSideRailMethod, "setSideRail", rect, itemRects, items);
     }
 
     @Override

@@ -102,6 +102,17 @@ import java.util.WeakHashMap;
  * 挂载同帧发现同帧补偿；入场滑动（hostBase 正值且不再增大）
  * 钉住固定抬高位不跟随升起，新 item 出现即在抬高位，宿主
  * 下移隐藏（hostBase 持续增大）仍跟随。
+ *
+ * 现象六（0.2.28 真机）：抬高有的高有的低。旧总量是公式量
+ * ext+extra（假设最下控件底边恰在延伸后的屏底、原生锚点恰在
+ * rootH-ext），入口路径不同（pager 已满高/未延到位）锚点就偏；
+ * extra 又每轮 tick 按瞬时 dockTop/rootH 重算，键盘/导航栏让
+ * visibleFrame 一变目标就跳；入场钉住只管 media_info，操作栏/
+ * 进度条的入场偏移残留在 hostBase 里逐条视频不一样。改番茄
+ * 合并法单次实测：量当前 item 组内控件未抬底边，最下那颗到
+ * Dock 上方 4dp 的差就是全组统一上抬量，绝对设定、幂等重算；
+ * 测量须连续两扫稳定才接受（滑页途中底边在动，不跟）；入场
+ * 钉住扩到全部主组件；dockTop 锁存拒绝键盘式大跳。
  */
 public final class InstagramExtend {
 
@@ -121,15 +132,21 @@ public final class InstagramExtend {
     private static int extCandidate;
     private static int extCandidateHits;
     private static int rootHCache;
+    private static int rootWCache;
+    private static int prevRootH;
     private static WeakReference<View> pagerRef;
     private static long lastScanAt;
     private static boolean layoutDirty;
     /** Dock 上沿（窗口坐标）与密度：media_info 额外上抬的几何基准。 */
     private static int dockTopLatch;
     private static float densityCache = 1f;
-    /** media_info 额外上抬量锁存：当前 item 量出后所有 item 共用，翻页不跳。 */
+    /** 公式额外上抬量：实测未出结果前的兜底。 */
     private static int mediaExtraLatch;
-    private static boolean loggedMediaExtra;
+    /** 实测统一上抬量（组内最下底边 -> Dock 上方 4dp），0 = 未测到。 */
+    private static int liftLatch;
+    private static int liftCandidate;
+    private static int liftCandidateHits;
+    private static int loggedLift;
     /** draw 阶段发现爆发窗：布局后一段时间内 media_info 缺席就每帧扫。 */
     private static long scanBurstUntil;
     private static boolean mediaMissing;
@@ -148,7 +165,6 @@ public final class InstagramExtend {
         float lastSet;
         boolean hasSet;
         boolean primary;
-        boolean media; // 左侧 media_info：额外上抬 + 入场钉住
         boolean hostIncreasing; // 宿主 translation 正在增大（下移隐藏），不钉住
         boolean classified; // 兜底组件已确认是 Reels overlay（粘性，不再翻转）
         boolean hooked;
@@ -195,6 +211,7 @@ public final class InstagramExtend {
                 };
             }
             rootHCache = rootGroup.getHeight();
+            rootWCache = rootGroup.getWidth();
             boolean changed = false;
             View pager = null;
             if (pagerId != 0) {
@@ -222,7 +239,17 @@ public final class InstagramExtend {
                 int dockTop = Glass.dockTop(act, root, rootHCache, densityCache,
                         barLoc[1] + bar.getHeight() - ext
                                 + (ext - Math.round(64f * densityCache)) / 2);
-                if (dockTop > 0) dockTopLatch = dockTop;
+                // dockTop 锁存：键盘/评论框让 visibleFrame 大跳时拒绝
+                // （Dock 本身那时不在，目标不许跟着跳）；rootH 大变
+                // （旋转）才接受新基准。
+                if (dockTop > 0 && (dockTopLatch == 0
+                        || Math.abs(dockTop - dockTopLatch)
+                                <= Math.round(40f * densityCache)
+                        || Math.abs(rootHCache - prevRootH)
+                                > Math.round(40f * densityCache))) {
+                    dockTopLatch = dockTop;
+                }
+                prevRootH = rootHCache;
             }
             // 额外上抬统一公式（与 YouTube/番茄一致）：原生锚点底边
             // (rootH-ext) 到 Dock 上沿上方 4dp 的差，确定值不锁存取大。
@@ -348,6 +375,7 @@ public final class InstagramExtend {
         ArrayList<View> hits = new ArrayList<View>();
         int[] budget = new int[]{8000};
         collect(pager, hits, budget, 0);
+        measureGroupLift(hits);
         boolean primaryIdsResolved = overlayIds[0] != 0 || overlayIds[1] != 0;
         int n = 0;
         int feedSkipped = 0;
@@ -368,7 +396,7 @@ public final class InstagramExtend {
                 Comp existing = COMPS.get(v);
                 if ((existing == null || !existing.classified)
                         && !isAnchoredFallback(v, loc)) continue;
-                Comp c = register(v, true, false);
+                Comp c = register(v, true);
                 c.classified = true;
                 sync(v, c);
                 n++;
@@ -384,8 +412,7 @@ public final class InstagramExtend {
                     if (!isAnchoredFallback(v, loc)) continue;
                 }
             }
-            Comp c = register(v, primary,
-                    overlayIds[1] != 0 && v.getId() == overlayIds[1]);
+            Comp c = register(v, primary);
             if (!primary) c.classified = true;
             sync(v, c);
             n++;
@@ -415,20 +442,88 @@ public final class InstagramExtend {
                 && uncompTop > rootHCache / 3;
     }
 
-    /** 单个组件补偿总量：延伸量 + 统一额外上抬（Dock 上方 4dp）。 */
+    /**
+     * 统一上抬量：优先实测组量（最下底边精确停 Dock 上方 4dp），
+     * 未测到时公式兜底 ext+extra。全控件同量，相对间距不变。
+     */
     private static float lift(Comp c) {
-        return extLatch + mediaExtraLatch; // 全控件同量，相对间距不变
+        return liftLatch > 0 ? liftLatch : extLatch + mediaExtraLatch;
+    }
+
+    /**
+     * 单次实测统一上抬（番茄合并法）：量当前 item 主组件/进度条
+     * 未抬底边（窗口坐标减自身 translation，与我们设过多少无关，
+     * 幂等），组内最下那颗到目标底边（Dock 上方 4dp）的差即全组
+     * 上抬量。只认在屏内、底边落底带、顶边在屏下部的组件——相邻
+     * item（上下滑页/横向 tab 外）几何不在带内，天然排除；滑页
+     * 途中底边持续移动，候选须连续两扫稳定（±2px）才接受，
+     * 控件不被测量反向钉住。入口路径锚点偏多少，实测就补多少。
+     */
+    private static void measureGroupLift(ArrayList<View> hits) {
+        try {
+            if (dockTopLatch <= 0 || rootHCache <= 0 || extLatch <= 0) return;
+            int targetBottom = dockTopLatch - Math.round(4f * densityCache);
+            int maxBottom = 0;
+            int[] loc = new int[2];
+            for (View v : hits) {
+                int id = v.getId();
+                boolean anchor = (overlayIds[0] != 0 && id == overlayIds[0])
+                        || (overlayIds[1] != 0 && id == overlayIds[1])
+                        || (overlayIds.length > 2 && overlayIds[2] != 0
+                                && id == overlayIds[2]);
+                if (!anchor || !v.isShown() || v.getHeight() <= 0) continue;
+                v.getLocationInWindow(loc);
+                int centerX = loc[0] + v.getWidth() / 2;
+                if (rootWCache > 0 && (centerX < 0 || centerX > rootWCache)) continue;
+                int unliftedTop = loc[1] - Math.round(v.getTranslationY());
+                int unliftedBottom = unliftedTop + v.getHeight();
+                if (unliftedBottom <= targetBottom
+                        || unliftedBottom > rootHCache + Math.round(4f * densityCache)
+                        || unliftedBottom < rootHCache - extLatch
+                                - Math.round(24f * densityCache)
+                        || unliftedTop <= rootHCache * 35 / 100) continue;
+                if (unliftedBottom > maxBottom) maxBottom = unliftedBottom;
+            }
+            if (maxBottom <= 0) return;
+            int candidate = maxBottom - targetBottom;
+            int cap = extLatch + Math.round(48f * densityCache);
+            if (candidate < 0) candidate = 0;
+            if (candidate > cap) candidate = cap;
+            if (liftLatch == 0 || Math.abs(candidate - liftLatch) <= 2) {
+                liftLatch = candidate;
+                liftCandidate = 0;
+                liftCandidateHits = 0;
+            } else if (Math.abs(candidate - liftCandidate) <= 2) {
+                if (++liftCandidateHits >= 2) {
+                    liftLatch = candidate;
+                    liftCandidate = 0;
+                    liftCandidateHits = 0;
+                } else {
+                    return;
+                }
+            } else {
+                liftCandidate = candidate;
+                liftCandidateHits = 1;
+                return;
+            }
+            if (liftLatch != loggedLift) {
+                loggedLift = liftLatch;
+                Glass.log("Dock:Instagram Reels 控件统一实测上抬=" + liftLatch
+                        + "px 目标底边=" + targetBottom
+                        + " 最下底边=" + maxBottom);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 注册 overlay：立刻补偿 + 挂 attach/layout/draw 同步守卫（只挂一次）。 */
-    private static Comp register(final View v, boolean primary, boolean media) {
+    private static Comp register(final View v, boolean primary) {
         Comp c = COMPS.get(v);
         if (c == null) {
             c = new Comp();
             COMPS.put(v, c);
         }
         c.primary = primary;
-        c.media = media;
         if (!c.hooked) {
             c.hooked = true;
             final Comp comp = c;
@@ -563,10 +658,11 @@ public final class InstagramExtend {
                 target = c.lastHostValue - lift(c) * relProgress(c);
             } else {
                 float effectiveBase = c.hostBase;
-                // media_info 固定抬高：入场滑动期间 hostBase 为正且不再
-                // 增大时按 0 算，目标恒为 -lift，新 item 出现即在抬高
-                // 位、无升起过程。宿主下移隐藏（持续增大）不钉，跟随。
-                if (c.media && effectiveBase > 0f && effectiveBase <= lift(c)
+                // 固定抬高（全部主组件）：入场滑动期间 hostBase 为正且
+                // 不再增大时按 0 算，目标恒为 -lift，新 item 出现即在
+                // 抬高位、无升起过程，入场偏移不逐条残留成高低差。
+                // 宿主下移隐藏（持续增大）不钉，跟随。
+                if (effectiveBase > 0f && effectiveBase <= lift(c)
                         && !c.hostIncreasing) {
                     effectiveBase = 0f;
                 }

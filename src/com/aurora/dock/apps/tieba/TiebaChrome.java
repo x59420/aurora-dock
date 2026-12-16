@@ -102,20 +102,35 @@ public final class TiebaChrome {
             stack.add(root);
             java.util.HashSet<View> matched = new java.util.HashSet<View>();
             int visited = 0;
-            while (!stack.isEmpty() && visited++ < 4000) {
+            while (!stack.isEmpty() && visited++ < 8000) {
                 View v = stack.poll();
                 if (v == null || v == bar) continue;
                 if (isManageButton(v, root, rootW, rootH, dockTop, d, st)) {
                     int[] loc = new int[2];
                     v.getLocationInWindow(loc);
-                    // loc 含已生效的 translationY；先折回未抬底边再算上抬量，幂等。
+                    // 单次实测（同番茄/拼多多合并法）：布局底边 = 当前底边
+                    // − 自身 translationY，与记账无关、绝对设定、幂等。
+                    // 旧法用记账 prev 还原，点击时宿主清零/改 translationY
+                    // （重绑/按压动画）后原始底边被算高一个 prev，抬升量
+                    // 叠加——点一下自己往上跑就是它；ty 与记账不符时旧判据
+                    // 还会判不命中、把记账还原掉，之后再也补不回来（不够高）。
+                    float ty = v.getTranslationY();
                     Float prev = st.lifted.get(v);
-                    float curLift = prev == null ? 0f : prev.floatValue();
-                    int rawBottom = loc[1] + v.getHeight() + (int) curLift;
-                    int lift = rawBottom - targetBottom;
+                    // 宿主在我们抬升之上的偏移（按压动画等）保留不打架：
+                    // delta 随动画走，最终底边 = 目标 + delta，动画结束
+                    // delta 归零即精确停在 Dock 上方 4dp。ty 被清零是
+                    // 重绑重置，delta 按 0 算，不把 prev 当宿主偏移保留。
+                    float delta = prev == null ? ty
+                            : (ty == 0f ? 0f : ty + prev.floatValue());
+                    int layoutBottom = loc[1] + v.getHeight() - Math.round(ty);
+                    int lift = layoutBottom - targetBottom;
                     if (lift > maxLift) lift = maxLift;
                     if (lift >= (int) (4f * d)) {
-                        if (v.getTranslationY() != -lift) v.setTranslationY(-lift);
+                        // 之前抬过子级（外层容器这轮才认到）先摘掉子级
+                        // 抬升，防父子双抬叠加。
+                        unliftDescendants(v, st);
+                        float want = -lift + delta;
+                        if (ty != want) v.setTranslationY(want);
                         st.lifted.put(v, (float) lift);
                         matched.add(v);
                         continue; // 最外层已抬，子树不再入栈防双重上抬
@@ -130,10 +145,7 @@ public final class TiebaChrome {
             // 宿主自己写过 translationY 的不碰。
             for (View v : new ArrayList<View>(st.lifted.keySet())) {
                 if (v == null || matched.contains(v)) continue;
-                Float lift = st.lifted.remove(v);
-                if (lift != null && v.getTranslationY() == -lift.floatValue()) {
-                    v.setTranslationY(0f);
-                }
+                unlift(v, st);
             }
             long sig = matched.size() * 100000L + dockTop;
             if (sig != st.diagSig) {
@@ -155,7 +167,12 @@ public final class TiebaChrome {
         int[] loc = new int[2];
         v.getLocationInWindow(loc);
         Float prev = st.lifted.get(v);
-        int rawBottom = loc[1] + h + (prev == null ? 0 : (int) prev.floatValue());
+        // 原始（宿主意图）底边单次实测：布局底边 + 宿主偏移 delta，
+        // 与 scan 同公式；记账还原在宿主清零 ty 后会算高（见 scan）。
+        float ty0 = v.getTranslationY();
+        float delta = prev == null ? ty0
+                : (ty0 == 0f ? 0f : ty0 + prev.floatValue());
+        int rawBottom = loc[1] + h - Math.round(ty0) + Math.round(delta);
         int rawTop = rawBottom - h;
         // 贴左缘（侧栏按钮），右界在左四分之一。
         if (loc[0] > 20f * d) return false;
@@ -168,14 +185,18 @@ public final class TiebaChrome {
         // 可能比 110dp 略大）；无语义须可点击且尺寸严格，防误抬装饰/列表项。
         boolean semantic = hasManageText(v);
         if (semantic) {
-            if (w > 130f * d || h > 140f * d) return false;
+            // 外层整块容器认不到会退而抬内层文字，整块底边仍压在
+            // Dock 里看着不够高；语义+贴左+底边进带已足够确定，放宽。
+            if (w > 160f * d || h > 180f * d) return false;
         } else {
             if (!v.isClickable()) return false;
             if (w > 110f * d || h > 110f * d) return false;
         }
-        // 宿主自己在用 translationY 做动画的别打架（我们抬过的值除外）。
-        float ty = v.getTranslationY();
-        if (ty != 0f && (prev == null || ty != -prev.floatValue())) return false;
+        // 宿主 translationY 动画不判不命中：scan 保留 delta 只维护
+        // 抬升基准，动画帧里也保持命中，不再还原记账（旧法点一下
+        // 就丢记账、之后补不回来）。无语义且宿主偏移过大的疑似
+        // 动画中列表项仍不碰。
+        if (!semantic && prev == null && Math.abs(ty0) > 40f * d) return false;
         // 滚动容器里的按钮多半是列表项，抬了会跟着列表走，不碰；
         // 但语义命中「管理」+ 上面的严格几何（贴左缘/底边进 Dock 带）
         // 已足够确定就是侧栏底部那颗——它若挂在左侧栏的 RecyclerView 里
@@ -194,6 +215,25 @@ public final class TiebaChrome {
             }
         }
         return true;
+    }
+
+    /** 摘掉我们加的抬升基准，保留宿主自己的 translationY 偏移。 */
+    private static void unlift(View v, State st) {
+        Float lift = st.lifted.remove(v);
+        if (lift == null) return;
+        float ty = v.getTranslationY();
+        if (ty != 0f) v.setTranslationY(ty + lift.floatValue());
+    }
+
+    /** 外层容器命中时，摘掉此前抬过的子级，防父子双抬。 */
+    private static void unliftDescendants(View v, State st) {
+        if (!(v instanceof ViewGroup)) return;
+        ViewGroup g = (ViewGroup) v;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (st.lifted.containsKey(c)) unlift(c, st);
+            unliftDescendants(c, st);
+        }
     }
 
     /** 子树里有没有「管理」文字或语义（＋图标与标签同容器时整块一起抬）。 */

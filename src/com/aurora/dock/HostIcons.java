@@ -23,6 +23,7 @@ import com.aurora.dock.apps.momo.MomoGlyphs;
 import com.aurora.dock.apps.instagram.InstagramGlyphs;
 import com.aurora.dock.apps.simu.SimuGlyphs;
 import com.aurora.dock.apps.douyin.DouyinGlyphs;
+import com.aurora.dock.apps.kuaishou.KuaishouGlyphs;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -175,6 +176,7 @@ public final class HostIcons {
     private static final int SM_NEWS = IconKind.SM_NEWS;
     private static final int SM_MINE = IconKind.SM_MINE;
     private static final int DY_PLUS = IconKind.DY_PLUS;
+    private static final int KS_PLUS = IconKind.KS_PLUS;
     private static final int KINDS = IconKind.KINDS;
 
 
@@ -549,6 +551,7 @@ public final class HostIcons {
             case SM_NEWS: SimuGlyphs.smNews(c, p, k, filled); break;
             case SM_MINE: SimuGlyphs.smUseinfo(c, p, k, filled); break;
             case DY_PLUS: DouyinGlyphs.dyPlus(c, k, filled); break;
+            case KS_PLUS: KuaishouGlyphs.ksPlus(c, k, filled); break;
             default: listIcon(c, p, k, filled); break;
         }
         return b;

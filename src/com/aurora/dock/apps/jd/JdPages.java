@@ -27,7 +27,6 @@ public final class JdPages {
     public static boolean stickyDisplay() { return false; }
 
     public static boolean isVideoHost() { return false; }
-    public static boolean skipsBackdropInVideo() { return false; }
     public static boolean hidesInVideo() { return false; }
     public static int videoTabIndex() { return -1; }
     public static String[] videoTabNames() { return new String[0]; }

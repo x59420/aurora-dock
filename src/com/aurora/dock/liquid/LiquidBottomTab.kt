@@ -46,13 +46,16 @@ fun RowScope.LiquidBottomTab(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // 收起成圆时选中格滑到圆心，格宽只剩约 8dp，Capsule 裁剪会把
+    // 24dp 图标裁成一条；调用方在收起进度中关掉裁剪。
+    clipContent: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scale = LocalLiquidBottomTabScale.current
     val sampled = LocalLiquidBottomTabSample.current
     Column(
         modifier
-            .clip(Capsule())
+            .then(if (clipContent) Modifier.clip(Capsule()) else Modifier)
             .then(
                 if (sampled) Modifier else Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },

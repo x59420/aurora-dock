@@ -12,7 +12,6 @@ public final class KuaishouAdapter extends HostAdapter {
 
     @Override public String pkg() { return KuaishouAssets.PKG; }
     /** 图标尺寸兜底规格（纯文字宿主，兜底 24dp）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return KuaishouAssets.LABEL; }
     @Override public String category() { return KuaishouAssets.category(); }
     @Override public String sortKey() { return KuaishouAssets.sortKey(); }
@@ -36,6 +35,7 @@ public final class KuaishouAdapter extends HostAdapter {
     @Override public int[] iconKindTable() { return KuaishouAssets.iconKindTable(); }
     @Override public boolean splitPlus() { return KuaishouPages.splitPlus(); }
     @Override public boolean inlinePlus() { return KuaishouPages.inlinePlus(); }
+    @Override public boolean syntheticCenterPlus() { return KuaishouPages.syntheticCenterPlus(); }
     @Override public boolean noCenterPlusSlot() { return KuaishouPages.noCenterPlusSlot(); }
     @Override public boolean centerPlusAlways() { return KuaishouPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return KuaishouPages.clickFirst(); }
@@ -53,7 +53,7 @@ public final class KuaishouAdapter extends HostAdapter {
     }
     @Override public int selectedTabProbe(android.app.Activity act, android.view.ViewGroup bar,
                                           java.util.List<android.view.View> tabs) {
-        return KuaishouChrome.probeSelected(tabs);
+        return KuaishouChrome.probeSelected(bar);
     }
     @Override public boolean collapsesOnFullPage() { return KuaishouPages.collapsesOnFullPage(); }
     @Override public boolean coversBarHides() { return KuaishouPages.coversBarHides(); }
@@ -65,12 +65,18 @@ public final class KuaishouAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return KuaishouPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return KuaishouPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return KuaishouPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return KuaishouPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return KuaishouPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return KuaishouPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return KuaishouPages.videoTabNames(); }
     @Override public int feedCollapseTab() { return KuaishouPages.feedCollapseTab(); }
     @Override public String[] feedCollapseNames() { return KuaishouPages.feedCollapseNames(); }
+    /** 精选页自己判：快手无 isSelected 标记，平台新鲜读数恒把精选读成
+     *  首页、收起判定被短路永不武装（用户报收起不灵敏）。用标签颜色
+     *  探针认精选（与选中画法同一证据），探针认到即视频流页。 */
+    @Override public boolean onFeedCollapsePage(android.app.Activity act,
+                                                android.view.ViewGroup bar) {
+        return KuaishouChrome.probeSelected(bar) == KuaishouPages.feedCollapseTab();
+    }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return KuaishouSweep.bandHardClear(); }
@@ -82,6 +88,20 @@ public final class KuaishouAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return KuaishouSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return KuaishouSweep.legacyLayout(); }
     @Override public boolean textOnly() { return true; }
-    /** 纯文字标签字号兜底 16sp（原生底栏本身就是大字纯文字）；运行时探测优先。 */
+    /** 纯文字例外：中间「＋」画官方橙块白十字，其余四格纯文字。 */
+    @Override public boolean textOnlyPlusIcon() { return true; }
+    @Override public boolean plusNoLabel() { return true; }
+    /** 橙块原色两态都保留，不许渲染层着色成单色剪影。 */
+    @Override public boolean keepsIconLine() { return true; }
+    @Override public boolean keepsIconFill() { return true; }
+    /** 纯文字标签字号 16sp（原生底栏本身就是大字纯文字，无图标）。 */
     @Override public float textOnlyLabelSizeSp() { return 16f; }
+
+    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.SurfaceVideoSampler("快手");
+
+    /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
+     *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
+    @Override
+    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
 }

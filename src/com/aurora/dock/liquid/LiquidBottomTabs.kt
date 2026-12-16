@@ -336,6 +336,23 @@ fun LiquidBottomTabs(
             }
         }
 
+        // 收起态点圆展开的顶层触摸面：格子自己的 clickable 铺满整颗圆，
+        // 子级消费后 Row 上的 clickable 永远收不到（点圆没反应根因）。
+        // 顶层盖一块同尺寸透明面接点击，其余区域不盖、触摸照常穿透。
+        if (collapsed && shownWidth != null) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .width(shownWidth)
+                    .height(containerHeight)
+                    .clickable(
+                        interactionSource = collapsedInteraction,
+                        indication = null,
+                        onClick = onCollapsedTap
+                    )
+            )
+        }
+
         if (tabWidth > 0f) {
             if (isBlurEnabled) {
                 Box(

@@ -12,7 +12,6 @@ public final class YoutubeAdapter extends HostAdapter {
 
     @Override public String pkg() { return YoutubeAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24dp）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return YoutubeAssets.LABEL; }
     @Override public String category() { return YoutubeAssets.category(); }
     @Override public String sortKey() { return YoutubeAssets.sortKey(); }
@@ -66,7 +65,6 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return YoutubePages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return YoutubePages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return YoutubePages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return YoutubePages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return YoutubePages.hidesInVideo(); }
     @Override public int videoTabIndex() { return YoutubePages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return YoutubePages.videoTabNames(); }
@@ -97,4 +95,12 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override public boolean nativeLabels() { return false; }
     /** 第 4 格「你」原生是用户头像。 */
     @Override public boolean lastTabAvatar() { return true; }
+
+    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.SurfaceVideoSampler("YouTube");
+
+    /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
+     *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
+    @Override
+    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
 }

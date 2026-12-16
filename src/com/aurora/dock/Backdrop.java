@@ -90,6 +90,8 @@ public final class Backdrop {
         samplerBlocked = blocked;
     }
 
+    public boolean hasSampler() { return sampler != null; }
+
     private boolean samplerFresh() {
         return samplerFrame != null && !samplerFrame.isRecycled()
                 && SystemClock.uptimeMillis() - samplerStamp <= LAYER_MAX_AGE_MS;
@@ -611,7 +613,7 @@ public final class Backdrop {
             try {
                 Rect srcRegion = new Rect(region);
                 Bitmap sf = sampler.capture(samplerAct, srcRegion);
-                if (sf != null && !sf.isRecycled()) {
+                if (sf != null && !sf.isRecycled() && quickOpaque(sf) >= 12) {
                     samplerFrame = sf;
                     samplerStamp = SystemClock.uptimeMillis();
                 }
@@ -627,7 +629,9 @@ public final class Backdrop {
         try {
             Canvas uc = new Canvas(ui);
             for (Layer l : layers) {
-                if (l.dst.isEmpty() || !l.usable) continue;
+                // 有采样器真帧垫底时视频区一律挖空：UI 树里那块深色容器
+                // 盖在真帧上就是灰板分层（usable 判黑降级后尤其如此）。
+                if (l.dst.isEmpty() || (!l.usable && !samplerFresh())) continue;
                 uc.drawRect(l.dst.left, l.dst.top, l.dst.right, l.dst.bottom, clear);
             }
         } catch (Throwable t) {
@@ -724,7 +728,7 @@ public final class Backdrop {
     }
 
     /** 有没有一帧真正可用、且不是黑的视频画面。 */
-    private boolean hasUsableVideoFrame() {
+    public boolean hasUsableVideoFrame() {
         if (samplerFresh()) return true;
         long now = SystemClock.uptimeMillis();
         for (Layer l : layers) {

@@ -21,10 +21,6 @@ public final class YoutubePages {
     public static boolean stickyDisplay() { return false; }
 
     public static boolean isVideoHost() { return false; }
-    // Shorts 视频面是 SurfaceView，采样画 View 树画不进去，只会采到黑块：
-    // Dock 上半透视频、下半灰板就是分层缝，黑带偶尔重现也是它。与 IG Reels 同法停采，
-    // 玻璃半透明面直接叠真实视频。只停 Shorts 格，首页照常采样。
-    public static boolean skipsBackdropInVideo() { return true; }
     public static boolean hidesInVideo() { return false; }
     public static int videoTabIndex() { return 1; }
     public static String[] videoTabNames() { return new String[]{"Shorts"}; }

@@ -12,7 +12,6 @@ public final class TaobaoAdapter extends HostAdapter {
 
     @Override public String pkg() { return TaobaoAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return TaobaoAssets.LABEL; }
     @Override public String category() { return TaobaoAssets.category(); }
     @Override public String sortKey() { return TaobaoAssets.sortKey(); }
@@ -54,7 +53,6 @@ public final class TaobaoAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return TaobaoPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return TaobaoPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return TaobaoPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return TaobaoPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return TaobaoPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return TaobaoPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return TaobaoPages.videoTabNames(); }
@@ -76,4 +74,12 @@ public final class TaobaoAdapter extends HostAdapter {
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         TaobaoChrome.apply(act, bar, origBarH);
     }
+
+    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.SurfaceVideoSampler("淘宝");
+
+    /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
+     *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
+    @Override
+    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
 }

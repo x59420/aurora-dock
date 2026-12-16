@@ -12,7 +12,6 @@ public final class FanqieAdapter extends HostAdapter {
 
     @Override public String pkg() { return FanqieAssets.PKG; }
     /** 图标尺寸兜底规格（纯文字宿主，兜底 24dp）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return FanqieAssets.LABEL; }
     @Override public String category() { return FanqieAssets.category(); }
     @Override public String sortKey() { return FanqieAssets.sortKey(); }
@@ -65,7 +64,6 @@ public final class FanqieAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return FanqiePages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return FanqiePages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return FanqiePages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return FanqiePages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return FanqiePages.hidesInVideo(); }
     @Override public int videoTabIndex() { return FanqiePages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return FanqiePages.videoTabNames(); }
@@ -101,6 +99,14 @@ public final class FanqieAdapter extends HostAdapter {
         FanqieChrome.apply(act, bar, origBarH);
     }
     @Override public boolean textOnly() { return true; }
-    /** 纯文字标签字号兜底 15sp（原生底栏标签量级）；运行时探测原生字号优先。 */
+    /** 纯文字标签字号 15sp（原生底栏标签量级，无图标）。 */
     @Override public float textOnlyLabelSizeSp() { return 15f; }
+
+    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.SurfaceVideoSampler("番茄");
+
+    /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
+     *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
+    @Override
+    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
 }

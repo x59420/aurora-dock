@@ -1040,7 +1040,14 @@ if (relatedHit && view.isAttachedToWindow) {
             if (parent.paddingBottom != 0) {
                 parent.setPadding(parent.paddingLeft, parent.paddingTop, parent.paddingRight, 0)
             }
-            if (parent.clipToPadding) parent.clipToPadding = false
+            // 番茄同法收窄：paddingTop 是宿主给顶栏留的，无条件关 clip
+            // 会让团购内容穿过顶栏（用户实证）。顶上有 padding 就保留
+            // 宿主原裁剪，底边靠上面清 paddingBottom 打开。
+            parent.clipToPadding = if (parent.paddingTop > 0) {
+                douyinGroupBuyClipParentClipToPadding
+            } else {
+                false
+            }
         }
         val rootPos = IntArray(2).also(root::getLocationOnScreen)
         val contentPos = IntArray(2).also(groupBuy::getLocationOnScreen)

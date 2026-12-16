@@ -12,7 +12,6 @@ public final class TelecomAdapter extends HostAdapter {
 
     @Override public String pkg() { return TelecomAssets.PKG; }
     /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp（dimen 值 0x18））；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return TelecomAssets.LABEL; }
     @Override public String category() { return TelecomAssets.category(); }
     @Override public String sortKey() { return TelecomAssets.sortKey(); }
@@ -52,7 +51,6 @@ public final class TelecomAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return TelecomPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return TelecomPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return TelecomPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return TelecomPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return TelecomPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return TelecomPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return TelecomPages.videoTabNames(); }

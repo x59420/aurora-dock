@@ -20,14 +20,16 @@ public final class KuaishouAssets {
     public static String shortName() { return "KS"; }
 
     public static int tabs() { return 5; }
-    public static String[] tabLabels() { return new String[]{"首页", "发现", "＋", "消息", "我"}; }
+    public static String[] tabLabels() { return new String[]{"首页", "精选", "＋", "消息", "我"}; }
 
     /** 结构固定：读出来的格子少了按这个数画（0 = 不强制）。 */
-    public static int forcedTabs() { return 0; }
+    public static int forcedTabs() { return 5; }
 
     /** 底栏顺序写死；null = 按读到的真实文字。 */
-    public static String[] splitLabels() { return new String[]{"首页", "精选", "消息", "我"}; }
-    public static String[] fixedLabels() { return new String[]{"首页", "精选", "消息", "我"}; }
+    public static String[] splitLabels() { return null; }
+    /** 五格写死：原生只报四格，中间＋是合成格；消息/我按五格序画，
+     *  不靠读出来的名字（读出来的是四格序，套五格会错位）。 */
+    public static String[] fixedLabels() { return new String[]{"首页", "精选", "＋", "消息", "我"}; }
 
     public static int accent() { return -46842; }
 
@@ -47,12 +49,12 @@ public final class KuaishouAssets {
         // 快手 14.11：首页 / 精选 / ＋ / 消息 / 我。
         // 0.1.49：第二格「精选」以前画的是放大镜，用户点名「精选 tab 图标不对（换一个）」——
         // 快手那颗是罗盘（指针 + 外圈刻度），和「发现」是同一颗，改回来。
-        if (count >= 5) return new int[]{HOME, DISCOVER, PLUS, CHAT, PERSON};
+        if (count >= 5) return new int[]{HOME, DISCOVER, KS_PLUS, CHAT, PERSON};
         if (count == 4) return new int[]{HOME, DISCOVER, CHAT, PERSON};
         return null;
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{HOME, DISCOVER, PLUS, CHAT, PERSON}; }
+    public static int[] iconKindTable() { return new int[]{HOME, DISCOVER, KS_PLUS, CHAT, PERSON}; }
 
 }

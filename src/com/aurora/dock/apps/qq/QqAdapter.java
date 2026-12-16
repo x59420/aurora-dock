@@ -12,7 +12,6 @@ public final class QqAdapter extends HostAdapter {
 
     @Override public String pkg() { return QqAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return QqAssets.LABEL; }
     @Override public String category() { return QqAssets.category(); }
     @Override public String sortKey() { return QqAssets.sortKey(); }
@@ -53,7 +52,6 @@ public final class QqAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return QqPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return QqPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return QqPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return QqPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return QqPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return QqPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return QqPages.videoTabNames(); }

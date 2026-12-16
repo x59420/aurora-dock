@@ -12,7 +12,6 @@ public final class XhsAdapter extends HostAdapter {
 
     @Override public String pkg() { return XhsAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return XhsAssets.LABEL; }
     @Override public String category() { return XhsAssets.category(); }
     @Override public String sortKey() { return XhsAssets.sortKey(); }
@@ -60,7 +59,6 @@ public final class XhsAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return XhsPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return XhsPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return XhsPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return XhsPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return XhsPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return XhsPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return XhsPages.videoTabNames(); }

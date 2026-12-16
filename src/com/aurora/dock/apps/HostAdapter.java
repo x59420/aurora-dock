@@ -63,6 +63,11 @@ public abstract class HostAdapter {
     /** 中间那颗＋留在格子里，但画成实色块。 */
     public boolean inlinePlus() { return false; }
 
+    /** 原生底栏只有 4 格、发布键是栏外浮动按钮，但显示要五格：
+     *  中间合成一格＋（tabMap 记 -1，点击转发给那颗原生浮动按钮），
+     *  其余四格按原生下标映射（快手，用户决定放中间）。 */
+    public boolean syntheticCenterPlus() { return false; }
+
     /** 中间那一格永远不是发布键。 */
     public boolean noCenterPlusSlot() { return false; }
 
@@ -112,25 +117,23 @@ public abstract class HostAdapter {
     /** 正在翻页/滑动（抖音 feed 翻视频）：Dock 临时收成紧凑态，停稳后展开。 */
     public boolean scrollFlipping(android.app.Activity act) { return false; }
 
-    /** 这一家的视频帧采样器（抖音 SurfaceControl 通道）；null = 走平台通用采样。 */
+    /** 这一家的视频帧采样器（SurfaceControl 抓帧通道）；null = 走平台通用采样。 */
     public com.aurora.dock.VideoSampler videoSampler() { return null; }
 
     /** 当前页禁止采视频帧（抖音商城页：只停视频采样，普通内容照常采）。 */
     public boolean videoSamplingBlocked(android.app.Activity act) { return false; }
 
-    /** 当前画面整片停采背景（抖音直播卡：采样拼不进直播面会分层，
-     *  普通视频采样正常不停）。true 时玻璃直接叠真实画面。 */
-    public boolean backdropSuppressed(android.app.Activity act) { return false; }
+
+    /** 右侧竖玻璃条（iPhone Duo 式，抖音点赞/评论/收藏/分享）：各家在自己
+     *  分类里认原生控件并抓位图，null = 这一页没有竖条。平台只扩采样区+转发。 */
+    public com.aurora.dock.SideRail sideRail(android.app.Activity act,
+                                              android.view.ViewGroup bar) { return null; }
 
     /** 自绘图标保留原色，不按强调色再染一遍（贴吧那套实心态本身就是品牌紫）。 */
     public boolean keepsIconFill() { return false; }
 
     /** 未选中图标也保留官方原色（腾讯先锋未选中是灰色多层填充路径，tint 会压成黑剪影）。 */
     public boolean keepsIconLine() { return false; }
-
-    /** 原生底栏图标尺寸 dp（兜底规格）：运行时先探测原生每格图标 View 的实际尺寸，
-     *  探测不到才用这个值。各家在自己的 Adapter 里按官方包核实后覆写。 */
-    public float iconSizeDp() { return 24f; }
 
     /** 选中时图标弹一下（陌陌原生 SVGA 选中动画就是缩放回弹）。 */
     public boolean iconBounce() { return false; }
@@ -142,9 +145,8 @@ public abstract class HostAdapter {
     /** 纯文字 dock，不画图标（用户定：番茄/抖音/快手暂时纯文字）。 */
     public boolean textOnly() { return false; }
 
-    /** 纯文字 dock 的标签字号 sp（兜底规格）：运行时先探测原生底栏标签
-     *  TextView 的实际字号，探测不到才用这个值。非纯文字宿主不走这条，
-     *  标签恒 12sp。 */
+    /** 纯文字 dock 的标签字号 sp（规格）：番茄/抖音/快手无图标用大字号，
+     *  非纯文字宿主不走这条，标签恒 12sp。 */
     public float textOnlyLabelSizeSp() { return 12f; }
 
     /** 这一格是不是「弹出型」的中间键（点了弹面板，不切 tab、选中态也不变）。 */
@@ -159,7 +161,7 @@ public abstract class HostAdapter {
     /** 选中态是自绘的，`isSelected` 经常读不出来（闲鱼 / 番茄）—— 补点判据不能因读不到就放弃。 */
     public boolean selectionSelfDrawn() { return false; }
 
-    /** 宿主自认选中格（快手：无 isSelected/getCurrentTab，靠标签颜色）；-1 = 不表态。 */
+    /** 宿主自认选中格（快手/京东：靠标签颜色），返回显示格序号（声明格数坐标）；-1 = 不表态。探针表态时优先于 isSelected 扫描。 */
     public int selectedTabProbe(android.app.Activity act, android.view.ViewGroup bar,
                                 java.util.List<android.view.View> tabs) { return -1; }
 
@@ -181,7 +183,7 @@ public abstract class HostAdapter {
     /** 中间格不显示文字标签（闲鱼「卖闲置」用户定：只要图标，名字仅内部识别用）。 */
     public boolean plusNoLabel() { return false; }
 
-    /** 中间格图标尺寸 dp（0 = 跟其他格自适应尺寸）；闲鱼卖闲置去文字后放大填格。 */
+    /** 中间格图标尺寸 dp（0 = 跟其他格恒 24dp）；闲鱼卖闲置去文字后放大填格。 */
     public float plusIconSizeDp() { return 0f; }
 
     /** 这一家的「底栏带」走它自己的那条流程（不走通用 takeOverBand）。 */
@@ -261,9 +263,6 @@ public abstract class HostAdapter {
 
     /** 视频流宿主（底栏背后是视频画面）。 */
     public boolean isVideoHost() { return false; }
-
-    /** 视频页不采背景。 */
-    public boolean skipsBackdropInVideo() { return false; }
 
     /** 看整屏视频时收起 Dock。 */
     public boolean hidesInVideo() { return false; }

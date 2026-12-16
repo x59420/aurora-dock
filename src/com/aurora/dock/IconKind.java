@@ -166,7 +166,9 @@ public final class IconKind {
     public static final int SM_MINE = 170;
     /** 抖音中间＋专属（官方双色错位圆角块 + 黑十字）。 */
     public static final int DY_PLUS = 171;
-    public static final int KINDS = 172;
+    /** 快手中间＋专属（官方橙色圆角块 + 白十字）。 */
+    public static final int KS_PLUS = 172;
+    public static final int KINDS = 173;
 
     private IconKind() {
     }

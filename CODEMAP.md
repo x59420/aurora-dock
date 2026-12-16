@@ -34,6 +34,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `Backdrop.java` | 玻璃底下那块真实画面。 |
 | `DockLayer.java` | Dock 玻璃层的最小接口。 |
+| `SideRail.java` | 右侧竖玻璃条数据（iPhone Duo 式，各家认控件抓位图，平台转发）。 |
 | `FallbackDock.java` | 兜底玻璃层：纯 Java + Canvas，不依赖 Compose / Miuix。 |
 | `IsoDock.java` | 玻璃层的外壳：把 Compose + Miuix 那一整套放进独立类加载器里跑。 |
 | `DampedDragAnimation.kt` | Kyant 原版阻尼拖动动画（弹簧跟随/按压进度/速度形变） |
@@ -86,7 +87,8 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `ShapeKit.java` | 从一个图标的位图里推出「另一个状态」的那一套。 |
 | `DockIcons.java` | 通用图标形状判定（标签→形状编号，含中间＋识别） |
 | `SelfMask.java` | 本模块自己施加的 alpha 遮罩登记表。 |
-| `VideoSampler.java` | 各家自带的视频帧采样器（0.2.7）。 |
+| `VideoSampler.java` | 视频帧采样器接口（各视频宿主在自己 Adapter 声明实例）。 |
+| `SurfaceVideoSampler.java` | 视频面抓帧：SurfaceControl→PixelCopy→TextureView，真帧进 backdrop 模糊。 |
 | `Glass.java` | Aurora Dock 的公共常量与日志。 |
 
 ## 宿主分类（20 家）
@@ -120,7 +122,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DouyinAssets.java` | 抖音 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `DouyinPages.java` | 抖音 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `DouyinGlyphs.java` | 抖音中间＋官方双色宽形字形（纯文字例外唯一图标）。 |
-| `DouyinSampler.java` | 抖音视频帧采样器（0.2.7，照 LiquidTab 的 DouyinVideoSampler 通道顺序移植）。 |
+| `DouyinSideRail.java` | 抖音右侧点赞/评论/收藏/分享竖玻璃条认控件+抓位图。 |
 | `DouyinSweep.java` | 抖音 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 
 ### 番茄小说 `apps/fanqie/`
@@ -164,6 +166,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `KuaishouAssets.java` | 快手 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `KuaishouPages.java` | 快手 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `KuaishouSweep.java` | 快手 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+| `KuaishouGlyphs.java` | 快手中间＋官方造型（橙色圆角块 + 白十字）。 |
 | `KuaishouChrome.java` | 快手选中探针（标签颜色）、频道底色带清除、控件固定抬高 Dock 上方 4dp、首页/我展开抽屉判据（Dock 收起）。 |
 
 ### 陌陌 `apps/momo/`

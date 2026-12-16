@@ -55,17 +55,20 @@ public final class FanqieChrome {
         boolean logged;
         long diagSig = Long.MIN_VALUE;
         int dramaExt;
-        int dramaLift;
         int dockTop;
         int dockBottom;
         int targetBottom;
         long dramaDiagSig = Long.MIN_VALUE;
         long fallbackDiagSig = Long.MIN_VALUE;
         boolean dramaLayoutHooked;
+        android.view.ViewTreeObserver.OnGlobalLayoutListener dramaLayoutListener;
+        java.lang.ref.WeakReference<ViewGroup> dramaLayoutRoot;
+        java.lang.ref.WeakReference<View> insetsContent;
+        View.OnApplyWindowInsetsListener ourInsetsListener;
+        long lastLayoutPass;
+        boolean layoutPassRunning;
         java.lang.ref.WeakReference<ViewGroup> barRef;
-        final java.util.WeakHashMap<View, Boolean> dramaCompensated =
-                new java.util.WeakHashMap<View, Boolean>();
-        /** 实测兜底已抬总量（px），防重复抬、供还原。 */
+        /** 我们给每个控件设的绝对抬高量（px，正数）；translationY 恒为 -此值。 */
         final java.util.WeakHashMap<View, Integer> fallbackLift =
                 new java.util.WeakHashMap<View, Integer>();
     }
@@ -73,6 +76,15 @@ public final class FanqieChrome {
     private static final WeakHashMap<Activity, FqState> FQ = new WeakHashMap<Activity, FqState>();
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
+        // 闪退守卫：本家任何异常都不许冒泡进宿主（调用方虽有兜底，这里再挡一层，
+        // 保证状态字段不会在半路抛错后留下不一致的值）。
+        try {
+            applyInner(act, bar, origBarH);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyInner(Activity act, ViewGroup bar, int origBarH) {
         if (act == null || bar == null) return;
         FqState st = FQ.get(act);
         if (st == null) {
@@ -108,6 +120,8 @@ public final class FanqieChrome {
         // 否则延伸量/dockTop 全算低（同淘宝/贴吧/京东/拼多多）。
         int barTop = barLoc[1] + bar.getHeight() - barH;
         float d = act.getResources().getDisplayMetrics().density;
+        if (!(d > 0f) || d > 10f) return;
+        if (barTop < 0 || barTop > rootH) return;
         int tol = (int) (24f * d);
 
         // 0.2.8：先撑 pager 本体。页根住在 ViewPager/ViewPager2 里时，改页根高度
@@ -128,8 +142,7 @@ public final class FanqieChrome {
             // 永远没入栈，整趟扫描只看了 root 一个节点（番茄/联通/电信诊断全零、
             // 修复从没触发的真因）。先把子节点入栈，再跳过 root/bar 本身。
             if (v != bar && v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                addChildren(stack, (ViewGroup) v);
             }
             if (v == root || v == bar) continue;
             if (!v.isShown() || v.getWidth() < rootW * 0.9f) continue;
@@ -161,21 +174,19 @@ public final class FanqieChrome {
             // 同中心、上沿更高，控件底边仍贴/压 Dock。再加一截到 Dock
             // 上方 4dp（用户定间隙），抬高量固定，出现即在位。
             int dockTop = Glass.dockTop(act, root, rootH, d, barTop + barH / 2 - (int) (32f * d));
+            if (dockTop < 0) dockTop = 0;
+            if (dockTop > rootH) dockTop = rootH;
             st.dockTop = dockTop;
             st.dockBottom = dockTop + (int) (com.aurora.dock.DockPrefs.heightDp(act) * d);
             st.targetBottom = dockTop - (int) (4f * d);
             st.barRef = new java.lang.ref.WeakReference<ViewGroup>(bar);
-            int extra = barTop - (dockTop - (int) (4f * d));
-            if (extra < 0) extra = 0;
-            int maxExtra = (int) (32f * d);
-            if (extra > maxExtra) extra = maxExtra;
-            st.dramaLift = st.dramaExt + extra;
             hookDramaLayout(root, st);
             int hits = compensateDramaOverlays(root, rootW, rootH, tol, st);
             long dsig = ((long) st.dramaExt << 8) + hits;
             if (dsig != st.dramaDiagSig) {
                 st.dramaDiagSig = dsig;
-                Glass.log("Dock:番茄短剧铺满 延伸=" + st.dramaExt + " 控件固定抬高=" + st.dramaLift + " 控件补偿=" + hits);
+                Glass.log("Dock:番茄短剧铺满 延伸=" + st.dramaExt
+                        + " 控件统一目标底边=" + st.targetBottom + " 控件补偿=" + hits);
             }
         }
         if (fixed > 0 && !st.logged) {
@@ -203,8 +214,7 @@ public final class FanqieChrome {
             // 永远没入栈，整趟扫描只看了 root 一个节点（番茄/联通/电信诊断全零、
             // 修复从没触发的真因）。先把子节点入栈，再跳过 root/bar 本身。
             if (v != bar && v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                addChildren(stack, (ViewGroup) v);
             }
             if (v == root || v == bar) continue;
             String cn = v.getClass().getName();
@@ -217,6 +227,19 @@ public final class FanqieChrome {
             if (expandRoot(v, rootH, st)) grown++;
         }
         return grown;
+    }
+
+    /**
+     * 子节点入栈（闪退/内存守卫）：队列封顶防 Compose 大树把队列撑爆；
+     * getChildCount 与 getChildAt 之间宿主若在布局回调里改树，逐个复核下标防越界。
+     */
+    private static void addChildren(java.util.ArrayDeque<View> stack, ViewGroup g) {
+        int n = g.getChildCount();
+        for (int i = 0; i < n && i < g.getChildCount(); i++) {
+            if (stack.size() >= 8000) return;
+            View c = g.getChildAt(i);
+            if (c != null) stack.add(c);
+        }
     }
 
     /** 把一个页根扩到屏底：高度补满、底边距与下内边距归零、祖先放开裁剪。幂等。 */
@@ -300,19 +323,25 @@ public final class FanqieChrome {
      * 状态栏 / 刘海 / 输入法一个字节都不碰。
      */
     private static void hookInsets(Activity act, final FqState st) {
-        if (st.insetsHooked) return;
         View content = null;
         try {
             content = act.findViewById(android.R.id.content);
         } catch (Throwable ignored) {
         }
         if (content == null) return;
+        // content 被宿主换掉（setContentView 重建）时旧监听跟着旧 View 没了，要重挂；
+        // 同一个 content 不重复挂。
+        if (st.insetsHooked && st.insetsContent != null
+                && st.insetsContent.get() == content) return;
         // 顶掉宿主自己的监听会连带丢掉它给顶栏/状态栏留的 padding，
         // 内容就穿过顶栏到状态栏（小红书当年同病，退出这条路才好）。
         // 先反射取出宿主原监听并链式调用，只改它返回值的 nav 下 inset。
-        final View.OnApplyWindowInsetsListener orig = readInsetsListener(content);
+        View.OnApplyWindowInsetsListener read = readInsetsListener(content);
+        // 读到的若是我们自己上次挂的，绝不能链它——会自调用递归到栈溢出闪退。
+        final View.OnApplyWindowInsetsListener orig =
+                read == st.ourInsetsListener ? null : read;
         try {
-            content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            View.OnApplyWindowInsetsListener ours = new View.OnApplyWindowInsetsListener() {
                 @Override
                 public android.view.WindowInsets onApplyWindowInsets(View v,
                                                                      android.view.WindowInsets insets) {
@@ -338,9 +367,12 @@ public final class FanqieChrome {
                     }
                     return insets;
                 }
-            });
+            };
+            st.ourInsetsListener = ours;
+            content.setOnApplyWindowInsetsListener(ours);
             content.requestApplyInsets();
             st.insetsHooked = true;
+            st.insetsContent = new java.lang.ref.WeakReference<View>(content);
             Glass.log("Dock:番茄 insets 监听已链宿主原监听=" + (orig != null));
         } catch (Throwable ignored) {
         }
@@ -367,147 +399,136 @@ public final class FanqieChrome {
 
     /** 短剧页挂布局监听：新 item 布局同帧就补偿，不等 800ms tick（防先沉后跳）。 */
     private static void hookDramaLayout(final ViewGroup root, final FqState st) {
-        if (st.dramaLayoutHooked) return;
-        st.dramaLayoutHooked = true;
+        if (st.dramaLayoutHooked && st.dramaLayoutRoot != null
+                && st.dramaLayoutRoot.get() == root) return;
+        // 换 root 先摘旧监听：旧监听不摘会累积，每趟布局多跑一遍扫描
+        // （主线程重活）且强引用旧状态。摘不掉也不抛。
         try {
-            root.getViewTreeObserver().addOnGlobalLayoutListener(
+            ViewGroup old = st.dramaLayoutRoot == null ? null : st.dramaLayoutRoot.get();
+            if (old != null && st.dramaLayoutListener != null
+                    && old.getViewTreeObserver().isAlive()) {
+                old.getViewTreeObserver()
+                        .removeOnGlobalLayoutListener(st.dramaLayoutListener);
+            }
+        } catch (Throwable ignored) {
+        }
+        st.dramaLayoutHooked = false;
+        st.dramaLayoutListener = null;
+        try {
+            android.view.ViewTreeObserver.OnGlobalLayoutListener listener =
                     new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
                         @Override public void onGlobalLayout() {
-                            if (!st.drama || st.dramaExt <= 0) return;
-                            compensateDramaOverlays(root, root.getWidth(),
-                                    root.getHeight(),
-                                    (int) (24f * root.getResources()
-                                            .getDisplayMetrics().density), st);
+                            // 闪退守卫：布局监听里抛异常会直接崩宿主，必须全包；
+                            // 节流+防重入：短剧播放/弹幕会高频触发布局，每帧全树
+                            // 扫描是主线程重活（ANR/被系统杀的来源之一），60ms 一趟足够。
+                            try {
+                                if (!st.drama || st.dramaExt <= 0) return;
+                                if (st.layoutPassRunning) return;
+                                long now = android.os.SystemClock.uptimeMillis();
+                                if (now - st.lastLayoutPass < 60L) return;
+                                ViewGroup r = st.dramaLayoutRoot == null
+                                        ? null : st.dramaLayoutRoot.get();
+                                if (r == null || !r.isAttachedToWindow()) {
+                                    // root 已离树：自摘监听，不留累积扫描。
+                                    try {
+                                        if (r != null && st.dramaLayoutListener != null
+                                                && r.getViewTreeObserver().isAlive()) {
+                                            r.getViewTreeObserver()
+                                                    .removeOnGlobalLayoutListener(
+                                                            st.dramaLayoutListener);
+                                        }
+                                    } catch (Throwable ignored2) {
+                                    }
+                                    st.dramaLayoutHooked = false;
+                                    st.dramaLayoutListener = null;
+                                    return;
+                                }
+                                if (r.getWidth() <= 0 || r.getHeight() <= 0) return;
+                                st.lastLayoutPass = now;
+                                st.layoutPassRunning = true;
+                                try {
+                                    compensateDramaOverlays(r, r.getWidth(),
+                                            r.getHeight(),
+                                            (int) (24f * r.getResources()
+                                                    .getDisplayMetrics().density), st);
+                                } finally {
+                                    st.layoutPassRunning = false;
+                                }
+                            } catch (Throwable ignored) {
+                            }
                         }
-                    });
+                    };
+            root.getViewTreeObserver().addOnGlobalLayoutListener(listener);
+            st.dramaLayoutListener = listener;
+            st.dramaLayoutHooked = true;
+            st.dramaLayoutRoot = new java.lang.ref.WeakReference<ViewGroup>(root);
         } catch (Throwable ignored) {
         }
     }
 
     /**
-     * 短剧锚底控件补偿：底边被延伸带到屏底附近、高度不超过六成屏、
-     * 不含视频表面的可见 overlay，translationY 上抬延伸量回原生锚点。
-     * 只认几何不认 id；嵌套只补最外层；宿主动画写了别的值就不打架。
+     * 短剧控件统一抬高（唯一机制）：实测每个控件未抬时的底边，
+     * 成组（横向重叠+纵向相邻：操作栏/文案/原著条/进度条）同量，
+     * 组内最下那颗的底边精确停在 Dock 上方 4dp（targetBottom），
+     * 其余保持原生间距。translationY 用绝对值设定（=-抬高量），
+     * 每趟按未抬几何重算 —— 幂等，不增量叠加。
+     *
+     * 旧法为何越抬越高：①固定抬高按「延伸量+额外量」整抬，没被延伸
+     * 带下去的控件（锚屏底的 overlay）白抬一个延伸量；②实测兜底是
+     * 增量式（当前值再减差额），成组时已抬成员被新种子反复带入组里
+     * 重复减，fallbackLift 只增不减。统一高度的目标线一直是对的，
+     * 错在两套机制叠加且增量记账。
      */
     private static int compensateDramaOverlays(ViewGroup root, int rootW, int rootH,
                                                int tol, FqState st) {
-        int ext = st.dramaExt;
-        int lift = st.dramaLift > 0 ? st.dramaLift : ext;
-        if (ext <= 0 || rootW <= 0 || rootH <= 0) return 0;
-        int hits = 0;
-        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
-        stack.add(root);
-        int visited = 0;
-        while (!stack.isEmpty() && visited++ < 5000) {
-            View v = stack.poll();
-            if (v == null || v == root) {
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
-                }
-                continue;
-            }
-            if (isOwnOrBar(v, st)) continue; // 原生栏/Dock 自己永不抬，也不进子树
-            boolean compensated = st.dramaCompensated.containsKey(v);
-            if (compensated) {
-                // 已补过（含实测兜底补差后 translationY 不再等于 -lift）：
-                // 不再下钻，防子控件被二次抬高；宿主清零了就补回。
-                if (v.getTranslationY() == 0f) v.setTranslationY(-lift);
-                hits++;
-                continue;
-            }
-            if (!st.fallbackLift.containsKey(v) && v.isShown()
-                    && v.getHeight() > 0 && v.getHeight() <= rootH * 0.62f
-                    // 窄控件（右侧分享栏宽不足屏宽 8%）也要认：下限 24dp。
-                    && v.getWidth() >= tol
-                    && !(v instanceof SurfaceView) && !(v instanceof TextureView)) {
-                int[] loc = new int[2];
-                v.getLocationInWindow(loc);
-                int bottom = loc[1] + v.getHeight();
-                // 底边落进 Dock 带（屏底往上 ext）就算被盖：进度条等控件
-                // 原生位离栏上沿有一段距离时，延伸后底边不在屏底而在带内，
-                // 旧判据只认贴屏底会漏补，控件被 Dock/挡板挡住点不到。
-                boolean sankToBottom = bottom >= rootH - ext && bottom <= rootH + tol;
-                boolean inBottomRegion = loc[1] > rootH * 0.35f;
-                if (sankToBottom && inBottomRegion
-                        && !hasFullscreenVideo(v, rootW, rootH, 0)
-                        && (v.getTranslationY() == 0f
-                            || v.getTranslationY() == -lift
-                            || v.getTranslationY() == -ext)) {
-                    if (v.getTranslationY() != -lift) v.setTranslationY(-lift);
-                    st.dramaCompensated.put(v, Boolean.TRUE);
-                    hits++;
-                    continue; // 最外层已补，子树不再入栈防双重上抬
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
-            }
-        }
-        return hits + liftDockBandControls(root, rootW, rootH, tol, st);
-    }
-
-    private static boolean isOwnOrBar(View v, FqState st) {
-        ViewGroup bar = st.barRef == null ? null : st.barRef.get();
-        if (v == bar) return true;
-        try {
-            return v.getClass().getName().startsWith("com.aurora.");
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /**
-     * 实测兜底（截图：原著/在看条、分享钮被 Dock 压住）：固定抬高只认
-     * 「底边沉到屏底带」的控件，锚在原生栏附近、底边正压进 Dock 带的
-     * （原著条贴 Dock 上沿、右侧分享栏窄且底边在 Dock 内）全漏。
-     * 补偿后直接量几何：底边压过 Dock 上方 4dp 目标线、且还在 Dock
-     * 带附近（不认贴屏底的背景/视频层）的控件，按差额上抬到目标线。
-     * 横向重叠且纵向相邻的成组同量抬（分享图标+计数、标题+原著条），
-     * 间距不变；只认带文字/可点/图片内容的，纯背景渐变层不碰。
-     */
-    private static int liftDockBandControls(ViewGroup root, int rootW, int rootH,
-                                            int tol, FqState st) {
-        if (st.targetBottom <= 0 || st.dockBottom <= 0) return 0;
+        if (st.targetBottom <= 0 || st.dockBottom <= 0
+                || rootW <= 0 || rootH <= 0) return 0;
+        int[] videoBudget = new int[]{8000};
         ArrayList<View> cand = new ArrayList<View>();
-        ArrayList<int[]> geo = new ArrayList<int[]>(); // left, top, right, bottom
+        ArrayList<int[]> geo = new ArrayList<int[]>(); // 未抬 left, top, right, bottom
         java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
         stack.add(root);
         int visited = 0;
         int[] loc = new int[2];
+        int bottomCap = Math.max(st.dockBottom + 2 * tol, rootH + tol);
         while (!stack.isEmpty() && visited++ < 5000) {
             View v = stack.poll();
             if (v == null) continue;
             boolean take = false;
             if (v != root && !isOwnOrBar(v, st) && v.isShown()
-                    && v.getHeight() >= tol / 2 && v.getHeight() <= rootH * 0.45f
+                    && v.getHeight() >= Math.max(2, tol / 12)
+                    && v.getHeight() <= rootH * 0.62f
                     && v.getWidth() >= tol
-                    && !(v instanceof SurfaceView) && !(v instanceof TextureView)
-                    && (v.getTranslationY() == 0f
-                        || st.fallbackLift.containsKey(v)
-                        || st.dramaCompensated.containsKey(v))) {
-                v.getLocationInWindow(loc);
-                int bottom = loc[1] + v.getHeight();
-                if (loc[1] > rootH * 0.35f
-                        // 主候选底边压过目标线；次候选在目标线上方 72dp 内，
-                        // 只在与主候选成组时同量抬（标题/评论钮保间距不被撞）。
-                        && bottom > st.targetBottom - 3 * tol
-                        && bottom <= st.dockBottom + 2 * tol
-                        && !hasFullscreenVideo(v, rootW, rootH, 0)
-                        && hasControlContent(v)) {
-                    cand.add(v);
-                    geo.add(new int[]{loc[0], loc[1], loc[0] + v.getWidth(), bottom});
-                    take = true; // 最外层已认，子树不入栈防双重上抬
+                    && !(v.getWidth() >= rootW * 0.9f && v.getHeight() >= rootH * 0.4f)
+                    && !(v instanceof SurfaceView) && !(v instanceof TextureView)) {
+                float ty = v.getTranslationY();
+                Integer rec = st.fallbackLift.get(v);
+                // 只认没被动过的（ty=0）或我们设的值；宿主动画写了别的值
+                // 就不打架，这一趟跳过（下钻找子控件）。
+                boolean ours = ty == 0f || (rec != null && ty == -rec.intValue());
+                if (ours) {
+                    v.getLocationInWindow(loc);
+                    int top = loc[1] - (int) ty; // 还原未抬几何
+                    int bottom = top + v.getHeight();
+                    if (top > rootH * 0.35f
+                            // 主候选底边压过目标线；次候选在目标线上方 72dp 内，
+                            // 只在成组时同量（保间距）；贴屏底的背景/视频层不认。
+                            && bottom > st.targetBottom - 3 * tol
+                            && bottom <= bottomCap
+                            && hasControlContent(v)
+                            && !hasFullscreenVideo(v, rootW, rootH, 0, videoBudget)) {
+                        cand.add(v);
+                        geo.add(new int[]{loc[0], top, loc[0] + v.getWidth(), bottom});
+                        take = true; // 最外层已认，子树不入栈防双重上抬
+                    }
                 }
             }
             if (!take && !isOwnOrBar(v, st) && v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                addChildren(stack, (ViewGroup) v);
             }
         }
-        if (cand.isEmpty()) return 0;
-        // 按底边从低到高分组：组内同量抬（取最下那颗的差额），间距不变。
+        // 分组：按未抬底边从低到高，种子是组内最下那颗，
+        // 组抬高量 = 种子底边 - 目标线（不压线则 0，还原）。
         int n = cand.size();
         Integer[] order = new Integer[n];
         for (int i = 0; i < n; i++) order[i] = i;
@@ -521,8 +542,7 @@ public final class FanqieChrome {
         for (int oi = 0; oi < n; oi++) {
             int i = order[oi];
             if (assigned[i]) continue;
-            if (geo.get(i)[3] <= st.targetBottom + 1) continue; // 次候选不作组种子
-            int amt = geo.get(i)[3] - st.targetBottom;
+            int amt = Math.max(0, geo.get(i)[3] - st.targetBottom);
             ArrayList<Integer> group = new ArrayList<Integer>();
             group.add(i);
             assigned[i] = true;
@@ -551,25 +571,80 @@ public final class FanqieChrome {
         }
         int hits = 0;
         int totalAmt = 0;
+        java.util.HashSet<View> candSet = new java.util.HashSet<View>(cand);
         for (int i = 0; i < n; i++) {
-            if (amount[i] <= 0) continue;
             View v = cand.get(i);
-            Integer prev = st.fallbackLift.get(v);
-            int prevAmt = prev == null ? 0 : prev.intValue();
-            v.setTranslationY(v.getTranslationY() - amount[i]);
-            st.fallbackLift.put(v, prevAmt + amount[i]);
-            hits++;
-            totalAmt += amount[i];
+            // 绝对设定，不增量：重算多少趟结果都一样。
+            if (v.getTranslationY() != -amount[i]) v.setTranslationY(-amount[i]);
+            if (amount[i] > 0) {
+                st.fallbackLift.put(v, amount[i]);
+                hits++;
+                totalAmt += amount[i];
+            } else {
+                st.fallbackLift.remove(v);
+            }
         }
+        restoreStaleLifts(st, candSet, rootH);
         if (hits > 0) {
             long sig = ((long) hits << 16) + totalAmt;
             if (sig != st.fallbackDiagSig) {
                 st.fallbackDiagSig = sig;
-                Glass.log("Dock:番茄短剧控件实测上抬=" + hits
+                Glass.log("Dock:番茄短剧控件统一上抬=" + hits
                         + " 量=" + totalAmt + "px 目标底边=" + st.targetBottom);
             }
         }
         return hits;
+    }
+
+    /**
+     * 清理不再是候选的旧抬高：祖先已被整组抬（子控件再抬就是双重）、
+     * 已离树（回收复用不能带着旧抬高）、未抬底边已不压目标线 —— 还原。
+     * 宿主改了 translationY 的只销账不碰；隐藏但还在树上的保留，
+     * 显示时同帧已在位。
+     */
+    private static void restoreStaleLifts(FqState st, java.util.HashSet<View> candSet,
+                                          int rootH) {
+        try {
+            for (java.util.Map.Entry<View, Integer> e
+                    : new ArrayList<java.util.Map.Entry<View, Integer>>(
+                            st.fallbackLift.entrySet())) {
+                View v = e.getKey();
+                if (v == null || candSet.contains(v)) continue;
+                int rec = e.getValue() == null ? 0 : e.getValue().intValue();
+                float ty = v.getTranslationY();
+                if (ty != -rec) { // 宿主清零/动画改值：销账，不打架
+                    st.fallbackLift.remove(v);
+                    continue;
+                }
+                boolean ancestorLifted = false;
+                ViewParent up = v.getParent();
+                int hops = 0;
+                while (up instanceof View && hops++ < 32) {
+                    if (candSet.contains(up)) { ancestorLifted = true; break; }
+                    up = up.getParent();
+                }
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                int unliftedBottom = loc[1] - (int) ty + v.getHeight();
+                if (ancestorLifted || !v.isAttachedToWindow()
+                        || unliftedBottom <= st.targetBottom + 1
+                        || loc[1] - (int) ty <= rootH * 0.35f) {
+                    v.setTranslationY(0f);
+                    st.fallbackLift.remove(v);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean isOwnOrBar(View v, FqState st) {
+        ViewGroup bar = st.barRef == null ? null : st.barRef.get();
+        if (v == bar) return true;
+        try {
+            return v.getClass().getName().startsWith("com.aurora.");
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** 带文字/可点/图片内容才算控件；纯背景/渐变层不抬。 */
@@ -589,10 +664,7 @@ public final class FanqieChrome {
                 if (c instanceof android.widget.ImageView) return true;
             } catch (Throwable ignored) {
             }
-            if (c instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) c;
-                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
-            }
+            if (c instanceof ViewGroup) addChildren(stack, (ViewGroup) c);
         }
         return false;
     }
@@ -604,25 +676,13 @@ public final class FanqieChrome {
                             st.fallbackLift.entrySet())) {
                 View v = e.getKey();
                 int amt = e.getValue() == null ? 0 : e.getValue().intValue();
-                if (v != null && (v.getTranslationY() == -amt
-                        || v.getTranslationY() == -(amt + st.dramaLift)
-                        || v.getTranslationY() == -(amt + st.dramaExt))) {
+                if (v != null && v.getTranslationY() == -amt) {
                     v.setTranslationY(0f);
                 }
             }
         } catch (Throwable ignored) {
         }
         st.fallbackLift.clear();
-        try {
-            for (View v : new ArrayList<View>(st.dramaCompensated.keySet())) {
-                if (v != null && (v.getTranslationY() == -st.dramaLift
-                        || v.getTranslationY() == -st.dramaExt)) {
-                    v.setTranslationY(0f);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        st.dramaCompensated.clear();
     }
 
     /** 平台收起判定探针：现在是不是短剧页（选中文字/整屏视频面）。 */
@@ -646,20 +706,25 @@ public final class FanqieChrome {
             if (label != null && label.length() > 0) return false;
         } catch (Throwable ignored) {
         }
-        // 文字读不到：整屏视频表面 = 短剧页。
-        return hasFullscreenVideo(root, rootW, rootH, 0);
+        // 文字读不到：整屏视频表面 = 短剧页。带节点预算：这条探针在每次按下
+        // 触摸时都会跑，无预算全树扫描是主线程重活。
+        return hasFullscreenVideo(root, rootW, rootH, 0, new int[]{4000});
     }
 
-    private static boolean hasFullscreenVideo(View v, int rootW, int rootH, int depth) {
+    private static boolean hasFullscreenVideo(View v, int rootW, int rootH, int depth,
+                                              int[] budget) {
         if (v == null || depth > 14) return false;
+        if (budget != null && budget[0]-- <= 0) return false;
         try {
             if ((v instanceof SurfaceView || v instanceof TextureView)
                     && v.getWidth() >= rootW * 0.9f && v.getHeight() >= rootH * 0.8f
                     && v.isShown()) return true;
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount() && i < 24; i++) {
-                    if (hasFullscreenVideo(g.getChildAt(i), rootW, rootH, depth + 1)) return true;
+                int n = g.getChildCount();
+                for (int i = 0; i < n && i < 24 && i < g.getChildCount(); i++) {
+                    if (hasFullscreenVideo(g.getChildAt(i), rootW, rootH, depth + 1,
+                            budget)) return true;
                 }
             }
         } catch (Throwable ignored) {

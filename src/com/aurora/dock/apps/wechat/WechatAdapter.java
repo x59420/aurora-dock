@@ -12,7 +12,6 @@ public final class WechatAdapter extends HostAdapter {
 
     @Override public String pkg() { return WechatAssets.PKG; }
     /** 图标尺寸兜底规格（iOS Duo 官方 24 网格）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return WechatAssets.LABEL; }
     @Override public String category() { return WechatAssets.category(); }
     @Override public String sortKey() { return WechatAssets.sortKey(); }
@@ -54,7 +53,6 @@ public final class WechatAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return WechatPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return WechatPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return WechatPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return WechatPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return WechatPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return WechatPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return WechatPages.videoTabNames(); }

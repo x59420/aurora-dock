@@ -50,6 +50,11 @@ public final class TaobaoChrome {
     private static final WeakHashMap<View, Integer> TB_COUPON_ORIG = new WeakHashMap<View, Integer>();
     private static final WeakHashMap<View, Boolean> TB_COUPON_GUARDED = new WeakHashMap<View, Boolean>();
     private static long TB_DIAG_LAST = 0L;
+    /** decor 布局监听已挂（同帧守卫：新出现的横条/购物车根在这一帧绘制前就抬好）。 */
+    private static final WeakHashMap<Activity, Boolean> TB_LAYOUT_HOOKED =
+            new WeakHashMap<Activity, Boolean>();
+    private static boolean TB_IN_APPLY = false;
+    private static long TB_BAND_LAST = 0L;
     private static String TB_DIAG_CART = "未认到";
     private static String TB_DIAG_COUPON = "未认到";
 
@@ -64,10 +69,49 @@ public final class TaobaoChrome {
      * 只在购物车这一格动，别的页签一个像素不碰（LiquidTab 的 adjustCart 也是 `selectedIndex != 3` 直接返回）。
      */
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
+        hookLayout(act, bar, origBarH);
+        applyInternal(act, bar, origBarH, false);
+    }
+
+    /**
+     * 同帧守卫：轮询（maintain tick + 本类 200ms 节流）认到横条/购物车根时，
+     * 它们已经按原生位置画出来了，下一拍才抬 = 用户看到的「有个升起过程」。
+     * decor 布局回调在绘制前触发：新 View 一进树、这一帧布局完就立刻写好
+     * translationY / 内边距，画出来就是抬高位，固定高度无过程（同拼多多/番茄法）。
+     */
+    private static void hookLayout(final Activity act, final ViewGroup bar, final int origBarH) {
+        if (TB_LAYOUT_HOOKED.containsKey(act)) return;
+        try {
+            View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+            if (decor == null) return;
+            TB_LAYOUT_HOOKED.put(act, Boolean.TRUE);
+            decor.getViewTreeObserver().addOnGlobalLayoutListener(
+                    new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                        @Override public void onGlobalLayout() {
+                            applyInternal(act, bar, origBarH, true);
+                        }
+                    });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyInternal(Activity act, ViewGroup bar, int origBarH, boolean fromLayout) {
+        if (TB_IN_APPLY) return;
         long now = android.os.SystemClock.uptimeMillis();
-        Long last = TB_LAST.get(act);
-        if (last != null && now - last < 200L) return;
+        if (!fromLayout) {
+            Long last = TB_LAST.get(act);
+            if (last != null && now - last < 200L) return;
+        }
         TB_LAST.put(act, now);
+        TB_IN_APPLY = true;
+        try {
+            applyBody(act, bar, origBarH, now);
+        } finally {
+            TB_IN_APPLY = false;
+        }
+    }
+
+    private static void applyBody(Activity act, ViewGroup bar, int origBarH, long now) {
 
         // 首页那条「立即领取 / 领券」横条：LiquidTab 的 adjustCoupon。所有页签都可能出现。
         // 两处抬高各自 try：领券认条抛错不能连带把购物车结算栏一起杀掉（旧版共用一条路，
@@ -85,25 +129,28 @@ public final class TaobaoChrome {
         // 结算栏就永远不抬。icart 根只在购物车页可见且横向在屏内（pager 邻页 x 在屏外），
         // 这比选中格可靠；不在屏上就还原内边距。选中格只进诊断日志。
         View cart = TB_CART.get(act);
-        if (cart == null || !cart.isAttachedToWindow() || !onScreen(cart, decor)) {
+        if (cart == null || !cart.isAttachedToWindow()) {
             int id = 0;
             try {
                 id = act.getResources().getIdentifier("icart_weex_root_view", "id", act.getPackageName());
             } catch (Throwable ignored) {
             }
             View v = id == 0 ? null : decor.findViewById(id);
-            if (v instanceof ViewGroup && onScreen(v, decor)) {
+            // 预置：购物车根在 pager 邻页预加载时就把内边距写好，切过去结算栏
+            // 出现即在 Dock 上方，不先沉底再升起。只要求已挂窗口，不要求在屏上；
+            // 独立购物车页不在这棵树里，不受影响。
+            if (v instanceof ViewGroup && v.isAttachedToWindow()) {
                 cart = v;
                 TB_CART.put(act, cart);
             } else {
-                TB_DIAG_CART = "根不在屏上 id=" + id + " 找到=" + (v != null);
+                TB_DIAG_CART = "根未挂窗口 id=" + id + " 找到=" + (v != null);
                 restoreCartPadding(act);
                 diag(act, bar, origBarH);
                 return;
             }
         }
-        int cartW = cart.getWidth();
-        int cartH = cart.getHeight();
+        int cartW = cart.getWidth() > 0 ? cart.getWidth() : decor.getWidth();
+        int cartH = cart.getHeight() > 0 ? cart.getHeight() : decor.getHeight();
         if (cartW <= 0 || cartH <= 0) return;
 
         // 0.1.71（用户第 6 条后半）：把购物车底部那条「结算」抬到 Dock 上方。
@@ -120,7 +167,9 @@ public final class TaobaoChrome {
             if (dockTop0 > 0) {
                 int[] cl = new int[2];
                 cart.getLocationInWindow(cl);
-                int cartBottom0 = cl[1] + cartH;
+                // 预加载未布局时坐标不可信：购物车根整屏高，底边按 decor 底边估。
+                int cartBottom0 = cl[1] > 0 && cart.getHeight() > 0
+                        ? cl[1] + cartH : decor.getHeight();
                 int[] base = TB_CART_PAD.get(cart);
                 if (base == null) {
                     base = new int[]{cart.getPaddingLeft(), cart.getPaddingTop(),
@@ -157,21 +206,7 @@ public final class TaobaoChrome {
                 // Dock 后面那条白带：结算栏抬走后，购物车根/祖先的白底露在 Dock 后面。
                 // 只摘这几层的背景（子 View 照常画，结算栏自己的白底在 Weex 内部不受影响），
                 // 经 SelfMask 登记逐帧守住，宿主刷回来也压得住；切走购物车格还原。
-                ArrayList<View> cleared = TB_CART_BG.get(act);
-                if (cleared == null) {
-                    cleared = new ArrayList<View>();
-                    TB_CART_BG.put(act, cleared);
-                }
-                View layer = cart;
-                for (int depth = 0; depth < 4 && layer != null; depth++) {
-                    if (layer.getWidth() >= cartW * 0.9f) {
-                        if (!cleared.contains(layer)) cleared.add(layer);
-                        SelfMask.clearBackground(layer);
-                    }
-                    ViewParent parent = layer.getParent();
-                    if (!(parent instanceof ViewGroup) || parent == decor) break;
-                    layer = (View) parent;
-                }
+                clearCartBottomBand(act, cart, decor, dockTop0, d0);
             }
         } catch (Throwable t) {
             TB_DIAG_CART = "异常 " + t;
@@ -248,7 +283,11 @@ public final class TaobaoChrome {
         });
     }
 
-    /** 领券横条位移守卫：宿主动画/重排刷掉 translationY 时同帧写回期望值。 */
+    /**
+     * 领券横条位移守卫：布局回调 + 绘制前双守。
+     * 宿主入场动画逐帧改 translationY、不触发布局，只靠布局监听压不住，
+     * 横条会先沉底再升起；pre-draw 在每帧绘制前写回期望值，画出来恒在抬高位。
+     */
     private static void guardCoupon(final View strip) {
         if (TB_COUPON_GUARDED.containsKey(strip)) return;
         TB_COUPON_GUARDED.put(strip, Boolean.TRUE);
@@ -262,6 +301,103 @@ public final class TaobaoChrome {
                 }
             }
         });
+        try {
+            strip.getViewTreeObserver().addOnPreDrawListener(
+                    new android.view.ViewTreeObserver.OnPreDrawListener() {
+                        @Override public boolean onPreDraw() {
+                            Float want = TB_COUPON_WANTED.get(strip);
+                            if (want != null && strip.isAttachedToWindow()
+                                    && Math.abs(strip.getTranslationY() - want.floatValue()) > 0.5f) {
+                                strip.setTranslationY(want.floatValue());
+                            }
+                            return true;
+                        }
+                    });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 结算栏下面的底色带：旧法只清购物车根往上 4 层祖先，真机底色还在——
+     * 那条带多半是同级/更上层的一块整宽纯底色层（或购物车根的子层），不在祖先链上。
+     * 现：祖先链清到 decor（整宽层），再全树扫「整宽、贴 Dock 带、纯底色无文字
+     * 无可点内容」的层一并摘背景；结算栏自己带文字/可点，不会被误摘。
+     * 经 SelfMask 登记逐帧守住，切走购物车还原。扫描 500ms 节流。
+     */
+    private static void clearCartBottomBand(Activity act, View cart, View decor,
+                                            int dockTop, float d) {
+        ArrayList<View> cleared = TB_CART_BG.get(act);
+        if (cleared == null) {
+            cleared = new ArrayList<View>();
+            TB_CART_BG.put(act, cleared);
+        }
+        int decorW = decor.getWidth();
+        View layer = cart;
+        for (int depth = 0; depth < 8 && layer != null; depth++) {
+            if (layer.getWidth() >= decorW * 0.85f) {
+                if (!cleared.contains(layer)) cleared.add(layer);
+                SelfMask.clearBackground(layer);
+            }
+            ViewParent parent = layer.getParent();
+            if (!(parent instanceof ViewGroup) || parent == decor) break;
+            layer = (View) parent;
+        }
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - TB_BAND_LAST < 500L) return;
+        TB_BAND_LAST = now;
+        if (!(decor instanceof ViewGroup) || decorW <= 0) return;
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(decor);
+        int visited = 0;
+        int clearedNow = 0;
+        while (!stack.isEmpty() && visited++ < 3000) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null || v == decor) {
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+                continue;
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+            if (!v.isShown() || v.getBackground() == null && v.getForeground() == null) continue;
+            if (v.getWidth() < decorW * 0.85f) continue;
+            int h = v.getHeight();
+            if (h < 12f * d || h > 180f * d) continue;
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            int bottom = loc[1] + h;
+            // 只认落在 Dock 带里的层：顶边不高于 Dock 上沿太多、底边沉到 Dock 上沿之下。
+            if (bottom < dockTop || loc[1] > dockTop + 24f * d) continue;
+            if (loc[1] < dockTop - 180f * d) continue;
+            if (hasTextOrClickable(v, 0)) continue;
+            if (!cleared.contains(v)) cleared.add(v);
+            SelfMask.clearBackground(v);
+            clearedNow++;
+        }
+        if (clearedNow > 0) {
+            TB_DIAG_CART += " 清底带=" + clearedNow;
+        }
+    }
+
+    /** 子树里有文字或可点控件 = 真内容层（结算栏/横条），不是纯底色带。 */
+    private static boolean hasTextOrClickable(View v, int depth) {
+        if (depth > 6) return false;
+        if (v.isClickable()) return true;
+        if (v instanceof android.widget.TextView) {
+            CharSequence cs = ((android.widget.TextView) v).getText();
+            if (cs != null && cs.length() > 0) return true;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (hasTextOrClickable(g.getChildAt(i), depth + 1)) return true;
+            }
+        }
+        return false;
     }
 
     /** 抬高诊断（5 秒一行）：下轮真机看这行就知断在哪一环。 */
@@ -421,7 +557,7 @@ public final class TaobaoChrome {
                 how = "id";
             } else {
                 Long probe = TB_COUPON_PROBE.get(act);
-                if (probe != null && now - probe < 500L) return;
+                if (probe != null && now - probe < 120L) return;
                 TB_COUPON_PROBE.put(act, now);
                 View scope = v instanceof ViewGroup ? v : root;
                 strip = findTaobaoCouponByText(scope, root, dockTop, d);
@@ -463,6 +599,7 @@ public final class TaobaoChrome {
         TB_DIAG_COUPON = how + " 高=" + strip.getHeight() + " 底=" + bottomNow
                 + " 原底=" + orig + " 位移=" + strip.getTranslationY() + "→" + wanted;
         if (Math.abs(strip.getTranslationY() - wanted) > 0.5f) {
+            try { strip.animate().cancel(); } catch (Throwable ignored) {}
             strip.setTranslationY(wanted);
             if (!TB_COUPON_LOGGED) {
                 TB_COUPON_LOGGED = true;

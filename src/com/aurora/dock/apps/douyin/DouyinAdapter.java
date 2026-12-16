@@ -12,7 +12,6 @@ public final class DouyinAdapter extends HostAdapter {
 
     @Override public String pkg() { return DouyinAssets.PKG; }
     /** 图标尺寸兜底规格（纯文字宿主，兜底 24dp）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return DouyinAssets.LABEL; }
     @Override public String category() { return DouyinAssets.category(); }
     @Override public String sortKey() { return DouyinAssets.sortKey(); }
@@ -55,7 +54,6 @@ public final class DouyinAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return DouyinPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return DouyinPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return DouyinPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return DouyinPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return DouyinPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return DouyinPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return DouyinPages.videoTabNames(); }
@@ -93,7 +91,7 @@ public final class DouyinAdapter extends HostAdapter {
     @Override
     public boolean onlyOwnBar() { return true; }
 
-    // ---- 0.2.7：对齐 LiquidTab 原版的帧级机制（实现都在 DouyinBridge / DouyinSampler）----
+    // ---- 0.2.7：对齐 LiquidTab 原版的帧级机制（实现都在 DouyinBridge / SurfaceVideoSampler）----
 
     /** 显隐只看原生行在不在，每泵复核（原版 preDraw 决策），不再 200ms 轮询+两轮确认。 */
     @Override public boolean frameVisibility() { return true; }
@@ -111,22 +109,25 @@ public final class DouyinAdapter extends HostAdapter {
         return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.flipping(act);
     }
 
+    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.SurfaceVideoSampler("抖音");
+
     /** 视频帧走 SurfaceControl 层捕获通道（PixelCopy 在抖音播放器缓冲上拿不到帧）。 */
     @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return DouyinSampler.INSTANCE; }
+    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
 
-    /** 商城页只停视频采样（原版 blocksBackdropSampling=shopPageActive），普通捕获照常；
-     *  直播卡同样停视频采样（整片停采走 backdropSuppressed）。 */
+    /** 商城页只停视频采样（原版 blocksBackdropSampling=shopPageActive），普通捕获照常。
+     *  直播卡不再停采：直播面同样抓帧进 backdrop 模糊（用户 2026-12-16 决定），
+     *  抓不到帧时平台透明兜底，不出分层黑块。 */
     @Override
     public boolean videoSamplingBlocked(android.app.Activity act) {
-        return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.shopActive(act)
-                || io.github.offlineglass.hook.adapters.douyin.DouyinBridge.liveActive(act);
+        return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.shopActive(act);
     }
-
-    /** 只有直播卡整片停采（用户实证分层只在直播出现，普通视频采样正常）。 */
+    /** 右侧点赞/评论/收藏/分享竖玻璃条（iPhone Duo 式，用户决定）。 */
     @Override
-    public boolean backdropSuppressed(android.app.Activity act) {
-        return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.liveActive(act);
+    public com.aurora.dock.SideRail sideRail(android.app.Activity act,
+                                              android.view.ViewGroup bar) {
+        return DouyinSideRail.scan(act);
     }
     @Override public boolean textOnly() { return true; }
     /** 纯文字例外：中间「＋」画官方双色图标，其余四格纯文字。 */
@@ -138,6 +139,6 @@ public final class DouyinAdapter extends HostAdapter {
     /** 双色原色两态都保留，不许渲染层着色成单色剪影。 */
     @Override public boolean keepsIconLine() { return true; }
     @Override public boolean keepsIconFill() { return true; }
-    /** 纯文字标签字号兜底 16sp（原生底栏本身就是大字纯文字）；运行时探测优先。 */
+    /** 纯文字标签字号 16sp（原生底栏本身就是大字纯文字，无图标）。 */
     @Override public float textOnlyLabelSizeSp() { return 16f; }
 }

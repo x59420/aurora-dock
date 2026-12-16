@@ -12,7 +12,6 @@ public final class TiebaAdapter extends HostAdapter {
 
     @Override public String pkg() { return TiebaAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return TiebaAssets.LABEL; }
     @Override public String category() { return TiebaAssets.category(); }
     @Override public String sortKey() { return TiebaAssets.sortKey(); }
@@ -64,7 +63,6 @@ public final class TiebaAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return TiebaPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return TiebaPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return TiebaPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return TiebaPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return TiebaPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return TiebaPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return TiebaPages.videoTabNames(); }

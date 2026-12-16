@@ -22,10 +22,6 @@ public final class DouyinPages {
 
     public static boolean isVideoHost() { return true; }
     // 不整页停采（用户实证：分层只有刷到直播才有，普通视频采样正常）。
-    // 普通视频走 DouyinSampler 的 SurfaceControl 通道照常采样折射；
-    // 只有直播卡停采（DouyinBridge.liveActive 认「直播中/点击进入直播间」，
-    // 经 backdropSuppressed 通道），玻璃直接叠真实画面，无拼接缝。
-    public static boolean skipsBackdropInVideo() { return false; }
     public static boolean hidesInVideo() { return false; }
     public static int videoTabIndex() { return -1; }
     public static String[] videoTabNames() { return new String[0]; }

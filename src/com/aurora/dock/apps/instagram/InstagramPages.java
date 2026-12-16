@@ -23,8 +23,6 @@ public final class InstagramPages {
     public static boolean stickyDisplay() { return false; }
 
     public static boolean isVideoHost() { return false; }
-    /** Reels 是整屏视频面，内容树采回来是黑块，玻璃会变灰板：这一格停采。 */
-    public static boolean skipsBackdropInVideo() { return true; }
     public static boolean hidesInVideo() { return false; }
     public static int videoTabIndex() { return 1; }
     public static String[] videoTabNames() { return new String[]{"Reels"}; }

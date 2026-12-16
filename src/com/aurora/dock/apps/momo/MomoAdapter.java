@@ -12,7 +12,6 @@ public final class MomoAdapter extends HostAdapter {
 
     @Override public String pkg() { return MomoAssets.PKG; }
     /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
-    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return MomoAssets.LABEL; }
     @Override public String category() { return MomoAssets.category(); }
     @Override public String sortKey() { return MomoAssets.sortKey(); }
@@ -54,7 +53,6 @@ public final class MomoAdapter extends HostAdapter {
     @Override public boolean noContentSwap() { return MomoPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return MomoPages.stickyDisplay(); }
     @Override public boolean isVideoHost() { return MomoPages.isVideoHost(); }
-    @Override public boolean skipsBackdropInVideo() { return MomoPages.skipsBackdropInVideo(); }
     @Override public boolean hidesInVideo() { return MomoPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return MomoPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return MomoPages.videoTabNames(); }
