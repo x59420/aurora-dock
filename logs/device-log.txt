@@ -1,4 +1,4 @@
-Aurora Dock 0.2.28 设备日志 · 上传于 2026-12-16 20:12:51
+Aurora Dock 0.2.28 设备日志 · 上传于 2026-12-16 20:13:15
 （自动上传：用户打开软件后日志自动同步到仓库）
 
  [微信] 设置:检测到新配置，重新应用
@@ -2692,3 +2692,17 @@ Aurora Dock 0.2.28 设备日志 · 上传于 2026-12-16 20:12:51
 12-16 20:12:49  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
 12-16 20:12:49  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
 12-16 20:12:49  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 20:12:51  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
+12-16 20:12:51  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 20:12:51  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
+12-16 20:12:55  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
+12-16 20:12:55  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 20:12:55  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
+12-16 20:12:55  I [Instagram] Dock:视频流展开（回滑）
+12-16 20:12:57  I [Instagram] Dock:底栏伴生层压掉 View 1176x101
+12-16 20:12:57  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x157
+12-16 20:12:57  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x31
+12-16 20:12:57  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x101
+12-16 20:12:57  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-16 20:13:03  I [微信] 设置:检测到新配置，重新应用
+12-16 20:13:05  I [微信] 设置:检测到新配置，重新应用
