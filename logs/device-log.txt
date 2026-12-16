@@ -1,4 +1,4 @@
-Aurora Dock 0.2.22 设备日志 · 上传于 2026-12-16 15:38:06
+Aurora Dock 0.2.22 设备日志 · 上传于 2026-12-16 15:38:43
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �=无（整行读不到选中态））
@@ -1409,3 +1409,81 @@ Aurora Dock 0.2.22 设备日志 · 上传于 2026-12-16 15:38:06
 12-16 15:38:05  I [Instagram] Dock:底栏带层 TouchInterceptorCoordinatorLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
 12-16 15:38:05  I [Instagram] Dock:底栏带层 ConstraintLayout 1280x2620@152,2772 bg=- fg=- 原始alpha=1.0 子=3
 12-16 15:38:05  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:08  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:10  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:11  I [YouTube] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 15:38:12  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 15:38:12  I [Instagram] Dock:入口心跳 设置请求=已发
+12-16 15:38:12  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:13  I [Instagram] Dock:设置已同步（日志 开）
+12-16 15:38:13  I [Instagram] Dock:已挂上系统生命周期回调
+12-16 15:38:13  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 15:38:13  I [Instagram] Dock:末格头像已抓到
+12-16 15:38:13  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-16 15:38:13  I [Instagram] Dock:玻璃位置 Rect(117, 2473 - 1163, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-16 15:38:13  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 15:38:13  I [Instagram] Dock:底栏采样基线 2 层
+12-16 15:38:13  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x247 @0,2525 tabs=5）
+12-16 15:38:13  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=true · 让位=false）
+12-16 15:38:13  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-16 15:38:13  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-16 15:38:13  I [Instagram] Dock:窗口链拉到屏底（第 1 次，com.instagram.android）
+12-16 15:38:13  I [Instagram] Dock:Instagram 内容链已延伸到屏底（pager/main 容器）
+12-16 15:38:14  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:15  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgView 1280x247
+12-16 15:38:15  I [Instagram] Dock:玻璃位置 Rect(117, 2473 - 1163, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-16 15:38:16  I [Instagram] Dock:底栏伴生层压掉 IgView 1280x247
+12-16 15:38:16  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 15:38:16  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1059x93
+12-16 15:38:16  I [Instagram] Dock:底栏伴生层压掉 底栏整条 02LR 1059x80
+12-16 15:38:16  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-16 15:38:16  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:18  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:19  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 15:38:19  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1059x93
+12-16 15:38:19  I [Instagram] Dock:底栏伴生层压掉 底栏整条 02LR 1059x80
+12-16 15:38:22  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:23  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 15:38:23  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1059x93
+12-16 15:38:23  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 15:38:24  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:25  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
+12-16 15:38:25  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 15:38:25  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
+12-16 15:38:25  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1059x93
+12-16 15:38:25  I [Instagram] Dock:底栏伴生层压掉 底栏整条 02LR 1059x80
+12-16 15:38:26  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:28  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:30  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:31  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=2893/2772 在滚动容器里
+12-16 15:38:31  I [Instagram] Dock:底栏底色摘掉 导航栏底色 View 1280x104
+12-16 15:38:31  I [Instagram] Dock:底栏底色摘掉 底栏硬扫·容器 HorizontalScrollView 1280x696
+12-16 15:38:31  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgLinearLayout 1280x727
+12-16 15:38:31  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgLinearLayout 1280x241
+12-16 15:38:32  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:33  I [Instagram] Dock:底栏伴生层压掉 底栏整条 LithoView 1280x240
+12-16 15:38:33  I [Instagram] Dock:底栏伴生层压掉 底栏整条 LithoView 1280x39
+12-16 15:38:33  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x150
+12-16 15:38:39  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 15:38:39  I [YouTube] Dock:入口心跳 设置请求=已发
+12-16 15:38:39  I [YouTube] Dock:设置已同步（日志 开）
+12-16 15:38:39  I [YouTube] Dock:已挂上系统生命周期回调
+12-16 15:38:39  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 15:38:39  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
+12-16 15:38:39  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
+12-16 15:38:39  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-16 15:38:39  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 15:38:39  I [YouTube] Dock:底栏采样基线 2 层
+12-16 15:38:39  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
+12-16 15:38:39  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-16 15:38:39  I [YouTube] [QQ玻璃] 玻璃已绘制
+12-16 15:38:39  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:40  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 144x52
+12-16 15:38:40  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 202x78
+12-16 15:38:40  I [YouTube] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x221
+12-16 15:38:40  I [YouTube] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x91
+12-16 15:38:40  I [YouTube] 设置:收到设置界面的改动，立刻应用
+12-16 15:38:41  I [微信] 设置:检测到新配置，重新应用
+12-16 15:38:41  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 144x52
+12-16 15:38:41  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 202x78
+12-16 15:38:41  I [YouTube] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x91
