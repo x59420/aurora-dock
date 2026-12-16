@@ -1,4 +1,4 @@
-Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:38:50
+Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:39:09
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-17 01:03:00  I [QQ] QQ:已挂上系统生命周期回调
@@ -945,3 +945,33 @@ Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:38:50
 12-17 01:38:44  I [Instagram] Dock:InstagramTexture 已切TextureView
 12-17 01:38:46  I [Instagram] 设置:收到设置界面的改动，立刻应用
 12-17 01:38:49  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 255 · luma 95 · 取景上移 468
+12-17 01:38:52  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x150
+12-17 01:38:52  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x130
+12-17 01:38:52  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1098x134
+12-17 01:38:54  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 255 · luma 98 · 取景上移 468
+12-17 01:38:55  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 01:38:59  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 01:38:59  I [Instagram] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:39:01  I [Instagram] 背景采样:还是纯色，再上移一级到 936px
+12-17 01:39:03  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:39:03  I [Instagram] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 取景上移 936
+12-17 01:39:05  I [Instagram] Dock:Instagram Reels overlay 同步补偿 273px（2 个主组件，attach/layout/draw 守卫）
+12-17 01:39:05  I [Instagram] Dock:窗口链拉到屏底（第 2 次，com.instagram.android）
+12-17 01:39:05  I [Instagram] Dock:Instagram 内容链已延伸到屏底（pager/main 容器）
+12-17 01:39:05  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=124px 目标底边=2460 最下底边=2584
+12-17 01:39:05  I [Instagram] Dock:底栏底色摘掉 IgView 1280x247
+12-17 01:39:05  I [Instagram] Dock:底栏伴生层压掉 View 1176x101
+12-17 01:39:05  I [Instagram] Dock:底栏伴生层压掉 IgView 1280x247
+12-17 01:39:05  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x157
+12-17 01:39:05  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x31
+12-17 01:39:05  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x101
+12-17 01:39:05  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-17 01:39:05  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 01:39:05  I [Instagram] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:39:06  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-17 01:39:06  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:39:06  I [Instagram] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 取景上移 936
+12-17 01:39:08  I [Instagram] Dock:Instagram Reels 控件统一实测上抬=279px 目标底边=2460 最下底边=2739
+12-17 01:39:08  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-17 01:39:08  I [Instagram] Dock:视频流展开（回滑）
+12-17 01:39:08  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
