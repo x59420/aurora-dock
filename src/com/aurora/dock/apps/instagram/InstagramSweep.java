@@ -19,12 +19,13 @@ public final class InstagramSweep {
     public static boolean stripGuard() { return false; }
     /** 允许「只装着底栏的包装容器」也摘背景。 */
     public static boolean bandColorFix() { return false; }
-    /** 原生底栏从布局里拿掉（高度归零，内容铺到屏底）。 */
-    public static boolean zeroBarHeight() { return true; }
+    /** 不归零：归零会把内容容器拉长，信息流图片被放大、Reels 全屏页被拉伸下沉
+     *  （2026-12-16 用户反馈）。原生栏靠 alpha 遮罩隐藏，布局原样不动。 */
+    public static boolean zeroBarHeight() { return false; }
     /** 只摘底栏自己的背景，底栏以外一个层都不碰。 */
     public static boolean minimalSweep() { return false; }
-    /** 不给内容让位（不改宿主任何布局）。 */
-    public static boolean noContentPull() { return false; }
-    /** 走「让位」老流程。 */
-    public static boolean legacyLayout() { return true; }
+    /** 不给内容让位（不改宿主任何布局）：内容保持原尺寸原位置，Dock 盖在原生栏带上。 */
+    public static boolean noContentPull() { return true; }
+    /** 不走「让位」老流程（同上，防内容被负边距拉伸/下沉）。 */
+    public static boolean legacyLayout() { return false; }
 }

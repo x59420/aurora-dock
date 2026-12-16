@@ -70,6 +70,10 @@ public final class IconPick {
             CACHE.clear();
             STAMP.clear();
         }
+        synchronized (AVATAR) {
+            AVATAR.clear();
+            AVATAR_STAMP.clear();
+        }
     }
 
     /**
@@ -83,6 +87,16 @@ public final class IconPick {
         Bitmap line = null;
         Bitmap fill = null;
         boolean keep = false;
+        // ⓪ 末格头像宿主（Instagram / YouTube）：原生末格是用户头像，
+        //    抓原生头像裁圆显示，优先于自绘/内建 person 图标；抓不到走下面原路兜底。
+        if (index == count - 1 && count >= 3 && cell != null && Hosts.lastTabAvatar(pkg)) {
+            Bitmap av = avatar(cell);
+            if (av != null) {
+                line = av;
+                fill = av;
+                keep = true;
+            }
+        }
         // ① 有官方矢量资源的宿主（微信 / 小红书 / QQ / YouTube）：**一律用矢量**。
         //
         //    0.1.30 是反过来的 —— 先抓宿主当前的图标，抓不到才用矢量。结果就出在「抓」这一步：
@@ -98,7 +112,7 @@ public final class IconPick {
         // 底色和缩放误差 —— 用户看到的就是「实心块 / 糊边」。现在加一个硬开关：
         // 只要这家有内置资源，取形这条路整个关掉，缺口由手绘兜底。
         boolean builtin = NativeAssets.has(pkg);
-        if (builtin) {
+        if (builtin && line == null) {
             line = NativeAssets.icon(pkg, index, count, density, false);
             fill = NativeAssets.icon(pkg, index, count, density, true);
             // 内置矢量里也有多色的（小红书中间那颗「红底白加号」）：留着原色，
@@ -159,5 +173,46 @@ public final class IconPick {
         if (lines != null && index < lines.length) lines[index] = line;
         if (fills != null && index < fills.length) fills[index] = fill;
         if (keeps != null && index < keeps.length) keeps[index] = keep;
+    }
+
+    /** 头像缓存（按格子 View，60 秒；换头像/重建底栏由 invalidate 作废）。 */
+    private static final WeakHashMap<View, Bitmap> AVATAR = new WeakHashMap<>();
+    private static final WeakHashMap<View, Long> AVATAR_STAMP = new WeakHashMap<>();
+
+    private static Bitmap avatar(View cell) {
+        long now = android.os.SystemClock.uptimeMillis();
+        synchronized (AVATAR) {
+            Bitmap b = AVATAR.get(cell);
+            Long at = AVATAR_STAMP.get(cell);
+            if (b != null && at != null && now - at < TTL) return b;
+        }
+        Bitmap b = null;
+        try {
+            Bitmap raw = NativeIcons.captureAvatar(cell);
+            if (raw != null) b = circleCrop(raw);
+        } catch (Throwable ignored) {
+        }
+        synchronized (AVATAR) {
+            AVATAR.put(cell, b);
+            AVATAR_STAMP.put(cell, now);
+        }
+        return b;
+    }
+
+    /** 方形头像居中裁成圆形（原生末格头像就是圆的）。 */
+    private static Bitmap circleCrop(Bitmap src) {
+        int side = Math.min(src.getWidth(), src.getHeight());
+        if (side < 8) return null;
+        Bitmap out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        android.graphics.Path path = new android.graphics.Path();
+        path.addCircle(side / 2f, side / 2f, side / 2f, android.graphics.Path.Direction.CW);
+        c.clipPath(path);
+        int dx = (src.getWidth() - side) / 2;
+        int dy = (src.getHeight() - side) / 2;
+        c.drawBitmap(src, new android.graphics.Rect(dx, dy, dx + side, dy + side),
+                new android.graphics.Rect(0, 0, side, side), p);
+        return out;
     }
 }

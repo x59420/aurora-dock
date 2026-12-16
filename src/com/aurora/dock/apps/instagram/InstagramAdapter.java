@@ -29,6 +29,8 @@ public final class InstagramAdapter extends HostAdapter {
     @Override public boolean nativeFirst() { return InstagramAssets.nativeFirst(); }
     /** 原生底栏纯图标无文字，Dock 同步隐藏标签。 */
     @Override public boolean nativeLabels() { return false; }
+    /** 第 5 格原生是用户头像。 */
+    @Override public boolean lastTabAvatar() { return true; }
     @Override public int[] nativeIconLine() { return InstagramAssets.nativeIconLine(); }
     @Override public int[] nativeIconFill() { return InstagramAssets.nativeIconFill(); }
     @Override public int[] nativeIconSlots(int count) { return InstagramAssets.nativeIconSlots(count); }

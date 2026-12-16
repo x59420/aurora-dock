@@ -124,6 +124,10 @@ public abstract class HostAdapter {
     /** 选中时图标弹一下（陌陌原生 SVGA 选中动画就是缩放回弹）。 */
     public boolean iconBounce() { return false; }
 
+    /** 末格原生是用户头像（Instagram 个人主页 / YouTube「你」）：Dock 末格显示
+     *  从原生底栏抓到的头像位图（裁圆、保留原色），抓不到退回自绘/内建图标。 */
+    public boolean lastTabAvatar() { return false; }
+
     /** 纯文字 dock，不画图标（用户定：番茄/抖音/快手暂时纯文字）。 */
     public boolean textOnly() { return false; }
 

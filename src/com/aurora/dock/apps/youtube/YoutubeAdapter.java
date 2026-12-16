@@ -88,4 +88,6 @@ public final class YoutubeAdapter extends HostAdapter {
     // ---- 0.2.1：平台层里剩下的按包名分支，收回成能力位 ----
     @Override public boolean frameEnforce() { return false; }
     @Override public boolean nativeLabels() { return false; }
+    /** 第 4 格「你」原生是用户头像。 */
+    @Override public boolean lastTabAvatar() { return true; }
 }

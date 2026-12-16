@@ -1026,23 +1026,21 @@ private fun GlassSurface(
                                 effects = {
                                     padding = 40.dp.toPx()
                                     vibrancy()
-                                    blur(4.dp.toPx(), 4.dp.toPx())
+                                    blur(8.dp.toPx(), 8.dp.toPx())
                                     lens(
-                                        refractionHeight = 13.dp.toPx(),
-                                        refractionAmount = 11.dp.toPx()
+                                        refractionHeight = 24.dp.toPx(),
+                                        refractionAmount = 24.dp.toPx()
                                     )
                                 },
                                 onDrawSurface = {
-                                    // 0.1.52（用户点名）：「背景颜色也和左边一样透明」。
-                                    // 以前这里写的是 0.26 / 0.20，而左边胶囊是 0.22 / 0.14 ——
-                                    // 右边那颗看着比胶囊实一截。现在两边同一组数（见
+                                    // 与左边胶囊同一组数：表面 alpha 0.4（见
                                     // ksu/FloatingBottomBar.kt 的 containerColor）。
-                                    drawRect(tint.copy(alpha = (if (dark) 0.22f else 0.14f) * plusScale))
+                                    drawRect(tint.copy(alpha = 0.4f * plusScale))
                                 }
                             )
                         } else {
                             Modifier.background(
-                                tint.copy(alpha = if (dark) 0.28f else 0.20f),
+                                tint.copy(alpha = 0.4f),
                                 plusShape
                             )
                         }
@@ -1182,7 +1180,7 @@ private fun FanDock(
     // 不贴着也不至于散到屏幕外面去（抖音这颗球贴在右边，整段弧只往左上走）。
     val reach = ball * 1.72f
     val surfaceScale = surfaceAlpha.coerceIn(0f, 1f)
-    val tint = if (dark) Color(0xFF1B1C21) else Color.White
+    val tint = if (dark) Color(0xFF121212) else Color(0xFFFAFAFA)
     val surfaceInk = if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
     val plusFallback = if (accent != 0) Color(accent) else Color(0xFFFE2C55)
     val shape = CircleShape
@@ -1241,17 +1239,17 @@ private fun FanDock(
                             effects = {
                                 padding = 40.dp.toPx()
                                 vibrancy()
-                                blur(4.dp.toPx(), 4.dp.toPx())
+                                blur(8.dp.toPx(), 8.dp.toPx())
                                 lens(
-                                    refractionHeight = 13.dp.toPx(),
-                                    refractionAmount = 11.dp.toPx()
+                                    refractionHeight = 24.dp.toPx(),
+                                    refractionAmount = 24.dp.toPx()
                                 )
                             },
                             onDrawSurface = {
                                 if (isPlus) {
                                     drawRect(plusFallback.copy(alpha = if (dark) 0.78f else 0.72f))
                                 } else {
-                                    drawRect(tint.copy(alpha = (if (dark) 0.22f else 0.14f) * surfaceScale))
+                                    drawRect(tint.copy(alpha = 0.4f * surfaceScale))
                                 }
                             }
                         )
@@ -1321,14 +1319,14 @@ private fun FanDock(
                         effects = {
                             padding = 40.dp.toPx()
                             vibrancy()
-                            blur(4.dp.toPx(), 4.dp.toPx())
+                            blur(8.dp.toPx(), 8.dp.toPx())
                             lens(
-                                refractionHeight = 13.dp.toPx(),
-                                refractionAmount = 11.dp.toPx()
+                                refractionHeight = 24.dp.toPx(),
+                                refractionAmount = 24.dp.toPx()
                             )
                         },
                         onDrawSurface = {
-                            drawRect(tint.copy(alpha = (if (dark) 0.24f else 0.16f) * surfaceScale))
+                            drawRect(tint.copy(alpha = 0.4f * surfaceScale))
                         }
                     )
                 } else {

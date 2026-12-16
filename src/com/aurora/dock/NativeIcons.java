@@ -125,6 +125,38 @@ final class NativeIcons {
         return v;
     }
 
+    /**
+     * 抓末格头像（Instagram 个人主页 / YouTube「你」）。
+     * 头像多是方形照片，usableIcon 的「实心方块」闸会误杀，所以这条路不走 scrub；
+     * 只要求抓到非空图。优先 drawable 未选中态（避开 IG 选中描边环），
+     * 其次图标 View 自绘，最后整格自绘。
+     */
+    static Bitmap captureAvatar(View cell) {
+        if (cell == null) return null;
+        try {
+            Drawable d = findDrawable(cell);
+            if (d != null) {
+                Bitmap b = raster(d, new int[]{android.R.attr.state_enabled});
+                if (b != null) {
+                    Bitmap p = polish(b);
+                    if (p != null) return p;
+                }
+            }
+            View iconView = findIconView(cell);
+            if (iconView != null) {
+                Bitmap b = drawView(iconView);
+                if (b != null) {
+                    Bitmap p = polish(b);
+                    if (p != null) return p;
+                }
+            }
+            Bitmap b = GlassDockController.iconByDrawingCell(cell);
+            if (b != null) return polish(b);
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     /** 整条底栏画成一张位图（叠了 2 倍栅格，格子图标才够清）。 */
     static Shot snapshot(ViewGroup bar) {
         if (bar == null) return null;

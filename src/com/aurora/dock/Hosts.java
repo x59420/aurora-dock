@@ -161,6 +161,8 @@ public final class Hosts {
 
     public static boolean iconBounce(String pkg) { return p(pkg).iconBounce(); }
 
+    public static boolean lastTabAvatar(String pkg) { return p(pkg).lastTabAvatar(); }
+
     public static boolean textOnly(String pkg) { return p(pkg).textOnly(); }
 
     public static boolean popupSlot(String pkg, int index) { return p(pkg).popupSlot(index); }

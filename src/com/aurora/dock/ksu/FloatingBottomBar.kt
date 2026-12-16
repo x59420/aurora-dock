@@ -75,22 +75,14 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.highlight.BloomStroke
 import top.yukonga.miuix.kmp.blur.highlight.Highlight
-import top.yukonga.miuix.kmp.blur.highlight.LightPosition
-import top.yukonga.miuix.kmp.blur.highlight.LightSource
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.sensor.rememberDeviceTilt
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sign
-import kotlin.math.sin
 
 val LocalFloatingBottomBarTabScale = staticCompositionLocalOf { { 1f } }
 
@@ -101,75 +93,6 @@ val LocalFloatingBottomBarTabScale = staticCompositionLocalOf { { 1f } }
  * 高亮色，不会出现「胶囊已经滑到下一格、里面还是线框」的断层。
  */
 val LocalFloatingBottomBarSample = staticCompositionLocalOf { false }
-
-private val iosIndicatorSpecular: Highlight = Highlight(
-    width = 1.dp,
-    alpha = 1f,
-    style = BloomStroke(
-        color = Color.White.copy(alpha = 0.12f),
-        innerBlurRadius = 2.0.dp,
-        primaryLight = LightSource(
-            position = LightPosition(0.5f, -0.3f, -0.05f),
-            color = Color.White,
-            intensity = 1f,
-        ),
-        secondaryLight = LightSource(
-            position = LightPosition(0.5f, 0.8f, -0.5f),
-            color = Color.White,
-            intensity = 0.4f,
-        ),
-        dualPeak = true,
-    ),
-)
-
-// Mirrors miuix-blur HighlightStyle's LIGHT_REF — keep in sync.
-private const val LIGHT_REF_X = 0.5f
-private const val LIGHT_REF_Y = 0.7f
-private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f // |g_xy| > 0.1, ≈ 6° tilt
-private const val GRAVITY_ANGLE_STEP_RAD = (3.0 * PI / 180.0).toFloat()
-
-/** Tracks gravity for a `dualPeak` highlight's primary light, with an extra UV-clockwise offset on top. */
-@Composable
-private fun rememberQuantizedGravityAngle(): State<Float> {
-    val tiltState = rememberDeviceTilt()
-    return remember(tiltState) {
-        derivedStateOf {
-            val tilt = tiltState.value
-            val magnitudeSquared = tilt.gravityX * tilt.gravityX + tilt.gravityY * tilt.gravityY
-            if (magnitudeSquared > GRAVITY_DIR_THRESHOLD_SQ) {
-                (atan2(tilt.gravityY, tilt.gravityX) / GRAVITY_ANGLE_STEP_RAD).roundToInt() * GRAVITY_ANGLE_STEP_RAD
-            } else {
-                (-PI / 2).toFloat()
-            }
-        }
-    }
-}
-
-@Composable
-private fun rememberGravityRotatedHighlight(
-    base: Highlight,
-    extraDegrees: Float = 0f,
-): State<Highlight> {
-    val baseStyle = base.style as BloomStroke
-    val angle = rememberQuantizedGravityAngle()
-    return remember(angle, base, extraDegrees) {
-        derivedStateOf {
-            val basePrimary = baseStyle.primaryLight
-            val rad = angle.value + (extraDegrees * PI / 180.0).toFloat()
-            base.copy(
-                style = baseStyle.copy(
-                    primaryLight = basePrimary.copy(
-                        position = LightPosition(
-                            x = LIGHT_REF_X + cos(rad),
-                            y = LIGHT_REF_Y + sin(rad),
-                            z = basePrimary.position.z,
-                        ),
-                    ),
-                ),
-            )
-        }
-    }
-}
 
 val LocalFloatingBottomBarTabProgress = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.State<Float>> { androidx.compose.runtime.mutableStateOf(0f) }
 
@@ -264,29 +187,13 @@ fun FloatingBottomBar(
     val accentColor = if (accentOverride != 0) Color(accentOverride)
                       else MiuixTheme.colorScheme.primary
     val tabContentColor = contentColor ?: MiuixTheme.colorScheme.onSurface
-    val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
-    // 默认值（surfaceAlpha = 1f、不隐藏）算出来和以前完全一致：仍是不透明的这一层。
     val surfaceScale = surfaceAlpha.coerceIn(0f, 1f)
-    // 深色以前给的是**不透明**的 #242424，而它是画在模糊层上面的：
-    // 等于把整块玻璃盖死 —— 深色下就只剩一块死灰，映射画面 / 折射 / 高光全都看不见。
-    // 现在浅色深色用同一套透明度，深色只是换一个更沉的中性色。
-    //
-    // 0.1.7：把表面再压透一档，并且**不再有实色分支**。
-    // 用户报的「底栏没有透明」（Instagram / 得物 / 拼多多 / 淘宝 / 闲鱼 / 贴吧 全都一样）
-    // 根子就在这两条：浅色 0.40 的表面色在白色页面上就是一块灰白板；
-    // 而 AGSL 不可用时直接画实色 —— 怎么看都是原生底栏没动过。
-    val surfaceTint = if (isInDark) Color(0xFF1B1C21) else surfaceContainer
+    // 与 Kyant0 LiquidBottomTabs 一致：表面色 #FAFAFA / #121212，alpha 0.4。
+    // surfaceScale 是用户「玻璃透明度」设置（默认 1f），只缩放这一层。
     val containerColor = when {
         hideSurface -> Color.Transparent
-        // 0.1.9：表面再压透一档。
-        // 0.1.7 的 0.26 / 0.32 在白底页面（淘宝 / 拼多多 / 闲鱼）上看起来仍然是一块灰白板，
-        // 用户就是看着这块板说「底栏透明没生效」。现在交回给底下的真实内容：
-        // 玻璃只留一层很淡的底色 + 模糊 / 折射 / 高光，那才是液态玻璃该有的样子。
-        isBlurEnabled -> surfaceTint.copy(alpha = (if (isInDark) 0.22f else 0.14f) * surfaceScale)
-        // 没有 AGSL（< Android 13 / 着色器编译失败）时，界面层会把采样到的画面
-        // 直接铺在胶囊里（见 IsoOverlay），这里只留更淡的一层，别把它盖掉。
-        else -> (if (isInDark) Color(0xFF15161A) else Color.White)
-            .copy(alpha = (if (isInDark) 0.28f else 0.20f) * surfaceScale)
+        else -> (if (isInDark) Color(0xFF121212) else Color(0xFFFAFAFA))
+            .copy(alpha = 0.4f * surfaceScale)
     }
 
     val tabsBackdrop = rememberLayerBackdrop()
@@ -429,8 +336,6 @@ fun FloatingBottomBar(
         )
     }
 
-    val baseHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = -45f)
-    val pillHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = 90f)
 
     val combinedBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
 
@@ -450,14 +355,6 @@ fun FloatingBottomBar(
                 }
                 .selectableGroup()
                 .graphicsLayer { translationX = panelOffset }
-                .dropShadow(
-                    shape = pillShape,
-                    shadow = Shadow(
-                        radius = 10.dp,
-                        color = Color.Black,
-                        alpha = if (isInDark) 0.2f else 0.1f,
-                    ),
-                )
                 .then(
                     if (isBlurEnabled && !hideSurface) {
                         Modifier.drawBackdrop(
@@ -466,15 +363,12 @@ fun FloatingBottomBar(
                             effects = {
                                 padding = maxOf(padding, 40.dp.toPx())
                                 vibrancy()
-                                blur(4.dp.toPx(), 4.dp.toPx())
-                                // 折射收小一档：背景是微信这种大色块页面，
-                                // 24dp 的折射量会把内容扭得太夸张，看着像在晃。
+                                blur(8.dp.toPx(), 8.dp.toPx())
                                 lens(
-                                    refractionHeight = 13.dp.toPx(),
-                                    refractionAmount = 11.dp.toPx(),
+                                    refractionHeight = 24.dp.toPx(),
+                                    refractionAmount = 24.dp.toPx(),
                                 )
                             },
-                            highlight = { baseHighlight.value.copy(alpha = 0.75f) },
                             layerBlock = {
                                 val width = size.width.coerceAtLeast(1f)
                                 val s = lerp(1f, 1f + 16.dp.toPx() / width, dampedDragAnimation.pressProgress)
@@ -532,15 +426,15 @@ fun FloatingBottomBar(
                             backdrop = backdrop,
                             shape = { pillShape },
                             effects = {
+                                val progress = dampedDragAnimation.pressProgress
                                 vibrancy()
-                                blur(4.dp.toPx(), 4.dp.toPx())
-                                // 折射收小一档：背景是微信这种大色块页面，
-                                // 24dp 的折射量会把内容扭得太夸张，看着像在晃。
+                                blur(8.dp.toPx(), 8.dp.toPx())
                                 lens(
-                                    refractionHeight = 13.dp.toPx(),
-                                    refractionAmount = 11.dp.toPx(),
+                                    refractionHeight = 24.dp.toPx() * progress,
+                                    refractionAmount = 24.dp.toPx() * progress,
                                 )
                             },
+                            highlight = { Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress) },
                             onDrawSurface = { drawRect(containerColor) },
                         )
                         .then(interactiveHighlight?.modifier ?: Modifier)
@@ -562,6 +456,14 @@ fun FloatingBottomBar(
                             val progressOffset = followProgress() * tabWidthPx
                             translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
                         }
+                        .dropShadow(
+                            shape = pillShape,
+                            shadow = Shadow(
+                                radius = 24.dp,
+                                color = Color.Black,
+                                alpha = dampedDragAnimation.pressProgress,
+                            ),
+                        )
                         .drawBackdrop(
                             backdrop = combinedBackdrop,
                             shape = { pillShape },
@@ -570,11 +472,10 @@ fun FloatingBottomBar(
                                 lens(
                                     refractionHeight = 10.dp.toPx() * progress,
                                     refractionAmount = 14.dp.toPx() * progress,
-                                    depthEffect = true,
-                                    chromaticAberration = 0.5f,
+                                    chromaticAberration = 1.0f,
                                 )
                             },
-                            highlight = { pillHighlight.value.copy(alpha = dampedDragAnimation.pressProgress) },
+                            highlight = { Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress) },
                             layerBlock = {
                                 scaleX = dampedDragAnimation.scaleX
                                 scaleY = dampedDragAnimation.scaleY

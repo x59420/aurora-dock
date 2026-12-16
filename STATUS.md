@@ -1,7 +1,18 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.20（versionCode 220）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.21（versionCode 221）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.21（2026-12-16）Instagram/YouTube 头像与布局修复 + 玻璃对齐 Kyant0
+
+### 改了什么
+- Instagram 画面放大/Reels 下沉修复：宿主布局一个像素不动（zeroBarHeight/legacyLayout 关、noContentPull 开），原生栏靠 alpha 遮罩隐藏，Dock 盖在原生栏带上；信息流图片不再被拉伸，Reels 内容原位不下沉。
+- Instagram 第 5 格、YouTube 第 4 格显示原生用户头像：抓原生底栏末格头像位图居中裁圆、保留原色，抓不到退回内建 person 图标；头像缓存 60 秒，底栏重建/切 tab 时作废刷新。
+- 玻璃参数与 Kyant0 LiquidBottomTabs 完全对齐（19 家一致）：blur 8dp、容器折射 24/24dp、表面色 #FAFAFA/#121212 alpha 0.4、取样层折射随 pressProgress 0→24dp 涨并加高光、胶囊色散 1.0、去掉容器常驻阴影/高光与自研 BloomStroke 双光源/重力旋转高光，胶囊与取样层高光换 Highlight.Default（alpha=pressProgress）。
+
+### 验证
+- 本地 javac 全量编译干净；Kotlin 改动逐项核对，Highlight.Default 符号经 miuix-blur 0.9.4 aar javap 确认存在。
+- 真机待验：IG 首页图片尺寸正常、Reels 不下沉、IG/YouTube 末格头像显示、玻璃观感与 Kyant0 演示一致。
 
 ## 0.2.20（2026-12-16）移除已移除机制宿主及平台代码
 
