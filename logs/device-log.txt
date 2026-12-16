@@ -1,4 +1,4 @@
-Aurora Dock 0.2.23 设备日志 · 上传于 2026-12-16 16:23:54
+Aurora Dock 0.2.23 设备日志 · 上传于 2026-12-16 16:24:17
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 erFrameLayout
@@ -2348,3 +2348,18 @@ erFrameLayout
 12-16 16:23:47  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
 12-16 16:23:49  I [微信] 设置:检测到新配置，重新应用
 12-16 16:23:54  I [微信] 设置:检测到新配置，重新应用
+12-16 16:23:56  I [微信] 设置:检测到新配置，重新应用
+12-16 16:23:58  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-16 16:24:00  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x60
+12-16 16:24:02  I [微信] 设置:检测到新配置，重新应用
+12-16 16:24:03  I [Instagram] Dock:底栏伴生层压掉 IgView 1280x13
+12-16 16:24:03  I [Instagram] Dock:底栏底色摘掉 底栏上方容器 TouchInterceptorConstraintLayout 1052x117
+12-16 16:24:03  I [Instagram] Dock:底栏伴生层压掉 底栏整条 TouchInterceptorConstraintLayout 1280x130
+12-16 16:24:03  I [Instagram] Dock:底栏伴生层压掉 底栏整条 TouchInterceptorConstraintLayout 1052x117
+12-16 16:24:04  I [微信] 设置:检测到新配置，重新应用
+12-16 16:24:09  I [微信] 设置:检测到新配置，重新应用
+12-16 16:24:09  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-16 16:24:11  I [微信] 设置:检测到新配置，重新应用
+12-16 16:24:12  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x60
+12-16 16:24:13  I [微信] 设置:检测到新配置，重新应用
+12-16 16:24:17  I [微信] 设置:检测到新配置，重新应用
