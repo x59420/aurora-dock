@@ -156,7 +156,7 @@ class IsoOverlay private constructor(
     /** 宿主采来的背景帧。用 State 而不是普通变量：玻璃在绘制阶段读它，换帧就自动重录。 */
     private val backdropImage = mutableStateOf<ImageBitmap?>(null)
     /** 视频页停采：painter 也停，backdrop 留空，玻璃只剩自身半透明材质透出真实视频。 */
-    private var backdropSuppressed by mutableStateOf(false)
+    private var backdropSuppressedState by mutableStateOf(false)
     private var labels by mutableStateOf<List<String>>(emptyList())
     private var icons by mutableStateOf<List<ImageBitmap?>>(emptyList())
     /** 同一批格子的「原生实心」版（选中 / 拖动跟随那一格用它）。 */
@@ -300,7 +300,7 @@ class IsoOverlay private constructor(
                     fanAnchor = fanAnchor.value,
                     fanOpen = fanOpen.intValue != 0,
                     onFanToggle = { onFanToggle.run() },
-                    hostPainter = if (backdropSuppressed) null else hostPainter,
+                    hostPainter = if (backdropSuppressedState) null else hostPainter,
                     onDrawn = {
                         if (drawn.compareAndSet(false, true)) log("玻璃已绘制")
                     }
@@ -416,7 +416,7 @@ class IsoOverlay private constructor(
     /** 视频页停采开关：停的时候 painter 不再把视频面画成黑块进 backdrop。 */
     fun setBackdropSuppressed(suppressed: Boolean) {
         if (disposed) return
-        if (backdropSuppressed != suppressed) backdropSuppressed = suppressed
+        if (backdropSuppressedState != suppressed) backdropSuppressedState = suppressed
         if (suppressed) backdropImage.value = null
     }
 
