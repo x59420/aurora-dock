@@ -1,4 +1,4 @@
-Aurora Dock 0.2.23 设备日志 · 上传于 2026-12-16 16:13:17
+Aurora Dock 0.2.23 设备日志 · 上传于 2026-12-16 16:14:48
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 erFrameLayout
@@ -1746,3 +1746,100 @@ erFrameLayout
 12-16 16:13:16  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
 12-16 16:13:16  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
 12-16 16:13:16  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
+12-16 16:13:18  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
+12-16 16:13:18  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 16:13:18  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:20  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:22  I [Instagram] Dock:底栏伴生层压掉 View 1176x130
+12-16 16:13:22  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x136
+12-16 16:13:22  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x130
+12-16 16:13:22  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1059x93
+12-16 16:13:22  I [Instagram] Dock:底栏伴生层压掉 底栏整条 02LR 1059x80
+12-16 16:13:23  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:13:23  I [Instagram] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SwipeNavigationContainer 1280x2772
+12-16 16:13:23  I [Instagram] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-16 16:13:23  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-16 16:13:23  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:13:23  I [Instagram] Dock:底栏带层 View 1280x247@2525,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 16:13:23  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:13:23  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:13:23  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:13:23  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:13:23  I [Instagram] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:13:23  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:13:23  I [Instagram] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:13:23  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 16:13:23  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 16:13:24  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:26  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:28  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:33  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:34  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:13:35  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:41  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:43  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:45  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:13:45  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:47  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:49  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:52  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:54  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:55  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:13:55  I [Instagram] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SwipeNavigationContainer 1280x2772
+12-16 16:13:55  I [Instagram] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-16 16:13:55  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-16 16:13:55  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:13:55  I [Instagram] Dock:底栏带层 View 1280x247@2525,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 16:13:55  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:13:55  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:13:55  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:13:55  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:13:55  I [Instagram] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:13:55  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:13:55  I [Instagram] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:13:55  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 16:13:55  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 16:13:56  I [微信] 设置:检测到新配置，重新应用
+12-16 16:13:58  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:03  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:06  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:14:08  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:10  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:12  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:16  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:14:17  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:19  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:22  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:25  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:27  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:14:27  I [Instagram] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SwipeNavigationContainer 1280x2772
+12-16 16:14:27  I [Instagram] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-16 16:14:27  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-16 16:14:27  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:14:27  I [Instagram] Dock:底栏带层 View 1280x247@2525,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 16:14:27  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:14:27  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:14:27  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:14:27  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:14:27  I [Instagram] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:14:27  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:14:27  I [Instagram] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:14:27  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 16:14:27  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 16:14:33  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:35  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:36  I [Instagram] Dock:底栏伴生层压掉 View 1176x143
+12-16 16:14:36  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x136
+12-16 16:14:36  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x143
+12-16 16:14:36  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 16:14:39  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:40  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
+12-16 16:14:40  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 16:14:41  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:42  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1059x93
+12-16 16:14:43  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:44  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x260
+12-16 16:14:44  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x33
+12-16 16:14:44  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
+12-16 16:14:48  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:14:48  I [微信] 设置:检测到新配置，重新应用
