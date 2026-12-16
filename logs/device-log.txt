@@ -1,4 +1,4 @@
-Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:31:05
+Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:34:59
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 2-16 21:53:51  I [番茄小说] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
@@ -1978,3 +1978,349 @@ Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 22:31:05
 12-16 22:31:02  I [中国联通] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
 12-16 22:31:02  I [中国联通] Dock:Dock 收起（发起新页面，提前收）
 12-16 22:31:02  I [中国联通] Dock:联通诊断 内容根候选=0 已扩=0 最近底边差=-1px 扫描节点=103 权重候选=0 收占位条=0 未命中[未显示=25 高不足=0 底边不在容差=0 padding守卫=0]
+12-16 22:31:08  I [中国联通] Dock:联通诊断 内容根候选=19 已扩=0 最近底边差=213px 扫描节点=73 权重候选=2 收占位条=0 未命中[未显示=2 高不足=0 底边不在容差=0 padding守卫=0]
+12-16 22:31:09  I [中国联通] Dock:Dock 收起（同一 App 的另一页在前台）
+12-16 22:31:12  I [中国联通] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 22:31:12  I [中国联通] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=NinePatchDrawable fg=- 原始alpha=1.0 子=4
+12-16 22:31:12  I [中国联通] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:31:12  I [中国联通] Dock:底栏带层 View 1280x65@2707,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-16 22:31:12  I [中国联通] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:31:12  I [中国联通] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:31:12  I [中国联通] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:31:12  I [中国联通] Dock:底栏带层 CustomLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:31:12  I [中国联通] Dock:底栏带层 MyFragmentTabHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 22:31:12  I [中国联通] Dock:底栏带层 RelativeLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 22:31:12  I [中国联通] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-16 22:31:12  I [中国联通] Dock:底栏带层 MainTabView 1280x213@2559,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:31:14  I [中国电信] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:31:14  I [中国电信] Dock:入口心跳 设置请求=已发
+12-16 22:31:14  I [中国电信] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 22:31:16  I [中国电信] Dock:设置已同步（日志 开）
+12-16 22:31:16  I [中国电信] Dock:已挂上系统生命周期回调
+12-16 22:31:16  I [中国电信] Dock:Activity resume com.ct.client.activity.SplashActivity
+12-16 22:31:16  I [中国电信] 设置:收到设置界面的改动，立刻应用
+12-16 22:31:18  I [中国电信] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-16 22:31:18  I [中国电信] Dock:角标=[0, 0, 0, 0, 0]
+12-16 22:31:18  I [中国电信] Dock:玻璃位置 Rect(85, 2452 - 1195, 2679)（原生底栏 Rect(0, 2529 - 1280, 2707)）
+12-16 22:31:18  I [中国电信] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 22:31:18  I [中国电信] Dock:底栏采样基线 1 层
+12-16 22:31:18  I [中国电信] Dock:Dock 已挂上（android.widget.LinearLayout 1280x178 @0,2529 tabs=5）
+12-16 22:31:18  I [中国电信] Dock:宿主策略 DX（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
+12-16 22:31:18  I [中国电信] [QQ玻璃] 玻璃已绘制
+12-16 22:31:18  I [中国电信] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-16 22:31:18  I [中国电信] Dock:窗口链拉到屏底（第 1 次，com.ct.client）
+12-16 22:31:18  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=0] 扫描=1731 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2594@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2594@0+ext178 ConsecutiveViewPager2 1280x2257@472+ext43 ViewPager2 1280x2257@472+ext43 RecyclerViewImpl 1280x2257@472+ext43 LinearLayout 1280x1596@979+ext197
+12-16 22:31:18  I [中国电信] Dock:Dock 自愈（宿主回到前台）
+12-16 22:31:18  I [中国电信] Dock:Dock 收起（上面压了另一页（ConfirmDialogActivity））
+12-16 22:31:18  I [中国电信] 设置:收到设置界面的改动，立刻应用
+12-16 22:31:18  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=0] 扫描=2006 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1793@979+ext197
+12-16 22:31:18  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 AppCompatImageView 1280x231
+12-16 22:31:18  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 View 1152x2
+12-16 22:31:18  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 View 1280x46
+12-16 22:31:18  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1280x171
+12-16 22:31:18  I [中国电信] Dock:显隐在抖，5 秒内保持显示
+12-16 22:31:18  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
+12-16 22:31:18  I [中国电信] Dock:LiquidTab移植 —— 中国电信 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-16 22:31:18  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=0] 扫描=2006 明细:ViewPager2 1280x2529@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1793@979+ext197
+12-16 22:31:20  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
+12-16 22:31:20  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=0] 扫描=2006 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1793@979+ext197
+12-16 22:31:20  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=0] 扫描=2134 明细:ViewPager2 1280x2529@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@294+ext221 ViewPager2 1280x2300@294+ext221 RecyclerViewImpl 1280x2300@294+ext221 LinearLayout 1280x1793@758+ext418
+12-16 22:31:20  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedTabView 1280x142
+12-16 22:31:20  I [中国电信] Dock:底栏伴生层压掉 底栏整条 SlidingTabIndicator 1313x142
+12-16 22:31:21  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
+12-16 22:31:21  I [中国电信] Dock:窗口链拉到屏底（第 5 次，com.ct.client）
+12-16 22:31:21  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=44 其它分支=1] 扫描=2242 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2478@486+ext29 ViewPager2 1280x2478@486+ext29 RecyclerViewImpl 1280x2478@486+ext29 LinearLayout 1280x1596@1011+ext165
+12-16 22:31:21  I [中国电信] Dock:角标=[0, 0, 0, 12, 0]
+12-16 22:31:21  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1188x270
+12-16 22:31:21  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 ConstraintLayout 1116x235
+12-16 22:31:21  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1116x466
+12-16 22:31:21  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1116x439
+12-16 22:31:21  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 View 1280x46
+12-16 22:31:21  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1280x171
+12-16 22:31:21  I [中国电信] Dock:角标=[0, 0, 0, 11, 0]
+12-16 22:31:21  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=46 其它分支=1] 扫描=2774 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2286@472+ext43 ViewPager2 1280x2286@472+ext43 RecyclerViewImpl 1280x2286@472+ext43 LinearLayout 1280x1761@997+ext179
+12-16 22:31:21  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=1] 扫描=2797 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43
+12-16 22:31:23  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=1] 扫描=2857 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:23  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedFooter 1280x201
+12-16 22:31:23  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedFooter 1209x201
+12-16 22:31:23  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedTabView 1280x142
+12-16 22:31:23  I [中国电信] Dock:底栏伴生层压掉 底栏整条 SlidingTabIndicator 1538x142
+12-16 22:31:23  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3216 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x894@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43
+12-16 22:31:23  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 FeedTabLinearLayout 1280x141
+12-16 22:31:23  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 ConstraintLayout 1116x235
+12-16 22:31:23  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1116x439
+12-16 22:31:25  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3010 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1136@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:25  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1116x463
+12-16 22:31:27  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=1] 扫描=3023 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43
+12-16 22:31:27  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3027 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x894@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43
+12-16 22:31:27  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3026 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1136@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:29  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=46 其它分支=1] 扫描=3031 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2594@0+ext178 ConsecutiveViewPager2 1280x2257@472+ext43 ViewPager2 1280x2257@472+ext43 RecyclerViewImpl 1280x2257@472+ext43 LinearLayout 1280x1596@997+ext179
+12-16 22:31:29  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=46 其它分支=1] 扫描=3031 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1775@997+ext179
+12-16 22:31:30  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=1] 扫描=3031 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43
+12-16 22:31:30  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=1] 扫描=3031 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:31  I [中国电信] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ConfirmDialogActivity）
+12-16 22:31:31  I [中国电信] Dock:电信铺底链 候选=15 已扩=6 还原=4 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=1] 扫描=3031 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 LinearLayout 1280x1208@1361+ext203 RecyclerView 1280x1088@1481+ext203 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:31  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=2 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3031 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x894@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43
+12-16 22:31:31  I [中国电信] Dock:电信铺底链 候选=10 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3031 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2594@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:33  I [中国电信] Dock:电信铺底链 候选=12 已扩=6 还原=2 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3027 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:33  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3027 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x812@1730+ext230 LinearLayout 1188x769@1730+ext273 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:33  I [中国电信] Dock:电信铺底链 候选=14 已扩=6 还原=2 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=2997 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1234x894@1669+ext209 LinearLayout 1188x851@1669+ext252 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:34  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3023 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1103@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:34  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3023 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1136@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:34  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=1] 扫描=3023 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43
+12-16 22:31:36  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=1] 扫描=3027 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:36  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=8 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=3027 明细:无
+12-16 22:31:37  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=3022 明细:无
+12-16 22:31:37  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=1] 扫描=3027 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2594@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43
+12-16 22:31:37  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=1] 扫描=3027 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:38  I [中国电信] Dock:电信铺底链 候选=23 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=1] 扫描=3027 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2264@330+ext178 RecyclerViewImpl 1280x2264@330+ext178 RelativeLayout 1188x757@1991+ext24 FrameLayout 1280x2257@472+ext43 LinearLayout 1188x757@1991+ext24 ConsecutiveScrollerLayout 1280x2257@472+ext43
+12-16 22:31:38  I [中国电信] Dock:电信铺底链 候选=23 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=1] 扫描=3027 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2442@330+ext178 RecyclerViewImpl 1280x2442@330+ext178 RelativeLayout 1188x781@1991+ext24 FrameLayout 1280x2300@472+ext43 LinearLayout 1188x757@1991+ext24 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:40  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=46 其它分支=1] 扫描=3027 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2594@0+ext178 ConsecutiveViewPager2 1280x2257@472+ext43 ViewPager2 1280x2257@472+ext43 RecyclerViewImpl 1280x2257@472+ext43 LinearLayout 1280x1596@997+ext179
+12-16 22:31:40  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=46 其它分支=1] 扫描=3022 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1775@997+ext179
+12-16 22:31:40  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3027 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x894@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43
+12-16 22:31:41  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3023 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1136@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:43  I [中国电信] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ConfirmDialogActivity）
+12-16 22:31:43  I [中国电信] Dock:Dock 收起（发起新页面，提前收）
+12-16 22:31:43  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
+12-16 22:31:43  I [中国电信] Dock:窗口链拉到屏底（第 6 次，com.ct.client）
+12-16 22:31:43  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=5 离屏=54 其它分支=1] 扫描=3023 明细:ViewPager2 1280x2529@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1136@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:43  I [中国电信] Dock:Dock 自愈（宿主回到前台）
+12-16 22:31:43  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=1] 扫描=3023 明细:ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1136@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43
+12-16 22:31:43  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=8 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=3023 明细:无
+12-16 22:31:44  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=3023 明细:无
+12-16 22:32:27  I [QQ] QQ:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=1 焦点=0 原因=原生底栏被宿主隐藏
+12-16 22:32:29  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2460
+12-16 22:32:29  I [百度贴吧] Dock:Dock 收起（同一 App 的另一页在前台）
+12-16 22:32:31  I [百度贴吧] Dock:贴吧管理按钮上抬=0 dockTop=2473 target=2460
+12-16 22:32:33  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2460
+12-16 22:32:33  I [百度贴吧] Dock:Dock 收起（发起新页面，提前收）
+12-16 22:32:33  I [百度贴吧] Dock:Dock 自愈（宿主回到前台）
+12-16 22:32:34  I [百度贴吧] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（MoreActivity）
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=LayerDrawable fg=- 原始alpha=1.0 子=4
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 LinearLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 View 1280x65@2707,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 FrameLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=3
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 DrawerLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 DrawerFullDragLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=3
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 FragmentTabHost 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=4
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 CustomViewPager 1280x2848@0,2848 bg=- fg=- 原始alpha=1.0 子=5
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 LinearLayout 1280x141@2566,2707 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 ScrollFragmentTabHost 1280x2848@0,2848 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
+12-16 22:32:34  I [百度贴吧] Dock:底栏带层 RelativeLayout 1280x2848@0,2848 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:32:36  I [百度贴吧] Dock:Dock 收起（SystemHelpSettingActivity 启动）
+12-16 22:33:15  I [陌陌] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:33:15  I [陌陌] Dock:入口心跳 设置请求=已发
+12-16 22:33:16  I [陌陌] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 22:33:17  I [陌陌] Dock:设置已同步（日志 开）
+12-16 22:33:17  I [陌陌] Dock:已挂上系统生命周期回调
+12-16 22:33:17  I [陌陌] 设置:收到设置界面的改动，立刻应用
+12-16 22:33:17  I [陌陌] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-16 22:33:17  I [陌陌] Dock:角标=[0, 4, 0, 0, 0]
+12-16 22:33:17  I [陌陌] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2522 - 1280, 2707)）
+12-16 22:33:17  I [陌陌] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 22:33:17  I [陌陌] Dock:底栏采样基线 1 层
+12-16 22:33:17  I [陌陌] Dock:Dock 已挂上（android.widget.LinearLayout 1280x185 @0,2522 tabs=5）
+12-16 22:33:17  I [陌陌] Dock:宿主策略 MM（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-16 22:33:17  I [陌陌] Dock:Dock 收起（SplashActivity 启动）
+12-16 22:33:17  I [陌陌] Dock:Activity resume com.immomo.momo.maintab.SplashActivity
+12-16 22:33:18  I [陌陌] [QQ玻璃] 玻璃已绘制
+12-16 22:33:18  I [陌陌] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（MM）
+12-16 22:33:18  I [陌陌] Dock:LiquidTab移植 —— 陌陌 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-16 22:33:18  I [陌陌] Dock:陌陌悬浮按钮上抬=0 dockTop=2473
+12-16 22:33:18  I [陌陌] Dock:底栏伴生层压掉 底栏外壳同宽装饰 View
+12-16 22:33:18  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x244
+12-16 22:33:18  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 View 1280x3
+12-16 22:33:18  I [陌陌] Dock:角标=[0, 4, 10, 0, 0]
+12-16 22:33:20  I [陌陌] 设置:收到设置界面的改动，立刻应用
+12-16 22:33:20  I [陌陌] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x185
+12-16 22:33:26  I [陌陌] Dock:导航栏那条上的层 LuaViewGroup 1183x13 bottom=3200/2772 在滚动容器里
+12-16 22:33:26  I [陌陌] Dock:底栏底色摘掉 导航栏底色 LuaViewGroup 1183x13
+12-16 22:33:28  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 976x78
+12-16 22:33:28  I [陌陌] Dock:底栏伴生层压掉 底栏整条 ConstraintLayout 898x73
+12-16 22:33:28  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 DrawLineRelativeLayout 1280x226
+12-16 22:33:28  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 DrawLineRelativeLayout 1280x239
+12-16 22:33:28  I [陌陌] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 22:33:30  I [陌陌] Dock:底栏伴生层压掉 底栏整条 FrameLayout 964x86
+12-16 22:33:30  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 977x57
+12-16 22:33:30  I [陌陌] Dock:底栏伴生层压掉 底栏整条 FlipTextView 977x57
+12-16 22:33:30  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 DrawLineRelativeLayout 1280x239
+12-16 22:33:30  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 DrawLineRelativeLayout 1280x226
+12-16 22:33:32  I [陌陌] Dock:底栏底色摘掉 导航栏底色 LuaViewGroup 1180x13
+12-16 22:33:32  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 LuaViewGroup 1180x13
+12-16 22:33:36  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LuaViewGroup 1180x13
+12-16 22:33:36  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LuaViewGroup 1215x176
+12-16 22:33:37  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 LuaViewGroup 1183x13
+12-16 22:33:37  I [陌陌] Dock:底栏伴生层压掉 底栏整条 FeedTextView 1231x52
+12-16 22:33:37  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LuaLinearLayout 1280x130
+12-16 22:33:37  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LuaViewGroup 1280x130
+12-16 22:33:37  I [陌陌] Dock:陌陌悬浮按钮上抬=1 dockTop=2473
+12-16 22:33:38  I [陌陌] Dock:陌陌悬浮按钮上抬=0 dockTop=2473
+12-16 22:33:38  I [陌陌] Dock:陌陌悬浮按钮上抬=1 dockTop=2473
+12-16 22:33:40  I [陌陌] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 22:33:42  I [陌陌] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2587 - 1280, 2772)）
+12-16 22:33:43  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 1182x159
+12-16 22:33:45  I [陌陌] Dock:陌陌悬浮按钮上抬=0 dockTop=2473
+12-16 22:33:45  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 976x158
+12-16 22:33:45  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 976x78
+12-16 22:33:45  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 976x70
+12-16 22:33:45  I [陌陌] Dock:底栏伴生层压掉 底栏整条 ConstraintLayout 898x73
+12-16 22:33:45  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 878x70
+12-16 22:33:45  I [陌陌] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2587 - 1280, 2772)）
+12-16 22:33:46  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 DrawLineRelativeLayout 1280x239
+12-16 22:33:49  I [陌陌] Dock:陌陌悬浮按钮上抬=1 dockTop=2473
+12-16 22:33:49  I [陌陌] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2587 - 1280, 2772)）
+12-16 22:33:49  I [陌陌] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 22:33:49  I [陌陌] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-16 22:33:49  I [陌陌] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
+12-16 22:33:49  I [陌陌] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:33:49  I [陌陌] Dock:底栏带层 View 1280x185@2587,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 22:33:49  I [陌陌] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 22:33:49  I [陌陌] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:33:49  I [陌陌] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 22:33:49  I [陌陌] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:33:49  I [陌陌] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:33:49  I [陌陌] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:33:49  I [陌陌] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 22:33:49  I [陌陌] Dock:底栏带层 AutoSpeedFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 22:33:49  I [陌陌] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 22:33:51  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 1182x159
+12-16 22:33:52  I [陌陌] Dock:陌陌悬浮按钮上抬=0 dockTop=2473
+12-16 22:33:52  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 976x73
+12-16 22:33:52  I [陌陌] Dock:底栏伴生层压掉 底栏整条 ConstraintLayout 854x73
+12-16 22:33:52  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 DrawLineRelativeLayout 1280x239
+12-16 22:33:52  I [陌陌] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2587 - 1280, 2772)）
+12-16 22:34:01  I [陌陌] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 22:34:02  I [陌陌] Dock:陌陌悬浮按钮上抬=1 dockTop=2473
+12-16 22:34:02  I [陌陌] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2587 - 1280, 2772)）
+12-16 22:34:04  I [陌陌] Dock:陌陌悬浮按钮上抬=0 dockTop=2473
+12-16 22:34:04  I [陌陌] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2587 - 1280, 2772)）
+12-16 22:34:11  I [陌陌] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 22:34:44  I [快手] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:34:44  I [快手] Dock:入口心跳 设置请求=已发
+12-16 22:34:45  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 22:34:45  I [快手] Dock:入口心跳 设置请求=已发
+12-16 22:34:45  I [快手] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:34:45  I [快手] Dock:设置已同步（日志 开）
+12-16 22:34:45  I [快手] Dock:已挂上系统生命周期回调
+12-16 22:34:45  I [快手] 设置:收到设置界面的改动，立刻应用
+12-16 22:34:45  I [快手] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 22:34:45  I [快手] Dock:快手 只读出 4 格，按固定的 5 格等分接管
+12-16 22:34:45  I [快手] Dock:快手选中探针=1 标签色=1:ffb5b5b6,ffffffff,ffb5b5b6,ffb5b5b6,
+12-16 22:34:45  I [快手] Dock:图标 5 格（线性 1 · 实心 1 · 取不到 4）
+12-16 22:34:45  I [快手] Dock:角标=[0, 0, 0, 0, 0]
+12-16 22:34:45  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2564 - 1280, 2707)）
+12-16 22:34:45  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
+12-16 22:34:45  I [快手] Dock:快手视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-16 22:34:45  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-16 22:34:45  I [快手] Dock:底栏采样基线 2 层
+12-16 22:34:45  I [快手] Dock:Dock 已挂上（com.google.android.material.tabs.BottomActionBarTabLayout 1280x143 @0,2564 tabs=4）
+12-16 22:34:45  I [快手] Dock:宿主策略 KS（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
+12-16 22:34:45  I [快手] Dock:视频流宿主，玻璃取窗口实时画面（含视频层）
+12-16 22:34:45  I [快手] [QQ玻璃] 玻璃已绘制
+12-16 22:34:45  I [快手] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-16 22:34:45  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-16 22:34:45  I [快手] Dock:快手频道底色带 延伸=15 清带=0 类=FrameLayout CustomAnimationViewPager PressControlSpeedFrameLayout FrameLayout FrameLayout KwaiPlayerKitView PlayerKitContentFrame  近失=SurfaceView gap=143 h=2629 padB=0
+12-16 22:34:45  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460
+12-16 22:34:45  I [快手] Dock:快手控件上抬=1 候选=1 量=320 dockTop=2473 target=2460
+12-16 22:34:45  I [快手] Dock:快手抽屉/菜单展开=false 近失=
+12-16 22:34:45  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0
+12-16 22:34:46  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 22:34:46  I [快手] Dock:入口心跳 设置请求=已发
+12-16 22:34:46  I [快手] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:34:46  I [快手] 设置:收到设置界面的改动，立刻应用
+12-16 22:34:46  I [快手] Dock:设置已同步（日志 开）
+12-16 22:34:46  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView  近失=FrameLayout gap=143 h=2629 padB=0
+12-16 22:34:46  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0
+12-16 22:34:46  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 ImageSwitchView
+12-16 22:34:46  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 View
+12-16 22:34:46  I [快手] 背景采样:这条是纯色，取景上移 468px 再采
+12-16 22:34:46  I [快手] Dock:快手控件上抬=4 候选=4 量=320 dockTop=2473 target=2460
+12-16 22:34:47  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 22:34:47  I [快手] Dock:入口心跳 设置请求=已发
+12-16 22:34:48  I [快手] Dock:设置已同步（日志 开）
+12-16 22:34:48  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-16 22:34:48  I [快手] Dock:快手频道底色带 延伸=15 清带=1 类=ScrollStrategyViewPager FrameLayout ConstraintLayout CommonLogViewPager FrameLayout FrameLayout CustomRefreshLayout ImageSwitchView  近失=ScrollToTopCoordinatorLayout gap=65 h=2707 padB=0
+12-16 22:34:48  I [快手] Dock:快手控件上抬=1 候选=1 量=255 dockTop=2473 target=2460
+12-16 22:34:48  I [快手] 设置:收到设置界面的改动，立刻应用
+12-16 22:34:48  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-16 22:34:48  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=
+12-16 22:34:48  I [快手] Dock:快手选中探针=2 标签色=2:ffb5b5b6,ffb5b5b6,ffffffff,ffb5b5b6,
+12-16 22:34:48  I [快手] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x143
+12-16 22:34:48  I [快手] Dock:快手控件上抬=8 候选=9 量=320 dockTop=2473 target=2460
+12-16 22:34:48  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 22:34:48  I [快手] Dock:入口心跳 设置请求=已发
+12-16 22:34:49  I [快手] Dock:底栏底色摘掉 底部整宽底色 View 1280x358
+12-16 22:34:49  I [快手] Dock:底栏底色摘掉 底部整宽底色 ConstraintLayout 1280x248
+12-16 22:34:49  I [快手] Dock:设置已同步（日志 开）
+12-16 22:34:49  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-16 22:34:49  I [快手] Dock:快手频道底色带 延伸=5 清带=1 类=FrameLayout FrameLayout ProfileContainerSwipeLayout ProfileMoveCoordinatorLayout FitNavigationBarFrameLayout ImageSwitchView  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0
+12-16 22:34:49  I [快手] Dock:快手控件上抬=1 候选=1 量=255 dockTop=2473 target=2460
+12-16 22:34:49  I [快手] 设置:收到设置界面的改动，立刻应用
+12-16 22:34:49  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-16 22:34:49  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=
+12-16 22:34:49  I [快手] Dock:快手选中探针=3 标签色=3:ffb5b5b6,ffb5b5b6,ffb5b5b6,ffffffff,
+12-16 22:34:49  I [快手] Dock:快手频道底色带 延伸=2 清带=0 类=LinearLayout LoadingView  近失=
+12-16 22:34:49  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView  近失=
+12-16 22:34:49  I [快手] Dock:快手控件上抬=8 候选=9 量=320 dockTop=2473 target=2460
+12-16 22:34:50  I [快手] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:34:50  I [快手] Dock:入口心跳 设置请求=已发
+12-16 22:34:50  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 22:34:50  I [快手] Dock:快手选中探针=2 标签色=2:ffb5b5b6,ffb5b5b6,ffffffff,ffb5b5b6,
+12-16 22:34:50  I [快手] 设置:收到设置界面的改动，立刻应用
+12-16 22:34:50  I [快手] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x143
+12-16 22:34:50  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=
+12-16 22:34:50  I [快手] Dock:设置已同步（日志 开）
+12-16 22:34:50  I [快手] Dock:快手控件上抬=6 候选=7 量=320 dockTop=2473 target=2460
+12-16 22:34:50  I [快手] Dock:底栏底色摘掉 底部整宽底色 ConstraintLayout 1280x248
+12-16 22:34:51  I [快手] Dock:入口心跳 设置请求=已发
+12-16 22:34:52  I [快手] Dock:快手控件上抬=8 候选=9 量=320 dockTop=2473 target=2460
+12-16 22:34:52  I [快手] 设置:收到设置界面的改动，立刻应用
+12-16 22:34:52  I [快手] Dock:快手控件上抬=7 候选=8 量=320 dockTop=2473 target=2460
+12-16 22:34:52  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ConstraintLayout bandGap=74 h=248 interactive
+12-16 22:34:52  I [快手] Dock:快手控件上抬=6 候选=7 量=320 dockTop=2473 target=2460
+12-16 22:34:52  I [快手] Dock:中间那颗原生按钮已去掉 FrameLayout 574x62
+12-16 22:34:52  I [快手] Dock:中间那颗原生按钮的外层已去掉 ConstraintLayout 639x170
+12-16 22:34:52  I [快手] Dock:底栏底色摘掉 底部整宽底色 ConstraintLayout 1280x248
+12-16 22:34:52  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=
+12-16 22:34:52  I [快手] Dock:快手控件上抬=9 候选=10 量=320 dockTop=2473 target=2460
+12-16 22:34:52  I [快手] Dock:设置已同步（日志 开）
+12-16 22:34:52  I [快手] Dock:快手控件上抬=7 候选=8 量=322 dockTop=2473 target=2460
+12-16 22:34:52  I [快手] Dock:快手控件上抬=11 候选=12 量=320 dockTop=2473 target=2460
+12-16 22:34:52  I [快手] Dock:底栏底色摘掉 底栏硬扫·容器 ConstraintLayout 1280x248
+12-16 22:34:53  I [快手] Dock:快手控件上抬=8 候选=9 量=320 dockTop=2473 target=2460
+12-16 22:34:53  I [快手] Dock:快手控件上抬=9 候选=10 量=320 dockTop=2473 target=2460
+12-16 22:34:53  I [快手] Dock:中间那颗原生按钮已去掉 FrameLayout 574x62
+12-16 22:34:53  I [快手] Dock:中间那颗原生按钮的外层已去掉 ConstraintLayout 639x170
+12-16 22:34:53  I [快手] Dock:快手控件上抬=10 候选=10 量=320 dockTop=2473 target=2460
+12-16 22:34:53  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-16 22:34:53  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=AppBarLayout  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0
+12-16 22:34:53  I [快手] Dock:快手控件上抬=1 候选=6 量=255 dockTop=2473 target=2460
+12-16 22:34:53  I [快手] Dock:快手选中探针=3 标签色=3:ffb5b5b6,ffb5b5b6,ffb5b5b6,ffffffff,
+12-16 22:34:53  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-16 22:34:53  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=
+12-16 22:34:53  I [快手] Dock:快手控件上抬=1 候选=1 量=320 dockTop=2473 target=2460
+12-16 22:34:54  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-16 22:34:54  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ScrollStrategyViewPager gap=65 h=2707 padB=0
+12-16 22:34:54  I [快手] 设置:收到设置界面的改动，立刻应用
+12-16 22:34:54  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-16 22:34:54  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=
+12-16 22:34:54  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=AppBarLayout gap=363 h=2772 padB=0
+12-16 22:34:54  I [快手] Dock:快手控件上抬=6 候选=6 量=320 dockTop=2473 target=2460
+12-16 22:34:54  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=AppBarLayout gap=816 h=2772 w=1280 padB=0 bg=true
+12-16 22:34:54  I [快手] Dock:快手控件上抬=1 候选=1 量=320 dockTop=2473 target=2460
+12-16 22:34:56  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=AppBarLayout gap=270 h=2772 padB=0
+12-16 22:34:56  I [快手] Dock:快手控件上抬=6 候选=6 量=320 dockTop=2473 target=2460
+12-16 22:34:56  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=
+12-16 22:34:56  I [快手] Dock:快手控件上抬=1 候选=1 量=320 dockTop=2473 target=2460
+12-16 22:34:56  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-16 22:34:56  I [快手] Dock:快手频道底色带 延伸=6 清带=1 类=KCubeContainerFrameLayout ScrollStrategyViewPager FrameLayout ConstraintLayout ConstraintLayout ConstraintLayout ImageSwitchView  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0
+12-16 22:34:56  I [快手] Dock:快手选中探针=0 标签色=0:ffffffff,ffb5b5b6,ffb5b5b6,ffb5b5b6,
+12-16 22:34:56  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-16 22:34:56  I [快手] Dock:快手控件上抬=2 候选=2 量=321 dockTop=2473 target=2460
+12-16 22:34:56  I [快手] Dock:快手控件上抬=3 候选=3 量=321 dockTop=2473 target=2460
+12-16 22:34:58  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 22:34:58  I [快手] Dock:快手控件上抬=1 候选=1 量=320 dockTop=2473 target=2460
+12-16 22:34:58  I [快手] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 22:34:58  I [快手] Dock:入口心跳 设置请求=已发
+12-16 22:34:59  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-16 22:34:59  I [快手] Dock:快手频道底色带 延伸=7 清带=1 类=CustomAnimationVi
