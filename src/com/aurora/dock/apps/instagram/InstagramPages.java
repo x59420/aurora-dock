@@ -10,7 +10,8 @@ public final class InstagramPages {
 
     private InstagramPages() {}
 
-    public static boolean hasLiquidTabRules() { return false; }
+    /** 走 LiquidTab 移植维护路：applyChrome 每轮被调用，IG 内容链延伸靠它维护。 */
+    public static boolean hasLiquidTabRules() { return true; }
     public static boolean collapsesOnFullPage() { return false; }
     public static boolean coversBarHides() { return true; }
     public static boolean ignoresBarVisibility() { return false; }
@@ -22,10 +23,11 @@ public final class InstagramPages {
     public static boolean stickyDisplay() { return false; }
 
     public static boolean isVideoHost() { return false; }
-    public static boolean skipsBackdropInVideo() { return false; }
+    /** Reels 是整屏视频面，内容树采回来是黑块，玻璃会变灰板：这一格停采。 */
+    public static boolean skipsBackdropInVideo() { return true; }
     public static boolean hidesInVideo() { return false; }
-    public static int videoTabIndex() { return -1; }
-    public static String[] videoTabNames() { return new String[0]; }
+    public static int videoTabIndex() { return 1; }
+    public static String[] videoTabNames() { return new String[]{"Reels"}; }
 
     public static boolean splitPlus() { return false; }
     public static boolean inlinePlus() { return false; }

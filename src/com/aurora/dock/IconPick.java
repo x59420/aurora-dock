@@ -83,7 +83,7 @@ public final class IconPick {
      */
     public static void put(String pkg, String label, int index, int count, float density,
                     View cell, boolean selected, NativeIcons.Shot shot,
-                    Bitmap[] lines, Bitmap[] fills, boolean[] keeps) {
+                    Bitmap[] lines, Bitmap[] fills, boolean[] keeps, boolean[] avatars) {
         Bitmap line = null;
         Bitmap fill = null;
         boolean keep = false;
@@ -95,6 +95,7 @@ public final class IconPick {
                 line = av;
                 fill = av;
                 keep = true;
+                if (avatars != null && index < avatars.length) avatars[index] = true;
             }
         }
         // ① 有官方矢量资源的宿主（微信 / 小红书 / QQ / YouTube）：**一律用矢量**。
@@ -179,12 +180,15 @@ public final class IconPick {
     private static final WeakHashMap<View, Bitmap> AVATAR = new WeakHashMap<>();
     private static final WeakHashMap<View, Long> AVATAR_STAMP = new WeakHashMap<>();
 
+    /** 抓头像失败只缓存这么久：头像常是异步加载的，先 person 后头像，不能等 60 秒。 */
+    private static final long AVATAR_FAIL_TTL = 800L;
+
     private static Bitmap avatar(View cell) {
         long now = android.os.SystemClock.uptimeMillis();
         synchronized (AVATAR) {
             Bitmap b = AVATAR.get(cell);
             Long at = AVATAR_STAMP.get(cell);
-            if (b != null && at != null && now - at < TTL) return b;
+            if (at != null && now - at < (b != null ? TTL : AVATAR_FAIL_TTL)) return b;
         }
         Bitmap b = null;
         try {

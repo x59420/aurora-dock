@@ -3,6 +3,7 @@ package com.aurora.dock;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
@@ -127,34 +128,101 @@ final class NativeIcons {
 
     /**
      * 抓末格头像（Instagram 个人主页 / YouTube「你」）。
-     * 头像多是方形照片，usableIcon 的「实心方块」闸会误杀，所以这条路不走 scrub；
-     * 只要求抓到非空图。优先 drawable 未选中态（避开 IG 选中描边环），
-     * 其次图标 View 自绘，最后整格自绘。
+     * 头像多是方形照片，usableIcon 的「实心方块」闸会误杀，所以这条路不走 scrub。
+     *
+     * 不能只拿格子里第一个 drawable：YouTube 那格里先放着 person 占位矢量，
+     * 头像是异步加载后换上的另一个 ImageView / 背景，拿第一个就永远是占位图
+     * （0.2.21 真机：YouTube 头像一直不显示）。所以全格扫描所有 drawable
+     * （src / 背景 / compound / button）与图标 View，**只认照片型**
+     * （{@link #looksPhotographic}）的那一份；只有占位图时返回 null，
+     * 上层短间隔重试，等头像加载完再抓。
      */
     static Bitmap captureAvatar(View cell) {
         if (cell == null) return null;
         try {
-            Drawable d = findDrawable(cell);
-            if (d != null) {
-                Bitmap b = raster(d, new int[]{android.R.attr.state_enabled});
-                if (b != null) {
-                    Bitmap p = polish(b);
-                    if (p != null) return p;
+            java.util.List<Drawable> drawables = new java.util.ArrayList<>();
+            java.util.List<View> views = new java.util.ArrayList<>();
+            collectAvatarCandidates(cell, drawables, views, 0);
+            for (Drawable d : drawables) {
+                // 未选中态优先（避开 IG 选中描边环），不行再试当前态/选中态。
+                int[][] states = {
+                        {android.R.attr.state_enabled},
+                        {android.R.attr.state_enabled, android.R.attr.state_selected},
+                        {}
+                };
+                for (int[] state : states) {
+                    Bitmap b = raster(d, state);
+                    if (b == null) continue;
+                    Bitmap p = polishAvatar(b);
+                    // 位图型 drawable 本身就是加载好的头像（颜色再简单也认）；
+                    // 矢量型只认照片型，person 占位矢量在这里被挡掉。
+                    if (p != null && (d instanceof BitmapDrawable || looksPhotographic(p))) return p;
                 }
             }
-            View iconView = findIconView(cell);
-            if (iconView != null) {
-                Bitmap b = drawView(iconView);
-                if (b != null) {
-                    Bitmap p = polish(b);
-                    if (p != null) return p;
-                }
+            for (View v : views) {
+                Bitmap b = drawView(v);
+                if (b == null) continue;
+                Bitmap p = polishAvatar(b);
+                if (p != null && looksPhotographic(p)) return p;
             }
             Bitmap b = GlassDockController.iconByDrawingCell(cell);
-            if (b != null) return polish(b);
+            if (b != null) {
+                Bitmap p = polishAvatar(b);
+                if (p != null && looksPhotographic(p)) return p;
+            }
         } catch (Throwable ignored) {
         }
         return null;
+    }
+
+    /** 递归收集格子里全部 drawable 与候选图标 View（头像可能不在第一个 ImageView 上）。 */
+    private static void collectAvatarCandidates(View v, java.util.List<Drawable> drawables,
+                                                java.util.List<View> views, int depth) {
+        if (v == null || depth > 8) return;
+        try {
+            if (v instanceof ImageView) {
+                Drawable d = ((ImageView) v).getDrawable();
+                if (usable(d)) drawables.add(d);
+                views.add(v);
+            }
+            Drawable bg = v.getBackground();
+            if (usable(bg)) drawables.add(bg);
+            if (v instanceof CompoundButton) {
+                Drawable d = ((CompoundButton) v).getButtonDrawable();
+                if (usable(d)) drawables.add(d);
+            }
+            if (v instanceof TextView) {
+                TextView t = (TextView) v;
+                Drawable[] ds = t.getCompoundDrawables();
+                for (int i = 0; ds != null && i < ds.length; i++) {
+                    if (usable(ds[i])) drawables.add(ds[i]);
+                }
+                Drawable[] dr = t.getCompoundDrawablesRelative();
+                for (int i = 0; dr != null && i < dr.length; i++) {
+                    if (usable(dr[i])) drawables.add(dr[i]);
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    collectAvatarCandidates(g.getChildAt(i), drawables, views, depth + 1);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 头像专用后处理：只裁透明边，不抠底色、不方形归一。
+     * polish 的 stripCellBackground 会把照片四角同色区域抠掉，padSquare 又加留白，
+     * 头像裁圆后会缺角/变小；这里原样保留照片，裁圆交给 IconPick。
+     */
+    private static Bitmap polishAvatar(Bitmap b) {
+        if (b == null || b.isRecycled()) return null;
+        Bitmap t = trimTransparent(b);
+        if (t == null || !hasInk(t)) return null;
+        if (Math.min(t.getWidth(), t.getHeight()) < 12) return null;
+        return t;
     }
 
     /** 整条底栏画成一张位图（叠了 2 倍栅格，格子图标才够清）。 */

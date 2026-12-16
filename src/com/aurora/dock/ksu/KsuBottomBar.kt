@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -64,6 +66,8 @@ import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.launch
 import com.aurora.dock.ksu.liquid.InnerShadow
 import com.aurora.dock.ksu.liquid.innerShadow
+import com.aurora.dock.ksu.liquid.shadow
+import com.aurora.dock.ksu.liquid.Shadow as LiquidShadow
 import com.aurora.dock.ksu.liquid.lens
 import com.aurora.dock.ksu.liquid.rememberCombinedBackdrop
 import com.aurora.dock.ksu.liquid.vibrancy
@@ -94,6 +98,7 @@ fun RowScope.KsuBottomBarItem(
     val scale = LocalKsuBottomBarTabScale.current
     Column(
         modifier
+            .clip(CircleShape)
             .semantics(mergeDescendants = true) {
                 this.selected = selected
                 role = Role.Tab
@@ -118,7 +123,7 @@ fun RowScope.KsuBottomBarItem(
                 scaleX = scale
                 scaleY = scale
             },
-        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content
     )
@@ -181,9 +186,6 @@ fun KsuBottomBar(
             visibilityThreshold = 0.001f,
             initialScale = 1f,
             pressedScale = 78f / 56f,
-            canDrag = { offset ->
-                offset.x in 0f..totalWidthPx
-            },
             onDragStarted = { position ->
                 updateValue(indexAt(position.x).toFloat())
             },
@@ -263,6 +265,14 @@ fun KsuBottomBar(
                 }
                 .selectableGroup()
                 .graphicsLayer { translationX = panelOffset }
+                .dropShadow(
+                    shape = pillShape,
+                    shadow = Shadow(
+                        radius = 10.dp,
+                        color = Color.Black,
+                        alpha = if (isInDark) 0.2f else 0.1f,
+                    ),
+                )
                 .then(
                     if (isBlurEnabled) {
                         Modifier.drawBackdrop(
@@ -334,6 +344,7 @@ fun KsuBottomBar(
                         )
                         .then(interactiveHighlight.modifier)
                         .height(56.dp)
+                        .fillMaxWidth()
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     content = { content(::activateTab) }
@@ -342,14 +353,17 @@ fun KsuBottomBar(
         }
 
         if (tabWidthPx > 0f) {
-            val tabWidthDp = with(density) { tabWidthPx.toDp() }
             if (isBlurEnabled) {
                 Box(
                     Modifier
                         .padding(horizontal = 4.dp)
                         .graphicsLayer {
-                            val progressOffset = dampedDragAnimation.value * tabWidthPx
-                            translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
+                            translationX =
+                                if (isLtr) dampedDragAnimation.value * tabWidthPx + panelOffset
+                                else size.width - (dampedDragAnimation.value + 1f) * tabWidthPx + panelOffset
+                        }
+                        .shadow(shape = pillShape) {
+                            LiquidShadow(alpha = dampedDragAnimation.pressProgress)
                         }
                         .drawBackdrop(
                             backdrop = combinedBackdrop,
@@ -388,20 +402,21 @@ fun KsuBottomBar(
                             )
                         }
                         .height(56.dp)
-                        .width(tabWidthDp)
+                        .fillMaxWidth(1f / tabsCount)
                 )
             } else {
                 Box(
                     Modifier
                         .padding(horizontal = 4.dp)
                         .graphicsLayer {
-                            val progressOffset = dampedDragAnimation.value * tabWidthPx
-                            translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
+                            translationX =
+                                if (isLtr) dampedDragAnimation.value * tabWidthPx + panelOffset
+                                else size.width - (dampedDragAnimation.value + 1f) * tabWidthPx + panelOffset
                         }
                         .clip(pillShape)
                         .background(accentColor.copy(alpha = 0.15f), pillShape)
                         .height(56.dp)
-                        .width(tabWidthDp),
+                        .fillMaxWidth(1f / tabsCount),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     CompositionLocalProvider(LocalContentColor provides accentColor) {

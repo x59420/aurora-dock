@@ -68,8 +68,10 @@ public final class IsoDock implements DockLayer {
     private final Method setAccentMethod;
     private final Method setBackdropMethod;
     private final Method clearBackdropMethod;
+    private final Method setBackdropSuppressedMethod;
     private final Method setTabsMethod;
     private final Method setTabFillsMethod;
+    private final Method setTabAvatarsMethod;
     private final Method setPlusMethod;
     private final Method setBadgesMethod;
     private final Method setPlusCameraMethod;
@@ -89,8 +91,20 @@ public final class IsoDock implements DockLayer {
         this.setAccentMethod = iso.getMethod("setAccent", int.class);
         this.setBackdropMethod = iso.getMethod("setBackdrop", Bitmap.class);
         this.clearBackdropMethod = iso.getMethod("clearBackdrop");
+        Method suppressed = null;
+        try {
+            suppressed = iso.getMethod("setBackdropSuppressed", boolean.class);
+        } catch (Throwable ignored) {
+        }
+        this.setBackdropSuppressedMethod = suppressed;
         this.setTabsMethod = iso.getMethod("setTabs", String[].class, Bitmap[].class, int.class);
         this.setTabFillsMethod = iso.getMethod("setTabFills", Bitmap[].class, boolean[].class);
+        Method avatars = null;
+        try {
+            avatars = iso.getMethod("setTabAvatars", boolean[].class);
+        } catch (Throwable ignored) {
+        }
+        this.setTabAvatarsMethod = avatars;
         this.setPlusMethod = iso.getMethod("setPlus", int.class, int.class);
         this.setBadgesMethod = iso.getMethod("setBadges", int[].class);
         Method cam = null;
@@ -310,6 +324,12 @@ public final class IsoDock implements DockLayer {
         invoke(clearBackdropMethod, "clearBackdrop");
     }
 
+    @Override
+    public void setBackdropSuppressed(boolean suppressed) {
+        if (setBackdropSuppressedMethod == null) return;
+        invoke(setBackdropSuppressedMethod, "setBackdropSuppressed", suppressed);
+    }
+
     /** 玻璃不透明度 / 隐藏玻璃背景 / 深浅模式：默认值就是原来那套外观。 */
     @Override
     public void setAppearance(int alphaPercent, boolean hideBackground, int themeMode) {
@@ -324,6 +344,12 @@ public final class IsoDock implements DockLayer {
     @Override
     public void setTabFills(Bitmap[] fills, boolean[] keepColor) {
         invoke(setTabFillsMethod, "setTabFills", fills, keepColor);
+    }
+
+    @Override
+    public void setTabAvatars(boolean[] avatars) {
+        if (setTabAvatarsMethod == null) return;
+        invoke(setTabAvatarsMethod, "setTabAvatars", (Object) avatars);
     }
 
     @Override

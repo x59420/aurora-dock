@@ -1921,7 +1921,7 @@ public final class WxDockController {
                 if (name == null || name.length() == 0) name = com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i);
                 // 形状：微信官方包里的原始矢量（内建），取不到才读它当前这一格的 drawable。
                 IconPick.put(Hosts.WX, name, i, count, density, item, i == selected, null,
-                        icons, fills, keep);
+                        icons, fills, keep, null);
             }
             iso.setTabs(labels, icons, selected);
             iso.setTabFills(fills, keep);

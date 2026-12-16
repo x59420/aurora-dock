@@ -69,7 +69,7 @@ public final class DockPrefs {
     static final int DEF_TAB_WIDTH = 76;
     static final int DEF_SIDE_MARGIN = 40;
     /** 五格底栏默认留白 24dp：四格那条按 40dp 显得空，五格再留 40 就挤了。 */
-    static final int DEF_SIDE_MARGIN_5 = 24;
+    static final int DEF_SIDE_MARGIN_5 = 36;
     static final int DEF_BOTTOM_GAP = 8;
 
     static final int MIN_HEIGHT = 52;
@@ -256,7 +256,7 @@ public final class DockPrefs {
         writeInt(context, KEY_SIDE_MARGIN, clamp(value, MIN_SIDE_MARGIN, MAX_SIDE_MARGIN));
     }
 
-    /** 五格底栏用的左右留白（默认 24dp）。 */
+    /** 五格底栏用的左右留白（默认 36dp，与 Kyant0 演示 padding 一致）。 */
     public static int sideMargin5Dp(Context context) {
         return clamp(readInt(context, KEY_SIDE_MARGIN_5, DEF_SIDE_MARGIN_5),
                 MIN_SIDE_MARGIN, MAX_SIDE_MARGIN);

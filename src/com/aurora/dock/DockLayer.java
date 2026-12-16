@@ -35,6 +35,11 @@ public interface DockLayer {
 
     void clearBackdrop();
 
+    /** 视频页停采：连 painter 实时采样一起停，玻璃只留自身半透明材质。
+     *  只清位图不够 —— painter 还会把视频面画成一块黑，浅色表面压上去就是灰板。 */
+    default void setBackdropSuppressed(boolean suppressed) {
+    }
+
     void setAppearance(int alphaPercent, boolean hideBackground, int themeMode);
 
     void setTabs(String[] labels, Bitmap[] icons, int selected);
@@ -46,6 +51,10 @@ public interface DockLayer {
      * 这里只负责按当前高亮换着画。fills 可以是 null，那就退回 icons 那一份。
      */
     default void setTabFills(Bitmap[] fills, boolean[] keepColor) {
+    }
+
+    /** 末格头像标记：头像两态都保留原色（不 tint），选中时加描边环。 */
+    default void setTabAvatars(boolean[] avatars) {
     }
 
     /** 「＋」的外观：color=0 保持默认；inlineIndex=-1 表示独立悬浮按钮，>=0 表示画在 tabs 这一格。 */

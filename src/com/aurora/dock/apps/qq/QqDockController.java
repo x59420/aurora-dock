@@ -3210,7 +3210,7 @@ public final class QqDockController {
                     // 形状取自 QQ 自己的图标资源（官方包那套原生图），颜色由渲染层涂。
                     View cell = h.tabs != null && i < h.tabs.size() ? h.tabs.get(i) : null;
                     IconPick.put(pkg, nm, i, count, density, cell, i == selected, null,
-                            lines, fills, keeps);
+                            lines, fills, keeps, null);
                     if (lines[i] != null) haveLine++;
                     if (fills[i] != null) haveFill++;
                 }

@@ -166,6 +166,13 @@ public final class GlassDockController {
         public Bitmap[] iconFills;
         /** 照片型图标（头像这种）不要着色。 */
         public boolean[] iconKeep;
+        /** 末格头像标记：两态都原色显示，选中加描边环。 */
+        public boolean[] iconAvatar;
+        /** 头像下一次重试时刻：没抓到时短间隔重试（头像异步加载），抓到后 60 秒刷新一次。 */
+        public long avatarRetryAt;
+        /** 头像重试间隔（退避：1s→2s→5s→10s 封顶，抓到/切 tab/重建底栏重置）。 */
+        public long avatarRetryGap = 1000L;
+        public boolean avatarWasOk;
         /** 图标诊断日志打过没有（每个 tabsSig 只打一次，别刷屏）。 */
         public int iconLoggedSig = Integer.MIN_VALUE;
         /** 最少显示到什么时候：页面判据自激时不许「出一下就没了」（拼多多领券页那种闪）。 */
@@ -722,22 +729,23 @@ public final class GlassDockController {
             if (byInk != null) {
                 dark = byInk;
             } else {
+                // 纯图标宿主（IG）没有文字色可判：先看玻璃背后采样帧的明暗，
+                // 再看底栏纯色底。底栏背景透明时 solidBg 会往上摸到窗口白底，
+                // Reels 黑页也会判成浅色，浅表面压黑视频就是灰板。
+                Boolean fromFrame = frameDark(h);
                 Integer solid = solidBg(h == null ? null : h.bar);
                 if (solid == null && h != null) solid = solidBg(h.content);
                 Boolean byShell = darkByStatusBar(act);
-                if (solid != null) {
+                if (fromFrame != null) {
+                    dark = fromFrame;
+                } else if (solid != null) {
                     dark = luma(solid) < 0.5f;
                 } else if (byShell != null) {
                     dark = byShell;
                 } else {
-                    Boolean fromFrame = frameDark(h);
-                    if (fromFrame != null) {
-                        dark = fromFrame;
-                    } else {
-                        int night = act.getResources().getConfiguration().uiMode
-                                & Configuration.UI_MODE_NIGHT_MASK;
-                        dark = night == Configuration.UI_MODE_NIGHT_YES;
-                    }
+                    int night = act.getResources().getConfiguration().uiMode
+                            & Configuration.UI_MODE_NIGHT_MASK;
+                    dark = night == Configuration.UI_MODE_NIGHT_YES;
                 }
             }
         } catch (Throwable t) {
@@ -2288,6 +2296,10 @@ public final class GlassDockController {
             h.icons = null;
             h.iconFills = null;
             h.iconKeep = null;
+            h.iconAvatar = null;
+            h.avatarRetryAt = 0;
+            h.avatarRetryGap = 1000L;
+            h.avatarWasOk = false;
             h.hitReliable = true;
             h.spotHits = -1;
             h.spotBig = 0;
@@ -11006,6 +11018,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.iconSelIndex = shownSelected;
                 h.iconRefreshUntil = SystemClock.uptimeMillis() + 2500L;
                 h.iconSettleUntil = SystemClock.uptimeMillis() + 700L;
+                // 切 tab 后头像可能刚加载完/换了：稳定后主动重抓一次，不等缓存过期。
+                if (Hosts.lastTabAvatar(pkg)) {
+                    long at = SystemClock.uptimeMillis() + 800L;
+                    if (h.avatarRetryAt == 0 || h.avatarRetryAt > at) h.avatarRetryAt = at;
+                }
             }
             if (shownSelected >= 0 && h.lastShownSelected >= 0
                     && shownSelected != h.lastShownSelected) {
@@ -11064,8 +11081,15 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 这些页的底栏背后是视频，采回来多半是一张黑帧，玻璃反而发黑、还一直在抖。
             boolean videoPage = false;
             if (Hosts.skipsBackdropInVideo(pkg)) {
-                String sel = (selected >= 0 && selected < names.length) ? names[selected] : "";
-                videoPage = !isStaticTab(sel);
+                int videoIdx = Hosts.videoTabIndex(pkg);
+                if (videoIdx >= 0) {
+                    // 声明了视频格下标的宿主（IG Reels=1）只在那一格停采，
+                    // 首页/搜索的信息流照常采样折射，不整片关掉。
+                    videoPage = selected == videoIdx;
+                } else {
+                    String sel = (selected >= 0 && selected < names.length) ? names[selected] : "";
+                    videoPage = !isStaticTab(sel);
+                }
             }
             h.videoPage = videoPage;
 
@@ -11096,14 +11120,18 @@ public static void takeOverBand55(Activity act, Holder h) {
             }
             // 图标全部自绘：不再有「周期重取原生图」这回事，位图本身带缓存，
             // 只在格数 / 标签 / 宿主变了时才重建一次。
+            boolean avatarHost = Hosts.lastTabAvatar(pkg);
+            boolean avatarRetry = avatarHost && h.avatarRetryAt > 0
+                    && SystemClock.uptimeMillis() >= h.avatarRetryAt;
             boolean needIcons = h.icons == null || sig != h.tabsSig
                     || h.icons.length != shown
-                    || missingLine || missingFill;
+                    || missingLine || missingFill || avatarRetry;
             if (needIcons) {
                 {
                     Bitmap[] lines = new Bitmap[shown];
                     Bitmap[] fills = new Bitmap[shown];
                     boolean[] keeps = new boolean[shown];
+                    boolean[] avatars = new boolean[shown];
                     int haveLine = 0, haveFill = 0;
                     // 0.1.27：图标全部自绘，不再从宿主底栏截图取图。
                     // 形状按各家原生那一颗画（HostIcons 里每个宿主一张顺序表），
@@ -11124,7 +11152,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                         // 这里必须拿 i 比，不能拿 nativeIdx2 比 —— 比错了会把选中格的
                         // 实心图标存进线性那一格，切 tab 后整排图标看着就错位了。
                         IconPick.put(pkg, nm, i, shown, density, cell,
-                                i == shownSelected, null, lines, fills, keeps);
+                                i == shownSelected, null, lines, fills, keeps, avatars);
                         // 贴吧 0.1.70：用户给的这套图标，实心态本身就是贴吧紫 #7859FF
                         // （线框态是纯黑，继续交给渲染层着色）。选中时保留原色，
                         // 不要被强调色再染一遍。
@@ -11135,6 +11163,21 @@ public static void takeOverBand55(Activity act, Holder h) {
                     h.icons = lines;
                     h.iconFills = fills;
                     h.iconKeep = keeps;
+                    h.iconAvatar = avatars;
+                    if (avatarHost) {
+                        boolean gotAvatar = shown > 0 && avatars[shown - 1];
+                        if (gotAvatar) {
+                            // 抓到了：60 秒后刷新一次（换头像）；日志只在刚抓到时打。
+                            h.avatarRetryAt = SystemClock.uptimeMillis() + 60000L;
+                            h.avatarRetryGap = 1000L;
+                            if (!h.avatarWasOk) Glass.log("Dock:末格头像已抓到");
+                        } else {
+                            // 没抓到（头像还没加载完）：短间隔退避重试，不等 60 秒缓存。
+                            h.avatarRetryAt = SystemClock.uptimeMillis() + h.avatarRetryGap;
+                            h.avatarRetryGap = Math.min(10000L, h.avatarRetryGap * 2);
+                        }
+                        h.avatarWasOk = gotAvatar;
+                    }
                     if (h.iconLoggedSig != sig) {
                         h.iconLoggedSig = sig;
                         // 一行诊断：这次到底取到了几格、其中几格有实心版。
@@ -11159,10 +11202,12 @@ public static void takeOverBand55(Activity act, Holder h) {
             }
             int fillSig = System.identityHashCode(h.iconFills) * 31
                     + System.identityHashCode(h.iconKeep)
+                    + System.identityHashCode(h.iconAvatar)
                     + System.identityHashCode(h.layer);
             if (fillSig != h.fillPushSig && h.iconFills != null && h.iconKeep != null) {
                 h.fillPushSig = fillSig;
                 iso.setTabFills(h.iconFills, h.iconKeep);
+                iso.setTabAvatars(h.iconAvatar);
             }
 
             // 角标：抖音「消息」那种未读数。数字变了才重传。
@@ -11977,14 +12022,19 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 玻璃反而发黑、还一直抖。用户要的就是「视频区别采背景，玻璃样式就行」。
             // 这里直接清掉背景，只留玻璃本身（深浅色仍然按画面动态判断）。
             if (h.videoPage) {
+                // 连 painter 一起停：只清位图的话 painter 还会把视频面画成黑块，
+                // 浅色表面 alpha 0.4 压在黑底上就是一块不透明灰板（IG Reels 实测）。
+                iso.setBackdropSuppressed(true);
                 iso.clearBackdrop();
                 h.lastBackdropEmpty = true;
                 return;
             }
+            iso.setBackdropSuppressed(false);
             // 0.2.1（用户第 3 条：抖音黑屏）：宿主有视频层、可视频那一帧根本抓不到
             // （日志里「抓视频画面失败 code=1」），这时候剩下来的整屏图是一块发暗的死色，
             // 画进玻璃就是一块黑。与其拿它当背景，不如只留玻璃材质本身。
             if (Hosts.skipsBackdropInVideo(pkgOfView(h.bar)) && backdrop.videoOnlyWithoutFrame()) {
+                iso.setBackdropSuppressed(true);
                 iso.clearBackdrop();
                 h.lastBackdropEmpty = true;
                 return;

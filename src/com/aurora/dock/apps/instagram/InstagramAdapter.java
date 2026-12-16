@@ -74,5 +74,7 @@ public final class InstagramAdapter extends HostAdapter {
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        // Reels / feed 内容铺到屏底（Dock 背后），不留黑带；只延伸 pager/main 容器链。
+        InstagramExtend.apply(act, bar);
     }
 }

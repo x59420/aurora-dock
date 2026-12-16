@@ -61,14 +61,14 @@ class InteractiveHighlight(
             val progress = pressProgressAnimation.value
             if (progress > 0f) {
                 drawRect(
-                    Color.White.copy(0.06f * progress),
+                    Color.White.copy(0.08f * progress),
                     blendMode = BlendMode.Plus
                 )
                 shader.apply {
                     val position = position(size, positionAnimation.value)
                     setFloatUniform("size", size.width, size.height)
-                    setColorUniform("color", Color.White.copy(0.12f * progress).toArgb())
-                    setFloatUniform("radius", size.minDimension * 1.2f)
+                    setColorUniform("color", Color.White.copy(0.15f * progress).toArgb())
+                    setFloatUniform("radius", size.minDimension * 1.5f)
                     setFloatUniform(
                         "position",
                         position.x.fastCoerceIn(0f, size.width),

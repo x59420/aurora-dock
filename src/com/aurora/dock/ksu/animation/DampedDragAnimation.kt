@@ -28,7 +28,6 @@ class DampedDragAnimation(
     val visibilityThreshold: Float,
     val initialScale: Float,
     val pressedScale: Float,
-    val canDrag: (Offset) -> Boolean = { true },
     val onDragStarted: DampedDragAnimation.(position: Offset) -> Unit,
     val onDragStopped: DampedDragAnimation.() -> Unit,
     val onDragCancelled: DampedDragAnimation.() -> Unit = onDragStopped,
@@ -89,16 +88,9 @@ class DampedDragAnimation(
                 onDragCancelled()
                 release()
             }
-        ) { change, dragAmount ->
-            val position = change.position
-            val previousPosition = change.previousPosition
-
-            val isInside = canDrag(position)
-            val wasInside = canDrag(previousPosition)
-
-            if (isInside && wasInside) {
-                onDrag(size, dragAmount)
-            }
+        ) { _, dragAmount ->
+            // Kyant 原样：无边界门控，滑出宽度位移不丢弃，靠 valueRange 钳制。
+            onDrag(size, dragAmount)
         }
     }
 
@@ -163,7 +155,7 @@ class DampedDragAnimation(
         val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1e-6f)
         val targetVelocity = velocityTracker.calculateVelocity().x / span
         animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            velocityAnimation.snapTo(targetVelocity)
+            velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec)
         }
     }
 }

@@ -610,12 +610,12 @@ private fun TabIcon(index: Int, ink: Color = Color.Unspecified) {
         1 -> R.drawable.tab_look
         else -> R.drawable.tab_gear
     }
-    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
         Icon(
             painter = painterResource(res),
             contentDescription = null,
             tint = if (ink == Color.Unspecified) LocalContentColor.current else ink,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(28.dp),
         )
     }
 }
@@ -636,8 +636,7 @@ private fun SettingsDock(selected: Int, backdrop: top.yukonga.miuix.kmp.blur.Bac
             backdrop = backdrop,
             tabsCount = tabs.size,
             isBlurEnabled = true,
-            barHeight = 64.dp,
-            surfaceAlpha = 1f,
+                        surfaceAlpha = 1f,
             hideSurface = false,
             darkOverride = dark,
             // 和宿主 App 里的 Dock 用同一套着色规则：
@@ -662,8 +661,7 @@ private fun SettingsDock(selected: Int, backdrop: top.yukonga.miuix.kmp.blur.Bac
                         else if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         TabIcon(index, ink)
-                        Text(label, color = ink, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
-                        Spacer(Modifier.height(3.dp))
+                        Text(label, color = ink, fontSize = 12.sp, maxLines = 1)
                     }
                 }
             }

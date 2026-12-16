@@ -6,6 +6,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
@@ -66,6 +69,8 @@ import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.launch
 import com.aurora.dock.ksu.liquid.InnerShadow
 import com.aurora.dock.ksu.liquid.innerShadow
+import com.aurora.dock.ksu.liquid.shadow
+import com.aurora.dock.ksu.liquid.Shadow as LiquidShadow
 import com.aurora.dock.ksu.liquid.lens
 import com.aurora.dock.ksu.liquid.rememberCombinedBackdrop
 import com.aurora.dock.ksu.liquid.vibrancy
@@ -104,8 +109,18 @@ fun RowScope.FloatingBottomBarItem(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scale = LocalFloatingBottomBarTabScale.current
+    val sampled = LocalFloatingBottomBarSample.current
     Column(
         modifier
+            .clip(CircleShape)
+            .then(
+                if (sampled) Modifier else Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Tab,
+                    onClick = onClick,
+                )
+            )
             .semantics(mergeDescendants = true) {
                 this.selected = selected
                 role = Role.Tab
@@ -130,7 +145,7 @@ fun RowScope.FloatingBottomBarItem(
                 scaleX = scale
                 scaleY = scale
             },
-        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content
     )
@@ -153,8 +168,8 @@ fun FloatingBottomBar(
      * 传 null 时保持 KernelSU 原样。
      */
     barWidth: Dp? = null,
-    /** 胶囊高度；内部内容高 8dp 作为上下留白，和 KernelSU 的 64 / 56 是同一套比例。 */
-    barHeight: Dp = 64.dp,
+    // 容器高固定 64dp / 胶囊 56dp，与 Kyant0 LiquidBottomTabs 一致，
+    // 不再随宿主底栏高度变化（调用方负责把 64dp 容器对齐到原生栏中心）。
     /**
      * 玻璃表面不透明度 0..1。
      *
@@ -176,6 +191,8 @@ fun FloatingBottomBar(
     contentColor: Color? = null,
     /** 拖动时被拎起来的那一颗用的颜色（0 = 不指定，跟随 contentColor）。 */
     accentOverride: Int = 0,
+    /** 拖动状态回调：宿主层据此把背景重录提到每帧。 */
+    onDraggingChanged: (Boolean) -> Unit = {},
     content: @Composable RowScope.((Int) -> Unit, Float) -> Unit
 ) {
     val isInDark = darkOverride ?: isSystemInDarkTheme()
@@ -200,16 +217,12 @@ fun FloatingBottomBar(
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
-    val dragProgress = remember { androidx.compose.runtime.mutableFloatStateOf(selectedIndex.toFloat()) }
-    /**
-     * 拖动时"真正跟手"的那条进度。
-     *
-     * [DampedDragAnimation.value] 是弹簧出来的，手指已经到下一格了它还在路上 ——
-     * 用户说的「高亮不够跟手」就是这条：高亮块 / 被拎起来的那颗落后半拍。
-     * 拖动期间改用这一条（按手指位移原样累加，不过弹簧），松手后再交回弹簧值。
-     */
-    val rawProgress = remember { androidx.compose.runtime.mutableFloatStateOf(selectedIndex.toFloat()) }
-    val dragging = remember { androidx.compose.runtime.mutableStateOf(false) }
+    // 与 Kyant0 LiquidBottomTabs 一致：胶囊位置全程用弹簧值
+    // dampedDragAnimation.value，手指快时胶囊滞后追赶、松手回弹，
+    // 这条滞后就是液态感的来源，不再用原始位移旁路刚性跟手。
+    // 本次拖动的累计位移：点按（几乎无位移）时松手不改选中，交给 item 的
+    // clickable 切页，避免与 activateTab 竞态把选中回滚到旧格。
+    var draggedPx = 0f
 
 
     var tabWidthPx by remember { mutableFloatStateOf(0f) }
@@ -231,15 +244,6 @@ fun FloatingBottomBar(
     var currentIndex by remember { mutableIntStateOf(selectedIndex) }
     val onSelectedUpdated by rememberUpdatedState(onSelected)
 
-    fun indexAt(positionX: Float): Int {
-        if (tabWidthPx == 0f) return currentIndex
-        val horizontalPaddingPx = with(density) { 4.dp.toPx() }
-        val logicalX = if (isLtr) positionX else totalWidthPx - positionX
-        return ((logicalX - horizontalPaddingPx) / tabWidthPx)
-            .toInt()
-            .coerceIn(0, tabsCount - 1)
-    }
-
     val dampedDragAnimation = remember(animationScope, tabsCount, density, isLtr) {
         DampedDragAnimation(
             animationScope = animationScope,
@@ -248,34 +252,33 @@ fun FloatingBottomBar(
             visibilityThreshold = 0.001f,
             initialScale = 1f,
             pressedScale = 78f / 56f,
-            canDrag = { offset ->
-                offset.x in 0f..totalWidthPx
-            },
-            onDragStarted = { position ->
-                val v = indexAt(position.x).toFloat()
-                dragging.value = true
-                rawProgress.floatValue = v
-                dragProgress.floatValue = v
-                updateValue(v)
+            // 无 canDrag 边界门控（Kyant 原样）：滑出 Dock 宽度位移不丢弃，
+            // 靠 valueRange 钳制 + panelOffset 橡皮筋。
+            onDragStarted = {
+                // Kyant 原样：按下不跳格，胶囊从当前格弹簧滑向手指；
+                // 点按切页靠 item 的 clickable。
+                draggedPx = 0f
+                onDraggingChanged(true)
             },
             onDragStopped = {
                 val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
-                if (currentIndex != targetIndex) {
+                if (abs(draggedPx) > tabWidthPx * 0.1f && currentIndex != targetIndex) {
                     currentIndex = targetIndex
                     onSelectedUpdated(targetIndex)
                 }
-                dragProgress.floatValue = targetIndex.toFloat()
-                rawProgress.floatValue = targetIndex.toFloat()
-                dragging.value = false
-                updateValue(targetIndex.toFloat())
+                onDraggingChanged(false)
+                // 点按时不把弹簧目标写回旧格（会和 clickable 的 activateTab 打架）；
+                // 真拖动才落到目标格。
+                updateValue(
+                    if (abs(draggedPx) > tabWidthPx * 0.1f) targetIndex.toFloat()
+                    else currentIndex.toFloat()
+                )
                 animationScope.launch {
                     offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
                 }
             },
             onDragCancelled = {
-                dragProgress.floatValue = currentIndex.toFloat()
-                rawProgress.floatValue = currentIndex.toFloat()
-                dragging.value = false
+                onDraggingChanged(false)
                 updateValue(currentIndex.toFloat())
                 animationScope.launch {
                     offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
@@ -285,9 +288,8 @@ fun FloatingBottomBar(
                 if (tabWidthPx > 0f && dragAmount.x != 0f) {
                     val next = (targetValue + dragAmount.x / tabWidthPx * if (isLtr) 1f else -1f)
                         .coerceIn(0f, (tabsCount - 1).toFloat())
+                    draggedPx += dragAmount.x
                     updateValue(next)
-                    dragProgress.floatValue = next
-                    rawProgress.floatValue = next
                     animationScope.launch {
                         offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
                     }
@@ -296,15 +298,12 @@ fun FloatingBottomBar(
         )
     }
 
-    val progressValue = dampedDragAnimation.progress.value
-    // 高亮块 / 取样胶囊的位置：拖动期间用跟手的原始进度，其余时候用弹簧值。
-    // 读的都是 snapshot state，写在 graphicsLayer / composition 里都能自己刷新。
-    val followProgress: () -> Float = {
-        if (dragging.value) rawProgress.floatValue else dampedDragAnimation.value
+    // content 只需要「最近格」决定高亮色：用 derivedStateOf 收窄，
+    // 进度每帧变但最近格不变时不触发整行重组（图标层只在换格时重组）。
+    val nearestProgress by remember {
+        derivedStateOf { dampedDragAnimation.progress.value.roundToInt().toFloat() }
     }
     LaunchedEffect(selectedIndex) {
-        dragProgress.floatValue = selectedIndex.toFloat()
-        rawProgress.floatValue = selectedIndex.toFloat()
         if (currentIndex != selectedIndex) {
             currentIndex = selectedIndex
             dampedDragAnimation.animateToValue(selectedIndex.toFloat())
@@ -339,7 +338,7 @@ fun FloatingBottomBar(
 
     val combinedBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
 
-    val innerHeight = barHeight - 8.dp
+    val innerHeight = 56.dp
     Box(
         modifier = modifier.then(
             if (barWidth != null) Modifier.width(barWidth) else Modifier.width(IntrinsicSize.Min)
@@ -355,6 +354,14 @@ fun FloatingBottomBar(
                 }
                 .selectableGroup()
                 .graphicsLayer { translationX = panelOffset }
+                .dropShadow(
+                    shape = pillShape,
+                    shadow = Shadow(
+                        radius = 10.dp,
+                        color = Color.Black,
+                        alpha = if (isInDark) 0.2f else 0.1f,
+                    ),
+                )
                 .then(
                     if (isBlurEnabled && !hideSurface) {
                         Modifier.drawBackdrop(
@@ -389,7 +396,7 @@ fun FloatingBottomBar(
                     } else Modifier
                 )
                 .then(dampedDragAnimation.modifier)
-                .height(barHeight)
+                .height(64.dp)
                 .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -397,7 +404,7 @@ fun FloatingBottomBar(
                 LocalContentColor provides tabContentColor,
                 LocalFloatingBottomBarTabProgress provides dampedDragAnimation.progress,
             ) {
-                content(::activateTab, if (dragging.value) rawProgress.floatValue else progressValue)
+                content(::activateTab, nearestProgress)
             }
         }
 
@@ -439,31 +446,27 @@ fun FloatingBottomBar(
                         )
                         .then(interactiveHighlight?.modifier ?: Modifier)
                         .height(innerHeight)
+                        .fillMaxWidth()
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    content = { content(::activateTab, if (dragging.value) rawProgress.floatValue else progressValue) }
+                    content = { content(::activateTab, nearestProgress) }
                 )
             }
         }
 
         if (tabWidthPx > 0f) {
-            val tabWidthDp = with(density) { tabWidthPx.toDp() }
             if (isBlurEnabled) {
                 Box(
                     Modifier
                         .padding(horizontal = 4.dp)
                         .graphicsLayer {
-                            val progressOffset = followProgress() * tabWidthPx
-                            translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
+                            translationX =
+                                if (isLtr) dampedDragAnimation.value * tabWidthPx + panelOffset
+                                else size.width - (dampedDragAnimation.value + 1f) * tabWidthPx + panelOffset
                         }
-                        .dropShadow(
-                            shape = pillShape,
-                            shadow = Shadow(
-                                radius = 24.dp,
-                                color = Color.Black,
-                                alpha = dampedDragAnimation.pressProgress,
-                            ),
-                        )
+                        .shadow(shape = pillShape) {
+                            LiquidShadow(alpha = dampedDragAnimation.pressProgress)
+                        }
                         .drawBackdrop(
                             backdrop = combinedBackdrop,
                             shape = { pillShape },
@@ -500,20 +503,21 @@ fun FloatingBottomBar(
                             )
                         }
                         .height(56.dp)
-                        .width(tabWidthDp)
+                        .fillMaxWidth(1f / tabsCount)
                 )
             } else {
                 Box(
                     Modifier
                         .padding(horizontal = 4.dp)
                         .graphicsLayer {
-                            val progressOffset = followProgress() * tabWidthPx
-                            translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
+                            translationX =
+                                if (isLtr) dampedDragAnimation.value * tabWidthPx + panelOffset
+                                else size.width - (dampedDragAnimation.value + 1f) * tabWidthPx + panelOffset
                         }
                         .clip(pillShape)
                         .background(accentColor.copy(alpha = 0.15f), pillShape)
                         .height(innerHeight)
-                        .width(tabWidthDp),
+                        .fillMaxWidth(1f / tabsCount),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     // 无模糊（低版本 / AGSL 不可用）时的选中块：颜色和主层保持一致 ——
@@ -534,7 +538,7 @@ fun FloatingBottomBar(
                                     translationX = if (isLtr) -progressOffset else progressOffset
                                 },
                             verticalAlignment = Alignment.CenterVertically,
-                            content = { content(::activateTab, if (dragging.value) rawProgress.floatValue else progressValue) },
+                            content = { content(::activateTab, nearestProgress) },
                         )
                     }
                 }
