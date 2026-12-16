@@ -1,4 +1,4 @@
-Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:40:59
+Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:41:20
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-17 01:03:00  I [QQ] QQ:已挂上系统生命周期回调
@@ -1105,3 +1105,35 @@ Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:40:59
 12-17 01:40:59  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
 12-17 01:40:59  I [Instagram] 背景采样:还是纯色，再上移一级到 1872px
 12-17 01:40:59  I [Instagram] Dock:Dock 收起（原生底栏不在原位）
+12-17 01:41:03  I [Instagram] Dock:底栏底色摘掉 导航栏底色 View 1280x104
+12-17 01:41:03  I [Instagram] Dock:底栏底色摘掉 底栏硬扫·容器 IgLinearLayout 1280x243
+12-17 01:41:03  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgLinearLayout 1280x729
+12-17 01:41:03  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 HorizontalScrollView 1280x696
+12-17 01:41:03  I [Instagram] Dock:Dock 恢复显示
+12-17 01:41:03  I [Instagram] 背景采样: frame · ok · 取景上移 1872 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1872 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:41:05  I [Instagram] Dock:Dock 收起（原生底栏不在原位）
+12-17 01:41:05  I [Instagram] Dock:底栏底色摘掉 导航栏底色 IgView 1280x1
+12-17 01:41:05  I [Instagram] Dock:底栏底色摘掉 底栏整条 IgView 1280x1
+12-17 01:41:05  I [Instagram] Dock:Dock 恢复显示
+12-17 01:41:06  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgLinearLayout 1280x729
+12-17 01:41:06  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 IgLinearLayout 1280x243
+12-17 01:41:06  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 HorizontalScrollView 1280x696
+12-17 01:41:06  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 View 1280x104
+12-17 01:41:06  I [Instagram] 背景采样:上移之后还是纯色，保持原取景
+12-17 01:41:06  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:41:06  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 01:41:07  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2499 - 1280, 2772)）
+12-17 01:41:09  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 01:41:09  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 162 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:41:09  I [Instagram] Dock:Dock 收起（原生底栏不在原位）
+12-17 01:41:09  I [Instagram] Dock:这一页显隐反复来回，6 秒内不再收放
+12-17 01:41:11  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-17 01:41:14  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x150
+12-17 01:41:14  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x130
+12-17 01:41:17  I [Instagram] Dock:Dock 恢复显示
+12-17 01:41:17  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:41:17  I [Instagram] Dock:底栏伴生层压掉 底栏整条 LithoView 1280x39
+12-17 01:41:17  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x169
+12-17 01:41:17  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2499 - 1280, 2772)）
+12-17 01:41:19  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-17 01:41:19  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
