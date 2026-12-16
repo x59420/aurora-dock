@@ -37,16 +37,6 @@ public final class NativeGlyphs {
         return p;
     }
 
-    private static Paint clearStroke(float k, float w) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(w * k);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        p.setStrokeJoin(Paint.Join.ROUND);
-        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
-        return p;
-    }
-
     private static Paint clearFill() {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setStyle(Paint.Style.FILL);
@@ -83,7 +73,6 @@ public final class NativeGlyphs {
             c.drawPath(p0, s);
         }
     }
-
 
     static void search(Canvas c, Paint p, float k, boolean filled) {
         Path p0 = new Path();
@@ -154,13 +143,6 @@ public final class NativeGlyphs {
         }
     }
 
-
-
-
-
-
-
-
     static void grid4(Canvas c, Paint p, float k, boolean filled) {
         Path p0 = new Path();
         p0.moveTo(4.00f * k, 3.00f * k);
@@ -219,7 +201,6 @@ public final class NativeGlyphs {
             c.drawPath(p3, s);
         }
     }
-
 
     static void game(Canvas c, Paint p, float k, boolean filled) {
         Path g = new Path();
@@ -313,10 +294,6 @@ public final class NativeGlyphs {
         }
     }
 
-
-
-
-
     // ---- 共享笔刷（自 HostIcons 迁入，各家 Glyphs 共用） ----
 
     public static Paint stroker(float k) {
@@ -328,7 +305,6 @@ public final class NativeGlyphs {
         p.setStrokeJoin(Paint.Join.ROUND);
         return p;
     }
-
 
     public static Paint filler() {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -356,7 +332,6 @@ public final class NativeGlyphs {
         if (path == null) return;
         c.drawPath(path, filled ? filler() : stroker(k));
     }
-
 
     public static Paint clear() {
         Paint clear = new Paint(Paint.ANTI_ALIAS_FLAG);

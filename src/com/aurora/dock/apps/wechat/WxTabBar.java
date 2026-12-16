@@ -1,9 +1,6 @@
 package com.aurora.dock.apps.wechat;
 
 import android.app.Activity;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.MotionEvent;
@@ -16,7 +13,6 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.aurora.dock.GlassDockController;
 import com.aurora.dock.Glass;
 
 /**
@@ -181,7 +177,6 @@ public final class WxTabBar {
         return null;
     }
 
-
     public static boolean isTabView(View v) {
         if (v == null) return false;
         String name = v.getClass().getName();
@@ -328,11 +323,6 @@ public final class WxTabBar {
         return out;
     }
 
-    @Deprecated
-    private static List<View> visibleChildren(ViewGroup g) {
-        return children(g, true);
-    }
-
     /** 导航项上的文字（微信 / 通讯录 / 发现 / 我）。 */
     public static String label(View item) {
         String text = findText(item, 0, 6);
@@ -397,30 +387,6 @@ public final class WxTabBar {
             }
         }
         return best;
-    }
-
-    /** 自己画一份图标位图：不走 androidx.core 的 toBitmap，避开宿主那份 old androidx。 */
-    public static Bitmap drawableToBitmap(Drawable drawable) {
-        if (drawable == null) return null;
-        // 0.1.22：以前按固有尺寸画、最大 128。微信那四颗图标的固有尺寸常常只有
-        // 六七十像素，玻璃再按 24dp 画出去，边缘就是一圈锯齿（用户报的「锯齿感太重」）。
-        // 现在统一走 GlassDockController 那套「按显示尺寸 2 倍以上栅格化」，矢量在这个
-        // 尺寸上重画、位图在这个尺寸上平滑缩放一次，缩到 24dp 才干净。
-        Bitmap b = GlassDockController.drawableBitmap(drawable);
-        if (b != null) return b;
-        try {
-            Rect old = new Rect(drawable.getBounds());
-            int width = 96;
-            int height = 96;
-            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(bitmap);
-            drawable.setBounds(0, 0, width, height);
-            drawable.draw(canvas);
-            drawable.setBounds(old);
-            return bitmap;
-        } catch (Throwable t) {
-            return null;
-        }
     }
 
     // ------------------------------------------------------------ 选中态

@@ -1,11 +1,8 @@
 package com.aurora.dock.apps.qq;
 
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RectF;
 
 import com.aurora.dock.NativeGlyphs;
 

@@ -95,8 +95,4 @@ public abstract class HostPolicy {
         return true;
     }
 
-    /** 玻璃取景位移（px）。 */
-    public int painterShift() {
-        return 0;
-    }
 }

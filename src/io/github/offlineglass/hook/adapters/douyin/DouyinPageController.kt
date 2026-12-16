@@ -53,42 +53,19 @@ internal class DouyinPageController(private val context: Context) {
     private var douyinGroupBuyClipParentRef: WeakReference<ViewGroup>? = null
     private var douyinGroupBuyClipParentBottomPadding = 0
     private var douyinGroupBuyClipParentClipToPadding = true
-
-    private val douyinControlBaseTranslations = java.util.WeakHashMap<View, Float>()
-
-private var douyinCachedOverlayRef: WeakReference<View>? = null
-
 private var douyinCachedProgressRef: WeakReference<View>? = null
 
 private var douyinCachedChipRef: WeakReference<View>? = null
-private val douyinPaddingInsetLock = HashMap<View, Int>()
-
-
 
 private val douyinMarginTargets = HashMap<View, Int>()
 private val douyinMessageBaselineTops = java.util.WeakHashMap<View, Int>()
 private val douyinMessageListMotion = java.util.WeakHashMap<View, Pair<Int, Long>>()
-
-
-
 private val douyinExpandedPagers = HashSet<Int>()
 private val douyinPageControlsCache = HashMap<View, View>()
 private val douyinAdvertisementCache = java.util.WeakHashMap<View, Pair<Long, Boolean>>()
-    private var douyinExpandedPager: WeakReference<View>? = null
-
     // Padding-based feed avoidance (DouyinLiquidGlass style): lift the feed
 
     // overlay's own bottom boundary instead of translating individual controls.
-
-    private val douyinPaddingTargets = java.util.WeakHashMap<View, Int>()
-
-    private val douyinContentLines = java.util.WeakHashMap<View, Int>()
-
-    private val douyinPaddingLastSeen = java.util.WeakHashMap<View, Long>()
-
-    private var lastDouyinFallbackLogAt = 0L
-
-    private var lastDouyinLiftLogAt = 0L
 
     private var lastDouyinDiagLogAt = 0L
 
@@ -130,8 +107,6 @@ private val douyinAdvertisementCache = java.util.WeakHashMap<View, Pair<Long, Bo
 
         douyinLastLayoutAdjustAt = now
         videoContainerProbe.clear()
-
-
 
         var bottomSpace = douyinBottomSpace?.get()?.takeIf { it.isAttachedToWindow }
 
@@ -178,7 +153,6 @@ private val douyinAdvertisementCache = java.util.WeakHashMap<View, Pair<Long, Bo
             val (view, depth) = stack.removeLast()
 
             val idName = viewResourceEntryName(view)
-
 
             if (douyinIsFeaturedFeedRoot(view)) {
                 (view.parent as? ViewGroup)?.let { parent ->
@@ -381,8 +355,6 @@ if (relatedHit && view.isAttachedToWindow) {
 
         }
 
-
-
         bottomSpace?.let { spacer ->
 
             douyinBottomSpace = WeakReference(spacer)
@@ -437,51 +409,27 @@ if (relatedHit && view.isAttachedToWindow) {
 
         val pagerSet = LinkedHashSet<View>()
 
-
-
         pager?.let { pagerSet.add(it) }
-
-
 
         douyinPagerCandidates
 
-
-
             .filter { it.isAttachedToWindow && it.width >= root.width * 0.9f }
-
-
 
             .forEach { pagerSet.add(it) }
 
-
-
         val aliveCodes = HashSet<Int>()
-
-
 
         for (feed in pagerSet) {
 
-
-
             val code = System.identityHashCode(feed)
-
-
 
             aliveCodes.add(code)
 
-
-
             douyinExpandedPagers.add(code)
-
-
 
             val params = feed.layoutParams
 
-
-
             if (params is RelativeLayout.LayoutParams) {
-
-
 
                 if (params.getRule(RelativeLayout.ABOVE) != 0 ||
                     params.getRule(RelativeLayout.ALIGN_PARENT_BOTTOM) == 0 ||
@@ -494,11 +442,7 @@ if (relatedHit && view.isAttachedToWindow) {
                     (feed.parent as? View)?.requestLayout()
                 }
 
-
-
             } else if (params is ViewGroup.MarginLayoutParams) {
-
-
 
                 if (params.bottomMargin != 0 ||
                     params.height != ViewGroup.LayoutParams.MATCH_PARENT) {
@@ -507,8 +451,6 @@ if (relatedHit && view.isAttachedToWindow) {
                     feed.layoutParams = params
                     feed.requestLayout()
                 }
-
-
 
             }
 
@@ -546,11 +488,7 @@ if (relatedHit && view.isAttachedToWindow) {
                 }
             }
 
-
-
         }
-
-
 
         douyinExpandedPagers.retainAll(aliveCodes)
 
@@ -618,8 +556,6 @@ if (relatedHit && view.isAttachedToWindow) {
                 !page.isAttachedToWindow || !controls.isAttachedToWindow
             }
         }
-
-
 
         // ---- Video controls: the per-page overlay root (i7) carries the
         // caption, action column and related-search pill inside each video
@@ -1364,8 +1300,6 @@ if (relatedHit && view.isAttachedToWindow) {
         }
     }
 
-
-
     /**
 
      * DouyinLiquidGlass-style padding avoidance: find the bottom-most compact
@@ -1502,184 +1436,6 @@ if (relatedHit && view.isAttachedToWindow) {
 
     fun logDiagnostic(message: String) = douyinVideoDiag(message)
 
-    private fun applyDouyinFeedPadding(containers: Collection<View>, clearanceTop: Int) {
-
-        val root = currentRoot ?: return
-
-        val now = SystemClock.uptimeMillis()
-
-        val retained = HashSet<View>()
-
-        containers.forEach { container ->
-
-            if (!container.isAttachedToWindow) return@forEach
-
-            retained.add(container)
-
-            val original = douyinPaddingTargets.getOrPut(container) { container.paddingBottom }
-
-            val cLoc = IntArray(2).also { container.getLocationOnScreen(it) }
-
-
-
-            val rLoc = IntArray(2).also { root.getLocationOnScreen(it) }
-
-
-
-            val line = cLoc[1] - rLoc[1] + container.height
-
-
-
-            if (line <= 0) return@forEach
-
-            val demand = (line - clearanceTop +
-
-
-
-                (DOUYIN_PADDING_EXTRA_LIFT_DP * density).roundToInt())
-
-
-
-                .coerceAtLeast(0)
-
-
-
-            val lockedInset = douyinPaddingInsetLock[container]
-
-
-
-            // Zero is never locked: a stale zero target (measured before
-
-            // layout settled) must be recomputed every frame until the
-
-            // controls actually lift.
-
-
-
-            val requiredInset = if (lockedInset != null && lockedInset > 0 &&
-
-
-
-                kotlin.math.abs(demand - lockedInset) < (24f * density).toInt()
-
-
-
-            ) {
-
-
-
-                lockedInset
-
-
-
-            } else {
-
-
-
-                demand.coerceIn(0, (220f * density).toInt())
-
-
-
-            }
-
-
-
-            douyinPaddingInsetLock[container] = requiredInset
-
-
-
-            val target = original + requiredInset
-
-            if (container.paddingBottom != target) {
-
-                container.setPadding(
-
-                    container.paddingLeft,
-
-                    container.paddingTop,
-
-                    container.paddingRight,
-
-                    target,
-
-                )
-
-                val nowMs = SystemClock.uptimeMillis()
-
-                if (nowMs - lastDouyinLiftLogAt >= 2000L) {
-
-                    lastDouyinLiftLogAt = nowMs
-
-                    android.util.Log.i(
-
-                        "LiquidTab",
-
-                        "douyin lift container=${container.javaClass.simpleName} " +
-
-                            "${container.width}x${container.height} " +
-
-                            "line=$line clearance=$clearanceTop " +
-
-                            "pad=$original->$target",
-
-                    )
-
-                }
-
-            }
-
-            douyinPaddingLastSeen[container] = now
-
-        }
-
-        val iterator = douyinPaddingTargets.entries.iterator()
-
-        while (iterator.hasNext()) {
-
-            val (container, original) = iterator.next()
-
-            if (container in retained) continue
-
-            if (!container.isAttachedToWindow ||
-
-                now - (douyinPaddingLastSeen[container] ?: 0L) > 2500L
-
-            ) {
-
-                if (container.isAttachedToWindow && container.paddingBottom != original) {
-
-                    container.setPadding(
-
-                        container.paddingLeft,
-
-                        container.paddingTop,
-
-                        container.paddingRight,
-
-                        original,
-
-                    )
-
-                }
-
-                douyinPaddingLastSeen.remove(container)
-
-
-
-                douyinPaddingInsetLock.remove(container)
-
-
-
-                douyinContentLines.remove(container)
-
-                iterator.remove()
-
-            }
-
-        }
-
-    }
-
     /** Translate a floating capsule (related-search pill etc.) up as a whole
      *  so its bottom clears the reserved space without changing its shape. */
     /** Raise a floating control by growing its bottom margin instead of
@@ -1709,31 +1465,19 @@ if (relatedHit && view.isAttachedToWindow) {
             return
         }
 
-
-
         if (!view.isAttachedToWindow || view.width <= 0 || view.height <= 0 ||
             (                (viewResourceEntryName(view) in setOf("s3m", "i=-") ||
                     douyinIsFeaturedFeedRoot(view) ||
                     douyinIsLocalEmptyContent(view)))
         ) return
 
-
-
         val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
-
-
 
         val gap = (DOUYIN_CONTROL_SAFE_GAP_DP * density).roundToInt()
 
-
-
         val desiredBottom = clearanceTop - gap - extraLiftPx
 
-
-
         val pos = IntArray(2).also { view.getLocationOnScreen(it) }
-
-
 
         val rootPos = IntArray(2).also { root.getLocationOnScreen(it) }
         // Vertical offset of the video page owning this control (0 when the
@@ -1745,10 +1489,6 @@ if (relatedHit && view.isAttachedToWindow) {
         val ownedVideoControls = view !== douyinCachedProgressRef?.get() &&
             !douyinIsProgressContainer(view) && (douyinIsVideoControlsRoot(view) ||
                 douyinPageControlsCache.values.any { it === view })
-
-
-
-
 
         val bottomNoMargin = if (lp.height == ViewGroup.LayoutParams.MATCH_PARENT) {
             // Full-height overlay: removing the margin restores the parent
@@ -1767,19 +1507,11 @@ if (relatedHit && view.isAttachedToWindow) {
             pos[1] - rootPos[1] + view.height + marginCorrection - pageOffset
         }
 
-
-
         val lift = (bottomNoMargin - desiredBottom).coerceAtLeast(0)
-
-
 
         val target = if (lift <= 0) 0 else lift.coerceAtMost((220f * density).toInt())
 
-
-
         val locked = douyinMarginTargets[view]
-
-
 
         // Zero is never locked: a stale zero target measured before layout
 
@@ -1791,67 +1523,35 @@ if (relatedHit && view.isAttachedToWindow) {
 
         ) {
 
-
-
             // Stay locked; re-apply only if the app reset the margin.
             if (ownedVideoControls) DouyinControlMarginGuard.own(view, locked)
 
-
-
             if (lp.bottomMargin != locked) {
-
-
 
                 lp.bottomMargin = locked
 
-
-
                 view.requestLayout()
-
-
 
             }
 
-
-
             return
 
-
-
         }
-
-
 
         if (ownedVideoControls) DouyinControlMarginGuard.own(view, target)
         if (lp.bottomMargin != target) {
 
-
-
             lp.bottomMargin = target
-
-
 
             view.requestLayout()
 
-
-
         }
-
-
 
         if (target > 0) douyinMarginTargets[view] = target
 
-
-
         else douyinMarginTargets.remove(view)
 
-
-
     }
-
-
-
-
 
     /**
      * Vertical offset of the video page that owns [control], relative to
@@ -1877,126 +1577,6 @@ if (relatedHit && view.isAttachedToWindow) {
         return 0
     }
 
-
-
-    private fun liftDouyinControl(view: View, root: View, clearanceTop: Int) {
-
-        if (!view.isAttachedToWindow || view.width <= 0 || view.height <= 0) return
-
-        val pos = IntArray(2).also { view.getLocationOnScreen(it) }
-
-        val rootPos = IntArray(2).also { root.getLocationOnScreen(it) }
-
-        val gap = (DOUYIN_CONTROL_SAFE_GAP_DP * density).roundToInt()
-
-        val desiredBottom = clearanceTop - gap
-
-        val currentBottom = pos[1] - rootPos[1] + view.height
-
-        val lift = (currentBottom - desiredBottom).coerceAtLeast(0)
-
-        if (view.translationY != -lift.toFloat()) {
-
-            view.translationY = -lift.toFloat()
-
-        }
-
-    }
-
-
-
-    private fun measureDouyinContentLine(container: View, root: View): Int {
-
-        if (root.width <= 0) return 0
-
-        val rootPos = IntArray(2).also { root.getLocationOnScreen(it) }
-
-        var line = 0
-
-        var visited = 0
-
-        val stack = ArrayDeque<Pair<View, Int>>()
-
-        stack += container to 0
-
-        while (stack.isNotEmpty() && visited++ < DOUYIN_LAYOUT_MAX_VIEWS) {
-
-            val (view, depth) = stack.removeLast()
-
-            if (view !== container && view.width > 0 && view.height > 0 && view.isShown) {
-
-                val pos = IntArray(2).also { view.getLocationOnScreen(it) }
-
-                val left = pos[0] - rootPos[0]
-
-                // Ignore any translation so a padding-moved control is not
-
-                // interpreted as the original content line again.
-
-                val top = (pos[1] - rootPos[1] - view.translationY).roundToInt()
-
-                val right = left + view.width
-
-                val bottom = top + view.height
-
-                val compact = view.height <= (220f * density).toInt()
-
-                val narrow = view.width < root.width * 0.95f
-
-                if (compact && narrow && left >= 0 && right <= root.width &&
-
-                    top >= 0 && bottom <= root.height
-
-                ) {
-
-                    if (bottom > line) line = bottom
-
-                }
-
-            }
-
-            if (view is ViewGroup && depth < DOUYIN_LAYOUT_MAX_DEPTH) {
-
-                for (index in 0 until view.childCount) {
-
-                    stack += view.getChildAt(index) to (depth + 1)
-
-                }
-
-            }
-
-        }
-
-        return line
-
-    }
-
-
-
-    private fun findDouyinFullSizeParent(view: View, root: View): View? {
-
-        if (root.width <= 0) return null
-
-        var current = view.parent as? View
-
-        while (current != null && current !== root) {
-
-            if (current.width >= root.width * 0.8f &&
-
-                current.height >= root.height * 0.5f
-
-            ) return current
-
-            current = current.parent as? View
-
-        }
-
-        return null
-
-    }
-
-
-
     /**
 
      * The ID-based control root sometimes also wraps the full-screen video
@@ -2010,86 +1590,6 @@ if (relatedHit && view.isAttachedToWindow) {
      * the video pinned to the screen edge while only the controls rise.
 
      */
-
-    private fun douyinVideoExcludedControlContainer(
-
-        overlay: View,
-
-        root: View,
-
-        rootLoc: IntArray,
-
-        maxCompact: Int,
-
-    ): View? {
-
-        if (root.width <= 0 || root.height <= 0) return null
-
-        var best: View? = null
-
-        var bestDepth = -1
-
-        var bestArea = 0L
-
-        val stack = ArrayDeque<Pair<View, Int>>()
-
-        stack += overlay to 0
-
-        var visited = 0
-
-        while (stack.isNotEmpty() && visited++ < DOUYIN_LAYOUT_MAX_VIEWS) {
-
-            val (view, depth) = stack.removeLast()
-
-            if (view !== overlay && view is ViewGroup &&
-
-                depth < DOUYIN_LAYOUT_MAX_DEPTH && view.visibility == View.VISIBLE &&
-
-                view.alpha > 0.001f && view.width > 0 && view.height > 0 &&
-
-                view.width >= root.width * 0.5f
-
-            ) {
-
-                val excluded = !douyinContainerHostsVideoSurface(view, root)
-
-                val ownsCompact = douyinBottomCompactChildCount(view, root, rootLoc, maxCompact) >= 1
-
-                if (excluded && ownsCompact) {
-
-                    // Prefer the deepest such container so only the controls are
-
-                    // lifted; tie-break on larger area for a stable full-width host.
-
-                    val area = view.width.toLong() * view.height.toLong()
-
-                    if (depth > bestDepth || (depth == bestDepth && area > bestArea)) {
-
-                        bestDepth = depth
-
-                        bestArea = area
-
-                        best = view
-
-                    }
-
-                }
-
-            }
-
-            if (view is ViewGroup && depth < DOUYIN_LAYOUT_MAX_DEPTH) {
-
-                for (i in 0 until view.childCount) stack += view.getChildAt(i) to (depth + 1)
-
-            }
-
-        }
-
-        return best
-
-    }
-
-
 
     /**
 
@@ -2119,153 +1619,79 @@ if (relatedHit && view.isAttachedToWindow) {
 
     private fun findPageControlsContainer(page: View, root: View): View? {
 
-
-
         if (page !is ViewGroup || root.width <= 0 || root.height <= 0) return null
-
-
 
         val rootLoc = IntArray(2).also { root.getLocationInWindow(it) }
 
-
-
         val maxCompact = (220f * density).toInt()
-
-
 
         val anchored = (40f * density).toInt()
 
-
-
         var best: View? = null
-
-
 
         var bestScore = Int.MIN_VALUE
 
-
-
         val stack = ArrayDeque<Pair<View, Int>>()
-
-
 
         stack += page to 0
 
-
-
         var visited = 0
-
-
 
         while (stack.isNotEmpty() && visited++ < DOUYIN_LAYOUT_MAX_VIEWS) {
 
-
-
             val (view, depth) = stack.removeLast()
-
-
 
             if (view !== page && view is ViewGroup &&
 
-
-
                 depth < DOUYIN_LAYOUT_MAX_DEPTH && view.visibility == View.VISIBLE &&
 
-
-
                 view.alpha > 0.001f && view.width >= root.width * 0.9f &&
-
-
 
                 !douyinIsProgressContainer(view) &&
 
                 !douyinIsFeedContentFrame(view) &&
 
-
-
                 view.javaClass.simpleName != "MainBottomTabContainer"
-
-
 
             ) {
 
-
-
                 val loc = IntArray(2).also { view.getLocationInWindow(it) }
-
-
 
                 val bottom = loc[1] - rootLoc[1] + view.height
 
-
-
                 if (bottom < root.height - anchored) continue
-
-
 
                 if (!douyinContainerHostsVideoSurface(view, root)) {
 
-
-
                     val count = douyinBottomCompactChildCount(view, root, rootLoc, maxCompact)
-
-
 
                     if (count >= 1) {
 
-
-
                         val score = count * 100 - depth
-
-
 
                         if (score > bestScore) {
 
-
-
                             bestScore = score
-
-
 
                             best = view
 
-
-
                         }
-
-
 
                     }
 
-
-
                 }
 
-
-
             }
-
-
 
             if (view is ViewGroup && depth < DOUYIN_LAYOUT_MAX_DEPTH) {
 
-
-
                 for (k in 0 until view.childCount) stack += view.getChildAt(k) to (depth + 1)
-
-
 
             }
 
-
-
         }
 
-
-
         return best
-
-
 
     }
 
@@ -2280,9 +1706,6 @@ if (relatedHit && view.isAttachedToWindow) {
         return idName == DOUYIN_PROGRESS_ID || idName == DOUYIN_PROGRESS_ID_ALT ||
             idName in DOUYIN_PROGRESS_NAME_SET
     }
-
-
-
 
     /**
 
@@ -2300,218 +1723,6 @@ if (relatedHit && view.isAttachedToWindow) {
 
      */
 
-    private fun findDouyinOverlayRootByGeometry(root: ViewGroup, pager: View?): View? {
-
-
-
-        if (root.width <= 0 || root.height <= 0) return null
-
-
-
-        val rootLoc = IntArray(2).also { root.getLocationInWindow(it) }
-
-
-
-        val maxCompact = (220f * density).toInt()
-
-
-
-        val anchored = (40f * density).toInt()
-
-
-
-        val pagerParent = pager?.parent as? ViewGroup
-
-
-
-        if (pagerParent != null) {
-
-
-
-            val pagerIndex = pagerParent.indexOfChild(pager)
-
-
-
-            for (i in pagerParent.childCount - 1 downTo 0) {
-
-
-
-                if (i == pagerIndex) continue
-
-
-
-                val child = pagerParent.getChildAt(i)
-
-
-
-                if (child.visibility != View.VISIBLE || child.alpha <= 0.001f) continue
-
-
-
-                if (child.width < root.width * 0.9f) continue
-
-
-
-                if (douyinContainerHostsVideoSurface(child, root)) continue
-
-
-
-                val loc = IntArray(2).also { child.getLocationInWindow(it) }
-
-
-
-                val bottom = loc[1] - rootLoc[1] + child.height
-
-
-
-                if (bottom < root.height - anchored) continue
-
-
-
-                if (douyinBottomCompactChildCount(child, root, rootLoc, maxCompact) >= 1) {
-
-
-
-                    return child
-
-
-
-                }
-
-
-
-            }
-
-
-
-        }
-
-
-
-        var best: View? = null
-
-
-
-        var bestScore = Int.MIN_VALUE
-
-
-
-        val stack = ArrayDeque<Pair<View, Int>>()
-
-
-
-        stack += root to 0
-
-
-
-        var visited = 0
-
-
-
-        while (stack.isNotEmpty() && visited++ < DOUYIN_LAYOUT_MAX_VIEWS) {
-
-
-
-            val (view, depth) = stack.removeLast()
-
-
-
-            if (view !== root && view !== pager && view is ViewGroup &&
-
-
-
-                depth < DOUYIN_LAYOUT_MAX_DEPTH && view.visibility == View.VISIBLE &&
-
-
-
-                view.alpha > 0.001f && view.width >= root.width * 0.9f
-
-
-
-            ) {
-
-
-
-                val loc = IntArray(2).also { view.getLocationInWindow(it) }
-
-
-
-                val bottom = loc[1] - rootLoc[1] + view.height
-
-
-
-                if (bottom < root.height - anchored) continue
-
-
-
-                if (!douyinContainerHostsVideoSurface(view, root)) {
-
-
-
-                    val count = douyinBottomCompactChildCount(view, root, rootLoc, maxCompact)
-
-
-
-                    if (count >= 1) {
-
-
-
-                        val score = count * 100 - depth
-
-
-
-                        if (score > bestScore) {
-
-
-
-                            bestScore = score
-
-
-
-                            best = view
-
-
-
-                        }
-
-
-
-                    }
-
-
-
-                }
-
-
-
-            }
-
-
-
-            if (view is ViewGroup && depth < DOUYIN_LAYOUT_MAX_DEPTH) {
-
-
-
-                for (k in 0 until view.childCount) stack += view.getChildAt(k) to (depth + 1)
-
-
-
-            }
-
-
-
-        }
-
-
-
-        return best
-
-
-
-    }
-
-
-
     /**
 
      * Geometry fallback for the overlay-control lift. Douyin obfuscates
@@ -2523,79 +1734,6 @@ if (relatedHit && view.isAttachedToWindow) {
      * overlay root layout signature. Kept as an additional safety net.
 
      */
-
-
-    private fun findDouyinOverlayContainersByGeometry(root: ViewGroup): List<View> {
-
-        if (root.width <= 0 || root.height <= 0) return emptyList()
-
-        val rootLoc = IntArray(2).also { root.getLocationInWindow(it) }
-
-        val maxCompact = (220f * density).toInt()
-
-        val matches = mutableListOf<View>()
-
-        val stack = ArrayDeque<Pair<View, Int>>()
-
-        stack += root to 0
-
-        var visited = 0
-
-        while (stack.isNotEmpty() && visited++ < DOUYIN_LAYOUT_MAX_VIEWS) {
-
-            val (view, depth) = stack.removeLast()
-
-            if (view !== root && view is ViewGroup && depth < DOUYIN_LAYOUT_MAX_DEPTH &&
-
-                view.visibility == View.VISIBLE && view.alpha > 0.001f &&
-
-                view.width >= root.width * 0.85f && view.height >= root.height * 0.40f
-
-            ) {
-
-                val loc = IntArray(2).also { view.getLocationInWindow(it) }
-
-                val top = loc[1] - rootLoc[1]
-
-                val bottom = top + view.height
-
-                val anchored = top <= root.height * 0.08f || bottom >= root.height * 0.92f
-
-                if (anchored &&
-
-                    !douyinContainerHostsVideoSurface(view, root) &&
-
-                    douyinBottomCompactChildCount(view, root, rootLoc, maxCompact) >= 2
-
-                ) {
-
-                    matches += view
-
-                }
-
-            }
-
-            if (view is ViewGroup && depth < DOUYIN_LAYOUT_MAX_DEPTH) {
-
-                for (i in 0 until view.childCount) stack += view.getChildAt(i) to (depth + 1)
-
-            }
-
-        }
-
-        // Keep only innermost matches: padding an ancestor that already wraps a
-
-        // matched container would double-lift the same controls.
-
-        return matches.filter { candidate ->
-
-            matches.none { other -> other !== candidate && douyinContainsView(candidate, other) }
-
-        }
-
-    }
-
-
 
     private fun douyinContainerHostsVideoSurface(container: View, root: View): Boolean {
         return videoContainerProbe.getOrPut(container) { findVideoContentInContainer(container, root) }
@@ -2632,8 +1770,6 @@ if (relatedHit && view.isAttachedToWindow) {
         return false
 
     }
-
-
 
     private fun douyinBottomCompactChildCount(
 
@@ -2689,8 +1825,6 @@ if (relatedHit && view.isAttachedToWindow) {
 
     }
 
-
-
     private fun douyinContainsView(container: View, descendant: View): Boolean {
 
         var current: View? = descendant
@@ -2706,9 +1840,6 @@ if (relatedHit && view.isAttachedToWindow) {
         return false
 
     }
-
-
-
 
     fun dispose() {
         douyinMarginTargets.keys.forEach(DouyinControlMarginGuard::release)

@@ -144,6 +144,43 @@ final class NativeIcons {
             java.util.List<Drawable> bgDrawables = new java.util.ArrayList<>();
             java.util.List<View> views = new java.util.ArrayList<>();
             collectAvatarCandidates(cell, drawables, bgDrawables, views, 0);
+            // ⓪ 圆形头像 View 优先（真机日志实证 YouTube 末格结构：
+            // ConstraintLayout[Space… FrameLayout ClippedCircularImageView
+            // AppCompatImageView]，drawables=[BitmapDrawable GradientDrawable]）。
+            // 头像就在 ClippedCircularImageView 上，旁边 AppCompatImageView 的
+            // GradientDrawable 是角标/占位实心圆 —— 通用扫描按实心判据会把
+            // 它当头像抓走（真机末格显示一颗红圆），抓到后还锁死重试。
+            // 所以圆形 ImageView 先抓（drawable 原实例 + 恢复 alpha 直绘），
+            // 通用路再拒 GradientDrawable 与纯色实心图冒充。
+            for (View v : views) {
+                if (!(v instanceof ImageView)) continue;
+                String cn = v.getClass().getSimpleName();
+                if (!cn.contains("Circular") && !cn.contains("Avatar")) continue;
+                Drawable d = ((ImageView) v).getDrawable();
+                if (d != null) {
+                    Bitmap raw = rasterOriginal(d);
+                    Bitmap p = raw != null ? polishAvatar(raw) : null;
+                    if (p != null && !isUniformSolid(p)) {
+                        logAvatarPath("圆形头像View drawable");
+                        return p;
+                    }
+                }
+                float oldAlpha = v.getAlpha();
+                int oldVis = v.getVisibility();
+                try {
+                    v.setAlpha(1f);
+                    if (oldVis != View.VISIBLE) v.setVisibility(View.VISIBLE);
+                    Bitmap drawn = drawViewRaw(v);
+                    Bitmap p = drawn != null ? polishAvatar(drawn) : null;
+                    if (p != null && !isUniformSolid(p)) {
+                        logAvatarPath("圆形头像View直绘");
+                        return p;
+                    }
+                } finally {
+                    v.setAlpha(oldAlpha);
+                    v.setVisibility(oldVis);
+                }
+            }
             // 解包嵌套 drawable：Glide/宿主常把头像包在 Layer/Inset/StateList 里，
             // 外层不是 BitmapDrawable，旧判据只认外层是位图或照片型，字母头像
             // （单色圆+字母）照片判定也过不了 —— YouTube 头像一直抓不到就是这条。
@@ -159,7 +196,9 @@ final class NativeIcons {
                     Bitmap b = raster(d, state);
                     if (b == null) continue;
                     Bitmap p = polishAvatar(b);
-                    if (p != null && (d instanceof BitmapDrawable
+                    if (p != null && !isUniformSolid(p)
+                            && !(d instanceof android.graphics.drawable.GradientDrawable)
+                            && (d instanceof BitmapDrawable
                             || looksPhotographic(p) || looksFilledAvatar(p))) {
                         logAvatarPath("drawable");
                         return p;
@@ -172,7 +211,9 @@ final class NativeIcons {
                 Bitmap b = rasterOriginal(d);
                 if (b != null) {
                     Bitmap p = polishAvatar(b);
-                    if (p != null && (d instanceof BitmapDrawable
+                    if (p != null && !isUniformSolid(p)
+                            && !(d instanceof android.graphics.drawable.GradientDrawable)
+                            && (d instanceof BitmapDrawable
                             || looksPhotographic(p) || looksFilledAvatar(p))) {
                         logAvatarPath("drawable原实例");
                         return p;
@@ -202,7 +243,8 @@ final class NativeIcons {
                 Bitmap b = drawViewRaw(v);
                 if (b == null) continue;
                 Bitmap p = polishAvatar(b);
-                if (p != null && (looksPhotographic(p) || looksFilledAvatar(p))) {
+                if (p != null && !isUniformSolid(p)
+                        && (looksPhotographic(p) || looksFilledAvatar(p))) {
                     logAvatarPath("子View直绘");
                     return p;
                 }
@@ -215,7 +257,7 @@ final class NativeIcons {
             // 可见性、文字变透明），在图标区按几何找那颗实心圆裁方。
             avatarDiag.setLength(0);
             Bitmap whole = captureAvatarByCellRender(cell);
-            if (whole != null) {
+            if (whole != null && !isUniformSolid(whole)) {
                 logAvatarPath("整格渲染");
                 return whole;
             }
@@ -223,7 +265,7 @@ final class NativeIcons {
             // 头像实际画在底栏那一层上，单画格子永远是空白或占位图。
             // 把整条底栏画下来、按格子矩形裁回这一格，再按圆盘判据取头像。
             Bitmap barWhole = captureAvatarByBarRender(cell);
-            if (barWhole != null) {
+            if (barWhole != null && !isUniformSolid(barWhole)) {
                 logAvatarPath("整栏渲染裁格");
                 return barWhole;
             }
@@ -1017,6 +1059,33 @@ final class NativeIcons {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * 纯色实心图冒充判定：不透明像素九成以上同一量化色 = 角标/占位圆/
+     * 药丸，不是头像（字母头像有字母异色、照片多色，都不会九成同色）。
+     * 抓到这种图会锁死重试（fresh 标记），必须拒掉继续找真头像。
+     */
+    private static boolean isUniformSolid(Bitmap b) {
+        if (b == null || b.isRecycled()) return true;
+        int w = b.getWidth(), h = b.getHeight();
+        if (w < 8 || h < 8) return true;
+        java.util.HashMap<Integer, Integer> mode = new java.util.HashMap<>();
+        int total = 0, best = 0;
+        int stepX = Math.max(1, w / 48), stepY = Math.max(1, h / 48);
+        for (int y = 0; y < h; y += stepY) {
+            for (int x = 0; x < w; x += stepX) {
+                int px = b.getPixel(x, y);
+                if (Color.alpha(px) < 128) continue;
+                total++;
+                int key = ((px >> 20) & 0xF) << 8 | ((px >> 12) & 0xF) << 4
+                        | ((px >> 4) & 0xF);
+                int n = mode.getOrDefault(key, 0) + 1;
+                mode.put(key, n);
+                if (n > best) best = n;
+            }
+        }
+        return total > 0 && best >= total * 0.92f;
     }
 
     /**

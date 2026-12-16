@@ -2,7 +2,6 @@ package com.aurora.dock.apps.pdd;
 
 import com.aurora.dock.apps.HostAdapter;
 
-import com.aurora.dock.R;
 import static com.aurora.dock.IconKind.*;
 
 /**

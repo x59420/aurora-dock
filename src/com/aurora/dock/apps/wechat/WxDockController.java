@@ -455,16 +455,6 @@ public final class WxDockController {
         }
     }
 
-    public static void onHostPause(Activity act) {
-        // 微信切到别的 Activity（聊天页等）时，Dock 挂在 LauncherUI 的 decor 上，
-        // 本来就跟着一起不可见，这里不需要额外动作。
-        //
-        // 常驻模式：不再 hideNow。上一版一 pause 就把玻璃藏起来，切回来还要再放一次
-        // 动画/重建，观感就是"临时贴上去的"；现在玻璃跟窗口同生共死，藏不藏都看不见，
-        // 那就不如不藏 —— 回来时它一直在，原生底栏也一直压着。
-        if (act != null && TOP == act) TOP = null;
-    }
-
     /**
      * 任何页面回到前台都走这里。
      *
@@ -1140,15 +1130,6 @@ public final class WxDockController {
                     boolean blocked = strongBlocked || (SUB_PAGE && SUB_HITS >= 2);
                     boolean active = !otherOnTop && !blocked && !NON_HOST;
 
-                    // 右上角那颗玻璃胶囊（搜索 + ＋）：只挂在 首页 / 通讯录 / 发现 三个主 tab 上，
-                    // 「我」和聊天页 / 二级页一律不挂 —— 用户明确说过只改这三个界面。
-                    try {
-                        java.util.List<View> its = targets[0];
-                        int sel = its == null ? -1 : com.aurora.dock.apps.wechat.WxTabBar.selectedIndex(its);
-                        com.aurora.dock.apps.wechat.WxTopGlass.sync(act, decor, mainTab && !blocked && !chatOpen
-                                && sel >= 0 && sel != 3);
-                    } catch (Throwable ignored) {
-                    }
                     boolean covered;
                     synchronized (COVERED) {
                         Boolean flag = COVERED.get(act);
@@ -1343,32 +1324,6 @@ public final class WxDockController {
     }
 
     /** 聊天页底部一定有输入框；首页没有。用它判断当前是不是聊天 Fragment。 */
-    /** 聊天页的根：消息列表 / 头像 / 输入栏任一出现就说明已经进了聊天，
-     *  不用等输入框真正弹起来。 */
-    private static boolean hasChatRoot(ViewGroup root) {
-        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-        java.util.IdentityHashMap<View, Boolean> seen = new java.util.IdentityHashMap<View, Boolean>();
-        q.add(root);
-        int budget = 12000;
-        while (!q.isEmpty() && budget-- > 0) {
-            View v = q.poll();
-            if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
-            if (!v.isShown() || v.getWidth() <= 0 || v.getHeight() <= 0) continue;
-            String n = v.getClass().getName();
-            if (n.contains("ChattingAvatar") || n.contains("MMChattingListView")
-                    || n.contains("ChattingFooter") || n.contains("chatting.viewitems")) {
-                return true;
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    View c = g.getChildAt(i);
-                    if (c != null && !c.getClass().getName().startsWith(Glass.PKG)) q.add(c);
-                }
-            }
-        }
-        return false;
-    }
 
         private static boolean hasChatInput(View root) {
         if (!(root instanceof ViewGroup)) return false;
@@ -2092,7 +2047,6 @@ public final class WxDockController {
         }
     }
 
-
     /** delay 毫秒后再确认一次首页在前台就显示；用来兜转场里那一两帧。 */
     private static void kickShow(final Activity act, long delay) {
         MAIN.postDelayed(new Runnable() {
@@ -2251,10 +2205,6 @@ public final class WxDockController {
 
     public static void teardown(Activity act, String reason) {
         if (act == null) return;
-        try {
-            com.aurora.dock.apps.wechat.WxTopGlass.release(act);
-        } catch (Throwable ignored) {
-        }
         removeGuard(act);
         removePanelWatcher(act);
         DockLayer iso;

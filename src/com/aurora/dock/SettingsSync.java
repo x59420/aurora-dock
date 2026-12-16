@@ -46,7 +46,7 @@ public final class SettingsSync {
     // ------------------------------------------------------------ 抖音进程侧
 
     /** 在宿主进程里挂上接收器（Application.onCreate 之后调用一次）。 */
-    static void register(Context context) {
+    public static void register(Context context) {
         if (context == null || receiver != null) return;
         try {
             final Context app = context.getApplicationContext();

@@ -302,11 +302,6 @@ public final class Backdrop {
         }
     }
 
-    /** 0.1.94：有没有接上窗口直采。 */
-    public boolean hasWindow() {
-        return window != null;
-    }
-
     public void setContent(View v) {
         if (v == content) return;
         detachPreDraw();
@@ -332,7 +327,6 @@ public final class Backdrop {
     public View content() {
         return content;
     }
-
 
     /** 采集区域（窗口坐标，px） */
     public void setRegion(Rect r) {

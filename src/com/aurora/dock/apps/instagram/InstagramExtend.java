@@ -89,6 +89,19 @@ import java.util.WeakHashMap;
  * 宿主动画模式在首帧分类后锁定到动画结束，相对动画按进度斜坡叠加
  * 补偿、结束时已对齐不跳；延伸决策粘性化，延过一层就一直重新断言，
  * 守卫只管第一次。补偿量优先取稳定的 origBarH 而非瞬时栏高。
+ *
+ * 现象五（0.2.25 真机）：左侧头像/名称/简介刚打开被 Dock 压住，
+ * 翻到下一个视频时从底部抬高有过程，右侧操作栏没问题。左侧
+ * media_info 异步挂载（作者/文案绑定晚于右侧静态图标），挂载
+ * 不在布局阶段时扫描等下一轮 tick 才发现，首帧压在 Dock 下；
+ * 宿主入场滑动被补偿跟随，表现为升起过程。补偿量只回原生锚点
+ * 也不够：Dock 64dp 与原生栏同中心、上沿更高，底边仍贴 Dock。
+ * 修法：media_info 额外上抬到 Dock 上沿上方 4dp（当前 item
+ * 几何量出、锁存共用，相邻 item 预补偿同量）；发现扫描加 draw
+ * 阶段爆发窗，ufi 在而 media_info 缺席时每帧 draw 前扫，异步
+ * 挂载同帧发现同帧补偿；入场滑动（hostBase 正值且不再增大）
+ * 钉住固定抬高位不跟随升起，新 item 出现即在抬高位，宿主
+ * 下移隐藏（hostBase 持续增大）仍跟随。
  */
 public final class InstagramExtend {
 
@@ -111,6 +124,16 @@ public final class InstagramExtend {
     private static WeakReference<View> pagerRef;
     private static long lastScanAt;
     private static boolean layoutDirty;
+    /** Dock 上沿（窗口坐标）与密度：media_info 额外上抬的几何基准。 */
+    private static int dockTopLatch;
+    private static float densityCache = 1f;
+    /** media_info 额外上抬量锁存：当前 item 量出后所有 item 共用，翻页不跳。 */
+    private static int mediaExtraLatch;
+    private static int mediaExtraRootH;
+    private static boolean loggedMediaExtra;
+    /** draw 阶段发现爆发窗：布局后一段时间内 media_info 缺席就每帧扫。 */
+    private static long scanBurstUntil;
+    private static boolean mediaMissing;
 
     /** 宿主动画模式：无 / 绝对值写入（补偿叠加跟随）/ 相对渐变（斜坡叠加）。 */
     private static final int MODE_NONE = 0;
@@ -126,6 +149,8 @@ public final class InstagramExtend {
         float lastSet;
         boolean hasSet;
         boolean primary;
+        boolean media; // 左侧 media_info：额外上抬 + 入场钉住
+        boolean hostIncreasing; // 宿主 translation 正在增大（下移隐藏），不钉住
         boolean classified; // 兜底组件已确认是 Reels overlay（粘性，不再翻转）
         boolean hooked;
         ViewTreeObserver observer;
@@ -190,6 +215,20 @@ public final class InstagramExtend {
             // 遮罩/折叠动画改动，拿它当补偿量会让目标跟着测量抖。
             int ext = origBarH > 0 ? origBarH : bar.getHeight();
             updateExt(ext);
+            densityCache = res.getDisplayMetrics().density;
+            if (ext > 0) {
+                int[] barLoc = new int[2];
+                bar.getLocationInWindow(barLoc);
+                // 底栏压成 0 高时 barLoc 是底边：按「底边 − 原栏高」还原上沿。
+                int dockTop = barLoc[1] + bar.getHeight() - ext
+                        + (ext - Math.round(64f * densityCache)) / 2;
+                if (dockTop > 0) dockTopLatch = dockTop;
+            }
+            if (mediaExtraRootH != rootHCache) {
+                // 旋转/窗口尺寸变：旧几何量出的额外上抬作废，重新量。
+                mediaExtraRootH = rootHCache;
+                mediaExtraLatch = 0;
+            }
             if (extLatch > 0 && pager != null) {
                 pagerRef = new WeakReference<View>(pager);
                 hookPager(pager);
@@ -244,6 +283,9 @@ public final class InstagramExtend {
                     try {
                         layoutDirty = true;
                         long now = android.os.SystemClock.uptimeMillis();
+                        // 布局后开爆发窗：media_info 异步挂载不在布局阶段时，
+                        // draw 阶段每帧扫到它出现为止（见下方 draw 监听）。
+                        scanBurstUntil = now + 700L;
                         if (now - lastScanAt < 4L) return; // 同帧 pre-draw 兜底
                         layoutDirty = false;
                         View p = pagerRef == null ? null : pagerRef.get();
@@ -262,6 +304,24 @@ public final class InstagramExtend {
                     } catch (Throwable ignored) {
                     }
                     return true;
+                }
+            });
+            // draw 阶段发现：media_info 异步挂载可能发生在 layout/pre-draw
+            // 之后（绑定回调/动画帧里），等下一轮布局或 tick 就先画一帧
+            // 压在 Dock 下。爆发窗内且 media_info 缺席（ufi 已在）时，
+            // 每帧 dispatchOnDraw 先扫一遍：挂载当帧发现、当帧补偿，
+            // 绘制时已在抬高位。缺席判定由 scanAndCompensate 更新；
+            // feed 无 ufi 不触发，爆发窗过期自动停，不常驻遍历。
+            ob.addOnDrawListener(new ViewTreeObserver.OnDrawListener() {
+                @Override public void onDraw() {
+                    try {
+                        if (!mediaMissing || extLatch <= 0) return;
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if (now > scanBurstUntil || now - lastScanAt < 8L) return;
+                        View p = pagerRef == null ? null : pagerRef.get();
+                        if (p != null) scanAndCompensate(p);
+                    } catch (Throwable ignored) {
+                    }
                 }
             });
         } catch (Throwable ignored) {
@@ -286,10 +346,17 @@ public final class InstagramExtend {
         boolean primaryIdsResolved = overlayIds[0] != 0 || overlayIds[1] != 0;
         int n = 0;
         int feedSkipped = 0;
+        int ufiCount = 0;
+        int mediaCount = 0;
         int[] loc = new int[2];
         for (View v : hits) {
             if (hasHitAncestor(v, hits)) continue;
             boolean primary = v.getId() == overlayIds[0] || v.getId() == overlayIds[1];
+            if (overlayIds[0] != 0 && v.getId() == overlayIds[0]) ufiCount++;
+            if (overlayIds[1] != 0 && v.getId() == overlayIds[1]) {
+                mediaCount++;
+                measureMediaExtra(v, loc);
+            }
             // 进度条（scrubber）单独认：它必须在 Dock 上方能拖。feed 视频
             // 里也可能有同 id，只补偿底边贴屏底的那种（Reels），feed 中段
             // 的不碰。已注册的粘性保持，不随滚动翻转。
@@ -297,7 +364,7 @@ public final class InstagramExtend {
                 Comp existing = COMPS.get(v);
                 if ((existing == null || !existing.classified)
                         && !isAnchoredFallback(v, loc)) continue;
-                Comp c = register(v, true);
+                Comp c = register(v, true, false);
                 c.classified = true;
                 sync(v, c);
                 n++;
@@ -313,11 +380,14 @@ public final class InstagramExtend {
                     if (!isAnchoredFallback(v, loc)) continue;
                 }
             }
-            Comp c = register(v, primary);
+            Comp c = register(v, primary,
+                    overlayIds[1] != 0 && v.getId() == overlayIds[1]);
             if (!primary) c.classified = true;
             sync(v, c);
             n++;
         }
+        // ufi 在而 media_info 缺席 = 左侧还没异步挂载完，draw 爆发窗继续扫。
+        mediaMissing = ufiCount > 0 && mediaCount < ufiCount;
         if (feedSkipped > 0 && !loggedFeedSkip) {
             loggedFeedSkip = true;
             Glass.log("Dock:Instagram 兜底组件 " + feedSkipped
@@ -341,14 +411,52 @@ public final class InstagramExtend {
                 && uncompTop > rootHCache / 3;
     }
 
+    /**
+     * 量 media_info 额外上抬：补偿回原生锚点后底边仍低于
+     * Dock 上沿上方 4dp 的那截。只拿当前 item 量（布局底边贴近
+     * 窗口底，相邻 item 底边在屏外不量），量出锁存共用：
+     * 相邻 item 预补偿同量，翻页出现即在固定抬高位，不随滚动
+     * 几何变化。锁存取最大值，进度条出现把 media_info 顶高时
+     * 不回落（回落会与进度条重叠且产生下移过程）。
+     */
+    private static void measureMediaExtra(View v, int[] loc) {
+        try {
+            if (dockTopLatch <= 0 || rootHCache <= 0 || extLatch <= 0) return;
+            if (!v.isShown() || v.getHeight() <= 0) return;
+            v.getLocationInWindow(loc);
+            int layoutBottom = loc[1] - Math.round(v.getTranslationY()) + v.getHeight();
+            int slack = Math.round(32f * densityCache);
+            if (layoutBottom < rootHCache - extLatch - slack
+                    || layoutBottom > rootHCache + slack) return;
+            int nativeBottom = layoutBottom - extLatch;
+            int extra = nativeBottom - (dockTopLatch - Math.round(4f * densityCache));
+            extra = Math.max(0, Math.min(slack, extra));
+            if (extra > mediaExtraLatch) {
+                mediaExtraLatch = extra;
+                if (!loggedMediaExtra) {
+                    loggedMediaExtra = true;
+                    Glass.log("Dock:Instagram media_info 额外上抬 " + extra
+                            + "px 到 Dock 上方 4dp");
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 单个组件补偿总量：延伸量 + media_info 额外上抬。 */
+    private static float lift(Comp c) {
+        return extLatch + (c.media ? mediaExtraLatch : 0);
+    }
+
     /** 注册 overlay：立刻补偿 + 挂 attach/layout/draw 同步守卫（只挂一次）。 */
-    private static Comp register(final View v, boolean primary) {
+    private static Comp register(final View v, boolean primary, boolean media) {
         Comp c = COMPS.get(v);
         if (c == null) {
             c = new Comp();
             COMPS.put(v, c);
         }
         c.primary = primary;
+        c.media = media;
         if (!c.hooked) {
             c.hooked = true;
             final Comp comp = c;
@@ -372,6 +480,7 @@ public final class InstagramExtend {
                     // 模式解锁，复用时不带旧动画状态。
                     if (comp.mode == MODE_REL) comp.hostBase = comp.lastHostValue;
                     comp.mode = MODE_NONE;
+                    comp.hostIncreasing = false;
                 }
             });
             v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
@@ -444,12 +553,18 @@ public final class InstagramExtend {
                     // 上一段相对动画已结束：以宿主最后写入值为意图对齐，
                     // 再处理这次的新写入，分类基准回到对齐后的渲染值。
                     c.hostBase = c.lastHostValue;
-                    c.lastSet = c.hostBase - extLatch;
+                    c.lastSet = c.hostBase - lift(c);
                     c.mode = MODE_NONE;
                 } else if (animOver) {
                     c.mode = MODE_NONE;
                 }
                 if (hostWrote) {
+                    // 宿主值持续增大 = 下移隐藏（跟随）；减小/静止 = 入场
+                    // 滑动或绑定偏移（media_info 钉住）。从 0 一步跳到
+                    // 入场偏移不算增大动画，那是绑定写入，直接钉住。
+                    c.hostIncreasing = cur > c.lastHostValue + 0.5f
+                            && !(Math.abs(c.lastHostValue) <= 0.5f
+                                    && cur > 8f * densityCache);
                     float delta = c.hasSet ? cur - c.lastSet : 0f;
                     boolean continuing = c.mode != MODE_NONE;
                     if (absoluteHint || Math.abs(cur) <= 0.5f
@@ -459,7 +574,7 @@ public final class InstagramExtend {
                     } else if (continuing) {
                         if (c.mode == MODE_ABS) c.hostBase = cur;
                         // MODE_REL：hostBase 保持 animHostBase，目标走斜坡。
-                    } else if (Math.abs(delta) > extLatch * 0.75f) {
+                    } else if (Math.abs(delta) > lift(c) * 0.75f) {
                         c.mode = MODE_ABS;
                         c.hostBase = cur;
                     } else {
@@ -473,9 +588,17 @@ public final class InstagramExtend {
             }
             float target;
             if (c.mode == MODE_REL) {
-                target = c.lastHostValue - extLatch * relProgress(c);
+                target = c.lastHostValue - lift(c) * relProgress(c);
             } else {
-                target = c.hostBase - extLatch;
+                float effectiveBase = c.hostBase;
+                // media_info 固定抬高：入场滑动期间 hostBase 为正且不再
+                // 增大时按 0 算，目标恒为 -lift，新 item 出现即在抬高
+                // 位、无升起过程。宿主下移隐藏（持续增大）不钉，跟随。
+                if (c.media && effectiveBase > 0f && effectiveBase <= lift(c)
+                        && !c.hostIncreasing) {
+                    effectiveBase = 0f;
+                }
+                target = effectiveBase - lift(c);
             }
             if (Math.abs(cur - target) > 0.5f) {
                 v.setTranslationY(target);

@@ -39,7 +39,7 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lp) {
         if (lp == null) return;
-        if (QqEntry.HOST.equals(lp.packageName)) { QqEntry.install(lp); return; }
+        if (com.aurora.dock.apps.qq.QqEntry.HOST.equals(lp.packageName)) { com.aurora.dock.apps.qq.QqEntry.install(lp); return; }
         if (!Hosts.WX.equals(lp.packageName)) {
             // 微信 / QQ 以外的宿主：走通用识别（几何 + 结构），不再按包名写死逻辑。
             if (Hosts.isHost(lp.packageName)) GenericEntry.install(lp);
@@ -273,11 +273,8 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                             try {
                                 View c = popupContent(self);
                                 if (c == null) return;
-                                // 0.1.47：用户点名取消这一处。
-                                // 「＋」菜单弹窗、聊天消息长按菜单一律恢复微信原生面板：
-                                // 不换玻璃底、不套圆角、不加长按拖动。这里整段停用，
-                                // 弹层只保留下面那条「够大就收起 Dock」的原有判据。
-                                // （WxGlassPanel 类留着，避免别处引用编译不过，逻辑不再调用。）
+                                // 「＋」菜单弹窗、聊天消息长按菜单一律恢复微信原生面板，
+                                // 弹层只保留下面那条「够大就收起 Dock」的判据。
                                 android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
                                 if (c.getWidth() >= dm.widthPixels * 0.55f
                                         || c.getHeight() >= dm.heightPixels * 0.28f) {

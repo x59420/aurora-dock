@@ -138,6 +138,11 @@ public abstract class HostAdapter {
     /** 纯文字 dock，不画图标（用户定：番茄/抖音/快手暂时纯文字）。 */
     public boolean textOnly() { return false; }
 
+    /** 纯文字 dock 的标签字号 sp（兜底规格）：运行时先探测原生底栏标签
+     *  TextView 的实际字号，探测不到才用这个值。非纯文字宿主不走这条，
+     *  标签恒 12sp。 */
+    public float textOnlyLabelSizeSp() { return 12f; }
+
     /** 这一格是不是「弹出型」的中间键（点了弹面板，不切 tab、选中态也不变）。 */
     public boolean popupSlot(int index) { return policy().popupSlot(index); }
 
@@ -164,6 +169,12 @@ public abstract class HostAdapter {
 
     /** 中间那一格有自己的名字（「卖闲置」），画实色块时不要把文字改成「＋」。 */
     public boolean keepsPlusName() { return false; }
+
+    /** 中间格不显示文字标签（闲鱼「卖闲置」用户定：只要图标，名字仅内部识别用）。 */
+    public boolean plusNoLabel() { return false; }
+
+    /** 中间格图标尺寸 dp（0 = 跟其他格自适应尺寸）；闲鱼卖闲置去文字后放大填格。 */
+    public float plusIconSizeDp() { return 0f; }
 
     /** 这一家的「底栏带」走它自己的那条流程（不走通用 takeOverBand）。 */
     public boolean separateBandPath() { return false; }
@@ -266,6 +277,15 @@ public abstract class HostAdapter {
 
     /** 视频流那一格的名字（下标读不到时按名字兜）。 */
     public String[] feedCollapseNames() { return new String[0]; }
+
+    /**
+     * 选中态自绘、平台读不到格号的宿主（番茄短剧）自己判「现在是不是
+     * 视频流界面」。返回 true 时平台直接认，且触摸旁观不再要求按下点
+     * 下方有可滚动容器（Compose 竖版 pager 两条都读不到）。
+     * 默认 false = 走平台下标/名字判定。
+     */
+    public boolean onFeedCollapsePage(android.app.Activity act,
+                                      android.view.ViewGroup bar) { return false; }
 
     /** 走 LiquidTab 移植层的专用页面规则。 */
     public boolean hasLiquidTabRules() { return false; }

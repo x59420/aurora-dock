@@ -46,7 +46,8 @@ public final class TiebaAdapter extends HostAdapter {
     /** 用户要求保留选中动画（回弹）。 */
     @Override public boolean iconBounce() { return true; }
 
-    /** 0.2.3：原生选中态是蓝的，用户要的是紫 —— 强调色直接用品牌色，不读原生那一格。 */
+    /** 0.2.3：原生选中态是蓝的，用户要的是紫 —— 强调色直接用品牌色，不读原生那一格。
+     *  文字颜色对标图标颜色：选中文字 = 图标实心贴吧紫 #7859FF，未选中同为内容色。 */
     @Override public boolean brandAccentFirst() { return true; }
     /** 0.2.3：装它自己的 hook（发布键搬到右上角 / 中间那颗＋）。 */
     @Override public void installOwnHooks(ClassLoader cl) { TiebaPublish.install(cl); }
@@ -78,12 +79,13 @@ public final class TiebaAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return TiebaSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return TiebaSweep.legacyLayout(); }
 
-    // ---- 页面规则（0.2.1）----
-    // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，
-    // 但它自己的 hasLiquidTabRules 是 false —— 靠默认实现会漏掉，所以这里显式接上。
+    // ---- 页面规则 ----
+    // 只跑自家的 TiebaChrome（左下「管理」＋上抬）。GenericChrome 的窗口链
+    // 拉伸贴吧 0.1.76 已退出（会把 Dock 拽到手势条），不能跟着开；
+    // hasLiquidTabRules 必须为 true 平台层才会调到这里（之前 false，
+    // TiebaChrome 从未运行，按钮一直没抬高）。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
         TiebaChrome.apply(act, bar, origBarH);
     }
 

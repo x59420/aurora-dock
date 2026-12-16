@@ -9,7 +9,14 @@ public final class XhsPages {
 
     private XhsPages() {}
 
-    public static boolean hasLiquidTabRules() { return false; }
+    /**
+     * 开门票与贴吧同病全扫：平台层只在这一位为真时才调 applyChrome，
+     * 之前 false，applyChrome 覆写从未运行。开这一位是让以后自家页面规则
+     * 能真正跑起来；当前 applyChrome 故意为空——窗口链拉伸 0.1.76 已退出（会把 Dock 拽到手势条），不能带回。
+     * 注意不能删掉那个空覆写：删了会落到 HostAdapter 默认实现，
+     * 门票为 true 时默认实现会跑 GenericChrome，正是要避免的。
+     */
+    public static boolean hasLiquidTabRules() { return true; }
     public static boolean collapsesOnFullPage() { return false; }
     public static boolean coversBarHides() { return true; }
     public static boolean ignoresBarVisibility() { return false; }

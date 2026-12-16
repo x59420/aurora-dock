@@ -4,25 +4,10 @@ import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.SelfMask;
-import com.aurora.dock.apps.ChromeKit;
 
-import com.aurora.dock.apps.aliyun.AliyunAdapter;
-import com.aurora.dock.apps.douyin.DouyinAdapter;
-import com.aurora.dock.apps.fanqie.FanqieAdapter;
-import com.aurora.dock.apps.momo.MomoAdapter;
-import com.aurora.dock.apps.pdd.PddAdapter;
-import com.aurora.dock.apps.taobao.TaobaoAdapter;
-import com.aurora.dock.apps.telecom.TelecomAdapter;
-import com.aurora.dock.apps.tieba.TiebaAdapter;
-import com.aurora.dock.apps.unicom.UnicomAdapter;
-import com.aurora.dock.apps.xhs.XhsAdapter;
-import com.aurora.dock.apps.xianyu.XianyuAdapter;
-import com.aurora.dock.apps.youtube.YoutubeAdapter;
 
 import java.util.ArrayList;
 import java.util.WeakHashMap;
@@ -42,30 +27,11 @@ public final class PddChrome {
 
     // ------------------------------------------------------------------ ① 拼多多
 
-    /** 拼多多的工作台：主内容容器 + 它原来的高度 / 下边距（用来还原）。 */
-    private static final class PddState {
-        View mainContent;
-        int originalHeight;
-        int originalBottomMargin;
-        boolean insetRemoved;
-        long lastLog;
-        /** 这一页要不要回收底栏占位（连续两轮确认，防换页那两帧来回改布局 = 闪）。 */
-        boolean wantInset;
-        int wantHits;
-    }
-
-    private static final WeakHashMap<Activity, PddState> PDD = new WeakHashMap<Activity, PddState>();
-    private static final int PDD_HOME = 0;
-    private static final int PDD_PROMOTION = 2;
-    private static final int PDD_CHAT = 3;
-
     /**
      * 拼多多的底栏（PddTabView）外面是 MainFrameContainerView：
-     *  - 底栏正上方有一条 1~2dp 的整宽 View，那是分隔线，也是「那条色带」的一部分 → 压掉；
-     *  - 兄弟里整宽、占七成高以上的是主内容 → 聊天页 / 点我领券页把它的高度和下边距还给屏底。
-     *
-     * LiquidTab 的原注释写得很清楚：只在「聊天 / 领券」这两个页签去占位，别的页签原样还回去，
-     * 不然每页都改一次布局，宿主就一直重排 —— 用户看到的「点我领券一直闪」就是这么来的。
+     * 底栏正上方有一条 1~2dp 的整宽 View，那是分隔线，也是「那条色带」的一部分 → 压掉。
+     * 内容布局一个像素都不动（改高度/边距会让拼多多每页重排闪烁），
+     * 只做压原生 chrome + 压分隔线 + 抬悬浮按钮。
      */
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         if (!bar.getClass().getName().endsWith(".PddTabView")) return;
@@ -74,171 +40,25 @@ public final class PddChrome {
         ViewGroup frame = (ViewGroup) pp;
         if (!frame.getClass().getName().endsWith(".MainFrameContainerView")) return;
 
-        PddState st = PDD.get(act);
-        if (st == null) {
-            st = new PddState();
-            PDD.put(act, st);
-        }
-        // 主内容被宿主换掉了（换页重建）→ 记账全部作废，重新认。
-        if (st.mainContent != null
-                && (!st.mainContent.isAttachedToWindow() || st.mainContent.getParent() != frame)) {
-            st.mainContent = null;
-            st.originalHeight = 0;
-            st.originalBottomMargin = 0;
-            st.insetRemoved = false;
-        }
-
-        // 0.1.79：照 LiquidTab `PddNavigationState.suppressNativeChrome` 的第一步 ——
-        // 底栏这棵子树（PddTabView）自己 alpha 归零、背景 / tint / 前景全摘。
-        // 我们以前只摘了它的 background，alpha 还留着，壳上那层底色照样画出来。
         suppressPddChrome(frame, bar);
 
         float d = act.getResources().getDisplayMetrics().density;
         int dividerMax = Math.max(1, (int) (2f * d));
         int fullW = (int) (frame.getWidth() * 0.95f);
-
         for (int i = 0; i < frame.getChildCount(); i++) {
             View sib = frame.getChildAt(i);
             if (sib == null || sib == bar) continue;
-            boolean sibFull = sib.getWidth() > 0 && sib.getWidth() >= fullW;
-            if (!sibFull) continue;
-
+            if (sib.getWidth() <= 0 || sib.getWidth() < fullW) continue;
             // 分隔线：裸 View、1~2dp、正好在底栏上沿那一段 → 直接压掉（只压这一层，不碰内容）。
             if (sib.getClass() == View.class
                     && sib.getHeight() >= 1 && sib.getHeight() <= dividerMax
                     && sib.getTop() >= bar.getTop() - sib.getHeight()
                     && sib.getTop() <= bar.getBottom()) {
                 if (sib.getAlpha() != 0f) sib.setAlpha(0f);
-                continue;
-            }
-            // 主内容：整宽、占七成高以上的 FrameLayout。
-            if (st.mainContent == null && sib instanceof FrameLayout
-                    && sib.getHeight() >= frame.getHeight() * 0.70f) {
-                st.mainContent = sib;
-                try {
-                    ViewGroup.LayoutParams lp = sib.getLayoutParams();
-                    if (lp != null && lp.height > 0) st.originalHeight = lp.height;
-                    if (lp instanceof ViewGroup.MarginLayoutParams) {
-                        st.originalBottomMargin = ((ViewGroup.MarginLayoutParams) lp).bottomMargin;
-                    }
-                } catch (Throwable ignored) {
-                }
             }
         }
 
-        View content = st.mainContent;
-        if (content == null) return;
-
-        // 0.1.72（用户第 6 条）：这一段「内容让位」整体停用。
-        //
-        // LiquidTab 的 pdd 适配（PddNavigationState）里没有改内容高度 / 边距这一步 ——
-        // 它只压原生 chrome、抬顶部浮标。我们以前按页签改 MainFrameContainerView 的
-        // 高度和边距，而拼多多每页成批重建实例，改一次就重排一次：
-        // 「点我领券」「错过等一年」那两页的闪就是这么来的。
-        // 现在只保留「压分隔线 + 抬顶部按钮」，内容布局一个像素都不动。
-        // 不能用 ChromeKit.selectedIndex：它只收集 isSelected 的 View 再排序，
-        // 只有一个选中格时恒返回 0，聊天（3）/领券（2）/个人中心（4）永远认不出来。
-        // 目前 sel 只喂下面停用的让位分支（want 恒 false，行为不变），
-        // 但判定先修对，免得日后重开让位时又踩恒 0。
-        int sel = pddSelectedIndex(bar);
-        String selText = selectedLabelText(bar);
-        boolean want = false;
-        if (false) {
-            boolean chatLike = sel == PDD_CHAT
-                    || (selText != null && (selText.contains("聊天") || selText.contains("消息")));
-            boolean promoLike = sel == PDD_PROMOTION
-                    || (selText != null && (selText.contains("领券") || selText.contains("等一年")));
-            boolean profileLike = sel == 4 || (selText != null
-                    && (selText.contains("个人中心") || selText.contains("我的")));
-            want = chatLike || promoLike || profileLike;
-        }
-        if (want != st.wantInset) {
-            if (++st.wantHits < 2) {
-                liftPddFloatingActions(act, bar, origBarH);
-                return;
-            }
-            st.wantHits = 0;
-            st.wantInset = want;
-        }
-        boolean removeInset = st.wantInset;
-        if (removeInset && !st.insetRemoved) {
-            try {
-                ViewGroup.LayoutParams lp = content.getLayoutParams();
-                if (lp != null) {
-                    if (st.originalHeight <= 0 && lp.height > 0) st.originalHeight = lp.height;
-                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
-                    if (lp instanceof ViewGroup.MarginLayoutParams) {
-                        ((ViewGroup.MarginLayoutParams) lp).bottomMargin = 0;
-                    }
-                    content.setLayoutParams(lp);
-                    content.requestLayout();
-                    frame.requestLayout();
-                    st.insetRemoved = true;
-                }
-            } catch (Throwable ignored) {
-            }
-        } else if (!removeInset && st.insetRemoved) {
-            try {
-                ViewGroup.LayoutParams lp = content.getLayoutParams();
-                if (lp != null) {
-                    if (st.originalHeight > 0) lp.height = st.originalHeight;
-                    if (lp instanceof ViewGroup.MarginLayoutParams) {
-                        ((ViewGroup.MarginLayoutParams) lp).bottomMargin = st.originalBottomMargin;
-                    }
-                    content.setLayoutParams(lp);
-                    content.requestLayout();
-                    frame.requestLayout();
-                    st.insetRemoved = false;
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-
-        // 顶部的「返回顶部」浮标：LiquidTab 的 adjustFloatingActions，抬到玻璃上沿上方 10dp。
-        // 跟页签无关，每一轮都跟着玻璃位置走。
         liftPddFloatingActions(act, bar, origBarH);
-    }
-
-    /**
-     * 拼多多当前选中格（首页 0 / 多多视频 1 / 点我领券 2 / 聊天 3 / 个人中心 4，
-     * 认不出来返回 -1）。先按选中格文字认，读不到再按选中 View 中心
-     * 在底栏宽度里的位置算格号（五格等宽）。
-     */
-    private static int pddSelectedIndex(ViewGroup bar) {
-        try {
-            String label = selectedLabelText(bar);
-            if (label != null) {
-                if (label.contains("领券") || label.contains("等一年")) return PDD_PROMOTION;
-                if (label.contains("聊天") || label.contains("消息")) return PDD_CHAT;
-                if (label.contains("个人中心") || label.contains("我的")) return 4;
-                if (label.contains("多多视频") || label.contains("视频")) return 1;
-                if (label.contains("首页")) return PDD_HOME;
-            }
-            ArrayList<View> hits = new ArrayList<View>();
-            collectSelected(bar, hits, 0);
-            if (hits.isEmpty() || bar.getWidth() <= 0) return -1;
-            int[] barLoc = new int[2];
-            bar.getLocationInWindow(barLoc);
-            ArrayList<Integer> centers = new ArrayList<Integer>();
-            for (int i = 0; i < hits.size(); i++) {
-                View hit = hits.get(i);
-                // 整条底栏自己也可能带 isSelected，中心恒在正中，必须排除；
-                // 一格约占栏宽五分之一，宽过两格的容器同样不算格子证据。
-                if (hit == bar || hit.getWidth() > bar.getWidth() * 2 / 5) continue;
-                int[] loc = new int[2];
-                hit.getLocationInWindow(loc);
-                centers.add(loc[0] + hit.getWidth() / 2);
-            }
-            if (centers.isEmpty()) return -1;
-            java.util.Collections.sort(centers);
-            int center = centers.get(centers.size() / 2);
-            int idx = (center - barLoc[0]) * 5 / bar.getWidth();
-            if (idx < 0) idx = 0;
-            if (idx > 4) idx = 4;
-            return idx;
-        } catch (Throwable ignored) {
-            return -1;
-        }
     }
 
     /**
@@ -348,10 +168,14 @@ public final class PddChrome {
 
             int[] barLoc = new int[2];
             bar.getLocationInWindow(barLoc);
-            int barTop = barLoc[1];
             int barH = origBarH > 0 ? origBarH : bar.getHeight();
-            if (barTop <= 0 || barH <= 0) return;
-            // Dock 64dp 高、与原生底栏同中心（IsoOverlay 同公式）。
+            if (barLoc[1] <= 0 || barH <= 0) return;
+            // 原生底栏可能已被压成 0 高（让位）：此时 loc 是底栏底边不是上沿，
+            // 直接套公式会把 Dock 上沿算低一个原栏高，搜索钮抬不够、仍被 Dock 压住
+            // （淘宝结算栏/贴吧管理/京东结算栏踩过同一坑）。先按
+            // 「底边 − 原栏高」还原原生栏上沿，再算 Dock 上沿
+            // （Dock 64dp 高、与原生底栏同中心，IsoOverlay 同公式；栏高正常时等值）。
+            int barTop = barLoc[1] + bar.getHeight() - barH;
             int dockTop = barTop + (barH - (int) (64f * d)) / 2;
             int targetBottom = dockTop - (int) (4f * d);
             int maxLift = (int) (120f * d);
@@ -359,29 +183,47 @@ public final class PddChrome {
             java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
             stack.add(root);
             java.util.HashSet<View> matched = new java.util.HashSet<View>();
+            java.util.ArrayList<View> cands = new java.util.ArrayList<View>();
             int visited = 0;
             while (!stack.isEmpty() && visited++ < 4000) {
                 View v = stack.poll();
                 if (v == null || v == bar) continue;
                 if (isPddFab(v, root, rootW, rootH, dockTop, d, st)) {
-                    int[] loc = new int[2];
-                    v.getLocationInWindow(loc);
-                    // loc 含已生效的 translationY；折回未抬底边再算，幂等。
-                    Float prev = st.lifted.get(v);
-                    float curLift = prev == null ? 0f : prev.floatValue();
-                    int rawBottom = loc[1] + v.getHeight() + (int) curLift;
-                    int lift = rawBottom - targetBottom;
-                    if (lift > maxLift) lift = maxLift;
-                    if (lift >= (int) (4f * d)) {
-                        if (v.getTranslationY() != -lift) v.setTranslationY(-lift);
-                        st.lifted.put(v, (float) lift);
-                        matched.add(v);
-                        continue; // 最外层已抬，子树不再入栈防双重上抬
-                    }
+                    cands.add(v);
+                    continue; // 最外层已认，子树不再入栈防双重上抬
                 }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+            }
+            // 聊天页搜索+回顶部是上下叠着的两个钮：逐个抬到同一目标底边会叠成
+            // 一颗。横向重叠的候选按同一上抬量（取最下那颗需要的量）整组抬，
+            // 间距不变、最下那颗底边停在 Dock 上方 4dp，固定高度无升起过程。
+            for (View v : cands) {
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                Float prev = st.lifted.get(v);
+                int rawBottom = loc[1] + v.getHeight()
+                        + (prev == null ? 0 : (int) prev.floatValue());
+                int lift = rawBottom - targetBottom;
+                for (View u : cands) {
+                    if (u == v) continue;
+                    int[] ul = new int[2];
+                    u.getLocationInWindow(ul);
+                    boolean overlapX = ul[0] < loc[0] + v.getWidth()
+                            && loc[0] < ul[0] + u.getWidth();
+                    if (!overlapX) continue;
+                    Float up = st.lifted.get(u);
+                    int uBottom = ul[1] + u.getHeight()
+                            + (up == null ? 0 : (int) up.floatValue());
+                    lift = Math.max(lift, uBottom - targetBottom);
+                }
+                if (lift > maxLift) lift = maxLift;
+                if (lift >= (int) (4f * d)) {
+                    if (v.getTranslationY() != -lift) v.setTranslationY(-lift);
+                    st.lifted.put(v, (float) lift);
+                    matched.add(v);
                 }
             }
             // 不再命中的还原；宿主自己写过 translationY 的不碰。
@@ -408,9 +250,13 @@ public final class PddChrome {
         int w = v.getWidth();
         int h = v.getHeight();
         if (w < 32f * d || w > 120f * d) return false;
-        if (h < 32f * d || h > 96f * d) return false;
+        // 聊天页双钮可能装在一个容器里（高约两颗钮）：子树带搜索/回顶部
+        // 语义的容器放宽到 180dp，整组一起抬；单钮仍限 96dp。
+        boolean labeled = hasFabLabel(v)
+                || ((h > 96f * d || !v.isClickable()) && hasFabLabelDeep(v));
+        if (h < 32f * d || h > (labeled ? 180f : 96f) * d) return false;
         // 可点击，或自带搜索/回顶部语义（RN 触摸层 clickable 标记不一定可靠）。
-        if (!v.isClickable() && !hasFabLabel(v)) return false;
+        if (!v.isClickable() && !labeled) return false;
         int[] loc = new int[2];
         v.getLocationInWindow(loc);
         Float prev = st.lifted.get(v);
@@ -421,10 +267,14 @@ public final class PddChrome {
         if (loc[0] + w * 0.5f < rootW * 0.72f) return false;
         if (loc[0] < rootW * 0.5f) return false;
         if (loc[0] + w > rootW + 24f * d) return false;
-        // 底边落进 Dock 带、顶边在屏幕下部。
-        if (rawBottom <= dockTop + 4f * d) return false;
+        // 底边落进 Dock 带、顶边在屏幕下部。叠放双钮的上钮底边在 Dock
+        // 上方一颗钮的距离：带语义的放宽到 Dock 上沿上方 80dp 内也认，
+        // 跟下钮同量上抬（见 scanPddFabs 整组逻辑），不然下钮抬上去会
+        // 撞上钮。无语义的仍须底边真落进 Dock 带，防误抬普通元素。
+        int bottomFloor = labeled ? dockTop - (int) (80f * d) : dockTop + (int) (4f * d);
+        if (rawBottom <= bottomFloor) return false;
         if (rawBottom > rootH + 24f * d) return false;
-        if (rawTop < rootH * 0.68f) return false;
+        if (rawTop < rootH * (labeled ? 0.60f : 0.68f)) return false;
         // 宿主自己在用 translationY 做动画的别打架（我们抬过的值除外）。
         float ty = v.getTranslationY();
         if (ty != 0f && (prev == null || ty != -prev.floatValue())) return false;
@@ -440,6 +290,26 @@ public final class PddChrome {
             p = ((View) p).getParent();
         }
         return true;
+    }
+
+    /** 子树里带搜索/回顶部语义（双钮容器的语义在子钮上）。 */
+    private static boolean hasFabLabelDeep(View v) {
+        try {
+            java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+            stack.add(v);
+            int visited = 0;
+            while (!stack.isEmpty() && visited++ < 64) {
+                View u = stack.poll();
+                if (u == null) continue;
+                if (u != v && hasFabLabel(u)) return true;
+                if (u instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) u;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static boolean hasFabLabel(View v) {

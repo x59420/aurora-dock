@@ -92,7 +92,8 @@ public final class YoutubeAdapter extends HostAdapter {
     }
 
     // ---- 0.2.1：平台层里剩下的按包名分支，收回成能力位 ----
-    @Override public boolean frameEnforce() { return false; }
+    /** 底色偶尔重现（切页/回收宿主刷回底栏 alpha/背景）：绘制前每帧压住登记层，不露白带。 */
+    @Override public boolean frameEnforce() { return true; }
     @Override public boolean nativeLabels() { return false; }
     /** 第 4 格「你」原生是用户头像。 */
     @Override public boolean lastTabAvatar() { return true; }

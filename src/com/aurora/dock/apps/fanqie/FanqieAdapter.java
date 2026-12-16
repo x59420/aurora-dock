@@ -71,6 +71,11 @@ public final class FanqieAdapter extends HostAdapter {
     @Override public String[] videoTabNames() { return FanqiePages.videoTabNames(); }
     @Override public int feedCollapseTab() { return FanqiePages.feedCollapseTab(); }
     @Override public String[] feedCollapseNames() { return FanqiePages.feedCollapseNames(); }
+    /** 选中态自绘格号读不到，短剧页自己判（整屏视频面/选中文字）。 */
+    @Override public boolean onFeedCollapsePage(android.app.Activity act,
+                                                android.view.ViewGroup bar) {
+        return FanqieChrome.isDramaPageOf(act, bar);
+    }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return FanqieSweep.bandHardClear(); }
@@ -93,7 +98,9 @@ public final class FanqieAdapter extends HostAdapter {
     // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        FanqieChrome.apply(act, bar);
+        FanqieChrome.apply(act, bar, origBarH);
     }
     @Override public boolean textOnly() { return true; }
+    /** 纯文字标签字号兜底 15sp（原生底栏标签量级）；运行时探测原生字号优先。 */
+    @Override public float textOnlyLabelSizeSp() { return 15f; }
 }

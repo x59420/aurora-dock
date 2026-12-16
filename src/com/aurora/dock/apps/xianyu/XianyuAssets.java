@@ -29,7 +29,8 @@ public final class XianyuAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
 
-    public static int accent() { return -19712; }
+    /** 强调色 = 图标选中态的闲鱼黄 #FFE500，文字与图标同色（不读原生那一格的橙）。 */
+    public static int accent() { return 0xFFFFE500; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }

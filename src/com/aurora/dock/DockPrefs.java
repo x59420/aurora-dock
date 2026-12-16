@@ -43,9 +43,7 @@ public final class DockPrefs {
      */
     private static final String KEY_HOSTS_REV = "enabled_hosts_rev";
     /** 设置页宿主分类里被收起的那些分类名（换 tab / 重开设置都要记住）。 */
-    private static final String KEY_HOSTS_COLLAPSED = "hosts_collapsed_cats";
-    private static final String KEY_QQ_ENABLED = "qq_enabled";
-    private static final String KEY_QQ_HEIGHT = "qq_height_dp";
+    private static final String KEY_HOSTS_COLLAPSED = "hosts_collapsed_cats";    private static final String KEY_QQ_HEIGHT = "qq_height_dp";
     private static final String KEY_QQ_TAB_WIDTH = "qq_tab_width_dp";
     private static final String KEY_QQ_SIDE_MARGIN = "qq_side_margin_dp";
     private static final String KEY_QQ_BOTTOM_GAP = "qq_bottom_gap_dp";
@@ -97,10 +95,6 @@ public final class DockPrefs {
     /** QQ 开关：总开关 + QQ 这一格。 */
     public static boolean qqEnabled(Context context) {
         return enabled(context) && hostEnabled(context, Hosts.QQ);
-    }
-
-    public static void setQqEnabled(Context context, boolean value) {
-        setHostEnabled(context, Hosts.QQ, value);
     }
 
     /** 启用着玻璃 Dock 的宿主包名集合（默认全开）。 */
@@ -370,14 +364,6 @@ public final class DockPrefs {
         writeString(context, KEY_GH_TOKEN, value == null ? "" : value.trim());
     }
 
-    public static long logUploadAt(Context context) {
-        try {
-            return prefs(context).getLong(KEY_LOG_UPLOAD_AT, 0L);
-        } catch (Throwable t) {
-            return 0L;
-        }
-    }
-
     public static void setLogUploadAt(Context context, long at) {
         try {
             prefs(context).edit().putLong(KEY_LOG_UPLOAD_AT, at).apply();
@@ -469,18 +455,6 @@ public final class DockPrefs {
 
     public static void setLogEnabled(Context context, boolean value) {
         writeBool(context, KEY_LOG, value);
-    }
-
-    public static void setEntryOffsetDp(Context context, int value) {
-        writeInt(context, KEY_ENTRY_OFFSET, clamp(value, 0, 240));
-    }
-
-    public static void resetAll(Context context) {
-        try {
-            prefs(context).edit().clear()
-                    .putLong(KEY_REV, System.currentTimeMillis()).apply();
-        } catch (Throwable ignored) {
-        }
     }
 
     /**

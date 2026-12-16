@@ -6,27 +6,12 @@ import android.content.res.Resources;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import com.aurora.dock.Glass;
 import com.aurora.dock.SelfMask;
-import com.aurora.dock.apps.ChromeKit;
 
-import com.aurora.dock.apps.aliyun.AliyunAdapter;
-import com.aurora.dock.apps.douyin.DouyinAdapter;
-import com.aurora.dock.apps.fanqie.FanqieAdapter;
-import com.aurora.dock.apps.momo.MomoAdapter;
-import com.aurora.dock.apps.pdd.PddAdapter;
-import com.aurora.dock.apps.taobao.TaobaoAdapter;
-import com.aurora.dock.apps.telecom.TelecomAdapter;
-import com.aurora.dock.apps.tieba.TiebaAdapter;
-import com.aurora.dock.apps.unicom.UnicomAdapter;
-import com.aurora.dock.apps.xhs.XhsAdapter;
 import com.aurora.dock.apps.xianyu.XianyuAdapter;
-import com.aurora.dock.apps.youtube.YoutubeAdapter;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.WeakHashMap;
 

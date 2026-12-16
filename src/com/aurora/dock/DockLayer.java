@@ -82,6 +82,10 @@ public interface DockLayer {
     default void setIconSizes(float[] sizesDp, float fallbackDp) {
     }
 
+    /** 纯文字 dock 的标签字号 sp（只番茄/抖音/快手传原生字号，其余恒 12）。 */
+    default void setLabelTextSizeSp(float sizeSp) {
+    }
+
     /** 选中时图标缩放回弹（陌陌原生 SVGA 选中动画）。 */
     default void setIconBounce(boolean on) {
     }

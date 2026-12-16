@@ -26,10 +26,6 @@ public final class PddDock {
     private static final java.util.WeakHashMap<View, Boolean> INSET_DONE =
             new java.util.WeakHashMap<View, Boolean>();
 
-    public static boolean insetDone(com.aurora.dock.GlassDockController.Holder h) {
-        return h != null && h.pddMainContent != null && INSET_DONE.containsKey(h.pddMainContent);
-    }
-
     /** 窗口坐标矩形（本地实现，不依赖通用类）。 */
     private static Rect rect(View v) {
         int[] loc = new int[2];
@@ -110,127 +106,6 @@ public final class PddDock {
         }
         h.pddCouponProbeHit = hit;
         return hit;
-    }
-
-    public static boolean videoTabByName(com.aurora.dock.GlassDockController.Holder h) {
-        if (h == null) return false;
-        String nm = h.shownName == null ? "" : h.shownName.trim();
-        if (nm.length() == 0) return false;
-        for (String want : com.aurora.dock.apps.pdd.PddPages.videoTabNames()) {
-            if (want != null && nm.contains(want)) return true;
-        }
-        return false;
-    }
-
-    /**
-     * 0.1.136：只看页面内容判断「在不在多多视频」。
-     * 不依赖底栏 / 选中格（那两样在视频页本来就被藏掉或读不准）。
-     */
-    public static boolean videoPageByContent(com.aurora.dock.GlassDockController.Holder h) {
-        try {
-            if (h == null || h.bar == null) return false;
-            View root = h.bar.getRootView();
-            if (!(root instanceof ViewGroup)) return false;
-            ViewGroup g = (ViewGroup) root;
-            int sw = g.getWidth();
-            int sh = g.getHeight();
-            if (sw <= 0 || sh <= 0) return false;
-            // 0.1.139（日志：判据一条都没命中，评论条那棵子树没扫到）：
-            // 改成只看两个顶层特征，扫描从 DecorView 顶层开始、预算放到 3000。
-            //   ① 顶部那排文字「直播 / 关注 / 短剧 / 推荐」任一出现 —— 这一页特有；
-            //   ② 存在大面积视频表面（宽 ≥50% 屏、高 ≥35% 屏）。
-            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            q.add(g);
-            int budget = 3000;
-            int videoW = 0, videoH = 0;
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null) continue;
-                try {
-                    if (v.getVisibility() != View.VISIBLE) continue;
-                    if (v == h.bar) continue;
-                    if (h.layer != null && v == h.layer.view()) continue;
-                    if (v instanceof android.widget.TextView) {
-                        CharSequence t = ((android.widget.TextView) v).getText();
-                        if (t != null) {
-                            String tx = t.toString().trim();
-                            if (tx.equals("直播") || tx.equals("关注") || tx.equals("短剧")
-                                    || tx.equals("推荐") || tx.contains("发条友善的评论")) {
-                                return true;
-                            }
-                        }
-                    }
-                    if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) {
-                        if (v.getWidth() > videoW) videoW = v.getWidth();
-                        if (v.getHeight() > videoH) videoH = v.getHeight();
-                    }
-                    if (v instanceof ViewGroup) {
-                        ViewGroup vg = (ViewGroup) v;
-                        for (int i = 0, n = vg.getChildCount(); i < n; i++) q.add(vg.getChildAt(i));
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-            return videoW >= sw * 0.5f && videoH >= sh * 0.35f;
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
-
-    public static boolean videoLockStep(com.aurora.dock.GlassDockController.Holder h) {
-        if (h == null) return false;
-        long now = SystemClock.uptimeMillis();
-        // 0.1.136（用户：只管判定隐藏）：进入判定加一条「只看页面内容」——
-        // ① 底部评论占位文字（「发条友善的评论」/「说点什么」，那一页特有）
-        // ② 或大面积视频表面（宽 ≥60% 屏、高 ≥45% 屏）
-        // 不读底栏、不读选中格。解锁逻辑保持原样。
-        // 0.1.140（用户：照以前的代码）：老版本就是「下标==1 或 名字含多多视频」，
-        // 下标要连续两拍确认（转场那几帧会读到上一格）。
-        if (h.shownSelected == 1) {
-            if (h.videoHits < 2) h.videoHits++;
-        } else {
-            h.videoHits = 0;
-        }
-        boolean byIndex = h.videoHits >= 2;
-        // 0.1.144（照参照实现）：它的规则是「原生底栏被宿主藏起来时，只有首页保留 dock」。
-        // 拼多多进多多视频后宿主自己把底栏藏了 → 这里也要认这条。
-        boolean barHidden = h.bar == null || !h.bar.isShown() || h.bar.getHeight() <= 0;
-        boolean byBarHidden = barHidden && h.shownSelected != 0;
-        if (videoTabByName(h) || byIndex || byBarHidden || videoPageByContent(h)) {
-            if (!h.pddVideoLocked) {
-                com.aurora.dock.Glass.log("Dock:多多视频 —— 进入即锁定隐藏（返回才解除）");
-            }
-            h.pddVideoLocked = true;
-            h.pddVideoLockAt = now;
-            h.pddBackHits = 0;
-            return true;
-        }
-        if (!h.pddVideoLocked) return false;
-        if (now - h.pddVideoLockAt < 800L) return true;
-        String nm = h.shownName == null ? "" : h.shownName.trim();
-        boolean readable = nm.length() > 0 || h.shownSelected >= 0;
-        // 底栏自己都不在屏上了（视频页会被宿主藏掉）—— 这就是「还在里面翻视频」，
-        // 读到的 shownSelected 是锁上之前那一格的旧值，不能拿它当「已返回」。
-        boolean barShown = h.bar != null && h.bar.isShown();
-        if (!readable || !barShown) {
-            h.pddBackHits = 0;
-            return true;
-        }
-        // 0.1.145：解锁收紧 —— 只有在首页（下标 0）且名字可读、且不含视频字样，连续两拍才算「返回」。
-        boolean homeish = h.shownSelected == 0
-                && nm.length() > 0
-                && !nm.contains("多多视频");
-        if (!homeish) {
-            h.pddBackHits = 0;
-            return true;
-        }
-        if (++h.pddBackHits >= 2) {
-            h.pddVideoLocked = false;
-            h.pddBackHits = 0;
-            com.aurora.dock.Glass.log("Dock:多多视频 —— 已回到第 " + h.shownSelected + " 格「" + nm + "」，解除锁定");
-            return false;
-        }
-        return true;
     }
 
     public static void takeOverBand(Activity act, com.aurora.dock.GlassDockController.Holder h) {

@@ -79,6 +79,7 @@ public final class IsoDock implements DockLayer {
     private final Method setPlusSquareMethod;
     private final Method setIconBounceMethod;
     private final Method setIconSizesMethod;
+    private final Method setLabelTextSizeSpMethod;
     private final Method setFeedCollapsedMethod;
     private final Method setAppearanceMethod;
     private final Method isBrokenMethod;
@@ -140,6 +141,12 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setIconSizesMethod = sizes;
+        Method labelSize = null;
+        try {
+            labelSize = iso.getMethod("setLabelTextSizeSp", float.class);
+        } catch (Throwable ignored) {
+        }
+        this.setLabelTextSizeSpMethod = labelSize;
         Method feed = null;
         try {
             feed = iso.getMethod("setFeedCollapsed", boolean.class);
@@ -411,6 +418,12 @@ public final class IsoDock implements DockLayer {
     public void setIconSizes(float[] sizesDp, float fallbackDp) {
         if (setIconSizesMethod == null) return;
         invoke(setIconSizesMethod, "setIconSizes", sizesDp, fallbackDp);
+    }
+
+    @Override
+    public void setLabelTextSizeSp(float sizeSp) {
+        if (setLabelTextSizeSpMethod == null) return;
+        invoke(setLabelTextSizeSpMethod, "setLabelTextSizeSp", sizeSp);
     }
 
     @Override

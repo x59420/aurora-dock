@@ -4,25 +4,11 @@ import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import com.aurora.dock.Glass;
 import com.aurora.dock.SelfMask;
 import com.aurora.dock.apps.ChromeKit;
 
-import com.aurora.dock.apps.aliyun.AliyunAdapter;
-import com.aurora.dock.apps.douyin.DouyinAdapter;
-import com.aurora.dock.apps.fanqie.FanqieAdapter;
-import com.aurora.dock.apps.momo.MomoAdapter;
-import com.aurora.dock.apps.pdd.PddAdapter;
-import com.aurora.dock.apps.taobao.TaobaoAdapter;
-import com.aurora.dock.apps.telecom.TelecomAdapter;
-import com.aurora.dock.apps.tieba.TiebaAdapter;
-import com.aurora.dock.apps.unicom.UnicomAdapter;
-import com.aurora.dock.apps.xhs.XhsAdapter;
-import com.aurora.dock.apps.xianyu.XianyuAdapter;
-import com.aurora.dock.apps.youtube.YoutubeAdapter;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -50,6 +36,11 @@ public final class TaobaoChrome {
     /** 购物车 Weex 视口的原始内边距（抬结算栏用）。 */
     private static final WeakHashMap<View, int[]> TB_CART_PAD = new WeakHashMap<View, int[]>();
     private static boolean TB_CART_LOGGED = false;
+    /** 购物车内边距锁存最大值：Weex 视口高度随内边距回缩时防 want 越算越小、结算栏沉回去。 */
+    private static final WeakHashMap<View, Integer> TB_CART_WANT = new WeakHashMap<View, Integer>();
+    /** 购物车页被摘掉底色的层（购物车根+祖先），切走还原。 */
+    private static final WeakHashMap<Activity, ArrayList<View>> TB_CART_BG =
+            new WeakHashMap<Activity, ArrayList<View>>();
     private static boolean TB_COUPON_LOGGED = false;
 
     /**
@@ -130,6 +121,12 @@ public final class TaobaoChrome {
                 int max = (int) (cartH * 0.45f);
                 if (want < base[3]) want = base[3];
                 if (want > max) want = max;
+                // 锁存最大值：内边距写进去后 Weex 视口可能回缩，cartBottom 上移，
+                // 下一轮 want 就变小、内边距被改小，结算栏又沉回 Dock 里来回摆。
+                // 同一购物车根只增不减，切走购物车格时清锁存。
+                Integer latched = TB_CART_WANT.get(cart);
+                if (latched != null && latched > want) want = latched;
+                TB_CART_WANT.put(cart, want);
                 if (cart.getPaddingBottom() != want) {
                     cart.setPadding(base[0], base[1], base[2], want);
                     cart.requestLayout();
@@ -142,6 +139,24 @@ public final class TaobaoChrome {
                 if (cart instanceof ViewGroup) {
                     ViewGroup cg = (ViewGroup) cart;
                     if (cg.getClipToPadding()) cg.setClipToPadding(false);
+                }
+                // Dock 后面那条白带：结算栏抬走后，购物车根/祖先的白底露在 Dock 后面。
+                // 只摘这几层的背景（子 View 照常画，结算栏自己的白底在 Weex 内部不受影响），
+                // 经 SelfMask 登记逐帧守住，宿主刷回来也压得住；切走购物车格还原。
+                ArrayList<View> cleared = TB_CART_BG.get(act);
+                if (cleared == null) {
+                    cleared = new ArrayList<View>();
+                    TB_CART_BG.put(act, cleared);
+                }
+                View layer = cart;
+                for (int depth = 0; depth < 4 && layer != null; depth++) {
+                    if (layer.getWidth() >= cartW * 0.9f) {
+                        if (!cleared.contains(layer)) cleared.add(layer);
+                        SelfMask.clearBackground(layer);
+                    }
+                    ViewParent parent = layer.getParent();
+                    if (!(parent instanceof ViewGroup) || parent == decor) break;
+                    layer = (View) parent;
                 }
             }
         } catch (Throwable ignored) {
@@ -191,7 +206,11 @@ public final class TaobaoChrome {
         bar.getLocationInWindow(loc);
         int barH = origBarH > 0 ? origBarH : bar.getHeight();
         if (loc[1] <= 0 || barH <= 0) return -1;
-        return loc[1] + (barH - (int) (64f * d)) / 2;
+        // 原生底栏可能已被压成 0 高（让位）：此时 loc 是底栏底边不是上沿，
+        // 直接套公式会把 Dock 上沿算低半个栏高，结算栏抬不够、仍被 Dock 压住下半截。
+        // 先按「底边 − 原栏高」还原原生栏上沿，再算 Dock 上沿。
+        int barTop = loc[1] + bar.getHeight() - barH;
+        return barTop + (barH - (int) (64f * d)) / 2;
     }
 
     /**
@@ -238,6 +257,11 @@ public final class TaobaoChrome {
             if (base != null && cart.getPaddingBottom() != base[3]) {
                 cart.setPadding(base[0], base[1], base[2], base[3]);
                 cart.requestLayout();
+            }
+            TB_CART_WANT.remove(cart);
+            ArrayList<View> cleared = TB_CART_BG.remove(act);
+            if (cleared != null) {
+                for (View layer : cleared) SelfMask.restoreBackground(layer);
             }
         } catch (Throwable ignored) {
         }
@@ -314,7 +338,7 @@ public final class TaobaoChrome {
             Long probe = TB_COUPON_PROBE.get(act);
             if (probe != null && now - probe < 500L) return;
             TB_COUPON_PROBE.put(act, now);
-            strip = findTaobaoCouponByGeometry(root, bar);
+            strip = findTaobaoCouponByGeometry(root, bar, origBarH);
             if (strip == null) return;
             TB_COUPON.put(act, new WeakReference<View>(strip));
         }
@@ -360,11 +384,14 @@ public final class TaobaoChrome {
         }
     }
 
-    private static View findTaobaoCouponByGeometry(ViewGroup root, ViewGroup bar) {
+    private static View findTaobaoCouponByGeometry(ViewGroup root, ViewGroup bar, int origBarH) {
         float d = root.getResources().getDisplayMetrics().density;
         int[] barLoc = new int[2];
         bar.getLocationInWindow(barLoc);
-        int barTop = barLoc[1];
+        // 原生底栏可能已被压成 0 高：barLoc 是底边不是上沿。按原栏高还原上沿，
+        // 否则横条底边（贴原生栏上沿）离这个假上沿差一整个栏高，几何兜底永远认不到。
+        int barH = origBarH > 0 ? origBarH : bar.getHeight();
+        int barTop = barLoc[1] + bar.getHeight() - barH;
         int minH = (int) (28f * d);
         int maxH = (int) (100f * d);
         View best = null;

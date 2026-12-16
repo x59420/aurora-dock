@@ -4,27 +4,12 @@ import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.SelfMask;
-import com.aurora.dock.apps.ChromeKit;
 
-import com.aurora.dock.apps.aliyun.AliyunAdapter;
-import com.aurora.dock.apps.douyin.DouyinAdapter;
-import com.aurora.dock.apps.fanqie.FanqieAdapter;
-import com.aurora.dock.apps.momo.MomoAdapter;
-import com.aurora.dock.apps.pdd.PddAdapter;
-import com.aurora.dock.apps.taobao.TaobaoAdapter;
-import com.aurora.dock.apps.telecom.TelecomAdapter;
-import com.aurora.dock.apps.tieba.TiebaAdapter;
-import com.aurora.dock.apps.unicom.UnicomAdapter;
 import com.aurora.dock.apps.xhs.XhsAdapter;
-import com.aurora.dock.apps.xianyu.XianyuAdapter;
-import com.aurora.dock.apps.youtube.YoutubeAdapter;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.WeakHashMap;
 
@@ -71,19 +56,6 @@ public final class GenericChrome {
 
     private static final WeakHashMap<Activity, GenericState> GENERIC =
             new WeakHashMap<Activity, GenericState>();
-
-    /**
-     * 走「通用移植路径」的三家：阿里云盘 / 中国电信 / 中国联通（同构）。
-     *
-     * 0.1.76（用户第 1、4 条）：小红书 / 百度贴吧退出这一层 —— 用户要求这两家回到
-     * 0.1.70 的行为。0.1.75 把它们加进来之后，inset 归零 + 窗口链拉伸把 Dock 一路
-     * 拽到了手势条上，正是那一版之后才有的毛病。
-     */
-    private static boolean isGenericHost(String pkg) {
-        return com.aurora.dock.apps.aliyun.AliyunAssets.PKG.equals(pkg)
-                || com.aurora.dock.apps.telecom.TelecomAssets.PKG.equals(pkg)
-                || com.aurora.dock.apps.unicom.UnicomAssets.PKG.equals(pkg);
-    }
 
     public static void apply(Activity act, ViewGroup bar) {
         if (act == null || bar == null) return;
@@ -326,30 +298,6 @@ public final class GenericChrome {
             }
         }
         return null;
-    }
-
-    private static View findByNameInAncestors(View start, String name) {
-        View cur = start;
-        int guard = 0;
-        while (cur != null && guard++ < 24) {
-            if (nameOf(cur).equals(name)) return cur;
-            ViewParent p = cur.getParent();
-            cur = p instanceof View ? (View) p : null;
-        }
-        return null;
-    }
-
-    private static ArrayList<View> ancestorsOf(View start, View stopAt) {
-        ArrayList<View> out = new ArrayList<View>();
-        View cur = start;
-        int guard = 0;
-        while (cur != null && guard++ < 24) {
-            out.add(cur);
-            if (cur == stopAt) break;
-            ViewParent p = cur.getParent();
-            cur = p instanceof View ? (View) p : null;
-        }
-        return out;
     }
 
     /** 资源名（没有 id 或取不到就返回空串）。 */

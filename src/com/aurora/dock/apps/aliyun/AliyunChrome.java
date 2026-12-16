@@ -86,8 +86,9 @@ public final class AliyunChrome {
             if (root == null || root.getHeight() <= 0) return;
             int[] bloc = new int[2];
             bar.getLocationInWindow(bloc);
-            int barTop = bloc[1];
-            int barH = bar.getHeight() > 0 ? bar.getHeight() : origBarH;
+            int barH = origBarH > 0 ? origBarH : bar.getHeight();
+            // 底栏压成 0 高时 bloc 是底边：按「底边 − 原栏高」还原上沿。
+            int barTop = bloc[1] + bar.getHeight() - barH;
             if (barH <= 0) return;
             long sig = (((long) root.getWidth() * 31L + root.getHeight()) * 31L + barTop) * 31L + barH;
             // 几何没变也每 500ms 复核一次锚点（宿主重排会把约束写回去），

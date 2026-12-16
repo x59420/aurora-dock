@@ -75,12 +75,11 @@ public final class XhsAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return XhsSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return XhsSweep.legacyLayout(); }
 
-    // ---- 页面规则（0.2.1）----
-    // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，
-    // 但它自己的 hasLiquidTabRules 是 false —— 靠默认实现会漏掉，所以这里显式接上。
+    // ---- 页面规则 ----
+    // 故意为空：窗口链拉伸 0.1.76 已退出（会把 Dock 拽到手势条），不能带回。保留这个空覆写是挡住 HostAdapter 默认实现
+    // （门票 true 时默认会跑 GenericChrome）；以后自家规则加在这里。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
     }
 
     // ---- 0.2.1：平台层里剩下的按包名分支，收回成能力位 ----

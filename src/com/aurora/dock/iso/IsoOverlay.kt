@@ -172,6 +172,8 @@ class IsoOverlay private constructor(
     /** 每格图标尺寸 dp（运行时探测原生图标 View；<=0 用 iconFallbackDp 规格兜底）。 */
     private var iconSizes by mutableStateOf<List<Float>>(emptyList())
     private var iconFallbackDp by mutableFloatStateOf(24f)
+    /** 纯文字 dock 标签字号 sp（番茄/抖音/快手原生字号；其余宿主恒 12）。 */
+    private var labelTextSizeSp by mutableFloatStateOf(12f)
     private var selectedIndex by mutableIntStateOf(0)
     /** 玻璃表面不透明度（0..1）。1f = 默认外观，一点不变。 */
     private val glassAlpha = mutableStateOf(1f)
@@ -294,6 +296,7 @@ class IsoOverlay private constructor(
                     keepLineColors = keepLineColors,
                     iconSizes = iconSizes,
                     iconFallbackDp = iconFallbackDp,
+                    labelTextSizeSp = labelTextSizeSp,
                     selectedIndex = selectedIndex,
                     surfaceAlpha = glassAlpha.value,
                     hideSurface = hideSurface.value,
@@ -412,6 +415,13 @@ class IsoOverlay private constructor(
         val list = (sizesDp ?: FloatArray(0)).map { it }
         if (iconSizes != list) iconSizes = list
         if (fallbackDp > 0f && iconFallbackDp != fallbackDp) iconFallbackDp = fallbackDp
+    }
+
+    /** 纯文字 dock 标签字号：只对无图标格生效，有图标的宿主仍 12sp。 */
+    fun setLabelTextSizeSp(sizeSp: Float) {
+        if (disposed) return
+        val v = sizeSp.coerceIn(12f, 20f)
+        if (labelTextSizeSp != v) labelTextSizeSp = v
     }
 
     /** 选中时图标缩放回弹（陌陌）。 */
@@ -563,74 +573,6 @@ class IsoOverlay private constructor(
     }
 }
 
-/**
- * Dock 图标：1.85dp 细线手绘，跟 0.0.5 那套完全一致（房子 / 两个人 / 气泡 / 头肩）。
- *
- * 上一版为了在玻璃上「立得住」换成了实心剪影 + 抖音原生图标位图，结果视觉全变了。
- * 这里把原来那组 24x24 的路径坐标原样搬进 Compose 的 DrawScope：
- * 坐标和线宽都没动，只是画笔从 android.graphics.Paint 换成 Stroke。
- */
-@Composable
-private fun LineTabIcon(index: Int, color: Color) {
-    Canvas(modifier = Modifier.size(28.dp)) {
-        val k = size.minDimension / 24f
-        scale(k, k, pivot = Offset.Zero) {
-            val stroke = Stroke(width = 1.85f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val path = Path()
-            when (index) {
-                0 -> {
-                    path.moveTo(3.2f, 10.7f)
-                    path.lineTo(12f, 3.4f)
-                    path.lineTo(20.8f, 10.7f)
-                    path.moveTo(5.4f, 9.4f)
-                    path.lineTo(5.4f, 20.5f)
-                    path.quadraticBezierTo(5.4f, 21.2f, 6.2f, 21.2f)
-                    path.lineTo(17.8f, 21.2f)
-                    path.quadraticBezierTo(18.6f, 21.2f, 18.6f, 20.5f)
-                    path.lineTo(18.6f, 9.4f)
-                    path.moveTo(9.5f, 21f)
-                    path.lineTo(9.5f, 15.3f)
-                    path.quadraticBezierTo(9.5f, 14.6f, 10.2f, 14.6f)
-                    path.lineTo(13.8f, 14.6f)
-                    path.quadraticBezierTo(14.5f, 14.6f, 14.5f, 15.3f)
-                    path.lineTo(14.5f, 21f)
-                }
-                1 -> {
-                    drawCircle(color, 3.1f, Offset(9f, 8f), style = stroke)
-                    drawCircle(color, 2.45f, Offset(17.1f, 9.2f), style = stroke)
-                    path.moveTo(2.8f, 20.8f)
-                    path.quadraticBezierTo(3.2f, 14.2f, 9f, 14.2f)
-                    path.quadraticBezierTo(14.8f, 14.2f, 15.2f, 20.8f)
-                    path.moveTo(14.2f, 14.8f)
-                    path.quadraticBezierTo(20.6f, 13.7f, 21.2f, 20.8f)
-                }
-                2 -> {
-                    drawRoundRect(
-                        color = color,
-                        topLeft = Offset(3f, 3.8f),
-                        size = Size(18f, 13.3f),
-                        cornerRadius = CornerRadius(5f, 5f),
-                        style = stroke
-                    )
-                    path.moveTo(7.2f, 16.8f)
-                    path.lineTo(6.1f, 21f)
-                    path.lineTo(12.1f, 17.1f)
-                    drawCircle(color, 0.85f, Offset(8f, 10.4f), style = stroke)
-                    drawCircle(color, 0.85f, Offset(12f, 10.4f), style = stroke)
-                    drawCircle(color, 0.85f, Offset(16f, 10.4f), style = stroke)
-                }
-                else -> {
-                    drawCircle(color, 3.7f, Offset(12f, 8f), style = stroke)
-                    path.moveTo(3.2f, 21f)
-                    path.quadraticBezierTo(3.8f, 13.7f, 12f, 13.7f)
-                    path.quadraticBezierTo(20.2f, 13.7f, 20.8f, 21f)
-                }
-            }
-            drawPath(path, color, style = stroke)
-        }
-    }
-}
-
 @Composable
 private fun GlassSurface(
     image: MutableState<ImageBitmap?>,
@@ -645,6 +587,7 @@ private fun GlassSurface(
     keepLineColors: List<Boolean> = emptyList(),
     iconSizes: List<Float> = emptyList(),
     iconFallbackDp: Float = 24f,
+    labelTextSizeSp: Float = 12f,
     selectedIndex: Int,
     surfaceAlpha: Float,
     hideSurface: Boolean,
@@ -886,18 +829,26 @@ private fun GlassSurface(
                     // 这样拖动时慢慢滑过去的那一颗，图标和字一直保持着色 + 实心，
                     // 不会「胶囊滑到了、里面却还是线框」。主层不受影响。
                     val sampled = LocalLiquidBottomTabSample.current
+                    // 纯文字宿主（番茄/抖音/快手）：icons 列表长度等于格数、
+                    // 元素全是 null，isEmpty() 恒 false —— 以前收起圆里
+                    // 「短剧」文字的保留/放大判定因此从没生效过。按全空判。
+                    val noIcons = icons.all { it == null }
                     labels.forEachIndexed { index, label ->
                         val isSelected = index == followed
                         val showFill = sampled || isSelected
-                        // 收起：非选中格前半程淡出；选中格滑到圆心、缩到 0.78。
+                        // 收起：非选中格前半程淡出；选中格滑到圆心，图标放大到
+                        // 24dp（用户定，29dp 太大）。旧版缩到 0.78 只剩约 19dp，
+                        // 圆里看着太小，不再缩小。
                         // 当前容器宽 W(p) 插值，选中格中心 (i+.5)*W(p)/n，
-                        // 平移量 = W(p)/2 - 该中心，进度驱动同帧跟随。
+                        // 平移量 = (W(p)/2 - 该中心) × p，进度驱动同帧跟随。
+                        // 必须乘 p：展开态 p=0 时平移为 0，选中格留在自己格；
+                        // 漏乘会把选中图标/文字永远平移到整条正中（全宿主回归）。
                         val fullWDp = with(density) { tabsRect.width().toDp().value }
                         val shownWDp = fullWDp + (50f - fullWDp) * collapse
                         val slideDp = if (isSelected && labels.isNotEmpty()) {
                             // 容器内边距 4dp：格中心 = 4 + (i+.5)*(W-8)/n。
-                            shownWDp / 2f - (4f + (index + 0.5f) *
-                                (shownWDp - 8f) / labels.size)
+                            collapse * (shownWDp / 2f - (4f + (index + 0.5f) *
+                                (shownWDp - 8f) / labels.size))
                         } else 0f
                         val cellAlpha = if (isSelected) 1f
                             else (1f - collapse * 2f).coerceIn(0f, 1f)
@@ -909,11 +860,6 @@ private fun GlassSurface(
                             modifier = Modifier.graphicsLayer {
                                 alpha = cellAlpha
                                 translationX = with(density) { slideDp.dp.toPx() }
-                                if (isSelected) {
-                                    val sc = 1f - 0.22f * collapse
-                                    scaleX = sc
-                                    scaleY = sc
-                                }
                             }
                         ) {
                             // 优先用微信原生导航项的图标位图（按当前配色着色，
@@ -927,6 +873,16 @@ private fun GlassSurface(
                             // 图标尺寸自适应：探测到的原生尺寸优先，探测不到用该家规格兜底。
                             val iconDp = iconSizes.getOrNull(index)?.takeIf { it > 0f }
                                 ?: iconFallbackDp
+                            // 收起圆里选中图标放大到 24dp（原生已更大则保持原生），
+                            // 随 collapse 插值，展开态就是原生尺寸。
+                            val shownIconDp = if (isSelected) {
+                                iconDp + (maxOf(iconDp, 24f) - iconDp) * collapse
+                            } else iconDp
+                            // 有文字标签时图标在列里偏上（标签占下半），收起后标签
+                            // 淡出但仍占位，图标下移半个标签高回到圆心；
+                            // 无标签（纯图标格）图标本就居中，不移。
+                            val iconCenterShiftDp = if (isSelected && label.isNotEmpty()
+                                && !noIcons) 8f * collapse else 0f
                             if (index == plusInline && plusTint != 0) {
                                 // 0.1.52（用户点名闲鱼）：「卖闲置」那一格自带图标，
                                 // 原生就是一颗黄色圆按钮 + 白色图标 —— 不是加号。
@@ -937,7 +893,12 @@ private fun GlassSurface(
                                 val inlineHasIcon = inlineIcon != null && !plusSquare
                                 Box(
                                     modifier = Modifier
-                                        .size(iconDp.dp)
+                                        .size(shownIconDp.dp)
+                                        .graphicsLayer {
+                                            translationY = with(density) {
+                                                iconCenterShiftDp.dp.toPx()
+                                            }
+                                        }
                                         .clip(
                                             if (inlineHasIcon) {
                                                 androidx.compose.foundation.shape.CircleShape
@@ -959,7 +920,7 @@ private fun GlassSurface(
                                         androidx.compose.foundation.Image(
                                             bitmap = inlineIcon!!,
                                             contentDescription = null,
-                                            modifier = Modifier.size(iconDp.dp),
+                                            modifier = Modifier.size(shownIconDp.dp),
                                             filterQuality = FilterQuality.High
                                         )
                                     }
@@ -967,7 +928,7 @@ private fun GlassSurface(
                                     // 摆在 26dp 方格里肉眼就是偏下偏左（用户连报了两轮）。
                                     // 现在直接画两根圆头短棒 —— 十字中心就是方格正中心，
                                     // 跟字体、字号、行高都没关系。
-                                    else Canvas(modifier = Modifier.size(iconDp.dp)) {
+                                    else Canvas(modifier = Modifier.size(shownIconDp.dp)) {
                                         val arm = size.minDimension * 0.52f
                                         val thick = size.minDimension * 0.105f
                                         val cx = size.width / 2f
@@ -1011,7 +972,7 @@ private fun GlassSurface(
                             // 干脆不画图标，只留文字。以前这里会退回一套通用线稿图标，
                             // 跟原生完全对不上，用户看到的就是「tab 图标都不对」。
                             // 用户明确要求：**只显示原生图标，不要线稿代替**。
-                            // 所以这里不再退回 LineTabIcon —— 取不到就只留文字。
+                            // 取不到图标就只留文字。
                             if (icons.isNotEmpty() && index != plusInline && nativeIcon != null) {
                                 // 陌陌原生选中动画（SVGA 60fps 关键帧缩放）：
                                 // 0.759→1.091→1.101→0.974→1.007→1.0，约 1 秒回弹定格。
@@ -1040,7 +1001,7 @@ private fun GlassSurface(
                                     bitmap = nativeIcon,
                                     contentDescription = null,
                                     modifier = Modifier
-                                        .size(iconDp.dp)
+                                        .size(shownIconDp.dp)
                                         .then(
                                             // 头像选中态描边环（原生 IG 就是这么区分的）
                                             if (isAvatar && (isSelected || sampled)) {
@@ -1052,6 +1013,9 @@ private fun GlassSurface(
                                         .graphicsLayer {
                                             scaleX = bounce.value
                                             scaleY = bounce.value
+                                            translationY = with(density) {
+                                                iconCenterShiftDp.dp.toPx()
+                                            }
                                         },
                                     // 0.1.22：图标位图现在是按显示尺寸 2 倍以上栅格化的，
                                     // 交给高画质缩放下采样，边缘才不会有锯齿。
@@ -1067,17 +1031,25 @@ private fun GlassSurface(
                             // 只有小红书那种纯＋的格子不显示文字。
                             if (label.isNotEmpty()
                                 && (index != plusInline || icons.getOrNull(index) != null)
-                                // 收起时文字前半程淡出；纯文字宿主（番茄）选中格
-                                // 文字就是圆里唯一内容，保留显示。
-                                && (collapse < 0.5f || (isSelected && icons.isEmpty()))
                             ) {
+                                // 收起时文字前半程淡出但保留占位：节点摘掉会让
+                                // 图标突然跳到列中心；保留占位 + 图标下移补偿，
+                                // 图标平滑滑到圆心。纯文字宿主（番茄/抖音/快手）
+                                // 标签按原生字号（labelTextSizeSp，探测/兜底）渲染，
+                                // 不再跟图标宿主一样 12sp——纯文字只有字，12sp 太小。
+                                // 收起圆里选中文字就是唯一内容，至少放大到 14sp；
+                                // 原生字号已更大则保持原生。有图标的宿主恒 12sp。
+                                val baseLabelSp = if (noIcons) labelTextSizeSp else 12f
                                 Text(
                                     text = label,
                                     modifier = Modifier.graphicsLayer {
-                                        alpha = if (isSelected && icons.isEmpty()) 1f
+                                        alpha = if (isSelected && noIcons) 1f
                                             else (1f - collapse * 2f).coerceIn(0f, 1f)
                                     },
-                                    fontSize = 12.sp,
+                                    fontSize = if (isSelected && noIcons)
+                                        (baseLabelSp + (14f - baseLabelSp)
+                                            .coerceAtLeast(0f) * collapse).sp
+                                        else baseLabelSp.sp,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Visible,
@@ -1273,7 +1245,6 @@ private fun GlassSurface(
         }
     }
 }
-
 
 /**
  * 扇形 Dock（只抖音）。

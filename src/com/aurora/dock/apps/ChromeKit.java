@@ -1,13 +1,11 @@
 package com.aurora.dock.apps;
 
-import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 
 /**
  * 各家里共用的页面小工具（0.2.0）。
@@ -123,30 +121,6 @@ public final class ChromeKit {
             }
         }
         return null;
-    }
-
-    public static View findByNameInAncestors(View start, String name) {
-        View cur = start;
-        int guard = 0;
-        while (cur != null && guard++ < 24) {
-            if (nameOf(cur).equals(name)) return cur;
-            ViewParent p = cur.getParent();
-            cur = p instanceof View ? (View) p : null;
-        }
-        return null;
-    }
-
-    public static ArrayList<View> ancestorsOf(View start, View stopAt) {
-        ArrayList<View> out = new ArrayList<View>();
-        View cur = start;
-        int guard = 0;
-        while (cur != null && guard++ < 24) {
-            out.add(cur);
-            if (cur == stopAt) break;
-            ViewParent p = cur.getParent();
-            cur = p instanceof View ? (View) p : null;
-        }
-        return out;
     }
 
     /** 资源名（没有 id 或取不到就返回空串）。 */

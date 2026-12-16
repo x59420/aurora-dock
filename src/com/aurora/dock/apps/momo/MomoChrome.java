@@ -78,9 +78,11 @@ public final class MomoChrome {
 
             int[] barLoc = new int[2];
             bar.getLocationInWindow(barLoc);
-            int barTop = barLoc[1];
             int barH = origBarH > 0 ? origBarH : bar.getHeight();
-            if (barTop <= 0 || barH <= 0) return;
+            if (barLoc[1] <= 0 || barH <= 0) return;
+            // 原生底栏可能已被压成 0 高：loc 是底边不是上沿，按「底边 − 原栏高」
+            // 还原上沿再算 Dock 上沿（同淘宝/贴吧/京东/拼多多，栏高正常时等值）。
+            int barTop = barLoc[1] + bar.getHeight() - barH;
             // Dock 64dp 高、与原生底栏同中心（IsoOverlay 同公式）。
             int dockTop = barTop + (barH - (int) (64f * d)) / 2;
             int targetBottom = dockTop - (int) (4f * d);

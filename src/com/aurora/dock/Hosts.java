@@ -167,6 +167,10 @@ public final class Hosts {
 
     public static boolean textOnly(String pkg) { return p(pkg).textOnly(); }
 
+    public static float textOnlyLabelSizeSp(String pkg) {
+        return p(pkg).textOnlyLabelSizeSp();
+    }
+
     public static boolean popupSlot(String pkg, int index) { return p(pkg).popupSlot(index); }
 
     public static boolean slowPushConfirm(String pkg) { return p(pkg).slowPushConfirm(); }
@@ -185,9 +189,16 @@ public final class Hosts {
 
     public static String[] feedCollapseNames(String pkg) { return p(pkg).feedCollapseNames(); }
 
+    public static boolean onFeedCollapsePage(String pkg, android.app.Activity act,
+                                             android.view.ViewGroup bar) {
+        return p(pkg).onFeedCollapsePage(act, bar);
+    }
+
     public static boolean directTapCell(String pkg) { return p(pkg).directTapCell(); }
 
     public static boolean keepsPlusName(String pkg) { return p(pkg).keepsPlusName(); }
+    public static boolean plusNoLabel(String pkg) { return p(pkg).plusNoLabel(); }
+    public static float plusIconSizeDp(String pkg) { return p(pkg).plusIconSizeDp(); }
 
     public static boolean separateBandPath(String pkg) { return p(pkg).separateBandPath(); }
 

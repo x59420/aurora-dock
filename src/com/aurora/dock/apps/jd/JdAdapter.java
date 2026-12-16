@@ -69,12 +69,12 @@ public final class JdAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return JdSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return JdSweep.legacyLayout(); }
 
-    // ---- 页面规则（0.2.1）----
-    // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，
-    // 但它自己的 hasLiquidTabRules 是 false —— 靠默认实现会漏掉，所以这里显式接上。
+    // ---- 页面规则 ----
+    // 只跑自家的 JdChrome（购物车结算栏固定上抬 Dock 上方 4dp）。
+    // GenericChrome 窗口链拉伸从未在京东生效（门票一直 false），不带回；
+    // hasLiquidTabRules 必须为 true 平台层才会调到这里。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
         JdChrome.apply(act, bar, origBarH);
     }
 }

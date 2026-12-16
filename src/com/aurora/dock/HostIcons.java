@@ -27,10 +27,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 
 import java.util.Locale;
 
@@ -195,15 +192,18 @@ public final class HostIcons {
 
     private static synchronized Bitmap bitmap(String pkg, String label, int index, int count,
                                               float density, boolean filled) {
+        // 纯文字宿主不给任何图标（内建资源也不行，防以后给番茄加了资源又冒出来）。
+        if (Hosts.textOnly(pkg)) return null;
         // ① 内建的原生图标资源（形状取自官方包，颜色由渲染层给）。
         Bitmap asset = NativeAssets.icon(pkg, index, count, density, filled);
         if (asset != null) return asset;
         int kind = kindOf(pkg, label, index, count);
         if (kind < 0) return null;
-        // 按显示尺寸的 2 倍以上栅格化：缩到 24dp 时边缘才干净。
-        int px = (int) (GRID * Math.max(3f, density * 2f));
-        if (px < 96) px = 96;
-        if (px > 256) px = 256;
+        // 按最大显示尺寸（自适应上限 32dp）×密度×2 栅格化：
+        // 旧值只按 24dp 网格算，图标自适应放大/按压缩放时被拉伸发糊。
+        int px = (int) (32f * Math.max(3f, density) * 2f);
+        if (px < 192) px = 192;
+        if (px > 384) px = 384;
         if (px != cacheSize) {
             // 只丢引用，绝不 recycle：Compose 那边还握着上一批 ImageBitmap 的包装。
             for (int i = 0; i < KINDS; i++) {

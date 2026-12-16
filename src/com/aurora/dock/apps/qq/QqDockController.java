@@ -40,7 +40,6 @@ import com.aurora.dock.FallbackDock;
 import com.aurora.dock.DockPrefs;
 import com.aurora.dock.DockLayer;
 import com.aurora.dock.Backdrop;
-import com.aurora.dock.QqEntry;
 
 /**
  * QQ 底部导航栏 → 液态玻璃 Dock。
@@ -3056,7 +3055,9 @@ public final class QqDockController {
                 // 还没布局：按 56dp 兜一个，后面轮询会换成真实值。
                 barH = (int) (56f * act.getResources().getDisplayMetrics().density);
             }
-            band.set(0, loc[1], h.bar.getWidth() > 0 ? h.bar.getWidth() : 1080, loc[1] + barH);
+            // 底栏压成 0 高时 loc 是底边：按「底边 − 原栏高」还原带顶。
+            int bandTopY = loc[1] + h.bar.getHeight() - barH;
+            band.set(0, bandTopY, h.bar.getWidth() > 0 ? h.bar.getWidth() : 1080, bandTopY + barH);
 
             float density = act.getResources().getDisplayMetrics().density;
             int count = h.tabs.size() >= 3 ? h.tabs.size() : FALLBACK_LABELS.length;
@@ -3378,43 +3379,6 @@ public final class QqDockController {
         int max = Math.max(r, Math.max(g, b));
         int min = Math.min(r, Math.min(g, b));
         return max - min < 24;
-    }
-
-    private static Bitmap bitmapOf(View v) {
-        try {
-            // ① drawable 通道：ImageView 的 src、TextView 的 compound drawable。
-            android.graphics.drawable.Drawable d = drawableOf(v);
-            if (d != null) {
-                int dw = d.getIntrinsicWidth();
-                int dh = d.getIntrinsicHeight();
-                if (dw > 0 && dh > 0) {
-                    float ds = Math.min(1f, 128f / Math.max(dw, dh));
-                    int bw = Math.max(1, (int) (dw * ds));
-                    int bh = Math.max(1, (int) (dh * ds));
-                    Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-                    Canvas c = new Canvas(b);
-                    d.setBounds(0, 0, bw, bh);
-                    d.draw(c);
-                    if (hasInk(b)) return b;
-                }
-            }
-            View icon = findIcon(v);
-            // QQ 底栏的图标是自绘的 TabDragAnimationView（不是 ImageView），
-            // 找不到 ImageView 时按几何找「最像图标的那一块」再让它自己画。
-            if (icon == null) icon = findIconByShape(v);
-            if (icon == null) return null;
-            if (icon.getWidth() <= 0 || icon.getHeight() <= 0) return null;
-            Bitmap b = Bitmap.createBitmap(icon.getWidth(), icon.getHeight(),
-                    Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(b);
-            icon.draw(c);
-            // 画出来是全透明 = 没画东西，继续下一层兜底。
-            if (hasInk(b)) return b;
-        } catch (Throwable ignored) {
-        }
-        // 最后一层：把这一格自己画出来（只取上半部分）。QQ 的图标是自绘的，
-        // 这条路不依赖 ImageView / drawable，能保证一定拿到原样图标。
-        return GlassDockController.iconByDrawingCell(v);
     }
 
     /** 位图里有没有像素（全透明 = 没画东西）。 */

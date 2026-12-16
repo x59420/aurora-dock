@@ -67,4 +67,6 @@ public final class KuaishouAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return KuaishouSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return KuaishouSweep.legacyLayout(); }
     @Override public boolean textOnly() { return true; }
+    /** 纯文字标签字号兜底 16sp（原生底栏本身就是大字纯文字）；运行时探测优先。 */
+    @Override public float textOnlyLabelSizeSp() { return 16f; }
 }

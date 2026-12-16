@@ -122,17 +122,6 @@ final class DockIcons {
         return -1;
     }
 
-    /** 优先用语义，语义认不出来时按下标给一个「像底栏」的兜底（首页/视频/消息/我的…）。 */
-    private static int kindByIndex(int index) {
-        switch (index) {
-            case 0: return HOME;
-            case 1: return VIDEO;
-            case 2: return MSG;
-            case 3: return ME;
-            default: return STAR;
-        }
-    }
-
     /**
      * @param label   格子上的文字（可为 null）
      * @param index   格子下标（语义认不出来时用）
@@ -146,9 +135,9 @@ final class DockIcons {
             // 那样只会和原生对不上。留 null 让调用方回退原生位图。
             return null;
         }
-        int px = (int) (GRID * Math.max(2f, density));
-        if (px < 64) px = 64;
-        if (px > 192) px = 192;
+        int px = (int) (32f * Math.max(3f, density) * 2f);
+        if (px < 192) px = 192;
+        if (px > 384) px = 384;
         if (px != cacheSize) {
             for (int i = 0; i < CACHE.length; i++) CACHE[i] = null;
             cacheSize = px;

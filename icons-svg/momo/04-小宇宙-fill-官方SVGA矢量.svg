@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+<title>陌陌 小宇宙 选中（官方SVGA矢量）</title>
+  <circle cx="12" cy="12" r="6.75" fill="#FFD4A9"/>
+  <circle cx="12" cy="12" r="6.75" fill="none" stroke="#FFD4A9" stroke-width="3.375" stroke-linecap="butt" stroke-linejoin="miter"/>
+  <path d="M5.61 12.082 C3.416 13.057 2.096 14.009 2.265 14.639 C2.558 15.727 7.2 15.427 12.641 13.968 C18.079 12.513 22.252 10.451 21.96 9.36 C21.787 8.722 20.107 8.561 17.647 8.835" fill="none" stroke="#FFD4A9" stroke-width="3.375" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="12" cy="12" r="6.75" fill="none" stroke="#1A1A1A" stroke-width="1.125" stroke-linecap="butt" stroke-linejoin="round"/>
+  <path d="M5.61 12.083 C3.417 13.057 2.096 14.011 2.264 14.639 C2.556 15.727 7.201 15.427 12.64 13.97 C18.079 12.512 22.252 10.449 21.96 9.361 C21.789 8.721 20.109 8.561 17.647 8.835" fill="none" stroke="#1A1A1A" stroke-width="1.125" stroke-linecap="butt" stroke-linejoin="round"/>
+</svg>

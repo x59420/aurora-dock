@@ -10,6 +10,11 @@ package com.aurora.dock.apps.telecom;
  * TelecomChrome 一家负责（单链补高 + padding 补偿 + 还原），平台层的
  * 通用让位/硬扫容器摘背景全部关掉，避免叠加延伸和误摘带内容容器；
  * 只保留底栏带薄叶子层的清扫（forceBandClear / stripGuard），底色不回闪。
+ *
+ * 0.2.25 真机：底色还是没有去除——薄叶子清扫 + TelecomChrome 铺底盖不住，
+ * 底色是「只装着底栏的包装容器」画的。按原计划优先只重开 bandColorFix
+ * 这一条（见下），bandHardClear / 平台让位继续关着，「东西消失」的
+ * 叠加延伸机制不回来。
  */
 public final class TelecomSweep {
 
@@ -19,7 +24,7 @@ public final class TelecomSweep {
      * 「底栏那一带」按几何硬扫。关掉：killBandHard 会摘掉底栏带内高达
      * 2.6 倍底栏的整宽容器背景/前景，带内容的底部条（横幅/按钮条）会被摘秃，
      * 宿主刷回两次还会整层压 alpha ——「东西消失」的嫌疑之一。
-     * 底色改由内容铺底（TelecomChrome）+ 薄叶子清扫保证。
+     * 底色改由内容铺底（TelecomChrome）+ 薄叶子/包装容器清扫（bandColorFix）保证。
      */
     public static boolean bandHardClear() { return false; }
     /** 底栏这一条上的底色要清干净（薄层/底栏自身，不含整宽高容器硬扫）。 */
@@ -27,12 +32,13 @@ public final class TelecomSweep {
     /** 逐帧薄层守卫：宿主重建的薄叶子层第一帧就被压住（防底色闪回）。 */
     public static boolean stripGuard() { return true; }
     /**
-     * 允许「只装着底栏的包装容器」也摘背景。关掉：stripGuard 的容器口子
-     * （<=4 个孩子、底栏带内）同样会摘带内容容器的背景/前景；
-     * 只摘薄叶子层，包装容器底色由铺到屏底的内容像素盖住。
-     * 若真机底色因此回来，优先只重开这一条并看日志是哪一层。
+     * 允许「只装着底栏的包装容器」也摘背景。0.2.25 真机底色仍在，重开：
+     * stripGuard 的容器口子只放行整宽、高度 <=1.4 倍底栏、孩子 <=4 个、
+     * 贴底栏带的容器，且只摘背景/前景 drawable，不动 alpha、不动子 View，
+     * 视频/列表/RN 等受保护类一律跳过——不会吃掉内容元素。
+     * 与 bandHardClear（2.6 倍高容器硬扫 + 整层压 alpha）不同，那条继续关。
      */
-    public static boolean bandColorFix() { return false; }
+    public static boolean bandColorFix() { return true; }
     /** 原生底栏从布局里拿掉（高度归零，内容铺到屏底）。 */
     public static boolean zeroBarHeight() { return false; }
     /** 只摘底栏自己的背景，底栏以外一个层都不碰。 */

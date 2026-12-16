@@ -58,6 +58,11 @@ public final class XianyuAdapter extends HostAdapter {
 
     /** 0.2.3：中间那颗是「卖闲置」，名字保持原样，别改成「＋」。 */
     @Override public boolean keepsPlusName() { return true; }
+    /** 文字颜色对标图标颜色：强调色直接用图标的闲鱼黄，不读原生选中格的橙。 */
+    @Override public boolean brandAccentFirst() { return true; }
+    /** 用户定：中间卖闲置不要文字，图标放大到 36dp 填格。 */
+    @Override public boolean plusNoLabel() { return true; }
+    @Override public float plusIconSizeDp() { return 36f; }
     /** 0.2.3：底栏的内边距不能动（图标位置是抓来的）。 */
     @Override public boolean keepsBarPadding() { return true; }
 

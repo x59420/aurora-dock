@@ -55,6 +55,7 @@ public final class FanqieChrome {
         boolean logged;
         long diagSig = Long.MIN_VALUE;
         int dramaExt;
+        int dramaLift;
         long dramaDiagSig = Long.MIN_VALUE;
         boolean dramaLayoutHooked;
         final java.util.WeakHashMap<View, Boolean> dramaCompensated =
@@ -63,7 +64,7 @@ public final class FanqieChrome {
 
     private static final WeakHashMap<Activity, FqState> FQ = new WeakHashMap<Activity, FqState>();
 
-    public static void apply(Activity act, ViewGroup bar) {
+    public static void apply(Activity act, ViewGroup bar, int origBarH) {
         if (act == null || bar == null) return;
         FqState st = FQ.get(act);
         if (st == null) {
@@ -93,15 +94,18 @@ public final class FanqieChrome {
 
         int[] barLoc = new int[2];
         bar.getLocationInWindow(barLoc);
-        int barTop = barLoc[1];
-        if (barTop <= 0) return;
+        int barH = origBarH > 0 ? origBarH : bar.getHeight();
+        if (barLoc[1] <= 0 || barH <= 0) return;
+        // 底栏压成 0 高时 barLoc 是底边：按「底边 − 原栏高」还原上沿，
+        // 否则延伸量/dockTop 全算低（同淘宝/贴吧/京东/拼多多）。
+        int barTop = barLoc[1] + bar.getHeight() - barH;
         float d = act.getResources().getDisplayMetrics().density;
         int tol = (int) (24f * d);
 
         // 0.2.8：先撑 pager 本体。页根住在 ViewPager/ViewPager2 里时，改页根高度
         // 会被 pager 的量测吃掉（pager 自己停在底栏上沿，子项再高也出不来）；
         // 把 pager 本体扩到屏底，页根才真能进底栏带。
-        int pagers = growPagers(root, bar, barTop, rootW, rootH, tol, st);
+        int pagers = growPagers(root, bar, barTop, barH, rootW, rootH, tol, st);
 
         // 扫描页根候选：整宽、高过四成屏、底边停在底栏上沿附近或已贴屏底但带 padding。
         java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
@@ -126,7 +130,7 @@ public final class FanqieChrome {
             v.getLocationInWindow(loc);
             int bottom = loc[1] + v.getHeight();
             boolean compose = isComposeView(v);
-            boolean nearBar = bottom >= barTop - tol && bottom <= barTop + bar.getHeight() + tol;
+            boolean nearBar = bottom >= barTop - tol && bottom <= barTop + barH + tol;
             boolean atBottom = bottom >= rootH - tol;
             if (!nearBar && !(atBottom && (compose || v.getPaddingBottom() > 0))) continue;
             candidates++;
@@ -145,12 +149,21 @@ public final class FanqieChrome {
             int maxExt = (int) (140f * d);
             if (ext > maxExt) ext = maxExt;
             st.dramaExt = Math.max(0, ext);
+            // 控件固定抬高：只抬延伸量只回到原生锚点，Dock 64dp 与原生栏
+            // 同中心、上沿更高，控件底边仍贴/压 Dock。再加一截到 Dock
+            // 上方 4dp（用户定间隙），抬高量固定，出现即在位。
+            int dockTop = barTop + barH / 2 - (int) (32f * d);
+            int extra = barTop - (dockTop - (int) (4f * d));
+            if (extra < 0) extra = 0;
+            int maxExtra = (int) (32f * d);
+            if (extra > maxExtra) extra = maxExtra;
+            st.dramaLift = st.dramaExt + extra;
             hookDramaLayout(root, st);
             int hits = compensateDramaOverlays(root, rootW, rootH, tol, st);
             long dsig = ((long) st.dramaExt << 8) + hits;
             if (dsig != st.dramaDiagSig) {
                 st.dramaDiagSig = dsig;
-                Glass.log("Dock:番茄短剧铺满 延伸=" + st.dramaExt + " 控件补偿=" + hits);
+                Glass.log("Dock:番茄短剧铺满 延伸=" + st.dramaExt + " 控件固定抬高=" + st.dramaLift + " 控件补偿=" + hits);
             }
         }
         if (fixed > 0 && !st.logged) {
@@ -163,7 +176,7 @@ public final class FanqieChrome {
      * 把停在底栏上沿的 pager 本体扩到屏底（0.2.8）。pager 扩了，里面的页根
      * 才有地方长；只改页根会被 pager 量测吃掉。原值记账，幂等。
      */
-    private static int growPagers(ViewGroup root, ViewGroup bar, int barTop,
+    private static int growPagers(ViewGroup root, ViewGroup bar, int barTop, int barH,
                                   int rootW, int rootH, int tol, FqState st) {
         int grown = 0;
         // 0.2.9：广度优先 + 预算 5000。0.2.8 的深度优先 1200 预算在 Compose
@@ -188,7 +201,7 @@ public final class FanqieChrome {
             int[] loc = new int[2];
             v.getLocationInWindow(loc);
             int bottom = loc[1] + v.getHeight();
-            if (bottom < barTop - tol || bottom > barTop + bar.getHeight() + tol) continue;
+            if (bottom < barTop - tol || bottom > barTop + barH + tol) continue;
             if (expandRoot(v, rootH, st)) grown++;
         }
         return grown;
@@ -367,6 +380,7 @@ public final class FanqieChrome {
     private static int compensateDramaOverlays(ViewGroup root, int rootW, int rootH,
                                                int tol, FqState st) {
         int ext = st.dramaExt;
+        int lift = st.dramaLift > 0 ? st.dramaLift : ext;
         if (ext <= 0 || rootW <= 0 || rootH <= 0) return 0;
         int hits = 0;
         java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
@@ -382,7 +396,7 @@ public final class FanqieChrome {
                 continue;
             }
             boolean compensated = st.dramaCompensated.containsKey(v);
-            if (compensated && v.getTranslationY() == -ext) { hits++; continue; }
+            if (compensated && v.getTranslationY() == -lift) { hits++; continue; }
             if (!compensated && v.isShown()
                     && v.getHeight() > 0 && v.getHeight() <= rootH * 0.62f
                     && v.getWidth() >= rootW * 0.08f
@@ -398,8 +412,9 @@ public final class FanqieChrome {
                 if (sankToBottom && inBottomRegion
                         && !hasFullscreenVideo(v, rootW, rootH, 0)
                         && (v.getTranslationY() == 0f
+                            || v.getTranslationY() == -lift
                             || v.getTranslationY() == -ext)) {
-                    if (v.getTranslationY() != -ext) v.setTranslationY(-ext);
+                    if (v.getTranslationY() != -lift) v.setTranslationY(-lift);
                     st.dramaCompensated.put(v, Boolean.TRUE);
                     hits++;
                     continue; // 最外层已补，子树不再入栈防双重上抬
@@ -416,13 +431,28 @@ public final class FanqieChrome {
     private static void restoreDramaCompensation(FqState st) {
         try {
             for (View v : new ArrayList<View>(st.dramaCompensated.keySet())) {
-                if (v != null && v.getTranslationY() == -st.dramaExt) {
+                if (v != null && (v.getTranslationY() == -st.dramaLift
+                        || v.getTranslationY() == -st.dramaExt)) {
                     v.setTranslationY(0f);
                 }
             }
         } catch (Throwable ignored) {
         }
         st.dramaCompensated.clear();
+    }
+
+    /** 平台收起判定探针：现在是不是短剧页（选中文字/整屏视频面）。 */
+    public static boolean isDramaPageOf(Activity act, ViewGroup bar) {
+        try {
+            if (act == null || bar == null || act.getWindow() == null) return false;
+            View decor = act.getWindow().getDecorView();
+            if (!(decor instanceof ViewGroup)) return false;
+            ViewGroup root = (ViewGroup) decor;
+            if (root.getWidth() <= 0 || root.getHeight() <= 0) return false;
+            return isDramaPage(bar, root, root.getWidth(), root.getHeight());
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static boolean isDramaPage(ViewGroup bar, ViewGroup root, int rootW, int rootH) {

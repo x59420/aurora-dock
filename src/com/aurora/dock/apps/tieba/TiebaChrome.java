@@ -80,10 +80,13 @@ public final class TiebaChrome {
 
             int[] barLoc = new int[2];
             bar.getLocationInWindow(barLoc);
-            int barTop = barLoc[1];
             int barH = origBarH > 0 ? origBarH : bar.getHeight();
-            if (barTop <= 0 || barH <= 0) return;
-            // Dock 64dp 高、与原生底栏同中心（IsoOverlay 同公式）。
+            if (barLoc[1] <= 0 || barH <= 0) return;
+            // 原生底栏可能已被压成 0 高（让位）：此时 loc 是底栏底边不是上沿，
+            // 直接套公式会把 Dock 上沿算低（淘宝结算栏踩过）。先按
+            // 「底边 − 原栏高」还原原生栏上沿，再算 Dock 上沿
+            // （Dock 64dp 高、与原生底栏同中心，IsoOverlay 同公式）。
+            int barTop = barLoc[1] + bar.getHeight() - barH;
             int dockTop = barTop + (barH - (int) (64f * d)) / 2;
             int targetBottom = dockTop - (int) (4f * d);
             int maxLift = (int) (120f * d);
@@ -141,8 +144,7 @@ public final class TiebaChrome {
         if (!v.isShown()) return false;
         int w = v.getWidth();
         int h = v.getHeight();
-        if (w < 32f * d || w > 110f * d) return false;
-        if (h < 28f * d || h > 110f * d) return false;
+        if (w < 32f * d || h < 28f * d) return false;
         int[] loc = new int[2];
         v.getLocationInWindow(loc);
         Float prev = st.lifted.get(v);
@@ -155,21 +157,34 @@ public final class TiebaChrome {
         if (rawBottom <= dockTop + 4f * d) return false;
         if (rawBottom > rootH + 24f * d) return false;
         if (rawTop < rootH * 0.68f) return false;
-        // 语义命中（子树「管理」）直接放行；无语义须可点击，防误抬装饰/列表项。
-        if (!hasManageText(v) && !v.isClickable()) return false;
+        // 语义命中（子树「管理」）放宽尺寸（＋图标+标签+内边距的整块容器
+        // 可能比 110dp 略大）；无语义须可点击且尺寸严格，防误抬装饰/列表项。
+        boolean semantic = hasManageText(v);
+        if (semantic) {
+            if (w > 130f * d || h > 140f * d) return false;
+        } else {
+            if (!v.isClickable()) return false;
+            if (w > 110f * d || h > 110f * d) return false;
+        }
         // 宿主自己在用 translationY 做动画的别打架（我们抬过的值除外）。
         float ty = v.getTranslationY();
         if (ty != 0f && (prev == null || ty != -prev.floatValue())) return false;
-        // 滚动容器里的按钮是列表项，抬了会跟着列表走，不碰。
-        ViewParent p = v.getParent();
-        int hops = 0;
-        while (p instanceof View && p != root && hops++ < 16) {
-            String cn = p.getClass().getName();
-            if (cn.contains("RecyclerView") || cn.contains("ScrollView")
-                    || cn.contains("ListView")) {
-                return false;
+        // 滚动容器里的按钮多半是列表项，抬了会跟着列表走，不碰；
+        // 但语义命中「管理」+ 上面的严格几何（贴左缘/底边进 Dock 带）
+        // 已足够确定就是侧栏底部那颗——它若挂在左侧栏的 RecyclerView 里
+        // 当固定尾项，旧判据会误杀、永远不抬。语义命中时放行，
+        // translationY 触摸跟随、布局监听同帧复扫，回收重绑也能立刻补抬。
+        if (!semantic) {
+            ViewParent p = v.getParent();
+            int hops = 0;
+            while (p instanceof View && p != root && hops++ < 16) {
+                String cn = p.getClass().getName();
+                if (cn.contains("RecyclerView") || cn.contains("ScrollView")
+                        || cn.contains("ListView")) {
+                    return false;
+                }
+                p = ((View) p).getParent();
             }
-            p = ((View) p).getParent();
         }
         return true;
     }

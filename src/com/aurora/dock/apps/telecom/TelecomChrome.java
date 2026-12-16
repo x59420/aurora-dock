@@ -77,6 +77,7 @@ public final class TelecomChrome {
         View.OnLayoutChangeListener listener;
         long lastPass;
         long lastListenerFix;
+        int origBarH;
         String diagSig = "";
     }
 
@@ -90,6 +91,7 @@ public final class TelecomChrome {
             st = new State();
             STATES.put(act, st);
         }
+        if (origBarH > 0) st.origBarH = origBarH;
         if (act.isFinishing() || act.isDestroyed()) {
             restoreAll(st);
             unhook(act, st);
@@ -116,8 +118,9 @@ public final class TelecomChrome {
         if (rootW <= 0 || rootH <= 0) return;
         int[] bloc = new int[2];
         bar.getLocationInWindow(bloc);
-        int barTop = bloc[1];
-        int barH = Math.max(1, bar.getHeight());
+        int barH = st.origBarH > 0 ? st.origBarH : Math.max(1, bar.getHeight());
+        // 底栏压成 0 高时 bloc 是底边：按「底边 − 原栏高」还原上沿。
+        int barTop = bloc[1] + bar.getHeight() - barH;
         float d = act.getResources().getDisplayMetrics().density;
         int tol = (int) (32f * d);
         if (barTop <= 0) return;
@@ -409,7 +412,9 @@ public final class TelecomChrome {
                         if (page == null || sv == null || !page.isAttachedToWindow()) continue;
                         int[] loc = new int[2];
                         page.getLocationInWindow(loc);
-                        if (loc[1] + page.getHeight() < bloc[1] - tol) {
+                        int barTop = bloc[1] + bar.getHeight()
+                                - (st.origBarH > 0 ? st.origBarH : bar.getHeight());
+                        if (loc[1] + page.getHeight() < barTop - tol) {
                             restoreOne(st, page);
                             continue;
                         }

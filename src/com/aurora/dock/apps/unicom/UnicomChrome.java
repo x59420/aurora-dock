@@ -63,6 +63,7 @@ public final class UnicomChrome {
         boolean spacerLogged;
         long diagSig = Long.MIN_VALUE;
         long lastDiagLogAt;
+        int origBarH;
     }
 
     private static final WeakHashMap<Activity, State> STATES = new WeakHashMap<Activity, State>();
@@ -79,6 +80,7 @@ public final class UnicomChrome {
             st = new State();
             STATES.put(act, st);
         }
+        if (origBarH > 0) st.origBarH = origBarH;
         long now = android.os.SystemClock.uptimeMillis();
         if (now - st.lastPass < 400L) return;
         st.lastPass = now;
@@ -117,7 +119,7 @@ public final class UnicomChrome {
             public void onLayoutChange(View v, int l, int t, int r, int b,
                                        int ol, int ot, int orr, int ob) {
                 try {
-                    fixContentRoots(act, bar, 0, st, new int[DIAG_N]);
+                    fixContentRoots(act, bar, st.origBarH, st, new int[DIAG_N]);
                 } catch (Throwable ignored) {
                 }
             }
@@ -134,8 +136,10 @@ public final class UnicomChrome {
         if (rootW <= 0 || rootH <= 0) return 0;
         int[] bloc = new int[2];
         bar.getLocationInWindow(bloc);
-        int barTop = bloc[1];
-        if (barTop <= 0) return 0;
+        int barH = origBarH > 0 ? origBarH : bar.getHeight();
+        if (bloc[1] <= 0 || barH <= 0) return 0;
+        // 底栏压成 0 高时 bloc 是底边：按「底边 − 原栏高」还原上沿。
+        int barTop = bloc[1] + bar.getHeight() - barH;
         float d = act.getResources().getDisplayMetrics().density;
         int tol = (int) (32f * d);
         int fixed = 0;
@@ -167,12 +171,12 @@ public final class UnicomChrome {
             int bottom = loc[1] + v.getHeight();
             int delta = Math.abs(bottom - barTop);
             if (delta < nearest) nearest = delta;
-            boolean nearBar = bottom >= barTop - tol && bottom <= barTop + bar.getHeight() + tol;
+            boolean nearBar = bottom >= barTop - tol && bottom <= barTop + barH + tol;
             boolean drifted = st.saved.containsKey(v) && bottom < rootH - tol;
             if (!nearBar && !drifted) { diag[7]++; continue; }
             diag[0]++;
             if (isWeightChild(v)) diag[3]++;
-            if (expand(v, rootH, bar.getHeight(), tol, st, diag)) fixed++;
+            if (expand(v, rootH, barH, tol, st, diag)) fixed++;
         }
         diag[1] = nearest == Integer.MAX_VALUE ? -1 : nearest;
         return fixed;

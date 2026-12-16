@@ -9,7 +9,13 @@ public final class JdPages {
 
     private JdPages() {}
 
-    public static boolean hasLiquidTabRules() { return false; }
+    /**
+     * 必须为 true：平台层 LiquidTabPort 只在这一位为真时才调 applyChrome，
+     * 之前 false，JdChrome（购物车结算栏上抬）写出来从未运行过。
+     * applyChrome 只跑 JdChrome、不跑 GenericChrome（窗口链拉伸从未在京东
+     * 生效过，且 noContentPull=true 本就不改宿主布局，不能跟着带回来）。
+     */
+    public static boolean hasLiquidTabRules() { return true; }
     public static boolean collapsesOnFullPage() { return false; }
     public static boolean coversBarHides() { return true; }
     public static boolean ignoresBarVisibility() { return false; }

@@ -1,0 +1,317 @@
+# Aurora Dock 代码地图
+
+> 逐文件用途表。改哪家只动 `apps/<app>/`；平台层只问能力位，不写包名分支。
+
+## 分类审计结论（2026-12-16）
+
+- **19 家宿主各自在 `apps/<app>/`**：每家 Adapter（组装/能力位）+ Assets（包名/格数/标签/品牌色）+ Pages（页面判据）+ Sweep（让位/底色开关）+ Glyphs（本家图标字形，纯文字的抖音/快手/番茄无 Glyphs）+ 按需 Chrome/Extend/Dock（本家页面规则）。
+- **平台层无包名分支**：平台根目录无宿主包名字面量；`Hosts` 只做注册表门面（包名常量取自各家 `Assets.PKG`），差异全部走 `HostAdapter` 能力位。例外：`DockPrefs.wxEnabled/qqEnabled` 两个开关便捷方法、`WxEntry` 入口按包名分派（入口本职）。
+- **共享件**（见下「共享层」）：注册表/能力位基类/页面小工具/图标笔刷与栅格/头像抓取/遮罩登记。共享的是机制，不是某家的判据或图标形状。
+- **已归位**：QQ 入口 `QqEntry` 从平台根目录移到 `apps/qq/`（2026-12-16）。
+- **保留例外（有原因，不搬）**：
+  - 抖音移植层在 `src/io/github/offlineglass/`：LiquidTab 原样源码，保留原包名保出处与 internal 访问；入口只经 `apps/douyin/DouyinAdapter`。
+  - `GlassDockController.Holder` 里有拼多多状态字段（`pdd*`）：采样/让位状态与平台帧循环共用同一状态袋，搬走要动帧循环，列为后续重构，不在本批。
+  - 微信/QQ 有自家控制器（`WxDockController`/`QqDockController`，在各自分类里），其余 17 家走通用 `GlassDockController`。
+
+## 入口层
+
+| 文件 | 用途 |
+|---|---|
+| `WxEntry.java` | 模块入口（xposed_init）：按包名分派微信/QQ/通用宿主，含微信弹层收 Dock 钩子 |
+| `GenericEntry.java` | 通用宿主入口：微信/QQ 以外宿主的注入与生命周期 |
+
+## 平台层（通用控制器与基础设施）
+
+| 文件 | 用途 |
+|---|---|
+| `GlassDockController.java` | 通用宿主控制器：找原生底栏→藏掉→盖玻璃→点击转发/显隐判据/让位与清扫调度（各家差异走 HostAdapter 能力位） |
+
+## 玻璃组件层
+
+Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔离渲染在平台根目录。
+
+| 文件 | 用途 |
+|---|---|
+| `Backdrop.java` | 玻璃底下那块真实画面。 |
+| `DockLayer.java` | Dock 玻璃层的最小接口。 |
+| `FallbackDock.java` | 兜底玻璃层：纯 Java + Canvas，不依赖 Compose / Miuix。 |
+| `IsoDock.java` | 玻璃层的外壳：把 Compose + Miuix 那一整套放进独立类加载器里跑。 |
+| `DampedDragAnimation.kt` | Kyant 原版阻尼拖动动画（弹簧跟随/按压进度/速度形变） |
+| `DragGestureInspector.kt` | Kyant 拖动手势识别（两段式 awaitFirstDown+消费检查） |
+| `InteractiveHighlight.kt` | Kyant 原版按压泛光高光手势与 shader |
+| `LiquidBottomTab.kt` | Kyant 原版单格组件（图标+文字，取样层标记） |
+| `LiquidBottomTabs.kt` | Kyant 原版底栏组件（容器/取样层/胶囊三层，整条可拖等适配项见文件头） |
+| `IsoOverlay.kt` | 玻璃层本体（独立类加载器）：Dock 绘制/图标文字/角标/收起动画/采样合成 |
+| `SettingsModel.kt` | 设置界面与配置存储的窄接口（隔离渲染器用） |
+
+## 设置与日志
+
+| 文件 | 用途 |
+|---|---|
+| `DesktopIcon.java` | 桌面图标是 activity-alias；通过它单独开关，不影响 SettingsActivity 被微信调用。 |
+| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix）：宿主开关/玻璃参数/日志页 |
+| `DockPrefs.java` | Aurora Dock 自己的配置。 |
+| `LogBridge.kt` | 设置页读日志的窄接口。 |
+| `LogBus.java` | 微信进程里的运行日志 -> 模块设置页。 |
+| `LogReceiver.java` | 模块进程里的日志接收端。 |
+| `LogStore.java` | 设置页用的日志文件。 |
+| `LogUploader.java` | 运行日志自动上传（0.2.12）。 |
+| `ReceiverGuard.java` | 广播来源校验。 |
+| `SettingsActivity.java` | 设置页入口。 |
+| `SettingsHost.kt` | 把 Compose 版的设置界面挂到模块自己的 Activity 上。 |
+| `SettingsProvider.java` | 模块设置对外只读通道（0.2.12）。 |
+| `SettingsRequestReceiver.java` | 模块进程侧的设置请求接收端（0.2.15 前置）。 |
+| `SettingsState.kt` | 设置页的状态：读写 DockPrefs（模块进程和宿主进程共用同一份），改一项就广播给所有启用的宿主。 |
+| `SettingsSync.java` | 设置界面（模块进程）→ 抖音进程 的即时同步通道。 |
+
+## 共享层（机制共享，判据不共享）
+
+| 文件 | 用途 |
+|---|---|
+| `ChromeKit.java` | 各家里共用的页面小工具（0.2.0）。 |
+| `HostAdapter.java` | 单个宿主的「差异表」（0.2.0）。 |
+| `HostChrome.java` | 页面规则的调度（0.2.1）。 |
+| `HostPolicy.java` | 单家宿主的策略基类（0.1.113）。 |
+| `HostRegistry.java` | 宿主登记表（0.2.0）：包名 → Adapter。 |
+| `GenericChrome.java` | 通用窗口链拉伸页面规则（仅仍在用的宿主走，见各家 applyChrome） |
+| `Hosts.java` | 宿主清单的门面（0.2.0）。 |
+| `HostPolicies.java` | 宿主策略的门面。 |
+| `LiquidTabPort.java` | LiquidTab 移植层（0.1.69）。 |
+| `NativeGlyphs.java` | 共享图标字形库：多家共用的通用字形 + 各家 Glyphs 共用的笔刷。 |
+| `IconKind.java` | 自绘图标的形状编号（0.2.5 从 HostIcons 抽出）。 |
+| `HostIcons.java` | 图标栅格化与缓存：按各家 Glyphs 路径高清栅格两态位图 |
+| `NativeAssets.java` | 各家官方图标资源登记（内建原图） |
+| `NativeIcons.java` | 原生底栏图标/头像抓取与验收（末格头像通道） |
+| `IconPick.java` | 一格图标从哪来：优先用宿主自己那份图形，其次内建原生矢量，最后才是手绘兜底。 |
+| `ShapeKit.java` | 从一个图标的位图里推出「另一个状态」的那一套。 |
+| `DockIcons.java` | 通用图标形状判定（标签→形状编号，含中间＋识别） |
+| `SelfMask.java` | 本模块自己施加的 alpha 遮罩登记表。 |
+| `VideoSampler.java` | 各家自带的视频帧采样器（0.2.7）。 |
+| `Glass.java` | Aurora Dock 的公共常量与日志。 |
+
+## 宿主分类（19 家）
+
+### 阿里云盘 `apps/aliyun/`
+
+| 文件 | 用途 |
+|---|---|
+| `AliyunAdapter.java` | 阿里云盘（com.alicloud.databox）的适配入口。 |
+| `AliyunAssets.java` | 阿里云盘 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `AliyunChrome.java` | 阿里云盘的页面规则（0.2.7，0.2.25 按官方包结构重修）。 |
+| `AliyunGlyphs.java` | aliyun 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
+| `AliyunPages.java` | 阿里云盘 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `AliyunSweep.java` | 阿里云盘 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 得物 `apps/dewu/`
+
+| 文件 | 用途 |
+|---|---|
+| `DewuAdapter.java` | 得物（com.shizhuang.duapp）的适配入口。 |
+| `DewuAssets.java` | 得物 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `DewuGlyphs.java` | dewu 专属图标字形（自原内建 PNG 资源描摹轮廓，品牌色保留）。 |
+| `DewuPages.java` | 得物 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `DewuSweep.java` | 得物 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 抖音 `apps/douyin/`
+
+| 文件 | 用途 |
+|---|---|
+| `DouyinAdapter.java` | 抖音（com.ss.android.ugc.aweme）的适配入口。 |
+| `DouyinAssets.java` | 抖音 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `DouyinPages.java` | 抖音 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `DouyinSampler.java` | 抖音视频帧采样器（0.2.7，照 LiquidTab 的 DouyinVideoSampler 通道顺序移植）。 |
+| `DouyinSweep.java` | 抖音 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 番茄小说 `apps/fanqie/`
+
+| 文件 | 用途 |
+|---|---|
+| `FanqieAdapter.java` | 番茄小说（com.dragon.read）的适配入口。 |
+| `FanqieAssets.java` | 番茄小说 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `FanqieChrome.java` | 番茄小说的页面规则（0.2.7 重写）。 |
+| `FanqieGlyphs.java` | fanqie 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
+| `FanqiePages.java` | 番茄小说 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `FanqieSweep.java` | 番茄小说 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### Instagram `apps/instagram/`
+
+| 文件 | 用途 |
+|---|---|
+| `InstagramAdapter.java` | Instagram（com.instagram.android）的适配入口。 |
+| `InstagramAssets.java` | Instagram 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `InstagramExtend.java` | Instagram 内容铺到屏底：把 pager / 主容器那条链延伸到窗口底边， |
+| `InstagramGlyphs.java` | Instagram 专属图标字形：官方包 459.0.0.47.68 底栏 tab_*_drawable selector 指向的 |
+| `InstagramPages.java` | Instagram 的「页面判据」：什么时候该收、点击怎么派发。 |
+| `InstagramSweep.java` | Instagram 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 京东 `apps/jd/`
+
+| 文件 | 用途 |
+|---|---|
+| `JdAdapter.java` | 京东（com.jingdong.app.mall）的适配入口。 |
+| `JdAssets.java` | 京东 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `JdChrome.java` | 京东购物车底部结算栏上抬（用户截图：全选/合计/去结算栏被 Dock 压住）。 |
+| `JdGlyphs.java` | 京东底栏字形（官方 main_bottom_tab_* 原图逐色层转换）。 |
+| `JdPages.java` | 京东 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `JdSweep.java` | 京东 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 快手 `apps/kuaishou/`
+
+| 文件 | 用途 |
+|---|---|
+| `KuaishouAdapter.java` | 快手（com.smile.gifmaker）的适配入口。 |
+| `KuaishouAssets.java` | 快手 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `KuaishouPages.java` | 快手 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `KuaishouSweep.java` | 快手 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 陌陌 `apps/momo/`
+
+| 文件 | 用途 |
+|---|---|
+| `MomoAdapter.java` | 陌陌（com.immomo.momo）的适配入口。 |
+| `MomoAssets.java` | 陌陌 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `MomoChrome.java` | 陌陌右下角悬浮按钮上抬（用户截图：小宇宙蓝 pill / 消息圆形按钮 / 直播粉 pill， |
+| `MomoGlyphs.java` | 陌陌专属图标字形，全部取自官方包： |
+| `MomoPages.java` | 陌陌 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `MomoSweep.java` | 陌陌 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 拼多多 `apps/pdd/`
+
+| 文件 | 用途 |
+|---|---|
+| `PddAdapter.java` | 拼多多（com.xunmeng.pinduoduo）的适配入口。 |
+| `PddAssets.java` | 拼多多 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `PddChrome.java` | 拼多多 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。 |
+| `PddDock.java` | 拼多多（0.1.119）—— 这家全部逻辑都在这个文件里。 |
+| `PddGlyphs.java` | pdd 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
+| `PddPages.java` | 拼多多 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `PddPolicy.java` | 拼多多（0.1.113）。 |
+| `PddSweep.java` | 拼多多 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### QQ `apps/qq/`
+
+| 文件 | 用途 |
+|---|---|
+| `QqAdapter.java` | QQ（com.tencent.mobileqq）的适配入口。 |
+| `QqAssets.java` | QQ 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `QqDockController.java` | QQ 底部导航栏 → 液态玻璃 Dock。 |
+| `QqEntry.java` | QQ 入口：注入钩子与生命周期，页面适配在 QqDockController |
+| `QqGlyphs.java` | qq 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
+| `QqPages.java` | QQ 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `QqSweep.java` | QQ 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 淘宝 `apps/taobao/`
+
+| 文件 | 用途 |
+|---|---|
+| `TaobaoAdapter.java` | 淘宝（com.taobao.taobao）的适配入口。 |
+| `TaobaoAssets.java` | 淘宝 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `TaobaoChrome.java` | 淘宝 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。 |
+| `TaobaoGlyphs.java` | taobao 专属图标字形（自原内建矢量资源逐路径转换，品牌色保留）。 |
+| `TaobaoPages.java` | 淘宝 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `TaobaoSweep.java` | 淘宝 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 中国电信 `apps/telecom/`
+
+| 文件 | 用途 |
+|---|---|
+| `TelecomAdapter.java` | 中国电信（com.ct.client）的适配入口。 |
+| `TelecomAssets.java` | 中国电信 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `TelecomChrome.java` | 中国电信的页面规则。 |
+| `TelecomGlyphs.java` | 中国电信底栏字形（官方 ic_main_* 原图逐色层转换，选中态电信蓝；消息真机为铃铛）。 |
+| `TelecomPages.java` | 中国电信 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `TelecomSweep.java` | 中国电信 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 腾讯先锋 `apps/tencentpioneer/`
+
+| 文件 | 用途 |
+|---|---|
+| `TencentPioneerGlyphs.java` | 腾讯先锋底栏字形（7.10.0.7012001 官方包 app_home_icon_* / app_tab_icon_cfactory_add 原图逐色层转换，官方色保留）。 |
+| `TxfAdapter.java` | 腾讯先锋（com.tencent.gamereva）的适配入口。 |
+| `TxfAssets.java` | 腾讯先锋 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `TxfDock.java` | 腾讯先锋（0.1.154，单独文件）。 |
+| `TxfPages.java` | 腾讯先锋 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `TxfSweep.java` | 腾讯先锋 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 百度贴吧 `apps/tieba/`
+
+| 文件 | 用途 |
+|---|---|
+| `TiebaAdapter.java` | 百度贴吧（com.baidu.tieba）的适配入口。 |
+| `TiebaAssets.java` | 百度贴吧 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `TiebaChrome.java` | 百度贴吧左下角「管理」＋按钮上抬（用户截图：消息页左侧栏底部蓝色＋/管理， |
+| `TiebaGlyphs.java` | 贴吧专属图标字形：四格两态取自官方包 22.15.5.0 内 xxhdpi 73×73 WebP 原图 |
+| `TiebaPages.java` | 百度贴吧 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `TiebaPublish.java` | 贴吧中间那颗「+」—— 0.1.48 重写。 |
+| `TiebaSweep.java` | 百度贴吧 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 中国联通 `apps/unicom/`
+
+| 文件 | 用途 |
+|---|---|
+| `UnicomAdapter.java` | 中国联通（com.sinovatech.unicom.ui）的适配入口。 |
+| `UnicomAssets.java` | 中国联通 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `UnicomChrome.java` | 中国联通的页面规则（0.2.7；底色修复见下）。 |
+| `UnicomGlyphs.java` | 中国联通底栏字形（官方 main_tab_* 原图逐色层转换，选中态联通红）。 |
+| `UnicomPages.java` | 中国联通 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `UnicomSweep.java` | 中国联通 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 微信 `apps/wechat/`
+
+| 文件 | 用途 |
+|---|---|
+| `WechatAdapter.java` | 微信（com.tencent.mm）的适配入口。 |
+| `WechatAssets.java` | 微信 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `WechatGlyphs.java` | wechat 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
+| `WechatPages.java` | 微信 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `WechatSweep.java` | 微信 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+| `WxChatFragment.java` | 微信 8.0.5x 的聊天页不是 Activity，而是 LauncherUI 里的 Fragment。 |
+| `WxDockController.java` | 把微信底部那条原生导航栏换成悬浮液态玻璃 Dock。 |
+| `WxTabBar.java` | 微信底部导航栏的定位与操作。 |
+| `WxTheme.java` | 统一深浅色判断：设置里的“跟随系统 / 浅色 / 深色”优先于系统 uiMode。 |
+
+### 小红书 `apps/xhs/`
+
+| 文件 | 用途 |
+|---|---|
+| `XhsAdapter.java` | 小红书（com.xingin.xhs）的适配入口。 |
+| `XhsAssets.java` | 小红书 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `XhsGlyphs.java` | xhs 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
+| `XhsPages.java` | 小红书 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `XhsSweep.java` | 小红书 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### 闲鱼 `apps/xianyu/`
+
+| 文件 | 用途 |
+|---|---|
+| `XianyuAdapter.java` | 闲鱼（com.taobao.idlefish）的适配入口。 |
+| `XianyuAssets.java` | 闲鱼 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `XianyuChrome.java` | 闲鱼 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。 |
+| `XianyuGlyphs.java` | xianyu 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
+| `XianyuPages.java` | 闲鱼 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `XianyuSweep.java` | 闲鱼 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+### YouTube `apps/youtube/`
+
+| 文件 | 用途 |
+|---|---|
+| `YoutubeAdapter.java` | YouTube（com.google.android.youtube）的适配入口。 |
+| `YoutubeAssets.java` | YouTube 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `YoutubeChrome.java` | YouTube 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。 |
+| `YoutubeExtend.java` | YouTube Shorts 视频铺到屏底（Dock 背后），控件锚点保持原生位置。 |
+| `YoutubeGlyphs.java` | youtube 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
+| `YoutubePages.java` | YouTube 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `YoutubeSweep.java` | YouTube 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
+## 抖音移植层 `src/io/github/offlineglass/`
+
+| 文件 | 用途 |
+|---|---|
+| `GlassShim.kt` | 抖音移植件需要的两个宿主接口垫片（GlassHostLayout/GlassInstaller） |
+| `DouyinBridge.kt` | 抖音移植层 Java 入口：每帧驱动+清除线折算+行状态 |
+| `DouyinControlMarginGuard.kt` | 抖音控件边距守卫（移植件） |
+| `DouyinFeedCornerMasks.kt` | 抖音 feed 圆角遮罩处理（移植件） |
+| `DouyinPageController.kt` | 抖音页面几何与控件避让（LiquidTab 原样移植，死方法已删） |
+
+---
+共 171 个源文件（Java+Kotlin）。

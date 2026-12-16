@@ -89,22 +89,6 @@ public final class GlassDockController {
     private static final WeakHashMap<Activity, Boolean> TRYING = new WeakHashMap<>();
     /** 已经挂过「底栏晚到」监听 / 上次扫描时间的页面。 */
     private static final WeakHashMap<Activity, Boolean> DISCOVER = new WeakHashMap<>();
-    /** 真实底栏此刻是不是稳稳坐在屏幕底带里（已挂载、可见、底边 ≥84% 屏高、顶边 ≥60%）。 */
-    private static boolean barInBottomBand(View bar, View decor) {
-        try {
-            if (bar == null || decor == null || !bar.isAttachedToWindow() || !bar.isShown()) {
-                return false;
-            }
-            int sh = decor.getHeight();
-            if (sh <= 0 || bar.getHeight() <= 0) return false;
-            int[] loc = new int[2];
-            bar.getLocationInWindow(loc);
-            int bottom = loc[1] + bar.getHeight();
-            return bottom >= sh * 0.84f && loc[1] >= sh * 0.60f;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
     private static final WeakHashMap<Activity, Long> LAST_SCAN = new WeakHashMap<>();
     /**
      * 每个宿主只让「主页面」挂 Dock。
@@ -172,6 +156,8 @@ public final class GlassDockController {
         public boolean[] iconKeepLine;
         /** 每格探测到的原生图标尺寸 dp（<=0 = 没探测到，渲染层用规格兜底）。 */
         public float[] iconSizes;
+        /** 纯文字 dock 标签字号 sp（探测原生标签字号，探测不到用该家兜底；其余宿主 12）。 */
+        public float labelTextSizeSp = 12f;
         /** 头像下一次重试时刻：没抓到时短间隔重试（头像异步加载），抓到后 60 秒刷新一次。 */
         public long avatarRetryAt;
         /** 头像重试间隔（退避：1s 起翻倍、10s 封顶，抓到/重建底栏重置）。 */
@@ -391,9 +377,7 @@ public final class GlassDockController {
         public boolean pddNodeRecorded;
         public Object pddEffect;
         /** 0.1.137：腾讯先锋让位记账（哪一页、是否已铺）。 */
-        public Object txfPageKey;
-        public boolean txfPulled;
-        /** 0.1.134：场景签名（选中格 + 内容滚动位置），变了才重录。 */
+        public Object txfPageKey;        /** 0.1.134：场景签名（选中格 + 内容滚动位置），变了才重录。 */
         public int pddNodeSig = Integer.MIN_VALUE;
         public int pddNodeW;
         public int pddNodeH;
@@ -412,18 +396,6 @@ public final class GlassDockController {
          */
         public final int[] pddSelVotes = new int[5];
         public boolean pddShift;
-        /**
-         * 0.1.82（用户：点多多视频 Dock 就该消失，翻视频也一直消失，只有返回才回来）：
-         * 「多多视频」改成状态机，不再每拍重新判。
-         *
-         * 每拍判的死穴是：一翻视频，宿主把底栏藏了、选中格读不到 → 判据当拍变 false
-         * → Dock 立刻回来。锁定之后，「读不到」只当「还在里面」，只有当明确看到
-         * 另一个格子（= 用户按了左上角返回 / 侧滑返回）才解除。
-         */
-        public boolean pddVideoLocked;
-        public long pddVideoLockAt;
-        /** 解除锁定时连续读到「非视频格」的轮数（2 轮才认，转场那几帧不算）。 */
-        public int pddBackHits;
         /** 0.1.83：铺底「补边距」的节流时间 —— RN 页每帧写布局就是每帧重绘。 */
         public long pddReapplyAt;
         /** 0.1.84：同一页最多铺几次。每次铺都是一次 relayout，RN 页就整块重绘一次。 */
@@ -654,9 +626,7 @@ public final class GlassDockController {
          * Dock 冒出来又收回去 —— 用户报的「翻看视频的时候 Dock 又出来了」。认到之后粘住 2 秒。
          */
         public long videoHoldUntil;
-        /** 整屏视频连续命中的轮数（挡转场那一帧的误判）。 */
-        public int videoHits;
-        /**
+        /** 整屏视频连续命中的轮数（挡转场那一帧的误判）。 */        /**
          * 0.1.51：底栏高度归零时，那个「只包着底栏」的父容器也一起归零。
          *
          * 只把底栏自己设成 0 高的时候，宿主很多是「按父容器高度布局」的：
@@ -1591,7 +1561,6 @@ public final class GlassDockController {
         }
     }
 
-
     // ------------------------------------------------------------ 视频流收起
 
     /**
@@ -1603,6 +1572,13 @@ public final class GlassDockController {
         String pkg = act.getPackageName();
         int idx = Hosts.feedCollapseTab(pkg);
         if (idx < 0) return false;
+        // 选中态自绘的宿主（番茄）格号恒读不到（currentTab 兜底 0），
+        // 下标/名字判定永远判不在视频格，收起从没触发过；这类宿主
+        // 自己判页面（短剧整屏视频），平台只问一句。
+        try {
+            if (Hosts.onFeedCollapsePage(pkg, act, h.bar)) return true;
+        } catch (Throwable ignored) {
+        }
         try {
             int count = tabCountOf(h);
             int declared = Hosts.forcedTabs(pkg);
@@ -1671,8 +1647,15 @@ public final class GlassDockController {
                 // 按在 Dock 本体上（拖胶囊/点格子）不算刷视频。
                 boolean onDock = h.glassTopOnScreen > 0
                         && e.getRawY() >= h.glassTopOnScreen;
+                boolean probe = false;
+                try {
+                    probe = Hosts.onFeedCollapsePage(act.getPackageName(), act, h.bar);
+                } catch (Throwable ignored) {
+                }
+                // 探针认定的视频页（番茄短剧 Compose pager）按下点下方
+                // 读不到可滚动容器/视频面，不再拿 scrollableUnder 卡它。
                 h.feedArmed = !onDock && onFeedTabOf(act, h)
-                        && scrollableUnder(act, h, e.getRawX(), e.getRawY());
+                        && (probe || scrollableUnder(act, h, e.getRawX(), e.getRawY()));
             } else if (action == android.view.MotionEvent.ACTION_MOVE) {
                 if (!h.feedArmed || h.feedDecided) return;
                 float dx = e.getRawX() - h.feedDownX;
@@ -2709,7 +2692,6 @@ public final class GlassDockController {
         // 淘宝购物车：把结算栏排到玻璃上方（0.1.73，只动那一个视口的 paddingBottom）。
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
-        // if (isVisible(h) && h.tick % 2 == 0) adjustTaobaoCart(act, h);
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
         if (isVisible(h) && h.tick % 4 == 0) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
@@ -2866,9 +2848,7 @@ public final class GlassDockController {
                 Glass.log("Dock:Dock 收起（" + h.lastWhy + "）");
                 hide(act, h);
                 h.hiddenSince = 0L;
-                // 0.1.82：多多视频的收起是我们自己锁定状态机要的结果，不是判据自激，
-                // 别喂给 noteFlip —— 它会当成「反复误判」把 hardHide 抹掉、还锁 5 秒显示。
-                if (!h.pddVideoLocked) noteFlip(h);
+                noteFlip(h);
             } else {
                 h.hideStreak = 0;
             }
@@ -3127,29 +3107,6 @@ public final class GlassDockController {
         }
     }
 
-    /** 按资源 entry 名找视图（YouTube 那几个 id 是稳定的资源名）。 */
-    private static View findViewByEntryName(View root, String entry) {
-        if (!(root instanceof ViewGroup)) return null;
-        ArrayList<View> stack = new ArrayList<View>();
-        stack.add(root);
-        int visited = 0;
-        while (!stack.isEmpty() && visited++ < 2000) {
-            View v = stack.remove(stack.size() - 1);
-            if (v == null) continue;
-            if (v.getId() != View.NO_ID) {
-                try {
-                    if (entry.equals(v.getResources().getResourceEntryName(v.getId()))) return v;
-                } catch (Throwable ignored) {
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
-            }
-        }
-        return null;
-    }
-
     /**
      * 原生底栏里当前选中的那一格（原生格号，认不出来返回 -1）。
      *
@@ -3350,7 +3307,6 @@ public final class GlassDockController {
      * 判错最多是多扫一轮，不会影响显隐。
      */
     
-
     /**
      * 拼多多「错过等一年 / 领券」那一页的文字兜底探测。
      *
@@ -3358,7 +3314,6 @@ public final class GlassDockController {
      * 一秒最多扫一次，预算 600 个节点，只在拼多多、只在这一带没冻结的时候跑。
      */
     
-
     /**
      * 拼多多「点我领券」这一页：把我们在这页上做过的所有改动原样还回去。
      *
@@ -3439,9 +3394,6 @@ public final class GlassDockController {
      * Dock 就收一下放一下。文字读不到就当不是视频页（宁可不收，也不乱收）。
      */
     
-
-    
-
     private static boolean onVideoTabOf(String pkg, Holder h) {
         if (h == null) return false;
         try {
@@ -4627,60 +4579,6 @@ public final class GlassDockController {
         }
     }
 
-    /**
-     * 底栏那一条上横着取五个点，看是不是有一整页压在上面（抽屉、二级页、搜索页都会盖）。
-     *
-     * 和上一版的区别：
-     *   1. 上一版拿「命中的那一个 View」量尺寸，命中的往往是侧栏里的一行文字，
-     *      宽高都不够，被当成"小装饰"跳过 —— 所以侧栏开满了也判不出来。
-     *      现在从命中点往上爬到「这一页」那一层再量。
-     *   2. 采样点从三个加到五个，要求三个以上命中，转场动画里的单帧不会误判。
-     */
-    private static boolean pageCoversBar(View decor, Holder h) {
-        Rect br = rectIn(h.bar, decor);
-        if (br.width() <= 0 || br.height() <= 0) return false;
-        int sw = decor.getWidth();
-        int sh = decor.getHeight();
-        if (sw <= 0 || sh <= 0) return false;
-        int y = br.centerY();
-        float[] ratios = { 0.10f, 0.25f, 0.40f, 0.55f, 0.70f };
-        int hits = 0;
-        String name = "";
-        for (int i = 0; i < ratios.length; i++) {
-            int x = br.left + (int) (br.width() * ratios[i]);
-            View hitAt = topAt(decor, x, y, h);
-            if (!drawsAtPoint(hitAt)) continue;
-            View page = pageLayerFrom(hitAt, h);
-            if (page == null) continue;
-            // 被我们自己压掉的那几层（原生模糊底 / 伴生层）已经画不出来了，
-            // 不能拿它当"有页面盖住底栏"的证据，否则 Dock 会自己把自己判没。
-            if (SelfMask.masked(page)) continue;
-            if (inBaseline(h, page)) continue;
-            Rect r = rectIn(page, decor);
-            // 必须是「一整页」：够宽够高。底栏边上的小装饰、细条遮罩不算。
-            if (r.width() < sw * 0.45f || r.height() < sh * 0.45f) continue;
-            if (SelfMask.effectiveAlpha(page) < 0.3f) continue;
-            hits++;
-            if (name.isEmpty()) name = page.getClass().getSimpleName();
-        }
-        if (hits >= 3) {
-            h.lastWhy = "底栏被页面盖住（" + name + " " + hits + "/5）";
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * 这一点上「最上面那一页」：从命中的 View 往上爬，爬到「再往上就是首页本身」为止。
-     *
-     * 首页那一层包含底栏，`inside(bar, cur)` 直接断掉，所以首页永远不算"被页面盖住"，
-     * 只有真的另有一页压上来（侧栏 / 二级页 / 聊天页）才会爬到那一层。
-     */
-    private static View pageLayerAt(View decor, int x, int y, Holder h) {
-        View hit = topAt(decor, x, y, h);
-        return pageLayerFrom(hit, h);
-    }
-
     /** 从命中的 View 往上爬到「这一页」那一层（已经命中过的可以直接走这里，省一次遍历）。 */
     private static View pageLayerFrom(View hit, Holder h) {
         if (hit == null || h == null) return null;
@@ -4697,28 +4595,6 @@ public final class GlassDockController {
             cur = p instanceof View ? (View) p : null;
         }
         return best;
-    }
-
-    /**
-     * 「有一整页盖在内容区上」。
-     *
-     * 用户报的「点头像弹出来的界面 Dock 还是不收」就是这条能抓的：QQ 的个人中心 / 头像侧栏
-     * 是**盖在内容区上的一整页**，但它的 z 序在底栏之前 —— 底栏仍然是那一带最上层的 View，
-     * 所以 {@link #barSpotHits} 五个点命中的永远是底栏自己，怎么采样都判不出来。
-     *
-     * 这里改从内容区取点（屏幕上方三分处、45% 宽），爬到「内容容器下面那一层」再量尺寸：
-     * 盖上来的是整页（够宽够高）就认。首页自己的内容层在装上那一刻记进基线，不计。
-     */
-    private static boolean contentOverlay(View decor, Holder h) {
-        int hits = contentOverlayHits(decor, h);
-        if (hits < 0) return false;
-        if (hits >= 2) {
-            h.overlayStreak++;
-        } else {
-            h.overlayStreak = 0;
-        }
-        // 连续两轮（≈400ms）都盖着才认，切 tab 的转场里那一帧不算。
-        return hits >= 2 && h.overlayStreak >= 2;
     }
 
     /** 内容区三个采样点上有几个被「不是基线」的整页占着。-1 表示量不出来。 */
@@ -5026,61 +4902,6 @@ public final class GlassDockController {
             if (hit != null && inside(hit, bar)) hitCount++;
         }
         return hitCount >= 2;
-    }
-
-    /**
-     * 左侧头像侧栏 / 个人中心抽屉：类名带 Drawer / SettingMe / SideBar 这类，
-     * 可见、够大、横向已经滑进屏幕里了，就算打开。
-     */
-    private static boolean drawerOpen(View decor, Holder h) {
-        try {
-            int sw = decor.getWidth();
-            int sh = decor.getHeight();
-            ArrayDeque<View> q = new ArrayDeque<View>();
-            q.add(decor);
-            int budget = 1500;
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null) continue;
-                if (h != null) {
-                    if (v == h.shield) continue;
-                    try {
-                        if (h.layer != null && v == h.layer.view()) continue;
-                    } catch (Throwable ignored) {
-                    }
-                }
-                String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
-                boolean hint = cn.contains("drawer") || cn.contains("settingme")
-                        || cn.contains("sidebar") || cn.contains("slidepanel");
-                if (hint && v.getVisibility() == View.VISIBLE) {
-                    Rect r = rectIn(v, decor);
-                    // 上一版只看类名 + 尺寸 + alpha：QQ 首页那个侧栏容器在树里是常驻的，
-                    // 尺寸就是整屏，于是「侧栏打开」永远成立 —— Dock 一出现就被收掉，
-                    // 用户看到的就是"出现一下立马不见了"。
-                    // 现在必须真的盖在屏幕上：尺寸够、位置在屏内、不包含底栏本身，
-                    // 而且这一层真的是屏幕最上层（被主页盖着的时候不算打开）。
-                    if (r.width() >= sw * 0.55f && r.height() >= sh * 0.5f
-                            && SelfMask.effectiveAlpha(v) > 0.4f
-                            && r.left >= -sw * 0.02f && r.right >= sw * 0.45f
-                            && (h == null || !inside(h.bar, v))
-                            && coversPoint(decor, v, h, Math.max(1, (int) (sw * 0.16f)),
-                                    Math.max(1, (int) (sh * 0.34f)))
-                            && coversPoint(decor, v, h, Math.max(1, (int) (sw * 0.16f)),
-                                    Math.max(1, (int) (sh * 0.62f)))) {
-                        if (h != null) h.lastWhy = "侧边栏打开（" + v.getClass().getSimpleName() + "）";
-                        return true;
-                    }
-                    diagDrawer(h, v, r, sw, sh);
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-                }
-            }
-        } catch (Throwable t) {
-            Glass.warnOnce("dock-drawer", "QQ:侧边栏判定出错 " + t);
-        }
-        return false;
     }
 
     /**
@@ -5944,77 +5765,6 @@ public final class GlassDockController {
             ViewParent p = cur.getParent();
             cur = (p instanceof View) ? (View) p : null;
         }
-    }
-
-    /**
-     * 把这一层的底色「下沉」到窗口根：颜色照搬，摘背景之前先垫好底。
-     *
-     * 为什么要有这一步：整屏根容器（小红书 IndexView）把那层纯色摘掉以后，
-     * 底下要是一层兜底都没有，就是整页透明 / 发黑。把同一个颜色铺到窗口根上，
-     * 页面看起来还是原来那个底色，只是那块实心色不再压在玻璃后面 ——
-     * 玻璃能透出内容，用户要的「底色去掉」就是这个效果，不会穿帮。
-     */
-    private static void sinkToWindowRoot(View v, Holder h) {
-        // 0.1.45 起不再使用：把底色照搬到窗口根就是「底色怎么都去不掉」的元凶。
-        // 方法留着只是为了别处引用不至于编译不过，逻辑已清空。
-    }
-
-    /** 这一层自己铺着不透明底色（纯色或其它不透明 drawable）。 */
-    private static boolean opaqueBg(View v) {
-        if (v == null) return false;
-        try {
-            android.graphics.drawable.Drawable d = v.getBackground();
-            if (d == null) return false;
-            if (hasSolidColorBg(v)) return true;
-            return d.getOpacity() == android.graphics.PixelFormat.OPAQUE;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /** 这一层如果是纯色底，把那个颜色取出来（不要求不透明）。 */
-    private static Integer solidColorOf(View v) {
-        if (v == null) return null;
-        try {
-            android.graphics.drawable.Drawable d = v.getBackground();
-            if (d instanceof android.graphics.drawable.ColorDrawable) {
-                int c = ((android.graphics.drawable.ColorDrawable) d).getColor();
-                if (android.graphics.Color.alpha(c) > 200) return c;
-                return null;
-            }
-            if (d instanceof android.graphics.drawable.GradientDrawable) {
-                android.content.res.ColorStateList cs =
-                        ((android.graphics.drawable.GradientDrawable) d).getColor();
-                if (cs != null) {
-                    int c = cs.getDefaultColor();
-                    if (android.graphics.Color.alpha(c) > 200) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
-    }
-
-    /** 这层的背景是不是一块纯色（ColorDrawable / 纯色 GradientDrawable）。 */
-    private static boolean hasSolidColorBg(View v) {
-        if (v == null) return false;
-        try {
-            android.graphics.drawable.Drawable d = v.getBackground();
-            if (d instanceof android.graphics.drawable.ColorDrawable) {
-                return android.graphics.Color.alpha(
-                        ((android.graphics.drawable.ColorDrawable) d).getColor()) > 200;
-            }
-            if (d instanceof android.graphics.drawable.GradientDrawable) {
-                // GradientDrawable 的纯色（没设渐变）也算：getColor() 是 ColorStateList。
-                android.content.res.ColorStateList cs =
-                        ((android.graphics.drawable.GradientDrawable) d).getColor();
-                if (cs != null) {
-                    return android.graphics.Color.alpha(cs.getDefaultColor()) > 200;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
     }
 
     /**
@@ -7338,7 +7088,6 @@ public final class GlassDockController {
      * 现在改成「找到就铺上，之后只做幂等检查」，整个会话只写一次布局。
      */
     
-
     /**
      * 拼多多主内容让位（0.1.86，照 LiquidTab `PddNavigationState.suppressNativeChrome`）。
      *
@@ -7350,19 +7099,13 @@ public final class GlassDockController {
      * 0.1.82 探针：底栏那一带的纯白到底是谁画的（0.1.86 重构时被弄丢，0.1.89 补回）。
      */
     
-
     /**
      * 0.1.101：让位到底成没成 —— 直接量坐标，不再靠猜。
      * 主内容的下沿有没有越过底栏上沿，是「底栏后面有没有内容」的唯一判据。
      */
     
-
     /** 背景的可读描述：没有 / 纯色值 / 类名。 */
     
-
-
-    
-
     /** 0.1.149：腾讯先锋照 0.1.55 原样搬过来的让位流程（只给这一家用）。 */
     /** 0.1.153：底栏中心点的命中链（谁在画那块色）。只打日志。 */
     private static void dumpBandHitChain(Holder h) {
@@ -7718,27 +7461,6 @@ public static void takeOverBand55(Activity act, Holder h) {
      *
      * 最多往上找三层：有些宿主把底栏包在第二层容器里，真正的兄弟在那上面一层。
      */
-    /** 0.1.138：腾讯先锋铺不上底时的兜底清扫（只摘背景，不动布局）。 */
-    public static void txfFallbackSweep(Holder h) {
-        try {
-            if (h == null || h.bar == null) return;
-            View root = h.bar.getRootView();
-            if (!(root instanceof ViewGroup)) return;
-            Rect band = windowRectOf(h.bar);
-            int sw = ((ViewGroup) root).getWidth();
-            int sh = ((ViewGroup) root).getHeight();
-            if (band.height() <= 0 || sw <= 0 || sh <= 0) return;
-            if (h.bar.getBackground() != null) h.bar.setBackground(null);
-            clearBottomBandBgs((ViewGroup) root, h, band, sw, sh);
-            // 0.1.139：日志显示让位已生效、内容层也摘过，残留是「底栏自身 + 下沿到屏底那一条」。
-            sweepBarGapStrip((ViewGroup) root, h.bar, h, band, sw, sh);
-            if (!h.txfPulled) {
-                h.txfPulled = true;
-                Glass.log("Dock:腾讯先锋铺不成底，改摘底栏带薄层");
-            }
-        } catch (Throwable ignored) {
-        }
-    }
 
     public static boolean pullContentUnder(ViewGroup bar, Holder h) {
         return pullContentUnder(bar, h, false);
@@ -8096,7 +7818,6 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     /** 拼多多「这一页」的标识：内容根下面那个最大的、不是底栏那条链的子节点。 */
     
-
     /** 番茄这一页是不是「短剧」（用户点名：短剧界面不要下沉，别的页照旧）。 */
     private static boolean onDramaTab(Holder h) {
         if (h == null) return false;
@@ -10745,16 +10466,6 @@ public static void takeOverBand55(Activity act, Holder h) {
         return out;
     }
 
-    /** 两个 View 尺寸是否属于「同一层」（模糊底和底栏高度会差几个 dp）。 */
-    private static boolean sameSize(View v, int w, int h) {
-        if (v == null || w <= 0 || h <= 0) return false;
-        int vw = v.getWidth();
-        int vh = v.getHeight();
-        if (vw <= 0 || vh <= 0) return false;
-        return Math.abs(vw - w) <= Math.max(24, w / 5)
-                && Math.abs(vh - h) <= Math.max(24, h * 2);
-    }
-
     private static boolean isAttached(View v) {
         try {
             return v != null && v.isAttachedToWindow();
@@ -11069,15 +10780,29 @@ public static void takeOverBand55(Activity act, Holder h) {
             String[] names = new String[count];
             int sig = real ? 0 : 1;
             int selected = -1;
+            // 纯＋格（腾讯先锋/小红书中间发布键）不是可选中 tab：它的容器
+            // 子树里可能挂着真选中格的 selected 标记，递归 isSelected 会在
+            // 中间格先命中，选中图标/文字就跑到＋位置上。扫描时跳过这一格，
+            // 让真选中格自己报。闲鱼「卖闲置」是真 tab（keepsPlusName），不跳。
+            int plusMid = (Hosts.inlinePlus(pkg) && !Hosts.keepsPlusName(pkg)
+                    && count >= 5 && (count & 1) == 1) ? count / 2 : -1;
             for (int i = 0; i < count && real; i++) {
                 if (i >= h.tabs.size()) break;
                 View tab = h.tabs.get(i);
                 names[i] = labelOf(tab, i, pkg);
                 sig = sig * 31 + System.identityHashCode(tab)
                         + (names[i] == null ? 0 : names[i].hashCode());
-                if (selected < 0 && isSelected(tab)) selected = i;
+                if (selected < 0 && i != plusMid && isSelected(tab)) selected = i;
             }
+            if (selected == plusMid) selected = -1;
             if (selected < 0) selected = currentTab(h.bar);
+            // currentTab 读数落在纯＋格同样不可能是真选中（腾讯先锋原生
+            // 四格序号里中间位对应的是＋右边的社群）：顺延一格，别把选中
+            // 画到＋上。只对 inlinePlus+centerPlusAlways 的固定结构生效。
+            if (plusMid >= 0 && selected == plusMid
+                    && Hosts.centerPlusAlways(pkg)) {
+                selected = Math.min(count - 1, plusMid + 1);
+            }
             // 京东只读出 3 格、按声明补齐 5 格：读出格子的序号不是五格序号，
             // 直接套用会把首页的选中画到消息格。补齐时按选中格中心在底栏
             // 宽度中的位置换算到声明格数（同 selectedIndexOf 的中心判据）。
@@ -11235,6 +10960,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                     }
                 }
             }
+            // 兜底：纯＋格永不作选中格（见 plusMid 说明），误读时保留上一格。
+            if (plusMid >= 0 && shownSelected == plusMid) {
+                shownSelected = (h.lastShownSelected >= 0
+                        && h.lastShownSelected != plusMid
+                        && h.lastShownSelected < shown)
+                        ? h.lastShownSelected
+                        : Math.min(shown - 1, plusMid + 1);
+            }
             if (h.shownSelected != shownSelected) h.flapStick = 0;
             h.shownSelected = shownSelected;
             // 底栏选中态变了 = 刚切过 tab（不管这一下是用户点原生底栏、还是点我们玻璃转发）。
@@ -11310,6 +11043,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (nativeIdx == mid && !Hosts.keepsPlusName(pkg)) {
                     labels[i] = "";   // ＋ 那一格只画块，不写字
                 }
+                if (nativeIdx == mid && Hosts.plusNoLabel(pkg)) {
+                    labels[i] = "";   // 闲鱼卖闲置：只要图标不要文字（名字内部识别保留）
+                }
                 badges[i] = real && nativeIdx < h.tabs.size()
                         ? badgeOf(h.tabs.get(nativeIdx), shownNames[i]) : 0;
             }
@@ -11367,9 +11103,12 @@ public static void takeOverBand55(Activity act, Holder h) {
             boolean avatarHost = Hosts.lastTabAvatar(pkg);
             boolean avatarRetry = avatarHost && h.avatarRetryAt > 0
                     && SystemClock.uptimeMillis() >= h.avatarRetryAt;
+            // 纯文字宿主（番茄/抖音/快手）图标恒为空：missing 不算缺，
+            // 否则每轮 maintain 都重建一遍图标（还顺手去抓原生图）。
+            boolean textOnlyHost = Hosts.textOnly(pkg);
             boolean needIcons = h.icons == null || sig != h.tabsSig
                     || h.icons.length != shown
-                    || missingLine || missingFill || avatarRetry;
+                    || (!textOnlyHost && (missingLine || missingFill)) || avatarRetry;
             if (needIcons) {
                 {
                     Bitmap[] lines = new Bitmap[shown];
@@ -11383,6 +11122,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                     // 形状按各家原生那一颗画（HostIcons 里每个宿主一张顺序表），
                     // 未点击 = 线性，点击 / 拖动高亮 = 实心，颜色一律交给渲染层。
                     float density = h.bar.getResources().getDisplayMetrics().density;
+                    float scaledDensity = h.bar.getResources()
+                            .getDisplayMetrics().scaledDensity;
+                    java.util.ArrayList<Float> labelSizes = new java.util.ArrayList<>();
                     for (int i = 0; i < shown; i++) {
                         String nm = (shownNames != null && i < shownNames.length)
                                 ? shownNames[i] : null;
@@ -11398,6 +11140,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                         // 这里必须拿 i 比，不能拿 nativeIdx2 比 —— 比错了会把选中格的
                         // 实心图标存进线性那一格，切 tab 后整排图标看着就错位了。
                         sizes[i] = probeIconDp(cell, density);
+                        if (textOnlyHost) {
+                            float ls = probeLabelSp(cell, nm, scaledDensity);
+                            if (ls > 0f) labelSizes.add(ls);
+                        }
+                        // 中间格放大规格（闲鱼卖闲置 36dp）：覆盖探测值，固定尺寸。
+                        if (nativeIdx2 == mid && Hosts.plusIconSizeDp(pkg) > 0f) {
+                            sizes[i] = Hosts.plusIconSizeDp(pkg);
+                        }
                         IconPick.put(pkg, nm, i, shown, density, cell,
                                 i == shownSelected, null, lines, fills, keeps, avatars);
                         // 贴吧 0.1.70：用户给的这套图标，实心态本身就是贴吧紫 #7859FF
@@ -11451,6 +11201,15 @@ public static void takeOverBand55(Activity act, Holder h) {
                     h.iconAvatar = avatars;
                     h.iconKeepLine = keepLines;
                     h.iconSizes = sizes;
+                    if (textOnlyHost) {
+                        h.labelTextSizeSp = labelSizes.isEmpty()
+                                ? Hosts.textOnlyLabelSizeSp(pkg)
+                                : median(labelSizes);
+                        Glass.log("Dock:纯文字标签字号 " + h.labelTextSizeSp
+                                + "sp（探测 " + labelSizes.size() + " 格）");
+                    } else {
+                        h.labelTextSizeSp = 12f;
+                    }
                     if (h.iconLoggedSig != sig) {
                         h.iconLoggedSig = sig;
                         // 一行诊断：这次到底取到了几格、其中几格有实心版。
@@ -11478,6 +11237,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     + System.identityHashCode(h.iconAvatar)
                     + System.identityHashCode(h.iconKeepLine)
                     + System.identityHashCode(h.iconSizes)
+                    + Float.floatToIntBits(h.labelTextSizeSp)
                     + System.identityHashCode(h.layer);
             if (fillSig != h.fillPushSig && h.iconFills != null && h.iconKeep != null) {
                 h.fillPushSig = fillSig;
@@ -11485,6 +11245,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setTabAvatars(h.iconAvatar);
                 iso.setTabKeepLineColors(h.iconKeepLine);
                 iso.setIconSizes(h.iconSizes, Hosts.iconSizeDp(pkg));
+                iso.setLabelTextSizeSp(h.labelTextSizeSp);
             }
 
             // 角标：抖音「消息」那种未读数。数字变了才重传。
@@ -11533,6 +11294,56 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 尺寸在 14~42dp、宽高比接近方形，取最接近 24dp 的那个高。
      * 找不到返回 0，渲染层用该家规格兜底。角标（<=14dp）天然被下限挡掉。
      */
+    private static float median(java.util.ArrayList<Float> values) {
+        java.util.Collections.sort(values);
+        int n = values.size();
+        return n % 2 == 1 ? values.get(n / 2)
+                : (values.get(n / 2 - 1) + values.get(n / 2)) / 2f;
+    }
+
+    /**
+     * 探测一格原生标签的实际字号（sp）：格子树里找文字与标签一致的
+     * TextView，getTextSize() 是 px，除以 scaledDensity 还原 sp。
+     * 纯文字宿主（番茄/抖音/快手）专用；找不到（自绘/Compose）返回 0，
+     * 调用方用该家兜底规格。角标数字、纯数字文字不认。
+     */
+    public static float probeLabelSp(View cell, String label, float scaledDensity) {
+        if (cell == null || scaledDensity <= 0f) return 0f;
+        float[] best = {0f, -1f};
+        probeLabelWalk(cell, label, scaledDensity, 0, best);
+        return best[0];
+    }
+
+    private static void probeLabelWalk(View v, String label, float scaledDensity,
+                                       int depth, float[] best) {
+        if (v == null || depth > 5) return;
+        try {
+            if (v instanceof TextView) {
+                CharSequence cs = ((TextView) v).getText();
+                String t = cs == null ? "" : cs.toString().trim();
+                if (!t.isEmpty() && !t.matches("[0-9+]+")) {
+                    float sp = ((TextView) v).getTextSize() / scaledDensity;
+                    if (sp >= 10f && sp <= 20f) {
+                        float score = 0f;
+                        if (label != null && t.equals(label.trim())) score = 2f;
+                        else if (isKnownTabWord(t)) score = 1f;
+                        if (score > best[1]) {
+                            best[1] = score;
+                            best[0] = Math.max(12f, Math.min(20f, sp));
+                        }
+                    }
+                }
+            }
+            if (v instanceof android.view.ViewGroup) {
+                android.view.ViewGroup g = (android.view.ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    probeLabelWalk(g.getChildAt(i), label, scaledDensity, depth + 1, best);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static float probeIconDp(View cell, float density) {
         if (cell == null || density <= 0f) return 0f;
         float[] best = {0f, Float.MAX_VALUE};
@@ -11886,75 +11697,6 @@ public static void takeOverBand55(Activity act, Holder h) {
         return false;
     }
 
-    private static Bitmap bitmapOf(View v) {
-        try {
-            // ① 先按 drawable 取：ImageView 的图标、TextView 的 compound drawable（有些宿主的
-            //    底栏格子就是「TextView + 上下 drawable」）。这条路不依赖布局尺寸，
-            //    挂上那一两轮也能拿到真图标；按高分辨率栅格化，缩到 24dp 不会有锯齿。
-            android.graphics.drawable.Drawable d = findDrawable(v);
-            if (d != null) {
-                Bitmap db = drawableBitmap(d);
-                if (db != null && hasInk(db)) return db;
-            }
-            // ② 格子里没有 ImageView：按几何找一块「像图标」的，只把那一块单独画下来。
-            //    这条路给出的是「只有图标」的位图，最干净，优先于整格取。
-            View icon = findIcon(v);
-            if (icon == null) icon = findIconByShape(v);
-            if (icon != null) {
-                Bitmap one = drawViewIcon(icon);
-                if (one != null) return one;
-            }
-        } catch (Throwable ignored) {
-        }
-        // ③ 最后一层：直接把这一格自己画出来（摘底色 + 文字变透明 + 方形归一）。
-        //    不依赖 ImageView / drawable / 类名，自绘图标（QQ 的 TabDragAnimationView、
-        //    YouTube 的 Litho 图标、淘宝 / 小红书的自定义格子）都能拿到。
-        return iconByDrawingCell(v);
-    }
-
-    /**
-     * 只把一个「图标 View」画成位图（摘掉它自己的背景，按 2 倍栅格化）。
-     *
-     * 和整格取相比不会把旁边的文字一起框进来 —— 用户报的「淘宝 / 得物图标太小」
-     * 就是整格里混进了文字，缩进 24dp 之后图标只剩中间一小块。
-     */
-    private static Bitmap drawViewIcon(View icon) {
-        if (icon == null) return null;
-        android.graphics.drawable.Drawable oldBg = null;
-        boolean bgCleared = false;
-        try {
-            int w = icon.getWidth();
-            int h = icon.getHeight();
-            if (w <= 0 || h <= 0) return null;
-            if (w > 1024 || h > 1024) return null;
-            float scale = Math.min(2f, 512f / Math.max(w, h));
-            if (scale < 1f) scale = 1f;
-            int bw = Math.max(1, (int) (w * scale));
-            int bh = Math.max(1, (int) (h * scale));
-            oldBg = icon.getBackground();
-            if (oldBg != null) {
-                icon.setBackground(null);
-                bgCleared = true;
-            }
-            Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(b);
-            c.scale(scale, scale);
-            icon.draw(c);
-            stripCellBackground(b);
-            Bitmap trimmed = trimTransparent(b);
-            if (trimmed != null && hasInk(trimmed)) return squareUp(trimmed);
-        } catch (Throwable ignored) {
-        } finally {
-            if (bgCleared) {
-                try {
-                    icon.setBackground(oldBg);
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-        return null;
-    }
-
     /**
      * 把这一格「干干净净」画成图标位图。
      *
@@ -12189,14 +11931,6 @@ public static void takeOverBand55(Activity act, Holder h) {
         return null;
     }
 
-    /** 只要 drawable，不要自己画的：给「布局还没完成」那一两轮用的第二次机会。 */
-    private static Bitmap iconFromCell(View cell) {
-        android.graphics.drawable.Drawable d = findDrawable(cell);
-        if (d == null) return null;
-        Bitmap b = drawableBitmap(d);
-        return (b != null && hasInk(b)) ? b : null;
-    }
-
     /**
      * 格子里没有 ImageView 时，按几何找一个「像图标」的叶子 View。
      *
@@ -12272,41 +12006,6 @@ public static void takeOverBand55(Activity act, Holder h) {
         } catch (Throwable ignored) {
         }
         return false;
-    }
-
-    /**
-     * 把一个 drawable 画成位图（按它自己的固有尺寸，最大 128）。
-     *
-     * 只取形状（alpha），颜色到玻璃层再统一 tint —— ImageView 上的 imageTintList
-     * 是在 onDraw 里应用的，直接画 drawable 拿到的是没被染成灰/黑的原始图标，
-     * 正好适合当「形状来源」。
-     */
-    public static Bitmap drawableBitmap(android.graphics.drawable.Drawable d) {
-        if (d == null) return null;
-        try {
-            int iw = d.getIntrinsicWidth();
-            int ih = d.getIntrinsicHeight();
-            if (iw <= 0 || ih <= 0) {
-                // 没有固有尺寸（ShapeDrawable / ColorDrawable 之类）多半不是图标，放弃。
-                return null;
-            }
-            // 以前按固有尺寸画、最大 128：微信那种 24dp 图标固有尺寸常常只有六七十像素，
-            // 玻璃再按 24dp 画出去，边缘就是一圈锯齿（用户这次报的第一条）。
-            // 现在统一栅格化到「显示尺寸的 2 倍以上」（96~256），矢量图在这个尺寸上重画，
-            // 位图也在这个尺寸上平滑缩放一次，再由玻璃按高画质缩到 24dp，边缘是干净的。
-            int side = Math.max(iw, ih);
-            int target = Math.min(ICON_RASTER_MAX, Math.max(ICON_RASTER_MIN,
-                    Math.max(side, ICON_RASTER_PX)));
-            int bw = Math.max(1, Math.round(target * (iw / (float) side)));
-            int bh = Math.max(1, Math.round(target * (ih / (float) side)));
-            Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(b);
-            d.setBounds(0, 0, bw, bh);
-            d.draw(c);
-            return b;
-        } catch (Throwable t) {
-            return null;
-        }
     }
 
     private static View findIcon(View v) {
@@ -12903,19 +12602,6 @@ public static void takeOverBand55(Activity act, Holder h) {
             }
         }, 400L);
         return hit;
-    }
-
-    /** 点 target 自己：事件交给它的父容器（那颗原生「＋」常常就是这么接点击的）。 */
-    private static boolean tapCenterOf(View target) {
-        if (target == null) return false;
-        try {
-            ViewParent p = target.getParent();
-            if (!(p instanceof View)) return false;
-            tapCenterIn(target, (View) p);
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
     }
 
     /**
