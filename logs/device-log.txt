@@ -1,4 +1,4 @@
-Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 21:55:02
+Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 21:55:31
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �因=
@@ -1273,3 +1273,22 @@ Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 21:55:02
 12-16 21:54:56  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
 12-16 21:54:58  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 View 1280x2
 12-16 21:54:58  I [QQ] QQ:底栏底色摘掉 底栏上方容器 LinearLayout 1280x142
+12-16 21:55:04  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-16 21:55:06  W [QQ] QQ:重试 10 次仍未认到底栏（com.tencent.mobileqq.profilecard.activity.FriendProfileCardActivity）
+12-16 21:55:08  W [QQ] QQ:重试 10 次仍未认到底栏（com.qzone.reborn.base.QZoneShellActivity）
+12-16 21:55:15  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-16 21:55:15  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 21:55:16  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-16 21:55:16  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-16 21:55:16  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 21:55:18  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-16 21:55:18  I [QQ] QQ:Dock 恢复显示
+12-16 21:55:19  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-16 21:55:19  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-16 21:55:21  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-16 21:55:21  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 21:55:21  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 RFWNavigationBarBackgroundView 1280x65
+12-16 21:55:23  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-16 21:55:23  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-16 21:55:23  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 21:55:30  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
