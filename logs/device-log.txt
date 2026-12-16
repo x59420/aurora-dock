@@ -1,4 +1,4 @@
-Aurora Dock 0.2.29 设备日志 · 上传于 2026-12-16 21:10:36
+Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 21:11:17
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��新应用
@@ -1388,3 +1388,108 @@ Aurora Dock 0.2.29 设备日志 · 上传于 2026-12-16 21:10:36
 12-16 21:10:14  I [微信] 设置:检测到新配置，重新应用
 12-16 21:10:21  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
 12-16 21:10:29  I [微信] 设置:检测到新配置，重新应用
+12-16 21:10:44  I [微信] 设置:检测到新配置，重新应用
+12-16 21:10:46  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-16 21:10:46  I [微信] 设置:检测到新配置，重新应用
+12-16 21:11:02  I [抖音] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 21:11:02  I [抖音] Dock:入口心跳 设置请求=已发
+12-16 21:11:04  I [抖音] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 21:11:04  I [抖音] Dock:入口心跳 设置请求=已发
+12-16 21:11:04  I [抖音] Dock:设置已同步（日志 开）
+12-16 21:11:04  I [抖音] Dock:已挂上系统生命周期回调
+12-16 21:11:04  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-16 21:11:07  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-16 21:11:07  I [抖音] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 21:11:07  I [抖音] Dock:图标 5 格（线性 1 · 实心 1 · 取不到 4）
+12-16 21:11:07  I [抖音] Dock:角标=[0, 0, 0, 0, 0]
+12-16 21:11:07  I [抖音] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2548 - 1280, 2707)）
+12-16 21:11:07  I [抖音] 背景采样：检测到视频层 1 个（1PBA）
+12-16 21:11:07  I [抖音] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-16 21:11:07  I [抖音] Dock:底栏采样基线 2 层
+12-16 21:11:07  I [抖音] Dock:Dock 已挂上（com.ss.android.ugc.aweme.homepage.tab.bottom.ui.tabbar.container.MainBottomTabContainer 1280x159 @0,2548 tabs=5）
+12-16 21:11:07  I [抖音] Dock:宿主策略 DY（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-16 21:11:07  I [抖音] Dock:视频流宿主，玻璃取窗口实时画面（含视频层）
+12-16 21:11:07  I [抖音] Dock:抖音视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-16 21:11:07  I [抖音] [QQ玻璃] 玻璃已绘制
+12-16 21:11:07  I [抖音] Dock:抖音控制器已挂上每帧回调
+12-16 21:11:07  I [抖音] Dock:抖音控制器 清除线=208px 屏高=2772 胶囊高=208 底栏高=159
+12-16 21:11:07  I [抖音] Dock:抖音频道底色带 延伸=3 清带=1 类=FrameLayout FrameLayout FrameLayout View  近失=View gap=0 h=2772 w=1280 padB=0 bg=false
+12-16 21:11:07  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
+12-16 21:11:07  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=DProSeekBar  近失=1PBA gap=-38 h=2848 w=1280 padB=0 bg=false
+12-16 21:11:07  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 21:11:07  I [抖音] Dock:入口心跳 设置请求=已发
+12-16 21:11:08  I [抖音] Dock:设置已同步（日志 开）
+12-16 21:11:08  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-16 21:11:08  I [抖音] Dock:图标 5 格（线性 1 · 实心 1 · 取不到 4）
+12-16 21:11:08  I [抖音] Dock:角标=[0, 0, 0, 99, 0]
+12-16 21:11:08  I [抖音] Dock:视频流收起成按钮（上滑翻页）
+12-16 21:11:08  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=DiggLayout DProSeekBar  近失=FrameLayout gap=196 h=2772 padB=0
+12-16 21:11:08  I [抖音] Dock:抖音频道底色带 延伸=79 清带=0 类=MonitorScrollFrameLayout FrameLayout FrameLayout MeasureOnceCheckDrawChildRelativeLayout RelativeLayout FrameLayout FrameLayout  近失=FrameLayout gap=247 h=2772 padB=0
+12-16 21:11:08  I [抖音] Dock:预热期补基线 +1 → 3 层
+12-16 21:11:08  I [抖音] 背景采样:这条是纯色，取景上移 468px 再采
+12-16 21:11:08  I [抖音] Dock:抖音频道底色带 延伸=4 清带=0 类=FrameLayout MeasureOnceCheckDrawChildRelativeLayout FrameLayout DProSeekBar  近失=FrameLayout gap=252 h=2772 padB=0
+12-16 21:11:08  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=DProSeekBar  近失=FrameLayout gap=252 h=2772 padB=0
+12-16 21:11:08  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1268 - 1252, 2237) 计数=[1.6万, 1962, 7.6万]
+12-16 21:11:08  I [抖音] 背景采样：检测到视频层 1 个（1PBA）
+12-16 21:11:08  I [抖音] Dock:竖条视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-16 21:11:08  I [抖音] 背景采样: frame · ok · 301x1229 · 视频层 1 · alpha 255 · luma 39
+12-16 21:11:08  I [抖音] Dock:角标=[0, 0, 0, 0, 0]
+12-16 21:11:09  I [抖音] Dock:入口心跳 设置同步=有更新 日志=开
+12-16 21:11:09  I [抖音] Dock:入口心跳 设置请求=已发
+12-16 21:11:10  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 21:11:10  I [抖音] Dock:入口心跳 设置请求=已发
+12-16 21:11:10  I [抖音] Dock:设置已同步（日志 开）
+12-16 21:11:10  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=1PBA gap=-38 h=2848 w=1280 padB=0 bg=false
+12-16 21:11:10  I [抖音] Dock:抖音视频流频道=商城（收起=false）
+12-16 21:11:10  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=ClickOptimizeLongPressLayout gap=0 h=2772 w=1280 padB=0 bg=false
+12-16 21:11:10  I [抖音] Dock:视频流展开（切走视频格）
+12-16 21:11:10  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-16 21:11:10  I [抖音] Dock:抖音频道底色带 延伸=10 清带=0 类=FrameLayout FrameLayout FrameLayout ConstraintLayout FrameLayout FrameLayout FrameLayout FrameLayout FrameLayout FrameLayout  近失=ViewLayer gap=348 h=2424 padB=0
+12-16 21:11:10  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=ViewLayer gap=348 h=2424 padB=0
+12-16 21:11:10  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
+12-16 21:11:10  I [抖音] Dock:中间那颗原生按钮已去掉 SmartImageView 78x78
+12-16 21:11:10  I [抖音] Dock:中间那颗原生按钮的外层已去掉 FrameLayout 91x78
+12-16 21:11:10  I [抖音] Dock:角标=[0, 0, 0, 99, 0]
+12-16 21:11:10  I [抖音] Dock:抖音频道底色带 延伸=4 清带=0 类=FrameLayout FrameLayout FrameLayout FrameLayout  近失=ViewLayer gap=348 h=2424 padB=0
+12-16 21:11:11  I [抖音] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 取景上移 468
+12-16 21:11:11  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=ViewLayer gap=348 h=2424 padB=0
+12-16 21:11:11  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-16 21:11:11  I [抖音] Dock:视频流收起成按钮（上滑翻页）
+12-16 21:11:11  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=ViewLayer gap=366 h=2424 padB=0
+12-16 21:11:11  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=RemoteImageView gap=20 h=2931 w=1280 padB=0 bg=true
+12-16 21:11:11  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=RemoteImageView gap=30 h=2931 w=1280 padB=0 bg=true
+12-16 21:11:11  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=ViewLayer gap=440 h=2424 padB=0
+12-16 21:11:13  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=ViewLayer gap=274 h=2424 padB=0
+12-16 21:11:13  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-16 21:11:13  I [抖音] Dock:抖音频道底色带 延伸=5 清带=0 类=RemoteImageView FrameLayout FrameLayout ConstraintLayout ConstraintLayout  近失=ViewLayer gap=573 h=2424 padB=0
+12-16 21:11:13  I [抖音] Dock:抖音频道底色带 延伸=17 清带=0 类=FrameLayout PenetrateTouchRelativeLayout FrameLayout RelativeLayout FrameLayout RelativeLayout FrameLayout FrameLayout FrameLayout  近失=LongPressLayout gap=-29 h=2772 w=1280 padB=0 bg=false
+12-16 21:11:13  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=LongPressLayout gap=0 h=2772 w=1280 padB=0 bg=false
+12-16 21:11:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1302 - 1252, 2271) 计数=[5523, 656, 4571]
+12-16 21:11:14  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 21:11:14  I [抖音] Dock:入口心跳 设置请求=已发
+12-16 21:11:14  I [抖音] 背景采样:还是纯色，再上移一级到 936px
+12-16 21:11:14  I [抖音] 背景采样:这条是纯色，取景上移 1229px 再采
+12-16 21:11:14  I [抖音] 背景采样: frame · ok · 取景上移 1229 · 301x1229 · 视频层 1 · alpha 255 · luma 39 · 取景上移 1229
+12-16 21:11:14  I [抖音] Dock:设置已同步（日志 开）
+12-16 21:11:14  I [微信] 设置:检测到新配置，重新应用
+12-16 21:11:15  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-16 21:11:15  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1183 - 1252, 2152) 计数=[5523, 656, 4571]
+12-16 21:11:15  I [抖音] Dock:抖音频道底色带 延伸=67 清带=0 类=FrameLayout FrameLayout FrameLayout FrameLayout FrameLayout MeasureOnceCheckDrawChildRelativeLayout RelativeLayout FrameLayout  近失=MonitorScrollFrameLayout gap=124 h=2772 padB=0
+12-16 21:11:15  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1168 - 1252, 2137) 计数=[5523, 656, 4571]
+12-16 21:11:15  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=FrameLayout gap=134 h=2772 padB=0
+12-16 21:11:15  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=FrameLayout gap=121 h=2772 padB=0
+12-16 21:11:15  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1193 - 1252, 2162) 计数=[5523, 656, 4571]
+12-16 21:11:15  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=FrameLayout gap=239 h=2424 padB=0
+12-16 21:11:15  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1421 - 1252, 2390) 计数=[5523, 656, 4571]
+12-16 21:11:16  I [微信] 设置:检测到新配置，重新应用
+12-16 21:11:17  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=FrameLayout gap=201 h=2424 padB=0
+12-16 21:11:17  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1109, 1414 - 1252, 2383) 计数=[5523, 656, 4571]
+12-16 21:11:17  I [抖音] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 取景上移 936
+12-16 21:11:17  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=150
+12-16 21:11:17  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=PenetrateTouchRelativeLayout  近失=FrameLayout gap=307 h=2772 padB=0
+12-16 21:11:17  I [抖音] 背景采样:还是纯色，再上移一级到 1404px
+12-16 21:11:17  I [抖音] Dock:抖音频道底色带 延伸=13 清带=0 类=FrameLayout FrameLayout FrameLayout ConstraintLayout FrameLayout FrameLayout FrameLayout FrameLayout FrameLayout FrameLayout  近失=ViewLayer gap=348 h=2424 padB=0
+12-16 21:11:17  I [抖音] Dock:抖音直播卡=true（停采=true）
+12-16 21:11:17  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=ViewLayer gap=348 h=2424 padB=0
+12-16 21:11:17  I [抖音] Dock:抖音直播卡=false（停采=false）
+12-16 21:11:17  I [抖音] Dock:抖音频道底色带 延伸=5 清带=0 类=RemoteImageView FrameLayout FrameLayout ConstraintLayout ConstraintLayout  近失=ViewLayer gap=598 h=2424 padB=0
