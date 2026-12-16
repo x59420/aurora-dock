@@ -81,7 +81,6 @@ public final class PddAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return PddSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return PddSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return PddSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return PddSweep.needsVirtual(); }
 
     // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
     @Override

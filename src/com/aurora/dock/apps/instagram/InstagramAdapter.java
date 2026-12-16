@@ -6,7 +6,7 @@ import com.aurora.dock.apps.HostAdapter;
  * Instagram（com.instagram.android）的适配入口。
  *
  * 只做组装：身份 / 结构来自 InstagramAssets，页面判据在 InstagramPages，底色与让位在 InstagramSweep。
- * 真实底栏宿主（非虚拟）。这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
+ * 真实底栏宿主。这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class InstagramAdapter extends HostAdapter {
 
@@ -67,7 +67,6 @@ public final class InstagramAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return InstagramSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return InstagramSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return InstagramSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return InstagramSweep.needsVirtual(); }
 
     // ---- 页面规则：走通用页面规则 ----
     @Override

@@ -419,7 +419,7 @@ private fun GeneralCard(state: SettingsModel, log: LogBridge?, dark: Boolean) {
                     Text("日志自动上传", color = fg, fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold)
                     Text(
-                        "打开软件后，运行日志会自动同步到 GitHub 私有仓库 " +
+                        "打开软件后，运行日志会自动同步到 GitHub 仓库 " +
                             "x59420/aurora-dock 的 logs/device-log.txt，不用再手动导出。" +
                             "令牌只存在本机，不会进仓库。",
                         color = sub, fontSize = 14.sp,

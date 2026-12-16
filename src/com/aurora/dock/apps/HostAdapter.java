@@ -39,7 +39,7 @@ public abstract class HostAdapter {
     /** 这家有没有自己的专用控制器（微信 / QQ）。 */
     public boolean dedicated() { return false; }
 
-    /** 底栏默认格数（虚拟底栏与兜底用）。 */
+    /** 底栏默认格数（兜底用）。 */
     public int tabs() { return 5; }
 
     /** 读不到真实文字时的兜底文案。 */
@@ -48,7 +48,7 @@ public abstract class HostAdapter {
     /** 结构固定：读出来的格子少了，按这个数画。0 = 不强制。 */
     public int forcedTabs() { return 0; }
 
-    /** 原生底栏带不带文字标签（X/Threads/ChatGPT/Muse 原生只有图标）。 */
+    /** 原生底栏带不带文字标签（只有图标的宿主返回 false）。 */
     public boolean nativeLabels() { return true; }
 
     /** 底栏顺序写死（格数对上就直接按表画）。 */
@@ -196,17 +196,7 @@ public abstract class HostAdapter {
     /** 走「让位」老流程（退回各自点名的那一版）。 */
     public boolean legacyLayout() { return false; }
 
-    /** 需要虚拟底栏（底栏不是 View 的宿主）。 */
-    public boolean needsVirtual() { return false; }
 
-    /**
-     * 虚拟底栏里「可能不存在」的可选格下标（规格格数恒定，缺席时隐藏该格）。
-     *
-     * 照 LiquidTab 的 hidden_mask 思路：格数以规格写死、不靠探测增减；
-     * 某一格在当前账号下不存在（如 Spotify 会员版没有 Premium）时，
-     * 只把那一格藏起来，其余格子顺序/点击映射不变。默认没有可选格。
-     */
-    public int[] virtualOptionalSlots() { return new int[0]; }
 
     // ---------------------------------------------------------------- 显隐判据
 
@@ -324,7 +314,7 @@ public abstract class HostAdapter {
     public boolean nativeFirst() { return false; }
 
     /** 底栏外壳像素压制（闲鱼的 id_indicator 外壳）：平台层按节拍调用，实现在各家 Chrome。 */
-    public void suppressShellChrome(android.view.View bar, boolean virtual) {}
+    public void suppressShellChrome(android.view.View bar) {}
 
     /** 直发点击：直接点目标格、只点一次（闲鱼）。返回 true = 已处理。 */
     public boolean directTap(android.view.View bar, int index, int barOrigH, int barZeroBottom) { return false; }
@@ -394,9 +384,8 @@ public abstract class HostAdapter {
     public boolean messageIconIsBubble() { return false; }
 
     /**
-     * 本家标签→图标的覆盖表（0.2.15）：同名标签在不同宿主画不同形状时用
-     * （Threads「私信」纸飞机、「动态」爱心；Muse「动态」文档、「资料库」图形；
-     * ChatGPT「探索」四圆圈）。认不出返回 -1，走平台通用映射。
+     * 本家标签→图标的覆盖表：同名标签在不同宿主画不同形状时用。
+     * 认不出返回 -1，走平台通用映射。
      */
     public int iconKindForLabel(String label) { return -1; }
 

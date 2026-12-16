@@ -307,8 +307,8 @@ public final class XianyuChrome {
      * indicator_bg / indicator_itmes）的 background / foreground 摘掉。
      * 格子的图与点击监听一个都不动 —— 只压像素。
      */
-    public static void suppressShellChrome(View bar, boolean virtual) {
-        if (bar == null || virtual) return;
+    public static void suppressShellChrome(View bar) {
+        if (bar == null) return;
         ViewGroup shell = shellOf(bar);
         if (shell == null) return;
         try {

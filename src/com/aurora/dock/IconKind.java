@@ -64,78 +64,6 @@ public final class IconKind {
     public static final int BUBBLE = 32;
     /** 闲鱼「我的」格：圆脸 + 一条笑弧（不是人像剪影）。 */
     public static final int FACE = 33;
-    /** 信封（X「私信」）。 */
-    public static final int MAIL = 34;
-    /** 四角星芒（X「Grok」）。 */
-    public static final int SPARK = 35;
-    /** 音乐库（Spotify）：两根竖条 + 一根斜条。 */
-    public static final int MUSIC_LIBRARY = 36;
-    /** 爱心（Threads「活动」）。 */
-    public static final int HEART = 37;
-    /** 纸飞机（Threads「私信」，2026-12-15 真机截图确认）。 */
-    public static final int SEND = 38;
-    /** 机器人头（GitHub「Copilot」）。 */
-    public static final int BOT = 39;
-    /** 云朵（ChatGPT「Dots」）。 */
-    public static final int CLOUD = 40;
-    /** 灯泡（Muse「构想」）。 */
-    public static final int BULB = 41;
-    /** 勾选方框（Muse「目标」）。 */
-    public static final int CHECKBOX = 42;
-    /** 文档（Muse「动态」）。 */
-    public static final int FEED = 43;
-    /** 图形组合（Muse「资料库」）。 */
-    public static final int SHAPES = 44;
-    /** 圆 + 三条弧（Spotify「Premium」）。 */
-    public static final int MUSIC_NOTE = 45;
-    /** 收件托盘（GitHub「Inbox」）。 */
-    public static final int TRAY = 46;
-    /** 斜线圆（X「Grok」，原生就是这个形状，不是星芒）。 */
-    public static final int GROK = 47;
-    /** 望远镜（GitHub「探索」）。 */
-    public static final int TELESCOPE = 48;
-    /** 四圆圈（ChatGPT「探索」）。 */
-    public static final int DOTS4 = 49;
-    /** 纯加号（Spotify「创建」，原生没有外圈）。 */
-    public static final int PLUS_PLAIN = 50;
-    /** 纯气泡（X「消息」/ Muse「对话」，原生没有三个点）。 */
-    public static final int CHAT_PLAIN = 51;
-    /** 叠照片（ChatGPT「图片」）：两张叠着的照片，前一张带山和太阳（真机截图定版）。 */
-    public static final int PHOTO_STACK = 52;
-    /** 圆润房子（Threads「主页」：圆角剪影，没有门）。 */
-    public static final int HOME_SOFT = 53;
-    /** X 原生字形（自安装包提取）。 */
-    public static final int X_HOME = 54;
-    public static final int X_SEARCH = 55;
-    public static final int X_GROK = 56;
-    public static final int X_BELL = 57;
-    public static final int X_CHAT = 58;
-    /** Spotify 原生字形（自安装包提取）。 */
-    public static final int SP_HOME = 59;
-    public static final int SP_SEARCH = 60;
-    public static final int SP_LIBRARY = 61;
-    public static final int SP_LOGO = 62;
-    public static final int SP_PLUS = 63;
-    /** Threads 字形（截图描摹原生轮廓）。 */
-    public static final int TH_HOME = 64;
-    public static final int TH_PLANE = 65;
-    public static final int TH_PLUS = 66;
-    public static final int TH_HEART = 67;
-    public static final int TH_PERSON = 68;
-    /** Muse 字形（截图描摹原生轮廓）。 */
-    public static final int MU_CHAT = 69;
-    public static final int MU_FEED = 70;
-    public static final int MU_BULB = 71;
-    public static final int MU_CHECK = 72;
-    public static final int MU_SHAPES = 73;
-    /** ChatGPT 字形（截图描摹原生轮廓）。 */
-    public static final int CG_HOME = 74;
-    public static final int CG_DOTS = 75;
-    public static final int CG_PHOTO = 76;
-    public static final int CG_GRID = 77;
-    /** GitHub / Play 原生字形。 */
-    public static final int GH_HOME = 78;
-    public static final int PL_GRID = 79;
     /** 得物字形（官方 iconfont 描摹）。 */
     public static final int DW_LOGO = 80;
     public static final int DW_BAG = 81;
@@ -215,18 +143,6 @@ public final class IconKind {
     public static final int TP_GAME = 142;
     public static final int TP_DISCOVER = 143;
     public static final int TP_MINE = 144;
-    /** GitHub 专属（原通用 TRAY/TELESCOPE/BOT 归位本家，形状不变）。 */
-    public static final int GH_INBOX = 145;
-    public static final int GH_EXPLORE = 146;
-    public static final int GH_COPILOT = 147;
-    /** Google Play 专属（原通用 GAME/SEARCH 归位本家；图书/我的为地区变体格）。 */
-    public static final int PL_GAME = 148;
-    public static final int PL_SEARCH = 149;
-    public static final int PL_BOOK = 150;
-    public static final int PL_PERSON = 151;
-    /** ChatGPT 变体格专属（项目/Codex，非本机四格，待真机确认形状）。 */
-    public static final int CG_FOLDER = 152;
-    public static final int CG_CODEX = 153;
     /** 陌陌字形（官方 ic_tab_* vector 原生路径）。 */
     public static final int MM_HOME = 154;
     public static final int MM_FOLLOW = 155;

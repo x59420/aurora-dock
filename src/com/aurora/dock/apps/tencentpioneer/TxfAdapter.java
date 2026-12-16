@@ -68,7 +68,6 @@ public final class TxfAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return TxfSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return TxfSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return TxfSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return TxfSweep.needsVirtual(); }
 
     /**
      * 0.2.2（用户第 2 条：底色一直没去掉）：这家的底栏是自绘 / Compose 画的，

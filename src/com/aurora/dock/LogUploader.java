@@ -22,7 +22,7 @@ import java.util.Locale;
  *
  * 用户的要求：每次更新后打开几个软件就行，日志自己送到仓库里，
  * 不用再进设置页导出、再手动发文件。这里把模块进程收到的日志
- * （LogStore 的 host.log）通过 GitHub Contents API 写到私有仓库
+ * （LogStore 的 host.log）通过 GitHub Contents API 写到仓库
  * x59420/aurora-dock 的 logs/device-log.txt，我在仓库里直接看。
  *
  * 令牌由用户在设置里填一次（细粒度令牌，只给这个仓库的 Contents 读写），

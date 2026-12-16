@@ -66,7 +66,6 @@ public final class WechatAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return WechatSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return WechatSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return WechatSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return WechatSweep.needsVirtual(); }
 
     // ---- 0.2.1：平台层里剩下的按包名分支，收回成能力位 ----
     @Override public boolean frameEnforce() { return false; }

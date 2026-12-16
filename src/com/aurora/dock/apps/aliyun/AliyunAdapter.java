@@ -64,7 +64,6 @@ public final class AliyunAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return AliyunSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return AliyunSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return AliyunSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return AliyunSweep.needsVirtual(); }
 
     /**
      * 0.2.2（用户第 2 条：底色一直没去掉）：这家的底栏是自绘 / Compose 画的，

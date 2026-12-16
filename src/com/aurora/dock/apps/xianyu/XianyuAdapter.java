@@ -48,7 +48,7 @@ public final class XianyuAdapter extends HostAdapter {
 
     /** 0.2.3：直发那条（找 post_wrapper / indicator_itmes 的具名控件点一次）。 */
     @Override public boolean directTapCell() { return true; }
-    @Override public void suppressShellChrome(android.view.View bar, boolean virtual) { XianyuChrome.suppressShellChrome(bar, virtual); }
+    @Override public void suppressShellChrome(android.view.View bar) { XianyuChrome.suppressShellChrome(bar); }
     @Override public boolean directTap(android.view.View bar, int index, int barOrigH, int barZeroBottom) { return XianyuChrome.tapDirect(bar, index, barOrigH, barZeroBottom); }
     @Override public android.view.View popupTarget(android.view.View bar) { return XianyuChrome.popupTarget(bar); }
 
@@ -91,7 +91,6 @@ public final class XianyuAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return XianyuSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return XianyuSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return XianyuSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return XianyuSweep.needsVirtual(); }
 
     // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
     @Override

@@ -66,7 +66,6 @@ public final class MomoAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return MomoSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return MomoSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return MomoSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return MomoSweep.needsVirtual(); }
 
     // ---- 页面规则（0.2.1）----
     // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，

@@ -5,7 +5,7 @@ package com.aurora.dock.apps.instagram;
  *
  * 这里只声明这家走哪几条路，具体动作由平台层按这些开关执行；
  * 改这家不会影响别家，平台层也不知道 Instagram 是谁。
- * 真实底栏（非虚拟）：开关按同类信息流应用（小红书）起步，真机验证后在本文件内调整。
+ * 真实底栏：开关按同类信息流应用（小红书）起步，真机验证后在本文件内调整。
  */
 public final class InstagramSweep {
 
@@ -27,6 +27,4 @@ public final class InstagramSweep {
     public static boolean noContentPull() { return false; }
     /** 走「让位」老流程。 */
     public static boolean legacyLayout() { return true; }
-    /** 底栏不是 View 的宿主：需要虚拟底栏。Instagram 是真实底栏，不需要。 */
-    public static boolean needsVirtual() { return false; }
 }

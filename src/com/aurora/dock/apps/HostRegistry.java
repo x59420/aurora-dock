@@ -18,13 +18,6 @@ import com.aurora.dock.apps.jd.JdAdapter;
 import com.aurora.dock.apps.unicom.UnicomAdapter;
 import com.aurora.dock.apps.telecom.TelecomAdapter;
 import com.aurora.dock.apps.momo.MomoAdapter;
-import com.aurora.dock.apps.spotify.SpotifyAdapter;
-import com.aurora.dock.apps.x.XAdapter;
-import com.aurora.dock.apps.github.GithubAdapter;
-import com.aurora.dock.apps.threads.ThreadsAdapter;
-import com.aurora.dock.apps.googleplay.GooglePlayAdapter;
-import com.aurora.dock.apps.chatgpt.ChatgptAdapter;
-import com.aurora.dock.apps.muse.MuseAdapter;
 import com.aurora.dock.apps.instagram.InstagramAdapter;
 
 /**
@@ -55,13 +48,6 @@ public final class HostRegistry {
     private static final UnicomAdapter Unicom = new UnicomAdapter();
     private static final TelecomAdapter Telecom = new TelecomAdapter();
     private static final MomoAdapter Momo = new MomoAdapter();
-    private static final SpotifyAdapter Spotify = new SpotifyAdapter();
-    private static final XAdapter X = new XAdapter();
-    private static final GithubAdapter Github = new GithubAdapter();
-    private static final ThreadsAdapter Threads = new ThreadsAdapter();
-    private static final GooglePlayAdapter GooglePlay = new GooglePlayAdapter();
-    private static final ChatgptAdapter Chatgpt = new ChatgptAdapter();
-    private static final MuseAdapter Muse = new MuseAdapter();
     private static final InstagramAdapter Instagram = new InstagramAdapter();
 
     private static final HostAdapter[] ALL = {
@@ -83,13 +69,6 @@ public final class HostRegistry {
             Unicom,
             Telecom,
             Momo,
-            Spotify,
-            X,
-            Github,
-            Threads,
-            GooglePlay,
-            Chatgpt,
-            Muse,
             Instagram,
     };
 

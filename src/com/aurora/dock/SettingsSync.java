@@ -31,9 +31,8 @@ public final class SettingsSync {
     /**
      * 宿主 → 模块的「把设置推给我」请求（0.2.15 前置）。
      *
-     * 0.2.14 真机日志：Spotify / X / Threads 冷启动时 Provider 同步读不到
-     * （入口心跳「设置同步=无更新/读不到 日志=关」），prefs 文件那条路也被
-     * SELinux 挡住，于是这三家永远拿不到日志开关。广播这条路不依赖包可见性
+     * 部分宿主冷启动时 Provider 同步读不到设置，prefs 文件那条路也被
+     * SELinux 挡住，拿不到日志开关。广播这条路不依赖包可见性
      * 和文件权限：宿主发显式广播到模块包，模块进程的 SettingsRequestReceiver
      * 收到后按当前设置回推一遍 SETTINGS_CHANGED 到请求方包名。
      */

@@ -77,7 +77,6 @@ public final class FanqieAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return FanqieSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return FanqieSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return FanqieSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return FanqieSweep.needsVirtual(); }
 
     /**
      * 0.2.2（用户第 2 条：底色一直没去掉）：这家的底栏是自绘 / Compose 画的，

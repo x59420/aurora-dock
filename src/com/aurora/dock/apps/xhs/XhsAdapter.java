@@ -72,7 +72,6 @@ public final class XhsAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return XhsSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return XhsSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return XhsSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return XhsSweep.needsVirtual(); }
 
     // ---- 页面规则（0.2.1）----
     // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，

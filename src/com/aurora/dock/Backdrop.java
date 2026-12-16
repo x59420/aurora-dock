@@ -259,10 +259,7 @@ public final class Backdrop {
         }
         final Bitmap dest = ui;
         final Rect src = new Rect(region);
-        // 0.1.96（用户：只有首页去除了底色）：这里原来只应用 autoShift，**没应用 shiftY** ——
-        // 而我们给拼多多设的「取景上移一个底栏高度」正是 shiftY。结果窗口直采一直在采
-        // 底栏那一条本身（纯色），玻璃里就是那片底色。现在两者都算上。
-        int up = Math.max(0, autoShift) + Math.max(0, shiftY);
+        int up = Math.max(0, autoShift);
         if (up > 0) {
             src.offset(0, -up);
             if (src.top < 0) src.offset(0, -src.top);
@@ -336,61 +333,6 @@ public final class Backdrop {
         return content;
     }
 
-    /**
-     * 取景往「上面」挪多少像素。
-     *
-     * Compose 宿主的底栏不是 View，压不掉，只能用玻璃整条盖上去。可玻璃是半透的，
-     * 底下那排原生图标会透出来变成重影。所以取景不取底栏那一条，而是把它上面
-     * 那一条挪下来 —— 玻璃里看到的是内容区的磨砂，原生底栏被整块遮住。
-     */
-    private int shiftY;
-
-    public void setContentShift(int dy) {
-        if (dy == shiftY) return;
-        shiftY = dy;
-        uiValid = false;
-        force = true;
-    }
-
-    /**
-     * 镜像延伸取景（0.2.14，虚拟底栏专用）：窗口坐标 mirrorY 以下的采样
-     * 不再把上面画面整体挪下来（用户反馈「上面的画面移到下面了」——平移
-     * 取景让玻璃里的内容和周围对不齐），而是把 mirrorY 上方的内容
-     * 镜像翻下来：分界线处画面连续对齐，玻璃里是内容区的自然延伸，
-     * 原生底栏的图标/文字不会透出来。0 = 关。
-     */
-    private int mirrorY;
-
-    public void setMirrorBelow(int windowY) {
-        if (windowY == mirrorY) return;
-        mirrorY = windowY;
-        uiValid = false;
-        force = true;
-    }
-
-    /** 把 ui 位图 mirrorY 以下的行按镜像行填好（内容树画完后调用）。 */
-    private void applyMirror(float ky) {
-        try {
-            if (mirrorY <= 0 || ui == null || ui.isRecycled()) return;
-            int w = ui.getWidth();
-            int h = ui.getHeight();
-            int r0 = (int) ((mirrorY - region.top) * ky);
-            if (r0 <= 0 || r0 >= h) return;
-            int rows = h - r0;
-            int srcTop = Math.max(0, r0 - rows);
-            int srcRows = r0 - srcTop;
-            if (srcRows <= 0) return;
-            int[] buf = new int[w * srcRows];
-            ui.getPixels(buf, 0, w, 0, srcTop, w, srcRows);
-            // 边缘拉伸：镜面以下整片重复镜面以上最后一行，
-            // 不再镜像翻转（文字翻进胶囊）。
-            int srcRow = Math.max(srcTop, r0 - 2);
-            for (int i = 0; i < rows; i++) {
-                ui.setPixels(buf, (srcRow - srcTop) * w, w, 0, r0 + i, w, 1);
-            }
-        } catch (Throwable ignored) {
-        }
-    }
 
     /** 采集区域（窗口坐标，px） */
     public void setRegion(Rect r) {
@@ -654,11 +596,8 @@ public final class Backdrop {
                 uc.scale(kx, ky);
                 int[] cl = new int[2];
                 c.getLocationInWindow(cl);
-                uc.translate(cl[0] - region.left, cl[1] - region.top + shiftY);
+                uc.translate(cl[0] - region.left, cl[1] - region.top);
                 c.draw(uc);
-                // 0.2.14：镜像延伸（虚拟底栏）：mirrorY 以下用上方内容镜像填，
-                // 分界对齐，不再平移取景。
-                if (mirrorY > 0 && shiftY == 0) applyMirror(ky);
                 uiValid = true;
             } catch (Throwable t) {
                 // 宿主树里常有 SurfaceView / 硬件位图，软件画布画到一半失败是常态
@@ -677,7 +616,6 @@ public final class Backdrop {
         if (sampler != null && !samplerBlocked && samplerAct != null) {
             try {
                 Rect srcRegion = new Rect(region);
-                if (shiftY > 0) srcRegion.offset(0, -shiftY);
                 Bitmap sf = sampler.capture(samplerAct, srcRegion);
                 if (sf != null && !sf.isRecycled()) {
                     samplerFrame = sf;

@@ -883,10 +883,9 @@ private fun GlassSurface(
                             // 已经是 accent，被拎起来那颗因此一直是高亮的 —— 拖动时看得见。
                             val ink = if (accent != 0 && (isSelected || sampled)) Color(accent)
                                       else LocalContentColor.current
-                            // icons 为空 = 这个宿主一个真实图标都没取到（Compose 宿主就是这样）：
-                            // 干脆不画图标，只留文字。以前这里会退回一套通用线稿图标 ——
-                            // 在 Play / X / Threads / GitHub / Spotify 上跟原生完全对不上，
-                            // 用户看到的就是「tab 图标都不对」。
+                            // icons 为空 = 这个宿主一个真实图标都没取到：
+                            // 干脆不画图标，只留文字。以前这里会退回一套通用线稿图标，
+                            // 跟原生完全对不上，用户看到的就是「tab 图标都不对」。
                             // 用户明确要求：**只显示原生图标，不要线稿代替**。
                             // 所以这里不再退回 LineTabIcon —— 取不到就只留文字。
                             if (icons.isNotEmpty() && index != plusInline && nativeIcon != null) {

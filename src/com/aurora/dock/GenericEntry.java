@@ -16,7 +16,7 @@ import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 /**
- * 通用宿主入口：微信 / QQ 以外的那些 App（Instagram / YouTube / Threads / Play / X / GitHub / Spotify）。
+ * 通用宿主入口：微信 / QQ 以外的那些 App（Instagram / YouTube 等）。
  *
  * 这些 App 的底栏各写各的，所以识别交给 GlassDockController 走几何 + 结构；
  * 这里只负责把框架级的钩子挂上：Application.onCreate、Activity 生命周期、弹层、导航栏颜色。
@@ -108,7 +108,7 @@ public final class GenericEntry {
         }
         // 0.2.14 入口心跳：开关读不到时普通日志全被吞，设置页分不清
         // 「模块没装载」和「通道断了」。心跳绕过本地开关、接收端仍按开关
-        // 落盘，开关开着时能看到入口走到了哪一步（Spotify/X/Threads 无日志排查）。
+        // 落盘，开关开着时能看到入口走到了哪一步。
         try {
             LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 进程="
                     + lp.processName + " 文件开关=" + (Glass.verbose() ? "开" : "关/读不到"));
@@ -217,8 +217,7 @@ public final class GenericEntry {
             } catch (Throwable ignored) {
             }
         }
-        // 0.2.15 前置：广播请求通道兜底。Spotify / X / Threads 冷启动时
-        // Provider 与文件两条路都读不到（0.2.14 心跳「无更新/读不到 日志=关」），
+        // 广播请求通道兜底：部分宿主冷启动时 Provider 与文件两条路都读不到设置，
         // 向模块进程发显式广播请求回推；3 秒后再补发一次，覆盖模块进程
         // 冷启动竞态。回推走 SettingsSync.apply，重复到达幂等。
         try {

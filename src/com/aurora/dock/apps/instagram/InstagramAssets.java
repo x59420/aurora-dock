@@ -7,7 +7,7 @@ import static com.aurora.dock.IconKind.*;
 /**
  * Instagram 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。
  *
- * 真实底栏宿主（用户 2026-12-16 点名：不是虚拟底栏）：原生底栏是真 View，
+ * 真实底栏宿主：原生底栏是真 View，
  * 走平台真实底栏接管路径。原生纯图标无文字，文案只作兜底与图标对号用。
  * 只放数据，不放判据 —— 页面怎么判在 InstagramPages，底色怎么清在 InstagramSweep。
  */

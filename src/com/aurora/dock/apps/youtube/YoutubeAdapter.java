@@ -78,7 +78,6 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return YoutubeSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return YoutubeSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return YoutubeSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return YoutubeSweep.needsVirtual(); }
 
     // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
     @Override

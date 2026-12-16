@@ -64,7 +64,6 @@ public final class DewuAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return DewuSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return DewuSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return DewuSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return DewuSweep.needsVirtual(); }
 
     // ---- 页面规则（0.2.1）----
     // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，

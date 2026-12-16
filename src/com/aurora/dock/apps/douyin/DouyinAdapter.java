@@ -67,7 +67,6 @@ public final class DouyinAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return DouyinSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return DouyinSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return DouyinSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return DouyinSweep.needsVirtual(); }
 
     // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
     @Override

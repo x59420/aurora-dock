@@ -64,6 +64,5 @@ public final class KuaishouAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return KuaishouSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return KuaishouSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return KuaishouSweep.legacyLayout(); }
-    @Override public boolean needsVirtual() { return KuaishouSweep.needsVirtual(); }
     @Override public boolean textOnly() { return true; }
 }

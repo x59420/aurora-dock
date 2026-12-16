@@ -33,13 +33,6 @@ public final class Hosts {
     public static final String UNICOM = com.aurora.dock.apps.unicom.UnicomAssets.PKG;
     public static final String TELECOM = com.aurora.dock.apps.telecom.TelecomAssets.PKG;
     public static final String MOMO = com.aurora.dock.apps.momo.MomoAssets.PKG;
-    public static final String SPOTIFY = com.aurora.dock.apps.spotify.SpotifyAssets.PKG;
-    public static final String X = com.aurora.dock.apps.x.XAssets.PKG;
-    public static final String GITHUB = com.aurora.dock.apps.github.GithubAssets.PKG;
-    public static final String THREADS = com.aurora.dock.apps.threads.ThreadsAssets.PKG;
-    public static final String GOOGLEPLAY = com.aurora.dock.apps.googleplay.GooglePlayAssets.PKG;
-    public static final String CHATGPT = com.aurora.dock.apps.chatgpt.ChatgptAssets.PKG;
-    public static final String MUSE = com.aurora.dock.apps.muse.MuseAssets.PKG;
 
     private Hosts() {
     }
@@ -195,8 +188,6 @@ public final class Hosts {
     public static boolean layoutSensitive(String pkg) { return p(pkg).layoutSensitive(); }
 
     public static boolean liquidTabPort(String pkg) { return p(pkg).liquidTabPort(); }
-    public static boolean needsVirtual(String pkg) { return p(pkg).needsVirtual(); }
-    public static int[] virtualOptionalSlots(String pkg) { return p(pkg).virtualOptionalSlots(); }
     public static boolean zeroNavInset(String pkg) { return p(pkg).zeroNavInset(); }
 
     public static int accent(String pkg) { return p(pkg).accent(); }
@@ -265,7 +256,7 @@ public final class Hosts {
 
     public static boolean selfDrawn(String pkg) { return p(pkg).selfDrawn(); }
 
-    public static void suppressShellChrome(String pkg, android.view.View bar, boolean virtual) { p(pkg).suppressShellChrome(bar, virtual); }
+    public static void suppressShellChrome(String pkg, android.view.View bar) { p(pkg).suppressShellChrome(bar); }
 
     public static boolean directTap(String pkg, android.view.View bar, int index, int barOrigH, int barZeroBottom) { return p(pkg).directTap(bar, index, barOrigH, barZeroBottom); }
 

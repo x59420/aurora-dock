@@ -26,6 +26,4 @@ public final class YoutubeSweep {
     public static boolean noContentPull() { return true; }
     /** 走「让位」老流程。 */
     public static boolean legacyLayout() { return false; }
-    /** 底栏不是 View 的宿主：需要虚拟底栏。 */
-    public static boolean needsVirtual() { return false; }
 }
