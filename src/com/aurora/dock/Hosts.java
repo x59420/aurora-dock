@@ -166,15 +166,11 @@ public final class Hosts {
     public static boolean keepsIconFill(String pkg) { return p(pkg).keepsIconFill(); }
     public static boolean keepsIconLine(String pkg) { return p(pkg).keepsIconLine(); }
 
+    public static boolean keepsCenterIcon(String pkg) { return p(pkg).keepsCenterIcon(); }
+
     public static boolean iconBounce(String pkg) { return p(pkg).iconBounce(); }
 
     public static boolean lastTabAvatar(String pkg) { return p(pkg).lastTabAvatar(); }
-
-    public static boolean textOnly(String pkg) { return p(pkg).textOnly(); }
-
-    public static float textOnlyLabelSizeSp(String pkg) {
-        return p(pkg).textOnlyLabelSizeSp();
-    }
 
     public static boolean popupSlot(String pkg, int index) { return p(pkg).popupSlot(index); }
 
@@ -278,8 +274,6 @@ public final class Hosts {
 
     public static boolean plusWideGlyph(String pkg) { return p(pkg).plusWideGlyph(); }
 
-    public static boolean textOnlyPlusIcon(String pkg) { return p(pkg).textOnlyPlusIcon(); }
-
     public static boolean fourTabsWithoutPlus(String pkg) { return p(pkg).fourTabsWithoutPlus(); }
 
     public static boolean dumpsBand(String pkg) { return p(pkg).dumpsBand(); }
@@ -312,6 +306,8 @@ public final class Hosts {
     public static int bandSweepTickMod(String pkg) { return p(pkg).bandSweepTickMod(); }
 
     public static boolean navBarLightOnly(String pkg) { return p(pkg).navBarLightOnly(); }
+
+    public static boolean darkGlass(String pkg) { return p(pkg).darkGlass(); }
 
     public static void contentInset(String pkg, android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { p(pkg).contentInset(act, h); }
 

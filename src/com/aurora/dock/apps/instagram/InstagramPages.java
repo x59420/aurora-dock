@@ -16,7 +16,8 @@ public final class InstagramPages {
     public static boolean coversBarHides() { return true; }
     public static boolean ignoresBarVisibility() { return false; }
     public static boolean backMeansPushed() { return false; }
-    public static boolean sheetsHide() { return false; }
+        /** 评论/分享/更多底部面板开着就收（InstagramSheet 认容器，平台主路径+自愈都判）。 */
+    public static boolean sheetsHide() { return true; }
     public static boolean swapsInContent() { return false; }
     public static boolean pagedPushCounts() { return false; }
     public static boolean noContentSwap() { return false; }

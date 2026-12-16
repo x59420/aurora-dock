@@ -115,7 +115,7 @@ public final class IconKind {
     public static final int JD_MSG = 119;
     public static final int JD_CART = 120;
     public static final int JD_MINE = 121;
-    /** 番茄字形（官方底栏图标描摹）。 */
+    /** 番茄字形（Remix Icon A 套，用户选定）。 */
     public static final int FQ_MALL = 122;
     public static final int FQ_SHELF = 123;
     public static final int FQ_DRAMA = 124;
@@ -168,7 +168,25 @@ public final class IconKind {
     public static final int DY_PLUS = 171;
     /** 快手中间＋专属（官方橙色圆角块 + 白十字）。 */
     public static final int KS_PLUS = 172;
-    public static final int KINDS = 173;
+    /** 番茄赚钱（Remix money-cny-circle）。 */
+    public static final int FQ_MONEY = 173;
+    /** 抖音四格（Remix home-5/group/message-3/user-3）。 */
+    public static final int DY_HOME = 174;
+    public static final int DY_FRIENDS = 175;
+    public static final int DY_MSG = 176;
+    public static final int DY_MINE = 177;
+    /** 快手四格（Remix home-5/sparkling-2/message-3/user-3）。 */
+    public static final int KS_HOME = 178;
+    public static final int KS_FEATURED = 179;
+    public static final int KS_MSG = 180;
+    public static final int KS_MINE = 181;
+    /** 支付宝五格（官方包 tab_selected_effect_* 轮廓追踪）。 */
+    public static final int AP_HOME = 182;
+    public static final int AP_WEALTH = 183;
+    public static final int AP_LIFE = 184;
+    public static final int AP_MESSAGE = 185;
+    public static final int AP_MINE = 186;
+    public static final int KINDS = 187;
 
     private IconKind() {
     }

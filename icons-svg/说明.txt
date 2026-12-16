@@ -1,4 +1,4 @@
-Aurora Dock · 20 家宿主底栏图标存档
+Aurora Dock · 21 家宿主底栏图标存档
 ====================================
 - 代码里实际用的就是这套：全部为 24 网格矢量路径（viewBox="0 0 24 24"），
   由代码 glyph 绘制录制导出，与真机 Dock 显示一致；仓库里没有 PNG 原图文件。
@@ -6,7 +6,8 @@ Aurora Dock · 20 家宿主底栏图标存档
   PNG描摹/WebP轮廓追踪 = 官方位图描摹转矢量；手绘 = 无官方原图、按形状重做。
 - line = 未选中，fill = 选中。颜色为代码实际绘制色（多为纯黑，渲染层着色；
   品牌色格保留原色）。
-- 番茄小说/抖音/快手为纯文字 Dock，无图标，文件夹内有说明。
+- 番茄小说/抖音/快手为 Remix Icon A 套（用户选定 2026-12-16，精选 sparkling-2），
+  抖音/快手中间＋保留官方造型。
 - Instagram/YouTube 末格运行时显示原生头像，存的是兜底字形。
 - 本目录与代码无关联（不打包、不引用），只是图标存档；改图标改代码后需重新导出。
 
@@ -82,8 +83,8 @@ pdd/  拼多多（com.xunmeng.pinduoduo）
   01-首页-fill-WebP轮廓追踪.svg
   02-多多视频-line-WebP轮廓追踪.svg
   02-多多视频-fill-WebP轮廓追踪.svg
-  03-点我领券-line-手绘重做无原图.svg
-  03-点我领券-fill-手绘重做无原图.svg
+  03-点我领券-line-Lucideticket.svg
+  03-点我领券-fill-Lucideticket.svg
   04-聊天-line-WebP轮廓追踪.svg
   04-聊天-fill-WebP轮廓追踪.svg
   05-个人中心-line-WebP轮廓追踪.svg
@@ -132,13 +133,40 @@ tencentpioneer/  腾讯先锋（com.tencent.gamereva）
   05-我的-fill-官方原图转换.svg
 
 fanqie/  番茄小说（com.dragon.read）
-  纯文字，无图标（书城 / 书架 / 短剧 / 我的）
+  01-书城-line-Remixbook-open.svg
+  01-书城-fill-Remixbook-open.svg
+  02-短剧-line-Remixplay-circle.svg
+  02-短剧-fill-Remixplay-circle.svg
+  03-赚钱-line-Remixmoney-cny-circle.svg
+  03-赚钱-fill-Remixmoney-cny-circle.svg
+  04-书架-line-Remixbook-2.svg
+  04-书架-fill-Remixbook-2.svg
+  05-我的-line-Remixuser-3.svg
+  05-我的-fill-Remixuser-3.svg
 
 douyin/  抖音（com.ss.android.ugc.aweme）
-  纯文字，无图标（首页 / 朋友 / 发布 / 消息 / 我）
+  01-首页-line-Remixhome-5.svg
+  01-首页-fill-Remixhome-5.svg
+  02-朋友-line-Remixgroup.svg
+  02-朋友-fill-Remixgroup.svg
+  03-发布-line-官方双色造型.svg
+  03-发布-fill-官方双色造型.svg
+  04-消息-line-Remixmessage-3.svg
+  04-消息-fill-Remixmessage-3.svg
+  05-我-line-Remixuser-3.svg
+  05-我-fill-Remixuser-3.svg
 
 kuaishou/  快手（com.smile.gifmaker）
-  纯文字，无图标（首页 / 发现 / ＋ / 消息 / 我）
+  01-首页-line-Remixhome-5.svg
+  01-首页-fill-Remixhome-5.svg
+  02-精选-line-Remixsparkling-2.svg
+  02-精选-fill-Remixsparkling-2.svg
+  03-＋-line-官方橙块白十字.svg
+  03-＋-fill-官方橙块白十字.svg
+  04-消息-line-Remixmessage-3.svg
+  04-消息-fill-Remixmessage-3.svg
+  05-我-line-Remixuser-3.svg
+  05-我-fill-Remixuser-3.svg
 
 jd/  京东（com.jingdong.app.mall）
   01-首页-line-官方原图转换.svg
@@ -200,3 +228,15 @@ instagram/  Instagram（com.instagram.android）
   05-个人主页-line-官方编译矢量.svg
   05-个人主页-fill-官方编译矢量.svg
   注：末格运行时显示原生头像，存的是抓不到头像时的兜底字形。
+
+alipay/  支付宝（com.eg.android.AlipayGphone）
+  01-首页-line-官方PNG轮廓追踪.svg
+  01-首页-fill-官方PNG轮廓追踪.svg
+  02-理财-line-官方PNG轮廓追踪.svg
+  02-理财-fill-官方PNG轮廓追踪.svg
+  03-生活-line-官方PNG轮廓追踪.svg
+  03-生活-fill-官方PNG轮廓追踪.svg
+  04-消息-line-官方PNG轮廓追踪.svg
+  04-消息-fill-官方PNG轮廓追踪.svg
+  05-我的-line-官方PNG轮廓追踪.svg
+  05-我的-fill-官方PNG轮廓追踪.svg

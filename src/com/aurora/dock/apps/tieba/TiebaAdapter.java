@@ -39,14 +39,18 @@ public final class TiebaAdapter extends HostAdapter {
     @Override public boolean centerPlusAlways() { return TiebaPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return TiebaPages.clickFirst(); }
 
-    /** 0.2.3：用户给的那套图标实心态本身就是贴吧紫，选中时不要再被强调色染一遍。 */
-    @Override public boolean keepsIconFill() { return true; }
+    // keepsIconFill 不开（默认 false）：字形是官方原图 alpha 轮廓追踪、
+    // 位图画的是黑剪影（HostIcons 恒 Color.BLACK；官方 WebP 原图本身
+    // 近黑、原生靠运行时染色）。不保留则渲染层给实心图标 tint accent
+    // 原生蓝 #3A7BF7，与选中文字同为原生选中色（用户 2026-12-16
+    // 22:33 定「原生是什么就什么颜色」，推翻 0.1.71 的统一紫）。
 
     /** 用户要求保留选中动画（回弹）。 */
     @Override public boolean iconBounce() { return true; }
 
-    /** 0.2.3：原生选中态是蓝的，用户要的是紫 —— 强调色直接用品牌色，不读原生那一格。
-     *  文字颜色对标图标颜色：选中文字 = 图标实心贴吧紫 #7859FF，未选中同为内容色。 */
+    /** accent 本身就是原生选中蓝 #3A7BF7，直接用它不读原生那一格
+     *  （探针读不到/读成灰时也不丢色）：选中图标与文字同为原生蓝，
+     *  未选中同为内容色。 */
     @Override public boolean brandAccentFirst() { return true; }
     /** 0.2.3：装它自己的 hook（发布键搬到右上角 / 中间那颗＋）。 */
     @Override public void installOwnHooks(ClassLoader cl) { TiebaPublish.install(cl); }

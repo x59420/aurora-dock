@@ -133,6 +133,8 @@ public final class YoutubeExtend {
         float baseTranslation;
         /** 原生锚点：控件底边在未延伸布局里的窗口坐标（已按页高归一）。 */
         int nativeBottom;
+        /** 本控件的额外上抬：只有底边压进 Dock 带的才抬，操作栏不跟着高。 */
+        int extra;
         int appliedExt = -1;
         int failStrikes;
         int reapplies;
@@ -152,6 +154,7 @@ public final class YoutubeExtend {
         int ext;
         /** 额外上抬：原生锚点在 Dock 上沿之下时再抬一截，控件底边到 Dock 上方 4dp。 */
         int extraLift;
+        int dockTop;
         boolean bandLogged;
         /** 负边距那截：根 bottomMargin = baseMargin - marginExt。 */
         int marginExt;
@@ -256,6 +259,7 @@ public final class YoutubeExtend {
                     st.loggedFull = true;
                     Glass.log("Dock:YouTube Shorts 本已铺满屏底，不延伸");
                 }
+                liftProgress(st);
                 return;
             }
             if (!st.started && !st.hadHits) {
@@ -274,6 +278,7 @@ public final class YoutubeExtend {
                     restore(st, "认不到控件");
                     return;
                 } else {
+                    liftProgress(st);
                     return;
                 }
             }
@@ -372,6 +377,9 @@ public final class YoutubeExtend {
     /** 补偿总量 = 延伸量 + 额外上抬。 */
     private static int lift(State st) { return st.ext + st.extraLift; }
 
+    /** 单控件补偿 = 延伸量 + 它自己的额外上抬（底边离 Dock 越远越少）。 */
+    private static int liftOf(State st, Control c) { return st.ext + c.extra; }
+
     /**
      * 额外上抬量：控件补偿回原生锚点还不够——Dock 64dp 与原生底栏同中心，
      * 上沿比原生栏上沿高，进度条（锚在原生根底边）正好被 Dock 上边缘压住，
@@ -390,6 +398,7 @@ public final class YoutubeExtend {
                 bar.getRootView() == null ? 0 : bar.getRootView().getHeight(),
                 bar.getResources().getDisplayMetrics().density,
                 loc[1] + bar.getHeight() - barH + (barH - dp(bar, 64)) / 2);
+        st.dockTop = dockTop;
         int extra = st.nativeRootBottom - (dockTop - dp(bar, 4));
         return Math.max(0, Math.min(dp(bar, 32), extra));
     }
@@ -413,7 +422,7 @@ public final class YoutubeExtend {
             ViewParent parent = cur.getParent();
             if (!(parent instanceof ViewGroup)) break;
             ViewGroup g = (ViewGroup) parent;
-            if (barH > 0 && g.getHeight() > barH * 1.4f + dp(g, 8)) break;
+            if (barH > 0 && g.getHeight() > barH * 2.6f + dp(g, 8)) break;
             if (g.getBackground() != null || g.getForeground() != null) reappeared = true;
             SelfMask.clearBackground(g);
             cur = g;
@@ -575,7 +584,7 @@ public final class YoutubeExtend {
         for (int id : controlIds) if (id == 0) anyUnresolved = true;
         ArrayDeque<View> queue = new ArrayDeque<View>();
         queue.add(root);
-        int budget = 8000;
+        int budget = 20000;
         int[] loc = new int[2];
         while (!queue.isEmpty() && budget-- > 0) {
             View v = queue.poll();
@@ -640,7 +649,7 @@ public final class YoutubeExtend {
         int h = v.getHeight();
         if (w < dp(v, 24) || h < dp(v, 1)) return false;
         if (h > st.nativeRootH * 0.62f) return false;
-        if (w >= root.getWidth() * 0.85f && h > st.nativeRootH * 0.22f) return false;
+        if (w >= root.getWidth() * 0.85f && h > st.nativeRootH * 0.38f) return false;
         String cls = v.getClass().getSimpleName();
         if (cls.contains("RecyclerView") || cls.contains("ViewPager")) return false;
         v.getLocationInWindow(loc);
@@ -721,6 +730,13 @@ public final class YoutubeExtend {
                 v.getLocationInWindow(loc);
                 c.nativeBottom = normalizeBottom(st, loc[1] + v.getHeight())
                         - Math.max(0, st.geometrySink);
+                // 额外上抬逐控件算：原生底边已在 Dock 上方 4dp 以上的
+                // （右侧操作栏）一分不加，只补压进 Dock 带的那截。
+                // 以前全局 extraLift 套所有控件，操作栏被抬得太高。
+                c.extra = st.dockTop > 0
+                        ? Math.max(0, Math.min(st.extraLift,
+                                c.nativeBottom - (st.dockTop - dp(v, 4))))
+                        : st.extraLift;
                 st.controls.put(v, c);
             }
             if (c.givenUp) {
@@ -730,15 +746,15 @@ public final class YoutubeExtend {
             if (c.mode == MODE_PASSTHROUGH) continue;
 
             if (fromTick && settled && st.settledTicks >= 2
-                    && c.appliedExt == lift(st) && v.isShown()) {
+                    && c.appliedExt == liftOf(st, c) && v.isShown()) {
                 // 几何验沉：底边仍比原生锚点低一截 = 当前模式没抬动。
                 // 滑动/动画中底边偏离更大，用窗口排除；连续两轮才处置。
                 v.getLocationInWindow(loc);
                 int bottom = normalizeBottom(st, loc[1] + v.getHeight());
                 // 期望底边在原生锚点上方 extraLift 处，偏差按 sunk+extraLift 算。
-                int sunk = bottom - c.nativeBottom + st.extraLift;
-                int tol = Math.max(dp(root, 6), lift(st) / 4);
-                if (sunk > tol && sunk < lift(st) + lift(st) / 2 + tol) {
+                int sunk = bottom - c.nativeBottom + c.extra;
+                int tol = Math.max(dp(root, 6), liftOf(st, c) / 4);
+                if (sunk > tol && sunk < liftOf(st, c) + liftOf(st, c) / 2 + tol) {
                     if (++c.failStrikes >= 2) {
                         if (switchMode(st, v, c)) {
                             rescan = true; // 穿透后要找里面的底部控件
@@ -749,7 +765,7 @@ public final class YoutubeExtend {
                         }
                         continue;
                     }
-                } else if (sunk < -tol && sunk > -(lift(st) + lift(st) / 2 + tol)) {
+                } else if (sunk < -tol && sunk > -(liftOf(st, c) + liftOf(st, c) / 2 + tol)) {
                     // 抬过头（双重补偿等）：同样不能留，回滚保原生位。
                     if (++c.failStrikes >= 2) {
                         Glass.log("Dock:YouTube Shorts 控件被抬过原生位"
@@ -792,13 +808,13 @@ public final class YoutubeExtend {
                 c.triedTranslation = true;
             } else {
                 ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-                int target = c.baseMargin + lift(st);
+                int target = c.baseMargin + liftOf(st, c);
                 if (mlp.bottomMargin != target) {
-                    if (mlp.bottomMargin != c.baseMargin && c.appliedExt == lift(st)) {
+                    if (mlp.bottomMargin != c.baseMargin && c.appliedExt == liftOf(st, c)) {
                         // 宿主改了原生边距（不是我们写的值，也不是原值）：
                         // 以宿主新值为基准再叠 ext，不跟宿主打架。
                         c.baseMargin = mlp.bottomMargin;
-                        target = c.baseMargin + lift(st);
+                        target = c.baseMargin + liftOf(st, c);
                     }
                     if (fightingHost(c)) {
                         c.givenUp = true;
@@ -809,12 +825,12 @@ public final class YoutubeExtend {
                     mlp.bottomMargin = target;
                     v.setLayoutParams(mlp);
                 }
-                c.appliedExt = lift(st);
+                c.appliedExt = liftOf(st, c);
                 return;
             }
         }
         if (c.mode == MODE_TRANSLATION) {
-            float target = c.baseTranslation - lift(st);
+            float target = c.baseTranslation - liftOf(st, c);
             if (Math.abs(v.getTranslationY() - target) > 1f) {
                 if (fightingHost(c)) {
                     c.givenUp = true;
@@ -824,7 +840,7 @@ public final class YoutubeExtend {
                 }
                 v.setTranslationY(target);
             }
-            c.appliedExt = lift(st);
+            c.appliedExt = liftOf(st, c);
         }
     }
 
@@ -875,7 +891,7 @@ public final class YoutubeExtend {
     private static void liftProgress(State st) {
         ViewGroup root = st.root;
         ViewGroup bar = st.barRef != null ? st.barRef.get() : null;
-        if (root == null || bar == null || !st.started) return;
+        if (root == null || bar == null) return;
         int barH = st.origBarH > 0 ? st.origBarH : bar.getHeight();
         if (barH <= 0) return;
         int[] bloc = new int[2];
@@ -893,10 +909,10 @@ public final class YoutubeExtend {
             View v = queue.poll();
             if (v != root && v.isShown()
                     && v.getWidth() >= root.getWidth() * 0.8f
-                    && v.getHeight() >= dp(v, 1) && v.getHeight() <= dp(v, 8)) {
+                    && v.getHeight() >= dp(v, 1) && v.getHeight() <= dp(v, 24)) {
                 v.getLocationInWindow(loc);
                 int bottom = normalizeBottom(st, loc[1] + v.getHeight());
-                if (bottom > targetBottom && bottom <= dockTop + dp(v, 24)) {
+                if (bottom > targetBottom && bottom <= dockTop + Math.max(st.ext, st.geometrySink) + dp(v, 32)) {
                     Float base = st.progressBase.get(v);
                     if (base == null) {
                         base = v.getTranslationY();

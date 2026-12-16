@@ -1,7 +1,8 @@
 // Adapted from Kyant0/AndroidLiquidGlass catalog LiquidBottomTabs (Apache 2.0):
 // container/sample/capsule layers, springs and effects follow the original.
-// Retained adaptations (user-confirmed): whole-bar drag (original: capsule
-// only), repeat-tap on current tab callbacks host, host brand accent colour,
+// Drag gestures sit on the selected capsule only, as in the original.
+// Retained adaptations (user-confirmed): repeat-tap on current tab callbacks
+// host, host brand accent colour,
 // avatar tab, user transparency/hide-glass settings, no-blur fallback,
 // dark/content-colour overrides, fixed bar width from host geometry,
 // drag-state callback for backdrop recording, nearest-tab progress for
@@ -154,7 +155,11 @@ fun LiquidBottomTabs(
             }
         }
 
-        val dampedDragAnimation = remember(animationScope, tabsCount, density, isLtr, tabWidth) {
+        // tabWidth 随收起动画每帧变：不能进 remember 键，否则拖动动画与
+        // 高光着色器每帧重建（RuntimeShader 反复编译）压满主线程。
+        // 回调里读最新值，对象本身只按结构参数重建。
+        val tabWidthNow by rememberUpdatedState(tabWidth)
+        val dampedDragAnimation = remember(animationScope, tabsCount, density, isLtr) {
             DampedDragAnimation(
                 animationScope = animationScope,
                 initialValue = selectedIndex.toFloat(),
@@ -171,13 +176,13 @@ fun LiquidBottomTabs(
                     val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
                     // 点按（几乎无位移）不改选中，交给 clickable，避免竞态回滚；
                     // 重复点当前格也回调宿主（抖音回顶部靠这个）。
-                    if (abs(draggedPx) > tabWidth * 0.1f && currentIndex != targetIndex) {
+                    if (abs(draggedPx) > tabWidthNow * 0.1f && currentIndex != targetIndex) {
                         currentIndex = targetIndex
                         onSelectedUpdated(targetIndex)
                     }
                     onDraggingChanged(false)
                     updateValue(
-                        if (abs(draggedPx) > tabWidth * 0.1f) targetIndex.toFloat()
+                        if (abs(draggedPx) > tabWidthNow * 0.1f) targetIndex.toFloat()
                         else currentIndex.toFloat()
                     )
                     animationScope.launch {
@@ -192,9 +197,9 @@ fun LiquidBottomTabs(
                     }
                 },
                 onDrag = { _, dragAmount ->
-                    if (tabWidth > 0f && dragAmount.x != 0f) {
+                    if (tabWidthNow > 0f && dragAmount.x != 0f) {
                         updateValue(
-                            (targetValue + dragAmount.x / tabWidth * if (isLtr) 1f else -1f)
+                            (targetValue + dragAmount.x / tabWidthNow * if (isLtr) 1f else -1f)
                                 .fastCoerceIn(0f, (tabsCount - 1).toFloat())
                         )
                         draggedPx += dragAmount.x
@@ -225,13 +230,13 @@ fun LiquidBottomTabs(
         }
 
         // InteractiveHighlight 内部构造 RuntimeShader，API 33+ 才有。
-        val interactiveHighlight = remember(animationScope, tabWidth, dampedDragAnimation) {
+        val interactiveHighlight = remember(animationScope, dampedDragAnimation) {
             if (android.os.Build.VERSION.SDK_INT < 33) null else InteractiveHighlight(
                 animationScope = animationScope,
                 position = { size, _ ->
                     Offset(
-                        if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset
-                        else size.width - (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset,
+                        if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidthNow + panelOffset
+                        else size.width - (dampedDragAnimation.value + 0.5f) * tabWidthNow + panelOffset,
                         size.height / 2f
                     )
                 }
@@ -266,7 +271,7 @@ fun LiquidBottomTabs(
                         Modifier.background(containerColor, Capsule())
                     } else Modifier
                 )
-                // 整条可拖（用户确认保留；原版手势只挂胶囊）。
+                // 拖动手势只挂选中胶囊（与原版一致），容器不拖。
                 // 收起态不拖：整颗圆只负责点开，触摸区域随圆缩小、其余穿透。
                 .then(
                     if (collapsed) {
@@ -276,11 +281,9 @@ fun LiquidBottomTabs(
                             onClick = onCollapsedTap
                         )
                     } else if (isBlurEnabled) {
-                        (interactiveHighlight?.modifier ?: Modifier)
-                            .then(interactiveHighlight?.gestureModifier ?: Modifier)
+                        interactiveHighlight?.modifier ?: Modifier
                     } else Modifier
                 )
-                .then(if (collapsed) Modifier else dampedDragAnimation.modifier)
                 .height(containerHeight)
                 .fillMaxWidth()
                 .padding(4f.dp),
@@ -364,6 +367,11 @@ fun LiquidBottomTabs(
                                 if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                                 else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                         }
+                        .then(
+                            if (collapsed) Modifier
+                            else (interactiveHighlight?.gestureModifier ?: Modifier)
+                                .then(dampedDragAnimation.modifier)
+                        )
                         .drawBackdrop(
                             backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                             shape = { Capsule() },
@@ -418,6 +426,7 @@ fun LiquidBottomTabs(
                                 if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                                 else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                         }
+                        .then(if (collapsed) Modifier else dampedDragAnimation.modifier)
                         .clip(Capsule())
                         .background(accentColor.copy(alpha = 0.15f), Capsule())
                         .height(capsuleHeight)

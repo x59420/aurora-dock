@@ -24,7 +24,7 @@ public final class SettingsSync {
      * 广播动作。
      *
      * 收端会按类型/范围逐个校验（所有值都走 DockPrefs 的 setter，本身就会 clamp），
-     * 所以外来的伪造最多改个 Dock 尺寸，不会碰到任何别的状态。
+     * 所以外来的伪造最多改个 Dock 开关，不会碰到任何别的状态。
      */
     public static final String ACTION = "com.aurora.dock.SETTINGS_CHANGED";
 
@@ -91,29 +91,6 @@ public final class SettingsSync {
             boolean verbose = intent.getBooleanExtra("verbose_log", true);
             DockPrefs.setLogEnabled(context, verbose);
             Glass.setVerbose(verbose);
-            changed = true;
-        }
-        if (intent.hasExtra("height")) {
-            DockPrefs.setHeightDp(context, intent.getIntExtra("height", DockPrefs.DEF_HEIGHT));
-            changed = true;
-        }
-        if (intent.hasExtra("tab_width")) {
-            DockPrefs.setTabWidthDp(context, intent.getIntExtra("tab_width", DockPrefs.DEF_TAB_WIDTH));
-            changed = true;
-        }
-        if (intent.hasExtra("side_margin")) {
-            DockPrefs.setSideMarginDp(context, intent.getIntExtra("side_margin",
-                    DockPrefs.DEF_SIDE_MARGIN));
-            changed = true;
-        }
-        if (intent.hasExtra("side_margin_5")) {
-            DockPrefs.setSideMargin5Dp(context, intent.getIntExtra("side_margin_5",
-                    DockPrefs.DEF_SIDE_MARGIN_5));
-            changed = true;
-        }
-        if (intent.hasExtra("bottom_gap")) {
-            DockPrefs.setBottomGapDp(context, intent.getIntExtra("bottom_gap",
-                    DockPrefs.DEF_BOTTOM_GAP));
             changed = true;
         }
         if (intent.hasExtra("theme_mode")) {
@@ -190,11 +167,6 @@ public final class SettingsSync {
                     DockPrefs.showPlusButton(context),
                     DockPrefs.showLabels(context),
                     DockPrefs.logEnabled(context),
-                    DockPrefs.heightDp(context),
-                    DockPrefs.tabWidthDp(context),
-                    DockPrefs.sideMarginDp(context),
-                    DockPrefs.sideMargin5Dp(context),
-                    DockPrefs.bottomGapDp(context),
                     DockPrefs.bottomTransparent(context),
                     DockPrefs.videoTintFallback(context),
                     DockPrefs.themeMode(context),
@@ -210,8 +182,7 @@ public final class SettingsSync {
     }
 
     private static Intent buildIntent(boolean enabled, boolean showPlus, boolean showLabels,
-                                      boolean verboseLog, int height, int tabWidth,
-                                      int sideMargin, int sideMargin5, int bottomGap,
+                                      boolean verboseLog,
                                       boolean bottomTransparent, boolean videoTint,
                                       int themeMode, int glassAlpha, boolean hideBackground,
                                       java.util.Set<String> hosts) {
@@ -220,11 +191,6 @@ public final class SettingsSync {
         intent.putExtra("show_plus", showPlus);
         intent.putExtra("show_labels", showLabels);
         intent.putExtra("verbose_log", verboseLog);
-        intent.putExtra("height", height);
-        intent.putExtra("tab_width", tabWidth);
-        intent.putExtra("side_margin", sideMargin);
-        intent.putExtra("side_margin_5", sideMargin5);
-        intent.putExtra("bottom_gap", bottomGap);
         intent.putExtra("bottom_transparent", bottomTransparent);
         intent.putExtra("video_tint", videoTint);
         intent.putExtra("theme_mode", themeMode);
@@ -243,8 +209,7 @@ public final class SettingsSync {
 
     /** 设置界面每改一项就调一次：广播出去 + （兜底）把 prefs 文件设成可读。 */
     static void push(Context context, boolean enabled, boolean showPlus, boolean showLabels,
-                     boolean verboseLog, int height, int tabWidth, int sideMargin, int sideMargin5,
-                     int bottomGap,
+                     boolean verboseLog,
                      boolean bottomTransparent, boolean videoTint,
                      int themeMode, int glassAlpha, boolean hideBackground,
                      java.util.Set<String> hosts) {
@@ -254,7 +219,6 @@ public final class SettingsSync {
             // buildIntent 里：以前漏在广播外面只能等宿主一秒轮询兜底，
             // 用户在设置里拖透明度会「慢一拍」，看起来就像没生效。
             Intent intent = buildIntent(enabled, showPlus, showLabels, verboseLog,
-                    height, tabWidth, sideMargin, sideMargin5, bottomGap,
                     bottomTransparent, videoTint, themeMode, glassAlpha,
                     hideBackground, hosts);
             // 逐个包发：各宿主在自己进程里收，不依赖谁先起来。

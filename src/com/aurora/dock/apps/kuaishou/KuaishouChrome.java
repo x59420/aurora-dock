@@ -50,12 +50,20 @@ public final class KuaishouChrome {
     private static final class State {
         final WeakHashMap<View, Float> lifted = new WeakHashMap<View, Float>();
         boolean layoutHooked;
+        boolean preDrawHooked;
         long lastScanAt;
         String bandSig = "";
         String liftSig = "";
         String scanSig = "";
         String stripSig = "";
         final WeakHashMap<View, Float> stripLifted = new WeakHashMap<View, Float>();
+        // 装着底栏的整宽包装层（日志 ConstraintLayout 1280x248）：宿主切频道
+        // 就把底色写回来，200ms 轮询摘一次 = 底色闪、Dock 忽隐忽现。
+        // 登记后绘制前每帧摘，画出来之前就是干净的。
+        final WeakHashMap<View, Boolean> bandWrappers = new WeakHashMap<View, Boolean>();
+        // 延伸打架熔断：同一容器扩了又被宿主写回，4 趟停手 30 秒
+        // （番茄同法），不然逐趟 requestLayout 把页面抖闪。
+        final WeakHashMap<View, long[]> expandFight = new WeakHashMap<View, long[]>();
     }
 
     private static final WeakHashMap<Activity, State> STATES =
@@ -225,6 +233,35 @@ public final class KuaishouChrome {
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (decor == null) return;
         st.layoutHooked = true;
+        if (!st.preDrawHooked) {
+            st.preDrawHooked = true;
+            try {
+                decor.getViewTreeObserver().addOnPreDrawListener(
+                        new android.view.ViewTreeObserver.OnPreDrawListener() {
+                            @Override public boolean onPreDraw() {
+                                // 点击动画把控件往上带时绘制前压回钉定位；
+                                // 只防上跑，宿主下沉隐藏不打架。
+                                for (View w : new ArrayList<View>(st.bandWrappers.keySet())) {
+                                    if (w != null && w.isAttachedToWindow()) {
+                                        if (w.getBackground() != null) w.setBackground(null);
+                                        if (w.getForeground() != null) w.setForeground(null);
+                                    }
+                                }
+                                for (java.util.Map.Entry<View, Float> e
+                                        : new ArrayList<java.util.Map.Entry<View, Float>>(
+                                                st.lifted.entrySet())) {
+                                    View v = e.getKey();
+                                    if (v != null && e.getValue() != null
+                                            && v.getTranslationY() < -e.getValue() - 2f) {
+                                        v.setTranslationY(-e.getValue());
+                                    }
+                                }
+                                return true;
+                            }
+                        });
+            } catch (Throwable ignored) {
+            }
+        }
         try {
             decor.getViewTreeObserver().addOnGlobalLayoutListener(
                     new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
@@ -297,10 +334,24 @@ public final class KuaishouChrome {
             }
             if (v == root || v == bar || !v.isShown()) continue;
             if (v.getWidth() < rootW * 0.8f) continue;
+            // 装底栏的整宽包装层：只摘背景/前景并登记绘制前守卫，
+            // 不动 alpha/子 View。平台 stripGuard 上限 1.4 倍底栏高，
+            // 这层 248px（1.73 倍）够不着，宿主写回就闪一拍。
+            if (containsView(v, bar) && v.getHeight() <= Math.max(bar.getHeight(), (int) (56f * d)) * 2.6f
+                    && loc[1] + v.getHeight() >= rootBottom - 24f * d) {
+                if (v.getBackground() != null || v.getForeground() != null) {
+                    v.setBackground(null);
+                    v.setForeground(null);
+                    cleared++;
+                    if (names.length() < 120) names.append(v.getClass().getSimpleName()).append("(wrap) ");
+                }
+                st.bandWrappers.put(v, Boolean.TRUE);
+                continue;
+            }
             if (loc[0] + v.getWidth() <= rootW / 2 || loc[0] >= rootW / 2) continue;
             int gapBelow = rootBottom - (loc[1] + v.getHeight());
             boolean tall = v.getHeight() >= rootH * 0.35f;
-            if (tall && gapBelow >= 12f * d && gapBelow <= 220f * d) {
+            if (tall && gapBelow >= 12f * d && gapBelow <= 220f * d && !expandStopped(st, v)) {
                 if (containsView(v, bar)) continue;
                 boolean changed = false;
                 ViewParent p = v.getParent();
@@ -325,7 +376,7 @@ public final class KuaishouChrome {
                         changed = true;
                     }
                 }
-                if (changed) {
+                if (changed) { noteExpand(st, v);
                     v.requestLayout();
                     expanded++;
                     if (names.length() < 120) names.append(v.getClass().getSimpleName()).append(' ');
@@ -378,6 +429,22 @@ public final class KuaishouChrome {
             st.bandSig = sig;
             Glass.log("Dock:快手频道底色带 延伸=" + expanded + " 清带=" + cleared
                     + " 类=" + names + " 近失=" + nearMiss);
+        }
+    }
+
+    private static boolean expandStopped(State st, View v) {
+        long[] f = st.expandFight.get(v);
+        return f != null && android.os.SystemClock.uptimeMillis() < f[2];
+    }
+
+    private static void noteExpand(State st, View v) {
+        long now = android.os.SystemClock.uptimeMillis();
+        long[] f = st.expandFight.get(v);
+        if (f == null) { f = new long[]{0L, now, 0L}; st.expandFight.put(v, f); }
+        if (now - f[1] > 10000L) { f[0] = 0L; f[1] = now; }
+        if (++f[0] >= 4L) {
+            f[0] = 0L; f[1] = now; f[2] = now + 30000L;
+            Glass.log("Dock:快手频道延伸停手30s " + v.getClass().getSimpleName());
         }
     }
 
@@ -464,8 +531,9 @@ public final class KuaishouChrome {
         }
         for (View v : restore) {
             Float prev = st.stripLifted.remove(v);
-            if (prev != null && v.getTranslationY() == -prev.floatValue()) {
-                v.setTranslationY(0f);
+            STRIP_GUARD.remove(v);
+            if (prev != null && v.getTranslationY() != 0f) {
+                v.setTranslationY(v.getTranslationY() + prev.floatValue());
             }
         }
         String sig = (best == null ? 0 : 1) + "@" + lift + "/" + targetBottom;
@@ -490,7 +558,7 @@ public final class KuaishouChrome {
                         @Override public boolean onPreDraw() {
                             Float want = STRIP_GUARD.get(strip);
                             if (want != null && strip.isShown()
-                                    && strip.getTranslationY() != want.floatValue()) {
+                                    && strip.getTranslationY() < want.floatValue() - 2f) {
                                 strip.setTranslationY(want.floatValue());
                             }
                             return true;
@@ -571,7 +639,16 @@ public final class KuaishouChrome {
             if (lift < 4f * d) continue;
             if (lift > 120f * d) lift = (int) (120f * d);
             View v = cands.get(i);
-            if (v.getTranslationY() != -lift) v.setTranslationY(-lift);
+            // 绝对设定恒钉目标线。旧条件 ty <= -lift+24dp 在 ty=0
+            // （原生位）时恒假（lift>24dp 时右边为负），量算出来却
+            // 从没写进 translationY，控件一直停在原生位被 Dock 压着
+            // （拼多多同坑，日志量在变、位置没动）。只有宿主明显下沉
+            // 隐藏（ty 正向 >24dp）才不硬拽回，记账保留待其回来；
+            // 点击小位移直接压回，不跑高。
+            if (v.getTranslationY() <= 24f * d
+                    && v.getTranslationY() != -lift) {
+                v.setTranslationY(-lift);
+            }
             st.lifted.put(v, (float) lift);
             matched.add(v);
             liftedCount++;
@@ -584,8 +661,8 @@ public final class KuaishouChrome {
         }
         for (View v : restore) {
             Float prev = st.lifted.remove(v);
-            if (prev != null && v.getTranslationY() == -prev.floatValue()) {
-                v.setTranslationY(0f);
+            if (prev != null && v.getTranslationY() != 0f) {
+                v.setTranslationY(v.getTranslationY() + prev.floatValue());
             }
         }
         String sig = liftedCount + "@" + targetBottom + "/" + n;
@@ -726,6 +803,19 @@ public final class KuaishouChrome {
      * 整宽 feed（≥96%）/Pager/含原生底栏/Dock 层/shield 的容器不认。
      * 深度 ≤5、预算 1500（旧深度 3/预算 400 在大树里够不着面板）。
      */
+    /** 频道页里的分类栏/列表住在 pager 里，不是抽屉；真抽屉挂在 decor 浅层。 */
+    private static boolean insidePagerOrScroll(View v, View decor) {
+        ViewParent p = v.getParent();
+        int hops = 0;
+        while (p instanceof View && p != decor && hops++ < 12) {
+            String n = ((View) p).getClass().getName();
+            if (n.contains("ViewPager") || n.contains("RecyclerView")
+                    || n.contains("ScrollView")) return true;
+            p = ((View) p).getParent();
+        }
+        return false;
+    }
+
     public static boolean drawerOpen(View decor, View bar, View shield, View layerView) {
         boolean open = false;
         String detail = "";
@@ -742,7 +832,8 @@ public final class KuaishouChrome {
                 while (!queue.isEmpty() && budget-- > 0 && !open) {
                     View v = queue.poll();
                     int depth = depths.poll();
-                    if (v != decor && v.getVisibility() == View.VISIBLE
+                    if (v != decor && depth <= 3 && v.getVisibility() == View.VISIBLE
+                            && !insidePagerOrScroll(v, decor)
                             && v.getWidth() >= sw * 0.25f && v.getWidth() < sw * 0.96f
                             && v.getHeight() > sh * 0.28f
                             && !v.getClass().getName().contains("ViewPager")

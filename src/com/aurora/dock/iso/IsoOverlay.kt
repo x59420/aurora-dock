@@ -174,7 +174,7 @@ class IsoOverlay private constructor(
     private var keepLineColors by mutableStateOf<List<Boolean>>(emptyList())
     /** 每格图标尺寸 dp：恒 24，仅中间格例外（闲鱼 60 / 抖音宽形＋）传规格值。 */
     private var iconSizes by mutableStateOf<List<Float>>(emptyList())
-    /** 纯文字 dock 标签字号 sp（番茄/抖音/快手大字号规格；其余宿主恒 12）。 */
+    /** 标签字号 sp（全宿主恒 12）。 */
     private var labelTextSizeSpState by mutableFloatStateOf(12f)
     private var selectedIndex by mutableIntStateOf(0)
     /** 玻璃表面不透明度（0..1）。1f = 默认外观，一点不变。 */
@@ -459,7 +459,7 @@ class IsoOverlay private constructor(
         if (iconSizes != list) iconSizes = list
     }
 
-    /** 纯文字 dock 标签字号：只对无图标格生效，有图标的宿主仍 12sp。 */
+    /** 标签字号（恒 12sp）。 */
     fun setLabelTextSizeSp(sizeSp: Float) {
         if (disposed) return
         val v = sizeSp.coerceIn(12f, 20f)
@@ -692,7 +692,7 @@ private fun GlassSurface(
     // 把宿主内容画进图层这条路一旦抛过一次错（某些 ROM 上 hardware canvas 不接受
     // 宿主的某些 View），就永久退回「宿主采好的位图」那条，别每帧都去撞同一个异常、
     // 也别让玻璃退化成一块死色 —— 那看起来就是「没有映射画面 / 没有折射」。
-    val painterBroken = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val painterBroken = remember(hostPainter) { java.util.concurrent.atomic.AtomicBoolean(false) }
 
     val backdrop = rememberLayerBackdrop(onDraw = {
         val painter = hostPainter
@@ -710,6 +710,21 @@ private fun GlassSurface(
                 filterQuality = FilterQuality.Low,
             )
         } else if (painter != null && !painterBroken.get() && size.width > 0f && size.height > 0f) {
+            // 位图垫底再画 painter：painter 静默画不出（RN/WebView/自绘面）
+            // 或只画一部分时，垫底保证玻璃仍有画面可模糊，不整页没模糊；
+            // painter 画出的不透明内容盖在上面，不受影响。
+            val under = image.value
+            if (under != null) {
+                drawImage(
+                    image = under,
+                    dstOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                    dstSize = androidx.compose.ui.unit.IntSize(
+                        size.width.toInt().coerceAtLeast(1),
+                        size.height.toInt().coerceAtLeast(1),
+                    ),
+                    filterQuality = FilterQuality.Low,
+                )
+            }
             try {
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
@@ -801,8 +816,15 @@ private fun GlassSurface(
     var dockDragging by remember { mutableStateOf(false) }
     // 视频流收起进度：250-400ms 带轻微过冲，宽度/高度/图标位置/透明度同一进度驱动。
     val collapseAnim = remember { Animatable(0f) }
+    // 收起/展开动画期间冻结采样重录（同拖动冻结）：动画每帧重组玻璃，
+    // 再叠 40fps 整棵宿主树重画进采样层，主线程被压满、宿主翻页动画
+    // 跟着掉帧；340ms 内背后画面变化有限，保留最后一帧、停稳恢复。
+    var collapseAnimating by remember { mutableStateOf(false) }
     LaunchedEffect(feedCollapsed) {
-        collapseAnim.animateTo(
+        val target = if (feedCollapsed) 1f else 0f
+        if (collapseAnim.value != target) collapseAnimating = true
+        try {
+            collapseAnim.animateTo(
             if (feedCollapsed) 1f else 0f,
             tween(
                 durationMillis = if (feedCollapsed) 340 else 300,
@@ -810,11 +832,14 @@ private fun GlassSurface(
                     0.34f, 1.25f, 0.64f, 1f
                 )
             )
-        )
+            )
+        } finally {
+            collapseAnimating = false
+        }
     }
     val collapseProgress = collapseAnim.value.coerceIn(0f, 1f)
-    LaunchedEffect(hostPainter, dockDragging) {
-        if (hostPainter != null && !dockDragging) {
+    LaunchedEffect(hostPainter, dockDragging, collapseAnimating) {
+        if (hostPainter != null && !dockDragging && !collapseAnimating) {
             frameTick++
             while (true) {
                 kotlinx.coroutines.delay(24L)
@@ -937,12 +962,8 @@ private fun GlassSurface(
                     // 这样拖动时慢慢滑过去的那一颗，图标和字一直保持着色 + 实心，
                     // 不会「胶囊滑到了、里面却还是线框」。主层不受影响。
                     val sampled = LocalLiquidBottomTabSample.current
-                    // 纯文字宿主（番茄/抖音/快手）：icons 列表长度等于格数、
-                    // 元素全是 null，isEmpty() 恒 false —— 以前收起圆里
-                    // 「短剧」文字的保留/放大判定因此从没生效过。按全空判。
-                    // 抖音例外：纯文字但中间＋有图标，标签仍按原生大字号
-                    // （labelTextSizeSp>12 只纯文字宿主传），不能因一颗图标缩回 12sp。
-                    val noIcons = icons.all { it == null } || labelTextSizeSp > 12f
+                    // 图标全空（取图失败兜底）时收起圆里只剩文字，保留并放大。
+                    val noIcons = icons.all { it == null }
                     labels.forEachIndexed { index, label ->
                         val isSelected = index == followed
                         val showFill = sampled || isSelected
@@ -1157,10 +1178,8 @@ private fun GlassSurface(
                             ) {
                                 // 收起时文字前半程淡出但保留占位：节点摘掉会让
                                 // 图标突然跳到列中心；保留占位 + 图标下移补偿，
-                                // 图标平滑滑到圆心。纯文字宿主（番茄/抖音/快手）
-                                // 纯文字宿主标签按大字号规格渲染（只有字，12sp 太小）；
-                                // 收起圆里选中文字就是唯一内容，至少放大到 14sp。
-                                // 有图标的宿主恒 12sp。
+                                // 图标平滑滑到圆心。图标全空兜底时收起圆里
+                                // 选中文字是唯一内容，至少放大到 14sp；其余恒 12sp。
                                 val baseLabelSp = if (noIcons) labelTextSizeSp else 12f
                                 Text(
                                     text = label,

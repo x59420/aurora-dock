@@ -135,19 +135,15 @@ public abstract class HostAdapter {
     /** 未选中图标也保留官方原色（腾讯先锋未选中是灰色多层填充路径，tint 会压成黑剪影）。 */
     public boolean keepsIconLine() { return false; }
 
+    /** 只有中间格保留原色两态（抖音双色＋/快手橙块＋），其余格照常着色。 */
+    public boolean keepsCenterIcon() { return false; }
+
     /** 选中时图标弹一下（陌陌原生 SVGA 选中动画就是缩放回弹）。 */
     public boolean iconBounce() { return false; }
 
     /** 末格原生是用户头像（Instagram 个人主页 / YouTube「你」）：Dock 末格显示
      *  从原生底栏抓到的头像位图（裁圆、保留原色），抓不到退回自绘/内建图标。 */
     public boolean lastTabAvatar() { return false; }
-
-    /** 纯文字 dock，不画图标（用户定：番茄/抖音/快手暂时纯文字）。 */
-    public boolean textOnly() { return false; }
-
-    /** 纯文字 dock 的标签字号 sp（规格）：番茄/抖音/快手无图标用大字号，
-     *  非纯文字宿主不走这条，标签恒 12sp。 */
-    public float textOnlyLabelSizeSp() { return 12f; }
 
     /** 这一格是不是「弹出型」的中间键（点了弹面板，不切 tab、选中态也不变）。 */
     public boolean popupSlot(int index) { return policy().popupSlot(index); }
@@ -332,9 +328,6 @@ public abstract class HostAdapter {
     /** 中间那颗「＋」是宽形原色图标（抖音官方双色错位块），不裁圆、不垫底色。 */
     public boolean plusWideGlyph() { return false; }
 
-    /** 纯文字宿主的例外：只有中间「＋」格画图标，其余格仍纯文字（抖音）。 */
-    public boolean textOnlyPlusIcon() { return false; }
-
     /** 底栏只有 4 格、里面没有＋（贴吧：发布键浮在底栏外面）。 */
     public boolean fourTabsWithoutPlus() { return false; }
 
@@ -405,6 +398,18 @@ public abstract class HostAdapter {
 
     /** 导航栏只做轻量透明、不下沉页面（拼多多）。 */
     public boolean navBarLightOnly() { return false; }
+
+    /**
+     * 整家恒深色、玻璃恒深色（丝目）。
+     *
+     * 平台 hostDark 先看底栏文字色平均亮度：丝目未选中字 #5e5e68、
+     * 选中白，平均过不了深色阈值，深页被判浅色，浅表面压深页成
+     * 灰板、图标黑字，看着像视频区停采（2026-12-16 截图，官方包
+     * 5.18.0 colors 实证：window #100e1c / mainTabBg #1f1f2f /
+     * mainTabDefaultColor #5e5e68 / mainTabSelectColor 白，整家深色）。
+     * 这类宿主在自己分类声明，平台不再猜。
+     */
+    public boolean darkGlass() { return false; }
 
     /** 内容让位确认（拼多多的 contentInset：只在值不同时写布局）。 */
     public void contentInset(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) {}

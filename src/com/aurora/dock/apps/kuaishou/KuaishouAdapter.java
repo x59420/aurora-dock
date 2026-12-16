@@ -11,7 +11,6 @@ import com.aurora.dock.apps.HostAdapter;
 public final class KuaishouAdapter extends HostAdapter {
 
     @Override public String pkg() { return KuaishouAssets.PKG; }
-    /** 图标尺寸兜底规格（纯文字宿主，兜底 24dp）；运行时探测原生图标 View 优先。 */
     @Override public String label() { return KuaishouAssets.LABEL; }
     @Override public String category() { return KuaishouAssets.category(); }
     @Override public String sortKey() { return KuaishouAssets.sortKey(); }
@@ -87,15 +86,9 @@ public final class KuaishouAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return KuaishouSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return KuaishouSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return KuaishouSweep.legacyLayout(); }
-    @Override public boolean textOnly() { return true; }
-    /** 纯文字例外：中间「＋」画官方橙块白十字，其余四格纯文字。 */
-    @Override public boolean textOnlyPlusIcon() { return true; }
     @Override public boolean plusNoLabel() { return true; }
-    /** 橙块原色两态都保留，不许渲染层着色成单色剪影。 */
-    @Override public boolean keepsIconLine() { return true; }
-    @Override public boolean keepsIconFill() { return true; }
-    /** 纯文字标签字号 16sp（原生底栏本身就是大字纯文字，无图标）。 */
-    @Override public float textOnlyLabelSizeSp() { return 16f; }
+    /** 中间橙块＋原色两态保留，其余四格 Remix 图标照常着色。 */
+    @Override public boolean keepsCenterIcon() { return true; }
 
     private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
             new com.aurora.dock.SurfaceVideoSampler("快手");
@@ -104,4 +97,8 @@ public final class KuaishouAdapter extends HostAdapter {
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    /** 视频输出钉 TextureView（默认已是，防服务端配置翻成 SurfaceView）。 */
+    @Override
+    public void installOwnHooks(ClassLoader cl) { KuaishouTexture.install(cl); }
 }

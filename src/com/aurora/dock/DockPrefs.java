@@ -15,12 +15,6 @@ public final class DockPrefs {
     static final String NAME = "aurora_dock_settings";
 
     private static final String KEY_ENABLED = "enabled";
-    private static final String KEY_HEIGHT = "dock_height_dp";
-    private static final String KEY_TAB_WIDTH = "tab_width_dp";
-    private static final String KEY_SIDE_MARGIN = "side_margin_dp_v3";
-    /** 五格底栏（小红书 / 淘宝 / 拼多多 / YouTube / 得物）单独一套左右留白。 */
-    private static final String KEY_SIDE_MARGIN_5 = "side_margin_5_dp_v1";
-    private static final String KEY_BOTTOM_GAP = "bottom_gap_dp_v3";
     private static final String KEY_SHOW_PLUS = "show_plus";
     private static final String KEY_SHOW_LABELS = "show_labels";
     private static final String KEY_ENTRY_OFFSET = "entry_top_offset_dp";
@@ -30,7 +24,6 @@ public final class DockPrefs {
     private static final String KEY_GH_TOKEN = "github_log_token";
     private static final String KEY_LOG_UPLOAD_AT = "log_upload_at";
     private static final String KEY_LOG_UPLOAD_STATUS = "log_upload_status";
-    private static final String KEY_HIDE_DESKTOP = "hide_desktop_icon";
     /** 启用着玻璃 Dock 的宿主包名（换行分隔）。 */
     private static final String KEY_HOSTS = "enabled_hosts";
     /**
@@ -43,10 +36,7 @@ public final class DockPrefs {
      */
     private static final String KEY_HOSTS_REV = "enabled_hosts_rev";
     /** 设置页宿主分类里被收起的那些分类名（换 tab / 重开设置都要记住）。 */
-    private static final String KEY_HOSTS_COLLAPSED = "hosts_collapsed_cats";    private static final String KEY_QQ_HEIGHT = "qq_height_dp";
-    private static final String KEY_QQ_TAB_WIDTH = "qq_tab_width_dp";
-    private static final String KEY_QQ_SIDE_MARGIN = "qq_side_margin_dp";
-    private static final String KEY_QQ_BOTTOM_GAP = "qq_bottom_gap_dp";
+    private static final String KEY_HOSTS_COLLAPSED = "hosts_collapsed_cats";
     private static final String KEY_THEME_MODE = "theme_mode";
     /** 玻璃表面的不透明度（0-100，100 = 现在这套默认浓淡）。 */
     private static final String KEY_GLASS_ALPHA = "glass_alpha";
@@ -62,13 +52,19 @@ public final class DockPrefs {
     /** 配置版本号：模块里的设置页写盘时打一个时间戳，宿主这边比它新才覆盖。 */
     private static final String KEY_REV = "settings_rev";
 
-    /** 默认值就是 0.4.x 一直在用的那套参数：64dp 高、单格 76dp、左右各 24dp、离底 8dp。 */
-    static final int DEF_HEIGHT = 64;
-    static final int DEF_TAB_WIDTH = 76;
-    static final int DEF_SIDE_MARGIN = 40;
-    /** 五格底栏默认留白 24dp：四格那条按 40dp 显得空，五格再留 40 就挤了。 */
-    static final int DEF_SIDE_MARGIN_5 = 24;
-    static final int DEF_BOTTOM_GAP = 8;
+    /**
+     * Dock 尺寸固定，不再是设置项（用户 2026-12-16：删掉尺寸调整）：
+     * 高 64dp、四格左右留白 40dp、五格 24dp、离底 8dp，全宿主一致。
+     */
+    public static final int HEIGHT_DP = 64;
+    public static final int SIDE_MARGIN_DP = 40;
+    public static final int SIDE_MARGIN_5_DP = 24;
+    public static final int BOTTOM_GAP_DP = 8;
+
+    /** 按格子数选留白：五格（含以上）24dp，四格及以下 40dp。 */
+    public static int sideMarginDp(int tabCount) {
+        return tabCount >= 5 ? SIDE_MARGIN_5_DP : SIDE_MARGIN_DP;
+    }
 
     static final int MIN_HEIGHT = 52;
     static final int MAX_HEIGHT = 88;
@@ -191,14 +187,6 @@ public final class DockPrefs {
         setEnabledHosts(context, set);
     }
 
-    static int qqHeightDp(Context context) { return readInt(context, KEY_QQ_HEIGHT, DEF_HEIGHT); }
-    static void setQqHeightDp(Context context, int value) { writeInt(context, KEY_QQ_HEIGHT, value); }
-    static int qqTabWidthDp(Context context) { return readInt(context, KEY_QQ_TAB_WIDTH, DEF_TAB_WIDTH); }
-    static void setQqTabWidthDp(Context context, int value) { writeInt(context, KEY_QQ_TAB_WIDTH, value); }
-    static int qqSideMarginDp(Context context) { return readInt(context, KEY_QQ_SIDE_MARGIN, DEF_SIDE_MARGIN); }
-    static void setQqSideMarginDp(Context context, int value) { writeInt(context, KEY_QQ_SIDE_MARGIN, value); }
-    static int qqBottomGapDp(Context context) { return readInt(context, KEY_QQ_BOTTOM_GAP, DEF_BOTTOM_GAP); }
-    static void setQqBottomGapDp(Context context, int value) { writeInt(context, KEY_QQ_BOTTOM_GAP, value); }
 
     public static boolean enabled(Context context) {
         return readBool(context, KEY_ENABLED, true);
@@ -224,74 +212,9 @@ public final class DockPrefs {
         writeBool(context, KEY_SHOW_LABELS, value);
     }
 
-    public static int heightDp(Context context) {
-        return clamp(readInt(context, KEY_HEIGHT, DEF_HEIGHT), MIN_HEIGHT, MAX_HEIGHT);
-    }
-
-    public static void setHeightDp(Context context, int value) {
-        writeInt(context, KEY_HEIGHT, clamp(value, MIN_HEIGHT, MAX_HEIGHT));
-    }
-
-    public static int tabWidthDp(Context context) {
-        return clamp(readInt(context, KEY_TAB_WIDTH, DEF_TAB_WIDTH), MIN_TAB_WIDTH, MAX_TAB_WIDTH);
-    }
-
-    public static void setTabWidthDp(Context context, int value) {
-        writeInt(context, KEY_TAB_WIDTH, clamp(value, MIN_TAB_WIDTH, MAX_TAB_WIDTH));
-    }
-
-    /** 四格底栏（微信 / QQ 四格）用的左右留白。 */
-    public static int sideMarginDp(Context context) {
-        return clamp(readInt(context, KEY_SIDE_MARGIN, DEF_SIDE_MARGIN),
-                MIN_SIDE_MARGIN, MAX_SIDE_MARGIN);
-    }
-
-    public static void setSideMarginDp(Context context, int value) {
-        writeInt(context, KEY_SIDE_MARGIN, clamp(value, MIN_SIDE_MARGIN, MAX_SIDE_MARGIN));
-    }
-
-    /** 五格底栏用的左右留白（默认 36dp，与 Kyant0 演示 padding 一致）。 */
-    public static int sideMargin5Dp(Context context) {
-        return clamp(readInt(context, KEY_SIDE_MARGIN_5, DEF_SIDE_MARGIN_5),
-                MIN_SIDE_MARGIN, MAX_SIDE_MARGIN);
-    }
-
-    public static void setSideMargin5Dp(Context context, int value) {
-        writeInt(context, KEY_SIDE_MARGIN_5, clamp(value, MIN_SIDE_MARGIN, MAX_SIDE_MARGIN));
-    }
-
-    /**
-     * 按格子数选留白：五格（含五格以上）走那一套 24dp 的，四格走 40dp 的。
-     *
-     * 用户要的是「五个 tab 的软件左右留白 24dp，四个 tab 的照旧 40dp」，
-     * 而且设置页里两项分开调 —— 所以这里不接受「一个值管全部」。
-     */
-    public static int sideMarginDp(Context context, int tabCount) {
-        return tabCount >= 5 ? sideMargin5Dp(context) : sideMarginDp(context);
-    }
-
-    public static int bottomGapDp(Context context) {
-        return clamp(readInt(context, KEY_BOTTOM_GAP, DEF_BOTTOM_GAP),
-                MIN_BOTTOM_GAP, MAX_BOTTOM_GAP);
-    }
-
-    public static void setBottomGapDp(Context context, int value) {
-        writeInt(context, KEY_BOTTOM_GAP, clamp(value, MIN_BOTTOM_GAP, MAX_BOTTOM_GAP));
-    }
-
     /** 设置入口在抖音设置页里往下挪多少（避开顶部标题栏）。 */
     public static int entryOffsetDp(Context context) {
         return clamp(readInt(context, KEY_ENTRY_OFFSET, 0), 0, 240);
-    }
-
-    /** 隐藏桌面图标；设置 Activity 仍可被微信入口调用。 */
-    public static boolean hideDesktopIcon(Context context) {
-        return readBool(context, KEY_HIDE_DESKTOP, false);
-    }
-
-    public static void setHideDesktopIcon(Context context, boolean value) {
-        writeBool(context, KEY_HIDE_DESKTOP, value);
-        DesktopIcon.apply(context, value);
     }
 
     /**
@@ -505,15 +428,9 @@ public final class DockPrefs {
             editor.putBoolean(KEY_ENABLED, c.getInt(c.getColumnIndexOrThrow("enabled")) != 0);
             editor.putBoolean(KEY_SHOW_PLUS, c.getInt(c.getColumnIndexOrThrow("show_plus")) != 0);
             editor.putBoolean(KEY_SHOW_LABELS, c.getInt(c.getColumnIndexOrThrow("show_labels")) != 0);
-            editor.putInt(KEY_HEIGHT, c.getInt(c.getColumnIndexOrThrow("height")));
-            editor.putInt(KEY_TAB_WIDTH, c.getInt(c.getColumnIndexOrThrow("tab_width")));
-            editor.putInt(KEY_SIDE_MARGIN, c.getInt(c.getColumnIndexOrThrow("side_margin")));
-            editor.putInt(KEY_SIDE_MARGIN_5, c.getInt(c.getColumnIndexOrThrow("side_margin_5")));
-            editor.putInt(KEY_BOTTOM_GAP, c.getInt(c.getColumnIndexOrThrow("bottom_gap")));
             editor.putInt(KEY_ENTRY_OFFSET, c.getInt(c.getColumnIndexOrThrow("entry_offset")));
             boolean verbose = c.getInt(c.getColumnIndexOrThrow("verbose_log")) != 0;
             editor.putBoolean(KEY_LOG, verbose);
-            editor.putBoolean(KEY_HIDE_DESKTOP, c.getInt(c.getColumnIndexOrThrow("hide_desktop")) != 0);
             editor.putInt(KEY_THEME_MODE, c.getInt(c.getColumnIndexOrThrow("theme_mode")));
             editor.putInt(KEY_GLASS_ALPHA, c.getInt(c.getColumnIndexOrThrow("glass_alpha")));
             editor.putBoolean(KEY_HIDE_BG, c.getInt(c.getColumnIndexOrThrow("hide_bg")) != 0);
@@ -564,16 +481,8 @@ public final class DockPrefs {
             editor.putBoolean(KEY_ENABLED, remote.getBoolean(KEY_ENABLED, true));
             editor.putBoolean(KEY_SHOW_PLUS, remote.getBoolean(KEY_SHOW_PLUS, true));
             editor.putBoolean(KEY_SHOW_LABELS, remote.getBoolean(KEY_SHOW_LABELS, true));
-            editor.putInt(KEY_HEIGHT, remote.getInt(KEY_HEIGHT, DEF_HEIGHT));
-            editor.putInt(KEY_TAB_WIDTH, remote.getInt(KEY_TAB_WIDTH, DEF_TAB_WIDTH));
-            editor.putInt(KEY_SIDE_MARGIN, remote.getInt(KEY_SIDE_MARGIN, DEF_SIDE_MARGIN));
-            editor.putInt(KEY_SIDE_MARGIN_5,
-                    remote.getInt(KEY_SIDE_MARGIN_5, DEF_SIDE_MARGIN_5));
-            editor.putInt(KEY_BOTTOM_GAP, remote.getInt(KEY_BOTTOM_GAP, DEF_BOTTOM_GAP));
             editor.putInt(KEY_ENTRY_OFFSET, remote.getInt(KEY_ENTRY_OFFSET, 0));
             editor.putBoolean(KEY_LOG, remote.getBoolean(KEY_LOG, false));
-            editor.putBoolean(KEY_HIDE_DESKTOP,
-                    remote.getBoolean(KEY_HIDE_DESKTOP, false));
             editor.putInt(KEY_THEME_MODE, remote.getInt(KEY_THEME_MODE, 0));
             editor.putInt(KEY_GLASS_ALPHA, remote.getInt(KEY_GLASS_ALPHA, 100));
             editor.putBoolean(KEY_HIDE_BG, remote.getBoolean(KEY_HIDE_BG, false));

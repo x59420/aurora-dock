@@ -1,7 +1,6 @@
 package com.aurora.dock.apps.pdd;
 
 import android.graphics.Canvas;
-import android.graphics.Typeface;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -368,59 +367,49 @@ public final class PddGlyphs {
         }
     }
 
-    // 「点我领券」领券票券：服务端下发的底栏活动格，官方 8.36.0 包内无此图标
-    // （已全包核查位图/vector/iconfont，见汇报；现形状为按票券形状重做，非官方提取，待服务端原图替换）
+    // 「点我领券」：服务端下发的底栏活动格，官方包内无此图标（已全包核查），
+    // 用户选定 Lucide ticket 细线版（2026-12-16，线宽 1.3 与其余四格对齐）；
+    // Lucide 无实心套，选中态为红填充+白色虚线（预览合成版，用户已确认）。
     public static void pdTicket(Canvas c, Paint p, float k, boolean filled) {
+        // Lucide ticket 原路径（24 网格）：M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16
+        // a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z
         Path q = new Path();
-        q.moveTo(4.2f*k, 5.6f*k);
-        q.lineTo(19.8f*k, 5.6f*k);
-        q.cubicTo(20.9f*k, 5.6f*k, 21.6f*k, 6.3f*k, 21.6f*k, 7.4f*k);
-        q.lineTo(21.6f*k, 10.2f*k);
-        q.cubicTo(20.2f*k, 10.6f*k, 19.4f*k, 11.2f*k, 19.4f*k, 12f*k);
-        q.cubicTo(19.4f*k, 12.8f*k, 20.2f*k, 13.4f*k, 21.6f*k, 13.8f*k);
-        q.lineTo(21.6f*k, 16.6f*k);
-        q.cubicTo(21.6f*k, 17.7f*k, 20.9f*k, 18.4f*k, 19.8f*k, 18.4f*k);
-        q.lineTo(4.2f*k, 18.4f*k);
-        q.cubicTo(3.1f*k, 18.4f*k, 2.4f*k, 17.7f*k, 2.4f*k, 16.6f*k);
-        q.lineTo(2.4f*k, 13.8f*k);
-        q.cubicTo(3.8f*k, 13.4f*k, 4.6f*k, 12.8f*k, 4.6f*k, 12f*k);
-        q.cubicTo(4.6f*k, 11.2f*k, 3.8f*k, 10.6f*k, 2.4f*k, 10.2f*k);
-        q.lineTo(2.4f*k, 7.4f*k);
-        q.cubicTo(2.4f*k, 6.3f*k, 3.1f*k, 5.6f*k, 4.2f*k, 5.6f*k);
+        q.moveTo(2f*k, 9f*k);
+        q.arcTo(new RectF(-1f*k, 9f*k, 5f*k, 15f*k), -90f, 180f);
+        q.lineTo(2f*k, 17f*k);
+        q.arcTo(new RectF(2f*k, 15f*k, 6f*k, 19f*k), 180f, -90f);
+        q.lineTo(20f*k, 19f*k);
+        q.arcTo(new RectF(18f*k, 15f*k, 22f*k, 19f*k), 90f, -90f);
+        q.lineTo(22f*k, 15f*k);
+        q.arcTo(new RectF(19f*k, 9f*k, 25f*k, 15f*k), 90f, 180f);
+        q.lineTo(22f*k, 7f*k);
+        q.arcTo(new RectF(18f*k, 5f*k, 22f*k, 9f*k), 0f, -90f);
+        q.lineTo(4f*k, 5f*k);
+        q.arcTo(new RectF(2f*k, 5f*k, 6f*k, 9f*k), -90f, -90f);
         q.close();
-        Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
-        t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        t.setTextAlign(Paint.Align.CENTER);
-        t.setTextSize(8.6f*k);
-        Paint.FontMetrics fm = t.getFontMetrics();
-        float base = 12f*k - (fm.ascent + fm.descent) / 2f;
+        Path dash = new Path();
+        dash.moveTo(13f*k, 5f*k); dash.lineTo(13f*k, 7f*k);
+        dash.moveTo(13f*k, 11f*k); dash.lineTo(13f*k, 13f*k);
+        dash.moveTo(13f*k, 17f*k); dash.lineTo(13f*k, 19f*k);
         if (filled) {
             Paint b = new Paint(Paint.ANTI_ALIAS_FLAG);
             b.setStyle(Paint.Style.FILL);
             b.setColor(0xFFE02E24);
             c.drawPath(q, b);
-            t.setColor(0xFFFFFFFF);
-            c.drawText("¥", 9.6f*k, base, t);
             Paint w = new Paint(Paint.ANTI_ALIAS_FLAG);
             w.setStyle(Paint.Style.STROKE);
-            w.setStrokeWidth(1.5f*k);
+            w.setStrokeWidth(1.3f*k);
             w.setStrokeCap(Paint.Cap.ROUND);
             w.setColor(0xFFFFFFFF);
-            Path dash = new Path();
-            dash.moveTo(15.6f*k, 7.2f*k); dash.lineTo(15.6f*k, 9.2f*k);
-            dash.moveTo(15.6f*k, 10.8f*k); dash.lineTo(15.6f*k, 12.8f*k);
-            dash.moveTo(15.6f*k, 14.4f*k); dash.lineTo(15.6f*k, 16.4f*k);
             c.drawPath(dash, w);
         } else {
-            c.drawPath(q, NativeGlyphs.stroker(p, k));
-            t.setColor(p.getColor());
-            c.drawText("¥", 9.6f*k, base, t);
-            Paint s = NativeGlyphs.stroker(p, k);
-            s.setStrokeWidth(1.5f*k);
-            Path dash = new Path();
-            dash.moveTo(15.6f*k, 7.2f*k); dash.lineTo(15.6f*k, 9.2f*k);
-            dash.moveTo(15.6f*k, 10.8f*k); dash.lineTo(15.6f*k, 12.8f*k);
-            dash.moveTo(15.6f*k, 14.4f*k); dash.lineTo(15.6f*k, 16.4f*k);
+            Paint s = new Paint(Paint.ANTI_ALIAS_FLAG);
+            s.setStyle(Paint.Style.STROKE);
+            s.setStrokeWidth(1.3f*k);
+            s.setStrokeCap(Paint.Cap.ROUND);
+            s.setStrokeJoin(Paint.Join.ROUND);
+            s.setColor(p.getColor());
+            c.drawPath(q, s);
             c.drawPath(dash, s);
         }
     }

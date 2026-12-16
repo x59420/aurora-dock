@@ -34,7 +34,7 @@ public final class KuaishouAssets {
     public static int accent() { return -46842; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
-    public static boolean selfDrawn() { return false; }
+    public static boolean selfDrawn() { return true; }
     public static boolean nativeFirst() { return false; }
 
     /** 这家没有内建原生图标资源（走自绘 / 宿主取形）。 */
@@ -46,15 +46,14 @@ public final class KuaishouAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        // 快手 14.11：首页 / 精选 / ＋ / 消息 / 我。
-        // 0.1.49：第二格「精选」以前画的是放大镜，用户点名「精选 tab 图标不对（换一个）」——
-        // 快手那颗是罗盘（指针 + 外圈刻度），和「发现」是同一颗，改回来。
-        if (count >= 5) return new int[]{HOME, DISCOVER, KS_PLUS, CHAT, PERSON};
-        if (count == 4) return new int[]{HOME, DISCOVER, CHAT, PERSON};
+        // Remix A 套：首页 home-5 / 精选 sparkling-2（用户挑定）/ 消息 message-3
+        // / 我 user-3，中间＋保留官方橙块白十字。
+        if (count >= 5) return new int[]{KS_HOME, KS_FEATURED, KS_PLUS, KS_MSG, KS_MINE};
+        if (count == 4) return new int[]{KS_HOME, KS_FEATURED, KS_MSG, KS_MINE};
         return null;
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{HOME, DISCOVER, KS_PLUS, CHAT, PERSON}; }
+    public static int[] iconKindTable() { return new int[]{KS_HOME, KS_FEATURED, KS_PLUS, KS_MSG, KS_MINE}; }
 
 }

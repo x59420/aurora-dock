@@ -47,6 +47,23 @@ import java.util.WeakHashMap;
  * · 切页/结构变化还原：不在当前链内、离树、隐藏、或底边被宿主收回到底栏
  *   上沿上方（键盘/弹层/推送页）时，按原值还原（宿主已改写的值不覆盖）。
  * · 布局监听只廉价复核已扩链的漂移（不再全树扫描），全扫只在 apply 节拍里。
+ *
+ * 0.2.30 真机：底色还是没有去除（日志 22:31 上传、用户 22:31:58 才报，
+ * 日志里没有电信段，以下为代码审计）。两条漏检叠加：
+ * ① 内容根若在竖排 LinearLayout 里、下方压着一条纯占位条（联通官方包
+ *    main_layout 已实证同结构：weight 内容根 + 50dp 占位条 + 浮动底栏），
+ *    linearSiblingBelow 把它整棵跳过，单链铺底从没触发，玻璃后透出
+ *    TabHost/窗口的纯色底；且 weight 子项写显式高度会被权重分配吃掉，
+ *    就算放行也扩不动。
+ * ② 平台 stripGuard 的容器口子只放行孩子 <=4 个、高度 <=1.4 倍底栏的
+ *    包装容器；电信包装层孩子多于 4 个（五格 + 分隔线）或带导航栏
+ *    inset 高过 1.4 倍时，背景永远摘不掉。
+ * 对策（只动电信这一家）：下方只有纯占位条/薄底带层/底栏的候选放行，
+ * weight 子项不写显式高度、改收起下方纯占位条让权重铺满（padding 同步
+ * 加 ext 补偿，内容盒不动）；另在本家 pass 里自有清底带：整宽、贴底栏带、
+ * 高度 <=2.2 倍底栏（或装着底栏的包装层）的层只摘背景/前景 drawable，
+ * 不动 alpha、不动子 View，Compose/WebView/视频/列表/RN 受保护类跳过。
+ * 诊断行带清底带命中明细，下一版日志能定点是哪一层。
  */
 public final class TelecomChrome {
 
@@ -62,6 +79,7 @@ public final class TelecomChrome {
         int nativeH;         // 首次扩前的实测高度
         int ext;             // 本次延伸量
         int desiredH;        // 我们写进去的 lp.height
+        boolean weight;      // 竖排 LinearLayout 的 weight 子项：不写显式高度
     }
 
     private static final class Cand {
@@ -72,6 +90,8 @@ public final class TelecomChrome {
 
     private static final class State {
         final WeakHashMap<View, Saved> saved = new WeakHashMap<View, Saved>();
+        /** 被收起的纯占位条 → 原 lp.height（还原用）。 */
+        final WeakHashMap<View, Integer> spacers = new WeakHashMap<View, Integer>();
         WeakReference<View> rootRef;
         WeakReference<View> contentRef;
         View.OnLayoutChangeListener listener;
@@ -176,7 +196,7 @@ public final class TelecomChrome {
                 skip[0]++;
                 continue;
             }
-            if (linearSiblingBelow(v, bar, d)) {
+            if (linearSiblingBelow(v, bar, d, barH)) {
                 skip[1]++;
                 continue;
             }
@@ -248,7 +268,7 @@ public final class TelecomChrome {
         StringBuilder detail = new StringBuilder();
         int expanded = 0;
         for (Cand c : chain) {
-            int ext = expand(c, rootH, maxExt, st);
+            int ext = expand(c, rootH, maxExt, barH, d, st);
             if (ext > 0) {
                 expanded++;
                 if (detail.length() > 0) detail.append(' ');
@@ -258,16 +278,90 @@ public final class TelecomChrome {
                         .append("+ext").append(ext);
             }
         }
+        if (chain.isEmpty()) restoreSpacers(st);
+
+        // 自有清底带：包装容器孩子多/带导航 inset 时平台 stripGuard 够不着，
+        // 这里只摘整宽贴带层的背景/前景，子 View 照常画（见类注释 ②）。
+        StringBuilder bandDetail = new StringBuilder();
+        int bandCleared = clearBandLayers(root, bar, barTop, barH, rootW, rootH, bandDetail);
 
         String sig = expanded + "|" + detail + "|" + skip[0] + "," + skip[1] + "," + skip[2]
-                + "," + skip[3] + "," + skip[4] + "|" + restored;
+                + "," + skip[3] + "," + skip[4] + "|" + restored
+                + "|" + bandCleared + "|" + bandDetail;
         if (!sig.equals(st.diagSig)) {
             st.diagSig = sig;
             Glass.log("Dock:电信铺底链 候选=" + cands.size() + " 已扩=" + expanded
                     + " 还原=" + restored + " 跳过[坏类=" + skip[0] + " 线性兄弟=" + skip[1]
                     + " 底栏祖先=" + skip[2] + " 离屏=" + skip[3] + " 其它分支=" + skip[4]
-                    + "] 扫描=" + visited + " 明细:" + (detail.length() == 0 ? "无" : detail));
+                    + "] 扫描=" + visited + " 明细:" + (detail.length() == 0 ? "无" : detail)
+                    + " 清底带=" + bandCleared
+                    + (bandDetail.length() == 0 ? "" : " [" + bandDetail + "]"));
         }
+    }
+
+    /**
+     * 清底带：整宽、贴底栏带、高度不超过 2.2 倍底栏的层，或装着底栏的
+     * 包装层（顶边不高于底栏上沿 1.5 倍底栏），只摘背景/前景 drawable。
+     * 受保护类（Compose/WebView/视频/列表/RN/图片）与自家玻璃层跳过；
+     * 不动 alpha、不动子 View，带内容的底部条不会少元素。
+     * 返回本趟新摘的层数，明细写进 detail 供日志定点。
+     */
+    private static int clearBandLayers(ViewGroup root, ViewGroup bar, int barTop, int barH,
+                                       int rootW, int rootH, StringBuilder detail) {
+        int cleared = 0;
+        try {
+            int minW = (int) (rootW * 0.85f);
+            int limitH = (int) (barH * 2.2f);
+            ArrayDeque<View> stack = new ArrayDeque<View>();
+            stack.add(root);
+            int visited = 0;
+            while (!stack.isEmpty() && visited++ < 5000) {
+                View v = stack.poll();
+                if (v == null) continue;
+                if (v != bar && v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+                if (v == root || v == bar) continue;
+                if (!v.isShown() || v.getWidth() < minW) continue;
+                int h = v.getHeight();
+                if (h <= 0) continue;
+                if (v.getBackground() == null && v.getForeground() == null) continue;
+                if (com.aurora.dock.SelfMask.backgroundCleared(v)) continue;
+                String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                if (cn.startsWith("com.aurora") || badClass(v)
+                        || cn.contains("recyclerview") || cn.contains("scrollview")
+                        || cn.contains("viewpager") || cn.contains("imageview")
+                        || cn.contains("edittext") || cn.contains("video")
+                        || cn.contains("player")) {
+                    continue;
+                }
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                int top = loc[1];
+                int bottom = top + h;
+                boolean thinBand = h <= limitH
+                        && top >= barTop - (int) (barH * 0.6f)
+                        && bottom >= barTop + barH / 2;
+                boolean barWrapper = isAncestor(v, bar)
+                        && h <= rootH * 0.35f
+                        && top >= barTop - (int) (barH * 1.5f)
+                        && bottom >= barTop;
+                if (!thinBand && !barWrapper) continue;
+                com.aurora.dock.SelfMask.clearBackground(v);
+                if (com.aurora.dock.SelfMask.backgroundCleared(v)) {
+                    cleared++;
+                    if (detail.length() > 0) detail.append(' ');
+                    detail.append(v.getClass().getSimpleName())
+                            .append(' ').append(v.getWidth()).append('x').append(h)
+                            .append('@').append(top)
+                            .append(" 子=").append(v instanceof ViewGroup
+                                    ? ((ViewGroup) v).getChildCount() : 0);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return cleared;
     }
 
     private static int score(Cand c, int rootH) {
@@ -278,7 +372,7 @@ public final class TelecomChrome {
      * 补高到屏底，paddingBottom 同步加 ext 补偿（内容盒底边不动）。
      * 返回 ext（<=0 表示没扩）。
      */
-    private static int expand(Cand c, int rootH, int maxExt, State st) {
+    private static int expand(Cand c, int rootH, int maxExt, int barH, float d, State st) {
         View page = c.v;
         try {
             ViewGroup.LayoutParams lp = page.getLayoutParams();
@@ -291,10 +385,12 @@ public final class TelecomChrome {
                 sv.clipToPadding = page instanceof ViewGroup
                         && ((ViewGroup) page).getClipToPadding();
                 sv.nativeH = c.h;
+                sv.weight = isWeightChild(page);
                 st.saved.put(page, sv);
             } else {
                 // 宿主改写了原值（换了内容/规格）：采纳新原值，不拿旧账顶回去。
-                if (lp.height != sv.desiredH && lp.height != sv.lpHeight) {
+                // weight 子项的 lp.height 本就是 0/权重规格，不参与改写判定。
+                if (!sv.weight && lp.height != sv.desiredH && lp.height != sv.lpHeight) {
                     sv.lpHeight = lp.height;
                     sv.nativeH = c.h;
                 }
@@ -314,7 +410,11 @@ public final class TelecomChrome {
             }
             sv.ext = ext;
             sv.desiredH = desiredH;
-            if (lp.height != desiredH) {
+            if (sv.weight) {
+                // weight 子项写显式高度会被权重分配吃掉（补多少扣多少）：
+                // 收起下方纯占位条，权重自己把内容根铺到父容器底。
+                collapseSpacersAfter(page, barH, d, st);
+            } else if (lp.height != desiredH) {
                 lp.height = desiredH;
                 page.setLayoutParams(lp);
             }
@@ -340,7 +440,7 @@ public final class TelecomChrome {
         if (v == null || sv == null) return;
         try {
             ViewGroup.LayoutParams lp = v.getLayoutParams();
-            if (lp != null && lp.height == sv.desiredH && sv.desiredH != 0) {
+            if (!sv.weight && lp != null && lp.height == sv.desiredH && sv.desiredH != 0) {
                 lp.height = sv.lpHeight;
                 v.setLayoutParams(lp);
             }
@@ -371,6 +471,7 @@ public final class TelecomChrome {
             }
             it.remove();
         }
+        restoreSpacers(st);
         return n;
     }
 
@@ -419,7 +520,7 @@ public final class TelecomChrome {
                             continue;
                         }
                         ViewGroup.LayoutParams lp = page.getLayoutParams();
-                        if (lp != null && sv.desiredH > 0 && lp.height != sv.desiredH
+                        if (!sv.weight && lp != null && sv.desiredH > 0 && lp.height != sv.desiredH
                                 && lp.height == sv.lpHeight) {
                             lp.height = sv.desiredH;
                             page.setLayoutParams(lp);
@@ -479,8 +580,11 @@ public final class TelecomChrome {
     /**
      * 竖排 LinearLayout 里下方还有可见的非底栏兄弟：补高会把兄弟整段推到屏外
      * （旧版「东西消失」的一条）。下方只有底栏时放行（与旧行为一致）。
+     * 0.2.30 放宽：下方只有纯占位条 / 薄底带层（整宽、高度不超过约一个底栏）
+     * 时也放行——那正是联通已实证、电信底色漏检的结构，推走/收起它们
+     * 不吃真内容；有真内容兄弟（高过底栏量级）仍跳过。
      */
-    private static boolean linearSiblingBelow(View v, ViewGroup bar, float d) {
+    private static boolean linearSiblingBelow(View v, ViewGroup bar, float d, int barH) {
         try {
             ViewParent p = v.getParent();
             if (!(p instanceof LinearLayout)) return false;
@@ -489,14 +593,94 @@ public final class TelecomChrome {
             int idx = parent.indexOfChild(v);
             if (idx < 0) return false;
             int minH = (int) (8f * d);
+            int thinH = barH + (int) (32f * d);
             for (int i = idx + 1; i < parent.getChildCount(); i++) {
                 View sib = parent.getChildAt(i);
                 if (sib == null || sib == bar || isAncestor(sib, bar)) continue;
-                if (sib.getVisibility() == View.VISIBLE && sib.getHeight() > minH) return true;
+                if (sib.getVisibility() != View.VISIBLE || sib.getHeight() <= minH) continue;
+                if (isPlainSpacer(sib, parent.getWidth(), thinH)) continue;
+                if (sib.getHeight() <= thinH && sib.getWidth() >= parent.getWidth() * 0.8f) {
+                    continue; // 薄底带层：补高把它推到屏外正是要的效果
+                }
+                return true;
             }
             return false;
         } catch (Throwable t) {
             return false;
+        }
+    }
+
+    /** 纯占位条：plain View、整宽、不可点、高度不超过底栏量级（联通同判据）。 */
+    private static boolean isPlainSpacer(View v, int parentW, int maxH) {
+        try {
+            if (v.getClass() != View.class) return false;
+            if (v.isClickable() || v.isLongClickable()) return false;
+            if (parentW > 0 && v.getWidth() < parentW * 0.8f) return false;
+            int h = v.getHeight();
+            return h > 0 && h <= maxH;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 竖排 LinearLayout 里的 weight>0 子项：写显式高度会被权重分配吃掉。 */
+    private static boolean isWeightChild(View v) {
+        try {
+            if (!(v.getParent() instanceof LinearLayout)) return false;
+            if (((LinearLayout) v.getParent()).getOrientation() != LinearLayout.VERTICAL) {
+                return false;
+            }
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            return lp instanceof LinearLayout.LayoutParams
+                    && ((LinearLayout.LayoutParams) lp).weight > 0f;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * 收起 weight 内容根下方紧挨着的纯占位条，让权重把腾出的高度分给内容根。
+     * 中间隔着真内容兄弟就停手。返回本趟新收起的条数。
+     */
+    private static int collapseSpacersAfter(View page, int barH, float d, State st) {
+        int n = 0;
+        try {
+            LinearLayout parent = (LinearLayout) page.getParent();
+            int idx = parent.indexOfChild(page);
+            if (idx < 0) return 0;
+            int maxH = barH + (int) (32f * d);
+            for (int i = idx + 1; i < parent.getChildCount(); i++) {
+                View sib = parent.getChildAt(i);
+                if (sib == null || sib.getVisibility() == View.GONE) continue;
+                if (!isPlainSpacer(sib, parent.getWidth(), maxH)) break;
+                ViewGroup.LayoutParams slp = sib.getLayoutParams();
+                if (slp == null || slp.height == 0) continue;
+                if (!st.spacers.containsKey(sib)) st.spacers.put(sib, slp.height);
+                slp.height = 0;
+                sib.setLayoutParams(slp);
+                n++;
+            }
+        } catch (Throwable ignored) {
+        }
+        return n;
+    }
+
+    private static void restoreSpacers(State st) {
+        Iterator<Map.Entry<View, Integer>> it = st.spacers.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<View, Integer> e = it.next();
+            try {
+                View v = e.getKey();
+                if (v != null && e.getValue() != null) {
+                    ViewGroup.LayoutParams lp = v.getLayoutParams();
+                    if (lp != null && lp.height == 0) {
+                        lp.height = e.getValue();
+                        v.setLayoutParams(lp);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            it.remove();
         }
     }
 

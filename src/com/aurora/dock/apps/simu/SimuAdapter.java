@@ -50,6 +50,7 @@ public final class SimuAdapter extends HostAdapter {
     @Override public boolean pagedPushCounts() { return SimuPages.pagedPushCounts(); }
     @Override public boolean noContentSwap() { return SimuPages.noContentSwap(); }
     @Override public boolean stickyDisplay() { return SimuPages.stickyDisplay(); }
+    @Override public boolean darkGlass() { return SimuPages.darkGlass(); }
     @Override public boolean isVideoHost() { return SimuPages.isVideoHost(); }
     @Override public boolean hidesInVideo() { return SimuPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return SimuPages.videoTabIndex(); }
@@ -66,9 +67,10 @@ public final class SimuAdapter extends HostAdapter {
     @Override public boolean legacyLayout() { return SimuSweep.legacyLayout(); }
 
     // ---- 页面规则 ----
-    // 故意为空：noContentPull=true 本就不改宿主布局，窗口链拉伸从未生效过、不能带回。保留这个空覆写是挡住 HostAdapter 默认实现
-    // （门票 true 时默认会跑 GenericChrome）；以后自家规则加在这里。
+    // 自家规则在 SimuChrome；保留覆写挡住 HostAdapter 默认实现
+    // （门票 true 时默认会跑 GenericChrome）。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        SimuChrome.apply(act, bar, origBarH);
     }
 }

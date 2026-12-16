@@ -1,6 +1,8 @@
 package com.aurora.dock;
 
 import android.app.Activity;
+import android.content.ComponentName;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.os.Bundle;
 
@@ -19,7 +21,14 @@ public final class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        DesktopIcon.apply(this, DockPrefs.hideDesktopIcon(this));
+        // 隐藏桌面图标设置已删除：把旧版可能关掉的桌面入口恢复回来。
+        try {
+            getPackageManager().setComponentEnabledSetting(
+                    new ComponentName(getPackageName(), "com.aurora.dock.Launcher"),
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP);
+        } catch (Throwable ignored) {
+        }
         try {
             SettingsHost.attach(this, Glass.ver(this));
         } catch (Throwable t) {

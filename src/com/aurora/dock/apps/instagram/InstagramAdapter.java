@@ -87,4 +87,16 @@ public final class InstagramAdapter extends HostAdapter {
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    /** 评论 / 分享 / 更多面板开着就收 Dock（判据在 InstagramSheet）。 */
+    @Override
+    public boolean sheetOpen(android.app.Activity act, android.view.View decor,
+                             android.view.View bar, android.view.View shield,
+                             android.view.View layerView) {
+        return InstagramSheet.sheetOpen(act, decor, bar, shield, layerView);
+    }
+
+    /** 视频输出切 TextureView（拨容器 getEnforceTextureView 休眠开关）。 */
+    @Override
+    public void installOwnHooks(ClassLoader cl) { InstagramTexture.install(cl); }
 }

@@ -1,0 +1,174 @@
+package com.aurora.dock.apps.fanqie;
+
+import android.content.Context;
+
+import com.aurora.dock.Glass;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XposedHelpers;
+
+/**
+ * 番茄短剧视频输出切 TextureView（双锚点，覆盖服务端 AB 分支）。
+ *
+ * 官方包 7.4.9.32 取证：短剧没有抖音的 FeedVideoPlayerView，走自有
+ * shortvideo 组件，底层同是字节 TTVideoEngine。工厂三分支由保留名
+ * ssconfig 决定，真机走哪条未知，所以两条都拨：
+ * <ul>
+ *   <li>主锚点：{@code com.ss.ttm.player.TTPlayerView} 构造的 viewType
+ *       参数拨成 2（setupView 里 2→TTTextureView，其余→TTSurfaceView，
+ *       宿主自带 Texture 分支）。只拨子类实例（短剧子类是全包唯一子类，
+ *       避开 uniplayer 直构的那条），after 调保留名 isSurfaceView()
+ *       自校验，连错 3 次停拨回落帧捕获。</li>
+ *   <li>旧路覆盖：保留名 config {@code VideoViewConfig.enableSurfaceView}
+ *       写成 false，工厂算出的结果恒为 Texture（旧路走 TextureView
+ *       子类）。companion 类名混淆，从 VideoViewConfig 静态字段类型
+ *       结构认出，hook 其返回 VideoViewConfig 的取值方法。</li>
+ * </ul>
+ * 锚点全是保留名，不依赖混淆的工厂/子类名；任一找不到只回落
+ * 现有 SurfaceVideoSampler 帧捕获，绝不连累宿主。
+ */
+final class FanqieTexture {
+
+    private static final String TT_PLAYER_VIEW = "com.ss.ttm.player.TTPlayerView";
+    private static final String VIDEO_VIEW_CONFIG =
+            "com.dragon.read.component.shortvideo.api.config.ssconfig.VideoViewConfig";
+
+    private static volatile boolean hooked;
+    private static volatile boolean disabled;
+    private static int fails;
+    private static boolean okLogged;
+
+    private static final Set<XC_MethodHook.MethodHookParam> marked =
+            Collections.synchronizedSet(
+                    Collections.newSetFromMap(new WeakHashMap<>()));
+
+    private FanqieTexture() {
+    }
+
+    /** 平台层在入口与 Application 建好后各调一次，重复调用无害。 */
+    static void install(ClassLoader cl) {
+        if (cl == null || hooked) return;
+        boolean any = false;
+        try {
+            any |= installPlayerView(cl);
+        } catch (Throwable t) {
+            Glass.log("Dock:番茄Texture TTPlayerView锚点未挂上，回落帧捕获 " + t);
+        }
+        try {
+            any |= installConfig(cl);
+        } catch (Throwable t) {
+            Glass.log("Dock:番茄Texture config锚点未挂上，回落帧捕获 " + t);
+        }
+        hooked = any;
+    }
+
+    private static boolean installPlayerView(ClassLoader cl) throws Throwable {
+        final Class<?> playerView = XposedHelpers.findClass(TT_PLAYER_VIEW, cl);
+        int count = 0;
+        for (Constructor<?> ctor : playerView.getDeclaredConstructors()) {
+            Class<?>[] p = ctor.getParameterTypes();
+            // (Context,int,float,int) / (Context,LifeCycleCallback,int,float,int)：
+            // 首参 Context、第一个 int 就是 viewType。
+            if (p.length < 4 || !Context.class.isAssignableFrom(p[0])) continue;
+            int viewTypeIndex = -1;
+            for (int i = 1; i < p.length; i++) {
+                if (p[i] == int.class) {
+                    viewTypeIndex = i;
+                    break;
+                }
+            }
+            if (viewTypeIndex < 0) continue;
+            final int idx = viewTypeIndex;
+            XposedBridge.hookMethod(ctor, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        if (disabled) return;
+                        // 只拨短剧子类，uniplayer 直构 TTPlayerView 原样放行。
+                        if (param.thisObject.getClass() == playerView) return;
+                        if (!Integer.valueOf(2).equals(param.args[idx])) {
+                            param.args[idx] = 2;
+                            marked.add(param);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!marked.remove(param) || disabled) return;
+                        Object r = param.thisObject.getClass()
+                                .getMethod("isSurfaceView").invoke(param.thisObject);
+                        if (Boolean.FALSE.equals(r)) {
+                            fails = 0;
+                            if (!okLogged) {
+                                okLogged = true;
+                                Glass.log("Dock:番茄Texture 短剧已切TextureView");
+                            }
+                        } else if (++fails >= 3) {
+                            disabled = true;
+                            Glass.log("Dock:番茄Texture 拨完仍是SurfaceView，停拨回落帧捕获");
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            count++;
+        }
+        if (count > 0) {
+            Glass.log("Dock:番茄Texture TTPlayerView锚点已挂 " + count + " 个构造");
+        }
+        return count > 0;
+    }
+
+    private static boolean installConfig(ClassLoader cl) throws Throwable {
+        final Class<?> config = XposedHelpers.findClass(VIDEO_VIEW_CONFIG, cl);
+        final Field enableSurface = config.getDeclaredField("enableSurfaceView");
+        enableSurface.setAccessible(true);
+        // companion 从静态字段类型结构认：字段类型的方法里有返回
+        // VideoViewConfig 的那个就是取值方法。
+        Method getter = null;
+        for (Field f : config.getDeclaredFields()) {
+            if (!Modifier.isStatic(f.getModifiers())) continue;
+            for (Method m : f.getType().getDeclaredMethods()) {
+                if (m.getReturnType() == config && m.getParameterTypes().length == 0) {
+                    getter = m;
+                    break;
+                }
+            }
+            if (getter != null) break;
+        }
+        if (getter == null) {
+            Glass.log("Dock:番茄Texture config取值方法没认到，回落帧捕获");
+            return false;
+        }
+        XposedBridge.hookMethod(getter, new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    Object cfg = param.getResult();
+                    if (cfg != null && Boolean.TRUE.equals(enableSurface.get(cfg))) {
+                        enableSurface.set(cfg, false);
+                        if (!okLogged) {
+                            okLogged = true;
+                            Glass.log("Dock:番茄Texture enableSurfaceView已拨false");
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+        Glass.log("Dock:番茄Texture config锚点已挂 " + getter.getName());
+        return true;
+    }
+}

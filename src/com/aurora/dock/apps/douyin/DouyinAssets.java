@@ -40,7 +40,7 @@ public final class DouyinAssets {
     public static int accent() { return -119723; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
-    public static boolean selfDrawn() { return false; }
+    public static boolean selfDrawn() { return true; }
     public static boolean nativeFirst() { return false; }
 
     /** 这家没有内建原生图标资源（走自绘 / 宿主取形）。 */
@@ -52,13 +52,14 @@ public final class DouyinAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        // 抖音 41.5.0：首页 / 朋友 / ＋ / 消息 / 我（＋ 单独一颗，走 splitPlus）
-        if (count >= 5) return new int[]{HOME, PEOPLE, DY_PLUS, CHAT, PERSON};
-        if (count == 4) return new int[]{HOME, PEOPLE, CHAT, PERSON};
+        // Remix A 套：首页 home-5 / 朋友 group / 消息 message-3 / 我 user-3，
+        // 中间＋保留官方双色造型。
+        if (count >= 5) return new int[]{DY_HOME, DY_FRIENDS, DY_PLUS, DY_MSG, DY_MINE};
+        if (count == 4) return new int[]{DY_HOME, DY_FRIENDS, DY_MSG, DY_MINE};
         return null;
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{HOME, PEOPLE, DY_PLUS, CHAT, PERSON}; }
+    public static int[] iconKindTable() { return new int[]{DY_HOME, DY_FRIENDS, DY_PLUS, DY_MSG, DY_MINE}; }
 
 }

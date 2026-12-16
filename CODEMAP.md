@@ -4,7 +4,7 @@
 
 ## 分类审计结论（2026-12-16）
 
-- **20 家宿主各自在 `apps/<app>/`**：每家 Adapter（组装/能力位）+ Assets（包名/格数/标签/品牌色）+ Pages（页面判据）+ Sweep（让位/底色开关）+ Glyphs（本家图标字形，纯文字的抖音/快手/番茄无 Glyphs）+ 按需 Chrome/Extend/Dock（本家页面规则）。
+- **21 家宿主各自在 `apps/<app>/`**：每家 Adapter（组装/能力位）+ Assets（包名/格数/标签/品牌色）+ Pages（页面判据）+ Sweep（让位/底色开关）+ Glyphs（本家图标字形；番茄/抖音/快手 Remix A 套，抖音/快手中间＋官方造型）+ 按需 Chrome/Extend/Dock（本家页面规则）。
 - **平台层无包名分支**：平台根目录无宿主包名字面量；`Hosts` 只做注册表门面（包名常量取自各家 `Assets.PKG`），差异全部走 `HostAdapter` 能力位。例外：`DockPrefs.wxEnabled/qqEnabled` 两个开关便捷方法、`WxEntry` 入口按包名分派（入口本职）。
 - **共享件**（见下「共享层」）：注册表/能力位基类/页面小工具/图标笔刷与栅格/头像抓取/遮罩登记。共享的是机制，不是某家的判据或图标形状。
 - **已归位**：QQ 入口 `QqEntry` 从平台根目录移到 `apps/qq/`（2026-12-16）。
@@ -41,7 +41,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DragGestureInspector.kt` | Kyant 拖动手势识别（两段式 awaitFirstDown+消费检查） |
 | `InteractiveHighlight.kt` | Kyant 原版按压泛光高光手势与 shader |
 | `LiquidBottomTab.kt` | Kyant 原版单格组件（图标+文字，取样层标记） |
-| `LiquidBottomTabs.kt` | Kyant 原版底栏组件（容器/取样层/胶囊三层，整条可拖等适配项见文件头） |
+| `LiquidBottomTabs.kt` | Kyant 原版底栏组件（容器/取样层/胶囊三层，仅选中胶囊可拖，适配项见文件头） |
 | `IsoOverlay.kt` | 玻璃层本体（独立类加载器）：Dock 绘制/图标文字/角标/收起动画/采样合成 |
 | `SettingsModel.kt` | 设置界面与配置存储的窄接口（隔离渲染器用） |
 
@@ -49,9 +49,8 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 | 文件 | 用途 |
 |---|---|
-| `DesktopIcon.java` | 桌面图标是 activity-alias；通过它单独开关，不影响 SettingsActivity 被微信调用。 |
-| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix）：宿主开关/玻璃参数/日志页 |
-| `DockPrefs.java` | Aurora Dock 自己的配置。 |
+| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部三格 Dock（应用/日志/其它），大标题应用名，Dock 预览在应用页顶部，顶栏渐变模糊，卡片/按钮 Kyant 玻璃 |
+| `DockPrefs.java` | Aurora Dock 自己的配置；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。 |
 | `LogBridge.kt` | 设置页读日志的窄接口。 |
 | `LogBus.java` | 微信进程里的运行日志 -> 模块设置页。 |
 | `LogReceiver.java` | 模块进程里的日志接收端。 |
@@ -91,7 +90,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `SurfaceVideoSampler.java` | 视频面抓帧：SurfaceControl→PixelCopy→TextureView，真帧进 backdrop 模糊。 |
 | `Glass.java` | Aurora Dock 的公共常量与日志。 |
 
-## 宿主分类（20 家）
+## 宿主分类（21 家）
 
 ### 阿里云盘 `apps/aliyun/`
 
@@ -121,8 +120,9 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DouyinAdapter.java` | 抖音（com.ss.android.ugc.aweme）的适配入口。 |
 | `DouyinAssets.java` | 抖音 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `DouyinPages.java` | 抖音 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
-| `DouyinGlyphs.java` | 抖音中间＋官方双色宽形字形（纯文字例外唯一图标）。 |
+| `DouyinGlyphs.java` | 抖音字形：四格 Remix A 套 + 中间＋官方双色宽形。 |
 | `DouyinSideRail.java` | 抖音右侧点赞/评论/收藏/分享竖玻璃条认控件+抓位图。 |
+| `DouyinTexture.java` | 抖音视频输出切原生 TextureView：保留名锚点+签名结构认工厂，自校验失败回落帧捕获。 |
 | `DouyinSweep.java` | 抖音 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 
 ### 番茄小说 `apps/fanqie/`
@@ -132,9 +132,10 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `FanqieAdapter.java` | 番茄小说（com.dragon.read）的适配入口。 |
 | `FanqieAssets.java` | 番茄小说 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `FanqieChrome.java` | 番茄小说的页面规则（0.2.7 重写）。 |
-| `FanqieGlyphs.java` | fanqie 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
+| `FanqieGlyphs.java` | 番茄字形：五格 Remix A 套 + 通用兜底 book/shelf/drama。 |
 | `FanqiePages.java` | 番茄小说 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `FanqieSweep.java` | 番茄小说 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+| `FanqieTexture.java` | 番茄短剧切 TextureView：TTPlayerView viewType=2 + VideoViewConfig.enableSurfaceView=false 双锚点，自校验回落帧捕获。 |
 
 ### Instagram `apps/instagram/`
 
@@ -145,7 +146,9 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `InstagramExtend.java` | Instagram 内容铺到屏底：把 pager / 主容器那条链延伸到窗口底边， |
 | `InstagramGlyphs.java` | Instagram 专属图标字形：官方包 459.0.0.47.68 底栏 tab_*_drawable selector 指向的 |
 | `InstagramPages.java` | Instagram 的「页面判据」：什么时候该收、点击怎么派发。 |
+| `InstagramSheet.java` | Instagram 评论/分享/更多底部面板判据：bottom_sheet 容器名+几何闸，开着收 Dock。 |
 | `InstagramSweep.java` | Instagram 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+| `InstagramTexture.java` | Instagram 切 TextureView：三保留名容器 getEnforceTextureView 拨 true，自校验回落帧捕获。 |
 
 ### 京东 `apps/jd/`
 
@@ -166,7 +169,8 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `KuaishouAssets.java` | 快手 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `KuaishouPages.java` | 快手 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `KuaishouSweep.java` | 快手 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `KuaishouGlyphs.java` | 快手中间＋官方造型（橙色圆角块 + 白十字）。 |
+| `KuaishouTexture.java` | 快手钉 TextureView：默认已是 Texture，setSurfaceType(0) 钉 1 防服务端配置翻转，HDR 的 2 放行。 |
+| `KuaishouGlyphs.java` | 快手字形：四格 Remix A 套（精选 sparkling-2）+ 中间＋官方橙块白十字。 |
 | `KuaishouChrome.java` | 快手选中探针（标签颜色）、频道底色带清除、控件固定抬高 Dock 上方 4dp、首页/我展开抽屉判据（Dock 收起）。 |
 
 ### 陌陌 `apps/momo/`
@@ -307,6 +311,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `YoutubeGlyphs.java` | youtube 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
 | `YoutubePages.java` | YouTube 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `YoutubeSweep.java` | YouTube 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+| `YoutubeTexture.java` | YouTube Shorts 自建换 TextureView：无原生分支，单裸 SurfaceView 原位换面+伪造 holder 交付 Surface，无帧装回回落捕获。 |
 
 ### 丝目 `apps/simu/`
 
@@ -317,6 +322,17 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `SimuGlyphs.java` | 丝目专属图标字形：自官方包 5.18.0 tab_* PNG alpha 轮廓追踪。 |
 | `SimuPages.java` | 丝目 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `SimuSweep.java` | 丝目 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+| `SimuChrome.java` | 丝目内容下边距抬到 Dock 上方 4dp（卡片底不沉 Dock 后）+ 导航栏色/分隔线逐轮压透明。 |
+
+### 支付宝 `apps/alipay/`
+
+| 文件 | 用途 |
+|---|---|
+| `AlipayAdapter.java` | 支付宝（com.eg.android.AlipayGphone）的适配入口。 |
+| `AlipayAssets.java` | 支付宝 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `AlipayGlyphs.java` | 支付宝专属图标字形：自官方包 12.12.66.8000 tab_selected_effect_* PNG 轮廓追踪。 |
+| `AlipayPages.java` | 支付宝 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `AlipaySweep.java` | 支付宝 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 
 ## 抖音移植层 `src/io/github/offlineglass/`
 
@@ -329,4 +345,4 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DouyinPageController.kt` | 抖音页面几何与控件避让（LiquidTab 原样移植，死方法已删） |
 
 ---
-共 176 个源文件（Java+Kotlin）。
+共 192 个源文件（Java+Kotlin）。

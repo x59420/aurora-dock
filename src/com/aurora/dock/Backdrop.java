@@ -103,6 +103,7 @@ public final class Backdrop {
 
     private final List<Layer> layers = new ArrayList<Layer>();
     private long lastScan;
+    private boolean layersScanned;
     /** 同一时刻只允许一个 PixelCopy 在飞：30fps 叠多层视频层会堆几十个请求，
      *  渲染线程被压住之后宿主会直接崩，这里统一收口。 */
     private int inflight;
@@ -584,7 +585,18 @@ public final class Backdrop {
         // 2. 内容树。视频已经把这一条铺满的时候就不用画树了 ——
         //    抖音首页每 1.2 秒重画一遍整棵信息流，卡顿就是这么来的
         boolean covered = videoCoversAll(sw, sh);
-        boolean skipTree = excluded != null && excluded.isShown() && !covered;
+        // excluded 是玻璃层（DecorView 子节点、content 的兄弟）时不在内容树里，
+        // 画树不会把玻璃画进去，不能因此整棵跳过 —— 以前 skipTree 恒真，
+        // 位图里永远没有 UI 画面，painter 静默画不出/抛错的页面就整页没模糊。
+        // 只有 excluded 真在内容树内（会被画进去）才跳过；已有可用视频帧时
+        // 也不画树（视频合成够用，省整树重绘）。
+        boolean excludedInTree = false;
+        for (View v = excluded; v != null; v = v.getParent() instanceof View
+                ? (View) v.getParent() : null) {
+            if (v == c) { excludedInTree = true; break; }
+        }
+        boolean skipTree = (excludedInTree && excluded.isShown())
+                || hasUsableVideoFrame();
         if (!covered && !skipTree) {
             try {
                 Canvas uc = new Canvas(ui);
@@ -593,6 +605,8 @@ public final class Backdrop {
                 int[] cl = new int[2];
                 c.getLocationInWindow(cl);
                 uc.translate(cl[0] - region.left, cl[1] - region.top);
+                // 只画采样条带，树外子节点靠 clip 快速剔除，不整页重绘。
+                uc.clipRect(0, 0, region.width(), region.height());
                 c.draw(uc);
                 uiValid = true;
             } catch (Throwable t) {
@@ -739,6 +753,23 @@ public final class Backdrop {
                     && now - l.stamp <= LAYER_MAX_AGE_MS) {
                 return true;
             }
+        }
+        return false;
+    }
+
+    /**
+     * 采样区里真有一块视频面吗。视频格判定（下标/频道探针）会误判非视频页
+     * （商城/精选静态频道、格序读错），那时停采 painter 就整页没模糊；
+     * 只有真有 Surface/Texture 面且抓不到帧，才需要透明兜底防黑块。
+     * 还没扫过时按有面算，避免首帧 painter 把视频面画成黑块。
+     */
+    public boolean hasVideoSurfaceInRegion() {
+        if (!layersScanned) return true;
+        for (Layer l : layers) {
+            View v = l.view;
+            if (v != null && v.isAttachedToWindow() && v.isShown()
+                    && v.getWidth() > 16 && v.getHeight() > 16
+                    && !l.dst.isEmpty()) return true;
         }
         return false;
     }
@@ -970,6 +1001,7 @@ public final class Backdrop {
 
     private void rescanLayers(View root, long now) {
         lastScan = now;
+        layersScanned = true;
         List<View> found = new ArrayList<View>();
         collect(root, found, 0);
         boolean same = found.size() == layers.size();

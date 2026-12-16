@@ -16,11 +16,14 @@ public final class FanqieAssets {
 
     public static String category() { return HostAdapter.CAT_VIDEO; }
     public static String sortKey() { return "FQXS"; }
-    public static String desc() { return "底部四格"; }
+    public static String desc() { return "底部五格"; }
     public static String shortName() { return "FQ"; }
 
-    public static int tabs() { return 4; }
-    public static String[] tabLabels() { return new String[]{"书城", "书架", "短剧", "我的"}; }
+    public static int tabs() { return 5; }
+    /** 实际五格序（短剧下标 1、赚钱下标 2，与 FanqiePages 收起判据一致）。 */
+    public static String[] tabLabels() {
+        return new String[]{"书城", "短剧", "赚钱", "书架", "我的"};
+    }
 
     /** 结构固定：读出来的格子少了按这个数画（0 = 不强制）。 */
     public static int forcedTabs() { return 0; }
@@ -32,7 +35,7 @@ public final class FanqieAssets {
     public static int accent() { return -506308; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
-    public static boolean selfDrawn() { return false; }
+    public static boolean selfDrawn() { return true; }
     public static boolean nativeFirst() { return false; }
 
     /** 这家没有内建原生图标资源（走自绘 / 宿主取形）。 */
@@ -44,10 +47,16 @@ public final class FanqieAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        return new int[]{FQ_MALL, FQ_SHELF, FQ_DRAMA, FQ_MINE};
+        // Remix A 套：书城 book-open / 短剧 play-circle / 赚钱 money-cny-circle
+        // / 书架 book-2 / 我的 user-3。
+        if (count >= 5) return new int[]{FQ_MALL, FQ_DRAMA, FQ_MONEY, FQ_SHELF, FQ_MINE};
+        if (count == 4) return new int[]{FQ_MALL, FQ_DRAMA, FQ_SHELF, FQ_MINE};
+        return null;
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{FQ_MALL, FQ_SHELF, FQ_DRAMA, FQ_MINE}; }
+    public static int[] iconKindTable() {
+        return new int[]{FQ_MALL, FQ_DRAMA, FQ_MONEY, FQ_SHELF, FQ_MINE};
+    }
 
 }

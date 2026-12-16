@@ -26,8 +26,7 @@ public final class SettingsProvider extends ContentProvider {
 
     private static final String[] COLUMNS = {
             "verbose_log", "settings_rev", "enabled", "show_plus", "show_labels",
-            "height", "tab_width", "side_margin", "side_margin_5", "bottom_gap",
-            "entry_offset", "hide_desktop", "theme_mode", "glass_alpha",
+            "entry_offset", "theme_mode", "glass_alpha",
             "hide_bg", "bottom_transparent", "video_tint", "hosts"
     };
 
@@ -58,13 +57,7 @@ public final class SettingsProvider extends ContentProvider {
                     DockPrefs.enabled(ctx) ? 1 : 0,
                     DockPrefs.showPlusButton(ctx) ? 1 : 0,
                     DockPrefs.showLabels(ctx) ? 1 : 0,
-                    DockPrefs.heightDp(ctx),
-                    DockPrefs.tabWidthDp(ctx),
-                    DockPrefs.sideMarginDp(ctx),
-                    DockPrefs.sideMargin5Dp(ctx),
-                    DockPrefs.bottomGapDp(ctx),
                     DockPrefs.entryOffsetDp(ctx),
-                    DockPrefs.hideDesktopIcon(ctx) ? 1 : 0,
                     DockPrefs.themeMode(ctx),
                     DockPrefs.glassAlpha(ctx),
                     DockPrefs.hideGlassBackground(ctx) ? 1 : 0,

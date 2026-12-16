@@ -6,11 +6,18 @@ import android.graphics.Path;
 
 import com.aurora.dock.NativeGlyphs;
 
-/** 中国联通底栏字形（官方 main_tab_* 原图逐色层转换，选中态联通红）。 */
+/**
+ * 中国联通底栏字形（官方 main_tab_* 原图逐色层转换，选中态联通红）。
+ * 画布同为 24dp 统一，但官方原图墨迹约 18.9 网格且线条粗、形体满，
+ * 真机看着比别家大；五颗统一绕网格中心 (12,12) 缩小 0.92（墨迹约 17.4），
+ * 视觉大小与别家对齐（用户 2026-12-16 确认要调齐）。
+ */
 public final class UnicomGlyphs {
 
     // 「首页」官方 main_tab_home_1/select
     public static void ucHome(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.92f, 0.92f, 12.0f * k, 12.0f * k);
         if (filled) {
             {
                 Path q0 = new Path(); q0.setFillType(Path.FillType.EVEN_ODD);
@@ -586,10 +593,13 @@ public final class UnicomGlyphs {
                 c.drawPath(q0, NativeGlyphs.filler(p));
             }
         }
+        c.restore();
     }
 
     // 「服务」官方 main_tab_service_1/2（四瓣）
     public static void ucService(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.92f, 0.92f, 12.0f * k, 12.0f * k);
         if (filled) {
             {
                 Path q0 = new Path(); q0.setFillType(Path.FillType.EVEN_ODD);
@@ -2426,10 +2436,13 @@ public final class UnicomGlyphs {
                 c.drawPath(q0, NativeGlyphs.filler(p));
             }
         }
+        c.restore();
     }
 
     // 「权益」官方 main_tab_quanyi_1/2（13.3 包原图逐色层转换，菱形盾+笑弧）
     public static void ucDiscover(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.92f, 0.92f, 12.0f * k, 12.0f * k);
         if (filled) {
             {
                 Path q0 = new Path(); q0.setFillType(Path.FillType.EVEN_ODD);
@@ -3187,10 +3200,13 @@ public final class UnicomGlyphs {
                 c.drawPath(q0, NativeGlyphs.filler(p));
             }
         }
+        c.restore();
     }
 
     // 「商城」官方 main_tab_shop_1/2
     public static void ucShop(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.92f, 0.92f, 12.0f * k, 12.0f * k);
         if (filled) {
             {
                 Path q0 = new Path(); q0.setFillType(Path.FillType.EVEN_ODD);
@@ -4284,10 +4300,13 @@ public final class UnicomGlyphs {
                 c.drawPath(q0, NativeGlyphs.filler(p));
             }
         }
+        c.restore();
     }
 
     // 「我的」官方 main_tab_user_1/2
     public static void ucMine(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.92f, 0.92f, 12.0f * k, 12.0f * k);
         if (filled) {
             {
                 Path q0 = new Path(); q0.setFillType(Path.FillType.EVEN_ODD);
@@ -5296,6 +5315,7 @@ public final class UnicomGlyphs {
                 c.drawPath(q0, NativeGlyphs.filler(p));
             }
         }
+        c.restore();
     }
     private UnicomGlyphs() {
     }

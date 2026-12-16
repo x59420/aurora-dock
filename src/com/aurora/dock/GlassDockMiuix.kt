@@ -1,109 +1,133 @@
 package com.aurora.dock
 
 import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Article
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Label
+import androidx.compose.material.icons.rounded.Opacity
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.Label
-import androidx.compose.material.icons.rounded.Height
-import androidx.compose.material.icons.rounded.Straighten
-import androidx.compose.material.icons.rounded.SpaceBar
-import androidx.compose.material.icons.rounded.VerticalAlignBottom
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Article
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.DoneAll
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.ui.graphics.vector.ImageVector
-
-import androidx.compose.material3.Icon
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
-import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.window.Dialog
+import androidx.core.graphics.drawable.toBitmap
 import com.aurora.dock.iso.SettingsModel
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardColors
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import com.aurora.dock.liquid.LiquidBottomTab
+import com.aurora.dock.liquid.LiquidBottomTabs
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
-import com.aurora.dock.liquid.LiquidBottomTab
-import com.aurora.dock.liquid.LiquidBottomTabs
+import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
-/** GlassDock 设置：微信 / QQ / 通用，底部固定 Dock。 */
+/**
+ * Aurora Dock 设置（2026-12-16 iOS 规范重设计）：
+ * 底部液态 Dock 三格（应用 / 日志 / 其它），大标题用应用名称；
+ * Dock 实时预览在应用页顶部（固定五格，无格数切换、无尺寸滑杆）；
+ * 顶栏渐变模糊，卡片/按钮真玻璃（Kyant 参数：vibrancy + blur 8dp +
+ * lens 24/24 + 表面 #FAFAFA/#121212 α0.4，highlight/shadow 走库默认）。
+ */
+private val Accent = Color(0xFF3E87F8)
+private val EnabledDot = Color(0xFF34C759)
+
+private class Palette(val dark: Boolean) {
+    val fg = if (dark) Color(0xFFF2F2F7) else Color(0xFF16161A)
+    val sub = if (dark) Color(0xFF9A9AA8) else Color(0xFF6E6E7A)
+    /** Kyant 容器表面色（与 LiquidBottomTabs containerColor 一致）。 */
+    val surface = (if (dark) Color(0xFF121212) else Color(0xFFFAFAFA)).copy(alpha = 0.4f)
+    val cardBorder = if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f)
+    val track = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
+    val bg = if (dark) {
+        Brush.verticalGradient(listOf(Color(0xFF0B1026), Color(0xFF1D1142), Color(0xFF090910)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFFE3EDFF), Color(0xFFF3EAFF), Color(0xFFFFF1F4)))
+    }
+    val scaffold = if (dark) Color(0xFF090910) else Color(0xFFFFF1F4)
+}
+
 @Composable
 internal fun GlassDockMiuixSettings(
     state: SettingsModel,
@@ -124,6 +148,7 @@ internal fun GlassDockMiuixSettings(
         2 -> ColorSchemeMode.Dark
         else -> ColorSchemeMode.System
     }
+    val pal = remember(dark) { Palette(dark) }
     MiuixTheme(controller = remember(mode, dark) {
         ThemeController(
             colorSchemeMode = mode,
@@ -133,373 +158,670 @@ internal fun GlassDockMiuixSettings(
         )
     }) {
         Scaffold(
-            containerColor = if (dark) Color.Black else Color(0xFFF7F7F7),
-            bottomBar = {
-                SettingsDock(tab, backdrop, dark) { tab = it }
-            },
+            containerColor = pal.scaffold,
+            bottomBar = { SettingsDock(tab, backdrop, dark) { tab = it } },
         ) { padding ->
-            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
-            Box(Modifier.fillMaxSize().background(if (dark) Color.Black else Color(0xFFF7F7F7)))
-            LazyColumn(state = listState, contentPadding = PaddingValues(
-                start = 12.dp, end = 12.dp,
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp,
-                bottom = padding.calculateBottomPadding() + 12.dp,
-            )) {
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 4.dp)
-                            .padding(top = 8.dp, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Aurora Dock", color = MiuixTheme.colorScheme.onBackground,
-                            fontSize = 32.sp, fontWeight = FontWeight.Normal,
-                            modifier = Modifier.weight(1f))
+            Box(Modifier.fillMaxSize()) {
+                // 背景层单独采样：卡片/按钮/顶栏/Dock 的玻璃都模糊它，
+                // 内容不进采样层，避免玻璃采到自己。
+                Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(pal.bg))
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(
+                        start = 16.dp, end = 16.dp,
+                        // 大标题在顶栏渐变模糊带下方，滚动时从带下渐隐穿过。
+                        top = WindowInsets.statusBars.asPaddingValues()
+                            .calculateTopPadding() + 72.dp,
+                        bottom = padding.calculateBottomPadding() + 16.dp,
+                    ),
+                ) {
+                    item {
+                        val titles = listOf("Aurora Dock", "日志", "其它")
+                        val subs = listOf(
+                            "${Hosts.count()} 个应用 · 已启用 " +
+                                "${state.hostsEnabled.value.size} · 点图标开关",
+                            "运行记录与自动同步",
+                            "主题与版本",
+                        )
+                        Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
+                            Text(titles[tab], color = pal.fg, fontSize = 32.sp,
+                                fontWeight = FontWeight.SemiBold)
+                            Text(subs[tab], color = pal.sub, fontSize = 13.sp,
+                                modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                    item {
+                        when (tab) {
+                            0 -> HostsPage(state, pal, backdrop)
+                            1 -> LogPage(state, log, pal, backdrop)
+                            else -> GeneralPage(state, pal, backdrop)
+                        }
                     }
                 }
-                item {
-                    when (tab) {
-                        0 -> HostsCard(state, dark)
-                        1 -> LookCard(state, dark)
-                        else -> GeneralCard(state, log, dark)
-                    }
-                }
-            }
+                TopGradientBlur(pal, backdrop)
             }
         }
     }
 }
 
 /**
- * 宿主自己那个应用图标。拿不到（没装 / 包管理器不给）才退回通用图标，
- * 不再七个 App 全用同一颗。
+ * 顶栏渐变模糊（iOS scroll edge）：状态栏下渐变磨砂带，
+ * 内容滚到顶栏下渐隐。玻璃参数与 Kyant 容器一致。
  */
 @Composable
-private fun HostIcon(pkg: String) {
-    val ctx = LocalContext.current
-    val bmp = remember(pkg) {
-        runCatching {
-            ctx.packageManager.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap()
-        }.getOrNull()
-    }
-    if (bmp != null) {
-        Image(bitmap = bmp, contentDescription = null, modifier = Modifier.size(24.dp))
-    } else {
-        PrefIcon(Icons.Rounded.Apps)
+private fun TopGradientBlur(pal: Palette, backdrop: Backdrop) {
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(
+        Modifier.fillMaxWidth().height(top + 64.dp)
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { RectangleShape },
+                effects = {
+                    vibrancy()
+                    blur(8f.dp.toPx())
+                    lens(24f.dp.toPx(), 24f.dp.toPx())
+                },
+                onDrawSurface = {
+                    drawRect(
+                        Brush.verticalGradient(
+                            listOf(
+                                pal.scaffold.copy(alpha = 0.62f),
+                                pal.scaffold.copy(alpha = 0.28f),
+                                Color.Transparent,
+                            )
+                        )
+                    )
+                },
+            )
+    )
+}
+
+// ---------------------------------------------------------------- 通用件
+
+@Composable
+private fun GlassCard(
+    pal: Palette, backdrop: Backdrop,
+    content: @Composable Column.() -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(top = 12.dp)
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { RoundedCornerShape(24.dp) },
+                effects = {
+                    vibrancy()
+                    blur(8f.dp.toPx())
+                    lens(24f.dp.toPx(), 24f.dp.toPx())
+                },
+                onDrawSurface = { drawRect(pal.surface) },
+            )
+            .padding(vertical = 6.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun PrefIcon(icon: ImageVector, pal: Palette, tint: Color = pal.fg) {
+    Box(
+        Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
+            .background(Accent.copy(alpha = if (pal.dark) 0.22f else 0.14f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
     }
 }
 
 @Composable
-private fun HostsCard(state: SettingsModel, dark: Boolean) {
-    // 直接按 Hosts.all() 生成：以后加宿主只改 Hosts 一处，设置页不会再把新应用漏掉。
-    //
-    // 0.1.49：宿主按分类归组，每个分类上面一条小标题，点一下展开 / 收起。
-    // 默认全部展开（免得有人以为应用丢了）；收起状态只活在这一页里，不进设置存储。
+private fun SwitchRow(
+    icon: ImageVector, title: String, summary: String,
+    checked: Boolean, pal: Palette, onChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PrefIcon(icon, pal)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = pal.fg, fontSize = 16.sp)
+            if (summary.isNotEmpty()) {
+                Text(summary, color = pal.sub, fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        Switch(
+            checked = checked, onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = EnabledDot,
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = pal.track,
+                uncheckedBorderColor = Color.Transparent,
+                checkedBorderColor = Color.Transparent,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun ArrowRow(
+    icon: ImageVector, title: String, summary: String,
+    pal: Palette, titleColor: Color = pal.fg, onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PrefIcon(icon, pal, tint = titleColor)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = titleColor, fontSize = 16.sp)
+            if (summary.isNotEmpty()) {
+                Text(summary, color = pal.sub, fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null,
+            tint = pal.sub, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun Divider(pal: Palette) {
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            .height(1.dp).background(pal.cardBorder)
+    )
+}
+
+/** 分段选择（主题）：玻璃底，选中胶囊品牌蓝。 */
+@Composable
+private fun Segmented(
+    options: List<String>, selected: Int, pal: Palette, backdrop: Backdrop,
+    modifier: Modifier = Modifier, onSelect: (Int) -> Unit,
+) {
+    Row(
+        modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { RoundedCornerShape(14.dp) },
+            effects = {
+                vibrancy()
+                blur(8f.dp.toPx())
+                lens(24f.dp.toPx(), 24f.dp.toPx())
+            },
+            onDrawSurface = { drawRect(pal.surface) },
+        ).padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        options.forEachIndexed { index, label ->
+            val on = index == selected
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
+                    .background(if (on) Accent else Color.Transparent)
+                    .clickable { onSelect(index) }
+                    .padding(vertical = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, fontSize = 14.sp,
+                    color = if (on) Color.White else pal.sub,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- 应用页
+
+@Composable
+private fun HostsPage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
     val cats = remember { Hosts.categories().toList() }
     val collapsed = state.collapsedCats.value
-    val muted = if (dark) Color(0xFF9A9AA2) else Color(0xFF6E6E76)
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        colors = CardColors(
-            if (dark) Color(0xFF242424) else Color.White,
-            if (dark) Color.White else Color(0xFF1C1C1E),
-        ),
-    ) {
+    Column {
+        DockPreview(state, pal)
+        GlassCard(pal, backdrop) {
+            SwitchRow(
+                Icons.Rounded.Label, "显示文字标签", "关掉只留图标",
+                state.showLabels.value, pal, state::setShowLabels,
+            )
+            Divider(pal)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PrefIcon(Icons.Rounded.Opacity, pal)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Text("玻璃透明度", color = pal.fg, fontSize = 16.sp,
+                            modifier = Modifier.weight(1f))
+                        Text("${state.glassAlpha.value}%", color = pal.sub, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = state.glassAlpha.value.toFloat(),
+                        onValueChange = { state.setGlassAlpha(it.roundToInt().coerceIn(40, 100)) },
+                        valueRange = 40f..100f,
+                    )
+                }
+            }
+        }
+        GlassCard(pal, backdrop) {
+            SwitchRow(
+                Icons.Rounded.PowerSettingsNew, "Aurora Dock 总开关",
+                "关掉全部应用恢复原生底栏",
+                state.enabled.value, pal, state::setEnabled,
+            )
+            Divider(pal)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                PillButton(Icons.Rounded.DoneAll, "全部启用", pal, backdrop, Modifier.weight(1f)) {
+                    state.setAllHosts(true)
+                }
+                PillButton(Icons.Rounded.Block, "全部关闭", pal, backdrop, Modifier.weight(1f)) {
+                    state.setAllHosts(false)
+                }
+            }
+        }
         cats.forEach { cat ->
             val items = Hosts.hostsOf(cat)
-            if (items.isNotEmpty()) {
-                val open = !collapsed.contains(cat)
-                val on = items.count { state.hostsEnabled.value.contains(it) }
+            if (items.isEmpty()) return@forEach
+            val open = !collapsed.contains(cat)
+            val on = items.count { state.hostsEnabled.value.contains(it) }
+            GlassCard(pal, backdrop) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            state.setCatCollapsed(cat, open)
-                        }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth()
+                        .clickable { state.setCatCollapsed(cat, open) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        cat,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = muted,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text("$on/${items.size}", fontSize = 12.sp, color = muted)
+                    Text(cat, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        color = pal.fg, modifier = Modifier.weight(1f))
+                    Text("$on/${items.size}", fontSize = 13.sp, color = pal.sub)
                     Icon(
                         if (open) Icons.Rounded.KeyboardArrowDown
                         else Icons.Rounded.KeyboardArrowRight,
                         contentDescription = if (open) "收起" else "展开",
-                        tint = muted,
+                        tint = pal.sub,
                         modifier = Modifier.size(20.dp).padding(start = 4.dp),
                     )
                 }
                 if (open) {
-                    items.forEach { pkg ->
-                        SwitchPreference(
-                            startAction = { HostIcon(pkg) },
-                            title = Hosts.label(pkg),
-                            summary = Hosts.desc(pkg),
-                            checked = state.hostsEnabled.value.contains(pkg),
-                            onCheckedChange = { state.setHostEnabled(pkg, it) },
-                        )
+                    items.chunked(4).forEach { rowItems ->
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        ) {
+                            rowItems.forEach { pkg ->
+                                HostCell(
+                                    pkg = pkg,
+                                    enabled = state.hostsEnabled.value.contains(pkg),
+                                    pal = pal,
+                                    modifier = Modifier.weight(1f),
+                                ) { state.setHostEnabled(pkg, it) }
+                            }
+                            repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
+                    Spacer(Modifier.height(6.dp))
                 }
             }
         }
-        ArrowPreference(
-            title = "全部启用",
-            summary = "${Hosts.count()} 个宿主一起开",
-            startAction = { PrefIcon(Icons.Rounded.DoneAll) },
-            onClick = { state.setAllHosts(true) },
-        )
-        ArrowPreference(
-            title = "全部关闭",
-            summary = "只留原生底栏",
-            startAction = { PrefIcon(Icons.Rounded.Block) },
-            onClick = { state.setAllHosts(false) },
-        )
     }
 }
 
 @Composable
-private fun LookCard(state: SettingsModel, dark: Boolean) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        colors = CardColors(
-            if (dark) Color(0xFF242424) else Color.White,
-            if (dark) Color.White else Color(0xFF1C1C1E),
-        ),
+private fun PillButton(
+    icon: ImageVector, label: String, pal: Palette, backdrop: Backdrop,
+    modifier: Modifier = Modifier, onClick: () -> Unit,
+) {
+    Row(
+        modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { RoundedCornerShape(14.dp) },
+            effects = {
+                vibrancy()
+                blur(8f.dp.toPx())
+                lens(24f.dp.toPx(), 24f.dp.toPx())
+            },
+            onDrawSurface = { drawRect(pal.surface) },
+        ).clickable(onClick = onClick).padding(vertical = 11.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            "尺寸对 ${Hosts.count()} 个宿主同时生效，改完回到 App 一秒内到位。",
-            color = if (dark) Color(0xFF9A9AA2) else Color(0xFF6E6E76),
-            fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-        )
-        SwitchPreference(
-            startAction = { PrefIcon(Icons.Rounded.Label) },
-            title = "显示文字标签",
-            summary = "关掉只留图标",
-            checked = state.showLabels.value,
-            onCheckedChange = state::setShowLabels,
-        )
-        MiuixSlider("Dock 高度", state.height.value, 52, 88, state::setHeight, Icons.Rounded.Height)
-        MiuixSlider("图标宽度", state.tabWidth.value, 60, 100, state::setTabWidth, Icons.Rounded.Straighten)
-        MiuixSlider("左右留白（4 格）", state.sideMargin.value, 12, 40, state::setSideMargin, Icons.Rounded.SpaceBar)
-        MiuixSlider("左右留白（5 格）", state.sideMargin5.value, 12, 40, state::setSideMargin5, Icons.Rounded.SpaceBar)
-        MiuixSlider("离底部距离", state.bottomGap.value, 0, 28, state::setBottomGap, Icons.Rounded.VerticalAlignBottom)
-        MiuixSlider("玻璃透明度", state.glassAlpha.value, 40, 100, state::setGlassAlpha, Icons.Rounded.Opacity)
+        Icon(icon, contentDescription = null, tint = pal.fg, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = pal.fg, fontSize = 15.sp)
     }
 }
 
+/** 宿主图标格：真应用图标 + 绿点（已启用），点按开关；关着的压暗。 */
 @Composable
-private fun GeneralCard(state: SettingsModel, log: LogBridge?, dark: Boolean) {
+private fun HostCell(
+    pkg: String, enabled: Boolean, pal: Palette,
+    modifier: Modifier = Modifier, onChange: (Boolean) -> Unit,
+) {
     val ctx = LocalContext.current
-    val cs = MiuixTheme.colorScheme
-    val fg = cs.onBackground
-    val sub = cs.onBackgroundVariant
-    var confirmReset by remember { mutableStateOf(false) }
-    val modes = listOf("跟随系统", "浅色", "深色")
-    var themeOpen by remember { mutableStateOf(false) }
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        colors = CardColors(
-            if (dark) Color(0xFF242424) else Color.White,
-            if (dark) Color.White else Color(0xFF1C1C1E),
-        ),
-    ) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val menuWidth = 180.dp
-            val rightOffset = (maxWidth - menuWidth).coerceAtLeast(0.dp)
-            Row(
-                Modifier.fillMaxWidth().clickable { themeOpen = true }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PrefIcon(Icons.Rounded.Palette)
-                Spacer(Modifier.width(10.dp))
-                Text("主题", color = fg, fontSize = 16.sp,
-                    modifier = Modifier.weight(1f))
-                Text(modes[state.themeMode.value.coerceIn(0, 2)],
-                    color = sub, fontSize = 14.sp,
-                    modifier = Modifier.padding(end = 6.dp))
-                Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null,
-                    tint = sub,
-                    modifier = Modifier.size(20.dp).rotate(if (themeOpen) 90f else 0f))
+    val bmp = remember(pkg) {
+        runCatching {
+            ctx.packageManager.getApplicationIcon(pkg).toBitmap(144, 144).asImageBitmap()
+        }.getOrNull()
+    }
+    Column(
+        modifier
+            .semantics {
+                role = Role.Switch
+                selected = enabled
+                contentDescription = Hosts.label(pkg)
             }
-            DropdownMenu(
-                expanded = themeOpen,
-                onDismissRequest = { themeOpen = false },
-                offset = DpOffset(rightOffset, (-6).dp),
-                modifier = Modifier.width(menuWidth),
-                containerColor = cs.surfaceContainer,
-                shape = RoundedCornerShape(18.dp),
-                shadowElevation = 12.dp,
-            ) {
-                modes.forEachIndexed { index, label ->
-                    val selected = index == state.themeMode.value
+            .clickable { onChange(!enabled) }
+            .padding(vertical = 6.dp)
+            .alpha(if (enabled) 1f else 0.38f),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp, contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)),
+                )
+            } else {
+                val accent = Hosts.accent(pkg)
+                Box(
+                    Modifier.size(54.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (accent != 0) Color(accent) else Accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(Hosts.label(pkg).take(1), color = Color.White,
+                        fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            if (enabled) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(13.dp)
+                        .clip(CircleShape).background(EnabledDot)
+                        .border(2.dp, if (pal.dark) Color(0xFF1D1142) else Color.White,
+                            CircleShape)
+                )
+            }
+        }
+        Text(
+            Hosts.label(pkg), fontSize = 12.sp, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            color = if (enabled) pal.fg else pal.sub,
+            modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp),
+        )
+    }
+}
+
+// ---------------------------------------------------------------- Dock 预览
+
+/**
+ * 实时预览（应用页顶部）：渐变壁纸上摆一颗真 LiquidBottomTabs
+ * （同宿主玻璃参数，固定五格），标签开关 / 玻璃透明度即时可见，
+ * 预览 Dock 本身可点可拖。
+ */
+@Composable
+private fun DockPreview(state: SettingsModel, pal: Palette) {
+    var selected by remember { mutableIntStateOf(0) }
+    val previewBackdrop = rememberLayerBackdrop()
+    val tabs5 = listOf(
+        Icons.Rounded.Home to "首页",
+        Icons.Rounded.Group to "朋友",
+        Icons.Rounded.Add to "＋",
+        Icons.Rounded.ChatBubble to "消息",
+        Icons.Rounded.Person to "我",
+    )
+    val tabs = tabs5
+    val margin = DockPrefs.SIDE_MARGIN_5_DP
+    Column(
+        Modifier.fillMaxWidth().padding(top = 12.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .border(1.dp, pal.cardBorder, RoundedCornerShape(24.dp))
+    ) {
+        Box(Modifier.fillMaxWidth().height(216.dp)) {
+            // 壁纸层：预览 Dock 的 backdrop 采样源，模糊折射的就是它。
+            Box(Modifier.fillMaxSize().layerBackdrop(previewBackdrop)) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF4A7DFF), Color(0xFF8A5CFF), Color(0xFFFF6E9A))
+                        )
+                    )
+                )
+                Box(
+                    Modifier.offset(x = 28.dp, y = 30.dp).size(86.dp)
+                        .clip(CircleShape).background(Color.White.copy(alpha = 0.28f))
+                )
+                Box(
+                    Modifier.offset(x = 238.dp, y = 18.dp).size(58.dp)
+                        .clip(CircleShape).background(Color(0xFFFFD166).copy(alpha = 0.55f))
+                )
+                Box(
+                    Modifier.offset(x = 168.dp, y = 84.dp).size(44.dp)
+                        .clip(CircleShape).background(Color.White.copy(alpha = 0.20f))
+                )
+                Column(Modifier.offset(x = 22.dp, y = 96.dp)) {
                     Box(
-                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) (if (dark) Color(0xFF3A3A3A) else Color(0xFFE5E5EA)) else Color.Transparent)
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().clickable {
-                                state.setThemeMode(index)
-                                themeOpen = false
-                            }.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        Modifier.width(118.dp).height(10.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color.White.copy(alpha = 0.55f))
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        Modifier.width(76.dp).height(10.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color.White.copy(alpha = 0.38f))
+                    )
+                }
+            }
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .padding(horizontal = margin.dp)
+                    .padding(bottom = (DockPrefs.BOTTOM_GAP_DP + 6).dp)
+            ) {
+                LiquidBottomTabs(
+                    barWidth = null,
+                    selectedIndex = selected.coerceIn(0, tabs.lastIndex),
+                    onSelected = { selected = it },
+                    backdrop = previewBackdrop,
+                    tabsCount = tabs.size,
+                    isBlurEnabled = true,
+                    surfaceAlpha = state.glassAlpha.value / 100f,
+                    hideSurface = false,
+                    darkOverride = true,
+                    contentColor = Color.White,
+                    accentOverride = 0xFF3E87F8.toInt(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { activate, progressValue, _ ->
+                    tabs.forEachIndexed { index, (icon, label) ->
+                        LiquidBottomTab(
+                            selected = selected == index,
+                            onClick = { activate(index) },
                         ) {
-                            Text(label, color = fg, fontSize = 15.sp,
-                                modifier = Modifier.weight(1f))
-                            if (selected) {
-                                Icon(Icons.Rounded.Check, contentDescription = null,
-                                    tint = cs.primary, modifier = Modifier.size(20.dp))
+                            val nearest = progressValue.roundToInt()
+                                .coerceIn(0, tabs.lastIndex)
+                            val ink = if (index == nearest) Accent else Color.White
+                            Icon(icon, contentDescription = label, tint = ink,
+                                modifier = Modifier.size(24.dp))
+                            if (state.showLabels.value) {
+                                Text(label, color = ink, fontSize = 12.sp, maxLines = 1)
                             }
                         }
                     }
                 }
             }
         }
-        SwitchPreference(
-            startAction = { PrefIcon(Icons.Rounded.VisibilityOff) },
-            title = "隐藏桌面图标",
-            summary = "仍可从微信设置进入",
-            checked = state.hideDesktop.value,
-            onCheckedChange = state::setHideDesktop,
+    }
+}
+
+// ---------------------------------------------------------------- 日志页
+
+@Composable
+private fun LogPage(state: SettingsModel, log: LogBridge?, pal: Palette, backdrop: Backdrop) {
+    val text = log?.read().orEmpty()
+    var showLog by remember { mutableStateOf(false) }
+    var showUpload by remember { mutableStateOf(false) }
+    GlassCard(pal, backdrop) {
+        SwitchRow(
+            Icons.Rounded.Description, "运行日志", "记录打开、关闭和页面关键步骤",
+            state.logEnabled.value, pal, state::setLogEnabled,
         )
-        SwitchPreference(
-            startAction = { PrefIcon(Icons.Rounded.Description) },
-            title = "运行日志",
-            summary = "记录打开、关闭和页面关键步骤",
-            checked = state.logEnabled.value,
-            onCheckedChange = state::setLogEnabled,
-        )
-        val text = log?.read().orEmpty()
-        var showLog by remember { mutableStateOf(false) }
-        ArrowPreference(
-            startAction = { PrefIcon(Icons.Rounded.Article) },
-            title = "查看日志",
-            summary = if (text.isBlank()) "暂无日志" else "点击查看日志明细",
-            onClick = { showLog = true },
-        )
-        var showUpload by remember { mutableStateOf(false) }
-        ArrowPreference(
-            startAction = { PrefIcon(Icons.Rounded.Article) },
-            title = "日志自动上传",
-            summary = when {
+        Divider(pal)
+        ArrowRow(
+            Icons.Rounded.Article, "查看日志",
+            if (text.isBlank()) "暂无日志" else "点击查看日志明细", pal,
+        ) { showLog = true }
+        Divider(pal)
+        ArrowRow(
+            Icons.Rounded.Article, "日志自动上传",
+            when {
                 state.githubToken.value.isBlank() -> "填一次 GitHub 令牌，日志自动同步到仓库"
                 state.logUploadStatus.value.isBlank() -> "已开启，打开软件后自动上传"
                 else -> state.logUploadStatus.value
             },
-            onClick = { state.refreshLogUploadStatus(); showUpload = true },
+            pal,
+        ) { state.refreshLogUploadStatus(); showUpload = true }
+    }
+    if (showLog) {
+        LogDialog(
+            text = text,
+            onDismiss = { showLog = false },
+            onExport = { payload -> log?.export(payload) },
+            onClear = { log?.clear(); showLog = false },
         )
-        var showVersion by remember { mutableStateOf(false) }
-        ArrowPreference(
-            startAction = { PrefIcon(Icons.Rounded.Info) },
-            title = "版本信息",
-            summary = "Aurora Dock ${moduleVersionName(ctx)}",
-            onClick = { showVersion = true },
-        )
-
-        if (showLog) {
-            LogDialog(
-                text = text,
-                onDismiss = { showLog = false },
-                onExport = { payload -> log?.export(payload) },
-                onClear = { log?.clear(); showLog = false },
+    }
+    if (showUpload) {
+        var tokenDraft by remember { mutableStateOf(state.githubToken.value) }
+        SettingsDialog("日志自动上传", pal, onDismiss = { showUpload = false }) {
+            Text(
+                "打开软件后，运行日志会自动同步到 GitHub 仓库 " +
+                    "x59420/aurora-dock 的 logs/device-log.txt，不用再手动导出。" +
+                    "令牌只存在本机，不会进仓库。",
+                color = pal.sub, fontSize = 14.sp,
+                modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
+            OutlinedTextField(
+                value = tokenDraft,
+                onValueChange = { tokenDraft = it },
+                label = { Text("GitHub 令牌") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth(),
             )
-        }
-        if (showUpload) {
-            var tokenDraft by remember { mutableStateOf(state.githubToken.value) }
-            Dialog(onDismissRequest = { showUpload = false }) {
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                        .background(cs.surfaceContainer).padding(20.dp)
-                ) {
-                    Text("日志自动上传", color = fg, fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "打开软件后，运行日志会自动同步到 GitHub 仓库 " +
-                            "x59420/aurora-dock 的 logs/device-log.txt，不用再手动导出。" +
-                            "令牌只存在本机，不会进仓库。",
-                        color = sub, fontSize = 14.sp,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
-                    OutlinedTextField(
-                        value = tokenDraft,
-                        onValueChange = { tokenDraft = it },
-                        label = { Text("GitHub 令牌") },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        if (state.logUploadStatus.value.isBlank()) "尚未上传过"
-                        else "最近状态：${state.logUploadStatus.value}",
-                        color = sub, fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 10.dp))
-                    Spacer(Modifier.height(8.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        Text("取消", color = Color(0xFFA0A0A8), fontSize = 15.sp,
-                            modifier = Modifier.clickable { showUpload = false }.padding(10.dp))
-                        Text("立即上传", color = cs.primary, fontSize = 15.sp,
-                            modifier = Modifier.clickable {
-                                state.setGithubToken(tokenDraft.trim())
-                                state.uploadLogNow()
-                            }.padding(10.dp))
-                        Text("保存", color = cs.primary, fontSize = 15.sp,
-                            modifier = Modifier.clickable {
-                                state.setGithubToken(tokenDraft.trim())
-                                showUpload = false
-                            }.padding(10.dp))
-                    }
+            Text(
+                if (state.logUploadStatus.value.isBlank()) "尚未上传过"
+                else "最近状态：${state.logUploadStatus.value}",
+                color = pal.sub, fontSize = 13.sp,
+                modifier = Modifier.padding(top = 10.dp))
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                DialogButton("取消", pal.sub) { showUpload = false }
+                DialogButton("立即上传", Accent) {
+                    state.setGithubToken(tokenDraft.trim())
+                    state.uploadLogNow()
                 }
-            }
-        }
-        if (showVersion) {
-            Dialog(onDismissRequest = { showVersion = false }) {
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                        .background(cs.surfaceContainer).padding(20.dp)
-                ) {
-                    Text("版本信息", color = fg, fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(14.dp))
-                    VersionRow("版本", moduleVersionName(ctx), fg, sub)
-                    VersionRow("版本号", moduleVersionCode(ctx).toString(), fg, sub)
-                    VersionRow("支持应用", "${Hosts.count()} 个", fg, sub)
-                    Spacer(Modifier.height(6.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        Text("关闭", color = cs.primary, fontSize = 15.sp,
-                            modifier = Modifier.clickable { showVersion = false }.padding(10.dp))
-                    }
-                }
-            }
-        }
-        if (confirmReset) {
-            Dialog(onDismissRequest = { confirmReset = false }) {
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                        .background(cs.surfaceContainer).padding(20.dp)
-                ) {
-                    Text("恢复默认？", color = fg, fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold)
-                    Text("所有设置会恢复为默认值。", color = sub,
-                        fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp, bottom = 18.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        Text("取消", color = Color(0xFFA0A0A8), fontSize = 15.sp,
-                            modifier = Modifier.clickable { confirmReset = false }.padding(10.dp))
-                        Text("恢复", color = Color(0xFFFF6B6B), fontSize = 15.sp,
-                            modifier = Modifier.clickable {
-                                state.reset(); confirmReset = false
-                            }.padding(10.dp))
-                    }
+                DialogButton("保存", Accent) {
+                    state.setGithubToken(tokenDraft.trim())
+                    showUpload = false
                 }
             }
         }
     }
 }
+
+// ---------------------------------------------------------------- 其它页
+
+@Composable
+private fun GeneralPage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
+    val ctx = LocalContext.current
+    var showVersion by remember { mutableStateOf(false) }
+    Column {
+        GlassCard(pal, backdrop) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PrefIcon(Icons.Rounded.Palette, pal)
+                Spacer(Modifier.width(12.dp))
+                Text("主题", color = pal.fg, fontSize = 16.sp,
+                    modifier = Modifier.weight(1f))
+            }
+            Segmented(
+                options = listOf("跟随系统", "浅色", "深色"),
+                selected = state.themeMode.value.coerceIn(0, 2),
+                pal = pal, backdrop = backdrop,
+                modifier = Modifier.fillMaxWidth()
+                    .padding(horizontal = 16.dp).padding(bottom = 14.dp),
+            ) { state.setThemeMode(it) }
+        }
+        GlassCard(pal, backdrop) {
+            ArrowRow(
+                Icons.Rounded.Info, "版本信息",
+                "Aurora Dock ${moduleVersionName(ctx)}", pal,
+            ) { showVersion = true }
+        }
+    }
+    if (showVersion) {
+        SettingsDialog("版本信息", pal, onDismiss = { showVersion = false }) {
+            Spacer(Modifier.height(10.dp))
+            VersionRow("版本", moduleVersionName(ctx), pal)
+            VersionRow("版本号", moduleVersionCode(ctx).toString(), pal)
+            VersionRow("支持应用", "${Hosts.count()} 个", pal)
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                DialogButton("关闭", Accent) { showVersion = false }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsDialog(
+    title: String, pal: Palette, onDismiss: () -> Unit,
+    content: @Composable Column.() -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                .background(if (pal.dark) Color(0xFF1E1E2E) else Color.White)
+                .border(1.dp, pal.cardBorder, RoundedCornerShape(24.dp))
+                .padding(20.dp)
+        ) {
+            Text(title, color = pal.fg, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun DialogButton(label: String, color: Color, onClick: () -> Unit) {
+    Text(label, color = color, fontSize = 15.sp,
+        modifier = Modifier.clickable(onClick = onClick).padding(10.dp))
+}
+
+@Composable
+private fun VersionRow(label: String, value: String, pal: Palette) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = pal.sub, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(value, color = pal.fg, fontSize = 14.sp)
+    }
+}
+
+private fun moduleVersionName(ctx: Context): String =
+    runCatching { ctx.packageManager.getPackageInfo("com.aurora.dock", 0).versionName }
+        .getOrNull() ?: "未知"
+
+private fun moduleVersionCode(ctx: Context): Long =
+    runCatching { ctx.packageManager.getPackageInfo("com.aurora.dock", 0).longVersionCode }
+        .getOrDefault(0L)
+
+// ---------------------------------------------------------------- 日志弹窗
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -514,12 +836,11 @@ private fun LogDialog(
     var checked by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var selecting by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
-    val darkBg = Color(0xFF1C1C1E)
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier.fillMaxWidth().heightIn(max = 560.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(darkBg).padding(16.dp)
+                .background(Color(0xFF1C1C1E)).padding(16.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (selecting) "已选 ${checked.size} 项" else "运行日志",
@@ -539,13 +860,13 @@ private fun LogDialog(
                         val path = onExport(payload)
                         notice = if (path != null) "已导出：$path" else "导出失败"
                     }.padding(8.dp))
-                val clipboardCtx = androidx.compose.ui.platform.LocalContext.current
+                val clipboardCtx = LocalContext.current
                 Text("复制", color = Color(0xFF6CB4FF), fontSize = 14.sp,
                     modifier = Modifier.clickable {
                         val payload = if (checked.isEmpty()) lines.joinToString("\n")
                         else checked.sorted().joinToString("\n") { lines[it] }
                         val cm = clipboardCtx.getSystemService(
-                            android.content.Context.CLIPBOARD_SERVICE)
+                            Context.CLIPBOARD_SERVICE)
                             as? android.content.ClipboardManager
                         cm?.setPrimaryClip(
                             android.content.ClipData.newPlainText("aurora-log", payload))
@@ -605,29 +926,35 @@ private fun LogDialog(
     }
 }
 
+// ---------------------------------------------------------------- 底部 Dock
+
 @Composable
-private fun TabIcon(index: Int, ink: Color = Color.Unspecified) {
+private fun TabIcon(index: Int, ink: Color) {
     val res = when (index) {
         0 -> R.drawable.tab_apps
-        1 -> R.drawable.tab_look
+        1 -> R.drawable.tab_log
         else -> R.drawable.tab_gear
     }
     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         Icon(
             painter = painterResource(res),
             contentDescription = null,
-            tint = if (ink == Color.Unspecified) LocalContentColor.current else ink,
+            tint = ink,
             modifier = Modifier.size(24.dp),
         )
     }
 }
 
+/** 设置页自己的 Dock：三格（应用 / 日志 / 其它），左右留白 40dp 固定。 */
 @Composable
 private fun SettingsDock(selected: Int, backdrop: Backdrop, dark: Boolean, onSelect: (Int) -> Unit) {
-    val tabs = listOf("宿主", "外观", "其它")
+    val tabs = listOf("应用", "日志", "其它")
     val selectedState = remember { mutableIntStateOf(selected) }
     LaunchedEffect(selected) { selectedState.intValue = selected }
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 40.dp, vertical = 8.dp)) {
+    Box(
+        Modifier.fillMaxWidth().navigationBarsPadding()
+            .padding(horizontal = DockPrefs.SIDE_MARGIN_DP.dp, vertical = 8.dp)
+    ) {
         LiquidBottomTabs(
             barWidth = null,
             selectedIndex = selectedState.intValue,
@@ -638,13 +965,9 @@ private fun SettingsDock(selected: Int, backdrop: Backdrop, dark: Boolean, onSel
             backdrop = backdrop,
             tabsCount = tabs.size,
             isBlurEnabled = true,
-                        surfaceAlpha = 1f,
+            surfaceAlpha = 1f,
             hideSurface = false,
             darkOverride = dark,
-            // 和宿主 App 里的 Dock 用同一套着色规则：
-            //   · 拖动时被拎起来那一颗 = 高亮色（这里用设置页自己的蓝）；
-            //   · 其余跟随内容色（按深浅色给，不再交给主题的 onSurface）。
-            // 以前这里没传高亮色，拖动时取样层里只有正文色，看起来就是「拖起来没颜色」。
             contentColor = if (dark) Color(0xFFEDEDED) else Color(0xFF161616),
             accentOverride = 0xFF3E87F8.toInt(),
             modifier = Modifier.fillMaxWidth(),
@@ -658,57 +981,12 @@ private fun SettingsDock(selected: Int, backdrop: Backdrop, dark: Boolean, onSel
                     },
                 ) {
                     val nearest = progressValue.roundToInt().coerceIn(0, tabs.lastIndex)
-                    val accent = Color(0xFF3E87F8.toInt())
-                    val ink = if (index == nearest) accent
+                    val ink = if (index == nearest) Accent
                         else if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        TabIcon(index, ink)
-                        Text(label, color = ink, fontSize = 12.sp, maxLines = 1)
-                    }
+                    TabIcon(index, ink)
+                    Text(label, color = ink, fontSize = 12.sp, maxLines = 1)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MiuixSlider(label: String, value: Int, min: Int, max: Int, onChange: (Int) -> Unit, icon: ImageVector) {
-    Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        PrefIcon(icon)
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text("$label  ${value}dp", Modifier.padding(bottom = 6.dp),
-                color = MiuixTheme.colorScheme.onBackground)
-            Slider(
-                value = value.toFloat(),
-                onValueChange = { onChange(it.toInt().coerceIn(min, max)) },
-                valueRange = min.toFloat()..max.toFloat(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun PrefIcon(icon: ImageVector) {
-    Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp),
-        tint = MiuixTheme.colorScheme.onBackground)
-}
-
-private fun moduleVersionName(ctx: Context): String =
-    runCatching { ctx.packageManager.getPackageInfo("com.aurora.dock", 0).versionName }
-        .getOrNull() ?: "未知"
-
-private fun moduleVersionCode(ctx: Context): Long =
-    runCatching { ctx.packageManager.getPackageInfo("com.aurora.dock", 0).longVersionCode }
-        .getOrDefault(0L)
-
-@Composable
-private fun VersionRow(label: String, value: String, fg: Color, sub: Color) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = sub, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Text(value, color = fg, fontSize = 14.sp)
     }
 }

@@ -40,6 +40,10 @@ public final class TxfAdapter extends HostAdapter {
     @Override public boolean inlinePlus() { return TxfPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return TxfPages.noCenterPlusSlot(); }
     @Override public boolean centerPlusAlways() { return TxfPages.centerPlusAlways(); }
+    /** 中间黑圆绿＋无文字（原生发布键造型）。 */
+    @Override public boolean plusNoLabel() { return true; }
+    /** 中间＋放大（用户 22:52：太小了）；黑圆直径约 34dp，区别于普通格恒 24dp。 */
+    @Override public float plusIconSizeDp() { return 34f; }
     @Override public boolean clickFirst() { return TxfPages.clickFirst(); }
 
     /** 0.2.3：这一家的底栏带走它自己那条流程（TxfDock.onTick），平台层不再点名。 */

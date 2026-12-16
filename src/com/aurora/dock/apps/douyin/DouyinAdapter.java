@@ -11,7 +11,6 @@ import com.aurora.dock.apps.HostAdapter;
 public final class DouyinAdapter extends HostAdapter {
 
     @Override public String pkg() { return DouyinAssets.PKG; }
-    /** 图标尺寸兜底规格（纯文字宿主，兜底 24dp）；运行时探测原生图标 View 优先。 */
     @Override public String label() { return DouyinAssets.LABEL; }
     @Override public String category() { return DouyinAssets.category(); }
     @Override public String sortKey() { return DouyinAssets.sortKey(); }
@@ -123,22 +122,20 @@ public final class DouyinAdapter extends HostAdapter {
     public boolean videoSamplingBlocked(android.app.Activity act) {
         return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.shopActive(act);
     }
+    /** 视频输出切原生 TextureView（不写死混淆名，认不到回落帧捕获）。 */
+    @Override
+    public void installOwnHooks(ClassLoader cl) { DouyinTexture.install(cl); }
+
     /** 右侧点赞/评论/收藏/分享竖玻璃条（iPhone Duo 式，用户决定）。 */
     @Override
     public com.aurora.dock.SideRail sideRail(android.app.Activity act,
                                               android.view.ViewGroup bar) {
         return DouyinSideRail.scan(act);
     }
-    @Override public boolean textOnly() { return true; }
-    /** 纯文字例外：中间「＋」画官方双色图标，其余四格纯文字。 */
-    @Override public boolean textOnlyPlusIcon() { return true; }
     @Override public boolean plusWideGlyph() { return true; }
     @Override public boolean plusNoLabel() { return true; }
     /** 官方＋宽形：40dp 方位图里整形约 35×25dp，与原生比例一致。 */
     @Override public float plusIconSizeDp() { return 40f; }
-    /** 双色原色两态都保留，不许渲染层着色成单色剪影。 */
-    @Override public boolean keepsIconLine() { return true; }
-    @Override public boolean keepsIconFill() { return true; }
-    /** 纯文字标签字号 16sp（原生底栏本身就是大字纯文字，无图标）。 */
-    @Override public float textOnlyLabelSizeSp() { return 16f; }
+    /** 中间双色＋原色两态保留，其余四格 Remix 图标照常着色。 */
+    @Override public boolean keepsCenterIcon() { return true; }
 }

@@ -32,7 +32,10 @@ public final class TiebaChrome {
     private static final class State {
         /** 已上抬的按钮 → 上抬量 px（还原时核对宿主没改过 translationY）。 */
         final WeakHashMap<View, Float> lifted = new WeakHashMap<View, Float>();
+        /** 已抬按钮 → 抬升时的 dockTop（锁存判据：上沿没动不重算量）。 */
+        final WeakHashMap<View, Integer> liftedDockTop = new WeakHashMap<View, Integer>();
         boolean layoutHooked;
+        boolean preDrawHooked;
         long diagSig = Long.MIN_VALUE;
     }
 
@@ -57,6 +60,31 @@ public final class TiebaChrome {
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (decor == null) return;
         st.layoutHooked = true;
+        if (!st.preDrawHooked) {
+            st.preDrawHooked = true;
+            try {
+                decor.getViewTreeObserver().addOnPreDrawListener(
+                        new android.view.ViewTreeObserver.OnPreDrawListener() {
+                            @Override public boolean onPreDraw() {
+                                // 绘制前恒钉 -lift：点击动画逐帧改 ty 时
+                                // 位置纹丝不动（旧法只防上跑超过 2px，
+                                // 下沉/回弹帧照样跳）。宿主真要藏按钮
+                                // 走 GONE/alpha，不靠 ty 下沉，不打架。
+                                for (java.util.Map.Entry<View, Float> e
+                                        : new ArrayList<java.util.Map.Entry<View, Float>>(
+                                                st.lifted.entrySet())) {
+                                    View v = e.getKey();
+                                    if (v != null && e.getValue() != null && v.isShown()
+                                            && v.getTranslationY() != -e.getValue()) {
+                                        v.setTranslationY(-e.getValue());
+                                    }
+                                }
+                                return true;
+                            }
+                        });
+            } catch (Throwable ignored) {
+            }
+        }
         try {
             decor.getViewTreeObserver().addOnGlobalLayoutListener(
                     new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
@@ -95,7 +123,8 @@ public final class TiebaChrome {
             // 设置的高度/底边距；量不到可见区时退回同中心公式。
             int dockTop = Glass.dockTop(act, decor, rootH, d,
                     barTop + (barH - (int) (64f * d)) / 2);
-            int targetBottom = dockTop - (int) (4f * d);
+            // 用户 2026-12-16 22:29：管理钮再抬高一点点（间隙 4dp→10dp）。
+            int targetBottom = dockTop - (int) (10f * d);
             int maxLift = (int) (120f * d);
 
             java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
@@ -116,22 +145,38 @@ public final class TiebaChrome {
                     // 还会判不命中、把记账还原掉，之后再也补不回来（不够高）。
                     float ty = v.getTranslationY();
                     Float prev = st.lifted.get(v);
-                    // 宿主在我们抬升之上的偏移（按压动画等）保留不打架：
-                    // delta 随动画走，最终底边 = 目标 + delta，动画结束
-                    // delta 归零即精确停在 Dock 上方 4dp。ty 被清零是
-                    // 重绑重置，delta 按 0 算，不把 prev 当宿主偏移保留。
-                    float delta = prev == null ? ty
-                            : (ty == 0f ? 0f : ty + prev.floatValue());
+                    // 已抬过子级时外层容器不再抢抬（父子交替命中
+                    // 会让整块位置跳一截）；子级失效后外层下轮接手。
+                    if (prev == null && hasLiftedDescendant(v, st)) {
+                        // 不入栈子树，子级照常由记账/preDraw 钉住，
+                        // 本轮把它记为仍命中防误还原。
+                        for (View lv : st.lifted.keySet()) {
+                            if (lv != null && isDescendantOf(lv, v)) matched.add(lv);
+                        }
+                        continue;
+                    }
                     int layoutBottom = loc[1] + v.getHeight() - Math.round(ty);
                     int lift = layoutBottom - targetBottom;
+                    // 锁存：已抬且 Dock 上沿没动（±2px）就恒用旧量，
+                    // 点击改布局/动画帧不重算，位置不跳；Dock 位置
+                    // 真变（旋转/改设置）才按新目标重算。
+                    Integer prevDockTop = st.liftedDockTop.get(v);
+                    if (prev != null && prevDockTop != null
+                            && Math.abs(prevDockTop.intValue() - dockTop) <= 2
+                            && Math.abs(lift - prev.floatValue()) <= 24f * d) {
+                        lift = Math.round(prev.floatValue());
+                    }
                     if (lift > maxLift) lift = maxLift;
                     if (lift >= (int) (4f * d)) {
                         // 之前抬过子级（外层容器这轮才认到）先摘掉子级
                         // 抬升，防父子双抬叠加。
                         unliftDescendants(v, st);
-                        float want = -lift + delta;
+                        // 固定高度：最终底边恒钉目标线，不保留宿主点击
+                        // 动画偏移（旧法 delta 跟随，点击时按钮往上跑）。
+                        float want = -lift;
                         if (ty != want) v.setTranslationY(want);
                         st.lifted.put(v, (float) lift);
+                        st.liftedDockTop.put(v, dockTop);
                         matched.add(v);
                         continue; // 最外层已抬，子树不再入栈防双重上抬
                     }
@@ -147,11 +192,17 @@ public final class TiebaChrome {
                 if (v == null || matched.contains(v)) continue;
                 unlift(v, st);
             }
-            long sig = matched.size() * 100000L + dockTop;
+            int liftSum = 0;
+            for (View mv : matched) {
+                Float lf = st.lifted.get(mv);
+                if (lf != null) liftSum += Math.round(lf.floatValue());
+            }
+            long sig = matched.size() * 100000L + dockTop + liftSum * 7L;
             if (sig != st.diagSig) {
                 st.diagSig = sig;
                 Glass.log("Dock:贴吧管理按钮上抬=" + matched.size()
-                        + " dockTop=" + dockTop + " target=" + targetBottom);
+                        + " dockTop=" + dockTop + " target=" + targetBottom
+                        + " lift=" + liftSum);
             }
         } catch (Throwable ignored) {
         }
@@ -167,12 +218,12 @@ public final class TiebaChrome {
         int[] loc = new int[2];
         v.getLocationInWindow(loc);
         Float prev = st.lifted.get(v);
-        // 原始（宿主意图）底边单次实测：布局底边 + 宿主偏移 delta，
-        // 与 scan 同公式；记账还原在宿主清零 ty 后会算高（见 scan）。
+        // 未抬底边单次实测 = 当前底边 − ty，与宿主点击动画偏移无关、
+        // 恒定不变。旧法再加 delta（宿主偏移）：点击动画把 ty 带偏时
+        // rawBottom 跟着偏、可能跌出 Dock 带判不命中→记账被还原→
+        // 下一轮再抬回来，这就是「点击还是会跳」。
         float ty0 = v.getTranslationY();
-        float delta = prev == null ? ty0
-                : (ty0 == 0f ? 0f : ty0 + prev.floatValue());
-        int rawBottom = loc[1] + h - Math.round(ty0) + Math.round(delta);
+        int rawBottom = loc[1] + h - Math.round(ty0);
         int rawTop = rawBottom - h;
         // 贴左缘（侧栏按钮），右界在左四分之一。
         if (loc[0] > 20f * d) return false;
@@ -220,6 +271,7 @@ public final class TiebaChrome {
     /** 摘掉我们加的抬升基准，保留宿主自己的 translationY 偏移。 */
     private static void unlift(View v, State st) {
         Float lift = st.lifted.remove(v);
+        st.liftedDockTop.remove(v);
         if (lift == null) return;
         float ty = v.getTranslationY();
         if (ty != 0f) v.setTranslationY(ty + lift.floatValue());
@@ -234,6 +286,23 @@ public final class TiebaChrome {
             if (st.lifted.containsKey(c)) unlift(c, st);
             unliftDescendants(c, st);
         }
+    }
+
+    private static boolean isDescendantOf(View v, View anc) {
+        ViewParent p = v.getParent();
+        int hops = 0;
+        while (p instanceof View && hops++ < 32) {
+            if (p == anc) return true;
+            p = ((View) p).getParent();
+        }
+        return false;
+    }
+
+    private static boolean hasLiftedDescendant(View v, State st) {
+        for (View lv : st.lifted.keySet()) {
+            if (lv != null && lv != v && isDescendantOf(lv, v)) return true;
+        }
+        return false;
     }
 
     /** 子树里有没有「管理」文字或语义（＋图标与标签同容器时整块一起抬）。 */

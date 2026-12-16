@@ -48,6 +48,12 @@ public final class TaobaoChrome {
     /** 领券横条期望 translationY / 原始底边：宿主入场动画或重排刷掉位移时同帧写回。 */
     private static final WeakHashMap<View, Float> TB_COUPON_WANTED = new WeakHashMap<View, Float>();
     private static final WeakHashMap<View, Integer> TB_COUPON_ORIG = new WeakHashMap<View, Integer>();
+    /** 领券横条目标底边：守卫按当前布局底边动态算位移钉底边，不钉死位移。
+     * 日志实证布局底边在 2616/2798 间跳（差一个栏高），钉死位移时底边跟着跳。 */
+    private static final WeakHashMap<View, Integer> TB_COUPON_DESIRED_BOTTOM =
+            new WeakHashMap<View, Integer>();
+    /** 购物车 feed 延伸高度锁存：只增不减，防与 Weex 重排来回改高跳动。 */
+    private static final WeakHashMap<View, Integer> TB_FEED_H = new WeakHashMap<View, Integer>();
     private static final WeakHashMap<View, Boolean> TB_COUPON_GUARDED = new WeakHashMap<View, Boolean>();
     private static long TB_DIAG_LAST = 0L;
     /** decor 布局监听已挂（同帧守卫：新出现的横条/购物车根在这一帧绘制前就抬好）。 */
@@ -232,10 +238,16 @@ public final class TaobaoChrome {
         cart.getLocationInWindow(cartLoc);
         feed.getLocationInWindow(feedLoc);
         int desired = (cartLoc[1] + cartH) - feedLoc[1];
+        Integer latchedH = TB_FEED_H.get(feed);
+        if (latchedH != null && latchedH > desired) desired = latchedH;
+        TB_DIAG_CART += " feed高=" + feed.getHeight() + "→" + desired;
         if (desired <= feed.getHeight()) return;
+        // 锁存+迟滞：Weex 重排把高度刷回、我们再改高，逐趟打架=结算区跳动。
+        // 同一 feed 只增不减，差 <8px 不写。
+        TB_FEED_H.put(feed, desired);
         try {
             ViewGroup.LayoutParams lp = feed.getLayoutParams();
-            if (lp != null && Math.abs(lp.height - desired) >= 4) {
+            if (lp != null && Math.abs(lp.height - desired) >= 8) {
                 lp.height = desired;
                 feed.setLayoutParams(lp);
             }
@@ -273,6 +285,21 @@ public final class TaobaoChrome {
     private static void guardCart(final View cart) {
         if (TB_CART_GUARDED.containsKey(cart)) return;
         TB_CART_GUARDED.put(cart, Boolean.TRUE);
+        try {
+            cart.getViewTreeObserver().addOnPreDrawListener(
+                    new android.view.ViewTreeObserver.OnPreDrawListener() {
+                        @Override public boolean onPreDraw() {
+                            Integer want = TB_CART_DESIRED.get(cart);
+                            int[] base = TB_CART_PAD.get(cart);
+                            if (want != null && base != null && cart.isAttachedToWindow()
+                                    && Math.abs(cart.getPaddingBottom() - want.intValue()) >= 2) {
+                                cart.setPadding(base[0], base[1], base[2], want.intValue());
+                            }
+                            return true;
+                        }
+                    });
+        } catch (Throwable ignored) {
+        }
         cart.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b,
@@ -299,25 +326,35 @@ public final class TaobaoChrome {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b,
                                        int ol, int ot, int orr, int ob) {
-                Float want = TB_COUPON_WANTED.get(v);
-                if (want != null && Math.abs(v.getTranslationY() - want.floatValue()) > 2f) {
-                    v.setTranslationY(want.floatValue());
-                }
+                pinCouponBottom(v);
             }
         });
         try {
             strip.getViewTreeObserver().addOnPreDrawListener(
                     new android.view.ViewTreeObserver.OnPreDrawListener() {
                         @Override public boolean onPreDraw() {
-                            Float want = TB_COUPON_WANTED.get(strip);
-                            if (want != null && strip.isAttachedToWindow()
-                                    && Math.abs(strip.getTranslationY() - want.floatValue()) > 2f) {
-                                strip.setTranslationY(want.floatValue());
-                            }
+                            if (strip.isAttachedToWindow()) pinCouponBottom(strip);
                             return true;
                         }
                     });
         } catch (Throwable ignored) {
+        }
+    }
+
+    /** 按当前布局底边钉横条底边到目标线：布局底边跳多少，位移同帧反向补多少，底边恒定。 */
+    private static void pinCouponBottom(View strip) {
+        Integer desired = TB_COUPON_DESIRED_BOTTOM.get(strip);
+        Float base = TB_COUPON_BASE.get(strip);
+        if (desired == null || base == null || strip.getHeight() <= 0) return;
+        int[] loc = new int[2];
+        strip.getLocationInWindow(loc);
+        int layoutBottom = loc[1] + strip.getHeight() - Math.round(strip.getTranslationY());
+        float want = desired - layoutBottom;
+        if (want > base) want = base;
+        TB_COUPON_WANTED.put(strip, want);
+        if (Math.abs(strip.getTranslationY() - want) > 1f) {
+            try { strip.animate().cancel(); } catch (Throwable ignored) {}
+            strip.setTranslationY(want);
         }
     }
 
@@ -382,16 +419,19 @@ public final class TaobaoChrome {
             if (!v.isShown() || v.getBackground() == null && v.getForeground() == null) continue;
             if (v.getWidth() < decorW * 0.85f) continue;
             int h = v.getHeight();
-            if (h < 12f * d || h > 180f * d) continue;
+            if (h < 12f * d) continue;
             int[] loc = new int[2];
             v.getLocationInWindow(loc);
             int bottom = loc[1] + h;
-            // 只认落在 Dock 带里的层：顶边不高于 Dock 上沿太多、底边沉到 Dock 上沿之下。
+            // 只认压到 Dock 带的层。旧判据限高 180dp/顶边不高于 dockTop-180dp，
+            // 日志清底带恒零命中：那条带是整高 Weex 场景容器画的，顶边在屏顶。
+            // 整宽纯色背景层只摘背景、子内容照常画，带文字也不误伤结算栏本体
+            // （结算栏白底在 Weex 内部绘制，不在 Android View 背景上）。
             if (bottom < dockTop || loc[1] > dockTop + 24f * d) continue;
-            if (loc[1] < dockTop - 180f * d) continue;
-            // 顶边已在 Dock 上沿之下（结算栏抬走后露出的整宽带）：带文字/可点
-            // 也不放过——真结算栏底边停在 dockTop-4dp，顶边在它上方，不会误摘。
-            if (loc[1] < dockTop - 4f * d && hasTextOrClickable(v, 0)) continue;
+            boolean pureColor = v.getBackground() instanceof android.graphics.drawable.ColorDrawable
+                    || v.getForeground() instanceof android.graphics.drawable.ColorDrawable;
+            if (!pureColor && h > 180f * d) continue;
+            if (!pureColor && loc[1] < dockTop - 4f * d && hasTextOrClickable(v, 0)) continue;
             if (!cleared.contains(v)) cleared.add(v);
             SelfMask.clearBackground(v);
             clearedNow++;
@@ -612,6 +652,7 @@ public final class TaobaoChrome {
             orig = bottomNow - Math.round(strip.getTranslationY() - base);
             TB_COUPON_ORIG.put(strip, orig);
         }
+        TB_COUPON_DESIRED_BOTTOM.put(strip, desiredBottom);
         float wanted = base + (desiredBottom - orig);
         // 只往上抬：横条本来就在 Dock 上方时不往下拽。
         if (wanted > base) wanted = base;

@@ -103,4 +103,8 @@ public final class YoutubeAdapter extends HostAdapter {
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    /** Shorts 视频面自建换 TextureView（无原生分支，失败装回回落捕获）。 */
+    @Override
+    public void installOwnHooks(ClassLoader cl) { YoutubeTexture.install(cl); }
 }

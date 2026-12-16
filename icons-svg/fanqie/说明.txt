@@ -1,2 +1,2 @@
-番茄小说：纯文字 Dock，无图标。
-底栏格子：书城 / 书架 / 短剧 / 我的
+番茄小说：Remix Icon A 套（用户选定 2026-12-16），图标+文字 24dp/12sp。
+底栏格子：书城 book-open / 短剧 play-circle / 赚钱 money-cny-circle / 书架 book-2 / 我的 user-3

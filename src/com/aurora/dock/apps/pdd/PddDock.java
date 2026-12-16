@@ -22,6 +22,47 @@ public final class PddDock {
 
     private PddDock() {}
 
+    /**
+     * 当前是不是要采样的两页（多多视频 / 点我领券）。
+     *
+     * 采样器（SurfaceVideoSampler）早就挂在 Adapter 上，但 PddPolicy
+     * needsBackdropPump 恒 false，平台 tick 从不 pump，采样器一帧都没抓过；
+     * 领券页 painter 又被 skipPainterOnPromo 跳过、位图兜底也没人泵，
+     * 两页玻璃都没有采样模糊（用户 2026-12-16 点名补同款采样）。
+     * 泵只在这两页开：其它页 painter 照旧，不把 RN 画树闪的问题带回来。
+     * 判据与 isPromoPage / videoTab 同源（文字优先，读不到退下标），
+     * 由 takeOverBand / isPromoPage / onCouponPage 每拍刷新，policy 读它。
+     */
+    private static volatile boolean samplingPage;
+    private static volatile boolean videoPage;
+    private static volatile String samplingWhy = "";
+
+    public static boolean samplingPage() { return samplingPage; }
+
+    /** 当前是不是多多视频页（视频控件整组抬高只在这页跑，判据同采样）。 */
+    public static boolean videoPage() { return videoPage; }
+
+    static void noteSamplingPage(com.aurora.dock.GlassDockController.Holder h) {
+        if (h == null) return;
+        String nm = h.shownName == null ? "" : h.shownName.trim();
+        boolean video = nm.length() > 0
+                ? (nm.contains("多多视频") || nm.equals("视频"))
+                : h.shownSelected == 1;
+        boolean coupon = nm.length() > 0
+                ? (nm.contains("错过") || nm.contains("领券") || nm.contains("大促"))
+                : h.shownSelected == 2;
+        boolean on = video || coupon;
+        videoPage = video;
+        if (on != samplingPage) {
+            samplingPage = on;
+            samplingWhy = video ? "多多视频" : coupon ? "点我领券" : "";
+            if (on) {
+                com.aurora.dock.Glass.log("Dock:拼多多采样开（" + samplingWhy
+                        + "，视频帧/位图进 backdrop 模糊）");
+            }
+        }
+    }
+
     /** 已经让位过的内容容器（WeakHashMap，避免持有泄漏）。 */
     private static final java.util.WeakHashMap<View, Boolean> INSET_DONE =
             new java.util.WeakHashMap<View, Boolean>();
@@ -39,6 +80,7 @@ public final class PddDock {
     /** 0.1.135：「错过等一年」那一页（文字优先，读不到退下标 2）。 */
     public static boolean isPromoPage(com.aurora.dock.GlassDockController.Holder h) {
         if (h == null) return false;
+        noteSamplingPage(h);
         String nm = h.shownName == null ? "" : h.shownName.trim();
         if (nm.length() > 0) {
             return nm.contains("错过") || nm.contains("领券") || nm.contains("大促");
@@ -48,6 +90,7 @@ public final class PddDock {
 
     public static boolean onCouponPage(com.aurora.dock.GlassDockController.Holder h) {
         if (h == null) return false;
+        noteSamplingPage(h);
         // ① 选中格文字（「点我领券」）—— 最可靠的一条，拼多多读得到文字时就用它。
         String nm = h.shownName == null ? "" : h.shownName.trim();
         if (nm.length() > 0 && (nm.contains("领券") || nm.contains("券"))) {
@@ -110,6 +153,7 @@ public final class PddDock {
 
     public static void takeOverBand(Activity act, com.aurora.dock.GlassDockController.Holder h) {
         if (h == null || h.bar == null) return;
+        noteSamplingPage(h);
         // 0.1.86：整条改成照 LiquidTab 的 PddNavigationState 做。
         //
         // 参照实现里拼多多**没有任何清扫**：不摘页面背景、不摘外壳背景、不逐帧动像素。

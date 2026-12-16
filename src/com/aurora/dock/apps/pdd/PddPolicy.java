@@ -37,7 +37,10 @@ public final class PddPolicy extends com.aurora.dock.apps.HostPolicy {
 
     @Override
     public boolean needsBackdropPump() {
-        return false;
+        // 只在多多视频 / 点我领券两页泵采样（同款采样模糊，用户点名）：
+        // 视频页采样器抓真视频帧、领券页位图兜底（painter 在那页跳过）。
+        // 其它页仍不泵，RN 画树闪的问题不带回来。判据在 PddDock 每拍刷新。
+        return PddDock.samplingPage();
     }
 
     @Override

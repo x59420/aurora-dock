@@ -88,17 +88,6 @@ public final class IconPick {
     public static void put(String pkg, String label, int index, int count, float density,
                     View cell, boolean selected, NativeIcons.Shot shot,
                     Bitmap[] lines, Bitmap[] fills, boolean[] keeps, boolean[] avatars) {
-        // 纯文字宿主（番茄/抖音/快手，用户定）：一格图标都不许有。
-        // 以前只靠 HostIcons.kindOf 返回 -1 挡自绘，结果流程顺着往下
-        // 走到第 ③ 步「从宿主底栏取形」，把原生图标抓回来画上了 ——
-        // 番茄冒图标就是这么来的。入口直接截断，三条路全关。
-        if (Hosts.textOnly(pkg) && !HostIcons.textOnlyPlusCell(pkg, index, count)) {
-            if (lines != null && index < lines.length) lines[index] = null;
-            if (fills != null && index < fills.length) fills[index] = null;
-            if (keeps != null && index < keeps.length) keeps[index] = false;
-            if (avatars != null && index < avatars.length) avatars[index] = false;
-            return;
-        }
         Bitmap line = null;
         Bitmap fill = null;
         boolean keep = false;
@@ -183,7 +172,7 @@ public final class IconPick {
         // 实在推不出来（图太小 / 全空）才共用同一张 —— 绝不能让线性版和实心版是两个图形。
         if (line == null) line = fill;
         if (fill == null) fill = line;
-        // 自绘字形里也有官方多色套装（淘宝橙 / 拼多多红 / 贴吧紫 / QQ 蓝底）：
+        // 自绘字形里也有官方多色套装（淘宝橙 / 拼多多红 / QQ 蓝底）：
         // 选中态本身是彩色的就保留原色，和内建矢量那条路同一判据。
         if (!keep && fill != null) keep = NativeAssets.brandColored(fill);
         if (lines != null && index < lines.length) lines[index] = line;

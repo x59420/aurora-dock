@@ -5,6 +5,7 @@ import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 
 
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.WeakHashMap;
 
 import static com.aurora.dock.apps.ChromeKit.*;
+import com.aurora.dock.Glass;
 
 /**
  * YouTube 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。
@@ -136,7 +138,9 @@ public final class YoutubeChrome {
             }
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(decor);
-            int budget = 900;
+            int budget = 6000;
+            boolean backTopLeft = false;
+            boolean subscribe = false;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null || v.getVisibility() != View.VISIBLE) continue;
@@ -146,6 +150,27 @@ public final class YoutubeChrome {
                 try {
                     if (v.getId() != View.NO_ID) {
                         idName = v.getResources().getResourceEntryName(v.getId());
+                    }
+                } catch (Throwable ignored) {
+                }
+                // 他人主页：左上返回 + 上半屏「订阅」按钮。contentPageSwapped
+                // 几何指纹认不到时（页高不足 86%/基线含同类层）靠这条收 Dock；
+                // Shorts 只有订阅 pill 没有左上返回，不误收。
+                try {
+                    CharSequence cd = v.getContentDescription();
+                    Rect vr = (cd != null || v instanceof TextView) ? rectIn(v, decor) : null;
+                    if (cd != null && vr.left < sw * 0.2f && vr.top < sh * 0.15f
+                            && (cd.toString().contains("返回") || cd.toString().contains("Back")
+                            || cd.toString().contains("Navigate up"))) backTopLeft = true;
+                    if (v instanceof TextView && vr.top < sh * 0.5f) {
+                        CharSequence t = ((TextView) v).getText();
+                        if (t != null && ("订阅".equals(t.toString().trim())
+                                || "Subscribe".equals(t.toString().trim()))) subscribe = true;
+                    }
+                    if (backTopLeft && subscribe) {
+                        if (st != null) { st.held = true; st.holdUntil = now + 1500L; }
+                        Glass.log("Dock:YouTube 他人主页（返回+订阅），收 Dock");
+                        return true;
                     }
                 } catch (Throwable ignored) {
                 }

@@ -161,7 +161,7 @@ public final class GlassDockController {
         /** 每格图标尺寸 dp：恒 24（用户定统一大小），仅中间格例外
          *  （闲鱼 60 / 抖音宽形＋）写规格值，其余格 0 = 渲染层 24。 */
         public float[] iconSizes;
-        /** 纯文字 dock 标签字号 sp（番茄/抖音/快手大字号规格；其余宿主恒 12）。 */
+        /** 标签字号 sp（全宿主恒 12）。 */
         public float labelTextSizeSp = 12f;
         /** 头像下一次重试时刻：没抓到时短间隔重试（头像异步加载），抓到后 60 秒刷新一次。 */
         public long avatarRetryAt;
@@ -245,6 +245,8 @@ public final class GlassDockController {
         public int spotBig;
         /** 侧栏候选诊断是不是已经打过（限频，别刷屏）。 */
         public long drawerLoggedAt;
+        /** 绘制前抽屉复核的节流时间戳（leftSheetHides 宿主专用）。 */
+        public long lastSheetCheckAt;
         /** 「底栏位置被占住」连续成立的轮数。 */
         public int spotStreak;
         /** 占住底栏的是谁（进日志用）。 */
@@ -570,6 +572,8 @@ public final class GlassDockController {
         public boolean fanOpen;
         /** 视频流收起态：整条收成左下角一颗圆按钮（六家直接全屏视频界面）。 */
         public boolean feedCollapsed;
+        /** 收起/展开后的几何重算已排队到下一帧（合并多次切换）。 */
+        public boolean geometryPostPending;
         /** 触摸旁观记账：按下点、是否已确认在刷视频流、是否已判定方向。 */
         public float feedDownX;
         public float feedDownY;
@@ -710,6 +714,19 @@ public final class GlassDockController {
     private static boolean hostDark(Activity act, Holder h) {
         long now = SystemClock.uptimeMillis();
         if (h.darkAt != 0L && now - h.darkAt < 700L) return h.dark;
+        // 整家恒深色的宿主（丝目）在自己分类声明：底栏字色平均亮度
+        // 对它必然判错（未选中中灰 + 选中白），不再猜。
+        try {
+            if (act != null && Hosts.darkGlass(act.getPackageName())) {
+                if (h != null) {
+                    if (!h.dark) h.lastSig = "";
+                    h.dark = true;
+                    h.darkAt = now;
+                }
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
         boolean dark;
         try {
             // ① 先看底栏自己的文字色：这一条最诚实。
@@ -1223,6 +1240,25 @@ public final class GlassDockController {
                                 if (h.blur != null && h.blur.getAlpha() > 0.01f) {
                                     SelfMask.mask(h.blur);
                                 }
+                                // 左侧抽屉当帧收（小红书「我」左上角菜单，用户 2026-12-16
+                                // 报收起太慢）：抽屉滑入动画本身要两三百毫秒，判据只在
+                                // 200ms 轮询里跑、还要连判两轮才收，Dock 能在抽屉上面
+                                // 多挂四五百毫秒。绘制前每 32ms 复核一次几何判据，认到
+                                // 就在这一帧画出来之前收掉；关抽屉后的恢复仍走轮询。
+                                if (isVisible(h)
+                                        && Hosts.leftSheetHides(act.getPackageName())) {
+                                    long sheetNow = SystemClock.uptimeMillis();
+                                    if (sheetNow - h.lastSheetCheckAt >= 32L) {
+                                        h.lastSheetCheckAt = sheetNow;
+                                        if (leftSheetOpen(decor, h)) {
+                                            h.lastWhy = "左侧侧边栏打开";
+                                            hide(act, h);
+                                            h.hiddenSince = 0L;
+                                            noteFlip(h);
+                                            Glass.log("Dock:Dock 收起（左侧侧边栏打开，当帧收）");
+                                        }
+                                    }
+                                }
                             } catch (Throwable ignored) {
                             }
                             return true;
@@ -1616,10 +1652,22 @@ public final class GlassDockController {
             h.layer.setFeedCollapsed(collapsed);
         } catch (Throwable ignored) {
         }
-        // 挡板尺寸立刻跟着变：收起后其余区域触摸穿透回页面控件。
-        try {
-            applyGeometry(act, h);
-        } catch (Throwable ignored) {
+        // 挡板尺寸跟着变：收起后其余区域触摸穿透回页面控件。
+        // 不在触摸 MOVE 里同步做：applyGeometry 含竖条扫描/采样泵/挡板
+        // LayoutParams，同步跑会触发 decor 重新布局，正撞宿主翻页动画
+        // （日志 21:45 收起连环切换时频道延伸一趟扩 81 处、视频层随即
+        // 消失只剩纯色）。排到下一帧合并执行，挡板晚一帧收缩无感。
+        if (!h.geometryPostPending) {
+            h.geometryPostPending = true;
+            MAIN.post(new Runnable() {
+                @Override public void run() {
+                    h.geometryPostPending = false;
+                    try {
+                        if (h.live) applyGeometry(act, h);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
         }
         Glass.log("Dock:视频流" + (collapsed ? "收起成按钮" : "展开") + "（" + why + "）");
     }
@@ -1728,7 +1776,7 @@ public final class GlassDockController {
         try {
             float density = act.getResources().getDisplayMetrics().density;
             int pill = h.glassPillPx > 0 ? h.glassPillPx
-                    : (int) (DockPrefs.heightDp(act) * density);
+                    : (int) (DockPrefs.HEIGHT_DP * density);
             int top = Integer.MAX_VALUE;
             if (h.glassTopOnScreen > 0) top = Math.min(top, h.glassTopOnScreen);
             int[] loc = new int[2];
@@ -2924,8 +2972,11 @@ public final class GlassDockController {
                 // 以前那几条「刚摆出来不许收」「锁几秒」全删了：它们正是该收不收的根。
                 // 0.2.7：帧级显隐宿主（抖音）的判据已在 preDraw 里逐帧复核，
                 // 不再叠轮询确认 —— 当轮就收，进直播间不慢半拍。
-                // 强信号立即收：IME/全屏/另一页压上来不走防闪确认；
-                boolean strongHide = false;
+                // 强信号立即收：hardHide 本就是「一定是整页压上来」的硬事实
+                // （另一页 / 左侧抽屉 / 侧边菜单 / 评论弹层，见 Holder.hardHide 注释），
+                // 不走两轮防闪确认 —— 以前这里写死 false，抽屉认到了还要再等一轮
+                // 200ms 才收（小红书左上角菜单收起慢的一截就是它）。
+                boolean strongHide = h.hardHide;
                 if (++h.hideStreak < (strongHide
                         || Hosts.frameVisibility(act.getPackageName()) ? 1 : 2)) {
                     h.hiddenSince = 0L;
@@ -2981,7 +3032,11 @@ public final class GlassDockController {
         // 有视频采样器的宿主每拍泵一次（pump 自带 80ms 节流）：抓真视频帧
         // 进 backdrop 合成，玻璃照常模糊。以前 pump 只在安装时跑一次，
         // 采样器帧根本没进过玻璃，视频页只能停采透出清晰画面。
-        if (h.videoPage && h.backdrop != null && h.backdrop.hasSampler()) {
+        // 全页泵采样（pump 自带 80ms 节流+变化检测）：以前只视频页泵，
+        // 非视频页位图永远是空的，painter 静默画不出/抛错时无兜底、整页没模糊。
+        // 策略声明不泵的宿主（拼多多画树会闪）尊重策略，只走 painter。
+        if (h.backdrop != null
+                && HostPolicies.of(act.getPackageName()).needsBackdropPump()) {
             try { h.backdrop.pump(); } catch (Throwable ignored) { }
         }
         pushBackdrop(h);
@@ -3324,6 +3379,27 @@ public final class GlassDockController {
             }
             if (dDecor != null && Hosts.drawerOpen(act.getPackageName(), act, dDecor, h.bar, h.shield, dLayer)) {
                 h.lastWhy = "侧边抽屉/菜单展开";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
+        }
+        // ①.8 评论 / 分享 / 更多底部面板（Instagram Reels，用户 2026-12-16）：
+        // 面板开着就收 Dock。必须排在下面视频格「保留 Dock」之前——
+        // 以前这条判据只在自愈复查里跑，Reels 上点评论/分享/更多
+        // 主路径直接保留返回，Dock 一直压在面板上。判据各家自己认
+        // （sheetOpen 能力位，平台无包名分支）；contentSwapCollapses
+        // 宿主（YouTube）上面 ①.5 已判过，不重复扫。
+        if (!Hosts.contentSwapCollapses(act.getPackageName())) {
+            View sDecor = decorOf(act);
+            View sLayer = null;
+            try {
+                if (h.layer != null) sLayer = h.layer.view();
+            } catch (Throwable ignored) {
+            }
+            if (sDecor != null && Hosts.sheetOpen(act.getPackageName(), act, sDecor,
+                    h.bar, h.shield, sLayer)) {
+                h.lastWhy = "评论 / 分享 / 更多面板盖住";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
                 return false;
@@ -3963,6 +4039,14 @@ public final class GlassDockController {
      * 普通页面内容不会同时满足这四条（要么整屏铺满，要么不盖底栏），所以不会误收。
      */
     private static boolean leftSheetOpen(View decor, Holder h) {
+        // 先按原来的 22% 探针判（真机已验证的那条），判否再探 8%：
+        // 抽屉滑入动画早期右缘先过 8% 处（宽 1001px 的抽屉约滑入一成），
+        // 等它盖到 22% 已经滑了近三成。早探针的其余判据一条不放宽，
+        // 盖在 8% 处的那层仍须宽过半屏、高过六成、盖住底栏才算抽屉。
+        return leftSheetOpenAt(decor, h, 0.22f) || leftSheetOpenAt(decor, h, 0.08f);
+    }
+
+    private static boolean leftSheetOpenAt(View decor, Holder h, float probeFrac) {
         if (!(decor instanceof ViewGroup) || h == null || h.bar == null) return false;
         try {
             int sw = decor.getWidth();
@@ -3985,7 +4069,7 @@ public final class GlassDockController {
             }
             if (br.height() <= 0) return false;
 
-            View hit = topAt(decor, Math.max(1, (int) (sw * 0.22f)), br.centerY(), h);
+            View hit = topAt(decor, Math.max(1, (int) (sw * probeFrac)), br.centerY(), h);
             if (hit == null) return false;
             if (inside(hit, h.bar)) return false;
             try {
@@ -6129,6 +6213,15 @@ public final class GlassDockController {
             View root = bar.getRootView();
             if (!(root instanceof ViewGroup) || band == null) return;
             View action = h.centerAction;
+            if (action != null && (action.getWidth() > sw * 0.40f
+                    || action.getHeight() > Math.max(band.height() * 2.2f, dp(bar, 96f)))) {
+                // 认错的宽横条（快手日志 574x62）不是＋：丢掉重认，
+                // 不然点＋转发给它永远没反应、还把它压没了。
+                if (SelfMask.masked(action)) SelfMask.restore(action);
+                action = null;
+                h.centerAction = null;
+                h.centerMasked = false;
+            }
             if (action != null && !action.isAttachedToWindow()) {
                 action = null;
                 h.centerAction = null;
@@ -6359,7 +6452,7 @@ public final class GlassDockController {
             int highLimit = Math.min(sh, band.bottom + Math.max(dp(root, 12), band.height()));
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
             q.add(root);
-            int budget = 900;
+            int budget = 9000;
             View best = null;
             int bestArea = Integer.MAX_VALUE;
             View looseBest = null;
@@ -6393,14 +6486,15 @@ public final class GlassDockController {
                         // 贴吧/闲鱼那颗「＋」常常是个凸出来的圆：允许高出底栏一整个按钮，
                         // 也允许比底栏里那些格子宽一点。
                         if (r.width() > 0 && r.height() > 0
-                                && r.width() <= sw * 0.62f && r.height() <= sh * 0.34f
+                                && r.width() <= sw * 0.40f && r.height() <= Math.max(band.height() * 2.2f, dp(root, 96f))
                                 && r.centerX() >= cx - tolX && r.centerX() <= cx + tolX
                                 && r.top >= lowLimit && r.bottom <= highLimit
                                 && !scrollable(v)
                                 && !(v instanceof android.widget.EditText)
                                 && !(v instanceof android.widget.TextView)) {
                             int area = r.width() * r.height();
-                            if (pressable && area < bestArea) { bestArea = area; best = v; }
+                            int score = area + (r.centerX() - cx) * (r.centerX() - cx) * 4;
+                            if (pressable && score < bestArea) { bestArea = score; best = v; }
                             // 不可点、但「是颗方方正正的方块、就在底栏中间那一带」：
                             // 贴吧那颗＋的自绘块就是这种（点击在外层，块本身既不可点也不带字）。
                             // 只给 inlinePlus 的宿主放行，别的宿主不碰，免得压掉信息流里的卡片。
@@ -6419,6 +6513,8 @@ public final class GlassDockController {
                     ViewGroup g = (ViewGroup) v;
                     Rect vr = windowRectOf(v);
                     if (vr.height() > 0 && vr.bottom < lowLimit) continue;
+                    if (v != root && v.getVisibility() != View.VISIBLE) continue;
+                    if (v != root && vr.width() > 0 && (vr.right <= 0 || vr.left >= sw)) continue;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
@@ -10632,10 +10728,9 @@ public static void takeOverBand55(Activity act, Holder h) {
             int count = h.shownCount > 0 ? h.shownCount : nativeCount;
             boolean splitPlus = h.splitPlusUi;
             // 五格底栏默认 24dp、四格 40dp：按这一条实际画了几格来选。
-            int edge = (int) (DockPrefs.sideMarginDp(act, count) * density);
-            int pill = (int) (DockPrefs.heightDp(act) * density);
-            int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
-            int gapPx = (int) (DockPrefs.bottomGapDp(act) * density);
+            int edge = (int) (DockPrefs.sideMarginDp(count) * density);
+            int pill = (int) (DockPrefs.HEIGHT_DP * density);
+            int gapPx = (int) (DockPrefs.BOTTOM_GAP_DP * density);
 
             // 0.1.73（用户第 3、4、6 条）：**删掉「胶囊高度跟着原生底栏走」。**
             //
@@ -10655,7 +10750,6 @@ public static void takeOverBand55(Activity act, Holder h) {
             if (baseWidth <= 0) return;
             int available = baseWidth - edge * 2;
             if (available <= 0) return;
-            int desired = tabWidth * count + (int) (8f * density);
             // 独立那颗＋的尺寸：正方形，边长 = 胶囊高度（和左边那一排完全等高）。
             // 0.1.50（用户点名抖音）：「右边相机图标太大了，高度也和左边的不一致」——
             // 以前这里取的是 40~56dp 之间的一个值，和胶囊高度（64dp 起）不是一回事，
@@ -10685,13 +10779,13 @@ public static void takeOverBand55(Activity act, Holder h) {
                 int room = splitPlus
                         ? Math.max(1, available - plusW - plusGap)
                         : available;
-                tabsWidth = Math.max(1, Math.min(room, Math.max(desired, room)));
+                tabsWidth = Math.max(1, room);
                 int groupW = tabsWidth + (splitPlus ? plusW + plusGap : 0);
                 left = edge + Math.max(0, (available - groupW) / 2);
             }
             int top = bandTop + barH - gapPx - pill;
 
-            // 以窗口可见区域底边为准，bottomGap 才真正生效。
+            // 以窗口可见区域底边为准，离底固定 8dp。
             //
             // 0.1.37：可见区底边再和「屏幕底 - 系统导航栏」取小。
             // 贴吧 / 腾讯先锋这类宿主把内容画到了物理屏底（insets = 0），可见区底边就是屏底，
@@ -11306,12 +11400,9 @@ public static void takeOverBand55(Activity act, Holder h) {
             boolean avatarHost = Hosts.lastTabAvatar(pkg);
             boolean avatarRetry = avatarHost && h.avatarRetryAt > 0
                     && SystemClock.uptimeMillis() >= h.avatarRetryAt;
-            // 纯文字宿主（番茄/抖音/快手）图标恒为空：missing 不算缺，
-            // 否则每轮 maintain 都重建一遍图标（还顺手去抓原生图）。
-            boolean textOnlyHost = Hosts.textOnly(pkg);
             boolean needIcons = h.icons == null || sig != h.tabsSig
                     || h.icons.length != shown
-                    || (!textOnlyHost && (missingLine || missingFill)) || avatarRetry;
+                    || missingLine || missingFill || avatarRetry;
             if (needIcons) {
                 {
                     Bitmap[] lines = new Bitmap[shown];
@@ -11347,11 +11438,17 @@ public static void takeOverBand55(Activity act, Holder h) {
                         }
                         IconPick.put(pkg, nm, i, shown, density, cell,
                                 i == shownSelected, null, lines, fills, keeps, avatars);
-                        // 贴吧 0.1.70：用户给的这套图标，实心态本身就是贴吧紫 #7859FF
-                        // （线框态是纯黑，继续交给渲染层着色）。选中时保留原色，
+                        // keepsIconFill 的宿主实心态本身带品牌色，选中保留原色，
                         // 不要被强调色再染一遍。
                         if (Hosts.keepsIconFill(pkg)) keeps[i] = true;
                         if (Hosts.keepsIconLine(pkg)) keepLines[i] = true;
+                        // 中间官方造型（抖音双色＋/快手橙块＋）原色两态，
+                        // 其余格 Remix 图标照常着色。
+                        if (Hosts.keepsCenterIcon(pkg) && shown >= 5
+                                && (shown & 1) == 1 && i == shown / 2) {
+                            keeps[i] = true;
+                            keepLines[i] = true;
+                        }
                         if (lines[i] != null) haveLine++;
                         if (fills[i] != null) haveFill++;
                     }
@@ -11398,9 +11495,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                     h.iconAvatar = avatars;
                     h.iconKeepLine = keepLines;
                     h.iconSizes = sizes;
-                    // 标签恒 12sp；纯文字三家无图标，用大字号规格。
-                    h.labelTextSizeSp = textOnlyHost
-                            ? Hosts.textOnlyLabelSizeSp(pkg) : 12f;
+                    // 标签恒 12sp（图标恒 24dp，全宿主统一）。
+                    h.labelTextSizeSp = 12f;
                     if (h.iconLoggedSig != sig) {
                         h.iconLoggedSig = sig;
                         // 一行诊断：这次到底取到了几格、其中几格有实心版。
@@ -11612,9 +11708,9 @@ public static void takeOverBand55(Activity act, Holder h) {
      */
     private static int hostAccent(Activity act, Holder h) {
         try {
-            // 0.1.71（用户第 1 条）：贴吧的强调色**直接**用品牌紫，不去读原生那一格。
-            // 原因是它的原生选中态就是蓝色（#3A7BF7 那一套），而用户要的是「换成同样的紫色」
-            // —— 图标实心那套是紫的、文字还是蓝的，看着就是两套颜色。
+            // brandAccentFirst 的宿主强调色**直接**用自家 accent，不去读原生
+            // 那一格（探针可能读不到/读成灰）：贴吧 accent 即原生选中蓝
+            // #3A7BF7（用户 2026-12-16 定原生色，推翻 0.1.71 统一紫）。
             if (act != null && Hosts.brandAccentFirst(act.getPackageName())) {
                 int brand = Hosts.accent(act.getPackageName());
                 if (brand != 0) return brand;
@@ -12159,7 +12255,9 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 只有抓不到真帧时才透明兜底：连 painter 一起停，只留玻璃半透明
             // 材质透出真实视频，绝不拿黑块合成灰板分层。
             boolean videoFrame = backdrop.hasUsableVideoFrame();
-            if (h.videoPage && !videoFrame) {
+            // 只在真有视频面且抓不到帧时停采防黑块；视频格误判的非视频页
+            // （静态频道/格序读错）照常 painter+位图模糊，不整页没模糊。
+            if (h.videoPage && !videoFrame && backdrop.hasVideoSurfaceInRegion()) {
                 iso.setBackdropSuppressed(true);
                 iso.clearBackdrop();
                 h.lastBackdropEmpty = true;

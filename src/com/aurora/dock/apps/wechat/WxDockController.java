@@ -81,6 +81,12 @@ public final class WxDockController {
             new WeakHashMap<Activity, android.view.ViewTreeObserver.OnGlobalLayoutListener>();
     private static final WeakHashMap<Activity, Long> CHAT_WATCH_AT =
             new WeakHashMap<Activity, Long>();
+    /** Dock 是因为进聊天/群聊被收的：返回时走当帧摆回快路，不等 200ms 轮询。 */
+    private static final WeakHashMap<Activity, Boolean> CHAT_HIDDEN =
+            new WeakHashMap<Activity, Boolean>();
+    /** 返回确认全扫的节流：退场期间布局回调很密，全扫最多 100ms 一次。 */
+    private static final WeakHashMap<Activity, Long> CHAT_SHOW_CHECK_AT =
+            new WeakHashMap<Activity, Long>();
     /** 从聊天返回首页的短暂快速模式：只影响显示动画。 */
     private static final WeakHashMap<Activity, Boolean> QUICK_RETURN =
             new WeakHashMap<Activity, Boolean>();
@@ -306,14 +312,24 @@ public final class WxDockController {
                             long now = android.os.SystemClock.uptimeMillis();
                             synchronized (CHAT_WATCH_AT) {
                                 Long last = CHAT_WATCH_AT.get(act);
-                                if (last != null && now - last < 80L) return;
+                                if (last != null && now - last < 48L) return;
                                 CHAT_WATCH_AT.put(act, now);
                             }
-                            if (hasChatInput(decor)) {
+                            // 浅层探针不走 200ms 扫描缓存：缓存里还是进聊天前的快照时，
+                            // hasChatInput 会多等一拍（用户说的慢一拍就是这一段）。
+                            if (chatProbePresent(decor) || hasChatInput(decor)) {
                                 SUB_PAGE = true;
+                                synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(act, Boolean.TRUE); }
                                 synchronized (OVERLAYS) {
                                     if (OVERLAYS.containsKey(act)) hideAll();
                                 }
+                                return;
+                            }
+                            // 从聊天返回：探针已无聊天节点且 Dock 是被聊天收的，
+                            // 当帧摆回，不等 200ms 轮询（轮询相位+扫描缓存叠起来就是慢一拍）。
+                            boolean chatHidden;
+                            synchronized (CHAT_HIDDEN) { chatHidden = CHAT_HIDDEN.containsKey(act); }
+                            if (chatHidden && !isVisibleNow(act) && tryShowAfterChat(act)) {
                                 return;
                             }
                             // 从聊天返回首页：输入框消失后就立刻补装。
@@ -358,6 +374,147 @@ public final class WxDockController {
             synchronized (CHAT_WATCHERS) { CHAT_WATCHERS.put(act, listener); }
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * 聊天 Fragment 开始进入（onStart，早于 onResume）：当帧收 Dock。
+     * 以前只挂 onResume，Fragment 转场已经开始画了才收，用户看到慢一拍。
+     */
+    public static void onChatFragmentEnter(Activity act) {
+        Activity host = resolveHost(act);
+        if (host != null) {
+            synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(host, Boolean.TRUE); }
+            View decor = safeDecor(host);
+            if (decor != null) invalidateScan(decor);
+        }
+        SUB_PAGE = true;
+        suppress(true);
+        Glass.log("底栏:聊天Fragment进入，当帧收起");
+    }
+
+    /**
+     * 聊天 Fragment 退场（onPause / onDestroyView）：安排返回检查。
+     * 退场动画中聊天节点还在树里，探针会拦住提前摆回；节点一摘掉，
+     * 0/60/160ms 三档检查谁先确认首页就当帧摆回，不等 200ms 轮询。
+     */
+    public static void onChatFragmentLeave(Activity act) {
+        suppress(false);
+        final Activity host = resolveHost(act);
+        if (host == null) return;
+        synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(host, Boolean.TRUE); }
+        long[] delays = new long[]{0L, 60L, 160L, 280L};
+        for (int i = 0; i < delays.length; i++) {
+            MAIN.postDelayed(new Runnable() {
+                @Override public void run() {
+                    try { tryShowAfterChat(host); } catch (Throwable ignored) {}
+                }
+            }, delays[i]);
+        }
+    }
+
+    private static Activity resolveHost(Activity act) {
+        if (act != null && isHost(act)) return act;
+        java.util.List<Activity> hosts;
+        synchronized (OVERLAYS) { hosts = new ArrayList<Activity>(OVERLAYS.keySet()); }
+        for (Activity a : hosts) {
+            if (a != null && !a.isFinishing() && !a.isDestroyed() && isHost(a)) return a;
+        }
+        return act;
+    }
+
+    /** 聊天退场后确认首页已回来就当帧摆回；没确认返回 false，交给下一档/轮询。 */
+    private static boolean tryShowAfterChat(Activity act) {
+        if (act == null || act.isFinishing() || act.isDestroyed()) return false;
+        synchronized (CHAT_HIDDEN) {
+            if (!CHAT_HIDDEN.containsKey(act)) return false;
+        }
+        if (isVisibleNow(act)) {
+            synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.remove(act); }
+            return true;
+        }
+        View decor = safeDecor(act);
+        if (decor == null) return false;
+        if (chatProbePresent(decor)) return false;
+        long now = SystemClock.uptimeMillis();
+        synchronized (CHAT_SHOW_CHECK_AT) {
+            Long last = CHAT_SHOW_CHECK_AT.get(act);
+            if (last != null && now - last < 100L) return false;
+            CHAT_SHOW_CHECK_AT.put(act, now);
+        }
+        // 一次新鲜全扫确认：主标题回来、无聊天输入框/＋面板/添加朋友。
+        // 只在退场检查档位跑，不进 48ms 布局节流的常态路径。
+        invalidateScan(decor);
+        if (!hasMainTitle(decor) || hasChatInput(decor)
+                || isPlusPanel(decor) || isAddFriendPage(decor)
+                || hasExplicitNonMainTitle(decor)) {
+            return false;
+        }
+        Activity resumed = resumedActivity();
+        if (resumed != null && resumed != act && !resumed.isFinishing()) return false;
+        NON_HOST = false;
+        stopSuppressGuard();
+        SUB_PAGE = false;
+        SUB_HITS = 0;
+        synchronized (RETURN_AT) { RETURN_AT.put(act, SystemClock.uptimeMillis()); }
+        synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.remove(act); }
+        synchronized (OVERLAYS) {
+            if (!OVERLAYS.containsKey(act)) {
+                attempt(act, 0);
+                return true;
+            }
+        }
+        showNowSoft(act);
+        Glass.log("底栏:聊天退场，Dock 当帧摆回（不等轮询）");
+        return true;
+    }
+
+    private static void invalidateScan(View decor) {
+        if (decor == null) return;
+        synchronized (SCANS) { SCANS.remove(decor); }
+    }
+
+    /**
+     * 浅层聊天探针：只走可见节点、深度封顶、命中即停，不读 200ms 扫描缓存。
+     * 进聊天那一帧缓存里还是首页快照，全扫判据必然慢一拍；探针认聊天独有节点
+     * （输入栏/聊天列表/头像）和 chat/footer 祖先下的输入框，出现即收。
+     */
+    private static boolean chatProbePresent(View root) {
+        if (!(root instanceof ViewGroup)) return false;
+        try {
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            java.util.ArrayDeque<Integer> depths = new java.util.ArrayDeque<Integer>();
+            java.util.ArrayDeque<Boolean> inChat = new java.util.ArrayDeque<Boolean>();
+            q.add(root); depths.add(0); inChat.add(Boolean.FALSE);
+            int budget = 5000;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                int depth = depths.poll();
+                boolean ancestorChat = inChat.poll();
+                if (v == null || !v.isShown()) continue;
+                String cn = v.getClass().getName();
+                if (cn.startsWith(Glass.PKG)) continue;
+                if ((cn.contains("ChattingFooter") || cn.contains("MMChattingListView")
+                        || cn.contains("ChattingAvatar") || cn.contains("chatting.viewitems"))
+                        && v.getWidth() > 0 && v.getHeight() > 0) {
+                    return true;
+                }
+                String low = cn.toLowerCase(java.util.Locale.ROOT);
+                boolean hereChat = ancestorChat || low.contains("chat") || low.contains("footer");
+                if (hereChat && v instanceof android.widget.EditText
+                        && v.getWidth() > 0 && v.getHeight() > 0) {
+                    return true;
+                }
+                if (depth >= 9 || !(v instanceof ViewGroup)) continue;
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View c = g.getChildAt(i);
+                    if (c == null || !c.isShown()) continue;
+                    q.add(c); depths.add(depth + 1); inChat.add(hereChat);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static void stopChatLayout(Activity act) {
@@ -1705,26 +1862,23 @@ public final class WxDockController {
             float density = act.getResources().getDisplayMetrics().density;
             int tabs = Math.max(1, count);
             int bandTop = bandRect.top - overlayLoc[1];
-            int edge = (int) (DockPrefs.sideMarginDp(act, tabs) * density);
-            int pill = (int) (DockPrefs.heightDp(act) * density);
-            int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
-            int innerPad = (int) (8f * density);
+            int edge = (int) (DockPrefs.sideMarginDp(tabs) * density);
+            int pill = (int) (DockPrefs.HEIGHT_DP * density);
 
-            int desiredWidth = tabWidth * tabs + innerPad;
             int baseWidth = iso.view().getWidth() > 0 ? iso.view().getWidth() : bandRect.width();
             if (baseWidth <= 0) baseWidth = bandRect.width();
             int available = baseWidth - edge * 2;
             if (available <= 0) return;
             // 和 Kyant 一致：Dock 占「屏幕宽 - 左右留白」，tab 在这个宽度里均分。
-            // 不再用固定 tab 宽度居中，否则左右留白设置永远不会生效。
-            int tabsWidth = Math.min(available, Math.max(desiredWidth, available));
+            // 格子在留白后的宽度里均分。
+            int tabsWidth = available;
             if (tabsWidth <= 0) return;
             int left = edge + Math.max(0, (available - tabsWidth) / 2);
-            int gapPx = (int) (DockPrefs.bottomGapDp(act) * density);
+            int gapPx = (int) (DockPrefs.BOTTOM_GAP_DP * density);
             int top = bandTop + bandRect.height() - gapPx - pill;
 
-            // 以窗口可见区域底边为基准算位置，bottomGap 才会真正生效。
-            // 之前用原生底栏底边再让导航栏 clamp 覆盖，导致离底部距离调了等于没调。
+            // 以窗口可见区域底边为基准算位置，离底固定 8dp。
+            // 之前用原生底栏底边再让导航栏 clamp 覆盖，离底距离对不上。
             try {
                 Rect visible = new Rect();
                 View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();

@@ -59,8 +59,8 @@ public final class Glass {
             }
             if (visibleBottom > 0) {
                 return visibleBottom
-                        - (int) (DockPrefs.bottomGapDp(ctx) * d)
-                        - (int) (DockPrefs.heightDp(ctx) * d);
+                        - (int) (DockPrefs.BOTTOM_GAP_DP * d)
+                        - (int) (DockPrefs.HEIGHT_DP * d);
             }
         } catch (Throwable ignored) {
         }

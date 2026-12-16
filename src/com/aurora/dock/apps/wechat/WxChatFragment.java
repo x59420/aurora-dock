@@ -12,7 +12,9 @@ import com.aurora.dock.Glass;
 /**
  * 微信 8.0.5x 的聊天页不是 Activity，而是 LauncherUI 里的 Fragment。
  * 只 hook Activity 生命周期永远看不到“进入聊天”，Dock 就收不起来。
- * 这里直接 hook Fragment.onResume / onPause，按 Fragment 类名判断聊天页。
+ * 这里直接 hook Fragment 生命周期，按 Fragment 类名判断聊天页：
+ * onStart 当帧收（不等 onResume，转场已经开始画了才收就是慢一拍），
+ * onPause / onDestroyView 触发返回检查（节点摘掉当帧摆回，不等轮询）。
  */
 public final class WxChatFragment {
 
@@ -33,6 +35,19 @@ public final class WxChatFragment {
         try {
             Class<?> cls = XposedHelpers.findClassIfExists(className, cl);
             if (cls == null) return;
+            XposedBridge.hookAllMethods(cls, "onStart", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!isChat(param.thisObject)) return;
+                        Activity act = activityOf(param.thisObject);
+                        Glass.log("聊天Fragment:start "
+                                + param.thisObject.getClass().getName());
+                        com.aurora.dock.apps.wechat.WxDockController.onChatFragmentEnter(act);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
             XposedBridge.hookAllMethods(cls, "onResume", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
@@ -41,7 +56,7 @@ public final class WxChatFragment {
                         Activity act = activityOf(param.thisObject);
                         Glass.log("聊天Fragment:resume "
                                 + param.thisObject.getClass().getName());
-                        com.aurora.dock.apps.wechat.WxDockController.suppress(true);
+                        com.aurora.dock.apps.wechat.WxDockController.onChatFragmentEnter(act);
                     } catch (Throwable ignored) {
                     }
                 }
@@ -54,7 +69,20 @@ public final class WxChatFragment {
                         Activity act = activityOf(param.thisObject);
                         Glass.log("聊天Fragment:pause "
                                 + param.thisObject.getClass().getName());
-                        com.aurora.dock.apps.wechat.WxDockController.suppress(false);
+                        com.aurora.dock.apps.wechat.WxDockController.onChatFragmentLeave(act);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            XposedBridge.hookAllMethods(cls, "onDestroyView", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!isChat(param.thisObject)) return;
+                        Activity act = activityOf(param.thisObject);
+                        Glass.log("聊天Fragment:destroyView "
+                                + param.thisObject.getClass().getName());
+                        com.aurora.dock.apps.wechat.WxDockController.onChatFragmentLeave(act);
                     } catch (Throwable ignored) {
                     }
                 }

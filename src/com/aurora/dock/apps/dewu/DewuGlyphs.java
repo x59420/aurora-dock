@@ -9,6 +9,8 @@ import com.aurora.dock.NativeGlyphs;
 /**
  * dewu 专属图标字形（自原内建 PNG 资源描摹轮廓，品牌色保留）。
  * 共享笔刷在 NativeGlyphs；本文件只放本家独有的形状。
+ * 官方原图墨迹占满 24 网格（别家留边），同 24dp 画布下看着比别家大，
+ * 四颗统一绕网格中心 (12,12) 缩小 0.85，视觉大小与别家对齐（用户 2026-12-16 确认）。
  */
 public final class DewuGlyphs {
 
@@ -38,6 +40,8 @@ public final class DewuGlyphs {
 
     // 自 ic_dew_logo_line.png / ic_dew_logo_line.png 描摹
     public static void dwLogo(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
         if (filled) {
             {
                 Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -545,10 +549,13 @@ public final class DewuGlyphs {
                 c.drawPath(q, NativeGlyphs.filler(p));
             }
         }
+        c.restore();
     }
 
     // 自 ic_dw_bag_line.png / ic_dw_bag_fill.png 描摹
     public static void dwBag(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
         if (filled) {
             {
                 Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -738,10 +745,13 @@ public final class DewuGlyphs {
                 c.drawPath(q, NativeGlyphs.filler(p));
             }
         }
+        c.restore();
     }
 
     // 自 ic_dw_planet_line.png / ic_dw_planet_fill.png 描摹
     public static void dwPlanet(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
         if (filled) {
             {
                 Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -1411,10 +1421,13 @@ public final class DewuGlyphs {
                 c.drawPath(q, NativeGlyphs.filler(p));
             }
         }
+        c.restore();
     }
 
     // 自 ic_dw_ghost_line.png / ic_dw_ghost_fill.png 描摹
     public static void dwGhost(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
         if (filled) {
             {
                 Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -2110,6 +2123,7 @@ public final class DewuGlyphs {
                 c.drawPath(q, NativeGlyphs.filler(p));
             }
         }
+        c.restore();
     }
 
     private DewuGlyphs() {

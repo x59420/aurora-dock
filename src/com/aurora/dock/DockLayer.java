@@ -93,7 +93,7 @@ public interface DockLayer {
     default void setIconSizes(float[] sizesDp) {
     }
 
-    /** 纯文字 dock 的标签字号 sp（只番茄/抖音/快手传大字号规格，其余恒 12）。 */
+    /** 标签字号 sp（全宿主恒 12）。 */
     default void setLabelTextSizeSp(float sizeSp) {
     }
 

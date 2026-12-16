@@ -19,7 +19,7 @@
 - **显隐**：只看原生底栏在不在——宿主藏起底栏的页面（聊天、直播间、二级页）玻璃自动跟随
 - **设置页**：Miuix 风格，按应用分组开关，可调留白、深浅模式与玻璃参数
 
-## 支持的应用（20 家）
+## 支持的应用（21 家）
 
 | 应用 | 包名 | 应用 | 包名 |
 | --- | --- | --- | --- |
@@ -33,6 +33,7 @@
 | 京东 | `com.jingdong.app.mall` | 中国联通 | `com.sinovatech.unicom.ui` |
 | 中国电信 | `com.ct.client` | 陌陌 | `com.immomo.momo` |
 | Instagram | `com.instagram.android` | 丝目 | `com.wuhui.magpie` |
+| 支付宝 | `com.eg.android.AlipayGphone` | | |
 
 微信 / QQ 用各自的专用识别；View 型底栏按「屏幕下方 + 整宽 + 一排等宽格子」的几何认；
 认不到就保持原生，不会盖出一条假底栏。
@@ -42,7 +43,7 @@
 要求：Android 8.0+（minSdk 26）、LSPosed（或兼容的 Xposed 框架）。
 
 1. 装 APK（与上一版同一把签名，可直接覆盖安装）。
-2. 在 LSPosed 里启用模块，作用域应有上面 20 个包名（个别 LSPosed 版本覆盖升级后要手勾一次）。
+2. 在 LSPosed 里启用模块，作用域应有上面 21 个包名（个别 LSPosed 版本覆盖升级后要手勾一次）。
 3. 强停宿主再打开，或重启手机。
 
 ## 使用

@@ -113,6 +113,16 @@ import java.util.WeakHashMap;
  * Dock 上方 4dp 的差就是全组统一上抬量，绝对设定、幂等重算；
  * 测量须连续两扫稳定才接受（滑页途中底边在动，不跟）；入场
  * 钉住扩到全部主组件；dockTop 锁存拒绝键盘式大跳。
+ *
+ * 现象七（0.2.30 日志 22:23-22:24，用户：控件还是跳、首条左侧消失）：
+ * 实测上抬量在 32→279→124→243→312→205px 间反复横跳——量到的
+ * 「最下底边」随在场组件变（延伸未落位时量到 2492、media 在场
+ * 2739、只有 ufi 时 2584、进度条在场 2772），候选两扫稳定就接受，
+ * 量一变全体控件跟着跳；首扫 32px 时左侧 media 底边压进 Dock
+ * 玻璃后，看着消失，下一条量到 279 才正常。改法：上抬量以确定
+ * 公式 ext+extra（=屏底到 Dock 上方 4dp）为下限锁存，实测只许
+ * 往上补、不许往下改，几何基准（rootH/dockTop/ext）大变才重置。
+ * 控件位置从此与在场组件无关，首帧即在固定抬高位。
  */
 public final class InstagramExtend {
 
@@ -146,6 +156,9 @@ public final class InstagramExtend {
     private static int liftLatch;
     private static int liftCandidate;
     private static int liftCandidateHits;
+    private static int liftGeomRootH;
+    private static int liftGeomDockTop;
+    private static int liftGeomExt;
     private static int loggedLift;
     /** draw 阶段发现爆发窗：布局后一段时间内 media_info 缺席就每帧扫。 */
     private static long scanBurstUntil;
@@ -447,7 +460,10 @@ public final class InstagramExtend {
      * 未测到时公式兜底 ext+extra。全控件同量，相对间距不变。
      */
     private static float lift(Comp c) {
-        return liftLatch > 0 ? liftLatch : extLatch + mediaExtraLatch;
+        // 公式量是下限：实测小量（延伸未落位/组件缺席时量到的）不许
+        // 把控件放回 Dock 后面，实测大量只许往上补。两者取大且实测
+        // 锁存只增不减，上抬量不随在场组件横跳。
+        return Math.max(extLatch + mediaExtraLatch, liftLatch);
     }
 
     /**
@@ -485,14 +501,29 @@ public final class InstagramExtend {
                 if (unliftedBottom > maxBottom) maxBottom = unliftedBottom;
             }
             if (maxBottom <= 0) return;
+            // 几何基准大变（旋转/改 Dock 设置/栏高真变）才重置锁存，
+            // 平时实测只增不减：在场组件变化量到的小量一律忽略，
+            // 控件不被测量带着上下跳（日志 32/124/205 都是这么来的）。
+            if (Math.abs(rootHCache - liftGeomRootH) > Math.round(40f * densityCache)
+                    || Math.abs(dockTopLatch - liftGeomDockTop)
+                            > Math.round(40f * densityCache)
+                    || Math.abs(extLatch - liftGeomExt)
+                            > Math.round(16f * densityCache)) {
+                liftLatch = 0;
+                liftCandidate = 0;
+                liftCandidateHits = 0;
+                liftGeomRootH = rootHCache;
+                liftGeomDockTop = dockTopLatch;
+                liftGeomExt = extLatch;
+            }
             int candidate = maxBottom - targetBottom;
             int cap = extLatch + Math.round(48f * densityCache);
             if (candidate < 0) candidate = 0;
             if (candidate > cap) candidate = cap;
-            if (liftLatch == 0 || Math.abs(candidate - liftLatch) <= 2) {
-                liftLatch = candidate;
+            if (candidate <= liftLatch + 2) {
                 liftCandidate = 0;
                 liftCandidateHits = 0;
+                return;
             } else if (Math.abs(candidate - liftCandidate) <= 2) {
                 if (++liftCandidateHits >= 2) {
                     liftLatch = candidate;

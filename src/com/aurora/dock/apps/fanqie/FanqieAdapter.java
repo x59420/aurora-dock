@@ -11,7 +11,6 @@ import com.aurora.dock.apps.HostAdapter;
 public final class FanqieAdapter extends HostAdapter {
 
     @Override public String pkg() { return FanqieAssets.PKG; }
-    /** 图标尺寸兜底规格（纯文字宿主，兜底 24dp）；运行时探测原生图标 View 优先。 */
     @Override public String label() { return FanqieAssets.LABEL; }
     @Override public String category() { return FanqieAssets.category(); }
     @Override public String sortKey() { return FanqieAssets.sortKey(); }
@@ -98,10 +97,6 @@ public final class FanqieAdapter extends HostAdapter {
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         FanqieChrome.apply(act, bar, origBarH);
     }
-    @Override public boolean textOnly() { return true; }
-    /** 纯文字标签字号 15sp（原生底栏标签量级，无图标）。 */
-    @Override public float textOnlyLabelSizeSp() { return 15f; }
-
     private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
             new com.aurora.dock.SurfaceVideoSampler("番茄");
 
@@ -109,4 +104,8 @@ public final class FanqieAdapter extends HostAdapter {
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    /** 短剧视频输出切 TextureView（TTPlayerView viewType + config 双锚点）。 */
+    @Override
+    public void installOwnHooks(ClassLoader cl) { FanqieTexture.install(cl); }
 }

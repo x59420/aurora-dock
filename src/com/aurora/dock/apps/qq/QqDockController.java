@@ -142,6 +142,7 @@ public final class QqDockController {
         long deepDisabledUntil;
         /** 「整页压上来」连续命中的轮数：一帧不算，稳两轮再收。 */
         int pageHits;
+        boolean pageStrong;
         /** 上一次重装玻璃层的时间：底栏节点抖动时不许连续重装。 */
         long lastAttachAt;
         /** 底栏那几个采样点能不能用来判「被页面盖住」（装上时先量一次，量不准就整条不用）。 */
@@ -237,6 +238,16 @@ public final class QqDockController {
         int overlayStreak;
         /** 最近一次弹层收起的时间：收起后给一轮缓冲，别让 Dock 在关闭动画中间冒出来。 */
         long popupClosedAt;
+        /** 底栏带矩形（窗口坐标）：绘制前薄层守卫用，applyGeometry 每轮刷新。 */
+        Rect bandRect;
+        /** 上一轮选中格：切 tab 那一刻立刻清扫底色，不等 400ms 周期。 */
+        int lastTabSel = -999;
+        /** 认到的抽屉容器（DrawerFrame 这类含底栏的整屏容器）：缓存后每帧只查它的子层几何。 */
+        View drawerCandidate;
+        /** 这次收起是抽屉/侧栏造成的：关掉后才允许快速放回，别和聊天/弹层抢。 */
+        boolean drawerHidden;
+        boolean showCheckScheduled;
+        long lastDrawerCheckAt;
 
         Holder(ViewGroup bar) {
             this.bar = bar;
@@ -293,9 +304,26 @@ public final class QqDockController {
         synchronized (ALL) { h = ALL.get(act); }
         if (h == null || !h.live) return;
         if (shown) {
+            // DrawerFrame 这类整屏容器含着底栏，plausibleCover 会把它排除——
+            // 日志里「DrawerFrame 1280x2772 采样=00 在底栏里」就是它。容器本身常驻，
+            // 真正滑进来的是它的子层：缓存容器，查子层几何，认到当帧收。
+            if (layer instanceof ViewGroup && h.bar != null && inside(h.bar, layer)) {
+                h.drawerCandidate = layer;
+                if (drawerFrameOpen(h)) hideForDrawer(act, h, "侧栏滑入（DrawerFrame 子层）");
+                return;
+            }
             if (!plausibleCover(act, layer, h)) return;
             synchronized (h.coverViews) { h.coverViews.put(layer, SystemClock.uptimeMillis()); }
             h.coverReleaseAt = 0L;
+            // 类名已过滤、尺寸够整页：显示那一刻就收，不再等 150ms 稳定 + 200ms 轮询。
+            try {
+                int sw = h.bar.getResources().getDisplayMetrics().widthPixels;
+                int sh = h.bar.getResources().getDisplayMetrics().heightPixels;
+                if (layer.getWidth() >= sw * 0.45f && layer.getHeight() >= sh * 0.45f) {
+                    hideForDrawer(act, h, "侧栏 / 个人中心显示");
+                }
+            } catch (Throwable ignored) {
+            }
         } else {
             boolean had;
             synchronized (h.coverViews) { had = h.coverViews.remove(layer) != null; }
@@ -304,7 +332,7 @@ public final class QqDockController {
             if (had) {
                 boolean empty;
                 synchronized (h.coverViews) { empty = h.coverViews.isEmpty(); }
-                if (empty) h.coverReleaseAt = SystemClock.uptimeMillis() + 400L;
+                if (empty) { h.coverReleaseAt = SystemClock.uptimeMillis() + 180L; scheduleShowCheck(act, h, 200L); }
             }
         }
     }
@@ -316,8 +344,13 @@ public final class QqDockController {
         synchronized (ALL) { h = ALL.get(act); }
         if (h == null || !h.live) return;
         h.drawerLatch = open;
-        if (open) h.drawerLatchAt = SystemClock.uptimeMillis();
-        else h.coverReleaseAt = SystemClock.uptimeMillis() + 400L;
+        if (open) {
+            h.drawerLatchAt = SystemClock.uptimeMillis();
+            hideForDrawer(act, h, "侧栏（DrawerLayout）打开");
+        } else {
+            h.coverReleaseAt = SystemClock.uptimeMillis() + 180L;
+            scheduleShowCheck(act, h, 200L);
+        }
     }
 
     /**
@@ -352,7 +385,7 @@ public final class QqDockController {
         long now = SystemClock.uptimeMillis();
         if (h.drawerLatch) {
             if (now - h.drawerLatchAt < 10000L) {
-                h.coverReleaseAt = now + 400L;
+                h.coverReleaseAt = now + 180L;
                 h.lastWhy = "侧栏（DrawerLayout）在前台";
                 return true;
             }
@@ -383,18 +416,106 @@ public final class QqDockController {
                     if (age > 400L) it.remove();
                     continue;
                 }
-                // 刚显示的那一下不认：QQ 在打开动画里会把同一层连着置 VISIBLE / GONE 好几次。
-                if (age >= 150L) any = true;
+                // 显示事件已经过类名过滤且尺寸够整页，不再等 150ms 稳定——
+                // 那 150ms + 200ms 轮询就是用户说的「显隐不快」。抖动靠关后 180ms 缓冲挡。
+                any = true;
             }
         }
         if (any) {
-            h.coverReleaseAt = now + 400L;
+            h.coverReleaseAt = now + 180L;
             h.lastWhy = "侧栏 / 个人中心页面在前台";
             return true;
         }
         if (now < h.coverReleaseAt) {
             h.lastWhy = "侧栏刚关，等一帧";
             return true;
+        }
+        return false;
+    }
+
+    /** 抽屉/侧栏认到就当帧收（不等轮询去抖），并记下这次收起的原因。 */
+    private static void hideForDrawer(Activity act, Holder h, String why) {
+        h.hardHide = true;
+        h.deepHide = true;
+        h.drawerHidden = true;
+        h.lastWhy = why;
+        if (isVisible(h)) {
+            hide(act, h);
+            Glass.log("QQ:Dock 收起（" + why + "，当帧收）");
+        }
+    }
+
+    /** 抽屉关掉后快速复查放回：180ms 缓冲后判一次，不等下一轮 200ms 轮询 + okStreak。 */
+    private static void scheduleShowCheck(final Activity act, final Holder h, long delay) {
+        if (h == null || h.showCheckScheduled) return;
+        h.showCheckScheduled = true;
+        MAIN.postDelayed(new Runnable() {
+            @Override public void run() {
+                h.showCheckScheduled = false;
+                try {
+                    if (!h.live || isVisible(h) || !h.drawerHidden) return;
+                    if (h.paused || h.popups > 0 || h.fastChat) return;
+                    long now = SystemClock.uptimeMillis();
+                    if (now < h.coverReleaseAt) {
+                        scheduleShowCheck(act, h, h.coverReleaseAt - now + 20L);
+                        return;
+                    }
+                    if (drawerFrameOpen(h) || coverLatch(h)) return;
+                    if (hostShowsDock(act, h)) {
+                        show(act, h);
+                        Glass.log("QQ:Dock 恢复显示（侧栏关闭，快速放回）");
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }, delay);
+    }
+
+    /**
+     * DrawerFrame 这类整屏抽屉容器是不是已经滑开：容器含底栏、常驻可见，
+     * 只能看子层——左侧面板子层露进屏内且真在最上层，或含底栏的主页子层被推右。
+     * 缓存容器后每帧只查直接子层几何，开销几十个节点，滑入动画中途就能认到。
+     */
+    private static boolean drawerFrameOpen(Holder h) {
+        try {
+            if (h == null || h.bar == null) return false;
+            View decor = h.bar.getRootView();
+            if (decor == null) return false;
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            // 主页被推右（底栏左缘离开屏左）本身就是抽屉滑开的硬信号。
+            Rect br = rectIn(h.bar, decor);
+            if (br.left >= sw * 0.06f) {
+                h.lastWhy = "侧栏滑入（主页被推右）";
+                return true;
+            }
+            View cand = h.drawerCandidate;
+            if (!(cand instanceof ViewGroup) || !cand.isAttachedToWindow()) return false;
+            ViewGroup g = (ViewGroup) cand;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                if (SelfMask.effectiveAlpha(c) < 0.35f) continue;
+                Rect r = rectIn(c, decor);
+                if (inside(h.bar, c)) {
+                    if (r.left >= sw * 0.06f) {
+                        h.lastWhy = "侧栏滑入（主页子层被推右）";
+                        return true;
+                    }
+                    continue;
+                }
+                boolean panel = r.width() >= sw * 0.40f && r.width() <= sw * 0.98f
+                        && r.height() >= sh * 0.5f
+                        && r.left <= sw * 0.08f && r.right >= sw * 0.12f;
+                if (!panel) continue;
+                int x = Math.max(1, Math.min((int) (sw * 0.16f), r.right - 8));
+                if (x > r.left && coversPoint(decor, c, h, x, (int) (sh * 0.34f))) {
+                    h.lastWhy = "侧栏滑入（" + c.getClass().getSimpleName() + "）";
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
         }
         return false;
     }
@@ -612,6 +733,38 @@ public final class QqDockController {
                                 if (!h.live) return true;
                                 if (h.bar != null && h.bar.getAlpha() > 0.01f) SelfMask.mask(h.bar);
                                 if (h.blur != null && h.blur.getAlpha() > 0.01f) SelfMask.mask(h.blur);
+                                // QQ 是专属控制器，不走平台 GlassDockController 的绘制前守卫：
+                                // 以前摘掉的底色被宿主写回要等 400ms 清扫，频道/联系人/动态
+                                // 三页就是这么一直有底色。每帧先发现新薄层、再压住已登记层，
+                                // 这一帧画出来就是干净的。
+                                View decor = act.getWindow() == null ? null
+                                        : act.getWindow().getDecorView();
+                                if (decor != null && h.bandRect != null) {
+                                    SelfMask.stripGuard(decor, h.bandRect,
+                                            h.bar == null ? 0 : h.bar.getHeight(),
+                                            decor.getWidth(), decor.getHeight());
+                                }
+                                SelfMask.enforceFrame();
+                                // 抽屉滑入不触发布局（纯 translation），只能在绘制前查：
+                                // 32ms 节流查缓存容器子层，面板一露头这一帧就收，不等轮询。
+                                long now = SystemClock.uptimeMillis();
+                                if (now - h.lastDrawerCheckAt >= 32L) {
+                                    h.lastDrawerCheckAt = now;
+                                    if (isVisible(h)) {
+                                        if (drawerFrameOpen(h)) {
+                                            hideForDrawer(act, h, h.lastWhy);
+                                        }
+                                    } else if (h.drawerHidden && !h.drawerLatch
+                                            && !drawerFrameOpen(h)) {
+                                        // 右滑关抽屉没有可见性/DrawerLayout 事件：
+                                        // 绘制前发现面板已滑出就排快速放回，不等轮询。
+                                        boolean coverEmpty;
+                                        synchronized (h.coverViews) {
+                                            coverEmpty = h.coverViews.isEmpty();
+                                        }
+                                        if (coverEmpty) scheduleShowCheck(act, h, 180L);
+                                    }
+                                }
                             } catch (Throwable ignored) {
                             }
                             return true;
@@ -664,6 +817,9 @@ public final class QqDockController {
                                 h.lastLayoutAt = now;
                                 boolean chat = fastChatLayer(decorRef);
                                 h.fastChat = chat;
+                                if (!chat && isVisible(h) && drawerFrameOpen(h)) {
+                                    hideForDrawer(act, h, h.lastWhy);
+                                }
                                 if (chat && isVisible(h)) {
                                     hide(act, h);
                                     Glass.log("QQ:Dock 收起（聊天页已铺开，当帧收）");
@@ -755,6 +911,7 @@ public final class QqDockController {
     }
 
     private static void show(Activity act, Holder h) {
+        h.drawerHidden = false;
         try {
             h.layer.view().setVisibility(View.VISIBLE);
             h.layer.view().setAlpha(1f);
@@ -961,12 +1118,10 @@ public final class QqDockController {
                         // 切页之后 QQ 会给新页面重设导航栏底色（联系人 / 动态这两页最明显），
                         // 这里立刻压一次、120ms 后再补一次，别等下一轮 200ms 轮询露出色带。
                         applyNavBar(act, h);
-                        MAIN.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (h.live) applyNavBar(act, h);
-                            }
-                        }, 120L);
+                        // 切到频道/联系人/动态那一刻宿主才把那页底色铺出来：
+                        // 立刻清扫 + 120/360ms 补扫（页面还没布局完时第一扫会漏），
+                        // 不等 400ms 周期清扫露出色带。
+                        scheduleBandSweeps(act, h);
                         return;
                     }
                     // 格子没认全：按比例点到底栏对应位置，走 QQ 自己的触摸链。
@@ -1055,6 +1210,7 @@ public final class QqDockController {
         applyNavBar(act, h);
         // 这一步必须在底栏已经压透明、玻璃已经挂上之后：记的是"首页本来就该有的样子"。
         captureBaseline(decor, h);
+        maskBandLayers(h);
 
         h.poll = new Runnable() {
             @Override
@@ -1167,7 +1323,15 @@ public final class QqDockController {
         }
         // 上面那些压不住的伴生层（频道页那块灰、导航栏那条底色）400ms 扫一遍：
         // 频道页在顶部用力下拉时那层半透明是跟着手势出来的，600ms 一轮会明显慢半拍。
-        if (h.tick % 2 == 0) maskBandLayers(h);
+        int selNow = currentTab(h.bar);
+        if (selNow != h.lastTabSel) {
+            boolean firstSel = h.lastTabSel == -999;
+            h.lastTabSel = selNow;
+            if (firstSel) maskBandLayers(h);
+            else scheduleBandSweeps(act, h);
+        } else if (h.tick % 2 == 0) {
+            maskBandLayers(h);
+        }
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
         // 主界面 pause 掉，标记一挂就再也不复位，Dock 会永久消失。宿主重新拿到焦点的
@@ -1435,9 +1599,8 @@ public final class QqDockController {
             h.hardHide = false;
             boolean drawer = drawerOpen(decor, h);
             if (!drawer && pageCoversBar(decor, h)) {
-                // 「整页压上来」不用类名认：头像侧栏、二级页、搜索页、独立窗口的抽屉都算。
-                // 连续两轮（800ms）都命中才收，避免切 tab 的转场动画里闪一下。
-                if (++h.pageHits >= 2) drawer = true;
+                // 强命中（>=4/5 点被整页盖）当轮收；弱命中仍连续两轮，避免转场闪一下。
+                if (h.pageStrong || ++h.pageHits >= 2) drawer = true;
             } else if (!drawer) {
                 h.pageHits = 0;
             }
@@ -1679,6 +1842,7 @@ public final class QqDockController {
             hits++;
             if (name.isEmpty()) name = page.getClass().getSimpleName();
         }
+        h.pageStrong = hits >= 4;
         if (hits >= 3) {
             h.lastWhy = "底栏被页面盖住（" + name + " " + hits + "/5）";
             return true;
@@ -1803,8 +1967,8 @@ public final class QqDockController {
         } else {
             h.overlayStreak = 0;
         }
-        // 连续两轮（≈400ms）都盖着才认，切 tab 的转场里那一帧不算。
-        return hits >= 2 && h.overlayStreak >= 2;
+        // 3/3 强命中当轮认；2/3 连续两轮才认，切 tab 转场里那一帧不算。
+        return hits >= 3 || (hits >= 2 && h.overlayStreak >= 2);
     }
 
     /** 内容区三个采样点上有几个被「不是基线」的整页占着。-1 表示量不出来。 */
@@ -2032,6 +2196,7 @@ public final class QqDockController {
      * 可见、够大、横向已经滑进屏幕里了，就算打开。
      */
     private static boolean drawerOpen(View decor, Holder h) {
+        if (drawerFrameOpen(h)) return true;
         try {
             int sw = decor.getWidth();
             int sh = decor.getHeight();
@@ -2054,6 +2219,9 @@ public final class QqDockController {
                         || cn.contains("slidingmenu") || cn.contains("sideslip")
                         || cn.contains("leftpanel") || cn.contains("personalcenter");
                 if (hint && v.getVisibility() == View.VISIBLE) {
+                    // 整屏含底栏的容器就是 DrawerFrame：缓存下来给每帧子层几何查，
+                    // 它自己永远过不了下面的 coversPoint（采样点上是主页内容）。
+                    if (h != null && h.bar != null && inside(h.bar, v)) h.drawerCandidate = v;
                     Rect r = rectIn(v, decor);
                     // 上一版只看类名 + 尺寸 + alpha：QQ 首页那个侧栏容器在树里是常驻的，
                     // 尺寸就是整屏，于是「侧栏打开」永远成立 —— Dock 一出现就被收掉，
@@ -2185,6 +2353,32 @@ public final class QqDockController {
         return false;
     }
 
+    /** 切 tab 底色清扫三连：当刻 + 120ms + 360ms，覆盖页面布局/换实例的时序。 */
+    private static void scheduleBandSweeps(final Activity act, final Holder h) {
+        try {
+            int before = h.bandMasked.size() + h.bgCleared.size();
+            maskBandLayers(h);
+            applyNavBar(act, h);
+            int after = h.bandMasked.size() + h.bgCleared.size();
+            Glass.log("QQ:切页底色清扫 tab=" + currentTab(h.bar)
+                    + " 新增=" + Math.max(0, after - before)
+                    + " 累计压掉=" + h.bandMasked.size() + " 摘底色=" + h.bgCleared.size());
+            MAIN.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (!h.live) return;
+                    maskBandLayers(h);
+                    applyNavBar(act, h);
+                }
+            }, 120L);
+            MAIN.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (h.live) maskBandLayers(h);
+                }
+            }, 360L);
+        } catch (Throwable ignored) {
+        }
+    }
+
     /**
      * 底栏那一条上的"伴生层"清扫：原生模糊底在个别 tab（用户报的是频道页）会换成另一个实例
      * 或者干脆换了一层没名字的底色，光靠装的时候抓到的那个 blur 盖不住。
@@ -2300,14 +2494,16 @@ public final class QqDockController {
         if (!Rect.intersects(r, band)) return;
 
         // 只处理严格贴在底部这一带的层：往上盖一大片的是页面本身，绝不碰。
-        boolean nearBand = r.top >= band.top - dp(v, 12)
+        boolean nearBand = r.top >= band.top - band.height()
                 && r.bottom <= sh + dp(v, 4)
                 && r.height() <= Math.max(band.height() * 3, dp(v, 160));
         boolean interactive = v.isClickable() || v instanceof TextView
                 || v instanceof ImageView || v instanceof EditText
                 || v instanceof android.widget.Button;
         boolean wide = r.width() >= band.width() * 0.5f;
-        if (nearBand && wide && !interactive
+        // 容器只摘背景不伤内容，可点/带文字也摘（频道页底部容器就是这种）；
+        // 叶子压 alpha 才要求不可点。
+        if (nearBand && wide && (hasChildren(v) || !interactive)
                 && !SelfMask.masked(v) && !SelfMask.backgroundCleared(v)) {
             boolean hasBg = v.getBackground() != null || v.getForeground() != null;
             String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
@@ -2321,7 +2517,7 @@ public final class QqDockController {
                     && v.getClass().getName().startsWith("android.view.");
             if (hasBg || hint || plainView) {
                 if (hasChildren(v)) {
-                    if (hasBg) {
+                    if (hasBg && !scrollable(v)) {
                         // 容器只摘底色，里面的东西照常画。
                         maskBgOnly(v, h, "底栏上方容器 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
@@ -2371,10 +2567,11 @@ public final class QqDockController {
         } catch (Throwable ignored) {
             navH = Math.max(navH, dp(root, 48));
         }
-        int maxH = Math.max(navH * 3, dp(root, 72));
+        int barH = h.bar == null ? 0 : h.bar.getHeight();
+        int maxH = Math.max(Math.max(navH * 3, barH + navH + dp(root, 8)), dp(root, 72));
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
-        int budget = 1200;
+        int budget = 2500;
         while (!q.isEmpty() && budget-- > 0) {
             View v = q.poll();
             if (v == null || v == root || v == h.shield || v == h.bar) continue;
@@ -2394,7 +2591,8 @@ public final class QqDockController {
                     && r.top >= sh - maxH - dp(v, 8);
             if (strip && SelfMask.effectiveAlpha(v) > 0.01f && !scrollable(v)) {
                 if (hasChildren(v)) {
-                    if (v.getBackground() != null) {
+                    if ((v.getBackground() != null || v.getForeground() != null)
+                            && !scrollable(v)) {
                         maskBgOnly(v, h, "底部条容器 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
                     }
@@ -2407,8 +2605,11 @@ public final class QqDockController {
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 Rect vr = windowRect(v);
-                // 整棵子树都在这条带上面 → 不用往下看了（QQ 首页上千个节点，全扫会掉帧）。
+                // 剪枝：不可见、整棵在带上方、横向屏外（分页邻页）都不往下走——
+                // 以前预算被邻页子树耗尽，底条层根本排不到。
+                if (v.getVisibility() != View.VISIBLE) continue;
                 if (vr.height() > 0 && vr.bottom < sh - maxH - dp(v, 8)) continue;
+                if (vr.right <= 0 || vr.left >= sw) continue;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
         }
@@ -2442,7 +2643,7 @@ public final class QqDockController {
         Rect strip = new Rect(0, sh - navH * 4, sw, sh);
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
-        int budget = 900;
+        int budget = 2000;
         while (!q.isEmpty() && budget-- > 0) {
             View v = q.poll();
             if (v == null || v == bar) continue;
@@ -2456,10 +2657,11 @@ public final class QqDockController {
                     && v.getVisibility() == View.VISIBLE
                     && SelfMask.effectiveAlpha(v) > 0.01f) {
                 Rect r = windowRect(v);
+                int barH2 = h.bar == null ? 0 : h.bar.getHeight();
                 boolean band = r.width() >= sw * 0.9f && r.height() > 0
-                        && r.height() <= navH * 3.2f
+                        && r.height() <= Math.max(navH * 3.2f, barH2 + navH + dp(v, 8))
                         && r.bottom >= sh - dp(v, 3);
-                if (band && v.getBackground() != null) {
+                if (band && (v.getBackground() != null || v.getForeground() != null)) {
                     // 诊断：这一层是什么、为什么没压（每页只打一次，别刷屏）。
                     diagNav(h, v, r, sw, sh);
                     if (hasChildren(v)) {
@@ -2477,7 +2679,9 @@ public final class QqDockController {
             }
             if (v instanceof ViewGroup) {
                 Rect vr = windowRect(v);
+                if (v.getVisibility() != View.VISIBLE) continue;
                 if (vr.height() > 0 && !Rect.intersects(vr, strip)) continue;
+                if (vr.right <= 0 || vr.left >= sw) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
@@ -2559,11 +2763,13 @@ public final class QqDockController {
             if (cur.getParent() == null) return;
             Rect r = windowRect(cur);
             if (r.width() <= 0 || r.height() <= 0) continue;
+            // 包装层常比底栏高一截（底栏+导航栏+装饰），旧判据 height<=band 够不着
+            // （快手/YouTube 同病，改 2.6 倍）。只摘背景，子内容照常画。
             boolean strip = r.width() >= sw * 0.9f
-                    && r.height() <= band.height()
+                    && r.height() <= band.height() * 2.6f
                     && r.bottom >= sh - dp(cur, 4)
-                    && r.top >= band.top - dp(cur, 6);
-            if (!strip || cur.getBackground() == null) continue;
+                    && r.top >= band.top - band.height();
+            if (!strip || (cur.getBackground() == null && cur.getForeground() == null)) continue;
             if (SelfMask.effectiveAlpha(cur) <= 0.01f) continue;
             maskBgOnly(cur, h, "底栏容器 " + cur.getClass().getSimpleName());
         }
@@ -2697,6 +2903,15 @@ public final class QqDockController {
                     if ((sameBand && (hint || plain)) || (loose && !insideScrolling(v)) || overlay) {
                         maskOnce(v, h, v.getClass().getSimpleName()
                                 + " " + v.getWidth() + "x" + v.getHeight());
+                    } else if (!leaf && !scrollable(v)
+                            && (v.getBackground() != null || v.getForeground() != null)
+                            && r.width() >= sw * 0.92f
+                            && r.height() > 0 && r.height() <= band.height() * 2.6f
+                            && r.top >= band.top - band.height()
+                            && r.bottom >= band.bottom - dp(v, 4)) {
+                        // 整宽底部容器（频道/联系人/动态页那块底色）：只摘背景。
+                        maskBgOnly(v, h, "底部容器 " + v.getClass().getSimpleName()
+                                + " " + r.width() + "x" + r.height());
                     }
                 }
             }
@@ -2705,7 +2920,9 @@ public final class QqDockController {
                 ViewGroup g = (ViewGroup) v;
                 // 不在这一带里的子树整棵跳过：QQ 首页上千个节点，全扫会掉帧。
                 Rect vr = windowRect(v);
+                if (v.getVisibility() != View.VISIBLE) continue;
                 if (vr.height() > 0 && !Rect.intersects(vr, band)) continue;
+                if (vr.right <= 0 || vr.left >= sw) continue;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
         }
@@ -3059,10 +3276,9 @@ public final class QqDockController {
 
             float density = act.getResources().getDisplayMetrics().density;
             int count = h.tabs.size() >= 3 ? h.tabs.size() : FALLBACK_LABELS.length;
-            int edge = (int) (DockPrefs.sideMarginDp(act, count) * density);
-            int pill = (int) (DockPrefs.heightDp(act) * density);
-            int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
-            int gapPx = (int) (DockPrefs.bottomGapDp(act) * density);
+            int edge = (int) (DockPrefs.sideMarginDp(count) * density);
+            int pill = (int) (DockPrefs.HEIGHT_DP * density);
+            int gapPx = (int) (DockPrefs.BOTTOM_GAP_DP * density);
 
             int bandTop = band.top - overlayLoc[1];
 
@@ -3070,13 +3286,12 @@ public final class QqDockController {
             if (baseWidth <= 0) return;
             int available = baseWidth - edge * 2;
             if (available <= 0) return;
-            int desired = tabWidth * count + (int) (8f * density);
             // 和微信同一套算法：胶囊占满「屏宽 - 左右留白」，格子在里面均分。
-            int tabsWidth = Math.min(available, Math.max(desired, available));
+            int tabsWidth = available;
             int left = edge + Math.max(0, (available - tabsWidth) / 2);
             int top = bandTop + barH - gapPx - pill;
 
-            // 以窗口可见区域底边为准，bottomGap 才真正生效。
+            // 以窗口可见区域底边为准，离底固定 8dp。
             try {
                 Rect visible = new Rect();
                 View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -3103,6 +3318,8 @@ public final class QqDockController {
             Rect regionInWindow = new Rect(region);
             regionInWindow.offset(overlayLoc[0], overlayLoc[1]);
 
+            h.bandRect = new Rect(0, band.top, Math.max(band.width(), baseWidth),
+                    Math.max(band.bottom, overlayLoc[1] + overlayHeight));
             if (h.backdrop != null) h.backdrop.setRegion(regionInWindow);
             iso.setGeometry(region, tabsRect, plusRect);
 

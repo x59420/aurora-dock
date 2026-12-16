@@ -29,7 +29,8 @@ public final class TiebaAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return new String[]{"首页", "进吧", "小卖部", "消息", "我的"}; }
 
-    public static int accent() { return -8889857; }
+    /** 原生选中蓝 #3A7BF7（0.1.71 前的 accent，用户 2026-12-16 22:33 定「原生是什么就什么颜色」，不再统一紫）。 */
+    public static int accent() { return -12944393; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }
@@ -39,8 +40,8 @@ public final class TiebaAssets {
      * 百度贴吧五格（首页 / 进吧 / 小卖部 / 消息 / 我的）—— 0.1.70 用户提供的一整套：
      * 1280×2772 深色截图逐像素提取、16 倍亚像素重采样、过点三次贝塞尔重建的保形曲线版。
      *
-     * 线框态是纯黑（会被渲染层当成剪影着色：未点击跟玻璃内容色），
-     * 实心态是贴吧紫 #7859FF —— 这一套按原色保留（见 GlassDockController 里贴吧的 keepColors）。
+     * 两态位图都是黑剪影、交给渲染层着色：未选中跟玻璃内容色，
+     * 选中 tint accent 原生蓝 #3A7BF7，与选中文字同为原生选中色。
      */
     /** 线框数组（与实心同序）。 */
     public static int[] nativeIconLine() { return null; }

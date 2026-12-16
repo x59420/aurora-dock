@@ -33,10 +33,39 @@ public final class DouyinSideRail {
 
     private static String lastSig = "";
 
+    // 位置锁存（用户定：竖条固定在那里，不漂移）：每次扫描都按墨迹重算矩形，
+    // 计数变宽、点赞动画、翻页时控件位移都会让玻璃跟着漂。首次认到就钉死
+    // 玻璃矩形，之后图标位图整体平移到锁存位置里；只有页面类型真变了
+    // （控件列远移/颗数变/宽度明显变，且持续 600ms 不是翻页动画）才重锁。
+    // 翻页后原生控件回到同一布局，触摸对齐自动恢复。
+    private static Rect latchedRail;
+    private static int latchedCount;
+    private static int latchedScreenW;
+    private static int latchedScreenH;
+    private static int latchedActHash;
+    private static long lastSeenAt;
+    private static String candKey = "";
+    private static long candSince;
+
     private DouyinSideRail() {
     }
 
     public static SideRail scan(Activity act) {
+        SideRail rail = scanInner(act);
+        if (rail == null) {
+            // 离开视频页超过 2.5 秒再回来，重新认位置（不沿用旧页的钉位）。
+            if (latchedRail != null
+                    && SystemClock.uptimeMillis() - lastSeenAt > 2500L) {
+                latchedRail = null;
+                candKey = "";
+            }
+            return null;
+        }
+        lastSeenAt = SystemClock.uptimeMillis();
+        return rail;
+    }
+
+    private static SideRail scanInner(Activity act) {
         try {
             if (act == null || act.getWindow() == null) return null;
             View decor = act.getWindow().getDecorView();
@@ -115,28 +144,87 @@ public final class DouyinSideRail {
             }
             if (sortedItems.size() < 3 || sortedItems.size() > 6) return null;
 
-            // 4) 玻璃矩形：宽恒 44dp（用户定再小一点点），以控件列中心为中心；
-            //    贴右 clamp 后仍保持 44dp 宽，控件矩形整体平移到与玻璃同中心，
-            //    图标/计数在竖条里居中（原生容器中心与玻璃中心常差几 dp）。
-            Rect column = new Rect(sortedRects.get(0));
-            for (Rect r : sortedRects) column.union(r);
-            int padY = (int) (12f * d);
-            int railW = (int) (44f * d);
-            int railRight = Math.min(w - (int) (4f * d), column.centerX() + railW / 2);
+            // 4) 抓每颗控件位图（图标+计数原色，画进玻璃里保持清晰），
+            //    并量实际墨迹范围（图标/计数真正画到的地方，不含容器留白）。
+            Bitmap[] bitmaps = new Bitmap[sortedItems.size()];
+            Rect ink = null;
+            for (int i = 0; i < sortedItems.size(); i++) {
+                bitmaps[i] = capture(sortedItems.get(i));
+                if (bitmaps[i] == null) return null;
+                Rect b = alphaBounds(bitmaps[i]);
+                if (b == null) continue;
+                b.offset(sortedRects.get(i).left, sortedRects.get(i).top);
+                if (ink == null) ink = b;
+                else ink.union(b);
+            }
+            if (ink == null) {
+                ink = new Rect(sortedRects.get(0));
+                for (Rect r : sortedRects) ink.union(r);
+            }
+
+            // 5) 玻璃矩形：宽 44dp（用户定再小一点点），以墨迹中心为中心；
+            //    上下边距 = 左右离图标/计数的距离（等距内边距，用户定），
+            //    不再按容器上下各加 12dp——容器本身带留白，竖条看着过长。
+            //    墨迹比 44dp 还宽（长计数）时按最小 4dp 边距撑宽，不让内容溢出玻璃。
+            //    贴右 clamp 后控件矩形整体平移到与玻璃同中心，图标/计数居中，
+            //    左右边距仍相等（原生容器中心与玻璃中心常差几 dp）。
+            int minPad = (int) (4f * d);
+            int railW = Math.max((int) (44f * d), ink.width() + minPad * 2);
+            int pad = (railW - ink.width()) / 2;
+            int railRight = Math.min(w - (int) (4f * d), ink.centerX() + railW / 2);
             Rect rail = new Rect(railRight - railW,
-                    Math.max(0, column.top - padY),
+                    Math.max(0, ink.top - pad),
                     railRight,
-                    Math.min(h, column.bottom + padY));
-            int dx = rail.centerX() - column.centerX();
+                    Math.min(h, ink.bottom + pad));
+            int dx = rail.centerX() - ink.centerX();
             if (dx != 0) {
                 for (Rect r : sortedRects) r.offset(dx, 0);
             }
 
-            // 5) 抓每颗控件位图（图标+计数原色，画进玻璃里保持清晰）。
-            Bitmap[] bitmaps = new Bitmap[sortedItems.size()];
-            for (int i = 0; i < sortedItems.size(); i++) {
-                bitmaps[i] = capture(sortedItems.get(i));
-                if (bitmaps[i] == null) return null;
+            // 6) 位置锁存：玻璃矩形钉死，图标整体平移进锁存矩形，不随每次
+            //    扫描的墨迹/计数/动画漂移。重锁条件：换 Activity/屏幕尺寸，
+            //    或控件列远移（纵 >48dp、横 >24dp）、颗数变、宽高明显变，
+            //    且新位置持续 600ms（翻页动画的短暂位移不触发）。
+            int actHash = System.identityHashCode(act);
+            boolean relatch = latchedRail == null
+                    || latchedActHash != actHash
+                    || latchedScreenW != w || latchedScreenH != h;
+            if (!relatch) {
+                boolean far = sortedItems.size() != latchedCount
+                        || Math.abs(rail.centerY() - latchedRail.centerY()) > 48f * d
+                        || Math.abs(rail.centerX() - latchedRail.centerX()) > 24f * d
+                        || rail.width() - latchedRail.width() > 10f * d
+                        || Math.abs(rail.height() - latchedRail.height()) > 40f * d;
+                if (far) {
+                    String key = sortedItems.size() + "@"
+                            + Math.round(rail.centerX() / (16f * d)) + ","
+                            + Math.round(rail.centerY() / (16f * d)) + ","
+                            + Math.round(rail.width() / (8f * d));
+                    long now = SystemClock.uptimeMillis();
+                    if (!key.equals(candKey)) {
+                        candKey = key;
+                        candSince = now;
+                    } else if (now - candSince >= 600L) {
+                        relatch = true;
+                    }
+                } else {
+                    candKey = "";
+                }
+            }
+            if (relatch) {
+                latchedRail = new Rect(rail);
+                latchedCount = sortedItems.size();
+                latchedScreenW = w;
+                latchedScreenH = h;
+                latchedActHash = actHash;
+                candKey = "";
+            } else {
+                int shiftX = latchedRail.left - rail.left;
+                int shiftY = latchedRail.top - rail.top;
+                if (shiftX != 0 || shiftY != 0) {
+                    for (Rect r : sortedRects) r.offset(shiftX, shiftY);
+                }
+                rail = new Rect(latchedRail);
             }
 
             StringBuilder sb = new StringBuilder();
@@ -155,7 +243,8 @@ public final class DouyinSideRail {
             if (!logSig.equals(lastSig)) {
                 lastSig = logSig;
                 Glass.logPublic("Dock:抖音竖玻璃条=" + sortedItems.size()
-                        + " rect=" + rail + " 计数=" + sortedTexts);
+                        + " rect=" + rail + " 边距=" + Math.round(pad / d)
+                        + "dp 计数=" + sortedTexts);
             }
             return new SideRail(rail,
                     sortedRects.toArray(new Rect[0]), bitmaps, sig);
@@ -199,6 +288,31 @@ public final class DouyinSideRail {
         if (best == tv) return null;
         if (best.getWidth() < 28f * d || best.getHeight() < 36f * d) return null;
         return best;
+    }
+
+    /** 位图实际墨迹范围（alpha 超过阈值的像素），全透明返回 null。 */
+    private static Rect alphaBounds(Bitmap bmp) {
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        if (w <= 0 || h <= 0) return null;
+        int[] pixels = new int[w * h];
+        bmp.getPixels(pixels, 0, w, 0, 0, w, h);
+        int left = w;
+        int top = h;
+        int right = -1;
+        int bottom = -1;
+        for (int y = 0; y < h; y++) {
+            int row = y * w;
+            for (int x = 0; x < w; x++) {
+                if ((pixels[row + x] >>> 24) <= 32) continue;
+                if (x < left) left = x;
+                if (x > right) right = x;
+                if (y < top) top = y;
+                if (y > bottom) bottom = y;
+            }
+        }
+        if (right < 0) return null;
+        return new Rect(left, top, right + 1, bottom + 1);
     }
 
     private static Bitmap capture(View v) {

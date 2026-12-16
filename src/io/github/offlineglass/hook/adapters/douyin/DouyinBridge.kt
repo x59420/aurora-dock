@@ -10,6 +10,7 @@ import android.view.ViewTreeObserver
 import com.aurora.dock.Glass
 import java.lang.ref.WeakReference
 import java.util.ArrayDeque
+import java.util.Collections
 import java.util.WeakHashMap
 import kotlin.math.roundToInt
 
@@ -71,9 +72,16 @@ object DouyinBridge {
         /** 评论区/长按菜单展开：宿主在动画缩小视频，布局写入全冻结防复利打架。 */
         var layoutFrozen: Boolean = false
         var lastFreezeDetectAt: Long = 0L
+        /** 冻结锁存：判据偶发漏扫（预算/面板在别的窗口）时不立刻解冻，
+         *  否则控制器在宿主缩小动画中途恢复写入、继续复利缩放。 */
+        var freezeHoldUntil: Long = 0L
         /** 频道页/朋友页（商城/精选/团购/热点/经验/朋友）底色带清除节流与诊断签名。 */
         var lastChannelClearAt: Long = 0L
         var channelClearSig: String = ""
+        /** 已认到的底色带/底栏包装层：宿主切频道会把背景写回来，
+         *  每泵（preDraw 32ms）只摘已登记层的背景/前景，不等 200ms 全扫。 */
+        val bandLayers: MutableSet<View> =
+            Collections.newSetFromMap(WeakHashMap<View, Boolean>())
         var shopView: WeakReference<View>? = null
         var pager: WeakReference<View>? = null
         var lastPagerScroll: Int = Int.MIN_VALUE
@@ -113,7 +121,7 @@ object DouyinBridge {
         st.fallbackBarH = if (fallbackBarH > 0) fallbackBarH else bar.height
         installPreDraw(act, bar, st)
         pump(act, st, true)
-        if (bar is ViewGroup) {
+        if (bar is ViewGroup && !st.layoutFrozen && !st.overlayActive) {
             try {
                 // 0.2.2（用户第 3 条：抖音整屏黑、有声音）：
                 //
@@ -243,6 +251,11 @@ object DouyinBridge {
         // 宿主再按当前尺寸继续缩，复利打架画面一直缩到没有（用户实证）。
         // 冻结期间控制器整轮不跑、布局一个像素不动；Dock 不藏、采样照常。
         if (st.layoutFrozen) return
+        // 翻页中（Dock 收起同一时刻）不写宿主布局：控制器延伸/margin
+        // 写入与宿主翻页动画打架，日志 21:45:57 收起后频道延伸一趟
+        // 扩 81 处、紧接着视频层消失只剩纯色。停稳 400ms 后恢复，
+        // 控件抬高/底色清除晚半拍无感，画面先保住。
+        if (SystemClock.uptimeMillis() - st.lastFlipAt < 400L) return
         val ctrl = st.ctrl ?: DouyinPageController(act).also { st.ctrl = it }
         try {
             ctrl.update(bar, clearance)
@@ -311,12 +324,17 @@ object DouyinBridge {
         val nowFreeze = SystemClock.uptimeMillis()
         if (nowFreeze - st.lastFreezeDetectAt >= 100L) {
             st.lastFreezeDetectAt = nowFreeze
-            val frozen = detectLayoutFreeze(root)
+            if (detectLayoutFreeze(root)) st.freezeHoldUntil = nowFreeze + 600L
+            val frozen = nowFreeze < st.freezeHoldUntil
             if (frozen != st.layoutFrozen) {
                 st.layoutFrozen = frozen
                 Glass.logPublic("Dock:抖音评论/长按布局冻结=" + frozen)
             }
         }
+        // margin 守卫是 requestLayout 钩子，泵冻结拦不住它：冻结/overlay
+        // 期间一并挂起，宿主改 margin 时不许它写回旧抬高量。
+        DouyinControlMarginGuard.suspended = st.layoutFrozen || st.overlayActive ||
+            SystemClock.uptimeMillis() - st.lastFlipAt < 400L
         val nowOverlay = SystemClock.uptimeMillis()
         if (nowOverlay - st.lastOverlayDetectAt >= 50L) {
             st.lastOverlayDetectAt = nowOverlay
@@ -338,13 +356,33 @@ object DouyinBridge {
                     st.chatGoneSince = 0L
                 }
             }
-            val overlay = st.chatLatched || detectDrawer(root) || profile
+            val drawer = detectDrawer(root)
+            val overlay = st.chatLatched || drawer || profile
             if (overlay != st.overlayActive) {
                 st.overlayActive = overlay
-                Glass.logPublic("Dock:抖音聊天/抽屉/他人主页=" + overlay + "（Dock隐藏=" + overlay + "）")
+                val reason = when {
+                    !overlay -> "无"
+                    st.chatLatched -> "聊天"
+                    drawer -> "抽屉"
+                    else -> "他人主页"
+                }
+                Glass.logPublic(
+                    "Dock:抖音聊天/抽屉/他人主页=" + overlay +
+                        "（Dock隐藏=" + overlay + " 原因=" + reason + "）",
+                )
             }
         }
-        if (!st.overlayActive && row != null) {
+        // 已登记底色带层每泵复摘背景/前景（只摘 drawable，不碰 alpha/子 View，
+        // overlay 时也安全）：宿主写回的底色画出来之前就没了。
+        if (st.bandLayers.isNotEmpty()) {
+            for (layer in st.bandLayers) {
+                if (layer.isAttachedToWindow) {
+                    if (layer.background != null) layer.background = null
+                    if (layer.foreground != null) layer.foreground = null
+                }
+            }
+        }
+        if (!st.overlayActive && !st.layoutFrozen && row != null) {
             // 每泵复压 chrome：宿主把背景刷回来，下一泵就压回去（原版是每 preDraw）。
             // overlay（聊天/抽屉/主页）时不压：宽兄弟 alpha=0 可能误压聊天输入栏
             // 一类整宽矮层，聊天界面怪毛病的一环。
@@ -355,7 +393,8 @@ object DouyinBridge {
             // 原生底栏上沿、底边留一条底色带，频道页那套清除在 overlay
             // 分支被跳过所以一直残留。他人主页时照跑几何清除（延伸内容
             // 到屏底+清纯底色带）；聊天/抽屉仍不碰布局。
-            if (st.otherProfileActive && !st.layoutFrozen) {
+            if (st.otherProfileActive && !st.layoutFrozen &&
+                    SystemClock.uptimeMillis() - st.lastFlipAt >= 400L) {
                 val nowProfile = SystemClock.uptimeMillis()
                 if (nowProfile - st.lastChannelClearAt >= 200L) {
                     st.lastChannelClearAt = nowProfile
@@ -371,7 +410,8 @@ object DouyinBridge {
             // 消息页那套只清导航行祖先链，够不着频道子页内部。
             // 节流 200ms 几何兜底，聊天/抽屉展开时不跑（不碰布局）。
             val nowChannel = SystemClock.uptimeMillis()
-            if (!st.layoutFrozen && nowChannel - st.lastChannelClearAt >= 200L) {
+            if (!st.layoutFrozen && nowChannel - st.lastChannelClearAt >= 200L &&
+                    SystemClock.uptimeMillis() - st.lastFlipAt >= 400L) {
                 st.lastChannelClearAt = nowChannel
                 clearChannelBottomBand(st, root, bar)
             }
@@ -684,8 +724,11 @@ object DouyinBridge {
      *    父层 paddingBottom 清零 + 关 clip，容器自身只关 clip 保末项留白）。
      * 2. 容器已贴屏底但 paddingBottom 把内容裁在 Dock 上方：关掉自身与
      *    父层 clipToPadding，内容画进 Dock 后面（底色带就是这块裁切区）。
-     * 3. 贴屏底整宽底带（高 12~160dp、底边距屏底 -16~24dp、有背景）：
-     *    背景清掉；只有「可点+有文字」的真底栏（商城购买栏）不动。
+     * 3. 整宽底带（高 12dp~max(160dp,2.6 倍栏高)、底边距屏底
+     *    -16dp~栏高+48dp——底带常停在原生底栏上沿，旧 24dp 窗口
+     *    恒漏检清带 0 命中）：背景/前景清掉并登记每泵复摘；
+     *    装底栏的包装层只摘自身 drawable；「可点+有文字」的真底栏
+     *    （商城购买栏）不动。
      *
      * 扫描改深搜 + 横向屏外剪枝（pager 邻页不入栈），预算 9000：
      * 旧 BFS 1600 在抖音大树里常耗尽在到达频道容器之前。
@@ -699,9 +742,21 @@ object DouyinBridge {
             3f
         }
         val row = st.row?.get()
-        var budget = 9000
+        var budget = 14000
+        val scanStart = SystemClock.uptimeMillis()
         var expanded = 0
         var cleared = 0
+        var skipBar = 0
+        var skipInteractive = 0
+        var skipVideo = 0
+        var budgetHit = false
+        val barH = maxOf(bar.height, row?.height ?: 0, st.fallbackBarH)
+        // 底带高上限：装底栏的包装层可达 2.6 倍栏高（快手/电信同病），
+        // 旧 160dp 固定上限够不着时清带恒 0。
+        val bandMaxH = maxOf((160f * density).toInt(), (barH * 2.6f).toInt())
+        // 底带底边常停在原生底栏上沿，gapBelow 约一栏高+导航栏，
+        // 旧 -16~24dp 窗口恒漏检（清带 0 命中的主因）。
+        val bandGapMax = barH + (48f * density).toInt()
         val names = StringBuilder()
         var nearMiss = ""
         val rootLoc = IntArray(2)
@@ -711,14 +766,23 @@ object DouyinBridge {
         stack.add(root)
         val loc = IntArray(2)
         while (stack.isNotEmpty() && budget-- > 0) {
+            if (budget % 1024 == 0 &&
+                SystemClock.uptimeMillis() - scanStart > 14L
+            ) {
+                budgetHit = true
+                break
+            }
             val v = stack.removeLast()
+            // 不可见/全透明子树整枝剪掉：旧法照样入栈，预算耗在邻页
+            // 隐藏树里，到不了频道底带层。
+            if (v !== root && (v.visibility != View.VISIBLE || v.alpha <= 0.01f)) continue
             v.getLocationInWindow(loc)
             // 横向完全屏外（pager 邻页）整枝剪掉，预算留给在屏页。
             if (v !== root && (loc[0] + v.width <= 0 || loc[0] >= root.width)) continue
             if (v is ViewGroup) {
                 for (i in v.childCount - 1 downTo 0) stack.add(v.getChildAt(i))
             }
-            if (v === root || v === bar || v === row || !v.isShown) continue
+            if (v === root || v === bar || v === row) continue
             if (v.width < root.width * 0.8f) continue
             if (loc[0] + v.width <= root.width / 2 || loc[0] >= root.width / 2) continue
             val bottom = loc[1] + v.height
@@ -727,11 +791,16 @@ object DouyinBridge {
             if (tall && gapBelow >= (12f * density).toInt() &&
                 gapBelow <= (220f * density).toInt()
             ) {
-                if (row != null && containsView(v, row)) continue
-                if (containsView(v, bar)) continue
+                if ((row != null && containsView(v, row)) || containsView(v, bar)) {
+                    skipBar++
+                    continue
+                }
                 // 含视频面的容器不延伸：评论/长按时宿主动画缩小视频，
                 // 把它顶回 MATCH_PARENT 会和宿主复利打架缩到没有。
-                if (containsVideoSurface(v)) continue
+                if (containsVideoSurface(v)) {
+                    skipVideo++
+                    continue
+                }
                 var changed = false
                 val parent = v.parent as? ViewGroup
                 if (parent != null && parent !== root) {
@@ -774,14 +843,14 @@ object DouyinBridge {
                 if (row != null && containsView(v, row)) continue
                 if (containsView(v, bar)) continue
                 var changed = false
-                if (v.paddingBottom >= (16f * density).toInt() &&
+                if (v.paddingBottom > 0 &&
                     releaseBottomClip(v)
                 ) {
                     changed = true
                 }
                 val parent = v.parent as? ViewGroup
                 if (parent != null && parent !== root &&
-                    parent.paddingBottom >= (16f * density).toInt() &&
+                    parent.paddingBottom > 0 &&
                     releaseBottomClip(parent)
                 ) {
                     changed = true
@@ -793,14 +862,17 @@ object DouyinBridge {
                     }
                 }
             } else if (v.height >= (12f * density).toInt() &&
-                v.height <= (160f * density).toInt() &&
-                gapBelow in -(16f * density).toInt()..(24f * density).toInt() &&
-                v.background != null
+                v.height <= bandMaxH &&
+                gapBelow in -(16f * density).toInt()..bandGapMax &&
+                (v.background != null || v.foreground != null)
             ) {
-                if (row != null && (containsView(v, row) || containsView(row, v))) continue
-                if (containsView(v, bar)) continue
-                // 可点+有文字的真底栏（商城购买栏）不动；纯底色带清背景。
-                if (hasInteractiveContent(v)) {
+                val wrapsBar = containsView(v, bar) ||
+                    (row != null && containsView(v, row))
+                // 装着原生底栏的包装层正是底色所在（旧法整棵跳过，
+                // 清带恒 0）：只摘它自己的背景/前景，子 View 照常画。
+                // 可点+有文字的真底栏（商城购买栏）仍不动。
+                if (!wrapsBar && hasInteractiveContent(v)) {
+                    skipInteractive++
                     if (nearMiss.isEmpty()) {
                         nearMiss = v.javaClass.simpleName + " bandGap=" + gapBelow +
                             " h=" + v.height + " interactive"
@@ -808,9 +880,13 @@ object DouyinBridge {
                     continue
                 }
                 v.background = null
+                v.foreground = null
+                st.bandLayers.add(v)
                 cleared++
                 if (names.length < 120) {
-                    names.append(v.javaClass.simpleName).append(' ')
+                    names.append(v.javaClass.simpleName)
+                    if (wrapsBar) names.append("(wrap)")
+                    names.append(' ')
                 }
             } else if (tall && nearMiss.isEmpty() &&
                 gapBelow in -(16f * density).toInt()..(300f * density).toInt()
@@ -820,12 +896,15 @@ object DouyinBridge {
                     " bg=" + (v.background != null)
             }
         }
-        val sig = expanded.toString() + "/" + cleared + " " + names + "|" + nearMiss
+        val sig = expanded.toString() + "/" + cleared + " " + names + "|" + nearMiss +
+            "|" + skipBar + "/" + skipInteractive + "/" + skipVideo + "/" + budgetHit
         if (sig != st.channelClearSig) {
             st.channelClearSig = sig
             Glass.logPublic(
                 "Dock:抖音频道底色带 延伸=" + expanded + " 清带=" + cleared +
-                    " 类=" + names + " 近失=" + nearMiss,
+                    " 类=" + names + " 近失=" + nearMiss +
+                    " 跳过[含底栏=" + skipBar + " 交互=" + skipInteractive +
+                    " 视频面=" + skipVideo + "] 预算耗尽=" + budgetHit,
             )
         }
     }
@@ -878,40 +957,81 @@ object DouyinBridge {
     /**
      * 评论区/长按菜单识别：两者展开时宿主都逐帧动画缩小视频面，
      * 我们的布局延伸写入必须冻结（见 pump 处注释），否则画面
-     * 一直缩放到没有（用户实证：长按、点开评论区都这样）。
-     * 评论区认 Comment 类名整宽面板或评论输入提示文字；
-     * 长按菜单认「不感兴趣」与举报/收藏/倍速同现。
+     * 一直缩放到没有（用户实证：长按、点开评论区都这样，0.2.30 仍犯）。
+     *
+     * 旧判据只认面板文字/类名，漏认三条路：评论/长按面板可能挂在
+     * 别的窗口（底栏 rootView 树里根本没有）、BFS 预算在大树里耗尽、
+     * 提示文字在 contentDescription 不在 text。现在三路并认：
+     * 1. 几何兜底（不依赖面板在哪）：整宽视频面高度被宿主缩到屏高
+     *    40%~85%、或自身/祖先 scale ≤0.9，且贴屏上部——正常 feed
+     *    视频面是满高，缩到这个量级只可能是评论/长按在动画。
+     *    列表里的视频卡片宽度/位置对不上（不整宽或不在屏上部），不误认。
+     * 2. 面板类名 Comment/LongPress 整宽面板。
+     * 3. 评论输入提示/长按菜单文字，text 与 contentDescription 都看。
+     * 深搜+剪不可见/横向屏外子树，预算 9000（同频道底色带扫描）。
      */
     private fun detectLayoutFreeze(root: ViewGroup): Boolean {
-        var budget = 4000
-        val queue = ArrayDeque<View>()
-        queue.add(root)
+        var budget = 9000
+        val stack = ArrayDeque<View>()
+        stack.add(root)
+        val loc = IntArray(2)
+        val rootLoc = IntArray(2)
+        root.getLocationInWindow(rootLoc)
         var notInterested = false
         var menuPeer = false
-        while (queue.isNotEmpty() && budget-- > 0) {
-            val v = queue.removeFirst()
+        while (stack.isNotEmpty() && budget-- > 0) {
+            val v = stack.removeLast()
             if (v.visibility != View.VISIBLE) continue
+            v.getLocationInWindow(loc)
+            val relX = loc[0] - rootLoc[0]
+            val relY = loc[1] - rootLoc[1]
+            // 横向完全屏外（pager 邻页）整枝剪掉，预算留给在屏页。
+            if (v !== root && v.width > 0 &&
+                (relX + v.width <= 0 || relX >= root.width)
+            ) continue
             if (v is ViewGroup) {
-                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+                for (i in v.childCount - 1 downTo 0) stack.add(v.getChildAt(i))
                 val n = v.javaClass.simpleName
                 if (n.contains("Comment") && v.isShown &&
                     v.width >= root.width * 0.85f &&
                     v.height >= root.height * 0.2f
                 ) return true
-                if (n.contains("LongPress")) return true
+                if (n.contains("LongPress") && v.isShown) return true
             }
-            if (v is TextView && v.isShown) {
-                val t = v.text?.toString()?.trim() ?: continue
-                if (t.startsWith("说点什么") || t.contains("留下你的精彩评论") ||
-                    t.contains("善语结善缘")
+            if ((v is android.view.SurfaceView || v is android.view.TextureView) &&
+                v.isShown && v.width >= root.width * 0.9f &&
+                relY <= root.height * 0.3f && relY + v.height > 0
+            ) {
+                // 布局高度被缩（评论面板顶起视频）或 scale 被缩（长按菜单）。
+                if (v.height >= root.height * 0.4f &&
+                    v.height <= root.height * 0.85f
                 ) return true
-                if (t == "不感兴趣") notInterested = true
-                if (t == "举报" || t == "倍速播放" || t == "清屏播放") menuPeer = true
+                var scale = v.scaleX
+                var cur = v.parent as? View
+                var hops = 0
+                while (cur != null && cur !== root && hops++ < 16) {
+                    scale *= cur.scaleX
+                    cur = cur.parent as? View
+                }
+                if (scale in 0.3f..0.9f) return true
             }
-            if (v is EditText && v.isShown) {
-                val hint = v.hint?.toString() ?: ""
-                if (hint.startsWith("说点什么") || hint.contains("精彩评论")) return true
+            val label = when (v) {
+                is EditText -> (v.hint?.toString() ?: "") +
+                    (v.contentDescription?.toString() ?: "")
+                is TextView -> (v.text?.toString()?.trim() ?: "") +
+                    (v.contentDescription?.toString() ?: "")
+                else -> v.contentDescription?.toString() ?: ""
             }
+            if (!v.isShown || label.isEmpty()) continue
+            if (label.startsWith("说点什么") || label.contains("留下你的精彩评论") ||
+                label.contains("善语结善缘")
+            ) return true
+            if (label == "不感兴趣" || label.contains("不感兴趣")) {
+                notInterested = true
+            }
+            if (label == "举报" || label == "倍速播放" || label == "清屏播放" ||
+                label == "收藏" && notInterested
+            ) menuPeer = true
         }
         return notInterested && menuPeer
     }
@@ -994,52 +1114,63 @@ object DouyinBridge {
     }
 
     /**
-     * 他人主页识别（用户：进别人主页 Dock 收起来）：资料统计「获赞」+
-     * 「粉丝」双现，再加关注钮（「+ 关注」/已关注/互相关注/回关）、
-     * 「私信」、「作品」页签、「抖音号」任一，在屏上 2/3 同现即认。
-     * 不再要求「私信」：0.2.28 真机截图他人主页只有纸飞机图标、无私信
-     * 文字，旧三件套恒差一件，Dock+底色一直都在。自己「我」页统计/
-     * 作品/抖音号俱全，靠「编辑资料」一票否决——所以不能凑齐就提前
-     * 返回，必须扫完预算确认无「编辑资料」再认（它与统计同在主页头
-     * 部，BFS 浅层可达）；feed 作者行只有单个关注、无双统计，不误认；
-     * 朋友/搜索列表至多有粉丝、无获赞，不误认。Activity 类名带
-     * Profile 直接认（自己主页走底栏格、不开新 Activity）。
+     * 他人主页识别（用户：进别人主页 Dock 收起来；点自己「我」Dock
+     * 消失是误认，0.2.30 实证）：资料统计「获赞」+「粉丝」双现，
+     * 再加关注钮才认。
+     *
+     * 旧判据两处必误认自己「我」页：统计行本身就有裸「关注」二字，
+     * contains("关注") 把统计标签当成关注钮；「作品/抖音号」自己页
+     * 俱全、extra 一路也够凑齐。只剩「编辑资料」一票否决，而旧 BFS
+     * 预算 4000 不剪屏外子树、又限屏上 2/3，否决字样常扫不到。
+     * 现在：关注钮只认按钮形（+关注/已关注/互相关注/回关/关注TA），
+     * 裸「关注」须另有「私信」才算（自己页无私信）；作品/抖音号
+     * 不再单独凑数。否决字样（编辑资料/我的订单/我的钱包）看
+     * text+contentDescription、不限纵向位置，深搜剪屏外子树扫全。
+     * Activity 类名带 Profile 直接认（自己主页走底栏格、不开新 Activity）。
      */
     private fun detectOtherProfile(act: Activity, root: ViewGroup): Boolean {
         val name = act.javaClass.name
         if (name.contains("Profile") && !name.contains("Main")) return true
-        var budget = 4000
-        val queue = ArrayDeque<View>()
-        queue.add(root)
+        var budget = 9000
+        val stack = ArrayDeque<View>()
+        stack.add(root)
         val loc = IntArray(2)
+        val rootLoc = IntArray(2)
+        root.getLocationInWindow(rootLoc)
         var likes = false
         var fans = false
-        var follow = false
-        var extra = false
-        while (queue.isNotEmpty() && budget-- > 0) {
-            val v = queue.removeFirst()
+        var followButton = false
+        var bareFollow = false
+        var privateMsg = false
+        while (stack.isNotEmpty() && budget-- > 0) {
+            val v = stack.removeLast()
             if (v.visibility != View.VISIBLE) continue
-            if (v is ViewGroup) {
-                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
-            }
-            if (v !is TextView || !v.isShown) continue
-            val t = v.text?.toString()?.trim() ?: continue
-            val candidate = t == "编辑资料" || t == "获赞" || t == "粉丝" ||
-                t == "私信" || t.startsWith("作品") || t.startsWith("抖音号") ||
-                (t.contains("关注") && t.length <= 7)
-            if (!candidate) continue
             v.getLocationInWindow(loc)
-            if (loc[0] + v.width <= 0 || loc[0] >= root.width) continue
-            if (loc[1] < 0 || loc[1] >= root.height * 2 / 3) continue
-            when {
-                t == "编辑资料" -> return false
-                t == "获赞" -> likes = true
-                t == "粉丝" -> fans = true
-                t == "私信" || t.startsWith("作品") || t.startsWith("抖音号") ->
-                    extra = true
-                t.contains("关注") -> follow = true
+            val relX = loc[0] - rootLoc[0]
+            if (v !== root && v.width > 0 &&
+                (relX + v.width <= 0 || relX >= root.width)
+            ) continue
+            if (v is ViewGroup) {
+                for (i in v.childCount - 1 downTo 0) stack.add(v.getChildAt(i))
+            }
+            if (!v.isShown) continue
+            val texts = ArrayList<String>(2)
+            if (v is TextView) v.text?.toString()?.trim()?.let { texts.add(it) }
+            v.contentDescription?.toString()?.trim()?.let { texts.add(it) }
+            for (t in texts) {
+                when {
+                    t == "编辑资料" || t == "我的订单" || t == "我的钱包" ->
+                        return false
+                    t == "获赞" -> likes = true
+                    t == "粉丝" -> fans = true
+                    t == "私信" -> privateMsg = true
+                    t == "+ 关注" || t == "+关注" || t == "＋关注" ||
+                        t == "已关注" || t == "互相关注" || t == "回关" ||
+                        t == "关注TA" || t == "关注 Ta" -> followButton = true
+                    t == "关注" -> bareFollow = true
+                }
             }
         }
-        return likes && fans && (follow || extra)
+        return likes && fans && (followButton || (bareFollow && privateMsg))
     }
 }
