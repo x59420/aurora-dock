@@ -1,4 +1,4 @@
-Aurora Dock 0.2.28 设备日志 · 上传于 2026-12-16 20:40:53
+Aurora Dock 0.2.28 设备日志 · 上传于 2026-12-16 20:41:14
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 29  I [微信] 设置:检测到新配置，重新应用
@@ -1805,3 +1805,29 @@ Aurora Dock 0.2.28 设备日志 · 上传于 2026-12-16 20:40:53
 12-16 20:40:48  I [小红书] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（DetailFeedActivity）
 12-16 20:40:51  I [小红书] Dock:Dock 自愈（宿主回到前台）
 12-16 20:40:51  I [小红书] Dock:Dock 收起（上面压了另一页（NoteDetailActivity））
+12-16 20:40:58  I [小红书] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（NoteDetailActivity）
+12-16 20:40:58  I [小红书] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-16 20:40:58  I [小红书] Dock:底栏带层 SwipeBackLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 20:40:58  I [小红书] Dock:底栏带层 View 1280x211@2561,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 20:40:58  I [小红书] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 20:40:58  I [小红书] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 20:40:58  I [小红书] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 20:40:58  I [小红书] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 20:40:58  I [小红书] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 20:40:58  I [小红书] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 20:40:58  I [小红书] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 20:40:58  I [小红书] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 20:40:58  I [小红书] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 20:40:58  I [小红书] Dock:滚动容器 ExploreScrollableViewPager 1280x2772 top=0 bottom=2772 padB=0 clipPad=0 子=2
+12-16 20:40:58  I [小红书] Dock:滚动容器 HomeViewPager 1280x2772 top=0 bottom=2772 padB=0 clipPad=0 子=3
+12-16 20:40:58  I [小红书] Dock:滚动容器 RecyclerView 1280x0 top=314 bottom=314 padB=0 clipPad=0 子=0
+12-16 20:40:58  I [小红书] Dock:滚动容器 ExploreViewPager 1280x2477 top=295 bottom=2772 padB=0 clipPad=0 子=3
+12-16 20:40:58  I [小红书] Dock:滚动容器 ViewPager2 1280x2347 top=425 bottom=2772 padB=0 clipPad=0 子=1
+12-16 20:40:58  I [小红书] Dock:滚动容器 FollowFeedRecyclerView 1280x2477 top=295 bottom=2772 padB=0 clipPad=0 子=0
+12-16 20:40:58  I [小红书] Dock:带内诊断 屏高=2772 带=2366~2772 命中=40 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=3] [SwipeBackLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [LinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FitWindowsLinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [ContentFrameLayout 1280x2772 @0 padB=0 clipPad=0 bg=- a=100 子=1] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [IndexView
+12-16 20:40:58  I [小红书] Dock:Dock 自愈（宿主回到前台）
+12-16 20:40:58  I [小红书] Dock:Dock 收起（上面压了另一页（DetailFeedActivity））
+12-16 20:40:59  I [微信] 设置:检测到新配置，重新应用
+12-16 20:41:01  I [微信] 设置:检测到新配置，重新应用
+12-16 20:41:09  I [小红书] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（DetailFeedActivity）
+12-16 20:41:14  I [微信] 设置:检测到新配置，重新应用
