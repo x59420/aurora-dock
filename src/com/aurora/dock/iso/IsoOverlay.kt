@@ -285,6 +285,7 @@ class IsoOverlay private constructor(
                     plusCamera = plusCamera.value,
                     plusSquare = plusSquare.value,
                     badges = badges.value,
+                    iconBounceEnabled = iconBounce.value,
                     onTabClick = { index -> onTabClick.accept(index) },
                     onPlusClick = { onPlusClick.run() },
                     onLongPress = { onLongPress.run() },
@@ -596,6 +597,7 @@ private fun GlassSurface(
     plusCamera: Boolean = false,
     plusSquare: Boolean = false,
     badges: List<Int> = emptyList(),
+    iconBounceEnabled: Boolean = false,
     hostPainter: Consumer<android.graphics.Canvas>?,
     onTabClick: (Int) -> Unit,
     onPlusClick: () -> Unit,
@@ -892,8 +894,8 @@ private fun GlassSurface(
                                 // 0.759→1.091→1.101→0.974→1.007→1.0，约 1 秒回弹定格。
                                 // 只在主层真选中时播，拖动取样层不播。
                                 val bounce = remember(index) { Animatable(1f) }
-                                LaunchedEffect(isSelected, iconBounce.value) {
-                                    if (isSelected && iconBounce.value && !sampled) {
+                                LaunchedEffect(isSelected, iconBounceEnabled) {
+                                    if (isSelected && iconBounceEnabled && !sampled) {
                                         bounce.snapTo(0.759f)
                                         bounce.animateTo(
                                             1f,
