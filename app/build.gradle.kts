@@ -104,6 +104,7 @@ dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.4")
     implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.4")
     implementation("io.github.kyant0:backdrop:2.0.2")
+    implementation("io.github.kyant0:shapes:1.2.1")
     compileOnly(files(rootProject.file("libs/api-82.jar")))
     // 只在编译期用一下 RecyclerView 的类型，运行期直接用微信进程里那一份，不重复打包。
     compileOnly("androidx.recyclerview:recyclerview:1.4.0")
