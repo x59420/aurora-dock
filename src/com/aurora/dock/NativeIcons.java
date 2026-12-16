@@ -143,8 +143,12 @@ final class NativeIcons {
             java.util.List<Drawable> drawables = new java.util.ArrayList<>();
             java.util.List<View> views = new java.util.ArrayList<>();
             collectAvatarCandidates(cell, drawables, views, 0);
-            for (Drawable d : drawables) {
-                // 未选中态优先（避开 IG 选中描边环），不行再试当前态/选中态。
+            // 解包嵌套 drawable：Glide/宿主常把头像包在 Layer/Inset/StateList 里，
+            // 外层不是 BitmapDrawable，旧判据只认外层是位图或照片型，字母头像
+            // （单色圆+字母）照片判定也过不了 —— YouTube 头像一直抓不到就是这条。
+            java.util.List<Drawable> flat = new java.util.ArrayList<>();
+            for (Drawable d : drawables) unwrapDrawable(d, flat, 0);
+            for (Drawable d : flat) {
                 int[][] states = {
                         {android.R.attr.state_enabled},
                         {android.R.attr.state_enabled, android.R.attr.state_selected},
@@ -154,25 +158,115 @@ final class NativeIcons {
                     Bitmap b = raster(d, state);
                     if (b == null) continue;
                     Bitmap p = polishAvatar(b);
-                    // 位图型 drawable 本身就是加载好的头像（颜色再简单也认）；
-                    // 矢量型只认照片型，person 占位矢量在这里被挡掉。
-                    if (p != null && (d instanceof BitmapDrawable || looksPhotographic(p))) return p;
+                    if (p != null && (d instanceof BitmapDrawable
+                            || looksPhotographic(p) || looksFilledAvatar(p))) return p;
                 }
             }
+            // 图标 View 自己画：不用 polish（抠底色会伤头像），只裁透明边。
+            // 候选按面积从小到大，头像那块通常是格子里最小的方形 View。
+            java.util.Collections.sort(views, (a, b) ->
+                    (a.getWidth() * a.getHeight()) - (b.getWidth() * b.getHeight()));
             for (View v : views) {
-                Bitmap b = drawView(v);
+                if (v == cell) continue;
+                Bitmap b = drawViewRaw(v);
                 if (b == null) continue;
                 Bitmap p = polishAvatar(b);
-                if (p != null && looksPhotographic(p)) return p;
+                if (p != null && (looksPhotographic(p) || looksFilledAvatar(p))) return p;
             }
             Bitmap b = GlassDockController.iconByDrawingCell(cell);
             if (b != null) {
                 Bitmap p = polishAvatar(b);
-                if (p != null && looksPhotographic(p)) return p;
+                if (p != null && (looksPhotographic(p) || looksFilledAvatar(p))) return p;
             }
+            logAvatarMiss(cell, flat, views);
         } catch (Throwable ignored) {
         }
         return null;
+    }
+
+    /** 递归解包 Layer/Inset/StateList 等容器 drawable，收集叶子。 */
+    private static void unwrapDrawable(Drawable d, java.util.List<Drawable> out, int depth) {
+        if (d == null || depth > 4) return;
+        out.add(d);
+        try {
+            if (d instanceof android.graphics.drawable.LayerDrawable) {
+                android.graphics.drawable.LayerDrawable ld =
+                        (android.graphics.drawable.LayerDrawable) d;
+                for (int i = 0; i < ld.getNumberOfLayers(); i++) {
+                    unwrapDrawable(ld.getDrawable(i), out, depth + 1);
+                }
+            } else if (d instanceof android.graphics.drawable.InsetDrawable) {
+                unwrapDrawable(((android.graphics.drawable.InsetDrawable) d).getDrawable(),
+                        out, depth + 1);
+            } else if (d instanceof android.graphics.drawable.StateListDrawable) {
+                android.graphics.drawable.StateListDrawable sd =
+                        (android.graphics.drawable.StateListDrawable) d;
+                for (int i = 0; i < sd.getStateCount(); i++) {
+                    unwrapDrawable(sd.getStateDrawable(i), out, depth + 1);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 实心头像判据：裁边后近方形且不透明像素占包围盒四成以上。
+     * 字母头像（单色圆+字母）照片判定过不了，但它是实心圆（覆盖率约 78%）；
+     * person 占位是线框人形，覆盖率只有一两成，在这里被挡掉。
+     */
+    private static boolean looksFilledAvatar(Bitmap b) {
+        if (b == null || b.isRecycled()) return false;
+        int w = b.getWidth(), h = b.getHeight();
+        if (w < 12 || h < 12) return false;
+        float ratio = (float) w / (float) h;
+        if (ratio < 0.75f || ratio > 1.33f) return false;
+        int stepX = Math.max(1, w / 48), stepY = Math.max(1, h / 48);
+        int total = 0, opaque = 0;
+        for (int y = 0; y < h; y += stepY) {
+            for (int x = 0; x < w; x += stepX) {
+                total++;
+                if (Color.alpha(b.getPixel(x, y)) >= 128) opaque++;
+            }
+        }
+        return total > 0 && opaque >= total * 0.42f;
+    }
+
+    /** 把一个 View 原样画成位图（不抠底色、不方形归一，头像专用）。 */
+    private static Bitmap drawViewRaw(View v) {
+        try {
+            int w = v.getWidth(), h = v.getHeight();
+            if (w <= 0 || h <= 0 || w > 1024 || h > 1024) return null;
+            float scale = Math.min(2f, 512f / Math.max(w, h));
+            if (scale < 1f) scale = 1f;
+            Bitmap b = Bitmap.createBitmap(Math.max(1, (int) (w * scale)),
+                    Math.max(1, (int) (h * scale)), Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            c.scale(scale, scale);
+            v.draw(c);
+            return b;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static final java.util.Set<String> AVATAR_MISS_LOGGED =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    /** 抓不到时打一行结构诊断（每种格子结构只打一次），下轮不用猜。 */
+    private static void logAvatarMiss(View cell, java.util.List<Drawable> drawables,
+                                      java.util.List<View> views) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append(cell.getClass().getSimpleName()).append('[');
+            for (View v : views) sb.append(v.getClass().getSimpleName()).append(' ');
+            sb.append("] drawables=[");
+            for (Drawable d : drawables) sb.append(d.getClass().getSimpleName()).append(' ');
+            sb.append(']');
+            if (AVATAR_MISS_LOGGED.add(sb.toString())) {
+                Glass.log("Dock:末格头像未抓到 结构=" + sb);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 递归收集格子里全部 drawable 与候选图标 View（头像可能不在第一个 ImageView 上）。 */
@@ -180,26 +274,28 @@ final class NativeIcons {
                                                 java.util.List<View> views, int depth) {
         if (v == null || depth > 8) return;
         try {
+            views.add(v);
             if (v instanceof ImageView) {
                 Drawable d = ((ImageView) v).getDrawable();
-                if (usable(d)) drawables.add(d);
-                views.add(v);
+                if (d != null) drawables.add(d);
             }
             Drawable bg = v.getBackground();
-            if (usable(bg)) drawables.add(bg);
+            // 背景只认位图型（头像可能设在背景上）；纯色/涟漪背景不进候选，
+            // 免得实心判据把一整块底色当头像。
+            if (bg instanceof BitmapDrawable) drawables.add(bg);
             if (v instanceof CompoundButton) {
                 Drawable d = ((CompoundButton) v).getButtonDrawable();
-                if (usable(d)) drawables.add(d);
+                if (d != null) drawables.add(d);
             }
             if (v instanceof TextView) {
                 TextView t = (TextView) v;
                 Drawable[] ds = t.getCompoundDrawables();
                 for (int i = 0; ds != null && i < ds.length; i++) {
-                    if (usable(ds[i])) drawables.add(ds[i]);
+                    if (ds[i] != null) drawables.add(ds[i]);
                 }
                 Drawable[] dr = t.getCompoundDrawablesRelative();
                 for (int i = 0; dr != null && i < dr.length; i++) {
-                    if (usable(dr[i])) drawables.add(dr[i]);
+                    if (dr[i] != null) drawables.add(dr[i]);
                 }
             }
             if (v instanceof ViewGroup) {

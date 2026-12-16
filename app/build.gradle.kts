@@ -16,8 +16,8 @@ android {
         applicationId = "com.aurora.dock"
         minSdk = 26
         targetSdk = 34
-        versionCode = 222
-        versionName = "0.2.22"
+        versionCode = 223
+        versionName = "0.2.23"
     }
 
     sourceSets {
@@ -103,7 +103,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
     implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.4")
     implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.4")
-    implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.4")
+    implementation("io.github.kyant0:backdrop:2.0.2")
     compileOnly(files(rootProject.file("libs/api-82.jar")))
     // 只在编译期用一下 RecyclerView 的类型，运行期直接用微信进程里那一份，不重复打包。
     compileOnly("androidx.recyclerview:recyclerview:1.4.0")

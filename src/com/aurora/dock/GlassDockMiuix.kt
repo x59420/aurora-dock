@@ -93,7 +93,9 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.blur.layerBackdrop
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
@@ -111,7 +113,7 @@ internal fun GlassDockMiuixSettings(
     var tab by remember { mutableIntStateOf(0) }
     val listState = rememberLazyListState()
     LaunchedEffect(tab) { listState.scrollToItem(0) }
-    val backdrop = top.yukonga.miuix.kmp.blur.rememberLayerBackdrop()
+    val backdrop = rememberLayerBackdrop()
     val dark = when (state.themeMode.value) {
         1 -> false
         2 -> true
@@ -621,7 +623,7 @@ private fun TabIcon(index: Int, ink: Color = Color.Unspecified) {
 }
 
 @Composable
-private fun SettingsDock(selected: Int, backdrop: top.yukonga.miuix.kmp.blur.Backdrop, dark: Boolean, onSelect: (Int) -> Unit) {
+private fun SettingsDock(selected: Int, backdrop: Backdrop, dark: Boolean, onSelect: (Int) -> Unit) {
     val tabs = listOf("宿主", "外观", "其它")
     val selectedState = remember { mutableIntStateOf(selected) }
     LaunchedEffect(selected) { selectedState.intValue = selected }

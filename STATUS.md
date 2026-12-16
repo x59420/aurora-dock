@@ -1,7 +1,19 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.22（versionCode 222）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.23（versionCode 223）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.23（2026-12-16）换 Kyant 官方 backdrop 库 + 轮廓/拖动/头像/Reels 修复
+
+### 改了什么
+- 玻璃库换 Kyant 官方 `io.github.kyant0:backdrop:2.0.2`，去掉 miuix-blur 与本地移植件（Lens/Vibrancy/Shadow/InnerShadow/CombinedBackdrop），drawBackdrop 恢复原样写法，容器轮廓靠库默认 Highlight.Default + Shadow.Default，白底不再隐形。
+- 拖动帧率优化：拖动期间冻结 backdrop 重录保留最后一帧，采样裁剪到 Dock 条带，修 progressState 写目标值导致高亮与胶囊脱节，手势防 clickable 消费中断拖动。
+- YouTube 头像判定放宽：嵌套 drawable 递归解包、实心圆（字母头像）判据、候选 View 扩到格内全部，抓不到打结构诊断日志。
+- Instagram Reels 下沉补偿：overlay 上移回原生位置，视频仍铺屏底无黑带；补偿只作用贴底组件，不误伤 feed 帖子简介。
+
+### 验证
+- 本地 javac 全量编译干净；Kotlin 签名经官方 aar javap 核实，靠 CI 最终确认。
+- 真机待验：白底容器轮廓、拖动顺滑度、YouTube 第 4 格头像、Reels 操作栏位置与帖子简介显示。
 
 ## 0.2.22（2026-12-16）拖动手感与玻璃全面对齐 Kyant0 + 头像/Reels 修复
 

@@ -12,7 +12,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.first
@@ -121,9 +120,11 @@ class DampedDragAnimation(
 
     fun updateValue(value: Float) {
         val targetValue = value.coerceIn(valueRange)
-        animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
+        // Kyant 原样普通 launch；progress 写动画当前值而非目标值，
+        // 否则图标高亮按手指目标先跳格、胶囊弹簧滞后，视觉脱节生硬。
+        animationScope.launch {
             valueAnimation.animateTo(targetValue, valueAnimationSpec) {
-                progressState.floatValue = value
+                progressState.floatValue = this.value
                 updateVelocity()
             }
         }
@@ -136,7 +137,7 @@ class DampedDragAnimation(
                 val targetValue = value.coerceIn(valueRange)
                 launch {
                     valueAnimation.animateTo(targetValue, valueAnimationSpec) {
-                        progressState.floatValue = value
+                        progressState.floatValue = this.value
                     }
                 }
                 if (velocity != 0f) {
@@ -154,7 +155,7 @@ class DampedDragAnimation(
         )
         val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1e-6f)
         val targetVelocity = velocityTracker.calculateVelocity().x / span
-        animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
+        animationScope.launch {
             velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec)
         }
     }

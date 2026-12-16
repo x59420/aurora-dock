@@ -65,22 +65,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.launch
-import com.aurora.dock.ksu.liquid.InnerShadow
-import com.aurora.dock.ksu.liquid.innerShadow
-import com.aurora.dock.ksu.liquid.shadow
-import com.aurora.dock.ksu.liquid.Shadow as LiquidShadow
-import com.aurora.dock.ksu.liquid.lens
-import com.aurora.dock.ksu.liquid.rememberCombinedBackdrop
-import com.aurora.dock.ksu.liquid.vibrancy
 import com.aurora.dock.ksu.animation.DampedDragAnimation
 import com.aurora.dock.ksu.animation.InteractiveHighlight
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.shadow.Shadow
 import androidx.compose.foundation.isSystemInDarkTheme
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.highlight.Highlight
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
@@ -354,13 +352,16 @@ fun FloatingBottomBar(
                 .graphicsLayer { translationX = panelOffset }
                 .then(
                     if (isBlurEnabled && !hideSurface) {
+                        // Kyant drawBackdrop 默认 highlight=Highlight.Default、
+                        // shadow=Shadow.Default（24dp/黑0.1/偏移4dp），容器轮廓靠这两条；
+                        // 官方库默认生效，写法与 Kyant 原文一致。
                         Modifier.drawBackdrop(
                             backdrop = backdrop,
                             shape = { pillShape },
                             effects = {
                                 padding = maxOf(padding, 40.dp.toPx())
                                 vibrancy()
-                                blur(8.dp.toPx(), 8.dp.toPx())
+                                blur(8.dp.toPx())
                                 lens(
                                     refractionHeight = 24.dp.toPx(),
                                     refractionAmount = 24.dp.toPx(),
@@ -419,13 +420,15 @@ fun FloatingBottomBar(
                         .alpha(0f)
                         .layerBackdrop(tabsBackdrop)
                         .graphicsLayer { translationX = panelOffset }
+                        // Kyant 取样层 drawBackdrop 未传 shadow，走默认 Shadow.Default 全 alpha，
+                        // 阴影录进 tabsBackdrop 供胶囊采样。
                         .drawBackdrop(
                             backdrop = backdrop,
                             shape = { pillShape },
                             effects = {
                                 val progress = dampedDragAnimation.pressProgress
                                 vibrancy()
-                                blur(8.dp.toPx(), 8.dp.toPx())
+                                blur(8.dp.toPx())
                                 lens(
                                     refractionHeight = 24.dp.toPx() * progress,
                                     refractionAmount = 24.dp.toPx() * progress,
@@ -454,9 +457,6 @@ fun FloatingBottomBar(
                                 if (isLtr) dampedDragAnimation.value * tabWidthPx + panelOffset
                                 else size.width - (dampedDragAnimation.value + 1f) * tabWidthPx + panelOffset
                         }
-                        .shadow(shape = pillShape) {
-                            LiquidShadow(alpha = dampedDragAnimation.pressProgress)
-                        }
                         .drawBackdrop(
                             backdrop = combinedBackdrop,
                             shape = { pillShape },
@@ -465,10 +465,17 @@ fun FloatingBottomBar(
                                 lens(
                                     refractionHeight = 10.dp.toPx() * progress,
                                     refractionAmount = 14.dp.toPx() * progress,
-                                    chromaticAberration = 1.0f,
+                                    chromaticAberration = true,
                                 )
                             },
                             highlight = { Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress) },
+                            shadow = { Shadow(alpha = dampedDragAnimation.pressProgress) },
+                            innerShadow = {
+                                InnerShadow(
+                                    radius = 8.dp * dampedDragAnimation.pressProgress,
+                                    alpha = dampedDragAnimation.pressProgress
+                                )
+                            },
                             layerBlock = {
                                 scaleX = dampedDragAnimation.scaleX
                                 scaleY = dampedDragAnimation.scaleY
@@ -485,13 +492,6 @@ fun FloatingBottomBar(
                                 drawRect(Color.Black.copy(alpha = 0.03f * progress))
                             },
                         )
-                        .innerShadow(shape = pillShape) {
-                            InnerShadow(
-                                radius = 8.dp * dampedDragAnimation.pressProgress,
-                                color = Color.Black.copy(alpha = 0.15f),
-                                alpha = dampedDragAnimation.pressProgress,
-                            )
-                        }
                         .height(56.dp)
                         .fillMaxWidth(1f / tabsCount)
                 )

@@ -1726,19 +1726,16 @@ public final class GlassDockController {
                         int[] loc = new int[2];
                         paintTarget.getLocationInWindow(loc);
                         int save = canvas.save();
-                        // 0.1.98（用户：参照实现不闪，照它做）：玻璃只要自己那一块像素。
-                        // 以前每帧把**整棵内容树**（含长列表 / RN 页）重画一遍，一帧两倍工作量，
-                        // RN 页就掉帧、闪。先裁到画布（也就是玻璃）范围再画。
-                        // 0.1.111（用户：所有软件的 dock 都取不到背景了）：这一句原来对所有宿主都生效，
-                        // 而它只在拼多多上验证过 —— 别家被裁到错位置，画面就空了。
-                        // 现在只对拼多多裁剪（那一刀是为了止闪），其它宿主一行不动。
-                        if (HostPolicies.of(act.getPackageName()).clipPainter()) {
-                            // 0.1.118：按玻璃自己的窗口矩形裁（窗口坐标），不再是 0..画布宽高 ——
-                            // 那个在窗口坐标下等于屏幕左上角，会把玻璃区域整块裁掉。
-                            Rect cr = windowRectOf(h.bar);
-                            if (cr.width() > 0 && cr.height() > 0) {
-                                canvas.clipRect(cr.left, cr.top, cr.right, cr.bottom);
-                            }
+                        // 全宿主裁剪到采样区（窗口坐标，含四周 pad）：宿主树只画
+                        // Dock 条带，不再整页遍历重绘拖垮帧率。0.1.111 裁错是因
+                        // 当时裁的是 0..画布宽高（屏幕左上角）；现在裁 backdrop
+                        // 记录的采样区窗口矩形，坐标系与 painter 一致。
+                        Rect cr = backdrop.region();
+                        if (cr == null || cr.width() <= 0 || cr.height() <= 0) {
+                            cr = windowRectOf(h.bar);
+                        }
+                        if (cr.width() > 0 && cr.height() > 0) {
+                            canvas.clipRect(cr.left, cr.top, cr.right, cr.bottom);
                         }
                         // 0.1.99（用户：底色还是没去掉）：底栏背后本来就没有内容 ——
                         // 列表在底栏上沿就结束了，那一块是页面自己的底色，采也只能采到它。

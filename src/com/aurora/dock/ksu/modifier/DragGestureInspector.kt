@@ -54,11 +54,13 @@ private suspend inline fun AwaitPointerEventScope.drag(
     var pointer = pointerId
     while (true) {
         val change = awaitDragOrUp(pointer) ?: return null
-        if (change.isConsumed) {
-            return null
-        }
         if (change.changedToUpIgnoreConsumed()) {
             return change
+        }
+        // 整条 Dock 可拖时每格 clickable 会消费 down，move 偶被消费不能 cancel
+        // 整个拖动（胶囊回弹=一顿）；有位移就照常派发。Kyant 只拖胶囊无此竞争。
+        if (change.isConsumed && change.positionChange() == Offset.Zero) {
+            return null
         }
         onDrag(change)
         pointer = change.id

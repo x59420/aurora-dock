@@ -36,7 +36,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,15 +76,15 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.aurora.dock.ksu.FloatingBottomBar
 import com.aurora.dock.ksu.FloatingBottomBarItem
 import com.aurora.dock.ksu.LocalFloatingBottomBarSample
-import com.aurora.dock.ksu.liquid.lens
-import com.aurora.dock.ksu.liquid.vibrancy
-import top.yukonga.miuix.kmp.blur.Backdrop
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -659,6 +658,12 @@ private fun GlassSurface(
                     val native = canvas.nativeCanvas
                     val save = native.save()
                     native.translate(-regionLeft, -regionTop)
+                    // 全宿主裁剪到采样区：宿主树只画 Dock 条带，
+                    // 不再整页遍历重绘。region 即采样区（含四周 40dp pad）。
+                    native.clipRect(
+                        regionLeft, regionTop,
+                        regionLeft + size.width, regionTop + size.height
+                    )
                     painter.accept(native)
                     native.restoreToCount(save)
                 }
@@ -696,21 +701,22 @@ private fun GlassSurface(
         }
     })
     val density = LocalDensity.current
-    // 重录节拍：静止 40fps；拖动期间每帧重录，玻璃里折射的画面跟手不跳帧
-    // （Kyant 在自家 App 内采样天然每帧，注入场景靠这条补齐）。
+    // 重录节拍：静止 40fps；拖动期间冻结采样保留最后一帧，松手恢复。
+    // 拖动时每帧把整棵宿主树重画进采样层 + 三遍玻璃效果，主线程帧率被拖垮，
+    // 弹簧帧被跳过就是「生硬」主因；手指在 Dock 上时背后内容基本不动，冻结无损。
     var frameTick by remember { mutableIntStateOf(0) }
     var dockDragging by remember { mutableStateOf(false) }
     LaunchedEffect(hostPainter, dockDragging) {
-        if (hostPainter != null) {
+        if (hostPainter != null && !dockDragging) {
+            frameTick++
             while (true) {
-                if (dockDragging) withFrameNanos { }
-                else kotlinx.coroutines.delay(24L)
+                kotlinx.coroutines.delay(24L)
                 frameTick++
             }
         }
     }
     // 33 以下没有 RuntimeShader；个别机型/ROM 上 AGSL 编译会直接抛错，
-    // 这里先探一次：探不通就走 Miuix 自带的「无模糊」降级，绝不让一帧着色器异常把整层玻璃干掉。
+    // 这里先探一次：探不通就走无模糊降级，绝不让一帧着色器异常把整层玻璃干掉。
     val isBlurEnabled = remember {
         Build.VERSION.SDK_INT >= 33 && runCatching {
             android.graphics.RuntimeShader(
@@ -1051,7 +1057,6 @@ private fun GlassSurface(
                         with(density) { plusRect.width().toDp() },
                         with(density) { plusRect.height().toDp() }
                     )
-                    .clip(plusShape)
                     .then(
                         if (isBlurEnabled && !hideSurface) {
                             Modifier.drawBackdrop(
@@ -1060,7 +1065,7 @@ private fun GlassSurface(
                                 effects = {
                                     padding = 40.dp.toPx()
                                     vibrancy()
-                                    blur(8.dp.toPx(), 8.dp.toPx())
+                                    blur(8.dp.toPx())
                                     lens(
                                         refractionHeight = 24.dp.toPx(),
                                         refractionAmount = 24.dp.toPx()
@@ -1264,7 +1269,6 @@ private fun FanDock(
                     scaleX = 0.35f + 0.65f * t
                     scaleY = 0.35f + 0.65f * t
                 }
-                .clip(shape)
                 .then(
                     if (isBlurEnabled && !hideSurface) {
                         Modifier.drawBackdrop(
@@ -1273,7 +1277,7 @@ private fun FanDock(
                             effects = {
                                 padding = 40.dp.toPx()
                                 vibrancy()
-                                blur(8.dp.toPx(), 8.dp.toPx())
+                                blur(8.dp.toPx())
                                 lens(
                                     refractionHeight = 24.dp.toPx(),
                                     refractionAmount = 24.dp.toPx()
@@ -1344,7 +1348,6 @@ private fun FanDock(
         modifier = Modifier
             .offset(with(density) { anchor.left.toDp() }, with(density) { anchor.top.toDp() })
             .size(with(density) { ball.toDp() })
-            .clip(shape)
             .then(
                 if (isBlurEnabled && !hideSurface) {
                     Modifier.drawBackdrop(
@@ -1353,7 +1356,7 @@ private fun FanDock(
                         effects = {
                             padding = 40.dp.toPx()
                             vibrancy()
-                            blur(8.dp.toPx(), 8.dp.toPx())
+                            blur(8.dp.toPx())
                             lens(
                                 refractionHeight = 24.dp.toPx(),
                                 refractionAmount = 24.dp.toPx()
