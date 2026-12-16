@@ -1,7 +1,16 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.31（versionCode 231）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.32（versionCode 232）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.32（2026-12-17）修设置闪退
+
+### 改了什么
+- 设置页一开闪退：顶栏渐变模糊用 RectangleShape + Kyant lens()，lens 只支持圆角形状抛 UnsupportedOperationException。改零圆角 RoundedCornerShape(0.dp)，视觉不变、玻璃参数不变。
+
+### 验证
+- 本地 javac 全量 + Kotlin 真实依赖全量编译通过。
+- 真机待验：设置页打开不闪退，顶栏渐变模糊正常。
 
 ## 0.2.31（2026-12-16）设置 iOS 重构 + 新增支付宝 + 全页模糊/Texture + 多家底色控件大修
 

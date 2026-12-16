@@ -65,7 +65,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -216,7 +215,10 @@ private fun TopGradientBlur(pal: Palette, backdrop: Backdrop) {
         Modifier.fillMaxWidth().height(top + 64.dp)
             .drawBackdrop(
                 backdrop = backdrop,
-                shape = { RectangleShape },
+                // Kyant lens 只支持圆角形状，RectangleShape 会抛
+                // UnsupportedOperationException 导致设置页一开就闪退；
+                // 零圆角的 RoundedCornerShape 视觉同矩形且可过 lens。
+                shape = { RoundedCornerShape(0.dp) },
                 effects = {
                     vibrancy()
                     blur(8f.dp.toPx())
