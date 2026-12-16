@@ -1493,7 +1493,9 @@ public final class GlassDockController {
                         .setInterpolator(new android.view.animation.PathInterpolator(0.4f, 0f, 1f, 1f))
                         .withEndAction(new Runnable() {
                             @Override public void run() {
-                                v.setVisibility(View.INVISIBLE);
+                                // show() 取消收起动画时 endAction 也会被触发：
+                                // 已经重新显示（collapsedByAnim 已清）就不许再藏。
+                                if (h.collapsedByAnim) v.setVisibility(View.INVISIBLE);
                             }
                         }).start();
             } else {
@@ -1539,7 +1541,10 @@ public final class GlassDockController {
             if (!Hosts.collapseAnimation(act.getPackageName())) return;
             View v = h.layer.view();
             if (v.getVisibility() != View.VISIBLE) return;
-            boolean want = Hosts.scrollFlipping(act.getPackageName(), act);
+            // 视频流收起页不做紧凑缩放：上滑已经收成左下角圆，
+            // 再叠 0.62 缩放两个动画打架（抖音加入收起后）。
+            boolean want = Hosts.scrollFlipping(act.getPackageName(), act)
+                    && !onFeedTabOf(act, h);
             if (want == h.compact) return;
             h.compact = want;
             v.animate().cancel();
@@ -3215,6 +3220,23 @@ public final class GlassDockController {
             View xhsDecor = decorOf(act);
             if (leftSheetOpen(xhsDecor, h)) {
                 h.lastWhy = "左侧侧边栏打开";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
+        }
+        // ①.7 侧边抽屉 / 展开菜单（快手首页左上角、我右上角，用户 2026-12-16）：
+        // 抽屉开着就收 Dock，不碰宿主布局。判据各家自己认（drawerOpen 能力位，
+        // 平台无包名分支），放在视频流保留之前，抽屉盖过一切保留理由。
+        {
+            View dDecor = decorOf(act);
+            View dLayer = null;
+            try {
+                if (h.layer != null) dLayer = h.layer.view();
+            } catch (Throwable ignored) {
+            }
+            if (dDecor != null && Hosts.drawerOpen(act.getPackageName(), act, dDecor, h.bar, h.shield, dLayer)) {
+                h.lastWhy = "侧边抽屉/菜单展开";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
                 return false;
@@ -10795,6 +10817,15 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (selected < 0 && i != plusMid && isSelected(tab)) selected = i;
             }
             if (selected == plusMid) selected = -1;
+            if (selected < 0) {
+                // 宿主自认选中格优先（快手无标记、currentTab 兜底恒 0 会把
+                // 精选画成首页）；探针不表态再走旧兜底。
+                try {
+                    selected = Hosts.selectedTabProbe(pkg, act, h.bar, h.tabs);
+                } catch (Throwable ignored) {
+                    selected = -1;
+                }
+            }
             if (selected < 0) selected = currentTab(h.bar);
             // currentTab 读数落在纯＋格同样不可能是真选中（腾讯先锋原生
             // 四格序号里中间位对应的是＋右边的社群）：顺延一格，别把选中
@@ -11071,6 +11102,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                     videoPage = !isStaticTab(sel);
                 }
             }
+            // 宿主声明的整片停采画面（抖音直播卡）：与视频页同待遇，
+            // 普通视频不进这条（采样正常，照常折射）。
+            if (!videoPage && Hosts.backdropSuppressed(pkg, act)) videoPage = true;
             h.videoPage = videoPage;
 
             if (!real) {
@@ -11264,6 +11298,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             iso.setPlusCamera(false);
             // 小红书：中间那颗固定「圆角方块 + ＋」，不跟抓到的图标走（0.1.54）。
             iso.setPlusSquare(Hosts.plusSquareGlyph(pkg));
+            iso.setPlusWide(Hosts.plusWideGlyph(pkg));
             iso.setIconBounce(Hosts.iconBounce(pkg));
             if (split) {
                 iso.setPlus(plusColor, -1);

@@ -733,6 +733,11 @@ public final class TencentPioneerGlyphs {
 
     // 「游戏」官方 app_home_icon_discover_normal（未选中）/ app_home_icon_discover_selected（选中）
     public static void tpGame(Canvas c, Paint p, float k, boolean filled) {
+        // 官方原图墨迹 18.67×13.86（24 网格），其余格高 15.7–18.4，
+        // 手柄形宽而矮、真机上显小。绕墨迹中心 (11.89, 11.86) 放大
+        // 1.15 → 21.5×15.9，与相邻格视觉大小对齐（同贴吧小卖部法）。
+        c.save();
+        c.scale(1.15f, 1.15f, 11.89f * k, 11.86f * k);
         if (filled) {
             {
                 Path q0 = new Path(); q0.setFillType(Path.FillType.EVEN_ODD);
@@ -1671,6 +1676,7 @@ public final class TencentPioneerGlyphs {
                 c.drawPath(q1, p1);
             }
         }
+        c.restore();
     }
 
     // 「中间＋」官方 app_tab_icon_cfactory_add（未选中）/ app_tab_icon_cfactory_add（选中）

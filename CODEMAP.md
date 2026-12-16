@@ -4,7 +4,7 @@
 
 ## 分类审计结论（2026-12-16）
 
-- **19 家宿主各自在 `apps/<app>/`**：每家 Adapter（组装/能力位）+ Assets（包名/格数/标签/品牌色）+ Pages（页面判据）+ Sweep（让位/底色开关）+ Glyphs（本家图标字形，纯文字的抖音/快手/番茄无 Glyphs）+ 按需 Chrome/Extend/Dock（本家页面规则）。
+- **20 家宿主各自在 `apps/<app>/`**：每家 Adapter（组装/能力位）+ Assets（包名/格数/标签/品牌色）+ Pages（页面判据）+ Sweep（让位/底色开关）+ Glyphs（本家图标字形，纯文字的抖音/快手/番茄无 Glyphs）+ 按需 Chrome/Extend/Dock（本家页面规则）。
 - **平台层无包名分支**：平台根目录无宿主包名字面量；`Hosts` 只做注册表门面（包名常量取自各家 `Assets.PKG`），差异全部走 `HostAdapter` 能力位。例外：`DockPrefs.wxEnabled/qqEnabled` 两个开关便捷方法、`WxEntry` 入口按包名分派（入口本职）。
 - **共享件**（见下「共享层」）：注册表/能力位基类/页面小工具/图标笔刷与栅格/头像抓取/遮罩登记。共享的是机制，不是某家的判据或图标形状。
 - **已归位**：QQ 入口 `QqEntry` 从平台根目录移到 `apps/qq/`（2026-12-16）。
@@ -89,7 +89,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `VideoSampler.java` | 各家自带的视频帧采样器（0.2.7）。 |
 | `Glass.java` | Aurora Dock 的公共常量与日志。 |
 
-## 宿主分类（19 家）
+## 宿主分类（20 家）
 
 ### 阿里云盘 `apps/aliyun/`
 
@@ -119,6 +119,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DouyinAdapter.java` | 抖音（com.ss.android.ugc.aweme）的适配入口。 |
 | `DouyinAssets.java` | 抖音 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `DouyinPages.java` | 抖音 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `DouyinGlyphs.java` | 抖音中间＋官方双色宽形字形（纯文字例外唯一图标）。 |
 | `DouyinSampler.java` | 抖音视频帧采样器（0.2.7，照 LiquidTab 的 DouyinVideoSampler 通道顺序移植）。 |
 | `DouyinSweep.java` | 抖音 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 
@@ -163,6 +164,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `KuaishouAssets.java` | 快手 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `KuaishouPages.java` | 快手 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `KuaishouSweep.java` | 快手 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+| `KuaishouChrome.java` | 快手选中探针（标签颜色）、频道底色带清除、控件固定抬高 Dock 上方 4dp、首页/我展开抽屉判据（Dock 收起）。 |
 
 ### 陌陌 `apps/momo/`
 
@@ -303,6 +305,16 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `YoutubePages.java` | YouTube 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `YoutubeSweep.java` | YouTube 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 
+### 丝目 `apps/simu/`
+
+| 文件 | 用途 |
+|---|---|
+| `SimuAdapter.java` | 丝目（com.wuhui.magpie）的适配入口。 |
+| `SimuAssets.java` | 丝目 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
+| `SimuGlyphs.java` | 丝目专属图标字形：自官方包 5.18.0 tab_* PNG alpha 轮廓追踪。 |
+| `SimuPages.java` | 丝目 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
+| `SimuSweep.java` | 丝目 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+
 ## 抖音移植层 `src/io/github/offlineglass/`
 
 | 文件 | 用途 |
@@ -314,4 +326,4 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DouyinPageController.kt` | 抖音页面几何与控件避让（LiquidTab 原样移植，死方法已删） |
 
 ---
-共 171 个源文件（Java+Kotlin）。
+共 176 个源文件（Java+Kotlin）。

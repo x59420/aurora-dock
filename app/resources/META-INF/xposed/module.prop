@@ -1,6 +1,6 @@
 name=Aurora Dock
-version=0.2.26
-versionCode=226
+version=0.2.27
+versionCode=227
 author=x59420
 description=用液态玻璃 Dock 替换应用的原生底栏。
 minApiVersion=82

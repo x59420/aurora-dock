@@ -158,7 +158,15 @@ public final class IconKind {
     public static final int IG_DIRECT = 163;
     public static final int IG_SEARCH = 164;
     public static final int IG_PROFILE = 165;
-    public static final int KINDS = 166;
+    /** 丝目字形（官方包 tab_* PNG 轮廓追踪）。 */
+    public static final int SM_HOME = 166;
+    public static final int SM_DYNAMIC = 167;
+    public static final int SM_STREAM = 168;
+    public static final int SM_NEWS = 169;
+    public static final int SM_MINE = 170;
+    /** 抖音中间＋专属（官方双色错位圆角块 + 黑十字）。 */
+    public static final int DY_PLUS = 171;
+    public static final int KINDS = 172;
 
     private IconKind() {
     }

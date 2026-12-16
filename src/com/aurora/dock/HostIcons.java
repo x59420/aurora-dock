@@ -21,6 +21,8 @@ import com.aurora.dock.apps.qq.QqGlyphs;
 import com.aurora.dock.apps.pdd.PddGlyphs;
 import com.aurora.dock.apps.momo.MomoGlyphs;
 import com.aurora.dock.apps.instagram.InstagramGlyphs;
+import com.aurora.dock.apps.simu.SimuGlyphs;
+import com.aurora.dock.apps.douyin.DouyinGlyphs;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -167,6 +169,12 @@ public final class HostIcons {
     private static final int IG_DIRECT = IconKind.IG_DIRECT;
     private static final int IG_SEARCH = IconKind.IG_SEARCH;
     private static final int IG_PROFILE = IconKind.IG_PROFILE;
+    private static final int SM_HOME = IconKind.SM_HOME;
+    private static final int SM_DYNAMIC = IconKind.SM_DYNAMIC;
+    private static final int SM_STREAM = IconKind.SM_STREAM;
+    private static final int SM_NEWS = IconKind.SM_NEWS;
+    private static final int SM_MINE = IconKind.SM_MINE;
+    private static final int DY_PLUS = IconKind.DY_PLUS;
     private static final int KINDS = IconKind.KINDS;
 
 
@@ -193,7 +201,8 @@ public final class HostIcons {
     private static synchronized Bitmap bitmap(String pkg, String label, int index, int count,
                                               float density, boolean filled) {
         // 纯文字宿主不给任何图标（内建资源也不行，防以后给番茄加了资源又冒出来）。
-        if (Hosts.textOnly(pkg)) return null;
+        // 例外：抖音中间「＋」格（textOnlyPlusIcon），只有正中间那一格放行。
+        if (Hosts.textOnly(pkg) && !textOnlyPlusCell(pkg, index, count)) return null;
         // ① 内建的原生图标资源（形状取自官方包，颜色由渲染层给）。
         Bitmap asset = NativeAssets.icon(pkg, index, count, density, filled);
         if (asset != null) return asset;
@@ -224,8 +233,14 @@ public final class HostIcons {
      *
      * @return -1 表示认不出来（调用方不画图标）
      */
+    /** 纯文字宿主里唯一能画图标的格：声明了 textOnlyPlusIcon 的正中间格。 */
+    static boolean textOnlyPlusCell(String pkg, int index, int count) {
+        return Hosts.textOnlyPlusIcon(pkg) && count >= 5 && (count & 1) == 1
+                && index == count / 2;
+    }
+
     public static int kindOf(String pkg, String label, int index, int count) {
-        if (Hosts.textOnly(pkg)) return -1;
+        if (Hosts.textOnly(pkg) && !textOnlyPlusCell(pkg, index, count)) return -1;
         // 0.2.15（用户定）：图标不靠识别猜，靠规格绑。
         // 顺序：① 本家覆盖表 → ② 规格 tab 集合按名对号 → ③ 文字语义
         // （只收规格集合里有的图标）→ ④ 规格槽位 → ⑤ 文字语义兜底 → ⑥ 下标兜底。
@@ -528,6 +543,12 @@ public final class HostIcons {
             case IG_DIRECT: InstagramGlyphs.igDirect(c, p, k, filled); break;
             case IG_SEARCH: InstagramGlyphs.igSearch(c, p, k, filled); break;
             case IG_PROFILE: InstagramGlyphs.igProfile(c, p, k, filled); break;
+            case SM_HOME: SimuGlyphs.smHome(c, p, k, filled); break;
+            case SM_DYNAMIC: SimuGlyphs.smDynamic(c, p, k, filled); break;
+            case SM_STREAM: SimuGlyphs.smStream(c, p, k, filled); break;
+            case SM_NEWS: SimuGlyphs.smNews(c, p, k, filled); break;
+            case SM_MINE: SimuGlyphs.smUseinfo(c, p, k, filled); break;
+            case DY_PLUS: DouyinGlyphs.dyPlus(c, k, filled); break;
             default: listIcon(c, p, k, filled); break;
         }
         return b;

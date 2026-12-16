@@ -19,6 +19,7 @@ import com.aurora.dock.apps.unicom.UnicomAdapter;
 import com.aurora.dock.apps.telecom.TelecomAdapter;
 import com.aurora.dock.apps.momo.MomoAdapter;
 import com.aurora.dock.apps.instagram.InstagramAdapter;
+import com.aurora.dock.apps.simu.SimuAdapter;
 
 /**
  * 宿主登记表（0.2.0）：包名 → Adapter。
@@ -49,6 +50,7 @@ public final class HostRegistry {
     private static final TelecomAdapter Telecom = new TelecomAdapter();
     private static final MomoAdapter Momo = new MomoAdapter();
     private static final InstagramAdapter Instagram = new InstagramAdapter();
+    private static final SimuAdapter Simu = new SimuAdapter();
 
     private static final HostAdapter[] ALL = {
             Wechat,
@@ -70,6 +72,7 @@ public final class HostRegistry {
             Telecom,
             Momo,
             Instagram,
+            Simu,
     };
 
     public static HostAdapter[] all() {

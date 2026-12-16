@@ -78,6 +78,10 @@ public interface DockLayer {
     default void setPlusSquare(boolean on) {
     }
 
+    /** 中间「＋」是宽形原色图标（抖音），不裁圆。默认什么都不做。 */
+    default void setPlusWide(boolean on) {
+    }
+
     /** 每格图标尺寸 dp（运行时探测原生图标 View；<=0 的格用 fallbackDp 规格兜底）。 */
     default void setIconSizes(float[] sizesDp, float fallbackDp) {
     }

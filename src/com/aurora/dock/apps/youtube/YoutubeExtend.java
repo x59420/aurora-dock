@@ -80,6 +80,8 @@ public final class YoutubeExtend {
             "reel_player_footer_container",
             "reel_video_interactions",
             "reel_progress_bar",
+            "reel_time_bar",
+            "time_bar",
             "time_bar_reference_view",
             "reel_speedmaster_edu_container",
             "reel_clear_mode_exit_button",
@@ -179,6 +181,8 @@ public final class YoutubeExtend {
         final HashMap<View, Integer> paddings = new HashMap<View, Integer>();
         final HashMap<ViewGroup, boolean[]> clips = new HashMap<ViewGroup, boolean[]>();
         final HashMap<View, Control> controls = new HashMap<View, Control>();
+        /** 进度条实测兜底：原 translationY，底边压进 Dock 时按差额上抬。 */
+        final HashMap<View, Float> progressBase = new HashMap<View, Float>();
         ViewTreeObserver.OnGlobalLayoutListener listener;
         View listenerRoot;
         boolean inListener;
@@ -211,6 +215,9 @@ public final class YoutubeExtend {
             }
             st.barRef = new WeakReference<ViewGroup>(bar);
             st.origBarH = origBarH;
+            // 底色守卫每轮都跑，不等 Shorts 根认全：切页那几轮根还没绑上，
+            // 正是原生底栏底色露出来的窗口。
+            guardBand(st);
             View content = act.findViewById(android.R.id.content);
             if (content != null) st.contentRef = new WeakReference<View>(content);
 
@@ -277,6 +284,7 @@ public final class YoutubeExtend {
                 return;
             }
             compensate(st, true, 0);
+            liftProgress(st);
             if (st.rollbackPending) rollback(st, "控件抬不回原生位");
         } catch (Throwable ignored) {
         }
@@ -378,7 +386,10 @@ public final class YoutubeExtend {
         int[] loc = new int[2];
         bar.getLocationInWindow(loc);
         // 底栏压成 0 高时 loc 是底边：按「底边 − 原栏高」还原上沿再算 Dock 上沿。
-        int dockTop = loc[1] + bar.getHeight() - barH + (barH - dp(bar, 64)) / 2;
+        int dockTop = Glass.dockTop(bar.getContext(), bar.getRootView(),
+                bar.getRootView() == null ? 0 : bar.getRootView().getHeight(),
+                bar.getResources().getDisplayMetrics().density,
+                loc[1] + bar.getHeight() - barH + (barH - dp(bar, 64)) / 2);
         int extra = st.nativeRootBottom - (dockTop - dp(bar, 4));
         return Math.max(0, Math.min(dp(bar, 32), extra));
     }
@@ -627,7 +638,7 @@ public final class YoutubeExtend {
         ViewGroup root = st.root;
         int w = v.getWidth();
         int h = v.getHeight();
-        if (w < dp(v, 24) || h < dp(v, 3)) return false;
+        if (w < dp(v, 24) || h < dp(v, 1)) return false;
         if (h > st.nativeRootH * 0.62f) return false;
         if (w >= root.getWidth() * 0.85f && h > st.nativeRootH * 0.22f) return false;
         String cls = v.getClass().getSimpleName();
@@ -855,6 +866,57 @@ public final class YoutubeExtend {
         return true;
     }
 
+    /**
+     * 进度条实测兜底：id 名单/结构判据可能漏认（薄条、改名、嵌在已补偿
+     * 容器里但锚点独立），补偿后直接量几何——根子树内全宽薄条（高
+     * 1..8dp、宽 ≥80% 根宽）底边压到 Dock 上沿下方 4dp 以内，就按差额
+     * translationY 上抬到 Dock 上方 4dp。已抬够的不动，不双重补偿。
+     */
+    private static void liftProgress(State st) {
+        ViewGroup root = st.root;
+        ViewGroup bar = st.barRef != null ? st.barRef.get() : null;
+        if (root == null || bar == null || !st.started) return;
+        int barH = st.origBarH > 0 ? st.origBarH : bar.getHeight();
+        if (barH <= 0) return;
+        int[] bloc = new int[2];
+        bar.getLocationInWindow(bloc);
+        int dockTop = Glass.dockTop(bar.getContext(), bar.getRootView(),
+                bar.getRootView() == null ? 0 : bar.getRootView().getHeight(),
+                bar.getResources().getDisplayMetrics().density,
+                bloc[1] + bar.getHeight() - barH + (barH - dp(bar, 64)) / 2);
+        int targetBottom = dockTop - dp(bar, 4);
+        ArrayDeque<View> queue = new ArrayDeque<View>();
+        queue.add(root);
+        int budget = 8000;
+        int[] loc = new int[2];
+        while (!queue.isEmpty() && budget-- > 0) {
+            View v = queue.poll();
+            if (v != root && v.isShown()
+                    && v.getWidth() >= root.getWidth() * 0.8f
+                    && v.getHeight() >= dp(v, 1) && v.getHeight() <= dp(v, 8)) {
+                v.getLocationInWindow(loc);
+                int bottom = normalizeBottom(st, loc[1] + v.getHeight());
+                if (bottom > targetBottom && bottom <= dockTop + dp(v, 24)) {
+                    Float base = st.progressBase.get(v);
+                    if (base == null) {
+                        base = v.getTranslationY();
+                        st.progressBase.put(v, base);
+                    }
+                    float want = v.getTranslationY() - (bottom - targetBottom);
+                    if (Math.abs(v.getTranslationY() - want) > 1f) {
+                        v.setTranslationY(want);
+                        Glass.log("Dock:YouTube Shorts 进度条实测上抬 "
+                                + (bottom - targetBottom) + "px");
+                    }
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) queue.add(g.getChildAt(i));
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ 布局回调（同步补偿，防跳）
 
     private static void registerListener(final State st, ViewGroup root) {
@@ -879,6 +941,7 @@ public final class YoutubeExtend {
                         if (sig != st.lastSignature) {
                             st.lastSignature = sig;
                             compensate(st, false, 0);
+                            liftProgress(st);
                             if (st.rollbackPending) rollback(st, "控件抬不回原生位");
                         }
                     }
@@ -960,6 +1023,9 @@ public final class YoutubeExtend {
                     }
                 }
             }
+            for (HashMap.Entry<View, Float> e : st.progressBase.entrySet()) {
+                e.getKey().setTranslationY(e.getValue());
+            }
             for (HashMap.Entry<View, Integer> e : st.paddings.entrySet()) {
                 View v = e.getKey();
                 if (v.getPaddingBottom() == 0) {
@@ -997,6 +1063,7 @@ public final class YoutubeExtend {
         st.paddings.clear();
         st.clips.clear();
         st.controls.clear();
+        st.progressBase.clear();
         if (wasExtended) {
             Glass.log("Dock:YouTube Shorts 延伸已还原（" + reason + "）");
         }

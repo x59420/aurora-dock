@@ -92,7 +92,7 @@ public final class IconPick {
         // 以前只靠 HostIcons.kindOf 返回 -1 挡自绘，结果流程顺着往下
         // 走到第 ③ 步「从宿主底栏取形」，把原生图标抓回来画上了 ——
         // 番茄冒图标就是这么来的。入口直接截断，三条路全关。
-        if (Hosts.textOnly(pkg)) {
+        if (Hosts.textOnly(pkg) && !HostIcons.textOnlyPlusCell(pkg, index, count)) {
             if (lines != null && index < lines.length) lines[index] = null;
             if (fills != null && index < fills.length) fills[index] = null;
             if (keeps != null && index < keeps.length) keeps[index] = false;

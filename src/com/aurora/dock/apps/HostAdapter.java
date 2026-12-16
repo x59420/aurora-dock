@@ -118,6 +118,10 @@ public abstract class HostAdapter {
     /** 当前页禁止采视频帧（抖音商城页：只停视频采样，普通内容照常采）。 */
     public boolean videoSamplingBlocked(android.app.Activity act) { return false; }
 
+    /** 当前画面整片停采背景（抖音直播卡：采样拼不进直播面会分层，
+     *  普通视频采样正常不停）。true 时玻璃直接叠真实画面。 */
+    public boolean backdropSuppressed(android.app.Activity act) { return false; }
+
     /** 自绘图标保留原色，不按强调色再染一遍（贴吧那套实心态本身就是品牌紫）。 */
     public boolean keepsIconFill() { return false; }
 
@@ -154,6 +158,10 @@ public abstract class HostAdapter {
 
     /** 选中态是自绘的，`isSelected` 经常读不出来（闲鱼 / 番茄）—— 补点判据不能因读不到就放弃。 */
     public boolean selectionSelfDrawn() { return false; }
+
+    /** 宿主自认选中格（快手：无 isSelected/getCurrentTab，靠标签颜色）；-1 = 不表态。 */
+    public int selectedTabProbe(android.app.Activity act, android.view.ViewGroup bar,
+                                java.util.List<android.view.View> tabs) { return -1; }
 
     /** 强调色直接用品牌色，不去读原生那一格（贴吧：原生是蓝，用户要的是紫）。 */
     public boolean brandAccentFirst() { return false; }
@@ -270,7 +278,8 @@ public abstract class HostAdapter {
      * 直接全屏视频流界面收起（用户 2026-12-16 定范围）：只有这类界面
      * （Reels / Shorts / 短剧 / 京东逛 / 淘宝逛逛 / 拼多多视频）上滑翻页时
      * Dock 收成左下角一颗按钮，回滑 / 点按钮 / 切 tab 展开。
-     * 卡片点进去的不算（小红书），微信不需要，抖音 / 快手后面单独处理。
+     * 卡片点进去的不算（小红书），微信不需要，快手后面单独处理；
+     * 抖音 2026-12-16 加入（朋友格 + 首页推荐/关注/同城/直播/热点频道）。
      * 返回视频流那一格下标；-1 = 这家不开。
      */
     public int feedCollapseTab() { return -1; }
@@ -321,6 +330,12 @@ public abstract class HostAdapter {
     /** 中间那颗「＋」画成方形底座（小红书）。 */
     public boolean plusSquareGlyph() { return false; }
 
+    /** 中间那颗「＋」是宽形原色图标（抖音官方双色错位块），不裁圆、不垫底色。 */
+    public boolean plusWideGlyph() { return false; }
+
+    /** 纯文字宿主的例外：只有中间「＋」格画图标，其余格仍纯文字（抖音）。 */
+    public boolean textOnlyPlusIcon() { return false; }
+
     /** 底栏只有 4 格、里面没有＋（贴吧：发布键浮在底栏外面）。 */
     public boolean fourTabsWithoutPlus() { return false; }
 
@@ -364,6 +379,11 @@ public abstract class HostAdapter {
 
     /** 弹出格的真实点击目标 View（闲鱼的 post_wrapper 浮层），null = 没有。 */
     public android.view.View popupTarget(android.view.View bar) { return null; }
+
+    /** 侧边抽屉 / 展开菜单是不是开着（快手首页左上角、我右上角）：开着就收 Dock，
+     *  不碰宿主布局。默认不表态，各家在自己分类里按几何认。 */
+    public boolean drawerOpen(android.app.Activity act, android.view.View decor, android.view.View bar,
+                              android.view.View shield, android.view.View layerView) { return false; }
 
     /** 评论区 / 底部弹层是不是开在最上面（YouTube 的 engagement_panel）。 */
     public boolean sheetOpen(android.app.Activity act, android.view.View decor, android.view.View bar,

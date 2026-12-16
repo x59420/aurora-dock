@@ -129,7 +129,6 @@ public final class InstagramExtend {
     private static float densityCache = 1f;
     /** media_info 额外上抬量锁存：当前 item 量出后所有 item 共用，翻页不跳。 */
     private static int mediaExtraLatch;
-    private static int mediaExtraRootH;
     private static boolean loggedMediaExtra;
     /** draw 阶段发现爆发窗：布局后一段时间内 media_info 缺席就每帧扫。 */
     private static long scanBurstUntil;
@@ -220,14 +219,20 @@ public final class InstagramExtend {
                 int[] barLoc = new int[2];
                 bar.getLocationInWindow(barLoc);
                 // 底栏压成 0 高时 barLoc 是底边：按「底边 − 原栏高」还原上沿。
-                int dockTop = barLoc[1] + bar.getHeight() - ext
-                        + (ext - Math.round(64f * densityCache)) / 2;
+                int dockTop = Glass.dockTop(act, root, rootHCache, densityCache,
+                        barLoc[1] + bar.getHeight() - ext
+                                + (ext - Math.round(64f * densityCache)) / 2);
                 if (dockTop > 0) dockTopLatch = dockTop;
             }
-            if (mediaExtraRootH != rootHCache) {
-                // 旋转/窗口尺寸变：旧几何量出的额外上抬作废，重新量。
-                mediaExtraRootH = rootHCache;
-                mediaExtraLatch = 0;
+            // 额外上抬统一公式（与 YouTube/番茄一致）：原生锚点底边
+            // (rootH-ext) 到 Dock 上沿上方 4dp 的差，确定值不锁存取大。
+            // 旧法只量 media_info 且只增不减：量到大值后一直太高，
+            // 没量到时又不够高，操作栏/进度条还没这截。
+            if (dockTopLatch > 0 && rootHCache > 0 && extLatch > 0) {
+                int extra = (rootHCache - extLatch)
+                        - (dockTopLatch - Math.round(4f * densityCache));
+                mediaExtraLatch = Math.max(0,
+                        Math.min(Math.round(32f * densityCache), extra));
             }
             if (extLatch > 0 && pager != null) {
                 pagerRef = new WeakReference<View>(pager);
@@ -355,7 +360,6 @@ public final class InstagramExtend {
             if (overlayIds[0] != 0 && v.getId() == overlayIds[0]) ufiCount++;
             if (overlayIds[1] != 0 && v.getId() == overlayIds[1]) {
                 mediaCount++;
-                measureMediaExtra(v, loc);
             }
             // 进度条（scrubber）单独认：它必须在 Dock 上方能拖。feed 视频
             // 里也可能有同 id，只补偿底边贴屏底的那种（Reels），feed 中段
@@ -411,41 +415,9 @@ public final class InstagramExtend {
                 && uncompTop > rootHCache / 3;
     }
 
-    /**
-     * 量 media_info 额外上抬：补偿回原生锚点后底边仍低于
-     * Dock 上沿上方 4dp 的那截。只拿当前 item 量（布局底边贴近
-     * 窗口底，相邻 item 底边在屏外不量），量出锁存共用：
-     * 相邻 item 预补偿同量，翻页出现即在固定抬高位，不随滚动
-     * 几何变化。锁存取最大值，进度条出现把 media_info 顶高时
-     * 不回落（回落会与进度条重叠且产生下移过程）。
-     */
-    private static void measureMediaExtra(View v, int[] loc) {
-        try {
-            if (dockTopLatch <= 0 || rootHCache <= 0 || extLatch <= 0) return;
-            if (!v.isShown() || v.getHeight() <= 0) return;
-            v.getLocationInWindow(loc);
-            int layoutBottom = loc[1] - Math.round(v.getTranslationY()) + v.getHeight();
-            int slack = Math.round(32f * densityCache);
-            if (layoutBottom < rootHCache - extLatch - slack
-                    || layoutBottom > rootHCache + slack) return;
-            int nativeBottom = layoutBottom - extLatch;
-            int extra = nativeBottom - (dockTopLatch - Math.round(4f * densityCache));
-            extra = Math.max(0, Math.min(slack, extra));
-            if (extra > mediaExtraLatch) {
-                mediaExtraLatch = extra;
-                if (!loggedMediaExtra) {
-                    loggedMediaExtra = true;
-                    Glass.log("Dock:Instagram media_info 额外上抬 " + extra
-                            + "px 到 Dock 上方 4dp");
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /** 单个组件补偿总量：延伸量 + media_info 额外上抬。 */
+    /** 单个组件补偿总量：延伸量 + 统一额外上抬（Dock 上方 4dp）。 */
     private static float lift(Comp c) {
-        return extLatch + (c.media ? mediaExtraLatch : 0);
+        return extLatch + mediaExtraLatch; // 全控件同量，相对间距不变
     }
 
     /** 注册 overlay：立刻补偿 + 挂 attach/layout/draw 同步守卫（只挂一次）。 */

@@ -59,6 +59,13 @@ public final class DouyinAdapter extends HostAdapter {
     @Override public boolean hidesInVideo() { return DouyinPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return DouyinPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return DouyinPages.videoTabNames(); }
+    @Override public int feedCollapseTab() { return DouyinPages.feedCollapseTab(); }
+    @Override public String[] feedCollapseNames() { return DouyinPages.feedCollapseNames(); }
+    /** 首页视频频道（推荐/关注/同城/直播/热点）自己判，商城等频道不收。 */
+    @Override public boolean onFeedCollapsePage(android.app.Activity act,
+                                                android.view.ViewGroup bar) {
+        return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.feedCollapsePage(act);
+    }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return DouyinSweep.bandHardClear(); }
@@ -108,12 +115,29 @@ public final class DouyinAdapter extends HostAdapter {
     @Override
     public com.aurora.dock.VideoSampler videoSampler() { return DouyinSampler.INSTANCE; }
 
-    /** 商城页只停视频采样（原版 blocksBackdropSampling=shopPageActive），普通捕获照常。 */
+    /** 商城页只停视频采样（原版 blocksBackdropSampling=shopPageActive），普通捕获照常；
+     *  直播卡同样停视频采样（整片停采走 backdropSuppressed）。 */
     @Override
     public boolean videoSamplingBlocked(android.app.Activity act) {
-        return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.shopActive(act);
+        return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.shopActive(act)
+                || io.github.offlineglass.hook.adapters.douyin.DouyinBridge.liveActive(act);
+    }
+
+    /** 只有直播卡整片停采（用户实证分层只在直播出现，普通视频采样正常）。 */
+    @Override
+    public boolean backdropSuppressed(android.app.Activity act) {
+        return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.liveActive(act);
     }
     @Override public boolean textOnly() { return true; }
+    /** 纯文字例外：中间「＋」画官方双色图标，其余四格纯文字。 */
+    @Override public boolean textOnlyPlusIcon() { return true; }
+    @Override public boolean plusWideGlyph() { return true; }
+    @Override public boolean plusNoLabel() { return true; }
+    /** 官方＋宽形：40dp 方位图里整形约 35×25dp，与原生比例一致。 */
+    @Override public float plusIconSizeDp() { return 40f; }
+    /** 双色原色两态都保留，不许渲染层着色成单色剪影。 */
+    @Override public boolean keepsIconLine() { return true; }
+    @Override public boolean keepsIconFill() { return true; }
     /** 纯文字标签字号兜底 16sp（原生底栏本身就是大字纯文字）；运行时探测优先。 */
     @Override public float textOnlyLabelSizeSp() { return 16f; }
 }

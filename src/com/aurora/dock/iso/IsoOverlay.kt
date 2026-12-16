@@ -208,6 +208,8 @@ class IsoOverlay private constructor(
      * 以前这一格抓到图标时会画成「圆形 + 图标」（闲鱼那种），小红书就会变成个怪圆点。
      */
     private var plusSquare = mutableStateOf(false)
+    /** 中间「＋」是宽形原色图标（抖音官方双色块），不裁圆。 */
+    private var plusWide = mutableStateOf(false)
     /** 选中时图标缩放回弹（陌陌原生 SVGA 选中动画：0.76→1.10→0.97→1.0）。 */
     private var iconBounce = mutableStateOf(false)
     /** 每格的角标数（0 = 不画）。抖音「消息」那种未读角标。 */
@@ -306,6 +308,7 @@ class IsoOverlay private constructor(
                     plusInline = plusInline.intValue,
                     plusCamera = plusCamera.value,
                     plusSquare = plusSquare.value,
+                    plusWide = plusWide.value,
                     badges = badges.value,
                     iconBounceEnabled = iconBounce.value,
                     onTabClick = { index -> onTabClick.accept(index) },
@@ -407,6 +410,12 @@ class IsoOverlay private constructor(
     fun setPlusSquare(on: Boolean) {
         if (disposed) return
         if (plusSquare.value != on) plusSquare.value = on
+    }
+
+    /** 中间「＋」是宽形原色图标（抖音），不裁圆、不垫底色。 */
+    fun setPlusWide(on: Boolean) {
+        if (disposed) return
+        if (plusWide.value != on) plusWide.value = on
     }
 
     /** 每格图标尺寸：探测值优先，<=0 的格用规格兜底。 */
@@ -597,6 +606,7 @@ private fun GlassSurface(
     plusInline: Int = -1,
     plusCamera: Boolean = false,
     plusSquare: Boolean = false,
+    plusWide: Boolean = false,
     badges: List<Int> = emptyList(),
     iconBounceEnabled: Boolean = false,
     hostPainter: Consumer<android.graphics.Canvas>?,
@@ -832,7 +842,9 @@ private fun GlassSurface(
                     // 纯文字宿主（番茄/抖音/快手）：icons 列表长度等于格数、
                     // 元素全是 null，isEmpty() 恒 false —— 以前收起圆里
                     // 「短剧」文字的保留/放大判定因此从没生效过。按全空判。
-                    val noIcons = icons.all { it == null }
+                    // 抖音例外：纯文字但中间＋有图标，标签仍按原生大字号
+                    // （labelTextSizeSp>12 只纯文字宿主传），不能因一颗图标缩回 12sp。
+                    val noIcons = icons.all { it == null } || labelTextSizeSp > 12f
                     labels.forEachIndexed { index, label ->
                         val isSelected = index == followed
                         val showFill = sampled || isSelected
@@ -900,7 +912,10 @@ private fun GlassSurface(
                                             }
                                         }
                                         .clip(
-                                            if (inlineHasIcon) {
+                                            if (inlineHasIcon && plusWide) {
+                                                // 抖音官方＋是宽形块，裁圆会切掉双色影。
+                                                androidx.compose.foundation.shape.RoundedCornerShape(0.dp)
+                                            } else if (inlineHasIcon) {
                                                 androidx.compose.foundation.shape.CircleShape
                                             } else {
                                                 androidx.compose.foundation.shape.RoundedCornerShape(8.dp)

@@ -56,10 +56,18 @@ public final class FanqieChrome {
         long diagSig = Long.MIN_VALUE;
         int dramaExt;
         int dramaLift;
+        int dockTop;
+        int dockBottom;
+        int targetBottom;
         long dramaDiagSig = Long.MIN_VALUE;
+        long fallbackDiagSig = Long.MIN_VALUE;
         boolean dramaLayoutHooked;
+        java.lang.ref.WeakReference<ViewGroup> barRef;
         final java.util.WeakHashMap<View, Boolean> dramaCompensated =
                 new java.util.WeakHashMap<View, Boolean>();
+        /** 实测兜底已抬总量（px），防重复抬、供还原。 */
+        final java.util.WeakHashMap<View, Integer> fallbackLift =
+                new java.util.WeakHashMap<View, Integer>();
     }
 
     private static final WeakHashMap<Activity, FqState> FQ = new WeakHashMap<Activity, FqState>();
@@ -152,7 +160,11 @@ public final class FanqieChrome {
             // 控件固定抬高：只抬延伸量只回到原生锚点，Dock 64dp 与原生栏
             // 同中心、上沿更高，控件底边仍贴/压 Dock。再加一截到 Dock
             // 上方 4dp（用户定间隙），抬高量固定，出现即在位。
-            int dockTop = barTop + barH / 2 - (int) (32f * d);
+            int dockTop = Glass.dockTop(act, root, rootH, d, barTop + barH / 2 - (int) (32f * d));
+            st.dockTop = dockTop;
+            st.dockBottom = dockTop + (int) (com.aurora.dock.DockPrefs.heightDp(act) * d);
+            st.targetBottom = dockTop - (int) (4f * d);
+            st.barRef = new java.lang.ref.WeakReference<ViewGroup>(bar);
             int extra = barTop - (dockTop - (int) (4f * d));
             if (extra < 0) extra = 0;
             int maxExtra = (int) (32f * d);
@@ -395,11 +407,19 @@ public final class FanqieChrome {
                 }
                 continue;
             }
+            if (isOwnOrBar(v, st)) continue; // 原生栏/Dock 自己永不抬，也不进子树
             boolean compensated = st.dramaCompensated.containsKey(v);
-            if (compensated && v.getTranslationY() == -lift) { hits++; continue; }
-            if (!compensated && v.isShown()
+            if (compensated) {
+                // 已补过（含实测兜底补差后 translationY 不再等于 -lift）：
+                // 不再下钻，防子控件被二次抬高；宿主清零了就补回。
+                if (v.getTranslationY() == 0f) v.setTranslationY(-lift);
+                hits++;
+                continue;
+            }
+            if (!st.fallbackLift.containsKey(v) && v.isShown()
                     && v.getHeight() > 0 && v.getHeight() <= rootH * 0.62f
-                    && v.getWidth() >= rootW * 0.08f
+                    // 窄控件（右侧分享栏宽不足屏宽 8%）也要认：下限 24dp。
+                    && v.getWidth() >= tol
                     && !(v instanceof SurfaceView) && !(v instanceof TextureView)) {
                 int[] loc = new int[2];
                 v.getLocationInWindow(loc);
@@ -425,10 +445,174 @@ public final class FanqieChrome {
                 for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
             }
         }
+        return hits + liftDockBandControls(root, rootW, rootH, tol, st);
+    }
+
+    private static boolean isOwnOrBar(View v, FqState st) {
+        ViewGroup bar = st.barRef == null ? null : st.barRef.get();
+        if (v == bar) return true;
+        try {
+            return v.getClass().getName().startsWith("com.aurora.");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 实测兜底（截图：原著/在看条、分享钮被 Dock 压住）：固定抬高只认
+     * 「底边沉到屏底带」的控件，锚在原生栏附近、底边正压进 Dock 带的
+     * （原著条贴 Dock 上沿、右侧分享栏窄且底边在 Dock 内）全漏。
+     * 补偿后直接量几何：底边压过 Dock 上方 4dp 目标线、且还在 Dock
+     * 带附近（不认贴屏底的背景/视频层）的控件，按差额上抬到目标线。
+     * 横向重叠且纵向相邻的成组同量抬（分享图标+计数、标题+原著条），
+     * 间距不变；只认带文字/可点/图片内容的，纯背景渐变层不碰。
+     */
+    private static int liftDockBandControls(ViewGroup root, int rootW, int rootH,
+                                            int tol, FqState st) {
+        if (st.targetBottom <= 0 || st.dockBottom <= 0) return 0;
+        ArrayList<View> cand = new ArrayList<View>();
+        ArrayList<int[]> geo = new ArrayList<int[]>(); // left, top, right, bottom
+        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+        stack.add(root);
+        int visited = 0;
+        int[] loc = new int[2];
+        while (!stack.isEmpty() && visited++ < 5000) {
+            View v = stack.poll();
+            if (v == null) continue;
+            boolean take = false;
+            if (v != root && !isOwnOrBar(v, st) && v.isShown()
+                    && v.getHeight() >= tol / 2 && v.getHeight() <= rootH * 0.45f
+                    && v.getWidth() >= tol
+                    && !(v instanceof SurfaceView) && !(v instanceof TextureView)
+                    && (v.getTranslationY() == 0f
+                        || st.fallbackLift.containsKey(v)
+                        || st.dramaCompensated.containsKey(v))) {
+                v.getLocationInWindow(loc);
+                int bottom = loc[1] + v.getHeight();
+                if (loc[1] > rootH * 0.35f
+                        // 主候选底边压过目标线；次候选在目标线上方 72dp 内，
+                        // 只在与主候选成组时同量抬（标题/评论钮保间距不被撞）。
+                        && bottom > st.targetBottom - 3 * tol
+                        && bottom <= st.dockBottom + 2 * tol
+                        && !hasFullscreenVideo(v, rootW, rootH, 0)
+                        && hasControlContent(v)) {
+                    cand.add(v);
+                    geo.add(new int[]{loc[0], loc[1], loc[0] + v.getWidth(), bottom});
+                    take = true; // 最外层已认，子树不入栈防双重上抬
+                }
+            }
+            if (!take && !isOwnOrBar(v, st) && v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+        }
+        if (cand.isEmpty()) return 0;
+        // 按底边从低到高分组：组内同量抬（取最下那颗的差额），间距不变。
+        int n = cand.size();
+        Integer[] order = new Integer[n];
+        for (int i = 0; i < n; i++) order[i] = i;
+        java.util.Arrays.sort(order, new java.util.Comparator<Integer>() {
+            @Override public int compare(Integer a, Integer b) {
+                return geo.get(b)[3] - geo.get(a)[3];
+            }
+        });
+        int[] amount = new int[n];
+        boolean[] assigned = new boolean[n];
+        for (int oi = 0; oi < n; oi++) {
+            int i = order[oi];
+            if (assigned[i]) continue;
+            if (geo.get(i)[3] <= st.targetBottom + 1) continue; // 次候选不作组种子
+            int amt = geo.get(i)[3] - st.targetBottom;
+            ArrayList<Integer> group = new ArrayList<Integer>();
+            group.add(i);
+            assigned[i] = true;
+            amount[i] = amt;
+            boolean grew = true;
+            while (grew) {
+                grew = false;
+                for (int j = 0; j < n; j++) {
+                    if (assigned[j]) continue;
+                    for (int k = 0; k < group.size(); k++) {
+                        int[] a = geo.get(group.get(k));
+                        int[] b = geo.get(j);
+                        int overlap = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+                        int narrower = Math.min(a[2] - a[0], b[2] - b[0]);
+                        boolean nearY = b[1] <= a[3] + 2 * tol && b[3] >= a[1] - 2 * tol;
+                        if (overlap > narrower / 2 && nearY) {
+                            assigned[j] = true;
+                            amount[j] = amt;
+                            group.add(j);
+                            grew = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        int hits = 0;
+        int totalAmt = 0;
+        for (int i = 0; i < n; i++) {
+            if (amount[i] <= 0) continue;
+            View v = cand.get(i);
+            Integer prev = st.fallbackLift.get(v);
+            int prevAmt = prev == null ? 0 : prev.intValue();
+            v.setTranslationY(v.getTranslationY() - amount[i]);
+            st.fallbackLift.put(v, prevAmt + amount[i]);
+            hits++;
+            totalAmt += amount[i];
+        }
+        if (hits > 0) {
+            long sig = ((long) hits << 16) + totalAmt;
+            if (sig != st.fallbackDiagSig) {
+                st.fallbackDiagSig = sig;
+                Glass.log("Dock:番茄短剧控件实测上抬=" + hits
+                        + " 量=" + totalAmt + "px 目标底边=" + st.targetBottom);
+            }
+        }
         return hits;
     }
 
+    /** 带文字/可点/图片内容才算控件；纯背景/渐变层不抬。 */
+    private static boolean hasControlContent(View v) {
+        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+        stack.add(v);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 200) {
+            View c = stack.poll();
+            if (c == null) continue;
+            try {
+                if (c.isClickable()) return true;
+                if (c instanceof android.widget.TextView) {
+                    CharSequence t = ((android.widget.TextView) c).getText();
+                    if (t != null && t.length() > 0) return true;
+                }
+                if (c instanceof android.widget.ImageView) return true;
+            } catch (Throwable ignored) {
+            }
+            if (c instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) c;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+        }
+        return false;
+    }
+
     private static void restoreDramaCompensation(FqState st) {
+        try {
+            for (java.util.Map.Entry<View, Integer> e
+                    : new ArrayList<java.util.Map.Entry<View, Integer>>(
+                            st.fallbackLift.entrySet())) {
+                View v = e.getKey();
+                int amt = e.getValue() == null ? 0 : e.getValue().intValue();
+                if (v != null && (v.getTranslationY() == -amt
+                        || v.getTranslationY() == -(amt + st.dramaLift)
+                        || v.getTranslationY() == -(amt + st.dramaExt))) {
+                    v.setTranslationY(0f);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        st.fallbackLift.clear();
         try {
             for (View v : new ArrayList<View>(st.dramaCompensated.keySet())) {
                 if (v != null && (v.getTranslationY() == -st.dramaLift

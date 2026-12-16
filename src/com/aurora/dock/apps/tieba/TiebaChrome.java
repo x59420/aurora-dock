@@ -87,7 +87,14 @@ public final class TiebaChrome {
             // 「底边 − 原栏高」还原原生栏上沿，再算 Dock 上沿
             // （Dock 64dp 高、与原生底栏同中心，IsoOverlay 同公式）。
             int barTop = barLoc[1] + bar.getHeight() - barH;
-            int dockTop = barTop + (barH - (int) (64f * d)) / 2;
+            // Dock 实际定位不是与原生栏同中心：GlassDockController 按
+            // 「可见区底边（与屏底−导航栏取小）− bottomGap − 高度」放，
+            // 默认 8+64=72dp。旧同中心公式在贴吧（内容铺到物理屏底、
+            // 原生栏约 56dp）把上沿算低约 12dp，按钮底边停进 Dock 里，
+            // 用户真机反馈「抬得不够高」。按实际定位公式算，并读用户
+            // 设置的高度/底边距；量不到可见区时退回同中心公式。
+            int dockTop = Glass.dockTop(act, decor, rootH, d,
+                    barTop + (barH - (int) (64f * d)) / 2);
             int targetBottom = dockTop - (int) (4f * d);
             int maxLift = (int) (120f * d);
 
@@ -128,11 +135,11 @@ public final class TiebaChrome {
                     v.setTranslationY(0f);
                 }
             }
-            long sig = matched.size();
+            long sig = matched.size() * 100000L + dockTop;
             if (sig != st.diagSig) {
                 st.diagSig = sig;
                 Glass.log("Dock:贴吧管理按钮上抬=" + matched.size()
-                        + " dockTop=" + dockTop);
+                        + " dockTop=" + dockTop + " target=" + targetBottom);
             }
         } catch (Throwable ignored) {
         }

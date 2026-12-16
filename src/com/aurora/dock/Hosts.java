@@ -157,6 +157,8 @@ public final class Hosts {
 
     public static boolean videoSamplingBlocked(String pkg, android.app.Activity act) { return p(pkg).videoSamplingBlocked(act); }
 
+    public static boolean backdropSuppressed(String pkg, android.app.Activity act) { return p(pkg).backdropSuppressed(act); }
+
     public static boolean keepsIconFill(String pkg) { return p(pkg).keepsIconFill(); }
     public static boolean keepsIconLine(String pkg) { return p(pkg).keepsIconLine(); }
 
@@ -178,6 +180,12 @@ public final class Hosts {
     public static boolean contentSwapCollapses(String pkg) { return p(pkg).contentSwapCollapses(); }
 
     public static boolean selectionSelfDrawn(String pkg) { return p(pkg).selectionSelfDrawn(); }
+
+    public static int selectedTabProbe(String pkg, android.app.Activity act,
+                                       android.view.ViewGroup bar,
+                                       java.util.List<android.view.View> tabs) {
+        return p(pkg).selectedTabProbe(act, bar, tabs);
+    }
 
     public static boolean brandAccentFirst(String pkg) { return p(pkg).brandAccentFirst(); }
 
@@ -266,6 +274,10 @@ public final class Hosts {
 
     public static boolean plusSquareGlyph(String pkg) { return p(pkg).plusSquareGlyph(); }
 
+    public static boolean plusWideGlyph(String pkg) { return p(pkg).plusWideGlyph(); }
+
+    public static boolean textOnlyPlusIcon(String pkg) { return p(pkg).textOnlyPlusIcon(); }
+
     public static boolean fourTabsWithoutPlus(String pkg) { return p(pkg).fourTabsWithoutPlus(); }
 
     public static boolean dumpsBand(String pkg) { return p(pkg).dumpsBand(); }
@@ -280,6 +292,9 @@ public final class Hosts {
     public static boolean directTap(String pkg, android.view.View bar, int index, int barOrigH, int barZeroBottom) { return p(pkg).directTap(bar, index, barOrigH, barZeroBottom); }
 
     public static android.view.View popupTarget(String pkg, android.view.View bar) { return p(pkg).popupTarget(bar); }
+
+    public static boolean drawerOpen(String pkg, android.app.Activity act, android.view.View decor, android.view.View bar,
+                                     android.view.View shield, android.view.View layerView) { return p(pkg).drawerOpen(act, decor, bar, shield, layerView); }
 
     public static boolean sheetOpen(String pkg, android.app.Activity act, android.view.View decor, android.view.View bar,
                                     android.view.View shield, android.view.View layerView) { return p(pkg).sheetOpen(act, decor, bar, shield, layerView); }

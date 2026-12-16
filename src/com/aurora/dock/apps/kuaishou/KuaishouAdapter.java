@@ -42,6 +42,19 @@ public final class KuaishouAdapter extends HostAdapter {
 
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return KuaishouPages.hasLiquidTabRules(); }
+    @Override public void applyChrome(android.app.Activity act, android.view.ViewGroup bar,
+                                      int origBarH) {
+        KuaishouChrome.apply(act, bar, origBarH);
+    }
+    @Override public boolean drawerOpen(android.app.Activity act, android.view.View decor,
+                                        android.view.View bar, android.view.View shield,
+                                        android.view.View layerView) {
+        return KuaishouChrome.drawerOpen(decor, bar, shield, layerView);
+    }
+    @Override public int selectedTabProbe(android.app.Activity act, android.view.ViewGroup bar,
+                                          java.util.List<android.view.View> tabs) {
+        return KuaishouChrome.probeSelected(tabs);
+    }
     @Override public boolean collapsesOnFullPage() { return KuaishouPages.collapsesOnFullPage(); }
     @Override public boolean coversBarHides() { return KuaishouPages.coversBarHides(); }
     @Override public boolean ignoresBarVisibility() { return KuaishouPages.ignoresBarVisibility(); }
@@ -56,6 +69,8 @@ public final class KuaishouAdapter extends HostAdapter {
     @Override public boolean hidesInVideo() { return KuaishouPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return KuaishouPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return KuaishouPages.videoTabNames(); }
+    @Override public int feedCollapseTab() { return KuaishouPages.feedCollapseTab(); }
+    @Override public String[] feedCollapseNames() { return KuaishouPages.feedCollapseNames(); }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return KuaishouSweep.bandHardClear(); }

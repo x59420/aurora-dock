@@ -30,7 +30,8 @@ public final class TxfAssets {
     /** 格序写死：首页/游戏/＋/社群/我的（中间＋原生标签误读成社群会串格）。 */
     public static String[] fixedLabels() { return new String[]{"首页", "游戏", "＋", "社群", "我的"}; }
 
-    public static int accent() { return -38400; }
+    /** 强调色 = 图标选中态的先锋绿（官方包 color/gu_color_606 #CDFF50，图标实心同色）；旧值橙黄 #FF6A00 图标上没有，文字跟着发黄。 */
+    public static int accent() { return 0xFFCDFF50; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }

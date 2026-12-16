@@ -176,7 +176,8 @@ public final class PddChrome {
             // 「底边 − 原栏高」还原原生栏上沿，再算 Dock 上沿
             // （Dock 64dp 高、与原生底栏同中心，IsoOverlay 同公式；栏高正常时等值）。
             int barTop = barLoc[1] + bar.getHeight() - barH;
-            int dockTop = barTop + (barH - (int) (64f * d)) / 2;
+            int dockTop = Glass.dockTop(act, decor, rootH, d,
+                    barTop + (barH - (int) (64f * d)) / 2);
             int targetBottom = dockTop - (int) (4f * d);
             int maxLift = (int) (120f * d);
 

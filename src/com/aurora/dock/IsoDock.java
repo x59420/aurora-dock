@@ -77,6 +77,7 @@ public final class IsoDock implements DockLayer {
     private final Method setBadgesMethod;
     private final Method setPlusCameraMethod;
     private final Method setPlusSquareMethod;
+    private final Method setPlusWideMethod;
     private final Method setIconBounceMethod;
     private final Method setIconSizesMethod;
     private final Method setLabelTextSizeSpMethod;
@@ -129,6 +130,12 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setPlusSquareMethod = sq;
+        Method wide = null;
+        try {
+            wide = iso.getMethod("setPlusWide", boolean.class);
+        } catch (Throwable ignored) {
+        }
+        this.setPlusWideMethod = wide;
         Method bounce = null;
         try {
             bounce = iso.getMethod("setIconBounce", boolean.class);
@@ -406,6 +413,12 @@ public final class IsoDock implements DockLayer {
     public void setPlusSquare(boolean on) {
         if (setPlusSquareMethod == null) return;
         invoke(setPlusSquareMethod, "setPlusSquare", on);
+    }
+
+    @Override
+    public void setPlusWide(boolean on) {
+        if (setPlusWideMethod == null) return;
+        invoke(setPlusWideMethod, "setPlusWide", on);
     }
 
     @Override

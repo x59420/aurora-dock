@@ -21,18 +21,27 @@ public final class DouyinPages {
     public static boolean stickyDisplay() { return false; }
 
     public static boolean isVideoHost() { return true; }
-    // 0.2.7：不再整页关背景。以前非静态 tab 一律 videoPage=true → 背景全关，
-    // 首页各频道（商城/团购/直播/精选/经验）玻璃里没有任何像素，底色问题被放大。
-    // 照 LiquidTab 原版：视频页照常采样（SurfaceControl 通道，见 DouyinSampler），
-    // 只有商城页停视频采样（videoSamplingBlocked），普通内容捕获不停。
+    // 不整页停采（用户实证：分层只有刷到直播才有，普通视频采样正常）。
+    // 普通视频走 DouyinSampler 的 SurfaceControl 通道照常采样折射；
+    // 只有直播卡停采（DouyinBridge.liveActive 认「直播中/点击进入直播间」，
+    // 经 backdropSuppressed 通道），玻璃直接叠真实画面，无拼接缝。
     public static boolean skipsBackdropInVideo() { return false; }
     public static boolean hidesInVideo() { return false; }
     public static int videoTabIndex() { return -1; }
     public static String[] videoTabNames() { return new String[0]; }
 
+    // 视频流收起（用户 2026-12-16 决定，抖音加入六家逻辑）：朋友格是
+    // 直接全屏视频流，下标认；首页下只有推荐/关注/同城/直播/热点频道
+    // 是视频流，商城/精选/团购/经验不收——首页格不能整格认，靠
+    // DouyinBridge 探针认顶部选中频道（onFeedCollapsePage）。
+    public static int feedCollapseTab() { return 1; }
+    public static String[] feedCollapseNames() { return new String[]{"朋友"}; }
+
     public static boolean splitPlus() { return false; }
-    public static boolean inlinePlus() { return false; }
-    public static boolean noCenterPlusSlot() { return true; }
-    public static boolean centerPlusAlways() { return false; }
+    // 中间格就是官方「＋」：按 inline 纯＋格认（不参与选中、不写文字），
+    // 图标走 DouyinGlyphs 官方双色宽形。
+    public static boolean inlinePlus() { return true; }
+    public static boolean noCenterPlusSlot() { return false; }
+    public static boolean centerPlusAlways() { return true; }
     public static boolean clickFirst() { return false; }
 }

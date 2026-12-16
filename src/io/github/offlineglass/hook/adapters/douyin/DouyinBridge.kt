@@ -4,6 +4,8 @@ import android.app.Activity
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
 import android.view.ViewTreeObserver
 import com.aurora.dock.Glass
 import java.lang.ref.WeakReference
@@ -46,7 +48,22 @@ object DouyinBridge {
         /** 0.2.7：帧级状态（照 LiquidTab：显隐只看原生行在不在，商城只停视频采样）。 */
         var row: WeakReference<ViewGroup>? = null
         var rowReady: Boolean? = null
+        /** 原生行开始「不在」的时刻：短暂不在（换页/翻视频动画）不立刻藏 Dock。 */
+        var rowGoneSince: Long = 0L
         var shopActive: Boolean = false
+        /** 当前 feed 卡是直播（「直播中/点击进入直播间」在屏）：只有它停采去分层。 */
+        var liveActive: Boolean = false
+        var lastLiveDetectAt: Long = 0L
+        /** 当前是视频流收起页（首页推荐/关注/同城/直播/热点频道）。 */
+        var feedPage: Boolean = false
+        var feedChannel: String = ""
+        var lastFeedDetectAt: Long = 0L
+        /** 聊天框/抽屉/菜单/他人主页：Dock 隐藏且控制器不碰布局（不下沉）。 */
+        var overlayActive: Boolean = false
+        var lastOverlayDetectAt: Long = 0L
+        /** 频道页/朋友页（商城/精选/团购/热点/经验/朋友）底色带清除节流与诊断签名。 */
+        var lastChannelClearAt: Long = 0L
+        var channelClearSig: String = ""
         var shopView: WeakReference<View>? = null
         var pager: WeakReference<View>? = null
         var lastPagerScroll: Int = Int.MIN_VALUE
@@ -99,7 +116,7 @@ object DouyinBridge {
                 //
                 // 现在按上游一模一样的判据先把五格行找出来，找不到就**一个 alpha 都不碰**。
                 val row = findNavigationRow(bar)
-                if (row != null) suppressNativeBottomChrome(row)
+                if (row != null) suppressNativeBottomChrome(row, bar)
             } catch (t: Throwable) {
                 logOnce(act, st, "Dock:抖音压 chrome 异常 " + t)
             }
@@ -203,19 +220,19 @@ object DouyinBridge {
         }
         st.pumps++
 
+        // 帧状态先判：聊天框/抽屉/菜单展开时 Dock 隐藏，控制器整轮不跑，
+        // 宿主布局一个像素不动（用户：进聊天框不要下沉）。
+        try {
+            updateFrameState(act, st, bar, root)
+        } catch (t: Throwable) {
+            logOnce(act, st, "Dock:抖音帧状态异常 " + t)
+        }
+        if (st.overlayActive) return
         val ctrl = st.ctrl ?: DouyinPageController(act).also { st.ctrl = it }
         try {
             ctrl.update(bar, clearance)
         } catch (t: Throwable) {
             logOnce(act, st, "Dock:抖音控制器异常 " + t)
-        }
-        // 0.2.7：帧级状态与 chrome 复压（照 LiquidTab 的 preDraw 节奏）。
-        // 原版每 preDraw 复压一次底栏 chrome、显隐只看原生行挂载/尺寸/祖先可见性；
-        // 以前我们只在 apply() 时压一次、显隐走 200ms 轮询+两轮确认，进出直播间慢半拍。
-        try {
-            updateFrameState(act, st, bar, root)
-        } catch (t: Throwable) {
-            logOnce(act, st, "Dock:抖音帧状态异常 " + t)
         }
     }
 
@@ -236,6 +253,21 @@ object DouyinBridge {
         return states[act]?.shopActive == true
     }
 
+    /** 当前卡是直播（用户实证：分层只有直播才有，普通视频采样正常）。 */
+    @JvmStatic
+    fun liveActive(act: Activity?): Boolean {
+        if (act == null) return false
+        return states[act]?.liveActive == true
+    }
+
+    /** 当前是不是视频流收起页（首页视频频道；朋友格平台按下标认）。 */
+    @JvmStatic
+    fun feedCollapsePage(act: Activity?): Boolean {
+        if (act == null) return false
+        val st = states[act] ?: return false
+        return st.feedPage && !st.overlayActive
+    }
+
     /** feed 正在翻页/滑动（最近 350ms 内 pager 滚动位置变过）。 */
     @JvmStatic
     fun flipping(act: Activity?): Boolean {
@@ -251,14 +283,74 @@ object DouyinBridge {
             row = findNavigationRow(barGroup)
             st.row = row?.let { WeakReference(it) }
         }
-        if (row == null) {
-            st.rowReady = null
+        val rawReady: Boolean? = if (row == null) {
+            null
         } else {
             // 每泵复压 chrome：宿主把背景刷回来，下一泵就压回去（原版是每 preDraw）。
-            suppressNativeBottomChrome(row)
-            st.rowReady = row.width > 0 && row.height > 0 && ancestorsVisible(row)
+            suppressNativeBottomChrome(row, bar)
+            row.width > 0 && row.height > 0 && ancestorsVisible(row)
+        }
+        // 防抖（用户报 Dock 不稳定经常消失）：帧级判据单轮即收，换页/翻视频
+        // 那一瞬原生行 visibility/尺寸一抖 Dock 就被藏掉再闪回来。
+        // 行回来立刻报 ready；行不在要持续 400ms 才报不在，真进直播间/
+        // 二级页只是晚 0.4 秒收，不再闪。
+        // 聊天/抽屉/菜单判据节流 200ms；命中立刻报不在（不等 400ms 防抖）。
+        val nowOverlay = SystemClock.uptimeMillis()
+        if (nowOverlay - st.lastOverlayDetectAt >= 200L) {
+            st.lastOverlayDetectAt = nowOverlay
+            val overlay = detectChat(act, root) || detectDrawer(root) || detectOtherProfile(act, root)
+            if (overlay != st.overlayActive) {
+                st.overlayActive = overlay
+                Glass.logPublic("Dock:抖音聊天/抽屉/他人主页=" + overlay + "（Dock隐藏=" + overlay + "）")
+            }
+        }
+        if (st.overlayActive) {
+            st.rowGoneSince = 0L
+            st.rowReady = false
+        } else if (rawReady == true) {
+            // 频道页/朋友页底色带（商城/精选/团购/热点/经验/朋友，用户实证没去除）：
+            // 这些频道是首页顶部横滑 pager 的子页，页面容器停在原生底栏
+            // 上沿、内容没铺到 Dock 后面，Dock 后只剩页面底色一条带。
+            // 消息页那套只清导航行祖先链，够不着频道子页内部。
+            // 节流 200ms 几何兜底，聊天/抽屉展开时不跑（不碰布局）。
+            val nowChannel = SystemClock.uptimeMillis()
+            if (nowChannel - st.lastChannelClearAt >= 200L) {
+                st.lastChannelClearAt = nowChannel
+                clearChannelBottomBand(st, root, bar)
+            }
+            st.rowGoneSince = 0L
+            st.rowReady = true
+        } else if (st.rowReady == true) {
+            val now = SystemClock.uptimeMillis()
+            if (st.rowGoneSince == 0L) st.rowGoneSince = now
+            if (now - st.rowGoneSince >= 400L) st.rowReady = rawReady
+        } else {
+            st.rowReady = rawReady
         }
         st.shopActive = detectShop(st, root)
+        // 直播判据节流 200ms 扫一次（文字在卡上，翻页后下一扫即更新；
+        // 扫不到/普通视频一律不停采，采样照常）。
+        val nowMs = SystemClock.uptimeMillis()
+        if (nowMs - st.lastLiveDetectAt >= 200L) {
+            st.lastLiveDetectAt = nowMs
+            val live = detectLive(root)
+            if (live != st.liveActive) {
+                st.liveActive = live
+                Glass.logPublic("Dock:抖音直播卡=" + live + "（停采=" + live + "）")
+            }
+        }
+        // 视频流频道判据节流 200ms：顶部选中频道在视频集合里才收起。
+        val nowFeed = SystemClock.uptimeMillis()
+        if (nowFeed - st.lastFeedDetectAt >= 200L) {
+            st.lastFeedDetectAt = nowFeed
+            val channel = detectTopChannel(root)
+            val feed = channel in FEED_CHANNELS
+            if (feed != st.feedPage || channel != st.feedChannel) {
+                st.feedPage = feed
+                st.feedChannel = channel
+                Glass.logPublic("Dock:抖音视频流频道=" + channel + "（收起=" + feed + "）")
+            }
+        }
         detectFlip(st, root)
     }
 
@@ -286,6 +378,73 @@ object DouyinBridge {
             val loc = IntArray(2)
             pmr.getLocationInWindow(loc)
             if (loc[0] < root.width && loc[0] + pmr.width > 0) return true
+        }
+        return false
+    }
+
+    /** 首页顶部视频流频道（用户定）：上滑收起成圆；商城/精选/团购/经验不在内。 */
+    private val FEED_CHANNELS = setOf("推荐", "关注", "同城", "直播", "热点")
+
+    /** 顶部频道栏全部频道名（认选中用，含不收起的频道）。 */
+    private val TOP_CHANNELS = FEED_CHANNELS + setOf("商城", "精选", "团购", "经验")
+
+    /**
+     * 认顶部频道栏当前选中频道：屏上部 16% 内文字精确等于频道名的
+     * TextView 里，按选中标记/粗体/字号/亮度打分取最高——抖音选中
+     * 频道白字粗体略大，未选中灰字。认不到返回空串（不收起）。
+     */
+    private fun detectTopChannel(root: ViewGroup): String {
+        var budget = 1400
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        val loc = IntArray(2)
+        var best = ""
+        var bestScore = -1f
+        while (queue.isNotEmpty() && budget-- > 0) {
+            val v = queue.removeFirst()
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+            }
+            if (v !is TextView || !v.isShown) continue
+            val t = v.text?.toString()?.trim() ?: continue
+            if (t !in TOP_CHANNELS) continue
+            v.getLocationInWindow(loc)
+            if (loc[1] < 0 || loc[1] > root.height * 0.16f) continue
+            if (loc[0] + v.width <= 0 || loc[0] >= root.width) continue
+            val c = v.currentTextColor
+            val bright = ((c shr 16 and 0xFF) + (c shr 8 and 0xFF) + (c and 0xFF)) / 3f
+            var score = v.textSize + bright * 0.2f
+            if (v.isSelected) score += 1000f
+            if (v.typeface?.isBold == true) score += 30f
+            if (score > bestScore) {
+                bestScore = score
+                best = t
+            }
+        }
+        return best
+    }
+
+    /**
+     * 直播卡识别：可见 TextView 文字「直播中」或含「点击进入直播间」，
+     * 且横向在屏内、纵向在屏下 2/3（卡面信息区，排除顶部频道栏的「直播」字样）。
+     */
+    private fun detectLive(root: ViewGroup): Boolean {
+        var budget = 1400
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        val loc = IntArray(2)
+        while (queue.isNotEmpty() && budget-- > 0) {
+            val v = queue.removeFirst()
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+            }
+            if (v !is TextView || !v.isShown) continue
+            val t = v.text?.toString()?.trim() ?: continue
+            if (t != "直播中" && !t.contains("点击进入直播间")) continue
+            v.getLocationInWindow(loc)
+            if (loc[0] + v.width <= 0 || loc[0] >= root.width) continue
+            if (loc[1] < root.height / 3 || loc[1] >= root.height) continue
+            return true
         }
         return false
     }
@@ -386,7 +545,7 @@ object DouyinBridge {
      * 照 LiquidTab `DouyinAdapter.suppressNativeBottomChrome` 原样搬过来：
      * 保留原生点击控制器，只把它那层整宽 chrome 的像素压掉。
      */
-    private fun suppressNativeBottomChrome(navigation: ViewGroup) {
+    private fun suppressNativeBottomChrome(navigation: ViewGroup, bar: View? = null) {
         navigation.background = null
         val navH = navigation.height.coerceAtLeast(1)
         // 「页面级」的层一律不碰（0.2.2）：哪怕上层容器结构跟上游不一样、
@@ -409,6 +568,246 @@ object DouyinBridge {
                 child.height >= navigation.height * 0.8f && !pageSized(child)
             ) child.alpha = 0f
         }
-        (chrome.parent as? ViewGroup)?.background = null
+        // 消息页底色带没去除（用户实证）：底栏容器本身及更上层祖先的背景
+        // 旧法只清到 chrome.parent，容器那条黑带还在 Dock 后面。
+        // 沿祖先链往上清：只清「底栏量级」高度（≤4 倍行高）的层背景，
+        // 页面级层一个不碰；宽兄弟仍按旧判据 alpha=0（非页面级才压）。
+        var anc: View? = chrome.parent as? View
+        var hops = 0
+        while (anc != null && hops++ < 8) {
+            if (!pageSized(anc)) anc.background = null
+            val parent = anc.parent as? ViewGroup ?: break
+            if (!pageSized(parent)) {
+                for (index in 0 until parent.childCount) {
+                    val child = parent.getChildAt(index)
+                    if (child !== anc && child.width >= navigation.width * 0.8f &&
+                        child.height >= navigation.height * 0.8f && !pageSized(child)
+                    ) child.alpha = 0f
+                }
+            }
+            anc = parent
+        }
+        if (bar != null && !pageSized(bar)) bar.background = null
+    }
+
+    /**
+     * 频道页/朋友页底色带清除（商城/精选/团购/热点/经验/朋友）：几何兜底，不认 id。
+     *
+     * 两类目标：
+     * 1. 整宽页面容器（宽 ≥90% 屏、高 ≥50% 屏）底边停在 Dock 带上方
+     *    （距屏底 24~160dp）：内容没铺到底。延伸到底——bottomMargin 清零、
+     *    高度 MATCH_PARENT、父层 paddingBottom 清零 + clipToPadding=false，
+     *    容器自身 paddingBottom 只关 clip 不清零（列表末项留白保留，
+     *    内容能画进 Dock 后面即可）。
+     * 2. 贴屏底的整宽底带（高 20~120dp、底边在屏底 8dp 内、有背景）：
+     *    不是导航行/底栏祖先的，背景清掉，内容透出来。
+     *
+     * 防误伤：含导航行的容器不碰；横向不在屏内（pager 邻页）不碰；
+     * 视频面容器底边本就贴屏底，不命中第 1 类。
+     */
+    private fun clearChannelBottomBand(st: State, root: ViewGroup, bar: View) {
+        val density = try {
+            root.resources.displayMetrics.density
+        } catch (t: Throwable) {
+            3f
+        }
+        val row = st.row?.get()
+        var budget = 1600
+        var expanded = 0
+        var cleared = 0
+        val names = StringBuilder()
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        val loc = IntArray(2)
+        while (queue.isNotEmpty() && budget-- > 0) {
+            val v = queue.removeFirst()
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+            }
+            if (v === root || v === bar || v === row || !v.isShown) continue
+            if (v.width < root.width * 0.9f) continue
+            v.getLocationInWindow(loc)
+            if (loc[0] + v.width <= root.width / 2 || loc[0] >= root.width / 2) continue
+            val bottom = loc[1] + v.height
+            val gapBelow = root.height - bottom
+            if (v.height >= root.height / 2 &&
+                gapBelow >= (24f * density).toInt() &&
+                gapBelow <= (160f * density).toInt()
+            ) {
+                if (row != null && containsView(v, row)) continue
+                var changed = false
+                val parent = v.parent as? ViewGroup
+                if (parent != null && parent !== root) {
+                    if (parent.paddingBottom != 0) {
+                        parent.setPadding(
+                            parent.paddingLeft, parent.paddingTop,
+                            parent.paddingRight, 0,
+                        )
+                        changed = true
+                    }
+                    if (parent.clipToPadding) parent.clipToPadding = false
+                }
+                if (v is ViewGroup && v.clipToPadding) v.clipToPadding = false
+                val params = v.layoutParams as? ViewGroup.MarginLayoutParams
+                if (params != null &&
+                    (params.bottomMargin != 0 ||
+                        params.height != ViewGroup.LayoutParams.MATCH_PARENT)
+                ) {
+                    params.bottomMargin = 0
+                    params.height = ViewGroup.LayoutParams.MATCH_PARENT
+                    v.layoutParams = params
+                    changed = true
+                }
+                if (changed) {
+                    v.requestLayout()
+                    expanded++
+                    if (names.length < 120) {
+                        names.append(v.javaClass.simpleName).append(' ')
+                    }
+                }
+            } else if (v.height >= (20f * density).toInt() &&
+                v.height <= (120f * density).toInt() &&
+                gapBelow in -(8f * density).toInt()..(8f * density).toInt() &&
+                v.background != null
+            ) {
+                if (row != null && (containsView(v, row) || containsView(row, v))) continue
+                if (containsView(v, bar)) continue
+                // 有文字/可点的底栏（如商城购买栏）只清纯底色占位带，不动它。
+                if (hasInteractiveContent(v)) continue
+                v.background = null
+                cleared++
+                if (names.length < 120) {
+                    names.append(v.javaClass.simpleName).append(' ')
+                }
+            }
+        }
+        val sig = expanded.toString() + "/" + cleared + " " + names
+        if ((expanded > 0 || cleared > 0) && sig != st.channelClearSig) {
+            st.channelClearSig = sig
+            Glass.logPublic(
+                "Dock:抖音频道底色带 延伸=" + expanded + " 清带=" + cleared +
+                    " 类=" + names,
+            )
+        }
+    }
+
+    private fun hasInteractiveContent(v: View): Boolean {
+        var budget = 60
+        val queue = ArrayDeque<View>()
+        queue.add(v)
+        while (queue.isNotEmpty() && budget-- > 0) {
+            val cur = queue.removeFirst()
+            if (cur.isClickable) return true
+            if (cur is TextView && !cur.text.isNullOrEmpty()) return true
+            if (cur is ViewGroup) {
+                for (i in 0 until cur.childCount) queue.add(cur.getChildAt(i))
+            }
+        }
+        return false
+    }
+
+    private fun containsView(parent: View, child: View): Boolean {
+        var cur: View? = child
+        var hops = 0
+        while (cur != null && hops++ < 24) {
+            if (cur === parent) return true
+            cur = cur.parent as? View
+        }
+        return false
+    }
+
+    /**
+     * 聊天框识别：Activity 类名带 Chat/Conversation，或屏下 1/3 有可见
+     * 输入框且 hint/文字含「发送/消息」（消息列表页搜索框在顶部，不误认；
+     * 评论输入框同理要藏 Dock，符合预期）。
+     */
+    private fun detectChat(act: Activity, root: ViewGroup): Boolean {
+        val name = act.javaClass.name
+        if (name.contains("Chat") || name.contains("Conversation")) return true
+        var budget = 1400
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        val loc = IntArray(2)
+        while (queue.isNotEmpty() && budget-- > 0) {
+            val v = queue.removeFirst()
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+            }
+            if (v !is EditText || !v.isShown) continue
+            v.getLocationInWindow(loc)
+            if (loc[1] < root.height * 2 / 3 || loc[1] >= root.height) continue
+            val hint = (v.hint?.toString() ?: "") + (v.contentDescription?.toString() ?: "")
+            if (hint.contains("发送") || hint.contains("消息") || hint.isEmpty()) return true
+        }
+        return false
+    }
+
+    /**
+     * 抽屉/菜单识别（首页左上角、消息左上角、我右上角展开）：root 近层
+     * 子 View 里贴左或贴右、宽 30%~92% 屏、高 >50% 屏的可见面板。
+     * 整宽的 feed/控件层（≥92%）不认；底栏量级的层不认。
+     * 消息页抽屉比首页窄、内容常是 Recycler、层级更深，旧判据
+     * （宽≥40%、排除 Recycler、深度 2）漏认，故放宽：贴边+非整宽
+     * 本身已排除 feed 的整宽 Recycler/Pager。
+     */
+    private fun detectDrawer(root: ViewGroup): Boolean {
+        val loc = IntArray(2)
+        fun scan(group: ViewGroup, depth: Int): Boolean {
+            for (i in 0 until group.childCount) {
+                val v = group.getChildAt(i)
+                if (!v.isShown || v.width <= 0) continue
+                val wRatio = v.width.toFloat() / root.width
+                if (v.height > root.height * 0.5f && wRatio in 0.3f..0.92f) {
+                    v.getLocationInWindow(loc)
+                    val leftAnchored = loc[0] <= root.width * 0.02f
+                    val rightAnchored = loc[0] + v.width >= root.width * 0.98f
+                    val n = v.javaClass.name
+                    if ((leftAnchored || rightAnchored) && !n.contains("Pager")) return true
+                }
+                if (depth < 3 && v is ViewGroup && v.height > root.height * 0.5f) {
+                    if (scan(v, depth + 1)) return true
+                }
+            }
+            return false
+        }
+        return scan(root, 0)
+    }
+
+    /**
+     * 他人主页识别（用户：进别人主页 Dock 收起来）：「私信」钮 +
+     * （关注/已关注/互相关注）+ 资料统计（获赞/粉丝）在屏上半部同现。
+     * 自己「我」页有「编辑资料」且无私信钮，不误认；feed 作者行只有
+     * 关注、无私信+统计，不误认。Activity 类名带 Profile 直接认
+     * （自己主页走底栏格、不开新 Activity，他人主页才推页）。
+     */
+    private fun detectOtherProfile(act: Activity, root: ViewGroup): Boolean {
+        val name = act.javaClass.name
+        if (name.contains("Profile") && !name.contains("Main")) return true
+        var budget = 1400
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        val loc = IntArray(2)
+        var msg = false
+        var follow = false
+        var stats = false
+        while (queue.isNotEmpty() && budget-- > 0) {
+            val v = queue.removeFirst()
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+            }
+            if (v !is TextView || !v.isShown) continue
+            val t = v.text?.toString()?.trim() ?: continue
+            if (t == "编辑资料") return false
+            v.getLocationInWindow(loc)
+            if (loc[0] + v.width <= 0 || loc[0] >= root.width) continue
+            if (loc[1] < 0 || loc[1] >= root.height * 2 / 3) continue
+            when (t) {
+                "私信" -> msg = true
+                "关注", "已关注", "互相关注", "回关" -> follow = true
+                "获赞", "粉丝" -> stats = true
+            }
+            if (msg && follow && stats) return true
+        }
+        return false
     }
 }
