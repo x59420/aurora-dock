@@ -1,4 +1,4 @@
-Aurora Dock 0.2.28 设备日志 · 上传于 2026-12-16 20:03:09
+Aurora Dock 0.2.28 设备日志 · 上传于 2026-12-16 20:03:30
 （自动上传：用户打开软件后日志自动同步到仓库）
 
  [微信] 设置:检测到新配置，重新应用
@@ -1866,3 +1866,44 @@ Aurora Dock 0.2.28 设备日志 · 上传于 2026-12-16 20:03:09
 12-16 20:03:08  I [抖音] Dock:Dock 恢复显示
 12-16 20:03:08  I [抖音] Dock:玻璃位置 Rect(117, -234 - 1163, -26)（原生底栏 Rect(0, 2265 - 1280, 2772)）
 12-16 20:03:08  I [抖音] Dock:玻璃位置 Rect(117, 2425 - 1163, 2633)（原生底栏 Rect(0, 2265 - 1280, 2772)）
+12-16 20:03:09  I [抖音] Dock:玻璃位置 Rect(117, 2473 - 1163, 2681)（原生底栏 Rect(0, 2265 - 1280, 2772)）
+12-16 20:03:11  I [抖音] Dock:抖音频道底色带 延伸=3 清带=0 类=DProSeekBar PenetrateTouchRelativeLayout CoverImageView 
+12-16 20:03:11  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=1050
+12-16 20:03:11  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
+12-16 20:03:11  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=DProSeekBar PenetrateTouchRelativeLayout 
+12-16 20:03:13  I [抖音] Dock:视频流收起成按钮（上滑翻页）
+12-16 20:03:13  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout 
+12-16 20:03:13  I [抖音] Dock:抖音直播卡=true（停采=true）
+12-16 20:03:13  I [抖音] Dock:抖音直播卡=false（停采=false）
+12-16 20:03:14  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生行不在（帧级）
+12-16 20:03:14  I [抖音] Dock:视频流展开（回滑）
+12-16 20:03:14  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=DProSeekBar PenetrateTouchRelativeLayout 
+12-16 20:03:15  I [微信] 设置:检测到新配置，重新应用
+12-16 20:03:17  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=1200
+12-16 20:03:17  I [微信] 设置:检测到新配置，重新应用
+12-16 20:03:18  I [抖音] Dock:视频流收起成按钮（上滑翻页）
+12-16 20:03:18  I [YouTube] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 20:03:20  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FpsControlFrameLayout 
+12-16 20:03:20  I [抖音] Dock:抖音视频流频道=（收起=false）
+12-16 20:03:20  I [抖音] Dock:视频流展开（切走视频格）
+12-16 20:03:23  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=DProSeekBar PenetrateTouchRelativeLayout 
+12-16 20:03:23  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
+12-16 20:03:23  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=1350
+12-16 20:03:23  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FpsControlFrameLayout 
+12-16 20:03:23  I [抖音] Dock:抖音视频流频道=（收起=false）
+12-16 20:03:26  I [抖音] Dock:抖音视频流频道=关注（收起=true）
+12-16 20:03:26  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生行不在（帧级）
+12-16 20:03:26  I [抖音] Dock:抖音频道底色带 延伸=3 清带=0 类=FpsControlFrameLayout ConstraintLayout FpsRecyclerViewTouchLog 
+12-16 20:03:26  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FpsControlFrameLayout 
+12-16 20:03:26  I [抖音] Dock:视频流收起成按钮（上滑翻页）
+12-16 20:03:28  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=DProSeekBar 
+12-16 20:03:28  I [抖音] Dock:抖音视频流频道=（收起=false）
+12-16 20:03:28  I [抖音] Dock:视频流展开（切走视频格）
+12-16 20:03:28  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
+12-16 20:03:28  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout 
+12-16 20:03:29  I [微信] 设置:检测到新配置，重新应用
+12-16 20:03:29  I [抖音] Dock:视频流收起成按钮（上滑翻页）
+12-16 20:03:29  I [抖音] Dock:抖音频道底色带 延伸=4 清带=0 类=DProSeekBar RemoteImageView FrameLayout FrameLayout 
+12-16 20:03:29  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=1500
+12-16 20:03:29  I [抖音] Dock:抖音频道底色带 延伸=3 清带=0 类=DProSeekBar PenetrateTouchRelativeLayout MeasureOnceCheckDrawChildRelativeLayout 
+12-16 20:03:29  I [抖音] Dock:抖音频道底色带 延伸=3 清带=0 类=DProSeekBar PenetrateTouchRelativeLayout CheckDrawChildRelativeLayout 
