@@ -1,4 +1,4 @@
-Aurora Dock 0.2.33 设备日志 · 上传于 2026-12-17 03:50:35
+Aurora Dock 0.2.33 设备日志 · 上传于 2026-12-17 03:51:31
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-17 01:03:00  I [QQ] QQ:已挂上系统生命周期回调
@@ -1629,3 +1629,13 @@ Aurora Dock 0.2.33 设备日志 · 上传于 2026-12-17 03:50:35
 12-17 03:50:33  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=false 搜索通知=true 扫=68
 12-17 03:50:33  I [YouTube] Dock:Dock 恢复显示
 12-17 03:50:34  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 弹层盖住
+12-17 03:50:38  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 03:50:38  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=false 搜索通知=true 扫=68
+12-17 03:50:43  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 03:50:43  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=false 搜索通知=true 扫=68
+12-17 03:50:44  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 弹层盖住
+12-17 03:50:48  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 03:50:48  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=false 搜索通知=true 扫=68
+12-17 03:50:50  I [YouTube] Dock:视频流收起成按钮（上滑翻页）
+12-17 03:51:31  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 03:51:31  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=false 搜索通知=true 扫=69
