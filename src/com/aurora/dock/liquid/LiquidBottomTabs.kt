@@ -99,6 +99,9 @@ fun LiquidBottomTabs(
     collapseProgress: Float = 0f,
     /** 收起态点圆展开。 */
     onCollapsedTap: () -> Unit = {},
+    /** 按压/拖动反馈（高光、胶囊拖动、容器缩放位移）；设置页
+     *  手机预览关掉，按住预览 Dock 界面不位移不变形，点按切格保留。 */
+    pressInteractive: Boolean = true,
     content: @Composable RowScope.((Int) -> Unit, Float, Float) -> Unit
 ) {
     val isLightTheme = !(darkOverride ?: isSystemInDarkTheme())
@@ -228,7 +231,7 @@ fun LiquidBottomTabs(
 
         // InteractiveHighlight 内部构造 RuntimeShader，API 33+ 才有。
         val interactiveHighlight = remember(animationScope, dampedDragAnimation) {
-            if (android.os.Build.VERSION.SDK_INT < 33) null else InteractiveHighlight(
+            if (android.os.Build.VERSION.SDK_INT < 33 || !pressInteractive) null else InteractiveHighlight(
                 animationScope = animationScope,
                 position = { size, _ ->
                     Offset(
@@ -277,7 +280,7 @@ fun LiquidBottomTabs(
                             indication = null,
                             onClick = onCollapsedTap
                         )
-                    } else if (isBlurEnabled) {
+                    } else if (isBlurEnabled && pressInteractive) {
                         interactiveHighlight?.modifier ?: Modifier
                     } else Modifier
                 )
@@ -366,6 +369,7 @@ fun LiquidBottomTabs(
                         }
                         .then(
                             if (collapsed) Modifier
+                            else if (!pressInteractive) Modifier
                             else (interactiveHighlight?.gestureModifier ?: Modifier)
                                 .then(dampedDragAnimation.modifier)
                         )
@@ -423,7 +427,7 @@ fun LiquidBottomTabs(
                                 if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                                 else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                         }
-                        .then(if (collapsed) Modifier else dampedDragAnimation.modifier)
+                        .then(if (collapsed || !pressInteractive) Modifier else dampedDragAnimation.modifier)
                         .clip(Capsule())
                         .background(accentColor.copy(alpha = 0.15f), Capsule())
                         .height(capsuleHeight)

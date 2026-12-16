@@ -33,11 +33,17 @@ import java.util.WeakHashMap;
  * mainTabBg #1f1f2f）。
  *
  * 改法与各家一致：内容铺到屏底、Dock 后面透真内容，可点性靠
- * 内边距补偿，不靠外边距让位。例外是首页（2026-12-17 用户：
- * 首页那里还是需要抬高）：首页是整屏卡片，卡片底必须固定停在
- * Dock 上方 4dp，内边距补偿压不住卡片——首页保留 container
- * 下边距抬高，但把 rootView 背景刷成页面同色，抬高空出的带与
- * 页面背景同色、不成块，Dock 玻璃采样到的也是页面色。
+ * 内边距补偿，不靠外边距让位。首页（2026-12-17 用户：首页
+ * 那里还是需要抬高）是整屏卡片，卡片底必须固定停在 Dock
+ * 上方 4dp：第一版用 container 下边距抬高、空带刷猜测的页面
+ * 纯色，用户 03:46 反馈还是有底色——日志（0.2.33，03:46 上传）
+ * 显示抬高/铺底两态来回翻、采样恒纯色。刷纯色永远对不准
+ * 页面真实背景（渐变/照片），改抬高走页面根 paddingBottom：
+ * container 下边距归零、页面根背景自然铺到 Dock 后，子内容
+ * （卡片）被内边距顶到 Dock 上方，不再刷色。首页判据改选中
+ * 格下标优先（首页=0），文字探针只兜底，防两态翻转。原生
+ * 底栏底 mainTabBg #1f1f2f 在自家规则里显式摘，不只靠平台
+ * stripGuard。
  * ① container 下边距归零，内容延伸到 Dock 后面，玻璃采样到
  *    真像素，不再有空带底色。
  * ② container 里的纵向滚动容器（列表/ScrollView）加
@@ -67,6 +73,8 @@ public final class SimuChrome {
     /** 已打过诊断行的 container → 上次边距 px，防日志刷屏。 */
     private static final WeakHashMap<View, Integer> LOGGED =
             new WeakHashMap<View, Integer>();
+    /** 上次模式（1=首页抬高 0=铺底），模式变化才打诊断行。 */
+    private static int lastMode = -1;
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         if (act == null || bar == null) return;
@@ -110,26 +118,27 @@ public final class SimuChrome {
         int reserve = (int) ((DockPrefs.BOTTOM_GAP_DP + DockPrefs.HEIGHT_DP + 4) * d);
         ViewGroup.MarginLayoutParams mlp =
                 (ViewGroup.MarginLayoutParams) best.getLayoutParams();
-        if (isHomePage(best)) {
-            // 首页整屏卡片：保留抬高，container 下边距 = Dock 顶边
-            // 距屏底 + 4dp，卡片底固定停 Dock 上方；空出的带刷页面
-            // 同色，不留底色块。不再叠内边距补偿，防双重抬高。
-            if (mlp.bottomMargin != reserve) {
-                int was = mlp.bottomMargin;
-                mlp.bottomMargin = reserve;
-                best.setLayoutParams(mlp);
-                Integer logged = LOGGED.get(best);
-                if (logged == null || logged.intValue() != was) {
-                    LOGGED.put(best, was);
-                    Glass.log("Dock:丝目首页抬高 下边距 " + was + "→" + reserve
-                            + "px（卡片底停 Dock 上方 4dp）");
-                }
+        // 原生底栏底 mainTabBg #1f1f2f 显式摘：它正躺在 Dock
+        // 正后方。走 SelfMask 登记（不是直接 setBackground(null)）：
+        // 宿主重刷底色时逐帧守卫在绘制前再摘，漏不了一帧。
+        // 日志（0.2.34，04:13）里整宽 View 1280x156 被反复摘，
+        // 说明宿主确实在重刷这一层；底栏里整宽的薄子层一并登记。
+        com.aurora.dock.SelfMask.clearBackground(bar);
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View c = bar.getChildAt(i);
+            if (c == null || c.getVisibility() != View.VISIBLE) continue;
+            if (c.getWidth() >= rootW * 0.9f
+                    && c.getHeight() <= bar.getHeight()) {
+                com.aurora.dock.SelfMask.clearBackground(c);
             }
-            paintRootLikePage(parent, best, rootW, rootH);
-            return;
         }
-        // ① 内容铺到屏底：下边距归零（原生 55dp / 上一版约 76dp
-        //    都在 Dock 后留空带透底色）。
+        // 旧版刷过 rootView 纯色：还原，免得盖住页面真背景。
+        if (parent.getBackground() instanceof ColorDrawable
+                && solidBg(parent) == 0xFF100E1C) {
+            parent.setBackground(null);
+        }
+        // ① 内容铺到屏底：下边距恒归零（原生 55dp / 上一版首页
+        //    约 76dp 都在 Dock 后留空带透底色）。抬高全走内边距。
         if (mlp.bottomMargin != 0) {
             int was = mlp.bottomMargin;
             mlp.bottomMargin = 0;
@@ -141,6 +150,39 @@ public final class SimuChrome {
                         + "→0px（内容铺到 Dock 后，不留底色带）");
             }
         }
+        int sel = selectedTab(bar);
+        boolean home = sel >= 0 ? sel == 0 : isHomePage(best);
+        if (home) {
+            // 首页整屏卡片保留抬高：paddingBottom 加在页面根上，
+            // 页面根背景铺满到 Dock 后（真背景，不刷猜测纯色），
+            // 卡片被内边距顶到 Dock 上方 4dp。
+            View pageRoot = best instanceof ViewGroup
+                    ? largestVisibleChild((ViewGroup) best, rootW, rootH) : null;
+            boolean padded = pageRoot != null && padOne(pageRoot, reserve);
+            if (lastMode != 1) {
+                lastMode = 1;
+                Glass.log("Dock:丝目首页抬高 选中格=" + sel + " 页面根="
+                        + (pageRoot == null ? "无"
+                                : pageRoot.getClass().getSimpleName()
+                                        + " bg=" + bgDesc(pageRoot))
+                        + " containerBg=" + bgDesc(best)
+                        + " rootBg=" + bgDesc(parent)
+                        + " 补内边距=" + padded + " reserve=" + reserve + "px");
+            }
+            syncWindowBg(act, pageRoot, best, parent);
+            return;
+        }
+        if (lastMode != 0) {
+            lastMode = 0;
+            Glass.log("Dock:丝目铺底 选中格=" + sel
+                    + " containerBg=" + bgDesc(best)
+                    + " rootBg=" + bgDesc(parent));
+        }
+        // 非首页同样同步窗口底：导航条那一条透的是窗口背景，
+        // 只在首页同步时切到其它页仍是两色（0.2.34 用户：底色还在）。
+        View pageRoot0 = best instanceof ViewGroup
+                ? largestVisibleChild((ViewGroup) best, rootW, rootH) : null;
+        syncWindowBg(act, pageRoot0, best, parent);
         // ②③ 内边距补偿：Dock 顶边距屏底 + 4dp，末项停在 Dock 上方。
         int padded = 0;
         if (best instanceof ViewGroup) {
@@ -186,19 +228,54 @@ public final class SimuChrome {
         return false;
     }
 
-    /**
-     * 首页抬高空出的带刷页面同色：取 container/页面根的实色背景，
-     * 读不到用整家深色 #100e1c（官方包 colors 实证）。同色不成块。
-     */
-    private static void paintRootLikePage(ViewGroup parent, View container,
-                                          int rootW, int rootH) {
-        int color = solidBg(container);
-        if (color == 0 && container instanceof ViewGroup) {
-            View pageRoot = largestVisibleChild((ViewGroup) container, rootW, rootH);
-            if (pageRoot != null) color = solidBg(pageRoot);
+    /** 选中格下标（底栏子格 isSelected，含一层子 View）；读不到 -1。 */
+    private static int selectedTab(ViewGroup bar) {
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View c = bar.getChildAt(i);
+            if (c == null) continue;
+            if (c.isSelected()) return i;
+            if (c instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) c;
+                for (int j = 0; j < g.getChildCount(); j++) {
+                    View s = g.getChildAt(j);
+                    if (s != null && s.isSelected()) return i;
+                }
+            }
         }
-        if (color == 0) color = 0xFF100E1C;
-        if (solidBg(parent) != color) parent.setBackgroundColor(color);
+        return -1;
+    }
+
+    private static String bgDesc(View v) {
+        Drawable bg = v.getBackground();
+        if (bg == null) return "无";
+        if (bg instanceof ColorDrawable) {
+            return "#" + Integer.toHexString(((ColorDrawable) bg).getColor());
+        }
+        return bg.getClass().getSimpleName();
+    }
+
+    /**
+     * 导航栏那一条透出的是窗口背景：页面根是实色时同步过去，
+     * 免得 Dock 下方导航条与页面两色。读不到实色不动（官方
+     * window 色 #100e1c 本就是整家深色）。
+     */
+    private static void syncWindowBg(Activity act, View... layers) {
+        // 页面根透明时往外找：container / rootView 谁带实色用谁的，
+        // 那正是 Dock 后方实际透出的颜色。
+        int color = 0;
+        for (View v : layers) {
+            if (v == null) continue;
+            color = solidBg(v);
+            if (color != 0) break;
+        }
+        if (color == 0) return;
+        Window w = act.getWindow();
+        if (w == null) return;
+        Drawable cur = w.getDecorView() == null ? null
+                : w.getDecorView().getBackground();
+        if (cur instanceof ColorDrawable
+                && ((ColorDrawable) cur).getColor() == color) return;
+        w.setBackgroundDrawable(new ColorDrawable(color));
     }
 
     private static int solidBg(View v) {

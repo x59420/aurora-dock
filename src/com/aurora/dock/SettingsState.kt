@@ -24,7 +24,7 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     override val hideBackground = mutableStateOf(DockPrefs.hideGlassBackground(ctx))
     override val bottomTransparent = mutableStateOf(DockPrefs.bottomTransparent(ctx))
     override val videoTint = mutableStateOf(DockPrefs.videoTintFallback(ctx))
-    override val collapsedCats = mutableStateOf(DockPrefs.collapsedCats(ctx))
+    override val expandedCats = mutableStateOf(DockPrefs.expandedCats(ctx))
 
     /** 日志自动上传（0.2.12）：GitHub 令牌 + 最近一次上传状态，只在本机设置页用。 */
     override val githubToken = mutableStateOf(DockPrefs.githubToken(ctx))
@@ -44,11 +44,11 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
         logUploadStatus.value = DockPrefs.logUploadStatus(ctx)
     }
 
-    override fun setCatCollapsed(cat: String, collapsed: Boolean) {
-        val next = collapsedCats.value.toMutableSet()
-        if (collapsed) next.add(cat) else next.remove(cat)
-        collapsedCats.value = next
-        DockPrefs.setCollapsedCats(ctx, next)
+    override fun setCatExpanded(cat: String, expanded: Boolean) {
+        val next = expandedCats.value.toMutableSet()
+        if (expanded) next.add(cat) else next.remove(cat)
+        expandedCats.value = next
+        DockPrefs.setExpandedCats(ctx, next)
     }
 
     override fun setEnabled(value: Boolean) {

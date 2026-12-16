@@ -1,7 +1,11 @@
 package com.aurora.dock.apps.telecom;
 
 import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.view.Window;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.ImageView;
@@ -115,6 +119,10 @@ public final class TelecomChrome {
         long lastListenerFix;
         int origBarH;
         String diagSig = "";
+        /** 我们改过的窗口背景原值（还原用）；windowBgTouched 区分没改过。 */
+        Drawable windowBgOrig;
+        boolean windowBgTouched;
+        String bandDiagSig = "";
     }
 
     private static final WeakHashMap<Activity, State> STATES = new WeakHashMap<Activity, State>();
@@ -163,6 +171,7 @@ public final class TelecomChrome {
         // 底栏不在屏底（推送页/键盘/宿主收起底栏）：不铺，已扩的全部还原，
         // 免得锚底元素被留在屏外。底栏底边允许差一个导航栏的距离。
         if (barTop + barH < rootH - (int) (64f * d)) {
+            restoreWindowBg(act, st);
             int n = restoreAll(st);
             if (n > 0) Glass.log("Dock:电信底栏不在屏底，还原铺底 " + n + " 处");
             st.rootRef = null;
@@ -303,6 +312,19 @@ public final class TelecomChrome {
         StringBuilder bandDetail = new StringBuilder();
         int bandCleared = clearBandLayers(root, bar, barTop, barH, rootW, rootH, d, bandDetail);
 
+        // 0.2.34 日志（04:13 上传）实证：铺底链几何已扩到屏底
+        // （ViewPager2 1280x2772@0、ext=178=栏高），清底带恒 0，
+        // 用户仍报底色还在。延伸区靠 padding 补偿、内容盒不动，
+        // 那一截只画链上各层的背景；链上透明时透出的就是窗口底
+        // （与页面色两色 = 看到的底色带，Dock 下方到导航条那截
+        // 尤其明显）。两件补上：
+        // ① 底栏自身背景走 SelfMask 登记逐帧守卫（clearBandLayers
+        //    跳过 bar 本身，宿主重刷白底时平台轮询漏帧就是一条白带）；
+        // ② 窗口/Decor 背景同步成页面实色（链上或其祖先的实色
+        //    背景），延伸区与导航条透出的颜色与页面一致。
+        com.aurora.dock.SelfMask.clearBackground(bar);
+        syncWindowBg(act, st, chain, chosen, root, rootW, rootH, barTop);
+
         String sig = expanded + "|" + detail + "|" + skip[0] + "," + skip[1] + "," + skip[2]
                 + "," + skip[3] + "," + skip[4] + "|" + restored
                 + "|" + bandCleared + "|" + bandDetail;
@@ -389,6 +411,119 @@ public final class TelecomChrome {
         } catch (Throwable ignored) {
         }
         return cleared;
+    }
+
+    /**
+     * 窗口底同步页面实色。页面色认法：铺底链各层（深层优先）→
+     * 内容根祖先链 → 内容根子树里整宽够高带实色背景的最大一块。
+     * 找不到实色（渐变/图片背景）不动窗口，只打诊断行把各层
+     * 背景写进日志，下一轮能定点是哪一层在画那条带。
+     */
+    private static void syncWindowBg(Activity act, State st, ArrayList<Cand> chain,
+                                     Cand chosen, ViewGroup root,
+                                     int rootW, int rootH, int barTop) {
+        try {
+            int color = 0;
+            String src = "无";
+            for (int i = chain.size() - 1; i >= 0 && color == 0; i--) {
+                color = solidBg(chain.get(i).v);
+                if (color != 0) src = chain.get(i).v.getClass().getSimpleName();
+            }
+            if (color == 0 && chosen != null) {
+                for (ViewParent p = chosen.v.getParent();
+                        p instanceof View && color == 0;
+                        p = ((View) p).getParent()) {
+                    color = solidBg((View) p);
+                    if (color != 0) src = ((View) p).getClass().getSimpleName() + "(祖先)";
+                }
+            }
+            if (color == 0 && chosen != null) {
+                View best = null;
+                int bestArea = 0;
+                ArrayDeque<View> stack = new ArrayDeque<View>();
+                stack.add(chosen.v);
+                int budget = 1500;
+                while (!stack.isEmpty() && budget-- > 0) {
+                    View v = stack.poll();
+                    if (v == null || !v.isShown()) continue;
+                    if (v instanceof ViewGroup) {
+                        ViewGroup g = (ViewGroup) v;
+                        for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                    }
+                    if (v.getWidth() < rootW * 0.9f || v.getHeight() < rootH * 0.5f) continue;
+                    if (solidBg(v) == 0) continue;
+                    int area = v.getWidth() * v.getHeight();
+                    if (area > bestArea) {
+                        bestArea = area;
+                        best = v;
+                    }
+                }
+                if (best != null) {
+                    color = solidBg(best);
+                    src = best.getClass().getSimpleName() + "(子树)";
+                }
+            }
+            Window w = act.getWindow();
+            Drawable decorBg = w == null || w.getDecorView() == null
+                    ? null : w.getDecorView().getBackground();
+            StringBuilder chainBg = new StringBuilder();
+            for (Cand c : chain) {
+                if (chainBg.length() > 0) chainBg.append(' ');
+                chainBg.append(c.v.getClass().getSimpleName())
+                        .append('=').append(bgDesc(c.v));
+            }
+            String diag = "页面色=" + (color == 0 ? "无" : hex(color))
+                    + " 来源=" + src
+                    + " decorBg=" + bgDesc(decorBg)
+                    + " 链bg[" + chainBg + "]";
+            if (!diag.equals(st.bandDiagSig)) {
+                st.bandDiagSig = diag;
+                Glass.log("Dock:电信底色诊断 " + diag);
+            }
+            if (color == 0 || w == null) return;
+            if (decorBg instanceof ColorDrawable
+                    && ((ColorDrawable) decorBg).getColor() == color) return;
+            if (!st.windowBgTouched) {
+                st.windowBgOrig = decorBg;
+                st.windowBgTouched = true;
+            }
+            w.setBackgroundDrawable(new ColorDrawable(color));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void restoreWindowBg(Activity act, State st) {
+        try {
+            if (!st.windowBgTouched) return;
+            st.windowBgTouched = false;
+            Window w = act.getWindow();
+            if (w != null) w.setBackgroundDrawable(st.windowBgOrig);
+            st.windowBgOrig = null;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static int solidBg(View v) {
+        Drawable bg = v == null ? null : v.getBackground();
+        if (bg instanceof ColorDrawable) {
+            int c = ((ColorDrawable) bg).getColor();
+            if (Color.alpha(c) > 200) return c;
+        }
+        return 0;
+    }
+
+    private static String hex(int c) {
+        return "#" + Integer.toHexString(c);
+    }
+
+    private static String bgDesc(View v) {
+        return bgDesc(v == null ? null : v.getBackground());
+    }
+
+    private static String bgDesc(Drawable bg) {
+        if (bg == null) return "无";
+        if (bg instanceof ColorDrawable) return hex(((ColorDrawable) bg).getColor());
+        return bg.getClass().getSimpleName();
     }
 
     private static int score(Cand c, int rootH) {

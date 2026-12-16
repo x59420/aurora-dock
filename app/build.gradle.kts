@@ -16,8 +16,8 @@ android {
         applicationId = "com.aurora.dock"
         minSdk = 26
         targetSdk = 34
-        versionCode = 234
-        versionName = "0.2.34"
+        versionCode = 235
+        versionName = "0.2.35"
     }
 
     sourceSets {
@@ -103,6 +103,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
     implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.4")
     implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.4")
+    // Miuix 版顶栏高斯模糊（JMComicX BlurredBar 同款 textureBlur）；
+    // API<33 用 isRuntimeShaderSupported 门控退回实色面。
+    implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.4")
     implementation("io.github.kyant0:backdrop:2.0.2")
     implementation("io.github.kyant0:shapes:1.2.1")
     compileOnly(files(rootProject.file("libs/api-82.jar")))

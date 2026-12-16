@@ -32,20 +32,21 @@ import java.util.List;
 public final class DouyinSideRail {
 
     private static String lastSig = "";
+    private static String lastDiagSig = "";
 
-    // 位置锁存（用户定：竖条固定在那里，不漂移）：每次扫描都按墨迹重算矩形，
-    // 计数变宽、点赞动画、翻页时控件位移都会让玻璃跟着漂。首次认到就钉死
-    // 玻璃矩形，之后图标位图整体平移到锁存位置里；只有页面类型真变了
-    // （控件列远移/颗数变/宽度明显变，且持续 600ms 不是翻页动画）才重锁。
-    // 翻页后原生控件回到同一布局，触摸对齐自动恢复。
-    private static Rect latchedRail;
-    private static int latchedCount;
-    private static int latchedScreenW;
-    private static int latchedScreenH;
-    private static int latchedActHash;
+    // 跟原生控件走（用户 2026-12-17：竖条没固定在画面上、不跟原生控件走）：
+    // 旧版位置锁存把玻璃钉死，翻页时原生控件随页面走、玻璃留在原地，
+    // 两列控件上下错开就是重影（截图 8302）。现在每扫按原生墨迹现算
+    // 矩形，玻璃贴着控件列走。40ms 快跟扫描靠控件缓存：认到的控件
+    // View 缓存下来，每扫只读位置/文字，不再全树 BFS；缓存失效
+    // （脱离窗口/移出右列/文字变样）才全扫重认。位图按文字+选中态
+    // 缓存，没变不重抓、不重算墨迹。
+    private static List<View> cachedItems;
+    private static List<TextView> cachedCounts;
+    private static Bitmap[] cachedBitmaps;
+    private static Rect[] cachedInkOffsets;
+    private static String[] cachedBitmapKeys;
     private static long lastSeenAt;
-    private static String candKey = "";
-    private static long candSince;
 
     private DouyinSideRail() {
     }
@@ -53,11 +54,14 @@ public final class DouyinSideRail {
     public static SideRail scan(Activity act) {
         SideRail rail = scanInner(act);
         if (rail == null) {
-            // 离开视频页超过 2.5 秒再回来，重新认位置（不沿用旧页的钉位）。
-            if (latchedRail != null
+            // 离开视频页超过 2.5 秒再回来，控件缓存作废重新认。
+            if (cachedItems != null
                     && SystemClock.uptimeMillis() - lastSeenAt > 2500L) {
-                latchedRail = null;
-                candKey = "";
+                cachedItems = null;
+                cachedCounts = null;
+                cachedBitmaps = null;
+                cachedInkOffsets = null;
+                cachedBitmapKeys = null;
             }
             return null;
         }
@@ -73,13 +77,56 @@ public final class DouyinSideRail {
             int h = decor.getHeight();
             if (w <= 0 || h <= 0) return null;
             float d = act.getResources().getDisplayMetrics().density;
+            int[] loc = new int[2];
+
+            // 快跟：缓存控件还活着就直接用，只读当前位置/文字。
+            if (cachedItems != null && cachedCounts != null
+                    && cachedItems.size() == cachedCounts.size()
+                    && cachedItems.size() >= 3) {
+                List<View> items = new ArrayList<>();
+                List<String> texts = new ArrayList<>();
+                boolean valid = true;
+                for (int i = 0; i < cachedItems.size(); i++) {
+                    View item = cachedItems.get(i);
+                    TextView tv = cachedCounts.get(i);
+                    if (!item.isAttachedToWindow() || !item.isShown()
+                            || item.getAlpha() < 0.1f
+                            || item.getWidth() <= 0 || item.getHeight() <= 0) {
+                        valid = false;
+                        break;
+                    }
+                    CharSequence cs = tv == null ? null : tv.getText();
+                    String text = cs == null ? "" : cs.toString().trim();
+                    if (tv != null && !isCountText(text)) {
+                        valid = false;
+                        break;
+                    }
+                    item.getLocationInWindow(loc);
+                    int cx = loc[0] + item.getWidth() / 2;
+                    int cy = loc[1] + item.getHeight() / 2;
+                    if (cx < w * 0.78f || cy < h * 0.20f || cy > h * 0.95f) {
+                        valid = false;
+                        break;
+                    }
+                    items.add(item);
+                    texts.add(text);
+                }
+                if (valid) {
+                    SideRail rail = buildRail(items, texts, w, h, d);
+                    if (rail != null) return rail;
+                }
+                cachedItems = null;
+                cachedCounts = null;
+                cachedBitmaps = null;
+                cachedInkOffsets = null;
+                cachedBitmapKeys = null;
+            }
 
             // 1) 找右侧数字计数 TextView（操作栏每颗控件下面都有计数）。
             List<TextView> counts = new ArrayList<>();
             ArrayDeque<View> queue = new ArrayDeque<>();
             queue.add(decor);
             int budget = 6000;
-            int[] loc = new int[2];
             while (!queue.isEmpty() && budget-- > 0) {
                 View v = queue.poll();
                 if (v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.1f) continue;
@@ -103,11 +150,13 @@ public final class DouyinSideRail {
 
             // 2) 每颗计数往上爬到控件容器（图标+计数那一格），不爬进整列容器。
             List<View> items = new ArrayList<>();
+            List<TextView> itemCounts = new ArrayList<>();
             List<String> texts = new ArrayList<>();
             for (TextView tv : counts) {
                 View item = climbToItem(tv, w, d);
                 if (item == null || items.contains(item)) continue;
                 items.add(item);
+                itemCounts.add(tv);
                 texts.add(tv.getText().toString().trim());
             }
             if (items.size() < 3) return null;
@@ -127,6 +176,7 @@ public final class DouyinSideRail {
                 }
             });
             List<View> sortedItems = new ArrayList<>();
+            List<TextView> sortedCounts = new ArrayList<>();
             List<Rect> sortedRects = new ArrayList<>();
             List<String> sortedTexts = new ArrayList<>();
             for (int i : order) {
@@ -135,122 +185,201 @@ public final class DouyinSideRail {
                     Rect prev = sortedRects.get(sortedRects.size() - 1);
                     // 同一颗控件的重复计数（图标角标+计数）纵向重叠，只留一个。
                     if (r.top < prev.bottom - 4) continue;
-                    if (Math.abs(r.centerX() - prev.centerX()) > 28f * d) continue;
-                    if (r.top - prev.bottom > 150f * d) continue;
+                    if (Math.abs(r.centerX() - prev.centerX()) > 36f * d) continue;
+                    if (r.top - prev.bottom > 190f * d) continue;
                 }
                 sortedItems.add(items.get(i));
+                sortedCounts.add(itemCounts.get(i));
                 sortedRects.add(r);
                 sortedTexts.add(texts.get(i));
             }
             if (sortedItems.size() < 3 || sortedItems.size() > 6) return null;
 
-            // 4) 抓每颗控件位图（图标+计数原色，画进玻璃里保持清晰），
-            //    并量实际墨迹范围（图标/计数真正画到的地方，不含容器留白）。
-            Bitmap[] bitmaps = new Bitmap[sortedItems.size()];
-            Rect ink = null;
-            for (int i = 0; i < sortedItems.size(); i++) {
-                bitmaps[i] = capture(sortedItems.get(i));
-                if (bitmaps[i] == null) return null;
-                Rect b = alphaBounds(bitmaps[i]);
-                if (b == null) continue;
-                b.offset(sortedRects.get(i).left, sortedRects.get(i).top);
-                if (ink == null) ink = b;
-                else ink.union(b);
-            }
-            if (ink == null) {
-                ink = new Rect(sortedRects.get(0));
-                for (Rect r : sortedRects) ink.union(r);
-            }
-
-            // 5) 玻璃矩形：宽 44dp（用户定再小一点点），以墨迹中心为中心；
-            //    上下边距 = 左右离图标/计数的距离（等距内边距，用户定），
-            //    不再按容器上下各加 12dp——容器本身带留白，竖条看着过长。
-            //    墨迹比 44dp 还宽（长计数）时按最小 4dp 边距撑宽，不让内容溢出玻璃。
-            //    贴右 clamp 后控件矩形整体平移到与玻璃同中心，图标/计数居中，
-            //    左右边距仍相等（原生容器中心与玻璃中心常差几 dp）。
-            int minPad = (int) (4f * d);
-            int railW = Math.max((int) (44f * d), ink.width() + minPad * 2);
-            int pad = (railW - ink.width()) / 2;
-            int railRight = Math.min(w - (int) (4f * d), ink.centerX() + railW / 2);
-            Rect rail = new Rect(railRight - railW,
-                    Math.max(0, ink.top - pad),
-                    railRight,
-                    Math.min(h, ink.bottom + pad));
-            int dx = rail.centerX() - ink.centerX();
-            if (dx != 0) {
-                for (Rect r : sortedRects) r.offset(dx, 0);
-            }
-
-            // 6) 位置锁存：玻璃矩形钉死，图标整体平移进锁存矩形，不随每次
-            //    扫描的墨迹/计数/动画漂移。重锁条件：换 Activity/屏幕尺寸，
-            //    或控件列远移（纵 >48dp、横 >24dp）、颗数变、宽高明显变，
-            //    且新位置持续 600ms（翻页动画的短暂位移不触发）。
-            int actHash = System.identityHashCode(act);
-            boolean relatch = latchedRail == null
-                    || latchedActHash != actHash
-                    || latchedScreenW != w || latchedScreenH != h;
-            if (!relatch) {
-                boolean far = sortedItems.size() != latchedCount
-                        || Math.abs(rail.centerY() - latchedRail.centerY()) > 48f * d
-                        || Math.abs(rail.centerX() - latchedRail.centerX()) > 24f * d
-                        || rail.width() - latchedRail.width() > 10f * d
-                        || Math.abs(rail.height() - latchedRail.height()) > 40f * d;
-                if (far) {
-                    String key = sortedItems.size() + "@"
-                            + Math.round(rail.centerX() / (16f * d)) + ","
-                            + Math.round(rail.centerY() / (16f * d)) + ","
-                            + Math.round(rail.width() / (8f * d));
-                    long now = SystemClock.uptimeMillis();
-                    if (!key.equals(candKey)) {
-                        candKey = key;
-                        candSince = now;
-                    } else if (now - candSince >= 600L) {
-                        relatch = true;
+            // 缺颗补认（截图 8302/8303：竖条只有赞/收藏/分享，评论不见）：
+            // 评论计数常被扫描漏掉（文字形态/容器尺寸对不上判据），列里
+            // 留一个大空档。空档里按几何补认一颗：右列对齐、可点或带
+            // 图标的容器，抓位图照常进玻璃，计数文字有没有都不强求。
+            if (sortedItems.size() == 3) {
+                for (int i = 1; i < sortedRects.size(); i++) {
+                    Rect prev = sortedRects.get(i - 1);
+                    Rect next = sortedRects.get(i);
+                    if (next.top - prev.bottom < 80f * d) continue;
+                    View missing = findMissingItem(decor, prev, next, w, d);
+                    if (missing != null && !sortedItems.contains(missing)) {
+                        sortedItems.add(i, missing);
+                        sortedCounts.add(i, null);
+                        sortedTexts.add(i, "");
+                        int[] ml = new int[2];
+                        missing.getLocationInWindow(ml);
+                        sortedRects.add(i, new Rect(ml[0], ml[1],
+                                ml[0] + missing.getWidth(),
+                                ml[1] + missing.getHeight()));
+                        Glass.logPublic("Dock:抖音竖玻璃条补认缺颗 rect="
+                                + sortedRects.get(i));
                     }
-                } else {
-                    candKey = "";
+                    break;
                 }
             }
-            if (relatch) {
-                latchedRail = new Rect(rail);
-                latchedCount = sortedItems.size();
-                latchedScreenW = w;
-                latchedScreenH = h;
-                latchedActHash = actHash;
-                candKey = "";
-            } else {
-                int shiftX = latchedRail.left - rail.left;
-                int shiftY = latchedRail.top - rail.top;
-                if (shiftX != 0 || shiftY != 0) {
-                    for (Rect r : sortedRects) r.offset(shiftX, shiftY);
+            if (sortedItems.size() < 4) {
+                String diag = "counts=" + counts.size() + " items=" + items.size()
+                        + " sorted=" + sortedItems.size() + " texts=" + sortedTexts;
+                if (!diag.equals(lastDiagSig)) {
+                    lastDiagSig = diag;
+                    Glass.logPublic("Dock:抖音竖玻璃条缺颗诊断 " + diag);
                 }
-                rail = new Rect(latchedRail);
             }
-
-            StringBuilder sb = new StringBuilder();
-            sb.append(rail).append('|');
-            for (int i = 0; i < sortedItems.size(); i++) {
-                View it = sortedItems.get(i);
-                sb.append(sortedRects.get(i)).append(':').append(sortedTexts.get(i))
-                        .append(it.isSelected() ? 'S' : '-')
-                        .append(it.isActivated() ? 'A' : '-').append(';');
-            }
-            // 1 秒一桶：点赞后红心/计数变化最多晚 1 秒同步进玻璃。
-            sb.append(SystemClock.uptimeMillis() / 1000L);
-            String sig = sb.toString();
-            String logSig = sig.substring(0, sig.lastIndexOf('|') + 1)
-                    + sortedItems.size();
-            if (!logSig.equals(lastSig)) {
-                lastSig = logSig;
-                Glass.logPublic("Dock:抖音竖玻璃条=" + sortedItems.size()
-                        + " rect=" + rail + " 边距=" + Math.round(pad / d)
-                        + "dp 计数=" + sortedTexts);
-            }
-            return new SideRail(rail,
-                    sortedRects.toArray(new Rect[0]), bitmaps, sig);
+            cachedItems = sortedItems;
+            cachedCounts = sortedCounts;
+            cachedBitmaps = null;
+            cachedInkOffsets = null;
+            cachedBitmapKeys = null;
+            return buildRail(sortedItems, sortedTexts, w, h, d);
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /**
+     * 按控件当前位置组竖条：玻璃矩形贴原生墨迹现算，翻页时随控件走。
+     * 位图按文字+选中/激活态+尺寸缓存，没变不重抓（40ms 快跟不烧主线程）。
+     */
+    private static SideRail buildRail(List<View> sortedItems, List<String> sortedTexts,
+                                      int w, int h, float d) {
+        int n = sortedItems.size();
+        if (n < 3 || n > 6) return null;
+        int[] loc = new int[2];
+        List<Rect> sortedRects = new ArrayList<>();
+        for (View item : sortedItems) {
+            item.getLocationInWindow(loc);
+            sortedRects.add(new Rect(loc[0], loc[1],
+                    loc[0] + item.getWidth(), loc[1] + item.getHeight()));
+        }
+        // 纵向对齐复核（缓存路径控件可能已散开/换页）。
+        for (int i = 1; i < n; i++) {
+            Rect prev = sortedRects.get(i - 1);
+            Rect r = sortedRects.get(i);
+            if (r.top < prev.bottom - 4) return null;
+            if (Math.abs(r.centerX() - prev.centerX()) > 36f * d) return null;
+            if (r.top - prev.bottom > 190f * d) return null;
+        }
+        if (cachedBitmaps == null || cachedBitmaps.length != n) {
+            cachedBitmaps = new Bitmap[n];
+            cachedInkOffsets = new Rect[n];
+            cachedBitmapKeys = new String[n];
+        }
+        Bitmap[] bitmaps = new Bitmap[n];
+        Rect ink = null;
+        for (int i = 0; i < n; i++) {
+            View item = sortedItems.get(i);
+            String key = sortedTexts.get(i)
+                    + (item.isSelected() ? "S" : "-")
+                    + (item.isActivated() ? "A" : "-")
+                    + item.getWidth() + "x" + item.getHeight();
+            if (cachedBitmaps[i] == null || cachedBitmaps[i].isRecycled()
+                    || !key.equals(cachedBitmapKeys[i])) {
+                cachedBitmaps[i] = capture(item);
+                if (cachedBitmaps[i] == null) return null;
+                cachedInkOffsets[i] = alphaBounds(cachedBitmaps[i]);
+                cachedBitmapKeys[i] = key;
+            }
+            bitmaps[i] = cachedBitmaps[i];
+            Rect b = cachedInkOffsets[i];
+            if (b == null) continue;
+            Rect placed = new Rect(b);
+            placed.offset(sortedRects.get(i).left, sortedRects.get(i).top);
+            if (ink == null) ink = placed;
+            else ink.union(placed);
+        }
+        if (ink == null) {
+            ink = new Rect(sortedRects.get(0));
+            for (Rect r : sortedRects) ink.union(r);
+        }
+        // 玻璃矩形：以墨迹中心为中心，上下边距=左右边距（等距）。
+        // 四边距离稍远一点（用户 2026-12-17，截图 8303）：宽 44->50dp、
+        // 最小边距 4->7dp，上下随 pad 同量加长。
+        int minPad = (int) (7f * d);
+        int railW = Math.max((int) (50f * d), ink.width() + minPad * 2);
+        int pad = (railW - ink.width()) / 2;
+        int railRight = Math.min(w - (int) (4f * d), ink.centerX() + railW / 2);
+        Rect rail = new Rect(railRight - railW,
+                Math.max(0, ink.top - pad),
+                railRight,
+                Math.min(h, ink.bottom + pad));
+        int dx = rail.centerX() - ink.centerX();
+        if (dx != 0) {
+            for (Rect r : sortedRects) r.offset(dx, 0);
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(rail).append('|');
+        for (int i = 0; i < n; i++) {
+            View it = sortedItems.get(i);
+            sb.append(sortedRects.get(i)).append(':').append(sortedTexts.get(i))
+                    .append(it.isSelected() ? 'S' : '-')
+                    .append(it.isActivated() ? 'A' : '-').append(';');
+        }
+        // 1 秒一桶：点赞后红心/计数变化最多晚 1 秒同步进玻璃。
+        sb.append(SystemClock.uptimeMillis() / 1000L);
+        String sig = sb.toString();
+        String logSig = sig.substring(0, sig.lastIndexOf('|') + 1) + n;
+        if (!logSig.equals(lastSig)) {
+            lastSig = logSig;
+            Glass.logPublic("Dock:抖音竖玻璃条=" + n
+                    + " rect=" + rail + " 边距=" + Math.round(pad / d)
+                    + "dp 计数=" + sortedTexts);
+        }
+        return new SideRail(rail,
+                sortedRects.toArray(new Rect[0]), bitmaps, sig);
+    }
+
+    /** 空档里补认缺的那颗控件（评论）：右列对齐、可点或带图标。 */
+    private static View findMissingItem(View decor, Rect prev, Rect next,
+                                        int screenW, float d) {
+        View best = null;
+        int bestScore = -1;
+        ArrayDeque<View> queue = new ArrayDeque<>();
+        queue.add(decor);
+        int budget = 6000;
+        int[] loc = new int[2];
+        int colCx = (prev.centerX() + next.centerX()) / 2;
+        while (!queue.isEmpty() && budget-- > 0) {
+            View v = queue.poll();
+            if (v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.1f) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) queue.add(g.getChildAt(i));
+            }
+            if (v.getWidth() < 28f * d || v.getWidth() > 130f * d) continue;
+            if (v.getHeight() < 36f * d || v.getHeight() > 160f * d) continue;
+            v.getLocationInWindow(loc);
+            int cx = loc[0] + v.getWidth() / 2;
+            int cy = loc[1] + v.getHeight() / 2;
+            if (Math.abs(cx - colCx) > 36f * d) continue;
+            if (cy <= prev.bottom || cy >= next.top) continue;
+            int score = 0;
+            if (v.isClickable()) score += 2;
+            if (hasImage(v)) score += 2;
+            if (v instanceof ViewGroup) score += 1;
+            if (score < 3) continue;
+            // 同分取更小的一颗（控件格本身，不是整列容器）。
+            if (score > bestScore || (score == bestScore && best != null
+                    && v.getWidth() * v.getHeight()
+                            < best.getWidth() * best.getHeight())) {
+                best = v;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    private static boolean hasImage(View v) {
+        if (v instanceof android.widget.ImageView) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (hasImage(g.getChildAt(i))) return true;
+            }
+        }
+        return false;
     }
 
     /** 计数文字：纯数字/小数/万（如 4919、37、1.2万、99+）。 */
@@ -272,11 +401,11 @@ public final class DouyinSideRail {
         View best = tv;
         View cur = tv;
         int[] loc = new int[2];
-        for (int hop = 0; hop < 5; hop++) {
+        for (int hop = 0; hop < 8; hop++) {
             if (!(cur.getParent() instanceof View)) break;
             View parent = (View) cur.getParent();
             if (parent.getWidth() <= 0 || parent.getHeight() <= 0) break;
-            if (parent.getWidth() > 110f * d || parent.getHeight() > 130f * d) break;
+            if (parent.getWidth() > 130f * d || parent.getHeight() > 160f * d) break;
             parent.getLocationInWindow(loc);
             int cx = loc[0] + parent.getWidth() / 2;
             if (cx < screenW * 0.78f) break;

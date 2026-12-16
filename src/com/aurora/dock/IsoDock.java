@@ -177,7 +177,7 @@ public final class IsoDock implements DockLayer {
         this.setSideRailMethod = rail;
         Method railBackdrop = null;
         try {
-            railBackdrop = iso.getMethod("setSideRailBackdrop", Bitmap.class, Rect.class);
+            railBackdrop = iso.getMethod("setSideRailBackdrop", Bitmap.class, Rect.class, boolean.class);
         } catch (Throwable ignored) {
         }
         this.setSideRailBackdropMethod = railBackdrop;
@@ -482,9 +482,9 @@ public final class IsoDock implements DockLayer {
     }
 
     @Override
-    public void setSideRailBackdrop(Bitmap bitmap, Rect rect) {
+    public void setSideRailBackdrop(Bitmap bitmap, Rect rect, boolean videoComposite) {
         if (setSideRailBackdropMethod == null) return;
-        invoke(setSideRailBackdropMethod, "setSideRailBackdrop", bitmap, rect);
+        invoke(setSideRailBackdropMethod, "setSideRailBackdrop", bitmap, rect, videoComposite);
     }
 
     @Override

@@ -19,6 +19,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -43,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DisplaySettings
 import androidx.compose.material.icons.filled.Edit
@@ -50,6 +52,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Group
@@ -61,6 +64,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -100,6 +104,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -121,8 +126,15 @@ import com.kyant.backdrop.effects.runtimeShaderEffect
 import com.kyant.backdrop.effects.vibrancy
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.blur.BlendColorEntry
+import top.yukonga.miuix.kmp.blur.BlurDefaults
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixLayerBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
@@ -135,13 +147,19 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
  * 应用名称，其余页不设大标题（与 Dock 标签重复）；
  * 应用页顶部 LSPosed 状态卡（KernelSU 式实色卡）；主题页按
  * KernelSU 主题设置布局（不跳页）：居中手机预览（真 Dock 在
- * 手机底部，固定四格）+ 跟随系统/浅色/深色三按钮 + 选项卡
- * （界面风格 + Monet 调色盘：默认关，开了出强调色，选了非默认
+ * 手机底部，固定四格）+ 选项卡
+ * （主题/界面风格右边方框弹悬浮弹窗 + Monet 调色盘：默认关，开了出强调色，选了非默认
  * 色才出色彩风格/色彩标准）；
- * 顶栏渐变模糊；界面风格两版（选项卡里右边方框弹悬浮弹窗
- * 切换，背景变暗、选中主色字打勾）：液态玻璃版 = 旧版彩色
- * 渐变底 + Kyant 真玻璃卡，Miuix 版 = 纯深/浅底 + miuix Card
- * （默认）。Dock 本体与预览 Dock 两版都是 Kyant 玻璃。
+ * 顶栏模糊随风格分版不混用：Miuix 版 = JMComicX 高斯
+ * （miuix-blur textureBlur 整条半径 30、表面色 α0.82，无渐隐），
+ * 液态玻璃版 = Kyant 渐进（blur + AlphaMask 向下渐隐）；
+ * 界面风格两版（选项卡里右边方框弹悬浮弹窗切换，背景变暗、
+ * 选中主色字打勾）：液态玻璃版 = 深/浅单色底 + Kyant 真玻璃
+ * 卡，Miuix 版 = 纯深/浅底 + miuix Card（默认）。Dock 本体与
+ * 预览 Dock 两版都是 Kyant 玻璃；开关/
+ * 下拉触发器/弹窗随风格分版：Miuix 版用 miuix Switch、
+ * 无框值+上下箭头、surfaceContainer 实色面板无描边，液态
+ * 玻璃版用 LiquidToggle、右边方框、Kyant Dialog 面。
  */
 private val Accent = Color(0xFF3E87F8)
 private val EnabledDot = Color(0xFF34C759)
@@ -169,24 +187,26 @@ private val PaletteStyles = listOf(
     ThemePaletteStyle.Monochrome, ThemePaletteStyle.Fidelity,
 )
 
-private class Palette(val dark: Boolean, val glass: Boolean, val accent: Color = Accent) {
-    val fg = if (dark) Color(0xFFF2F2F7) else Color(0xFF16161A)
-    val sub = if (dark) Color(0xFF9A9AA8) else Color(0xFF6E6E7A)
+private class Palette(
+    val dark: Boolean, val glass: Boolean, val accent: Color = Accent,
+    fgOverride: Color? = null, subOverride: Color? = null,
+    scaffoldOverride: Color? = null, borderOverride: Color? = null,
+) {
+    // Miuix 版在 MiuixTheme 内用 scheme 色覆盖（onBackground/
+    // background/dividerLine），Monet 强调色才真落到背景/文字/
+    // 分隔线上；之前全写死中性色，选了粉色整页还是黑灰绿。
+    val fg = fgOverride ?: if (dark) Color(0xFFF2F2F7) else Color(0xFF16161A)
+    val sub = subOverride ?: if (dark) Color(0xFF9A9AA8) else Color(0xFF6E6E7A)
     /** Kyant 容器表面色（与 LiquidBottomTabs containerColor 一致）。 */
     val surface = (if (dark) Color(0xFF121212) else Color(0xFFFAFAFA)).copy(alpha = 0.4f)
-    val cardBorder = if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f)
+    val cardBorder = borderOverride
+        ?: if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f)
     val track = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
-    // Miuix 版纯深/浅色背景（iOS 分组底色）；液态玻璃版恢复旧版
-    // 彩色渐变底，玻璃卡模糊折射的正是它。
-    val scaffold = if (glass) {
-        if (dark) Color(0xFF090910) else Color(0xFFFFF1F4)
-    } else if (dark) Color(0xFF000000) else Color(0xFFF2F2F7)
-    val bg = if (glass) {
-        if (dark) Brush.verticalGradient(
-            listOf(Color(0xFF0B1026), Color(0xFF1D1142), Color(0xFF090910)))
-        else Brush.verticalGradient(
-            listOf(Color(0xFFE3EDFF), Color(0xFFF3EAFF), Color(0xFFFFF1F4)))
-    } else Brush.verticalGradient(listOf(scaffold, scaffold))
+    // 两版都是深/浅单色背景（液态玻璃版不要彩色渐变底）；
+    // 玻璃卡采样的是这层单色底 + 滚过的内容。
+    val scaffold = scaffoldOverride
+        ?: if (dark) Color(0xFF000000) else Color(0xFFF2F2F7)
+    val bg = Brush.verticalGradient(listOf(scaffold, scaffold))
 }
 
 @Composable
@@ -208,7 +228,7 @@ internal fun GlassDockMiuixSettings(
         }
     }
     val backdrop = rememberLayerBackdrop()
-    // 内容层采样：背景 + 列表整层进 backdrop，顶栏渐进模糊与底部
+    // 内容层采样：背景 + 列表整层进 backdrop，顶栏模糊与底部
     // Dock 模糊的才是滚到它们下面的真内容。之前只有纯色背景层进
     // 采样，顶栏带整条不透明纯色盖住大标题上半截（真机截图
     // 标题被平切）。主题下拉在列表内，仍用只含背景的 backdrop，
@@ -235,7 +255,7 @@ internal fun GlassDockMiuixSettings(
     val accentColor = if (monet && accentIndex > 0) {
         Color(AccentColorValues[accentIndex - 1])
     } else Accent
-    val pal = remember(dark, glassStyle, accentColor) {
+    val basePal = remember(dark, glassStyle, accentColor) {
         Palette(dark, glassStyle, accentColor)
     }
     MiuixTheme(controller = remember(mode, dark, monet, accentIndex, styleIndex, specIndex) {
@@ -249,15 +269,44 @@ internal fun GlassDockMiuixSettings(
             } else ThemeColorSpec.Spec2021,
         )
     }) {
+        // Miuix 版整套颜色走 miuix scheme（Monet/强调色生成），
+        // accent 用 scheme.primary（Dock/预览选中色跟强调色走）；
+        // 液态玻璃版保持原 Palette 不变。
+        val scheme = MiuixTheme.colorScheme
+        val pal = if (glassStyle) basePal else Palette(
+            dark, false, scheme.primary,
+            fgOverride = scheme.onBackground,
+            subOverride = scheme.onSurfaceVariantSummary,
+            scaffoldOverride = scheme.background,
+            borderOverride = scheme.dividerLine,
+        )
+        // Miuix 版顶栏高斯模糊的采样层（miuix-blur 自己的
+        // LayerBackdrop，与 Kyant 的 contentBackdrop 分开，不混用）；
+        // 不支持 RuntimeShader（API<33）时不挂采样、顶栏退回实色面，
+        // 同 JMComicX rememberBarBackdrop 的门控。onDraw 先铺表面色
+        // 再画内容，避免透明区模糊扩散出色块（同 JMComicX）。
+        val miuixBlurSupported = remember { isRuntimeShaderSupported() }
+        val miuixContentBackdrop = rememberMiuixLayerBackdrop {
+            drawRect(scheme.surface)
+            drawContent()
+        }
         Scaffold(
             containerColor = pal.scaffold,
             bottomBar = { SettingsDock(tab, contentBackdrop, dark, pal.accent) { tab = it } },
         ) { padding ->
             Box(Modifier.fillMaxSize()) {
-                // 内容层进采样（contentBackdrop）：顶栏渐进模糊与底部
-                // Dock 模糊滚到它们下面的真内容；内层纯色背景单独采样
-                // 给列表内的主题下拉胶囊，避免它采到自己所在的层。
-                Box(Modifier.fillMaxSize().layerBackdrop(contentBackdrop)) {
+                // 内容层进采样（contentBackdrop）：顶栏模糊与底部 Dock
+                // 模糊滚到它们下面的真内容；内层纯色背景单独采样给
+                // 列表内的主题下拉胶囊，避免它采到自己所在的层。
+                // Miuix 版再叠一层 miuix 采样只供顶栏高斯模糊。
+                Box(
+                    Modifier.fillMaxSize().layerBackdrop(contentBackdrop)
+                        .then(
+                            if (!glassStyle && miuixBlurSupported) {
+                                Modifier.miuixLayerBackdrop(miuixContentBackdrop)
+                            } else Modifier
+                        )
+                ) {
                     Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(pal.bg))
                     LazyColumn(
                         state = listState,
@@ -280,7 +329,12 @@ internal fun GlassDockMiuixSettings(
                         }
                     }
                 }
-                TopGradientBlur(pal, contentBackdrop, if (tab == 0) collapse else 0f)
+                TopBarBlur(
+                    pal, contentBackdrop,
+                    if (!glassStyle && miuixBlurSupported) miuixContentBackdrop else null,
+                    scheme.surface,
+                    if (tab == 0) collapse else 0f,
+                )
                 // 大标题覆盖层在模糊带之上（后画、z 序最高），祖先
                 // 无 clip——顶栏千万不要裁剪标题，静止/收起都不切字。
                 if (tab == 0) CollapsingTitle(pal = pal, progress = collapse)
@@ -290,28 +344,62 @@ internal fun GlassDockMiuixSettings(
 }
 
 /**
- * 顶栏渐进模糊（iOS scroll edge）：Kyant 官方 ProgressiveBlur 写法——
- * drawPlainBackdrop 矩形带只做 blur + AlphaMask 着色器把 alpha 向下
- * 渐隐到 0，不用 lens（lens 只留给圆角玻璃件，矩形带用 lens 还会
- * 抛异常）。静止带高 = 状态栏 + 20dp 渐隐边，渐隐在大标题顶边
- * 之前收完，标题不被罩；随滚动收起进度展开到状态栏 + 64dp
- * （52dp 顶栏全模糊 + 12dp 渐隐边），缩小居中的标题坐在模糊带上，
- * 内容从带下模糊渐隐穿过。采样源是内容层，模糊的是真内容。
+ * 顶栏模糊随界面风格分版，不混用：
+ * - Miuix 版 = JMComicX 高斯（BlurredBar GAUSSIAN）：miuix-blur
+ *   textureBlur 整条均匀模糊，半径 30f，表面色 α0.82 混合，
+ *   矩形带、无渐隐、无 Kyant 参数；采样源是 miuix 自己的
+ *   LayerBackdrop。不支持 RuntimeShader 时退回实色表面面。
+ * - 液态玻璃版 = Kyant 渐进（ProgressiveBlur 写法）：
+ *   drawPlainBackdrop 矩形带只做 blur + AlphaMask 着色器把 alpha
+ *   向下渐隐到 0，不用 lens（lens 只留给圆角玻璃件，矩形带用
+ *   lens 还会抛异常）；采样源是 Kyant contentBackdrop。
+ * 两版带高一致：静止状态栏 + 20dp，随滚动收起进度展开到
+ * 状态栏 + 64dp（52dp 顶栏 + 12dp），缩小居中的大标题坐在
+ * 带上、标题覆盖层在带之上不被裁剪，内容从带下穿过。
  */
 @Composable
-private fun TopGradientBlur(pal: Palette, backdrop: Backdrop, progress: Float) {
+private fun TopBarBlur(
+    pal: Palette,
+    kyantBackdrop: Backdrop,
+    miuixBackdrop: LayerBackdrop?,
+    miuixSurface: Color,
+    progress: Float,
+) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val band = Modifier.fillMaxWidth().height(top + (20f + 44f * progress).dp)
+    if (!pal.glass) {
+        // Miuix 版：JMComicX 高斯整条 textureBlur。
+        if (miuixBackdrop == null) {
+            Box(band.background(miuixSurface))
+        } else {
+            Box(
+                band.textureBlur(
+                    backdrop = miuixBackdrop,
+                    shape = RectangleShape,
+                    blurRadius = 30f,
+                    colors = BlurDefaults.blurColors(
+                        blendColors = listOf(
+                            BlendColorEntry(color = miuixSurface.copy(alpha = 0.82f)),
+                        ),
+                    ),
+                )
+            )
+        }
+        return
+    }
+    // 液态玻璃版：Kyant 渐进模糊，静止渐隐在大标题顶边之前收完，
+    // 标题不被罩；随收起进度全模糊段扩到状态栏+52dp 顶栏，
+    // 渐隐只发生在最下面一截。
     val tint = pal.scaffold
     Box(
-        Modifier.fillMaxWidth().height(top + (20f + 44f * progress).dp)
-            .drawPlainBackdrop(
-                backdrop = backdrop,
-                shape = { RectangleShape },
-                effects = {
-                    blur(8f.dp.toPx())
-                    runtimeShaderEffect(
-                        "AlphaMask",
-                        """
+        band.drawPlainBackdrop(
+            backdrop = kyantBackdrop,
+            shape = { RectangleShape },
+            effects = {
+                blur(8f.dp.toPx())
+                runtimeShaderEffect(
+                    "AlphaMask",
+                    """
     uniform shader content;
     uniform float2 size;
     uniform float fadeStart;
@@ -321,29 +409,27 @@ private fun TopGradientBlur(pal: Palette, backdrop: Backdrop, progress: Float) {
         float alpha = 1.0 - smoothstep(size.y * fadeStart, size.y, coord.y);
         return mix(content.eval(coord) * alpha, tint * alpha, tintIntensity);
     }
-                        """,
-                        "content"
-                    ) {
-                        setFloatUniform("size", size.width, size.height)
-                        // 全模糊段随收起进度从状态栏扩到状态栏+52dp 顶栏，
-                        // 渐隐只发生在最下面一截。
-                        setFloatUniform(
-                            "fadeStart",
-                            if (size.height > 0f)
-                                (top.toPx() + 52f.dp.toPx() * progress) / size.height
-                            else 0f,
-                        )
-                        setColorUniform("tint", tint)
-                        setFloatUniform("tintIntensity", 0.5f + 0.22f * progress)
-                    }
-                },
-            )
+                    """,
+                    "content"
+                ) {
+                    setFloatUniform("size", size.width, size.height)
+                    setFloatUniform(
+                        "fadeStart",
+                        if (size.height > 0f)
+                            (top.toPx() + 52f.dp.toPx() * progress) / size.height
+                        else 0f,
+                    )
+                    setColorUniform("tint", tint)
+                    setFloatUniform("tintIntensity", 0.5f + 0.22f * progress)
+                }
+            },
+        )
     )
 }
 
 /**
  * 应用页大标题（iOS 式收起）：静止时 32sp 左对齐在状态栏下方，
- * 随滚动进度缩小到 17sp 并移居中进顶栏（坐在渐变模糊带上）。
+ * 随滚动进度缩小到 17sp 并移居中进顶栏（坐在顶栏模糊带上）。
  * 覆盖层不消费触摸，顶栏区域照常能滚列表。
  */
 @Composable
@@ -385,7 +471,7 @@ private fun CollapsingTitle(pal: Palette, progress: Float) {
  * - Miuix 版：miuix Card 本体——深色 #242424、浅色纯白、无描边，
  *   圆角/内边距走 miuix 默认。
  * - 液态玻璃版：旧版真玻璃卡——Kyant 参数 vibrancy + blur 8dp +
- *   lens 24/24 + 表面 α0.4，采样源是背景层（彩色渐变底），
+ *   lens 24/24 + 表面 α0.4，采样源是背景层（深/浅单色底），
  *   不采内容层，避免玻璃采到自己所在的层。
  * 行内边距由各行自己带。
  */
@@ -411,12 +497,11 @@ private fun StyleCard(
             content = content,
         )
     } else {
+        // 不写死颜色：miuix Card 默认 surfaceContainer/
+        // onSurfaceContainer，随 Monet/强调色变（之前写死
+        // #242424，选强调色卡片纹丝不动）。
         Card(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            colors = CardColors(
-                if (pal.dark) Color(0xFF242424) else Color.White,
-                if (pal.dark) Color.White else Color(0xFF1C1C1E),
-            ),
             content = content,
         )
     }
@@ -434,8 +519,10 @@ private fun SwitchRow(
     checked: Boolean, pal: Palette, backdrop: Backdrop,
     onChange: (Boolean) -> Unit,
 ) {
-    // 整行不设点击：开关本体点按/拖动切换（Kyant LiquidToggle），
-    // 行点击会和开关手势叠成双重切换。
+    // 整行不设点击：开关本体点按/拖动切换，行点击会和开关手势
+    // 叠成双重切换。开关随界面风格：液态玻璃版 Kyant
+    // LiquidToggle，Miuix 版 miuix Switch 本体（KernelSU 同款，
+    // 颜色走 miuix 主题/Monet，不再是绿色玻璃拇指）。
     Row(
         Modifier.fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -450,12 +537,16 @@ private fun SwitchRow(
                     modifier = Modifier.padding(top = 2.dp))
             }
         }
-        LiquidToggle(
-            selected = { checked },
-            onSelect = onChange,
-            backdrop = backdrop,
-            dark = pal.dark,
-        )
+        if (pal.glass) {
+            LiquidToggle(
+                selected = { checked },
+                onSelect = onChange,
+                backdrop = backdrop,
+                dark = pal.dark,
+            )
+        } else {
+            Switch(checked = checked, onCheckedChange = onChange)
+        }
     }
 }
 
@@ -512,6 +603,7 @@ private fun OptionPicker(
     var expanded by remember { mutableStateOf(false) }
     // 触发行底边在窗口中的位置，弹窗面板锚在它右下方。
     var anchorBottomPx by remember { mutableFloatStateOf(0f) }
+    var anchorTopPx by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current.density
     val statusTop = WindowInsets.statusBars.asPaddingValues()
         .calculateTopPadding()
@@ -523,20 +615,34 @@ private fun OptionPicker(
         Spacer(Modifier.width(12.dp))
         Text(title, color = pal.fg, fontSize = 16.sp,
             modifier = Modifier.weight(1f))
+        // 触发器随界面风格：液态玻璃版右边方框；Miuix 版无框，
+        // 只显示当前值 + 上下箭头（KernelSU 下拉行同款，截图
+        // 8298-8300 右边「红色⌄」），不再是玻璃胶囊框。
         Row(
-            Modifier.clip(RoundedCornerShape(10.dp))
-                .background(pal.track)
-                .border(1.dp, pal.cardBorder, RoundedCornerShape(10.dp))
+            (if (pal.glass) {
+                Modifier.clip(RoundedCornerShape(10.dp))
+                    .background(pal.track)
+                    .border(1.dp, pal.cardBorder, RoundedCornerShape(10.dp))
+            } else Modifier)
                 .onGloballyPositioned {
+                    anchorTopPx = it.positionInWindow().y
                     anchorBottomPx = it.positionInWindow().y + it.size.height
                 }
                 .clickable { expanded = true }
-                .padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+                .padding(
+                    start = 12.dp, end = if (pal.glass) 6.dp else 0.dp,
+                    top = 7.dp, bottom = 7.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(options[selected], color = pal.fg, fontSize = 14.sp)
+            Text(
+                options[selected],
+                color = if (pal.glass) pal.fg else pal.sub,
+                fontSize = if (pal.glass) 14.sp else 15.sp,
+            )
             Icon(
-                Icons.Rounded.KeyboardArrowDown,
+                if (pal.glass) Icons.Rounded.KeyboardArrowDown
+                else Icons.Filled.UnfoldMore,
                 contentDescription = "展开${title}选择",
                 tint = pal.sub, modifier = Modifier.size(20.dp),
             )
@@ -549,12 +655,22 @@ private fun OptionPicker(
             onDismissRequest = { expanded = false },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
-            Box(
+            BoxWithConstraints(
                 Modifier.fillMaxSize().clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                 ) { expanded = false }
             ) {
+                // 不限高、不滚动，整列全展开；只改方向：触发行
+                // 下方放得下就朝下打开，放不下就朝上打开。
+                val screenH = maxHeight.value
+                val panelH = 16f + options.size * 52f
+                val anchorBottomDp =
+                    anchorBottomPx / density - statusTop.value
+                val anchorTopDp = anchorTopPx / density - statusTop.value
+                val below = anchorBottomDp + 6f + panelH <= screenH - 12f
+                val panelY = if (below) anchorBottomDp + 6f
+                    else (anchorTopDp - 6f - panelH).coerceAtLeast(12f)
                 val scheme = MiuixTheme.colorScheme
                 val accent = if (pal.glass) {
                     if (pal.dark) Color(0xFF0091FF) else Color(0xFF0088FF)
@@ -571,27 +687,32 @@ private fun OptionPicker(
                         animationSpec = spring(
                             dampingRatio = 0.95f, stiffness = 322f),
                         initialScale = 0.85f,
-                        transformOrigin = TransformOrigin(1f, 0f),
+                        transformOrigin =
+                            TransformOrigin(1f, if (below) 0f else 1f),
                     ) + fadeIn(spring(dampingRatio = 0.95f, stiffness = 322f)),
                     modifier = Modifier.align(Alignment.TopEnd)
                         .padding(end = 16.dp)
                         // Dialog 内容在状态栏下方，锚点窗口坐标扣掉
-                        // 状态栏高；面板顶边落在触发行下方 6dp。
-                        .offset(
-                            y = ((anchorBottomPx / density) - statusTop.value + 6f)
-                                .coerceAtLeast(8f).dp
-                        ),
+                        // 状态栏高；下方放得下贴触发行下 6dp，放不
+                        // 下翻到触发行上方（panelY 已算好）。
+                        .offset(y = panelY.dp),
                 ) {
                     Column(
                         Modifier.width(if (pal.glass) 232.dp else 208.dp)
+                            .height(panelH.dp)
                             .shadow(16.dp, RoundedCornerShape(24.dp))
                             .clip(RoundedCornerShape(24.dp))
                             .background(panelColor)
-                            .border(
-                                0.8.dp,
-                                if (pal.dark) Color.White.copy(alpha = 0.12f)
-                                else Color.Black.copy(alpha = 0.06f),
-                                RoundedCornerShape(24.dp),
+                            // Miuix 版面板实色无描边（KernelSU 弹窗
+                            // 同款）；描边只留液态玻璃版。
+                            .then(
+                                if (pal.glass) Modifier.border(
+                                    0.8.dp,
+                                    if (pal.dark) Color.White
+                                        .copy(alpha = 0.12f)
+                                    else Color.Black.copy(alpha = 0.06f),
+                                    RoundedCornerShape(24.dp),
+                                ) else Modifier
                             )
                             // 吃掉面板内点击，免得穿透到外层关闭。
                             .clickable(
@@ -656,7 +777,8 @@ private fun OptionPicker(
 @Composable
 private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette, backdrop: Backdrop) {
     val cats = remember { Hosts.categories().toList() }
-    val collapsed = state.collapsedCats.value
+    // 应用分类默认收起，只记住展开的分类。
+    val expandedCats = state.expandedCats.value
     Column {
         LspStatusCard(state, log, pal)
         StyleCard(pal, backdrop) {
@@ -700,12 +822,12 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette, backd
         cats.forEach { cat ->
             val items = Hosts.hostsOf(cat)
             if (items.isEmpty()) return@forEach
-            val open = !collapsed.contains(cat)
+            val open = expandedCats.contains(cat)
             val on = items.count { state.hostsEnabled.value.contains(it) }
             StyleCard(pal, backdrop) {
                 Row(
                     Modifier.fillMaxWidth()
-                        .clickable { state.setCatCollapsed(cat, open) }
+                        .clickable { state.setCatExpanded(cat, !open) }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -944,7 +1066,7 @@ private fun LspStatusCard(state: SettingsModel, log: LogBridge?, pal: Palette) {
 
 /**
  * 主题页（KernelSU 主题设置布局，截图 8297，不跳页）：居中手机
- * 预览 + 跟随系统/浅色/深色三按钮 + 选项卡（界面风格悬浮弹窗）。
+ * 预览 + 选项卡（主题/界面风格右边方框弹悬浮弹窗）。
  */
 @Composable
 private fun ThemePage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
@@ -956,49 +1078,18 @@ private fun ThemePage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
             PhonePreview(pal)
         }
         Spacer(Modifier.height(20.dp))
-        // 三按钮：选中实底、未选中描边（KernelSU 主题设置同款）。
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            listOf("跟随系统", "浅色", "深色").forEachIndexed { index, label ->
-                val on = state.themeMode.value.coerceIn(0, 2) == index
-                Box(
-                    Modifier.weight(1f).height(52.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            if (on) {
-                                if (pal.dark) Color(0xFF2E3A2E)
-                                else Color(0xFFDCE8DC)
-                            } else Color.Transparent
-                        )
-                        .border(
-                            1.dp,
-                            if (on) Color.Transparent
-                            else if (pal.dark) Color.White.copy(alpha = 0.28f)
-                            else Color.Black.copy(alpha = 0.18f),
-                            RoundedCornerShape(16.dp),
-                        )
-                        .semantics {
-                            role = Role.RadioButton
-                            selected = on
-                        }
-                        .clickable { state.setThemeMode(index) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        label, color = pal.fg, fontSize = 16.sp,
-                        fontWeight = if (on) FontWeight.SemiBold
-                            else FontWeight.Normal,
-                    )
-                }
-            }
-        }
-        // 选项卡：界面风格右边方框弹悬浮弹窗（背景变暗、选中
-        // 主色字打勾），液态玻璃 / Miuix 两版；下面是 Monet 调色盘
+        // 选项卡：主题/界面风格右边方框弹悬浮弹窗（背景变暗、
+        // 选中主色字打勾，触发器随风格分版）；下面是 Monet 调色盘
         // （同 KernelSU）：开关默认关，开了才出强调色，强调色选了
         // 非默认色才出色彩风格/色彩标准，选回默认就收起。
         StyleCard(pal, backdrop) {
+            OptionPicker(
+                icon = Icons.Filled.Contrast, title = "主题",
+                options = listOf("跟随系统", "浅色", "深色"),
+                selected = state.themeMode.value.coerceIn(0, 2),
+                pal = pal,
+            ) { state.setThemeMode(it) }
+            Divider(pal)
             OptionPicker(
                 icon = Icons.Filled.DisplaySettings, title = "界面风格",
                 options = listOf("液态玻璃", "Miuix"),
@@ -1054,7 +1145,8 @@ private fun ThemePage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
 /**
  * 手机预览（主题页顶部，KernelSU 主题设置同款手机框）：细描边
  * 圆角手机框里是渐变壁纸屏，真 LiquidBottomTabs 摆在手机底部
- * （同宿主玻璃参数，固定四格、固定显示标签），可点可拖；
+ * （同宿主玻璃参数，固定四格、固定显示标签），点按切格、
+ * 按压不位移不变形（pressInteractive=false）；
  * 壁纸深浅随设置主题，预览即当前主题效果。
  */
 @Composable
@@ -1121,6 +1213,16 @@ private fun PhonePreview(pal: Palette) {
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 8.dp)
             ) {
+                // 手机框内宽只剩约 160dp，Dock 若按真机 64dp 高硬塞，
+                // 胶囊会被挤成竖椭圆（截图变形根因）。按真机四格宽
+                // 约 276dp 等比缩密度渲染：宽高、图标、文字、模糊
+                // 一起缩，比例与真机一致；采样坐标是 px，不受影响。
+                val baseDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(
+                        baseDensity.density * 0.58f, baseDensity.fontScale,
+                    )
+                ) {
                 LiquidBottomTabs(
                     barWidth = null,
                     selectedIndex = selected.coerceIn(0, tabs.lastIndex),
@@ -1132,6 +1234,7 @@ private fun PhonePreview(pal: Palette) {
                     darkOverride = pal.dark,
                     contentColor = Color.White,
                     accentOverride = pal.accent.toArgb(),
+                    pressInteractive = false,
                     modifier = Modifier.fillMaxWidth(),
                 ) { activate, progressValue, _ ->
                     tabs.forEachIndexed { index, (icon, label) ->
@@ -1143,10 +1246,11 @@ private fun PhonePreview(pal: Palette) {
                                 .coerceIn(0, tabs.lastIndex)
                             val ink = if (index == nearest) pal.accent else Color.White
                             Icon(icon, contentDescription = label, tint = ink,
-                                modifier = Modifier.size(22.dp))
-                            Text(label, color = ink, fontSize = 11.sp, maxLines = 1)
+                                modifier = Modifier.size(24.dp))
+                            Text(label, color = ink, fontSize = 12.sp, maxLines = 1)
                         }
                     }
+                }
                 }
             }
         }
@@ -1233,10 +1337,19 @@ private fun SettingsDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
+        val scheme = MiuixTheme.colorScheme
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                .background(if (pal.dark) Color(0xFF1E1E2E) else Color.White)
-                .border(1.dp, pal.cardBorder, RoundedCornerShape(24.dp))
+                .background(
+                    if (pal.glass) {
+                        if (pal.dark) Color(0xFF1E1E2E) else Color.White
+                    } else scheme.surfaceContainer
+                )
+                .then(
+                    if (pal.glass) Modifier.border(
+                        1.dp, pal.cardBorder, RoundedCornerShape(24.dp))
+                    else Modifier
+                )
                 .padding(20.dp)
         ) {
             Text(title, color = pal.fg, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)

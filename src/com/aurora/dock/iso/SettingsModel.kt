@@ -27,12 +27,12 @@ internal interface SettingsModel {
     val bottomTransparent: MutableState<Boolean>
     val videoTint: MutableState<Boolean>
 
-    /** 设置页宿主分类里被收起的分类名。 */
-    val collapsedCats: MutableState<Set<String>>
+    /** 设置页宿主分类里被展开的分类名；空 = 全部收起（默认）。 */
+    val expandedCats: MutableState<Set<String>>
 
     fun setEnabled(value: Boolean)
     fun setHostEnabled(pkg: String, value: Boolean)
-    fun setCatCollapsed(cat: String, collapsed: Boolean)
+    fun setCatExpanded(cat: String, expanded: Boolean)
     fun setShowPlus(value: Boolean)
     fun setLogEnabled(value: Boolean)
     fun setThemeMode(value: Int)

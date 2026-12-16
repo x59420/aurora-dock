@@ -139,6 +139,10 @@ final class NativeIcons {
      */
     static Bitmap captureAvatar(View cell) {
         if (cell == null) return null;
+        // 诊断从头记：旧版在整格渲染前清零，前面几条路为什么失手
+        // （圆形 View 的 drawable 是什么、尺寸多少）全被抹掉，日志只剩
+        // 渲染失败，看不出头像到底卡在哪一步（0.2.33 YouTube 实证）。
+        avatarDiag.setLength(0);
         try {
             java.util.List<Drawable> drawables = new java.util.ArrayList<>();
             java.util.List<Drawable> bgDrawables = new java.util.ArrayList<>();
@@ -157,7 +161,25 @@ final class NativeIcons {
                 String cn = v.getClass().getSimpleName();
                 if (!cn.contains("Circular") && !cn.contains("Avatar")) continue;
                 Drawable d = ((ImageView) v).getDrawable();
+                avatarDiag.append("圆View=").append(cn)
+                        .append(' ').append(v.getWidth()).append('x').append(v.getHeight())
+                        .append(" vis=").append(v.getVisibility())
+                        .append(" d=").append(d == null ? "null"
+                                : d.getClass().getSimpleName() + " "
+                                        + d.getIntrinsicWidth() + "x"
+                                        + d.getIntrinsicHeight())
+                        .append(' ');
                 if (d != null) {
+                    // 先直取 BitmapDrawable 原图：头像常是硬件位图，
+                    // 往软件 Canvas 上 draw 会抛 IllegalArgumentException
+                    // （0.2.33 日志整格/整栏渲染双双 IAE），rasterOriginal
+                    // 和直绘都会死在这一步；原图拷贝成软件位图绕开。
+                    Bitmap leaf = bitmapLeaf(d);
+                    Bitmap lp = leaf != null ? polishAvatar(leaf) : null;
+                    if (lp != null && looksFilledAvatar(lp)) {
+                        logAvatarPath("圆形头像View原图");
+                        return lp;
+                    }
                     Bitmap raw = rasterOriginal(d);
                     Bitmap p = raw != null ? polishAvatar(raw) : null;
                     // 圆形头像 View 上的 drawable 就是头像本身，不再用
@@ -191,6 +213,16 @@ final class NativeIcons {
             java.util.List<Drawable> flat = new java.util.ArrayList<>();
             for (Drawable d : drawables) unwrapDrawable(d, flat, 0);
             for (Drawable d : flat) {
+                // BitmapDrawable 叶子直取原图（硬件位图拷贝），不走 draw。
+                Bitmap leaf = bitmapLeaf(d);
+                if (leaf != null) {
+                    Bitmap p = polishAvatar(leaf);
+                    if (p != null && !isUniformSolid(p)
+                            && (looksPhotographic(p) || looksFilledAvatar(p))) {
+                        logAvatarPath("drawable原图");
+                        return p;
+                    }
+                }
                 int[][] states = {
                         {android.R.attr.state_enabled},
                         {android.R.attr.state_enabled, android.R.attr.state_selected},
@@ -259,7 +291,6 @@ final class NativeIcons {
             // 照片判定，整格画下来带标签时包围盒非方形、实心判定也拒。
             // 这条不问结构：把原生格子原样画下来（临时恢复子 View 的 alpha/
             // 可见性、文字变透明），在图标区按几何找那颗实心圆裁方。
-            avatarDiag.setLength(0);
             Bitmap whole = captureAvatarByCellRender(cell);
             if (whole != null && !isUniformSolid(whole)) {
                 logAvatarPath("整格渲染");
@@ -312,6 +343,47 @@ final class NativeIcons {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * 直取 drawable 里的位图原图（解包 Layer/Inset/StateList 找
+     * BitmapDrawable 叶子）。头像多是图片库加载的硬件位图：往软件
+     * Canvas 上 draw 直接抛 IllegalArgumentException，整格/整栏渲染
+     * 一起陪葬（0.2.33 YouTube 日志双 IAE）；原图 copy 成软件位图
+     * 不经过 draw，是唯一稳的取法。尺寸封顶 256，够 24dp 图标用。
+     */
+    private static Bitmap bitmapLeaf(Drawable d) {
+        if (d == null) return null;
+        try {
+            java.util.List<Drawable> flat = new java.util.ArrayList<>();
+            unwrapDrawable(d, flat, 0);
+            for (Drawable leaf : flat) {
+                if (!(leaf instanceof BitmapDrawable)) continue;
+                Bitmap bm = ((BitmapDrawable) leaf).getBitmap();
+                if (bm == null || bm.isRecycled()) continue;
+                avatarDiag.append("原图=").append(bm.getWidth()).append('x')
+                        .append(bm.getHeight()).append('/').append(bm.getConfig())
+                        .append(' ');
+                Bitmap out = bm;
+                if (bm.getConfig() == Bitmap.Config.HARDWARE) {
+                    out = bm.copy(Bitmap.Config.ARGB_8888, false);
+                    if (out == null) continue;
+                }
+                int max = Math.max(out.getWidth(), out.getHeight());
+                if (max > 256) {
+                    float s = 256f / max;
+                    Bitmap scaled = Bitmap.createScaledBitmap(out,
+                            Math.max(1, Math.round(out.getWidth() * s)),
+                            Math.max(1, Math.round(out.getHeight() * s)), true);
+                    if (scaled != null) out = scaled;
+                }
+                if (hasInk(out)) return out;
+            }
+        } catch (Throwable t) {
+            avatarDiag.append("原图失败:").append(t.getClass().getSimpleName())
+                    .append(' ');
+        }
+        return null;
     }
 
     /**
@@ -475,8 +547,16 @@ final class NativeIcons {
             if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return null;
             collectCellRenderTouch(root, touched, alphas, viss, tinted, colors, 0);
             for (int i = 0; i < touched.size(); i++) {
-                touched.get(i).setAlpha(1f);
-                if (viss.get(i) != View.VISIBLE) touched.get(i).setVisibility(View.VISIBLE);
+                // 逐个隔离：一个 View 恢复时抛异常（ViewStub 已在收集时
+                // 跳过，宿主自定义 View 也可能在 setVisibility 里抛）
+                // 不能把整次渲染拖死（0.2.33 整格/整栏双 IAE）。
+                try {
+                    touched.get(i).setAlpha(1f);
+                    if (viss.get(i) != View.VISIBLE) {
+                        touched.get(i).setVisibility(View.VISIBLE);
+                    }
+                } catch (Throwable ignored) {
+                }
             }
             for (TextView t : tinted) t.setTextColor(0x00000000);
             oldBg = root.getBackground();
@@ -490,10 +570,43 @@ final class NativeIcons {
                     Math.max(1, (int) (h * scale)), Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
             c.scale(scale, scale);
-            root.draw(c);
+            try {
+                root.draw(c);
+            } catch (Throwable drawFail) {
+                // 整画被一个子 View 拖死（硬件位图 draw 到软件 Canvas
+                // 抛 IAE 是典型）：逐个子 View 隔离重画，抛的那个跳过，
+                // 其余内容照常进位图，头像判据还有机会命中。
+                avatarDiag.append("整画失败:").append(drawFail.getClass().getSimpleName())
+                        .append(' ');
+                b.eraseColor(0);
+                if (root instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) root;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        View child = g.getChildAt(i);
+                        if (child == null || child.getVisibility() != View.VISIBLE) {
+                            continue;
+                        }
+                        int save = c.save();
+                        try {
+                            c.translate(child.getLeft(), child.getTop());
+                            child.draw(c);
+                        } catch (Throwable ignored) {
+                        } finally {
+                            c.restoreToCount(save);
+                        }
+                    }
+                }
+            }
             return b;
         } catch (Throwable t) {
-            avatarDiag.append("渲染失败:").append(t.getClass().getSimpleName()).append(' ');
+            avatarDiag.append("渲染失败:").append(t.getClass().getSimpleName());
+            String msg = t.getMessage();
+            if (msg != null && msg.length() > 0) {
+                avatarDiag.append('(')
+                        .append(msg.length() > 48 ? msg.substring(0, 48) : msg)
+                        .append(')');
+            }
+            avatarDiag.append(' ');
             return null;
         } finally {
             for (int i = 0; i < tinted.size(); i++) {
@@ -766,7 +879,13 @@ final class NativeIcons {
                                                java.util.List<Integer> colors, int depth) {
         if (v == null || depth > 8) return;
         try {
-            if (v.getAlpha() < 1f || v.getVisibility() != View.VISIBLE) {
+            // ViewStub 绝不能碰可见性：setVisibility(VISIBLE) 会触发
+            // inflate，没设 layoutResource 的 stub 直接抛
+            // IllegalArgumentException（YouTube 末格结构里就有两个
+            // ViewStub，0.2.33 整格/整栏渲染双 IAE 的嫌疑之一），
+            // 还会把宿主布局真的改掉。它本来也不画东西，跳过。
+            if (!(v instanceof android.view.ViewStub)
+                    && (v.getAlpha() < 1f || v.getVisibility() != View.VISIBLE)) {
                 touched.add(v);
                 alphas.add(v.getAlpha());
                 viss.add(v.getVisibility());
@@ -1130,6 +1249,10 @@ final class NativeIcons {
             v.draw(c);
             return b;
         } catch (Throwable ignored) {
+            // 硬件位图 draw 到软件 Canvas 抛 IAE：ImageView 直取原图。
+            if (v instanceof ImageView) {
+                return bitmapLeaf(((ImageView) v).getDrawable());
+            }
             return null;
         }
     }

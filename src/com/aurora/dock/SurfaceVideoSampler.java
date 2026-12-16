@@ -52,7 +52,7 @@ public final class SurfaceVideoSampler implements VideoSampler {
     private static final long CAPTURE_INTERVAL_MS = 33L;
     private static final long RESCAN_MS = 200L;
     private static final long FRAME_MAX_AGE_MS = 500L;
-    private static final long CALLBACK_TIMEOUT_MS = 250L;
+    private static final long CALLBACK_TIMEOUT_MS = 150L;
 
 
     private HandlerThread thread;
@@ -69,9 +69,20 @@ public final class SurfaceVideoSampler implements VideoSampler {
     private final List<View> callbackHooked = new ArrayList<View>();
 
     private Bitmap frame;
-    private long frameStamp;
+    private volatile long frameStamp;
     private boolean scLogged;
     private boolean pcLogged;
+    /** SurfaceControl 入口在这个机型上根本不存在（日志：CaptureArgs ClassNotFound）：
+     *  认一次就 latch 住，别每帧都抛一遍反射异常再降级。 */
+    private boolean scUnavailable;
+    /** PixelCopy 回调专用线程。回调原来投回 worker 自己的 looper，而 worker
+     *  正堵在 latch.await 上等回调 —— 回调永远排在队尾，每帧必等满超时才降级，
+     *  这就是「采样延迟/经常没有」的主因（日志里 SC 不可用、恒走 PixelCopy）。 */
+    private HandlerThread callbackThread;
+    private Handler callbackHandler;
+    /** PixelCopy 目标位图按尺寸复用：1280x429 一帧 2.2MB，30fps 新建就是
+     *  66MB/s 分配，GC 抖动直接变成采样延迟。worker 单线程串行用，安全。 */
+    private Bitmap pcDest;
 
     @Override
     public Bitmap capture(Activity act, Rect regionIn) {
@@ -102,13 +113,23 @@ public final class SurfaceVideoSampler implements VideoSampler {
     }
 
     @Override
+    public long frameStamp() { return frameStamp; }
+
+    @Override
     public void release() {
         try {
             if (thread != null) thread.quitSafely();
         } catch (Throwable ignored) {
         }
+        try {
+            if (callbackThread != null) callbackThread.quitSafely();
+        } catch (Throwable ignored) {
+        }
         thread = null;
         worker = null;
+        callbackThread = null;
+        callbackHandler = null;
+        pcDest = null;
         frame = null;
         probes.clear();
         callbackHooked.clear();
@@ -136,11 +157,16 @@ public final class SurfaceVideoSampler implements VideoSampler {
         }
         if (probes.isEmpty()) return;
         if (probeIndex >= probes.size()) probeIndex = 0;
-        View probe = probes.get(probeIndex);
-        if (probe == null || !probe.isAttachedToWindow() || !probe.isShown()) {
-            nextProbe();
-            return;
+        View probe = null;
+        for (int i = 0; i < probes.size(); i++) {
+            View cand = probes.get((probeIndex + i) % probes.size());
+            if (cand != null && cand.isAttachedToWindow() && cand.isShown()) {
+                probe = cand;
+                probeIndex = (probeIndex + i) % probes.size();
+                break;
+            }
         }
+        if (probe == null) return;
         Bitmap got = null;
         Rect dst = new Rect();
         if (probe instanceof SurfaceView) {
@@ -230,9 +256,11 @@ public final class SurfaceVideoSampler implements VideoSampler {
                 }
             }
         }
+        View current = (probeIndex < probes.size()) ? probes.get(probeIndex) : null;
         probes.clear();
         for (int i = 0; i < found.size() && i < 4; i++) probes.add(found.get(i));
-        if (probeIndex >= probes.size()) probeIndex = 0;
+        int keep = current == null ? -1 : probes.indexOf(current);
+        probeIndex = keep >= 0 ? keep : 0;
     }
 
     /** surface 创建/销毁时立即重置探针（不等扫描窗口），照原版。 */
@@ -281,6 +309,7 @@ public final class SurfaceVideoSampler implements VideoSampler {
     // ---------------------------------------------------------------- 通道一：SurfaceControl
 
     private Bitmap captureSurfaceControl(SurfaceView sv, Rect reg, Rect dstOut) {
+        if (scUnavailable) return null;
         Rect crop = new Rect();
         if (!computeCrop(sv, reg, dstOut, crop)) return null;
         try {
@@ -364,6 +393,11 @@ public final class SurfaceVideoSampler implements VideoSampler {
             }
             return bmp;
         } catch (Throwable t) {
+            if (t instanceof ClassNotFoundException
+                    || t instanceof NoClassDefFoundError
+                    || t instanceof NoSuchMethodException) {
+                scUnavailable = true;
+            }
             if (!scLogged) {
                 scLogged = true;
                 Glass.logPublic("Dock:" + label + "视频采样 SurfaceControl 不可用，降级 PixelCopy（" + t + "）");
@@ -378,8 +412,13 @@ public final class SurfaceVideoSampler implements VideoSampler {
         Rect crop = new Rect();
         if (!computeCrop(sv, reg, dstOut, crop)) return null;
         try {
-            final Bitmap dest = Bitmap.createBitmap(crop.width(), crop.height(),
-                    Bitmap.Config.ARGB_8888);
+            if (pcDest == null || pcDest.isRecycled()
+                    || pcDest.getWidth() != crop.width()
+                    || pcDest.getHeight() != crop.height()) {
+                pcDest = Bitmap.createBitmap(crop.width(), crop.height(),
+                        Bitmap.Config.ARGB_8888);
+            }
+            final Bitmap dest = pcDest;
             final CountDownLatch latch = new CountDownLatch(1);
             final int[] code = new int[]{-1};
             PixelCopy.request(sv, crop, dest, new PixelCopy.OnPixelCopyFinishedListener() {
@@ -388,7 +427,7 @@ public final class SurfaceVideoSampler implements VideoSampler {
                     code[0] = result;
                     latch.countDown();
                 }
-            }, worker);
+            }, callbackHandler());
             if (!latch.await(CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)) return null;
             if (code[0] != PixelCopy.SUCCESS) {
                 if (!pcLogged) {
@@ -403,17 +442,29 @@ public final class SurfaceVideoSampler implements VideoSampler {
         }
     }
 
+    private Handler callbackHandler() {
+        if (callbackHandler == null) {
+            callbackThread = new HandlerThread("aurora-video-callback-" + label);
+            callbackThread.start();
+            callbackHandler = new Handler(callbackThread.getLooper());
+        }
+        return callbackHandler;
+    }
+
     // ---------------------------------------------------------------- 通道三：TextureView
 
     private Bitmap captureTexture(TextureView tv, Rect reg, Rect dstOut) {
         Rect crop = new Rect();
         if (!computeCrop(tv, reg, dstOut, crop)) return null;
         try {
-            Bitmap full = tv.getBitmap(tv.getWidth() / 2, tv.getHeight() / 2);
+            // 玻璃后面压着 8dp 模糊，四分之一分辨率足够；半分辨率整幅拷贝
+            // 是纯浪费，还拖慢下一帧。
+            Bitmap full = tv.getBitmap(Math.max(4, tv.getWidth() / 4),
+                    Math.max(4, tv.getHeight() / 4));
             if (full == null) return null;
-            int x = crop.left / 2, y = crop.top / 2;
-            int w = Math.min(crop.width() / 2, full.getWidth() - x);
-            int h = Math.min(crop.height() / 2, full.getHeight() - y);
+            int x = crop.left / 4, y = crop.top / 4;
+            int w = Math.min(Math.max(1, crop.width() / 4), full.getWidth() - x);
+            int h = Math.min(Math.max(1, crop.height() / 4), full.getHeight() - y);
             if (w <= 0 || h <= 0) return null;
             return Bitmap.createBitmap(full, x, y, w, h);
         } catch (Throwable t) {

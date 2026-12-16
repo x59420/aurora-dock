@@ -22,6 +22,13 @@ public interface VideoSampler {
      */
     Bitmap capture(Activity act, Rect region);
 
+    /**
+     * 最近一帧的真实抓取时刻（uptimeMillis），没有就 0。
+     * 平台不能拿「capture() 被调用的时刻」当帧龄：capture 返回的是缓存帧，
+     * 拿调用时刻刷新会把一帧旧画面多续命 500ms，玻璃里就是延迟。
+     */
+    default long frameStamp() { return 0L; }
+
     /** 宿主退场 / Dock 拆除时释放线程与缓冲。 */
     void release();
 }

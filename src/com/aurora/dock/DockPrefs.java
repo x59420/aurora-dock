@@ -35,7 +35,7 @@ public final class DockPrefs {
      */
     private static final String KEY_HOSTS_REV = "enabled_hosts_rev";
     /** 设置页宿主分类里被收起的那些分类名（换 tab / 重开设置都要记住）。 */
-    private static final String KEY_HOSTS_COLLAPSED = "hosts_collapsed_cats";
+    private static final String KEY_HOSTS_EXPANDED = "hosts_expanded_cats";
     private static final String KEY_THEME_MODE = "theme_mode";
     /** 设置页界面风格：0=液态玻璃，1=Miuix。只影响设置页自己，不同步宿主。 */
     private static final String KEY_UI_STYLE = "ui_style";
@@ -161,11 +161,11 @@ public final class DockPrefs {
         return enabledHosts(context).contains(pkg);
     }
 
-    /** 设置页里被收起的宿主分类。空集合 = 全部展开。 */
-    public static java.util.Set<String> collapsedCats(Context context) {
+    /** 设置页里被展开的宿主分类。空集合 = 全部收起（默认）。 */
+    public static java.util.Set<String> expandedCats(Context context) {
         java.util.Set<String> out = new java.util.LinkedHashSet<String>();
         try {
-            String raw = prefs(context).getString(KEY_HOSTS_COLLAPSED, "");
+            String raw = prefs(context).getString(KEY_HOSTS_EXPANDED, "");
             if (raw == null) return out;
             for (String part : raw.split("\n")) {
                 String p = part.trim();
@@ -176,7 +176,7 @@ public final class DockPrefs {
         return out;
     }
 
-    public static void setCollapsedCats(Context context, java.util.Set<String> cats) {
+    public static void setExpandedCats(Context context, java.util.Set<String> cats) {
         StringBuilder sb = new StringBuilder();
         if (cats != null) {
             for (String c : cats) {
@@ -185,7 +185,7 @@ public final class DockPrefs {
                 sb.append(c.trim());
             }
         }
-        writeString(context, KEY_HOSTS_COLLAPSED, sb.toString());
+        writeString(context, KEY_HOSTS_EXPANDED, sb.toString());
     }
 
     public static void setHostEnabled(Context context, String pkg, boolean value) {

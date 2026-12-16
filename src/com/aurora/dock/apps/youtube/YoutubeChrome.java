@@ -59,8 +59,208 @@ public final class YoutubeChrome {
      */
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         YtState st = YT.get(act);
-        if (st == null) return;
-        restoreYt(st);
+        if (st != null) restoreYt(st);
+        youPagePad(act, bar);
+    }
+
+    // ------------------------------------------------------------------ 「你」页内容补偿
+    //
+    // 用户 2026-12-17（0.2.33 真机）：「我的界面会压到内容消失」。
+    // 内容铺到屏底后（占位回收把页根下内边距归零），「你」页列表
+    // 末项滚到底仍躺在 Dock 正后方，被玻璃压住看不见也点不到。
+    // 同丝目口径：只给主滚动容器补 paddingBottom（末项停 Dock
+    // 上方 4dp，滚动时条目照样从 Dock 后面过），不延伸、不抬控件、
+    // 不动其它 tab（用户只点了「我的」界面）。离开「你」页还原原值。
+
+    /** 已补偿的滚动容器 → 原 paddingBottom px。 */
+    private static final WeakHashMap<View, Integer> YOU_PAD_ORIG =
+            new WeakHashMap<View, Integer>();
+    /** 已补偿的滚动容器 → 我们写下的 paddingBottom px（宿主改写则采纳）。 */
+    private static final WeakHashMap<View, Integer> YOU_PAD_SET =
+            new WeakHashMap<View, Integer>();
+    /** 每 Activity 缓存的主滚动容器与上次扫描时刻（apply 每轮都来）。 */
+    private static final WeakHashMap<Activity, View> YOU_LIST =
+            new WeakHashMap<Activity, View>();
+    private static final WeakHashMap<Activity, Long> YOU_SCAN_AT =
+            new WeakHashMap<Activity, Long>();
+    private static final WeakHashMap<Activity, Long> YOU_DIAG_AT =
+            new WeakHashMap<Activity, Long>();
+
+    private static void youPagePad(Activity act, ViewGroup bar) {
+        try {
+            int sel = selectedIndexOf(bar);
+            boolean you = sel == 3;
+            if (!you && sel < 0) you = youPageEvidence(act, bar);
+            if (!you) {
+                restoreYouPad();
+                return;
+            }
+            View decor = bar.getRootView();
+            if (!(decor instanceof ViewGroup) || decor.getHeight() <= 0) return;
+            float d = act.getResources().getDisplayMetrics().density;
+            int[] barLoc = new int[2];
+            bar.getLocationInWindow(barLoc);
+            int fallbackTop = barLoc[1] - (int) (28 * d);
+            int dockTop = Glass.dockTop(act, decor, decor.getHeight(), d, fallbackTop);
+            View list = YOU_LIST.get(act);
+            if (list != null && (!list.isShown() || list.getHeight() <= 0)) {
+                list = null;
+                YOU_LIST.remove(act);
+            }
+            if (list == null) {
+                long now = SystemClock.uptimeMillis();
+                Long at = YOU_SCAN_AT.get(act);
+                if (at != null && now - at < 800L) return;
+                YOU_SCAN_AT.put(act, now);
+                list = findYouList((ViewGroup) decor, bar, dockTop);
+                if (list == null) {
+                    Long diag = YOU_DIAG_AT.get(act);
+                    if (diag == null || now - diag > 10000L) {
+                        YOU_DIAG_AT.put(act, now);
+                        Glass.log("Dock:YouTube我的页未认到主滚动容器 选中格=" + sel
+                                + " dockTop=" + dockTop);
+                    }
+                    return;
+                }
+                YOU_LIST.put(act, list);
+            }
+            int[] loc = new int[2];
+            list.getLocationInWindow(loc);
+            int listBottom = loc[1] + list.getHeight();
+            int need = listBottom - (dockTop - (int) (4 * d));
+            if (need <= 0) return;
+            int cap = (int) (120 * d);
+            if (need > cap) need = cap;
+            Integer orig = YOU_PAD_ORIG.get(list);
+            if (orig == null) {
+                orig = list.getPaddingBottom();
+                YOU_PAD_ORIG.put(list, orig);
+            }
+            int target = Math.max(orig, need);
+            Integer set = YOU_PAD_SET.get(list);
+            if (list.getPaddingBottom() != target) {
+                // 宿主自己改了 padding（不是我们写的值）：采纳为新原值，
+                // 不拿旧账顶回去，只在不够时补到 target。
+                if (set != null && list.getPaddingBottom() != set.intValue()
+                        && list.getPaddingBottom() > orig) {
+                    orig = list.getPaddingBottom();
+                    YOU_PAD_ORIG.put(list, orig);
+                    target = Math.max(orig, need);
+                }
+                list.setPadding(list.getPaddingLeft(), list.getPaddingTop(),
+                        list.getPaddingRight(), target);
+                if (list instanceof ViewGroup) {
+                    ((ViewGroup) list).setClipToPadding(false);
+                }
+                YOU_PAD_SET.put(list, target);
+                Glass.log("Dock:YouTube我的页内容补偿 容器="
+                        + list.getClass().getSimpleName()
+                        + " pad=" + orig + "→" + target
+                        + " 底边=" + listBottom + " dockTop=" + dockTop);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void restoreYouPad() {
+        if (YOU_PAD_ORIG.isEmpty()) return;
+        try {
+            for (View v : new ArrayList<View>(YOU_PAD_ORIG.keySet())) {
+                Integer orig = YOU_PAD_ORIG.get(v);
+                Integer set = YOU_PAD_SET.get(v);
+                if (v != null && orig != null && set != null
+                        && v.getPaddingBottom() == set.intValue()
+                        && v.getPaddingBottom() != orig.intValue()) {
+                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                            v.getPaddingRight(), orig);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        YOU_PAD_ORIG.clear();
+        YOU_PAD_SET.clear();
+    }
+
+    /**
+     * 「你」页主滚动容器：整宽、够高、底边伸进 Dock 带的
+     * RecyclerView / ScrollView 里面积最大的一块。页内横向货架
+     * （历史记录那排）高度不够，进不了候选；底栏子树不扫。
+     */
+    private static View findYouList(ViewGroup decor, View bar, int dockTop) {
+        int dw = decor.getWidth();
+        int dh = decor.getHeight();
+        View best = null;
+        long bestArea = 0;
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add(decor);
+        int budget = 6000;
+        int[] loc = new int[2];
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null || v == bar || v.getVisibility() != View.VISIBLE) continue;
+            String cls = v.getClass().getName();
+            if (cls.contains("IsoOverlay") || cls.contains("offlineglass")) continue;
+            if (v != decor && (cls.contains("RecyclerView") || cls.contains("ScrollView"))) {
+                int w = v.getWidth();
+                int h = v.getHeight();
+                if (w >= dw * 0.85f && h >= dh * 0.45f) {
+                    v.getLocationInWindow(loc);
+                    int bottom = loc[1] + h;
+                    long area = (long) w * h;
+                    if (bottom > dockTop && loc[1] < dh * 0.5f && area > bestArea) {
+                        best = v;
+                        bestArea = area;
+                    }
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+        return best;
+    }
+
+    /**
+     * 选中格读不出时的「你」页证据：历史记录 / 播放列表 / 稍后观看 /
+     * 你的视频 / 下载内容 五个分区标题凑齐两个（推入页只有一个标题，
+     * 首页/Shorts 没有这组分区），且没有左上返回。
+     */
+    private static boolean youPageEvidence(Activity act, View bar) {
+        try {
+            View decor = bar.getRootView();
+            if (!(decor instanceof ViewGroup)) return false;
+            int dh = decor.getHeight();
+            if (dh <= 0) return false;
+            java.util.HashSet<String> hits = new java.util.HashSet<String>();
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 6000;
+            int[] loc = new int[2];
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == bar || v.getVisibility() != View.VISIBLE) continue;
+                CharSequence cd = v.getContentDescription();
+                CharSequence tx = v instanceof TextView ? ((TextView) v).getText() : null;
+                String s = cd != null ? cd.toString().trim()
+                        : (tx != null ? tx.toString().trim() : null);
+                if (s != null && (s.equals("历史记录") || s.equals("播放列表")
+                        || s.equals("稍后观看") || s.equals("你的视频")
+                        || s.equals("下载内容") || s.equals("History")
+                        || s.equals("Playlists") || s.equals("Watch later")
+                        || s.equals("Your videos") || s.equals("Downloads"))) {
+                    v.getLocationInWindow(loc);
+                    if (loc[1] < dh * 0.85f) hits.add(s);
+                    if (hits.size() >= 2) return true;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static void restoreYt(YtState st) {

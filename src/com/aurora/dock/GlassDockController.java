@@ -110,6 +110,14 @@ public final class GlassDockController {
         public Backdrop backdrop;
         /** 竖玻璃条自己的采样器（与 Dock 条带分开采，不拼大矩形拉变形画面）。 */
         public Backdrop railBackdrop;
+        /** 竖条采样区（覆盖层坐标）与快跟所需的几何快照（applyGeometry 刷新）。 */
+        public Rect railRegion;
+        public final int[] railOverlayLoc = new int[2];
+        public int railTop;
+        public float railDensity = 3f;
+        public int railOverlayWidth;
+        public int railPad;
+        public boolean railFastRunning;
         public final List<View> tabs = new ArrayList<>();
         /** 轮询还活着吗。 */
         public boolean live = true;
@@ -10970,84 +10978,10 @@ public static void takeOverBand55(Activity act, Holder h) {
                     regRight, Math.min(overlayHeight > 0 ? overlayHeight : top + pill + pad,
                             top + pill + pad));
 
-            // 右侧竖玻璃条（iPhone Duo 式，抖音操作栏）：各家认控件、抓位图，
-            // 矩形换算到覆盖层坐标推给渲染层。控件本体不动、触摸穿透回原生。
-            // 竖条底边停在 Dock 上方 4dp（用户定的控件抬高口径），不压 Dock。
-            // 采样与 Dock 条带分开：以前把两块 union 成一个大矩形，整幅采样
-            // 被拉变形（画面看着变窄）、位图巨大帧变慢，玻璃只剩清晰透出不模糊。
-            // 现在 Dock 采样区只罩 Dock 条带（画面满宽不变），竖条单独一小块
-            // 采样（含真视频帧）推给渲染层，竖玻璃照常模糊。
-            try {
-                SideRail rail = Hosts.sideRail(act.getPackageName(), act, h.bar);
-                if (rail != null && rail.rect != null && rail.rect.width() > 0
-                        && rail.rect.height() > 0) {
-                    Rect railRect = new Rect(rail.rect);
-                    railRect.offset(-overlayLoc[0], -overlayLoc[1]);
-                    int railBottomLimit = top - (int) (4f * density);
-                    int railDy = 0;
-                    if (railRect.bottom > railBottomLimit) {
-                        // 底边超限就整条上移保高度，控件位图同量上移仍居中，
-                        // 不截断底边把最后一颗控件挤到玻璃边缘。
-                        railDy = railRect.bottom - railBottomLimit;
-                        railRect.offset(0, -railDy);
-                    }
-                    Rect[] itemRects = new Rect[rail.itemRects.length];
-                    for (int i = 0; i < rail.itemRects.length; i++) {
-                        itemRects[i] = new Rect(rail.itemRects[i]);
-                        itemRects[i].offset(-overlayLoc[0], -overlayLoc[1] - railDy);
-                        // 控件与玻璃同中心：原生容器中心常偏右几 dp，不对齐看着不居中。
-                        int dx = railRect.centerX() - itemRects[i].centerX();
-                        if (dx != 0) itemRects[i].offset(dx, 0);
-                    }
-                    if (railRect.height() > (int) (80f * density)) {
-                        String railSig = rail.sig + "|" + railRect;
-                        if (!railSig.equals(h.sideRailSig)) {
-                            h.sideRailSig = railSig;
-                            iso.setSideRail(railRect, itemRects, rail.items);
-                        }
-                        // 竖条采样区 = 竖条 + 四周 pad（折射要采边缘外一圈）。
-                        Rect railRegion = new Rect(railRect);
-                        railRegion.inset(-pad, -pad);
-                        railRegion.left = Math.max(0, railRegion.left);
-                        railRegion.top = Math.max(0, railRegion.top);
-                        railRegion.right = Math.min(overlayWidth, railRegion.right);
-                        if (h.railBackdrop == null) {
-                            h.railBackdrop = new Backdrop();
-                            h.railBackdrop.setContent(h.content);
-                            h.railBackdrop.setSampleScale();
-                            h.railBackdrop.setVideoSampler(
-                                    new SurfaceVideoSampler("竖条"), act);
-                            // 竖条采样同 Dock 口径（采样延迟统一修）：宿主声明
-                            // Texture 实时/快泵时竖条也自驱 40ms 一泵，不等 tick。
-                            final String railPkg = act.getPackageName();
-                            h.railBackdrop.setTextureLive(
-                                    Hosts.textureLiveBackdrop(railPkg));
-                            h.railBackdrop.setFastPump(
-                                    Hosts.fastBackdropPump(railPkg),
-                                    () -> HostPolicies.of(railPkg).needsBackdropPump());
-                            h.railBackdrop.setActive(true);
-                        }
-                        Rect railRegionInWindow = new Rect(railRegion);
-                        railRegionInWindow.offset(overlayLoc[0], overlayLoc[1]);
-                        h.railBackdrop.setRegion(railRegionInWindow);
-                        h.railBackdrop.pump();
-                        Bitmap railFrame = h.railBackdrop.bitmap();
-                        if (railFrame != null && !railFrame.isRecycled()
-                                && !h.railBackdrop.looksBlack()) {
-                            iso.setSideRailBackdrop(railFrame, railRegion);
-                        }
-                    } else if (!h.sideRailSig.isEmpty()) {
-                        h.sideRailSig = "";
-                        iso.setSideRail(new Rect(), new Rect[0], new Bitmap[0]);
-                        iso.setSideRailBackdrop(null, new Rect());
-                    }
-                } else if (!h.sideRailSig.isEmpty()) {
-                    h.sideRailSig = "";
-                    iso.setSideRail(new Rect(), new Rect[0], new Bitmap[0]);
-                    iso.setSideRailBackdrop(null, new Rect());
-                }
-            } catch (Throwable ignored) {
-            }
+            // 右侧竖玻璃条（iPhone Duo 式，抖音操作栏）：认控件/采样/推送
+            // 全在 updateSideRail，几何 tick 与 40ms 快跟共用同一条路。
+            updateSideRail(act, h, overlayLoc, top, density, overlayWidth, pad);
+            ensureRailFastFollow(act, h);
             Rect regionInWindow = new Rect(region);
             regionInWindow.offset(overlayLoc[0], overlayLoc[1]);
 
@@ -12336,6 +12270,139 @@ public static void takeOverBand55(Activity act, Holder h) {
                 backdrop.setWindow(null);
                 backdrop.setVideoSampler(s, act);
             }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 右侧竖玻璃条一轮：认原生控件列、矩形换算覆盖层坐标、采样推送。
+     * 几何 tick（200ms）与快跟（40ms）共用：竖条贴原生控件走，翻页时
+     * 控件随页面移动，200ms 一扫必然上下错开成重影（截图 8302），
+     * 快跟 40ms 一扫（控件缓存，只读位置）跟住。
+     * 竖条底边停 Dock 上方 4dp；采样与 Dock 条带分开不拼大矩形。
+     * @return 竖条在不在
+     */
+    private static boolean updateSideRail(Activity act, Holder h, int[] overlayLoc,
+                                          int top, float density, int overlayWidth,
+                                          int pad) {
+        DockLayer iso = h.layer;
+        if (iso == null) return false;
+        h.railOverlayLoc[0] = overlayLoc[0];
+        h.railOverlayLoc[1] = overlayLoc[1];
+        h.railTop = top;
+        h.railDensity = density;
+        h.railOverlayWidth = overlayWidth;
+        h.railPad = pad;
+        try {
+            SideRail rail = Hosts.sideRail(act.getPackageName(), act, h.bar);
+            if (rail != null && rail.rect != null && rail.rect.width() > 0
+                    && rail.rect.height() > (int) (80f * density)) {
+                Rect railRect = new Rect(rail.rect);
+                railRect.offset(-overlayLoc[0], -overlayLoc[1]);
+                int railBottomLimit = top - (int) (4f * density);
+                int railDy = 0;
+                if (railRect.bottom > railBottomLimit) {
+                    railDy = railRect.bottom - railBottomLimit;
+                    railRect.offset(0, -railDy);
+                }
+                Rect[] itemRects = new Rect[rail.itemRects.length];
+                for (int i = 0; i < rail.itemRects.length; i++) {
+                    itemRects[i] = new Rect(rail.itemRects[i]);
+                    itemRects[i].offset(-overlayLoc[0], -overlayLoc[1] - railDy);
+                    int dx = railRect.centerX() - itemRects[i].centerX();
+                    if (dx != 0) itemRects[i].offset(dx, 0);
+                }
+                String railSig = rail.sig + "|" + railRect;
+                if (!railSig.equals(h.sideRailSig)) {
+                    h.sideRailSig = railSig;
+                    iso.setSideRail(railRect, itemRects, rail.items);
+                }
+                Rect railRegion = new Rect(railRect);
+                railRegion.inset(-pad, -pad);
+                railRegion.left = Math.max(0, railRegion.left);
+                railRegion.top = Math.max(0, railRegion.top);
+                railRegion.right = Math.min(overlayWidth, railRegion.right);
+                h.railRegion = railRegion;
+                if (h.railBackdrop == null) {
+                    h.railBackdrop = new Backdrop();
+                    h.railBackdrop.setContent(h.content);
+                    h.railBackdrop.setSampleScale();
+                    h.railBackdrop.setVideoSampler(
+                            new SurfaceVideoSampler("竖条"), act);
+                    final String railPkg = act.getPackageName();
+                    h.railBackdrop.setTextureLive(
+                            Hosts.textureLiveBackdrop(railPkg));
+                    h.railBackdrop.setFastPump(
+                            Hosts.fastBackdropPump(railPkg),
+                            () -> HostPolicies.of(railPkg).needsBackdropPump());
+                    // 新帧一到就推渲染层：以前只在 200ms 几何 tick 推，
+                    // 快泵采到的新帧没人推，竖条背景 5fps 慢半拍、翻页
+                    // 时还顶着上一页的黑带帧变黑（截图 8302）。
+                    h.railBackdrop.setOnFrame(() -> {
+                        if (h.live) pushRailBackdrop(h);
+                    });
+                    h.railBackdrop.setActive(true);
+                }
+                Rect railRegionInWindow = new Rect(railRegion);
+                railRegionInWindow.offset(overlayLoc[0], overlayLoc[1]);
+                h.railBackdrop.setRegion(railRegionInWindow);
+                h.railBackdrop.pump();
+                pushRailBackdrop(h);
+                return true;
+            }
+            if (!h.sideRailSig.isEmpty()) {
+                h.sideRailSig = "";
+                h.railRegion = null;
+                iso.setSideRail(new Rect(), new Rect[0], new Bitmap[0]);
+                iso.setSideRailBackdrop(null, new Rect(), false);
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 竖条在时 40ms 快跟一扫，贴原生控件走；竖条没了自动停。 */
+    private static void ensureRailFastFollow(Activity act, Holder h) {
+        if (h.railFastRunning || h.sideRailSig.isEmpty()) return;
+        h.railFastRunning = true;
+        MAIN.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (!h.live || h.sideRailSig.isEmpty()) {
+                    h.railFastRunning = false;
+                    return;
+                }
+                updateSideRail(act, h, h.railOverlayLoc, h.railTop,
+                        h.railDensity, h.railOverlayWidth, h.railPad);
+                if (h.live && !h.sideRailSig.isEmpty()) {
+                    MAIN.postDelayed(this, 40L);
+                } else {
+                    h.railFastRunning = false;
+                }
+            }
+        }, 40L);
+    }
+
+    /**
+     * 竖条采样帧推渲染层，口径同 Dock pushBackdrop：Texture 实时路
+     * painter 画树带视频纹理、位图只垫底；抓帧路位图优先。
+     * 黑帧/无帧直接清掉旧帧，不留上一页的黑带顶在玻璃里。
+     */
+    private static void pushRailBackdrop(Holder h) {
+        DockLayer iso = h.layer;
+        Backdrop backdrop = h.railBackdrop;
+        Rect region = h.railRegion;
+        if (iso == null || backdrop == null || region == null) return;
+        try {
+            boolean videoFrame = backdrop.hasUsableVideoFrame();
+            boolean textureLive = backdrop.textureLive()
+                    && backdrop.hasTextureVideoLayer();
+            Bitmap frame = backdrop.bitmap();
+            if (frame == null || frame.isRecycled()
+                    || (backdrop.looksBlack() && !videoFrame && !textureLive)) {
+                iso.setSideRailBackdrop(null, region, false);
+                return;
+            }
+            iso.setSideRailBackdrop(frame, region, videoFrame && !textureLive);
         } catch (Throwable ignored) {
         }
     }

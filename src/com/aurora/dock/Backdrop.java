@@ -40,8 +40,11 @@ public final class Backdrop {
 
     /** 采样位图相对屏幕的缩放。33+ 交给 Miuix 在 GPU 上模糊，1:1 采样保证清晰度。 */
     private float downscaleFactor = 4f;
-    /** 视频层重新扫描的间隔 */
+    /** 视频层重新扫描的间隔（有可用帧时）。 */
     private static final long RESCAN_MS = 1500L;
+    /** 没有可用视频帧时的重扫间隔：翻页后新视频面出现，旧层还在表里，
+     *  按 1500ms 等就是一秒多没采样（日志：未发现→检测到隔 1~7 秒）。 */
+    private static final long RESCAN_UNHEALTHY_MS = 250L;
     /** 两次内容树重绘之间的最小间隔（约 10fps）。玻璃后面还压着一层 4dp 模糊，够用且不抢帧。 */
     private static final long UI_GAP_MS = 80L;
     /** 视频层帧多久算过期。过期就不参与合成 —— 换页后残留的旧画面就是「别的界面」。 */
@@ -57,6 +60,7 @@ public final class Backdrop {
         Bitmap textureFull;
         Rect dst = new Rect();
         boolean pending;
+        long pendingSeq;
         boolean valid;
         long stamp;
         /** 连续抓到几帧「整片黑」。有些机型/播放器上 PixelCopy 抓 SurfaceView 就是黑的。 */
@@ -153,6 +157,8 @@ public final class Backdrop {
     /** 同一时刻只允许一个 PixelCopy 在飞：30fps 叠多层视频层会堆几十个请求，
      *  渲染线程被压住之后宿主会直接崩，这里统一收口。 */
     private int inflight;
+    private long inflightSeq;
+    private long inflightSince;
     private long lastRequestAt;
     private long frameStamp;
     private int lastLoggedLayerCount = -1;
@@ -288,7 +294,14 @@ public final class Backdrop {
     }
 
     private void captureLive() {
-        if (window == null || region.isEmpty() || inflight > 0) return;
+        if (window == null || region.isEmpty()) return;
+        if (inflight > 0
+                && SystemClock.uptimeMillis() - inflightSince > 600L) {
+            inflight = 0;
+            inflightSeq++;
+            for (Layer o : layers) o.pending = false;
+        }
+        if (inflight > 0) return;
         int sw = region.width();
         int sh = region.height();
         if (sw < 8 || sh < 8) return;
@@ -315,12 +328,14 @@ public final class Backdrop {
         }
         liveSrc.set(src);
         inflight++;
+        inflightSince = SystemClock.uptimeMillis();
+        final long liveSeq = ++inflightSeq;
         try {
             android.view.PixelCopy.request(window, src, dest,
                     new android.view.PixelCopy.OnPixelCopyFinishedListener() {
                         @Override
                         public void onPixelCopyFinished(int result) {
-                            inflight--;
+                            if (liveSeq == inflightSeq && inflight > 0) inflight--;
                             if (!liveActive) return;
                             if (result == android.view.PixelCopy.SUCCESS) {
                                 liveFails = 0;
@@ -572,10 +587,17 @@ public final class Backdrop {
         if (!hasFrame()) changed = true;
         // 播放中的视频层不会让 View 树重绘，只看「重绘次数」的话画面会冻在第一帧，
         // 玻璃里就是一张不动的旧截图。有活着的视频层时按固定节奏重新抓。
-        boolean live = hasLiveVideoLayer() || sampler != null;
+        boolean videoHost = textureLive || fastPumpEnabled;
+        boolean hasLive = hasLiveVideoLayer() || sampler != null;
+        // 视频宿主但还没采到可用帧（层没认到/帧全失效）：树不重绘也不能停泵，
+        // 停了就永远等不到重扫 —— 日志里「未发现视频层」能挂好几秒就是它。
+        boolean live = hasLive || (videoHost && !hasUsableVideoFrame());
         if (!changed && !force && !live) return;
         long now = SystemClock.uptimeMillis();
-        if (now - lastUiAt < ((textureLive || fastPumpEnabled) ? 40L : UI_GAP_MS)) return;
+        long gap = hasLive
+                ? ((textureLive || fastPumpEnabled) ? 40L : UI_GAP_MS)
+                : (videoHost ? 120L : UI_GAP_MS);
+        if (now - lastUiAt < gap) return;
         lastUiAt = now;
         lastPumpedDrawCount = drawn;
         force = false;
@@ -619,7 +641,9 @@ public final class Backdrop {
         }
 
         long now = SystemClock.uptimeMillis();
-        if (now - lastScan > RESCAN_MS || layers.isEmpty()) {
+        long rescanGap = (layers.isEmpty() || !hasUsableVideoFrame())
+                ? RESCAN_UNHEALTHY_MS : RESCAN_MS;
+        if (now - lastScan > rescanGap) {
             rescanLayers(c, now);
         }
 
@@ -675,7 +699,8 @@ public final class Backdrop {
                 Bitmap sf = sampler.capture(samplerAct, srcRegion);
                 if (sf != null && !sf.isRecycled() && quickOpaque(sf) >= 12) {
                     samplerFrame = sf;
-                    samplerStamp = SystemClock.uptimeMillis();
+                    long fs = sampler.frameStamp();
+                    samplerStamp = fs > 0 ? fs : SystemClock.uptimeMillis();
                 }
             } catch (Throwable ignored) {
             }
@@ -963,7 +988,12 @@ public final class Backdrop {
                 shiftedFrames = 0;
                 return;
             }
-            if (hasVideo()) {
+            // 有活着的视频面/采样器时纯色是视频条带本身没采到帧，上移取景
+            // 采到的还是同一条带，只会一级级空转几秒再复位、区域一变又重来
+            // （日志：抖音纯色上移循环，luma 恒 39）。视频页不上移。
+            if (hasVideo() || hasLiveVideoLayer() || sampler != null) {
+                autoShift = 0;
+                autoShiftStep = 0;
                 flatFrames = 0;
                 shiftedFrames = 0;
                 return;
@@ -1049,24 +1079,27 @@ public final class Backdrop {
         lastScan = now;
         layersScanned = true;
         List<View> found = new ArrayList<View>();
-        collect(root, found, 0);
-        boolean same = found.size() == layers.size();
-        if (same) {
-            for (int i = 0; i < found.size(); i++) {
-                if (layers.get(i).view != found.get(i)) {
-                    same = false;
-                    break;
-                }
-            }
-        }
-        if (same) return;
-
-        releaseLayers();
+        collect(root, found, 0, new int[]{8000});
+        // 按 View 身份保留已有 Layer（帧/usable/pending 都留着）：旧写法只要
+        // 层数或顺序一变就把所有帧回收重采，翻页时层数 0/1/2 来回翻，
+        // 玻璃就反复掉回无帧 ——「经常没有采样」有一半是它。
+        List<Layer> next = new ArrayList<Layer>();
         for (View v : found) {
-            Layer l = new Layer();
-            l.view = v;
-            layers.add(l);
+            Layer keep = null;
+            for (Layer l : layers) {
+                if (l.view == v) { keep = l; break; }
+            }
+            if (keep == null) {
+                keep = new Layer();
+                keep.view = v;
+            }
+            next.add(keep);
         }
+        for (Layer l : layers) {
+            if (!next.contains(l)) releaseLayer(l);
+        }
+        layers.clear();
+        layers.addAll(next);
         if (layers.size() != lastLoggedLayerCount) {
             lastLoggedLayerCount = layers.size();
             if (layers.isEmpty()) {
@@ -1078,8 +1111,9 @@ public final class Backdrop {
         }
     }
 
-    private void collect(View v, List<View> outList, int depth) {
+    private void collect(View v, List<View> outList, int depth, int[] budget) {
         if (v == null || depth > 40 || outList.size() >= 3) return;
+        if (budget[0]-- <= 0) return;
         if (v.getVisibility() != View.VISIBLE || !v.isShown()) return;
         if (v instanceof SurfaceView || v instanceof TextureView) {
             if (overlapsRegion(v)) outList.add(v);
@@ -1088,7 +1122,7 @@ public final class Backdrop {
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {
-                collect(g.getChildAt(i), outList, depth + 1);
+                collect(g.getChildAt(i), outList, depth + 1, budget);
             }
         }
     }
@@ -1133,8 +1167,12 @@ public final class Backdrop {
             if (l.view instanceof TextureView) {
                 TextureView tv = (TextureView) l.view;
                 if (!tv.isAvailable()) return;
-                int fullW = Math.max(4, Math.round(tv.getWidth() / downscaleFactor));
-                int fullH = Math.max(4, Math.round(tv.getHeight() / downscaleFactor));
+                // 整幅纹理只取底下一条，玻璃后还有 8dp 模糊：四分之一
+                // 分辨率足够。原来 1:1 整幅 getBitmap 在主线程每泵拷贝
+                // 1280x2772，泵本身就把帧拖慢了。
+                float texScale = Math.max(downscaleFactor, 4f);
+                int fullW = Math.max(4, Math.round(tv.getWidth() / texScale));
+                int fullH = Math.max(4, Math.round(tv.getHeight() / texScale));
                 if (l.textureFull == null || l.textureFull.isRecycled()
                         || l.textureFull.getWidth() != fullW
                         || l.textureFull.getHeight() != fullH) {
@@ -1203,16 +1241,26 @@ public final class Backdrop {
             }
 
             long nowMs = SystemClock.uptimeMillis();
+            // 看门狗：回调丢了（面被销毁等）inflight 会永远 >0，之后一帧都
+            // 不再请求 —— 无声地永久没采样。超过 600ms 就作废那一发。
+            if (inflight > 0 && nowMs - inflightSince > 600L) {
+                inflight = 0;
+                inflightSeq++;
+                for (Layer o : layers) o.pending = false;
+            }
             if (inflight > 0 || nowMs - lastRequestAt < 8L) return;
             lastRequestAt = nowMs;
             inflight++;
+            inflightSince = nowMs;
+            final long seq = ++inflightSeq;
             l.pending = true;
+            l.pendingSeq = seq;
             PixelCopy.request(sv, inter, l.frame, new PixelCopy.OnPixelCopyFinishedListener() {
                 @Override
                 public void onPixelCopyFinished(int result) {
-                    l.pending = false;
+                    if (l.pendingSeq == seq) l.pending = false;
                     synchronized (Backdrop.this) {
-                        if (inflight > 0) inflight--;
+                        if (seq == inflightSeq && inflight > 0) inflight--;
                     }
                     if (result == PixelCopy.SUCCESS) {
                         l.valid = true;
@@ -1230,7 +1278,7 @@ public final class Backdrop {
             if (l.pending) {
                 l.pending = false;
                 synchronized (Backdrop.this) {
-                    if (inflight > 0) inflight--;
+                    if (l.pendingSeq == inflightSeq && inflight > 0) inflight--;
                 }
             }
             l.valid = false;
@@ -1265,23 +1313,26 @@ public final class Backdrop {
 
     // ------------------------------------------------------------------ 释放
 
-    private void releaseLayers() {
-        for (Layer l : layers) {
-            if (l.frame != null && !l.frame.isRecycled() && !l.pending) {
-                try {
-                    l.frame.recycle();
-                } catch (Throwable ignored) {
-                }
+    private void releaseLayer(Layer l) {
+        if (l.frame != null && !l.frame.isRecycled() && !l.pending) {
+            try {
+                l.frame.recycle();
+            } catch (Throwable ignored) {
             }
-            if (l.textureFull != null && !l.textureFull.isRecycled()) {
-                try {
-                    l.textureFull.recycle();
-                } catch (Throwable ignored) {
-                }
-            }
-            l.frame = null;
-            l.textureFull = null;
         }
+        if (l.textureFull != null && !l.textureFull.isRecycled()) {
+            try {
+                l.textureFull.recycle();
+            } catch (Throwable ignored) {
+            }
+        }
+        l.frame = null;
+        l.textureFull = null;
+        l.valid = false;
+    }
+
+    private void releaseLayers() {
+        for (Layer l : layers) releaseLayer(l);
         layers.clear();
     }
 

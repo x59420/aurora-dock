@@ -82,6 +82,11 @@ object DouyinBridge {
          *  每泵（preDraw 32ms）只摘已登记层的背景/前景，不等 200ms 全扫。 */
         val bandLayers: MutableSet<View> =
             Collections.newSetFromMap(WeakHashMap<View, Boolean>())
+        /** 我们延伸过的容器原参数（height/bottomMargin/我们写的值）：进视频流页还原，
+         *  不让 MATCH_PARENT 写死在翻页 pager 的页面容器上把画面顶没。 */
+        val extendedOriginals: MutableMap<View, IntArray> = WeakHashMap()
+        /** 他人主页显式高度延伸时放开的祖先 clipChildren 原值，离开主页还原。 */
+        val clipOriginals: MutableMap<ViewGroup, Boolean> = WeakHashMap()
         var shopView: WeakReference<View>? = null
         var pager: WeakReference<View>? = null
         var lastPagerScroll: Int = Int.MIN_VALUE
@@ -372,6 +377,31 @@ object DouyinBridge {
                 )
             }
         }
+        // 离开他人主页：显式高度延伸与放开的祖先裁剪都还原，别把
+        // 原生底栏顶出屏外带回视频页（MATCH_PARENT 延伸照旧进视频页还原）。
+        if (!st.otherProfileActive) {
+            if (st.clipOriginals.isNotEmpty()) {
+                for ((ancestor, clip) in st.clipOriginals) {
+                    if (ancestor.isAttachedToWindow) ancestor.clipChildren = clip
+                }
+                st.clipOriginals.clear()
+            }
+            val explicitIt = st.extendedOriginals.entries.iterator()
+            while (explicitIt.hasNext()) {
+                val (view, orig) = explicitIt.next()
+                if (orig.size <= 2 || orig[2] <= 0) continue
+                val lp = view.layoutParams as? ViewGroup.MarginLayoutParams
+                if (lp != null && view.isAttachedToWindow &&
+                    lp.height == orig[2] && lp.bottomMargin == 0
+                ) {
+                    lp.height = orig[0]
+                    lp.bottomMargin = orig[1]
+                    view.layoutParams = lp
+                    view.requestLayout()
+                }
+                explicitIt.remove()
+            }
+        }
         // 已登记底色带层每泵复摘背景/前景（只摘 drawable，不碰 alpha/子 View，
         // overlay 时也安全）：宿主写回的底色画出来之前就没了。
         if (st.bandLayers.isNotEmpty()) {
@@ -484,6 +514,22 @@ object DouyinBridge {
 
     /** 顶部频道栏全部频道名（认选中用，含不收起的频道）。 */
     private val TOP_CHANNELS = FEED_CHANNELS + setOf("商城", "精选", "团购", "经验")
+
+    /** 首页非视频频道：频道底色带延伸只在这几家（+非首页格）放行。 */
+    private val NON_FEED_CHANNELS = setOf("商城", "精选", "团购", "经验")
+
+    /** 原生五格当前选中下标，读不到 -1（延伸判据失败安全用）。 */
+    private fun selectedTabIndex(row: ViewGroup?): Int {
+        if (row == null) return -1
+        var idx = 0
+        for (i in 0 until row.childCount) {
+            val child = row.getChildAt(i)
+            if (!child.isClickable) continue
+            if (child.isSelected || child.isActivated) return idx
+            idx++
+        }
+        return -1
+    }
 
     /**
      * 认顶部频道栏当前选中频道：屏上部 16% 内文字精确等于频道名的
@@ -742,6 +788,42 @@ object DouyinBridge {
             3f
         }
         val row = st.row?.get()
+        // 视频流页（推荐/关注/同城/直播/热点）只清底带背景，绝不延伸/改裁剪：
+        // 日志 0.2.33 03:52:58/03:53:19 收起后 2~3 秒一趟延伸 67/68 处，
+        // 把翻页 pager 的页面容器逐个顶成 MATCH_PARENT，和宿主翻页布局
+        // 打架，画面被藏/中间留黑带（用户：Dock 收起连画面一起藏）。
+        // 频道底色带是商城/精选/团购/经验/朋友的事，视频页内容原生铺满，
+        // 没有底带要延伸；底带背景照清（热点那条带还在）。
+        // 延伸只在确证非视频页时放行：首页非视频频道（商城/精选/团购/
+        // 经验）、非首页格（朋友/消息/我）、他人主页。频道判据读空
+        // （日志里频道= 频繁出现）时旧口径 !feedPage 会放行延伸，
+        // 正好在推荐页把页面容器顶没——读空按视频页处理，不延伸。
+        val selectedTab = selectedTabIndex(row)
+        val allowExtend = st.otherProfileActive || selectedTab > 0 ||
+            (selectedTab == 0 && st.feedChannel in NON_FEED_CHANNELS)
+        if (!allowExtend && st.extendedOriginals.isNotEmpty()) {
+            // 还原此前延伸过的容器（只还原仍是我们写的值，宿主改过的不碰）。
+            val it = st.extendedOriginals.entries.iterator()
+            while (it.hasNext()) {
+                val (view, orig) = it.next()
+                val lp = view.layoutParams as? ViewGroup.MarginLayoutParams
+                // 我们写的值记在 orig[2]（MATCH_PARENT 或他人主页的显式高度）；
+                // 宿主改写过的不碰。
+                val setHeight = if (orig.size > 2) orig[2]
+                    else ViewGroup.LayoutParams.MATCH_PARENT
+                if (lp != null && view.isAttachedToWindow &&
+                    lp.height == setHeight &&
+                    lp.bottomMargin == 0
+                ) {
+                    lp.height = orig[0]
+                    lp.bottomMargin = orig[1]
+                    view.layoutParams = lp
+                    view.requestLayout()
+                }
+                it.remove()
+            }
+            Glass.logPublic("Dock:抖音视频页还原延伸容器，画面不被顶没")
+        }
         var budget = 14000
         val scanStart = SystemClock.uptimeMillis()
         var expanded = 0
@@ -788,7 +870,8 @@ object DouyinBridge {
             val bottom = loc[1] + v.height
             val gapBelow = rootBottom - bottom
             val tall = v.height >= root.height * 0.35f
-            if (tall && gapBelow >= (12f * density).toInt() &&
+            if (allowExtend && expanded < 12 && tall &&
+                gapBelow >= (12f * density).toInt() &&
                 gapBelow <= (220f * density).toInt()
             ) {
                 if ((row != null && containsView(v, row)) || containsView(v, bar)) {
@@ -817,10 +900,73 @@ object DouyinBridge {
                     changed = true
                 }
                 val params = v.layoutParams as? ViewGroup.MarginLayoutParams
-                if (params != null &&
+                var profileExplicit = false
+                if (params != null && st.otherProfileActive &&
+                    params.bottomMargin == 0 &&
+                    (params.height == ViewGroup.LayoutParams.MATCH_PARENT ||
+                        st.extendedOriginals.containsKey(v))
+                ) {
+                    // 他人主页偶尔底色还在（日志 0.2.33 03:54/03:59/04:00
+                    // 进主页清扫清带恒 0，近失容器 gap=348 h=2424）：容器
+                    // 已是 MATCH_PARENT，父层被原生底栏顶在栏上沿，写
+                    // MATCH_PARENT 底边纹丝不动，内容下方留一整条空带透出
+                    // 祖先/窗口底色——那条带没有 drawable，清带自然 0 命中。
+                    // 改写显式高度（现高+gap）顶出父层，并放开祖先
+                    // clipChildren 让延伸段画出来；原值记账，进视频页/
+                    // 离开主页分别还原。只在他人主页走，频道/视频页不动。
+                    val desiredHeight = v.height + gapBelow
+                    if (desiredHeight > v.height) {
+                        val orig = st.extendedOriginals[v]
+                        if (orig == null) {
+                            st.extendedOriginals[v] = intArrayOf(
+                                params.height, params.bottomMargin, desiredHeight,
+                            )
+                        } else if (orig.size > 2) {
+                            orig[2] = desiredHeight
+                        } else {
+                            st.extendedOriginals[v] =
+                                intArrayOf(orig[0], orig[1], desiredHeight)
+                        }
+                        if (params.height != desiredHeight) {
+                            params.height = desiredHeight
+                            // ConstraintLayout 双约束时显式高度按 bias 居中，
+                            // 顶边对齐才把延伸段全放到底边。
+                            if (params.javaClass.name.contains("ConstraintLayout")) {
+                                try {
+                                    params.javaClass
+                                        .getField("verticalBias")
+                                        .setFloat(params, 0f)
+                                } catch (t: Throwable) {
+                                }
+                            }
+                            v.layoutParams = params
+                            changed = true
+                            profileExplicit = true
+                        }
+                        var ancestor = v.parent as? ViewGroup
+                        var hops = 0
+                        while (ancestor != null && ancestor !== root && hops++ < 12) {
+                            if (ancestor.clipChildren) {
+                                if (!st.clipOriginals.containsKey(ancestor)) {
+                                    st.clipOriginals[ancestor] = true
+                                }
+                                ancestor.clipChildren = false
+                                changed = true
+                                profileExplicit = true
+                            }
+                            ancestor = ancestor.parent as? ViewGroup
+                        }
+                    }
+                } else if (params != null &&
                     (params.bottomMargin != 0 ||
                         params.height != ViewGroup.LayoutParams.MATCH_PARENT)
                 ) {
+                    if (!st.extendedOriginals.containsKey(v)) {
+                        st.extendedOriginals[v] = intArrayOf(
+                            params.height, params.bottomMargin,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
+                    }
                     params.bottomMargin = 0
                     params.height = ViewGroup.LayoutParams.MATCH_PARENT
                     v.layoutParams = params
@@ -830,13 +976,21 @@ object DouyinBridge {
                     v.requestLayout()
                     expanded++
                     if (names.length < 120) {
-                        names.append(v.javaClass.simpleName).append(' ')
+                        names.append(v.javaClass.simpleName)
+                        if (profileExplicit) names.append("(主页显式高)")
+                        names.append(' ')
                     }
                 } else if (nearMiss.isEmpty()) {
                     nearMiss = v.javaClass.simpleName + " gap=" + gapBelow +
-                        " h=" + v.height + " padB=" + v.paddingBottom
+                        " h=" + v.height + " padB=" + v.paddingBottom +
+                        if (st.otherProfileActive) {
+                            " paramsH=" + (params?.height ?: -999)
+                        } else {
+                            ""
+                        }
                 }
-            } else if (tall && gapBelow in -(16f * density).toInt()..(12f * density).toInt() &&
+            } else if (allowExtend && expanded < 12 && tall &&
+                gapBelow in -(16f * density).toInt()..(12f * density).toInt() &&
                 v is ViewGroup
             ) {
                 // 已贴屏底但 padding 裁切：关 clip 让内容进 Dock 后面。
@@ -939,16 +1093,24 @@ object DouyinBridge {
     }
 
 
-    /** 子树里有没有视频面（SurfaceView/TextureView），预算封顶。 */
+    /**
+     * 子树里有没有视频面（SurfaceView/TextureView）。
+     * 预算耗尽按「有」算（失败安全）：旧预算 600 BFS 在抖音大树里
+     * 够不着深处的视频面就报没有，装视频的容器被当频道容器延伸
+     * MATCH_PARENT，一趟扩 60 多处把画面顶没（日志 0.2.33 实证）。
+     * 深搜+剪不可见子树，预算 6000；查不完宁可不延伸。
+     */
     private fun containsVideoSurface(root: View): Boolean {
-        var budget = 600
-        val queue = ArrayDeque<View>()
-        queue.add(root)
-        while (queue.isNotEmpty() && budget-- > 0) {
-            val v = queue.removeFirst()
+        var budget = 6000
+        val stack = ArrayDeque<View>()
+        stack.add(root)
+        while (stack.isNotEmpty()) {
+            if (budget-- <= 0) return true
+            val v = stack.removeLast()
+            if (v !== root && (v.visibility != View.VISIBLE || v.alpha <= 0.01f)) continue
             if (v is android.view.SurfaceView || v is android.view.TextureView) return true
             if (v is ViewGroup) {
-                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+                for (i in v.childCount - 1 downTo 0) stack.add(v.getChildAt(i))
             }
         }
         return false

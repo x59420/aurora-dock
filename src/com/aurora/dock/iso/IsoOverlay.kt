@@ -230,6 +230,8 @@ class IsoOverlay private constructor(
     /** 竖条自己的采样帧与采样区（与 Dock 条带分开采，玻璃才有真模糊）。 */
     private val sideRailBackdropImage = mutableStateOf<ImageBitmap?>(null)
     private var sideRailRegion by mutableStateOf(Rect())
+    /** 竖条采样帧是否带真视频帧合成（true=位图优先，false=painter 实时优先）。 */
+    private var sideRailVideoState by mutableStateOf(false)
 
     @Volatile
     private var disposed = false
@@ -326,6 +328,7 @@ class IsoOverlay private constructor(
                     sideRailItems = sideRailItems,
                     sideRailBackdropImage = sideRailBackdropImage,
                     sideRailRegion = sideRailRegion,
+                    sideRailVideo = sideRailVideoState,
                     onFeedExpand = { onFeedExpand.run() },
                     fanEnabled = fanEnabled.intValue != 0,
                     fanAnchor = fanAnchor.value,
@@ -405,9 +408,10 @@ class IsoOverlay private constructor(
     }
 
     /** 竖条采样帧：bitmap 为 null 清掉；rect 为采样区（覆盖层坐标，含 pad）。 */
-    fun setSideRailBackdrop(bitmap: Bitmap?, rect: Rect) {
+    fun setSideRailBackdrop(bitmap: Bitmap?, rect: Rect, videoComposite: Boolean) {
         if (disposed) return
         sideRailRegion = Rect(rect)
+        if (sideRailVideoState != videoComposite) sideRailVideoState = videoComposite
         sideRailBackdropImage.value = if (bitmap == null || bitmap.isRecycled) null
         else try { bitmap.asImageBitmap() } catch (_: Throwable) { null }
     }
@@ -660,6 +664,7 @@ private fun GlassSurface(
     sideRailBackdropImage: androidx.compose.runtime.State<ImageBitmap?> =
         androidx.compose.runtime.mutableStateOf(null),
     sideRailRegion: Rect = Rect(),
+    sideRailVideo: Boolean = false,
     /** 扇形模式（只抖音）：收起态一颗球，点开五个沿弧线散开。 */
     fanEnabled: Boolean = false,
     fanAnchor: Rect = Rect(),
@@ -771,8 +776,11 @@ private fun GlassSurface(
     val railRegionLeft = sideRailRegion.left.toFloat()
     val railRegionTop = sideRailRegion.top.toFloat()
     val railBackdrop = rememberLayerBackdrop(onDraw = {
+        // 口径同 Dock 条带：带真视频帧的合成位图才优先；Texture 实时路
+        // painter 画树实时带视频纹理、位图只垫底。旧版位图无条件优先，
+        // 位图又是 200ms 一推，竖条背景慢半拍、翻页顶黑带帧（截图 8302）。
         val frame = sideRailBackdropImage.value
-        if (frame != null && size.width > 0f && size.height > 0f) {
+        if (sideRailVideo && frame != null && size.width > 0f && size.height > 0f) {
             drawImage(
                 image = frame,
                 dstOffset = androidx.compose.ui.unit.IntOffset.Zero,
@@ -785,6 +793,17 @@ private fun GlassSurface(
         } else if (hostPainter != null && !painterBroken.get()
             && size.width > 0f && size.height > 0f
         ) {
+            if (frame != null) {
+                drawImage(
+                    image = frame,
+                    dstOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                    dstSize = androidx.compose.ui.unit.IntSize(
+                        size.width.toInt().coerceAtLeast(1),
+                        size.height.toInt().coerceAtLeast(1),
+                    ),
+                    filterQuality = FilterQuality.Low,
+                )
+            }
             try {
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
@@ -800,6 +819,16 @@ private fun GlassSurface(
             } catch (_: Throwable) {
                 painterBroken.set(true)
             }
+        } else if (frame != null && size.width > 0f && size.height > 0f) {
+            drawImage(
+                image = frame,
+                dstOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                dstSize = androidx.compose.ui.unit.IntSize(
+                    size.width.toInt().coerceAtLeast(1),
+                    size.height.toInt().coerceAtLeast(1),
+                ),
+                filterQuality = FilterQuality.Low,
+            )
         }
     })
     val density = LocalDensity.current
