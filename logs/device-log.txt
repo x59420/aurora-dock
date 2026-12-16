@@ -1,4 +1,4 @@
-Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 21:54:31
+Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 21:55:02
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �因=
@@ -1243,3 +1243,33 @@ Aurora Dock 0.2.30 设备日志 · 上传于 2026-12-16 21:54:31
 12-16 21:54:28  I [番茄小说] Dock:点第 3 格（番茄小说，原生 performClick 一次）
 12-16 21:54:28  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=33 已扩=3 短剧=false barTop=2629
 12-16 21:54:28  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=33 已扩=0 短剧=false barTop=2629
+12-16 21:54:31  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=25 已扩=0 短剧=false barTop=2629
+12-16 21:54:31  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=33 已扩=0 短剧=false barTop=2629
+12-16 21:54:34  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=30 已扩=0 短剧=false barTop=2629
+12-16 21:54:34  I [番茄小说] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 21:54:34  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=0 已扩=0 短剧=false barTop=2629
+12-16 21:54:47  I [QQ] QQ:已挂上系统生命周期回调
+12-16 21:54:47  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-16 21:54:47  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 21:54:47  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-16 21:54:47  I [QQ] QQ:图标 4 格（线性 4 · 实心 4）
+12-16 21:54:47  I [QQ] QQ:底栏采样基线 2 层
+12-16 21:54:47  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @0,2534 tabs=4）
+12-16 21:54:47  I [QQ] [QQ玻璃] 玻璃已绘制
+12-16 21:54:47  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-16 21:54:47  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-16 21:54:47  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-16 21:54:47  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-16 21:54:47  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 21:54:47  I [QQ] QQ:Dock 恢复显示
+12-16 21:54:47  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 RFWNavigationBarBackgroundView 1280x65
+12-16 21:54:49  I [QQ] QQ:底栏伴生层压掉 模糊层 QQBlurViewWrapper 1280x438
+12-16 21:54:49  I [QQ] QQ:底栏伴生层压掉 模糊层 QQNativeBlurViewWrapper 1280x438
+12-16 21:54:49  I [QQ] QQ:Dock 恢复显示
+12-16 21:54:49  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-16 21:54:49  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 RFWNavigationBarBackgroundView 1280x65
+12-16 21:54:49  I [QQ] QQ:底栏伴生层压掉 模糊层 QQBlurViewWrapper 1280x313
+12-16 21:54:49  I [QQ] QQ:底栏伴生层压掉 模糊层 QQNativeBlurViewWrapper 1280x313
+12-16 21:54:56  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
+12-16 21:54:58  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 View 1280x2
+12-16 21:54:58  I [QQ] QQ:底栏底色摘掉 底栏上方容器 LinearLayout 1280x142
