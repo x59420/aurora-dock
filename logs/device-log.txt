@@ -1,4 +1,4 @@
-Aurora Dock 0.2.33 设备日志 · 上传于 2026-12-17 03:49:56
+Aurora Dock 0.2.33 设备日志 · 上传于 2026-12-17 03:50:17
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-17 01:03:00  I [QQ] QQ:已挂上系统生命周期回调
@@ -1586,3 +1586,32 @@ Aurora Dock 0.2.33 设备日志 · 上传于 2026-12-17 03:49:56
 12-17 03:49:04  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
 12-17 03:49:04  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
 12-17 03:49:04  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=false 搜索通知=true 扫=148
+12-17 03:49:56  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 03:49:56  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=false 搜索通知=true 扫=148
+12-17 03:49:56  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-17 03:49:56  I [YouTube] Dock:YouTube视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-17 03:49:56  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240
+12-17 03:49:56  I [YouTube] Dock:视频区保留原生（不抬控件/不去底色/不延伸，YT）
+12-17 03:49:56  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-17 03:49:56  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 03:49:56  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 03:49:58  I [YouTube] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x221
+12-17 03:49:58  I [YouTube] Dock:YouTubeTexture 换面无帧，装回SurfaceView回落帧捕获
+12-17 03:50:02  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 03:50:02  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 03:50:02  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=true 搜索通知=false 扫=92
+12-17 03:50:07  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 03:50:07  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[Space Space Space View AppCompatTextView FrameLayout ClippedCircularImageView AppCompatImageView ConstraintLayout ] drawables=[BitmapDrawable GradientDrawable ] 格子=320x155 vis=0 alpha=1.0 整格渲染=- 判据=渲染失败:IllegalArgumentException 渲染失败:IllegalArgumentException 账号候选0 
+12-17 03:50:07  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-17 03:50:07  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 03:50:08  I [YouTube] Dock:视频区保留原生（不抬控件/不去底色/不延伸，YT）
+12-17 03:50:08  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=false 搜索通知=true 扫=70
+12-17 03:50:10  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-17 03:50:13  I [YouTube] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-17 03:50:13  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-17 03:50:13  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 03:50:13  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-17 03:50:13  I [YouTube] Dock:显隐在抖，5 秒内保持显示
+12-17 03:50:14  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=false 搜索通知=true 扫=71
+12-17 03:50:14  I [YouTube] Dock:Dock 恢复显示
+12-17 03:50:16  I [YouTube] Dock:视频流收起成按钮（上滑翻页）
