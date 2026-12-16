@@ -11,6 +11,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -241,7 +242,7 @@ private fun TopGradientBlur(pal: Palette, backdrop: Backdrop) {
 @Composable
 private fun GlassCard(
     pal: Palette, backdrop: Backdrop,
-    content: @Composable Column.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth().padding(top = 12.dp)
@@ -781,7 +782,7 @@ private fun GeneralPage(state: SettingsModel, pal: Palette, backdrop: Backdrop) 
 @Composable
 private fun SettingsDialog(
     title: String, pal: Palette, onDismiss: () -> Unit,
-    content: @Composable Column.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
