@@ -1156,7 +1156,7 @@ final class ComposeProbe {
             int budget = 3000;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
-                if (v == null) continue;
+                if (v == null || isOwnView(v)) continue;
                 String cn = v.getClass().getName();
                 if (cn.contains("AndroidComposeView")) {
                     strict.add(v);
@@ -1195,6 +1195,27 @@ final class ComposeProbe {
     }
 
     /**
+     * 我们自己的 View（玻璃层 IsoOverlay/SafeComposeHost 里的 ComposeView、
+     * 替身/盖带/挡板）：绝不能当宿主画布。0.2.17 真机 Dock 消失就是
+     * findCanvasViews 把自家玻璃 ComposeView 登记给 NativeBarEraser，
+     * 玻璃被裁到镜面 Y 以下，Dock 画了但看不见。
+     */
+    static boolean isOwnView(View v) {
+        try {
+            View cur = v;
+            int depth = 0;
+            while (cur != null && depth++ < 12) {
+                String cn = cur.getClass().getName();
+                if (cn.startsWith("com.aurora.dock")) return true;
+                android.view.ViewParent parent = cur.getParent();
+                cur = parent instanceof View ? (View) parent : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
      * 承载原生底栏像素的画布 View（删除原生底栏用，见 NativeBarEraser）：
      * Compose 画布 + Litho 画布（Muse/Threads/Spotify/X），面积 ≥ decor 1%、
      * 与底栏带相交、最多 6 块。整屏画布裁到镜面 Y 就删掉底栏那一条；
@@ -1215,7 +1236,7 @@ final class ComposeProbe {
             int[] loc = new int[2];
             while (!q.isEmpty() && budget-- > 0 && out.size() < 6) {
                 View v = q.poll();
-                if (v == null) continue;
+                if (v == null || isOwnView(v)) continue;
                 String cn = v.getClass().getName();
                 if ((cn.contains("LithoView") || cn.contains("ComponentHost"))
                         && !out.contains(v)) {

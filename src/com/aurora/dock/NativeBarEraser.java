@@ -92,6 +92,18 @@ public final class NativeBarEraser {
     /** 登记一块承载原生底栏的画布；clipWindowY = 原生底栏上边（窗口坐标）。 */
     public static void register(View v, int clipWindowY) {
         if (v == null || clipWindowY <= 0) return;
+        // 防误删自家玻璃画布（0.2.17 Dock 被自己裁掉）：祖先链上有
+        // com.aurora.dock 的 View 一律不登记。
+        try {
+            View cur = v;
+            int depth = 0;
+            while (cur != null && depth++ < 12) {
+                if (cur.getClass().getName().startsWith("com.aurora.dock")) return;
+                android.view.ViewParent parent = cur.getParent();
+                cur = parent instanceof View ? (View) parent : null;
+            }
+        } catch (Throwable ignored) {
+        }
         ensureHook();
         synchronized (REGISTRY) {
             Erase e = REGISTRY.get(v);

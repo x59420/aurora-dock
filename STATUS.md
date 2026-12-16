@@ -1,7 +1,19 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.17（versionCode 217）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.18（versionCode 218）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.18（2026-12-16）修 Dock 被自家裁剪误删 + 去掉盖带 + insets 抵消底栏占位内容铺底
+
+### 改了什么
+- Dock 消失修复：findCanvasViews 不再登记自家玻璃 ComposeView，NativeBarEraser 裁剪排除 com.aurora.dock 祖先链，探针不再把自家格子当宿主 Tab。
+- 虚拟盖带 VirtualCoverView 不再挂载：原生栏只靠绘制裁剪删除，玻璃采样下方真实内容，不再盖一层。
+- 内容铺底：hook View.dispatchApplyWindowInsets，对 decor/content/宿主画布把 navigationBars/systemBars bottom 改为 -bandH，抵消 Scaffold/自定义布局的底栏占位 padding，滚动内容铺到物理屏底滚进 Dock 背后；锚底控件 navigationBarsPadding 对负值按 0，输入框/迷你播放器不下沉；IME inset 不动；Dock 收起/拆除停用并还原。
+- View 滚动留白清理扩大到 LithoView/ComponentHost/NestedScroll，paddingBottom 清到 0 并放开 clip，收起还原。
+
+### 验证
+- 本地 javac 全量编译干净。
+- 真机待验：Dock 正常显示、内容滚到 Dock 背后、输入框原位可点、原生栏消失；日志看「内容铺底 insets 已抵消底栏占位」行。
 
 ## 0.2.17（2026-12-16）内容铺到底不动布局：清滚动留白 + 原生栏绘制删除 + 采样真实内容
 

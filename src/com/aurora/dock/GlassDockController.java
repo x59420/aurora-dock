@@ -550,6 +550,8 @@ public final class GlassDockController {
         public final java.util.Map<View, int[]> virtualScrollPads =
                 new java.util.WeakHashMap<View, int[]>();
         public boolean virtualScrollLogged;
+        public boolean virtualScrollZeroLogged;
+        public int virtualScrollLastCleared = -1;
         /** 0.2.15 前置：待确认的新格数与连续一致轮数（格数变化迟滞，防 Muse 4/5/6 跳变）。 */
         public int virtualPendingCount;
         public int virtualPendingStreak;
@@ -1415,7 +1417,10 @@ public final class GlassDockController {
                 Glass.warn("Dock:拆除未完成 摘下替身底栏 " + t);
             }
         }
-        if (h.virtual) restoreVirtualScrollPads(h);
+        if (h.virtual) {
+            setVirtualInsetsEnabled(act, false);
+            restoreVirtualScrollPads(h);
+        }
         for (int i = 0; i < h.erasedViews.size(); i++) {
             NativeBarEraser.unregister(h.erasedViews.get(i));
         }
@@ -1526,6 +1531,8 @@ public final class GlassDockController {
                 h.virtualCover.invalidate();
             }
             if (h.virtual) {
+                setVirtualInsetsEnabled(act, true);
+                if (Hosts.zeroNavInset(act.getPackageName())) hookVirtualInsets(act, h);
                 clearVirtualScrollPads(act, h);
                 refreshBarEraser(act, h, true);
             }
@@ -1598,6 +1605,7 @@ public final class GlassDockController {
             if (h.virtualCover != null) h.virtualCover.setVisibility(View.GONE);
             if (h.virtual) {
                 setBarEraserEnabled(h, false);
+                setVirtualInsetsEnabled(act, false);
                 restoreVirtualScrollPads(h);
             }
         } catch (Throwable ignored) {
@@ -2493,36 +2501,143 @@ public final class GlassDockController {
      * 把这一项归零（visible 与 ignoringVisibility 两份都改），内容自己铺到玻璃下面。
      * 只动 navigationBars 一种 inset，状态栏 / 刘海 / 输入法不动。
      */
-    private static final java.util.WeakHashMap<Activity, Boolean> VIRTUAL_INSETS_HOOKED =
-            new java.util.WeakHashMap<Activity, Boolean>();
+    /**
+     * 内容铺到底的 insets 路（0.2.18）：旧版只把 navigationBars.bottom 归零，
+     * 只消掉手势条那一条，Scaffold/自定义布局按「底栏高 + nav inset」给内容
+     * 留的底部 padding 还在，7 家日志全是「未清到滚动留白」，内容停在 Dock
+     * 上方、带内一片死色，用户感觉像盖了一层。
+     *
+     * 现在 hook View.dispatchApplyWindowInsets（不顶掉宿主自己的
+     * OnApplyWindowInsetsListener）：对登记的 decor/content/宿主画布，把
+     * navigationBars 与 systemBars 的 bottom 改成 -bandH。宿主按
+     * 「底栏占位 + nav inset」算内容底部 padding 时正好抵消为 0，滚动内容
+     * 铺到物理屏底、滚进 Dock 背后；锚底控件的 navigationBarsPadding
+     * 对负值按 0 处理，输入框/迷你播放器位置不动、照常可点。IME inset
+     * 不动。Dock 收起/拆除时停用并 requestApplyInsets 还原。
+     */
+    private static final class VirtualInsetsState {
+        int bandH;
+        boolean enabled = true;
+        boolean logged;
+        int hits;
+    }
 
-    private static void hookVirtualInsets(Activity act) {
+    private static final java.util.WeakHashMap<Activity, VirtualInsetsState>
+            VIRTUAL_INSETS = new java.util.WeakHashMap<Activity, VirtualInsetsState>();
+    private static final java.util.WeakHashMap<View, Activity> VIRTUAL_INSETS_TARGETS =
+            new java.util.WeakHashMap<View, Activity>();
+    private static boolean virtualInsetsHooked;
+
+    private static void ensureVirtualInsetsHook() {
+        synchronized (VIRTUAL_INSETS) {
+            if (virtualInsetsHooked) return;
+            virtualInsetsHooked = true;
+        }
         try {
-            if (Boolean.TRUE.equals(VIRTUAL_INSETS_HOOKED.get(act))) return;
-            View content = act.findViewById(android.R.id.content);
-            if (content == null) return;
-            VIRTUAL_INSETS_HOOKED.put(act, Boolean.TRUE);
-            content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-                @Override
-                public android.view.WindowInsets onApplyWindowInsets(View v,
-                                                                     android.view.WindowInsets insets) {
-                    try {
-                        if (android.os.Build.VERSION.SDK_INT >= 30) {
-                            int nav = android.view.WindowInsets.Type.navigationBars();
-                            android.graphics.Insets in = insets.getInsets(nav);
-                            android.graphics.Insets zero =
-                                    android.graphics.Insets.of(in.left, in.top, in.right, 0);
-                            return new android.view.WindowInsets.Builder(insets)
-                                    .setInsets(nav, zero)
-                                    .setInsetsIgnoringVisibility(nav, zero)
-                                    .build();
+            de.robv.android.xposed.XposedBridge.hookAllMethods(View.class,
+                    "dispatchApplyWindowInsets",
+                    new de.robv.android.xposed.XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (android.os.Build.VERSION.SDK_INT < 30) return;
+                                if (!(param.thisObject instanceof View)) return;
+                                if (param.args == null || param.args.length < 1
+                                        || !(param.args[0] instanceof android.view.WindowInsets)) {
+                                    return;
+                                }
+                                Activity act;
+                                synchronized (VIRTUAL_INSETS) {
+                                    act = VIRTUAL_INSETS_TARGETS.get(
+                                            (View) param.thisObject);
+                                }
+                                if (act == null) return;
+                                VirtualInsetsState st;
+                                synchronized (VIRTUAL_INSETS) {
+                                    st = VIRTUAL_INSETS.get(act);
+                                }
+                                if (st == null || !st.enabled || st.bandH <= 0) return;
+                                android.view.WindowInsets insets =
+                                        (android.view.WindowInsets) param.args[0];
+                                int nav = android.view.WindowInsets.Type.navigationBars();
+                                int sys = android.view.WindowInsets.Type.systemBars();
+                                android.graphics.Insets navIn = insets.getInsets(nav);
+                                android.graphics.Insets sysIn = insets.getInsets(sys);
+                                int target = -st.bandH;
+                                if (navIn.bottom == target && sysIn.bottom == target) return;
+                                android.graphics.Insets navZero = android.graphics.Insets.of(
+                                        navIn.left, navIn.top, navIn.right, target);
+                                android.graphics.Insets sysZero = android.graphics.Insets.of(
+                                        sysIn.left, sysIn.top, sysIn.right, target);
+                                param.args[0] = new android.view.WindowInsets.Builder(insets)
+                                        .setInsets(nav, navZero)
+                                        .setInsetsIgnoringVisibility(nav, navZero)
+                                        .setInsets(sys, sysZero)
+                                        .setInsetsIgnoringVisibility(sys, sysZero)
+                                        .build();
+                                st.hits++;
+                                if (!st.logged) {
+                                    st.logged = true;
+                                    Glass.log("Dock:内容铺底 insets 已抵消底栏占位（nav bottom "
+                                            + navIn.bottom + " -> " + target
+                                            + "，bandH=" + st.bandH
+                                            + "，锚底控件 padding 按 0 不下沉）");
+                                }
+                            } catch (Throwable ignored) {
+                            }
                         }
-                    } catch (Throwable ignored) {
-                    }
-                    return insets;
+                    });
+        } catch (Throwable t) {
+            Glass.warnOnce("virtual-insets-hook",
+                    "Dock:内容铺底 insets hook 挂不上 " + t);
+        }
+    }
+
+    private static void hookVirtualInsets(Activity act, Holder h) {
+        try {
+            if (act == null || h == null) return;
+            ensureVirtualInsetsHook();
+            VirtualInsetsState st;
+            synchronized (VIRTUAL_INSETS) {
+                st = VIRTUAL_INSETS.get(act);
+                if (st == null) {
+                    st = new VirtualInsetsState();
+                    VIRTUAL_INSETS.put(act, st);
                 }
-            });
-            content.requestApplyInsets();
+            }
+            st.bandH = Math.max(st.bandH, h.virtualBandH);
+            st.enabled = true;
+            View decor = act.getWindow() == null ? null
+                    : act.getWindow().getDecorView();
+            View content = act.findViewById(android.R.id.content);
+            synchronized (VIRTUAL_INSETS) {
+                if (decor != null) VIRTUAL_INSETS_TARGETS.put(decor, act);
+                if (content != null) VIRTUAL_INSETS_TARGETS.put(content, act);
+                if (decor != null) {
+                    for (View v : ComposeProbe.findCanvasViews(decor,
+                            h.virtualMirrorY > 0 ? h.virtualMirrorY : decor.getHeight())) {
+                        VIRTUAL_INSETS_TARGETS.put(v, act);
+                    }
+                }
+            }
+            if (decor != null) decor.requestApplyInsets();
+            if (content != null) content.requestApplyInsets();
+        } catch (Throwable t) {
+            Glass.warnOnce("virtual-insets", "Dock:内容铺底 insets 登记失败 " + t);
+        }
+    }
+
+    private static void setVirtualInsetsEnabled(Activity act, boolean enabled) {
+        try {
+            VirtualInsetsState st;
+            synchronized (VIRTUAL_INSETS) {
+                st = VIRTUAL_INSETS.get(act);
+            }
+            if (st == null || st.enabled == enabled) return;
+            st.enabled = enabled;
+            View decor = act.getWindow() == null ? null
+                    : act.getWindow().getDecorView();
+            if (decor != null) decor.requestApplyInsets();
         } catch (Throwable ignored) {
         }
     }
@@ -2640,7 +2755,7 @@ public final class GlassDockController {
             }
             // Compose 内部按 navigationBars insets 给内容留底部 padding：
             // 归零后内容自己铺到玻璃下面（照 LiquidTab 的 configureInsets）。
-            if (Hosts.zeroNavInset(act.getPackageName())) hookVirtualInsets(act);
+            if (Hosts.zeroNavInset(act.getPackageName())) hookVirtualInsets(act, h);
             h.content = content;
             // 内容铺到底（用户 2026-12-16 定）：只清滚动容器底部留白，
             // 不动布局——输入框/迷你播放器等锚底控件位置和点击原样，
@@ -2737,20 +2852,10 @@ public final class GlassDockController {
             } catch (Throwable ignored) {
             }
 
-            // 0.2.10 盖带：原生 Compose 底栏压不掉 alpha（整屏一块画布），
-            // 玻璃胶囊之外的带内区域（胶囊上下、导航栏条）以前直接露原生像素。
-            // 盖带把「底栏上方的内容」移位画满整带，原生栏一像素不露；
-            // 胶囊可以按原生格子高度画，不必再为了盖满而拉满整带。
-            try {
-                VirtualCoverView cover = new VirtualCoverView(act, h, content);
-                FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(sw, barH);
-                clp.leftMargin = 0;
-                clp.topMargin = barTop;
-                decor.addView(cover, clp);
-                h.virtualCover = cover;
-            } catch (Throwable t) {
-                Glass.warn("Dock:虚拟底栏盖带挂不上，继续用玻璃层 " + t);
-            }
+            // 不再挂盖带（用户 2026-12-16：感觉像在上面盖了一层）。
+            // 原生栏靠 NativeBarEraser 绘制裁剪删除，内容靠 insets 抵消
+            // + 清滚动留白铺到 Dock 背后，玻璃采样下方真实内容。
+            h.virtualCover = null;
 
             // 挡板盖住底栏那一条：原生底栏还在下面，别让手点穿过去。
             try {
@@ -3066,8 +3171,8 @@ public final class GlassDockController {
                     : act.getWindow().getDecorView();
             int sh = decor != null ? decor.getHeight() : 0;
             if (sh <= 0) return;
-            int nav = navigationBarInsetBottom(act);
             int cleared = 0;
+            int clearedPx = 0;
             java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
             stack.push(h.content);
             int budget = 4000;
@@ -3083,35 +3188,64 @@ public final class GlassDockController {
                 String cn = v.getClass().getName();
                 boolean scrollable = v.isScrollContainer()
                         || cn.contains("RecyclerView") || cn.contains("ScrollView")
-                        || cn.contains("ListView") || cn.contains("LithoScroll");
-                if (!scrollable || v.getHeight() < sh * 2 / 5) continue;
+                        || cn.contains("ListView") || cn.contains("LithoScroll")
+                        || cn.contains("LithoView") || cn.contains("ComponentHost")
+                        || cn.contains("NestedScroll");
+                if (!scrollable || v.getHeight() < sh * 7 / 20) continue;
+                if (ComposeProbe.isOwnView(v)) continue;
                 int[] loc = new int[2];
                 v.getLocationInWindow(loc);
                 int bottom = loc[1] + v.getHeight();
-                if (bottom < h.virtualMirrorY - 16) continue;
-                if (v.getPaddingBottom() <= nav) continue;
+                if (bottom < h.virtualMirrorY - 32) continue;
+                boolean clipPad = (v instanceof ViewGroup)
+                        && ((ViewGroup) v).getClipToPadding();
+                boolean clipKids = (v instanceof ViewGroup)
+                        && ((ViewGroup) v).getClipChildren();
+                if (v.getPaddingBottom() <= 0 && !clipPad && !clipKids) continue;
                 if (!h.virtualScrollPads.containsKey(v)) {
-                    int clip = (v instanceof ViewGroup)
-                            && ((ViewGroup) v).getClipToPadding() ? 1 : 0;
-                    h.virtualScrollPads.put(v,
-                            new int[]{v.getPaddingBottom(), clip});
+                    h.virtualScrollPads.put(v, new int[]{v.getPaddingBottom(),
+                            clipPad ? 1 : 0, clipKids ? 1 : 0});
                 }
+                clearedPx += Math.max(0, v.getPaddingBottom());
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
-                        v.getPaddingRight(), nav);
+                        v.getPaddingRight(), 0);
                 if (v instanceof ViewGroup) {
                     ((ViewGroup) v).setClipToPadding(false);
+                    ((ViewGroup) v).setClipChildren(false);
+                }
+                // 祖先链 clipChildren 也放开，不然子内容画出滚动容器
+                // 底边仍被祖先裁掉，铺不到 Dock 背后。只放底边够到
+                // 底带、且不是我们自己 View 的祖先，收起时一并还原。
+                ViewParent parent = v.getParent();
+                int depth = 0;
+                while (parent instanceof ViewGroup && depth++ < 8) {
+                    ViewGroup g = (ViewGroup) parent;
+                    if (g == h.content || ComposeProbe.isOwnView(g)) break;
+                    int[] gloc = new int[2];
+                    g.getLocationInWindow(gloc);
+                    if (gloc[1] + g.getHeight() < h.virtualMirrorY - 32) break;
+                    if (g.getClipChildren()) {
+                        if (!h.virtualScrollPads.containsKey(g)) {
+                            h.virtualScrollPads.put(g, new int[]{
+                                    g.getPaddingBottom(),
+                                    g.getClipToPadding() ? 1 : 0, 1});
+                        }
+                        g.setClipChildren(false);
+                    }
+                    parent = g.getParent();
                 }
                 cleared++;
             }
-            if (!h.virtualScrollLogged) {
+            if (cleared > 0 && cleared != h.virtualScrollLastCleared) {
+                h.virtualScrollLastCleared = cleared;
                 h.virtualScrollLogged = true;
-                if (cleared > 0) {
-                    Glass.log("Dock:内容铺到底（清滚动容器底部留白 " + cleared
-                            + " 个，布局不动，采样下方真实内容）");
-                } else {
-                    Glass.log("Dock:内容铺底未清到滚动留白（滚动容器在 Compose/Litho "
-                            + "画布内部或本无底部留白），采样以画布真实内容为准");
-                }
+                Glass.log("Dock:内容铺到底（清滚动容器底部留白 " + cleared
+                        + " 个共 " + clearedPx + "px，clip 放开，布局不动，"
+                        + "采样下方真实内容）");
+            } else if (cleared == 0 && !h.virtualScrollZeroLogged) {
+                h.virtualScrollZeroLogged = true;
+                Glass.log("Dock:内容铺底未清到 View 滚动留白（靠 insets 抵消"
+                        + "底栏占位铺底，见 insets 日志；采样真实内容）");
             }
         } catch (Throwable t) {
             Glass.warnOnce("virtual-scrollpad", "Dock:清滚动留白失败 " + t);
@@ -3129,11 +3263,29 @@ public final class GlassDockController {
                         v.getPaddingRight(), e.getValue()[0]);
                 if (v instanceof ViewGroup) {
                     ((ViewGroup) v).setClipToPadding(e.getValue()[1] == 1);
+                    if (e.getValue().length > 2) {
+                        ((ViewGroup) v).setClipChildren(e.getValue()[2] == 1);
+                    }
                 }
             }
             h.virtualScrollPads.clear();
+            h.virtualScrollLastCleared = -1;
         } catch (Throwable ignored) {
         }
+    }
+
+    private static boolean isDescendantOf(View v, View ancestor) {
+        try {
+            View cur = v;
+            int depth = 0;
+            while (cur != null && depth++ < 16) {
+                if (cur == ancestor) return true;
+                ViewParent parent = cur.getParent();
+                cur = parent instanceof View ? (View) parent : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static void refreshBarEraser(Activity act, Holder h, boolean enabled) {
@@ -3141,8 +3293,19 @@ public final class GlassDockController {
             if (!h.virtual || h.virtualMirrorY <= 0) return;
             View decor = act.getWindow() == null ? null
                     : act.getWindow().getDecorView();
+            // 先剔掉误登记的自家玻璃画布（0.2.17 Dock 被自己裁掉的根因）。
+            for (int i = h.erasedViews.size() - 1; i >= 0; i--) {
+                View v = h.erasedViews.get(i);
+                if (ComposeProbe.isOwnView(v)
+                        || (h.layer != null && isDescendantOf(v, h.layer.view()))) {
+                    NativeBarEraser.unregister(v);
+                    h.erasedViews.remove(i);
+                }
+            }
             if (decor != null) {
                 for (View v : ComposeProbe.findCanvasViews(decor, h.virtualMirrorY)) {
+                    if (ComposeProbe.isOwnView(v)) continue;
+                    if (h.layer != null && isDescendantOf(v, h.layer.view())) continue;
                     NativeBarEraser.register(v, h.virtualMirrorY);
                     if (!h.erasedViews.contains(v)) h.erasedViews.add(v);
                 }
