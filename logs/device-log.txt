@@ -1,4 +1,4 @@
-Aurora Dock 0.2.15 设备日志 · 上传于 2026-12-16 11:46:46
+Aurora Dock 0.2.15 设备日志 · 上传于 2026-12-16 11:47:07
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-15 13:18:30  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
@@ -638,3 +638,55 @@ Aurora Dock 0.2.15 设备日志 · 上传于 2026-12-16 11:46:46
 12-16 11:46:41  I [Instagram] Dock:滚动容器 DiscoveryRecyclerView 1280x2620 top=152 bottom=2772 padB=0 clipPad=0 子=15
 12-16 11:46:41  I [Instagram] Dock:带内诊断 屏高=2772 带=2525~2772 命中=95 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=4] [LinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FitWindowsLinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [ContentFrameLayout 1280x2772 @0 padB=0 clipPad=0 bg=- a=100 子=3] [IgFrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=6] [SwipeNavigationContainer 1280x2772 @0 padB=0 clipPad=1 bg=ColorD
 12-16 11:46:44  I [Instagram] Dock:点格子前还原底栏 成功（现在 247px，归零前 247px）
+12-16 11:46:46  I [Instagram] Dock:底栏底色摘掉 底部整宽底色 09Xt 1280x780
+12-16 11:46:47  I [Instagram] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 11:46:47  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
+12-16 11:46:47  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 11:46:47  I [Instagram] Dock:底栏带层 View 1280x273@2499,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 11:46:47  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 11:46:47  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 11:46:47  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 11:46:47  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 11:46:47  I [Instagram] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 11:46:47  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-16 11:46:47  I [Instagram] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 11:46:47  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 11:46:47  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 11:46:52  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 11:46:52  I [YouTube] Dock:入口心跳 设置请求=已发
+12-16 11:46:52  I [YouTube] Dock:设置已同步（日志 开）
+12-16 11:46:52  I [YouTube] Dock:已挂上系统生命周期回调
+12-16 11:46:52  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-16 11:46:52  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
+12-16 11:46:52  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
+12-16 11:46:52  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-16 11:46:52  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-16 11:46:52  I [YouTube] Dock:底栏采样基线 2 层
+12-16 11:46:52  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
+12-16 11:46:52  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-16 11:46:52  I [YouTube] [QQ玻璃] 玻璃已绘制
+12-16 11:46:52  I [YouTube] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x221
+12-16 11:46:52  I [YouTube] 设置:收到设置界面的改动，立刻应用
+12-16 11:46:56  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 156x52
+12-16 11:46:56  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 214x78
+12-16 11:46:56  I [YouTube] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1176x91
+12-16 11:47:03  I [GitHub] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-16 11:47:03  I [GitHub] Dock:入口心跳 设置请求=已发
+12-16 11:47:03  I [GitHub] Dock:设置已同步（日志 开）
+12-16 11:47:03  I [GitHub] Dock:已挂上系统生命周期回调
+12-16 11:47:03  I [GitHub] [Dock玻璃] 已从模块 APK 解出 1 个 native 库
+12-16 11:47:03  I [GitHub] Dock:玻璃位置 Rect(0, 2447 - 1080, 2707)（原生底栏 Rect(0, 2434 - 1080, 2772)）
+12-16 11:47:03  I [GitHub] Dock:GitHub 只读出 3 格，按固定的 4 格等分接管
+12-16 11:47:03  I [GitHub] Dock:Dock 已挂上（虚拟底栏 3 格，语义 Tab 校准 · 盖带 2434-2772 · 胶囊 2447-2707 · 诊断 Tab节点=0 画布面积=9% a11y=3/3 语义=-1/-1）
+12-16 11:47:03  I [GitHub] [Dock玻璃] 玻璃已绘制
+12-16 11:47:03  I [GitHub] Dock:玻璃位置 Rect(0, 2512 - 1280, 2707)（原生底栏 Rect(0, 2499 - 1280, 2772)）
+12-16 11:47:03  I [GitHub] Dock:虚拟底栏重新对齐（3 格 · 胶囊 2512-2772 · 选中标记=无（整行读不到选中态））
+12-16 11:47:03  I [GitHub] Dock:底栏采样基线 1 层
+12-16 11:47:04  I [GitHub] 设置:收到设置界面的改动，立刻应用
+12-16 11:47:04  I [GitHub] Dock:虚拟点击 #1 路径=无障碍Provider 已派发
+12-16 11:47:06  I [GitHub] Dock:玻璃位置 Rect(0, 2512 - 1280, 2707)（原生底栏 Rect(0, 2499 - 1280, 2772)）
+12-16 11:47:06  I [GitHub] Dock:虚拟底栏重新对齐（3 格 · 胶囊 2512-2772 · 选中标记=无（整行读不到选中态））
+12-16 11:47:06  I [GitHub] Dock:虚拟点击 #2 路径=无障碍Provider 已派发
+12-16 11:47:06  I [GitHub] Dock:虚拟点击后 #1 @600ms 整行无选中标记（回读不可用，不能断定没切页）
+12-16 11:47:06  I [GitHub] Dock:虚拟点击后 #2 @600ms 整行无选中标记（回读不可用，不能断定没切页）
+12-16 11:47:06  I [GitHub] Dock:虚拟点击 #0 路径=无障碍Provider 已派发
