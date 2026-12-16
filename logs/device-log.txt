@@ -1,4 +1,4 @@
-Aurora Dock 0.2.23 设备日志 · 上传于 2026-12-16 16:14:48
+Aurora Dock 0.2.23 设备日志 · 上传于 2026-12-16 16:15:45
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 erFrameLayout
@@ -1843,3 +1843,54 @@ erFrameLayout
 12-16 16:14:44  I [Instagram] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x52
 12-16 16:14:48  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
 12-16 16:14:48  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:50  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:54  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:56  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:58  I [微信] 设置:检测到新配置，重新应用
+12-16 16:14:59  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:14:59  I [Instagram] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SwipeNavigationContainer 1280x2772
+12-16 16:14:59  I [Instagram] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-16 16:14:59  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-16 16:14:59  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:14:59  I [Instagram] Dock:底栏带层 View 1280x247@2525,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 16:14:59  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:14:59  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:14:59  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:14:59  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:14:59  I [Instagram] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:14:59  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:14:59  I [Instagram] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:14:59  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 16:14:59  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 16:15:00  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:02  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:04  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:06  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:09  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:09  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:15:11  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:13  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:15  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:17  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:19  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:20  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:15:21  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:23  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:26  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:31  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:15:31  I [Instagram] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SwipeNavigationContainer 1280x2772
+12-16 16:15:31  I [Instagram] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-16 16:15:31  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-16 16:15:31  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:15:31  I [Instagram] Dock:底栏带层 View 1280x247@2525,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 16:15:31  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:15:31  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:15:31  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 16:15:31  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:15:31  I [Instagram] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:15:31  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 16:15:31  I [Instagram] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 16:15:31  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 16:15:31  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 16:15:32  I [微信] 设置:检测到新配置，重新应用
+12-16 16:15:34  I [微信] 设置:检测到新配置，重新应用
