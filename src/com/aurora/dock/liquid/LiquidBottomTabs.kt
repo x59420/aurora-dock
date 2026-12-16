@@ -423,7 +423,7 @@ fun LiquidBottomTabs(
                                     translationX = if (isLtr) -progressOffset else progressOffset
                                 },
                             verticalAlignment = Alignment.CenterVertically,
-                            content = { content(::activateTab, nearestProgress) },
+                            content = { content(::activateTab, nearestProgress, collapse) },
                         )
                     }
                 }
