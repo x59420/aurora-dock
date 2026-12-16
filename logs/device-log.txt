@@ -1,4 +1,4 @@
-Aurora Dock 0.2.24 设备日志 · 上传于 2026-12-16 16:28:10
+Aurora Dock 0.2.24 设备日志 · 上传于 2026-12-16 16:28:36
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 erFrameLayout
@@ -2533,3 +2533,25 @@ erFrameLayout
 12-16 16:28:09  I [微信] 设置:检测到新配置，重新应用
 12-16 16:28:10  I [YouTube] Dock:底栏底色摘掉 View 1280x520
 12-16 16:28:10  I [YouTube] Dock:底栏伴生层压掉 ysn 1072x118
+12-16 16:28:11  I [微信] 设置:检测到新配置，重新应用
+12-16 16:28:11  I [YouTube] Dock:底栏底色摘掉 View 1280x520
+12-16 16:28:11  I [YouTube] Dock:底栏伴生层压掉 底栏整条 ysn 1072x85
+12-16 16:28:11  I [YouTube] Dock:底栏伴生层压掉 底栏整条 ysn 1020x59
+12-16 16:28:13  I [微信] 设置:检测到新配置，重新应用
+12-16 16:28:15  I [YouTube] Dock:底栏伴生层压掉 ysn 1020x58
+12-16 16:28:15  I [YouTube] Dock:底栏伴生层压掉 底栏整条 ysn 1072x84
+12-16 16:28:17  I [微信] 设置:检测到新配置，重新应用
+12-16 16:28:19  I [微信] 设置:检测到新配置，重新应用
+12-16 16:28:19  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 16:28:21  I [YouTube] Dock:底栏底色摘掉 View 1280x520
+12-16 16:28:23  I [YouTube] Dock:底栏伴生层压掉 底栏整条 ysn 1072x85
+12-16 16:28:23  I [YouTube] Dock:底栏伴生层压掉 底栏整条 ysn 1020x59
+12-16 16:28:24  I [微信] 设置:检测到新配置，重新应用
+12-16 16:28:26  I [YouTube] Dock:YouTube Shorts 延伸已还原（离开 Shorts）
+12-16 16:28:26  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[Space Space Space ViewStub ViewStub ClippedCircularImageView FrameLayout AppCompatImageView ConstraintLayout ] drawables=[BitmapDrawable GradientDrawable ] 格子=320x156 vis=0 alpha=1.0 整格渲染=-
+12-16 16:28:26  I [微信] 设置:检测到新配置，重新应用
+12-16 16:28:27  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 144x52
+12-16 16:28:27  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 202x78
+12-16 16:28:28  I [微信] 设置:检测到新配置，重新应用
+12-16 16:28:31  I [YouTube] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 16:28:33  I [微信] 设置:检测到新配置，重新应用
