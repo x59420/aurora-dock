@@ -1,4 +1,4 @@
-Aurora Dock 0.2.22 设备日志 · 上传于 2026-12-16 15:37:08
+Aurora Dock 0.2.22 设备日志 · 上传于 2026-12-16 15:37:38
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �=无（整行读不到选中态））
@@ -1357,3 +1357,28 @@ Aurora Dock 0.2.22 设备日志 · 上传于 2026-12-16 15:37:08
 12-16 15:37:03  I [Instagram] Dock:底栏带层 TouchInterceptorCoordinatorLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
 12-16 15:37:03  I [Instagram] Dock:底栏带层 ConstraintLayout 1280x2620@152,2772 bg=- fg=- 原始alpha=1.0 子=3
 12-16 15:37:08  I [微信] 设置:检测到新配置，重新应用
+12-16 15:37:10  I [微信] 设置:检测到新配置，重新应用
+12-16 15:37:13  I [微信] 设置:检测到新配置，重新应用
+12-16 15:37:14  I [Instagram] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ModalActivity）
+12-16 15:37:15  I [微信] 设置:检测到新配置，重新应用
+12-16 15:37:17  I [微信] 设置:检测到新配置，重新应用
+12-16 15:37:23  I [微信] 设置:检测到新配置，重新应用
+12-16 15:37:24  I [Instagram] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ModalActivity）
+12-16 15:37:25  I [微信] 设置:检测到新配置，重新应用
+12-16 15:37:28  I [微信] 设置:检测到新配置，重新应用
+12-16 15:37:30  I [微信] 设置:检测到新配置，重新应用
+12-16 15:37:32  I [微信] 设置:检测到新配置，重新应用
+12-16 15:37:34  I [Instagram] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ModalActivity）
+12-16 15:37:34  I [Instagram] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SwipeNavigationContainer 1280x2772
+12-16 15:37:34  I [Instagram] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-16 15:37:34  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
+12-16 15:37:34  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 15:37:34  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 15:37:34  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 15:37:34  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-16 15:37:34  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 15:37:34  I [Instagram] Dock:底栏带层 SwipeNavigationContainer 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
+12-16 15:37:34  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 15:37:34  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2620@152,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 15:37:34  I [Instagram] Dock:底栏带层 TouchInterceptorCoordinatorLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
+12-16 15:37:34  I [Instagram] Dock:底栏带层 ConstraintLayout 1280x2620@152,2772 bg=- fg=- 原始alpha=1.0 子=3
