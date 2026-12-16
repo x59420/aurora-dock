@@ -16,8 +16,8 @@ android {
         applicationId = "com.aurora.dock"
         minSdk = 26
         targetSdk = 34
-        versionCode = 215
-        versionName = "0.2.15"
+        versionCode = 216
+        versionName = "0.2.16"
     }
 
     sourceSets {

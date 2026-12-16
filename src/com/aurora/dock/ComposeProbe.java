@@ -1194,6 +1194,47 @@ final class ComposeProbe {
         }
     }
 
+    /**
+     * 承载原生底栏像素的画布 View（删除原生底栏用，见 NativeBarEraser）：
+     * Compose 画布 + Litho 画布（Muse/Threads/Spotify/X），面积 ≥ decor 1%、
+     * 与底栏带相交、最多 6 块。整屏画布裁到镜面 Y 就删掉底栏那一条；
+     * 独立小块底栏画布（GitHub 那种）整块在镜面以下，裁完等于整块不画。
+     */
+    static List<View> findCanvasViews(View root, int bandTopWindowY) {
+        List<View> out = new ArrayList<View>();
+        try {
+            if (root == null) return out;
+            for (View v : findComposeViews(root)) {
+                if (!out.contains(v)) out.add(v);
+            }
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(root);
+            long decorArea = (long) Math.max(1, root.getWidth())
+                    * Math.max(1, root.getHeight());
+            int budget = 3000;
+            int[] loc = new int[2];
+            while (!q.isEmpty() && budget-- > 0 && out.size() < 6) {
+                View v = q.poll();
+                if (v == null) continue;
+                String cn = v.getClass().getName();
+                if ((cn.contains("LithoView") || cn.contains("ComponentHost"))
+                        && !out.contains(v)) {
+                    long area = (long) Math.max(0, v.getWidth())
+                            * Math.max(0, v.getHeight());
+                    v.getLocationInWindow(loc);
+                    boolean hitsBand = loc[1] + v.getHeight() > bandTopWindowY;
+                    if (area * 100L >= decorArea && hitsBand) out.add(v);
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
     private static boolean hasMethod(Class<?> c, String name) {
         while (c != null && c != Object.class) {
             try {

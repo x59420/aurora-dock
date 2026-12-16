@@ -528,6 +528,9 @@ public final class GlassDockController {
         public android.graphics.Rect[] virtualRects;
         /** 0.2.10 虚拟底栏重构：盖带（画移位内容盖住原生栏像素）、取景偏移、胶囊上下边（窗口坐标）。 */
         public View virtualCover;
+        /** 已登记删除原生底栏的画布（NativeBarEraser），收起/拆除时停用。 */
+        public final List<View> erasedViews = new ArrayList<View>();
+        public boolean eraserLogged;
         /** 盖带高度（装载/校准时定死，绝不从未布局的 bar 高度反推——0.2.10 就是这么塌成 1px 的）。 */
         public int virtualBandH;
         public int virtualShift;
@@ -1408,6 +1411,10 @@ public final class GlassDockController {
                 Glass.warn("Dock:拆除未完成 摘下替身底栏 " + t);
             }
         }
+        for (int i = 0; i < h.erasedViews.size(); i++) {
+            NativeBarEraser.unregister(h.erasedViews.get(i));
+        }
+        h.erasedViews.clear();
         if (h.virtualCover != null) {
             try {
                 ViewParent p = h.virtualCover.getParent();
@@ -1513,6 +1520,7 @@ public final class GlassDockController {
                 h.virtualCover.setVisibility(View.VISIBLE);
                 h.virtualCover.invalidate();
             }
+            if (h.virtual) refreshBarEraser(act, h, true);
         } catch (Throwable ignored) {
         }
         // 底栏那一带透明了，系统导航栏那条也得跟着透，不然四个 tab 里总有两个下面挂一条色带。
@@ -1580,6 +1588,7 @@ public final class GlassDockController {
         try {
             if (h.shield != null) h.shield.setVisibility(View.GONE);
             if (h.virtualCover != null) h.virtualCover.setVisibility(View.GONE);
+            if (h.virtual) setBarEraserEnabled(h, false);
         } catch (Throwable ignored) {
         }
         // 页面在后台就别再采了：采样是这一层最费电的部分。
@@ -2655,12 +2664,18 @@ public final class GlassDockController {
                             content.getLocationInWindow(loc);
                             int m = h.virtualMirrorY;
                             int save = canvas.save();
+                            // 镜面以下不许画真实内容（原生底栏就在那一条）；
+                            // 裁剪坐标是窗口坐标——画布已被 IsoOverlay 平移
+                            // -region，clipRect 的下边不能用 canvas.getHeight()
+                            // （那是采样区高度，旧版裁剪区为空、镜像从没画出来，
+                            // 原生图标透过玻璃成双影）。
+                            if (m > 0) canvas.clipRect(-100000, -100000, 100000, m);
                             canvas.translate(loc[0], loc[1]);
                             content.draw(canvas);
                             canvas.restoreToCount(save);
                             if (m > 0) {
                                 save = canvas.save();
-                                canvas.clipRect(0, m, canvas.getWidth(), canvas.getHeight());
+                                canvas.clipRect(-100000, m, 100000, 100000);
                                 canvas.translate(0, 2 * m);
                                 canvas.scale(1f, -1f);
                                 canvas.translate(loc[0], loc[1]);
@@ -2755,6 +2770,8 @@ public final class GlassDockController {
                 Glass.warn("Dock:挡板挂不上，继续用玻璃层 " + t);
             }
 
+            // 删除原生底栏：画布绘制裁到镜面 Y（见 NativeBarEraser）。
+            refreshBarEraser(act, h, true);
             try {
                 decor.addView(layer.view(), new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -3017,6 +3034,9 @@ public final class GlassDockController {
                 // 原生底栏的图标文字被整块盖住。
                 int m = (int) (4f * den);
                 int save = canvas.save();
+                // 第一遍只画镜面以上：不裁的话原生底栏会被原样画进盖带，
+                // 镜像层盖不严时就透出来（双影）。
+                canvas.clipRect(0, 0, getWidth(), m);
                 canvas.translate(cloc[0] - vloc[0], cloc[1] - vloc[1]);
                 content.draw(canvas);
                 canvas.restoreToCount(save);
@@ -3038,6 +3058,44 @@ public final class GlassDockController {
      * 反推盖带顶，装载那一刻 bar 还没布局（高 0），整带被压成 1px 且再也长不回来
      * ——盖带失效、取景偏移变 1，原生底栏图标透过玻璃全露出来（Muse 截图）。
      */
+    /**
+     * 删除原生底栏（用户 2026-12-16 定）：把承载底栏的画布登记给
+     * NativeBarEraser，绘制时裁到镜面 Y，原生栏像素根本不画；
+     * 语义/Provider 点击节点不受影响。盖带只作兜底填充。
+     */
+    private static void refreshBarEraser(Activity act, Holder h, boolean enabled) {
+        try {
+            if (!h.virtual || h.virtualMirrorY <= 0) return;
+            View decor = act.getWindow() == null ? null
+                    : act.getWindow().getDecorView();
+            if (decor != null) {
+                for (View v : ComposeProbe.findCanvasViews(decor, h.virtualMirrorY)) {
+                    NativeBarEraser.register(v, h.virtualMirrorY);
+                    if (!h.erasedViews.contains(v)) h.erasedViews.add(v);
+                }
+            }
+            for (int i = 0; i < h.erasedViews.size(); i++) {
+                NativeBarEraser.setEnabled(h.erasedViews.get(i), enabled);
+            }
+            if (enabled && !h.eraserLogged && !h.erasedViews.isEmpty()) {
+                h.eraserLogged = true;
+                Glass.log("Dock:原生底栏已删除（绘制裁剪 " + h.erasedViews.size()
+                        + " 块画布 · 镜面Y=" + h.virtualMirrorY + "，点击节点保留）");
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("bar-eraser", "Dock:删除原生底栏失败 " + t);
+        }
+    }
+
+    private static void setBarEraserEnabled(Holder h, boolean enabled) {
+        try {
+            for (int i = 0; i < h.erasedViews.size(); i++) {
+                NativeBarEraser.setEnabled(h.erasedViews.get(i), enabled);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void layoutVirtualBand(Activity act, Holder h) {
         try {
             View decorView = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -3075,6 +3133,8 @@ public final class GlassDockController {
             h.virtualMirrorY = top + (int) (4f * den);
             if (h.backdrop != null) h.backdrop.setMirrorBelow(h.virtualMirrorY);
             if (h.virtualCover != null) h.virtualCover.invalidate();
+            refreshBarEraser(act, h, h.virtualCover == null
+                    || h.virtualCover.getVisibility() == View.VISIBLE);
         } catch (Throwable ignored) {
         }
     }
