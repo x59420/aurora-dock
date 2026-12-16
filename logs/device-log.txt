@@ -1,4 +1,4 @@
-Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:31:52
+Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:32:22
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-17 01:03:00  I [QQ] QQ:已挂上系统生命周期回调
@@ -584,3 +584,18 @@ Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:31:52
 12-17 01:31:47  I [YouTube] 背景采样:上移之后还是纯色，保持原取景
 12-17 01:31:51  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
 12-17 01:31:51  I [YouTube] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x156
+12-17 01:31:52  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-17 01:31:54  I [YouTube] Dock:YouTube Shorts 根已绑定 1280x2620 原生底边=2772 结构=refresher/recycler/player 齐 解析不到的 id：reel_progress_bar
+12-17 01:31:54  I [YouTube] Dock:YouTube Shorts 延伸前命中控件 1 个（结构=齐）
+12-17 01:31:54  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-17 01:31:54  I [YouTube] Dock:YouTube视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-17 01:31:54  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-17 01:31:54  I [YouTube] Dock:YouTube Shorts 原生底栏底色重现，已重新压住
+12-17 01:31:54  I [YouTube] Dock:YouTube Shorts 延伸未生效（实测下沉 -221px），回滚
+12-17 01:31:54  I [YouTube] Dock:YouTube Shorts 延伸已还原（延伸不生效，本页停用延伸）
+12-17 01:31:57  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 373x52
+12-17 01:31:57  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 373x65
+12-17 01:31:57  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 425x91
+12-17 01:31:57  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 01:31:57  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:31:57  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
