@@ -173,7 +173,7 @@ class IsoOverlay private constructor(
     private var iconSizes by mutableStateOf<List<Float>>(emptyList())
     private var iconFallbackDp by mutableFloatStateOf(24f)
     /** 纯文字 dock 标签字号 sp（番茄/抖音/快手原生字号；其余宿主恒 12）。 */
-    private var labelTextSizeSp by mutableFloatStateOf(12f)
+    private var labelTextSizeSpState by mutableFloatStateOf(12f)
     private var selectedIndex by mutableIntStateOf(0)
     /** 玻璃表面不透明度（0..1）。1f = 默认外观，一点不变。 */
     private val glassAlpha = mutableStateOf(1f)
@@ -296,7 +296,7 @@ class IsoOverlay private constructor(
                     keepLineColors = keepLineColors,
                     iconSizes = iconSizes,
                     iconFallbackDp = iconFallbackDp,
-                    labelTextSizeSp = labelTextSizeSp,
+                    labelTextSizeSp = labelTextSizeSpState,
                     selectedIndex = selectedIndex,
                     surfaceAlpha = glassAlpha.value,
                     hideSurface = hideSurface.value,
@@ -421,7 +421,7 @@ class IsoOverlay private constructor(
     fun setLabelTextSizeSp(sizeSp: Float) {
         if (disposed) return
         val v = sizeSp.coerceIn(12f, 20f)
-        if (labelTextSizeSp != v) labelTextSizeSp = v
+        if (labelTextSizeSpState != v) labelTextSizeSpState = v
     }
 
     /** 选中时图标缩放回弹（陌陌）。 */
