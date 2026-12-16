@@ -543,6 +543,9 @@ public final class GlassDockController {
         public int virtualBandMiss;
         /** 0.2.14：镜像延伸的镜面 Y（窗口坐标，原生底栏上边）；取景/盖带共用。 */
         public int virtualMirrorY;
+        /** 0.2.15 前置：待确认的新格数与连续一致轮数（格数变化迟滞，防 Muse 4/5/6 跳变）。 */
+        public int virtualPendingCount;
+        public int virtualPendingStreak;
         /** 当前 Activity 是不是宿主的启动 Activity（探不到信号时的显隐依据）。 */
         public boolean virtualMainActivity;
         /** 宿主当前是不是深色（按它自己的底色算，不只看系统）。 */
@@ -2561,8 +2564,13 @@ public final class GlassDockController {
             final Holder h = new Holder(bar);
             h.virtual = true;
             int forced = Hosts.forcedTabs(act.getPackageName());
+            // 0.2.15 前置：冷启动探不到时先认上次迟滞确认后学到的格数，
+            // 再退回写死表——会员增减 tab / 灰度换格子时写死数量必错位，
+            // 学到的规格是这台设备上这家账号的真实底栏。
+            int learned = DockPrefs.learnedVirtualCount(act, act.getPackageName());
             h.virtualCount = probe != null ? probe.count
-                    : (forced > 0 ? forced : Hosts.tabs(act.getPackageName()));
+                    : (learned > 0 ? learned
+                            : (forced > 0 ? forced : Hosts.tabs(act.getPackageName())));
             if (h.virtualCount < 3) h.virtualCount = 3;
             h.virtualPillTop = pillTop;
             h.virtualPillBottom = pillBottom;
@@ -2577,6 +2585,18 @@ public final class GlassDockController {
                     grown[i] = labels != null && i < labels.length ? labels[i] : String.valueOf(i + 1);
                 }
                 labels = grown;
+            }
+            // 0.2.15 前置：探不到时标签也先认学到的（真实标签），Assets 表兜底。
+            if (probe == null) {
+                String[] learnedLabels = DockPrefs.learnedVirtualLabels(
+                        act, act.getPackageName());
+                if (learnedLabels != null) {
+                    for (int i = 0; i < labels.length && i < learnedLabels.length; i++) {
+                        if (learnedLabels[i] != null && learnedLabels[i].length() > 0) {
+                            labels[i] = learnedLabels[i];
+                        }
+                    }
+                }
             }
             // 0.2.7：文案优先用语义树读到的真实标签，读不到才用 Assets 兜底表；
             // 选中态同样以语义树为准（宿主经深链/返回切页后玻璃高亮不脱节）。
@@ -2850,27 +2870,37 @@ public final class GlassDockController {
     }
 
     /**
-     * 点击后 600ms 再探一次选中态（0.2.14）：派发成功 ≠ 页面切了。
-     * 日志里能直接看出点击到底有没有生效，省得靠画面猜。
+     * 点击后复探选中态（0.2.14，0.2.15 前置改两次复探）：派发成功 ≠ 页面切了。
+     * 600ms 一次、1600ms 再一次——切页动画/数据加载慢的宿主 600ms 时
+     * 选中态可能还没落定，单次复探会误报「未切换」。
+     * 探到行但整行无选中标记时单独说明：那是回读通道问题，
+     * 不能据此断定没切页（0.2.14 三家全是这种，结论被回读卡住）。
      */
     private static void logClickOutcome(final Activity act, final View decor,
                                         final int index) {
         try {
-            decor.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        ComposeProbe.Result r = ComposeProbe.probe(act, decor);
-                        if (r == null) {
-                            Glass.log("Dock:虚拟点击后 #" + index + " 探不到行（未校准）");
-                        } else {
-                            Glass.log("Dock:虚拟点击后 #" + index + " 选中=#" + r.selected
-                                    + (r.selected == index ? " 已切换" : " 未切换"));
+            for (final long delay : new long[]{600L, 1600L}) {
+                decor.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            ComposeProbe.Result r = ComposeProbe.probe(act, decor);
+                            if (r == null) {
+                                Glass.log("Dock:虚拟点击后 #" + index + " @" + delay
+                                        + "ms 探不到行（未校准）");
+                            } else if (r.selected < 0) {
+                                Glass.log("Dock:虚拟点击后 #" + index + " @" + delay
+                                        + "ms 整行无选中标记（回读不可用，不能断定没切页）");
+                            } else {
+                                Glass.log("Dock:虚拟点击后 #" + index + " @" + delay
+                                        + "ms 选中=#" + r.selected
+                                        + (r.selected == index ? " 已切换" : " 未切换"));
+                            }
+                        } catch (Throwable ignored) {
                         }
-                    } catch (Throwable ignored) {
                     }
-                }
-            }, 600L);
+                }, delay);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -3111,23 +3141,63 @@ public final class GlassDockController {
                 h.virtualProbeMiss = 0;
                 h.virtualRowPresent = true;
                 boolean firstCalib = !h.virtualCalibrated;
+                // 0.2.15 前置：格数变化迟滞。已校准后探到不同格数先记账，
+                // 连续 3 轮（约 1.2 秒）一致才采纳——Muse 的 a11y 行会在
+                // 4/5/6 之间单轮跳变（0.2.14 日志），单轮采纳就是玻璃跟着抖。
+                // 首次校准直接采纳；格数不变时几何/选中照常即时更新。
+                boolean countAdopted = true;
+                if (!firstCalib && late.count != h.virtualCount) {
+                    if (late.count == h.virtualPendingCount) {
+                        h.virtualPendingStreak++;
+                    } else {
+                        h.virtualPendingCount = late.count;
+                        h.virtualPendingStreak = 1;
+                    }
+                    countAdopted = h.virtualPendingStreak >= 3;
+                    if (!countAdopted) {
+                        Glass.log("Dock:虚拟格数待确认（现 " + h.virtualCount
+                                + " 格，探到 " + late.count + " 格，连续 "
+                                + h.virtualPendingStreak + "/3 轮）");
+                    }
+                } else {
+                    h.virtualPendingCount = 0;
+                    h.virtualPendingStreak = 0;
+                }
                 h.virtualCalibrated = true;
-                boolean changed = late.count != h.virtualCount
+                boolean changed = (countAdopted && late.count != h.virtualCount)
                         || late.barLeft != h.virtualLeft || late.barRight != h.virtualRight
                         || late.barTop != h.virtualPillTop || late.barBottom != h.virtualPillBottom;
-                h.virtualCount = Math.max(3, late.count);
+                if (countAdopted) {
+                    h.virtualCount = Math.max(3, late.count);
+                    h.virtualRects = late.rects;
+                    h.virtualPendingCount = 0;
+                    h.virtualPendingStreak = 0;
+                }
                 h.virtualLeft = late.barLeft;
                 h.virtualRight = late.barRight;
-                h.virtualRects = late.rects;
                 h.virtualPillTop = late.barTop;
                 h.virtualPillBottom = late.barBottom;
                 if (late.selected >= 0) h.virtualSelected = late.selected;
                 if (late.labels != null && h.virtualLabels != null) {
+                    // 标签数组按采纳后的格数对齐：格数变了先扩容再填。
+                    if (h.virtualLabels.length < h.virtualCount) {
+                        String[] grown = new String[h.virtualCount];
+                        for (int i = 0; i < h.virtualCount; i++) {
+                            grown[i] = i < h.virtualLabels.length
+                                    ? h.virtualLabels[i] : String.valueOf(i + 1);
+                        }
+                        h.virtualLabels = grown;
+                    }
                     for (int i = 0; i < h.virtualLabels.length && i < late.labels.length; i++) {
                         if (late.labels[i] != null && late.labels[i].length() > 0) {
                             h.virtualLabels[i] = late.labels[i];
                         }
                     }
+                }
+                // 迟滞确认后把学到的规格存下来，冷启动复用（见 DockPrefs）。
+                if (countAdopted) {
+                    DockPrefs.setLearnedVirtual(act, act.getPackageName(),
+                            h.virtualCount, h.virtualLabels);
                 }
                 if (changed) {
                     h.lastSig = "";
@@ -3141,7 +3211,9 @@ public final class GlassDockController {
                     applyGeometry(act, h);
                     Glass.log("Dock:虚拟底栏" + (firstCalib ? "首次校准" : "重新对齐")
                             + "（" + h.virtualCount + " 格 · 胶囊 "
-                            + late.barTop + "-" + late.barBottom + "）");
+                            + late.barTop + "-" + late.barBottom
+                            + " · 选中标记=" + (late.selected >= 0
+                                    ? "#" + late.selected : "无（整行读不到选中态）") + "）");
                 }
             } else if (++h.virtualProbeMiss >= 5) {
                 // 语义行持续探不到：先看是不是真实 View 底栏冒出来了
@@ -11455,6 +11527,17 @@ public static void takeOverBand55(Activity act, Holder h) {
                     // 是为了盖原生栏，代价是胶囊过高、图标中心被导航栏条拉低。
                     ? Math.max(1, h.virtualPillBottom - h.virtualPillTop)
                     : (int) (DockPrefs.heightDp(act) * density);
+            // 0.2.15 前置：原生格子矩形把导航栏 inset 也包进去时
+            // （ChatGPT 探到的 barBottom = 物理屏底），胶囊底边会贴死屏底、
+            // 图标中心被手势条拉低。格子底边在屏底 2px 内时把 inset 那段
+            // 从胶囊高度里扣掉：胶囊底边停在导航栏上沿，中心与原生图标
+            // 内容区对齐；盖带仍到物理屏底，不露原生像素。
+            if (h.virtual && h.virtualPillBottom > h.virtualPillTop) {
+                int navInsetNow = navigationBarInsetBottom(act);
+                if (navInsetNow > 0 && h.virtualPillBottom >= band.bottom - 2) {
+                    pill = Math.max((int) (36f * density), pill - navInsetNow);
+                }
+            }
             int tabWidth = (int) (DockPrefs.tabWidthDp(act) * density);
             int gapPx = h.virtual ? 0 : (int) (DockPrefs.bottomGapDp(act) * density);
 
@@ -11701,7 +11784,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                 }
                 count = declared;
             }
-            boolean showLabels = DockPrefs.showLabels(act);
+            // 原生只有图标的宿主（X/Threads/ChatGPT/Muse）不画文字，跟原生一致。
+            boolean showLabels = DockPrefs.showLabels(act) && Hosts.nativeLabels(pkg);
             // 先按「原生格数」把每一格读一遍：名字、选中态、身份签名。
             String[] names = new String[count];
             int sig = real ? 0 : 1;
@@ -12078,6 +12162,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             iso.setPlusCamera(false);
             // 小红书：中间那颗固定「圆角方块 + ＋」，不跟抓到的图标走（0.1.54）。
             iso.setPlusSquare(Hosts.plusSquareGlyph(pkg));
+            iso.setIconBounce(Hosts.iconBounce(pkg));
             if (split) {
                 iso.setPlus(plusColor, -1);
             } else if (fanHost && mid >= 0) {

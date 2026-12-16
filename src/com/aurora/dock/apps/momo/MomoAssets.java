@@ -20,7 +20,7 @@ public final class MomoAssets {
     public static String shortName() { return "MM"; }
 
     public static int tabs() { return 5; }
-    public static String[] tabLabels() { return new String[]{"1", "2", "3", "4", "5"}; }
+    public static String[] tabLabels() { return new String[]{"首页", "直播", "消息", "小宇宙", "更多"}; }
 
     /** 结构固定：读出来的格子少了按这个数画（0 = 不强制）。 */
     public static int forcedTabs() { return 0; }
@@ -29,7 +29,7 @@ public final class MomoAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
 
-    public static int accent() { return 0; }
+    public static int accent() { return 0xFF323333; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }
@@ -42,9 +42,12 @@ public final class MomoAssets {
 
     public static int[] nativeIconSlots(int count) { return null; }
 
-    /** 暂无自绘图标顺序表（靠文字语义与下标兜底；补表需要真机抓真实标签）。 */
-    public static int[] iconKinds(int count) { return null; }
+    public static int[] iconKinds(int count) {
+        return new int[]{MM_HOME, MM_LIVE, MM_CHAT, MM_UNIVERSE, MM_MORE};
+    }
 
-    public static int[] iconKindTable() { return null; }
+    public static int[] iconKindTable() {
+        return new int[]{MM_HOME, MM_LIVE, MM_CHAT, MM_UNIVERSE, MM_MORE};
+    }
 
 }

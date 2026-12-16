@@ -24,6 +24,7 @@ public final class ChatgptAdapter extends HostAdapter {
     // ---- 结构 ----
     @Override public int tabs() { return ChatgptAssets.tabs(); }
     @Override public String[] tabLabels() { return ChatgptAssets.tabLabels(); }
+    @Override public boolean nativeLabels() { return false; }
     @Override public int forcedTabs() { return ChatgptAssets.forcedTabs(); }
     @Override public String[] splitLabels() { return ChatgptAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return ChatgptAssets.fixedLabels(); }
@@ -35,6 +36,7 @@ public final class ChatgptAdapter extends HostAdapter {
     @Override public int[] nativeIconSlots(int count) { return ChatgptAssets.nativeIconSlots(count); }
     @Override public int[] iconKinds(int count) { return ChatgptAssets.iconKinds(count); }
     @Override public int[] iconKindTable() { return ChatgptAssets.iconKindTable(); }
+    @Override public int iconKindForLabel(String label) { return ChatgptAssets.iconKindForLabel(label); }
     @Override public boolean splitPlus() { return ChatgptPages.splitPlus(); }
     @Override public boolean inlinePlus() { return ChatgptPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return ChatgptPages.noCenterPlusSlot(); }

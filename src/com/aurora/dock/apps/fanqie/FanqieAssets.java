@@ -44,14 +44,10 @@ public final class FanqieAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        // 番茄小说 7.4.7.32：书城 / 书架 / 短剧 / 我的（真实文字优先，这里是兜底）
-        if (count == 4) return new int[]{BOOK, SHELF, DRAMA, PERSON};
-        if (count == 3) return new int[]{BOOK, SHELF, PERSON};
-        if (count >= 5) return new int[]{BOOK, SHELF, DRAMA, COIN, PERSON};
-        return null;
+        return new int[]{FQ_MALL, FQ_SHELF, FQ_DRAMA, FQ_MINE};
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{BOOK, SHELF, DRAMA, PERSON}; }
+    public static int[] iconKindTable() { return new int[]{FQ_MALL, FQ_SHELF, FQ_DRAMA, FQ_MINE}; }
 
 }

@@ -112,4 +112,5 @@ public final class DouyinAdapter extends HostAdapter {
     public boolean videoSamplingBlocked(android.app.Activity act) {
         return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.shopActive(act);
     }
+    @Override public boolean textOnly() { return true; }
 }

@@ -355,6 +355,54 @@ public final class DockPrefs {
         return moduleLogEnabled();
     }
 
+    // ------------------------------------------------------------ 虚拟底栏学到的规格（0.2.15 前置）
+
+    /**
+     * 每个虚拟宿主「学到的」实际格数与标签（存在宿主自己的 prefs 里）。
+     *
+     * 用途：冷启动探不到时先按上次学到的规格摆 Dock，不再退回写死的
+     * forcedTabs——会员状态增减 tab、宿主灰度换格子时，写死数量必错位。
+     * 只在迟滞确认后的校准（连续多轮一致）时写入，单轮误探不污染记忆。
+     */
+    public static int learnedVirtualCount(Context context, String pkg) {
+        try {
+            int n = prefs(context).getInt("vbar_count_" + pkg, 0);
+            return n >= 3 && n <= 7 ? n : 0;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    public static String[] learnedVirtualLabels(Context context, String pkg) {
+        try {
+            String raw = prefs(context).getString("vbar_labels_" + pkg, null);
+            if (raw == null || raw.isEmpty()) return null;
+            return raw.split("\n", -1);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    public static void setLearnedVirtual(Context context, String pkg,
+                                         int count, String[] labels) {
+        try {
+            if (count < 3 || count > 7) return;
+            SharedPreferences.Editor editor = prefs(context).edit();
+            editor.putInt("vbar_count_" + pkg, count);
+            if (labels != null) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < count; i++) {
+                    if (i > 0) sb.append('\n');
+                    String s = i < labels.length && labels[i] != null ? labels[i] : "";
+                    sb.append(s.replace('\n', ' '));
+                }
+                editor.putString("vbar_labels_" + pkg, sb.toString());
+            }
+            editor.apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
     // ------------------------------------------------------------ 日志自动上传
 
     public static String githubToken(Context context) {

@@ -20,8 +20,8 @@ public final class YoutubeAssets {
     public static String desc() { return "PivotBar 四格"; }
     public static String shortName() { return "YT"; }
 
-    public static int tabs() { return 5; }
-    public static String[] tabLabels() { return new String[]{"首页", "Shorts", "＋", "订阅", "资料库"}; }
+    public static int tabs() { return 4; }
+    public static String[] tabLabels() { return new String[]{"首页", "Shorts", "＋", "你"}; }
 
     /** 结构固定：读出来的格子少了按这个数画（0 = 不强制）。 */
     public static int forcedTabs() { return 0; }
@@ -42,10 +42,10 @@ public final class YoutubeAssets {
      * Shorts 那颗直接取官方包里的底栏图标本体 —— 不再手绘。
      */
     /** 线框数组（与实心同序）。 */
-    public static int[] nativeIconLine() { return new int[]{R.drawable.ic_yt_home_line, R.drawable.ic_yt_shorts_line, R.drawable.ic_yt_plus_line, R.drawable.ic_yt_subs_line, R.drawable.ic_yt_lib_line}; }
+    public static int[] nativeIconLine() { return null; }
 
     /** 内建原生图标资源·实心（与线框同序）。 */
-    public static int[] nativeIconFill() { return new int[]{R.drawable.ic_yt_home_fill, R.drawable.ic_yt_shorts_fill, R.drawable.ic_yt_plus_fill, R.drawable.ic_yt_subs_fill, R.drawable.ic_yt_lib_fill}; }
+    public static int[] nativeIconFill() { return null; }
 
     /** 格子数与官方不一致时，第 index 格用第几个内置图标。 */
     public static int[] nativeIconSlots(int count) {
@@ -56,11 +56,12 @@ public final class YoutubeAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        // Home / Shorts / ＋ / Subscriptions / Library —— 是五格，不是四格
-        return null;
+        if (count >= 5) return new int[]{YT_HOME, YT_SHORTS, YT_PLUS, YT_SUBS, YT_LIB};
+        if (count == 4) return new int[]{YT_HOME, YT_SHORTS, YT_PLUS, YT_LIB};
+        return new int[]{YT_HOME, YT_SUBS, YT_LIB};
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{HOME, SHORTS, PLUS, SUBSCRIBE, LIBRARY}; }
+    public static int[] iconKindTable() { return new int[]{YT_HOME, YT_SHORTS, YT_PLUS, YT_SUBS, YT_LIB}; }
 
 }

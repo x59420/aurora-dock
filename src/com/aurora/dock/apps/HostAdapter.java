@@ -48,6 +48,9 @@ public abstract class HostAdapter {
     /** 结构固定：读出来的格子少了，按这个数画。0 = 不强制。 */
     public int forcedTabs() { return 0; }
 
+    /** 原生底栏带不带文字标签（X/Threads/ChatGPT/Muse 原生只有图标）。 */
+    public boolean nativeLabels() { return true; }
+
     /** 底栏顺序写死（格数对上就直接按表画）。 */
     public String[] fixedLabels() { return null; }
 
@@ -117,6 +120,12 @@ public abstract class HostAdapter {
 
     /** 自绘图标保留原色，不按强调色再染一遍（贴吧那套实心态本身就是品牌紫）。 */
     public boolean keepsIconFill() { return false; }
+
+    /** 选中时图标弹一下（陌陌原生 SVGA 选中动画就是缩放回弹）。 */
+    public boolean iconBounce() { return false; }
+
+    /** 纯文字 dock，不画图标（用户定：番茄/抖音/快手暂时纯文字）。 */
+    public boolean textOnly() { return false; }
 
     /** 这一格是不是「弹出型」的中间键（点了弹面板，不切 tab、选中态也不变）。 */
     public boolean popupSlot(int index) { return policy().popupSlot(index); }
@@ -374,6 +383,13 @@ public abstract class HostAdapter {
 
     /** 「消息」画单气泡带眼睛而不是通用气泡（闲鱼）。 */
     public boolean messageIconIsBubble() { return false; }
+
+    /**
+     * 本家标签→图标的覆盖表（0.2.15）：同名标签在不同宿主画不同形状时用
+     * （Threads「私信」纸飞机、「动态」爱心；Muse「动态」文档、「资料库」图形；
+     * ChatGPT「探索」四圆圈）。认不出返回 -1，走平台通用映射。
+     */
+    public int iconKindForLabel(String label) { return -1; }
 
     /** 中间发布键画「卖」字圆钮而不是加号（闲鱼）。 */
     public boolean plusIconIsSell() { return false; }

@@ -92,4 +92,5 @@ public final class FanqieAdapter extends HostAdapter {
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         FanqieChrome.apply(act, bar);
     }
+    @Override public boolean textOnly() { return true; }
 }

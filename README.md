@@ -35,7 +35,7 @@
 | Spotify | `com.spotify.music` | X | `com.twitter.android` |
 | GitHub | `com.github.android` | Threads | `com.instagram.barcelona` |
 | Google Play | `com.android.vending` | ChatGPT | `com.openai.chatgpt` |
-| Muse | `com.facebook.aura` |  |  |
+| Muse | `com.facebook.aura` | Instagram | `com.instagram.android` |
 
 微信 / QQ 用各自的专用识别；View 型底栏按「屏幕下方 + 整宽 + 一排等宽格子」的几何认；
 Spotify / X / GitHub / Threads / Google Play / ChatGPT / Muse 这类整屏 Compose 应用
@@ -47,7 +47,7 @@ Spotify / X / GitHub / Threads / Google Play / ChatGPT / Muse 这类整屏 Compo
 要求：Android 8.0+（minSdk 26）、LSPosed（或兼容的 Xposed 框架）。
 
 1. 装 APK（与上一版同一把签名，可直接覆盖安装）。
-2. 在 LSPosed 里启用模块，作用域应有上面 25 个包名（个别 LSPosed 版本覆盖升级后要手勾一次）。
+2. 在 LSPosed 里启用模块，作用域应有上面 26 个包名（个别 LSPosed 版本覆盖升级后要手勾一次）。
 3. 强停宿主再打开，或重启手机。
 
 ## 使用

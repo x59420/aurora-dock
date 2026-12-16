@@ -20,7 +20,7 @@ public final class TelecomAssets {
     public static String shortName() { return "DX"; }
 
     public static int tabs() { return 5; }
-    public static String[] tabLabels() { return new String[]{"首页", "服务", "商城", "消息", "我的"}; }
+    public static String[] tabLabels() { return new String[]{"首页", "查询办理", "星播客", "消息", "我"}; }
 
     /** 结构固定：读出来的格子少了按这个数画（0 = 不强制）。 */
     public static int forcedTabs() { return 0; }
@@ -44,13 +44,10 @@ public final class TelecomAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        // 中国电信营业厅：首页 / 服务 / 商城 / 消息 / 我的
-        if (count == 5) return new int[]{HOME, LIST, BAG, CHAT, PERSON};
-        if (count == 4) return new int[]{HOME, LIST, BAG, PERSON};
-        return null;
+        return new int[]{TC_HOME, TC_SERVICE, TC_LIFE, TC_MSG, TC_MINE};
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{HOME, LIST, BAG, CHAT, PERSON}; }
+    public static int[] iconKindTable() { return new int[]{TC_HOME, TC_SERVICE, TC_LIFE, TC_MSG, TC_MINE}; }
 
 }

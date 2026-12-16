@@ -22,8 +22,9 @@ public final class XAssets {
     public static String shortName() { return "X"; }
 
     public static int tabs() { return 5; }
+    // 2026-12-15 真机截图定版：纯图标五格，主页/搜索/Grok（斜线圆）/通知/消息（气泡）。
     public static String[] tabLabels() {
-        return new String[]{"主页", "搜索", "Grok", "通知", "私信"};
+        return new String[]{"主页", "搜索", "Grok", "通知", "消息"};
     }
 
     /** 结构固定五格：语义探测少读时按这个数画。 */
@@ -42,12 +43,19 @@ public final class XAssets {
     public static int[] nativeIconFill() { return null; }
     public static int[] nativeIconSlots(int count) { return null; }
 
-    /** 自绘图标顺序：主页 / 搜索 / Grok / 通知 / 私信。 */
+    /** 自绘图标顺序：主页 / 搜索 / Grok / 通知 / 消息（气泡，截图确认不是信封）。 */
     public static int[] iconKinds(int count) {
-        return new int[]{HOME, SEARCH, SPARK, BELL, MAIL};
+        return new int[]{X_HOME, X_SEARCH, X_GROK, X_BELL, X_CHAT};
     }
 
     public static int[] iconKindTable() {
-        return new int[]{HOME, SEARCH, SPARK, BELL, MAIL};
+        return new int[]{X_HOME, X_SEARCH, X_GROK, X_BELL, X_CHAT};
+    }
+
+    /** 本家同名不同图：消息=纯气泡（原生没有三个点）。 */
+    public static int iconKindForLabel(String label) {
+        if (label == null) return -1;
+        if (label.contains("消息")) return X_CHAT;
+        return -1;
     }
 }

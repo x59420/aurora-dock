@@ -87,4 +87,5 @@ public final class UnicomAdapter extends HostAdapter {
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         UnicomChrome.apply(act, bar, origBarH);
     }
+    @Override public boolean iconBounce() { return true; }
 }

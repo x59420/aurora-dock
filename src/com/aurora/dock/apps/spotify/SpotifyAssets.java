@@ -20,11 +20,16 @@ public final class SpotifyAssets {
     public static String desc() { return "Compose 虚拟底栏"; }
     public static String shortName() { return "SP"; }
 
-    public static int tabs() { return 3; }
-    public static String[] tabLabels() { return new String[]{"主页", "搜索", "音乐库"}; }
+    // 2026-12-15 真机截图定版：免费版五格（主页/搜索/音乐库/Premium/创建）；
+    // 会员版没有 Premium 格（四格）。格数以探测实际读到的为准，
+    // 这里的表是已知 tab 集合 + 探测失败时的兜底（用户账号为免费版）。
+    public static int tabs() { return 5; }
+    public static String[] tabLabels() {
+        return new String[]{"主页", "搜索", "音乐库", "Premium", "创建"};
+    }
 
-    /** 结构固定三格：语义探测少读时按这个数画。 */
-    public static int forcedTabs() { return 3; }
+    /** 探测少读时按这个数画（免费版五格）。 */
+    public static int forcedTabs() { return 5; }
 
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
@@ -39,12 +44,19 @@ public final class SpotifyAssets {
     public static int[] nativeIconFill() { return null; }
     public static int[] nativeIconSlots(int count) { return null; }
 
-    /** 自绘图标顺序：主页 / 搜索 / 音乐库。 */
+    /** 自绘图标顺序：主页 / 搜索 / 音乐库 / Premium / 创建（会员版少 Premium 时标签映射优先）。 */
     public static int[] iconKinds(int count) {
-        return new int[]{HOME, SEARCH, MUSIC_LIBRARY};
+        return new int[]{SP_HOME, SP_SEARCH, SP_LIBRARY, SP_LOGO, SP_PLUS};
     }
 
     public static int[] iconKindTable() {
-        return new int[]{HOME, SEARCH, MUSIC_LIBRARY};
+        return new int[]{SP_HOME, SP_SEARCH, SP_LIBRARY, SP_LOGO, SP_PLUS};
+    }
+
+    /** 本家同名不同图：创建=纯加号（原生没有外圈）。 */
+    public static int iconKindForLabel(String label) {
+        if (label == null) return -1;
+        if (label.contains("创建")) return SP_PLUS;
+        return -1;
     }
 }

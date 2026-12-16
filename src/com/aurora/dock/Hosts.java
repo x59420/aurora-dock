@@ -134,6 +134,8 @@ public final class Hosts {
 
     public static int forcedTabs(String pkg) { return p(pkg).forcedTabs(); }
 
+    public static boolean nativeLabels(String pkg) { return p(pkg).nativeLabels(); }
+
     public static boolean splitPlus(String pkg) { return p(pkg).splitPlus(); }
 
     public static boolean inlinePlus(String pkg) { return p(pkg).inlinePlus(); }
@@ -163,6 +165,10 @@ public final class Hosts {
     public static boolean videoSamplingBlocked(String pkg, android.app.Activity act) { return p(pkg).videoSamplingBlocked(act); }
 
     public static boolean keepsIconFill(String pkg) { return p(pkg).keepsIconFill(); }
+
+    public static boolean iconBounce(String pkg) { return p(pkg).iconBounce(); }
+
+    public static boolean textOnly(String pkg) { return p(pkg).textOnly(); }
 
     public static boolean popupSlot(String pkg, int index) { return p(pkg).popupSlot(index); }
 
@@ -304,6 +310,10 @@ public final class Hosts {
     public static boolean cityIconIsPin(String pkg) { return p(pkg).cityIconIsPin(); }
 
     public static boolean messageIconIsBubble(String pkg) { return p(pkg).messageIconIsBubble(); }
+
+    public static int iconKindForLabel(String pkg, String label) {
+        return p(pkg).iconKindForLabel(label);
+    }
 
     public static boolean plusIconIsSell(String pkg) { return p(pkg).plusIconIsSell(); }
 

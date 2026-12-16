@@ -44,16 +44,11 @@ public final class XianyuAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        // 闲鱼 7.29.50 真实原生底栏（用户截图核对）：闲鱼 / 同城 / 卖闲置 / 消息 / 我的。
-        // 之前按「闲鱼 / 会玩 / ＋ / 消息 / 我的」画的，第二格火焰、中间那颗加号都不对：
-        // 第二格是定位针 + 中心点（同城），中间是黄色圆钮里的「卖」字。
-        if (count >= 5) return new int[]{XY_HOME, CITY, SELL, BUBBLE, FACE};
-        if (count == 4) return new int[]{XY_HOME, CITY, BUBBLE, FACE};
-        return null;
+        return new int[]{XY2_HOME, XY2_CITY, XY2_SELL, XY2_MSG, XY2_MINE};
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{XY_HOME, CITY, SELL, BUBBLE, FACE}; }
+    public static int[] iconKindTable() { return new int[]{XY2_HOME, XY2_CITY, XY2_SELL, XY2_MSG, XY2_MINE}; }
 
     /** 文字→形状的能力位（0.2.5 从 HostIcons.byText 的包名分支改来）：这家的这几格与通用语义不同。 */
     public static boolean cityIconIsPin() { return true; }

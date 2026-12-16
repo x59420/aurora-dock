@@ -193,6 +193,8 @@ class IsoOverlay private constructor(
      * 以前这一格抓到图标时会画成「圆形 + 图标」（闲鱼那种），小红书就会变成个怪圆点。
      */
     private var plusSquare = mutableStateOf(false)
+    /** 选中时图标缩放回弹（陌陌原生 SVGA 选中动画：0.76→1.10→0.97→1.0）。 */
+    private var iconBounce = mutableStateOf(false)
     /** 每格的角标数（0 = 不画）。抖音「消息」那种未读角标。 */
     private var badges = mutableStateOf<List<Int>>(emptyList())
     /** 扇形模式（只在抖音上开）：平时一颗球，点开五个沿弧线散开。 */
@@ -372,6 +374,12 @@ class IsoOverlay private constructor(
     fun setPlusSquare(on: Boolean) {
         if (disposed) return
         if (plusSquare.value != on) plusSquare.value = on
+    }
+
+    /** 选中时图标缩放回弹（陌陌）。 */
+    fun setIconBounce(on: Boolean) {
+        if (disposed) return
+        if (iconBounce.value != on) iconBounce.value = on
     }
 
     /** 每格的角标数，长度和 tabs 对齐；0 / 不足长度的一律不画。 */
@@ -880,10 +888,38 @@ private fun GlassSurface(
                             // 用户明确要求：**只显示原生图标，不要线稿代替**。
                             // 所以这里不再退回 LineTabIcon —— 取不到就只留文字。
                             if (icons.isNotEmpty() && index != plusInline && nativeIcon != null) {
+                                // 陌陌原生选中动画（SVGA 60fps 关键帧缩放）：
+                                // 0.759→1.091→1.101→0.974→1.007→1.0，约 1 秒回弹定格。
+                                // 只在主层真选中时播，拖动取样层不播。
+                                val bounce = remember(index) { Animatable(1f) }
+                                LaunchedEffect(isSelected, iconBounce.value) {
+                                    if (isSelected && iconBounce.value && !sampled) {
+                                        bounce.snapTo(0.759f)
+                                        bounce.animateTo(
+                                            1f,
+                                            androidx.compose.animation.core.keyframes {
+                                                durationMillis = 1000
+                                                0.759f at 0
+                                                1.091f at 250
+                                                1.101f at 333
+                                                0.974f at 500
+                                                1.007f at 750
+                                                1f at 1000
+                                            }
+                                        )
+                                    } else if (!isSelected) {
+                                        bounce.snapTo(1f)
+                                    }
+                                }
                                 androidx.compose.foundation.Image(
                                     bitmap = nativeIcon,
                                     contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .graphicsLayer {
+                                            scaleX = bounce.value
+                                            scaleY = bounce.value
+                                        },
                                     // 0.1.22：图标位图现在是按显示尺寸 2 倍以上栅格化的，
                                     // 交给高画质缩放下采样，边缘才不会有锯齿。
                                     filterQuality = FilterQuality.High,

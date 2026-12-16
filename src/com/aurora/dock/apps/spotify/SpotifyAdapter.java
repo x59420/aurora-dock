@@ -35,6 +35,7 @@ public final class SpotifyAdapter extends HostAdapter {
     @Override public int[] nativeIconSlots(int count) { return SpotifyAssets.nativeIconSlots(count); }
     @Override public int[] iconKinds(int count) { return SpotifyAssets.iconKinds(count); }
     @Override public int[] iconKindTable() { return SpotifyAssets.iconKindTable(); }
+    @Override public int iconKindForLabel(String label) { return SpotifyAssets.iconKindForLabel(label); }
     @Override public boolean splitPlus() { return SpotifyPages.splitPlus(); }
     @Override public boolean inlinePlus() { return SpotifyPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return SpotifyPages.noCenterPlusSlot(); }

@@ -24,6 +24,7 @@ public final class ThreadsAdapter extends HostAdapter {
     // ---- 结构 ----
     @Override public int tabs() { return ThreadsAssets.tabs(); }
     @Override public String[] tabLabels() { return ThreadsAssets.tabLabels(); }
+    @Override public boolean nativeLabels() { return false; }
     @Override public int forcedTabs() { return ThreadsAssets.forcedTabs(); }
     @Override public String[] splitLabels() { return ThreadsAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return ThreadsAssets.fixedLabels(); }
@@ -35,6 +36,7 @@ public final class ThreadsAdapter extends HostAdapter {
     @Override public int[] nativeIconSlots(int count) { return ThreadsAssets.nativeIconSlots(count); }
     @Override public int[] iconKinds(int count) { return ThreadsAssets.iconKinds(count); }
     @Override public int[] iconKindTable() { return ThreadsAssets.iconKindTable(); }
+    @Override public int iconKindForLabel(String label) { return ThreadsAssets.iconKindForLabel(label); }
     @Override public boolean splitPlus() { return ThreadsPages.splitPlus(); }
     @Override public boolean inlinePlus() { return ThreadsPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return ThreadsPages.noCenterPlusSlot(); }

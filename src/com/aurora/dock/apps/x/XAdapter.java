@@ -24,6 +24,7 @@ public final class XAdapter extends HostAdapter {
     // ---- 结构 ----
     @Override public int tabs() { return XAssets.tabs(); }
     @Override public String[] tabLabels() { return XAssets.tabLabels(); }
+    @Override public boolean nativeLabels() { return false; }
     @Override public int forcedTabs() { return XAssets.forcedTabs(); }
     @Override public String[] splitLabels() { return XAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return XAssets.fixedLabels(); }
@@ -35,6 +36,7 @@ public final class XAdapter extends HostAdapter {
     @Override public int[] nativeIconSlots(int count) { return XAssets.nativeIconSlots(count); }
     @Override public int[] iconKinds(int count) { return XAssets.iconKinds(count); }
     @Override public int[] iconKindTable() { return XAssets.iconKindTable(); }
+    @Override public int iconKindForLabel(String label) { return XAssets.iconKindForLabel(label); }
     @Override public boolean splitPlus() { return XPages.splitPlus(); }
     @Override public boolean inlinePlus() { return XPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return XPages.noCenterPlusSlot(); }

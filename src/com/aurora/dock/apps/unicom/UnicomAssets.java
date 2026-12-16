@@ -20,7 +20,7 @@ public final class UnicomAssets {
     public static String shortName() { return "LT"; }
 
     public static int tabs() { return 5; }
-    public static String[] tabLabels() { return new String[]{"首页", "服务", "发现", "商城", "我的"}; }
+    public static String[] tabLabels() { return new String[]{"首页", "服务", "商城", "权益", "我的"}; }
 
     /** 结构固定：读出来的格子少了按这个数画（0 = 不强制）。 */
     public static int forcedTabs() { return 0; }
@@ -44,13 +44,10 @@ public final class UnicomAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        // 中国联通营业厅：首页 / 服务 / 发现 / 商城 / 我的
-        if (count == 5) return new int[]{HOME, LIST, DISCOVER, BAG, PERSON};
-        if (count == 4) return new int[]{HOME, LIST, BAG, PERSON};
-        return null;
+        return new int[]{UC_HOME, UC_SERVICE, UC_SHOP, UC_DISCOVER, UC_MINE};
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{HOME, LIST, DISCOVER, BAG, PERSON}; }
+    public static int[] iconKindTable() { return new int[]{UC_HOME, UC_SERVICE, UC_SHOP, UC_DISCOVER, UC_MINE}; }
 
 }

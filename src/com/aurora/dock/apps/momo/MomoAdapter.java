@@ -37,6 +37,8 @@ public final class MomoAdapter extends HostAdapter {
     @Override public boolean noCenterPlusSlot() { return MomoPages.noCenterPlusSlot(); }
     @Override public boolean centerPlusAlways() { return MomoPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return MomoPages.clickFirst(); }
+    @Override public boolean keepsIconFill() { return true; }
+    @Override public boolean iconBounce() { return true; }
 
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return MomoPages.hasLiquidTabRules(); }

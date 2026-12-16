@@ -153,6 +153,9 @@ public final class IconPick {
         // 实在推不出来（图太小 / 全空）才共用同一张 —— 绝不能让线性版和实心版是两个图形。
         if (line == null) line = fill;
         if (fill == null) fill = line;
+        // 自绘字形里也有官方多色套装（淘宝橙 / 拼多多红 / 贴吧紫 / QQ 蓝底）：
+        // 选中态本身是彩色的就保留原色，和内建矢量那条路同一判据。
+        if (!keep && fill != null) keep = NativeAssets.brandColored(fill);
         if (lines != null && index < lines.length) lines[index] = line;
         if (fills != null && index < fills.length) fills[index] = fill;
         if (keeps != null && index < keeps.length) keeps[index] = keep;

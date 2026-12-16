@@ -28,6 +28,17 @@ public final class SettingsSync {
      */
     public static final String ACTION = "com.aurora.dock.SETTINGS_CHANGED";
 
+    /**
+     * 宿主 → 模块的「把设置推给我」请求（0.2.15 前置）。
+     *
+     * 0.2.14 真机日志：Spotify / X / Threads 冷启动时 Provider 同步读不到
+     * （入口心跳「设置同步=无更新/读不到 日志=关」），prefs 文件那条路也被
+     * SELinux 挡住，于是这三家永远拿不到日志开关。广播这条路不依赖包可见性
+     * 和文件权限：宿主发显式广播到模块包，模块进程的 SettingsRequestReceiver
+     * 收到后按当前设置回推一遍 SETTINGS_CHANGED 到请求方包名。
+     */
+    public static final String REQUEST_ACTION = "com.aurora.dock.SETTINGS_REQUEST";
+
     private static BroadcastReceiver receiver;
 
     private SettingsSync() {
@@ -148,7 +159,88 @@ public final class SettingsSync {
         GlassDockController.applySettings();
     }
 
+    // ------------------------------------------------------------ 宿主进程侧（请求）
+
+    /**
+     * 冷启动时向模块进程请求一次设置回推（0.2.15 前置）。
+     * 显式广播带 FLAG_INCLUDE_STOPPED_PACKAGES：模块进程没在跑也会被拉起来回推。
+     * 回推走既有的 apply()，重复请求是幂等的（同一份值再应用一次无副作用）。
+     */
+    static void requestSettings(Context context) {
+        if (context == null) return;
+        try {
+            Context app = context.getApplicationContext();
+            Intent intent = new Intent(REQUEST_ACTION);
+            intent.setPackage(Glass.PKG);
+            intent.putExtra("requester", app.getPackageName());
+            intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+            app.sendBroadcast(intent);
+        } catch (Throwable t) {
+            Glass.warnOnce("settings-request", "发送设置请求广播失败: " + t);
+        }
+    }
+
     // ------------------------------------------------------------ 模块进程侧
+
+    /** 收到宿主的设置请求时：按模块当前设置回推给请求方一个包。 */
+    static void pushCurrent(Context context, String pkg) {
+        if (context == null || pkg == null) return;
+        try {
+            Intent intent = buildIntent(
+                    DockPrefs.enabled(context),
+                    DockPrefs.showPlusButton(context),
+                    DockPrefs.showLabels(context),
+                    DockPrefs.logEnabled(context),
+                    DockPrefs.heightDp(context),
+                    DockPrefs.tabWidthDp(context),
+                    DockPrefs.sideMarginDp(context),
+                    DockPrefs.sideMargin5Dp(context),
+                    DockPrefs.bottomGapDp(context),
+                    DockPrefs.bottomTransparent(context),
+                    DockPrefs.videoTintFallback(context),
+                    DockPrefs.themeMode(context),
+                    DockPrefs.glassAlpha(context),
+                    DockPrefs.hideGlassBackground(context),
+                    DockPrefs.enabledHosts(context));
+            intent.setPackage(pkg);
+            intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+            context.sendBroadcast(intent);
+        } catch (Throwable t) {
+            Glass.warnOnce("settings-push-current", "回推设置失败: " + t);
+        }
+    }
+
+    private static Intent buildIntent(boolean enabled, boolean showPlus, boolean showLabels,
+                                      boolean verboseLog, int height, int tabWidth,
+                                      int sideMargin, int sideMargin5, int bottomGap,
+                                      boolean bottomTransparent, boolean videoTint,
+                                      int themeMode, int glassAlpha, boolean hideBackground,
+                                      java.util.Set<String> hosts) {
+        Intent intent = new Intent(ACTION);
+        intent.putExtra("enabled", enabled);
+        intent.putExtra("show_plus", showPlus);
+        intent.putExtra("show_labels", showLabels);
+        intent.putExtra("verbose_log", verboseLog);
+        intent.putExtra("height", height);
+        intent.putExtra("tab_width", tabWidth);
+        intent.putExtra("side_margin", sideMargin);
+        intent.putExtra("side_margin_5", sideMargin5);
+        intent.putExtra("bottom_gap", bottomGap);
+        intent.putExtra("bottom_transparent", bottomTransparent);
+        intent.putExtra("video_tint", videoTint);
+        intent.putExtra("theme_mode", themeMode);
+        intent.putExtra("glass_alpha", glassAlpha);
+        intent.putExtra("hide_glass_background", hideBackground);
+        StringBuilder sb = new StringBuilder();
+        if (hosts != null) {
+            for (String p : hosts) {
+                if (sb.length() > 0) sb.append('\n');
+                sb.append(p);
+            }
+        }
+        intent.putExtra("hosts", sb.toString());
+        return intent;
+    }
 
     /** 设置界面每改一项就调一次：广播出去 + （兜底）把 prefs 文件设成可读。 */
     static void push(Context context, boolean enabled, boolean showPlus, boolean showLabels,
@@ -159,31 +251,13 @@ public final class SettingsSync {
                      java.util.Set<String> hosts) {
         if (context == null) return;
         try {
-            Intent intent = new Intent(ACTION);
-            intent.putExtra("enabled", enabled);
-            intent.putExtra("show_plus", showPlus);
-            intent.putExtra("show_labels", showLabels);
-            intent.putExtra("verbose_log", verboseLog);
-            intent.putExtra("height", height);
-            intent.putExtra("tab_width", tabWidth);
-            intent.putExtra("side_margin", sideMargin);
-            intent.putExtra("side_margin_5", sideMargin5);
-            intent.putExtra("bottom_gap", bottomGap);
-            intent.putExtra("bottom_transparent", bottomTransparent);
-            intent.putExtra("video_tint", videoTint);
-            // 外观三项以前漏在广播外面，只能等宿主一秒轮询兜底：
+            // 外观三项（theme_mode / glass_alpha / hide_glass_background）也在
+            // buildIntent 里：以前漏在广播外面只能等宿主一秒轮询兜底，
             // 用户在设置里拖透明度会「慢一拍」，看起来就像没生效。
-            intent.putExtra("theme_mode", themeMode);
-            intent.putExtra("glass_alpha", glassAlpha);
-            intent.putExtra("hide_glass_background", hideBackground);
-            StringBuilder sb = new StringBuilder();
-            if (hosts != null) {
-                for (String p : hosts) {
-                    if (sb.length() > 0) sb.append('\n');
-                    sb.append(p);
-                }
-            }
-            intent.putExtra("hosts", sb.toString());
+            Intent intent = buildIntent(enabled, showPlus, showLabels, verboseLog,
+                    height, tabWidth, sideMargin, sideMargin5, bottomGap,
+                    bottomTransparent, videoTint, themeMode, glassAlpha,
+                    hideBackground, hosts);
             // 逐个包发：各宿主在自己进程里收，不依赖谁先起来。
             for (String pkg : Hosts.all()) {
                 try {

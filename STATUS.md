@@ -1,7 +1,35 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.14（versionCode 214）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.15（versionCode 215）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.15（2026-12-15）虚拟底栏按真机截图定规格：tab 集合 + 广播设置通道 + 迟滞记忆
+
+### 背景（0.2.14 真机日志 + 用户七家原生底栏截图）
+- 0.2.14 日志：GitHub/ChatGPT/Muse 已校准但点击后选中回读恒 -1（回读坏还是没切页分不清）；Muse 格数 4/5/6 跳变、显隐拉扯；Google Play 仍未校准；Spotify/X/Threads 只有入口心跳「设置同步=读不到 日志=关」，冷启动读不到设置。
+- 用户截图定版七家原生底栏（与旧规格多处不符）：Spotify 免费版 5 格（主页/搜索/音乐库/Premium/创建）；X 纯图标 5 格（主页/搜索/Grok/通知/消息气泡）；GitHub 4 格带字（主页/Inbox/探索/Copilot）；Threads 纯图标 5 格（主页/私信纸飞机/发帖/动态爱心/个人主页）；Google Play 3 格（游戏/应用/搜索）；ChatGPT 纯图标 4 格（首页/Dots 云朵/图片/探索四圆）；Muse 纯图标 5 格（对话/动态文档/构想灯泡/目标勾选框/资料库图形）。
+
+### 改了什么
+- **广播设置通道**：宿主冷启动发显式广播请求设置，模块进程回推（新 SettingsRequestReceiver）。修 Spotify/X/Threads 冷启动读不到设置、日志恒关（包可见性挡 Provider、SELinux 挡文件，显式广播不受限）。
+- **规格按截图定版（tab 集合，不写死数量）**：七家 Assets 更新标签/图标/兜底格数；新增图标 SEND/BOT/CLOUD/BULB/CHECKBOX/FEED/SHAPES/MUSIC_NOTE/TRAY/GROK/TELESCOPE/DOTS4/PLUS_PLAIN/CHAT_PLAIN，全部按原生形状画线框+实心两套（Grok=斜线圆、GitHub 探索=望远镜、ChatGPT 探索=四圆圈、Spotify 创建=纯加号、X/Muse 气泡无三点）；各家标签→图标覆盖表（同名不同图）。标签跟随应用语言：探测标签优先，读不到用规格中文兜底（用户 2026-12-15 定）。
+- **图标改规格绑定（用户定：靠识别不靠谱）**：图标选择顺序改为 本家覆盖表 → 规格 tab 集合按名对号 → 文字语义（只收规格集合内的图标）→ 规格槽位 → 文字兜底 → 下标兜底，不再让通用文字识别压过规格。
+- **图标复核修正（对着真机截图逐颗复查后）**：Grok 改为两段断弧+冲出弧外的斜切（旧版整圆+斜线像禁止符号）；Copilot 改猫头鹰脸（竖椭圆双眼+眼下两道竖缝，旧版是带天线机器人）；Dots 改花边云团+两道小弧；ChatGPT 图片改叠照片（新 PHOTO_STACK，旧版单相框）；Muse 动态改叠文档（后张露书脊）、资料库改左上菱形/右上三角/左下圆/右下方块；Threads 私信纸飞机改朝右、发帖改纯加号（原生是浅底胶囊+加号，不套方框）；Spotify Premium 改实心圆盘（原生 logo 未选中也是实心）；GitHub 望远镜补分节线+三脚。
+- **图标换原生字形（手画坐标始终有差距，改用原版路径）**：X、Spotify 自安装包提取原版矢量（ic_vector_* / encore_icon_*，含选中/未选中双态）；GitHub 用 Octicons 原版路径、Google Play 用 Material 原版路径；Threads、Muse、ChatGPT 图标为编译格式（Meta ikon / Compose 编译），自真机截图描摹原生轮廓生成双态字形。原生纯图标的四家（X/Threads/ChatGPT/Muse）Dock 同步隐藏文字标签。
+- **图标形状按应用拆分（分类补完）**：此前规格表在各家文件夹、形状却集中存放（NativeGlyphs 大文件分段 + HostIcons 手绘）。现把每家专属形状拆回 `apps/<应用>/<应用>Glyphs.java`（X/Spotify/Threads/Muse/ChatGPT/GitHub/Play 提取描摹字形，番茄/闲鱼/微信/小红书/YouTube/QQ/拼多多/阿里云盘的单家手绘形状）；NativeGlyphs 只剩多家共用的通用字形与共享笔刷（6526 行 → 713 行）。8 家内建矢量仍在 res/drawable（Android 资源结构不允许按应用分子目录），靠文件名前缀区分、由各家 Assets 登记。
+- **8 家内建矢量转各家 Glyphs（去共用第一阶段）**：得物/拼多多/QQ/淘宝/贴吧/小红书/YouTube 的内建矢量与 PNG 资源逐路径转换/描摹为各家 `apps/<应用>/<应用>Glyphs.java` 字形（淘宝/拼多多官方真矢量含 group 变换；QQ 蓝底白图、淘宝橙、拼多多红、贴吧紫、小红书红加号等品牌色保留，选中态保色判据与内建矢量同一条）；微信按用户点名换 iPhone Duo 适配版图标（自用户截图描摹：气泡/通讯录人形加横线/指南针/人形，选中态实心）。`app/res/drawable` 只剩设置页 tab 图标，内建资源通道（NativeAssets）对这 8 家关闭。javac 全量编译通过。
+- **第二阶段逐家原生图标（去共用）**：京东（官方 PNG 描摹，Joy 狗首页、京东红）、番茄（按形状对号：书城房子/书架书本/短剧播放方块橙青双色/我的）、闲鱼（官方 ic_tabbar_* 描摹，黄底卖闲置圆钮）、联通（官方 main_tab_* 描摹，选中联通红、中间联通结）、电信（官方 ic_main_* 描摹，电信蓝，第三格按现行版更正为「生活」）、腾讯先锋（Flutter MaterialIcons 字体提取）逐家转成各家 Glyphs 并出对照图。微信 Duo 图标改走官方 iOS 包提取：逆向 wesvg.vmsvg 编译矢量格式（Murmur3 索引 3082 条），取 tabbar 线框 + filled 实心两套原值路径，替换截图描摹版。
+- **分类补完（通用形状归位）**：GitHub 的托盘/望远镜/Copilot、Play 的游戏/搜索原借通用编号，现归位为 GH_INBOX/GH_EXPLORE/GH_COPILOT、PL_GAME/PL_SEARCH（形状不变）；Play 地区变体格 图书/我的、ChatGPT 变体格 项目/Codex 新增本家字形（PL_BOOK/PL_PERSON、CG_FOLDER/CG_CODEX，变体格形状待真机确认）；ChatGPT/Threads/GitHub/Play 的标签覆盖表全部认回本家字形，修掉 ChatGPT 探索/图片在标签路径借通用 DOTS4/PHOTO_STACK、Threads 主页借 HOME_SOFT 的不一致。已转各家不再引用通用形状；通用形状只剩抖音/快手/阿里云盘/陌陌（待截图与阿里云盘方案决定）与未知宿主兜底。
+- **格数迟滞 + 规格记忆**：校准后格数变化要连续 3 轮一致才采纳（治 Muse 4/5/6 跳变）；采纳后格数与标签存进宿主 prefs，冷启动探不到先认学到的规格（会员增减 tab 自动跟随）。
+- **选中回读四路认**：a11y/Provider 节点认 isSelected/isChecked/祖先选中标记/stateDescription；语义节点补 ToggleableState=On。点击后复探 600ms + 1600ms 两次；整行无选中标记时日志明说「回读不可用，不能断定没切页」，不再误报未切换。
+- **Play 签名再放宽**：带标签的可点语义节点也算 Tab 候选（行几何过滤兜底），治 Play Tab节点恒 0。
+- **胶囊底边扣导航栏 inset**：原生格子矩形包住导航栏时胶囊底边停在导航栏上沿（治 ChatGPT 胶囊贴屏底）；盖带仍到物理屏底。
+
+### 验证
+- 本地 javac 全量编译干净。
+- 真机待验：三家日志段是否出现；七家格数/图标/标签与原生一致；点击是否真切页（回读日志 + 画面）；Muse 不再跳格；Play 是否校准。
+- **陌陌补齐（去共用收尾）**：官方包 vector + SVGA 选中态原图（首页/直播/消息/小宇宙/更多，逐格官方选中色），选中弹跳动画按 SVGA 关键帧复刻（iconBounce 能力位，陌陌/QQ/闲鱼/联通/贴吧开启）。
+- **全宿主图标核对修正（2026-12-16，用户逐家核对）**：QQ 改四格（消息/频道/联系人/动态）；YouTube 改四格纯图标（首页/Shorts/＋/你）；阿里云盘改三格（首页/文件/我的）；番茄/抖音/快手暂时纯文字（textOnly 能力位）；贴吧中间格标签改回「小卖部」（＋已移到右上角）。手绘图标全部换官方原图提取：贴吧四格+小卖部店铺、联通权益（13.3 官方包）、闲鱼中间黄圆（main_post 原图）、京东整套换 16.2.50 官方 AI 版、拼多多四格与官方核对一致（中间领券服务端下发、包内无原图，如实标注）；电信消息铃铛同为服务端下发、包内无原图。腾讯先锋五格换 7.10.0.7012001 官方原图（中间黑圆绿＋专属字形）；社群选中绿气泡为远程下发、包内无原图，经用户同意用官方气泡轮廓按真机配色。
+- **新增 Instagram（第 26 家，真实底栏非虚拟）**：com.instagram.android，底栏五格纯图标（主页/Reels/私信/搜索/个人主页），apps/instagram/ 独立分类（Assets/Pages/Sweep/Adapter/Glyphs），作用域/queries/README 同步 26 家；原生无文字标签 Dock 同步隐藏，选中纯黑。页面/让位开关按同类信息流应用起步，真机待验。
 
 ## 0.2.14（2026-12-15）虚拟探测深修：遍历预算/剪枝、签名放宽、多画布、Provider 子节点、真实底栏防抖
 

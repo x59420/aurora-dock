@@ -217,6 +217,24 @@ public final class GenericEntry {
             } catch (Throwable ignored) {
             }
         }
+        // 0.2.15 前置：广播请求通道兜底。Spotify / X / Threads 冷启动时
+        // Provider 与文件两条路都读不到（0.2.14 心跳「无更新/读不到 日志=关」），
+        // 向模块进程发显式广播请求回推；3 秒后再补发一次，覆盖模块进程
+        // 冷启动竞态。回推走 SettingsSync.apply，重复到达幂等。
+        try {
+            SettingsSync.requestSettings(app);
+            LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 设置请求=已发");
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                    new Runnable() {
+                        @Override public void run() {
+                            try {
+                                SettingsSync.requestSettings(app);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }, 3000L);
+        } catch (Throwable ignored) {
+        }
         if (lifecycleHooked) return;
         lifecycleHooked = true;
         try {

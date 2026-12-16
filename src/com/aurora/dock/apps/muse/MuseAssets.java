@@ -21,9 +21,10 @@ public final class MuseAssets {
     public static String desc() { return "虚拟底栏"; }
     public static String shortName() { return "MU"; }
 
+    // 2026-12-15 真机截图定版：纯图标五格 对话（气泡）/动态（文档）/构想（灯泡）/目标（勾选框）/资料库（图形）。
     public static int tabs() { return 5; }
     public static String[] tabLabels() {
-        return new String[]{"对话", "动态", "发现", "目标", "我的"};
+        return new String[]{"对话", "动态", "构想", "目标", "资料库"};
     }
 
     public static int forcedTabs() { return 5; }
@@ -42,10 +43,19 @@ public final class MuseAssets {
     public static int[] nativeIconSlots(int count) { return null; }
 
     public static int[] iconKinds(int count) {
-        return new int[]{CHAT, STAR, DISCOVER, LIST, PERSON};
+        return new int[]{MU_CHAT, MU_FEED, MU_BULB, MU_CHECK, MU_SHAPES};
     }
 
     public static int[] iconKindTable() {
-        return new int[]{CHAT, STAR, DISCOVER, LIST, PERSON};
+        return new int[]{MU_CHAT, MU_FEED, MU_BULB, MU_CHECK, MU_SHAPES};
+    }
+
+    /** 本家同名不同图：对话=纯气泡、动态=文档、资料库=图形组合（压过平台通用映射）。 */
+    public static int iconKindForLabel(String label) {
+        if (label == null) return -1;
+        if (label.contains("对话")) return MU_CHAT;
+        if (label.contains("动态")) return MU_FEED;
+        if (label.contains("资料库")) return MU_SHAPES;
+        return -1;
     }
 }

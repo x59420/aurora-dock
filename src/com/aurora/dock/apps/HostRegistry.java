@@ -25,6 +25,7 @@ import com.aurora.dock.apps.threads.ThreadsAdapter;
 import com.aurora.dock.apps.googleplay.GooglePlayAdapter;
 import com.aurora.dock.apps.chatgpt.ChatgptAdapter;
 import com.aurora.dock.apps.muse.MuseAdapter;
+import com.aurora.dock.apps.instagram.InstagramAdapter;
 
 /**
  * 宿主登记表（0.2.0）：包名 → Adapter。
@@ -61,6 +62,7 @@ public final class HostRegistry {
     private static final GooglePlayAdapter GooglePlay = new GooglePlayAdapter();
     private static final ChatgptAdapter Chatgpt = new ChatgptAdapter();
     private static final MuseAdapter Muse = new MuseAdapter();
+    private static final InstagramAdapter Instagram = new InstagramAdapter();
 
     private static final HostAdapter[] ALL = {
             Wechat,
@@ -88,6 +90,7 @@ public final class HostRegistry {
             GooglePlay,
             Chatgpt,
             Muse,
+            Instagram,
     };
 
     public static HostAdapter[] all() {

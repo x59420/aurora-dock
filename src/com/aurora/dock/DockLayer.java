@@ -65,6 +65,10 @@ public interface DockLayer {
     default void setPlusSquare(boolean on) {
     }
 
+    /** 选中时图标缩放回弹（陌陌原生 SVGA 选中动画）。 */
+    default void setIconBounce(boolean on) {
+    }
+
     boolean isBroken();
 
     boolean hasDrawn();

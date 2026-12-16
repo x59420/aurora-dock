@@ -98,4 +98,5 @@ public final class XianyuAdapter extends HostAdapter {
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         XianyuChrome.apply(act, bar, origBarH);
     }
+    @Override public boolean iconBounce() { return true; }
 }

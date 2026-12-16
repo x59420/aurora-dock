@@ -21,7 +21,7 @@ public final class QqAssets {
     public static String shortName() { return "QQ"; }
 
     public static int tabs() { return 4; }
-    public static String[] tabLabels() { return new String[]{"1", "2", "3", "4", "5"}; }
+    public static String[] tabLabels() { return new String[]{"消息", "频道", "联系人", "动态"}; }
 
     /** 结构固定：读出来的格子少了按这个数画（0 = 不强制）。 */
     public static int forcedTabs() { return 0; }
@@ -42,10 +42,10 @@ public final class QqAssets {
      * 用户 0.1.32 的底栏顺序是「消息 / 频道 / 联系人 / 动态」。
      */
     /** 线框数组（与实心同序）。 */
-    public static int[] nativeIconLine() { return new int[]{R.drawable.ic_qq_message_line, R.drawable.ic_qq_channel_line, R.drawable.ic_qq_contact_line, R.drawable.ic_qq_activity_line}; }
+    public static int[] nativeIconLine() { return null; }
 
     /** 实心数组：选中态是官方那一套「蓝底 + 白色图案」，不是把线框灌实心。 */
-    public static int[] nativeIconFill() { return new int[]{R.drawable.ic_qq_message_fill, R.drawable.ic_qq_channel_fill, R.drawable.ic_qq_contact_fill, R.drawable.ic_qq_activity_fill}; }
+    public static int[] nativeIconFill() { return null; }
 
     /** 格子数与官方不一致时，第 index 格用第几个内置图标。 */
     public static int[] nativeIconSlots(int count) {
@@ -57,12 +57,13 @@ public final class QqAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        // 消息 / 频道 / 联系人 / 动态（频道那颗是圆角矩形 + 播放三角）
-        if (count == 4) return new int[]{CHAT, VIDEO, PEOPLE, STAR};
-        return null;
+        if (count >= 5) return new int[]{QQ_MESSAGE, QQ_CHANNEL, QQ_CONTACT, QQ_ACTIVITY, QQ_CONTACT};
+        if (count == 4) return new int[]{QQ_MESSAGE, QQ_CHANNEL, QQ_CONTACT, QQ_ACTIVITY};
+        if (count == 3) return new int[]{QQ_MESSAGE, QQ_CONTACT, QQ_ACTIVITY};
+        return new int[]{QQ_MESSAGE, QQ_CHANNEL, QQ_CONTACT, QQ_ACTIVITY};
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{CHAT, VIDEO, PEOPLE, STAR, PERSON}; }
+    public static int[] iconKindTable() { return new int[]{QQ_MESSAGE, QQ_CHANNEL, QQ_CONTACT, QQ_ACTIVITY}; }
 
 }

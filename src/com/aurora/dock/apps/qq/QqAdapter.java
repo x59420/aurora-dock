@@ -66,4 +66,5 @@ public final class QqAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return QqSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return QqSweep.legacyLayout(); }
     @Override public boolean needsVirtual() { return QqSweep.needsVirtual(); }
+    @Override public boolean iconBounce() { return true; }
 }

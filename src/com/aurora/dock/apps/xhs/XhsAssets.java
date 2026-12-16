@@ -41,10 +41,10 @@ public final class XhsAssets {
      * 首页（房子）/ 市集（遮阳篷商店，0.1.35 换成官方包里的原图）/ 中间＋ / 消息（铃铛）/ 我（人像）。
      */
     /** 线框数组（与实心同序）。 */
-    public static int[] nativeIconLine() { return new int[]{R.drawable.ic_xhs_home_normal, R.drawable.ic_xhs_store_normal, R.drawable.ic_xhs_post, R.drawable.ic_xhs_msg_normal, R.drawable.ic_xhs_me_normal}; }
+    public static int[] nativeIconLine() { return null; }
 
     /** 内建原生图标资源·实心（与线框同序）。 */
-    public static int[] nativeIconFill() { return new int[]{R.drawable.ic_xhs_home_selected, R.drawable.ic_xhs_store_selected, R.drawable.ic_xhs_post, R.drawable.ic_xhs_msg_selected, R.drawable.ic_xhs_me_selected}; }
+    public static int[] nativeIconFill() { return null; }
 
     /** 格子数与官方不一致时，第 index 格用第几个内置图标。 */
     public static int[] nativeIconSlots(int count) {
@@ -56,14 +56,14 @@ public final class XhsAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        // 首页 / 热门 / ＋ / 消息 / 我 —— 第二格是「热门」，不是购物
-        if (count == 5) return new int[]{HOME, FLAME, PLUS_SQUARE, CHAT, PERSON};
-        if (count == 4) return new int[]{HOME, FLAME, CHAT, PERSON};
-        return null;
+        if (count >= 5) return new int[]{XH_HOME, XH_STORE, XH_POST, XH_MSG, XH_ME};
+        if (count == 4) return new int[]{XH_HOME, XH_STORE, XH_MSG, XH_ME};
+        if (count == 3) return new int[]{XH_HOME, XH_MSG, XH_ME};
+        return new int[]{XH_HOME, XH_STORE, XH_POST, XH_MSG, XH_ME};
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{HOME, FLAME, PLUS_SQUARE, CHAT, PERSON}; }
+    public static int[] iconKindTable() { return new int[]{XH_HOME, XH_STORE, XH_POST, XH_MSG, XH_ME}; }
 
     /** 文字→形状的能力位（0.2.5 从 HostIcons.byText 的包名分支改来）：这家的这几格与通用语义不同。 */
     public static boolean shopIconIsCart() { return true; }

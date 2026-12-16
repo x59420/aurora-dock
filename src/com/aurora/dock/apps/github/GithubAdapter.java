@@ -35,6 +35,7 @@ public final class GithubAdapter extends HostAdapter {
     @Override public int[] nativeIconSlots(int count) { return GithubAssets.nativeIconSlots(count); }
     @Override public int[] iconKinds(int count) { return GithubAssets.iconKinds(count); }
     @Override public int[] iconKindTable() { return GithubAssets.iconKindTable(); }
+    @Override public int iconKindForLabel(String label) { return GithubAssets.iconKindForLabel(label); }
     @Override public boolean splitPlus() { return GithubPages.splitPlus(); }
     @Override public boolean inlinePlus() { return GithubPages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return GithubPages.noCenterPlusSlot(); }

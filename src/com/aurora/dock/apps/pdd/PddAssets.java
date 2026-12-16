@@ -42,10 +42,10 @@ public final class PddAssets {
      * 多多视频与领券在包里是服务端下发的贴图，按底栏实拍重绘成同一套规范。
      */
     /** 线框数组（与实心同序）。 */
-    public static int[] nativeIconLine() { return new int[]{R.drawable.ic_pdd_home_line, R.drawable.ic_tvplay_line, R.drawable.ic_ticket_line, R.drawable.ic_pdd_chat_line, R.drawable.ic_pdd_mine_line}; }
+    public static int[] nativeIconLine() { return null; }
 
     /** 内建原生图标资源·实心（与线框同序）。 */
-    public static int[] nativeIconFill() { return new int[]{R.drawable.ic_pdd_home_fill, R.drawable.ic_tvplay_fill, R.drawable.ic_ticket_fill, R.drawable.ic_pdd_chat_fill, R.drawable.ic_pdd_mine_fill}; }
+    public static int[] nativeIconFill() { return null; }
 
     /** 格子数与官方不一致时，第 index 格用第几个内置图标。 */
     public static int[] nativeIconSlots(int count) {
@@ -56,13 +56,12 @@ public final class PddAssets {
 
     /** 自绘图标顺序表·显式档（0.2.5 从 HostIcons.byHost 搬入）：null = 走 iconKindTable 比例兜底。 */
     public static int[] iconKinds(int count) {
-        // 首页 / 多多视频 / 聊天 / 领券 / 个人中心
-        if (count >= 5) return new int[]{HOME, VIDEO, CHAT, TICKET, PERSON};
-        if (count == 4) return new int[]{HOME, VIDEO, CHAT, PERSON};
-        return null;
+        if (count >= 5) return new int[]{PD_HOME, PD_TVPLAY, PD_TICKET, PD_CHAT, PD_MINE};
+        if (count == 4) return new int[]{PD_HOME, PD_TVPLAY, PD_TICKET, PD_MINE};
+        return new int[]{PD_HOME, PD_TICKET, PD_MINE};
     }
 
     /** 自绘图标顺序表·兜底表：格子数对不上显式档时按比例映射。 */
-    public static int[] iconKindTable() { return new int[]{HOME, VIDEO, CHAT, TICKET, PERSON}; }
+    public static int[] iconKindTable() { return new int[]{PD_HOME, PD_TVPLAY, PD_TICKET, PD_CHAT, PD_MINE}; }
 
 }

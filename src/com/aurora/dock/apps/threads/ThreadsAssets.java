@@ -20,8 +20,10 @@ public final class ThreadsAssets {
     public static String desc() { return "Compose 虚拟底栏"; }
     public static String shortName() { return "TH"; }
 
+    // 2026-12-15 真机截图定版：纯图标五格，主页/私信（纸飞机）/发帖（加号）/动态（爱心）/个人主页。
+    // 搜索已移到顶栏，不在底栏。
     public static int tabs() { return 5; }
-    public static String[] tabLabels() { return new String[]{"首页", "搜索", "发布", "活动", "个人资料"}; }
+    public static String[] tabLabels() { return new String[]{"主页", "私信", "发帖", "动态", "个人主页"}; }
 
     public static int forcedTabs() { return 5; }
 
@@ -39,10 +41,20 @@ public final class ThreadsAssets {
     public static int[] nativeIconSlots(int count) { return null; }
 
     public static int[] iconKinds(int count) {
-        return new int[]{HOME, SEARCH, PLUS, HEART, PERSON};
+        // 发帖原生是浅底胶囊上一个纯加号（真机截图），Dock 里画纯加号，不套方框。
+        return new int[]{TH_HOME, TH_PLANE, TH_PLUS, TH_HEART, TH_PERSON};
     }
 
     public static int[] iconKindTable() {
-        return new int[]{HOME, SEARCH, PLUS, HEART, PERSON};
+        return new int[]{TH_HOME, TH_PLANE, TH_PLUS, TH_HEART, TH_PERSON};
+    }
+
+    /** 本家同名不同图：私信=纸飞机、动态=爱心（压过平台通用映射）。 */
+    public static int iconKindForLabel(String label) {
+        if (label == null) return -1;
+        if (label.contains("主页")) return TH_HOME;
+        if (label.contains("私信")) return TH_PLANE;
+        if (label.contains("动态")) return TH_HEART;
+        return -1;
     }
 }

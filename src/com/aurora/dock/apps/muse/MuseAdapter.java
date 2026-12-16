@@ -24,6 +24,7 @@ public final class MuseAdapter extends HostAdapter {
     // ---- 结构 ----
     @Override public int tabs() { return MuseAssets.tabs(); }
     @Override public String[] tabLabels() { return MuseAssets.tabLabels(); }
+    @Override public boolean nativeLabels() { return false; }
     @Override public int forcedTabs() { return MuseAssets.forcedTabs(); }
     @Override public String[] splitLabels() { return MuseAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return MuseAssets.fixedLabels(); }
@@ -35,6 +36,7 @@ public final class MuseAdapter extends HostAdapter {
     @Override public int[] nativeIconSlots(int count) { return MuseAssets.nativeIconSlots(count); }
     @Override public int[] iconKinds(int count) { return MuseAssets.iconKinds(count); }
     @Override public int[] iconKindTable() { return MuseAssets.iconKindTable(); }
+    @Override public int iconKindForLabel(String label) { return MuseAssets.iconKindForLabel(label); }
     @Override public boolean splitPlus() { return MusePages.splitPlus(); }
     @Override public boolean inlinePlus() { return MusePages.inlinePlus(); }
     @Override public boolean noCenterPlusSlot() { return MusePages.noCenterPlusSlot(); }

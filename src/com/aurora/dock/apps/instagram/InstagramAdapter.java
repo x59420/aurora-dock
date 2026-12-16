@@ -1,0 +1,77 @@
+package com.aurora.dock.apps.instagram;
+
+import com.aurora.dock.apps.HostAdapter;
+
+/**
+ * Instagram（com.instagram.android）的适配入口。
+ *
+ * 只做组装：身份 / 结构来自 InstagramAssets，页面判据在 InstagramPages，底色与让位在 InstagramSweep。
+ * 真实底栏宿主（非虚拟）。这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
+ */
+public final class InstagramAdapter extends HostAdapter {
+
+    @Override public String pkg() { return InstagramAssets.PKG; }
+    @Override public String label() { return InstagramAssets.LABEL; }
+    @Override public String category() { return InstagramAssets.category(); }
+    @Override public String sortKey() { return InstagramAssets.sortKey(); }
+    @Override public String desc() { return InstagramAssets.desc(); }
+    @Override public String shortName() { return InstagramAssets.shortName(); }
+    @Override public boolean dedicated() { return false; }
+
+    // ---- 结构 ----
+    @Override public int tabs() { return InstagramAssets.tabs(); }
+    @Override public String[] tabLabels() { return InstagramAssets.tabLabels(); }
+    @Override public int forcedTabs() { return InstagramAssets.forcedTabs(); }
+    @Override public String[] splitLabels() { return InstagramAssets.splitLabels(); }
+    @Override public String[] fixedLabels() { return InstagramAssets.fixedLabels(); }
+    @Override public int accent() { return InstagramAssets.accent(); }
+    @Override public boolean selfDrawn() { return InstagramAssets.selfDrawn(); }
+    @Override public boolean nativeFirst() { return InstagramAssets.nativeFirst(); }
+    /** 原生底栏纯图标无文字，Dock 同步隐藏标签。 */
+    @Override public boolean nativeLabels() { return false; }
+    @Override public int[] nativeIconLine() { return InstagramAssets.nativeIconLine(); }
+    @Override public int[] nativeIconFill() { return InstagramAssets.nativeIconFill(); }
+    @Override public int[] nativeIconSlots(int count) { return InstagramAssets.nativeIconSlots(count); }
+    @Override public int[] iconKinds(int count) { return InstagramAssets.iconKinds(count); }
+    @Override public int[] iconKindTable() { return InstagramAssets.iconKindTable(); }
+    @Override public int iconKindForLabel(String label) { return InstagramAssets.iconKindForLabel(label); }
+    @Override public boolean splitPlus() { return InstagramPages.splitPlus(); }
+    @Override public boolean inlinePlus() { return InstagramPages.inlinePlus(); }
+    @Override public boolean noCenterPlusSlot() { return InstagramPages.noCenterPlusSlot(); }
+    @Override public boolean centerPlusAlways() { return InstagramPages.centerPlusAlways(); }
+    @Override public boolean clickFirst() { return InstagramPages.clickFirst(); }
+
+    // ---- 页面判据 ----
+    @Override public boolean hasLiquidTabRules() { return InstagramPages.hasLiquidTabRules(); }
+    @Override public boolean collapsesOnFullPage() { return InstagramPages.collapsesOnFullPage(); }
+    @Override public boolean coversBarHides() { return InstagramPages.coversBarHides(); }
+    @Override public boolean ignoresBarVisibility() { return InstagramPages.ignoresBarVisibility(); }
+    @Override public boolean backMeansPushed() { return InstagramPages.backMeansPushed(); }
+    @Override public boolean sheetsHide() { return InstagramPages.sheetsHide(); }
+    @Override public boolean swapsInContent() { return InstagramPages.swapsInContent(); }
+    @Override public boolean pagedPushCounts() { return InstagramPages.pagedPushCounts(); }
+    @Override public boolean noContentSwap() { return InstagramPages.noContentSwap(); }
+    @Override public boolean stickyDisplay() { return InstagramPages.stickyDisplay(); }
+    @Override public boolean isVideoHost() { return InstagramPages.isVideoHost(); }
+    @Override public boolean skipsBackdropInVideo() { return InstagramPages.skipsBackdropInVideo(); }
+    @Override public boolean hidesInVideo() { return InstagramPages.hidesInVideo(); }
+    @Override public int videoTabIndex() { return InstagramPages.videoTabIndex(); }
+    @Override public String[] videoTabNames() { return InstagramPages.videoTabNames(); }
+
+    // ---- 底色与让位 ----
+    @Override public boolean bandHardClear() { return InstagramSweep.bandHardClear(); }
+    @Override public boolean forceBandClear() { return InstagramSweep.forceBandClear(); }
+    @Override public boolean stripGuard() { return InstagramSweep.stripGuard(); }
+    @Override public boolean bandColorFix() { return InstagramSweep.bandColorFix(); }
+    @Override public boolean zeroBarHeight() { return InstagramSweep.zeroBarHeight(); }
+    @Override public boolean minimalSweep() { return InstagramSweep.minimalSweep(); }
+    @Override public boolean noContentPull() { return InstagramSweep.noContentPull(); }
+    @Override public boolean legacyLayout() { return InstagramSweep.legacyLayout(); }
+    @Override public boolean needsVirtual() { return InstagramSweep.needsVirtual(); }
+
+    // ---- 页面规则：走通用页面规则 ----
+    @Override
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+    }
+}

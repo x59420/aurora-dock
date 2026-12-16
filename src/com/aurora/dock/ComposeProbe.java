@@ -213,7 +213,7 @@ final class ComposeProbe {
             int[] screenLoc = new int[2];
             decor.getLocationOnScreen(screenLoc);
             List<Cell> cells = new ArrayList<Cell>();
-            collectA11y(root, sh, cells, new int[]{6000}, screenLoc);
+            collectA11y(root, sh, cells, new int[]{6000}, screenLoc, false);
             // 0.2.11：再走一遍各 View 的 AccessibilityNodeProvider 虚拟层级。
             // Litho（Muse/Threads）与 Compose 的虚拟子节点在进程内用
             // node.getChild 解析不出来（要走系统无障碍通道），必须直接问
@@ -273,8 +273,35 @@ final class ComposeProbe {
         }
     }
 
+    /**
+     * 节点是否带「选中」标记（0.2.15 前置）。
+     *
+     * 0.2.14 日志：GitHub / ChatGPT / Muse 探到行但选中恒 -1，点击后
+     * 「未切换」无法区分是真没切页还是回读坏了。原因是只读了可点节点
+     * 自己的 isSelected——Litho / Compose 常把选中态挂在父组件或用
+     * checked / stateDescription 表达。这里四路一起认：自身
+     * isSelected / isChecked、祖先选中标记、stateDescription 含选中字样。
+     */
+    private static boolean nodeSelected(AccessibilityNodeInfo node, boolean ancestorSelected) {
+        try {
+            if (node.isSelected() || node.isChecked()) return true;
+            if (ancestorSelected) return true;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                CharSequence sd = node.getStateDescription();
+                if (sd != null) {
+                    String s = sd.toString();
+                    if (s.contains("选中") || s.contains("已选")
+                            || s.equalsIgnoreCase("selected")) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private static void collectA11y(AccessibilityNodeInfo node, int sh,
-                                    List<Cell> out, int[] budget, int[] screenLoc) {
+                                    List<Cell> out, int[] budget, int[] screenLoc,
+                                    boolean ancestorSelected) {
         if (node == null || budget[0]-- <= 0) return;
         diagA11yVisited++;
         try {
@@ -282,6 +309,7 @@ final class ComposeProbe {
             node.getBoundsInScreen(b);
             b.offset(-screenLoc[0], -screenLoc[1]);
             if (b.width() > 0 && b.height() > 0 && b.bottom >= sh * 0.84f) diagA11yBand++;
+            boolean selfSelected = nodeSelected(node, ancestorSelected);
             boolean clickable = node.isClickable()
                     || hasAction(node, AccessibilityNodeInfo.ACTION_CLICK);
             if (clickable && b.width() > 0 && b.height() > 0
@@ -289,7 +317,7 @@ final class ComposeProbe {
                 Cell c = new Cell();
                 c.rect = b;
                 c.clickable = true;
-                c.selected = node.isSelected();
+                c.selected = selfSelected;
                 CharSequence cd = node.getContentDescription();
                 CharSequence tx = node.getText();
                 String label = cd != null && cd.length() > 0 ? cd.toString()
@@ -302,7 +330,7 @@ final class ComposeProbe {
             for (int i = 0; i < n; i++) {
                 AccessibilityNodeInfo child = node.getChild(i);
                 if (child != null) {
-                    collectA11y(child, sh, out, budget, screenLoc);
+                    collectA11y(child, sh, out, budget, screenLoc, selfSelected);
                     try { child.recycle(); } catch (Throwable ignored) {
                     }
                 }
@@ -382,7 +410,7 @@ final class ComposeProbe {
                 Object provider = accessibilityProvider(v);
                 if (provider != null) {
                     diagProviders++;
-                    collectVirtual(provider, -1, sh, out, new int[]{4000}, screenLoc, 0);
+                    collectVirtual(provider, -1, sh, out, new int[]{4000}, screenLoc, 0, false);
                 }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
@@ -396,7 +424,8 @@ final class ComposeProbe {
 
     private static void collectVirtual(Object provider, int virtualId, int sh,
                                        List<ProviderNode> out, int[] budget,
-                                       int[] screenLoc, int depth) {
+                                       int[] screenLoc, int depth,
+                                       boolean ancestorSelected) {
         if (provider == null || budget[0]-- <= 0 || depth > 40) return;
         AccessibilityNodeInfo node = null;
         try {
@@ -410,6 +439,7 @@ final class ComposeProbe {
             node.getBoundsInScreen(b);
             b.offset(-screenLoc[0], -screenLoc[1]);
             if (b.width() > 0 && b.height() > 0 && b.bottom >= sh * 0.84f) diagA11yBand++;
+            boolean selfSelected = nodeSelected(node, ancestorSelected);
             boolean clickable = node.isClickable()
                     || hasAction(node, AccessibilityNodeInfo.ACTION_CLICK);
             if (clickable && b.width() > 0 && b.height() > 0
@@ -418,7 +448,7 @@ final class ComposeProbe {
                 pn.provider = provider;
                 pn.virtualId = virtualId;
                 pn.rect = b;
-                pn.selected = node.isSelected();
+                pn.selected = selfSelected;
                 CharSequence cd = node.getContentDescription();
                 CharSequence tx = node.getText();
                 pn.label = cd != null && cd.length() > 0 ? cd.toString()
@@ -429,7 +459,7 @@ final class ComposeProbe {
             if (childIds != null) {
                 for (int i = 0; i < childIds.length; i++) {
                     int childVirtualId = (int) (childIds[i] >> 32);
-                    collectVirtual(provider, childVirtualId, sh, out, budget, screenLoc, depth + 1);
+                    collectVirtual(provider, childVirtualId, sh, out, budget, screenLoc, depth + 1, selfSelected);
                 }
             }
         } catch (Throwable ignored) {
@@ -800,13 +830,29 @@ final class ComposeProbe {
                         // 等宽、总宽 ≥60%）在 buildResult 里兜底，误认概率低。
                         boolean roleButton = roleValue(config) == 1;
                         noteBandSample(win, config, sel instanceof Boolean, hasOnClick, node);
+                        // 0.2.15：再放宽一档——带标签的可点节点也算候选
+                        // （Google Play 的底栏格子签名一直没命中前三档，
+                        // 0.2.14 日志 Tab节点恒 0；行几何过滤在 buildResult 兜底）。
+                        String candLabel = hasOnClick ? semanticsLabel(node) : null;
                         if (roleTab || (sel instanceof Boolean && hasOnClick)
-                                || (roleButton && hasOnClick)) {
+                                || (roleButton && hasOnClick)
+                                || (hasOnClick && candLabel != null
+                                        && candLabel.trim().length() > 0)) {
                             TabNode t = new TabNode();
                             t.node = node;
                             t.rect = win;
                             t.hasSelected = sel instanceof Boolean;
                             t.selected = t.hasSelected && (Boolean) sel;
+                            // 0.2.15 前置：toggleable 格子把选中态放在
+                            // ToggleableState=On 里，没有 Selected 属性；
+                            // 只认 Selected 会让这类底栏的选中回读恒 -1。
+                            if (!t.selected) {
+                                Object tg = configGetOrNull(config, "ToggleableState");
+                                if (tg != null && "On".equals(String.valueOf(tg))) {
+                                    t.hasSelected = true;
+                                    t.selected = true;
+                                }
+                            }
                             t.hasOnClick = hasOnClick;
                             t.label = semanticsLabel(node);
                             if (t.label == null) t.label = descendantText(node, 3);

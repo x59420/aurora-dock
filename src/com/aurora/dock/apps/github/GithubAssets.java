@@ -20,8 +20,9 @@ public final class GithubAssets {
     public static String desc() { return "Compose 虚拟底栏"; }
     public static String shortName() { return "GH"; }
 
+    // 2026-12-15 真机截图定版：主页 / Inbox / 探索 / Copilot（带文字）。
     public static int tabs() { return 4; }
-    public static String[] tabLabels() { return new String[]{"首页", "通知", "探索", "个人资料"}; }
+    public static String[] tabLabels() { return new String[]{"主页", "Inbox", "探索", "Copilot"}; }
 
     public static int forcedTabs() { return 4; }
 
@@ -38,11 +39,22 @@ public final class GithubAssets {
     public static int[] nativeIconFill() { return null; }
     public static int[] nativeIconSlots(int count) { return null; }
 
+    /** 房子 / 收件托盘 / 望远镜（探索）/ 机器人（Copilot）。 */
     public static int[] iconKinds(int count) {
-        return new int[]{HOME, BELL, SEARCH, PERSON};
+        return new int[]{GH_HOME, GH_INBOX, GH_EXPLORE, GH_COPILOT};
     }
 
     public static int[] iconKindTable() {
-        return new int[]{HOME, BELL, SEARCH, PERSON};
+        return new int[]{GH_HOME, GH_INBOX, GH_EXPLORE, GH_COPILOT};
+    }
+
+    /** 本家同名不同图：探索=望远镜（不是通用罗盘）；四格标签全部认回本家字形。 */
+    public static int iconKindForLabel(String label) {
+        if (label == null) return -1;
+        if (label.contains("主页") || label.equalsIgnoreCase("home")) return GH_HOME;
+        if (label.equalsIgnoreCase("inbox") || label.contains("收件")) return GH_INBOX;
+        if (label.contains("探索") || label.equalsIgnoreCase("explore")) return GH_EXPLORE;
+        if (label.equalsIgnoreCase("copilot")) return GH_COPILOT;
+        return -1;
     }
 }
