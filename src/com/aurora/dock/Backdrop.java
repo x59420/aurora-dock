@@ -382,9 +382,10 @@ public final class Backdrop {
             if (srcRows <= 0) return;
             int[] buf = new int[w * srcRows];
             ui.getPixels(buf, 0, w, 0, srcTop, w, srcRows);
+            // 边缘拉伸：镜面以下整片重复镜面以上最后一行，
+            // 不再镜像翻转（文字翻进胶囊）。
+            int srcRow = Math.max(srcTop, r0 - 2);
             for (int i = 0; i < rows; i++) {
-                int srcRow = r0 - 1 - i;
-                if (srcRow < srcTop) srcRow = srcTop;
                 ui.setPixels(buf, (srcRow - srcTop) * w, w, 0, r0 + i, w, 1);
             }
         } catch (Throwable ignored) {

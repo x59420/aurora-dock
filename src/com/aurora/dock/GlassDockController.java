@@ -546,6 +546,10 @@ public final class GlassDockController {
         public int virtualBandMiss;
         /** 0.2.14：镜像延伸的镜面 Y（窗口坐标，原生底栏上边）；取景/盖带共用。 */
         public int virtualMirrorY;
+        /** 内容铺到底（不动布局）：被清掉底部留白的滚动容器及原值，收起/拆除时还原。 */
+        public final java.util.Map<View, int[]> virtualScrollPads =
+                new java.util.WeakHashMap<View, int[]>();
+        public boolean virtualScrollLogged;
         /** 0.2.15 前置：待确认的新格数与连续一致轮数（格数变化迟滞，防 Muse 4/5/6 跳变）。 */
         public int virtualPendingCount;
         public int virtualPendingStreak;
@@ -1411,6 +1415,7 @@ public final class GlassDockController {
                 Glass.warn("Dock:拆除未完成 摘下替身底栏 " + t);
             }
         }
+        if (h.virtual) restoreVirtualScrollPads(h);
         for (int i = 0; i < h.erasedViews.size(); i++) {
             NativeBarEraser.unregister(h.erasedViews.get(i));
         }
@@ -1520,7 +1525,10 @@ public final class GlassDockController {
                 h.virtualCover.setVisibility(View.VISIBLE);
                 h.virtualCover.invalidate();
             }
-            if (h.virtual) refreshBarEraser(act, h, true);
+            if (h.virtual) {
+                clearVirtualScrollPads(act, h);
+                refreshBarEraser(act, h, true);
+            }
         } catch (Throwable ignored) {
         }
         // 底栏那一带透明了，系统导航栏那条也得跟着透，不然四个 tab 里总有两个下面挂一条色带。
@@ -1588,7 +1596,10 @@ public final class GlassDockController {
         try {
             if (h.shield != null) h.shield.setVisibility(View.GONE);
             if (h.virtualCover != null) h.virtualCover.setVisibility(View.GONE);
-            if (h.virtual) setBarEraserEnabled(h, false);
+            if (h.virtual) {
+                setBarEraserEnabled(h, false);
+                restoreVirtualScrollPads(h);
+            }
         } catch (Throwable ignored) {
         }
         // 页面在后台就别再采了：采样是这一层最费电的部分。
@@ -2631,6 +2642,10 @@ public final class GlassDockController {
             // 归零后内容自己铺到玻璃下面（照 LiquidTab 的 configureInsets）。
             if (Hosts.zeroNavInset(act.getPackageName())) hookVirtualInsets(act);
             h.content = content;
+            // 内容铺到底（用户 2026-12-16 定）：只清滚动容器底部留白，
+            // 不动布局——输入框/迷你播放器等锚底控件位置和点击原样，
+            // 列表内容能滚进 Dock 背后，玻璃采样下方真实内容。
+            clearVirtualScrollPads(act, h);
             h.lastAttachAt = SystemClock.uptimeMillis();
             h.hitReliable = true;
 
@@ -2650,7 +2665,7 @@ public final class GlassDockController {
                             + (int) (4f * den0);
                 }
             }
-            backdrop.setMirrorBelow(h.virtualMirrorY);
+            backdrop.setMirrorBelow(0); // 不镜像/不拉伸填充，采样真实内容
 
             final boolean livePaint = Build.VERSION.SDK_INT >= 31;
             Consumer<Canvas> painter = null;
@@ -2662,26 +2677,13 @@ public final class GlassDockController {
                             if (!content.isAttachedToWindow() || !content.isShown()) return;
                             int[] loc = new int[2];
                             content.getLocationInWindow(loc);
-                            int m = h.virtualMirrorY;
+                            // 直接画宿主内容树：铺到底的滚动内容就在
+                            // Dock 下方，采样即真实内容；原生底栏那一条
+                            // 由 NativeBarEraser 在绘制时裁掉，不会透出。
                             int save = canvas.save();
-                            // 镜面以下不许画真实内容（原生底栏就在那一条）；
-                            // 裁剪坐标是窗口坐标——画布已被 IsoOverlay 平移
-                            // -region，clipRect 的下边不能用 canvas.getHeight()
-                            // （那是采样区高度，旧版裁剪区为空、镜像从没画出来，
-                            // 原生图标透过玻璃成双影）。
-                            if (m > 0) canvas.clipRect(-100000, -100000, 100000, m);
                             canvas.translate(loc[0], loc[1]);
                             content.draw(canvas);
                             canvas.restoreToCount(save);
-                            if (m > 0) {
-                                save = canvas.save();
-                                canvas.clipRect(-100000, m, 100000, 100000);
-                                canvas.translate(0, 2 * m);
-                                canvas.scale(1f, -1f);
-                                canvas.translate(loc[0], loc[1]);
-                                content.draw(canvas);
-                                canvas.restoreToCount(save);
-                            }
                         } catch (Throwable t) {
                             Glass.warnOnce("dock-painter-v", "Dock:内容画进玻璃图层失败 " + t);
                         }
@@ -3026,24 +3028,9 @@ public final class GlassDockController {
                 content.getLocationInWindow(cloc);
                 int[] vloc = new int[2];
                 getLocationInWindow(vloc);
-                float den = getResources().getDisplayMetrics().density;
-                // 0.2.14 镜像延伸：旧版把内容整体上移一个带高画进盖带，
-                // 用户看到的是「上面的画面移到下面了」——和周围对不齐。
-                // 现在以原生底栏上边（带顶 +4dp）为镜面：镜面以上画真实
-                // 内容，镜面以下画镜像翻下来的内容，分界处连续对齐，
-                // 原生底栏的图标文字被整块盖住。
-                int m = (int) (4f * den);
+                // 盖带只画真实内容：铺到底的滚动内容原样画满整带，
+                // 原生底栏那一条由 NativeBarEraser 裁掉。不镜像、不拉伸。
                 int save = canvas.save();
-                // 第一遍只画镜面以上：不裁的话原生底栏会被原样画进盖带，
-                // 镜像层盖不严时就透出来（双影）。
-                canvas.clipRect(0, 0, getWidth(), m);
-                canvas.translate(cloc[0] - vloc[0], cloc[1] - vloc[1]);
-                content.draw(canvas);
-                canvas.restoreToCount(save);
-                save = canvas.save();
-                canvas.clipRect(0, m, getWidth(), getHeight());
-                canvas.translate(0, 2 * m);
-                canvas.scale(1f, -1f);
                 canvas.translate(cloc[0] - vloc[0], cloc[1] - vloc[1]);
                 content.draw(canvas);
                 canvas.restoreToCount(save);
@@ -3063,6 +3050,92 @@ public final class GlassDockController {
      * NativeBarEraser，绘制时裁到镜面 Y，原生栏像素根本不画；
      * 语义/Provider 点击节点不受影响。盖带只作兜底填充。
      */
+    /**
+     * 内容铺到底（虚拟宿主，用户 2026-12-16 定）：只动滚动内容的底部
+     * 留白，不动布局。把大滚动容器（RecyclerView/ScrollView/Litho 信息流
+     * 等）的 paddingBottom 清到导航栏 inset、clipToPadding 关掉，列表
+     * 内容就能滚进 Dock 背后，玻璃采样的是下方真实内容；输入框、迷你
+     * 播放器等锚底控件不在滚动容器里，位置和点击原样不动。原生底栏
+     * 删除仍靠 NativeBarEraser 绘制裁剪。Compose 内部 contentPadding
+     * 在画布里、View 层拿不掉时日志明说，不用动布局的办法凑。
+     */
+    private static void clearVirtualScrollPads(Activity act, Holder h) {
+        try {
+            if (h == null || h.content == null || h.virtualMirrorY <= 0) return;
+            View decor = act.getWindow() == null ? null
+                    : act.getWindow().getDecorView();
+            int sh = decor != null ? decor.getHeight() : 0;
+            if (sh <= 0) return;
+            int nav = navigationBarInsetBottom(act);
+            int cleared = 0;
+            java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+            stack.push(h.content);
+            int budget = 4000;
+            while (!stack.isEmpty() && budget-- > 0) {
+                View v = stack.pop();
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        stack.push(g.getChildAt(i));
+                    }
+                }
+                if (v == h.content) continue;
+                String cn = v.getClass().getName();
+                boolean scrollable = v.isScrollContainer()
+                        || cn.contains("RecyclerView") || cn.contains("ScrollView")
+                        || cn.contains("ListView") || cn.contains("LithoScroll");
+                if (!scrollable || v.getHeight() < sh * 2 / 5) continue;
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                int bottom = loc[1] + v.getHeight();
+                if (bottom < h.virtualMirrorY - 16) continue;
+                if (v.getPaddingBottom() <= nav) continue;
+                if (!h.virtualScrollPads.containsKey(v)) {
+                    int clip = (v instanceof ViewGroup)
+                            && ((ViewGroup) v).getClipToPadding() ? 1 : 0;
+                    h.virtualScrollPads.put(v,
+                            new int[]{v.getPaddingBottom(), clip});
+                }
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                        v.getPaddingRight(), nav);
+                if (v instanceof ViewGroup) {
+                    ((ViewGroup) v).setClipToPadding(false);
+                }
+                cleared++;
+            }
+            if (!h.virtualScrollLogged) {
+                h.virtualScrollLogged = true;
+                if (cleared > 0) {
+                    Glass.log("Dock:内容铺到底（清滚动容器底部留白 " + cleared
+                            + " 个，布局不动，采样下方真实内容）");
+                } else {
+                    Glass.log("Dock:内容铺底未清到滚动留白（滚动容器在 Compose/Litho "
+                            + "画布内部或本无底部留白），采样以画布真实内容为准");
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("virtual-scrollpad", "Dock:清滚动留白失败 " + t);
+        }
+    }
+
+    private static void restoreVirtualScrollPads(Holder h) {
+        try {
+            if (h == null || h.virtualScrollPads.isEmpty()) return;
+            for (java.util.Map.Entry<View, int[]> e
+                    : h.virtualScrollPads.entrySet()) {
+                View v = e.getKey();
+                if (v == null) continue;
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                        v.getPaddingRight(), e.getValue()[0]);
+                if (v instanceof ViewGroup) {
+                    ((ViewGroup) v).setClipToPadding(e.getValue()[1] == 1);
+                }
+            }
+            h.virtualScrollPads.clear();
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void refreshBarEraser(Activity act, Holder h, boolean enabled) {
         try {
             if (!h.virtual || h.virtualMirrorY <= 0) return;
@@ -3131,7 +3204,7 @@ public final class GlassDockController {
             h.virtualShift = height;
             // 0.2.14：镜面 = 原生底栏上边（带顶 +4dp），校准后带高变了镜面跟着走。
             h.virtualMirrorY = top + (int) (4f * den);
-            if (h.backdrop != null) h.backdrop.setMirrorBelow(h.virtualMirrorY);
+            if (h.backdrop != null) h.backdrop.setMirrorBelow(0);
             if (h.virtualCover != null) h.virtualCover.invalidate();
             refreshBarEraser(act, h, h.virtualCover == null
                     || h.virtualCover.getVisibility() == View.VISIBLE);
@@ -3198,6 +3271,8 @@ public final class GlassDockController {
                 }
             }
             if (late != null && late.barRight > late.barLeft) {
+                int geoTop = late.barTop;
+                int geoBottom = late.barBottom;
                 h.virtualProbeMiss = 0;
                 h.virtualRowPresent = true;
                 boolean firstCalib = !h.virtualCalibrated;
@@ -3226,7 +3301,7 @@ public final class GlassDockController {
                 h.virtualCalibrated = true;
                 boolean changed = (countAdopted && late.count != h.virtualCount)
                         || late.barLeft != h.virtualLeft || late.barRight != h.virtualRight
-                        || late.barTop != h.virtualPillTop || late.barBottom != h.virtualPillBottom;
+                        || geoTop != h.virtualPillTop || geoBottom != h.virtualPillBottom;
                 if (countAdopted) {
                     h.virtualCount = Math.max(3, late.count);
                     h.virtualRects = late.rects;
@@ -3235,8 +3310,8 @@ public final class GlassDockController {
                 }
                 h.virtualLeft = late.barLeft;
                 h.virtualRight = late.barRight;
-                h.virtualPillTop = late.barTop;
-                h.virtualPillBottom = late.barBottom;
+                h.virtualPillTop = geoTop;
+                h.virtualPillBottom = geoBottom;
                 if (late.selected >= 0) h.virtualSelected = late.selected;
                 if (late.labels != null && h.virtualLabels != null) {
                     // 标签数组按采纳后的格数对齐：格数变了先扩容再填。
@@ -3265,13 +3340,13 @@ public final class GlassDockController {
                     View decorNow = act.getWindow() == null ? null
                             : act.getWindow().getDecorView();
                     if (decorNow != null && decorNow.getHeight() > 0) {
-                        h.virtualBandH = decorNow.getHeight() - late.barTop + (int) (4f * den);
+                        h.virtualBandH = decorNow.getHeight() - geoTop + (int) (4f * den);
                     }
                     layoutVirtualBand(act, h);
                     applyGeometry(act, h);
                     Glass.log("Dock:虚拟底栏" + (firstCalib ? "首次校准" : "重新对齐")
                             + "（" + h.virtualCount + " 格 · 胶囊 "
-                            + late.barTop + "-" + late.barBottom
+                            + geoTop + "-" + geoBottom
                             + " · 选中标记=" + (late.selected >= 0
                                     ? "#" + late.selected : "无（整行读不到选中态）") + "）");
                 }
@@ -3314,6 +3389,9 @@ public final class GlassDockController {
                             + ComposeProbe.lastDiagDetail() + "）");
                 }
             }
+        }
+        if (h.virtual && h.tick % 10 == 0 && h.virtualRowPresent) {
+            clearVirtualScrollPads(act, h);
         }
         // 虚拟路径的双保险：带内若有真实 View 底栏（混合宿主），持续遮罩它，
         // 免得原生栏从玻璃边上露出来。2 秒查一次足够。
