@@ -1,4 +1,32 @@
-Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:03:15
+Aurora Dock 0.2.32 设备日志 · 上传于 2026-12-17 01:05:29
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-17 01:03:00  I [QQ] QQ:已挂上系统生命周期回调
+12-17 01:05:14  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
+12-17 01:05:14  I [Instagram] Dock:入口心跳 设置请求=已发
+12-17 01:05:17  I [Instagram] Dock:设置已同步（日志 开）
+12-17 01:05:17  I [Instagram] Dock:已挂上系统生命周期回调
+12-17 01:05:17  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-17 01:05:17  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-17 01:05:17  I [Instagram] Dock:末格头像抓到 路径=圆形头像View drawable
+12-17 01:05:17  I [Instagram] Dock:末格头像已抓到
+12-17 01:05:17  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-17 01:05:17  I [Instagram] Dock:角标=[0, 0, 0, 0, 0]
+12-17 01:05:17  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2499 - 1280, 2772)）
+12-17 01:05:17  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 01:05:17  I [Instagram] Dock:底栏采样基线 2 层
+12-17 01:05:17  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x273 @0,2499 tabs=5）
+12-17 01:05:17  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=true · 让位=false）
+12-17 01:05:17  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-17 01:05:17  I [Instagram] Dock:窗口链拉到屏底（第 1 次，com.instagram.android）
+12-17 01:05:17  I [Instagram] Dock:Instagram 延伸链 rootH=2772 ViewPager2(h=2620,padB=0,parent=IgFrameLayout,kids=16) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-17 01:05:17  I [Instagram] Dock:Instagram 延伸链 rootH=2772 IgFrameLayout(h=2620,padB=0,parent=IgFrameLayout,kids=16) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-17 01:05:17  I [Instagram] 背景采样:这条是纯色，取景上移 468px 再采
+12-17 01:05:18  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x150
+12-17 01:05:18  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-17 01:05:19  I [Instagram] 背景采样:还是纯色，再上移一级到 936px
+12-17 01:05:19  I [Instagram] Dock:底栏伴生层压掉 底栏整条 LithoView 1280x169
+12-17 01:05:19  I [Instagram] Dock:底栏伴生层压掉 底栏整条 ComponentHost 1280x169
+12-17 01:05:21  I [Instagram] Dock:Instagram 内容链已延伸到屏底（pager/main 容器）
+12-17 01:05:21  I [Instagram] Dock:Dock 收起（原生底栏不在原位）
+12-17 01:05:27  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
