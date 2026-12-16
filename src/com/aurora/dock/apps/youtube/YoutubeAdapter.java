@@ -83,6 +83,8 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         YoutubeChrome.apply(act, bar, origBarH);
+        // Shorts 视频铺到屏底（Dock 背后）+ 控件同步补偿回原生锚点，不下沉不跳。
+        YoutubeExtend.apply(act, bar, origBarH);
     }
 
     // ---- 0.2.1：平台层里剩下的按包名分支，收回成能力位 ----

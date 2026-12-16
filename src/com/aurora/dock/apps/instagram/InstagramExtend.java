@@ -5,10 +5,14 @@ import android.content.res.Resources;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
+import android.widget.LinearLayout;
 
 import com.aurora.dock.Glass;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.WeakHashMap;
 
 /**
  * Instagram 内容铺到屏底：把 pager / 主容器那条链延伸到窗口底边，
@@ -27,14 +31,44 @@ import java.util.ArrayList;
  * 就是给 tab_bar 预留的那截）清零。不归零底栏、不套负边距：
  * feed 只是多露一截列表（不放大），Reels 视频面铺到 Dock 背后。
  *
- * 下沉补偿：延伸量 = 原生栏高度（pager 底边下移的距离）。把 Reels 的
- * overlay 组件（右侧操作栏 clips_ufi_component、左下作者/文案所在的
- * clips_media_info_component，找不到时退到 caption/author 组件）整体
- * translationY 上移延伸量，锚点回到原生位置；视频面不动，仍铺满屏底。
- * 只用 translation，不改 overlay 的布局参数，宿主回收 item 也不受影响；
- * 嵌套命中的只补偿最外层，防双重上移。
+ * 现象三（0.2.23 真机）：Reels 右侧操作栏 / 文案先出现在最下面再跳回原位，
+ * 有时反复跳；顶部控件会消失；首页 feed 的头像 / 名称 / 简介经常不见。
+ * 旧补偿是 tick（400ms）轮询 + 按瞬时窗口位置判「贴底」+ 不贴底就还原，
+ * 三个毛病都出在这里：
+ * ① 首帧下沉：新 item 绑定后 overlay translationY=0，先按延伸后的底边画，
+ *    最长等 400ms 下一轮 tick 才拉回 —— 就是「先在最下面再跳回」。
+ * ② 反复跳：判据用含 translation 的窗口坐标，补偿后底边上移 ext，
+ *    原生底边距大于 ext/2 的组件补偿后跌出判据带，下一轮被还原、
+ *    再下一轮又补偿，400ms 周期振荡；上下滑页时 overlay 位置瞬时离开
+ *    判据带也会被还原、落定又补偿；hasPrimary 随 item 绑定/回收翻转，
+ *    兜底组件跟着反复补偿/还原。
+ * ③ feed 误伤：clips_caption/author 兜底 id 在 feed 帖子里也存在，
+ *    主组件不在树里时（还没进过 Reels 页）hasPrimary=false，feed 里
+ *    贴近屏底的简介/作者行（头像+名称）被上移 ext 压到媒体图下面或被
+ *    item 裁掉 —— 头像、名称、简介「消失」，滚动后还原又跳回来。
  *
- * 每轮 tick 调用，幂等：已经铺满的链、已经补偿的 overlay 一像素都不碰。
+ * 现在的补偿收窄到只作用 Reels 的主组件（clips_ufi_component /
+ * clips_media_info_component，clips item 专属，feed 帖子里没有）：
+ * 兜底 id 只在主组件 id 根本解析不到（宿主改名）时才启用，
+ * 主组件 id 在，feed 一个像素都不碰，也不再有「还原」分支去动
+ * 我们没设过的 translation。相邻 item 的主组件一并预补偿，
+ * 滑入时不下沉；它们不在 feed 页，不影响 feed。
+ *
+ * 同步生效：发现 overlay 时立刻设补偿，并给它挂 attach / layout /
+ * pre-draw 同步守卫 —— 宿主绑定、回收、重置 translation 后，
+ * 在同一帧绘制前就补回，不再有下沉帧。守卫只在值偏离目标时写：
+ * 宿主自己写 translation（动画/隐藏）时按写入方式区分——
+ * 绝对值写入（animator/Litho 过渡）就把补偿叠加在宿主值之上跟随，
+ * 从当前值渐变的写入（ViewPropertyAnimator）不打架、跟随宿主，
+ * 回到 0（绑定重置/动画落点）时重新叠加补偿。不与宿主动画互抢。
+ *
+ * 顶部控件消失：延伸链旧版无条件把每一层祖先 height 拉满，
+ * 祖先若是竖排 LinearLayout 且还有可见兄弟（顶部栏一类），
+ * MATCH_PARENT 会把后面的兄弟挤出屏外；小尺寸包装层被拉满同理。
+ * 现在加两道守卫：竖排 LinearLayout 有可见兄弟时不拉 height
+ * （只清 margin/padding 让 weight 分配），已布局且矮于半屏的
+ * 祖先层不拉 height、父容器矮于半屏不清 paddingBottom。
+ * 另打一行链结构诊断日志，真机再消失时能对着日志看是哪一层。
  */
 public final class InstagramExtend {
 
@@ -42,10 +76,38 @@ public final class InstagramExtend {
 
     private static int pagerId;
     private static int mainId;
-    /** Reels overlay 组件 id（右侧操作栏 / 左下媒体信息），0 = 还没解析。 */
+    /** Reels overlay 组件 id（右侧操作栏 / 左下媒体信息 / 兜底文案 / 作者），0 = 还没解析。 */
     private static int[] overlayIds;
     private static boolean logged;
     private static boolean loggedComp;
+    private static int chainLogs;
+    private static boolean loggedFeedSkip;
+
+    /** 延伸量（原生栏高度）锁存：栏高瞬时波动不许让补偿目标跟着跳。 */
+    private static int extLatch;
+    private static int extCandidate;
+    private static int extCandidateHits;
+    private static int rootHCache;
+    private static WeakReference<View> pagerRef;
+    private static long lastScanAt;
+    private static boolean layoutDirty;
+
+    /** 单个 overlay 的补偿状态。hostBase = 宿主意图的 translationY，目标 = hostBase - ext。 */
+    private static final class Comp {
+        float hostBase;
+        boolean known;
+        float lastSet;
+        boolean hasSet;
+        boolean primary;
+        boolean classified; // 兜底组件已确认是 Reels overlay（粘性，不再翻转）
+        boolean hooked;
+        ViewTreeObserver observer;
+        ViewTreeObserver.OnPreDrawListener preDraw;
+    }
+
+    private static final WeakHashMap<View, Comp> COMPS = new WeakHashMap<View, Comp>();
+    private static final WeakHashMap<View, ViewTreeObserver> PAGER_HOOKED =
+            new WeakHashMap<View, ViewTreeObserver>();
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         try {
@@ -69,15 +131,16 @@ public final class InstagramExtend {
                         res.getIdentifier("clips_author_info_component", "id", pkg),
                 };
             }
+            rootHCache = rootGroup.getHeight();
             boolean changed = false;
             View pager = null;
             if (pagerId != 0) {
                 pager = rootGroup.findViewById(pagerId);
-                if (pager != null) changed |= extendChain(pager, rootGroup);
+                if (pager != null) changed |= extendChain(pager, rootGroup, bar);
             }
             if (mainId != 0) {
                 View main = rootGroup.findViewById(mainId);
-                if (main != null) changed |= extendChain(main, rootGroup);
+                if (main != null) changed |= extendChain(main, rootGroup, bar);
             }
             if (changed && !logged) {
                 logged = true;
@@ -85,66 +148,225 @@ public final class InstagramExtend {
             }
             // 延伸量 = 原生栏高度：pager 底边从栏上沿下移到窗口底边的距离。
             int ext = bar.getHeight() > 0 ? bar.getHeight() : origBarH;
-            if (ext > 0 && pager != null) {
-                int n = compensateOverlay(pager, ext, rootGroup.getHeight());
-                if (n > 0 && !loggedComp) {
-                    loggedComp = true;
-                    Glass.log("Dock:Instagram Reels overlay 已上移补偿 " + ext
-                            + "px（" + n + " 个组件，操作栏/文案回原生位）");
+            updateExt(ext);
+            if (extLatch > 0 && pager != null) {
+                pagerRef = new WeakReference<View>(pager);
+                hookPager(pager);
+                scanAndCompensate(pager);
+                // tick 兜底同步已注册组件（observer 失效等极端情况）。
+                for (View v : new ArrayList<View>(COMPS.keySet())) {
+                    Comp c = COMPS.get(v);
+                    if (c != null && v.isAttachedToWindow()) sync(v, c);
                 }
             }
         } catch (Throwable ignored) {
         }
     }
 
-    /**
-     * 在 pager 子树里找 Reels overlay 组件，translationY 上移延伸量。
-     * 只补偿最外层命中（祖先已命中就跳过后代），防作者/文案被双重上移。
-     * 节点数设上限，tick 里跑也不能拖宿主帧率。
-     */
-    private static int compensateOverlay(View pager, int ext, int rootH) {
-        ArrayList<View> hits = new ArrayList<View>();
-        int[] budget = new int[]{4000};
-        collect(pager, hits, budget, 0);
-        // 主组件（ufi/media_info）在场时，caption/author 兜底 id 一律不碰：
-        // 它们在 feed 帖子里也存在，误伤会让帖子简介上移消失。
-        boolean hasPrimary = false;
-        for (View v : hits) {
-            if (v.getId() == overlayIds[0] || v.getId() == overlayIds[1]) {
-                hasPrimary = true;
-                break;
-            }
+    /** ext 锁存：首次取值直接用；之后变化超过 4px 且连续三轮一致才接受（旋转/栏高真变）。 */
+    private static void updateExt(int ext) {
+        if (ext <= 0) return;
+        if (extLatch == 0 || Math.abs(ext - extLatch) <= 4) {
+            if (extLatch == 0) extLatch = ext;
+            extCandidate = 0;
+            extCandidateHits = 0;
+            return;
         }
+        if (ext == extCandidate) {
+            if (++extCandidateHits >= 3) {
+                extLatch = ext;
+                extCandidate = 0;
+                extCandidateHits = 0;
+            }
+        } else {
+            extCandidate = ext;
+            extCandidateHits = 1;
+        }
+    }
+
+    /**
+     * 给 pager 挂布局脏标记 + pre-draw 扫描：新 item 绑定触发布局后，
+     * 同一帧绘制前就发现并补偿新 overlay，不等 tick、不出下沉帧。
+     * observer 换了（detach/reattach）就在 tick 里补挂。
+     */
+    private static void hookPager(final View pager) {
+        try {
+            ViewTreeObserver ob = pager.getViewTreeObserver();
+            if (ob == null || !ob.isAlive()) return;
+            if (PAGER_HOOKED.get(pager) == ob) return;
+            PAGER_HOOKED.put(pager, ob);
+            ob.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override public void onGlobalLayout() {
+                    layoutDirty = true;
+                }
+            });
+            ob.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    try {
+                        if (!layoutDirty) return true;
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if (now - lastScanAt < 16L) return true;
+                        layoutDirty = false;
+                        View p = pagerRef == null ? null : pagerRef.get();
+                        if (p != null && extLatch > 0) scanAndCompensate(p);
+                    } catch (Throwable ignored) {
+                    }
+                    return true;
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 在 pager 子树里找 Reels overlay 并同步补偿。
+     * 主组件无条件补偿（clips 专属，位置/可见性都不看：滑页途中、
+     * 隐藏待显、相邻 item 都预先设好，第一帧就是原生位）。
+     * 兜底组件仅当主组件 id 解析不到时才按贴底判据启用，
+     * 判据用去掉自身 translation 的坐标，与补偿状态无关，不振荡；
+     * 一旦确认粘性保持。主组件 id 在时兜底一律不碰 —— feed 帖子的
+     * 简介/作者行（头像+名称）从此不会被上移压没。
+     */
+    private static void scanAndCompensate(View pager) {
+        lastScanAt = android.os.SystemClock.uptimeMillis();
+        ArrayList<View> hits = new ArrayList<View>();
+        int[] budget = new int[]{8000};
+        collect(pager, hits, budget, 0);
+        boolean primaryIdsResolved = overlayIds[0] != 0 || overlayIds[1] != 0;
         int n = 0;
+        int feedSkipped = 0;
         int[] loc = new int[2];
         for (View v : hits) {
             if (hasHitAncestor(v, hits)) continue;
             boolean primary = v.getId() == overlayIds[0] || v.getId() == overlayIds[1];
-            // 只补偿真正锚在屏底的 Reels overlay：pager 里同时挂着 feed 等
-            // 其他 tab 页，feed 的 clips/caption 组件位置在列表中段，
-            // 一并上移会让帖子简介错位/被媒体盖住（用户反馈简介老消失）。
-            boolean anchored = false;
-            if (rootH > 0 && v.isShown() && v.getHeight() > 0) {
-                v.getLocationInWindow(loc);
-                int bottom = loc[1] + v.getHeight();
-                // 未补偿时 overlay 底边应贴近窗口底（延伸后锚 item 底边）；
-                // 已补偿时底边上移了 ext。两种状态都认，容差给一截。
-                anchored = bottom >= rootH - ext - ext / 2
-                        && loc[1] > rootH / 3;
-            }
-            if ((!primary && hasPrimary) || !anchored) {
-                // 不是 Reels overlay：还原此前可能误设的上移。
-                if (Math.abs(v.getTranslationY() + ext) <= 1f) {
-                    v.setTranslationY(0f);
+            if (!primary) {
+                if (primaryIdsResolved) {
+                    feedSkipped++;
+                    continue;
                 }
-                continue;
+                Comp existing = COMPS.get(v);
+                if (existing == null || !existing.classified) {
+                    if (!isAnchoredFallback(v, loc)) continue;
+                }
             }
-            if (Math.abs(v.getTranslationY() + ext) > 1f) {
-                v.setTranslationY(-ext);
-            }
+            Comp c = register(v, primary);
+            if (!primary) c.classified = true;
+            sync(v, c);
             n++;
         }
-        return n;
+        if (feedSkipped > 0 && !loggedFeedSkip) {
+            loggedFeedSkip = true;
+            Glass.log("Dock:Instagram 兜底组件 " + feedSkipped
+                    + " 个未碰（主组件 id 在，feed 简介/作者行不误伤）");
+        }
+        if (n > 0 && !loggedComp) {
+            loggedComp = true;
+            Glass.log("Dock:Instagram Reels overlay 同步补偿 " + extLatch
+                    + "px（" + n + " 个主组件，attach/layout/pre-draw 守卫）");
+        }
+    }
+
+    /** 兜底判据（仅主组件改名时用）：去掉自身 translation 后底边贴近窗口底。 */
+    private static boolean isAnchoredFallback(View v, int[] loc) {
+        if (rootHCache <= 0 || !v.isShown() || v.getHeight() <= 0) return false;
+        v.getLocationInWindow(loc);
+        int uncompTop = loc[1] - Math.round(v.getTranslationY());
+        int uncompBottom = uncompTop + v.getHeight();
+        return uncompBottom >= rootHCache - extLatch - extLatch / 2
+                && uncompBottom <= rootHCache + extLatch
+                && uncompTop > rootHCache / 3;
+    }
+
+    /** 注册 overlay：立刻补偿 + 挂 attach/layout/pre-draw 同步守卫（只挂一次）。 */
+    private static Comp register(final View v, boolean primary) {
+        Comp c = COMPS.get(v);
+        if (c == null) {
+            c = new Comp();
+            COMPS.put(v, c);
+        }
+        c.primary = primary;
+        if (!c.hooked) {
+            c.hooked = true;
+            final Comp comp = c;
+            v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View view) {
+                    ensurePreDraw(view, comp);
+                    sync(view, comp);
+                }
+                @Override public void onViewDetachedFromWindow(View view) {
+                    try {
+                        if (comp.observer != null && comp.observer.isAlive()
+                                && comp.preDraw != null) {
+                            comp.observer.removeOnPreDrawListener(comp.preDraw);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    comp.observer = null;
+                }
+            });
+            v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View view, int l, int t, int r, int b,
+                                                     int ol, int ot, int orr, int ob) {
+                    sync(view, comp);
+                }
+            });
+        }
+        ensurePreDraw(v, c);
+        return c;
+    }
+
+    private static void ensurePreDraw(final View v, final Comp c) {
+        try {
+            ViewTreeObserver ob = v.getViewTreeObserver();
+            if (ob == null || !ob.isAlive() || c.observer == ob) return;
+            if (c.preDraw == null) {
+                final WeakReference<View> ref = new WeakReference<View>(v);
+                c.preDraw = new ViewTreeObserver.OnPreDrawListener() {
+                    @Override public boolean onPreDraw() {
+                        View view = ref.get();
+                        if (view != null) sync(view, c);
+                        return true;
+                    }
+                };
+            }
+            ob.addOnPreDrawListener(c.preDraw);
+            c.observer = ob;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 把 overlay 的 translation 同步到 hostBase - ext，只在偏离时写。
+     * 宿主写过 translation（当前值 != 我们上次设的值）时区分三种情况：
+     * 回到 0 或回到 hostBase = 绑定重置/动画落点，hostBase 不变、重新叠加；
+     * 大幅跳变 = 宿主按绝对值写（animator/Litho 过渡），新值即 hostBase，
+     * 补偿叠加其上跟随动画；小幅渐变 = 从当前值出发的动画
+     * （ViewPropertyAnimator），不打架，跟随宿主值。
+     */
+    private static void sync(View v, Comp c) {
+        try {
+            if (extLatch <= 0) return;
+            float cur = v.getTranslationY();
+            if (!c.known) {
+                c.hostBase = cur;
+                c.known = true;
+            } else if (!c.hasSet || Math.abs(cur - c.lastSet) > 0.5f) {
+                float delta = c.hasSet ? cur - c.lastSet : 0f;
+                if (Math.abs(cur) <= 0.5f || Math.abs(cur - c.hostBase) <= 0.5f
+                        || Math.abs(delta) > extLatch * 0.75f) {
+                    c.hostBase = cur;
+                } else {
+                    c.hostBase = cur + extLatch;
+                }
+            }
+            float target = c.hostBase - extLatch;
+            if (Math.abs(cur - target) > 0.5f) {
+                v.setTranslationY(target);
+            }
+            c.lastSet = target;
+            c.hasSet = true;
+        } catch (Throwable ignored) {
+        }
     }
 
     private static void collect(View view, ArrayList<View> hits, int[] budget, int depth) {
@@ -175,19 +397,47 @@ public final class InstagramExtend {
         return false;
     }
 
-    /** 沿祖先链往上：每层 height 拉满、bottomMargin 清零、父 paddingBottom 清零。 */
-    private static boolean extendChain(View view, ViewGroup root) {
+    /**
+     * 沿祖先链往上：每层 height 拉满、bottomMargin 清零、父 paddingBottom 清零。
+     * 两道防挤守卫（顶部控件消失）：竖排 LinearLayout 里还有可见兄弟时
+     * 不拉 height（MATCH_PARENT 会把后面的兄弟挤出屏外，只清 margin/padding
+     * 让 weight 分配）；已布局且矮于半屏的祖先层不是内容链，不拉 height，
+     * 父容器矮于半屏不清 paddingBottom。链结构打一行诊断日志。
+     */
+    private static boolean extendChain(View view, ViewGroup root, View bar) {
         boolean changed = false;
+        int rootH = root.getHeight();
         int maxPad = (int) (view.getResources().getDisplayMetrics().density * 60f);
+        StringBuilder diag = chainLogs >= 2 ? null : new StringBuilder();
         View cur = view;
         for (int depth = 0; depth < 12; depth++) {
             ViewParent parent = cur.getParent();
             if (!(parent instanceof ViewGroup)) break;
             ViewGroup parentGroup = (ViewGroup) parent;
+            if (diag != null) {
+                diag.append(depth == 0 ? "" : " <- ")
+                        .append(cur.getClass().getSimpleName())
+                        .append("(h=").append(cur.getHeight())
+                        .append(",padB=").append(cur.getPaddingBottom())
+                        .append(",parent=").append(parentGroup.getClass().getSimpleName())
+                        .append(",kids=").append(parentGroup.getChildCount()).append(")");
+            }
+            // 这一层底边已到窗口底：延伸已达成，上面的层一个都不碰。
+            if (depth > 0 && rootH > 0 && cur.getHeight() > 0) {
+                int[] loc = new int[2];
+                cur.getLocationInWindow(loc);
+                if (loc[1] + cur.getHeight() >= rootH - 1) break;
+            }
+            boolean smallAncestor = depth > 0 && rootH > 0
+                    && cur.getHeight() > 0 && cur.getHeight() < rootH / 2;
+            boolean squeezeRisk = parentGroup instanceof LinearLayout
+                    && ((LinearLayout) parentGroup).getOrientation() == LinearLayout.VERTICAL
+                    && hasVisibleSiblingAfter(parentGroup, cur, bar);
             ViewGroup.LayoutParams lp = cur.getLayoutParams();
             if (lp != null) {
                 boolean dirty = false;
-                if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                if (!smallAncestor && !squeezeRisk
+                        && lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
                     lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
                     dirty = true;
                 }
@@ -203,7 +453,9 @@ public final class InstagramExtend {
                     changed = true;
                 }
             }
-            if (parentGroup != root) {
+            if (parentGroup != root
+                    && !(rootH > 0 && parentGroup.getHeight() > 0
+                            && parentGroup.getHeight() < rootH / 2)) {
                 int padBottom = parentGroup.getPaddingBottom();
                 if (padBottom >= 1 && padBottom <= maxPad) {
                     parentGroup.setPadding(parentGroup.getPaddingLeft(),
@@ -213,10 +465,32 @@ public final class InstagramExtend {
                 }
             }
             if (parentGroup == root) break;
-            if (parentGroup.getHeight() > 0
-                    && parentGroup.getHeight() >= root.getHeight() - 1) break;
+            if (parentGroup.getHeight() > 0 && rootH > 0
+                    && parentGroup.getHeight() >= rootH - 1) break;
             cur = parentGroup;
         }
+        if (diag != null && diag.length() > 0) {
+            chainLogs++;
+            Glass.log("Dock:Instagram 延伸链 rootH=" + rootH + " " + diag);
+        }
         return changed;
+    }
+
+    /**
+     * cur 后面还有可见兄弟（底栏除外，它本来就该被内容盖住）时，
+     * MATCH_PARENT 会把那个兄弟挤出屏外 —— 顶部控件若声明在内容之后
+     * 就是这么消失的。兄弟在 cur 之前时 LinearLayout 先量它，不受影响。
+     */
+    private static boolean hasVisibleSiblingAfter(ViewGroup parent, View cur, View bar) {
+        boolean past = false;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View kid = parent.getChildAt(i);
+            if (kid == cur) {
+                past = true;
+            } else if (past && kid != bar && kid.getVisibility() != View.GONE) {
+                return true;
+            }
+        }
+        return false;
     }
 }

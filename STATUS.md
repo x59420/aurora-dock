@@ -1,7 +1,19 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.23（versionCode 223）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.24（versionCode 224）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.24（2026-12-16）Instagram Reels/首页修复 + YouTube 头像/Shorts 铺满
+
+### 改了什么
+- Instagram Reels 控件跳动/顶部消失修复：overlay 补偿改布局同帧生效，不再先下沉后跳回或反复跳；延伸加防挤守卫，顶部控件不被挤出。
+- Instagram 首页元素消失修复：Reels 补偿只作用 Reels 专属组件，不再误伤 feed 头像/名称/简介。
+- YouTube 头像整格渲染新路径：原 drawable 直绘、整格渲染几何裁方、顶栏账号头像兜底，抓不到打诊断日志。
+- YouTube Shorts 视频铺满：视频延伸到屏底无黑带，操作栏/文案/进度条同帧抬回原生位置，离开 Shorts 全还原，认不到结构宁留黑带不下沉。
+
+### 验证
+- 本地 javac 全量编译干净，靠 CI 最终确认。
+- 真机待验：Reels 控件不跳不消失、feed 元素不消失、YouTube 第 4 格头像、Shorts 无黑带控件原位。
 
 ## 0.2.23（2026-12-16）换 Kyant 官方 backdrop 库 + 轮廓/拖动/头像/Reels 修复
 
