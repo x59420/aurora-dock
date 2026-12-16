@@ -1,4 +1,4 @@
-Aurora Dock 0.2.20 设备日志 · 上传于 2026-12-16 14:16:47
+Aurora Dock 0.2.20 设备日志 · 上传于 2026-12-16 14:20:45
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��读不到选中态））
@@ -2217,3 +2217,29 @@ Aurora Dock 0.2.20 设备日志 · 上传于 2026-12-16 14:16:47
 12-16 14:10:24  I [抖音] Dock:导航栏那条上的层 View 1280x2 bottom=3211/2772
 12-16 14:12:37  I [Instagram] Dock:带内诊断 屏高=2772 带=2525~2772 命中=0
 12-16 14:15:48  I [Instagram] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-16 14:16:47  I [抖音] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生行不在（帧级）
+12-16 14:16:49  I [抖音] Dock:导航栏那条上的层 View 1280x2 bottom=3211/2772
+12-16 14:20:30  I [Instagram] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）SimpleVideoLayout
+12-16 14:20:31  I [Instagram] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）SimpleVideoLayout
+12-16 14:20:31  I [Instagram] Dock:铺底会把顶部控件挤走，已还原高度（第 3 次）SimpleVideoLayout
+12-16 14:20:34  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-16 14:20:34  I [Instagram] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
+12-16 14:20:34  I [Instagram] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 14:20:34  I [Instagram] Dock:底栏带层 View 1280x247@2525,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-16 14:20:34  I [Instagram] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 14:20:34  I [Instagram] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 14:20:34  I [Instagram] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-16 14:20:34  I [Instagram] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 14:20:34  I [Instagram] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-16 14:20:34  I [Instagram] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-16 14:20:34  I [Instagram] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-16 14:20:34  I [Instagram] Dock:底栏带层 IgFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-16 14:20:34  I [Instagram] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-16 14:20:34  I [Instagram] Dock:滚动容器 ViewPager2 1280x2620 top=152 bottom=2772 padB=0 clipPad=0 子=1
+12-16 14:20:34  I [Instagram] Dock:滚动容器 StickyHeaderListView 1280x2620 top=152 bottom=2772 padB=0 clipPad=0 子=8
+12-16 14:20:34  I [Instagram] Dock:滚动容器 RefreshableNestedScrollingParent 1280x2620 top=152 bottom=2772 padB=0 clipPad=0 子=1
+12-16 14:20:34  I [Instagram] Dock:滚动容器 MainFeedRecyclerView 1280x2620 top=152 bottom=2772 padB=0 clipPad=0 子=3
+12-16 14:20:34  I [Instagram] Dock:滚动容器 NestedScrollView 1280x2620 top=1912 bottom=4532 padB=0 clipPad=0 子=1
+12-16 14:20:34  I [Instagram] Dock:滚动容器 NestableViewPager 1280x2620 top=1912 bottom=4532 padB=0 clipPad=0 子=2
+12-16 14:20:34  I [Instagram] Dock:带内诊断 屏高=2772 带=2525~2772 命中=88 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=4] [LinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FitWindowsLinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [ContentFrameLayout 1280x2772 @0 padB=0 clipPad=0 bg=- a=100 子=4] [IgFrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=6] [SwipeNavigationContainer 1280x2772 @0 padB=0 clipPad=1 bg=ColorD
+12-16 14:20:45  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
