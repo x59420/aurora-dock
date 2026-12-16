@@ -1443,6 +1443,20 @@ if (relatedHit && view.isAttachedToWindow) {
 
     fun logDiagnostic(message: String) = douyinVideoDiag(message)
 
+    /** 进聊天/overlay 时还原全部已抬 margin，布局回原生（不顶起不下沉）。 */
+    fun releaseAllMarginLifts() {
+        for ((view, lift) in douyinMarginTargets) {
+            DouyinControlMarginGuard.release(view)
+            val params = view.layoutParams as? ViewGroup.MarginLayoutParams
+            if (params != null && params.bottomMargin == lift) {
+                params.bottomMargin = 0
+                view.layoutParams = params
+                view.requestLayout()
+            }
+        }
+        douyinMarginTargets.clear()
+    }
+
     /** Translate a floating capsule (related-search pill etc.) up as a whole
      *  so its bottom clears the reserved space without changing its shape. */
     /** Raise a floating control by growing its bottom margin instead of

@@ -229,6 +229,9 @@ class IsoOverlay private constructor(
     /** 竖条内每颗控件的矩形与位图（图标+计数，玻璃内重绘保持清晰）。 */
     private var sideRailItemRects by mutableStateOf<List<Rect>>(emptyList())
     private var sideRailItems by mutableStateOf<List<ImageBitmap?>>(emptyList())
+    /** 竖条自己的采样帧与采样区（与 Dock 条带分开采，玻璃才有真模糊）。 */
+    private val sideRailBackdropImage = mutableStateOf<ImageBitmap?>(null)
+    private var sideRailRegion by mutableStateOf(Rect())
 
     @Volatile
     private var disposed = false
@@ -324,6 +327,8 @@ class IsoOverlay private constructor(
                     sideRailRect = sideRailRect,
                     sideRailItemRects = sideRailItemRects,
                     sideRailItems = sideRailItems,
+                    sideRailBackdropImage = sideRailBackdropImage,
+                    sideRailRegion = sideRailRegion,
                     onFeedExpand = { onFeedExpand.run() },
                     fanEnabled = fanEnabled.intValue != 0,
                     fanAnchor = fanAnchor.value,
@@ -400,6 +405,14 @@ class IsoOverlay private constructor(
             if (bitmap == null || bitmap.isRecycled) null
             else try { bitmap.asImageBitmap() } catch (_: Throwable) { null }
         }
+    }
+
+    /** 竖条采样帧：bitmap 为 null 清掉；rect 为采样区（覆盖层坐标，含 pad）。 */
+    fun setSideRailBackdrop(bitmap: Bitmap?, rect: Rect) {
+        if (disposed) return
+        sideRailRegion = Rect(rect)
+        sideRailBackdropImage.value = if (bitmap == null || bitmap.isRecycled) null
+        else try { bitmap.asImageBitmap() } catch (_: Throwable) { null }
     }
 
     /** 图标 / 文字颜色。传 0 恢复默认（跟随玻璃内容色）。 */
@@ -650,6 +663,9 @@ private fun GlassSurface(
     sideRailRect: Rect = Rect(),
     sideRailItemRects: List<Rect> = emptyList(),
     sideRailItems: List<ImageBitmap?> = emptyList(),
+    sideRailBackdropImage: androidx.compose.runtime.State<ImageBitmap?> =
+        androidx.compose.runtime.mutableStateOf(null),
+    sideRailRegion: Rect = Rect(),
     /** 扇形模式（只抖音）：收起态一颗球，点开五个沿弧线散开。 */
     fanEnabled: Boolean = false,
     fanAnchor: Rect = Rect(),
@@ -739,6 +755,42 @@ private fun GlassSurface(
             }
             // 一帧画面都没有（视频受保护 / 刚进页面 / 宿主画不进图层）：同样留空，
             // 让玻璃表面的半透明色叠在窗口真实内容上。
+        }
+    })
+    // 竖条自己的 backdrop：只采竖条那一小块（宿主推来的采样帧，含真视频帧），
+    // 不和 Dock 条带拼大矩形 —— 拼了整幅采样被拉变形、帧变慢，玻璃只剩清晰透出。
+    val railRegionLeft = sideRailRegion.left.toFloat()
+    val railRegionTop = sideRailRegion.top.toFloat()
+    val railBackdrop = rememberLayerBackdrop(onDraw = {
+        val frame = sideRailBackdropImage.value
+        if (frame != null && size.width > 0f && size.height > 0f) {
+            drawImage(
+                image = frame,
+                dstOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                dstSize = androidx.compose.ui.unit.IntSize(
+                    size.width.toInt().coerceAtLeast(1),
+                    size.height.toInt().coerceAtLeast(1),
+                ),
+                filterQuality = FilterQuality.Low,
+            )
+        } else if (hostPainter != null && !painterBroken.get()
+            && size.width > 0f && size.height > 0f
+        ) {
+            try {
+                drawIntoCanvas { canvas ->
+                    val native = canvas.nativeCanvas
+                    val save = native.save()
+                    native.translate(-railRegionLeft, -railRegionTop)
+                    native.clipRect(
+                        railRegionLeft, railRegionTop,
+                        railRegionLeft + size.width, railRegionTop + size.height
+                    )
+                    hostPainter.accept(native)
+                    native.restoreToCount(save)
+                }
+            } catch (_: Throwable) {
+                painterBroken.set(true)
+            }
         }
     })
     val density = LocalDensity.current
@@ -1306,6 +1358,24 @@ private fun GlassSurface(
         // lens 24/24/表面 #FAFAFA|#121212 alpha 0.4）。控件位图在玻璃内
         // 重绘保持清晰；这里不挂 clickable，触摸穿透回原生控件。
         if (!fanEnabled && sideRailRect.width() > 0 && sideRailRect.height() > 0) {
+            if (sideRailRegion.width() > 0 && sideRailRegion.height() > 0) {
+                Box(
+                    modifier = Modifier
+                        .offset(
+                            with(density) { sideRailRegion.left.toDp() },
+                            with(density) { sideRailRegion.top.toDp() }
+                        )
+                        .size(
+                            with(density) { sideRailRegion.width().toDp() },
+                            with(density) { sideRailRegion.height().toDp() }
+                        )
+                        .drawWithContent {
+                            if (hostPainter != null && !painterBroken.get()) frameTick
+                            drawContent()
+                        }
+                        .layerBackdrop(railBackdrop)
+                )
+            }
             val railShape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
             val railSurface = (if (dark) Color(0xFF121212) else Color(0xFFFAFAFA))
                 .copy(alpha = 0.4f * surfaceAlpha.coerceIn(0f, 1f))
@@ -1322,7 +1392,7 @@ private fun GlassSurface(
                     .then(
                         if (isBlurEnabled && !hideSurface) {
                             Modifier.drawBackdrop(
-                                backdrop = backdrop,
+                                backdrop = railBackdrop,
                                 shape = { railShape },
                                 effects = {
                                     padding = 40.dp.toPx()

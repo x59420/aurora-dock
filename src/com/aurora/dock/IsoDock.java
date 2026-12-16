@@ -84,6 +84,7 @@ public final class IsoDock implements DockLayer {
     private final Method setLabelTextSizeSpMethod;
     private final Method setFeedCollapsedMethod;
     private final Method setSideRailMethod;
+    private final Method setSideRailBackdropMethod;
     private final Method setAppearanceMethod;
     private final Method isBrokenMethod;
     private final Method hasDrawnMethod;
@@ -174,6 +175,12 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setSideRailMethod = rail;
+        Method railBackdrop = null;
+        try {
+            railBackdrop = iso.getMethod("setSideRailBackdrop", Bitmap.class, Rect.class);
+        } catch (Throwable ignored) {
+        }
+        this.setSideRailBackdropMethod = railBackdrop;
         this.setAppearanceMethod = iso.getMethod("setAppearance", int.class, boolean.class, int.class);
         this.isBrokenMethod = iso.getMethod("isBroken");
         this.hasDrawnMethod = iso.getMethod("hasDrawn");
@@ -472,6 +479,12 @@ public final class IsoDock implements DockLayer {
     public void setSideRail(Rect rect, Rect[] itemRects, Bitmap[] items) {
         if (setSideRailMethod == null) return;
         invoke(setSideRailMethod, "setSideRail", rect, itemRects, items);
+    }
+
+    @Override
+    public void setSideRailBackdrop(Bitmap bitmap, Rect rect) {
+        if (setSideRailBackdropMethod == null) return;
+        invoke(setSideRailBackdropMethod, "setSideRailBackdrop", bitmap, rect);
     }
 
     @Override

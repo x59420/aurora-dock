@@ -111,6 +111,12 @@ public interface DockLayer {
     default void setSideRail(Rect rect, Rect[] itemRects, Bitmap[] items) {
     }
 
+    /** 竖玻璃条自己的背景采样帧（rect 为采样区覆盖层坐标，含四周 pad）。
+     *  与 Dock 条带分开采：两块拼成一个大矩形会把整幅采样拉变形、帧还变慢，
+     *  玻璃就只剩清晰透出不模糊。bitmap 为 null = 清掉。 */
+    default void setSideRailBackdrop(Bitmap bitmap, Rect rect) {
+    }
+
     boolean isBroken();
 
     boolean hasDrawn();

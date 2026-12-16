@@ -98,10 +98,11 @@ public final class TaobaoChrome {
     private static void applyInternal(Activity act, ViewGroup bar, int origBarH, boolean fromLayout) {
         if (TB_IN_APPLY) return;
         long now = android.os.SystemClock.uptimeMillis();
-        if (!fromLayout) {
-            Long last = TB_LAST.get(act);
-            if (last != null && now - last < 200L) return;
-        }
+        // 布局回调是成串来的（我们写 padding/translation 又触发下一串）：不节流就会
+        // 每串重算 want/orig，与宿主动画逐帧打架 = 用户看到的跳动。80ms 内只跑一趟，
+        // 新横条出现最多晚 80ms 抬好，肉眼无升起过程。
+        Long last = TB_LAST.get(act);
+        if (last != null && now - last < (fromLayout ? 80L : 200L)) return;
         TB_LAST.put(act, now);
         TB_IN_APPLY = true;
         try {
@@ -185,12 +186,15 @@ public final class TaobaoChrome {
                 // 同一购物车根只增不减，切走购物车格时清锁存。
                 Integer latched = TB_CART_WANT.get(cart);
                 if (latched != null && latched > want) want = latched;
+                // 迟滞：dockTop/cartBottom 逐帧抖几 px 时 want 跟着抖，padding 反复改
+                // 触发 Weex 重排，结算栏上下跳。差 <6px 不动已锁存值。
+                if (latched != null && Math.abs(want - latched) < 6) want = latched;
                 TB_CART_WANT.put(cart, want);
                 TB_CART_DESIRED.put(cart, want);
                 guardCart(cart);
                 TB_DIAG_CART = "根在屏上 内边距=" + cart.getPaddingBottom() + "→" + want
                         + " 根底=" + cartBottom0 + " dockTop=" + dockTop0;
-                if (cart.getPaddingBottom() != want) {
+                if (Math.abs(cart.getPaddingBottom() - want) >= 2) {
                     cart.setPadding(base[0], base[1], base[2], want);
                     cart.requestLayout();
                     if (!TB_CART_LOGGED) {
@@ -231,7 +235,7 @@ public final class TaobaoChrome {
         if (desired <= feed.getHeight()) return;
         try {
             ViewGroup.LayoutParams lp = feed.getLayoutParams();
-            if (lp != null && lp.height != desired) {
+            if (lp != null && Math.abs(lp.height - desired) >= 4) {
                 lp.height = desired;
                 feed.setLayoutParams(lp);
             }
@@ -276,7 +280,7 @@ public final class TaobaoChrome {
                 Integer want = TB_CART_DESIRED.get(v);
                 if (want == null) return;
                 int[] base = TB_CART_PAD.get(v);
-                if (base != null && v.getPaddingBottom() != want.intValue()) {
+                if (base != null && Math.abs(v.getPaddingBottom() - want.intValue()) >= 2) {
                     v.setPadding(base[0], base[1], base[2], want.intValue());
                 }
             }
@@ -296,7 +300,7 @@ public final class TaobaoChrome {
             public void onLayoutChange(View v, int l, int t, int r, int b,
                                        int ol, int ot, int orr, int ob) {
                 Float want = TB_COUPON_WANTED.get(v);
-                if (want != null && Math.abs(v.getTranslationY() - want.floatValue()) > 0.5f) {
+                if (want != null && Math.abs(v.getTranslationY() - want.floatValue()) > 2f) {
                     v.setTranslationY(want.floatValue());
                 }
             }
@@ -307,7 +311,7 @@ public final class TaobaoChrome {
                         @Override public boolean onPreDraw() {
                             Float want = TB_COUPON_WANTED.get(strip);
                             if (want != null && strip.isAttachedToWindow()
-                                    && Math.abs(strip.getTranslationY() - want.floatValue()) > 0.5f) {
+                                    && Math.abs(strip.getTranslationY() - want.floatValue()) > 2f) {
                                 strip.setTranslationY(want.floatValue());
                             }
                             return true;
@@ -342,6 +346,18 @@ public final class TaobaoChrome {
             if (!(parent instanceof ViewGroup) || parent == decor) break;
             layer = (View) parent;
         }
+        // 购物车根的整宽子层（Weex 场景容器）背景一并摘：底带常画在这一层，
+        // 全树扫描预算耗尽时它不在祖先链上、扫不到。
+        if (cart instanceof ViewGroup) {
+            ViewGroup cg = (ViewGroup) cart;
+            for (int i = 0; i < cg.getChildCount(); i++) {
+                View child = cg.getChildAt(i);
+                if (child != null && child.getWidth() >= decorW * 0.85f) {
+                    if (!cleared.contains(child)) cleared.add(child);
+                    SelfMask.clearBackground(child);
+                }
+            }
+        }
         long now = android.os.SystemClock.uptimeMillis();
         if (now - TB_BAND_LAST < 500L) return;
         TB_BAND_LAST = now;
@@ -350,7 +366,7 @@ public final class TaobaoChrome {
         stack.add(decor);
         int visited = 0;
         int clearedNow = 0;
-        while (!stack.isEmpty() && visited++ < 3000) {
+        while (!stack.isEmpty() && visited++ < 9000) {
             View v = stack.remove(stack.size() - 1);
             if (v == null || v == decor) {
                 if (v instanceof ViewGroup) {
@@ -373,7 +389,9 @@ public final class TaobaoChrome {
             // 只认落在 Dock 带里的层：顶边不高于 Dock 上沿太多、底边沉到 Dock 上沿之下。
             if (bottom < dockTop || loc[1] > dockTop + 24f * d) continue;
             if (loc[1] < dockTop - 180f * d) continue;
-            if (hasTextOrClickable(v, 0)) continue;
+            // 顶边已在 Dock 上沿之下（结算栏抬走后露出的整宽带）：带文字/可点
+            // 也不放过——真结算栏底边停在 dockTop-4dp，顶边在它上方，不会误摘。
+            if (loc[1] < dockTop - 4f * d && hasTextOrClickable(v, 0)) continue;
             if (!cleared.contains(v)) cleared.add(v);
             SelfMask.clearBackground(v);
             clearedNow++;
@@ -586,19 +604,24 @@ public final class TaobaoChrome {
         int bottomNow = loc[1] + strip.getHeight();
         // 原始底边锚定：宿主把 translationY 刷回 base 时以当前底边为原始底边重锚；
         // 我们自己的位移在位时用存下的原始底边，不越算越偏。
+        // 原始底边只锚一次：旧法宿主把位移刷回 base 就重锚，入场动画逐帧经过
+        // base 附近时 orig/wanted 逐帧漂移，横条跳动。锚定后 wanted 恒定。
         Integer orig = TB_COUPON_ORIG.get(strip);
-        if (orig == null || Math.abs(strip.getTranslationY() - base) <= 0.5f) {
-            orig = bottomNow;
+        if (orig == null) {
+            // 首次见到时若已被我们/宿主挪过，按当前位移还原未挪底边。
+            orig = bottomNow - Math.round(strip.getTranslationY() - base);
             TB_COUPON_ORIG.put(strip, orig);
         }
         float wanted = base + (desiredBottom - orig);
         // 只往上抬：横条本来就在 Dock 上方时不往下拽。
         if (wanted > base) wanted = base;
+        Float prevWanted = TB_COUPON_WANTED.get(strip);
+        if (prevWanted != null && Math.abs(wanted - prevWanted) < 2f) wanted = prevWanted;
         TB_COUPON_WANTED.put(strip, wanted);
         guardCoupon(strip);
         TB_DIAG_COUPON = how + " 高=" + strip.getHeight() + " 底=" + bottomNow
                 + " 原底=" + orig + " 位移=" + strip.getTranslationY() + "→" + wanted;
-        if (Math.abs(strip.getTranslationY() - wanted) > 0.5f) {
+        if (Math.abs(strip.getTranslationY() - wanted) > 2f) {
             try { strip.animate().cancel(); } catch (Throwable ignored) {}
             strip.setTranslationY(wanted);
             if (!TB_COUPON_LOGGED) {

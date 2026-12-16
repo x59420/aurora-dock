@@ -115,21 +115,21 @@ public final class DouyinSideRail {
             }
             if (sortedItems.size() < 3 || sortedItems.size() > 6) return null;
 
-            // 4) 玻璃矩形 = 整列外扩一圈，贴右但不越屏。
-            Rect rail = new Rect(sortedRects.get(0));
-            for (Rect r : sortedRects) rail.union(r);
-            int padX = (int) (6f * d);
+            // 4) 玻璃矩形：宽恒 44dp（用户定再小一点点），以控件列中心为中心；
+            //    贴右 clamp 后仍保持 44dp 宽，控件矩形整体平移到与玻璃同中心，
+            //    图标/计数在竖条里居中（原生容器中心与玻璃中心常差几 dp）。
+            Rect column = new Rect(sortedRects.get(0));
+            for (Rect r : sortedRects) column.union(r);
             int padY = (int) (12f * d);
-            rail.left = Math.max(0, rail.left - padX);
-            rail.right = Math.min(w - (int) (4f * d), rail.right + padX);
-            rail.top = Math.max(0, rail.top - padY);
-            rail.bottom = Math.min(h, rail.bottom + padY);
-            // 胶囊至少 48dp 宽（用户看预览定窄一点），图标在里面不贴边。
-            int minW = (int) (48f * d);
-            if (rail.width() < minW) {
-                int cx = rail.centerX();
-                rail.left = Math.max(0, cx - minW / 2);
-                rail.right = Math.min(w - (int) (4f * d), rail.left + minW);
+            int railW = (int) (44f * d);
+            int railRight = Math.min(w - (int) (4f * d), column.centerX() + railW / 2);
+            Rect rail = new Rect(railRight - railW,
+                    Math.max(0, column.top - padY),
+                    railRight,
+                    Math.min(h, column.bottom + padY));
+            int dx = rail.centerX() - column.centerX();
+            if (dx != 0) {
+                for (Rect r : sortedRects) r.offset(dx, 0);
             }
 
             // 5) 抓每颗控件位图（图标+计数原色，画进玻璃里保持清晰）。

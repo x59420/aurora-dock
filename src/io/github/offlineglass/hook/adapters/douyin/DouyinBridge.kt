@@ -63,6 +63,14 @@ object DouyinBridge {
         /** 他人主页单独记：Dock 隐藏后底色带还要清（聊天/抽屉不碰布局）。 */
         var otherProfileActive: Boolean = false
         var lastOverlayDetectAt: Long = 0L
+        /** 聊天锁存：键盘弹起输入框升过屏下 1/3 线，旧判据会误判退出聊天，
+         *  Dock 回来+控制器恢复延伸，聊天布局跳动/下沉（用户：进聊天框怪毛病）。
+         *  认到聊天先锁存，判据连续消失 600ms 才释放（返回消息列表晚 0.6 秒）。 */
+        var chatLatched: Boolean = false
+        var chatGoneSince: Long = 0L
+        /** 评论区/长按菜单展开：宿主在动画缩小视频，布局写入全冻结防复利打架。 */
+        var layoutFrozen: Boolean = false
+        var lastFreezeDetectAt: Long = 0L
         /** 频道页/朋友页（商城/精选/团购/热点/经验/朋友）底色带清除节流与诊断签名。 */
         var lastChannelClearAt: Long = 0L
         var channelClearSig: String = ""
@@ -230,6 +238,11 @@ object DouyinBridge {
             logOnce(act, st, "Dock:抖音帧状态异常 " + t)
         }
         if (st.overlayActive) return
+        // 评论区/长按菜单：宿主逐帧动画缩小视频面，我们 32ms 一泵的
+        // 延伸写入（height=MATCH_PARENT/bottomMargin=0）把容器顶回满高，
+        // 宿主再按当前尺寸继续缩，复利打架画面一直缩到没有（用户实证）。
+        // 冻结期间控制器整轮不跑、布局一个像素不动；Dock 不藏、采样照常。
+        if (st.layoutFrozen) return
         val ctrl = st.ctrl ?: DouyinPageController(act).also { st.ctrl = it }
         try {
             ctrl.update(bar, clearance)
@@ -288,8 +301,6 @@ object DouyinBridge {
         val rawReady: Boolean? = if (row == null) {
             null
         } else {
-            // 每泵复压 chrome：宿主把背景刷回来，下一泵就压回去（原版是每 preDraw）。
-            suppressNativeBottomChrome(row, bar)
             row.width > 0 && row.height > 0 && ancestorsVisible(row)
         }
         // 防抖（用户报 Dock 不稳定经常消失）：帧级判据单轮即收，换页/翻视频
@@ -297,23 +308,54 @@ object DouyinBridge {
         // 行回来立刻报 ready；行不在要持续 400ms 才报不在，真进直播间/
         // 二级页只是晚 0.4 秒收，不再闪。
         // 聊天/抽屉/菜单判据节流 200ms；命中立刻报不在（不等 400ms 防抖）。
+        val nowFreeze = SystemClock.uptimeMillis()
+        if (nowFreeze - st.lastFreezeDetectAt >= 100L) {
+            st.lastFreezeDetectAt = nowFreeze
+            val frozen = detectLayoutFreeze(root)
+            if (frozen != st.layoutFrozen) {
+                st.layoutFrozen = frozen
+                Glass.logPublic("Dock:抖音评论/长按布局冻结=" + frozen)
+            }
+        }
         val nowOverlay = SystemClock.uptimeMillis()
-        if (nowOverlay - st.lastOverlayDetectAt >= 200L) {
+        if (nowOverlay - st.lastOverlayDetectAt >= 50L) {
             st.lastOverlayDetectAt = nowOverlay
             val profile = detectOtherProfile(act, root)
             st.otherProfileActive = profile
-            val overlay = detectChat(act, root) || detectDrawer(root) || profile
+            val rawChat = detectChat(act, root)
+            if (rawChat) {
+                if (!st.chatLatched) {
+                    // 进聊天先还原此前抬过的控件 margin：输入栏可能已被
+                    // 控制器当底部控件抬走，不还原就停在顶部（截图实证）。
+                    try { st.ctrl?.releaseAllMarginLifts() } catch (t: Throwable) {}
+                }
+                st.chatLatched = true
+                st.chatGoneSince = 0L
+            } else if (st.chatLatched) {
+                if (st.chatGoneSince == 0L) st.chatGoneSince = nowOverlay
+                if (nowOverlay - st.chatGoneSince >= 600L) {
+                    st.chatLatched = false
+                    st.chatGoneSince = 0L
+                }
+            }
+            val overlay = st.chatLatched || detectDrawer(root) || profile
             if (overlay != st.overlayActive) {
                 st.overlayActive = overlay
                 Glass.logPublic("Dock:抖音聊天/抽屉/他人主页=" + overlay + "（Dock隐藏=" + overlay + "）")
             }
+        }
+        if (!st.overlayActive && row != null) {
+            // 每泵复压 chrome：宿主把背景刷回来，下一泵就压回去（原版是每 preDraw）。
+            // overlay（聊天/抽屉/主页）时不压：宽兄弟 alpha=0 可能误压聊天输入栏
+            // 一类整宽矮层，聊天界面怪毛病的一环。
+            suppressNativeBottomChrome(row, bar)
         }
         if (st.overlayActive) {
             // 他人主页有一层底色（用户实证）：Dock 藏了，但页面容器停在
             // 原生底栏上沿、底边留一条底色带，频道页那套清除在 overlay
             // 分支被跳过所以一直残留。他人主页时照跑几何清除（延伸内容
             // 到屏底+清纯底色带）；聊天/抽屉仍不碰布局。
-            if (st.otherProfileActive) {
+            if (st.otherProfileActive && !st.layoutFrozen) {
                 val nowProfile = SystemClock.uptimeMillis()
                 if (nowProfile - st.lastChannelClearAt >= 200L) {
                     st.lastChannelClearAt = nowProfile
@@ -329,7 +371,7 @@ object DouyinBridge {
             // 消息页那套只清导航行祖先链，够不着频道子页内部。
             // 节流 200ms 几何兜底，聊天/抽屉展开时不跑（不碰布局）。
             val nowChannel = SystemClock.uptimeMillis()
-            if (nowChannel - st.lastChannelClearAt >= 200L) {
+            if (!st.layoutFrozen && nowChannel - st.lastChannelClearAt >= 200L) {
                 st.lastChannelClearAt = nowChannel
                 clearChannelBottomBand(st, root, bar)
             }
@@ -687,6 +729,9 @@ object DouyinBridge {
             ) {
                 if (row != null && containsView(v, row)) continue
                 if (containsView(v, bar)) continue
+                // 含视频面的容器不延伸：评论/长按时宿主动画缩小视频，
+                // 把它顶回 MATCH_PARENT 会和宿主复利打架缩到没有。
+                if (containsVideoSurface(v)) continue
                 var changed = false
                 val parent = v.parent as? ViewGroup
                 if (parent != null && parent !== root) {
@@ -814,6 +859,63 @@ object DouyinBridge {
         return false
     }
 
+
+    /** 子树里有没有视频面（SurfaceView/TextureView），预算封顶。 */
+    private fun containsVideoSurface(root: View): Boolean {
+        var budget = 600
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        while (queue.isNotEmpty() && budget-- > 0) {
+            val v = queue.removeFirst()
+            if (v is android.view.SurfaceView || v is android.view.TextureView) return true
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+            }
+        }
+        return false
+    }
+
+    /**
+     * 评论区/长按菜单识别：两者展开时宿主都逐帧动画缩小视频面，
+     * 我们的布局延伸写入必须冻结（见 pump 处注释），否则画面
+     * 一直缩放到没有（用户实证：长按、点开评论区都这样）。
+     * 评论区认 Comment 类名整宽面板或评论输入提示文字；
+     * 长按菜单认「不感兴趣」与举报/收藏/倍速同现。
+     */
+    private fun detectLayoutFreeze(root: ViewGroup): Boolean {
+        var budget = 4000
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        var notInterested = false
+        var menuPeer = false
+        while (queue.isNotEmpty() && budget-- > 0) {
+            val v = queue.removeFirst()
+            if (v.visibility != View.VISIBLE) continue
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+                val n = v.javaClass.simpleName
+                if (n.contains("Comment") && v.isShown &&
+                    v.width >= root.width * 0.85f &&
+                    v.height >= root.height * 0.2f
+                ) return true
+                if (n.contains("LongPress")) return true
+            }
+            if (v is TextView && v.isShown) {
+                val t = v.text?.toString()?.trim() ?: continue
+                if (t.startsWith("说点什么") || t.contains("留下你的精彩评论") ||
+                    t.contains("善语结善缘")
+                ) return true
+                if (t == "不感兴趣") notInterested = true
+                if (t == "举报" || t == "倍速播放" || t == "清屏播放") menuPeer = true
+            }
+            if (v is EditText && v.isShown) {
+                val hint = v.hint?.toString() ?: ""
+                if (hint.startsWith("说点什么") || hint.contains("精彩评论")) return true
+            }
+        }
+        return notInterested && menuPeer
+    }
+
     /**
      * 聊天框识别：Activity 类名带 Chat/Conversation，或屏下 1/3 有可见
      * 输入框且 hint/文字含「发送/消息」（消息列表页搜索框在顶部，不误认；
@@ -822,19 +924,39 @@ object DouyinBridge {
     private fun detectChat(act: Activity, root: ViewGroup): Boolean {
         val name = act.javaClass.name
         if (name.contains("Chat") || name.contains("Conversation")) return true
-        var budget = 1400
-        val queue = ArrayDeque<View>()
-        queue.add(root)
+        // 深搜+剪不可见子树，预算 6000：旧 BFS 1400 把不可见子树也入队，
+        // 抖音大树里常耗尽在到达输入框之前，聊天没认到、Dock 不藏、
+        // 控制器继续延伸聊天容器（下沉/跳动）。
+        // 位置线放宽到屏下 65%：键盘弹起输入框升到屏中下部，旧 2/3 线
+        // 会误判退出聊天（锁存再兜一层）；顶部搜索框仍在 35% 线之上不误认。
+        // 坐标统一 root 窗口系。
+        var budget = 6000
+        val stack = ArrayDeque<View>()
+        stack.add(root)
         val loc = IntArray(2)
-        while (queue.isNotEmpty() && budget-- > 0) {
-            val v = queue.removeFirst()
+        val rootLoc = IntArray(2)
+        root.getLocationInWindow(rootLoc)
+        while (stack.isNotEmpty() && budget-- > 0) {
+            val v = stack.removeLast()
+            if (v.visibility != View.VISIBLE) continue
             if (v is ViewGroup) {
-                for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
+                for (i in 0 until v.childCount) stack.add(v.getChildAt(i))
             }
-            if (v !is EditText || !v.isShown) continue
-            v.getLocationInWindow(loc)
-            if (loc[1] < root.height * 2 / 3 || loc[1] >= root.height) continue
+            if (!v.isShown) continue
+            // 输入栏可能是自绘 TextView 不是 EditText，且已被抬到顶部时
+            // 位置判据恒失效（截图：输入框跑到顶部、Dock 还在）。
+            // 「发消息/按住说话」提示文字不限位置直接认聊天。
+            if (v is TextView) {
+                val t = v.text?.toString()?.trim() ?: ""
+                if (t.startsWith("发消息") || t.contains("按住说话")) return true
+            }
+            if (v !is EditText) continue
+            if (v.width < root.width * 0.3f) continue
             val hint = (v.hint?.toString() ?: "") + (v.contentDescription?.toString() ?: "")
+            if (hint.contains("发消息") || hint.contains("按住说话")) return true
+            v.getLocationInWindow(loc)
+            val relY = loc[1] - rootLoc[1]
+            if (relY < root.height * 0.35f || relY >= root.height) continue
             if (hint.contains("发送") || hint.contains("消息") || hint.isEmpty()) return true
         }
         return false

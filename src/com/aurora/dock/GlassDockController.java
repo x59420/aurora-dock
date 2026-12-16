@@ -108,6 +108,8 @@ public final class GlassDockController {
         public View shield;
         public DockLayer layer;
         public Backdrop backdrop;
+        /** 竖玻璃条自己的采样器（与 Dock 条带分开采，不拼大矩形拉变形画面）。 */
+        public Backdrop railBackdrop;
         public final List<View> tabs = new ArrayList<>();
         /** 轮询还活着吗。 */
         public boolean live = true;
@@ -573,6 +575,8 @@ public final class GlassDockController {
         public float feedDownY;
         public boolean feedArmed;
         public boolean feedDecided;
+        /** 刚点过 Dock 的格子 / ＋：这段时间内不武装视频收起（点 tab 不是刷视频）。 */
+        public long feedSuppressUntil;
         /** 玻璃条左边缘（overlay 坐标）：收起圆与挡板收缩都锚它。 */
         public int glassLeftPx;
         /** 最近一次开 / 合的时刻：用来自动收起（展开后没人点就缩回去）。 */
@@ -1652,9 +1656,13 @@ public final class GlassDockController {
                 h.feedDownX = e.getRawX();
                 h.feedDownY = e.getRawY();
                 h.feedDecided = false;
-                // 按在 Dock 本体上（拖胶囊/点格子）不算刷视频。
-                boolean onDock = h.glassTopOnScreen > 0
-                        && e.getRawY() >= h.glassTopOnScreen;
+                // 按在 Dock 本体上（拖胶囊/点格子）不算刷视频。判定不能只靠
+                // 缓存的 glassTopOnScreen：它在 applyGeometry 里按窗口坐标算，
+                // 换页/键盘/设置变化后一 stale，点 tab 的手指滚动（>1.5 倍
+                // slop）就被当上滑翻页，Dock 点一下就收起来。按下时实测
+                // 挡板/原生底栏的屏幕位置兜底，取两者算出的更靠上的顶边。
+                boolean onDock = downOnDockBand(act, h, e.getRawY());
+                boolean suppressed = SystemClock.uptimeMillis() < h.feedSuppressUntil;
                 boolean probe = false;
                 try {
                     probe = Hosts.onFeedCollapsePage(act.getPackageName(), act, h.bar);
@@ -1662,8 +1670,12 @@ public final class GlassDockController {
                 }
                 // 探针认定的视频页（番茄短剧 Compose pager）按下点下方
                 // 读不到可滚动容器/视频面，不再拿 scrollableUnder 卡它。
-                h.feedArmed = !onDock && onFeedTabOf(act, h)
+                h.feedArmed = !onDock && !suppressed && onFeedTabOf(act, h)
                         && (probe || scrollableUnder(act, h, e.getRawX(), e.getRawY()));
+            } else if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+                // 多指不是刷视频：第二根手指落下就解除武装。
+                h.feedArmed = false;
+                h.feedDecided = true;
             } else if (action == android.view.MotionEvent.ACTION_MOVE) {
                 if (!h.feedArmed || h.feedDecided) return;
                 float dx = e.getRawX() - h.feedDownX;
@@ -1675,10 +1687,12 @@ public final class GlassDockController {
                     h.feedArmed = false;
                     return;
                 }
-                if (dy < -1.5f * slop) {
+                // 阈值 2 倍 slop：1.5 倍时点按的手指滚动就能跨过，点 tab
+                // 也收起；快手不灵敏的根因是判定没武装、不是阈值，恢复 2 倍。
+                if (dy < -2f * slop) {
                     h.feedDecided = true;
                     setFeedCollapsed(act, h, true, "上滑翻页");
-                } else if (dy > 1.5f * slop) {
+                } else if (dy > 2f * slop) {
                     h.feedDecided = true;
                     setFeedCollapsed(act, h, false, "回滑");
                 }
@@ -1692,15 +1706,55 @@ public final class GlassDockController {
                     float dy = e.getRawY() - h.feedDownY;
                     float slop = android.view.ViewConfiguration.get(act)
                             .getScaledTouchSlop();
-                    if (Math.abs(dy) > Math.abs(dx) && dy < -2f * slop) {
+                    if (Math.abs(dy) > Math.abs(dx) && dy < -2.5f * slop) {
                         setFeedCollapsed(act, h, true, "上滑翻页");
-                    } else if (Math.abs(dy) > Math.abs(dx) && dy > 2f * slop) {
+                    } else if (Math.abs(dy) > Math.abs(dx) && dy > 2.5f * slop) {
                         setFeedCollapsed(act, h, false, "回滑");
                     }
                 }
                 h.feedArmed = false;
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 按下点是不是落在 Dock 本体那一条带上（点格子 / 拖胶囊）。
+     * 顶边取三路实测里最靠上的：缓存的玻璃顶边、挡板底边往上推一个
+     * 胶囊高、原生底栏底边往上推一个胶囊高；再往上留 4dp 余量。
+     * 任一路量歪都不会把 Dock 上的点按放进刷视频判定。
+     */
+    private static boolean downOnDockBand(Activity act, Holder h, float rawY) {
+        try {
+            float density = act.getResources().getDisplayMetrics().density;
+            int pill = h.glassPillPx > 0 ? h.glassPillPx
+                    : (int) (DockPrefs.heightDp(act) * density);
+            int top = Integer.MAX_VALUE;
+            if (h.glassTopOnScreen > 0) top = Math.min(top, h.glassTopOnScreen);
+            int[] loc = new int[2];
+            if (h.shield != null && h.shield.getVisibility() == View.VISIBLE
+                    && h.shield.getHeight() > 0) {
+                h.shield.getLocationOnScreen(loc);
+                // 收起态挡板只剩左下角圆：它的底边仍是 Dock 底边量级。
+                if (loc[1] > 0) {
+                    top = Math.min(top, loc[1] + h.shield.getHeight() - pill
+                            - (int) (16f * density));
+                }
+            }
+            if (h.bar != null) {
+                h.bar.getLocationOnScreen(loc);
+                // 底栏被压零高时它贴在父容器底边，loc 本身就是底边；
+                // 没归零时底边 = loc + 高度。没布局（loc=0）不参与。
+                int barBottom = h.bar.getHeight() > 0
+                        ? loc[1] + h.bar.getHeight() : loc[1];
+                if (loc[1] > 0 && barBottom > pill) {
+                    top = Math.min(top, barBottom - pill - (int) (16f * density));
+                }
+            }
+            if (top == Integer.MAX_VALUE) return false;
+            return rawY >= top - 4f * density;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -2048,6 +2102,10 @@ public final class GlassDockController {
             @Override
             public void accept(int index) {
                 try {
+                    // 点 tab 不是刷视频：解除触摸武装并短暂抑制收起判定，
+                    // 防点按的手指滚动 / 切页后的第一下被误判成上滑翻页。
+                    h.feedArmed = false;
+                    h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
                     h.fanOpenAt = 0L;
@@ -2172,6 +2230,8 @@ public final class GlassDockController {
             @Override
             public void run() {
                 try {
+                    h.feedArmed = false;
+                    h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                     h.pageSwapHits = 0;
                     if (h.centerAction != null) {
@@ -10737,9 +10797,12 @@ public static void takeOverBand55(Activity act, Holder h) {
                             top + pill + pad));
 
             // 右侧竖玻璃条（iPhone Duo 式，抖音操作栏）：各家认控件、抓位图，
-            // 平台把采样区扩到罩住竖条（玻璃要采它背后的视频），矩形换算到
-            // 覆盖层坐标推给渲染层。控件本体不动、触摸穿透回原生。
+            // 矩形换算到覆盖层坐标推给渲染层。控件本体不动、触摸穿透回原生。
             // 竖条底边停在 Dock 上方 4dp（用户定的控件抬高口径），不压 Dock。
+            // 采样与 Dock 条带分开：以前把两块 union 成一个大矩形，整幅采样
+            // 被拉变形（画面看着变窄）、位图巨大帧变慢，玻璃只剩清晰透出不模糊。
+            // 现在 Dock 采样区只罩 Dock 条带（画面满宽不变），竖条单独一小块
+            // 采样（含真视频帧）推给渲染层，竖玻璃照常模糊。
             try {
                 SideRail rail = Hosts.sideRail(act.getPackageName(), act, h.bar);
                 if (rail != null && rail.rect != null && rail.rect.width() > 0
@@ -10747,31 +10810,59 @@ public static void takeOverBand55(Activity act, Holder h) {
                     Rect railRect = new Rect(rail.rect);
                     railRect.offset(-overlayLoc[0], -overlayLoc[1]);
                     int railBottomLimit = top - (int) (4f * density);
-                    if (railRect.bottom > railBottomLimit) railRect.bottom = railBottomLimit;
+                    int railDy = 0;
+                    if (railRect.bottom > railBottomLimit) {
+                        // 底边超限就整条上移保高度，控件位图同量上移仍居中，
+                        // 不截断底边把最后一颗控件挤到玻璃边缘。
+                        railDy = railRect.bottom - railBottomLimit;
+                        railRect.offset(0, -railDy);
+                    }
                     Rect[] itemRects = new Rect[rail.itemRects.length];
                     for (int i = 0; i < rail.itemRects.length; i++) {
                         itemRects[i] = new Rect(rail.itemRects[i]);
-                        itemRects[i].offset(-overlayLoc[0], -overlayLoc[1]);
+                        itemRects[i].offset(-overlayLoc[0], -overlayLoc[1] - railDy);
+                        // 控件与玻璃同中心：原生容器中心常偏右几 dp，不对齐看着不居中。
+                        int dx = railRect.centerX() - itemRects[i].centerX();
+                        if (dx != 0) itemRects[i].offset(dx, 0);
                     }
                     if (railRect.height() > (int) (80f * density)) {
-                        Rect railRegion = new Rect(railRect);
-                        railRegion.inset(-pad, -pad);
-                        railRegion.left = Math.max(0, railRegion.left);
-                        railRegion.top = Math.max(0, railRegion.top);
-                        railRegion.right = Math.min(overlayWidth, railRegion.right);
-                        region.union(railRegion);
                         String railSig = rail.sig + "|" + railRect;
                         if (!railSig.equals(h.sideRailSig)) {
                             h.sideRailSig = railSig;
                             iso.setSideRail(railRect, itemRects, rail.items);
                         }
+                        // 竖条采样区 = 竖条 + 四周 pad（折射要采边缘外一圈）。
+                        Rect railRegion = new Rect(railRect);
+                        railRegion.inset(-pad, -pad);
+                        railRegion.left = Math.max(0, railRegion.left);
+                        railRegion.top = Math.max(0, railRegion.top);
+                        railRegion.right = Math.min(overlayWidth, railRegion.right);
+                        if (h.railBackdrop == null) {
+                            h.railBackdrop = new Backdrop();
+                            h.railBackdrop.setContent(h.content);
+                            h.railBackdrop.setSampleScale();
+                            h.railBackdrop.setVideoSampler(
+                                    new SurfaceVideoSampler("竖条"), act);
+                            h.railBackdrop.setActive(true);
+                        }
+                        Rect railRegionInWindow = new Rect(railRegion);
+                        railRegionInWindow.offset(overlayLoc[0], overlayLoc[1]);
+                        h.railBackdrop.setRegion(railRegionInWindow);
+                        h.railBackdrop.pump();
+                        Bitmap railFrame = h.railBackdrop.bitmap();
+                        if (railFrame != null && !railFrame.isRecycled()
+                                && !h.railBackdrop.looksBlack()) {
+                            iso.setSideRailBackdrop(railFrame, railRegion);
+                        }
                     } else if (!h.sideRailSig.isEmpty()) {
                         h.sideRailSig = "";
                         iso.setSideRail(new Rect(), new Rect[0], new Bitmap[0]);
+                        iso.setSideRailBackdrop(null, new Rect());
                     }
                 } else if (!h.sideRailSig.isEmpty()) {
                     h.sideRailSig = "";
                     iso.setSideRail(new Rect(), new Rect[0], new Bitmap[0]);
+                    iso.setSideRailBackdrop(null, new Rect());
                 }
             } catch (Throwable ignored) {
             }
@@ -11348,12 +11439,15 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setLabelTextSizeSp(h.labelTextSizeSp);
             }
 
-            // 角标：抖音「消息」那种未读数。数字变了才重传。
+            // 角标：抖音「消息」那种未读数。数字变了才重传（含变回 0 清掉）；
+            // 玻璃层重建也要重传，否则新层角标状态和签名对不上。
             int badgeSig = 17;
             for (int i = 0; i < shown; i++) badgeSig = badgeSig * 31 + badges[i];
+            badgeSig = badgeSig * 31 + System.identityHashCode(h.layer);
             if (badgeSig != h.badgeSig) {
                 h.badgeSig = badgeSig;
                 iso.setBadges(badges);
+                Glass.log("Dock:角标=" + java.util.Arrays.toString(badges));
             }
 
             // 「＋」：抖音 / 快手是右边一颗独立的实色按钮；贴吧是排在中间那一格的实色块。
@@ -11443,7 +11537,22 @@ public static void takeOverBand55(Activity act, Holder h) {
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
+                // 看完提示后宿主多半只把角标藏起来（GONE / INVISIBLE / alpha 归零 /
+                // 缩到 0），文字还留在 TextView 里。以前不看可见性、只读文字，
+                // 原生角标没了玻璃上还顶着旧数字。隐藏的子树整棵跳过。
+                // alpha 走 SelfMask.effectiveAlpha：我们自己压零的层按原值算，
+                // 不会把整条底栏误判成隐藏。
+                if (v.getVisibility() != View.VISIBLE
+                        || SelfMask.effectiveAlpha(v) <= 0.02f
+                        || Math.abs(v.getScaleX()) <= 0.01f
+                        || Math.abs(v.getScaleY()) <= 0.01f) {
+                    continue;
+                }
                 if (v instanceof TextView) {
+                    // 字色透明 / 已布局却零尺寸，同样是藏起来的角标。
+                    if ((((TextView) v).getCurrentTextColor() >>> 24) == 0) continue;
+                    if (tab.getWidth() > 0 && v != tab
+                            && (v.getWidth() == 0 || v.getHeight() == 0)) continue;
                     CharSequence t = ((TextView) v).getText();
                     String s = t == null ? "" : t.toString().trim();
                     // 认两种：纯数字（「3」「99+」），以及「未读消息 3」「3 条未读」这种
