@@ -21,34 +21,6 @@ public final class ChromeKit {
 
     // ------------------------------------------------------------------ 公共小工具
 
-    /** 底栏里当前选中的那一格（原生底栏都有 isSelected，按水平中心排序就是页签顺序）。 */
-    public static int selectedIndex(View bar) {
-        try {
-            final ArrayList<View> hits = new ArrayList<View>();
-            collectSelected(bar, hits, 0);
-            if (hits.isEmpty()) return -1;
-            final ArrayList<int[]> centers = new ArrayList<int[]>();
-            for (int i = 0; i < hits.size(); i++) {
-                View v = hits.get(i);
-                int[] loc = new int[2];
-                v.getLocationInWindow(loc);
-                centers.add(new int[]{loc[0] + v.getWidth() / 2, i});
-            }
-            java.util.Collections.sort(centers, new java.util.Comparator<int[]>() {
-                @Override
-                public int compare(int[] a, int[] b) {
-                    return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0);
-                }
-            });
-            for (int i = 0; i < centers.size(); i++) {
-                if (centers.get(i)[1] == 0) return i;
-            }
-            return centers.size() == 1 ? 0 : -1;
-        } catch (Throwable ignored) {
-        }
-        return -1;
-    }
-
     /**
      * 底栏里当前选中那一格的文字（读不到就返回 null）。
      *

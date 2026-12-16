@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -73,9 +74,9 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.aurora.dock.ksu.FloatingBottomBar
-import com.aurora.dock.ksu.FloatingBottomBarItem
-import com.aurora.dock.ksu.LocalFloatingBottomBarSample
+import com.aurora.dock.liquid.LiquidBottomTab
+import com.aurora.dock.liquid.LiquidBottomTabs
+import com.aurora.dock.liquid.LocalLiquidBottomTabSample
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -108,7 +109,7 @@ import java.util.function.IntConsumer
  * 因此这里绝对不引用宿主那边的模块类（Glass / Backdrop / DockController），
  * 只接收框架类型：Context、Bitmap、Rect 和 java.util.function 回调。
  *
- * 渲染器仍是 KernelSU 那一套：FloatingBottomBar + lens / innerShadow / vibrancy，
+ * 渲染器仍是 Kyant 那一套：LiquidBottomTabs + lens / innerShadow / vibrancy，
  * 参数一个字没改。区别只有两处，都是抖音这边的客观差异：
  *   1. 背景不是 Compose 兄弟图层，而是宿主采来的一整块 Bitmap，先画进图层再让透镜去折射；
  *   2. 四个 tab 的胶囊和「＋」是分开的两块，位置由宿主算好后传进来。
@@ -121,10 +122,12 @@ class IsoOverlay private constructor(
     private val onLongPress: Runnable,
     /** 扇形 Dock 的基座球被点了一下：展开 / 收回。 */
     private val onFanToggle: Runnable,
+    /** 视频流收起态点圆展开：通知控制器同步状态（挡板尺寸跟着恢复）。 */
+    private val onFeedExpand: Runnable,
     /**
      * 宿主页面内容的「画师」：把微信这一页的内容画到给定 Canvas 上（窗口坐标）。
      *
-     * 这是 KernelSU 那套背景做法的移植：KernelSU 的 Dock 不是隔几十毫秒截一张屏，
+     * 这是 Kyant 那套背景做法：它的 Dock 不是隔几十毫秒截一张屏，
      * 而是把内容画进一个 GraphicsLayer，玻璃用 drawBackdrop 直接采样这层纹理
      * （GPU 上做模糊/折射），所以滚动、视频都是实时的。
      * 微信这边内容不是 Compose，就让宿主把它的 View 树画进同一个图层里。
@@ -164,6 +167,11 @@ class IsoOverlay private constructor(
     private var keepColors by mutableStateOf<List<Boolean>>(emptyList())
     /** 末格头像标记：两态都原色，选中加描边环。 */
     private var avatarFlags by mutableStateOf<List<Boolean>>(emptyList())
+    /** 未选中图标保留官方原色（腾讯先锋灰阶多层填充，tint 会压成黑剪影）。 */
+    private var keepLineColors by mutableStateOf<List<Boolean>>(emptyList())
+    /** 每格图标尺寸 dp（运行时探测原生图标 View；<=0 用 iconFallbackDp 规格兜底）。 */
+    private var iconSizes by mutableStateOf<List<Float>>(emptyList())
+    private var iconFallbackDp by mutableFloatStateOf(24f)
     private var selectedIndex by mutableIntStateOf(0)
     /** 玻璃表面不透明度（0..1）。1f = 默认外观，一点不变。 */
     private val glassAlpha = mutableStateOf(1f)
@@ -208,6 +216,8 @@ class IsoOverlay private constructor(
     private var fanAnchor = mutableStateOf(Rect())
     /** 扇形是不是展开着。 */
     private var fanOpen = mutableIntStateOf(0)
+    /** 视频流收起态（整条收成左下角一颗圆按钮）。 */
+    private var feedCollapsed = mutableStateOf(false)
 
     @Volatile
     private var disposed = false
@@ -281,6 +291,9 @@ class IsoOverlay private constructor(
                     fills = fills,
                     keepColors = keepColors,
                     avatarFlags = avatarFlags,
+                    keepLineColors = keepLineColors,
+                    iconSizes = iconSizes,
+                    iconFallbackDp = iconFallbackDp,
                     selectedIndex = selectedIndex,
                     surfaceAlpha = glassAlpha.value,
                     hideSurface = hideSurface.value,
@@ -295,6 +308,8 @@ class IsoOverlay private constructor(
                     onTabClick = { index -> onTabClick.accept(index) },
                     onPlusClick = { onPlusClick.run() },
                     onLongPress = { onLongPress.run() },
+                    feedCollapsed = feedCollapsed.value,
+                    onFeedExpand = { onFeedExpand.run() },
                     fanEnabled = fanEnabled.intValue != 0,
                     fanAnchor = fanAnchor.value,
                     fanOpen = fanOpen.intValue != 0,
@@ -317,9 +332,11 @@ class IsoOverlay private constructor(
             onPlusClick: Runnable,
             onLongPress: Runnable,
             onFanToggle: Runnable,
+            onFeedExpand: Runnable,
             hostPainter: Consumer<android.graphics.Canvas>?
         ): IsoOverlay = IsoOverlay(
-            context, onLog, onTabClick, onPlusClick, onLongPress, onFanToggle, hostPainter
+            context, onLog, onTabClick, onPlusClick, onLongPress, onFanToggle,
+            onFeedExpand, hostPainter
         )
     }
 
@@ -352,6 +369,12 @@ class IsoOverlay private constructor(
     }
 
     /** 宿主采来的底栏那一条真实画面。所有权交给这里，宿主每帧给的都是新副本。 */
+    /** 视频流收起/展开（动画在 GlassSurface 里按进度插值）。 */
+    fun setFeedCollapsed(collapsed: Boolean) {
+        if (disposed) return
+        if (feedCollapsed.value != collapsed) feedCollapsed.value = collapsed
+    }
+
     /** 图标 / 文字颜色。传 0 恢复默认（跟随玻璃内容色）。 */
     fun setAccent(color: Int) {
         accentColor.intValue = color
@@ -381,6 +404,14 @@ class IsoOverlay private constructor(
     fun setPlusSquare(on: Boolean) {
         if (disposed) return
         if (plusSquare.value != on) plusSquare.value = on
+    }
+
+    /** 每格图标尺寸：探测值优先，<=0 的格用规格兜底。 */
+    fun setIconSizes(sizesDp: FloatArray?, fallbackDp: Float) {
+        if (disposed) return
+        val list = (sizesDp ?: FloatArray(0)).map { it }
+        if (iconSizes != list) iconSizes = list
+        if (fallbackDp > 0f && iconFallbackDp != fallbackDp) iconFallbackDp = fallbackDp
     }
 
     /** 选中时图标缩放回弹（陌陌）。 */
@@ -475,6 +506,11 @@ class IsoOverlay private constructor(
     fun setTabAvatars(avatarArray: BooleanArray?) {
         if (disposed) return
         avatarFlags = (avatarArray ?: BooleanArray(0)).map { it }
+    }
+
+    fun setTabKeepLineColors(keepArray: BooleanArray?) {
+        if (disposed) return
+        keepLineColors = (keepArray ?: BooleanArray(0)).map { it }
     }
 
     fun isBroken(): Boolean = composeView.broken
@@ -606,6 +642,9 @@ private fun GlassSurface(
     fills: List<ImageBitmap?> = emptyList(),
     keepColors: List<Boolean> = emptyList(),
     avatarFlags: List<Boolean> = emptyList(),
+    keepLineColors: List<Boolean> = emptyList(),
+    iconSizes: List<Float> = emptyList(),
+    iconFallbackDp: Float = 24f,
     selectedIndex: Int,
     surfaceAlpha: Float,
     hideSurface: Boolean,
@@ -622,6 +661,9 @@ private fun GlassSurface(
     onPlusClick: () -> Unit,
     onLongPress: () -> Unit,
     onDrawn: () -> Unit,
+    /** 视频流收起态：整条收成左下角一颗圆按钮。 */
+    feedCollapsed: Boolean = false,
+    onFeedExpand: () -> Unit = {},
     /** 扇形模式（只抖音）：收起态一颗球，点开五个沿弧线散开。 */
     fanEnabled: Boolean = false,
     fanAnchor: Rect = Rect(),
@@ -632,7 +674,7 @@ private fun GlassSurface(
     // 玻璃（drawBackdrop）自己去采样。界面上不会再画一份副本。
     //
     // 两条路：
-    //   1. hostPainter != null（Android 12+）：KernelSU 同款做法 —— 把微信这一页的
+    //   1. hostPainter != null（Android 12+）：Kyant 同款做法 —— 把微信这一页的
     //      View 树直接画进 GraphicsLayer，玻璃采样这层纹理。全程在 GPU 上，
     //      滚动/视频跟手，不用每隔 33ms 做一次「截屏 + 回读」，也就不卡了。
     //   2. 没有 painter：仍旧用宿主采好的 Bitmap（老系统 / 宿主画不出来时的兜底）。
@@ -706,6 +748,20 @@ private fun GlassSurface(
     // 弹簧帧被跳过就是「生硬」主因；手指在 Dock 上时背后内容基本不动，冻结无损。
     var frameTick by remember { mutableIntStateOf(0) }
     var dockDragging by remember { mutableStateOf(false) }
+    // 视频流收起进度：250-400ms 带轻微过冲，宽度/高度/图标位置/透明度同一进度驱动。
+    val collapseAnim = remember { Animatable(0f) }
+    LaunchedEffect(feedCollapsed) {
+        collapseAnim.animateTo(
+            if (feedCollapsed) 1f else 0f,
+            tween(
+                durationMillis = if (feedCollapsed) 340 else 300,
+                easing = androidx.compose.animation.core.CubicBezierEasing(
+                    0.34f, 1.25f, 0.64f, 1f
+                )
+            )
+        )
+    }
+    val collapseProgress = collapseAnim.value.coerceIn(0f, 1f)
     LaunchedEffect(hostPainter, dockDragging) {
         if (hostPainter != null && !dockDragging) {
             frameTick++
@@ -793,11 +849,15 @@ private fun GlassSurface(
         if (!fanEnabled && labels.isNotEmpty() && tabsRect.width() > 0 && tabsRect.height() > 0) {
             Box(
                 modifier = Modifier
-                    .offset(with(density) { tabsRect.left.toDp() }, with(density) { tabsRect.top.toDp() })
+                    // 收起时高度 64→50dp、底边锚定不动：顶边随进度下移 14dp。
+                    .offset(
+                        with(density) { tabsRect.left.toDp() },
+                        with(density) { tabsRect.top.toDp() } + (14f * collapseProgress).dp
+                    )
                     .width(with(density) { tabsRect.width().toDp() }),
-                contentAlignment = Alignment.TopCenter
+                contentAlignment = Alignment.TopStart
             ) {
-                FloatingBottomBar(
+                LiquidBottomTabs(
                     modifier = Modifier,
                     selectedIndex = selectedIndex.coerceIn(0, labels.lastIndex),
                     onSelected = onTabClick,
@@ -810,8 +870,10 @@ private fun GlassSurface(
                     darkOverride = dark,
                     contentColor = contentColor,
                     accentOverride = accent,
-                    onDraggingChanged = { dockDragging = it }
-                ) { activate, drag ->
+                    onDraggingChanged = { dockDragging = it },
+                    collapseProgress = collapseProgress,
+                    onCollapsedTap = onFeedExpand
+                ) { activate, drag, collapse ->
                     // 拖动时高亮跟着手指那一颗走：progress 就是当前拖动位置，
                     // 没拖动时它就等于选中项（LaunchedEffect 会同步）。
                     // 以前这里固定写死 selectedIndex —— 用户在微信上长按把高亮拖走之后，
@@ -823,17 +885,36 @@ private fun GlassSurface(
                     // 取样层（被拎起来那颗胶囊的底图）里，每一格都按「已经拎起来」画：
                     // 这样拖动时慢慢滑过去的那一颗，图标和字一直保持着色 + 实心，
                     // 不会「胶囊滑到了、里面却还是线框」。主层不受影响。
-                    val sampled = LocalFloatingBottomBarSample.current
+                    val sampled = LocalLiquidBottomTabSample.current
                     labels.forEachIndexed { index, label ->
                         val isSelected = index == followed
                         val showFill = sampled || isSelected
-                        FloatingBottomBarItem(
+                        // 收起：非选中格前半程淡出；选中格滑到圆心、缩到 0.78。
+                        // 当前容器宽 W(p) 插值，选中格中心 (i+.5)*W(p)/n，
+                        // 平移量 = W(p)/2 - 该中心，进度驱动同帧跟随。
+                        val fullWDp = with(density) { tabsRect.width().toDp().value }
+                        val shownWDp = fullWDp + (50f - fullWDp) * collapse
+                        val slideDp = if (isSelected && labels.isNotEmpty()) {
+                            // 容器内边距 4dp：格中心 = 4 + (i+.5)*(W-8)/n。
+                            shownWDp / 2f - (4f + (index + 0.5f) *
+                                (shownWDp - 8f) / labels.size)
+                        } else 0f
+                        val cellAlpha = if (isSelected) 1f
+                            else (1f - collapse * 2f).coerceIn(0f, 1f)
+                        LiquidBottomTab(
                             selected = isSelected,
-                            onClick = { activate(index) },
-                            // KernelSU 的 BottomBarMiuix 就是给每个 item 定 76dp 最小宽度，
-                            // FloatingBottomBar 用的是 width(IntrinsicSize.Min)，没有这个下限
+                            onClick = { if (collapse <= 0.5f) activate(index) },
+                            // 每格等分宽度
                             // 胶囊会被内容挤到很窄，看起来像「玻璃没出来」。
-                            modifier = Modifier
+                            modifier = Modifier.graphicsLayer {
+                                alpha = cellAlpha
+                                translationX = with(density) { slideDp.dp.toPx() }
+                                if (isSelected) {
+                                    val sc = 1f - 0.22f * collapse
+                                    scaleX = sc
+                                    scaleY = sc
+                                }
+                            }
                         ) {
                             // 优先用微信原生导航项的图标位图（按当前配色着色，
                             // 选中 / 未选中跟着玻璃自己的内容色走）；
@@ -843,6 +924,9 @@ private fun GlassSurface(
                             // 长按拖动高亮经过的那一格，显示的就是它「点击时」的那套图标
                             // （宿主原生的选中版；QQ / 小红书 是我们按原生画的那套）。
                             // 中间那颗＋：它就是这一格的内容（不是浮在玻璃上的一层）。
+                            // 图标尺寸自适应：探测到的原生尺寸优先，探测不到用该家规格兜底。
+                            val iconDp = iconSizes.getOrNull(index)?.takeIf { it > 0f }
+                                ?: iconFallbackDp
                             if (index == plusInline && plusTint != 0) {
                                 // 0.1.52（用户点名闲鱼）：「卖闲置」那一格自带图标，
                                 // 原生就是一颗黄色圆按钮 + 白色图标 —— 不是加号。
@@ -853,7 +937,7 @@ private fun GlassSurface(
                                 val inlineHasIcon = inlineIcon != null && !plusSquare
                                 Box(
                                     modifier = Modifier
-                                        .size(28.dp)
+                                        .size(iconDp.dp)
                                         .clip(
                                             if (inlineHasIcon) {
                                                 androidx.compose.foundation.shape.CircleShape
@@ -861,23 +945,29 @@ private fun GlassSurface(
                                                 androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
                                             }
                                         )
-                                        .background(Color(plusTint)),
+                                        // 有图标时图标本身就是完整按钮（闲鱼黄圆+黑字），
+                                        // 盒子不再垫品牌色底，否则只剩一圈橙环。
+                                        .background(
+                                            if (inlineHasIcon) Color.Transparent
+                                            else Color(plusTint)
+                                        ),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (inlineHasIcon) {
+                                        // 原色满幅画：白染会把黄圆和黑字一起染成白盘，
+                                        // 卖闲置图标就「不见了」（只剩橙环）。
                                         androidx.compose.foundation.Image(
                                             bitmap = inlineIcon!!,
                                             contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                            filterQuality = FilterQuality.High,
-                                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White)
+                                            modifier = Modifier.size(iconDp.dp),
+                                            filterQuality = FilterQuality.High
                                         )
                                     }
                                     // 以前这里是一个 Text("+")：字形的加号基线不居中，
                                     // 摆在 26dp 方格里肉眼就是偏下偏左（用户连报了两轮）。
                                     // 现在直接画两根圆头短棒 —— 十字中心就是方格正中心，
                                     // 跟字体、字号、行高都没关系。
-                                    else Canvas(modifier = Modifier.size(28.dp)) {
+                                    else Canvas(modifier = Modifier.size(iconDp.dp)) {
                                         val arm = size.minDimension * 0.52f
                                         val thick = size.minDimension * 0.105f
                                         val cx = size.width / 2f
@@ -908,11 +998,12 @@ private fun GlassSurface(
                             val isAvatar = avatarFlags.getOrNull(index) == true
                             val keepNativeColor = isAvatar
                                 || (showFill && keepColors.getOrNull(index) == true)
+                                || (!showFill && keepLineColors.getOrNull(index) == true)
                             // 原生微信 / QQ 的底栏是「选中一颗亮色，其余是浅色/深色的字和图标」。
                             // 只给当前高亮那一颗上 accent（拖动时就是手指那一颗），
                             // 未选中的跟随玻璃自己的内容色（浅色/深色）。
                             // 主层：选中那颗是高亮色，其余是玻璃内容色；
-                            // 拖动取样层（FloatingBottomBar 里那层透明的镜像）里 LocalContentColor
+                            // 拖动取样层（LiquidBottomTabs 里那层透明的镜像）里 LocalContentColor
                             // 已经是 accent，被拎起来那颗因此一直是高亮的 —— 拖动时看得见。
                             val ink = if (accent != 0 && (isSelected || sampled)) Color(accent)
                                       else LocalContentColor.current
@@ -949,7 +1040,7 @@ private fun GlassSurface(
                                     bitmap = nativeIcon,
                                     contentDescription = null,
                                     modifier = Modifier
-                                        .size(28.dp)
+                                        .size(iconDp.dp)
                                         .then(
                                             // 头像选中态描边环（原生 IG 就是这么区分的）
                                             if (isAvatar && (isSelected || sampled)) {
@@ -976,9 +1067,16 @@ private fun GlassSurface(
                             // 只有小红书那种纯＋的格子不显示文字。
                             if (label.isNotEmpty()
                                 && (index != plusInline || icons.getOrNull(index) != null)
+                                // 收起时文字前半程淡出；纯文字宿主（番茄）选中格
+                                // 文字就是圆里唯一内容，保留显示。
+                                && (collapse < 0.5f || (isSelected && icons.isEmpty()))
                             ) {
                                 Text(
                                     text = label,
+                                    modifier = Modifier.graphicsLayer {
+                                        alpha = if (isSelected && icons.isEmpty()) 1f
+                                            else (1f - collapse * 2f).coerceIn(0f, 1f)
+                                    },
                                     fontSize = 12.sp,
                                     maxLines = 1,
                                     softWrap = false,
@@ -1014,6 +1112,7 @@ private fun GlassSurface(
                 val cy = tabsRect.top + tabsRect.height() * 0.28f
                 Box(
                     modifier = Modifier
+                        .graphicsLayer { alpha = (1f - collapseProgress * 2f).coerceIn(0f, 1f) }
                         .offset(
                             with(density) { (cx - dot / 2f).toDp() },
                             with(density) { (cy - dot / 2f).toDp() }
@@ -1073,7 +1172,7 @@ private fun GlassSurface(
                                 },
                                 onDrawSurface = {
                                     // 与左边胶囊同一组数：表面 alpha 0.4（见
-                                    // ksu/FloatingBottomBar.kt 的 containerColor）。
+                                    // liquid/LiquidBottomTabs.kt 的 containerColor）。
                                     drawRect(tint.copy(alpha = 0.4f * plusScale))
                                 }
                             )

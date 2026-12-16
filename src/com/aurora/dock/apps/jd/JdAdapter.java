@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class JdAdapter extends HostAdapter {
 
     @Override public String pkg() { return JdAssets.PKG; }
+    /** 图标尺寸兜底规格（官方 dimen 图标区含文字，图标本体按 24dp 兜底，运行时探测为准）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return JdAssets.LABEL; }
     @Override public String category() { return JdAssets.category(); }
     @Override public String sortKey() { return JdAssets.sortKey(); }
@@ -54,6 +56,8 @@ public final class JdAdapter extends HostAdapter {
     @Override public boolean hidesInVideo() { return JdPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return JdPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return JdPages.videoTabNames(); }
+    @Override public int feedCollapseTab() { return JdPages.feedCollapseTab(); }
+    @Override public String[] feedCollapseNames() { return JdPages.feedCollapseNames(); }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return JdSweep.bandHardClear(); }
@@ -71,5 +75,6 @@ public final class JdAdapter extends HostAdapter {
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        JdChrome.apply(act, bar, origBarH);
     }
 }

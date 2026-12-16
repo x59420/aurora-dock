@@ -158,8 +158,10 @@ public final class Hosts {
     public static boolean videoSamplingBlocked(String pkg, android.app.Activity act) { return p(pkg).videoSamplingBlocked(act); }
 
     public static boolean keepsIconFill(String pkg) { return p(pkg).keepsIconFill(); }
+    public static boolean keepsIconLine(String pkg) { return p(pkg).keepsIconLine(); }
 
     public static boolean iconBounce(String pkg) { return p(pkg).iconBounce(); }
+    public static float iconSizeDp(String pkg) { return p(pkg).iconSizeDp(); }
 
     public static boolean lastTabAvatar(String pkg) { return p(pkg).lastTabAvatar(); }
 
@@ -178,6 +180,10 @@ public final class Hosts {
     public static boolean leftSheetHides(String pkg) { return p(pkg).leftSheetHides(); }
 
     public static boolean hasDramaPage(String pkg) { return p(pkg).hasDramaPage(); }
+
+    public static int feedCollapseTab(String pkg) { return p(pkg).feedCollapseTab(); }
+
+    public static String[] feedCollapseNames(String pkg) { return p(pkg).feedCollapseNames(); }
 
     public static boolean directTapCell(String pkg) { return p(pkg).directTapCell(); }
 

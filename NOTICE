@@ -5,24 +5,22 @@ Copyright (C) 2026 x59420
 本文件列的是「哪一段代码从哪来」，请与 README 的「致谢与来源」一起看。
 
 ================================================================
-一、玻璃渲染（本地移植，Apache-2.0 / GPL-3.0）
+一、玻璃渲染（Kyant 官方库 + catalog 组件，Apache-2.0）
 ================================================================
-
-  tiann / KernelSU
-  https://github.com/tiann/KernelSU
-  License: GPL-3.0
-  来源：FloatingBottomBar 以及 liquid/*、animation/*、modifier/*。
-
-  compose-miuix-ui (top.yukonga.miuix)
-  https://github.com/miuix-kotlin-multiplatform/compose-miuix-ui
-  License: Apache-2.0
-  KernelSU 那份底栏改编自其 IosLiquidGlassNavigationBar 示例。
 
   Kyant0 / AndroidLiquidGlass
   https://github.com/Kyant0/AndroidLiquidGlass
   Copyright (C) 2025 Kyant
   License: Apache-2.0
-  来源：折射着色器、方向高光、色散与弹簧动画。
+  来源：io.github.kyant0:backdrop 官方库，以及 catalog 的
+  LiquidBottomTabs / LiquidBottomTab / DampedDragAnimation /
+  InteractiveHighlight / DragGestureInspector 组件（照搬进
+  src/com/aurora/dock/liquid/，保留出处注释，含用户确认的适配项）。
+
+  compose-miuix-ui (top.yukonga.miuix)
+  https://github.com/miuix-kotlin-multiplatform/compose-miuix-ui
+  License: Apache-2.0
+  来源：设置页 UI（miuix-ui/preference/theme），与玻璃无关。
 
   lengroo / pdd-LiquidGlass
   https://github.com/lengroo/pdd-LiquidGlass
@@ -31,16 +29,11 @@ Copyright (C) 2026 x59420
 
 衍生文件：
 
-  src/com/aurora/dock/ksu/FloatingBottomBar.kt
-      底栏容器、拖动 / 弹簧回位、高光与选中态（KernelSU + compose-miuix-ui）
+  src/com/aurora/dock/liquid/{LiquidBottomTabs,LiquidBottomTab}.kt
+      底栏容器/胶囊/取样层与每格组件（Kyant catalog 原版 + 适配项）
 
-  src/com/aurora/dock/ksu/liquid/{Lens,InnerShadow,Vibrancy,CombinedBackdrop}.kt
-      折射（圆角 SDF）、内阴影、vibrancy 与合成背板；
-      效果顺序 vibrancy → blur → lens → highlight → surface tint → inner shadow 跟随 AndroidLiquidGlass
-
-  src/com/aurora/dock/ksu/animation/{DampedDragAnimation,InteractiveHighlight}.kt
-  src/com/aurora/dock/ksu/modifier/DragGestureInspector.kt
-      拖动阻尼、按压高光与手势探测（KernelSU / compose-miuix-ui）
+  src/com/aurora/dock/liquid/{DampedDragAnimation,InteractiveHighlight,DragGestureInspector}.kt
+      拖动阻尼、按压高光与手势探测（Kyant catalog）
 
   src/com/aurora/dock/iso/IsoOverlay.kt
       玻璃层组装（采样背板、胶囊、图标与文字、点击转发）

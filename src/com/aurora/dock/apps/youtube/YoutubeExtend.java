@@ -2,6 +2,7 @@ package com.aurora.dock.apps.youtube;
 
 import android.app.Activity;
 import android.content.res.Resources;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -24,33 +25,48 @@ import java.util.WeakHashMap;
  *
  * 历史：0.1.70 照 LiquidTab 的 YouTubeShortsLayout 把 pane 内边距归零、
  * Shorts 根下边距往下延，黑带没了，但右侧操作栏 / 文案 / 进度条跟着
- * 整页下沉到 Dock 背后，用户否掉，0.1.71 整段停用。那次移植漏了
- * LiquidTab 后半段的控件补偿（scanControls：按 id 认控件层，
- * bottomMargin / translationY 抬回）。这次把两半都做齐：
+ * 整页下沉到 Dock 背后，用户否掉，0.1.71 整段停用。0.2.24 把延伸和
+ * 控件补偿都做上，真机反馈仍是「视频延伸后控件没有回到原位」。
  *
- * 延伸（照 LiquidTab）：① 祖先 pane_fragment_container 的 paddingBottom
- * 归零（记原值）；② Shorts 根 bottomMargin 按「内容区底 − 页面底」的
- * 差往下延（上限内容区 1/4，且不超过底栏高 + 64dp）；③ 放开页面到
- * android.R.id.content 之间祖先的裁剪。只在 Shorts 根可见且占满整页
- * 时做，离开（连续两轮不见）全部还原；feed 等其他页根不可见，不碰。
+ * 0.2.24 的根因（代码排查，三条叠加）：
+ * ① 补偿量漏算 pane 内边距那截。pane 的 paddingBottom 就是底栏高，
+ *    归零本身已把根底边往下推一截（根填满 pane 内容区时推满底栏高），
+ *    之后再量「内容区底 − 页面底」的差额 ext 往往≈0，于是补偿量≈0、
+ *    compensate() 还因 ext<=0 直接返回，控件被内边距那截整段压沉，
+ *    且零命中回滚也永远不触发。延伸量必须按「根底边相对原生底边的
+ *    总位移」算，内边距和负边距都算进去。
+ * ② 控件原生锚点 capture 时机错。首次补偿在延伸布局生效之前（同一
+ *    tick / 同一帧布局回调里）就 capture 底边再减 ext，把原生锚点
+ *    记低了 ext；之后几何验沉恒判「还沉着 ext」，每两轮 tick 在
+ *    bottomMargin / translationY 之间来回切换，切换帧控件不是上跳
+ *    就是下沉，margin 抬不动的控件更是一半时间沉在下面。锚点必须
+ *    按 capture 当刻布局里实际已生效的下沉量（geometrySink）折算。
+ * ③ 回滚判据太弱：结构齐（refresher/recycler/player）就允许先延伸，
+ *    只要曾经命中过任意一个控件 hadHits 就永不回滚；id 名单只命中
+ *    一部分（比如只认到进度条）时，其余控件沉着也没人管。
  *
- * 补偿（与 Instagram 的区别）：IG 是 tick（400ms）里 translationY 上移，
- * 新 item 绑出来先沉一截、下一轮 tick 才抬回，肉眼是跳。YouTube 这边
- * 把补偿挂在 OnGlobalLayoutListener 上：新页面 / 新控件在同一帧布局
- * 完成、绘制之前就被抬回原生位，不出现下沉帧。tick 只做兜底全扫。
- * 补偿量恒等于延伸量 ext，控件回到延伸前的原生锚点，顶部控件不锚底、
- * 不在补偿名单里，一个像素不动。
+ * 现在的做法：
+ * 延伸：绑定时先记原生根底边 nativeRootBottom（未动任何布局之前），
+ * 总延伸量 ext = 内容区底 − 原生根底边（上限根高 1/4 且不超过底栏高
+ * +64dp）。先归零 pane 内边距（记原值），负边距初始值按 ext−内边距
+ * 预测，之后在布局回调里按实测根底边反馈修正 marginExt，直到实测
+ * 下沉 geometrySink 与 ext 对齐；修正不动（margin 不生效等）就把
+ * 补偿量降到实测下沉量，宁留黑带不让控件错位。
  *
- * 控件认法：LiquidTab 用过的真实资源名（reel_player_page_content /
- * reel_player_footer_container / reel_video_interactions /
- * reel_progress_bar / time_bar_reference_view /
- * reel_speedmaster_edu_container / reel_clear_mode_exit_button），
- * 先解析成 id 整数比对，解析不到才退到 entry 名比对。嵌套命中的只
- * 补偿最外层，防文案被抬两次。补偿优先走 bottomMargin（宿主自己的
- * translation 动画能叠加、不打架），下一轮 tick 按几何验：底边还沉着
- * 就切 translationY 兜底。延伸后若连续多轮一个控件都认不到（id 变了
- * 或结构变了），回滚延伸并对这个根实例停用 —— 宁可留黑带，也不让
- * 控件下沉（那是用户明确否掉的效果）。
+ * 补偿：与延伸同一 tick 预先施加（布局生效那一帧控件就已在原生位），
+ * 补偿量恒等于总延伸量 ext。挂 OnGlobalLayoutListener 同帧处理新
+ * 页面，tick 兜底全扫。控件认法双保险：id 名单（LiquidTab 用过的
+ * 真实资源名）+ 结构判据（Shorts 根子树内、非播放器子树、底边锚在
+ * 原生根底边上方 38% 根高以内、高度不超过 62% 根高的可见 overlay；
+ * 全宽的只收矮的，避开弹层/渐变罩）。嵌套命中只补偿最外层。
+ * 补偿优先 bottomMargin，几何验沉不过切 translationY；近全高容器
+ * （如 reel_player_page_content）不许 translation（会把顶部控件一起
+ * 抬走），margin 抬不动就改为穿透、直接补偿它里面的底部控件。
+ *
+ * 回滚（宁留黑带不下沉）：延伸前必须先认到至少一个控件（id 或结构），
+ * 认不到等 10 轮后对这个根实例停用；延伸后每个控件都按原生锚点
+ * 验沉，两种模式都抬不回、或宿主反复改写补偿、或延伸本身不生效，
+ * 全部还原并停用。离开 Shorts（连续两轮不见）同样全部还原。
  */
 public final class YoutubeExtend {
 
@@ -92,21 +108,35 @@ public final class YoutubeExtend {
         resolvedPkg = pkg;
     }
 
+    private static String missingIdNames() {
+        StringBuilder sb = new StringBuilder();
+        if (rootId == 0) sb.append(" reel_watch_fragment_root");
+        if (paneId == 0) sb.append(" pane_fragment_container");
+        for (int i = 0; i < CONTROL_NAMES.length; i++) {
+            if (controlIds[i] == 0) sb.append(' ').append(CONTROL_NAMES[i]);
+        }
+        return sb.length() == 0 ? "无" : sb.toString().trim();
+    }
+
     // ------------------------------------------------------------------ 状态
 
     private static final int MODE_MARGIN = 0;
     private static final int MODE_TRANSLATION = 1;
+    private static final int MODE_PASSTHROUGH = 2;
 
     private static final class Control {
         int mode = MODE_MARGIN;
         int baseMargin;
         float baseTranslation;
-        /** 延伸前控件底边的窗口坐标（原生锚点），几何验沉用。 */
+        /** 原生锚点：控件底边在未延伸布局里的窗口坐标（已按页高归一）。 */
         int nativeBottom;
         int appliedExt = -1;
         int failStrikes;
         int reapplies;
         long lastReapplyAt;
+        boolean fullHeight;
+        boolean triedMargin;
+        boolean triedTranslation;
         boolean givenUp;
     }
 
@@ -115,15 +145,28 @@ public final class YoutubeExtend {
         ViewGroup pager;
         boolean structureOk;
         int baseMargin;
+        /** 总延伸量 = 控件补偿量（内边距那截 + 负边距那截）。 */
         int ext;
+        /** 负边距那截：根 bottomMargin = baseMargin - marginExt。 */
+        int marginExt;
+        int padRemoved;
+        /** 实测下沉：当前根底边 − 原生根底边（布局里已生效的那部分）。 */
+        int geometrySink;
+        int nativeRootTop;
+        int nativeRootBottom;
+        int nativeRootH;
         int rootW;
-        boolean paddingDone;
-        boolean pendingMargin;
+        boolean started;
+        boolean extCapped;
         boolean hadHits;
         boolean loggedFull;
+        boolean loggedSettled;
+        boolean rollbackPending;
         int notShownStrikes;
         int gateStrikes;
-        int zeroHitStrikes;
+        int settledTicks;
+        int feedbackAdjusts;
+        int feedbackStrikes;
         long lastSignature = Long.MIN_VALUE;
         WeakReference<View> unsupportedRoot;
         WeakReference<ViewGroup> barRef;
@@ -139,6 +182,10 @@ public final class YoutubeExtend {
 
     private static final WeakHashMap<Activity, State> STATES =
             new WeakHashMap<Activity, State>();
+
+    private static int dp(View v, float d) {
+        return (int) (v.getResources().getDisplayMetrics().density * d + 0.5f);
+    }
 
     // ------------------------------------------------------------------ 入口（tick，400ms 一轮）
 
@@ -181,42 +228,74 @@ public final class YoutubeExtend {
 
             if (st.root != root) {
                 if (st.root != null) restore(st, "Shorts 根换实例");
-                bind(st, root);
+                if (!bind(st, root, content)) return; // 转场中，下一轮再绑
             } else if (st.ext > 0 && root.getWidth() != st.rootW) {
                 // 旋转 / 分屏：几何全变，还原后下一轮按新尺寸重新延伸。
                 restore(st, "尺寸变化");
                 return;
             }
             st.rootW = root.getWidth();
+            measureSink(st);
 
-            if (!st.structureOk && !st.hadHits) {
-                // 结构对不上、控件也认不到：先不延伸（盲延会让未知控件下沉），
-                // 等控件出现；等太久就对这个根实例停用并留日志。
-                ArrayList<View> hits = scanControls(root);
+            int desired = desiredTotal(st, content);
+            if (desired <= 0 && !st.started) {
+                if (!st.loggedFull) {
+                    st.loggedFull = true;
+                    Glass.log("Dock:YouTube Shorts 本已铺满屏底，不延伸");
+                }
+                return;
+            }
+            if (!st.started && !st.hadHits) {
+                // 延伸前先认控件：id 名单或结构判据至少命中一个才动手，
+                // 盲延会让未知控件下沉。等太久就对这个根实例停用。
+                ArrayList<View> hits = scanControls(st);
                 if (!hits.isEmpty()) {
                     st.hadHits = true;
-                    Glass.log("Dock:YouTube Shorts 结构兜底命中控件 " + hits.size()
-                            + " 个，按控件 id 延伸");
+                    Glass.log("Dock:YouTube Shorts 延伸前命中控件 " + hits.size()
+                            + " 个（结构=" + (st.structureOk ? "齐" : "不全") + "）");
                 } else if (++st.gateStrikes >= 10) {
                     st.unsupportedRoot = new WeakReference<View>(root);
-                    Glass.log("Dock:YouTube Shorts 结构与控件 id 都认不到，不延伸"
-                            + "（root=" + root.getWidth() + "x" + root.getHeight() + "）");
-                    restore(st, "认不到结构");
+                    Glass.log("Dock:YouTube Shorts 控件 id 与结构都认不到，不延伸"
+                            + "（root=" + root.getWidth() + "x" + root.getHeight()
+                            + " 解析不到的 id：" + missingIdNames() + "）");
+                    restore(st, "认不到控件");
                     return;
                 } else {
                     return;
                 }
             }
 
-            extendStep(st);
-            compensate(st, true);
+            extendStep(st, desired);
+            if (st.rollbackPending) {
+                rollback(st, "延伸不生效");
+                return;
+            }
+            compensate(st, true, 0);
+            if (st.rollbackPending) rollback(st, "控件抬不回原生位");
         } catch (Throwable ignored) {
         }
     }
 
-    private static void bind(State st, ViewGroup root) {
+    /** 绑定新根：先记原生几何（任何布局改动之前）。转场中返回 false。 */
+    private static boolean bind(State st, ViewGroup root, View content) {
+        int[] loc = new int[2];
+        root.getLocationInWindow(loc);
+        int nativeBottom = loc[1] + root.getHeight();
+        if (content != null && content.getHeight() > 0) {
+            int[] cloc = new int[2];
+            content.getLocationInWindow(cloc);
+            int gap = cloc[1] + content.getHeight() - nativeBottom;
+            // 原生间隙应约等于底栏高；差太多说明根还在转场滑动中，
+            // 这时记的原生锚点是错的，等它停稳下一轮再绑。
+            int cap = capOf(st, root);
+            if (gap > cap + dp(root, 32) || gap < -dp(root, 32)) return false;
+        }
         st.root = root;
         st.rootW = root.getWidth();
+        st.nativeRootTop = loc[1];
+        st.nativeRootBottom = nativeBottom;
+        st.nativeRootH = root.getHeight();
+        st.geometrySink = 0;
         ViewGroup.LayoutParams lp = root.getLayoutParams();
         st.baseMargin = lp instanceof ViewGroup.MarginLayoutParams
                 ? ((ViewGroup.MarginLayoutParams) lp).bottomMargin : 0;
@@ -229,7 +308,10 @@ public final class YoutubeExtend {
                 && recycler.isShown();
         registerListener(st, root);
         Glass.log("Dock:YouTube Shorts 根已绑定 " + root.getWidth() + "x" + root.getHeight()
-                + " 结构=" + (st.structureOk ? "refresher/recycler/player 齐" : "不全，走控件兜底"));
+                + " 原生底边=" + nativeBottom
+                + " 结构=" + (st.structureOk ? "refresher/recycler/player 齐" : "不全")
+                + " 解析不到的 id：" + missingIdNames());
+        return true;
     }
 
     private static View uniqueChild(ViewGroup parent, int id) {
@@ -245,17 +327,61 @@ public final class YoutubeExtend {
         return hit;
     }
 
+    private static int capOf(State st, ViewGroup root) {
+        int cap = (st.nativeRootH > 0 ? st.nativeRootH : root.getHeight()) / 4;
+        ViewGroup bar = st.barRef != null ? st.barRef.get() : null;
+        int barH = bar != null && bar.getHeight() > 0 ? bar.getHeight() : st.origBarH;
+        if (barH > 0) cap = Math.min(cap, barH + dp(root, 64));
+        return cap;
+    }
+
+    /** 总延伸量：内容区底 − 原生根底边（内边距与负边距合计要推的距离）。 */
+    private static int desiredTotal(State st, View content) {
+        if (content == null || content.getHeight() <= 0 || st.root == null) return 0;
+        int[] cloc = new int[2];
+        content.getLocationInWindow(cloc);
+        int desired = cloc[1] + content.getHeight() - st.nativeRootBottom;
+        if (desired < 4) return 0;
+        int cap = capOf(st, st.root);
+        return Math.min(desired, cap);
+    }
+
+    /** 实测下沉量：当前根底边相对原生根底边推了多少（布局已生效部分）。 */
+    private static void measureSink(State st) {
+        ViewGroup root = st.root;
+        if (root == null || root.getHeight() <= 0) return;
+        int[] loc = new int[2];
+        root.getLocationInWindow(loc);
+        st.geometrySink = loc[1] + root.getHeight() - st.nativeRootBottom;
+    }
+
     // ------------------------------------------------------------------ 延伸
 
-    private static void extendStep(State st) {
+    private static void extendStep(State st, int desired) {
         ViewGroup root = st.root;
-        if (root == null) return;
+        if (root == null || desired <= 0) return;
         View content = st.contentRef != null ? st.contentRef.get() : null;
 
-        if (!st.paddingDone) {
-            st.paddingDone = true;
-            boolean changed = false;
+        if (!st.started) {
+            st.started = true;
+            st.ext = desired;
+            // 放开页面到 content 之间祖先的裁剪（延伸的那截要能画出来）。
             View cur = root;
+            for (int depth = 0; depth < 40 && cur instanceof ViewGroup; depth++) {
+                ViewGroup g = (ViewGroup) cur;
+                if (!st.clips.containsKey(g)) {
+                    st.clips.put(g, new boolean[]{g.getClipChildren(), g.getClipToPadding()});
+                }
+                if (g.getClipChildren()) g.setClipChildren(false);
+                if (g.getClipToPadding()) g.setClipToPadding(false);
+                if (g == content) break;
+                ViewParent p = g.getParent();
+                cur = p instanceof View ? (View) p : null;
+            }
+            // ① pane 内边距归零：这截本身就会把根底边往下推，计入总延伸量，
+            //    补偿量 ext 已包含它（0.2.24 漏算正是下沉根因）。
+            st.padRemoved = 0;
+            cur = root;
             for (int depth = 0; depth < 40; depth++) {
                 ViewParent p = cur.getParent();
                 if (!(p instanceof ViewGroup)) break;
@@ -265,88 +391,136 @@ public final class YoutubeExtend {
                         && parent.getPaddingBottom() > 0
                         && !st.paddings.containsKey(parent)) {
                     st.paddings.put(parent, parent.getPaddingBottom());
+                    st.padRemoved += parent.getPaddingBottom();
                     parent.setPadding(parent.getPaddingLeft(), parent.getPaddingTop(),
                             parent.getPaddingRight(), 0);
-                    changed = true;
                 }
                 cur = parent;
             }
-            if (changed) {
-                // 内边距刚归零，页面底边还没重排：等布局回调（同帧）或下一轮
-                // tick 再量差额，避免把 padding 那截重复算进负边距过延。
-                st.pendingMargin = true;
-                return;
-            }
-        }
-        st.pendingMargin = false;
-
-        // 放开页面到 content 之间祖先的裁剪（延伸的那截要能画出来）。
-        View cur = root;
-        for (int depth = 0; depth < 40 && cur instanceof ViewGroup; depth++) {
-            ViewGroup g = (ViewGroup) cur;
-            if (!st.clips.containsKey(g)) {
-                st.clips.put(g, new boolean[]{g.getClipChildren(), g.getClipToPadding()});
-            }
-            if (g.getClipChildren()) g.setClipChildren(false);
-            if (g.getClipToPadding()) g.setClipToPadding(false);
-            if (g == content) break;
-            ViewParent p = g.getParent();
-            cur = p instanceof View ? (View) p : null;
+            // ② 负边距初始预测：总延伸减去内边距那截，布局后反馈修正。
+            st.marginExt = Math.max(0, st.ext - st.padRemoved);
+            applyRootMargin(st);
+            Glass.log("Dock:YouTube Shorts 已延伸 ext=" + st.ext + "px"
+                    + "（内边距 " + st.padRemoved + " + 负边距 " + st.marginExt + "）");
+            return;
         }
 
-        if (content == null || content.getHeight() <= 0) return;
-        int[] rootLoc = new int[2];
-        int[] contentLoc = new int[2];
-        root.getLocationInWindow(rootLoc);
-        content.getLocationInWindow(contentLoc);
-        int contentBottom = contentLoc[1] + content.getHeight();
-        int pageBottomNative = rootLoc[1] + root.getHeight() - st.ext;
-        int desired = contentBottom - pageBottomNative;
-        int cap = root.getHeight() / 4;
-        ViewGroup bar = st.barRef != null ? st.barRef.get() : null;
-        int barH = bar != null && bar.getHeight() > 0 ? bar.getHeight() : st.origBarH;
-        if (barH > 0) {
-            int dp64 = (int) (root.getResources().getDisplayMetrics().density * 64f);
-            cap = Math.min(cap, barH + dp64);
-        }
-        if (desired < 4) desired = 0;
-        if (desired > cap) desired = cap;
-
-        ViewGroup.LayoutParams lp = root.getLayoutParams();
-        if (!(lp instanceof ViewGroup.MarginLayoutParams)) return;
-        ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-        if (desired != st.ext || mlp.bottomMargin != st.baseMargin - desired) {
-            boolean first = st.ext == 0 && desired > 0;
+        if (!st.extCapped && desired != st.ext) {
+            // 内容区高度变了（导航栏显隐等）：补偿量跟随，负边距反馈修正。
             st.ext = desired;
-            mlp.bottomMargin = st.baseMargin - desired;
-            root.setLayoutParams(mlp);
-            if (first) {
-                Glass.log("Dock:YouTube Shorts 已延伸到屏底 ext=" + desired + "px");
-            }
+            st.feedbackAdjusts = 0;
+            st.loggedSettled = false;
         }
-        if (st.ext == 0 && !st.loggedFull) {
-            st.loggedFull = true;
-            Glass.log("Dock:YouTube Shorts 本已铺满屏底，不延伸");
+        // tick 兜底反馈：布局回调正常时会先修正，这里只在连续多轮
+        // 实测下沉与 ext 对不齐时补一刀（回调没触发的保险）。
+        measureSink(st);
+        int err = st.ext - st.geometrySink;
+        if (Math.abs(err) >= Math.max(3, dp(root, 2))) {
+            if (++st.feedbackStrikes >= 3) {
+                st.feedbackStrikes = 0;
+                feedbackAdjust(st);
+            }
+        } else {
+            st.feedbackStrikes = 0;
+            if (!st.loggedSettled) {
+                st.loggedSettled = true;
+                Glass.log("Dock:YouTube Shorts 延伸已对齐屏底 sink=" + st.geometrySink
+                        + "px ext=" + st.ext + "px 控件 " + st.controls.size() + " 个");
+            }
         }
     }
 
-    // ------------------------------------------------------------------ 控件补偿
+    private static void applyRootMargin(State st) {
+        ViewGroup.LayoutParams lp = st.root.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            int target = st.baseMargin - st.marginExt;
+            if (mlp.bottomMargin != target) {
+                mlp.bottomMargin = target;
+                st.root.setLayoutParams(mlp);
+            }
+        }
+    }
 
-    /** 扫 Shorts 根子树，返回最外层控件命中（嵌套命中只留外层，防双重抬）。 */
-    private static ArrayList<View> scanControls(ViewGroup root) {
+    /**
+     * 反馈修正：实测下沉与 ext 差多少，负边距就补多少。修正不动
+     * （根不吃负边距 / 没有 MarginLayoutParams）时把补偿量降到实测
+     * 下沉量——视频少铺一点没关系，控件必须在原生位；实测为零则
+     * 整个延伸不成立，回滚停用。
+     */
+    private static void feedbackAdjust(State st) {
+        ViewGroup root = st.root;
+        if (root == null || !st.started) return;
+        measureSink(st);
+        int err = st.ext - st.geometrySink;
+        int tol = Math.max(3, dp(root, 2));
+        if (Math.abs(err) < tol) return;
+        ViewGroup.LayoutParams lp = root.getLayoutParams();
+        boolean canMargin = lp instanceof ViewGroup.MarginLayoutParams;
+        if (canMargin && st.feedbackAdjusts < 6) {
+            int cap = capOf(st, root) + st.padRemoved + dp(root, 64);
+            int next = Math.max(0, Math.min(cap, st.marginExt + err));
+            if (next != st.marginExt) {
+                st.marginExt = next;
+                st.feedbackAdjusts++;
+                applyRootMargin(st);
+                return;
+            }
+        }
+        // 修正到头还对不齐：补偿量以实测下沉为准。
+        int measured = Math.max(0, st.geometrySink);
+        if (measured < 4) {
+            Glass.log("Dock:YouTube Shorts 延伸未生效（实测下沉 " + st.geometrySink
+                    + "px），回滚");
+            st.rollbackPending = true;
+            return;
+        }
+        if (measured != st.ext) {
+            Glass.log("Dock:YouTube Shorts 延伸量修正 ext " + st.ext + " -> " + measured
+                    + "px（以实测下沉为准，控件保持原生位）");
+            st.ext = measured;
+            st.extCapped = true;
+            st.loggedSettled = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ 控件识别
+
+    /**
+     * 扫 Shorts 根子树，返回最外层控件命中：id 名单 + 结构判据双保险。
+     * 已补偿容器的子树不再下钻（已被外层抬回）；穿透容器的子树继续找
+     * 里面的底部控件。播放器子树不进（视频面不能抬）。
+     */
+    private static ArrayList<View> scanControls(State st) {
+        ViewGroup root = st.root;
         ArrayList<View> hits = new ArrayList<View>();
+        if (root == null) return hits;
         boolean anyUnresolved = false;
         for (int id : controlIds) if (id == 0) anyUnresolved = true;
-        ArrayDeque<View> stack = new ArrayDeque<View>();
-        stack.push(root);
-        int budget = 2500;
-        while (!stack.isEmpty() && budget-- > 0) {
-            View v = stack.pop();
+        ArrayDeque<View> queue = new ArrayDeque<View>();
+        queue.add(root);
+        int budget = 8000;
+        int[] loc = new int[2];
+        while (!queue.isEmpty() && budget-- > 0) {
+            View v = queue.poll();
             if (v.getVisibility() == View.GONE) continue;
-            if (v != root && isControl(v, anyUnresolved)) hits.add(v);
+            if (v != root) {
+                if (playerId != 0 && v.getId() == playerId) continue;
+                String cls = v.getClass().getSimpleName();
+                if (cls.contains("SurfaceView") || cls.contains("TextureView")) continue;
+                Control known = st.controls.get(v);
+                if (known != null && known.mode != MODE_PASSTHROUGH) {
+                    hits.add(v);
+                    continue; // 子树已被这个控件的补偿覆盖
+                }
+                if (known == null && v.isShown()
+                        && (isControl(v, anyUnresolved) || isStructuralOverlay(st, v, loc))) {
+                    hits.add(v);
+                }
+            }
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
-                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.push(g.getChildAt(i));
+                for (int i = 0; i < g.getChildCount(); i++) queue.add(g.getChildAt(i));
             }
         }
         ArrayList<View> outer = new ArrayList<View>();
@@ -380,25 +554,76 @@ public final class YoutubeExtend {
     }
 
     /**
-     * 把控件抬回原生锚点。tick 调用时 forceScan=true（全扫 + 几何验沉 +
-     * 零命中回滚计数）；布局回调里只在签名变化时扫（新页面绑出来那一帧）。
+     * 结构判据：底边锚在原生根底边附近的 overlay。id 名单失效时靠它
+     * 认右侧操作栏 / 底部文案 / 进度条。排除近全高层（页面容器、视频
+     * 面）、全宽高层（弹层、渐变罩）和滚动容器本身。
      */
-    private static void compensate(State st, boolean fromTick) {
+    private static boolean isStructuralOverlay(State st, View v, int[] loc) {
         ViewGroup root = st.root;
-        if (root == null || st.ext <= 0) return;
-        ArrayList<View> hits = scanControls(root);
+        int w = v.getWidth();
+        int h = v.getHeight();
+        if (w < dp(v, 24) || h < dp(v, 3)) return false;
+        if (h > st.nativeRootH * 0.62f) return false;
+        if (w >= root.getWidth() * 0.85f && h > st.nativeRootH * 0.22f) return false;
+        String cls = v.getClass().getSimpleName();
+        if (cls.contains("RecyclerView") || cls.contains("ViewPager")) return false;
+        v.getLocationInWindow(loc);
+        int bottom = normalizeBottom(st, loc[1] + h);
+        // 底边须落在原生根底边上方 38% 根高以内（操作栏底边约在文案上方），
+        // 且不低于延伸后的根底边（沉到底的控件 bottom≈原生底边+ext）。
+        if (bottom < st.nativeRootBottom - st.nativeRootH * 0.38f) return false;
+        if (bottom > st.nativeRootBottom + Math.max(st.ext, st.geometrySink) + dp(v, 8)) {
+            return false;
+        }
+        // 顶边不能太靠上，避开顶部搜索/相机一排；操作栏一列很高，
+        // 顶边可到页面 28% 处，靠底边锚点（下方 38% 内）区分中部浮层。
+        if (bottom - h < st.nativeRootTop + st.nativeRootH * 0.28f) return false;
+        return true;
+    }
+
+    /**
+     * 把控件底边按页高归一到当前页的等效位置：pager 里上下相邻页的
+     * 控件底边差一整页高，归一后才能和原生锚点比。归一保留下沉/补偿
+     * 状态（沉着的仍比原生锚点低 ext）。
+     */
+    private static int normalizeBottom(State st, int bottom) {
+        int pageH = st.pager != null && st.pager.getHeight() > 0
+                ? st.pager.getHeight() : st.root.getHeight();
+        if (pageH <= 0) return bottom;
+        int guard = 0;
+        while (bottom > st.nativeRootBottom + dp(st.root, 8) + Math.max(0, st.geometrySink)
+                && guard++ < 4) {
+            bottom -= pageH;
+        }
+        guard = 0;
+        while (bottom <= st.nativeRootBottom - pageH && guard++ < 4) {
+            bottom += pageH;
+        }
+        return bottom;
+    }
+
+    // ------------------------------------------------------------------ 控件补偿
+
+    /**
+     * 把控件抬回原生锚点。tick 调用时做几何验沉 + 回滚判定；布局回调
+     * 里只在签名变化时扫（新页面绑出来那一帧同帧抬回，不出现下沉帧）。
+     */
+    private static void compensate(State st, boolean fromTick, int depth) {
+        ViewGroup root = st.root;
+        if (root == null || !st.started || st.ext <= 0) return;
+        measureSink(st);
+        ArrayList<View> hits = scanControls(st);
         if (hits.isEmpty()) {
-            if (fromTick && !st.hadHits && ++st.zeroHitStrikes >= 5) {
-                Glass.log("Dock:YouTube Shorts 延伸后认不到控件，回滚延伸"
-                        + "（控件 id 可能已变，宁留黑带不下沉）");
-                st.unsupportedRoot = new WeakReference<View>(root);
-                restore(st, "认不到控件回滚");
-            }
+            // clear mode 等状态下控件整体隐藏，命中为空是正常的，
+            // 不回滚；控件重新出现时 tick/布局回调会重新认到并补偿。
             return;
         }
         st.hadHits = true;
-        st.zeroHitStrikes = 0;
 
+        boolean settled = st.geometrySink >= st.ext - Math.max(3, dp(root, 2));
+        if (fromTick) st.settledTicks = settled ? st.settledTicks + 1 : 0;
+
+        boolean rescan = false;
         int[] loc = new int[2];
         for (View v : hits) {
             Control c = st.controls.get(v);
@@ -410,23 +635,50 @@ public final class YoutubeExtend {
                 c.baseTranslation = v.getTranslationY();
                 c.mode = lp instanceof ViewGroup.MarginLayoutParams
                         ? MODE_MARGIN : MODE_TRANSLATION;
-                // 首次见到时还没补偿：当前底边是下沉位，减 ext 才是原生锚点。
+                c.triedMargin = c.mode == MODE_MARGIN;
+                c.triedTranslation = c.mode == MODE_TRANSLATION;
+                c.fullHeight = v.getHeight() >= st.nativeRootH * 0.8f;
+                // 首次见到时还没补偿：当前底边含已生效的下沉 geometrySink，
+                // 减掉它才是原生锚点。延伸发起同一 tick 里 geometrySink=0
+                //（布局未生效），锚点就是当前底边——0.2.24 无条件减 ext
+                // 把锚点记低 ext，是验沉误判、模式来回切换的根源。
                 v.getLocationInWindow(loc);
-                c.nativeBottom = loc[1] + v.getHeight() - st.ext;
+                c.nativeBottom = normalizeBottom(st, loc[1] + v.getHeight())
+                        - Math.max(0, st.geometrySink);
                 st.controls.put(v, c);
             }
-            if (c.givenUp) continue;
+            if (c.givenUp) {
+                if (fromTick) st.rollbackPending = true;
+                continue;
+            }
+            if (c.mode == MODE_PASSTHROUGH) continue;
 
-            if (fromTick && c.appliedExt == st.ext) {
-                // 几何验沉：底边仍比原生锚点低约 ext，说明当前模式没生效
-                // （如控件靠 topMargin 定位，bottomMargin 抬不动），切模式。
-                // 滑动中底边会偏离更多，用窗口排除；连续两轮才切，避开动画。
+            if (fromTick && settled && st.settledTicks >= 2
+                    && c.appliedExt == st.ext && v.isShown()) {
+                // 几何验沉：底边仍比原生锚点低一截 = 当前模式没抬动。
+                // 滑动/动画中底边偏离更大，用窗口排除；连续两轮才处置。
                 v.getLocationInWindow(loc);
-                int bottom = loc[1] + v.getHeight();
+                int bottom = normalizeBottom(st, loc[1] + v.getHeight());
                 int sunk = bottom - c.nativeBottom;
-                if (sunk > Math.max(4, st.ext / 3) && sunk < st.ext + st.ext / 2) {
+                int tol = Math.max(dp(root, 6), st.ext / 4);
+                if (sunk > tol && sunk < st.ext + st.ext / 2 + tol) {
                     if (++c.failStrikes >= 2) {
-                        switchMode(st, v, c);
+                        if (switchMode(st, v, c)) {
+                            rescan = true; // 穿透后要找里面的底部控件
+                        } else {
+                            Glass.log("Dock:YouTube Shorts 控件两种补偿都抬不回"
+                                    + "（sunk=" + sunk + "px ext=" + st.ext + "px），回滚延伸");
+                            st.rollbackPending = true;
+                        }
+                        continue;
+                    }
+                } else if (sunk < -tol && sunk > -(st.ext + st.ext / 2 + tol)) {
+                    // 抬过头（双重补偿等）：同样不能留，回滚保原生位。
+                    if (++c.failStrikes >= 2) {
+                        Glass.log("Dock:YouTube Shorts 控件被抬过原生位"
+                                + "（sunk=" + sunk + "px），回滚延伸");
+                        st.rollbackPending = true;
+                        continue;
                     }
                 } else {
                     c.failStrikes = 0;
@@ -442,11 +694,14 @@ public final class YoutubeExtend {
             }
             for (View v : dead) st.controls.remove(v);
         }
+        if (rescan && depth < 2 && !st.rollbackPending) {
+            compensate(st, fromTick, depth + 1);
+        }
     }
 
     /** 宿主反复改写计数：只数短时间内的连续改写，刷页面时的正常重绑不算。 */
     private static boolean fightingHost(Control c) {
-        long now = android.os.SystemClock.uptimeMillis();
+        long now = SystemClock.uptimeMillis();
         if (now - c.lastReapplyAt > 2000L) c.reapplies = 0;
         c.lastReapplyAt = now;
         return ++c.reapplies > 60;
@@ -457,6 +712,7 @@ public final class YoutubeExtend {
             ViewGroup.LayoutParams lp = v.getLayoutParams();
             if (!(lp instanceof ViewGroup.MarginLayoutParams)) {
                 c.mode = MODE_TRANSLATION;
+                c.triedTranslation = true;
             } else {
                 ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
                 int target = c.baseMargin + st.ext;
@@ -469,7 +725,8 @@ public final class YoutubeExtend {
                     }
                     if (fightingHost(c)) {
                         c.givenUp = true;
-                        Glass.log("Dock:YouTube Shorts 控件边距被宿主反复改写，放弃该控件");
+                        st.rollbackPending = true;
+                        Glass.log("Dock:YouTube Shorts 控件边距被宿主反复改写，回滚延伸");
                         return;
                     }
                     mlp.bottomMargin = target;
@@ -479,19 +736,23 @@ public final class YoutubeExtend {
                 return;
             }
         }
-        float target = c.baseTranslation - st.ext;
-        if (Math.abs(v.getTranslationY() - target) > 1f) {
-            if (fightingHost(c)) {
-                c.givenUp = true;
-                Glass.log("Dock:YouTube Shorts 控件位移被宿主反复改写，放弃该控件");
-                return;
+        if (c.mode == MODE_TRANSLATION) {
+            float target = c.baseTranslation - st.ext;
+            if (Math.abs(v.getTranslationY() - target) > 1f) {
+                if (fightingHost(c)) {
+                    c.givenUp = true;
+                    st.rollbackPending = true;
+                    Glass.log("Dock:YouTube Shorts 控件位移被宿主反复改写，回滚延伸");
+                    return;
+                }
+                v.setTranslationY(target);
             }
-            v.setTranslationY(target);
+            c.appliedExt = st.ext;
         }
-        c.appliedExt = st.ext;
     }
 
-    private static void switchMode(State st, View v, Control c) {
+    /** 切补偿模式。返回 true 表示已切（含穿透）；两种都试过返回 false。 */
+    private static boolean switchMode(State st, View v, Control c) {
         c.failStrikes = 0;
         c.appliedExt = -1;
         if (c.mode == MODE_MARGIN) {
@@ -500,17 +761,32 @@ public final class YoutubeExtend {
                 ((ViewGroup.MarginLayoutParams) lp).bottomMargin = c.baseMargin;
                 v.setLayoutParams(lp);
             }
+            if (c.fullHeight) {
+                // 近全高容器 translation 会把顶部控件一起抬走：改为穿透，
+                // 直接补偿它里面的底部控件。
+                c.mode = MODE_PASSTHROUGH;
+                Glass.log("Dock:YouTube Shorts 全高控件容器 margin 抬不动，"
+                        + "改补偿其内部底部控件");
+                return true;
+            }
+            if (c.triedTranslation) return false;
             c.baseTranslation = v.getTranslationY();
             c.mode = MODE_TRANSLATION;
-        } else {
+            c.triedTranslation = true;
+        } else if (c.mode == MODE_TRANSLATION) {
             v.setTranslationY(c.baseTranslation);
+            if (c.triedMargin) return false;
             ViewGroup.LayoutParams lp = v.getLayoutParams();
-            c.baseMargin = lp instanceof ViewGroup.MarginLayoutParams
-                    ? ((ViewGroup.MarginLayoutParams) lp).bottomMargin : 0;
+            if (!(lp instanceof ViewGroup.MarginLayoutParams)) return false;
+            c.baseMargin = ((ViewGroup.MarginLayoutParams) lp).bottomMargin;
             c.mode = MODE_MARGIN;
+            c.triedMargin = true;
+        } else {
+            return false;
         }
         Glass.log("Dock:YouTube Shorts 控件补偿切换模式 -> "
                 + (c.mode == MODE_MARGIN ? "bottomMargin" : "translationY"));
+        return true;
     }
 
     // ------------------------------------------------------------------ 布局回调（同步补偿，防跳）
@@ -525,12 +801,18 @@ public final class YoutubeExtend {
                 if (!r.isShown() || !r.isAttachedToWindow()) return;
                 st.inListener = true;
                 try {
-                    if (st.pendingMargin) extendStep(st);
-                    if (st.ext > 0) {
+                    if (st.started && st.ext > 0) {
+                        // 延伸布局刚生效：先反馈对齐负边距，再同帧补偿新控件。
+                        feedbackAdjust(st);
+                        if (st.rollbackPending) {
+                            rollback(st, "延伸不生效");
+                            return;
+                        }
                         long sig = signature(st);
                         if (sig != st.lastSignature) {
                             st.lastSignature = sig;
-                            compensate(st, false);
+                            compensate(st, false, 0);
+                            if (st.rollbackPending) rollback(st, "控件抬不回原生位");
                         }
                     }
                 } catch (Throwable ignored) {
@@ -572,10 +854,18 @@ public final class YoutubeExtend {
         return sig;
     }
 
-    // ------------------------------------------------------------------ 还原
+    // ------------------------------------------------------------------ 还原 / 回滚
+
+    /** 回滚：还原全部并对这个根实例停用（宁留黑带不下沉）。 */
+    private static void rollback(State st, String reason) {
+        if (st.root != null) {
+            st.unsupportedRoot = new WeakReference<View>(st.root);
+        }
+        restore(st, reason + "，本页停用延伸");
+    }
 
     private static void restore(State st, String reason) {
-        boolean wasExtended = st.ext > 0 || !st.paddings.isEmpty();
+        boolean wasExtended = st.started || st.ext > 0 || !st.paddings.isEmpty();
         try {
             unregisterListener(st);
             for (HashMap.Entry<View, Control> e : st.controls.entrySet()) {
@@ -587,7 +877,8 @@ public final class YoutubeExtend {
                         ((ViewGroup.MarginLayoutParams) lp).bottomMargin = c.baseMargin;
                         v.setLayoutParams(lp);
                     }
-                } else if (Math.abs(v.getTranslationY()
+                } else if (c.mode == MODE_TRANSLATION
+                        && Math.abs(v.getTranslationY()
                         - (c.baseTranslation - Math.max(0, c.appliedExt))) <= 1f) {
                     v.setTranslationY(c.baseTranslation);
                 }
@@ -596,7 +887,7 @@ public final class YoutubeExtend {
                 ViewGroup.LayoutParams lp = st.root.getLayoutParams();
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
                     ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-                    if (mlp.bottomMargin == st.baseMargin - st.ext) {
+                    if (mlp.bottomMargin == st.baseMargin - st.marginExt) {
                         mlp.bottomMargin = st.baseMargin;
                         st.root.setLayoutParams(mlp);
                     }
@@ -619,13 +910,20 @@ public final class YoutubeExtend {
         st.pager = null;
         st.structureOk = false;
         st.ext = 0;
-        st.paddingDone = false;
-        st.pendingMargin = false;
+        st.marginExt = 0;
+        st.padRemoved = 0;
+        st.geometrySink = 0;
+        st.started = false;
+        st.extCapped = false;
         st.hadHits = false;
         st.loggedFull = false;
+        st.loggedSettled = false;
+        st.rollbackPending = false;
         st.notShownStrikes = 0;
         st.gateStrikes = 0;
-        st.zeroHitStrikes = 0;
+        st.settledTicks = 0;
+        st.feedbackAdjusts = 0;
+        st.feedbackStrikes = 0;
         st.lastSignature = Long.MIN_VALUE;
         st.paddings.clear();
         st.clips.clear();

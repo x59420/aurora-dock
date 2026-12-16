@@ -8,7 +8,7 @@ import android.view.View;
  * Dock 玻璃层的最小接口。
  *
  * 两个实现：
- *   - {@link IsoDock}      KernelSU 那套 Compose + Miuix 渲染器（完整效果，默认走这条）
+ *   - {@link IsoDock}      Kyant LiquidBottomTabs Compose 渲染器（完整效果，默认走这条）
  *   - {@link FallbackDock} 纯 Java Canvas 版本（Compse 在宿主进程里起不来时的兜底）
  *
  * 控制器只认这个接口，所以"渲染器挂了"不会变成"整个模块没反应"。
@@ -53,6 +53,10 @@ public interface DockLayer {
     default void setTabFills(Bitmap[] fills, boolean[] keepColor) {
     }
 
+    /** 未选中图标保留官方原色（多层填充原图 tint 会压成单色剪影）。 */
+    default void setTabKeepLineColors(boolean[] keepLine) {
+    }
+
     /** 末格头像标记：头像两态都保留原色（不 tint），选中时加描边环。 */
     default void setTabAvatars(boolean[] avatars) {
     }
@@ -74,8 +78,17 @@ public interface DockLayer {
     default void setPlusSquare(boolean on) {
     }
 
+    /** 每格图标尺寸 dp（运行时探测原生图标 View；<=0 的格用 fallbackDp 规格兜底）。 */
+    default void setIconSizes(float[] sizesDp, float fallbackDp) {
+    }
+
     /** 选中时图标缩放回弹（陌陌原生 SVGA 选中动画）。 */
     default void setIconBounce(boolean on) {
+    }
+
+    /** 视频流收起：整条 Dock 收成左下角一颗圆按钮（只留选中格图标），
+     *  触摸区域随圆缩小、其余穿透回页面控件。兜底渲染器不实现。 */
+    default void setFeedCollapsed(boolean collapsed) {
     }
 
     boolean isBroken();

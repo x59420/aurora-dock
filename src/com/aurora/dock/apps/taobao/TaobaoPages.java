@@ -26,6 +26,10 @@ public final class TaobaoPages {
     public static int videoTabIndex() { return 1; }
     public static String[] videoTabNames() { return new String[]{"视频", "逛逛"}; }
 
+    /** 淘宝逛逛/视频直接全屏视频流：上滑收起成按钮（用户定范围）。 */
+    public static int feedCollapseTab() { return 1; }
+    public static String[] feedCollapseNames() { return new String[]{"逛逛", "视频"}; }
+
     public static boolean splitPlus() { return false; }
     public static boolean inlinePlus() { return false; }
     public static boolean noCenterPlusSlot() { return false; }

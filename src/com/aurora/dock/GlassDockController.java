@@ -168,6 +168,10 @@ public final class GlassDockController {
         public boolean[] iconKeep;
         /** 末格头像标记：两态都原色显示，选中加描边环。 */
         public boolean[] iconAvatar;
+        /** 未选中图标保留官方原色标记。 */
+        public boolean[] iconKeepLine;
+        /** 每格探测到的原生图标尺寸 dp（<=0 = 没探测到，渲染层用规格兜底）。 */
+        public float[] iconSizes;
         /** 头像下一次重试时刻：没抓到时短间隔重试（头像异步加载），抓到后 60 秒刷新一次。 */
         public long avatarRetryAt;
         /** 头像重试间隔（退避：1s 起翻倍、10s 封顶，抓到/重建底栏重置）。 */
@@ -587,6 +591,15 @@ public final class GlassDockController {
         public boolean fanUi;
         /** 扇形当前是展开着的。 */
         public boolean fanOpen;
+        /** 视频流收起态：整条收成左下角一颗圆按钮（六家直接全屏视频界面）。 */
+        public boolean feedCollapsed;
+        /** 触摸旁观记账：按下点、是否已确认在刷视频流、是否已判定方向。 */
+        public float feedDownX;
+        public float feedDownY;
+        public boolean feedArmed;
+        public boolean feedDecided;
+        /** 玻璃条左边缘（overlay 坐标）：收起圆与挡板收缩都锚它。 */
+        public int glassLeftPx;
         /** 最近一次开 / 合的时刻：用来自动收起（展开后没人点就缩回去）。 */
         public long fanOpenAt;
         /** 当前那颗球的位置：点它的时候要当场就用，不能等下一轮轮询。 */
@@ -1490,6 +1503,11 @@ public final class GlassDockController {
             // 扇形跟着一起合上：下次出来先从一颗球开始。
             h.fanOpen = false;
             h.fanOpenAt = 0L;
+            // 收起态跟着显隐一起复位：回来先是整条，不许一回来就是一颗圆。
+            if (h.feedCollapsed) {
+                h.feedCollapsed = false;
+                try { h.layer.setFeedCollapsed(false); } catch (Throwable ignored) {}
+            }
             View v = h.layer.view();
             v.animate().cancel();
             h.compact = false;
@@ -1571,6 +1589,162 @@ public final class GlassDockController {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+
+    // ------------------------------------------------------------ 视频流收起
+
+    /**
+     * 当前是不是声明的直接全屏视频流界面（Reels / Shorts / 短剧 / 逛 / 逛逛 / 多多视频）。
+     * 下标优先（新鲜读一遍，轮询没跑时 shownSelected 是旧值），名字兜底。
+     */
+    private static boolean onFeedTabOf(Activity act, Holder h) {
+        if (act == null || h == null) return false;
+        String pkg = act.getPackageName();
+        int idx = Hosts.feedCollapseTab(pkg);
+        if (idx < 0) return false;
+        try {
+            int count = tabCountOf(h);
+            int declared = Hosts.forcedTabs(pkg);
+            if (declared > count) count = declared;
+            int fresh = selectedIndexOf(h.bar, count);
+            if (fresh >= 0) return fresh == idx;
+            if (h.shownSelected >= 0) return h.shownSelected == idx;
+            String nm = h.shownName == null ? "" : h.shownName.trim();
+            if (nm.length() == 0) return false;
+            for (String want : Hosts.feedCollapseNames(pkg)) {
+                if (want != null && nm.contains(want)) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static void setFeedCollapsed(Activity act, Holder h, boolean collapsed, String why) {
+        if (h == null || h.layer == null) return;
+        if (h.feedCollapsed == collapsed) return;
+        h.feedCollapsed = collapsed;
+        try {
+            h.layer.setFeedCollapsed(collapsed);
+        } catch (Throwable ignored) {
+        }
+        // 挡板尺寸立刻跟着变：收起后其余区域触摸穿透回页面控件。
+        try {
+            applyGeometry(act, h);
+        } catch (Throwable ignored) {
+        }
+        Glass.log("Dock:视频流" + (collapsed ? "收起成按钮" : "展开") + "（" + why + "）");
+    }
+
+    /** 轮询复核：切走视频格 / 横屏自动展开。 */
+    private static void updateFeedCollapse(Activity act, Holder h) {
+        try {
+            if (h == null || !h.feedCollapsed) return;
+            View decor = decorOf(act);
+            boolean landscape = decor != null && decor.getWidth() > decor.getHeight();
+            if (landscape) {
+                setFeedCollapsed(act, h, false, "横屏");
+            } else if (!onFeedTabOf(act, h)) {
+                setFeedCollapsed(act, h, false, "切走视频格");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 触摸旁观（GenericEntry hook Activity.dispatchTouchEvent，只看不拦）：
+     * 视频流界面上滑翻页收起成按钮，回滑展开。横滑占优放弃判定（防误触
+     * 切 tab / 拖进度条），按下点在 Dock 本体上不判定。
+     */
+    public static void onHostTouch(Activity act, android.view.MotionEvent e) {
+        try {
+            if (act == null || e == null) return;
+            if (Hosts.feedCollapseTab(act.getPackageName()) < 0) return;
+            Holder h;
+            synchronized (ALL) { h = ALL.get(act); }
+            if (h == null || h.layer == null || !isVisible(h)) return;
+            int action = e.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                h.feedDownX = e.getRawX();
+                h.feedDownY = e.getRawY();
+                h.feedDecided = false;
+                // 按在 Dock 本体上（拖胶囊/点格子）不算刷视频。
+                boolean onDock = h.glassTopOnScreen > 0
+                        && e.getRawY() >= h.glassTopOnScreen;
+                h.feedArmed = !onDock && onFeedTabOf(act, h)
+                        && scrollableUnder(act, h, e.getRawX(), e.getRawY());
+            } else if (action == android.view.MotionEvent.ACTION_MOVE) {
+                if (!h.feedArmed || h.feedDecided) return;
+                float dx = e.getRawX() - h.feedDownX;
+                float dy = e.getRawY() - h.feedDownY;
+                float slop = android.view.ViewConfiguration.get(act)
+                        .getScaledTouchSlop();
+                if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > slop) {
+                    h.feedDecided = true;
+                    h.feedArmed = false;
+                    return;
+                }
+                if (dy < -2f * slop) {
+                    h.feedDecided = true;
+                    setFeedCollapsed(act, h, true, "上滑翻页");
+                } else if (dy > 2f * slop) {
+                    h.feedDecided = true;
+                    setFeedCollapsed(act, h, false, "回滑");
+                }
+            } else if (action == android.view.MotionEvent.ACTION_UP
+                    || action == android.view.MotionEvent.ACTION_CANCEL) {
+                h.feedArmed = false;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 按下点下方有没有可纵向滚动的大容器（视频流 pager 本体），或整屏视频面。
+     * 认不到就当不是刷视频——宁可不收，也不误收（评论区/弹层滑动不触发）。
+     */
+    private static boolean scrollableUnder(Activity act, Holder h, float rawX, float rawY) {
+        try {
+            View decor = decorOf(act);
+            if (!(decor instanceof ViewGroup)) return false;
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            int[] decorLoc = new int[2];
+            decor.getLocationOnScreen(decorLoc);
+            float x = rawX - decorLoc[0];
+            float y = rawY - decorLoc[1];
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 900;
+            int[] loc = new int[2];
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == h.shield || v == h.bar) continue;
+                try {
+                    if (h.layer != null && v == h.layer.view()) continue;
+                } catch (Throwable ignored) {
+                }
+                if (v.getVisibility() != View.VISIBLE || v.getWidth() <= 0) continue;
+                v.getLocationOnScreen(loc);
+                int left = loc[0] - decorLoc[0];
+                int top = loc[1] - decorLoc[1];
+                boolean contains = x >= left && x < left + v.getWidth()
+                        && y >= top && y < top + v.getHeight();
+                if (contains && v.getWidth() >= sw / 2 && v.getHeight() >= sh / 3) {
+                    if (v.canScrollVertically(1) || v.canScrollVertically(-1)) return true;
+                    if ((v instanceof android.view.SurfaceView
+                            || v instanceof android.view.TextureView)
+                            && v.getHeight() >= sh * 0.8f) return true;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static boolean isVisible(Holder h) {
@@ -2077,9 +2251,14 @@ public final class GlassDockController {
             }
         };
 
+        final Runnable onFeedExpand = new Runnable() {
+            @Override public void run() {
+                setFeedCollapsed(act, h, false, "点圆展开");
+            }
+        };
         DockLayer layer = IsoDock.create(act, glassLog, onTab, onPlus,
                 new Runnable() { @Override public void run() { } }, onFanToggle,
-                painter);
+                onFeedExpand, painter);
         if (layer == null) {
             Glass.warn("Dock:Compose 渲染器没起来，改用兜底玻璃层");
             layer = FallbackDock.create(act, glassLog, onTab);
@@ -2116,6 +2295,11 @@ public final class GlassDockController {
             shield.setOnTouchListener(new View.OnTouchListener() {
                 @Override
                 public boolean onTouch(View v, android.view.MotionEvent e) {
+                    // 收起态挡板只剩左下角那颗圆，点它展开。
+                    if (h.feedCollapsed
+                            && e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                        setFeedCollapsed(act, h, false, "点圆展开");
+                    }
                     return true;
                 }
             });
@@ -2740,6 +2924,8 @@ public final class GlassDockController {
         }
         // 0.2.7：翻视频时收成紧凑态、停稳展开（抖音，照 LiquidTab 场景动画参数）。
         updateCompact(act, h);
+        // 视频流收起：切走视频格 / 横屏自动展开。
+        updateFeedCollapse(act, h);
         // Dock 显示期间，导航栏每一轮都跟一次：宿主按页面刷回来的底色压回透明。
         if (isVisible(h)) applyNavBar(act, h);
     }
@@ -2964,29 +3150,39 @@ public final class GlassDockController {
         return null;
     }
 
-    /** 原生底栏里当前选中的那一格（按水平中心排序的位次）。 */
-    private static int selectedIndexOf(View bar) {
-        if (bar == null) return -1;
+    /**
+     * 原生底栏里当前选中的那一格（原生格号，认不出来返回 -1）。
+     *
+     * 不能只收集 isSelected 的 View 再按中心排序取位次：正常只有一个选中格，
+     * 位次恒为 0，视频流格（下标 1 / 2）永远判定不到，名字兜底也走不到
+     * （淘宝 / 拼多多本地已修，平台层这份同病）。改按选中 View 中心在
+     * 底栏宽度里的位置算格号（count 格等宽），读不到返回 -1 让调用方兜底。
+     */
+    private static int selectedIndexOf(View bar, int count) {
+        if (bar == null || count < 1 || bar.getWidth() <= 0) return -1;
         try {
             final ArrayList<View> hits = new ArrayList<View>();
             collectSelectedViews(bar, hits, 0);
             if (hits.isEmpty()) return -1;
-            final ArrayList<int[]> centers = new ArrayList<int[]>();
+            int[] barLoc = new int[2];
+            bar.getLocationInWindow(barLoc);
+            final ArrayList<Integer> centers = new ArrayList<Integer>();
             for (int i = 0; i < hits.size(); i++) {
                 View v = hits.get(i);
+                // 整条底栏自己也可能带 isSelected，中心恒在正中，必须排除；
+                // 一格约占栏宽 1/count，宽过两格的容器同样不算格子证据。
+                if (v == bar || v.getWidth() > bar.getWidth() * 2 / count) continue;
                 int[] loc = new int[2];
                 v.getLocationInWindow(loc);
-                centers.add(new int[]{loc[0] + v.getWidth() / 2, i});
+                centers.add(loc[0] + v.getWidth() / 2);
             }
-            java.util.Collections.sort(centers, new java.util.Comparator<int[]>() {
-                @Override
-                public int compare(int[] a, int[] b) {
-                    return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0);
-                }
-            });
-            for (int i = 0; i < centers.size(); i++) {
-                if (centers.get(i)[1] == 0) return i;
-            }
+            if (centers.isEmpty()) return -1;
+            java.util.Collections.sort(centers);
+            int center = centers.get(centers.size() / 2);
+            int idx = (center - barLoc[0]) * count / bar.getWidth();
+            if (idx < 0) idx = 0;
+            if (idx > count - 1) idx = count - 1;
+            return idx;
         } catch (Throwable ignored) {
         }
         return -1;
@@ -3095,6 +3291,16 @@ public final class GlassDockController {
                 h.hardWhy = null;
                 return true;
             }
+        }
+        // 视频流界面保留 Dock（收起成按钮的前提）：淘宝逛逛/拼多多视频宿主会把
+        // 原生底栏藏掉，跟着它收就永远只剩消失、没有按钮。只认声明的视频格，
+        // 上面压了另一页/弹层等硬判据在前面已处理，不受影响。
+        if (Hosts.feedCollapseTab(act.getPackageName()) >= 0 && onFeedTabOf(act, h)) {
+            h.geoBadStreak = 0;
+            h.deepHide = false;
+            h.hardHide = false;
+            h.hardWhy = null;
+            return true;
         }
         if (!barGeometryOk(act, h)) {
             // 0.1.89：撤回 0.1.86 那条「拼多多原生底栏不在原位且不在首页就收」——
@@ -10719,6 +10925,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             Rect tabsRect = new Rect(left, top, left + tabsWidth, top + pill);
             // 0.1.73：记下玻璃条顶边的屏幕坐标（淘宝购物车用它算结算栏要留多高）。
             h.glassTopOnScreen = tabsRect.top + overlayLoc[1];
+            h.glassLeftPx = tabsRect.left;
             // 0.2.1：胶囊本身的高度也记下来 —— 抖音移植层要的就是这个数
             // （上游 `glassHostHeightPx` = config.barHeight * density，也就是玻璃宿主的高度）。
             h.glassPillPx = pill;
@@ -10778,11 +10985,23 @@ public static void takeOverBand55(Activity act, Holder h) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) h.shield.getLayoutParams();
                 int shTop = band.top - overlayLoc[1];
                 int shHeight = barH;
-                if (lp.width != baseWidth || lp.height != shHeight || lp.topMargin != shTop) {
-                    lp.width = baseWidth;
+                int shWidth = baseWidth;
+                int shLeft = 0;
+                if (h.feedCollapsed) {
+                    // 收起态挡板只盖左下角那颗圆：其余区域触摸穿透回页面，
+                    // 操作栏/文案/进度条等控件全部可点（控件本就在 Dock 上方）。
+                    int circle = (int) (50f * density);
+                    shLeft = Math.max(0, tabsRect.left);
+                    shWidth = circle;
+                    shTop = tabsRect.top + pill - circle;
+                    shHeight = circle;
+                }
+                if (lp.width != shWidth || lp.height != shHeight || lp.topMargin != shTop
+                        || lp.leftMargin != shLeft) {
+                    lp.width = shWidth;
                     lp.height = shHeight;
                     lp.topMargin = shTop;
-                    lp.leftMargin = 0;
+                    lp.leftMargin = shLeft;
                     h.shield.setLayoutParams(lp);
                 }
             }
@@ -10859,6 +11078,20 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (selected < 0 && isSelected(tab)) selected = i;
             }
             if (selected < 0) selected = currentTab(h.bar);
+            // 京东只读出 3 格、按声明补齐 5 格：读出格子的序号不是五格序号，
+            // 直接套用会把首页的选中画到消息格。补齐时按选中格中心在底栏
+            // 宽度中的位置换算到声明格数（同 selectedIndexOf 的中心判据）。
+            if (selected >= 0 && declared > h.tabs.size() && selected < h.tabs.size()
+                    && h.bar.getWidth() > 0) {
+                try {
+                    View sv = h.tabs.get(selected);
+                    int[] sl = new int[2]; int[] bl = new int[2];
+                    sv.getLocationInWindow(sl); h.bar.getLocationInWindow(bl);
+                    int cx = sl[0] + sv.getWidth() / 2 - bl[0];
+                    int slot = cx * declared / Math.max(1, h.bar.getWidth());
+                    selected = Math.max(0, Math.min(declared - 1, slot));
+                } catch (Throwable ignored) {}
+            }
 
             // 中间那颗「+」：贴吧 / 闲鱼 / 抖音这类底栏，中间一格是颗发布按钮，
             // 它常常只有一个图形、没有文字（也没有无障碍描述）。
@@ -11060,9 +11293,23 @@ public static void takeOverBand55(Activity act, Holder h) {
                         && nativeIdx != mid) {
                     shownNames[i] = forced[i];
                 }
-                if (nativeIdx == mid) shownNames[i] = "＋";
+                if (nativeIdx == mid && Hosts.keepsPlusName(pkg)) {
+                    // 闲鱼中间格是「卖闲置」，有自己的图标和文字：名字保持原样、
+                    // 标签照常显示，不能按纯＋格清掉（清掉就只剩一颗没字的圆环）。
+                    if (shownNames[i] == null || shownNames[i].trim().isEmpty()
+                            || shownNames[i].equals("＋")) {
+                        String[] spec = Hosts.tabLabels(pkg);
+                        if (spec != null && nativeIdx < spec.length) {
+                            shownNames[i] = spec[nativeIdx];
+                        }
+                    }
+                } else if (nativeIdx == mid) {
+                    shownNames[i] = "＋";
+                }
                 labels[i] = showLabels ? shownNames[i] : "";
-                if (nativeIdx == mid) labels[i] = "";   // ＋ 那一格只画块，不写字
+                if (nativeIdx == mid && !Hosts.keepsPlusName(pkg)) {
+                    labels[i] = "";   // ＋ 那一格只画块，不写字
+                }
                 badges[i] = real && nativeIdx < h.tabs.size()
                         ? badgeOf(h.tabs.get(nativeIdx), shownNames[i]) : 0;
             }
@@ -11129,6 +11376,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                     Bitmap[] fills = new Bitmap[shown];
                     boolean[] keeps = new boolean[shown];
                     boolean[] avatars = new boolean[shown];
+                    boolean[] keepLines = new boolean[shown];
+                    float[] sizes = new float[shown];
                     int haveLine = 0, haveFill = 0;
                     // 0.1.27：图标全部自绘，不再从宿主底栏截图取图。
                     // 形状按各家原生那一颗画（HostIcons 里每个宿主一张顺序表），
@@ -11148,12 +11397,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                         // 注意：shownSelected 是「可见格」序号，不是原生格序号，
                         // 这里必须拿 i 比，不能拿 nativeIdx2 比 —— 比错了会把选中格的
                         // 实心图标存进线性那一格，切 tab 后整排图标看着就错位了。
+                        sizes[i] = probeIconDp(cell, density);
                         IconPick.put(pkg, nm, i, shown, density, cell,
                                 i == shownSelected, null, lines, fills, keeps, avatars);
                         // 贴吧 0.1.70：用户给的这套图标，实心态本身就是贴吧紫 #7859FF
                         // （线框态是纯黑，继续交给渲染层着色）。选中时保留原色，
                         // 不要被强调色再染一遍。
                         if (Hosts.keepsIconFill(pkg)) keeps[i] = true;
+                        if (Hosts.keepsIconLine(pkg)) keepLines[i] = true;
                         if (lines[i] != null) haveLine++;
                         if (fills[i] != null) haveFill++;
                     }
@@ -11198,6 +11449,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                     h.iconFills = fills;
                     h.iconKeep = keeps;
                     h.iconAvatar = avatars;
+                    h.iconKeepLine = keepLines;
+                    h.iconSizes = sizes;
                     if (h.iconLoggedSig != sig) {
                         h.iconLoggedSig = sig;
                         // 一行诊断：这次到底取到了几格、其中几格有实心版。
@@ -11223,11 +11476,15 @@ public static void takeOverBand55(Activity act, Holder h) {
             int fillSig = System.identityHashCode(h.iconFills) * 31
                     + System.identityHashCode(h.iconKeep)
                     + System.identityHashCode(h.iconAvatar)
+                    + System.identityHashCode(h.iconKeepLine)
+                    + System.identityHashCode(h.iconSizes)
                     + System.identityHashCode(h.layer);
             if (fillSig != h.fillPushSig && h.iconFills != null && h.iconKeep != null) {
                 h.fillPushSig = fillSig;
                 iso.setTabFills(h.iconFills, h.iconKeep);
                 iso.setTabAvatars(h.iconAvatar);
+                iso.setTabKeepLineColors(h.iconKeepLine);
+                iso.setIconSizes(h.iconSizes, Hosts.iconSizeDp(pkg));
             }
 
             // 角标：抖音「消息」那种未读数。数字变了才重传。
@@ -11270,6 +11527,55 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 抖音 / 快手拆中间那颗发布键时用：正中间那格如果不是任何已知的 tab 名，
      * 就按发布键处理。以前只认「空格」，某几版读出来是个占位字，就判不中了。
      */
+    /**
+     * 探测一格原生图标的实际尺寸（dp）：在格子树里找图标 View
+     * （ImageView 带 drawable，或带非纯色背景 drawable 的 View），
+     * 尺寸在 14~42dp、宽高比接近方形，取最接近 24dp 的那个高。
+     * 找不到返回 0，渲染层用该家规格兜底。角标（<=14dp）天然被下限挡掉。
+     */
+    public static float probeIconDp(View cell, float density) {
+        if (cell == null || density <= 0f) return 0f;
+        float[] best = {0f, Float.MAX_VALUE};
+        probeIconWalk(cell, density, 0, best);
+        return best[0];
+    }
+
+    private static void probeIconWalk(View v, float density, int depth, float[] best) {
+        if (v == null || depth > 4) return;
+        try {
+            boolean isIcon = false;
+            if (v instanceof android.widget.ImageView
+                    && ((android.widget.ImageView) v).getDrawable() != null) {
+                isIcon = true;
+            } else if (depth > 0 && v.getBackground() != null
+                    && !(v.getBackground() instanceof android.graphics.drawable.ColorDrawable)
+                    && !(v instanceof android.widget.TextView)
+                    && !(v instanceof android.view.ViewGroup)) {
+                isIcon = true;
+            }
+            if (isIcon && v.getWidth() > 0 && v.getHeight() > 0) {
+                float wDp = v.getWidth() / density;
+                float hDp = v.getHeight() / density;
+                float ratio = wDp / hDp;
+                if (hDp >= 14f && hDp <= 42f && wDp >= 14f && wDp <= 48f
+                        && ratio >= 0.55f && ratio <= 1.8f) {
+                    float score = Math.abs(hDp - 24f);
+                    if (score < best[1]) {
+                        best[1] = score;
+                        best[0] = Math.max(18f, Math.min(32f, hDp));
+                    }
+                }
+            }
+            if (v instanceof android.view.ViewGroup) {
+                android.view.ViewGroup g = (android.view.ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    probeIconWalk(g.getChildAt(i), density, depth + 1, best);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static boolean isKnownTabWord(String nm) {
         if (nm == null) return false;
         String s = nm.trim();

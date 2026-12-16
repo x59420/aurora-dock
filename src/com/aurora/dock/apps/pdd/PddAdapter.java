@@ -17,6 +17,8 @@ public final class PddAdapter extends HostAdapter {
     private static final HostPolicy POLICY = new PddPolicy();
 
     @Override public String pkg() { return PddAssets.PKG; }
+    /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return PddAssets.LABEL; }
     @Override public String category() { return PddAssets.category(); }
     @Override public String sortKey() { return PddAssets.sortKey(); }
@@ -71,6 +73,8 @@ public final class PddAdapter extends HostAdapter {
     @Override public boolean hidesInVideo() { return PddPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return PddPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return PddPages.videoTabNames(); }
+    @Override public int feedCollapseTab() { return PddPages.feedCollapseTab(); }
+    @Override public String[] feedCollapseNames() { return PddPages.feedCollapseNames(); }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return PddSweep.bandHardClear(); }
@@ -85,6 +89,6 @@ public final class PddAdapter extends HostAdapter {
     // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        PddChrome.apply(act, bar);
+        PddChrome.apply(act, bar, origBarH);
     }
 }

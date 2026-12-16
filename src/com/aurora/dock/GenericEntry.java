@@ -145,6 +145,7 @@ public final class GenericEntry {
 
         hookApplicationCreate();
         hookActivities();
+        hookFeedTouch();
         hookStarts();
         hookWindowColors();
         hookPopups();
@@ -367,6 +368,37 @@ public final class GenericEntry {
             Glass.log("Dock:已挂上 Activity 生命周期钩子");
         } catch (Throwable t) {
             Glass.warn("Dock:挂 Activity 钩子失败 " + t);
+        }
+    }
+
+    /**
+     * 视频流收起的触摸旁观：只看不拦，事件原样交给宿主。
+     * 只对声明了直接全屏视频流界面的六家生效（判据在控制器里）。
+     */
+    private static boolean feedTouchHooked;
+
+    private static void hookFeedTouch() {
+        if (feedTouchHooked) return;
+        feedTouchHooked = true;
+        try {
+            XposedHelpers.findAndHookMethod(Activity.class, "dispatchTouchEvent",
+                    android.view.MotionEvent.class, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                Activity a = (Activity) param.thisObject;
+                                if (a == null || param.args == null || param.args.length == 0) return;
+                                if (!(param.args[0] instanceof android.view.MotionEvent)) return;
+                                GlassDockController.onHostTouch(a,
+                                        (android.view.MotionEvent) param.args[0]);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            Glass.log("Dock:已挂上视频流触摸旁观");
+        } catch (Throwable t) {
+            feedTouchHooked = false;
+            Glass.warn("Dock:挂视频流触摸旁观失败 " + t);
         }
     }
 

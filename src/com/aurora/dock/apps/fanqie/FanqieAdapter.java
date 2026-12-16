@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class FanqieAdapter extends HostAdapter {
 
     @Override public String pkg() { return FanqieAssets.PKG; }
+    /** 图标尺寸兜底规格（纯文字宿主，兜底 24dp）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return FanqieAssets.LABEL; }
     @Override public String category() { return FanqieAssets.category(); }
     @Override public String sortKey() { return FanqieAssets.sortKey(); }
@@ -67,6 +69,8 @@ public final class FanqieAdapter extends HostAdapter {
     @Override public boolean hidesInVideo() { return FanqiePages.hidesInVideo(); }
     @Override public int videoTabIndex() { return FanqiePages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return FanqiePages.videoTabNames(); }
+    @Override public int feedCollapseTab() { return FanqiePages.feedCollapseTab(); }
+    @Override public String[] feedCollapseNames() { return FanqiePages.feedCollapseNames(); }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return FanqieSweep.bandHardClear(); }

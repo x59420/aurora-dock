@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class KuaishouAdapter extends HostAdapter {
 
     @Override public String pkg() { return KuaishouAssets.PKG; }
+    /** 图标尺寸兜底规格（纯文字宿主，兜底 24dp）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return KuaishouAssets.LABEL; }
     @Override public String category() { return KuaishouAssets.category(); }
     @Override public String sortKey() { return KuaishouAssets.sortKey(); }

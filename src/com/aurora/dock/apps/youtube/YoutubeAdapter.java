@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class YoutubeAdapter extends HostAdapter {
 
     @Override public String pkg() { return YoutubeAssets.PKG; }
+    /** 图标尺寸兜底规格（官方图标 24dp）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return YoutubeAssets.LABEL; }
     @Override public String category() { return YoutubeAssets.category(); }
     @Override public String sortKey() { return YoutubeAssets.sortKey(); }
@@ -68,6 +70,8 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override public boolean hidesInVideo() { return YoutubePages.hidesInVideo(); }
     @Override public int videoTabIndex() { return YoutubePages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return YoutubePages.videoTabNames(); }
+    @Override public int feedCollapseTab() { return YoutubePages.feedCollapseTab(); }
+    @Override public String[] feedCollapseNames() { return YoutubePages.feedCollapseNames(); }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return YoutubeSweep.bandHardClear(); }

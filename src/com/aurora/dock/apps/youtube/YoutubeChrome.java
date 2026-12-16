@@ -211,28 +211,36 @@ public final class YoutubeChrome {
         }
     }
 
+    /**
+     * YouTube 当前选中格（4 格：首页/Shorts/＋/你，认不出来返回 -1）。
+     * 不能只收集 isSelected 的 View 再排序取位次：正常只有一个选中格，
+     * 位次恒为 0，retain 的 sel != 0 门票永远放行（与淘宝/拼多多/平台层
+     * 刚修的同病）。改按选中 View 中心在底栏宽度里的位置算格号。
+     */
     private static int selectedIndexOf(View bar) {
-        if (bar == null) return -1;
+        final int count = 4;
+        if (bar == null || bar.getWidth() <= 0) return -1;
         try {
             final ArrayList<View> hits = new ArrayList<View>();
             collectSelectedViews(bar, hits, 0);
             if (hits.isEmpty()) return -1;
-            final ArrayList<int[]> centers = new ArrayList<int[]>();
+            int[] barLoc = new int[2];
+            bar.getLocationInWindow(barLoc);
+            final ArrayList<Integer> centers = new ArrayList<Integer>();
             for (int i = 0; i < hits.size(); i++) {
                 View v = hits.get(i);
+                if (v == bar || v.getWidth() > bar.getWidth() * 2 / count) continue;
                 int[] loc = new int[2];
                 v.getLocationInWindow(loc);
-                centers.add(new int[]{loc[0] + v.getWidth() / 2, i});
+                centers.add(loc[0] + v.getWidth() / 2);
             }
-            java.util.Collections.sort(centers, new java.util.Comparator<int[]>() {
-                @Override
-                public int compare(int[] a, int[] b) {
-                    return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0);
-                }
-            });
-            for (int i = 0; i < centers.size(); i++) {
-                if (centers.get(i)[1] == 0) return i;
-            }
+            if (centers.isEmpty()) return -1;
+            java.util.Collections.sort(centers);
+            int center = centers.get(centers.size() / 2);
+            int idx = (center - barLoc[0]) * count / bar.getWidth();
+            if (idx < 0) idx = 0;
+            if (idx > count - 1) idx = count - 1;
+            return idx;
         } catch (Throwable ignored) {
         }
         return -1;

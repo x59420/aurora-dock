@@ -5,32 +5,48 @@ package com.aurora.dock.apps.telecom;
  *
  * 这里只声明这家走哪几条路，具体动作由平台层按这些开关执行；
  * 改这家不会影响别家，平台层也不知道 中国电信 是谁。
+ *
+ * 0.2.24 真机：底色已去除，但「会有东西消失」。收窄原则：布局改动只由
+ * TelecomChrome 一家负责（单链补高 + padding 补偿 + 还原），平台层的
+ * 通用让位/硬扫容器摘背景全部关掉，避免叠加延伸和误摘带内容容器；
+ * 只保留底栏带薄叶子层的清扫（forceBandClear / stripGuard），底色不回闪。
  */
 public final class TelecomSweep {
 
     private TelecomSweep() {}
 
-    /** 「底栏那一带」按几何硬扫（不用管它挂在谁的树里）。 */
-    public static boolean bandHardClear() { return true; }
-    /** 底栏这一条上的底色要清干净。 */
+    /**
+     * 「底栏那一带」按几何硬扫。关掉：killBandHard 会摘掉底栏带内高达
+     * 2.6 倍底栏的整宽容器背景/前景，带内容的底部条（横幅/按钮条）会被摘秃，
+     * 宿主刷回两次还会整层压 alpha ——「东西消失」的嫌疑之一。
+     * 底色改由内容铺底（TelecomChrome）+ 薄叶子清扫保证。
+     */
+    public static boolean bandHardClear() { return false; }
+    /** 底栏这一条上的底色要清干净（薄层/底栏自身，不含整宽高容器硬扫）。 */
     public static boolean forceBandClear() { return true; }
-    /** 逐帧薄层守卫：宿主重建的实例第一帧就被压住。 */
+    /** 逐帧薄层守卫：宿主重建的薄叶子层第一帧就被压住（防底色闪回）。 */
     public static boolean stripGuard() { return true; }
-    /** 允许「只装着底栏的包装容器」也摘背景。 */
-    public static boolean bandColorFix() { return true; }
+    /**
+     * 允许「只装着底栏的包装容器」也摘背景。关掉：stripGuard 的容器口子
+     * （<=4 个孩子、底栏带内）同样会摘带内容容器的背景/前景；
+     * 只摘薄叶子层，包装容器底色由铺到屏底的内容像素盖住。
+     * 若真机底色因此回来，优先只重开这一条并看日志是哪一层。
+     */
+    public static boolean bandColorFix() { return false; }
     /** 原生底栏从布局里拿掉（高度归零，内容铺到屏底）。 */
     public static boolean zeroBarHeight() { return false; }
     /** 只摘底栏自己的背景，底栏以外一个层都不碰。 */
     public static boolean minimalSweep() { return false; }
     /**
-     * 不给内容让位（不改宿主任何布局）。
+     * 不给内容让位（平台层不改宿主任何布局）。
      *
-     * 0.2.1：这一家改成**允许让位**。用户从 0.1.30 报到现在的「底色一直没去掉」，
-     * 根子就在这儿：玻璃要透出画面，底栏那一带后面就必须有真像素。别家（小红书 /
-     * 闲鱼 / 贴吧 / 淘宝）一直是靠让位解决的，这家从 0.1.73 起被一刀切成「页面零改动」，
-     * 于是那条底色只能去求各种摘背景 —— 而它的底栏是自绘 / Compose 画的，没有背景可摘。
+     * 0.2.1 起这里是 false：平台 pullContentUnder（负底边距）+ bleedContent
+     * （列表 paddingBottom 归零）+ growContentToBottom（多容器补高）一起跑，
+     * 再叠 TelecomChrome 自己的 expand，延伸量成倍、锚底元素被推到屏外，
+     * 就是 0.2.24「东西消失」的主要机制。现在改 true：平台只还原它以前
+     * 改过的布局，铺底只由 TelecomChrome 的单链补高负责（见该文件）。
      */
-    public static boolean noContentPull() { return false; }
+    public static boolean noContentPull() { return true; }
     /** 走「让位」老流程。 */
     public static boolean legacyLayout() { return false; }
 }

@@ -27,7 +27,8 @@ public final class TxfAssets {
 
     /** 底栏顺序写死；null = 按读到的真实文字。 */
     public static String[] splitLabels() { return null; }
-    public static String[] fixedLabels() { return null; }
+    /** 格序写死：首页/游戏/＋/社群/我的（中间＋原生标签误读成社群会串格）。 */
+    public static String[] fixedLabels() { return new String[]{"首页", "游戏", "＋", "社群", "我的"}; }
 
     public static int accent() { return -38400; }
 

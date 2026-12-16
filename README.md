@@ -74,7 +74,7 @@ src/com/aurora/dock/
 ├── LiquidTabPort.java         LiquidTab 通用手法（清 chrome / 回收占位 / 扫底栏带）
 ├── Hosts.java                 宿主门面（包名常量取自各家 Assets + 分派）
 ├── HostIcons.java             自绘图标引擎（不认识包名）
-├── ksu/                       KernelSU 液态玻璃（Compose）
+├── liquid/                    Kyant LiquidBottomTabs 组件（Compose）
 ├── iso/                       设置页隔离渲染
 └── apps/
     ├── HostAdapter.java       一家宿主的「差异表」（能力位 + 默认值）
@@ -124,9 +124,8 @@ bash build.sh    # 需要 JDK 17+、Android SDK（platform 37 / build-tools 37�
 
 | 项目 | 用途 | 许可 |
 | --- | --- | --- |
-| [tiann/KernelSU](https://github.com/tiann/KernelSU) | 底栏容器、拖动 / 弹簧回位与液态玻璃移植来源 | GPL-3.0 |
 | [compose-miuix-ui](https://github.com/miuix-kotlin-multiplatform/compose-miuix-ui) | 底栏示例与设置页风格来源 | Apache-2.0 |
-| [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) | 折射着色器、方向高光、色散与弹簧动画 | Apache-2.0 |
+| [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) | backdrop 官方库 + LiquidBottomTabs 组件、折射/高光/色散与弹簧动画 | Apache-2.0 |
 | [lengroo/pdd-LiquidGlass](https://github.com/lengroo/pdd-LiquidGlass) | 「只接管指定区域、宿主内容当玻璃背景」的思路 | MIT |
 | [big-dictator/LiquidTab](https://github.com/big-dictator/LiquidTab) | 抖音页面适配（控制器原样移植、采样与显隐机制对照）及多家页面规则参考 | GPL-3.0 |
 | [aikavvak12una/ForbidAd4TieBa](https://github.com/aikavvak12una/ForbidAd4TieBa) | 贴吧发布键位置的实现思路 | 见上游仓库 |

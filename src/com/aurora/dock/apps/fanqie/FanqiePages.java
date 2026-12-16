@@ -26,6 +26,10 @@ public final class FanqiePages {
     public static int videoTabIndex() { return -1; }
     public static String[] videoTabNames() { return new String[0]; }
 
+    /** 短剧直接全屏视频流：上滑收起成按钮（用户定范围）。 */
+    public static int feedCollapseTab() { return 2; }
+    public static String[] feedCollapseNames() { return new String[]{"短剧"}; }
+
     public static boolean splitPlus() { return false; }
     public static boolean inlinePlus() { return false; }
     public static boolean noCenterPlusSlot() { return false; }

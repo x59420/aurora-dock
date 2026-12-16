@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class InstagramAdapter extends HostAdapter {
 
     @Override public String pkg() { return InstagramAssets.PKG; }
+    /** 图标尺寸兜底规格（官方图标名 *_24，24dp）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return InstagramAssets.LABEL; }
     @Override public String category() { return InstagramAssets.category(); }
     @Override public String sortKey() { return InstagramAssets.sortKey(); }
@@ -59,6 +61,8 @@ public final class InstagramAdapter extends HostAdapter {
     @Override public boolean hidesInVideo() { return InstagramPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return InstagramPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return InstagramPages.videoTabNames(); }
+    @Override public int feedCollapseTab() { return InstagramPages.feedCollapseTab(); }
+    @Override public String[] feedCollapseNames() { return InstagramPages.feedCollapseNames(); }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return InstagramSweep.bandHardClear(); }

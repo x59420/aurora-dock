@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class UnicomAdapter extends HostAdapter {
 
     @Override public String pkg() { return UnicomAssets.PKG; }
+    /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return UnicomAssets.LABEL; }
     @Override public String category() { return UnicomAssets.category(); }
     @Override public String sortKey() { return UnicomAssets.sortKey(); }

@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class TiebaAdapter extends HostAdapter {
 
     @Override public String pkg() { return TiebaAssets.PKG; }
+    /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return TiebaAssets.LABEL; }
     @Override public String category() { return TiebaAssets.category(); }
     @Override public String sortKey() { return TiebaAssets.sortKey(); }
@@ -82,6 +84,7 @@ public final class TiebaAdapter extends HostAdapter {
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        TiebaChrome.apply(act, bar, origBarH);
     }
 
     // ---- 0.2.1：平台层里剩下的按包名分支，收回成能力位 ----

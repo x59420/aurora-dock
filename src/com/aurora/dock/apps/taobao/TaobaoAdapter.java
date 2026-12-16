@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class TaobaoAdapter extends HostAdapter {
 
     @Override public String pkg() { return TaobaoAssets.PKG; }
+    /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return TaobaoAssets.LABEL; }
     @Override public String category() { return TaobaoAssets.category(); }
     @Override public String sortKey() { return TaobaoAssets.sortKey(); }
@@ -56,6 +58,8 @@ public final class TaobaoAdapter extends HostAdapter {
     @Override public boolean hidesInVideo() { return TaobaoPages.hidesInVideo(); }
     @Override public int videoTabIndex() { return TaobaoPages.videoTabIndex(); }
     @Override public String[] videoTabNames() { return TaobaoPages.videoTabNames(); }
+    @Override public int feedCollapseTab() { return TaobaoPages.feedCollapseTab(); }
+    @Override public String[] feedCollapseNames() { return TaobaoPages.feedCollapseNames(); }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return TaobaoSweep.bandHardClear(); }
@@ -70,6 +74,6 @@ public final class TaobaoAdapter extends HostAdapter {
     // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        TaobaoChrome.apply(act, bar);
+        TaobaoChrome.apply(act, bar, origBarH);
     }
 }

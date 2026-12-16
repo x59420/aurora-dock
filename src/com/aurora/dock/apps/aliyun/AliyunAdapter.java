@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class AliyunAdapter extends HostAdapter {
 
     @Override public String pkg() { return AliyunAssets.PKG; }
+    /** 图标尺寸兜底规格（官方包 Material design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return AliyunAssets.LABEL; }
     @Override public String category() { return AliyunAssets.category(); }
     @Override public String sortKey() { return AliyunAssets.sortKey(); }

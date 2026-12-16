@@ -29,6 +29,10 @@ public final class InstagramPages {
     public static int videoTabIndex() { return 1; }
     public static String[] videoTabNames() { return new String[]{"Reels"}; }
 
+    /** Reels 直接全屏视频流：上滑收起成按钮（用户定范围）。 */
+    public static int feedCollapseTab() { return 1; }
+    public static String[] feedCollapseNames() { return new String[]{"Reels"}; }
+
     public static boolean splitPlus() { return false; }
     public static boolean inlinePlus() { return false; }
     public static boolean noCenterPlusSlot() { return true; }

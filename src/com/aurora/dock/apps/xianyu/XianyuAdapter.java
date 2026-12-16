@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class XianyuAdapter extends HostAdapter {
 
     @Override public String pkg() { return XianyuAssets.PKG; }
+    /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return XianyuAssets.LABEL; }
     @Override public String category() { return XianyuAssets.category(); }
     @Override public String sortKey() { return XianyuAssets.sortKey(); }

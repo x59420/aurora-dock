@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class TxfAdapter extends HostAdapter {
 
     @Override public String pkg() { return TxfAssets.PKG; }
+    /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return TxfAssets.LABEL; }
     @Override public String category() { return TxfAssets.category(); }
     @Override public String sortKey() { return TxfAssets.sortKey(); }
@@ -41,6 +43,9 @@ public final class TxfAdapter extends HostAdapter {
 
     /** 0.2.3：这一家的底栏带走它自己那条流程（TxfDock.onTick），平台层不再点名。 */
     @Override public boolean separateBandPath() { return true; }
+    /** 官方图标两态都是多层填充原图（选中绿黑、未选中灰阶），两态都保留原色不 tint。 */
+    @Override public boolean keepsIconFill() { return true; }
+    @Override public boolean keepsIconLine() { return true; }
 
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return TxfPages.hasLiquidTabRules(); }

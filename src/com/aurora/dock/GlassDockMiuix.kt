@@ -100,8 +100,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
-import com.aurora.dock.ksu.FloatingBottomBar
-import com.aurora.dock.ksu.FloatingBottomBarItem
+import com.aurora.dock.liquid.LiquidBottomTab
+import com.aurora.dock.liquid.LiquidBottomTabs
 
 /** GlassDock 设置：微信 / QQ / 通用，底部固定 Dock。 */
 @Composable
@@ -182,7 +182,7 @@ private fun HostIcon(pkg: String) {
         }.getOrNull()
     }
     if (bmp != null) {
-        Image(bitmap = bmp, contentDescription = null, modifier = Modifier.size(28.dp))
+        Image(bitmap = bmp, contentDescription = null, modifier = Modifier.size(24.dp))
     } else {
         PrefIcon(Icons.Rounded.Apps)
     }
@@ -612,12 +612,12 @@ private fun TabIcon(index: Int, ink: Color = Color.Unspecified) {
         1 -> R.drawable.tab_look
         else -> R.drawable.tab_gear
     }
-    Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         Icon(
             painter = painterResource(res),
             contentDescription = null,
             tint = if (ink == Color.Unspecified) LocalContentColor.current else ink,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }
@@ -628,7 +628,7 @@ private fun SettingsDock(selected: Int, backdrop: Backdrop, dark: Boolean, onSel
     val selectedState = remember { mutableIntStateOf(selected) }
     LaunchedEffect(selected) { selectedState.intValue = selected }
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 40.dp, vertical = 8.dp)) {
-        FloatingBottomBar(
+        LiquidBottomTabs(
             barWidth = null,
             selectedIndex = selectedState.intValue,
             onSelected = {
@@ -648,9 +648,9 @@ private fun SettingsDock(selected: Int, backdrop: Backdrop, dark: Boolean, onSel
             contentColor = if (dark) Color(0xFFEDEDED) else Color(0xFF161616),
             accentOverride = 0xFF3E87F8.toInt(),
             modifier = Modifier.fillMaxWidth(),
-        ) { activate, progressValue ->
+        ) { activate, progressValue, _ ->
             tabs.forEachIndexed { index, label ->
-                FloatingBottomBarItem(
+                LiquidBottomTab(
                     selected = selectedState.intValue == index,
                     onClick = {
                         selectedState.intValue = index

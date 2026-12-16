@@ -13,7 +13,7 @@ import java.util.Set;
  * Aurora Dock 的公共常量与日志。
  *
  * 这个模块只做一件事：把微信底部那一条原生导航栏换成悬浮液态玻璃 Dock。
- * 玻璃的形状、材质、参数全部沿用 dydock（KernelSU + Miuix 那套渲染器），
+ * 玻璃的形状、材质、参数全部沿用 Kyant AndroidLiquidGlass，
  * 点击仍然是转发给微信自己的原生导航项，模块不接管任何切换逻辑。
  */
 public final class Glass {

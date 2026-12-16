@@ -121,6 +121,13 @@ public abstract class HostAdapter {
     /** 自绘图标保留原色，不按强调色再染一遍（贴吧那套实心态本身就是品牌紫）。 */
     public boolean keepsIconFill() { return false; }
 
+    /** 未选中图标也保留官方原色（腾讯先锋未选中是灰色多层填充路径，tint 会压成黑剪影）。 */
+    public boolean keepsIconLine() { return false; }
+
+    /** 原生底栏图标尺寸 dp（兜底规格）：运行时先探测原生每格图标 View 的实际尺寸，
+     *  探测不到才用这个值。各家在自己的 Adapter 里按官方包核实后覆写。 */
+    public float iconSizeDp() { return 24f; }
+
     /** 选中时图标弹一下（陌陌原生 SVGA 选中动画就是缩放回弹）。 */
     public boolean iconBounce() { return false; }
 
@@ -247,6 +254,18 @@ public abstract class HostAdapter {
 
     /** 视频那一格的名字（读不到下标时按名字兜）。 */
     public String[] videoTabNames() { return new String[0]; }
+
+    /**
+     * 直接全屏视频流界面收起（用户 2026-12-16 定范围）：只有这类界面
+     * （Reels / Shorts / 短剧 / 京东逛 / 淘宝逛逛 / 拼多多视频）上滑翻页时
+     * Dock 收成左下角一颗按钮，回滑 / 点按钮 / 切 tab 展开。
+     * 卡片点进去的不算（小红书），微信不需要，抖音 / 快手后面单独处理。
+     * 返回视频流那一格下标；-1 = 这家不开。
+     */
+    public int feedCollapseTab() { return -1; }
+
+    /** 视频流那一格的名字（下标读不到时按名字兜）。 */
+    public String[] feedCollapseNames() { return new String[0]; }
 
     /** 走 LiquidTab 移植层的专用页面规则。 */
     public boolean hasLiquidTabRules() { return false; }

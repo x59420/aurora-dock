@@ -38,7 +38,6 @@
 
 ## 4. 玻璃与动画
 
-- <https://github.com/tiann/KernelSU>（`FloatingBottomBar`、`liquid/`）
 - <https://github.com/miuix-kotlin-multiplatform/compose-miuix-ui>（`IosLiquidGlassNavigationBar` 示例）
-- <https://github.com/Kyant0/AndroidLiquidGlass>（折射 / 高光 / 色散）
+- <https://github.com/Kyant0/AndroidLiquidGlass>（backdrop 官方库、LiquidBottomTabs 组件、折射 / 高光 / 色散）
 - <https://github.com/lengroo/pdd-LiquidGlass>（「只接管指定区域」的思路）

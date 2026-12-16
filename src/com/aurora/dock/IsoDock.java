@@ -35,7 +35,7 @@ import dalvik.system.PathClassLoader;
  *
  * 这里用 DexClassLoader 以**启动类加载器**为父，单独加载模块 APK：
  * 模块自己的 androidx / compose / miuix 全套都是独立的一份，和宿主互不相干，
- * 渲染器仍然是 KernelSU 那套 Compose + Miuix，参数一行没动。
+ * 渲染器仍然是 Kyant LiquidBottomTabs 组件，参数与原版一致。
  *
  * 跨加载器只传框架类型（View / Bitmap / Rect / Context）和 java.util.function 回调，
  * 这两边都能看见，不需要共享任何模块类。
@@ -72,11 +72,14 @@ public final class IsoDock implements DockLayer {
     private final Method setTabsMethod;
     private final Method setTabFillsMethod;
     private final Method setTabAvatarsMethod;
+    private final Method setTabKeepLineMethod;
     private final Method setPlusMethod;
     private final Method setBadgesMethod;
     private final Method setPlusCameraMethod;
     private final Method setPlusSquareMethod;
     private final Method setIconBounceMethod;
+    private final Method setIconSizesMethod;
+    private final Method setFeedCollapsedMethod;
     private final Method setAppearanceMethod;
     private final Method isBrokenMethod;
     private final Method hasDrawnMethod;
@@ -105,6 +108,12 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setTabAvatarsMethod = avatars;
+        Method keepLine = null;
+        try {
+            keepLine = iso.getMethod("setTabKeepLineColors", boolean[].class);
+        } catch (Throwable ignored) {
+        }
+        this.setTabKeepLineMethod = keepLine;
         this.setPlusMethod = iso.getMethod("setPlus", int.class, int.class);
         this.setBadgesMethod = iso.getMethod("setBadges", int[].class);
         Method cam = null;
@@ -125,6 +134,18 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setIconBounceMethod = bounce;
+        Method sizes = null;
+        try {
+            sizes = iso.getMethod("setIconSizes", float[].class, float.class);
+        } catch (Throwable ignored) {
+        }
+        this.setIconSizesMethod = sizes;
+        Method feed = null;
+        try {
+            feed = iso.getMethod("setFeedCollapsed", boolean.class);
+        } catch (Throwable ignored) {
+        }
+        this.setFeedCollapsedMethod = feed;
         this.setAppearanceMethod = iso.getMethod("setAppearance", int.class, boolean.class, int.class);
         this.isBrokenMethod = iso.getMethod("isBroken");
         this.hasDrawnMethod = iso.getMethod("hasDrawn");
@@ -140,7 +161,7 @@ public final class IsoDock implements DockLayer {
      * 由调用方保留抖音原生底栏，绝不在宿主里硬塞一套可能撞版本的 Compose。
      */
     public static IsoDock create(Context context, Consumer<String> log, IntConsumer onTab, Runnable onPlus,
-                          Runnable onLongPress, Runnable onFanToggle,
+                          Runnable onLongPress, Runnable onFanToggle, Runnable onFeedExpand,
                           Consumer<android.graphics.Canvas> hostPainter) {
         if (context == null) return null;
         Class<?> iso = isoClass;
@@ -176,9 +197,9 @@ public final class IsoDock implements DockLayer {
         try {
             Method create = iso.getMethod("create", Context.class,
                     Consumer.class, IntConsumer.class, Runnable.class, Runnable.class,
-                    Runnable.class, Consumer.class);
+                    Runnable.class, Runnable.class, Consumer.class);
             Object overlay = create.invoke(null, context, log, onTab, onPlus, onLongPress,
-                    onFanToggle, hostPainter);
+                    onFanToggle, onFeedExpand, hostPainter);
             if (!(overlay instanceof View)) {
                 log.accept("隔离类没有返回 View：" + overlay);
                 return null;
@@ -353,6 +374,12 @@ public final class IsoDock implements DockLayer {
     }
 
     @Override
+    public void setTabKeepLineColors(boolean[] keepLine) {
+        if (setTabKeepLineMethod == null) return;
+        invoke(setTabKeepLineMethod, "setTabKeepLineColors", (Object) keepLine);
+    }
+
+    @Override
     public void setPlus(int color, int inlineIndex) {
         invoke(setPlusMethod, "setPlus", color, inlineIndex);
     }
@@ -378,6 +405,18 @@ public final class IsoDock implements DockLayer {
     public void setIconBounce(boolean on) {
         if (setIconBounceMethod == null) return;
         invoke(setIconBounceMethod, "setIconBounce", on);
+    }
+
+    @Override
+    public void setIconSizes(float[] sizesDp, float fallbackDp) {
+        if (setIconSizesMethod == null) return;
+        invoke(setIconSizesMethod, "setIconSizes", sizesDp, fallbackDp);
+    }
+
+    @Override
+    public void setFeedCollapsed(boolean collapsed) {
+        if (setFeedCollapsedMethod == null) return;
+        invoke(setFeedCollapsedMethod, "setFeedCollapsed", collapsed);
     }
 
     @Override

@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class MomoAdapter extends HostAdapter {
 
     @Override public String pkg() { return MomoAssets.PKG; }
+    /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return MomoAssets.LABEL; }
     @Override public String category() { return MomoAssets.category(); }
     @Override public String sortKey() { return MomoAssets.sortKey(); }
@@ -73,5 +75,7 @@ public final class MomoAdapter extends HostAdapter {
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        // 右下角悬浮按钮被 Dock 盖住：上抬到 Dock 上方（用户决定）。
+        MomoChrome.apply(act, bar, origBarH);
     }
 }

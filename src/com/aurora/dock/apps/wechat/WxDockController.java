@@ -792,7 +792,7 @@ public final class WxDockController {
         backdrop.setContent(content);
         backdrop.setSampleScale();
 
-        // 背景走 KernelSU 那一套：把这一页的内容画进 GraphicsLayer，玻璃直接采样这层纹理。
+        // 背景走 Kyant 那一套：把这一页的内容画进 GraphicsLayer，玻璃直接采样这层纹理。
         // 好处是全程在 GPU 上 —— 不用每隔 33ms 把屏幕像素拷回内存（那一步才是卡的根源），
         // 滚动、翻页、视频都是实时的，玻璃里也就是真画面而不是一张旧截图。
         final boolean livePaint = android.os.Build.VERSION.SDK_INT >= 31;
@@ -859,7 +859,7 @@ public final class WxDockController {
             }
         };
 
-        // 先上 KernelSU 那套 Compose 渲染器；它要是起不来，就退到 Canvas 版，
+        // 先上 Kyant Compose 渲染器；它要是起不来，就退到 Canvas 版，
         // 总之不能让用户看到「底栏一点没变」。
         // 兜底只用于通讯录这种软件渲染页；回到微信/发现必须恢复 Compose，
         // 否则整个首页都会变成一块实色玻璃。
@@ -869,6 +869,7 @@ public final class WxDockController {
         DockLayer created = null;
         if (!Boolean.TRUE.equals(FORCE_FALLBACK.get(act))) {
             created = IsoDock.create(act, glassLog, onTab, onPlus, onLongPress,
+                    new Runnable() { @Override public void run() { } },
                     new Runnable() { @Override public void run() { } }, hostPainter);
         }
         if (created == null) {
@@ -1759,7 +1760,7 @@ public final class WxDockController {
             if (baseWidth <= 0) baseWidth = bandRect.width();
             int available = baseWidth - edge * 2;
             if (available <= 0) return;
-            // 和 KernelSU 一致：Dock 占「屏幕宽 - 左右留白」，tab 在这个宽度里均分。
+            // 和 Kyant 一致：Dock 占「屏幕宽 - 左右留白」，tab 在这个宽度里均分。
             // 不再用固定 tab 宽度居中，否则左右留白设置永远不会生效。
             int tabsWidth = Math.min(available, Math.max(desiredWidth, available));
             if (tabsWidth <= 0) return;
@@ -1882,6 +1883,7 @@ public final class WxDockController {
                 }
                 iso.setTabs(labels, icons, 0);
                 iso.setTabFills(fills, keep);
+                iso.setIconSizes(null, com.aurora.dock.Hosts.iconSizeDp(Hosts.WX));
                 return;
             }
             String[] labels = new String[count];
@@ -1925,6 +1927,11 @@ public final class WxDockController {
             }
             iso.setTabs(labels, icons, selected);
             iso.setTabFills(fills, keep);
+            float[] sizes = new float[count];
+            for (int i = 0; i < count; i++) {
+                sizes[i] = com.aurora.dock.GlassDockController.probeIconDp(items.get(i), density);
+            }
+            iso.setIconSizes(sizes, com.aurora.dock.Hosts.iconSizeDp(Hosts.WX));
             IconCache fresh = new IconCache();
             fresh.layer = iso;
             fresh.sig = sig;

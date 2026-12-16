@@ -54,6 +54,11 @@ public final class FanqieChrome {
         long lastPass;
         boolean logged;
         long diagSig = Long.MIN_VALUE;
+        int dramaExt;
+        long dramaDiagSig = Long.MIN_VALUE;
+        boolean dramaLayoutHooked;
+        final java.util.WeakHashMap<View, Boolean> dramaCompensated =
+                new java.util.WeakHashMap<View, Boolean>();
     }
 
     private static final WeakHashMap<Activity, FqState> FQ = new WeakHashMap<Activity, FqState>();
@@ -80,6 +85,7 @@ public final class FanqieChrome {
         boolean drama = isDramaPage(bar, root, rootW, rootH);
         if (drama != st.drama) {
             st.drama = drama;
+            if (!drama) restoreDramaCompensation(st);
             View content = act.findViewById(android.R.id.content);
             if (content != null) content.requestApplyInsets();
         }
@@ -131,6 +137,21 @@ public final class FanqieChrome {
             st.diagSig = sig;
             Glass.log("Dock:番茄诊断 pager已撑=" + pagers + " 页根候选=" + candidates
                     + " 已扩=" + fixed + " 短剧=" + drama + " barTop=" + barTop);
+        }
+        if (drama) {
+            // 短剧铺满：页根/pager 已扩到屏底（铺满本来就好，不动），
+            // 视频面进 Dock 背后无黑带；锚底控件被延伸带下去的，按延伸量抬回原生位。
+            int ext = rootH - barTop;
+            int maxExt = (int) (140f * d);
+            if (ext > maxExt) ext = maxExt;
+            st.dramaExt = Math.max(0, ext);
+            hookDramaLayout(root, st);
+            int hits = compensateDramaOverlays(root, rootW, rootH, tol, st);
+            long dsig = ((long) st.dramaExt << 8) + hits;
+            if (dsig != st.dramaDiagSig) {
+                st.dramaDiagSig = dsig;
+                Glass.log("Dock:番茄短剧铺满 延伸=" + st.dramaExt + " 控件补偿=" + hits);
+            }
         }
         if (fixed > 0 && !st.logged) {
             st.logged = true;
@@ -213,8 +234,14 @@ public final class FanqieChrome {
             int hops = 0;
             while (up instanceof ViewGroup && hops++ < 4) {
                 ViewGroup g = (ViewGroup) up;
-                if (g.getClipChildren()) { g.setClipChildren(false); changed = true; }
-                if (g.getClipToPadding()) { g.setClipToPadding(false); changed = true; }
+                // 只对「比屏底短」的祖先放裁剪：全高祖先也放开的话，滚动内容会
+                // 穿过顶栏一路画到状态栏（书城/书架/我的顶栏穿透的来源之一）。
+                int[] clipLoc = new int[2];
+                g.getLocationInWindow(clipLoc);
+                if (clipLoc[1] + g.getHeight() < rootH - 2) {
+                    if (g.getClipChildren()) { g.setClipChildren(false); changed = true; }
+                    if (g.getClipToPadding()) { g.setClipToPadding(false); changed = true; }
+                }
                 // 0.2.9：祖先本身停在屏底上方（如 Coordinator 停在 2620）时，
                 // 只放裁剪不够，祖先高度也要补到屏底，否则子项长不出去。
                 int[] gloc = new int[2];
@@ -255,12 +282,22 @@ public final class FanqieChrome {
         } catch (Throwable ignored) {
         }
         if (content == null) return;
+        // 顶掉宿主自己的监听会连带丢掉它给顶栏/状态栏留的 padding，
+        // 内容就穿过顶栏到状态栏（小红书当年同病，退出这条路才好）。
+        // 先反射取出宿主原监听并链式调用，只改它返回值的 nav 下 inset。
+        final View.OnApplyWindowInsetsListener orig = readInsetsListener(content);
         try {
             content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override
                 public android.view.WindowInsets onApplyWindowInsets(View v,
                                                                      android.view.WindowInsets insets) {
                     try {
+                        if (orig != null) {
+                            android.view.WindowInsets r = orig.onApplyWindowInsets(v, insets);
+                            if (r != null) insets = r;
+                            if (insets.isConsumed()) return insets;
+                        }
+                        // 短剧已铺满，insets 例外保持原样，只补控件位置。
                         if (st.drama) return insets;
                         if (android.os.Build.VERSION.SDK_INT >= 30) {
                             int nav = android.view.WindowInsets.Type.navigationBars();
@@ -279,8 +316,113 @@ public final class FanqieChrome {
             });
             content.requestApplyInsets();
             st.insetsHooked = true;
+            Glass.log("Dock:番茄 insets 监听已链宿主原监听=" + (orig != null));
         } catch (Throwable ignored) {
         }
+    }
+
+
+    /** 反射读 View 现有的 OnApplyWindowInsetsListener（宿主的），读不到返回 null。 */
+    private static View.OnApplyWindowInsetsListener readInsetsListener(View v) {
+        try {
+            java.lang.reflect.Method m = View.class.getDeclaredMethod("getListenerInfo");
+            m.setAccessible(true);
+            Object info = m.invoke(v);
+            if (info == null) return null;
+            java.lang.reflect.Field f = info.getClass()
+                    .getDeclaredField("mOnApplyWindowInsetsListener");
+            f.setAccessible(true);
+            Object l = f.get(info);
+            return l instanceof View.OnApplyWindowInsetsListener
+                    ? (View.OnApplyWindowInsetsListener) l : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 短剧页挂布局监听：新 item 布局同帧就补偿，不等 800ms tick（防先沉后跳）。 */
+    private static void hookDramaLayout(final ViewGroup root, final FqState st) {
+        if (st.dramaLayoutHooked) return;
+        st.dramaLayoutHooked = true;
+        try {
+            root.getViewTreeObserver().addOnGlobalLayoutListener(
+                    new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                        @Override public void onGlobalLayout() {
+                            if (!st.drama || st.dramaExt <= 0) return;
+                            compensateDramaOverlays(root, root.getWidth(),
+                                    root.getHeight(),
+                                    (int) (24f * root.getResources()
+                                            .getDisplayMetrics().density), st);
+                        }
+                    });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 短剧锚底控件补偿：底边被延伸带到屏底附近、高度不超过六成屏、
+     * 不含视频表面的可见 overlay，translationY 上抬延伸量回原生锚点。
+     * 只认几何不认 id；嵌套只补最外层；宿主动画写了别的值就不打架。
+     */
+    private static int compensateDramaOverlays(ViewGroup root, int rootW, int rootH,
+                                               int tol, FqState st) {
+        int ext = st.dramaExt;
+        if (ext <= 0 || rootW <= 0 || rootH <= 0) return 0;
+        int hits = 0;
+        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+        stack.add(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 5000) {
+            View v = stack.poll();
+            if (v == null || v == root) {
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+                continue;
+            }
+            boolean compensated = st.dramaCompensated.containsKey(v);
+            if (compensated && v.getTranslationY() == -ext) { hits++; continue; }
+            if (!compensated && v.isShown()
+                    && v.getHeight() > 0 && v.getHeight() <= rootH * 0.62f
+                    && v.getWidth() >= rootW * 0.08f
+                    && !(v instanceof SurfaceView) && !(v instanceof TextureView)) {
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                int bottom = loc[1] + v.getHeight();
+                // 底边落进 Dock 带（屏底往上 ext）就算被盖：进度条等控件
+                // 原生位离栏上沿有一段距离时，延伸后底边不在屏底而在带内，
+                // 旧判据只认贴屏底会漏补，控件被 Dock/挡板挡住点不到。
+                boolean sankToBottom = bottom >= rootH - ext && bottom <= rootH + tol;
+                boolean inBottomRegion = loc[1] > rootH * 0.35f;
+                if (sankToBottom && inBottomRegion
+                        && !hasFullscreenVideo(v, rootW, rootH, 0)
+                        && (v.getTranslationY() == 0f
+                            || v.getTranslationY() == -ext)) {
+                    if (v.getTranslationY() != -ext) v.setTranslationY(-ext);
+                    st.dramaCompensated.put(v, Boolean.TRUE);
+                    hits++;
+                    continue; // 最外层已补，子树不再入栈防双重上抬
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+        }
+        return hits;
+    }
+
+    private static void restoreDramaCompensation(FqState st) {
+        try {
+            for (View v : new ArrayList<View>(st.dramaCompensated.keySet())) {
+                if (v != null && v.getTranslationY() == -st.dramaExt) {
+                    v.setTranslationY(0f);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        st.dramaCompensated.clear();
     }
 
     private static boolean isDramaPage(ViewGroup bar, ViewGroup root, int rootW, int rootH) {

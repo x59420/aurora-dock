@@ -21,7 +21,7 @@ import java.util.List;
 /**
  * 玻璃底下那块真实画面。
  *
- * 取景方式和 KernelSU 的 layerBackdrop 是同一个思路：**只画玻璃后面那块内容**，
+ * 取景方式和 Kyant 的 layerBackdrop 是同一个思路：**只画玻璃后面那块内容**，
  * 不截屏、不拍窗口。
  *
  *  - 采集根是 Activity 的 android.R.id.content。dock 挂在 DecorView 上，和 content

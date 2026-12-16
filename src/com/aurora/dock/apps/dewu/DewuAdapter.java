@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class DewuAdapter extends HostAdapter {
 
     @Override public String pkg() { return DewuAssets.PKG; }
+    /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return DewuAssets.LABEL; }
     @Override public String category() { return DewuAssets.category(); }
     @Override public String sortKey() { return DewuAssets.sortKey(); }

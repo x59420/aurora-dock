@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class DouyinAdapter extends HostAdapter {
 
     @Override public String pkg() { return DouyinAssets.PKG; }
+    /** 图标尺寸兜底规格（纯文字宿主，兜底 24dp）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return DouyinAssets.LABEL; }
     @Override public String category() { return DouyinAssets.category(); }
     @Override public String sortKey() { return DouyinAssets.sortKey(); }

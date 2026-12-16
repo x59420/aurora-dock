@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class WechatAdapter extends HostAdapter {
 
     @Override public String pkg() { return WechatAssets.PKG; }
+    /** 图标尺寸兜底规格（iOS Duo 官方 24 网格）；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return WechatAssets.LABEL; }
     @Override public String category() { return WechatAssets.category(); }
     @Override public String sortKey() { return WechatAssets.sortKey(); }

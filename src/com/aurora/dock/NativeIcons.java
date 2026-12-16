@@ -213,10 +213,19 @@ final class NativeIcons {
             // 照片判定，整格画下来带标签时包围盒非方形、实心判定也拒。
             // 这条不问结构：把原生格子原样画下来（临时恢复子 View 的 alpha/
             // 可见性、文字变透明），在图标区按几何找那颗实心圆裁方。
+            avatarDiag.setLength(0);
             Bitmap whole = captureAvatarByCellRender(cell);
             if (whole != null) {
                 logAvatarPath("整格渲染");
                 return whole;
+            }
+            // 整栏渲染裁格（0.2.25）：格子本身可能是透明点击层 / Litho 挂载层，
+            // 头像实际画在底栏那一层上，单画格子永远是空白或占位图。
+            // 把整条底栏画下来、按格子矩形裁回这一格，再按圆盘判据取头像。
+            Bitmap barWhole = captureAvatarByBarRender(cell);
+            if (barWhole != null) {
+                logAvatarPath("整栏渲染裁格");
+                return barWhole;
             }
             Bitmap b = GlassDockController.iconByDrawingCell(cell);
             if (b != null) {
@@ -232,6 +241,13 @@ final class NativeIcons {
             if (top != null) {
                 logAvatarPath("顶栏账号");
                 return top;
+            }
+            // 抓空时戳一下格子/底栏重绘：Litho 挂载或图片加载若因底栏被压透明
+            // 而停在占位图，invalidate 能促它下一轮重试前把头像挂上。
+            try {
+                cell.invalidate();
+                if (cell.getParent() instanceof View) ((View) cell.getParent()).invalidate();
+            } catch (Throwable ignored) {
             }
             logAvatarMiss(cell, flat, views);
         } catch (Throwable ignored) {
@@ -297,6 +313,9 @@ final class NativeIcons {
     /** 最近一次整格渲染的几何诊断（进未抓到日志，不用再猜卡在哪）。 */
     private static String lastCellRenderStats = "-";
 
+    /** 本轮头像抓取各条新路的判据数值（进未抓到日志）。 */
+    private static final StringBuilder avatarDiag = new StringBuilder();
+
     /**
      * 整格渲染取头像：不依赖 drawable / ImageView / 类名，宿主怎么画这一格
      * （Litho 自绘、Compose、普通 View）都原样画下来，再按几何裁出头像圆。
@@ -307,6 +326,95 @@ final class NativeIcons {
      * 文字变透明、格子背景摘掉，画完全部还原（同步主线程）。
      */
     private static Bitmap captureAvatarByCellRender(View cell) {
+        try {
+            int w = cell.getWidth();
+            int h = cell.getHeight();
+            if (w <= 0 || h <= 0 || w > 2048 || h > 2048) {
+                lastCellRenderStats = "格子未布局 " + w + "x" + h;
+                avatarDiag.append("格未布局").append(w).append('x').append(h).append(' ');
+                return null;
+            }
+            if (w > h * 3) {
+                // 宽高比不像单个 tab 格（更像整条底栏被当成一格）：中心裁方会
+                // 裁到中间那格的图标冒充头像，这条路直接放弃（整栏路会接手）。
+                lastCellRenderStats = "格子过宽疑似整条底栏 " + w + "x" + h;
+                return null;
+            }
+            Bitmap b = renderRestored(cell);
+            if (b == null) return null;
+            return extractAvatarFromCellBitmap(b, "格");
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * 整栏渲染裁格：格子可能是透明点击层，头像实际画在底栏层（Litho 挂载层）
+     * 上，单画格子永远空白。把最近的「整宽祖先」画下来，按格子矩形裁回这一格。
+     * 格子尺寸为 0（被我们压没布局）时按末格位置从栏宽推矩形。
+     */
+    private static Bitmap captureAvatarByBarRender(View cell) {
+        try {
+            int cw = cell.getWidth();
+            int ch = cell.getHeight();
+            View bar = null;
+            android.view.ViewParent p = cell.getParent();
+            for (int depth = 0; depth < 7 && p instanceof View; depth++) {
+                View v = (View) p;
+                int vw = v.getWidth();
+                int vh = v.getHeight();
+                if (vw > 0 && vh > 0 && vw <= 4096
+                        && vw >= Math.max(cw * 2.2f, cw + 80)
+                        && vh <= Math.max(ch * 2.6f, 220)) {
+                    bar = v;
+                    break;
+                }
+                p = v.getParent();
+            }
+            if (bar == null) {
+                avatarDiag.append("无栏祖先 ");
+                return null;
+            }
+            Bitmap bmp = renderRestored(bar);
+            if (bmp == null) return null;
+            float scale = bmp.getWidth() / (float) bar.getWidth();
+            int[] cl = new int[2];
+            int[] bl = new int[2];
+            cell.getLocationInWindow(cl);
+            bar.getLocationInWindow(bl);
+            int rx = cl[0] - bl[0];
+            int ry = cl[1] - bl[1];
+            int rw = cw;
+            int rh = ch;
+            if (rw <= 0) {
+                if (rx < 0 || rx >= bar.getWidth()) rx = bar.getWidth() * 3 / 4;
+                rw = bar.getWidth() - rx;
+            }
+            if (rh <= 0) {
+                ry = 0;
+                rh = bar.getHeight();
+            }
+            int x = Math.max(0, Math.round(rx * scale));
+            int y = Math.max(0, Math.round(ry * scale));
+            int wpx = Math.min(bmp.getWidth() - x, Math.round(rw * scale));
+            int hpx = Math.min(bmp.getHeight() - y, Math.round(rh * scale));
+            if (wpx < 20 || hpx < 20) {
+                avatarDiag.append("栏裁格太小").append(wpx).append('x').append(hpx).append(' ');
+                return null;
+            }
+            Bitmap crop = Bitmap.createBitmap(bmp, x, y, wpx, hpx);
+            return extractAvatarFromCellBitmap(crop, "栏");
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * 把一个 View（格子或整栏）原样画成位图：临时恢复子树 alpha/可见性
+     * （含 GONE，旧版只恢复 INVISIBLE）、文字变透明、摘掉根背景，画完全部还原。
+     * 直接 draw 只豁免根自己的 alpha，子 View 的不豁免，所以必须逐个恢复。
+     */
+    private static Bitmap renderRestored(View root) {
         java.util.List<View> touched = new java.util.ArrayList<>();
         java.util.List<Float> alphas = new java.util.ArrayList<>();
         java.util.List<Integer> viss = new java.util.ArrayList<>();
@@ -315,38 +423,28 @@ final class NativeIcons {
         Drawable oldBg = null;
         boolean bgCleared = false;
         try {
-            int w = cell.getWidth();
-            int h = cell.getHeight();
-            if (w <= 0 || h <= 0 || w > 2048 || h > 2048) {
-                lastCellRenderStats = "格子未布局 " + w + "x" + h;
-                return null;
-            }
-            if (w > h * 3) {
-                // 宽高比不像单个 tab 格（更像整条底栏被当成一格）：中心裁方会
-                // 裁到中间那格的图标冒充头像，这条路直接放弃。
-                lastCellRenderStats = "格子过宽疑似整条底栏 " + w + "x" + h;
-                return null;
-            }
-            collectCellRenderTouch(cell, touched, alphas, viss, tinted, colors, 0);
+            int w = root.getWidth();
+            int h = root.getHeight();
+            if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return null;
+            collectCellRenderTouch(root, touched, alphas, viss, tinted, colors, 0);
             for (int i = 0; i < touched.size(); i++) {
                 touched.get(i).setAlpha(1f);
-                if (viss.get(i) == View.INVISIBLE) touched.get(i).setVisibility(View.VISIBLE);
+                if (viss.get(i) != View.VISIBLE) touched.get(i).setVisibility(View.VISIBLE);
             }
             for (TextView t : tinted) t.setTextColor(0x00000000);
-            oldBg = cell.getBackground();
+            oldBg = root.getBackground();
             if (oldBg != null) {
-                cell.setBackground(null);
+                root.setBackground(null);
                 bgCleared = true;
             }
-            float scale = Math.min(2f, 640f / Math.max(w, h));
-            if (scale < 1f) scale = 1f;
+            float scale = Math.min(2f, 1600f / Math.max(w, h));
+            if (scale < 0.5f) scale = 0.5f;
             Bitmap b = Bitmap.createBitmap(Math.max(1, (int) (w * scale)),
                     Math.max(1, (int) (h * scale)), Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
             c.scale(scale, scale);
-            cell.draw(c);
-            // 图标区取上方 72%：头像在上、标签在下；无标签居中时头像底边约在 67%。
-            return extractAvatarSquare(b, 0.72f);
+            root.draw(c);
+            return b;
         } catch (Throwable ignored) {
             return null;
         } finally {
@@ -365,11 +463,252 @@ final class NativeIcons {
             }
             if (bgCleared) {
                 try {
-                    cell.setBackground(oldBg);
+                    root.setBackground(oldBg);
                 } catch (Throwable ignored) {
                 }
             }
         }
+    }
+
+    /**
+     * 从一格位图里取头像，三道判据依次试：
+     * ① 圆盘填充率（墨迹带分段排除标签行，盘内非背景占比）；
+     * ② 固定几何扫描（格子中央上方若干候选圆，取填充率最高者）；
+     * ③ 旧的包围盒覆盖率（extractAvatarSquare）。
+     * person 占位线框盘内填充只有 0.2 上下，三道都过不了，不会冒充头像
+     * 把重试锁死；字母头像/照片盘内填充 0.6~0.95。
+     */
+    private static Bitmap extractAvatarFromCellBitmap(Bitmap b, String tag) {
+        Bitmap disc = extractAvatarDisc(b, tag);
+        if (disc != null) return disc;
+        Bitmap fixed = extractAvatarFixed(b, tag);
+        if (fixed != null) return fixed;
+        return extractAvatarSquare(b, 0.72f);
+    }
+
+    /** 估一格位图的背景色：四边采样众数占四成半以上且不透明才算有底色。 */
+    private static int[] estimateBg(Bitmap b) {
+        int w = b.getWidth();
+        int h = b.getHeight();
+        java.util.HashMap<Integer, Integer> mode = new java.util.HashMap<>();
+        java.util.HashMap<Integer, Integer> modePx = new java.util.HashMap<>();
+        int total = 0;
+        int step = Math.max(1, Math.max(w, h) / 64);
+        for (int x = 0; x < w; x += step) {
+            total += perimeterVote(b.getPixel(x, 0), mode, modePx);
+            total += perimeterVote(b.getPixel(x, h - 1), mode, modePx);
+        }
+        for (int y = 0; y < h; y += step) {
+            total += perimeterVote(b.getPixel(0, y), mode, modePx);
+            total += perimeterVote(b.getPixel(w - 1, y), mode, modePx);
+        }
+        int samples = 2 * ((w + step - 1) / step + (h + step - 1) / step);
+        int bestKey = 0;
+        int best = 0;
+        for (java.util.Map.Entry<Integer, Integer> e : mode.entrySet()) {
+            if (e.getValue() > best) {
+                best = e.getValue();
+                bestKey = e.getKey();
+            }
+        }
+        if (total > 0 && best >= samples * 0.45f && modePx.containsKey(bestKey)) {
+            return new int[]{1, modePx.get(bestKey)};
+        }
+        return new int[]{0, 0};
+    }
+
+    private static boolean inkAt(Bitmap b, int x, int y, int[] bg, int[] bg2) {
+        int px = b.getPixel(x, y);
+        if (Color.alpha(px) <= 48) return false;
+        if (bg[0] == 1 && nearColor(px, bg[1])) return false;
+        if (bg2 != null && bg2[0] == 1 && nearColor(px, bg2[1])) return false;
+        return true;
+    }
+
+    /** 圆盘内非背景像素占比；colorsOut[0] 回填盘内量化颜色种数（照片判据）。 */
+    private static float discRatio(Bitmap b, float cx, float cy, float r,
+                                   int[] bg, int[] bg2, int[] colorsOut) {
+        int x0 = Math.max(0, (int) (cx - r));
+        int x1 = Math.min(b.getWidth() - 1, (int) (cx + r));
+        int y0 = Math.max(0, (int) (cy - r));
+        int y1 = Math.min(b.getHeight() - 1, (int) (cy + r));
+        int step = Math.max(1, (int) (r / 32));
+        int total = 0;
+        int ink = 0;
+        java.util.HashSet<Integer> colors = new java.util.HashSet<>();
+        for (int y = y0; y <= y1; y += step) {
+            for (int x = x0; x <= x1; x += step) {
+                float dx = x - cx;
+                float dy = y - cy;
+                if (dx * dx + dy * dy > r * r) continue;
+                total++;
+                if (inkAt(b, x, y, bg, bg2)) {
+                    ink++;
+                    int px = b.getPixel(x, y);
+                    colors.add(((px >> 19) & 0x1F) << 10
+                            | ((px >> 11) & 0x1F) << 5 | ((px >> 3) & 0x1F));
+                }
+            }
+        }
+        if (colorsOut != null) colorsOut[0] = colors.size();
+        return total > 0 ? ink / (float) total : 0f;
+    }
+
+    private static Bitmap cropSquareAt(Bitmap b, float cx, float cy, int side) {
+        int w = b.getWidth();
+        int h = b.getHeight();
+        side = Math.min(side, Math.min(w, h));
+        if (side < 12) return null;
+        int left = Math.max(0, Math.min(Math.round(cx - side / 2f), w - side));
+        int top = Math.max(0, Math.min(Math.round(cy - side / 2f), h - side));
+        return Bitmap.createBitmap(b, left, top, side, side);
+    }
+
+    /**
+     * 圆盘判据取头像：先按行墨迹分段，只取最上面一段（头像行），
+     * 标签行被空行隔开自动排除 —— 旧包围盒把标签字形算进盒高，
+     * 盒高被撑到头像直径 1.4 倍时覆盖率跌破 0.40，头像被误杀。
+     * 选中药丸撑宽盒时，周界众数认作第二背景重算（同旧逻辑）。
+     */
+    private static Bitmap extractAvatarDisc(Bitmap b, String tag) {
+        try {
+            int w = b.getWidth();
+            int h = b.getHeight();
+            int zoneH = Math.max(8, (int) (h * 0.82f));
+            int[] bg = estimateBg(b);
+            int[] bg2 = new int[]{0, 0};
+            for (int round = 0; round < 2; round++) {
+                int[] rowInk = new int[zoneH];
+                for (int y = 0; y < zoneH; y++) {
+                    int n = 0;
+                    for (int x = 0; x < w; x++) if (inkAt(b, x, y, bg, bg2)) n++;
+                    rowInk[y] = n;
+                }
+                int bandTop = -1;
+                int bandBottom = -1;
+                int gapRun = 0;
+                int gapLimit = Math.max(3, h / 20);
+                for (int y = 0; y < zoneH; y++) {
+                    if (rowInk[y] >= 2) {
+                        if (bandTop < 0) bandTop = y;
+                        bandBottom = y;
+                        gapRun = 0;
+                    } else if (bandTop >= 0) {
+                        if (++gapRun >= gapLimit) break;
+                    }
+                }
+                if (bandTop < 0) {
+                    avatarDiag.append(tag).append("无墨 ");
+                    return null;
+                }
+                int left = w;
+                int right = -1;
+                for (int y = bandTop; y <= bandBottom; y++) {
+                    for (int x = 0; x < w; x++) {
+                        if (!inkAt(b, x, y, bg, bg2)) continue;
+                        if (x < left) left = x;
+                        if (x > right) right = x;
+                    }
+                }
+                if (right < 0) return null;
+                int bw = right - left + 1;
+                int bh = bandBottom - bandTop + 1;
+                if (round == 0 && bg2[0] == 0) {
+                    // 盒周界大半同色不透明 = 药丸/底色撑的盒，认它作背景重算。
+                    java.util.HashMap<Integer, Integer> mode = new java.util.HashMap<>();
+                    java.util.HashMap<Integer, Integer> modePx = new java.util.HashMap<>();
+                    int perimeter = 0;
+                    int opaquePer = 0;
+                    for (int x = left; x <= right; x++) {
+                        perimeter += 2;
+                        opaquePer += perimeterVote(b.getPixel(x, bandTop), mode, modePx);
+                        opaquePer += perimeterVote(b.getPixel(x, bandBottom), mode, modePx);
+                    }
+                    for (int y = bandTop + 1; y < bandBottom; y++) {
+                        perimeter += 2;
+                        opaquePer += perimeterVote(b.getPixel(left, y), mode, modePx);
+                        opaquePer += perimeterVote(b.getPixel(right, y), mode, modePx);
+                    }
+                    int bestKey = 0;
+                    int best = 0;
+                    for (java.util.Map.Entry<Integer, Integer> e : mode.entrySet()) {
+                        if (e.getValue() > best) {
+                            best = e.getValue();
+                            bestKey = e.getKey();
+                        }
+                    }
+                    if (perimeter > 0 && opaquePer >= perimeter * 0.7f
+                            && best >= perimeter * 0.6f && modePx.containsKey(bestKey)
+                            && !(bg[0] == 1 && nearColor(modePx.get(bestKey), bg[1]))) {
+                        bg2 = new int[]{1, modePx.get(bestKey)};
+                        continue;
+                    }
+                }
+                int side = Math.max(bw, bh);
+                float cx = (left + right) / 2f;
+                float cy = (bandTop + bandBottom) / 2f;
+                int[] colors = new int[1];
+                float ratio = side >= 12
+                        ? discRatio(b, cx, cy, side / 2f, bg, bg2, colors) : 0f;
+                avatarDiag.append(tag).append("disc=")
+                        .append(String.format(Locale.ROOT, "%.2f", ratio))
+                        .append("盒").append(bw).append('x').append(bh).append(' ');
+                lastCellRenderStats = tag + "disc=" + String.format(Locale.ROOT, "%.2f", ratio)
+                        + " 盒=" + bw + "x" + bh;
+                if (side < 14 || side > h * 1.15f) return null;
+                if (ratio >= 0.50f || (ratio >= 0.38f && colors[0] >= 20)) {
+                    return cropSquareAt(b, cx, cy, side);
+                }
+                return null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /**
+     * 固定几何扫描：不依赖包围盒，在格子中央上方扫一组候选圆
+     * （头像必在图标位），取盘内填充率最高者。只验填充率与颜色种数，
+     * 不做照片判定 —— 字母头像、深色照片都过；person 线框盘内约 0.2，
+     * 阈值 0.55 把它挡在外面。
+     */
+    private static Bitmap extractAvatarFixed(Bitmap b, String tag) {
+        try {
+            int w = b.getWidth();
+            int h = b.getHeight();
+            int[] bg = estimateBg(b);
+            float bestRatio = 0f;
+            int bestSide = 0;
+            float bestCx = w / 2f;
+            float bestCy = h / 2f;
+            int bestColors = 0;
+            float[] sideFracs = {0.36f, 0.42f, 0.48f, 0.55f, 0.62f};
+            float[] cyFracs = {0.28f, 0.34f, 0.40f, 0.46f, 0.52f};
+            for (float sf : sideFracs) {
+                int side = Math.round(h * sf);
+                if (side < 14 || side > w * 0.78f) continue;
+                for (float cf : cyFracs) {
+                    float cy = h * cf;
+                    if (cy - side / 2f < -side * 0.15f || cy + side / 2f > h) continue;
+                    int[] colors = new int[1];
+                    float ratio = discRatio(b, w / 2f, cy, side / 2f, bg, null, colors);
+                    if (ratio > bestRatio) {
+                        bestRatio = ratio;
+                        bestSide = side;
+                        bestCy = cy;
+                        bestColors = colors[0];
+                    }
+                }
+            }
+            avatarDiag.append(tag).append("固定=")
+                    .append(String.format(Locale.ROOT, "%.2f", bestRatio)).append(' ');
+            if (bestSide >= 14 && (bestRatio >= 0.55f
+                    || (bestRatio >= 0.42f && bestColors >= 20))) {
+                return cropSquareAt(b, bestCx, bestCy, bestSide);
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private static void collectCellRenderTouch(View v, java.util.List<View> touched,
@@ -379,7 +718,7 @@ final class NativeIcons {
                                                java.util.List<Integer> colors, int depth) {
         if (v == null || depth > 8) return;
         try {
-            if (v.getAlpha() < 1f || v.getVisibility() == View.INVISIBLE) {
+            if (v.getAlpha() < 1f || v.getVisibility() != View.VISIBLE) {
                 touched.add(v);
                 alphas.add(v.getAlpha());
                 viss.add(v.getVisibility());
@@ -566,8 +905,14 @@ final class NativeIcons {
     }
 
     /**
-     * 顶栏账号头像：按 contentDescription 在窗口顶部找账号头像 View。
-     * 只认明确的账号语义 + 顶部区域 + 头像尺寸，免得抓到评论区别人的头像。
+     * 全窗口账号头像：按 contentDescription 找宿主自己的账号头像 View。
+     * 旧版只认「账号语义 + 顶部 18% + ≤72dp」——YouTube 顶栏已无账号头像，
+     * 头像只在「你」页头部（大尺寸、顶部 40% 内）和格子本身。
+     * 现在分两档收候选、按分排序逐个试：
+     *   账号语义（account/账号/账户/个人资料）：12~120dp，顶部 45% 内；
+     *   头像语义（avatar/头像/profile picture）：24~96dp，顶部 30% 内。
+     * 底部 18% 一律排除（那是底栏自己和评论区），免得抓到别人的头像。
+     * 只在格子/整栏都抓不到时才走这条，Instagram 正常路径不受影响。
      */
     private static Bitmap captureAvatarFromTopBar(View cell) {
         try {
@@ -576,41 +921,37 @@ final class NativeIcons {
             float density = cell.getResources().getDisplayMetrics().density;
             int rootH = root.getHeight();
             if (rootH <= 0) return null;
+            java.util.List<View> cand = new java.util.ArrayList<>();
+            java.util.List<Integer> score = new java.util.ArrayList<>();
             ArrayDeque<View> q = new ArrayDeque<>();
             q.add(root);
-            int budget = 600;
+            int budget = 1500;
             int[] loc = new int[2];
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
                 CharSequence cd = v.getContentDescription();
-                if (cd != null && v.getWidth() > 0 && v.getHeight() > 0) {
+                if (cd != null && v != cell && v.getWidth() > 0 && v.getHeight() > 0) {
                     String s = cd.toString().toLowerCase(Locale.ROOT);
                     boolean account = s.contains("account") || s.contains("账号")
                             || s.contains("账户") || s.contains("个人资料");
+                    boolean avatarWord = s.contains("avatar") || s.contains("头像")
+                            || s.contains("profile picture");
                     float wdp = v.getWidth() / density;
                     float hdp = v.getHeight() / density;
-                    if (account && wdp >= 12f && wdp <= 72f && hdp >= 12f && hdp <= 72f) {
+                    float ratio = wdp / Math.max(1f, hdp);
+                    if ((account || avatarWord) && ratio >= 0.6f && ratio <= 1.7f) {
                         v.getLocationInWindow(loc);
-                        if (loc[1] < rootH * 0.18f) {
-                            if (v instanceof ImageView) {
-                                Drawable d = ((ImageView) v).getDrawable();
-                                if (d != null) {
-                                    Bitmap raw = rasterOriginal(d);
-                                    Bitmap p = raw != null ? polishAvatar(raw) : null;
-                                    if (p != null && (d instanceof BitmapDrawable
-                                            || looksPhotographic(p)
-                                            || looksFilledAvatar(p))) return p;
-                                }
-                            }
-                            Bitmap drawn = drawViewRaw(v);
-                            if (drawn != null) {
-                                Bitmap sq = extractAvatarSquare(drawn, 1.0f);
-                                if (sq != null) return sq;
-                                Bitmap p = polishAvatar(drawn);
-                                if (p != null && (looksPhotographic(p)
-                                        || looksFilledAvatar(p))) return p;
-                            }
+                        boolean ok = account
+                                ? (wdp >= 12f && wdp <= 120f && hdp >= 12f && hdp <= 120f
+                                        && loc[1] < rootH * 0.45f)
+                                : (wdp >= 24f && wdp <= 96f && hdp >= 24f && hdp <= 96f
+                                        && loc[1] < rootH * 0.30f);
+                        if (ok && loc[1] + v.getHeight() < rootH * 0.82f) {
+                            cand.add(v);
+                            // 账号语义优先，其次越大越像本人头像、越靠上越优先。
+                            score.add((account ? 10000 : 0) + (int) (wdp * 4)
+                                    - (int) (loc[1] / Math.max(1f, density)));
                         }
                     }
                 }
@@ -619,6 +960,35 @@ final class NativeIcons {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            java.util.List<Integer> order = new java.util.ArrayList<>();
+            for (int i = 0; i < cand.size(); i++) order.add(i);
+            java.util.Collections.sort(order, (a, b) -> score.get(b) - score.get(a));
+            int tried = 0;
+            for (int idx : order) {
+                if (++tried > 5) break;
+                View v = cand.get(idx);
+                if (v instanceof ImageView) {
+                    Drawable d = ((ImageView) v).getDrawable();
+                    if (d != null) {
+                        Bitmap raw = rasterOriginal(d);
+                        Bitmap p = raw != null ? polishAvatar(raw) : null;
+                        if (p != null && (d instanceof BitmapDrawable
+                                || looksPhotographic(p)
+                                || looksFilledAvatar(p))) return p;
+                    }
+                }
+                Bitmap drawn = drawViewRaw(v);
+                if (drawn != null) {
+                    Bitmap disc = extractAvatarDisc(drawn, "账号");
+                    if (disc != null) return disc;
+                    Bitmap sq = extractAvatarSquare(drawn, 1.0f);
+                    if (sq != null) return sq;
+                    Bitmap p = polishAvatar(drawn);
+                    if (p != null && (looksPhotographic(p)
+                            || looksFilledAvatar(p))) return p;
+                }
+            }
+            avatarDiag.append("账号候选").append(cand.size()).append(' ');
         } catch (Throwable ignored) {
         }
         return null;
@@ -705,7 +1075,8 @@ final class NativeIcons {
             sb.append(" 格子=").append(cell.getWidth()).append('x').append(cell.getHeight())
                     .append(" vis=").append(cell.getVisibility())
                     .append(" alpha=").append(cell.getAlpha())
-                    .append(" 整格渲染=").append(lastCellRenderStats);
+                    .append(" 整格渲染=").append(lastCellRenderStats)
+                    .append(" 判据=").append(avatarDiag);
             if (AVATAR_MISS_LOGGED.add(sb.toString())) {
                 Glass.log("Dock:末格头像未抓到 结构=" + sb);
             }

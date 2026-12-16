@@ -55,11 +55,11 @@ import java.util.WeakHashMap;
  * 滑入时不下沉；它们不在 feed 页，不影响 feed。
  *
  * 同步生效：发现 overlay 时立刻设补偿，并给它挂 attach / layout /
- * pre-draw 同步守卫 —— 宿主绑定、回收、重置 translation 后，
+ * draw 同步守卫 —— 宿主绑定、回收、重置 translation 后，
  * 在同一帧绘制前就补回，不再有下沉帧。守卫只在值偏离目标时写：
- * 宿主自己写 translation（动画/隐藏）时按写入方式区分——
+ * 宿主自己写 translation（动画/隐藏）时按写入方式区分并锁定模式——
  * 绝对值写入（animator/Litho 过渡）就把补偿叠加在宿主值之上跟随，
- * 从当前值渐变的写入（ViewPropertyAnimator）不打架、跟随宿主，
+ * 从当前值渐变的写入（ViewPropertyAnimator）按动画进度斜坡叠加补偿，
  * 回到 0（绑定重置/动画落点）时重新叠加补偿。不与宿主动画互抢。
  *
  * 顶部控件消失：延伸链旧版无条件把每一层祖先 height 拉满，
@@ -69,6 +69,26 @@ import java.util.WeakHashMap;
  * （只清 margin/padding 让 weight 分配），已布局且矮于半屏的
  * 祖先层不拉 height、父容器矮于半屏不清 paddingBottom。
  * 另打一行链结构诊断日志，真机再消失时能对着日志看是哪一层。
+ *
+ * 现象四（0.2.24 真机）：大跳没了，控件还轻微跳动。排查出四个残余来源：
+ * ① 发现扫描被 16ms 节流挡在帧外：新 item 绑定那一帧若距上次扫描不足
+ *    16ms（120Hz 屏一帧才 8.3ms），扫描推迟到下一帧，首帧下沉 ext 一闪。
+ * ② 守卫挂在 pre-draw：宿主若在自己的 pre-draw / layout 回调里写
+ *    translation（注册比我们晚、执行在我们之后），那一帧按宿主原值画、
+ *    下一帧才被守卫拉回，动画/滚动期间反复一帧下沉。
+ * ③ sync 按单帧 delta 大小分类宿主写入且不锁定：相对动画
+ *    （ViewPropertyAnimator 从当前补偿值出发）全程跟随不补偿，动画结束
+ *    补偿丢失、下沉 ext，直到宿主重置才跳回；delta 在阈值附近翻转时
+ *    模式中途切换，一帧跳 ext。
+ * ④ 延伸链守卫每轮 tick 按瞬时高度/兄弟可见性重判：宿主重置
+ *    LayoutParams/padding 后，若这一轮守卫恰好翻转就不重新延伸，
+ *    pager 高度在两轮 tick 间来回，overlay 锚点跟着跳。
+ * 对应修法：扫描改在 global-layout 阶段同帧执行（pre-draw 兜底，
+ * 不再时间节流）；守卫改挂 draw 阶段（dispatchOnDraw 在一切
+ * animator/layout/pre-draw 写入之后、真正绘制之前，是同帧最后写入位）；
+ * 宿主动画模式在首帧分类后锁定到动画结束，相对动画按进度斜坡叠加
+ * 补偿、结束时已对齐不跳；延伸决策粘性化，延过一层就一直重新断言，
+ * 守卫只管第一次。补偿量优先取稳定的 origBarH 而非瞬时栏高。
  */
 public final class InstagramExtend {
 
@@ -92,6 +112,13 @@ public final class InstagramExtend {
     private static long lastScanAt;
     private static boolean layoutDirty;
 
+    /** 宿主动画模式：无 / 绝对值写入（补偿叠加跟随）/ 相对渐变（斜坡叠加）。 */
+    private static final int MODE_NONE = 0;
+    private static final int MODE_ABS = 1;
+    private static final int MODE_REL = 2;
+    /** 宿主两次写入间隔超过它视为动画已结束（约 8 帧 @120Hz / 4 帧 @60Hz）。 */
+    private static final long ANIM_GAP_MS = 70L;
+
     /** 单个 overlay 的补偿状态。hostBase = 宿主意图的 translationY，目标 = hostBase - ext。 */
     private static final class Comp {
         float hostBase;
@@ -102,12 +129,23 @@ public final class InstagramExtend {
         boolean classified; // 兜底组件已确认是 Reels overlay（粘性，不再翻转）
         boolean hooked;
         ViewTreeObserver observer;
-        ViewTreeObserver.OnPreDrawListener preDraw;
+        ViewTreeObserver.OnDrawListener drawGuard;
+        // 宿主动画锁定状态：模式在动画首帧分类后不再翻转，结束才解锁。
+        int mode;
+        float animS;        // 相对动画起点（我们补偿后的渲染值）
+        float animHostBase; // 相对动画开始时的宿主意图
+        float lastHostValue; // 宿主最近一次写入的值
+        long lastHostWriteAt;
     }
 
     private static final WeakHashMap<View, Comp> COMPS = new WeakHashMap<View, Comp>();
     private static final WeakHashMap<View, ViewTreeObserver> PAGER_HOOKED =
             new WeakHashMap<View, ViewTreeObserver>();
+    /** 延伸决策粘性：延过 height / 清过 padding 的层，之后每轮无条件重新断言。 */
+    private static final WeakHashMap<View, Boolean> HEIGHT_STICKY =
+            new WeakHashMap<View, Boolean>();
+    private static final WeakHashMap<View, Boolean> PAD_STICKY =
+            new WeakHashMap<View, Boolean>();
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         try {
@@ -127,6 +165,7 @@ public final class InstagramExtend {
                 overlayIds = new int[]{
                         res.getIdentifier("clips_ufi_component", "id", pkg),
                         res.getIdentifier("clips_media_info_component", "id", pkg),
+                        res.getIdentifier("clips_attached_scrubber_container", "id", pkg),
                         res.getIdentifier("clips_caption_component", "id", pkg),
                         res.getIdentifier("clips_author_info_component", "id", pkg),
                 };
@@ -147,7 +186,9 @@ public final class InstagramExtend {
                 Glass.log("Dock:Instagram 内容链已延伸到屏底（pager/main 容器）");
             }
             // 延伸量 = 原生栏高度：pager 底边从栏上沿下移到窗口底边的距离。
-            int ext = bar.getHeight() > 0 ? bar.getHeight() : origBarH;
+            // 优先 origBarH（捕获的原生栏高，稳定），瞬时 bar 高度可能正被
+            // 遮罩/折叠动画改动，拿它当补偿量会让目标跟着测量抖。
+            int ext = origBarH > 0 ? origBarH : bar.getHeight();
             updateExt(ext);
             if (extLatch > 0 && pager != null) {
                 pagerRef = new WeakReference<View>(pager);
@@ -185,9 +226,12 @@ public final class InstagramExtend {
     }
 
     /**
-     * 给 pager 挂布局脏标记 + pre-draw 扫描：新 item 绑定触发布局后，
-     * 同一帧绘制前就发现并补偿新 overlay，不等 tick、不出下沉帧。
-     * observer 换了（detach/reattach）就在 tick 里补挂。
+     * 给 pager 挂 global-layout 扫描 + pre-draw 兜底：新 item 绑定触发布局后，
+     * 在布局阶段同一帧就发现并补偿新 overlay，不等 tick、不出下沉帧。
+     * 旧版只在 pre-draw 扫且带 16ms 节流，120Hz 屏上一帧 8.3ms，
+     * 新 item 首帧常被节流挡到下一帧才补偿，下沉一闪就是轻微跳动来源之一。
+     * 现在 global-layout 直接扫（4ms 内重复布局合并，漏掉的由同帧
+     * pre-draw 无节流兜底），每帧至多扫一次。observer 换了就在 tick 补挂。
      */
     private static void hookPager(final View pager) {
         try {
@@ -197,15 +241,21 @@ public final class InstagramExtend {
             PAGER_HOOKED.put(pager, ob);
             ob.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
                 @Override public void onGlobalLayout() {
-                    layoutDirty = true;
+                    try {
+                        layoutDirty = true;
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if (now - lastScanAt < 4L) return; // 同帧 pre-draw 兜底
+                        layoutDirty = false;
+                        View p = pagerRef == null ? null : pagerRef.get();
+                        if (p != null && extLatch > 0) scanAndCompensate(p);
+                    } catch (Throwable ignored) {
+                    }
                 }
             });
             ob.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
                 @Override public boolean onPreDraw() {
                     try {
                         if (!layoutDirty) return true;
-                        long now = android.os.SystemClock.uptimeMillis();
-                        if (now - lastScanAt < 16L) return true;
                         layoutDirty = false;
                         View p = pagerRef == null ? null : pagerRef.get();
                         if (p != null && extLatch > 0) scanAndCompensate(p);
@@ -229,6 +279,7 @@ public final class InstagramExtend {
      */
     private static void scanAndCompensate(View pager) {
         lastScanAt = android.os.SystemClock.uptimeMillis();
+        if (!pager.isShown()) return; // 不在屏上就没有首帧问题，省掉整树遍历
         ArrayList<View> hits = new ArrayList<View>();
         int[] budget = new int[]{8000};
         collect(pager, hits, budget, 0);
@@ -239,6 +290,19 @@ public final class InstagramExtend {
         for (View v : hits) {
             if (hasHitAncestor(v, hits)) continue;
             boolean primary = v.getId() == overlayIds[0] || v.getId() == overlayIds[1];
+            // 进度条（scrubber）单独认：它必须在 Dock 上方能拖。feed 视频
+            // 里也可能有同 id，只补偿底边贴屏底的那种（Reels），feed 中段
+            // 的不碰。已注册的粘性保持，不随滚动翻转。
+            if (overlayIds.length > 2 && v.getId() == overlayIds[2] && overlayIds[2] != 0) {
+                Comp existing = COMPS.get(v);
+                if ((existing == null || !existing.classified)
+                        && !isAnchoredFallback(v, loc)) continue;
+                Comp c = register(v, true);
+                c.classified = true;
+                sync(v, c);
+                n++;
+                continue;
+            }
             if (!primary) {
                 if (primaryIdsResolved) {
                     feedSkipped++;
@@ -262,7 +326,7 @@ public final class InstagramExtend {
         if (n > 0 && !loggedComp) {
             loggedComp = true;
             Glass.log("Dock:Instagram Reels overlay 同步补偿 " + extLatch
-                    + "px（" + n + " 个主组件，attach/layout/pre-draw 守卫）");
+                    + "px（" + n + " 个主组件，attach/layout/draw 守卫）");
         }
     }
 
@@ -277,7 +341,7 @@ public final class InstagramExtend {
                 && uncompTop > rootHCache / 3;
     }
 
-    /** 注册 overlay：立刻补偿 + 挂 attach/layout/pre-draw 同步守卫（只挂一次）。 */
+    /** 注册 overlay：立刻补偿 + 挂 attach/layout/draw 同步守卫（只挂一次）。 */
     private static Comp register(final View v, boolean primary) {
         Comp c = COMPS.get(v);
         if (c == null) {
@@ -290,18 +354,24 @@ public final class InstagramExtend {
             final Comp comp = c;
             v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View view) {
-                    ensurePreDraw(view, comp);
-                    sync(view, comp);
+                    ensureDrawGuard(view, comp);
+                    // 回收复用后重新 attach：绑定写入是绝对值，
+                    // 不按 delta 猜模式，避免旧 item 的 hostBase 残留误判。
+                    sync(view, comp, true);
                 }
                 @Override public void onViewDetachedFromWindow(View view) {
                     try {
                         if (comp.observer != null && comp.observer.isAlive()
-                                && comp.preDraw != null) {
-                            comp.observer.removeOnPreDrawListener(comp.preDraw);
+                                && comp.drawGuard != null) {
+                            comp.observer.removeOnDrawListener(comp.drawGuard);
                         }
                     } catch (Throwable ignored) {
                     }
                     comp.observer = null;
+                    // detach 打断动画：相对动画以宿主最后写入值为落点对齐，
+                    // 模式解锁，复用时不带旧动画状态。
+                    if (comp.mode == MODE_REL) comp.hostBase = comp.lastHostValue;
+                    comp.mode = MODE_NONE;
                 }
             });
             v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
@@ -311,55 +381,102 @@ public final class InstagramExtend {
                 }
             });
         }
-        ensurePreDraw(v, c);
+        ensureDrawGuard(v, c);
         return c;
     }
 
-    private static void ensurePreDraw(final View v, final Comp c) {
+    /**
+     * draw 阶段守卫：dispatchOnDraw 在 animator / layout / pre-draw 一切
+     * 宿主写入之后、根视图真正绘制之前触发，是同帧最后写入位。
+     * 旧版 pre-draw 守卫排在宿主自己的 pre-draw 回调之前时，宿主后写的值
+     * 那一帧按原样画出（下沉 ext）、下一帧才被拉回，动画期间反复跳。
+     * 这里写 translationY 直接更新 RenderNode 属性，本帧绘制即生效；
+     * 只在偏离目标时写，写后多一帧遍历自检即 settle，不自激振荡。
+     */
+    private static void ensureDrawGuard(final View v, final Comp c) {
         try {
             ViewTreeObserver ob = v.getViewTreeObserver();
             if (ob == null || !ob.isAlive() || c.observer == ob) return;
-            if (c.preDraw == null) {
+            if (c.drawGuard == null) {
                 final WeakReference<View> ref = new WeakReference<View>(v);
-                c.preDraw = new ViewTreeObserver.OnPreDrawListener() {
-                    @Override public boolean onPreDraw() {
+                c.drawGuard = new ViewTreeObserver.OnDrawListener() {
+                    @Override public void onDraw() {
                         View view = ref.get();
                         if (view != null) sync(view, c);
-                        return true;
                     }
                 };
             }
-            ob.addOnPreDrawListener(c.preDraw);
+            ob.addOnDrawListener(c.drawGuard);
             c.observer = ob;
         } catch (Throwable ignored) {
         }
     }
 
-    /**
-     * 把 overlay 的 translation 同步到 hostBase - ext，只在偏离时写。
-     * 宿主写过 translation（当前值 != 我们上次设的值）时区分三种情况：
-     * 回到 0 或回到 hostBase = 绑定重置/动画落点，hostBase 不变、重新叠加；
-     * 大幅跳变 = 宿主按绝对值写（animator/Litho 过渡），新值即 hostBase，
-     * 补偿叠加其上跟随动画；小幅渐变 = 从当前值出发的动画
-     * （ViewPropertyAnimator），不打架，跟随宿主值。
-     */
     private static void sync(View v, Comp c) {
+        sync(v, c, false);
+    }
+
+    /**
+     * 把 overlay 的 translation 同步到「宿主意图 - ext」，只在偏离目标时写。
+     * 宿主写入（当前值 != 我们上次设的值）按动画首帧分类并锁定模式，
+     * 动画期间不再翻转（旧版逐帧按 delta 分类，阈值附近一翻转就跳 ext）：
+     * 绝对值写入（animator/Litho 过渡，首帧跳变大）→ 补偿叠加在宿主值上
+     * 跟随；相对渐变（ViewPropertyAnimator 从补偿后的当前值出发，首帧
+     * 小步）→ 按进度斜坡叠加补偿，动画结束时补偿已全量对齐、不跳回
+     * （旧版全程跟随不补偿，结束下沉 ext 直到宿主重置才跳回）。
+     * 回到 0 / hostBase = 绑定重置或动画落点，直接重新叠加。
+     * absoluteHint = attach 时的绑定写入，无条件按绝对值处理。
+     */
+    private static void sync(View v, Comp c, boolean absoluteHint) {
         try {
             if (extLatch <= 0) return;
+            long now = android.os.SystemClock.uptimeMillis();
             float cur = v.getTranslationY();
             if (!c.known) {
                 c.hostBase = cur;
+                c.lastHostValue = cur;
                 c.known = true;
-            } else if (!c.hasSet || Math.abs(cur - c.lastSet) > 0.5f) {
-                float delta = c.hasSet ? cur - c.lastSet : 0f;
-                if (Math.abs(cur) <= 0.5f || Math.abs(cur - c.hostBase) <= 0.5f
-                        || Math.abs(delta) > extLatch * 0.75f) {
-                    c.hostBase = cur;
-                } else {
-                    c.hostBase = cur + extLatch;
+            } else {
+                boolean hostWrote = !c.hasSet || Math.abs(cur - c.lastSet) > 0.5f;
+                boolean animOver = c.mode != MODE_NONE
+                        && now - c.lastHostWriteAt > ANIM_GAP_MS;
+                if (animOver && c.mode == MODE_REL) {
+                    // 上一段相对动画已结束：以宿主最后写入值为意图对齐，
+                    // 再处理这次的新写入，分类基准回到对齐后的渲染值。
+                    c.hostBase = c.lastHostValue;
+                    c.lastSet = c.hostBase - extLatch;
+                    c.mode = MODE_NONE;
+                } else if (animOver) {
+                    c.mode = MODE_NONE;
+                }
+                if (hostWrote) {
+                    float delta = c.hasSet ? cur - c.lastSet : 0f;
+                    boolean continuing = c.mode != MODE_NONE;
+                    if (absoluteHint || Math.abs(cur) <= 0.5f
+                            || Math.abs(cur - c.hostBase) <= 0.5f) {
+                        c.mode = MODE_NONE;
+                        c.hostBase = cur;
+                    } else if (continuing) {
+                        if (c.mode == MODE_ABS) c.hostBase = cur;
+                        // MODE_REL：hostBase 保持 animHostBase，目标走斜坡。
+                    } else if (Math.abs(delta) > extLatch * 0.75f) {
+                        c.mode = MODE_ABS;
+                        c.hostBase = cur;
+                    } else {
+                        c.mode = MODE_REL;
+                        c.animS = c.lastSet;
+                        c.animHostBase = c.hostBase;
+                    }
+                    c.lastHostValue = cur;
+                    c.lastHostWriteAt = now;
                 }
             }
-            float target = c.hostBase - extLatch;
+            float target;
+            if (c.mode == MODE_REL) {
+                target = c.lastHostValue - extLatch * relProgress(c);
+            } else {
+                target = c.hostBase - extLatch;
+            }
             if (Math.abs(cur - target) > 0.5f) {
                 v.setTranslationY(target);
             }
@@ -369,8 +486,35 @@ public final class InstagramExtend {
         }
     }
 
+    /**
+     * 相对动画进度估计：动画从 animS（补偿后渲染值）渐变到宿主目标 T，
+     * 理想渲染 = 宿主值 - ext * 进度（起点补偿已含在 animS 里、终点
+     * 需全量补偿，中间斜坡过渡，全程连续不跳）。T 猜测：朝 0 移动且
+     * 原意图非 0（从隐藏位显示）猜 T=0；其余（回静止位/隐藏）猜
+     * T=animHostBase——隐藏时进度先于宿主值到达 1 并钳住，表现为
+     * 控件晚 ext 距离才开始下移，连续无跳。猜错的残差在动画结束
+     * 对齐时一次补齐，上限 ext * (1 - 末帧进度)。
+     */
+    private static float relProgress(Comp c) {
+        float s = c.animS;
+        float cur = c.lastHostValue;
+        float tGuess = c.animHostBase;
+        if (c.animHostBase != 0f && Math.abs(cur) < Math.abs(s)
+                && (cur - s) * (0f - s) > 0f) {
+            tGuess = 0f;
+        }
+        float denom = tGuess - s;
+        if (Math.abs(denom) <= 0.5f) return 1f;
+        float p = (cur - s) / denom;
+        if (p < 0f) return 0f;
+        if (p > 1f) return 1f;
+        return p;
+    }
+
     private static void collect(View view, ArrayList<View> hits, int[] budget, int depth) {
         if (view == null || budget[0]-- <= 0 || depth > 24) return;
+        // GONE 子树不画、没有首帧问题，剪掉省遍历；变可见会触发布局重新扫描。
+        if (view.getVisibility() == View.GONE) return;
         int id = view.getId();
         if (id != View.NO_ID) {
             for (int oid : overlayIds) {
@@ -422,8 +566,13 @@ public final class InstagramExtend {
                         .append(",parent=").append(parentGroup.getClass().getSimpleName())
                         .append(",kids=").append(parentGroup.getChildCount()).append(")");
             }
-            // 这一层底边已到窗口底：延伸已达成，上面的层一个都不碰。
-            if (depth > 0 && rootH > 0 && cur.getHeight() > 0) {
+            boolean stickyH = HEIGHT_STICKY.containsKey(cur);
+            boolean stickyP = PAD_STICKY.containsKey(parentGroup);
+            // 这一层底边已到窗口底且从没延过它：延伸已达成，上面的层不碰。
+            // 延过的层不走这个出口——底边位置含祖先 translation，切页动画
+            // 期间会误判达成而跳过上层重新断言，宿主重置的 padding/margin
+            // 就留一轮 tick，pager 高度来回跳。
+            if (depth > 0 && rootH > 0 && cur.getHeight() > 0 && !stickyH && !stickyP) {
                 int[] loc = new int[2];
                 cur.getLocationInWindow(loc);
                 if (loc[1] + cur.getHeight() >= rootH - 1) break;
@@ -436,8 +585,12 @@ public final class InstagramExtend {
             ViewGroup.LayoutParams lp = cur.getLayoutParams();
             if (lp != null) {
                 boolean dirty = false;
-                if (!smallAncestor && !squeezeRisk
+                // 守卫只管第一次延伸；延过就粘性重新断言，宿主重置
+                // LayoutParams 后不因这一轮守卫翻转而漏延一轮。
+                // 只记我们真改过的层，不扩大到宿主本来就 MATCH_PARENT 的祖先。
+                if ((stickyH || (!smallAncestor && !squeezeRisk))
                         && lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                    HEIGHT_STICKY.put(cur, Boolean.TRUE);
                     lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
                     dirty = true;
                 }
@@ -454,10 +607,11 @@ public final class InstagramExtend {
                 }
             }
             if (parentGroup != root
-                    && !(rootH > 0 && parentGroup.getHeight() > 0
-                            && parentGroup.getHeight() < rootH / 2)) {
+                    && (stickyP || !(rootH > 0 && parentGroup.getHeight() > 0
+                            && parentGroup.getHeight() < rootH / 2))) {
                 int padBottom = parentGroup.getPaddingBottom();
                 if (padBottom >= 1 && padBottom <= maxPad) {
+                    PAD_STICKY.put(parentGroup, Boolean.TRUE);
                     parentGroup.setPadding(parentGroup.getPaddingLeft(),
                             parentGroup.getPaddingTop(),
                             parentGroup.getPaddingRight(), 0);
@@ -466,7 +620,8 @@ public final class InstagramExtend {
             }
             if (parentGroup == root) break;
             if (parentGroup.getHeight() > 0 && rootH > 0
-                    && parentGroup.getHeight() >= rootH - 1) break;
+                    && parentGroup.getHeight() >= rootH - 1
+                    && !HEIGHT_STICKY.containsKey(parentGroup)) break;
             cur = parentGroup;
         }
         if (diag != null && diag.length() > 0) {

@@ -11,6 +11,8 @@ import com.aurora.dock.apps.HostAdapter;
 public final class TelecomAdapter extends HostAdapter {
 
     @Override public String pkg() { return TelecomAssets.PKG; }
+    /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp（dimen 值 0x18））；运行时探测原生图标 View 优先。 */
+    @Override public float iconSizeDp() { return 24f; }
     @Override public String label() { return TelecomAssets.LABEL; }
     @Override public String category() { return TelecomAssets.category(); }
     @Override public String sortKey() { return TelecomAssets.sortKey(); }
@@ -66,22 +68,19 @@ public final class TelecomAdapter extends HostAdapter {
     @Override public boolean legacyLayout() { return TelecomSweep.legacyLayout(); }
 
     /**
-     * 0.2.2（用户第 2 条：底色一直没去掉）：这家的底栏是自绘 / Compose 画的，
-     * 没有背景可摘；内容容器的高度又被宿主写死成「屏高 − 底栏高」——
-     * 底栏那一带根本没有页面像素，玻璃透过去就是那条死色。
-     * 打开这一条之后，平台层会把那个死高度按几何补回屏底（原值记着，换页还原）。
+     * 平台层「把死高度补回屏底」。关掉（0.2.24「东西消失」收窄）：
+     * 平台 growContentToBottom 会把所有短一截的整宽容器一起补高并全子树
+     * padding 归零，与 TelecomChrome 的 expand 叠加成倍延伸、锚底元素下沉。
+     * 铺底只由 TelecomChrome 单链补高 + padding 补偿负责。
      */
-    @Override public boolean bandFill() { return true; }
+    @Override public boolean bandFill() { return false; }
 
-    /**
-     * 0.2.7：首页顶部轮播 / 公告一直在动，铺底的顶部锚点校验每轮误判还原、
-     * 三振黑名单 15 秒 —— 这就是「底色偶尔去掉、立马又恢复」。豁免校验，保留补高。
-     */
-    @Override public boolean growAnchorExempt() { return true; }
+    /** 平台补高已关（bandFill=false），顶部锚点校验豁免无从谈起。 */
+    @Override public boolean growAnchorExempt() { return false; }
 
     // ---- 页面规则（0.2.1 通用 / 0.2.7 自有）----
-    // 通用部分（窗口链拉伸）仍走 GenericChrome；自有 TelecomChrome 挂布局监听，
-    // 宿主重设布局的同一帧把铺底写回去，不等平台 800ms 节拍。
+    // 通用部分（窗口链拉伸）仍走 GenericChrome；自有 TelecomChrome 只扩一条
+    // 内容链、padding 加补偿、切页还原，布局监听只复核已扩链的漂移。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         TelecomChrome.apply(act, bar, origBarH);

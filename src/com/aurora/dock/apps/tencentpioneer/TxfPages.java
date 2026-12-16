@@ -27,8 +27,9 @@ public final class TxfPages {
     public static String[] videoTabNames() { return new String[0]; }
 
     public static boolean splitPlus() { return false; }
-    public static boolean inlinePlus() { return false; }
+    /** 中间格固定是黑圆绿＋发布键（原生标签会误读成「社群」，靠固定结构认，不靠读）。 */
+    public static boolean inlinePlus() { return true; }
     public static boolean noCenterPlusSlot() { return false; }
-    public static boolean centerPlusAlways() { return false; }
+    public static boolean centerPlusAlways() { return true; }
     public static boolean clickFirst() { return false; }
 }
