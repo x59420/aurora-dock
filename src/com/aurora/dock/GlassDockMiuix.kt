@@ -62,9 +62,9 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -167,24 +167,31 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
  * Aurora Dock 设置（2026-12-16 iOS 规范重设计）：
  * 底部液态 Dock 四格（应用 / 主题 / 日志 / 关于），应用页大标题用
  * 应用名称，其余页不设大标题（与 Dock 标签重复）；关于页按预览：
- * 真应用图标 + 名称/版本/一句话 + 版本/仓库/作者/开源协议卡 +
- * 更新日志/鸣谢卡，鸣谢点进去是头像名称列表（官方 GitHub 头像
- * 打包在 drawable-nodpi，离线可看），外链点按打开浏览器；
+ * 真应用图标 + 名称/一句话（顶部不显示版本）+ 版本/仓库/作者/开源协议卡 +
+ * 更新日志/鸣谢卡（鸣谢行右边不显示名称，只留箭头），鸣谢
+ * 点进去是头像名称列表子页（子页普通淡入淡出切换不从底部弹上、底部 Dock 保留，左上返回
+ * 液态玻璃版为 Kyant 玻璃圆钮、Miuix 版纯箭头不弄玻璃；
+ * 官方 GitHub 头像打包在 assets，离线可看），外链点按打开浏览器；
  * 应用页顶部 LSPosed 状态卡（KernelSU 式实色卡）；主题页按
  * KernelSU 主题设置布局（不跳页）：居中手机预览（真 Dock 在
  * 手机底部，固定四格）+ 选项卡
- * （主题/界面风格右边方框弹悬浮弹窗 + Monet 调色盘：默认关，开了出强调色，选了非默认
+ * （主题/界面风格右边无框灰字+上下箭头弹悬浮弹窗 + Monet 调色盘：默认关，开了出强调色，选了非默认
  * 色才出色彩风格/色彩标准）；
  * 顶栏模糊随风格分版不混用：Miuix 版 = JMComicX 高斯
  * （miuix-blur textureBlur 整条半径 30、表面色 α0.82，无渐隐），
  * 液态玻璃版 = Kyant 渐进（blur + AlphaMask 向下渐隐）；
- * 界面风格两版（选项卡里右边方框弹悬浮弹窗切换，背景变暗、
+ * 界面风格两版（选项卡里右边无框灰字+上下箭头弹悬浮弹窗切换，背景变暗、
  * 选中主色字打勾）：液态玻璃版 = 深/浅单色底 + Kyant 真玻璃
  * 卡，Miuix 版 = 纯深/浅底 + miuix Card。两版卡片几何统一
  * （顶距 12dp、圆角 24dp、内上下边距 6dp，行排版共用），
  * 切换风格内容不位移，只换卡面实现。Dock 本体与
- * 预览 Dock 两版都是 Kyant 玻璃；下拉触发器两版一致（右边
- * 方框+下箭头，Miuix 版原无框与液态不一致、用户点名后统一）；
+ * 预览 Dock 两版都是 Kyant 玻璃；下拉触发器两版一致对齐
+ * KernelSU（无框、当前值 14sp 灰字 + 上下双箭头，整行可点，
+ * 此前自绘方框与 Miuix 原生不符、用户点名后两版一起去掉）；
+ * 页面背景两版对齐 KernelSU：Miuix 版走 scheme.surface
+ * （深纯黑/浅 #F7F7F7，KernelSU Scaffold 不传 containerColor
+ * 吃的默认值；此前传 scheme.background 深 #242424/浅纯白，
+ * 与 KernelSU 不一样），液态玻璃版浅底同步 #F7F7F7、深纯黑；
  * 开关/弹窗随风格分版不混：Miuix 版用 miuix Switch、
  * Dialog 窗口 surfaceContainer 实色面板无描边；液态玻璃版用
  * LiquidToggle、页面内悬浮层
@@ -227,11 +234,14 @@ private val PaletteStyles = listOf(
     ThemePaletteStyle.Monochrome, ThemePaletteStyle.Fidelity,
 )
 
-/** 液态玻璃选项弹窗请求：触发行把锚点与选项交给根层悬浮层渲染。 */
+/** 液态玻璃选项弹窗请求：触发行把锚点与选项交给根层悬浮层渲染。
+ *  onClosing 在关闭动作发起时回调（不等退场播完），触发行箭头
+ *  跟着弹窗一起转回右向。 */
 private class OptionPopupRequest(
     val options: List<String>, val selected: Int,
     val anchorTopPx: Float, val anchorBottomPx: Float,
     val onSelect: (Int) -> Unit,
+    val onClosing: () -> Unit = {},
 )
 
 /** 液态玻璃日志页弹窗（查看日志 / 日志自动上传）：根层悬浮层渲染。 */
@@ -296,7 +306,7 @@ private class Palette(
     // 两版都是深/浅单色背景（液态玻璃版不要彩色渐变底）；
     // 玻璃卡采样的是这层单色底 + 滚过的内容。
     val scaffold = scaffoldOverride
-        ?: if (dark) Color(0xFF000000) else Color(0xFFF2F2F7)
+        ?: if (dark) Color(0xFF000000) else Color(0xFFF7F7F7)
     val bg = Brush.verticalGradient(listOf(scaffold, scaffold))
 }
 
@@ -309,8 +319,14 @@ internal fun GlassDockMiuixSettings(
     var tab by remember { mutableIntStateOf(0) }
     var optionPopup by remember { mutableStateOf<OptionPopupRequest?>(null) }
     var logOverlay by remember { mutableStateOf<LogOverlay?>(null) }
+    // 关于页鸣谢子页状态提到根层：切 tab 时复位回关于主页；
+    // 子页打开时底部 Dock 保留照常显示（用户定）。
+    var aboutCredits by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    LaunchedEffect(tab) { listState.scrollToItem(0); optionPopup = null; logOverlay = null }
+    LaunchedEffect(tab) {
+        listState.scrollToItem(0); optionPopup = null; logOverlay = null
+        aboutCredits = false
+    }
     // 顶栏收起进度：滚动 56dp 内大标题缩小居中、渐变模糊展开。
     val density = LocalDensity.current.density
     val collapse by remember {
@@ -383,7 +399,7 @@ internal fun GlassDockMiuixSettings(
             dark, false, scheme.primary,
             fgOverride = scheme.onBackground,
             subOverride = scheme.onSurfaceVariantSummary,
-            scaffoldOverride = scheme.background,
+            scaffoldOverride = scheme.surface,
             borderOverride = scheme.dividerLine,
         )
         // Miuix 版顶栏高斯模糊的采样层（miuix-blur 自己的
@@ -393,14 +409,19 @@ internal fun GlassDockMiuixSettings(
         // 再画内容，避免透明区模糊扩散出色块（同 JMComicX）。
         val miuixBlurSupported = remember { isRuntimeShaderSupported() }
         val miuixContentBackdrop = rememberMiuixLayerBackdrop {
-            // 采样底色与页面底同色（background）：原用 surface，
-            // 与页面底两色，顶栏带下沿露出一截异色（用户点名）。
-            drawRect(scheme.background)
+            // 采样底色与页面底同色（surface，对齐 KernelSU）：
+            // 此前页面底是 background、采样底 surface 两色，
+            // 顶栏带下沿露一截异色；现页面底也改 surface。
+            drawRect(scheme.surface)
             drawContent()
         }
         Scaffold(
             containerColor = pal.scaffold,
-            bottomBar = { SettingsDock(tab, contentBackdrop, dark, pal.accent) { tab = it } },
+            bottomBar = {
+                // 鸣谢子页保留 Dock tab（用户定）：子页打开底部
+                // 四格 Dock 照常显示，不消失。
+                SettingsDock(tab, contentBackdrop, dark, pal.accent) { tab = it }
+            },
         ) { padding ->
             Box(Modifier.fillMaxSize()) {
                 // 内容层进采样（contentBackdrop）：顶栏模糊与底部 Dock
@@ -433,7 +454,9 @@ internal fun GlassDockMiuixSettings(
                                 0 -> HostsPage(state, log, pal, backdrop)
                                 1 -> ThemePage(state, pal, backdrop) { optionPopup = it }
                                 2 -> LogPage(state, log, pal, backdrop) { logOverlay = it }
-                                else -> AboutPage(pal, backdrop)
+                                else -> AboutPage(pal, backdrop, aboutCredits) {
+                                    aboutCredits = it
+                                }
                             }
                         }
                     }
@@ -441,7 +464,7 @@ internal fun GlassDockMiuixSettings(
                 TopBarBlur(
                     pal, contentBackdrop,
                     if (!glassStyle && miuixBlurSupported) miuixContentBackdrop else null,
-                    scheme.background,
+                    scheme.surface,
                     if (tab == 0) collapse else 0f,
                 )
                 // 大标题覆盖层在模糊带之上（后画、z 序最高），祖先
@@ -472,8 +495,7 @@ internal fun GlassDockMiuixSettings(
  * 顶栏模糊随界面风格分版，不混用：
  * - Miuix 版 = JMComicX 高斯（BlurredBar GAUSSIAN）：miuix-blur
  *   textureBlur 整条均匀模糊，半径 30f，页面底色 α0.82 混合
- *   （JMComicX 用 surface，但本页底是 background，用 surface
- *   带下沿会露一截异色，用户点名后改同色），矩形带、无渐隐、
+ *   （surface，与页面底同色对齐 KernelSU），矩形带、无渐隐、
  *   无 Kyant 参数；采样源是 miuix 自己的 LayerBackdrop。
  *   不支持 RuntimeShader 时退回实色页面底。
  * - 液态玻璃版 = Kyant 渐进（ProgressiveBlur 写法）：
@@ -600,13 +622,14 @@ private fun CollapsingTitle(pal: Palette, progress: Float) {
  * 界面风格卡片，两版只换卡面实现、几何统一（顶距 12dp、
  * 圆角 24dp、内上下边距 6dp，行排版共用），切换风格内容
  * 不位移：
- * - Miuix 版：miuix Card 本体，卡面 surfaceContainerHighest。
- *   默认色 surfaceContainer 与页面底 background 同色（深
- *   #242424、浅纯白），卡框整个看不见、内容像直接摊在页面
- *   上（真机截图点名），且默认圆角 16dp/内边距 0 与玻璃卡
- *   不一致、切换时每张卡矮一截内容逐卡上移——故显式给
- *   24dp 圆角、上下 6dp 内边距与高一档的卡面色，Monet/
- *   强调色下仍走 scheme 生成色。
+ * - Miuix 版：miuix Card 本体，卡面默认色 surfaceContainer
+ *   （同 KernelSU：页面底 surface 深纯黑/浅 #F7F7F7，卡面
+ *   深 #242424/浅纯白，卡框成立）。此前页面底误用
+ *   background（深 #242424/浅纯白）与默认卡面同色、卡框
+ *   看不见，才抬高一档 surfaceContainerHighest；页面底改
+ *   surface 后卡面回默认档。默认圆角 16dp/内边距 0 与玻璃
+ *   卡不一致、切换时内容逐卡上移——故仍显式给 24dp 圆角、
+ *   上下 6dp 内边距，Monet/强调色下仍走 scheme 生成色。
  * - 液态玻璃版：旧版真玻璃卡——Kyant 参数 vibrancy + blur 8dp +
  *   lens 24/24 + 表面 α0.4，采样源是背景层（深/浅单色底），
  *   不采内容层，避免玻璃采到自己所在的层。
@@ -634,7 +657,7 @@ private fun StyleCard(
             content = content,
         )
     } else {
-        // 卡面高页面底一档（surfaceContainerHighest），不写死
+        // 卡面默认档 surfaceContainer（同 KernelSU），不写死
         // 颜色，随 Monet/强调色变；几何与玻璃卡逐项对齐。
         val scheme = MiuixTheme.colorScheme
         Card(
@@ -642,7 +665,7 @@ private fun StyleCard(
             cornerRadius = 24.dp,
             insideMargin = PaddingValues(vertical = 6.dp),
             colors = CardDefaults.defaultColors(
-                color = scheme.surfaceContainerHighest,
+                color = scheme.surfaceContainer,
                 contentColor = scheme.onSurfaceContainer,
             ),
             content = content,
@@ -733,18 +756,24 @@ private fun Divider(pal: Palette) {
 }
 
 /**
- * 选项选择（界面风格）：右边方框显示当前项，点开悬浮弹窗覆盖
- * 页面（KernelSU 主题设置弹窗式样，截图 8298-8300）：整页背景
- * 变暗，面板锚在触发行右下方悬浮、不顶开下方内容，点面板外
- * 关闭；选项行选中主色字 + 右侧打勾（无蓝底），按压浅底。
+ * 选项选择（界面风格）：右边无框显示当前项（14sp 灰字 + 箭头），
+ * 整行可点，点开悬浮弹窗覆盖页面：整页背景变暗，面板锚在触发行
+ * 右下方悬浮、不顶开下方内容，点面板外关闭；选项行选中主色字
+ * + 右侧打勾（无蓝底），按压浅底。此前两版共用自绘方框（圆角
+ * 底+描边+下箭头），与 Miuix 原生无框样式不符，用户点名后
+ * 两版一起去掉方框。箭头两版分开：Miuix 版上下双箭头（对齐
+ * KernelSU GlassDropdownPreference 触发端）；液态玻璃版不要上下
+ * 箭头，改右箭头，弹窗打开时 spring 转 90° 朝下、关闭转回
+ * （用户点名，要有过渡；同应用分类抽屉箭头口径）。
  * 面板面两版分开实现不混：Miuix 版走本函数的 Dialog 窗口
  * surfaceContainer 实色（对齐 KernelSU GlassDropdownPreference
- * 的面色/圆角/行高）；液态玻璃版不在这里弹——独立 Dialog
- * 窗口采样不到页面 backdrop，面板只能近实色（浅 #FAFAFA
- * α0.94 与 miuix 白面板几乎无区别，真机反馈「浅色液态玻璃
- * 弹窗还是 miuix 风格」），改把请求交给根层 GlassOptionPopup
- * 页面内悬浮层采样内容层，按 Kyant DialogContent 原参数做
- * 真玻璃。
+ * 的面色/圆角/行高；KernelSU 面板是同色 α0.72 玻璃模糊，
+ * 独立 Dialog 窗口采不到页面 backdrop 做不了模糊，保持实色）；
+ * 液态玻璃版不在这里弹——独立 Dialog 窗口采样不到页面
+ * backdrop，面板只能近实色（浅 #FAFAFA α0.94 与 miuix 白面板
+ * 几乎无区别，真机反馈「浅色液态玻璃弹窗还是 miuix 风格」），
+ * 改把请求交给根层 GlassOptionPopup 页面内悬浮层采样内容层，
+ * 按 Kyant DialogContent 原参数做真玻璃。
  */
 @Composable
 private fun OptionPicker(
@@ -754,57 +783,73 @@ private fun OptionPicker(
     onSelect: (Int) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    // 触发行底边在窗口中的位置，弹窗面板锚在它右下方。
+    // 液态玻璃版弹窗开合（弹窗在根层渲染，状态回传到触发行
+    // 只为箭头旋转；关闭发起即转回，不等退场播完）。
+    var glassOpen by remember { mutableStateOf(false) }
+    // 触发行上下边在窗口中的位置，弹窗面板锚在它右下方/上方。
     var anchorBottomPx by remember { mutableFloatStateOf(0f) }
     var anchorTopPx by remember { mutableFloatStateOf(0f) }
+    // 当前值灰字色：Miuix 版与液态玻璃版 Monet 生效时走 scheme
+    // onSurfaceVariantActions（KernelSU 同款，深白 40%/浅黑 40%，
+    // Monet 下是生成色）；液态玻璃版 Monet 关时保持单色口径，
+    // 同值写死白/黑 40%，不引入 scheme 色。
+    val scheme = MiuixTheme.colorScheme
+    val valueColor = if (pal.glass && !pal.tinted) {
+        (if (pal.dark) Color.White else Color.Black).copy(alpha = 0.4f)
+    } else scheme.onSurfaceVariantActions
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth()
+            .onGloballyPositioned {
+                anchorTopPx = it.positionInWindow().y
+                anchorBottomPx = it.positionInWindow().y + it.size.height
+            }
+            .clickable {
+                if (pal.glass) {
+                    glassOpen = true
+                    onOpenPopup(
+                        OptionPopupRequest(
+                            options, selected,
+                            anchorTopPx, anchorBottomPx, onSelect,
+                            onClosing = { glassOpen = false },
+                        )
+                    )
+                } else expanded = true
+            }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PrefIcon(icon, pal)
         Spacer(Modifier.width(12.dp))
         Text(title, color = pal.fg, fontSize = 16.sp,
             modifier = Modifier.weight(1f))
-        // 触发器两版一致：右边方框（圆角底 + 描边）显示当前值 +
-        // 下箭头。Miuix 版此前无框只显示值+上下箭头，与液态玻璃
-        // 版不一致（用户点名），改同款方框；底/描边色走 pal
-        // （Miuix 版描边是 scheme.dividerLine，Monet 跟着走）。
-        Row(
-            Modifier.clip(RoundedCornerShape(10.dp))
-                .background(pal.track)
-                .border(
-                    1.dp,
-                    // 强调色生效时触发器描边跟强调色走（底色 track 已染色）。
-                    if (pal.tinted) pal.accent.copy(alpha = 0.45f)
-                    else pal.cardBorder,
-                    RoundedCornerShape(10.dp),
-                )
-                .onGloballyPositioned {
-                    anchorTopPx = it.positionInWindow().y
-                    anchorBottomPx = it.positionInWindow().y + it.size.height
-                }
-                .clickable {
-                    if (pal.glass) {
-                        onOpenPopup(
-                            OptionPopupRequest(
-                                options, selected,
-                                anchorTopPx, anchorBottomPx, onSelect,
-                            )
-                        )
-                    } else expanded = true
-                }
-                .padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                options[selected], fontSize = 14.sp,
-                color = if (pal.tinted) pal.accent else pal.fg,
+        // 触发端无框，当前值 14sp 灰字；箭头分版：Miuix 版上下
+        // 双箭头对齐 KernelSU（CallOutMenu 10×16dp，Material
+        // UnfoldMore 压窄到同尺寸）；液态玻璃版右箭头，打开时
+        // spring 转 90° 朝下、关闭转回（同分类抽屉箭头曲线，
+        // 与弹窗开合进度同 spring 参数）。
+        Text(options[selected], fontSize = 14.sp, color = valueColor)
+        Spacer(Modifier.width(4.dp))
+        if (pal.glass) {
+            val arrowRot by animateFloatAsState(
+                targetValue = if (glassOpen) 90f else 0f,
+                animationSpec = spring(
+                    dampingRatio = 0.92f, stiffness = 300f),
+                label = "optionArrow",
             )
             Icon(
-                Icons.Rounded.KeyboardArrowDown,
+                Icons.Rounded.KeyboardArrowRight,
+                contentDescription = if (glassOpen) "收起${title}选择"
+                    else "展开${title}选择",
+                tint = valueColor,
+                modifier = Modifier.size(20.dp)
+                    .graphicsLayer { rotationZ = arrowRot },
+            )
+        } else {
+            Icon(
+                Icons.Rounded.UnfoldMore,
                 contentDescription = "展开${title}选择",
-                tint = if (pal.tinted) pal.accent else pal.sub,
-                modifier = Modifier.size(20.dp),
+                tint = valueColor,
+                modifier = Modifier.width(10.dp).height(16.dp),
             )
         }
     }
@@ -965,7 +1010,9 @@ private fun GlassOptionPopup(
     val accent = if (pal.tinted) pal.accent
         else if (pal.dark) Color(0xFF0091FF) else Color(0xFF0088FF)
     val textColor = if (pal.dark) Color.White else Color.Black
-    val (progress, close) = rememberPopupProgress(onDismiss)
+    val (progress, closeRaw) = rememberPopupProgress(onDismiss)
+    // 关闭发起即通知触发行箭头转回，与退场动画同步，不等播完。
+    val close = { req.onClosing(); closeRaw() }
     BoxWithConstraints(
         Modifier.fillMaxSize()
             .focusRequester(focusRequester).focusable()
@@ -1392,7 +1439,7 @@ private fun LspStatusCard(state: SettingsModel, log: LogBridge?, pal: Palette) {
 
 /**
  * 主题页（KernelSU 主题设置布局，截图 8297，不跳页）：居中手机
- * 预览 + 选项卡（主题/界面风格右边方框弹悬浮弹窗）。
+ * 预览 + 选项卡（主题/界面风格右边无框灰字弹悬浮弹窗）。
  */
 @Composable
 private fun ThemePage(
@@ -1407,7 +1454,7 @@ private fun ThemePage(
             PhonePreview(pal)
         }
         Spacer(Modifier.height(20.dp))
-        // 选项卡：主题/界面风格右边方框弹悬浮弹窗（背景变暗、
+        // 选项卡：主题/界面风格右边无框灰字弹悬浮弹窗（背景变暗、
         // 选中主色字打勾，触发器随风格分版）；下面是 Monet 调色盘
         // （同 KernelSU）：开关默认关，开了才出强调色，强调色选了
         // 非默认色才出色彩风格/色彩标准，选回默认就收起。
@@ -2007,27 +2054,33 @@ private fun openUrl(ctx: Context, url: String) {
 }
 
 /**
- * 关于页（预览定版）：居中真应用图标 + Aurora Dock + 版本 +
+ * 关于页（预览定版）：居中真应用图标 + Aurora Dock（顶部不显示版本）+
  * 一句话介绍；第一张卡 版本/仓库/作者/开源协议，第二张卡
  * 更新日志/鸣谢；底部「个人项目 · 非官方 · 非商业」。卡面随
  * 界面风格走 StyleCard（两版几何对齐，切换不位移），行排版
  * 与其它页一致（左右 16dp）。鸣谢点进去换成头像名称列表
- * （页内子页，左上返回），头像是三家官方 GitHub 头像打包在
- * drawable-nodpi（Kyant0 / YuKongA / LSPosed，离线可看，
+ * （页内子页，左上返回），头像是五家官方 GitHub 头像以 base64 文本打包在
+ * app/assets/credits（Kyant0 / big-dictator / aikavvak12una / YuKongA / LSPosed，离线可看，
  * 不联网拉图）；每行点按打开对应 GitHub。
  */
 @Composable
-private fun AboutPage(pal: Palette, backdrop: Backdrop) {
-    var showCredits by remember { mutableStateOf(false) }
-    AnimatedVisibility(
-        visible = !showCredits, enter = fadeIn(), exit = fadeOut(),
-    ) {
-        AboutMain(pal, backdrop) { showCredits = true }
-    }
-    AnimatedVisibility(
-        visible = showCredits, enter = fadeIn(), exit = fadeOut(),
-    ) {
-        CreditsPage(pal, backdrop) { showCredits = false }
+private fun AboutPage(
+    pal: Palette, backdrop: Backdrop,
+    showCredits: Boolean, onShowCreditsChange: (Boolean) -> Unit,
+) {
+    // 子页普通切换（用户定）：鸣谢页不从底部弹上，与关于主页
+    // 一样只淡入淡出；两页叠在 Box 里同位切换，不上下堆叠顶位。
+    Box(Modifier.fillMaxWidth()) {
+        AnimatedVisibility(
+            visible = !showCredits, enter = fadeIn(), exit = fadeOut(),
+        ) {
+            AboutMain(pal, backdrop) { onShowCreditsChange(true) }
+        }
+        AnimatedVisibility(
+            visible = showCredits, enter = fadeIn(), exit = fadeOut(),
+        ) {
+            CreditsPage(pal, backdrop) { onShowCreditsChange(false) }
+        }
     }
 }
 
@@ -2057,15 +2110,10 @@ private fun AboutMain(pal: Palette, backdrop: Backdrop, onCredits: () -> Unit) {
                 .padding(top = 16.dp),
         )
         Text(
-            "版本 $version", color = pal.sub, fontSize = 15.sp,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-                .padding(top = 6.dp),
-        )
-        Text(
             "用液态玻璃 Dock 替换应用的原生底栏",
             color = pal.sub, fontSize = 15.sp, textAlign = TextAlign.Center,
             modifier = Modifier.align(Alignment.CenterHorizontally)
-                .padding(top = 6.dp),
+                .padding(top = 8.dp),
         )
         StyleCard(pal, backdrop) {
             AboutRow("版本", version, pal, arrow = false) {}
@@ -2088,7 +2136,8 @@ private fun AboutMain(pal: Palette, backdrop: Backdrop, onCredits: () -> Unit) {
                 openUrl(ctx, "https://github.com/x59420/aurora-dock/releases")
             }
             Divider(pal)
-            AboutRow("鸣谢", "Kyant0 · Miuix · LSPosed", pal) { onCredits() }
+            // 鸣谢行右边不显示名称（用户定），只留箭头，点进去看列表。
+            AboutRow("鸣谢", "", pal) { onCredits() }
         }
         Text(
             "个人项目 · 非官方 · 非商业",
@@ -2130,30 +2179,75 @@ private fun AboutRow(
 
 /**
  * 鸣谢子页：头像 + 名称 + 用途，点行打开对应 GitHub。
- * 顶上不要标题（用户定）：只留返回箭头，不设「鸣谢」大标题，
+ * 顶上不要标题（用户定）：只留返回，不设「鸣谢」大标题，
  * 关于主页顶上同样无「关于」标题（与 Dock 标签重复）。
+ * 返回键随界面风格分版不混（用户定）：液态玻璃版是 Kyant
+ * 玻璃圆钮（参数同 Dock 容器：vibrancy + blur 8dp +
+ * lens 24/24 + 表面 α0.4，采样背景层同玻璃卡），Miuix 版
+ * 没有玻璃返回键口径，就不弄、保持纯箭头。
+ * 子页打开时底部 Dock 保留照常显示（用户定）。
  */
 @Composable
 private fun CreditsPage(pal: Palette, backdrop: Backdrop, onBack: () -> Unit) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.clickable(onClick = onBack)
-                .padding(vertical = 8.dp, horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                contentDescription = "返回",
-                tint = if (pal.tinted) pal.accent else pal.fg,
-                modifier = Modifier.size(28.dp),
-            )
+        if (pal.glass) {
+            Box(
+                Modifier.padding(vertical = 4.dp).size(44.dp)
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { RoundedCornerShape(22.dp) },
+                        effects = {
+                            vibrancy()
+                            blur(8f.dp.toPx())
+                            lens(24f.dp.toPx(), 24f.dp.toPx())
+                        },
+                        highlight = { Highlight.Default },
+                        onDrawSurface = { drawRect(pal.surface) },
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onBack,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                    contentDescription = "返回",
+                    tint = if (pal.tinted) pal.accent else pal.fg,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        } else {
+            Row(
+                Modifier.clickable(onClick = onBack)
+                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                    contentDescription = "返回",
+                    tint = pal.fg,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
         }
         StyleCard(pal, backdrop) {
             CreditRow(
                 "credits/kyant0.b64", "Kyant0",
                 "AndroidLiquidGlass · 玻璃渲染", pal,
             ) { openUrl(ctx, "https://github.com/Kyant0/AndroidLiquidGlass") }
+            Divider(pal)
+            CreditRow(
+                "credits/liquidtab.b64", "big-dictator",
+                "LiquidTab · 抖音页面适配", pal,
+            ) { openUrl(ctx, "https://github.com/big-dictator/LiquidTab") }
+            Divider(pal)
+            CreditRow(
+                "credits/tieba.b64", "aikavvak12una",
+                "ForbidAd4TieBa · 贴吧加号搬位", pal,
+            ) { openUrl(ctx, "https://github.com/aikavvak12una/ForbidAd4TieBa") }
             Divider(pal)
             CreditRow(
                 "credits/miuix.b64", "Miuix",

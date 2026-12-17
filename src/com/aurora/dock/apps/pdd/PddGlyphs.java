@@ -5,7 +5,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * pdd 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。
@@ -19,7 +18,7 @@ public final class PddGlyphs {
         float r = 3.0f * k;
         c.drawRoundRect(box, r, r, p);
         if (filled) {
-            Paint cl = NativeGlyphs.clear();
+            Paint cl = PddNativeGlyphs.clear();
             cl.setStyle(Paint.Style.STROKE);
             cl.setStrokeWidth(1.7f * k);
             Path dash = new Path();
@@ -187,7 +186,7 @@ public final class PddGlyphs {
                 q.cubicTo(14.59f*k, 18.76f*k, 14.59f*k, 18.76f*k, 14.38f*k, 19.43f*k);
                 q.cubicTo(14.21f*k, 19.61f*k, 14.12f*k, 19.65f*k, 13.87f*k, 19.68f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, PddNativeGlyphs.filler(p));
             }
         }
     }
@@ -362,7 +361,7 @@ public final class PddGlyphs {
                 q.cubicTo(11.91f*k, 15.07f*k, 13.07f*k, 14.43f*k, 13.46f*k, 14.06f*k);
                 q.cubicTo(13.57f*k, 13.96f*k, 13.66f*k, 13.84f*k, 13.73f*k, 13.71f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, PddNativeGlyphs.filler(p));
             }
         }
     }
@@ -548,7 +547,7 @@ public final class PddGlyphs {
                 q.cubicTo(15.36f*k, 12.65f*k, 15.21f*k, 12.58f*k, 15.01f*k, 12.36f*k);
                 q.cubicTo(14.93f*k, 12.18f*k, 14.92f*k, 12.06f*k, 14.92f*k, 11.85f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, PddNativeGlyphs.filler(p));
             }
         }
     }
@@ -873,7 +872,7 @@ public final class PddGlyphs {
                 q.cubicTo(15.86f*k, 12.99f*k, 15.71f*k, 13.08f*k, 15.63f*k, 13.07f*k);
                 q.cubicTo(15.50f*k, 13.04f*k, 15.07f*k, 12.85f*k, 15.07f*k, 12.71f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, PddNativeGlyphs.filler(p));
             }
         }
     }

@@ -4,7 +4,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
-import com.aurora.dock.NativeGlyphs;
 
 /** 京东底栏字形（官方 main_bottom_tab_* 原图逐色层转换）。 */
 public final class JdGlyphs {
@@ -202,7 +201,7 @@ public final class JdGlyphs {
                 q.lineTo(5.27f*k, 18.02f*k);
                 q.lineTo(5.19f*k, 10.26f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, JdNativeGlyphs.filler(p));
             }
         }
     }
@@ -1009,7 +1008,7 @@ public final class JdGlyphs {
                 q4.lineTo(12.79f*k, 9.55f*k);
                 q4.lineTo(12.26f*k, 9.55f*k);
                 q4.close();
-                c.drawPath(q4, NativeGlyphs.clear());
+                c.drawPath(q4, JdNativeGlyphs.clear());
             }
         } else {
             {
@@ -1309,7 +1308,7 @@ public final class JdGlyphs {
                 q0.lineTo(12.94f*k, 9.70f*k);
                 q0.lineTo(12.12f*k, 9.70f*k);
                 q0.close();
-                c.drawPath(q0, NativeGlyphs.filler(p));
+                c.drawPath(q0, JdNativeGlyphs.filler(p));
             }
         }
     }
@@ -1614,7 +1613,7 @@ public final class JdGlyphs {
                 q.lineTo(8.52f*k, 11.05f*k);
                 q.lineTo(8.44f*k, 10.97f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, JdNativeGlyphs.filler(p));
             }
         }
     }
@@ -1952,7 +1951,7 @@ public final class JdGlyphs {
                 q.lineTo(6.54f*k, 11.68f*k);
                 q.lineTo(5.90f*k, 7.57f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, JdNativeGlyphs.filler(p));
             }
         }
     }
@@ -2171,7 +2170,7 @@ public final class JdGlyphs {
                 q.lineTo(9.86f*k, 4.95f*k);
                 q.lineTo(10.18f*k, 4.72f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, JdNativeGlyphs.filler(p));
             }
         }
     }

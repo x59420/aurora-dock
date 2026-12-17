@@ -5,7 +5,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * youtube 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。
@@ -25,7 +24,7 @@ public final class YoutubeGlyphs {
         tri.lineTo(10.4f * k, 15.8f * k);
         tri.close();
         if (filled) {
-            Paint cl = NativeGlyphs.clear();
+            Paint cl = YoutubeNativeGlyphs.clear();
             cl.setStyle(Paint.Style.FILL);
             c.drawPath(tri, cl);
         } else {
@@ -43,12 +42,12 @@ public final class YoutubeGlyphs {
         tri.lineTo(9.8f * k, 15.4f * k);
         tri.close();
         if (filled) {
-            Paint cl = NativeGlyphs.clear();
+            Paint cl = YoutubeNativeGlyphs.clear();
             cl.setStyle(Paint.Style.FILL);
             c.drawPath(tri, cl);
             Paint s = new Paint(p);
             s.setStyle(Paint.Style.STROKE);
-            s.setStrokeWidth(NativeGlyphs.STROKE * k);
+            s.setStrokeWidth(YoutubeNativeGlyphs.STROKE * k);
             c.drawLine(6.4f * k, 4.6f * k, 17.6f * k, 4.6f * k, s);
         } else {
             c.drawPath(tri, p);
@@ -64,7 +63,7 @@ public final class YoutubeGlyphs {
             // 先都填实，最后用 CLEAR 沿前面那个的轮廓挖一圈 —— 缝在填色之后挖，才看得见。
             // 以前先挖缝再填色，缝被后画的那块盖掉，点开就是一块糊在一起的黑。
             c.drawRoundRect(back, r, r, p);
-            Paint gap = NativeGlyphs.clear();
+            Paint gap = YoutubeNativeGlyphs.clear();
             gap.setStyle(Paint.Style.FILL);
             float g = 1.25f * k;
             RectF hole = new RectF(front.left - g, front.top - g,
@@ -76,7 +75,7 @@ public final class YoutubeGlyphs {
             tri.lineTo(12.6f * k, 14.0f * k);
             tri.lineTo(7.4f * k, 16.6f * k);
             tri.close();
-            Paint cl = NativeGlyphs.clear();
+            Paint cl = YoutubeNativeGlyphs.clear();
             cl.setStyle(Paint.Style.FILL);
             c.drawPath(tri, cl);
         } else {
@@ -136,7 +135,7 @@ public final class YoutubeGlyphs {
                 q.lineTo(19.98f*k, 9.02f*k);
                 q.lineTo(12.02f*k, 3.00f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, YoutubeNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -161,7 +160,7 @@ public final class YoutubeGlyphs {
                 q.lineTo(9.00f*k, 18.96f*k);
                 q.lineTo(6.02f*k, 19.00f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, YoutubeNativeGlyphs.filler(p));
             }
         }
     }
@@ -319,7 +318,7 @@ public final class YoutubeGlyphs {
                 q.cubicTo(10.02f*k, 8.91f*k, 10.04f*k, 9.10f*k, 10.06f*k, 9.08f*k);
                 q.cubicTo(10.08f*k, 9.06f*k, 10.10f*k, 9.05f*k, 10.13f*k, 9.04f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, YoutubeNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -472,7 +471,7 @@ public final class YoutubeGlyphs {
                 q.cubicTo(10.02f*k, 8.91f*k, 10.04f*k, 9.10f*k, 10.06f*k, 9.08f*k);
                 q.cubicTo(10.08f*k, 9.06f*k, 10.10f*k, 9.05f*k, 10.13f*k, 9.04f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, YoutubeNativeGlyphs.filler(p));
             }
         }
     }
@@ -561,7 +560,7 @@ public final class YoutubeGlyphs {
                 q.lineTo(7.02f*k, 10.98f*k);
                 q.lineTo(10.98f*k, 10.96f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, YoutubeNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -711,7 +710,7 @@ public final class YoutubeGlyphs {
                 q.lineTo(13.02f*k, 11.00f*k);
                 q.lineTo(12.98f*k, 7.02f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, YoutubeNativeGlyphs.filler(p));
             }
         }
     }
@@ -771,7 +770,7 @@ public final class YoutubeGlyphs {
                 q.lineTo(16.98f*k, 3.96f*k);
                 q.lineTo(16.96f*k, 2.00f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, YoutubeNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -830,7 +829,7 @@ public final class YoutubeGlyphs {
                 q.lineTo(16.98f*k, 3.96f*k);
                 q.lineTo(16.96f*k, 2.00f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, YoutubeNativeGlyphs.filler(p));
             }
         }
     }
@@ -1028,7 +1027,7 @@ public final class YoutubeGlyphs {
                 q.cubicTo(12.08f*k, 5.99f*k, 11.92f*k, 5.98f*k, 11.76f*k, 6.00f*k);
                 q.cubicTo(11.59f*k, 6.02f*k, 11.41f*k, 6.05f*k, 11.22f*k, 6.09f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, YoutubeNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -1395,7 +1394,7 @@ public final class YoutubeGlyphs {
                 q.cubicTo(11.68f*k, 8.02f*k, 11.66f*k, 8.00f*k, 11.69f*k, 7.99f*k);
                 q.cubicTo(11.72f*k, 7.99f*k, 11.78f*k, 7.98f*k, 11.85f*k, 7.98f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, YoutubeNativeGlyphs.filler(p));
             }
         }
     }
