@@ -1,4 +1,4 @@
-Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 12:41:55
+Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 12:43:05
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 :04  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=1PBA gap=0 h=2772 w=1559 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
@@ -1262,3 +1262,64 @@ Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 12:41:55
 12-17 12:40:57  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
 12-17 12:41:40  I [微信:appbrand1] 设置:已挂上即时同步通道
 12-17 12:41:40  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
+12-17 12:42:50  I [腾讯先锋] Dock:入口心跳 设置同步=有更新 日志=开
+12-17 12:42:50  I [腾讯先锋] Dock:入口心跳 设置请求=已发
+12-17 12:42:52  I [腾讯先锋] Dock:设置已同步（日志 开）
+12-17 12:42:52  I [腾讯先锋] Dock:已挂上系统生命周期回调
+12-17 12:42:52  I [腾讯先锋] 设置:收到设置界面的改动，立刻应用
+12-17 12:42:53  I [腾讯先锋] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-17 12:42:53  I [腾讯先锋] Dock:角标=[0, 0, 0, 0, 0]
+12-17 12:42:53  I [腾讯先锋] Dock:玻璃位置 Rect(81, 2462 - 1199, 2680)（原生底栏 Rect(0, 2516 - 1280, 2707)）
+12-17 12:42:53  W [腾讯先锋] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 12:42:53  I [腾讯先锋] 背景采样: frame · ok · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 12:42:53  I [腾讯先锋] Dock:底栏采样基线 1 层
+12-17 12:42:53  I [腾讯先锋] Dock:Dock 已挂上（com.tencent.gamermm.ui.widget.tablayout.GamerBottomTabLayout 1280x191 @0,2516 tabs=5）
+12-17 12:42:53  I [腾讯先锋] Dock:宿主策略 TXF（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
+12-17 12:42:53  I [腾讯先锋] [QQ玻璃] 玻璃已绘制
+12-17 12:42:53  I [腾讯先锋] Dock:滚动容器 BanScrollViewPager 1280x2581 top=0 bottom=2581 padB=0 clipPad=1 子=5
+12-17 12:42:53  I [腾讯先锋] Dock:滚动容器 NestedScrollView 1280x2581 top=0 bottom=2581 padB=0 clipPad=1 子=1
+12-17 12:42:53  I [腾讯先锋] Dock:滚动容器 ViewPager 1280x2581 top=0 bottom=2581 padB=0 clipPad=1 子=3
+12-17 12:42:53  I [腾讯先锋] Dock:滚动容器 ViewPager 1280x2279 top=302 bottom=2581 padB=0 clipPad=1 子=0
+12-17 12:42:53  I [腾讯先锋] Dock:带内诊断 屏高=2772 带=2580~2772 命中=55 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=4] [LinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FitWindowsLinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [ContentFrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [CommonCoordinatorLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=3] [ConstraintLayout 1280x2772 @0 padB=0 clipPad=1 bg=ColorDraw
+12-17 12:42:53  I [腾讯先锋] Dock:内容铺到底栏下面（负底边距 191px，第 1 层）
+12-17 12:42:53  I [腾讯先锋] Dock:腾讯先锋摘掉底栏同框底色层 View 1280x191
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 BanScrollViewPager 1280x0 → 2772
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 CommonCoordinatorLayout 1280x-1 → 2772
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 RelativeLayout 1280x-1 → 2772
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 ConstraintLayout 1280x-1 → 2772
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 UfoSmartRefreshLayout 1280x-1 → 2772
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 NestedScrollView 1280x-1 → 2772
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 ViewPager 1280x0 → 2772
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 ViewPager 1280x0 → 2470
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 ConstraintLayout 1280x-1 → 2470
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 UfoSmartRefreshLayout 1280x-1 → 2470
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 UfoSmartRefreshLayout 1280x0 → 2772
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 CommonRecyclerView 1280x-1 → 2772
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 RecyclerView 1280x-1 → 2470
+12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 LinearLayout 1280x-1 → 2772
+12-17 12:42:53  I [腾讯先锋] Dock:底栏命中链 (640,2677)：[DecorView 1280x2772@0 bg=ColorDrawable a=1.00, LinearLayout 1280x2772@0 bg=- a=1.00, View 1280x191@2516 bg=- a=1.00, FrameLayout 1280x2772@0 bg=- a=1.00, FitWindowsLinearLayout 1280x2772@0 bg=- a=1.00, ContentFrameLayout 1280x2772@0 bg=- a=1.00, CommonCoordinatorLayout 1280x2772@0 bg=- a=1.00, ConstraintLayout 1280x2772@0 bg=ColorDrawable a=1.00, GamerBottomTabLayout 1280x191@2581 bg=ColorDrawable a=0.00, LinearLayout 1280x191@2581 bg=- a=1.00]
+12-17 12:42:53  I [腾讯先锋] Dock:Dock 收起（宿主弹层 / 对话框打开）
+12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）BanScrollViewPager
+12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）CommonCoordinatorLayout
+12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）RelativeLayout
+12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）ConstraintLayout
+12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）UfoSmartRefreshLayout
+12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）NestedScrollView
+12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）ViewPager
+12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）LinearLayout
+12-17 12:42:53  I [腾讯先锋] Dock:Dock 恢复显示
+12-17 12:42:53  I [腾讯先锋] 背景采样:这条是纯色，取景上移 490px 再采
+12-17 12:42:53  I [腾讯先锋] 设置:收到设置界面的改动，立刻应用
+12-17 12:42:55  I [腾讯先锋] Dock:中间那颗原生按钮已去掉 TagFlowLayout 126x58
+12-17 12:42:55  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1170x107
+12-17 12:42:55  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1171x116
+12-17 12:42:57  I [腾讯先锋] 背景采样:还是纯色，再上移一级到 980px
+12-17 12:42:57  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1226x349
+12-17 12:42:58  I [腾讯先锋] 背景采样: frame · ok · 取景上移 980 · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 取景上移 980 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 12:42:58  I [腾讯先锋] 背景采样:还是纯色，再上移一级到 1470px
+12-17 12:43:01  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 CardView 1226x523
+12-17 12:43:01  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 AppCompatTextView 1116x275
+12-17 12:43:01  I [腾讯先锋] 背景采样:还是纯色，再上移一级到 1960px
+12-17 12:43:03  I [腾讯先锋] 背景采样: frame · ok · 取景上移 1960 · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1960 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 12:43:03  I [腾讯先锋] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 12:43:05  I [腾讯先锋] 背景采样:上移之后还是纯色，保持原取景
