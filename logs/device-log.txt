@@ -1,4 +1,4 @@
-Aurora Dock 0.2.35 设备日志 · 上传于 2026-12-17 11:59:00
+Aurora Dock 0.2.35 设备日志 · 上传于 2026-12-17 12:00:20
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 :04  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=1PBA gap=0 h=2772 w=1559 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
@@ -1075,3 +1075,21 @@ Aurora Dock 0.2.35 设备日志 · 上传于 2026-12-17 11:59:00
 12-17 11:58:42  I [中国电信] Dock:底栏伴生层压掉 底栏整条 ConstraintLayout 1116x71
 12-17 11:58:42  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1116x439
 12-17 11:58:48  I [中国电信] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-17 12:00:04  I [中国电信] 背景采样: frame · ok · 取景上移 1533 · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1533 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 12:00:04  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:00:04  I [中国电信] Dock:电信铺底链 候选=8 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=0] 扫描=3058 明细:ViewPager2 1280x2594@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2594@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=0
+12-17 12:00:04  I [中国电信] Dock:电信铺底链 候选=8 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=0] 扫描=3049 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:00:04  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 LinearLayout=GradientDrawable FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:00:04  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=0] 扫描=3049 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x894@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=0
+12-17 12:00:06  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=0] 扫描=3045 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1136@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:00:06  I [中国电信] 背景采样:还是纯色，再上移一级到 2044px
+12-17 12:00:07  I [中国电信] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 12:00:09  I [中国电信] Dock:Dock 收起（发起新页面，提前收）
+12-17 12:00:09  I [中国电信] Dock:Dock 自愈（宿主回到前台）
+12-17 12:00:09  I [中国电信] Dock:Dock 收起（SettingActivity 启动）
+12-17 12:00:09  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
+12-17 12:00:09  I [中国电信] Dock:窗口链拉到屏底（第 4 次，com.ct.client）
+12-17 12:00:09  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=5 离屏=54 其它分支=0] 扫描=3058 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1136@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:00:09  I [中国电信] Dock:电信底色诊断 页面色=无 来源=无 decorBg=#fff8f8f8 链bg[]
+12-17 12:00:09  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=8 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=3058 明细:无 清底带=0
+12-17 12:00:09  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=3058 明细:无 清底带=0
