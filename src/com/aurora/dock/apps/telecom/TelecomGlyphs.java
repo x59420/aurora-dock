@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * 中国电信底栏字形（官方 ic_main_* 原图逐色层转换，选中态电信蓝；消息真机为铃铛）。
@@ -19,7 +18,7 @@ import com.aurora.dock.NativeGlyphs;
  */
 public final class TelecomGlyphs {
 
-    /** 运行时抓到的原生图标原图 [格][0=未选中 1=选中]，只用看看/逛逛。 */
+    /** 运行时抓到的原生图标原图 [格][0=未选中 1=选中]，用看看/逛逛/消息。 */
     private static final Bitmap[][] CAPTURED = new Bitmap[5][2];
 
     public static synchronized void setCaptured(int index, boolean filled, Bitmap b) {
@@ -721,7 +720,7 @@ public final class TelecomGlyphs {
                 q3.lineTo(14.41f*k, 4.37f*k);
                 q3.lineTo(14.32f*k, 4.37f*k);
                 q3.close();
-                c.drawPath(q3, NativeGlyphs.clear());
+                c.drawPath(q3, TelecomNativeGlyphs.clear());
             }
         } else {
             {
@@ -841,7 +840,7 @@ public final class TelecomGlyphs {
                 q0.lineTo(10.15f*k, 14.07f*k);
                 q0.lineTo(9.71f*k, 14.51f*k);
                 q0.close();
-                c.drawPath(q0, NativeGlyphs.filler(p));
+                c.drawPath(q0, TelecomNativeGlyphs.filler(p));
             }
         }
     }
@@ -1686,7 +1685,7 @@ public final class TelecomGlyphs {
                 q3.lineTo(11.95f*k, 6.45f*k);
                 q3.lineTo(11.76f*k, 6.25f*k);
                 q3.close();
-                c.drawPath(q3, NativeGlyphs.clear());
+                c.drawPath(q3, TelecomNativeGlyphs.clear());
             }
             {
                 Path q4 = new Path(); q4.setFillType(Path.FillType.EVEN_ODD);
@@ -2275,7 +2274,7 @@ public final class TelecomGlyphs {
                 q0.lineTo(12.20f*k, 6.36f*k);
                 q0.lineTo(12.20f*k, 6.16f*k);
                 q0.close();
-                c.drawPath(q0, NativeGlyphs.filler(p));
+                c.drawPath(q0, TelecomNativeGlyphs.filler(p));
             }
         }
     }
@@ -3009,7 +3008,7 @@ public final class TelecomGlyphs {
                 q3.lineTo(10.83f*k, 8.83f*k);
                 q3.lineTo(10.32f*k, 8.83f*k);
                 q3.close();
-                c.drawPath(q3, NativeGlyphs.clear());
+                c.drawPath(q3, TelecomNativeGlyphs.clear());
             }
         } else {
             {
@@ -3299,7 +3298,7 @@ public final class TelecomGlyphs {
                 q0.lineTo(11.04f*k, 8.83f*k);
                 q0.lineTo(10.39f*k, 8.83f*k);
                 q0.close();
-                c.drawPath(q0, NativeGlyphs.filler(p));
+                c.drawPath(q0, TelecomNativeGlyphs.filler(p));
             }
         }
     }
@@ -3325,8 +3324,8 @@ public final class TelecomGlyphs {
             c.drawPath(q, b);
             c.drawCircle(12f*k, 20.6f*k, 1.7f*k, b);
         } else {
-            c.drawPath(q, NativeGlyphs.stroker(p, k));
-            c.drawCircle(12f*k, 20.6f*k, 1.55f*k, NativeGlyphs.filler(p));
+            c.drawPath(q, TelecomNativeGlyphs.stroker(p, k));
+            c.drawCircle(12f*k, 20.6f*k, 1.55f*k, TelecomNativeGlyphs.filler(p));
         }
     }
 
@@ -3945,7 +3944,7 @@ public final class TelecomGlyphs {
                 q3.lineTo(9.52f*k, 8.37f*k);
                 q3.lineTo(9.34f*k, 8.56f*k);
                 q3.close();
-                c.drawPath(q3, NativeGlyphs.clear());
+                c.drawPath(q3, TelecomNativeGlyphs.clear());
             }
         } else {
             {
@@ -4257,7 +4256,7 @@ public final class TelecomGlyphs {
                 q0.lineTo(10.58f*k, 4.27f*k);
                 q0.lineTo(10.67f*k, 4.13f*k);
                 q0.close();
-                c.drawPath(q0, NativeGlyphs.filler(p));
+                c.drawPath(q0, TelecomNativeGlyphs.filler(p));
             }
         }
     }

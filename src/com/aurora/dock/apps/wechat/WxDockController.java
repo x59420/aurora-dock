@@ -17,16 +17,12 @@ import java.util.List;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import com.aurora.dock.SelfMask;
 import com.aurora.dock.IsoDock;
-import com.aurora.dock.IconPick;
 import com.aurora.dock.Hosts;
-import com.aurora.dock.HostIcons;
 import com.aurora.dock.Glass;
 import com.aurora.dock.FallbackDock;
 import com.aurora.dock.DockPrefs;
 import com.aurora.dock.DockLayer;
-import com.aurora.dock.Backdrop;
 
 /**
  * 把微信底部那条原生导航栏换成悬浮液态玻璃 Dock。
@@ -78,8 +74,8 @@ public final class WxDockController {
             new WeakHashMap<Activity, Boolean>();
     private static final WeakHashMap<Activity, DockLayer> OVERLAYS =
             new WeakHashMap<Activity, DockLayer>();
-    private static final WeakHashMap<Activity, Backdrop> BACKDROPS =
-            new WeakHashMap<Activity, Backdrop>();
+    private static final WeakHashMap<Activity, WechatBackdrop> BACKDROPS =
+            new WeakHashMap<Activity, WechatBackdrop>();
     private static final WeakHashMap<Activity, ViewGroup> BARS =
             new WeakHashMap<Activity, ViewGroup>();
     /** 压在原生底栏那一条上的透明挡板：原生透明了但还吃点击，不拦就会出现"点了个寂寞"。 */
@@ -583,8 +579,8 @@ public final class WxDockController {
     static void maskBar(View bar, Activity act) {
         if (bar == null) return;
         WxLayoutGuard.installHooks();
-        SelfMask.mask(bar);
-        WxLayoutGuard.registerAlpha(bar, SelfMask.effectiveAlpha(bar), act);
+        WechatSelfMask.mask(bar);
+        WxLayoutGuard.registerAlpha(bar, WechatSelfMask.effectiveAlpha(bar), act);
         WxLayoutGuard.registerBarPlaceholder(bar, act);
         ensureBarAttachWatcher(bar, act);
     }
@@ -593,7 +589,7 @@ public final class WxDockController {
     static void restoreBar(View bar) {
         if (bar == null) return;
         WxLayoutGuard.release(bar);
-        SelfMask.restore(bar);
+        WechatSelfMask.restore(bar);
     }
 
     /** 底栏节点一被创建（构造钩子）就让位 + 挂 attach 监听 + 即时发现，不等固定延时。 */
@@ -1255,7 +1251,7 @@ public final class WxDockController {
                     + "（" + com.aurora.dock.apps.wechat.WxTabBar.describe(bar) + "）");
         }
 
-        final Backdrop backdrop = new Backdrop();
+        final WechatBackdrop backdrop = new WechatBackdrop();
         backdrop.setContent(content);
         backdrop.setSampleScale();
 
@@ -1560,7 +1556,7 @@ public final class WxDockController {
                     // 常驻模式：这一轮显不显示玻璃，原生底栏都保持压掉。
                     // 从聊天页 / 别的 tab 回来时它不会再闪一下，观感才像"原生本来就不存在"。
                     if (currentBar != null && currentBar.getVisibility() == View.VISIBLE
-                            && !SelfMask.masked(currentBar)) {
+                            && !WechatSelfMask.masked(currentBar)) {
                         maskBar(currentBar, act);
                     }
                     // 底栏正常改尺寸（转屏/主题）后刷新防塌陷登记值。
@@ -1648,8 +1644,8 @@ public final class WxDockController {
                             // 主动接管后原生底栏本来就被压成 alpha=0；
                             // 不能用“原生 alpha”来判断要不要显示 Dock，
                             // 否则切到通讯录时新底栏原始 alpha=0，Dock 会直接消失。
-                            && (SelfMask.masked(currentBar)
-                            || SelfMask.effectiveAlpha(currentBar) > 0.01f)
+                            && (WechatSelfMask.masked(currentBar)
+                            || WechatSelfMask.effectiveAlpha(currentBar) > 0.01f)
                             && currentBar.getWidth() > 0;
                     boolean returning = justReturned(act);
                     // 刚回到首页：不等底栏量尺寸 / 等焦点，直接摆出来。
@@ -1686,7 +1682,7 @@ public final class WxDockController {
                             animate(iso.view(), true, returning || returningSoon(act));
                         }
                         // 每一轮都确认一次原生底栏是藏着的：微信自己会时不时把 alpha 还原。
-                        if (!SelfMask.masked(currentBar)) maskBar(currentBar, act);
+                        if (!WechatSelfMask.masked(currentBar)) maskBar(currentBar, act);
                         setShield(act, true);
                     } else if (returning && !strongBlocked && !otherOnTop && !NON_HOST) {
                         // 回首页的这一瞬判据还没稳住：既不解散也不补，保持当前的样子，
@@ -2174,7 +2170,7 @@ public final class WxDockController {
         }
     }
 
-    private static void applyGeometry(Activity act, DockLayer iso, Backdrop backdrop,
+    private static void applyGeometry(Activity act, DockLayer iso, WechatBackdrop backdrop,
                                       Rect bandRect, int count) {
         if (iso == null || bandRect == null) return;
         try {
@@ -2313,8 +2309,8 @@ public final class WxDockController {
                 for (int i = 0; i < count; i++) {
                     labels[i] = com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i);
                     // 格子还没认出来也照画：形状按微信原生那四颗的顺序兜底。
-                    icons[i] = HostIcons.line(Hosts.WX, com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i), i, count, density);
-                    fills[i] = HostIcons.fill(Hosts.WX, com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i), i, count, density);
+                    icons[i] = WechatHostIcons.line(Hosts.WX, com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i), i, count, density);
+                    fills[i] = WechatHostIcons.fill(Hosts.WX, com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i), i, count, density);
                     keep[i] = false;
                 }
                 iso.setTabs(labels, icons, 0);
@@ -2356,7 +2352,7 @@ public final class WxDockController {
                 String name = com.aurora.dock.apps.wechat.WxTabBar.label(item);
                 if (name == null || name.length() == 0) name = com.aurora.dock.apps.wechat.WxTabBar.defaultLabel(i);
                 // 形状：微信官方包里的原始矢量（内建），取不到才读它当前这一格的 drawable。
-                IconPick.put(Hosts.WX, name, i, count, density, item, i == selected, null,
+                WechatIconPick.put(Hosts.WX, name, i, count, density, item, i == selected, null,
                         icons, fills, keep, null);
             }
             iso.setTabs(labels, icons, selected);
@@ -2382,7 +2378,7 @@ public final class WxDockController {
 
     // ------------------------------------------------------------ 背景与显隐
 
-    private static void pushBackdrop(DockLayer iso, Backdrop backdrop) {
+    private static void pushBackdrop(DockLayer iso, WechatBackdrop backdrop) {
         Bitmap sampled = backdrop.bitmap();
         if (sampled == null || sampled.isRecycled() || backdrop.looksBlack()) {
             iso.clearBackdrop();
@@ -2469,7 +2465,7 @@ public final class WxDockController {
             ViewGroup bar;
             synchronized (BARS) { bar = BARS.get(act); }
             if (bar != null) maskBar(bar, act);
-            Backdrop bd = BACKDROPS.get(act);
+            WechatBackdrop bd = BACKDROPS.get(act);
             if (bd != null) bd.setActive(true);
             // 上一页留下的「刚收起，先别显示」静默期，回首页当场作废。
             synchronized (SHOW_LOCK) { SHOW_LOCK.remove(act); }
@@ -2588,7 +2584,7 @@ public final class WxDockController {
                     teardown(act, "设置里关掉了");
                     continue;
                 }
-                final Backdrop backdrop = BACKDROPS.get(act);
+                final WechatBackdrop backdrop = BACKDROPS.get(act);
                 List<View> items = ITEMS.get(act);
                 int count = tabCount(items);
                 final Rect band = measureBand(act, BARS.get(act), iso.view(), count);
@@ -2696,7 +2692,7 @@ public final class WxDockController {
         if (pendingAttempt != null) MAIN.removeCallbacks(pendingAttempt);
         removePanelWatcher(act);
         DockLayer iso;
-        Backdrop backdrop;
+        WechatBackdrop backdrop;
         ViewGroup bar;
         Runnable poll;
         synchronized (OVERLAYS) { iso = OVERLAYS.remove(act); }

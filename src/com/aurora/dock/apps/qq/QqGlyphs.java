@@ -4,7 +4,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * qq 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。
@@ -591,7 +590,7 @@ public final class QqGlyphs {
                 q.cubicTo(7.77f*k, 6.36f*k, 8.07f*k, 6.20f*k, 8.32f*k, 6.07f*k);
                 q.cubicTo(8.57f*k, 5.95f*k, 8.82f*k, 5.85f*k, 9.05f*k, 5.78f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, QqNativeGlyphs.filler(p));
             }
         }
     }
@@ -1043,7 +1042,7 @@ public final class QqGlyphs {
                 q.lineTo(12.71f*k, 14.56f*k);
                 q.lineTo(8.48f*k, 14.52f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, QqNativeGlyphs.filler(p));
             }
         }
     }
@@ -1337,7 +1336,7 @@ public final class QqGlyphs {
                 q.cubicTo(9.95f*k, 5.86f*k, 9.84f*k, 5.67f*k, 9.95f*k, 5.57f*k);
                 q.cubicTo(10.06f*k, 5.46f*k, 10.28f*k, 5.39f*k, 10.60f*k, 5.35f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, QqNativeGlyphs.filler(p));
             }
         }
     }
@@ -1638,7 +1637,7 @@ public final class QqGlyphs {
                 q.cubicTo(12.25f*k, 4.00f*k, 12.03f*k, 3.97f*k, 11.82f*k, 3.97f*k);
                 q.cubicTo(11.61f*k, 3.96f*k, 11.39f*k, 3.97f*k, 11.16f*k, 4.00f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, QqNativeGlyphs.filler(p));
             }
         }
     }

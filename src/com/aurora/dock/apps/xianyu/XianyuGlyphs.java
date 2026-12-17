@@ -5,7 +5,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * xianyu 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。
@@ -23,15 +22,15 @@ public final class XianyuGlyphs {
         pin.cubicTo(19.0f * k, 6.2f * k, 15.95f * k, 3.2f * k, 12f * k, 3.2f * k);
         pin.close();
         if (filled) {
-            c.drawPath(pin, NativeGlyphs.filler());
-            Paint cl = NativeGlyphs.clear();
+            c.drawPath(pin, XianyuNativeGlyphs.filler());
+            Paint cl = XianyuNativeGlyphs.clear();
             cl.setStyle(Paint.Style.FILL);
             c.drawCircle(12f * k, 9.9f * k, 2.4f * k, cl);
         } else {
-            Paint s = NativeGlyphs.stroker(k);
+            Paint s = XianyuNativeGlyphs.stroker(k);
             c.drawPath(pin, s);
             // 原生那颗中心是实心点，不是小圆圈。
-            c.drawCircle(12f * k, 9.9f * k, 2.15f * k, NativeGlyphs.filler());
+            c.drawCircle(12f * k, 9.9f * k, 2.15f * k, XianyuNativeGlyphs.filler());
         }
     }
 
@@ -55,14 +54,14 @@ public final class XianyuGlyphs {
         body.cubicTo(10.88f * k, 3.55f * k, 11.38f * k, 3.35f * k, 12f * k, 3.35f * k);
         body.close();
         if (filled) {
-            c.drawPath(body, NativeGlyphs.filler());
-            Paint cl = NativeGlyphs.clear();
+            c.drawPath(body, XianyuNativeGlyphs.filler());
+            Paint cl = XianyuNativeGlyphs.clear();
             cl.setStyle(Paint.Style.STROKE);
             cl.setStrokeWidth(1.9f * k);
             cl.setStrokeCap(Paint.Cap.ROUND);
             c.drawLine(12f * k, 8.5f * k, 12f * k, 13.4f * k, cl);
         } else {
-            Paint s = NativeGlyphs.stroker(k);
+            Paint s = XianyuNativeGlyphs.stroker(k);
             c.drawPath(body, s);
             c.drawLine(12f * k, 8.5f * k, 12f * k, 13.4f * k, s);
         }
@@ -81,24 +80,24 @@ public final class XianyuGlyphs {
         // 尾巴并进气泡，避免描边在接缝处留下一道内部线。
         body.op(tail, Path.Op.UNION);
         if (filled) {
-            c.drawPath(body, NativeGlyphs.filler());
-            Paint cl = NativeGlyphs.clear();
+            c.drawPath(body, XianyuNativeGlyphs.filler());
+            Paint cl = XianyuNativeGlyphs.clear();
             cl.setStyle(Paint.Style.FILL);
             c.drawCircle(9.55f * k, 10.1f * k, 1.0f * k, cl);
             c.drawCircle(14.45f * k, 10.1f * k, 1.0f * k, cl);
         } else {
-            Paint s = NativeGlyphs.stroker(k);
+            Paint s = XianyuNativeGlyphs.stroker(k);
             c.drawPath(body, s);
-            c.drawCircle(9.55f * k, 10.1f * k, 1.0f * k, NativeGlyphs.filler());
-            c.drawCircle(14.45f * k, 10.1f * k, 1.0f * k, NativeGlyphs.filler());
+            c.drawCircle(9.55f * k, 10.1f * k, 1.0f * k, XianyuNativeGlyphs.filler());
+            c.drawCircle(14.45f * k, 10.1f * k, 1.0f * k, XianyuNativeGlyphs.filler());
         }
     }
 
 
     public static void face(Canvas c, float k, boolean filled) {
         if (filled) {
-            c.drawCircle(12f * k, 12f * k, 8.7f * k, NativeGlyphs.filler());
-            Paint cl = NativeGlyphs.clear();
+            c.drawCircle(12f * k, 12f * k, 8.7f * k, XianyuNativeGlyphs.filler());
+            Paint cl = XianyuNativeGlyphs.clear();
             cl.setStyle(Paint.Style.STROKE);
             cl.setStrokeWidth(1.9f * k);
             cl.setStrokeCap(Paint.Cap.ROUND);
@@ -107,7 +106,7 @@ public final class XianyuGlyphs {
             smile.quadTo(12f * k, 14.6f * k, 15.4f * k, 11.2f * k);
             c.drawPath(smile, cl);
         } else {
-            Paint s = NativeGlyphs.stroker(k);
+            Paint s = XianyuNativeGlyphs.stroker(k);
             c.drawCircle(12f * k, 12f * k, 8.7f * k, s);
             Path smile = new Path();
             smile.moveTo(8.6f * k, 11.2f * k);
@@ -466,7 +465,7 @@ public final class XianyuGlyphs {
                 q.lineTo(12.87f*k, 12.09f*k);
                 q.lineTo(12.50f*k, 11.72f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XianyuNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -713,7 +712,7 @@ public final class XianyuGlyphs {
                 q.cubicTo(12.11f*k, 11.44f*k, 12.07f*k, 11.44f*k, 12.02f*k, 11.45f*k);
                 q.cubicTo(11.98f*k, 11.46f*k, 11.93f*k, 11.48f*k, 11.89f*k, 11.52f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XianyuNativeGlyphs.filler(p));
             }
         }
     }
@@ -1336,7 +1335,7 @@ public final class XianyuGlyphs {
                 q.cubicTo(10.54f*k, 9.84f*k, 10.71f*k, 9.60f*k, 10.91f*k, 9.48f*k);
                 q.cubicTo(11.11f*k, 9.36f*k, 11.35f*k, 9.28f*k, 11.62f*k, 9.23f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XianyuNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -1691,7 +1690,7 @@ public final class XianyuGlyphs {
                 q.cubicTo(11.53f*k, 9.40f*k, 11.55f*k, 9.34f*k, 11.62f*k, 9.30f*k);
                 q.cubicTo(11.69f*k, 9.27f*k, 11.78f*k, 9.25f*k, 11.89f*k, 9.23f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XianyuNativeGlyphs.filler(p));
             }
         }
     }
@@ -2337,7 +2336,7 @@ public final class XianyuGlyphs {
                 q.lineTo(15.38f*k, 10.55f*k);
                 q.lineTo(14.78f*k, 9.95f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XianyuNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -2594,7 +2593,7 @@ public final class XianyuGlyphs {
                 q.cubicTo(14.47f*k, 9.66f*k, 14.31f*k, 9.68f*k, 14.20f*k, 9.69f*k);
                 q.cubicTo(14.10f*k, 9.70f*k, 14.01f*k, 9.72f*k, 13.95f*k, 9.75f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XianyuNativeGlyphs.filler(p));
             }
         }
     }
@@ -3075,7 +3074,7 @@ public final class XianyuGlyphs {
                 q.cubicTo(16.12f*k, 14.15f*k, 16.12f*k, 14.10f*k, 16.12f*k, 14.08f*k);
                 q.cubicTo(16.11f*k, 14.06f*k, 16.11f*k, 14.04f*k, 16.09f*k, 14.04f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XianyuNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -3374,7 +3373,7 @@ public final class XianyuGlyphs {
                 q.cubicTo(16.13f*k, 14.18f*k, 16.14f*k, 14.08f*k, 16.12f*k, 13.99f*k);
                 q.cubicTo(16.09f*k, 13.90f*k, 16.04f*k, 13.80f*k, 15.96f*k, 13.70f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XianyuNativeGlyphs.filler(p));
             }
         }
     }

@@ -30,16 +30,12 @@ import java.util.Locale;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import com.aurora.dock.SelfMask;
 import com.aurora.dock.IsoDock;
-import com.aurora.dock.IconPick;
 import com.aurora.dock.Hosts;
-import com.aurora.dock.GlassDockController;
 import com.aurora.dock.Glass;
 import com.aurora.dock.FallbackDock;
 import com.aurora.dock.DockPrefs;
 import com.aurora.dock.DockLayer;
-import com.aurora.dock.Backdrop;
 
 /**
  * QQ 底部导航栏 → 液态玻璃 Dock。
@@ -117,7 +113,7 @@ public final class QqDockController {
         /** 压在原生底栏那一条上的透明挡板：原生已经透明了，但绝不能再让它吃到点击。 */
         View shield;
         DockLayer layer;
-        Backdrop backdrop;
+        QqBackdrop backdrop;
         final List<View> tabs = new ArrayList<>();
         /** 轮询还活着吗。 */
         boolean live = true;
@@ -340,8 +336,8 @@ public final class QqDockController {
     static void maskLayer(View v, Activity act, boolean placeholder) {
         if (v == null) return;
         QqLayoutGuard.installHooks();
-        SelfMask.mask(v);
-        QqLayoutGuard.registerAlpha(v, SelfMask.effectiveAlpha(v), act);
+        QqSelfMask.mask(v);
+        QqLayoutGuard.registerAlpha(v, QqSelfMask.effectiveAlpha(v), act);
         if (placeholder) {
             QqLayoutGuard.registerBarPlaceholder(v, act);
             ensureBarAttachWatcher(v, act);
@@ -351,13 +347,13 @@ public final class QqDockController {
     static void restoreLayer(View v) {
         if (v == null) return;
         QqLayoutGuard.release(v);
-        SelfMask.restore(v);
+        QqSelfMask.restore(v);
     }
 
     static void restoreBg(View v) {
         if (v == null) return;
         QqLayoutGuard.release(v);
-        SelfMask.restoreBackground(v);
+        QqSelfMask.restoreBackground(v);
     }
 
     private static void ensureBarAttachWatcher(final View bar, final Activity owner) {
@@ -646,7 +642,7 @@ public final class QqDockController {
         // 尺寸不在这里卡：刚 setVisibility(VISIBLE) 的那一帧面板往往还没布局（0x0），
         // 卡了就会把真正的侧栏漏掉。尺寸交给 coverLatch 在后面几轮核（拿到尺寸才算数）。
         try {
-            if (SelfMask.effectiveAlpha(v) < 0.35f) return false;
+            if (QqSelfMask.effectiveAlpha(v) < 0.35f) return false;
         } catch (Throwable t) {
             return false;
         }
@@ -774,7 +770,7 @@ public final class QqDockController {
             for (int i = 0; i < g.getChildCount(); i++) {
                 View c = g.getChildAt(i);
                 if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                if (SelfMask.effectiveAlpha(c) < 0.35f) continue;
+                if (QqSelfMask.effectiveAlpha(c) < 0.35f) continue;
                 Rect r = rectIn(c, decor);
                 if (inside(h.bar, c)) {
                     if (r.left >= sw * 0.06f) {
@@ -1018,7 +1014,7 @@ public final class QqDockController {
                                 View decor = act.getWindow() == null ? null
                                         : act.getWindow().getDecorView();
                                 if (decor != null && h.bandRect != null) {
-                                    SelfMask.stripGuard(decor, h.bandRect,
+                                    QqSelfMask.stripGuard(decor, h.bandRect,
                                             h.bar == null ? 0 : h.bar.getHeight(),
                                             decor.getWidth(), decor.getHeight());
                                 }
@@ -1039,7 +1035,7 @@ public final class QqDockController {
                                         }
                                     }
                                 }
-                                SelfMask.enforceFrame();
+                                QqSelfMask.enforceFrame();
                                 // 抽屉滑入不触发布局（纯 translation），只能在绘制前查：
                                 // 32ms 节流查缓存容器子层，面板一露头这一帧就收，不等轮询。
                                 long now = SystemClock.uptimeMillis();
@@ -1379,7 +1375,7 @@ public final class QqDockController {
             Glass.log("QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走");
         }
 
-        final Backdrop backdrop = new Backdrop();
+        final QqBackdrop backdrop = new QqBackdrop();
         backdrop.setContent(content);
         backdrop.setSampleScale();
 
@@ -2008,8 +2004,8 @@ public final class QqDockController {
                 if (cur.getVisibility() != View.VISIBLE) return false;
                 // 我们自己压成 0 的节点用原值判；但如果压之前它本来就是透明的，
                 // 那就不是"宿主藏起来了"，不能拿它当收起 Dock 的理由（否则永久出不来）。
-                if (SelfMask.effectiveAlpha(cur) <= 0.02f
-                        && !SelfMask.originallyInvisible(cur)) {
+                if (QqSelfMask.effectiveAlpha(cur) <= 0.02f
+                        && !QqSelfMask.originallyInvisible(cur)) {
                     return false;
                 }
                 ViewParent p = cur.getParent();
@@ -2065,7 +2061,7 @@ public final class QqDockController {
         // 仍然算存在 —— 视觉上它被玻璃替掉了，但一个不透明的页面压上来时，它依然会被盖住。
         // 这里如果直接按当前 alpha（0）跳过，首页的底栏就永远"没被盖住"，
         // 而安装那一刻的可靠性采样也会整条判死（barCoversSamples 就是这么一直返回 false 的）。
-        if (SelfMask.effectiveAlpha(v) <= 0.02f && !SelfMask.masked(v)) return null;
+        if (QqSelfMask.effectiveAlpha(v) <= 0.02f && !QqSelfMask.masked(v)) return null;
         if (h != null) {
             if (v == h.shield) return null;
             try {
@@ -2137,8 +2133,8 @@ public final class QqDockController {
                 // 装上那一刻就已经在这里的层（常驻透明装饰 / 触摸层）不算遮挡：
                 // 算进去的话这条判据在那一版 QQ 上永远成立，Dock 会永久收着不出来。
                 if (inBaseline(h, page)) continue;
-                if (SelfMask.masked(page)) continue;
-                if (SelfMask.effectiveAlpha(page) < 0.3f) continue;
+                if (QqSelfMask.masked(page)) continue;
+                if (QqSelfMask.effectiveAlpha(page) < 0.3f) continue;
                 Rect r = rectIn(page, decor);
                 if (r.width() < sw * 0.45f || r.height() < sh * 0.45f) continue;
                 big++;
@@ -2177,12 +2173,12 @@ public final class QqDockController {
             if (page == null) continue;
             // 被我们自己压掉的那几层（原生模糊底 / 伴生层）已经画不出来了，
             // 不能拿它当"有页面盖住底栏"的证据，否则 Dock 会自己把自己判没。
-            if (SelfMask.masked(page)) continue;
+            if (QqSelfMask.masked(page)) continue;
             if (inBaseline(h, page)) continue;
             Rect r = rectIn(page, decor);
             // 必须是「一整页」：够宽够高。底栏边上的小装饰、细条遮罩不算。
             if (r.width() < sw * 0.45f || r.height() < sh * 0.45f) continue;
-            if (SelfMask.effectiveAlpha(page) < 0.3f) continue;
+            if (QqSelfMask.effectiveAlpha(page) < 0.3f) continue;
             hits++;
             if (name.isEmpty()) name = page.getClass().getSimpleName();
         }
@@ -2216,7 +2212,7 @@ public final class QqDockController {
         while (cur != null && cur != root && guard++ < 40) {
             if (h.bar != null && inside(h.bar, cur)) break;
             // 我们自己压成透明的层不算"这一页"，继续往上爬到真的那一层。
-            if (!SelfMask.masked(cur)) best = cur;
+            if (!QqSelfMask.masked(cur)) best = cur;
             ViewParent p = cur.getParent();
             cur = p instanceof View ? (View) p : null;
         }
@@ -2261,8 +2257,8 @@ public final class QqDockController {
                             Math.max(1, (int) (sh * ys[j])), h);
                     if (layer == null) continue;
                     if (inBaseline(h, layer)) continue;
-                    if (SelfMask.masked(layer)) continue;
-                    if (SelfMask.effectiveAlpha(layer) < 0.3f) continue;
+                    if (QqSelfMask.masked(layer)) continue;
+                    if (QqSelfMask.effectiveAlpha(layer) < 0.3f) continue;
                     Rect r = rectIn(layer, decor);
                     if (r.width() < sw * 0.45f || r.height() < sh * 0.45f) continue;
                     hits++;
@@ -2334,8 +2330,8 @@ public final class QqDockController {
                 View page = pageInContent(hit, h);
                 if (page == null) continue;
                 if (inBaseline(h, page)) continue;
-                if (SelfMask.masked(page)) continue;
-                if (SelfMask.effectiveAlpha(page) < 0.3f) continue;
+                if (QqSelfMask.masked(page)) continue;
+                if (QqSelfMask.effectiveAlpha(page) < 0.3f) continue;
                 Rect r = rectIn(page, decor);
                 if (r.width() < sw * 0.45f || r.height() < sh * 0.45f) continue;
                 hits++;
@@ -2357,7 +2353,7 @@ public final class QqDockController {
         View cur = hit;
         int guard = 0;
         while (cur != null && cur != h.content && guard++ < 40) {
-            if (!SelfMask.masked(cur)) best = cur;
+            if (!QqSelfMask.masked(cur)) best = cur;
             ViewParent p = cur.getParent();
             cur = p instanceof View ? (View) p : null;
         }
@@ -2582,7 +2578,7 @@ public final class QqDockController {
                     // 现在必须真的盖在屏幕上：尺寸够、位置在屏内、不包含底栏本身，
                     // 而且这一层真的是屏幕最上层（被主页盖着的时候不算打开）。
                     if (r.width() >= sw * 0.55f && r.height() >= sh * 0.5f
-                            && SelfMask.effectiveAlpha(v) > 0.4f
+                            && QqSelfMask.effectiveAlpha(v) > 0.4f
                             && r.left >= -sw * 0.02f && r.right >= sw * 0.45f
                             && (h == null || !inside(h.bar, v))
                             && coversPoint(decor, v, h, Math.max(1, (int) (sw * 0.16f)),
@@ -2622,7 +2618,7 @@ public final class QqDockController {
                 Math.max(1, (int) (sh * 0.62f)));
         Glass.log("QQ:侧栏候选没算打开 " + v.getClass().getSimpleName()
                 + " " + r.width() + "x" + r.height() + " @" + r.left + "," + r.top
-                + " alpha=" + SelfMask.effectiveAlpha(v)
+                + " alpha=" + QqSelfMask.effectiveAlpha(v)
                 + " 采样=" + (c1 ? "1" : "0") + (c2 ? "1" : "0")
                 + (inside(h.bar, v) ? " 在底栏里" : ""));
     }
@@ -2841,7 +2837,7 @@ public final class QqDockController {
         }
         if (v.getVisibility() != View.VISIBLE) return;
         if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) return;
-        if (SelfMask.effectiveAlpha(v) <= 0.02f) return;
+        if (QqSelfMask.effectiveAlpha(v) <= 0.02f) return;
         Rect r = windowRect(v);
         if (r.width() <= 0 || r.height() <= 0) return;
         if (!Rect.intersects(r, band)) return;
@@ -2857,7 +2853,7 @@ public final class QqDockController {
         // 容器只摘背景不伤内容，可点/带文字也摘（频道页底部容器就是这种）；
         // 叶子压 alpha 才要求不可点。
         if (nearBand && wide && (hasChildren(v) || !interactive)
-                && !SelfMask.masked(v) && !SelfMask.backgroundCleared(v)) {
+                && !QqSelfMask.masked(v) && !QqSelfMask.backgroundCleared(v)) {
             boolean hasBg = v.getBackground() != null || v.getForeground() != null;
             String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
             boolean hint = cn.contains("blur") || cn.contains("scrim") || cn.contains("mask")
@@ -2951,7 +2947,7 @@ public final class QqDockController {
                     && r.height() <= maxH
                     && r.bottom >= bottomLine
                     && r.top >= sh - maxH - dp(v, 8);
-            if (strip && SelfMask.effectiveAlpha(v) > 0.01f) {
+            if (strip && QqSelfMask.effectiveAlpha(v) > 0.01f) {
                 if (hasChildren(v)) {
                     // 容器只摘背景，滚动容器也安全（子 View 一个不动）。
                     if (hasBg) {
@@ -2964,8 +2960,8 @@ public final class QqDockController {
                     maskOnce(v, h, "底部条 " + v.getClass().getSimpleName()
                             + " " + r.width() + "x" + r.height());
                 }
-            } else if (nearMiss == null && hasBg && !SelfMask.backgroundCleared(v)
-                    && !SelfMask.masked(v)
+            } else if (nearMiss == null && hasBg && !QqSelfMask.backgroundCleared(v)
+                    && !QqSelfMask.masked(v)
                     && r.width() >= sw * 0.7f && r.bottom >= sh - navH * 2
                     && r.height() <= dp(v, 240)) {
                 // 近失诊断：底带里够宽、带底色、却没被判据收掉的第一层，
@@ -3033,9 +3029,9 @@ public final class QqDockController {
             } catch (Throwable ignored) {
             }
             boolean inBarBranch = inside(v, bar);
-            if (!inBarBranch && !SelfMask.masked(v) && !SelfMask.backgroundCleared(v)
+            if (!inBarBranch && !QqSelfMask.masked(v) && !QqSelfMask.backgroundCleared(v)
                     && v.getVisibility() == View.VISIBLE
-                    && SelfMask.effectiveAlpha(v) > 0.01f) {
+                    && QqSelfMask.effectiveAlpha(v) > 0.01f) {
                 Rect r = windowRect(v);
                 int barH2 = h.bar == null ? 0 : h.bar.getHeight();
                 boolean band = r.width() >= sw * 0.88f && r.height() > 0
@@ -3096,8 +3092,8 @@ public final class QqDockController {
             String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
             boolean hint = cn.contains("blur") || cn.contains("scrim") || cn.contains("frost");
             if (hint && v.getVisibility() == View.VISIBLE && h != null
-                    && !inside(v, h.bar) && !SelfMask.masked(v)
-                    && SelfMask.effectiveAlpha(v) > 0.01f) {
+                    && !inside(v, h.bar) && !QqSelfMask.masked(v)
+                    && QqSelfMask.effectiveAlpha(v) > 0.01f) {
                 Rect r = windowRect(v);
                 boolean hit = r.width() >= sw * 0.6f && r.height() > 0
                         && r.height() <= Math.max(band.height() * 4, dp(v, 220))
@@ -3154,7 +3150,7 @@ public final class QqDockController {
                     && r.bottom >= band.bottom - dp(cur, 4)
                     && r.top >= band.top - band.height() - dp(cur, 32);
             if (!strip || (cur.getBackground() == null && cur.getForeground() == null)) continue;
-            if (SelfMask.effectiveAlpha(cur) <= 0.01f) continue;
+            if (QqSelfMask.effectiveAlpha(cur) <= 0.01f) continue;
             maskBgOnly(cur, h, "底栏容器 " + cur.getClass().getSimpleName());
         }
     }
@@ -3179,12 +3175,12 @@ public final class QqDockController {
     /** 容器只摘底色，不动 alpha、不动子 View（底栏外层、导航栏那条占位层用这个）。 */
     private static void maskBgOnly(View v, Holder h, String why) {
         if (v == null) return;
-        boolean fresh = !SelfMask.backgroundCleared(v);
+        boolean fresh = !QqSelfMask.backgroundCleared(v);
         if (fresh) Glass.log("QQ:底栏底色摘掉 " + why);
         // 先登记守卫（记原 drawable），再摘：宿主写回背景在分发点被拦成 null。
         QqLayoutGuard.installHooks();
         QqLayoutGuard.registerBackground(v, h == null ? null : h.act);
-        SelfMask.clearBackground(v);
+        QqSelfMask.clearBackground(v);
         if (fresh && h != null && v != h.bar && v != h.blur
                 && !h.bgCleared.contains(v) && h.bgCleared.size() < 80) {
             h.bgCleared.add(v);
@@ -3218,10 +3214,10 @@ public final class QqDockController {
     }
 
     private static void maskOnce(View v, Holder h, String why) {
-        boolean fresh = !SelfMask.masked(v);
+        boolean fresh = !QqSelfMask.masked(v);
         if (fresh) Glass.log("QQ:底栏伴生层压掉 " + why);
-        SelfMask.mask(v);
-        QqLayoutGuard.registerAlpha(v, SelfMask.effectiveAlpha(v),
+        QqSelfMask.mask(v);
+        QqLayoutGuard.registerAlpha(v, QqSelfMask.effectiveAlpha(v),
                 h == null ? null : h.act);
         if (fresh && h != null && v != h.bar && v != h.blur
                 && !h.bandMasked.contains(v) && h.bandMasked.size() < 80) {
@@ -3262,7 +3258,7 @@ public final class QqDockController {
                         && !(v instanceof ImageView) && !(v instanceof android.widget.Button)
                         && !insideScrolling(v);
 
-                if (v.getVisibility() == View.VISIBLE && SelfMask.effectiveAlpha(v) > 0.01f) {
+                if (v.getVisibility() == View.VISIBLE && QqSelfMask.effectiveAlpha(v) > 0.01f) {
                     Rect r = windowRect(v);
                     // 普通底色层：老老实实待在底栏这一带。
                     boolean sameBand = r.height() > 0
@@ -3816,7 +3812,7 @@ public final class QqDockController {
                     if (nm == null || nm.length() == 0) nm = FALLBACK_LABELS[i];
                     // 形状取自 QQ 自己的图标资源（官方包那套原生图），颜色由渲染层涂。
                     View cell = h.tabs != null && i < h.tabs.size() ? h.tabs.get(i) : null;
-                    IconPick.put(pkg, nm, i, count, density, cell, i == selected, null,
+                    QqIconPick.put(pkg, nm, i, count, density, cell, i == selected, null,
                             lines, fills, keeps, null);
                     if (lines[i] != null) haveLine++;
                     if (fills[i] != null) haveFill++;
@@ -4091,7 +4087,7 @@ public final class QqDockController {
 
     private static void pushBackdrop(Holder h) {
         DockLayer iso = h.layer;
-        Backdrop backdrop = h.backdrop;
+        QqBackdrop backdrop = h.backdrop;
         if (iso == null || backdrop == null) return;
         try {
             Bitmap sampled = backdrop.bitmap();

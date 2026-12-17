@@ -4,7 +4,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * dewu 专属图标字形（自原内建 PNG 资源描摹轮廓，品牌色保留）。
@@ -293,7 +292,7 @@ public final class DewuGlyphs {
                 q.cubicTo(2.33f*k, 6.88f*k, 2.31f*k, 6.85f*k, 2.31f*k, 6.84f*k);
                 q.cubicTo(2.30f*k, 6.82f*k, 2.30f*k, 6.81f*k, 2.31f*k, 6.80f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, DewuNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -546,7 +545,7 @@ public final class DewuGlyphs {
                 q.cubicTo(2.33f*k, 6.88f*k, 2.31f*k, 6.85f*k, 2.31f*k, 6.84f*k);
                 q.cubicTo(2.30f*k, 6.82f*k, 2.30f*k, 6.81f*k, 2.31f*k, 6.80f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, DewuNativeGlyphs.filler(p));
             }
         }
         c.restore();
@@ -648,7 +647,7 @@ public final class DewuGlyphs {
                 q.cubicTo(12.78f*k, 4.81f*k, 11.08f*k, 4.83f*k, 10.24f*k, 4.80f*k);
                 q.cubicTo(9.40f*k, 4.76f*k, 8.86f*k, 4.70f*k, 8.62f*k, 4.61f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, DewuNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -742,7 +741,7 @@ public final class DewuGlyphs {
                 q.cubicTo(12.78f*k, 4.81f*k, 11.08f*k, 4.83f*k, 10.24f*k, 4.80f*k);
                 q.cubicTo(9.40f*k, 4.76f*k, 8.86f*k, 4.70f*k, 8.62f*k, 4.61f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, DewuNativeGlyphs.filler(p));
             }
         }
         c.restore();
@@ -1084,7 +1083,7 @@ public final class DewuGlyphs {
                 q.cubicTo(9.76f*k, 2.78f*k, 9.91f*k, 2.93f*k, 9.92f*k, 2.91f*k);
                 q.cubicTo(9.92f*k, 2.90f*k, 9.94f*k, 2.88f*k, 9.96f*k, 2.85f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, DewuNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -1418,7 +1417,7 @@ public final class DewuGlyphs {
                 q.cubicTo(9.76f*k, 2.78f*k, 9.91f*k, 2.93f*k, 9.92f*k, 2.91f*k);
                 q.cubicTo(9.92f*k, 2.90f*k, 9.94f*k, 2.88f*k, 9.96f*k, 2.85f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, DewuNativeGlyphs.filler(p));
             }
         }
         c.restore();
@@ -1773,7 +1772,7 @@ public final class DewuGlyphs {
                 q.cubicTo(14.67f*k, 0.05f*k, 10.00f*k, 0.09f*k, 7.62f*k, 0.14f*k);
                 q.cubicTo(5.24f*k, 0.19f*k, 3.63f*k, 0.27f*k, 2.78f*k, 0.36f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, DewuNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -2120,7 +2119,7 @@ public final class DewuGlyphs {
                 q.cubicTo(14.67f*k, 0.05f*k, 10.00f*k, 0.09f*k, 7.62f*k, 0.14f*k);
                 q.cubicTo(5.24f*k, 0.19f*k, 3.63f*k, 0.27f*k, 2.78f*k, 0.36f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, DewuNativeGlyphs.filler(p));
             }
         }
         c.restore();

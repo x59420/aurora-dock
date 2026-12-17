@@ -4,7 +4,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * 中国联通底栏字形（官方 main_tab_* 原图逐色层转换，选中态联通红）。
@@ -590,7 +589,7 @@ public final class UnicomGlyphs {
                 q0.lineTo(9.41f*k, 4.45f*k);
                 q0.lineTo(9.73f*k, 4.14f*k);
                 q0.close();
-                c.drawPath(q0, NativeGlyphs.filler(p));
+                c.drawPath(q0, UnicomNativeGlyphs.filler(p));
             }
         }
         c.restore();
@@ -2433,7 +2432,7 @@ public final class UnicomGlyphs {
                 q0.lineTo(4.27f*k, 4.85f*k);
                 q0.lineTo(4.85f*k, 4.27f*k);
                 q0.close();
-                c.drawPath(q0, NativeGlyphs.filler(p));
+                c.drawPath(q0, UnicomNativeGlyphs.filler(p));
             }
         }
         c.restore();
@@ -3197,7 +3196,7 @@ public final class UnicomGlyphs {
                 q0.lineTo(7.96f*k, 8.44f*k);
                 q0.lineTo(8.20f*k, 8.44f*k);
                 q0.close();
-                c.drawPath(q0, NativeGlyphs.filler(p));
+                c.drawPath(q0, UnicomNativeGlyphs.filler(p));
             }
         }
         c.restore();
@@ -4297,7 +4296,7 @@ public final class UnicomGlyphs {
                 q0.lineTo(9.91f*k, 4.90f*k);
                 q0.lineTo(9.80f*k, 4.80f*k);
                 q0.close();
-                c.drawPath(q0, NativeGlyphs.filler(p));
+                c.drawPath(q0, UnicomNativeGlyphs.filler(p));
             }
         }
         c.restore();
@@ -5312,7 +5311,7 @@ public final class UnicomGlyphs {
                 q0.lineTo(9.10f*k, 4.45f*k);
                 q0.lineTo(9.41f*k, 4.14f*k);
                 q0.close();
-                c.drawPath(q0, NativeGlyphs.filler(p));
+                c.drawPath(q0, UnicomNativeGlyphs.filler(p));
             }
         }
         c.restore();
