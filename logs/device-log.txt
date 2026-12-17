@@ -1,4 +1,4 @@
-Aurora Dock 0.2.38 设备日志 · 上传于 2026-12-17 21:21:48
+Aurora Dock 0.2.38 设备日志 · 上传于 2026-12-17 21:23:14
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=DoubleBallSwipeRefreshLayout gap=348 h=2424 padB=0 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
@@ -1620,3 +1620,4 @@ ock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=DoubleBallSw
 12-17 21:21:35  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
 12-17 21:21:35  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
 12-17 21:21:35  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-17 21:22:58  I [微信] 设置:检测到新配置，重新应用
