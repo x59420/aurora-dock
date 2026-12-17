@@ -10,7 +10,6 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.SideRail;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -51,8 +50,8 @@ public final class DouyinSideRail {
     private DouyinSideRail() {
     }
 
-    public static SideRail scan(Activity act) {
-        SideRail rail = scanInner(act);
+    public static DouyinSideRailData scan(Activity act) {
+        DouyinSideRailData rail = scanInner(act);
         if (rail == null) {
             // 离开视频页超过 2.5 秒再回来，控件缓存作废重新认。
             if (cachedItems != null
@@ -69,7 +68,7 @@ public final class DouyinSideRail {
         return rail;
     }
 
-    private static SideRail scanInner(Activity act) {
+    private static DouyinSideRailData scanInner(Activity act) {
         try {
             if (act == null || act.getWindow() == null) return null;
             View decor = act.getWindow().getDecorView();
@@ -112,7 +111,7 @@ public final class DouyinSideRail {
                     texts.add(text);
                 }
                 if (valid) {
-                    SideRail rail = buildRail(items, texts, w, h, d);
+                    DouyinSideRailData rail = buildRail(items, texts, w, h, d);
                     if (rail != null) return rail;
                 }
                 cachedItems = null;
@@ -259,7 +258,7 @@ public final class DouyinSideRail {
      * 按控件当前位置组竖条：玻璃矩形贴原生墨迹现算，翻页时随控件走。
      * 位图按文字+选中/激活态+尺寸缓存，没变不重抓（逐帧快跟不烧主线程）。
      */
-    private static SideRail buildRail(List<View> sortedItems, List<String> sortedTexts,
+    private static DouyinSideRailData buildRail(List<View> sortedItems, List<String> sortedTexts,
                                       int w, int h, float d) {
         int n = sortedItems.size();
         if (n < 3 || n > 6) return null;
@@ -343,7 +342,7 @@ public final class DouyinSideRail {
                     + " rect=" + rail + " 边距=" + Math.round(pad / d)
                     + "dp 计数=" + sortedTexts);
         }
-        return new SideRail(rail,
+        return new DouyinSideRailData(rail,
                 sortedRects.toArray(new Rect[0]), bitmaps, sig);
     }
 

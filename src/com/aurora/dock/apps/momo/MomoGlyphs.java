@@ -4,7 +4,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * 陌陌专属图标字形，全部取自官方包：
@@ -119,7 +118,7 @@ public final class MomoGlyphs {
         q0.cubicTo(9.676f*k, 12.972f*k, 9.852f*k, 11.666f*k, 10.801f*k, 10.742f*k);
         q0.cubicTo(11.748f*k, 9.819f*k, 13.042f*k, 9.689f*k, 13.681f*k, 10.357f*k);
         q0.close();
-        c.drawPath(q0, NativeGlyphs.filler(p));
+        c.drawPath(q0, MomoNativeGlyphs.filler(p));
         Path q1 = new Path(); q1.setFillType(Path.FillType.WINDING);
         q1.moveTo(12.000f*k, 4.312f*k);
         q1.cubicTo(8.419f*k, 4.312f*k, 5.524f*k, 6.773f*k, 3.323f*k, 11.579f*k);
@@ -145,7 +144,7 @@ public final class MomoGlyphs {
         q1.cubicTo(6.680f*k, 7.357f*k, 9.108f*k, 5.438f*k, 12.000f*k, 5.438f*k);
         q1.lineTo(12.131f*k, 5.439f*k);
         q1.close();
-        c.drawPath(q1, NativeGlyphs.filler(p));
+        c.drawPath(q1, MomoNativeGlyphs.filler(p));
     }
 
     // 「直播」ic_tab_live + home_tab_live.svga
@@ -227,7 +226,7 @@ public final class MomoGlyphs {
         q0.cubicTo(15.000f*k, 6.264f*k, 14.782f*k, 6.029f*k, 14.503f*k, 6.003f*k);
         q0.lineTo(14.450f*k, 6.000f*k);
         q0.close();
-        c.drawPath(q0, NativeGlyphs.filler(p));
+        c.drawPath(q0, MomoNativeGlyphs.filler(p));
     }
 
     // 「消息」ic_tab_chat + home_tab_session.svga
@@ -301,7 +300,7 @@ public final class MomoGlyphs {
         q0.cubicTo(4.650f*k, 14.459f*k, 5.103f*k, 10.428f*k, 7.847f*k, 7.713f*k);
         q0.cubicTo(10.584f*k, 5.005f*k, 14.508f*k, 4.683f*k, 16.612f*k, 6.915f*k);
         q0.close();
-        c.drawPath(q0, NativeGlyphs.filler(p));
+        c.drawPath(q0, MomoNativeGlyphs.filler(p));
     }
 
     // 「小宇宙」ic_tab_universe + home_tab_universe.svga
@@ -454,7 +453,7 @@ public final class MomoGlyphs {
         q0.cubicTo(10.592f*k, 11.588f*k, 12.457f*k, 11.487f*k, 13.691f*k, 10.222f*k);
         q0.cubicTo(14.933f*k, 8.950f*k, 15.032f*k, 7.014f*k, 13.953f*k, 5.908f*k);
         q0.close();
-        c.drawPath(q0, NativeGlyphs.filler(p));
+        c.drawPath(q0, MomoNativeGlyphs.filler(p));
     }
 
     private MomoGlyphs() {

@@ -5,7 +5,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * 番茄专属图标字形：底栏五格 Remix Icon A 套（用户选定，2026-12-16），
@@ -24,9 +23,9 @@ public final class FanqieGlyphs {
         lean.close();
         float r = 1.4f * k;
         if (filled) {
-            c.drawRoundRect(a, r, r, NativeGlyphs.filler());
-            c.drawRoundRect(b, r, r, NativeGlyphs.filler());
-            c.drawPath(lean, NativeGlyphs.filler());
+            c.drawRoundRect(a, r, r, FanqieNativeGlyphs.filler());
+            c.drawRoundRect(b, r, r, FanqieNativeGlyphs.filler());
+            c.drawPath(lean, FanqieNativeGlyphs.filler());
             // 书脊 / 书页的细节在实心版里挖出来：两套一眼是同一叠书。
             Path cut = new Path();
             cut.moveTo(5.9f * k, 6.2f * k);
@@ -35,13 +34,13 @@ public final class FanqieGlyphs {
             cut.lineTo(12.1f * k, 18.4f * k);
             cut.moveTo(16.6f * k, 7.0f * k);
             cut.lineTo(21.2f * k, 5.7f * k);
-            NativeGlyphs.cutEdge(c, k, cut);
+            FanqieNativeGlyphs.cutEdge(c, k, cut);
         } else {
-            Paint s = NativeGlyphs.stroker(k);
+            Paint s = FanqieNativeGlyphs.stroker(k);
             c.drawRoundRect(a, r, r, s);
             c.drawRoundRect(b, r, r, s);
             c.drawPath(lean, s);
-            Paint s2 = NativeGlyphs.stroker(k);
+            Paint s2 = FanqieNativeGlyphs.stroker(k);
             s2.setStrokeWidth(1.2f * k);
             c.drawLine(5.9f * k, 6.2f * k, 5.9f * k, 18.4f * k, s2);
             c.drawLine(12.1f * k, 4.6f * k, 12.1f * k, 18.4f * k, s2);
@@ -55,12 +54,12 @@ public final class FanqieGlyphs {
         RectF board = new RectF(3.0f * k, 18.4f * k, 21.0f * k, 20.2f * k);
         float r = 1.1f * k;
         if (filled) {
-            c.drawRoundRect(a, r, r, NativeGlyphs.filler());
-            c.drawRoundRect(b, r, r, NativeGlyphs.filler());
-            c.drawRoundRect(d, r, r, NativeGlyphs.filler());
-            c.drawRoundRect(board, r, r, NativeGlyphs.filler());
+            c.drawRoundRect(a, r, r, FanqieNativeGlyphs.filler());
+            c.drawRoundRect(b, r, r, FanqieNativeGlyphs.filler());
+            c.drawRoundRect(d, r, r, FanqieNativeGlyphs.filler());
+            c.drawRoundRect(board, r, r, FanqieNativeGlyphs.filler());
         } else {
-            Paint s = NativeGlyphs.stroker(k);
+            Paint s = FanqieNativeGlyphs.stroker(k);
             c.drawRoundRect(a, r, r, s);
             c.drawRoundRect(b, r, r, s);
             c.drawRoundRect(d, r, r, s);
@@ -77,13 +76,13 @@ public final class FanqieGlyphs {
         tri.lineTo(10.4f * k, 15.4f * k);
         tri.close();
         if (filled) {
-            c.drawRoundRect(screen, r, r, NativeGlyphs.filler());
+            c.drawRoundRect(screen, r, r, FanqieNativeGlyphs.filler());
             // 三角是有面积的：实心版要整块挖掉，描边清只会留下一圈轮廓。
-            NativeGlyphs.cutFace(c, tri);
+            FanqieNativeGlyphs.cutFace(c, tri);
         } else {
-            Paint s = NativeGlyphs.stroker(k);
+            Paint s = FanqieNativeGlyphs.stroker(k);
             c.drawRoundRect(screen, r, r, s);
-            c.drawPath(tri, NativeGlyphs.filler());
+            c.drawPath(tri, FanqieNativeGlyphs.filler());
         }
     }
 
@@ -148,7 +147,7 @@ public final class FanqieGlyphs {
             q.lineTo(11.000f*k, 19.000f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, FanqieNativeGlyphs.filler(p));
     }
 
     /** 短剧：Remix Icon play-circle 线框/实心两态（用户选 A 套）。 */
@@ -197,7 +196,7 @@ public final class FanqieGlyphs {
             q.cubicTo(10.479f*k, 8.347f*k, 10.556f*k, 8.371f*k, 10.622f*k, 8.415f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, FanqieNativeGlyphs.filler(p));
     }
 
     /** 赚钱：Remix Icon money-cny-circle 线框/实心两态（用户选 A 套）。 */
@@ -274,7 +273,7 @@ public final class FanqieGlyphs {
             q.lineTo(13.005f*k, 13.003f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, FanqieNativeGlyphs.filler(p));
     }
 
     /** 书架：Remix Icon book-2 线框/实心两态（用户选 A 套）。 */
@@ -328,7 +327,7 @@ public final class FanqieGlyphs {
             q.lineTo(16.000f*k, 9.000f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, FanqieNativeGlyphs.filler(p));
     }
 
     /** 我的：Remix Icon user-3 线框/实心两态（用户选 A 套）。 */
@@ -377,7 +376,7 @@ public final class FanqieGlyphs {
             q.cubicTo(8.000f*k, 9.209f*k, 9.791f*k, 11.000f*k, 12.000f*k, 11.000f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, FanqieNativeGlyphs.filler(p));
     }
 
     private FanqieGlyphs() {

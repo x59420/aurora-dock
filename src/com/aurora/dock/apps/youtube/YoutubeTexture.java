@@ -12,7 +12,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 
-import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import java.lang.reflect.Field;
@@ -108,8 +107,8 @@ final class YoutubeTexture {
         // 祖先链比对名走契约：已知名快路；改名后按包+简单名+ViewGroup
         // 父类反推。解析不到保写死名，下方简单名/资源 id 兜底照常。
         try {
-            reelPlayerViewName = DexContract.resolveName(cl,
-                    DexContract.Contract.builder("youtube-reel-player-view")
+            reelPlayerViewName = YoutubeDexContract.resolveName(cl,
+                    YoutubeDexContract.Contract.builder("youtube-reel-player-view")
                             .known(REEL_PLAYER_VIEW)
                             .prefixes("com.google.android.libraries.youtube.reel",
                                     "com.google.android.libraries.youtube")
@@ -117,8 +116,8 @@ final class YoutubeTexture {
                             .simpleContains("ReelPlayer")
                             .extendsName("android.view.ViewGroup")
                             .build());
-            playerViewName = DexContract.resolveName(cl,
-                    DexContract.Contract.builder("youtube-player-view")
+            playerViewName = YoutubeDexContract.resolveName(cl,
+                    YoutubeDexContract.Contract.builder("youtube-player-view")
                             .known(PLAYER_VIEW)
                             .prefixes("com.google.android.libraries.youtube.player",
                                     "com.google.android.libraries.youtube")

@@ -155,7 +155,6 @@ public final class Hosts {
 
     public static boolean scrollFlipping(String pkg, android.app.Activity act) { return p(pkg).scrollFlipping(act); }
 
-    public static VideoSampler videoSampler(String pkg) { return p(pkg).videoSampler(); }
 
     public static boolean textureLiveBackdrop(String pkg) { return p(pkg).textureLiveBackdrop(); }
 
@@ -164,8 +163,6 @@ public final class Hosts {
     public static boolean videoSamplingBlocked(String pkg, android.app.Activity act) { return p(pkg).videoSamplingBlocked(act); }
 
 
-    public static SideRail sideRail(String pkg, android.app.Activity act,
-                                    android.view.ViewGroup bar) { return p(pkg).sideRail(act, bar); }
 
     public static boolean keepsIconFill(String pkg) { return p(pkg).keepsIconFill(); }
     public static boolean keepsIconLine(String pkg) { return p(pkg).keepsIconLine(); }
@@ -314,9 +311,7 @@ public final class Hosts {
 
     public static Boolean retainWhenNativeHidden(String pkg, android.view.View decor, android.view.View bar) { return p(pkg).retainWhenNativeHidden(decor, bar); }
 
-    public static boolean onFrozenPage(String pkg, com.aurora.dock.GlassDockController.Holder h) { return p(pkg).onFrozenPage(h); }
 
-    public static boolean takeOverBand(String pkg, android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { return p(pkg).takeOverBand(act, h); }
 
     public static boolean stripGuardEveryFrame(String pkg) { return p(pkg).stripGuardEveryFrame(); }
 
@@ -328,9 +323,7 @@ public final class Hosts {
 
     public static boolean darkGlass(String pkg) { return p(pkg).darkGlass(); }
 
-    public static void contentInset(String pkg, android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { p(pkg).contentInset(act, h); }
 
-    public static boolean onPromoPage(String pkg, com.aurora.dock.GlassDockController.Holder h) { return p(pkg).onPromoPage(h); }
 
     public static void installOwnHooks(String pkg, ClassLoader cl) { p(pkg).installOwnHooks(cl); }
 
@@ -366,10 +359,15 @@ public final class Hosts {
 
     public static boolean homeIconIsXy(String pkg) { return p(pkg).homeIconIsXy(); }
 
-    /** 微信 / QQ 之外、登记在案的宿主都走 LiquidTab 移植层。 */
+    /**
+     * 走平台 LiquidTabPort 通用三手的宿主：登记在案、非专用控制器、
+     * 且没声明 skipLiquidTabPort（抖音声明了——页面逻辑全在移植层，
+     * 平台通用清扫不许再叠，2026-12-17）。
+     */
     public static boolean liquidPorted(String pkg) {
         if (pkg == null) return false;
         if (isDedicated(pkg)) return false;
+        if (p(pkg).skipLiquidTabPort()) return false;
         return isHost(pkg);
     }
 }

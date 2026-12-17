@@ -13,7 +13,6 @@ import android.widget.TextView;
 
 import com.aurora.dock.DockPrefs;
 import com.aurora.dock.Glass;
-import com.aurora.dock.LayoutGuard;
 
 import java.util.ArrayDeque;
 import java.util.WeakHashMap;
@@ -89,10 +88,10 @@ public final class SimuChrome {
         // 且底色仍在（刷的色和页面真背景对不上）。改走阿里云盘已验证
         // 的路：窗口链拉伸 + 导航 inset 归零，宿主自己的内容/背景铺到
         // 物理屏底，不再刷任何颜色（syncWindowBg 整段删除）。
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        SimuWindowChain.apply(act, bar);
         if (act == null || bar == null) return;
         try {
-            // GenericChrome 的拉伸只走底栏祖先（不含 rootView 本身，
+            // SimuWindowChain 的拉伸只走底栏祖先（不含 rootView 本身，
             // 底栏父层就是 rootView 时一层都拉不到），inset 监听器只
             // 装一次、宿主之后 set 自己的就被顶掉——2026-12-17 用户
             // 0.2.37 反馈除我的外都有底色：浅色页内容链短一截，透出
@@ -163,7 +162,7 @@ public final class SimuChrome {
         // ① 内容铺到屏底：下边距恒归零（原生 55dp / 上一版首页
         //    约 76dp 都在 Dock 后留空带透底色）。抬高全走内边距。
         // 守卫登记（第7项）：宿主切 tab 写回下边距在分发点改回，不等轮询。
-        LayoutGuard.ownBottomMargin(best, mlp.bottomMargin, 0);
+        SimuLayoutGuard.ownBottomMargin(best, mlp.bottomMargin, 0);
         if (mlp.bottomMargin != 0) {
             int was = mlp.bottomMargin;
             mlp.bottomMargin = 0;
@@ -179,7 +178,7 @@ public final class SimuChrome {
         // 页面背景才铺得到 Dock 后。只在确短时写，守卫防写回。
         if (best.getTop() + best.getHeight() < rootH - 2
                 && mlp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
-            LayoutGuard.ownHeight(best, mlp.height,
+            SimuLayoutGuard.ownHeight(best, mlp.height,
                     ViewGroup.LayoutParams.MATCH_PARENT);
             mlp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             best.setLayoutParams(mlp);
@@ -404,7 +403,7 @@ public final class SimuChrome {
         // 守卫登记（第7项）：目标=原值+reserve；宿主写回原值在分发点改回。
         // 代价：宿主换内容改原值的「采纳」分支在守卫下走不到（值恒为目标），
         // 与平台 padSaved 同口径，页面复用换规格时靠切页还原/重认。
-        LayoutGuard.ownPaddingBottom(v, orig.intValue(), want);
+        SimuLayoutGuard.ownPaddingBottom(v, orig.intValue(), want);
         if (cur != want) {
             v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                     v.getPaddingRight(), want);
@@ -425,7 +424,7 @@ public final class SimuChrome {
         while (!queue.isEmpty() && budget-- > 0) {
             View v = queue.poll();
             if (v == null) continue;
-            com.aurora.dock.SelfMask.guardBackground(v);
+            com.aurora.dock.apps.simu.SimuSelfMask.guardBackground(v);
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) {
@@ -455,7 +454,7 @@ public final class SimuChrome {
                 if (parentH > 0 && a.getHeight() > parentH * 0.5f
                         && bottom < parentH - 2) {
                     if (a.getPaddingBottom() > 0) {
-                        LayoutGuard.ownPaddingBottom(a, a.getPaddingBottom(), 0);
+                        SimuLayoutGuard.ownPaddingBottom(a, a.getPaddingBottom(), 0);
                         a.setPadding(a.getPaddingLeft(), a.getPaddingTop(),
                                 a.getPaddingRight(), 0);
                     }
@@ -465,13 +464,13 @@ public final class SimuChrome {
                         if (lp instanceof ViewGroup.MarginLayoutParams) {
                             ViewGroup.MarginLayoutParams mlp =
                                     (ViewGroup.MarginLayoutParams) lp;
-                            LayoutGuard.ownBottomMargin(a, mlp.bottomMargin, 0);
+                            SimuLayoutGuard.ownBottomMargin(a, mlp.bottomMargin, 0);
                             if (mlp.bottomMargin != 0) {
                                 mlp.bottomMargin = 0;
                                 change = true;
                             }
                         }
-                        LayoutGuard.ownHeight(a, lp.height,
+                        SimuLayoutGuard.ownHeight(a, lp.height,
                                 ViewGroup.LayoutParams.MATCH_PARENT);
                         if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
                             lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -491,7 +490,7 @@ public final class SimuChrome {
     }
 
     /**
-     * 导航 inset 归零防顶掉：GenericChrome 只装一次，宿主之后给
+     * 导航 inset 归零防顶掉：SimuWindowChain 只装一次，宿主之后给
      * content set 自己的监听器就失效、内容又短一截。逐轮反射认
      * 身份（mListenerInfo.mOnApplyWindowInsetsListener），不是
      * 自家的就重装并 requestApplyInsets。只归零 navigationBars
@@ -537,7 +536,7 @@ public final class SimuChrome {
                 current = f.get(info);
             }
         } catch (Throwable ignored) {
-            return; // 反射读不到就不盲装，GenericChrome 那份还在
+            return; // 反射读不到就不盲装，SimuWindowChain 那份还在
         }
         if (current != navInsetListener) {
             content.setOnApplyWindowInsetsListener(navInsetListener);

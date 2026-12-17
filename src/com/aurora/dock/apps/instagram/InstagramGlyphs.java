@@ -4,7 +4,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * Instagram 专属图标字形：官方包 459.0.0.47.68 底栏 tab_*_drawable selector 指向的
@@ -38,7 +37,7 @@ public final class InstagramGlyphs {
             g0.lineTo(23.000f * k, 11.688f * k);
             g0.cubicTo(23.000f * k, 10.593f * k, 22.549f * k, 9.538f * k, 21.762f * k, 8.786f * k);
             g0.close();
-            c.drawPath(g0, NativeGlyphs.filler(p));
+            c.drawPath(g0, InstagramNativeGlyphs.filler(p));
         } else {
             Path g0 = new Path();
             g0.setFillType(Path.FillType.EVEN_ODD);
@@ -78,7 +77,7 @@ public final class InstagramGlyphs {
             g0.cubicTo(20.775f * k, 10.609f * k, 21.000f * k, 11.137f * k, 21.000f * k, 11.688f * k);
             g0.lineTo(21.000f * k, 20.000f * k);
             g0.close();
-            c.drawPath(g0, NativeGlyphs.filler(p));
+            c.drawPath(g0, InstagramNativeGlyphs.filler(p));
         }
     }
 
@@ -121,7 +120,7 @@ public final class InstagramGlyphs {
             g0.lineTo(15.857f * k, 10.481f * k);
             g0.cubicTo(17.032f * k, 11.152f * k, 17.032f * k, 12.848f * k, 15.857f * k, 13.520f * k);
             g0.close();
-            c.drawPath(g0, NativeGlyphs.filler(p));
+            c.drawPath(g0, InstagramNativeGlyphs.filler(p));
         } else {
             Path g0 = new Path();
             g0.setFillType(Path.FillType.EVEN_ODD);
@@ -201,7 +200,7 @@ public final class InstagramGlyphs {
             g0.cubicTo(15.701f * k, 11.544f * k, 15.738f * k, 11.875f * k, 15.738f * k, 12.000f * k);
             g0.cubicTo(15.738f * k, 12.125f * k, 15.701f * k, 12.456f * k, 15.360f * k, 12.651f * k);
             g0.close();
-            c.drawPath(g0, NativeGlyphs.filler(p));
+            c.drawPath(g0, InstagramNativeGlyphs.filler(p));
         }
     }
 
@@ -229,7 +228,7 @@ public final class InstagramGlyphs {
             g0.lineTo(22.625f * k, 7.438f * k);
             g0.cubicTo(23.347f * k, 6.231f * k, 23.312f * k, 4.762f * k, 22.513f * k, 3.576f * k);
             g0.close();
-            c.drawPath(g0, NativeGlyphs.filler(p));
+            c.drawPath(g0, InstagramNativeGlyphs.filler(p));
         } else {
             Path g0 = new Path();
             g0.setFillType(Path.FillType.EVEN_ODD);
@@ -286,7 +285,7 @@ public final class InstagramGlyphs {
             g0.cubicTo(17.000f * k, 14.085f * k, 14.085f * k, 17.000f * k, 10.500f * k, 17.000f * k);
             g0.cubicTo(6.916f * k, 17.000f * k, 4.000f * k, 14.085f * k, 4.000f * k, 10.500f * k);
             g0.close();
-            c.drawPath(g0, NativeGlyphs.filler(p));
+            c.drawPath(g0, InstagramNativeGlyphs.filler(p));
         } else {
             Path g0 = new Path();
             g0.setFillType(Path.FillType.EVEN_ODD);
@@ -308,7 +307,7 @@ public final class InstagramGlyphs {
             g0.cubicTo(18.000f * k, 14.637f * k, 14.636f * k, 18.000f * k, 10.500f * k, 18.000f * k);
             g0.cubicTo(6.375f * k, 18.000f * k, 3.000f * k, 14.637f * k, 3.000f * k, 10.500f * k);
             g0.close();
-            c.drawPath(g0, NativeGlyphs.filler(p));
+            c.drawPath(g0, InstagramNativeGlyphs.filler(p));
         }
     }
 
@@ -335,7 +334,7 @@ public final class InstagramGlyphs {
             g0.cubicTo(14.345f * k, 15.457f * k, 16.451f * k, 16.478f * k, 17.916f * k, 18.091f * k);
             g0.cubicTo(16.375f * k, 19.579f * k, 14.299f * k, 20.500f * k, 12.000f * k, 20.500f * k);
             g0.close();
-            c.drawPath(g0, NativeGlyphs.filler(p));
+            c.drawPath(g0, InstagramNativeGlyphs.filler(p));
         } else {
             Path g0 = new Path();
             g0.setFillType(Path.FillType.EVEN_ODD);
@@ -351,7 +350,7 @@ public final class InstagramGlyphs {
             g0.cubicTo(6.500f * k, 3.463f * k, 8.963f * k, 1.000f * k, 12.000f * k, 1.000f * k);
             g0.cubicTo(15.038f * k, 1.000f * k, 17.500f * k, 3.463f * k, 17.500f * k, 6.500f * k);
             g0.close();
-            c.drawPath(g0, NativeGlyphs.filler(p));
+            c.drawPath(g0, InstagramNativeGlyphs.filler(p));
             Path g1 = new Path();
             g1.setFillType(Path.FillType.EVEN_ODD);
             g1.moveTo(12.000f * k, 13.500f * k);
@@ -372,7 +371,7 @@ public final class InstagramGlyphs {
             g1.cubicTo(20.016f * k, 19.660f * k, 20.000f * k, 19.548f * k, 19.938f * k, 19.438f * k);
             g1.cubicTo(18.223f * k, 17.076f * k, 15.312f * k, 15.500f * k, 12.000f * k, 15.500f * k);
             g1.close();
-            c.drawPath(g1, NativeGlyphs.filler(p));
+            c.drawPath(g1, InstagramNativeGlyphs.filler(p));
         }
     }
 

@@ -117,8 +117,6 @@ public abstract class HostAdapter {
     /** 正在翻页/滑动（抖音 feed 翻视频）：Dock 临时收成紧凑态，停稳后展开。 */
     public boolean scrollFlipping(android.app.Activity act) { return false; }
 
-    /** 这一家的视频帧采样器（SurfaceControl 抓帧通道）；null = 走平台通用采样。 */
-    public com.aurora.dock.VideoSampler videoSampler() { return null; }
 
     /** 视频已切 TextureView 且 painter 画树能实时带出视频纹理：玻璃走
      *  painter 实时采样（40fps），抓帧位图只垫底，不再压过 painter
@@ -135,10 +133,6 @@ public abstract class HostAdapter {
     public boolean videoSamplingBlocked(android.app.Activity act) { return false; }
 
 
-    /** 右侧竖玻璃条（iPhone Duo 式，抖音点赞/评论/收藏/分享）：各家在自己
-     *  分类里认原生控件并抓位图，null = 这一页没有竖条。平台只扩采样区+转发。 */
-    public com.aurora.dock.SideRail sideRail(android.app.Activity act,
-                                              android.view.ViewGroup bar) { return null; }
 
     /** 自绘图标保留原色，不按强调色再染一遍（贴吧那套实心态本身就是品牌紫）。 */
     public boolean keepsIconFill() { return false; }
@@ -157,7 +151,7 @@ public abstract class HostAdapter {
     public boolean lastTabAvatar() { return false; }
 
     /** 这一格是不是「弹出型」的中间键（点了弹面板，不切 tab、选中态也不变）。 */
-    public boolean popupSlot(int index) { return policy().popupSlot(index); }
+    public boolean popupSlot(int index) { return false; }
 
     /** 二级页判据要不要「多验一轮」才认定（YouTube：返回键会一闪而过）。 */
     public boolean slowPushConfirm() { return false; }
@@ -332,8 +326,19 @@ public abstract class HostAdapter {
      * 平台层只问一句，不再认识任何一家的短名 / 类名。
      */
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        if (hasLiquidTabRules()) com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        // 默认什么都不做：页面规则每家在自己分类里实现（2026-12-17 用户定
+        // 不要通用代码，原共用窗口链拉伸已逐家搬回 apps/<app>/）。
+        // 哪家没覆写，哪家就没有页面规则，不再落到任何共用实现。
     }
+
+    /**
+     * 这一家不走平台 LiquidTabPort 的通用三手（清外壳 chrome / 回收占位 /
+     * 扫底栏带）。抖音声明：它的页面逻辑全在移植层（DouyinBridge.apply，
+     * 经 applyChrome 分发），平台通用清扫再叠一层只会和上游打架
+     * （2026-12-17 用户定删自家、其它完全一致后审计发现这两手还在跑）。
+     * 打开后 LiquidTabPort 只转发 applyChrome，其余一手都不碰。
+     */
+    public boolean skipLiquidTabPort() { return false; }
 
     /**
      * 这一家**只许动底栏自己那一支**（抖音）。
@@ -421,11 +426,7 @@ public abstract class HostAdapter {
     /** 原生底栏被宿主藏起时是否仍保留玻璃（YouTube Shorts / Home）。null = 不表态。 */
     public Boolean retainWhenNativeHidden(android.view.View decor, android.view.View bar) { return null; }
 
-    /** 这一页要整页冻结、一个像素都不碰（拼多多领券页）。 */
-    public boolean onFrozenPage(com.aurora.dock.GlassDockController.Holder h) { return false; }
 
-    /** 底栏让位整条自己管（拼多多 / 腾讯先锋）。返回 true = 平台层不再走通用让位。 */
-    public boolean takeOverBand(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { return false; }
 
     /** stripGuard 每帧扫（拼多多：同帧摘，不隔帧）。 */
     public boolean stripGuardEveryFrame() { return false; }
@@ -458,11 +459,7 @@ public abstract class HostAdapter {
      */
     public boolean darkGlass() { return false; }
 
-    /** 内容让位确认（拼多多的 contentInset：只在值不同时写布局）。 */
-    public void contentInset(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) {}
 
-    /** 大促页（拼多多「错过等一年」：painter 不画内容）。 */
-    public boolean onPromoPage(com.aurora.dock.GlassDockController.Holder h) { return false; }
 
     /** 挂自家专属 hook（贴吧发布键实验开关）。平台层在入口与 Application 建好后各调一次。 */
     public void installOwnHooks(ClassLoader cl) {}
@@ -515,8 +512,4 @@ public abstract class HostAdapter {
     /** 「首页」画五边形标记而不是房子（闲鱼）。 */
     public boolean homeIconIsXy() { return false; }
 
-    // ---------------------------------------------------------------- 渲染策略
-
-    /** 这家的渲染 / 让位策略（默认就是通用宿主那套）。 */
-    public HostPolicy policy() { return HostPolicy.GENERIC_POLICY; }
 }

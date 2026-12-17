@@ -7,7 +7,6 @@ import android.view.ViewParent;
 import android.widget.RelativeLayout;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.LayoutGuard;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -50,7 +49,7 @@ import java.util.WeakHashMap;
  *
  * 诊断：每种结构打一行（类/id/高/底边差/锚点/动作），改完底边仍差一截
  * 也打一行，下轮日志能直接实证卡在哪一步。窗口链拉伸与导航栏 inset
- * 归零仍走 GenericChrome（已验证的那条路，不动）。
+ * 归零仍走 AliyunWindowChain（已验证的那条路，不动）。
  */
 public final class AliyunChrome {
 
@@ -60,6 +59,7 @@ public final class AliyunChrome {
         long sig = Long.MIN_VALUE;
         long lastAt;
         boolean logged;
+        long shellSig = Long.MIN_VALUE;
         // 子项 -> {bottomToTop, bottomToBottom, bottomMargin, paddingBottom, lpHeight}
         final WeakHashMap<View, int[]> saved = new WeakHashMap<View, int[]>();
         // 已修过的子项 -> 动作（下一轮复核底边真到屏底没有）
@@ -72,12 +72,18 @@ public final class AliyunChrome {
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         // 已验证的通用部分（窗口链拉伸 + zeroNavInsets）照旧。
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        AliyunWindowChain.apply(act, bar);
         if (act == null || bar == null) return;
         State st = STATES.get(act);
         if (st == null) {
             st = new State();
             STATES.put(act, st);
+        }
+        // 壳层底色精确守卫（替代已关掉的平台逐帧守卫/硬扫）：每轮都跑，
+        // 宿主把 tabBarContainer 底色写回来时下一轮就摘掉，不扫页面节点。
+        try {
+            guardShell(bar, origBarH, st);
+        } catch (Throwable ignored) {
         }
         long now = android.os.SystemClock.uptimeMillis();
         if (now - st.lastAt < 500L) return;
@@ -114,6 +120,65 @@ public final class AliyunChrome {
                 }
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 壳层守卫：只登记底栏本体 + 父壳 tabBarContainer + 壳的薄子项
+     * （bottomLine 分隔线）。官方包结构里这层壳的背景
+     * ui_background_primary 就是那条底色；此前靠平台 stripGuard
+     * 按几何扫薄层摘它，文件行滚过 Dock 带也会被同判据摘掉登记、
+     * 宿主重绑刷回后改压 alpha——「影响原生内容」的一条来源。
+     * 现在按身份精确登记（guardBackground 预登记，写回同帧摘），
+     * 页面节点一个都不碰。壳认法：id 名带 tabBar（官方包取证），
+     * 或矮/整宽/贴屏底的几何壳；整屏父容器（main_root）不认。
+     */
+    private static void guardShell(ViewGroup bar, int origBarH, State st) {
+        View root = bar.getRootView();
+        if (root == null || root.getHeight() <= 0) return;
+        float d = bar.getResources().getDisplayMetrics().density;
+        int barH = origBarH > 0 ? origBarH : bar.getHeight();
+        int shells = 0;
+        AliyunSelfMask.guardBackground(bar);
+        shells++;
+        String desc = bar.getClass().getSimpleName();
+        ViewParent p = bar.getParent();
+        if (p instanceof View) {
+            View pv = (View) p;
+            int[] ploc = new int[2];
+            pv.getLocationInWindow(ploc);
+            int pBottom = ploc[1] + pv.getHeight();
+            boolean byId = idName(pv).toLowerCase(java.util.Locale.ROOT).contains("tabbar");
+            boolean byGeo = pv.getHeight() > 0
+                    && pv.getHeight() <= barH + (int) (64f * d)
+                    && pv.getWidth() >= root.getWidth() * 0.7f
+                    && ploc[1] > root.getHeight() * 0.7f
+                    && pBottom >= root.getHeight() - (int) (96f * d);
+            if (byId || byGeo) {
+                AliyunSelfMask.guardBackground(pv);
+                shells++;
+                desc += "+" + pv.getClass().getSimpleName() + "/" + idName(pv)
+                        + " " + pv.getWidth() + "x" + pv.getHeight();
+                if (pv instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) pv;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        View c = g.getChildAt(i);
+                        if (c == null || c == bar) continue;
+                        // 只摘薄子项（分隔线那种），壳里若混进内容不碰。
+                        if (c.getHeight() > 0 && c.getHeight() <= barH + (int) (64f * d)) {
+                            AliyunSelfMask.guardBackground(c);
+                            shells++;
+                            desc += "+" + c.getClass().getSimpleName() + "/" + idName(c);
+                        }
+                    }
+                }
+            }
+        }
+        long sig = ((long) shells << 32) | (bar.getHeight() & 0xffffffffL);
+        if (sig != st.shellSig) {
+            st.shellSig = sig;
+            Glass.log("Dock:阿里云盘壳层守卫 壳=" + shells + " [" + desc + "]"
+                    + " 窗口底=" + root.getHeight());
         }
     }
 
@@ -346,7 +411,7 @@ public final class AliyunChrome {
                     fTop.setInt(lp, -1);
                     fBottom.setInt(lp, 0); // PARENT_ID
                     if (lp instanceof ViewGroup.MarginLayoutParams) {
-                        LayoutGuard.ownBottomMargin(c, orig[2], 0);
+                        AliyunLayoutGuard.ownBottomMargin(c, orig[2], 0);
                         ((ViewGroup.MarginLayoutParams) lp).bottomMargin = 0;
                     }
                     action.append("改锚父底");
@@ -356,7 +421,7 @@ public final class AliyunChrome {
                     try {
                         int topToTop = lp.getClass().getField("topToTop").getInt(lp);
                         if (topToTop == 0 && lp.height != 0) {
-                            LayoutGuard.ownHeight(c, orig[4], 0);
+                            AliyunLayoutGuard.ownHeight(c, orig[4], 0);
                             lp.height = 0;
                             action.append("+高归0dp");
                         }
@@ -381,7 +446,7 @@ public final class AliyunChrome {
                     rlp.removeRule(RelativeLayout.ABOVE);
                     rlp.removeRule(RelativeLayout.ALIGN_BOTTOM);
                     rlp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
-                    LayoutGuard.ownBottomMargin(c, orig[2], 0);
+                    AliyunLayoutGuard.ownBottomMargin(c, orig[2], 0);
                     rlp.bottomMargin = 0;
                     action.append("RL改规则");
                 }
@@ -395,7 +460,7 @@ public final class AliyunChrome {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
             int want = orig[2] - bandExt;
             // 守卫登记（第7项）：负边距目标登记，宿主写回在分发点改回。
-            LayoutGuard.ownBottomMargin(c, orig[2], want);
+            AliyunLayoutGuard.ownBottomMargin(c, orig[2], want);
             if (mlp.bottomMargin != want) {
                 mlp.bottomMargin = want;
                 action.append("负边距").append(want);
@@ -404,7 +469,7 @@ public final class AliyunChrome {
             }
             unclipUpward(c, 3);
         }
-        LayoutGuard.ownPaddingBottom(c, orig[3], 0);
+        AliyunLayoutGuard.ownPaddingBottom(c, orig[3], 0);
         if (c.getPaddingBottom() != 0) {
             c.setPadding(c.getPaddingLeft(), c.getPaddingTop(), c.getPaddingRight(), 0);
             if (action.length() == 0) action.append("清下内边距");
@@ -457,9 +522,9 @@ public final class AliyunChrome {
             } else if (lp.height > 0 || lp.height == ViewGroup.LayoutParams.WRAP_CONTENT) {
                 int desired = rootH - Math.max(0, loc[1]);
                 if (desired > 0) {
-                    LayoutGuard.ownHeight(cur, lp.height, desired);
+                    AliyunLayoutGuard.ownHeight(cur, lp.height, desired);
                     if (lp instanceof ViewGroup.MarginLayoutParams) {
-                        LayoutGuard.ownBottomMargin(cur,
+                        AliyunLayoutGuard.ownBottomMargin(cur,
                                 ((ViewGroup.MarginLayoutParams) lp).bottomMargin, 0);
                     }
                 }
@@ -475,7 +540,7 @@ public final class AliyunChrome {
                     changed = true;
                 }
             }
-            LayoutGuard.ownPaddingBottom(cur, cur.getPaddingBottom(), 0);
+            AliyunLayoutGuard.ownPaddingBottom(cur, cur.getPaddingBottom(), 0);
             if (cur.getPaddingBottom() != 0) {
                 cur.setPadding(cur.getPaddingLeft(), cur.getPaddingTop(),
                         cur.getPaddingRight(), 0);

@@ -5,7 +5,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * 抖音中间「＋」：官方造型 —— 白色圆角块，左后青色、右后红色错位影，
@@ -66,7 +65,7 @@ public final class DouyinGlyphs {
             q.lineTo(21.000f*k, 20.000f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, DouyinNativeGlyphs.filler(p));
     }
 
     /** 朋友：Remix Icon group 线框/实心两态（用户选 A 套）。 */
@@ -132,7 +131,7 @@ public final class DouyinGlyphs {
             q.lineTo(17.596f*k, 3.413f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, DouyinNativeGlyphs.filler(p));
     }
 
     /** 消息：Remix Icon message-3 线框/实心两态（用户选 A 套）。 */
@@ -192,7 +191,7 @@ public final class DouyinGlyphs {
             q.lineTo(8.000f*k, 11.000f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, DouyinNativeGlyphs.filler(p));
     }
 
     /** 我：Remix Icon user-3 线框/实心两态（用户选 A 套）。 */
@@ -241,7 +240,7 @@ public final class DouyinGlyphs {
             q.cubicTo(8.000f*k, 9.209f*k, 9.791f*k, 11.000f*k, 12.000f*k, 11.000f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, DouyinNativeGlyphs.filler(p));
     }
 
     public static void dyPlus(Canvas c, float k, boolean filled) {

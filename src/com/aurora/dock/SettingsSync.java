@@ -124,7 +124,26 @@ public final class SettingsSync {
         if (!changed) return;
         Glass.log("设置:收到设置界面的改动，立刻应用");
         Hosts.applySettings(context.getPackageName());
-        GlassDockController.applySettings();
+        // 19 家已拆自家控制器（2026-12-17），设置变更逐家应用（非本家进程里 ALL 为空、空转）。
+        com.aurora.dock.apps.dewu.DewuDockController.applySettings();
+        com.aurora.dock.apps.xhs.XhsDockController.applySettings();
+        com.aurora.dock.apps.alipay.AlipayDockController.applySettings();
+        com.aurora.dock.apps.aliyun.AliyunDockController.applySettings();
+        com.aurora.dock.apps.douyin.DouyinDockController.applySettings();
+        com.aurora.dock.apps.fanqie.FanqieDockController.applySettings();
+        com.aurora.dock.apps.instagram.InstagramDockController.applySettings();
+        com.aurora.dock.apps.jd.JdDockController.applySettings();
+        com.aurora.dock.apps.kuaishou.KuaishouDockController.applySettings();
+        com.aurora.dock.apps.momo.MomoDockController.applySettings();
+        com.aurora.dock.apps.pdd.PddDockController.applySettings();
+        com.aurora.dock.apps.simu.SimuDockController.applySettings();
+        com.aurora.dock.apps.taobao.TaobaoDockController.applySettings();
+        com.aurora.dock.apps.telecom.TelecomDockController.applySettings();
+        com.aurora.dock.apps.tencentpioneer.TxfDockController.applySettings();
+        com.aurora.dock.apps.tieba.TiebaDockController.applySettings();
+        com.aurora.dock.apps.unicom.UnicomDockController.applySettings();
+        com.aurora.dock.apps.xianyu.XianyuDockController.applySettings();
+        com.aurora.dock.apps.youtube.YoutubeDockController.applySettings();
     }
 
     // ------------------------------------------------------------ 宿主进程侧（请求）
@@ -134,7 +153,7 @@ public final class SettingsSync {
      * 显式广播带 FLAG_INCLUDE_STOPPED_PACKAGES：模块进程没在跑也会被拉起来回推。
      * 回推走既有的 apply()，重复请求是幂等的（同一份值再应用一次无副作用）。
      */
-    static void requestSettings(Context context) {
+    public static void requestSettings(Context context) {
         if (context == null) return;
         try {
             Context app = context.getApplicationContext();

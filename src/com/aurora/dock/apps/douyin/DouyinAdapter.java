@@ -9,6 +9,8 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class DouyinAdapter extends HostAdapter {
+    private static final DouyinHostPolicy POLICY = new DouyinHostPolicy() { };
+    public DouyinHostPolicy policy() { return POLICY; }
 
     @Override public String pkg() { return DouyinAssets.PKG; }
     @Override public String label() { return DouyinAssets.LABEL; }
@@ -38,6 +40,10 @@ public final class DouyinAdapter extends HostAdapter {
 
     /** 0.2.3：页面逻辑由移植层控制器驱动，需要把胶囊高度喂给它（控制器的「清除线」）。 */
     @Override public boolean liquidTabPort() { return true; }
+
+    /** 平台 LiquidTabPort 通用三手不许碰抖音：页面逻辑全在移植层，
+     *  只经 applyChrome 转发 DouyinBridge.apply（2026-12-17）。 */
+    @Override public boolean skipLiquidTabPort() { return true; }
     @Override public boolean centerPlusAlways() { return DouyinPages.centerPlusAlways(); }
     @Override public boolean clickFirst() { return DouyinPages.clickFirst(); }
 
@@ -108,12 +114,19 @@ public final class DouyinAdapter extends HostAdapter {
         return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.flipping(act);
     }
 
-    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
-            new com.aurora.dock.SurfaceVideoSampler("抖音");
+    /** 视频帧走上游专用采样器 DouyinVideoSampler（移植层），不再用共享采样器。 */
+    private static final com.aurora.dock.apps.douyin.DouyinVideoSampler SAMPLER =
+            new com.aurora.dock.apps.douyin.DouyinVideoSampler() {
+                @Override public android.graphics.Bitmap capture(
+                        android.app.Activity act, android.graphics.Rect region) {
+                    return io.github.offlineglass.hook.adapters.douyin.DouyinBridge
+                            .captureVideo(act, region);
+                }
+                @Override public void release() {}
+            };
 
-    /** 视频帧走 SurfaceControl 层捕获通道（PixelCopy 在抖音播放器缓冲上拿不到帧）。 */
-    @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    public com.aurora.dock.apps.douyin.DouyinVideoSampler videoSampler() { return SAMPLER; }
 
     /** 采样延迟统一修（用户 2026-12-17）：已切 TextureView，玻璃走 painter
      *  实时带视频纹理（40fps），抓帧位图只垫底；没切成时自动退回位图路。
@@ -128,13 +141,15 @@ public final class DouyinAdapter extends HostAdapter {
     public boolean videoSamplingBlocked(android.app.Activity act) {
         return io.github.offlineglass.hook.adapters.douyin.DouyinBridge.shopActive(act);
     }
-    /** 视频输出切原生 TextureView（不写死混淆名，认不到回落帧捕获）。 */
+    /** 上游播放器纹理钩子 DouyinPlayerTextureHooks（移植层原样）。 */
     @Override
-    public void installOwnHooks(ClassLoader cl) { DouyinTexture.install(cl); }
+    public void installOwnHooks(ClassLoader cl) {
+        io.github.offlineglass.hook.adapters.douyin.DouyinBridge.installHooks(cl);
+    }
 
     /** 右侧点赞/评论/收藏/分享竖玻璃条（iPhone Duo 式，用户决定）。 */
-    @Override
-    public com.aurora.dock.SideRail sideRail(android.app.Activity act,
+
+    public com.aurora.dock.apps.douyin.DouyinSideRailData sideRail(android.app.Activity act,
                                               android.view.ViewGroup bar) {
         // 只在视频频道（推荐/关注/同城/直播/热点/朋友），商城/团购/精选/
         // 经验等非视频频道不认竖条（用户 2026-12-17）。

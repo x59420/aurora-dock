@@ -5,7 +5,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * 快手中间「＋」：官方造型 —— 品牌橙（#FF4906，accent 同色）圆角块，
@@ -65,7 +64,7 @@ public final class KuaishouGlyphs {
             q.lineTo(21.000f*k, 20.000f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, KuaishouNativeGlyphs.filler(p));
     }
 
     /** 精选：Remix Icon sparkling-2 线框/实心两态（用户选 A 套）。 */
@@ -144,7 +143,7 @@ public final class KuaishouGlyphs {
             q.lineTo(19.667f*k, 16.333f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, KuaishouNativeGlyphs.filler(p));
     }
 
     /** 消息：Remix Icon message-3 线框/实心两态（用户选 A 套）。 */
@@ -204,7 +203,7 @@ public final class KuaishouGlyphs {
             q.lineTo(8.000f*k, 11.000f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, KuaishouNativeGlyphs.filler(p));
     }
 
     /** 我：Remix Icon user-3 线框/实心两态（用户选 A 套）。 */
@@ -253,7 +252,7 @@ public final class KuaishouGlyphs {
             q.cubicTo(8.000f*k, 9.209f*k, 9.791f*k, 11.000f*k, 12.000f*k, 11.000f*k);
             q.close();
         }
-        c.drawPath(q, NativeGlyphs.filler(p));
+        c.drawPath(q, KuaishouNativeGlyphs.filler(p));
     }
 
     public static void ksPlus(Canvas c, float k, boolean filled) {

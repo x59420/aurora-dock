@@ -2,7 +2,6 @@ package com.aurora.dock.apps.fanqie;
 
 import android.content.Context;
 
-import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import java.lang.reflect.Constructor;
@@ -74,8 +73,8 @@ final class FanqieTexture {
     private static boolean installPlayerView(ClassLoader cl) throws Throwable {
         // 已知名快路；改名后契约反推：ttm 包 + 简单名 + ViewGroup 父类
         // + isSurfaceView() + (Context,…) 多参构造形状门控。
-        final Class<?> playerView = DexContract.resolve(cl,
-                DexContract.Contract.builder("fanqie-tt-player-view")
+        final Class<?> playerView = FanqieDexContract.resolve(cl,
+                FanqieDexContract.Contract.builder("fanqie-tt-player-view")
                         .known(TT_PLAYER_VIEW)
                         .prefixes("com.ss.ttm.player", "com.ss.ttm")
                         .simple("TTPlayerView")
@@ -159,8 +158,8 @@ final class FanqieTexture {
     private static boolean installConfig(ClassLoader cl) throws Throwable {
         // 已知名快路；改名后契约反推：shortvideo 包 + 简单名
         // + enableSurfaceView 布尔字段 + companion 取值结构门控。
-        final Class<?> config = DexContract.resolve(cl,
-                DexContract.Contract.builder("fanqie-video-view-config")
+        final Class<?> config = FanqieDexContract.resolve(cl,
+                FanqieDexContract.Contract.builder("fanqie-video-view-config")
                         .known(VIDEO_VIEW_CONFIG)
                         .prefixes("com.dragon.read.component.shortvideo",
                                 "com.dragon.read")

@@ -5,7 +5,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * xhs 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。
@@ -28,9 +27,9 @@ public final class XhsGlyphs {
         inner.quadTo(14.1f * k, 14.1f * k, 12.7f * k, 17.1f * k);
         inner.quadTo(11.0f * k, 15.7f * k, 12f * k, 11.9f * k);
         inner.close();
-        NativeGlyphs.part(c, k, filled, outer);
-        if (filled) NativeGlyphs.cutFace(c, inner);
-        else c.drawPath(inner, NativeGlyphs.stroker(k));
+        XhsNativeGlyphs.part(c, k, filled, outer);
+        if (filled) XhsNativeGlyphs.cutFace(c, inner);
+        else c.drawPath(inner, XhsNativeGlyphs.stroker(k));
     }
 
 
@@ -45,15 +44,15 @@ public final class XhsGlyphs {
         h.moveTo(7.7f * k, 12f * k);
         h.lineTo(16.3f * k, 12f * k);
         if (filled) {
-            c.drawPath(box, NativeGlyphs.filler());
-            Paint cl = NativeGlyphs.clear();
+            c.drawPath(box, XhsNativeGlyphs.filler());
+            Paint cl = XhsNativeGlyphs.clear();
             cl.setStyle(Paint.Style.STROKE);
             cl.setStrokeWidth(2.3f * k);
             cl.setStrokeCap(Paint.Cap.ROUND);
             c.drawPath(v, cl);
             c.drawPath(h, cl);
         } else {
-            Paint s = NativeGlyphs.stroker(k);
+            Paint s = XhsNativeGlyphs.stroker(k);
             c.drawPath(box, s);
             c.drawPath(v, s);
             c.drawPath(h, s);
@@ -100,7 +99,7 @@ public final class XhsGlyphs {
                 q.lineTo(4.70f*k, 11.80f*k);
                 q.lineTo(3.80f*k, 12.60f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XhsNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -108,7 +107,7 @@ public final class XhsGlyphs {
                 q.moveTo(3.30f*k, 10.40f*k);
                 q.lineTo(12.00f*k, 3.40f*k);
                 q.lineTo(20.70f*k, 10.40f*k);
-                Paint s = NativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
+                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.WINDING);
@@ -116,7 +115,7 @@ public final class XhsGlyphs {
                 q.lineTo(5.70f*k, 20.50f*k);
                 q.lineTo(18.30f*k, 20.50f*k);
                 q.lineTo(18.30f*k, 9.00f*k);
-                Paint s = NativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
+                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.WINDING);
@@ -125,7 +124,7 @@ public final class XhsGlyphs {
                 q.cubicTo(10.00f*k, 13.90f*k, 10.90f*k, 13.00f*k, 12.00f*k, 13.00f*k);
                 q.cubicTo(13.10f*k, 13.00f*k, 14.00f*k, 13.90f*k, 14.00f*k, 15.00f*k);
                 q.lineTo(14.00f*k, 20.50f*k);
-                Paint s = NativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
+                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
             }
         }
     }
@@ -140,7 +139,7 @@ public final class XhsGlyphs {
                 q.lineTo(18.55f*k, 20.75f*k);
                 q.lineTo(5.45f*k, 20.75f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XhsNativeGlyphs.filler(p));
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.WINDING);
@@ -149,7 +148,7 @@ public final class XhsGlyphs {
                 q.cubicTo(8.90f*k, 5.40f*k, 10.30f*k, 4.00f*k, 12.00f*k, 4.00f*k);
                 q.cubicTo(13.70f*k, 4.00f*k, 15.10f*k, 5.40f*k, 15.10f*k, 7.10f*k);
                 q.lineTo(15.10f*k, 8.35f*k);
-                Paint s = NativeGlyphs.stroker(p, k); s.setStrokeWidth(1.90f*k); c.drawPath(q, s);
+                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.90f*k); c.drawPath(q, s);
             }
         } else {
             {
@@ -159,7 +158,7 @@ public final class XhsGlyphs {
                 q.lineTo(18.40f*k, 20.60f*k);
                 q.lineTo(5.60f*k, 20.60f*k);
                 q.close();
-                Paint s = NativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
+                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.WINDING);
@@ -168,7 +167,7 @@ public final class XhsGlyphs {
                 q.cubicTo(8.90f*k, 5.40f*k, 10.30f*k, 4.00f*k, 12.00f*k, 4.00f*k);
                 q.cubicTo(13.70f*k, 4.00f*k, 15.10f*k, 5.40f*k, 15.10f*k, 7.10f*k);
                 q.lineTo(15.10f*k, 8.60f*k);
-                Paint s = NativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
+                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
             }
         }
     }
@@ -234,7 +233,7 @@ public final class XhsGlyphs {
                 q.lineTo(17.10f*k, 8.10f*k);
                 q.cubicTo(17.10f*k, 5.00f*k, 15.00f*k, 2.70f*k, 12.00f*k, 2.70f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XhsNativeGlyphs.filler(p));
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -242,7 +241,7 @@ public final class XhsGlyphs {
                 q.lineTo(13.90f*k, 17.40f*k);
                 q.cubicTo(13.50f*k, 18.70f*k, 10.50f*k, 18.70f*k, 10.10f*k, 17.40f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XhsNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -256,13 +255,13 @@ public final class XhsGlyphs {
                 q.lineTo(16.70f*k, 8.10f*k);
                 q.cubicTo(16.70f*k, 5.30f*k, 14.80f*k, 3.20f*k, 12.00f*k, 3.20f*k);
                 q.close();
-                Paint s = NativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
+                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.WINDING);
                 q.moveTo(10.20f*k, 17.90f*k);
                 q.cubicTo(10.60f*k, 19.00f*k, 13.40f*k, 19.00f*k, 13.80f*k, 17.90f*k);
-                Paint s = NativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
+                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
             }
         }
     }
@@ -280,7 +279,7 @@ public final class XhsGlyphs {
                 q.cubicTo(7.61f*k, 9.20f*k, 7.61f*k, 7.60f*k, 8.36f*k, 6.30f*k);
                 q.cubicTo(9.11f*k, 5.00f*k, 10.50f*k, 4.20f*k, 12.00f*k, 4.20f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XhsNativeGlyphs.filler(p));
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -288,7 +287,7 @@ public final class XhsGlyphs {
                 q.cubicTo(4.00f*k, 16.60f*k, 7.60f*k, 13.60f*k, 12.00f*k, 13.60f*k);
                 q.cubicTo(16.40f*k, 13.60f*k, 20.00f*k, 16.60f*k, 20.00f*k, 21.00f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, XhsNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -301,14 +300,14 @@ public final class XhsGlyphs {
                 q.cubicTo(7.93f*k, 9.04f*k, 7.93f*k, 7.56f*k, 8.62f*k, 6.35f*k);
                 q.cubicTo(9.32f*k, 5.14f*k, 10.61f*k, 4.40f*k, 12.00f*k, 4.40f*k);
                 q.close();
-                Paint s = NativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
+                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.WINDING);
                 q.moveTo(4.40f*k, 20.60f*k);
                 q.cubicTo(4.40f*k, 16.40f*k, 7.80f*k, 13.80f*k, 12.00f*k, 13.80f*k);
                 q.cubicTo(16.20f*k, 13.80f*k, 19.60f*k, 16.40f*k, 19.60f*k, 20.60f*k);
-                Paint s = NativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
+                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.70f*k); c.drawPath(q, s);
             }
         }
     }

@@ -9,7 +9,6 @@ import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.LayoutGuard;
 
 import java.util.WeakHashMap;
 
@@ -21,7 +20,7 @@ import java.util.WeakHashMap;
  *    三振后 15 秒不再补 —— 适配器打开 growAnchorExempt 豁免校验；
  * ② 宿主切 tab / 刷数据时重设内容容器 LayoutParams，平台补写节拍 800ms 跟不上 ——
  *    这里给内容根挂 OnLayoutChangeListener，布局一变就在同一帧把高度/边距/内边距写回去；
- * ③ 窗口链拉伸仍走 GenericChrome（已验证路径，不动）。
+ * ③ 窗口链拉伸仍走 UnicomWindowChain（已验证路径，不动）。
  *
  * 0.2.24 真机反馈「联通底色没去除」（电信同代码已去除）—— 官方包
  * （unicom-13.3.apk）res/layout/main_layout.xml 结构与电信不同，这才是漏检点：
@@ -79,7 +78,7 @@ public final class UnicomChrome {
     private static final int DIAG_N = 9;
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        UnicomWindowChain.apply(act, bar);
         if (act == null || bar == null) return;
         State st = STATES.get(act);
         if (st == null) {
@@ -298,13 +297,13 @@ public final class UnicomChrome {
                 boolean dirty = false;
                 // 守卫登记（第7项）：权重子项高度恒 0（平台补高/宿主写显式高
                 // 都在分发点改回，权重接管）、下边距恒 0。
-                if (sv[0] == 0) LayoutGuard.ownHeight(page, 0, 0);
+                if (sv[0] == 0) UnicomLayoutGuard.ownHeight(page, 0, 0);
                 if (sv[0] == 0 && lp.height != 0) {
                     lp.height = 0;
                     dirty = true;
                 }
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
-                    LayoutGuard.ownBottomMargin(page, sv[1], 0);
+                    UnicomLayoutGuard.ownBottomMargin(page, sv[1], 0);
                 }
                 if (lp instanceof ViewGroup.MarginLayoutParams
                         && ((ViewGroup.MarginLayoutParams) lp).bottomMargin != 0) {
@@ -320,9 +319,9 @@ public final class UnicomChrome {
                 page.getLocationInWindow(loc);
                 int desired = rootH - Math.max(0, loc[1]);
                 if (desired > 0) {
-                    LayoutGuard.ownHeight(page, sv[0], desired);
+                    UnicomLayoutGuard.ownHeight(page, sv[0], desired);
                     if (lp instanceof ViewGroup.MarginLayoutParams) {
-                        LayoutGuard.ownBottomMargin(page, sv[1], 0);
+                        UnicomLayoutGuard.ownBottomMargin(page, sv[1], 0);
                     }
                 }
                 if (desired > 0 && lp.height != desired) {
@@ -335,7 +334,7 @@ public final class UnicomChrome {
                 }
             }
             if (canZeroPadding(page)) {
-                LayoutGuard.ownPaddingBottom(page, sv[2], 0);
+                UnicomLayoutGuard.ownPaddingBottom(page, sv[2], 0);
                 if (page.getPaddingBottom() != 0) {
                     page.setPadding(page.getPaddingLeft(), page.getPaddingTop(),
                             page.getPaddingRight(), 0);
@@ -344,7 +343,7 @@ public final class UnicomChrome {
             } else if (page.getPaddingBottom() != 0) {
                 // 有锚底子项的容器归零 padding 会把子项顶出可视区（电信元素消失同类），跳过；
                 // 之前登记过也注销，别让守卫替我们归零。
-                LayoutGuard.release(page, LayoutGuard.PADDING_BOTTOM);
+                UnicomLayoutGuard.release(page, UnicomLayoutGuard.PADDING_BOTTOM);
                 diag[8]++;
             }
             if (page instanceof ViewGroup && ((ViewGroup) page).getClipToPadding()) {
@@ -378,7 +377,7 @@ public final class UnicomChrome {
                 }
                 st.spacers.put(sib, Boolean.TRUE);
                 // 守卫登记（第7项）：占位条高度恒 0，宿主刷回在分发点改回。
-                LayoutGuard.ownHeight(sib, st.saved.get(sib)[0], 0);
+                UnicomLayoutGuard.ownHeight(sib, st.saved.get(sib)[0], 0);
                 if (slp.height == 0) continue;
                 int was = slp.height;
                 slp.height = 0;

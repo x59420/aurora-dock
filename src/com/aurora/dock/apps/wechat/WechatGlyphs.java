@@ -5,7 +5,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * wechat 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。
@@ -31,7 +30,7 @@ public final class WechatGlyphs {
             c.drawPath(tail, p);
             // 两个气泡之间留一道缝：在后面的气泡上挖一个「比前面那颗大一圈」的洞，
             // 再把前面那颗原尺寸画上去 —— 缝在，前面的气泡也不缩水。
-            Paint gap = NativeGlyphs.clear();
+            Paint gap = WechatNativeGlyphs.clear();
             gap.setStyle(Paint.Style.FILL);
             float g = 1.25f * k;
             RectF hole = new RectF(front.left - g, front.top - g,
@@ -39,7 +38,7 @@ public final class WechatGlyphs {
             c.drawRoundRect(hole, rFront + g, rFront + g, gap);
             c.drawRoundRect(front, rFront, rFront, p);
             // 后面的气泡里漏出几个点，实心也不至于糊成一团。
-            Paint dot = NativeGlyphs.clear();
+            Paint dot = WechatNativeGlyphs.clear();
             dot.setStyle(Paint.Style.FILL);
             c.drawCircle(5.8f * k, 8.6f * k, 1.0f * k, dot);
             c.drawCircle(9.9f * k, 8.6f * k, 1.0f * k, dot);
@@ -53,7 +52,7 @@ public final class WechatGlyphs {
             tail.lineTo(9.4f * k, 14.0f * k);
             c.drawPath(tail, p);
             c.drawRoundRect(front, rFront, rFront, p);
-            Paint dot = NativeGlyphs.dotPaint(p);
+            Paint dot = WechatNativeGlyphs.dotPaint(p);
             c.drawCircle(13.4f * k, 14.8f * k, 0.85f * k, dot);
             c.drawCircle(17.6f * k, 14.8f * k, 0.85f * k, dot);
         }
@@ -73,7 +72,7 @@ public final class WechatGlyphs {
             c.drawPath(body, p);
             Paint s = new Paint(p);
             s.setStyle(Paint.Style.STROKE);
-            s.setStrokeWidth(NativeGlyphs.STROKE * k);
+            s.setStrokeWidth(WechatNativeGlyphs.STROKE * k);
             c.drawLine(16.0f * k, 9.4f * k, 21.4f * k, 9.4f * k, s);
             c.drawLine(16.0f * k, 14.6f * k, 21.4f * k, 14.6f * k, s);
         } else {
@@ -102,7 +101,7 @@ public final class WechatGlyphs {
             q0.cubicTo(3.235f*k, 16.183f*k, 2.000f*k, 13.964f*k, 2.000f*k, 11.500f*k);
             q0.cubicTo(2.000f*k, 6.806f*k, 6.477f*k, 3.000f*k, 12.000f*k, 3.000f*k);
             q0.close();
-            c.drawPath(q0, NativeGlyphs.filler(p));
+            c.drawPath(q0, WechatNativeGlyphs.filler(p));
         } else {
             Path q0 = new Path(); q0.setFillType(Path.FillType.WINDING);
             q0.moveTo(20.250f*k, 11.500f*k);
@@ -127,7 +126,7 @@ public final class WechatGlyphs {
             q0.lineTo(12.000f*k, 18.250f*k);
             q0.cubicTo(16.834f*k, 18.250f*k, 20.250f*k, 14.972f*k, 20.250f*k, 11.500f*k);
             q0.close();
-            c.drawPath(q0, NativeGlyphs.filler(p));
+            c.drawPath(q0, WechatNativeGlyphs.filler(p));
         }
     }
 
@@ -145,7 +144,7 @@ public final class WechatGlyphs {
             q0.cubicTo(1.255f*k, 18.825f*k, 1.267f*k, 18.629f*k, 1.293f*k, 18.500f*k);
             q0.cubicTo(1.789f*k, 16.000f*k, 5.303f*k, 13.500f*k, 10.249f*k, 13.500f*k);
             q0.close();
-            c.drawPath(q0, NativeGlyphs.filler(p));
+            c.drawPath(q0, WechatNativeGlyphs.filler(p));
             Path q1 = new Path(); q1.setFillType(Path.FillType.WINDING);
             q1.moveTo(21.749f*k, 14.000f*k);
             q1.cubicTo(22.302f*k, 14.000f*k, 22.749f*k, 14.448f*k, 22.749f*k, 15.000f*k);
@@ -155,7 +154,7 @@ public final class WechatGlyphs {
             q1.cubicTo(19.749f*k, 14.448f*k, 20.197f*k, 14.000f*k, 20.749f*k, 14.000f*k);
             q1.lineTo(21.749f*k, 14.000f*k);
             q1.close();
-            c.drawPath(q1, NativeGlyphs.filler(p));
+            c.drawPath(q1, WechatNativeGlyphs.filler(p));
             Path q2 = new Path(); q2.setFillType(Path.FillType.WINDING);
             q2.moveTo(21.749f*k, 11.000f*k);
             q2.cubicTo(22.302f*k, 11.000f*k, 22.749f*k, 11.448f*k, 22.749f*k, 12.000f*k);
@@ -165,7 +164,7 @@ public final class WechatGlyphs {
             q2.cubicTo(17.749f*k, 11.448f*k, 18.197f*k, 11.000f*k, 18.749f*k, 11.000f*k);
             q2.lineTo(21.749f*k, 11.000f*k);
             q2.close();
-            c.drawPath(q2, NativeGlyphs.filler(p));
+            c.drawPath(q2, WechatNativeGlyphs.filler(p));
             Path q3 = new Path(); q3.setFillType(Path.FillType.WINDING);
             q3.moveTo(10.249f*k, 3.000f*k);
             q3.cubicTo(12.514f*k, 3.000f*k, 14.349f*k, 5.015f*k, 14.349f*k, 7.500f*k);
@@ -173,7 +172,7 @@ public final class WechatGlyphs {
             q3.cubicTo(7.985f*k, 12.000f*k, 6.150f*k, 9.985f*k, 6.150f*k, 7.500f*k);
             q3.cubicTo(6.150f*k, 5.015f*k, 7.985f*k, 3.000f*k, 10.249f*k, 3.000f*k);
             q3.close();
-            c.drawPath(q3, NativeGlyphs.filler(p));
+            c.drawPath(q3, WechatNativeGlyphs.filler(p));
             Path q4 = new Path(); q4.setFillType(Path.FillType.WINDING);
             q4.moveTo(21.749f*k, 8.000f*k);
             q4.cubicTo(22.302f*k, 8.000f*k, 22.749f*k, 8.448f*k, 22.749f*k, 9.000f*k);
@@ -183,7 +182,7 @@ public final class WechatGlyphs {
             q4.cubicTo(15.749f*k, 8.448f*k, 16.197f*k, 8.000f*k, 16.749f*k, 8.000f*k);
             q4.lineTo(21.749f*k, 8.000f*k);
             q4.close();
-            c.drawPath(q4, NativeGlyphs.filler(p));
+            c.drawPath(q4, WechatNativeGlyphs.filler(p));
         } else {
             Path q0 = new Path(); q0.setFillType(Path.FillType.WINDING);
             q0.moveTo(10.249f*k, 13.500f*k);
@@ -244,7 +243,7 @@ public final class WechatGlyphs {
             q0.cubicTo(15.750f*k, 8.517f*k, 16.198f*k, 8.125f*k, 16.750f*k, 8.125f*k);
             q0.lineTo(21.750f*k, 8.125f*k);
             q0.close();
-            c.drawPath(q0, NativeGlyphs.filler(p));
+            c.drawPath(q0, WechatNativeGlyphs.filler(p));
         }
     }
 
@@ -268,7 +267,7 @@ public final class WechatGlyphs {
             q0.cubicTo(13.120f*k, 13.591f*k, 13.591f*k, 13.120f*k, 13.929f*k, 12.557f*k);
             q0.lineTo(16.628f*k, 8.058f*k);
             q0.close();
-            c.drawPath(q0, NativeGlyphs.filler(p));
+            c.drawPath(q0, WechatNativeGlyphs.filler(p));
         } else {
             Path q0 = new Path(); q0.setFillType(Path.FillType.WINDING);
             q0.moveTo(12.000f*k, 2.000f*k);
@@ -301,7 +300,7 @@ public final class WechatGlyphs {
             q0.lineTo(14.913f*k, 7.989f*k);
             q0.cubicTo(15.719f*k, 7.506f*k, 16.122f*k, 7.264f*k, 16.325f*k, 7.317f*k);
             q0.close();
-            c.drawPath(q0, NativeGlyphs.filler(p));
+            c.drawPath(q0, WechatNativeGlyphs.filler(p));
         }
     }
 
@@ -319,7 +318,7 @@ public final class WechatGlyphs {
             q0.cubicTo(2.962f*k, 18.824f*k, 2.974f*k, 18.629f*k, 3.000f*k, 18.500f*k);
             q0.cubicTo(3.499f*k, 16.000f*k, 7.029f*k, 13.500f*k, 12.000f*k, 13.500f*k);
             q0.close();
-            c.drawPath(q0, NativeGlyphs.filler(p));
+            c.drawPath(q0, WechatNativeGlyphs.filler(p));
             Path q1 = new Path(); q1.setFillType(Path.FillType.WINDING);
             q1.moveTo(16.200f*k, 7.500f*k);
             q1.cubicTo(16.200f*k, 9.985f*k, 14.364f*k, 12.000f*k, 12.100f*k, 12.000f*k);
@@ -327,7 +326,7 @@ public final class WechatGlyphs {
             q1.cubicTo(8.000f*k, 5.015f*k, 9.836f*k, 3.000f*k, 12.100f*k, 3.000f*k);
             q1.cubicTo(14.364f*k, 3.000f*k, 16.200f*k, 5.015f*k, 16.200f*k, 7.500f*k);
             q1.close();
-            c.drawPath(q1, NativeGlyphs.filler(p));
+            c.drawPath(q1, WechatNativeGlyphs.filler(p));
         } else {
             Path q0 = new Path(); q0.setFillType(Path.FillType.WINDING);
             q0.moveTo(12.000f*k, 13.500f*k);
@@ -369,7 +368,7 @@ public final class WechatGlyphs {
             q0.cubicTo(14.364f*k, 3.000f*k, 16.200f*k, 5.015f*k, 16.200f*k, 7.500f*k);
             q0.lineTo(16.194f*k, 7.731f*k);
             q0.close();
-            c.drawPath(q0, NativeGlyphs.filler(p));
+            c.drawPath(q0, WechatNativeGlyphs.filler(p));
         }
     }
 

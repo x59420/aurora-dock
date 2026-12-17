@@ -8,15 +8,13 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.LayoutGuard;
-import com.aurora.dock.SelfMask;
 
 import com.aurora.dock.apps.xianyu.XianyuAdapter;
 
 import java.util.ArrayList;
 import java.util.WeakHashMap;
 
-import static com.aurora.dock.apps.ChromeKit.*;
+import static com.aurora.dock.apps.xianyu.XianyuChromeKit.*;
 
 /**
  * 闲鱼 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。
@@ -151,7 +149,7 @@ public final class XianyuChrome {
         if (depth == 1 && shellH > 0 && lp != null
                 && view.getClass().getName().equals("io.flutter.embedding.android.FlutterSplashView")
                 && lp.height == ViewGroup.LayoutParams.MATCH_PARENT) {
-            LayoutGuard.ownBottomMargin(view, lp.bottomMargin, -shellH);
+            XianyuLayoutGuard.ownBottomMargin(view, lp.bottomMargin, -shellH);
             if (lp.bottomMargin != -shellH) {
                 lp.bottomMargin = -shellH;
                 view.setLayoutParams(lp);
@@ -162,7 +160,7 @@ public final class XianyuChrome {
             ViewParent par = view.getParent();
             if (par instanceof View && ((View) par).getWidth() > 0
                     && view.getWidth() >= ((View) par).getWidth() * 0.9f) {
-                LayoutGuard.ownPaddingBottom(view, view.getPaddingBottom(), 0);
+                XianyuLayoutGuard.ownPaddingBottom(view, view.getPaddingBottom(), 0);
                 view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
                         view.getPaddingRight(), 0);
             }
@@ -172,7 +170,7 @@ public final class XianyuChrome {
             ViewParent par = view.getParent();
             if (par instanceof View && ((View) par).getWidth() > 0
                     && view.getWidth() >= ((View) par).getWidth() * 0.9f) {
-                LayoutGuard.ownBottomMargin(view, lp.bottomMargin, 0);
+                XianyuLayoutGuard.ownBottomMargin(view, lp.bottomMargin, 0);
                 lp.bottomMargin = 0;
                 view.setLayoutParams(lp);
             }
@@ -191,7 +189,7 @@ public final class XianyuChrome {
             int baseBottom = loc[1] + view.getHeight() + lp.bottomMargin;
             int gap = screenBottom - baseBottom;
             if (gap >= 1 && gap <= gestureReserve && lp.bottomMargin != -gap) {
-                LayoutGuard.ownBottomMargin(view, lp.bottomMargin, -gap);
+                XianyuLayoutGuard.ownBottomMargin(view, lp.bottomMargin, -gap);
                 lp.bottomMargin = -gap;
                 view.setLayoutParams(lp);
             }
@@ -231,7 +229,7 @@ public final class XianyuChrome {
                 cur = up instanceof View ? (View) up : null;
             }
             if (shell == null) return;
-            if (shell.getAlpha() != 0f) SelfMask.mask(shell);
+            if (shell.getAlpha() != 0f) XianyuSelfMask.mask(shell);
             if (shell.getElevation() != 0f) shell.setElevation(0f);
             if (shell.getTranslationZ() != 0f) shell.setTranslationZ(0f);
             String[] ids = new String[]{"home_indicator_root", "indicator_item_container",
@@ -239,7 +237,7 @@ public final class XianyuChrome {
             for (int i = 0; i < ids.length; i++) {
                 View v = findByIdName(shell, ids[i], 0);
                 if (v != null && (v.getBackground() != null || v.getForeground() != null)) {
-                    SelfMask.clearBackground(v);
+                    XianyuSelfMask.clearBackground(v);
                 }
             }
         } catch (Throwable ignored) {
@@ -302,8 +300,8 @@ public final class XianyuChrome {
         ViewGroup shell = shellOf(bar);
         if (shell == null) return;
         try {
-            if (shell != bar && SelfMask.effectiveAlpha(shell) > 0.01f) {
-                SelfMask.mask(shell);
+            if (shell != bar && XianyuSelfMask.effectiveAlpha(shell) > 0.01f) {
+                XianyuSelfMask.mask(shell);
             }
             if (shell.getElevation() != 0f) shell.setElevation(0f);
             if (shell.getTranslationZ() != 0f) shell.setTranslationZ(0f);
@@ -315,7 +313,7 @@ public final class XianyuChrome {
             try {
                 View v = findByEntryName(shell, names[i]);
                 if (v == null) continue;
-                if (v.getBackground() != null) SelfMask.clearBackground(v);
+                if (v.getBackground() != null) XianyuSelfMask.clearBackground(v);
                 if (v.getForeground() != null) {
                     try {
                         v.setForeground(null);

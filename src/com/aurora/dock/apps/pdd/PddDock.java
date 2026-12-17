@@ -1,6 +1,5 @@
 package com.aurora.dock.apps.pdd;
 
-import com.aurora.dock.LayoutGuard;
 
 import android.app.Activity;
 import android.graphics.Rect;
@@ -44,7 +43,7 @@ public final class PddDock {
     /** 当前是不是多多视频页（视频控件整组抬高只在这页跑，判据同采样）。 */
     public static boolean videoPage() { return videoPage; }
 
-    static void noteSamplingPage(com.aurora.dock.GlassDockController.Holder h) {
+    static void noteSamplingPage(PddDockController.Holder h) {
         if (h == null) return;
         String nm = h.shownName == null ? "" : h.shownName.trim();
         boolean video = nm.length() > 0
@@ -99,7 +98,7 @@ public final class PddDock {
     }
 
     /** 0.1.135：「错过等一年」那一页（文字优先，读不到退下标 2）。 */
-    public static boolean isPromoPage(com.aurora.dock.GlassDockController.Holder h) {
+    public static boolean isPromoPage(PddDockController.Holder h) {
         if (h == null) return false;
         noteSamplingPage(h);
         String nm = h.shownName == null ? "" : h.shownName.trim();
@@ -112,7 +111,7 @@ public final class PddDock {
         return couponTextOnScreen(h);
     }
 
-    public static boolean onCouponPage(com.aurora.dock.GlassDockController.Holder h) {
+    public static boolean onCouponPage(PddDockController.Holder h) {
         if (h == null) return false;
         noteSamplingPage(h);
         // ① 选中格文字（「点我领券」）—— 最可靠的一条，拼多多读得到文字时就用它。
@@ -138,7 +137,7 @@ public final class PddDock {
         return false;
     }
 
-    public static boolean couponTextOnScreen(com.aurora.dock.GlassDockController.Holder h) {
+    public static boolean couponTextOnScreen(PddDockController.Holder h) {
         if (h == null || h.bar == null) return false;
         long now = android.os.SystemClock.uptimeMillis();
         if (now - h.pddCouponProbeAt < 1000L) return h.pddCouponProbeHit;
@@ -189,8 +188,8 @@ public final class PddDock {
         return hit;
     }
 
-    public static void takeOverBand(Activity act, com.aurora.dock.GlassDockController.Holder h) {
-        if (h == null || h.bar == null) return;
+    public static boolean takeOverBand(Activity act, PddDockController.Holder h) {
+        if (h == null || h.bar == null) return true;
         noteSamplingPage(h);
         // 0.1.86：整条改成照 LiquidTab 的 PddNavigationState 做。
         //
@@ -236,9 +235,10 @@ public final class PddDock {
                     + " 票=" + h.pddSelVotes[0] + "/" + h.pddSelVotes[1] + "/" + h.pddSelVotes[2]
                     + "/" + h.pddSelVotes[3] + "/" + h.pddSelVotes[4]);
         }
+            return true;
     }
 
-    public static void contentInset(Activity act, com.aurora.dock.GlassDockController.Holder h) {
+    public static void contentInset(Activity act, PddDockController.Holder h) {
         if (h == null || h.bar == null) return;
         // 多多视频保留原生（用户 2026-12-17 定）：主内容不让位延伸。
         // videoPage 由 takeOverBand/isPromoPage 每拍刷新；采样照常。
@@ -247,8 +247,8 @@ public final class PddDock {
             // 多多视频保留原生：主内容让位守卫注销（第7项），宿主写回
             // 高度/边距/内边距不再被分发点改回；离开视频重新登记。
             if (h.pddMainContent != null) {
-                LayoutGuard.release(h.pddMainContent, LayoutGuard.HEIGHT
-                        | LayoutGuard.BOTTOM_MARGIN | LayoutGuard.PADDING_BOTTOM);
+                PddLayoutGuard.release(h.pddMainContent, PddLayoutGuard.HEIGHT
+                        | PddLayoutGuard.BOTTOM_MARGIN | PddLayoutGuard.PADDING_BOTTOM);
             }
             return;
         }
@@ -282,10 +282,10 @@ public final class PddDock {
             // 守卫登记（第7项）：主内容高/下边距目标登记，宿主写回在
             // 分发点改回，不靠每拍/preDraw 补写（RN 重排闪的根子是
             // 反复改布局，登记后宿主原值根本落不了地）。
-            LayoutGuard.ownHeight(content, lp.height,
+            PddLayoutGuard.ownHeight(content, lp.height,
                     ViewGroup.LayoutParams.MATCH_PARENT);
             if (lp instanceof ViewGroup.MarginLayoutParams) {
-                LayoutGuard.ownBottomMargin(content,
+                PddLayoutGuard.ownBottomMargin(content,
                         ((ViewGroup.MarginLayoutParams) lp).bottomMargin, 0);
             }
             boolean changed = false;
@@ -305,13 +305,13 @@ public final class PddDock {
             int bh = Math.max(1, h.barOrigH > 0 ? h.barOrigH : bar.getHeight());
             int pb = content.getPaddingBottom();
             if (pb > 0 && pb <= bh * 2) {
-                LayoutGuard.ownPaddingBottom(content, pb, 0);
+                PddLayoutGuard.ownPaddingBottom(content, pb, 0);
                 PAD_ZEROED.put(content, Boolean.TRUE);
                 content.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
                         content.getPaddingRight(), 0);
                 changed = true;
             } else if (PAD_ZEROED.containsKey(content)) {
-                LayoutGuard.ownPaddingBottom(content, 0, 0);
+                PddLayoutGuard.ownPaddingBottom(content, 0, 0);
             }
             INSET_DONE.put(content, Boolean.TRUE);
             if (!changed) return;
@@ -323,7 +323,7 @@ public final class PddDock {
         }
     }
 
-    public static View pageKey(com.aurora.dock.GlassDockController.Holder h) {
+    public static View pageKey(PddDockController.Holder h) {
         try {
             if (h == null || h.bar == null) return null;
             View root = h.bar.getRootView();
@@ -353,7 +353,7 @@ public final class PddDock {
         }
     }
 
-    public static String bandPaintState(com.aurora.dock.GlassDockController.Holder h) {
+    public static String bandPaintState(PddDockController.Holder h) {
         try {
             if (h == null || h.bar == null) return "带=读不到";
             StringBuilder sb = new StringBuilder();
@@ -391,7 +391,7 @@ public final class PddDock {
         }
     }
 
-    public static String insetState(com.aurora.dock.GlassDockController.Holder h) {
+    public static String insetState(PddDockController.Holder h) {
         try {
             if (h == null || h.bar == null) return "让位=?";
             View mc = h.pddMainContent;

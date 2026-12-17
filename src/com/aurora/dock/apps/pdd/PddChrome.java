@@ -7,13 +7,12 @@ import android.view.ViewParent;
 import android.widget.TextView;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.LayoutGuard;
 
 
 import java.util.ArrayList;
 import java.util.WeakHashMap;
 
-import static com.aurora.dock.apps.ChromeKit.*;
+import static com.aurora.dock.apps.pdd.PddChromeKit.*;
 
 /**
  * 拼多多 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。
@@ -309,12 +308,12 @@ public final class PddChrome {
                     if (v.getTranslationY() <= 24f * d) {
                         // 守卫登记（第7项）：抬高位移登记；宿主明显下沉
                         // 隐藏（ty>24dp）时注销放行，回来扫描重新登记。
-                        LayoutGuard.ownTranslationY(v, 0f, -lift);
+                        PddLayoutGuard.ownTranslationY(v, 0f, -lift);
                         if (v.getTranslationY() != -lift) {
                             v.setTranslationY(-lift);
                         }
                     } else {
-                        LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
+                        PddLayoutGuard.release(v, PddLayoutGuard.TRANSLATION_Y);
                     }
                     st.lifted.put(v, (float) lift);
                     matched.add(v);
@@ -339,7 +338,7 @@ public final class PddChrome {
         for (View v : new ArrayList<View>(map.keySet())) {
             if (v == null || (matched != null && matched.contains(v))) continue;
             Float lift = map.remove(v);
-            LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
+            PddLayoutGuard.release(v, PddLayoutGuard.TRANSLATION_Y);
             if (lift != null && v.getTranslationY() != 0f) {
                 v.setTranslationY(v.getTranslationY() + lift.floatValue());
             }
