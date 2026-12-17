@@ -1,4 +1,4 @@
-Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:24:20
+Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:25:09
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��距=8dp 计数=[81, 3, 59]
@@ -1848,3 +1848,33 @@ Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:24:20
 12-17 17:24:17  I [QQ] QQ:心跳 显示=0 暂停=0 深判=1 采样=0/5 大层=5 聊天=0 焦点=1 原因=底栏位置被盖住（FragmentContainerView 0/5）
 12-17 17:24:17  I [QQ] QQ:Dock 收起（发起新页面，提前收）
 12-17 17:24:17  I [QQ] QQ:Dock 自愈（宿主回到前台）
+12-17 17:24:20  W [QQ] QQ:重试 10 次仍未认到底栏（com.tencent.mobileqq.profilecard.activity.FriendProfileCardActivity）
+12-17 17:24:24  W [QQ] QQ:重试 10 次仍未认到底栏（com.qzone.reborn.base.QZoneShellActivity）
+12-17 17:24:51  I [QQ] QQ:Dock 收起（底栏位置被盖住（FragmentContainerView 0/5））
+12-17 17:24:51  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-17 17:24:54  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-17 17:24:54  I [QQ] QQ:Dock 自愈（宿主回到前台）
+12-17 17:24:56  W [QQ] QQ:重试 10 次仍未认到底栏（com.tencent.mobileqq.profilecard.activity.FriendProfileCardActivity）
+12-17 17:24:56  I [QQ] QQ:Dock 收起（底栏位置被盖住（FragmentContainerView 0/5））
+12-17 17:24:56  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-17 17:25:02  I [支付宝] Dock:入口心跳 设置同步=有更新 日志=开
+12-17 17:25:02  I [支付宝] Dock:入口心跳 设置请求=已发
+12-17 17:25:06  I [支付宝] Dock:设置已同步（日志 开）
+12-17 17:25:06  I [支付宝] Dock:已挂上系统生命周期回调
+12-17 17:25:06  I [支付宝] 设置:收到设置界面的改动，立刻应用
+12-17 17:25:06  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:25:09  W [支付宝] Dock:假底栏跳过（com.alipay.mobile.tabhomefeeds.multitab.ui.MultiTabBarLayout）
+12-17 17:25:09  I [支付宝] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-17 17:25:09  I [支付宝] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-17 17:25:09  I [支付宝] Dock:角标=[0, 0, 0, 0, 0]
+12-17 17:25:09  I [支付宝] Dock:玻璃位置 Rect(85, 2452 - 1195, 2679)（原生底栏 Rect(0, 2515 - 1280, 2707)）
+12-17 17:25:09  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 停采=false 换区域 1280x511 · 1280x511 · 视频层 0 · alpha 0 · luma 255
+12-17 17:25:09  W [支付宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 17:25:09  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:25:09  I [支付宝] Dock:底栏采样基线 2 层
+12-17 17:25:09  I [支付宝] Dock:Dock 已挂上（android.widget.TabWidget 1280x192 @0,2515 tabs=5）
+12-17 17:25:09  I [支付宝] Dock:宿主策略 ZFB（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
+12-17 17:25:09  I [支付宝] [QQ玻璃] 玻璃已绘制
+12-17 17:25:09  I [支付宝] 设置:收到设置界面的改动，立刻应用
+12-17 17:25:09  I [支付宝] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-17 17:25:09  I [支付宝] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
