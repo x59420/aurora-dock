@@ -9,6 +9,10 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class WechatAdapter extends HostAdapter {
+    private static final WechatHostPolicy POLICY = new WechatHostPolicy() { };
+    public WechatHostPolicy policy() { return POLICY; }
+    public WechatVideoSampler videoSampler() { return null; }
+    public WechatSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return WechatAssets.PKG; }
     /** 图标尺寸兜底规格（iOS Duo 官方 24 网格）；运行时探测原生图标 View 优先。 */

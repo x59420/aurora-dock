@@ -19,20 +19,21 @@ public final class TxfDock {
 
     private TxfDock() {}
 
-    public static void onTick(Activity act, com.aurora.dock.GlassDockController.Holder h) {
-        if (h == null || h.bar == null) return;
+    public static boolean onTick(Activity act, TxfDockController.Holder h) {
+        if (h == null || h.bar == null) return true;
         try {
-            com.aurora.dock.GlassDockController.takeOverBand55(act, h);
+            TxfDockController.takeOverBand55(act, h);
             clearBarTwin(h);
         } catch (Throwable ignored) {
         }
+            return true;
     }
 
     /** 摘掉「和底栏同框」的那层纯色兄弟。 */
-    private static void clearBarTwin(com.aurora.dock.GlassDockController.Holder h) {
+    private static void clearBarTwin(TxfDockController.Holder h) {
         try {
             ViewGroup bar = h.bar;
-            Rect br = com.aurora.dock.GlassDockController.windowRectOf(bar);
+            Rect br = TxfDockController.windowRectOf(bar);
             if (br.width() <= 0 || br.height() <= 0) return;
             View root = bar.getRootView();
             if (!(root instanceof ViewGroup)) return;
@@ -52,7 +53,7 @@ public final class TxfDock {
                         if (v instanceof ViewGroup) pushChildren(q, (ViewGroup) v);
                         continue;
                     }
-                    Rect r = com.aurora.dock.GlassDockController.windowRectOf(v);
+                    Rect r = TxfDockController.windowRectOf(v);
                     // 0.1.155：命中链里那层是 1280x191@2516，而底栏是 @2581 —— 差 65px，
                     // 严格的「同框」判据把它排除了。改成按重叠比例：同宽 + 高度相近 + 与底栏纵向重叠 >60%。
                     int overlapTop = Math.max(r.top, br.top);

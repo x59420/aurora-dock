@@ -9,6 +9,10 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class AliyunAdapter extends HostAdapter {
+    private static final AliyunHostPolicy POLICY = new AliyunHostPolicy() { };
+    public AliyunHostPolicy policy() { return POLICY; }
+    public AliyunVideoSampler videoSampler() { return null; }
+    public AliyunSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return AliyunAssets.PKG; }
     /** 图标尺寸兜底规格（官方包 Material design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
@@ -64,14 +68,7 @@ public final class AliyunAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return AliyunSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return AliyunSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return AliyunSweep.legacyLayout(); }
-
-    /**
-     * 0.2.2（用户第 2 条：底色一直没去掉）：这家的底栏是自绘 / Compose 画的，
-     * 没有背景可摘；内容容器的高度又被宿主写死成「屏高 − 底栏高」——
-     * 底栏那一带根本没有页面像素，玻璃透过去就是那条死色。
-     * 打开这一条之后，平台层会把那个死高度按几何补回屏底（原值记着，换页还原）。
-     */
-    @Override public boolean bandFill() { return true; }
+    @Override public boolean onlyOwnBar() { return AliyunSweep.onlyOwnBar(); }
 
     /**
      * 阿里云盘：窗口比屏幕短一截（日志里底栏底 2687 / 屏 2772，差 85px），
@@ -81,18 +78,11 @@ public final class AliyunAdapter extends HostAdapter {
     @Override public boolean zeroNavInset() { return true; }
 
     // ---- 页面规则（0.2.1 通用 / 0.2.7 自有）----
-    // 通用部分（窗口链拉伸 + zeroNavInsets）仍走 GenericChrome；
+    // 窗口链拉伸 + zeroNavInsets 走自家 AliyunWindowChain；
     // 0.2.7 新增 AliyunChrome：把列表子项的 bottom 约束从底栏改锚到屏底
     // （通用让位补的是外层容器，约束钉住的列表进不了底栏带，底色就是这么剩下的）。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         AliyunChrome.apply(act, bar, origBarH);
     }
-
-    /**
-     * 0.2.9：豁免铺底的顶部锚点校验。日志证据：首页改锚成功后，
-     * 平台「铺底会把顶部控件挤走，已还原高度」把补好的高度还原了——
-     * 文件/我的页靠高度补的那部分就这么被还原回去，底色回来。
-     */
-    @Override public boolean growAnchorExempt() { return true; }
 }

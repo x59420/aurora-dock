@@ -5,7 +5,6 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 
-import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import de.robv.android.xposed.XC_MethodHook;
@@ -53,8 +52,8 @@ final class InstagramTexture {
                 // + ViewGroup 父类 + getEnforceTextureView() 签名门控，
                 // 并排除同族另两个容器防串认（同签名同包）。
                 String simple = name.substring(name.lastIndexOf('.') + 1);
-                Class<?> container = DexContract.resolve(cl,
-                        DexContract.Contract.builder("instagram-" + simple)
+                Class<?> container = InstagramDexContract.resolve(cl,
+                        InstagramDexContract.Contract.builder("instagram-" + simple)
                                 .known(name)
                                 .prefixes("com.instagram.ui", "com.instagram")
                                 .simple(simple)

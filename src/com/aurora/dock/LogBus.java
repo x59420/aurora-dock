@@ -66,7 +66,7 @@ public final class LogBus {
      * 开关关着时这条会被直接丢掉，不记录任何东西；开关开着时它能告诉我们
      * 入口到底走到了哪一步。
      */
-    static void writeAlways(String line) {
+    public static void writeAlways(String line) {
         if (line == null) return;
         try {
             Context ctx = context();

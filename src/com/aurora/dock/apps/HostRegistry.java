@@ -86,11 +86,16 @@ public final class HostRegistry {
         if (pkg != null) {
             for (HostAdapter p : ALL) if (p.pkg().equals(pkg)) return p;
         }
-        return GENERIC;
+        return UNKNOWN;
     }
 
-    /** 不在清单里的包：按一个普通宿主处理（不会出现在设置页 / 作用域里）。 */
-    private static final HostAdapter GENERIC = new HostAdapter() {
+    /**
+     * 不在清单里的包（模块自己 com.aurora.dock 等）：全默认值的空适配器，
+     * 只为门面问询不空指针（SettingsSync 在模块进程里按自己包名问过）。
+     * 它不是一家宿主：不进设置页 / 作用域，入口只对登记的 21 家装载，
+     * 任何宿主逻辑都不会跑到它身上。
+     */
+    private static final HostAdapter UNKNOWN = new HostAdapter() {
         @Override public String pkg() { return ""; }
         @Override public String label() { return ""; }
     };

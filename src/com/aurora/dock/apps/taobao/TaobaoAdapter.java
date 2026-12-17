@@ -9,6 +9,9 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class TaobaoAdapter extends HostAdapter {
+    private static final TaobaoHostPolicy POLICY = new TaobaoHostPolicy() { };
+    public TaobaoHostPolicy policy() { return POLICY; }
+    public TaobaoSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return TaobaoAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
@@ -77,13 +80,13 @@ public final class TaobaoAdapter extends HostAdapter {
         TaobaoChrome.apply(act, bar, origBarH);
     }
 
-    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
-            new com.aurora.dock.SurfaceVideoSampler("淘宝");
+    private static final com.aurora.dock.apps.taobao.TaobaoSurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.apps.taobao.TaobaoSurfaceVideoSampler("淘宝");
 
     /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
-    @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    public com.aurora.dock.apps.taobao.TaobaoVideoSampler videoSampler() { return SAMPLER; }
 
     /** 采样延迟统一修（用户 2026-12-17）：抓帧位图自驱 40ms 一泵，
      *  不等 200ms 轮询 tick（5fps + 一帧异步旧帧就是慢半拍）。 */

@@ -9,6 +9,9 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class JdAdapter extends HostAdapter {
+    private static final JdHostPolicy POLICY = new JdHostPolicy() { };
+    public JdHostPolicy policy() { return POLICY; }
+    public JdSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return JdAssets.PKG; }
     /** 图标尺寸兜底规格（官方 dimen 图标区含文字，图标本体按 24dp 兜底，运行时探测为准）；运行时探测原生图标 View 优先。 */
@@ -71,7 +74,7 @@ public final class JdAdapter extends HostAdapter {
 
     // ---- 页面规则 ----
     // 只跑自家的 JdChrome（购物车结算栏固定上抬 Dock 上方 4dp）。
-    // GenericChrome 窗口链拉伸从未在京东生效（门票一直 false），不带回；
+    // 共用窗口链拉伸从未在京东生效（门票一直 false），不带回；
     // hasLiquidTabRules 必须为 true 平台层才会调到这里。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
@@ -86,13 +89,13 @@ public final class JdAdapter extends HostAdapter {
         return JdChrome.probeSelected(bar);
     }
 
-    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
-            new com.aurora.dock.SurfaceVideoSampler("京东");
+    private static final com.aurora.dock.apps.jd.JdSurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.apps.jd.JdSurfaceVideoSampler("京东");
 
     /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
-    @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    public com.aurora.dock.apps.jd.JdVideoSampler videoSampler() { return SAMPLER; }
 
     /** 采样延迟统一修（用户 2026-12-17）：抓帧位图自驱 40ms 一泵，
      *  不等 200ms 轮询 tick（5fps + 一帧异步旧帧就是慢半拍）。 */

@@ -9,6 +9,10 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class TiebaAdapter extends HostAdapter {
+    private static final TiebaHostPolicy POLICY = new TiebaHostPolicy() { };
+    public TiebaHostPolicy policy() { return POLICY; }
+    public TiebaVideoSampler videoSampler() { return null; }
+    public TiebaSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return TiebaAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
@@ -82,7 +86,7 @@ public final class TiebaAdapter extends HostAdapter {
     @Override public boolean legacyLayout() { return TiebaSweep.legacyLayout(); }
 
     // ---- 页面规则 ----
-    // 只跑自家的 TiebaChrome（左下「管理」＋上抬）。GenericChrome 的窗口链
+    // 只跑自家的 TiebaChrome（左下「管理」＋上抬）。共用窗口链
     // 拉伸贴吧 0.1.76 已退出（会把 Dock 拽到手势条），不能跟着开；
     // hasLiquidTabRules 必须为 true 平台层才会调到这里（之前 false，
     // TiebaChrome 从未运行，按钮一直没抬高）。

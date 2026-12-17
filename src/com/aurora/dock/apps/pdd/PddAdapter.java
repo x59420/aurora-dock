@@ -1,7 +1,6 @@
 package com.aurora.dock.apps.pdd;
 
 import com.aurora.dock.apps.HostAdapter;
-import com.aurora.dock.apps.HostPolicy;
 
 /**
  * 拼多多（com.xunmeng.pinduoduo）的适配入口。
@@ -10,11 +9,13 @@ import com.aurora.dock.apps.HostPolicy;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class PddAdapter extends HostAdapter {
+    public PddSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
+    @Override public boolean popupSlot(int index) { return POLICY.popupSlot(index); }
 
     /** 拼多多的渲染 / 让位脾气全在 PddPolicy 里，别家不受影响。 */
-    @Override public HostPolicy policy() { return POLICY; }
+     public PddHostPolicy policy() { return POLICY; }
 
-    private static final HostPolicy POLICY = new PddPolicy();
+    private static final PddHostPolicy POLICY = new PddPolicy();
 
     @Override public String pkg() { return PddAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
@@ -34,13 +35,9 @@ public final class PddAdapter extends HostAdapter {
     @Override public int accent() { return PddAssets.accent(); }
     @Override public boolean selfDrawn() { return PddAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return PddAssets.nativeFirst(); }
-    @Override public boolean onFrozenPage(com.aurora.dock.GlassDockController.Holder h) { return PddDock.onCouponPage(h); }
-    @Override public boolean takeOverBand(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { PddDock.takeOverBand(act, h); return true; }
     @Override public boolean stripGuardEveryFrame() { return true; }
     @Override public int bandSweepTickMod() { return 3; }
     @Override public boolean navBarLightOnly() { return true; }
-    @Override public void contentInset(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { PddDock.contentInset(act, h); }
-    @Override public boolean onPromoPage(com.aurora.dock.GlassDockController.Holder h) { return PddDock.isPromoPage(h); }
     @Override public int[] nativeIconLine() { return PddAssets.nativeIconLine(); }
     @Override public int[] nativeIconFill() { return PddAssets.nativeIconFill(); }
     @Override public int[] nativeIconSlots(int count) { return PddAssets.nativeIconSlots(count); }
@@ -92,13 +89,13 @@ public final class PddAdapter extends HostAdapter {
         PddChrome.apply(act, bar, origBarH);
     }
 
-    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
-            new com.aurora.dock.SurfaceVideoSampler("拼多多");
+    private static final com.aurora.dock.apps.pdd.PddSurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.apps.pdd.PddSurfaceVideoSampler("拼多多");
 
     /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
-    @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    public com.aurora.dock.apps.pdd.PddVideoSampler videoSampler() { return SAMPLER; }
 
     /** 多多视频/点我领券采样自驱 40ms 快泵（policy 门只开这两页）：
      *  只靠 200ms tick 泵，玻璃背景 5fps 还叠异步旧帧，用户报采样延迟。 */

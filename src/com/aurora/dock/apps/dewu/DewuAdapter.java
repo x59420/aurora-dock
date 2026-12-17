@@ -9,6 +9,10 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class DewuAdapter extends HostAdapter {
+    private static final DewuHostPolicy POLICY = new DewuHostPolicy() { };
+    public DewuHostPolicy policy() { return POLICY; }
+    public DewuVideoSampler videoSampler() { return null; }
+    public DewuSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return DewuAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
@@ -67,7 +71,7 @@ public final class DewuAdapter extends HostAdapter {
 
     // ---- 页面规则 ----
     // 故意为空：noContentPull=true 本就不改宿主布局，窗口链拉伸从未生效过、不能带回。保留这个空覆写是挡住 HostAdapter 默认实现
-    // （门票 true 时默认会跑 GenericChrome）；以后自家规则加在这里。
+    // （门票 true 时默认曾会跑共用窗口链拉伸，现默认已空、共用实现已删）；以后自家规则加在这里。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
     }

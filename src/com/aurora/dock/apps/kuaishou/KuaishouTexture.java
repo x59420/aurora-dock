@@ -5,7 +5,6 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 
-import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import java.lang.reflect.Method;
@@ -54,8 +53,8 @@ final class KuaishouTexture {
         try {
             // 已知名快路；改名后契约反推：kwai player 包 + 简单名
             // + ViewGroup 父类 + setSurfaceType(int) 签名门控。
-            Class<?> frame = DexContract.resolve(cl,
-                    DexContract.Contract.builder("kuaishou-content-frame")
+            Class<?> frame = KuaishouDexContract.resolve(cl,
+                    KuaishouDexContract.Contract.builder("kuaishou-content-frame")
                             .known(CONTENT_FRAME)
                             .prefixes("com.kwai.framework.player", "com.kwai")
                             .simple("PlayerKitContentFrame")

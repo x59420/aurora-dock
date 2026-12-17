@@ -14,7 +14,7 @@ public final class AlipayPages {
      * 之前 false，applyChrome 覆写从未运行。开这一位是让以后自家页面规则
      * 能真正跑起来；当前 applyChrome 故意为空——noContentPull=true 本就不改宿主布局，窗口链拉伸从未生效过、不能带回。
      * 注意不能删掉那个空覆写：删了会落到 HostAdapter 默认实现，
-     * 门票为 true 时默认实现会跑 GenericChrome，正是要避免的。
+     * 门票为 true 时默认实现曾会跑共用窗口链拉伸，正是要避免的（现默认已空）。
      */
     public static boolean hasLiquidTabRules() { return true; }
     public static boolean collapsesOnFullPage() { return false; }

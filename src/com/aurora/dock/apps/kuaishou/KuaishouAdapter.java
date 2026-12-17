@@ -9,6 +9,9 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class KuaishouAdapter extends HostAdapter {
+    private static final KuaishouHostPolicy POLICY = new KuaishouHostPolicy() { };
+    public KuaishouHostPolicy policy() { return POLICY; }
+    public KuaishouSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return KuaishouAssets.PKG; }
     @Override public String label() { return KuaishouAssets.LABEL; }
@@ -96,13 +99,13 @@ public final class KuaishouAdapter extends HostAdapter {
     /** 中间橙块＋原色两态保留，其余四格 Remix 图标照常着色。 */
     @Override public boolean keepsCenterIcon() { return true; }
 
-    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
-            new com.aurora.dock.SurfaceVideoSampler("快手");
+    private static final com.aurora.dock.apps.kuaishou.KuaishouSurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.apps.kuaishou.KuaishouSurfaceVideoSampler("快手");
 
     /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
-    @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    public com.aurora.dock.apps.kuaishou.KuaishouVideoSampler videoSampler() { return SAMPLER; }
 
     /** 采样延迟统一修（用户 2026-12-17）：已切 TextureView，玻璃走 painter
      *  实时带视频纹理（40fps），抓帧位图只垫底；没切成时自动退回位图路。

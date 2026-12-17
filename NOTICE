@@ -50,15 +50,18 @@ Copyright (C) 2026 x59420
   src/io/github/offlineglass/hook/adapters/douyin/DouyinPageController.kt
   src/io/github/offlineglass/hook/adapters/douyin/DouyinControlMarginGuard.kt
   src/io/github/offlineglass/hook/adapters/douyin/DouyinFeedCornerMasks.kt
-      这三个文件与上游逐字节一致（未修改）。包路径保留原样。
+  src/io/github/offlineglass/hook/adapters/douyin/DouyinVideoSampler.kt
+  src/io/github/offlineglass/hook/adapters/douyin/DouyinPlayerTextureHooks.kt
+  src/io/github/offlineglass/rendering/NativeBackdropBlur.kt
+      这六个文件与上游逐字节一致（未修改）。包路径保留原样。
 
   src/io/github/offlineglass/hook/adapters/douyin/DouyinBridge.kt
+  src/io/github/offlineglass/hook/adapters/douyin/DouyinAdapter.kt
+  src/io/github/offlineglass/hook/adapters/AppVideoBackdrop.kt
   src/io/github/offlineglass/hook/GlassShim.kt
-      本项目写的桥接层：让 Java 侧能调用上面三份（上游类是 internal），
-      并把「谁调它、拿什么高度调」补上；另含一道「页面级层永不压 alpha」的保护。
-
-  说明：`suppressNativeBottomChrome` 的实现照上游 `DouyinAdapter` 搬；
-  调用侧的定位判据（`root_view` 五格行）也按上游 `findNavigation` 复刻。
+      本项目写的桥接层：`DouyinAdapter.kt` 是上游同名文件的抖音逻辑本体
+      （认栏判据/压 chrome/常量原文，框架接口不搬）；Bridge 按上游驱动方式
+      接线（每帧 preDraw、商城停采），另含 Aurora 保留功能（收起/竖条）探针。
 
 ================================================================
 三、页面规则参考（思路来源，非逐行搬运）

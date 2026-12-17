@@ -9,6 +9,10 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class TxfAdapter extends HostAdapter {
+    private static final TxfHostPolicy POLICY = new TxfHostPolicy() { };
+    public TxfHostPolicy policy() { return POLICY; }
+    public TxfVideoSampler videoSampler() { return null; }
+    public TxfSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return TxfAssets.PKG; }
     /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
@@ -30,7 +34,6 @@ public final class TxfAdapter extends HostAdapter {
     @Override public boolean brandAccentFirst() { return true; }
     @Override public boolean selfDrawn() { return TxfAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return TxfAssets.nativeFirst(); }
-    @Override public boolean takeOverBand(android.app.Activity act, com.aurora.dock.GlassDockController.Holder h) { TxfDock.onTick(act, h); return true; }
     @Override public int[] nativeIconLine() { return TxfAssets.nativeIconLine(); }
     @Override public int[] nativeIconFill() { return TxfAssets.nativeIconFill(); }
     @Override public int[] nativeIconSlots(int count) { return TxfAssets.nativeIconSlots(count); }
@@ -88,7 +91,7 @@ public final class TxfAdapter extends HostAdapter {
 
     // ---- 页面规则 ----
     // 故意为空：这家走 separateBandPath 自有底栏流程且 skipStructuralChrome，窗口链拉伸从未生效过、不能带回。保留这个空覆写是挡住 HostAdapter 默认实现
-    // （门票 true 时默认会跑 GenericChrome）；以后自家规则加在这里。
+    // （门票 true 时默认曾会跑共用窗口链拉伸，现默认已空、共用实现已删）；以后自家规则加在这里。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
     }

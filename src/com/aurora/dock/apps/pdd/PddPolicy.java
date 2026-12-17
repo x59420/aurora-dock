@@ -10,7 +10,7 @@ package com.aurora.dock.apps.pdd;
  *  - 任何背景清扫都会让它整块重绘 → 全部跳过；
  *  - 取景位移必须为 0（位移大于玻璃高度会把画面画空）。
  */
-public final class PddPolicy extends com.aurora.dock.apps.HostPolicy {
+public final class PddPolicy extends com.aurora.dock.apps.pdd.PddHostPolicy {
 
     @Override
     public boolean videoTabByNameFirst() {

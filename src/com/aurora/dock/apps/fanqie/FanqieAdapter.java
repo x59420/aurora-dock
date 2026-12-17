@@ -9,6 +9,9 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class FanqieAdapter extends HostAdapter {
+    private static final FanqieHostPolicy POLICY = new FanqieHostPolicy() { };
+    public FanqieHostPolicy policy() { return POLICY; }
+    public FanqieSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return FanqieAssets.PKG; }
     @Override public String label() { return FanqieAssets.LABEL; }
@@ -99,13 +102,13 @@ public final class FanqieAdapter extends HostAdapter {
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         FanqieChrome.apply(act, bar, origBarH);
     }
-    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
-            new com.aurora.dock.SurfaceVideoSampler("番茄");
+    private static final com.aurora.dock.apps.fanqie.FanqieSurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.apps.fanqie.FanqieSurfaceVideoSampler("番茄");
 
     /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
-    @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    public com.aurora.dock.apps.fanqie.FanqieVideoSampler videoSampler() { return SAMPLER; }
 
     /** 短剧视频输出切 TextureView（TTPlayerView viewType + config 双锚点）。 */
     @Override

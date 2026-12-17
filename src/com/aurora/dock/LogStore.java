@@ -53,7 +53,7 @@ public final class LogStore {
     }
 
     /** 追加并打时间戳，接收端调用。 */
-    static void append(Context ctx, String lines) {
+    public static void append(Context ctx, String lines) {
         try {
             File f = file(ctx);
             if (f.isFile() && f.length() > MAX_BYTES) {

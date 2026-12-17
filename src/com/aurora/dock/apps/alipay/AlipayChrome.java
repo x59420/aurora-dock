@@ -6,7 +6,6 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.SelfMask;
 
 import java.util.ArrayDeque;
 import java.util.WeakHashMap;
@@ -97,7 +96,7 @@ public final class AlipayChrome {
         while (!queue.isEmpty() && budget-- > 0) {
             View v = queue.poll();
             if (v == null) continue;
-            SelfMask.guardBackground(v);
+            AlipaySelfMask.guardBackground(v);
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) {
@@ -110,7 +109,7 @@ public final class AlipayChrome {
     /**
      * content 导航栏下内边距归零：宿主内容自己铺到物理屏底，
      * Dock 后透真内容。只动 navigationBars，状态栏/刘海/输入法不碰
-     * （同 GenericChrome.zeroNavInsets，支付宝自家一份不串家）。
+     * （支付宝自家一份不串家）。
      */
     private static void zeroNavInsets(Activity act) {
         if (INSETS_HOOKED.containsKey(act)) return;

@@ -9,6 +9,9 @@ import com.aurora.dock.apps.HostAdapter;
  * 真实底栏宿主。这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class InstagramAdapter extends HostAdapter {
+    private static final InstagramHostPolicy POLICY = new InstagramHostPolicy() { };
+    public InstagramHostPolicy policy() { return POLICY; }
+    public InstagramSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return InstagramAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标名 *_24，24dp）；运行时探测原生图标 View 优先。 */
@@ -82,18 +85,18 @@ public final class InstagramAdapter extends HostAdapter {
         // Reels 保留原生（用户 2026-12-17 定）：通用延伸也停；
         // 其它页 feed 内容铺到屏底照常。
         if (!InstagramExtend.onReelsPage(bar)) {
-            com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+            InstagramWindowChain.apply(act, bar);
         }
         InstagramExtend.apply(act, bar, origBarH);
     }
 
-    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
-            new com.aurora.dock.SurfaceVideoSampler("Instagram");
+    private static final com.aurora.dock.apps.instagram.InstagramSurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.apps.instagram.InstagramSurfaceVideoSampler("Instagram");
 
     /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
-    @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    public com.aurora.dock.apps.instagram.InstagramVideoSampler videoSampler() { return SAMPLER; }
 
     /** 已切 TextureView（InstagramTexture）：painter 实时画树带视频纹理，
      *  不再让 200ms 一泵的抓帧位图压过 painter（采样延迟根因）。 */

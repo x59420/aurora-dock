@@ -16,7 +16,7 @@ import android.app.Activity
  * 除这两个之外，抖音那份控制器不依赖 LiquidTab 的任何其它框架代码。
  */
 class GlassHostLayout {
-    class Config(val classicNavigation: Boolean = false)
+    class Config(val classicNavigation: Boolean = false, val blurRadius: Float = 16f)
     val config: Config = Config()
 }
 

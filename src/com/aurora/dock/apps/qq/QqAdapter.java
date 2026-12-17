@@ -9,6 +9,10 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class QqAdapter extends HostAdapter {
+    private static final QqHostPolicy POLICY = new QqHostPolicy() { };
+    public QqHostPolicy policy() { return POLICY; }
+    public QqVideoSampler videoSampler() { return null; }
+    public QqSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return QqAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */

@@ -1,6 +1,5 @@
 package com.aurora.dock.apps.tieba;
 
-import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import android.os.SystemClock;
@@ -103,7 +102,7 @@ final class TiebaPublish {
             // + 至少两个静态 isHit*(String)->boolean 判定方法门控。
             // 解析到的新名同步进 loadClass 监听，晚加载也认。
             Class<?> cls = cl != null
-                    ? DexContract.resolve(cl, DexContract.Contract
+                    ? TiebaDexContract.resolve(cl, TiebaDexContract.Contract
                             .builder("tieba-abtest-manager")
                             .known(CLS)
                             .prefixes("com.baidu.tbadk.abtest", "com.baidu.tbadk",

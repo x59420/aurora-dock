@@ -9,6 +9,10 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class TelecomAdapter extends HostAdapter {
+    private static final TelecomHostPolicy POLICY = new TelecomHostPolicy() { };
+    public TelecomHostPolicy policy() { return POLICY; }
+    public TelecomVideoSampler videoSampler() { return null; }
+    public TelecomSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return TelecomAssets.PKG; }
     /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp（dimen 值 0x18））；运行时探测原生图标 View 优先。 */
@@ -86,7 +90,7 @@ public final class TelecomAdapter extends HostAdapter {
     @Override public boolean zeroNavInset() { return true; }
 
     // ---- 页面规则（0.2.1 通用 / 0.2.7 自有）----
-    // 通用部分（窗口链拉伸）仍走 GenericChrome；自有 TelecomChrome 只扩一条
+    // 窗口链拉伸走自家 TelecomWindowChain；自有 TelecomChrome 只扩一条
     // 内容链、padding 加补偿、切页还原，布局监听只复核已扩链的漂移。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {

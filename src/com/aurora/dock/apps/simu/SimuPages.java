@@ -12,7 +12,7 @@ public final class SimuPages {
     /**
      * 开门票与贴吧同病全扫：平台层只在这一位为真时才调 applyChrome。
      * applyChrome 走自家 SimuChrome（内容铺底+内边距补偿），
-     * 不能删覆写：删了会落到 HostAdapter 默认实现跑 GenericChrome。
+     * 覆写走自家 SimuChrome；HostAdapter 默认实现现已为空，不落共用路。
      */
     public static boolean hasLiquidTabRules() { return true; }
     public static boolean collapsesOnFullPage() { return false; }

@@ -9,6 +9,9 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class MomoAdapter extends HostAdapter {
+    private static final MomoHostPolicy POLICY = new MomoHostPolicy() { };
+    public MomoHostPolicy policy() { return POLICY; }
+    public MomoSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return MomoAssets.PKG; }
     /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */
@@ -44,13 +47,13 @@ public final class MomoAdapter extends HostAdapter {
      *  自驱 40ms 一泵（同拼多多视频页路子，pump 自带节流+变化检测）。 */
     @Override public boolean fastBackdropPump() { return true; }
 
-    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
-            new com.aurora.dock.SurfaceVideoSampler("陌陌");
+    private static final com.aurora.dock.apps.momo.MomoSurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.apps.momo.MomoSurfaceVideoSampler("陌陌");
 
     /** 直播面抓帧采样：此前只有快泵画树，SurfaceView 直播面画不进
      *  backdrop，玻璃只能回退。声明采样器真抓帧（同其它视频宿主）。 */
-    @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    public com.aurora.dock.apps.momo.MomoVideoSampler videoSampler() { return SAMPLER; }
 
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return MomoPages.hasLiquidTabRules(); }
@@ -83,7 +86,7 @@ public final class MomoAdapter extends HostAdapter {
     // 但它自己的 hasLiquidTabRules 是 false —— 靠默认实现会漏掉，所以这里显式接上。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        MomoWindowChain.apply(act, bar);
         // 右下角悬浮按钮被 Dock 盖住：上抬到 Dock 上方（用户决定）。
         MomoChrome.apply(act, bar, origBarH);
     }

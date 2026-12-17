@@ -9,6 +9,10 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class XianyuAdapter extends HostAdapter {
+    private static final XianyuHostPolicy POLICY = new XianyuHostPolicy() { };
+    public XianyuHostPolicy policy() { return POLICY; }
+    public XianyuVideoSampler videoSampler() { return null; }
+    public XianyuSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return XianyuAssets.PKG; }
     /** 图标尺寸兜底规格（官方包 design_bottom_navigation_icon_size=24dp）；运行时探测原生图标 View 优先。 */

@@ -2,7 +2,7 @@ package com.aurora.dock.apps.youtube;
 
 import com.aurora.dock.apps.HostAdapter;
 
-import static com.aurora.dock.IconKind.*;
+import static com.aurora.dock.apps.youtube.YoutubeIconKind.*;
 
 /**
  * YouTube 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。

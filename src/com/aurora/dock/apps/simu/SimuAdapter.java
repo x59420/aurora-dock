@@ -9,6 +9,9 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class SimuAdapter extends HostAdapter {
+    private static final SimuHostPolicy POLICY = new SimuHostPolicy() { };
+    public SimuHostPolicy policy() { return POLICY; }
+    public SimuSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return SimuAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24 网格）；运行时探测原生图标 View 优先。 */
@@ -69,18 +72,18 @@ public final class SimuAdapter extends HostAdapter {
     /** 导航 inset 归零：内容铺到物理屏底（见 SimuChrome 注释）。 */
     @Override public boolean zeroNavInset() { return true; }
 
-    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
-            new com.aurora.dock.SurfaceVideoSampler("丝目");
+    private static final com.aurora.dock.apps.simu.SimuSurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.apps.simu.SimuSurfaceVideoSampler("丝目");
 
     /** 直播格视频面抓帧采样+快泵：此前没声明采样器，直播面进不了
      *  backdrop 合成，玻璃回退没模糊（同陌陌/其它视频宿主口径）。 */
-    @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    public com.aurora.dock.apps.simu.SimuVideoSampler videoSampler() { return SAMPLER; }
     @Override public boolean fastBackdropPump() { return true; }
 
     // ---- 页面规则 ----
     // 自家规则在 SimuChrome；保留覆写挡住 HostAdapter 默认实现
-    // （门票 true 时默认会跑 GenericChrome）。
+    // （门票 true 时默认曾会跑共用窗口链拉伸，现默认已空、共用实现已删）。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         SimuChrome.apply(act, bar, origBarH);

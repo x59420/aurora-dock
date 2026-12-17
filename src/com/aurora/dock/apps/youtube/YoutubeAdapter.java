@@ -9,6 +9,9 @@ import com.aurora.dock.apps.HostAdapter;
  * 这一家的任何改动都只落在这个文件夹里，平台层一行都不碰。
  */
 public final class YoutubeAdapter extends HostAdapter {
+    private static final YoutubeHostPolicy POLICY = new YoutubeHostPolicy() { };
+    public YoutubeHostPolicy policy() { return POLICY; }
+    public YoutubeSideRail sideRail(android.app.Activity act, android.view.ViewGroup bar) { return null; }
 
     @Override public String pkg() { return YoutubeAssets.PKG; }
     /** 图标尺寸兜底规格（官方图标 24dp）；运行时探测原生图标 View 优先。 */
@@ -100,13 +103,13 @@ public final class YoutubeAdapter extends HostAdapter {
     /** 第 4 格「你」原生是用户头像。 */
     @Override public boolean lastTabAvatar() { return true; }
 
-    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
-            new com.aurora.dock.SurfaceVideoSampler("YouTube");
+    private static final com.aurora.dock.apps.youtube.YoutubeSurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.apps.youtube.YoutubeSurfaceVideoSampler("YouTube");
 
     /** 视频面抓帧采样（SurfaceControl→PixelCopy→TextureView）：真视频帧进
      *  backdrop 合成，玻璃照常模糊，不停采、不出黑块分层。 */
-    @Override
-    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
+    public com.aurora.dock.apps.youtube.YoutubeVideoSampler videoSampler() { return SAMPLER; }
 
     /** 采样延迟统一修（用户 2026-12-17）：已切 TextureView，玻璃走 painter
      *  实时带视频纹理（40fps），抓帧位图只垫底；没切成时自动退回位图路。

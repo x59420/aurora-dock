@@ -2,7 +2,7 @@ package com.aurora.dock.apps.taobao;
 
 import com.aurora.dock.apps.HostAdapter;
 
-import static com.aurora.dock.IconKind.*;
+import static com.aurora.dock.apps.taobao.TaobaoIconKind.*;
 
 /**
  * 淘宝 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。
