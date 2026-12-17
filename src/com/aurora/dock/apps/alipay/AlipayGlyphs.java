@@ -8,11 +8,15 @@ import android.graphics.Path;
  * 支付宝专属图标字形：自官方包 12.12.66.8000 assets/tab_selected_effect_*.png
  * （home/wealth/life/message/mine）墨迹轮廓追踪转 24 网格矢量，非手绘。
  * 原生两态同形：未选中灰、选中支付宝蓝，颜色由渲染层 ink 给。
+ * 墨迹占满 24 网格（1.8~22.2），五颗统一绕网格中心 (12,12) 缩小 0.85，
+ * 视觉大小与别家对齐（用户 2026-12-17「图标文字有点大」，同得物/丝目口径）。
  */
 public final class AlipayGlyphs {
 
     // 首页：官方包 assets/tab_selected_effect_home.png 轮廓追踪（两态同形）
     public static void apHome(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
         p.setStyle(Paint.Style.FILL);
         Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
         q.moveTo(10.87f*k, 1.80f*k);
@@ -91,9 +95,12 @@ public final class AlipayGlyphs {
         q.lineTo(10.87f*k, 13.78f*k);
         q.close();
         c.drawPath(q, p);
+        c.restore();
     }
     // 理财：官方包 assets/tab_selected_effect_wealth.png 轮廓追踪（两态同形）
     public static void apWealth(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
         p.setStyle(Paint.Style.FILL);
         Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
         q.moveTo(9.84f*k, 1.95f*k);
@@ -161,9 +168,12 @@ public final class AlipayGlyphs {
         q.lineTo(8.91f*k, 8.75f*k);
         q.close();
         c.drawPath(q, p);
+        c.restore();
     }
     // 生活：官方包 assets/tab_selected_effect_life.png 轮廓追踪（两态同形）
     public static void apLife(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
         p.setStyle(Paint.Style.FILL);
         Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
         q.moveTo(5.20f*k, 1.80f*k);
@@ -217,9 +227,12 @@ public final class AlipayGlyphs {
         q.lineTo(14.38f*k, 13.02f*k);
         q.close();
         c.drawPath(q, p);
+        c.restore();
     }
     // 消息：官方包 assets/tab_selected_effect_message.png 轮廓追踪（两态同形）
     public static void apMessage(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
         p.setStyle(Paint.Style.FILL);
         Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
         q.moveTo(10.15f*k, 2.11f*k);
@@ -282,9 +295,12 @@ public final class AlipayGlyphs {
         q.lineTo(14.78f*k, 12.62f*k);
         q.close();
         c.drawPath(q, p);
+        c.restore();
     }
     // 我的：官方包 assets/tab_selected_effect_mine.png 轮廓追踪（两态同形）
     public static void apMine(Canvas c, Paint p, float k, boolean filled) {
+        c.save();
+        c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
         p.setStyle(Paint.Style.FILL);
         Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
         q.moveTo(9.57f*k, 1.80f*k);
@@ -341,6 +357,7 @@ public final class AlipayGlyphs {
         q.lineTo(20.26f*k, 15.40f*k);
         q.close();
         c.drawPath(q, p);
+        c.restore();
     }
 
     private AlipayGlyphs() {}

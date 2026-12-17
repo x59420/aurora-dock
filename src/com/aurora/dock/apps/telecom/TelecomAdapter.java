@@ -76,6 +76,15 @@ public final class TelecomAdapter extends HostAdapter {
     /** 平台补高已关（bandFill=false），顶部锚点校验豁免无从谈起。 */
     @Override public boolean growAnchorExempt() { return false; }
 
+    /**
+     * 导航 inset 归零（14.0.0 底色）：窗口比物理屏短一截时内容链
+     * 只能扩到窗口底，导航条那截透窗口白底。归零后宿主自己铺到
+     * 物理屏底（阿里云盘/丝目/支付宝同路）；TelecomChrome 另有
+     * 防顶掉重装。风险：换掉 content 的 inset 监听器，状态栏/
+     * 键盘布局若异常就是它。
+     */
+    @Override public boolean zeroNavInset() { return true; }
+
     // ---- 页面规则（0.2.1 通用 / 0.2.7 自有）----
     // 通用部分（窗口链拉伸）仍走 GenericChrome；自有 TelecomChrome 只扩一条
     // 内容链、padding 加补偿、切页还原，布局监听只复核已扩链的漂移。

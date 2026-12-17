@@ -65,6 +65,8 @@ public final class WxLayoutGuard {
     }
 
     private static final WeakHashMap<View, Entry> ENTRIES = new WeakHashMap<View, Entry>();
+    /** 登记视图快照：热路径先无锁身份比对，未登记直接放行，不进同步弱表。 */
+    private static volatile View[] REGISTERED = new View[0];
     private static volatile boolean hooked;
     private static volatile long hookFailAt;
     /** 我们自己还原/写入时置位，钩子见了直接放行，避免拦自己。 */
@@ -79,11 +81,20 @@ public final class WxLayoutGuard {
 
     private static Entry entry(View v, boolean create) {
         if (v == null) return null;
+        if (!create) {
+            View[] reg = REGISTERED;
+            boolean found = false;
+            for (int i = 0; i < reg.length; i++) {
+                if (reg[i] == v) { found = true; break; }
+            }
+            if (!found) return null;
+        }
         synchronized (ENTRIES) {
             Entry e = ENTRIES.get(v);
             if (e == null && create) {
                 e = new Entry();
                 ENTRIES.put(v, e);
+                REGISTERED = ENTRIES.keySet().toArray(new View[0]);
             }
             return e;
         }
@@ -226,7 +237,10 @@ public final class WxLayoutGuard {
     public static void release(View v) {
         if (v == null) return;
         Entry e;
-        synchronized (ENTRIES) { e = ENTRIES.remove(v); }
+        synchronized (ENTRIES) {
+            e = ENTRIES.remove(v);
+            REGISTERED = ENTRIES.keySet().toArray(new View[0]);
+        }
         if (e == null) return;
         APPLYING.set(Boolean.TRUE);
         try {

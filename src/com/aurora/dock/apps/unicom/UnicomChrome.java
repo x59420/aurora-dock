@@ -59,6 +59,11 @@ public final class UnicomChrome {
     private static final class State {
         final WeakHashMap<View, int[]> saved = new WeakHashMap<View, int[]>();
         boolean listening;
+        boolean preDrawHooked;
+        int preDrawCancels;
+        long navSig = Long.MIN_VALUE;
+        /** 收起过的占位条（绘制前查漂移用）。 */
+        final WeakHashMap<View, Boolean> spacers = new WeakHashMap<View, Boolean>();
         long lastPass;
         boolean logged;
         boolean spacerLogged;
@@ -87,6 +92,8 @@ public final class UnicomChrome {
         st.lastPass = now;
         try {
             hookLayoutListener(act, bar, st);
+            hookPreDraw(act, bar, st);
+            logNavState(act, st);
             int[] diag = new int[DIAG_N];
             int fixed = fixContentRoots(act, bar, origBarH, st, diag);
             // 签名不含扫描节点数（随列表回收抖动）；日志节流 5s，免得滚动时刷屏。
@@ -125,6 +132,77 @@ public final class UnicomChrome {
                 }
             }
         });
+    }
+
+    /**
+     * 绘制前占位条防闪（用户：系统导航栏那里每次闪一下再消失）。
+     *
+     * 宿主切 tab / 刷数据把 50dp 占位条刷回原高时，布局监听在 layout 阶段改回、
+     * requestLayout 排到下一帧 —— 中间画出来的那一帧，导航栏那一带就是 TabHost
+     * 的纯白底，下一帧内容铺满又消失。挂 preDraw：这一帧还没画，占位条漂移就
+     * 当场收回并取消这一帧绘制（return false），重排后的下一帧直接是铺满的样子。
+     * 连续取消封顶 2 帧，宿主若每帧都刷回也不至于冻屏，退回旧节拍纠正。
+     */
+    private static void hookPreDraw(final Activity act, final ViewGroup bar, final State st) {
+        if (st.preDrawHooked) return;
+        final View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        if (decor == null) return;
+        st.preDrawHooked = true;
+        decor.getViewTreeObserver().addOnPreDrawListener(
+                new android.view.ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        try {
+                            boolean drift = false;
+                            for (View sp : st.spacers.keySet()) {
+                                if (sp != null && sp.isAttachedToWindow()
+                                        && sp.getVisibility() != View.GONE
+                                        && sp.getHeight() > 0) {
+                                    drift = true;
+                                    break;
+                                }
+                            }
+                            if (!drift) {
+                                st.preDrawCancels = 0;
+                                return true;
+                            }
+                            fixContentRoots(act, bar, st.origBarH, st, new int[DIAG_N]);
+                            if (st.preDrawCancels >= 2) return true;
+                            st.preDrawCancels++;
+                            Glass.log("Dock:联通占位条绘制前收回并取消闪帧（第"
+                                    + st.preDrawCancels + "帧）");
+                            return false;
+                        } catch (Throwable ignored) {
+                            return true;
+                        }
+                    }
+                });
+    }
+
+    /**
+     * 导航栏状态变化诊断：颜色 / systemUiVisibility / 窗口 flags 任一变化打一行。
+     * 闪的那一帧到底是宿主写回颜色、清 LAYOUT_HIDE_NAVIGATION、还是我们
+     * 还原窗口 flags，下轮日志按时间对证，不再猜。只在 apply 节拍（400ms）读，
+     * 稳态零日志。
+     */
+    private static void logNavState(Activity act, State st) {
+        try {
+            android.view.Window w = act.getWindow();
+            if (w == null) return;
+            int color = w.getNavigationBarColor();
+            int sysUi = w.getDecorView().getSystemUiVisibility();
+            int winFlags = w.getAttributes().flags;
+            long sig = ((long) color << 32) ^ ((long) sysUi << 8) ^ winFlags;
+            if (sig == st.navSig) return;
+            boolean first = st.navSig == Long.MIN_VALUE;
+            st.navSig = sig;
+            if (!first) {
+                Glass.log("Dock:联通导航栏状态变 色=#" + Integer.toHexString(color)
+                        + " sysUi=0x" + Integer.toHexString(sysUi)
+                        + " winFlags=0x" + Integer.toHexString(winFlags));
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 找底边停在底栏上沿附近的整宽内容根，补高到屏底 + 边距/内边距归零。幂等、只写漂移值。 */
@@ -298,6 +376,7 @@ public final class UnicomChrome {
                 if (!st.saved.containsKey(sib)) {
                     st.saved.put(sib, new int[]{slp.height, 0, sib.getPaddingBottom()});
                 }
+                st.spacers.put(sib, Boolean.TRUE);
                 // 守卫登记（第7项）：占位条高度恒 0，宿主刷回在分发点改回。
                 LayoutGuard.ownHeight(sib, st.saved.get(sib)[0], 0);
                 if (slp.height == 0) continue;

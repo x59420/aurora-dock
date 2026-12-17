@@ -82,6 +82,8 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return YoutubeSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return YoutubeSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return YoutubeSweep.legacyLayout(); }
+    /** 只动底栏自己那一支：「你」页页脚/信息流滚过 Dock 不许被清扫误删。 */
+    @Override public boolean onlyOwnBar() { return YoutubeSweep.onlyOwnBar(); }
 
     // ---- 页面规则（0.2.1：从平台层的字符串分派搬回来）----
     @Override

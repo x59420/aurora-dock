@@ -176,7 +176,7 @@ final class NativeIcons {
                     // 和直绘都会死在这一步；原图拷贝成软件位图绕开。
                     Bitmap leaf = bitmapLeaf(d);
                     Bitmap lp = leaf != null ? polishAvatar(leaf) : null;
-                    if (lp != null && looksFilledAvatar(lp)) {
+                    if (lp != null && looksFilledAvatar(lp) && !isPlaceholderDisc(lp)) {
                         logAvatarPath("圆形头像View原图");
                         return lp;
                     }
@@ -186,7 +186,7 @@ final class NativeIcons {
                     // 纯色判据拒：字母头像（单色圆+小字母）不透明像素
                     // 九成同色，isUniformSolid 会把它误杀（YouTube 第四格
                     // 一直不是头像）。改用实心覆盖判据挡 person 线框占位。
-                    if (p != null && looksFilledAvatar(p)) {
+                    if (p != null && looksFilledAvatar(p) && !isPlaceholderDisc(p)) {
                         logAvatarPath("圆形头像View drawable");
                         return p;
                     }
@@ -198,7 +198,7 @@ final class NativeIcons {
                     if (oldVis != View.VISIBLE) v.setVisibility(View.VISIBLE);
                     Bitmap drawn = drawViewRaw(v);
                     Bitmap p = drawn != null ? polishAvatar(drawn) : null;
-                    if (p != null && looksFilledAvatar(p)) {
+                    if (p != null && looksFilledAvatar(p) && !isPlaceholderDisc(p)) {
                         logAvatarPath("圆形头像View直绘");
                         return p;
                     }
@@ -292,7 +292,7 @@ final class NativeIcons {
             // 这条不问结构：把原生格子原样画下来（临时恢复子 View 的 alpha/
             // 可见性、文字变透明），在图标区按几何找那颗实心圆裁方。
             Bitmap whole = captureAvatarByCellRender(cell);
-            if (whole != null && !isUniformSolid(whole)) {
+            if (whole != null && !isUniformSolid(whole) && !isPlaceholderDisc(whole)) {
                 logAvatarPath("整格渲染");
                 return whole;
             }
@@ -300,7 +300,7 @@ final class NativeIcons {
             // 头像实际画在底栏那一层上，单画格子永远是空白或占位图。
             // 把整条底栏画下来、按格子矩形裁回这一格，再按圆盘判据取头像。
             Bitmap barWhole = captureAvatarByBarRender(cell);
-            if (barWhole != null && !isUniformSolid(barWhole)) {
+            if (barWhole != null && !isUniformSolid(barWhole) && !isPlaceholderDisc(barWhole)) {
                 logAvatarPath("整栏渲染裁格");
                 return barWhole;
             }
@@ -1139,7 +1139,8 @@ final class NativeIcons {
                     if (d != null) {
                         Bitmap raw = rasterOriginal(d);
                         Bitmap p = raw != null ? polishAvatar(raw) : null;
-                        if (p != null && (d instanceof BitmapDrawable
+                        if (p != null && !isPlaceholderDisc(p)
+                                && (d instanceof BitmapDrawable
                                 || looksPhotographic(p)
                                 || looksFilledAvatar(p))) return p;
                     }
@@ -1151,7 +1152,8 @@ final class NativeIcons {
                     Bitmap sq = extractAvatarSquare(drawn, 1.0f);
                     if (sq != null) return sq;
                     Bitmap p = polishAvatar(drawn);
-                    if (p != null && (looksPhotographic(p)
+                    if (p != null && !isPlaceholderDisc(p)
+                            && (looksPhotographic(p)
                             || looksFilledAvatar(p))) return p;
                 }
             }
@@ -1218,6 +1220,46 @@ final class NativeIcons {
      * 字母头像（单色圆+字母）照片判定过不了，但它是实心圆（覆盖率约 78%）；
      * person 占位是线框人形，覆盖率只有一两成，在这里被挡掉。
      */
+/**
+     * 占位盘判据（2026-12-17 YouTube 真机：末格只有红圈、里面一颗空暗盘）。
+     * 头像异步未加载时圆形 View 上挂的是近纯色中性占位盘（深灰/黑/浅灰），
+     * looksFilledAvatar 只看不透明覆盖率会把它当头像抓走，还记成「抓到了」
+     * 锁死重试 60 秒、污染 LAST_GOOD_AVATAR——显示就是一颗空盘。
+     * 判据：不透明像素九成同色（量化）且该色近中性（通道差 ≤20）。
+     * 字母头像是彩色盘+白字（通道差大）不受影响；照片更不受影响。
+     * 拒认后不返回、继续走通用/整格/顶栏等其它路，实在没有就返回 null
+     * 让上层短间隔重试，等真头像加载完。
+     */
+    private static boolean isPlaceholderDisc(Bitmap b) {
+        if (b == null || b.isRecycled()) return false;
+        int w = b.getWidth(), h = b.getHeight();
+        if (w < 12 || h < 12) return false;
+        java.util.HashMap<Integer, Integer> mode = new java.util.HashMap<>();
+        java.util.HashMap<Integer, Integer> modePx = new java.util.HashMap<>();
+        int total = 0, best = 0, bestKey = 0;
+        int stepX = Math.max(1, w / 48), stepY = Math.max(1, h / 48);
+        for (int y = 0; y < h; y += stepY) {
+            for (int x = 0; x < w; x += stepX) {
+                int px = b.getPixel(x, y);
+                if (Color.alpha(px) < 128) continue;
+                total++;
+                int key = ((px >> 20) & 0xF) << 8 | ((px >> 12) & 0xF) << 4
+                        | ((px >> 4) & 0xF);
+                int n = mode.getOrDefault(key, 0) + 1;
+                mode.put(key, n);
+                if (!modePx.containsKey(key)) modePx.put(key, px);
+                if (n > best) { best = n; bestKey = key; }
+            }
+        }
+        if (total == 0 || best < total * 0.90f) return false;
+        int px = modePx.get(bestKey);
+        int r = Color.red(px), g = Color.green(px), bl = Color.blue(px);
+        int spread = Math.max(r, Math.max(g, bl)) - Math.min(r, Math.min(g, bl));
+        if (spread > 20) return false;
+        avatarDiag.append("占位盘拒#").append(Integer.toHexString(px & 0xFFFFFF)).append(' ');
+        return true;
+    }
+
     private static boolean looksFilledAvatar(Bitmap b) {
         if (b == null || b.isRecycled()) return false;
         int w = b.getWidth(), h = b.getHeight();

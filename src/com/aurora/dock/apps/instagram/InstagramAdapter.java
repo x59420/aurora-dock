@@ -73,6 +73,8 @@ public final class InstagramAdapter extends HostAdapter {
     @Override public boolean minimalSweep() { return InstagramSweep.minimalSweep(); }
     @Override public boolean noContentPull() { return InstagramSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return InstagramSweep.legacyLayout(); }
+    /** 只动底栏自己那一支：feed 帖子下方滚过 Dock 不许被清扫误删。 */
+    @Override public boolean onlyOwnBar() { return InstagramSweep.onlyOwnBar(); }
 
     // ---- 页面规则：走通用页面规则 ----
     @Override
@@ -108,6 +110,14 @@ public final class InstagramAdapter extends HostAdapter {
                              android.view.View bar, android.view.View shield,
                              android.view.View layerView) {
         return InstagramSheet.sheetOpen(act, decor, bar, shield, layerView);
+    }
+
+    /** 别人主页等推入页开着就收 Dock（判据在 InstagramProfile：顶栏返回键）。 */
+    @Override
+    public boolean pushedPageOpen(android.app.Activity act, android.view.View decor,
+                                  android.view.View bar, android.view.View shield,
+                                  android.view.View layerView) {
+        return InstagramProfile.pushedPageOpen(act, decor, bar, shield, layerView);
     }
 
     /** 视频输出切 TextureView（拨容器 getEnforceTextureView 休眠开关）。 */

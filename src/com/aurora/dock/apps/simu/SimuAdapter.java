@@ -69,6 +69,15 @@ public final class SimuAdapter extends HostAdapter {
     /** 导航 inset 归零：内容铺到物理屏底（见 SimuChrome 注释）。 */
     @Override public boolean zeroNavInset() { return true; }
 
+    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.SurfaceVideoSampler("丝目");
+
+    /** 直播格视频面抓帧采样+快泵：此前没声明采样器，直播面进不了
+     *  backdrop 合成，玻璃回退没模糊（同陌陌/其它视频宿主口径）。 */
+    @Override
+    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+    @Override public boolean fastBackdropPump() { return true; }
+
     // ---- 页面规则 ----
     // 自家规则在 SimuChrome；保留覆写挡住 HostAdapter 默认实现
     // （门票 true 时默认会跑 GenericChrome）。

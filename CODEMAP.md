@@ -34,7 +34,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 | 文件 | 用途 |
 |---|---|
-| `Backdrop.java` | 玻璃底下那块真实画面（层按身份保留帧、无帧250ms重扫+不停泵、PixelCopy看门狗、纹理四分之一分辨率、视频页不上移取景）。 |
+| `Backdrop.java` | 玻璃底下那块真实画面（层按身份保留帧+认层迟滞（扫落空不误杀活层）、最后一帧好画面2.5s宽限（淘宝/番茄/京东采样回退修）、采样器与层抓帧双通道并行（采样器没出帧层通道照抓，不二选一断采）、认层扫描剪采样区外clipChildren子树、瞬时抓帧失败不丢旧帧+立刻重试、区域尺寸变不清采样帧、ui层1s定期刷新、无帧重扫+不停泵、PixelCopy看门狗、纹理四分之一分辨率、视频页不上移取景）。 |
 | `DockLayer.java` | Dock 玻璃层的最小接口。 |
 | `SideRail.java` | 右侧竖玻璃条数据（iPhone Duo 式，各家认控件抓位图，平台转发）。 |
 | `FallbackDock.java` | 兜底玻璃层：纯 Java + Canvas，不依赖 Compose / Miuix。 |
@@ -90,7 +90,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DockIcons.java` | 通用图标形状判定（标签→形状编号，含中间＋识别） |
 | `SelfMask.java` | 本模块自己施加的 alpha 遮罩登记表。guardBackground 预登记（当下无底色也进表，丝目/电信防后写底色闪现）。含整树还原（视频区保留原生进格时非底栏层背景/alpha 还回宿主）。 |
 | `VideoSampler.java` | 视频帧采样器接口（各视频宿主在自己 Adapter 声明实例）。 |
-| `SurfaceVideoSampler.java` | 视频面抓帧：SurfaceControl→PixelCopy→TextureView，真帧进 backdrop 模糊（PixelCopy回调独立线程、SC不可用latch、目标位图复用）。 |
+| `SurfaceVideoSampler.java` | 视频面抓帧：SurfaceControl→PixelCopy→TextureView，真帧进 backdrop 模糊（PixelCopy回调独立线程、SC不可用latch、目标位图复用、探针认层迟滞+同轮换探针重试、认层剪隐藏子树（预算不被屏外页吃光）、面积门槛改重叠盖条带一半（信息流嵌视频面也认）、capturing看门狗、帧2.5s宽限）。 |
 | `Glass.java` | Aurora Dock 的公共常量与日志。 |
 
 ## 宿主分类（21 家）
@@ -149,8 +149,9 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `InstagramExtend.java` | Instagram 内容铺到屏底：把 pager / 主容器那条链延伸到窗口底边（Reels 格保留原生：延伸链按记账原值还原、控件一律不抬）。 |
 | `InstagramGlyphs.java` | Instagram 专属图标字形：官方包 459.0.0.47.68 底栏 tab_*_drawable selector 指向的 |
 | `InstagramPages.java` | Instagram 的「页面判据」：什么时候该收、点击怎么派发。 |
+| `InstagramProfile.java` | Instagram 别人主页等推入页判据：顶栏返回键 action_bar_button_back+左上几何闸，锁存防闪，开着收 Dock。 |
 | `InstagramSheet.java` | Instagram 评论/分享/更多底部面板判据：bottom_sheet 容器名+几何闸，开着收 Dock。 |
-| `InstagramSweep.java` | Instagram 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+| `InstagramSweep.java` | Instagram 的「让位与底色」开关：只动底栏自己那一支（onlyOwnBar，feed 帖子下方不许清扫误删）、不硬扫不强清、内容让位、原生布局。 |
 | `InstagramTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； Instagram 切 TextureView：三保留名容器 getEnforceTextureView 拨 true，自校验回落帧捕获。 |
 
 ### 京东 `apps/jd/`
@@ -159,7 +160,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `JdAdapter.java` | 京东（com.jingdong.app.mall）的适配入口。 |
 | `JdAssets.java` | 京东 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `JdChrome.java` | 京东购物车底部结算栏上抬（用户截图：全选/合计/去结算栏被 Dock 压住）。 |
+| `JdChrome.java` | 京东购物车底部结算栏上抬；逛页逐帧压底栏外壳（NavBgBlur/NavBoxContainer 等，保留原生不含原生栏外壳）。 |
 | `JdGlyphs.java` | 京东底栏字形（官方 main_bottom_tab_* 原图逐色层转换）。 |
 | `JdPages.java` | 京东 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `JdSweep.java` | 京东 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -174,13 +175,13 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `KuaishouSweep.java` | 快手 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `KuaishouTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 快手钉 TextureView：默认已是 Texture，setSurfaceType(0) 钉 1 防服务端配置翻转，HDR 的 2 放行。 |
 | `KuaishouGlyphs.java` | 快手字形：四格 Remix A 套（精选 sparkling-2）+ 中间＋官方橙块白十字。 |
-| `KuaishouChrome.java` | 快手选中探针（标签颜色）、频道底色带清除、控件固定抬高 Dock 上方 4dp、首页/我展开抽屉判据（Dock 收起）。 |
+| `KuaishouChrome.java` | 快手选中探针（标签颜色）、频道底色带清除（带层 guardBackground 预登记逐帧摘、商城带高上限 280dp）、控件固定抬高 Dock 上方 4dp、首页/我展开抽屉判据（宽≤92%+叠兄弟浮层+100ms 迟滞确认，防商城分类栏误认闪现）。 |
 
 ### 陌陌 `apps/momo/`
 
 | 文件 | 用途 |
 |---|---|
-| `MomoAdapter.java` | 陌陌（com.immomo.momo）的适配入口。 |
+| `MomoAdapter.java` | 陌陌（com.immomo.momo）的适配入口。直播面声明SurfaceVideoSampler抓帧+快泵。 |
 | `MomoAssets.java` | 陌陌 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `MomoChrome.java` | 陌陌右下角悬浮按钮上抬（用户截图：小宇宙蓝 pill / 消息圆形按钮 / 直播粉 pill， |
 | `MomoGlyphs.java` | 陌陌专属图标字形，全部取自官方包： |
@@ -194,7 +195,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `PddAdapter.java` | 拼多多（com.xunmeng.pinduoduo）的适配入口。 |
 | `PddAssets.java` | 拼多多 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `PddChrome.java` | 拼多多 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。多多视频保留原生：控件不整组抬（整套已删）、分隔线不压。 |
-| `PddDock.java` | 拼多多（0.1.119）—— 这家全部逻辑都在这个文件里。 |
+| `PddDock.java` | 拼多多（0.1.119）—— 这家全部逻辑都在这个文件里。采样门未知（名字空+下标-1）不关门，确证别格才关，防转场读空断采。 |
 | `PddGlyphs.java` | pdd 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
 | `PddPages.java` | 拼多多 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `PddPolicy.java` | 拼多多（0.1.113）。 |
@@ -206,7 +207,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `QqAdapter.java` | QQ（com.tencent.mobileqq）的适配入口。 |
 | `QqAssets.java` | QQ 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `QqDockController.java` | QQ 底部导航栏 → 液态玻璃 Dock。第5项信号认栏（setContentView双层/addView底栏类/Fragment信号即时discovery，poll 400ms兜底）+第7项QqLayoutGuard分发点守卫 |
+| `QqDockController.java` | QQ 底部导航栏 → 液态玻璃 Dock。第5项信号认栏（setContentView双层/addView底栏类/Fragment信号即时discovery，poll 400ms兜底；装上时底栏0x0基线未落准则布局完补记、补记前不启用遮挡判据）+第7项QqLayoutGuard分发点守卫+tick泵位图采样（此前只有painter，painter停用即整页没模糊） |
 | `QqLayoutGuard.java` | QQ布局守卫：alpha/背景/前景/padding/translation/LP登记原值，分发点拦截写回，release还原 |
 | `QqEntry.java` | QQ 入口：注入钩子与生命周期，页面适配在 QqDockController |
 | `QqGlyphs.java` | qq 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
@@ -230,8 +231,8 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `TelecomAdapter.java` | 中国电信（com.ct.client）的适配入口。 |
 | `TelecomAssets.java` | 中国电信 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `TelecomChrome.java` | 中国电信的页面规则：单链铺底（摘 ABOVE 规则扩到屏底+padding 补偿）+ 自有清底带 + 底栏整棵子树 guardBackground 预登记逐帧守卫（防后写底色闪现）+ 渐变底不钳 bounds 随容器延伸铺满（钳了延伸区透窗口 #f8f8f8 两色，12:47 日志实证）+ 不刷窗口背景只留底色诊断行。 |
-| `TelecomGlyphs.java` | 中国电信底栏字形（官方 ic_main_* 原图逐色层转换，选中态电信蓝；消息真机为铃铛）。 |
+| `TelecomChrome.java` | 中国电信的页面规则：单链铺底（摘 ABOVE 规则扩到屏底+padding 补偿）+ 自有清底带 + 底栏整棵子树 guardBackground 预登记逐帧守卫（防后写底色闪现）+ 渐变底不钳 bounds 随容器延伸铺满（钳了延伸区透窗口 #f8f8f8 两色，12:47 日志实证）+ 不刷窗口背景只留底色诊断行 + 14.0.0 导航 inset 归零防顶掉（窗口短一截透白底）+ 看看/逛逛图标抓原生 drawable 原图（包内无新资源、运行时下发）。 |
+| `TelecomGlyphs.java` | 中国电信底栏字形（官方 ic_main_* 原图逐色层转换，选中态电信蓝；消息真机为铃铛；14.0.0 看看/逛逛存运行时抓到的原生原图）。 |
 | `TelecomPages.java` | 中国电信 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `TelecomSweep.java` | 中国电信 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 
@@ -264,7 +265,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `UnicomAdapter.java` | 中国联通（com.sinovatech.unicom.ui）的适配入口。 |
 | `UnicomAssets.java` | 中国联通 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `UnicomChrome.java` | 中国联通的页面规则（0.2.7；底色修复见下）。 |
+| `UnicomChrome.java` | 中国联通的页面规则（0.2.7；底色修复见下；占位条绘制前防闪+导航栏状态诊断）。 |
 | `UnicomGlyphs.java` | 中国联通底栏字形（官方 main_tab_* 原图逐色层转换，选中态联通红）。 |
 | `UnicomPages.java` | 中国联通 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `UnicomSweep.java` | 中国联通 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -315,25 +316,26 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `YoutubeExtend.java` | YouTube Shorts 保留原生：不延伸/不抬控件/不摘底色带（旧整套已删），只扫视频面换 TextureView 供采样。 |
 | `YoutubeGlyphs.java` | youtube 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
 | `YoutubePages.java` | YouTube 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
-| `YoutubeSweep.java` | YouTube 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
+| `YoutubeSweep.java` | YouTube 的「让位与底色」开关：onlyOwnBar 只动底栏自己那一支、关逐帧守卫防页脚误删、内容让位、原生布局。 |
 | `YoutubeTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； YouTube Shorts 自建换 TextureView：无原生分支，单裸 SurfaceView 原位换面+伪造 holder 交付 Surface，无帧装回回落捕获。 |
 
 ### 丝目 `apps/simu/`
 
 | 文件 | 用途 |
 |---|---|
-| `SimuAdapter.java` | 丝目（com.wuhui.magpie）的适配入口。 |
+| `SimuAdapter.java` | 丝目（com.wuhui.magpie）的适配入口。直播格声明SurfaceVideoSampler抓帧+快泵。 |
 | `SimuAssets.java` | 丝目 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `SimuGlyphs.java` | 丝目专属图标字形：自官方包 5.18.0 tab_* PNG alpha 轮廓追踪。 |
 | `SimuPages.java` | 丝目 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `SimuSweep.java` | 丝目 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `SimuChrome.java` | 丝目首页整屏卡片保留抬高（页面根 paddingBottom=Dock 上方 4dp，页面背景自然铺到 Dock 后不刷猜测纯色；选中格判首页）；其它页内容铺到 Dock 后（下边距归零）+ 滚动容器/页面根 paddingBottom 补偿末项停 Dock 上方 4dp + 原生栏底 guardBackground 预登记逐帧守卫（底栏整棵子树，当下无底色也登记，宿主后写底色绘制前同帧摘、防闪现）+ GenericChrome 窗口链拉伸/导航 inset 归零内容铺到物理屏底（内容链停 2707/屏 2772，底下透窗口底；刷窗口色改了页面背景已删）+ 导航栏色/分隔线逐轮压透明。 |
+| `SimuChrome.java` | 丝目首页整屏卡片保留抬高（页面根 paddingBottom=Dock 上方 4dp，页面背景自然铺到 Dock 后不刷猜测纯色；选中格判首页）；其它页内容铺到 Dock 后（下边距归零）+ 滚动容器/页面根 paddingBottom 补偿末项停 Dock 上方 4dp + 原生栏底 guardBackground 预登记逐帧守卫（底栏整棵子树，当下无底色也登记，宿主后写底色绘制前同帧摘、防闪现）+ GenericChrome 窗口链拉伸/导航 inset 归零 + 自家祖先链（含 rootView/content）拉满父层、container 拉满、inset 监听器逐轮认身份防宿主顶掉、逐格几何诊断（2026-12-17 除我的外都有底色：浅色页内容链短一截透深色窗口底，我的页深色同色看不见；日志无丝目段属推断）内容铺到物理屏底（内容链停 2707/屏 2772，底下透窗口底；刷窗口色改了页面背景已删）+ 导航栏色/分隔线逐轮压透明。 |
 
 ### 支付宝 `apps/alipay/`
 
 | 文件 | 用途 |
 |---|---|
 | `AlipayAdapter.java` | 支付宝（com.eg.android.AlipayGphone）的适配入口。 |
+| `AlipayChrome.java` | 支付宝页面规则：壳层整宽薄祖先+底栏子树预登记逐帧守卫摘底色、导航 inset 归零内容铺屏底（日志 0.2.37 壳 1280x257 反复压掉、采样恒纯色判读）。 |
 | `AlipayAssets.java` | 支付宝 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `AlipayGlyphs.java` | 支付宝专属图标字形：自官方包 12.12.66.8000 tab_selected_effect_* PNG 轮廓追踪。 |
 | `AlipayPages.java` | 支付宝 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |

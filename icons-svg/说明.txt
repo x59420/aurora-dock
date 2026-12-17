@@ -195,10 +195,10 @@ unicom/  中国联通（com.sinovatech.unicom.ui）
 telecom/  中国电信（com.ct.client）
   01-首页-line-官方原图转换.svg
   01-首页-fill-官方原图转换.svg
-  02-查询办理-line-官方原图转换.svg
-  02-查询办理-fill-官方原图转换.svg
-  03-星播客-line-官方原图转换.svg
-  03-星播客-fill-官方原图转换.svg
+  02-看看-line-官方原图转换.svg
+  02-看看-fill-官方原图转换.svg
+  03-逛逛-line-官方原图转换.svg
+  03-逛逛-fill-官方原图转换.svg
   04-消息-line-手绘铃铛.svg
   04-消息-fill-手绘铃铛.svg
   05-我-line-官方原图转换.svg

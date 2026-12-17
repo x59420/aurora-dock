@@ -198,6 +198,35 @@ public final class SelfMask {
      * 容器的背景重新设一遍，我们只在页面切换那一瞬间摘过一次，之后那一层又变成不透明，
      * 用户看到的就是「底栏没有透明」。轮询里每轮补一刀，代价只有几次 getBackground。
      */
+    /**
+     * onlyOwnBar 宿主（抖音/Instagram）里、挂在滚动列表里的层 = 页面内容
+     * （IG 首页帖子下方的点赞/评论/简介），不是底色条。万一哪条路径把它
+     * 登记进了摘背景/压 alpha 名单，宿主重绑刷回背景时绝不能按「逐帧刷
+     * 底色」改压 alpha——那就是整块内容被删。救援：注销登记、还原 alpha，
+     * 宿主自己的 drawable 原样留着。别的宿主不走这条（它们的底色条确实
+     * 可能挂在列表里，照旧处理）。
+     */
+    private static boolean scrollingContentToRescue(View v) {
+        try {
+            if (v == null || v.getContext() == null) return false;
+            if (!Hosts.onlyOwnBar(v.getContext().getPackageName())) return false;
+            View cur = v;
+            int guard = 0;
+            while (cur != null && guard++ < 12) {
+                String cn = cur.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                if (cn.contains("recyclerview") || cn.contains("listview")
+                        || cn.contains("gridview") || cn.contains("scrollview")
+                        || cn.contains("nestedscroll")) {
+                    return true;
+                }
+                android.view.ViewParent par = cur.getParent();
+                cur = par instanceof View ? (View) par : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     public static void reclearBackgrounds() {
         // 先看「已经压成透明」的那几层有没有被宿主改回来（有的宿主换页时会 setAlpha(1)）。
         synchronized (ALPHA_KILLED) {
@@ -205,6 +234,13 @@ public final class SelfMask {
                 try {
                     if (!v.isAttachedToWindow()) {
                         ALPHA_KILLED.remove(v);
+                        continue;
+                    }
+                    if (scrollingContentToRescue(v)) {
+                        ALPHA_KILLED.remove(v);
+                        restore(v);
+                        Glass.log("SelfMask:滚动内容误登记已救援还原（"
+                                + v.getClass().getSimpleName() + "）");
                         continue;
                     }
                     if (v.getAlpha() > 0.02f) v.setAlpha(0f);
@@ -216,6 +252,16 @@ public final class SelfMask {
             long now = android.os.SystemClock.uptimeMillis();
             for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
                 try {
+                    if (scrollingContentToRescue(v)) {
+                        // 内容层误登记：注销名单，宿主刷回的 drawable 不动，
+                        // 更不许走到下面「改压 alpha」那一步删掉整块内容。
+                        ORIGINAL_BG.remove(v);
+                        ORIGINAL_FG.remove(v);
+                        REHITS.remove(v);
+                        Glass.log("SelfMask:滚动内容误登记已注销（"
+                                + v.getClass().getSimpleName() + "）");
+                        continue;
+                    }
                     boolean reset = v.getBackground() != null || v.getForeground() != null;
                     if (!reset) continue;
                     // 宿主每帧把底色刷回来、我们又每 200ms 摘一次 —— 那一层就会变成

@@ -49,6 +49,12 @@ public final class Backdrop {
     private static final long UI_GAP_MS = 80L;
     /** 视频层帧多久算过期。过期就不参与合成 —— 换页后残留的旧画面就是「别的界面」。 */
     private static final long LAYER_MAX_AGE_MS = 500L;
+    /** 最后一帧好画面的宽限期。日志（0.2.37 17:26 番茄 / 17:28 淘宝）：
+     *  视频层认丢或采样器一抖超过 500ms，帧立刻判过期，玻璃掉回纯色
+     *  luma240 / 透明透出真画面没模糊，2~3 秒一个循环。宽限期内保留
+     *  上一帧好画面垫底模糊（静止的模糊条带几乎看不出），新帧到即替换；
+     *  换采集根/换区域尺寸时清掉，不把旧页带到新页。 */
+    private static final long FRAME_GRACE_MS = 2500L;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
@@ -57,6 +63,7 @@ public final class Backdrop {
     private static final class Layer {
         View view;
         Bitmap frame;
+        Bitmap pendingFrame;
         Bitmap textureFull;
         Rect dst = new Rect();
         boolean pending;
@@ -156,8 +163,14 @@ public final class Backdrop {
     }
 
     private boolean samplerFresh() {
-        return samplerFrame != null && !samplerFrame.isRecycled()
-                && SystemClock.uptimeMillis() - samplerStamp <= LAYER_MAX_AGE_MS;
+        return !samplerBlocked && samplerFrame != null && !samplerFrame.isRecycled()
+                && SystemClock.uptimeMillis() - samplerStamp <= FRAME_GRACE_MS;
+    }
+
+    /** 采样帧龄（诊断日志用）：帧=false 时看是刚过期还是早就没帧。 */
+    private long samplerAgeMs() {
+        if (samplerFrame == null || samplerStamp <= 0) return -1L;
+        return SystemClock.uptimeMillis() - samplerStamp;
     }
     private final Rect region = new Rect();
     private Bitmap ui;
@@ -230,6 +243,7 @@ public final class Backdrop {
             new java.util.concurrent.atomic.AtomicInteger();
     private int lastPumpedDrawCount = -1;
     private long lastUiAt;
+    private long lastUiDrawAt;
     private boolean force;
     private boolean uiValid;
     private android.view.ViewTreeObserver registeredVto;
@@ -383,6 +397,8 @@ public final class Backdrop {
         if (v == content) return;
         detachPreDraw();
         content = v;
+        samplerFrame = null;
+        samplerStamp = 0;
         releaseLayers();
         releaseBitmaps();
         uiValid = false;
@@ -432,6 +448,9 @@ public final class Backdrop {
         // 这里只失效一次重采标记，旧帧继续用，直到新帧出来为止。
         if (sizeChanged) {
             force = true;
+            // 区域尺寸变（收起/展开/几何抖动）不清采样帧：compose 把旧帧
+            // 缩放到新区域垫着，新尺寸帧下一轮采样到即替换。清掉等于
+            // 每次形态变化采样必断一截，玻璃回退透出画面没模糊。
         }
         // 换了页面 / 换了位置：自动上移那套重新判断一次。
         autoShift = 0;
@@ -572,7 +591,8 @@ public final class Backdrop {
         return note + " · " + region.width() + "x" + region.height()
                 + " · 视频层 " + layers.size()
                 + " · alpha " + meanAlpha + " · luma " + meanLuma
-                + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
+                + (autoShift > 0 ? " · 取景上移 " + autoShift : "")
+                + (sampler != null ? " · 采样帧龄 " + samplerAgeMs() + "ms" : "");
     }
 
     public void setOnFrame(Runnable r) {
@@ -678,8 +698,10 @@ public final class Backdrop {
                 ? (View) v.getParent() : null) {
             if (v == c) { excludedInTree = true; break; }
         }
+        // 有可用视频帧时可以少画树，但 ui 层不能无限期停在旧帧：
+        // 视频帧一过期，合成只剩旧 ui/透明，玻璃当场回退。1 秒刷一次树。
         boolean skipTree = (excludedInTree && excluded.isShown())
-                || hasUsableVideoFrame();
+                || (hasUsableVideoFrame() && now - lastUiDrawAt < 1000L);
         if (!covered && !skipTree) {
             try {
                 Canvas uc = new Canvas(ui);
@@ -692,6 +714,7 @@ public final class Backdrop {
                 uc.clipRect(0, 0, region.width(), region.height());
                 c.draw(uc);
                 uiValid = true;
+                lastUiDrawAt = now;
             } catch (Throwable t) {
                 // 宿主树里常有 SurfaceView / 硬件位图，软件画布画到一半失败是常态
                 Glass.warnOnce("ui-draw", "内容树绘制中断（通常无害）: " + t);
@@ -705,7 +728,10 @@ public final class Backdrop {
             }
         }
 
-        // 3. 请求新帧。有自带采样器的宿主走采样器（SurfaceControl），不再发 PixelCopy。
+        // 3. 请求新帧。采样器（SurfaceControl 通道）与层抓帧（PixelCopy/
+        // TextureView）双通道并行：旧写法二选一，采样器探针认丢那一轮
+        // 层抓帧根本不发，采样必断、玻璃回退没模糊。采样器已出新鲜帧时
+        // 不重复抓层（省主线程拷贝），没出帧时层通道照常抓。
         if (sampler != null && !samplerBlocked && samplerAct != null) {
             try {
                 Rect srcRegion = new Rect(region);
@@ -717,7 +743,8 @@ public final class Backdrop {
                 }
             } catch (Throwable ignored) {
             }
-        } else {
+        }
+        if (!samplerFresh()) {
             for (Layer l : layers) {
                 if (!l.pending) requestFrame(l);
             }
@@ -800,7 +827,12 @@ public final class Backdrop {
                 if (!l.usable || !l.valid || l.frame == null || l.frame.isRecycled()) continue;
                 if (l.dst.isEmpty()) continue;
                 // 过期的视频帧直接丢：换页之后残留的那一帧就是「别的界面」的来源。
-                if (now - l.stamp > LAYER_MAX_AGE_MS) {
+                // 层还活着（挂窗口+可见+与采样区相交）时给宽限期垫底模糊，
+                // 认层/抓帧一抖不立刻掉回纯色（淘宝/番茄回退没模糊，日志
+                // 17:26~17:29 层 1→0 与帧过期同拍）；层真没了照旧立刻丢。
+                long age = now - l.stamp;
+                if (age > LAYER_MAX_AGE_MS
+                        && (age > FRAME_GRACE_MS || !layerAlive(l))) {
                     l.valid = false;
                     continue;
                 }
@@ -834,7 +866,9 @@ public final class Backdrop {
                     // 暗场视频（夜景/黑背景）也是真实画面：只要不是整帧全透明就算可用，
                     // 阈值和 noteFrameLuma 里判断「抓取失败」的阈值保持一致。
                     && (l.luma >= 14 || l.opaque >= 12)
-                    && now - l.stamp <= LAYER_MAX_AGE_MS) {
+                    && (now - l.stamp <= LAYER_MAX_AGE_MS
+                            || (now - l.stamp <= FRAME_GRACE_MS
+                                    && layerAlive(l)))) {
                 return true;
             }
         }
@@ -1088,6 +1122,14 @@ public final class Backdrop {
 
     // ------------------------------------------------------------------ 视频层
 
+    /** 这一层还真在屏上吗（挂窗口+可见+与采样区相交）。 */
+    private boolean layerAlive(Layer l) {
+        View v = l.view;
+        return v != null && v.isAttachedToWindow() && v.isShown()
+                && v.getWidth() > 16 && v.getHeight() > 16
+                && overlapsRegion(v);
+    }
+
     private void rescanLayers(View root, long now) {
         lastScan = now;
         layersScanned = true;
@@ -1096,6 +1138,17 @@ public final class Backdrop {
         // 按 View 身份保留已有 Layer（帧/usable/pending 都留着）：旧写法只要
         // 层数或顺序一变就把所有帧回收重采，翻页时层数 0/1/2 来回翻，
         // 玻璃就反复掉回无帧 ——「经常没有采样」有一半是它。
+        // 认层迟滞：大树扫描预算（8000 节点）会被信息流子项吃掉，同一
+        // 视频面这次扫到、下次扫不到（日志淘宝 DWTextureView / 番茄 t
+        // 层数 1→0 每 2~3 秒翻一次），扫不到就 releaseLayer 把帧回收，
+        // 玻璃当场掉回纯色。旧层只要还活在屏上就保留，不因一次扫描
+        // 落空被误杀；真离屏/隐藏/不相交的照旧释放。
+        for (Layer l : layers) {
+            if (!found.contains(l.view) && layerAlive(l)
+                    && found.size() < 3) {
+                found.add(l.view);
+            }
+        }
         List<Layer> next = new ArrayList<Layer>();
         for (View v : found) {
             Layer keep = null;
@@ -1128,6 +1181,16 @@ public final class Backdrop {
         if (v == null || depth > 40 || outList.size() >= 3) return;
         if (budget[0]-- <= 0) return;
         if (v.getVisibility() != View.VISIBLE || !v.isShown()) return;
+        if (v instanceof ViewGroup && ((ViewGroup) v).getClipChildren()
+                && v.getWidth() > 0 && v.getHeight() > 0) {
+            // 整块在采样区上方/下方且裁剪子孙的容器：里面不可能有落进
+            // 采样区的视频面，整棵剪掉。信息流大树预算全耗在屏外子项上、
+            // 视频面扫不到，就是采样层 1→0 翻的根子之一。
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            if (loc[1] + v.getHeight() <= region.top
+                    || loc[1] >= region.bottom) return;
+        }
         if (v instanceof SurfaceView || v instanceof TextureView) {
             if (overlapsRegion(v)) outList.add(v);
             return;
@@ -1179,6 +1242,8 @@ public final class Backdrop {
 
             if (l.view instanceof TextureView) {
                 TextureView tv = (TextureView) l.view;
+                // 纹理瞬时不可用（翻页重建）不丢上一帧：丢了采样必断一截；
+                // 旧帧由 compose 的宽限+活层判据决定去留。
                 if (!tv.isAvailable()) return;
                 // 整幅纹理只取底下一条，玻璃后还有 8dp 模糊：四分之一
                 // 分辨率足够。原来 1:1 整幅 getBitmap 在主线程每泵拷贝
@@ -1193,10 +1258,7 @@ public final class Backdrop {
                     l.textureFull = Bitmap.createBitmap(fullW, fullH, Bitmap.Config.ARGB_8888);
                 }
                 Bitmap got = tv.getBitmap(l.textureFull);
-                if (got == null) {
-                    l.valid = false;
-                    return;
-                }
+                if (got == null) return; // 瞬时失败保留旧帧，下一泵重试
                 int[] vl = new int[2];
                 tv.getLocationInWindow(vl);
                 float sourceScaleX = l.textureFull.getWidth() / (float) tv.getWidth();
@@ -1206,10 +1268,7 @@ public final class Backdrop {
                         Math.round(Math.max(0, region.top - vl[1]) * sourceScaleY),
                         Math.round(Math.min(tv.getWidth(), region.right - vl[0]) * sourceScaleX),
                         Math.round(Math.min(tv.getHeight(), region.bottom - vl[1]) * sourceScaleY));
-                if (src.isEmpty()) {
-                    l.valid = false;
-                    return;
-                }
+                if (src.isEmpty()) return;
                 int w = Math.max(4, l.dst.width());
                 int h = Math.max(4, l.dst.height());
                 if (l.frame == null || l.frame.isRecycled()
@@ -1233,11 +1292,14 @@ public final class Backdrop {
 
             int w = Math.max(4, l.dst.width());
             int h = Math.max(4, l.dst.height());
-            if (l.frame == null || l.frame.isRecycled()
-                    || l.frame.getWidth() != w || l.frame.getHeight() != h) {
-                l.frame = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                l.valid = false;
+            // 尺寸变（收起/翻页）不把旧帧换成空位图：新 dest 单独放，
+            // PixelCopy 成功才换上，失败旧帧照常垫着，采样不断截。
+            Bitmap dest = l.frame;
+            if (dest == null || dest.isRecycled()
+                    || dest.getWidth() != w || dest.getHeight() != h) {
+                dest = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             }
+            l.pendingFrame = dest;
 
             // 只抓「底栏那一条」在视频里的那一块
             int[] vl = new int[2];
@@ -1248,10 +1310,7 @@ public final class Backdrop {
                     Math.max(region.top, vl[1]) - vl[1],
                     Math.min(region.right, vl[0] + sv.getWidth()) - vl[0],
                     Math.min(region.bottom, vl[1] + sv.getHeight()) - vl[1]);
-            if (inter.isEmpty() || !Rect.intersects(inter, svRect)) {
-                l.valid = false;
-                return;
-            }
+            if (inter.isEmpty() || !Rect.intersects(inter, svRect)) return;
 
             long nowMs = SystemClock.uptimeMillis();
             // 看门狗：回调丢了（面被销毁等）inflight 会永远 >0，之后一帧都
@@ -1268,7 +1327,7 @@ public final class Backdrop {
             final long seq = ++inflightSeq;
             l.pending = true;
             l.pendingSeq = seq;
-            PixelCopy.request(sv, inter, l.frame, new PixelCopy.OnPixelCopyFinishedListener() {
+            PixelCopy.request(sv, inter, dest, new PixelCopy.OnPixelCopyFinishedListener() {
                 @Override
                 public void onPixelCopyFinished(int result) {
                     if (l.pendingSeq == seq) l.pending = false;
@@ -1276,14 +1335,19 @@ public final class Backdrop {
                         if (seq == inflightSeq && inflight > 0) inflight--;
                     }
                     if (result == PixelCopy.SUCCESS) {
+                        if (l.pendingFrame != null) l.frame = l.pendingFrame;
                         l.valid = true;
                         l.stamp = SystemClock.uptimeMillis();
                         noteFrameLuma(l);
                         onVideoFrame();
                     } else {
-                        l.valid = false;
+                        // 单次失败不丢旧帧、立刻排下一泵重试抓帧，
+                        // 不等帧过期才发现没采样。
                         Glass.warnOnce("pixelcopy", "抓视频画面失败 code=" + result
                                 + "（画面受保护时玻璃退回内容树采样）");
+                        if (liveActive) main.postDelayed(new Runnable() {
+                            @Override public void run() { pump(); }
+                        }, 40L);
                     }
                 }
             }, main);
@@ -1294,7 +1358,6 @@ public final class Backdrop {
                     if (l.pendingSeq == inflightSeq && inflight > 0) inflight--;
                 }
             }
-            l.valid = false;
             Glass.warnOnce("pixelcopy-err", "抓视频画面异常: " + t);
         }
     }

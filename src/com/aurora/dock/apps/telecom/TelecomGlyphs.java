@@ -1,13 +1,37 @@
 package com.aurora.dock.apps.telecom;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
 import com.aurora.dock.NativeGlyphs;
 
-/** 中国电信底栏字形（官方 ic_main_* 原图逐色层转换，选中态电信蓝；消息真机为铃铛）。 */
+/**
+ * 中国电信底栏字形（官方 ic_main_* 原图逐色层转换，选中态电信蓝；消息真机为铃铛）。
+ *
+ * 14.0.0 五格改名：首页/看看/逛逛/消息/我的。官方包 14.0.0 与
+ * 13.3.0 的 ic_main_* 逐字节相同、包内无看看/逛逛新图标资源
+ * （80x80 新图扫描无底栏图），新图标只能是运行时下发到原生
+ * 底栏 ImageView 的 drawable。故看看/逛逛两格运行时抓原生
+ * drawable 原图渲染（TelecomChrome.captureTabIcons，失败回落
+ * 下面的官方旧字形），其余三格仍用包内官方原图转换。
+ */
 public final class TelecomGlyphs {
+
+    /** 运行时抓到的原生图标原图 [格][0=未选中 1=选中]，只用看看/逛逛。 */
+    private static final Bitmap[][] CAPTURED = new Bitmap[5][2];
+
+    public static synchronized void setCaptured(int index, boolean filled, Bitmap b) {
+        if (index < 0 || index >= CAPTURED.length || b == null) return;
+        CAPTURED[index][filled ? 1 : 0] = b;
+    }
+
+    public static synchronized Bitmap captured(int index, boolean filled) {
+        if (index < 0 || index >= CAPTURED.length) return null;
+        Bitmap b = CAPTURED[index][filled ? 1 : 0];
+        return b != null && !b.isRecycled() ? b : null;
+    }
 
     // 「首页」官方 ic_main_home_nor/pre
     public static void tcHome(Canvas c, Paint p, float k, boolean filled) {
@@ -822,7 +846,7 @@ public final class TelecomGlyphs {
         }
     }
 
-    // 「查询办理」官方 ic_main_service_nor/pre（放大镜）
+    // 「看看」（原查询办理）官方 ic_main_service_nor/pre（放大镜，抓不到原生新图时回落）
     public static void tcService(Canvas c, Paint p, float k, boolean filled) {
         if (filled) {
             {
@@ -2256,7 +2280,7 @@ public final class TelecomGlyphs {
         }
     }
 
-    // 「星播客」官方 ic_main_life_nor/pre（播放三角）
+    // 「逛逛」（原星播客）官方 ic_main_life_nor/pre（播放三角，抓不到原生新图时回落）
     public static void tcLife(Canvas c, Paint p, float k, boolean filled) {
         if (filled) {
             {

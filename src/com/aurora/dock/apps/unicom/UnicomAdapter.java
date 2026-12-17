@@ -87,4 +87,11 @@ public final class UnicomAdapter extends HostAdapter {
         UnicomChrome.apply(act, bar, origBarH);
     }
     @Override public boolean iconBounce() { return true; }
+
+    /**
+     * 0.2.38 前（用户：底色已去除，但系统导航栏那里每次闪一下再消失）：
+     * 收起还原导航栏窗口 flags、显示再压回透明，翻转那一帧就是闪。
+     * 联通恒透明到拆除为止，不再来回倒。
+     */
+    @Override public boolean keepNavTransparentOnHide() { return true; }
 }

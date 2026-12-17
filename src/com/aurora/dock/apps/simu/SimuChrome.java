@@ -76,6 +76,11 @@ public final class SimuChrome {
             new WeakHashMap<View, Integer>();
     /** 上次模式（1=首页抬高 0=铺底），模式变化才打诊断行。 */
     private static int lastMode = -1;
+    /** 上次选中格，逐格打几何诊断（2026-12-17 用户：除我的外都有
+     *  底色；日志 17:31 上传无丝目段，逐格几何下轮对证哪格短一截）。 */
+    private static int lastSel = Integer.MIN_VALUE;
+    /** 自家导航 inset 监听器（认身份，宿主顶掉就重装）。 */
+    private static View.OnApplyWindowInsetsListener navInsetListener;
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         // 2026-12-17 12:47 日志（0.2.36）：内容链停在 2707、屏高 2772，
@@ -86,6 +91,18 @@ public final class SimuChrome {
         // 物理屏底，不再刷任何颜色（syncWindowBg 整段删除）。
         com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
         if (act == null || bar == null) return;
+        try {
+            // GenericChrome 的拉伸只走底栏祖先（不含 rootView 本身，
+            // 底栏父层就是 rootView 时一层都拉不到），inset 监听器只
+            // 装一次、宿主之后 set 自己的就被顶掉——2026-12-17 用户
+            // 0.2.37 反馈除我的外都有底色：浅色页内容链短一截，透出
+            // 深色窗口底；我的页深色与窗口同色看不见。自家补两条：
+            // 祖先链（含 rootView/content）拉满到父层底、inset 监听
+            // 器逐轮认身份防顶掉。不刷任何颜色。
+            stretchWindowChain(act, bar);
+            ensureNavInsetZero(act);
+        } catch (Throwable ignored) {
+        }
         try {
             fillContainer(act, bar);
         } catch (Throwable ignored) {
@@ -158,7 +175,34 @@ public final class SimuChrome {
                         + "→0px（内容铺到 Dock 后，不留底色带）");
             }
         }
+        // container 本身短一截（高度写死/被父层顶住）：拉满父层，
+        // 页面背景才铺得到 Dock 后。只在确短时写，守卫防写回。
+        if (best.getTop() + best.getHeight() < rootH - 2
+                && mlp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+            LayoutGuard.ownHeight(best, mlp.height,
+                    ViewGroup.LayoutParams.MATCH_PARENT);
+            mlp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            best.setLayoutParams(mlp);
+            Glass.log("Dock:丝目container拉满 底="
+                    + (best.getTop() + best.getHeight()) + "/" + rootH);
+        }
         int sel = selectedTab(bar);
+        if (sel != lastSel) {
+            lastSel = sel;
+            View pageRoot = best instanceof ViewGroup
+                    ? largestVisibleChild((ViewGroup) best, rootW, rootH) : null;
+            Glass.log("Dock:丝目逐格 选中格=" + sel
+                    + " container底=" + (best.getTop() + best.getHeight())
+                    + "/" + rootH
+                    + " containerBg=" + bgDesc(best)
+                    + " 页面根=" + (pageRoot == null ? "无"
+                            : pageRoot.getClass().getSimpleName()
+                                    + " 底=" + (pageRoot.getTop()
+                                            + pageRoot.getHeight())
+                                    + " bg=" + bgDesc(pageRoot))
+                    + " rootBg=" + bgDesc(parent)
+                    + " decorBg=" + decorBgDesc(act));
+        }
         boolean home = sel >= 0 ? sel == 0 : isHomePage(best);
         if (home) {
             // 首页整屏卡片保留抬高：paddingBottom 加在页面根上，
@@ -388,6 +432,119 @@ public final class SimuChrome {
                     queue.add(g.getChildAt(i));
                 }
             }
+        }
+    }
+
+    /**
+     * 底栏祖先链拉满：rootView/content 等高过父层大半、底边却短
+     * 一截的层，paddingBottom/下边距归零、高度 MATCH_PARENT，
+     * 宿主自己的内容/背景铺到物理屏底。守卫登记防宿主写回。
+     * 只动几何不刷色；已拉满的层零写入，不逐轮改布局。
+     */
+    private static void stretchWindowChain(Activity act, ViewGroup bar) {
+        View decor = act.getWindow() == null ? null
+                : act.getWindow().getDecorView();
+        ViewParent p = bar.getParent();
+        int hops = 0;
+        while (p instanceof ViewGroup && p != decor && hops++ < 8) {
+            ViewGroup a = (ViewGroup) p;
+            ViewParent pp = a.getParent();
+            if (pp instanceof View) {
+                int parentH = ((View) pp).getHeight();
+                int bottom = a.getTop() + a.getHeight();
+                if (parentH > 0 && a.getHeight() > parentH * 0.5f
+                        && bottom < parentH - 2) {
+                    if (a.getPaddingBottom() > 0) {
+                        LayoutGuard.ownPaddingBottom(a, a.getPaddingBottom(), 0);
+                        a.setPadding(a.getPaddingLeft(), a.getPaddingTop(),
+                                a.getPaddingRight(), 0);
+                    }
+                    ViewGroup.LayoutParams lp = a.getLayoutParams();
+                    if (lp != null) {
+                        boolean change = false;
+                        if (lp instanceof ViewGroup.MarginLayoutParams) {
+                            ViewGroup.MarginLayoutParams mlp =
+                                    (ViewGroup.MarginLayoutParams) lp;
+                            LayoutGuard.ownBottomMargin(a, mlp.bottomMargin, 0);
+                            if (mlp.bottomMargin != 0) {
+                                mlp.bottomMargin = 0;
+                                change = true;
+                            }
+                        }
+                        LayoutGuard.ownHeight(a, lp.height,
+                                ViewGroup.LayoutParams.MATCH_PARENT);
+                        if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                            lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                            change = true;
+                        }
+                        if (change) {
+                            a.setLayoutParams(lp);
+                            Glass.log("Dock:丝目窗口链拉满 "
+                                    + a.getClass().getSimpleName()
+                                    + " 底=" + bottom + "/" + parentH);
+                        }
+                    }
+                }
+            }
+            p = pp;
+        }
+    }
+
+    /**
+     * 导航 inset 归零防顶掉：GenericChrome 只装一次，宿主之后给
+     * content set 自己的监听器就失效、内容又短一截。逐轮反射认
+     * 身份（mListenerInfo.mOnApplyWindowInsetsListener），不是
+     * 自家的就重装并 requestApplyInsets。只归零 navigationBars
+     * 底，状态栏/刘海/输入法不动。
+     */
+    private static void ensureNavInsetZero(Activity act) {
+        View content = act.findViewById(android.R.id.content);
+        if (content == null) return;
+        if (navInsetListener == null) {
+            navInsetListener = new View.OnApplyWindowInsetsListener() {
+                @Override
+                public android.view.WindowInsets onApplyWindowInsets(
+                        View v, android.view.WindowInsets insets) {
+                    try {
+                        if (Build.VERSION.SDK_INT >= 30) {
+                            int nav = android.view.WindowInsets.Type
+                                    .navigationBars();
+                            android.graphics.Insets in = insets.getInsets(nav);
+                            android.graphics.Insets zero =
+                                    android.graphics.Insets.of(
+                                            in.left, in.top, in.right, 0);
+                            return new android.view.WindowInsets.Builder(insets)
+                                    .setInsets(nav, zero)
+                                    .setInsetsIgnoringVisibility(nav, zero)
+                                    .build();
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    return insets;
+                }
+            };
+        }
+        Object current = null;
+        try {
+            java.lang.reflect.Field li = View.class
+                    .getDeclaredField("mListenerInfo");
+            li.setAccessible(true);
+            Object info = li.get(content);
+            if (info != null) {
+                java.lang.reflect.Field f = info.getClass()
+                        .getDeclaredField("mOnApplyWindowInsetsListener");
+                f.setAccessible(true);
+                current = f.get(info);
+            }
+        } catch (Throwable ignored) {
+            return; // 反射读不到就不盲装，GenericChrome 那份还在
+        }
+        if (current != navInsetListener) {
+            content.setOnApplyWindowInsetsListener(navInsetListener);
+            content.requestApplyInsets();
+            Glass.log("Dock:丝目导航inset归零重装（原监听器="
+                    + (current == null ? "无"
+                            : current.getClass().getSimpleName()) + "）");
         }
     }
 

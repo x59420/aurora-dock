@@ -375,6 +375,8 @@ public abstract class HostAdapter {
      * 原值记着、换页 / 拆 Dock 时原样还回去，改完 140ms 还会校验顶部锚点有没有被挤走。
      */
     public boolean bandFill() { return false; }
+    /** 标签字号 sp（全宿主恒 12；个别家原生字小、看着大时自家声明调小）。 */
+    public float labelTextSizeSp() { return 12f; }
 
     /**
      * 把 content 的「系统导航栏下内边距」归零（0.2.1）。
@@ -406,6 +408,12 @@ public abstract class HostAdapter {
     public boolean drawerOpen(android.app.Activity act, android.view.View decor, android.view.View bar,
                               android.view.View shield, android.view.View layerView) { return false; }
 
+    /** 推入的二级页（别人主页等）是不是开在最上面：原生底栏原地不动、
+     *  几何判据全不成立的那类，各家在自己分类里认（Instagram 返回键）。 */
+    public boolean pushedPageOpen(android.app.Activity act, android.view.View decor,
+                                  android.view.View bar, android.view.View shield,
+                                  android.view.View layerView) { return false; }
+
     /** 评论区 / 底部弹层是不是开在最上面（YouTube 的 engagement_panel）。 */
     public boolean sheetOpen(android.app.Activity act, android.view.View decor, android.view.View bar,
                              android.view.View shield, android.view.View layerView) { return false; }
@@ -427,6 +435,16 @@ public abstract class HostAdapter {
 
     /** 导航栏只做轻量透明、不下沉页面（拼多多）。 */
     public boolean navBarLightOnly() { return false; }
+
+    /**
+     * Dock 收起时不还原系统导航栏（联通）。
+     *
+     * 默认收起就把导航栏颜色/窗口 flags 还给宿主、显示再压回透明 —— 显隐一翻转，
+     * 还原那一帧系统按不透明画导航栏那一条、下一帧又透，用户看到的就是
+     * 「导航栏那里闪一下再消失」。声明这条的宿主在 Holder 存活期间恒透明，
+     * 只在拆除（teardown）时真正还原；代价是同 Activity 二级页导航栏也保持透明。
+     */
+    public boolean keepNavTransparentOnHide() { return false; }
 
     /**
      * 整家恒深色、玻璃恒深色（丝目）。

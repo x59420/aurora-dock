@@ -59,11 +59,21 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
         } catch (Throwable ignored) {
         }
 
-        // 布局守卫分发点钩子先挂：后面任何一次让位登记都靠它拦宿主写回。
-        com.aurora.dock.apps.wechat.WxLayoutGuard.installHooks();
+        // 重钩子只挂主进程：appbrand/xweb/push 等子进程没有底栏，
+        // 却要为每一次 View setter/addView 付钩子开销（0.2.37 起全进程挂，
+        // 微信进聊天后主进程两次重启、无异常栈，先把子进程摘干净）。
+        boolean mainProcess = lp.processName == null
+                || Hosts.WX.equals(lp.processName);
+        if (mainProcess) {
+            installCrashLogger();
+            // 布局守卫分发点钩子先挂：后面任何一次让位登记都靠它拦宿主写回。
+            com.aurora.dock.apps.wechat.WxLayoutGuard.installHooks();
+        }
         hookActivityCreate();
-        hookContentSignals();
-        hookBarAddRemove();
+        if (mainProcess) {
+            hookContentSignals();
+            hookBarAddRemove();
+        }
         hookActivityResume();
         hookActivityPause();
         hookActivityDestroy();
@@ -78,6 +88,40 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
 
         // 装没装上，一眼就能看出来：进微信弹一条，省得再来回猜。
         Glass.toast(Glass.ver() + " 已加载");
+    }
+
+    private static volatile boolean CRASH_LOGGER_INSTALLED;
+
+    /**
+     * 崩溃栈捕获：日志里只有进程重启、没有异常栈时没法判读。
+     * 记录后原样交给原 handler（系统照常杀进程），绝不吞崩溃。
+     */
+    private static void installCrashLogger() {
+        if (CRASH_LOGGER_INSTALLED) return;
+        CRASH_LOGGER_INSTALLED = true;
+        try {
+            final Thread.UncaughtExceptionHandler prev =
+                    Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler(
+                    new Thread.UncaughtExceptionHandler() {
+                        @Override
+                        public void uncaughtException(Thread t, Throwable e) {
+                            try {
+                                java.io.StringWriter sw = new java.io.StringWriter();
+                                e.printStackTrace(new java.io.PrintWriter(sw));
+                                String stack = "微信进程崩溃 thread="
+                                        + (t == null ? "?" : t.getName()) + "\n" + sw;
+                                for (int i = 0; i < stack.length(); i += 450) {
+                                    LogBus.writeAlways(stack.substring(i,
+                                            Math.min(stack.length(), i + 450)));
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                            if (prev != null) prev.uncaughtException(t, e);
+                        }
+                    });
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
@@ -485,21 +529,20 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
     }
 
     /** addView 子类是不是微信底栏：类级缓存，热路径只查弱表。 */
-    private static final java.util.WeakHashMap<Class<?>, Boolean> BAR_CLASS =
-            new java.util.WeakHashMap<Class<?>, Boolean>();
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, Boolean> BAR_CLASS =
+            new java.util.concurrent.ConcurrentHashMap<Class<?>, Boolean>();
 
     private static volatile Class<?> lastBarClass;
     private static volatile boolean lastBarClassHit;
 
     private static boolean isBarClass(Class<?> cls) {
         if (cls == lastBarClass) return lastBarClassHit;
-        Boolean cached;
-        synchronized (BAR_CLASS) { cached = BAR_CLASS.get(cls); }
+        Boolean cached = BAR_CLASS.get(cls);
         if (cached == null) {
             String name = cls.getName();
             cached = name.endsWith("LauncherUIBottomTabView")
                     || name.contains("BottomTabView");
-            synchronized (BAR_CLASS) { BAR_CLASS.put(cls, cached); }
+            BAR_CLASS.put(cls, cached);
         }
         lastBarClass = cls;
         lastBarClassHit = cached;

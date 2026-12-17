@@ -1808,7 +1808,10 @@ public final class GlassDockController {
         } catch (Throwable ignored) {
         }
         // 我们改过的窗口底色不留在宿主页面上，收起来就还它原样。
-        restoreNavBar(act, h);
+        // 例外：声明 keepNavTransparentOnHide 的宿主（联通）收起不还原 ——
+        // 还原窗口 flags 那一帧系统按不透明画导航栏、显示再压回透明，
+        // 显隐翻转就是用户看到的「导航栏闪一下再消失」；拆除时照常还原。
+        if (!Hosts.keepNavTransparentOnHide(act.getPackageName())) restoreNavBar(act, h);
         // 让位宿主（内容已经铺到底栏下面）在玻璃收起时要把底栏 alpha 还回去，
         // 否则二级页 / 弹层底下一片空。下次玻璃出来时 maskBandLayers 会再压一次。
         // 只对让位宿主做：普通宿主的底栏显隐仍然完全跟随宿主自己的判据。
@@ -3568,6 +3571,14 @@ public final class GlassDockController {
             if (leftSheetOpen(decor, h)) return true;
             if (hasShareSheet(decor, h)) return true;
             if (Hosts.backMeansPushed(pkg) && pushedPageOpen(decor, h, pkg)) return true;
+            {
+                View pLayer = null;
+                try {
+                    if (h.layer != null) pLayer = h.layer.view();
+                } catch (Throwable ignored) {
+                }
+                if (Hosts.pushedPageOpen(pkg, act, decor, h.bar, h.shield, pLayer)) return true;
+            }
             if (Hosts.sheetsHide(pkg) && bottomSheetOpen(decor, h, pkg)) return true;
             if (Hosts.collapsesOnFullPage(pkg) && contentReplaced(decor, h)
                     && hasLowerEdit(decor, h)) return true;
@@ -3804,6 +3815,25 @@ public final class GlassDockController {
             if (sDecor != null && Hosts.sheetOpen(act.getPackageName(), act, sDecor,
                     h.bar, h.shield, sLayer)) {
                 h.lastWhy = "评论 / 分享 / 更多面板盖住";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
+        }
+        // ①.9 推入的二级页（Instagram 别人主页，用户 2026-12-17）：原生底栏
+        // 原地不动、内容停在底栏上沿，几何判据全不成立，Dock 一直挂在别人
+        // 主页上。判据各家自己认（pushedPageOpen 能力位，平台无包名分支），
+        // 排在视频格「保留 Dock」之前，从 Reels 点进主页也照样收。
+        {
+            View pDecor = decorOf(act);
+            View pLayer = null;
+            try {
+                if (h.layer != null) pLayer = h.layer.view();
+            } catch (Throwable ignored) {
+            }
+            if (pDecor != null && Hosts.pushedPageOpen(act.getPackageName(), act,
+                    pDecor, h.bar, h.shield, pLayer)) {
+                h.lastWhy = "压上了新的一页（推入页）";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
                 return false;
@@ -8411,7 +8441,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                                 + r.height() + "@" + r.top + "," + r.bottom
                                 + " bg=" + bgDesc(v));
                     }
-                    if (!hasVideoSurface(v, 2)) {
+                    // onlyOwnBar 宿主（抖音/Instagram）页面节点不碰：导航栏
+                    // 那一条里滚过的帖子下方小层（简介行）也会整宽落进来，
+                    // 直达摘背景绕过 maskBgOnly 的闸，登记后宿主刷回又被
+                    // reclear 改压 alpha 整块删掉。
+                    if (!hasVideoSurface(v, 2) && !ownBarOnly(h)) {
                         SelfMask.clearBackground(v);
                     }
                 }
@@ -11937,8 +11971,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                     h.iconAvatar = avatars;
                     h.iconKeepLine = keepLines;
                     h.iconSizes = sizes;
-                    // 标签恒 12sp（图标恒 24dp，全宿主统一）。
-                    h.labelTextSizeSp = 12f;
+                    // 标签恒 12sp（图标恒 24dp，全宿主统一；个别家自家声明调小）。
+                    h.labelTextSizeSp = Hosts.labelTextSizeSp(act.getPackageName());
                     if (h.iconLoggedSig != sig) {
                         h.iconLoggedSig = sig;
                         // 一行诊断：这次到底取到了几格、其中几格有实心版。

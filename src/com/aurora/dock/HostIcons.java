@@ -222,6 +222,13 @@ public final class HostIcons {
         if (asset != null) return asset;
         int kind = kindOf(pkg, label, index, count);
         if (kind < 0) return null;
+        // 电信 14.0.0 看看/逛逛：运行时抓到的原生 drawable 原图优先，
+        // 不进字形缓存（抓到之前画的回落字形不能被缓存钉死）。
+        if (kind == IconKind.TC_SERVICE || kind == IconKind.TC_LIFE) {
+            Bitmap cap = TelecomGlyphs.captured(
+                    kind == IconKind.TC_SERVICE ? 1 : 2, filled);
+            if (cap != null) return cap;
+        }
         // 按最大显示尺寸（自适应上限 32dp）×密度×2 栅格化：
         // 旧值只按 24dp 网格算，图标自适应放大/按压缩放时被拉伸发糊。
         int px = (int) (32f * Math.max(3f, density) * 2f);

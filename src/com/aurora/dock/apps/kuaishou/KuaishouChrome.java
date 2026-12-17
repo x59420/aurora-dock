@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 import com.aurora.dock.Glass;
 import com.aurora.dock.LayoutGuard;
+import com.aurora.dock.SelfMask;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -46,6 +47,14 @@ import java.util.WeakHashMap;
  *    可点内容）两类都认；整宽 feed/Pager/含底栏层不认。
  * 另：scan 不再因 bar 坐标/高度异常整轮放弃（京东同坑），dockTop
  * 走实际定位公式，bar 异常用 56dp 兜底。
+ * 2026-12-17 商城 Dock 闪现+底色（日志 17:31 上传无快手段、
+ * 反馈 17:57，属代码推断）：抽屉判据此前放宽到宽 98%+全高
+ * 不因 pager 排除，商城分类栏/频道内容层被认成抽屉、强信号
+ * 当帧收 Dock，几何一变又回来，商城和其它页面都闪。收紧：
+ * 宽上限 92%、必须叠在先行兄弟层之上（浮层 vs 并排布局）、
+ * 同一候选持续 100ms 才确认。商城底色：带层只在有底色时
+ * 登记守卫，宿主写回后要等扫描才摘；改 guardBackground
+ * 预登记（当下无底色也登记）逐帧同帧摘，带高上限 280dp。
  */
 public final class KuaishouChrome {
 
@@ -77,6 +86,12 @@ public final class KuaishouChrome {
     private static int probeCache = -1;
     private static long probeCacheAt;
     private static String drawerSig = "";
+    // 抽屉确认迟滞：同一候选（类名+几何签名）持续 ≥100ms 才认。
+    // 0.2.37 信号 tick 最小间隔 50ms、抽屉又是强信号当帧收，
+    // 滚动/转场里一闪而过的几何命中直接把 Dock 打掉、下一拍
+    // 又回来——商城和其它页面的 Dock 闪现就是这一类。
+    private static String drawerCandSig = "";
+    private static long drawerCandSince;
 
     // ------------------------------------------------------------ 选中探针
 
@@ -347,11 +362,13 @@ public final class KuaishouChrome {
                             Math.max(bar.getHeight(), (int) (56f * d)) * 4f, 320f * d)
                     && loc[1] + v.getHeight() >= rootBottom - 24f * d) {
                 if (v.getBackground() != null || v.getForeground() != null) {
-                    v.setBackground(null);
-                    v.setForeground(null);
                     cleared++;
                     if (names.length() < 120) names.append(v.getClass().getSimpleName()).append("(wrap) ");
                 }
+                // 预登记逐帧守卫（支付宝/丝目同法）：当下没底色也登记，
+                // 宿主切频道/重建后写回的底色绘制前同帧摘掉，不等
+                // 120ms 扫描/200ms 轮询——商城底色清了又回来就是这一拍。
+                SelfMask.guardBackground(v);
                 st.bandWrappers.put(v, Boolean.TRUE);
                 continue;
             }
@@ -418,20 +435,25 @@ public final class KuaishouChrome {
                         names.append(v.getClass().getSimpleName()).append("(clip) ");
                     }
                 }
-            } else if (v.getHeight() >= 12f * d && v.getHeight() <= 200f * d
-                    && gapBelow >= -24f * d && gapBelow <= 32f * d
-                    && (v.getBackground() != null || v.getForeground() != null)) {
+            } else if (v.getHeight() >= 12f * d && v.getHeight() <= 280f * d
+                    && gapBelow >= -24f * d && gapBelow <= 32f * d) {
                 if (containsView(v, bar) || containsView(bar, v)) continue;
                 // 商城/精选底色没去除：这条带常常带可点文字（商城底部条），
                 // 旧判据整条放过、底色留着。只摘背景/前景不动子 View，
-                // 内容照常画、照常点；登记绘制前守卫防宿主切频道写回。
-                boolean interactive = hasInteractiveContent(v);
-                v.setBackground(null);
-                v.setForeground(null);
+                // 内容照常画、照常点。带高上限 200→280dp：商城底部
+                // 容器比精选带高，旧上限够不着。当下没底色也预登记
+                // 逐帧守卫（guardBackground），宿主之后写上的底色
+                // 绘制前同帧摘，不上屏——只在有底色时登记正是
+                // 「清掉、切回来又出现」的空档（丝目/支付宝同病）。
+                boolean hadBg = v.getBackground() != null || v.getForeground() != null;
+                boolean interactive = hadBg && hasInteractiveContent(v);
+                SelfMask.guardBackground(v);
                 st.bandWrappers.put(v, Boolean.TRUE);
-                cleared++;
-                if (names.length() < 120) names.append(v.getClass().getSimpleName())
-                        .append(interactive ? "(band-i) " : "(band) ");
+                if (hadBg) {
+                    cleared++;
+                    if (names.length() < 120) names.append(v.getClass().getSimpleName())
+                            .append(interactive ? "(band-i) " : "(band) ");
+                }
             } else if (tall && nearMiss.isEmpty()
                     && gapBelow >= -16f * d && gapBelow <= 300f * d) {
                 nearMiss = v.getClass().getSimpleName() + " gap=" + gapBelow
@@ -534,10 +556,8 @@ public final class KuaishouChrome {
                 // 横条与矮包装层底色清掉，下面不再留白带。
                 View cur = best;
                 for (int hop = 0; hop < 4 && cur != null; hop++) {
-                    if (cur.getHeight() <= 180f * d
-                            && (cur.getBackground() != null || cur.getForeground() != null)) {
-                        cur.setBackground(null);
-                        cur.setForeground(null);
+                    if (cur.getHeight() <= 180f * d) {
+                        SelfMask.guardBackground(cur);
                         st.bandWrappers.put(cur, Boolean.TRUE);
                     }
                     ViewParent parent = cur.getParent();
@@ -710,6 +730,27 @@ public final class KuaishouChrome {
             liftedCount++;
             liftSample = lift;
             topLiftedBottom = Math.min(topLiftedBottom, bottoms[i]);
+            // 精选控件底色（用户 2026-12-17，按抖音视频区方法）：
+            // 抖音那边控件抬高不带底色——控件容器/底色带层登记后
+            // 每泵复摘背景/前景，宿主写回绘制前就没了。快手此前
+            // 只 translationY 抬控件，容器自带的渐变/实底跟着一起
+            // 上去（或留在 Dock 后成一条带）。照抖音：抬起的控件
+            // 容器（叶子图标不动，圆形底是图标本体）+ 整宽矮祖先
+            // 层（底部信息区 scrim 一类）guardBackground 预登记
+            // 逐帧摘，只摘 drawable 不碰 alpha/子 View/点击。
+            if (v instanceof ViewGroup) SelfMask.guardBackground(v);
+            ViewParent anc = v.getParent();
+            for (int hop = 0; hop < 4 && anc instanceof View; hop++) {
+                View a = (View) anc;
+                if (a == root || a == bar) break;
+                if (a.getWidth() >= rootW * 0.8f
+                        && a.getHeight() <= 320f * d
+                        && !containsView(a, bar)) {
+                    SelfMask.guardBackground(a);
+                    st.bandWrappers.put(a, Boolean.TRUE);
+                }
+                anc = a.getParent();
+            }
         }
         // 不再命中的还原：只有 translationY 还是我们写的值才归零。
         // 宿主已重置/回收复用（ty 变了）就别再加 prev——旧写法
@@ -904,6 +945,7 @@ public final class KuaishouChrome {
     public static boolean drawerOpen(View decor, View bar, View shield, View layerView) {
         boolean open = false;
         String detail = "";
+        String candKey = "";
         String near = "";
         try {
             if (decor instanceof ViewGroup && decor.getWidth() > 0 && decor.getHeight() > 0) {
@@ -917,15 +959,19 @@ public final class KuaishouChrome {
                 while (!queue.isEmpty() && budget-- > 0 && !open) {
                     View v = queue.poll();
                     int depth = depths.poll();
-                    // 首页左上角按钮开的抽屉没收（用户报）：抽屉挂得比
-                    // 3 层深、或宽过 96%、或祖先里有频道 pager 被误排。
-                    // 候选放宽到 6 层/98% 宽；全高贴边抽屉不因 pager
-                    // 祖先排除（频道列表行高不够全高，不会误认）。
+                    // 首页左上角按钮开的抽屉没收（用户报）曾把候选放宽到
+                    // 6 层/98% 宽 + 全高不因 pager 祖先排除，结果商城
+                    // 分类栏/频道内容层（贴边、全高、宽近整屏）也被认
+                    // 成抽屉，Dock 一下消失一下出现、其它页面也闪。
+                    // 收紧两条：宽上限 92%（真抽屉/菜单不会近整屏宽，
+                    // 内容层会）；必须叠在先行兄弟层之上（抽屉是盖
+                    // 上去的浮层，分类栏/内容层是并排布局、不叠兄弟）。
                     if (v != decor && depth <= 6 && v.getVisibility() == View.VISIBLE
                             && (!insidePagerOrScroll(v, decor)
                                     || v.getHeight() > sh * 0.8f)
-                            && v.getWidth() >= sw * 0.25f && v.getWidth() < sw * 0.98f
+                            && v.getWidth() >= sw * 0.25f && v.getWidth() <= sw * 0.92f
                             && v.getHeight() > sh * 0.28f
+                            && overlaysSibling(v)
                             && !v.getClass().getName().contains("ViewPager")
                             && !containsView(v, bar) && !containsView(v, layerView)
                             && !containsView(v, shield)
@@ -945,6 +991,9 @@ public final class KuaishouChrome {
                                 && hasAnyContent(v);
                         if ((stickLeft || stickRight) && (sideDrawer || topMenu)) {
                             open = true;
+                            candKey = v.getClass().getSimpleName()
+                                    + (stickLeft ? "L" : "R")
+                                    + (sideDrawer ? "D" : "M");
                             detail = " 侧=" + (stickLeft ? "左" : "右")
                                     + " 类别=" + (sideDrawer ? "抽屉" : "菜单")
                                     + " 宽=" + v.getWidth() + "/" + sw
@@ -969,11 +1018,60 @@ public final class KuaishouChrome {
             }
         } catch (Throwable ignored) {
         }
-        String sig = open + detail + "|" + near;
+        // 迟滞确认：同一候选持续 ≥100ms 才真认（见 drawerCandSig）。
+        // 候选消失立刻清账，关抽屉不延迟恢复。
+        boolean confirmed = false;
+        if (open) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (!candKey.equals(drawerCandSig)) {
+                drawerCandSig = candKey;
+                drawerCandSince = now;
+            }
+            confirmed = now - drawerCandSince >= 100L;
+        } else {
+            drawerCandSig = "";
+            drawerCandSince = 0L;
+        }
+        String sig = confirmed + detail + "|" + near;
         if (!sig.equals(drawerSig)) {
             drawerSig = sig;
-            Glass.log("Dock:快手抽屉/菜单展开=" + open + detail + " 近失=" + near);
+            Glass.log("Dock:快手抽屉/菜单展开=" + confirmed
+                    + (open && !confirmed ? "(候选待确认)" : "")
+                    + detail + " 近失=" + near);
         }
-        return open;
+        return confirmed;
+    }
+
+    /**
+     * 候选是不是盖在先行兄弟层之上的浮层：与某个先行可见兄弟
+     * 重叠面积 ≥ 候选面积 40%。真抽屉/顶部菜单是后加的浮层，
+     * 必然压住内容；商城分类栏、频道内容层与兄弟并排布局，
+     * 重叠≈0。父层就是 decor 时先行兄弟是内容根（整屏），
+     * 抽屉照样命中。
+     */
+    private static boolean overlaysSibling(View v) {
+        ViewParent p = v.getParent();
+        if (!(p instanceof ViewGroup)) return false;
+        ViewGroup parent = (ViewGroup) p;
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        int left = loc[0], top = loc[1];
+        int right = left + v.getWidth(), bottom = top + v.getHeight();
+        long area = (long) v.getWidth() * v.getHeight();
+        if (area <= 0) return false;
+        int[] sLoc = new int[2];
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View s = parent.getChildAt(i);
+            if (s == v) break;
+            if (s.getVisibility() != View.VISIBLE
+                    || s.getWidth() <= 0 || s.getHeight() <= 0) continue;
+            s.getLocationInWindow(sLoc);
+            int ow = Math.min(right, sLoc[0] + s.getWidth())
+                    - Math.max(left, sLoc[0]);
+            int oh = Math.min(bottom, sLoc[1] + s.getHeight())
+                    - Math.max(top, sLoc[1]);
+            if (ow > 0 && oh > 0 && (long) ow * oh >= area * 2 / 5) return true;
+        }
+        return false;
     }
 }

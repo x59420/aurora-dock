@@ -44,6 +44,14 @@ public final class MomoAdapter extends HostAdapter {
      *  自驱 40ms 一泵（同拼多多视频页路子，pump 自带节流+变化检测）。 */
     @Override public boolean fastBackdropPump() { return true; }
 
+    private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =
+            new com.aurora.dock.SurfaceVideoSampler("陌陌");
+
+    /** 直播面抓帧采样：此前只有快泵画树，SurfaceView 直播面画不进
+     *  backdrop，玻璃只能回退。声明采样器真抓帧（同其它视频宿主）。 */
+    @Override
+    public com.aurora.dock.VideoSampler videoSampler() { return SAMPLER; }
+
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return MomoPages.hasLiquidTabRules(); }
     @Override public boolean collapsesOnFullPage() { return MomoPages.collapsesOnFullPage(); }

@@ -51,13 +51,17 @@ public final class SurfaceVideoSampler implements VideoSampler {
 
     private static final long CAPTURE_INTERVAL_MS = 25L;
     private static final long RESCAN_MS = 200L;
-    private static final long FRAME_MAX_AGE_MS = 500L;
+    /** 最后一帧好画面的宽限期：500ms 太严，探针认丢/PixelCopy 超时一抖
+     *  就判无帧，玻璃掉回纯色/透明没模糊（日志 0.2.37 淘宝/番茄
+     *  2~3 秒一循环）。宽限内保留上一帧垫底模糊，新帧到即替换。 */
+    private static final long FRAME_MAX_AGE_MS = 2500L;
     private static final long CALLBACK_TIMEOUT_MS = 150L;
 
 
     private HandlerThread thread;
     private Handler worker;
     private volatile boolean capturing;
+    private volatile long captureStartAt;
     private long lastCaptureAt;
     private long lastScanAt;
     private WeakReference<Activity> actRef;
@@ -93,8 +97,12 @@ public final class SurfaceVideoSampler implements VideoSampler {
         }
         ensureWorker();
         long now = SystemClock.uptimeMillis();
+        // 看门狗：worker 卡在反射/latch 上 capturing 永真，之后一帧都不
+        // 再抓（无声永久没采样）。超过 600ms 允许再投一轮。
+        if (capturing && now - captureStartAt > 600L) capturing = false;
         if (!capturing && now - lastCaptureAt >= CAPTURE_INTERVAL_MS) {
             capturing = true;
+            captureStartAt = now;
             lastCaptureAt = now;
             worker.post(new Runnable() {
                 @Override public void run() {
@@ -156,31 +164,41 @@ public final class SurfaceVideoSampler implements VideoSampler {
             rescan(act, reg);
         }
         if (probes.isEmpty()) return;
-        if (probeIndex >= probes.size()) probeIndex = 0;
-        View probe = null;
-        for (int i = 0; i < probes.size(); i++) {
-            View cand = probes.get((probeIndex + i) % probes.size());
-            if (cand != null && cand.isAttachedToWindow() && cand.isShown()) {
-                probe = cand;
-                probeIndex = (probeIndex + i) % probes.size();
-                break;
-            }
-        }
-        if (probe == null) return;
+        // 一轮最多试两个探针：旧写法一个探针抓失败就整轮返回、失败两次
+        // 才换探针，PixelCopy 超时 150ms 一叠，帧龄轻松破 500ms 判无帧。
+        // 同轮换下一个探针再抓，任一成功即出帧。
         Bitmap got = null;
         Rect dst = new Rect();
-        if (probe instanceof SurfaceView) {
-            got = captureSurfaceControl((SurfaceView) probe, reg, dst);
-            if (got == null) got = capturePixelCopy((SurfaceView) probe, reg, dst);
-        } else if (probe instanceof TextureView) {
-            got = captureTexture((TextureView) probe, reg, dst);
-        }
-        if (got == null || !hasPixels(got)) {
+        long attemptStart = SystemClock.uptimeMillis();
+        for (int attempt = 0; attempt < Math.min(4, probes.size()); attempt++) {
+            if (attempt >= 2
+                    && SystemClock.uptimeMillis() - attemptStart > 200L) break;
+            if (probeIndex >= probes.size()) probeIndex = 0;
+            View probe = null;
+            for (int i = 0; i < probes.size(); i++) {
+                View cand = probes.get((probeIndex + i) % probes.size());
+                if (cand != null && cand.isAttachedToWindow() && cand.isShown()) {
+                    probe = cand;
+                    probeIndex = (probeIndex + i) % probes.size();
+                    break;
+                }
+            }
+            if (probe == null) return;
+            dst.setEmpty();
+            if (probe instanceof SurfaceView) {
+                got = captureSurfaceControl((SurfaceView) probe, reg, dst);
+                if (got == null) got = capturePixelCopy((SurfaceView) probe, reg, dst);
+            } else if (probe instanceof TextureView) {
+                got = captureTexture((TextureView) probe, reg, dst);
+            }
+            if (got != null && hasPixels(got)) break;
+            got = null;
             // 全透明 = 抓取失败（受保护面），不当画面用：宁可玻璃透明兜底，
             // 也不能拿黑块合成出灰板分层。
             if (++probeFails >= 2) nextProbe();
-            return;
+            else if (probes.size() > 1) probeIndex = (probeIndex + 1) % probes.size();
         }
+        if (got == null) return;
         probeFails = 0;
         Bitmap out = frame;
         if (out == null || out.isRecycled()
@@ -231,18 +249,28 @@ public final class SurfaceVideoSampler implements VideoSampler {
         while (!stack.isEmpty() && budget-- > 0) {
             View v = stack.remove(stack.size() - 1);
             if (v == null) continue;
+            // 隐藏子树整棵剪掉：旧写法照样把 GONE 页面的子孙全压栈，
+            // 6000 预算被屏外页吃光，当前视频面扫不到、探针表空、
+            // 整轮不出帧（大树宿主采样回退的根子）。
+            if (v.getVisibility() != View.VISIBLE || !v.isShown()) continue;
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
             }
             if (!(v instanceof SurfaceView) && !(v instanceof TextureView)) continue;
-            if (!v.isShown() || v.getWidth() <= 16 || v.getHeight() <= 16) continue;
-            if (v.getWidth() * v.getHeight() < hostArea / 6) continue;
+            if (v.getWidth() <= 16 || v.getHeight() <= 16) continue;
             int[] loc = new int[2];
             v.getLocationInWindow(loc);
             Rect vr = new Rect(loc[0], loc[1], loc[0] + v.getWidth(), loc[1] + v.getHeight());
             Rect inter = new Rect();
             if (!inter.setIntersect(vr, reg)) continue;
+            // 面积门槛按重叠算：整屏视频面积≥宿主1/6 没问题，但信息流
+            // 里嵌的视频面（淘宝/京东/拼多多/支付宝）面积不够1/6却正盖住
+            // 玻璃条带，旧门槛直接拒认、采样必失败。重叠盖住条带一半
+            // 以上就认，排序仍按重叠面积。
+            if (v.getWidth() * v.getHeight() < hostArea / 6
+                    && inter.width() * inter.height() * 2
+                            < reg.width() * reg.height()) continue;
             found.add(v);
             overlaps.add(inter.width() * inter.height());
             hookHolderCallback(v);
@@ -254,6 +282,21 @@ public final class SurfaceVideoSampler implements VideoSampler {
                     View tv = found.get(i); found.set(i, found.get(j)); found.set(j, tv);
                     Integer ti = overlaps.get(i); overlaps.set(i, overlaps.get(j)); overlaps.set(j, ti);
                 }
+            }
+        }
+        // 认层迟滞：扫描预算（6000）被大树吃掉时同一视频面会扫不到，
+        // 探针表一空就整轮不出帧（日志淘宝/番茄层 1→0 循环）。这次没
+        // 扫到但旧探针还活在屏上且与采样区相交，就保留旧探针。
+        if (found.isEmpty()) {
+            for (View old : probes) {
+                if (old == null || !old.isAttachedToWindow() || !old.isShown()
+                        || old.getWidth() <= 16 || old.getHeight() <= 16) continue;
+                int[] loc = new int[2];
+                old.getLocationInWindow(loc);
+                Rect vr = new Rect(loc[0], loc[1],
+                        loc[0] + old.getWidth(), loc[1] + old.getHeight());
+                if (Rect.intersects(vr, reg)) found.add(old);
+                if (found.size() >= 4) break;
             }
         }
         View current = (probeIndex < probes.size()) ? probes.get(probeIndex) : null;

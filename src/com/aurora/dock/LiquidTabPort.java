@@ -270,6 +270,15 @@ final class LiquidTabPort {
     // ---------------------------------------------------------------- ③ 扫底栏带
 
     private static void sweepBand(Activity act, ViewGroup bar, int origBarH) {
+        // onlyOwnBar 的宿主（抖音/Instagram）页面节点一个都不碰：这一扫
+        // 按几何摘「整宽+贴底」的层，信息流帖子下方滚过底栏带时正中判据，
+        // 摘完登记、宿主重绑刷回后又被改压 alpha，点赞/评论/简介整块消失
+        // （IG 2026-12-17 用户报）。底栏自己在 chain 里本来就被排除，
+        // 这一扫对这类宿主只会误伤内容，整段跳过。
+        try {
+            if (Hosts.onlyOwnBar(act.getPackageName())) return;
+        } catch (Throwable ignored) {
+        }
         long now = SystemClock.uptimeMillis();
         // 0.2.3：整屏长列表的宿主（番茄那类）扫得太重，靠 looseGrow 那一档降频。
         boolean novel = Hosts.looseGrow(act.getPackageName());

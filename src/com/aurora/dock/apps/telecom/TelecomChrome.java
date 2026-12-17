@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.RelativeLayout;
 
 import com.aurora.dock.Glass;
@@ -122,9 +123,13 @@ public final class TelecomChrome {
         int origBarH;
         String diagSig = "";
         String bandDiagSig = "";
+        String iconDiagSig = "";
     }
 
     private static final WeakHashMap<Activity, State> STATES = new WeakHashMap<Activity, State>();
+
+    /** 自家导航 inset 监听器（认身份，宿主顶掉就重装）。 */
+    private static View.OnApplyWindowInsetsListener navInsetListener;
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
@@ -139,6 +144,11 @@ public final class TelecomChrome {
             restoreAll(st);
             unhook(act, st);
             return;
+        }
+        try {
+            ensureNavInsetZero(act);
+            captureTabIcons(act, bar, st);
+        } catch (Throwable ignored) {
         }
         long now = android.os.SystemClock.uptimeMillis();
         if (now - st.lastPass < 400L) return;
@@ -497,6 +507,152 @@ public final class TelecomChrome {
             // 屏底、渐变不钳），刷色只会和真背景对不上（丝目同日
             // 用户报「把页面背景色改了」）。这里只留诊断行。
         } catch (Throwable ignored) {
+        }
+    }
+
+
+    /**
+     * 导航 inset 归零防顶掉（14.0.0 底色）：GenericChrome 只装
+     * 一次，宿主之后给 content set 自己的监听器就失效、内容又
+     * 短一截透窗口底。逐轮反射认身份，不是自家的就重装并
+     * requestApplyInsets。只归零 navigationBars 底。
+     */
+    private static void ensureNavInsetZero(Activity act) {
+        View content = act.findViewById(android.R.id.content);
+        if (content == null) return;
+        if (navInsetListener == null) {
+            navInsetListener = new View.OnApplyWindowInsetsListener() {
+                @Override
+                public android.view.WindowInsets onApplyWindowInsets(
+                        View v, android.view.WindowInsets insets) {
+                    try {
+                        if (android.os.Build.VERSION.SDK_INT >= 30) {
+                            int nav = android.view.WindowInsets.Type
+                                    .navigationBars();
+                            android.graphics.Insets in = insets.getInsets(nav);
+                            android.graphics.Insets zero =
+                                    android.graphics.Insets.of(
+                                            in.left, in.top, in.right, 0);
+                            return new android.view.WindowInsets.Builder(insets)
+                                    .setInsets(nav, zero)
+                                    .setInsetsIgnoringVisibility(nav, zero)
+                                    .build();
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    return insets;
+                }
+            };
+        }
+        Object current = null;
+        try {
+            java.lang.reflect.Field li = View.class
+                    .getDeclaredField("mListenerInfo");
+            li.setAccessible(true);
+            Object info = li.get(content);
+            if (info != null) {
+                java.lang.reflect.Field f = info.getClass()
+                        .getDeclaredField("mOnApplyWindowInsetsListener");
+                f.setAccessible(true);
+                current = f.get(info);
+            }
+        } catch (Throwable ignored) {
+            return; // 反射读不到就不盲装，GenericChrome 那份还在
+        }
+        if (current != navInsetListener) {
+            content.setOnApplyWindowInsetsListener(navInsetListener);
+            content.requestApplyInsets();
+            Glass.log("Dock:电信导航inset归零重装（原监听器="
+                    + (current == null ? "无"
+                            : current.getClass().getSimpleName()) + "）");
+        }
+    }
+
+    /**
+     * 看看/逛逛图标抓原生原图（14.0.0）：包内无新图标资源，
+     * 新图是运行时下发到 TabWidgetItem 的 ImageView drawable。
+     * 每格取最大的 ImageView（角标小图排除），drawable 渲染
+     * 192px 存 TelecomGlyphs；选中态按格 isSelected / 文字蓝
+     * 判，切 tab 后另一态自然补齐。抓不到回落官方旧字形。
+     * 诊断行报每格 drawable 类/尺寸，下轮日志对证抓没抓到。
+     */
+    private static void captureTabIcons(Activity act, ViewGroup bar, State st) {
+        if (bar.getChildCount() < 5) return;
+        float d = act.getResources().getDisplayMetrics().density;
+        StringBuilder diag = new StringBuilder();
+        for (int i = 1; i <= 2; i++) {
+            View item = bar.getChildAt(i);
+            if (item == null) continue;
+            ImageView best = null;
+            int bestArea = 0;
+            boolean filled = item.isSelected();
+            ArrayDeque<View> stack = new ArrayDeque<View>();
+            stack.add(item);
+            int budget = 60;
+            while (!stack.isEmpty() && budget-- > 0) {
+                View v = stack.poll();
+                if (v == null) continue;
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int j = 0; j < g.getChildCount(); j++) {
+                        stack.add(g.getChildAt(j));
+                    }
+                }
+                if (v.isSelected()) filled = true;
+                if (v instanceof TextView) {
+                    int tc = ((TextView) v).getCurrentTextColor();
+                    if (Color.blue(tc) > 150 && Color.red(tc) < 120
+                            && Color.alpha(tc) > 200) filled = true;
+                }
+                if (v instanceof ImageView && v.isShown()
+                        && ((ImageView) v).getDrawable() != null
+                        && v.getWidth() >= 18f * d
+                        && v.getHeight() >= 18f * d) {
+                    int area = v.getWidth() * v.getHeight();
+                    if (area > bestArea) {
+                        bestArea = area;
+                        best = (ImageView) v;
+                    }
+                }
+            }
+            if (diag.length() > 0) diag.append(' ');
+            diag.append(i == 1 ? "看看" : "逛逛").append('=');
+            if (best == null) {
+                diag.append("无图");
+                continue;
+            }
+            Drawable dr = best.getDrawable();
+            diag.append(dr.getClass().getSimpleName())
+                    .append(' ').append(best.getWidth()).append('x')
+                    .append(best.getHeight())
+                    .append(filled ? " 选中" : " 未选");
+            if (TelecomGlyphs.captured(i, filled) != null) continue;
+            try {
+                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(
+                        192, 192, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas c = new android.graphics.Canvas(b);
+                Drawable copy = dr.mutate();
+                copy.setBounds(0, 0, 192, 192);
+                copy.draw(c);
+                // 全透明（动画首帧空白等）不存，下一轮再抓。
+                boolean any = false;
+                for (int y = 8; y < 192 && !any; y += 16) {
+                    for (int x = 8; x < 192; x += 16) {
+                        if (Color.alpha(b.getPixel(x, y)) > 40) {
+                            any = true;
+                            break;
+                        }
+                    }
+                }
+                if (any) TelecomGlyphs.setCaptured(i, filled, b);
+                else diag.append("(全透明未存)");
+            } catch (Throwable ignored) {
+            }
+        }
+        String sig = diag.toString();
+        if (!sig.equals(st.iconDiagSig)) {
+            st.iconDiagSig = sig;
+            Glass.log("Dock:电信新图标抓取 " + sig);
         }
     }
 

@@ -72,11 +72,22 @@ public final class AlipayAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return AlipaySweep.noContentPull(); }
     @Override public boolean legacyLayout() { return AlipaySweep.legacyLayout(); }
 
+    /** 标签 11sp：原生字小，恒 12sp 看着大（用户 2026-12-17）。 */
+    @Override public float labelTextSizeSp() { return 11f; }
+    /** 内容死高度补到屏底（日志采样恒纯色，Dock 后无页面像素）。 */
+    @Override public boolean bandFill() { return true; }
+    /** 导航 inset 归零在 AlipayChrome 落地（窗口短导航条那截）。 */
+    @Override public boolean zeroNavInset() { return true; }
+    /** 壳层切 tab 重建，逐帧守卫每帧扫不隔帧（同拼多多口径）。 */
+    @Override public boolean stripGuardEveryFrame() { return true; }
+
     // ---- 页面规则 ----
-    // 故意为空：noContentPull=true 本就不改宿主布局，窗口链拉伸从未生效过、不能带回。保留这个空覆写是挡住 HostAdapter 默认实现
-    // （门票 true 时默认会跑 GenericChrome）；以后自家规则加在这里。
+    // 自家规则在 AlipayChrome（壳层预登记守卫 + 导航 inset 归零铺底）；
+    // 保留覆写挡住 HostAdapter 默认实现（门票 true 时默认会跑 GenericChrome，
+    // 窗口链拉伸从未生效过、不能带回）。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        AlipayChrome.apply(act, bar, origBarH);
     }
 
     private static final com.aurora.dock.SurfaceVideoSampler SAMPLER =

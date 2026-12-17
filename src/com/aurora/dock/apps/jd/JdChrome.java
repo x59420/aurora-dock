@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 import com.aurora.dock.Glass;
 import com.aurora.dock.LayoutGuard;
+import com.aurora.dock.SelfMask;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -146,6 +147,10 @@ public final class JdChrome {
         int shrinkRawBottom;
         int shrinkMiss;
         long lastSemSearchMs;
+        /** 当前在逛格：preDraw 逐帧压底栏外壳（见 suppressBarShell）。 */
+        boolean onGuang;
+        final java.util.Set<View> shellLogged =
+                java.util.Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
         int diagN = -1;
         String diagSig = "";
     }
@@ -182,6 +187,10 @@ public final class JdChrome {
                 decor.getViewTreeObserver().addOnPreDrawListener(
                         new android.view.ViewTreeObserver.OnPreDrawListener() {
                             @Override public boolean onPreDraw() {
+                                // 逛页底栏外壳逐帧压：宿主切格重建/写回
+                                // NavBgBlur 等外壳层，绘制前同帧压掉，
+                                // 不等 400ms 轮询（原生 Dock 出来）。
+                                if (fst.onGuang) suppressBarShell(bar, fst);
                                 // 宿主重排/动画刷回 translationY 时绘制前写回，
                                 // 结算栏不先沉底再升起。
                                 for (java.util.Map.Entry<View, Float> e
@@ -201,11 +210,65 @@ public final class JdChrome {
         }
     }
 
+    /**
+     * 压京东底栏外壳：祖先链只摘底色（guardBackground 预登记，宿主
+     * 写回绘制前同帧摘），同宽同带兄弟装饰层压 alpha。范围只限底栏
+     * 自己那支（祖先 4 层内、兄弟与底栏同宽且贴底栏带），不碰视频
+     * 控件/内容底色——逛页保留原生口径不变。
+     */
+    private static void suppressBarShell(ViewGroup bar, State st) {
+        try {
+            if (bar == null || bar.getWidth() <= 0) return;
+            View root = bar.getRootView();
+            int rootH = root == null ? 0 : root.getHeight();
+            if (rootH <= 0) return;
+            int barW = bar.getWidth();
+            int barH = Math.max(1, bar.getHeight());
+            int[] barLoc = new int[2];
+            bar.getLocationInWindow(barLoc);
+            int barBottom = barLoc[1] + barH;
+            View cur = bar;
+            for (int depth = 0; depth < 4; depth++) {
+                android.view.ViewParent parent = cur.getParent();
+                if (!(parent instanceof ViewGroup)) return;
+                ViewGroup shell = (ViewGroup) parent;
+                if (shell == root || shell.getId() == android.R.id.content) return;
+                if (shell.getHeight() > rootH * 0.45f) return;
+                SelfMask.guardBackground(shell);
+                for (int i = 0; i < shell.getChildCount(); i++) {
+                    View child = shell.getChildAt(i);
+                    if (child == null || child == cur || child == bar) continue;
+                    if (child.getWidth() < barW * 0.8f) continue;
+                    if (child.getHeight() <= 0 || child.getHeight() > barH * 2.2f) continue;
+                    int[] loc = new int[2];
+                    child.getLocationInWindow(loc);
+                    if (Math.abs(loc[1] + child.getHeight() - barBottom) > barH) continue;
+                    if (!SelfMask.masked(child) && st.shellLogged.add(child)) {
+                        Glass.log("Dock:京东逛底栏外壳压掉 "
+                                + child.getClass().getSimpleName() + " "
+                                + child.getWidth() + "x" + child.getHeight());
+                    }
+                    SelfMask.mask(child);
+                    SelfMask.guardBackground(child);
+                }
+                cur = shell;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void scan(Activity act, ViewGroup bar, int origBarH, State st) {
         try {
             // 京东逛保留原生（用户 2026-12-17 定）：结算栏扫描整条停，
             // 已抬/已缩的还原。购物车格探针=3 不受影响照常抬。
-            if (probeSelected(bar) == 1) {
+            // 但底栏外壳（NavBoxContainer/NavBgBlur/JdBlurView，日志
+            // 17:31 1098x195/169）不属于「保留原生」：videoKeepNative
+            // 进格还原把它们 alpha/底色全还回去、清扫又整条停，玻璃后
+            // 就露一条原生模糊栏（用户「原生 Dock 出来」）。控件/底色
+            // 照旧保留，只压底栏自己那支外壳。
+            st.onGuang = probeSelected(bar) == 1;
+            if (st.onGuang) {
+                suppressBarShell(bar, st);
                 for (View v : new ArrayList<View>(st.lifted.keySet())) {
                     Float lift = st.lifted.remove(v);
                     if (v != null) LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);

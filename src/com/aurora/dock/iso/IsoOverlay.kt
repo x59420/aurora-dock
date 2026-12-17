@@ -506,10 +506,9 @@ class IsoOverlay private constructor(
     fun setBackdropSuppressed(suppressed: Boolean) {
         if (disposed) return
         if (backdropSuppressedState != suppressed) backdropSuppressedState = suppressed
-        if (suppressed) {
-            backdropVideoState = false
-            backdropImage.value = null
-        }
+        // 停采只停 painter（防 SurfaceView 黑块），不清空上一帧位图：
+        // 清空后玻璃只剩半透明材质透出真画面、没有模糊（淘宝 SurfaceView
+        // 段与控制器 pushBackdrop 的保留口径一致，此前这里自相矛盾清图）。
     }
 
     /**
@@ -691,7 +690,14 @@ private fun GlassSurface(
     // 把宿主内容画进图层这条路一旦抛过一次错（某些 ROM 上 hardware canvas 不接受
     // 宿主的某些 View），就永久退回「宿主采好的位图」那条，别每帧都去撞同一个异常、
     // 也别让玻璃退化成一块死色 —— 那看起来就是「没有映射画面 / 没有折射」。
-    val painterBroken = remember(hostPainter) { java.util.concurrent.atomic.AtomicBoolean(false) }
+    // painter 抛错停用带重试：旧写法一次瞬时异常（转场期宿主树半拆）
+    // 就永久停用 painter，只剩位图路，采样回退没模糊再也不恢复。
+    // 停 5 秒后重试，宿主树稳了自动恢复实时路。
+    val painterBrokenAt = remember(hostPainter) { java.util.concurrent.atomic.AtomicLong(0L) }
+    fun painterOk(): Boolean {
+        val at = painterBrokenAt.get()
+        return at == 0L || android.os.SystemClock.uptimeMillis() - at > 5000L
+    }
 
     val backdrop = rememberLayerBackdrop(onDraw = {
         val painter = hostPainter
@@ -708,7 +714,7 @@ private fun GlassSurface(
                 ),
                 filterQuality = FilterQuality.Low,
             )
-        } else if (painter != null && !painterBroken.get() && size.width > 0f && size.height > 0f) {
+        } else if (painter != null && painterOk() && size.width > 0f && size.height > 0f) {
             // 位图垫底再画 painter：painter 静默画不出（RN/WebView/自绘面）
             // 或只画一部分时，垫底保证玻璃仍有画面可模糊，不整页没模糊；
             // painter 画出的不透明内容盖在上面，不受影响。
@@ -739,7 +745,7 @@ private fun GlassSurface(
                     native.restoreToCount(save)
                 }
             } catch (_: Throwable) {
-                painterBroken.set(true)
+                painterBrokenAt.set(android.os.SystemClock.uptimeMillis())
                 val frame = image.value
                 if (frame != null && size.width > 0f && size.height > 0f) {
                     drawImage(
@@ -790,7 +796,7 @@ private fun GlassSurface(
                 ),
                 filterQuality = FilterQuality.Low,
             )
-        } else if (hostPainter != null && !painterBroken.get()
+        } else if (hostPainter != null && painterOk()
             && size.width > 0f && size.height > 0f
         ) {
             if (frame != null) {
@@ -817,7 +823,7 @@ private fun GlassSurface(
                     native.restoreToCount(save)
                 }
             } catch (_: Throwable) {
-                painterBroken.set(true)
+                painterBrokenAt.set(android.os.SystemClock.uptimeMillis())
             }
         } else if (frame != null && size.width > 0f && size.height > 0f) {
             drawImage(
@@ -890,7 +896,7 @@ private fun GlassSurface(
                     // 每一帧都重新录一次这一条：内容在滚、视频在动，图层必须跟着重录。
                     // 只读 tick 不改状态，所以只会重绘、不会触发重组。
                     .drawWithContent {
-                        if (hostPainter != null && !painterBroken.get()) frameTick
+                        if (hostPainter != null && painterOk()) frameTick
                         drawContent()
                     }
                     .layerBackdrop(backdrop)
@@ -1404,7 +1410,7 @@ private fun GlassSurface(
                             with(density) { sideRailRegion.height().toDp() }
                         )
                         .drawWithContent {
-                            if (hostPainter != null && !painterBroken.get()) frameTick
+                            if (hostPainter != null && painterOk()) frameTick
                             drawContent()
                         }
                         .layerBackdrop(railBackdrop)

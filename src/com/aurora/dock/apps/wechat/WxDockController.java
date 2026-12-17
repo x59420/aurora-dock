@@ -783,8 +783,10 @@ public final class WxDockController {
         Runnable pending;
         synchronized (ATTEMPT_PENDING) { pending = ATTEMPT_PENDING.get(act); }
         if (pending != null) {
+            // 不在 addView/setContentView 钩子或布局回调里同步跑：
+            // 那时宿主正在遍历/改视图树，同步改树可能崩宿主。投到下一拍。
             MAIN.removeCallbacks(pending);
-            pending.run();
+            MAIN.post(pending);
             return;
         }
         attempt(act, 0);
@@ -826,8 +828,10 @@ public final class WxDockController {
         } else {
             synchronized (SIGNAL_TICK_AT) { SIGNAL_TICK_AT.put(act, now); }
         }
+        // 同上：decor onGlobalLayout 里同步跑 poll 会在布局遍历中改树
+        // （显隐/挡板/几何），投到主线程下一拍再跑，链仍只有一条。
         MAIN.removeCallbacks(poll);
-        poll.run();
+        MAIN.post(poll);
         return true;
     }
 

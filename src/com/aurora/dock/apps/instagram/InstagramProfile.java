@@ -1,0 +1,188 @@
+package com.aurora.dock.apps.instagram;
+
+import android.app.Activity;
+import android.graphics.Rect;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+
+import com.aurora.dock.Glass;
+
+import java.util.ArrayDeque;
+import java.util.Locale;
+import java.util.WeakHashMap;
+
+/**
+ * Instagram 别人主页（推入的二级页）是不是开在最上面（用户 2026-12-17
+ * 18:06：去别人首页 Dock 没有隐藏）。
+ *
+ * 为什么旧判据全漏：IG 推入别人主页时原生底栏原地不动、位置也对，
+ * 内容又停在底栏上沿——「另一 Activity / 底栏不在原位 / 整页盖住底栏」
+ * 三条几何判据一条都不成立；IG 又没开 backMeansPushed /
+ * pagedPushCounts，换页指纹也不跑。Dock 就一直挂在别人主页上。
+ *
+ * 认法（官方包资源名取证）：推入页顶栏左上角有返回键
+ * action_bar_button_back（另有 back_button / header_back_button /
+ * fake_action_bar_back_button 同族），自己主页顶栏是用户名+菜单、
+ * 首页/Reels/搜索/私信根页都没有这个键。资源名带 back_button 或
+ * contentDescription 是返回/back，再加几何闸：贴左（左沿 <25% 屏宽）、
+ * 贴顶（顶沿 <16% 屏高）、尺寸像一颗顶栏按钮（宽 ≤25% 屏宽、
+ * 高 ≤12% 屏高）、可见且 alpha 不低。底部面板的返回键在屏底，
+ * 几何闸天然排除。搜索输入页/通知/详情这类推入页同样带返回键，
+ * 一并收 Dock——本来就只该在主页那几格显示。
+ *
+ * 节奏同 InstagramSheet：100ms 节流，认到的返回键 View 锁存，
+ * 后续只验它还挂着/可见/还在左上角，不全树重认（主页滚动列表
+ * 树大，重认漏一拍 Dock 就闪出来）；连续 2 拍验不过才放回
+ * （返回首页后约 400ms 内恢复）。认到/放开/近失各打日志对证。
+ */
+public final class InstagramProfile {
+
+    private InstagramProfile() {}
+
+    private static final class State {
+        long scanAt;
+        boolean held;
+        java.lang.ref.WeakReference<View> heldView;
+        int missStreak;
+        String nearMissKey = "";
+        long nearMissAt;
+    }
+
+    private static final WeakHashMap<Activity, State> STATES =
+            new WeakHashMap<Activity, State>();
+
+    public static boolean pushedPageOpen(Activity act, View decor, View bar,
+                                         View shield, View layerView) {
+        if (!(decor instanceof ViewGroup)) return false;
+        State st = act == null ? null : STATES.get(act);
+        if (st == null && act != null) {
+            st = new State();
+            STATES.put(act, st);
+        }
+        long now = SystemClock.uptimeMillis();
+        if (st != null && now - st.scanAt < 100L) return st.held;
+        if (st != null) st.scanAt = now;
+        int sw = decor.getWidth();
+        int sh = decor.getHeight();
+        if (sw <= 0 || sh <= 0) return st != null && st.held;
+        int[] decorLoc = new int[2];
+        decor.getLocationInWindow(decorLoc);
+        // 锁存优先：返回键还在左上角就一直收，主页滚动不重认、不闪。
+        if (st != null && st.heldView != null) {
+            View hv = st.heldView.get();
+            if (hv != null && hv.isAttachedToWindow() && hv.isShown()
+                    && hv.getAlpha() >= 0.1f
+                    && hv.getWidth() > 0 && hv.getHeight() > 0
+                    && topLeftBack(rectIn(hv, decorLoc), sw, sh)) {
+                st.missStreak = 0;
+                return true;
+            }
+            if (++st.missStreak < 2) return true;
+            st.heldView = null;
+            st.missStreak = 0;
+            st.held = false;
+            Glass.log("Dock:Instagram 推入页返回键没了，Dock 放回");
+        }
+        boolean found = false;
+        String foundName = "";
+        View foundView = null;
+        try {
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 16000;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                if (v == bar || v == shield || v == layerView) continue;
+                if (looksLikeBack(v) && v.isShown() && v.getAlpha() >= 0.1f
+                        && v.getWidth() > 0 && v.getHeight() > 0) {
+                    Rect r = rectIn(v, decorLoc);
+                    if (topLeftBack(r, sw, sh)) {
+                        found = true;
+                        foundView = v;
+                        foundName = nameOf(v) + " " + r.width() + "x" + r.height()
+                                + "@" + r.left + "," + r.top;
+                        break;
+                    }
+                    if (st != null && r.top < sh * 0.30f) {
+                        String key = nameOf(v) + " " + r.width() + "x" + r.height()
+                                + "@" + r.left + "," + r.top;
+                        if (!key.equals(st.nearMissKey)
+                                && now - st.nearMissAt > 5000L) {
+                            st.nearMissKey = key;
+                            st.nearMissAt = now;
+                            Glass.log("Dock:Instagram 推入页返回键近失 " + key
+                                    + " 屏=" + sw + "x" + sh);
+                        }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        q.add(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            found = false;
+        }
+        if (found && (st == null || !st.held)) {
+            Glass.log("Dock:Instagram 推入页（别人主页等）开着，Dock 收起（"
+                    + foundName + "）");
+        }
+        if (st != null) {
+            st.held = found;
+            if (found && foundView != null) {
+                st.heldView = new java.lang.ref.WeakReference<View>(foundView);
+                st.missStreak = 0;
+            }
+        }
+        return found;
+    }
+
+    /** 左上角一颗顶栏返回键的几何：贴左贴顶、尺寸像按钮。 */
+    private static boolean topLeftBack(Rect r, int sw, int sh) {
+        return r.left < sw * 0.25f
+                && r.top < sh * 0.16f
+                && r.width() <= sw * 0.25f
+                && r.height() <= sh * 0.12f
+                && r.right > 0 && r.bottom > 0;
+    }
+
+    private static boolean looksLikeBack(View v) {
+        String idName = idNameOf(v);
+        if (idName != null && idName.contains("back_button")) return true;
+        CharSequence cd = v.getContentDescription();
+        if (cd != null && v.isClickable()) {
+            String c = cd.toString().toLowerCase(Locale.ROOT);
+            return c.contains("返回") || c.equals("back")
+                    || c.contains("navigate up") || c.contains("go back");
+        }
+        return false;
+    }
+
+    private static String nameOf(View v) {
+        String idName = idNameOf(v);
+        return idName != null && idName.length() > 0
+                ? idName : v.getClass().getSimpleName();
+    }
+
+    private static String idNameOf(View v) {
+        try {
+            if (v.getId() != View.NO_ID) {
+                return v.getResources().getResourceEntryName(v.getId());
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static Rect rectIn(View v, int[] decorLoc) {
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        int left = loc[0] - decorLoc[0];
+        int top = loc[1] - decorLoc[1];
+        return new Rect(left, top, left + v.getWidth(), top + v.getHeight());
+    }
+}

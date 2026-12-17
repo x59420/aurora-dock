@@ -20,7 +20,7 @@ public final class TelecomAssets {
     public static String shortName() { return "DX"; }
 
     public static int tabs() { return 5; }
-    public static String[] tabLabels() { return new String[]{"首页", "查询办理", "星播客", "消息", "我"}; }
+    public static String[] tabLabels() { return new String[]{"首页", "看看", "逛逛", "消息", "我的"}; }
 
     /** 结构固定：读出来的格子少了按这个数画（0 = 不强制）。 */
     public static int forcedTabs() { return 0; }

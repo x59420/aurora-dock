@@ -234,6 +234,14 @@ public final class QqDockController {
          * 而常驻装饰不会再把 Dock 判死。
          */
         final List<View> baselineLayers = new ArrayList<>();
+        /**
+         * 基线真的记上了没有。信号认栏当帧装上时底栏可能还是 0x0（没布局完），
+         * 那一刻 captureBaseline 记不到任何层；基线为空时遮挡判据会把首页自己的
+         * FragmentContainerView 判成「整页盖住底栏」把 Dock 永久收掉（0.2.37 日志
+         * 17:23 实证：挂上即收起、采样 0/5、心跳一直显示=0）。没记上之前不许
+         * 启用遮挡判据，底栏一布局完就在 hostShowsDock 里补记。
+         */
+        boolean baselineReady;
         /** 有没有见过窗口拿到焦点：从没拿到过焦点的机型，不能用"失焦"当收起判据。 */
         boolean sawFocus;
         /** 连续失焦的轮数。 */
@@ -1516,6 +1524,12 @@ public final class QqDockController {
         // 先把外观 / 位置 / 格子刷一遍，再起轮询。
         applyGeometry(act, h);
         refreshTabs(act, h);
+        // 位图采样也要泵：QQ 此前只有 painter，位图垫底永远是空的，
+        // painter 一抛错被永久停用就整页没模糊、无采样可回。pump 自带
+        // 节流+变化检测，同微信口径。
+        if (h.backdrop != null) {
+            try { h.backdrop.pump(); } catch (Throwable ignored) { }
+        }
         pushBackdrop(h);
         applyNavBar(act, h);
         // 这一步必须在底栏已经压透明、玻璃已经挂上之后：记的是"首页本来就该有的样子"。
@@ -1629,6 +1643,7 @@ public final class QqDockController {
                     + " 暂停=" + (h.paused ? 1 : 0)
                     + " 深判=" + (h.deepHide ? 1 : 0)
                     + " 采样=" + h.spotHits + "/5 大层=" + h.spotBig
+                    + " 基线=" + (h.baselineReady ? h.baselineLayers.size() : -1)
                     + " 聊天=" + (h.fastChat ? 1 : 0)
                     + " 焦点=" + (hasFocus ? 1 : 0)
                     + " 原因=" + h.lastWhy);
@@ -1771,7 +1786,9 @@ public final class QqDockController {
         // 明确判出「有一整页压上来 / 侧栏开着 / 弹层在前台」时不许自愈。
         // 上一版这里无条件放回来，于是头像侧栏开着的时候，Dock 收起来 4.5 秒又自己
         // 冒出来 —— 用户看到的就是「点头像 Dock 还是不收」。
-        if (h.deepHide || h.hardHide || h.popups > 0) return;
+        // 基线没记上时 deepHide/hardHide 本身就是误判产物（首页内容层被当整页），
+        // 不能拿它挡自愈，否则 Dock 收下就再也出不来。
+        if ((h.baselineReady && (h.deepHide || h.hardHide)) || h.popups > 0) return;
         if (!barGeometryOk(act, h)) return;
         h.deepHide = false;
         h.hardHide = false;
@@ -1853,6 +1870,20 @@ public final class QqDockController {
         // ⓪ 聊天页（私聊 / 群聊 / 频道会话）已经铺开：这是最硬的一条，每轮都在 tick 里算，
         //    认到就当轮收，不等去抖。
         if (h.fastChat) { h.lastWhy = "聊天页已铺开"; return false; }
+
+        // ⓪-3 基线补记：装上那一刻底栏还没布局（0x0）时基线是空的。底栏几何
+        //      已经过 barGeometryOk（尺寸/位置都对）就当场补记首页基线；补记
+        //      成功前，采样/整页遮挡判据一律不启用——它们全靠基线区分「首页
+        //      常驻层」和「新压上来的页」，没基线必然把首页判成被盖住。
+        //      弹层/侧栏记账/聊天三条硬信号在上面已经判过，不受影响。
+        if (!h.baselineReady && !captureBaseline(decor, h)) {
+            h.deepHide = false;
+            h.hardHide = false;
+            h.spotStreak = 0;
+            h.pageHits = 0;
+            h.lastWhy = "基线未落准，先按底栏可见性显示";
+            return true;
+        }
 
         // ① 窗口失焦：以前这里直接收起 Dock。
         //
@@ -2341,13 +2372,19 @@ public final class QqDockController {
      * 装上这一刻已经存在的层记成基线；之后新压上来的（头像侧栏、二级页、独立窗口的抽屉）
      * 不在基线里，照样一个都跑不掉。
      */
-    private static void captureBaseline(View decor, Holder h) {
+    /** 记基线；底栏还没布局完（尺寸/位置不对）返回 false 且不清空旧基线，等补记。 */
+    private static boolean captureBaseline(View decor, Holder h) {
         try {
+            if (!(decor instanceof ViewGroup) || h.bar == null) return false;
+            Rect br = rectIn(h.bar, decor);
+            int dw = decor.getWidth();
+            int dh = decor.getHeight();
+            if (br.width() <= 0 || br.height() <= 0 || dw <= 0 || dh <= 0
+                    || br.width() < dw * 0.5f || br.bottom < dh * 0.55f) {
+                return false;
+            }
             h.baselineLayers.clear();
             h.baselineRects.clear();
-            if (!(decor instanceof ViewGroup) || h.bar == null) return;
-            Rect br = rectIn(h.bar, decor);
-            if (br.width() <= 0 || br.height() <= 0) return;
             int y = br.centerY();
             float[] ratios = { 0.08f, 0.30f, 0.50f, 0.70f, 0.92f };
             for (int i = 0; i < ratios.length; i++) {
@@ -2367,9 +2404,12 @@ public final class QqDockController {
                     addBaseline(h, pageInContent(hit, h), decor);
                 }
             }
+            h.baselineReady = true;
             Glass.log("QQ:底栏采样基线 " + h.baselineLayers.size() + " 层");
+            return true;
         } catch (Throwable t) {
             Glass.warnOnce("qq-baseline", "QQ:底栏采样基线记录失败 " + t);
+            return false;
         }
     }
 

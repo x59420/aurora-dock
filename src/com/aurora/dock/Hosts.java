@@ -244,6 +244,7 @@ public final class Hosts {
 
     /** 内容容器被宿主算死成「屏高 − 底栏高」时，按高度补到屏底（0.2.2）。 */
     public static boolean bandFill(String pkg) { return p(pkg).bandFill(); }
+    public static float labelTextSizeSp(String pkg) { return p(pkg).labelTextSizeSp(); }
 
     public static boolean legacyLayout(String pkg) { return p(pkg).legacyLayout(); }
 
@@ -302,6 +303,12 @@ public final class Hosts {
     public static boolean drawerOpen(String pkg, android.app.Activity act, android.view.View decor, android.view.View bar,
                                      android.view.View shield, android.view.View layerView) { return p(pkg).drawerOpen(act, decor, bar, shield, layerView); }
 
+    public static boolean pushedPageOpen(String pkg, android.app.Activity act, android.view.View decor,
+                                         android.view.View bar, android.view.View shield,
+                                         android.view.View layerView) {
+        return p(pkg).pushedPageOpen(act, decor, bar, shield, layerView);
+    }
+
     public static boolean sheetOpen(String pkg, android.app.Activity act, android.view.View decor, android.view.View bar,
                                     android.view.View shield, android.view.View layerView) { return p(pkg).sheetOpen(act, decor, bar, shield, layerView); }
 
@@ -316,6 +323,8 @@ public final class Hosts {
     public static int bandSweepTickMod(String pkg) { return p(pkg).bandSweepTickMod(); }
 
     public static boolean navBarLightOnly(String pkg) { return p(pkg).navBarLightOnly(); }
+
+    public static boolean keepNavTransparentOnHide(String pkg) { return p(pkg).keepNavTransparentOnHide(); }
 
     public static boolean darkGlass(String pkg) { return p(pkg).darkGlass(); }
 

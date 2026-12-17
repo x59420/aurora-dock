@@ -60,7 +60,15 @@ public final class PddDock {
         boolean couponByText = !coupon && !video && couponTextOnScreen(h);
         coupon = coupon || couponByText;
         boolean on = video || coupon;
-        videoPage = video;
+        // 读不到选中格（名字空+下标-1）是「未知」，不是「不在采样页」：
+        // 转场/RN重建那几拍读空就关门，快泵停、领券页 painter 又跳过，
+        // 两条采样路一起断，玻璃回退没模糊。只有确证在别的格才关门。
+        boolean knownOther = (nm.length() > 0 && !on)
+                || (nm.length() == 0 && h.shownSelected >= 0
+                        && h.shownSelected != 1 && h.shownSelected != 2);
+        if (!on && !knownOther && samplingPage) on = true;
+        if (video || knownOther) videoPage = video;
+        else if (nm.length() == 0 && h.shownSelected == 1) videoPage = true;
         if (on != samplingPage) {
             samplingPage = on;
             samplingWhy = video ? "多多视频"
