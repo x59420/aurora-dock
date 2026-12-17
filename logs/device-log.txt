@@ -1,4 +1,4 @@
-Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:25:09
+Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:25:38
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��距=8dp 计数=[81, 3, 59]
@@ -1878,3 +1878,48 @@ Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:25:09
 12-17 17:25:09  I [支付宝] 设置:收到设置界面的改动，立刻应用
 12-17 17:25:09  I [支付宝] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
 12-17 17:25:09  I [支付宝] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
+12-17 17:25:11  I [支付宝] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x257
+12-17 17:25:13  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:25:16  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:25:18  I [支付宝] Dock:视频区保留原生（不抬控件/不去底色/不延伸，ZFB）
+12-17 17:25:18  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x511 · 视频层 0 · alpha 255 · luma 240
+12-17 17:25:18  I [支付宝] 背景采样：检测到视频层 1 个（YoukuTextureView）
+12-17 17:25:18  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 1 · alpha 255 · luma 240
+12-17 17:25:18  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x511 · 视频层 1 · alpha 98 · luma 35
+12-17 17:25:20  I [支付宝] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
+12-17 17:25:20  I [支付宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x257
+12-17 17:25:20  W [支付宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 17:25:20  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 停采=false ok · 1280x511 · 视频层 0 · alpha 255 · luma 240
+12-17 17:25:20  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:25:22  I [支付宝] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x257
+12-17 17:25:22  I [支付宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 17:25:23  I [支付宝] Dock:视频区保留原生（不抬控件/不去底色/不延伸，ZFB）
+12-17 17:25:23  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x511 · 视频层 0 · alpha 255 · luma 240
+12-17 17:25:23  I [支付宝] 背景采样：检测到视频层 1 个（YoukuTextureView）
+12-17 17:25:23  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 1 · alpha 255 · luma 240
+12-17 17:25:23  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x511 · 视频层 1 · alpha 98 · luma 49
+12-17 17:25:23  I [支付宝] Dock:视频流收起成按钮（上滑翻页）
+12-17 17:25:24  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 停采=false ok · 1280x511 · 视频层 1 · alpha 98 · luma 63
+12-17 17:25:26  I [支付宝] Dock:视频流展开（点圆展开）
+12-17 17:25:26  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x511 · 视频层 1 · alpha 98 · luma 0
+12-17 17:25:27  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:25:27  I [支付宝] Dock:视频流收起成按钮（上滑翻页）
+12-17 17:25:27  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 停采=false ok · 1280x511 · 视频层 1 · alpha 78 · luma 0
+12-17 17:25:27  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 1 · alpha 98 · luma 11
+12-17 17:25:27  I [支付宝] Dock:角标=[0, 0, 0, 9, 0]
+12-17 17:25:29  W [支付宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 17:25:29  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 停采=false ok · 1280x511 · 视频层 0 · alpha 255 · luma 240
+12-17 17:25:29  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:25:29  I [支付宝] 背景采样：检测到视频层 1 个（YoukuTextureView）
+12-17 17:25:29  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 1 · alpha 255 · luma 240
+12-17 17:25:29  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 停采=false ok · 1280x511 · 视频层 1 · alpha 242 · luma 159
+12-17 17:25:32  I [支付宝] Dock:视频流展开（点圆展开）
+12-17 17:25:32  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x511 · 视频层 1 · alpha 98 · luma 30
+12-17 17:25:32  I [支付宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 17:25:34  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 停采=false ok · 1280x511 · 视频层 1 · alpha 98 · luma 26
+12-17 17:25:34  I [支付宝] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
+12-17 17:25:34  W [支付宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 17:25:34  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 停采=false ok · 1280x511 · 视频层 0 · alpha 255 · luma 240
+12-17 17:25:34  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:25:36  I [支付宝] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x257
+12-17 17:25:37  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
