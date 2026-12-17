@@ -1,4 +1,4 @@
-Aurora Dock 0.2.38 设备日志 · 上传于 2026-12-17 21:20:37
+Aurora Dock 0.2.38 设备日志 · 上传于 2026-12-17 21:21:48
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=DoubleBallSwipeRefreshLayout gap=348 h=2424 padB=0 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
@@ -1592,3 +1592,31 @@ ock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=DoubleBallSw
 12-17 21:20:34  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
 12-17 21:20:34  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
 12-17 21:20:34  I [丝目] Dock:丝目底部内边距补偿 1 处 reserve=247px（末项停 Dock 上方 4dp）
+12-17 21:20:37  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-17 21:20:37  I [丝目] Dock:丝目底部内边距补偿 1 处 reserve=247px（末项停 Dock 上方 4dp）
+12-17 21:20:39  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 21:20:39  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-17 21:20:40  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-17 21:20:40  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-17 21:20:42  I [丝目] Dock:丝目逐格 选中格=0 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-17 21:20:42  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-17 21:20:43  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-17 21:20:43  I [丝目] Dock:丝目铺底 选中格=4 containerBg=无 rootBg=无 container底=2772/2772 decorBg=#ff100e1c
+12-17 21:20:43  I [丝目] Dock:丝目逐格 选中格=0 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-17 21:20:43  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-17 21:20:43  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 21:21:32  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 21:21:35  I [丝目] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-17 21:21:35  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-17 21:21:35  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-17 21:21:35  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-17 21:21:35  I [丝目] Dock:底栏带层 View 1280x179@2593,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-17 21:21:35  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-17 21:21:35  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-17 21:21:35  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-17 21:21:35  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-17 21:21:35  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-17 21:21:35  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-17 21:21:35  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-17 21:21:35  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-17 21:21:35  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
