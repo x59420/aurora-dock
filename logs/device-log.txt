@@ -1,4 +1,4 @@
-Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:28:48
+Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:29:20
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=DoubleBallSwipeRefreshLayout gap=348 h=2424 padB=0 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
@@ -1223,3 +1223,60 @@ ock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=DoubleBallSw
 12-17 17:28:47  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 240
 12-17 17:28:47  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
 12-17 17:28:47  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:28:48  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:28:49  I [淘宝] Dock:底栏底色摘掉 铺底导航栏底色 View 1280x260
+12-17 17:28:49  I [淘宝] 背景采样：检测到视频层 1 个（DWTextureView）
+12-17 17:28:49  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240
+12-17 17:28:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 105 · luma 52
+12-17 17:28:49  I [淘宝] Dock:视频区保留原生（不抬控件/不去底色/不延伸，TB）
+12-17 17:28:49  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2590 - 1280, 2772)）
+12-17 17:28:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 105 · luma 53
+12-17 17:28:50  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 17:28:50  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240
+12-17 17:28:50  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:28:50  I [淘宝] Dock:视频流收起成按钮（上滑翻页）
+12-17 17:28:50  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240
+12-17 17:28:53  I [淘宝] Dock:淘宝抬高诊断 sel=1 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-17 17:28:53  I [淘宝] 背景采样：检测到视频层 1 个（MediaTextureView）
+12-17 17:28:53  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240
+12-17 17:28:53  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 102
+12-17 17:28:53  I [淘宝] Dock:视频流展开（点圆展开）
+12-17 17:28:53  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 101
+12-17 17:28:54  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 17:28:58  I [淘宝] Dock:淘宝抬高诊断 sel=1 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-17 17:28:58  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 128
+12-17 17:28:58  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:29:03  I [淘宝] Dock:淘宝抬高诊断 sel=1 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-17 17:29:03  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 111
+12-17 17:29:05  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 17:29:07  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 240
+12-17 17:29:07  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 56
+12-17 17:29:08  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 212 · luma 95
+12-17 17:29:08  I [淘宝] Dock:淘宝抬高诊断 sel=1 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-17 17:29:08  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:29:10  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 17:29:10  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240
+12-17 17:29:10  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:29:10  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x468 · 视频层 0 · alpha 105 · luma 52
+12-17 17:29:10  I [淘宝] 背景采样：检测到视频层 1 个（DWTextureView）
+12-17 17:29:10  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 105 · luma 52
+12-17 17:29:10  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 105 · luma 52
+12-17 17:29:10  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
+12-17 17:29:10  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x156
+12-17 17:29:10  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 View 1280x1
+12-17 17:29:10  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2590 - 1280, 2772)）
+12-17 17:29:10  I [淘宝] Dock:视频区保留原生（不抬控件/不去底色/不延伸，TB）
+12-17 17:29:10  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 105 · luma 51
+12-17 17:29:12  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2707)）
+12-17 17:29:12  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 17:29:12  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240
+12-17 17:29:12  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:29:12  I [淘宝] 背景采样：检测到视频层 1 个（DWTextureView）
+12-17 17:29:12  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240
+12-17 17:29:12  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 240
+12-17 17:29:12  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 105 · luma 51
+12-17 17:29:12  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x156
+12-17 17:29:12  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 View 1280x1
+12-17 17:29:12  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2590 - 1280, 2772)）
+12-17 17:29:13  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
+12-17 17:29:13  I [淘宝] Dock:淘宝抬高诊断 sel=0 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
