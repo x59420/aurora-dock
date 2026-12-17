@@ -1,4 +1,4 @@
-Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:23:54
+Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:24:20
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��距=8dp 计数=[81, 3, 59]
@@ -1824,3 +1824,27 @@ Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:23:54
 12-17 17:23:47  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
 12-17 17:23:48  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x230
 12-17 17:23:48  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-17 17:23:54  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:23:54  I [QQ] QQ:Dock 收起（底栏位置被盖住（FragmentContainerView 0/5））
+12-17 17:23:54  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-17 17:23:56  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 QQNativeBlurViewWrapper 1280x313
+12-17 17:23:56  I [QQ] QQ:底栏底色摘掉 底栏上方容器 PanelIconLinearLayout 1280x140
+12-17 17:23:56  I [QQ] QQ:底栏底色摘掉 底栏上方容器 LinearLayout 1280x173
+12-17 17:23:56  I [QQ] QQ:底栏伴生层压掉 模糊层 QQBlurViewWrapper 1280x313
+12-17 17:23:58  I [QQ] QQ:心跳 显示=0 暂停=0 深判=1 采样=0/5 大层=5 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
+12-17 17:24:00  I [QQ] QQ:底栏底色摘掉 底栏上方容器 LinearLayout 1280x142
+12-17 17:24:04  I [QQ] QQ:心跳 显示=0 暂停=0 深判=1 采样=0/5 大层=5 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
+12-17 17:24:11  I [QQ] QQ:Dock 收起（底栏位置被盖住（FragmentContainerView 0/5））
+12-17 17:24:11  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-17 17:24:11  I [QQ] QQ:心跳 显示=0 暂停=0 深判=1 采样=0/5 大层=5 聊天=0 焦点=1 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:24:11  I [QQ] QQ:切页底色清扫 tab=3 新增=0 累计压掉=7 摘底色=7
+12-17 17:24:11  I [QQ] QQ:导航栏那条上的层 RelativeLayout 1280x179 bottom=2731/2772 在滚动容器里
+12-17 17:24:11  I [QQ] QQ:底栏底色摘掉 导航栏容器 RelativeLayout 1280x179
+12-17 17:24:13  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=7 摘底色=8
+12-17 17:24:14  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-17 17:24:14  I [QQ] QQ:Dock 收起（底栏位置被盖住（FragmentContainerView 0/5））
+12-17 17:24:14  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-17 17:24:16  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=7 摘底色=8
+12-17 17:24:17  I [QQ] QQ:心跳 显示=0 暂停=0 深判=1 采样=0/5 大层=5 聊天=0 焦点=1 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:24:17  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-17 17:24:17  I [QQ] QQ:Dock 自愈（宿主回到前台）
