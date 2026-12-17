@@ -44,7 +44,7 @@ public final class Backdrop {
     private static final long RESCAN_MS = 1500L;
     /** 没有可用视频帧时的重扫间隔：翻页后新视频面出现，旧层还在表里，
      *  按 1500ms 等就是一秒多没采样（日志：未发现→检测到隔 1~7 秒）。 */
-    private static final long RESCAN_UNHEALTHY_MS = 250L;
+    private static final long RESCAN_UNHEALTHY_MS = 100L;
     /** 两次内容树重绘之间的最小间隔（约 10fps）。玻璃后面还压着一层 4dp 模糊，够用且不抢帧。 */
     private static final long UI_GAP_MS = 80L;
     /** 视频层帧多久算过期。过期就不参与合成 —— 换页后残留的旧画面就是「别的界面」。 */
@@ -110,7 +110,7 @@ public final class Backdrop {
             if (!textureLive && !fastPumpEnabled) return;
             if (liveActive && (fastPumpGate == null
                     || fastPumpGate.getAsBoolean())) pump();
-            main.postDelayed(this, 40L);
+            main.postDelayed(this, 25L);
         }
     };
 
@@ -136,6 +136,19 @@ public final class Backdrop {
         for (Layer l : layers) {
             View v = l.view;
             if (v instanceof TextureView && v.isAttachedToWindow() && v.isShown()
+                    && v.getWidth() > 16 && v.getHeight() > 16
+                    && !l.dst.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** 采样区里有没有 SurfaceView 视频层（painter 画它只会得到黑块，
+     *  停采兜底只该针对它；TextureView 层 painter 能实时带出纹理，
+     *  翻页瞬间层还没认到时停采只会让收起圆/竖条一起没画面）。 */
+    public boolean hasSurfaceVideoLayer() {
+        for (Layer l : layers) {
+            View v = l.view;
+            if (v instanceof SurfaceView && v.isAttachedToWindow() && v.isShown()
                     && v.getWidth() > 16 && v.getHeight() > 16
                     && !l.dst.isEmpty()) return true;
         }
@@ -595,7 +608,7 @@ public final class Backdrop {
         if (!changed && !force && !live) return;
         long now = SystemClock.uptimeMillis();
         long gap = hasLive
-                ? ((textureLive || fastPumpEnabled) ? 40L : UI_GAP_MS)
+                ? ((textureLive || fastPumpEnabled) ? 25L : UI_GAP_MS)
                 : (videoHost ? 120L : UI_GAP_MS);
         if (now - lastUiAt < gap) return;
         lastUiAt = now;

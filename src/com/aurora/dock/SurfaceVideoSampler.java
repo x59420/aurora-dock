@@ -49,7 +49,7 @@ public final class SurfaceVideoSampler implements VideoSampler {
 
     public SurfaceVideoSampler(String label) { this.label = label; }
 
-    private static final long CAPTURE_INTERVAL_MS = 33L;
+    private static final long CAPTURE_INTERVAL_MS = 25L;
     private static final long RESCAN_MS = 200L;
     private static final long FRAME_MAX_AGE_MS = 500L;
     private static final long CALLBACK_TIMEOUT_MS = 150L;

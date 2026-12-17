@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 
 import java.util.ArrayList;
 import java.util.WeakHashMap;
@@ -171,6 +172,7 @@ public final class MomoChrome {
                     if (v == null || !v.isAttachedToWindow() || !v.isShown()) continue;
                     Float lift = st.lifted.remove(v);
                     st.missSince.remove(v);
+                    LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
                     if (lift != null && v.getTranslationY() != 0f) {
                         v.setTranslationY(v.getTranslationY() + lift.floatValue());
                         restored++;
@@ -290,6 +292,13 @@ public final class MomoChrome {
             for (int i = 0; i < n; i++) {
                 View v = cand.get(i);
                 // 单次实测、绝对设定：跑多少趟结果一样，不棘轮。
+                // 守卫登记（第7项）：与既有 preDraw 双向精确钉位同口径，
+                // 宿主写回在分发点就改回，不等绘制前。
+                if (amount[i] != 0) {
+                    LayoutGuard.ownTranslationY(v, 0f, -amount[i]);
+                } else {
+                    LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
+                }
                 if (v.getTranslationY() != -amount[i]) v.setTranslationY(-amount[i]);
                 st.missSince.remove(v);
                 if (amount[i] != 0) {
@@ -320,6 +329,7 @@ public final class MomoChrome {
                 }
                 st.missSince.remove(v);
                 Float lift = st.lifted.remove(v);
+                LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
                 if (lift != null && v.getTranslationY() != 0f) {
                     v.setTranslationY(v.getTranslationY() + lift.floatValue());
                 }

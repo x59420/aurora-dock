@@ -145,6 +145,7 @@ public final class GenericEntry {
 
         hookApplicationCreate();
         hookActivities();
+        hookContentSignals();
         hookFeedTouch();
         hookStarts();
         hookWindowColors();
@@ -368,6 +369,70 @@ public final class GenericEntry {
             Glass.log("Dock:已挂上 Activity 生命周期钩子");
         } catch (Throwable t) {
             Glass.warn("Dock:挂 Activity 钩子失败 " + t);
+        }
+    }
+
+    /**
+     * 框架信号认栏：content 换装 / 窗口焦点回来即时触发 coalesced
+     * discovery/tick，不等 200ms 轮询、首次 attempt 不固定等 250ms。
+     *
+     * 只挂框架类 Activity（宿主改版改不到），覆盖走 GenericEntry 的
+     * 19 家（微信/QQ 专用入口不走这里），平台无包名分支。信号只是
+     * 「现在值得看一眼」：真正的认栏/显隐判据全在 GlassDockController，
+     * 二级页信号在那边按 isHomeFor 闸掉，不会把 Dock 装到二级页。
+     * setContentView/addContentView/onContentChanged 三路互相冗余
+     * （宿主重写其一不调 super 时另两路 + decor layout 监听仍在），
+     * 重复信号在控制器侧 coalesced，风暴不连扫。
+     */
+    private static boolean contentSignalsHooked;
+
+    private static void hookContentSignals() {
+        if (contentSignalsHooked) return;
+        contentSignalsHooked = true;
+        XC_MethodHook signal = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    if (!(param.thisObject instanceof Activity)) return;
+                    Activity a = (Activity) param.thisObject;
+                    if (!Hosts.isHost(a.getPackageName())) return;
+                    GlassDockController.onFrameworkSignal(a);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        try {
+            XposedHelpers.findAndHookMethod(Activity.class, "setContentView",
+                    int.class, signal);
+            XposedHelpers.findAndHookMethod(Activity.class, "setContentView",
+                    View.class, signal);
+            XposedHelpers.findAndHookMethod(Activity.class, "setContentView",
+                    View.class, android.view.ViewGroup.LayoutParams.class, signal);
+            XposedHelpers.findAndHookMethod(Activity.class, "addContentView",
+                    View.class, android.view.ViewGroup.LayoutParams.class, signal);
+            XposedHelpers.findAndHookMethod(Activity.class, "onContentChanged", signal);
+            // 窗口焦点回来（弹层/抽屉关掉、从别的窗口返回）：立刻 tick
+            // 复核显隐，不等轮询。只认拿到焦点这一边。
+            XposedHelpers.findAndHookMethod(Activity.class, "onWindowFocusChanged",
+                    boolean.class, new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                if (!(param.thisObject instanceof Activity)) return;
+                                if (param.args == null || param.args.length < 1
+                                        || !Boolean.TRUE.equals(param.args[0])) return;
+                                Activity a = (Activity) param.thisObject;
+                                if (!Hosts.isHost(a.getPackageName())) return;
+                                TOP = new java.lang.ref.WeakReference<Activity>(a);
+                                GlassDockController.onFrameworkSignal(a);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            Glass.log("Dock:已挂上框架信号（setContentView/addContentView/焦点）");
+        } catch (Throwable t) {
+            contentSignalsHooked = false;
+            Glass.warn("Dock:挂框架信号失败 " + t);
         }
     }
 

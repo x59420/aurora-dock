@@ -832,22 +832,19 @@ private fun GlassSurface(
         }
     })
     val density = LocalDensity.current
-    // 重录节拍：静止 40fps；拖动期间冻结采样保留最后一帧，松手恢复。
+    // 重录节拍：静止约 60fps（竖条采样延迟点名，24ms 慢一帧半）；拖动期间冻结采样保留最后一帧，松手恢复。
     // 拖动时每帧把整棵宿主树重画进采样层 + 三遍玻璃效果，主线程帧率被拖垮，
     // 弹簧帧被跳过就是「生硬」主因；手指在 Dock 上时背后内容基本不动，冻结无损。
     var frameTick by remember { mutableIntStateOf(0) }
     var dockDragging by remember { mutableStateOf(false) }
     // 视频流收起进度：250-400ms 带轻微过冲，宽度/高度/图标位置/透明度同一进度驱动。
     val collapseAnim = remember { Animatable(0f) }
-    // 收起/展开动画期间冻结采样重录（同拖动冻结）：动画每帧重组玻璃，
-    // 再叠 40fps 整棵宿主树重画进采样层，主线程被压满、宿主翻页动画
-    // 跟着掉帧；340ms 内背后画面变化有限，保留最后一帧、停稳恢复。
-    var collapseAnimating by remember { mutableStateOf(false) }
+    // 收起/展开动画期间不冻结采样重录：收起正撞翻页，新页纹理层还没
+    // 认到时录下的那帧是黑/纯色，冻结 340ms 就把黑帧钉在收起圆里
+    // （用户 2026-12-17「Dock 收起画面不见」）。重录照常约 60fps，
+    // 纹理一到画面立刻回来；拖动冻结保留（手指在 Dock 上背后不动）。
     LaunchedEffect(feedCollapsed) {
-        val target = if (feedCollapsed) 1f else 0f
-        if (collapseAnim.value != target) collapseAnimating = true
-        try {
-            collapseAnim.animateTo(
+        collapseAnim.animateTo(
             if (feedCollapsed) 1f else 0f,
             tween(
                 durationMillis = if (feedCollapsed) 340 else 300,
@@ -855,17 +852,14 @@ private fun GlassSurface(
                     0.34f, 1.25f, 0.64f, 1f
                 )
             )
-            )
-        } finally {
-            collapseAnimating = false
-        }
+        )
     }
     val collapseProgress = collapseAnim.value.coerceIn(0f, 1f)
-    LaunchedEffect(hostPainter, dockDragging, collapseAnimating) {
-        if (hostPainter != null && !dockDragging && !collapseAnimating) {
+    LaunchedEffect(hostPainter, dockDragging) {
+        if (hostPainter != null && !dockDragging) {
             frameTick++
             while (true) {
-                kotlinx.coroutines.delay(24L)
+                kotlinx.coroutines.delay(16L)
                 frameTick++
             }
         }

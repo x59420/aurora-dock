@@ -6,6 +6,7 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 
+import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import java.lang.reflect.Field;
@@ -17,7 +18,6 @@ import java.util.WeakHashMap;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
 
 /**
  * 抖音视频输出切原生 TextureView（不写死版本/混淆名版）。
@@ -59,6 +59,11 @@ final class DouyinTexture {
     private static final String SPLASH_ACTIVITY =
             "com.ss.android.ugc.aweme.splash.SplashActivity";
 
+    // 契约解析后的实际类名（改名时与写死常量不同），热路径只读不解析。
+    private static volatile String feedPlayerName = FEED_PLAYER;
+    private static volatile String mainActivityName = MAIN_ACTIVITY;
+    private static volatile String splashActivityName = SPLASH_ACTIVITY;
+
     private static volatile boolean feedHooked;
     private static volatile boolean factoryHooked;
     private static volatile boolean liveHooked;
@@ -97,7 +102,33 @@ final class DouyinTexture {
 
     private static void installFeed(ClassLoader cl) throws Throwable {
         if (feedHooked) return;
-        Class<?> feed = XposedHelpers.findClass(FEED_PLAYER, cl);
+        // 已知名快路；改名后按契约反推：feed 包 + 简单名 + ViewGroup 父类
+        // + 字段里带 getView() 输出对象（工厂发现的前提结构）四信号门控。
+        Class<?> feed = DexContract.resolve(cl, DexContract.Contract.builder("douyin-feed-player")
+                .known(FEED_PLAYER)
+                .prefixes("com.ss.android.ugc.aweme.feed", "com.ss.android.ugc.aweme")
+                .simple("FeedVideoPlayerView")
+                .simpleContains("VideoPlayerView")
+                .extendsName("android.view.ViewGroup")
+                .verifier(DouyinTexture::hasOutputField)
+                .build());
+        if (feed == null) throw new ClassNotFoundException(FEED_PLAYER);
+        feedPlayerName = feed.getName();
+        // 调用栈/上下文比对用的名字同样走契约（解析不到保写死名，旧行为）。
+        mainActivityName = DexContract.resolveName(cl,
+                DexContract.Contract.builder("douyin-main-activity")
+                        .known(MAIN_ACTIVITY)
+                        .prefixes("com.ss.android.ugc.aweme.main", "com.ss.android.ugc.aweme")
+                        .simple("MainActivity")
+                        .extendsName("android.app.Activity")
+                        .build());
+        splashActivityName = DexContract.resolveName(cl,
+                DexContract.Contract.builder("douyin-splash-activity")
+                        .known(SPLASH_ACTIVITY)
+                        .prefixes("com.ss.android.ugc.aweme.splash", "com.ss.android.ugc.aweme")
+                        .simple("SplashActivity")
+                        .extendsName("android.app.Activity")
+                        .build());
         XposedBridge.hookAllConstructors(feed, new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
@@ -110,6 +141,17 @@ final class DouyinTexture {
         });
         feedHooked = true;
         Glass.log("Dock:抖音Texture feed锚点已挂，等首个播放器认工厂");
+    }
+
+    /** 契约校验：类（含父类）有非静态字段，其类型带 getView()->View。 */
+    private static boolean hasOutputField(Class<?> playerClass) {
+        for (Class<?> c = playerClass; c != null; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
+                if (hasGetView(f.getType())) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -221,7 +263,7 @@ final class DouyinTexture {
     /** 工厂共用，只拨 feed 播放器自己那条调用链。 */
     private static boolean fromFeedPlayer() {
         for (StackTraceElement e : Thread.currentThread().getStackTrace()) {
-            if (FEED_PLAYER.equals(e.getClassName())) return true;
+            if (feedPlayerName.equals(e.getClassName())) return true;
         }
         return false;
     }
@@ -230,7 +272,7 @@ final class DouyinTexture {
         Context cur = context;
         for (int i = 0; i < 12 && cur != null; i++) {
             String name = cur.getClass().getName();
-            if (MAIN_ACTIVITY.equals(name) || SPLASH_ACTIVITY.equals(name)) return true;
+            if (mainActivityName.equals(name) || splashActivityName.equals(name)) return true;
             if (!(cur instanceof ContextWrapper)) return false;
             Context base = ((ContextWrapper) cur).getBaseContext();
             if (base == cur) return false;
@@ -248,7 +290,17 @@ final class DouyinTexture {
      */
     private static void installLive(ClassLoader cl) throws Throwable {
         if (liveHooked) return;
-        Class<?> player = XposedHelpers.findClass(LIVE_PLAYER, cl);
+        // 已知名快路；改名后契约反推：livesdkapi 包 + 简单名 + (Context)->View
+        // 创建方法 + config 枚举带 KEEP_TEXTURE_RENDER_VIEW 的结构门控。
+        Class<?> player = DexContract.resolve(cl, DexContract.Contract.builder("douyin-live-player")
+                .known(LIVE_PLAYER)
+                .prefixes("com.bytedance.android.livesdkapi", "com.bytedance.android")
+                .simple("LivePlayerView")
+                .simpleContains("LivePlayer")
+                .methodShape("android.view.View", "android.content.Context")
+                .verifier(DouyinTexture::hasKeepTextureConfig)
+                .build());
+        if (player == null) throw new ClassNotFoundException(LIVE_PLAYER);
 
         Field configField = null;
         Field modeField = null;
@@ -332,6 +384,20 @@ final class DouyinTexture {
         liveHooked = true;
         Glass.log("Dock:抖音Texture 直播锚点已挂 " + player.getName()
                 + "." + create.getName() + "(Context)");
+    }
+
+    /** 契约校验：有字段，其类型内含枚举字段且枚举带 KEEP_TEXTURE_RENDER_VIEW。 */
+    private static boolean hasKeepTextureConfig(Class<?> playerClass) {
+        for (Field f : playerClass.getDeclaredFields()) {
+            if (Modifier.isStatic(f.getModifiers())) continue;
+            for (Field inner : f.getType().getDeclaredFields()) {
+                if (inner.getType().isEnum()
+                        && enumConstant(inner.getType(), "KEEP_TEXTURE_RENDER_VIEW") != null) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static Object enumConstant(Class<?> enumClass, String name) {

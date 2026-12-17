@@ -1,5 +1,7 @@
 package com.aurora.dock.apps.pdd;
 
+import com.aurora.dock.LayoutGuard;
+
 import android.app.Activity;
 import android.graphics.Rect;
 import android.os.SystemClock;
@@ -72,6 +74,10 @@ public final class PddDock {
 
     /** 已经让位过的内容容器（WeakHashMap，避免持有泄漏）。 */
     private static final java.util.WeakHashMap<View, Boolean> INSET_DONE =
+            new java.util.WeakHashMap<View, Boolean>();
+
+    /** 已归零并登记守卫 paddingBottom 的主内容（视频页注销后重新登记用）。 */
+    private static final java.util.WeakHashMap<View, Boolean> PAD_ZEROED =
             new java.util.WeakHashMap<View, Boolean>();
 
     /** 窗口坐标矩形（本地实现，不依赖通用类）。 */
@@ -229,7 +235,15 @@ public final class PddDock {
         // 多多视频保留原生（用户 2026-12-17 定）：主内容不让位延伸。
         // videoPage 由 takeOverBand/isPromoPage 每拍刷新；采样照常。
         noteSamplingPage(h);
-        if (videoPage) return;
+        if (videoPage) {
+            // 多多视频保留原生：主内容让位守卫注销（第7项），宿主写回
+            // 高度/边距/内边距不再被分发点改回；离开视频重新登记。
+            if (h.pddMainContent != null) {
+                LayoutGuard.release(h.pddMainContent, LayoutGuard.HEIGHT
+                        | LayoutGuard.BOTTOM_MARGIN | LayoutGuard.PADDING_BOTTOM);
+            }
+            return;
+        }
         try {
             ViewGroup bar = h.bar;
             ViewParent p = bar.getParent();
@@ -257,6 +271,15 @@ public final class PddDock {
             // 所以这里改成「每次发现不对就补回来」—— 只在值真的不同时才写，天然幂等。
             ViewGroup.LayoutParams lp = content.getLayoutParams();
             if (lp == null) return;
+            // 守卫登记（第7项）：主内容高/下边距目标登记，宿主写回在
+            // 分发点改回，不靠每拍/preDraw 补写（RN 重排闪的根子是
+            // 反复改布局，登记后宿主原值根本落不了地）。
+            LayoutGuard.ownHeight(content, lp.height,
+                    ViewGroup.LayoutParams.MATCH_PARENT);
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                LayoutGuard.ownBottomMargin(content,
+                        ((ViewGroup.MarginLayoutParams) lp).bottomMargin, 0);
+            }
             boolean changed = false;
             if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
                 lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -274,9 +297,13 @@ public final class PddDock {
             int bh = Math.max(1, h.barOrigH > 0 ? h.barOrigH : bar.getHeight());
             int pb = content.getPaddingBottom();
             if (pb > 0 && pb <= bh * 2) {
+                LayoutGuard.ownPaddingBottom(content, pb, 0);
+                PAD_ZEROED.put(content, Boolean.TRUE);
                 content.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
                         content.getPaddingRight(), 0);
                 changed = true;
+            } else if (PAD_ZEROED.containsKey(content)) {
+                LayoutGuard.ownPaddingBottom(content, 0, 0);
             }
             INSET_DONE.put(content, Boolean.TRUE);
             if (!changed) return;

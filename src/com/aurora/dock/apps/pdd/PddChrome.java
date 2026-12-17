@@ -7,6 +7,7 @@ import android.view.ViewParent;
 import android.widget.TextView;
 
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 
 
 import java.util.ArrayList;
@@ -305,9 +306,15 @@ public final class PddChrome {
                     // 控件一直停在原生位被 Dock 压着（日志量一直在变、
                     // 位置没动）。只有宿主明显下沉隐藏（ty 正向 >24dp）
                     // 才不硬拽回，记账保留待其回来；点击小位移直接压回。
-                    if (v.getTranslationY() <= 24f * d
-                            && v.getTranslationY() != -lift) {
-                        v.setTranslationY(-lift);
+                    if (v.getTranslationY() <= 24f * d) {
+                        // 守卫登记（第7项）：抬高位移登记；宿主明显下沉
+                        // 隐藏（ty>24dp）时注销放行，回来扫描重新登记。
+                        LayoutGuard.ownTranslationY(v, 0f, -lift);
+                        if (v.getTranslationY() != -lift) {
+                            v.setTranslationY(-lift);
+                        }
+                    } else {
+                        LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
                     }
                     st.lifted.put(v, (float) lift);
                     matched.add(v);
@@ -332,6 +339,7 @@ public final class PddChrome {
         for (View v : new ArrayList<View>(map.keySet())) {
             if (v == null || (matched != null && matched.contains(v))) continue;
             Float lift = map.remove(v);
+            LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
             if (lift != null && v.getTranslationY() != 0f) {
                 v.setTranslationY(v.getTranslationY() + lift.floatValue());
             }

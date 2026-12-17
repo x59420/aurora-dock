@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 import com.aurora.dock.apps.ChromeKit;
 
 
@@ -223,6 +224,8 @@ public final class TaobaoChrome {
             if (strip == null) return;
             TB_COUPON_DESIRED_BOTTOM.remove(strip);
             TB_COUPON_WANTED.remove(strip);
+            // 进视频格保留原生：还原先注销守卫（第7项）。
+            LayoutGuard.release(strip, LayoutGuard.TRANSLATION_Y);
             Float base = TB_COUPON_BASE.get(strip);
             if (base != null && strip.getTranslationY() != base.floatValue()) {
                 strip.setTranslationY(base.floatValue());
@@ -315,6 +318,10 @@ public final class TaobaoChrome {
                 if (latched != null && Math.abs(want - latched) < 6) want = latched;
                 TB_CART_WANT.put(cart, want);
                 TB_CART_DESIRED.put(cart, want);
+                // 守卫登记（第7项）：购物车内边距目标登记，Weex 重排
+                // 写回在分发点改回；guardCart preDraw 同帧布局保留兜底，
+                // 目标同值不打架。
+                LayoutGuard.ownPaddingBottom(cart, base[3], want);
                 guardCart(cart);
                 TB_DIAG_CART = "根在屏上 内边距=" + cart.getPaddingBottom() + "→" + want
                         + " 根底=" + cartBottom0 + " dockTop=" + dockTop0;
@@ -364,6 +371,16 @@ public final class TaobaoChrome {
         int desired = (cartLoc[1] + cartH) - feedLoc[1];
         Integer latchedH = TB_FEED_H.get(feed);
         if (latchedH != null && latchedH > desired) desired = latchedH;
+        // 守卫登记（第7项）：feed 延伸高登记（锁存值），Weex 写回
+        // 在分发点改回；guardFeed 同帧布局保留兜底。
+        {
+            ViewGroup.LayoutParams flp = feed.getLayoutParams();
+            if (flp != null && desired > feed.getHeight()) {
+                LayoutGuard.ownHeight(feed, flp.height, desired);
+            } else if (flp != null && latchedH != null && latchedH.intValue() > 0) {
+                LayoutGuard.ownHeight(feed, flp.height, latchedH.intValue());
+            }
+        }
         TB_DIAG_CART += " feed高=" + feed.getHeight() + "→" + desired;
         if (desired > feed.getHeight()) {
             // 锁存+迟滞：Weex 重排把高度刷回、我们再改高，逐趟打架=跳动。
@@ -388,6 +405,8 @@ public final class TaobaoChrome {
                 feedPad = feed.getPaddingBottom() + cartWant.intValue();
                 TB_FEED_PAD.put(feed, feedPad);
             }
+            LayoutGuard.ownPaddingBottom(feed,
+                    feedPad.intValue() - cartWant.intValue(), feedPad.intValue());
             if (Math.abs(feed.getPaddingBottom() - feedPad.intValue()) >= 2) {
                 feed.setPadding(feed.getPaddingLeft(), feed.getPaddingTop(),
                         feed.getPaddingRight(), feedPad.intValue());
@@ -550,6 +569,8 @@ public final class TaobaoChrome {
         float want = desired - layoutBottom;
         if (want > base) want = base;
         TB_COUPON_WANTED.put(strip, want);
+        // 动态钉底先更新守卫目标（第7项），自己的修正不被分发点改回。
+        LayoutGuard.ownTranslationY(strip, base.floatValue(), want);
         if (Math.abs(strip.getTranslationY() - want) > 1f) {
             try { strip.animate().cancel(); } catch (Throwable ignored) {}
             strip.setTranslationY(want);
@@ -623,6 +644,7 @@ public final class TaobaoChrome {
         try {
             View cart = TB_CART.get(act);
             if (cart == null) return;
+            LayoutGuard.release(cart, LayoutGuard.PADDING_BOTTOM);
             int[] base = TB_CART_PAD.get(cart);
             if (base != null && cart.getPaddingBottom() != base[3]) {
                 cart.setPadding(base[0], base[1], base[2], base[3]);
@@ -754,6 +776,7 @@ public final class TaobaoChrome {
         Float prevWanted = TB_COUPON_WANTED.get(strip);
         if (prevWanted != null && Math.abs(wanted - prevWanted) < 2f) wanted = prevWanted;
         TB_COUPON_WANTED.put(strip, wanted);
+        LayoutGuard.ownTranslationY(strip, base.floatValue(), wanted);
         guardCoupon(strip);
         TB_DIAG_COUPON = how + " 高=" + strip.getHeight() + " 底=" + bottomNow
                 + " 原底=" + orig + " 位移=" + strip.getTranslationY() + "→" + wanted;

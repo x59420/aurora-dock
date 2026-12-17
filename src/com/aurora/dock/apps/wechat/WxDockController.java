@@ -51,8 +51,18 @@ public final class WxDockController {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    /** 轮询间隔：同步图标 / 选中态 / 可见性。 */
-    private static final long POLL_MS = 200L;
+    /**
+     * 低频兜底轮询间隔：发现/显隐/几何的主通道是框架信号（setContentView、
+     * decor layout、底栏 attach、Fragment 事务等，见 onFrameworkSignal，
+     * 合并后即时 tick）；poll 只兜信号全漏的情况，所以从 200ms 降到
+     * 400ms。按「轮」计的去抖（SUB_HITS、warmStreak）语义随之校准：
+     * 信号 tick 有 100ms 最小间隔，连续两轮至少跨 100ms，poll 兜底时
+     * 两轮跨 400ms——软判据最慢 800ms 生效，强判据（聊天/换页/面板）
+     * 走信号当帧收，不受影响。
+     */
+    private static final long POLL_MS = 400L;
+    /** 信号 tick 的最小间隔：布局回调连发时合并成一轮，防全扫刷屏。 */
+    private static final long SIGNAL_TICK_MIN_MS = 100L;
     /** 找底栏的重试：微信首屏要等布局，最多重试这么多次。 */
     private static final int MAX_TRIES = 60;
     private static final long RETRY_MS = 350L;
@@ -117,6 +127,22 @@ public final class WxDockController {
             new WeakHashMap<Activity, android.view.ViewTreeObserver.OnPreDrawListener>();
     private static final WeakHashMap<Activity, View> GUARD_DECOR =
             new WeakHashMap<Activity, View>();
+    /** 正在等待执行的安装重试：信号来了直接提前跑，不再叠新的重试链。 */
+    private static final WeakHashMap<Activity, Runnable> ATTEMPT_PENDING =
+            new WeakHashMap<Activity, Runnable>();
+    /** 上次信号 tick / 信号分类的时间：合并连发信号。 */
+    private static final WeakHashMap<Activity, Long> SIGNAL_TICK_AT =
+            new WeakHashMap<Activity, Long>();
+    private static final WeakHashMap<Activity, Boolean> SIGNAL_TICK_PENDING =
+            new WeakHashMap<Activity, Boolean>();
+    /** decor 布局/attach 监听（装上之前就挂，发现底栏靠它，不靠轮询）。 */
+    private static final WeakHashMap<View, Object[]> DECOR_WATCHERS =
+            new WeakHashMap<View, Object[]>();
+    private static final WeakHashMap<View, int[]> DECOR_SIZES =
+            new WeakHashMap<View, int[]>();
+    /** 已经挂过 attach/detach 监听的底栏节点。 */
+    private static final WeakHashMap<View, Boolean> BAR_ATTACH_WATCHED =
+            new WeakHashMap<View, Boolean>();
 
     /**
      * 当前真正在前台的那个页面。
@@ -249,11 +275,11 @@ public final class WxDockController {
                         View decor = safeDecor(a);
                         if (decor == null) continue;
                         ViewGroup bar = com.aurora.dock.apps.wechat.WxTabBar.find(decor, a);
-                        if (bar != null) SelfMask.mask(bar);
+                        if (bar != null) maskBar(bar, a);
                     } catch (Throwable ignored) {
                     }
                 }
-                MAIN.postDelayed(this, 200L);
+                MAIN.postDelayed(this, 600L);
             }
         };
         SUPPRESS_GUARD = guard;
@@ -546,6 +572,265 @@ public final class WxDockController {
         }
     }
 
+
+    // ------------------------------------------------------------ 信号驱动 + 守卫登记
+
+    /**
+     * 原生底栏让位的唯一入口：SelfMask 记原值压 alpha，布局守卫登记
+     * alpha=0 + 占位防塌陷，宿主写回在 View 分发点当场被拦（见
+     * WxLayoutGuard）；predraw 压制和低频 poll 是第二、三层兜底。
+     */
+    static void maskBar(View bar, Activity act) {
+        if (bar == null) return;
+        WxLayoutGuard.installHooks();
+        SelfMask.mask(bar);
+        WxLayoutGuard.registerAlpha(bar, SelfMask.effectiveAlpha(bar), act);
+        WxLayoutGuard.registerBarPlaceholder(bar, act);
+        ensureBarAttachWatcher(bar, act);
+    }
+
+    /** 还原底栏：先解除守卫登记（还原原值），再 SelfMask 还原，幂等。 */
+    static void restoreBar(View bar) {
+        if (bar == null) return;
+        WxLayoutGuard.release(bar);
+        SelfMask.restore(bar);
+    }
+
+    /** 底栏节点一被创建（构造钩子）就让位 + 挂 attach 监听 + 即时发现，不等固定延时。 */
+    public static void onTabBarCreated(Activity act, View bar) {
+        if (bar == null || DISABLED) return;
+        maskBar(bar, act);
+        if (act != null) onFrameworkSignal(act, "底栏创建", true);
+    }
+
+    private static Activity activityOfView(View v) {
+        try {
+            android.content.Context c = v.getContext();
+            while (c instanceof android.content.ContextWrapper) {
+                if (c instanceof Activity) return (Activity) c;
+                c = ((android.content.ContextWrapper) c).getBaseContext();
+            }
+            if (c instanceof Activity) return (Activity) c;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /**
+     * 底栏 attach/detach 信号：微信重建/挪动底栏节点时当帧重新发现，
+     * 不等低频 poll 发现节点换人。detach 时用登记时的页面（节点已经
+     * 离开窗口，顺 Context 找可能还是对的，但登记值更稳）。
+     */
+    private static void ensureBarAttachWatcher(final View bar, final Activity owner) {
+        if (bar == null) return;
+        synchronized (BAR_ATTACH_WATCHED) {
+            if (BAR_ATTACH_WATCHED.containsKey(bar)) return;
+            BAR_ATTACH_WATCHED.put(bar, Boolean.TRUE);
+        }
+        try {
+            bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    Activity act = activityOfView(v);
+                    if (act == null) act = owner;
+                    if (act != null) {
+                        // 构造时可能还找不到 Activity、守卫登记没归属：
+                        // attach 时补登记归属，关开关/拆除才解除得掉。
+                        maskBar(v, act);
+                        onFrameworkSignal(act, "底栏attach", true);
+                    }
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    if (owner != null && !owner.isFinishing() && !owner.isDestroyed()) {
+                        onFrameworkSignal(owner, "底栏detach", true);
+                    }
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * decor 布局/attach 监听：装上 Dock 之前就挂。setContentView 之后
+     * 内容树铺开、底栏被 add 进来，都会触发 decor 全局布局——这是
+     * 「底栏出现了」最稳的框架信号，不依赖微信类名。装上之后只在
+     * decor 尺寸变化（转屏/分屏）时才 tick，滚动布局不刷全扫。
+     */
+    private static void ensureDecorWatcher(final Activity act) {
+        if (act == null) return;
+        final View decor = safeDecor(act);
+        if (decor == null) return;
+        synchronized (DECOR_WATCHERS) {
+            if (DECOR_WATCHERS.containsKey(decor)) return;
+        }
+        final android.view.ViewTreeObserver.OnGlobalLayoutListener layout =
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        try {
+                            int w = decor.getWidth();
+                            int h = decor.getHeight();
+                            boolean sizeChanged;
+                            synchronized (DECOR_SIZES) {
+                                int[] last = DECOR_SIZES.get(decor);
+                                sizeChanged = last == null || last[0] != w || last[1] != h;
+                                if (sizeChanged) DECOR_SIZES.put(decor, new int[]{w, h});
+                            }
+                            boolean installed;
+                            synchronized (OVERLAYS) { installed = OVERLAYS.containsKey(act); }
+                            boolean known;
+                            synchronized (KNOWN) { known = KNOWN.containsKey(act); }
+                            if (!known) {
+                                try {
+                                    known = act.getClass().getName().endsWith("LauncherUI");
+                                } catch (Throwable ignored) { }
+                            }
+                            // 未知页面（聊天等二级页）布局连发时不反复分类扫描：
+                            // 只在尺寸变化时发信号，content/fragment 信号负责分类。
+                            if (sizeChanged || (!installed && known)) {
+                                onFrameworkSignal(act, "decor layout", false);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                };
+        final View.OnAttachStateChangeListener attach =
+                new View.OnAttachStateChangeListener() {
+                    @Override
+                    public void onViewAttachedToWindow(View v) {
+                        onFrameworkSignal(act, "decor attach", false);
+                    }
+
+                    @Override
+                    public void onViewDetachedFromWindow(View v) {
+                        // 窗口被摘掉：监听跟着 decor 一起失效，登记清掉，
+                        // 下次 resume/content 信号会按新 decor 重挂。
+                        synchronized (DECOR_WATCHERS) { DECOR_WATCHERS.remove(decor); }
+                        synchronized (DECOR_SIZES) { DECOR_SIZES.remove(decor); }
+                    }
+                };
+        try {
+            decor.getViewTreeObserver().addOnGlobalLayoutListener(layout);
+            decor.addOnAttachStateChangeListener(attach);
+            synchronized (DECOR_WATCHERS) {
+                DECOR_WATCHERS.put(decor, new Object[]{layout, attach});
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void removeDecorWatcher(Activity act) {
+        View decor = act == null ? null : safeDecor(act);
+        if (decor == null) return;
+        Object[] pair;
+        synchronized (DECOR_WATCHERS) { pair = DECOR_WATCHERS.remove(decor); }
+        synchronized (DECOR_SIZES) { DECOR_SIZES.remove(decor); }
+        if (pair == null) return;
+        try {
+            decor.getViewTreeObserver().removeOnGlobalLayoutListener(
+                    (android.view.ViewTreeObserver.OnGlobalLayoutListener) pair[0]);
+        } catch (Throwable ignored) {
+        }
+        try {
+            decor.removeOnAttachStateChangeListener(
+                    (View.OnAttachStateChangeListener) pair[1]);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 框架信号统一入口（LiquidTab 对齐第 5 项）：setContentView/
+     * addContentView、decor layout/attach、底栏创建/attach/detach/
+     * addView/removeView、Fragment 生命周期/事务都汇到这里，合并后
+     * 即时 discovery/tick；poll 降为低频兜底。
+     *
+     * strong=true 是「底栏本体出现了」这类硬证据（构造/addView/attach），
+     * 直接发现；弱信号（content/layout/fragment）先确认是首页再发现，
+     * 免得每个二级页都触发一轮全树扫描。连发信号按 100ms 合并。
+     */
+    public static void onFrameworkSignal(final Activity act, String why, boolean strong) {
+        if (act == null || DISABLED) return;
+        try {
+            if (act.isFinishing() || act.isDestroyed()) return;
+            ensureDecorWatcher(act);
+            boolean installed;
+            synchronized (OVERLAYS) { installed = OVERLAYS.containsKey(act); }
+            if (installed) {
+                signalTick(act, false);
+                return;
+            }
+            if (!strong) {
+                // 先节流再分类：isHost 可能全树找底栏，连发弱信号不能反复扫。
+                long now = SystemClock.uptimeMillis();
+                synchronized (SIGNAL_TICK_AT) {
+                    Long last = SIGNAL_TICK_AT.get(act);
+                    if (last != null && now - last < SIGNAL_TICK_MIN_MS) return;
+                    SIGNAL_TICK_AT.put(act, now);
+                }
+            }
+            boolean known;
+            synchronized (KNOWN) { known = KNOWN.containsKey(act); }
+            if (!strong && !known && !isHost(act)) return;
+            requestDiscovery(act);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 即时发现：已有重试在等就提前跑它（不叠链），没有就立刻 attempt。 */
+    private static void requestDiscovery(Activity act) {
+        Runnable pending;
+        synchronized (ATTEMPT_PENDING) { pending = ATTEMPT_PENDING.get(act); }
+        if (pending != null) {
+            MAIN.removeCallbacks(pending);
+            pending.run();
+            return;
+        }
+        attempt(act, 0);
+    }
+
+    /**
+     * 信号驱动的一轮 tick：把 poll 提前跑，跑完它自己按低频间隔续排，
+     * 全程只有一条链（先 removeCallbacks 再 run，旧代码直接 run 会
+     * 叠出多条 poll 链）。100ms 内连发的信号合并成一轮。
+     */
+    private static boolean signalTick(final Activity act, boolean force) {
+        final Runnable poll;
+        synchronized (POLLERS) { poll = POLLERS.get(act); }
+        if (poll == null) return false;
+        long now = SystemClock.uptimeMillis();
+        if (!force) {
+            long wait;
+            synchronized (SIGNAL_TICK_AT) {
+                Long last = SIGNAL_TICK_AT.get(act);
+                wait = last == null ? 0L : SIGNAL_TICK_MIN_MS - (now - last);
+                if (wait <= 0L) SIGNAL_TICK_AT.put(act, now);
+            }
+            if (wait > 0L) {
+                synchronized (SIGNAL_TICK_PENDING) {
+                    if (SIGNAL_TICK_PENDING.containsKey(act)) return true;
+                    SIGNAL_TICK_PENDING.put(act, Boolean.TRUE);
+                }
+                MAIN.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        synchronized (SIGNAL_TICK_PENDING) {
+                            SIGNAL_TICK_PENDING.remove(act);
+                        }
+                        signalTick(act, true);
+                    }
+                }, wait);
+                return true;
+            }
+        } else {
+            synchronized (SIGNAL_TICK_AT) { SIGNAL_TICK_AT.put(act, now); }
+        }
+        MAIN.removeCallbacks(poll);
+        poll.run();
+        return true;
+    }
+
     public static void hideAll() {
         java.util.List<Activity> acts;
         synchronized (OVERLAYS) {
@@ -562,7 +847,7 @@ public final class WxDockController {
             lockShow(a, 700L);
             ViewGroup bar;
             synchronized (BARS) { bar = BARS.get(a); }
-            if (bar != null) SelfMask.mask(bar);
+            if (bar != null) maskBar(bar, a);
             View shield;
             synchronized (SHIELDS) { shield = SHIELDS.get(a); }
             if (shield != null) shield.setVisibility(View.GONE);
@@ -595,7 +880,8 @@ public final class WxDockController {
         // 先把原生底栏压住：轮询最多要等 200ms 才跑，这段时间原生那条会露出来一下。
         ViewGroup known;
         synchronized (BARS) { known = BARS.get(act); }
-        if (known != null && known.getVisibility() == View.VISIBLE) SelfMask.mask(known);
+        ensureDecorWatcher(act);
+        if (known != null && known.getVisibility() == View.VISIBLE) maskBar(known, act);
         if (OVERLAYS.containsKey(act)) {
             // 从聊天页 / 二级页返回首页：这一下必须当帧就摆出来。
             //
@@ -605,11 +891,7 @@ public final class WxDockController {
             // 80ms 后再补一次，兜住「首页先 resume、聊天页还在退场」的那一帧。
             kickShow(act, 0L);
             kickShow(act, 80L);
-            Runnable refresh = POLLERS.get(act);
-            if (refresh != null) {
-                refresh.run();
-                return;
-            }
+            if (signalTick(act, true)) return;
             // 玻璃层还在但轮询已经停了（看门狗、渲染失败都可能把它清掉）：
             // 这种情况下以前会一直黑着不回来，现在直接重装一次。
             teardown(act, "轮询已停，回前台重装");
@@ -653,6 +935,9 @@ public final class WxDockController {
     public static void onAnyCreate(Activity act) {
         if (act == null) return;
         synchronized (RESUMED_AT) { RESUMED_AT.put(act, SystemClock.uptimeMillis()); }
+        // 页面一创建就挂 decor 监听：setContentView 后内容一铺开就发现底栏，
+        // 不等 onResume + 固定延时。
+        ensureDecorWatcher(act);
     }
 
     /**
@@ -844,9 +1129,17 @@ public final class WxDockController {
     // ------------------------------------------------------------ 安装
 
     private static void attempt(final Activity act, final int n) {
-        MAIN.postDelayed(new Runnable() {
+        // 重试链合并：已经有一轮在等时，新的 attempt(0) 不再叠链，
+        // 信号路径会把在等的那轮提前跑（requestDiscovery）。
+        synchronized (ATTEMPT_PENDING) {
+            if (n == 0 && ATTEMPT_PENDING.containsKey(act)) return;
+        }
+        Runnable task = new Runnable() {
             @Override
             public void run() {
+                synchronized (ATTEMPT_PENDING) {
+                    if (ATTEMPT_PENDING.get(act) == this) ATTEMPT_PENDING.remove(act);
+                }
                 try {
                     if (act.isFinishing() || act.isDestroyed()) return;
                     if (OVERLAYS.containsKey(act)) return;
@@ -862,7 +1155,11 @@ public final class WxDockController {
                     Glass.error("底栏:安装过程出错", t);
                 }
             }
-        }, n == 0 ? 300L : RETRY_MS);
+        };
+        synchronized (ATTEMPT_PENDING) { ATTEMPT_PENDING.put(act, task); }
+        // 首次 attempt 不再固定等 300ms：信号到就当帧试，认不到靠
+        // decor layout/底栏 attach 信号提前重试，350ms 重试链只兜底。
+        MAIN.postDelayed(task, n == 0 ? 0L : RETRY_MS);
     }
 
     private static View safeDecor(Activity act) {
@@ -875,13 +1172,16 @@ public final class WxDockController {
 
     private static boolean install(final Activity act) {
         if (DISABLED) return true;
+        ensureDecorWatcher(act);
         Glass.setVerbose(DockPrefs.logEnabled(act));
         if (!DockPrefs.wxEnabled(act)) {
             // 用户在设置里关掉了：把之前压掉的原生底栏恢复。
             for (Activity a : new ArrayList<Activity>(BARS.keySet())) {
                 ViewGroup b = BARS.get(a);
-                if (b != null) SelfMask.restore(b);
+                if (b != null) restoreBar(b);
             }
+            // 底栏构造钩子先行登记过的层也要解除守卫，别把 alpha 钉死在 0。
+            WxLayoutGuard.releaseOwner(act);
             return true;
         }
         final View decor = safeDecor(act);
@@ -896,7 +1196,7 @@ public final class WxDockController {
             SUB_PAGE = true;
             try {
                 ViewGroup b = com.aurora.dock.apps.wechat.WxTabBar.find((ViewGroup) decor, act);
-                if (b != null) SelfMask.mask(b);
+                if (b != null) maskBar(b, act);
             } catch (Throwable ignored) {
             }
             return true;
@@ -941,7 +1241,7 @@ public final class WxDockController {
 
         // 先藏原生底栏，再慢慢建玻璃。否则冷启动时原生底栏会一直露着，
         // 直到用户滑一下触发玻璃绘制才被藏掉。
-        SelfMask.mask(bar);
+        maskBar(bar, act);
 
         List<View> items = com.aurora.dock.apps.wechat.WxTabBar.items(bar);
         if (items.size() < 3) {
@@ -1007,6 +1307,11 @@ public final class WxDockController {
                 } catch (Throwable t) {
                     Glass.warnOnce("iso-tab-click", "转发导航点击失败: " + t);
                 }
+                // 切 tab 后选中态/图标靠 tick 同步：信号即时跑一轮，
+                // 不等低频 poll（poll 已降为兜底）。
+                MAIN.postDelayed(new Runnable() {
+                    @Override public void run() { signalTick(act, true); }
+                }, 80L);
             }
         };
         final Runnable onPlus = new Runnable() {
@@ -1041,7 +1346,7 @@ public final class WxDockController {
         }
         if (created == null) {
             Glass.warn("底栏:两套渲染器都没起来，保留微信原生底栏");
-            SelfMask.restore(bar);
+            restoreBar(bar);
             return true;
         }
         final DockLayer iso = created;
@@ -1066,6 +1371,7 @@ public final class WxDockController {
                 }
             });
             ((ViewGroup) decor).addView(shield, new FrameLayout.LayoutParams(0, 0));
+            WxLayoutGuard.registerShield(shield, act);
             shield.setVisibility(View.GONE);
             synchronized (SHIELDS) { SHIELDS.put(act, shield); }
         } catch (Throwable t) {
@@ -1078,7 +1384,7 @@ public final class WxDockController {
         } catch (Throwable t) {
             Glass.error("底栏:玻璃层挂不上窗口", t);
             iso.dispose();
-            SelfMask.restore(bar);
+            restoreBar(bar);
             return true;
         }
 
@@ -1201,8 +1507,8 @@ public final class WxDockController {
                                 targets[0] = new ArrayList<View>(freshItems);
                                 synchronized (BARS) { BARS.put(act, fresh); }
                                 synchronized (ITEMS) { ITEMS.put(act, targets[0]); }
-                                SelfMask.restore(currentBar);
-                                SelfMask.mask(fresh);
+                                restoreBar(currentBar);
+                                maskBar(fresh, act);
                                 currentBar = fresh;
                                 Glass.log("底栏:微信重建了底栏节点，已重新接管");
                             }
@@ -1251,8 +1557,10 @@ public final class WxDockController {
                     // 从聊天页 / 别的 tab 回来时它不会再闪一下，观感才像"原生本来就不存在"。
                     if (currentBar != null && currentBar.getVisibility() == View.VISIBLE
                             && !SelfMask.masked(currentBar)) {
-                        SelfMask.mask(currentBar);
+                        maskBar(currentBar, act);
                     }
+                    // 底栏正常改尺寸（转屏/主题）后刷新防塌陷登记值。
+                    if (currentBar != null) WxLayoutGuard.refreshBarPlaceholder(currentBar);
 
                     // 原生底栏还在、还有实体，就显示；不然收起来。
                     // 前台必须是首页：聊天页 / 添加朋友页 / 扫一扫压上来时一律收起。
@@ -1374,7 +1682,7 @@ public final class WxDockController {
                             animate(iso.view(), true, returning || returningSoon(act));
                         }
                         // 每一轮都确认一次原生底栏是藏着的：微信自己会时不时把 alpha 还原。
-                        if (!SelfMask.masked(currentBar)) SelfMask.mask(currentBar);
+                        if (!SelfMask.masked(currentBar)) maskBar(currentBar, act);
                         setShield(act, true);
                     } else if (returning && !strongBlocked && !otherOnTop && !NON_HOST) {
                         // 回首页的这一瞬判据还没稳住：既不解散也不补，保持当前的样子，
@@ -1939,7 +2247,7 @@ public final class WxDockController {
                     lp.height = shHeight;
                     lp.topMargin = shTop;
                     lp.leftMargin = 0;
-                    shield.setLayoutParams(lp);
+                    WxLayoutGuard.applyLayoutParams(shield, lp);
                 }
             }
         } catch (Throwable t) {
@@ -2156,7 +2464,7 @@ public final class WxDockController {
             setShield(act, true);
             ViewGroup bar;
             synchronized (BARS) { bar = BARS.get(act); }
-            if (bar != null) SelfMask.mask(bar);
+            if (bar != null) maskBar(bar, act);
             Backdrop bd = BACKDROPS.get(act);
             if (bd != null) bd.setActive(true);
             // 上一页留下的「刚收起，先别显示」静默期，回首页当场作废。
@@ -2335,7 +2643,7 @@ public final class WxDockController {
                             try {
                                 ViewGroup bar;
                                 synchronized (BARS) { bar = BARS.get(act); }
-                                if (bar != null && bar.getAlpha() > 0.01f) SelfMask.mask(bar);
+                                if (bar != null && bar.getAlpha() > 0.01f) maskBar(bar, act);
                                 // 进聊天信号若落在绘制中途，hideNow 可能赶不上这一帧；
                                 // 绘制前再验一次：聊天已进入而玻璃还露着，这一帧就不许画出来。
                                 boolean chatHidden;
@@ -2378,6 +2686,10 @@ public final class WxDockController {
     public static void teardown(Activity act, String reason) {
         if (act == null) return;
         removeGuard(act);
+        removeDecorWatcher(act);
+        Runnable pendingAttempt;
+        synchronized (ATTEMPT_PENDING) { pendingAttempt = ATTEMPT_PENDING.remove(act); }
+        if (pendingAttempt != null) MAIN.removeCallbacks(pendingAttempt);
         removePanelWatcher(act);
         DockLayer iso;
         Backdrop backdrop;
@@ -2419,8 +2731,11 @@ public final class WxDockController {
             } catch (Throwable ignored) {
             }
         }
+        // 这个页面名下的守卫登记全部还原解除（底栏/挡板/先行登记层），
+        // 再 SelfMask 还原底栏，值相同幂等。
+        WxLayoutGuard.releaseOwner(act);
         if (bar != null) {
-            SelfMask.restore(bar);
+            restoreBar(bar);
         }
         if (iso != null || bar != null) {
             Glass.log("底栏:已卸载（" + reason + "），微信原生底栏恢复");

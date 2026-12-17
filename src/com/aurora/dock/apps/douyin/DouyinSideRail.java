@@ -37,7 +37,7 @@ public final class DouyinSideRail {
     // 跟原生控件走（用户 2026-12-17：竖条没固定在画面上、不跟原生控件走）：
     // 旧版位置锁存把玻璃钉死，翻页时原生控件随页面走、玻璃留在原地，
     // 两列控件上下错开就是重影（截图 8302）。现在每扫按原生墨迹现算
-    // 矩形，玻璃贴着控件列走。40ms 快跟扫描靠控件缓存：认到的控件
+    // 矩形，玻璃贴着控件列走。逐帧快跟扫描靠控件缓存：认到的控件
     // View 缓存下来，每扫只读位置/文字，不再全树 BFS；缓存失效
     // （脱离窗口/移出右列/文字变样）才全扫重认。位图按文字+选中态
     // 缓存，没变不重抓、不重算墨迹。
@@ -130,6 +130,14 @@ public final class DouyinSideRail {
             while (!queue.isEmpty() && budget-- > 0) {
                 View v = queue.poll();
                 if (v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.1f) continue;
+                // 屏外整宽子树整枝剪掉：tab pager 里首页/朋友/消息几页
+                // 同时活着，屏外页的计数列吃掉 6000 预算，朋友页的真
+                // 控件列还没扫到预算就没了，竖条不出（用户实证）。
+                if (v != decor && v instanceof ViewGroup
+                        && v.getWidth() >= w * 0.5f) {
+                    v.getLocationInWindow(loc);
+                    if (loc[0] + v.getWidth() <= 0 || loc[0] >= w) continue;
+                }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) queue.add(g.getChildAt(i));
@@ -146,7 +154,15 @@ public final class DouyinSideRail {
                 if (cx < w * 0.80f || cy < h * 0.28f || cy > h * 0.90f) continue;
                 counts.add((TextView) v);
             }
-            if (counts.size() < 3) return null;
+            if (counts.size() < 3) {
+                // 以前静默返回，日志里看不出是没认到还是被门控挡了。
+                String diag = "counts=" + counts.size() + " 预算余=" + budget;
+                if (!diag.equals(lastDiagSig)) {
+                    lastDiagSig = diag;
+                    Glass.logPublic("Dock:抖音竖玻璃条未认到 " + diag);
+                }
+                return null;
+            }
 
             // 2) 每颗计数往上爬到控件容器（图标+计数那一格），不爬进整列容器。
             List<View> items = new ArrayList<>();
@@ -241,7 +257,7 @@ public final class DouyinSideRail {
 
     /**
      * 按控件当前位置组竖条：玻璃矩形贴原生墨迹现算，翻页时随控件走。
-     * 位图按文字+选中/激活态+尺寸缓存，没变不重抓（40ms 快跟不烧主线程）。
+     * 位图按文字+选中/激活态+尺寸缓存，没变不重抓（逐帧快跟不烧主线程）。
      */
     private static SideRail buildRail(List<View> sortedItems, List<String> sortedTexts,
                                       int w, int h, float d) {

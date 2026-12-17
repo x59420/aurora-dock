@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
@@ -120,9 +121,6 @@ public final class TelecomChrome {
         long lastListenerFix;
         int origBarH;
         String diagSig = "";
-        /** 我们改过的窗口背景原值（还原用）；windowBgTouched 区分没改过。 */
-        Drawable windowBgOrig;
-        boolean windowBgTouched;
         String bandDiagSig = "";
     }
 
@@ -172,7 +170,6 @@ public final class TelecomChrome {
         // 底栏不在屏底（推送页/键盘/宿主收起底栏）：不铺，已扩的全部还原，
         // 免得锚底元素被留在屏外。底栏底边允许差一个导航栏的距离。
         if (barTop + barH < rootH - (int) (64f * d)) {
-            restoreWindowBg(act, st);
             int n = restoreAll(st);
             if (n > 0) Glass.log("Dock:电信底栏不在屏底，还原铺底 " + n + " 处");
             st.rootRef = null;
@@ -496,14 +493,9 @@ public final class TelecomChrome {
                 st.bandDiagSig = diag;
                 Glass.log("Dock:电信底色诊断 " + diag);
             }
-            if (color == 0 || w == null) return;
-            if (decorBg instanceof ColorDrawable
-                    && ((ColorDrawable) decorBg).getColor() == color) return;
-            if (!st.windowBgTouched) {
-                st.windowBgOrig = decorBg;
-                st.windowBgTouched = true;
-            }
-            w.setBackgroundDrawable(new ColorDrawable(color));
+            // 不再刷窗口背景：页面背景由宿主自己的层铺满（链已扩到
+            // 屏底、渐变不钳），刷色只会和真背景对不上（丝目同日
+            // 用户报「把页面背景色改了」）。这里只留诊断行。
         } catch (Throwable ignored) {
         }
     }
@@ -538,17 +530,6 @@ public final class TelecomChrome {
             return Color.alpha(c) > 200 ? c : 0;
         } catch (Throwable ignored) {
             return 0;
-        }
-    }
-
-    private static void restoreWindowBg(Activity act, State st) {
-        try {
-            if (!st.windowBgTouched) return;
-            st.windowBgTouched = false;
-            Window w = act.getWindow();
-            if (w != null) w.setBackgroundDrawable(st.windowBgOrig);
-            st.windowBgOrig = null;
-        } catch (Throwable ignored) {
         }
     }
 
@@ -639,11 +620,18 @@ public final class TelecomChrome {
                 // weight 子项写显式高度会被权重分配吃掉（补多少扣多少）：
                 // 收起下方纯占位条，权重自己把内容根铺到父容器底。
                 collapseSpacersAfter(page, barH, d, st);
-            } else if (lp.height != desiredH) {
-                lp.height = desiredH;
-                page.setLayoutParams(lp);
+            } else {
+                // 守卫登记（第7项）：补高目标登记，宿主写回在分发点改回；
+                // 上面的「采纳新原值」在守卫下走不到（值恒为目标），与
+                // 平台 growSaved 同口径，还原路径先注销再写原值。
+                LayoutGuard.ownHeight(page, sv.lpHeight, desiredH);
+                if (lp.height != desiredH) {
+                    lp.height = desiredH;
+                    page.setLayoutParams(lp);
+                }
             }
             int wantPad = sv.paddingBottom + ext;
+            LayoutGuard.ownPaddingBottom(page, sv.paddingBottom, wantPad);
             if (page.getPaddingBottom() != wantPad) {
                 page.setPadding(page.getPaddingLeft(), page.getPaddingTop(),
                         page.getPaddingRight(), wantPad);
@@ -652,14 +640,11 @@ public final class TelecomChrome {
                 ((ViewGroup) page).setClipToPadding(false);
                 sv.changedClip = true;
             }
-            // 渐变底别跟着延伸拉长：drawable bounds 钳回原生高度，
-            // 延伸区不画渐变尾巴，透窗口底（已同步渐变尾端色）。
-            // 宿主 layout 会把 bounds 写回整高，apply 节拍每轮复钳。
-            Drawable bg = page.getBackground();
-            if (bg instanceof GradientDrawable && sv.nativeH > 0
-                    && page.getHeight() > sv.nativeH) {
-                bg.setBounds(0, 0, page.getWidth(), sv.nativeH);
-            }
+            // 2026-12-17 12:47 日志（0.2.36）：上一版把渐变 bounds 钳回
+            // 原生高、延伸区透窗口 #f8f8f8，诊断行来源恒是实色层、
+            // 渐变尾从没生效，延伸区与页面渐变两色 = 用户看到的底色带。
+            // 不再钳：宿主自己的渐变底随容器延伸铺满到屏底（+178px
+            // 拉伸），不刷窗口色、不改页面背景。
             return ext;
         } catch (Throwable ignored) {
             return 0;
@@ -671,6 +656,8 @@ public final class TelecomChrome {
     /** 只还原仍是我们写的值；宿主已改写的一律不覆盖。 */
     private static void restoreValues(View v, Saved sv) {
         if (v == null || sv == null) return;
+        // 还原先注销守卫（第7项），否则写回原值会被分发点改回目标。
+        LayoutGuard.release(v, LayoutGuard.HEIGHT | LayoutGuard.PADDING_BOTTOM);
         try {
             ViewGroup.LayoutParams lp = v.getLayoutParams();
             boolean lpChanged = false;
@@ -910,8 +897,10 @@ public final class TelecomChrome {
                 if (sib == null || sib.getVisibility() == View.GONE) continue;
                 if (!isPlainSpacer(sib, parent.getWidth(), maxH)) break;
                 ViewGroup.LayoutParams slp = sib.getLayoutParams();
-                if (slp == null || slp.height == 0) continue;
+                if (slp == null) continue;
                 if (!st.spacers.containsKey(sib)) st.spacers.put(sib, slp.height);
+                LayoutGuard.ownHeight(sib, st.spacers.get(sib), 0);
+                if (slp.height == 0) continue;
                 slp.height = 0;
                 sib.setLayoutParams(slp);
                 n++;
@@ -927,6 +916,7 @@ public final class TelecomChrome {
             Map.Entry<View, Integer> e = it.next();
             try {
                 View v = e.getKey();
+                if (v != null) LayoutGuard.release(v, LayoutGuard.HEIGHT);
                 if (v != null && e.getValue() != null) {
                     ViewGroup.LayoutParams lp = v.getLayoutParams();
                     if (lp != null && lp.height == 0) {

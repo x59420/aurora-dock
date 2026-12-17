@@ -1,13 +1,17 @@
 package com.aurora.dock
 
 import android.content.Context
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.util.Base64
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -57,6 +61,7 @@ import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Person
@@ -67,6 +72,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -84,6 +90,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
@@ -103,6 +110,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -119,6 +127,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.graphics.drawable.toBitmap
 import com.aurora.dock.iso.SettingsModel
 import com.aurora.dock.liquid.LiquidBottomTab
@@ -138,6 +147,7 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.shapes.RoundedRectangle
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -155,8 +165,11 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
 /**
  * Aurora Dock 设置（2026-12-16 iOS 规范重设计）：
- * 底部液态 Dock 三格（应用 / 主题 / 日志），应用页大标题用
- * 应用名称，其余页不设大标题（与 Dock 标签重复）；
+ * 底部液态 Dock 四格（应用 / 主题 / 日志 / 关于），应用页大标题用
+ * 应用名称，其余页不设大标题（与 Dock 标签重复）；关于页按预览：
+ * 真应用图标 + 名称/版本/一句话 + 版本/仓库/作者/开源协议卡 +
+ * 更新日志/鸣谢卡，鸣谢点进去是头像名称列表（官方 GitHub 头像
+ * 打包在 drawable-nodpi，离线可看），外链点按打开浏览器；
  * 应用页顶部 LSPosed 状态卡（KernelSU 式实色卡）；主题页按
  * KernelSU 主题设置布局（不跳页）：居中手机预览（真 Dock 在
  * 手机底部，固定四格）+ 选项卡
@@ -167,7 +180,9 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
  * 液态玻璃版 = Kyant 渐进（blur + AlphaMask 向下渐隐）；
  * 界面风格两版（选项卡里右边方框弹悬浮弹窗切换，背景变暗、
  * 选中主色字打勾）：液态玻璃版 = 深/浅单色底 + Kyant 真玻璃
- * 卡，Miuix 版 = 纯深/浅底 + miuix Card（默认）。Dock 本体与
+ * 卡，Miuix 版 = 纯深/浅底 + miuix Card。两版卡片几何统一
+ * （顶距 12dp、圆角 24dp、内上下边距 6dp，行排版共用），
+ * 切换风格内容不位移，只换卡面实现。Dock 本体与
  * 预览 Dock 两版都是 Kyant 玻璃；下拉触发器两版一致（右边
  * 方框+下箭头，Miuix 版原无框与液态不一致、用户点名后统一）；
  * 开关/弹窗随风格分版不混：Miuix 版用 miuix Switch、
@@ -221,6 +236,38 @@ private class OptionPopupRequest(
 
 /** 液态玻璃日志页弹窗（查看日志 / 日志自动上传）：根层悬浮层渲染。 */
 private enum class LogOverlay { Log, Upload }
+
+/**
+ * 弹窗开合进度 0..1 + 关闭动作（两版弹窗共用动画口径，只共享
+ * 动画不共享面板实现）：此前各弹窗 AnimatedVisibility(visible=true)
+ * 首次组合不播入场、关闭直接移除组合没退场，开合都硬切（用户
+ * 点名太生硬）。改进度驱动：入场 entered 置位后 spring 0→1，
+ * 关闭先 spring 回 0、播完才回调真正移除；面板缩放/透明度与
+ * dim 都乘这个进度，进出同曲线。
+ */
+@Composable
+private fun rememberPopupProgress(onExitFinished: () -> Unit): Pair<Float, () -> Unit> {
+    var entered by remember { mutableStateOf(false) }
+    var closing by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val progress by animateFloatAsState(
+        targetValue = if (entered && !closing) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.92f, stiffness = 300f),
+        finishedListener = { if (closing) onExitFinished() },
+        label = "popupProgress",
+    )
+    return progress to { closing = true }
+}
+
+/** Dialog 窗口 dim 跟开合进度走（窗口 dim 原是开关瞬间整幅出现/消失）。 */
+@Composable
+private fun DialogDimFade(progress: Float) {
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window
+        window?.setDimAmount(0.32f * progress.coerceIn(0f, 1f))
+    }
+}
 
 private class Palette(
     val dark: Boolean, val glass: Boolean, val accent: Color = Accent,
@@ -374,7 +421,7 @@ internal fun GlassDockMiuixSettings(
                         contentPadding = PaddingValues(
                             start = 16.dp, end = 16.dp,
                             // 应用页大标题是覆盖层（滚动缩小居中），列表顶部
-                            // 预留标题块高度（状态栏+64dp）；主题 / 日志页无大标题，直接进内容。
+                            // 预留标题块高度（状态栏+64dp）；主题 / 日志 / 关于页无大标题，直接进内容。
                             top = WindowInsets.statusBars.asPaddingValues()
                                 .calculateTopPadding() +
                                 if (tab == 0) 64.dp else 12.dp,
@@ -385,7 +432,8 @@ internal fun GlassDockMiuixSettings(
                             when (tab) {
                                 0 -> HostsPage(state, log, pal, backdrop)
                                 1 -> ThemePage(state, pal, backdrop) { optionPopup = it }
-                                else -> LogPage(state, log, pal, backdrop) { logOverlay = it }
+                                2 -> LogPage(state, log, pal, backdrop) { logOverlay = it }
+                                else -> AboutPage(pal, backdrop)
                             }
                         }
                     }
@@ -549,9 +597,16 @@ private fun CollapsingTitle(pal: Palette, progress: Float) {
 // ---------------------------------------------------------------- 通用件
 
 /**
- * 界面风格卡片，两版：
- * - Miuix 版：miuix Card 本体——深色 #242424、浅色纯白、无描边，
- *   圆角/内边距走 miuix 默认。
+ * 界面风格卡片，两版只换卡面实现、几何统一（顶距 12dp、
+ * 圆角 24dp、内上下边距 6dp，行排版共用），切换风格内容
+ * 不位移：
+ * - Miuix 版：miuix Card 本体，卡面 surfaceContainerHighest。
+ *   默认色 surfaceContainer 与页面底 background 同色（深
+ *   #242424、浅纯白），卡框整个看不见、内容像直接摊在页面
+ *   上（真机截图点名），且默认圆角 16dp/内边距 0 与玻璃卡
+ *   不一致、切换时每张卡矮一截内容逐卡上移——故显式给
+ *   24dp 圆角、上下 6dp 内边距与高一档的卡面色，Monet/
+ *   强调色下仍走 scheme 生成色。
  * - 液态玻璃版：旧版真玻璃卡——Kyant 参数 vibrancy + blur 8dp +
  *   lens 24/24 + 表面 α0.4，采样源是背景层（深/浅单色底），
  *   不采内容层，避免玻璃采到自己所在的层。
@@ -579,11 +634,17 @@ private fun StyleCard(
             content = content,
         )
     } else {
-        // 不写死颜色：miuix Card 默认 surfaceContainer/
-        // onSurfaceContainer，随 Monet/强调色变（之前写死
-        // #242424，选强调色卡片纹丝不动）。
+        // 卡面高页面底一档（surfaceContainerHighest），不写死
+        // 颜色，随 Monet/强调色变；几何与玻璃卡逐项对齐。
+        val scheme = MiuixTheme.colorScheme
         Card(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            cornerRadius = 24.dp,
+            insideMargin = PaddingValues(vertical = 6.dp),
+            colors = CardDefaults.defaultColors(
+                color = scheme.surfaceContainerHighest,
+                contentColor = scheme.onSurfaceContainer,
+            ),
             content = content,
         )
     }
@@ -696,9 +757,6 @@ private fun OptionPicker(
     // 触发行底边在窗口中的位置，弹窗面板锚在它右下方。
     var anchorBottomPx by remember { mutableFloatStateOf(0f) }
     var anchorTopPx by remember { mutableFloatStateOf(0f) }
-    val density = LocalDensity.current.density
-    val statusTop = WindowInsets.statusBars.asPaddingValues()
-        .calculateTopPadding()
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -751,108 +809,126 @@ private fun OptionPicker(
         }
     }
     if (expanded) {
-        // 全宽 Dialog 自带整页变暗（scrim），面板悬浮覆盖内容，
-        // 点面板外关闭；不跳页、不顶开下方布局。
-        Dialog(
-            onDismissRequest = { expanded = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+        MiuixOptionPopup(
+            options, selected, pal, anchorTopPx, anchorBottomPx, onSelect,
+        ) { expanded = false }
+    }
+}
+
+/**
+ * Miuix 版选项弹窗（Dialog 窗口 surfaceContainer 实色）：抽成
+ * 独立组合只在打开时挂载，开合进度状态在 Dialog 外，返回键/
+ * 点外/点选都走 close 播退场，播完才移除窗口；全宽 Dialog
+ * 整页变暗，dim 跟进度淡入淡出，面板悬浮覆盖不顶开布局。
+ */
+@Composable
+private fun MiuixOptionPopup(
+    options: List<String>, selected: Int, pal: Palette,
+    anchorTopPx: Float, anchorBottomPx: Float,
+    onSelect: (Int) -> Unit, onDismiss: () -> Unit,
+) {
+    val density = LocalDensity.current.density
+    val statusTop = WindowInsets.statusBars.asPaddingValues()
+        .calculateTopPadding()
+    val (progress, close) = rememberPopupProgress(onDismiss)
+    Dialog(
+        onDismissRequest = close,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        DialogDimFade(progress)
+        BoxWithConstraints(
+            Modifier.fillMaxSize().clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { close() }
         ) {
-            BoxWithConstraints(
-                Modifier.fillMaxSize().clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { expanded = false }
-            ) {
-                // 不限高、不滚动，整列全展开；只改方向：触发行
-                // 下方放得下就朝下打开，放不下就朝上打开。
-                val screenH = maxHeight.value
-                val panelH = 16f + options.size * 52f
-                val anchorBottomDp =
-                    anchorBottomPx / density - statusTop.value
-                val anchorTopDp = anchorTopPx / density - statusTop.value
-                val below = anchorBottomDp + 6f + panelH <= screenH - 12f
-                val panelY = if (below) anchorBottomDp + 6f
-                    else (anchorTopDp - 6f - panelH).coerceAtLeast(12f)
-                val scheme = MiuixTheme.colorScheme
-                val accent = scheme.primary
-                val panelColor = scheme.surfaceContainer
-                val textColor = scheme.onSurfaceContainer
-                AnimatedVisibility(
-                    visible = true,
-                    enter = scaleIn(
-                        animationSpec = spring(
-                            dampingRatio = 0.95f, stiffness = 322f),
-                        initialScale = 0.85f,
-                        transformOrigin =
-                            TransformOrigin(1f, if (below) 0f else 1f),
-                    ) + fadeIn(spring(dampingRatio = 0.95f, stiffness = 322f)),
-                    modifier = Modifier.align(Alignment.TopEnd)
+            // 不限高、不滚动，整列全展开；只改方向：触发行
+            // 下方放得下就朝下打开，放不下就朝上打开。
+            val screenH = maxHeight.value
+            val panelH = 16f + options.size * 52f
+            val anchorBottomDp =
+                anchorBottomPx / density - statusTop.value
+            val anchorTopDp = anchorTopPx / density - statusTop.value
+            val below = anchorBottomDp + 6f + panelH <= screenH - 12f
+            val panelY = if (below) anchorBottomDp + 6f
+                else (anchorTopDp - 6f - panelH).coerceAtLeast(12f)
+            val scheme = MiuixTheme.colorScheme
+            val accent = scheme.primary
+            val panelColor = scheme.surfaceContainer
+            val textColor = scheme.onSurfaceContainer
+            Column(
+                    Modifier.align(Alignment.TopEnd)
                         .padding(end = 16.dp)
                         // Dialog 内容在状态栏下方，锚点窗口坐标扣掉
                         // 状态栏高；下方放得下贴触发行下 6dp，放不
                         // 下翻到触发行上方（panelY 已算好）。
-                        .offset(y = panelY.dp),
+                        .offset(y = panelY.dp)
+                        // 开合缩放锚在触发行一侧的角，进出同曲线。
+                        .graphicsLayer {
+                            val scale = 0.85f + 0.15f * progress
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = progress.coerceIn(0f, 1f)
+                            transformOrigin =
+                                TransformOrigin(1f, if (below) 0f else 1f)
+                        }
+                        .width(208.dp)
+                        .height(panelH.dp)
+                        .shadow(16.dp, RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        // Miuix 版面板实色无描边（KernelSU 弹窗同款）。
+                        .background(panelColor)
+                        // 吃掉面板内点击，免得穿透到外层关闭。
+                        .clickable(
+                            interactionSource =
+                                remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {}
+                        .padding(vertical = 8.dp),
                 ) {
-                    Column(
-                        Modifier.width(208.dp)
-                            .height(panelH.dp)
-                            .shadow(16.dp, RoundedCornerShape(24.dp))
-                            .clip(RoundedCornerShape(24.dp))
-                            // Miuix 版面板实色无描边（KernelSU 弹窗同款）。
-                            .background(panelColor)
-                            // 吃掉面板内点击，免得穿透到外层关闭。
-                            .clickable(
-                                interactionSource =
-                                    remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {}
-                            .padding(vertical = 8.dp),
-                    ) {
-                        options.forEachIndexed { index, label ->
-                            val on = index == selected
-                            val interaction =
-                                remember { MutableInteractionSource() }
-                            val pressed by
-                                interaction.collectIsPressedAsState()
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .heightIn(min = 52.dp)
-                                    .padding(horizontal = 7.dp)
-                                    .clip(RoundedCornerShape(15.dp))
-                                    .background(
-                                        if (pressed) {
-                                            if (pal.dark) Color.White
-                                                .copy(alpha = 0.1f)
-                                            else Color.Black
-                                                .copy(alpha = 0.1f)
-                                        } else Color.Transparent
-                                    )
-                                    .clickable(
-                                        interactionSource = interaction,
-                                        indication = null,
-                                    ) { onSelect(index); expanded = false }
-                                    .padding(horizontal = 13.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    label, fontSize = 16.sp,
-                                    fontWeight = if (on) FontWeight.SemiBold
-                                        else FontWeight.Medium,
-                                    color = if (on) accent else textColor,
-                                    modifier = Modifier.weight(1f),
+                    options.forEachIndexed { index, label ->
+                        val on = index == selected
+                        val interaction =
+                            remember { MutableInteractionSource() }
+                        val pressed by
+                            interaction.collectIsPressedAsState()
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = 52.dp)
+                                .padding(horizontal = 7.dp)
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(
+                                    if (pressed) {
+                                        if (pal.dark) Color.White
+                                            .copy(alpha = 0.1f)
+                                        else Color.Black
+                                            .copy(alpha = 0.1f)
+                                    } else Color.Transparent
                                 )
-                                Icon(
-                                    Icons.Rounded.Check,
-                                    contentDescription =
-                                        if (on) "已选中" else null,
-                                    tint = if (on) accent else Color.Transparent,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                        .size(20.dp),
-                                )
-                            }
+                                .clickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                ) { onSelect(index); close() }
+                                .padding(horizontal = 13.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                label, fontSize = 16.sp,
+                                fontWeight = if (on) FontWeight.SemiBold
+                                    else FontWeight.Medium,
+                                color = if (on) accent else textColor,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                Icons.Rounded.Check,
+                                contentDescription =
+                                    if (on) "已选中" else null,
+                                tint = if (on) accent else Color.Transparent,
+                                modifier = Modifier.padding(start = 8.dp)
+                                    .size(20.dp),
+                            )
                         }
                     }
-                }
             }
         }
     }
@@ -889,19 +965,20 @@ private fun GlassOptionPopup(
     val accent = if (pal.tinted) pal.accent
         else if (pal.dark) Color(0xFF0091FF) else Color(0xFF0088FF)
     val textColor = if (pal.dark) Color.White else Color.Black
+    val (progress, close) = rememberPopupProgress(onDismiss)
     BoxWithConstraints(
         Modifier.fillMaxSize()
             .focusRequester(focusRequester).focusable()
             .onKeyEvent {
                 if (it.type == KeyEventType.KeyUp && it.key == Key.Back) {
-                    onDismiss(); true
+                    close(); true
                 } else false
             }
-            .background(dimColor)
+            .background(dimColor.copy(alpha = dimColor.alpha * progress.coerceIn(0f, 1f)))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-            ) { onDismiss() }
+            ) { close() }
     ) {
         val screenH = maxHeight.value
         val panelH = 16f + req.options.size * 52f
@@ -910,19 +987,19 @@ private fun GlassOptionPopup(
         val below = anchorBottomDp + 6f + panelH <= screenH - 12f
         val panelY = if (below) anchorBottomDp + 6f
             else (anchorTopDp - 6f - panelH).coerceAtLeast(12f)
-        AnimatedVisibility(
-            visible = true,
-            enter = scaleIn(
-                animationSpec = spring(dampingRatio = 0.95f, stiffness = 322f),
-                initialScale = 0.85f,
-                transformOrigin = TransformOrigin(1f, if (below) 0f else 1f),
-            ) + fadeIn(spring(dampingRatio = 0.95f, stiffness = 322f)),
-            modifier = Modifier.align(Alignment.TopEnd)
-                .padding(end = 16.dp)
-                .offset(y = panelY.dp),
-        ) {
-            Column(
-                Modifier.width(232.dp).height(panelH.dp)
+        Column(
+                Modifier.align(Alignment.TopEnd)
+                    .padding(end = 16.dp)
+                    .offset(y = panelY.dp)
+                    .graphicsLayer {
+                        val scale = 0.85f + 0.15f * progress
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = progress.coerceIn(0f, 1f)
+                        transformOrigin =
+                            TransformOrigin(1f, if (below) 0f else 1f)
+                    }
+                    .width(232.dp).height(panelH.dp)
                     .drawBackdrop(
                         backdrop = backdrop,
                         shape = { RoundedRectangle(40.dp) },
@@ -971,7 +1048,7 @@ private fun GlassOptionPopup(
                             .clickable(
                                 interactionSource = interaction,
                                 indication = null,
-                            ) { req.onSelect(index); onDismiss() }
+                            ) { req.onSelect(index); close() }
                             .padding(horizontal = 13.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -991,7 +1068,6 @@ private fun GlassOptionPopup(
                         )
                     }
                 }
-            }
         }
     }
 }
@@ -1062,15 +1138,35 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette, backd
                         "$on/${items.size}", fontSize = 13.sp,
                         color = if (pal.tinted) pal.accent else pal.sub,
                     )
+                    // 箭头旋转跟抽屉开合同步，不再两图标硬切。
+                    val arrowRot by animateFloatAsState(
+                        targetValue = if (open) 90f else 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.92f, stiffness = 300f),
+                        label = "catArrow",
+                    )
                     Icon(
-                        if (open) Icons.Rounded.KeyboardArrowDown
-                        else Icons.Rounded.KeyboardArrowRight,
+                        Icons.Rounded.KeyboardArrowRight,
                         contentDescription = if (open) "收起" else "展开",
                         tint = if (pal.tinted) pal.accent else pal.sub,
-                        modifier = Modifier.size(20.dp).padding(start = 4.dp),
+                        modifier = Modifier.size(20.dp).padding(start = 4.dp)
+                            .graphicsLayer { rotationZ = arrowRot },
                     )
                 }
-                if (open) {
+                // 应用抽屉开合：高度展开/收起 + 淡入淡出同 spring，
+                // 下方分类卡随高度平滑让位，不再整块硬切。
+                AnimatedVisibility(
+                    visible = open,
+                    enter = expandVertically(
+                        animationSpec = spring(
+                            dampingRatio = 0.92f, stiffness = 300f),
+                    ) + fadeIn(spring(dampingRatio = 0.92f, stiffness = 300f)),
+                    exit = shrinkVertically(
+                        animationSpec = spring(
+                            dampingRatio = 0.92f, stiffness = 300f),
+                    ) + fadeOut(spring(dampingRatio = 0.92f, stiffness = 300f)),
+                ) {
+                  Column {
                     items.chunked(4).forEach { rowItems ->
                         Row(
                             Modifier.fillMaxWidth()
@@ -1088,6 +1184,7 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette, backd
                         }
                     }
                     Spacer(Modifier.height(6.dp))
+                  }
                 }
             }
         }
@@ -1545,14 +1642,12 @@ private fun LogPage(
             pal = pal,
             onDismiss = { showLog = false },
             onExport = { payload -> log?.export(payload) },
-            onClear = { log?.clear(); showLog = false },
+            onClear = { log?.clear() },
         )
     }
     if (showUpload) {
-        SettingsDialog("日志自动上传", onDismiss = { showUpload = false }) {
-            UploadDialogContent(
-                state, pal.sub, pal.accent,
-            ) { showUpload = false }
+        SettingsDialog("日志自动上传", onDismiss = { showUpload = false }) { close ->
+            UploadDialogContent(state, pal.sub, pal.accent, close)
         }
     }
 }
@@ -1608,18 +1703,27 @@ private fun UploadDialogContent(
 @Composable
 private fun SettingsDialog(
     title: String, onDismiss: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    val (progress, close) = rememberPopupProgress(onDismiss)
+    Dialog(onDismissRequest = close) {
         val scheme = MiuixTheme.colorScheme
+        DialogDimFade(progress)
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            Modifier.fillMaxWidth()
+                .graphicsLayer {
+                    val scale = 0.9f + 0.1f * progress
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = progress.coerceIn(0f, 1f)
+                }
+                .clip(RoundedCornerShape(24.dp))
                 .background(scheme.surfaceContainer)
                 .padding(20.dp)
         ) {
             Text(title, color = scheme.onSurfaceContainer, fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold)
-            content()
+            content(close)
         }
     }
 }
@@ -1651,10 +1755,18 @@ private fun LogDialog(
     onExport: (String) -> String?,
     onClear: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    val (progress, close) = rememberPopupProgress(onDismiss)
+    Dialog(onDismissRequest = close) {
         val scheme = MiuixTheme.colorScheme
+        DialogDimFade(progress)
         Column(
             Modifier.fillMaxWidth().heightIn(max = 560.dp)
+                .graphicsLayer {
+                    val scale = 0.9f + 0.1f * progress
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = progress.coerceIn(0f, 1f)
+                }
                 .clip(RoundedCornerShape(24.dp))
                 .background(scheme.surfaceContainer).padding(16.dp)
         ) {
@@ -1669,7 +1781,7 @@ private fun LogDialog(
                     notice = if (pal.dark) Color(0xFF8FD18F)
                         else Color(0xFF2E7D32),
                 ),
-                onExport, onClear,
+                onExport, onClear = { onClear(); close() },
             )
         }
     }
@@ -1705,31 +1817,31 @@ private fun GlassLogOverlay(
         else if (pal.dark) Color(0xFF0091FF) else Color(0xFF0088FF)
     val textColor = if (pal.dark) Color.White else Color.Black
     val subColor = textColor.copy(alpha = 0.68f)
+    val (progress, close) = rememberPopupProgress(onDismiss)
     Box(
         Modifier.fillMaxSize()
             .focusRequester(focusRequester).focusable()
             .onKeyEvent {
                 if (it.type == KeyEventType.KeyUp && it.key == Key.Back) {
-                    onDismiss(); true
+                    close(); true
                 } else false
             }
-            .background(dimColor)
+            .background(dimColor.copy(alpha = dimColor.alpha * progress.coerceIn(0f, 1f)))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-            ) { onDismiss() },
+            ) { close() },
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedVisibility(
-            visible = true,
-            enter = scaleIn(
-                animationSpec = spring(dampingRatio = 0.95f, stiffness = 322f),
-                initialScale = 0.9f,
-            ) + fadeIn(spring(dampingRatio = 0.95f, stiffness = 322f)),
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 48.dp),
-        ) {
             Column(
-                Modifier.fillMaxWidth()
+                Modifier.padding(horizontal = 28.dp, vertical = 48.dp)
+                    .graphicsLayer {
+                        val scale = 0.9f + 0.1f * progress
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = progress.coerceIn(0f, 1f)
+                    }
+                    .fillMaxWidth()
                     .then(
                         if (overlay == LogOverlay.Log) {
                             Modifier.heightIn(max = 560.dp)
@@ -1767,7 +1879,7 @@ private fun GlassLogOverlay(
                     LogOverlay.Upload -> {
                         Text("日志自动上传", color = textColor, fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold)
-                        UploadDialogContent(state, subColor, accent, onDismiss)
+                        UploadDialogContent(state, subColor, accent, close)
                     }
                     LogOverlay.Log -> LogDialogContent(
                         log?.read().orEmpty(),
@@ -1782,11 +1894,10 @@ private fun GlassLogOverlay(
                                 else Color(0xFF2E7D32),
                         ),
                         onExport = { payload -> log?.export(payload) },
-                        onClear = { log?.clear(); onDismiss() },
+                        onClear = { log?.clear(); close() },
                     )
                 }
             }
-        }
     }
 }
 
@@ -1886,6 +1997,223 @@ private fun ColumnScope.LogDialogContent(
     }
 }
 
+// ---------------------------------------------------------------- 关于页
+
+/** 外链打开浏览器（仓库/协议/更新日志/鸣谢主页，用户点按才跳）。 */
+private fun openUrl(ctx: Context, url: String) {
+    runCatching {
+        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
+}
+
+/**
+ * 关于页（预览定版）：居中真应用图标 + Aurora Dock + 版本 +
+ * 一句话介绍；第一张卡 版本/仓库/作者/开源协议，第二张卡
+ * 更新日志/鸣谢；底部「个人项目 · 非官方 · 非商业」。卡面随
+ * 界面风格走 StyleCard（两版几何对齐，切换不位移），行排版
+ * 与其它页一致（左右 16dp）。鸣谢点进去换成头像名称列表
+ * （页内子页，左上返回），头像是三家官方 GitHub 头像打包在
+ * drawable-nodpi（Kyant0 / YuKongA / LSPosed，离线可看，
+ * 不联网拉图）；每行点按打开对应 GitHub。
+ */
+@Composable
+private fun AboutPage(pal: Palette, backdrop: Backdrop) {
+    var showCredits by remember { mutableStateOf(false) }
+    AnimatedVisibility(
+        visible = !showCredits, enter = fadeIn(), exit = fadeOut(),
+    ) {
+        AboutMain(pal, backdrop) { showCredits = true }
+    }
+    AnimatedVisibility(
+        visible = showCredits, enter = fadeIn(), exit = fadeOut(),
+    ) {
+        CreditsPage(pal, backdrop) { showCredits = false }
+    }
+}
+
+@Composable
+private fun AboutMain(pal: Palette, backdrop: Backdrop, onCredits: () -> Unit) {
+    val ctx = LocalContext.current
+    val version = remember { moduleVersionName(ctx) }
+    val icon = remember {
+        runCatching {
+            ctx.packageManager.getApplicationIcon("com.aurora.dock")
+                .toBitmap(288, 288).asImageBitmap()
+        }.getOrNull()
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(20.dp))
+        if (icon != null) {
+            Image(
+                icon, contentDescription = "Aurora Dock",
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+                    .size(96.dp).clip(RoundedCornerShape(24.dp)),
+            )
+        }
+        Text(
+            "Aurora Dock", color = pal.fg, fontSize = 28.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+                .padding(top = 16.dp),
+        )
+        Text(
+            "版本 $version", color = pal.sub, fontSize = 15.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+                .padding(top = 6.dp),
+        )
+        Text(
+            "用液态玻璃 Dock 替换应用的原生底栏",
+            color = pal.sub, fontSize = 15.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+                .padding(top = 6.dp),
+        )
+        StyleCard(pal, backdrop) {
+            AboutRow("版本", version, pal, arrow = false) {}
+            Divider(pal)
+            AboutRow("仓库", "github.com/x59420/aurora-dock", pal) {
+                openUrl(ctx, "https://github.com/x59420/aurora-dock")
+            }
+            Divider(pal)
+            AboutRow("作者", "x59420", pal, arrow = false) {}
+            Divider(pal)
+            AboutRow("开源协议", "Apache-2.0", pal) {
+                openUrl(
+                    ctx,
+                    "https://github.com/x59420/aurora-dock/blob/main/LICENSE",
+                )
+            }
+        }
+        StyleCard(pal, backdrop) {
+            AboutRow("更新日志", "", pal) {
+                openUrl(ctx, "https://github.com/x59420/aurora-dock/releases")
+            }
+            Divider(pal)
+            AboutRow("鸣谢", "Kyant0 · Miuix · LSPosed", pal) { onCredits() }
+        }
+        Text(
+            "个人项目 · 非官方 · 非商业",
+            color = pal.sub, fontSize = 13.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+                .padding(top = 20.dp, bottom = 8.dp),
+        )
+    }
+}
+
+/** 关于页行：左标题、右值（次要色），可点行带右箭头。 */
+@Composable
+private fun AboutRow(
+    title: String, value: String, pal: Palette,
+    arrow: Boolean = true, onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (arrow) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, color = pal.fg, fontSize = 16.sp)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            value, color = pal.sub, fontSize = 14.sp, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+        if (arrow) {
+            Icon(
+                Icons.Rounded.KeyboardArrowRight, contentDescription = null,
+                tint = if (pal.tinted) pal.accent else pal.sub,
+                modifier = Modifier.padding(start = 4.dp).size(20.dp),
+            )
+        }
+    }
+}
+
+/**
+ * 鸣谢子页：头像 + 名称 + 用途，点行打开对应 GitHub。
+ * 顶上不要标题（用户定）：只留返回箭头，不设「鸣谢」大标题，
+ * 关于主页顶上同样无「关于」标题（与 Dock 标签重复）。
+ */
+@Composable
+private fun CreditsPage(pal: Palette, backdrop: Backdrop, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.clickable(onClick = onBack)
+                .padding(vertical = 8.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                contentDescription = "返回",
+                tint = if (pal.tinted) pal.accent else pal.fg,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        StyleCard(pal, backdrop) {
+            CreditRow(
+                "credits/kyant0.b64", "Kyant0",
+                "AndroidLiquidGlass · 玻璃渲染", pal,
+            ) { openUrl(ctx, "https://github.com/Kyant0/AndroidLiquidGlass") }
+            Divider(pal)
+            CreditRow(
+                "credits/miuix.b64", "Miuix",
+                "YuKongA · compose-miuix-ui 设置页 UI", pal,
+            ) { openUrl(ctx, "https://github.com/yukonga") }
+            Divider(pal)
+            CreditRow(
+                "credits/lsposed.b64", "LSPosed",
+                "Xposed 框架", pal,
+            ) { openUrl(ctx, "https://github.com/LSPosed/LSPosed") }
+        }
+    }
+}
+
+@Composable
+private fun CreditRow(
+    avatarAsset: String, name: String, summary: String, pal: Palette,
+    onClick: () -> Unit,
+) {
+    // 头像官方原图以 base64 文本存 assets（快照推送只收 UTF-8，二进制 jpg 推不上去），离线解码
+    val ctx = LocalContext.current
+    val avatar = remember(avatarAsset) {
+        runCatching {
+            val bytes = Base64.decode(
+                ctx.assets.open(avatarAsset).bufferedReader().readText(), Base64.DEFAULT,
+            )
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+        }.getOrNull()
+    }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (avatar != null) {
+            Image(
+                bitmap = avatar,
+                contentDescription = name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(48.dp).clip(CircleShape),
+            )
+        } else {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(pal.track))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, color = pal.fg, fontSize = 16.sp)
+            Text(
+                summary, color = pal.sub, fontSize = 13.sp,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Icon(
+            Icons.Rounded.KeyboardArrowRight, contentDescription = null,
+            tint = if (pal.tinted) pal.accent else pal.sub,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
 // ---------------------------------------------------------------- 底部 Dock
 
 @Composable
@@ -1893,7 +2221,8 @@ private fun TabIcon(index: Int, ink: Color) {
     val res = when (index) {
         0 -> R.drawable.tab_apps
         1 -> R.drawable.tab_theme
-        else -> R.drawable.tab_log
+        2 -> R.drawable.tab_log
+        else -> R.drawable.tab_about
     }
     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         Icon(
@@ -1905,10 +2234,10 @@ private fun TabIcon(index: Int, ink: Color) {
     }
 }
 
-/** 设置页自己的 Dock：三格（应用 / 主题 / 日志），左右留白 40dp 固定。 */
+/** 设置页自己的 Dock：四格（应用 / 主题 / 日志 / 关于），左右留白 40dp 固定（四格口径）。 */
 @Composable
 private fun SettingsDock(selected: Int, backdrop: Backdrop, dark: Boolean, accent: Color, onSelect: (Int) -> Unit) {
-    val tabs = listOf("应用", "主题", "日志")
+    val tabs = listOf("应用", "主题", "日志", "关于")
     val selectedState = remember { mutableIntStateOf(selected) }
     LaunchedEffect(selected) { selectedState.intValue = selected }
     Box(

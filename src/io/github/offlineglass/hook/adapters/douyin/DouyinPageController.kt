@@ -58,6 +58,8 @@ private var douyinCachedProgressRef: WeakReference<View>? = null
 private var douyinCachedChipRef: WeakReference<View>? = null
 
 private val douyinMarginTargets = HashMap<View, Int>()
+private val douyinPaddingOriginals = java.util.WeakHashMap<View, Int>()
+private val douyinPaddingInsetLock = java.util.WeakHashMap<View, Int>()
 private val douyinMessageBaselineTops = java.util.WeakHashMap<View, Int>()
 private val douyinMessageListMotion = java.util.WeakHashMap<View, Pair<Int, Long>>()
 private val douyinExpandedPagers = HashSet<Int>()
@@ -151,6 +153,17 @@ private val douyinAdvertisementCache = java.util.WeakHashMap<View, Pair<Long, Bo
         while (stack.isNotEmpty() && visited++ < DOUYIN_LAYOUT_MAX_VIEWS) {
 
             val (view, depth) = stack.removeLast()
+
+            // 屏外整宽子树整枝剪掉：tab pager 把首页/朋友/消息几页同时
+            // 留在树里，DFS 预算先被屏外页吃掉，朋友页控件根有时扫不到、
+            // 抬高时有时无（用户实证）。屏外页本来也不该抬/延伸，
+            // 进屏下一泵（32ms）就扫到、照常抬。
+            if (view !== root && view is ViewGroup &&
+                view.width >= root.width * 0.9f) {
+                val viewLoc = IntArray(2).also(view::getLocationOnScreen)
+                if (viewLoc[0] + view.width <= rootScreen[0] ||
+                    viewLoc[0] >= rootScreen[0] + root.width) continue
+            }
 
             val idName = viewResourceEntryName(view)
 
@@ -768,10 +781,19 @@ if (relatedHit && view.isAttachedToWindow) {
                 current.height >= root.height * 0.35f) {
                 val location = IntArray(2).also(current::getLocationOnScreen)
                 val top = location[1] - rootLocation[1]
-                val desiredHeight = root.height - top
+                // 翻页途中 top 为负时 root.height-top 会算出远超屏高
+                // 的高度，写进去又只涨不缩（旧条件只在 desired 更大
+                // 时写），图片被 CENTER_CROP 放大好多且停稳不恢复
+                // （用户 2026-12-17「画面有时被放大好多」）。钳住：
+                // top 必须在屏内、目标高不超过屏高、单次延伸不超过
+                // 底栏带量级；已写过头的（现高>屏高）缩回目标高自愈。
+                val desiredHeight = (root.height - top).coerceAtMost(root.height)
                 val params = current.layoutParams as? ViewGroup.MarginLayoutParams
-                if (params != null && desiredHeight > current.height + (12f * density).roundToInt() &&
-                    desiredHeight > 0) {
+                val grow = desiredHeight - current.height
+                if (params != null && top >= 0 && desiredHeight > 0 &&
+                    ((grow > (12f * density).roundToInt() &&
+                        grow <= (220f * density).roundToInt()) ||
+                        current.height > root.height)) {
                     params.bottomMargin = 0
                     params.height = desiredHeight
                     douyinMarginTargets.remove(current)
@@ -1057,7 +1079,7 @@ if (relatedHit && view.isAttachedToWindow) {
         fun fillToBottom(view: View) {
             val params = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
             val pos = IntArray(2).also(view::getLocationOnScreen)
-            val desired = root.height - (pos[1] - rootPos[1])
+            val desired = (root.height - (pos[1] - rootPos[1])).coerceIn(1, root.height)
             if (desired > 0 && (params.height != desired || params.bottomMargin != 0)) {
                 params.height = desired
                 params.bottomMargin = 0
@@ -1152,7 +1174,7 @@ if (relatedHit && view.isAttachedToWindow) {
         for (view in chain) {
             val parent = view.parent as? ViewGroup ?: continue
             val baselineTop = douyinMessageBaselineTops[view] ?: continue
-                val desiredHeight = root.height - baselineTop
+                val desiredHeight = (root.height - baselineTop).coerceIn(1, root.height)
                 val params = view.layoutParams as? ViewGroup.MarginLayoutParams
                 if (params != null && desiredHeight > 0 &&
                     (params.height != desiredHeight || params.bottomMargin != 0)) {
@@ -1455,6 +1477,18 @@ if (relatedHit && view.isAttachedToWindow) {
             }
         }
         douyinMarginTargets.clear()
+        for ((view, original) in douyinPaddingOriginals) {
+            DouyinControlPaddingGuard.release(view)
+            if (view.isAttachedToWindow && view.paddingBottom != original) {
+                view.setPadding(
+                    view.paddingLeft, view.paddingTop,
+                    view.paddingRight, original,
+                )
+                view.requestLayout()
+            }
+        }
+        douyinPaddingOriginals.clear()
+        douyinPaddingInsetLock.clear()
     }
 
     /** Translate a floating capsule (related-search pill etc.) up as a whole
@@ -1477,6 +1511,16 @@ if (relatedHit && view.isAttachedToWindow) {
 
         if (            (douyinIsUnderFeaturedFeedRoot(view) || douyinIsUnderMessagePage(view))) {
             DouyinControlMarginGuard.release(view)
+            DouyinControlPaddingGuard.release(view)
+            douyinPaddingOriginals.remove(view)?.let { original ->
+                if (view.paddingBottom != original) {
+                    view.setPadding(
+                        view.paddingLeft, view.paddingTop,
+                        view.paddingRight, original,
+                    )
+                }
+            }
+            douyinPaddingInsetLock.remove(view)
             val previousLift = douyinMarginTargets.remove(view)
             val params = view.layoutParams as? ViewGroup.MarginLayoutParams
             if (previousLift != null && params?.bottomMargin == previousLift) {
@@ -1510,6 +1554,54 @@ if (relatedHit && view.isAttachedToWindow) {
         val ownedVideoControls = view !== douyinCachedProgressRef?.get() &&
             !douyinIsProgressContainer(view) && (douyinIsVideoControlsRoot(view) ||
                 douyinPageControlsCache.values.any { it === view })
+
+        // 控件根抬高改 padding 路子（LiquidTab 式，用户 2026-12-17 定）：
+        // 容器底 padding 把底锚控件顶到 Dock 上方，容器/视频面本身不
+        // 移动——margin 抬整层在容器包着 Surface 时连画面一起顶，是
+        // 画面消失/放大的嫌疑环。维护靠 padding 守卫钩子，不轮询写回；
+        // 这里只在泵里算目标值（发现控件根仍靠既有泵扫描）。
+        // 进度条/相关搜索胶囊是紧凑浮件，padding 顶不动自己，保持 margin。
+        if (ownedVideoControls && view is ViewGroup) {
+            // 旧版 margin 抬高残留先还原，避免双抬。
+            DouyinControlMarginGuard.release(view)
+            val staleMargin = douyinMarginTargets.remove(view)
+            if (staleMargin != null && lp.bottomMargin == staleMargin) {
+                lp.bottomMargin = 0
+                view.layoutParams = lp
+            }
+            val original = douyinPaddingOriginals.getOrPut(view) { view.paddingBottom }
+            val line = if (lp.height == ViewGroup.LayoutParams.MATCH_PARENT) {
+                val parentBottom = (view.parent as? View)?.let { parent ->
+                    val ploc = IntArray(2).also { parent.getLocationOnScreen(it) }
+                    ploc[1] - rootPos[1] + parent.height
+                }
+                (parentBottom ?: (pos[1] - rootPos[1] + view.height)) - pageOffset
+            } else {
+                pos[1] - rootPos[1] + view.height - pageOffset +
+                    (view.paddingBottom - original)
+            }
+            val demand = (line - desiredBottom).coerceAtLeast(0)
+            val lockedInset = douyinPaddingInsetLock[view]
+            val inset = if (lockedInset != null && lockedInset > 0 &&
+                kotlin.math.abs(demand - lockedInset) < (24f * density).toInt()
+            ) {
+                lockedInset
+            } else {
+                demand.coerceAtMost((220f * density).toInt())
+            }
+            if (inset > 0) douyinPaddingInsetLock[view] = inset
+            else douyinPaddingInsetLock.remove(view)
+            val targetPadding = original + inset
+            DouyinControlPaddingGuard.own(view, targetPadding)
+            if (view.paddingBottom != targetPadding) {
+                view.setPadding(
+                    view.paddingLeft, view.paddingTop,
+                    view.paddingRight, targetPadding,
+                )
+                view.requestLayout()
+            }
+            return
+        }
 
         val bottomNoMargin = if (lp.height == ViewGroup.LayoutParams.MATCH_PARENT) {
             // Full-height overlay: removing the margin restores the parent

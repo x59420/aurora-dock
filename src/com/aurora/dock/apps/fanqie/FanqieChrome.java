@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 
 import java.util.ArrayList;
 import java.util.WeakHashMap;
@@ -79,6 +80,9 @@ public final class FanqieChrome {
         /** 非短剧页右下悬浮元素 → 我们设的绝对抬高量（px，正数）。 */
         final java.util.WeakHashMap<View, Integer> fabLift =
                 new java.util.WeakHashMap<View, Integer>();
+        /** expandRoot 扩高并登记了守卫的祖先层（进短剧/停手时注销用）。 */
+        final java.util.WeakHashMap<View, Boolean> guardAncestors =
+                new java.util.WeakHashMap<View, Boolean>();
         long fabDiagSig = Long.MIN_VALUE;
         // 闪退加固：熔断计数。异常/超时累积到阈值就停本家全部动作，
         // 宁可 Dock 退化成普通玻璃，也不拖宿主一起死（ANR 被杀看着就是闪退）。
@@ -298,7 +302,13 @@ public final class FanqieChrome {
         try {
             Saved prior = st.roots.get(page);
             if (prior != null && prior.giveUpUntil
-                    > android.os.SystemClock.uptimeMillis()) return false;
+                    > android.os.SystemClock.uptimeMillis()) {
+                // 停手期间守卫一并注销（第7项），不留登记替我们和宿主打架。
+                LayoutGuard.release(page, LayoutGuard.HEIGHT
+                        | LayoutGuard.BOTTOM_MARGIN | LayoutGuard.PADDING_BOTTOM);
+                releaseGuardAncestors(st);
+                return false;
+            }
             Saved sv = st.roots.get(page);
             if (sv == null) {
                 sv = new Saved();
@@ -315,6 +325,13 @@ public final class FanqieChrome {
             if (loc[1] < -rootH || loc[1] > rootH) return false;
             int desired = Math.min(rootH, rootH - Math.max(0, loc[1]));
             ViewGroup.LayoutParams lp = page.getLayoutParams();
+            if (desired > 0) {
+                // 守卫登记（第7项）：页根高/下边距/下内边距目标登记，
+                // 宿主写回在分发点改回；fights 停手机制保留作兜底。
+                LayoutGuard.ownHeight(page, sv.height, desired);
+                LayoutGuard.ownBottomMargin(page, sv.bottomMargin, 0);
+                LayoutGuard.ownPaddingBottom(page, sv.paddingBottom, 0);
+            }
             if (lp != null && desired > 0 && lp.height != desired) {
                 lp.height = desired;
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
@@ -357,6 +374,14 @@ public final class FanqieChrome {
                 if (!scrollAncestor && glp != null && gbottom < rootH - 2
                         && g.getWidth() >= page.getWidth() * 0.85f) {
                     int gdesired = Math.min(rootH, rootH - Math.max(0, gloc[1]));
+                    if (gdesired > 0) {
+                        LayoutGuard.ownHeight(g, glp.height, gdesired);
+                        if (glp instanceof ViewGroup.MarginLayoutParams) {
+                            LayoutGuard.ownBottomMargin(g,
+                                    ((ViewGroup.MarginLayoutParams) glp).bottomMargin, 0);
+                        }
+                        st.guardAncestors.put(g, Boolean.TRUE);
+                    }
                     if (gdesired > 0 && glp.height != gdesired) {
                         glp.height = gdesired;
                         if (glp instanceof ViewGroup.MarginLayoutParams) {
@@ -734,7 +759,15 @@ public final class FanqieChrome {
         java.util.HashSet<View> candSet = new java.util.HashSet<View>(cand);
         for (int i = 0; i < n; i++) {
             View v = cand.get(i);
-            if (v.getTranslationY() != -amount[i]) v.setTranslationY(-amount[i]);
+            if (amount[i] > 0) {
+                // 守卫登记（第7项）：抬高位移登记，宿主入场/重绑写回
+                // 在分发点改回，出现即在抬高位。
+                LayoutGuard.ownTranslationY(v, 0f, -amount[i]);
+                if (v.getTranslationY() != -amount[i]) v.setTranslationY(-amount[i]);
+            } else {
+                LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
+                if (v.getTranslationY() != 0f) v.setTranslationY(0f);
+            }
             if (amount[i] > 0) {
                 unclipAncestors(v, root, geo.get(i)[1] - amount[i],
                         geo.get(i)[3] - amount[i]);
@@ -820,6 +853,7 @@ public final class FanqieChrome {
                 int rec = e.getValue() == null ? 0 : e.getValue().intValue();
                 float ty = v.getTranslationY();
                 if (ty != -rec) {
+                    LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
                     st.fabLift.remove(v);
                     continue;
                 }
@@ -835,6 +869,7 @@ public final class FanqieChrome {
                 int unliftedBottom = loc[1] - (int) ty + v.getHeight();
                 if (ancestorLifted || !v.isAttachedToWindow()
                         || unliftedBottom <= st.targetBottom + 1) {
+                    LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
                     v.setTranslationY(0f);
                     st.fabLift.remove(v);
                 }
@@ -850,6 +885,7 @@ public final class FanqieChrome {
                             st.fabLift.entrySet())) {
                 View v = e.getKey();
                 int amt = e.getValue() == null ? 0 : e.getValue().intValue();
+                if (v != null) LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
                 if (v != null && v.getTranslationY() == -amt) {
                     v.setTranslationY(0f);
                 }
@@ -869,6 +905,9 @@ public final class FanqieChrome {
                             st.roots.entrySet())) {
                 View v = e.getKey();
                 Saved sv = e.getValue();
+                // 进短剧保留原生：还原先注销守卫（第7项）。
+                if (v != null) LayoutGuard.release(v, LayoutGuard.HEIGHT
+                        | LayoutGuard.BOTTOM_MARGIN | LayoutGuard.PADDING_BOTTOM);
                 if (v == null || sv == null || !v.isAttachedToWindow()) continue;
                 try {
                     ViewGroup.LayoutParams lp = v.getLayoutParams();
@@ -889,6 +928,17 @@ public final class FanqieChrome {
             }
         } catch (Throwable ignored) {
         }
+        // 祖先层扩高不还原值（既有语义），但守卫注销：短剧页宿主
+        // 写回祖先高度不再被分发点改回，离开短剧 expandRoot 重新登记。
+        releaseGuardAncestors(st);
+    }
+
+    private static void releaseGuardAncestors(FqState st) {
+        for (View g : new ArrayList<View>(st.guardAncestors.keySet())) {
+            if (g != null) LayoutGuard.release(g,
+                    LayoutGuard.HEIGHT | LayoutGuard.BOTTOM_MARGIN);
+        }
+        st.guardAncestors.clear();
     }
 
     private static void restoreDramaCompensation(FqState st) {
@@ -898,6 +948,7 @@ public final class FanqieChrome {
                             st.fallbackLift.entrySet())) {
                 View v = e.getKey();
                 int amt = e.getValue() == null ? 0 : e.getValue().intValue();
+                if (v != null) LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
                 if (v != null && v.getTranslationY() == -amt) {
                     v.setTranslationY(0f);
                 }

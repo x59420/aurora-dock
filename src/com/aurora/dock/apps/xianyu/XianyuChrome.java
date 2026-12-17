@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 import com.aurora.dock.SelfMask;
 
 import com.aurora.dock.apps.xianyu.XianyuAdapter;
@@ -150,6 +151,7 @@ public final class XianyuChrome {
         if (depth == 1 && shellH > 0 && lp != null
                 && view.getClass().getName().equals("io.flutter.embedding.android.FlutterSplashView")
                 && lp.height == ViewGroup.LayoutParams.MATCH_PARENT) {
+            LayoutGuard.ownBottomMargin(view, lp.bottomMargin, -shellH);
             if (lp.bottomMargin != -shellH) {
                 lp.bottomMargin = -shellH;
                 view.setLayoutParams(lp);
@@ -160,6 +162,7 @@ public final class XianyuChrome {
             ViewParent par = view.getParent();
             if (par instanceof View && ((View) par).getWidth() > 0
                     && view.getWidth() >= ((View) par).getWidth() * 0.9f) {
+                LayoutGuard.ownPaddingBottom(view, view.getPaddingBottom(), 0);
                 view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
                         view.getPaddingRight(), 0);
             }
@@ -169,6 +172,7 @@ public final class XianyuChrome {
             ViewParent par = view.getParent();
             if (par instanceof View && ((View) par).getWidth() > 0
                     && view.getWidth() >= ((View) par).getWidth() * 0.9f) {
+                LayoutGuard.ownBottomMargin(view, lp.bottomMargin, 0);
                 lp.bottomMargin = 0;
                 view.setLayoutParams(lp);
             }
@@ -187,6 +191,7 @@ public final class XianyuChrome {
             int baseBottom = loc[1] + view.getHeight() + lp.bottomMargin;
             int gap = screenBottom - baseBottom;
             if (gap >= 1 && gap <= gestureReserve && lp.bottomMargin != -gap) {
+                LayoutGuard.ownBottomMargin(view, lp.bottomMargin, -gap);
                 lp.bottomMargin = -gap;
                 view.setLayoutParams(lp);
             }

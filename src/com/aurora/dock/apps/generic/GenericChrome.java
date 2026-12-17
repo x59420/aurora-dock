@@ -7,6 +7,7 @@ import android.view.ViewParent;
 import android.widget.TextView;
 
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 
 import com.aurora.dock.apps.xhs.XhsAdapter;
 
@@ -161,19 +162,25 @@ public final class GenericChrome {
             if (hgt > rh * 0.35f && hgt < rh - 20) {
                 try {
                     if (a.getPaddingBottom() > 40) {
+                        LayoutGuard.ownPaddingBottom(a, a.getPaddingBottom(), 0);
                         a.setPadding(a.getPaddingLeft(), a.getPaddingTop(), a.getPaddingRight(), 0);
                         dirty = true;
                     }
                     ViewGroup.LayoutParams lp = a.getLayoutParams();
                     if (lp != null) {
                         boolean change = false;
+                        // 守卫登记（第7项）：签名门控只做一次结构改动，宿主之后
+                        // 写回 margin/height 由分发点钩子改回，不等签名变化。
                         if (lp instanceof ViewGroup.MarginLayoutParams) {
                             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                            LayoutGuard.ownBottomMargin(a, mlp.bottomMargin, 0);
                             if (mlp.bottomMargin != 0) {
                                 mlp.bottomMargin = 0;
                                 change = true;
                             }
                         }
+                        LayoutGuard.ownHeight(a, lp.height,
+                                ViewGroup.LayoutParams.MATCH_PARENT);
                         if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
                             lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
                             change = true;
@@ -189,6 +196,7 @@ public final class GenericChrome {
             p = a.getParent();
         }
         if (root.getPaddingBottom() > 40) {
+            LayoutGuard.ownPaddingBottom(root, root.getPaddingBottom(), 0);
             root.setPadding(root.getPaddingLeft(), root.getPaddingTop(),
                     root.getPaddingRight(), 0);
             dirty = true;
@@ -211,6 +219,7 @@ public final class GenericChrome {
                             || cur == 0
                             || (cur > 0 && cur < want);
                     if (growable && want > 0) {
+                        LayoutGuard.ownHeight(scope, cur, Math.max(cur, want));
                         lp.height = Math.max(cur, want);
                         scope.setLayoutParams(lp);
                         dirty = true;

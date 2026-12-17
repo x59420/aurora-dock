@@ -7,6 +7,7 @@ import android.view.ViewParent;
 import android.widget.RelativeLayout;
 
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -345,6 +346,7 @@ public final class AliyunChrome {
                     fTop.setInt(lp, -1);
                     fBottom.setInt(lp, 0); // PARENT_ID
                     if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        LayoutGuard.ownBottomMargin(c, orig[2], 0);
                         ((ViewGroup.MarginLayoutParams) lp).bottomMargin = 0;
                     }
                     action.append("改锚父底");
@@ -354,6 +356,7 @@ public final class AliyunChrome {
                     try {
                         int topToTop = lp.getClass().getField("topToTop").getInt(lp);
                         if (topToTop == 0 && lp.height != 0) {
+                            LayoutGuard.ownHeight(c, orig[4], 0);
                             lp.height = 0;
                             action.append("+高归0dp");
                         }
@@ -378,6 +381,7 @@ public final class AliyunChrome {
                     rlp.removeRule(RelativeLayout.ABOVE);
                     rlp.removeRule(RelativeLayout.ALIGN_BOTTOM);
                     rlp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+                    LayoutGuard.ownBottomMargin(c, orig[2], 0);
                     rlp.bottomMargin = 0;
                     action.append("RL改规则");
                 }
@@ -390,6 +394,8 @@ public final class AliyunChrome {
         if (action.length() == 0 && lp instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
             int want = orig[2] - bandExt;
+            // 守卫登记（第7项）：负边距目标登记，宿主写回在分发点改回。
+            LayoutGuard.ownBottomMargin(c, orig[2], want);
             if (mlp.bottomMargin != want) {
                 mlp.bottomMargin = want;
                 action.append("负边距").append(want);
@@ -398,6 +404,7 @@ public final class AliyunChrome {
             }
             unclipUpward(c, 3);
         }
+        LayoutGuard.ownPaddingBottom(c, orig[3], 0);
         if (c.getPaddingBottom() != 0) {
             c.setPadding(c.getPaddingLeft(), c.getPaddingTop(), c.getPaddingRight(), 0);
             if (action.length() == 0) action.append("清下内边距");
@@ -449,6 +456,13 @@ public final class AliyunChrome {
                 }
             } else if (lp.height > 0 || lp.height == ViewGroup.LayoutParams.WRAP_CONTENT) {
                 int desired = rootH - Math.max(0, loc[1]);
+                if (desired > 0) {
+                    LayoutGuard.ownHeight(cur, lp.height, desired);
+                    if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        LayoutGuard.ownBottomMargin(cur,
+                                ((ViewGroup.MarginLayoutParams) lp).bottomMargin, 0);
+                    }
+                }
                 if (desired > 0 && lp.height != desired) {
                     lp.height = desired;
                     if (lp instanceof ViewGroup.MarginLayoutParams) {
@@ -461,6 +475,7 @@ public final class AliyunChrome {
                     changed = true;
                 }
             }
+            LayoutGuard.ownPaddingBottom(cur, cur.getPaddingBottom(), 0);
             if (cur.getPaddingBottom() != 0) {
                 cur.setPadding(cur.getPaddingLeft(), cur.getPaddingTop(),
                         cur.getPaddingRight(), 0);

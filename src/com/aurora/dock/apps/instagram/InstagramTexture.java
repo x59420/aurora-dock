@@ -5,11 +5,11 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 
+import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
 
 /**
  * Instagram 视频输出切 TextureView（拨宿主自己的休眠开关）。
@@ -49,7 +49,20 @@ final class InstagramTexture {
         int count = 0;
         for (String name : CONTAINERS) {
             try {
-                Class<?> container = XposedHelpers.findClass(name, cl);
+                // 已知名快路；改名后契约反推：instagram ui 包 + 简单名
+                // + ViewGroup 父类 + getEnforceTextureView() 签名门控，
+                // 并排除同族另两个容器防串认（同签名同包）。
+                String simple = name.substring(name.lastIndexOf('.') + 1);
+                Class<?> container = DexContract.resolve(cl,
+                        DexContract.Contract.builder("instagram-" + simple)
+                                .known(name)
+                                .prefixes("com.instagram.ui", "com.instagram")
+                                .simple(simple)
+                                .extendsName("android.view.ViewGroup")
+                                .method("getEnforceTextureView", "boolean")
+                                .excludeNames(CONTAINERS)
+                                .build());
+                if (container == null) throw new ClassNotFoundException(name);
                 XposedBridge.hookAllMethods(container, "getEnforceTextureView",
                         new XC_MethodHook() {
                             @Override

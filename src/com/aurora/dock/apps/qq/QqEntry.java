@@ -73,7 +73,12 @@ public final class QqEntry {
         } catch (Throwable ignored) {
         }
 
+        // 布局守卫分发点钩子先挂：后面任何一次让位/铺底登记都靠它拦写回。
+        QqLayoutGuard.installHooks();
         hookApplicationCreate();
+        hookContentSignals();
+        hookBarAddRemove();
+        hookFragments(lp.classLoader);
         hookActivities();
         hookStarts();
         hookWindowColors();
@@ -205,6 +210,230 @@ public final class QqEntry {
     public static Activity topActivity() {
         java.lang.ref.WeakReference<Activity> ref = TOP;
         return ref == null ? null : ref.get();
+    }
+
+
+    /**
+     * 内容信号（LiquidTab 对齐第 5 项）：setContentView/addContentView
+     * 是宿主挂内容树的必经入口，Activity + PhoneWindow 两层都挂，
+     * 汇入控制器合并后即时 discovery/tick，poll 只作低频兜底。
+     */
+    private static void hookContentSignals() {
+        XC_MethodHook activityHook = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    if (!(param.thisObject instanceof Activity)) return;
+                    Activity a = (Activity) param.thisObject;
+                    if (!HOST.equals(a.getPackageName())) return;
+                    QqDockController.onFrameworkSignal(a, "setContentView", false);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "setContentView", activityHook);
+            XposedBridge.hookAllMethods(Activity.class, "addContentView", activityHook);
+        } catch (Throwable t) {
+            Glass.warnOnce("qq-content-hook", "QQ:挂 setContentView 信号失败 " + t);
+        }
+        try {
+            Class<?> phone = Class.forName("com.android.internal.policy.PhoneWindow");
+            XC_MethodHook windowHook = new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!(param.thisObject instanceof Window)) return;
+                        Window w = (Window) param.thisObject;
+                        Activity a = QqDockController.activityOf(w.getContext());
+                        if (a == null && w.getCallback() instanceof Activity) {
+                            a = (Activity) w.getCallback();
+                        }
+                        if (a != null && HOST.equals(a.getPackageName())) {
+                            QqDockController.onFrameworkSignal(a, "window content", false);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            XposedBridge.hookAllMethods(phone, "setContentView", windowHook);
+            XposedBridge.hookAllMethods(phone, "addContentView", windowHook);
+        } catch (Throwable t) {
+            Glass.warnOnce("qq-window-content-hook", "QQ:挂 Window content 信号失败 " + t);
+        }
+    }
+
+    /** addView 子类是不是 QQ 底栏：类级缓存，热路径只查弱表。 */
+    private static final java.util.WeakHashMap<Class<?>, Boolean> BAR_CLASS =
+            new java.util.WeakHashMap<Class<?>, Boolean>();
+
+    private static volatile Class<?> lastBarClass;
+    private static volatile boolean lastBarClassHit;
+
+    private static boolean isBarClass(Class<?> cls) {
+        if (cls == lastBarClass) return lastBarClassHit;
+        Boolean cached;
+        synchronized (BAR_CLASS) { cached = BAR_CLASS.get(cls); }
+        if (cached == null) {
+            String name = cls.getName();
+            cached = name.endsWith("QQTabLayout") || name.contains("QQTabLayout");
+            synchronized (BAR_CLASS) { BAR_CLASS.put(cls, cached); }
+        }
+        lastBarClass = cls;
+        lastBarClassHit = cached;
+        return cached;
+    }
+
+    /**
+     * 底栏 add/remove 信号：QQTabLayout 被挂进/摘出视图树那一刻即时
+     * 发现/复核（重建底栏、切主题、频道页重建都走这里），不等 poll
+     * 发现节点换人。只挂 addView 核心重载 + removeView/removeViewAt，
+     * 非底栏且未登记守卫的子 View 直接放行。
+     */
+    private static void hookBarAddRemove() {
+        try {
+            XposedHelpers.findAndHookMethod(android.view.ViewGroup.class, "addView",
+                    View.class, int.class, android.view.ViewGroup.LayoutParams.class,
+                    new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                if (param.args == null || param.args.length < 1
+                                        || !(param.args[0] instanceof View)) return;
+                                View child = (View) param.args[0];
+                                if (!isBarClass(child.getClass())) return;
+                                Activity a = activityOf(child);
+                                if (a == null && param.thisObject instanceof View) {
+                                    a = activityOf((View) param.thisObject);
+                                }
+                                if (a != null && HOST.equals(a.getPackageName())) {
+                                    QqDockController.onFrameworkSignal(a, "底栏addView", true);
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            XC_MethodHook removed = new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        View child = null;
+                        if (param.args != null && param.args.length >= 1
+                                && param.args[0] instanceof View) {
+                            child = (View) param.args[0];
+                        } else if (param.args != null && param.args.length >= 1
+                                && param.args[0] instanceof Integer
+                                && param.thisObject instanceof android.view.ViewGroup) {
+                            child = ((android.view.ViewGroup) param.thisObject)
+                                    .getChildAt((Integer) param.args[0]);
+                        }
+                        if (child == null) return;
+                        if (!isBarClass(child.getClass())
+                                && !QqLayoutGuard.isRegistered(child)) {
+                            return;
+                        }
+                        final Activity a = activityOf(child);
+                        if (a == null || !HOST.equals(a.getPackageName())) return;
+                        new android.os.Handler(android.os.Looper.getMainLooper())
+                                .post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        QqDockController.onFrameworkSignal(
+                                                a, "底栏removeView", true);
+                                    }
+                                });
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            XposedBridge.hookAllMethods(android.view.ViewGroup.class, "removeView", removed);
+            XposedBridge.hookAllMethods(android.view.ViewGroup.class, "removeViewAt", removed);
+            Glass.log("QQ:已挂上 content/addView/removeView 信号");
+        } catch (Throwable t) {
+            Glass.warnOnce("qq-bar-add-hook", "QQ:挂底栏 add/remove 信号失败 " + t);
+        }
+    }
+
+    /**
+     * Fragment 信号：QQ 主界面/频道/联系人页有 Fragment 换页路径，
+     * 事务构建（add/replace/show/remove）和生命周期（attach/createView/
+     * viewCreated/resume/destroyView）都汇入控制器即时 tick——切页后
+     * 底色清扫、显隐判据不等低频 poll。类不存在就跳过，别的信号兜底。
+     */
+    private static void hookFragments(ClassLoader cl) {
+        hookFragmentOne(cl, "androidx.fragment.app.Fragment");
+        hookFragmentOne(cl, "android.app.Fragment");
+        hookFragmentTransaction(cl, "androidx.fragment.app.FragmentTransaction");
+        hookFragmentTransaction(cl, "android.app.FragmentTransaction");
+    }
+
+    private static Activity fragmentActivity(Object fragment) {
+        try {
+            java.lang.reflect.Method m = fragment.getClass().getMethod("getActivity");
+            Object v = m.invoke(fragment);
+            return v instanceof Activity ? (Activity) v : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void hookFragmentOne(ClassLoader cl, String className) {
+        try {
+            Class<?> cls = XposedHelpers.findClassIfExists(className, cl);
+            if (cls == null) return;
+            XC_MethodHook hook = new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        Activity a = fragmentActivity(param.thisObject);
+                        if (a != null && HOST.equals(a.getPackageName())) {
+                            QqDockController.onFrameworkSignal(a, "fragment", false);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            for (String method : new String[]{"onAttach", "onCreateView",
+                    "onViewCreated", "onResume", "onDestroyView"}) {
+                try {
+                    XposedBridge.hookAllMethods(cls, method, hook);
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void hookFragmentTransaction(ClassLoader cl, String className) {
+        try {
+            Class<?> cls = XposedHelpers.findClassIfExists(className, cl);
+            if (cls == null) return;
+            XC_MethodHook hook = new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param.args == null) return;
+                        for (Object arg : param.args) {
+                            if (arg == null) continue;
+                            Activity a = fragmentActivity(arg);
+                            if (a != null && HOST.equals(a.getPackageName())) {
+                                QqDockController.onFrameworkSignal(
+                                        a, "fragment事务", false);
+                                return;
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            for (String method : new String[]{"add", "replace", "show", "remove"}) {
+                try {
+                    XposedBridge.hookAllMethods(cls, method, hook);
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /**

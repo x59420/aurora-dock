@@ -50,7 +50,16 @@ public final class WxChatFragment {
                     @Override
                     protected void beforeHookedMethod(MethodHookParam param) {
                         try {
-                            if (!isChat(param.thisObject)) return;
+                            if (!isChat(param.thisObject)) {
+                                // 非聊天 Fragment 也是框架信号：主 tab 换页/
+                                // 内容铺开时即时 discovery/tick，不等 poll。
+                                Activity host = activityOf(param.thisObject);
+                                if (host != null) {
+                                    com.aurora.dock.apps.wechat.WxDockController
+                                            .onFrameworkSignal(host, "fragment", false);
+                                }
+                                return;
+                            }
                             Activity act = activityOf(param.thisObject);
                             if (act == null && param.args != null) {
                                 for (Object a : param.args) {

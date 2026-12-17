@@ -9,6 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 
 import java.util.WeakHashMap;
 
@@ -217,9 +218,15 @@ public final class UnicomChrome {
                 // （平台先写、我们首次见到时已是显式值的 sv[0]>0，不动它：
                 //   显式高度 + 占位条已收，同样铺满，且平台见底边到屏底就不再写。）
                 boolean dirty = false;
+                // 守卫登记（第7项）：权重子项高度恒 0（平台补高/宿主写显式高
+                // 都在分发点改回，权重接管）、下边距恒 0。
+                if (sv[0] == 0) LayoutGuard.ownHeight(page, 0, 0);
                 if (sv[0] == 0 && lp.height != 0) {
                     lp.height = 0;
                     dirty = true;
+                }
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    LayoutGuard.ownBottomMargin(page, sv[1], 0);
                 }
                 if (lp instanceof ViewGroup.MarginLayoutParams
                         && ((ViewGroup.MarginLayoutParams) lp).bottomMargin != 0) {
@@ -234,6 +241,12 @@ public final class UnicomChrome {
                 int[] loc = new int[2];
                 page.getLocationInWindow(loc);
                 int desired = rootH - Math.max(0, loc[1]);
+                if (desired > 0) {
+                    LayoutGuard.ownHeight(page, sv[0], desired);
+                    if (lp instanceof ViewGroup.MarginLayoutParams) {
+                        LayoutGuard.ownBottomMargin(page, sv[1], 0);
+                    }
+                }
                 if (desired > 0 && lp.height != desired) {
                     lp.height = desired;
                     if (lp instanceof ViewGroup.MarginLayoutParams) {
@@ -243,15 +256,18 @@ public final class UnicomChrome {
                     changed = true;
                 }
             }
-            if (page.getPaddingBottom() != 0) {
-                if (canZeroPadding(page)) {
+            if (canZeroPadding(page)) {
+                LayoutGuard.ownPaddingBottom(page, sv[2], 0);
+                if (page.getPaddingBottom() != 0) {
                     page.setPadding(page.getPaddingLeft(), page.getPaddingTop(),
                             page.getPaddingRight(), 0);
                     changed = true;
-                } else {
-                    // 有锚底子项的容器归零 padding 会把子项顶出可视区（电信元素消失同类），跳过。
-                    diag[8]++;
                 }
+            } else if (page.getPaddingBottom() != 0) {
+                // 有锚底子项的容器归零 padding 会把子项顶出可视区（电信元素消失同类），跳过；
+                // 之前登记过也注销，别让守卫替我们归零。
+                LayoutGuard.release(page, LayoutGuard.PADDING_BOTTOM);
+                diag[8]++;
             }
             if (page instanceof ViewGroup && ((ViewGroup) page).getClipToPadding()) {
                 ((ViewGroup) page).setClipToPadding(false);
@@ -278,10 +294,13 @@ public final class UnicomChrome {
                 if (sib == null || sib.getVisibility() == View.GONE) continue;
                 if (!isPlainSpacer(sib, parent.getWidth(), barH + tol)) break;
                 ViewGroup.LayoutParams slp = sib.getLayoutParams();
-                if (slp == null || slp.height == 0) continue;
+                if (slp == null) continue;
                 if (!st.saved.containsKey(sib)) {
                     st.saved.put(sib, new int[]{slp.height, 0, sib.getPaddingBottom()});
                 }
+                // 守卫登记（第7项）：占位条高度恒 0，宿主刷回在分发点改回。
+                LayoutGuard.ownHeight(sib, st.saved.get(sib)[0], 0);
+                if (slp.height == 0) continue;
                 int was = slp.height;
                 slp.height = 0;
                 sib.setLayoutParams(slp);

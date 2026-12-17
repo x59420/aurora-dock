@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 
+import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import java.lang.reflect.Field;
@@ -51,6 +52,10 @@ final class YoutubeTexture {
             "com.google.android.libraries.youtube.reel.internal.player.ReelPlayerView";
     private static final String PLAYER_VIEW =
             "com.google.android.libraries.youtube.player.ui.PlayerView";
+
+    // 契约解析后的实际类名（改名时与写死常量不同），祖先链比对只读不解析。
+    private static volatile String reelPlayerViewName = REEL_PLAYER_VIEW;
+    private static volatile String playerViewName = PLAYER_VIEW;
 
     private static volatile boolean hooked;
     private static volatile boolean disabled;
@@ -100,6 +105,29 @@ final class YoutubeTexture {
     /** 平台层在入口与 Application 建好后各调一次，重复调用无害。 */
     static void install(ClassLoader cl) {
         if (cl == null || hooked) return;
+        // 祖先链比对名走契约：已知名快路；改名后按包+简单名+ViewGroup
+        // 父类反推。解析不到保写死名，下方简单名/资源 id 兜底照常。
+        try {
+            reelPlayerViewName = DexContract.resolveName(cl,
+                    DexContract.Contract.builder("youtube-reel-player-view")
+                            .known(REEL_PLAYER_VIEW)
+                            .prefixes("com.google.android.libraries.youtube.reel",
+                                    "com.google.android.libraries.youtube")
+                            .simple("ReelPlayerView")
+                            .simpleContains("ReelPlayer")
+                            .extendsName("android.view.ViewGroup")
+                            .build());
+            playerViewName = DexContract.resolveName(cl,
+                    DexContract.Contract.builder("youtube-player-view")
+                            .known(PLAYER_VIEW)
+                            .prefixes("com.google.android.libraries.youtube.player",
+                                    "com.google.android.libraries.youtube")
+                            .simple("PlayerView")
+                            .extendsName("android.view.ViewGroup")
+                            .excludeNames(REEL_PLAYER_VIEW)
+                            .build());
+        } catch (Throwable ignored) {
+        }
         try {
             // 视频面是代码 addView 进 PlayerView 的，挂 addView 三参版
             // （其余重载都汇到这里），面一进树就排队换。
@@ -140,7 +168,7 @@ final class YoutubeTexture {
         for (int i = 0; i < 16 && parent instanceof View; i++) {
             View pv = (View) parent;
             String name = pv.getClass().getName();
-            if (REEL_PLAYER_VIEW.equals(name) || PLAYER_VIEW.equals(name)) return true;
+            if (reelPlayerViewName.equals(name) || playerViewName.equals(name)) return true;
             String simple = pv.getClass().getSimpleName();
             if (simple.contains("ReelPlayer") || simple.equals("PlayerView")) return true;
             try {
@@ -172,8 +200,8 @@ final class YoutubeTexture {
         for (int i = 0; i < 16 && parent instanceof View; i++) {
             String name = ((View) parent).getClass().getName();
             String simple = ((View) parent).getClass().getSimpleName();
-            if (PLAYER_VIEW.equals(name) || simple.equals("PlayerView")) found = (View) parent;
-            if (REEL_PLAYER_VIEW.equals(name) || simple.contains("ReelPlayer")) return (View) parent;
+            if (playerViewName.equals(name) || simple.equals("PlayerView")) found = (View) parent;
+            if (reelPlayerViewName.equals(name) || simple.contains("ReelPlayer")) return (View) parent;
             parent = parent.getParent();
         }
         return found;

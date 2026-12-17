@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.TextUtils;
+import android.view.Choreographer;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -73,8 +74,23 @@ public final class GlassDockController {
     private static final String[] FALLBACK_LABELS = {"1", "2", "3", "4"};
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    /** 轮询间隔：同步图标 / 选中态 / 位置 / 采样。 */
+    /**
+     * 轮询间隔：只作兜底，不再是认栏/显隐的第一反应。
+     *
+     * 第一反应已经交给框架信号（setContentView/addContentView、decor attach/
+     * layout/尺寸变化、底栏 attach/detach、窗口焦点，见 onFrameworkSignal）：
+     * 信号即时触发 coalesced discovery/tick。轮询保留 200ms 不拉长，原因是
+     * tick 内分频与连判全部以「拍」校准（%2=400ms、%3=600ms、%4=800ms、
+     * %10=2s、心跳 %50=10s、hideStreak 连判 2 拍、geoBadStreak 4 拍……），
+     * 拉长轮询等于把这些语义整体成倍放慢；信号负责快，轮询负责「没有任何
+     * 信号的宿主自发变化」（alpha/背景刷回、选中态、采样、Fragment 内换页）
+     * 不漏。两者分工，不互相替代。
+     */
     private static final long POLL_MS = 200L;
+    /** 信号驱动的 discovery 两次扫描最小间隔（trailing edge 合并，见 expediteAttempt）。 */
+    private static final long SIGNAL_SCAN_MIN_MS = 90L;
+    /** 信号驱动的 tick 两次最小间隔（强信号稀有，只防旋转/重排风暴连打 tick）。 */
+    private static final long SIGNAL_TICK_MIN_MS = 50L;
     /** 图标位图的栅格化边长：24dp 在 3.x 屏上约 80~90px，这里按 2 倍以上画，避免锯齿。 */
     private static final int ICON_RASTER_PX = 192;
     private static final int ICON_RASTER_MIN = 96;
@@ -85,11 +101,31 @@ public final class GlassDockController {
     private static final WeakHashMap<Activity, Holder> ALL = new WeakHashMap<>();
     /** 玻璃层被宿主反复摘出窗口时，告警一分钟最多一条，免得把日志刷爆。 */
     private static long orphanWarnAt;
-    /** 正在重试安装的页面：onCreate / onResume 会重复叫 attach，这里去重。 */
-    private static final WeakHashMap<Activity, Boolean> TRYING = new WeakHashMap<>();
-    /** 已经挂过「底栏晚到」监听 / 上次扫描时间的页面。 */
+    /**
+     * 正在重试安装的页面及其状态机：onCreate / onResume 会重复叫 attach，
+     * 这里去重；框架信号到达时把已排队的下一次 attempt 提前（expedite），
+     * 不另起一条重试链、不多耗重试次数。
+     */
+    private static final WeakHashMap<Activity, AttemptState> TRYING = new WeakHashMap<>();
+    /** 已经挂过「底栏晚到」监听（decor layout/attach/尺寸）的页面。 */
     private static final WeakHashMap<Activity, Boolean> DISCOVER = new WeakHashMap<>();
-    private static final WeakHashMap<Activity, Long> LAST_SCAN = new WeakHashMap<>();
+    /** 信号 tick 的合并状态（每页一份：已排队标记 + 上次信号 tick 时刻）。 */
+    private static final WeakHashMap<Activity, SignalState> SIGNALS = new WeakHashMap<>();
+    /** 已经挂过 attach/detach 监听的底栏节点（同一节点只挂一次）。 */
+    private static final WeakHashMap<View, Boolean> BAR_WATCHED = new WeakHashMap<>();
+
+    /** 一条 attempt 重试链的状态：当前第几次、已排队的 runnable、上次真跑时刻。 */
+    private static final class AttemptState {
+        int n;
+        Runnable pending;
+        long lastRunAt;
+    }
+
+    /** 信号 tick 合并状态。 */
+    private static final class SignalState {
+        boolean tickQueued;
+        long lastTickAt;
+    }
     /**
      * 每个宿主只让「主页面」挂 Dock。
      *
@@ -129,6 +165,9 @@ public final class GlassDockController {
         public String lastSig = "";
         /** 竖玻璃条上次推给渲染层的签名，没变不重推。 */
         public String sideRailSig = "";
+        /** 竖条/Dock 采样路诊断签名（状态变化才打日志）。 */
+        public String railBackdropSig = "";
+        public String dockBackdropSig = "";
         /** 上次画图标那批格子的身份签名：没换人就不重画位图（200ms 一轮，重画太费）。 */
         public int tabsSig = 0;
         /**
@@ -229,6 +268,8 @@ public final class GlassDockController {
         public boolean hitReliable = true;
         /** 轮询计数：给「隔几轮才做一次的活」用。 */
         public int tick;
+        /** 强信号（换 content/底栏 detach/窗口尺寸变）要求下一 tick 立刻复查底栏节点，不等 %10。 */
+        public boolean barCheckDue;
         /** 这一次判定的原因，进日志用。 */
         public String lastWhy = "";
         /** 侧栏/聊天页/被盖住这三条比较费，隔一轮算一次，结果缓存在这。 */
@@ -928,10 +969,8 @@ public final class GlassDockController {
             detach(act);
         }
         ensureDiscover(act);
-        synchronized (TRYING) {
-            if (TRYING.containsKey(act)) return;
-            TRYING.put(act, Boolean.TRUE);
-        }
+        // attempt 内部按状态机去重：已有重试链时不另起一条，
+        // 只把已排队的那次提前到现在（生命周期本身就是强信号）。
         attempt(act, 0);
     }
 
@@ -952,21 +991,40 @@ public final class GlassDockController {
     }
 
     /**
-     * 「底栏晚到」：有些宿主首屏先出内容/骨架，底栏要过几秒才建出来。
+     * 「底栏晚到」+ 框架信号认栏。
      *
-     * 上一版只在前 2.5 秒里重试 10 次，过了就再也不找 —— 用户看到的就是
-     * 「这个 App 根本没生效」。这里挂一个布局监听：只要当前页还没有 Dock、
-     * 页面还在前台，就每隔 900ms 再扫一次（真装上了就什么也不做）。
+     * 有些宿主首屏先出内容/骨架，底栏要过几秒才建出来。旧版靠 decor 布局
+     * 监听 + 900ms 节流扫描，底栏建好的那一帧也要等节流窗口，认栏慢半拍
+     * 到近一秒。现在信号驱动、coalesced：
+     *
+     *   - decor global layout：还没装上时即时 expedite attempt（两次扫描
+     *     最小间隔 90ms、trailing edge 合并，布局风暴不连扫）；已装上时只做
+     *     便宜的不变量检查（底栏被摘/玻璃层孤儿/decor 尺寸变），破了才
+     *     触发信号 tick——滚动引发的 layout 回调不会连打重 tick；
+     *   - decor attach / 尺寸变化：窗口重建、旋转、折叠屏展开即时信号；
+     *   - 底栏节点 attach/detach（watchBar）：底栏被宿主摘掉/换掉当场信号，
+     *     tick 排队到 looper 执行，同步 remove+add 的临时摘挂在 tick 真跑时
+     *     已经恢复，不会误拆；
+     *   - Activity.setContentView/addContentView/onContentChanged/窗口焦点
+     *     （GenericEntry 框架钩子）走 onFrameworkSignal 同一条路。
+     *
+     * 覆盖 GenericEntry 的 19 家（微信/QQ 专用控制器不走这里）；平台层
+     * 无包名分支。200ms 轮询只作无信号变化的兜底（理由见 POLL_MS）。
      */
     private static void ensureDiscover(final Activity act) {
         if (act == null) return;
         synchronized (DISCOVER) {
             if (DISCOVER.containsKey(act)) return;
-            DISCOVER.put(act, Boolean.TRUE);
         }
         try {
             View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+            // decor 还没建好时不标记已监听，下一次信号/attach 再补挂，
+            // 否则这一页永远没有 decor 信号、只剩轮询。
             if (decor == null) return;
+            synchronized (DISCOVER) {
+                if (DISCOVER.containsKey(act)) return;
+                DISCOVER.put(act, Boolean.TRUE);
+            }
             decor.getViewTreeObserver().addOnGlobalLayoutListener(
                     new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
                         @Override
@@ -974,24 +1032,182 @@ public final class GlassDockController {
                             try {
                                 Holder h;
                                 synchronized (ALL) { h = ALL.get(act); }
-                                if (h != null && h.live) return;
-                                if (act.isFinishing() || act.isDestroyed()) return;
-                                if (!DockPrefs.hostEnabled(act, act.getPackageName())) return;
-                                long now = SystemClock.uptimeMillis();
-                                synchronized (LAST_SCAN) {
-                                    Long last = LAST_SCAN.get(act);
-                                    if (last != null && now - last < 900L) return;
-                                    LAST_SCAN.put(act, now);
+                                if (h != null && h.live) {
+                                    // 已装上：只查便宜不变量，破了才信号 tick。
+                                    if (signalInvariantBroken(act, h)) {
+                                        h.barCheckDue = true;
+                                        queueSignalTick(act, h);
+                                    }
+                                    return;
                                 }
-                                synchronized (TRYING) {
-                                    if (TRYING.containsKey(act)) return;
-                                    TRYING.put(act, Boolean.TRUE);
-                                }
-                                attempt(act, 0);
+                                onFrameworkSignal(act);
                             } catch (Throwable ignored) {
                             }
                         }
                     });
+            decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    // 窗口（重）挂上：content 可能已经换了一整套。
+                    onFrameworkSignal(act);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    // decor 摘下多半是销毁/窗口重建中途，生命周期 + 轮询兜底，
+                    // 这里不抢跑拆 holder，避免临时摘挂误拆。
+                }
+            });
+            decor.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                           int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    if (right - left != oldRight - oldLeft
+                            || bottom - top != oldBottom - oldTop) {
+                        onFrameworkSignal(act);
+                    }
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 已装上时 decor layout 回调里的便宜不变量检查：底栏还在树上吗、
+     * 玻璃层还挂在 decor 上吗、decor 尺寸变了吗。任一破了就值得立刻
+     * tick 一次（不等 200ms 轮询）；全好就什么都不做，滚动/动画的
+     * layout 风暴只付几次字段读。
+     */
+    private static boolean signalInvariantBroken(Activity act, Holder h) {
+        try {
+            if (h.bar == null || h.bar.getParent() == null || !h.bar.isAttachedToWindow()) {
+                return true;
+            }
+            View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+            if (decor == null) return false;
+            if (decor.getWidth() != h.lastW || decor.getHeight() != h.lastH) {
+                // 当场记账：tick 提前 return 时 lastW 不更新的话，
+                // 之后每次 layout 回调都会重复报「尺寸变了」连打信号 tick。
+                h.lastW = decor.getWidth();
+                h.lastH = decor.getHeight();
+                return true;
+            }
+            if (h.layer != null) {
+                View lv = h.layer.view();
+                if (lv == null || lv.getParent() != decor) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * 框架信号入口（GenericEntry 的 setContentView/addContentView/
+     * onContentChanged/窗口焦点钩子 + 本类 decor/底栏监听共用）。
+     *
+     * 没装上：即时 discovery——已有 attempt 重试链就把下一次提前，
+     * 没有就立刻起链（首次 attempt 不再固定等 250ms）。
+     * 已装上：coalesced 信号 tick（最小间隔 50ms，trailing 合并），
+     * 并标记 barCheckDue 让 tick 立刻复查底栏节点是否被换掉。
+     * 全部排队到主 looper 执行，绝不在信号回调里同步扫描/拆装。
+     */
+    public static void onFrameworkSignal(final Activity act) {
+        if (act == null) return;
+        try {
+            if (act.isFinishing() || act.isDestroyed()) return;
+            Holder h;
+            synchronized (ALL) { h = ALL.get(act); }
+            if (h != null && h.live) {
+                h.barCheckDue = true;
+                queueSignalTick(act, h);
+                return;
+            }
+            if (!DockPrefs.enabled(act) || !DockPrefs.hostEnabled(act, act.getPackageName())) {
+                return;
+            }
+            // 二级页的 content 信号不许把 Dock 装到二级页上（与 attach 同闸）。
+            if (!isHomeFor(act)) return;
+            ensureDiscover(act);
+            attempt(act, 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** coalesced 信号 tick：已排队就合并；距上次太近就排到最小间隔的 trailing edge。 */
+    private static void queueSignalTick(final Activity act, final Holder h) {
+        final SignalState st;
+        synchronized (SIGNALS) {
+            SignalState found = SIGNALS.get(act);
+            if (found == null) {
+                found = new SignalState();
+                SIGNALS.put(act, found);
+            }
+            st = found;
+            if (st.tickQueued) return;
+            st.tickQueued = true;
+        }
+        long now = SystemClock.uptimeMillis();
+        long delay = Math.max(0L, st.lastTickAt + SIGNAL_TICK_MIN_MS - now);
+        MAIN.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (SIGNALS) { st.tickQueued = false; }
+                st.lastTickAt = SystemClock.uptimeMillis();
+                try {
+                    if (!h.live) return;
+                    Holder cur;
+                    synchronized (ALL) { cur = ALL.get(act); }
+                    if (cur != h) return;
+                    tick(act, h);
+                } catch (Throwable t) {
+                    Glass.warnOnce("dock-signal-tick", "Dock:信号 tick 出错 " + t);
+                }
+            }
+        }, delay);
+    }
+
+    /**
+     * 给底栏节点挂 attach/detach 监听：宿主摘掉/换掉底栏当场信号，
+     * 不等轮询发现。信号 tick 排队执行，同步 remove+add 的临时摘挂
+     * 到 tick 真跑时已恢复，tick 里的 isAttached 检查不会误拆。
+     * 同一节点只挂一次；retarget 后旧节点的监听靠 h.bar 身份检查失效。
+     */
+    private static void watchBar(final ViewGroup bar) {
+        if (bar == null) return;
+        synchronized (BAR_WATCHED) {
+            if (BAR_WATCHED.containsKey(bar)) return;
+            BAR_WATCHED.put(bar, Boolean.TRUE);
+        }
+        try {
+            bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    signalBarEvent(bar);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    signalBarEvent(bar);
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void signalBarEvent(ViewGroup bar) {
+        try {
+            List<Activity> list = new ArrayList<>();
+            synchronized (ALL) { list.addAll(ALL.keySet()); }
+            for (int i = 0; i < list.size(); i++) {
+                Activity a = list.get(i);
+                Holder h;
+                synchronized (ALL) { h = ALL.get(a); }
+                if (h != null && h.live && h.bar == bar) {
+                    h.barCheckDue = true;
+                    queueSignalTick(a, h);
+                    return;
+                }
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -1192,6 +1408,11 @@ public final class GlassDockController {
                                 // 200ms 轮询只能发现，救不了「刷回 -> 立刻画出来」的那几帧
                                 // （拼多多领券页整页闪白就是这么来的）。
                                 if (frameEnforce) SelfMask.enforceFrame();
+                                // 布局守卫兜底网：分发点钩子是主路（setter/
+                                // requestLayout 在 measure 前改回），这里接
+                                // 「直接改字段+祖先链外 requestLayout」的漏网，
+                                // 绘制前改回并 requestLayout，不等轮询。
+                                LayoutGuard.enforceAll();
                                 // 0.1.130：拼多多让位回到「绘制前每帧确认」（0.1.105 的速度）。
                                 // contentInset 只在值真的不同时才写布局。
                                 if (!h.videoKeepNative
@@ -1430,6 +1651,9 @@ public final class GlassDockController {
         } catch (Throwable t) {
             Glass.warn("Dock:拆除未完成 还原模糊层 " + t);
         }
+        // 布局守卫整表注销兜底：还原路径逐条注销之外，漏掉的登记
+        // 不许留到下一任 holder 继续改宿主布局。
+        LayoutGuard.releaseAll();
         Glass.log("Dock:玻璃层已拆除");
         clearHome(act);
     }
@@ -1506,6 +1730,12 @@ public final class GlassDockController {
             }
         } catch (Throwable ignored) {
         }
+        // 收起期间挂起的布局守卫解除：takeOverBand 已按当前页登记最新
+        // 目标，resumeAll 当场 enforce，宿主在二级页/弹层期间改掉的值
+        // 回到让位目标，不等下一轮 tick reapply。
+        // 视频区保留原生时 takeOverBand 提前返回、让位登记已被还原注销，
+        // 底栏高度守卫是单条挂起，resumeAll 只解整表挂起、不碰单条。
+        LayoutGuard.resumeAll();
     }
 
     /**
@@ -1524,6 +1754,10 @@ public final class GlassDockController {
     }
 
     private static void hide(Activity act, Holder h) {
+        // Dock 收起期间布局守卫整表挂起：二级页/聊天页/弹层上宿主改
+        // padding/margin（键盘、弹层、页面自身布局）不许被守卫挡住；
+        // 轮询的 takeOverBand 本就只在可见时跑，守卫与它同语义。
+        LayoutGuard.suspendAll();
         try {
             h.lastHideAt = SystemClock.uptimeMillis();
             // 扇形跟着一起合上：下次出来先从一颗球开始。
@@ -1690,6 +1924,14 @@ public final class GlassDockController {
         try { restoreGrow(h); } catch (Throwable ignored) {}
         try {
             if (h.barNegativeMargin) restoreTopMargin(h);
+        } catch (Throwable ignored) {}
+        // 底栏高度归零不还原（Dock 还在替换它，见上），但守卫挂起：
+        // 视频区保留原生期间轮询停跑 takeOverBand、宿主写回高度本就不会被
+        // 立刻压回，守卫不许比轮询更严。出视频格时 tick 里 resume。
+        LayoutGuard.suspend(h.bar);
+        try {
+            ViewGroup barPar = h.barParentRef == null ? null : h.barParentRef.get();
+            if (barPar != null) LayoutGuard.suspend(barPar);
         } catch (Throwable ignored) {}
         Glass.log("Dock:视频区保留原生（不抬控件/不去底色/不延伸，"
                 + Hosts.shortName(act.getPackageName()) + "）");
@@ -1915,47 +2157,111 @@ public final class GlassDockController {
 
     // ------------------------------------------------------------ 安装
 
+    /**
+     * 起一条 attempt 重试链（或把已有链的下一次提前）。
+     *
+     * 首次 attempt 不固定等 250ms：立刻排到主 looper 下一拍真跑——
+     * attach/onFrameworkSignal 到达时 content 多半已就位，认得到就当场装，
+     * 认不到（decor 还没量出尺寸等）由重试链 + 后续框架信号 expedite 兜底，
+     * 不再人为加一段固定延迟。已有链时只提前、不另起链、不多耗次数：
+     * 信号风暴下两次真扫描最小间隔 SIGNAL_SCAN_MIN_MS，trailing edge 合并，
+     * 最后一次信号的状态不会被吞。
+     */
     private static void attempt(final Activity act, final int n) {
-        MAIN.postDelayed(new Runnable() {
+        if (act == null) return;
+        AttemptState st;
+        synchronized (TRYING) {
+            st = TRYING.get(act);
+            if (st == null) {
+                st = new AttemptState();
+                st.n = n;
+                TRYING.put(act, st);
+                scheduleAttempt(act, st, 0L);
+                return;
+            }
+        }
+        expediteAttempt(act, st);
+    }
+
+    /** 把已排队的下一次 attempt 提前（框架信号到达时）。 */
+    private static void expediteAttempt(final Activity act, final AttemptState st) {
+        synchronized (TRYING) {
+            if (TRYING.get(act) != st || st.pending == null) return;
+            long now = SystemClock.uptimeMillis();
+            long earliest = st.lastRunAt == 0L ? now : st.lastRunAt + SIGNAL_SCAN_MIN_MS;
+            if (earliest <= now) {
+                MAIN.removeCallbacks(st.pending);
+                scheduleAttempt(act, st, 0L);
+            } else {
+                // 距上次真扫描太近：排到最小间隔的 trailing edge，
+                // 比原重试间隔（300ms）早，又不连扫布局风暴。
+                MAIN.removeCallbacks(st.pending);
+                scheduleAttempt(act, st, earliest - now);
+            }
+        }
+    }
+
+    /** 调用方须持有 TRYING 锁，或 st 刚创建尚未发布。 */
+    private static void scheduleAttempt(final Activity act, final AttemptState st, long delay) {
+        Runnable r = new Runnable() {
             @Override
             public void run() {
-                try {
-                    if (act.isFinishing() || act.isDestroyed()) {
-                        doneTrying(act);
-                        return;
-                    }
-                    Holder h;
-                    synchronized (ALL) { h = ALL.get(act); }
-                    if (h != null && h.live) {
-                        doneTrying(act);
-                        return;
-                    }
-                    if (install(act)) {
-                        doneTrying(act);
-                        return;
-                    }
-                    if (n + 1 >= triesFor(act)) {
-                        doneTrying(act);
-                        Glass.warn("Dock:重试 " + triesFor(act) + " 次仍未认到底栏（"
-                                + act.getClass().getName() + "）"
-                                + describeCandidates(act));
-                        return;
-                    }
-                    attempt(act, n + 1);
-                } catch (Throwable t) {
-                    // 抛异常也必须把「正在装」的标记放掉（或者接着重试）。
-                    // 上一版这里是直接吞掉、标记一直挂着 —— 这个页面之后就永远不会再试，
-                    // 用户看到的就是「拼多多进多多视频再返回，Dock 没了 / 变回原生底栏」。
-                    Glass.warn("Dock:安装出错 " + t);
-                    if (n + 1 < triesFor(act)) {
-                        doneTrying(act);
-                        attempt(act, n + 1);
-                    } else {
-                        doneTrying(act);
-                    }
-                }
+                runAttempt(act, st);
             }
-        }, n == 0 ? 250L : RETRY_MS);
+        };
+        st.pending = r;
+        if (delay <= 0L) MAIN.post(r);
+        else MAIN.postDelayed(r, delay);
+    }
+
+    private static void runAttempt(final Activity act, final AttemptState st) {
+        synchronized (TRYING) {
+            if (TRYING.get(act) != st) return;
+            st.pending = null;
+            st.lastRunAt = SystemClock.uptimeMillis();
+        }
+        try {
+            if (act.isFinishing() || act.isDestroyed()) {
+                doneTrying(act);
+                return;
+            }
+            Holder h;
+            synchronized (ALL) { h = ALL.get(act); }
+            if (h != null && h.live) {
+                doneTrying(act);
+                return;
+            }
+            if (install(act)) {
+                doneTrying(act);
+                return;
+            }
+            if (st.n + 1 >= triesFor(act)) {
+                doneTrying(act);
+                Glass.warn("Dock:重试 " + triesFor(act) + " 次仍未认到底栏（"
+                        + act.getClass().getName() + "）"
+                        + describeCandidates(act));
+                return;
+            }
+            synchronized (TRYING) {
+                if (TRYING.get(act) != st) return;
+                st.n++;
+                scheduleAttempt(act, st, RETRY_MS);
+            }
+        } catch (Throwable t) {
+            // 抛异常也必须把「正在装」的标记放掉（或者接着重试）。
+            // 上一版这里是直接吞掉、标记一直挂着 —— 这个页面之后就永远不会再试，
+            // 用户看到的就是「拼多多进多多视频再返回，Dock 没了 / 变回原生底栏」。
+            Glass.warn("Dock:安装出错 " + t);
+            if (st.n + 1 < triesFor(act)) {
+                synchronized (TRYING) {
+                    if (TRYING.get(act) != st) return;
+                    st.n++;
+                    scheduleAttempt(act, st, RETRY_MS);
+                }
+            } else {
+                doneTrying(act);
+            }
+        }
     }
 
     /**
@@ -1980,7 +2286,12 @@ public final class GlassDockController {
     }
 
     private static void doneTrying(Activity act) {
-        synchronized (TRYING) { TRYING.remove(act); }
+        AttemptState st;
+        synchronized (TRYING) { st = TRYING.remove(act); }
+        if (st != null && st.pending != null) {
+            MAIN.removeCallbacks(st.pending);
+            st.pending = null;
+        }
     }
 
     private static boolean install(final Activity act) {
@@ -2064,17 +2375,13 @@ public final class GlassDockController {
                         int[] loc = new int[2];
                         paintTarget.getLocationInWindow(loc);
                         int save = canvas.save();
-                        // 全宿主裁剪到采样区（窗口坐标，含四周 pad）：宿主树只画
-                        // Dock 条带，不再整页遍历重绘拖垮帧率。0.1.111 裁错是因
-                        // 当时裁的是 0..画布宽高（屏幕左上角）；现在裁 backdrop
-                        // 记录的采样区窗口矩形，坐标系与 painter 一致。
-                        Rect cr = backdrop.region();
-                        if (cr == null || cr.width() <= 0 || cr.height() <= 0) {
-                            cr = windowRectOf(h.bar);
-                        }
-                        if (cr.width() > 0 && cr.height() > 0) {
-                            canvas.clipRect(cr.left, cr.top, cr.right, cr.bottom);
-                        }
+                        // 不在这里裁剪：调用方（IsoOverlay）已把画布裁到各自
+                        // 采样区（Dock 条带 / 竖条区）。旧版在这里再裁一刀
+                        // Dock 条带，竖条调用时两区交集为空、painter 什么都
+                        // 画不出，竖条只剩垫底位图里控件列的黑色渐变 scrim，
+                        // 整条发黑（截图 8347：Dock 有画面、竖条黑，日志竖条
+                        // 帧 alpha215/luma136 是 pad 区亮、条内黑的平均）。
+                        // QQ/微信 painter 本就不自裁，口径统一。
                         // 0.1.99（用户：底色还是没去掉）：底栏背后本来就没有内容 ——
                         // 列表在底栏上沿就结束了，那一块是页面自己的底色，采也只能采到它。
                         // 拼多多改成「取景上移一个底栏高度」：画的是玻璃**上方**那一条真实内容，
@@ -2513,6 +2820,8 @@ public final class GlassDockController {
         backdrop.setActive(true);
 
         synchronized (ALL) { ALL.put(act, h); }
+        LayoutGuard.resetSuspend();
+        watchBar(bar);
         ensureGuard(act, h);
         ensureLayoutWatcher(act, h);
 
@@ -2598,6 +2907,17 @@ public final class GlassDockController {
             } catch (Throwable ignored) {
             }
             // 换节点前先把旧底栏的让位还回去，新节点按它自己的高度重新让位。
+            // 旧底栏的布局守卫先注销，还原写回不许被守卫改回目标值。
+            if (old != null) {
+                LayoutGuard.release(old, LayoutGuard.TOP_MARGIN | LayoutGuard.HEIGHT);
+            }
+            // 旧底栏父容器的高度守卫一并注销（值保持现状与旧逻辑一致，
+            // 但不许守卫把旧父容器高度永久钉在 0、宿主复用时改不回来）。
+            try {
+                ViewGroup oldPar = h.barParentRef == null ? null : h.barParentRef.get();
+                if (oldPar != null) LayoutGuard.release(oldPar, LayoutGuard.HEIGHT);
+            } catch (Throwable ignored) {
+            }
             try {
                 if (old != null && h.barNegativeMargin) {
                     ViewGroup.LayoutParams olp = old.getLayoutParams();
@@ -2635,6 +2955,7 @@ public final class GlassDockController {
             h.barOrigLpHeight = Integer.MIN_VALUE;
             h.barOrigTopMargin = Integer.MIN_VALUE;
             h.bar = latest;
+            watchBar(latest);
             h.blur = findBlur(latest);
             SelfMask.mask(latest);
             // 换底栏节点＝新的一轮：移植层立刻按新节点的几何做一遍，不等下一轮轮询。
@@ -2749,13 +3070,25 @@ public final class GlassDockController {
                 h.videoNativeRestored = true;
                 restoreVideoNativeOnce(act, h);
             }
+            if (!keepNative && h.videoNativeRestored) {
+                // 出视频格：底栏高度守卫解除挂起并当场 enforce 回目标值，
+                // 让位/铺底/补高由下面 takeOverBand 重新登记（与进格还原对称）。
+                LayoutGuard.resume(h.bar);
+                // 父容器归零后 barParentOf 按高度判据认不出它，用记账引用。
+                ViewGroup barPar = h.barParentRef == null ? null : h.barParentRef.get();
+                if (barPar != null) LayoutGuard.resume(barPar);
+            }
             if (!keepNative) h.videoNativeRestored = false;
             h.videoKeepNative = keepNative;
         }
         // 整棵树找一遍新的底栏很贵，2 秒查一次足够：
         // 宿主真重建底栏时，上面那条 isAttachedToWindow 检查多半已经先把它逮住了。
         View decorV = act.getWindow() == null ? null : act.getWindow().getDecorView();
-        if (decorV instanceof ViewGroup && h.tick % 10 == 0) {
+        // 强信号（换 content/底栏 detach/尺寸变）标记 barCheckDue 时立刻复查
+        // 底栏节点，不等 %10 的 2 秒轮询；无信号时照旧 %10 兜底。
+        boolean barCheck = h.tick % 10 == 0 || h.barCheckDue;
+        h.barCheckDue = false;
+        if (decorV instanceof ViewGroup && barCheck) {
             ViewGroup latest = findTabLayout((View) decorV, act.getPackageName());
             if (latest != null && latest != h.bar
                     && latest.isAttachedToWindow() && latest.getWidth() > 0
@@ -7845,6 +8178,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                         h.marginSaved.put(c, new int[]{mlp.bottomMargin, mlp.topMargin});
                     }
                     int want = h.marginSaved.get(c)[0] - bh;
+                    // 布局守卫登记：宿主写回 bottomMargin 时在分发点改回，
+                    // 不再等 tick reapply（目标值与这里写的一致，几何不变）。
+                    LayoutGuard.ownBottomMargin(c, h.marginSaved.get(c)[0], want);
                     if (mlp.bottomMargin != want) {
                         mlp.bottomMargin = want;
                         try { c.setLayoutParams(mlp); } catch (Throwable ignored) {
@@ -7861,6 +8197,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                                         c instanceof ViewGroup && ((ViewGroup) c)
                                                 .getClipToPadding() ? 1 : 0});
                             }
+                            LayoutGuard.ownPaddingBottom(c, h.padSaved.get(c)[0], 0);
                             c.setPadding(c.getPaddingLeft(), c.getPaddingTop(),
                                     c.getPaddingRight(), 0);
                             if (c instanceof ViewGroup) ((ViewGroup) c).setClipToPadding(false);
@@ -7959,6 +8296,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.marginSaved.put(best, new int[]{mlp.bottomMargin, mlp.topMargin});
             }
             int want = h.marginSaved.get(best)[0] - bh;
+            LayoutGuard.ownBottomMargin(best, h.marginSaved.get(best)[0], want);
             if (mlp.bottomMargin != want) {
                 mlp.bottomMargin = want;
                 try {
@@ -7973,6 +8311,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                         h.padSaved.put(best, new int[]{pb,
                                 best instanceof ViewGroup && ((ViewGroup) best).getClipToPadding() ? 1 : 0});
                     }
+                    LayoutGuard.ownPaddingBottom(best, h.padSaved.get(best)[0], 0);
                     best.setPadding(best.getPaddingLeft(), best.getPaddingTop(),
                             best.getPaddingRight(), 0);
                     if (best instanceof ViewGroup) ((ViewGroup) best).setClipToPadding(false);
@@ -8179,6 +8518,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.marginSaved.put(best, new int[]{mlp.bottomMargin, mlp.topMargin});
             }
             int want = h.marginSaved.get(best)[0] - strip;
+            LayoutGuard.ownBottomMargin(best, h.marginSaved.get(best)[0], want);
             if (mlp.bottomMargin == want) return true;
             mlp.bottomMargin = want;
             try {
@@ -8257,6 +8597,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                         if (!h.padSaved.containsKey(g)) {
                             h.padSaved.put(g, new int[]{pb, g.getClipToPadding() ? 1 : 0});
                         }
+                        LayoutGuard.ownPaddingBottom(g, h.padSaved.get(g)[0], 0);
                         g.setPadding(g.getPaddingLeft(), g.getPaddingTop(),
                                 g.getPaddingRight(), 0);
                         g.setClipToPadding(false);
@@ -8302,6 +8643,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (c == null) continue;
                 int[] val = e.getValue();
                 if (val == null || val.length == 0) continue;
+                LayoutGuard.release(c, LayoutGuard.PADDING_BOTTOM);
                 c.setPadding(c.getPaddingLeft(), c.getPaddingTop(), c.getPaddingRight(), val[0]);
                 if (c instanceof ViewGroup) ((ViewGroup) c).setClipToPadding(val[1] == 1);
             }
@@ -8314,6 +8656,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (c == null) continue;
                 int[] val = e.getValue();
                 if (val == null || val.length < 2) continue;
+                LayoutGuard.release(c, LayoutGuard.BOTTOM_MARGIN);
                 ViewGroup.LayoutParams lp = c.getLayoutParams();
                 if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
                 ((ViewGroup.MarginLayoutParams) lp).bottomMargin = val[0];
@@ -8363,20 +8706,27 @@ public static void takeOverBand55(Activity act, Holder h) {
                     h.marginSaved.entrySet().iterator();
             while (it.hasNext()) {
                 View v = it.next().getKey();
-                if (v == null || !v.isAttachedToWindow()) it.remove();
-                else any = true;
+                if (v == null || !v.isAttachedToWindow()) {
+                    // 离树条目守卫同步注销：宿主复用该 view 时不许旧目标跟着。
+                    if (v != null) LayoutGuard.release(v, LayoutGuard.BOTTOM_MARGIN);
+                    it.remove();
+                } else any = true;
             }
             it = h.padSaved.entrySet().iterator();
             while (it.hasNext()) {
                 View v = it.next().getKey();
-                if (v == null || !v.isAttachedToWindow()) it.remove();
-                else any = true;
+                if (v == null || !v.isAttachedToWindow()) {
+                    if (v != null) LayoutGuard.release(v, LayoutGuard.PADDING_BOTTOM);
+                    it.remove();
+                } else any = true;
             }
             it = h.growSaved.entrySet().iterator();
             while (it.hasNext()) {
                 View v = it.next().getKey();
-                if (v == null || !v.isAttachedToWindow()) it.remove();
-                else any = true;
+                if (v == null || !v.isAttachedToWindow()) {
+                    if (v != null) LayoutGuard.release(v, LayoutGuard.HEIGHT);
+                    it.remove();
+                } else any = true;
             }
             return any;
         } catch (Throwable t) {
@@ -8395,6 +8745,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     ViewGroup.LayoutParams lp = c.getLayoutParams();
                     if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
                     ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                    LayoutGuard.release(c, LayoutGuard.BOTTOM_MARGIN);
                     if (mlp.bottomMargin != val[0]) {
                         mlp.bottomMargin = val[0];
                         try { c.setLayoutParams(mlp); } catch (Throwable ignored) {
@@ -8407,6 +8758,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     int[] val = e.getValue();
                     if (val == null || val.length == 0) continue;
                     try {
+                        LayoutGuard.release(c, LayoutGuard.PADDING_BOTTOM);
                         if (c.getPaddingBottom() != val[0]) {
                             c.setPadding(c.getPaddingLeft(), c.getPaddingTop(),
                                     c.getPaddingRight(), val[0]);
@@ -8420,6 +8772,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                 }
             }
         } catch (Throwable ignored) {
+        }
+        // 无论上面有没有真还原（contentPulled 为假时旧逻辑只清表），
+        // 守卫登记必须跟着清掉，否则目标值会被一直强制下去且无原值记录。
+        for (View c : h.marginSaved.keySet()) {
+            LayoutGuard.release(c, LayoutGuard.BOTTOM_MARGIN);
+        }
+        for (View c : h.padSaved.keySet()) {
+            LayoutGuard.release(c, LayoutGuard.PADDING_BOTTOM);
         }
         h.marginSaved.clear();
         h.padSaved.clear();
@@ -8444,6 +8804,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                 }
             }
             if (!anyAttached) {
+                for (View c : h.marginSaved.keySet()) {
+                    LayoutGuard.release(c, LayoutGuard.BOTTOM_MARGIN);
+                }
                 h.marginSaved.clear();
                 h.contentPulled = false;
                 return;
@@ -8454,6 +8817,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                 ViewGroup.LayoutParams lp = c.getLayoutParams();
                 if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
                 ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                // reapply 保留作兜底（守卫钩子万一没挂上），同时把守卫
+                // 目标刷新到本轮口径，之后宿主写回在分发点就被改回。
+                LayoutGuard.ownBottomMargin(c, val[0], val[0] - Math.max(1, h.barOrigH));
                 if (mlp.bottomMargin != val[0] - Math.max(1, h.barOrigH)) {
                     mlp.bottomMargin = val[0] - Math.max(1, h.barOrigH);
                     try { c.setLayoutParams(mlp); } catch (Throwable ignored) {
@@ -8467,6 +8833,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 View c = e.getKey();
                 if (c == null || !c.isAttachedToWindow()) continue;
                 try {
+                    LayoutGuard.ownPaddingBottom(c, e.getValue()[0], 0);
                     if (c.getPaddingBottom() != 0) {
                         c.setPadding(c.getPaddingLeft(), c.getPaddingTop(),
                                 c.getPaddingRight(), 0);
@@ -8488,7 +8855,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                         if (lp == null) continue;
                         int target = rootH - Math.max(0, windowRectOf(c).top);
                         // 锚点校验刚还原过的容器不立刻顶回去（topBad 三振保护仍在）；
-                        // 豁免宿主 topBad 恒假，照常补。
+                        // 豁免宿主 topBad 恒假，照常补。topBad 时不登记守卫，
+                        // 否则守卫会绕过三振保护把高度顶回去。
+                        if (target > 0 && !topBad(h, c)) {
+                            LayoutGuard.ownHeight(c, e.getValue()[0], target);
+                        }
                         if (lp.height != target && target > 0 && !topBad(h, c)) {
                             lp.height = target;
                             c.setLayoutParams(lp);
@@ -8519,6 +8890,7 @@ public static void takeOverBand55(Activity act, Holder h) {
     private static void restoreTopMargin(Holder h) {
         try {
             if (h == null || h.bar == null) return;
+            LayoutGuard.release(h.bar, LayoutGuard.TOP_MARGIN);
             ViewGroup.LayoutParams lp = h.bar.getLayoutParams();
             if (lp instanceof ViewGroup.MarginLayoutParams
                     && h.barOrigTopMargin != Integer.MIN_VALUE) {
@@ -8558,6 +8930,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             if (!(lp instanceof ViewGroup.MarginLayoutParams)) return false;
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
             if (h.barOrigTopMargin == Integer.MIN_VALUE) h.barOrigTopMargin = mlp.topMargin;
+            LayoutGuard.ownTopMargin(bar, h.barOrigTopMargin, -Math.max(1, h.barOrigH));
             mlp.topMargin = -Math.max(1, h.barOrigH);
             bar.setLayoutParams(mlp);
             h.barCollapsed = true;
@@ -8604,6 +8977,11 @@ public static void takeOverBand55(Activity act, Holder h) {
             if (lp.height == 0) {
                 h.barZeroed = true;
                 h.barCollapsed = true;
+                // 已归零也登记守卫：之后宿主写回高度在分发点就被改回 0，
+                // 不再靠 800ms 节流的轮询重压、中间不露底色。
+                LayoutGuard.ownHeight(bar,
+                        h.barOrigLpHeight == Integer.MIN_VALUE ? 0 : h.barOrigLpHeight, 0);
+                LayoutGuard.resume(bar);
                 zeroBarParent(h);
                 muteBarWrappers(h);
                 return;
@@ -8617,6 +8995,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             if (h.barOrigLpHeight == Integer.MIN_VALUE) h.barOrigLpHeight = lp.height;
             lp.height = 0;
             bar.setLayoutParams(lp);
+            LayoutGuard.ownHeight(bar, h.barOrigLpHeight, 0);
+            LayoutGuard.resume(bar);
             zeroBarParent(h);
             muteBarWrappers(h);
             h.barZeroed = true;
@@ -8758,6 +9138,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                         final java.util.ArrayList<View> anchors = collectTopAnchors(v, sh);
                         final int[] top0 = anchorTops(anchors);
                         try {
+                            LayoutGuard.ownHeight(v, h.growSaved.get(v)[0], target);
                             ViewGroup.LayoutParams lp = v.getLayoutParams();
                             lp.height = target;
                             v.setLayoutParams(lp);
@@ -8882,6 +9263,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                         + v.getClass().getSimpleName());
                 return;
             }
+            // 锚点校验判定还原：守卫先注销，否则 setLayoutParams 分发点
+            // 会把高度改回补高目标，校验还原永远落不了地。
+            LayoutGuard.release(v, LayoutGuard.HEIGHT);
             ViewGroup.LayoutParams lp = v.getLayoutParams();
             if (lp != null) {
                 lp.height = origLp;
@@ -8922,7 +9306,9 @@ public static void takeOverBand55(Activity act, Holder h) {
         try {
             for (java.util.Map.Entry<View, int[]> e : h.growSaved.entrySet()) {
                 View v = e.getKey();
-                if (v == null || v.getLayoutParams() == null) continue;
+                if (v == null) continue;
+                LayoutGuard.release(v, LayoutGuard.HEIGHT);
+                if (v.getLayoutParams() == null) continue;
                 v.getLayoutParams().height = e.getValue()[0];
                 try {
                     v.requestLayout();
@@ -8946,6 +9332,9 @@ public static void takeOverBand55(Activity act, Holder h) {
             ViewGroup.LayoutParams lp = bar.getLayoutParams();
             if (lp == null) return false;
             if (lp.height != 0) {
+                // 高度已是还原态：守卫挂起，免得 preDraw 兜底网在触摸
+                // 派发前又把高度压回 0（rezero/applyZeroBar 时 resume）。
+                LayoutGuard.suspend(bar);
                 h.barZeroed = false;
                 return true;
             }
@@ -8961,9 +9350,12 @@ public static void takeOverBand55(Activity act, Holder h) {
             if (want <= 0) want = h.barOrigH;
             if (want <= 0) want = bar.getHeight();
             if (want <= 0) return false;
+            // 临时还原期间守卫单条挂起：setLayoutParams/requestLayout/
+            // preDraw 都不许把高度改回 0，格子尺寸要活到触摸派发完。
+            LayoutGuard.suspend(bar);
             lp.height = want;
             bar.setLayoutParams(lp);
-            unzeroBarParent(h);
+            unzeroBarParent(h, false);
             // 0.1.54（用户继续报「闲鱼 / 番茄切 tab 还是没反应」）：不再等宿主下一帧。
             //
             // 这一条底栏（和它的父容器）被我们归零已经好几秒了，`setLayoutParams` 只是把
@@ -9043,6 +9435,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                 lp.height = 0;
                 bar.setLayoutParams(lp);
             }
+            LayoutGuard.ownHeight(bar, h.barOrigLpHeight, 0);
+            LayoutGuard.resume(bar);
             zeroBarParent(h);
             h.barZeroed = true;
             h.barCollapsed = true;
@@ -9083,12 +9477,18 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.barParentZeroed = false;
             }
             if (lp.height == 0) {
+                LayoutGuard.ownHeight(par,
+                        h.barParentOrigLpHeight == Integer.MIN_VALUE
+                                ? 0 : h.barParentOrigLpHeight, 0);
+                LayoutGuard.resume(par);
                 h.barParentZeroed = true;
                 return;
             }
             if (h.barParentOrigLpHeight == Integer.MIN_VALUE) h.barParentOrigLpHeight = lp.height;
             lp.height = 0;
             par.setLayoutParams(lp);
+            LayoutGuard.ownHeight(par, h.barParentOrigLpHeight, 0);
+            LayoutGuard.resume(par);
             h.barParentZeroed = true;
         } catch (Throwable ignored) {
         }
@@ -9155,11 +9555,17 @@ public static void takeOverBand55(Activity act, Holder h) {
         }
     }
 
-    private static void unzeroBarParent(Holder h) {
+    /**
+     * 还原底栏父容器高度。releaseGuard=true 是拆除/还原（注销守卫）；
+     * false 是点格临时还原（只挂起，rezero 时 zeroBarParent resume）。
+     */
+    private static void unzeroBarParent(Holder h, boolean releaseGuard) {
         try {
             if (h == null) return;
             ViewGroup par = h.barParentRef == null ? null : h.barParentRef.get();
             if (par == null) return;
+            if (releaseGuard) LayoutGuard.release(par, LayoutGuard.HEIGHT);
+            else LayoutGuard.suspend(par);
             ViewGroup.LayoutParams lp = par.getLayoutParams();
             if (lp != null && lp.height == 0 && h.barParentOrigLpHeight != Integer.MIN_VALUE) {
                 lp.height = h.barParentOrigLpHeight;
@@ -9175,7 +9581,8 @@ public static void takeOverBand55(Activity act, Holder h) {
         try {
             if (h == null) return;
             restoreGrow(h);
-            unzeroBarParent(h);
+            unzeroBarParent(h, true);
+            if (h.bar != null) LayoutGuard.release(h.bar, LayoutGuard.HEIGHT);
             if (h.bar != null && h.barZeroed) {
                 ViewGroup.LayoutParams lp = h.bar.getLayoutParams();
                 if (lp != null && lp.height == 0 && h.barOrigLpHeight != Integer.MIN_VALUE) {
@@ -9269,6 +9676,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                             h.padSaved.put(v, new int[]{v.getPaddingBottom(),
                                     clipPad ? 1 : 0});
                         }
+                        LayoutGuard.ownPaddingBottom(v, h.padSaved.get(v)[0], 0);
                         if (v.getPaddingBottom() != 0) {
                             v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                                     v.getPaddingRight(), 0);
@@ -9297,6 +9705,9 @@ public static void takeOverBand55(Activity act, Holder h) {
     private static void restoreBand(Holder h) {
         if (h == null) return;
         try {
+            if (h.bar != null) {
+                LayoutGuard.release(h.bar, LayoutGuard.TOP_MARGIN | LayoutGuard.HEIGHT);
+            }
             if (h.barCollapsed && h.bar != null) {
                 ViewGroup.LayoutParams lp = h.bar.getLayoutParams();
                 if (h.barNegativeMargin && lp instanceof ViewGroup.MarginLayoutParams
@@ -9317,6 +9728,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             for (java.util.Map.Entry<View, int[]> e : h.padSaved.entrySet()) {
                 View v = e.getKey();
                 int[] val = e.getValue();
+                LayoutGuard.release(v, LayoutGuard.PADDING_BOTTOM);
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), val[0]);
                 if (v instanceof ViewGroup) ((ViewGroup) v).setClipToPadding(val[1] == 1);
             }
@@ -9327,6 +9739,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             for (java.util.Map.Entry<View, int[]> e : h.marginSaved.entrySet()) {
                 View v = e.getKey();
                 int[] val = e.getValue();
+                LayoutGuard.release(v, LayoutGuard.BOTTOM_MARGIN);
                 ViewGroup.LayoutParams lp = v.getLayoutParams();
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
                     ((ViewGroup.MarginLayoutParams) lp).bottomMargin = val[0];
@@ -10979,7 +11392,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                             top + pill + pad));
 
             // 右侧竖玻璃条（iPhone Duo 式，抖音操作栏）：认控件/采样/推送
-            // 全在 updateSideRail，几何 tick 与 40ms 快跟共用同一条路。
+            // 全在 updateSideRail，几何 tick 与逐帧快跟共用同一条路。
             updateSideRail(act, h, overlayLoc, top, density, overlayWidth, pad);
             ensureRailFastFollow(act, h);
             Rect regionInWindow = new Rect(region);
@@ -12361,25 +12774,29 @@ public static void takeOverBand55(Activity act, Holder h) {
         return false;
     }
 
-    /** 竖条在时 40ms 快跟一扫，贴原生控件走；竖条没了自动停。 */
+    /** 竖条在时逐帧跟随（Choreographer），贴原生控件走；竖条没了自动停。
+     *  旧版 40ms 一扫，翻页时玻璃比控件慢约 3 帧、不跟手（用户
+     *  2026-12-17 点名）。每帧只读缓存控件位置/文字，位图缓存不重抓，
+     *  采样泵内部仍有 40ms 节拍门，不会逐帧抓帧。 */
     private static void ensureRailFastFollow(Activity act, Holder h) {
         if (h.railFastRunning || h.sideRailSig.isEmpty()) return;
         h.railFastRunning = true;
-        MAIN.postDelayed(new Runnable() {
-            @Override public void run() {
-                if (!h.live || h.sideRailSig.isEmpty()) {
-                    h.railFastRunning = false;
-                    return;
-                }
-                updateSideRail(act, h, h.railOverlayLoc, h.railTop,
-                        h.railDensity, h.railOverlayWidth, h.railPad);
-                if (h.live && !h.sideRailSig.isEmpty()) {
-                    MAIN.postDelayed(this, 40L);
-                } else {
-                    h.railFastRunning = false;
-                }
-            }
-        }, 40L);
+        Choreographer.getInstance().postFrameCallback(
+                new Choreographer.FrameCallback() {
+                    @Override public void doFrame(long frameTimeNanos) {
+                        if (!h.live || h.sideRailSig.isEmpty()) {
+                            h.railFastRunning = false;
+                            return;
+                        }
+                        updateSideRail(act, h, h.railOverlayLoc, h.railTop,
+                                h.railDensity, h.railOverlayWidth, h.railPad);
+                        if (h.live && !h.sideRailSig.isEmpty()) {
+                            Choreographer.getInstance().postFrameCallback(this);
+                        } else {
+                            h.railFastRunning = false;
+                        }
+                    }
+                });
     }
 
     /**
@@ -12394,11 +12811,27 @@ public static void takeOverBand55(Activity act, Holder h) {
         if (iso == null || backdrop == null || region == null) return;
         try {
             boolean videoFrame = backdrop.hasUsableVideoFrame();
-            boolean textureLive = backdrop.textureLive()
+            boolean textureCapable = backdrop.textureLive();
+            boolean textureLive = textureCapable
                     && backdrop.hasTextureVideoLayer();
             Bitmap frame = backdrop.bitmap();
+            String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
+                    + " 纹理路=" + textureCapable + " 黑=" + backdrop.looksBlack()
+                    + " 位图=" + (frame != null && !frame.isRecycled());
+            if (!sig.equals(h.railBackdropSig)) {
+                h.railBackdropSig = sig;
+                Glass.logPublic("Dock:竖条采样路 " + sig + " " + backdrop.desc());
+            }
             if (frame == null || frame.isRecycled()
                     || (backdrop.looksBlack() && !videoFrame && !textureLive)) {
+                iso.setSideRailBackdrop(null, region, false);
+                return;
+            }
+            // 纹理路宿主没抓到真帧时，位图只是软件画树：视频区透明、
+            // 控件列的黑色渐变 scrim 却画实了，垫在 painter 底下就是
+            // 一条黑带（截图 8347）。这种帧不推，玻璃只靠 painter 实时
+            // 画树（带视频纹理）；painter 被停采时也宁可透明透出真视频。
+            if (textureCapable && !videoFrame) {
                 iso.setSideRailBackdrop(null, region, false);
                 return;
             }
@@ -12422,11 +12855,27 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 轮询里跑，玻璃背景 5fps 跟不上视频（IG 采样延迟）。
             boolean textureLive = backdrop.textureLive()
                     && backdrop.hasTextureVideoLayer();
-            // 只在真有视频面且抓不到帧时停采防黑块；视频格误判的非视频页
-            // （静态频道/格序读错）照常 painter+位图模糊，不整页没模糊。
-            if (h.videoPage && !videoFrame && !textureLive && backdrop.hasVideoSurfaceInRegion()) {
+            // 只在真有 SurfaceView 视频面且抓不到帧时停采防黑块；视频格
+            // 误判的非视频页（静态频道/格序读错）照常 painter+位图模糊，
+            // 不整页没模糊。TextureView 路翻页瞬间层还没认到（日志
+            // 12:53:23 视频层0）也不停采：painter 画树带纹理，停了
+            // 收起圆和竖条一起没画面（用户 2026-12-17 收起画面不见）。
+            boolean suppress = h.videoPage && !videoFrame && !textureLive
+                    && backdrop.hasSurfaceVideoLayer();
+            String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
+                    + " Surface层=" + backdrop.hasSurfaceVideoLayer()
+                    + " 视频页=" + h.videoPage + " 收起=" + h.feedCollapsed
+                    + " 停采=" + suppress;
+            if (!sig.equals(h.dockBackdropSig)) {
+                h.dockBackdropSig = sig;
+                Glass.logPublic("Dock:Dock采样路 " + sig + " " + backdrop.desc());
+            }
+            if (suppress) {
+                // 停采只停 painter（防 SurfaceView 黑块），不清空上一帧
+                // 位图：清空后玻璃只剩半透明材质透出真画面、没有模糊
+                // （用户 2026-12-17「有时回退透出画面没模糊」）。保留
+                // 上一帧垫底，玻璃对它照常模糊，抓到新帧即替换。
                 iso.setBackdropSuppressed(true);
-                iso.clearBackdrop();
                 h.lastBackdropEmpty = true;
                 return;
             }

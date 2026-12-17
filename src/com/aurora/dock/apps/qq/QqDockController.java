@@ -78,8 +78,20 @@ public final class QqDockController {
     private static final String[] FALLBACK_LABELS = {"消息", "频道", "联系人", "动态"};
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    /** 轮询间隔：同步图标 / 选中态 / 位置 / 采样。 */
-    private static final long POLL_MS = 200L;
+    /**
+     * 低频兜底轮询间隔：发现/显隐/几何的主通道是框架信号
+     * （setContentView、decor layout、底栏 attach/addView、Fragment
+     * 事务、侧栏/弹层钩子，见 onFrameworkSignal，合并后即时 tick）；
+     * poll 只兜信号全漏，从 200ms 降到 400ms。tick 分频按墙钟校准：
+     * 设置同步/底栏换人检查 %5=2s（原 %10@200ms）、底带清扫每轮
+     * 400ms（原 %2@200ms）、心跳 %25=10s（原 %50@200ms）。
+     * 按轮去抖（hideStreak 3 轮/okStreak 2 轮）语义：信号 tick 有
+     * 100ms 最小间隔，3 轮至少跨 200ms；poll 兜底时 3 轮跨 800ms，
+     * 强信号（抽屉/弹层/聊天布局）当帧收，不走去抖。
+     */
+    private static final long POLL_MS = 400L;
+    /** 信号 tick 最小间隔：连发信号合并成一轮。 */
+    private static final long SIGNAL_TICK_MIN_MS = 100L;
     /** 找底栏的重试次数与间隔。QQ 首屏要等 ViewPager2 布局完。 */
     private static final int MAX_TRIES = 40;
     private static final long RETRY_MS = 250L;
@@ -87,8 +99,19 @@ public final class QqDockController {
     private static final WeakHashMap<Activity, Holder> ALL = new WeakHashMap<>();
     /** 正在重试安装的页面：onCreate / onResume 会重复叫 attach，这里去重。 */
     private static final WeakHashMap<Activity, Boolean> TRYING = new WeakHashMap<>();
+    /** 正在等待执行的安装重试：信号来了提前跑，不叠链。 */
+    private static final WeakHashMap<Activity, Runnable> ATTEMPT_PENDING = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Long> SIGNAL_TICK_AT = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Boolean> SIGNAL_TICK_PENDING =
+            new WeakHashMap<>();
+    /** decor 布局/attach 监听（装上之前就挂，发现底栏靠它）。 */
+    private static final WeakHashMap<View, Object[]> DECOR_WATCHERS = new WeakHashMap<>();
+    private static final WeakHashMap<View, int[]> DECOR_SIZES = new WeakHashMap<>();
+    private static final WeakHashMap<View, Boolean> BAR_ATTACH_WATCHED = new WeakHashMap<>();
 
     public static final class Holder {
+        /** 所属页面：守卫登记归属、拆除时整页解除用。 */
+        Activity act;
         final ViewGroup bar;
         View blur;
         /** 压在原生底栏那一条上的透明挡板：原生已经透明了，但绝不能再让它吃到点击。 */
@@ -271,6 +294,7 @@ public final class QqDockController {
             return;
         }
         Glass.setVerbose(DockPrefs.logEnabled(act));
+        ensureDecorWatcher(act);
         Holder h;
         synchronized (ALL) { h = ALL.get(act); }
         if (h != null && h.live) {
@@ -280,6 +304,7 @@ public final class QqDockController {
                 h.paused = false;
                 h.okStreak = 0;
                 show(act, h);
+                signalTick(act, false);
                 return;
             }
             // 切后台再回来时宿主有时会把玻璃整层摘掉：holder 还在、底栏也还在，
@@ -293,6 +318,247 @@ public final class QqDockController {
             TRYING.put(act, Boolean.TRUE);
         }
         attempt(act, 0);
+    }
+
+
+    // ------------------------------------------------------------ 信号驱动 + 守卫登记
+
+    /**
+     * 宿主层让位/铺底的唯一入口：SelfMask 记原值，布局守卫登记期望值，
+     * 宿主写回在 View 分发点当场拦截（见 QqLayoutGuard）；predraw 与
+     * 低频 poll 是第二、三层兜底。placeholder=true 只给底栏本体
+     * （占位防塌陷，正常改尺寸放行）。
+     */
+    static void maskLayer(View v, Activity act, boolean placeholder) {
+        if (v == null) return;
+        QqLayoutGuard.installHooks();
+        SelfMask.mask(v);
+        QqLayoutGuard.registerAlpha(v, SelfMask.effectiveAlpha(v), act);
+        if (placeholder) {
+            QqLayoutGuard.registerBarPlaceholder(v, act);
+            ensureBarAttachWatcher(v, act);
+        }
+    }
+
+    static void restoreLayer(View v) {
+        if (v == null) return;
+        QqLayoutGuard.release(v);
+        SelfMask.restore(v);
+    }
+
+    static void restoreBg(View v) {
+        if (v == null) return;
+        QqLayoutGuard.release(v);
+        SelfMask.restoreBackground(v);
+    }
+
+    private static void ensureBarAttachWatcher(final View bar, final Activity owner) {
+        if (bar == null) return;
+        synchronized (BAR_ATTACH_WATCHED) {
+            if (BAR_ATTACH_WATCHED.containsKey(bar)) return;
+            BAR_ATTACH_WATCHED.put(bar, Boolean.TRUE);
+        }
+        try {
+            bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    Activity act = activityOf(v.getContext());
+                    if (act == null) act = owner;
+                    if (act != null) onFrameworkSignal(act, "底栏attach", true);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    if (owner != null && !owner.isFinishing() && !owner.isDestroyed()) {
+                        onFrameworkSignal(owner, "底栏detach", true);
+                    }
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * decor 布局/attach 监听：装上之前就挂。setContentView 后内容铺开、
+     * 底栏被 add 进来都会触发 decor 全局布局，这是「底栏出现了」最稳的
+     * 框架信号；装上之后只在 decor 尺寸变化时 tick，滚动不刷采样。
+     */
+    private static void ensureDecorWatcher(final Activity act) {
+        if (act == null) return;
+        final View decor;
+        try {
+            decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        } catch (Throwable t) {
+            return;
+        }
+        if (decor == null) return;
+        synchronized (DECOR_WATCHERS) {
+            if (DECOR_WATCHERS.containsKey(decor)) return;
+        }
+        final android.view.ViewTreeObserver.OnGlobalLayoutListener layout =
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        try {
+                            int w = decor.getWidth();
+                            int h = decor.getHeight();
+                            boolean sizeChanged;
+                            synchronized (DECOR_SIZES) {
+                                int[] last = DECOR_SIZES.get(decor);
+                                sizeChanged = last == null || last[0] != w || last[1] != h;
+                                if (sizeChanged) DECOR_SIZES.put(decor, new int[]{w, h});
+                            }
+                            Holder holder;
+                            synchronized (ALL) { holder = ALL.get(act); }
+                            boolean trying;
+                            synchronized (ATTEMPT_PENDING) {
+                                trying = ATTEMPT_PENDING.containsKey(act);
+                            }
+                            // 没装上又没在重试的页面布局连发不发信号，免得空转。
+                            if (sizeChanged || trying
+                                    || (holder != null && holder.live)) {
+                                onFrameworkSignal(act, "decor layout", false);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                };
+        final View.OnAttachStateChangeListener attach =
+                new View.OnAttachStateChangeListener() {
+                    @Override
+                    public void onViewAttachedToWindow(View v) {
+                        onFrameworkSignal(act, "decor attach", false);
+                    }
+
+                    @Override
+                    public void onViewDetachedFromWindow(View v) {
+                        synchronized (DECOR_WATCHERS) { DECOR_WATCHERS.remove(decor); }
+                        synchronized (DECOR_SIZES) { DECOR_SIZES.remove(decor); }
+                    }
+                };
+        try {
+            decor.getViewTreeObserver().addOnGlobalLayoutListener(layout);
+            decor.addOnAttachStateChangeListener(attach);
+            synchronized (DECOR_WATCHERS) {
+                DECOR_WATCHERS.put(decor, new Object[]{layout, attach});
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void removeDecorWatcher(Activity act) {
+        if (act == null) return;
+        View decor;
+        try {
+            decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
+        } catch (Throwable t) {
+            return;
+        }
+        if (decor == null) return;
+        Object[] pair;
+        synchronized (DECOR_WATCHERS) { pair = DECOR_WATCHERS.remove(decor); }
+        synchronized (DECOR_SIZES) { DECOR_SIZES.remove(decor); }
+        if (pair == null) return;
+        try {
+            decor.getViewTreeObserver().removeOnGlobalLayoutListener(
+                    (android.view.ViewTreeObserver.OnGlobalLayoutListener) pair[0]);
+        } catch (Throwable ignored) {
+        }
+        try {
+            decor.removeOnAttachStateChangeListener(
+                    (View.OnAttachStateChangeListener) pair[1]);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 框架信号统一入口（LiquidTab 对齐第 5 项）：setContentView/
+     * addContentView、decor layout/attach、底栏 addView/removeView/
+     * attach/detach、Fragment 生命周期/事务都汇到这里，合并后即时
+     * discovery/tick；poll 降为低频兜底。
+     *
+     * strong=true 是底栏本体出现/消失的硬证据，直接 attach 发现；
+     * 弱信号只在已装上时 tick、或把正在等的重试提前跑——QQ 每个页面
+     * 生命周期都会 attach 一次，弱信号不新建重试链，免得聊天页也
+     * 反复全树找底栏。
+     */
+    public static void onFrameworkSignal(final Activity act, String why, boolean strong) {
+        if (act == null) return;
+        try {
+            if (act.isFinishing() || act.isDestroyed()) return;
+            ensureDecorWatcher(act);
+            Holder h;
+            synchronized (ALL) { h = ALL.get(act); }
+            if (h != null && h.live) {
+                signalTick(act, false);
+                return;
+            }
+            if (strong) {
+                Runnable pending;
+                synchronized (ATTEMPT_PENDING) { pending = ATTEMPT_PENDING.get(act); }
+                if (pending != null) {
+                    MAIN.removeCallbacks(pending);
+                    pending.run();
+                } else {
+                    attach(act);
+                }
+                return;
+            }
+            long now = SystemClock.uptimeMillis();
+            synchronized (SIGNAL_TICK_AT) {
+                Long last = SIGNAL_TICK_AT.get(act);
+                if (last != null && now - last < SIGNAL_TICK_MIN_MS) return;
+                SIGNAL_TICK_AT.put(act, now);
+            }
+            Runnable pending;
+            synchronized (ATTEMPT_PENDING) { pending = ATTEMPT_PENDING.get(act); }
+            if (pending != null) {
+                MAIN.removeCallbacks(pending);
+                pending.run();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 信号驱动的一轮 tick：把 poll 提前跑，跑完它自己按低频续排，
+     * 全程一条链（先 removeCallbacks 再 run）。100ms 内连发合并。
+     */
+    private static boolean signalTick(final Activity act, boolean force) {
+        Holder h;
+        synchronized (ALL) { h = ALL.get(act); }
+        if (h == null || !h.live || h.poll == null) return false;
+        final Runnable poll = h.poll;
+        long now = SystemClock.uptimeMillis();
+        if (!force) {
+            long wait;
+            synchronized (SIGNAL_TICK_AT) {
+                Long last = SIGNAL_TICK_AT.get(act);
+                wait = last == null ? 0L : SIGNAL_TICK_MIN_MS - (now - last);
+                if (wait <= 0L) SIGNAL_TICK_AT.put(act, now);
+            }
+            if (wait > 0L) {
+                synchronized (SIGNAL_TICK_PENDING) {
+                    if (SIGNAL_TICK_PENDING.containsKey(act)) return true;
+                    SIGNAL_TICK_PENDING.put(act, Boolean.TRUE);
+                }
+                MAIN.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        synchronized (SIGNAL_TICK_PENDING) {
+                            SIGNAL_TICK_PENDING.remove(act);
+                        }
+                        signalTick(act, true);
+                    }
+                }, wait);
+                return true;
+            }
+        } else {
+            synchronized (SIGNAL_TICK_AT) { SIGNAL_TICK_AT.put(act, now); }
+        }
+        MAIN.removeCallbacks(poll);
+        poll.run();
+        return true;
     }
 
     /**
@@ -735,8 +1001,8 @@ public final class QqDockController {
                         public boolean onPreDraw() {
                             try {
                                 if (!h.live) return true;
-                                if (h.bar != null && h.bar.getAlpha() > 0.01f) SelfMask.mask(h.bar);
-                                if (h.blur != null && h.blur.getAlpha() > 0.01f) SelfMask.mask(h.blur);
+                                if (h.bar != null && h.bar.getAlpha() > 0.01f) maskLayer(h.bar, act, true);
+                                if (h.blur != null && h.blur.getAlpha() > 0.01f) maskLayer(h.blur, act, false);
                                 // QQ 是专属控制器，不走平台 GlassDockController 的绘制前守卫：
                                 // 以前摘掉的底色被宿主写回要等 400ms 清扫，频道/联系人/动态
                                 // 三页就是这么一直有底色。每帧先发现新薄层、再压住已登记层，
@@ -873,6 +1139,10 @@ public final class QqDockController {
     public static void detach(Activity act) {
         if (act == null) return;
         doneTrying(act);
+        removeDecorWatcher(act);
+        Runnable pendingAttempt;
+        synchronized (ATTEMPT_PENDING) { pendingAttempt = ATTEMPT_PENDING.remove(act); }
+        if (pendingAttempt != null) MAIN.removeCallbacks(pendingAttempt);
         Holder h;
         synchronized (ALL) { h = ALL.remove(act); }
         if (h == null) return;
@@ -893,26 +1163,28 @@ public final class QqDockController {
         }
         removeShield(h);
         restoreNavBar(act, h);
+        // 这个页面名下的守卫登记全部还原解除，再逐层 SelfMask 还原（幂等）。
+        QqLayoutGuard.releaseOwner(act);
         for (int i = 0; i < h.bandMasked.size(); i++) {
             try {
-                SelfMask.restore(h.bandMasked.get(i));
+                restoreLayer(h.bandMasked.get(i));
             } catch (Throwable ignored) {
             }
         }
         h.bandMasked.clear();
         for (int i = 0; i < h.bgCleared.size(); i++) {
             try {
-                SelfMask.restoreBackground(h.bgCleared.get(i));
+                restoreBg(h.bgCleared.get(i));
             } catch (Throwable ignored) {
             }
         }
         h.bgCleared.clear();
         try {
-            SelfMask.restore(h.bar);
+            restoreLayer(h.bar);
         } catch (Throwable ignored) {
         }
         try {
-            if (h.blur != null) SelfMask.restore(h.blur);
+            if (h.blur != null) restoreLayer(h.blur);
         } catch (Throwable ignored) {
         }
         Glass.log("QQ:玻璃层已拆除");
@@ -989,9 +1261,15 @@ public final class QqDockController {
     // ------------------------------------------------------------ 安装
 
     private static void attempt(final Activity act, final int n) {
-        MAIN.postDelayed(new Runnable() {
+        synchronized (ATTEMPT_PENDING) {
+            if (n == 0 && ATTEMPT_PENDING.containsKey(act)) return;
+        }
+        Runnable task = new Runnable() {
             @Override
             public void run() {
+                synchronized (ATTEMPT_PENDING) {
+                    if (ATTEMPT_PENDING.get(act) == this) ATTEMPT_PENDING.remove(act);
+                }
                 try {
                     if (act.isFinishing() || act.isDestroyed()) {
                         doneTrying(act);
@@ -1020,7 +1298,11 @@ public final class QqDockController {
                     doneTrying(act);
                 }
             }
-        }, n == 0 ? 250L : RETRY_MS);
+        };
+        synchronized (ATTEMPT_PENDING) { ATTEMPT_PENDING.put(act, task); }
+        // 首次 attempt 不再固定等 250ms：信号到就当帧试，认不到靠
+        // decor layout/底栏 addView 信号提前重试，250ms 重试链只兜底。
+        MAIN.postDelayed(task, n == 0 ? 0L : RETRY_MS);
     }
 
     /** 主界面多等一会儿（首屏布局慢）；聊天页这类没有底栏的页面少等，别白耗。 */
@@ -1049,6 +1331,7 @@ public final class QqDockController {
     }
 
     private static boolean install(final Activity act) {
+        ensureDecorWatcher(act);
         View decorV;
         try {
             decorV = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -1071,11 +1354,12 @@ public final class QqDockController {
         }
 
         // 先把原生底栏和它下面那层原生模糊底藏掉，再建玻璃；失败的话下面会还原。
-        SelfMask.mask(bar);
+        maskLayer(bar, act, true);
         final View blur = findBlur(bar);
-        if (blur != null) SelfMask.mask(blur);
+        if (blur != null) maskLayer(blur, act, false);
 
         final Holder h = new Holder(bar);
+        h.act = act;
         h.blur = blur;
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
@@ -1143,6 +1427,9 @@ public final class QqDockController {
                         // 立刻清扫 + 120/360ms 补扫（页面还没布局完时第一扫会漏），
                         // 不等 400ms 周期清扫露出色带。
                         scheduleBandSweeps(act, h);
+                        MAIN.postDelayed(new Runnable() {
+                            @Override public void run() { signalTick(act, true); }
+                        }, 80L);
                         return;
                     }
                     // 格子没认全：按比例点到底栏对应位置，走 QQ 自己的触摸链。
@@ -1166,8 +1453,8 @@ public final class QqDockController {
         }
         if (layer == null) {
             Glass.warn("QQ:两套渲染器都没起来，保留 QQ 原生底栏");
-            SelfMask.restore(bar);
-            if (blur != null) SelfMask.restore(blur);
+            restoreLayer(bar);
+            if (blur != null) restoreLayer(blur);
             return true;
         }
         h.layer = layer;
@@ -1188,6 +1475,7 @@ public final class QqDockController {
             });
             FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(0, 0);
             decor.addView(shield, slp);
+            QqLayoutGuard.registerShield(shield, act);
             h.shield = shield;
         } catch (Throwable t) {
             Glass.warn("QQ:挡板挂不上，继续用玻璃层 " + t);
@@ -1200,8 +1488,9 @@ public final class QqDockController {
             Glass.error("QQ:玻璃层挂不上窗口", t);
             layer.dispose();
             removeShield(h);
-            SelfMask.restore(bar);
-            if (blur != null) SelfMask.restore(blur);
+            QqLayoutGuard.releaseOwner(act);
+            restoreLayer(bar);
+            if (blur != null) restoreLayer(blur);
             return true;
         }
 
@@ -1255,7 +1544,7 @@ public final class QqDockController {
         // 0.1.37：设置页跑在模块进程，这边靠 XSharedPreferences 比版本号兜底。
         // 以前只有微信那边做了这一步，QQ 里没有 —— 结果「日志开关」这类设置在
         // QQ 冷启动（没收到广播）时永远读的是旧值：开了不记录、关了还在记。
-        if (h.tick % 10 == 0) {
+        if (h.tick % 5 == 0) {
             try {
                 DockPrefs.syncFromModule(act);
             } catch (Throwable ignored) {
@@ -1274,7 +1563,7 @@ public final class QqDockController {
         // 整棵树找一遍新的 QQTabLayout 很贵（QQ 首页上千个节点），2 秒查一次足够：
         // 宿主真重建底栏时，上面那条 isAttachedToWindow 检查多半已经先把它逮住了。
         View decorV = act.getWindow() == null ? null : act.getWindow().getDecorView();
-        if (decorV instanceof ViewGroup && h.tick % 10 == 0) {
+        if (decorV instanceof ViewGroup && h.tick % 5 == 0) {
             ViewGroup latest = findTabLayout((View) decorV);
             if (latest != null && latest != h.bar
                     && latest.isAttachedToWindow() && latest.getWidth() > 0
@@ -1325,13 +1614,15 @@ public final class QqDockController {
         } catch (Throwable ignored) {
         }
 
-        // QQ 自己会时不时把底栏 alpha / 背景刷回来，这里每轮压一次。
-        SelfMask.mask(h.bar);
-        if (h.blur != null) SelfMask.mask(h.blur);
+        // QQ 自己会时不时把底栏 alpha / 背景刷回来：分发点守卫先拦，
+        // 这里每轮再压一次兜底（子类重写 setter 时靠这层）。
+        maskLayer(h.bar, act, true);
+        if (h.blur != null) maskLayer(h.blur, act, false);
+        QqLayoutGuard.refreshBarPlaceholder(h.bar);
         ensureGuard(act, h);
         h.tick++;
         // 每 10 秒一条心跳：下次出问题时，日志里能直接看到"当时是哪条判据把它按住的"。
-        if (h.tick % 50 == 0) {
+        if (h.tick % 25 == 0) {
             boolean hasFocus = false;
             try { hasFocus = act.hasWindowFocus(); } catch (Throwable ignored) { }
             Glass.log("QQ:心跳 显示=" + (isVisible(h) ? 1 : 0)
@@ -1350,7 +1641,8 @@ public final class QqDockController {
             h.lastTabSel = selNow;
             if (firstSel) maskBandLayers(h);
             else scheduleBandSweeps(act, h);
-        } else if (h.tick % 2 == 0) {
+        } else {
+            // poll 已降到 400ms：底带清扫每轮跑，墙钟与原来 %2@200ms 一致。
             maskBandLayers(h);
         }
 
@@ -2849,6 +3141,9 @@ public final class QqDockController {
         if (v == null) return;
         boolean fresh = !SelfMask.backgroundCleared(v);
         if (fresh) Glass.log("QQ:底栏底色摘掉 " + why);
+        // 先登记守卫（记原 drawable），再摘：宿主写回背景在分发点被拦成 null。
+        QqLayoutGuard.installHooks();
+        QqLayoutGuard.registerBackground(v, h == null ? null : h.act);
         SelfMask.clearBackground(v);
         if (fresh && h != null && v != h.bar && v != h.blur
                 && !h.bgCleared.contains(v) && h.bgCleared.size() < 80) {
@@ -2886,6 +3181,8 @@ public final class QqDockController {
         boolean fresh = !SelfMask.masked(v);
         if (fresh) Glass.log("QQ:底栏伴生层压掉 " + why);
         SelfMask.mask(v);
+        QqLayoutGuard.registerAlpha(v, SelfMask.effectiveAlpha(v),
+                h == null ? null : h.act);
         if (fresh && h != null && v != h.bar && v != h.blur
                 && !h.bandMasked.contains(v) && h.bandMasked.size() < 80) {
             h.bandMasked.add(v);
@@ -3386,7 +3683,7 @@ public final class QqDockController {
                     lp.height = shHeight;
                     lp.topMargin = shTop;
                     lp.leftMargin = 0;
-                    h.shield.setLayoutParams(lp);
+                    QqLayoutGuard.applyLayoutParams(h.shield, lp);
                 }
             }
 

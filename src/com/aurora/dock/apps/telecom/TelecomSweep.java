@@ -27,8 +27,15 @@ public final class TelecomSweep {
      * 底色改由内容铺底（TelecomChrome）+ 薄叶子/包装容器清扫（bandColorFix）保证。
      */
     public static boolean bandHardClear() { return false; }
-    /** 底栏这一条上的底色要清干净（薄层/底栏自身，不含整宽高容器硬扫）。 */
-    public static boolean forceBandClear() { return true; }
+    /**
+     * 关掉（2026-12-17 12:47 日志）：forceBandClear 的全树扫
+     * clearBottomBandBgs 按几何摘底色，把页面底部 1116 宽的内容
+     * 卡片（ConstraintLayout 1116x235 / LinearLayout 1116x439/463）
+     * 反复摘秃——那是页面内容不是底色带，摘完露 #f8f8f8 正是
+     * 用户看到的「底色还在」。底栏自身/伴生层由 TelecomChrome
+     * guardBarTree + clearBandLayers + stripGuard 负责。
+     */
+    public static boolean forceBandClear() { return false; }
     /** 逐帧薄层守卫：宿主重建的薄叶子层第一帧就被压住（防底色闪回）。 */
     public static boolean stripGuard() { return true; }
     /**

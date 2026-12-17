@@ -136,6 +136,12 @@ public final class DouyinAdapter extends HostAdapter {
     @Override
     public com.aurora.dock.SideRail sideRail(android.app.Activity act,
                                               android.view.ViewGroup bar) {
+        // 只在视频频道（推荐/关注/同城/直播/热点/朋友），商城/团购/精选/
+        // 经验等非视频频道不认竖条（用户 2026-12-17）。
+        if (!io.github.offlineglass.hook.adapters.douyin.DouyinBridge
+                .sideRailAllowed(act)) {
+            return null;
+        }
         return DouyinSideRail.scan(act);
     }
     @Override public boolean plusWideGlyph() { return true; }

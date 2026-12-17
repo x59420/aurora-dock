@@ -58,6 +58,15 @@ object DouyinBridge {
         /** 当前是视频流收起页（首页推荐/关注/同城/直播/热点频道）。 */
         var feedPage: Boolean = false
         var feedChannel: String = ""
+        /** 竖条视频频道锁存：频道读空时保持上次确证状态防竖条闪没。 */
+        var railVideoLatched: Boolean = false
+        /** 顶部频道连续读空的起始时刻：朋友格没有顶部频道栏，频道恒读空，
+         *  格下标又读不到（原生行子格不设 isSelected，恒 -1），旧锁存
+         *  从非视频频道切到朋友后永远 false，竖条再也不出（用户实证）。
+         *  读空持续够久就放行、靠竖条几何扫描自己认控件列。 */
+        var channelEmptySince: Long = 0L
+        var railAllowedSig: String = ""
+        var insetsHooked: Boolean = false
         var lastFeedDetectAt: Long = 0L
         /** 聊天框/抽屉/菜单/他人主页：Dock 隐藏且控制器不碰布局（不下沉）。 */
         var overlayActive: Boolean = false
@@ -125,6 +134,7 @@ object DouyinBridge {
         st.bar = WeakReference(bar)
         st.fallbackBarH = if (fallbackBarH > 0) fallbackBarH else bar.height
         installPreDraw(act, bar, st)
+        installZeroNavInsets(act, st)
         pump(act, st, true)
         if (bar is ViewGroup && !st.layoutFrozen && !st.overlayActive) {
             try {
@@ -143,6 +153,55 @@ object DouyinBridge {
             } catch (t: Throwable) {
                 logOnce(act, st, "Dock:抖音压 chrome 异常 " + t)
             }
+        }
+    }
+
+    /**
+     * insets 归零（LiquidTab 路子，用户 2026-12-17 定）：只把
+     * navigationBars 的 bottom 归零，状态栏/刘海/输入法不动。宿主算
+     * 内容高度时不再减导航栏那一条，视频/内容自己铺到物理屏底，
+     * Dock 后透真画面，不靠延伸容器顶画面（顶容器是画面消失/放大
+     * 的一环）。每 Activity 只装一次；换监听器会顶掉宿主自己的
+     * OnApplyWindowInsetsListener，真机若状态栏/键盘布局异常就是它。
+     */
+    private fun installZeroNavInsets(act: Activity, st: State) {
+        if (st.insetsHooked) return
+        val content = try {
+            act.findViewById<View>(android.R.id.content)
+        } catch (t: Throwable) {
+            null
+        } ?: return
+        try {
+            content.setOnApplyWindowInsetsListener(
+                object : View.OnApplyWindowInsetsListener {
+                    override fun onApplyWindowInsets(
+                        v: View,
+                        insets: android.view.WindowInsets,
+                    ): android.view.WindowInsets {
+                        try {
+                            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                                val nav =
+                                    android.view.WindowInsets.Type.navigationBars()
+                                val cur = insets.getInsets(nav)
+                                val zero = android.graphics.Insets.of(
+                                    cur.left, cur.top, cur.right, 0,
+                                )
+                                return android.view.WindowInsets.Builder(insets)
+                                    .setInsets(nav, zero)
+                                    .setInsetsIgnoringVisibility(nav, zero)
+                                    .build()
+                            }
+                        } catch (ignored: Throwable) {
+                        }
+                        return insets
+                    }
+                },
+            )
+            content.requestApplyInsets()
+            st.insetsHooked = true
+            Glass.logPublic("Dock:抖音insets导航栏底归零已装")
+        } catch (t: Throwable) {
+            logOnce(act, st, "Dock:抖音insets归零装载失败 " + t)
         }
     }
 
@@ -301,6 +360,50 @@ object DouyinBridge {
         return st.feedPage && !st.overlayActive
     }
 
+    /**
+     * 竖玻璃条只在视频频道（用户 2026-12-17：商城/团购/精选等非视频不要）：
+     * 首页视频频道（推荐/关注/同城/直播/热点）+ 朋友格放行；非视频频道、
+     * 商城层、消息/我格、聊天/抽屉/主页 overlay 一律不认竖条。频道读空
+     * （日志频繁出现）时锁存上次确证状态，防推荐页竖条闪没；确证切到
+     * 非视频立刻关。
+     */
+    @JvmStatic
+    fun sideRailAllowed(act: Activity?): Boolean {
+        if (act == null) return false
+        val st = states[act] ?: return false
+        if (st.overlayActive) {
+            st.railVideoLatched = false
+            return false
+        }
+        val tab = selectedTabIndex(st.row?.get())
+        val emptyLong = st.feedChannel.isEmpty() && st.channelEmptySince > 0L &&
+            SystemClock.uptimeMillis() - st.channelEmptySince >= 600L
+        when {
+            // 朋友格优先于残留的首页频道读数：切格后首页频道栏已离屏，
+            // feedChannel 可能是切走前的商城/精选，不能拿它挡朋友竖条。
+            tab == 1 -> st.railVideoLatched = true
+            tab >= 2 -> st.railVideoLatched = false
+            st.shopActive || st.feedChannel in NON_FEED_CHANNELS ->
+                st.railVideoLatched = false
+            st.feedChannel in FEED_CHANNELS -> st.railVideoLatched = true
+            // 频道持续读空（朋友格无顶部频道栏、格下标恒读不到）：
+            // 放行让几何扫描认控件列，消息/我没有数字列扫不到自然不画；
+            // 短暂读空（切频道动画）仍保持锁存防闪。
+            emptyLong -> st.railVideoLatched = true
+        }
+        val sig = st.railVideoLatched.toString() + "|" + st.feedChannel +
+            "|" + tab + "|" + st.shopActive
+        if (sig != st.railAllowedSig) {
+            st.railAllowedSig = sig
+            Glass.logPublic(
+                "Dock:抖音竖条门控 放行=" + st.railVideoLatched +
+                    " 频道=" + st.feedChannel + " 格=" + tab +
+                    " 商城层=" + st.shopActive,
+            )
+        }
+        return st.railVideoLatched
+    }
+
     /** feed 正在翻页/滑动（最近 350ms 内 pager 滚动位置变过）。 */
     @JvmStatic
     fun flipping(act: Activity?): Boolean {
@@ -340,6 +443,7 @@ object DouyinBridge {
         // 期间一并挂起，宿主改 margin 时不许它写回旧抬高量。
         DouyinControlMarginGuard.suspended = st.layoutFrozen || st.overlayActive ||
             SystemClock.uptimeMillis() - st.lastFlipAt < 400L
+        DouyinControlPaddingGuard.suspended = DouyinControlMarginGuard.suspended
         val nowOverlay = SystemClock.uptimeMillis()
         if (nowOverlay - st.lastOverlayDetectAt >= 50L) {
             st.lastOverlayDetectAt = nowOverlay
@@ -471,6 +575,11 @@ object DouyinBridge {
         if (nowFeed - st.lastFeedDetectAt >= 200L) {
             st.lastFeedDetectAt = nowFeed
             val channel = detectTopChannel(root)
+            if (channel.isEmpty()) {
+                if (st.channelEmptySince == 0L) st.channelEmptySince = nowFeed
+            } else {
+                st.channelEmptySince = 0L
+            }
             val feed = channel in FEED_CHANNELS
             if (feed != st.feedPage || channel != st.feedChannel) {
                 st.feedPage = feed
@@ -506,7 +615,8 @@ object DouyinBridge {
             pmr.getLocationInWindow(loc)
             if (loc[0] < root.width && loc[0] + pmr.width > 0) return true
         }
-        return false
+        // 注释里写了的文字兜底此前没落地：pmr 对不上时认顶部选中频道。
+        return st.feedChannel == "商城"
     }
 
     /** 首页顶部视频流频道（用户定）：上滑收起成圆；商城/精选/团购/经验不在内。 */
@@ -533,11 +643,17 @@ object DouyinBridge {
 
     /**
      * 认顶部频道栏当前选中频道：屏上部 16% 内文字精确等于频道名的
-     * TextView 里，按选中标记/粗体/字号/亮度打分取最高——抖音选中
-     * 频道白字粗体略大，未选中灰字。认不到返回空串（不收起）。
+     * TextView 里，按选中标记/粗体/字号/对比度打分取最高。深色视频页
+     * 选中是白字、商城/团购浅色页选中是黑字，未选中都是灰字——旧
+     * 亮度打分在浅色页把灰字未选中项排到黑字选中项前面，频道误读
+     * 成视频频道/读空，延伸门控不放行、底色带回来（用户实证）。
+     * 改按离中灰的距离打分：黑/白都高分、灰字低分，两版都认选中。
+     * 不可见/全透明子树整枝剪掉，预算 1400 在商城大树里常耗尽在
+     * 到达频道栏之前（日志频道= 频繁读空），提到 6000。
+     * 认不到返回空串（不收起、不延伸，失败安全）。
      */
     private fun detectTopChannel(root: ViewGroup): String {
-        var budget = 1400
+        var budget = 6000
         val queue = ArrayDeque<View>()
         queue.add(root)
         val loc = IntArray(2)
@@ -545,6 +661,14 @@ object DouyinBridge {
         var bestScore = -1f
         while (queue.isNotEmpty() && budget-- > 0) {
             val v = queue.removeFirst()
+            if (v !== root && (v.visibility != View.VISIBLE || v.alpha <= 0.01f)) continue
+            // 屏外整宽子树整枝剪掉：底栏 tab pager 把首页/朋友/消息几页
+            // 同时留在树里，屏外页的频道字样不算数、还吃扫描预算，
+            // 朋友页频道恒读空/误读残留频道都出在这里。
+            if (v !== root && v is ViewGroup && v.width >= root.width * 0.5f) {
+                v.getLocationInWindow(loc)
+                if (loc[0] + v.width <= 0 || loc[0] >= root.width) continue
+            }
             if (v is ViewGroup) {
                 for (i in 0 until v.childCount) queue.add(v.getChildAt(i))
             }
@@ -556,7 +680,8 @@ object DouyinBridge {
             if (loc[0] + v.width <= 0 || loc[0] >= root.width) continue
             val c = v.currentTextColor
             val bright = ((c shr 16 and 0xFF) + (c shr 8 and 0xFF) + (c and 0xFF)) / 3f
-            var score = v.textSize + bright * 0.2f
+            val contrast = kotlin.math.abs(bright - 140f) / 140f * 50f
+            var score = v.textSize + contrast
             if (v.isSelected) score += 1000f
             if (v.typeface?.isBold == true) score += 30f
             if (score > bestScore) {
@@ -799,8 +924,20 @@ object DouyinBridge {
         // （日志里频道= 频繁出现）时旧口径 !feedPage 会放行延伸，
         // 正好在推荐页把页面容器顶没——读空按视频页处理，不延伸。
         val selectedTab = selectedTabIndex(row)
-        val allowExtend = st.otherProfileActive || selectedTab > 0 ||
-            (selectedTab == 0 && st.feedChannel in NON_FEED_CHANNELS)
+        // 商城/团购底色又回来（用户 2026-12-17，日志 0.2.36 12:59 上传：
+        // 频道只读到推荐/空、延伸恒 0）：旧门控还要求 selectedTab==0，
+        // 原生行子格不设 isSelected 时下标恒 -1，频道就算读对也不放行；
+        // 顶部频道栏只在首页出现，读到非视频频道本身就是确证，不再叠
+        // 格下标。商城另有 pmr 层判据（shopActive，上一泵的值）兜底，
+        // 频道文字读空时商城照样延伸。精选/经验同在非视频集合，一并覆盖。
+        // 热点在视频集合里（收起动画照旧），但底色带同样在（用户
+        // 2026-12-17 点名商城/团购/精选/热点/经验）：只在整树确证没有
+        // 视频面时放行延伸（热点列表态），有视频面时仍只清底带背景，
+        // 不碰翻页容器防画面被顶没；逐容器含视频面守卫照旧叠加。
+        // 其余视频频道/读空仍不放行。
+        val hotNoSurface = st.feedChannel == "热点" && !containsVideoSurface(root)
+        val allowExtend = st.otherProfileActive || st.shopActive ||
+            st.feedChannel in NON_FEED_CHANNELS || hotNoSurface || selectedTab > 0
         if (!allowExtend && st.extendedOriginals.isNotEmpty()) {
             // 还原此前延伸过的容器（只还原仍是我们写的值，宿主改过的不碰）。
             val it = st.extendedOriginals.entries.iterator()
@@ -1051,14 +1188,17 @@ object DouyinBridge {
             }
         }
         val sig = expanded.toString() + "/" + cleared + " " + names + "|" + nearMiss +
-            "|" + skipBar + "/" + skipInteractive + "/" + skipVideo + "/" + budgetHit
+            "|" + skipBar + "/" + skipInteractive + "/" + skipVideo + "/" + budgetHit +
+            "|" + st.feedChannel + "/" + selectedTab + "/" + allowExtend + "/" + st.shopActive
         if (sig != st.channelClearSig) {
             st.channelClearSig = sig
             Glass.logPublic(
                 "Dock:抖音频道底色带 延伸=" + expanded + " 清带=" + cleared +
                     " 类=" + names + " 近失=" + nearMiss +
                     " 跳过[含底栏=" + skipBar + " 交互=" + skipInteractive +
-                    " 视频面=" + skipVideo + "] 预算耗尽=" + budgetHit,
+                    " 视频面=" + skipVideo + "] 预算耗尽=" + budgetHit +
+                    " 频道=" + st.feedChannel + " 格=" + selectedTab +
+                    " 延伸放行=" + allowExtend + " 商城层=" + st.shopActive,
             )
         }
     }

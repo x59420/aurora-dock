@@ -15,6 +15,7 @@ import java.util.WeakHashMap;
 
 import static com.aurora.dock.apps.ChromeKit.*;
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 
 /**
  * YouTube 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。
@@ -138,6 +139,9 @@ public final class YoutubeChrome {
             }
             int target = Math.max(orig, need);
             Integer set = YOU_PAD_SET.get(list);
+            // 守卫登记（第7项）：补偿内边距目标登记，宿主写回在分发点
+            // 改回；下面的「采纳新原值」在守卫下走不到（值恒为目标）。
+            LayoutGuard.ownPaddingBottom(list, orig.intValue(), target);
             if (list.getPaddingBottom() != target) {
                 // 宿主自己改了 padding（不是我们写的值）：采纳为新原值，
                 // 不拿旧账顶回去，只在不够时补到 target。
@@ -146,6 +150,7 @@ public final class YoutubeChrome {
                     orig = list.getPaddingBottom();
                     YOU_PAD_ORIG.put(list, orig);
                     target = Math.max(orig, need);
+                    LayoutGuard.ownPaddingBottom(list, orig.intValue(), target);
                 }
                 list.setPadding(list.getPaddingLeft(), list.getPaddingTop(),
                         list.getPaddingRight(), target);
@@ -168,6 +173,8 @@ public final class YoutubeChrome {
             for (View v : new ArrayList<View>(YOU_PAD_ORIG.keySet())) {
                 Integer orig = YOU_PAD_ORIG.get(v);
                 Integer set = YOU_PAD_SET.get(v);
+                // 离开「你」页还原先注销守卫（第7项）。
+                if (v != null) LayoutGuard.release(v, LayoutGuard.PADDING_BOTTOM);
                 if (v != null && orig != null && set != null
                         && v.getPaddingBottom() == set.intValue()
                         && v.getPaddingBottom() != orig.intValue()) {
@@ -267,6 +274,7 @@ public final class YoutubeChrome {
         try {
             for (View v : st.paddings.keySet()) {
                 Integer p = st.paddings.get(v);
+                if (v != null) LayoutGuard.release(v, LayoutGuard.PADDING_BOTTOM);
                 if (v != null && p != null && v.getPaddingBottom() != p) {
                     v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), p);
                 }
@@ -274,6 +282,7 @@ public final class YoutubeChrome {
             st.paddings.clear();
             View page = st.page;
             if (page != null) {
+                LayoutGuard.release(page, LayoutGuard.BOTTOM_MARGIN);
                 ViewGroup.LayoutParams lp = page.getLayoutParams();
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
                     ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;

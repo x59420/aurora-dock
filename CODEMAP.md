@@ -24,7 +24,9 @@
 
 | 文件 | 用途 |
 |---|---|
-| `GlassDockController.java` | 通用宿主控制器：找原生底栏→藏掉→盖玻璃→点击转发/显隐判据/让位与清扫调度（各家差异走 HostAdapter 能力位） |
+| `GlassDockController.java` | 通用宿主控制器：找原生底栏→藏掉→盖玻璃→点击转发/显隐判据/让位与清扫调度（各家差异走 HostAdapter 能力位）。第5项对齐LiquidTab：框架信号（setContentView/addContentView/onContentChanged/焦点/decor layout+attach/底栏attach-detach）汇入onFrameworkSignal即时coalesced discovery/tick，首次attempt不固定等待，200ms poll只作兜底（tick分频以拍校准不拉长） |
+| `LayoutGuard.java` | 第7项布局守卫登记表：记原值+目标值，setter分发点（setPadding/setLayoutParams/setTranslationY）赋值前改回、requestLayout分发点补直接改LP字段、preDraw enforceAll兜底；hide整表挂起/show恢复/detach注销。平台通用让位与各家Chrome写入共用 |
+| `DexContract.java` | 第15项DEX语义契约解析：已知名快路命中零扫描，落空才枚举宿主DEX类名（不加载不触发static init），名字预筛+结构门控（父类/接口/方法字段签名/构造器）打分，低分/歧义拒选回落，预算封顶+缓存 |
 
 ## 玻璃组件层
 
@@ -50,7 +52,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 | 文件 | 用途 |
 |---|---|
-| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部三格 Dock（应用/主题/日志），大标题应用名，应用页 LSPosed 状态卡（实色），主题页 KernelSU 主题设置布局（居中手机预览（预览Dock按真机比例缩密度渲染不变形、胶囊可拖容器静态不位移）+主题/界面风格右边方框弹窗+Monet调色盘选项卡：Monet默认关，开了出强调色15色，选了非默认色才出色彩风格/色彩标准，种子色进MiuixTheme，弹窗悬浮覆盖背景变暗、选中主色字打勾；液态玻璃版Monet开时强调色扩到整页控件——行图标/LiquidToggle开启色/选项触发器/选项与日志弹窗/总开关与宿主启用点/分类计数/玻璃卡面与顶栏带跟scheme.primary生成色走、背景保持单色、状态卡保持KernelSU绿、关Monet回Kyant蓝绿原样，预览Dock选中胶囊可拖且容器静态不缩放位移），顶栏模糊随风格分版不混（Miuix=JMComicX高斯miuix-blur textureBlur半径30表面色α0.82整条无渐隐、API<33退实色；液态玻璃=Kyant渐进AlphaMask渐隐），液态玻璃版深/浅单色底不要彩色背景，卡片/开关/下拉触发器/弹窗随界面风格分版不混（液态玻璃：玻璃卡+LiquidToggle+右边方框+页面内悬浮层采样内容层做Kyant DialogContent真玻璃——colorControls/blur浅16深8/lens24-48 depthEffect/Highlight.Plain/容器浅#FAFAFAα0.6深#121212α0.4/圆角40，独立Dialog窗口采不到backdrop只能近实色、浅色与miuix面板无区别故不用；Miuix：miuix Card默认色+miuix Switch+右边方框触发器（与液态一致）+Dialog窗口surfaceContainer实色面板无描边，顶栏高斯混合色用页面底background与页面同色（原surface露一截异色），整套颜色走scheme使Monet强调色生效），弹窗不限高不滚动整列展开、下方放得下朝下放不下朝上；日志页查看日志/日志自动上传两弹窗同分版（液态玻璃根层悬浮层真玻璃、Miuix Dialog实色走scheme，内容本体共用） |
+| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部四格 Dock（应用/主题/日志/关于），大标题应用名，关于页按预览（真应用图标+名称/版本/一句话+版本/仓库/作者/开源协议卡+更新日志/鸣谢卡，鸣谢点进去头像名称列表（关于页顶上无标题、鸣谢子页只留返回箭头）——Kyant0/YuKongA/LSPosed官方GitHub头像base64文本存app/assets/credits离线解码可看（快照推送只收UTF-8）、点行开对应GitHub，外链点按开浏览器），应用页 LSPosed 状态卡（实色），主题页 KernelSU 主题设置布局（居中手机预览（预览Dock按真机比例缩密度渲染不变形、胶囊可拖容器静态不位移）+主题/界面风格右边方框弹窗+Monet调色盘选项卡：Monet默认关，开了出强调色15色，选了非默认色才出色彩风格/色彩标准，种子色进MiuixTheme，弹窗悬浮覆盖背景变暗、选中主色字打勾；液态玻璃版Monet开时强调色扩到整页控件——行图标/LiquidToggle开启色/选项触发器/选项与日志弹窗/总开关与宿主启用点/分类计数/玻璃卡面与顶栏带跟scheme.primary生成色走、背景保持单色、状态卡保持KernelSU绿、关Monet回Kyant蓝绿原样，预览Dock选中胶囊可拖且容器静态不缩放位移），顶栏模糊随风格分版不混（Miuix=JMComicX高斯miuix-blur textureBlur半径30表面色α0.82整条无渐隐、API<33退实色；液态玻璃=Kyant渐进AlphaMask渐隐），液态玻璃版深/浅单色底不要彩色背景，卡片/开关/下拉触发器/弹窗随界面风格分版不混（液态玻璃：玻璃卡+LiquidToggle+右边方框+页面内悬浮层采样内容层做Kyant DialogContent真玻璃——colorControls/blur浅16深8/lens24-48 depthEffect/Highlight.Plain/容器浅#FAFAFAα0.6深#121212α0.4/圆角40，独立Dialog窗口采不到backdrop只能近实色、浅色与miuix面板无区别故不用；Miuix：miuix Card（卡面surfaceContainerHighest高页面底一档，默认surfaceContainer与页面底同色卡框看不见；几何与玻璃卡统一顶距12/圆角24/内上下6，切换内容不位移）+miuix Switch+右边方框触发器（与液态一致）+Dialog窗口surfaceContainer实色面板无描边，顶栏高斯混合色用页面底background与页面同色（原surface露一截异色），整套颜色走scheme使Monet强调色生效），弹窗不限高不滚动整列展开、下方放得下朝下放不下朝上；日志页查看日志/日志自动上传两弹窗同分版（液态玻璃根层悬浮层真玻璃、Miuix Dialog实色走scheme，内容本体共用），弹窗开合进度驱动spring（面板缩放/淡入+dim淡入淡出、退场播完才移除，原AnimatedVisibility(visible=true)不播入场且关闭硬切），应用分类抽屉expand/shrinkVertically+淡入淡出、箭头旋转同步 |
 | `DockPrefs.java` | Aurora Dock 自己的配置；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。 |
 | `LogBridge.kt` | 设置页读日志的窄接口。 |
 | `LogBus.java` | 微信进程里的运行日志 -> 模块设置页。 |
@@ -122,8 +124,8 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DouyinAssets.java` | 抖音 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `DouyinPages.java` | 抖音 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `DouyinGlyphs.java` | 抖音字形：四格 Remix A 套 + 中间＋官方双色宽形。 |
-| `DouyinSideRail.java` | 抖音右侧点赞/评论/收藏/分享竖玻璃条认控件+抓位图，贴原生控件走（控件缓存40ms快跟、缺颗补认、四边距50dp宽）。 |
-| `DouyinTexture.java` | 抖音视频输出切原生 TextureView：保留名锚点+签名结构认工厂，自校验失败回落帧捕获。 |
+| `DouyinSideRail.java` | 抖音右侧点赞/评论/收藏/分享竖玻璃条认控件+抓位图（只视频频道，商城/团购/精选等非视频不认，Bridge.sideRailAllowed 门控），贴原生控件走（控件缓存逐帧快跟、缺颗补认、四边距50dp宽）；扫描剪屏外整宽子树（tab pager 多页同树吃预算，朋友页竖条不出），未认到打诊断行。 |
+| `DouyinTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 抖音视频输出切原生 TextureView：保留名锚点+签名结构认工厂，自校验失败回落帧捕获。 |
 | `DouyinSweep.java` | 抖音 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 
 ### 番茄小说 `apps/fanqie/`
@@ -136,7 +138,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `FanqieGlyphs.java` | 番茄字形：五格 Remix A 套 + 通用兜底 book/shelf/drama。 |
 | `FanqiePages.java` | 番茄小说 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `FanqieSweep.java` | 番茄小说 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `FanqieTexture.java` | 番茄短剧切 TextureView：TTPlayerView viewType=2 + VideoViewConfig.enableSurfaceView=false 双锚点，自校验回落帧捕获。 |
+| `FanqieTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 番茄短剧切 TextureView：TTPlayerView viewType=2 + VideoViewConfig.enableSurfaceView=false 双锚点，自校验回落帧捕获。 |
 
 ### Instagram `apps/instagram/`
 
@@ -149,7 +151,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `InstagramPages.java` | Instagram 的「页面判据」：什么时候该收、点击怎么派发。 |
 | `InstagramSheet.java` | Instagram 评论/分享/更多底部面板判据：bottom_sheet 容器名+几何闸，开着收 Dock。 |
 | `InstagramSweep.java` | Instagram 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `InstagramTexture.java` | Instagram 切 TextureView：三保留名容器 getEnforceTextureView 拨 true，自校验回落帧捕获。 |
+| `InstagramTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； Instagram 切 TextureView：三保留名容器 getEnforceTextureView 拨 true，自校验回落帧捕获。 |
 
 ### 京东 `apps/jd/`
 
@@ -170,7 +172,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `KuaishouAssets.java` | 快手 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `KuaishouPages.java` | 快手 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `KuaishouSweep.java` | 快手 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `KuaishouTexture.java` | 快手钉 TextureView：默认已是 Texture，setSurfaceType(0) 钉 1 防服务端配置翻转，HDR 的 2 放行。 |
+| `KuaishouTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 快手钉 TextureView：默认已是 Texture，setSurfaceType(0) 钉 1 防服务端配置翻转，HDR 的 2 放行。 |
 | `KuaishouGlyphs.java` | 快手字形：四格 Remix A 套（精选 sparkling-2）+ 中间＋官方橙块白十字。 |
 | `KuaishouChrome.java` | 快手选中探针（标签颜色）、频道底色带清除、控件固定抬高 Dock 上方 4dp、首页/我展开抽屉判据（Dock 收起）。 |
 
@@ -204,7 +206,8 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `QqAdapter.java` | QQ（com.tencent.mobileqq）的适配入口。 |
 | `QqAssets.java` | QQ 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `QqDockController.java` | QQ 底部导航栏 → 液态玻璃 Dock。 |
+| `QqDockController.java` | QQ 底部导航栏 → 液态玻璃 Dock。第5项信号认栏（setContentView双层/addView底栏类/Fragment信号即时discovery，poll 400ms兜底）+第7项QqLayoutGuard分发点守卫 |
+| `QqLayoutGuard.java` | QQ布局守卫：alpha/背景/前景/padding/translation/LP登记原值，分发点拦截写回，release还原 |
 | `QqEntry.java` | QQ 入口：注入钩子与生命周期，页面适配在 QqDockController |
 | `QqGlyphs.java` | qq 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
 | `QqPages.java` | QQ 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
@@ -227,7 +230,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `TelecomAdapter.java` | 中国电信（com.ct.client）的适配入口。 |
 | `TelecomAssets.java` | 中国电信 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `TelecomChrome.java` | 中国电信的页面规则：单链铺底（摘 ABOVE 规则扩到屏底+padding 补偿）+ 自有清底带 + 底栏整棵子树 guardBackground 预登记逐帧守卫（防后写底色闪现）+ 渐变底 bounds 钳原生高不拉长 + 窗口底同步页面实色/渐变尾端色（延伸区/导航条不透窗口异色）+ 底色诊断行。 |
+| `TelecomChrome.java` | 中国电信的页面规则：单链铺底（摘 ABOVE 规则扩到屏底+padding 补偿）+ 自有清底带 + 底栏整棵子树 guardBackground 预登记逐帧守卫（防后写底色闪现）+ 渐变底不钳 bounds 随容器延伸铺满（钳了延伸区透窗口 #f8f8f8 两色，12:47 日志实证）+ 不刷窗口背景只留底色诊断行。 |
 | `TelecomGlyphs.java` | 中国电信底栏字形（官方 ic_main_* 原图逐色层转换，选中态电信蓝；消息真机为铃铛）。 |
 | `TelecomPages.java` | 中国电信 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `TelecomSweep.java` | 中国电信 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -252,7 +255,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `TiebaChrome.java` | 百度贴吧左下角「管理」＋按钮上抬（用户截图：消息页左侧栏底部蓝色＋/管理， |
 | `TiebaGlyphs.java` | 贴吧专属图标字形：四格两态取自官方包 22.15.5.0 内 xxhdpi 73×73 WebP 原图 |
 | `TiebaPages.java` | 百度贴吧 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
-| `TiebaPublish.java` | 贴吧中间那颗「+」—— 0.1.48 重写。 |
+| `TiebaPublish.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 贴吧中间那颗「+」—— 0.1.48 重写。 |
 | `TiebaSweep.java` | 百度贴吧 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 
 ### 中国联通 `apps/unicom/`
@@ -276,7 +279,8 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `WechatPages.java` | 微信 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `WechatSweep.java` | 微信 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `WxChatFragment.java` | 微信 8.0.5x 的聊天页不是 Activity，而是 LauncherUI 里的 Fragment。 |
-| `WxDockController.java` | 把微信底部那条原生导航栏换成悬浮液态玻璃 Dock。 |
+| `WxDockController.java` | 把微信底部那条原生导航栏换成悬浮液态玻璃 Dock。第5项信号认栏（setContentView双层/addView底栏类/底栏创建即时discovery，poll 400ms兜底）+第7项WxLayoutGuard分发点守卫 |
+| `WxLayoutGuard.java` | 微信布局守卫：alpha/背景/前景/padding/translation/LP登记原值，分发点拦截写回，release还原 |
 | `WxTabBar.java` | 微信底部导航栏的定位与操作。 |
 | `WxTheme.java` | 统一深浅色判断：设置里的“跟随系统 / 浅色 / 深色”优先于系统 uiMode。 |
 
@@ -312,7 +316,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `YoutubeGlyphs.java` | youtube 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
 | `YoutubePages.java` | YouTube 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `YoutubeSweep.java` | YouTube 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `YoutubeTexture.java` | YouTube Shorts 自建换 TextureView：无原生分支，单裸 SurfaceView 原位换面+伪造 holder 交付 Surface，无帧装回回落捕获。 |
+| `YoutubeTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； YouTube Shorts 自建换 TextureView：无原生分支，单裸 SurfaceView 原位换面+伪造 holder 交付 Surface，无帧装回回落捕获。 |
 
 ### 丝目 `apps/simu/`
 
@@ -323,7 +327,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `SimuGlyphs.java` | 丝目专属图标字形：自官方包 5.18.0 tab_* PNG alpha 轮廓追踪。 |
 | `SimuPages.java` | 丝目 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `SimuSweep.java` | 丝目 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `SimuChrome.java` | 丝目首页整屏卡片保留抬高（页面根 paddingBottom=Dock 上方 4dp，页面背景自然铺到 Dock 后不刷猜测纯色；选中格判首页）；其它页内容铺到 Dock 后（下边距归零）+ 滚动容器/页面根 paddingBottom 补偿末项停 Dock 上方 4dp + 原生栏底 guardBackground 预登记逐帧守卫（底栏整棵子树，当下无底色也登记，宿主后写底色绘制前同帧摘、防闪现）+ 窗口底同步页面实色（全页面、页面根→container→rootView→子树最大实色块）+ 导航栏色/分隔线逐轮压透明。 |
+| `SimuChrome.java` | 丝目首页整屏卡片保留抬高（页面根 paddingBottom=Dock 上方 4dp，页面背景自然铺到 Dock 后不刷猜测纯色；选中格判首页）；其它页内容铺到 Dock 后（下边距归零）+ 滚动容器/页面根 paddingBottom 补偿末项停 Dock 上方 4dp + 原生栏底 guardBackground 预登记逐帧守卫（底栏整棵子树，当下无底色也登记，宿主后写底色绘制前同帧摘、防闪现）+ GenericChrome 窗口链拉伸/导航 inset 归零内容铺到物理屏底（内容链停 2707/屏 2772，底下透窗口底；刷窗口色改了页面背景已删）+ 导航栏色/分隔线逐轮压透明。 |
 
 ### 支付宝 `apps/alipay/`
 
@@ -340,10 +344,10 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | 文件 | 用途 |
 |---|---|
 | `GlassShim.kt` | 抖音移植件需要的两个宿主接口垫片（GlassHostLayout/GlassInstaller） |
-| `DouyinBridge.kt` | 抖音移植层 Java 入口：每帧驱动+清除线折算+行状态；频道底带延伸只确证非视频页放行、进视频页还原延伸容器防画面被顶没。 |
-| `DouyinControlMarginGuard.kt` | 抖音控件边距守卫（移植件） |
+| `DouyinBridge.kt` | 抖音移植层 Java 入口：每帧驱动+清除线折算+行状态；频道底带延伸只确证非视频页放行（读到商城/精选/团购/经验或商城 pmr 层即放行、热点确证无视频面才放行，不叠格下标；频道打分按对比度认深/浅两版选中字）、进视频页还原延伸容器防画面被顶没，底色带诊断行带频道/格/放行状态；竖条门控朋友格优先于残留频道、频道持续读空600ms放行几何扫描（朋友无频道栏+格下标读不到，旧锁存永假），频道扫描剪屏外子树，门控变化打日志；insets 导航栏底归零（只动 navigationBars，内容/视频铺物理屏底不靠延伸顶画面）。 |
+| `DouyinControlMarginGuard.kt` | 抖音控件边距守卫（移植件）+ padding 守卫（控件根 paddingBottom 目标值 requestLayout 前写回，冻结/overlay/翻页挂起） |
 | `DouyinFeedCornerMasks.kt` | 抖音 feed 圆角遮罩处理（移植件） |
-| `DouyinPageController.kt` | 抖音页面几何与控件避让（LiquidTab 原样移植，死方法已删） |
+| `DouyinPageController.kt` | 抖音页面几何与控件避让（LiquidTab 原样移植，死方法已删）；主扫描剪屏外整宽子树防 tab pager 多页同树吃预算；控件根抬高改 LiquidTab 路子：容器 paddingBottom 顶控件、视频面不动，padding 守卫钩子维护不轮询写回（进度/胶囊紧凑浮件仍 margin）。 |
 
 ---
 共 192 个源文件（Java+Kotlin）。

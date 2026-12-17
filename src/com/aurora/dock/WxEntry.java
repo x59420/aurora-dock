@@ -59,7 +59,11 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
         } catch (Throwable ignored) {
         }
 
+        // 布局守卫分发点钩子先挂：后面任何一次让位登记都靠它拦宿主写回。
+        com.aurora.dock.apps.wechat.WxLayoutGuard.installHooks();
         hookActivityCreate();
+        hookContentSignals();
+        hookBarAddRemove();
         hookActivityResume();
         hookActivityPause();
         hookActivityDestroy();
@@ -396,17 +400,14 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
                             try {
                                 if (com.aurora.dock.apps.wechat.WxDockController.DISABLED) return;
                                 if (!(param.thisObject instanceof View)) return;
-                                // 先让位：从微信画出底栏到我们的玻璃画出来这段时间，
-                                // 原生的那条先藏起来，别让用户看到两条栏叠在一起。
-                                SelfMask.mask((View) param.thisObject);
+                                // 先让位 + 登记守卫：从微信画出底栏到玻璃画出来
+                                // 这段时间原生那条先藏起来，宿主写回 alpha 也
+                                // 在分发点被拦。发现不再固定等 900ms：底栏创建
+                                // 本身就是最硬的信号，即时 attempt，认不到靠
+                                // attach/layout 信号提前重试。
                                 final Activity act = activityOf((View) param.thisObject);
-                                if (act == null) return;
-                                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        com.aurora.dock.apps.wechat.WxDockController.onHostResume(act);
-                                    }
-                                }, 900L);
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onTabBarCreated(act, (View) param.thisObject);
                             } catch (Throwable t) {
                                 Glass.warnOnce("tabbar-created",
                                         "底栏创建后处理失败: " + t);
@@ -416,6 +417,164 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
             Glass.log("已挂上底栏创建回调");
         } catch (Throwable t) {
             Glass.warnOnce("tabbar-hook", "挂底栏创建回调失败: " + t);
+        }
+    }
+
+
+    /**
+     * 内容信号（LiquidTab 对齐第 5 项）：setContentView/addContentView
+     * 是宿主把页面内容树挂上窗口的必经入口，Activity 和 PhoneWindow
+     * 两层都挂（宿主绕过 Activity 直接调 Window 时靠后者），信号汇入
+     * 控制器合并后即时 discovery/tick。只挂框架类，微信改版改不到。
+     */
+    private static void hookContentSignals() {
+        XC_MethodHook activityHook = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    if (!(param.thisObject instanceof Activity)) return;
+                    com.aurora.dock.apps.wechat.WxDockController.onFrameworkSignal(
+                            (Activity) param.thisObject, "setContentView", false);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "setContentView", activityHook);
+            XposedBridge.hookAllMethods(Activity.class, "addContentView", activityHook);
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-content-hook", "挂 setContentView 信号失败: " + t);
+        }
+        try {
+            Class<?> phone = Class.forName("com.android.internal.policy.PhoneWindow");
+            XC_MethodHook windowHook = new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!(param.thisObject instanceof android.view.Window)) return;
+                        android.view.Window w = (android.view.Window) param.thisObject;
+                        Activity act = activityOfContext(w.getContext());
+                        if (act == null && w.getCallback() instanceof Activity) {
+                            act = (Activity) w.getCallback();
+                        }
+                        if (act != null) {
+                            com.aurora.dock.apps.wechat.WxDockController
+                                    .onFrameworkSignal(act, "window content", false);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            XposedBridge.hookAllMethods(phone, "setContentView", windowHook);
+            XposedBridge.hookAllMethods(phone, "addContentView", windowHook);
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-window-content-hook", "挂 Window content 信号失败: " + t);
+        }
+    }
+
+    private static Activity activityOfContext(Context c) {
+        try {
+            while (c instanceof ContextWrapper) {
+                if (c instanceof Activity) return (Activity) c;
+                c = ((ContextWrapper) c).getBaseContext();
+            }
+            if (c instanceof Activity) return (Activity) c;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** addView 子类是不是微信底栏：类级缓存，热路径只查弱表。 */
+    private static final java.util.WeakHashMap<Class<?>, Boolean> BAR_CLASS =
+            new java.util.WeakHashMap<Class<?>, Boolean>();
+
+    private static volatile Class<?> lastBarClass;
+    private static volatile boolean lastBarClassHit;
+
+    private static boolean isBarClass(Class<?> cls) {
+        if (cls == lastBarClass) return lastBarClassHit;
+        Boolean cached;
+        synchronized (BAR_CLASS) { cached = BAR_CLASS.get(cls); }
+        if (cached == null) {
+            String name = cls.getName();
+            cached = name.endsWith("LauncherUIBottomTabView")
+                    || name.contains("BottomTabView");
+            synchronized (BAR_CLASS) { BAR_CLASS.put(cls, cached); }
+        }
+        lastBarClass = cls;
+        lastBarClassHit = cached;
+        return cached;
+    }
+
+    /**
+     * 底栏 add/remove 信号：底栏节点被挂进/摘出视图树的那一刻即时
+     * 发现/复核。只挂 addView 的核心重载（其余重载都汇到它）和
+     * removeView/removeViewAt；子 View 先按类缓存过滤，非底栏且
+     * 未登记守卫的直接放行，热路径只有一次弱表查询。
+     */
+    private static void hookBarAddRemove() {
+        try {
+            XposedHelpers.findAndHookMethod(android.view.ViewGroup.class, "addView",
+                    View.class, int.class, android.view.ViewGroup.LayoutParams.class,
+                    new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                if (param.args == null || param.args.length < 1
+                                        || !(param.args[0] instanceof View)) return;
+                                View child = (View) param.args[0];
+                                if (!isBarClass(child.getClass())) return;
+                                Activity act = activityOf(child);
+                                if (act == null && param.thisObject instanceof View) {
+                                    act = activityOf((View) param.thisObject);
+                                }
+                                if (act != null) {
+                                    com.aurora.dock.apps.wechat.WxDockController
+                                            .onTabBarCreated(act, child);
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            XC_MethodHook removed = new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        View child = null;
+                        if (param.args != null && param.args.length >= 1
+                                && param.args[0] instanceof View) {
+                            child = (View) param.args[0];
+                        } else if (param.args != null && param.args.length >= 1
+                                && param.args[0] instanceof Integer
+                                && param.thisObject instanceof android.view.ViewGroup) {
+                            child = ((android.view.ViewGroup) param.thisObject)
+                                    .getChildAt((Integer) param.args[0]);
+                        }
+                        if (child == null) return;
+                        if (!isBarClass(child.getClass())
+                                && !com.aurora.dock.apps.wechat.WxLayoutGuard
+                                        .isRegistered(child)) {
+                            return;
+                        }
+                        final Activity act = activityOf(child);
+                        if (act == null) return;
+                        // 摘掉之后再复核：post 到主线程下一拍，树已经更新完。
+                        new Handler(Looper.getMainLooper()).post(new Runnable() {
+                            @Override
+                            public void run() {
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onFrameworkSignal(act, "底栏removeView", true);
+                            }
+                        });
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            XposedBridge.hookAllMethods(android.view.ViewGroup.class, "removeView", removed);
+            XposedBridge.hookAllMethods(android.view.ViewGroup.class, "removeViewAt", removed);
+            Glass.log("底栏:已挂上 content/addView/removeView 信号");
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-bar-add-hook", "挂底栏 add/remove 信号失败: " + t);
         }
     }
 

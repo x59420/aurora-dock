@@ -5,6 +5,7 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 
+import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import java.lang.reflect.Method;
@@ -14,7 +15,6 @@ import java.util.WeakHashMap;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
 
 /**
  * 快手视频输出钉 TextureView。
@@ -52,7 +52,18 @@ final class KuaishouTexture {
     static void install(ClassLoader cl) {
         if (cl == null || hooked) return;
         try {
-            Class<?> frame = XposedHelpers.findClass(CONTENT_FRAME, cl);
+            // 已知名快路；改名后契约反推：kwai player 包 + 简单名
+            // + ViewGroup 父类 + setSurfaceType(int) 签名门控。
+            Class<?> frame = DexContract.resolve(cl,
+                    DexContract.Contract.builder("kuaishou-content-frame")
+                            .known(CONTENT_FRAME)
+                            .prefixes("com.kwai.framework.player", "com.kwai")
+                            .simple("PlayerKitContentFrame")
+                            .simpleContains("ContentFrame")
+                            .extendsName("android.view.ViewGroup")
+                            .method("setSurfaceType", "void", "int")
+                            .build());
+            if (frame == null) throw new ClassNotFoundException(CONTENT_FRAME);
             Method set = frame.getMethod("setSurfaceType", int.class);
             XposedBridge.hookMethod(set, new XC_MethodHook() {
                 @Override

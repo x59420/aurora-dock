@@ -8,6 +8,7 @@ import android.view.ViewParent;
 import android.widget.TextView;
 
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 
 import java.util.ArrayList;
 import java.util.WeakHashMap;
@@ -98,6 +99,9 @@ public final class TiebaChrome {
                                     float d = v.getResources().getDisplayMetrics().density;
                                     if (Math.abs(diff) > 64f * d) continue;
                                     float newTy = v.getTranslationY() - diff;
+                                    // 动态钉底先更新守卫目标（第7项），
+                                    // 否则自己的修正会被分发点改回旧目标。
+                                    LayoutGuard.ownTranslationY(v, 0f, newTy);
                                     v.setTranslationY(newTy);
                                     // 记账同步钉后量，scan 锁存/还原不打架。
                                     st.lifted.put(v, -newTy);
@@ -219,6 +223,7 @@ public final class TiebaChrome {
                         // 固定高度：最终底边恒钉目标线，不保留宿主点击
                         // 动画偏移（旧法 delta 跟随，点击时按钮往上跑）。
                         float want = -lift;
+                        LayoutGuard.ownTranslationY(v, 0f, want);
                         if (ty != want) v.setTranslationY(want);
                         st.lifted.put(v, (float) lift);
                         st.liftedDockTop.put(v, dockTop);
@@ -338,6 +343,7 @@ public final class TiebaChrome {
         st.liftedDockTop.remove(v);
         st.liftedTarget.remove(v);
         st.lastMatched.remove(v);
+        LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
         if (lift == null) return;
         float ty = v.getTranslationY();
         if (ty != 0f) v.setTranslationY(ty + lift.floatValue());

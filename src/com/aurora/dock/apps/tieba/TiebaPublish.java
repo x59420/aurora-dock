@@ -1,5 +1,6 @@
 package com.aurora.dock.apps.tieba;
 
+import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import android.os.SystemClock;
@@ -46,6 +47,9 @@ final class TiebaPublish {
     /** 实验管理器（贴吧自家 abtest sdk）。 */
     private static final String CLS = "com.baidu.tbadk.abtest.ABTestDisableConfigManager";
 
+    // 契约解析后的实际类名（改名时与写死常量不同）；loadClass 监听认这两个名。
+    private static volatile String resolvedCls = CLS;
+
     private static volatile ClassLoader loader;
     private static volatile boolean hooked;
     private static volatile boolean watching;
@@ -74,7 +78,8 @@ final class TiebaPublish {
                     try {
                         if (param.args == null || param.args.length == 0) return;
                         Object name = param.args[0];
-                        if (!(name instanceof String) || !CLS.equals(name)) return;
+                        if (!(name instanceof String)
+                            || !(CLS.equals(name) || resolvedCls.equals(name))) return;
                         Object out = param.getResult();
                         if (!(out instanceof Class)) return;
                         hookClass((Class<?>) out);
@@ -94,9 +99,23 @@ final class TiebaPublish {
         lastTry = now;
         ClassLoader cl = loader;
         try {
+            // 已知名快路；改名后契约反推：tbadk abtest 包 + 简单名
+            // + 至少两个静态 isHit*(String)->boolean 判定方法门控。
+            // 解析到的新名同步进 loadClass 监听，晚加载也认。
             Class<?> cls = cl != null
-                    ? Class.forName(CLS, false, cl)
+                    ? DexContract.resolve(cl, DexContract.Contract
+                            .builder("tieba-abtest-manager")
+                            .known(CLS)
+                            .prefixes("com.baidu.tbadk.abtest", "com.baidu.tbadk",
+                                    "com.baidu")
+                            .simple("ABTestDisableConfigManager")
+                            .simpleContains("ABTest", "DisableConfig")
+                            .staticMethodPrefix("isHit", "boolean", 2,
+                                    "java.lang.String")
+                            .build())
                     : Class.forName(CLS);
+            if (cls == null) throw new ClassNotFoundException(CLS);
+            resolvedCls = cls.getName();
             hookClass(cls);
         } catch (Throwable t) {
             // 这个版本里没有 / 还没加载：保持原样，中间那颗继续由几何压制兜底。

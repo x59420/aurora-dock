@@ -2,6 +2,7 @@ package com.aurora.dock.apps.fanqie;
 
 import android.content.Context;
 
+import com.aurora.dock.DexContract;
 import com.aurora.dock.Glass;
 
 import java.lang.reflect.Constructor;
@@ -14,7 +15,6 @@ import java.util.WeakHashMap;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
 
 /**
  * 番茄短剧视频输出切 TextureView（双锚点，覆盖服务端 AB 分支）。
@@ -72,7 +72,19 @@ final class FanqieTexture {
     }
 
     private static boolean installPlayerView(ClassLoader cl) throws Throwable {
-        final Class<?> playerView = XposedHelpers.findClass(TT_PLAYER_VIEW, cl);
+        // 已知名快路；改名后契约反推：ttm 包 + 简单名 + ViewGroup 父类
+        // + isSurfaceView() + (Context,…) 多参构造形状门控。
+        final Class<?> playerView = DexContract.resolve(cl,
+                DexContract.Contract.builder("fanqie-tt-player-view")
+                        .known(TT_PLAYER_VIEW)
+                        .prefixes("com.ss.ttm.player", "com.ss.ttm")
+                        .simple("TTPlayerView")
+                        .simpleContains("PlayerView")
+                        .extendsName("android.view.ViewGroup")
+                        .method("isSurfaceView", "boolean")
+                        .ctorFirstParam("android.content.Context", 4)
+                        .build());
+        if (playerView == null) throw new ClassNotFoundException(TT_PLAYER_VIEW);
         int count = 0;
         for (Constructor<?> ctor : playerView.getDeclaredConstructors()) {
             Class<?>[] p = ctor.getParameterTypes();
@@ -131,8 +143,33 @@ final class FanqieTexture {
         return count > 0;
     }
 
+    /** 契约校验：静态字段类型里有零参返回自身类型的方法（companion 取值）。 */
+    private static boolean hasCompanionGetter(Class<?> configClass) {
+        for (Field f : configClass.getDeclaredFields()) {
+            if (!Modifier.isStatic(f.getModifiers())) continue;
+            for (Method m : f.getType().getDeclaredMethods()) {
+                if (m.getReturnType() == configClass && m.getParameterTypes().length == 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean installConfig(ClassLoader cl) throws Throwable {
-        final Class<?> config = XposedHelpers.findClass(VIDEO_VIEW_CONFIG, cl);
+        // 已知名快路；改名后契约反推：shortvideo 包 + 简单名
+        // + enableSurfaceView 布尔字段 + companion 取值结构门控。
+        final Class<?> config = DexContract.resolve(cl,
+                DexContract.Contract.builder("fanqie-video-view-config")
+                        .known(VIDEO_VIEW_CONFIG)
+                        .prefixes("com.dragon.read.component.shortvideo",
+                                "com.dragon.read")
+                        .simple("VideoViewConfig")
+                        .simpleContains("VideoViewConfig")
+                        .field("enableSurfaceView", "boolean")
+                        .verifier(FanqieTexture::hasCompanionGetter)
+                        .build());
+        if (config == null) throw new ClassNotFoundException(VIDEO_VIEW_CONFIG);
         final Field enableSurface = config.getDeclaredField("enableSurfaceView");
         enableSurface.setAccessible(true);
         // companion 从静态字段类型结构认：字段类型的方法里有返回

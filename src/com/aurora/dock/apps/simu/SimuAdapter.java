@@ -66,6 +66,9 @@ public final class SimuAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return SimuSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return SimuSweep.legacyLayout(); }
 
+    /** 导航 inset 归零：内容铺到物理屏底（见 SimuChrome 注释）。 */
+    @Override public boolean zeroNavInset() { return true; }
+
     // ---- 页面规则 ----
     // 自家规则在 SimuChrome；保留覆写挡住 HostAdapter 默认实现
     // （门票 true 时默认会跑 GenericChrome）。

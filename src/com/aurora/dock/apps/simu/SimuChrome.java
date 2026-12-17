@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import com.aurora.dock.DockPrefs;
 import com.aurora.dock.Glass;
+import com.aurora.dock.LayoutGuard;
 
 import java.util.ArrayDeque;
 import java.util.WeakHashMap;
@@ -77,6 +78,13 @@ public final class SimuChrome {
     private static int lastMode = -1;
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
+        // 2026-12-17 12:47 日志（0.2.36）：内容链停在 2707、屏高 2772，
+        // 底下 65px 导航条那截宿主一个像素都不画，透的是窗口底——
+        // 上一版拿子树最大实色块去刷窗口色，用户报「把页面背景色改了」
+        // 且底色仍在（刷的色和页面真背景对不上）。改走阿里云盘已验证
+        // 的路：窗口链拉伸 + 导航 inset 归零，宿主自己的内容/背景铺到
+        // 物理屏底，不再刷任何颜色（syncWindowBg 整段删除）。
+        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
         if (act == null || bar == null) return;
         try {
             fillContainer(act, bar);
@@ -137,6 +145,8 @@ public final class SimuChrome {
         }
         // ① 内容铺到屏底：下边距恒归零（原生 55dp / 上一版首页
         //    约 76dp 都在 Dock 后留空带透底色）。抬高全走内边距。
+        // 守卫登记（第7项）：宿主切 tab 写回下边距在分发点改回，不等轮询。
+        LayoutGuard.ownBottomMargin(best, mlp.bottomMargin, 0);
         if (mlp.bottomMargin != 0) {
             int was = mlp.bottomMargin;
             mlp.bottomMargin = 0;
@@ -165,22 +175,20 @@ public final class SimuChrome {
                                         + " bg=" + bgDesc(pageRoot))
                         + " containerBg=" + bgDesc(best)
                         + " rootBg=" + bgDesc(parent)
-                        + " 补内边距=" + padded + " reserve=" + reserve + "px");
+                        + " 补内边距=" + padded + " reserve=" + reserve + "px"
+                        + " container底=" + (best.getTop() + best.getHeight())
+                        + "/" + rootH + " decorBg=" + decorBgDesc(act));
             }
-            syncWindowBg(act, pageRoot, best, parent);
             return;
         }
         if (lastMode != 0) {
             lastMode = 0;
             Glass.log("Dock:丝目铺底 选中格=" + sel
                     + " containerBg=" + bgDesc(best)
-                    + " rootBg=" + bgDesc(parent));
+                    + " rootBg=" + bgDesc(parent)
+                    + " container底=" + (best.getTop() + best.getHeight())
+                    + "/" + rootH + " decorBg=" + decorBgDesc(act));
         }
-        // 非首页同样同步窗口底：导航条那一条透的是窗口背景，
-        // 只在首页同步时切到其它页仍是两色（0.2.34 用户：底色还在）。
-        View pageRoot0 = best instanceof ViewGroup
-                ? largestVisibleChild((ViewGroup) best, rootW, rootH) : null;
-        syncWindowBg(act, pageRoot0, best, parent);
         // ②③ 内边距补偿：Dock 顶边距屏底 + 4dp，末项停在 Dock 上方。
         int padded = 0;
         if (best instanceof ViewGroup) {
@@ -243,6 +251,18 @@ public final class SimuChrome {
         return -1;
     }
 
+    private static String decorBgDesc(Activity act) {
+        try {
+            Drawable bg = act.getWindow().getDecorView().getBackground();
+            if (bg instanceof ColorDrawable) {
+                return "#" + Integer.toHexString(((ColorDrawable) bg).getColor());
+            }
+            return bg == null ? "无" : bg.getClass().getSimpleName();
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
     private static String bgDesc(View v) {
         Drawable bg = v.getBackground();
         if (bg == null) return "无";
@@ -250,42 +270,6 @@ public final class SimuChrome {
             return "#" + Integer.toHexString(((ColorDrawable) bg).getColor());
         }
         return bg.getClass().getSimpleName();
-    }
-
-    /**
-     * 导航栏那一条透出的是窗口背景：页面根是实色时同步过去，
-     * 免得 Dock 下方导航条与页面两色。读不到实色不动（官方
-     * window 色 #100e1c 本就是整家深色）。
-     */
-    private static void syncWindowBg(Activity act, View... layers) {
-        // 页面根透明时往外找：container / rootView 谁带实色用谁的，
-        // 那正是 Dock 后方实际透出的颜色。
-        int color = 0;
-        for (View v : layers) {
-            if (v == null) continue;
-            color = solidBg(v);
-            if (color != 0) break;
-        }
-        // 2026-12-17 11:58 日志：页面根/container/rootView 三层
-        // bg 全是「无」，syncWindowBg 一直空转，窗口还留官方深色
-        // #100e1c，而页面已是浅色（采样 luma 240）——内边距空带
-        // 透出的就是那条深色底。真背景在更深层：往子树里找整宽
-        // 够高带实色的最大一块（页面底），拿它同步窗口。
-        if (color == 0) {
-            for (View v : layers) {
-                if (v == null) continue;
-                color = deepestSolid(v);
-                if (color != 0) break;
-            }
-        }
-        if (color == 0) return;
-        Window w = act.getWindow();
-        if (w == null) return;
-        Drawable cur = w.getDecorView() == null ? null
-                : w.getDecorView().getBackground();
-        if (cur instanceof ColorDrawable
-                && ((ColorDrawable) cur).getColor() == color) return;
-        w.setBackgroundDrawable(new ColorDrawable(color));
     }
 
     private static int solidBg(View v) {
@@ -373,6 +357,10 @@ public final class SimuChrome {
         }
         boolean changed = false;
         int want = orig.intValue() + reserve;
+        // 守卫登记（第7项）：目标=原值+reserve；宿主写回原值在分发点改回。
+        // 代价：宿主换内容改原值的「采纳」分支在守卫下走不到（值恒为目标），
+        // 与平台 padSaved 同口径，页面复用换规格时靠切页还原/重认。
+        LayoutGuard.ownPaddingBottom(v, orig.intValue(), want);
         if (cur != want) {
             v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                     v.getPaddingRight(), want);
@@ -401,37 +389,6 @@ public final class SimuChrome {
                 }
             }
         }
-    }
-
-    /** 子树里整宽够高带实色背景的最大一块的颜色（页面真底色）。 */
-    private static int deepestSolid(View root) {
-        int rootW = root.getWidth();
-        int rootH = root.getHeight();
-        if (rootW <= 0 || rootH <= 0) return 0;
-        int bestArea = 0;
-        int color = 0;
-        ArrayDeque<View> queue = new ArrayDeque<View>();
-        queue.add(root);
-        int budget = 2000;
-        while (!queue.isEmpty() && budget-- > 0) {
-            View v = queue.poll();
-            if (v == null || v.getVisibility() != View.VISIBLE) continue;
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    queue.add(g.getChildAt(i));
-                }
-            }
-            if (v.getWidth() < rootW * 0.9f || v.getHeight() < rootH * 0.5f) continue;
-            int c = solidBg(v);
-            if (c == 0) continue;
-            int area = v.getWidth() * v.getHeight();
-            if (area > bestArea) {
-                bestArea = area;
-                color = c;
-            }
-        }
-        return color;
     }
 
     private static void clearNavBar(Activity act) {
