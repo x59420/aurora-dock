@@ -6,15 +6,13 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.LayoutGuard;
-import com.aurora.dock.apps.ChromeKit;
 
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.WeakHashMap;
 
-import static com.aurora.dock.apps.ChromeKit.*;
+import static com.aurora.dock.apps.taobao.TaobaoChromeKit.*;
 
 /**
  * 淘宝 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。
@@ -225,7 +223,7 @@ public final class TaobaoChrome {
             TB_COUPON_DESIRED_BOTTOM.remove(strip);
             TB_COUPON_WANTED.remove(strip);
             // 进视频格保留原生：还原先注销守卫（第7项）。
-            LayoutGuard.release(strip, LayoutGuard.TRANSLATION_Y);
+            TaobaoLayoutGuard.release(strip, TaobaoLayoutGuard.TRANSLATION_Y);
             Float base = TB_COUPON_BASE.get(strip);
             if (base != null && strip.getTranslationY() != base.floatValue()) {
                 strip.setTranslationY(base.floatValue());
@@ -321,7 +319,7 @@ public final class TaobaoChrome {
                 // 守卫登记（第7项）：购物车内边距目标登记，Weex 重排
                 // 写回在分发点改回；guardCart preDraw 同帧布局保留兜底，
                 // 目标同值不打架。
-                LayoutGuard.ownPaddingBottom(cart, base[3], want);
+                TaobaoLayoutGuard.ownPaddingBottom(cart, base[3], want);
                 guardCart(cart);
                 TB_DIAG_CART = "根在屏上 内边距=" + cart.getPaddingBottom() + "→" + want
                         + " 根底=" + cartBottom0 + " dockTop=" + dockTop0;
@@ -376,9 +374,9 @@ public final class TaobaoChrome {
         {
             ViewGroup.LayoutParams flp = feed.getLayoutParams();
             if (flp != null && desired > feed.getHeight()) {
-                LayoutGuard.ownHeight(feed, flp.height, desired);
+                TaobaoLayoutGuard.ownHeight(feed, flp.height, desired);
             } else if (flp != null && latchedH != null && latchedH.intValue() > 0) {
-                LayoutGuard.ownHeight(feed, flp.height, latchedH.intValue());
+                TaobaoLayoutGuard.ownHeight(feed, flp.height, latchedH.intValue());
             }
         }
         TB_DIAG_CART += " feed高=" + feed.getHeight() + "→" + desired;
@@ -405,7 +403,7 @@ public final class TaobaoChrome {
                 feedPad = feed.getPaddingBottom() + cartWant.intValue();
                 TB_FEED_PAD.put(feed, feedPad);
             }
-            LayoutGuard.ownPaddingBottom(feed,
+            TaobaoLayoutGuard.ownPaddingBottom(feed,
                     feedPad.intValue() - cartWant.intValue(), feedPad.intValue());
             if (Math.abs(feed.getPaddingBottom() - feedPad.intValue()) >= 2) {
                 feed.setPadding(feed.getPaddingLeft(), feed.getPaddingTop(),
@@ -570,7 +568,7 @@ public final class TaobaoChrome {
         if (want > base) want = base;
         TB_COUPON_WANTED.put(strip, want);
         // 动态钉底先更新守卫目标（第7项），自己的修正不被分发点改回。
-        LayoutGuard.ownTranslationY(strip, base.floatValue(), want);
+        TaobaoLayoutGuard.ownTranslationY(strip, base.floatValue(), want);
         if (Math.abs(strip.getTranslationY() - want) > 1f) {
             try { strip.animate().cancel(); } catch (Throwable ignored) {}
             strip.setTranslationY(want);
@@ -644,7 +642,7 @@ public final class TaobaoChrome {
         try {
             View cart = TB_CART.get(act);
             if (cart == null) return;
-            LayoutGuard.release(cart, LayoutGuard.PADDING_BOTTOM);
+            TaobaoLayoutGuard.release(cart, TaobaoLayoutGuard.PADDING_BOTTOM);
             int[] base = TB_CART_PAD.get(cart);
             if (base != null && cart.getPaddingBottom() != base[3]) {
                 cart.setPadding(base[0], base[1], base[2], base[3]);
@@ -776,7 +774,7 @@ public final class TaobaoChrome {
         Float prevWanted = TB_COUPON_WANTED.get(strip);
         if (prevWanted != null && Math.abs(wanted - prevWanted) < 2f) wanted = prevWanted;
         TB_COUPON_WANTED.put(strip, wanted);
-        LayoutGuard.ownTranslationY(strip, base.floatValue(), wanted);
+        TaobaoLayoutGuard.ownTranslationY(strip, base.floatValue(), wanted);
         guardCoupon(strip);
         TB_DIAG_COUPON = how + " 高=" + strip.getHeight() + " 底=" + bottomNow
                 + " 原底=" + orig + " 位移=" + strip.getTranslationY() + "→" + wanted;

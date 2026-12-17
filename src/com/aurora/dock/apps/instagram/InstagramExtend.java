@@ -9,7 +9,6 @@ import android.view.ViewTreeObserver;
 import android.widget.LinearLayout;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.LayoutGuard;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -245,8 +244,8 @@ public final class InstagramExtend {
         for (View v : new ArrayList<View>(CHAIN_ORIG.keySet())) {
             int[] o = CHAIN_ORIG.get(v);
             // 还原先注销守卫（第7项），否则写回原值被分发点改回目标。
-            if (v != null) LayoutGuard.release(v, LayoutGuard.HEIGHT
-                    | LayoutGuard.BOTTOM_MARGIN | LayoutGuard.PADDING_BOTTOM);
+            if (v != null) InstagramLayoutGuard.release(v, InstagramLayoutGuard.HEIGHT
+                    | InstagramLayoutGuard.BOTTOM_MARGIN | InstagramLayoutGuard.PADDING_BOTTOM);
             if (v == null || o == null || !v.isAttachedToWindow()) continue;
             try {
                 ViewGroup.LayoutParams lp = v.getLayoutParams();
@@ -1011,7 +1010,7 @@ public final class InstagramExtend {
                     // 重置 LayoutParams 在分发点改回，与粘性重断言同口径。
                     // overlay translationY 不登记：目标随宿主意图动态
                     // 跟随（动画分类），且 raise 已关，自有 draw 守卫保留。
-                    LayoutGuard.ownHeight(cur, CHAIN_ORIG.get(cur)[0],
+                    InstagramLayoutGuard.ownHeight(cur, CHAIN_ORIG.get(cur)[0],
                             ViewGroup.LayoutParams.MATCH_PARENT);
                     lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
                     dirty = true;
@@ -1020,7 +1019,7 @@ public final class InstagramExtend {
                     ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
                     if (mlp.bottomMargin != 0) {
                         recordOrig(cur);
-                        LayoutGuard.ownBottomMargin(cur, CHAIN_ORIG.get(cur)[1], 0);
+                        InstagramLayoutGuard.ownBottomMargin(cur, CHAIN_ORIG.get(cur)[1], 0);
                         mlp.bottomMargin = 0;
                         dirty = true;
                     }
@@ -1037,7 +1036,7 @@ public final class InstagramExtend {
                 if (padBottom >= 1 && padBottom <= maxPad) {
                     recordOrig(parentGroup);
                     PAD_STICKY.put(parentGroup, Boolean.TRUE);
-                    LayoutGuard.ownPaddingBottom(parentGroup,
+                    InstagramLayoutGuard.ownPaddingBottom(parentGroup,
                             CHAIN_ORIG.get(parentGroup)[2], 0);
                     parentGroup.setPadding(parentGroup.getPaddingLeft(),
                             parentGroup.getPaddingTop(),

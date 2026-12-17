@@ -4,7 +4,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * taobao 专属图标字形（自原内建矢量资源逐路径转换，品牌色保留）。
@@ -285,7 +284,7 @@ public final class TaobaoGlyphs {
                 q.cubicTo(6.72f*k, 21.02f*k, 7.44f*k, 21.05f*k, 7.83f*k, 20.89f*k);
                 q.cubicTo(7.97f*k, 20.83f*k, 8.09f*k, 20.74f*k, 8.19f*k, 20.63f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, TaobaoNativeGlyphs.filler(p));
             }
         }
     }
@@ -400,7 +399,7 @@ public final class TaobaoGlyphs {
                 q.cubicTo(11.74f*k, 14.23f*k, 11.64f*k, 14.29f*k, 11.55f*k, 14.35f*k);
                 q.cubicTo(11.11f*k, 14.61f*k, 10.71f*k, 14.85f*k, 10.19f*k, 14.76f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, TaobaoNativeGlyphs.filler(p));
             }
         }
     }
@@ -520,7 +519,7 @@ public final class TaobaoGlyphs {
                 q.cubicTo(7.99f*k, 11.10f*k, 8.26f*k, 11.23f*k, 8.37f*k, 11.41f*k);
                 q.cubicTo(8.73f*k, 11.97f*k, 8.52f*k, 12.51f*k, 8.00f*k, 12.86f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, TaobaoNativeGlyphs.filler(p));
             }
         }
     }
@@ -660,7 +659,7 @@ public final class TaobaoGlyphs {
                 q.cubicTo(5.68f*k, 20.29f*k, 5.84f*k, 20.08f*k, 6.08f*k, 19.91f*k);
                 q.cubicTo(7.34f*k, 18.99f*k, 9.07f*k, 20.62f*k, 7.72f*k, 22.07f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, TaobaoNativeGlyphs.filler(p));
             }
         }
     }
@@ -753,7 +752,7 @@ public final class TaobaoGlyphs {
                 q.cubicTo(9.15f*k, 16.85f*k, 7.37f*k, 15.83f*k, 7.95f*k, 15.06f*k);
                 q.cubicTo(8.14f*k, 14.81f*k, 8.31f*k, 14.83f*k, 8.59f*k, 14.83f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, TaobaoNativeGlyphs.filler(p));
             }
         }
     }

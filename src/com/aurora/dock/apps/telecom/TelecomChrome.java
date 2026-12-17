@@ -15,7 +15,6 @@ import android.widget.TextView;
 import android.widget.RelativeLayout;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.LayoutGuard;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
@@ -132,7 +131,7 @@ public final class TelecomChrome {
     private static View.OnApplyWindowInsetsListener navInsetListener;
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
-        com.aurora.dock.apps.generic.GenericChrome.apply(act, bar);
+        TelecomWindowChain.apply(act, bar);
         if (act == null || bar == null) return;
         State st = STATES.get(act);
         if (st == null) {
@@ -379,7 +378,7 @@ public final class TelecomChrome {
                 int h = v.getHeight();
                 if (h <= 0) continue;
                 if (v.getBackground() == null && v.getForeground() == null) continue;
-                if (com.aurora.dock.SelfMask.backgroundCleared(v)) continue;
+                if (com.aurora.dock.apps.telecom.TelecomSelfMask.backgroundCleared(v)) continue;
                 String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
                 int[] loc = new int[2];
                 v.getLocationInWindow(loc);
@@ -401,7 +400,10 @@ public final class TelecomChrome {
                         || cn.contains("player"))) {
                     continue;
                 }
+                // 21:25 日志：1188 宽内容卡（285~379 高）滚过底栏带被
+                // 清底带摘了背景——薄带只认近整宽层，内容卡不碰。
                 boolean thinBand = h <= limitH
+                        && v.getWidth() >= rootW * 0.98f
                         && top >= barTop - (int) (barH * 0.6f)
                         && bottom >= barTop + barH / 2;
                 boolean barWrapper = isAncestor(v, bar)
@@ -409,8 +411,8 @@ public final class TelecomChrome {
                         && top >= barTop - (int) (barH * 1.5f)
                         && bottom >= barTop;
                 if (!thinBand && !barWrapper && !divider) continue;
-                com.aurora.dock.SelfMask.clearBackground(v);
-                if (com.aurora.dock.SelfMask.backgroundCleared(v)) {
+                com.aurora.dock.apps.telecom.TelecomSelfMask.clearBackground(v);
+                if (com.aurora.dock.apps.telecom.TelecomSelfMask.backgroundCleared(v)) {
                     cleared++;
                     if (detail.length() > 0) detail.append(' ');
                     detail.append(v.getClass().getSimpleName())
@@ -503,16 +505,32 @@ public final class TelecomChrome {
                 st.bandDiagSig = diag;
                 Glass.log("Dock:电信底色诊断 " + diag);
             }
-            // 不再刷窗口背景：页面背景由宿主自己的层铺满（链已扩到
-            // 屏底、渐变不钳），刷色只会和真背景对不上（丝目同日
-            // 用户报「把页面背景色改了」）。这里只留诊断行。
+            // 21:25 日志实证（0.2.38，用户仍报底色）：链几何扩到
+            // 2772，但内层页面容器高度被 pager item 钉在 2594
+            // （padding 补偿后内容盒不动），延伸的 178px 只有透明
+            // 外层 + decor #fafafa，页面色 #f8f8f8/#ffffff，两色
+            // 就是看到的底色带。电信一家把窗口/decor 底同步成
+            // 页面实色（链上认到的宿主自己的色，不是猜色；丝目
+            // 那次是猜色刷错才撤的）。切 tab 每趟跟随页面色。
+            if (color != 0 && w != null) {
+                Drawable cur = w.getDecorView() == null ? null
+                        : w.getDecorView().getBackground();
+                int curColor = cur instanceof ColorDrawable
+                        ? ((ColorDrawable) cur).getColor() : 0;
+                if (curColor != color) {
+                    w.setBackgroundDrawable(new ColorDrawable(color));
+                    if (w.getDecorView() != null) {
+                        w.getDecorView().setBackgroundColor(color);
+                    }
+                }
+            }
         } catch (Throwable ignored) {
         }
     }
 
 
     /**
-     * 导航 inset 归零防顶掉（14.0.0 底色）：GenericChrome 只装
+     * 导航 inset 归零防顶掉（14.0.0 底色）：TelecomWindowChain 只装
      * 一次，宿主之后给 content set 自己的监听器就失效、内容又
      * 短一截透窗口底。逐轮反射认身份，不是自家的就重装并
      * requestApplyInsets。只归零 navigationBars 底。
@@ -557,7 +575,7 @@ public final class TelecomChrome {
                 current = f.get(info);
             }
         } catch (Throwable ignored) {
-            return; // 反射读不到就不盲装，GenericChrome 那份还在
+            return; // 反射读不到就不盲装，TelecomWindowChain 那份还在
         }
         if (current != navInsetListener) {
             content.setOnApplyWindowInsetsListener(navInsetListener);
@@ -569,7 +587,7 @@ public final class TelecomChrome {
     }
 
     /**
-     * 看看/逛逛图标抓原生原图（14.0.0）：包内无新图标资源，
+     * 看看/逛逛/消息图标抓原生原图（14.0.0）：包内无新图标资源，
      * 新图是运行时下发到 TabWidgetItem 的 ImageView drawable。
      * 每格取最大的 ImageView（角标小图排除），drawable 渲染
      * 192px 存 TelecomGlyphs；选中态按格 isSelected / 文字蓝
@@ -580,7 +598,7 @@ public final class TelecomChrome {
         if (bar.getChildCount() < 5) return;
         float d = act.getResources().getDisplayMetrics().density;
         StringBuilder diag = new StringBuilder();
-        for (int i = 1; i <= 2; i++) {
+        for (int i = 1; i <= 3; i++) {
             View item = bar.getChildAt(i);
             if (item == null) continue;
             ImageView best = null;
@@ -606,8 +624,8 @@ public final class TelecomChrome {
                 }
                 if (v instanceof ImageView && v.isShown()
                         && ((ImageView) v).getDrawable() != null
-                        && v.getWidth() >= 18f * d
-                        && v.getHeight() >= 18f * d) {
+                        && v.getWidth() >= 12f * d
+                        && v.getHeight() >= 12f * d) {
                     int area = v.getWidth() * v.getHeight();
                     if (area > bestArea) {
                         bestArea = area;
@@ -616,9 +634,27 @@ public final class TelecomChrome {
                 }
             }
             if (diag.length() > 0) diag.append(' ');
-            diag.append(i == 1 ? "看看" : "逛逛").append('=');
+            diag.append(i == 1 ? "看看" : i == 2 ? "逛逛" : "消息").append('=');
             if (best == null) {
-                diag.append("无图");
+                // 21:25 日志看看/逛逛=无图：格内没有 >=12dp 带
+                // drawable 的 ImageView（图标可能是背景 drawable/
+                // 自定义 View 自绘）。兜底整格渲染裁上部图标区，
+                // 并把格结构打进诊断行下轮对证。
+                diag.append("无ImageView[")
+                        .append(item.getClass().getSimpleName())
+                        .append(' ').append(item.getWidth()).append('x')
+                        .append(item.getHeight()).append(" 子=")
+                        .append(item instanceof ViewGroup
+                                ? ((ViewGroup) item).getChildCount() : 0)
+                        .append(']');
+                if (TelecomGlyphs.captured(i, filled) == null) {
+                    android.graphics.Bitmap fb =
+                            renderItemIcon(item, d);
+                    if (fb != null) {
+                        TelecomGlyphs.setCaptured(i, filled, fb);
+                        diag.append("+整格渲染");
+                    }
+                }
                 continue;
             }
             Drawable dr = best.getDrawable();
@@ -656,6 +692,52 @@ public final class TelecomChrome {
         }
     }
 
+    /**
+     * 整格渲染裁图标：格子画进位图，取上部 62%（图标区，标签
+     * 在下部），按 alpha 墨迹裁边后居中放进 192 画布（墨迹占
+     * 约 76%，与官方字形 2.8~21.4/24 的占比一致）。墨迹贴到
+     * 裁切下沿说明裁到了标签/整格内容，拒认不存。
+     */
+    private static android.graphics.Bitmap renderItemIcon(View item, float d) {
+        try {
+            int w = item.getWidth(), h = item.getHeight();
+            if (w < 24f * d || h < 24f * d) return null;
+            android.graphics.Bitmap full = android.graphics.Bitmap.createBitmap(
+                    w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            item.draw(new android.graphics.Canvas(full));
+            int cropH = (int) (h * 0.62f);
+            int minX = w, minY = cropH, maxX = -1, maxY = -1;
+            for (int y = 0; y < cropH; y++) {
+                for (int x = 0; x < w; x++) {
+                    if (Color.alpha(full.getPixel(x, y)) > 40) {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+            if (maxX < 0 || maxY >= cropH - 2) return null;
+            int iw = maxX - minX + 1, ih = maxY - minY + 1;
+            if (iw < 10f * d || ih < 10f * d) return null;
+            if (iw > w * 0.9f) return null; // 整宽墨迹是底色不是图标
+            android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(
+                    192, 192, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c = new android.graphics.Canvas(out);
+            float scale = Math.min(146f / iw, 146f / ih);
+            android.graphics.RectF dst = new android.graphics.RectF(
+                    96f - iw * scale / 2f, 96f - ih * scale / 2f,
+                    96f + iw * scale / 2f, 96f + ih * scale / 2f);
+            c.drawBitmap(full, new android.graphics.Rect(minX, minY,
+                    maxX + 1, maxY + 1), dst,
+                    new android.graphics.Paint(
+                            android.graphics.Paint.FILTER_BITMAP_FLAG));
+            return out;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     /** 底栏整棵子树预登记逐帧守卫（见 apply 处注释）。 */
     private static void guardBarTree(View root) {
         ArrayDeque<View> queue = new ArrayDeque<View>();
@@ -664,7 +746,7 @@ public final class TelecomChrome {
         while (!queue.isEmpty() && budget-- > 0) {
             View v = queue.poll();
             if (v == null) continue;
-            com.aurora.dock.SelfMask.guardBackground(v);
+            com.aurora.dock.apps.telecom.TelecomSelfMask.guardBackground(v);
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) {
@@ -780,14 +862,14 @@ public final class TelecomChrome {
                 // 守卫登记（第7项）：补高目标登记，宿主写回在分发点改回；
                 // 上面的「采纳新原值」在守卫下走不到（值恒为目标），与
                 // 平台 growSaved 同口径，还原路径先注销再写原值。
-                LayoutGuard.ownHeight(page, sv.lpHeight, desiredH);
+                TelecomLayoutGuard.ownHeight(page, sv.lpHeight, desiredH);
                 if (lp.height != desiredH) {
                     lp.height = desiredH;
                     page.setLayoutParams(lp);
                 }
             }
             int wantPad = sv.paddingBottom + ext;
-            LayoutGuard.ownPaddingBottom(page, sv.paddingBottom, wantPad);
+            TelecomLayoutGuard.ownPaddingBottom(page, sv.paddingBottom, wantPad);
             if (page.getPaddingBottom() != wantPad) {
                 page.setPadding(page.getPaddingLeft(), page.getPaddingTop(),
                         page.getPaddingRight(), wantPad);
@@ -813,7 +895,7 @@ public final class TelecomChrome {
     private static void restoreValues(View v, Saved sv) {
         if (v == null || sv == null) return;
         // 还原先注销守卫（第7项），否则写回原值会被分发点改回目标。
-        LayoutGuard.release(v, LayoutGuard.HEIGHT | LayoutGuard.PADDING_BOTTOM);
+        TelecomLayoutGuard.release(v, TelecomLayoutGuard.HEIGHT | TelecomLayoutGuard.PADDING_BOTTOM);
         try {
             ViewGroup.LayoutParams lp = v.getLayoutParams();
             boolean lpChanged = false;
@@ -1055,7 +1137,7 @@ public final class TelecomChrome {
                 ViewGroup.LayoutParams slp = sib.getLayoutParams();
                 if (slp == null) continue;
                 if (!st.spacers.containsKey(sib)) st.spacers.put(sib, slp.height);
-                LayoutGuard.ownHeight(sib, st.spacers.get(sib), 0);
+                TelecomLayoutGuard.ownHeight(sib, st.spacers.get(sib), 0);
                 if (slp.height == 0) continue;
                 slp.height = 0;
                 sib.setLayoutParams(slp);
@@ -1072,7 +1154,7 @@ public final class TelecomChrome {
             Map.Entry<View, Integer> e = it.next();
             try {
                 View v = e.getKey();
-                if (v != null) LayoutGuard.release(v, LayoutGuard.HEIGHT);
+                if (v != null) TelecomLayoutGuard.release(v, TelecomLayoutGuard.HEIGHT);
                 if (v != null && e.getValue() != null) {
                     ViewGroup.LayoutParams lp = v.getLayoutParams();
                     if (lp != null && lp.height == 0) {

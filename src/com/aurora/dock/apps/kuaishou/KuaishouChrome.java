@@ -8,8 +8,6 @@ import android.view.ViewParent;
 import android.widget.TextView;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.LayoutGuard;
-import com.aurora.dock.SelfMask;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -368,7 +366,7 @@ public final class KuaishouChrome {
                 // 预登记逐帧守卫（支付宝/丝目同法）：当下没底色也登记，
                 // 宿主切频道/重建后写回的底色绘制前同帧摘掉，不等
                 // 120ms 扫描/200ms 轮询——商城底色清了又回来就是这一拍。
-                SelfMask.guardBackground(v);
+                KuaishouSelfMask.guardBackground(v);
                 st.bandWrappers.put(v, Boolean.TRUE);
                 continue;
             }
@@ -377,7 +375,7 @@ public final class KuaishouChrome {
             boolean tall = v.getHeight() >= rootH * 0.35f;
             if (tall && gapBelow >= 12f * d && gapBelow <= 220f * d && expandStopped(st, v)) {
                 // 延伸停手期间守卫一并注销（第7项），不替我们和宿主打架。
-                LayoutGuard.release(v, LayoutGuard.HEIGHT | LayoutGuard.BOTTOM_MARGIN);
+                KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.HEIGHT | KuaishouLayoutGuard.BOTTOM_MARGIN);
             } else if (tall && gapBelow >= 12f * d && gapBelow <= 220f * d) {
                 if (containsView(v, bar)) continue;
                 boolean changed = false;
@@ -385,7 +383,7 @@ public final class KuaishouChrome {
                 if (p instanceof ViewGroup && p != root) {
                     ViewGroup parent = (ViewGroup) p;
                     if (parent.getPaddingBottom() != 0) {
-                        LayoutGuard.ownPaddingBottom(parent,
+                        KuaishouLayoutGuard.ownPaddingBottom(parent,
                                 parent.getPaddingBottom(), 0);
                         parent.setPadding(parent.getPaddingLeft(), parent.getPaddingTop(),
                                 parent.getPaddingRight(), 0);
@@ -399,8 +397,8 @@ public final class KuaishouChrome {
                     ViewGroup.MarginLayoutParams mp = (ViewGroup.MarginLayoutParams) lp;
                     // 守卫登记（第7项）：延伸高/下边距目标登记，宿主切
                     // 频道写回在分发点改回；expandFight 停手保留作兜底。
-                    LayoutGuard.ownBottomMargin(v, mp.bottomMargin, 0);
-                    LayoutGuard.ownHeight(v, mp.height,
+                    KuaishouLayoutGuard.ownBottomMargin(v, mp.bottomMargin, 0);
+                    KuaishouLayoutGuard.ownHeight(v, mp.height,
                             ViewGroup.LayoutParams.MATCH_PARENT);
                     if (mp.bottomMargin != 0
                             || mp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
@@ -447,7 +445,7 @@ public final class KuaishouChrome {
                 // 「清掉、切回来又出现」的空档（丝目/支付宝同病）。
                 boolean hadBg = v.getBackground() != null || v.getForeground() != null;
                 boolean interactive = hadBg && hasInteractiveContent(v);
-                SelfMask.guardBackground(v);
+                KuaishouSelfMask.guardBackground(v);
                 st.bandWrappers.put(v, Boolean.TRUE);
                 if (hadBg) {
                     cleared++;
@@ -495,7 +493,7 @@ public final class KuaishouChrome {
                 changed = true;
             }
             if (v.getPaddingBottom() != 0) {
-                LayoutGuard.ownPaddingBottom(v, v.getPaddingBottom(), 0);
+                KuaishouLayoutGuard.ownPaddingBottom(v, v.getPaddingBottom(), 0);
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                         v.getPaddingRight(), 0);
                 changed = true;
@@ -548,7 +546,7 @@ public final class KuaishouChrome {
         if (best != null) {
             lift = rawBottom(best) - targetBottom;
             if (lift > 0) {
-                LayoutGuard.ownTranslationY(best, 0f, -lift);
+                KuaishouLayoutGuard.ownTranslationY(best, 0f, -lift);
                 if (best.getTranslationY() != -lift) best.setTranslationY(-lift);
                 st.stripLifted.put(best, (float) lift);
                 matched.add(best);
@@ -557,7 +555,7 @@ public final class KuaishouChrome {
                 View cur = best;
                 for (int hop = 0; hop < 4 && cur != null; hop++) {
                     if (cur.getHeight() <= 180f * d) {
-                        SelfMask.guardBackground(cur);
+                        KuaishouSelfMask.guardBackground(cur);
                         st.bandWrappers.put(cur, Boolean.TRUE);
                     }
                     ViewParent parent = cur.getParent();
@@ -573,7 +571,7 @@ public final class KuaishouChrome {
         for (View v : restore) {
             Float prev = st.stripLifted.remove(v);
             STRIP_GUARD.remove(v);
-            LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
+            KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.TRANSLATION_Y);
             if (prev != null && v.getTranslationY() != 0f) {
                 v.setTranslationY(v.getTranslationY() + prev.floatValue());
             }
@@ -717,12 +715,12 @@ public final class KuaishouChrome {
             if (v.getTranslationY() <= 24f * d) {
                 // 守卫登记（第7项）：控件抬高位移登记；宿主明显下沉
                 // 隐藏（ty>24dp）时注销放行，回来扫描重新登记。
-                LayoutGuard.ownTranslationY(v, 0f, -lift);
+                KuaishouLayoutGuard.ownTranslationY(v, 0f, -lift);
                 if (v.getTranslationY() != -lift) {
                     v.setTranslationY(-lift);
                 }
             } else {
-                LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
+                KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.TRANSLATION_Y);
             }
             st.lifted.put(v, (float) lift);
             matched.add(v);
@@ -738,7 +736,7 @@ public final class KuaishouChrome {
             // 容器（叶子图标不动，圆形底是图标本体）+ 整宽矮祖先
             // 层（底部信息区 scrim 一类）guardBackground 预登记
             // 逐帧摘，只摘 drawable 不碰 alpha/子 View/点击。
-            if (v instanceof ViewGroup) SelfMask.guardBackground(v);
+            if (v instanceof ViewGroup) KuaishouSelfMask.guardBackground(v);
             ViewParent anc = v.getParent();
             for (int hop = 0; hop < 4 && anc instanceof View; hop++) {
                 View a = (View) anc;
@@ -746,7 +744,7 @@ public final class KuaishouChrome {
                 if (a.getWidth() >= rootW * 0.8f
                         && a.getHeight() <= 320f * d
                         && !containsView(a, bar)) {
-                    SelfMask.guardBackground(a);
+                    KuaishouSelfMask.guardBackground(a);
                     st.bandWrappers.put(a, Boolean.TRUE);
                 }
                 anc = a.getParent();
@@ -761,7 +759,7 @@ public final class KuaishouChrome {
         }
         for (View v : restore) {
             Float prev = st.lifted.remove(v);
-            LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
+            KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.TRANSLATION_Y);
             if (prev != null
                     && Math.abs(v.getTranslationY() + prev.floatValue()) <= 2f) {
                 v.setTranslationY(0f);

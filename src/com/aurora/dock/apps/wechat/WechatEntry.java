@@ -1,0 +1,762 @@
+package com.aurora.dock.apps.wechat;
+// 平台层拆分回归分类（2026-12-17）：微信入口逻辑回归本家分类，平台 WxEntry 只剩按包名分发。
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+
+import com.aurora.dock.DockPrefs;
+import com.aurora.dock.Glass;
+import com.aurora.dock.Hosts;
+import com.aurora.dock.IsoDock;
+import com.aurora.dock.LogBus;
+import com.aurora.dock.LogStore;
+import com.aurora.dock.SettingsSync;
+
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XposedHelpers;
+import de.robv.android.xposed.callbacks.XC_LoadPackage;
+
+/** 微信专属入口：弹层收 Dock 等微信钩子全在这里，WxEntry 按包名分发进来。 */
+public final class WechatEntry {
+
+    private static volatile boolean LIFECYCLE_REGISTERED = false;
+
+    private WechatEntry() {}
+
+    public static void install(XC_LoadPackage.LoadPackageParam lp) {
+        Glass.log("Aurora Dock " + Glass.ver() + " 装载进微信（只替换底部导航栏）");
+
+        // api-82 的桩里没有 modulePath，LSPosed 运行时才有 —— 反射读，读不到就算了
+        // （IsoDock 自己还有三条兜底能翻出模块 APK 路径）。
+        try {
+            java.lang.reflect.Field field = lp.getClass().getField("modulePath");
+            Object value = field.get(lp);
+            if (value instanceof String && ((String) value).toLowerCase().endsWith(".apk")) {
+                IsoDock.setModulePath((String) value);
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // 重钩子只挂主进程：appbrand/xweb/push 等子进程没有底栏，
+        // 却要为每一次 View setter/addView 付钩子开销（0.2.37 起全进程挂，
+        // 微信进聊天后主进程两次重启、无异常栈，先把子进程摘干净）。
+        boolean mainProcess = lp.processName == null
+                || Hosts.WX.equals(lp.processName);
+        if (mainProcess) {
+            installCrashLogger();
+            // 布局守卫分发点钩子先挂：后面任何一次让位登记都靠它拦宿主写回。
+            com.aurora.dock.apps.wechat.WxLayoutGuard.installHooks();
+        }
+        hookActivityCreate();
+        if (mainProcess) {
+            hookContentSignals();
+            hookBarAddRemove();
+        }
+        hookActivityResume();
+        hookActivityPause();
+        hookActivityDestroy();
+        hookWindowFocus();
+        hookStarts();
+        hookPopups();
+        hookApplication();
+        registerToCurrentApplication();
+        hookTabBarCreated(lp.classLoader);
+        com.aurora.dock.apps.wechat.WxChatFragment.hook(lp.classLoader);
+        hookNonHostPages(lp.classLoader);
+
+        // 装没装上，一眼就能看出来：进微信弹一条，省得再来回猜。
+        Glass.toast(Glass.ver() + " 已加载");
+    }
+
+    private static volatile boolean CRASH_LOGGER_INSTALLED;
+
+    /**
+     * 崩溃栈捕获：日志里只有进程重启、没有异常栈时没法判读。
+     * 记录后原样交给原 handler（系统照常杀进程），绝不吞崩溃。
+     */
+    private static void installCrashLogger() {
+        if (CRASH_LOGGER_INSTALLED) return;
+        CRASH_LOGGER_INSTALLED = true;
+        try {
+            final Thread.UncaughtExceptionHandler prev =
+                    Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler(
+                    new Thread.UncaughtExceptionHandler() {
+                        @Override
+                        public void uncaughtException(Thread t, Throwable e) {
+                            try {
+                                java.io.StringWriter sw = new java.io.StringWriter();
+                                e.printStackTrace(new java.io.PrintWriter(sw));
+                                String stack = "微信进程崩溃 thread="
+                                        + (t == null ? "?" : t.getName()) + "\n" + sw;
+                                for (int i = 0; i < stack.length(); i += 450) {
+                                    LogBus.writeAlways(stack.substring(i,
+                                            Math.min(stack.length(), i + 450)));
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                            if (prev != null) prev.uncaughtException(t, e);
+                        }
+                    });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 页面一创建就把系统生命周期回调挂上。
+     *
+     * 这是整套「页面切换」判断的地基：registerActivityLifecycleCallbacks 由系统直接回调，
+     * 跟微信有没有在自己的 onResume 里调 super 完全无关。之前只靠 hook Activity.onResume，
+     * 微信每个页面都重写且不一定调 super，结果就是「进了聊天页 Dock 还挂着」。
+     */
+    private static void hookActivityCreate() {
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "onCreate", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!(param.thisObject instanceof Activity)) return;
+                        Activity act = (Activity) param.thisObject;
+                        registerLifecycle(act.getApplication());
+                        com.aurora.dock.apps.wechat.WxDockController.onAnyCreate(act);
+                    } catch (Throwable t) {
+                        Glass.warnOnce("create", "onCreate 处理失败: " + t);
+                    }
+                }
+            });
+            Glass.log("已挂上 Activity.onCreate（在这里补挂系统生命周期回调）");
+        } catch (Throwable t) {
+            Glass.warn("挂 Activity.onCreate 失败: " + t);
+        }
+    }
+
+    /** 窗口焦点变化：首页被别的页面盖住时焦点会丢，Dock 立刻收起来。 */
+    private static void hookWindowFocus() {
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "onWindowFocusChanged", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!(param.thisObject instanceof Activity)) return;
+                        if (param.args == null || param.args.length < 1) return;
+                        Object value = param.args[0];
+                        if (!(value instanceof Boolean)) return;
+                        com.aurora.dock.apps.wechat.WxDockController.onFocusChanged((Activity) param.thisObject,
+                                (Boolean) value);
+                    } catch (Throwable t) {
+                        Glass.warnOnce("focus", "onWindowFocusChanged 处理失败: " + t);
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            Glass.warn("挂 onWindowFocusChanged 失败: " + t);
+        }
+    }
+
+    /** 每次有页面回到前台都问一次：是不是微信首页。 */
+    private static void hookActivityResume() {
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "onResume", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        Object self = param.thisObject;
+                        if (!(self instanceof Activity)) return;
+                        final Activity act = (Activity) self;
+                        Glass.setVerbose(DockPrefs.logEnabled(act));
+                        LogStore.append(act, "微信 打开");
+                        com.aurora.dock.apps.wechat.WxDockController.onAnyResume(act);
+                        View decor = act.getWindow() == null
+                                ? null : act.getWindow().getDecorView();
+                        if (decor != null) {
+                            decor.postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                }
+                            }, 600L);
+                        }
+                    } catch (Throwable t) {
+                        Glass.warnOnce("resume", "onResume 处理失败: " + t);
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            Glass.warn("挂 Activity.onResume 失败: " + t);
+        }
+    }
+
+    /**
+     * 页面一走开就立刻收 Dock。
+     *
+     * 这一条不依赖任何回调时序：聊天页 / 添加朋友页是另一个 Activity，它们要显示出来，
+     * 首页一定先走 pause（或 stop）。哪怕系统生命周期回调没挂上、哪怕 TOP 没记上，
+     * 这一钩子也一定跑得到，Dock 一定收得掉。
+     */
+    private static void hookActivityPause() {
+        XC_MethodHook hook = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                try {
+                    Object self = param.thisObject;
+                    if (!(self instanceof Activity)) return;
+                    com.aurora.dock.apps.wechat.WxDockController.onAnyPause((Activity) self);
+                } catch (Throwable t) {
+                    Glass.warnOnce("pause", "onPause 处理失败: " + t);
+                }
+            }
+        };
+        XC_MethodHook stopHook = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                try {
+                    Object self = param.thisObject;
+                    if (!(self instanceof Activity)) return;
+                    com.aurora.dock.apps.wechat.WxDockController.onAnyStop((Activity) self);
+                } catch (Throwable t) {
+                    Glass.warnOnce("stop", "onStop 处理失败: " + t);
+                }
+            }
+        };
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "onPause", hook);
+            XposedBridge.hookAllMethods(Activity.class, "onStop", stopHook);
+        } catch (Throwable t) {
+            Glass.warn("挂 Activity.onPause / onStop 失败: " + t);
+        }
+    }
+
+    private static void hookActivityDestroy() {        try {
+            XposedBridge.hookAllMethods(Activity.class, "onDestroy", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        Object self = param.thisObject;
+                        if (!(self instanceof Activity)) return;
+                        com.aurora.dock.apps.wechat.WxDockController.release((Activity) self);
+                    } catch (Throwable t) {
+                        Glass.warnOnce("destroy", "onDestroy 处理失败: " + t);
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            Glass.warn("挂 Activity.onDestroy 失败: " + t);
+        }
+    }
+
+    /**
+     * 「＋ → 添加朋友」这类：点下去的那一刻就把首页的 Dock 收掉。
+     *
+     * 添加朋友页要等它自己的 onCreate / onStart 才有人通知我们，中间这段时间
+     * 正是转场 —— 用户看到 Dock 在页面上闪一下才消失。这里在 startActivity
+     * 发车时先收，并且 500ms 内不许再显示（Intent 没起来轮询会自己放回来）。
+     */
+    private static void hookStarts() {
+        XC_MethodHook hook = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                try {
+                    Object self = param.thisObject;
+                    if (!(self instanceof Activity)) return;
+                    com.aurora.dock.apps.wechat.WxDockController.onLeaving((Activity) self);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        try {
+            XposedHelpers.findAndHookMethod(Activity.class, "startActivity",
+                    android.content.Intent.class, hook);
+            XposedHelpers.findAndHookMethod(Activity.class, "startActivityForResult",
+                    android.content.Intent.class, int.class, hook);
+            XposedHelpers.findAndHookMethod(Activity.class, "startActivity",
+                    android.content.Intent.class, android.os.Bundle.class, hook);
+            Glass.log("底栏:已挂上 startActivity 提前收起");
+        } catch (Throwable t) {
+            Glass.warn("底栏:挂 startActivity 失败 " + t);
+        }
+    }
+
+    /**
+     * 「＋」面板 / 大弹层：出来就收 Dock，关掉再放回来。
+     *
+     * 只认「够大的」：＋面板是整屏宽、接近半屏高；长按菜单、输入法候选是小窗，
+     * 不能因为它们把底栏收掉。
+     */
+    private static void hookPopups() {
+        final java.util.WeakHashMap<Object, Boolean> counted =
+                new java.util.WeakHashMap<Object, Boolean>();
+        XC_MethodHook shown = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(final MethodHookParam param) {
+                try {
+                    final Object self = param.thisObject;
+                    final Activity a = popupActivity(param);
+                    if (a == null) return;
+                    View content = popupContent(self);
+                    if (content == null) return;
+                    content.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                View c = popupContent(self);
+                                if (c == null) return;
+                                // 「＋」菜单弹窗、聊天消息长按菜单一律恢复微信原生面板，
+                                // 弹层只保留下面那条「够大就收起 Dock」的判据。
+                                android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+                                if (c.getWidth() >= dm.widthPixels * 0.55f
+                                        || c.getHeight() >= dm.heightPixels * 0.28f) {
+                                    counted.put(self, Boolean.TRUE);
+                                    com.aurora.dock.apps.wechat.WxDockController.setCovered(a, true);
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        XC_MethodHook gone = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    Object self = param.thisObject;
+                    if (counted.remove(self) == null) return;
+                    Activity a = popupActivity(param);
+                    if (a != null) com.aurora.dock.apps.wechat.WxDockController.setCovered(a, false);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        try {
+            Class<?> pw = android.widget.PopupWindow.class;
+            for (String m : new String[]{"showAtLocation", "showAsDropDown"}) {
+                XposedBridge.hookAllMethods(pw, m, shown);
+            }
+            XposedBridge.hookAllMethods(pw, "dismiss", gone);
+            Class<?> dlg = android.app.Dialog.class;
+            XposedBridge.hookAllMethods(dlg, "show", shown);
+            XposedBridge.hookAllMethods(dlg, "dismiss", gone);
+            XposedBridge.hookAllMethods(dlg, "hide", gone);
+            Glass.log("底栏:已挂上弹层 / 面板监听");
+        } catch (Throwable t) {
+            Glass.warn("底栏:挂弹层监听失败 " + t);
+        }
+    }
+
+    private static View popupContent(Object self) {
+        try {
+            if (self instanceof android.widget.PopupWindow) {
+                return ((android.widget.PopupWindow) self).getContentView();
+            }
+            if (self instanceof android.app.Dialog) {
+                android.view.Window w = ((android.app.Dialog) self).getWindow();
+                return w == null ? null : w.getDecorView();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static Activity popupActivity(XC_MethodHook.MethodHookParam param) {
+        try {
+            Object self = param.thisObject;
+            if (self instanceof android.app.Dialog) {
+                return activityOf(((android.app.Dialog) self).getWindow() == null
+                        ? null : ((android.app.Dialog) self).getWindow().getDecorView());
+            }
+            if (param.args != null) {
+                for (int i = 0; i < param.args.length; i++) {
+                    if (param.args[i] instanceof View) {
+                        Activity a = activityOf((View) param.args[i]);
+                        if (a != null) return a;
+                    }
+                }
+            }
+            View c = popupContent(self);
+            if (c != null) return activityOf(c);
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** 设置界面的改动通过广播立刻同步进来；顺便挂上系统生命周期回调。 */
+    private static void hookApplication() {
+        try {
+            XposedHelpers.findAndHookMethod(Application.class, "onCreate",
+                    new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            Object self = param.thisObject;
+                            if (!(self instanceof Application)) return;
+                            Application app = (Application) self;
+                            try {
+                                // 0.2.12：先走 Provider 同步，文件读不到也有日志开关。
+                                DockPrefs.syncFromModule(app);
+                                Glass.setVerbose(DockPrefs.logEnabled(app));
+                                SettingsSync.register(app);
+                            } catch (Throwable t) {
+                                Glass.warnOnce("settings-register",
+                                        "注册设置同步失败: " + t);
+                            }
+                            registerLifecycle(app);
+                        }
+                    });
+        } catch (Throwable t) {
+            Glass.warn("挂 Application.onCreate 失败: " + t);
+        }
+    }
+
+    /**
+     * 底栏一被创建就装 Dock。
+     *
+     * 这是最稳的一条触发路径：不依赖首页 Activity 叫什么、也不依赖 onResume 有没有被调，
+     * 微信自己 new 出底栏的那一刻我们就拿到了那个 View，顺着它的 Context 找到 Activity。
+     */
+    private static void hookTabBarCreated(final ClassLoader cl) {
+        try {
+            XposedHelpers.findAndHookConstructor(
+                    "com.tencent.mm.ui.LauncherUIBottomTabView", cl, Context.class,
+                    new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                if (com.aurora.dock.apps.wechat.WxDockController.DISABLED) return;
+                                if (!(param.thisObject instanceof View)) return;
+                                // 先让位 + 登记守卫：从微信画出底栏到玻璃画出来
+                                // 这段时间原生那条先藏起来，宿主写回 alpha 也
+                                // 在分发点被拦。发现不再固定等 900ms：底栏创建
+                                // 本身就是最硬的信号，即时 attempt，认不到靠
+                                // attach/layout 信号提前重试。
+                                final Activity act = activityOf((View) param.thisObject);
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onTabBarCreated(act, (View) param.thisObject);
+                            } catch (Throwable t) {
+                                Glass.warnOnce("tabbar-created",
+                                        "底栏创建后处理失败: " + t);
+                            }
+                        }
+                    });
+            Glass.log("已挂上底栏创建回调");
+        } catch (Throwable t) {
+            Glass.warnOnce("tabbar-hook", "挂底栏创建回调失败: " + t);
+        }
+    }
+
+
+    /**
+     * 内容信号（LiquidTab 对齐第 5 项）：setContentView/addContentView
+     * 是宿主把页面内容树挂上窗口的必经入口，Activity 和 PhoneWindow
+     * 两层都挂（宿主绕过 Activity 直接调 Window 时靠后者），信号汇入
+     * 控制器合并后即时 discovery/tick。只挂框架类，微信改版改不到。
+     */
+    private static void hookContentSignals() {
+        XC_MethodHook activityHook = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    if (!(param.thisObject instanceof Activity)) return;
+                    com.aurora.dock.apps.wechat.WxDockController.onFrameworkSignal(
+                            (Activity) param.thisObject, "setContentView", false);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "setContentView", activityHook);
+            XposedBridge.hookAllMethods(Activity.class, "addContentView", activityHook);
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-content-hook", "挂 setContentView 信号失败: " + t);
+        }
+        try {
+            Class<?> phone = Class.forName("com.android.internal.policy.PhoneWindow");
+            XC_MethodHook windowHook = new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!(param.thisObject instanceof android.view.Window)) return;
+                        android.view.Window w = (android.view.Window) param.thisObject;
+                        Activity act = activityOfContext(w.getContext());
+                        if (act == null && w.getCallback() instanceof Activity) {
+                            act = (Activity) w.getCallback();
+                        }
+                        if (act != null) {
+                            com.aurora.dock.apps.wechat.WxDockController
+                                    .onFrameworkSignal(act, "window content", false);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            XposedBridge.hookAllMethods(phone, "setContentView", windowHook);
+            XposedBridge.hookAllMethods(phone, "addContentView", windowHook);
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-window-content-hook", "挂 Window content 信号失败: " + t);
+        }
+    }
+
+    private static Activity activityOfContext(Context c) {
+        try {
+            while (c instanceof ContextWrapper) {
+                if (c instanceof Activity) return (Activity) c;
+                c = ((ContextWrapper) c).getBaseContext();
+            }
+            if (c instanceof Activity) return (Activity) c;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** addView 子类是不是微信底栏：类级缓存，热路径只查弱表。 */
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, Boolean> BAR_CLASS =
+            new java.util.concurrent.ConcurrentHashMap<Class<?>, Boolean>();
+
+    private static volatile Class<?> lastBarClass;
+    private static volatile boolean lastBarClassHit;
+
+    private static boolean isBarClass(Class<?> cls) {
+        if (cls == lastBarClass) return lastBarClassHit;
+        Boolean cached = BAR_CLASS.get(cls);
+        if (cached == null) {
+            String name = cls.getName();
+            cached = name.endsWith("LauncherUIBottomTabView")
+                    || name.contains("BottomTabView");
+            BAR_CLASS.put(cls, cached);
+        }
+        lastBarClass = cls;
+        lastBarClassHit = cached;
+        return cached;
+    }
+
+    /**
+     * 底栏 add/remove 信号：底栏节点被挂进/摘出视图树的那一刻即时
+     * 发现/复核。只挂 addView 的核心重载（其余重载都汇到它）和
+     * removeView/removeViewAt；子 View 先按类缓存过滤，非底栏且
+     * 未登记守卫的直接放行，热路径只有一次弱表查询。
+     */
+    private static void hookBarAddRemove() {
+        try {
+            XposedHelpers.findAndHookMethod(android.view.ViewGroup.class, "addView",
+                    View.class, int.class, android.view.ViewGroup.LayoutParams.class,
+                    new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                if (param.args == null || param.args.length < 1
+                                        || !(param.args[0] instanceof View)) return;
+                                View child = (View) param.args[0];
+                                if (!isBarClass(child.getClass())) return;
+                                Activity act = activityOf(child);
+                                if (act == null && param.thisObject instanceof View) {
+                                    act = activityOf((View) param.thisObject);
+                                }
+                                if (act != null) {
+                                    com.aurora.dock.apps.wechat.WxDockController
+                                            .onTabBarCreated(act, child);
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            XC_MethodHook removed = new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        View child = null;
+                        if (param.args != null && param.args.length >= 1
+                                && param.args[0] instanceof View) {
+                            child = (View) param.args[0];
+                        } else if (param.args != null && param.args.length >= 1
+                                && param.args[0] instanceof Integer
+                                && param.thisObject instanceof android.view.ViewGroup) {
+                            child = ((android.view.ViewGroup) param.thisObject)
+                                    .getChildAt((Integer) param.args[0]);
+                        }
+                        if (child == null) return;
+                        if (!isBarClass(child.getClass())
+                                && !com.aurora.dock.apps.wechat.WxLayoutGuard
+                                        .isRegistered(child)) {
+                            return;
+                        }
+                        final Activity act = activityOf(child);
+                        if (act == null) return;
+                        // 摘掉之后再复核：post 到主线程下一拍，树已经更新完。
+                        new Handler(Looper.getMainLooper()).post(new Runnable() {
+                            @Override
+                            public void run() {
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onFrameworkSignal(act, "底栏removeView", true);
+                            }
+                        });
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            XposedBridge.hookAllMethods(android.view.ViewGroup.class, "removeView", removed);
+            XposedBridge.hookAllMethods(android.view.ViewGroup.class, "removeViewAt", removed);
+            Glass.log("底栏:已挂上 content/addView/removeView 信号");
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-bar-add-hook", "挂底栏 add/remove 信号失败: " + t);
+        }
+    }
+
+    /**
+     * 聊天 / 添加朋友这类页面一 resume，直接撤掉首页的 Dock 和顶栏。
+     * 不再依赖 mResumedActivity、焦点、onPause 谁先谁后。
+     */
+    private static void hookNonHostPages(ClassLoader cl) {
+        String[] pages = {
+                "com.tencent.mm.ui.chatting.ChattingMainUI",
+                "com.tencent.mm.ui.chatting.ChattingUI",
+                "com.tencent.mm.ui.chatting.ChattingUIProxyUI",
+                "com.tencent.mm.plugin.profile.ui.ContactInfoUI",
+                "com.tencent.mm.ui.FindMoreFriendsUI",
+                "com.tencent.mm.ui.AddMoreFriendsUI",
+        };
+        int count = 0;
+        String[] early = {"onCreate", "onStart", "onResume"};
+        for (String name : pages) {
+            try {
+                Class<?> cls = Class.forName(name, false, cl);
+                // onCreate 最早：微信点开聊天页那一刻就收，转场里不会再有玻璃挂着；
+                // onStart / onResume 一起挂上，哪个先跑到都算。
+                for (String method : early) {
+                    try {
+                        XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
+                            @Override
+                            protected void afterHookedMethod(MethodHookParam param) {
+                                try {
+                                    if (param.thisObject instanceof Activity) {
+                                        com.aurora.dock.apps.wechat.WxDockController.onAnyStart((Activity) param.thisObject);
+                                    }
+                                    com.aurora.dock.apps.wechat.WxDockController.suppress(true);
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        });
+                    } catch (Throwable ignored) {
+                    }
+                }
+                count++;
+            } catch (Throwable ignored) {
+            }
+        }
+        Glass.log("非首页:已挂上 " + count + " 个页面，进页面立刻收 Dock");
+    }
+
+    /** 顺着 View 的 Context 往上找 Activity。 */
+    private static Activity activityOf(View view) {
+        try {
+            Context c = view.getContext();
+            while (c instanceof ContextWrapper) {
+                if (c instanceof Activity) return (Activity) c;
+                c = ((ContextWrapper) c).getBaseContext();
+            }
+            if (c instanceof Activity) return (Activity) c;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /**
+     * 模块加载时 Application 可能已经建好了，直接把回调补挂上去。
+     * 多挂一次不会重复接管：WxDockController 自己有幂等判断。
+     */
+    private static void registerToCurrentApplication() {
+        try {
+            Class<?> activityThread = XposedHelpers.findClass("android.app.ActivityThread", null);
+            Object app = XposedHelpers.callStaticMethod(activityThread, "currentApplication");
+            if (app instanceof Application) registerLifecycle((Application) app);
+        } catch (Throwable t) {
+            Glass.warnOnce("lifecycle-current", "补挂生命周期回调失败: " + t);
+        }
+    }
+
+    /**
+     * 走系统自己发的 Activity 生命周期回调。
+     *
+     * 为什么不只 hook Activity.onResume：
+     * 微信每个页面都重写了 onResume，只要中间任意一层没调 super，挂在
+     * 框架 Activity.onResume 上的钩子就永远不会跑——表现就是「模块装了跟没装一样」。
+     * registerActivityLifecycleCallbacks 由系统在 Activity 状态变化时直接回调，
+     * 跟微信怎么写自己的 onResume 完全无关。
+     */
+    private static void registerLifecycle(final Application app) {
+        if (app == null || LIFECYCLE_REGISTERED) return;
+        LIFECYCLE_REGISTERED = true;
+        try {
+            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                @Override
+                public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+                }
+
+                @Override
+                public void onActivityStarted(Activity activity) {
+                    try {
+                        com.aurora.dock.apps.wechat.WxDockController.onAnyStart(activity);
+                    } catch (Throwable t) {
+                        Glass.warnOnce("lifecycle-start", "onActivityStarted 处理失败: " + t);
+                    }
+                }
+
+                @Override
+                public void onActivityResumed(Activity activity) {
+                    try {
+                        Glass.setVerbose(DockPrefs.logEnabled(activity));
+                        com.aurora.dock.apps.wechat.WxDockController.onAnyResume(activity);
+                        final Activity page = activity;
+                        View decor = activity.getWindow() == null
+                                ? null : activity.getWindow().getDecorView();
+                        if (decor != null) {
+                            decor.postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                }
+                            }, 500L);
+                        }
+                    } catch (Throwable t) {
+                        Glass.warnOnce("lifecycle-resume", "onActivityResumed 处理失败: " + t);
+                    }
+                }
+
+                @Override
+                public void onActivityPaused(Activity activity) {
+                    try {
+                        LogStore.append(activity, "微信 关闭");
+                        com.aurora.dock.apps.wechat.WxDockController.onAnyPause(activity);
+                        // 页面切走就停止顶栏那一路的连续截图采样，回来再开。
+                    } catch (Throwable t) {
+                        Glass.warnOnce("lifecycle-pause", "onActivityPaused 处理失败: " + t);
+                    }
+                }
+
+                @Override
+                public void onActivityStopped(Activity activity) {
+                }
+
+                @Override
+                public void onActivitySaveInstanceState(Activity activity, Bundle outState) {
+                }
+
+                @Override
+                public void onActivityDestroyed(Activity activity) {
+                    try {
+                        com.aurora.dock.apps.wechat.WxDockController.release(activity);
+                    } catch (Throwable t) {
+                        Glass.warnOnce("lifecycle-destroy", "onActivityDestroyed 处理失败: " + t);
+                    }
+                }
+            });
+            Glass.log("已挂上系统生命周期回调（页面 resume 一定拿得到）");
+        } catch (Throwable t) {
+            LIFECYCLE_REGISTERED = false;
+            Glass.warn("注册生命周期回调失败: " + t);
+        }
+    }
+}

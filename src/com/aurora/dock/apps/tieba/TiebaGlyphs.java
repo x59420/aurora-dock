@@ -4,7 +4,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
-import com.aurora.dock.NativeGlyphs;
 
 /**
  * 贴吧专属图标字形：四格两态取自官方包 22.15.5.0 内 xxhdpi 73×73 WebP 原图
@@ -86,7 +85,7 @@ public final class TiebaGlyphs {
             q.lineTo(4.85f*k, 17.92f*k);
             q.lineTo(4.85f*k, 9.45f*k);
             q.close();
-            c.drawPath(q, NativeGlyphs.filler(p));
+            c.drawPath(q, TiebaNativeGlyphs.filler(p));
         }
         if (filled) {
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -129,7 +128,7 @@ public final class TiebaGlyphs {
             q.lineTo(9.37f*k, 14.88f*k);
             q.lineTo(9.04f*k, 14.30f*k);
             q.close();
-            c.drawPath(q, NativeGlyphs.filler(p));
+            c.drawPath(q, TiebaNativeGlyphs.filler(p));
         }
     }
 
@@ -248,7 +247,7 @@ public final class TiebaGlyphs {
             q.lineTo(17.01f*k, 7.07f*k);
             q.lineTo(17.75f*k, 7.97f*k);
             q.close();
-            c.drawPath(q, NativeGlyphs.filler(p));
+            c.drawPath(q, TiebaNativeGlyphs.filler(p));
         }
         if (filled) {
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -339,7 +338,7 @@ public final class TiebaGlyphs {
             q.lineTo(19.40f*k, 9.45f*k);
             q.lineTo(19.81f*k, 9.45f*k);
             q.close();
-            c.drawPath(q, NativeGlyphs.filler(p));
+            c.drawPath(q, TiebaNativeGlyphs.filler(p));
         }
     }
 
@@ -412,7 +411,7 @@ public final class TiebaGlyphs {
                 q.lineTo(19.09f*k, 11.74f*k);
                 q.lineTo(19.61f*k, 10.50f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, TiebaNativeGlyphs.filler(p));
             }
         } else {
             {
@@ -498,7 +497,7 @@ public final class TiebaGlyphs {
                 q.lineTo(5.82f*k, 11.22f*k);
                 q.lineTo(5.43f*k, 10.44f*k);
                 q.close();
-                c.drawPath(q, NativeGlyphs.filler(p));
+                c.drawPath(q, TiebaNativeGlyphs.filler(p));
             }
         }
         c.restore();
@@ -607,7 +606,7 @@ public final class TiebaGlyphs {
             q.lineTo(5.67f*k, 7.32f*k);
             q.lineTo(7.32f*k, 5.84f*k);
             q.close();
-            c.drawPath(q, NativeGlyphs.filler(p));
+            c.drawPath(q, TiebaNativeGlyphs.filler(p));
         }
         if (filled) {
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -675,7 +674,7 @@ public final class TiebaGlyphs {
             q.lineTo(14.63f*k, 11.34f*k);
             q.lineTo(15.04f*k, 11.42f*k);
             q.close();
-            c.drawPath(q, NativeGlyphs.filler(p));
+            c.drawPath(q, TiebaNativeGlyphs.filler(p));
         }
     }
 
@@ -775,7 +774,7 @@ public final class TiebaGlyphs {
             q.lineTo(9.45f*k, 4.85f*k);
             q.lineTo(9.86f*k, 4.85f*k);
             q.close();
-            c.drawPath(q, NativeGlyphs.filler(p));
+            c.drawPath(q, TiebaNativeGlyphs.filler(p));
         }
         if (filled) {
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -857,7 +856,7 @@ public final class TiebaGlyphs {
             q.lineTo(6.74f*k, 9.29f*k);
             q.lineTo(6.90f*k, 8.88f*k);
             q.close();
-            c.drawPath(q, NativeGlyphs.filler(p));
+            c.drawPath(q, TiebaNativeGlyphs.filler(p));
         }
     }
 

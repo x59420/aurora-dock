@@ -8,8 +8,6 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import com.aurora.dock.Glass;
-import com.aurora.dock.LayoutGuard;
-import com.aurora.dock.SelfMask;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -234,7 +232,7 @@ public final class JdChrome {
                 ViewGroup shell = (ViewGroup) parent;
                 if (shell == root || shell.getId() == android.R.id.content) return;
                 if (shell.getHeight() > rootH * 0.45f) return;
-                SelfMask.guardBackground(shell);
+                JdSelfMask.guardBackground(shell);
                 for (int i = 0; i < shell.getChildCount(); i++) {
                     View child = shell.getChildAt(i);
                     if (child == null || child == cur || child == bar) continue;
@@ -243,13 +241,13 @@ public final class JdChrome {
                     int[] loc = new int[2];
                     child.getLocationInWindow(loc);
                     if (Math.abs(loc[1] + child.getHeight() - barBottom) > barH) continue;
-                    if (!SelfMask.masked(child) && st.shellLogged.add(child)) {
+                    if (!JdSelfMask.masked(child) && st.shellLogged.add(child)) {
                         Glass.log("Dock:京东逛底栏外壳压掉 "
                                 + child.getClass().getSimpleName() + " "
                                 + child.getWidth() + "x" + child.getHeight());
                     }
-                    SelfMask.mask(child);
-                    SelfMask.guardBackground(child);
+                    JdSelfMask.mask(child);
+                    JdSelfMask.guardBackground(child);
                 }
                 cur = shell;
             }
@@ -271,7 +269,7 @@ public final class JdChrome {
                 suppressBarShell(bar, st);
                 for (View v : new ArrayList<View>(st.lifted.keySet())) {
                     Float lift = st.lifted.remove(v);
-                    if (v != null) LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
+                    if (v != null) JdLayoutGuard.release(v, JdLayoutGuard.TRANSLATION_Y);
                     if (v != null && lift != null && v.getTranslationY() != 0f) {
                         v.setTranslationY(v.getTranslationY() + lift.floatValue());
                     }
@@ -381,7 +379,7 @@ public final class JdChrome {
                 int lift = rawBottom - targetBottom;
                 if (lift > maxLift) lift = maxLift;
                 if (lift >= (int) (4f * d)) {
-                    LayoutGuard.ownTranslationY(barView, 0f, -lift);
+                    JdLayoutGuard.ownTranslationY(barView, 0f, -lift);
                     if (barView.getTranslationY() != -lift) {
                         barView.setTranslationY(-lift);
                     }
@@ -419,7 +417,7 @@ public final class JdChrome {
                                     - Math.round(geo.getTranslationY());
                             int lift = Math.min(rawBottom - targetBottom, maxLift);
                             if (lift >= (int) (4f * d)) {
-                                LayoutGuard.ownTranslationY(geo, 0f, -lift);
+                                JdLayoutGuard.ownTranslationY(geo, 0f, -lift);
                                 if (geo.getTranslationY() != -lift) {
                                     geo.setTranslationY(-lift);
                                 }
@@ -468,7 +466,7 @@ public final class JdChrome {
                                     - Math.round(geo.getTranslationY());
                             int lift = Math.min(rawBottom - targetBottom, maxLift);
                             if (lift >= (int) (4f * d)) {
-                                LayoutGuard.ownTranslationY(geo, 0f, -lift);
+                                JdLayoutGuard.ownTranslationY(geo, 0f, -lift);
                                 if (geo.getTranslationY() != -lift) {
                                     geo.setTranslationY(-lift);
                                 }
@@ -494,7 +492,7 @@ public final class JdChrome {
             for (View v : new ArrayList<View>(st.lifted.keySet())) {
                 if (v == null || matched.contains(v)) continue;
                 Float lift = st.lifted.remove(v);
-                LayoutGuard.release(v, LayoutGuard.TRANSLATION_Y);
+                JdLayoutGuard.release(v, JdLayoutGuard.TRANSLATION_Y);
                 if (lift != null && v.getTranslationY() != 0f) {
                     v.setTranslationY(v.getTranslationY() + lift.floatValue());
                 }
@@ -688,7 +686,7 @@ public final class JdChrome {
             if (lp.height < 0) st.shrinkRawH = cv.getHeight();
             int wantH = st.shrinkRawH - added;
             // 守卫登记（第7项）：缩高目标登记，宿主重排写回在分发点改回。
-            if (wantH > 0) LayoutGuard.ownHeight(cv, st.shrinkOrigLpH, wantH);
+            if (wantH > 0) JdLayoutGuard.ownHeight(cv, st.shrinkOrigLpH, wantH);
             if (wantH > 0 && lp.height != wantH) {
                 lp.height = wantH;
                 cv.setLayoutParams(lp);
@@ -700,7 +698,7 @@ public final class JdChrome {
     private static void restoreShrink(State st) {
         try {
             if (st.shrinkView != null) {
-                LayoutGuard.release(st.shrinkView, LayoutGuard.HEIGHT);
+                JdLayoutGuard.release(st.shrinkView, JdLayoutGuard.HEIGHT);
                 ViewGroup.LayoutParams lp = st.shrinkView.getLayoutParams();
                 if (lp != null && lp.height != st.shrinkOrigLpH) {
                     lp.height = st.shrinkOrigLpH;
