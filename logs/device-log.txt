@@ -1,4 +1,4 @@
-Aurora Dock 0.2.38 设备日志 · 上传于 2026-12-17 21:53:43
+Aurora Dock 0.2.38 设备日志 · 上传于 2026-12-17 21:54:14
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 33:25  I [抖音] Dock:设置已同步（日志 开）
@@ -1633,3 +1633,51 @@ Aurora Dock 0.2.38 设备日志 · 上传于 2026-12-17 21:53:43
 12-17 21:53:42  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（UltraDetailActivity）
 12-17 21:53:42  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
 12-17 21:53:42  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:44  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:44  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:45  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:45  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:47  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:47  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:48  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:48  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:49  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:49  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:49  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=22500
+12-17 21:53:51  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:51  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:52  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:52  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:54  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:54  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（UltraDetailActivity）
+12-17 21:53:54  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:55  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:55  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:56  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:56  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:56  I [抖音] Dock:导航栏那条上的层 View 1280x2 bottom=3277/2772
+12-17 21:53:58  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:58  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:53:59  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:53:59  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:54:01  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:54:01  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:54:02  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:54:02  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:54:03  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:54:03  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:54:05  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:54:05  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（UltraDetailActivity）
+12-17 21:54:05  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:54:06  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:54:06  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:54:08  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:54:08  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:54:09  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:54:09  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:54:10  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:54:10  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:54:12  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:54:12  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 21:54:13  I [抖音] Dock:Dock 收起（上面压了另一页（UltraDetailActivity））
+12-17 21:54:13  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
