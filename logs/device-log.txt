@@ -1,4 +1,4 @@
-Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 12:43:30
+Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 12:43:49
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 :04  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=1PBA gap=0 h=2772 w=1559 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
@@ -1352,3 +1352,23 @@ Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 12:43:30
 12-17 12:43:29  I [丝目] Dock:丝目铺底 选中格=4 containerBg=无 rootBg=无
 12-17 12:43:29  I [丝目] Dock:丝目底部内边距补偿 1 处 reserve=247px（末项停 Dock 上方 4dp）
 12-17 12:43:29  I [丝目] 背景采样:还是纯色，再上移一级到 1404px
+12-17 12:43:31  I [丝目] Dock:丝目底部内边距补偿 1 处 reserve=247px（末项停 Dock 上方 4dp）
+12-17 12:43:32  I [丝目] 背景采样:还是纯色，再上移一级到 1872px
+12-17 12:43:34  I [丝目] 背景采样: frame · ok · 取景上移 1872 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1872 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 12:43:34  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 12:43:34  I [丝目] Dock:丝目底部内边距补偿 2 处 reserve=247px（末项停 Dock 上方 4dp）
+12-17 12:43:34  I [丝目] 背景采样:上移之后还是纯色，保持原取景
+12-17 12:43:36  I [丝目] Dock:丝目底部内边距补偿 1 处 reserve=247px（末项停 Dock 上方 4dp）
+12-17 12:43:36  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-17 12:43:36  I [丝目] Dock:丝目底部内边距补偿 3 处 reserve=247px（末项停 Dock 上方 4dp）
+12-17 12:43:37  I [丝目] Dock:丝目底部内边距补偿 1 处 reserve=247px（末项停 Dock 上方 4dp）
+12-17 12:43:37  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
+12-17 12:43:38  I [丝目] Dock:丝目铺底 选中格=4 containerBg=无 rootBg=无
+12-17 12:43:39  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 12:43:41  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
+12-17 12:43:41  I [丝目] Dock:丝目铺底 选中格=1 containerBg=无 rootBg=无
+12-17 12:43:44  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
+12-17 12:43:44  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 12:43:46  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 12:43:47  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-17 12:43:47  I [丝目] Dock:Dock 自愈（宿主回到前台）
