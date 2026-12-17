@@ -1,4 +1,4 @@
-Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 12:46:26
+Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 12:47:21
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 :04  I [抖音] Dock:抖音频道底色带 延伸=2 清带=0 类=PenetrateTouchRelativeLayout DProSeekBar  近失=1PBA gap=0 h=2772 w=1559 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
@@ -1446,3 +1446,89 @@ Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 12:46:26
 12-17 12:45:10  I [微信:appbrand1] 设置:已挂上即时同步通道
 12-17 12:45:10  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
 12-17 12:46:08  I [丝目] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（SettingActivity）
+12-17 12:46:27  I [中国电信] Dock:入口心跳 设置同步=有更新 日志=开
+12-17 12:46:27  I [中国电信] Dock:入口心跳 设置请求=已发
+12-17 12:46:28  I [中国电信] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-17 12:46:31  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-17 12:46:31  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
+12-17 12:47:06  I [中国电信] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-17 12:47:06  I [中国电信] Dock:角标=[0, 0, 0, 0, 0]
+12-17 12:47:06  I [中国电信] Dock:玻璃位置 Rect(85, 2452 - 1195, 2679)（原生底栏 Rect(0, 2529 - 1280, 2707)）
+12-17 12:47:06  W [中国电信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 12:47:06  I [中国电信] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 12:47:06  I [中国电信] Dock:底栏采样基线 1 层
+12-17 12:47:06  I [中国电信] Dock:Dock 已挂上（android.widget.LinearLayout 1280x178 @0,2529 tabs=5）
+12-17 12:47:06  I [中国电信] Dock:宿主策略 DX（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
+12-17 12:47:06  I [中国电信] [QQ玻璃] 玻璃已绘制
+12-17 12:47:06  I [中国电信] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-17 12:47:06  I [中国电信] Dock:窗口链拉到屏底（第 1 次，com.ct.client）
+12-17 12:47:06  I [中国电信] Dock:电信底色诊断 页面色=#fffafafa 来源=DecorView(祖先) decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveViewPager2=无 ViewPager2=无 RecyclerViewImpl=无 LinearLayout=GradientDrawable]
+12-17 12:47:06  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=0] 扫描=1727 明细:ViewPager2 1280x2594@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2594@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2594@0+ext178 ConsecutiveViewPager2 1280x2257@472+ext43 ViewPager2 1280x2257@472+ext43 RecyclerViewImpl 1280x2257@472+ext43 LinearLayout 1280x1596@997+ext179 清底带=5 [AppCompatImageView 1280x53@2541 子=0 View 1152x2@3674 子=0 View 1280x46@3465 子=0 LinearLayout 1280x171@3511 子=1 LinearLayout 1280
+12-17 12:47:06  I [中国电信] Dock:Dock 收起（同一 App 的另一页在前台）
+12-17 12:47:06  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
+12-17 12:47:06  I [中国电信] Dock:LiquidTab移植 —— 中国电信 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-17 12:47:06  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=0] 扫描=2004 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1775@997+ext179 清底带=0
+12-17 12:47:06  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=0] 扫描=2004 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1775@997+ext179 清底带=0
+12-17 12:47:06  I [中国电信] Dock:角标=[0, 0, 0, 6, 0]
+12-17 12:47:07  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
+12-17 12:47:07  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=0] 扫描=2004 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1775@997+ext179 清底带=0
+12-17 12:47:07  I [中国电信] 背景采样:这条是纯色，取景上移 511px 再采
+12-17 12:47:07  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=0] 扫描=2004 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@294+ext221 ViewPager2 1280x2300@294+ext221 RecyclerViewImpl 1280x2300@294+ext221 LinearLayout 1280x1775@776+ext400 清底带=0
+12-17 12:47:07  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=39 其它分支=1] 扫描=2004 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2478@294+ext221 ViewPager2 1280x2478@294+ext221 RecyclerViewImpl 1280x2478@294+ext221 LinearLayout 1280x1996@819+ext357 清底带=0
+12-17 12:47:09  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=1] 扫描=2004 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2478@472+ext43 ViewPager2 1280x2478@472+ext43 RecyclerViewImpl 1280x2478@472+ext43 LinearLayout 1280x1953@997+ext179 清底带=0
+12-17 12:47:09  I [中国电信] Dock:电信铺底链 候选=17 已扩=4 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=32 其它分支=1] 扫描=2277 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 清底带=1 [LinearLayout 1188x270@2573 子=2]
+12-17 12:47:09  I [中国电信] Dock:角标=[0, 0, 0, 7, 0]
+12-17 12:47:09  I [中国电信] Dock:电信铺底链 候选=19 已扩=5 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=1] 扫描=2277 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 LinearLayout 1280x1596@1118+ext58 清底带=0
+12-17 12:47:10  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedFooter 1280x201
+12-17 12:47:10  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedFooter 1209x201
+12-17 12:47:10  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedFooter 1280x198
+12-17 12:47:10  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 View 1280x46
+12-17 12:47:10  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1280x171
+12-17 12:47:10  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:10  I [中国电信] Dock:电信铺底链 候选=9 已扩=6 还原=3 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=1] 扫描=1921 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 清底带=0
+12-17 12:47:10  I [中国电信] 背景采样:还是纯色，再上移一级到 1022px
+12-17 12:47:10  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:10  I [中国电信] Dock:电信铺底链 候选=9 已扩=6 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=1] 扫描=2360 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 清底带=0
+12-17 12:47:10  I [中国电信] 背景采样: frame · ok · 取景上移 1022 · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1022 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 12:47:10  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:10  I [中国电信] Dock:电信铺底链 候选=10 已扩=6 还原=1 跳过[坏类=5 线性兄弟=1 底栏祖先=5 离屏=52 其它分支=1] 扫描=2360 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 RecyclerView 1280x2176@422+ext174 清底带=0
+12-17 12:47:12  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=LinearLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 LoadLayout=无 LinearLayout=#fff8f8f8 LinearLayout=GradientDrawable RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:12  I [中国电信] Dock:电信铺底链 候选=15 已扩=6 还原=3 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=1] 扫描=2360 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 LinearLayout 1280x936@1768+ext68 RecyclerView 1280x816@1888+ext68 FrameLayout 1280x2257@474+ext41 ConsecutiveScrollerLayout 1280x2257@474+ext41 清底带=0
+12-17 12:47:12  I [中国电信] Dock:电信铺底链 候选=15 已扩=6 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=1] 扫描=2360 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 LinearLayout 1280x1004@1761+ext75 RecyclerView 1280x884@1881+ext75 FrameLayout 1280x2298@472+ext43 ConsecutiveScrollerLayout 1280x2298@472+ext43 清底带=0
+12-17 12:47:12  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedTabView 1280x142
+12-17 12:47:12  I [中国电信] Dock:底栏伴生层压掉 底栏整条 SlidingTabIndicator 1538x142
+12-17 12:47:12  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 SmartRefreshLayout=无 CoordinatorLayout=无 LinearLayout=GradientDrawable RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:12  I [中国电信] Dock:电信铺底链 候选=11 已扩=6 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=1] 扫描=2360 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:12  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 ConstraintLayout 1116x235
+12-17 12:47:14  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 LinearLayout=GradientDrawable FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:14  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=4 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2839 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x894@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=1 [FeedTabLinearLayout 1280x141@6483 子=1]
+12-17 12:47:14  I [中国电信] 背景采样:还是纯色，再上移一级到 1533px
+12-17 12:47:14  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 RelativeLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:14  I [中国电信] Dock:电信铺底链 候选=10 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2594@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:14  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1116x439
+12-17 12:47:14  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 SmartRefreshLayout=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:14  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 SmartRefreshLayout 1280x2594@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x812@1689+ext271 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:15  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 RelativeLayout=GradientDrawable FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:15  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x738@1843+ext191 RelativeLayout 1188x695@1843+ext234 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:15  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 SmartRefreshLayout=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:15  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 SmartRefreshLayout 1280x2594@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x929@1750+ext284 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:15  I [中国电信] Dock:电信铺底链 候选=11 已扩=7 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 SmartRefreshLayout 1280x2594@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:15  I [中国电信] 背景采样: frame · ok · 取景上移 1533 · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1533 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 12:47:16  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 LinearLayout=GradientDrawable FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:16  I [中国电信] Dock:电信铺底链 候选=12 已扩=6 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:16  I [中国电信] 背景采样:还是纯色，再上移一级到 2044px
+12-17 12:47:16  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:16  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=4 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2697 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=0
+12-17 12:47:16  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:18  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=LinearLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 LoadLayout=无 LinearLayout=#fff8f8f8 LinearLayout=GradientDrawable RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:18  I [中国电信] Dock:电信铺底链 候选=15 已扩=6 还原=4 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2687 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 LinearLayout 1280x936@1551+ext285 RecyclerView 1280x816@1671+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:18  I [中国电信] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-17 12:47:18  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 SmartRefreshLayout=无 CoordinatorLayout=无 LinearLayout=GradientDrawable RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:18  I [中国电信] Dock:电信铺底链 候选=11 已扩=6 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:18  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1116x463
+12-17 12:47:18  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-17 12:47:18  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@358+ext153 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:19  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2414@334+ext177 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:19  I [中国电信] 背景采样:上移之后还是纯色，保持原取景
+12-17 12:47:19  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2438@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
+12-17 12:47:19  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
