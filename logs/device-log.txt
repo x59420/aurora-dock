@@ -1,1002 +1,7 @@
-Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 13:01:24
+Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 13:01:49
 （自动上传：用户打开软件后日志自动同步到仓库）
 
-��=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=0] 扫描=2384 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=0
-12-17 11:58:39  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 11:58:39  I [中国电信] Dock:电信铺底链 候选=8 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=0] 扫描=2384 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 11:58:41  I [中国电信] Dock:电信铺底链 候选=8 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=0] 扫描=2384 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@383+ext128 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 11:58:41  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedTabView 1280x142
-12-17 11:58:41  I [中国电信] Dock:底栏伴生层压掉 底栏整条 SlidingTabIndicator 1538x142
-12-17 11:58:41  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveViewPager2=无 ViewPager2=无 RecyclerViewImpl=无 LinearLayout=GradientDrawable]
-12-17 11:58:41  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=0] 扫描=2384 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2594@0+ext178 ConsecutiveViewPager2 1280x2257@472+ext43 ViewPager2 1280x2257@472+ext43 RecyclerViewImpl 1280x2257@472+ext43 LinearLayout 1280x1596@997+ext179 清底带=0
-12-17 11:58:41  I [中国电信] 背景采样:还是纯色，再上移一级到 1022px
-12-17 11:58:41  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=0] 扫描=2384 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1775@997+ext179 清底带=0
-12-17 11:58:41  I [中国电信] 背景采样: frame · ok · 取景上移 1022 · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1022 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 11:58:42  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 FrameLayout=无 LinearLayout=无 ConsecutiveScrollerLayout=无]
-12-17 11:58:42  I [中国电信] Dock:电信铺底链 候选=22 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=0] 扫描=2735 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2264@330+ext178 RecyclerViewImpl 1280x2264@330+ext178 RelativeLayout 1188x757@1991+ext24 FrameLayout 1280x2257@472+ext43 LinearLayout 1188x757@1991+ext24 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=0
-12-17 11:58:42  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=NinePatchDrawable FrameLayout=无 LinearLayout=无 ConsecutiveScrollerLayout=无]
-12-17 11:58:42  I [中国电信] Dock:电信铺底链 候选=22 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=0] 扫描=2739 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2442@330+ext178 RecyclerViewImpl 1280x2442@330+ext178 RelativeLayout 1188x781@1991+ext24 FrameLayout 1280x2300@472+ext43 LinearLayout 1188x757@1991+ext24 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 11:58:42  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 LinearLayout=GradientDrawable FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 11:58:42  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=0] 扫描=3030 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x894@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=2 [FeedTabLinearLayout 1280x141@6483 子=1 ConstraintLayout 1116x235@3415 子=6]
-12-17 11:58:42  I [中国电信] Dock:底栏伴生层压掉 底栏整条 ConstraintLayout 1116x71
-12-17 11:58:42  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1116x439
-12-17 11:58:48  I [中国电信] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
-12-17 12:00:04  I [中国电信] 背景采样: frame · ok · 取景上移 1533 · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1533 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:00:04  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:00:04  I [中国电信] Dock:电信铺底链 候选=8 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=0] 扫描=3058 明细:ViewPager2 1280x2594@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2594@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=0
-12-17 12:00:04  I [中国电信] Dock:电信铺底链 候选=8 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=56 其它分支=0] 扫描=3049 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:00:04  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 LinearLayout=GradientDrawable FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:00:04  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=0] 扫描=3049 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x894@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=0
-12-17 12:00:06  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=0] 扫描=3045 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1136@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:00:06  I [中国电信] 背景采样:还是纯色，再上移一级到 2044px
-12-17 12:00:07  I [中国电信] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-17 12:00:09  I [中国电信] Dock:Dock 收起（发起新页面，提前收）
-12-17 12:00:09  I [中国电信] Dock:Dock 自愈（宿主回到前台）
-12-17 12:00:09  I [中国电信] Dock:Dock 收起（SettingActivity 启动）
-12-17 12:00:09  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
-12-17 12:00:09  I [中国电信] Dock:窗口链拉到屏底（第 4 次，com.ct.client）
-12-17 12:00:09  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=5 离屏=54 其它分支=0] 扫描=3058 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x1136@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:00:09  I [中国电信] Dock:电信底色诊断 页面色=无 来源=无 decorBg=#fff8f8f8 链bg[]
-12-17 12:00:09  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=8 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=3058 明细:无 清底带=0
-12-17 12:00:09  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=3058 明细:无 清底带=0
-12-17 12:00:20  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:00:20  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:00:20  I [微信:appbrand0] 设置:已挂上即时同步通道
-12-17 12:00:20  I [微信:appbrand0] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:00:20  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:00:22  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:00:22  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-17 12:00:25  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:00:25  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-17 12:01:22  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:01:22  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询）
-12-17 12:01:22  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-17 12:01:24  I [微信] 背景采样:还是纯色，再上移一级到 488px
-12-17 12:08:45  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:08:45  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:14:32  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:14:32  I [微信] 背景采样:还是纯色，再上移一级到 732px
-12-17 12:14:33  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:14:33  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:14:33  I [微信:appbrand0] 设置:已挂上即时同步通道
-12-17 12:14:33  I [微信:appbrand0] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:17:45  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:17:45  W [微信] 底栏:聊天/添加朋友页在前台（ChattingMainUI），已收起
-12-17 12:17:45  I [微信] 背景采样: frame · ok · 取景上移 732 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 732 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:17:45  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询）
-12-17 12:17:45  I [微信] 背景采样:还是纯色，再上移一级到 976px
-12-17 12:17:47  I [微信] 背景采样:上移之后还是纯色，保持原取景
-12-17 12:18:17  W [微信] 底栏:ImageGalleryUI 启动，已收起（不等 onResume）
-12-17 12:18:20  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:18:31  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:18:31  W [微信] 底栏:聊天/添加朋友页在前台（ImageGalleryUI），已收起
-12-17 12:18:41  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:18:51  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:19:05  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:19:11  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:19:23  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:19:23  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:19:23  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询）
-12-17 12:19:29  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:19:29  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询）
-12-17 12:19:29  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-17 12:19:32  I [微信] 背景采样:还是纯色，再上移一级到 488px
-12-17 12:19:55  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:19:55  I [微信] 背景采样:还是纯色，再上移一级到 732px
-12-17 12:19:57  I [微信] 背景采样:还是纯色，再上移一级到 976px
-12-17 12:19:58  I [微信] 背景采样:上移之后还是纯色，保持原取景
-12-17 12:20:00  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:20:02  I [微信] 底栏:发起新页面，提前收起
-12-17 12:20:05  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:20:05  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:22:33  I [微信:support] 设置:已挂上即时同步通道
-12-17 12:22:33  I [微信:support] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:22:48  I [微信] 设置:检测到新配置，重新应用
-12-17 12:22:48  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:22:48  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:02  I [微信] 设置:检测到新配置，重新应用
-12-17 12:23:05  I [微信] 设置:检测到新配置，重新应用
-12-17 12:23:06  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:06  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:18  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:18  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:33  I [微信] 设置:检测到新配置，重新应用
-12-17 12:23:37  I [微信] 设置:检测到新配置，重新应用
-12-17 12:23:37  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:38  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:41  I [微信] 设置:检测到新配置，重新应用
-12-17 12:23:41  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:41  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:44  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:44  I [微信] 设置:检测到新配置，重新应用
-12-17 12:23:44  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:45  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:23:45  I [微信] 设置:检测到新配置，重新应用
-12-17 12:23:45  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:25:36  I [微信] 设置:检测到新配置，重新应用
-12-17 12:25:52  I [微信] 设置:检测到新配置，重新应用
-12-17 12:25:58  I [微信] 设置:检测到新配置，重新应用
-12-17 12:26:00  I [微信] 设置:检测到新配置，重新应用
-12-17 12:26:06  I [微信] 设置:检测到新配置，重新应用
-12-17 12:26:10  I [微信] 设置:检测到新配置，重新应用
-12-17 12:26:12  I [微信] 设置:检测到新配置，重新应用
-12-17 12:26:14  I [微信] 设置:检测到新配置，重新应用
-12-17 12:26:21  I [微信] 设置:检测到新配置，重新应用
-12-17 12:26:21  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:21  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:50  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:50  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:53  I [微信] 设置:检测到新配置，重新应用
-12-17 12:26:53  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:53  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:55  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:55  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:56  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:56  I [微信] 设置:检测到新配置，重新应用
-12-17 12:26:56  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:59  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-17 12:26:59  I [微信] 设置:收到设置界面的改动，立刻应用
-12-17 12:27:28  I [微信] 设置:检测到新配置，重新应用
-12-17 12:27:30  I [微信] 设置:检测到新配置，重新应用
-12-17 12:27:32  I [微信] 设置:检测到新配置，重新应用
-12-17 12:27:36  I [微信] 设置:检测到新配置，重新应用
-12-17 12:28:47  I [微信] 设置:检测到新配置，重新应用
-12-17 12:29:20  I [微信] 设置:检测到新配置，重新应用
-12-17 12:29:25  I [微信] 设置:检测到新配置，重新应用
-12-17 12:29:29  I [微信] 设置:检测到新配置，重新应用
-12-17 12:29:34  I [微信] 设置:检测到新配置，重新应用
-12-17 12:29:47  I [微信] 设置:检测到新配置，重新应用
-12-17 12:29:52  I [微信] 设置:检测到新配置，重新应用
-12-17 12:29:58  I [微信] 设置:检测到新配置，重新应用
-12-17 12:30:08  I [微信] 设置:检测到新配置，重新应用
-12-17 12:31:31  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:31:31  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-17 12:31:32  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:31:32  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:31:32  I [微信:appbrand0] 设置:已挂上即时同步通道
-12-17 12:31:32  I [微信:appbrand0] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:31:46  I [微信] 背景采样:还是纯色，再上移一级到 732px
-12-17 12:33:51  I [微信] 背景采样: frame · ok · 取景上移 732 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 732 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:33:51  I [微信] 背景采样:还是纯色，再上移一级到 976px
-12-17 12:33:52  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:33:52  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:33:57  I [微信] 背景采样: frame · ok · 取景上移 976 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 976 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:33:57  I [微信] 背景采样:上移之后还是纯色，保持原取景
-12-17 12:34:13  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:35:31  I [京东] Dock:入口心跳 设置同步=有更新 日志=开
-12-17 12:35:31  I [京东] Dock:入口心跳 设置请求=已发
-12-17 12:35:31  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:35:32  I [京东] Dock:设置已同步（日志 开）
-12-17 12:35:32  I [京东] Dock:已挂上系统生命周期回调
-12-17 12:35:32  I [京东] 设置:收到设置界面的改动，立刻应用
-12-17 12:35:35  I [京东] 设置:收到设置界面的改动，立刻应用
-12-17 12:35:39  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:35:40  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:35:40  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:35:58  I [微信] 底栏:发起新页面，提前收起
-12-17 12:35:58  W [微信] 底栏:RedirectUI 启动，已收起（不等 onResume）
-12-17 12:35:58  W [微信] 底栏:SoSoProxyUI 启动，已收起（不等 onResume）
-12-17 12:36:04  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:36:04  W [微信] 底栏:聊天/添加朋友页在前台（SoSoProxyUI），已收起
-12-17 12:36:13  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:36:50  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:36:50  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:36:51  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询）
-12-17 12:36:58  I [微信] 设置:已挂上即时同步通道
-12-17 12:36:58  I [微信] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:36:58  W [微信] 底栏:WeChatSplashActivity 启动，已收起（不等 onResume）
-12-17 12:36:58  I [微信] Dock 已挂上 · 底栏 LauncherUIBottomTabView 1280x244 · 格子 4 个
-12-17 12:36:58  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-17 12:36:58  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-17 12:36:58  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:36:58  I [微信] [玻璃] 玻璃已绘制
-12-17 12:37:00  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-17 12:37:00  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-17 12:37:01  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:37:01  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:37:17  W [微信] 底栏:RedirectUI 启动，已收起（不等 onResume）
-12-17 12:37:17  W [微信] 底栏:SoSoProxyUI 启动，已收起（不等 onResume）
-12-17 12:37:19  I [微信:appbrand0] 设置:已挂上即时同步通道
-12-17 12:37:19  I [微信:appbrand0] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:37:25  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:37:25  W [微信] 底栏:聊天/添加朋友页在前台（LauncherUI），已收起
-12-17 12:38:42  W [微信] 底栏:ChattingMainUI 启动，已收起（不等 onResume）
-12-17 12:38:43  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:38:43  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:39:22  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:40:57  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:40:57  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:41:40  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:41:40  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:42:50  I [腾讯先锋] Dock:入口心跳 设置同步=有更新 日志=开
-12-17 12:42:50  I [腾讯先锋] Dock:入口心跳 设置请求=已发
-12-17 12:42:52  I [腾讯先锋] Dock:设置已同步（日志 开）
-12-17 12:42:52  I [腾讯先锋] Dock:已挂上系统生命周期回调
-12-17 12:42:52  I [腾讯先锋] 设置:收到设置界面的改动，立刻应用
-12-17 12:42:53  I [腾讯先锋] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-17 12:42:53  I [腾讯先锋] Dock:角标=[0, 0, 0, 0, 0]
-12-17 12:42:53  I [腾讯先锋] Dock:玻璃位置 Rect(81, 2462 - 1199, 2680)（原生底栏 Rect(0, 2516 - 1280, 2707)）
-12-17 12:42:53  W [腾讯先锋] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-17 12:42:53  I [腾讯先锋] 背景采样: frame · ok · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:42:53  I [腾讯先锋] Dock:底栏采样基线 1 层
-12-17 12:42:53  I [腾讯先锋] Dock:Dock 已挂上（com.tencent.gamermm.ui.widget.tablayout.GamerBottomTabLayout 1280x191 @0,2516 tabs=5）
-12-17 12:42:53  I [腾讯先锋] Dock:宿主策略 TXF（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
-12-17 12:42:53  I [腾讯先锋] [QQ玻璃] 玻璃已绘制
-12-17 12:42:53  I [腾讯先锋] Dock:滚动容器 BanScrollViewPager 1280x2581 top=0 bottom=2581 padB=0 clipPad=1 子=5
-12-17 12:42:53  I [腾讯先锋] Dock:滚动容器 NestedScrollView 1280x2581 top=0 bottom=2581 padB=0 clipPad=1 子=1
-12-17 12:42:53  I [腾讯先锋] Dock:滚动容器 ViewPager 1280x2581 top=0 bottom=2581 padB=0 clipPad=1 子=3
-12-17 12:42:53  I [腾讯先锋] Dock:滚动容器 ViewPager 1280x2279 top=302 bottom=2581 padB=0 clipPad=1 子=0
-12-17 12:42:53  I [腾讯先锋] Dock:带内诊断 屏高=2772 带=2580~2772 命中=55 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=4] [LinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FitWindowsLinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [ContentFrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [CommonCoordinatorLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=3] [ConstraintLayout 1280x2772 @0 padB=0 clipPad=1 bg=ColorDraw
-12-17 12:42:53  I [腾讯先锋] Dock:内容铺到底栏下面（负底边距 191px，第 1 层）
-12-17 12:42:53  I [腾讯先锋] Dock:腾讯先锋摘掉底栏同框底色层 View 1280x191
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 BanScrollViewPager 1280x0 → 2772
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 CommonCoordinatorLayout 1280x-1 → 2772
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 RelativeLayout 1280x-1 → 2772
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 ConstraintLayout 1280x-1 → 2772
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 UfoSmartRefreshLayout 1280x-1 → 2772
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 NestedScrollView 1280x-1 → 2772
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 ViewPager 1280x0 → 2772
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 ViewPager 1280x0 → 2470
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 ConstraintLayout 1280x-1 → 2470
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 UfoSmartRefreshLayout 1280x-1 → 2470
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 UfoSmartRefreshLayout 1280x0 → 2772
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 CommonRecyclerView 1280x-1 → 2772
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 RecyclerView 1280x-1 → 2470
-12-17 12:42:53  I [腾讯先锋] Dock:内容区已铺到屏底 LinearLayout 1280x-1 → 2772
-12-17 12:42:53  I [腾讯先锋] Dock:底栏命中链 (640,2677)：[DecorView 1280x2772@0 bg=ColorDrawable a=1.00, LinearLayout 1280x2772@0 bg=- a=1.00, View 1280x191@2516 bg=- a=1.00, FrameLayout 1280x2772@0 bg=- a=1.00, FitWindowsLinearLayout 1280x2772@0 bg=- a=1.00, ContentFrameLayout 1280x2772@0 bg=- a=1.00, CommonCoordinatorLayout 1280x2772@0 bg=- a=1.00, ConstraintLayout 1280x2772@0 bg=ColorDrawable a=1.00, GamerBottomTabLayout 1280x191@2581 bg=ColorDrawable a=0.00, LinearLayout 1280x191@2581 bg=- a=1.00]
-12-17 12:42:53  I [腾讯先锋] Dock:Dock 收起（宿主弹层 / 对话框打开）
-12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）BanScrollViewPager
-12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）CommonCoordinatorLayout
-12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）RelativeLayout
-12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）ConstraintLayout
-12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）UfoSmartRefreshLayout
-12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）NestedScrollView
-12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）ViewPager
-12-17 12:42:53  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）LinearLayout
-12-17 12:42:53  I [腾讯先锋] Dock:Dock 恢复显示
-12-17 12:42:53  I [腾讯先锋] 背景采样:这条是纯色，取景上移 490px 再采
-12-17 12:42:53  I [腾讯先锋] 设置:收到设置界面的改动，立刻应用
-12-17 12:42:55  I [腾讯先锋] Dock:中间那颗原生按钮已去掉 TagFlowLayout 126x58
-12-17 12:42:55  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1170x107
-12-17 12:42:55  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1171x116
-12-17 12:42:57  I [腾讯先锋] 背景采样:还是纯色，再上移一级到 980px
-12-17 12:42:57  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1226x349
-12-17 12:42:58  I [腾讯先锋] 背景采样: frame · ok · 取景上移 980 · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 取景上移 980 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:42:58  I [腾讯先锋] 背景采样:还是纯色，再上移一级到 1470px
-12-17 12:43:01  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 CardView 1226x523
-12-17 12:43:01  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 AppCompatTextView 1116x275
-12-17 12:43:01  I [腾讯先锋] 背景采样:还是纯色，再上移一级到 1960px
-12-17 12:43:03  I [腾讯先锋] 背景采样: frame · ok · 取景上移 1960 · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1960 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:43:03  I [腾讯先锋] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-17 12:43:05  I [腾讯先锋] 背景采样:上移之后还是纯色，保持原取景
-12-17 12:43:06  I [腾讯先锋] Dock:Dock 收起（同一 App 的另一页在前台）
-12-17 12:43:15  I [丝目] Dock:入口心跳 设置同步=有更新 日志=开
-12-17 12:43:15  I [丝目] Dock:入口心跳 设置请求=已发
-12-17 12:43:15  I [丝目] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:43:16  I [丝目] Dock:设置已同步（日志 开）
-12-17 12:43:16  I [丝目] Dock:已挂上系统生命周期回调
-12-17 12:43:16  I [丝目] 设置:收到设置界面的改动，立刻应用
-12-17 12:43:16  I [丝目] Dock:Activity resume com.wuhui.magpie.ui.main.SplashActivity
-12-17 12:43:19  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:43:19  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:43:25  I [丝目] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-17 12:43:25  I [丝目] Dock:角标=[0, 0, 0, 0, 0]
-12-17 12:43:25  I [丝目] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2528 - 1280, 2707)）
-12-17 12:43:25  W [丝目] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-17 12:43:25  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:43:25  I [丝目] Dock:底栏采样基线 1 层
-12-17 12:43:25  I [丝目] Dock:Dock 已挂上（android.widget.LinearLayout 1280x179 @0,2528 tabs=5）
-12-17 12:43:25  I [丝目] Dock:宿主策略 SM（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
-12-17 12:43:25  I [丝目] [QQ玻璃] 玻璃已绘制
-12-17 12:43:25  I [丝目] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
-12-17 12:43:25  I [丝目] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（SM）
-12-17 12:43:25  I [丝目] Dock:LiquidTab移植 —— 丝目 走移植层（清 chrome / 回收占位 / 扫底栏带）
-12-17 12:43:25  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=true reserve=247px
-12-17 12:43:25  I [丝目] 背景采样:这条是纯色，取景上移 468px 再采
-12-17 12:43:27  I [丝目] 背景采样:还是纯色，再上移一级到 936px
-12-17 12:43:29  I [丝目] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:43:29  I [丝目] Dock:丝目铺底 选中格=4 containerBg=无 rootBg=无
-12-17 12:43:29  I [丝目] Dock:丝目底部内边距补偿 1 处 reserve=247px（末项停 Dock 上方 4dp）
-12-17 12:43:29  I [丝目] 背景采样:还是纯色，再上移一级到 1404px
-12-17 12:43:31  I [丝目] Dock:丝目底部内边距补偿 1 处 reserve=247px（末项停 Dock 上方 4dp）
-12-17 12:43:32  I [丝目] 背景采样:还是纯色，再上移一级到 1872px
-12-17 12:43:34  I [丝目] 背景采样: frame · ok · 取景上移 1872 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1872 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:43:34  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-17 12:43:34  I [丝目] Dock:丝目底部内边距补偿 2 处 reserve=247px（末项停 Dock 上方 4dp）
-12-17 12:43:34  I [丝目] 背景采样:上移之后还是纯色，保持原取景
-12-17 12:43:36  I [丝目] Dock:丝目底部内边距补偿 1 处 reserve=247px（末项停 Dock 上方 4dp）
-12-17 12:43:36  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
-12-17 12:43:36  I [丝目] Dock:丝目底部内边距补偿 3 处 reserve=247px（末项停 Dock 上方 4dp）
-12-17 12:43:37  I [丝目] Dock:丝目底部内边距补偿 1 处 reserve=247px（末项停 Dock 上方 4dp）
-12-17 12:43:37  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
-12-17 12:43:38  I [丝目] Dock:丝目铺底 选中格=4 containerBg=无 rootBg=无
-12-17 12:43:39  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:43:41  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
-12-17 12:43:41  I [丝目] Dock:丝目铺底 选中格=1 containerBg=无 rootBg=无
-12-17 12:43:44  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
-12-17 12:43:44  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:43:46  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-17 12:43:47  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-17 12:43:47  I [丝目] Dock:Dock 自愈（宿主回到前台）
-12-17 12:43:53  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:43:53  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-17 12:43:53  I [丝目] Dock:Dock 自愈（宿主回到前台）
-12-17 12:43:56  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（HomePageActivity）
-12-17 12:43:56  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-17 12:43:56  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
-12-17 12:43:56  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:43:56  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-17 12:43:56  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:43:56  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=1
-12-17 12:43:56  I [丝目] Dock:底栏带层 FrameLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:43:56  I [丝目] Dock:底栏带层 FrameLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=5
-12-17 12:43:56  I [丝目] Dock:底栏带层 LinearLayout 1280x179@2528,2707 bg=- fg=- 原始alpha=1.0 [已压] [已摘底色] 子=5
-12-17 12:43:56  I [丝目] Dock:底栏带层 LinearLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:43:56  I [丝目] Dock:底栏带层 e 1280x2152@416,2568 bg=- fg=- 原始alpha=1.0 子=6
-12-17 12:44:01  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:44:06  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:44:06  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:44:06  I [丝目] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（HomePageActivity）
-12-17 12:44:09  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:44:09  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
-12-17 12:44:09  I [丝目] Dock:丝目铺底 选中格=4 containerBg=无 rootBg=无
-12-17 12:44:11  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
-12-17 12:44:13  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:44:13  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-17 12:44:16  I [丝目] Dock:丝目铺底 选中格=4 containerBg=无 rootBg=无
-12-17 12:44:16  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（HomePageActivity）
-12-17 12:44:18  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-17 12:44:19  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:44:22  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-17 12:44:22  I [丝目] Dock:Dock 自愈（宿主回到前台）
-12-17 12:44:25  I [丝目] Dock:Dock 收起（PrivacySettingActivity 启动）
-12-17 12:44:27  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（SettingActivity）
-12-17 12:44:27  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-17 12:44:27  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
-12-17 12:44:27  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:44:27  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-17 12:44:27  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:44:27  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=1
-12-17 12:44:27  I [丝目] Dock:底栏带层 FrameLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:44:27  I [丝目] Dock:底栏带层 FrameLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=5
-12-17 12:44:27  I [丝目] Dock:底栏带层 LinearLayout 1280x179@2528,2707 bg=- fg=- 原始alpha=1.0 [已压] [已摘底色] 子=5
-12-17 12:44:27  I [丝目] Dock:底栏带层 ScrollView 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=1
-12-17 12:44:37  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（SettingActivity）
-12-17 12:44:40  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:44:44  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
-12-17 12:44:44  I [丝目] Dock:丝目铺底 选中格=2 containerBg=无 rootBg=无
-12-17 12:44:46  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:44:48  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（SettingActivity）
-12-17 12:44:48  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
-12-17 12:44:50  I [丝目] Dock:丝目铺底 选中格=4 containerBg=无 rootBg=无
-12-17 12:44:50  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:44:56  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:44:58  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（SettingActivity）
-12-17 12:44:58  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-17 12:44:58  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
-12-17 12:44:58  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:44:58  I [丝目] Dock:底栏带层 View 1280x179@2528,2707 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
-12-17 12:44:58  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-17 12:44:58  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-17 12:44:58  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-17 12:44:58  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:44:58  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-17 12:44:58  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=1
-12-17 12:44:58  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:44:58  I [丝目] Dock:底栏带层 FrameLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=2
-12-17 12:44:58  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
-12-17 12:45:01  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:45:03  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-17 12:45:05  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 containerBg=无 rootBg=无 补内边距=false reserve=247px
-12-17 12:45:05  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:45:10  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:45:10  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:46:08  I [丝目] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（SettingActivity）
-12-17 12:46:27  I [中国电信] Dock:入口心跳 设置同步=有更新 日志=开
-12-17 12:46:27  I [中国电信] Dock:入口心跳 设置请求=已发
-12-17 12:46:28  I [中国电信] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:46:31  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:46:31  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:47:06  I [中国电信] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-17 12:47:06  I [中国电信] Dock:角标=[0, 0, 0, 0, 0]
-12-17 12:47:06  I [中国电信] Dock:玻璃位置 Rect(85, 2452 - 1195, 2679)（原生底栏 Rect(0, 2529 - 1280, 2707)）
-12-17 12:47:06  W [中国电信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-17 12:47:06  I [中国电信] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:47:06  I [中国电信] Dock:底栏采样基线 1 层
-12-17 12:47:06  I [中国电信] Dock:Dock 已挂上（android.widget.LinearLayout 1280x178 @0,2529 tabs=5）
-12-17 12:47:06  I [中国电信] Dock:宿主策略 DX（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
-12-17 12:47:06  I [中国电信] [QQ玻璃] 玻璃已绘制
-12-17 12:47:06  I [中国电信] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
-12-17 12:47:06  I [中国电信] Dock:窗口链拉到屏底（第 1 次，com.ct.client）
-12-17 12:47:06  I [中国电信] Dock:电信底色诊断 页面色=#fffafafa 来源=DecorView(祖先) decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveViewPager2=无 ViewPager2=无 RecyclerViewImpl=无 LinearLayout=GradientDrawable]
-12-17 12:47:06  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=0] 扫描=1727 明细:ViewPager2 1280x2594@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2594@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2594@0+ext178 ConsecutiveViewPager2 1280x2257@472+ext43 ViewPager2 1280x2257@472+ext43 RecyclerViewImpl 1280x2257@472+ext43 LinearLayout 1280x1596@997+ext179 清底带=5 [AppCompatImageView 1280x53@2541 子=0 View 1152x2@3674 子=0 View 1280x46@3465 子=0 LinearLayout 1280x171@3511 子=1 LinearLayout 1280
-12-17 12:47:06  I [中国电信] Dock:Dock 收起（同一 App 的另一页在前台）
-12-17 12:47:06  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
-12-17 12:47:06  I [中国电信] Dock:LiquidTab移植 —— 中国电信 走移植层（清 chrome / 回收占位 / 扫底栏带）
-12-17 12:47:06  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=0] 扫描=2004 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1775@997+ext179 清底带=0
-12-17 12:47:06  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=0] 扫描=2004 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1775@997+ext179 清底带=0
-12-17 12:47:06  I [中国电信] Dock:角标=[0, 0, 0, 6, 0]
-12-17 12:47:07  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
-12-17 12:47:07  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=0] 扫描=2004 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@472+ext43 ViewPager2 1280x2300@472+ext43 RecyclerViewImpl 1280x2300@472+ext43 LinearLayout 1280x1775@997+ext179 清底带=0
-12-17 12:47:07  I [中国电信] 背景采样:这条是纯色，取景上移 511px 再采
-12-17 12:47:07  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=0] 扫描=2004 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@294+ext221 ViewPager2 1280x2300@294+ext221 RecyclerViewImpl 1280x2300@294+ext221 LinearLayout 1280x1775@776+ext400 清底带=0
-12-17 12:47:07  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=39 其它分支=1] 扫描=2004 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2478@294+ext221 ViewPager2 1280x2478@294+ext221 RecyclerViewImpl 1280x2478@294+ext221 LinearLayout 1280x1996@819+ext357 清底带=0
-12-17 12:47:09  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=1] 扫描=2004 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2478@472+ext43 ViewPager2 1280x2478@472+ext43 RecyclerViewImpl 1280x2478@472+ext43 LinearLayout 1280x1953@997+ext179 清底带=0
-12-17 12:47:09  I [中国电信] Dock:电信铺底链 候选=17 已扩=4 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=32 其它分支=1] 扫描=2277 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 清底带=1 [LinearLayout 1188x270@2573 子=2]
-12-17 12:47:09  I [中国电信] Dock:角标=[0, 0, 0, 7, 0]
-12-17 12:47:09  I [中国电信] Dock:电信铺底链 候选=19 已扩=5 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=42 其它分支=1] 扫描=2277 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 LinearLayout 1280x1596@1118+ext58 清底带=0
-12-17 12:47:10  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedFooter 1280x201
-12-17 12:47:10  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedFooter 1209x201
-12-17 12:47:10  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedFooter 1280x198
-12-17 12:47:10  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 View 1280x46
-12-17 12:47:10  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1280x171
-12-17 12:47:10  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:10  I [中国电信] Dock:电信铺底链 候选=9 已扩=6 还原=3 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=1] 扫描=1921 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 清底带=0
-12-17 12:47:10  I [中国电信] 背景采样:还是纯色，再上移一级到 1022px
-12-17 12:47:10  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:10  I [中国电信] Dock:电信铺底链 候选=9 已扩=6 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=1] 扫描=2360 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 清底带=0
-12-17 12:47:10  I [中国电信] 背景采样: frame · ok · 取景上移 1022 · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1022 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:47:10  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:10  I [中国电信] Dock:电信铺底链 候选=10 已扩=6 还原=1 跳过[坏类=5 线性兄弟=1 底栏祖先=5 离屏=52 其它分支=1] 扫描=2360 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 RecyclerView 1280x2176@422+ext174 清底带=0
-12-17 12:47:12  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=LinearLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 LoadLayout=无 LinearLayout=#fff8f8f8 LinearLayout=GradientDrawable RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:12  I [中国电信] Dock:电信铺底链 候选=15 已扩=6 还原=3 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=1] 扫描=2360 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 LinearLayout 1280x936@1768+ext68 RecyclerView 1280x816@1888+ext68 FrameLayout 1280x2257@474+ext41 ConsecutiveScrollerLayout 1280x2257@474+ext41 清底带=0
-12-17 12:47:12  I [中国电信] Dock:电信铺底链 候选=15 已扩=6 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=1] 扫描=2360 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 LinearLayout 1280x1004@1761+ext75 RecyclerView 1280x884@1881+ext75 FrameLayout 1280x2298@472+ext43 ConsecutiveScrollerLayout 1280x2298@472+ext43 清底带=0
-12-17 12:47:12  I [中国电信] Dock:底栏伴生层压掉 底栏整条 FeedTabView 1280x142
-12-17 12:47:12  I [中国电信] Dock:底栏伴生层压掉 底栏整条 SlidingTabIndicator 1538x142
-12-17 12:47:12  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 SmartRefreshLayout=无 CoordinatorLayout=无 LinearLayout=GradientDrawable RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:12  I [中国电信] Dock:电信铺底链 候选=11 已扩=6 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=52 其它分支=1] 扫描=2360 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:12  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 ConstraintLayout 1116x235
-12-17 12:47:14  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 LinearLayout=GradientDrawable FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:14  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=4 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2839 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x894@1636+ext242 LinearLayout 1188x851@1636+ext285 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=1 [FeedTabLinearLayout 1280x141@6483 子=1]
-12-17 12:47:14  I [中国电信] 背景采样:还是纯色，再上移一级到 1533px
-12-17 12:47:14  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 RelativeLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:14  I [中国电信] Dock:电信铺底链 候选=10 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2594@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:14  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1116x439
-12-17 12:47:14  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 SmartRefreshLayout=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:14  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 SmartRefreshLayout 1280x2594@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x812@1689+ext271 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:15  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 RelativeLayout=GradientDrawable FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:15  I [中国电信] Dock:电信铺底链 候选=12 已扩=8 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x738@1843+ext191 RelativeLayout 1188x695@1843+ext234 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:15  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 SmartRefreshLayout=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:15  I [中国电信] Dock:电信铺底链 候选=11 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 SmartRefreshLayout 1280x2594@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 RelativeLayout 1234x929@1750+ext284 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:15  I [中国电信] Dock:电信铺底链 候选=11 已扩=7 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 SmartRefreshLayout 1280x2594@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:15  I [中国电信] 背景采样: frame · ok · 取景上移 1533 · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1533 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:47:16  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CoordinatorLayout=无 RelativeLayout=无 LinearLayout=GradientDrawable FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:16  I [中国电信] Dock:电信铺底链 候选=12 已扩=6 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=49 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 CoordinatorLayout 1280x2257@337+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:16  I [中国电信] 背景采样:还是纯色，再上移一级到 2044px
-12-17 12:47:16  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:16  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=4 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2697 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2257@472+ext43 ConsecutiveScrollerLayout 1280x2257@472+ext43 清底带=0
-12-17 12:47:16  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2666 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:18  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=LinearLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 LoadLayout=无 LinearLayout=#fff8f8f8 LinearLayout=GradientDrawable RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:18  I [中国电信] Dock:电信铺底链 候选=15 已扩=6 还原=4 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2687 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 LinearLayout 1280x936@1551+ext285 RecyclerView 1280x816@1671+ext285 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:18  I [中国电信] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-17 12:47:18  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 SmartRefreshLayout=无 CoordinatorLayout=无 LinearLayout=GradientDrawable RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:18  I [中国电信] Dock:电信铺底链 候选=11 已扩=6 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2261@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:18  I [中国电信] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1116x463
-12-17 12:47:18  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:18  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2594@0+ext178 RelativeLayout 1280x2594@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@358+ext153 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:19  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2414@334+ext177 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:19  I [中国电信] 背景采样:上移之后还是纯色，保持原取景
-12-17 12:47:19  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2438@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:19  I [中国电信] Dock:电信铺底链 候选=9 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=50 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 FrameLayout 1280x2772@0+ext178 RelativeLayout 1280x2772@0+ext178 SmartRefreshLayout 1280x2261@333+ext178 CoordinatorLayout 1280x2439@333+ext178 FrameLayout 1280x2300@472+ext43 ConsecutiveScrollerLayout 1280x2300@472+ext43 清底带=0
-12-17 12:47:21  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveViewPager2=无 ViewPager2=无 RecyclerViewImpl=无 LinearLayout=GradientDrawable]
-12-17 12:47:21  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=1] 扫描=2683 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2594@0+ext178 ConsecutiveViewPager2 1280x2257@472+ext43 ViewPager2 1280x2257@472+ext43 RecyclerViewImpl 1280x2257@472+ext43 LinearLayout 1280x1596@997+ext179 清底带=0
-12-17 12:47:21  I [中国电信] Dock:角标=[0, 0, 0, 0, 0]
-12-17 12:47:21  I [中国电信] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:47:21  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
-12-17 12:47:21  I [中国电信] Dock:窗口链拉到屏底（第 6 次，com.ct.client）
-12-17 12:47:21  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveViewPager2=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:21  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=1] 扫描=2678 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2300@294+ext221 ViewPager2 1280x2300@294+ext221 RecyclerViewImpl 1280x2300@294+ext221 ConsecutiveScrollerLayout 1280x2257@294+ext221 清底带=0
-12-17 12:47:21  I [中国电信] Dock:电信铺底链 候选=17 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=29 其它分支=1] 扫描=2679 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2478@116+ext399 ViewPager2 1280x2478@116+ext399 RecyclerViewImpl 1280x2478@116+ext399 ConsecutiveScrollerLayout 1280x2478@116+ext399 清底带=0
-12-17 12:47:23  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
-12-17 12:47:23  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveViewPager2=无 ViewPager2=无 RecyclerViewImpl=无 LinearLayout=GradientDrawable]
-12-17 12:47:23  I [中国电信] Dock:电信铺底链 候选=19 已扩=5 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=1] 扫描=2679 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 LinearLayout 1280x1596@1143+ext33 清底带=0
-12-17 12:47:23  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveViewPager2=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveScrollerLayout=无]
-12-17 12:47:23  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=40 其它分支=1] 扫描=2679 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2257@337+ext178 ViewPager2 1280x2257@337+ext178 RecyclerViewImpl 1280x2257@337+ext178 ConsecutiveScrollerLayout 1280x2257@337+ext178 清底带=0
-12-17 12:47:23  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=39 其它分支=1] 扫描=2679 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2435@159+ext356 ViewPager2 1280x2435@159+ext356 RecyclerViewImpl 1280x2435@159+ext356 ConsecutiveScrollerLayout 1280x2435@159+ext356 清底带=0
-12-17 12:47:24  I [中国电信] Dock:电信铺底链 候选=17 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=30 其它分支=1] 扫描=2655 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2772@0+ext178 ConsecutiveViewPager2 1280x2613@0+ext515 ViewPager2 1280x2613@0+ext515 RecyclerViewImpl 1280x2613@0+ext515 ConsecutiveScrollerLayout 1280x2613@0+ext515 清底带=0
-12-17 12:47:24  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CardView=RoundRectDrawable RelativeLayout=NinePatchDrawable LinearLayout=无]
-12-17 12:47:24  I [中国电信] Dock:电信铺底链 候选=22 已扩=7 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=30 其它分支=1] 扫描=3008 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2264@330+ext178 RecyclerViewImpl 1280x2264@330+ext178 CardView 1188x757@1991+ext24 RelativeLayout 1188x757@1991+ext24 LinearLayout 1188x757@1991+ext24 清底带=0
-12-17 12:47:24  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=DecorView(祖先) decorBg=#fff8f8f8 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 LinearLayout=无 ConsecutiveScrollerLayout=无 FrameLayout=无 RecyclerView=无]
-12-17 12:47:24  I [中国电信] Dock:电信铺底链 候选=27 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=48 其它分支=1] 扫描=2957 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2442@330+ext178 RecyclerViewImpl 1280x2442@330+ext178 LinearLayout 1188x757@1830+ext185 ConsecutiveScrollerLayout 1280x2115@479+ext178 FrameLayout 1280x2115@479+ext178 RecyclerView 1224x2115@479+ext178 清底带=0
-12-17 12:47:29  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:47:29  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:48:26  I [中国电信] Dock:电信底色诊断 页面色=无 来源=无 decorBg=#fff8f8f8 链bg[]
-12-17 12:48:26  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=8 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=3019 明细:无 清底带=0
-12-17 12:48:26  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=3014 明细:无 清底带=0
-12-17 12:48:29  I [中国电信] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
-12-17 12:49:14  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-17 12:49:14  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:49:26  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:49:26  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:49:26  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询）
-12-17 12:49:26  I [微信] 转发导航点击 → 第 1 格 (480,89)
-12-17 12:49:26  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-17 12:49:28  I [微信] 转发导航点击 → 第 0 格 (160,89)
-12-17 12:49:28  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-17 12:49:28  I [微信] 背景采样:还是纯色，再上移一级到 488px
-12-17 12:49:28  I [微信] 底栏:发起新页面，提前收起
-12-17 12:49:28  W [微信] 底栏:BrandServiceTimelineUI 启动，已收起（不等 onResume）
-12-17 12:49:28  I [微信:hotpot..] 设置:已挂上即时同步通道
-12-17 12:49:28  I [微信:hotpot..] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:49:29  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:49:29  I [微信] 底栏:发起新页面，提前收起
-12-17 12:49:29  I [微信] 背景采样:还是纯色，再上移一级到 732px
-12-17 12:49:31  I [微信:xweb_privileged_process_0] 设置:已挂上即时同步通道
-12-17 12:49:31  I [微信:xweb_privileged_process_0] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:49:31  W [微信] 底栏:TmplWebViewMMUI 启动，已收起（不等 onResume）
-12-17 12:49:31  W [微信] 底栏:WebViewStubProxyUI 启动，已收起（不等 onResume）
-12-17 12:49:31  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:49:33  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:49:33  W [微信] 底栏:聊天/添加朋友页在前台（TmplWebViewMMUI），已收起
-12-17 12:49:39  I [微信:appbrand0] 设置:已挂上即时同步通道
-12-17 12:49:39  I [微信:appbrand0] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-17 12:49:42  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:49:50  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:49:52  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:49:52  W [微信] 底栏:聊天/添加朋友页在前台（BrandServiceTimelineUI），已收起
-12-17 12:49:54  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:49:54  I [微信] 背景采样: frame · ok · 取景上移 732 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 732 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:49:56  I [微信] 底栏:发起新页面，提前收起
-12-17 12:49:56  I [微信] 背景采样:还是纯色，再上移一级到 976px
-12-17 12:49:59  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:51:04  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-17 12:51:04  I [微信] 背景采样: frame · ok · 取景上移 976 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 976 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:25  I [抖音] Dock:入口心跳 设置同步=有更新 日志=开
-12-17 12:51:25  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:51:26  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:51:26  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:51:26  I [抖音] Dock:设置已同步（日志 开）
-12-17 12:51:26  I [抖音] Dock:已挂上系统生命周期回调
-12-17 12:51:26  I [抖音] Dock:抖音Texture 工厂已认到 X.10u0.LJIILIIL(ViewGroup,boolean)
-12-17 12:51:26  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:26  I [抖音] Dock:抖音Texture 直播创建方法没认到，回落帧捕获
-12-17 12:51:28  I [抖音] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-17 12:51:28  I [抖音] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-17 12:51:28  I [抖音] Dock:角标=[0, 0, 0, 0, 0]
-12-17 12:51:28  I [抖音] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2548 - 1280, 2707)）
-12-17 12:51:28  I [抖音] 背景采样：检测到视频层 1 个（1PBA）
-12-17 12:51:28  I [抖音] Dock:抖音视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
-12-17 12:51:28  I [抖音] Dock:抖音视频采样 PixelCopy 失败 code=1
-12-17 12:51:28  I [抖音] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
-12-17 12:51:28  I [抖音] Dock:底栏采样基线 2 层
-12-17 12:51:28  I [抖音] Dock:Dock 已挂上（com.ss.android.ugc.aweme.homepage.tab.bottom.ui.tabbar.container.MainBottomTabContainer 1280x159 @0,2548 tabs=5）
-12-17 12:51:28  I [抖音] Dock:宿主策略 DY（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
-12-17 12:51:28  I [抖音] Dock:视频流宿主，玻璃取窗口实时画面（含视频层）
-12-17 12:51:28  I [抖音] [QQ玻璃] 玻璃已绘制
-12-17 12:51:28  I [抖音] Dock:抖音控制器已挂上每帧回调
-12-17 12:51:28  I [抖音] Dock:抖音控制器 清除线=208px 屏高=2772 胶囊高=208 底栏高=159
-12-17 12:51:28  I [抖音] Dock:抖音频道底色带 延伸=0 清带=1 类=View  近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:28  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
-12-17 12:51:28  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:28  I [抖音] Dock:抖音视频流频道=（收起=false）
-12-17 12:51:28  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:30  I [抖音] Dock:抖音频道底色带 延伸=0 清带=1 类=MultiSegmentMaskView  近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:30  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
-12-17 12:51:30  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:30  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=4 items=3 sorted=3 texts=[4.8万, 6032, 8000]
-12-17 12:51:30  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1351 - 1263, 2220) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:30  I [抖音] 背景采样：检测到视频层 1 个（1PBA）
-12-17 12:51:30  I [抖音] Dock:竖条视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
-12-17 12:51:30  I [抖音] Dock:竖条视频采样 PixelCopy 失败 code=1
-12-17 12:51:30  I [抖音] 背景采样: frame · ok · 309x1129 · 视频层 1 · alpha 255 · luma 39
-12-17 12:51:30  I [抖音] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-17 12:51:30  I [抖音] Dock:角标=[0, 0, 0, 99, 0]
-12-17 12:51:30  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:30  I [抖音] Dock:角标=[0, 0, 0, 0, 0]
-12-17 12:51:31  I [抖音] Dock:视频流收起成按钮（上滑翻页）
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1287 - 1263, 2156) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1168 - 1263, 2037) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1027 - 1263, 1896) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1002 - 1263, 1871) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:角标=[0, 0, 0, 99, 0]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 951 - 1263, 1820) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 936 - 1263, 1805) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-17 12:51:31  I [抖音] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 892 - 1263, 1761) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 813 - 1263, 1682) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 763 - 1263, 1632) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 713 - 1263, 1582) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 657 - 1263, 1526) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 642 - 1263, 1511) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 844 - 1263, 1713) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 999 - 1263, 1868) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] Dock:抖音Texture feed已切TextureView com.ss.android.ugc.playerkit.videoview.KeepSurfaceTextureView
-12-17 12:51:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1029 - 1263, 1898) 边距=8dp 计数=[4.8万, 6032, 8000]
-12-17 12:51:31  I [抖音] 背景采样：检测到视频层 2 个（1PBA）
-12-17 12:51:31  I [抖音] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 255 · luma 39
-12-17 12:51:32  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:51:32  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:51:33  I [抖音] Dock:抖音频道底色带 延伸=0 清带=1 类=MultiSegmentMaskView  近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=1 视频面=0] 预算耗尽=false
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=4 items=3 sorted=3 texts=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1221 - 1263, 2091) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音Texture 直播创建方法没认到，回落帧捕获
-12-17 12:51:33  I [抖音] Dock:设置已同步（日志 开）
-12-17 12:51:33  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:33  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=1 视频面=0] 预算耗尽=false
-12-17 12:51:33  I [抖音] Dock:角标=[0, 3, 0, 99, 0]
-12-17 12:51:33  I [抖音] Dock:视频流展开（回滑）
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1246 - 1263, 2116) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1329 - 1263, 2199) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1411 - 1263, 2281) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1437 - 1263, 2307) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1468 - 1263, 2338) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1496 - 1263, 2366) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1514 - 1263, 2384) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1547 - 1263, 2417) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1565 - 1263, 2435) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1574 - 1263, 2444) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:33  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1600 - 1263, 2470) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1617 - 1263, 2487) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1652 - 1263, 2522) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:导航栏那条上的层 ConstraintLayout 1280x130 bottom=2855/2772
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1655 - 1263, 2525) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1649 - 1263, 2519) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
-12-17 12:51:34  I [抖音] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 25
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1576 - 1263, 2446) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=1 视频面=0] 预算耗尽=false
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1482 - 1263, 2352) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1461 - 1263, 2331) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1434 - 1263, 2304) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1381 - 1263, 2251) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1332 - 1263, 2202) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] 背景采样: frame · ok · 309x1129 · 视频层 1 · alpha 255 · luma 17
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1295 - 1263, 2165) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1277 - 1263, 2147) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1222 - 1263, 2092) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1163 - 1263, 2033) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1121 - 1263, 1991) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1109 - 1263, 1979) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1096 - 1263, 1966) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1045 - 1263, 1915) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 996 - 1263, 1866) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=150
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 951 - 1263, 1821) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 926 - 1263, 1796) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 896 - 1263, 1766) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 879 - 1263, 1749) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音频道底色带 延伸=0 清带=1 类=View  近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 868 - 1263, 1738) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 867 - 1263, 1737) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 874 - 1263, 1744) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 881 - 1263, 1751) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 898 - 1263, 1768) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 934 - 1263, 1804) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=1 视频面=0] 预算耗尽=false
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 968 - 1263, 1838) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1060 - 1263, 1930) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] 背景采样：检测到视频层 2 个（KeepSurfaceTextureView）
-12-17 12:51:35  I [抖音] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 85 · luma 65
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1183 - 1263, 2053) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1293 - 1263, 2163) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1389 - 1263, 2259) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1406 - 1263, 2276) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1449 - 1263, 2319) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1507 - 1263, 2377) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1563 - 1263, 2433) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1574 - 1263, 2444) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1614 - 1263, 2484) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1630 - 1263, 2500) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:35  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1597 - 1263, 2467) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1532 - 1263, 2402) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=1 视频面=0] 预算耗尽=false
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1390 - 1263, 2260) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1231 - 1263, 2101) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1119 - 1263, 1989) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1066 - 1263, 1936) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1034 - 1263, 1904) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1013 - 1263, 1883) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1009 - 1263, 1879) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1037 - 1263, 1907) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1168 - 1263, 2038) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1214 - 1263, 2084) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1257 - 1263, 2127) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1407 - 1263, 2277) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
-12-17 12:51:37  I [抖音] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 14
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1473 - 1263, 2343) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1476 - 1263, 2346) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1337 - 1263, 2207) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:37  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1208 - 1263, 2078) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1067 - 1263, 1937) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1027 - 1263, 1897) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 984 - 1263, 1854) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 948 - 1263, 1818) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 943 - 1263, 1813) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1007 - 1263, 1877) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1124 - 1263, 1994) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1230 - 1263, 2100) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1348 - 1263, 2218) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1406 - 1263, 2276) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1405 - 1263, 2275) 边距=8dp 计数=[3.0万, 1714, 9.3万]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=4 items=3 sorted=3 texts=[9287, 1431, 1871]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1365 - 1263, 2234) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:38  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1351 - 1263, 2220) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:38  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:51:38  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:51:39  I [抖音] Dock:抖音频道底色带 延伸=0 清带=1 类=MultiSegmentMaskView  近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:39  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:39  I [抖音] Dock:抖音Texture 直播创建方法没认到，回落帧捕获
-12-17 12:51:39  I [抖音] Dock:设置已同步（日志 开）
-12-17 12:51:39  I [抖音] 背景采样: frame · ok · 309x1129 · 视频层 1 · alpha 255 · luma 92
-12-17 12:51:39  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:39  I [抖音] Dock:抖音视频流频道=（收起=false）
-12-17 12:51:39  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-17 12:51:40  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:51:40  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:51:41  I [抖音] Dock:底栏这一带量得不对（Rect(0, 2772 - 1280, 2772) 屏 1280x2772），这轮不压底色
-12-17 12:51:41  I [抖音] Dock:Dock 收起（原生行不在（帧级））
-12-17 12:51:41  I [抖音] Dock:显隐在抖，5 秒内保持显示
-12-17 12:51:41  I [抖音] Dock:这一页显隐反复来回，6 秒内不再收放
-12-17 12:51:41  I [抖音] Dock:抖音Texture 直播创建方法没认到，回落帧捕获
-12-17 12:51:41  I [抖音] Dock:设置已同步（日志 开）
-12-17 12:51:41  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:41  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=300
-12-17 12:51:42  I [抖音] Dock:Dock 收起（原生行不在（帧级））
-12-17 12:51:42  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
-12-17 12:51:42  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:43  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:51:43  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:51:43  I [抖音] Dock:Dock 收起（原生行不在（帧级））
-12-17 12:51:43  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=65 h=2707 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:43  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1286 - 1263, 2155) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:43  I [抖音] Dock:玻璃位置 Rect(78, -296 - 1202, -88)（原生底栏 Rect(0, 1833 - 1280, 2707)）
-12-17 12:51:43  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-17 12:51:43  I [抖音] 背景采样: frame · ok · 1280x42 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:43  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1351 - 1263, 2220) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:43  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
-12-17 12:51:43  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:43  I [抖音] Dock:Dock 恢复显示
-12-17 12:51:43  I [抖音] Dock:玻璃位置 Rect(78, -234 - 1202, -26)（原生底栏 Rect(0, 2265 - 1280, 2772)）
-12-17 12:51:43  I [抖音] 背景采样: frame · ok · 1280x104 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:43  I [抖音] Dock:玻璃位置 Rect(78, 2450 - 1202, 2658)（原生底栏 Rect(0, 2265 - 1280, 2772)）
-12-17 12:51:43  I [抖音] Dock:抖音Texture 直播创建方法没认到，回落帧捕获
-12-17 12:51:43  I [抖音] Dock:设置已同步（日志 开）
-12-17 12:51:43  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:43  I [抖音] 背景采样: frame · ok · 1280x452 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:43  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
-12-17 12:51:43  I [抖音] 背景采样: frame · ok · 1280x452 · 视频层 1 · alpha 235 · luma 164
-12-17 12:51:43  I [抖音] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2265 - 1280, 2772)）
-12-17 12:51:43  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 235 · luma 164
-12-17 12:51:44  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:51:44  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:51:45  I [抖音] Dock:抖音视频流频道=（收起=false）
-12-17 12:51:45  I [抖音] 背景采样: frame · ok · 309x1129 · 视频层 1 · alpha 255 · luma 117
-12-17 12:51:45  I [抖音] Dock:Dock 收起（原生行不在（帧级））
-12-17 12:51:45  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
-12-17 12:51:45  I [抖音] Dock:抖音Texture 直播创建方法没认到，回落帧捕获
-12-17 12:51:45  I [抖音] Dock:设置已同步（日志 开）
-12-17 12:51:45  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:45  I [抖音] Dock:显隐在抖，5 秒内保持显示
-12-17 12:51:46  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:51:46  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:51:46  I [抖音] Dock:Dock 收起（原生行不在（帧级））
-12-17 12:51:46  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=65 h=2707 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:46  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1286 - 1263, 2155) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:46  I [抖音] Dock:玻璃位置 Rect(78, -267 - 1202, -59)（原生底栏 Rect(0, 2265 - 1280, 2707)）
-12-17 12:51:46  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-17 12:51:46  I [抖音] 背景采样: frame · ok · 1280x71 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:46  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
-12-17 12:51:46  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1351 - 1263, 2220) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:46  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:46  I [抖音] Dock:Dock 恢复显示
-12-17 12:51:46  I [抖音] Dock:玻璃位置 Rect(78, -234 - 1202, -26)（原生底栏 Rect(0, 2330 - 1280, 2772)）
-12-17 12:51:46  I [抖音] 背景采样: frame · ok · 1280x104 · 视频层 0 · alpha 94 · luma 55 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:46  I [抖音] Dock:玻璃位置 Rect(78, 2451 - 1202, 2659)（原生底栏 Rect(0, 2330 - 1280, 2772)）
-12-17 12:51:46  I [抖音] 背景采样: frame · ok · 1280x451 · 视频层 0 · alpha 94 · luma 55 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:46  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
-12-17 12:51:46  I [抖音] 背景采样: frame · ok · 1280x451 · 视频层 1 · alpha 235 · luma 157
-12-17 12:51:46  I [抖音] Dock:抖音Texture 直播创建方法没认到，回落帧捕获
-12-17 12:51:46  I [抖音] Dock:设置已同步（日志 开）
-12-17 12:51:46  I [抖音] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2330 - 1280, 2772)）
-12-17 12:51:46  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:47  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 235 · luma 159
-12-17 12:51:47  I [抖音] Dock:抖音评论/长按布局冻结=true
-12-17 12:51:47  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:47  I [抖音] 背景采样: no-frame · ok · 309x1129 · 视频层 1 · alpha 5 · luma 2
-12-17 12:51:47  I [抖音] Dock:抖音视频流频道=（收起=false）
-12-17 12:51:47  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-17 12:51:47  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 174 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:47  I [抖音] Dock:Dock 收起（原生行不在（帧级））
-12-17 12:51:47  I [抖音] Dock:这一页显隐反复来回，20 秒内不再收放
-12-17 12:51:49  I [抖音] 背景采样: frame · ok · 309x1129 · 视频层 1 · alpha 255 · luma 39
-12-17 12:51:49  I [抖音] Dock:Dock 收起（原生行不在（帧级））
-12-17 12:51:49  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=450
-12-17 12:51:49  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
-12-17 12:51:50  I [抖音] Dock:Dock 收起（原生行不在（帧级））
-12-17 12:51:50  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:50  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
-12-17 12:51:50  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 39
-12-17 12:51:50  I [抖音] 背景采样: no-frame · ok · 309x1129 · 视频层 1 · alpha 1 · luma 0
-12-17 12:51:50  I [抖音] 背景采样: frame · ok · 309x1129 · 视频层 1 · alpha 72 · luma 23
-12-17 12:51:50  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
-12-17 12:51:50  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1285 - 1262, 2154) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:50  I [抖音] 背景采样: frame · ok · 422x32 · 视频层 1 · alpha 255 · luma 83
-12-17 12:51:50  I [抖音] Dock:玻璃位置 Rect(78, 221 - 1202, 429)（原生底栏 Rect(0, 2265 - 1280, 2707)）
-12-17 12:51:50  I [抖音] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 175
-12-17 12:51:50  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1350 - 1262, 2219) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:50  I [抖音] 背景采样: frame · ok · 422x97 · 视频层 1 · alpha 255 · luma 104
-12-17 12:51:50  I [抖音] Dock:Dock 恢复显示
-12-17 12:51:50  I [抖音] Dock:玻璃位置 Rect(78, -234 - 1202, -26)（原生底栏 Rect(0, 2330 - 1280, 2772)）
-12-17 12:51:50  I [抖音] 背景采样: frame · ok · 1280x104 · 视频层 1 · alpha 200 · luma 118
-12-17 12:51:50  I [抖音] 背景采样: frame · ok · 307x1129 · 视频层 1 · alpha 255 · luma 116
-12-17 12:51:50  I [抖音] Dock:玻璃位置 Rect(78, 2451 - 1202, 2659)（原生底栏 Rect(0, 2330 - 1280, 2772)）
-12-17 12:51:50  I [抖音] 背景采样: frame · ok · 1280x451 · 视频层 1 · alpha 200 · luma 118
-12-17 12:51:50  I [抖音] Dock:抖音评论/长按布局冻结=false
-12-17 12:51:50  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:51:50  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:51:51  I [抖音] Dock:抖音Texture 直播创建方法没认到，回落帧捕获
-12-17 12:51:51  I [抖音] Dock:设置已同步（日志 开）
-12-17 12:51:51  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:51  I [抖音] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2330 - 1280, 2772)）
-12-17 12:51:51  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 235 · luma 153
-12-17 12:51:51  I [抖音] Dock:抖音视频流频道=（收起=false）
-12-17 12:51:53  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生行不在（帧级）
-12-17 12:51:53  I [抖音] Dock:Dock 收起（原生行不在（帧级））
-12-17 12:51:53  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
-12-17 12:51:53  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=65 h=2707 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:53  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
-12-17 12:51:53  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1285 - 1262, 2154) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:53  I [抖音] 背景采样: frame · ok · 422x850 · 视频层 1 · alpha 255 · luma 107
-12-17 12:51:53  I [抖音] Dock:玻璃位置 Rect(78, 1039 - 1202, 1247)（原生底栏 Rect(0, 2265 - 1280, 2707)）
-12-17 12:51:53  I [抖音] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 183
-12-17 12:51:53  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:53  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1350 - 1262, 2219) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:53  I [抖音] 背景采样: frame · ok · 422x915 · 视频层 1 · alpha 255 · luma 93
-12-17 12:51:53  I [抖音] Dock:Dock 恢复显示
-12-17 12:51:53  I [抖音] Dock:玻璃位置 Rect(78, -234 - 1202, -26)（原生底栏 Rect(0, 2330 - 1280, 2772)）
-12-17 12:51:53  I [抖音] 背景采样: frame · ok · 1280x104 · 视频层 1 · alpha 223 · luma 162
-12-17 12:51:53  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-17 12:51:53  I [抖音] 背景采样: frame · ok · 1280x104 · 视频层 0 · alpha 223 · luma 162 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:53  I [抖音] Dock:玻璃位置 Rect(78, 2451 - 1202, 2659)（原生底栏 Rect(0, 2330 - 1280, 2772)）
-12-17 12:51:53  I [抖音] 背景采样: frame · ok · 1280x451 · 视频层 0 · alpha 223 · luma 163 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:51:53  I [抖音] 背景采样: frame · ok · 307x1129 · 视频层 1 · alpha 255 · luma 95
-12-17 12:51:53  I [抖音] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2330 - 1280, 2772)）
-12-17 12:51:54  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
-12-17 12:51:54  I [抖音] 背景采样: frame · ok · 1280x451 · 视频层 1 · alpha 235 · luma 175
-12-17 12:51:54  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 235 · luma 166
-12-17 12:51:54  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:51:54  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=600
-12-17 12:51:54  I [抖音] Dock:导航栏那条上的层 View 1280x2 bottom=2976/2772
-12-17 12:51:56  I [抖音] Dock:视频流收起成按钮（上滑翻页）
-12-17 12:51:56  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1334 - 1262, 2203) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:56  I [抖音] 背景采样: frame · ok · 310x1129 · 视频层 1 · alpha 255 · luma 116
-12-17 12:51:56  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1225 - 1262, 2094) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:56  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1203 - 1262, 2072) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:56  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1131 - 1262, 2000) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:56  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1104 - 1262, 1973) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:56  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1090 - 1262, 1959) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:56  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1075 - 1262, 1944) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:56  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1050 - 1262, 1919) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:56  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 934 - 1262, 1803) 边距=8dp 计数=[9287, 1431, 1871]
-12-17 12:51:56  I [抖音] Dock:抖音频道底色带 延伸=0 清带=2 类=View View  近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:56  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
-12-17 12:51:58  I [抖音] 背景采样：检测到视频层 2 个（SurfaceRenderView）
-12-17 12:51:58  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 2 · alpha 255 · luma 39
-12-17 12:51:58  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=4 items=3 sorted=3 texts=[3.9万, 5468, 3.4万]
-12-17 12:51:58  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1360 - 1263, 2230) 边距=8dp 计数=[3.9万, 5468, 3.4万]
-12-17 12:51:58  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1352 - 1263, 2222) 边距=8dp 计数=[3.9万, 5468, 3.4万]
-12-17 12:52:00  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
-12-17 12:52:00  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 151
-12-17 12:52:01  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=750
-12-17 12:52:01  I [抖音] 背景采样: frame · ok · 310x1129 · 视频层 1 · alpha 255 · luma 144
-12-17 12:52:03  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:52:03  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:52:04  I [抖音] Dock:抖音Texture 直播创建方法没认到，回落帧捕获
-12-17 12:52:04  I [抖音] Dock:设置已同步（日志 开）
-12-17 12:52:04  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:52:04  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1155 - 1263, 2025) 边距=8dp 计数=[3.9万, 5468, 3.4万]
-12-17 12:52:04  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=4 items=3 sorted=3 texts=[3350, 1711, 533]
-12-17 12:52:04  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1637 - 1262, 2506) 边距=8dp 计数=[3350, 1711, 533]
-12-17 12:52:04  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1362 - 1262, 2231) 边距=8dp 计数=[3350, 1711, 533]
-12-17 12:52:04  I [抖音] Dock:抖音评论/长按布局冻结=true
-12-17 12:52:04  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1351 - 1262, 2220) 边距=8dp 计数=[3350, 1711, 533]
-12-17 12:52:04  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 117 · luma 31
-12-17 12:52:05  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生行不在（帧级）
-12-17 12:52:05  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1281 - 1262, 2150) 边距=8dp 计数=[3350, 1711, 533]
-12-17 12:52:05  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 708 - 1262, 1577) 边距=8dp 计数=[3350, 1711, 533]
-12-17 12:52:05  I [抖音] 背景采样: frame · ok · 310x1129 · 视频层 1 · alpha 255 · luma 83
-12-17 12:52:06  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-17 12:52:06  I [抖音] Dock:入口心跳 设置请求=已发
-12-17 12:52:07  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-17 12:52:07  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:52:07  I [抖音] Dock:抖音评论/长按布局冻结=false
-12-17 12:52:07  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:52:07  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=4 items=3 sorted=3 texts=[19.0万, 5824, 16.2万]
-12-17 12:52:07  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1558 - 1263, 2428) 边距=8dp 计数=[19.0万, 5824, 16.2万]
-12-17 12:52:07  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1386 - 1263, 2256) 边距=8dp 计数=[19.0万, 5824, 16.2万]
-12-17 12:52:07  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1354 - 1263, 2224) 边距=8dp 计数=[19.0万, 5824, 16.2万]
-12-17 12:52:07  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1352 - 1263, 2222) 边距=8dp 计数=[19.0万, 5824, 16.2万]
-12-17 12:52:07  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=900
-12-17 12:52:07  I [抖音] Dock:中间那颗原生按钮已去掉 LinearLayout 312x104
-12-17 12:52:07  I [抖音] Dock:中间那颗原生按钮的外层已去掉 LinearLayout 312x182
-12-17 12:52:07  I [抖音] Dock:中间那颗原生按钮的外层已去掉 FrameLayout 312x182
-12-17 12:52:07  I [抖音] Dock:抖音Texture 直播创建方法没认到，回落帧捕获
-12-17 12:52:07  I [抖音] Dock:设置已同步（日志 开）
-12-17 12:52:11  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-17 12:52:11  I [抖音] 背景采样: frame · ok · 310x1129 · 视频层 1 · alpha 196 · luma 57
-12-17 12:52:11  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-17 12:52:11  I [抖音] Dock:视频流展开（点圆展开）
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1348 - 1263, 2218) 边距=8dp 计数=[19.0万, 5824, 16.2万]
-12-17 12:52:13  I [抖音] Dock:视频流收起成按钮（上滑翻页）
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1258 - 1263, 2128) 边距=8dp 计数=[19.0万, 5824, 16.2万]
-12-17 12:52:13  I [抖音] Dock:抖音评论/长按布局冻结=true
-12-17 12:52:13  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
-12-17 12:52:13  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 176 · luma 78
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=4 items=3 sorted=3 texts=[5.6万, 1254, 5270]
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1354 - 1262, 2223) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1351 - 1262, 2220) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:13  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=1050
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1352 - 1262, 2221) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:13  I [抖音] Dock:视频流展开（回滑）
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1375 - 1262, 2244) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1495 - 1262, 2364) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1622 - 1262, 2491) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1736 - 1262, 2605) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1822 - 1262, 2691) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:13  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1841 - 1262, 2710) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:15  I [抖音] Dock:抖音评论/长按布局冻结=false
-12-17 12:52:16  I [抖音] 背景采样: frame · ok · 310x1129 · 视频层 1 · alpha 255 · luma 153
-12-17 12:52:16  I [抖音] Dock:抖音评论/长按布局冻结=true
-12-17 12:52:16  I [抖音] Dock:导航栏那条上的层 View 1280x2 bottom=2976/2772
-12-17 12:52:16  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生行不在（帧级）
-12-17 12:52:18  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 90
-12-17 12:52:18  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1649 - 1262, 2518) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:18  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1659 - 1262, 2528) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:18  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1737 - 1262, 2606) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:18  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1793 - 1262, 2662) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:18  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1804 - 1262, 2673) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:18  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1806 - 1262, 2675) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:18  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1812 - 1262, 2681) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:18  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1816 - 1262, 2685) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:18  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=1200
-12-17 12:52:18  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1764 - 1262, 2633) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:18  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1715 - 1262, 2584) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1678 - 1262, 2547) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1667 - 1262, 2536) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1643 - 1262, 2512) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1641 - 1262, 2510) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1608 - 1262, 2477) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1552 - 1262, 2421) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1526 - 1262, 2395) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1519 - 1262, 2388) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1502 - 1262, 2371) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1497 - 1262, 2366) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1492 - 1262, 2361) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1490 - 1262, 2359) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1456 - 1262, 2325) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1367 - 1262, 2236) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1355 - 1262, 2224) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:20  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1351 - 1262, 2220) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:21  I [抖音] Dock:视频流收起成按钮（上滑翻页）
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1292 - 1262, 2161) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1219 - 1262, 2088) 边距=8dp 计数=[5.6万, 1254, 5270]
-12-17 12:52:21  I [抖音] 背景采样: frame · ok · 310x1129 · 视频层 1 · alpha 255 · luma 141
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=4 items=3 sorted=3 texts=[81, 3, 59]
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1222 - 1263, 2091) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:21  I [抖音] 背景采样: frame · ok · 309x1129 · 视频层 1 · alpha 78 · luma 32
-12-17 12:52:21  I [抖音] Dock:抖音评论/长按布局冻结=false
-12-17 12:52:21  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=LinearLayout gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=1 视频面=0] 预算耗尽=false
-12-17 12:52:21  I [抖音] Dock:视频流展开（回滑）
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1259 - 1263, 2128) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1319 - 1263, 2188) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1401 - 1263, 2270) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1510 - 1263, 2379) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:21  I [抖音] Dock:抖音评论/长按布局冻结=true
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1579 - 1263, 2448) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1625 - 1263, 2494) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1704 - 1263, 2573) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:21  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1776 - 1263, 2645) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:23  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1830 - 1263, 2699) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:23  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 39
-12-17 12:52:23  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1652 - 1263, 2521) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:23  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1610 - 1263, 2479) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:23  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1589 - 1263, 2458) 边距=8dp 计数=[81, 3, 59]
-12-17 12:52:23  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1553 - 1263, 2422) 边距=8dp 计数=[81, 3, 59]
+��距=8dp 计数=[81, 3, 59]
 12-17 12:52:23  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1489 - 1263, 2358) 边距=8dp 计数=[81, 3, 59]
 12-17 12:52:24  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1428 - 1263, 2297) 边距=8dp 计数=[81, 3, 59]
 12-17 12:52:24  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1395 - 1263, 2264) 边距=8dp 计数=[81, 3, 59]
@@ -2059,3 +1064,134 @@ Aurora Dock 0.2.36 设备日志 · 上传于 2026-12-17 13:01:24
 12-17 13:01:23  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
 12-17 13:01:23  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
 12-17 13:01:23  I [抖音] 背景采样: frame · ok · 305x1130 · 视频层 1 · alpha 255 · luma 85
+12-17 13:01:24  I [抖音] Dock:Dock 收起（原生行不在（帧级））
+12-17 13:01:24  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 13:01:25  I [抖音] Dock:Dock 收起（原生行不在（帧级））
+12-17 13:01:25  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 13:01:25  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=6300
+12-17 13:01:25  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
+12-17 13:01:25  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=9 items=6 sorted=3 texts=[333, 35, 1246]
+12-17 13:01:25  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1155 - 1262, 2024) 边距=8dp 计数=[333, 35, 1246]
+12-17 13:01:25  I [抖音] Dock:玻璃位置 Rect(78, -299 - 1202, -91)（原生底栏 Rect(0, 2200 - 1280, 2707)）
+12-17 13:01:25  I [抖音] 背景采样: frame · ok · 1280x39 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:25  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1220 - 1262, 2089) 边距=8dp 计数=[333, 35, 1246]
+12-17 13:01:25  I [抖音] Dock:Dock 恢复显示
+12-17 13:01:25  I [抖音] Dock:玻璃位置 Rect(78, -234 - 1202, -26)（原生底栏 Rect(0, 2265 - 1280, 2772)）
+12-17 13:01:25  I [抖音] 背景采样: frame · ok · 1280x104 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:25  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 920 - 1262, 1789) 边距=8dp 计数=[333, 35, 1246]
+12-17 13:01:25  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=7 items=4 sorted=3 texts=[29.1万, 1.7万, 2.0万]
+12-17 13:01:25  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1105, 1222 - 1267, 2092) 边距=8dp 计数=[29.1万, 1.7万, 2.0万]
+12-17 13:01:25  I [抖音] Dock:玻璃位置 Rect(78, 2450 - 1202, 2658)（原生底栏 Rect(0, 2265 - 1280, 2772)）
+12-17 13:01:25  I [抖音] 背景采样: frame · ok · 1280x452 · 视频层 0 · alpha 164 · luma 103 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:27  I [抖音] Dock:导航栏那条上的层 View 1280x2 bottom=3327/2772
+12-17 13:01:27  I [抖音] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2265 - 1280, 2772)）
+12-17 13:01:27  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 55 · luma 35 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:28  I [抖音] Dock:视频流收起成按钮（上滑翻页）
+12-17 13:01:28  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
+12-17 13:01:28  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 39
+12-17 13:01:28  I [抖音] 背景采样: frame · ok · 305x1130 · 视频层 1 · alpha 215 · luma 141
+12-17 13:01:30  I [抖音] Dock:抖音视频流频道=（收起=false）
+12-17 13:01:30  I [抖音] Dock:视频流展开（切走视频格）
+12-17 13:01:30  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 13:01:30  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 117 · luma 57 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:30  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生行不在（帧级）
+12-17 13:01:30  I [抖音] Dock:底栏这一带量得不对（Rect(0, 2772 - 1280, 2772) 屏 1280x2772），这轮不压底色
+12-17 13:01:30  I [抖音] Dock:Dock 收起（原生行不在（帧级））
+12-17 13:01:30  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 13:01:31  I [抖音] Dock:Dock 收起（原生行不在（帧级））
+12-17 13:01:31  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=6450
+12-17 13:01:31  I [抖音] 背景采样: no-frame · ok · 305x1130 · 视频层 1 · alpha 1 · luma 1
+12-17 13:01:31  I [抖音] 背景采样: frame · ok · 305x1130 · 视频层 1 · alpha 18 · luma 9
+12-17 13:01:31  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=9 items=6 sorted=3 texts=[8.0万, 2009, 16.0万]
+12-17 13:01:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1158 - 1263, 2026) 边距=8dp 计数=[8.0万, 2009, 16.0万]
+12-17 13:01:31  I [抖音] Dock:玻璃位置 Rect(78, -278 - 1202, -70)（原生底栏 Rect(0, 2200 - 1280, 2707)）
+12-17 13:01:31  I [抖音] 背景采样: frame · ok · 1280x60 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1223 - 1263, 2091) 边距=8dp 计数=[8.0万, 2009, 16.0万]
+12-17 13:01:31  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
+12-17 13:01:31  I [抖音] Dock:Dock 恢复显示
+12-17 13:01:31  I [抖音] Dock:玻璃位置 Rect(78, -234 - 1202, -26)（原生底栏 Rect(0, 2265 - 1280, 2772)）
+12-17 13:01:31  I [抖音] 背景采样: frame · ok · 1280x104 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:31  I [抖音] Dock:玻璃位置 Rect(78, 2469 - 1202, 2677)（原生底栏 Rect(0, 2265 - 1280, 2772)）
+12-17 13:01:31  I [抖音] 背景采样: frame · ok · 1280x433 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:31  I [抖音] 背景采样: frame · ok · 303x1128 · 视频层 1 · alpha 255 · luma 102
+12-17 13:01:31  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=6 items=3 sorted=3 texts=[29.1万, 1.7万, 2.0万]
+12-17 13:01:31  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1105, 1222 - 1267, 2092) 边距=8dp 计数=[29.1万, 1.7万, 2.0万]
+12-17 13:01:31  I [抖音] 背景采样: frame · ok · 299x1130 · 视频层 1 · alpha 255 · luma 107
+12-17 13:01:32  I [抖音] Dock:抖音视频流频道=（收起=false）
+12-17 13:01:32  I [抖音] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2772 - 1280, 2954)）
+12-17 13:01:32  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 111 · luma 56 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:32  I [抖音] Dock:Dock 收起（原生行不在（帧级））
+12-17 13:01:32  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-17 13:01:32  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=9 items=6 sorted=3 texts=[8.0万, 2009, 16.0万]
+12-17 13:01:32  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1158 - 1263, 2026) 边距=8dp 计数=[8.0万, 2009, 16.0万]
+12-17 13:01:32  I [抖音] 背景采样：检测到视频层 2 个（KeepSurfaceTextureView）
+12-17 13:01:32  I [抖音] 背景采样: frame · ok · 422x711 · 视频层 2 · alpha 208 · luma 92
+12-17 13:01:32  I [抖音] Dock:玻璃位置 Rect(78, 1028 - 1202, 1236)（原生底栏 Rect(0, 2200 - 1280, 2707)）
+12-17 13:01:32  I [抖音] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 255 · luma 39
+12-17 13:01:32  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1101, 1223 - 1263, 2091) 边距=8dp 计数=[8.0万, 2009, 16.0万]
+12-17 13:01:32  I [抖音] 背景采样: frame · ok · 422x776 · 视频层 2 · alpha 182 · luma 64
+12-17 13:01:32  I [抖音] Dock:抖音视频流频道=推荐（收起=true）
+12-17 13:01:32  I [抖音] Dock:Dock 恢复显示
+12-17 13:01:32  I [抖音] Dock:玻璃位置 Rect(78, -234 - 1202, -26)（原生底栏 Rect(0, 2265 - 1280, 2772)）
+12-17 13:01:32  I [抖音] 背景采样: frame · ok · 1280x104 · 视频层 2 · alpha 83 · luma 41
+12-17 13:01:34  I [抖音] Dock:玻璃位置 Rect(78, 2469 - 1202, 2677)（原生底栏 Rect(0, 2265 - 1280, 2772)）
+12-17 13:01:34  I [抖音] 背景采样: frame · ok · 1280x433 · 视频层 2 · alpha 83 · luma 40
+12-17 13:01:34  I [抖音] 背景采样: frame · ok · 303x1128 · 视频层 2 · alpha 182 · luma 68
+12-17 13:01:34  I [抖音] Dock:抖音视频流频道=商城（收起=false）
+12-17 13:01:34  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1105, 1223 - 1267, 2091) 边距=8dp 计数=[8.0万, 2009, 16.0万]
+12-17 13:01:34  I [抖音] 背景采样: frame · ok · 299x1128 · 视频层 2 · alpha 255 · luma 106
+12-17 13:01:34  I [抖音] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2265 - 1280, 2772)）
+12-17 13:01:34  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 13:01:34  I [抖音] 背景采样: frame · ok · 299x1128 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:34  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 2 · alpha 111 · luma 56
+12-17 13:01:34  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:34  I [抖音] Dock:抖音评论/长按布局冻结=false
+12-17 13:01:34  I [抖音] Dock:抖音频道底色带 延伸=5 清带=0 类=DoubleBallSwipeRefreshLayout(clip) ConstraintLayout FrameLayout FrameLayout DmtStatusView  近失=View gap=0 h=2772 w=1280 padB=0 bg=true 跳过[含底栏=0 交互=0 视频面=3] 预算耗尽=false
+12-17 13:01:34  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=ConstraintLayout gap=348 h=2129 padB=0 跳过[含底栏=0 交互=0 视频面=5] 预算耗尽=false
+12-17 13:01:36  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=DoubleBallSwipeRefreshLayout gap=348 h=2424 padB=0 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:36  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=ConstraintLayout gap=348 h=2129 padB=0 跳过[含底栏=0 交互=0 视频面=5] 预算耗尽=false
+12-17 13:01:37  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=DoubleBallSwipeRefreshLayout gap=348 h=2424 padB=0 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:37  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=ConstraintLayout gap=348 h=2129 padB=0 跳过[含底栏=0 交互=0 视频面=5] 预算耗尽=false
+12-17 13:01:37  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=6600
+12-17 13:01:39  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:39  I [抖音] Dock:抖音视频流频道=团购（收起=false）
+12-17 13:01:39  I [抖音] 背景采样: frame · ok · 299x1128 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:39  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:39  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1105, 1222 - 1267, 2090) 边距=8dp 计数=[8.0万, 2009, 16.0万]
+12-17 13:01:39  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=View gap=-23 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:39  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失= 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:41  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失= 跳过[含底栏=0 交互=0 视频面=1] 预算耗尽=false
+12-17 13:01:41  I [抖音] 背景采样：检测到视频层 1 个（SurfaceRenderView）
+12-17 13:01:41  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 39
+12-17 13:01:41  I [抖音] 背景采样: frame · ok · 299x1128 · 视频层 1 · alpha 255 · luma 39
+12-17 13:01:41  I [抖音] Dock:抖音评论/长按布局冻结=true
+12-17 13:01:41  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 13:01:41  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:42  I [抖音] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生行不在（帧级）
+12-17 13:01:42  I [抖音] 背景采样：检测到视频层 1 个（SurfaceRenderView）
+12-17 13:01:42  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 39
+12-17 13:01:42  I [抖音] 背景采样：检测到视频层 2 个（SurfaceRenderView）
+12-17 13:01:42  I [抖音] 背景采样: frame · ok · 299x1128 · 视频层 2 · alpha 255 · luma 39
+12-17 13:01:42  I [抖音] 背景采样: frame · ok · 299x1128 · 视频层 1 · alpha 255 · luma 39
+12-17 13:01:42  I [抖音] Dock:抖音评论/长按布局冻结=false
+12-17 13:01:42  I [抖音] Dock:抖音频道底色带 延伸=0 清带=2 类=View View  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:44  I [抖音] Dock:抖音频道底色带 延伸=12 清带=0 类=FrameLayout FrameLayout FrameLayout ConstraintLayout FrameLayout FrameLayout FrameLayout FrameLayout FrameLayout FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:44  I [抖音] Dock:抖音频道底色带 延伸=3 清带=0 类=FrameLayout FrameLayout FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:44  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=2] 预算耗尽=false
+12-17 13:01:44  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:44  I [抖音] Dock:抖音控制器 心跳 清除线=208px 胶囊高=208 次=6750
+12-17 13:01:46  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=2] 预算耗尽=false
+12-17 13:01:46  I [抖音] Dock:抖音频道底色带 延伸=5 清带=0 类=RemoteImageView FrameLayout FrameLayout ConstraintLayout ConstraintLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=5] 预算耗尽=false
+12-17 13:01:46  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=5] 预算耗尽=false
+12-17 13:01:46  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:47  I [抖音] Dock:导航栏那条上的层 View 1280x2 bottom=3129/2772
+12-17 13:01:47  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=2] 预算耗尽=false
+12-17 13:01:47  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 39
+12-17 13:01:47  I [抖音] Dock:抖音频道底色带 延伸=2 清带=1 类=RemoteImageView FrameLayout View  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=6] 预算耗尽=false
+12-17 13:01:48  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 13:01:48  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 13:01:48  I [抖音] 背景采样: frame · ok · 299x1128 · 视频层 1 · alpha 255 · luma 39
+12-17 13:01:48  I [抖音] Dock:抖音频道底色带 延伸=0 清带=0 类= 近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:48  I [抖音] Dock:抖音频道底色带 延伸=12 清带=2 类=FrameLayout FrameLayout View FrameLayout ConstraintLayout View FrameLayout FrameLayout FrameLayout FrameLayout FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:48  I [抖音] Dock:抖音频道底色带 延伸=3 清带=0 类=FrameLayout FrameLayout FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
+12-17 13:01:48  I [抖音] Dock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=0 h=2772 w=1280 padB=0 bg=false 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
