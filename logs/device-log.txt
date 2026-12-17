@@ -1,4 +1,4 @@
-Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:29:20
+Aurora Dock 0.2.37 设备日志 · 上传于 2026-12-17 17:30:20
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=DoubleBallSwipeRefreshLayout gap=348 h=2424 padB=0 跳过[含底栏=0 交互=0 视频面=0] 预算耗尽=false
@@ -1280,3 +1280,60 @@ ock:抖音频道底色带 延伸=1 清带=0 类=FrameLayout  近失=DoubleBallSw
 12-17 17:29:12  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2590 - 1280, 2772)）
 12-17 17:29:13  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
 12-17 17:29:13  I [淘宝] Dock:淘宝抬高诊断 sel=0 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-17 17:29:33  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:29:44  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:30:05  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:30:07  I [淘宝] Dock:淘宝抬高诊断 sel=0 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-17 17:30:07  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 停采=false 根视图 1280x2772 · 1280x468 · 视频层 1 · alpha 255 · luma 240
+12-17 17:30:07  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240
+12-17 17:30:07  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 停采=false ok · 1280x468 · 视频层 1 · alpha 105 · luma 50
+12-17 17:30:07  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 17:30:07  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240
+12-17 17:30:07  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:30:09  I [淘宝] Dock:Dock 收起（发起新页面，提前收）
+12-17 17:30:09  I [淘宝] Dock:底栏底色摘掉 铺底导航栏底色 View 1280x65
+12-17 17:30:13  I [淘宝] Dock:淘宝抬高诊断 sel=4 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-17 17:30:15  I [京东] Dock:入口心跳 设置同步=有更新 日志=开
+12-17 17:30:15  I [京东] Dock:入口心跳 设置请求=已发
+12-17 17:30:15  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-17 17:30:18  I [京东] Dock:设置已同步（日志 开）
+12-17 17:30:18  I [京东] Dock:已挂上系统生命周期回调
+12-17 17:30:18  I [京东] 设置:收到设置界面的改动，立刻应用
+12-17 17:30:18  I [京东] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-17 17:30:18  I [京东] Dock:京东 只读出 3 格，按固定的 5 格等分接管
+12-17 17:30:18  I [京东] Dock:京东选中探针=0 标签色=0:ffe2231a,ff2e2d2d,ff2e2e2e,ff2e2d2d,ff2e2d2d,
+12-17 17:30:18  I [京东] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-17 17:30:18  I [京东] Dock:角标=[0, 0, 0, 0, 0]
+12-17 17:30:18  I [京东] Dock:玻璃位置 Rect(78, 2473 - 1020, 2681)（原生底栏 Rect(0, 2512 - 1098, 2707)）
+12-17 17:30:18  I [京东] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 停采=false 换区域 1098x468 · 1098x468 · 视频层 0 · alpha 0 · luma 255
+12-17 17:30:18  W [京东] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-17 17:30:18  I [京东] 背景采样: frame · ok · 1098x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:30:18  I [京东] Dock:底栏采样基线 2 层
+12-17 17:30:18  I [京东] Dock:Dock 已挂上（com.jingdong.app.mall.navigationbar.refactor.view.NavBoxContainer 1098x195 @143,2512 tabs=3）
+12-17 17:30:18  I [京东] Dock:宿主策略 JD（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-17 17:30:18  I [京东] [QQ玻璃] 玻璃已绘制
+12-17 17:30:18  I [京东] Dock:京东结算栏上抬=0 dockTop=2473 target=2460 visited=231 hits=0 探针=0 几何候选=2 Compose=2
+12-17 17:30:18  I [京东] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2512 - 1098, 2707)）
+12-17 17:30:18  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-17 17:30:18  I [京东] Dock:底栏伴生层压掉 底栏外壳同宽装饰 View
+12-17 17:30:18  I [京东] Dock:底栏伴生层压掉 底栏外壳同宽装饰 AIJoyContent
+12-17 17:30:18  I [京东] Dock:底栏底色摘掉 底部整宽底色 NavBgBlur 1098x169
+12-17 17:30:18  I [QQ] QQ:心跳 显示=0 暂停=1 深判=1 采样=0/5 大层=5 聊天=0 焦点=0 原因=底栏位置被盖住（FragmentContainerView 0/5）
+12-17 17:30:18  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-17 17:30:18  I [京东] Dock:入口心跳 设置请求=已发
+12-17 17:30:19  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-17 17:30:19  I [京东] Dock:入口心跳 设置请求=已发
+12-17 17:30:19  I [京东] Dock:京东选中探针=2 标签色=2:ff2e2d2d,ff2e2d2d,ffe2231a,ff2e2d2d,ff2e2d2d,
+12-17 17:30:19  I [京东] Dock:京东结算栏上抬=0 dockTop=2473 target=2460 visited=56 hits=0 探针=2 几何候选=2 Compose=2
+12-17 17:30:19  I [京东] Dock:设置已同步（日志 开）
+12-17 17:30:19  I [京东] 设置:收到设置界面的改动，立刻应用
+12-17 17:30:19  I [京东] Dock:Dock 收起（发起新页面，提前收）
+12-17 17:30:19  I [京东] Dock:Dock 自愈（宿主回到前台）
+12-17 17:30:19  I [京东] Dock:Dock 收起（JDRiskHandleActivity 启动）
+12-17 17:30:19  I [京东] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x104
+12-17 17:30:19  I [京东] Dock:底栏底色摘掉 底部整宽底色 View 1280x478
+12-17 17:30:19  I [京东] Dock:底栏底色摘掉 底部整宽底色 AppBarLayout 1280x123
+12-17 17:30:19  I [京东] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x123
+12-17 17:30:19  I [京东] Dock:Dock 收起（上面压了另一页（JDRiskHandleActivity））
+12-17 17:30:19  I [京东] Dock:显隐在抖，5 秒内保持显示
+12-17 17:30:19  I [京东] Dock:这一页显隐反复来回，6 秒内不再收放
