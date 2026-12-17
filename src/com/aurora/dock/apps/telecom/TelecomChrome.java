@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.Window;
 import android.view.ViewGroup;
@@ -322,7 +323,11 @@ public final class TelecomChrome {
         //    跳过 bar 本身，宿主重刷白底时平台轮询漏帧就是一条白带）；
         // ② 窗口/Decor 背景同步成页面实色（链上或其祖先的实色
         //    背景），延伸区与导航条透出的颜色与页面一致。
-        com.aurora.dock.SelfMask.clearBackground(bar);
+        // 2026-12-17 11:58 日志：FeedFooter/FeedTabView 等底栏伴生层
+        // 每隔几秒被轮询摘一次——clearBackground 当下无底色不登记，
+        // 宿主后写上的底色逐帧守卫压不住。底栏整棵子树预登记
+        // guardBackground，写回的底色绘制前同帧摘掉，不闪不上屏。
+        guardBarTree(bar);
         syncWindowBg(act, st, chain, chosen, root, rootW, rootH, barTop);
 
         String sig = expanded + "|" + detail + "|" + skip[0] + "," + skip[1] + "," + skip[2]
@@ -429,6 +434,17 @@ public final class TelecomChrome {
                 color = solidBg(chain.get(i).v);
                 if (color != 0) src = chain.get(i).v.getClass().getSimpleName();
             }
+            // 链最深层是渐变底（11:58 日志 LinearLayout=GradientDrawable
+            // 1280x1596@997+ext179）：延伸区画的是渐变尾端色，窗口底
+            // 同步成尾端色才同色，同步祖先实色 #f8f8f8 仍两色。
+            if (color == 0) {
+                for (int i = chain.size() - 1; i >= 0 && color == 0; i--) {
+                    color = gradientEndColor(chain.get(i).v);
+                    if (color != 0) {
+                        src = chain.get(i).v.getClass().getSimpleName() + "(渐变尾)";
+                    }
+                }
+            }
             if (color == 0 && chosen != null) {
                 for (ViewParent p = chosen.v.getParent();
                         p instanceof View && color == 0;
@@ -489,6 +505,39 @@ public final class TelecomChrome {
             }
             w.setBackgroundDrawable(new ColorDrawable(color));
         } catch (Throwable ignored) {
+        }
+    }
+
+    /** 底栏整棵子树预登记逐帧守卫（见 apply 处注释）。 */
+    private static void guardBarTree(View root) {
+        ArrayDeque<View> queue = new ArrayDeque<View>();
+        queue.add(root);
+        int budget = 300;
+        while (!queue.isEmpty() && budget-- > 0) {
+            View v = queue.poll();
+            if (v == null) continue;
+            com.aurora.dock.SelfMask.guardBackground(v);
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    queue.add(g.getChildAt(i));
+                }
+            }
+        }
+    }
+
+    /** 渐变底的尾端色（API 29+ getColors）；读不到返回 0。 */
+    private static int gradientEndColor(View v) {
+        try {
+            Drawable bg = v == null ? null : v.getBackground();
+            if (!(bg instanceof GradientDrawable)) return 0;
+            if (android.os.Build.VERSION.SDK_INT < 29) return 0;
+            int[] colors = ((GradientDrawable) bg).getColors();
+            if (colors == null || colors.length == 0) return 0;
+            int c = colors[colors.length - 1];
+            return Color.alpha(c) > 200 ? c : 0;
+        } catch (Throwable ignored) {
+            return 0;
         }
     }
 
@@ -602,6 +651,14 @@ public final class TelecomChrome {
             if (page instanceof ViewGroup && ((ViewGroup) page).getClipToPadding()) {
                 ((ViewGroup) page).setClipToPadding(false);
                 sv.changedClip = true;
+            }
+            // 渐变底别跟着延伸拉长：drawable bounds 钳回原生高度，
+            // 延伸区不画渐变尾巴，透窗口底（已同步渐变尾端色）。
+            // 宿主 layout 会把 bounds 写回整高，apply 节拍每轮复钳。
+            Drawable bg = page.getBackground();
+            if (bg instanceof GradientDrawable && sv.nativeH > 0
+                    && page.getHeight() > sv.nativeH) {
+                bg.setBounds(0, 0, page.getWidth(), sv.nativeH);
             }
             return ext;
         } catch (Throwable ignored) {

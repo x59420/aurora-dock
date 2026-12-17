@@ -41,8 +41,8 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DragGestureInspector.kt` | Kyant 拖动手势识别（两段式 awaitFirstDown+消费检查） |
 | `InteractiveHighlight.kt` | Kyant 原版按压泛光高光手势与 shader |
 | `LiquidBottomTab.kt` | Kyant 原版单格组件（图标+文字，取样层标记） |
-| `LiquidBottomTabs.kt` | Kyant 原版底栏组件（容器/取样层/胶囊三层，仅选中胶囊可拖，适配项见文件头） |
-| `LiquidToggle.kt` | Kyant 原版液态开关组件（设置页开关用，dark 由设置主题传入，适配项见文件头） |
+| `LiquidBottomTabs.kt` | Kyant 原版底栏组件（容器/取样层/胶囊三层，仅选中胶囊可拖，staticContainer 容器静态供设置页预览拖动，适配项见文件头） |
+| `LiquidToggle.kt` | Kyant 原版液态开关组件（设置页开关用，dark 由设置主题传入，accentOverride 可换开启色供 Monet 强调色，适配项见文件头） |
 | `IsoOverlay.kt` | 玻璃层本体（独立类加载器）：Dock 绘制/图标文字/角标/收起动画/采样合成 |
 | `SettingsModel.kt` | 设置界面与配置存储的窄接口（隔离渲染器用） |
 
@@ -50,7 +50,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 | 文件 | 用途 |
 |---|---|
-| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部三格 Dock（应用/主题/日志），大标题应用名，应用页 LSPosed 状态卡（实色），主题页 KernelSU 主题设置布局（居中手机预览（预览Dock按真机比例缩密度渲染不变形、按压不位移）+主题/界面风格右边方框弹窗+Monet调色盘选项卡：Monet默认关，开了出强调色15色，选了非默认色才出色彩风格/色彩标准，种子色进MiuixTheme，弹窗悬浮覆盖背景变暗、选中主色字打勾），顶栏模糊随风格分版不混（Miuix=JMComicX高斯miuix-blur textureBlur半径30表面色α0.82整条无渐隐、API<33退实色；液态玻璃=Kyant渐进AlphaMask渐隐），液态玻璃版深/浅单色底不要彩色背景，卡片/开关/下拉触发器/弹窗随界面风格分版（液态玻璃：玻璃卡+LiquidToggle+右边方框+Kyant Dialog面；Miuix：miuix Card默认色+miuix Switch+无框值上下箭头+surfaceContainer实色面板无描边，整套颜色走scheme使Monet强调色生效），弹窗不限高不滚动整列展开、下方放得下朝下放不下朝上 |
+| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部三格 Dock（应用/主题/日志），大标题应用名，应用页 LSPosed 状态卡（实色），主题页 KernelSU 主题设置布局（居中手机预览（预览Dock按真机比例缩密度渲染不变形、胶囊可拖容器静态不位移）+主题/界面风格右边方框弹窗+Monet调色盘选项卡：Monet默认关，开了出强调色15色，选了非默认色才出色彩风格/色彩标准，种子色进MiuixTheme，弹窗悬浮覆盖背景变暗、选中主色字打勾；液态玻璃版Monet开时强调色扩到整页控件——行图标/LiquidToggle开启色/选项触发器/选项与日志弹窗/总开关与宿主启用点/分类计数/玻璃卡面与顶栏带跟scheme.primary生成色走、背景保持单色、状态卡保持KernelSU绿、关Monet回Kyant蓝绿原样，预览Dock选中胶囊可拖且容器静态不缩放位移），顶栏模糊随风格分版不混（Miuix=JMComicX高斯miuix-blur textureBlur半径30表面色α0.82整条无渐隐、API<33退实色；液态玻璃=Kyant渐进AlphaMask渐隐），液态玻璃版深/浅单色底不要彩色背景，卡片/开关/下拉触发器/弹窗随界面风格分版不混（液态玻璃：玻璃卡+LiquidToggle+右边方框+页面内悬浮层采样内容层做Kyant DialogContent真玻璃——colorControls/blur浅16深8/lens24-48 depthEffect/Highlight.Plain/容器浅#FAFAFAα0.6深#121212α0.4/圆角40，独立Dialog窗口采不到backdrop只能近实色、浅色与miuix面板无区别故不用；Miuix：miuix Card默认色+miuix Switch+右边方框触发器（与液态一致）+Dialog窗口surfaceContainer实色面板无描边，顶栏高斯混合色用页面底background与页面同色（原surface露一截异色），整套颜色走scheme使Monet强调色生效），弹窗不限高不滚动整列展开、下方放得下朝下放不下朝上；日志页查看日志/日志自动上传两弹窗同分版（液态玻璃根层悬浮层真玻璃、Miuix Dialog实色走scheme，内容本体共用） |
 | `DockPrefs.java` | Aurora Dock 自己的配置；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。 |
 | `LogBridge.kt` | 设置页读日志的窄接口。 |
 | `LogBus.java` | 微信进程里的运行日志 -> 模块设置页。 |
@@ -86,7 +86,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `IconPick.java` | 一格图标从哪来：优先用宿主自己那份图形，其次内建原生矢量，最后才是手绘兜底。 |
 | `ShapeKit.java` | 从一个图标的位图里推出「另一个状态」的那一套。 |
 | `DockIcons.java` | 通用图标形状判定（标签→形状编号，含中间＋识别） |
-| `SelfMask.java` | 本模块自己施加的 alpha 遮罩登记表。含整树还原（视频区保留原生进格时非底栏层背景/alpha 还回宿主）。 |
+| `SelfMask.java` | 本模块自己施加的 alpha 遮罩登记表。guardBackground 预登记（当下无底色也进表，丝目/电信防后写底色闪现）。含整树还原（视频区保留原生进格时非底栏层背景/alpha 还回宿主）。 |
 | `VideoSampler.java` | 视频帧采样器接口（各视频宿主在自己 Adapter 声明实例）。 |
 | `SurfaceVideoSampler.java` | 视频面抓帧：SurfaceControl→PixelCopy→TextureView，真帧进 backdrop 模糊（PixelCopy回调独立线程、SC不可用latch、目标位图复用）。 |
 | `Glass.java` | Aurora Dock 的公共常量与日志。 |
@@ -227,7 +227,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `TelecomAdapter.java` | 中国电信（com.ct.client）的适配入口。 |
 | `TelecomAssets.java` | 中国电信 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `TelecomChrome.java` | 中国电信的页面规则：单链铺底（摘 ABOVE 规则扩到屏底+padding 补偿）+ 自有清底带 + 底栏底 SelfMask 逐帧守卫 + 窗口底同步页面实色（延伸区/导航条不透窗口异色）+ 底色诊断行。 |
+| `TelecomChrome.java` | 中国电信的页面规则：单链铺底（摘 ABOVE 规则扩到屏底+padding 补偿）+ 自有清底带 + 底栏整棵子树 guardBackground 预登记逐帧守卫（防后写底色闪现）+ 渐变底 bounds 钳原生高不拉长 + 窗口底同步页面实色/渐变尾端色（延伸区/导航条不透窗口异色）+ 底色诊断行。 |
 | `TelecomGlyphs.java` | 中国电信底栏字形（官方 ic_main_* 原图逐色层转换，选中态电信蓝；消息真机为铃铛）。 |
 | `TelecomPages.java` | 中国电信 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `TelecomSweep.java` | 中国电信 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -323,7 +323,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `SimuGlyphs.java` | 丝目专属图标字形：自官方包 5.18.0 tab_* PNG alpha 轮廓追踪。 |
 | `SimuPages.java` | 丝目 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `SimuSweep.java` | 丝目 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `SimuChrome.java` | 丝目首页整屏卡片保留抬高（页面根 paddingBottom=Dock 上方 4dp，页面背景自然铺到 Dock 后不刷猜测纯色；选中格判首页）；其它页内容铺到 Dock 后（下边距归零）+ 滚动容器/页面根 paddingBottom 补偿末项停 Dock 上方 4dp + 原生栏底 SelfMask 登记逐帧守卫（底栏+整宽薄子层）+ 窗口底同步页面实色（全页面、页面根→container→rootView 兜底链）+ 导航栏色/分隔线逐轮压透明。 |
+| `SimuChrome.java` | 丝目首页整屏卡片保留抬高（页面根 paddingBottom=Dock 上方 4dp，页面背景自然铺到 Dock 后不刷猜测纯色；选中格判首页）；其它页内容铺到 Dock 后（下边距归零）+ 滚动容器/页面根 paddingBottom 补偿末项停 Dock 上方 4dp + 原生栏底 guardBackground 预登记逐帧守卫（底栏整棵子树，当下无底色也登记，宿主后写底色绘制前同帧摘、防闪现）+ 窗口底同步页面实色（全页面、页面根→container→rootView→子树最大实色块）+ 导航栏色/分隔线逐轮压透明。 |
 
 ### 支付宝 `apps/alipay/`
 

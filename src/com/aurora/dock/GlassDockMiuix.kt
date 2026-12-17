@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -52,7 +53,6 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Group
@@ -62,6 +62,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -78,6 +79,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -85,8 +88,14 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -121,9 +130,12 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.drawPlainBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.runtimeShaderEffect
 import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.shapes.RoundedRectangle
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -156,10 +168,23 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
  * 界面风格两版（选项卡里右边方框弹悬浮弹窗切换，背景变暗、
  * 选中主色字打勾）：液态玻璃版 = 深/浅单色底 + Kyant 真玻璃
  * 卡，Miuix 版 = 纯深/浅底 + miuix Card（默认）。Dock 本体与
- * 预览 Dock 两版都是 Kyant 玻璃；开关/
- * 下拉触发器/弹窗随风格分版：Miuix 版用 miuix Switch、
- * 无框值+上下箭头、surfaceContainer 实色面板无描边，液态
- * 玻璃版用 LiquidToggle、右边方框、Kyant Dialog 面。
+ * 预览 Dock 两版都是 Kyant 玻璃；下拉触发器两版一致（右边
+ * 方框+下箭头，Miuix 版原无框与液态不一致、用户点名后统一）；
+ * 开关/弹窗随风格分版不混：Miuix 版用 miuix Switch、
+ * Dialog 窗口 surfaceContainer 实色面板无描边；液态玻璃版用
+ * LiquidToggle、页面内悬浮层
+ * 采样内容层做 Kyant DialogContent 真玻璃（独立 Dialog 窗口
+ * 采不到页面 backdrop，只能近实色，浅色下和 miuix 面板无
+ * 区别——真机反馈后改页面内悬浮）。
+ * 强调色（Monet 开时）：液态玻璃版不止 Dock 图标——行图标、
+ * LiquidToggle 开启色、选项触发器、选项/日志弹窗选中色与按钮、
+ * 总开关/宿主启用点、分类计数、玻璃卡面与顶栏带都跟强调色走
+ * （scheme.primary 生成色，含默认系统种子与色彩风格/标准）；
+ * 页面背景保持深/浅单色（不要彩色底），状态卡保持 KernelSU
+ * 绿（工作中语义色，两版一致）。Monet 关时液态玻璃版回原样
+ * （中性色 + Kyant 蓝弹窗 + 绿色开关）。
+ * 手机预览 Dock 可拖（选中胶囊拖动同真机），但容器静态
+ * （staticContainer：不缩放不位移），按住拖动页面界面不动。
  */
 private val Accent = Color(0xFF3E87F8)
 private val EnabledDot = Color(0xFF34C759)
@@ -187,21 +212,40 @@ private val PaletteStyles = listOf(
     ThemePaletteStyle.Monochrome, ThemePaletteStyle.Fidelity,
 )
 
+/** 液态玻璃选项弹窗请求：触发行把锚点与选项交给根层悬浮层渲染。 */
+private class OptionPopupRequest(
+    val options: List<String>, val selected: Int,
+    val anchorTopPx: Float, val anchorBottomPx: Float,
+    val onSelect: (Int) -> Unit,
+)
+
+/** 液态玻璃日志页弹窗（查看日志 / 日志自动上传）：根层悬浮层渲染。 */
+private enum class LogOverlay { Log, Upload }
+
 private class Palette(
     val dark: Boolean, val glass: Boolean, val accent: Color = Accent,
     fgOverride: Color? = null, subOverride: Color? = null,
     scaffoldOverride: Color? = null, borderOverride: Color? = null,
+    /** Monet 开（强调色生效）：液态玻璃版整页控件跟强调色走。 */
+    val accentActive: Boolean = false,
 ) {
+    /** 液态玻璃版且强调色生效：控件（图标/开关/触发器/弹窗等）染色。 */
+    val tinted: Boolean get() = glass && accentActive
     // Miuix 版在 MiuixTheme 内用 scheme 色覆盖（onBackground/
     // background/dividerLine），Monet 强调色才真落到背景/文字/
     // 分隔线上；之前全写死中性色，选了粉色整页还是黑灰绿。
     val fg = fgOverride ?: if (dark) Color(0xFFF2F2F7) else Color(0xFF16161A)
     val sub = subOverride ?: if (dark) Color(0xFF9A9AA8) else Color(0xFF6E6E7A)
-    /** Kyant 容器表面色（与 LiquidBottomTabs containerColor 一致）。 */
-    val surface = (if (dark) Color(0xFF121212) else Color(0xFFFAFAFA)).copy(alpha = 0.4f)
+    /** Kyant 容器表面色（与 LiquidBottomTabs containerColor 一致）；
+     *  强调色生效时往强调色轻染一层，玻璃卡面也跟色走。 */
+    val surface = (if (tinted) {
+        lerp(if (dark) Color(0xFF121212) else Color(0xFFFAFAFA), accent, 0.10f)
+    } else if (dark) Color(0xFF121212) else Color(0xFFFAFAFA)).copy(alpha = 0.4f)
     val cardBorder = borderOverride
         ?: if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f)
-    val track = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
+    val track = if (tinted) accent.copy(alpha = if (dark) 0.20f else 0.12f)
+        else if (dark) Color.White.copy(alpha = 0.10f)
+        else Color.Black.copy(alpha = 0.06f)
     // 两版都是深/浅单色背景（液态玻璃版不要彩色渐变底）；
     // 玻璃卡采样的是这层单色底 + 滚过的内容。
     val scaffold = scaffoldOverride
@@ -216,8 +260,10 @@ internal fun GlassDockMiuixSettings(
     onBack: () -> Unit,
 ) {
     var tab by remember { mutableIntStateOf(0) }
+    var optionPopup by remember { mutableStateOf<OptionPopupRequest?>(null) }
+    var logOverlay by remember { mutableStateOf<LogOverlay?>(null) }
     val listState = rememberLazyListState()
-    LaunchedEffect(tab) { listState.scrollToItem(0) }
+    LaunchedEffect(tab) { listState.scrollToItem(0); optionPopup = null; logOverlay = null }
     // 顶栏收起进度：滚动 56dp 内大标题缩小居中、渐变模糊展开。
     val density = LocalDensity.current.density
     val collapse by remember {
@@ -271,9 +317,22 @@ internal fun GlassDockMiuixSettings(
     }) {
         // Miuix 版整套颜色走 miuix scheme（Monet/强调色生成），
         // accent 用 scheme.primary（Dock/预览选中色跟强调色走）；
-        // 液态玻璃版保持原 Palette 不变。
+        // 液态玻璃版 Monet 开时同样取 scheme 生成色扩到整页控件
+        // （之前只有 Dock/预览图标吃种子原色，弹窗写死 Kyant 蓝、
+        // 开关写死绿、行图标中性，用户点名「只有 dock 图标受
+        // 强调色影响」），但实现不混：玻璃面/弹窗/开关仍 Kyant，
+        // 背景保持单色（scaffold 不走 scheme.background）。
+        // accent 用 scheme.primary 生成色而非种子原色：黄色/樱花
+        // 等浅种子在浅底上不可读，生成色按深浅调过明度，色彩
+        // 风格/标准也一并生效；Monet 开+默认色走系统种子同理。
         val scheme = MiuixTheme.colorScheme
-        val pal = if (glassStyle) basePal else Palette(
+        val pal = if (glassStyle && monet) Palette(
+            dark, true, scheme.primary,
+            fgOverride = scheme.onBackground,
+            subOverride = scheme.onSurfaceVariantSummary,
+            borderOverride = scheme.dividerLine,
+            accentActive = true,
+        ) else if (glassStyle) basePal else Palette(
             dark, false, scheme.primary,
             fgOverride = scheme.onBackground,
             subOverride = scheme.onSurfaceVariantSummary,
@@ -287,7 +346,9 @@ internal fun GlassDockMiuixSettings(
         // 再画内容，避免透明区模糊扩散出色块（同 JMComicX）。
         val miuixBlurSupported = remember { isRuntimeShaderSupported() }
         val miuixContentBackdrop = rememberMiuixLayerBackdrop {
-            drawRect(scheme.surface)
+            // 采样底色与页面底同色（background）：原用 surface，
+            // 与页面底两色，顶栏带下沿露出一截异色（用户点名）。
+            drawRect(scheme.background)
             drawContent()
         }
         Scaffold(
@@ -323,8 +384,8 @@ internal fun GlassDockMiuixSettings(
                         item {
                             when (tab) {
                                 0 -> HostsPage(state, log, pal, backdrop)
-                                1 -> ThemePage(state, pal, backdrop)
-                                else -> LogPage(state, log, pal, backdrop)
+                                1 -> ThemePage(state, pal, backdrop) { optionPopup = it }
+                                else -> LogPage(state, log, pal, backdrop) { logOverlay = it }
                             }
                         }
                     }
@@ -332,12 +393,28 @@ internal fun GlassDockMiuixSettings(
                 TopBarBlur(
                     pal, contentBackdrop,
                     if (!glassStyle && miuixBlurSupported) miuixContentBackdrop else null,
-                    scheme.surface,
+                    scheme.background,
                     if (tab == 0) collapse else 0f,
                 )
                 // 大标题覆盖层在模糊带之上（后画、z 序最高），祖先
                 // 无 clip——顶栏千万不要裁剪标题，静止/收起都不切字。
                 if (tab == 0) CollapsingTitle(pal = pal, progress = collapse)
+                // 液态玻璃选项弹窗：根层悬浮层（在内容层之上、采样
+                // contentBackdrop 做真玻璃），不走独立 Dialog 窗口。
+                optionPopup?.let { req ->
+                    GlassOptionPopup(req, pal, contentBackdrop) {
+                        optionPopup = null
+                    }
+                }
+                // 液态玻璃日志页弹窗：同选项弹窗，根层悬浮层采样
+                // contentBackdrop 做真玻璃，不走独立 Dialog 窗口
+                // （采不到页面 backdrop，面板只能实色，和 miuix 版
+                // 混在一起——用户点名两个一起改玻璃）。
+                logOverlay?.let { overlay ->
+                    GlassLogOverlay(overlay, state, log, pal, contentBackdrop) {
+                        logOverlay = null
+                    }
+                }
             }
         }
     }
@@ -346,9 +423,11 @@ internal fun GlassDockMiuixSettings(
 /**
  * 顶栏模糊随界面风格分版，不混用：
  * - Miuix 版 = JMComicX 高斯（BlurredBar GAUSSIAN）：miuix-blur
- *   textureBlur 整条均匀模糊，半径 30f，表面色 α0.82 混合，
- *   矩形带、无渐隐、无 Kyant 参数；采样源是 miuix 自己的
- *   LayerBackdrop。不支持 RuntimeShader 时退回实色表面面。
+ *   textureBlur 整条均匀模糊，半径 30f，页面底色 α0.82 混合
+ *   （JMComicX 用 surface，但本页底是 background，用 surface
+ *   带下沿会露一截异色，用户点名后改同色），矩形带、无渐隐、
+ *   无 Kyant 参数；采样源是 miuix 自己的 LayerBackdrop。
+ *   不支持 RuntimeShader 时退回实色页面底。
  * - 液态玻璃版 = Kyant 渐进（ProgressiveBlur 写法）：
  *   drawPlainBackdrop 矩形带只做 blur + AlphaMask 着色器把 alpha
  *   向下渐隐到 0，不用 lens（lens 只留给圆角玻璃件，矩形带用
@@ -362,7 +441,7 @@ private fun TopBarBlur(
     pal: Palette,
     kyantBackdrop: Backdrop,
     miuixBackdrop: LayerBackdrop?,
-    miuixSurface: Color,
+    miuixBase: Color,
     progress: Float,
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -370,7 +449,7 @@ private fun TopBarBlur(
     if (!pal.glass) {
         // Miuix 版：JMComicX 高斯整条 textureBlur。
         if (miuixBackdrop == null) {
-            Box(band.background(miuixSurface))
+            Box(band.background(miuixBase))
         } else {
             Box(
                 band.textureBlur(
@@ -379,7 +458,7 @@ private fun TopBarBlur(
                     blurRadius = 30f,
                     colors = BlurDefaults.blurColors(
                         blendColors = listOf(
-                            BlendColorEntry(color = miuixSurface.copy(alpha = 0.82f)),
+                            BlendColorEntry(color = miuixBase.copy(alpha = 0.82f)),
                         ),
                     ),
                 )
@@ -390,7 +469,10 @@ private fun TopBarBlur(
     // 液态玻璃版：Kyant 渐进模糊，静止渐隐在大标题顶边之前收完，
     // 标题不被罩；随收起进度全模糊段扩到状态栏+52dp 顶栏，
     // 渐隐只发生在最下面一截。
-    val tint = pal.scaffold
+    // 强调色生效时顶栏带往强调色轻染，与整页控件同色系；
+    // 背景本身保持单色，不做彩色底。
+    val tint = if (pal.tinted) lerp(pal.scaffold, pal.accent, 0.08f)
+        else pal.scaffold
     Box(
         band.drawPlainBackdrop(
             backdrop = kyantBackdrop,
@@ -507,9 +589,13 @@ private fun StyleCard(
     }
 }
 
-/** 设置行图标：KernelSU 式无背景 Material 图标（Filled，24dp，无底框）。 */
+/** 设置行图标：KernelSU 式无背景 Material 图标（Filled，24dp，无底框）。
+ *  液态玻璃版强调色生效时图标跟强调色走。 */
 @Composable
-private fun PrefIcon(icon: ImageVector, pal: Palette, tint: Color = pal.fg) {
+private fun PrefIcon(
+    icon: ImageVector, pal: Palette,
+    tint: Color = if (pal.tinted) pal.accent else pal.fg,
+) {
     Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
 }
 
@@ -543,6 +629,8 @@ private fun SwitchRow(
                 onSelect = onChange,
                 backdrop = backdrop,
                 dark = pal.dark,
+                // 强调色生效时开启色跟强调色走，不再写死 Kyant 绿。
+                accentOverride = if (pal.tinted) pal.accent else null,
             )
         } else {
             Switch(checked = checked, onCheckedChange = onChange)
@@ -560,7 +648,7 @@ private fun ArrowRow(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PrefIcon(icon, pal, tint = titleColor)
+        PrefIcon(icon, pal, tint = if (pal.tinted) pal.accent else titleColor)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = titleColor, fontSize = 16.sp)
@@ -570,7 +658,8 @@ private fun ArrowRow(
             }
         }
         Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null,
-            tint = pal.sub, modifier = Modifier.size(20.dp))
+            tint = if (pal.tinted) pal.accent else pal.sub,
+            modifier = Modifier.size(20.dp))
     }
 }
 
@@ -587,17 +676,20 @@ private fun Divider(pal: Palette) {
  * 页面（KernelSU 主题设置弹窗式样，截图 8298-8300）：整页背景
  * 变暗，面板锚在触发行右下方悬浮、不顶开下方内容，点面板外
  * 关闭；选项行选中主色字 + 右侧打勾（无蓝底），按压浅底。
- * 面板面两版区分：Miuix 版 surfaceContainer 实色（对齐
- * KernelSU GlassDropdownPreference 的面色/圆角/行高），液态
- * 玻璃版 Kyant DialogContent 的容器色（深 #121212 / 浅
- * #FAFAFA，悬浮在变暗背景上取 α0.94 保证可读）+ accent 主色
- * （深 #0091FF / 浅 #0088FF）。弹窗是独立窗口，采样不到页面
- * backdrop，面板不做真模糊（截图里也是近实色面）。
+ * 面板面两版分开实现不混：Miuix 版走本函数的 Dialog 窗口
+ * surfaceContainer 实色（对齐 KernelSU GlassDropdownPreference
+ * 的面色/圆角/行高）；液态玻璃版不在这里弹——独立 Dialog
+ * 窗口采样不到页面 backdrop，面板只能近实色（浅 #FAFAFA
+ * α0.94 与 miuix 白面板几乎无区别，真机反馈「浅色液态玻璃
+ * 弹窗还是 miuix 风格」），改把请求交给根层 GlassOptionPopup
+ * 页面内悬浮层采样内容层，按 Kyant DialogContent 原参数做
+ * 真玻璃。
  */
 @Composable
 private fun OptionPicker(
     icon: ImageVector, title: String,
     options: List<String>, selected: Int, pal: Palette,
+    onOpenPopup: (OptionPopupRequest) -> Unit,
     onSelect: (Int) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -615,36 +707,46 @@ private fun OptionPicker(
         Spacer(Modifier.width(12.dp))
         Text(title, color = pal.fg, fontSize = 16.sp,
             modifier = Modifier.weight(1f))
-        // 触发器随界面风格：液态玻璃版右边方框；Miuix 版无框，
-        // 只显示当前值 + 上下箭头（KernelSU 下拉行同款，截图
-        // 8298-8300 右边「红色⌄」），不再是玻璃胶囊框。
+        // 触发器两版一致：右边方框（圆角底 + 描边）显示当前值 +
+        // 下箭头。Miuix 版此前无框只显示值+上下箭头，与液态玻璃
+        // 版不一致（用户点名），改同款方框；底/描边色走 pal
+        // （Miuix 版描边是 scheme.dividerLine，Monet 跟着走）。
         Row(
-            (if (pal.glass) {
-                Modifier.clip(RoundedCornerShape(10.dp))
-                    .background(pal.track)
-                    .border(1.dp, pal.cardBorder, RoundedCornerShape(10.dp))
-            } else Modifier)
+            Modifier.clip(RoundedCornerShape(10.dp))
+                .background(pal.track)
+                .border(
+                    1.dp,
+                    // 强调色生效时触发器描边跟强调色走（底色 track 已染色）。
+                    if (pal.tinted) pal.accent.copy(alpha = 0.45f)
+                    else pal.cardBorder,
+                    RoundedCornerShape(10.dp),
+                )
                 .onGloballyPositioned {
                     anchorTopPx = it.positionInWindow().y
                     anchorBottomPx = it.positionInWindow().y + it.size.height
                 }
-                .clickable { expanded = true }
-                .padding(
-                    start = 12.dp, end = if (pal.glass) 6.dp else 0.dp,
-                    top = 7.dp, bottom = 7.dp,
-                ),
+                .clickable {
+                    if (pal.glass) {
+                        onOpenPopup(
+                            OptionPopupRequest(
+                                options, selected,
+                                anchorTopPx, anchorBottomPx, onSelect,
+                            )
+                        )
+                    } else expanded = true
+                }
+                .padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                options[selected],
-                color = if (pal.glass) pal.fg else pal.sub,
-                fontSize = if (pal.glass) 14.sp else 15.sp,
+                options[selected], fontSize = 14.sp,
+                color = if (pal.tinted) pal.accent else pal.fg,
             )
             Icon(
-                if (pal.glass) Icons.Rounded.KeyboardArrowDown
-                else Icons.Filled.UnfoldMore,
+                Icons.Rounded.KeyboardArrowDown,
                 contentDescription = "展开${title}选择",
-                tint = pal.sub, modifier = Modifier.size(20.dp),
+                tint = if (pal.tinted) pal.accent else pal.sub,
+                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -672,15 +774,9 @@ private fun OptionPicker(
                 val panelY = if (below) anchorBottomDp + 6f
                     else (anchorTopDp - 6f - panelH).coerceAtLeast(12f)
                 val scheme = MiuixTheme.colorScheme
-                val accent = if (pal.glass) {
-                    if (pal.dark) Color(0xFF0091FF) else Color(0xFF0088FF)
-                } else scheme.primary
-                val panelColor = if (pal.glass) {
-                    (if (pal.dark) Color(0xFF121212) else Color(0xFFFAFAFA))
-                        .copy(alpha = 0.94f)
-                } else scheme.surfaceContainer
-                val textColor =
-                    if (pal.glass) pal.fg else scheme.onSurfaceContainer
+                val accent = scheme.primary
+                val panelColor = scheme.surfaceContainer
+                val textColor = scheme.onSurfaceContainer
                 AnimatedVisibility(
                     visible = true,
                     enter = scaleIn(
@@ -698,22 +794,12 @@ private fun OptionPicker(
                         .offset(y = panelY.dp),
                 ) {
                     Column(
-                        Modifier.width(if (pal.glass) 232.dp else 208.dp)
+                        Modifier.width(208.dp)
                             .height(panelH.dp)
                             .shadow(16.dp, RoundedCornerShape(24.dp))
                             .clip(RoundedCornerShape(24.dp))
+                            // Miuix 版面板实色无描边（KernelSU 弹窗同款）。
                             .background(panelColor)
-                            // Miuix 版面板实色无描边（KernelSU 弹窗
-                            // 同款）；描边只留液态玻璃版。
-                            .then(
-                                if (pal.glass) Modifier.border(
-                                    0.8.dp,
-                                    if (pal.dark) Color.White
-                                        .copy(alpha = 0.12f)
-                                    else Color.Black.copy(alpha = 0.06f),
-                                    RoundedCornerShape(24.dp),
-                                ) else Modifier
-                            )
                             // 吃掉面板内点击，免得穿透到外层关闭。
                             .clickable(
                                 interactionSource =
@@ -772,6 +858,144 @@ private fun OptionPicker(
     }
 }
 
+/**
+ * 液态玻璃选项弹窗（根层悬浮层）：参数对齐 Kyant catalog
+ * DialogContent 原版——colorControls（浅色 brightness 0.2、
+ * saturation 1.5）+ blur（浅 16dp / 深 8dp）+ lens(24/48,
+ * depthEffect) + Highlight.Plain，容器色浅 #FAFAFA α0.6 /
+ * 深 #121212 α0.4，dim 浅 #29293A α0.23 / 深 #121212 α0.56，
+ * accent 浅 #0088FF / 深 #0091FF，文字纯黑/纯白。采样源是
+ * 内容层 contentBackdrop，面板后透出滚到下面的真内容模糊；
+ * 圆角 40dp（原版全宽对话框 48dp，此面板 232dp 宽取 40dp，
+ * 与 miuix 版 24dp 实色面板拉开区别）。方向同 miuix 版：下方
+ * 放得下朝下、放不下朝上，不限高不滚动；点面板外/返回键关闭。
+ * 根层悬浮层从窗口顶部起算，锚点用窗口坐标不扣状态栏。
+ */
+@Composable
+private fun GlassOptionPopup(
+    req: OptionPopupRequest, pal: Palette, backdrop: Backdrop,
+    onDismiss: () -> Unit,
+) {
+    val density = LocalDensity.current.density
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    val dimColor = if (pal.dark) Color(0xFF121212).copy(alpha = 0.56f)
+        else Color(0xFF29293A).copy(alpha = 0.23f)
+    // 面板面强调色生效时轻染一层（alpha 保持原版口径）。
+    val containerBase = if (pal.dark) Color(0xFF121212) else Color(0xFFFAFAFA)
+    val containerColor = (if (pal.tinted) lerp(containerBase, pal.accent, 0.08f)
+        else containerBase).copy(alpha = if (pal.dark) 0.4f else 0.6f)
+    // 强调色生效时选中字/勾跟强调色走；关 Monet 回 Kyant 原版蓝。
+    val accent = if (pal.tinted) pal.accent
+        else if (pal.dark) Color(0xFF0091FF) else Color(0xFF0088FF)
+    val textColor = if (pal.dark) Color.White else Color.Black
+    BoxWithConstraints(
+        Modifier.fillMaxSize()
+            .focusRequester(focusRequester).focusable()
+            .onKeyEvent {
+                if (it.type == KeyEventType.KeyUp && it.key == Key.Back) {
+                    onDismiss(); true
+                } else false
+            }
+            .background(dimColor)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onDismiss() }
+    ) {
+        val screenH = maxHeight.value
+        val panelH = 16f + req.options.size * 52f
+        val anchorBottomDp = req.anchorBottomPx / density
+        val anchorTopDp = req.anchorTopPx / density
+        val below = anchorBottomDp + 6f + panelH <= screenH - 12f
+        val panelY = if (below) anchorBottomDp + 6f
+            else (anchorTopDp - 6f - panelH).coerceAtLeast(12f)
+        AnimatedVisibility(
+            visible = true,
+            enter = scaleIn(
+                animationSpec = spring(dampingRatio = 0.95f, stiffness = 322f),
+                initialScale = 0.85f,
+                transformOrigin = TransformOrigin(1f, if (below) 0f else 1f),
+            ) + fadeIn(spring(dampingRatio = 0.95f, stiffness = 322f)),
+            modifier = Modifier.align(Alignment.TopEnd)
+                .padding(end = 16.dp)
+                .offset(y = panelY.dp),
+        ) {
+            Column(
+                Modifier.width(232.dp).height(panelH.dp)
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { RoundedRectangle(40.dp) },
+                        effects = {
+                            colorControls(
+                                brightness = if (pal.dark) 0f else 0.2f,
+                                saturation = 1.5f,
+                            )
+                            blur(
+                                if (pal.dark) 8f.dp.toPx()
+                                else 16f.dp.toPx()
+                            )
+                            lens(
+                                24f.dp.toPx(), 48f.dp.toPx(),
+                                depthEffect = true,
+                            )
+                        },
+                        highlight = { Highlight.Plain },
+                        onDrawSurface = { drawRect(containerColor) },
+                    )
+                    // 吃掉面板内点击，免得穿透到外层关闭。
+                    .clickable(
+                        interactionSource =
+                            remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {}
+                    .padding(vertical = 8.dp),
+            ) {
+                req.options.forEachIndexed { index, label ->
+                    val on = index == req.selected
+                    val interaction = remember { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .padding(horizontal = 7.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                if (pressed) {
+                                    if (pal.tinted) accent.copy(alpha = 0.14f)
+                                    else if (pal.dark) Color.White
+                                        .copy(alpha = 0.1f)
+                                    else Color.Black.copy(alpha = 0.1f)
+                                } else Color.Transparent
+                            )
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                            ) { req.onSelect(index); onDismiss() }
+                            .padding(horizontal = 13.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            label, fontSize = 16.sp,
+                            fontWeight = if (on) FontWeight.SemiBold
+                                else FontWeight.Medium,
+                            color = if (on) accent else textColor,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            Icons.Rounded.Check,
+                            contentDescription = if (on) "已选中" else null,
+                            tint = if (on) accent else Color.Transparent,
+                            modifier = Modifier.padding(start = 8.dp)
+                                .size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------- 应用页
 
 @Composable
@@ -803,7 +1027,8 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette, backd
                     Icon(
                         Icons.Filled.PowerSettingsNew,
                         contentDescription = null,
-                        tint = if (masterOn) EnabledDot else pal.sub,
+                        tint = if (!masterOn) pal.sub
+                            else if (pal.tinted) pal.accent else EnabledDot,
                         modifier = Modifier.size(28.dp),
                     )
                 }
@@ -833,12 +1058,15 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette, backd
                 ) {
                     Text(cat, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                         color = pal.fg, modifier = Modifier.weight(1f))
-                    Text("$on/${items.size}", fontSize = 13.sp, color = pal.sub)
+                    Text(
+                        "$on/${items.size}", fontSize = 13.sp,
+                        color = if (pal.tinted) pal.accent else pal.sub,
+                    )
                     Icon(
                         if (open) Icons.Rounded.KeyboardArrowDown
                         else Icons.Rounded.KeyboardArrowRight,
                         contentDescription = if (open) "收起" else "展开",
-                        tint = pal.sub,
+                        tint = if (pal.tinted) pal.accent else pal.sub,
                         modifier = Modifier.size(20.dp).padding(start = 4.dp),
                     )
                 }
@@ -911,7 +1139,8 @@ private fun HostCell(
             if (enabled) {
                 Box(
                     Modifier.align(Alignment.TopEnd).size(13.dp)
-                        .clip(CircleShape).background(EnabledDot)
+                        .clip(CircleShape)
+                        .background(if (pal.tinted) pal.accent else EnabledDot)
                         .border(2.dp, if (pal.dark) Color.Black else Color.White,
                             CircleShape)
                 )
@@ -1069,7 +1298,10 @@ private fun LspStatusCard(state: SettingsModel, log: LogBridge?, pal: Palette) {
  * 预览 + 选项卡（主题/界面风格右边方框弹悬浮弹窗）。
  */
 @Composable
-private fun ThemePage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
+private fun ThemePage(
+    state: SettingsModel, pal: Palette, backdrop: Backdrop,
+    onOpenPopup: (OptionPopupRequest) -> Unit,
+) {
     Column {
         Box(
             Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -1087,14 +1319,14 @@ private fun ThemePage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
                 icon = Icons.Filled.Contrast, title = "主题",
                 options = listOf("跟随系统", "浅色", "深色"),
                 selected = state.themeMode.value.coerceIn(0, 2),
-                pal = pal,
+                pal = pal, onOpenPopup = onOpenPopup,
             ) { state.setThemeMode(it) }
             Divider(pal)
             OptionPicker(
                 icon = Icons.Filled.DisplaySettings, title = "界面风格",
                 options = listOf("液态玻璃", "Miuix"),
                 selected = state.uiStyle.value.coerceIn(0, 1),
-                pal = pal,
+                pal = pal, onOpenPopup = onOpenPopup,
             ) { state.setUiStyle(it) }
             Divider(pal)
             SwitchRow(
@@ -1110,7 +1342,7 @@ private fun ThemePage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
                         options = AccentColorNames,
                         selected = state.accentColor.value
                             .coerceIn(0, AccentColorNames.lastIndex),
-                        pal = pal,
+                        pal = pal, onOpenPopup = onOpenPopup,
                     ) { state.setAccentColor(it) }
                     AnimatedVisibility(
                         visible = state.accentColor.value > 0
@@ -1122,7 +1354,7 @@ private fun ThemePage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
                                 options = PaletteStyles.map { it.name },
                                 selected = state.colorStyle.value
                                     .coerceIn(0, PaletteStyles.lastIndex),
-                                pal = pal,
+                                pal = pal, onOpenPopup = onOpenPopup,
                             ) { state.setColorStyle(it) }
                             Divider(pal)
                             OptionPicker(
@@ -1130,7 +1362,7 @@ private fun ThemePage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
                                 options = listOf("SPEC_2021", "SPEC_2025"),
                                 selected = state.colorSpec.value
                                     .coerceIn(0, 1),
-                                pal = pal,
+                                pal = pal, onOpenPopup = onOpenPopup,
                             ) { state.setColorSpec(it) }
                         }
                     }
@@ -1146,8 +1378,9 @@ private fun ThemePage(state: SettingsModel, pal: Palette, backdrop: Backdrop) {
  * 手机预览（主题页顶部，KernelSU 主题设置同款手机框）：细描边
  * 圆角手机框里是渐变壁纸屏，真 LiquidBottomTabs 摆在手机底部
  * （同宿主玻璃参数，固定四格、固定显示标签），点按切格、
- * 按压不位移不变形（pressInteractive=false）；
- * 壁纸深浅随设置主题，预览即当前主题效果。
+ * 选中胶囊可拖动（同真机）；容器静态（staticContainer）——
+ * 按住拖动时整条 Dock 不缩放不位移，页面界面不动，胶囊自身
+ * 按压放大/高光保留。壁纸深浅随设置主题，预览即当前主题效果。
  */
 @Composable
 private fun PhonePreview(pal: Palette) {
@@ -1162,7 +1395,9 @@ private fun PhonePreview(pal: Palette) {
     Box(
         Modifier.width(196.dp).height(356.dp)
             .border(
-                1.dp, pal.fg.copy(alpha = 0.35f),
+                1.dp,
+                if (pal.tinted) pal.accent.copy(alpha = 0.55f)
+                else pal.fg.copy(alpha = 0.35f),
                 RoundedCornerShape(36.dp),
             )
             .padding(10.dp)
@@ -1234,7 +1469,7 @@ private fun PhonePreview(pal: Palette) {
                     darkOverride = pal.dark,
                     contentColor = Color.White,
                     accentOverride = pal.accent.toArgb(),
-                    pressInteractive = false,
+                    staticContainer = true,
                     modifier = Modifier.fillMaxWidth(),
                 ) { activate, progressValue, _ ->
                     tabs.forEachIndexed { index, (icon, label) ->
@@ -1259,8 +1494,22 @@ private fun PhonePreview(pal: Palette) {
 
 // ---------------------------------------------------------------- 日志页
 
+/**
+ * 日志页两个弹窗随界面风格分版，不混：
+ * - 液态玻璃版：不在本页弹 Dialog——独立 Dialog 窗口采样不到
+ *   页面 backdrop，面板只能实色（浅色纯白、深色 #1E1E2E，
+ *   查看日志恒深色 #1C1C1E），与 miuix 实色面板混在一起；
+ *   改把请求交给根层 GlassLogOverlay 页面内悬浮层采样内容层，
+ *   按 Kyant DialogContent 原参数做真玻璃（同 GlassOptionPopup）。
+ * - Miuix 版：本页 Dialog 窗口 surfaceContainer 实色面板，
+ *   文字/强调色走 miuix scheme（Monet 强调色跟着走）。
+ * 两个弹窗的内容本体共用，只换面板面与配色。
+ */
 @Composable
-private fun LogPage(state: SettingsModel, log: LogBridge?, pal: Palette, backdrop: Backdrop) {
+private fun LogPage(
+    state: SettingsModel, log: LogBridge?, pal: Palette, backdrop: Backdrop,
+    onOpenGlassOverlay: (LogOverlay) -> Unit,
+) {
     val text = log?.read().orEmpty()
     var showLog by remember { mutableStateOf(false) }
     var showUpload by remember { mutableStateOf(false) }
@@ -1273,7 +1522,9 @@ private fun LogPage(state: SettingsModel, log: LogBridge?, pal: Palette, backdro
         ArrowRow(
             Icons.AutoMirrored.Filled.Article, "查看日志",
             if (text.isBlank()) "暂无日志" else "点击查看日志明细", pal,
-        ) { showLog = true }
+        ) {
+            if (pal.glass) onOpenGlassOverlay(LogOverlay.Log) else showLog = true
+        }
         Divider(pal)
         ArrowRow(
             Icons.AutoMirrored.Filled.Article, "日志自动上传",
@@ -1283,76 +1534,91 @@ private fun LogPage(state: SettingsModel, log: LogBridge?, pal: Palette, backdro
                 else -> state.logUploadStatus.value
             },
             pal,
-        ) { state.refreshLogUploadStatus(); showUpload = true }
+        ) {
+            state.refreshLogUploadStatus()
+            if (pal.glass) onOpenGlassOverlay(LogOverlay.Upload) else showUpload = true
+        }
     }
     if (showLog) {
         LogDialog(
             text = text,
+            pal = pal,
             onDismiss = { showLog = false },
             onExport = { payload -> log?.export(payload) },
             onClear = { log?.clear(); showLog = false },
         )
     }
     if (showUpload) {
-        var tokenDraft by remember { mutableStateOf(state.githubToken.value) }
-        SettingsDialog("日志自动上传", pal, onDismiss = { showUpload = false }) {
-            Text(
-                "打开软件后，运行日志会自动同步到 GitHub 仓库 " +
-                    "x59420/aurora-dock 的 logs/device-log.txt，不用再手动导出。" +
-                    "令牌只存在本机，不会进仓库。",
-                color = pal.sub, fontSize = 14.sp,
-                modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
-            OutlinedTextField(
-                value = tokenDraft,
-                onValueChange = { tokenDraft = it },
-                label = { Text("GitHub 令牌") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                if (state.logUploadStatus.value.isBlank()) "尚未上传过"
-                else "最近状态：${state.logUploadStatus.value}",
-                color = pal.sub, fontSize = 13.sp,
-                modifier = Modifier.padding(top = 10.dp))
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                DialogButton("取消", pal.sub) { showUpload = false }
-                DialogButton("立即上传", pal.accent) {
-                    state.setGithubToken(tokenDraft.trim())
-                    state.uploadLogNow()
-                }
-                DialogButton("保存", pal.accent) {
-                    state.setGithubToken(tokenDraft.trim())
-                    showUpload = false
-                }
-            }
+        SettingsDialog("日志自动上传", onDismiss = { showUpload = false }) {
+            UploadDialogContent(
+                state, pal.sub, pal.accent,
+            ) { showUpload = false }
         }
     }
 }
 
+/** 日志自动上传弹窗内容本体（两版共用，只换配色）。 */
+@Composable
+private fun UploadDialogContent(
+    state: SettingsModel, subColor: Color, accentColor: Color,
+    onClose: () -> Unit,
+) {
+    var tokenDraft by remember { mutableStateOf(state.githubToken.value) }
+    Text(
+        "打开软件后，运行日志会自动同步到 GitHub 仓库 " +
+            "x59420/aurora-dock 的 logs/device-log.txt，不用再手动导出。" +
+            "令牌只存在本机，不会进仓库。",
+        color = subColor, fontSize = 14.sp,
+        modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
+    OutlinedTextField(
+        value = tokenDraft,
+        onValueChange = { tokenDraft = it },
+        label = { Text("GitHub 令牌") },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        // 输入框跟强调色走（此前走 Material 默认色，与整页脱节）。
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = accentColor,
+            focusedLabelColor = accentColor,
+            cursorColor = accentColor,
+            unfocusedBorderColor = subColor.copy(alpha = 0.5f),
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(
+        if (state.logUploadStatus.value.isBlank()) "尚未上传过"
+        else "最近状态：${state.logUploadStatus.value}",
+        color = subColor, fontSize = 13.sp,
+        modifier = Modifier.padding(top = 10.dp))
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        DialogButton("取消", subColor) { onClose() }
+        DialogButton("立即上传", accentColor) {
+            state.setGithubToken(tokenDraft.trim())
+            state.uploadLogNow()
+        }
+        DialogButton("保存", accentColor) {
+            state.setGithubToken(tokenDraft.trim())
+            onClose()
+        }
+    }
+}
+
+/** Miuix 版弹窗面板：Dialog 窗口 surfaceContainer 实色，无描边。 */
 @Composable
 private fun SettingsDialog(
-    title: String, pal: Palette, onDismiss: () -> Unit,
+    title: String, onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         val scheme = MiuixTheme.colorScheme
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                .background(
-                    if (pal.glass) {
-                        if (pal.dark) Color(0xFF1E1E2E) else Color.White
-                    } else scheme.surfaceContainer
-                )
-                .then(
-                    if (pal.glass) Modifier.border(
-                        1.dp, pal.cardBorder, RoundedCornerShape(24.dp))
-                    else Modifier
-                )
+                .background(scheme.surfaceContainer)
                 .padding(20.dp)
         ) {
-            Text(title, color = pal.fg, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = scheme.onSurfaceContainer, fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold)
             content()
         }
     }
@@ -1370,11 +1636,166 @@ private fun moduleVersionName(ctx: Context): String =
 
 // ---------------------------------------------------------------- 日志弹窗
 
-@OptIn(ExperimentalFoundationApi::class)
+/** 查看日志弹窗配色（两版各传一套，内容本体共用）。 */
+private class LogDialogColors(
+    val title: Color, val sub: Color, val line: Color,
+    val accent: Color, val danger: Color, val notice: Color,
+)
+
+/** Miuix 版查看日志：Dialog 窗口 surfaceContainer 实色，配色走 scheme。 */
 @Composable
 private fun LogDialog(
     text: String,
+    pal: Palette,
     onDismiss: () -> Unit,
+    onExport: (String) -> String?,
+    onClear: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        val scheme = MiuixTheme.colorScheme
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 560.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(scheme.surfaceContainer).padding(16.dp)
+        ) {
+            LogDialogContent(
+                text,
+                LogDialogColors(
+                    title = scheme.onSurfaceContainer,
+                    sub = scheme.onSurfaceVariantSummary,
+                    line = scheme.onSurfaceContainer,
+                    accent = scheme.primary,
+                    danger = scheme.error,
+                    notice = if (pal.dark) Color(0xFF8FD18F)
+                        else Color(0xFF2E7D32),
+                ),
+                onExport, onClear,
+            )
+        }
+    }
+}
+
+/**
+ * 液态玻璃日志页弹窗（根层悬浮层）：参数对齐 Kyant catalog
+ * DialogContent 原版，同 GlassOptionPopup——colorControls（浅色
+ * brightness 0.2、saturation 1.5）+ blur（浅 16dp / 深 8dp）+
+ * lens(24/48, depthEffect) + Highlight.Plain，容器色浅 #FAFAFA
+ * α0.6 / 深 #121212 α0.4，dim 浅 #29293A α0.23 / 深 #121212
+ * α0.56，accent 浅 #0088FF / 深 #0091FF，文字纯黑/纯白（次要
+ * 文字 α0.68，同原版正文）。采样源是内容层 contentBackdrop，
+ * 面板后透出页面内容的真模糊；圆角 40dp（原版全宽对话框
+ * 48dp，此面板近全宽取 40dp，与 miuix 版 24dp 实色面板拉开
+ * 区别）。点面板外/返回键关闭，切 tab 自动关闭（根层清状态）。
+ */
+@Composable
+private fun GlassLogOverlay(
+    overlay: LogOverlay, state: SettingsModel, log: LogBridge?,
+    pal: Palette, backdrop: Backdrop, onDismiss: () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    val dimColor = if (pal.dark) Color(0xFF121212).copy(alpha = 0.56f)
+        else Color(0xFF29293A).copy(alpha = 0.23f)
+    // 面板面强调色生效时轻染一层（alpha 保持原版口径）。
+    val containerBase = if (pal.dark) Color(0xFF121212) else Color(0xFFFAFAFA)
+    val containerColor = (if (pal.tinted) lerp(containerBase, pal.accent, 0.08f)
+        else containerBase).copy(alpha = if (pal.dark) 0.4f else 0.6f)
+    // 强调色生效时按钮/选中行跟强调色走；关 Monet 回 Kyant 原版蓝。
+    val accent = if (pal.tinted) pal.accent
+        else if (pal.dark) Color(0xFF0091FF) else Color(0xFF0088FF)
+    val textColor = if (pal.dark) Color.White else Color.Black
+    val subColor = textColor.copy(alpha = 0.68f)
+    Box(
+        Modifier.fillMaxSize()
+            .focusRequester(focusRequester).focusable()
+            .onKeyEvent {
+                if (it.type == KeyEventType.KeyUp && it.key == Key.Back) {
+                    onDismiss(); true
+                } else false
+            }
+            .background(dimColor)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onDismiss() },
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedVisibility(
+            visible = true,
+            enter = scaleIn(
+                animationSpec = spring(dampingRatio = 0.95f, stiffness = 322f),
+                initialScale = 0.9f,
+            ) + fadeIn(spring(dampingRatio = 0.95f, stiffness = 322f)),
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 48.dp),
+        ) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .then(
+                        if (overlay == LogOverlay.Log) {
+                            Modifier.heightIn(max = 560.dp)
+                        } else Modifier
+                    )
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { RoundedRectangle(40.dp) },
+                        effects = {
+                            colorControls(
+                                brightness = if (pal.dark) 0f else 0.2f,
+                                saturation = 1.5f,
+                            )
+                            blur(
+                                if (pal.dark) 8f.dp.toPx()
+                                else 16f.dp.toPx()
+                            )
+                            lens(
+                                24f.dp.toPx(), 48f.dp.toPx(),
+                                depthEffect = true,
+                            )
+                        },
+                        highlight = { Highlight.Plain },
+                        onDrawSurface = { drawRect(containerColor) },
+                    )
+                    // 吃掉面板内点击，免得穿透到外层关闭。
+                    .clickable(
+                        interactionSource =
+                            remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {}
+                    .padding(20.dp),
+            ) {
+                when (overlay) {
+                    LogOverlay.Upload -> {
+                        Text("日志自动上传", color = textColor, fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold)
+                        UploadDialogContent(state, subColor, accent, onDismiss)
+                    }
+                    LogOverlay.Log -> LogDialogContent(
+                        log?.read().orEmpty(),
+                        LogDialogColors(
+                            title = textColor,
+                            sub = subColor,
+                            line = textColor,
+                            accent = accent,
+                            danger = if (pal.dark) Color(0xFFFF6B6B)
+                                else Color(0xFFD32F2F),
+                            notice = if (pal.dark) Color(0xFF8FD18F)
+                                else Color(0xFF2E7D32),
+                        ),
+                        onExport = { payload -> log?.export(payload) },
+                        onClear = { log?.clear(); onDismiss() },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 查看日志内容本体（两版共用，只换配色）。 */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ColumnScope.LogDialogContent(
+    text: String,
+    colors: LogDialogColors,
     onExport: (String) -> String?,
     onClear: () -> Unit,
 ) {
@@ -1383,88 +1804,80 @@ private fun LogDialog(
     var checked by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var selecting by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = 560.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF1C1C1E)).padding(16.dp)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (selecting) "已选 ${checked.size} 项" else "运行日志",
-                    color = Color.White, fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                if (selecting) {
-                    Text("取消", color = Color(0xFFA0A0A8), fontSize = 14.sp,
-                        modifier = Modifier.clickable {
-                            selecting = false
-                            checked = emptySet()
-                        }.padding(8.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (selecting) "已选 ${checked.size} 项" else "运行日志",
+            color = colors.title, fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        if (selecting) {
+            Text("取消", color = colors.sub, fontSize = 14.sp,
+                modifier = Modifier.clickable {
+                    selecting = false
+                    checked = emptySet()
+                }.padding(8.dp))
+        }
+        Text("导出", color = colors.accent, fontSize = 14.sp,
+            modifier = Modifier.clickable {
+                val payload = if (checked.isEmpty()) lines.joinToString("\n")
+                else checked.sorted().joinToString("\n") { lines[it] }
+                val path = onExport(payload)
+                notice = if (path != null) "已导出：$path" else "导出失败"
+            }.padding(8.dp))
+        val clipboardCtx = LocalContext.current
+        Text("复制", color = colors.accent, fontSize = 14.sp,
+            modifier = Modifier.clickable {
+                val payload = if (checked.isEmpty()) lines.joinToString("\n")
+                else checked.sorted().joinToString("\n") { lines[it] }
+                val cm = clipboardCtx.getSystemService(
+                    Context.CLIPBOARD_SERVICE)
+                    as? android.content.ClipboardManager
+                cm?.setPrimaryClip(
+                    android.content.ClipData.newPlainText("aurora-log", payload))
+                notice = "已复制，可直接粘贴发送"
+            }.padding(8.dp))
+        Text("清空", color = colors.danger, fontSize = 14.sp,
+            modifier = Modifier.clickable { onClear() }.padding(8.dp))
+    }
+    if (notice != null) {
+        Text(notice!!, color = colors.notice, fontSize = 12.sp,
+            modifier = Modifier.padding(bottom = 6.dp))
+    }
+    if (lines.isEmpty()) {
+        Text("暂无日志", color = colors.sub, modifier = Modifier.padding(12.dp))
+    } else {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            items(lines.size) { index ->
+                val line = lines[index]
+                val day = line.take(5)
+                if (index == 0 || lines[index - 1].take(5) != day) {
+                    Text(day, color = colors.sub, fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
                 }
-                Text("导出", color = Color(0xFF6CB4FF), fontSize = 14.sp,
-                    modifier = Modifier.clickable {
-                        val payload = if (checked.isEmpty()) lines.joinToString("\n")
-                        else checked.sorted().joinToString("\n") { lines[it] }
-                        val path = onExport(payload)
-                        notice = if (path != null) "已导出：$path" else "导出失败"
-                    }.padding(8.dp))
-                val clipboardCtx = LocalContext.current
-                Text("复制", color = Color(0xFF6CB4FF), fontSize = 14.sp,
-                    modifier = Modifier.clickable {
-                        val payload = if (checked.isEmpty()) lines.joinToString("\n")
-                        else checked.sorted().joinToString("\n") { lines[it] }
-                        val cm = clipboardCtx.getSystemService(
-                            Context.CLIPBOARD_SERVICE)
-                            as? android.content.ClipboardManager
-                        cm?.setPrimaryClip(
-                            android.content.ClipData.newPlainText("aurora-log", payload))
-                        notice = "已复制，可直接粘贴发送"
-                    }.padding(8.dp))
-                Text("清空", color = Color(0xFFFF6B6B), fontSize = 14.sp,
-                    modifier = Modifier.clickable { onClear() }.padding(8.dp))
-            }
-            if (notice != null) {
-                Text(notice!!, color = Color(0xFF8FD18F), fontSize = 12.sp,
-                    modifier = Modifier.padding(bottom = 6.dp))
-            }
-            if (lines.isEmpty()) {
-                Text("暂无日志", color = Color(0xFFA0A0A8), modifier = Modifier.padding(12.dp))
-            } else {
-                LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                    items(lines.size) { index ->
-                        val line = lines[index]
-                        val day = line.take(5)
-                        if (index == 0 || lines[index - 1].take(5) != day) {
-                            Text(day, color = Color(0xFF9AA4B2), fontSize = 12.sp,
-                                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
-                        }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    if (selecting) {
+                        Text(if (index in checked) "☑" else "☐",
+                            color = colors.sub, fontSize = 15.sp,
+                            modifier = Modifier.clickable {
+                                checked = if (index in checked) checked - index else checked + index
+                            }.padding(end = 8.dp, top = 4.dp))
+                    }
+                    Column(Modifier.weight(1f).combinedClickable(
+                        onClick = {
                             if (selecting) {
-                                Text(if (index in checked) "☑" else "☐",
-                                    color = Color(0xFF9AA4B2), fontSize = 15.sp,
-                                    modifier = Modifier.clickable {
-                                        checked = if (index in checked) checked - index else checked + index
-                                    }.padding(end = 8.dp, top = 4.dp))
+                                checked = if (index in checked) checked - index else checked + index
+                            } else {
+                                selected = if (selected == index) null else index
                             }
-                            Column(Modifier.weight(1f).combinedClickable(
-                                onClick = {
-                                    if (selecting) {
-                                        checked = if (index in checked) checked - index else checked + index
-                                    } else {
-                                        selected = if (selected == index) null else index
-                                    }
-                                },
-                                onLongClick = {
-                                    selecting = true
-                                    checked = checked + index
-                                },
-                            ).padding(vertical = 5.dp)) {
-                                Text(line, color = Color(0xFFEDEDF2), fontSize = 13.sp)
-                                if (selected == index) {
-                                    Text("日期：${line.take(5)}  时间：${line.substring(6).take(8)}\n完整内容：$line",
-                                        color = Color(0xFFA9C9FF), fontSize = 12.sp,
-                                        modifier = Modifier.padding(top = 5.dp))
-                                }
-                            }
+                        },
+                        onLongClick = {
+                            selecting = true
+                            checked = checked + index
+                        },
+                    ).padding(vertical = 5.dp)) {
+                        Text(line, color = colors.line, fontSize = 13.sp)
+                        if (selected == index) {
+                            Text("日期：${line.take(5)}  时间：${line.substring(6).take(8)}\n完整内容：$line",
+                                color = colors.accent, fontSize = 12.sp,
+                                modifier = Modifier.padding(top = 5.dp))
                         }
                     }
                 }

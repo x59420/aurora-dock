@@ -164,6 +164,34 @@ public final class SelfMask {
     }
 
     /**
+     * 登记逐帧守卫（丝目/电信专用）：与 clearBackground 的区别是
+     * 当下没底色也登记。clearBackground 见 bg/fg 皆空直接返回、不进
+     * 登记表，宿主之后（切 tab/重刷）才把底色写上时 enforceFrame
+     * 压不住，只能等轮询摘——用户看到的就是「没有底色、立马又
+     * 出来底色」闪现（丝目 2026-12-17 11:58 日志：切到选中格=2
+     * 同秒整宽 View 1280x156 才被轮询摘掉）。登记后宿主写回的
+     * 底色在绘制前同一帧被摘，不上屏。原值记账同 clearBackground，
+     * 还原走 restoreBackground。
+     */
+    public static void guardBackground(View v) {
+        if (v == null) return;
+        synchronized (GIVE_UP) {
+            if (GIVE_UP.containsKey(v)) return;
+        }
+        try {
+            synchronized (ORIGINAL_BG) {
+                if (!ORIGINAL_BG.containsKey(v)) {
+                    ORIGINAL_BG.put(v, v.getBackground());
+                    ORIGINAL_FG.put(v, v.getForeground());
+                }
+            }
+            if (v.getBackground() != null) v.setBackground(null);
+            if (v.getForeground() != null) v.setForeground(null);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
      * 宿主把我们摘掉的底色又写回来了 —— 再摘一次。
      *
      * 淘宝 / 闲鱼 / 拼多多 / 得物 / 贴吧 换页（个人中心、领券、聊天、视频）时会把底栏那层

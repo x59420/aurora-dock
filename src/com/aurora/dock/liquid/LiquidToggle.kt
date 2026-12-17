@@ -1,7 +1,9 @@
 // Adapted from Kyant0/AndroidLiquidGlass catalog LiquidToggle (Apache 2.0):
 // track/thumb sizes, drag, springs and glass effects follow the original.
-// Retained adaptation: dark is passed in (settings theme can force
-// light/dark) instead of reading the system theme.
+// Retained adaptations: dark is passed in (settings theme can force
+// light/dark) instead of reading the system theme; accentOverride lets
+// the settings Monet accent colour replace the original green on-colour
+// (null keeps the original).
 
 package com.aurora.dock.liquid
 
@@ -53,11 +55,12 @@ fun LiquidToggle(
     onSelect: (Boolean) -> Unit,
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
-    dark: Boolean = false
+    dark: Boolean = false,
+    accentOverride: Color? = null
 ) {
     val isLightTheme = !dark
-    val accentColor =
-        if (isLightTheme) Color(0xFF34C759)
+    val accentColor = accentOverride
+        ?: if (isLightTheme) Color(0xFF34C759)
         else Color(0xFF30D158)
     val trackColor =
         if (isLightTheme) Color(0xFF787878).copy(0.2f)

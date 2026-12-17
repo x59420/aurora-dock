@@ -99,9 +99,10 @@ fun LiquidBottomTabs(
     collapseProgress: Float = 0f,
     /** 收起态点圆展开。 */
     onCollapsedTap: () -> Unit = {},
-    /** 按压/拖动反馈（高光、胶囊拖动、容器缩放位移）；设置页
-     *  手机预览关掉，按住预览 Dock 界面不位移不变形，点按切格保留。 */
-    pressInteractive: Boolean = true,
+    /** 容器静态：胶囊可拖、高光/胶囊按压反馈保留，但整条容器
+     *  不缩放不位移（panelOffset 恒 0）。设置页手机预览用——
+     *  预览 Dock 要能拖，按住时页面界面不要动。 */
+    staticContainer: Boolean = false,
     content: @Composable RowScope.((Int) -> Unit, Float, Float) -> Unit
 ) {
     val isLightTheme = !(darkOverride ?: isSystemInDarkTheme())
@@ -146,8 +147,9 @@ fun LiquidBottomTabs(
         val totalWidthPx = constraints.maxWidth.toFloat()
 
         val offsetAnimation = remember { Animatable(0f) }
-        val panelOffset by remember(density) {
+        val panelOffset by remember(density, staticContainer) {
             derivedStateOf {
+                if (staticContainer) return@derivedStateOf 0f
                 val fraction = (offsetAnimation.value / totalWidthPx).fastCoerceIn(-1f, 1f)
                 with(density) {
                     4f.dp.toPx() * fraction.sign * EaseOut.transform(abs(fraction))
@@ -231,7 +233,7 @@ fun LiquidBottomTabs(
 
         // InteractiveHighlight 内部构造 RuntimeShader，API 33+ 才有。
         val interactiveHighlight = remember(animationScope, dampedDragAnimation) {
-            if (android.os.Build.VERSION.SDK_INT < 33 || !pressInteractive) null else InteractiveHighlight(
+            if (android.os.Build.VERSION.SDK_INT < 33) null else InteractiveHighlight(
                 animationScope = animationScope,
                 position = { size, _ ->
                     Offset(
@@ -260,7 +262,10 @@ fun LiquidBottomTabs(
                                 lens(24f.dp.toPx(), 24f.dp.toPx())
                             },
                             layerBlock = {
-                                val progress = dampedDragAnimation.pressProgress
+                                // staticContainer（设置页预览）容器不缩放，
+                                // 拖动只动胶囊，界面不位移不变形。
+                                val progress = if (staticContainer) 0f
+                                    else dampedDragAnimation.pressProgress
                                 val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
                                 scaleX = scale
                                 scaleY = scale
@@ -280,7 +285,7 @@ fun LiquidBottomTabs(
                             indication = null,
                             onClick = onCollapsedTap
                         )
-                    } else if (isBlurEnabled && pressInteractive) {
+                    } else if (isBlurEnabled) {
                         interactiveHighlight?.modifier ?: Modifier
                     } else Modifier
                 )
@@ -369,7 +374,6 @@ fun LiquidBottomTabs(
                         }
                         .then(
                             if (collapsed) Modifier
-                            else if (!pressInteractive) Modifier
                             else (interactiveHighlight?.gestureModifier ?: Modifier)
                                 .then(dampedDragAnimation.modifier)
                         )
@@ -427,7 +431,7 @@ fun LiquidBottomTabs(
                                 if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                                 else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                         }
-                        .then(if (collapsed || !pressInteractive) Modifier else dampedDragAnimation.modifier)
+                        .then(if (collapsed) Modifier else dampedDragAnimation.modifier)
                         .clip(Capsule())
                         .background(accentColor.copy(alpha = 0.15f), Capsule())
                         .height(capsuleHeight)

@@ -123,15 +123,13 @@ public final class SimuChrome {
         // 宿主重刷底色时逐帧守卫在绘制前再摘，漏不了一帧。
         // 日志（0.2.34，04:13）里整宽 View 1280x156 被反复摘，
         // 说明宿主确实在重刷这一层；底栏里整宽的薄子层一并登记。
-        com.aurora.dock.SelfMask.clearBackground(bar);
-        for (int i = 0; i < bar.getChildCount(); i++) {
-            View c = bar.getChildAt(i);
-            if (c == null || c.getVisibility() != View.VISIBLE) continue;
-            if (c.getWidth() >= rootW * 0.9f
-                    && c.getHeight() <= bar.getHeight()) {
-                com.aurora.dock.SelfMask.clearBackground(c);
-            }
-        }
+        // 2026-12-17 11:58 日志：首页时底栏层没底色、切到选中格=2
+        // 同秒整宽 View 1280x156 才被轮询摘——clearBackground 当下
+        // 无底色不登记，宿主切 tab 后写上的底色逐帧守卫压不住，
+        // 用户看到「没有底色、立马又出来」。改 guardBackground：
+        // 底栏整棵子树（不看可见性/尺寸，当下 GONE 的层之后显示
+        // 也带底色）全部预登记，宿主写回绘制前同帧摘掉。
+        guardBarTree(bar);
         // 旧版刷过 rootView 纯色：还原，免得盖住页面真背景。
         if (parent.getBackground() instanceof ColorDrawable
                 && solidBg(parent) == 0xFF100E1C) {
@@ -268,6 +266,18 @@ public final class SimuChrome {
             color = solidBg(v);
             if (color != 0) break;
         }
+        // 2026-12-17 11:58 日志：页面根/container/rootView 三层
+        // bg 全是「无」，syncWindowBg 一直空转，窗口还留官方深色
+        // #100e1c，而页面已是浅色（采样 luma 240）——内边距空带
+        // 透出的就是那条深色底。真背景在更深层：往子树里找整宽
+        // 够高带实色的最大一块（页面底），拿它同步窗口。
+        if (color == 0) {
+            for (View v : layers) {
+                if (v == null) continue;
+                color = deepestSolid(v);
+                if (color != 0) break;
+            }
+        }
         if (color == 0) return;
         Window w = act.getWindow();
         if (w == null) return;
@@ -373,6 +383,55 @@ public final class SimuChrome {
             changed = true;
         }
         return changed;
+    }
+
+    /** 底栏整棵子树预登记逐帧守卫（见 fillContainer 处注释）。 */
+    private static void guardBarTree(View root) {
+        ArrayDeque<View> queue = new ArrayDeque<View>();
+        queue.add(root);
+        int budget = 300;
+        while (!queue.isEmpty() && budget-- > 0) {
+            View v = queue.poll();
+            if (v == null) continue;
+            com.aurora.dock.SelfMask.guardBackground(v);
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    queue.add(g.getChildAt(i));
+                }
+            }
+        }
+    }
+
+    /** 子树里整宽够高带实色背景的最大一块的颜色（页面真底色）。 */
+    private static int deepestSolid(View root) {
+        int rootW = root.getWidth();
+        int rootH = root.getHeight();
+        if (rootW <= 0 || rootH <= 0) return 0;
+        int bestArea = 0;
+        int color = 0;
+        ArrayDeque<View> queue = new ArrayDeque<View>();
+        queue.add(root);
+        int budget = 2000;
+        while (!queue.isEmpty() && budget-- > 0) {
+            View v = queue.poll();
+            if (v == null || v.getVisibility() != View.VISIBLE) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    queue.add(g.getChildAt(i));
+                }
+            }
+            if (v.getWidth() < rootW * 0.9f || v.getHeight() < rootH * 0.5f) continue;
+            int c = solidBg(v);
+            if (c == 0) continue;
+            int area = v.getWidth() * v.getHeight();
+            if (area > bestArea) {
+                bestArea = area;
+                color = c;
+            }
+        }
+        return color;
     }
 
     private static void clearNavBar(Activity act) {
