@@ -68,7 +68,7 @@ public final class InstagramSheet {
             STATES.put(act, st);
         }
         long now = SystemClock.uptimeMillis();
-        if (st != null && now - st.scanAt < 100L) return st.held;
+        if (st != null && now - st.scanAt < 32L) return st.held;
         if (st != null) st.scanAt = now;
         // 锁存优先：面板还挂着就一直收，翻评论/滚动不重认、不闪。
         if (st != null && st.heldView != null) {
@@ -76,13 +76,16 @@ public final class InstagramSheet {
             if (hv != null && hv.isAttachedToWindow()
                     && hv.getVisibility() == View.VISIBLE
                     && hv.getAlpha() >= 0.1f
-                    && hv.getWidth() > 0 && hv.getHeight() > 0
-                    && hasVisibleContent(hv, decor.getWidth())) {
+                    && hv.getWidth() > 0 && hv.getHeight() > 0) {
+                // 分享面板翻动硬收（用户 2026-12-19）：锁存验活不再要求
+                // hasVisibleContent——面板内滚动回收节点时它会假阴性，
+                // 连续 miss 放行 Dock 冒出来。容器还挂着/可见/有尺寸
+                // 就是面板还在，关面板容器必 GONE/离树。
                 st.missStreak = 0;
                 return true;
             }
-            // 连续 4 拍（约 800ms）验不过才算真关了，单拍抖动不放 Dock。
-            if (++st.missStreak < 4) return true;
+            // 连续 10 拍（约 2 秒）验不过才算真关了，翻动抖动不放 Dock。
+            if (++st.missStreak < 10) return true;
             st.heldView = null;
             st.missStreak = 0;
             st.held = false;

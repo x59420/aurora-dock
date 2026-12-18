@@ -76,6 +76,11 @@ public final class DouyinDockController {
         boolean paused;
         Runnable poll;
         int tick;
+        /** 性能优化：冷启动 1.8s/切格 450ms 沉降期延后采样泵与角标扫（上游移植文件不动）。 */
+        long perfSettleUntil;
+        int[] perfBadgeCache;
+        String[] perfBadgeTextCache;
+        android.graphics.Bitmap[] perfBadgeImageCache;
         boolean barCheckDue;
         int lastW;
         int lastH;
@@ -247,6 +252,7 @@ public final class DouyinDockController {
             }
 
             final Holder h = new Holder();
+            h.perfSettleUntil = SystemClock.uptimeMillis() + 1800L;
             h.bar = bar;
             h.content = content;
             collectTabs(h);
@@ -352,6 +358,8 @@ public final class DouyinDockController {
     /** 公开版主路：原生格 performClick，失败才在格内找可点后代。 */
     private static void onTab(Activity act, Holder h, int index) {
         if (!h.live || index < 0 || index >= 5) return;
+        h.perfSettleUntil = Math.max(h.perfSettleUntil,
+                SystemClock.uptimeMillis() + 450L);
         try {
             View row = DouyinBridge.findNavigation(act.getWindow().getDecorView());
             View item = null;
@@ -396,7 +404,8 @@ public final class DouyinDockController {
                 attempt(act, 0);
                 return;
             }
-            if (h.barCheckDue || h.tick % 10 == 0) {
+            if (h.barCheckDue || (h.tick % 25 == 0
+                    && SystemClock.uptimeMillis() >= h.perfSettleUntil)) {
                 h.barCheckDue = false;
                 View row = DouyinBridge.findNavigation(act.getWindow().getDecorView());
                 if (row != null && row != h.bar) {
@@ -436,7 +445,7 @@ public final class DouyinDockController {
                 }
                 return;
             }
-            if (h.tick % 10 == 0) {
+            if (h.tick % 25 == 0) {
                 try {
                     DockPrefs.syncFromModule(act);
                 } catch (Throwable ignored) {
@@ -466,13 +475,17 @@ public final class DouyinDockController {
                 return;
             }
             if (!isVisible(h)) show(act, h);
-            collectTabs(h);
+            if (h.tabs.isEmpty() || h.bar == null
+                    || !(h.bar instanceof ViewGroup)
+                    || ((ViewGroup) h.bar).getChildCount() != h.tabs.size()
+                    || h.tick % 5 == 0) collectTabs(h);
             View decor = act.getWindow().getDecorView();
             h.lastW = decor.getWidth();
             h.lastH = decor.getHeight();
             applyGeometry(act, h);
             refreshTabs(act, h);
-            h.backdrop.pump();
+            if (h.tick % 2 == 0
+                    && SystemClock.uptimeMillis() >= h.perfSettleUntil) h.backdrop.pump();
             pushBackdrop(h);
             h.backdrop.setActive(true);
             h.backdrop.setVideoSamplingBlocked(DouyinBridge.shopActive(act));
@@ -660,7 +673,19 @@ public final class DouyinDockController {
                 keep[i] = i == 2;
                 keepLine[i] = i == 2;
                 sizes[i] = i == 2 ? 40f : 24f;
-                badges[i] = i < h.tabs.size() ? badgeOf(h.tabs.get(i), LABELS[i], badgeTexts, badgeImages, i) : 0;
+                if (SystemClock.uptimeMillis() < h.perfSettleUntil
+                        && h.perfBadgeCache != null && h.perfBadgeCache.length == 5) {
+                    badges[i] = h.perfBadgeCache[i];
+                    badgeTexts[i] = h.perfBadgeTextCache == null ? null : h.perfBadgeTextCache[i];
+                    badgeImages[i] = h.perfBadgeImageCache == null ? null : h.perfBadgeImageCache[i];
+                } else {
+                    badges[i] = i < h.tabs.size() ? badgeOf(h.tabs.get(i), LABELS[i], badgeTexts, badgeImages, i) : 0;
+                }
+            }
+            if (SystemClock.uptimeMillis() >= h.perfSettleUntil) {
+                h.perfBadgeCache = badges.clone();
+                h.perfBadgeTextCache = badgeTexts.clone();
+                h.perfBadgeImageCache = badgeImages.clone();
             }
             boolean dark = hostDark(act, h);
             String sig = h.shownSelected + "|" + dark + "|"
@@ -976,6 +1001,11 @@ public final class DouyinDockController {
             int tabW = tab.getWidth(), tabH = tab.getHeight();
             int best = 0;
             int bestScore = -1;
+            // 数字优先于红点：原生同格红点+数字并存，数字常是白字、红底在父层药丸上，
+            // 只看 TextView 自身背景会因「白字无红底」被拒，红点先占。被特征门拒的数字
+            // 先记下，同格确有红点时数字胜出。
+            int rejectedNum = 0;
+            String rejectedNumDiag = "";
             boolean dot = false;
             String bestText = null;
             android.graphics.Bitmap bestImage = null;
@@ -1040,6 +1070,18 @@ public final class DouyinDockController {
                     int bgColor = badgeDrawableColor(v.getBackground());
                     int fgColor = badgeDrawableColor(v.getForeground());
                     boolean redBg = badgeIsBadgeColor(bgColor) || badgeIsBadgeColor(fgColor);
+                    if (!redBg) {
+                        // 红底药丸常在父/祖父层，数字 TextView 自身透明。
+                        View anc = v.getParent() instanceof View ? (View) v.getParent() : null;
+                        for (int ai = 0; anc != null && anc != tab && ai < 2; ai++) {
+                            if (badgeIsBadgeColor(badgeDrawableColor(anc.getBackground()))
+                                    || badgeIsBadgeColor(badgeDrawableColor(anc.getForeground()))) {
+                                redBg = true;
+                                break;
+                            }
+                            anc = anc.getParent() instanceof View ? (View) anc.getParent() : null;
+                        }
+                    }
                     String cls = v.getClass().getSimpleName();
                     String geo = Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
                             + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%";
@@ -1076,11 +1118,19 @@ public final class DouyinDockController {
                                             + (redBg ? " 红底" : "") + (redText ? " 红字" : "")
                                             + (hint.length() > 0 ? " " + hint : "");
                                 }
-                            } else if (candN < 4) {
+                            } else {
+                                if (("无红底红字名字".equals(reject) || "白字无红底".equals(reject))
+                                        && num > rejectedNum) {
+                                    rejectedNum = num;
+                                    rejectedNumDiag = cls + " \"" + s + "\" " + geo
+                                            + " 数字优先(红点同格)";
+                                }
+                                if (candN < 4) {
                                 candN++;
                                 cand.append(" [拒:").append(cls).append(" \"").append(s)
                                         .append("\" ").append(geo).append(" ").append(reject)
                                         .append(hint.length() > 0 ? " " + hint : "").append("]");
+                                }
                             }
                         } else if (best == 0 && bestText == null && s.length() >= 1
                                 && s.length() <= 6 && !isLabel
@@ -1173,9 +1223,14 @@ public final class DouyinDockController {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            if (best == 0 && dot && rejectedNum > 0) {
+                best = rejectedNum;
+                diag = rejectedNumDiag;
+            }
+            // 角标优先级顺序（用户 2026-12-19 定，21 家统一）：数字 > 红点 > 文字 > 图片。
             int result = best > 0 ? best
-                    : (bestText != null ? -2
-                    : (bestImage != null ? -3 : (dot ? -1 : 0)));
+                    : (dot ? -1
+                    : (bestText != null ? -2 : (bestImage != null ? -3 : 0)));
             if (result == -2 && badgeTexts != null && idx >= 0
                     && idx < badgeTexts.length) badgeTexts[idx] = bestText;
             if (result == -3 && badgeImages != null && idx >= 0
