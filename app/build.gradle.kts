@@ -16,8 +16,8 @@ android {
         applicationId = "com.aurora.dock"
         minSdk = 26
         targetSdk = 34
-        versionCode = 239
-        versionName = "0.2.39"
+        versionCode = 240
+        versionName = "0.2.40"
     }
 
     sourceSets {
@@ -53,13 +53,14 @@ android {
 
     buildTypes {
         release {
-            // 剪掉没用到的代码/资源来压体积；类名不混淆（-dontobfuscate），
-            // 保证 LSPosed 按 assets/xposed_init 里的全名加载入口类不出问题。
+            // 剪掉没用到的代码/资源来压体积；只收缩不优化（-dontoptimize）、
+            // 类名不混淆（-dontobfuscate），保证 LSPosed 按 assets/xposed_init
+            // 里的全名加载入口类不出问题。优化曾改写图标类寄存器触发 VerifyError。
             isMinifyEnabled = true
             isShrinkResources = true
             // 必须显式声明，否则 R8 读不到 keep 规则，会把模块自己的类也裁光。
             proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
+                getDefaultProguardFile("proguard-android.txt"),
                 rootProject.file("app/proguard-rules.pro")
             )
             signingConfig = signingConfigs.getByName("release")
