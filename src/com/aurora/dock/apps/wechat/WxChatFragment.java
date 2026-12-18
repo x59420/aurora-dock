@@ -59,7 +59,7 @@ public final class WxChatFragment {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) {
                             try {
-                                if (!isChat(param.thisObject)) {
+                                if (!isChat(param.thisObject) && !isAddFriend(param.thisObject)) {
                                     if (method.equals("performAttach")
                                             || method.equals("performStart")) {
                                         Activity host = activityOf(param.thisObject);
@@ -94,7 +94,8 @@ public final class WxChatFragment {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) {
                             try {
-                                if (!isChat(param.thisObject)) return;
+                                if (!isChat(param.thisObject)
+                                        && !isAddFriend(param.thisObject)) return;
                                 Activity act = activityOf(param.thisObject);
                                 com.aurora.dock.apps.wechat.WxDockController
                                         .onChatFragmentLeave(act, method + ":"
@@ -129,7 +130,7 @@ public final class WxChatFragment {
                             try {
                                 if (param.args == null) return;
                                 for (Object a : param.args) {
-                                    if (a == null || !isChat(a)) continue;
+                                    if (a == null || (!isChat(a) && !isAddFriend(a))) continue;
                                     com.aurora.dock.apps.wechat.WxDockController
                                             .onChatFragmentEnter(activityOf(a),
                                                     "transaction-" + method + ":"
@@ -152,7 +153,7 @@ public final class WxChatFragment {
                             try {
                                 if (param.args == null) return;
                                 for (Object a : param.args) {
-                                    if (a == null || !isChat(a)) continue;
+                                    if (a == null || (!isChat(a) && !isAddFriend(a))) continue;
                                     com.aurora.dock.apps.wechat.WxDockController
                                             .onChatFragmentLeave(activityOf(a),
                                                     "transaction-" + method + ":"
@@ -169,6 +170,21 @@ public final class WxChatFragment {
         } catch (Throwable t) {
             Glass.warn("聊天Fragment:挂事务 " + className + " 失败: " + t);
         }
+    }
+
+    /**
+     * 添加朋友页 Fragment（LauncherUI 内整页替换时没有 Activity 生命周期，
+     * 只能靠 Fragment 类名当帧收 Dock；独立 Activity 形态走
+     * WxDockController.isBlockedPage 的同名类名判据）。
+     * 进/退复用聊天通道：进入 suppress 收起，退场走返回确认摆回
+     * （tryShowAfterChat 会再查添加朋友页判据，不会提前摆）。
+     */
+    private static boolean isAddFriend(Object fragment) {
+        if (fragment == null) return false;
+        String name = fragment.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+        return name.contains("addfriend") || name.contains("addcontact")
+                || name.contains("findmorefriends")
+                || name.contains("addmorefriends");
     }
 
     private static boolean isChat(Object fragment) {
