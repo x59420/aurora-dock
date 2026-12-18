@@ -1,7 +1,22 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.42（versionCode 242）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.43（versionCode 243）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.43（2026-12-19）微信公众号文章闪退：文章页前台主进程全面安静 + 崩溃捕获重装
+
+### 改了什么
+- 微信：0.2.42 子进程已摘干净，但进公众号文章页后主进程仍冷重启且无崩溃栈。文章/WebView 页在前台时主进程全面安静（首页 poll、suppress guard、host watch 只续排，不扫树不泵采样，不给文章页 decor 挂监听）；崩溃捕获在 Application.onCreate 后重装并包住微信自家 handler，栈同步有序广播送达；子进程诊断改到 Application 后发；文章页 resume/pause 诊断。
+
+### 验证
+- 本地：git diff --check 通过；全仓 javac 38 个既有错误同数、apps/wechat 零错误；完整构建靠 CI。
+- 真机待验：公众号文章不再闪退重启；若仍闪，日志应有带 process= 的崩溃栈或 resume 后无 pause 的死亡框定。
+
+## 未发行记录（2026-12-19 本地）微信公众号文章仍闪退：文章页前台主进程全面安静 + 崩溃捕获重装
+
+- 0.2.42 真机日志（上传 00:25:09）：子进程已摘干净（00:24 段 appbrand/push 只剩设置同步、无生命周期回调行），但主进程仍死——00:24:40 MMWebViewUI 启动，00:24:47 Splash 冷重启，00:24:54 进 BrandServiceTimelineUI，00:24:56 又冷重启；全程无 Java 崩溃栈。子进程诊断行也没出现：装载时还没有 Application，writeAlways 拿不到 Context 直接丢。
+- 改法（只动 apps/wechat/）：①文章/WebView 页在前台时首页 poll 只续排不扫树不泵采样，suppress guard/host watch 同样只续排，不给文章页 decor 挂监听、框架信号直接放行——xweb 渲染期间主进程活动降到零；②崩溃捕获在 Application.onCreate 后重装（装载时装的会被微信自家 handler 覆盖），把当前 handler 包起来，栈改同步有序广播等回执送达；③子进程诊断改到 Application.onCreate 后发；④文章页 resume/pause 诊断行，框定死亡时点。
+- 验证：git diff --check 通过；全仓 javac 38 个既有错误同数、apps/wechat 零错误。未真机验证：文章是否还闪退；若还闪，日志应有带 process= 的崩溃栈（native 崩溃仍抓不到）或 resume 后无 pause 的死亡框定。
 
 ## 0.2.42（2026-12-19）QQ 背景修复 + 抖音更正到 LiquidTab v2.2.0 全移植 + 微信子进程摘钩子
 

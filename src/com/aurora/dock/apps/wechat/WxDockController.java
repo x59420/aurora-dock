@@ -246,6 +246,30 @@ public final class WxDockController {
         }
     }
 
+    /**
+     * 公众号文章 / WebView 页（BrandServiceTimelineUI、MMWebViewUI 等）。
+     * 2026-12-19 0.2.42 日志：子进程已摘干净，仍是主进程在文章页启动
+     * 约 7 秒后冷重启、无 Java 崩溃栈。文章页在前台时我们全面安静：
+     * 首页轮询不扫树、不泵采样、守卫/看门狗不跑、不给文章页 decor
+     * 挂监听，把主进程在 xweb 渲染期间的活动降到零。
+     */
+    public static boolean isArticlePage(Activity act) {
+        if (act == null) return false;
+        try {
+            String name = act.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            return name.contains("brandservice") || name.contains("webview");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 文章页正在前台（且没在退场）：各条后台链都只续排、不干活。 */
+    private static boolean articleOnTop() {
+        Activity top = TOP;
+        return top != null && isArticlePage(top)
+                && !top.isFinishing() && !top.isDestroyed();
+    }
+
     /** 立刻收起所有首页上的 Dock，不等轮询。 */
     public static void suppress(boolean value) {
         NON_HOST = value;
@@ -263,6 +287,7 @@ public final class WxDockController {
             @Override
             public void run() {
                 if (!NON_HOST) return;
+                if (articleOnTop()) { MAIN.postDelayed(this, 600L); return; }
                 java.util.List<Activity> hosts;
                 synchronized (KNOWN) { hosts = new ArrayList<Activity>(KNOWN.keySet()); }
                 for (Activity a : hosts) {
@@ -294,6 +319,7 @@ public final class WxDockController {
             @Override
             public void run() {
                 try {
+                    if (articleOnTop()) { MAIN.postDelayed(this, 600L); return; }
                     java.util.List<Activity> hosts;
                     synchronized (KNOWN) { hosts = new ArrayList<Activity>(KNOWN.keySet()); }
                     for (Activity a : hosts) {
@@ -655,7 +681,7 @@ public final class WxDockController {
      * decor 尺寸变化（转屏/分屏）时才 tick，滚动布局不刷全扫。
      */
     private static void ensureDecorWatcher(final Activity act) {
-        if (act == null) return;
+        if (act == null || isArticlePage(act)) return;
         final View decor = safeDecor(act);
         if (decor == null) return;
         synchronized (DECOR_WATCHERS) {
@@ -747,7 +773,7 @@ public final class WxDockController {
      * 免得每个二级页都触发一轮全树扫描。连发信号按 100ms 合并。
      */
     public static void onFrameworkSignal(final Activity act, String why, boolean strong) {
-        if (act == null || DISABLED) return;
+        if (act == null || DISABLED || isArticlePage(act)) return;
         try {
             if (act.isFinishing() || act.isDestroyed()) return;
             ensureDecorWatcher(act);
@@ -1425,6 +1451,13 @@ public final class WxDockController {
             @Override
             public void run() {
                 if (!live[0]) return;
+                // 文章页在前台：不扫首页树、不刷新 tab、不泵采样，
+                // 只续排等它退场（退场后 TOP 更新，下一轮自动恢复）。
+                if (articleOnTop()) {
+                    try { backdrop.setActive(false); } catch (Throwable ignored) { }
+                    MAIN.postDelayed(this, POLL_MS);
+                    return;
+                }
                 try {
                     if (Boolean.TRUE.equals(FORCE_FALLBACK.get(act))
                             && !isContactsPage(decor)) {

@@ -27,6 +27,9 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
 public final class WechatEntry {
 
     private static volatile boolean LIFECYCLE_REGISTERED = false;
+    private static volatile String PROCESS_NAME;
+    private static volatile boolean MAIN_PROCESS = true;
+    private static volatile Context APP_CONTEXT;
 
     private WechatEntry() {}
 
@@ -53,6 +56,8 @@ public final class WechatEntry {
         // toast 也不再弹；崩溃捕获反过来扩到全部子进程，下次闪退能拿到栈。
         boolean mainProcess = lp.processName == null
                 || Hosts.WX.equals(lp.processName);
+        PROCESS_NAME = lp.processName;
+        MAIN_PROCESS = mainProcess;
         installCrashLogger(lp.processName);
         if (!mainProcess) {
             hookApplication(false);
@@ -81,21 +86,25 @@ public final class WechatEntry {
         Glass.toast(Glass.ver() + " 已加载");
     }
 
-    private static volatile boolean CRASH_LOGGER_INSTALLED;
+    private static volatile Thread.UncaughtExceptionHandler CRASH_HANDLER;
 
     /**
      * 崩溃栈捕获：日志里只有进程重启、没有异常栈时没法判读。
-     * 主进程和全部子进程（xweb/appbrand/push 等）都装，栈里带进程名 ——
-     * 公众号文章走 xweb 子进程渲染，只装主进程时那边崩了什么都留不下。
-     * 记录后原样交给原 handler（系统照常杀进程），绝不吞崩溃。
+     * 主进程和全部子进程（xweb/appbrand/push 等）都装，栈里带进程名。
+     *
+     * 2026-12-19 0.2.42 仍无栈：装载时（handleLoadPackage）装的 handler
+     * 会被微信 Application.onCreate 里后装的自家 handler 覆盖，崩了根本
+     * 轮不到我们。所以 Application.onCreate 之后再装一次：当前默认
+     * handler 不是我们的就把它包起来（记录后原样交还，绝不吞崩溃）。
+     * 送达改同步有序广播等回执（每段最多等 400ms、最多 6 段）：
+     * 普通广播在进程被杀时可能还没送到接收端就丢了。
      */
     private static void installCrashLogger(final String processName) {
-        if (CRASH_LOGGER_INSTALLED) return;
-        CRASH_LOGGER_INSTALLED = true;
         try {
             final Thread.UncaughtExceptionHandler prev =
                     Thread.getDefaultUncaughtExceptionHandler();
-            Thread.setDefaultUncaughtExceptionHandler(
+            if (prev != null && prev == CRASH_HANDLER) return;
+            Thread.UncaughtExceptionHandler handler =
                     new Thread.UncaughtExceptionHandler() {
                         @Override
                         public void uncaughtException(Thread t, Throwable e) {
@@ -105,16 +114,48 @@ public final class WechatEntry {
                                 String stack = "微信进程崩溃 process="
                                         + processName + " thread="
                                         + (t == null ? "?" : t.getName()) + "\n" + sw;
-                                for (int i = 0; i < stack.length(); i += 450) {
-                                    LogBus.writeAlways(stack.substring(i,
+                                int chunks = 0;
+                                for (int i = 0; i < stack.length() && chunks < 6;
+                                        i += 450, chunks++) {
+                                    sendLogSync(stack.substring(i,
                                             Math.min(stack.length(), i + 450)));
                                 }
                             } catch (Throwable ignored) {
                             }
                             if (prev != null) prev.uncaughtException(t, e);
                         }
-                    });
+                    };
+            CRASH_HANDLER = handler;
+            Thread.setDefaultUncaughtExceptionHandler(handler);
         } catch (Throwable ignored) {
+        }
+    }
+
+    /** 同步送一条日志到模块进程：有序广播 + 等回执，进程马上要死也送得到。 */
+    private static void sendLogSync(String line) {
+        Context ctx = APP_CONTEXT;
+        if (ctx == null) {
+            LogBus.writeAlways(line);
+            return;
+        }
+        try {
+            final java.util.concurrent.CountDownLatch latch =
+                    new java.util.concurrent.CountDownLatch(1);
+            android.content.Intent intent =
+                    new android.content.Intent("com.aurora.dock.LOG");
+            intent.setClassName(Glass.PKG, Glass.PKG + ".LogReceiver");
+            intent.addFlags(android.content.Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+            intent.putExtra("lines", "I " + line);
+            ctx.sendOrderedBroadcast(intent, null,
+                    new android.content.BroadcastReceiver() {
+                        @Override
+                        public void onReceive(Context c, android.content.Intent i) {
+                            latch.countDown();
+                        }
+                    }, null, 0, null, null);
+            latch.await(400L, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (Throwable ignored) {
+            try { LogBus.writeAlways(line); } catch (Throwable ignored2) { }
         }
     }
 
@@ -418,6 +459,16 @@ public final class WechatEntry {
                             Object self = param.thisObject;
                             if (!(self instanceof Application)) return;
                             Application app = (Application) self;
+                            APP_CONTEXT = app;
+                            // 微信自家崩溃 handler 这时已经装好，把它包起来；
+                            // 子进程诊断也等到现在发（装载时还没有 Application，
+                            // writeAlways 拿不到 Context 直接丢了，0.2.42 日志
+                            // 里子进程诊断行就是这么没的）。
+                            installCrashLogger(PROCESS_NAME);
+                            if (!mainProcess) {
+                                LogBus.writeAlways("微信:子进程只留设置同步+崩溃捕获 process="
+                                        + PROCESS_NAME);
+                            }
                             try {
                                 // 0.2.12：先走 Provider 同步，文件读不到也有日志开关。
                                 DockPrefs.syncFromModule(app);
@@ -730,6 +781,11 @@ public final class WechatEntry {
                 @Override
                 public void onActivityResumed(Activity activity) {
                     try {
+                        if (com.aurora.dock.apps.wechat.WxDockController
+                                .isArticlePage(activity)) {
+                            LogBus.writeAlways("微信:文章页 resume "
+                                    + activity.getClass().getName());
+                        }
                         Glass.setVerbose(DockPrefs.logEnabled(activity));
                         com.aurora.dock.apps.wechat.WxDockController.onAnyResume(activity);
                         final Activity page = activity;
@@ -750,6 +806,11 @@ public final class WechatEntry {
                 @Override
                 public void onActivityPaused(Activity activity) {
                     try {
+                        if (com.aurora.dock.apps.wechat.WxDockController
+                                .isArticlePage(activity)) {
+                            LogBus.writeAlways("微信:文章页 pause "
+                                    + activity.getClass().getName());
+                        }
                         LogStore.append(activity, "微信 关闭");
                         com.aurora.dock.apps.wechat.WxDockController.onAnyPause(activity);
                         // 页面切走就停止顶栏那一路的连续截图采样，回来再开。
