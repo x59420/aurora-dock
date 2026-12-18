@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:14:50
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:17:13
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 内边距=312→312 根底=2772 dockTop=2473] 领券[未认到 id找到=false]
@@ -1658,3 +1658,100 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:14:50
 12-19 05:14:32  I [微信] 微信:角标识别 微信=0 无候选
 12-19 05:14:32  I [微信] 微信:角标识别 通讯录=0 无候选
 12-19 05:14:34  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 05:15:32  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
+12-19 05:15:32  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=true front=true covered=false lockBlocks=false strongBlocked=false otherOnTop=false NON_HOST=false mainTitle=false chatInput=false elapsed=79119ms locked=false
+12-19 05:15:32  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:15:32  I [微信] 底栏:聊天进入，当帧收起 source=chat-node-addView:kh wasVisible=true hideCost=0ms
+12-19 05:15:32  I [微信] 微信:角标识别 微信=0 无候选
+12-19 05:15:32  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 05:15:32  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-19 05:15:33  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-19 05:15:33  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
+12-19 05:15:33  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 05:15:33  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-19 05:15:34  I [微信] 底栏:聊天进入，当帧收起 source=chat-node-addView:kh wasVisible=true hideCost=0ms
+12-19 05:15:34  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-19 05:15:34  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
+12-19 05:15:35  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:exdevice
+12-19 05:15:35  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:38  I 微信:文章页 resume com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:38  I 微信:文章页 pause com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:38  I [微信:exdevice] 设置:已挂上即时同步通道
+12-19 05:15:38  I [微信] 底栏:发起新页面，提前收起
+12-19 05:15:38  W [微信] 底栏:BrandServiceTimelineUI 启动，已收起（不等 onResume）
+12-19 05:15:38  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 05:15:38  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BrandServiceTimelineUI
+12-19 05:15:38  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:15:38  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:38  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-19 05:15:39  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 05:15:39  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BrandServiceTimelineUI
+12-19 05:15:39  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=1ms
+12-19 05:15:40  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-19 05:15:40  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 05:15:41  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:41  I 微信:文章页 resume com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:41  I 微信:文章页 pause com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:42  I [微信] 底栏:发起新页面，提前收起
+12-19 05:15:42  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
+12-19 05:15:42  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 05:15:42  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BrandServiceTimelineUI
+12-19 05:15:42  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:15:42  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-19 05:15:42  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:42  I 微信:文章页 resume com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:43  I 微信:文章页 pause com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:43  I [微信] 底栏:发起新页面，提前收起
+12-19 05:15:43  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 05:15:43  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BrandServiceTimelineUI
+12-19 05:15:44  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:44  I 微信:文章页 resume com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:45  I 微信:文章页 pause com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:46  I [微信] 底栏:发起新页面，提前收起
+12-19 05:15:46  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 05:15:46  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BrandServiceTimelineUI
+12-19 05:15:46  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:46  I 微信:文章页 resume com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:47  I 微信:文章页 pause com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:47  I [微信] 底栏:发起新页面，提前收起
+12-19 05:15:47  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 05:15:47  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BrandServiceTimelineUI
+12-19 05:15:47  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:15:48  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:48  I 微信:文章页 resume com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:49  I 微信:文章页 pause com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:49  I [微信] 背景采样:还是纯色，再上移一级到 488px
+12-19 05:15:49  I [微信] 底栏:发起新页面，提前收起
+12-19 05:15:49  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 05:15:49  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BrandServiceTimelineUI
+12-19 05:15:51  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-19 05:15:51  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=1ms
+12-19 05:15:53  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 05:15:53  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:15:53  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-19 05:15:53  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:53  I 微信:文章页 resume com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:54  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 05:15:54  I [微信] 底栏:发起新页面，提前收起
+12-19 05:15:54  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
+12-19 05:15:54  I 微信:文章页 pause com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:15:55  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 05:15:55  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BrandServiceTimelineUI
+12-19 05:16:23  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
+12-19 05:16:23  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:16:23  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:16:23  I 微信:文章页 resume com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:16:23  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-19 05:16:23  I 微信:文章页 pause com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:16:24  I [微信] 底栏:发起新页面，提前收起
+12-19 05:16:24  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 05:16:24  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BrandServiceTimelineUI
+12-19 05:16:24  I [微信] 背景采样:还是纯色，再上移一级到 488px
+12-19 05:16:24  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-19 05:16:58  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:16:58  I 微信:文章页 resume com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 05:16:58  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
+12-19 05:16:58  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:16:58  I [微信] 底栏:发起新页面，提前收起
+12-19 05:16:58  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-19 05:16:58  I 微信:文章页 pause com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
