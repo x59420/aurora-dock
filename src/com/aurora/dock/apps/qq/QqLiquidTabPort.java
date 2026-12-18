@@ -363,6 +363,10 @@ public final class QqLiquidTabPort {
             if (r.bottom < rh - bottomSlack) continue;
             if (r.height() < minH || r.height() > maxH) continue;
             if (isContentLike(v)) continue;
+            // 页面内容容器保护（同控制器中央闸）：高过 72dp、带文字/图标/可点子项、
+            // 上沿伸到底栏上方 48dp 以上、类名无装饰语义——它的背景是原生页面背景，
+            // 摘掉露灰底（2026-12-18 QQ 消息/动态背景色消失）。底带壳上沿贴底栏，照清。
+            if (isPageContent(v, band, d)) continue;
             QqSelfMask.clearBackground(v);
             cleared++;
         }
@@ -380,6 +384,38 @@ public final class QqLiquidTabPort {
      * 这些层是内容 / 画面 / 播放器：整宽贴底也不能摘（摘了就是画面缺一块）。
      * LiquidTab 的 clearBottomBlock 同样只处理「装饰块」，这里把它那条判断写细一点。
      */
+
+    private static boolean isPageContent(View v, Rect band, float d) {
+        if (!(v instanceof ViewGroup) || ((ViewGroup) v).getChildCount() == 0) return false;
+        String cn = v.getClass().getName().toLowerCase(Locale.US);
+        if (cn.contains("blur") || cn.contains("scrim") || cn.contains("mask")
+                || cn.contains("shadow") || cn.contains("gradient") || cn.contains("tabbar")
+                || cn.contains("bottom") || cn.contains("navbar")
+                || cn.contains("navigationbar") || cn.contains("systembar")
+                || cn.contains("placeholder")) return false;
+        Rect r = windowRect(v);
+        if (r.height() <= 72f * d) return false;
+        if (r.top >= band.top - 48f * d) return false;
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        ViewGroup g = (ViewGroup) v;
+        for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+        int budget = 80;
+        while (!q.isEmpty() && budget-- > 0) {
+            View c = q.poll();
+            if (c == null || c.getVisibility() != View.VISIBLE) continue;
+            if (c instanceof android.widget.TextView
+                    && ((android.widget.TextView) c).getText() != null
+                    && ((android.widget.TextView) c).getText().length() > 0) return true;
+            if (c instanceof android.widget.ImageView
+                    || c instanceof android.widget.EditText || c.isClickable()) return true;
+            if (c instanceof ViewGroup) {
+                ViewGroup cg = (ViewGroup) c;
+                for (int i = 0; i < cg.getChildCount(); i++) q.add(cg.getChildAt(i));
+            }
+        }
+        return false;
+    }
+
     private static boolean isContentLike(View v) {
         if (v instanceof EditText || v instanceof TextView || v instanceof ImageView) return true;
         if (v instanceof SurfaceView || v instanceof TextureView) return true;

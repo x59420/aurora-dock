@@ -15,6 +15,10 @@ import com.aurora.dock.DockPrefs;
 import com.aurora.dock.Glass;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -49,13 +53,16 @@ import java.util.WeakHashMap;
  * ② container 里的纵向滚动容器（列表/ScrollView）加
  *    paddingBottom = Dock 顶边距屏底 + 4dp 并放开 clipToPadding：
  *    滚动时条目照样从 Dock 后面过，滚到底最后一项停在 Dock
- *    上方 4dp，卡片底/列表末项点得到。横向 pager 不算滚动
- *    容器，往里找各页自己的列表；找到一层就不再往它里面找，
- *    防内外两层重复补偿。
- * ③ 没有滚动容器的静态页（我的页那类）：paddingBottom 加在
- *    container 的可见大子 View（页面根）上——页面根背景仍铺满
- *    到屏底（Dock 后是页面自己的底色，和页面同色，不成块），
- *    子内容被内边距顶到 Dock 上方。
+ *    上方 4dp。2026-12-18 0.2.40 日志实证：整链 bg 全无、
+ *    decorBg=#ff100e1c，内边距带透明没人画页面底色，透出深色
+ *    窗口底（我的页深色同色看不出，其余格全有底色）。所以 pad
+ *    前先把宿主自己的页面背景（内层画底色的子 View 现有
+ *    drawable 复制一份，不是猜色）同步到被 pad 的层，内边距
+ *    带画页面色；取不到宿主背景宁可不 pad，内容真铺底。
+ * ③ 没有滚动容器的静态页：撤销页面根内边距补偿，内容真铺
+ *    底（静态页 pad 页面根同样留透明带透窗口底）。
+ * 首页只 pad 卡片子层，页面根/背景层不动铺满屏底；切格把
+ * PADDED 原 padding 写回并注销守卫登记，防页面根复用串格。
  * ④ 系统导航栏透明兜底：导航栏色/分隔线透明、关对比度保护。
  *    原生底栏底那一条由 stripGuard 逐帧清（SimuSweep 已开）。
  *
@@ -70,6 +77,12 @@ public final class SimuChrome {
     /** 已补偿内边距的 View → 原 paddingBottom px。 */
     private static final WeakHashMap<View, Integer> PADDED =
             new WeakHashMap<View, Integer>();
+    /** 已同步宿主背景的层 → 原背景（可为 null，containsKey 判登记）。 */
+    private static final WeakHashMap<View, Drawable> BG_SYNCED =
+            new WeakHashMap<View, Drawable>();
+    /** 已改 clipToPadding 的层 → 原值，切格还原。 */
+    private static final WeakHashMap<View, Boolean> CLIP_SAVED =
+            new WeakHashMap<View, Boolean>();
     /** 已打过诊断行的 container → 上次边距 px，防日志刷屏。 */
     private static final WeakHashMap<View, Integer> LOGGED =
             new WeakHashMap<View, Integer>();
@@ -78,6 +91,8 @@ public final class SimuChrome {
     /** 上次选中格，逐格打几何诊断（2026-12-17 用户：除我的外都有
      *  底色；日志 17:31 上传无丝目段，逐格几何下轮对证哪格短一截）。 */
     private static int lastSel = Integer.MIN_VALUE;
+    /** 上次已应用补偿的选中格，逐格应用诊断（消息/动态对证）。 */
+    private static int lastAppliedSel = Integer.MIN_VALUE;
     /** 自家导航 inset 监听器（认身份，宿主顶掉就重装）。 */
     private static View.OnApplyWindowInsetsListener navInsetListener;
 
@@ -204,24 +219,36 @@ public final class SimuChrome {
         }
         boolean home = sel >= 0 ? sel == 0 : isHomePage(best);
         if (home) {
-            // 首页整屏卡片保留抬高：paddingBottom 加在页面根上，
-            // 页面根背景铺满到 Dock 后（真背景，不刷猜测纯色），
-            // 卡片被内边距顶到 Dock 上方 4dp。
+            // 首页只抬卡片层：不再 pad 整个页面根（页面根 bg=无，
+            // 内边距带透明透深色窗口底，2026-12-18 日志实证），
+            // 只对卡片子 View 底部让位，背景层铺满屏底。搜索页
+            // （顶部输入框）不抬高（2026-12-16 用户定）。
             View pageRoot = best instanceof ViewGroup
                     ? largestVisibleChild((ViewGroup) best, rootW, rootH) : null;
-            boolean padded = pageRoot != null && padOne(pageRoot, reserve);
-            if (lastMode != 1) {
+            View card = pageRoot instanceof ViewGroup && !hasSearchBox(pageRoot)
+                    ? findCardLayer((ViewGroup) pageRoot, rootW, rootH) : null;
+            Set<View> targets = new HashSet<View>();
+            if (card != null) targets.add(card);
+            restorePaddedExcept(targets);
+            boolean padded = card != null && padOne(card, reserve);
+            if (lastMode != 1 || sel != lastAppliedSel) {
                 lastMode = 1;
                 Glass.log("Dock:丝目首页抬高 选中格=" + sel + " 页面根="
                         + (pageRoot == null ? "无"
                                 : pageRoot.getClass().getSimpleName()
                                         + " bg=" + bgDesc(pageRoot))
+                        + " 卡片层=" + (card == null ? "无"
+                                : card.getClass().getSimpleName()
+                                        + " 底=" + (card.getTop()
+                                                + card.getHeight())
+                                        + " bg=" + bgDesc(card))
                         + " containerBg=" + bgDesc(best)
                         + " rootBg=" + bgDesc(parent)
                         + " 补内边距=" + padded + " reserve=" + reserve + "px"
                         + " container底=" + (best.getTop() + best.getHeight())
                         + "/" + rootH + " decorBg=" + decorBgDesc(act));
             }
+            lastAppliedSel = sel;
             return;
         }
         if (lastMode != 0) {
@@ -232,20 +259,41 @@ public final class SimuChrome {
                     + " container底=" + (best.getTop() + best.getHeight())
                     + "/" + rootH + " decorBg=" + decorBgDesc(act));
         }
-        // ②③ 内边距补偿：Dock 顶边距屏底 + 4dp，末项停在 Dock 上方。
-        int padded = 0;
-        if (best instanceof ViewGroup) {
-            padded = padScrollables((ViewGroup) best, rootW, rootH, reserve);
-            if (padded == 0) {
-                // 静态页：补在页面根上，背景铺满、子内容让位。
-                View pageRoot = largestVisibleChild((ViewGroup) best, rootW, rootH);
-                if (pageRoot != null && padOne(pageRoot, reserve)) padded = 1;
+        // ② 滚动容器内边距补偿：先同步宿主自己的页面背景到被
+        // pad 的层，内边距带才画页面色不透窗口底；取不到不 pad。
+        // ③ 静态页不 pad 页面根，内容真铺底。切格先还原旧账。
+        List<View> scrollables = best instanceof ViewGroup
+                ? collectScrollables((ViewGroup) best, rootW, rootH)
+                : new ArrayList<View>();
+        Set<View> targets = new HashSet<View>();
+        int bgSynced = 0;
+        for (View v : scrollables) {
+            if (syncHostBackground(v)) {
+                targets.add(v);
+                bgSynced++;
             }
         }
-        if (padded > 0) {
-            Glass.log("Dock:丝目底部内边距补偿 " + padded + " 处 reserve="
-                    + reserve + "px（末项停 Dock 上方 4dp）");
+        restorePaddedExcept(targets);
+        int padded = 0;
+        for (View v : targets) {
+            if (padOne(v, reserve)) padded++;
         }
+        if (sel != lastAppliedSel || padded > 0) {
+            View pageRoot = best instanceof ViewGroup
+                    ? largestVisibleChild((ViewGroup) best, rootW, rootH) : null;
+            Glass.log("Dock:丝目逐格应用 选中格=" + sel
+                    + " 页面根=" + (pageRoot == null ? "无"
+                            : pageRoot.getClass().getSimpleName()
+                                    + " 底=" + (pageRoot.getTop()
+                                            + pageRoot.getHeight())
+                                    + " bg=" + bgDesc(pageRoot))
+                    + " 滚动容器=" + scrollables.size()
+                    + " 背景同步=" + bgSynced
+                    + " 补内边距=" + padded + " reserve=" + reserve + "px"
+                    + " container底=" + (best.getTop() + best.getHeight())
+                    + "/" + rootH + " decorBg=" + decorBgDesc(act));
+        }
+        lastAppliedSel = sel;
     }
 
     /** 首页判据：顶部 匹配/附近/新人 三段文字凑齐两段（整屏卡片页独有）。 */
@@ -329,8 +377,8 @@ public final class SimuChrome {
      * 补偿）；横向 pager 不是纵向滚动容器，继续往里找各页列表。
      * 只认整宽、够高的（页面级列表），小嵌套列表不碰。
      */
-    private static int padScrollables(ViewGroup root, int rootW, int rootH, int reserve) {
-        int padded = 0;
+    private static List<View> collectScrollables(ViewGroup root, int rootW, int rootH) {
+        List<View> found = new ArrayList<View>();
         int budget = 4000;
         ArrayDeque<View> queue = new ArrayDeque<View>();
         queue.add(root);
@@ -340,7 +388,7 @@ public final class SimuChrome {
             if (v != root && isVerticalScrollable(v)
                     && v.getWidth() >= rootW * 0.8f
                     && v.getHeight() >= rootH * 0.4f) {
-                if (padOne(v, reserve)) padded++;
+                found.add(v);
                 continue; // 不再往这一层里面找
             }
             if (v instanceof ViewGroup) {
@@ -350,7 +398,134 @@ public final class SimuChrome {
                 }
             }
         }
-        return padded;
+        return found;
+    }
+
+    /**
+     * 把宿主自己的页面背景同步到被 pad 的层：层本身有背景直接
+     * 用；没有就找内层画底色的子 View 现有 drawable 复制一份
+     * （constantState 新实例，不抢宿主那份的 bounds）。取不到
+     * 返回 false，调用方宁可不 pad，不刷猜测颜色。
+     */
+    private static boolean syncHostBackground(View v) {
+        if (BG_SYNCED.containsKey(v)) return true;
+        if (v.getBackground() != null) return true;
+        Drawable src = null;
+        int bestArea = 0;
+        int budget = 2000;
+        ArrayDeque<View> queue = new ArrayDeque<View>();
+        if (v instanceof ViewGroup) queue.add(v);
+        while (!queue.isEmpty() && budget-- > 0) {
+            View c = queue.poll();
+            if (c == null || c.getVisibility() != View.VISIBLE) continue;
+            if (c != v && c.getBackground() != null
+                    && c.getWidth() >= v.getWidth() * 0.8f
+                    && c.getHeight() >= v.getHeight() * 0.5f) {
+                int area = c.getWidth() * c.getHeight();
+                if (area > bestArea) {
+                    bestArea = area;
+                    src = c.getBackground();
+                }
+            }
+            if (c instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) c;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    queue.add(g.getChildAt(i));
+                }
+            }
+        }
+        if (src == null) return false;
+        try {
+            Drawable copy = src.getConstantState() != null
+                    ? src.getConstantState().newDrawable() : src;
+            BG_SYNCED.put(v, v.getBackground());
+            v.setBackground(copy);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 切格还原：不在本轮目标里的 PADDED 写回原 padding、注销
+     *  守卫登记、还原同步背景与 clipToPadding，防页面根复用串格。 */
+    private static void restorePaddedExcept(Set<View> targets) {
+        List<View> stale = new ArrayList<View>();
+        for (View v : PADDED.keySet()) {
+            if (!targets.contains(v)) stale.add(v);
+        }
+        for (View v : stale) {
+            Integer orig = PADDED.remove(v);
+            SimuLayoutGuard.release(v, SimuLayoutGuard.PADDING_BOTTOM);
+            if (orig != null && v.getPaddingBottom() != orig.intValue()) {
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                        v.getPaddingRight(), orig.intValue());
+            }
+            if (BG_SYNCED.containsKey(v)) {
+                v.setBackground(BG_SYNCED.remove(v));
+            }
+            Boolean clip = CLIP_SAVED.remove(v);
+            if (clip != null && v instanceof ViewGroup) {
+                ((ViewGroup) v).setClipToPadding(clip.booleanValue());
+            }
+        }
+    }
+
+    /** 首页卡片层：页面根里整宽、够高、底边贴页面根底的子层；
+     *  背景层通常铺满整页，卡片层是其中底边贴底的最小一层。
+     *  直接子层找不到就往最大子层里再找一层。 */
+    private static View findCardLayer(ViewGroup pageRoot, int rootW, int rootH) {
+        ViewGroup level = pageRoot;
+        for (int depth = 0; depth < 3 && level != null; depth++) {
+            View best = null;
+            int bestArea = Integer.MAX_VALUE;
+            View largest = null;
+            int largestArea = 0;
+            for (int i = 0; i < level.getChildCount(); i++) {
+                View c = level.getChildAt(i);
+                if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                String cls = c.getClass().getName();
+                if (cls.contains("IsoOverlay") || cls.contains("offlineglass")) continue;
+                int w = c.getWidth();
+                int h = c.getHeight();
+                if (w < rootW * 0.8f || h < rootH * 0.4f) continue;
+                int area = w * h;
+                if (area > largestArea) {
+                    largestArea = area;
+                    largest = c;
+                }
+                int bottomGap = (level.getTop() + level.getHeight())
+                        - (c.getTop() + h);
+                if (bottomGap <= rootH * 0.05f && area < bestArea) {
+                    bestArea = area;
+                    best = c;
+                }
+            }
+            if (best != null && best != largest) return best;
+            if (best != null && depth == 2) return best;
+            level = largest instanceof ViewGroup ? (ViewGroup) largest : null;
+            if (best != null && level == null) return best;
+        }
+        return null;
+    }
+
+    /** 顶部可见输入框 = 搜索页，不抬高。 */
+    private static boolean hasSearchBox(View root) {
+        int budget = 1500;
+        ArrayDeque<View> queue = new ArrayDeque<View>();
+        queue.add(root);
+        while (!queue.isEmpty() && budget-- > 0) {
+            View v = queue.poll();
+            if (v == null || v.getVisibility() != View.VISIBLE) continue;
+            if (v instanceof android.widget.EditText
+                    && v.getTop() < root.getHeight() * 0.25f) return true;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    queue.add(g.getChildAt(i));
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isVerticalScrollable(View v) {
@@ -410,6 +585,7 @@ public final class SimuChrome {
             changed = true;
         }
         if (v instanceof ViewGroup && ((ViewGroup) v).getClipToPadding()) {
+            if (!CLIP_SAVED.containsKey(v)) CLIP_SAVED.put(v, Boolean.TRUE);
             ((ViewGroup) v).setClipToPadding(false);
             changed = true;
         }

@@ -46,9 +46,9 @@ import java.util.WeakHashMap;
  * 现在的做法（保持铺底效果，只收窄作用面）：
  * · 只选一条内容链：最外层内容根 + 它子树内的候选（上限 8 处），其它分支
  *   （覆盖层/弹层/离屏 pager 页）一律不碰；选择带粘性，切页不来回换根。
- * · 补高多少，paddingBottom 就加多少（原值+ext），不归零、不动 bottomMargin：
- *   内容盒底边原地不动，锚底子项/列表末项位置不变，只是容器背景与
- *   clipToPadding=false 后的列表绘制延伸到屏底，玻璃背后仍有真像素。
+ * · 滚动容器补高多少，paddingBottom 就加多少（原值+ext）+clipToPadding=false：
+ *   列表末项能滚到 Dock 上方、绘制延伸到屏底。非滚动容器只补高不加
+ *   padding，子内容真铺屏底（见下 2026-12-18 白带根因）。
  * · 竖排 LinearLayout 里下方还有可见非底栏兄弟的候选跳过（扩它会把兄弟推走）；
  *   Compose/WebView/视频/RN/overlay 类容器跳过（padding 补偿对它们无效，
  *   锚底内容会真下沉），靠其父链的背景铺底。
@@ -85,6 +85,17 @@ import java.util.WeakHashMap;
  * （原值记账、还原时写回、布局监听里防宿主写回），顶边不动、底边
  * 延伸到屏底；那条投影线 ImageView（无 src、整宽、薄、贴底栏上沿）
  * 一并只摘背景。诊断行带 ABOVE 摘除明细。
+ *
+ * 2026-12-18 真机（0.2.40 日志五格都切过）：白色底色一直有。几何已扩满
+ * 2772、原生栏已压、窗口底已同步同色，白带不是原生栏/导航栏/decor 两色。
+ * 根因：expand 给链上每一层补高 ext 同时 paddingBottom+=ext，178px 延伸带
+ * 只有白色背景、真内容钉在 2594 上方，Dock 后纯白空带——历次改法都在给
+ * 空带刷色，从没让内容真铺进去。对策：只有滚动容器（RecyclerView/
+ * NestedScrollView 等）保留 padding 补偿+clipToPadding=false；非滚动容器
+ * （ViewPager2/FrameLayout/RelativeLayout/SmartRefreshLayout）只补高不加
+ * padding，子内容真铺屏底；锚底控件下沉到 Dock 后的只抬控件本身到
+ * Dock 上方固定 4dp；内容真铺底后删 syncWindowBg 刷窗口色（保留诊断，
+ * 不刷猜测色）；诊断补每层 paddingBottom 与内容盒底边。
  */
 public final class TelecomChrome {
 
@@ -101,6 +112,8 @@ public final class TelecomChrome {
         int ext;             // 本次延伸量
         int desiredH;        // 我们写进去的 lp.height
         boolean weight;      // 竖排 LinearLayout 的 weight 子项：不写显式高度
+        boolean padComp;     // 滚动容器才 padding 补偿；非滚动只补高真铺底
+        boolean justExpanded; // 本趟刚改高（锚底控件预测下沉量用）
         int aboveRule;       // 原 RelativeLayout ABOVE 规则目标 id（0=没有/没摘）
     }
 
@@ -114,6 +127,8 @@ public final class TelecomChrome {
         final WeakHashMap<View, Saved> saved = new WeakHashMap<View, Saved>();
         /** 被收起的纯占位条 → 原 lp.height（还原用）。 */
         final WeakHashMap<View, Integer> spacers = new WeakHashMap<View, Integer>();
+        /** 被抬的锚底控件 → [原 bottomMargin, 目标 bottomMargin]。 */
+        final WeakHashMap<View, int[]> raised = new WeakHashMap<View, int[]>();
         WeakReference<View> rootRef;
         WeakReference<View> contentRef;
         View.OnLayoutChangeListener listener;
@@ -310,25 +325,27 @@ public final class TelecomChrome {
                         .append("+ext").append(ext);
                 Saved svd = st.saved.get(c.v);
                 if (svd != null && svd.aboveRule != 0) detail.append("+ABOVE摘");
+                if (svd != null) {
+                    detail.append(" pad=").append(c.v.getPaddingBottom())
+                            .append(" 盒底=").append(c.top + svd.desiredH
+                                    - c.v.getPaddingBottom());
+                }
             }
         }
         if (chain.isEmpty()) restoreSpacers(st);
+        // 锚底控件：非滚动容器真铺底后锚底子项下沉到 Dock 后，只抬
+        // 控件本身到 Dock 上方固定 4dp（出现即在抬高位、无升起过程）。
+        raiseAnchoredControls(st, chosen, bar, rootH, d);
 
         // 自有清底带：包装容器孩子多/带导航 inset 时平台 stripGuard 够不着，
         // 这里只摘整宽贴带层的背景/前景，子 View 照常画（见类注释 ②）。
         StringBuilder bandDetail = new StringBuilder();
         int bandCleared = clearBandLayers(root, bar, barTop, barH, rootW, rootH, d, bandDetail);
 
-        // 0.2.34 日志（04:13 上传）实证：铺底链几何已扩到屏底
-        // （ViewPager2 1280x2772@0、ext=178=栏高），清底带恒 0，
-        // 用户仍报底色还在。延伸区靠 padding 补偿、内容盒不动，
-        // 那一截只画链上各层的背景；链上透明时透出的就是窗口底
-        // （与页面色两色 = 看到的底色带，Dock 下方到导航条那截
-        // 尤其明显）。两件补上：
-        // ① 底栏自身背景走 SelfMask 登记逐帧守卫（clearBandLayers
-        //    跳过 bar 本身，宿主重刷白底时平台轮询漏帧就是一条白带）；
-        // ② 窗口/Decor 背景同步成页面实色（链上或其祖先的实色
-        //    背景），延伸区与导航条透出的颜色与页面一致。
+        // 底栏自身背景走 SelfMask 登记逐帧守卫（clearBandLayers
+        // 跳过 bar 本身，宿主重刷白底时平台轮询漏帧就是一条白带）。
+        // 窗口底不再刷页面色（2026-12-18：内容真铺底后延伸带是真
+        // 内容，刷色只是给空带上色）；syncWindowBg 只留诊断行。
         // 2026-12-17 11:58 日志：FeedFooter/FeedTabView 等底栏伴生层
         // 每隔几秒被轮询摘一次——clearBackground 当下无底色不登记，
         // 宿主后写上的底色逐帧守卫压不住。底栏整棵子树预登记
@@ -411,6 +428,7 @@ public final class TelecomChrome {
                         && top >= barTop - (int) (barH * 1.5f)
                         && bottom >= barTop;
                 if (!thinBand && !barWrapper && !divider) continue;
+                if (!divider && !barWrapper && isContentCard(v, bar)) continue;
                 com.aurora.dock.apps.telecom.TelecomSelfMask.clearBackground(v);
                 if (com.aurora.dock.apps.telecom.TelecomSelfMask.backgroundCleared(v)) {
                     cleared++;
@@ -428,10 +446,9 @@ public final class TelecomChrome {
     }
 
     /**
-     * 窗口底同步页面实色。页面色认法：铺底链各层（深层优先）→
-     * 内容根祖先链 → 内容根子树里整宽够高带实色背景的最大一块。
-     * 找不到实色（渐变/图片背景）不动窗口，只打诊断行把各层
-     * 背景写进日志，下一轮能定点是哪一层在画那条带。
+     * 底色诊断（只诊断不刷色）：页面色认法同前（链各层→祖先→子树
+     * 最大实色块），把页面色/decorBg/链bg 写进日志定点。内容真铺
+     * 底后不再把窗口/decor 刷成页面色——那是给空带上色，不是铺底。
      */
     private static void syncWindowBg(Activity act, State st, ArrayList<Cand> chain,
                                      Cand chosen, ViewGroup root,
@@ -505,25 +522,9 @@ public final class TelecomChrome {
                 st.bandDiagSig = diag;
                 Glass.log("Dock:电信底色诊断 " + diag);
             }
-            // 21:25 日志实证（0.2.38，用户仍报底色）：链几何扩到
-            // 2772，但内层页面容器高度被 pager item 钉在 2594
-            // （padding 补偿后内容盒不动），延伸的 178px 只有透明
-            // 外层 + decor #fafafa，页面色 #f8f8f8/#ffffff，两色
-            // 就是看到的底色带。电信一家把窗口/decor 底同步成
-            // 页面实色（链上认到的宿主自己的色，不是猜色；丝目
-            // 那次是猜色刷错才撤的）。切 tab 每趟跟随页面色。
-            if (color != 0 && w != null) {
-                Drawable cur = w.getDecorView() == null ? null
-                        : w.getDecorView().getBackground();
-                int curColor = cur instanceof ColorDrawable
-                        ? ((ColorDrawable) cur).getColor() : 0;
-                if (curColor != color) {
-                    w.setBackgroundDrawable(new ColorDrawable(color));
-                    if (w.getDecorView() != null) {
-                        w.getDecorView().setBackgroundColor(color);
-                    }
-                }
-            }
+            // 不刷窗口/decor 色（2026-12-18 删）：真内容铺到屏底后
+            // Dock 后是页面本身，窗口色只在内容没铺到时才透出，
+            // 刷色掩盖不了空带。
         } catch (Throwable ignored) {
         }
     }
@@ -799,7 +800,10 @@ public final class TelecomChrome {
     }
 
     /**
-     * 补高到屏底，paddingBottom 同步加 ext 补偿（内容盒底边不动）。
+     * 补高到屏底。滚动容器 paddingBottom 同步加 ext 补偿+
+     * clipToPadding=false（末项可滚到 Dock 上方）；非滚动容器只
+     * 补高不加 padding，子内容真铺屏底（2026-12-18 白带根因：
+     * 全链 padding 补偿让 178px 延伸带只有背景、真内容钉在上方）。
      * 返回 ext（<=0 表示没扩）。
      */
     private static int expand(Cand c, int rootH, int maxExt, int barH, float d, State st) {
@@ -840,6 +844,8 @@ public final class TelecomChrome {
             }
             sv.ext = ext;
             sv.desiredH = desiredH;
+            sv.padComp = isScrollContainer(page);
+            sv.justExpanded = false;
             // 官方包结构：内容 ViewPager2 layout_above 底栏。ABOVE 在时
             // RelativeLayout 把底边钉在底栏上沿，显式高度只顶移顶边，
             // 内容永远铺不到 Dock 后（0.2.32 底色根子）。摘掉规则再扩高：
@@ -857,7 +863,9 @@ public final class TelecomChrome {
             if (sv.weight) {
                 // weight 子项写显式高度会被权重分配吃掉（补多少扣多少）：
                 // 收起下方纯占位条，权重自己把内容根铺到父容器底。
-                collapseSpacersAfter(page, barH, d, st);
+                if (collapseSpacersAfter(page, barH, d, st) > 0) {
+                    sv.justExpanded = true;
+                }
             } else {
                 // 守卫登记（第7项）：补高目标登记，宿主写回在分发点改回；
                 // 上面的「采纳新原值」在守卫下走不到（值恒为目标），与
@@ -866,17 +874,35 @@ public final class TelecomChrome {
                 if (lp.height != desiredH) {
                     lp.height = desiredH;
                     page.setLayoutParams(lp);
+                    sv.justExpanded = true;
                 }
             }
-            int wantPad = sv.paddingBottom + ext;
-            TelecomLayoutGuard.ownPaddingBottom(page, sv.paddingBottom, wantPad);
-            if (page.getPaddingBottom() != wantPad) {
-                page.setPadding(page.getPaddingLeft(), page.getPaddingTop(),
-                        page.getPaddingRight(), wantPad);
-            }
-            if (page instanceof ViewGroup && ((ViewGroup) page).getClipToPadding()) {
-                ((ViewGroup) page).setClipToPadding(false);
-                sv.changedClip = true;
+            if (sv.padComp) {
+                int wantPad = sv.paddingBottom + ext;
+                TelecomLayoutGuard.ownPaddingBottom(page, sv.paddingBottom, wantPad);
+                if (page.getPaddingBottom() != wantPad) {
+                    page.setPadding(page.getPaddingLeft(), page.getPaddingTop(),
+                            page.getPaddingRight(), wantPad);
+                }
+                if (page instanceof ViewGroup
+                        && ((ViewGroup) page).getClipToPadding()) {
+                    ((ViewGroup) page).setClipToPadding(false);
+                    sv.changedClip = true;
+                }
+            } else {
+                // 非滚动：不加 padding。旧版全链补偿留下的 pad 还原
+                // 回原值、注销守卫、clip 写回，子内容真铺屏底。
+                TelecomLayoutGuard.release(page,
+                        TelecomLayoutGuard.PADDING_BOTTOM);
+                if (page.getPaddingBottom() != sv.paddingBottom
+                        && page.getPaddingBottom() == sv.paddingBottom + ext) {
+                    page.setPadding(page.getPaddingLeft(), page.getPaddingTop(),
+                            page.getPaddingRight(), sv.paddingBottom);
+                }
+                if (sv.changedClip && page instanceof ViewGroup) {
+                    ((ViewGroup) page).setClipToPadding(sv.clipToPadding);
+                    sv.changedClip = false;
+                }
             }
             // 2026-12-17 12:47 日志（0.2.36）：上一版把渐变 bounds 钳回
             // 原生高、延伸区透窗口 #f8f8f8，诊断行来源恒是实色层、
@@ -1007,7 +1033,8 @@ public final class TelecomChrome {
                         }
                         if (lpChanged && lp != null) page.setLayoutParams(lp);
                         int wantPad = sv.paddingBottom + sv.ext;
-                        if (page.getPaddingBottom() == sv.paddingBottom
+                        if (sv.padComp
+                                && page.getPaddingBottom() == sv.paddingBottom
                                 && page.getPaddingBottom() != wantPad) {
                             page.setPadding(page.getPaddingLeft(), page.getPaddingTop(),
                                     page.getPaddingRight(), wantPad);
@@ -1045,6 +1072,142 @@ public final class TelecomChrome {
         } catch (Throwable t) {
             return true;
         }
+    }
+
+    /**
+     * 真滚动容器：padding 补偿只给它们（末项滚到 Dock 上方）。
+     * ViewPager2 不算（横向翻页，纵向真铺底）；SmartRefreshLayout
+     * 不算（只补高，内部列表自己是滚动容器时会单独进链补偿）。
+     */
+    private static boolean isScrollContainer(View v) {
+        try {
+            String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            if (cn.contains("viewpager")) return false;
+            return cn.contains("recyclerview") || cn.contains("nestedscroll")
+                    || cn.contains("scrollview") || cn.contains("listview");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 锚底控件抬到 Dock 上方固定 4dp。非滚动容器真铺底后，锚在
+     * 父容器底的子项（RelativeLayout ALIGN_PARENT_BOTTOM / FrameLayout
+     * gravity bottom）下沉到 Dock 后；只抬控件本身 bottomMargin，
+     * 出现即在抬高位、无升起过程。本趟刚补高的祖先还没布局，
+     * 预测下沉量取刚扩祖先 ext 的最大值（嵌套链只沉一份）。
+     * 滚动容器内的子项不碰（跟着滚）；切格/离树/不再锚底的还原。
+     */
+    private static void raiseAnchoredControls(State st, Cand chosen,
+                                              ViewGroup bar, int rootH, float d) {
+        Set<View> seen = Collections.newSetFromMap(
+                new IdentityHashMap<View, Boolean>());
+        try {
+            if (chosen != null) {
+                int dockTop = rootH - (int) (72f * d); // 64 高 + 8 底距
+                int targetBottom = dockTop - (int) (4f * d);
+                int maxCtrlH = (int) (96f * d);
+                ArrayDeque<View> stack = new ArrayDeque<View>();
+                stack.add(chosen.v);
+                int budget = 3000;
+                while (!stack.isEmpty() && budget-- > 0) {
+                    View v = stack.poll();
+                    if (v == null) continue;
+                    if (v != bar && v instanceof ViewGroup) {
+                        ViewGroup g = (ViewGroup) v;
+                        for (int i = 0; i < g.getChildCount(); i++) {
+                            stack.add(g.getChildAt(i));
+                        }
+                    }
+                    if (v == chosen.v || v == bar || !v.isShown()) continue;
+                    if (st.saved.containsKey(v)) continue;
+                    int h = v.getHeight();
+                    if (h <= 0 || h > maxCtrlH) continue;
+                    if (!anchoredBottom(v)) continue;
+                    if (insideScrollContainer(v, chosen.v)) continue;
+                    ViewGroup.LayoutParams lp = v.getLayoutParams();
+                    if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
+                    int[] loc = new int[2];
+                    v.getLocationInWindow(loc);
+                    int pending = 0;
+                    for (ViewParent p = v.getParent(); p instanceof View;
+                            p = ((View) p).getParent()) {
+                        Saved asv = st.saved.get(p);
+                        if (asv != null && asv.justExpanded && !asv.padComp) {
+                            pending = Math.max(pending, asv.ext);
+                        }
+                        if (p == chosen.v) break;
+                    }
+                    int predictedBottom = loc[1] + h + pending;
+                    ViewGroup.MarginLayoutParams mlp =
+                            (ViewGroup.MarginLayoutParams) lp;
+                    int[] rec = st.raised.get(v);
+                    if (predictedBottom <= targetBottom + 2) {
+                        if (rec != null) seen.add(v);
+                        continue;
+                    }
+                    int delta = predictedBottom - targetBottom;
+                    int orig = rec != null ? rec[0] : mlp.bottomMargin;
+                    int target = mlp.bottomMargin + delta;
+                    TelecomLayoutGuard.ownBottomMargin(v, orig, target);
+                    mlp.bottomMargin = target;
+                    v.setLayoutParams(mlp);
+                    st.raised.put(v, new int[]{orig, target});
+                    seen.add(v);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        // 不在本趟扫描内（切格/离树/结构变化）的抬高还原，防串格。
+        Iterator<Map.Entry<View, int[]>> it = st.raised.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<View, int[]> e = it.next();
+            View v = e.getKey();
+            if (v != null && seen.contains(v)) continue;
+            if (v != null) {
+                TelecomLayoutGuard.release(v,
+                        TelecomLayoutGuard.BOTTOM_MARGIN);
+                try {
+                    ViewGroup.LayoutParams lp = v.getLayoutParams();
+                    if (lp instanceof ViewGroup.MarginLayoutParams
+                            && ((ViewGroup.MarginLayoutParams) lp).bottomMargin
+                                    == e.getValue()[1]) {
+                        ((ViewGroup.MarginLayoutParams) lp).bottomMargin =
+                                e.getValue()[0];
+                        v.setLayoutParams(lp);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            it.remove();
+        }
+    }
+
+    private static boolean anchoredBottom(View v) {
+        try {
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp instanceof RelativeLayout.LayoutParams) {
+                return ((RelativeLayout.LayoutParams) lp)
+                        .getRules()[RelativeLayout.ALIGN_PARENT_BOTTOM] != 0;
+            }
+            if (lp instanceof android.widget.FrameLayout.LayoutParams) {
+                int g = ((android.widget.FrameLayout.LayoutParams) lp).gravity;
+                return (g & android.view.Gravity.VERTICAL_GRAVITY_MASK)
+                        == android.view.Gravity.BOTTOM;
+            }
+            return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean insideScrollContainer(View v, View stopAt) {
+        for (ViewParent p = v.getParent(); p instanceof View;
+                p = ((View) p).getParent()) {
+            if (isScrollContainer((View) p)) return true;
+            if (p == stopAt) break;
+        }
+        return false;
     }
 
     private static boolean scrollableLike(View v) {
@@ -1187,5 +1350,34 @@ public final class TelecomChrome {
         int n = 0;
         for (ViewParent p = v.getParent(); p instanceof View; p = ((View) p).getParent()) n++;
         return n;
+    }
+
+    /** 内容卡片：高过 Dock(72dp)、带文字/图标/可点子项、非底栏祖先（2026-12-18 补遗漏）。 */
+    private static boolean isContentCard(View v, View bar) {
+        try {
+            float d = v.getResources().getDisplayMetrics().density;
+            if (!(v instanceof ViewGroup) || v.getHeight() <= 72f * d) return false;
+            if (bar != null) {
+                android.view.ViewParent p = bar.getParent();
+                while (p instanceof View) {
+                    if (p == v) return false;
+                    p = ((View) p).getParent();
+                }
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof android.widget.TextView
+                        || c instanceof android.widget.ImageView || c.isClickable())) return true;
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 }

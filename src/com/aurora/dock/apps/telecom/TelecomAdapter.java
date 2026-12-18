@@ -73,7 +73,7 @@ public final class TelecomAdapter extends HostAdapter {
      * 平台层「把死高度补回屏底」。关掉（0.2.24「东西消失」收窄）：
      * 平台 growContentToBottom 会把所有短一截的整宽容器一起补高并全子树
      * padding 归零，与 TelecomChrome 的 expand 叠加成倍延伸、锚底元素下沉。
-     * 铺底只由 TelecomChrome 单链补高 + padding 补偿负责。
+     * 铺底只由 TelecomChrome 单链补高负责（滚动容器 padding 补偿/非滚动真铺底）。
      */
     @Override public boolean bandFill() { return false; }
 

@@ -452,6 +452,8 @@ public final class QqSelfMask {
             // 每帧约 45% 像素在变、文字和红标不动，就是它。
             // 所以 RN 节点一律不碰：不摘背景、不压 alpha。底色改用「铺底」那条路解决。
             if (cn.contains("yoga") || cn.contains("react") || cn.contains("hippo")) return true;
+            // 文字/可点叶子是真内容，薄层守卫摘背景/压 alpha 都是删内容（QQ 消息/动态）。
+            if (v.isClickable() || cn.contains("textview") || cn.contains("button")) return true;
             return cn.contains("surface") || cn.contains("texture") || cn.contains("video")
                     || cn.contains("player") || cn.contains("recyclerview")
                     || cn.contains("scrollview") || cn.contains("viewpager")

@@ -283,6 +283,8 @@ public final class QqDockController {
         long lastBandGuardAt;
         /** 底带近失诊断的限频时间（判据又漏时日志直接说漏在哪一层）。 */
         long bandDiagAt;
+        /** 页面背景保护诊断限频。 */
+        long protectDiagAt;
 
         Holder(ViewGroup bar) {
             this.bar = bar;
@@ -1408,6 +1410,10 @@ public final class QqDockController {
                         content.getLocationInWindow(loc);
                         int save = canvas.save();
                         canvas.translate(loc[0], loc[1]);
+                        for (android.graphics.Rect sr : backdrop.surfaceWindowRects()) {
+                            canvas.clipOutRect(sr.left - loc[0], sr.top - loc[1],
+                                    sr.right - loc[0], sr.bottom - loc[1]);
+                        }
                         content.draw(canvas);
                         canvas.restoreToCount(save);
                     } catch (Throwable t) {
@@ -2974,7 +2980,9 @@ public final class QqDockController {
         int barH = h.bar == null ? 0 : h.bar.getHeight();
         // 频道页底部容器常是「底栏 + 导航栏 + 一截装饰」整条，旧上限 bar+nav+8
         // 经常差一截够不着；放宽到 +32dp，仍远小于页面内容高度。
-        int maxH = Math.max(Math.max(navH * 3, barH + navH + dp(root, 32)), dp(root, 96));
+        // 纯装饰底带放宽到 160dp（频道那块 238px≈88dp、模糊包装 313px≈116dp 都在内）；
+        // 带内容的页面容器由 maskBgOnly 中央保护闸拦下，放宽不会误摘页面背景。
+        int maxH = Math.max(Math.max(navH * 3, barH + navH + dp(root, 32)), dp(root, 160));
         // 容器底边不一定贴到屏底：有的页底带只到导航栏上沿（底边 = sh-navH），
         // 旧判据 bottom>=sh-4 整条漏掉。贴到导航栏那一条就算到底。
         int bottomLine = sh - navH - dp(root, 4);
@@ -2995,7 +3003,7 @@ public final class QqDockController {
             Rect r = windowRect(v);
             if (r.width() <= 0 || r.height() <= 0) continue;
             boolean hasBg = v.getBackground() != null || v.getForeground() != null;
-            boolean strip = r.width() >= sw * 0.88f
+            boolean strip = r.width() >= sw * 0.80f
                     && r.height() <= maxH
                     && r.bottom >= bottomLine
                     && r.top >= sh - maxH - dp(v, 8);
@@ -3018,7 +3026,9 @@ public final class QqDockController {
                     && r.height() <= dp(v, 240)) {
                 // 近失诊断：底带里够宽、带底色、却没被判据收掉的第一层，
                 // 下次日志直接说它卡在宽/高/底边哪一条，不再猜。
-                nearMiss = v.getClass().getSimpleName() + " " + r.width() + "x" + r.height()
+                nearMiss = "tab=" + currentTab(h.bar) + " "
+                        + v.getClass().getSimpleName() + " " + r.width() + "x" + r.height()
+                        + " top=" + r.top + (hasContentDescendant(v) ? " 带内容" : " 纯装饰")
                         + " bottom=" + r.bottom + "/" + sh
                         + " maxH=" + maxH + " navH=" + navH
                         + (hasChildren(v) ? " 容器" : " 叶子")
@@ -3031,7 +3041,16 @@ public final class QqDockController {
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (vr.height() > 0 && vr.bottom < sh - maxH - dp(v, 8)) continue;
                 if (vr.right <= 0 || vr.left >= sw) continue;
-                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                // 只入队真正压到底带的子层：BFS 预算先花在整棵树上时，
+                // 底下那层装饰常常还没轮到预算就没了（频道/联系人底色漏扫）。
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View c = g.getChildAt(i);
+                    if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                    Rect cr = windowRect(c);
+                    if (cr.height() > 0 && cr.bottom < sh - maxH - dp(c, 8)) continue;
+                    if (cr.right <= 0 || cr.left >= sw) continue;
+                    q.add(c);
+                }
             }
         }
         if (nearMiss != null) {
@@ -3086,10 +3105,14 @@ public final class QqDockController {
                     && QqSelfMask.effectiveAlpha(v) > 0.01f) {
                 Rect r = windowRect(v);
                 int barH2 = h.bar == null ? 0 : h.bar.getHeight();
-                boolean band = r.width() >= sw * 0.88f && r.height() > 0
-                        && r.height() <= Math.max(navH * 3.2f, barH2 + navH + dp(v, 32))
+                boolean band = r.width() >= sw * 0.80f && r.height() > 0
+                        && r.height() <= Math.max(Math.max(navH * 3.2f, barH2 + navH + dp(v, 32)), dp(v, 160))
                         && r.bottom >= sh - navH - dp(v, 4);
-                if (band && (v.getBackground() != null || v.getForeground() != null)) {
+                boolean plainNavLeaf = band && !hasChildren(v) && !v.isClickable()
+                        && !(v instanceof TextView) && !(v instanceof ImageView)
+                        && r.bottom >= sh - dp(v, 4) && r.height() <= navH * 1.6f;
+                if (band && (v.getBackground() != null || v.getForeground() != null
+                        || plainNavLeaf)) {
                     // 诊断：这一层是什么、为什么没压（每页只打一次，别刷屏）。
                     diagNav(h, v, r, sw, sh);
                     if (hasChildren(v)) {
@@ -3224,9 +3247,100 @@ public final class QqDockController {
         return false;
     }
 
+
+    /** 类名带装饰语义（模糊/导航/底栏壳）：这类层就是要清的，不进页面保护。 */
+    private static boolean hintClass(View v) {
+        String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
+        return cn.contains("blur") || cn.contains("scrim") || cn.contains("mask")
+                || cn.contains("shadow") || cn.contains("gradient") || cn.contains("tabbar")
+                || cn.contains("bottomview") || cn.contains("bottombar")
+                || cn.contains("systembar") || cn.contains("navbar")
+                || cn.contains("navigationbar") || cn.contains("placeholder");
+    }
+
+    /** 子树里有没有真内容（文字/图标/可点），有界扫描。 */
+    private static boolean hasContentDescendant(View v) {
+        if (!(v instanceof ViewGroup)) return false;
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        ViewGroup g = (ViewGroup) v;
+        for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+        int budget = 80;
+        while (!q.isEmpty() && budget-- > 0) {
+            View c = q.poll();
+            if (c == null || c.getVisibility() != View.VISIBLE) continue;
+            if (c instanceof TextView
+                    && ((TextView) c).getText() != null
+                    && ((TextView) c).getText().length() > 0) return true;
+            if (c instanceof ImageView || c instanceof EditText || c.isClickable()) return true;
+            if (c instanceof ViewGroup) {
+                ViewGroup cg = (ViewGroup) c;
+                for (int i = 0; i < cg.getChildCount(); i++) q.add(cg.getChildAt(i));
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 页面内容容器：高过 72dp、带真内容、上沿伸到底栏上方 48dp 以上、不是底栏祖先、
+     * 类名无装饰语义。它的背景是原生页面背景（消息/动态那层淡蓝），摘掉就露灰底——
+     * 2026-12-18 用户报「消息和动态背景色被消失了」就是几何清扫把它摘了。
+     * 底栏壳/频道底带上沿贴着底栏、或带装饰类名，不进保护，照清。
+     */
+    private static boolean isPageContentContainer(View v, Holder h) {
+        if (v == null || !hasChildren(v) || hintClass(v)) return false;
+        if (h != null && (v == h.bar || v == h.blur || v == h.shield)) return false;
+        if (h != null && h.bar != null && inside(h.bar, v)) return false;
+        Rect r = windowRect(v);
+        if (r.height() <= dp(v, 72)) return false;
+        if (h != null && h.bar != null) {
+            Rect br = windowRect(h.bar);
+            if (br.height() > 0 && r.top >= br.top - dp(v, 48)) return false;
+        }
+        return hasContentDescendant(v);
+    }
+
+    /** 叶子真内容（文字/图标/可点）：压 alpha 就是删内容，不许。 */
+    private static boolean isContentLeaf(View v) {
+        if (v == null || hintClass(v)) return false;
+        if (v instanceof EditText || v instanceof ImageView) return true;
+        if (v instanceof TextView && ((TextView) v).getText() != null
+                && ((TextView) v).getText().length() > 0) return true;
+        return v.isClickable();
+    }
+
+    /** 误摘/误压过的页面层当场还原并注销守卫，诊断限频。 */
+    private static void restoreProtected(View v, Holder h, String why) {
+        boolean wasCleared = QqSelfMask.backgroundCleared(v);
+        boolean wasMasked = QqSelfMask.masked(v);
+        if (wasCleared || wasMasked) {
+            QqLayoutGuard.release(v);
+            QqSelfMask.restoreBackground(v);
+            QqSelfMask.restore(v);
+            if (h != null) {
+                h.bgCleared.remove(v);
+                h.bandMasked.remove(v);
+            }
+        }
+        if (h != null) {
+            long now = SystemClock.uptimeMillis();
+            if (now - h.protectDiagAt >= 20000L) {
+                h.protectDiagAt = now;
+                Rect r = windowRect(v);
+                Glass.log("QQ:页面背景保护 tab=" + currentTab(h.bar) + " "
+                        + v.getClass().getSimpleName() + " " + r.width() + "x" + r.height()
+                        + " top=" + r.top + " 还原=" + ((wasCleared || wasMasked) ? 1 : 0)
+                        + " " + why);
+            }
+        }
+    }
+
     /** 容器只摘底色，不动 alpha、不动子 View（底栏外层、导航栏那条占位层用这个）。 */
     private static void maskBgOnly(View v, Holder h, String why) {
         if (v == null) return;
+        if (isPageContentContainer(v, h)) {
+            restoreProtected(v, h, why);
+            return;
+        }
         boolean fresh = !QqSelfMask.backgroundCleared(v);
         if (fresh) Glass.log("QQ:底栏底色摘掉 " + why);
         // 先登记守卫（记原 drawable），再摘：宿主写回背景在分发点被拦成 null。
@@ -3266,6 +3380,10 @@ public final class QqDockController {
     }
 
     private static void maskOnce(View v, Holder h, String why) {
+        if (isContentLeaf(v) || isPageContentContainer(v, h)) {
+            restoreProtected(v, h, why);
+            return;
+        }
         boolean fresh = !QqSelfMask.masked(v);
         if (fresh) Glass.log("QQ:底栏伴生层压掉 " + why);
         QqSelfMask.mask(v);
