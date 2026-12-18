@@ -36,9 +36,21 @@ public final class PddDock {
      */
     private static volatile boolean samplingPage;
     private static volatile boolean videoPage;
+    /** 当前是不是领券界面（采样源切窗口直采的开关，见 PddBackdrop）。
+     *  与 samplingPage 分开记：视频直切领券时 samplingPage 本来就开着、
+     *  不发生跳变，只看它会以为采样已恢复，实际采的还是视频面/主色。 */
+    private static volatile boolean couponSampling;
     private static volatile String samplingWhy = "";
 
     public static boolean samplingPage() { return samplingPage; }
+
+    public static boolean couponSampling() { return couponSampling; }
+
+    /** 领券面板是不是正开着（专属文案在屏上）：弹窗格不切 tab，
+     *  选中名还停在上一格，视频格上打开时靠它退出视频保留原生。 */
+    public static boolean couponPanelOpen(PddDockController.Holder h) {
+        return couponTextOnScreen(h);
+    }
 
     /** 当前是不是多多视频页（视频控件整组抬高只在这页跑，判据同采样）。 */
     public static boolean videoPage() { return videoPage; }
@@ -56,8 +68,17 @@ public final class PddDock {
         // 上一格（多半首页），上面两条全落空、采样门从没打开过，领券页
         // painter 又被 skipPainterOnPromo 跳过 —— 两条路都断，就是用户报的
         // 「点我领券采不到样」。页面专属文案兜底开门（1 秒缓存扫描）。
-        boolean couponByText = !coupon && !video && couponTextOnScreen(h);
-        coupon = coupon || couponByText;
+        // 视频格上打开领券面板同理更甚：选中名还停在「多多视频」，
+        // 以前 !video 把文案探测整条挡掉，videoPage/videoKeepNative
+        // 一直不退出，领券页让位/清扫全被视频保留原生挡住，进视频时
+        // 还原回去的外壳底色没人再清 —— 只有视频直切领券出底色，
+        // 绕别的格再进领券（选中名已变）就没事。专属文案在屏上
+        // 就是领券面板开着，优先于底下那格的选中名。
+        boolean couponByText = !coupon && couponTextOnScreen(h);
+        if (couponByText) {
+            coupon = true;
+            video = false;
+        }
         boolean on = video || coupon;
         // 读不到选中格（名字空+下标-1）是「未知」，不是「不在采样页」：
         // 转场/RN重建那几拍读空就关门，快泵停、领券页 painter 又跳过，
@@ -66,12 +87,16 @@ public final class PddDock {
                 || (nm.length() == 0 && h.shownSelected >= 0
                         && h.shownSelected != 1 && h.shownSelected != 2);
         if (!on && !knownOther && samplingPage) on = true;
-        if (video || knownOther) videoPage = video;
+        if (coupon) couponSampling = true;
+        else if (knownOther) couponSampling = false;
+        if (coupon) videoPage = false;
+        else if (video || knownOther) videoPage = video;
         else if (nm.length() == 0 && h.shownSelected == 1) videoPage = true;
         if (on != samplingPage) {
             samplingPage = on;
             samplingWhy = video ? "多多视频"
-                    : couponByText ? "点我领券(页面文案)" : coupon ? "点我领券" : "";
+                    : couponByText ? "点我领券(页面文案" + (nm.contains("视频") ? "，视频格上打开" : "") + ")"
+                    : coupon ? "点我领券" : "";
             if (on) {
                 com.aurora.dock.Glass.log("Dock:拼多多采样开（" + samplingWhy
                         + "，视频帧/位图进 backdrop 模糊）");
@@ -137,6 +162,23 @@ public final class PddDock {
         return false;
     }
 
+    /** 真在屏上（中心落在根视图内）：领券页在 pager 里预加载时文案
+     *  也在树里、isShown 也为真，只是整页被平移到屏外；不加这道门，
+     *  视频格（与领券相邻）会恒判领券面板开着、保留原生被误退。 */
+    private static boolean onScreen(View v, View root) {
+        try {
+            if (v.getWidth() <= 0 || v.getHeight() <= 0) return false;
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            int cx = loc[0] + v.getWidth() / 2;
+            int cy = loc[1] + v.getHeight() / 2;
+            return cx >= 0 && cx < root.getWidth()
+                    && cy >= 0 && cy < root.getHeight();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static boolean couponTextOnScreen(PddDockController.Holder h) {
         if (h == null || h.bar == null) return false;
         long now = android.os.SystemClock.uptimeMillis();
@@ -157,7 +199,7 @@ public final class PddDock {
                             || v.getClass().getName().startsWith("com.aurora.")) {
                         continue;
                     }
-                    if (v.isShown()) {
+                    if (v.isShown() && onScreen(v, root)) {
                         CharSequence desc = v.getContentDescription();
                         if (desc != null
                                 && desc.toString().contains("错过等一年")) {
@@ -166,7 +208,8 @@ public final class PddDock {
                         }
                     }
                     if (!(v instanceof ViewGroup)) {
-                        if (v instanceof android.widget.TextView && v.isShown()) {
+                        if (v instanceof android.widget.TextView && v.isShown()
+                                && onScreen(v, root)) {
                             CharSequence t = ((android.widget.TextView) v).getText();
                             if (t != null && t.toString().contains("错过等一年")) {
                                 hit = true;

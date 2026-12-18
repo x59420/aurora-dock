@@ -96,6 +96,126 @@ public final class PddBackdrop {
     private Bitmap samplerFrame;
     private long samplerStamp;
 
+    // ---- 领券界面窗口直采（拼多多点我领券）----
+    // 这一页三条常规采样路全断：painter 被 skipPainterOnPromo 跳过
+    // （画 RN 页闪）、位图画内容树 RN 静默画不出（日志帧 alpha255
+    // luma39 就是主色垫底、玻璃后没内容）、视频采样器只抓视频面
+    // （领券页视频层=0；视频直切过来时还抓着底下视频面/旧帧，
+    // 玻璃后垫的不是领券内容 = 用户报的底色，与不采样同一根因）。
+    // 改走窗口 PixelCopy，但取景整体上移、源矩形底边停在 Dock
+    // 上沿上方：采的是 Dock 上方领券页真实合成像素，不含玻璃
+    // 自己（无回授）、不重绘内容树（不闪），模糊后就是领券内容。
+    private boolean couponCapture;
+    private android.view.Window couponWindow;
+    private int couponDockTop;
+    private boolean couponInflight;
+    private long couponInflightSince;
+    private long lastCouponAt;
+    private int couponFails;
+    private Bitmap couponBmp;
+    private boolean couponLoggedOk;
+
+    public void setCouponCapture(boolean on, android.view.Window w, int dockTop) {
+        couponWindow = w;
+        if (dockTop > 0) couponDockTop = dockTop;
+        if (on == couponCapture) return;
+        couponCapture = on;
+        couponFails = 0;
+        couponLoggedOk = false;
+        if (on) {
+            // 视频页残留的采样器帧不许垫到领券玻璃后面。
+            samplerFrame = null;
+            samplerStamp = 0;
+            force = true;
+            Glass.log("Dock:拼多多领券采样切窗口直采（Dock上沿=" + couponDockTop
+                    + " 区域=" + region.width() + "x" + region.height() + "@" + region.top
+                    + "，取景上移采 Dock 上方领券内容）");
+        } else {
+            Glass.log("Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）");
+        }
+    }
+
+    private void captureCouponWindow() {
+        if (couponWindow == null || region.isEmpty() || couponDockTop <= 0) return;
+        long now = SystemClock.uptimeMillis();
+        if (couponInflight && now - couponInflightSince < 600L) return;
+        if (now - lastCouponAt < 40L) return;
+        lastCouponAt = now;
+        int shift = Math.max(0, region.bottom - (couponDockTop - 4));
+        Rect src = new Rect(region);
+        src.offset(0, -shift);
+        if (src.top < 0) src.offset(0, -src.top);
+        if (src.width() < 8 || src.height() < 8) return;
+        int sw = Math.max(8, Math.round(region.width() / downscaleFactor));
+        int sh = Math.max(8, Math.round(region.height() / downscaleFactor));
+        try {
+            if (ui == null || ui.isRecycled() || ui.getWidth() != sw || ui.getHeight() != sh) {
+                releaseBitmaps();
+                ui = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
+                vid = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
+                out = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
+                uiValid = false;
+            }
+            if (couponBmp == null || couponBmp.isRecycled()
+                    || couponBmp.getWidth() != src.width()
+                    || couponBmp.getHeight() != src.height()) {
+                couponBmp = Bitmap.createBitmap(src.width(), src.height(),
+                        Bitmap.Config.ARGB_8888);
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("coupon-bitmap", "领券直采位图建不起来: " + t);
+            return;
+        }
+        final Bitmap dest = couponBmp;
+        final int fShift = shift;
+        couponInflight = true;
+        couponInflightSince = now;
+        try {
+            PixelCopy.request(couponWindow, src, dest,
+                    new PixelCopy.OnPixelCopyFinishedListener() {
+                        @Override
+                        public void onPixelCopyFinished(int result) {
+                            couponInflight = false;
+                            if (!couponCapture) return;
+                            if (result == PixelCopy.SUCCESS) {
+                                couponFails = 0;
+                                try {
+                                    Canvas uc = new Canvas(ui);
+                                    uc.drawColor(0, PorterDuff.Mode.CLEAR);
+                                    uc.drawBitmap(dest, null,
+                                            new Rect(0, 0, ui.getWidth(), ui.getHeight()),
+                                            paint);
+                                    uiValid = true;
+                                    lastUiDrawAt = SystemClock.uptimeMillis();
+                                    compose();
+                                    note = "领券窗口直采 ok 上移" + fShift;
+                                    if (!couponLoggedOk) {
+                                        couponLoggedOk = true;
+                                        Glass.log("Dock:拼多多领券采样首帧（上移=" + fShift
+                                                + " alpha=" + meanAlpha + " luma=" + meanLuma
+                                                + " 方差=" + meanVariance + "）");
+                                    }
+                                    logCaptureState(SystemClock.uptimeMillis());
+                                    notifyFrame();
+                                } catch (Throwable t) {
+                                    Glass.warnOnce("coupon-compose",
+                                            "领券直采合成失败: " + t);
+                                }
+                            } else if (++couponFails == 1 || couponFails == 30) {
+                                Glass.warn("Dock:拼多多领券窗口直采失败 code=" + result
+                                        + " 连败=" + couponFails
+                                        + "（玻璃暂用上一帧/主色垫底）");
+                            }
+                        }
+                    }, main);
+        } catch (Throwable t) {
+            couponInflight = false;
+            if (++couponFails == 1) {
+                Glass.warn("Dock:拼多多领券窗口直采起不来: " + t);
+            }
+        }
+    }
+
     public void setVideoSampler(PddVideoSampler s, Activity act) {
         sampler = s;
         samplerAct = act;
@@ -657,6 +777,10 @@ public final class PddBackdrop {
      * 静态页面（比如个人页）不会每秒画十遍树。
      */
     public void pump() {
+        if (couponCapture) {
+            captureCouponWindow();
+            return;
+        }
         if (window != null) return; // 窗口直采模式：帧由 liveTick 自驱
         if (content == null || region.isEmpty()) return;
         attachPreDraw();

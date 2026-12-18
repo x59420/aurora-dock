@@ -294,6 +294,17 @@ public final class PddDockController {
         public int tick;
         /** 强信号（换 content/底栏 detach/窗口尺寸变）要求下一 tick 立刻复查底栏节点，不等 %10。 */
         public boolean barCheckDue;
+        /** 性能优化（2026-12-19 用户：刚进软件/点 Dock tab 会钝）：冷启动挂载后
+         * 1.8s 与切格后 450ms 内为沉降期，重活（全树扫/采样泵/角标扫/图标重建）
+         * 延后到沉降后补；显隐判据/逐帧底色守卫/选中同步不降。 */
+        public long perfSettleUntil;
+        /** 格子列表缓存时刻/底栏子数（结构没变不重扫 tabItems）。 */
+        public long lastTabsScanAt;
+        public int lastBarChildCount = -1;
+        /** 角标缓存：沉降期沿用上一轮结果，不逐格扫子树。 */
+        public int[] perfBadgeCache;
+        public String[] perfBadgeTextCache;
+        public Bitmap[] perfBadgeImageCache;
         /** 这一次判定的原因，进日志用。 */
         public String lastWhy = "";
         /** 侧栏/聊天页/被盖住这三条比较费，隔一轮算一次，结果缓存在这。 */
@@ -570,6 +581,8 @@ public final class PddDockController {
         public int overlayStreak;
         /** 最近一次弹层收起的时间：收起后给一轮缓冲，别让 Dock 在关闭动画中间冒出来。 */
         public long popupClosedAt;
+        /** 弹层打开前是不是视频流收起圆：关弹层恢复时回到收起圆，不整条展开压视频。 */
+        public boolean popupWasFeedCollapsed;
         /** 宿主当前是不是深色（按它自己的底色算，不只看系统）。 */
         public boolean dark;
         public long darkAt;
@@ -983,7 +996,8 @@ public final class PddDockController {
             if (!orphan) {
                 h.paused = false;
                 h.okStreak = 0;
-                show(act, h);
+                // 评论等弹层还开着时回前台也不许把 Dock 放回来压面板。
+                if (h.popups == 0) show(act, h);
                 return;
             }
             // 切后台再回来时宿主有时会把玻璃整层摘掉：holder 还在、底栏也还在，
@@ -1251,13 +1265,19 @@ public final class PddDockController {
             Holder h;
             synchronized (ALL) { h = ALL.get(a); }
             if (h == null || !h.live) continue;
+            if (h.popups == 0) h.popupWasFeedCollapsed = h.feedCollapsed;
             h.popups++;
             h.popupAt = now;
             h.popupLostFocus = false;
             h.hardHide = true;
+            h.hardWhy = "弹层在前台";
+            h.lastWhy = "弹层在前台（评论 / 对话框）";
             if (isVisible(h)) {
                 hide(a, h);
-                Glass.log("Dock:Dock 收起（宿主弹层 / 对话框打开）");
+                Glass.log("Dock:Dock 收起（宿主弹层 / 对话框打开，记账=" + h.popups
+                        + " 收起圆=" + h.popupWasFeedCollapsed + "）");
+            } else {
+                Glass.log("Dock:宿主弹层打开（Dock 本已收起，记账=" + h.popups + "）");
             }
         }
     }
@@ -1272,6 +1292,8 @@ public final class PddDockController {
             if (h == null || !h.live) continue;
             if (h.popups > 0) h.popups--;
             h.popupClosedAt = SystemClock.uptimeMillis();
+            Glass.log("Dock:宿主弹层关闭（记账=" + h.popups
+                    + "，全关后 Dock 恢复" + (h.popupWasFeedCollapsed ? "收起圆" : "整条") + "）");
         }
     }
 
@@ -1926,6 +1948,10 @@ public final class PddDockController {
     private static boolean keepNativeVideoPage(Activity act, Holder h) {
         if (act == null || h == null) return false;
         try {
+            // 领券面板在视频格上打开时选中格仍是视频格，但当前界面
+            // 已是领券：不退出保留原生，领券页就一直带着视频页还原
+            // 回去的外壳底色（视频直切领券出底色、绕别的格进没事）。
+            if (PddDock.couponPanelOpen(h)) return false;
             return Hosts.videoPageKeepNative(act.getPackageName())
                     && onFeedTabOf(act, h);
         } catch (Throwable t) {
@@ -2043,6 +2069,7 @@ public final class PddDockController {
             } else if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
                 // 多指不是刷视频：第二根手指落下就解除武装。
                 h.feedArmed = false;
+                h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                 h.feedDecided = true;
             } else if (action == android.view.MotionEvent.ACTION_MOVE) {
                 if (!h.feedArmed || h.feedDecided) return;
@@ -2053,6 +2080,7 @@ public final class PddDockController {
                 if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > slop) {
                     h.feedDecided = true;
                     h.feedArmed = false;
+                    h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                     return;
                 }
                 // 阈值 2 倍 slop：1.5 倍时点按的手指滚动就能跨过，点 tab
@@ -2081,6 +2109,7 @@ public final class PddDockController {
                     }
                 }
                 h.feedArmed = false;
+                h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
             }
         } catch (Throwable ignored) {
         }
@@ -2352,6 +2381,7 @@ public final class PddDockController {
         h.blur = blur;
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
+        h.perfSettleUntil = h.lastAttachAt + 1800L;
 
         // 采样可行性只当诊断用：底栏还没量出尺寸时量一次必然落空，
         // 上一版就是把这个结果当成"永久关闭遮挡判据"的开关，于是侧栏怎么开都不收。
@@ -2551,6 +2581,7 @@ public final class PddDockController {
                     // 点 tab 不是刷视频：解除触摸武装并短暂抑制收起判定，
                     // 防点按的手指滚动 / 切页后的第一下被误判成上滑翻页。
                     h.feedArmed = false;
+                    h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
@@ -2677,6 +2708,7 @@ public final class PddDockController {
             public void run() {
                 try {
                     h.feedArmed = false;
+                    h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                     h.pageSwapHits = 0;
@@ -3110,6 +3142,9 @@ public final class PddDockController {
                 restoreVideoNativeOnce(act, h);
             }
             if (!keepNative && h.videoNativeRestored) {
+                Glass.log("Dock:退出视频保留原生（"
+                        + (PddDock.couponPanelOpen(h) ? "领券面板在视频格上打开" : "切走视频格")
+                        + "，让位/清扫恢复）");
                 // 出视频格：底栏高度守卫解除挂起并当场 enforce 回目标值，
                 // 让位/铺底/补高由下面 takeOverBand 重新登记（与进格还原对称）。
                 PddLayoutGuard.resume(h.bar);
@@ -3125,7 +3160,8 @@ public final class PddDockController {
         View decorV = act.getWindow() == null ? null : act.getWindow().getDecorView();
         // 强信号（换 content/底栏 detach/尺寸变）标记 barCheckDue 时立刻复查
         // 底栏节点，不等 %10 的 2 秒轮询；无信号时照旧 %10 兜底。
-        boolean barCheck = h.tick % 10 == 0 || h.barCheckDue;
+        boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
+        boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue;
         h.barCheckDue = false;
         if (decorV instanceof ViewGroup && barCheck) {
             ViewGroup latest = findTabLayout((View) decorV, act.getPackageName());
@@ -3217,7 +3253,7 @@ public final class PddDockController {
         }
 
         // 模块设置页改的东西从文件里兜一次（广播没收到 / 宿主冷启动时靠这条）。
-        if (h.tick % 10 == 0) {
+        if (h.tick % 25 == 0 && !perfSettling) {
             try {
                 DockPrefs.syncFromModule(act);
             } catch (Throwable ignored) {
@@ -3249,7 +3285,7 @@ public final class PddDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = new PddAdapter().policy().skipBandSweeps();
-            if (DockPrefs.bottomTransparent(act) && !pddNoSweep
+            if (!perfSettling && h.tick % 2 == 0 && DockPrefs.bottomTransparent(act) && !pddNoSweep
                     && !h.videoKeepNative) {
                 PddSelfMask.reclearBackgrounds();
             }
@@ -3266,7 +3302,7 @@ public final class PddDockController {
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
-        if (isVisible(h) && h.tick % 4 == 0) takeOverBand(act, h);
+        if (isVisible(h) && !perfSettling && h.tick % 8 == 0) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3281,14 +3317,14 @@ public final class PddDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && h.tick % 4 == 0) {
+        if (isVisible(h) && !h.videoKeepNative && !perfSettling && h.tick % 8 == 0) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if (h.tick % 2 == 0 && h.bar != null) {
+        if (!perfSettling && h.tick % 4 == 0 && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3327,7 +3363,7 @@ public final class PddDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if (h.tick % 3 == 0) {
+        if (!perfSettling && h.tick % 6 == 0) {
             maskBandLayers(h);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
@@ -3337,7 +3373,7 @@ public final class PddDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if (h.tick % 2 == 0 && !h.videoKeepNative
+        if (!perfSettling && h.tick % 5 == 0 && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -3402,8 +3438,12 @@ public final class PddDockController {
             if (!regained) h.popupLostFocus = true;
             if ((regained && h.popupLostFocus)
                     || SystemClock.uptimeMillis() - h.popupAt > 30000L) {
+                Glass.log("Dock:弹层记账兜底清账（记账=" + h.popups
+                        + " 焦点回来=" + regained + " 失焦过=" + h.popupLostFocus
+                        + " 龄=" + (SystemClock.uptimeMillis() - h.popupAt) + "ms）");
                 h.popups = 0;
                 h.popupLostFocus = false;
+                h.popupClosedAt = SystemClock.uptimeMillis();
             }
         }
 
@@ -3469,14 +3509,33 @@ public final class PddDockController {
             show(act, h);
             h.hiddenSince = 0L;
             Glass.log("Dock:Dock 恢复显示");
+            // 评论等弹层关掉回来：打开前是视频收起圆就回到收起圆，
+            // 不整条展开压住视频控件（hide 已把 feedCollapsed 复位）。
+            if (h.popupWasFeedCollapsed && h.popups == 0 && onFeedTabOf(act, h)) {
+                h.popupWasFeedCollapsed = false;
+                setFeedCollapsed(act, h, true, "弹层关闭恢复");
+            } else if (h.popups == 0) {
+                h.popupWasFeedCollapsed = false;
+            }
             h.lastFlipAt = SystemClock.uptimeMillis();
         }
         h.okStreak = 0;
 
-        List<View> items = tabItems(h.bar);
-        if (items.size() >= 3) {
-            h.tabs.clear();
-            h.tabs.addAll(items);
+        // 性能优化：格子列表缓存 1s 重扫（底栏子数变/格子为空立刻重扫）；
+        // 选中态仍在 refreshTabs 每拍读，不降同步。
+        {
+            long nowTabs = SystemClock.uptimeMillis();
+            int childCount = h.bar == null ? -1 : h.bar.getChildCount();
+            if (h.tabs.size() < 3 || childCount != h.lastBarChildCount
+                    || nowTabs - h.lastTabsScanAt >= 1000L) {
+                h.lastTabsScanAt = nowTabs;
+                h.lastBarChildCount = childCount;
+                List<View> items = tabItems(h.bar);
+                if (items.size() >= 3) {
+                    h.tabs.clear();
+                    h.tabs.addAll(items);
+                }
+            }
         }
 
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -3500,7 +3559,7 @@ public final class PddDockController {
         // 全页泵采样（pump 自带 80ms 节流+变化检测）：以前只视频页泵，
         // 非视频页位图永远是空的，painter 静默画不出/抛错时无兜底、整页没模糊。
         // 策略声明不泵的宿主（拼多多画树会闪）尊重策略，只走 painter。
-        if (h.backdrop != null
+        if (!perfSettling && h.tick % 2 == 0 && h.backdrop != null
                 && new PddAdapter().policy().needsBackdropPump()) {
             try { h.backdrop.pump(); } catch (Throwable ignored) { }
         }
@@ -3532,6 +3591,8 @@ public final class PddDockController {
      */
     private static void reviveIfStuck(Activity act, Holder h) {
         long now = SystemClock.uptimeMillis();
+        // 弹层（评论）还开着：自愈不许把 Dock 放回来压面板/把面板顶掉。
+        if (h.popups > 0) return;
         if (isVisible(h) || h.paused) {
             h.hiddenSince = 0L;
             h.awaySince = 0L;
@@ -3611,6 +3672,7 @@ public final class PddDockController {
      */
     private static boolean awayStillTrue(Activity act, Holder h) {
         if (act == null || h == null) return false;
+        if (h.popups > 0) return true;
         try {
             Activity top = PddEntry.topActivity();
             if (top != null && top != act && !top.isFinishing() && !top.isDestroyed()) return true;
@@ -3784,6 +3846,18 @@ public final class PddDockController {
             h.lastWhy = "上面压了另一页（" + top.getClass().getSimpleName() + "）";
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
+            return false;
+        }
+        // ①.2 宿主弹层 / 对话框记账（拼多多视频评论就是这条）：弹层开着
+        // Dock 必须一直让开。以前记账只在 onPopupShown 当场 hide 一次，
+        // 显隐主判据根本不看 popups，下一拍视频格「保留 Dock」判据就把
+        // Dock 放回来（日志 04:20:21~25 收起/恢复同秒连环四次），
+        // show 的挡板/让位/窗口位一动，评论面板闪一下就被顶掉。
+        // 关弹层记账归零后下面判据照常放回；dismiss 没吃到有焦点/30s 兜底清账。
+        if (h.popups > 0) {
+            h.lastWhy = "弹层在前台（评论 / 对话框）";
+            h.hardHide = true;
+            h.hardWhy = "弹层在前台";
             return false;
         }
         // ①.5 YouTube：LiquidTab 的 retainNavigationWhenNativeRowHidden。
@@ -11497,7 +11571,13 @@ public static void takeOverBand55(Activity act, Holder h) {
             Rect regionInWindow = new Rect(region);
             regionInWindow.offset(overlayLoc[0], overlayLoc[1]);
 
-            if (h.backdrop != null) h.backdrop.setRegion(regionInWindow);
+            if (h.backdrop != null) {
+                h.backdrop.setRegion(regionInWindow);
+                // 领券界面采样源切窗口直采（视频直切过来 samplingPage
+                // 本就开着，靠 couponSampling 跳变切源并打诊断）。
+                h.backdrop.setCouponCapture(PddDock.couponSampling(),
+                        act.getWindow(), h.glassTopOnScreen);
+            }
             iso.setGeometry(region, tabsRect, plusRect);
 
             // 挡板跟着原生底栏走：位置变了就挪，别让它盖到内容区。
@@ -11581,6 +11661,7 @@ public static void takeOverBand55(Activity act, Holder h) {
     private static void refreshTabs(Activity act, Holder h) {
         DockLayer iso = h.layer;
         if (iso == null) return;
+        boolean perfSettlingR = SystemClock.uptimeMillis() < h.perfSettleUntil;
         try {
             boolean real = h.tabs.size() >= 3;
             String pkg = act.getPackageName();
@@ -11905,10 +11986,22 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (plusCell && Hosts.plusNoLabel(pkg)) {
                     labels[i] = "";   // 闲鱼卖闲置：只要图标不要文字（名字内部识别保留）
                 }
+                if (perfSettlingR && h.perfBadgeCache != null
+                    && h.perfBadgeCache.length == shown) {
+                badges[i] = h.perfBadgeCache[i];
+                badgeTexts[i] = h.perfBadgeTextCache == null ? null : h.perfBadgeTextCache[i];
+                badgeImages[i] = h.perfBadgeImageCache == null ? null : h.perfBadgeImageCache[i];
+            } else {
                 badges[i] = real && nativeIdx >= 0 && nativeIdx < h.tabs.size()
                         ? badgeOf(h.tabs.get(nativeIdx), shownNames[i], badgeTexts, badgeImages, i) : 0;
             }
+            }
 
+            if (!perfSettlingR) {
+                h.perfBadgeCache = badges.clone();
+                h.perfBadgeTextCache = badgeTexts.clone();
+                h.perfBadgeImageCache = badgeImages.clone();
+            }
             try {
                 h.shownName = (shownSelected >= 0 && shownSelected < shownNames.length)
                         ? shownNames[shownSelected] : null;
@@ -11955,6 +12048,9 @@ public static void takeOverBand55(Activity act, Holder h) {
             boolean needIcons = h.icons == null || sig != h.tabsSig
                     || h.icons.length != shown
                     || missingLine || missingFill || avatarRetry;
+            // 性能优化：沉降期已有图标就延后重建（头像/实心版沉降后补），不抢切格当帧。
+            if (needIcons && perfSettlingR && h.icons != null
+                    && h.icons.length == shown && !missingLine) needIcons = false;
             if (needIcons) {
                 {
                     Bitmap[] lines = new Bitmap[shown];
@@ -12210,6 +12306,11 @@ public static void takeOverBand55(Activity act, Holder h) {
             int tabW = tab.getWidth(), tabH = tab.getHeight();
             int best = 0;
             int bestScore = -1;
+            // 数字优先于红点：原生同格红点+数字并存，数字常是白字、红底在父层药丸上，
+            // 只看 TextView 自身背景会因「白字无红底」被拒，红点先占。被特征门拒的数字
+            // 先记下，同格确有红点时数字胜出。
+            int rejectedNum = 0;
+            String rejectedNumDiag = "";
             boolean dot = false;
             String bestText = null;
             android.graphics.Bitmap bestImage = null;
@@ -12274,6 +12375,18 @@ public static void takeOverBand55(Activity act, Holder h) {
                     int bgColor = badgeDrawableColor(v.getBackground());
                     int fgColor = badgeDrawableColor(v.getForeground());
                     boolean redBg = badgeIsBadgeColor(bgColor) || badgeIsBadgeColor(fgColor);
+                    if (!redBg) {
+                        // 红底药丸常在父/祖父层，数字 TextView 自身透明。
+                        View anc = v.getParent() instanceof View ? (View) v.getParent() : null;
+                        for (int ai = 0; anc != null && anc != tab && ai < 2; ai++) {
+                            if (badgeIsBadgeColor(badgeDrawableColor(anc.getBackground()))
+                                    || badgeIsBadgeColor(badgeDrawableColor(anc.getForeground()))) {
+                                redBg = true;
+                                break;
+                            }
+                            anc = anc.getParent() instanceof View ? (View) anc.getParent() : null;
+                        }
+                    }
                     String cls = v.getClass().getSimpleName();
                     String geo = Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
                             + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%";
@@ -12310,11 +12423,19 @@ public static void takeOverBand55(Activity act, Holder h) {
                                             + (redBg ? " 红底" : "") + (redText ? " 红字" : "")
                                             + (hint.length() > 0 ? " " + hint : "");
                                 }
-                            } else if (candN < 4) {
+                            } else {
+                                if (("无红底红字名字".equals(reject) || "白字无红底".equals(reject))
+                                        && num > rejectedNum) {
+                                    rejectedNum = num;
+                                    rejectedNumDiag = cls + " \"" + s + "\" " + geo
+                                            + " 数字优先(红点同格)";
+                                }
+                                if (candN < 4) {
                                 candN++;
                                 cand.append(" [拒:").append(cls).append(" \"").append(s)
                                         .append("\" ").append(geo).append(" ").append(reject)
                                         .append(hint.length() > 0 ? " " + hint : "").append("]");
+                                }
                             }
                         } else if (best == 0 && bestText == null && s.length() >= 1
                                 && s.length() <= 6 && !isLabel
@@ -12407,9 +12528,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            if (best == 0 && dot && rejectedNum > 0) {
+                best = rejectedNum;
+                diag = rejectedNumDiag;
+            }
+            // 角标优先级顺序（用户 2026-12-19 定，21 家统一）：数字 > 红点 > 文字 > 图片。
             int result = best > 0 ? best
-                    : (bestText != null ? -2
-                    : (bestImage != null ? -3 : (dot ? -1 : 0)));
+                    : (dot ? -1
+                    : (bestText != null ? -2 : (bestImage != null ? -3 : 0)));
             if (result == -2 && badgeTexts != null && idx >= 0
                     && idx < badgeTexts.length) badgeTexts[idx] = bestText;
             if (result == -3 && badgeImages != null && idx >= 0

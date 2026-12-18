@@ -37,6 +37,7 @@ final class KuaishouTexture {
             "com.kwai.framework.player.ui.impl.PlayerKitContentFrame";
 
     private static volatile boolean hooked;
+    private static volatile boolean installing;
     private static volatile boolean disabled;
     private static int fails;
     private static boolean okLogged;
@@ -49,6 +50,21 @@ final class KuaishouTexture {
 
     /** 平台层在入口与 Application 建好后各调一次，重复调用无害。 */
     static void install(ClassLoader cl) {
+        if (cl == null || hooked || installing) return;
+        // 性能优化（冷启动）：DexContract 已知名落空要枚举全 DEX，
+        // 主线程同步会堵首帧/首次点击，整段移后台守护线程（同番茄口径）。
+        installing = true;
+        final ClassLoader fcl = cl;
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                try { installSync(fcl); } finally { installing = false; }
+            }
+        }, "aurora-ks-dex");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void installSync(ClassLoader cl) {
         if (cl == null || hooked) return;
         try {
             // 已知名快路；改名后契约反推：kwai player 包 + 简单名
