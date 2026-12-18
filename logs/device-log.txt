@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:25:27
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:25:59
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �) 选中=1/多多视频 画=1721/失败0 取景上移=开 票=0/6/0/0/0
@@ -1282,3 +1282,39 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:25:27
 12-19 05:25:06  I [微信] 微信:角标识别 微信=0 无候选
 12-19 05:25:06  I [微信] 微信:角标识别 通讯录=0 无候选
 12-19 05:25:06  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 05:25:27  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=73
+12-19 05:25:27  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:25:27  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=1020 bottom=3792，评论期收 Dock）
+12-19 05:25:27  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:25:29  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:25:29  I [YouTube] Dock:Dock 收起（评论 / 搜索 / 推入页盖住（熔断期硬证据））
+12-19 05:25:29  I [YouTube] Dock:显隐在抖，5 秒内保持显示
+12-19 05:25:29  I [YouTube] Dock:YouTube 弹层锁存释放（RelativeLayout/app_engagement_panel 验活失败 3 轮，弹层已关）
+12-19 05:25:29  I [YouTube] Dock:Dock 恢复显示
+12-19 05:25:29  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=833 bottom=3605，评论期收 Dock）
+12-19 05:25:29  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:25:29  I [YouTube] Dock:这一页显隐反复来回，20 秒内不再收放
+12-19 05:25:30  I [YouTube] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 弹层盖住
+12-19 05:25:30  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:25:30  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:25:32  I [YouTube] Dock:YouTube 弹层锁存释放（RelativeLayout/app_engagement_panel 验活失败 3 轮，弹层已关）
+12-19 05:25:32  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=72
+12-19 05:25:32  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=1364 bottom=4136，评论期收 Dock）
+12-19 05:25:32  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:25:34  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:25:34  I [YouTube] Dock:Dock 收起（评论 / 搜索 / 推入页盖住（熔断期硬证据））
+12-19 05:25:34  I [YouTube] Dock:YouTube 弹层锁存释放（RelativeLayout/app_engagement_panel 验活失败 3 轮，弹层已关）
+12-19 05:25:34  I [YouTube] Dock:Dock 恢复显示
+12-19 05:25:34  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 05:25:36  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 05:25:36  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 05:25:36  I [YouTube] Dock:中间那颗原生按钮已去掉 AppCompatImageView 130x39
+12-19 05:25:36  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=1135 bottom=3907，评论期收 Dock）
+12-19 05:25:36  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:25:36  I [YouTube] Dock:显隐在抖，5 秒内保持显示
+12-19 05:25:38  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:25:38  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:25:38  I [YouTube] Dock:Dock 收起（评论 / 搜索 / 推入页盖住（熔断期硬证据））
+12-19 05:25:38  I [YouTube] Dock:YouTube 弹层锁存释放（RelativeLayout/app_engagement_panel 验活失败 3 轮，弹层已关）
+12-19 05:25:38  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=101
+12-19 05:25:38  I [YouTube] Dock:Dock 恢复显示
