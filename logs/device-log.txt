@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:13:38
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:14:01
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -1174,3 +1174,59 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:13:38
 12-19 04:13:14  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
 12-19 04:13:19  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
 12-19 04:13:28  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:13:38  I [丝目] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 04:13:38  I [丝目] Dock:入口心跳 设置请求=已发
+12-19 04:13:38  I [丝目] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 04:13:40  I [丝目] Dock:设置已同步（日志 开）
+12-19 04:13:40  I [丝目] Dock:已挂上系统生命周期回调
+12-19 04:13:40  I [丝目] 设置:收到设置界面的改动，立刻应用
+12-19 04:13:40  I [丝目] Dock:Activity resume com.wuhui.magpie.ui.main.SplashActivity
+12-19 04:13:41  I [丝目] 丝目:角标识别 消息=0 无候选
+12-19 04:13:41  I [丝目] 丝目:角标识别 动态=0 无候选
+12-19 04:13:41  I [丝目] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 04:13:41  I [丝目] Dock:角标=[0, 0, 0, 0, 0]
+12-19 04:13:41  I [丝目] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2528 - 1280, 2707)）
+12-19 04:13:41  I [丝目] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-19 04:13:41  W [丝目] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:13:41  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:13:41  I [丝目] Dock:底栏采样基线 1 层
+12-19 04:13:41  I [丝目] Dock:Dock 已挂上（android.widget.LinearLayout 1280x179 @0,2528 tabs=5）
+12-19 04:13:41  I [丝目] Dock:宿主策略 SM（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
+12-19 04:13:41  I [丝目] [QQ玻璃] 玻璃已绘制
+12-19 04:13:41  I [丝目] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（SM）
+12-19 04:13:41  I [丝目] Dock:LiquidTab移植 —— 丝目 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-19 04:13:41  I [丝目] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 04:13:41  I [丝目] Dock:窗口链拉到屏底（第 1 次，com.wuhui.magpie）
+12-19 04:13:41  I [丝目] Dock:丝目导航inset归零重装（原监听器=）
+12-19 04:13:41  I [丝目] Dock:丝目container拉满 底=2528/2707
+12-19 04:13:41  I [丝目] Dock:丝目逐格 选中格=0 container底=2528/2707 containerBg=无 页面根=LinearLayout 底=2528 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 04:13:41  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 顶=0 高=2220 底=2220 padB=68 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=68px 卡片窗底=2528 container底=2528/2707 decorBg=#ff100e1c
+12-19 04:13:41  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 顶=0 高=2464 底=2464 padB=312 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=312px 卡片窗底=2772 container底=2772/2772 decorBg=#ff100e1c
+12-19 04:13:41  I [丝目] 设置:收到设置界面的改动，立刻应用
+12-19 04:13:45  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 04:13:45  I [丝目] Dock:丝目铺底 选中格=1 containerBg=无 rootBg=无 container底=2772/2772 decorBg=#ff100e1c
+12-19 04:13:45  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 04:13:45  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=3 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 04:13:55  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:13:59  I [QQ] QQ:已挂上系统生命周期回调
+12-19 04:13:59  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:13:59  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-19 04:13:59  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 952, 2682)（原生底栏 Rect(0, -179 - 1080, 0)）
+12-19 04:13:59  I [QQ] QQ:图标 4 格（线性 4 · 实心 4）
+12-19 04:13:59  I [QQ] QQ:角标识别 消息=0 无候选
+12-19 04:13:59  I [QQ] QQ:角标识别 频道=0 无候选
+12-19 04:13:59  I [QQ] QQ:角标识别 联系人=0 无候选
+12-19 04:13:59  I [QQ] QQ:角标识别 动态=0 无候选
+12-19 04:13:59  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:13:59  I [QQ] 背景采样: frame · ok · 1080x460 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:13:59  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 0x0 @0,0 tabs=4）
+12-19 04:13:59  I [QQ] [QQ玻璃] 玻璃已绘制
+12-19 04:13:59  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-19 04:13:59  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-19 04:13:59  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 04:13:59  I [QQ] QQ:导航栏那条上的层 tab=0 RelativeLayout 1280x230 top=2575 bottom=2805/2772 真列表内(保护) 带内容
+12-19 04:13:59  I [QQ] QQ:底栏采样基线 2 层
+12-19 04:13:59  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-19 04:13:59  I [QQ] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-19 04:13:59  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 04:13:59  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
