@@ -6,13 +6,13 @@
 ## 0.2.40（2026-12-18）R8 关优化修图标类 VerifyError + 21 家兜底 + 鸣谢独立窗口
 
 ### 改了什么
-- R8 关优化（日志实证）：0.2.39 真机 21 家打开没有 Dock；日志 12:01:15 上传、内容停在 01:35，凌晨段 QQ/YouTube 出现 `VerifyError`，Verifier 拒绝 `com.aurora.dock.apps.qq.QqHostIcons` / `youtube.YoutubeDockIcons`（寄存器类型 Canvas vs Float），Dock 已挂上且玻璃已绘制，但同步导航状态（图标/选中态推送）失败，观感就是没有 Dock。审计 release 原用 `proguard-android-optimize.txt` 且无 `-dontoptimize`；21 家图标类 bell/fire 等方法签名与方法体逐家一致，无源码层类型问题，判断为 R8 优化改写寄存器。改用 `proguard-android.txt` 并在 proguard-rules.pro 明示 `-dontoptimize`，只收缩不优化，keep 规则与不混淆不变；包体可能略增，待 CI/真机确认。
+- R8 关优化（日志实证）：0.2.39 真机 21 家打开没有 Dock；日志 12:01:15 上传、内容停在 01:35，凌晨段 QQ/YouTube 出现 `VerifyError`，Verifier 拒绝 `com.aurora.dock.apps.qq.QqHostIcons` / `youtube.YoutubeDockIcons`（寄存器类型 Canvas vs Float），Dock 已挂上且玻璃已绘制，但同步导航状态（图标/选中态推送）失败，观感就是没有 Dock。审计 release 原用 `proguard-android-optimize.txt` 且无 `-dontoptimize`；21 家图标类 bell/fire 等方法签名与方法体逐家一致，无源码层类型问题，判断为 R8 优化改写寄存器。默认规则保持 `proguard-android-optimize.txt`（AGP 已拒绝旧的 `proguard-android.txt`），在 proguard-rules.pro 明示 `-dontoptimize`，只收缩不优化，keep 规则与不混淆不变；包体可能略增，待 CI/真机确认。
 - 21 家玻璃兜底（代码审计，日志未覆盖 11:44 后时段）：各家控制器新增本家 FORCE_FALLBACK，玻璃异常或没画出来第一次切 Canvas 兜底重装，兜底也坏只还原原生底栏不循环；此前无条件重装同一套 Compose 隔离玻璃，画不出来会每 8 秒拆装。微信兜底标记不再被 install 立刻清掉、看门狗超时切兜底重装；QQ 新增自愈且 Dock 收着时不再清扫底带改原生内容（用户报 QQ 影响内容）。此项不是 VerifyError 的对症修复，但无害保留。
 - 快手拉伸画面：日志未覆盖、审计无实锤，不猜修；KuaishouChrome 植入频道延伸诊断日志（被延伸容器类名/原高/底部空档/是否含视频面 video=0/1/padB），下轮日志对证。
 - 鸣谢改独立新窗口：点关于页鸣谢行新开 CreditsActivity 窗口，窗口内无底部 Dock、无顶栏，只有返回键加五家鸣谢（Kyant0 / big-dictator（LiquidTab）/ aikavvak12una（贴吧）/ YuKongA（Miuix）/ LSPosed，名单顺序不变）；返回键液态玻璃版玻璃圆钮、Miuix 版纯箭头，返回回设置关于页；主题/风格/强调色与设置页共用一份计算。
 
 ### 验证
-- 本地 javac 全量编译干净（603 源+2 桩）；Kotlin 靠 CI 最终确认（CI 首跑构建步失败、同批代码前八批均构建成功，判断为瞬时失败已重试）；R8 关优化包体待 CI 出包对比 0.2.39 的 4,935,839 字节。
+- 本地 javac 全量编译干净（603 源+2 桩）；Kotlin 靠 CI 最终确认（CI 首跑因 AGP 拒绝 `proguard-android.txt` 失败，已改回 optimize 默认文件加自定义 `-dontoptimize`）；R8 关优化包体待 CI 出包对比 0.2.39 的 4,935,839 字节。
 - 真机待验：21 家冷启 Dock 出现、切格导航状态同步正常，重点 QQ/YouTube 日志不再出现 VerifyError；鸣谢点开是新窗口且无 Dock、返回回关于页；快手拉伸时看延伸诊断日志 video= 值；确认设置里「记录日志」开关开着（上一轮 11:44 打开 21 家的日志没有落盘）。
 
 ## 0.2.39（2026-12-18）分类拆分完成 + 抖音完全移植上游 + 设置对齐 KernelSU + 电信阿里云盘修

@@ -60,7 +60,7 @@ android {
             isShrinkResources = true
             // 必须显式声明，否则 R8 读不到 keep 规则，会把模块自己的类也裁光。
             proguardFiles(
-                getDefaultProguardFile("proguard-android.txt"),
+                getDefaultProguardFile("proguard-android-optimize.txt"),
                 rootProject.file("app/proguard-rules.pro")
             )
             signingConfig = signingConfigs.getByName("release")
