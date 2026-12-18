@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:28:33
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:28:52
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �) 选中=1/多多视频 画=1721/失败0 取景上移=开 票=0/6/0/0/0
@@ -1570,3 +1570,28 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:28:33
 12-19 05:27:59  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 1030ms
 12-19 05:28:00  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 37ms
 12-19 05:28:02  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 28ms
+12-19 05:28:37  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true 根视图 1280x2772 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 33565ms
+12-19 05:28:37  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 33565ms
+12-19 05:28:37  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 弹层盖住
+12-19 05:28:37  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=70
+12-19 05:28:37  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 25ms
+12-19 05:28:39  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=889 bottom=3661，评论期收 Dock）
+12-19 05:28:39  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:28:41  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:28:41  I [YouTube] Dock:Dock 收起（评论 / 搜索 / 推入页盖住（熔断期硬证据））
+12-19 05:28:41  I [YouTube] Dock:显隐在抖，5 秒内保持显示
+12-19 05:28:41  I [YouTube] Dock:YouTube 弹层锁存释放（RelativeLayout/app_engagement_panel 验活失败 3 轮，弹层已关）
+12-19 05:28:41  I [YouTube] Dock:Dock 恢复显示
+12-19 05:28:41  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 49ms
+12-19 05:28:41  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=68
+12-19 05:28:41  I [YouTube] Dock:YouTube 弹层记账（独立窗口菜单/对话框，Dock 不收防抖）
+12-19 05:28:45  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:28:45  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:28:45  I [YouTube] Dock:这一页显隐反复来回，6 秒内不再收放
+12-19 05:28:46  I [YouTube] Dock:YouTube 弹层判据翻转 开→关（复扫未命中，锁存=false）
+12-19 05:28:46  I [YouTube] Dock:Dock 恢复显示
+12-19 05:28:46  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 34ms
+12-19 05:28:46  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=评论 / 搜索 / 推入页盖住（熔断期硬证据）
+12-19 05:28:46  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=68
+12-19 05:28:50  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 05:28:50  I [Instagram] Dock:入口心跳 设置请求=已发
