@@ -224,6 +224,10 @@ public final class WxDockController {
         try {
             String name = act.getClass().getName();
             if (name.endsWith("LauncherUI")) return true;
+            // 文章/阅读页绝不当首页：不扫它的树找底栏（ReaderAppUI
+            // onCreate 里 setContentView 信号会走到这里，扫树+挂监听
+            // 都不许碰非首页布局，2026-12-19 ReaderAppUI 崩溃后收窄）。
+            if (isArticlePage(act)) return false;
             // 聊天页 / 添加朋友页就算窗口里刚好还留着底栏节点，也绝不能当首页。
             if (isBlockedPage(act)) return false;
             // 类名对不上也不能直接放弃：这条窗口里真有微信那条底栏，就是首页。
@@ -259,7 +263,8 @@ public final class WxDockController {
         if (act == null) return false;
         try {
             String name = act.getClass().getName().toLowerCase(java.util.Locale.ROOT);
-            return name.contains("brandservice") || name.contains("webview");
+            return name.contains("brandservice") || name.contains("webview")
+                    || name.contains("readerapp");
         } catch (Throwable t) {
             return false;
         }
@@ -795,8 +800,20 @@ public final class WxDockController {
      * 「底栏出现了」最稳的框架信号，不依赖微信类名。装上之后只在
      * decor 尺寸变化（转屏/分屏）时才 tick，滚动布局不刷全扫。
      */
+    /** 类名即首页（不扫树）：非首页不挂 decor 监听、不扫布局。 */
+    private static boolean isHostByName(Activity act) {
+        try {
+            return act != null && act.getClass().getName().endsWith("LauncherUI");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static void ensureDecorWatcher(final Activity act) {
         if (act == null || isArticlePage(act)) return;
+        boolean known;
+        synchronized (KNOWN) { known = KNOWN.containsKey(act); }
+        if (!known && !isHostByName(act)) return;
         final View decor = safeDecor(act);
         if (decor == null) return;
         synchronized (DECOR_WATCHERS) {
@@ -891,6 +908,15 @@ public final class WxDockController {
         if (act == null || DISABLED || isArticlePage(act)) return;
         try {
             if (act.isFinishing() || act.isDestroyed()) return;
+            // 弱信号（setContentView/fragment/layout）只服务首页：
+            // 非首页 Activity 启动时完全不碰其布局（不挂监听不扫树），
+            // 只靠 onAnyStart/onAnyResume 收 Dock。强信号是底栏本体
+            // 出现，本身即首页证据，放行。
+            if (!strong && !isHostByName(act)) {
+                boolean knownHost;
+                synchronized (KNOWN) { knownHost = KNOWN.containsKey(act); }
+                if (!knownHost) return;
+            }
             ensureDecorWatcher(act);
             boolean installed;
             synchronized (OVERLAYS) { installed = OVERLAYS.containsKey(act); }

@@ -181,6 +181,7 @@ public final class WechatEntry {
                         // 接收端仍按「记录日志」开关决定落不落盘）。
                         String pageName = act.getClass().getName();
                         if (pageName.contains("BrandService")
+                                || pageName.contains("ReaderAppUI")
                                 || pageName.toLowerCase().contains("webview")) {
                             LogBus.writeAlways("微信:文章/WebView页启动 " + pageName);
                         }
