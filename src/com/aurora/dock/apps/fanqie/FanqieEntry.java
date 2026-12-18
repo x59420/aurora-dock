@@ -157,6 +157,7 @@ public final class FanqieEntry {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
 
+        installCrashDiag();
         hookApplicationCreate();
         hookActivities();
         hookContentSignals();
@@ -175,6 +176,38 @@ public final class FanqieEntry {
             Glass.warn("Dock:补挂 Application 失败 " + t);
         }
 
+    }
+
+
+    private static boolean crashDiagDone;
+
+    /** 闪退诊断（2026-12-18 用户报番茄又闪退、日志未覆盖无栈）：未捕获异常
+     *  先记栈到日志再交回原 handler，不吞不改宿主崩溃行为。 */
+    private static void installCrashDiag() {
+        if (crashDiagDone) return;
+        crashDiagDone = true;
+        try {
+            final Thread.UncaughtExceptionHandler prev =
+                    Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+                @Override public void uncaughtException(Thread t, Throwable e) {
+                    try {
+                        StringBuilder sb = new StringBuilder("Dock:番茄未捕获异常 ");
+                        sb.append(e);
+                        StackTraceElement[] st = e == null ? null : e.getStackTrace();
+                        if (st != null) {
+                            for (int i = 0; i < Math.min(12, st.length); i++) {
+                                sb.append(" | ").append(st[i]);
+                            }
+                        }
+                        LogBus.writeAlways("[番茄] " + sb);
+                    } catch (Throwable ignored) {
+                    }
+                    if (prev != null) prev.uncaughtException(t, e);
+                }
+            });
+        } catch (Throwable ignored) {
+        }
     }
 
     private static void hookApplicationCreate() {

@@ -29,7 +29,8 @@ import java.util.WeakHashMap;
  *    贴底 padding 裁切类、清带高 12~160 gap -16~24 且只有「可点+有
  *    文字」的真底栏保留；顶栏裁剪保留（releaseBottomClip 同抖音）。
  *    零命中也打近失诊断行。
- * 3. 控件抬高：精选控件没抬。旧判据把祖先含 ViewPager/RecyclerView
+ * 3. 控件抬高（2026-12-18 用户定：精选不要抬高了，精选分支不进
+ *    liftControls、已抬的还原原生位；其它频道照常）：旧判据把祖先含 ViewPager/RecyclerView
  *    的控件全排除——视频页控件恰恰住在 pager（ViewPager2 本身就是
  *    RecyclerView）里，恒不命中。改：整屏量级的 RecyclerView 按
  *    pager 看待不排除；rawBottom 改单次实测（当前底边−自身
@@ -320,7 +321,38 @@ public final class KuaishouChrome {
                 Glass.log("Dock:快手Chrome扫描 dockTop=" + dockTop
                         + " barLocY=" + barLoc[1] + " barH=" + barH + " rootH=" + rootH);
             }
+            // 页判据用选中探针（与收起判定同一证据）：精选=1、我=3。
+            int probe = probeSelected(bar);
+            if (probe == 3) {
+                // 我的页原生内容消失（2026-12-18 截图：头像/关注/粉丝/
+                // 获赞资料区整块没了、卡片间距被拉大中间大片黑）：
+                // 频道延伸（整宽高容器改 MATCH_PARENT+清 padding/clip）
+                // 与底带 guardBackground 预登记都是几何大扫，资料页
+                // 滚动容器正中判据。我的页整段不扫、不抬，只还原已抬
+                // 控件；底栏底色仍由控制器底栏外壳清扫处理。
+                restoreLifted(st);
+                String msig = "mine/" + probe;
+                if (!msig.equals(st.liftSig)) {
+                    st.liftSig = msig;
+                    Glass.log("Dock:快手我的页不扫不抬 probe=" + probe);
+                }
+                return;
+            }
             clearChannelBand(root, bar, d, st);
+            if (probe == 1) {
+                // 精选不要抬高了（2026-12-18 用户定）：右侧竖列/底部
+                // 信息区/进度条恢复原生位置，精选抬高逻辑删除——
+                // 不进 liftControls/liftCouponStrip，已抬的当场还原。
+                // 频道底色带清除保留（只摘底色不移位）。其它频道
+                // （首页/发现/商城/消息）抬高照常，不误伤。
+                restoreLifted(st);
+                String fsig = "feed-nolift/" + probe;
+                if (!fsig.equals(st.liftSig)) {
+                    st.liftSig = fsig;
+                    Glass.log("Dock:快手精选不抬高 probe=" + probe);
+                }
+                return;
+            }
             liftCouponStrip(root, bar, dockTop, d, st);
             liftControls(root, bar, dockTop, d, st);
         } catch (Throwable ignored) {
@@ -397,6 +429,18 @@ public final class KuaishouChrome {
                     if (releaseBottomClip(parent)) changed = true;
                 }
                 if (v instanceof ViewGroup && releaseBottomClip((ViewGroup) v)) changed = true;
+                // padding 带白底（丝目/电信同病）：容器延伸到屏底但
+                // paddingBottom 还留着，非滚动容器那截带里只有它自己
+                // 的白背景、没有真内容，Dock 后就是白底。真滚动容器
+                // 保留 padding+clipToPadding=false 让末项滚出 Dock；
+                // 非滚动容器清 padding 让内容真铺到屏底。
+                if (v instanceof ViewGroup && !isScrollContainer(v)
+                        && v.getPaddingBottom() > 0) {
+                    KuaishouLayoutGuard.ownPaddingBottom(v, v.getPaddingBottom(), 0);
+                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                            v.getPaddingRight(), 0);
+                    changed = true;
+                }
                 ViewGroup.LayoutParams lp = v.getLayoutParams();
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
                     ViewGroup.MarginLayoutParams mp = (ViewGroup.MarginLayoutParams) lp;
@@ -435,6 +479,13 @@ public final class KuaishouChrome {
                 boolean changed = false;
                 if (v.getPaddingBottom() >= 16f * d
                         && releaseBottomClip((ViewGroup) v)) changed = true;
+                // 已贴屏底的非滚动容器同理：padding 带只有白背景。
+                if (!isScrollContainer(v) && v.getPaddingBottom() > 0) {
+                    KuaishouLayoutGuard.ownPaddingBottom(v, v.getPaddingBottom(), 0);
+                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                            v.getPaddingRight(), 0);
+                    changed = true;
+                }
                 ViewParent p = v.getParent();
                 if (p instanceof ViewGroup && p != root
                         && ((ViewGroup) p).getPaddingBottom() >= 16f * d
@@ -455,6 +506,13 @@ public final class KuaishouChrome {
                 // 逐帧守卫（guardBackground），宿主之后写上的底色
                 // 绘制前同帧摘，不上屏——只在有底色时登记正是
                 // 「清掉、切回来又出现」的空档（丝目/支付宝同病）。
+                // 领券条本体不摘（原生不透明）；装着领券条的高包装层
+                // 不受内容卡片保护——它的白底正是商城 Dock 后白带，
+                // 只摘包装层背景，横条本体在 SelfMask 中央闸放行。
+                if (KuaishouSelfMask.isCouponStrip(v)) continue;
+                if (isContentCard(v, bar, d)
+                        && !(v.getHeight() <= 280f * d
+                                && KuaishouSelfMask.hasCouponText(v))) continue;
                 boolean hadBg = v.getBackground() != null || v.getForeground() != null;
                 boolean interactive = hadBg && hasInteractiveContent(v);
                 KuaishouSelfMask.guardBackground(v);
@@ -478,6 +536,14 @@ public final class KuaishouChrome {
             Glass.log("Dock:快手频道底色带 延伸=" + expanded + " 清带=" + cleared
                     + " 类=" + names + " 近失=" + nearMiss + " 延伸诊断=" + stretchDiag);
         }
+    }
+
+    /** 真滚动容器（padding 是滚动补偿，保留）；pager 不算。 */
+    private static boolean isScrollContainer(View v) {
+        String n = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+        return n.contains("recyclerview") || n.contains("nestedscroll")
+                || n.contains("scrollview") || n.contains("listview")
+                || n.contains("gridview");
     }
 
     /** 子树里有没有视频面（拉伸诊断用，预算封顶防大树拖慢扫描）。 */
@@ -539,9 +605,10 @@ public final class KuaishouChrome {
     /**
      * 商城底部领券条（领190元…立即领取）：整宽底栏被 isControl 的
      * 全宽排除挡住、又被底色清除当真底栏保留，所以一直压在 Dock 下。
-     * 按领券语义认整宽横条，固定抬到 Dock 上方 4dp（单次实测幂等），
-     * 横条及矮包装层背景清掉，Dock 后透内容。绘制前守卫防宿主刷回
-     * translationY 出现升起过程。
+     * 按领券语义认整宽横条，固定抬到 Dock 上方 4dp（单次实测幂等）。
+     * 横条原生不透明、本体背景保留（2026-12-18 用户纠正，此前摘掉
+     * 变透明）；只摘比横条高出一截的包装层白底，Dock 后透内容。
+     * 绘制前守卫防宿主刷回 translationY 出现升起过程。
      */
     private static void liftCouponStrip(ViewGroup root, ViewGroup bar, int dockTop,
                                         float d, State st) {
@@ -580,10 +647,17 @@ public final class KuaishouChrome {
                 st.stripLifted.put(best, (float) lift);
                 matched.add(best);
                 guardStrip(best, -lift);
-                // 横条与矮包装层底色清掉，下面不再留白带。
-                View cur = best;
+                // 横条原生不透明（2026-12-18 用户截图纠正）：本体背景
+                // 不摘、已摘的还原；只摘比横条高出一截的包装层——那层
+                // 白底延伸到 Dock 后才是白带。等高包装层可能是横条的
+                // 不透明背板，同样保留。
+                KuaishouSelfMask.restoreBackground(best);
+                View cur = best.getParent() instanceof View
+                        ? (View) best.getParent() : null;
                 for (int hop = 0; hop < 4 && cur != null; hop++) {
-                    if (cur.getHeight() <= 180f * d) {
+                    if (cur.getHeight() > best.getHeight() + 24f * d
+                            && cur.getHeight() <= 320f * d
+                            && !containsView(cur, bar)) {
                         KuaishouSelfMask.guardBackground(cur);
                         st.bandWrappers.put(cur, Boolean.TRUE);
                     }
@@ -609,7 +683,9 @@ public final class KuaishouChrome {
         if (!sig.equals(st.stripSig)) {
             st.stripSig = sig;
             Glass.log("Dock:快手商城领券条上抬=" + (best == null ? 0 : 1)
-                    + " 量=" + lift + " target=" + targetBottom);
+                    + " 量=" + lift + " target=" + targetBottom
+                    + " 本体bg=" + (best != null && best.getBackground() != null ? 1 : 0)
+                    + " 高=" + (best == null ? 0 : best.getHeight()));
         }
     }
 
@@ -765,14 +841,17 @@ public final class KuaishouChrome {
             // 容器（叶子图标不动，圆形底是图标本体）+ 整宽矮祖先
             // 层（底部信息区 scrim 一类）guardBackground 预登记
             // 逐帧摘，只摘 drawable 不碰 alpha/子 View/点击。
-            if (v instanceof ViewGroup) KuaishouSelfMask.guardBackground(v);
+            if (v instanceof ViewGroup && !isContentCard(v, bar, d)) {
+                KuaishouSelfMask.guardBackground(v);
+            }
             ViewParent anc = v.getParent();
             for (int hop = 0; hop < 4 && anc instanceof View; hop++) {
                 View a = (View) anc;
                 if (a == root || a == bar) break;
                 if (a.getWidth() >= rootW * 0.8f
                         && a.getHeight() <= 320f * d
-                        && !containsView(a, bar)) {
+                        && !containsView(a, bar)
+                        && !isContentCard(a, bar, d)) {
                     KuaishouSelfMask.guardBackground(a);
                     st.bandWrappers.put(a, Boolean.TRUE);
                 }
@@ -786,14 +865,7 @@ public final class KuaishouChrome {
         for (java.util.Map.Entry<View, Float> e : st.lifted.entrySet()) {
             if (!matched.contains(e.getKey())) restore.add(e.getKey());
         }
-        for (View v : restore) {
-            Float prev = st.lifted.remove(v);
-            KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.TRANSLATION_Y);
-            if (prev != null
-                    && Math.abs(v.getTranslationY() + prev.floatValue()) <= 2f) {
-                v.setTranslationY(0f);
-            }
-        }
+        restoreViews(st, restore);
         String sig = liftedCount + "@" + targetBottom + "/" + n
                 + "/" + liftedGroups.size() + "/" + liftSample;
         if (!sig.equals(st.liftSig)) {
@@ -805,6 +877,53 @@ public final class KuaishouChrome {
                     + " 最上底边=" + (topLiftedBottom == Integer.MAX_VALUE
                             ? -1 : topLiftedBottom));
         }
+    }
+
+
+    /** 已抬控件全部还原原生位（精选取消抬高/我的页不抬时用）。 */
+    private static void restoreLifted(State st) {
+        if (st.lifted.isEmpty()) return;
+        restoreViews(st, new ArrayList<View>(st.lifted.keySet()));
+    }
+
+    private static void restoreViews(State st, ArrayList<View> restore) {
+        for (View v : restore) {
+            Float prev = st.lifted.remove(v);
+            KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.TRANSLATION_Y);
+            if (prev != null
+                    && Math.abs(v.getTranslationY() + prev.floatValue()) <= 2f) {
+                v.setTranslationY(0f);
+            }
+        }
+    }
+
+    /**
+     * 内容卡片：高过 Dock（72dp）、带文字/图标/可点子项、非底栏祖先。
+     * 我的页资料卡/入口卡滚进底带时几何上整宽贴底，旧判据当底色层
+     * guardBackground 预登记逐帧摘背景/前景，卡片背景没了、滚回去
+     * 不恢复（得物 2026-12-18 同病）。这类层一律不摘不登记。
+     */
+    private static boolean isContentCard(View v, View bar, float d) {
+        try {
+            if (!(v instanceof ViewGroup) || v.getHeight() <= 72f * d) return false;
+            if (v == bar || containsView(v, bar) || containsView(bar, v)) return false;
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof TextView
+                        || c instanceof android.widget.ImageView || c.isClickable())) {
+                    return true;
+                }
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static boolean isControl(View v, ViewGroup root, ViewGroup bar,

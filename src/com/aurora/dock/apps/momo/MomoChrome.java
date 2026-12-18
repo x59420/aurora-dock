@@ -45,13 +45,25 @@ import java.util.WeakHashMap;
  * 控件判为位移近失、随即还原记账，下一趟又抬回来，来回跳。已抬控件
  * 不再因宿主改位移被否决，绘制前把 translationY 精确钉回抬升位
  * （双向都钉，固定高度出现即在位）；瞬时漏认 700ms 内不还原。
+ *
+ * 2026-12-18 用户追问三界面位置为什么还是不一致、参数是否一致、
+ * 是否都在 Dock 上方 4dp（日志 13:39 上传无陌陌段，代码审计）：
+ * 此前参数并不一致——只有小宇宙页双向对齐目标线（底边高了下移、
+ * 低了上抬），直播/消息只在底边压过目标线时上抬，原生底边停在
+ * 目标线之上的那页就留在原生高度，三页底边不在同一条线。现直播/
+ * 消息/小宇宙三页统一同一参数：同一目标线（Dock 上沿 − 4dp）、
+ * 同一候选窗（目标线以上 80dp 内进候选）、双向精确对齐；量测改
+ * 视觉底边（pivot+scaleY，缩放动画时 loc+height 量不到真底边），
+ * 候选是包裹层时按大子层（pill 本体）底边对齐，不按包裹层透明
+ * padding 底边，免得三页包裹层 padding 不同、pill 视觉底边差一截。
+ * 诊断行带对齐后底边，下轮日志可直接核三页是否同线。
  */
 public final class MomoChrome {
 
     private MomoChrome() {}
 
     /** tab 顺序与 MomoAssets.tabLabels 一致：首页/直播/消息/小宇宙/更多。 */
-    private static final int TAB_UNIVERSE = 3, TAB_MORE = 4;
+    private static final int TAB_LIVE = 1, TAB_MSG = 2, TAB_UNIVERSE = 3, TAB_MORE = 4;
     private static final String[] TAB_LABELS = {"首页", "直播", "消息", "小宇宙", "更多"};
 
     private static final class State {
@@ -157,7 +169,7 @@ public final class MomoChrome {
             int dockTop = Glass.dockTop(act, decor, rootH, d,
                     barTop + (barH - (int) (64f * d)) / 2);
             int targetBottom = dockTop - (int) (4f * d);
-            int maxLift = (int) (168f * d);
+            int maxLift = (int) (240f * d);
 
             // 当前格：读到才更新锁存，读不到保持旧值不翻转。
             int tab = readSelectedTab(bar);
@@ -184,9 +196,11 @@ public final class MomoChrome {
                 }
                 return;
             }
-            // 小宇宙页底边对齐：候选窗向上放宽到目标线以上 80dp，
-            // pill 原生底边停在目标线之上也进候选，下移对齐消息/直播高度。
-            boolean alignUniverse = tab == TAB_UNIVERSE;
+            // 三界面同一参数：直播/消息/小宇宙都双向对齐同一目标线
+            // （Dock 上沿 − 4dp）。此前只有小宇宙双向对齐，直播/消息
+            // 原生底边停在目标线之上时留在原生高度，三页不在同一条线。
+            boolean alignPage = tab == TAB_LIVE || tab == TAB_MSG
+                    || tab == TAB_UNIVERSE;
 
             ArrayList<View> cand = new ArrayList<View>();
             ArrayList<int[]> geo = new ArrayList<int[]>(); // 未抬 left, top, right, bottom
@@ -209,9 +223,9 @@ public final class MomoChrome {
                     // 横向整棵屏外（pager 邻页）剪掉，不耗预算。
                     if (loc[0] + v.getWidth() <= 0 || loc[0] >= rootW) continue;
                     int reason = checkFab(v, root, rootW, rootH, targetBottom, d, st, loc,
-                            alignUniverse);
+                            alignPage);
                     if (reason == -1) {
-                        int rawBottom = loc[1] + v.getHeight()
+                        int rawBottom = contentBottom(v, d)
                                 - Math.round(v.getTranslationY());
                         if (cand.size() < 64) {
                             cand.add(v);
@@ -250,9 +264,9 @@ public final class MomoChrome {
                 int amt = geo.get(i)[3] - targetBottom;
                 if (amt > maxLift) amt = maxLift;
                 if (amt < 0) {
-                    // 下移对齐只给最下那颗（小宇宙 pill 本体），且只对齐
+                    // 下移对齐只给最下那颗（pill 本体），且只对齐
                     // 一颗；其余候选底边在目标线之上不欠抬高，量归零。
-                    if (!alignUniverse || pullDownUsed) amt = 0;
+                    if (!alignPage || pullDownUsed) amt = 0;
                     else pullDownUsed = true;
                 }
                 ArrayList<Integer> group = new ArrayList<Integer>();
@@ -333,6 +347,7 @@ public final class MomoChrome {
                     v.setTranslationY(v.getTranslationY() + lift.floatValue());
                 }
             }
+            int alignedBottom = n > 0 ? seedBottom - amount[order[0]] : 0;
             long sig = ((long) hits << 40) + ((long) totalAmt << 20)
                     + ((long) (tab + 1) << 56) + seedBottom
                     + near[0] * 100000L + near[1] * 10000L + near[2] * 1000L
@@ -342,6 +357,7 @@ public final class MomoChrome {
                 Glass.log("Dock:陌陌悬浮按钮上抬=" + hits
                         + " 页=" + tab + " 量=" + totalAmt + "px dockTop=" + dockTop
                         + " 目标底边=" + targetBottom + " 最下底边=" + seedBottom
+                        + " 对齐后底边=" + alignedBottom
                         + " 扫描=" + visited
                         + " 近失[尺寸=" + near[R_SIZE] + " 贴右=" + near[R_RIGHT]
                         + " 底边=" + near[R_BOTTOM] + " 内容=" + near[R_CONTENT]
@@ -360,11 +376,11 @@ public final class MomoChrome {
      */
     private static int checkFab(View v, ViewGroup root, int rootW, int rootH,
                                 int targetBottom, float d, State st, int[] loc,
-                                boolean alignUniverse) {
+                                boolean alignPage) {
         int w = v.getWidth();
         int h = v.getHeight();
         int right = loc[0] + w;
-        int rawBottom = loc[1] + h - Math.round(v.getTranslationY());
+        int rawBottom = visualBottom(v) - Math.round(v.getTranslationY());
         // 只对右下区域的元素记近失，免得诊断行被全屏元素淹没。
         boolean region = right > rootW * 0.7f && rawBottom > rootH * 0.72f;
         if (w < 32f * d || w > 300f * d || h < 28f * d || h > 140f * d) {
@@ -373,10 +389,12 @@ public final class MomoChrome {
         if (right < rootW - 48f * d || loc[0] < rootW * 0.3f) {
             return region ? R_RIGHT : -2;
         }
-        // 底边压过目标线才需要抬；小宇宙页对齐高度，底边停在目标线
-        // 以上 80dp 内也认（下移对齐到目标线，同消息/直播高度）。
+        // 三界面同一候选窗：底边停在目标线以上 80dp 内也认，双向
+        // 对齐到同一目标线（Dock 上沿 − 4dp）；非三界面只认压线需抬。
         // 顶边在屏幕下部，底边不超出屏底太多（半藏/屏外元素不认）。
-        int bottomFloor = alignUniverse
+        // 尺寸/贴右已过，再按大子层（pill 本体）底边判对齐窗。
+        rawBottom = contentBottom(v, d) - Math.round(v.getTranslationY());
+        int bottomFloor = alignPage
                 ? targetBottom - (int) (80f * d)
                 : targetBottom + (int) (2f * d);
         if (rawBottom <= bottomFloor
@@ -412,6 +430,39 @@ public final class MomoChrome {
             p = ((View) p).getParent();
         }
         return -1;
+    }
+
+    /** 视觉底边（窗口坐标，含自身 translationY）：pivot+scaleY 算，
+     * 缩放时 loc+height 量到的不是真底边（同贴吧钉底口径）。 */
+    private static int visualBottom(View v) {
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        float pivotY = v.getPivotY();
+        return loc[1] + Math.round(pivotY + (v.getHeight() - pivotY) * v.getScaleY());
+    }
+
+    /**
+     * 对齐用的底边：候选是包裹层（大子层占宽 ≥60%/高 ≥50%，如 pill
+     * 本体）时按大子层底边对齐，包裹层底下透明 padding 不算高度——
+     * 三页包裹层 padding 不同时按包裹层底边对齐，pill 视觉底边就差
+     * 一截。候选本身是 pill（子层只是图标/文字）时用自身底边。
+     */
+    private static int contentBottom(View v, float d) {
+        int bottom = visualBottom(v);
+        if (!(v instanceof ViewGroup)) return bottom;
+        ViewGroup g = (ViewGroup) v;
+        int best = Integer.MIN_VALUE;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c == null || !c.isShown()) continue;
+            if (c.getWidth() < v.getWidth() * 0.6f
+                    || c.getHeight() < v.getHeight() * 0.5f) continue;
+            int cb = visualBottom(c);
+            if (cb <= bottom + 2 && cb >= bottom - (int) (32f * d) && cb > best) {
+                best = cb;
+            }
+        }
+        return best != Integer.MIN_VALUE && best < bottom - 2 ? best : bottom;
     }
 
     /**

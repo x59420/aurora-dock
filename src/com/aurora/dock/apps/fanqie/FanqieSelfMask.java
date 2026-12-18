@@ -4,6 +4,7 @@ package com.aurora.dock.apps.fanqie;
 import com.aurora.dock.Glass;
 
 import android.view.View;
+import android.view.ViewGroup;
 import java.util.WeakHashMap;
 
 /**
@@ -400,7 +401,8 @@ public final class FanqieSelfMask {
                         && hgt <= limitH
                         && t >= band.top - topSlack
                         && containerOk
-                        && !isProtected(v);
+                        && !isProtected(v)
+                        && !isContentCard(v, null);
                 if (candidate && (v.getBackground() != null || v.getForeground() != null)) {
                     if (added < 8) {
                         clearBackground(v);
@@ -620,5 +622,34 @@ public final class FanqieSelfMask {
         synchronized (REHITS) {
             REHITS.clear();
         }
+    }
+
+    /** 内容卡片：高过 Dock(72dp)、带文字/图标/可点子项、非底栏祖先（2026-12-18 补遗漏）。 */
+    private static boolean isContentCard(View v, View bar) {
+        try {
+            float d = v.getResources().getDisplayMetrics().density;
+            if (!(v instanceof ViewGroup) || v.getHeight() <= 72f * d) return false;
+            if (bar != null) {
+                android.view.ViewParent p = bar.getParent();
+                while (p instanceof View) {
+                    if (p == v) return false;
+                    p = ((View) p).getParent();
+                }
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof android.widget.TextView
+                        || c instanceof android.widget.ImageView || c.isClickable())) return true;
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 }

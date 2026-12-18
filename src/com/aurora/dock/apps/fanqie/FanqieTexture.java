@@ -42,6 +42,7 @@ final class FanqieTexture {
             "com.dragon.read.component.shortvideo.api.config.ssconfig.VideoViewConfig";
 
     private static volatile boolean hooked;
+    private static volatile boolean installing;
     private static volatile boolean disabled;
     private static int fails;
     private static boolean okLogged;
@@ -55,7 +56,26 @@ final class FanqieTexture {
 
     /** 平台层在入口与 Application 建好后各调一次，重复调用无害。 */
     static void install(ClassLoader cl) {
+        if (cl == null || hooked || installing) return;
+        // 冷启动卡顿/闪退嫌疑（2026-12-18 用户报刚打开好卡又闪退，日志未覆盖）：
+        // installOwnHooks 在 handleLoadPackage 与 Application.onCreate 两处
+        // 主线程同步调用，DexContract 已知名落空时要枚举全 DEX（预算 4 秒/契约，
+        // 两契约串行），主线程能被堵数秒 = 冷启动卡/ANR 闪退。整段移后台线程：
+        // 锚点晚挂几百毫秒无碍（短剧页构造播放器远在冷启动之后），行为口径不变。
+        installing = true;
+        final ClassLoader fcl = cl;
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                try { installSync(fcl); } finally { installing = false; }
+            }
+        }, "aurora-fanqie-texture");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void installSync(ClassLoader cl) {
         if (cl == null || hooked) return;
+        long t0 = android.os.SystemClock.uptimeMillis();
         boolean any = false;
         try {
             any |= installPlayerView(cl);
@@ -68,6 +88,8 @@ final class FanqieTexture {
             Glass.log("Dock:番茄Texture config锚点未挂上，回落帧捕获 " + t);
         }
         hooked = any;
+        Glass.log("Dock:番茄Texture 锚点安装耗时 "
+                + (android.os.SystemClock.uptimeMillis() - t0) + "ms（后台线程）");
     }
 
     private static boolean installPlayerView(ClassLoader cl) throws Throwable {

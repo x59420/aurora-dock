@@ -238,6 +238,7 @@ public final class JdChrome {
                     if (child == null || child == cur || child == bar) continue;
                     if (child.getWidth() < barW * 0.8f) continue;
                     if (child.getHeight() <= 0 || child.getHeight() > barH * 2.2f) continue;
+                    if (isContentCard(child, bar)) continue;
                     int[] loc = new int[2];
                     child.getLocationInWindow(loc);
                     if (Math.abs(loc[1] + child.getHeight() - barBottom) > barH) continue;
@@ -734,5 +735,34 @@ public final class JdChrome {
             v = v.getParent() instanceof View ? (View) v.getParent() : null;
         }
         return best;
+    }
+
+    /** 内容卡片：高过 Dock(72dp)、带文字/图标/可点子项、非底栏祖先（2026-12-18 补遗漏）。 */
+    private static boolean isContentCard(View v, View bar) {
+        try {
+            float d = v.getResources().getDisplayMetrics().density;
+            if (!(v instanceof ViewGroup) || v.getHeight() <= 72f * d) return false;
+            if (bar != null) {
+                android.view.ViewParent p = bar.getParent();
+                while (p instanceof View) {
+                    if (p == v) return false;
+                    p = ((View) p).getParent();
+                }
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof android.widget.TextView
+                        || c instanceof android.widget.ImageView || c.isClickable())) return true;
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 }

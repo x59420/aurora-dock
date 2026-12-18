@@ -363,6 +363,9 @@ public final class KuaishouLiquidTabPort {
             if (r.bottom < rh - bottomSlack) continue;
             if (r.height() < minH || r.height() > maxH) continue;
             if (isContentLike(v)) continue;
+            // 内容卡片不摘（我的页资料卡滚进底带被当底色层摘背景，
+            // 得物 2026-12-18 同病）。
+            if (isContentCard(v, bar, d)) continue;
             KuaishouSelfMask.clearBackground(v);
             cleared++;
         }
@@ -380,6 +383,41 @@ public final class KuaishouLiquidTabPort {
      * 这些层是内容 / 画面 / 播放器：整宽贴底也不能摘（摘了就是画面缺一块）。
      * LiquidTab 的 clearBottomBlock 同样只处理「装饰块」，这里把它那条判断写细一点。
      */
+
+    /** 内容卡片：高过 Dock、带文字/图标/可点子项、非底栏祖先。 */
+    private static boolean isContentCard(View v, ViewGroup bar, float d) {
+        try {
+            if (!(v instanceof ViewGroup) || v.getHeight() <= 72f * d) {
+                return false;
+            }
+            if (v.getHeight() <= 280f * d
+                    && KuaishouSelfMask.hasCouponText(v)) return false;
+            android.view.ViewParent p = bar.getParent();
+            while (p instanceof View) {
+                if (p == v) return false;
+                p = ((View) p).getParent();
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof TextView
+                        || c instanceof ImageView || c.isClickable())) {
+                    return true;
+                }
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        q.add(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private static boolean isContentLike(View v) {
         if (v instanceof EditText || v instanceof TextView || v instanceof ImageView) return true;
         if (v instanceof SurfaceView || v instanceof TextureView) return true;

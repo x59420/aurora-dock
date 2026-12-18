@@ -556,6 +556,11 @@ public final class FanqieDockController {
 
         /** 最近一次收起的时刻：刚收起来的 300ms 内先等一轮（防转场闪），之后第一轮 ok 就立刻摆回来。 */
         public long lastHideAt;
+        public long manageProbeAt;
+        public boolean managePage;
+        public long expandProbeAt;
+        public boolean expandLayer;
+        public long bornAt;
         /** 基线层各自的位置：侧栏 / 抽屉滑进来之后位置变了，就不再算「常驻装饰」。 */
         final List<Rect> baselineRects = new ArrayList<>();
         /** 页面内容容器（android.R.id.content）：判「有整页盖在内容上」（头像侧栏、二级页）。 */
@@ -727,6 +732,7 @@ public final class FanqieDockController {
 
         Holder(ViewGroup bar) {
             this.bar = bar;
+            this.bornAt = SystemClock.uptimeMillis();
         }
     }
 
@@ -2418,6 +2424,13 @@ public final class FanqieDockController {
                         // 用户看到的就是「dock 取不到背景」。先退回 0，恢复 0.1.98 的显示。
                         int shiftUp = 0;
                         canvas.translate(loc[0], loc[1] + shiftUp);
+                        // 部分覆盖（左视频右图片）：挖掉 Surface 视频区，
+                        // 垫底位图的真视频帧透出来，painter 只画其余内容，
+                        // 同一图层统一模糊，不出竖分界/发白补丁。
+                        for (android.graphics.Rect sr : backdrop.surfaceWindowRects()) {
+                            canvas.clipOutRect(sr.left - loc[0], sr.top - loc[1],
+                                    sr.right - loc[0], sr.bottom - loc[1]);
+                        }
                         // 0.1.124：用 RenderNode 缓存内容 —— 内容没变就只画上次录好的显示列表，
                         // 不再每帧重放视图树（每帧重放 = 整页重绘 = 闪）。
                         // 0.1.135（用户：只有「错过等一年」那一页闪）：按页分流 ——
@@ -3320,7 +3333,10 @@ public final class FanqieDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if (h.tick % 3 == 0) {
+        // 冷启动头 2.5 秒不跑全树清扫（2026-12-18 用户报刚打开好卡）：
+        // 首屏布局风暴期十来趟 900 节点遍历叠主线程，底色晚 2.5 秒清无碍。
+        boolean coldGrace = SystemClock.uptimeMillis() - h.bornAt < 2500L;
+        if (h.tick % 3 == 0 && !coldGrace) {
             maskBandLayers(h);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
@@ -3330,7 +3346,7 @@ public final class FanqieDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if (h.tick % 2 == 0 && !h.videoKeepNative
+        if (h.tick % 2 == 0 && !coldGrace && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -3620,6 +3636,8 @@ public final class FanqieDockController {
                 if (h.videoHoldUntil > SystemClock.uptimeMillis()) return true;
             }
             if (leftSheetOpen(decor, h)) return true;
+            if (fanqieExpandLayerOpen(act, h)) return true;
+            if (fanqieManagePage(act, h)) return true;
             if (hasShareSheet(decor, h)) return true;
             if (Hosts.backMeansPushed(pkg) && pushedPageOpen(decor, h, pkg)) return true;
             {
@@ -3766,6 +3784,158 @@ public final class FanqieDockController {
             for (int i = 0; i < g.getChildCount(); i++) {
                 collectSelectedViews(g.getChildAt(i), out, depth + 1);
             }
+        }
+    }
+
+
+    private static final String[] MANAGE_ACTIONS = {
+            "找相似书", "移动至分组", "分享至广场", "加入桌面", "删除"};
+    private static final String[] FANQIE_TABS = {"书城", "短剧", "赚钱", "书架", "我的"};
+
+    /** 书架管理页结构判据：400ms 节流，预算遍历，文案取 TextView/contentDescription。 */
+    private static boolean fanqieManagePage(Activity act, Holder h) {
+        try {
+            long now = SystemClock.uptimeMillis();
+            if (now - h.manageProbeAt < 400L) return h.managePage;
+            h.manageProbeAt = now;
+            View decor = decorOf(act);
+            if (decor == null) { h.managePage = false; return false; }
+            java.util.HashSet<String> texts = new java.util.HashSet<String>();
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(decor);
+            int budget = 1500;
+            int sh = decor.getHeight();
+            while (!q.isEmpty() && budget-- > 0) {
+                View cur = q.poll();
+                if (cur == null || cur.getVisibility() != View.VISIBLE) continue;
+                if (cur instanceof android.widget.TextView) {
+                    CharSequence t = ((android.widget.TextView) cur).getText();
+                    if (t != null && t.length() > 0 && t.length() <= 12) texts.add(t.toString().trim());
+                }
+                CharSequence cd = cur.getContentDescription();
+                if (cd != null && cd.length() > 0 && cd.length() <= 12) texts.add(cd.toString().trim());
+                if (cur instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) cur;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+            int actions = 0;
+            for (String a : MANAGE_ACTIONS) if (texts.contains(a)) actions++;
+            int tabs = 0;
+            for (String t : FANQIE_TABS) if (texts.contains(t)) tabs++;
+            boolean manage = actions >= 3 && tabs < 4
+                    && (texts.contains("全选") || texts.contains("全部书籍")
+                        || hasPrefix(texts, "已选择"));
+            if (manage != h.managePage) {
+                Glass.log("Dock:番茄管理页判据=" + (manage ? 1 : 0)
+                        + " 操作文案=" + actions + "/5 五格标签=" + tabs + "/5 屏高=" + sh);
+            }
+            h.managePage = manage;
+            return manage;
+        } catch (Throwable t) {
+            return h.managePage;
+        }
+    }
+
+    private static boolean hasPrefix(java.util.Set<String> texts, String prefix) {
+        for (String t : texts) if (t != null && t.startsWith(prefix)) return true;
+        return false;
+    }
+
+
+    /**
+     * 番茄「我的」页右上角展开按钮打开的展开层（2026-12-18 用户补充）：
+     * 点开后 Dock 要收起来，关闭/返回后恢复。日志不覆盖该页，判据纯结构不猜类名：
+     * ① 右侧抽屉型：贴右缘、宽>=45%屏、高>=50%屏、盖住底栏带（左抽屉的镜像）；
+     * ② 右上菜单型：贴右缘、顶<=15%屏、宽>=40%屏、高15%~75%屏、>=3可点行，
+     *    且不是基线常驻层（展开时新压上来的层）。
+     * 400ms 节流，判据翻转打诊断行供真机日志核对形态。
+     */
+    private static boolean fanqieExpandLayerOpen(Activity act, Holder h) {
+        try {
+            long now = SystemClock.uptimeMillis();
+            if (now - h.expandProbeAt < 400L) return h.expandLayer;
+            h.expandProbeAt = now;
+            View decor = decorOf(act);
+            if (decor == null || h.bar == null) { h.expandLayer = false; return false; }
+            int sw = decor.getWidth(), sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return h.expandLayer;
+            Rect br = rectIn(h.bar, decor);
+            boolean found = false; String shape = "";
+            // ① 右侧抽屉：探针落在底栏带右侧
+            if (br.height() > 0) {
+                for (float f : new float[]{0.92f, 0.78f}) {
+                    View hit = topAt(decor, (int) (sw * f), br.centerY(), h);
+                    if (hit == null || inside(hit, h.bar)) continue;
+                    View layer = hit;
+                    for (int i = 0; i < 7; i++) {
+                        ViewParent pp = layer.getParent();
+                        if (!(pp instanceof View) || pp == decor) break;
+                        View cand = (View) pp; Rect r = rectIn(cand, decor);
+                        if (r.height() >= sh * 0.5f && r.width() >= sw * 0.45f) layer = cand; else break;
+                    }
+                    Rect r = rectIn(layer, decor);
+                    if (r.right >= sw * 0.92f && r.width() >= sw * 0.45f && r.width() <= sw * 0.98f
+                            && r.height() >= sh * 0.5f && r.top <= br.top
+                            && r.bottom >= br.bottom - dp(layer, 8)
+                            && FanqieSelfMask.effectiveAlpha(layer) > 0.3f
+                            && !inBaseline(h, layer)) {
+                        found = true; shape = "右抽屉 " + r.width() + "x" + r.height(); break;
+                    }
+                }
+            }
+            // ② 右上菜单面板：预算遍历找贴右缘的新层
+            if (!found) {
+                java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+                q.add(decor); int budget = 1200;
+                while (!q.isEmpty() && budget-- > 0 && !found) {
+                    View v = q.poll();
+                    if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                    if (v != decor && !inside(v, h.bar) && v != h.shield
+                            && FanqieSelfMask.effectiveAlpha(v) > 0.3f && !inBaseline(h, v)) {
+                        Rect r = rectIn(v, decor);
+                        if (r.right >= sw * 0.92f && r.width() >= sw * 0.40f && r.width() <= sw * 0.98f
+                                && r.top <= sh * 0.15f && r.height() >= sh * 0.15f
+                                && r.height() <= sh * 0.75f && paintsSomething(v)
+                                && countClickables(v, 3) >= 3) {
+                            found = true; shape = "右上菜单 " + r.width() + "x" + r.height()
+                                    + "@" + r.left + "," + r.top;
+                        }
+                    }
+                    if (v instanceof ViewGroup) {
+                        ViewGroup g = (ViewGroup) v;
+                        for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                    }
+                }
+            }
+            if (found != h.expandLayer) {
+                Glass.log("Dock:番茄展开层判据=" + (found ? 1 : 0) + (found ? " " + shape : ""));
+            }
+            h.expandLayer = found;
+            return found;
+        } catch (Throwable t) {
+            return h.expandLayer;
+        }
+    }
+
+    /** 管理页还原被带内清扫压过的层（原生操作栏），不动底栏本身的遮罩。 */
+    private static void restoreBandMaskedOnly(Holder h) {
+        try {
+            for (int i = 0; i < h.bandMasked.size(); i++) {
+                View v = h.bandMasked.get(i);
+                if (v != null && v != h.bar) {
+                    try { FanqieSelfMask.restore(v); } catch (Throwable ignored) { }
+                }
+            }
+            h.bandMasked.clear();
+            for (int i = 0; i < h.bgCleared.size(); i++) {
+                View v = h.bgCleared.get(i);
+                if (v != null && v != h.bar) {
+                    try { FanqieSelfMask.restoreBackground(v); } catch (Throwable ignored) { }
+                }
+            }
+            h.bgCleared.clear();
+        } catch (Throwable ignored) {
         }
     }
 
@@ -3925,6 +4095,24 @@ public final class FanqieDockController {
                 h.hardWhy = null;
                 return true;
             }
+        }
+        // 番茄书架管理页（2026-12-18 用户截图：全部书籍/全选/完成，已选择0本书）：
+        // 同 Activity 内原生五格底栏换成操作栏（找相似书/移动至分组/分享至广场/
+        // 加入桌面/删除），底栏 View 还在原位、几何判据全过，Dock 一直盖着操作栏。
+        // 结构判据：底部带出现 >=3 个操作栏文案且五格标签不再齐全 -> 管理页，
+        // 收 Dock 并还原被清扫压过的带内层（操作栏），返回书架自动恢复。
+        if (fanqieManagePage(act, h)) {
+            h.lastWhy = "书架管理页（原生操作栏）";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            restoreBandMaskedOnly(h);
+            return false;
+        }
+        if (fanqieExpandLayerOpen(act, h)) {
+            h.lastWhy = "我的页展开层打开";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            return false;
         }
         // 视频流界面保留 Dock（收起成按钮的前提）：淘宝逛逛/拼多多视频宿主会把
         // 原生底栏藏掉，跟着它收就永远只剩消失、没有按钮。只认声明的视频格，
@@ -8503,7 +8691,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     // 那一条里滚过的帖子下方小层（简介行）也会整宽落进来，
                     // 直达摘背景绕过 maskBgOnly 的闸，登记后宿主刷回又被
                     // reclear 改压 alpha 整块删掉。
-                    if (!hasVideoSurface(v, 2) && !ownBarOnly(h)) {
+                    if (!hasVideoSurface(v, 2) && !ownBarOnly(h) && !isContentCard(v, h)) {
                         FanqieSelfMask.clearBackground(v);
                     }
                 }
@@ -10329,6 +10517,48 @@ public static void takeOverBand55(Activity act, Holder h) {
         return false;
     }
 
+    /**
+     * 内容卡片：高过 Dock（72dp）、子树带文字/图标/可点项，且不是
+     * 底栏本身/底栏祖先/底栏子树。底栏外壳装着 tab 子项但高度只有
+     * 底栏量级、且是底栏祖先，不在此列，照常清底色。
+     * （2026-12-18 补遗漏：得物/快手同口径推广到本家，几何清扫
+     * 摘卡片背景同病预防。）
+     */
+    private static boolean isContentCard(View v, Holder h) {
+        try {
+            if (!(v instanceof ViewGroup) || v.getHeight() <= dp(v, 72f)) {
+                return false;
+            }
+            if (h != null && (v == h.bar || v == h.blur)) return false;
+            if (h != null && h.bar != null) {
+                if (inside(v, h.bar)) return false;
+                android.view.ViewParent p = h.bar.getParent();
+                while (p instanceof View) {
+                    if (p == v) return false;
+                    p = ((View) p).getParent();
+                }
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof TextView
+                        || c instanceof ImageView || c.isClickable())) {
+                    return true;
+                }
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        q.add(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     /** 容器只摘底色，不动 alpha、不动子 View（底栏外层、导航栏那条占位层用这个）。 */
     private static void maskBgOnly(View v, Holder h, String why) {
         maskBgOnly(v, h, why, false);
@@ -10348,6 +10578,8 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 加载页脚 / 下拉刷新 …）都不许摘底色。放在这里是因为调用点有好几处，
         // 逐处加容易漏 —— 日志里快手进度条、淘宝页脚被误伤就是这么漏出去的。
         if (!allowContentWidget && looksLikeContentWidget(v)) return;
+        // 内容卡片不摘背景（得物/快手同口径，2026-12-18 补）。
+        if (isContentCard(v, h)) return;
         // 子树里有视频表面的一律不碰：摘它的底色 / 前景等于把视频层扒掉，
         // 快手「精选」整页发黑就是这么来的（日志里那条「底栏底色摘掉 ImageSwitchView」）。
         if (hasVideoSurface(v, 2)) return;
@@ -10489,6 +10721,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 0.2.1：这一家只许动底栏自己那一支（抖音）。
         if (ownBarOnly(h) && !inOwnBar(v, h)) return;
         if (looksLikeContentWidget(v)) return;
+        if (isContentCard(v, h)) return;
         if (hasVideoSurface(v, 2)) return;
         boolean fresh = !FanqieSelfMask.masked(v);
         if (fresh) Glass.log("Dock:底栏伴生层压掉 " + why);
@@ -11509,6 +11742,17 @@ public static void takeOverBand55(Activity act, Holder h) {
                     shWidth = circle;
                     shTop = tabsRect.top + pill - circle;
                     shHeight = circle;
+                } else if (h.videoKeepNative) {
+                    // 番茄短剧保留原生：宿主在视频页把原生底栏藏掉，底栏带
+                    // 那一条现在是页面自己的控件（评论入口/操作栏下沿），
+                    // 整宽挡板照旧铺满就会把落在带内、胶囊外的点击全吃掉
+                    // （拼多多多多视频评论点不开同病，2026-12-18 补齐）。
+                    // 展开态挡板只盖胶囊本身，胶囊外触摸穿透回页面控件；
+                    // 收起态仍只盖左下圆，非视频页整宽挡板不变。
+                    shLeft = Math.max(0, tabsRect.left);
+                    shWidth = Math.max(0, tabsRect.width());
+                    shTop = tabsRect.top;
+                    shHeight = pill;
                 }
                 if (lp.width != shWidth || lp.height != shHeight || lp.topMargin != shTop
                         || lp.leftMargin != shLeft) {
@@ -12904,8 +13148,8 @@ public static void takeOverBand55(Activity act, Holder h) {
         try {
             boolean videoFrame = backdrop.hasUsableVideoFrame();
             boolean textureCapable = backdrop.textureLive();
-            boolean textureLive = textureCapable
-                    && backdrop.hasTextureVideoLayer();
+            boolean textureLive = backdrop.hasTextureVideoLayer()
+                    && !backdrop.hasSurfaceVideoLayer();
             Bitmap frame = backdrop.bitmap();
             String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
                     + " 纹理路=" + textureCapable + " 黑=" + backdrop.looksBlack()
@@ -12927,7 +13171,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setSideRailBackdrop(null, region, false);
                 return;
             }
-            iso.setSideRailBackdrop(frame, region, videoFrame && !textureLive);
+            iso.setSideRailBackdrop(frame, region, videoFrame && !textureLive
+                    && backdrop.videoCoverage() >= 0.92f);
         } catch (Throwable ignored) {
         }
     }
@@ -12945,8 +13190,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             // TextureView 实时路：painter 画树实时带视频纹理（40fps 重录），
             // 抓帧位图只垫底。以前位图合成无条件优先，pump 又只在 200ms
             // 轮询里跑，玻璃背景 5fps 跟不上视频（IG 采样延迟）。
-            boolean textureLive = backdrop.textureLive()
-                    && backdrop.hasTextureVideoLayer();
+            boolean textureLive = backdrop.hasTextureVideoLayer()
+                    && !backdrop.hasSurfaceVideoLayer();
             // 只在真有 SurfaceView 视频面且抓不到帧时停采防黑块；视频格
             // 误判的非视频页（静态频道/格序读错）照常 painter+位图模糊，
             // 不整页没模糊。TextureView 路翻页瞬间层还没认到（日志
@@ -12957,7 +13202,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
                     + " Surface层=" + backdrop.hasSurfaceVideoLayer()
                     + " 视频页=" + h.videoPage + " 收起=" + h.feedCollapsed
-                    + " 停采=" + suppress;
+                    + " 覆盖=" + Math.round(backdrop.videoCoverage() * 100) + " 停采=" + suppress;
             if (!sig.equals(h.dockBackdropSig)) {
                 h.dockBackdropSig = sig;
                 Glass.logPublic("Dock:Dock采样路 " + sig + " " + backdrop.desc());
@@ -12979,7 +13224,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.lastBackdropEmpty = true;
                 return;
             }
-            iso.setBackdrop(sampled, videoFrame && !textureLive);
+            iso.setBackdrop(sampled, videoFrame && !textureLive
+                    && backdrop.videoCoverage() >= 0.92f);
             h.lastBackdropEmpty = false;
         } catch (Throwable t) {
             Glass.warnOnce("dock-backdrop", "QQ:玻璃背景采样失败 " + t);

@@ -132,6 +132,56 @@ public final class KuaishouSelfMask {
     }
 
     /**
+     * 商城领券条（领190元…立即领取）原生是不透明的（用户 2026-12-18
+     * 截图纠正）：此前 liftCouponStrip 把横条本体连同矮祖先一起
+     * guardBackground 摘背景，横条变透明、文字直接压在商品图上。
+     * 按领券语义+整宽矮条认本体，摘背景/压 alpha 三条路一律放行
+     * 并还原已摘的；比横条高出一截的包装层不在保护内（那层白底
+     * 才是 Dock 后白带来源，照摘）。
+     */
+    public static boolean hasCouponText(View v) {
+        try {
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 200;
+            while (!q.isEmpty() && budget-- > 0) {
+                View cur = q.poll();
+                CharSequence t = null;
+                if (cur instanceof android.widget.TextView) {
+                    t = ((android.widget.TextView) cur).getText();
+                }
+                if (t == null) t = cur.getContentDescription();
+                if (t != null) {
+                    String s = t.toString();
+                    if (s.contains("立即领取") || s.contains("消费券")
+                            || s.contains("优惠券") || s.contains("领券")
+                            || (s.contains("领") && s.contains("元"))) return true;
+                }
+                if (cur instanceof android.view.ViewGroup) {
+                    android.view.ViewGroup g = (android.view.ViewGroup) cur;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    public static boolean isCouponStrip(View v) {
+        try {
+            if (v == null || v.getWidth() <= 0) return false;
+            float d = v.getResources().getDisplayMetrics().density;
+            View root = v.getRootView();
+            int sw = root == null ? 0 : root.getWidth();
+            if (sw <= 0 || v.getWidth() < sw * 0.8f) return false;
+            if (v.getHeight() < 24f * d || v.getHeight() > 110f * d) return false;
+            return hasCouponText(v);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
      * 只把背景下掉，不动 alpha、不动子 View。
      *
      * 底栏外层这种容器如果整层 alpha 归零，里面的东西会一起没掉；
@@ -139,6 +189,7 @@ public final class KuaishouSelfMask {
      */
     public static void clearBackground(View v) {
         if (v == null) return;
+        if (isCouponStrip(v)) { restoreBackground(v); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -178,6 +229,7 @@ public final class KuaishouSelfMask {
      */
     public static void guardBackground(View v) {
         if (v == null) return;
+        if (isCouponStrip(v)) { restoreBackground(v); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -548,6 +600,7 @@ public final class KuaishouSelfMask {
     /** 归零并把原值记下来（重复调用不会覆盖第一次记下的原值）。 */
     public static void mask(View v) {
         if (v == null) return;
+        if (isCouponStrip(v)) return;
         synchronized (ORIGINAL) {
             if (!ORIGINAL.containsKey(v)) ORIGINAL.put(v, v.getAlpha());
         }
