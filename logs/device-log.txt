@@ -1,4 +1,4 @@
-Aurora Dock 0.2.41 设备日志 · 上传于 2026-12-18 20:57:19
+Aurora Dock 0.2.41 设备日志 · 上传于 2026-12-18 20:57:38
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-18 15:45:15  I [微信] 设置:检测到新配置，重新应用
@@ -551,3 +551,28 @@ Aurora Dock 0.2.41 设备日志 · 上传于 2026-12-18 20:57:19
 12-18 20:55:57  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
 12-18 20:55:58  I [微信:appbrand1] 设置:已挂上即时同步通道
 12-18 20:55:58  I [微信:appbrand1] 已挂上系统生命周期回调（页面 resume 一定拿得到）
+12-18 20:57:19  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-18 20:57:20  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-18 20:57:20  I [抖音] Dock:设置已同步（日志 开）
+12-18 20:57:20  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-18 20:57:20  I [抖音] 抖音:上游纹理钩子装载失败 java.lang.NoSuchMethodException: eus.r.RB.SPBvNa.tE.yDP.callbacks.XC_LoadPackage$LoadPackageParam.<init> []
+12-18 20:57:23  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-18 20:57:25  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-18 20:57:26  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-18 20:57:27  I [抖音] 抖音:上游纹理钩子装载失败 java.lang.NoSuchMethodException: eus.r.RB.SPBvNa.tE.yDP.callbacks.XC_LoadPackage$LoadPackageParam.<init> []
+12-18 20:57:27  I [抖音] Dock:设置已同步（日志 开）
+12-18 20:57:27  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-18 20:57:28  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-18 20:57:28  I [抖音] 抖音:上游纹理钩子装载失败 java.lang.NoSuchMethodException: eus.r.RB.SPBvNa.tE.yDP.callbacks.XC_LoadPackage$LoadPackageParam.<init> []
+12-18 20:57:28  I [抖音] Dock:设置已同步（日志 开）
+12-18 20:57:29  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-18 20:57:31  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-18 20:57:31  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-18 20:57:32  I [抖音] 抖音:上游纹理钩子装载失败 java.lang.NoSuchMethodException: eus.r.RB.SPBvNa.tE.yDP.callbacks.XC_LoadPackage$LoadPackageParam.<init> []
+12-18 20:57:32  I [抖音] Dock:设置已同步（日志 开）
+12-18 20:57:32  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-18 20:57:34  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试
+12-18 20:57:34  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-18 20:57:35  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-18 20:57:35  I [抖音] 抖音:上游纹理钩子装载失败 java.lang.NoSuchMethodException: eus.r.RB.SPBvNa.tE.yDP.callbacks.XC_LoadPackage$LoadPackageParam.<init> []
+12-18 20:57:35  I [抖音] Dock:设置已同步（日志 开）
