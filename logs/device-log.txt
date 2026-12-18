@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:05:36
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:06:59
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 内边距=312→312 根底=2772 dockTop=2473] 领券[未认到 id找到=false]
@@ -1217,3 +1217,40 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:05:36
 12-19 05:05:34  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
 12-19 05:05:34  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
 12-19 05:05:34  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 05:05:37  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-19 05:05:37  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 05:05:37  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 05:05:37  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 05:05:38  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 05:05:38  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-19 05:05:38  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 05:05:38  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:05:39  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-19 05:05:39  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 05:05:39  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 05:05:39  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 05:05:41  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 05:05:41  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-19 05:05:41  I [丝目] Dock:丝目逐格应用 选中格=4 页面根=ScrollView 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 05:05:43  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 05:05:43  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 05:05:43  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=3 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 05:05:44  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:05:44  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 05:05:44  I [丝目] Dock:丝目逐格 选中格=0 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 05:05:44  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 顶=0 高=2464 底=2464 padB=0 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=312px 卡片窗底=2772 container底=2772/2772 decorBg=#ff100e1c 按钮行=无卡片外按钮行
+12-19 05:05:44  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 05:05:46  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 05:05:46  I [丝目] Dock:丝目铺底 选中格=1 containerBg=无 rootBg=无 container底=2772/2772 decorBg=#ff100e1c
+12-19 05:05:46  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 05:05:46  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=3 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 05:05:46  I [丝目] Dock:丝目逐格 选中格=0 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 05:05:46  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 顶=0 高=2464 底=2464 padB=0 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=312px 卡片窗底=2772 container底=2772/2772 decorBg=#ff100e1c 按钮行=无卡片外按钮行
+12-19 05:05:48  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 05:05:48  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:05:51  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 05:05:51  I [丝目] Dock:丝目铺底 选中格=1 containerBg=无 rootBg=无 container底=2772/2772 decorBg=#ff100e1c
+12-19 05:05:51  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 05:05:51  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=3 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 05:05:51  I [丝目] Dock:丝目逐格 选中格=0 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 05:05:51  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 顶=0 高=2464 底=2464 padB=0 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=312px 卡片窗底=2772 container底=2772/2772 decorBg=#ff100e1c 按钮行=无卡片外按钮行
