@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:29:12
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:29:35
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �) 选中=1/多多视频 画=1721/失败0 取景上移=开 票=0/6/0/0/0
@@ -1666,3 +1666,41 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:29:12
 12-19 05:29:11  I [Instagram] Dock:Instagram 评论/分享/更多面板开着，Dock 收起（bottom_sheet_container 1280x2620@152）
 12-19 05:29:11  I [Instagram] Dock:Instagram Dock 收起（评论 / 分享 / 更多面板盖住）hideCost tick=91
 12-19 05:29:11  I [Instagram] Dock:显隐在抖，5 秒内保持显示
+12-19 05:29:13  W [Instagram] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:29:13  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
+12-19 05:29:13  I [Instagram] Dock:Instagram Dock 收起（评论 / 分享 / 更多面板盖住）hideCost tick=100
+12-19 05:29:17  W [Instagram] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:29:17  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 05:29:17  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 156 · 采样帧龄 22946ms
+12-19 05:29:17  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 156 · 采样帧龄 22948ms
+12-19 05:29:17  I [Instagram] Dock:Instagram Dock 收起（评论 / 分享 / 更多面板盖住）hideCost tick=119
+12-19 05:29:17  I [Instagram] Dock:显隐在抖，5 秒内保持显示
+12-19 05:29:19  I [Instagram] Dock:Instagram 面板关了，Dock 放回
+12-19 05:29:19  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=124
+12-19 05:29:19  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2499 - 1280, 2772)）
+12-19 05:29:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 156 · 采样帧龄 1064ms
+12-19 05:29:19  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 05:29:19  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 156 · 采样帧龄 1331ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:29:19  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 05:29:19  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 156 · 采样帧龄 1682ms
+12-19 05:29:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=64 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 47 · 采样帧龄 26ms
+12-19 05:29:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=94 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 89 · 采样帧龄 26ms
+12-19 05:29:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 89 · 采样帧龄 80ms
+12-19 05:29:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 75 · 采样帧龄 43ms
+12-19 05:29:21  I [Instagram] Dock:Instagram 评论/分享/更多面板开着，Dock 收起（bottom_sheet_container 1280x2620@152）
+12-19 05:29:21  I [Instagram] Dock:Instagram Dock 收起（评论 / 分享 / 更多面板盖住）hideCost tick=132
+12-19 05:29:21  W [Instagram] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-19 05:29:22  W [Instagram] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:29:22  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 05:29:22  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2801ms
+12-19 05:29:22  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2802ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:29:22  I [Instagram] Dock:Instagram Dock 收起（评论 / 分享 / 更多面板盖住）hideCost tick=141
+12-19 05:29:24  W [Instagram] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:29:24  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
+12-19 05:29:24  I [Instagram] Dock:Instagram Dock 收起（评论 / 分享 / 更多面板盖住）hideCost tick=150
+12-19 05:29:24  I [Instagram] Dock:显隐在抖，5 秒内保持显示
+12-19 05:29:26  W [Instagram] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:29:26  I [Instagram] Dock:Instagram Dock 收起（评论 / 分享 / 更多面板盖住）hideCost tick=159
+12-19 05:29:28  W [Instagram] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:29:28  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 8574ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:29:28  I [Instagram] Dock:Instagram Dock 收起（评论 / 分享 / 更多面板盖住）hideCost tick=168
