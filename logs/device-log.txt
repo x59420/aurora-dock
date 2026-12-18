@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:27:56
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:28:33
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �) 选中=1/多多视频 画=1721/失败0 取景上移=开 票=0/6/0/0/0
@@ -1557,3 +1557,16 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:27:56
 12-19 05:27:55  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 127 · luma 0 · 采样帧龄 150ms · 当前只画内容树，未发现视频 Surface/Texture 层
 12-19 05:27:55  I [YouTube] Dock:YouTube 搜索页，收 Dock
 12-19 05:27:55  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:27:57  I [YouTube] Dock:YouTube 弹层判据翻转 开→关（复扫未命中，锁存=false）
+12-19 05:27:57  I [YouTube] Dock:Dock 恢复显示
+12-19 05:27:57  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 05:27:57  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 1897ms
+12-19 05:27:57  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 1897ms
+12-19 05:27:57  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=68
+12-19 05:27:59  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:27:59  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:27:59  W [YouTube] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-19 05:27:59  I [YouTube] Dock:Dock 恢复显示
+12-19 05:27:59  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 1030ms
+12-19 05:28:00  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 37ms
+12-19 05:28:02  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 28ms
