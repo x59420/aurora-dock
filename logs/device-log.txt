@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:09:34
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:09:57
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 内边距=312→312 根底=2772 dockTop=2473] 领券[未认到 id找到=false]
@@ -1424,3 +1424,49 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:09:34
 12-19 05:09:33  I [支付宝] Dock:支付宝铺底链 格=1 窗口底=2772 栏上沿=2515 候选=24 已扩=23 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=4 其它分支=0] 扫描=1631 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2515@0 原底=2515 补底=2772+ext257 pad=0 非滚动 FrameLayout 1280x2515@0 原底=2515 补底=2772+ext257 pad=0 非滚动 HomeFeedsView 1280x2515@0 原底=2515 补底=2772+ext257 pad=0 非滚动 FHVolkFeedsView 1280x2515@0 原底=2515 补底=2772+ext257 pad=0 非滚动 PreHandleTouchRecyclerVie
 12-19 05:09:33  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
 12-19 05:09:33  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 05:09:35  I [支付宝] Dock:支付宝铺底链 格=1 窗口底=2772 栏上沿=2515 候选=24 已扩=23 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=4 其它分支=0] 扫描=1631 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 HomeFeedsView 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 FHVolkFeedsView 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 PreHandleTouchRecyclerVie
+12-19 05:09:35  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2505ms
+12-19 05:09:36  I [支付宝] Dock:视频区保留原生（不抬控件/不去底色/不延伸，ZFB）
+12-19 05:09:36  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 3693ms
+12-19 05:09:36  I [支付宝] 背景采样：检测到视频层 1 个（YoukuTextureView）
+12-19 05:09:36  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 3852ms
+12-19 05:09:36  I [支付宝] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=53 停采=false ok · 1280x511 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 3914ms
+12-19 05:09:36  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=53 停采=false ok · 1280x511 · 视频层 1 · alpha 137 · luma 0 · 采样帧龄 4005ms
+12-19 05:09:36  I [支付宝] Dock:支付宝视频格底部回原生，还原铺底 23 处
+12-19 05:09:36  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=40 停采=false ok · 1280x511 · 视频层 1 · alpha 98 · luma 0 · 采样帧龄 35ms
+12-19 05:09:37  I [支付宝] Dock:视频流收起成按钮（上滑翻页）
+12-19 05:09:37  I [支付宝] Dock:玻璃位置 Rect(85, 2306 - 1195, 2533)（原生底栏 Rect(0, 2515 - 1280, 2707)）
+12-19 05:09:37  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x511 · 视频层 1 · alpha 98 · luma 0 · 采样帧龄 56ms
+12-19 05:09:37  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=69 停采=false ok · 1280x511 · 视频层 1 · alpha 176 · luma 100 · 采样帧龄 26ms
+12-19 05:09:37  I [支付宝] Dock:玻璃位置 Rect(85, 2452 - 1195, 2679)（原生底栏 Rect(0, 2715 - 1280, 2907)）
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=63 停采=false ok · 1280x511 · 视频层 1 · alpha 176 · luma 81 · 采样帧龄 56ms
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=50 停采=false ok · 1280x511 · 视频层 1 · alpha 156 · luma 73 · 采样帧龄 39ms
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=49 停采=false ok · 1280x511 · 视频层 1 · alpha 137 · luma 64 · 采样帧龄 25ms
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=48 停采=false ok · 1280x511 · 视频层 1 · alpha 117 · luma 58 · 采样帧龄 37ms
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=47 停采=false ok · 1280x511 · 视频层 1 · alpha 117 · luma 58 · 采样帧龄 42ms
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=46 停采=false ok · 1280x511 · 视频层 1 · alpha 117 · luma 58 · 采样帧龄 39ms
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=43 停采=false ok · 1280x511 · 视频层 1 · alpha 117 · luma 59 · 采样帧龄 29ms
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=31 停采=false ok · 1280x511 · 视频层 1 · alpha 117 · luma 59 · 采样帧龄 46ms
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=25 停采=false ok · 1280x511 · 视频层 1 · alpha 117 · luma 59 · 采样帧龄 65ms
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=23 停采=false ok · 1280x511 · 视频层 1 · alpha 78 · luma 42 · 采样帧龄 50ms
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x511 · 视频层 1 · alpha 58 · luma 31 · 采样帧龄 69ms
+12-19 05:09:40  I [支付宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 05:09:40  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=69 停采=false ok · 1280x511 · 视频层 1 · alpha 176 · luma 37 · 采样帧龄 34ms
+12-19 05:09:40  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 1 · alpha 176 · luma 41 · 采样帧龄 31ms
+12-19 05:09:42  I [支付宝] Dock:视频流展开（点圆展开）
+12-19 05:09:42  I [支付宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=69 停采=false ok · 1280x511 · 视频层 1 · alpha 176 · luma 42 · 采样帧龄 34ms
+12-19 05:09:45  I [支付宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x511 · 视频层 1 · alpha 176 · luma 49 · 采样帧龄 78ms
+12-19 05:09:45  I [支付宝] Dock:支付宝铺底链 格=3 窗口底=2772 栏上沿=2515 候选=4 已扩=3 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1654 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2515@0 原底=2515 补底=2772+ext257 pad=0 非滚动 MsgTabComposeRootView 1280x2515@0 原底=2515 补底=2772+ext257 pad=0 非滚动 锚底抬=无
+12-19 05:09:45  W [支付宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 05:09:45  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 176 · luma 51 · 采样帧龄 714ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:09:46  I [支付宝] Dock:支付宝铺底链 格=3 窗口底=2772 栏上沿=2515 候选=4 已扩=3 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1654 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 MsgTabComposeRootView 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 锚底抬=无
+12-19 05:09:46  I [支付宝] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
+12-19 05:09:46  I [支付宝] 支付宝:角标识别 消息=2 AUTextView "2" 16x16dp @71%,20% 数字优先(红点同格) [拒:AUTextView "2" 16x16dp @71%,20% 无红底红字名字]
+12-19 05:09:46  I [支付宝] Dock:角标=[0, 0, 0, 2, 0]
+12-19 05:09:47  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2540ms
+12-19 05:09:47  I [支付宝] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x257
+12-19 05:09:50  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 5732ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:09:50  I [支付宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 05:09:52  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=1 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1653 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 05:09:52  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1653 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 05:09:55  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 10750ms · 当前只画内容树，未发现视频 Surface/Texture 层
