@@ -40,7 +40,7 @@ set -e
 cat /tmp/gradle-build.log
 if [ "$GRADLE_RC" -ne 0 ]; then
   # 把失败关键行打成 annotation，仓库外也能从 API/页面看到根因，不用登录看日志
-  grep -E '^(e:|FAILURE|What went wrong:|Caused by:|> )' /tmp/gradle-build.log | head -30 | while IFS= read -r line; do
+  tail -40 /tmp/gradle-build.log | while IFS= read -r line; do
     echo "::error::${line}"
   done
   exit "$GRADLE_RC"
