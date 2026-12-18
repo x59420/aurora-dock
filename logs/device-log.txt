@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:04:12
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:05:06
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -573,3 +573,11 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:04:12
 12-19 04:04:11  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=97 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 79 · 采样帧龄 24ms
 12-19 04:04:12  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=31 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 29ms
 12-19 04:04:12  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 97ms
+12-19 04:04:13  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=17 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 537ms
+12-19 04:04:13  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=97 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 45 · 采样帧龄 30ms
+12-19 04:04:13  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=31 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 79 · 采样帧龄 50ms
+12-19 04:04:15  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 内边距=312→312 根底=2772 dockTop=2473] 领券[未认到 id找到=false]
+12-19 04:04:15  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 04:04:31  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 内边距=312→312 根底=2772 dockTop=2473] 领券[未认到 id找到=false]
+12-19 04:04:35  I [淘宝] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 04:04:35  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 内边距=312→312 根底=2772 dockTop=2473] 领券[未认到 id找到=false]
