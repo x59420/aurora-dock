@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:07:42
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:08:04
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -1036,3 +1036,73 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:07:42
 12-19 04:07:36  I [淘宝] Dock:Dock 收起（发起新页面，提前收）
 12-19 04:07:38  I [淘宝] Dock:淘宝抬高诊断 sel=4 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
 12-19 04:07:38  I [淘宝] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 04:07:44  I [淘宝] Dock:淘宝抬高诊断 sel=4 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-19 04:07:49  I [闲鱼] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 04:07:49  I [闲鱼] Dock:入口心跳 设置请求=已发
+12-19 04:07:50  I [闲鱼] Dock:设置已同步（日志 开）
+12-19 04:07:50  I [闲鱼] Dock:已挂上系统生命周期回调
+12-19 04:07:50  I [闲鱼] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-19 04:07:50  I [闲鱼] 闲鱼:角标识别 同城=0 无候选
+12-19 04:07:50  I [闲鱼] 闲鱼:角标识别 消息=0 无候选
+12-19 04:07:50  I [闲鱼] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 04:07:50  I [闲鱼] Dock:角标=[0, 0, 0, 0, 0]
+12-19 04:07:50  I [闲鱼] Dock:玻璃位置 Rect(78, 2538 - 1202, 2746)（原生底栏 Rect(0, 2609 - 1280, 2772)）
+12-19 04:07:50  I [闲鱼] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255
+12-19 04:07:50  W [闲鱼] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:07:50  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:07:50  I [闲鱼] Dock:底栏采样基线 1 层
+12-19 04:07:50  I [闲鱼] Dock:Dock 已挂上（android.widget.LinearLayout 1280x163 @0,2609 tabs=5）
+12-19 04:07:50  I [闲鱼] Dock:宿主策略 XY（底栏归零=true · 逐帧守卫=true · 硬扫=true · 让位=true）
+12-19 04:07:50  I [闲鱼] [QQ玻璃] 玻璃已绘制
+12-19 04:07:50  I [闲鱼] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-19 04:07:50  I [闲鱼] Dock:滚动容器 MainNavigateTabViewPager 1280x2707 top=0 bottom=2707 padB=0 clipPad=1 子=1
+12-19 04:07:50  I [闲鱼] Dock:滚动容器 ViewPager2 1280x2099 top=445 bottom=2544 padB=0 clipPad=1 子=1
+12-19 04:07:50  I [闲鱼] Dock:滚动容器 TabHorizontalScrollView 1098x143 top=152 bottom=295 padB=0 clipPad=1 子=1
+12-19 04:07:50  I [闲鱼] Dock:滚动容器 RecyclerViewImpl 1280x2099 top=445 bottom=2544 padB=0 clipPad=1 子=5
+12-19 04:07:50  I [闲鱼] Dock:滚动容器 OuterNestedScrollView 1280x2099 top=445 bottom=2544 padB=0 clipPad=1 子=1
+12-19 04:07:50  I [闲鱼] Dock:滚动容器 ViewPager2 1280x2034 top=575 bottom=2609 padB=0 clipPad=1 子=1
+12-19 04:07:50  I [闲鱼] Dock:带内诊断 屏高=2772 带=2543~2772 命中=99 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=4] [LinearLayout 1280x2707 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2707 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2707 @0 padB=0 clipPad=1 bg=- a=100 子=4] [FishLayerViewContainer 1280x2707 @0 padB=0 clipPad=1 bg=- a=100 子=0] [MainNavigateTabViewPager 1280x2707 @0 padB=0 clipPad=1 bg=- a=100 子=1] [滚动 MainNavigateTabViewPager 1280x2707 padB=0 clipPad=1] [MainNaviga
+12-19 04:07:50  I [闲鱼] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 04:07:50  I [闲鱼] Dock:原生底栏已从布局里拿掉（高度归零 163px，内容交给宿主自己铺到屏底）
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 LinearLayout 1280x-1 → 2772
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 FrameLayout 1280x-1 → 2772
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 FishLayerViewContainer 1280x-1 → 2772
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 MainNavigateTabViewPager 1280x-1 → 2772
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 ImageView 1280x-1 → 2772
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 HomeChannelDragLayout 1280x0 → 2327
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 ViewPager2 1280x-1 → 2327
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 RecyclerViewImpl 1280x-1 → 2327
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 FrameLayout 1280x-1 → 2327
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 SizeAwareLinearLayout 1280x-1 → 2327
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 OuterNestedScrollView 1280x-1 → 2327
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 LinearLayout 1280x-1 → 2327
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 LinearLayout 1280x2099 → 2327
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 ViewPager2 1280x-1 → 2197
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 RecyclerViewImpl 1280x-1 → 2197
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 FrameLayout 1280x-1 → 2197
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 InnerNestedScrollView 1280x-1 → 2197
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 FrameLayout 1280x2034 → 2197
+12-19 04:07:50  I [闲鱼] Dock:内容区已铺到屏底 NestedRecyclerView 1280x-1 → 2197
+12-19 04:07:50  I [闲鱼] Dock:闲鱼占位高度=163px（原生底栏 163 / 归零前 163）
+12-19 04:07:50  I [闲鱼] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2544 - 1280, 2707)）
+12-19 04:07:51  I [闲鱼] Dock:中间那颗原生按钮已去掉 CardView 192x192
+12-19 04:07:51  I [闲鱼] Dock:中间那颗原生按钮的外层已去掉 RelativeLayout 267x234
+12-19 04:07:51  I [闲鱼] Dock:中间那颗原生按钮的外层已去掉 FrameLayout 267x234
+12-19 04:07:51  I [闲鱼] 背景采样:这条是纯色，取景上移 468px 再采
+12-19 04:07:53  I [闲鱼] 设置:收到设置界面的改动，立刻应用
+12-19 04:07:55  I [闲鱼] 背景采样:还是纯色，再上移一级到 936px
+12-19 04:07:56  I [闲鱼] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:07:56  I [闲鱼] 背景采样:还是纯色，再上移一级到 1404px
+12-19 04:08:00  I [闲鱼] 背景采样:还是纯色，再上移一级到 1872px
+12-19 04:08:00  I [闲鱼] Dock:闲鱼直发点击 第3格 ForthMainTabView
+12-19 04:08:00  I [闲鱼] 背景采样：检测到视频层 1 个（FlutterTextureView）
+12-19 04:08:00  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-19 04:08:00  I [闲鱼] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=78 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-19 04:08:00  I [闲鱼] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=78 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 210
+12-19 04:08:00  I [闲鱼] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 247
+12-19 04:08:02  I [闲鱼] Dock:闲鱼直发点击 第4格 FifthMainTabView
+12-19 04:08:02  I [闲鱼] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-19 04:08:02  W [闲鱼] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:08:02  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:08:02  I [闲鱼] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 04:08:02  I [闲鱼] 背景采样:这条是纯色，取景上移 468px 再采
