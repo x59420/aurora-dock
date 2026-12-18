@@ -1,4 +1,4 @@
-Aurora Dock 0.2.44 设备日志 · 上传于 2026-12-19 02:56:01
+Aurora Dock 0.2.44 设备日志 · 上传于 2026-12-19 02:56:34
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-19 02:55:58  I [微信] 设置:已挂上即时同步通道
@@ -9,3 +9,92 @@ Aurora Dock 0.2.44 设备日志 · 上传于 2026-12-19 02:56:01
 12-19 02:55:59  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
 12-19 02:55:59  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
 12-19 02:55:59  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 02:56:01  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20%
+12-19 02:56:01  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 02:56:02  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-19 02:56:02  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-19 02:56:02  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:push
+12-19 02:56:03  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-19 02:56:03  I [微信:push] 设置:已挂上即时同步通道
+12-19 02:56:05  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 02:56:05  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-19 02:56:09  I 微信:文章页 resume com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-19 02:56:09  I [微信] 底栏:发起新页面，提前收起
+12-19 02:56:09  W [微信] 底栏:BizFlutterTLFlutterViewActivity 启动，已收起（不等 onResume）
+12-19 02:56:09  I 微信:文章页 pause com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-19 02:56:09  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-19 02:56:10  I 微信进程崩溃 process=com.tencent.mm thread=main
+12-19 02:56:10  java.lang.RuntimeException: Unable to start activity ComponentInfo{com.tencent.mm/com.tencent.mm.plugin.readerapp.ui.ReaderAppUI}
+12-19 02:56:10  	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:5196)
+12-19 02:56:10  	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:5447)
+12-19 02:56:10  	at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:224)
+12-19 02:56:10  	at android.app.servertransacti
+12-19 02:56:10  I on.TransactionExecutor.executeNonLifecycleItem(TransactionExecutor.java:136)
+12-19 02:56:10  	at android.app.servertransaction.TransactionExecutor.executeTransactionItems(TransactionExecutor.java:106)
+12-19 02:56:10  	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:83)
+12-19 02:56:10  	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:3492)
+12-19 02:56:10  	at android.os.Handler.dispatchMessageImpl(Handler.java:146)
+12-19 02:56:10  	at android.os.Handler.dispatchMessage(H
+12-19 02:56:10  I [微信:appbrand0] 设置:已挂上即时同步通道
+12-19 02:56:10  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
+12-19 02:56:10  I andler.java:129)
+12-19 02:56:10  	at android.os.Looper.loopOnce(Looper.java:315)
+12-19 02:56:10  	at android.os.Looper.loop(Looper.java:419)
+12-19 02:56:10  	at android.app.ActivityThread.main(ActivityThread.java:10847)
+12-19 02:56:10  	at java.lang.reflect.Method.invoke(Native Method)
+12-19 02:56:10  	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:598)
+12-19 02:56:10  	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1150)
+12-19 02:56:10  Caused by: java.lang.NullPointerException: Attempt to invoke virtual method
+12-19 02:56:11  I  'void com.tencent.mm.ui.base.MMPullDownView.setIsReturnSuperDispatchWhenCancel(boolean)' on a null object reference
+12-19 02:56:11  	at com.tencent.mm.plugin.readerapp.ui.ReaderAppUI.initView(SourceFile:58)
+12-19 02:56:11  	at com.tencent.mm.plugin.readerapp.ui.ReaderAppUI.onCreate(SourceFile:93)
+12-19 02:56:11  	at android.app.Activity.performCreate(Activity.java:9625)
+12-19 02:56:11  	at android.app.Activity.performCreate(Activity.java:9571)
+12-19 02:56:11  	at android.app.Instrumentation.callActivityOnCreate(Instrumentat
+12-19 02:56:11  I ion.java:1559)
+12-19 02:56:11  	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:5180)
+12-19 02:56:11  	... 14 more
+12-19 02:56:12  I [微信:xweb_privileged_process_0] 设置:已挂上即时同步通道
+12-19 02:56:15  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:br
+12-19 02:56:15  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:recovery
+12-19 02:56:16  I [微信:br] 设置:已挂上即时同步通道
+12-19 02:56:16  I [微信:recovery] 设置:已挂上即时同步通道
+12-19 02:56:18  I 微信进程崩溃 process=com.tencent.mm thread=main
+12-19 02:56:18  java.lang.RuntimeException: Unable to start activity ComponentInfo{com.tencent.mm/com.tencent.mm.plugin.readerapp.ui.ReaderAppUI}
+12-19 02:56:18  	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:5196)
+12-19 02:56:18  	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:5447)
+12-19 02:56:18  	at android.app.ActivityThread.handleRelaunchActivityInner(ActivityThread.java:7759)
+12-19 02:56:18  	at android.app.ActivityThread.handl
+12-19 02:56:18  I eRelaunchActivity(ActivityThread.java:7647)
+12-19 02:56:18  	at android.app.servertransaction.ActivityRelaunchItem.execute(ActivityRelaunchItem.java:109)
+12-19 02:56:18  	at android.app.servertransaction.ActivityTransactionItem.execute(ActivityTransactionItem.java:63)
+12-19 02:56:18  	at android.app.servertransaction.TransactionExecutor.executeNonLifecycleItem(TransactionExecutor.java:136)
+12-19 02:56:18  	at android.app.servertransaction.TransactionExecutor.executeTransactionItems(TransactionExecutor.java:10
+12-19 02:56:18  I 6)
+12-19 02:56:18  	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:83)
+12-19 02:56:18  	at android.app.ClientTransactionHandler.executeTransaction(ClientTransactionHandler.java:75)
+12-19 02:56:18  	at android.app.ActivityThread.handleRelaunchActivityLocally(ActivityThread.java:7713)
+12-19 02:56:18  	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:3498)
+12-19 02:56:18  	at android.os.Handler.dispatchMessageImpl(Handler.java:146)
+12-19 02:56:18  	at android.os.Handler.dispatchMessage(Ha
+12-19 02:56:19  I ndler.java:129)
+12-19 02:56:19  	at android.os.Looper.loopOnce(Looper.java:315)
+12-19 02:56:19  	at android.os.Looper.loop(Looper.java:419)
+12-19 02:56:19  	at android.app.ActivityThread.main(ActivityThread.java:10847)
+12-19 02:56:19  	at java.lang.reflect.Method.invoke(Native Method)
+12-19 02:56:19  	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:598)
+12-19 02:56:19  	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1150)
+12-19 02:56:19  Caused by: java.lang.NullPointerException: Attempt to invoke virtual method 
+12-19 02:56:19  I 'void com.tencent.mm.ui.base.MMPullDownView.setIsReturnSuperDispatchWhenCancel(boolean)' on a null object reference
+12-19 02:56:19  	at com.tencent.mm.plugin.readerapp.ui.ReaderAppUI.initView(SourceFile:58)
+12-19 02:56:19  	at com.tencent.mm.plugin.readerapp.ui.ReaderAppUI.onCreate(SourceFile:93)
+12-19 02:56:19  	at android.app.Activity.performCreate(Activity.java:9625)
+12-19 02:56:19  	at android.app.Activity.performCreate(Activity.java:9571)
+12-19 02:56:19  	at android.app.Instrumentation.callActivityOnCreate(Instrumentati
+12-19 02:56:20  I on.java:1559)
+12-19 02:56:20  	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:5180)
+12-19 02:56:20  	... 19 more
+12-19 02:56:26  I [微信] 设置:已挂上即时同步通道
+12-19 02:56:26  I [微信] 已挂上系统生命周期回调（页面 resume 一定拿得到）
+12-19 02:56:26  W [微信] 底栏:SplashHackActivity 启动，已收起（不等 onResume）
+12-19 02:56:26  W [微信] 底栏:WeChatSplashActivity 启动，已收起（不等 onResume）
