@@ -52,6 +52,14 @@ public final class InstagramSheet {
         /** 锁存的面板 View：认到后只验它，不全树重认（翻评论漏认闪 Dock）。 */
         java.lang.ref.WeakReference<View> heldView;
         int missStreak;
+        /** 锁存时刻与开着时最小 top：关闭下滑/淡出提前放 Dock 用。 */
+        long heldSince;
+        int heldMinTop = Integer.MAX_VALUE;
+        /** 锁存期间最大高：顶部锚定菜单向上收缩关闭的提前放判据。 */
+        int heldMaxHeight;
+        /** 正在关闭的面板 View：900ms 内复扫不许重新锁存把 Dock 再收掉。 */
+        java.lang.ref.WeakReference<View> closingView;
+        long closingUntil;
         String nearMissKey = "";
         long nearMissAt;
     }
@@ -73,23 +81,73 @@ public final class InstagramSheet {
         // 锁存优先：面板还挂着就一直收，翻评论/滚动不重认、不闪。
         if (st != null && st.heldView != null) {
             View hv = st.heldView.get();
-            if (hv != null && hv.isAttachedToWindow()
-                    && hv.getVisibility() == View.VISIBLE
-                    && hv.getAlpha() >= 0.1f
-                    && hv.getWidth() > 0 && hv.getHeight() > 0) {
-                // 分享面板翻动硬收（用户 2026-12-19）：锁存验活不再要求
-                // hasVisibleContent——面板内滚动回收节点时它会假阴性，
-                // 连续 miss 放行 Dock 冒出来。容器还挂着/可见/有尺寸
-                // 就是面板还在，关面板容器必 GONE/离树。
+            // 确定性关闭当轮放（用户 2026-12-19 05:31 返回慢一拍/不出现，
+            // 含 Reels）：容器离树/GONE/尺寸归零就是真关了，面板内翻动滚动
+            // 不会让容器本身离树。以前一律等验活失败 10 拍（约 2 秒）才放，
+            // 返回 Dock 最后 pop 出来，偶尔还被抖锁按住干脆不出现。
+            if (hv == null || !hv.isAttachedToWindow()
+                    || hv.getVisibility() != View.VISIBLE
+                    || hv.getWidth() <= 0 || hv.getHeight() <= 0) {
+                Glass.log("Dock:Instagram 面板关了，Dock 放回（容器"
+                        + (hv == null ? "已回收" : !hv.isAttachedToWindow() ? "离树"
+                        : hv.getVisibility() != View.VISIBLE ? "GONE" : "尺寸归零") + "）");
+                st.heldView = null;
                 st.missStreak = 0;
-                return true;
+                st.held = false;
+                st.heldMinTop = Integer.MAX_VALUE;
+                // 继续往下扫：底下还压着另一层面板就接着收。
+            } else {
+                int[] hvLoc = new int[2];
+                hv.getLocationInWindow(hvLoc);
+                int[] dLoc = new int[2];
+                decor.getLocationInWindow(dLoc);
+                int hvTop = hvLoc[1] - dLoc[1];
+                if (hvTop < st.heldMinTop) st.heldMinTop = hvTop;
+                if (hv.getHeight() > st.heldMaxHeight) {
+                    st.heldMaxHeight = hv.getHeight();
+                }
+                int sh0 = decor.getHeight();
+                // 关闭中提前放：下滑出 35% 屏高、或淡出（alpha<0.35 且锁存
+                // 超 600ms 防打开淡入误判），不等动画播完容器 GONE。
+                // 该层记关闭中 900ms，复扫不许重新锁存把 Dock 再收掉
+                // （返回跳一下就是放→再收→再放）。
+                if (sh0 > 0 && st.heldMinTop != Integer.MAX_VALUE
+                        && (hvTop - st.heldMinTop > sh0 * 0.35f
+                        // 顶部锚定菜单（头像页「＋」/搜索页收藏）关闭是
+                        // 向上收缩、高变小，不是下滑：高缩到一半以下即
+                        // 关闭中，提前放，不等容器 GONE（返回慢一拍）。
+                        || (st.heldMaxHeight > 0
+                                && hv.getHeight() < st.heldMaxHeight * 0.5f
+                                && now - st.heldSince > 600L)
+                        || (hv.getAlpha() < 0.35f && now - st.heldSince > 600L))) {
+                    Glass.log("Dock:Instagram 面板关闭中（top " + st.heldMinTop
+                            + "→" + hvTop + " alpha=" + hv.getAlpha()
+                            + "），提前放 Dock");
+                    st.closingView = new java.lang.ref.WeakReference<View>(hv);
+                    st.closingUntil = now + 900L;
+                    st.heldView = null;
+                    st.missStreak = 0;
+                    st.held = false;
+                    st.heldMinTop = Integer.MAX_VALUE;
+                    return false;
+                }
+                if (hv.getAlpha() >= 0.1f) {
+                    // 分享面板翻动硬收（用户 2026-12-19）：锁存验活不再要求
+                    // hasVisibleContent——面板内滚动回收节点时它会假阴性，
+                    // 连续 miss 放行 Dock 冒出来。容器还挂着/可见/有尺寸
+                    // 就是面板还在，关面板容器必 GONE/离树。
+                    st.missStreak = 0;
+                    return true;
+                }
+                // 只剩 alpha 极低这一类不确定信号：连续 10 拍才放，
+                // 翻动/转场 alpha 抖动不放 Dock 冒头。
+                if (++st.missStreak < 10) return true;
+                st.heldView = null;
+                st.missStreak = 0;
+                st.held = false;
+                st.heldMinTop = Integer.MAX_VALUE;
+                Glass.log("Dock:Instagram 面板关了，Dock 放回（alpha 验活失败 10 拍）");
             }
-            // 连续 10 拍（约 2 秒）验不过才算真关了，翻动抖动不放 Dock。
-            if (++st.missStreak < 10) return true;
-            st.heldView = null;
-            st.missStreak = 0;
-            st.held = false;
-            Glass.log("Dock:Instagram 面板关了，Dock 放回");
         }
         boolean found = false;
         String foundName = "";
@@ -119,7 +177,27 @@ public final class InstagramSheet {
                             && r.height() <= sh * 0.96f
                             && r.bottom >= sh * 0.78f
                             && r.top >= sh * 0.04f;
-                    if (geo && hasVisibleContent(v, sw)) {
+                    // 顶部锚定菜单（用户 2026-12-19 05:37 头像页左上角
+                    // 「＋」、搜索页右上角收藏也这样）：action_sheet 一类
+                    // 容器若锚在顶栏下展开，底边远不到屏底 78%，上面
+                    // 底部面板闸永远过不了。顶部形态闸：宽 ≥55%、高
+                    // 10%~65%、顶边在屏顶 30% 内、底边不到屏底 75%，
+                    // 再加有内容闸，常驻空容器不会误收。
+                    if (!geo) {
+                        String nm = nameOf(v);
+                        geo = nm != null
+                                && (nm.contains("action_sheet")
+                                        || nm.contains("more_options")
+                                        || nm.contains("options_sheet"))
+                                && r.width() >= sw * 0.55f
+                                && r.height() >= sh * 0.10f
+                                && r.height() <= sh * 0.65f
+                                && r.top <= sh * 0.30f
+                                && r.bottom <= sh * 0.75f;
+                    }
+                    boolean closing = st != null && st.closingView != null
+                            && st.closingView.get() == v && now < st.closingUntil;
+                    if (geo && !closing && hasVisibleContent(v, sw)) {
                         found = true;
                         foundView = v;
                         foundName = nameOf(v) + " " + r.width() + "x" + r.height()
@@ -160,6 +238,9 @@ public final class InstagramSheet {
             if (found && foundView != null) {
                 st.heldView = new java.lang.ref.WeakReference<View>(foundView);
                 st.missStreak = 0;
+                st.heldSince = now;
+                st.heldMinTop = Integer.MAX_VALUE;
+                st.heldMaxHeight = 0;
             }
         }
         return found;
@@ -194,7 +275,18 @@ public final class InstagramSheet {
                 || idName.contains("modal_sheet")
                 || idName.contains("share_sheet")
                 || idName.contains("direct_share")
-                || idName.contains("clips_share"));
+                || idName.contains("clips_share")
+                // 「≡」更多/选项面板若走树内面板，容器名可能是这一类
+                // （几何+有内容双闸把关，常驻空容器不会误收）。
+                || idName.contains("options_sheet")
+                || idName.contains("action_sheet")
+                || idName.contains("more_options")
+                // 首页左上角「＋」创建面板（用户 2026-12-19 05:35 点了 Dock
+                // 没收）：容器名可能是创建/拍摄一类，几何+有内容双闸把关。
+                || idName.contains("creation_sheet")
+                || idName.contains("create_sheet")
+                || idName.contains("composer_sheet")
+                || idName.contains("quick_capture"));
     }
 
     private static String nameOf(View v) {

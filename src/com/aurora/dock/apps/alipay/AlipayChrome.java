@@ -140,6 +140,11 @@ public final class AlipayChrome {
 
     public static void apply(Activity act, ViewGroup bar, int origBarH,
                              boolean keepNativeVideo) {
+        apply(act, bar, origBarH, keepNativeVideo, false);
+    }
+
+    public static void apply(Activity act, ViewGroup bar, int origBarH,
+                             boolean keepNativeVideo, boolean force) {
         if (act == null || bar == null) return;
         State st = STATES.get(act);
         if (st == null) {
@@ -183,8 +188,9 @@ public final class AlipayChrome {
                 return;
             }
             long now = android.os.SystemClock.uptimeMillis();
-            // 支付宝卡顿降频：铺底全树扫节流 400ms→800ms（与控制器 LiquidTabPort 降频同档）。
-            if (now - st.lastPass < 800L) return;
+            // 支付宝卡顿降频：铺底全树扫节流 400ms→800ms（与控制器 LiquidTabPort 降频同档）；
+            // 底色急扫窗 force 时 200ms 一趟，铺底出现即定不跳，稳态照旧 800ms。
+            if (now - st.lastPass < (force ? 200L : 800L)) return;
             st.lastPass = now;
             hookLayoutListener(act, bar, st);
             // 视频格保留原生只保留控件位置（不抬锚底控件），

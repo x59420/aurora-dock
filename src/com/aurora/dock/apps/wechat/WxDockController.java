@@ -341,8 +341,17 @@ public final class WxDockController {
                             // poll 死了也要自愈：首页标题在、Dock 藏着，
                             // 直接摆回（600ms 看门狗兜底）。
                             View d2 = safeDecor(a);
+                            long hiddenAt2;
+                            synchronized (HIDDEN_AT) {
+                                Long v = HIDDEN_AT.get(a);
+                                hiddenAt2 = v == null ? 0L : v;
+                            }
+                            boolean longHidden = hiddenAt2 > 0L
+                                    && SystemClock.uptimeMillis() - hiddenAt2 > 900L;
                             if (d2 != null && !isVisibleNow(a)
-                                    && hasMainTitle(d2) && !hasChatInput(d2)
+                                    && (hasMainTitle(d2) || longHidden)
+                                    && !hasChatInput(d2) && !chatProbePresent(d2)
+                                    && !hasExplicitNonMainTitle(d2)
                                     && !isAddFriendPage(d2)) {
                                 Glass.log("底栏:看门狗自愈摆回 source=host-watch");
                                 NON_HOST = false; SUB_PAGE = false; SUB_HITS = 0;
@@ -447,6 +456,12 @@ public final class WxDockController {
     /** 最近一次聊天进入信号：事务/attach/createView/start/resume 会连发五次，只收一次。 */
     private static final WeakHashMap<Activity, Long> CHAT_ENTER_AT =
             new WeakHashMap<Activity, Long>();
+    /** 点击同帧收起时刻：1s 后还没真进页（误点不导航）就自愈摆回。 */
+    private static final WeakHashMap<Activity, Long> CLICK_HIDE_AT =
+            new WeakHashMap<Activity, Long>();
+    /** 返回键/返回箭头同帧摆回时刻：退场动画里聊天节点还在，900ms 内轮询不许再收。 */
+    private static final WeakHashMap<Activity, Long> BACK_RETURN_AT =
+            new WeakHashMap<Activity, Long>();
 
     /**
      * 聊天开始进入：当帧收 Dock。信号源已提前到事务构建/perform 生命周期/
@@ -483,6 +498,8 @@ public final class WxDockController {
         if (host != null) {
             synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(host, Boolean.TRUE); }
             synchronized (CHAT_LEAVE_AT) { CHAT_LEAVE_AT.remove(host); }
+            // 真进页了：点击误收自愈作废，别在聊天里把 Dock 摆回来。
+            synchronized (CLICK_HIDE_AT) { CLICK_HIDE_AT.remove(host); }
             View decor = safeDecor(host);
             if (decor != null) invalidateScan(decor);
         }
@@ -542,6 +559,205 @@ public final class WxDockController {
             return;
         }
         signalTick(host, true);
+    }
+
+    /**
+     * 点击分发同帧显隐（用户 2026-12-19 讲清的时序）：没问题的页面是
+     * 手指点下去 Dock 立马没/立马出来——那是 startActivity/退场 pause
+     * 在点击处理里同步触发。聊天是 LauncherUI 内 Fragment，没有
+     * startActivity，事务/perform* 钩子日志里一次没出现过（0.2.49 日志
+     * 聊天进入只有 layout-probe 17 次、addView 2 次），等布局探针必然
+     * 慢一拍。所以信号提前到点击分发本身：首页内容行 performClick /
+     * performItemClick 的 before 钩子（监听器还没跑、转场第一帧之前）
+     * 同帧收；Dock 藏着时点左上角返回箭头同帧摆回，不等页面确认。
+     * 排除：原生底栏/Dock 本体（切 tab 不收）、右上角「＋」（菜单不
+     * 隐藏，通讯录添加图标同位置靠原信号收）、弹层窗口里的点击
+     * （长按菜单/＋菜单条目，窗口 token 与 decor 不同，导航靠
+     * startActivity 收）。误点不导航的，1s 后自愈摆回。
+     */
+    public static void onHostClick(Activity act, View view, String source) {
+        try {
+            if (act == null || view == null || DISABLED || !isHostByName(act)) return;
+            DockLayer iso;
+            synchronized (OVERLAYS) { iso = OVERLAYS.get(act); }
+            if (iso == null) return;
+            View decor = safeDecor(act);
+            if (decor == null) return;
+            // 弹层/对话框窗口的点击不算首页导航。
+            if (view.getWindowToken() == null
+                    || view.getWindowToken() != decor.getWindowToken()) return;
+            if (isDescendantOf(view, iso.view())) return;
+            ViewGroup bar;
+            synchronized (BARS) { bar = BARS.get(act); }
+            if (bar != null && isDescendantOf(view, bar)) return;
+            View shield;
+            synchronized (SHIELDS) { shield = SHIELDS.get(act); }
+            if (shield != null && isDescendantOf(view, shield)) return;
+            float density = act.getResources().getDisplayMetrics().density;
+            int[] loc = new int[2];
+            view.getLocationOnScreen(loc);
+            int decorW = decor.getWidth();
+            int decorH = decor.getHeight();
+            if (decorW <= 0 || decorH <= 0) return;
+            boolean visible = isVisibleNow(act);
+            if (!visible) {
+                // 左上角返回箭头：手指点下去 Dock 立马出来。
+                if (loc[0] < 64 * density && loc[1] < 110 * density) {
+                    showFromBack(act, "back-arrow-click");
+                }
+                return;
+            }
+            // 底部 tab 带不收（切 tab / 点 Dock）。
+            if (loc[1] + view.getHeight() > decorH - 72 * density) return;
+            // 右上角「＋」不收（菜单打开 Dock 保持显示，用户定）。
+            if (loc[1] < 110 * density && loc[0] > decorW - 64 * density) return;
+            long t0 = SystemClock.uptimeMillis();
+            synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(act, Boolean.TRUE); }
+            synchronized (CHAT_LEAVE_AT) { CHAT_LEAVE_AT.remove(act); }
+            synchronized (CLICK_HIDE_AT) { CLICK_HIDE_AT.put(act, t0); }
+            SUB_PAGE = true;
+            suppress(true);
+            // 预备口径：点击只切换已备好的状态（玻璃层常驻、几何钉住、
+            // 图标/角标轮询里一直刷新、原生底栏一直压着），收起本身是
+            // 一次显隐翻转。suppress 守卫的全树找底栏扫描是点击后才
+            // 开始的准备活，60ms 后跑正撞转场帧——推迟到 300ms，
+            // 这段时间原生底栏靠 preDraw 守卫压着，不会露。
+            stopSuppressGuard();
+            MAIN.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (NON_HOST) startSuppressGuard();
+                }
+            }, 300L);
+            // 转场里主标题/原生底栏都还在，轮询 strictShow 会把 Dock
+            // 摆回来再被探针收掉——900ms 显示锁压住这一段，返回键/
+            // 返回箭头摆回会清锁，不影响快速返回。
+            lockShow(act, 900L);
+            Glass.log("底栏:点击同帧收起 source=" + source
+                    + " hideCost=" + (SystemClock.uptimeMillis() - t0) + "ms");
+            final Activity host = act;
+            final long clickAt = t0;
+            MAIN.postDelayed(new Runnable() {
+                @Override public void run() {
+                    try { recoverClickHide(host, clickAt); } catch (Throwable ignored) {}
+                }
+            }, 1000L);
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-click-signal", "点击显隐信号失败: " + t);
+        }
+    }
+
+    private static boolean isDescendantOf(View view, View ancestor) {
+        View v = view;
+        for (int depth = 0; v != null && depth < 40; depth++) {
+            if (v == ancestor) return true;
+            ViewParent parent = v.getParent();
+            v = parent instanceof View ? (View) parent : null;
+        }
+        return false;
+    }
+
+    /** 点击收起后 1s 还在首页（误点不导航/点的是原地控件）：摆回，不许一直藏着。 */
+    private static void recoverClickHide(Activity act, long clickAt) {
+        synchronized (CLICK_HIDE_AT) {
+            Long at = CLICK_HIDE_AT.get(act);
+            if (at == null || at != clickAt) return;
+            CLICK_HIDE_AT.remove(act);
+        }
+        if (act.isFinishing() || act.isDestroyed() || isVisibleNow(act)) return;
+        Activity resumed = resumedActivity();
+        if (resumed != null && resumed != act && !resumed.isFinishing()) return;
+        View decor = safeDecor(act);
+        if (decor == null) return;
+        invalidateScan(decor);
+        if (!hasMainTitle(decor) || hasChatInput(decor) || chatProbePresent(decor)
+                || isAddFriendPage(decor) || hasExplicitNonMainTitle(decor)) return;
+        boolean covered;
+        synchronized (COVERED) {
+            Boolean flag = COVERED.get(act);
+            covered = flag != null && flag;
+        }
+        if (covered) return;
+        NON_HOST = false;
+        stopSuppressGuard();
+        SUB_PAGE = false;
+        SUB_HITS = 0;
+        synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.remove(act); }
+        if (showNowSoft(act)) {
+            Glass.log("底栏:点击未进页，自愈摆回 source=click-recover");
+        }
+    }
+
+    /**
+     * 返回信号同帧摆回：返回键按下（dispatchKeyEvent/onBackPressed 的
+     * before 钩子，页面还没开始退场）就把 Dock 摆出来，和没问题页面
+     * 「手指点下去立马出来」同一时序，不等退场确认/节点摘除/主标题
+     * 扫描——那些闸正是返回慢一拍、老是不出现的原因（0.2.49 日志
+     * 聊天退场信号一次没出现，返回靠 600ms 看门狗救了 7 次）。
+     * 输入法开着时返回键先关键盘，不摆；下一次返回再摆。
+     */
+    public static void onHostBackKey(Activity act) {
+        try {
+            if (act == null || DISABLED || !isHostByName(act)) return;
+            if (isVisibleNow(act)) return;
+            synchronized (OVERLAYS) {
+                if (!OVERLAYS.containsKey(act)) return;
+            }
+            if (imeVisible(act)) {
+                Glass.log("底栏:返回键先关输入法，Dock 不摆 source=back-key");
+                return;
+            }
+            showFromBack(act, "back-key");
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-back-signal", "返回显隐信号失败: " + t);
+        }
+    }
+
+    private static boolean imeVisible(Activity act) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 30) return false;
+            View decor = safeDecor(act);
+            if (decor == null) return false;
+            android.view.WindowInsets insets = decor.getRootWindowInsets();
+            return insets != null
+                    && insets.isVisible(android.view.WindowInsets.Type.ime());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 返回同帧摆回的共同出口：清一切返回闸，900ms 内轮询不许再收。 */
+    private static void showFromBack(Activity act, String source) {
+        long t0 = SystemClock.uptimeMillis();
+        // 添加朋友页按返回就是回首页，照样同帧摆回；摆错了轮询
+        // knownSubNow 会再收（900ms 返回宽限不豁免添加朋友）。
+        if (!showNowSoft(act)) return;
+        NON_HOST = false;
+        stopSuppressGuard();
+        SUB_PAGE = false;
+        SUB_HITS = 0;
+        synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.remove(act); }
+        synchronized (CHAT_LEAVE_AT) { CHAT_LEAVE_AT.remove(act); }
+        synchronized (CLICK_HIDE_AT) { CLICK_HIDE_AT.remove(act); }
+        synchronized (RETURN_AT) { RETURN_AT.put(act, t0); }
+        synchronized (BACK_RETURN_AT) { BACK_RETURN_AT.put(act, t0); }
+        Glass.log("底栏:返回同帧摆回 source=" + source
+                + " showCost=" + (SystemClock.uptimeMillis() - t0) + "ms");
+        // 预备口径：摆回只是翻转常驻玻璃层（帧/几何/图标/角标在
+        // 聊天期间轮询一直备着，采样停在进聊天前的首页帧，摆回第一
+        // 帧就是对的）。验证轮询（全扫+角标刷新）是点击后的准备活，
+        // 推迟 120ms 不与退场转场抢帧；采样立刻重启，退场中就开始
+        // 采首页内容，转场结束帧已备好。
+        WechatBackdrop bd = BACKDROPS.get(act);
+        if (bd != null) {
+            bd.setActive(true);
+            bd.pump();
+        }
+        final Activity host = act;
+        MAIN.postDelayed(new Runnable() {
+            @Override public void run() {
+                try { signalTick(host, true); } catch (Throwable ignored) {}
+            }
+        }, 120L);
     }
 
     /**
@@ -1286,6 +1502,7 @@ public final class WxDockController {
      */
     public static void onLeaving(Activity from) {
         if (from == null || !isHost(from)) return;
+        synchronized (CLICK_HIDE_AT) { CLICK_HIDE_AT.remove(from); }
         hideNow(from);
         setShield(from, false);
         lockShow(from, 150L);
@@ -1925,21 +2142,41 @@ public final class WxDockController {
                         warmStreak[0] = 0;
                     }
                     boolean wantShow = (strictShow || warmShow) && !lockBlocks;
+                    // 返回键/返回箭头已同帧摆回：退场动画里聊天输入框
+                    // 还在屏上、主标题还没回来，900ms 内轮询不许再收，
+                    // 否则摆回一下又被打掉（返回闪/不出现）。大弹层和
+                    // 别的页面压上来仍照常收。
+                    long backAt;
+                    synchronized (BACK_RETURN_AT) {
+                        Long v = BACK_RETURN_AT.get(act);
+                        backAt = v == null ? 0L : v;
+                    }
+                    if (!wantShow && backAt > 0L
+                            && SystemClock.uptimeMillis() - backAt < 900L
+                            && !otherOnTop && !covered && !knownSubNow) {
+                        wantShow = true;
+                    }
                     // 返回不出现自愈：首页前台+主标题在+原生底栏可见+
                     // 无聊天输入框，Dock 却藏着超过 600ms——任何锁/软判据/
                     // 焦点判据卡住都不许再拦，强制摆回并打诊断原因。
-                    if (!wantShow && mainTitleNow && !chatInputOnScreen
-                            && !otherOnTop && !covered
+                    // 主标题认不到不许成为不出现的理由（0.2.49 日志
+                    // 返回被拦 mainTitle=false 卡了 79s）：无聊天输入框/
+                    // 聊天节点/添加朋友/明确二级标题、首页在前台、藏了
+                    // 超过 900ms 就强制摆回；主标题在时仍是 600ms。
+                    if (!wantShow && !chatInputOnScreen && !explicitSub
+                            && !knownSubNow && !otherOnTop && !covered
                             && currentBar != null
                             && currentBar.getVisibility() == View.VISIBLE
-                            && iso.view().getVisibility() != View.VISIBLE) {
+                            && iso.view().getVisibility() != View.VISIBLE
+                            && !chatProbePresent(decor)) {
                         long hiddenAt;
                         synchronized (HIDDEN_AT) {
                             Long v = HIDDEN_AT.get(act);
                             hiddenAt = v == null ? 0L : v;
                         }
+                        long healAfterMs = mainTitleNow ? 600L : 900L;
                         if (hiddenAt > 0L
-                                && SystemClock.uptimeMillis() - hiddenAt > 600L) {
+                                && SystemClock.uptimeMillis() - hiddenAt > healAfterMs) {
                             Glass.log("底栏:返回不出现自愈强制摆回 hiddenMs="
                                     + (SystemClock.uptimeMillis() - hiddenAt)
                                     + " lockBlocks=" + lockBlocks

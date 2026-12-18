@@ -109,6 +109,19 @@ public final class SimuChrome {
     private static int lastSel = Integer.MIN_VALUE;
     /** 上次已应用补偿的选中格，逐格应用诊断（消息/动态对证）。 */
     private static int lastAppliedSel = Integer.MIN_VALUE;
+    /** 首页 preDraw 守卫状态（2026-12-19 用户：首页抬高了但会跳一下。
+     *  日志 05:05:26 reserve 分三段 68→244→312px、卡片底跟着跳：
+     *  container 拉满前先按中间几何抬一帧、拉满后再抬。守卫在绘制前
+     *  把最终几何一次应用完，未到位的那帧取消绘制，出现即在抬高位）。 */
+    private static java.lang.ref.WeakReference<Activity> guardAct;
+    private static java.lang.ref.WeakReference<ViewGroup> guardBar;
+    private static View guardDecor;
+    private static int guardLastSel = Integer.MIN_VALUE;
+    private static boolean homeSettled;
+    private static int guardCancels;
+    private static boolean inPreDraw;
+    /** 首页卡片本轮状态：1=已按最终 reserve 抬好 2=搜索页等有意不抬 0=未到位。 */
+    private static int homeCardState;
     /** 自家导航 inset 监听器（认身份，宿主顶掉就重装）。 */
     private static View.OnApplyWindowInsetsListener navInsetListener;
 
@@ -135,6 +148,10 @@ public final class SimuChrome {
         }
         try {
             fillContainer(act, bar);
+        } catch (Throwable ignored) {
+        }
+        try {
+            ensurePreDrawGuard(act, bar);
         } catch (Throwable ignored) {
         }
         try {
@@ -260,13 +277,27 @@ public final class SimuChrome {
             // 改实测闭环：目标卡片底 = 可见区底 - reserve（Dock 上方 4dp），
             // 只补卡片层底超出目标的那截；已在目标上方不补、恢复原生 padding。
             // 卡片层不够高（不是整屏卡片层）不 pad，避免压缩内层布局。
-            int homeReserve = reserve + containerBelowVisible(act, best);
+            // reserve 一次到位：导航条那截按 decor 高-可见区底算（终值），
+            // 不等 container 拉满才补——分段补就是跳一下的来源。need 闭环
+            // 只在 container 已拉满时封顶，拉满前卡片底偏高、need 偏小，
+            // 拿它封顶会先欠抬一帧再跳。
+            int homeReserve = reserve + Math.max(
+                    containerBelowVisible(act, best), navBelowVisible(act));
+            boolean containerFull = best.getTop() + best.getHeight() >= rootH - 2;
             if (card != null && card.getHeight() >= rootH * 0.7f) {
-                android.graphics.Rect visible = new android.graphics.Rect();
-                act.getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
-                int visibleBottom = visible.bottom > 0 ? visible.bottom : rootH;
-                int need = windowBottom(card) - (visibleBottom - reserve);
-                homeReserve = Math.max(0, Math.min(need, homeReserve));
+                if (containerFull) {
+                    android.graphics.Rect visible = new android.graphics.Rect();
+                    act.getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
+                    int visibleBottom = visible.bottom > 0 ? visible.bottom : rootH;
+                    int need = windowBottom(card) - (visibleBottom - reserve);
+                    // 已抬过的卡片 windowBottom 含自家边距，need 会随抬高变小；
+                    // 只在 need 明显大于现 reserve 时才封顶防过抬，不回缩。
+                    if (need > homeReserve) homeReserve = need;
+                    else if (CARD_MARGIN_RESERVE.get(card) == null
+                            && need >= 0 && need < homeReserve - reserve) {
+                        homeReserve = Math.max(reserve, need);
+                    }
+                }
             } else if (card != null) {
                 Glass.log("Dock:丝目首页卡片层不够高不抬高 "
                         + card.getClass().getSimpleName() + " " + card.getWidth()
@@ -283,6 +314,9 @@ public final class SimuChrome {
             // 背景层不动铺满屏底，Dock 后只透页面背景。
             boolean padded = card != null && homeReserve > 0
                     && marginOne(card, homeReserve);
+            homeCardState = card != null
+                    ? (containerFull ? 1 : 0)
+                    : (pageRoot != null && hasSearchBox(pageRoot) ? 2 : 0);
             if (card != null && homeReserve == 0) {
                 restorePaddedExcept(new HashSet<View>());
                 restoreCardMarginExcept(null);
@@ -646,6 +680,71 @@ public final class SimuChrome {
     /** container 底超出可见区底的 px（伸进导航条那截）；没超 0。
      *  首页抬高 reserve 按可见区底算，container 拉满物理屏底后
      *  要把这截补上，卡片底才停 Dock 上方 4dp。 */
+    /** 导航条那截终值：decor 高 - 可见区底（container 拉满后伸进去的量）。 */
+    private static int navBelowVisible(Activity act) {
+        try {
+            View decor = act.getWindow().getDecorView();
+            android.graphics.Rect visible = new android.graphics.Rect();
+            decor.getWindowVisibleDisplayFrame(visible);
+            if (visible.bottom <= 0 || decor.getHeight() <= 0) return 0;
+            return Math.max(0, decor.getHeight() - visible.bottom);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    /** 首页绘制前守卫：切回首页/冷启动时，中间几何帧不画出来。 */
+    private static void ensurePreDrawGuard(Activity act, ViewGroup bar) {
+        if (act == null || bar == null) return;
+        guardAct = new java.lang.ref.WeakReference<Activity>(act);
+        guardBar = new java.lang.ref.WeakReference<ViewGroup>(bar);
+        View decor = act.getWindow().getDecorView();
+        if (decor == guardDecor
+                && decor.getViewTreeObserver().isAlive()) return;
+        guardDecor = decor;
+        decor.getViewTreeObserver().addOnPreDrawListener(
+                new android.view.ViewTreeObserver.OnPreDrawListener() {
+                    @Override public boolean onPreDraw() {
+                        if (inPreDraw) return true;
+                        Activity a = guardAct == null ? null : guardAct.get();
+                        ViewGroup b = guardBar == null ? null : guardBar.get();
+                        if (a == null || b == null) return true;
+                        int sel;
+                        try {
+                            sel = selectedTab(b);
+                        } catch (Throwable t) {
+                            return true;
+                        }
+                        if (sel != guardLastSel) {
+                            guardLastSel = sel;
+                            homeSettled = false;
+                            guardCancels = 0;
+                        }
+                        if (sel != 0 || homeSettled) return true;
+                        inPreDraw = true;
+                        try {
+                            fillContainer(a, b);
+                        } catch (Throwable ignored) {
+                        } finally {
+                            inPreDraw = false;
+                        }
+                        if (homeCardState != 0) {
+                            homeSettled = true;
+                            return true;
+                        }
+                        // 未到位：取消这一帧，等布局拉满后下一帧一次画对；
+                        // 最多取消 6 帧防卡死，超限放行（宁可跳不冻结）。
+                        if (guardCancels < 6) {
+                            guardCancels++;
+                            if (guardDecor != null) guardDecor.invalidate();
+                            return false;
+                        }
+                        homeSettled = true;
+                        return true;
+                    }
+                });
+    }
+
     private static int containerBelowVisible(Activity act, View container) {
         try {
             android.graphics.Rect visible = new android.graphics.Rect();

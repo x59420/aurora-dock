@@ -45,6 +45,12 @@ public final class InstagramProfile {
         boolean held;
         java.lang.ref.WeakReference<View> heldView;
         int missStreak;
+        long heldSince;
+        /** 锁存期间返回键最左位置：返回右滑退出提前放判据。 */
+        int heldMinLeft = Integer.MAX_VALUE;
+        /** 正在退出的返回键：900ms 内复扫不许重新锁存把 Dock 再收掉。 */
+        java.lang.ref.WeakReference<View> closingView;
+        long closingUntil;
         String nearMissKey = "";
         long nearMissAt;
     }
@@ -61,7 +67,7 @@ public final class InstagramProfile {
             STATES.put(act, st);
         }
         long now = SystemClock.uptimeMillis();
-        if (st != null && now - st.scanAt < 100L) return st.held;
+        if (st != null && now - st.scanAt < 32L) return st.held;
         if (st != null) st.scanAt = now;
         int sw = decor.getWidth();
         int sh = decor.getHeight();
@@ -71,18 +77,60 @@ public final class InstagramProfile {
         // 锁存优先：返回键还在左上角就一直收，主页滚动不重认、不闪。
         if (st != null && st.heldView != null) {
             View hv = st.heldView.get();
-            if (hv != null && hv.isAttachedToWindow() && hv.isShown()
-                    && hv.getAlpha() >= 0.1f
-                    && hv.getWidth() > 0 && hv.getHeight() > 0
-                    && topLeftBack(rectIn(hv, decorLoc), sw, sh)) {
+            // 确定性关闭当轮放（用户 2026-12-19 05:35 搜索框返回慢/不出现/跳）：
+            // 返回键离树/GONE/尺寸归零就是真退出了，以前还要等验活失败 2 拍
+            // （约 400ms）Dock 才 pop 出来。退出中（左滑出屏/淡出）也提前放，
+            // 并记关闭中 900ms，复扫不许把退出动画里还在树的同一颗返回键
+            // 重新锁存——放→再收→再放就是跳一下。
+            if (hv == null || !hv.isAttachedToWindow()
+                    || hv.getVisibility() != View.VISIBLE
+                    || hv.getWidth() <= 0 || hv.getHeight() <= 0) {
+                Glass.log("Dock:Instagram 推入页返回键没了，Dock 放回（"
+                        + (hv == null ? "已回收" : !hv.isAttachedToWindow() ? "离树"
+                        : hv.getVisibility() != View.VISIBLE ? "GONE" : "尺寸归零") + "）");
+                st.heldView = null;
                 st.missStreak = 0;
-                return true;
+                st.held = false;
+                // 继续往下扫：底下还压着另一层推入页就接着收。
+            } else {
+                Rect hr = rectIn(hv, decorLoc);
+                if (hr.left < st.heldMinLeft) st.heldMinLeft = hr.left;
+                // 返回右滑退出（用户 2026-12-19 05:39 首页从别人主页返回
+                // 慢/不出现/跳）：推入页返回是整页右滑，返回键跟着往右
+                // 走、alpha 不变，以前只认左滑出屏/淡出/离树，要等退出
+                // 动画播完容器离树才放，Dock 最后 pop 出来；动画中复扫
+                // 还可能重新锁存（放→再收→再放=跳）。返回键比锁存最左
+                // 位置右移超过 12% 屏宽（且锁存超 600ms 防进入动画误判）
+                // 就是退出中，提前放并记关闭中。
+                boolean exiting = hr.right <= hv.getWidth() * 0.5f
+                        || (st.heldMinLeft != Integer.MAX_VALUE
+                                && hr.left - st.heldMinLeft > sw * 0.12f
+                                && now - st.heldSince > 600L)
+                        || (hv.getAlpha() < 0.35f && now - st.heldSince > 600L);
+                if (exiting) {
+                    Glass.log("Dock:Instagram 推入页退出中（返回键 "
+                            + hr + " alpha=" + hv.getAlpha() + "），提前放 Dock");
+                    st.closingView = new java.lang.ref.WeakReference<View>(hv);
+                    st.closingUntil = now + 900L;
+                    st.heldView = null;
+                    st.missStreak = 0;
+                    st.held = false;
+                    return false;
+                }
+                if (hv.isShown() && hv.getAlpha() >= 0.1f
+                        && topLeftBack(hr, sw, sh)) {
+                    st.missStreak = 0;
+                    return true;
+                }
+                // 只剩几何漂移/alpha 极低这类不确定信号：连续 2 拍才放。
+                if (++st.missStreak < 2) return true;
+                st.closingView = new java.lang.ref.WeakReference<View>(hv);
+                st.closingUntil = now + 900L;
+                st.heldView = null;
+                st.missStreak = 0;
+                st.held = false;
+                Glass.log("Dock:Instagram 推入页返回键没了，Dock 放回（验活失败 2 拍）");
             }
-            if (++st.missStreak < 2) return true;
-            st.heldView = null;
-            st.missStreak = 0;
-            st.held = false;
-            Glass.log("Dock:Instagram 推入页返回键没了，Dock 放回");
         }
         boolean found = false;
         String foundName = "";
@@ -98,7 +146,9 @@ public final class InstagramProfile {
                 if (looksLikeBack(v) && v.isShown() && v.getAlpha() >= 0.1f
                         && v.getWidth() > 0 && v.getHeight() > 0) {
                     Rect r = rectIn(v, decorLoc);
-                    if (topLeftBack(r, sw, sh)) {
+                    boolean closing = st != null && st.closingView != null
+                            && st.closingView.get() == v && now < st.closingUntil;
+                    if (!closing && topLeftBack(r, sw, sh)) {
                         found = true;
                         foundView = v;
                         foundName = nameOf(v) + " " + r.width() + "x" + r.height()
@@ -136,6 +186,8 @@ public final class InstagramProfile {
             if (found && foundView != null) {
                 st.heldView = new java.lang.ref.WeakReference<View>(foundView);
                 st.missStreak = 0;
+                st.heldSince = now;
+                st.heldMinLeft = Integer.MAX_VALUE;
             }
         }
         return found;

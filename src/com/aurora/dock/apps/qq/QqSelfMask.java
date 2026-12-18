@@ -126,7 +126,7 @@ public final class QqSelfMask {
                     View v = FRAME_BG.get(i);
                     try {
                         if (v == null || !v.isAttachedToWindow()) continue;
-                        if (insideContentList(v) && !bandPlaceholder(v)) { restoreBackground(v); continue; }
+                        if (insideContentList(v) && !bandPlaceholder(v) && !bandShell(v)) { restoreBackground(v); continue; }
                         if (v.getBackground() != null) v.setBackground(null);
                         if (v.getForeground() != null) v.setForeground(null);
                     } catch (Throwable ignored) {
@@ -197,6 +197,41 @@ public final class QqSelfMask {
      * 行回收复用后整列背景消失（消息/动态/联系人），保护闸的高/上沿判据
      * 对滚进底带的行天然不成立，必须按「在真列表里」认。
      */
+    /** 底带壳：整宽、贴屏底、矮条，且不是滚动容器的直子（列表行）。
+     *  带内容后代也算——频道底带壳/联系人动态导航栏占位层就是这种，
+     *  只摘背景不动子内容安全；列表行直子排除，防回收复用背景消失。 */
+    public static boolean bandShell(View v) {
+        try {
+            if (v == null || v.isClickable()) return false;
+            String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            if (cn.contains("textview") || cn.contains("imageview")
+                    || cn.contains("edittext") || cn.contains("button")) return false;
+            android.view.ViewParent par = v.getParent();
+            if (par instanceof View) {
+                String pn = ((View) par).getClass().getName()
+                        .toLowerCase(java.util.Locale.ROOT);
+                if (pn.contains("recyclerview") || pn.contains("listview")
+                        || pn.contains("gridview") || pn.contains("scrollview")
+                        || pn.contains("nestedscroll") || pn.contains("adapterview")) {
+                    return false;
+                }
+            }
+            View root = v.getRootView();
+            if (root == null) return false;
+            int sw = root.getWidth(), sh = root.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            float density = v.getResources().getDisplayMetrics().density;
+            if (density <= 0f) density = 1f;
+            int[] loc = new int[2];
+            v.getLocationOnScreen(loc);
+            int w = v.getWidth(), h = v.getHeight();
+            if (w < sw * 0.8f || h <= 0 || h > 160 * density) return false;
+            return loc[1] + h >= sh - 4 * density && loc[1] >= sh - 220 * density;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static boolean insideContentList(View v) {
         try {
             // 含 v 本身：消息列表容器自己的背景也是页面背景，此前只查父链，
@@ -232,7 +267,7 @@ public final class QqSelfMask {
     public static void clearBackground(View v) {
         if (v == null) return;
         // 真列表里的层是页面内容：中央拒绝摘背景，已误摘的当场还原注销。
-        if (insideContentList(v) && !bandPlaceholder(v)) { restoreBackground(v); protectLog(v, "clearBackground拒绝"); return; }
+        if (insideContentList(v) && !bandPlaceholder(v) && !bandShell(v)) { restoreBackground(v); protectLog(v, "clearBackground拒绝"); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -272,7 +307,7 @@ public final class QqSelfMask {
      */
     public static void guardBackground(View v) {
         if (v == null) return;
-        if (insideContentList(v) && !bandPlaceholder(v)) { restoreBackground(v); return; }
+        if (insideContentList(v) && !bandPlaceholder(v) && !bandShell(v)) { restoreBackground(v); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -358,7 +393,7 @@ public final class QqSelfMask {
             long now = android.os.SystemClock.uptimeMillis();
             for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
                 try {
-                    if (insideContentList(v) && !bandPlaceholder(v)) {
+                    if (insideContentList(v) && !bandPlaceholder(v) && !bandShell(v)) {
                         restoreBackground(v);
                         protectLog(v, "reclear还原背景");
                         continue;

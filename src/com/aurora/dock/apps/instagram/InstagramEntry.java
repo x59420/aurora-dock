@@ -544,10 +544,21 @@ public final class InstagramEntry {
                     // 那一帧 content 还是 null，全都被记成「弹层在前台」，Dock 就一路收起。
                     // 现在量不到就等两帧再量；还量不到就算了，不记账。
                     final View v = contentOf(self);
+                    // 量测重试（用户 2026-12-19 05:37 头像页左上角「＋」/
+                    // 搜索页右上角收藏也这样）：锚定下拉菜单 show 后第一帧
+                    // content 常还没量出尺寸（WRAP_CONTENT / 展开动画中），
+                    // 以前只量一次，量到 0/小尺寸就整条漏记账、Dock 不收；
+                    // 后来尺寸对了也没人再量。现在 0/48/160ms 各量一次，
+                    // COUNTED 去重，近失只在最后一量打，避免刷屏。
+                    final int[] attempt = new int[1];
                     final Runnable measure = new Runnable() {
                         @Override
                         public void run() {
+                            attempt[0]++;
                             try {
+                                synchronized (COUNTED) {
+                                    if (COUNTED.containsKey(self)) return;
+                                }
                                 View c = contentOf(self);
                                 if (c == null) return;
                                 android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
@@ -557,23 +568,45 @@ public final class InstagramEntry {
                                         : c.getLayoutParams() == null ? 0 : c.getLayoutParams().height;
                                 // 只有「像一页 / 一整块面板」的才收 Dock：
                                 //   ① 整宽 + 够高（底部弹层），② 或者又宽又高（对话框）。
+                                // 高度线 22%→14%：首页「＋」创建面板/「≡」更多
+                                // 面板只有四五条选项，不到屏高四分之一，以前整条
+                                // 被过滤掉、Dock 不收（用户 2026-12-19 05:33/05:35）。
                                 boolean sheet = w >= dm.widthPixels * 0.80f
-                                        && hh >= dm.heightPixels * 0.22f;
+                                        && hh >= dm.heightPixels * 0.14f;
                                 boolean dialog = w >= dm.widthPixels * 0.40f
                                         && hh >= dm.heightPixels * 0.40f;
-                                if (sheet || dialog) countPopup(self, a);
+                                // 锚定下拉菜单（头像页「＋」创建菜单、搜索页
+                                // 右上角收藏菜单一类）：宽不到整屏、高不到
+                                // 对话框线，上面两闸都过不了。菜单形态闸：
+                                // 宽 ≥45% 屏宽、高 ≥12% 屏高，且内容里至少
+                                // 3 行可见文字/可点行——小气泡/工具提示只有
+                                // 一行文字，不会误记。
+                                boolean menu = !sheet && !dialog
+                                        && w >= dm.widthPixels * 0.45f
+                                        && hh >= dm.heightPixels * 0.12f
+                                        && menuRows(c) >= 3;
+                                if (sheet || dialog || menu) {
+                                    Glass.log("Dock:Instagram 弹层记账 "
+                                            + w + "x" + hh + " 屏=" + dm.widthPixels
+                                            + "x" + dm.heightPixels
+                                            + (menu ? "（锚定菜单）" : ""));
+                                    countPopup(self, a);
+                                } else if (attempt[0] >= 3
+                                        && w >= dm.widthPixels * 0.5f
+                                        && hh >= dm.heightPixels * 0.08f) {
+                                    Glass.log("Dock:Instagram 弹层近失未记账 "
+                                            + w + "x" + hh + " 屏=" + dm.widthPixels
+                                            + "x" + dm.heightPixels);
+                                }
                             } catch (Throwable ignored) {
                             }
                         }
                     };
-                    if (v != null) {
-                        v.post(measure);
-                    } else {
-                        new android.os.Handler(android.os.Looper.getMainLooper())
-                                .postDelayed(measure, 48L);
-                        new android.os.Handler(android.os.Looper.getMainLooper())
-                                .postDelayed(measure, 160L);
-                    }
+                    if (v != null) v.post(measure);
+                    android.os.Handler mh =
+                            new android.os.Handler(android.os.Looper.getMainLooper());
+                    mh.postDelayed(measure, 48L);
+                    mh.postDelayed(measure, 160L);
                 } catch (Throwable ignored) {
                 }
             }
@@ -630,7 +663,37 @@ public final class InstagramEntry {
             if (COUNTED.containsKey(self)) return;
             COUNTED.put(self, Boolean.TRUE);
         }
-        InstagramDockController.onPopupShown(a);
+        InstagramDockController.onPopupShown(a, contentOf(self));
+    }
+
+    /** 锚定菜单形态：内容里可见文字行数（创建/收藏菜单四五行选项；
+     *  小气泡/工具提示只有一行）。预算封顶，数到 3 就够判。 */
+    private static int menuRows(View root) {
+        int rows = 0;
+        try {
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(root);
+            int budget = 300;
+            while (!q.isEmpty() && budget-- > 0 && rows < 3) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                if (v instanceof android.widget.TextView) {
+                    CharSequence t = ((android.widget.TextView) v).getText();
+                    if (t != null && t.length() > 0
+                            && v.getWidth() > 0 && v.getHeight() > 0) {
+                        rows++;
+                    }
+                }
+                if (v instanceof android.view.ViewGroup) {
+                    android.view.ViewGroup g = (android.view.ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        q.add(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return rows;
     }
 
     /** 从 PopupWindow / Dialog 的参数里找出它挂在哪个页面上。 */

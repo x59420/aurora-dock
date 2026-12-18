@@ -234,6 +234,7 @@ public final class QqDockController {
         /** 导航栏那条的候选诊断是不是已经打过（每页只打一次，别刷屏）。 */
         boolean navLogged;
         long navLoggedAt;
+        int navLoggedTab = -999;
         /**
          * 装上那一刻，底栏采样点最顶层「这一页」都是谁。
          *
@@ -3251,9 +3252,12 @@ public final class QqDockController {
     private static void diagNav(Holder h, View v, Rect r, int sw, int sh) {
         if (h == null) return;
         long now = SystemClock.uptimeMillis();
-        if (h.navLogged && now - h.navLoggedAt < 20000L) return;
+        int tabNow = currentTab(h.bar);
+        if (h.navLogged && tabNow == h.navLoggedTab
+                && now - h.navLoggedAt < 20000L) return;
         h.navLogged = true;
         h.navLoggedAt = now;
+        h.navLoggedTab = tabNow;
         int bgc = badgeDrawableColor(v.getBackground());
         Glass.log("QQ:导航栏那条上的层 tab=" + currentTab(h.bar) + " "
                 + v.getClass().getName()
@@ -3362,7 +3366,12 @@ public final class QqDockController {
         // 真列表里的带内容容器：行高常不足 72dp、滚进底带时上沿贴底栏，
         // 高/上沿判据天然不成立（0.2.41 保护闸从未触发、背景照样消失的根因）。
         // 按祖先认：不在真列表里的频道底带壳不受此保护，照清。
-        if (QqSelfMask.insideContentList(v)) return !isBandPlaceholder(v) && hasContentDescendant(v);
+        if (QqSelfMask.insideContentList(v)) {
+            // 底带壳（整宽贴屏底矮条、非列表行直子）带内容也只摘背景：
+            // 频道底带/联系人动态导航栏底色就是这种层，被整条保护放过。
+            if (QqSelfMask.bandShell(v)) return false;
+            return !isBandPlaceholder(v) && hasContentDescendant(v);
+        }
         Rect r = windowRect(v);
         if (r.height() <= dp(v, 72)) return false;
         if (h != null && h.bar != null) {
@@ -4244,11 +4253,33 @@ public final class QqDockController {
                                     }
                                 }
                             }
+                            // QUIBadge 自绘数字：23x18dp 药丸（原生 19）无 TextView
+                            // 子层，旧逻辑直接当红点，数字优先没生效（2026-12-19
+                            // 真机日志 消息=-1 QUIBadge 23x18dp）。强名字自绘层
+                            // 先反射读文字/计数，读到数字按数字走；药丸形
+                            // （宽明显大于高）读不到也打字段诊断，不冒充红点结论。
+                            int reflNum = 0;
+                            String reflDiag = "";
+                            if (strongHint && !(v instanceof ImageView)) {
+                                String[] rd = new String[1];
+                                reflNum = badgeViewReflect(v, label, rd);
+                                reflDiag = rd[0] == null ? "" : rd[0];
+                            }
+                            if (reflNum > 0) {
+                                if (reflNum > best) {
+                                    best = reflNum;
+                                    diag = cls + " 自绘数字=" + reflNum + " " + geo
+                                            + " " + hint + reflDiag;
+                                }
+                            } else {
                             dot = true;
                             if (diag.length() == 0) {
                                 diag = cls + " 红点 " + geo
+                                        + (wDp > hDp * 1.15f && wDp >= 19f
+                                                ? " 药丸形未读到数字" + reflDiag : "")
                                         + (redBg ? " 红底" : "") + (tintRed ? " 红图" : "")
                                         + (hint.length() > 0 ? " " + hint : "");
+                            }
                             }
                         } else if ((redBg || tintRed || hint.length() > 0) && candN < 4) {
                             candN++;
@@ -4293,6 +4324,92 @@ public final class QqDockController {
                     "QQ角标扫描失败 label=" + label + ": " + t);
             return 0;
         }
+    }
+
+    /** 反射读自绘角标 View（QUIBadge 等）的文字/计数：String 字段解析数字优先，
+     *  其次名字含 count/num/badge/text 的 int 字段与无参 getter。
+     *  rd[0] 回填字段摘要供诊断（药丸形读不到时下轮日志定位）。 */
+    private static final java.util.HashMap<Class<?>, java.lang.reflect.Field[]>
+            BADGE_FIELD_CACHE = new java.util.HashMap<Class<?>, java.lang.reflect.Field[]>();
+
+    private static int badgeViewReflect(View v, String label, String[] rd) {
+        StringBuilder dump = new StringBuilder();
+        int intFound = 0;
+        Class<?> c = v.getClass();
+        for (int depth = 0; c != null && depth < 5; depth++, c = c.getSuperclass()) {
+            if (c.getName().startsWith("android.")) break;
+            try {
+                java.lang.reflect.Field[] fields = BADGE_FIELD_CACHE.get(c);
+                if (fields == null) {
+                    fields = c.getDeclaredFields();
+                    BADGE_FIELD_CACHE.put(c, fields);
+                }
+                for (java.lang.reflect.Field f : fields) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    String n = f.getName();
+                    String low = n.toLowerCase(java.util.Locale.ROOT);
+                    try {
+                        f.setAccessible(true);
+                        Object val = f.get(v);
+                        if (val instanceof CharSequence) {
+                            String str = val.toString().trim();
+                            if (str.length() > 0 && str.length() <= 16) {
+                                dump.append(" ").append(n).append("=\"").append(str).append("\"");
+                                int num = badgeParseCount(str, label);
+                                if (num > 0) {
+                                    rd[0] = dump.toString();
+                                    return num;
+                                }
+                            }
+                        } else if (val instanceof Number
+                                && (low.contains("count") || low.contains("num")
+                                || low.contains("badge") || low.contains("unread")
+                                || low.equals("mtext") || low.contains("value"))) {
+                            int num = ((Number) val).intValue();
+                            dump.append(" ").append(n).append("=").append(num);
+                            if (num > 0 && num <= 999 && intFound == 0) {
+                                intFound = Math.min(num, 100);
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (intFound > 0) {
+            rd[0] = dump.toString();
+            return intFound;
+        }
+        try {
+            for (java.lang.reflect.Method m : v.getClass().getMethods()) {
+                if (m.getParameterTypes().length != 0) continue;
+                String n = m.getName().toLowerCase(java.util.Locale.ROOT);
+                if (!(n.contains("text") || n.contains("count") || n.contains("num")
+                        || n.contains("badge") || n.contains("unread"))) continue;
+                if (n.equals("gettextsize") || n.contains("color")) continue;
+                try {
+                    Object val = m.invoke(v);
+                    if (val instanceof CharSequence) {
+                        int num = badgeParseCount(val.toString().trim(), label);
+                        if (num > 0) {
+                            rd[0] = dump + " " + m.getName() + "=\"" + val + "\"";
+                            return num;
+                        }
+                    } else if (val instanceof Number) {
+                        int num = ((Number) val).intValue();
+                        if (num > 0 && num <= 999) {
+                            rd[0] = dump + " " + m.getName() + "=" + num;
+                            return Math.min(num, 100);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        rd[0] = dump.length() > 0 ? " 字段:" + dump : " 字段:无文字计数字段";
+        return 0;
     }
 
     private static boolean badgeStrongHint(String hint) {
@@ -4684,6 +4801,21 @@ public final class QqDockController {
             Method m = bar.getClass().getMethod("getCurrentTab");
             Object v = m.invoke(bar);
             if (v instanceof Integer) return (Integer) v;
+        } catch (Throwable ignored) {
+        }
+        // 反射不到 getCurrentTab 时恒返回 0，切 tab 永远测不到、
+        // scheduleBandSweeps 不触发、diagNav 全打 tab=0（2026-12-19
+        // 日志实证）。兜底按选中子格下标认。
+        try {
+            if (bar != null) {
+                int idx = 0;
+                for (int i = 0; i < bar.getChildCount(); i++) {
+                    View c = bar.getChildAt(i);
+                    if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                    if (isSelected(c)) return idx;
+                    idx++;
+                }
+            }
         } catch (Throwable ignored) {
         }
         return 0;

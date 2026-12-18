@@ -20,10 +20,15 @@ public final class TelecomHostChrome {
     private TelecomHostChrome() {}
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
+        apply(act, bar, origBarH, false);
+    }
+
+    /** force=底色急扫窗，透传给自家 Chrome 降铺底节流。 */
+    public static void apply(Activity act, ViewGroup bar, int origBarH, boolean force) {
         if (act == null || bar == null) return;
         try {
             String pkg = act.getPackageName();
-            new TelecomAdapter().applyChrome(act, bar, origBarH);
+            new TelecomAdapter().applyChrome(act, bar, origBarH, force);
         } catch (Throwable ignored) {
         }
     }

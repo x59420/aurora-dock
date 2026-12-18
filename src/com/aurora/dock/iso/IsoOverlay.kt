@@ -113,10 +113,10 @@ private const val BADGE_TEXT_CHAR_DP = 9f
 private const val BADGE_FONT_DP = 9f
 // 角标位置（用户 2026-12-19 对 QQ 原生截图确认，21 家统一）：挨着图标、
 // 压住图标右上角一点点，不飘出去。左边缘压进图标约 1/3 角标宽，
-// 顶边略高于图标顶 2dp；红点/数字/文字/图片同锚点（同顶边、同压入比例）
+// 顶边高出图标顶 6dp（用户 2026-12-19 定：原 2dp 上移再加 2）；红点/数字/文字/图片同锚点（同顶边、同压入比例）
 // 视觉对齐。与 FallbackDock 同名常量一致，改一处同步另一处。
 private const val BADGE_OVERLAP_FRACTION = 1f / 3f
-private const val BADGE_TOP_LIFT_DP = 2f
+private const val BADGE_TOP_LIFT_DP = 6f
 // 角标锚点跟图标形状（用户 2026-12-19「有的图标不是那样长着的」）：
 // 有的图标右上角是空的，按图标盒右上角固定锚会飘在空处。改量每张图标位图
 // 实际墨迹的右上角：上半部最右墨迹定右边缘、右半部最上墨迹定顶边，
@@ -1846,7 +1846,7 @@ private fun FanDock(
                                     + 24.dp.toPx() * (anchor?.getOrNull(0) ?: 1f)
                                     + badgeW * (1f - BADGE_OVERLAP_FRACTION)).toDp()
                             },
-                            // 墨迹顶边 = (球径 - 24dp) / 2 + 24dp*topFrac，再高出 2dp。
+                            // 墨迹顶边 = (球径 - 24dp) / 2 + 24dp*topFrac，再高出 6dp。
                             with(density) {
                                 val anchor = iconAnchors.getOrNull(index)
                                 ((ball - 24.dp.toPx()) / 2f

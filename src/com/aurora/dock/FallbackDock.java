@@ -34,10 +34,10 @@ public final class FallbackDock implements DockLayer {
     private static final float BADGE_TEXT_CHAR_DP = 9f;
     private static final float BADGE_FONT_DP = 9f;
     // 角标位置（用户 2026-12-19 对 QQ 原生截图确认，21 家统一）：挨着图标、
-    // 压住图标右上角一点点。左边缘压进图标约 1/3 角标宽，顶边略高于图标顶 2dp；
+    // 压住图标右上角一点点。左边缘压进图标约 1/3 角标宽，顶边高出图标顶 6dp（用户 2026-12-19 定：原 2dp 上移再加 2）；
     // 红点/数字/文字/图片同锚点视觉对齐。与 iso/IsoOverlay.kt 同名常量一致。
     private static final float BADGE_OVERLAP_FRACTION = 1f / 3f;
-    private static final float BADGE_TOP_LIFT_DP = 2f;
+    private static final float BADGE_TOP_LIFT_DP = 6f;
     // 角标锚点跟图标形状（用户 2026-12-19「有的图标不是那样长着的」）：量图标位图
     // 实际墨迹右上角（上半部最右、右半部最上），右上角空的形状不飘空处；
     // 大小 15/8 不变。与 iso/IsoOverlay.kt badgeInkAnchor 同口径。
@@ -373,7 +373,7 @@ public final class FallbackDock implements DockLayer {
                             : (badge == -3 ? dp(BADGE_HEIGHT_DP)
                             : dp(BADGE_HEIGHT_DP) + Math.max(0, badgeText.length() - 1)
                                     * dp(badge == -2 ? BADGE_TEXT_CHAR_DP : BADGE_DIGIT_CHAR_DP));
-                    // 锚点同玻璃层：跟墨迹右上角，左边缘压进 1/3 角标宽，顶边高出 2dp。
+                    // 锚点同玻璃层：跟墨迹右上角，左边缘压进 1/3 角标宽，顶边高出 6dp。
                     float[] anchor = badgeInkAnchor(icon);
                     float iconRight = cx - iconSize / 2f + iconSize * anchor[0];
                     float iconTop = centerY - iconSize / 2f + iconSize * anchor[1];

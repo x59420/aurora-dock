@@ -101,6 +101,11 @@ public final class AlipayAdapter extends HostAdapter {
         AlipayChrome.apply(act, bar, origBarH, keepNativeVideo);
     }
 
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar,
+                            int origBarH, boolean keepNativeVideo, boolean force) {
+        AlipayChrome.apply(act, bar, origBarH, keepNativeVideo, force);
+    }
+
     private static final com.aurora.dock.apps.alipay.AlipaySurfaceVideoSampler SAMPLER =
             new com.aurora.dock.apps.alipay.AlipaySurfaceVideoSampler("支付宝");
 

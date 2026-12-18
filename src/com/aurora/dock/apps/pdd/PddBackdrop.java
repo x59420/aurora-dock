@@ -102,12 +102,18 @@ public final class PddBackdrop {
     // luma39 就是主色垫底、玻璃后没内容）、视频采样器只抓视频面
     // （领券页视频层=0；视频直切过来时还抓着底下视频面/旧帧，
     // 玻璃后垫的不是领券内容 = 用户报的底色，与不采样同一根因）。
-    // 改走窗口 PixelCopy，但取景整体上移、源矩形底边停在 Dock
-    // 上沿上方：采的是 Dock 上方领券页真实合成像素，不含玻璃
-    // 自己（无回授）、不重绘内容树（不闪），模糊后就是领券内容。
+    // 改走窗口 PixelCopy 原位直采：源矩形就是采样区本身，采 Dock
+    // 下方领券页真实合成像素，位置与画面一比一对齐。旧版取景整体
+    // 上移 342px 采 Dock 上方内容搬进玻璃，用户真机指出采样位置
+    // 不对（玻璃里是上方内容的复制、与周围对不上）。原位采会把
+    // 玻璃自己拍进去（回授重影），所以合成时把玻璃矩形那一块
+    // 挖空：那块透出玻璃后面真实领券内容（原位、清晰），采样区
+    // 其余部分（玻璃四周 pad 区）是原位真实像素供模糊/折射边缘。
+    // 不重绘内容树（不闪）。
     private boolean couponCapture;
     private android.view.Window couponWindow;
     private int couponDockTop;
+    private final Rect couponGlass = new Rect();
     private boolean couponInflight;
     private long couponInflightSince;
     private long lastCouponAt;
@@ -115,9 +121,13 @@ public final class PddBackdrop {
     private Bitmap couponBmp;
     private boolean couponLoggedOk;
 
-    public void setCouponCapture(boolean on, android.view.Window w, int dockTop) {
+    public void setCouponCapture(boolean on, android.view.Window w, int dockTop,
+                                 Rect glassInWindow) {
         couponWindow = w;
         if (dockTop > 0) couponDockTop = dockTop;
+        if (glassInWindow != null && !glassInWindow.isEmpty()) {
+            couponGlass.set(glassInWindow);
+        }
         if (on == couponCapture) return;
         couponCapture = on;
         couponFails = 0;
@@ -129,7 +139,11 @@ public final class PddBackdrop {
             force = true;
             Glass.log("Dock:拼多多领券采样切窗口直采（Dock上沿=" + couponDockTop
                     + " 区域=" + region.width() + "x" + region.height() + "@" + region.top
-                    + "，取景上移采 Dock 上方领券内容）");
+                    + "，原位采 Dock 下方领券内容、玻璃区挖空防回授）");
+            // 切格即开始采样：不等下一拍泵（沉降期/隔拍都会让玻璃
+            // 先露旧帧/无采样、首帧到时跳一下）。
+            lastCouponAt = 0L;
+            captureCouponWindow();
         } else {
             Glass.log("Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）");
         }
@@ -141,10 +155,8 @@ public final class PddBackdrop {
         if (couponInflight && now - couponInflightSince < 600L) return;
         if (now - lastCouponAt < 40L) return;
         lastCouponAt = now;
-        int shift = Math.max(0, region.bottom - (couponDockTop - 4));
+        // 原位取景：源矩形 = 采样区，不上移。玻璃自身那块在合成时挖空。
         Rect src = new Rect(region);
-        src.offset(0, -shift);
-        if (src.top < 0) src.offset(0, -src.top);
         if (src.width() < 8 || src.height() < 8) return;
         int sw = Math.max(8, Math.round(region.width() / downscaleFactor));
         int sh = Math.max(8, Math.round(region.height() / downscaleFactor));
@@ -167,7 +179,6 @@ public final class PddBackdrop {
             return;
         }
         final Bitmap dest = couponBmp;
-        final int fShift = shift;
         couponInflight = true;
         couponInflightSince = now;
         try {
@@ -185,13 +196,26 @@ public final class PddBackdrop {
                                     uc.drawBitmap(dest, null,
                                             new Rect(0, 0, ui.getWidth(), ui.getHeight()),
                                             paint);
+                                    // 挖空玻璃自身矩形：窗口直采把玻璃
+                                    // 自己也拍进来了，不挖就是回授重影；
+                                    // 挖空后透出玻璃后真实领券内容原位。
+                                    if (!couponGlass.isEmpty()) {
+                                        float kx = ui.getWidth() / (float) region.width();
+                                        float ky = ui.getHeight() / (float) region.height();
+                                        uc.drawRect(
+                                                (couponGlass.left - region.left) * kx,
+                                                (couponGlass.top - region.top) * ky,
+                                                (couponGlass.right - region.left) * kx,
+                                                (couponGlass.bottom - region.top) * ky,
+                                                clear);
+                                    }
                                     uiValid = true;
                                     lastUiDrawAt = SystemClock.uptimeMillis();
                                     compose();
-                                    note = "领券窗口直采 ok 上移" + fShift;
+                                    note = "领券窗口直采 ok 原位";
                                     if (!couponLoggedOk) {
                                         couponLoggedOk = true;
-                                        Glass.log("Dock:拼多多领券采样首帧（上移=" + fShift
+                                        Glass.log("Dock:拼多多领券采样首帧（原位"
                                                 + " alpha=" + meanAlpha + " luma=" + meanLuma
                                                 + " 方差=" + meanVariance + "）");
                                     }
@@ -1022,7 +1046,8 @@ public final class PddBackdrop {
         measure();
         // 抓不到任何视频帧、合成结果又几乎透明/全黑：用内容树主色垫一层不透明底。
         // 只在「没有可用视频帧」时做，正常能抓到画面的页面完全不受影响（外观不变）。
-        if (needsTint() && tintEnabled() && tintUnderlay()) {
+        // 领券原位直采玻璃区挖空是故意的（透真实内容），不许主色垫底盖回去。
+        if (!couponCapture && needsTint() && tintEnabled() && tintUnderlay()) {
             measure();
         }
         frameStamp = System.nanoTime();

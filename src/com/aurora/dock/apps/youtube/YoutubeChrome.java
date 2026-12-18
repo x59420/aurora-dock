@@ -486,6 +486,16 @@ public final class YoutubeChrome {
         /** 锁存层验活失败的连续轮数 / 首次失败时刻（迟滞放行用）。 */
         int latchMiss;
         long latchMissSince;
+        /** 评论层锁存时刻 / 开着期间见过的最小 top（关闭动画判据用）。 */
+        long latchSince;
+        int latchMinTop = Integer.MAX_VALUE;
+        /** 正在关闭动画里的评论层：900ms 内不许复扫重新锁存把 Dock 再收掉。 */
+        java.lang.ref.WeakReference<View> closingView;
+        long closingUntil;
+        /** 搜索/推入页证据命中中 + 最近一次命中时刻（返回释放判据用）。 */
+        boolean searchHeld;
+        long searchLastHitAt;
+        String searchName = "";
         /** 上一轮结论 + 翻转诊断节流。 */
         boolean lastResult;
         long flipDiagAt;
@@ -539,6 +549,42 @@ public final class YoutubeChrome {
                             && lv.isShown() && lv.getWidth() > 0 && lv.getHeight() > 0
                             && lv.getParent() != null;
                     if (alive) {
+                        // 评论返回慢一拍+跳一下（用户 2026-12-19，首页/Shorts
+                        // 评论都中）：以前要等关闭动画播完、容器 GONE/离树，
+                        // 再验活失败 3 轮（200ms 轮询≈600ms）才放 Dock，
+                        // 原生底栏早回来了，Dock 最后一下 pop 出来就是跳。
+                        // 评论层已经在往下滑出（top 比开着时最小 top 大
+                        // 40% 屏高）或淡出，就是关闭中：当轮放 Dock，
+                        // 并把这一层记成关闭中 900ms，复扫不许重新锁存
+                        // 把刚放出来的 Dock 再收掉（放→收→放也是跳）。
+                        if (st.latchHides) {
+                            Rect lr = rectIn(lv, decor);
+                            if (lr.top < st.latchMinTop) st.latchMinTop = lr.top;
+                            boolean slidingOut = st.latchMinTop != Integer.MAX_VALUE
+                                    && lr.top > st.latchMinTop + sh * 0.40f
+                                    && lr.top > sh * 0.55f;
+                            boolean fadingOut = now - st.latchSince > 600L
+                                    && lv.getAlpha() < 0.35f;
+                            if (slidingOut || fadingOut) {
+                                Glass.log("Dock:YouTube 评论层关闭中（top "
+                                        + st.latchMinTop + "→" + lr.top
+                                        + " alpha=" + lv.getAlpha()
+                                        + "），提前放 Dock");
+                                st.closingView = new java.lang.ref.WeakReference<View>(lv);
+                                st.closingUntil = now + 900L;
+                                st.latched = null;
+                                st.latchName = "";
+                                st.latchHides = false;
+                                st.latchMiss = 0;
+                                st.latchMissSince = 0L;
+                                st.latchSince = 0L;
+                                st.latchMinTop = Integer.MAX_VALUE;
+                                st.held = false;
+                                st.holdUntil = 0L;
+                                st.lastResult = false;
+                                return false;
+                            }
+                        }
                         st.latchMiss = 0;
                         st.latchMissSince = 0L;
                         // 评论层锁存=稳定收；⋮ 菜单锁存=稳定显示不收，
@@ -548,9 +594,14 @@ public final class YoutubeChrome {
                         return st.latchHides;
                     }
                     if (st.latchMissSince == 0L) st.latchMissSince = now;
-                    if (++st.latchMiss < 3 && now - st.latchMissSince < 300L) {
+                    // 评论层验活失败当轮就释放（容器 GONE/离树=真关了，
+                    // 再等 3 轮就是返回慢一拍）；⋮ 菜单层保留 3 轮/300ms
+                    // 迟滞，菜单期 Dock 稳定显示不抖（用户 2026-12-19）。
+                    if (!st.latchHides && ++st.latchMiss < 3
+                            && now - st.latchMissSince < 300L) {
                         return st.latchHides;
                     }
+                    if (st.latchHides) st.latchMiss++;
                     Glass.log("Dock:YouTube 弹层锁存释放（" + st.latchName
                             + " 验活失败 " + st.latchMiss + " 轮，弹层已关）");
                     st.latched = null;
@@ -558,6 +609,8 @@ public final class YoutubeChrome {
                     st.latchHides = false;
                     st.latchMiss = 0;
                     st.latchMissSince = 0L;
+                    st.latchSince = 0L;
+                    st.latchMinTop = Integer.MAX_VALUE;
                     st.held = false;
                     st.holdUntil = 0L;
                     st.lastResult = false;
@@ -637,13 +690,29 @@ public final class YoutubeChrome {
                     }
                     boolean searchPage = searchInput || (backTopLeft && searchIdTop);
                     if (searchPage || (backTopLeft && pushedTitle)) {
+                        String name = searchPage ? "搜索页" : "推入页（返回+标题）";
                         if (st != null) {
-                            // 粘 800ms 防单轮扫空翻转；返回后最多迟 800ms 恢复。
-                            st.held = true; st.holdUntil = now + 800L;
+                            // 首页/Shorts 搜索返回慢一拍+跳一下（用户
+                            // 2026-12-19）：以前命中就盲粘 800ms、期间不
+                            // 复扫，返回后证据早没了还要等粘性过期才放
+                            // Dock，原生底栏早回来了，Dock 最后 pop 出来
+                            // 就是慢+跳。改成不盲粘：每轮（200ms 节流）
+                            // 复扫，扫完未命中当轮释放（见扫描收尾）；
+                            // 只有扫不完（预算耗尽）才暂粘防翻转。
+                            boolean fresh = !st.searchHeld
+                                    || !name.equals(st.searchName);
+                            st.held = true;
+                            st.holdUntil = 0L;
+                            st.searchHeld = true;
+                            st.searchLastHitAt = now;
+                            st.searchName = name;
                             st.lastResult = true;
+                            if (fresh) {
+                                Glass.log("Dock:YouTube " + name + "，收 Dock");
+                            }
+                        } else {
+                            Glass.log("Dock:YouTube " + name + "，收 Dock");
                         }
-                        Glass.log("Dock:YouTube " + (searchPage ? "搜索页"
-                                : "推入页（返回+标题）") + "，收 Dock");
                         return true;
                     }
                 } catch (Throwable ignored) {
@@ -664,6 +733,17 @@ public final class YoutubeChrome {
                         // 锁存改记评论层并收。
                         boolean engagement = idName != null
                                 && idName.contains("engagement_panel");
+                        // 关闭动画中的评论层不许重新锁存：刚提前放出来的
+                        // Dock 会被它再收掉，关完再放，就是跳一下。
+                        if (engagement && st != null && st.closingView != null
+                                && st.closingView.get() == v
+                                && now < st.closingUntil) {
+                            if (v instanceof ViewGroup) {
+                                ViewGroup g = (ViewGroup) v;
+                                for (int i = g.getChildCount() - 1; i >= 0; i--) q.addFirst(g.getChildAt(i));
+                            }
+                            continue;
+                        }
                         if (st != null) {
                             boolean fresh = st.latched == null
                                     || st.latched.get() != v;
@@ -672,7 +752,18 @@ public final class YoutubeChrome {
                             st.latchHides = engagement;
                             st.latchMiss = 0;
                             st.latchMissSince = 0L;
+                            if (fresh) {
+                                st.latchSince = now;
+                                st.latchMinTop = r.top;
+                            } else if (r.top < st.latchMinTop) {
+                                st.latchMinTop = r.top;
+                            }
                             st.held = engagement;
+                            // 弹层锁存接管后搜索记账作废，免得关弹层后
+                            // 拿旧命中时刻误判搜索释放时机。
+                            st.searchHeld = false;
+                            st.searchName = "";
+                            st.searchLastHitAt = 0L;
                             if (engagement) st.holdUntil = now + 1500L;
                             if (fresh) {
                                 Glass.log("Dock:YouTube 弹层锁存（" + st.latchName
@@ -697,6 +788,27 @@ public final class YoutubeChrome {
                 st.diagAt = now;
                 Glass.log("Dock:YouTube 推入页判据半命中 返回=" + backTopLeft
                         + " 标题=" + pushedTitle + " 扫=" + scanned);
+            }
+            // 搜索/推入页返回释放（用户 2026-12-19 首页/Shorts 搜索返回
+            // 慢一拍+跳一下）：整棵树扫完都没证据=真返回了，当轮释放，
+            // 不再等 800ms 粘性过期；预算耗尽没扫完=结论不可靠，距上次
+            // 命中 800ms 内暂粘防单轮扫空翻转（放→收→放也是跳），过期
+            // 还扫不到就按已返回释放。
+            if (st != null && st.searchHeld) {
+                boolean scanComplete = q.isEmpty();
+                if (!scanComplete && now - st.searchLastHitAt < 800L) {
+                    st.held = true;
+                    st.lastResult = true;
+                    return true;
+                }
+                Glass.log("Dock:YouTube " + st.searchName
+                        + "已关，释放 Dock（" + (scanComplete
+                                ? "扫完未命中" : "扫不完且粘性过期")
+                        + "，距上次命中 " + (now - st.searchLastHitAt)
+                        + "ms，扫=" + scanned + "）");
+                st.searchHeld = false;
+                st.searchName = "";
+                st.searchLastHitAt = 0L;
             }
         } catch (Throwable ignored) {
         }

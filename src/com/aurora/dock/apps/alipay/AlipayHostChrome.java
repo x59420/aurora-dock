@@ -27,10 +27,15 @@ public final class AlipayHostChrome {
      *  此前传不到 Chrome，expand 无从停/还原，这里最小接线。 */
     public static void apply(Activity act, ViewGroup bar, int origBarH,
                              boolean keepNativeVideo) {
+        apply(act, bar, origBarH, keepNativeVideo, false);
+    }
+
+    public static void apply(Activity act, ViewGroup bar, int origBarH,
+                             boolean keepNativeVideo, boolean force) {
         if (act == null || bar == null) return;
         try {
             String pkg = act.getPackageName();
-            new AlipayAdapter().applyChrome(act, bar, origBarH, keepNativeVideo);
+            new AlipayAdapter().applyChrome(act, bar, origBarH, keepNativeVideo, force);
         } catch (Throwable ignored) {
         }
     }

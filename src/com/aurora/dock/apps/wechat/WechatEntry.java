@@ -75,6 +75,8 @@ public final class WechatEntry {
         hookActivityDestroy();
         hookWindowFocus();
         hookStarts();
+        hookClickSignals();
+        hookBackSignals(lp.classLoader);
         hookVisibilitySignals();
         hookPopups();
         hookApplication(true);
@@ -376,6 +378,119 @@ public final class WechatEntry {
         } catch (Throwable ignored) {
         }
         Glass.log("底栏:已挂上 startActivity 提前收起（含重载/包装 Context）");
+    }
+
+    /**
+     * 点击分发同帧显隐：performClick/performItemClick 的 before 钩子在
+     * 宿主监听器跑之前、转场第一帧之前触发，控制器据此同帧收/摆回
+     * （判据与排除都在控制器 onHostClick）。点击是低频事件，热路径
+     * 只做类名检查，非 LauncherUI 直接放行。
+     */
+    private static void hookClickSignals() {
+        try {
+            XposedBridge.hookAllMethods(View.class, "performClick", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!(param.thisObject instanceof View)) return;
+                        View view = (View) param.thisObject;
+                        Activity act = activityOf(view);
+                        if (act == null
+                                || !act.getClass().getName().endsWith("LauncherUI")) return;
+                        com.aurora.dock.apps.wechat.WxDockController.onHostClick(
+                                act, view, "performClick:"
+                                        + view.getClass().getSimpleName());
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            XposedBridge.hookAllMethods(android.widget.AdapterView.class,
+                    "performItemClick", new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (param.args == null || param.args.length < 1
+                                        || !(param.args[0] instanceof View)) return;
+                                View view = (View) param.args[0];
+                                Activity act = activityOf(view);
+                                if (act == null
+                                        || !act.getClass().getName()
+                                                .endsWith("LauncherUI")) return;
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onHostClick(act, view, "performItemClick:"
+                                                + view.getClass().getSimpleName());
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            Glass.log("底栏:已挂上点击同帧显隐信号");
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-click-hook", "挂点击显隐信号失败: " + t);
+        }
+    }
+
+    /**
+     * 返回同帧摆回：返回键按下那一刻（dispatchKeyEvent/onBackPressed
+     * 的 before，页面还没退场）就摆。基类与 LauncherUI 自家重写都挂，
+     * 子类重写不调 super 时基类钩子会被虚分发绕过。重复触发由控制
+     * 器按 Dock 已可见去重。
+     */
+    private static void hookBackSignals(ClassLoader cl) {
+        XC_MethodHook keyHook = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                try {
+                    if (!(param.thisObject instanceof Activity)) return;
+                    Activity act = (Activity) param.thisObject;
+                    if (!act.getClass().getName().endsWith("LauncherUI")) return;
+                    if (param.args == null || param.args.length < 1
+                            || !(param.args[0] instanceof android.view.KeyEvent)) return;
+                    android.view.KeyEvent event =
+                            (android.view.KeyEvent) param.args[0];
+                    if (event.getKeyCode() != android.view.KeyEvent.KEYCODE_BACK
+                            || event.getAction() != android.view.KeyEvent.ACTION_DOWN
+                            || event.getRepeatCount() != 0) return;
+                    com.aurora.dock.apps.wechat.WxDockController.onHostBackKey(act);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        XC_MethodHook backHook = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                try {
+                    if (!(param.thisObject instanceof Activity)) return;
+                    Activity act = (Activity) param.thisObject;
+                    if (!act.getClass().getName().endsWith("LauncherUI")) return;
+                    com.aurora.dock.apps.wechat.WxDockController.onHostBackKey(act);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "dispatchKeyEvent", keyHook);
+        } catch (Throwable ignored) {
+        }
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "onBackPressed", backHook);
+        } catch (Throwable ignored) {
+        }
+        try {
+            Class<?> launcher = XposedHelpers.findClassIfExists(
+                    "com.tencent.mm.ui.LauncherUI", cl);
+            if (launcher != null) {
+                try {
+                    XposedBridge.hookAllMethods(launcher, "dispatchKeyEvent", keyHook);
+                } catch (Throwable ignored) {
+                }
+                try {
+                    XposedBridge.hookAllMethods(launcher, "onBackPressed", backHook);
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        Glass.log("底栏:已挂上返回同帧摆回信号");
     }
 
     /** 聊天独有节点类：与控制器探针同一组名字，类级缓存过滤热路径。 */
