@@ -1,4 +1,4 @@
-Aurora Dock 0.2.44 设备日志 · 上传于 2026-12-19 02:54:57
+Aurora Dock 0.2.44 设备日志 · 上传于 2026-12-19 02:55:17
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-18 15:45:15  I [微信] 设置:检测到新配置，重新应用
@@ -1579,3 +1579,55 @@ Aurora Dock 0.2.44 设备日志 · 上传于 2026-12-19 02:54:57
 12-19 02:50:47  I [Instagram] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
 12-19 02:50:47  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
 12-19 02:53:45  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-19 02:54:59  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:54:59  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:54:59  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 02:54:59  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 02:54:59  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-19 02:55:01  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:01  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:01  I [QQ] QQ:切页底色清扫 tab=3 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:01  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
+12-19 02:55:01  I [QQ] QQ:导航栏那条上的层 tab=3 RelativeLayout 1280x179 top=2653 bottom=2832/2772 真列表内(保护) 带内容 在滚动容器里
+12-19 02:55:01  I [QQ] QQ:页面背景保护 tab=3 RelativeLayout 1280x179 top=2653 还原=0 导航栏容器 RelativeLayout 1280x179
+12-19 02:55:02  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:02  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:02  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:04  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 02:55:04  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:04  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:05  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:05  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:06  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:06  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:06  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:06  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
+12-19 02:55:08  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:08  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:08  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:08  I [QQ] QQ:切页底色清扫 tab=1 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:08  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 02:55:09  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:09  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:10  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:10  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:10  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
+12-19 02:55:10  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:12  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:12  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:12  I [QQ] QQ:切页底色清扫 tab=3 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:13  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:13  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:13  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:13  I [QQ] QQ:切页底色清扫 tab=3 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:13  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
+12-19 02:55:13  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 02:55:14  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:14  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:16  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:16  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:16  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:16  I [QQ] QQ:切页底色清扫 tab=1 新增=0 累计压掉=5 摘底色=5
+12-19 02:55:17  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 02:55:17  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 02:55:17  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=5 摘底色=5
