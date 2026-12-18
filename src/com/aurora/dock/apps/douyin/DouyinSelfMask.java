@@ -25,6 +25,18 @@ public final class DouyinSelfMask {
         }
     }
 
+    /** 我们压 0 之前它原本的 alpha；没压过返回当前值（角标识别用）。 */
+    public static float effectiveAlpha(View v) {
+        if (v == null) return 1f;
+        Float orig = ORIGINAL.get(v);
+        if (orig != null) return orig;
+        try {
+            return v.getAlpha();
+        } catch (Throwable t) {
+            return 1f;
+        }
+    }
+
     public static void restore(View v) {
         if (v == null) return;
         try {
