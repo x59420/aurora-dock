@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:13:32
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:13:54
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 内边距=312→312 根底=2772 dockTop=2473] 领券[未认到 id找到=false]
@@ -1571,3 +1571,41 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:13:32
 12-19 05:13:31  W [微信] 底栏:WeChatSplashActivity 启动，已收起（不等 onResume）
 12-19 05:13:31  I [微信] Dock 已挂上 · 底栏 LauncherUIBottomTabView 1280x244 · 格子 4 个
 12-19 05:13:31  I [微信] [玻璃] 玻璃已绘制
+12-19 05:13:32  I [微信] 微信:角标识别 微信=0 无候选
+12-19 05:13:32  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 05:13:32  I [微信] 微信:角标识别 发现=0 无候选
+12-19 05:13:32  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 05:13:32  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-19 05:13:33  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-19 05:13:33  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:push
+12-19 05:13:34  I [微信:appbrand0] 设置:已挂上即时同步通道
+12-19 05:13:34  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 05:13:34  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 05:13:34  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 05:13:34  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:13:34  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-19 05:13:35  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-19 05:13:35  I [微信:push] 设置:已挂上即时同步通道
+12-19 05:13:36  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:support
+12-19 05:13:38  I [微信:support] 设置:已挂上即时同步通道
+12-19 05:13:39  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:13:39  I [微信] 背景采样:还是纯色，再上移一级到 488px
+12-19 05:13:40  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:hotpot..
+12-19 05:13:41  I [微信:hotpot..] 设置:已挂上即时同步通道
+12-19 05:13:44  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:13:44  I [微信] 背景采样:还是纯色，再上移一级到 732px
+12-19 05:13:49  I [微信] 底栏:发起新页面，提前收起
+12-19 05:13:49  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
+12-19 05:13:49  W [微信] 底栏:WxaLiteAppLiteUI 启动，已收起（不等 onResume）
+12-19 05:13:49  I [微信] 底栏:kickShow 已确认首页，绕过显示锁摆回
+12-19 05:13:49  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=true chatInput=false elapsed=16930ms locked=false
+12-19 05:13:49  W [微信] 底栏:聊天/添加朋友页在前台（WxaLiteAppLiteUI），已收起
+12-19 05:13:49  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=false chatInput=false elapsed=17339ms locked=false
+12-19 05:13:49  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=false chatInput=false elapsed=17747ms locked=false
+12-19 05:13:51  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 05:13:51  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=WxaLiteAppLiteUI
+12-19 05:13:51  I [微信] 背景采样: frame · ok · 取景上移 732 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 732 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:13:51  I [微信] 背景采样:还是纯色，再上移一级到 976px
+12-19 05:13:52  I [微信] 背景采样：检测到视频层 1 个（DynamicBackgroundGLSurfaceView）
+12-19 05:13:52  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 1 · alpha 255 · luma 39
+12-19 05:13:52  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
