@@ -33,7 +33,18 @@ export AURORA_KEYSTORE_PASSWORD="${AURORA_KEYSTORE_PASSWORD:-wxglass2024}"
 GRADLE_BIN="${GRADLE_BIN:-gradle}"
 
 echo "== Gradle assembleRelease =="
-"$GRADLE_BIN" --no-daemon --stacktrace assembleRelease
+set +e
+"$GRADLE_BIN" --no-daemon --stacktrace assembleRelease > /tmp/gradle-build.log 2>&1
+GRADLE_RC=$?
+set -e
+cat /tmp/gradle-build.log
+if [ "$GRADLE_RC" -ne 0 ]; then
+  # 把失败关键行打成 annotation，仓库外也能从 API/页面看到根因，不用登录看日志
+  grep -E '^(e:|FAILURE|What went wrong:|Caused by:|> )' /tmp/gradle-build.log | head -30 | while IFS= read -r line; do
+    echo "::error::${line}"
+  done
+  exit "$GRADLE_RC"
+fi
 
 APK="$ROOT/app/build/outputs/apk/release/app-release.apk"
 test -s "$APK"
