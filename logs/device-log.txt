@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:10:45
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:13:09
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -1161,3 +1161,7 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:10:45
 12-19 04:08:32  I [得物] 背景采样: frame · ok · 取景上移 1872 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1872 · 当前只画内容树，未发现视频 Surface/Texture 层
 12-19 04:08:32  I [得物] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
 12-19 04:08:32  I [得物] 背景采样:上移之后还是纯色，保持原取景
+12-19 04:10:45  I [得物] 得物:角标识别 探索=-3 ImageView 图片 10x10dp @66%,10% notice(imageview/iv_discovery_notice)
+12-19 04:10:45  I [得物] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:10:49  I [得物] Dock:Dock 收起（发起新页面，提前收）
+12-19 04:10:52  I [得物] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
