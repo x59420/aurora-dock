@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:08:25
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:10:45
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -1150,3 +1150,14 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:08:25
 12-19 04:08:24  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→389px（末项可滚到 Dock 上方 4dp）
 12-19 04:08:24  I [得物] 背景采样:还是纯色，再上移一级到 936px
 12-19 04:08:24  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→246px（末项可滚到 Dock 上方 4dp）
+12-19 04:08:26  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→389px（末项可滚到 Dock 上方 4dp）
+12-19 04:08:26  I [得物] Dock:得物滚动补偿 RecyclerView 1280x2334 pad 0→247px（末项可滚到 Dock 上方 4dp）
+12-19 04:08:26  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
+12-19 04:08:26  I [得物] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:08:27  I [得物] 背景采样:还是纯色，再上移一级到 1404px
+12-19 04:08:27  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
+12-19 04:08:30  I [得物] 背景采样:还是纯色，再上移一级到 1872px
+12-19 04:08:30  I [得物] Dock:得物滚动补偿 RecyclerView 1280x2772 pad 0→247px（末项可滚到 Dock 上方 4dp）
+12-19 04:08:32  I [得物] 背景采样: frame · ok · 取景上移 1872 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1872 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:08:32  I [得物] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 04:08:32  I [得物] 背景采样:上移之后还是纯色，保持原取景
