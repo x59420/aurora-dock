@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:24:06
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:24:43
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �) 选中=1/多多视频 画=1721/失败0 取景上移=开 票=0/6/0/0/0
@@ -1218,3 +1218,37 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:24:06
 12-19 05:24:04  I [YouTube] Dock:YouTube 弹层锁存释放（RelativeLayout/app_engagement_panel 验活失败 3 轮，弹层已关）
 12-19 05:24:04  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=100
 12-19 05:24:04  I [YouTube] Dock:Dock 恢复显示
+12-19 05:24:06  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=746 bottom=3518，评论期收 Dock）
+12-19 05:24:06  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:24:06  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 05:24:08  I [YouTube] Dock:YouTube 弹层锁存释放（RelativeLayout/app_engagement_panel 验活失败 3 轮，弹层已关）
+12-19 05:24:08  I [YouTube] Dock:Dock 恢复显示
+12-19 05:24:08  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:24:09  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=399 bottom=3171，评论期收 Dock）
+12-19 05:24:09  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:24:09  I [YouTube] Dock:显隐在抖，5 秒内保持显示
+12-19 05:24:09  I [YouTube] Dock:这一页显隐反复来回，20 秒内不再收放
+12-19 05:24:11  I [YouTube] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 弹层盖住
+12-19 05:24:11  I [YouTube] Dock:YouTube 弹层锁存释放（RelativeLayout/app_engagement_panel 验活失败 3 轮，弹层已关）
+12-19 05:24:11  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=100
+12-19 05:24:11  I [YouTube] Dock:Dock 恢复显示
+12-19 05:24:11  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 05:24:11  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 05:24:11  I [YouTube] Dock:YouTube视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-19 05:24:11  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 05:24:12  I [YouTube] Dock:YouTube视频采样 PixelCopy 失败 code=3
+12-19 05:24:12  W [YouTube] 抓视频画面失败 code=3（画面受保护时玻璃退回内容树采样）
+12-19 05:24:12  I [YouTube] Dock:视频区保留原生（不抬控件/不去底色/不延伸，YT）
+12-19 05:24:12  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 05:24:12  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 05:24:12  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:24:13  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=685 bottom=3457，评论期收 Dock）
+12-19 05:24:13  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:24:16  I [YouTube] Dock:YouTubeTexture 换面无帧，装回SurfaceView回落帧捕获
+12-19 05:24:16  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:24:16  I [YouTube] Dock:Dock 收起（评论 / 搜索 / 推入页盖住（熔断期硬证据））
+12-19 05:24:16  I [YouTube] Dock:显隐在抖，5 秒内保持显示
+12-19 05:24:16  I [YouTube] Dock:YouTube 弹层锁存释放（RelativeLayout/app_engagement_panel 验活失败 3 轮，弹层已关）
+12-19 05:24:16  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=73
+12-19 05:24:16  I [YouTube] Dock:Dock 恢复显示
+12-19 05:24:17  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
