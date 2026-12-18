@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 03:50:14
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 03:51:24
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-19 02:55:58  I [微信] 设置:已挂上即时同步通道
@@ -322,3 +322,49 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 03:50:14
 12-19 03:50:09  I [中国电信] Dock:电信底色诊断 页面色=无 来源=无 decorBg=#fffafafa 链bg[]
 12-19 03:50:09  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=4 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=1842 明细:无 清底带=0
 12-19 03:50:09  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=1842 明细:无 清底带=0
+12-19 03:51:09  I [中国电信] 电信:角标识别 消息=0 无候选 [拒:ExcludeFontPaddingTextView "5" 12x12dp @73%,34% 无红底红字名字]
+12-19 03:51:09  I [中国电信] 背景采样: frame · ok · 取景上移 1022 · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1022 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 03:51:09  I [中国电信] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 03:51:09  I [中国电信] Dock:电信底色诊断 页面色=#fff6f6f6 来源=ConsecutiveViewPager2 decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveViewPager2=#fff6f6f6 ViewPager2=无 RecyclerViewImpl=无 RecyclerView=无]
+12-19 03:51:09  I [中国电信] Dock:电信铺底链 候选=20 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=43 其它分支=0] 扫描=1842 明细:ViewPager2 1280x2594@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2594@0+ext178 pad=0 盒底=2772 ViewPager2 1280x2594@0+ext178 pad=0 盒底=2772 RecyclerViewImpl 1280x2594@0+ext178 pad=0 盒底=2772 ConsecutiveViewPager2 1280x2136@458+ext178 pad=0 盒底=2772 ViewPager2 1280x2136@458+ext178 pad=0 盒底=2772 RecyclerViewImpl 1280x2136@458+ext178 pad=0 盒底=2772 RecyclerView 1224x2136@458+ext178 pad=178 盒底=2594 清底带=0
+12-19 03:51:09  I [中国电信] Dock:电信底色诊断 页面色=#fffafafa 来源=DecorView(祖先) decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 RelativeLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无 FrameLayout=无 RecyclerView=无]
+12-19 03:51:09  I [中国电信] Dock:电信铺底链 候选=11 已扩=2 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=51 其它分支=0] 扫描=1885 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 03:51:09  I [中国电信] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 03:51:09  I [中国电信] Dock:底栏伴生层压掉 底栏整条 ConstraintLayout 1152x68
+12-19 03:51:09  I [中国电信] Dock:底栏伴生层压掉 底栏整条 LinearLayout 1188x142
+12-19 03:51:09  I [中国电信] Dock:电信铺底链 候选=11 已扩=2 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=51 其它分支=0] 扫描=1918 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 03:51:09  I [中国电信] Dock:电信底色诊断 页面色=#fffafafa 来源=DecorView(祖先) decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 MineOuterRecyclerView=无 ConsecutiveScrollerLayout=无 FrameLayout=无 RecyclerView=无]
+12-19 03:51:09  I [中国电信] Dock:电信铺底链 候选=16 已扩=2 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=53 其它分支=0] 扫描=1890 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 03:51:09  I [中国电信] 背景采样:还是纯色，再上移一级到 1533px
+12-19 03:51:09  I [中国电信] Dock:电信铺底链 候选=11 已扩=2 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=51 其它分支=0] 扫描=1884 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 03:51:09  I [中国电信] 电信:角标识别 消息=0 无候选 [拒:ExcludeFontPaddingTextView "5" 12x12dp @75%,33% 无红底红字名字]
+12-19 03:51:12  I [中国电信] Dock:电信底色诊断 页面色=#ffffffff 来源=RelativeLayout decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#ffffffff SmartRefreshLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-19 03:51:12  I [中国电信] Dock:电信铺底链 候选=8 已扩=3 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=54 其它分支=0] 扫描=1921 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 CoordinatorLayout 1280x2314@316+ext142 pad=0 盒底=2772 清底带=0
+12-19 03:51:12  I [中国电信] Dock:电信底色诊断 页面色=#fffafafa 来源=DecorView(祖先) decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 LoadLayout=无 RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-19 03:51:12  I [中国电信] Dock:电信铺底链 候选=14 已扩=2 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=57 其它分支=0] 扫描=1921 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 03:51:12  I [中国电信] Dock:电信底色诊断 页面色=#fffafafa 来源=DecorView(祖先) decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 RecyclerView=无 ConstraintLayout=GradientDrawable FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-19 03:51:12  I [中国电信] Dock:电信铺底链 候选=15 已扩=3 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=57 其它分支=0] 扫描=1921 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 ConstraintLayout 1188x716@1921+ext135 pad=0 盒底=2772 清底带=0
+12-19 03:51:12  I [中国电信] Dock:电信底色诊断 页面色=#fffafafa 来源=DecorView(祖先) decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 SmartRefreshLayout=无 LinearLayout=无 CoordinatorLayout=无 FrameLayout=无 ConsecutiveScrollerLayout=无 FrameLayout=无]
+12-19 03:51:12  I [中国电信] Dock:电信铺底链 候选=11 已扩=2 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=60 其它分支=0] 扫描=2401 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 03:51:12  I [中国电信] 电信:角标识别 消息=0 无候选 [拒:ExcludeFontPaddingTextView "5" 12x12dp @73%,34% 无红底红字名字]
+12-19 03:51:12  I [中国电信] Dock:电信铺底链 候选=10 已扩=2 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=60 其它分支=0] 扫描=2405 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 03:51:12  I [中国电信] 背景采样:还是纯色，再上移一级到 2044px
+12-19 03:51:12  I [中国电信] 背景采样: frame · ok · 取景上移 2044 · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 取景上移 2044 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 03:51:12  I [中国电信] Dock:电信底色诊断 页面色=#fffafafa 来源=DecorView(祖先) decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 FeedViewPager=无 RelativeLayout=无 RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无 FrameLayout=无]
+12-19 03:51:12  I [中国电信] Dock:电信铺底链 候选=15 已扩=2 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=76 其它分支=0] 扫描=2405 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 03:51:22  I [中国电信] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 03:51:22  I [中国电信] Dock:入口心跳 设置请求=已发
+12-19 03:51:22  I [中国电信] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 03:51:23  I [中国电信] Dock:设置已同步（日志 开）
+12-19 03:51:23  I [中国电信] Dock:已挂上系统生命周期回调
+12-19 03:51:23  I [中国电信] Dock:Activity resume com.ct.client.activity.SplashActivity
+12-19 03:51:23  I [中国电信] 设置:收到设置界面的改动，立刻应用
+12-19 03:51:24  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-19 03:51:24  I [Instagram] Dock:玻璃层已拆除
+12-19 03:51:24  I [微信:push] 设置:收到设置界面的改动，立刻应用
+12-19 03:51:24  I [微信] 设置:检测到新配置，重新应用
+12-19 03:51:24  I [微信] 微信:角标识别 微信=0 无候选
+12-19 03:51:24  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 03:51:24  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 03:51:24  I [微信] 设置:收到设置界面的改动，立刻应用
+12-19 03:51:24  I [微信] 底栏:已卸载（设置里关掉了），微信原生底栏恢复
