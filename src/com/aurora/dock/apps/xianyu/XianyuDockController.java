@@ -133,6 +133,8 @@ public final class XianyuDockController {
     private static final WeakHashMap<Activity, SignalState> SIGNALS = new WeakHashMap<>();
     /** 已经挂过 attach/detach 监听的底栏节点（同一节点只挂一次）。 */
     private static final WeakHashMap<View, Boolean> BAR_WATCHED = new WeakHashMap<>();
+    /** Compose 隔离层在闲鱼本页画不出来时，整页改走 Canvas 兜底（只记本家页面）。 */
+    private static final WeakHashMap<Activity, Boolean> FORCE_FALLBACK = new WeakHashMap<>();
 
     /** 一条 attempt 重试链的状态：当前第几次、已排队的 runnable、上次真跑时刻。 */
     private static final class AttemptState {
@@ -163,6 +165,8 @@ public final class XianyuDockController {
         /** 压在原生底栏那一条上的透明挡板：原生已经透明了，但绝不能再让它吃到点击。 */
         public View shield;
         public DockLayer layer;
+        /** 本次挂的是 Canvas 兜底层（Compose 已判定画不出来，不再反复重装它）。 */
+        public boolean fallbackUsed;
         public XianyuBackdrop backdrop;
         /** 竖玻璃条自己的采样器（与 Dock 条带分开采，不拼大矩形拉变形画面）。 */
         public XianyuBackdrop railBackdrop;
@@ -2761,12 +2765,17 @@ public final class XianyuDockController {
                 setFeedCollapsed(act, h, false, "点圆展开");
             }
         };
-        DockLayer layer = IsoDock.create(act, glassLog, onTab, onPlus,
+        boolean forceFallback;
+        synchronized (FORCE_FALLBACK) {
+            forceFallback = Boolean.TRUE.equals(FORCE_FALLBACK.get(act));
+        }
+        DockLayer layer = forceFallback ? null : IsoDock.create(act, glassLog, onTab, onPlus,
                 new Runnable() { @Override public void run() { } }, onFanToggle,
                 onFeedExpand, painter);
         if (layer == null) {
-            Glass.warn("Dock:Compose 渲染器没起来，改用兜底玻璃层");
+            if (!forceFallback) Glass.warn("闲鱼:Compose 渲染器没起来，改用兜底玻璃层");
             layer = FallbackDock.create(act, glassLog, onTab);
+            h.fallbackUsed = layer != null;
         }
         if (layer == null) {
             Glass.warn("Dock:两套渲染器都没起来，保留 QQ 原生底栏");
@@ -3183,9 +3192,19 @@ public final class XianyuDockController {
             } catch (Throwable ignored) {
             }
             if (broken) {
-                Glass.warn("Dock:玻璃层异常或没画出来，重装一次");
+                // 此前这里无条件重装同一套 Compose 玻璃：隔离层在本进程
+                // 画不出来时（模块更新后旧类加载器失效等）就每 8 秒拆装
+                // 一次、永远没有 Dock（2026-12-18 闲鱼真机反馈，与微信/QQ
+                // 同类）。改同微信/QQ 口径：第一次坏切 Canvas 兜底重装，
+                // 兜底也坏只 detach 还原原生底栏，不循环。
+                boolean wasFallback = h.fallbackUsed;
+                Glass.warn("闲鱼:玻璃层异常或没画出来（兜底=" + (wasFallback ? 1 : 0)
+                        + "），拆掉" + (wasFallback ? "还原原生底栏" : "改走 Canvas 兜底重装"));
                 detach(act);
-                attempt(act, 0);
+                if (!wasFallback) {
+                    synchronized (FORCE_FALLBACK) { FORCE_FALLBACK.put(act, Boolean.TRUE); }
+                    attempt(act, 0);
+                }
                 return;
             }
         }
