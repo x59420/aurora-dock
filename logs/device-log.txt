@@ -1,4 +1,4 @@
-Aurora Dock 0.2.40 设备日志 · 上传于 2026-12-18 13:21:51
+Aurora Dock 0.2.40 设备日志 · 上传于 2026-12-18 13:23:23
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 7 22:58:07  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
@@ -2407,3 +2407,28 @@ Aurora Dock 0.2.40 设备日志 · 上传于 2026-12-18 13:21:51
 12-18 13:21:26  I [丝目] Dock:底栏带层 LinearLayout 1280x179@2593,2772 bg=- fg=- 原始alpha=1.0 [已压] [已摘底色] 子=5
 12-18 13:21:36  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
 12-18 13:21:46  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
+12-18 13:21:57  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
+12-18 13:21:57  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-18 13:21:57  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-18 13:21:57  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-18 13:21:57  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-18 13:21:57  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-18 13:21:57  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-18 13:21:57  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-18 13:21:57  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
+12-18 13:21:57  I [丝目] Dock:底栏带层 LinearLayout 1280x179@2593,2772 bg=- fg=- 原始alpha=1.0 [已压] [已摘底色] 子=5
+12-18 13:22:07  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
+12-18 13:22:17  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-18 13:22:17  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ChatActivity）
+12-18 13:22:20  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-18 13:22:27  I [丝目] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
+12-18 13:22:27  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-18 13:22:27  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-18 13:22:27  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-18 13:22:27  I [丝目] Dock:底栏带层 View 1280x179@2593,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-18 13:22:27  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-18 13:22:27  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-18 13:22:27  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-18 13:22:27  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-18 13:22:27  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-18 13:22:27  I [�
