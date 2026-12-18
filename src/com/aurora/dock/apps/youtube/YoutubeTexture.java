@@ -57,6 +57,7 @@ final class YoutubeTexture {
     private static volatile String playerViewName = PLAYER_VIEW;
 
     private static volatile boolean hooked;
+    private static volatile boolean installing;
     private static volatile boolean disabled;
     private static boolean okLogged;
     private static long lastScanAt;
@@ -103,6 +104,21 @@ final class YoutubeTexture {
 
     /** 平台层在入口与 Application 建好后各调一次，重复调用无害。 */
     static void install(ClassLoader cl) {
+        if (cl == null || hooked || installing) return;
+        // 性能优化（冷启动）：DexContract 已知名落空要枚举全 DEX，
+        // 主线程同步会堵首帧/首次点击，整段移后台守护线程（同番茄口径）。
+        installing = true;
+        final ClassLoader fcl = cl;
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                try { installSync(fcl); } finally { installing = false; }
+            }
+        }, "aurora-yt-dex");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void installSync(ClassLoader cl) {
         if (cl == null || hooked) return;
         // 祖先链比对名走契约：已知名快路；改名后按包+简单名+ViewGroup
         // 父类反推。解析不到保写死名，下方简单名/资源 id 兜底照常。

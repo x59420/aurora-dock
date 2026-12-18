@@ -294,6 +294,17 @@ public final class YoutubeDockController {
         public int tick;
         /** 强信号（换 content/底栏 detach/窗口尺寸变）要求下一 tick 立刻复查底栏节点，不等 %10。 */
         public boolean barCheckDue;
+        /** 性能优化（2026-12-19 用户：刚进软件/点 Dock tab 会钝）：冷启动挂载后
+         * 1.8s 与切格后 450ms 内为沉降期，重活（全树扫/采样泵/角标扫/图标重建）
+         * 延后到沉降后补；显隐判据/逐帧底色守卫/选中同步不降。 */
+        public long perfSettleUntil;
+        /** 格子列表缓存时刻/底栏子数（结构没变不重扫 tabItems）。 */
+        public long lastTabsScanAt;
+        public int lastBarChildCount = -1;
+        /** 角标缓存：沉降期沿用上一轮结果，不逐格扫子树。 */
+        public int[] perfBadgeCache;
+        public String[] perfBadgeTextCache;
+        public Bitmap[] perfBadgeImageCache;
         /** 这一次判定的原因，进日志用。 */
         public String lastWhy = "";
         /** 侧栏/聊天页/被盖住这三条比较费，隔一轮算一次，结果缓存在这。 */
@@ -658,6 +669,11 @@ public final class YoutubeDockController {
         public boolean feedDecided;
         /** 刚点过 Dock 的格子 / ＋：这段时间内不武装视频收起（点 tab 不是刷视频）。 */
         public long feedSuppressUntil;
+        /** 首页信息流上滑隐藏态（原生底栏上滑消失/下滑出现，用户 2026-12-19）。 */
+        public boolean homeScrollHidden;
+        public boolean homeTouchArmed;
+        public float homeLastY;
+        public float homeAccumY;
         /** 玻璃条左边缘（overlay 坐标）：收起圆与挡板收缩都锚它。 */
         public int glassLeftPx;
         /** 最近一次开 / 合的时刻：用来自动收起（展开后没人点就缩回去）。 */
@@ -1237,11 +1253,14 @@ public final class YoutubeDockController {
     }
 
     /**
-     * 宿主弹了一个弹层 / 对话框。
+     * 宿主弹了一个独立窗口弹层 / 对话框（PopupWindow / Dialog）：只记账，
+     * 不收 Dock。
      *
-     * QQ 的头像侧栏、个人中心、二级菜单很多是**另一个 window**（PopupWindow / Dialog），
-     * 它们压根不在主界面的视图树里 —— 几何采样、内容区采样，全都看不到它们。
-     * 所以「点了头像 Dock 不收起」这件事，光靠采样是修不好的，必须在 show 的那一刻记账。
+     * 以前 show 那一刻 hide 一次、主路径又不读记账，下一轮轮询把 Dock
+     * 放回来 —— 首页点 ⋮ 更多菜单 Dock 抖一下又冒出来（用户
+     * 2026-12-19）。用户定：菜单不用消失，只修抖动。所以记账只留给
+     * 点击补点抑制和诊断，显隐不再读它；搜索页/评论/推入页的收起走
+     * sheetOpen 硬证据（YoutubeChrome），不靠弹层记账。
      */
     public static void onPopupShown(Activity act) {
         List<Activity> list = popupTargets(act);
@@ -1254,11 +1273,7 @@ public final class YoutubeDockController {
             h.popups++;
             h.popupAt = now;
             h.popupLostFocus = false;
-            h.hardHide = true;
-            if (isVisible(h)) {
-                hide(a, h);
-                Glass.log("Dock:Dock 收起（宿主弹层 / 对话框打开）");
-            }
+            Glass.log("Dock:YouTube 弹层记账（独立窗口菜单/对话框，Dock 不收防抖）");
         }
     }
 
@@ -2018,8 +2033,16 @@ public final class YoutubeDockController {
             if (Hosts.feedCollapseTab(act.getPackageName()) < 0) return;
             Holder h;
             synchronized (ALL) { h = ALL.get(act); }
-            if (h == null || h.layer == null || !isVisible(h)) return;
+            if (h == null || h.layer == null) return;
+            // 首页上滑隐藏后 Dock 不可见，下滑手势仍要旁观到才能放回来；
+            // 其余隐藏原因（搜索/评论/推入页）不武装，照旧直接返回。
+            if (!isVisible(h) && !h.homeScrollHidden) return;
             int action = e.getActionMasked();
+            if (isHomeTab(h)) {
+                onHomeTouch(act, h, e, action);
+                return;
+            }
+            if (h.homeScrollHidden) h.homeScrollHidden = false;
             if (action == android.view.MotionEvent.ACTION_DOWN) {
                 h.feedDownX = e.getRawX();
                 h.feedDownY = e.getRawY();
@@ -2043,6 +2066,7 @@ public final class YoutubeDockController {
             } else if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
                 // 多指不是刷视频：第二根手指落下就解除武装。
                 h.feedArmed = false;
+                h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                 h.feedDecided = true;
             } else if (action == android.view.MotionEvent.ACTION_MOVE) {
                 if (!h.feedArmed || h.feedDecided) return;
@@ -2053,6 +2077,7 @@ public final class YoutubeDockController {
                 if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > slop) {
                     h.feedDecided = true;
                     h.feedArmed = false;
+                    h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                     return;
                 }
                 // 阈值 2 倍 slop：1.5 倍时点按的手指滚动就能跨过，点 tab
@@ -2081,6 +2106,7 @@ public final class YoutubeDockController {
                     }
                 }
                 h.feedArmed = false;
+                h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
             }
         } catch (Throwable ignored) {
         }
@@ -2121,6 +2147,139 @@ public final class YoutubeDockController {
             }
             if (top == Integer.MAX_VALUE) return false;
             return rawY >= top - 4f * density;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 当前是不是首页格（第 0 格）：新鲜选中下标优先，读不到用 shownSelected。 */
+    private static boolean isHomeTab(Holder h) {
+        try {
+            int fresh = selectedIndexOf(h.bar, 4);
+            if (fresh >= 0) return fresh == 0;
+            return h.shownSelected == 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * 首页信息流翻动显隐（用户 2026-12-19：上滑消失、下滑出现，和原生一样）。
+     * 原先 retainWhenNativeHidden 对首页无条件保留 Dock，原生底栏上滑藏了
+     * Dock 还挂着——这正是没生效的根。现在触摸方向驱动状态，显隐主路径
+     * 认 homeScrollHidden 不许 retain 放回，自愈也不许强行放回；停在
+     * 信息流顶部必出（hostShowsDockSimple 里复核）。阈值取 28dp 累计
+     * 位移：小抖动不翻转，正常一滑就跟上原生节奏。
+     */
+    private static void onHomeTouch(Activity act, Holder h,
+            android.view.MotionEvent e, int action) {
+        float density = act.getResources().getDisplayMetrics().density;
+        float threshold = 28f * density;
+        if (action == android.view.MotionEvent.ACTION_DOWN) {
+            h.feedDownX = e.getRawX();
+            h.feedDownY = e.getRawY();
+            h.homeLastY = e.getRawY();
+            h.homeAccumY = 0f;
+            boolean suppressed = SystemClock.uptimeMillis() < h.feedSuppressUntil;
+            h.homeTouchArmed = !downOnDockBand(act, h, e.getRawY()) && !suppressed
+                    && scrollableUnder(act, h, e.getRawX(), e.getRawY());
+        } else if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+            h.homeTouchArmed = false;
+        } else if (action == android.view.MotionEvent.ACTION_MOVE) {
+            if (!h.homeTouchArmed) return;
+            float dx = e.getRawX() - h.feedDownX;
+            float dyTotal = e.getRawY() - h.feedDownY;
+            if (Math.abs(dx) > Math.abs(dyTotal)
+                    && Math.abs(dx) > 2f * android.view.ViewConfiguration.get(act)
+                            .getScaledTouchSlop()) {
+                h.homeTouchArmed = false;
+                return;
+            }
+            h.homeAccumY += e.getRawY() - h.homeLastY;
+            h.homeLastY = e.getRawY();
+            if (!h.homeScrollHidden && h.homeAccumY < -threshold) {
+                setHomeScrollHidden(act, h, true, "上滑");
+                h.homeAccumY = 0f;
+            } else if (h.homeScrollHidden && h.homeAccumY > threshold) {
+                setHomeScrollHidden(act, h, false, "下滑");
+                h.homeAccumY = 0f;
+            }
+        } else if (action == android.view.MotionEvent.ACTION_UP
+                || action == android.view.MotionEvent.ACTION_CANCEL) {
+            // 快速甩动 MOVE 帧少、累计没跨阈值就抬手：按总位移兜底。
+            if (h.homeTouchArmed
+                    && action == android.view.MotionEvent.ACTION_UP) {
+                float dyTotal = e.getRawY() - h.feedDownY;
+                float dx = e.getRawX() - h.feedDownX;
+                if (Math.abs(dyTotal) > Math.abs(dx)) {
+                    if (!h.homeScrollHidden && dyTotal < -threshold) {
+                        setHomeScrollHidden(act, h, true, "上滑甩动");
+                    } else if (h.homeScrollHidden && dyTotal > threshold) {
+                        setHomeScrollHidden(act, h, false, "下滑甩动");
+                    }
+                }
+            }
+            h.homeTouchArmed = false;
+        }
+    }
+
+    private static void setHomeScrollHidden(Activity act, Holder h,
+            boolean hidden, String why) {
+        if (h.homeScrollHidden == hidden) return;
+        h.homeScrollHidden = hidden;
+        // 诊断带原生底栏当下状态：下版日志能看出原生是平移还是隐藏、
+        // 我们跟没跟上同一节奏。
+        String barState = "?";
+        try {
+            if (h.bar != null) {
+                barState = "vis=" + h.bar.getVisibility()
+                        + " transY=" + (int) h.bar.getTranslationY()
+                        + " alpha=" + h.bar.getAlpha();
+            }
+        } catch (Throwable ignored) {
+        }
+        Glass.log("Dock:YouTube 首页滚动" + why + "→Dock "
+                + (hidden ? "隐藏" : "出现") + "（原生底栏 " + barState + "）");
+        // 当帧显隐，不等 200ms 轮询（原生是跟手消失/出现的）。
+        if (hidden) {
+            if (isVisible(h)) hide(act, h);
+        } else if (!isVisible(h)) {
+            show(act, h);
+        }
+    }
+
+    /** 首页信息流是不是停在顶部（主滚动容器不能再往上滚）：停顶必出。 */
+    private static boolean homeFeedAtTop(Activity act, Holder h) {
+        try {
+            View decor = decorOf(act);
+            if (!(decor instanceof ViewGroup)) return false;
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 2000;
+            View best = null;
+            long bestArea = 0;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == h.shield || v == h.bar) continue;
+                try {
+                    if (h.layer != null && v == h.layer.view()) continue;
+                } catch (Throwable ignored) {
+                }
+                if (v.getVisibility() == View.VISIBLE
+                        && v.getWidth() >= sw * 0.8f && v.getHeight() >= sh * 0.35f
+                        && (v.canScrollVertically(1) || v.canScrollVertically(-1))) {
+                    long area = (long) v.getWidth() * v.getHeight();
+                    if (area > bestArea) { bestArea = area; best = v; }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+            return best != null && !best.canScrollVertically(-1);
         } catch (Throwable ignored) {
             return false;
         }
@@ -2352,6 +2511,7 @@ public final class YoutubeDockController {
         h.blur = blur;
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
+        h.perfSettleUntil = h.lastAttachAt + 1800L;
 
         // 采样可行性只当诊断用：底栏还没量出尺寸时量一次必然落空，
         // 上一版就是把这个结果当成"永久关闭遮挡判据"的开关，于是侧栏怎么开都不收。
@@ -2551,6 +2711,7 @@ public final class YoutubeDockController {
                     // 点 tab 不是刷视频：解除触摸武装并短暂抑制收起判定，
                     // 防点按的手指滚动 / 切页后的第一下被误判成上滑翻页。
                     h.feedArmed = false;
+                    h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
@@ -2677,6 +2838,7 @@ public final class YoutubeDockController {
             public void run() {
                 try {
                     h.feedArmed = false;
+                    h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                     h.pageSwapHits = 0;
@@ -3125,7 +3287,8 @@ public final class YoutubeDockController {
         View decorV = act.getWindow() == null ? null : act.getWindow().getDecorView();
         // 强信号（换 content/底栏 detach/尺寸变）标记 barCheckDue 时立刻复查
         // 底栏节点，不等 %10 的 2 秒轮询；无信号时照旧 %10 兜底。
-        boolean barCheck = h.tick % 10 == 0 || h.barCheckDue;
+        boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
+        boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue;
         h.barCheckDue = false;
         if (decorV instanceof ViewGroup && barCheck) {
             ViewGroup latest = findTabLayout((View) decorV, act.getPackageName());
@@ -3217,7 +3380,7 @@ public final class YoutubeDockController {
         }
 
         // 模块设置页改的东西从文件里兜一次（广播没收到 / 宿主冷启动时靠这条）。
-        if (h.tick % 10 == 0) {
+        if (h.tick % 25 == 0 && !perfSettling) {
             try {
                 DockPrefs.syncFromModule(act);
             } catch (Throwable ignored) {
@@ -3249,7 +3412,7 @@ public final class YoutubeDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = new YoutubeAdapter().policy().skipBandSweeps();
-            if (DockPrefs.bottomTransparent(act) && !pddNoSweep
+            if (!perfSettling && h.tick % 2 == 0 && DockPrefs.bottomTransparent(act) && !pddNoSweep
                     && !h.videoKeepNative) {
                 YoutubeSelfMask.reclearBackgrounds();
             }
@@ -3266,7 +3429,7 @@ public final class YoutubeDockController {
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
-        if (isVisible(h) && h.tick % 4 == 0) takeOverBand(act, h);
+        if (isVisible(h) && !perfSettling && h.tick % 8 == 0) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3281,14 +3444,14 @@ public final class YoutubeDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && h.tick % 4 == 0) {
+        if (isVisible(h) && !h.videoKeepNative && !perfSettling && h.tick % 8 == 0) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if (h.tick % 2 == 0 && h.bar != null) {
+        if (!perfSettling && h.tick % 4 == 0 && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3327,7 +3490,7 @@ public final class YoutubeDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if (h.tick % 3 == 0) {
+        if (!perfSettling && h.tick % 6 == 0) {
             maskBandLayers(h);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
@@ -3337,7 +3500,7 @@ public final class YoutubeDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if (h.tick % 2 == 0 && !h.videoKeepNative
+        if (!perfSettling && h.tick % 5 == 0 && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -3473,10 +3636,21 @@ public final class YoutubeDockController {
         }
         h.okStreak = 0;
 
-        List<View> items = tabItems(h.bar);
-        if (items.size() >= 3) {
-            h.tabs.clear();
-            h.tabs.addAll(items);
+        // 性能优化：格子列表缓存 1s 重扫（底栏子数变/格子为空立刻重扫）；
+        // 选中态仍在 refreshTabs 每拍读，不降同步。
+        {
+            long nowTabs = SystemClock.uptimeMillis();
+            int childCount = h.bar == null ? -1 : h.bar.getChildCount();
+            if (h.tabs.size() < 3 || childCount != h.lastBarChildCount
+                    || nowTabs - h.lastTabsScanAt >= 1000L) {
+                h.lastTabsScanAt = nowTabs;
+                h.lastBarChildCount = childCount;
+                List<View> items = tabItems(h.bar);
+                if (items.size() >= 3) {
+                    h.tabs.clear();
+                    h.tabs.addAll(items);
+                }
+            }
         }
 
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -3500,7 +3674,7 @@ public final class YoutubeDockController {
         // 全页泵采样（pump 自带 80ms 节流+变化检测）：以前只视频页泵，
         // 非视频页位图永远是空的，painter 静默画不出/抛错时无兜底、整页没模糊。
         // 策略声明不泵的宿主（拼多多画树会闪）尊重策略，只走 painter。
-        if (h.backdrop != null
+        if (!perfSettling && h.tick % 2 == 0 && h.backdrop != null
                 && new YoutubeAdapter().policy().needsBackdropPump()) {
             try { h.backdrop.pump(); } catch (Throwable ignored) { }
         }
@@ -3616,6 +3790,11 @@ public final class YoutubeDockController {
             if (top != null && top != act && !top.isFinishing() && !top.isDestroyed()) return true;
         } catch (Throwable ignored) {
         }
+        // 首页上滑隐藏还成立：自愈不许 1.6 秒就把 Dock 放回来，
+        // 下滑/停顶由触摸与主路径自己放（用户 2026-12-19）。
+        if (h.homeScrollHidden && isHomeTab(h)) return true;
+        // 独立窗口弹层记账不再算「不在这一页」：菜单期 Dock 稳定显示
+        // （用户 2026-12-19），自愈不许被记账挡住放回。
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (decor == null) return false;
         String pkg = act.getPackageName();
@@ -3786,12 +3965,33 @@ public final class YoutubeDockController {
             h.hardWhy = h.lastWhy;
             return false;
         }
+        // ①.2 独立窗口弹层（PopupWindow / Dialog）记账不触发收起：
+        // 首页点 ⋮ 更多菜单 Dock 不用消失、只修抖动（用户 2026-12-19
+        // 纠正上一版菜单期硬收）。记账只供点击补点抑制/诊断；搜索页、
+        // 评论、推入页照常由下面 sheetOpen 硬证据收，频道主页不收
+        // （用户 2026-12-19 最终定：搜索还是收、频道主页不用收）。
         // 熔断期（noteFlip 已判定据自激）：此前 deepDisabled 只在帧级分支
         // 被读，YouTube 不是帧级宿主，熔断了 sheetOpen/contentSwap 照样
         // 每轮把 Dock 收掉——「有时候会消失」就是它（用户 2026-12-18）。
         // 熔断期内底栏几何还在原位就按显示走；另一页压上来（①）照收。
         if (h.deepDisabled && SystemClock.uptimeMillis() < h.deepDisabledUntil
                 && barGeometryOk(act, h)) {
+            // 熔断期也不许把搜索页/评论/推入页放出来：sheetOpen 是硬
+            // 证据（锁存防翻转，⋮ 菜单不算、频道主页不算），命中照收
+            // （用户 2026-12-19 最终定：搜索还是收）。
+            View bDecor = decorOf(act);
+            View bLayer = null;
+            try {
+                if (h.layer != null) bLayer = h.layer.view();
+            } catch (Throwable ignored) {
+            }
+            if (bDecor != null && Hosts.sheetOpen(act.getPackageName(), act,
+                    bDecor, h.bar, h.shield, bLayer)) {
+                h.lastWhy = "评论 / 搜索 / 推入页盖住（熔断期硬证据）";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
             h.geoBadStreak = 0;
             h.deepHide = false;
             h.hardHide = false;
@@ -3817,16 +4017,33 @@ public final class YoutubeDockController {
             } catch (Throwable ignored) {
             }
             if (Hosts.sheetOpen(act.getPackageName(), act, ytDecor, h.bar, h.shield, layerView)) {
+                // 评论/搜索盖住期间首页滚动隐藏态作废：关掉回来按原生显示。
+                h.homeScrollHidden = false;
                 h.lastWhy = "评论 / 弹层盖住";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
                 return false;
             }
             if (contentPageSwapped(ytDecor, h, act.getPackageName())) {
+                h.homeScrollHidden = false;
                 h.lastWhy = "压上了新的一页";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
                 return false;
+            }
+            // 首页翻动显隐（用户 2026-12-19：上滑消失、下滑出现，和原生
+            // 一样）：排在 retain 之前——retain 对首页无条件保留正是原先
+            // 上滑不消失的根。切走首页格/停在信息流顶部，隐藏态作废必出。
+            if (h.homeScrollHidden) {
+                if (!isHomeTab(h) || homeFeedAtTop(act, h)) {
+                    h.homeScrollHidden = false;
+                    Glass.log("Dock:YouTube 首页滚动隐藏态作废（切格/停顶）→Dock 出现");
+                } else {
+                    h.lastWhy = "首页上滑隐藏（跟原生）";
+                    h.hardHide = true;
+                    h.hardWhy = h.lastWhy;
+                    return false;
+                }
             }
             Boolean retain = Hosts.retainWhenNativeHidden(act.getPackageName(), ytDecor, h.bar);
             if (retain != null && retain) {
@@ -11593,6 +11810,7 @@ public static void takeOverBand55(Activity act, Holder h) {
     private static void refreshTabs(Activity act, Holder h) {
         DockLayer iso = h.layer;
         if (iso == null) return;
+        boolean perfSettlingR = SystemClock.uptimeMillis() < h.perfSettleUntil;
         try {
             boolean real = h.tabs.size() >= 3;
             String pkg = act.getPackageName();
@@ -11917,10 +12135,22 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (plusCell && Hosts.plusNoLabel(pkg)) {
                     labels[i] = "";   // 闲鱼卖闲置：只要图标不要文字（名字内部识别保留）
                 }
+                if (perfSettlingR && h.perfBadgeCache != null
+                    && h.perfBadgeCache.length == shown) {
+                badges[i] = h.perfBadgeCache[i];
+                badgeTexts[i] = h.perfBadgeTextCache == null ? null : h.perfBadgeTextCache[i];
+                badgeImages[i] = h.perfBadgeImageCache == null ? null : h.perfBadgeImageCache[i];
+            } else {
                 badges[i] = real && nativeIdx >= 0 && nativeIdx < h.tabs.size()
                         ? badgeOf(h.tabs.get(nativeIdx), shownNames[i], badgeTexts, badgeImages, i) : 0;
             }
+            }
 
+            if (!perfSettlingR) {
+                h.perfBadgeCache = badges.clone();
+                h.perfBadgeTextCache = badgeTexts.clone();
+                h.perfBadgeImageCache = badgeImages.clone();
+            }
             try {
                 h.shownName = (shownSelected >= 0 && shownSelected < shownNames.length)
                         ? shownNames[shownSelected] : null;
@@ -11967,6 +12197,9 @@ public static void takeOverBand55(Activity act, Holder h) {
             boolean needIcons = h.icons == null || sig != h.tabsSig
                     || h.icons.length != shown
                     || missingLine || missingFill || avatarRetry;
+            // 性能优化：沉降期已有图标就延后重建（头像/实心版沉降后补），不抢切格当帧。
+            if (needIcons && perfSettlingR && h.icons != null
+                    && h.icons.length == shown && !missingLine) needIcons = false;
             if (needIcons) {
                 {
                     Bitmap[] lines = new Bitmap[shown];
@@ -12223,6 +12456,11 @@ public static void takeOverBand55(Activity act, Holder h) {
             int tabW = tab.getWidth(), tabH = tab.getHeight();
             int best = 0;
             int bestScore = -1;
+            // 数字优先于红点：原生同格红点+数字并存，数字常是白字、红底在父层药丸上，
+            // 只看 TextView 自身背景会因「白字无红底」被拒，红点先占。被特征门拒的数字
+            // 先记下，同格确有红点时数字胜出。
+            int rejectedNum = 0;
+            String rejectedNumDiag = "";
             boolean dot = false;
             String bestText = null;
             android.graphics.Bitmap bestImage = null;
@@ -12287,6 +12525,18 @@ public static void takeOverBand55(Activity act, Holder h) {
                     int bgColor = badgeDrawableColor(v.getBackground());
                     int fgColor = badgeDrawableColor(v.getForeground());
                     boolean redBg = badgeIsBadgeColor(bgColor) || badgeIsBadgeColor(fgColor);
+                    if (!redBg) {
+                        // 红底药丸常在父/祖父层，数字 TextView 自身透明。
+                        View anc = v.getParent() instanceof View ? (View) v.getParent() : null;
+                        for (int ai = 0; anc != null && anc != tab && ai < 2; ai++) {
+                            if (badgeIsBadgeColor(badgeDrawableColor(anc.getBackground()))
+                                    || badgeIsBadgeColor(badgeDrawableColor(anc.getForeground()))) {
+                                redBg = true;
+                                break;
+                            }
+                            anc = anc.getParent() instanceof View ? (View) anc.getParent() : null;
+                        }
+                    }
                     String cls = v.getClass().getSimpleName();
                     String geo = Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
                             + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%";
@@ -12323,11 +12573,19 @@ public static void takeOverBand55(Activity act, Holder h) {
                                             + (redBg ? " 红底" : "") + (redText ? " 红字" : "")
                                             + (hint.length() > 0 ? " " + hint : "");
                                 }
-                            } else if (candN < 4) {
+                            } else {
+                                if (("无红底红字名字".equals(reject) || "白字无红底".equals(reject))
+                                        && num > rejectedNum) {
+                                    rejectedNum = num;
+                                    rejectedNumDiag = cls + " \"" + s + "\" " + geo
+                                            + " 数字优先(红点同格)";
+                                }
+                                if (candN < 4) {
                                 candN++;
                                 cand.append(" [拒:").append(cls).append(" \"").append(s)
                                         .append("\" ").append(geo).append(" ").append(reject)
                                         .append(hint.length() > 0 ? " " + hint : "").append("]");
+                                }
                             }
                         } else if (best == 0 && bestText == null && s.length() >= 1
                                 && s.length() <= 6 && !isLabel
@@ -12420,9 +12678,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            if (best == 0 && dot && rejectedNum > 0) {
+                best = rejectedNum;
+                diag = rejectedNumDiag;
+            }
+            // 角标优先级顺序（用户 2026-12-19 定，21 家统一）：数字 > 红点 > 文字 > 图片。
             int result = best > 0 ? best
-                    : (bestText != null ? -2
-                    : (bestImage != null ? -3 : (dot ? -1 : 0)));
+                    : (dot ? -1
+                    : (bestText != null ? -2 : (bestImage != null ? -3 : 0)));
             if (result == -2 && badgeTexts != null && idx >= 0
                     && idx < badgeTexts.length) badgeTexts[idx] = bestText;
             if (result == -3 && badgeImages != null && idx >= 0

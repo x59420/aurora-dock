@@ -102,6 +102,74 @@ import kotlin.math.roundToInt
 import java.util.function.Consumer
 import java.util.function.IntConsumer
 
+// 角标固定尺寸（用户 2026-12-19「角标固定一下大小」，21 家统一）：
+// 红点直径 8dp；数字/文字/图片角标高一律 15dp、最小宽 15dp，位数/字数只变宽不增高
+// （数字每多一位 +6dp、文字每多一字 +9dp）；字号 9dp 定值（dp 转 sp，不随宿主字体缩放变）。
+// 与 FallbackDock 的同名常量必须一致，改一处同步另一处。
+private const val BADGE_DOT_DP = 8f
+private const val BADGE_HEIGHT_DP = 15f
+private const val BADGE_DIGIT_CHAR_DP = 6f
+private const val BADGE_TEXT_CHAR_DP = 9f
+private const val BADGE_FONT_DP = 9f
+// 角标位置（用户 2026-12-19 对 QQ 原生截图确认，21 家统一）：挨着图标、
+// 压住图标右上角一点点，不飘出去。左边缘压进图标约 1/3 角标宽，
+// 顶边略高于图标顶 2dp；红点/数字/文字/图片同锚点（同顶边、同压入比例）
+// 视觉对齐。与 FallbackDock 同名常量一致，改一处同步另一处。
+private const val BADGE_OVERLAP_FRACTION = 1f / 3f
+private const val BADGE_TOP_LIFT_DP = 2f
+// 角标锚点跟图标形状（用户 2026-12-19「有的图标不是那样长着的」）：
+// 有的图标右上角是空的，按图标盒右上角固定锚会飘在空处。改量每张图标位图
+// 实际墨迹的右上角：上半部最右墨迹定右边缘、右半部最上墨迹定顶边，
+// 角标压住那一点。大小 15/8 不变。返回 [rightFrac, topFrac]（相对图标盒），
+// 无墨迹/读不到退回盒右上角 [1,0]。位图不变时由调用方缓存，不重复扫。
+private fun badgeInkAnchor(bitmap: Bitmap?): FloatArray {
+    if (bitmap == null || bitmap.isRecycled) return floatArrayOf(1f, 0f)
+    return try {
+        val w = bitmap.width; val h = bitmap.height
+        if (w <= 0 || h <= 0) return floatArrayOf(1f, 0f)
+        val px = IntArray(w * h)
+        bitmap.getPixels(px, 0, w, 0, 0, w, h)
+        val step = maxOf(1, maxOf(w, h) / 48)
+        var minX = w; var minY = h; var maxX = -1; var maxY = -1
+        var y = 0
+        while (y < h) {
+            var x = 0
+            while (x < w) {
+                if ((px[y * w + x] ushr 24) > 40) {
+                    if (x < minX) minX = x
+                    if (x > maxX) maxX = x
+                    if (y < minY) minY = y
+                    if (y > maxY) maxY = y
+                }
+                x += step
+            }
+            y += step
+        }
+        if (maxX < 0) return floatArrayOf(1f, 0f)
+        val inkW = (maxX - minX).coerceAtLeast(1)
+        val inkH = (maxY - minY).coerceAtLeast(1)
+        var rightInTop = minX; var topInRight = maxY
+        y = minY
+        while (y <= maxY) {
+            var x = minX
+            while (x <= maxX) {
+                if ((px[y * w + x] ushr 24) > 40) {
+                    if (y <= minY + inkH * 0.45f && x > rightInTop) rightInTop = x
+                    if (x >= minX + inkW * 0.55f && y < topInRight) topInRight = y
+                }
+                x += step
+            }
+            y += step
+        }
+        floatArrayOf(
+            ((rightInTop + 1).toFloat() / w).coerceIn(0.5f, 1f),
+            (topInRight.toFloat() / h).coerceIn(0f, 0.45f)
+        )
+    } catch (_: Throwable) {
+        floatArrayOf(1f, 0f)
+    }
+}
+
 /**
  * 玻璃层本体。
  *
@@ -166,6 +234,11 @@ class IsoOverlay private constructor(
     private var icons by mutableStateOf<List<ImageBitmap?>>(emptyList())
     /** 同一批格子的「原生实心」版（选中 / 拖动跟随那一格用它）。 */
     private var fills by mutableStateOf<List<ImageBitmap?>>(emptyList())
+    /** 每格图标墨迹右上角锚点（角标跟图标形状走，见 badgeInkAnchor）。 */
+    private var iconAnchors by mutableStateOf<List<FloatArray>>(emptyList())
+    private var fillAnchors by mutableStateOf<List<FloatArray>>(emptyList())
+    private var lastIconBitmaps: Array<Bitmap?> = emptyArray()
+    private var lastFillBitmaps: Array<Bitmap?> = emptyArray()
     /** 照片型图标（头像那格）：不要 tint，否则会变成一块纯色。 */
     private var keepColors by mutableStateOf<List<Boolean>>(emptyList())
     /** 末格头像标记：两态都原色，选中加描边环。 */
@@ -308,6 +381,8 @@ class IsoOverlay private constructor(
                     labels = labels,
                     icons = icons,
                     fills = fills,
+                    iconAnchors = iconAnchors,
+                    fillAnchors = fillAnchors,
                     keepColors = keepColors,
                     avatarFlags = avatarFlags,
                     keepLineColors = keepLineColors,
@@ -557,6 +632,11 @@ class IsoOverlay private constructor(
                 }
             }
         }
+        iconAnchors = iconArray.mapIndexed { i, bitmap ->
+            if (bitmap != null && i < lastIconBitmaps.size && lastIconBitmaps[i] === bitmap
+                && i < iconAnchors.size) iconAnchors[i] else badgeInkAnchor(bitmap)
+        }
+        lastIconBitmaps = iconArray.copyOf()
         selectedIndex = selected.coerceIn(0, maxOf(0, labelArray.size - 1))
     }
 
@@ -580,6 +660,12 @@ class IsoOverlay private constructor(
                 }
             }
         }
+        val fillBitmaps = fillArray ?: emptyArray()
+        fillAnchors = fillBitmaps.mapIndexed { i, bitmap ->
+            if (bitmap != null && i < lastFillBitmaps.size && lastFillBitmaps[i] === bitmap
+                && i < fillAnchors.size) fillAnchors[i] else badgeInkAnchor(bitmap)
+        }
+        lastFillBitmaps = fillBitmaps.copyOf()
         keepColors = (keepArray ?: BooleanArray(0)).map { it }
     }
 
@@ -652,6 +738,8 @@ private fun GlassSurface(
     labels: List<String>,
     icons: List<ImageBitmap?>,
     fills: List<ImageBitmap?> = emptyList(),
+    iconAnchors: List<FloatArray> = emptyList(),
+    fillAnchors: List<FloatArray> = emptyList(),
     keepColors: List<Boolean> = emptyList(),
     avatarFlags: List<Boolean> = emptyList(),
     keepLineColors: List<Boolean> = emptyList(),
@@ -1262,12 +1350,27 @@ private fun GlassSurface(
             && labels.isNotEmpty()
         ) {
             val n = labels.size.coerceAtLeast(1)
-            val cellW = tabsRect.width().toFloat() / n
-            val dot = with(density) { 15.dp.toPx() }
+            // 容器内边距 4dp（同 LiquidBottomTabs 格中心口径）。
+            val pad = with(density) { 4.dp.toPx() }
+            val cellW = (tabsRect.width().toFloat() - pad * 2f) / n
+            val dot = with(density) { BADGE_HEIGHT_DP.dp.toPx() }
             badges.forEachIndexed { i, count ->
                 if (count == 0 || i >= n) return@forEachIndexed
-                val cx = tabsRect.left + cellW * (i + 0.5f) + cellW * 0.17f
-                val cy = tabsRect.top + tabsRect.height() * 0.28f
+                val iconDp = iconSizes.getOrNull(i)?.takeIf { it > 0f } ?: 24f
+                val iconPx = with(density) { iconDp.dp.toPx() }
+                // 锚点跟当前显示图标的墨迹右上角走（选中格实心版、其余线框版），
+                // 图标右上角空的形状角标不再飘空处。
+                val anchor = (if (i == selectedIndex) fillAnchors.getOrNull(i) else null)
+                    ?: iconAnchors.getOrNull(i)
+                val iconRight = tabsRect.left + pad + cellW * (i + 0.5f) - iconPx / 2f +
+                    iconPx * (anchor?.getOrNull(0) ?: 1f)
+                // 有标签时图标列（图标+12sp 标签）在 64dp 栏内居中，图标顶约在栏顶下 13dp；
+                // 无标签时图标在栏高内居中。再加墨迹顶边偏移。
+                val iconTop = (if (labels.getOrNull(i).isNullOrEmpty()) {
+                    tabsRect.top + (tabsRect.height() - iconPx) / 2f
+                } else {
+                    tabsRect.top + with(density) { 13.dp.toPx() }
+                }) + iconPx * (anchor?.getOrNull(1) ?: 0f)
                 val badgeText = if (count == -2) badgeTexts.getOrNull(i).orEmpty() else ""
                 val badgeImage = if (count == -3) badgeImages.getOrNull(i) else null
                 if (count == -2 && badgeText.isEmpty()) return@forEachIndexed
@@ -1279,26 +1382,30 @@ private fun GlassSurface(
                     else -> count.toString()
                 }
                 val w = when {
-                    count == -1 -> with(density) { 8.dp.toPx() }
-                    count == -3 -> with(density) { 18.dp.toPx() }
+                    count == -1 -> with(density) { BADGE_DOT_DP.dp.toPx() }
+                    count == -3 -> with(density) { BADGE_HEIGHT_DP.dp.toPx() }
                     count == -2 -> dot + with(density) {
-                        (label.length - 1).coerceAtLeast(0) * 9.dp.toPx()
+                        (label.length - 1).coerceAtLeast(0) * BADGE_TEXT_CHAR_DP.dp.toPx()
                     }
                     else -> dot + with(density) {
-                        (label.length - 1).coerceAtLeast(0) * 6.dp.toPx()
+                        (label.length - 1).coerceAtLeast(0) * BADGE_DIGIT_CHAR_DP.dp.toPx()
                     }
                 }
                 val h = when (count) {
-                    -1 -> with(density) { 8.dp.toPx() }
-                    -3 -> with(density) { 18.dp.toPx() }
+                    -1 -> with(density) { BADGE_DOT_DP.dp.toPx() }
+                    -3 -> with(density) { BADGE_HEIGHT_DP.dp.toPx() }
                     else -> dot
                 }
                 Box(
                     modifier = Modifier
                         .graphicsLayer { alpha = (1f - collapseProgress * 2f).coerceIn(0f, 1f) }
                         .offset(
-                            with(density) { (cx - w / 2f).toDp() },
-                            with(density) { (cy - h / 2f).toDp() }
+                            with(density) {
+                                (iconRight - w * BADGE_OVERLAP_FRACTION).toDp()
+                            },
+                            with(density) {
+                                (iconTop - BADGE_TOP_LIFT_DP.dp.toPx()).toDp()
+                            }
                         )
                         .size(
                             with(density) { w.toDp() },
@@ -1322,9 +1429,10 @@ private fun GlassSurface(
                         Text(
                             text = label,
                             color = Color.White,
-                            fontSize = 9.sp,
-                            lineHeight = 9.sp,
-                            maxLines = 1
+                            fontSize = with(density) { BADGE_FONT_DP.dp.toSp() },
+                            lineHeight = with(density) { BADGE_FONT_DP.dp.toSp() },
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -1542,6 +1650,7 @@ private fun GlassSurface(
                 open = fanOpen,
                 labels = labels,
                 icons = icons,
+                iconAnchors = iconAnchors,
                 selectedIndex = selectedIndex,
                 isBlurEnabled = isBlurEnabled,
                 hideSurface = hideSurface,
@@ -1578,6 +1687,7 @@ private fun FanDock(
     open: Boolean,
     labels: List<String>,
     icons: List<ImageBitmap?>,
+    iconAnchors: List<FloatArray> = emptyList(),
     selectedIndex: Int,
     isBlurEnabled: Boolean,
     hideSurface: Boolean,
@@ -1632,7 +1742,7 @@ private fun FanDock(
         val isPlus = index == plusIndex
         val isSelected = index == selectedIndex
         val ink = if (accent != 0 && isSelected) Color(accent) else surfaceInk
-        val dot = with(density) { 15.dp.toPx() }
+        val dot = with(density) { BADGE_HEIGHT_DP.dp.toPx() }
         val badge = badges.getOrNull(index) ?: 0
 
         Box(
@@ -1710,26 +1820,39 @@ private fun FanDock(
                     else -> badge.toString()
                 }
                 val badgeW = when {
-                    badge == -1 -> with(density) { 8.dp.toPx() }
-                    badge == -3 -> with(density) { 18.dp.toPx() }
+                    badge == -1 -> with(density) { BADGE_DOT_DP.dp.toPx() }
+                    badge == -3 -> with(density) { BADGE_HEIGHT_DP.dp.toPx() }
                     badge == -2 -> dot + with(density) {
-                        (badgeLabel.length - 1).coerceAtLeast(0) * 9.dp.toPx()
+                        (badgeLabel.length - 1).coerceAtLeast(0) * BADGE_TEXT_CHAR_DP.dp.toPx()
                     }
                     else -> dot + with(density) {
-                        (badgeLabel.length - 1).coerceAtLeast(0) * 6.dp.toPx()
+                        (badgeLabel.length - 1).coerceAtLeast(0) * BADGE_DIGIT_CHAR_DP.dp.toPx()
                     }
                 }
                 val badgeH = when (badge) {
-                    -1 -> with(density) { 8.dp.toPx() }
-                    -3 -> with(density) { 18.dp.toPx() }
+                    -1 -> with(density) { BADGE_DOT_DP.dp.toPx() }
+                    -3 -> with(density) { BADGE_HEIGHT_DP.dp.toPx() }
                     else -> dot
                 }
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset(
-                            with(density) { (dot * 0.42f).toDp() },
-                            with(density) { (-dot * 0.12f).toDp() }
+                            // 图标 24dp 在球内居中，锚点跟墨迹右上角走：
+                            // 角标左边缘压进墨迹右边缘 1/3 角标宽。
+                            with(density) {
+                                val anchor = iconAnchors.getOrNull(index)
+                                (-ball / 2f - 12.dp.toPx()
+                                    + 24.dp.toPx() * (anchor?.getOrNull(0) ?: 1f)
+                                    + badgeW * (1f - BADGE_OVERLAP_FRACTION)).toDp()
+                            },
+                            // 墨迹顶边 = (球径 - 24dp) / 2 + 24dp*topFrac，再高出 2dp。
+                            with(density) {
+                                val anchor = iconAnchors.getOrNull(index)
+                                ((ball - 24.dp.toPx()) / 2f
+                                    + 24.dp.toPx() * (anchor?.getOrNull(1) ?: 0f)
+                                    - BADGE_TOP_LIFT_DP.dp.toPx()).toDp()
+                            }
                         )
                         .size(
                             with(density) { badgeW.toDp() },
@@ -1753,9 +1876,10 @@ private fun FanDock(
                         Text(
                             text = badgeLabel,
                             color = Color.White,
-                            fontSize = 9.sp,
-                            lineHeight = 9.sp,
-                            maxLines = 1
+                            fontSize = with(density) { BADGE_FONT_DP.dp.toSp() },
+                            lineHeight = with(density) { BADGE_FONT_DP.dp.toSp() },
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
