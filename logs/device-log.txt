@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:20:26
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:22:01
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 内边距=312→312 根底=2772 dockTop=2473] 领券[未认到 id找到=false]
@@ -897,3 +897,128 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:20:26
 12-19 04:20:25  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
 12-19 04:20:25  I [拼多多] Dock:Dock 恢复显示
 12-19 04:20:26  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=1 聊天=0 焦点=0 原因=
+12-19 04:20:30  I [QQ] QQ:玻璃位置 Rect(128, 1480 - 1152, 1684)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-19 04:20:33  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2772(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=9 上移=0 说明=根视图 1280x2772 采样页=开(点我领券) 选中=1/多多视频 画=1721/失败0 取景上移=开 票=0/6/0/0/0
+12-19 04:20:33  I [拼多多] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 04:20:33  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 04:20:33  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=1 聊天=0 焦点=0 原因=
+12-19 04:20:38  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 04:20:43  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 04:20:44  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=1 聊天=0 焦点=0 原因=
+12-19 04:20:55  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=1 聊天=0 焦点=0 原因=
+12-19 04:20:58  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 04:21:03  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 04:21:07  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-19 04:21:07  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 导航栏容器 RelativeLayout 1280x230
+12-19 04:21:07  I [QQ] QQ:导航栏那条上的层 tab=0 RelativeLayout 1280x230 top=2575 bottom=2805/2772 真列表内(保护) 带内容
+12-19 04:21:08  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 04:21:13  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 04:21:16  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=1 聊天=0 焦点=0 原因=
+12-19 04:21:17  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2772(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=9 上移=0 说明=根视图 1280x2772 采样页=开(点我领券) 选中=1/多多视频 画=1721/失败0 取景上移=开 票=0/7/0/0/0
+12-19 04:21:17  I [拼多多] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false 根视图 1280x2772 · 1280x468 · 视频层 2 · alpha 255 · luma 39 · 采样帧龄 51363ms
+12-19 04:21:17  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 255 · luma 39 · 采样帧龄 51367ms
+12-19 04:21:17  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 43 · 采样帧龄 51462ms
+12-19 04:21:17  I [拼多多] 拼多多:角标识别 聊天=0 无候选
+12-19 04:21:17  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 39 · 采样帧龄 52489ms
+12-19 04:21:19  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 39 · 采样帧龄 52501ms
+12-19 04:21:19  W [拼多多] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:21:19  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 52524ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:21:19  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-19 04:21:19  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
+12-19 04:21:20  I [拼多多] Dock:拼多多内容让位（主内容 FrameLayout，这个实例只写这一次）
+12-19 04:21:23  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 04:21:26  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=1 聊天=0 焦点=0 原因=
+12-19 04:21:27  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=39 上移=0 说明=ok 采样页=关 选中=3/聊天 画=1925/失败0 取景上移=开 票=0/2/0/4/0
+12-19 04:21:34  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 04:21:34  I [拼多多] Dock:整屏祖先带底色，不摘（摘了整页会发黑） MainFrameContainerView 1280x2772
+12-19 04:21:34  I [拼多多] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-19 04:21:37  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=39 上移=0 说明=ok 采样页=关 选中=0/首页 画=2101/失败0 取景上移=开 票=1/0/0/4/0
+12-19 04:21:37  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-19 04:21:37  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 72480ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:21:39  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-19 04:21:41  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-19 04:21:41  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-19 04:21:43  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=103px 目标底边=2460 dockTop=2473
+12-19 04:21:43  I [拼多多] Dock:视频区保留原生（不抬控件/不去底色/不延伸/挡板只盖胶囊，PDD）
+12-19 04:21:43  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 77415ms
+12-19 04:21:43  I [拼多多] Dock:拼多多采样开（多多视频，视频帧/位图进 backdrop 模糊）
+12-19 04:21:43  I [拼多多] 背景采样：检测到视频层 2 个（GLRenderTextureView）
+12-19 04:21:43  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 42 · 采样帧龄 77502ms
+12-19 04:21:43  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 170 · luma 51 · 采样帧龄 77522ms
+12-19 04:21:43  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
+12-19 04:21:43  I [拼多多] Dock:视频流收起成按钮（上滑翻页）
+12-19 04:21:43  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 191 · luma 61 · 采样帧龄 38ms
+12-19 04:21:43  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=97 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 114 · 采样帧龄 62ms
+12-19 04:21:44  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=92 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 114 · 采样帧龄 44ms
+12-19 04:21:44  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 04:21:44  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 233 · luma 105 · 采样帧龄 40ms
+12-19 04:21:44  I [拼多多] Dock:视频流展开（回滑）
+12-19 04:21:44  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 114 · 采样帧龄 69ms
+12-19 04:21:44  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=62 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 113 · 采样帧龄 108ms
+12-19 04:21:44  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=20 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 131 · 采样帧龄 46ms
+12-19 04:21:44  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=11 停采=false ok · 1280x468 · 视频层 2 · alpha 42 · luma 19 · 采样帧龄 36ms
+12-19 04:21:44  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=9 停采=false ok · 1280x468 · 视频层 2 · alpha 21 · luma 9 · 采样帧龄 83ms
+12-19 04:21:44  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=8 停采=false ok · 1280x468 · 视频层 2 · alpha 21 · luma 9 · 采样帧龄 115ms
+12-19 04:21:46  W [拼多多] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:21:46  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 21 · luma 9 · 采样帧龄 945ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:21:46  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 21 · luma 9 · 采样帧龄 949ms
+12-19 04:21:46  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-19 04:21:46  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
+12-19 04:21:46  I [拼多多] 背景采样：检测到视频层 2 个（GLRenderTextureView）
+12-19 04:21:46  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 21 · luma 9 · 采样帧龄 1689ms
+12-19 04:21:46  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 59 · 采样帧龄 38ms
+12-19 04:21:46  I [拼多多] Dock:视频区保留原生（不抬控件/不去底色/不延伸/挡板只盖胶囊，PDD）
+12-19 04:21:46  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 127 · luma 51 · 采样帧龄 49ms
+12-19 04:21:48  I [拼多多] Dock:拼多多状态 让位=主内容底2707/底栏上沿2496(已覆盖) h=2707 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=47 上移=0 说明=ok 采样页=开(多多视频) 选中=1/多多视频 画=2591/失败0 取景上移=开 票=0/3/2/1/0
+12-19 04:21:48  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
+12-19 04:21:48  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 2 · alpha 127 · luma 37 · 采样帧龄 40ms
+12-19 04:21:48  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 2 · alpha 127 · luma 37 · 采样帧龄 85ms
+12-19 04:21:48  W [拼多多] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:21:48  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 127 · luma 37 · 采样帧龄 435ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:21:48  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-19 04:21:50  I [拼多多] Dock:拼多多内容让位（主内容 FrameLayout，这个实例只写这一次）
+12-19 04:21:50  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
+12-19 04:21:50  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=103px 目标底边=2460 dockTop=2473
+12-19 04:21:50  I [拼多多] Dock:视频区保留原生（不抬控件/不去底色/不延伸/挡板只盖胶囊，PDD）
+12-19 04:21:50  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
+12-19 04:21:50  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 127 · luma 37 · 采样帧龄 2215ms
+12-19 04:21:50  I [拼多多] Dock:拼多多采样开（多多视频，视频帧/位图进 backdrop 模糊）
+12-19 04:21:50  I [拼多多] 背景采样：检测到视频层 2 个（GLRenderTextureView）
+12-19 04:21:50  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 127 · luma 37 · 采样帧龄 2239ms
+12-19 04:21:50  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 46 · 采样帧龄 24ms
+12-19 04:21:53  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 37 · 采样帧龄 38ms
+12-19 04:21:53  I [拼多多] Dock:拼多多内容让位（主内容 FrameLayout，这个实例只写这一次）
+12-19 04:21:53  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
+12-19 04:21:53  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
+12-19 04:21:54  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=103px 目标底边=2460 dockTop=2473
+12-19 04:21:54  I [拼多多] Dock:视频区保留原生（不抬控件/不去底色/不延伸/挡板只盖胶囊，PDD）
+12-19 04:21:54  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 37 · 采样帧龄 1508ms
+12-19 04:21:54  I [拼多多] Dock:拼多多采样开（多多视频，视频帧/位图进 backdrop 模糊）
+12-19 04:21:54  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
+12-19 04:21:55  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 04:21:55  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 148 · luma 54 · 采样帧龄 17ms
+12-19 04:21:55  I [拼多多] Dock:视频流收起成按钮（上滑翻页）
+12-19 04:21:55  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 56 · 采样帧龄 38ms
+12-19 04:21:57  I [拼多多] Dock:视频流展开（回滑）
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 170 · luma 46 · 采样帧龄 45ms
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=70 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 95 · 采样帧龄 28ms
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=33 停采=false ok · 1280x468 · 视频层 2 · alpha 170 · luma 64 · 采样帧龄 24ms
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=15 停采=false ok · 1280x468 · 视频层 2 · alpha 63 · luma 21 · 采样帧龄 24ms
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=10 停采=false ok · 1280x468 · 视频层 2 · alpha 21 · luma 8 · 采样帧龄 28ms
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=9 停采=false ok · 1280x468 · 视频层 2 · alpha 21 · luma 7 · 采样帧龄 62ms
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=8 停采=false ok · 1280x468 · 视频层 2 · alpha 21 · luma 7 · 采样帧龄 97ms
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 21 · luma 7 · 采样帧龄 135ms
+12-19 04:21:57  I [拼多多] Dock:视频流收起成按钮（上滑翻页）
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 42 · luma 12 · 采样帧龄 53ms
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=97 停采=false ok · 1280x468 · 视频层 2 · alpha 191 · luma 59 · 采样帧龄 30ms
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=94 停采=false ok · 1280x468 · 视频层 2 · alpha 170 · luma 51 · 采样帧龄 21ms
+12-19 04:21:57  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=92 停采=false ok · 1280x468 · 视频层 2 · alpha 170 · luma 52 · 采样帧龄 39ms
+12-19 04:21:58  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2772(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=61 上移=0 说明=ok 采样页=开(多多视频) 选中=1/多多视频 画=3109/失败0 取景上移=开 票=0/4/1/1/0
+12-19 04:21:58  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 60 · 采样帧龄 27ms
+12-19 04:21:58  I [拼多多] Dock:视频流展开（回滑）
+12-19 04:21:58  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 56 · 采样帧龄 23ms
+12-19 04:22:00  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 31 · 采样帧龄 40ms
+12-19 04:22:00  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 31 · 采样帧龄 49ms
+12-19 04:22:00  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 148 · luma 31 · 采样帧龄 77ms
+12-19 04:22:00  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
+12-19 04:22:00  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
