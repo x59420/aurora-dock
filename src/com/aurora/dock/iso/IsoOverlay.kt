@@ -212,8 +212,13 @@ class IsoOverlay private constructor(
     private var plusWide = mutableStateOf(false)
     /** 选中时图标缩放回弹（陌陌原生 SVGA 选中动画：0.76→1.10→0.97→1.0）。 */
     private var iconBounce = mutableStateOf(false)
-    /** 每格的角标数（0 = 不画）。抖音「消息」那种未读角标。 */
+    /** 每格的角标：0 不画、-1 纯红点、-2 文字、-3 图片、1~99 数字、100 = 99+。
+     *  落点按用户清单在各家控制器里把门，这里只按形态画。 */
     private var badges = mutableStateOf<List<Int>>(emptyList())
+    /** 文字角标原文（-2 的格）。 */
+    private var badgeTexts = mutableStateOf<List<String?>>(emptyList())
+    /** 图片角标位图（-3 的格，原生 Drawable 的复制）。 */
+    private var badgeImages = mutableStateOf<List<ImageBitmap?>>(emptyList())
     /** 扇形模式（只在抖音上开）：平时一颗球，点开五个沿弧线散开。 */
     private var fanEnabled = mutableIntStateOf(0)
     /** 收起态那颗球的矩形（overlay 坐标）。 */
@@ -318,6 +323,8 @@ class IsoOverlay private constructor(
                     plusSquare = plusSquare.value,
                     plusWide = plusWide.value,
                     badges = badges.value,
+                    badgeTexts = badgeTexts.value,
+                    badgeImages = badgeImages.value,
                     iconBounceEnabled = iconBounce.value,
                     onTabClick = { index -> onTabClick.accept(index) },
                     onPlusClick = { onPlusClick.run() },
@@ -473,11 +480,25 @@ class IsoOverlay private constructor(
         if (iconBounce.value != on) iconBounce.value = on
     }
 
-    /** 每格的角标数，长度和 tabs 对齐；0 / 不足长度的一律不画。 */
+    /** 每格的角标编码，长度和 tabs 对齐；0 / 不足长度的一律不画。 */
     fun setBadges(counts: IntArray) {
         if (disposed) return
-        val list = counts.map { it.coerceAtLeast(0) }
+        val list = counts.map { it.coerceIn(-3, 100) }
         if (badges.value != list) badges.value = list
+    }
+
+    /** 文字角标原文，与 setBadges 同格对齐。 */
+    fun setBadgeTexts(texts: Array<String?>) {
+        if (disposed) return
+        val list = texts.toList()
+        if (badgeTexts.value != list) badgeTexts.value = list
+    }
+
+    /** 图片角标位图，与 setBadges 同格对齐。 */
+    fun setBadgeImages(images: Array<Bitmap?>) {
+        if (disposed) return
+        val list = images.map { it?.takeIf { b -> !b.isRecycled }?.asImageBitmap() }
+        if (badgeImages.value != list) badgeImages.value = list
     }
 
     fun setBackdrop(bitmap: Bitmap?) {
@@ -646,6 +667,8 @@ private fun GlassSurface(
     plusSquare: Boolean = false,
     plusWide: Boolean = false,
     badges: List<Int> = emptyList(),
+    badgeTexts: List<String?> = emptyList(),
+    badgeImages: List<ImageBitmap?> = emptyList(),
     iconBounceEnabled: Boolean = false,
     hostPainter: Consumer<android.graphics.Canvas>?,
     backdropVideo: Boolean = false,
@@ -1242,28 +1265,68 @@ private fun GlassSurface(
             val cellW = tabsRect.width().toFloat() / n
             val dot = with(density) { 15.dp.toPx() }
             badges.forEachIndexed { i, count ->
-                if (count <= 0 || i >= n) return@forEachIndexed
+                if (count == 0 || i >= n) return@forEachIndexed
                 val cx = tabsRect.left + cellW * (i + 0.5f) + cellW * 0.17f
                 val cy = tabsRect.top + tabsRect.height() * 0.28f
+                val badgeText = if (count == -2) badgeTexts.getOrNull(i).orEmpty() else ""
+                val badgeImage = if (count == -3) badgeImages.getOrNull(i) else null
+                if (count == -2 && badgeText.isEmpty()) return@forEachIndexed
+                if (count == -3 && badgeImage == null) return@forEachIndexed
+                val label = when {
+                    count == -2 -> badgeText
+                    count < 0 -> ""
+                    count > 99 -> "99+"
+                    else -> count.toString()
+                }
+                val w = when {
+                    count == -1 -> with(density) { 8.dp.toPx() }
+                    count == -3 -> with(density) { 18.dp.toPx() }
+                    count == -2 -> dot + with(density) {
+                        (label.length - 1).coerceAtLeast(0) * 9.dp.toPx()
+                    }
+                    else -> dot + with(density) {
+                        (label.length - 1).coerceAtLeast(0) * 6.dp.toPx()
+                    }
+                }
+                val h = when (count) {
+                    -1 -> with(density) { 8.dp.toPx() }
+                    -3 -> with(density) { 18.dp.toPx() }
+                    else -> dot
+                }
                 Box(
                     modifier = Modifier
                         .graphicsLayer { alpha = (1f - collapseProgress * 2f).coerceIn(0f, 1f) }
                         .offset(
-                            with(density) { (cx - dot / 2f).toDp() },
-                            with(density) { (cy - dot / 2f).toDp() }
+                            with(density) { (cx - w / 2f).toDp() },
+                            with(density) { (cy - h / 2f).toDp() }
                         )
-                        .size(with(density) { dot.toDp() })
+                        .size(
+                            with(density) { w.toDp() },
+                            with(density) { h.toDp() }
+                        )
                         .clip(CircleShape)
-                        .background(Color(0xFFFE2C55)),
+                        .then(
+                            if (count == -3) Modifier
+                            else Modifier.background(Color(0xFFFE2C55))
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = if (count > 99) "99+" else count.toString(),
-                        color = Color.White,
-                        fontSize = 9.sp,
-                        lineHeight = 9.sp,
-                        maxLines = 1
-                    )
+                    if (count == -3 && badgeImage != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = badgeImage,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else if (label.isNotEmpty()) {
+                        Text(
+                            text = label,
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            lineHeight = 9.sp,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
@@ -1485,6 +1548,8 @@ private fun GlassSurface(
                 dark = dark,
                 accent = accent,
                 badges = badges,
+                badgeTexts = badgeTexts,
+                badgeImages = badgeImages,
                 plusIndex = plusInline,
                 onTabClick = onTabClick,
                 onToggle = onFanToggle
@@ -1519,6 +1584,8 @@ private fun FanDock(
     dark: Boolean,
     accent: Int,
     badges: List<Int>,
+    badgeTexts: List<String?> = emptyList(),
+    badgeImages: List<ImageBitmap?> = emptyList(),
     /** 哪一格是那颗「＋」（-1 = 没有）。扇形里它就是发布键那颗球。 */
     plusIndex: Int = -1,
     onTabClick: (Int) -> Unit,
@@ -1633,7 +1700,30 @@ private fun FanDock(
                     )
                 }
             }
-            if (badge > 0) {
+            if (badge != 0) {
+                val badgeText = if (badge == -2) badgeTexts.getOrNull(index).orEmpty() else ""
+                val badgeImage = if (badge == -3) badgeImages.getOrNull(index) else null
+                val badgeLabel = when {
+                    badge == -2 -> badgeText
+                    badge < 0 -> ""
+                    badge > 99 -> "99+"
+                    else -> badge.toString()
+                }
+                val badgeW = when {
+                    badge == -1 -> with(density) { 8.dp.toPx() }
+                    badge == -3 -> with(density) { 18.dp.toPx() }
+                    badge == -2 -> dot + with(density) {
+                        (badgeLabel.length - 1).coerceAtLeast(0) * 9.dp.toPx()
+                    }
+                    else -> dot + with(density) {
+                        (badgeLabel.length - 1).coerceAtLeast(0) * 6.dp.toPx()
+                    }
+                }
+                val badgeH = when (badge) {
+                    -1 -> with(density) { 8.dp.toPx() }
+                    -3 -> with(density) { 18.dp.toPx() }
+                    else -> dot
+                }
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -1641,18 +1731,33 @@ private fun FanDock(
                             with(density) { (dot * 0.42f).toDp() },
                             with(density) { (-dot * 0.12f).toDp() }
                         )
-                        .size(with(density) { dot.toDp() })
+                        .size(
+                            with(density) { badgeW.toDp() },
+                            with(density) { badgeH.toDp() }
+                        )
                         .clip(CircleShape)
-                        .background(Color(0xFFFE2C55)),
+                        .then(
+                            if (badge == -3) Modifier
+                            else Modifier.background(Color(0xFFFE2C55))
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = if (badge > 99) "99+" else badge.toString(),
-                        color = Color.White,
-                        fontSize = 9.sp,
-                        lineHeight = 9.sp,
-                        maxLines = 1
-                    )
+                    if (badge == -3 && badgeImage != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = badgeImage,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else if (badgeLabel.isNotEmpty()) {
+                        Text(
+                            text = badgeLabel,
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            lineHeight = 9.sp,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
