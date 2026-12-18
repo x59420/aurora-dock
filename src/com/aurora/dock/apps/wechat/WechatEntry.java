@@ -44,28 +44,34 @@ public final class WechatEntry {
         } catch (Throwable ignored) {
         }
 
-        // 重钩子只挂主进程：appbrand/xweb/push 等子进程没有底栏，
+        // 钩子只挂主进程：appbrand/xweb/push 等子进程没有底栏，
         // 却要为每一次 View setter/addView 付钩子开销（0.2.37 起全进程挂，
         // 微信进聊天后主进程两次重启、无异常栈，先把子进程摘干净）。
+        // 2026-12-18 公众号文章闪退：日志停在 xweb 子进程起来之后、无崩溃栈，
+        // 子进程里还在跑的 Activity 生命周期/弹窗/页面启动/底栏创建/聊天
+        // Fragment 钩子是嫌疑面 —— 子进程摘到只剩设置同步 + 崩溃捕获，
+        // toast 也不再弹；崩溃捕获反过来扩到全部子进程，下次闪退能拿到栈。
         boolean mainProcess = lp.processName == null
                 || Hosts.WX.equals(lp.processName);
-        if (mainProcess) {
-            installCrashLogger();
-            // 布局守卫分发点钩子先挂：后面任何一次让位登记都靠它拦宿主写回。
-            com.aurora.dock.apps.wechat.WxLayoutGuard.installHooks();
+        installCrashLogger(lp.processName);
+        if (!mainProcess) {
+            hookApplication(false);
+            LogBus.writeAlways("微信:子进程只留设置同步+崩溃捕获 process="
+                    + lp.processName);
+            return;
         }
+        // 布局守卫分发点钩子先挂：后面任何一次让位登记都靠它拦宿主写回。
+        com.aurora.dock.apps.wechat.WxLayoutGuard.installHooks();
         hookActivityCreate();
-        if (mainProcess) {
-            hookContentSignals();
-            hookBarAddRemove();
-        }
+        hookContentSignals();
+        hookBarAddRemove();
         hookActivityResume();
         hookActivityPause();
         hookActivityDestroy();
         hookWindowFocus();
         hookStarts();
         hookPopups();
-        hookApplication();
+        hookApplication(true);
         registerToCurrentApplication();
         hookTabBarCreated(lp.classLoader);
         com.aurora.dock.apps.wechat.WxChatFragment.hook(lp.classLoader);
@@ -79,9 +85,11 @@ public final class WechatEntry {
 
     /**
      * 崩溃栈捕获：日志里只有进程重启、没有异常栈时没法判读。
+     * 主进程和全部子进程（xweb/appbrand/push 等）都装，栈里带进程名 ——
+     * 公众号文章走 xweb 子进程渲染，只装主进程时那边崩了什么都留不下。
      * 记录后原样交给原 handler（系统照常杀进程），绝不吞崩溃。
      */
-    private static void installCrashLogger() {
+    private static void installCrashLogger(final String processName) {
         if (CRASH_LOGGER_INSTALLED) return;
         CRASH_LOGGER_INSTALLED = true;
         try {
@@ -94,7 +102,8 @@ public final class WechatEntry {
                             try {
                                 java.io.StringWriter sw = new java.io.StringWriter();
                                 e.printStackTrace(new java.io.PrintWriter(sw));
-                                String stack = "微信进程崩溃 thread="
+                                String stack = "微信进程崩溃 process="
+                                        + processName + " thread="
                                         + (t == null ? "?" : t.getName()) + "\n" + sw;
                                 for (int i = 0; i < stack.length(); i += 450) {
                                     LogBus.writeAlways(stack.substring(i,
@@ -124,6 +133,15 @@ public final class WechatEntry {
                     try {
                         if (!(param.thisObject instanceof Activity)) return;
                         Activity act = (Activity) param.thisObject;
+                        // 公众号文章页诊断：点文章闪退时日志停在进页之前，
+                        // 分不清崩在进文章页还是渲染中。文章/WebView 页一启动
+                        // 就即时发一条（writeAlways 不走缓冲，紧接着崩也留得下；
+                        // 接收端仍按「记录日志」开关决定落不落盘）。
+                        String pageName = act.getClass().getName();
+                        if (pageName.contains("BrandService")
+                                || pageName.toLowerCase().contains("webview")) {
+                            LogBus.writeAlways("微信:文章/WebView页启动 " + pageName);
+                        }
                         registerLifecycle(act.getApplication());
                         com.aurora.dock.apps.wechat.WxDockController.onAnyCreate(act);
                     } catch (Throwable t) {
@@ -386,8 +404,12 @@ public final class WechatEntry {
         return null;
     }
 
-    /** 设置界面的改动通过广播立刻同步进来；顺便挂上系统生命周期回调。 */
-    private static void hookApplication() {
+    /**
+     * 设置界面的改动通过广播立刻同步进来；主进程顺便挂上系统生命周期回调。
+     * 子进程只做设置同步：生命周期回调会把 Dock 控制器逻辑带进 xweb 等
+     * 子进程，正是这次要摘掉的嫌疑面。
+     */
+    private static void hookApplication(final boolean mainProcess) {
         try {
             XposedHelpers.findAndHookMethod(Application.class, "onCreate",
                     new XC_MethodHook() {
@@ -405,7 +427,7 @@ public final class WechatEntry {
                                 Glass.warnOnce("settings-register",
                                         "注册设置同步失败: " + t);
                             }
-                            registerLifecycle(app);
+                            if (mainProcess) registerLifecycle(app);
                         }
                     });
         } catch (Throwable t) {

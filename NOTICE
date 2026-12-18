@@ -47,21 +47,40 @@ Copyright (C) 2026 x59420
   https://github.com/big-dictator/LiquidTab
   License: GPL-3.0（原文见 licenses/GPL-3.0.txt）
 
-  src/io/github/offlineglass/hook/adapters/douyin/DouyinPageController.kt
-  src/io/github/offlineglass/hook/adapters/douyin/DouyinControlMarginGuard.kt
-  src/io/github/offlineglass/hook/adapters/douyin/DouyinFeedCornerMasks.kt
-  src/io/github/offlineglass/hook/adapters/douyin/DouyinVideoSampler.kt
-  src/io/github/offlineglass/hook/adapters/douyin/DouyinPlayerTextureHooks.kt
+  src/io/github/offlineglass/hook/adapters/douyin/ 下全部 36 个文件
+  （DouyinAdapter/PageController/NavigationState/NavigationRenderer/
+  TopBar/DetailCommentGlass/HomeCommentGlass/VideoSampler/
+  PlayerTextureHooks/StartupCompatibility 等，2026-12-18 移植
+  LiquidTab v2.2.0 公开版，替换此前误移植的 v2.1.0）
+  src/io/github/offlineglass/hook/compat/XC_MethodHook.java
+  src/io/github/offlineglass/hook/compat/XposedHelpers.java
+  src/io/github/offlineglass/hook/compat/callbacks/XC_LoadPackage.java
+  src/io/github/offlineglass/config/GlassConfig.kt
+  src/io/github/offlineglass/config/ConfigContract.kt
+  src/io/github/offlineglass/config/DouyinTopChannels.kt
+  src/io/github/offlineglass/config/TikTokTopChannels.kt
+  src/io/github/offlineglass/hook/topbar/（3 个文件）
+  src/io/github/offlineglass/hook/navigation/（4 个文件）
+  src/io/github/offlineglass/hook/adapters/NavigationLabelLocalization.kt
   src/io/github/offlineglass/rendering/NativeBackdropBlur.kt
-      这六个文件与上游逐字节一致（未修改）。包路径保留原样。
+  src/io/github/offlineglass/rendering/IndicatorInteractionPolicy.kt
+  src/io/github/offlineglass/rendering/FirstVisitPresentation.kt
+      以上与上游 v2.2.0 逐字节一致（未修改）。包路径保留原样。
 
   src/io/github/offlineglass/hook/adapters/douyin/DouyinBridge.kt
-  src/io/github/offlineglass/hook/adapters/douyin/DouyinAdapter.kt
-  src/io/github/offlineglass/hook/adapters/AppVideoBackdrop.kt
+  src/io/github/offlineglass/hook/compat/XposedBridge.java
   src/io/github/offlineglass/hook/GlassShim.kt
-      本项目写的桥接层：`DouyinAdapter.kt` 是上游同名文件的抖音逻辑本体
-      （认栏判据/压 chrome/常量原文，框架接口不搬）；Bridge 按上游驱动方式
-      接线（每帧 preDraw、商城停采），另含 Aurora 保留功能（收起/竖条）探针。
+  src/io/github/offlineglass/hook/adapters/TargetAdapter.kt
+  src/io/github/offlineglass/hook/NavigationCandidate.kt
+  src/io/github/offlineglass/targets/AppCatalog.kt
+  src/io/github/offlineglass/rendering/PostureGlass.kt
+  src/io/github/offlineglass/rendering/BottomBarIndicatorStyle.kt
+  src/io/github/offlineglass/BuildConfig.kt
+      本项目写的桥接/shim 层：Bridge 按上游驱动方式接线（bootstrap、
+      配置就绪后装钩、每帧 preDraw、竖条探针、认栏诊断）；compat 桥
+      后端转 de.robv API 82；GlassHostLayout/配置读取为同签名 shim
+      （上游 15k 行自绘渲染器不搬，Dock 用 Aurora Kyant 玻璃）；
+      TargetAdapter/AppCatalog 只抽接口与数据类，注册表不搬。
 
 ================================================================
 三、页面规则参考（思路来源，非逐行搬运）

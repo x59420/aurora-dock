@@ -182,6 +182,7 @@ public final class DouyinDockController {
         if (tries + 1 >= MAX_TRIES) {
             TRYING.remove(act);
             Glass.log("抖音:重试 " + MAX_TRIES + " 次仍没认到原生底栏，等页面信号再试");
+            DouyinBridge.diagnoseNavigation(act, act.getWindow().getDecorView());
             return;
         }
         MAIN.postDelayed(() -> attempt(act, tries + 1), RETRY_MS);

@@ -15,12 +15,13 @@ import java.util.WeakHashMap
 import kotlin.math.roundToInt
 
 /**
- * 抖音移植层接线（2026-12-18 用户定最终形态）：上游公开版抖音基础
- * 代码本体（认栏/压栏/页面几何/控件避让/视频采样/纹理钩子）+
- * Aurora Kyant Dock + 右侧竖条。本文件只做接线传话：
- * 每帧 preDraw 调上游 pageController.update 与压 chrome、采样请求、
- * 竖条频道探针。无收起、无显隐排除、无频道绑定、无显隐动画。
- * 公开版 pageAllowsNavigation 恒 true，采样 pageAllowed 传 true。
+ * 抖音移植层接线（2026-12-18 解除冻结，移植 LiquidTab v2.2.0 公开版
+ * 抖音适配全部 36 文件，替换此前误移植的 v2.1.0）：上游抖音逻辑本体
+ * （认栏/压栏/页面几何/顶栏/评论玻璃/侧边栏/列表/资料页/直播长按
+ * Seek 遮罩/启动兼容/视频采样/纹理钩子）+ Aurora Kyant Dock + 图标 +
+ * 右侧竖条。本文件只做接线传话：bootstrap、配置就绪后装钩、每帧
+ * preDraw 调上游 pageController.update 与压 chrome、采样请求、竖条
+ * 频道探针、认栏失败诊断。框架渲染宿主/配置读取走 GlassShim。
  */
 object DouyinBridge {
 
@@ -45,21 +46,132 @@ object DouyinBridge {
 
     private fun state(act: Activity): State = states.getOrPut(act) { State() }
 
-    /** 上游 installHooks：播放器纹理钩子（写死名，认不到自然无事）。 */
+    private var compatParam: io.github.offlineglass.hook.compat.callbacks.XC_LoadPackage.LoadPackageParam? = null
+    private var bootstrapDone = false
+    private var hooksDone = false
+
+    private fun param(cl: ClassLoader?): io.github.offlineglass.hook.compat.callbacks.XC_LoadPackage.LoadPackageParam? {
+        compatParam?.let { if (cl == null || it.classLoader === cl) return it }
+        if (cl == null) return compatParam
+        // 上游 compat 参数是自家 POJO（隐式无参构造），不再反射伪造
+        // de.robv 的混淆实现类——那正是旧版纹理钩子装载失败的根因。
+        val p = io.github.offlineglass.hook.compat.callbacks.XC_LoadPackage.LoadPackageParam()
+        p.packageName = "com.ss.android.ugc.aweme"
+        p.processName = "com.ss.android.ugc.aweme"
+        p.classLoader = cl
+        compatParam = p
+        return p
+    }
+
+    /** 上游 installBootstrapHooks：启动兼容+顶栏/评论布局观察，配置门控前。 */
+    @JvmStatic
+    fun installBootstrap(cl: ClassLoader?) {
+        if (bootstrapDone) return
+        val p = param(cl) ?: return
+        bootstrapDone = true
+        try {
+            DouyinAdapter.installBootstrapHooks(p)
+            Glass.logPublic("抖音:2.2 bootstrap 已装")
+        } catch (t: Throwable) {
+            Glass.logPublic("抖音:2.2 bootstrap 装载失败 " + t)
+        }
+    }
+
+    /**
+     * 上游 onConfigurationReady + installHooks：必须 prepare 先于纹理
+     * install（顺序反了纹理钩子永久烧掉），进程内只装一次。
+     * enabled 由入口按 Aurora 开关传入；关着不装，迟开时再调补装。
+     */
+    @JvmStatic
+    fun ensureInstalled(context: android.content.Context?, cl: ClassLoader?, enabled: Boolean) {
+        if (hooksDone || context == null) return
+        io.github.offlineglass.hook.HookConfigReader.auroraEnabled = enabled
+        if (!enabled) return
+        val p = param(cl) ?: return
+        hooksDone = true
+        try {
+            DouyinAdapter.onConfigurationReady(context, p)
+        } catch (t: Throwable) {
+            Glass.logPublic("抖音:2.2 onConfigurationReady 失败 " + t)
+        }
+        try {
+            DouyinAdapter.installHooks(p, spec())
+            Glass.logPublic("抖音:2.2 全部钩子已装")
+        } catch (t: Throwable) {
+            Glass.logPublic("抖音:2.2 钩子装载失败 " + t)
+        }
+    }
+
+    /** 兼容旧调用点：只做 bootstrap，不再提前装纹理钩子。 */
     @JvmStatic
     fun installHooks(cl: ClassLoader?) {
-        if (cl == null) return
+        installBootstrap(cl)
+    }
+
+    private fun spec(): io.github.offlineglass.targets.TargetSpec =
+        io.github.offlineglass.targets.TargetSpec(
+            key = "douyin",
+            packageName = "com.ss.android.ugc.aweme",
+            displayName = "抖音",
+            source = io.github.offlineglass.targets.AdapterSource.DEDICATED,
+        )
+
+    /**
+     * 认栏失败诊断（不改判据）：重试耗尽时打一条，记录抖音版本与全部
+     * root_view 候选卡在哪条子判据。判据放宽等这批数据回来再定。
+     */
+    @JvmStatic
+    fun diagnoseNavigation(act: Activity?, root: View?) {
+        if (act == null || root == null) return
         try {
-            val cls = de.robv.android.xposed.callbacks.XC_LoadPackage.LoadPackageParam::class.java
-            val ctor = cls.getDeclaredConstructor().apply { isAccessible = true }
-            val param = ctor.newInstance()
-            cls.getField("packageName").set(param, "com.ss.android.ugc.aweme")
-            cls.getField("processName").set(param, "com.ss.android.ugc.aweme")
-            cls.getField("classLoader").set(param, cl)
-            DouyinPlayerTextureHooks.install(param)
+            val info = act.packageManager.getPackageInfo(act.packageName, 0)
+            val version = info.versionName + "(" +
+                (if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode
+                 else @Suppress("DEPRECATION") info.versionCode.toLong()) + ")"
+            val candidates = ArrayList<String>()
+            var total = 0
+            val stack = ArrayDeque<Pair<View, Int>>()
+            stack += root to 0
+            var visited = 0
+            while (stack.isNotEmpty() && visited++ < 20_000) {
+                val (view, depth) = stack.removeLast()
+                if (view is ViewGroup && resourceEntryName(view) == "root_view") {
+                    total++
+                    if (candidates.size < 8) {
+                        val clicks = buildString {
+                            for (i in 0 until view.childCount) {
+                                append(if (view.getChildAt(i).isClickable) '1' else '0')
+                            }
+                        }
+                        val ratio = if (root.width > 0) view.width.toFloat() / root.width else 0f
+                        candidates += "深度$depth 类${view.javaClass.simpleName} 父${view.parent?.javaClass?.simpleName}" +
+                            " attached=${view.isAttachedToWindow} vis=${view.visibility}" +
+                            " ${view.width}x${view.height} 宽比${"%.2f".format(ratio)}" +
+                            " 子格${view.childCount} 可点$clicks"
+                    }
+                }
+                if (view is ViewGroup && depth < 24) {
+                    for (i in view.childCount - 1 downTo 0) {
+                        stack += view.getChildAt(i) to (depth + 1)
+                    }
+                }
+            }
+            Glass.warnOncePublic(
+                "douyin-nav-diag",
+                "抖音:认栏诊断 版本=$version 活动=${act.javaClass.name}" +
+                    " decor=${root.width}x${root.height} root_view候选=$total " +
+                    if (candidates.isEmpty()) "（树里一个 root_view 都没有）"
+                    else candidates.joinToString(" | ")
+            )
         } catch (t: Throwable) {
-            Glass.logPublic("抖音:上游纹理钩子装载失败 " + t)
+            Glass.logPublic("抖音:认栏诊断失败 " + t)
         }
+    }
+
+    private fun resourceEntryName(view: View): String? = try {
+        if (view.id == View.NO_ID) null else view.resources.getResourceEntryName(view.id)
+    } catch (t: Throwable) {
+        null
     }
 
     /** Java 侧每轮调用：登记底栏、装每帧回调、压原生 chrome。 */
@@ -72,7 +184,7 @@ object DouyinBridge {
         installPreDraw(act, bar, st)
         try {
             val root = bar.rootView ?: return
-            val row = DouyinAdapter.findNavigation(root)
+            val row = DouyinAdapter.findNavigation(root, spec())?.view
             if (row != null) {
                 st.row = WeakReference(row)
                 DouyinAdapter.suppressNativeBottomChrome(row)
@@ -149,14 +261,14 @@ object DouyinBridge {
         if (root.width <= 0 || root.height <= 0) return
         val ctrl = st.ctrl ?: DouyinPageController(act).also { st.ctrl = it }
         try {
-            ctrl.update(bar, clearanceFor(st, bar, root))
+            ctrl.update(bar, clearanceFor(st, bar, root), selectedTabIndex(st.row?.get()))
         } catch (t: Throwable) {
             logOnce(st, "抖音:控制器异常 " + t)
         }
         try {
             var row = st.row?.get()
             if (row == null || !row.isAttachedToWindow) {
-                row = DouyinAdapter.findNavigation(root)
+                row = DouyinAdapter.findNavigation(root, spec())?.view
                 if (row != null) st.row = WeakReference(row)
             }
             if (row != null) DouyinAdapter.suppressNativeBottomChrome(row)
@@ -194,7 +306,7 @@ object DouyinBridge {
         if (act == null) return false
         return try {
             val root = act.window?.decorView ?: return false
-            DouyinAdapter.findNavigation(root) != null
+            DouyinAdapter.findNavigation(root, spec()) != null
         } catch (t: Throwable) {
             false
         }
@@ -203,7 +315,7 @@ object DouyinBridge {
     @JvmStatic
     fun findNavigation(root: View?): ViewGroup? {
         if (root == null) return null
-        return DouyinAdapter.findNavigation(root)
+        return DouyinAdapter.findNavigation(root, spec())?.view
     }
 
     @JvmStatic

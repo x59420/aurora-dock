@@ -67,9 +67,11 @@ public final class DouyinEntry {
         } catch (Throwable ignored) {
         }
         try {
-            DouyinBridge.installHooks(lp.classLoader);
+            // 2.2 bootstrap（启动兼容必须赶在抖音 Tholins 初始化前）；
+            // 全部钩子等设置同步后 ensureInstalled，不再提前装纹理钩子。
+            DouyinBridge.installBootstrap(lp.classLoader);
         } catch (Throwable t) {
-            Glass.warnOnce("douyin-hooks-early", "抖音:上游钩子提前挂载失败 " + t);
+            Glass.warnOnce("douyin-hooks-early", "抖音:上游 bootstrap 挂载失败 " + t);
         }
         hookApplicationCreate();
         try {
@@ -115,11 +117,6 @@ public final class DouyinEntry {
     /** 设置同步通道 + 生命周期回调，整个进程只挂一次。 */
     private static void attachToApplication(final Application app) {
         try {
-            DouyinBridge.installHooks(app.getClassLoader());
-        } catch (Throwable t) {
-            Glass.warnOnce("douyin-hooks", "抖音:上游钩子挂载失败 " + t);
-        }
-        try {
             SettingsSync.register(app);
         } catch (Throwable t) {
             Glass.warn("抖音:设置同步通道挂载失败 " + t);
@@ -133,6 +130,13 @@ public final class DouyinEntry {
                     + " 日志=" + (Glass.verbose() ? "开" : "关"));
         } catch (Throwable t) {
             Glass.warn("抖音:设置同步失败 " + t);
+        }
+        try {
+            boolean enabled = DockPrefs.enabled(app)
+                    && DockPrefs.hostEnabled(app, DouyinAssets.PKG);
+            DouyinBridge.ensureInstalled(app, app.getClassLoader(), enabled);
+        } catch (Throwable t) {
+            Glass.warnOnce("douyin-hooks", "抖音:上游钩子挂载失败 " + t);
         }
         try {
             SettingsSync.requestSettings(app);
@@ -161,6 +165,12 @@ public final class DouyinEntry {
                         @Override
                         public void onActivityResumed(Activity a) {
                             TOP = new WeakReference<>(a);
+                            try {
+                                boolean enabled = DockPrefs.enabled(a)
+                                        && DockPrefs.hostEnabled(a, DouyinAssets.PKG);
+                                DouyinBridge.ensureInstalled(a, a.getClassLoader(), enabled);
+                            } catch (Throwable ignored) {
+                            }
                             DouyinDockController.attach(a);
                         }
 

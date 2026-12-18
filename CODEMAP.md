@@ -20,7 +20,7 @@
 - **已归位**：QQ 入口 `QqEntry` 从平台根目录移到 `apps/qq/`（2026-12-16）。
 - **删通用（2026-12-17 用户定：不能有通用、不影响功能）**：`apps/generic/` 已删——窗口链拉伸逐家搬回阿里云盘/陌陌/电信/联通/Instagram/丝目各自 `*WindowChain.java`（逻辑逐行不变，zeroNavInset 按各家声明硬编码）；`HostAdapter.applyChrome` 默认改空，不再落共用实现；抖音声明 `skipLiquidTabPort`，平台通用三手不再碰抖音（只转发移植层 applyChrome）；`GenericEntry` 改名 `HostEntry`；共用 policy 单例已删、每家 Adapter 各持一份。src 内 generic 字样零残留。平台机制层随后逐家拆完（见下条）。未知包兜底适配器改名 UNKNOWN 保留（模块进程按自己包名问门面时防空指针，不是宿主）。
 - **保留例外（有原因，不搬）**：
-  - 抖音移植层在 `src/io/github/offlineglass/`：LiquidTab 原样源码，保留原包名保出处与 internal 访问；入口只经 `apps/douyin/DouyinAdapter`。
+  - 抖音移植层在 `src/io/github/offlineglass/`：LiquidTab v2.2.0 公开版抖音适配 36 文件原样源码（2026-12-18 更正，此前误移植 v2.1.0），保留原包名保出处与 internal 访问；框架小文件原样搬，TargetAdapter/AppCatalog 只抽接口数据类，GlassHostLayout/HookConfigReader/compat 桥为 Aurora shim（上游自绘渲染器不搬，Dock 用 Kyant）；入口经 `apps/douyin/DouyinEntry`+移植层 `DouyinBridge` 接线（bootstrap/ensureInstalled/认栏诊断）。
   - **平台层一家一家拆完（2026-12-17 用户定：不能有通用、一个一个弄、弄完验证、不影响功能）**：21 家全有自家入口+控制器（微信 WxDockController、QQ QqEntry/QqDockController、其余 19 家 apps/<app>/*Entry+*DockController，由原 HostEntry/GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按各家声明内联：拼多多/腾讯先锋接自家 Dock、其余未声明内联默认值）；平台通用 `HostEntry.java`/`GlassDockController.java` 已删，HostAdapter/Hosts 的 Holder 型门面四法已删，`iconByDrawingCell` 搬入 NativeIcons。仍共用的只是机制件（玻璃渲染/采样/遮罩/布局守卫/图标抓取，差异走能力位），同微信/QQ 口径。代价：控制器整份复制，后续修一家只落自家文件、别家不自动跟。
 
 

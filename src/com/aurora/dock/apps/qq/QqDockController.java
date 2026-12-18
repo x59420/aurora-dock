@@ -1020,9 +1020,13 @@ public final class QqDockController {
                                 View decor = act.getWindow() == null ? null
                                         : act.getWindow().getDecorView();
                                 if (decor != null && h.bandRect != null && isVisible(h)) {
+                                    // 频道页底色带是晚到的容器层：一开始没有、稍后盖上来
+                                    // （2026-12-18 真机）。叶子守卫够不着容器，放行
+                                    // 「只装底栏的包装容器」且每帧扫；真列表内容由
+                                    // stripGuard 内的 insideContentList 排除，不误伤。
                                     QqSelfMask.stripGuard(decor, h.bandRect,
                                             h.bar == null ? 0 : h.bar.getHeight(),
-                                            decor.getWidth(), decor.getHeight());
+                                            decor.getWidth(), decor.getHeight(), true, true);
                                 }
                                 // stripGuard 只摘叶子薄层，频道页那块底色是带子 View 的
                                 // 容器、每帧守卫够不着，只能等 400ms 清扫，宿主换新实例
@@ -1034,10 +1038,10 @@ public final class QqDockController {
                                     h.lastBandGuardAt = guardNow;
                                     if (decor instanceof ViewGroup) {
                                         sweepBottomStrip((ViewGroup) decor, h,
-                                                decor.getWidth(), decor.getHeight(), 800);
+                                                decor.getWidth(), decor.getHeight(), 3000);
                                         if (h.bar != null) {
                                             sweepNavStrip((ViewGroup) decor, h.bar, h,
-                                                    decor.getWidth(), decor.getHeight(), 800);
+                                                    decor.getWidth(), decor.getHeight(), 3000);
                                         }
                                     }
                                 }
@@ -2796,6 +2800,20 @@ public final class QqDockController {
         // 玻璃不在画面上时这就是纯粹影响原生内容（2026-12-18 真机反馈）。
         if (h == null || !isVisible(h)) return;
         try {
+            // 已误摘/误压的真列表内容先救援：行回收复用后不在底带里，
+            // 靠底带清扫再遇不到它，必须按登记表逐个查祖先还原。
+            for (int i = h.bgCleared.size() - 1; i >= 0; i--) {
+                View v = h.bgCleared.get(i);
+                if (v != null && QqSelfMask.insideContentList(v)) {
+                    restoreProtected(v, h, "真列表内容救援");
+                }
+            }
+            for (int i = h.bandMasked.size() - 1; i >= 0; i--) {
+                View v = h.bandMasked.get(i);
+                if (v != null && QqSelfMask.insideContentList(v)) {
+                    restoreProtected(v, h, "真列表内容救援");
+                }
+            }
             ViewGroup bar = h.bar;
             Rect band = windowRect(bar);
             if (band.height() <= 0) return;
@@ -3138,7 +3156,16 @@ public final class QqDockController {
                 if (vr.height() > 0 && !Rect.intersects(vr, strip)) continue;
                 if (vr.right <= 0 || vr.left >= sw) continue;
                 ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                // 只入队压到导航带的子层：BFS 预算花在整棵树上时，晚到的
+                // 频道/联系人底带层还没轮到预算就没了，底色延迟盖上来。
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View c = g.getChildAt(i);
+                    if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                    Rect cr = windowRect(c);
+                    if (cr.height() > 0 && cr.bottom < sh - navH * 4) continue;
+                    if (cr.right <= 0 || cr.left >= sw) continue;
+                    q.add(c);
+                }
             }
         }
     }
@@ -3202,9 +3229,13 @@ public final class QqDockController {
         if (h.navLogged && now - h.navLoggedAt < 20000L) return;
         h.navLogged = true;
         h.navLoggedAt = now;
-        Glass.log("QQ:导航栏那条上的层 " + v.getClass().getSimpleName()
-                + " " + r.width() + "x" + r.height() + " bottom=" + r.bottom
-                + "/" + sh + (insideScrolling(v) ? " 在滚动容器里" : ""));
+        Glass.log("QQ:导航栏那条上的层 tab=" + currentTab(h.bar) + " "
+                + v.getClass().getSimpleName()
+                + " " + r.width() + "x" + r.height() + " top=" + r.top
+                + " bottom=" + r.bottom + "/" + sh
+                + (QqSelfMask.insideContentList(v) ? " 真列表内(保护)" : "")
+                + (hasContentDescendant(v) ? " 带内容" : " 纯装饰")
+                + (insideScrolling(v) ? " 在滚动容器里" : ""));
     }
 
     /** 包住底栏、而且高度就是底部那一条的容器（一般是底栏外层），它自己带底色就压掉它。 */
@@ -3290,6 +3321,10 @@ public final class QqDockController {
         if (v == null || !hasChildren(v) || hintClass(v)) return false;
         if (h != null && (v == h.bar || v == h.blur || v == h.shield)) return false;
         if (h != null && h.bar != null && inside(h.bar, v)) return false;
+        // 真列表里的带内容容器：行高常不足 72dp、滚进底带时上沿贴底栏，
+        // 高/上沿判据天然不成立（0.2.41 保护闸从未触发、背景照样消失的根因）。
+        // 按祖先认：不在真列表里的频道底带壳不受此保护，照清。
+        if (QqSelfMask.insideContentList(v)) return hasContentDescendant(v);
         Rect r = windowRect(v);
         if (r.height() <= dp(v, 72)) return false;
         if (h != null && h.bar != null) {
@@ -3380,7 +3415,8 @@ public final class QqDockController {
     }
 
     private static void maskOnce(View v, Holder h, String why) {
-        if (isContentLeaf(v) || isPageContentContainer(v, h)) {
+        if (QqSelfMask.insideContentList(v)
+                || isContentLeaf(v) || isPageContentContainer(v, h)) {
             restoreProtected(v, h, why);
             return;
         }

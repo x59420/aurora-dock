@@ -386,6 +386,7 @@ public final class QqLiquidTabPort {
      */
 
     private static boolean isPageContent(View v, Rect band, float d) {
+        if (QqSelfMask.insideContentList(v)) return true;
         if (!(v instanceof ViewGroup) || ((ViewGroup) v).getChildCount() == 0) return false;
         String cn = v.getClass().getName().toLowerCase(Locale.US);
         if (cn.contains("blur") || cn.contains("scrim") || cn.contains("mask")

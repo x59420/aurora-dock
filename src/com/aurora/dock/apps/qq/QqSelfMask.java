@@ -82,6 +82,7 @@ public final class QqSelfMask {
                     View v = FRAME_BG.get(i);
                     try {
                         if (v == null || !v.isAttachedToWindow()) continue;
+                        if (insideContentList(v)) { restoreBackground(v); continue; }
                         if (v.getBackground() != null) v.setBackground(null);
                         if (v.getForeground() != null) v.setForeground(null);
                     } catch (Throwable ignored) {
@@ -101,6 +102,7 @@ public final class QqSelfMask {
                     View v = FRAME_ALPHA.get(i);
                     try {
                         if (v == null || !v.isAttachedToWindow()) continue;
+                        if (insideContentList(v)) { restore(v); continue; }
                         if (v.getAlpha() > 0.01f) v.setAlpha(0f);
                     } catch (Throwable ignored) {
                     }
@@ -132,6 +134,38 @@ public final class QqSelfMask {
     }
 
     /**
+     * v 是不是挂在真列表 / 真滚动容器里（消息列表行、动态分组行、联系人分组行）。
+     * QQ 主页本身在 ViewPager2 里，分页内部的 RecyclerView 父级是 ViewPager2，
+     * 那一层不算真列表，跳过继续往上找；列表行往上先撞到的是列表自己的
+     * RecyclerView / ListView / ScrollView。频道页底带壳不在真列表里，照清。
+     * 2026-12-18 真机：列表行滚进底带被摘背景，LayoutGuard 又拦宿主重绑写回，
+     * 行回收复用后整列背景消失（消息/动态/联系人），保护闸的高/上沿判据
+     * 对滚进底带的行天然不成立，必须按「在真列表里」认。
+     */
+    public static boolean insideContentList(View v) {
+        try {
+            View cur = v == null ? null : (v.getParent() instanceof View ? (View) v.getParent() : null);
+            int guard = 0;
+            while (cur != null && guard++ < 24) {
+                String cn = cur.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                boolean scroll = cn.contains("recyclerview") || cn.contains("listview")
+                        || cn.contains("gridview") || cn.contains("scrollview")
+                        || cn.contains("nestedscroll");
+                if (scroll && !cn.contains("viewpager")) {
+                    android.view.ViewParent par = cur.getParent();
+                    String pn = par instanceof View
+                            ? ((View) par).getClass().getName().toLowerCase(java.util.Locale.ROOT) : "";
+                    if (!pn.contains("viewpager")) return true;
+                }
+                android.view.ViewParent par = cur.getParent();
+                cur = par instanceof View ? (View) par : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
      * 只把背景下掉，不动 alpha、不动子 View。
      *
      * 底栏外层这种容器如果整层 alpha 归零，里面的东西会一起没掉；
@@ -139,6 +173,8 @@ public final class QqSelfMask {
      */
     public static void clearBackground(View v) {
         if (v == null) return;
+        // 真列表里的层是页面内容：中央拒绝摘背景，已误摘的当场还原注销。
+        if (insideContentList(v)) { restoreBackground(v); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -178,6 +214,7 @@ public final class QqSelfMask {
      */
     public static void guardBackground(View v) {
         if (v == null) return;
+        if (insideContentList(v)) { restoreBackground(v); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -400,6 +437,7 @@ public final class QqSelfMask {
                         && hgt <= limitH
                         && t >= band.top - topSlack
                         && containerOk
+                        && !insideContentList(v)
                         && !isProtected(v);
                 if (candidate && (v.getBackground() != null || v.getForeground() != null)) {
                     if (added < 8) {
@@ -550,6 +588,8 @@ public final class QqSelfMask {
     /** 归零并把原值记下来（重复调用不会覆盖第一次记下的原值）。 */
     public static void mask(View v) {
         if (v == null) return;
+        // 真列表里的层压 alpha 就是删内容（回收复用后整块消失）：拒绝并还原。
+        if (insideContentList(v)) { restore(v); return; }
         synchronized (ORIGINAL) {
             if (!ORIGINAL.containsKey(v)) ORIGINAL.put(v, v.getAlpha());
         }

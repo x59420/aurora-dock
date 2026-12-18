@@ -1,27 +1,227 @@
 package io.github.offlineglass.hook
 
 import android.app.Activity
+import android.content.Context
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import com.aurora.dock.DockPrefs
+import io.github.offlineglass.config.GlassConfig
+import io.github.offlineglass.hook.adapters.AdapterBarLayout
+import io.github.offlineglass.hook.adapters.AdapterNavigationFrame
+import io.github.offlineglass.hook.adapters.AppNavigationState
+import io.github.offlineglass.hook.adapters.TargetAdapter
 
 /**
- * 抖音那一份 `DouyinPageController` 原样搬进来时需要的两个宿主接口。
+ * LiquidTab v2.2.0 框架渲染宿主的 Aurora shim（2026-12-18 抖音 2.2 全移植）。
  *
- * 原来是 LiquidTab 自己的框架类：
- *  - `GlassHostLayout` 是它的玻璃宿主 View，控制器只用到 `config.classicNavigation` 一个字段
- *    来判断要不要多抬 16dp（经典导航栏模式）；
- *  - `GlassInstaller.ensureNavigationBarImmersion` 是它那边「系统导航栏沉浸」的入口。
- *
- * 我们的宿主是原生底栏 View，不是 `GlassHostLayout`，所以第一个 cast 自然为 null，
- * `classicNavigation` 恒为 false（多抬的那 16dp 不开，不影响页面铺底 / 控件避让）；
- * 系统导航栏我们本来就在控制器里每轮自己设透明，这里留空即可。
- * 除这两个之外，抖音那份控制器不依赖 LiquidTab 的任何其它框架代码。
+ * 上游 GlassHostLayout 是 15k 行的自绘玻璃渲染器；Aurora 的 Dock 按用户
+ * 定版用 Kyant 玻璃，不搬上游渲染器。抖音适配文件里顶栏/评论玻璃把
+ * GlassHostLayout 当材质面板用，这里提供同签名宿主 View：承载子 View、
+ * 暴露 config/adapterSelectedIndex 等成员，背景用半透明底色近似玻璃面
+ * （无上游折射/模糊材质，属与 2.2 的已知剩余差异）。
+ * 底栏本体不经这里渲染，仍是 Aurora Dock。
  */
-class GlassHostLayout {
-    class Config(val classicNavigation: Boolean = false, val blurRadius: Float = 16f)
-    val config: Config = Config()
+internal class GlassHostLayout(
+    context: Context,
+    val config: GlassConfig,
+    val slotCount: Int,
+    val nonSelectableIndices: Set<Int> = emptySet(),
+    val nativeSelectionReliable: Boolean = true,
+    val navigationSource: ViewGroup? = null,
+    val sliderEnabled: Boolean = true,
+    val adapterOverride: TargetAdapter? = null,
+) : FrameLayout(context) {
+
+    var adapterSelectedIndex: Int = -1
+    var barVisibilityAnimating: Boolean = false
+    var barVisibilityTarget: Boolean = true
+    private var animatedLayout: AdapterBarLayout? = null
+    fun animatedNavigationLayout(): AdapterBarLayout? = animatedLayout
+    var collapseProgress: Float = 0f
+    fun updateAdapterSlotCount(slots: Int, selected: Int) {
+        liveSlotCount = slots.coerceAtLeast(1)
+        adapterSelectedIndex = selected
+        invalidate()
+    }
+    val liveBackdropActiveForAdapter: Boolean get() = false
+
+    private var liveSlotCount: Int = slotCount.coerceAtLeast(1)
+    private val state: AppNavigationState? = try {
+        adapterOverride?.createNavigationState(context, this)
+    } catch (t: Throwable) {
+        null
+    }
+    private val dark: Boolean
+        get() = (context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private var preDrawRegistered = false
+    private val preDraw = android.view.ViewTreeObserver.OnPreDrawListener {
+        try {
+            state?.onHostFrame(this)
+            state?.onHostPreDraw(
+                this, navigationSource,
+                { adapterSelectedIndex.coerceAtLeast(0) },
+                true, resources.displayMetrics.density, height,
+                { if (dark) android.graphics.Color.rgb(0x12, 0x12, 0x12)
+                  else android.graphics.Color.rgb(0xFA, 0xFA, 0xFA) },
+            )
+            state?.requestVideoBackdrop(this, true)
+        } catch (t: Throwable) {
+        }
+        true
+    }
+
+    init {
+        setWillNotDraw(false)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!preDrawRegistered) {
+            viewTreeObserver.addOnPreDrawListener(preDraw)
+            preDrawRegistered = true
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        if (preDrawRegistered) {
+            try { viewTreeObserver.removeOnPreDrawListener(preDraw) } catch (t: Throwable) {}
+            preDrawRegistered = false
+        }
+        try { state?.onHostDetached() } catch (t: Throwable) {}
+        super.onDetachedFromWindow()
+    }
+
+    private fun frame(): AdapterNavigationFrame {
+        val slots = liveSlotCount.coerceAtLeast(1)
+        val selected = try {
+            state?.resolveSelectedIndex(navigationSource, slots)
+        } catch (t: Throwable) {
+            null
+        } ?: adapterSelectedIndex
+        if (selected >= 0) adapterSelectedIndex = selected
+        val dm = resources.displayMetrics
+        return AdapterNavigationFrame(
+            context = context,
+            extraScale = 1f,
+            slotCount = slots,
+            width = width,
+            height = height,
+            slotWidth = if (slots > 0) width.toFloat() / slots else width.toFloat(),
+            density = dm.density,
+            iconScale = 1f,
+            textSize = 12f * dm.scaledDensity,
+            scaledDensity = dm.scaledDensity,
+            selectedIndex = selected,
+            enabledIndices = (0 until slots).filter { it !in nonSelectableIndices },
+            iconOnly = config.iconOnly,
+            darkGlass = dark,
+            accentColor = 0,
+        )
+    }
+
+    override fun dispatchDraw(canvas: android.graphics.Canvas) {
+        // 材质面近似：圆角半透明面 + 选中胶囊，再让上游状态画前景
+        // （顶栏频道文字/评论控件投影），子 View 照常画在上面。
+        val radius = height / 2f
+        paint.style = android.graphics.Paint.Style.FILL
+        paint.color = if (dark) android.graphics.Color.argb(0x66, 0x12, 0x12, 0x12)
+            else android.graphics.Color.argb(0x66, 0xFA, 0xFA, 0xFA)
+        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, paint)
+        val f = frame()
+        if (f.selectedIndex in 0 until f.slotCount && f.slotCount > 1) {
+            val slotW = width.toFloat() / f.slotCount
+            val inset = 4f * resources.displayMetrics.density
+            paint.color = if (dark) android.graphics.Color.argb(0x40, 0xFF, 0xFF, 0xFF)
+                else android.graphics.Color.argb(0x40, 0x00, 0x00, 0x00)
+            canvas.drawRoundRect(
+                f.selectedIndex * slotW + inset, inset,
+                (f.selectedIndex + 1) * slotW - inset, height - inset,
+                radius, radius, paint,
+            )
+        }
+        try {
+            state?.draw(canvas, f)
+        } catch (t: Throwable) {
+        }
+        super.dispatchDraw(canvas)
+    }
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (!isClickable) return super.onTouchEvent(event)
+        if (event.actionMasked == android.view.MotionEvent.ACTION_UP && width > 0) {
+            val slots = liveSlotCount.coerceAtLeast(1)
+            val index = (event.x / width * slots).toInt().coerceIn(0, slots - 1)
+            if (index !in nonSelectableIndices) {
+                val handled = try {
+                    state?.performTap(this, navigationSource, index, slots) == true
+                } catch (t: Throwable) {
+                    false
+                }
+                if (handled) {
+                    adapterSelectedIndex = index
+                    invalidate()
+                    return true
+                }
+            }
+        }
+        return super.onTouchEvent(event)
+    }
+
+    fun refreshAnimatedBarGeometry() {
+        requestLayout()
+        invalidate()
+    }
+
+    fun clearLiveBackdropForAdapter() {
+        invalidate()
+    }
 }
 
-object GlassInstaller {
+/** 上游系统导航栏沉浸入口：Aurora 控制器每轮自己设透明，这里留空。 */
+internal object GlassInstaller {
     fun ensureNavigationBarImmersion(activity: Activity?) {
-        // 我们的导航栏透明由 GlassDockController#applyNavBar 每轮处理，这里不重复插手。
+    }
+
+    fun setNavigationBarImmersion(activity: Activity?, immersed: Boolean) {
+    }
+}
+
+/**
+ * 上游配置读取的 Aurora 映射：enabled 跟 Aurora 总开关+抖音开关走，
+ * 其余字段用 GlassConfig 默认值（顶栏开、分离搜索关、收起开等上游默认）。
+ */
+internal object HookConfigReader {
+
+    class StartupSnapshot(
+        val enabled: Boolean,
+        val liquidGlassEnabled: Boolean,
+        val detachedPublish: Boolean,
+        val blurRadius: Float,
+    )
+
+    @Volatile
+    var auroraEnabled: Boolean = true
+
+    fun read(context: Context, packageName: String): GlassConfig {
+        val enabled = try {
+            DockPrefs.enabled(context) && DockPrefs.hostEnabled(context, packageName)
+        } catch (t: Throwable) {
+            auroraEnabled
+        }
+        return GlassConfig(enabled = enabled)
+    }
+
+    fun startupSnapshot(packageName: String): StartupSnapshot? {
+        val config = GlassConfig(enabled = auroraEnabled)
+        return StartupSnapshot(
+            enabled = config.enabled,
+            liquidGlassEnabled = config.liquidGlassEnabled,
+            detachedPublish = config.detachedPublish,
+            blurRadius = config.blurRadius,
+        )
     }
 }
