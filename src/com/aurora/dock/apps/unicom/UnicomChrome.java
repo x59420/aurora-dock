@@ -99,7 +99,7 @@ public final class UnicomChrome {
         } catch (Throwable ignored) {
         }
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - st.lastPass < 400L) return;
+        if (now - st.lastPass < 800L) return;
         st.lastPass = now;
         try {
             hookLayoutListener(act, bar, st);

@@ -51,6 +51,7 @@ final class TiebaPublish {
 
     private static volatile ClassLoader loader;
     private static volatile boolean hooked;
+    private static volatile boolean installing;
     private static volatile boolean watching;
     private static volatile long lastTry;
 
@@ -58,6 +59,21 @@ final class TiebaPublish {
      * @param cl 宿主进程的 ClassLoader；拿不到就传 null，后面还有机会补。
      */
     static void install(ClassLoader cl) {
+        if (cl == null || hooked || installing) return;
+        // 性能优化（冷启动）：DexContract 已知名落空要枚举全 DEX，
+        // 主线程同步会堵首帧/首次点击，整段移后台守护线程（同番茄口径）。
+        installing = true;
+        final ClassLoader fcl = cl;
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                try { installSync(fcl); } finally { installing = false; }
+            }
+        }, "aurora-tb-dex");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void installSync(ClassLoader cl) {
         if (cl != null) loader = cl;
         watchLoading();
         hookNow();
