@@ -247,8 +247,28 @@ public final class SimuChrome {
             // 2473，目标 2460）。只给首页补 container 超出
             // 可见区底的那截，其它四页 reserve/铺底口径不动，
             // 底色已除净的现状不碰。
+            // 2026-12-19 用户：首页布局还是没有恢复原生。固定 reserve 公式
+            // 在 container 拉伸时机不同时过抬/欠抬，且 pad 错层会压缩布局。
+            // 改实测闭环：目标卡片底 = 可见区底 - reserve（Dock 上方 4dp），
+            // 只补卡片层底超出目标的那截；已在目标上方不补、恢复原生 padding。
+            // 卡片层不够高（不是整屏卡片层）不 pad，避免压缩内层布局。
             int homeReserve = reserve + containerBelowVisible(act, best);
-            boolean padded = card != null && padOne(card, homeReserve);
+            if (card != null && card.getHeight() >= rootH * 0.7f) {
+                android.graphics.Rect visible = new android.graphics.Rect();
+                act.getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
+                int visibleBottom = visible.bottom > 0 ? visible.bottom : rootH;
+                int need = windowBottom(card) - (visibleBottom - reserve);
+                homeReserve = Math.max(0, Math.min(need, homeReserve));
+            } else if (card != null) {
+                Glass.log("Dock:丝目首页卡片层不够高不抬高 "
+                        + card.getClass().getSimpleName() + " " + card.getWidth()
+                        + "x" + card.getHeight() + "/" + rootH);
+                card = null;
+                targets.clear();
+                restorePaddedExcept(targets);
+            }
+            boolean padded = card != null && homeReserve > 0 && padOne(card, homeReserve);
+            if (card != null && homeReserve == 0) restorePaddedExcept(new HashSet<View>());
             if (lastMode != 1 || sel != lastAppliedSel
                     || homeReserve != lastHomeReserve) {
                 lastHomeReserve = homeReserve;
@@ -259,8 +279,11 @@ public final class SimuChrome {
                                         + " bg=" + bgDesc(pageRoot))
                         + " 卡片层=" + (card == null ? "无"
                                 : card.getClass().getSimpleName()
+                                        + " 顶=" + card.getTop()
+                                        + " 高=" + card.getHeight()
                                         + " 底=" + (card.getTop()
                                                 + card.getHeight())
+                                        + " padB=" + card.getPaddingBottom()
                                         + " bg=" + bgDesc(card))
                         + " containerBg=" + bgDesc(best)
                         + " rootBg=" + bgDesc(parent)
@@ -439,9 +462,13 @@ public final class SimuChrome {
         while (!queue.isEmpty() && budget-- > 0) {
             View c = queue.poll();
             if (c == null || c.getVisibility() != View.VISIBLE) continue;
-            if (c != v && c.getBackground() != null
-                    && c.getWidth() >= v.getWidth() * 0.8f
-                    && c.getHeight() >= v.getHeight() * 0.5f) {
+            // 2026-12-19 用户：动态界面背景色被影响。旧口径拿内层最大
+            // 子 View 的背景复制到滚动容器整层，卡片/渐变 drawable 被拉满
+            // 整页就是改页面背景色。只同步整页级纯色背景（覆盖>=90%宽、
+            // >=85%高且 ColorDrawable），取不到宁可不 pad、内容真铺底。
+            if (c != v && c.getBackground() instanceof ColorDrawable
+                    && c.getWidth() >= v.getWidth() * 0.9f
+                    && c.getHeight() >= v.getHeight() * 0.85f) {
                 int area = c.getWidth() * c.getHeight();
                 if (area > bestArea) {
                     bestArea = area;
@@ -455,7 +482,11 @@ public final class SimuChrome {
                 }
             }
         }
-        if (src == null) return false;
+        if (src == null) {
+            Glass.log("Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）"
+                    + v.getClass().getSimpleName() + " " + v.getWidth() + "x" + v.getHeight());
+            return false;
+        }
         try {
             Drawable copy = src.getConstantState() != null
                     ? src.getConstantState().newDrawable() : src;

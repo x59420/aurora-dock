@@ -103,6 +103,7 @@ public final class QqLayoutGuard {
      * setAlpha(非 0) 在分发点被改回 0。
      */
     public static void registerAlpha(View v, float original, Activity owner) {
+        if (QqSelfMask.insideContentList(v)) { release(v); return; }
         Entry e = entry(v, true);
         if (e == null) return;
         synchronized (ENTRIES) {
@@ -121,6 +122,7 @@ public final class QqLayoutGuard {
      * 写回任何非 null 都在分发点被改成 null。
      */
     public static void registerBackground(View v, Activity owner) {
+        if (QqSelfMask.insideContentList(v)) { release(v); return; }
         Entry e = entry(v, true);
         if (e == null) return;
         synchronized (ENTRIES) {
@@ -287,6 +289,13 @@ public final class QqLayoutGuard {
 
     /** requestLayout 分发点复核：绕过 setter 直接改字段的写回，在布局生效前按回。 */
     private static void reassert(View v, Entry e) {
+        // 登记后被回收进真列表（消息行复用）：守卫再拦宿主重绑写回背景/alpha
+        // 就是整列背景消失。解除登记还原，放行宿主。
+        if ((e.bgGuard || e.alphaGuard) && QqSelfMask.insideContentList(v)) {
+            QqSelfMask.protectLog(v, "LayoutGuard解除登记");
+            release(v);
+            return;
+        }
         APPLYING.set(Boolean.TRUE);
         try {
             if (e.alphaGuard && v.getAlpha() != e.alphaDesired) {
@@ -357,6 +366,10 @@ public final class QqLayoutGuard {
                     if (applying() || !(param.thisObject instanceof View)) return;
                     Entry e = entry((View) param.thisObject, false);
                     if (e == null || !e.alphaGuard) return;
+                    if (QqSelfMask.insideContentList((View) param.thisObject)) {
+                        release((View) param.thisObject);
+                        return;
+                    }
                     if (param.args != null && param.args.length == 1
                             && param.args[0] instanceof Float
                             && ((Float) param.args[0]) != e.alphaDesired) {
@@ -370,6 +383,10 @@ public final class QqLayoutGuard {
                     if (applying() || !(param.thisObject instanceof View)) return;
                     Entry e = entry((View) param.thisObject, false);
                     if (e == null || !e.bgGuard) return;
+                    if (QqSelfMask.insideContentList((View) param.thisObject)) {
+                        release((View) param.thisObject);
+                        return;
+                    }
                     if (param.args != null && param.args.length == 1
                             && param.args[0] != null) {
                         param.args[0] = null;

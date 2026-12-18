@@ -3967,7 +3967,10 @@ public final class QqDockController {
     // 落点门按 2026-12-19 用户清单（见 badgeIsMessageTab）；没念到的格不画。
     // 运营数字（券额/金币/折扣）靠位置
     // （图标右上）+ 小字号 + 红底/红字特征过滤，不靠写死格名。
-    private static String lastBadgeDiag = "";
+        private static final java.util.HashMap<String, String> lastBadgeDiagMap =
+            new java.util.HashMap<String, String>();
+    private static final java.util.HashMap<String, Long> lastBadgeDiagAt =
+            new java.util.HashMap<String, Long>();
 
     private static int badgeOf(View tab, String label,
             String[] badgeTexts, android.graphics.Bitmap[] badgeImages, int idx) {
@@ -3981,152 +3984,196 @@ public final class QqDockController {
             tab.getLocationOnScreen(tabLoc);
             int tabW = tab.getWidth(), tabH = tab.getHeight();
             int best = 0;
+            int bestScore = -1;
             boolean dot = false;
             String bestText = null;
             android.graphics.Bitmap bestImage = null;
             String diag = "";
+            StringBuilder cand = new StringBuilder();
+            int candN = 0;
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
             q.add(tab);
-            int budget = 80;
+            int budget = 120;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
-                // 宿主藏起来的角标（GONE/INVISIBLE/原 alpha 归零/缩到 0）整棵跳过；
-                // alpha 用 effectiveAlpha：我们遮罩压的 0 不算宿主隐藏。
                 if (v.getVisibility() != View.VISIBLE
                         || QqSelfMask.effectiveAlpha(v) <= 0.02f
                         || Math.abs(v.getScaleX()) <= 0.01f
                         || Math.abs(v.getScaleY()) <= 0.01f) {
                     continue;
                 }
+                // contentDescription / stateDescription 未读数：格本身与任意子层都查
+                // （Compose 语义多落在 contentDescription，Material 角标也常写这里）。
+                {
+                    int cdNum = badgeDescCount(v);
+                    if (cdNum > 0 && cdNum != best) {
+                        int sc = 60 + (v == tab ? 0 : 5);
+                        if (sc > bestScore) {
+                            best = cdNum;
+                            bestScore = sc;
+                            diag = v.getClass().getSimpleName() + " 描述未读=" + cdNum;
+                        }
+                    }
+                    int ovNum = badgeOverlayCount(v);
+                    if (ovNum > 0) {
+                        int sc = 90;
+                        if (sc > bestScore) {
+                            best = ovNum;
+                            bestScore = sc;
+                            diag = v.getClass().getSimpleName() + " BadgeDrawable=" + ovNum;
+                        }
+                    } else if (ovNum == -1 && best == 0) {
+                        dot = true;
+                        if (diag.length() == 0) {
+                            diag = v.getClass().getSimpleName() + " BadgeDrawable红点";
+                        }
+                    }
+                }
                 if (v != tab && v.getWidth() > 0 && v.getHeight() > 0) {
                     int[] loc = new int[2];
                     v.getLocationOnScreen(loc);
                     float wDp = v.getWidth() / density;
                     float hDp = v.getHeight() / density;
-                    // 格内相对位置：角标在图标右上，中心 x 偏右、y 在上半。
                     float cx = tabW > 0 ? (loc[0] + v.getWidth() / 2f - tabLoc[0]) / tabW : 0.6f;
                     float cy = tabH > 0 ? (loc[1] + v.getHeight() / 2f - tabLoc[1]) / tabH : 0.3f;
-                    boolean upperRight = cx >= 0.36f && cy <= 0.62f;
                     String hint = badgeNameHint(v);
-                    boolean nameHint = hint.length() > 0;
-                    boolean redBg = badgeIsRed(badgeDrawableColor(v.getBackground()))
-                            || badgeIsRed(badgeDrawableColor(v.getForeground()));
+                    boolean strongHint = badgeStrongHint(hint);
+                    boolean weakHint = hint.length() > 0 && !strongHint;
+                    // 位置门收紧：角标在图标右上象限。强名字可放宽一档，
+                    // 其余必须 cx>=0.52 且 cy<=0.55，挡图标本体/标签/选中指示。
+                    boolean upperRight = strongHint
+                            ? (cx >= 0.42f && cy <= 0.65f)
+                            : (cx >= 0.52f && cy <= 0.55f);
+                    boolean labelZone = cy > 0.62f;
+                    int bgColor = badgeDrawableColor(v.getBackground());
+                    int fgColor = badgeDrawableColor(v.getForeground());
+                    boolean redBg = badgeIsBadgeColor(bgColor) || badgeIsBadgeColor(fgColor);
+                    String cls = v.getClass().getSimpleName();
+                    String geo = Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
+                            + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%";
                     if (v instanceof TextView) {
                         TextView tv = (TextView) v;
-                        if (((tv.getCurrentTextColor() >>> 24) != 0)) {
-                            CharSequence t = tv.getText();
-                            String s = t == null ? "" : t.toString().trim();
-                            int num = badgeParseCount(s, label);
-                            if (num == 0) {
-                                CharSequence cd = v.getContentDescription();
-                                if (cd != null) num = badgeParseCount(cd.toString().trim(), label);
-                            }
-                            if (num > 0) {
-                                float textSp = tv.getTextSize() / density;
-                                boolean redText = badgeIsRed(tv.getCurrentTextColor());
-                                boolean whiteText = badgeIsWhite(tv.getCurrentTextColor());
-                                // 数字角标：小尺寸 + 右上位置，再加红底/红字/
-                                // 白字红底/小字号/未读文案任一特征，挡运营数字。
-                                boolean feature = redBg || redText || (whiteText && redBg)
-                                        || textSp <= 12.5f || s.contains("未读")
-                                        || s.contains("新消息") || nameHint;
-                                if (upperRight && wDp <= 44f && hDp <= 27f
-                                        && textSp <= 15f && feature
-                                        && (redBg || redText || cy <= 0.5f || nameHint)) {
-                                    if (num > best) {
-                                        best = num;
-                                        diag = v.getClass().getSimpleName() + " \"" + s
-                                                + "\" " + Math.round(wDp) + "x" + Math.round(hDp)
-                                                + "dp @" + Math.round(cx * 100) + "%,"
-                                                + Math.round(cy * 100) + "%"
-                                                + (redBg ? " 红底" : "") + (redText ? " 红字" : "")
-                                                + (hint.length() > 0 ? " " + hint : "");
-                                    }
+                        CharSequence t = tv.getText();
+                        String s = t == null ? "" : t.toString().trim();
+                        float textSp = tv.getTextSize() / density;
+                        boolean redText = badgeIsBadgeColor(tv.getCurrentTextColor());
+                        boolean whiteText = badgeIsWhite(tv.getCurrentTextColor());
+                        boolean isLabel = label != null && s.equals(label.trim());
+                        int num = badgeParseCount(s, label);
+                        if (num > 0 && !isLabel) {
+                            boolean unreadWord = s.contains("未读") || s.contains("新消息")
+                                    || s.toLowerCase(java.util.Locale.ROOT).contains("unread");
+                            // 数字必须有角标特征：红底/红字/强名字/未读文案。
+                            // 小字号 alone 不再算（运营小数字误报源）。
+                            boolean feature = redBg || redText || strongHint || unreadWord;
+                            String reject = null;
+                            if (!upperRight) reject = "位置";
+                            else if (labelZone) reject = "标签区";
+                            else if (wDp > 42f || hDp > 26f) reject = "尺寸";
+                            else if (textSp > 15f) reject = "字号";
+                            else if (!feature) reject = "无红底红字名字";
+                            else if (whiteText && !redBg && !strongHint) reject = "白字无红底";
+                            if (reject == null) {
+                                int sc = 50 + (redBg ? 25 : 0) + (redText ? 15 : 0)
+                                        + (strongHint ? 20 : 0) + (unreadWord ? 20 : 0)
+                                        + (cx >= 0.6f ? 5 : 0);
+                                if (sc > bestScore) {
+                                    best = num;
+                                    bestScore = sc;
+                                    diag = cls + " \"" + s + "\" " + geo
+                                            + (redBg ? " 红底" : "") + (redText ? " 红字" : "")
+                                            + (hint.length() > 0 ? " " + hint : "");
                                 }
+                            } else if (candN < 4) {
+                                candN++;
+                                cand.append(" [拒:").append(cls).append(" \"").append(s)
+                                        .append("\" ").append(geo).append(" ").append(reject)
+                                        .append(hint.length() > 0 ? " " + hint : "").append("]");
+                            }
+                        } else if (best == 0 && bestText == null && s.length() >= 1
+                                && s.length() <= 6 && !isLabel
+                                && badgeParseCount(s, label) == 0) {
+                            // 文字角标：红底药丸或强名字才认；无红底时运营文案过滤。
+                            boolean operational = badgeOperationalText(s);
+                            String reject = null;
+                            if (!upperRight) reject = "位置";
+                            else if (labelZone) reject = "标签区";
+                            else if (wDp > 56f || hDp > 26f || textSp > 13f) reject = "尺寸字号";
+                            else if (!redBg && !strongHint) reject = "无红底强名字";
+                            else if (operational && !redBg) reject = "运营文案";
+                            else if ((tv.getCurrentTextColor() >>> 24) == 0) reject = "字透明";
+                            if (reject == null) {
+                                bestText = s;
+                                diag = cls + " 文字\"" + s + "\" " + geo
+                                        + (redBg ? " 红底" : "")
+                                        + (hint.length() > 0 ? " " + hint : "");
+                            } else if ((redBg || redText || hint.length() > 0) && candN < 4) {
+                                candN++;
+                                cand.append(" [拒:").append(cls).append(" 文字\"").append(s)
+                                        .append("\" ").append(geo).append(" ").append(reject)
+                                        .append(hint.length() > 0 ? " " + hint : "").append("]");
                             }
                         }
                     }
-                    // 文字角标：右上小字号短文本 + 红底/红字/角标名特征，读原文字照画；
-                    // 非格标签本身、非运营文案（价格/折扣/券/金币等）。数字已认到时不抢。
-                    if (best == 0 && bestText == null && v instanceof TextView) {
-                        TextView tv2 = (TextView) v;
-                        CharSequence t2 = tv2.getText();
-                        String s2 = t2 == null ? "" : t2.toString().trim();
-                        float textSp2 = tv2.getTextSize() / density;
-                        boolean redText2 = badgeIsRed(tv2.getCurrentTextColor());
-                        if (upperRight && s2.length() >= 1 && s2.length() <= 6
-                                && !s2.equals(label) && badgeParseCount(s2, label) == 0
-                                && !s2.contains("元") && !s2.contains("折")
-                                && !s2.contains("券") && !s2.contains("金币")
-                                && !s2.contains("%") && !s2.contains("¥")
-                                && !s2.contains("￥") && !s2.contains("免费")
-                                && wDp <= 56f && hDp <= 27f && textSp2 <= 13f
-                                && ((tv2.getCurrentTextColor() >>> 24) != 0)
-                                && (redBg || redText2 || nameHint)) {
-                            bestText = s2;
-                            diag = v.getClass().getSimpleName() + " 文字\"" + s2 + "\" "
-                                    + Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
-                                    + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%"
-                                    + (redBg ? " 红底" : "") + (redText2 ? " 红字" : "")
-                                    + (hint.length() > 0 ? " " + hint : "");
-                        }
-                    }
-                    // 纯红点 / 自绘指示器：小尺寸、右上、红色或名字带角标语义。
-                    // 贴吧 MainTabBottomOptIndicator、腾讯先锋 MsgView、YouTube
-                    // 末格红圆 ImageView 都走这条；宽薄的选中下划线靠宽高比排除。
-                    boolean selfDrawn = hint.contains("msgview") || hint.contains("badge")
-                            || hint.contains("reddot") || hint.contains("unread")
-                            || hint.contains("indicator");
-                    boolean smallDot = wDp >= 3.5f && wDp <= 17f && hDp >= 3.5f && hDp <= 17f
-                            && wDp <= hDp * 1.9f && hDp <= wDp * 1.9f;
+                    // 纯红点 / 图片 / 自绘指示器。
+                    boolean hasText = v instanceof TextView
+                            && ((TextView) v).getText() != null
+                            && ((TextView) v).getText().toString().trim().length() > 0;
                     boolean tintRed = false;
                     if (v instanceof ImageView) {
                         try {
                             android.content.res.ColorStateList tint =
                                     ((ImageView) v).getImageTintList();
-                            tintRed = tint != null && badgeIsRed(tint.getDefaultColor());
+                            tintRed = tint != null && badgeIsBadgeColor(tint.getDefaultColor());
                         } catch (Throwable ignored) {
                         }
                         if (!tintRed) {
-                            tintRed = badgeIsRed(badgeDrawableColor(
+                            tintRed = badgeIsBadgeColor(badgeDrawableColor(
                                     ((ImageView) v).getDrawable()));
                         }
                     }
-                    if (best == 0 && upperRight && (smallDot || selfDrawn)
-                            && wDp <= 32f && hDp <= 32f && wDp <= hDp * 3f
-                            && (redBg || tintRed || nameHint)) {
-                        // 有文字的 TextView 不算红点（数字那条已处理）。
-                        boolean hasText = v instanceof TextView
-                                && ((TextView) v).getText() != null
-                                && ((TextView) v).getText().toString().trim().length() > 0;
-                        if (!hasText) {
-                            // 图片角标：右上小 ImageView 带原生 Drawable 就复制一份画
-                            // （constantState 新实例+mutate，不共享宿主状态）；复制不到
-                            // 或自绘无 Drawable 时退纯红点。
-                            if (bestImage == null && v instanceof ImageView) {
+                    boolean smallDot = wDp >= 3.5f && wDp <= 18f && hDp >= 3.5f && hDp <= 18f
+                            && wDp <= hDp * 1.9f && hDp <= wDp * 1.9f;
+                    // 图标本体：20dp 以上居中 ImageView 无强名字 = tab 图标，不是角标。
+                    boolean iconItself = v instanceof ImageView && !strongHint
+                            && wDp >= 19f && cx < 0.68f;
+                    boolean selectedBar = wDp > hDp * 3f || cy > 0.72f;
+                    if (!hasText && best == 0 && (smallDot || strongHint || weakHint
+                            || redBg || tintRed)) {
+                        String reject = null;
+                        if (!upperRight) reject = "位置";
+                        else if (labelZone) reject = "标签区";
+                        else if (iconItself) reject = "图标本体";
+                        else if (selectedBar && !strongHint) reject = "选中指示";
+                        else if (wDp > 32f || hDp > 32f) reject = "尺寸";
+                        else if (!redBg && !tintRed && !strongHint) reject = "无红色强名字";
+                        if (reject == null) {
+                            if (bestImage == null && v instanceof ImageView
+                                    && wDp <= 22f && hDp <= 22f
+                                    && (strongHint || cx >= 0.58f)) {
                                 android.graphics.drawable.Drawable src =
                                         ((ImageView) v).getDrawable();
                                 if (src != null) {
                                     bestImage = badgeCopyDrawable(src,
                                             v.getWidth(), v.getHeight());
                                     if (bestImage != null) {
-                                        diag = v.getClass().getSimpleName() + " 图片 "
-                                                + Math.round(wDp) + "x" + Math.round(hDp)
-                                                + "dp @" + Math.round(cx * 100) + "%,"
-                                                + Math.round(cy * 100) + "%"
+                                        diag = cls + " 图片 " + geo
                                                 + (hint.length() > 0 ? " " + hint : "");
                                     }
                                 }
                             }
                             dot = true;
                             if (diag.length() == 0) {
-                                diag = v.getClass().getSimpleName() + " 红点 "
-                                        + Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
-                                        + Math.round(cx * 100) + "%,"
-                                        + Math.round(cy * 100) + "%"
+                                diag = cls + " 红点 " + geo
+                                        + (redBg ? " 红底" : "") + (tintRed ? " 红图" : "")
                                         + (hint.length() > 0 ? " " + hint : "");
                             }
+                        } else if ((redBg || tintRed || hint.length() > 0) && candN < 4) {
+                            candN++;
+                            cand.append(" [拒:").append(cls).append(" 点 ").append(geo)
+                                    .append(" ").append(reject)
+                                    .append(hint.length() > 0 ? " " + hint : "").append("]");
                         }
                     }
                 }
@@ -4142,20 +4189,127 @@ public final class QqDockController {
                     && idx < badgeTexts.length) badgeTexts[idx] = bestText;
             if (result == -3 && badgeImages != null && idx >= 0
                     && idx < badgeImages.length) badgeImages[idx] = bestImage;
-            if (result != 0) {
-                String key = label + "=" + result + " " + diag;
-                if (!key.equals(lastBadgeDiag)) {
-                    lastBadgeDiag = key;
-                    Glass.log("QQ:角标识别 " + key);
-                }
+            // 诊断：每格变化时打（含拒绝候选），无变化 60s 限频打一次，
+            // 用户打开一圈日志即可逐家判漏/错原因，不用逐个描述。
+            String key = label + "=" + result
+                    + (diag.length() > 0 ? " " + diag : " 无候选") + cand;
+            long now = System.currentTimeMillis();
+            String prev = lastBadgeDiagMap.get(label);
+            Long prevAt = lastBadgeDiagAt.get(label);
+            if (!key.equals(prev) || prevAt == null || now - prevAt > 60000L) {
+                lastBadgeDiagMap.put(label, key);
+                lastBadgeDiagAt.put(label, now);
+                Glass.log("QQ:角标识别 " + key);
             }
             return result;
+        } catch (Throwable t) {
+            Glass.warnOnce("badge-scan-QQ",
+                    "QQ角标扫描失败 label=" + label + ": " + t);
+            return 0;
+        }
+    }
+
+    private static boolean badgeStrongHint(String hint) {
+        return hint.startsWith("badge") || hint.startsWith("reddot")
+                || hint.startsWith("red_dot") || hint.startsWith("unread")
+                || hint.startsWith("msgview") || hint.startsWith("notice")
+                || hint.startsWith("optindicator");
+    }
+
+    private static boolean badgeOperationalText(String s) {
+        String low = s.toLowerCase(java.util.Locale.ROOT);
+        return s.contains("元") || s.contains("折") || s.contains("券")
+                || s.contains("金币") || s.contains("积分") || s.contains("%")
+                || s.contains("¥") || s.contains("￥") || s.contains("免费")
+                || s.contains("直播") || s.contains("热") || s.contains("荐")
+                || low.equals("new") || low.equals("hot") || low.equals("live");
+    }
+
+    /** contentDescription/stateDescription 里的未读数（Compose 语义常落这里）。 */
+    private static int badgeDescCount(View v) {
+        try {
+            CharSequence cd = v.getContentDescription();
+            int n = badgeParseUnreadDesc(cd == null ? null : cd.toString());
+            if (n > 0) return n;
+            try {
+                java.lang.reflect.Method m =
+                        v.getClass().getMethod("getStateDescription");
+                Object sd = m.invoke(v);
+                if (sd != null) return badgeParseUnreadDesc(sd.toString());
+            } catch (Throwable ignored) {
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    private static int badgeParseUnreadDesc(String s) {
+        if (s == null || s.length() == 0 || s.length() > 80) return 0;
+        String low = s.toLowerCase(java.util.Locale.ROOT);
+        boolean unread = s.contains("未读") || s.contains("新消息")
+                || low.contains("unread") || low.contains("new message")
+                || low.contains("badge");
+        if (!unread) return 0;
+        java.util.regex.Matcher m =
+                java.util.regex.Pattern.compile("(\\d{1,3})\\s*\\+?").matcher(s);
+        if (!m.find()) return 0;
+        try {
+            int n = Integer.parseInt(m.group(1));
+            if (n <= 0) return 0;
+            return (s.contains("+") || n > 99) ? 100 : n;
         } catch (Throwable ignored) {
             return 0;
         }
     }
 
-    /** 落点门（2026-12-19 用户清单）：QQ 四格全接：消息/频道/联系人/动态。没念到的格一律不接。 */
+    /** Material BadgeDrawable 在 View overlay 里，反射读数；-1=无数字红点，0=无。 */
+    private static int badgeOverlayCount(View v) {
+        try {
+            Object overlay = v.getOverlay();
+            if (overlay == null) return 0;
+            java.util.Iterator it = (java.util.Iterator) overlay.getClass()
+                    .getMethod("iterator").invoke(overlay);
+            while (it.hasNext()) {
+                android.graphics.drawable.Drawable d =
+                        (android.graphics.drawable.Drawable) it.next();
+                if (d == null) continue;
+                String cn = d.getClass().getName();
+                if (!cn.contains("BadgeDrawable") && !cn.contains("Badge")) continue;
+                try {
+                    java.lang.reflect.Method vis = d.getClass().getMethod("isVisible");
+                    Object vo = vis.invoke(d);
+                    if (vo instanceof Boolean && !((Boolean) vo).booleanValue()) continue;
+                } catch (Throwable ignored) {
+                }
+                try {
+                    java.lang.reflect.Method has = d.getClass().getMethod("hasNumber");
+                    Object ho = has.invoke(d);
+                    if (ho instanceof Boolean && ((Boolean) ho).booleanValue()) {
+                        java.lang.reflect.Method get = d.getClass().getMethod("getNumber");
+                        Object no = get.invoke(d);
+                        if (no instanceof Number) {
+                            int n = ((Number) no).intValue();
+                            if (n > 0) return n > 99 ? 100 : n;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+                return -1;
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    /** 角标红/橙/粉：比 badgeIsRed 宽一档，认橙色角标，仍挡品牌灰/蓝。 */
+    private static boolean badgeIsBadgeColor(int c) {
+        if (badgeIsRed(c)) return true;
+        if ((c >>> 24) == 0) return false;
+        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        return r >= 185 && r > g + 45 && r > b + 45 && g <= 190;
+    }
+
+/** 落点门（2026-12-19 用户清单）：QQ 四格全接：消息/频道/联系人/动态。没念到的格一律不接。 */
     private static boolean badgeIsMessageTab(String label) {
         if (label == null) return false;
         String s = label.trim();
@@ -4170,7 +4324,8 @@ public final class QqDockController {
         if (s.contains("元") || s.contains("折") || s.contains("券")
                 || s.contains("金币") || s.contains("%") || s.contains("¥")
                 || s.contains("￥")) return 0;
-        boolean unread = s.contains("未读") || s.contains("新消息") || s.contains("条");
+        boolean unread = s.contains("未读") || s.contains("新消息")
+                || s.toLowerCase(java.util.Locale.ROOT).contains("unread");
         String num = s.replaceAll("[^0-9]", "");
         if (num.length() == 0 || num.length() > 4) return 0;
         boolean pure = s.matches("[0-9]+\\+?");
@@ -4234,7 +4389,7 @@ public final class QqDockController {
             }
             String all = simple + " " + idName;
             String[] keys = {"badge", "reddot", "red_dot", "unread", "msgview",
-                    "indicator", "dot", "msg", "red"};
+                    "optindicator", "notice", "indicator", "dot"};
             for (String k : keys) {
                 if (all.contains(k)) return k + "(" + simple
                         + (idName.length() > 0 ? "/" + idName : "") + ")";

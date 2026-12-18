@@ -83,6 +83,7 @@ public final class SimuSelfMask {
                     View v = FRAME_BG.get(i);
                     try {
                         if (v == null || !v.isAttachedToWindow()) continue;
+                        if (insideContentList(v)) { restoreBackground(v); protectLog(v, "enforceFrame还原"); continue; }
                         if (v.getBackground() != null) v.setBackground(null);
                         if (v.getForeground() != null) v.setForeground(null);
                     } catch (Throwable ignored) {
@@ -102,6 +103,7 @@ public final class SimuSelfMask {
                     View v = FRAME_ALPHA.get(i);
                     try {
                         if (v == null || !v.isAttachedToWindow()) continue;
+                        if (insideContentList(v)) { restore(v); protectLog(v, "enforceFrame还原alpha"); continue; }
                         if (v.getAlpha() > 0.01f) v.setAlpha(0f);
                     } catch (Throwable ignored) {
                     }
@@ -132,6 +134,48 @@ public final class SimuSelfMask {
     private SimuSelfMask() {
     }
 
+    private static long lastProtectLogAt = 0L;
+
+    /**
+     * v 是不是真列表 / 真滚动容器本身或挂在里面（动态/消息列表行、卡片）。
+     * 2026-12-19 用户：动态界面背景色被影响。丝目此前没有这道身份保护，
+     * 清扫按几何摘背景/压 alpha，列表行滚进底带就被误摘、回收复用后
+     * 整列背景消失。按祖先认（同 QQ 口径，丝目自家一份）：分页内部的
+     * RecyclerView（父级 ViewPager）不算真列表，跳过继续往上找。
+     */
+    public static boolean insideContentList(View v) {
+        try {
+            View cur = v;
+            int guard = 0;
+            while (cur != null && guard++ < 40) {
+                String cn = cur.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                boolean scroll = cn.contains("recyclerview") || cn.contains("listview")
+                        || cn.contains("gridview") || cn.contains("scrollview")
+                        || cn.contains("nestedscroll") || cn.contains("adapterview")
+                        || cn.contains("pulltorefresh") || cn.contains("refreshlayout");
+                if (scroll && !cn.contains("viewpager")) {
+                    android.view.ViewParent par = cur.getParent();
+                    String pn = par instanceof View
+                            ? ((View) par).getClass().getName().toLowerCase(java.util.Locale.ROOT) : "";
+                    if (!pn.contains("viewpager")) return true;
+                }
+                android.view.ViewParent par = cur.getParent();
+                cur = par instanceof View ? (View) par : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 保护命中诊断（限频）：下版真机对哪层被护/被摘。 */
+    private static void protectLog(View v, String why) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastProtectLogAt < 20000L) return;
+        lastProtectLogAt = now;
+        Glass.log("丝目:真列表背景保护 " + why + " "
+                + v.getClass().getSimpleName() + " " + v.getWidth() + "x" + v.getHeight());
+    }
+
     /**
      * 只把背景下掉，不动 alpha、不动子 View。
      *
@@ -140,6 +184,7 @@ public final class SimuSelfMask {
      */
     public static void clearBackground(View v) {
         if (v == null) return;
+        if (insideContentList(v)) { restoreBackground(v); protectLog(v, "clearBackground拒绝"); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -179,6 +224,7 @@ public final class SimuSelfMask {
      */
     public static void guardBackground(View v) {
         if (v == null) return;
+        if (insideContentList(v)) { restoreBackground(v); protectLog(v, "guardBackground拒绝"); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -240,6 +286,12 @@ public final class SimuSelfMask {
                         ALPHA_KILLED.remove(v);
                         continue;
                     }
+                    if (insideContentList(v)) {
+                        ALPHA_KILLED.remove(v);
+                        restore(v);
+                        protectLog(v, "reclear还原alpha");
+                        continue;
+                    }
                     if (scrollingContentToRescue(v)) {
                         ALPHA_KILLED.remove(v);
                         restore(v);
@@ -256,6 +308,11 @@ public final class SimuSelfMask {
             long now = android.os.SystemClock.uptimeMillis();
             for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
                 try {
+                    if (insideContentList(v)) {
+                        restoreBackground(v);
+                        protectLog(v, "reclear还原背景");
+                        continue;
+                    }
                     if (scrollingContentToRescue(v)) {
                         // 内容层误登记：注销名单，宿主刷回的 drawable 不动，
                         // 更不许走到下面「改压 alpha」那一步删掉整块内容。
@@ -401,6 +458,7 @@ public final class SimuSelfMask {
                         && hgt <= limitH
                         && t >= band.top - topSlack
                         && containerOk
+                        && !insideContentList(v)
                         && !isProtected(v)
                         && !isContentCard(v, null);
                 if (candidate && (v.getBackground() != null || v.getForeground() != null)) {
@@ -454,6 +512,7 @@ public final class SimuSelfMask {
             // 每帧约 45% 像素在变、文字和红标不动，就是它。
             // 所以 RN 节点一律不碰：不摘背景、不压 alpha。底色改用「铺底」那条路解决。
             if (cn.contains("yoga") || cn.contains("react") || cn.contains("hippo")) return true;
+            if (v.isClickable() || cn.contains("textview") || cn.contains("button")) return true;
             return cn.contains("surface") || cn.contains("texture") || cn.contains("video")
                     || cn.contains("player") || cn.contains("recyclerview")
                     || cn.contains("scrollview") || cn.contains("viewpager")
@@ -550,6 +609,7 @@ public final class SimuSelfMask {
     /** 归零并把原值记下来（重复调用不会覆盖第一次记下的原值）。 */
     public static void mask(View v) {
         if (v == null) return;
+        if (insideContentList(v)) { restore(v); protectLog(v, "mask拒绝"); return; }
         synchronized (ORIGINAL) {
             if (!ORIGINAL.containsKey(v)) ORIGINAL.put(v, v.getAlpha());
         }

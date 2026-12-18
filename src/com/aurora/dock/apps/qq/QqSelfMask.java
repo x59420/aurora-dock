@@ -133,6 +133,17 @@ public final class QqSelfMask {
     private QqSelfMask() {
     }
 
+    private static long lastProtectLogAt = 0L;
+
+    /** 保护命中诊断（限频）：下版真机对消息页哪层被护/被摘。 */
+    static void protectLog(View v, String why) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastProtectLogAt < 20000L) return;
+        lastProtectLogAt = now;
+        Glass.log("QQ:真列表背景保护 " + why + " "
+                + v.getClass().getSimpleName() + " " + v.getWidth() + "x" + v.getHeight());
+    }
+
     /**
      * v 是不是挂在真列表 / 真滚动容器里（消息列表行、动态分组行、联系人分组行）。
      * QQ 主页本身在 ViewPager2 里，分页内部的 RecyclerView 父级是 ViewPager2，
@@ -144,13 +155,16 @@ public final class QqSelfMask {
      */
     public static boolean insideContentList(View v) {
         try {
-            View cur = v == null ? null : (v.getParent() instanceof View ? (View) v.getParent() : null);
+            // 含 v 本身：消息列表容器自己的背景也是页面背景，此前只查父链，
+            // 列表本体被摘背景不在保护内（2026-12-19 用户消息页背景仍被影响）。
+            View cur = v;
             int guard = 0;
-            while (cur != null && guard++ < 24) {
+            while (cur != null && guard++ < 40) {
                 String cn = cur.getClass().getName().toLowerCase(java.util.Locale.ROOT);
                 boolean scroll = cn.contains("recyclerview") || cn.contains("listview")
                         || cn.contains("gridview") || cn.contains("scrollview")
-                        || cn.contains("nestedscroll");
+                        || cn.contains("nestedscroll") || cn.contains("adapterview")
+                        || cn.contains("pulltorefresh") || cn.contains("refreshlayout");
                 if (scroll && !cn.contains("viewpager")) {
                     android.view.ViewParent par = cur.getParent();
                     String pn = par instanceof View
@@ -174,7 +188,7 @@ public final class QqSelfMask {
     public static void clearBackground(View v) {
         if (v == null) return;
         // 真列表里的层是页面内容：中央拒绝摘背景，已误摘的当场还原注销。
-        if (insideContentList(v)) { restoreBackground(v); return; }
+        if (insideContentList(v)) { restoreBackground(v); protectLog(v, "clearBackground拒绝"); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -276,6 +290,14 @@ public final class QqSelfMask {
                         ALPHA_KILLED.remove(v);
                         continue;
                     }
+                    // reclear 此前没有真列表检查：已登记的行宿主重绑刷回背景后
+                    // 这里再摘、甚至升级压 alpha，保护在 enforceFrame 有、这里漏。
+                    if (insideContentList(v)) {
+                        ALPHA_KILLED.remove(v);
+                        restore(v);
+                        protectLog(v, "reclear还原alpha");
+                        continue;
+                    }
                     if (scrollingContentToRescue(v)) {
                         ALPHA_KILLED.remove(v);
                         restore(v);
@@ -292,6 +314,11 @@ public final class QqSelfMask {
             long now = android.os.SystemClock.uptimeMillis();
             for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
                 try {
+                    if (insideContentList(v)) {
+                        restoreBackground(v);
+                        protectLog(v, "reclear还原背景");
+                        continue;
+                    }
                     if (scrollingContentToRescue(v)) {
                         // 内容层误登记：注销名单，宿主刷回的 drawable 不动，
                         // 更不许走到下面「改压 alpha」那一步删掉整块内容。
