@@ -104,6 +104,8 @@ public final class QqDockController {
     private static final WeakHashMap<View, Object[]> DECOR_WATCHERS = new WeakHashMap<>();
     private static final WeakHashMap<View, int[]> DECOR_SIZES = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> BAR_ATTACH_WATCHED = new WeakHashMap<>();
+    /** Compose 隔离层在本页画不出来时，整页改走 Canvas 兜底（只记本家页面）。 */
+    private static final WeakHashMap<Activity, Boolean> FORCE_FALLBACK = new WeakHashMap<>();
 
     public static final class Holder {
         /** 所属页面：守卫登记归属、拆除时整页解除用。 */
@@ -113,6 +115,8 @@ public final class QqDockController {
         /** 压在原生底栏那一条上的透明挡板：原生已经透明了，但绝不能再让它吃到点击。 */
         View shield;
         DockLayer layer;
+        /** 本次挂的是 Canvas 兜底层（Compose 已判定画不出来，不再反复重装它）。 */
+        boolean fallbackUsed;
         QqBackdrop backdrop;
         final List<View> tabs = new ArrayList<>();
         /** 轮询还活着吗。 */
@@ -1013,7 +1017,7 @@ public final class QqDockController {
                                 // 这一帧画出来就是干净的。
                                 View decor = act.getWindow() == null ? null
                                         : act.getWindow().getDecorView();
-                                if (decor != null && h.bandRect != null) {
+                                if (decor != null && h.bandRect != null && isVisible(h)) {
                                     QqSelfMask.stripGuard(decor, h.bandRect,
                                             h.bar == null ? 0 : h.bar.getHeight(),
                                             decor.getWidth(), decor.getHeight());
@@ -1250,6 +1254,17 @@ public final class QqDockController {
             if (h.backdrop != null) h.backdrop.setActive(false);
         } catch (Throwable ignored) {
         }
+        // Dock 收着时不许继续改原生内容：底带伴生层/容器底色全部还原，
+        // 回首页 show 后下一轮 tick 会按当时页面重新清扫。原生底栏本体
+        // 仍保持压掉，避免收放之间闪回原生栏。
+        for (int i = 0; i < h.bandMasked.size(); i++) {
+            try { restoreLayer(h.bandMasked.get(i)); } catch (Throwable ignored) { }
+        }
+        h.bandMasked.clear();
+        for (int i = 0; i < h.bgCleared.size(); i++) {
+            try { restoreBg(h.bgCleared.get(i)); } catch (Throwable ignored) { }
+        }
+        h.bgCleared.clear();
         // 我们改过的窗口底色不留在宿主页面上，收起来就还它原样。
         restoreNavBar(act, h);
     }
@@ -1445,15 +1460,20 @@ public final class QqDockController {
             }
         };
 
-        DockLayer layer = IsoDock.create(act, glassLog, onTab,
+        boolean forceFallback;
+        synchronized (FORCE_FALLBACK) {
+            forceFallback = Boolean.TRUE.equals(FORCE_FALLBACK.get(act));
+        }
+        DockLayer layer = forceFallback ? null : IsoDock.create(act, glassLog, onTab,
                 new Runnable() { @Override public void run() { } },
                 new Runnable() { @Override public void run() { } },
                 new Runnable() { @Override public void run() { } },
                 new Runnable() { @Override public void run() { } },
                 painter);
         if (layer == null) {
-            Glass.warn("QQ:Compose 渲染器没起来，改用兜底玻璃层");
+            if (!forceFallback) Glass.warn("QQ:Compose 渲染器没起来，改用兜底玻璃层");
             layer = FallbackDock.create(act, glassLog, onTab);
+            h.fallbackUsed = layer != null;
         }
         if (layer == null) {
             Glass.warn("QQ:两套渲染器都没起来，保留 QQ 原生底栏");
@@ -1597,6 +1617,35 @@ public final class QqDockController {
                 Glass.log("QQ:玻璃层已不在窗口里（宿主移出），重新挂一次");
                 detach(act);
                 attempt(act, 0);
+                return;
+            }
+        }
+
+        // 渲染层挂上了却一直没画出来（隔离 Compose 在本进程起不来/更新后旧
+        // 类加载器失效）：原生底栏已被压掉、底带清扫还在改内容，用户看到的
+        // 就是「没有 Dock、内容还受影响」。QQ 此前没有这道自愈（微信/拆分
+        // 控制器都有），现在 2.5 秒没画出来就拆掉、还原原生内容，改走
+        // Canvas 兜底重装；兜底也画不出来则只还原原生底栏，不循环重装。
+        if (h.layer != null && isVisible(h)
+                && SystemClock.uptimeMillis() - h.lastAttachAt > 2500L) {
+            boolean broken = false;
+            boolean drawn = true;
+            try {
+                broken = h.layer.isBroken();
+                drawn = h.layer.hasDrawn();
+            } catch (Throwable ignored) {
+            }
+            if (broken || !drawn) {
+                boolean wasFallback = h.fallbackUsed;
+                Glass.warn("QQ:玻璃层" + (broken ? "已异常" : "超时没画出来")
+                        + "（兜底=" + (wasFallback ? 1 : 0)
+                        + "），拆掉还原原生内容"
+                        + (wasFallback ? "" : "，改走 Canvas 兜底重装"));
+                detach(act);
+                if (!wasFallback) {
+                    synchronized (FORCE_FALLBACK) { FORCE_FALLBACK.put(act, Boolean.TRUE); }
+                    attempt(act, 0);
+                }
                 return;
             }
         }
@@ -2737,6 +2786,9 @@ public final class QqDockController {
      * 免得把内容一起清掉。
      */
     private static void maskBandLayers(Holder h) {
+        // Dock 没显示时绝不清扫底带：清扫会摘原生容器底色/压伴生层，
+        // 玻璃不在画面上时这就是纯粹影响原生内容（2026-12-18 真机反馈）。
+        if (h == null || !isVisible(h)) return;
         try {
             ViewGroup bar = h.bar;
             Rect band = windowRect(bar);
