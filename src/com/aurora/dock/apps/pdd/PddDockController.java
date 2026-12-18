@@ -2583,6 +2583,9 @@ public final class PddDockController {
                     h.feedArmed = false;
                     h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
+                    // 点格即失效领券文案探针缓存：不失效要等 1 秒缓存
+                    // 过期才认出领券面板，采样晚开、玻璃跳一下。
+                    h.pddCouponProbeAt = 0L;
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
                     h.fanOpenAt = 0L;
@@ -3559,8 +3562,13 @@ public final class PddDockController {
         // 全页泵采样（pump 自带 80ms 节流+变化检测）：以前只视频页泵，
         // 非视频页位图永远是空的，painter 静默画不出/抛错时无兜底、整页没模糊。
         // 策略声明不泵的宿主（拼多多画树会闪）尊重策略，只走 painter。
-        if (!perfSettling && h.tick % 2 == 0 && h.backdrop != null
-                && new PddAdapter().policy().needsBackdropPump()) {
+        // 领券采样不许被沉降期/隔拍挡：切格后 450ms 沉降 + 隔拍
+        // 400ms 就是用户报的「跳一下才开始采样」。领券页每拍泵
+        // （直采自带 40ms 节流），其余页照旧沉降期延后防切格钝。
+        if (h.backdrop != null
+                && new PddAdapter().policy().needsBackdropPump()
+                && (PddDock.couponSampling()
+                        || (!perfSettling && h.tick % 2 == 0))) {
             try { h.backdrop.pump(); } catch (Throwable ignored) { }
         }
         pushBackdrop(h);
@@ -11575,8 +11583,10 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.backdrop.setRegion(regionInWindow);
                 // 领券界面采样源切窗口直采（视频直切过来 samplingPage
                 // 本就开着，靠 couponSampling 跳变切源并打诊断）。
+                Rect glassInWindow = new Rect(tabsRect);
+                glassInWindow.offset(overlayLoc[0], overlayLoc[1]);
                 h.backdrop.setCouponCapture(PddDock.couponSampling(),
-                        act.getWindow(), h.glassTopOnScreen);
+                        act.getWindow(), h.glassTopOnScreen, glassInWindow);
             }
             iso.setGeometry(region, tabsRect, plusRect);
 
@@ -11900,7 +11910,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                         ? h.lastShownSelected
                         : Math.min(shown - 1, plusMid + 1);
             }
-            if (h.shownSelected != shownSelected) h.flapStick = 0;
+            if (h.shownSelected != shownSelected) {
+                h.flapStick = 0;
+                // 选中格变了：领券探针缓存失效，下一拍立刻重认采样页。
+                h.pddCouponProbeAt = 0L;
+            }
             h.shownSelected = shownSelected;
             // 底栏选中态变了 = 刚切过 tab（不管这一下是用户点原生底栏、还是点我们玻璃转发）。
             //

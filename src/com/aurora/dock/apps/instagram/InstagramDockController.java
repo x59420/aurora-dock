@@ -573,6 +573,9 @@ public final class InstagramDockController {
         public View content;
         /** 正在显示的弹层 / 对话框个数：有的话 Dock 一直收着，全部关掉才放回来。 */
         public int popups;
+        /** 记账弹层的内容 View：dismiss 钩子没吃到时靠它验活清账，别让 Dock 干脆不出现。 */
+        final java.util.List<java.lang.ref.WeakReference<View>> popupViews =
+                new ArrayList<java.lang.ref.WeakReference<View>>();
         /** 最近一次弹层打开的时间：用来兜「dismiss 钩子没吃到」的僵尸计数。 */
         public long popupAt;
         /** 这个弹层期间窗口真的失焦过（PopupWindow 不抢焦点，靠这个区分）。 */
@@ -1254,7 +1257,9 @@ public final class InstagramDockController {
      * 它们压根不在主界面的视图树里 —— 几何采样、内容区采样，全都看不到它们。
      * 所以「点了头像 Dock 不收起」这件事，光靠采样是修不好的，必须在 show 的那一刻记账。
      */
-    public static void onPopupShown(Activity act) {
+    public static void onPopupShown(Activity act) { onPopupShown(act, null); }
+
+    public static void onPopupShown(Activity act, View content) {
         List<Activity> list = popupTargets(act);
         long now = SystemClock.uptimeMillis();
         for (int i = 0; i < list.size(); i++) {
@@ -1263,6 +1268,9 @@ public final class InstagramDockController {
             synchronized (ALL) { h = ALL.get(a); }
             if (h == null || !h.live) continue;
             h.popups++;
+            if (content != null) {
+                h.popupViews.add(new java.lang.ref.WeakReference<View>(content));
+            }
             h.popupAt = now;
             h.popupLostFocus = false;
             h.hardHide = true;
@@ -1283,6 +1291,12 @@ public final class InstagramDockController {
             if (h == null || !h.live) continue;
             if (h.popups > 0) h.popups--;
             h.popupClosedAt = SystemClock.uptimeMillis();
+            // 关掉当刻就触发一轮判显隐，Dock 立马放回，不等下一拍 200ms 轮询
+            // （「≡」更多面板返回慢一拍）。主路径见 hostShowsDockSimple 弹层条。
+            if (h.popups == 0) {
+                h.popupViews.clear();
+                queueSignalTick(a, h);
+            }
         }
     }
 
@@ -3405,6 +3419,27 @@ public final class InstagramDockController {
 
         // 弹层记账的兜底：dismiss 钩子万一没吃到（有些弹层是直接 removeView 的），
         // 记账会一直挂着，Dock 就再也不出来了。按超时自动复位一次。
+        if (h.popups > 0 && !h.popupViews.isEmpty()) {
+            // 验活清账：记账的内容 View 全离树/GONE/尺寸归零 = 弹层真关了
+            // （dismiss 钩子没吃到也不用等 30 秒，Dock 不会干脆不出现）。
+            boolean anyAlive = false;
+            for (int i = h.popupViews.size() - 1; i >= 0; i--) {
+                View pv = h.popupViews.get(i).get();
+                if (pv == null || !pv.isAttachedToWindow()
+                        || pv.getVisibility() != View.VISIBLE
+                        || pv.getWidth() <= 0 || pv.getHeight() <= 0) {
+                    h.popupViews.remove(i);
+                } else {
+                    anyAlive = true;
+                }
+            }
+            if (!anyAlive) {
+                h.popups = 0;
+                h.popupLostFocus = false;
+                h.popupClosedAt = SystemClock.uptimeMillis();
+                Glass.log("Dock:Instagram 弹层内容已离树，清账放回 Dock");
+            }
+        }
         if (h.popups > 0) {
             // 清账两条件：窗口把焦点拿回来了（弹层关了），或者记太久（dismiss 钩子没吃到）。
             // 以前只按 8 秒硬清：用户开着一个底部弹层看十几秒，第 9 秒 Dock 就自己回来了。
@@ -3422,6 +3457,7 @@ public final class InstagramDockController {
                     || SystemClock.uptimeMillis() - h.popupAt > 30000L) {
                 h.popups = 0;
                 h.popupLostFocus = false;
+                h.popupViews.clear();
             }
         }
 
@@ -3471,7 +3507,14 @@ public final class InstagramDockController {
                 Glass.log("Dock:Instagram Dock 收起（" + h.lastWhy + "）hideCost tick=" + h.tick);
                 hide(act, h);
                 h.hiddenSince = 0L;
-                noteFlip(h);
+                // 评论/分享/更多面板正常收放不计 flips：以前每开一次面板就记
+                // 一次「抖」，连开几次点亮 hold/flap/deepDisabled 锁，返回时序
+                // 被锁搅乱（慢一拍/跳一下/干脆不出现）。
+                if (h.lastWhy == null || (!h.lastWhy.startsWith("评论 / 分享")
+                        && !h.lastWhy.startsWith("弹层在前台")
+                        && !h.lastWhy.startsWith("压上了新的一页"))) {
+                    noteFlip(h);
+                }
             } else {
                 h.hideStreak = 0;
             }
@@ -3647,6 +3690,9 @@ public final class InstagramDockController {
             if (top != null && top != act && !top.isFinishing() && !top.isDestroyed()) return true;
         } catch (Throwable ignored) {
         }
+        // 独立窗口弹层（「≡」更多面板是 PopupWindow，不在主树里）记账还在
+        // 就是硬证据，自愈不许抢放回来（放→再收就是跳一下）。
+        if (h.popups > 0) return true;
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (decor == null) return false;
         String pkg = act.getPackageName();
@@ -3658,6 +3704,21 @@ public final class InstagramDockController {
                 if (h.videoHoldUntil > SystemClock.uptimeMillis()) return true;
             }
             if (leftSheetOpen(decor, h)) return true;
+            // 评论/分享/更多面板硬证据复查（用户 2026-12-19 05:31，含 Reels）：
+            // 主路径①.8 靠 InstagramSheet 锁存收 Dock，自愈复查以前只查旧通用
+            // bottomSheetOpen/hasShareSheet——面板容器 1280x2620@152 高 94% 屏、
+            // 顶边近屏顶，通用闸（高≤86%、顶≥22%）永远过不了，awayStillTrue
+            // 恒 false，面板开着超 1.6 秒自愈就抢放回来、硬证据再收，翻动分享
+            // 每约 2 秒跳一下（日志 05:28:57-05:29:28 连环放→收→放），还攒
+            // flips 点亮抖锁。复查必须和主路径同一判据。
+            {
+                View sLayer = null;
+                try {
+                    if (h.layer != null) sLayer = h.layer.view();
+                } catch (Throwable ignored) {
+                }
+                if (Hosts.sheetOpen(pkg, act, decor, h.bar, h.shield, sLayer)) return true;
+            }
             if (hasShareSheet(decor, h)) return true;
             if (Hosts.backMeansPushed(pkg) && pushedPageOpen(decor, h, pkg)) return true;
             {
@@ -3887,6 +3948,18 @@ public final class InstagramDockController {
                 h.hardWhy = h.lastWhy;
                 return false;
             }
+        }
+        // ①.75 独立窗口弹层（「≡」更多/选项面板，首页帖子右上与 Reels 右栏
+        // 底部，用户 2026-12-19 05:33 截图圈出）：PopupWindow/Dialog 不在主
+        // 视图树里，sheetOpen 扫不到；以前只靠 onPopupShown 当刻收一次，
+        // 下一拍主路径判「底栏正常」又放回来——开着跳一下、还攒 flips 点亮
+        // 抖锁，返回就慢一拍/跳一下/干脆不出现。记账进主路径：弹层开着
+        // 一直收，dismiss 当刻触发 tick 立马放回（见 onPopupDismissed）。
+        if (h.popups > 0) {
+            h.lastWhy = "弹层在前台（更多 / 选项面板）";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            return false;
         }
         // ①.8 评论 / 分享 / 更多底部面板（Instagram Reels，用户 2026-12-16）：
         // 面板开着就收 Dock。必须排在下面视频格「保留 Dock」之前——
