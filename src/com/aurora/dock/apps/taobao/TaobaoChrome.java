@@ -70,6 +70,17 @@ public final class TaobaoChrome {
     private static final WeakHashMap<View, Drawable> TB_BG_OURS = new WeakHashMap<View, Drawable>();
     private static final WeakHashMap<View, Integer> TB_BG_INSET = new WeakHashMap<View, Integer>();
     private static String TB_DIAG_COUPON = "未认到";
+    /** 购物车根原始底边/高度锁存：缩视口后根底上移，feed 延伸与还原按原值算。 */
+    private static final WeakHashMap<View, Integer> TB_CART_ORIG_BOTTOM =
+            new WeakHashMap<View, Integer>();
+    private static final WeakHashMap<View, Integer> TB_CART_ORIG_H =
+            new WeakHashMap<View, Integer>();
+    private static final WeakHashMap<View, Integer> TB_CART_DESIRED_H =
+            new WeakHashMap<View, Integer>();
+    /** 本轮内缩过背景的层（购物车祖先/子层）：切走购物车还原，不影响其它页签底色。 */
+    private static final WeakHashMap<Activity, ArrayList<View>> TB_INSET_VIEWS =
+            new WeakHashMap<Activity, ArrayList<View>>();
+    private static long TB_CART_PROBE_LAST = 0L;
 
     /**
      * 淘宝购物车（第 4 格）：`icart_weex_root_view` 里最大的滚动容器本来只占它自己那点高度，
@@ -131,8 +142,14 @@ public final class TaobaoChrome {
             View strip = ref == null ? null : ref.get();
             float d = act.getResources().getDisplayMetrics().density;
             View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
-            if (strip != null && strip.isAttachedToWindow() && stripSane(strip, d)) {
+            if (strip != null && strip.isAttachedToWindow() && stripSane(strip, d)
+                    && TB_COUPON_DESIRED_BOTTOM.containsKey(strip)) {
                 pinCouponBottom(strip);
+            } else if (!videoPage && strip != null && strip.isAttachedToWindow()
+                    && stripSane(strip, d)) {
+                // 条还在但目标被摘过（进出视频格/还原后）：绘制前立刻重认钉好，
+                // 不等 80/200ms 节流的 applyInternal，先沉底一帧再跳上去。
+                try { adjustTaobaoCoupon(act, bar, origBarH); } catch (Throwable ignored) {}
             } else if (!videoPage && decor instanceof ViewGroup
                     && (strip == null || !strip.isAttachedToWindow())) {
                 // 容器引用缓存住不每帧全树 findViewById；容器换新实例、或同容器
@@ -161,15 +178,40 @@ public final class TaobaoChrome {
                     }
                 }
             }
+            // 购物车首次出现：根还没认到时绘制前探 id（32ms 节流），认到立刻
+            // 绕节流全量 apply 把视口缩好，结算栏出现即在抬高位，不先沉底再跳。
+            View cartKnown = TB_CART.get(act);
+            if ((cartKnown == null || !cartKnown.isAttachedToWindow()
+                    || !TB_CART_DESIRED_H.containsKey(cartKnown))
+                    && decor instanceof ViewGroup) {
+                long nowMs = android.os.SystemClock.uptimeMillis();
+                if (nowMs - TB_CART_PROBE_LAST >= 32L) {
+                    TB_CART_PROBE_LAST = nowMs;
+                    int cid = 0;
+                    try {
+                        cid = act.getResources().getIdentifier(
+                                "icart_weex_root_view", "id", act.getPackageName());
+                    } catch (Throwable ignored) {
+                    }
+                    View cv = cid == 0 ? null : decor.findViewById(cid);
+                    if (cv instanceof ViewGroup && cv.isAttachedToWindow()
+                            && cv.getHeight() > 0) {
+                        TB_CART.put(act, cv);
+                        TB_LAST.remove(act);
+                        applyInternal(act, bar, origBarH, true);
+                    }
+                }
+            }
             // 购物车：内边距被宿主刷回时绘制前写回并同帧强制布局，
             // 只 setPadding+requestLayout 要下一帧才生效，结算栏先沉一帧再跳回。
             View cart = TB_CART.get(act);
             if (cart != null && cart.isAttachedToWindow()) {
-                Integer want = TB_CART_DESIRED.get(cart);
-                int[] base = TB_CART_PAD.get(cart);
-                if (want != null && base != null
-                        && Math.abs(cart.getPaddingBottom() - want.intValue()) >= 2) {
-                    cart.setPadding(base[0], base[1], base[2], want.intValue());
+                Integer wantH = TB_CART_DESIRED_H.get(cart);
+                ViewGroup.LayoutParams lp = cart.getLayoutParams();
+                if (wantH != null && lp != null
+                        && Math.abs(lp.height - wantH.intValue()) >= 2) {
+                    lp.height = wantH.intValue();
+                    cart.setLayoutParams(lp);
                     forceLayout(cart);
                 }
             }
@@ -183,9 +225,13 @@ public final class TaobaoChrome {
     private static void forceLayout(View v) {
         try {
             if (v.getWidth() <= 0 || v.getHeight() <= 0) return;
+            // lp.height 刚改（缩视口）时 getHeight 还是旧值：按目标高量测布局，
+            // 否则同帧强制布局量的是旧视口，结算栏先沉一帧再跳。
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            int h = lp != null && lp.height > 0 ? lp.height : v.getHeight();
             v.measure(View.MeasureSpec.makeMeasureSpec(v.getWidth(), View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(v.getHeight(), View.MeasureSpec.EXACTLY));
-            v.layout(v.getLeft(), v.getTop(), v.getRight(), v.getBottom());
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            v.layout(v.getLeft(), v.getTop(), v.getRight(), v.getTop() + h);
         } catch (Throwable ignored) {
         }
     }
@@ -308,36 +354,48 @@ public final class TaobaoChrome {
                             cart.getPaddingRight(), cart.getPaddingBottom()};
                     TB_CART_PAD.put(cart, base);
                 }
-                int want = cartBottom0 - (dockTop0 - (int) (4f * d0));
+                // 日志实证（0.2.47）：根下内边距已稳定写 312px，结算栏仍没抬够——
+                // Weex 固定定位的结算栏不认根 padding。改缩视口本身：购物车根
+                // 高度直接收到「Dock 上沿−4dp」线，结算栏底边停在该线完整可见；
+                // 内容靠下方 feed 延伸到原根底（屏底）从 Dock 后过，结算高度保留。
+                int targetBottom = dockTop0 - (int) (4f * d0);
+                Integer origBottom = TB_CART_ORIG_BOTTOM.get(cart);
+                if (origBottom == null || cartBottom0 > origBottom.intValue()) {
+                    origBottom = cartBottom0;
+                    TB_CART_ORIG_BOTTOM.put(cart, origBottom);
+                    TB_CART_ORIG_H.put(cart, cartH);
+                }
+                int want = origBottom.intValue() - targetBottom;
                 int max = (int) (cartH * 0.45f);
-                if (want < base[3]) want = base[3];
+                if (want < 0) want = 0;
                 if (want > max) want = max;
-                // 锁存最大值：内边距写进去后 Weex 视口可能回缩，cartBottom 上移，
-                // 下一轮 want 就变小、内边距被改小，结算栏又沉回 Dock 里来回摆。
-                // 同一购物车根只增不减，切走购物车格时清锁存。
                 Integer latched = TB_CART_WANT.get(cart);
                 if (latched != null && latched > want) want = latched;
-                // 迟滞只挡变小：dockTop/cartBottom 逐帧抖几 px 时 want 跟着抖，
-                // padding 反复改触发 Weex 重排。变大必须立刻接受——旧法差 <6px
-                // 一律用锁存值，want 真涨了也被压回去，结算栏差几 px 压进 Dock。
                 if (latched != null && want < latched && latched - want < 6) want = latched;
                 TB_CART_WANT.put(cart, want);
                 TB_CART_DESIRED.put(cart, want);
-                // 守卫登记（第7项）：购物车内边距目标登记，Weex 重排
-                // 写回在分发点改回；guardCart preDraw 同帧布局保留兜底，
-                // 目标同值不打架。
-                TaobaoLayoutGuard.ownPaddingBottom(cart, base[3], want);
+                int cartTop0 = origBottom.intValue() - TB_CART_ORIG_H.get(cart).intValue();
+                int desiredH = targetBottom - cartTop0;
+                if (desiredH < cartH * 0.4f) desiredH = (int) (cartH * 0.4f);
+                TB_CART_DESIRED_H.put(cart, desiredH);
+                // padding 还原宿主原值：视口高度已承担抬高，再叠 padding 会双算。
+                if (cart.getPaddingBottom() != base[3]) {
+                    cart.setPadding(base[0], base[1], base[2], base[3]);
+                }
                 guardCart(cart);
-                TB_DIAG_CART = "根在屏上 内边距=" + cart.getPaddingBottom() + "→" + want
-                        + " 根底=" + cartBottom0 + " dockTop=" + dockTop0;
-                if (Math.abs(cart.getPaddingBottom() - want) >= 2) {
-                    cart.setPadding(base[0], base[1], base[2], want);
-                    // 同帧强制布局：只 requestLayout 结算栏先按旧内边距画一帧再跳上去。
+                TB_DIAG_CART = "根在屏上 视口高=" + cart.getHeight() + "→" + desiredH
+                        + " 原底=" + origBottom + " 目标底=" + targetBottom
+                        + " dockTop=" + dockTop0 + settleTextDiag(cart);
+                ViewGroup.LayoutParams clp = cart.getLayoutParams();
+                if (clp != null && Math.abs(clp.height - desiredH) >= 2) {
+                    clp.height = desiredH;
+                    cart.setLayoutParams(clp);
+                    // 同帧强制布局：只 requestLayout 结算栏先按旧视口画一帧再跳上去。
                     forceLayout(cart);
                     if (!TB_CART_LOGGED) {
                         TB_CART_LOGGED = true;
-                        Glass.log("Dock:淘宝购物车结算栏已抬到玻璃上方（Weex 内边距 " + want
-                                + "px，Dock 上沿 " + dockTop0 + "）");
+                        Glass.log("Dock:淘宝购物车结算栏已抬到玻璃上方（视口高 " + desiredH
+                                + "px，结算底边目标 " + targetBottom + "）");
                     }
                 }
                 if (cart instanceof ViewGroup) {
@@ -347,7 +405,7 @@ public final class TaobaoChrome {
                 // 白带根源：根背景默认填满整个 View 含下 padding 带，结算栏
                 // 白底和 padding 带连成一整块白，Dock 后透不出内容。背景内缩
                 // 到内容盒（结算栏底边）为止，padding 带只剩延伸过来的 feed 内容。
-                insetBackground(cart, want);
+                // 根已收到结算底边线，根背景不再内缩（内缩会切掉结算栏白底）。
                 // Dock 后底色不靠摘背景：摘了只透出窗口底、内容还是没铺过来。
                 // 正确逻辑是内容铺到底（下方 feed 延伸到购物车根底边、从 Dock 后过），
                 // 结算栏靠上面的内边距保留抬高高度，两者互不影响。
@@ -355,7 +413,6 @@ public final class TaobaoChrome {
         } catch (Throwable t) {
             TB_DIAG_CART = "异常 " + t;
         }
-        diag(act, bar, origBarH);
 
         View feed = TB_FEED.get(act);
         if (feed == null || !feed.isAttachedToWindow() || !feed.isShown()) {
@@ -365,6 +422,7 @@ public final class TaobaoChrome {
             feed = biggestScroller((ViewGroup) cart, cartW);
             if (feed == null || feed.getHeight() < cartH * 0.3f) {
                 TB_DIAG_CART += " feed未认到";
+                diag(act, bar, origBarH);
                 return;
             }
             TB_FEED.put(act, feed);
@@ -377,7 +435,8 @@ public final class TaobaoChrome {
         int[] feedLoc = new int[2];
         cart.getLocationInWindow(cartLoc);
         feed.getLocationInWindow(feedLoc);
-        int desired = (cartLoc[1] + cartH) - feedLoc[1];
+        Integer origB = TB_CART_ORIG_BOTTOM.get(cart);
+        int desired = (origB != null ? origB.intValue() : cartLoc[1] + cartH) - feedLoc[1];
         Integer latchedH = TB_FEED_H.get(feed);
         if (latchedH != null && latchedH > desired) desired = latchedH;
         // 守卫登记（第7项）：feed 延伸高登记（锁存值），Weex 写回
@@ -436,26 +495,83 @@ public final class TaobaoChrome {
         // 结算栏底边线（窗口坐标）：这条线以下不许任何一层刷背景色，
         // 否则白带又和结算栏连成一片。feed 到购物车根之间的祖先层
         // 背景一律内缩到这条线为止；购物车根以上是整页容器，不碰。
-        int bandTopY = cartWant == null ? Integer.MAX_VALUE
-                : cartLoc[1] + cartH - cartWant.intValue();
-        boolean insideCart = true;
+        Integer origB2 = TB_CART_ORIG_BOTTOM.get(cart);
+        int bandTopY = cartWant == null || origB2 == null ? Integer.MAX_VALUE
+                : origB2.intValue() - cartWant.intValue();
+        // 结算底边线以下不许任何层刷底色：feed 祖先、购物车根以上的整页容器、
+        // 购物车直接子层（Weex 容器白底）背景一律内缩到该线为止，线以上原样；
+        // 内缩过的层登记，切走购物车还原，不把其它页签底色弄没。
+        // 内容由 feed 延伸到屏底铺满，Dock 后透真内容不是底色带。
+        ArrayList<View> insetViews = TB_INSET_VIEWS.get(act);
+        if (insetViews == null) {
+            insetViews = new ArrayList<View>();
+            TB_INSET_VIEWS.put(act, insetViews);
+        }
         while (up instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) up;
             try {
                 if (g.getClipChildren()) g.setClipChildren(false);
                 if (g.getClipToPadding()) g.setClipToPadding(false);
-                if (insideCart && bandTopY != Integer.MAX_VALUE) {
+                if (g != cart && bandTopY != Integer.MAX_VALUE) {
                     int[] gl = new int[2];
                     g.getLocationInWindow(gl);
                     int inset = gl[1] + g.getHeight() - bandTopY;
-                    if (inset > 0 && inset < g.getHeight()) insetBackground(g, inset);
+                    if (inset > 0 && inset < g.getHeight()) {
+                        insetBackground(g, inset);
+                        if (!insetViews.contains(g)) insetViews.add(g);
+                    }
                 }
             } catch (Throwable ignored) {
             }
-            if (g == cart) insideCart = false;
             if (g == decor) break;
             up = g.getParent();
         }
+        if (cart instanceof ViewGroup && bandTopY != Integer.MAX_VALUE) {
+            ViewGroup cg2 = (ViewGroup) cart;
+            for (int i = 0; i < cg2.getChildCount(); i++) {
+                View child = cg2.getChildAt(i);
+                try {
+                    if (child == feed || child.getWidth() < cartW * 0.8f) continue;
+                    int[] chl = new int[2];
+                    child.getLocationInWindow(chl);
+                    int inset = chl[1] + child.getHeight() - bandTopY;
+                    if (inset > 0 && inset < child.getHeight()) {
+                        insetBackground(child, inset);
+                        if (!insetViews.contains(child)) insetViews.add(child);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        diag(act, bar, origBarH);
+    }
+
+    /** 结算文字实际底边诊断：下轮日志核对结算栏是否真停在目标线。 */
+    private static String settleTextDiag(View cart) {
+        // 只在诊断行到期时扫（5 秒一次），不给每拍加全树扫。
+        if (android.os.SystemClock.uptimeMillis() - TB_DIAG_LAST < 5000L) return "";
+        try {
+            ArrayList<View> stack = new ArrayList<View>();
+            stack.add(cart);
+            int visited = 0;
+            while (!stack.isEmpty() && visited++ < 1500) {
+                View v = stack.remove(stack.size() - 1);
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+                if (v instanceof android.widget.TextView && v.isShown()) {
+                    CharSequence cs = ((android.widget.TextView) v).getText();
+                    if (cs != null && cs.toString().contains("结算")) {
+                        int[] loc = new int[2];
+                        v.getLocationInWindow(loc);
+                        return " 结算文字底=" + (loc[1] + v.getHeight());
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return " 结算文字未认到";
     }
 
     /** feed 同帧强制布局到延伸高度，绘制前生效。 */
@@ -528,12 +644,14 @@ public final class TaobaoChrome {
             cart.getViewTreeObserver().addOnPreDrawListener(
                     new android.view.ViewTreeObserver.OnPreDrawListener() {
                         @Override public boolean onPreDraw() {
-                            Integer want = TB_CART_DESIRED.get(cart);
-                            int[] base = TB_CART_PAD.get(cart);
-                            if (want != null && base != null && cart.isAttachedToWindow()
-                                    && Math.abs(cart.getPaddingBottom() - want.intValue()) >= 2) {
-                                cart.setPadding(base[0], base[1], base[2], want.intValue());
-                                forceLayout(cart);
+                            Integer wantH = TB_CART_DESIRED_H.get(cart);
+                            if (wantH != null && cart.isAttachedToWindow()) {
+                                ViewGroup.LayoutParams lp = cart.getLayoutParams();
+                                if (lp != null && Math.abs(lp.height - wantH.intValue()) >= 2) {
+                                    lp.height = wantH.intValue();
+                                    cart.setLayoutParams(lp);
+                                    forceLayout(cart);
+                                }
                             }
                             return true;
                         }
@@ -544,11 +662,12 @@ public final class TaobaoChrome {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b,
                                        int ol, int ot, int orr, int ob) {
-                Integer want = TB_CART_DESIRED.get(v);
-                if (want == null) return;
-                int[] base = TB_CART_PAD.get(v);
-                if (base != null && Math.abs(v.getPaddingBottom() - want.intValue()) >= 2) {
-                    v.setPadding(base[0], base[1], base[2], want.intValue());
+                Integer wantH = TB_CART_DESIRED_H.get(v);
+                if (wantH == null) return;
+                ViewGroup.LayoutParams lp = v.getLayoutParams();
+                if (lp != null && Math.abs(lp.height - wantH.intValue()) >= 2) {
+                    lp.height = wantH.intValue();
+                    v.setLayoutParams(lp);
                     forceLayout(v);
                 }
             }
@@ -716,6 +835,21 @@ public final class TaobaoChrome {
             }
             TB_CART_WANT.remove(cart);
             TB_CART_DESIRED.remove(cart);
+            TB_CART_DESIRED_H.remove(cart);
+            Integer origH = TB_CART_ORIG_H.remove(cart);
+            TB_CART_ORIG_BOTTOM.remove(cart);
+            if (origH != null) {
+                ViewGroup.LayoutParams lp = cart.getLayoutParams();
+                if (lp != null && lp.height != origH.intValue()) {
+                    lp.height = origH.intValue();
+                    cart.setLayoutParams(lp);
+                    cart.requestLayout();
+                }
+            }
+            ArrayList<View> insetViews = TB_INSET_VIEWS.remove(act);
+            if (insetViews != null) {
+                for (View v : insetViews) restoreBackground(v);
+            }
             restoreBackground(cart);
             View feed = TB_FEED.get(act);
             if (feed != null) restoreBackground(feed);
@@ -837,7 +971,11 @@ public final class TaobaoChrome {
             TB_COUPON_ORIG.put(strip, orig);
         }
         TB_COUPON_DESIRED_BOTTOM.put(strip, desiredBottom);
-        float wanted = base + (desiredBottom - orig);
+        // 与 pinCouponBottom 同一动态公式：按当前布局底边算位移。旧法按锚定
+        // 原底算，布局底边在 2616/2798 间跳（差一个栏高，日志实证）时两路
+        // 位移差 182px 逐拍打架 = 横条偶尔跳一下。orig 只留诊断。
+        int layoutBottom = bottomNow - Math.round(strip.getTranslationY());
+        float wanted = desiredBottom - layoutBottom;
         // 只往上抬：横条本来就在 Dock 上方时不往下拽。
         if (wanted > base) wanted = base;
         Float prevWanted = TB_COUPON_WANTED.get(strip);

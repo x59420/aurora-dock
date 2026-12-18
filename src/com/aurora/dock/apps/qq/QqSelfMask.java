@@ -71,6 +71,50 @@ public final class QqSelfMask {
      * 挂在 onPreDraw 上就简单了：这一帧还没画，先摘 / 先压，画出来就是干净的；
      * 宿主下一帧再刷回来也无所谓，下一帧还在同一个位置压住。全程不闪。
      */
+
+    /** 底带纯装饰占位层（整宽贴屏底矮层、无真内容后代）：挂在真列表里也照清。
+     *  QQ 联系人/动态导航栏底色、频道底带壳就是这种层，真列表中央拒绝把它整条放过，
+     *  是改了十几次没命中的一环。带文字/图标/可点后代的不算，列表行安全。 */
+    public static boolean bandPlaceholder(View v) {
+        try {
+            if (v == null || v.isClickable()) return false;
+            String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            if (cn.contains("textview") || cn.contains("imageview")
+                    || cn.contains("edittext") || cn.contains("button")) return false;
+            View root = v.getRootView();
+            if (root == null) return false;
+            int sw = root.getWidth(), sh = root.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            float density = v.getResources().getDisplayMetrics().density;
+            if (density <= 0f) density = 1f;
+            int[] loc = new int[2];
+            v.getLocationOnScreen(loc);
+            int w = v.getWidth(), h = v.getHeight();
+            if (w < sw * 0.8f || h <= 0 || h > 160 * density) return false;
+            if (loc[1] + h < sh - 52 * density || loc[1] < sh - 220 * density) return false;
+            if (v instanceof android.view.ViewGroup) {
+                java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+                android.view.ViewGroup g = (android.view.ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                int budget = 60;
+                while (!q.isEmpty() && budget-- > 0) {
+                    View c = q.poll();
+                    if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                    String cc = c.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                    if (c.isClickable() || cc.contains("textview") || cc.contains("imageview")
+                            || cc.contains("edittext")) return false;
+                    if (c instanceof android.view.ViewGroup) {
+                        android.view.ViewGroup cg = (android.view.ViewGroup) c;
+                        for (int i = 0; i < cg.getChildCount(); i++) q.add(cg.getChildAt(i));
+                    }
+                }
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static void enforceFrame() {
         try {
             synchronized (FRAME_BG) {
@@ -82,7 +126,7 @@ public final class QqSelfMask {
                     View v = FRAME_BG.get(i);
                     try {
                         if (v == null || !v.isAttachedToWindow()) continue;
-                        if (insideContentList(v)) { restoreBackground(v); continue; }
+                        if (insideContentList(v) && !bandPlaceholder(v)) { restoreBackground(v); continue; }
                         if (v.getBackground() != null) v.setBackground(null);
                         if (v.getForeground() != null) v.setForeground(null);
                     } catch (Throwable ignored) {
@@ -102,7 +146,7 @@ public final class QqSelfMask {
                     View v = FRAME_ALPHA.get(i);
                     try {
                         if (v == null || !v.isAttachedToWindow()) continue;
-                        if (insideContentList(v)) { restore(v); continue; }
+                        if (insideContentList(v) && !bandPlaceholder(v)) { restore(v); continue; }
                         if (v.getAlpha() > 0.01f) v.setAlpha(0f);
                     } catch (Throwable ignored) {
                     }
@@ -188,7 +232,7 @@ public final class QqSelfMask {
     public static void clearBackground(View v) {
         if (v == null) return;
         // 真列表里的层是页面内容：中央拒绝摘背景，已误摘的当场还原注销。
-        if (insideContentList(v)) { restoreBackground(v); protectLog(v, "clearBackground拒绝"); return; }
+        if (insideContentList(v) && !bandPlaceholder(v)) { restoreBackground(v); protectLog(v, "clearBackground拒绝"); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -228,7 +272,7 @@ public final class QqSelfMask {
      */
     public static void guardBackground(View v) {
         if (v == null) return;
-        if (insideContentList(v)) { restoreBackground(v); return; }
+        if (insideContentList(v) && !bandPlaceholder(v)) { restoreBackground(v); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -292,7 +336,7 @@ public final class QqSelfMask {
                     }
                     // reclear 此前没有真列表检查：已登记的行宿主重绑刷回背景后
                     // 这里再摘、甚至升级压 alpha，保护在 enforceFrame 有、这里漏。
-                    if (insideContentList(v)) {
+                    if (insideContentList(v) && !bandPlaceholder(v)) {
                         ALPHA_KILLED.remove(v);
                         restore(v);
                         protectLog(v, "reclear还原alpha");
@@ -314,7 +358,7 @@ public final class QqSelfMask {
             long now = android.os.SystemClock.uptimeMillis();
             for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
                 try {
-                    if (insideContentList(v)) {
+                    if (insideContentList(v) && !bandPlaceholder(v)) {
                         restoreBackground(v);
                         protectLog(v, "reclear还原背景");
                         continue;
@@ -464,7 +508,7 @@ public final class QqSelfMask {
                         && hgt <= limitH
                         && t >= band.top - topSlack
                         && containerOk
-                        && !insideContentList(v)
+                        && (!insideContentList(v) || bandPlaceholder(v))
                         && !isProtected(v);
                 if (candidate && (v.getBackground() != null || v.getForeground() != null)) {
                     if (added < 8) {
@@ -616,7 +660,7 @@ public final class QqSelfMask {
     public static void mask(View v) {
         if (v == null) return;
         // 真列表里的层压 alpha 就是删内容（回收复用后整块消失）：拒绝并还原。
-        if (insideContentList(v)) { restore(v); return; }
+        if (insideContentList(v) && !bandPlaceholder(v)) { restore(v); return; }
         synchronized (ORIGINAL) {
             if (!ORIGINAL.containsKey(v)) ORIGINAL.put(v, v.getAlpha());
         }

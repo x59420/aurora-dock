@@ -134,6 +134,8 @@ public final class TelecomChrome {
         View.OnLayoutChangeListener listener;
         long lastPass;
         long lastListenerFix;
+        long lastIconCaptureAt;
+        long lastNavCheckAt;
         int origBarH;
         String diagSig = "";
         String bandDiagSig = "";
@@ -159,13 +161,27 @@ public final class TelecomChrome {
             unhook(act, st);
             return;
         }
+        long now0 = android.os.SystemClock.uptimeMillis();
         try {
-            ensureNavInsetZero(act);
-            captureTabIcons(act, bar, st);
+            // 卡顿降频：inset 反射核查 2 秒一次、图标抓取未齐 1 秒/齐了 30 秒一次，
+            // 不再每轮 apply（400ms）都反射+扫格子。
+            if (now0 - st.lastNavCheckAt >= 2000L) {
+                st.lastNavCheckAt = now0;
+                ensureNavInsetZero(act);
+            }
+            boolean iconsDone = true;
+            for (int i = 1; i <= 3 && iconsDone; i++) {
+                if (TelecomGlyphs.captured(i, false) == null
+                        || TelecomGlyphs.captured(i, true) == null) iconsDone = false;
+            }
+            if (now0 - st.lastIconCaptureAt >= (iconsDone ? 30000L : 1000L)) {
+                st.lastIconCaptureAt = now0;
+                captureTabIcons(act, bar, st);
+            }
         } catch (Throwable ignored) {
         }
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - st.lastPass < 400L) return;
+        if (now - st.lastPass < 800L) return;
         st.lastPass = now;
         try {
             hookLayoutListener(act, bar, st);

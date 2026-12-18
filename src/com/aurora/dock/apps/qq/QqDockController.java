@@ -174,6 +174,13 @@ public final class QqDockController {
         boolean hitReliable = true;
         /** 轮询计数：给「隔几轮才做一次的活」用。 */
         int tick;
+        /** 性能优化（2026-12-19）：冷启动挂载后 1.8s/切格后 450ms 沉降期延后重活。 */
+        long perfSettleUntil;
+        long lastTabsScanAt;
+        int lastBarChildCount = -1;
+        int[] perfBadgeCache;
+        String[] perfBadgeTextCache;
+        Bitmap[] perfBadgeImageCache;
         /** 这一次判定的原因，进日志用。 */
         String lastWhy = "";
         /** 侧栏/聊天页/被盖住这三条比较费，隔一轮算一次，结果缓存在这。 */
@@ -1390,6 +1397,7 @@ public final class QqDockController {
         h.blur = blur;
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
+        h.perfSettleUntil = h.lastAttachAt + 1800L;
 
         // 采样可行性只当诊断用：底栏还没量出尺寸时量一次必然落空，
         // 上一版就是把这个结果当成"永久关闭遮挡判据"的开关，于是侧栏怎么开都不收。
@@ -1441,6 +1449,8 @@ public final class QqDockController {
             @Override
             public void accept(int index) {
                 try {
+                    h.perfSettleUntil = Math.max(h.perfSettleUntil,
+                            SystemClock.uptimeMillis() + 450L);
                     List<View> list = h.tabs;
                     if (list != null && index >= 0 && index < list.size()) {
                         View tab = list.get(index);
@@ -1583,10 +1593,11 @@ public final class QqDockController {
     }
 
     private static void tick(Activity act, Holder h) {
+        boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
         // 0.1.37：设置页跑在模块进程，这边靠 XSharedPreferences 比版本号兜底。
         // 以前只有微信那边做了这一步，QQ 里没有 —— 结果「日志开关」这类设置在
         // QQ 冷启动（没收到广播）时永远读的是旧值：开了不记录、关了还在记。
-        if (h.tick % 5 == 0) {
+        if (h.tick % 13 == 0 && !perfSettling) {
             try {
                 DockPrefs.syncFromModule(act);
             } catch (Throwable ignored) {
@@ -1605,7 +1616,7 @@ public final class QqDockController {
         // 整棵树找一遍新的 QQTabLayout 很贵（QQ 首页上千个节点），2 秒查一次足够：
         // 宿主真重建底栏时，上面那条 isAttachedToWindow 检查多半已经先把它逮住了。
         View decorV = act.getWindow() == null ? null : act.getWindow().getDecorView();
-        if (decorV instanceof ViewGroup && h.tick % 5 == 0) {
+        if (decorV instanceof ViewGroup && h.tick % 13 == 0 && !perfSettling) {
             ViewGroup latest = findTabLayout((View) decorV);
             if (latest != null && latest != h.bar
                     && latest.isAttachedToWindow() && latest.getWidth() > 0
@@ -1711,10 +1722,11 @@ public final class QqDockController {
         if (selNow != h.lastTabSel) {
             boolean firstSel = h.lastTabSel == -999;
             h.lastTabSel = selNow;
-            if (firstSel) maskBandLayers(h);
+            if (firstSel) scheduleBandSweeps(act, h);
             else scheduleBandSweeps(act, h);
-        } else {
-            // poll 已降到 400ms：底带清扫每轮跑，墙钟与原来 %2@200ms 一致。
+        } else if (!perfSettling && h.tick % 3 == 0) {
+            // 性能优化：底带清扫 400ms→1.2s 且沉降期不跑；切页清扫走
+            // scheduleBandSweeps 延后补，逐帧底色守卫不降。
             maskBandLayers(h);
         }
 
@@ -1796,10 +1808,19 @@ public final class QqDockController {
         }
         h.okStreak = 0;
 
-        List<View> items = tabItems(h.bar);
-        if (items.size() >= 3) {
-            h.tabs.clear();
-            h.tabs.addAll(items);
+        {
+            long nowTabs = SystemClock.uptimeMillis();
+            int childCount = h.bar == null ? -1 : h.bar.getChildCount();
+            if (h.tabs.size() < 3 || childCount != h.lastBarChildCount
+                    || nowTabs - h.lastTabsScanAt >= 1000L) {
+                h.lastTabsScanAt = nowTabs;
+                h.lastBarChildCount = childCount;
+                List<View> items = tabItems(h.bar);
+                if (items.size() >= 3) {
+                    h.tabs.clear();
+                    h.tabs.addAll(items);
+                }
+            }
         }
 
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -2766,25 +2787,27 @@ public final class QqDockController {
     /** 切 tab 底色清扫三连：当刻 + 120ms + 360ms，覆盖页面布局/换实例的时序。 */
     private static void scheduleBandSweeps(final Activity act, final Holder h) {
         try {
-            int before = h.bandMasked.size() + h.bgCleared.size();
-            maskBandLayers(h);
+            // 性能优化：切格当帧只压导航栏底色，全树清扫延到沉降后
+            // 450/900ms 两扫（页面布局也更稳），不抢切页首帧。
             applyNavBar(act, h);
-            int after = h.bandMasked.size() + h.bgCleared.size();
-            Glass.log("QQ:切页底色清扫 tab=" + currentTab(h.bar)
-                    + " 新增=" + Math.max(0, after - before)
-                    + " 累计压掉=" + h.bandMasked.size() + " 摘底色=" + h.bgCleared.size());
             MAIN.postDelayed(new Runnable() {
                 @Override public void run() {
                     if (!h.live) return;
+                    int before = h.bandMasked.size() + h.bgCleared.size();
                     maskBandLayers(h);
                     applyNavBar(act, h);
+                    int after = h.bandMasked.size() + h.bgCleared.size();
+                    Glass.log("QQ:切页底色清扫 tab=" + currentTab(h.bar)
+                            + " 新增=" + Math.max(0, after - before)
+                            + " 累计压掉=" + h.bandMasked.size()
+                            + " 摘底色=" + h.bgCleared.size());
                 }
-            }, 120L);
+            }, 450L);
             MAIN.postDelayed(new Runnable() {
                 @Override public void run() {
                     if (h.live) maskBandLayers(h);
                 }
-            }, 360L);
+            }, 900L);
         } catch (Throwable ignored) {
         }
     }
@@ -2806,13 +2829,13 @@ public final class QqDockController {
             // 靠底带清扫再遇不到它，必须按登记表逐个查祖先还原。
             for (int i = h.bgCleared.size() - 1; i >= 0; i--) {
                 View v = h.bgCleared.get(i);
-                if (v != null && QqSelfMask.insideContentList(v)) {
+                if (v != null && QqSelfMask.insideContentList(v) && !isBandPlaceholder(v)) {
                     restoreProtected(v, h, "真列表内容救援");
                 }
             }
             for (int i = h.bandMasked.size() - 1; i >= 0; i--) {
                 View v = h.bandMasked.get(i);
-                if (v != null && QqSelfMask.insideContentList(v)) {
+                if (v != null && QqSelfMask.insideContentList(v) && !isBandPlaceholder(v)) {
                     restoreProtected(v, h, "真列表内容救援");
                 }
             }
@@ -3231,13 +3254,26 @@ public final class QqDockController {
         if (h.navLogged && now - h.navLoggedAt < 20000L) return;
         h.navLogged = true;
         h.navLoggedAt = now;
+        int bgc = badgeDrawableColor(v.getBackground());
         Glass.log("QQ:导航栏那条上的层 tab=" + currentTab(h.bar) + " "
-                + v.getClass().getSimpleName()
+                + v.getClass().getName()
                 + " " + r.width() + "x" + r.height() + " top=" + r.top
                 + " bottom=" + r.bottom + "/" + sh
-                + (QqSelfMask.insideContentList(v) ? " 真列表内(保护)" : "")
+                + " bg=" + (v.getBackground() == null ? "null"
+                        : v.getBackground().getClass().getSimpleName()
+                        + "#" + Integer.toHexString(bgc))
+                + " fg=" + (v.getForeground() == null ? "null"
+                        : v.getForeground().getClass().getSimpleName())
+                + " alpha=" + v.getAlpha()
+                + (QqSelfMask.insideContentList(v) ? " 真列表内" : "")
+                + (isPageContentContainer(v, h) ? " 页面容器保护" : "")
+                + (isBandPlaceholder(v) ? " 底带占位(照清)" : "")
+                + (QqSelfMask.backgroundCleared(v) ? " 已登记摘底" : "")
+                + (QqSelfMask.masked(v) ? " 已登记压alpha" : "")
                 + (hasContentDescendant(v) ? " 带内容" : " 纯装饰")
-                + (insideScrolling(v) ? " 在滚动容器里" : ""));
+                + (insideScrolling(v) ? " 在滚动容器里" : "")
+                + " 父=" + (v.getParent() instanceof View
+                        ? ((View) v.getParent()).getClass().getSimpleName() : "null"));
     }
 
     /** 包住底栏、而且高度就是底部那一条的容器（一般是底栏外层），它自己带底色就压掉它。 */
@@ -3326,7 +3362,7 @@ public final class QqDockController {
         // 真列表里的带内容容器：行高常不足 72dp、滚进底带时上沿贴底栏，
         // 高/上沿判据天然不成立（0.2.41 保护闸从未触发、背景照样消失的根因）。
         // 按祖先认：不在真列表里的频道底带壳不受此保护，照清。
-        if (QqSelfMask.insideContentList(v)) return hasContentDescendant(v);
+        if (QqSelfMask.insideContentList(v)) return !isBandPlaceholder(v) && hasContentDescendant(v);
         Rect r = windowRect(v);
         if (r.height() <= dp(v, 72)) return false;
         if (h != null && h.bar != null) {
@@ -3372,9 +3408,29 @@ public final class QqDockController {
     }
 
     /** 容器只摘底色，不动 alpha、不动子 View（底栏外层、导航栏那条占位层用这个）。 */
+    /** 底带纯装饰占位层：整宽、贴屏底、矮、无真内容。挂在真列表里也照清——
+     *  联系人/动态导航栏底色、频道底带壳就是这种层，此前被真列表/页面保护整条放过，
+     *  改了十几次没命中。带文字/图标/可点后代的一律不算（列表行安全）。 */
+    private static boolean isBandPlaceholder(View v) {
+        try {
+            if (v == null || hintClass(v) && hasContentDescendant(v)) return false;
+            View root = v.getRootView();
+            if (root == null) return false;
+            int sw = root.getWidth(), sh = root.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            Rect r = windowRect(v);
+            if (r.width() < sw * 0.8f || r.height() <= 0 || r.height() > dp(v, 160)) return false;
+            if (r.bottom < sh - dp(v, 52) || r.top < sh - dp(v, 220)) return false;
+            if (v.isClickable() || v instanceof TextView || v instanceof ImageView) return false;
+            return !hasContentDescendant(v);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static void maskBgOnly(View v, Holder h, String why) {
         if (v == null) return;
-        if (isPageContentContainer(v, h)) {
+        if (!isBandPlaceholder(v) && isPageContentContainer(v, h)) {
             restoreProtected(v, h, why);
             return;
         }
@@ -3417,8 +3473,8 @@ public final class QqDockController {
     }
 
     private static void maskOnce(View v, Holder h, String why) {
-        if (QqSelfMask.insideContentList(v)
-                || isContentLeaf(v) || isPageContentContainer(v, h)) {
+        if (!isBandPlaceholder(v) && (QqSelfMask.insideContentList(v)
+                || isContentLeaf(v) || isPageContentContainer(v, h))) {
             restoreProtected(v, h, why);
             return;
         }
@@ -3985,6 +4041,11 @@ public final class QqDockController {
             int tabW = tab.getWidth(), tabH = tab.getHeight();
             int best = 0;
             int bestScore = -1;
+            // 数字优先于红点：QQ 原生同格红点+数字并存，数字常是白字、红底在父层药丸上，
+            // 只看 TextView 自身背景会因「白字无红底」被拒，红点先占。被特征门拒的数字
+            // 先记下，同格确有红点时数字胜出。
+            int rejectedNum = 0;
+            String rejectedNumDiag = "";
             boolean dot = false;
             String bestText = null;
             android.graphics.Bitmap bestImage = null;
@@ -4049,6 +4110,18 @@ public final class QqDockController {
                     int bgColor = badgeDrawableColor(v.getBackground());
                     int fgColor = badgeDrawableColor(v.getForeground());
                     boolean redBg = badgeIsBadgeColor(bgColor) || badgeIsBadgeColor(fgColor);
+                    if (!redBg) {
+                        // 红底药丸常在父/祖父层，数字 TextView 自身透明。
+                        View anc = v.getParent() instanceof View ? (View) v.getParent() : null;
+                        for (int ai = 0; anc != null && anc != tab && ai < 2; ai++) {
+                            if (badgeIsBadgeColor(badgeDrawableColor(anc.getBackground()))
+                                    || badgeIsBadgeColor(badgeDrawableColor(anc.getForeground()))) {
+                                redBg = true;
+                                break;
+                            }
+                            anc = anc.getParent() instanceof View ? (View) anc.getParent() : null;
+                        }
+                    }
                     String cls = v.getClass().getSimpleName();
                     String geo = Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
                             + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%";
@@ -4085,11 +4158,19 @@ public final class QqDockController {
                                             + (redBg ? " 红底" : "") + (redText ? " 红字" : "")
                                             + (hint.length() > 0 ? " " + hint : "");
                                 }
-                            } else if (candN < 4) {
+                            } else {
+                                if (("无红底红字名字".equals(reject) || "白字无红底".equals(reject))
+                                        && num > rejectedNum) {
+                                    rejectedNum = num;
+                                    rejectedNumDiag = cls + " \"" + s + "\" " + geo
+                                            + " 数字优先(红点同格)";
+                                }
+                                if (candN < 4) {
                                 candN++;
                                 cand.append(" [拒:").append(cls).append(" \"").append(s)
                                         .append("\" ").append(geo).append(" ").append(reject)
                                         .append(hint.length() > 0 ? " " + hint : "").append("]");
+                                }
                             }
                         } else if (best == 0 && bestText == null && s.length() >= 1
                                 && s.length() <= 6 && !isLabel
@@ -4182,9 +4263,14 @@ public final class QqDockController {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            if (best == 0 && dot && rejectedNum > 0) {
+                best = rejectedNum;
+                diag = rejectedNumDiag;
+            }
+            // 角标优先级顺序（用户 2026-12-19 定，21 家统一）：数字 > 红点 > 文字 > 图片。
             int result = best > 0 ? best
-                    : (bestText != null ? -2
-                    : (bestImage != null ? -3 : (dot ? -1 : 0)));
+                    : (dot ? -1
+                    : (bestText != null ? -2 : (bestImage != null ? -3 : 0)));
             if (result == -2 && badgeTexts != null && idx >= 0
                     && idx < badgeTexts.length) badgeTexts[idx] = bestText;
             if (result == -3 && badgeImages != null && idx >= 0
@@ -4451,6 +4537,7 @@ public final class QqDockController {
     private static void refreshTabs(Activity act, Holder h) {
         DockLayer iso = h.layer;
         if (iso == null) return;
+        boolean perfSettlingR = SystemClock.uptimeMillis() < h.perfSettleUntil;
         try {
             boolean real = h.tabs.size() >= 3;
             int count = real ? h.tabs.size() : FALLBACK_LABELS.length;
@@ -4492,9 +4579,14 @@ public final class QqDockController {
             // 刚切过 tab（宿主换上另一套图标）每轮重取；另外每 5 秒兜底重取一次，
             // 跟上深浅色切换 / 宿主自己换图标。
             boolean periodic = nowMs - h.iconLastAt > 5000L;
-            if (h.icons == null || h.icons.length != count || sigChanged
+            // 性能优化：切格后 iconRefreshUntil 窗口内原每拍重建图标，
+            // 沉降期已有图标就延后，沉降后一轮补齐两态。
+            boolean needIcons = h.icons == null || h.icons.length != count || sigChanged
                     || missingLine || missingFill
-                    || nowMs < h.iconRefreshUntil || periodic) {
+                    || nowMs < h.iconRefreshUntil || periodic;
+            if (needIcons && perfSettlingR && h.icons != null
+                    && h.icons.length == count && !missingLine) needIcons = false;
+            if (needIcons) {
                 h.iconLastAt = nowMs;
                 // 一格两套（未点击线性 / 点击实心），全部自绘。
                 // 形状按 QQ 原生那四颗（气泡 / 通讯录 / 星 / 单人）画，不再从底栏截图。
@@ -4541,10 +4633,22 @@ public final class QqDockController {
             android.graphics.Bitmap[] badgeImages = new android.graphics.Bitmap[count];
             int badgeSig = 17;
             for (int i = 0; i < count; i++) {
-                badges[i] = real && i < h.tabs.size() ? badgeOf(h.tabs.get(i), labels[i], badgeTexts, badgeImages, i) : 0;
+                if (perfSettlingR && h.perfBadgeCache != null
+                        && h.perfBadgeCache.length == count) {
+                    badges[i] = h.perfBadgeCache[i];
+                    badgeTexts[i] = h.perfBadgeTextCache == null ? null : h.perfBadgeTextCache[i];
+                    badgeImages[i] = h.perfBadgeImageCache == null ? null : h.perfBadgeImageCache[i];
+                } else {
+                    badges[i] = real && i < h.tabs.size() ? badgeOf(h.tabs.get(i), labels[i], badgeTexts, badgeImages, i) : 0;
+                }
                 badgeSig = badgeSig * 31 + badges[i];
                 badgeSig = badgeSig * 31 + (badgeTexts[i] == null ? 0 : badgeTexts[i].hashCode());
                 badgeSig = badgeSig * 31 + System.identityHashCode(badgeImages[i]);
+            }
+            if (!perfSettlingR) {
+                h.perfBadgeCache = badges.clone();
+                h.perfBadgeTextCache = badgeTexts.clone();
+                h.perfBadgeImageCache = badgeImages.clone();
             }
             badgeSig = badgeSig * 31 + System.identityHashCode(h.layer);
             if (badgeSig != h.badgeSig) {
