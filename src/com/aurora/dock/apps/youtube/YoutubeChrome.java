@@ -127,7 +127,12 @@ public final class YoutubeChrome {
             int[] loc = new int[2];
             list.getLocationInWindow(loc);
             int listBottom = loc[1] + list.getHeight();
-            int need = listBottom - (dockTop - (int) (4 * d));
+            // 按屏底算不按列表底边算：占位回收把页根 margin/padding 归零后
+            // 列表底边可能停在屏底上方，末项（页脚隐私行）滚到底仍压在
+            // Dock 后面（用户 2026-12-18：隐私权限政策消失、只剩服务条款）。
+            int need = Math.max(listBottom, decor.getHeight())
+                    - (dockTop - (int) (4 * d));
+            footerDiag(act, bar, dockTop);
             if (need <= 0) return;
             int cap = (int) (120 * d);
             if (need > cap) need = cap;
@@ -141,6 +146,12 @@ public final class YoutubeChrome {
             // 守卫登记（第7项）：补偿内边距目标登记，宿主写回在分发点
             // 改回；下面的「采纳新原值」在守卫下走不到（值恒为目标）。
             YoutubeLayoutGuard.ownPaddingBottom(list, orig.intValue(), target);
+            // clipToPadding 每轮都关：只在改 padding 那轮关，宿主重绑刷回
+            // true 后末项会被 padding 盒裁掉，页脚第二行凭空消失。
+            if (list instanceof ViewGroup
+                    && ((ViewGroup) list).getClipToPadding()) {
+                ((ViewGroup) list).setClipToPadding(false);
+            }
             if (list.getPaddingBottom() != target) {
                 // 宿主自己改了 padding（不是我们写的值）：采纳为新原值，
                 // 不拿旧账顶回去，只在不够时补到 target。
@@ -162,6 +173,60 @@ public final class YoutubeChrome {
                         + " pad=" + orig + "→" + target
                         + " 底边=" + listBottom + " dockTop=" + dockTop);
             }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static final WeakHashMap<Activity, Long> FOOTER_DIAG_AT =
+            new WeakHashMap<Activity, Long>();
+
+    /**
+     * 「你」页页脚救援+诊断（用户 2026-12-18：底部隐私权限政策消失、
+     * 只剩服务条款）。清扫闸门审计：maskBgOnly/maskOnce/navStrip 都认
+     * onlyOwnBar，页脚行不该被压 alpha；若真被哪条路登记压掉，这里当场
+     * 还原并打日志点名。没被压就打一行几何（10 秒节流），下轮日志能分清
+     * 是 alpha 没了、被裁了、还是滚不到。
+     */
+    private static void footerDiag(Activity act, View bar, int dockTop) {
+        try {
+            long now = SystemClock.uptimeMillis();
+            Long at = FOOTER_DIAG_AT.get(act);
+            if (at != null && now - at < 10000L) return;
+            View decor = bar.getRootView();
+            if (!(decor instanceof ViewGroup)) return;
+            FOOTER_DIAG_AT.put(act, now);
+            StringBuilder sb = new StringBuilder();
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 6000;
+            int[] loc = new int[2];
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == bar || v.getVisibility() != View.VISIBLE) continue;
+                CharSequence cd = v.getContentDescription();
+                CharSequence tx = v instanceof TextView ? ((TextView) v).getText() : null;
+                String t = tx != null ? tx.toString().trim()
+                        : (cd != null ? cd.toString().trim() : null);
+                if (t != null && (t.contains("隐私") || t.contains("Privacy")
+                        || t.contains("服务条款") || t.contains("Terms"))) {
+                    boolean rescued = false;
+                    if (YoutubeSelfMask.masked(v)) {
+                        YoutubeSelfMask.restore(v);
+                        rescued = true;
+                    }
+                    v.getLocationInWindow(loc);
+                    sb.append('[').append(t).append(' ')
+                            .append(loc[1]).append('-').append(loc[1] + v.getHeight())
+                            .append(" alpha=").append(v.getAlpha())
+                            .append(rescued ? " 已救援" : "").append("] ");
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+            Glass.log("Dock:YouTube页脚 dockTop=" + dockTop + " "
+                    + (sb.length() == 0 ? "未认到页脚行" : sb.toString().trim()));
         } catch (Throwable ignored) {
         }
     }
@@ -252,7 +317,8 @@ public final class YoutubeChrome {
                         : (tx != null ? tx.toString().trim() : null);
                 if (s != null && (s.equals("历史记录") || s.equals("播放列表")
                         || s.equals("稍后观看") || s.equals("你的视频")
-                        || s.equals("下载内容") || s.equals("History")
+                        || s.equals("下载内容") || s.equals("媒体库")
+                        || s.equals("History") || s.equals("Library")
                         || s.equals("Playlists") || s.equals("Watch later")
                         || s.equals("Your videos") || s.equals("Downloads"))) {
                     v.getLocationInWindow(loc);
@@ -374,6 +440,17 @@ public final class YoutubeChrome {
                 // 不在 TextView 里（0.2.32 真机两张他人主页截图都没收，日志无
                 // 命中行），无障碍描述才是 Litho 组件对外暴露的文字，两个都认。
                 // 已订阅状态同理（按钮变「已订阅」仍是他人主页）。
+                // 信息流卡片在滚动列表里：视频标题含「搜索/通知/历史记录」、
+                // 频道行带「订阅」都会凑齐推入页证据误收 Dock（用户
+                // 2026-12-18：Dock 有时候会消失）。推入页的返回/标题/订阅
+                // 在列表外，列表内的证据一律不算。
+                if (insideScrollingList(v)) {
+                    if (v instanceof ViewGroup) {
+                        ViewGroup g = (ViewGroup) v;
+                        for (int i = g.getChildCount() - 1; i >= 0; i--) q.addFirst(g.getChildAt(i));
+                    }
+                    continue;
+                }
                 try {
                     CharSequence cd = v.getContentDescription();
                     CharSequence tx = v instanceof TextView ? ((TextView) v).getText() : null;
@@ -425,6 +502,20 @@ public final class YoutubeChrome {
         } catch (Throwable ignored) {
         }
         if (st != null) st.held = false;
+        return false;
+    }
+
+    private static boolean insideScrollingList(View v) {
+        View cur = v;
+        int guard = 0;
+        while (cur != null && guard++ < 12) {
+            String cn = cur.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            if (cn.contains("recyclerview") || cn.contains("listview")
+                    || cn.contains("gridview") || cn.contains("scrollview")
+                    || cn.contains("nestedscroll")) return true;
+            android.view.ViewParent par = cur.getParent();
+            cur = par instanceof View ? (View) par : null;
+        }
         return false;
     }
 

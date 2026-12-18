@@ -202,7 +202,7 @@ public final class YoutubeIconPick {
     private static final HashMap<String, Boolean> AVATAR_FRESH = new HashMap<>();
 
     /** 抓头像失败只缓存这么久：头像常是异步加载的，先 person 后头像，不能等 60 秒。 */
-    private static final long AVATAR_FAIL_TTL = 800L;
+    private static final long AVATAR_FAIL_TTL = 300L;
 
     /**
      * 最近一次头像抓取是否真的成功。显示层拿到非空头像不等于抓到了 ——
@@ -222,6 +222,9 @@ public final class YoutubeIconPick {
             Bitmap b = AVATAR.get(cell);
             Long at = AVATAR_STAMP.get(cell);
             if (at != null && now - at < (b != null ? TTL : AVATAR_FAIL_TTL)) {
+                // 缓存里就是真头像：记 fresh，上层别再按「没抓到」短重试
+                // 反复重建图标（重建本身也会推迟头像上屏）。
+                if (b != null) AVATAR_FRESH.put(pkg, Boolean.TRUE);
                 return b != null ? b : LAST_GOOD_AVATAR.get(pkg);
             }
         }

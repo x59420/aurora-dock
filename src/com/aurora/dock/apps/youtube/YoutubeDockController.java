@@ -237,7 +237,7 @@ public final class YoutubeDockController {
         /** 头像下一次重试时刻：没抓到时短间隔重试（头像异步加载），抓到后 60 秒刷新一次。 */
         public long avatarRetryAt;
         /** 头像重试间隔（退避：1s 起翻倍、10s 封顶，抓到/重建底栏重置）。 */
-        public long avatarRetryGap = 1000L;
+        public long avatarRetryGap = 250L;
         public boolean avatarWasOk;
         /** 图标诊断日志打过没有（每个 tabsSig 只打一次，别刷屏）。 */
         public int iconLoggedSig = Integer.MIN_VALUE;
@@ -2418,6 +2418,13 @@ public final class YoutubeDockController {
                         // 用户看到的就是「dock 取不到背景」。先退回 0，恢复 0.1.98 的显示。
                         int shiftUp = 0;
                         canvas.translate(loc[0], loc[1] + shiftUp);
+                        // 部分覆盖（左视频右图片）：挖掉 Surface 视频区，
+                        // 垫底位图的真视频帧透出来，painter 只画其余内容，
+                        // 同一图层统一模糊，不出竖分界/发白补丁。
+                        for (android.graphics.Rect sr : backdrop.surfaceWindowRects()) {
+                            canvas.clipOutRect(sr.left - loc[0], sr.top - loc[1],
+                                    sr.right - loc[0], sr.bottom - loc[1]);
+                        }
                         // 0.1.124：用 RenderNode 缓存内容 —— 内容没变就只画上次录好的显示列表，
                         // 不再每帧重放视图树（每帧重放 = 整页重绘 = 闪）。
                         // 0.1.135（用户：只有「错过等一年」那一页闪）：按页分流 ——
@@ -3007,7 +3014,7 @@ public final class YoutubeDockController {
             h.iconKeep = null;
             h.iconAvatar = null;
             h.avatarRetryAt = 0;
-            h.avatarRetryGap = 1000L;
+            h.avatarRetryGap = 250L;
             h.avatarWasOk = false;
             h.hitReliable = true;
             h.spotHits = -1;
@@ -3778,6 +3785,18 @@ public final class YoutubeDockController {
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
             return false;
+        }
+        // 熔断期（noteFlip 已判定据自激）：此前 deepDisabled 只在帧级分支
+        // 被读，YouTube 不是帧级宿主，熔断了 sheetOpen/contentSwap 照样
+        // 每轮把 Dock 收掉——「有时候会消失」就是它（用户 2026-12-18）。
+        // 熔断期内底栏几何还在原位就按显示走；另一页压上来（①）照收。
+        if (h.deepDisabled && SystemClock.uptimeMillis() < h.deepDisabledUntil
+                && barGeometryOk(act, h)) {
+            h.geoBadStreak = 0;
+            h.deepHide = false;
+            h.hardHide = false;
+            h.hardWhy = null;
+            return true;
         }
         // ①.5 YouTube：LiquidTab 的 retainNavigationWhenNativeRowHidden。
         //    Shorts 页它自己会把原生底栏藏起来，但我们仍然把玻璃留着（LiquidTab 就是这么做的）；
@@ -11509,6 +11528,17 @@ public static void takeOverBand55(Activity act, Holder h) {
                     shWidth = circle;
                     shTop = tabsRect.top + pill - circle;
                     shHeight = circle;
+                } else if (h.videoKeepNative) {
+                    // YouTube Shorts保留原生：宿主在视频页把原生底栏藏掉，底栏带
+                    // 那一条现在是页面自己的控件（评论入口/操作栏下沿），
+                    // 整宽挡板照旧铺满就会把落在带内、胶囊外的点击全吃掉
+                    // （拼多多多多视频评论点不开同病，2026-12-18 补齐）。
+                    // 展开态挡板只盖胶囊本身，胶囊外触摸穿透回页面控件；
+                    // 收起态仍只盖左下圆，非视频页整宽挡板不变。
+                    shLeft = Math.max(0, tabsRect.left);
+                    shWidth = Math.max(0, tabsRect.width());
+                    shTop = tabsRect.top;
+                    shHeight = pill;
                 }
                 if (lp.width != shWidth || lp.height != shHeight || lp.topMargin != shTop
                         || lp.leftMargin != shLeft) {
@@ -11816,7 +11846,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.iconSettleUntil = SystemClock.uptimeMillis() + 700L;
                 // 切 tab 后头像可能刚加载完/换了：稳定后主动重抓一次，不等缓存过期。
                 if (Hosts.lastTabAvatar(pkg)) {
-                    long at = SystemClock.uptimeMillis() + 800L;
+                    long at = SystemClock.uptimeMillis() + 200L;
                     if (h.avatarRetryAt == 0 || h.avatarRetryAt > at) h.avatarRetryAt = at;
                 }
             }
@@ -12013,13 +12043,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                         if (freshAvatar) {
                             // 抓到了：60 秒后刷新一次（换头像）；日志只在刚抓到时打。
                             h.avatarRetryAt = SystemClock.uptimeMillis() + 60000L;
-                            h.avatarRetryGap = 1000L;
+                            h.avatarRetryGap = 250L;
                             if (!h.avatarWasOk) Glass.log("Dock:末格头像已抓到");
                         } else {
-                            // 没抓到（头像还没加载完/这次抓空）：退避重试，
-                            // 1s 起翻倍、10s 封顶，不等 60 秒缓存。
+                            // 没抓到（头像还没加载完/这次抓空）：短退避重试，
+                            // 250ms 起翻倍、2s 封顶（用户 2026-12-18：头像出现
+                            // 不及时；旧 1→10s 退避最长要等十秒才补抓）。
                             h.avatarRetryAt = SystemClock.uptimeMillis() + h.avatarRetryGap;
-                            h.avatarRetryGap = Math.min(10000L, h.avatarRetryGap * 2);
+                            h.avatarRetryGap = Math.min(2000L, h.avatarRetryGap * 2);
                         }
                         h.avatarWasOk = freshAvatar;
                     }
@@ -12904,8 +12935,8 @@ public static void takeOverBand55(Activity act, Holder h) {
         try {
             boolean videoFrame = backdrop.hasUsableVideoFrame();
             boolean textureCapable = backdrop.textureLive();
-            boolean textureLive = textureCapable
-                    && backdrop.hasTextureVideoLayer();
+            boolean textureLive = backdrop.hasTextureVideoLayer()
+                    && !backdrop.hasSurfaceVideoLayer();
             Bitmap frame = backdrop.bitmap();
             String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
                     + " 纹理路=" + textureCapable + " 黑=" + backdrop.looksBlack()
@@ -12927,7 +12958,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setSideRailBackdrop(null, region, false);
                 return;
             }
-            iso.setSideRailBackdrop(frame, region, videoFrame && !textureLive);
+            iso.setSideRailBackdrop(frame, region, videoFrame && !textureLive
+                    && backdrop.videoCoverage() >= 0.92f);
         } catch (Throwable ignored) {
         }
     }
@@ -12945,8 +12977,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             // TextureView 实时路：painter 画树实时带视频纹理（40fps 重录），
             // 抓帧位图只垫底。以前位图合成无条件优先，pump 又只在 200ms
             // 轮询里跑，玻璃背景 5fps 跟不上视频（IG 采样延迟）。
-            boolean textureLive = backdrop.textureLive()
-                    && backdrop.hasTextureVideoLayer();
+            boolean textureLive = backdrop.hasTextureVideoLayer()
+                    && !backdrop.hasSurfaceVideoLayer();
             // 只在真有 SurfaceView 视频面且抓不到帧时停采防黑块；视频格
             // 误判的非视频页（静态频道/格序读错）照常 painter+位图模糊，
             // 不整页没模糊。TextureView 路翻页瞬间层还没认到（日志
@@ -12957,7 +12989,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
                     + " Surface层=" + backdrop.hasSurfaceVideoLayer()
                     + " 视频页=" + h.videoPage + " 收起=" + h.feedCollapsed
-                    + " 停采=" + suppress;
+                    + " 覆盖=" + Math.round(backdrop.videoCoverage() * 100) + " 停采=" + suppress;
             if (!sig.equals(h.dockBackdropSig)) {
                 h.dockBackdropSig = sig;
                 Glass.logPublic("Dock:Dock采样路 " + sig + " " + backdrop.desc());
@@ -12979,7 +13011,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.lastBackdropEmpty = true;
                 return;
             }
-            iso.setBackdrop(sampled, videoFrame && !textureLive);
+            iso.setBackdrop(sampled, videoFrame && !textureLive
+                    && backdrop.videoCoverage() >= 0.92f);
             h.lastBackdropEmpty = false;
         } catch (Throwable t) {
             Glass.warnOnce("dock-backdrop", "QQ:玻璃背景采样失败 " + t);

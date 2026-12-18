@@ -320,6 +320,8 @@ public final class XhsDockController {
         public long drawerLoggedAt;
         /** 绘制前抽屉复核的节流时间戳（leftSheetHides 宿主专用）。 */
         public long lastSheetCheckAt;
+        /** 这一次收起是左侧侧边栏打开引起的：关抽屉时绘制前当帧恢复，不等轮询。 */
+        public boolean sheetHidden;
         /** 「底栏位置被占住」连续成立的轮数。 */
         public int spotStreak;
         /** 占住底栏的是谁（进日志用）。 */
@@ -1502,18 +1504,39 @@ public final class XhsDockController {
                                 // 报收起太慢）：抽屉滑入动画本身要两三百毫秒，判据只在
                                 // 200ms 轮询里跑、还要连判两轮才收，Dock 能在抽屉上面
                                 // 多挂四五百毫秒。绘制前每 32ms 复核一次几何判据，认到
-                                // 就在这一帧画出来之前收掉；关抽屉后的恢复仍走轮询。
-                                if (isVisible(h)
-                                        && Hosts.leftSheetHides(act.getPackageName())) {
+                                // 就在这一帧画出来之前收掉。
+                                // 恢复同口径（用户 2026-12-18：返回 Dock 出现慢一拍）：
+                                // 以前关抽屉只走 200ms 轮询，收是当帧、回是慢一拍。
+                                // 因侧边栏收起的，抽屉一关就在绘制前当帧摆回来；
+                                // 摆回前确认没有别的硬理由（另一页在前台/暂停/弹层/
+                                // 底栏几何不对），防从抽屉点进二级页时闪一下。
+                                if (Hosts.leftSheetHides(act.getPackageName())
+                                        && (isVisible(h) || h.sheetHidden)) {
                                     long sheetNow = SystemClock.uptimeMillis();
                                     if (sheetNow - h.lastSheetCheckAt >= 32L) {
                                         h.lastSheetCheckAt = sheetNow;
-                                        if (leftSheetOpen(decor, h)) {
+                                        boolean sheetOpen = leftSheetOpen(decor, h);
+                                        if (sheetOpen && isVisible(h)) {
                                             h.lastWhy = "左侧侧边栏打开";
                                             hide(act, h);
+                                            h.sheetHidden = true;
                                             h.hiddenSince = 0L;
                                             noteFlip(h);
                                             Glass.log("Dock:Dock 收起（左侧侧边栏打开，当帧收）");
+                                        } else if (!sheetOpen && !isVisible(h)
+                                                && h.sheetHidden && !h.paused
+                                                && h.popups == 0 && !h.fastChat
+                                                && barGeometryOk(act, h)) {
+                                            Activity top = null;
+                                            try { top = XhsEntry.topActivity(); }
+                                            catch (Throwable ignored) { }
+                                            if (top == null || top == act) {
+                                                h.sheetHidden = false;
+                                                show(act, h);
+                                                h.hiddenSince = 0L;
+                                                h.lastFlipAt = sheetNow;
+                                                Glass.log("Dock:Dock 恢复显示（左侧侧边栏关闭，当帧回）");
+                                            }
                                         }
                                     }
                                 }
@@ -1696,6 +1719,7 @@ public final class XhsDockController {
     }
 
     private static void show(Activity act, Holder h) {
+        h.sheetHidden = false;
         h.lastShowAt = SystemClock.uptimeMillis();
         // 拼多多：摆出来之后这一段时间内不许被软判据收掉（抗闪）。
         if (Hosts.noContentSwap(act.getPackageName())) {
@@ -2418,6 +2442,13 @@ public final class XhsDockController {
                         // 用户看到的就是「dock 取不到背景」。先退回 0，恢复 0.1.98 的显示。
                         int shiftUp = 0;
                         canvas.translate(loc[0], loc[1] + shiftUp);
+                        // 部分覆盖（左视频右图片）：挖掉 Surface 视频区，
+                        // 垫底位图的真视频帧透出来，painter 只画其余内容，
+                        // 同一图层统一模糊，不出竖分界/发白补丁。
+                        for (android.graphics.Rect sr : backdrop.surfaceWindowRects()) {
+                            canvas.clipOutRect(sr.left - loc[0], sr.top - loc[1],
+                                    sr.right - loc[0], sr.bottom - loc[1]);
+                        }
                         // 0.1.124：用 RenderNode 缓存内容 —— 内容没变就只画上次录好的显示列表，
                         // 不再每帧重放视图树（每帧重放 = 整页重绘 = 闪）。
                         // 0.1.135（用户：只有「错过等一年」那一页闪）：按页分流 ——
@@ -3443,6 +3474,7 @@ public final class XhsDockController {
                 h.hideStreak = 0;
                 Glass.log("Dock:Dock 收起（" + h.lastWhy + "）");
                 hide(act, h);
+                if ("左侧侧边栏打开".equals(h.lastWhy)) h.sheetHidden = true;
                 h.hiddenSince = 0L;
                 noteFlip(h);
             } else {
@@ -8503,7 +8535,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     // 那一条里滚过的帖子下方小层（简介行）也会整宽落进来，
                     // 直达摘背景绕过 maskBgOnly 的闸，登记后宿主刷回又被
                     // reclear 改压 alpha 整块删掉。
-                    if (!hasVideoSurface(v, 2) && !ownBarOnly(h)) {
+                    if (!hasVideoSurface(v, 2) && !ownBarOnly(h) && !isContentCard(v, h)) {
                         XhsSelfMask.clearBackground(v);
                     }
                 }
@@ -10329,6 +10361,48 @@ public static void takeOverBand55(Activity act, Holder h) {
         return false;
     }
 
+    /**
+     * 内容卡片：高过 Dock（72dp）、子树带文字/图标/可点项，且不是
+     * 底栏本身/底栏祖先/底栏子树。底栏外壳装着 tab 子项但高度只有
+     * 底栏量级、且是底栏祖先，不在此列，照常清底色。
+     * （2026-12-18 补遗漏：得物/快手同口径推广到本家，几何清扫
+     * 摘卡片背景同病预防。）
+     */
+    private static boolean isContentCard(View v, Holder h) {
+        try {
+            if (!(v instanceof ViewGroup) || v.getHeight() <= dp(v, 72f)) {
+                return false;
+            }
+            if (h != null && (v == h.bar || v == h.blur)) return false;
+            if (h != null && h.bar != null) {
+                if (inside(v, h.bar)) return false;
+                android.view.ViewParent p = h.bar.getParent();
+                while (p instanceof View) {
+                    if (p == v) return false;
+                    p = ((View) p).getParent();
+                }
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof TextView
+                        || c instanceof ImageView || c.isClickable())) {
+                    return true;
+                }
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        q.add(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     /** 容器只摘底色，不动 alpha、不动子 View（底栏外层、导航栏那条占位层用这个）。 */
     private static void maskBgOnly(View v, Holder h, String why) {
         maskBgOnly(v, h, why, false);
@@ -10348,6 +10422,8 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 加载页脚 / 下拉刷新 …）都不许摘底色。放在这里是因为调用点有好几处，
         // 逐处加容易漏 —— 日志里快手进度条、淘宝页脚被误伤就是这么漏出去的。
         if (!allowContentWidget && looksLikeContentWidget(v)) return;
+        // 内容卡片不摘背景（得物/快手同口径，2026-12-18 补）。
+        if (isContentCard(v, h)) return;
         // 子树里有视频表面的一律不碰：摘它的底色 / 前景等于把视频层扒掉，
         // 快手「精选」整页发黑就是这么来的（日志里那条「底栏底色摘掉 ImageSwitchView」）。
         if (hasVideoSurface(v, 2)) return;
@@ -10489,6 +10565,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 0.2.1：这一家只许动底栏自己那一支（抖音）。
         if (ownBarOnly(h) && !inOwnBar(v, h)) return;
         if (looksLikeContentWidget(v)) return;
+        if (isContentCard(v, h)) return;
         if (hasVideoSurface(v, 2)) return;
         boolean fresh = !XhsSelfMask.masked(v);
         if (fresh) Glass.log("Dock:底栏伴生层压掉 " + why);
@@ -12904,8 +12981,8 @@ public static void takeOverBand55(Activity act, Holder h) {
         try {
             boolean videoFrame = backdrop.hasUsableVideoFrame();
             boolean textureCapable = backdrop.textureLive();
-            boolean textureLive = textureCapable
-                    && backdrop.hasTextureVideoLayer();
+            boolean textureLive = backdrop.hasTextureVideoLayer()
+                    && !backdrop.hasSurfaceVideoLayer();
             Bitmap frame = backdrop.bitmap();
             String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
                     + " 纹理路=" + textureCapable + " 黑=" + backdrop.looksBlack()
@@ -12927,7 +13004,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setSideRailBackdrop(null, region, false);
                 return;
             }
-            iso.setSideRailBackdrop(frame, region, videoFrame && !textureLive);
+            iso.setSideRailBackdrop(frame, region, videoFrame && !textureLive
+                    && backdrop.videoCoverage() >= 0.92f);
         } catch (Throwable ignored) {
         }
     }
@@ -12945,8 +13023,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             // TextureView 实时路：painter 画树实时带视频纹理（40fps 重录），
             // 抓帧位图只垫底。以前位图合成无条件优先，pump 又只在 200ms
             // 轮询里跑，玻璃背景 5fps 跟不上视频（IG 采样延迟）。
-            boolean textureLive = backdrop.textureLive()
-                    && backdrop.hasTextureVideoLayer();
+            boolean textureLive = backdrop.hasTextureVideoLayer()
+                    && !backdrop.hasSurfaceVideoLayer();
             // 只在真有 SurfaceView 视频面且抓不到帧时停采防黑块；视频格
             // 误判的非视频页（静态频道/格序读错）照常 painter+位图模糊，
             // 不整页没模糊。TextureView 路翻页瞬间层还没认到（日志
@@ -12957,7 +13035,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
                     + " Surface层=" + backdrop.hasSurfaceVideoLayer()
                     + " 视频页=" + h.videoPage + " 收起=" + h.feedCollapsed
-                    + " 停采=" + suppress;
+                    + " 覆盖=" + Math.round(backdrop.videoCoverage() * 100) + " 停采=" + suppress;
             if (!sig.equals(h.dockBackdropSig)) {
                 h.dockBackdropSig = sig;
                 Glass.logPublic("Dock:Dock采样路 " + sig + " " + backdrop.desc());
@@ -12979,7 +13057,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.lastBackdropEmpty = true;
                 return;
             }
-            iso.setBackdrop(sampled, videoFrame && !textureLive);
+            iso.setBackdrop(sampled, videoFrame && !textureLive
+                    && backdrop.videoCoverage() >= 0.92f);
             h.lastBackdropEmpty = false;
         } catch (Throwable t) {
             Glass.warnOnce("dock-backdrop", "QQ:玻璃背景采样失败 " + t);
