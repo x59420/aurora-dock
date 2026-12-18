@@ -363,6 +363,9 @@ public final class DewuLiquidTabPort {
             if (r.bottom < rh - bottomSlack) continue;
             if (r.height() < minH || r.height() > maxH) continue;
             if (isContentLike(v)) continue;
+            // 得物 2026-12-18：白色卡片滚进底栏带被当底色层摘掉
+            // 背景（用户报背景色被压）。内容卡片不摘，背景恢复原生。
+            if (isContentCard(v, bar, d)) continue;
             DewuSelfMask.clearBackground(v);
             cleared++;
         }
@@ -374,6 +377,38 @@ public final class DewuLiquidTabPort {
                         + new DewuAdapter().shortName() + "）");
             }
         }
+    }
+
+    /** 内容卡片：高过 Dock、带文字/图标/可点子项、非底栏祖先。 */
+    private static boolean isContentCard(View v, ViewGroup bar, float d) {
+        try {
+            if (!(v instanceof ViewGroup) || v.getHeight() <= 72f * d) {
+                return false;
+            }
+            android.view.ViewParent p = bar.getParent();
+            while (p instanceof View) {
+                if (p == v) return false;
+                p = ((View) p).getParent();
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof TextView
+                        || c instanceof ImageView || c.isClickable())) {
+                    return true;
+                }
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        q.add(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     /**

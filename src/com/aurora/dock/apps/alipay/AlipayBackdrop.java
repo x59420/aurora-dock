@@ -166,6 +166,49 @@ public final class AlipayBackdrop {
         return false;
     }
 
+
+    /** 视频面盖住采样区的比例（0~1）。只盖一部分时（信息流左视频右图片），
+     *  位图优先会让视频块有模糊、图片块因软件画树缺硬件图片而透明透出
+     *  原图，中间一道竖分界、视频块像发白补丁（用户 2026-12-18 截图）。
+     *  部分覆盖改走 painter+位图垫底同一图层，整条 Dock 统一模糊。 */
+    public float videoCoverage() {
+        if (region.isEmpty()) return 0f;
+        long covered = 0L;
+        for (Layer l : layers) {
+            View v = l.view;
+            if (v == null || !v.isAttachedToWindow() || !v.isShown()
+                    || v.getWidth() <= 16 || v.getHeight() <= 16) continue;
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            Rect inter = new Rect();
+            if (inter.setIntersect(new Rect(loc[0], loc[1],
+                    loc[0] + v.getWidth(), loc[1] + v.getHeight()), region)) {
+                covered += (long) inter.width() * inter.height();
+            }
+        }
+        float total = (float) region.width() * region.height();
+        return total <= 0f ? 0f : Math.min(1f, covered / total);
+    }
+
+    /** 采样区内 SurfaceView 视频面的窗口矩形。painter 画树时挖掉这些区，
+     *  让垫底位图里的真视频帧透出来，不被视频面背后的暗容器盖成补丁。 */
+    public java.util.List<Rect> surfaceWindowRects() {
+        java.util.List<Rect> outRects = new java.util.ArrayList<Rect>();
+        for (Layer l : layers) {
+            View v = l.view;
+            if (!(v instanceof SurfaceView) || !v.isAttachedToWindow()
+                    || !v.isShown() || v.getWidth() <= 16 || v.getHeight() <= 16) continue;
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            Rect inter = new Rect();
+            if (inter.setIntersect(new Rect(loc[0], loc[1],
+                    loc[0] + v.getWidth(), loc[1] + v.getHeight()), region)) {
+                outRects.add(inter);
+            }
+        }
+        return outRects;
+    }
+
     private boolean samplerFresh() {
         return !samplerBlocked && samplerFrame != null && !samplerFrame.isRecycled()
                 && SystemClock.uptimeMillis() - samplerStamp <= FRAME_GRACE_MS;

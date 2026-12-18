@@ -53,7 +53,7 @@ public final class DouyinBackdrop {
     private static final long UI_GAP_MS = 80L;
     /** 视频层帧多久算过期。过期就不参与合成 —— 换页后残留的旧画面就是「别的界面」。 */
     private static final long LAYER_MAX_AGE_MS = 500L;
-    /** 最后一帧好画面的宽限期。日志（0.2.37 17:26 番茄 / 17:28 淘宝）：
+    /** 最后一帧好画面的宽限期。日志（0.2.37 17:26 ）：
      *  视频层认丢或采样器一抖超过 500ms，帧立刻判过期，玻璃掉回纯色
      *  luma240 / 透明透出真画面没模糊，2~3 秒一个循环。宽限期内保留
      *  上一帧好画面垫底模糊（静止的模糊条带几乎看不出），新帧到即替换；
@@ -199,20 +199,12 @@ public final class DouyinBackdrop {
     /**
      * 取景自动上移。
      *
-     * 淘宝购物车 / 得物「我」/ 小红书「我」这些页面，胶囊正对着的那一条本身就是一块
+     * 有些页面，胶囊正对着的那一条本身就是一块
      * 纯色（页面内容到那里就结束了），采回来是一张没有任何细节的纯色图，玻璃看起来
      * 就是"没采到背景"。这里在「连续若干帧都是纯色」时把取景往上挪一个胶囊高度
      * （那里才是真实内容），挪上去还是纯色就放弃，不再来回折腾。
      */
     private int autoShift;
-    /**
-     * 允不允许「纯色就上移取景」。
-     *
-     * 这套机制是按「一条横胶囊」设计的：上移一个胶囊高度，画面还能对上。
-     * 扇形 Dock 的采样区是一整块方形、球散在上方，挪上去就整块错位了 ——
-     * 所以扇形那条路上把它关掉。默认 true，其它宿主行为一点不变。
-     */
-    private boolean shiftEnabled = true;
     /** 上移了几级（1..3）：一级不够就再往上找，最多三级。 */
     private int autoShiftStep;
     private boolean autoShiftDone;
@@ -233,7 +225,7 @@ public final class DouyinBackdrop {
     private boolean notified;
     private String note = "未采集";
 
-    /** 0.1.89：给拼多多的探针用 —— 采到没有、亮度多少、上移了几级。 */
+    /** 0.1.89：探针用 —— 采到没有、亮度多少、上移了几级。 */
     public String stateNote() {
         return (hasFrame() ? "有帧" : "无帧") + " 亮度=" + meanLuma
                 + " 上移=" + autoShift + (autoShiftDone ? "(已放弃)" : "")
@@ -275,7 +267,7 @@ public final class DouyinBackdrop {
 
     // ------------------------------------------------------------------ 窗口直采
     //
-    // 微信这边不需要"画内容树"：那套是为抖音视频页写的，代价是把整棵视图树按 10fps
+    // 这边不需要"画内容树"：那套是为抖音视频页写的，代价是把整棵视图树按 10fps
     // 软件重画一遍，滚动时不跟手、看起来就是一张静态图。
     // 这里直接对窗口做 PixelCopy，只抓 Dock 那一条 —— 拿到的就是屏幕合成之后
     // 的真画面（含图片、视频、滚动的列表），一帧的代价只有一条窄图的拷贝。
@@ -464,18 +456,6 @@ public final class DouyinBackdrop {
         shiftedFrames = 0;
         force = true;
         note = "换区域 " + r.width() + "x" + r.height();
-    }
-
-    /** 纯色上移取景：扇形 Dock 关掉（整块方形区域挪上去就对不上了）。 */
-    public void setShiftEnabled(boolean value) {
-        if (shiftEnabled == value) return;
-        shiftEnabled = value;
-        if (!value) {
-            autoShift = 0;
-            autoShiftStep = 0;
-            flatFrames = 0;
-            shiftedFrames = 0;
-        }
     }
 
     public Rect region() {
@@ -832,7 +812,7 @@ public final class DouyinBackdrop {
                 if (l.dst.isEmpty()) continue;
                 // 过期的视频帧直接丢：换页之后残留的那一帧就是「别的界面」的来源。
                 // 层还活着（挂窗口+可见+与采样区相交）时给宽限期垫底模糊，
-                // 认层/抓帧一抖不立刻掉回纯色（淘宝/番茄回退没模糊，日志
+                // 认层/抓帧一抖不立刻掉回纯色（回退没模糊，日志
                 // 17:26~17:29 层 1→0 与帧过期同拍）；层真没了照旧立刻丢。
                 long age = now - l.stamp;
                 if (age > LAYER_MAX_AGE_MS
@@ -952,7 +932,7 @@ public final class DouyinBackdrop {
                 }
             }
             if (n < 4) {
-                // 整棵内容树都画不出东西（淘宝购物车那种：列表挂在硬件层 / WebView 上，
+                // 整棵内容树都画不出东西（某些页面那种：列表挂在硬件层 / WebView 上，
                 // 软件画布画下来是空的）。这时候不能再留着上一次的颜色 —— 那就是用户说的
                 // 「dock 取不到背景，一块死色」。按深浅模式给一层接近页面底色的中性色，
                 // 玻璃至少还是「一层磨砂」，不是一块黑板。
@@ -1028,17 +1008,12 @@ public final class DouyinBackdrop {
     /**
      * 胶囊正对的那一条是不是"一整块纯色"。
      *
-     * 是的话（淘宝购物车、得物「我」、小红书「我」这类页面的底边就是一片纯色），
+     * 是的话（这类页面的底边就是一片纯色），
      * 玻璃采到的图没有任何细节，看起来就是"没采到背景"。这里把取景往上挪一个
      * 胶囊高度再采；挪上去还是纯色就放弃，避免来回翻。
      */
     private void noteFrameFlatness() {
         try {
-            if (!shiftEnabled) {
-                flatFrames = 0;
-                shiftedFrames = 0;
-                return;
-            }
             // 有活着的视频面/采样器时纯色是视频条带本身没采到帧，上移取景
             // 采到的还是同一条带，只会一级级空转几秒再复位、区域一变又重来
             // （日志：抖音纯色上移循环，luma 恒 39）。视频页不上移。
@@ -1067,7 +1042,7 @@ public final class DouyinBackdrop {
                 force = true;
                 Glass.log("背景采样:这条是纯色，取景上移 " + autoShift + "px 再采");
             } else if (++shiftedFrames >= 12) {
-                // 还是纯色：再往上挪一级。淘宝购物车这种页面，底部那一块白得挺高，
+                // 还是纯色：再往上挪一级。这种页面，底部那一块白得挺高，
                 // 只挪一个胶囊高度还在白区里（用户说的「购物车 tab 还是采不到背景」）。
                 // 最多挪三级，再多就要采到顶栏 / 状态栏了。
                 if (autoShiftStep < 4 && region.top - autoShift > 0) {
@@ -1143,7 +1118,7 @@ public final class DouyinBackdrop {
         // 层数或顺序一变就把所有帧回收重采，翻页时层数 0/1/2 来回翻，
         // 玻璃就反复掉回无帧 ——「经常没有采样」有一半是它。
         // 认层迟滞：大树扫描预算（8000 节点）会被信息流子项吃掉，同一
-        // 视频面这次扫到、下次扫不到（日志淘宝 DWTextureView / 番茄 t
+        // 视频面这次扫到、下次扫不到（日志 DWTextureView / t
         // 层数 1→0 每 2~3 秒翻一次），扫不到就 releaseLayer 把帧回收，
         // 玻璃当场掉回纯色。旧层只要还活在屏上就保留，不因一次扫描
         // 落空被误杀；真离屏/隐藏/不相交的照旧释放。

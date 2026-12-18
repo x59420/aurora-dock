@@ -70,9 +70,11 @@ public final class DewuAdapter extends HostAdapter {
     @Override public boolean legacyLayout() { return DewuSweep.legacyLayout(); }
 
     // ---- 页面规则 ----
-    // 故意为空：noContentPull=true 本就不改宿主布局，窗口链拉伸从未生效过、不能带回。保留这个空覆写是挡住 HostAdapter 默认实现
-    // （门票 true 时默认曾会跑共用窗口链拉伸，现默认已空、共用实现已删）；以后自家规则加在这里。
+    // noContentPull=true 不改宿主布局、窗口链拉伸不带回；自家规则
+    // 只做滚动补偿：占位回收后末项压在 Dock 后滑不动，给真滚动
+    // 容器补 paddingBottom 到末项可滚到 Dock 上方 4dp（DewuChrome）。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
+        DewuChrome.apply(act, bar, origBarH);
     }
 }

@@ -157,32 +157,12 @@ public final class AliyunWindowChain {
                     root.getPaddingRight(), 0);
             dirty = true;
         }
-        // ② 底栏上面那个内容容器：高度补到屏底。只动它（它下面没有兄弟），
-        //    顶部的搜索框 / 标题栏不会被挤走。
-        View scope = prevSibling(bar);
-        if (scope != null && scope.getLayoutParams() != null) {
-            try {
-                int[] sl = new int[2];
-                scope.getLocationInWindow(sl);
-                int bottom = sl[1] + scope.getHeight();
-                if (bottom > 0 && bottom < rh - 8) {
-                    ViewGroup.LayoutParams lp = scope.getLayoutParams();
-                    int want = rh - Math.max(0, sl[1]);
-                    int cur = lp.height;
-                    boolean growable = cur == ViewGroup.LayoutParams.MATCH_PARENT
-                            || cur == ViewGroup.LayoutParams.WRAP_CONTENT
-                            || cur == 0
-                            || (cur > 0 && cur < want);
-                    if (growable && want > 0) {
-                        AliyunLayoutGuard.ownHeight(scope, cur, Math.max(cur, want));
-                        lp.height = Math.max(cur, want);
-                        scope.setLayoutParams(lp);
-                        dirty = true;
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-        }
+        // ② 已撤（2026-12-18 用户「恢复原生位置就可以，不改这个+」）：
+        // 此前把底栏前一个兄弟的高度补到屏底。官方结构里底栏
+        // tabBarContainer 的前兄弟正是 state_overview_bar（装着右侧
+        // 蓝色 + 创建钮的矮条），给它写显式大高度会把 + 抬离原生位、
+        // 甚至顶出可视区消失。内容铺底只走 AliyunChrome 改锚
+        // fragment_container，这条不再动任何兄弟节点。
         if (dirty && System.currentTimeMillis() - st.lastLogAt > 3000L) {
             st.lastLogAt = System.currentTimeMillis();
             Glass.log("Dock:窗口链拉到屏底（第 " + st.passes + " 次，"
@@ -190,19 +170,4 @@ public final class AliyunWindowChain {
         }
     }
 
-    /** 底栏上面那个兄弟（内容那一支）。 */
-    private static View prevSibling(View v) {
-        try {
-            ViewParent p = v == null ? null : v.getParent();
-            if (!(p instanceof ViewGroup)) return null;
-            ViewGroup g = (ViewGroup) p;
-            int idx = g.indexOfChild(v);
-            for (int i = idx - 1; i >= 0; i--) {
-                View c = g.getChildAt(i);
-                if (c != null && c.getVisibility() != View.GONE && c.getWidth() > 0) return c;
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
-    }
 }

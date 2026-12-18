@@ -20,10 +20,17 @@ public final class AlipayHostChrome {
     private AlipayHostChrome() {}
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
+        apply(act, bar, origBarH, false);
+    }
+
+    /** keepNativeVideo：视频格保留原生门控（控制器 videoKeepNative），
+     *  此前传不到 Chrome，expand 无从停/还原，这里最小接线。 */
+    public static void apply(Activity act, ViewGroup bar, int origBarH,
+                             boolean keepNativeVideo) {
         if (act == null || bar == null) return;
         try {
             String pkg = act.getPackageName();
-            new AlipayAdapter().applyChrome(act, bar, origBarH);
+            new AlipayAdapter().applyChrome(act, bar, origBarH, keepNativeVideo);
         } catch (Throwable ignored) {
         }
     }

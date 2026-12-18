@@ -77,7 +77,9 @@ public final class AlipayAdapter extends HostAdapter {
 
     /** 标签 11sp：原生字小，恒 12sp 看着大（用户 2026-12-17）。 */
     @Override public float labelTextSizeSp() { return 11f; }
-    /** 内容死高度补到屏底（日志采样恒纯色，Dock 后无页面像素）。 */
+    /** bandFill 声明保留，但 noContentPull=true 时平台 growContentToBottom
+     *  在 !noContentPull 分支内够不着；死高度补屏底由 AlipayChrome 自家
+     *  expand 链做（不翻 noContentPull，避免平台 pull/bleed 叠加）。 */
     @Override public boolean bandFill() { return true; }
     /** 导航 inset 归零在 AlipayChrome 落地（窗口短导航条那截）。 */
     @Override public boolean zeroNavInset() { return true; }
@@ -85,12 +87,18 @@ public final class AlipayAdapter extends HostAdapter {
     @Override public boolean stripGuardEveryFrame() { return true; }
 
     // ---- 页面规则 ----
-    // 自家规则在 AlipayChrome（壳层预登记守卫 + 导航 inset 归零铺底）；
-    // 保留覆写走自家规则（默认实现现已为空，
-    // 窗口链拉伸从未生效过、不能带回）。
+    // 自家规则在 AlipayChrome（壳层预登记守卫 + 导航 inset 归零 +
+    // 自家 expand 内容链真铺屏底）；保留覆写走自家规则（默认实现
+    // 现已为空，窗口链拉伸从未生效过、不能带回）。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         AlipayChrome.apply(act, bar, origBarH);
+    }
+
+    /** 视频格保留原生门控转发（expand 停并还原，见 AlipayChrome）。 */
+    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar,
+                            int origBarH, boolean keepNativeVideo) {
+        AlipayChrome.apply(act, bar, origBarH, keepNativeVideo);
     }
 
     private static final com.aurora.dock.apps.alipay.AlipaySurfaceVideoSampler SAMPLER =

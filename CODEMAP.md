@@ -6,6 +6,12 @@
 
 - release 只收缩不优化：`app/build.gradle.kts` 用 `proguard-android.txt`，`app/proguard-rules.pro` 明示 `-dontoptimize` + `-dontobfuscate`，原有 `-keep class com.aurora.dock.**` 等 keep 规则不变。原因：真机日志凌晨段 QQ/YouTube 出现 `VerifyError`，Verifier 拒绝 `QqHostIcons`/`YoutubeDockIcons`（寄存器类型 Canvas vs Float），Dock 已挂上且玻璃已绘制、同步导航状态失败；21 家 `*HostIcons`/`*DockIcons` 的 bell/fire 等方法签名与方法体逐家一致，无源码类型问题，判断为 R8 优化改写寄存器。代价是包体可能略增，完整包体与真机行为靠 CI/真机确认。
 
+## 补遗漏（2026-12-18 本地未发行）
+
+- 共享层死代码 `setFeedCollapseProgress` 整链已删（DockLayer/IsoDock/iso/IsoOverlay），收起只剩布尔 `setFeedCollapsed` 动画。
+- 保留原生视频区挡板只盖胶囊：拼多多 + Instagram/YouTube/番茄/淘宝/京东/支付宝 7 家同口径（各自控制器 applyGeometry 的 videoKeepNative 分支）。
+- 内容卡片保护（isContentCard：>72dp+文字/图标/可点子项+非底栏祖先）覆盖得物/快手/QQ（页面背景闸）+ 小红书/闲鱼/淘宝/贴吧/腾讯先锋/番茄/京东/联通/电信/陌陌/丝目/支付宝，各自 maskBgOnly/maskOnce/LiquidTabPort.sweepBand 三处汇合点 + navStrip/自家额外路径；微信/YouTube/Instagram/拼多多/阿里云盘等价保护未动（阿里云盘 guardShell 子项补判据）。
+
 ## 分类审计结论（2026-12-16）
 
 - **21 家宿主各自在 `apps/<app>/`**：每家 Adapter（组装/能力位）+ Assets（包名/格数/标签/品牌色）+ Pages（页面判据）+ Sweep（让位/底色开关）+ Glyphs（本家图标字形；番茄/抖音/快手 Remix A 套，抖音/快手中间＋官方造型）+ 按需 Chrome/Extend/Dock（本家页面规则）。
@@ -25,8 +31,8 @@
 
 - `apps/alipay/`：`AlipayBackdrop.java`、`AlipayVideoSampler.java`、`AlipaySurfaceVideoSampler.java`、`AlipaySelfMask.java`、`AlipayLayoutGuard.java`、`AlipayLiquidTabPort.java`、`AlipaySideRail.java`、`AlipayDockIcons.java`、`AlipayIconKind.java`、`AlipayIconPick.java`、`AlipayHostIcons.java`、`AlipayNativeIcons.java`、`AlipayNativeGlyphs.java`、`AlipayNativeAssets.java`、`AlipayShapeKit.java`、`AlipayDexContract.java`、`AlipayChromeKit.java`、`AlipayHostChrome.java`、`AlipayHostPolicy.java`
 - `apps/aliyun/`：`AliyunBackdrop.java`、`AliyunVideoSampler.java`、`AliyunSurfaceVideoSampler.java`、`AliyunSelfMask.java`、`AliyunLayoutGuard.java`、`AliyunLiquidTabPort.java`、`AliyunSideRail.java`、`AliyunDockIcons.java`、`AliyunIconKind.java`、`AliyunIconPick.java`、`AliyunHostIcons.java`、`AliyunNativeIcons.java`、`AliyunNativeGlyphs.java`、`AliyunNativeAssets.java`、`AliyunShapeKit.java`、`AliyunDexContract.java`、`AliyunChromeKit.java`、`AliyunHostChrome.java`、`AliyunHostPolicy.java`
-- `apps/dewu/`：`DewuBackdrop.java`、`DewuVideoSampler.java`、`DewuSurfaceVideoSampler.java`、`DewuSelfMask.java`、`DewuLayoutGuard.java`、`DewuLiquidTabPort.java`、`DewuSideRail.java`、`DewuDockIcons.java`、`DewuIconKind.java`、`DewuIconPick.java`、`DewuHostIcons.java`、`DewuNativeIcons.java`、`DewuNativeGlyphs.java`、`DewuNativeAssets.java`、`DewuShapeKit.java`、`DewuDexContract.java`、`DewuChromeKit.java`、`DewuHostChrome.java`、`DewuHostPolicy.java`
-- `apps/douyin/`：`DouyinBackdrop.java`、`DouyinVideoSampler.java`、`DouyinSurfaceVideoSampler.java`、`DouyinSelfMask.java`、`DouyinLayoutGuard.java`、`DouyinLiquidTabPort.java`、`DouyinSideRailData.java`、`DouyinDockIcons.java`、`DouyinIconKind.java`、`DouyinIconPick.java`、`DouyinHostIcons.java`、`DouyinNativeIcons.java`、`DouyinNativeGlyphs.java`、`DouyinNativeAssets.java`、`DouyinShapeKit.java`、`DouyinDexContract.java`、`DouyinChromeKit.java`、`DouyinHostChrome.java`、`DouyinHostPolicy.java`
+- `apps/dewu/`：`DewuBackdrop.java`、`DewuVideoSampler.java`、`DewuSurfaceVideoSampler.java`、`DewuSelfMask.java`、`DewuLayoutGuard.java`、`DewuLiquidTabPort.java`、`DewuSideRail.java`、`DewuDockIcons.java`、`DewuIconKind.java`、`DewuIconPick.java`、`DewuHostIcons.java`、`DewuNativeIcons.java`、`DewuNativeGlyphs.java`、`DewuNativeAssets.java`、`DewuShapeKit.java`、`DewuDexContract.java`、`DewuChrome.java`、`DewuChromeKit.java`、`DewuHostChrome.java`、`DewuHostPolicy.java`
+- `apps/douyin/`（2026-12-18 最终形态，只留公开版基础+Aurora Dock+竖条）：`DouyinAdapter.java`、`DouyinAssets.java`、`DouyinEntry.java`、`DouyinDockController.java`（最小接线）、`DouyinBackdrop.java`、`DouyinVideoSampler.java`、`DouyinSelfMask.java`（原生行 alpha 压零/还原）、`DouyinGlyphs.java`、`DouyinIcons.java`、`DouyinSideRail.java`、`DouyinSideRailData.java`；通用复制件 14 个已整文件删。
 - `apps/fanqie/`：`FanqieBackdrop.java`、`FanqieVideoSampler.java`、`FanqieSurfaceVideoSampler.java`、`FanqieSelfMask.java`、`FanqieLayoutGuard.java`、`FanqieLiquidTabPort.java`、`FanqieSideRail.java`、`FanqieDockIcons.java`、`FanqieIconKind.java`、`FanqieIconPick.java`、`FanqieHostIcons.java`、`FanqieNativeIcons.java`、`FanqieNativeGlyphs.java`、`FanqieNativeAssets.java`、`FanqieShapeKit.java`、`FanqieDexContract.java`、`FanqieChromeKit.java`、`FanqieHostChrome.java`、`FanqieHostPolicy.java`
 - `apps/instagram/`：`InstagramBackdrop.java`、`InstagramVideoSampler.java`、`InstagramSurfaceVideoSampler.java`、`InstagramSelfMask.java`、`InstagramLayoutGuard.java`、`InstagramLiquidTabPort.java`、`InstagramSideRail.java`、`InstagramDockIcons.java`、`InstagramIconKind.java`、`InstagramIconPick.java`、`InstagramHostIcons.java`、`InstagramNativeIcons.java`、`InstagramNativeGlyphs.java`、`InstagramNativeAssets.java`、`InstagramShapeKit.java`、`InstagramDexContract.java`、`InstagramChromeKit.java`、`InstagramHostChrome.java`、`InstagramHostPolicy.java`
 - `apps/jd/`：`JdBackdrop.java`、`JdVideoSampler.java`、`JdSurfaceVideoSampler.java`、`JdSelfMask.java`、`JdLayoutGuard.java`、`JdLiquidTabPort.java`、`JdSideRail.java`、`JdDockIcons.java`、`JdIconKind.java`、`JdIconPick.java`、`JdHostIcons.java`、`JdNativeIcons.java`、`JdNativeGlyphs.java`、`JdNativeAssets.java`、`JdShapeKit.java`、`JdDexContract.java`、`JdChromeKit.java`、`JdHostChrome.java`、`JdHostPolicy.java`
@@ -63,7 +69,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 | 文件 | 用途 |
 |---|---|
-| 各家 `Backdrop` 副本（见下「平台层拆分回归分类」） | 玻璃底下那块真实画面（层按身份保留帧+认层迟滞（扫落空不误杀活层）、最后一帧好画面2.5s宽限（淘宝/番茄/京东采样回退修）、采样器与层抓帧双通道并行（采样器没出帧层通道照抓，不二选一断采）、认层扫描剪采样区外clipChildren子树、瞬时抓帧失败不丢旧帧+立刻重试、区域尺寸变不清采样帧、ui层1s定期刷新、无帧重扫+不停泵、PixelCopy看门狗、纹理四分之一分辨率、视频页不上移取景）。 |
+| 各家 `Backdrop` 副本（见下「平台层拆分回归分类」） | 玻璃底下那块真实画面（层按身份保留帧+认层迟滞（扫落空不误杀活层）、最后一帧好画面2.5s宽限（淘宝/番茄/京东采样回退修）、采样器与层抓帧双通道并行（采样器没出帧层通道照抓，不二选一断采）、认层扫描剪采样区外clipChildren子树、瞬时抓帧失败不丢旧帧+立刻重试、区域尺寸变不清采样帧、ui层1s定期刷新、无帧重扫+不停泵、PixelCopy看门狗、纹理四分之一分辨率、视频页不上移取景；部分视频覆盖（左视频右图片）videoCoverage<92% 时不走位图优先、painter+位图垫底统一模糊，painter 挖 Surface 区透垫底真帧，防非视频区透明直透出竖分界，2026-12-18 20 家同步，抖音未动、保持 7535200 状态）。 |
 | `DockLayer.java` | Dock 玻璃层的最小接口。 |
 | 各家 `SideRail` 副本（见下「平台层拆分回归分类」） | 右侧竖玻璃条数据（iPhone Duo 式，各家认控件抓位图，平台转发）。 |
 | `FallbackDock.java` | 兜底玻璃层：纯 Java + Canvas，不依赖 Compose / Miuix。 |
@@ -130,25 +136,26 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `AliyunAdapter.java` | 阿里云盘（com.alicloud.databox）的适配入口。 |
 | `AliyunAssets.java` | 阿里云盘 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `AliyunChrome.java` | 阿里云盘的页面规则（0.2.7，0.2.25 按官方包结构重修）。 |
+| `AliyunChrome.java` | 阿里云盘的页面规则（0.2.7，0.2.25 按官方包结构重修）；右侧 + 创建钮只记录几何诊断、不改它（2026-12-18 用户定恢复原生位置）。 |
 | `AliyunGlyphs.java` | aliyun 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
 | `AliyunPages.java` | 阿里云盘 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `AliyunSweep.java` | 阿里云盘 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `AliyunWindowChain.java` | 阿里云盘自家窗口链拉伸+导航 inset 归零（2026-12-17 由共用实现逐行搬回本家）。 |
+| `AliyunWindowChain.java` | 阿里云盘自家窗口链拉伸+导航 inset 归零（2026-12-17 由共用实现逐行搬回本家）；「底栏前兄弟补高」已撤，它会把装 + 的 state_overview_bar 撑高、+ 偏离原生位（2026-12-18）。 |
 | `AliyunEntry.java` | 阿里云盘专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `AliyunDockController.java` | 阿里云盘专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按阿里云盘声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
+| `AliyunDockController.java` | 阿里云盘专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按阿里云盘声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；左侧侧边栏收起/恢复均走绘制前 32ms 复核当帧（sheetHidden 记账，关抽屉当帧摆回，2026-12-18 修恢复慢一拍）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）；书架编辑态结构判据收 Dock 还原原生操作栏、冷启动头 2.5 秒跳全树清扫（2026-12-18）。 |
 
 ### 得物 `apps/dewu/`
 
 | 文件 | 用途 |
 |---|---|
 | `DewuAdapter.java` | 得物（com.shizhuang.duapp）的适配入口。 |
+| `DewuChrome.java` | 得物页面规则：真纵向滚动容器 paddingBottom 补偿到末项可滚到 Dock 上方 4dp（2026-12-18 底排按钮被挡/滑不动修复，未真机验证）。 |
 | `DewuAssets.java` | 得物 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `DewuGlyphs.java` | dewu 专属图标字形（自原内建 PNG 资源描摹轮廓，品牌色保留）。 |
 | `DewuPages.java` | 得物 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `DewuSweep.java` | 得物 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `DewuEntry.java` | 得物专属入口（2026-12-17 平台层一家一家拆第一家：由 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发，平台 HostEntry 不再处理得物）。 |
-| `DewuDockController.java` | 得物专属 Dock 控制器（2026-12-17 由 GlassDockController 逐行复制只改名/入口引用，4 处 Holder 型门面调用按得物未声明内联默认值；能力值未改，仍共用玻璃/采样/遮罩等机制件，同微信/QQ 口径）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
+| `DewuDockController.java` | 得物专属 Dock 控制器（2026-12-17 由 GlassDockController 逐行复制只改名/入口引用，4 处 Holder 型门面调用按得物未声明内联默认值；能力值未改，仍共用玻璃/采样/遮罩等机制件，同微信/QQ 口径）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）；书架编辑态（操作文案结构判据）与「我的」页右上角展开层（右抽屉/右上菜单结构判据）硬收 Dock（2026-12-18 本地，未真机验证）。 |
 
 ### 抖音 `apps/douyin/`
 
@@ -156,12 +163,10 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `DouyinAdapter.java` | 抖音（com.ss.android.ugc.aweme）的适配入口。 |
 | `DouyinAssets.java` | 抖音 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `DouyinPages.java` | 抖音 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `DouyinGlyphs.java` | 抖音字形：四格 Remix A 套 + 中间＋官方双色宽形。 |
 | `DouyinSideRail.java` | 抖音右侧点赞/评论/收藏/分享竖玻璃条认控件+抓位图（只视频频道，商城/团购/精选等非视频不认，Bridge.sideRailAllowed 门控），贴原生控件走（控件缓存逐帧快跟、缺颗补认、四边距50dp宽）；扫描剪屏外整宽子树（tab pager 多页同树吃预算，朋友页竖条不出），未认到打诊断行。 |
-| `DouyinSweep.java` | 抖音 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `DouyinEntry.java` | 抖音专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `DouyinDockController.java` | 抖音专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按抖音声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件；自家熔断/抗抖锁已删，显隐只跟原生行）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
+| `DouyinEntry.java` | 抖音入口最小接线：主进程闸/模块路径/上游纹理钩子/设置同步/生命周期，WxEntry 按包名分发。 |
+| `DouyinDockController.java` | 抖音最小接线控制器（2026-12-18 重写）：挂载只认 Splash/MainActivity、显隐跟原生行、performClick 点击主路、固定几何、采样推送、竖条、导航栏透明、开关还原原生栏；无收起/排除/动画/清扫。 |
 
 ### 番茄小说 `apps/fanqie/`
 
@@ -173,9 +178,9 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `FanqieGlyphs.java` | 番茄字形：五格 Remix A 套 + 通用兜底 book/shelf/drama。 |
 | `FanqiePages.java` | 番茄小说 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `FanqieSweep.java` | 番茄小说 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `FanqieTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 番茄短剧切 TextureView：TTPlayerView viewType=2 + VideoViewConfig.enableSurfaceView=false 双锚点，自校验回落帧捕获。 |
+| `FanqieTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 安装走后台线程（DexContract 扫描不堵冷启动主线程，2026-12-18）；番茄短剧切 TextureView：TTPlayerView viewType=2 + VideoViewConfig.enableSurfaceView=false 双锚点，自校验回落帧捕获。 |
 | `FanqieEntry.java` | 番茄专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `FanqieDockController.java` | 番茄专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按番茄声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
+| `FanqieDockController.java` | 番茄专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按番茄声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。中间＋底部弹窗导航栏还原原生：强制透明只认主窗口且 Dock 显示中，页内弹窗结构判据认到当轮还原、关掉恢复透明（2026-12-18 15:08 截图，日志未覆盖）。 |
 
 ### Instagram `apps/instagram/`
 
@@ -217,7 +222,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `KuaishouSweep.java` | 快手 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `KuaishouTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 快手钉 TextureView：默认已是 Texture，setSurfaceType(0) 钉 1 防服务端配置翻转，HDR 的 2 放行。 |
 | `KuaishouGlyphs.java` | 快手字形：四格 Remix A 套（精选 sparkling-2）+ 中间＋官方橙块白十字。 |
-| `KuaishouChrome.java` | 快手选中探针（标签颜色）、频道底色带清除（带层 guardBackground 预登记逐帧摘、商城带高上限 280dp）、控件固定抬高 Dock 上方 4dp、首页/我展开抽屉判据（宽≤92%+叠兄弟浮层+100ms 迟滞确认，防商城分类栏误认闪现）；频道延伸带拉伸诊断日志（被延伸容器类/原高/空档/是否含视频面，2026-12-18 快手画面拉伸反馈，日志未覆盖先植诊断不猜修）。 |
+| `KuaishouChrome.java` | 快手选中探针（标签颜色）、频道底色带清除（带层 guardBackground 预登记逐帧摘、商城带高上限 280dp）、控件固定抬高 Dock 上方 4dp（精选 2026-12-18 用户定取消抬高、我的页整段不扫不抬，探针认页）、内容卡片不摘背景（装领券条包装层除外、其白底照摘，领券条本体原生不透明由 SelfMask 中央闸保护）、非滚动容器清 paddingBottom 防 padding 带白底、首页/我展开抽屉判据（宽≤92%+叠兄弟浮层+100ms 迟滞确认，防商城分类栏误认闪现）；频道延伸带拉伸诊断日志（被延伸容器类/原高/空档/是否含视频面，2026-12-18 快手画面拉伸反馈，日志未覆盖先植诊断不猜修）。 |
 | `KuaishouEntry.java` | 快手专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
 | `KuaishouDockController.java` | 快手专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按快手声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
@@ -227,7 +232,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `MomoAdapter.java` | 陌陌（com.immomo.momo）的适配入口。直播面声明SurfaceVideoSampler抓帧+快泵。 |
 | `MomoAssets.java` | 陌陌 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `MomoChrome.java` | 陌陌右下角悬浮按钮上抬（用户截图：小宇宙蓝 pill / 消息圆形按钮 / 直播粉 pill， |
+| `MomoChrome.java` | 陌陌右下角悬浮按钮上抬（用户截图：小宇宙蓝 pill / 消息圆形按钮 / 直播粉 pill，三页统一双向对齐 Dock 上方 4dp 同一目标线，视觉底边/大子层底边量测，更多页不抬）。 |
 | `MomoGlyphs.java` | 陌陌专属图标字形，全部取自官方包： |
 | `MomoPages.java` | 陌陌 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `MomoSweep.java` | 陌陌 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -248,7 +253,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `PddPolicy.java` | 拼多多（0.1.113）。 |
 | `PddSweep.java` | 拼多多 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `PddEntry.java` | 拼多多专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `PddDockController.java` | 拼多多专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按拼多多声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
+| `PddDockController.java` | 拼多多专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按拼多多声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）；多多视频保留原生时展开态挡板只盖胶囊、胶囊外触摸穿透回页面控件（2026-12-18 评论区点不开，整宽挡板吃掉底栏带内评论点击）。 |
 
 ### QQ `apps/qq/`
 
@@ -256,7 +261,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `QqAdapter.java` | QQ（com.tencent.mobileqq）的适配入口。 |
 | `QqAssets.java` | QQ 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `QqDockController.java` | QQ 底部导航栏 → 液态玻璃 Dock。第5项信号认栏（setContentView双层/addView底栏类/Fragment信号即时discovery，poll 400ms兜底；装上时底栏0x0基线未落准则布局完补记、补记前不启用遮挡判据）+第7项QqLayoutGuard分发点守卫+tick泵位图采样（此前只有painter，painter停用即整页没模糊）；玻璃层异常/2.5s没画出来拆掉还原原生内容并切Canvas兜底重装（兜底也坏只还原原生栏），Dock收着时底带清扫/stripGuard停跑且hide还原伴生层/容器底色，不影响原生内容 |
+| `QqDockController.java` | QQ 底部导航栏 → 液态玻璃 Dock。第5项信号认栏（setContentView双层/addView底栏类/Fragment信号即时discovery，poll 400ms兜底；装上时底栏0x0基线未落准则布局完补记、补记前不启用遮挡判据）+第7项QqLayoutGuard分发点守卫+tick泵位图采样（此前只有painter，painter停用即整页没模糊）；玻璃层异常/2.5s没画出来拆掉还原原生内容并切Canvas兜底重装（兜底也坏只还原原生栏），Dock收着时底带清扫/stripGuard停跑且hide还原伴生层/容器底色，不影响原生内容；页面内容容器中央保护（>72dp带内容上沿伸到底栏上方不摘背景不压alpha，误摘还原，消息/动态页底不消失），纯装饰底带扫描放宽160dp/0.80屏宽且只入队压底带子层（频道底带/联系人导航条） |
 | `QqLayoutGuard.java` | QQ布局守卫：alpha/背景/前景/padding/translation/LP登记原值，分发点拦截写回，release还原 |
 | `QqEntry.java` | QQ 入口：注入钩子与生命周期，页面适配在 QqDockController |
 | `QqGlyphs.java` | qq 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
@@ -269,7 +274,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `TaobaoAdapter.java` | 淘宝（com.taobao.taobao）的适配入口。 |
 | `TaobaoAssets.java` | 淘宝 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `TaobaoChrome.java` | 淘宝 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）。 |
+| `TaobaoChrome.java` | 淘宝 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）；购物车结算栏靠 Weex 根下 padding 抬到 Dock 上方 4dp，根/feed/祖先背景内缩到结算栏底边不刷 padding 带白底（2026-12-18）。 |
 | `TaobaoGlyphs.java` | taobao 专属图标字形（自原内建矢量资源逐路径转换，品牌色保留）。 |
 | `TaobaoPages.java` | 淘宝 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `TaobaoSweep.java` | 淘宝 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -282,7 +287,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `TelecomAdapter.java` | 中国电信（com.ct.client）的适配入口。 |
 | `TelecomAssets.java` | 中国电信 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `TelecomChrome.java` | 中国电信的页面规则：单链铺底（摘 ABOVE 规则扩到屏底+padding 补偿）+ 自有清底带 + 底栏整棵子树 guardBackground 预登记逐帧守卫（防后写底色闪现）+ 渐变底不钳 bounds 随容器延伸铺满（钳了延伸区透窗口 #f8f8f8 两色，12:47 日志实证）+ 窗口/decor 底同步页面实色（内层页容器被 pager item 钉高、延伸区透 decor 两色，21:25 日志实证）+ 清底带只认近整宽层不摘内容卡 + 14.0.0 导航 inset 归零防顶掉（窗口短一截透白底）+ 看看/逛逛/消息图标抓原生原图（包内无新资源、运行时下发；无 ImageView 时整格渲染裁图标区；消息手绘铃铛风格不一致改抓原图）。 |
+| `TelecomChrome.java` | 中国电信的页面规则：单链铺底（摘 ABOVE 规则扩到屏底；滚动容器 padding 补偿+clipToPadding=false、非滚动只补高真铺底，2026-12-18 白带根因修；锚底控件只抬本身到 Dock 上方 4dp）+ 自有清底带 + 底栏整棵子树 guardBackground 预登记逐帧守卫（防后写底色闪现）+ 渐变底不钳 bounds 随容器延伸铺满（钳了延伸区透窗口 #f8f8f8 两色，12:47 日志实证）+ 底色诊断行（syncWindowBg 只诊断不刷窗口色，2026-12-18 删刷色）+ 清底带只认近整宽层不摘内容卡 + 14.0.0 导航 inset 归零防顶掉（窗口短一截透白底）+ 看看/逛逛/消息图标抓原生原图（包内无新资源、运行时下发；无 ImageView 时整格渲染裁图标区；消息手绘铃铛风格不一致改抓原图）。 |
 | `TelecomGlyphs.java` | 中国电信底栏字形（官方 ic_main_* 原图逐色层转换，选中态电信蓝；消息真机为铃铛；14.0.0 看看/逛逛/消息存运行时抓到的原生原图）。 |
 | `TelecomPages.java` | 中国电信 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `TelecomSweep.java` | 中国电信 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -309,7 +314,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `TiebaAdapter.java` | 百度贴吧（com.baidu.tieba）的适配入口。 |
 | `TiebaAssets.java` | 百度贴吧 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `TiebaChrome.java` | 百度贴吧左下角「管理」＋按钮上抬（用户截图：消息页左侧栏底部蓝色＋/管理， |
+| `TiebaChrome.java` | 百度贴吧左下角「管理」＋按钮上抬到 Dock 上方 10dp（绘制前钉视觉底边含 scaleY；dockTop 迟滞稳住目标线，点开面板可见区跳变不带按钮跳，2026-12-18）。 |
 | `TiebaGlyphs.java` | 贴吧专属图标字形：四格两态取自官方包 22.15.5.0 内 xxhdpi 73×73 WebP 原图 |
 | `TiebaPages.java` | 百度贴吧 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `TiebaPublish.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 贴吧中间那颗「+」—— 0.1.48 重写。 |
@@ -323,7 +328,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `UnicomAdapter.java` | 中国联通（com.sinovatech.unicom.ui）的适配入口。 |
 | `UnicomAssets.java` | 中国联通 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `UnicomChrome.java` | 中国联通的页面规则（0.2.7；底色修复见下；占位条绘制前防闪+导航栏状态诊断）。 |
+| `UnicomChrome.java` | 中国联通的页面规则（0.2.7；底色修复见下；占位条绘制前防闪+导航栏状态诊断；右下悬浮钮/回顶部抬到 Dock 上方 4dp）。 |
 | `UnicomGlyphs.java` | 中国联通底栏字形（官方 main_tab_* 原图逐色层转换，选中态联通红）。 |
 | `UnicomPages.java` | 中国联通 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `UnicomSweep.java` | 中国联通 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -377,7 +382,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `YoutubeAdapter.java` | YouTube（com.google.android.youtube）的适配入口。 |
 | `YoutubeAssets.java` | YouTube 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `YoutubeChrome.java` | YouTube 的页面规则（推入页/弹层判据、「你」页主滚动容器底部内边距补偿末项停 Dock 上方）。 |
+| `YoutubeChrome.java` | YouTube 的页面规则（推入页/弹层判据、「你」页主滚动容器底部内边距补偿末项停 Dock 上方、页脚救援诊断、推入页证据排除滚动列表内）。 |
 | `YoutubeExtend.java` | YouTube Shorts 保留原生：不延伸/不抬控件/不摘底色带（旧整套已删），只扫视频面换 TextureView 供采样。 |
 | `YoutubeGlyphs.java` | youtube 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
 | `YoutubePages.java` | YouTube 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
@@ -395,7 +400,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `SimuGlyphs.java` | 丝目专属图标字形：自官方包 5.18.0 tab_* PNG alpha 轮廓追踪。 |
 | `SimuPages.java` | 丝目 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `SimuSweep.java` | 丝目 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
-| `SimuChrome.java` | 丝目首页整屏卡片保留抬高（页面根 paddingBottom=Dock 上方 4dp，页面背景自然铺到 Dock 后不刷猜测纯色；选中格判首页）；其它页内容铺到 Dock 后（下边距归零）+ 滚动容器/页面根 paddingBottom 补偿末项停 Dock 上方 4dp + 原生栏底 guardBackground 预登记逐帧守卫（底栏整棵子树，当下无底色也登记，宿主后写底色绘制前同帧摘、防闪现）+ SimuWindowChain 窗口链拉伸/导航 inset 归零 + 自家祖先链（含 rootView/content）拉满父层、container 拉满、inset 监听器逐轮认身份防宿主顶掉、逐格几何诊断（2026-12-17 除我的外都有底色：浅色页内容链短一截透深色窗口底，我的页深色同色看不见；日志无丝目段属推断）内容铺到物理屏底（内容链停 2707/屏 2772，底下透窗口底；刷窗口色改了页面背景已删）+ 导航栏色/分隔线逐轮压透明。 |
+| `SimuChrome.java` | 丝目底色/抬高：内容铺到 Dock 后（下边距归零）+ 原生栏底 guardBackground 预登记逐帧守卫 + SimuWindowChain 窗口链拉伸/导航 inset 归零 + 祖先链拉满、container 拉满、inset 监听器防顶掉 + 导航栏透明。2026-12-18 0.2.40 日志实证除我的外都有底色：整链 bg 全无、decorBg=#ff100e1c，247px 内边距带透明透深色窗口底（我的页深色同色看不出）。改：静态页撤销页面根 pad 内容真铺底；滚动容器 pad 前先同步宿主自己的页面背景 drawable 到被 pad 层（取不到不 pad，不刷猜测色），clipToPadding=false 末项停 Dock 上方 4dp；首页只 pad 卡片子层、页面根/背景层铺满，搜索页不抬高；切格写回 PADDED 原 padding 并注销 LayoutGuard、还原同步背景/clip，防复用串格；逐格应用诊断含消息/动态。未真机验证。 |
 | `SimuWindowChain.java` | 丝目自家窗口链拉伸+导航 inset 归零（2026-12-17 由共用实现逐行搬回本家）。 |
 | `SimuEntry.java` | 丝目专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
 | `SimuDockController.java` | 丝目专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按丝目声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
@@ -405,7 +410,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | 文件 | 用途 |
 |---|---|
 | `AlipayAdapter.java` | 支付宝（com.eg.android.AlipayGphone）的适配入口。 |
-| `AlipayChrome.java` | 支付宝页面规则：壳层整宽薄祖先+底栏子树预登记逐帧守卫摘底色、导航 inset 归零内容铺屏底（日志 0.2.37 壳 1280x257 反复压掉、采样恒纯色判读）。 |
+| `AlipayChrome.java` | 支付宝页面规则：壳层整宽薄祖先+底栏子树预登记逐帧守卫摘底色、导航 inset 归零、自家 expand 单链内容真铺屏底（非滚动只补高/滚动 padding 补偿、ABOVE 底栏摘除记账、weight 收占位条、锚底控件抬 Dock 上方 4dp、视频格保留原生停扩还原；noContentPull 不翻、平台 pull/bleed 不叠加）。 |
 | `AlipayAssets.java` | 支付宝 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `AlipayGlyphs.java` | 支付宝专属图标字形：自官方包 12.12.66.8000 tab_selected_effect_* PNG 轮廓追踪。 |
 | `AlipayPages.java` | 支付宝 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
@@ -413,7 +418,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 ## 抖音移植层 `src/io/github/offlineglass/`（单独归类，不进 apps 分类）
 
-用户 2026-12-17 定：抖音删自家逻辑、完全移植上游 LiquidTab；玻璃（Kyant）/图标（Remix+官方＋）/收起圆钮/竖玻璃条保留 Aurora 自家。
+用户 2026-12-18 定最终形态：只用上游公开版基础代码（认栏/压栏/页面几何/控件避让/视频采样/纹理钩子），Dock 换 Aurora Kyant 玻璃（Remix 图标/官方＋），多一个右侧竖条；收起圆圈/显隐四排除/顶栏频道绑定/显隐动画等新版与自加项全部删除。新版无公开代码、不靠猜，有问题后续再修。
 
 | 文件 | 用途 |
 |---|---|
@@ -421,7 +426,11 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `hook/adapters/AppVideoBackdrop.kt` | 上游采样快照数据类原样 |
 | `rendering/NativeBackdropBlur.kt` | 上游模糊 padding 计算，逐字节一致 |
 | `DouyinAdapter.kt` | 上游认栏单判据（root_view 五格行，遍历同上游 AdapterNavigationSearch：DFS/预算4000/判据深度14/展开深度16）+压原生 chrome+采样常量（框架接口不搬） |
-| `DouyinBridge.kt` | Java 入口+上游驱动接线（每帧 preDraw 无条件 update+每帧压原生 chrome、商城停采、dispose 同上游 onHostDetached）+保留功能频道探针 |
+| `DouyinBridge.kt` | Java 入口+上游驱动接线（每帧 preDraw update+压 chrome、商城停采、dispose 只摘不还原、rowReady 逐拍真判、竖条频道探针） |
+| `hook/navigation/FeedNavigationCollapse.kt` | 上游 v3.0.1 收起状态机按反编译重写（手势旁观/停留计时/点圆展开/session） |
+| `hook/navigation/FeedCollapsePage.kt` / `FeedCollapseMotion.kt` | 上游 v3.0.1 收起页模式/进度，按反编译重写 |
+| `hook/navigation/EdgeNavigationCollapse.kt` | 上游 v3.0.1 收起 panel 曲线/时长钳制/compact 高度，按反编译重写 |
+| `hook/navigation/BarVisibilityAnimation.kt` | 上游显隐场景动画（公开版参数原值：1/3 宽、0.72 高、下沉、300ms+overshoot/settle） |
 | `DouyinPageController.kt` | 上游页面几何/控件避让，逐字节一致 |
 | `DouyinControlMarginGuard.kt` | 上游控件边距守卫，逐字节一致 |
 | `DouyinFeedCornerMasks.kt` | 上游 feed 圆角遮罩，逐字节一致 |

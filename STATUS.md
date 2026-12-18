@@ -1,7 +1,186 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.40（versionCode 240）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.41（versionCode 241）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.41（2026-12-18）抖音只留公开版基础 + 17 家真机问题整批修 + 审计遗漏补齐
+
+### 改了什么
+- 抖音：Aurora 自家抖音代码全部删除，只留上游 LiquidTab 公开版基础代码，Dock 换成 Aurora 液态玻璃 Dock，多一个右侧竖条；收起圆圈/停留自动收起/显隐排除/频道绑定/显隐动画一并删除，显隐跟原生底栏走。净删约 1.9 万行。
+- 底色/白带：丝目（除我的外底色）、电信（白色底色）、支付宝（白色底色）、快手商城（白色底色）——内容真铺到屏底，内边距带不再透窗口底/白底，滚动容器保留底部补偿。
+- 番茄：冷启动卡/闪退嫌疑（Texture 锚点改后台安装、冷启跳清扫、崩溃栈诊断）、书架编辑态收 Dock 还原原生操作栏、我的页右上角展开层收 Dock。
+- 采样：Dock 一半盖视频一半盖静态图时的透明分界，20 家改统一模糊（覆盖不足改 painter+位图垫底）；抖音按用户决定未动此项。
+- 控件/点击：淘宝购物车结算栏压 Dock+白底连片、拼多多多多视频评论点不开、得物底排按钮被挡滑不动白卡背景被压、小红书侧边栏关闭 Dock 慢一拍、阿里云盘 + 恢复原生位置、贴吧 +管理点击上跳、联通回顶部钮被盖、陌陌三界面右下控件统一 Dock 上方 4dp、快手精选取消抬高、快手我的页原生内容消失、快手商城领券条恢复原生不透明。
+- YouTube：页脚隐私权限政策行消失、头像出现不及时、Dock 有时候会消失。
+- QQ：消息/动态背景色被消失、频道下面底色、联系人系统导航栏底色。
+- 腾讯先锋：点中间 + 弹窗后系统导航栏透明，弹窗时恢复原生。
+- 审计遗漏补齐：删共享层 setFeedCollapseProgress 死代码；Instagram/YouTube/番茄/淘宝/京东/支付宝 6 家保留原生视频区挡板只盖胶囊（同拼多多口径）；小红书/闲鱼/淘宝/贴吧/腾讯先锋/番茄/京东/联通/电信/陌陌/丝目/支付宝 12 家内容卡片保护，清扫不摘卡片背景。
+
+### 验证
+- 本地每件 javac 既有错误同数（Kotlin Bridge 不在源集、无新增），git diff --check 通过；完整构建靠 CI。
+- 真机待验：整批逐家冷启/切格，重点抖音公开版基础+Dock+竖条、丝目/电信/支付宝五格无底色、番茄冷启不卡不闪退编辑态操作栏、采样分界消失、快手精选不抬高我的页资料完整、YouTube 页脚两行头像及时 Dock 不消失、QQ 四页背景与底色、腾讯先锋弹窗导航栏；另 0.2.40 遗留 21 家冷启、QQ/YouTube 无 VerifyError、鸣谢新窗口、快手拉伸 video= 诊断。
+
+## 未发行（2026-12-18 本地）补审计三处遗漏：死代码删除 + 6 家挡板只盖胶囊 + 12 家内容卡片保护
+
+- 用户 15:17 选「先补遗漏再发行」。三路只读审计后实施，不动抖音（冻结），每家只动自己 apps/<app>/ 分类，共享层只删死代码。
+- ①死代码：setFeedCollapseProgress（抖音收起进度直驱）抖音收起删除后零调用方，状态恒 -1f 分支永假。DockLayer 接口默认方法、IsoDock 反射桥、IsoOverlay 状态/setter/GlassSurface 参数整链删除，collapseProgress 简化为布尔收起动画一行，行为逐帧等价；全仓 grep 零残留，setFeedCollapsed 布尔链保留。
+- ②挡板：Instagram/YouTube/番茄/淘宝/京东/支付宝 6 家保留原生视频区与拼多多修前逐字同病（展开态整宽挡板吃胶囊外点击），逐家按拼多多口径加 videoKeepNative 分支，展开态挡板只盖胶囊、胶囊外穿透，收起态只盖圆、非视频页整宽不变。实际哪颗控件点不开取决于控件是否落带内胶囊外，代码层同病、真机逐家验。
+- ③内容卡片保护：逐家审计 17 家——微信/YouTube/Instagram/拼多多等价保护无风险（onlyOwnBar/五重跳过/身份判据），阿里云盘基本等价；小红书/闲鱼/淘宝/贴吧/腾讯先锋/番茄/京东/联通/电信/陌陌/丝目/支付宝 12 家有风险，照得物/快手口径在各自 maskBgOnly/maskOnce/LiquidTabPort.sweepBand 三处加 isContentCard（>72dp+文字/图标/可点子项+非底栏祖先），navStrip 直达旁路同闸；额外路径腾讯先锋 TxfDock.clearBarTwin、京东 JdChrome.suppressBarShell、电信 TelecomChrome.clearBandLayers、阿里云盘 guardShell 子项、番茄/联通/电信/丝目/支付宝 stripGuard 容器支路、闲鱼/贴吧/腾讯先锋 maskCenterBlock 同判据。存量登记被 reclear 升级压 alpha 一层得物/快手现版也未做，本批未加救援。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集、无新增），git diff --check 通过。未真机验证：布尔收起动画手感、6 家视频区胶囊外控件可点且无误切格、12 家卡片背景不被摘且底色仍去除。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）腾讯先锋中间＋弹窗系统导航栏透明
+
+- 用户 15:08 截图：点中间＋弹出「发现更多精彩玩法」底部弹窗，系统导航栏那一条透明了，应恢复原生。日志 13:39:10 上传、内容到 13:38:56、腾讯先锋零行，不覆盖反馈，以下为截图+代码审计。
+- 根因：导航栏强制透明不分场景——wantsTransparentNav 只看 holder 存活未暂停，弹窗若是 Dialog，它自己窗口的导航栏色也被钩子改成透明；弹窗若是页内层，它盖住 Dock 但 Dock 还在下面「显示」，每轮 applyNavBar 照样把导航栏压透明。
+- 修（只动 apps/tencentpioneer/，不动抖音）：①wantsTransparentNav 只认宿主主窗口，且 Dock 显示中、无弹层记账、页内弹窗未开才强制透明，Dialog 窗口一律原生。②页内底部弹窗结构判据（整宽≥98%、高30%~80%、顶边25%以下、底边贴导航栏上沿、带可点/文字子项，排除底栏/玻璃/挡板）：认到当轮 restoreNavBar 还原原生并停 applyNavBar，关掉自动恢复透明。诊断行「腾讯先锋底部弹窗开/关，导航栏还原原生/恢复透明」。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，腾讯先锋一处为既有 DouyinBridge 引用行、无新增），git diff --check 通过。未真机验证：中间＋弹窗导航栏恢复原生不透明、关弹窗 Dock 下导航栏恢复透明、普通页底色不回、弹窗判据不误伤信息流底卡。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）QQ 消息/动态背景色消失 + 频道底色 + 联系人导航栏底色
+
+- 用户 15:04 四张截图：消息和动态背景色被消失了，频道下面还有底色，联系人系统导航栏还有底色。截图量色：原生页底淡蓝 (240,244,253)；消息/动态下半截变灰 (240,240,242)；频道淡蓝带从 Dock 上沿一带到屏底；联系人只有最底导航条一截淡蓝。日志 13:39:10 上传、内容到 13:38:56（QQ 段到 13:38:56），不覆盖 15:04 反馈，以下为截图+代码审计。
+- 根因：几何清扫两头漏——maskBgOnly/maskOnce 与 LiquidTabPort.sweepBand 按整宽贴底摘容器背景/压 alpha，页面内容容器（高过 72dp、带文字图标、上沿伸到底栏上方）无保护，消息/动态原生页底被摘露灰底；反过来频道底带容器（238px≈88dp、模糊包装 313px≈116dp）与联系人导航条占位层又常漏扫（底带扫描 BFS 预算先花在整棵树、高度/宽度上限卡住、无背景素叶子不收）。
+- 修（只动 apps/qq/，不动抖音）：①页面背景中央保护闸——maskBgOnly/maskOnce 与 LiquidTabPort.sweepBand 三处，页面内容容器（>72dp、带真内容、上沿在底栏上方 48dp 以上、非底栏祖先、类名无装饰语义）不摘背景不压 alpha，误摘误压过的当场还原并注销守卫；文字/图标/可点叶子不压 alpha，SelfMask 薄层守卫同步保护。②纯装饰底带放宽——底部条/导航条扫描高度上限放宽到 160dp、宽度放宽到 0.80 屏宽，导航条无背景素叶子也收；底带扫描只入队压到底带的子层，预算不再被整棵树吃掉。诊断行「QQ:页面背景保护 tab= 类 宽x高 top= 还原=」，底带近失行加 tab/top/带内容标记。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，无 QQ 新增），git diff --check 通过。未真机验证：消息/动态原生淡蓝背景完整、频道 Dock 下无底色带、联系人导航栏无底色、四页切格底色不回。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）YouTube 页脚隐私行消失 + 头像出现不及时 + Dock 有时候会消失
+
+- 用户 15:00 截图：「你」界面底部只剩服务条款、隐私权限政策那行没了；追加头像出现不及时、Dock 有时候会消失。日志 13:39:10 上传、内容到 13:38:56、YouTube 段在 00:47，不覆盖反馈，以下为截图+代码审计。
+- 页脚：清扫闸门审计 maskBgOnly/maskOnce/navStrip 都认 onlyOwnBar，页脚不该被压 alpha；补偿侧有两处漏——youPagePad 按列表底边算补偿量（占位回收后列表底边停在屏底上方时补不够，末项滚到底仍压 Dock 后），clipToPadding 只在改 padding 那轮关（宿主重绑刷回 true 后末项被 padding 盒裁掉）。修（只动 apps/youtube/）：补偿量按屏底算、clipToPadding 每轮关、「你」页证据补媒体库；加页脚救援+诊断行「YouTube页脚 dockTop= [服务条款/隐私行 几何 alpha]」，真被压 alpha 当场还原并点名。
+- 头像：抓空退避 1→2→4→8→10 秒、切格后 800ms 才重抓、失败缓存 800ms，头像异步加载完也要等下一轮退避。修：退避 250ms 起翻倍 2s 封顶、切格 200ms 重抓、失败缓存 300ms、缓存命中记 fresh 不反复重建；失败不覆盖好头像口径不变。
+- Dock 消失：显隐熔断 deepDisabled 只在帧级分支被读，YouTube 不是帧级宿主，熔断后 sheetOpen/contentSwap 照样每轮收 Dock；且 sheetOpen 推入页证据不分列表内外，信息流卡片标题含「搜索/通知/历史记录」+频道「订阅」能凑齐误收。修：熔断期底栏几何在原位按显示走（另一页压上来照收）；推入页证据排除滚动列表内节点。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，无 YouTube 新增），git diff --check 通过。未真机验证：页脚两行完整可滚到 Dock 上方、头像冷启动/切格及时出现、Dock 不再间歇消失且评论/别人主页仍收。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）快手商城白底 + 领券条恢复不透明
+
+- 用户 14:59 截图：商城频道 Dock 后还有白色底色；底部「领190元…立即领取」一条原生不是透明的、现在被弄成透明。日志 13:39:10 上传、内容到 13:38:56、快手零行，不覆盖反馈，以下为截图+代码审计。
+- 根因：①领券条透明——liftCouponStrip 把横条本体连同矮祖先一起 guardBackground 摘背景/前景，逐帧守卫持续摘，横条原生不透明底被摘成透明、文字压商品图。②商城白底——内容没真铺到 Dock 后：频道延伸把整宽高容器改 MATCH_PARENT 后 paddingBottom 还留着，非滚动容器那截 padding 带里只有容器白背景（丝目/电信同病）；装领券条的高包装层白底又被内容卡片保护（高过 72dp 带可点文字）挡住摘除，三处清扫都放过。
+- 修（只动 apps/kuaishou/，不动抖音）：①领券条本体中央保护——KuaishouSelfMask 新增 hasCouponText/isCouponStrip（领券语义+整宽矮条），clearBackground/guardBackground/mask 三路放行并还原已摘背景；liftCouponStrip 不再摘本体与等高背板，只摘比横条高出一截的包装层白底，诊断行加「本体bg=/高=」。②白底——非滚动 tall 容器延伸/贴底时清 paddingBottom 让内容真铺屏底，真滚动容器保留 padding+clipToPadding=false；装领券条且高≤280dp 的包装层不受内容卡片保护（Chrome 底带、控制器 mask、LiquidTabPort sweep 三处），只摘包装层背景。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，无快手新增），git diff --check 通过。未真机验证：商城 Dock 后白底消失透商品流、领券条恢复原生不透明且仍在 Dock 上方 4dp 可点击、其它频道底色/精选不抬高/我的页不受影响。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）快手精选取消抬高 + 我的页原生内容消失
+
+- 用户 14:55 问快手精选现在还有抬高吗，答有（右侧竖列整组/底部信息区/进度条抬到 Dock 上方 4dp）；14:55 报告我的界面会影响消失原生内容；14:56 决定「精选不要抬高了」并给截图：我的页顶部只有用户名 ItMustBeYou 和搜索/菜单，头像、关注/粉丝/获赞资料区整块消失，只剩你可能认识的人和完善信息卡片，中间大片黑、卡片间距被拉大。日志 13:39:10 上传、内容到 13:38:56、快手零行，不覆盖反馈，以下为截图+代码审计。
+- 根因（我的页）：KuaishouChrome.scan 无条件跑频道延伸（整宽高容器改 MATCH_PARENT+清父 paddingBottom/clip）+ 底带 guardBackground 预登记逐帧摘背景/前景 + 控件抬高，资料页滚动容器/卡片正中几何判据，内容被拉伸错位、卡片背景被摘；控制器 maskBgOnly/maskOnce 与 LiquidTabPort.sweepBand 同样按几何整宽贴底摘背景/压 alpha 且 maskOnce 无顶部闸，内容卡片无保护（得物 2026-12-18 同病）。
+- 修（只动 apps/kuaishou/，不动抖音）：①精选取消抬高——scan 用选中探针认页（精选=1，与收起判定同一证据），精选不进 liftControls/liftCouponStrip、已抬控件当场还原原生位，精选抬高逻辑删除而非关开关；频道底色带清除保留，其它频道（首页/发现/商城/消息）抬高照常。②我的页（探针=3）整段不扫不抬、只还原已抬，底栏底色仍由控制器外壳清扫。③内容卡片保护（高过 72dp、带文字/图标/可点子项、非底栏祖先）：Chrome 底带/lift 祖先、控制器 maskBgOnly/maskOnce、LiquidTabPort.sweepBand 三处都不摘背景不压 alpha；maskOnce 补顶部闸（底在屏高 12% 内不压）。诊断行「快手精选不抬高/快手我的页不扫不抬 probe=」。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，无快手新增），git diff --check 通过。未真机验证：精选竖列/信息区/进度条回原生位且不被 Dock 盖住点不到（用户决定取消抬高后原生位与 Dock 重叠属预期）、其它频道抬高不受影响、我的页资料区完整恢复/卡片间距正常/底色不回、探针认页准确（精选/我切换日志 probe 值）。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）陌陌三界面右下控件位置不一致
+
+- 用户 14:52 报告陌陌右下方三个界面控件位置还是不一致，追问参数都一致了？都在 Dock 上方 4dp 吗。日志 13:39:10 上传、内容到 13:38:56、陌陌零行，不覆盖反馈，以下为代码审计。
+- 回答：此前参数并不一致，也不是三页都在 Dock 上方 4dp。只有小宇宙页双向对齐目标线（Dock 上沿 − 4dp，底边高了下移、低了上抬，候选窗目标线以上 80dp）；直播/消息只在底边压过目标线（>目标线+2dp）时上抬，原生底边停在目标线之上的那页留在原生高度，三页底边不在同一条线。另量测用 loc+height，缩放时量不到视觉底边；候选是包裹层时按包裹层底边对齐，三页包裹层透明 padding 不同 pill 视觉底边也差一截。
+- 修（只动 apps/momo/MomoChrome.java，不动抖音）：直播/消息/小宇宙三页统一同一参数——同一目标线（Dock 上沿 − 4dp）、同一候选窗（目标线以上 80dp 内进候选）、双向精确对齐（下移只给最下那颗 pill 本体、不成组拖带，叠放组同量间距不变口径保留）；量测改视觉底边（pivot+scaleY）；候选是包裹层时按大子层（占宽≥60%/高≥50%，pill 本体）底边对齐。诊断行加「对齐后底边」，下轮日志可核三页（页=1/2/3）对齐后底边是否等于目标底边。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，无陌陌新增），git diff --check 通过。未真机验证：三页 pill 底边同在 Dock 上方 4dp、切页出现即在位、直播/消息下移对齐不误拖其它控件、更多页仍不抬。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）联通右下回顶部钮被 Dock 盖住
+
+- 用户 14:49 截图：联通首页右下回顶部悬浮钮被 Dock 盖住大半、只露一角。日志 13:39:10 上传、内容到 13:38:56、联通只有 12:13 入口心跳，不覆盖反馈，以下为截图+代码审计。
+- 根因：联通分类此前没有任何悬浮按钮抬高逻辑（UnicomChrome 只做内容铺底/占位条，控制器无 raise/lift）。内容铺到屏底后回顶部钮停在原生锚位（贴原生底栏上沿），Dock 64dp+8dp 间距比原生栏高，钮下大半落进 Dock 带。
+- 修（只动 apps/unicom/UnicomChrome.java，不动抖音）：按拼多多/陌陌同口径写联通自家右下悬浮钮抬高——几何扫描（32~96dp、右下、底边落 Dock 带、带回顶部语义放宽叠放上钮、无语义不碰滚动容器内列表项），translationY 单次实测绝对设定抬到 Dock 上沿上方 4dp（幂等不棘轮，守卫登记），叠放双钮同量上抬间距不变；布局监听同帧扫描（滚动出现即在位）+120ms 节流，绘制前压回点击上跑，不再命中的还原，诊断行「联通悬浮按钮上抬」。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，无联通新增），git diff --check 通过。未真机验证：回顶部钮完整停 Dock 上方 4dp 可点击、滚动出现不先沉后跳、切格/二级页不误抬、AI 客服 pill 不受影响。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）贴吧消息页「＋管理」点击往上跳
+
+- 用户 14:46 报告：贴吧消息界面 +管理 点击时还是往上面跳一下，问到底什么原因。日志 13:39:10 上传、内容到 13:38:56、贴吧最后一段是 12-17 23:32，不覆盖这次点击，以下为日志旧段证据+代码审计。
+- 原因：抬升目标线不稳。Glass.dockTop 按窗口可见区底边算，点「＋管理」开面板/宿主改窗口时可见区底边瞬时跳变，dockTop 跟着跳；旧锁存只容 dockTop ±2px，跳变即失效重算 lift/target，按钮当场往上跳。日志旧段实证：12-17 23:32:15 dockTop=2538 target=2506，23:32:16 dockTop=2473 target=2441（一秒移 65px），23:32:21 lift=320，23:32:23 钉底修正 diff=-65 bottom=2376 target=2441——目标线自己在动，钉底再准也跟着跳。另按压缩放时视觉底边按 scaleY 收缩、loc+height 量不到，也会看着上跳。
+- 修（只动 apps/tieba/TiebaChrome.java，不动抖音）：dockTop 迟滞——中等跳变（≤48dp）先按旧 dockTop 钉住目标线，持续 800ms 还在新值才认（导航栏真显隐），大跳变（旋转/改设置）立刻认，跳变打「dockTop 跳变先稳住」诊断行；绘制前钉底按视觉底边（pivot+scaleY）算。按钮固定 Dock 上方 10dp、出现即在位口径不变。
+- 本地 javac 既有错误同数（见提交说明），git diff --check 通过。未真机验证：点 +管理不跳、开/关面板位置恒定、旋转后位置正确、导航栏显隐后 800ms 内跟上。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）阿里云盘 + 按钮恢复原生位置
+
+- 用户 14:43 截图：文件页右边蓝色 + 跑到屏幕约 55% 高、远高于 Dock，且有时消失；14:44 纠正「恢复原生位置就可以，不改这个+」——不抬高、不改 + 本身，撤掉把它弄偏的干预。日志 13:39:10 上传、内容到 13:38:56、阿里云盘零行，不覆盖反馈，以下为截图+代码审计。
+- 根因（残留干预）：AliyunSweep 已声明平台机制全关、只留自家三件（Chrome 改锚 fragment_container + 壳层守卫 + zeroNavInset），但 AliyunLiquidTabPort.maintain 此前仍跑通用三手里的 suppressChrome（清外壳背景/放裁剪）与 releaseReserve（回收整宽容器 bottomMargin/paddingBottom）；AliyunWindowChain 还把底栏前一个兄弟高度补到屏底——官方结构里 tabBarContainer 的前兄弟正是装着圆形创建钮的 state_overview_bar，给它写显式大高度把 + 抬离原生位、甚至顶出可视区消失。
+- 修（只动 apps/aliyun/，不动抖音）：LiquidTabPort 对 onlyOwnBar/noContentPull 只转发自家 applyChrome，通用三手整段不跑；WindowChain 撤掉「前兄弟补高」整段，不再动任何兄弟节点；AliyunChrome 加 + 几何诊断行（只记录类/id/底边/父层/alpha，不改它任何属性），下轮日志实证回没回原生位。内容铺底仍走 Chrome 改锚，底色口径不变。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，阿里云盘一处为既有 DouyinBridge 引用行、无新增），git diff --check 通过。未真机验证：+ 回原生位置且不消失可点击、文件页底色不回、切格 + 位置正常。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）小红书侧边栏关闭 Dock 恢复慢一拍
+
+- 用户 14:41 报告：小红书我的界面点左上角展开按钮 Dock 收起可以，返回时 Dock 出现慢一拍。日志 13:39:10 上传、内容到 13:38:56、小红书零行，不覆盖反馈，以下为代码审计。
+- 根因：收起与恢复不对称——收起走绘制前（preDraw）每 32ms 复核 leftSheetOpen 当帧收，恢复只走 200ms 轮询 tick（注释原写「关抽屉后的恢复仍走轮询」），抽屉关完还要等下一轮轮询才摆回来，就是慢的那一拍。
+- 修（只动 apps/xhs/XhsDockController.java，不动抖音）：新增 Holder.sheetHidden 记「这次收起是左侧侧边栏引起的」（preDraw 收与 tick 收两路都记，show() 清除）；绘制前复核改为对称——因侧边栏收着时每 32ms 查抽屉是否已关，关了且无别的硬理由（未暂停、无弹层、非聊天、底栏几何正常、本页仍在前台）就在这一帧画出来之前 show() 当帧摆回，诊断行「左侧侧边栏关闭，当帧回」。防从抽屉点进二级页闪一下靠前台/暂停/几何三道确认；抽屉滑出动画期间 8% 探针仍被抽屉盖住，不会提前压在抽屉上。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，无小红书新增），git diff --check 通过。未真机验证：关抽屉 Dock 同帧出现不慢一拍、展开收起仍当帧、从抽屉点进二级页不闪 Dock、反复开关不抖。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）得物底排按钮被挡/滑不动/卡片背景被压
+
+- 用户 14:32 报告得物影响原生内容，14:34 对比截图（Dock 开/原生），14:35 确认底部一排按钮（0元抽奖/领70元券/尖货直补/得物特价）被 Dock 挡住，14:36 补充滑到这滑不动、背景色被压很明显。日志 13:39:10 上传、内容到 13:38:56、得物零行，不覆盖反馈，以下为截图对比+代码审计。截图对比：原生下半页（省钱神券/申请卖家/底部入口）是白卡在灰底上，Dock 开时白卡背景没了、图标直接落在灰底上，顶部卡片（想要/钱包）白底还在；顶部耳机/菜单位置两图一致、得物代码不碰顶部 inset，订单卡顶被裁是用户滑动位置（用户 14:35 已确认是自己滑的）。
+- 根因一（滑不动/底排被挡）：DewuLiquidTabPort.releaseReserve 把页面根原生底栏占位（bottomMargin/paddingBottom≈底栏高）回收归零，内容铺到屏底，但滚动容器没了底部补偿，滚动到头最后一行正压在 Dock（64+8dp，比原生栏高）后面。挡板只盖底栏一条、不锁滚动，锁住的是滚动范围。
+- 根因二（背景被压）：底栏带清扫（LiquidTabPort.sweepBand 直达摘背景 + 控制器 maskBgOnly/maskOnce 中央路径）按几何整宽贴底判据，白色卡片滚进底栏带被当底色层摘掉背景，滚回去不恢复。
+- 修（只动 apps/dewu/，不动抖音）：新增 DewuChrome，applyChrome 接线——只给真纵向滚动容器（RecyclerView/NestedScrollView/ScrollView/ListView，横向/ViewPager 不算，嵌套只补最深层）补 paddingBottom 到末项可滚到 Dock 上方 4dp，clipToPadding=false 条目照样从 Dock 后过、Dock 后透真内容；非滚动容器不 pad（防透明带），原值记账、不再符合判据的可见容器还原，诊断行「得物滚动补偿」。内容卡片保护：高过 72dp、带文字/图标/可点子项、非底栏祖先的层，maskBgOnly/maskOnce/sweepBand 三处都不摘背景不压透明，卡片背景恢复原生；底栏外壳（底栏祖先）照常清底色。先前未提交的容器只摘背景中央闸已退回（可能放出原生栏子层），改用此定向判据。
+- 本地 javac 既有错误同数（见提交说明），git diff --check 通过。未真机验证：末行按钮能滑到 Dock 上方看全可点、滚动不卡、白卡背景恢复、Dock 后透内容无压色带、切格/二级页 padding 还原。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）拼多多多多视频评论区点不开
+
+- 用户 14:31 报告多多视频评论区点不开。日志 13:39:10 上传、内容到 13:38:56、拼多多零行，不覆盖反馈，以下为代码审计。审计排除：触摸旁观只看不拦、玻璃层只胶囊可点、视频区清扫/让位/LiquidTabPort 均已按 videoKeepNative 门控停跑。嫌疑实锤（代码）：挡板（盖原生底栏带吃触摸的整宽透明层）展开态恒铺满整条底栏带，视频页宿主已把原生底栏藏掉、底栏带是页面自己的控件（评论入口/评论条/操作栏下沿），落在带内胶囊外的点击被挡板吃掉，评论点不开；收起态挡板本就只盖圆、其余穿透，展开态没跟上保留原生口径。
+- 修（只动 apps/pdd/PddDockController.java，不动抖音）：videoKeepNative 且展开态挡板只盖胶囊本身（防点穿看不见的原生 tab），胶囊外触摸穿透回页面控件；Dock 显隐/上滑收起/保留原生口径不变。进视频格诊断行加「挡板只盖胶囊」。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，无拼多多新增），git diff --check 通过。未真机验证：评论区能点开、胶囊外带内控件可点、点胶囊外不误切原生 tab、切出视频格挡板恢复整宽。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）淘宝购物车结算栏压 Dock + 白色底色连片
+
+- 用户 14:29 截图淘宝购物车：结算栏（全选/合计/结算）底边贴 Dock 上沿略有重叠，且结算栏下方白色底色与结算栏连成一片。日志 13:39:10 上传、内容到 13:38:56、无淘宝行，不覆盖反馈，以下为截图量测+代码审计。截图量测（945x2048 缩放图）：结算按钮底边距 Dock 上沿约 22 设备px，白色带即结算栏以下整块。
+- 根因：①抬高量迟滞旧法差 <6px 一律用锁存值，want 真涨也被压回，结算栏差几 px 压进 Dock；Dock 上沿只认可见区一路公式，量低一路就压住。②白带是 padding 带刷色：购物车根下 padding 约 Dock 高+间隙，根/feed/中间祖先层背景默认填满含 padding 的整块，白底与结算栏连片，延伸 feed 内容被盖在白背景下，Dock 后透不出内容。
+- 修（只动 apps/taobao/TaobaoChrome.java，不动抖音）：迟滞只挡变小、变大立刻接受；Dock 上沿取可见区公式与底栏带实测两路更靠上者，结算栏底边停其上方 4dp，出现即抬高位（preDraw/布局守卫不变）；购物车根、feed 及两者之间祖先层背景改 InsetDrawable 内缩到结算栏底边线为止，下 padding 带不刷色、透延伸 feed 内容，不刷猜测色；原背景记账，restoreCartPadding 还原。诊断行不变（内边距/dockTop）。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，无淘宝新增），git diff --check 通过。未真机验证：结算栏底边与 Dock 间距、白色连片消失且 Dock 后透 feed 内容、滚动末项、切格还原背景、领券横条不受影响。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）20 家部分视频覆盖采样分界修复（抖音未动）
+
+- 用户 14:22 截图淘宝「我的淘宝」：Dock 左半盖视频有模糊、右半盖图片透明直透原图无模糊，中间竖分界；14:23/14:25 澄清其它 app 同样、视频采到了是非视频部分回退透明。日志 13:39:10 上传、内容到 13:38:56、无淘宝行，不覆盖反馈，以下为截图+代码审计。
+- 根因：有可用视频帧时 pushBackdrop 无条件位图优先（videoComposite），painter 被停；位图合成里视频区挖空后填真视频帧，非视频区靠软件画内容树，硬件图片画不进软件画布而透明，玻璃右半只剩半透明材质直透原图，左半视频帧照常模糊，分界即视频面边缘。21 家同机制（19 家同构控制器+抖音最小接线同判据；QQ/微信本就 painter+垫底，但 painter 画 Surface 区会被暗容器盖住垫底视频帧）。用户 14:27 明确「现在不许动抖音」，抖音那部分（DouyinBackdrop/DouyinDockController）已退回 7535200 全删后状态，本修复只保留其余 20 家，之后不再动抖音任何文件。
+- 修（逐家 apps/<app>/ 各自副本同步，无新增平台通用逻辑）：各家 Backdrop 加 videoCoverage()/surfaceWindowRects()；19 家 pushBackdrop/pushRailBackdrop 位图优先只在视频覆盖>=92% 采样区时，部分覆盖改 painter+位图垫底同一图层统一模糊（视频帧垫底、非视频 painter 真采样）；Texture 层且无 Surface 层时 painter 实时带纹理不再受 textureLive 能力位门控；painter 画树挖掉 Surface 视频区防暗容器盖垫底真帧（QQ/微信 painter 同步挖区；抖音已退回未动）。采样路日志加覆盖率。
+- 本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集），git diff --check 通过。未真机验证：淘宝左视频右图片分界消失且两半都模糊、其余 19 家同场景（抖音未动、混合场景仍为原行为）、整屏视频仍位图优先不回退、painter 挖区后视频帧不被盖。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）番茄「我的」页右上角展开按钮收 Dock
+
+- 用户 14:19 补充：我的界面点击右上角展开按钮 Dock 要收起来（按番茄处理；日志 13:39 上传无番茄行、不覆盖，展开层形态无日志/截图证据，存疑待真机日志核对）。
+- FanqieDockController 加 fanqieExpandLayerOpen 结构判据（400ms 节流、不猜类名）：①右侧抽屉型贴右缘宽>=45%屏高>=50%屏盖底栏带；②右上菜单型贴右缘顶<=15%屏宽>=40%屏高15%~75%屏且>=3 可点行且非基线常驻层。命中硬收 Dock，关闭后判据翻回自动恢复；awayStillTrue 同步复查防自愈放回；判据翻转打「番茄展开层判据」诊断行带形态尺寸。
+- 只动 apps/fanqie/ 一文件。本地 javac 36 个既有错误同数、无番茄新增，git diff --check 通过。未真机验证：展开层实际形态（抽屉/菜单/整页）、点开收 Dock、关闭恢复、我的页常态不误收。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）番茄闪退/冷启动卡/书架编辑态
+
+- 用户 14:12 报告番茄又闪退、刚打开好卡；14:13 截图书架管理页（全部书籍/全选/完成/已选择0本书）Dock 盖住原生操作栏，14:14 确认操作栏是点「编辑」后出现、要恢复原生。日志 13:39:10 上传、内容到 13:38:56、无番茄行，不覆盖闪退时段，无崩溃栈，以下为代码审计，不宣称闪退根因已实证。
+- 冷启动重活实锤（代码）：FanqieTexture.install 由 installOwnHooks 在 handleLoadPackage 与 Application.onCreate 主线程同步调用，DexContract 已知名落空时枚举全 DEX（预算 4 秒/契约、两契约串行）能堵主线程数秒（卡/ANR 闪退嫌疑）；改整段后台守护线程安装 + 耗时日志，锚点晚挂不影响短剧页。tick 全树清扫（maskBandLayers/purgeBandCompanions，十来趟 900 节点遍历）冷启动头 2.5 秒跳过，避首屏布局风暴。入口加未捕获异常诊断（记栈 12 行到日志再交回原 handler，不吞崩溃），下次闪退日志能定因。
+- 书架编辑态：同 Activity 内五格底栏换操作栏（找相似书/移动至分组/分享至广场/加入桌面/删除），底栏 View 还在原位几何判据全过故 Dock 不收。hostShowsDockSimple 加结构判据（400ms 节流、1500 节点预算）：操作文案>=3 且五格标签<4 且有全选/全部书籍/已选择* -> 管理页，硬收 Dock 并还原带内被清扫压过的层（原生操作栏完整可点），判据变化打诊断行；退出编辑回书架判据自动翻回、Dock 恢复。
+- 只动 apps/fanqie/ 三文件。本地 javac 36 个既有错误同数（Kotlin Bridge 不在源集，无番茄新增），git diff --check 通过。未真机验证：冷启动不卡/不闪退、编辑态操作栏完整可点、退出编辑 Dock 恢复、短剧 Texture 锚点后台安装后仍切成。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）支付宝白色底色修复
+
+- 用户 14:02 报告支付宝白色底色。日志（13:39:10 上传、内容到 13:38:56、无支付宝行）不覆盖反馈时段，以下为代码审计：`AlipaySweep.noContentPull()=true`，控制器 takeOverBand 里 pullContentUnder/bleedContent/growContentToBottom 整条被 !noContentPull 门控跳过，`bandFill=true` 也够不着（同一分支内）；AlipayChrome 此前只有壳层背景预登记守卫 + zeroNavInsets，zeroNavInsets 只挂 android.R.id.content，支付宝自有 inset/死高度容器不受它管。0.2.37 日志曾证原生栏 TabWidget 1280x192@0,2515 底边 2707/屏高 2772、伴生壳 1280x257、内容停在底栏上沿、窗口短 65px、采样 luma 240 纯色——壳摘干净后 Dock 后无真内容像素，透窗口/页面白底。
+- 只动 apps/alipay/（AlipayChrome 为主，AlipayLiquidTabPort/AlipayHostChrome/AlipayAdapter 只做 videoKeepNative 最小接线，此前门控传不到 Chrome）：AlipayChrome 内加自家 expand 内容链铺底（同丝目/电信口径，不翻 noContentPull 避免平台 pull/bleed 叠加，不刷猜测色）。单链选择：整宽、底边停在底栏上沿附近、根高过半屏的容器链上限 8 层，避开底栏子树/Dock 层/覆盖层，粘性选择；切页还原不在链内/离树/隐藏/底边被宿主收回的。非滚动容器只补高到屏底不加 padding（子内容真铺），真滚动容器（RecyclerView/NestedScrollView/ScrollView/ListView，ViewPager2 除外）补高+paddingBottom+=ext+clipToPadding=false。RelativeLayout ABOVE 底栏/薄壳规则摘除记账还原（ABOVE 别家控件不摘）；weight 子项收下方纯占位条。锚底控件下沉进 Dock 区的只抬控件本身到 Dock 上方固定 4dp、切页还原、无升起过程。视频格保留原生时停 expand 并还原全部记账。诊断行「支付宝铺底链」带格号/窗口底/栏上沿/每层类名原底补底 ext pad 滚动与否 ABOVE 摘除/锚底抬明细，签名变化才打。
+- 本地 javac 36 个错误与改前同数（均为 Kotlin Bridge 类不在 javac 源集，无新增），git diff --check 通过。未真机验证：五格（首页/理财/视频/消息/我的）白带、锚底控件位置、滚动末项可达、视频格原生保留、切页还原不串格。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）抖音只留公开版基础 + Aurora Dock + 竖条
+
+- 用户定最终形态：「我自己抖音全部不要了，在上游的公开基础代码上把它的 dock 换成我的 dock，然后多一个竖条」「全部不要」。新版无公开代码、不靠猜，只用公开版，有问题后续再修。
+- 删：收起圆圈整套（移植层 hook/navigation/ 五件、自动收起、点圆）、显隐四排除判据与顶栏绑定频道识别（DouyinNavigationExclusions）、显隐动画给抖音的启用（公开版直接显隐）、通用清扫整套（maskBandLayers/purgeBandCompanions/suppressChromeStructural/maskCenterAction/maskCenterBlock、LayoutGuard、revive 探针）、点击合成触摸与两次补点（改公开版 performClick 主路、格内可点后代兜底）、门控死簇与零引用簇、命名残留（QQ:/qq-/pdd/他家名注释）。整文件删 20 个（apps/douyin 14 个通用复制件 + navigation 五件 + 排除判据）。
+- 留三样：上游公开版基础代码本体（认栏/压栏/页面几何/控件避让/视频采样/纹理钩子，未改本体）、Aurora Kyant Dock（Remix 图标/中间官方加号/角标/选中同步）、右侧竖条（共用上游采样）。控制器重写为最小接线（挂载只认 Splash/MainActivity、显隐跟原生行逐拍真判、几何固定、采样推送、竖条、导航栏透明、开关）；普通 detach 只摘不还原，设置开关关掉还原原生行 alpha 与导航栏。设置开关与日志只留运行必需接线。
+- 本地 javac 36 个错误（既有 38 个均为 Kotlin 类不在 javac 源集，Bridge 引用减少后少 2 个，无新增非 Bridge 错误），git diff --check 通过，残留搜索零结果。未真机验证。本地提交，未推送未发行。下方「抖音全部用上游逻辑」一节的收起/排除/动画内容已被本节取代。
+
+## 未发行（2026-12-18 本地）电信白色底色修复
+
+- 用户报告电信一直有白色底色。0.2.40 日志（13:26–13:28 电信段五格都切过）实证：几何已扩满 2772、原生栏已压、窗口底已同步同色（首页 #ffffff 看看/逛逛 #f6f6f6 消息/我的 #f8f8f8），白带不是原生栏/导航栏/decor 两色。根因：TelecomChrome.expand() 给链上每一层补高 ext 同时 paddingBottom+=ext，178px 延伸带只有白色背景、真内容钉在 2594 上方，Dock 后纯白空带；历次改法都在给空带刷色，从没让内容真铺进去。
+- 只动 apps/telecom/：expand() 只对滚动容器（RecyclerView/NestedScrollView 等）保留 paddingBottom 补偿+clipToPadding=false，非滚动容器（ViewPager2/FrameLayout/RelativeLayout/SmartRefreshLayout）只补高不加 padding、子内容真铺屏底，旧全链补偿的 pad 还原注销；锚底控件下沉到 Dock 后的只抬控件本身到 Dock 上方固定 4dp、无升起过程，切格/离树还原防串格；删 syncWindowBg 刷窗口色、保留诊断行，不刷猜测色；诊断补每层 pad 与内容盒底边。
+- 本地 javac 无新增错误（38 个既有 DouyinBridge Kotlin 不在源集错误同数），git diff --check 通过；未真机验证：五格白带、卡片不被摘背景、滚动末项可点、锚底控件位置。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）丝目底色修复
+
+- 用户报告除我的外都有底色，之前没有，首页控件抬高后另外几格一直有。0.2.40 日志（13:19:46 上传，丝目段 13:18:24–13:19:46）实证：内容链已拉满（直播/我的 container底=2772/2772）、底栏本体已压掉、整链 bg 全无、decorBg=#ff100e1c；每格加 247px 底部内边距，内边距带透明没人画页面底色，透深色窗口底在 Dock 后方；我的页深色同色看不出。消息/动态日志未覆盖，同路径推断。
+- 只改 apps/simu/SimuChrome.java：静态页撤销页面根 pad、内容真铺底；滚动容器只保留 clipToPadding=false 的滚动 pad，pad 前把宿主自己的页面背景 drawable 同步到被 pad 层，取不到不 pad，不刷猜测颜色；首页只 pad 卡片子层（固定 Dock 上方 4dp、无升起过程），页面背景层铺满，搜索页不抬高；切格写回原 padding 并注销 LayoutGuard、还原背景/clip 防串格；逐格应用诊断补消息/动态。窗口链拉伸不动，其它 20 家不动。
+- 本地 javac 全量无新增错误（38 个既有错误均为 Kotlin 类 DouyinBridge 不在 javac 源集，改动前后同数，SimuChrome 零错误），git diff --check 通过；未真机验证：五格底色、首页卡片可点不被 Dock 挡、滚动末项、切格不串。本地提交，未推送未发行。
+
+## 未发行（2026-12-18 本地）抖音全部用上游逻辑、只换 Dock 呈现
+
+### 改了什么
+- 用户定：抖音全部用上游 LiquidTab 逻辑，只把最后画出来的 Dock 换成 Aurora 的（Kyant 玻璃/Remix 图标+文字/中间官方两色加号/拖动选中胶囊不变）；接线只传话（上游显隐/选中/收起进度递给 Dock 显示、点击递回去），设置开关和日志保留。其它 20 家不动。
+- 认底栏/显隐/压原生栏/页面几何/视频采样只用上游：挂载认栏改上游 root_view 五格行单判据，删 Aurora 类名/几何认栏整套；显隐只跟原生行（自愈兜底不许推翻上游判据）；页面几何/压 chrome/采样/纹理钩子继续移植层原样。
+- 收起换上游新版 v3.0.1：上滑收成左端小圆、下滑展开、点圆展开、停留 30 秒自动收起（15–120 秒钳制，默认按上游）；删 Aurora 自家收起手势、紧凑缩放、翻页探针。v3.0.1 无公开源码，FeedNavigationCollapse/FeedCollapsePage/FeedCollapseMotion/EdgeNavigationCollapse 按反编译逻辑重写进移植层 `hook/navigation/`。
+- 显隐动画用上游整条缩小/下沉/淡出（1/3 宽、0.72 高、300ms，展开 overshoot+settle），移植层 BarVisibilityAnimation 按公开版原参数，作用在 Aurora Dock 层上。
+- 右侧竖条保留 Aurora 自家，抓画面改共用上游采样器，删竖条单独采样器 DouyinSurfaceVideoSampler；删 apps/douyin 零引用死副本 DouyinDexContract、DouyinChromeKit。不补原生底栏背景还原（用户定他怎么样就怎么样）；不加 v3.0.1 顶栏/评论玻璃/聊天页等额外功能（用户没选）。
+- 显隐判据与首页频道标识已按用户 2026-12-18 决定与上游 v3.0.1 对齐：pageAllowsNavigation 四排除（消息输入框 msg_et 探针/别人主页/侧边栏/评论层登记判据，只搬判据不搬顶栏/评论玻璃/聊天页功能）；停留页标识读顶栏绑定状态（EzHomePage.getTopTabAbility 契约校验后 currentShowTab，只读状态不搬顶栏显示），读不到沿用上次采样同上游。消息判据注：上游另一路 ChatInsets 会话与聊天玻璃绑定未搬，聊天页靠原生行被宿主藏收掉显隐。
+- 偏差（如实）：收起几何由 Aurora 玻璃层按上游 progress 插值（50dp 圆/选中图标滑圆心），不搬上游 AdapterBarLayout；点圆判定由 Aurora 渲染层/挡板确认，展开与停留重启在上游状态机；自动收起恒开（上游默认开，Aurora 设置无此开关）；原生行 alpha 遮罩保留（玻璃半透明，不遮原生图标透出）；采样合成仍经 Aurora backdrop 把上游视频帧与内容树合成进玻璃（呈现接线）。
+- 惰性桩二清（2026-12-18 用户对第 9 点说删，同批本地）：删 LiquidTabPort 通用三手不可达实现（清外壳/回收占位/扫底栏带，抖音 skipLiquidTabPort 恒不执行，只留 applyChrome 转发）；删控制器 if(false) 未声明桩（onPromoPage/onFrozenPage/takeOverBand 三处）及 coupon 字段/restoreCouponPage、takeOverBandLegacy/takeOverBand55（legacyLayout 恒假/零引用）、painter 的 RenderNode/paintMainContentFirst 分支（policy 恒假）及 pddNode 等字段、零引用方法（barSpotHits/diagDrawer/isStaticTab/findIconByShape/iconByDrawingCell/scrollSig/onVideoTabOf/dumpBandHitChain/onDramaTab 等）与零引用字段（pdd*/ytSheet*/txfPageKey 等）、policy 无用方法（clipPainter/paintMainContentFirst/maskBarOnce/skipPainterOnPromo/usesRenderNode/popupSlot）。净删约 1400 行，行为不变；本地 javac 38 个既有错误同数。控制器仍有按抖音声明恒假门控的通用分支（如 minimalSweep/bandHardClear/forceBandClear/stripGuard/zeroBarHeight 门后的清扫段）未整段删除，见完整偏差审计。
+- 惰性残留清理（同批本地）：删控制器 fan 扇形模式恒关残留（fanUi/fanOpen/fanOpenAt/fanAnchorRect 字段、pushFan/onFanToggle、几何与同步里的 fanHost 恒假分支、Backdrop shiftEnabled 恒真开关）与 videoKeepNative 恒假分支（字段从不赋值，抖音排除在七家视频区保留原生之外；含 LiquidTabPort keepNativeVideo 参数与因此无引用的 insetInPreDraw/insetEveryTick policy 方法、videoNativeRestored 死字段）。均为不可达/恒值分支，行为不变；其它 20 家与移植层未动。
+
+### 验证
+- 本地 javac 全量干净（600 源+2 桩）；移植层 Kotlin 编译除既有 hiddenapibypass 依赖缺失外无新错误，IsoOverlay 改动无语法错误（Compose 依赖未解析）；本地 Gradle 跑不了，完整构建靠 CI。
+- 未真机验证：冷启认栏挂载（只认 root_view 后）、显隐动画、收起四路（上滑/下滑/点圆/停留 30 秒）、切格/频道/商城/聊天、竖条共用采样画面、采样模糊。本地提交，未推送未发行。
 
 ## 0.2.40（2026-12-18）R8 关优化修图标类 VerifyError + 21 家兜底 + 鸣谢独立窗口
 

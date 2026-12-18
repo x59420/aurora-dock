@@ -88,9 +88,14 @@ public final class AliyunLiquidTabPort {
         } catch (Throwable t) {
             return;
         }
-        if (!(!new AliyunAdapter().dedicated() && !new AliyunAdapter().skipLiquidTabPort())) {
-            // 不走通用三手的宿主（抖音）：只转发自家页面规则，节拍与
-            // 此前一致（tick%2 与换底栏节点时各一轮），其余不碰。
+        // 阿里云盘（2026-12-18 用户纠正「恢复原生位置就可以，不改这个+」）：
+        // AliyunSweep 已声明平台机制全关、只留自家三件（Chrome 改锚 +
+        // 壳层守卫 + zeroNavInset），但这里此前仍在跑通用三手里的
+        // suppressChrome（清外壳背景/放裁剪）与 releaseReserve（回收
+        // 整宽容器 bottomMargin/paddingBottom）——它们会动装着右侧
+        // 蓝色 + 创建钮的 state_overview_bar 一带，+ 被抬到半屏、
+        // 有时消失。撤掉通用三手，只转发自家页面规则，+ 恢复原生位置。
+        if (new AliyunAdapter().onlyOwnBar() || new AliyunAdapter().noContentPull()) {
             if (new AliyunAdapter().hasLiquidTabRules()) {
                 try {
                     com.aurora.dock.apps.aliyun.AliyunHostChrome.apply(act, bar, origBarH);

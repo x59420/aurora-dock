@@ -475,6 +475,7 @@ public final class IsoDock implements DockLayer {
         invoke(setFeedCollapsedMethod, "setFeedCollapsed", collapsed);
     }
 
+
     @Override
     public void setSideRail(Rect rect, Rect[] itemRects, Bitmap[] items) {
         if (setSideRailMethod == null) return;

@@ -93,7 +93,7 @@ public final class AlipayLiquidTabPort {
             // 此前一致（tick%2 与换底栏节点时各一轮），其余不碰。
             if (new AlipayAdapter().hasLiquidTabRules()) {
                 try {
-                    com.aurora.dock.apps.alipay.AlipayHostChrome.apply(act, bar, origBarH);
+                    com.aurora.dock.apps.alipay.AlipayHostChrome.apply(act, bar, origBarH, keepNativeVideo);
                 } catch (Throwable ignored) {
                 }
             }
@@ -124,7 +124,7 @@ public final class AlipayLiquidTabPort {
         // 只有页面结构，渲染和 dock 还是我们自己的。
         if (new AlipayAdapter().hasLiquidTabRules()) {
             try {
-                com.aurora.dock.apps.alipay.AlipayHostChrome.apply(act, bar, origBarH);
+                com.aurora.dock.apps.alipay.AlipayHostChrome.apply(act, bar, origBarH, keepNativeVideo);
             } catch (Throwable ignored) {
             }
         }
@@ -363,6 +363,8 @@ public final class AlipayLiquidTabPort {
             if (r.bottom < rh - bottomSlack) continue;
             if (r.height() < minH || r.height() > maxH) continue;
             if (isContentLike(v)) continue;
+            // 内容卡片不摘背景（得物/快手同口径，2026-12-18 补）。
+            if (isContentCard(v, bar, d)) continue;
             AlipaySelfMask.clearBackground(v);
             cleared++;
         }
@@ -374,6 +376,38 @@ public final class AlipayLiquidTabPort {
                         + new AlipayAdapter().shortName() + "）");
             }
         }
+    }
+
+    /** 内容卡片：高过 Dock、带文字/图标/可点子项、非底栏祖先。 */
+    private static boolean isContentCard(View v, ViewGroup bar, float d) {
+        try {
+            if (!(v instanceof ViewGroup) || v.getHeight() <= 72f * d) {
+                return false;
+            }
+            android.view.ViewParent p = bar.getParent();
+            while (p instanceof View) {
+                if (p == v) return false;
+                p = ((View) p).getParent();
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof TextView
+                        || c instanceof ImageView || c.isClickable())) {
+                    return true;
+                }
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        q.add(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     /**

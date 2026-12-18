@@ -10,8 +10,7 @@ import android.graphics.Rect;
  * 各家在自己分类里认原生控件、抓每颗控件的位图（图标+计数），平台层只负责
  * 扩采样区、把矩形换算到覆盖层坐标、推给渲染层。控件本体不动、触摸穿透回原生，
  * 玻璃里重绘的是抓到的位图，所以图标计数保持清晰、不被玻璃模糊糊掉。
- * 结构通用：以后别家（快手/IG/Shorts）要竖条，在自己 Adapter 里覆写
- * HostAdapter.sideRail 即可，平台与渲染层不用改。
+ * 只服务抖音竖条。
  */
 public final class DouyinSideRailData {
     /** 玻璃胶囊矩形（窗口坐标）。 */

@@ -85,6 +85,12 @@ public final class AliyunChrome {
             guardShell(bar, origBarH, st);
         } catch (Throwable ignored) {
         }
+        // 右侧 + 创建钮只记录不改（2026-12-18 用户「恢复原生位置就可以，
+        // 不改这个+」）：每种几何打一行，下轮日志实证它回没回原生位。
+        try {
+            logFabGeometry(bar, st);
+        } catch (Throwable ignored) {
+        }
         long now = android.os.SystemClock.uptimeMillis();
         if (now - st.lastAt < 500L) return;
         st.lastAt = now;
@@ -165,7 +171,8 @@ public final class AliyunChrome {
                         View c = g.getChildAt(i);
                         if (c == null || c == bar) continue;
                         // 只摘薄子项（分隔线那种），壳里若混进内容不碰。
-                        if (c.getHeight() > 0 && c.getHeight() <= barH + (int) (64f * d)) {
+                        if (c.getHeight() > 0 && c.getHeight() <= barH + (int) (64f * d)
+                                && !isContentCard(c, bar)) {
                             AliyunSelfMask.guardBackground(c);
                             shells++;
                             desc += "+" + c.getClass().getSimpleName() + "/" + idName(c);
@@ -179,6 +186,54 @@ public final class AliyunChrome {
             st.shellSig = sig;
             Glass.log("Dock:阿里云盘壳层守卫 壳=" + shells + " [" + desc + "]"
                     + " 窗口底=" + root.getHeight());
+        }
+    }
+
+    /** 只记录右侧 + 创建钮的几何（类/id/底边/父层），不改它任何属性。 */
+    private static void logFabGeometry(ViewGroup bar, State st) {
+        View root = bar.getRootView();
+        if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) return;
+        float d = bar.getResources().getDisplayMetrics().density;
+        int min = (int) (40f * d);
+        int max = (int) (76f * d);
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        q.add(root);
+        int budget = 3000;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+            if (v == bar || v.getVisibility() != View.VISIBLE) continue;
+            int w = v.getWidth();
+            int h = v.getHeight();
+            if (w < min || w > max || h < min || h > max) continue;
+            if (Math.abs(w - h) > (int) (16f * d)) continue;
+            if (!v.isClickable()) continue;
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            // 右侧、屏幕下半截的方形可点钮（文件页蓝色 +）。
+            if (loc[0] + w < root.getWidth() - (int) (64f * d)) continue;
+            if (loc[1] < root.getHeight() * 0.35f) continue;
+            // 底栏自己那一支里的格子不算。
+            boolean inBar = false;
+            ViewParent p = v.getParent();
+            for (int hop = 0; hop < 8 && p instanceof View; hop++) {
+                if (p == bar) { inBar = true; break; }
+                p = ((View) p).getParent();
+            }
+            if (inBar) continue;
+            int bottom = loc[1] + h;
+            logOnce(st, "fab:" + v.getClass().getName() + ":" + idName(v)
+                            + ":" + (bottom / 32),
+                    "Dock:阿里云盘+钮几何 " + v.getClass().getSimpleName()
+                            + "/" + idName(v) + " " + w + "x" + h
+                            + " 底边=" + bottom + " 根高=" + root.getHeight()
+                            + " 父=" + parentName(v)
+                            + " alpha=" + v.getAlpha());
+            return;
         }
     }
 
@@ -584,6 +639,35 @@ public final class AliyunChrome {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount() && i < 24; i++) {
                     if (hasScrollable(g.getChildAt(i), depth - 1)) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 内容卡片：高过 Dock(72dp)、带文字/图标/可点子项、非底栏祖先（2026-12-18 补遗漏）。 */
+    private static boolean isContentCard(View v, View bar) {
+        try {
+            float d = v.getResources().getDisplayMetrics().density;
+            if (!(v instanceof ViewGroup) || v.getHeight() <= 72f * d) return false;
+            if (bar != null) {
+                android.view.ViewParent p = bar.getParent();
+                while (p instanceof View) {
+                    if (p == v) return false;
+                    p = ((View) p).getParent();
+                }
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof android.widget.TextView
+                        || c instanceof android.widget.ImageView || c.isClickable())) return true;
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
         } catch (Throwable ignored) {

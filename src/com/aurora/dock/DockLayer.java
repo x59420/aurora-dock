@@ -106,6 +106,7 @@ public interface DockLayer {
     default void setFeedCollapsed(boolean collapsed) {
     }
 
+
     /** 右侧竖玻璃条：rect/itemRects 为覆盖层坐标，items 为控件位图；
      *  rect 为空 = 不画。兜底渲染器不实现。 */
     default void setSideRail(Rect rect, Rect[] itemRects, Bitmap[] items) {
