@@ -1,4 +1,4 @@
-Aurora Dock 0.2.43 设备日志 · 上传于 2026-12-19 01:02:45
+Aurora Dock 0.2.43 设备日志 · 上传于 2026-12-19 01:04:27
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-18 15:45:15  I [微信] 设置:检测到新配置，重新应用
@@ -963,3 +963,46 @@ Aurora Dock 0.2.43 设备日志 · 上传于 2026-12-19 01:02:45
 12-19 00:41:02  I [丝目] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
 12-19 00:41:02  I [丝目] Dock:Dock 收起（发起新页面，提前收）
 12-19 00:41:02  I [丝目] Dock:窗口链拉到屏底（第 5 次，com.wuhui.magpie）
+12-19 01:02:47  I [微信] 设置:检测到新配置，重新应用
+12-19 01:04:12  I [微信] 设置:已挂上即时同步通道
+12-19 01:04:12  I [微信] 已挂上系统生命周期回调（页面 resume 一定拿得到）
+12-19 01:04:12  W [微信] 底栏:WeChatSplashActivity 启动，已收起（不等 onResume）
+12-19 01:04:12  I [微信] Dock 已挂上 · 底栏 LauncherUIBottomTabView 1280x244 · 格子 4 个
+12-19 01:04:12  I [微信] [玻璃] 玻璃已绘制
+12-19 01:04:12  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 01:04:12  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 01:04:12  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 01:04:14  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:push
+12-19 01:04:14  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 01:04:14  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-19 01:04:14  I 微信:文章页 resume com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-19 01:04:15  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-19 01:04:15  I 微信:文章页 pause com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-19 01:04:15  I [微信:push] 设置:已挂上即时同步通道
+12-19 01:04:16  I [微信] 底栏:发起新页面，提前收起
+12-19 01:04:16  W [微信] 底栏:BizFlutterTLFlutterViewActivity 启动，已收起（不等 onResume）
+12-19 01:04:16  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 01:04:16  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-19 01:04:16  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
+12-19 01:04:17  I [微信] 底栏:发起新页面，提前收起
+12-19 01:04:17  W [微信] 底栏:ReaderAppUI 启动，已收起（不等 onResume）
+12-19 01:04:17  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 01:04:18  I [微信:xweb_privileged_process_0] 设置:已挂上即时同步通道
+12-19 01:04:18  I 微信:文章/WebView页启动 com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 01:04:18  I 微信:文章页 resume com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 01:04:18  I 微信:文章页 pause com.tencent.mm.ui.brandservice.BrandServiceTimelineUI
+12-19 01:04:19  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 01:04:19  I [微信] 底栏:发起新页面，提前收起
+12-19 01:04:19  W [微信] 底栏:BrandServiceTimelineUI 启动，已收起（不等 onResume）
+12-19 01:04:19  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 01:04:21  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:exdevice
+12-19 01:04:21  I [微信] 背景采样:还是纯色，再上移一级到 488px
+12-19 01:04:22  I [微信:exdevice] 设置:已挂上即时同步通道
+12-19 01:04:22  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询）
+12-19 01:04:24  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询）
+12-19 01:04:24  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 01:04:26  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询）
+12-19 01:04:26  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-19 01:04:26  I [微信] 底栏:发起新页面，提前收起
+12-19 01:04:26  W [微信] 底栏:WxaLiteAppLiteUI 启动，已收起（不等 onResume）
+12-19 01:04:27  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
