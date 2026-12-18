@@ -26,6 +26,69 @@ import java.util.function.IntConsumer;
  */
 public final class FallbackDock implements DockLayer {
 
+    // 角标固定尺寸（用户 2026-12-19，21 家统一）：与 iso/IsoOverlay.kt 同名常量一致。
+    // 红点 8dp；数字/文字/图片高 15dp、最小宽 15dp，只变宽不增高；字号 9dp 定值。
+    private static final float BADGE_DOT_DP = 8f;
+    private static final float BADGE_HEIGHT_DP = 15f;
+    private static final float BADGE_DIGIT_CHAR_DP = 6f;
+    private static final float BADGE_TEXT_CHAR_DP = 9f;
+    private static final float BADGE_FONT_DP = 9f;
+    // 角标位置（用户 2026-12-19 对 QQ 原生截图确认，21 家统一）：挨着图标、
+    // 压住图标右上角一点点。左边缘压进图标约 1/3 角标宽，顶边略高于图标顶 2dp；
+    // 红点/数字/文字/图片同锚点视觉对齐。与 iso/IsoOverlay.kt 同名常量一致。
+    private static final float BADGE_OVERLAP_FRACTION = 1f / 3f;
+    private static final float BADGE_TOP_LIFT_DP = 2f;
+    // 角标锚点跟图标形状（用户 2026-12-19「有的图标不是那样长着的」）：量图标位图
+    // 实际墨迹右上角（上半部最右、右半部最上），右上角空的形状不飘空处；
+    // 大小 15/8 不变。与 iso/IsoOverlay.kt badgeInkAnchor 同口径。
+    private static final java.util.Map<Bitmap, float[]> BADGE_ANCHORS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static float[] badgeInkAnchor(Bitmap bitmap) {
+        if (bitmap == null || bitmap.isRecycled()) return new float[]{1f, 0f};
+        float[] cached = BADGE_ANCHORS.get(bitmap);
+        if (cached != null) return cached;
+        float[] anchor = new float[]{1f, 0f};
+        try {
+            int w = bitmap.getWidth(), h = bitmap.getHeight();
+            if (w > 0 && h > 0) {
+                int[] px = new int[w * h];
+                bitmap.getPixels(px, 0, w, 0, 0, w, h);
+                int step = Math.max(1, Math.max(w, h) / 48);
+                int minX = w, minY = h, maxX = -1, maxY = -1;
+                for (int y = 0; y < h; y += step) {
+                    for (int x = 0; x < w; x += step) {
+                        if ((px[y * w + x] >>> 24) > 40) {
+                            if (x < minX) minX = x;
+                            if (x > maxX) maxX = x;
+                            if (y < minY) minY = y;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+                if (maxX >= 0) {
+                    int inkW = Math.max(1, maxX - minX);
+                    int inkH = Math.max(1, maxY - minY);
+                    int rightInTop = minX, topInRight = maxY;
+                    for (int y = minY; y <= maxY; y += step) {
+                        for (int x = minX; x <= maxX; x += step) {
+                            if ((px[y * w + x] >>> 24) > 40) {
+                                if (y <= minY + inkH * 0.45f && x > rightInTop) rightInTop = x;
+                                if (x >= minX + inkW * 0.55f && y < topInRight) topInRight = y;
+                            }
+                        }
+                    }
+                    anchor = new float[]{
+                            Math.max(0.5f, Math.min(1f, (rightInTop + 1f) / w)),
+                            Math.max(0f, Math.min(0.45f, topInRight / (float) h))};
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        BADGE_ANCHORS.put(bitmap, anchor);
+        return anchor;
+    }
+
     private final GlassView glass;
     private final Consumer<String> log;
 
@@ -305,13 +368,17 @@ public final class FallbackDock implements DockLayer {
                             : (badge < 0 ? "" : (badge > 99 ? "99+" : String.valueOf(badge)));
                     Bitmap badgeImage = badge == -3 && i < badgeImages.length
                             ? badgeImages[i] : null;
-                    float bh = badge == -1 ? dp(8f) : (badge == -3 ? dp(18f) : dp(15f));
-                    float bw = badge == -1 ? dp(8f)
-                            : (badge == -3 ? dp(18f)
-                            : dp(15f) + Math.max(0, badgeText.length() - 1)
-                                    * dp(badge == -2 ? 9f : 6f));
-                    float bx = cx + cell * 0.17f;
-                    float by = tabs.top + tabs.height() * 0.28f;
+                    float bh = badge == -1 ? dp(BADGE_DOT_DP) : dp(BADGE_HEIGHT_DP);
+                    float bw = badge == -1 ? dp(BADGE_DOT_DP)
+                            : (badge == -3 ? dp(BADGE_HEIGHT_DP)
+                            : dp(BADGE_HEIGHT_DP) + Math.max(0, badgeText.length() - 1)
+                                    * dp(badge == -2 ? BADGE_TEXT_CHAR_DP : BADGE_DIGIT_CHAR_DP));
+                    // 锚点同玻璃层：跟墨迹右上角，左边缘压进 1/3 角标宽，顶边高出 2dp。
+                    float[] anchor = badgeInkAnchor(icon);
+                    float iconRight = cx - iconSize / 2f + iconSize * anchor[0];
+                    float iconTop = centerY - iconSize / 2f + iconSize * anchor[1];
+                    float bx = iconRight - bw * BADGE_OVERLAP_FRACTION + bw / 2f;
+                    float by = iconTop - dp(BADGE_TOP_LIFT_DP) + bh / 2f;
                     if (badge == -3) {
                         if (badgeImage != null && !badgeImage.isRecycled()) {
                             canvas.drawBitmap(badgeImage, null,
@@ -327,7 +394,7 @@ public final class FallbackDock implements DockLayer {
                     if (badgeText.length() > 0) {
                         text.setFakeBoldText(false);
                         text.setColor(0xFFFFFFFF);
-                        text.setTextSize(dp(9f));
+                        text.setTextSize(dp(BADGE_FONT_DP));
                         Paint.FontMetrics fm = text.getFontMetrics();
                         canvas.drawText(badgeText, bx,
                                 by - (fm.ascent + fm.descent) / 2f, text);

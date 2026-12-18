@@ -74,6 +74,13 @@ import java.util.WeakHashMap;
  * 修法：视频格只保留控件原生（不抬锚底控件），铺底照跑；
  * badClass 容器作链内叶子只补高（不加 padding、不下钻）；
  * 所有高过半屏的顶层候选根各扩一条链，不再只扩粘性一条。
+ *
+ * 2026-12-19 用户对比截图再报：视频格底部整块（搜索条/不
+ * 喜欢/文案）明显比原生高一截，量测正好一个导航栏 65px，
+ * 下面露白带。铺底照跑 + inset 归零 + 壳层摘底正是顶上去
+ * 的手，推翻上一条：视频格 inset 放行、壳层守卫停、铺底
+ * 链停并还原全部记账，底部回原生高度（导航栏黑底在控制
+ * 器 applyNavBar，展开 Dock 后透的是原生黑底不是白带）。
  */
 public final class AlipayChrome {
 
@@ -82,6 +89,9 @@ public final class AlipayChrome {
     private static final int MAX_CHAIN = 24; // 多格根各一条链（五格）
 
     private static final WeakHashMap<Activity, Boolean> INSETS_HOOKED =
+            new WeakHashMap<Activity, Boolean>();
+    /** 视频格 inset 原样放行（不归零）：底部内容回原生高度。 */
+    private static final WeakHashMap<Activity, Boolean> INSETS_PASSTHROUGH =
             new WeakHashMap<Activity, Boolean>();
     private static long lastLogSig = Long.MIN_VALUE;
 
@@ -131,17 +141,41 @@ public final class AlipayChrome {
     public static void apply(Activity act, ViewGroup bar, int origBarH,
                              boolean keepNativeVideo) {
         if (act == null || bar == null) return;
-        try {
-            zeroNavInsets(act);
-            guardShell(bar, origBarH);
-        } catch (Throwable ignored) {
-        }
         State st = STATES.get(act);
         if (st == null) {
             st = new State();
             STATES.put(act, st);
         }
         if (origBarH > 0) st.origBarH = origBarH;
+        // 视频格底部回原生高度（用户 2026-12-19 对比截图：有 Dock
+        // 时搜索条/不喜欢/文案整块比原生高一截——量测正好高一个
+        // 导航栏 65px，下面还露白带）：inset 归零、壳层守卫摘底、
+        // 铺底链补高/padding 补偿、锚底抬高全是把底部整块顶上去
+        // 的手，视频格一律停并还原记账，底部只剩原生布局。底栏
+        // 本身的透明遮罩在 suppressChrome，Dock 替换不受影响。
+        boolean prevPass = Boolean.TRUE.equals(INSETS_PASSTHROUGH.get(act));
+        INSETS_PASSTHROUGH.put(act, keepNativeVideo);
+        try {
+            zeroNavInsets(act);
+            if (prevPass != keepNativeVideo) {
+                View content = act.findViewById(android.R.id.content);
+                if (content != null) content.requestApplyInsets();
+            }
+            if (!keepNativeVideo) guardShell(bar, origBarH);
+        } catch (Throwable ignored) {
+        }
+        if (keepNativeVideo) {
+            try {
+                int n = restoreAll(st);
+                st.rootRef = null;
+                if (n > 0) {
+                    st.diagSig = "";
+                    Glass.log("Dock:支付宝视频格底部回原生，还原铺底 " + n + " 处");
+                }
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
         try {
             if (act.isFinishing() || act.isDestroyed()) {
                 restoreAll(st);
@@ -149,7 +183,8 @@ public final class AlipayChrome {
                 return;
             }
             long now = android.os.SystemClock.uptimeMillis();
-            if (now - st.lastPass < 400L) return;
+            // 支付宝卡顿降频：铺底全树扫节流 400ms→800ms（与控制器 LiquidTabPort 降频同档）。
+            if (now - st.lastPass < 800L) return;
             st.lastPass = now;
             hookLayoutListener(act, bar, st);
             // 视频格保留原生只保留控件位置（不抬锚底控件），
@@ -1110,7 +1145,7 @@ public final class AlipayChrome {
      * （支付宝自家一份不串家）。自有 inset/死高度容器不受它管，
      * 那部分由上面的 expand 内容链补。
      */
-    private static void zeroNavInsets(Activity act) {
+    private static void zeroNavInsets(final Activity act) {
         if (INSETS_HOOKED.containsKey(act)) return;
         View content = null;
         try {
@@ -1124,6 +1159,11 @@ public final class AlipayChrome {
                 @Override
                 public android.view.WindowInsets onApplyWindowInsets(
                         View v, android.view.WindowInsets insets) {
+                    // 视频格原样放行：归零会让宿主底部整块上移一个
+                    // 导航栏高（见 apply 视频格注释）。
+                    if (Boolean.TRUE.equals(INSETS_PASSTHROUGH.get(act))) {
+                        return insets;
+                    }
                     try {
                         if (android.os.Build.VERSION.SDK_INT >= 30) {
                             int nav = android.view.WindowInsets.Type

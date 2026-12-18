@@ -92,7 +92,7 @@ public final class AliyunChrome {
         } catch (Throwable ignored) {
         }
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - st.lastAt < 500L) return;
+        if (now - st.lastAt < 800L) return;
         st.lastAt = now;
         try {
             View root = bar.getRootView();
