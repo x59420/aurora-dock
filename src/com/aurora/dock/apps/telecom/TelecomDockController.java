@@ -140,6 +140,15 @@ public final class TelecomDockController {
     private static final WeakHashMap<Activity, Long> FIRST_TRY_AT = new WeakHashMap<>();
     /** 冷启动期弱候选的稳定性记账：同一节点同几何同格数连续多久。 */
     private static final WeakHashMap<Activity, ColdCandidate> COLD_CANDIDATE = new WeakHashMap<>();
+    /** 冷启动等待期被先压 alpha 的候选底栏（挂上即转正，换候选/过期还原）。 */
+    private static final WeakHashMap<Activity, View> COLD_PREMASK = new WeakHashMap<>();
+
+    private static void restoreColdPremask(Activity act, View keep) {
+        View pre = COLD_PREMASK.remove(act);
+        if (pre != null && pre != keep) {
+            try { TelecomSelfMask.restore(pre); } catch (Throwable ignored) { }
+        }
+    }
 
     private static final class ColdCandidate {
         ViewGroup bar;
@@ -312,6 +321,21 @@ public final class TelecomDockController {
          * 1.8s 与切格后 450ms 内为沉降期，重活（全树扫/采样泵/角标扫/图标重建）
          * 延后到沉降后补；显隐判据/逐帧底色守卫/选中同步不降。 */
         public long perfSettleUntil;
+        /** 底色急扫窗（2026-12-19 用户：电信和支付宝一样好久才识别、底色
+         * 有时候也会跳一下）：挂载/点格/选中格变化/换底栏节点后 1.5~2.5s
+         * 内，摘底色/铺底/伴生层不受沉降期与 tick 分频挡，每拍跑、deep
+         * 深扫前 4 拍强制，出现即定；稳态节流不变（防切格钝）。同支付宝
+         * 3eab3d6 的急扫窗，电信自家一份。 */
+        public long baseUrgentUntil;
+        public int baseUrgentDeepLeft;
+        public int lastBaseSel = -2;
+        /** 退役的旧底栏/旧模糊层（2026-12-19 用户：电信偶尔原生底栏会
+         * 跑出来）：换底栏节点时旧节点若还挂在树上，旧路当场 restore
+         * 还原 alpha，之后 tick/preDraw 只压新节点，旧的那条就一直露在
+         * Dock 旁边。退役节点继续压住、逐帧复压，拆除时才还原。 */
+        final List<View> retiredBars = new ArrayList<>();
+        /** 原生底栏被宿主刷回 alpha 的诊断限频。 */
+        public long nativeFlashLogAt;
         /** 角标缓存：沉降期沿用上一轮结果，不逐格扫子树。 */
         public int[] perfBadgeCache;
         public String[] perfBadgeTextCache;
@@ -1511,6 +1535,12 @@ public final class TelecomDockController {
                                 // 原生底栏一旦被接管就一直是透明的：不因为 Dock 收起就还原。
                                 // 还原会出现「先闪一下原生底栏」的观感，也不是彻底替换。
                                 if (h.bar != null && h.bar.getAlpha() > 0.01f) {
+                                    long flashNow = SystemClock.uptimeMillis();
+                                    if (flashNow - h.nativeFlashLogAt > 10000L) {
+                                        h.nativeFlashLogAt = flashNow;
+                                        Glass.log("电信:原生底栏 alpha 被刷回 "
+                                                + h.bar.getAlpha() + "，绘制前压回");
+                                    }
                                     // 0.1.97 诊断：拼多多只在第一次压，之后不再每帧碰它。
                                     if (!new TelecomAdapter().policy().maskBarOnce() || !h.pddBarMaskedOnce) {
                                         TelecomSelfMask.mask(h.bar);
@@ -1519,6 +1549,22 @@ public final class TelecomDockController {
                                 }
                                 if (h.blur != null && h.blur.getAlpha() > 0.01f) {
                                     TelecomSelfMask.mask(h.blur);
+                                }
+                                // 退役旧底栏还挂在树上就继续压：宿主刷回 alpha
+                                // 也在这一帧画出来之前压回去，不许跑出来。
+                                for (int i = 0; i < h.retiredBars.size(); i++) {
+                                    View rb = h.retiredBars.get(i);
+                                    if (rb != null && rb != h.bar && rb != h.blur
+                                            && rb.isAttachedToWindow()
+                                            && rb.getAlpha() > 0.01f) {
+                                        TelecomSelfMask.mask(rb);
+                                        long flashNow = SystemClock.uptimeMillis();
+                                        if (flashNow - h.nativeFlashLogAt > 10000L) {
+                                            h.nativeFlashLogAt = flashNow;
+                                            Glass.log("电信:退役旧底栏还在树上且 alpha="
+                                                    + rb.getAlpha() + "，继续压住");
+                                        }
+                                    }
                                 }
                                 // 左侧抽屉当帧收（小红书「我」左上角菜单，用户 2026-12-16
                                 // 报收起太慢）：抽屉滑入动画本身要两三百毫秒，判据只在
@@ -1697,6 +1743,13 @@ public final class TelecomDockController {
         } catch (Throwable t) {
             Glass.warn("Dock:拆除未完成 还原模糊层 " + t);
         }
+        for (int i = 0; i < h.retiredBars.size(); i++) {
+            try {
+                TelecomSelfMask.restore(h.retiredBars.get(i));
+            } catch (Throwable ignored) {
+            }
+        }
+        h.retiredBars.clear();
         // 布局守卫整表注销兜底：还原路径逐条注销之外，漏掉的登记
         // 不许留到下一任 holder 继续改宿主布局。
         TelecomLayoutGuard.releaseAll();
@@ -2066,6 +2119,8 @@ public final class TelecomDockController {
                 // 多指不是刷视频：第二根手指落下就解除武装。
                 h.feedArmed = false;
                 h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
+                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
+                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
                 h.feedDecided = true;
             } else if (action == android.view.MotionEvent.ACTION_MOVE) {
                 if (!h.feedArmed || h.feedDecided) return;
@@ -2077,6 +2132,8 @@ public final class TelecomDockController {
                     h.feedDecided = true;
                     h.feedArmed = false;
                     h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
+                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
+                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
                     return;
                 }
                 // 阈值 2 倍 slop：1.5 倍时点按的手指滚动就能跨过，点 tab
@@ -2106,6 +2163,8 @@ public final class TelecomDockController {
                 }
                 h.feedArmed = false;
                 h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
+                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
+                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
             }
         } catch (Throwable ignored) {
         }
@@ -2338,6 +2397,12 @@ public final class TelecomDockController {
     }
 
     private static void doneTrying(Activity act) {
+        // 放弃重试时把冷启动先压的候选还原，不许把宿主那排永久压透明；
+        // 已挂上的 Holder 在 ALL 里，底栏由 tick/preDraw 继续压，不还原。
+        Holder live;
+        synchronized (ALL) { live = ALL.get(act); }
+        if (live == null || !live.live) restoreColdPremask(act, null);
+        else COLD_PREMASK.remove(act);
         AttemptState st;
         synchronized (TRYING) { st = TRYING.remove(act); }
         if (st != null && st.pending != null) {
@@ -2379,6 +2444,8 @@ public final class TelecomDockController {
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
         h.perfSettleUntil = h.lastAttachAt + 1800L;
+        h.baseUrgentUntil = h.lastAttachAt + 2500L;
+        h.baseUrgentDeepLeft = 4;
 
         // 采样可行性只当诊断用：底栏还没量出尺寸时量一次必然落空，
         // 上一版就是把这个结果当成"永久关闭遮挡判据"的开关，于是侧栏怎么开都不收。
@@ -2579,6 +2646,8 @@ public final class TelecomDockController {
                     // 防点按的手指滚动 / 切页后的第一下被误判成上滑翻页。
                     h.feedArmed = false;
                     h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
+                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
+                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
@@ -2706,6 +2775,8 @@ public final class TelecomDockController {
                 try {
                     h.feedArmed = false;
                     h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
+                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
+                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                     h.pageSwapHits = 0;
@@ -2970,8 +3041,21 @@ public final class TelecomDockController {
     private static void retarget(Activity act, Holder h, ViewGroup latest) {
         try {
             ViewGroup old = h.bar;
+            // 旧节点还挂在树上就不还原 alpha：还原了它就露在 Dock 旁边，
+            // 之后没人再压它（tick/preDraw 只认 h.bar）。退役继续压住，
+            // 拆除时统一还原；已离树才当场还原（宿主复用不带透明）。
             try {
-                TelecomSelfMask.restore(old);
+                if (old != null && old.isAttachedToWindow()) {
+                    TelecomSelfMask.mask(old);
+                    if (!h.retiredBars.contains(old)) h.retiredBars.add(old);
+                    Glass.log("电信:换底栏节点，旧节点还在树上，退役继续压住");
+                } else {
+                    TelecomSelfMask.restore(old);
+                }
+                if (h.blur != null && h.blur.isAttachedToWindow()
+                        && !h.retiredBars.contains(h.blur)) {
+                    h.retiredBars.add(h.blur);
+                }
             } catch (Throwable ignored) {
             }
             // 换节点前先把旧底栏的让位还回去，新节点按它自己的高度重新让位。
@@ -3029,7 +3113,9 @@ public final class TelecomDockController {
             // 换底栏节点＝新的一轮：移植层立刻按新节点的几何做一遍，不等下一轮轮询。
             {
                 try {
-                    TelecomLiquidTabPort.maintain(act, latest, 0, h.videoKeepNative);
+                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
+                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
+                    TelecomLiquidTabPort.maintain(act, latest, 0, h.videoKeepNative, true);
                 } catch (Throwable ignored) {
                 }
             }
@@ -3160,6 +3246,17 @@ public final class TelecomDockController {
                 && decorV instanceof ViewGroup
                 && !barStrong((ViewGroup) decorV, h.bar, tabItems(h.bar), null);
         boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
+        // 底色急扫窗：选中格变化（非 Dock 点击切格也算）当拍开窗。
+        long baseNow = SystemClock.uptimeMillis();
+        if (h.shownSelected >= 0 && h.shownSelected != h.lastBaseSel) {
+            if (h.lastBaseSel != -2) {
+                h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 1500L);
+                h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
+                Glass.log("Dock:电信底色急扫 格=" + h.shownSelected);
+            }
+            h.lastBaseSel = h.shownSelected;
+        }
+        boolean baseUrgent = baseNow < h.baseUrgentUntil;
         boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue
                 || (weakCurrent && h.tick % 5 == 0);
         h.barCheckDue = false;
@@ -3280,6 +3377,11 @@ public final class TelecomDockController {
         {
             TelecomSelfMask.mask(h.bar);
             if (h.blur != null) TelecomSelfMask.mask(h.blur);
+            for (int i = 0; i < h.retiredBars.size(); i++) {
+                View rb = h.retiredBars.get(i);
+                if (rb != null && rb != h.bar && rb != h.blur
+                        && rb.isAttachedToWindow()) TelecomSelfMask.mask(rb);
+            }
             // 宿主换页时会把我们摘掉的底色重新写回来（淘宝的个人中心 / 拼多多的领券页 /
             // 闲鱼的聊天页都是这种），每轮再摘一次，否则那几条底栏看起来就是不透明。
             // 0.1.49：拼多多领券页冻结 —— 那一页是 RN(Yoga) 渲染，宿主每帧成批重建实例，
@@ -3288,7 +3390,7 @@ public final class TelecomDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = new TelecomAdapter().policy().skipBandSweeps();
-            if (!perfSettling && h.tick % 2 == 0 && DockPrefs.bottomTransparent(act) && !pddNoSweep
+            if ((!perfSettling || baseUrgent) && (h.tick % 2 == 0 || baseUrgent) && DockPrefs.bottomTransparent(act) && !pddNoSweep
                     && !h.videoKeepNative) {
                 TelecomSelfMask.reclearBackgrounds();
             }
@@ -3305,7 +3407,7 @@ public final class TelecomDockController {
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
-        if (isVisible(h) && !perfSettling && h.tick % 8 == 0) takeOverBand(act, h);
+        if (isVisible(h) && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3320,14 +3422,14 @@ public final class TelecomDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && !perfSettling && h.tick % 8 == 0) {
+        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if (!perfSettling && h.tick % 4 == 0 && h.bar != null) {
+        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3341,7 +3443,7 @@ public final class TelecomDockController {
                 } catch (Throwable ignored) {
                 }
             }
-            TelecomLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative);
+            TelecomLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative, baseUrgent);
         }
         h.tick++;
         // 每 10 秒一条心跳：下次出问题时，日志里能直接看到"当时是哪条判据把它按住的"。
@@ -3366,8 +3468,10 @@ public final class TelecomDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if (!perfSettling && h.tick % 6 == 0) {
-            maskBandLayers(h);
+        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent)) {
+            boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
+            if (forceDeep) h.baseUrgentDeepLeft--;
+            maskBandLayers(h, forceDeep);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
         // 每一轮都压一遍。宿主每帧都在重写自己的背景，隔轮跑就正好隔一帧漏出来 ——
@@ -3376,7 +3480,7 @@ public final class TelecomDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if (!perfSettling && h.tick % 5 == 0 && !h.videoKeepNative
+        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -5898,13 +6002,13 @@ public final class TelecomDockController {
         }
     }
 
-    private static void maskBandLayers(Holder h) {
+    private static void maskBandLayers(Holder h, boolean forceDeep) {
         try {
             ViewGroup bar = h.bar;
             // 0.1.51：最贵的那几趟（一趟 900 节点起，串着十来趟就是主线程重活）
             // 不再每轮都跑，隔 3 轮（≈1.8 秒）跑一次。要清的那些层是静态的，
             // 宿主刷回来也以秒计；每 600ms 全树扫十遍只会让页面卡（番茄点 tab）。
-            final boolean deep = (++h.bandSweeps % 3 == 0);
+            final boolean deep = (++h.bandSweeps % 3 == 0) || forceDeep;
             Rect band = windowRectOf(bar);
             View rootNow = bar.getRootView();
             int rootW = rootNow == null ? 0 : rootNow.getWidth();
@@ -10947,6 +11051,12 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 贴底几何）要同一节点同几何同格数稳定 600ms 才挂；弱候选不挂、继续重试。
      * 窗口外照旧（防标签读不出的版本永远挂不上），误认靠 tick 自愈换真栏。
      * 底色/清扫逻辑不在此门内，不受影响。
+     *
+     * 2026-12-19 用户：电信好久才识别、偶尔原生底栏会跑出来。旧门弱候选
+     * 能拦满 8 秒（标签晚读到时 known 凑不齐），这段时间原生底栏就露着。
+     * 收紧：五格+贴底几何齐、只是标签还没读到的候选，稳定 600ms 也放行
+     * （启动页/骨架屏凑不齐五格贴底行）；中等候选等待期先压 alpha，
+     * Dock 没挂上之前原生底栏也不露脸，候选换掉/窗口过期就还原。
      */
     private static boolean coldGatePass(Activity act, ViewGroup decor, ViewGroup bar,
                                         List<View> items) {
@@ -10956,12 +11066,17 @@ public static void takeOverBand55(Activity act, Holder h) {
             FIRST_TRY_AT.put(act, now);
             first = now;
         }
-        if (now - first >= 8000L) return true;
+        if (now - first >= 8000L) {
+            restoreColdPremask(act, bar);
+            return true;
+        }
         StringBuilder diag = new StringBuilder();
         int known = knownLabelCount(items, diag);
         boolean geo = barGeometryOk(decor, bar);
         if (items.size() == 5 && known >= 3 && geo) return true;
         boolean medium = items.size() >= 4 && known >= 2 && geo;
+        // 五格贴底行齐、只是标签晚读到：按中等证据走稳定放行，不再拦满 8 秒。
+        boolean fiveGeo = items.size() == 5 && geo;
         int[] loc = new int[2];
         try { bar.getLocationInWindow(loc); } catch (Throwable ignored) { }
         int sig = items.size() * 1000003 + bar.getWidth() * 31 + bar.getHeight() * 7 + loc[1];
@@ -10973,10 +11088,21 @@ public static void takeOverBand55(Activity act, Holder h) {
             cc.since = now;
             COLD_CANDIDATE.put(act, cc);
         }
-        if (medium && now - cc.since >= 600L) {
+        if ((medium || fiveGeo) && now - cc.since >= 600L) {
             Glass.log("电信:冷启动候选稳定通过 " + describe(bar)
                     + " 标签=" + diag + " 已知=" + known);
             return true;
+        }
+        // 等待期先把候选底栏压住：识别没完成之前原生底栏不露脸。
+        // 只压中等/五格贴底候选，弱候选（可能是启动页那排）不碰。
+        if (medium || fiveGeo) {
+            View pre = COLD_PREMASK.get(act);
+            if (pre != null && pre != bar) TelecomSelfMask.restore(pre);
+            if (pre != bar) {
+                COLD_PREMASK.put(act, bar);
+                TelecomSelfMask.mask(bar);
+                Glass.log("电信:冷启动候选等待期先压原生底栏 " + describe(bar));
+            }
         }
         if (!cc.logged) {
             cc.logged = true;

@@ -3614,7 +3614,11 @@ public final class YoutubeDockController {
                 Glass.log("Dock:Dock 收起（" + h.lastWhy + "）");
                 hide(act, h);
                 h.hiddenSince = 0L;
-                noteFlip(h);
+                // 评论/搜索开/关是正常收放，不算判据自激：以前连开几次
+                // 评论/搜索就攒满 flips 触发熔断/抗抖锁，返回时序被锁
+                // 搅乱（日志 05:27 搜索反复进出连触发显隐抖锁）。
+                if (h.lastWhy == null || (!h.lastWhy.startsWith("评论")
+                        && !h.lastWhy.startsWith("搜索"))) noteFlip(h);
             } else {
                 h.hideStreak = 0;
             }
@@ -3736,6 +3740,14 @@ public final class YoutubeDockController {
             if (h.hardWhy != null && (h.hardWhy.startsWith("底部弹层")
                     || h.hardWhy.startsWith("弹层在前台")
                     || h.hardWhy.startsWith("内容换成了整页"))) return;
+            // 评论/搜索/推入页硬证据同理（用户 2026-12-19 首页/Shorts
+            // 评论、搜索返回跳一下）：日志 05:23:54 评论收 Dock，
+            // 05:23:56 自愈把 Dock 放回评论上，下一拍硬证据再收；
+            // 05:27:27 搜索页收 Dock，05:27:31 自愈放回、硬证据再收
+            // ——放→收→放就是跳。awayStillTrue 已复查 sheetOpen，
+            // 评论/搜索真关了正常路径当轮放，不靠自愈抢。
+            if (h.hardWhy != null && (h.hardWhy.startsWith("评论")
+                    || h.hardWhy.startsWith("搜索"))) return;
             if (h.awaySince == 0L) h.awaySince = now;
             // 保险：连续 25 秒都判成「不在这一页」、底栏还在原位、系统也说最上面就是它，
             // 那就是判据自己卡死了（常驻的一层永远命中），这时才强行放回来。
@@ -3815,6 +3827,17 @@ public final class YoutubeDockController {
                 } catch (Throwable ignored) {
                 }
                 if (Hosts.pushedPageOpen(pkg, act, decor, h.bar, h.shield, pLayer)) return true;
+            }
+            // 评论/搜索/推入页硬证据（sheetOpen 锁存）：以前 awayStillTrue
+            // 不复查这一条，评论开着超过 1.6 秒自愈就把 Dock 放回来闪
+            // 一下再被收掉（日志 05:23:56/05:24:16/05:25:00 三轮同款）。
+            {
+                View sLayer = null;
+                try {
+                    if (h.layer != null) sLayer = h.layer.view();
+                } catch (Throwable ignored) {
+                }
+                if (Hosts.sheetOpen(pkg, act, decor, h.bar, h.shield, sLayer)) return true;
             }
             if (Hosts.sheetsHide(pkg) && bottomSheetOpen(decor, h, pkg)) return true;
             if (Hosts.collapsesOnFullPage(pkg) && contentReplaced(decor, h)

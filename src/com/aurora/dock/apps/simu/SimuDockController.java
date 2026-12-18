@@ -12304,19 +12304,28 @@ public static void takeOverBand55(Activity act, Holder h) {
             q.add(tab);
             // 角标可能是格的兄弟 overlay（锚在图标容器父层），不在格子树里：
             // 父层子 View 中心落在格范围内的也扫。
+            // 2026-12-19 真机 0.2.49：消息=0 无任何候选。角标不在格子树里，
+            // 扩扫父层+祖父层 overlay（不限宽，候选按中心落格范围过滤，
+            // 见循环内 inTabRange 门），x 范围放宽四分之一格防角标溢出格边。
             try {
-                android.view.ViewParent par = tab.getParent();
-                if (par instanceof ViewGroup) {
+                View anchor = tab;
+                for (int level = 0; level < 2; level++) {
+                    android.view.ViewParent par = anchor.getParent();
+                    if (!(par instanceof ViewGroup)) break;
                     ViewGroup pg = (ViewGroup) par;
                     for (int i = 0; i < pg.getChildCount(); i++) {
                         View sib = pg.getChildAt(i);
-                        if (sib == tab || sib.getWidth() <= 0) continue;
+                        if (sib == anchor || sib == tab || sib.getWidth() <= 0) continue;
                         int[] sl = new int[2];
                         sib.getLocationOnScreen(sl);
                         int scx = sl[0] + sib.getWidth() / 2;
-                        if (scx >= tabLoc[0] && scx <= tabLoc[0] + tabW
-                                && sib.getWidth() <= tabW) q.add(sib);
+                        boolean overlaps = sl[0] < tabLoc[0] + tabW * 5 / 4
+                                && sl[0] + sib.getWidth() > tabLoc[0] - tabW / 4;
+                        if (overlaps && (scx >= tabLoc[0] - tabW / 4
+                                && scx <= tabLoc[0] + tabW * 5 / 4
+                                || sib.getWidth() > tabW)) q.add(sib);
                     }
+                    anchor = pg;
                 }
             } catch (Throwable ignored) {
             }
@@ -12328,6 +12337,16 @@ public static void takeOverBand55(Activity act, Holder h) {
                         || SimuSelfMask.effectiveAlpha(v) <= 0.02f
                         || Math.abs(v.getScaleX()) <= 0.01f
                         || Math.abs(v.getScaleY()) <= 0.01f) {
+                    // GONE 的数字层记诊断：原生藏着还是我们误藏，下轮日志分清。
+                    if (v != tab && v instanceof TextView && candN < 4) {
+                        CharSequence gt = ((TextView) v).getText();
+                        String gs = gt == null ? "" : gt.toString().trim();
+                        if (badgeParseCount(gs, label) > 0) {
+                            candN++;
+                            cand.append(" [GONE数字:").append(v.getClass().getSimpleName())
+                                    .append(" \"").append(gs).append("\"]");
+                        }
+                    }
                     continue;
                 }
                 // contentDescription / stateDescription 未读数：格本身与任意子层都查
@@ -12360,6 +12379,22 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (v != tab && v.getWidth() > 0 && v.getHeight() > 0) {
                     int[] loc = new int[2];
                     v.getLocationOnScreen(loc);
+                    // overlay 扩扫的候选中心必须落在本格 x 范围（放宽四分之一格），
+                    // 防整宽 overlay 里别格角标串格；格内子层不查。
+                    boolean inTabTree = false;
+                    for (View a = v; a != null; a = a.getParent() instanceof View
+                            ? (View) a.getParent() : null) {
+                        if (a == tab) { inTabTree = true; break; }
+                    }
+                    int vcx = loc[0] + v.getWidth() / 2;
+                    if (!inTabTree && (vcx < tabLoc[0] - tabW / 4
+                            || vcx > tabLoc[0] + tabW * 5 / 4)) {
+                        if (v instanceof ViewGroup) {
+                            ViewGroup g0 = (ViewGroup) v;
+                            for (int i = 0; i < g0.getChildCount(); i++) q.add(g0.getChildAt(i));
+                        }
+                        continue;
+                    }
                     float wDp = v.getWidth() / density;
                     float hDp = v.getHeight() / density;
                     float cx = tabW > 0 ? (loc[0] + v.getWidth() / 2f - tabLoc[0]) / tabW : 0.6f;
@@ -12535,6 +12570,19 @@ public static void takeOverBand55(Activity act, Holder h) {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            // 自绘角标：计数只存在自定义 Tab View 字段/getter 里（子树无候选）。
+            if (best == 0) {
+                int refl = badgeReflectCount(tab);
+                if (refl > 0) {
+                    best = refl;
+                    diag = tab.getClass().getSimpleName() + " 反射计数=" + refl;
+                } else if (refl == -1 && !dot) {
+                    dot = true;
+                    if (diag.length() == 0) {
+                        diag = tab.getClass().getSimpleName() + " 反射红点开关";
+                    }
+                }
+            }
             if (best == 0 && dot && rejectedNum > 0) {
                 best = rejectedNum;
                 diag = rejectedNumDiag;
@@ -12549,7 +12597,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                     && idx < badgeImages.length) badgeImages[idx] = bestImage;
             // 诊断：每格变化时打（含拒绝候选），无变化 60s 限频打一次，
             // 用户打开一圈日志即可逐家判漏/错原因，不用逐个描述。
-            if (result == 0 && cand.length() == 0) cand.append(" [无任何候选]");
+            String structDump = "";
+            if (result == 0 && cand.length() == 0) {
+                cand.append(" [无任何候选]");
+                structDump = badgeStructDump(tab, density);
+            }
             String key = label + "=" + result
                     + (diag.length() > 0 ? " " + diag : " 无候选") + cand;
             long now = System.currentTimeMillis();
@@ -12558,7 +12610,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             if (!key.equals(prev) || prevAt == null || now - prevAt > 60000L) {
                 lastBadgeDiagMap.put(label, key);
                 lastBadgeDiagAt.put(label, now);
-                Glass.log("丝目:角标识别 " + key);
+                Glass.log("丝目:角标识别 " + key + structDump);
             }
             return result;
         } catch (Throwable t) {
@@ -12566,6 +12618,100 @@ public static void takeOverBand55(Activity act, Holder h) {
                     "丝目角标扫描失败 label=" + label + ": " + t);
             return 0;
         }
+    }
+
+    /** 反射读自定义 Tab View 的角标计数/开关（字段+无参 getter，含子层一层）。 */
+    private static int badgeReflectCount(View tab) {
+        int found = 0;
+        java.util.ArrayList<View> targets = new java.util.ArrayList<View>();
+        targets.add(tab);
+        if (tab instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) tab;
+            for (int i = 0; i < g.getChildCount() && i < 12; i++) targets.add(g.getChildAt(i));
+        }
+        String[] keys = {"badge", "unread", "redpoint", "red_dot", "reddot",
+                "msgcount", "noticecount", "newcount"};
+        for (View t : targets) {
+            Class<?> c = t.getClass();
+            for (int depth = 0; c != null && depth < 4; depth++, c = c.getSuperclass()) {
+                try {
+                    for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                        String n = f.getName().toLowerCase(java.util.Locale.ROOT);
+                        boolean hit = false;
+                        for (String k : keys) if (n.contains(k)) { hit = true; break; }
+                        if (!hit) continue;
+                        f.setAccessible(true);
+                        Object val = f.get(t);
+                        if (val instanceof Number) {
+                            int num = ((Number) val).intValue();
+                            if (num > 0 && num <= 999) return Math.min(num, 100);
+                        } else if (val instanceof Boolean
+                                && ((Boolean) val).booleanValue()) {
+                            found = -1;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            try {
+                for (java.lang.reflect.Method m : t.getClass().getMethods()) {
+                    if (m.getParameterTypes().length != 0) continue;
+                    String n = m.getName().toLowerCase(java.util.Locale.ROOT);
+                    boolean hit = false;
+                    for (String k : keys) if (n.contains(k)) { hit = true; break; }
+                    if (!hit) continue;
+                    Object val = m.invoke(t);
+                    if (val instanceof Number) {
+                        int num = ((Number) val).intValue();
+                        if (num > 0 && num <= 999) return Math.min(num, 100);
+                    } else if (val instanceof Boolean
+                            && ((Boolean) val).booleanValue()) {
+                        found = -1;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return found;
+    }
+
+    /** 无候选时打格子树结构（类名/尺寸/文字/id），下轮日志定位角标藏哪。 */
+    private static String badgeStructDump(View tab, float density) {
+        StringBuilder sb = new StringBuilder(" [结构:");
+        sb.append(tab.getClass().getSimpleName()).append(" ")
+                .append(Math.round(tab.getWidth() / density)).append("x")
+                .append(Math.round(tab.getHeight() / density)).append("dp");
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        if (tab instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) tab;
+            for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+        }
+        int n = 0;
+        while (!q.isEmpty() && n < 24) {
+            View v = q.poll();
+            n++;
+            sb.append(" | ").append(v.getClass().getSimpleName())
+                    .append(" ").append(Math.round(v.getWidth() / density))
+                    .append("x").append(Math.round(v.getHeight() / density));
+            if (v.getVisibility() != View.VISIBLE) sb.append(" vis").append(v.getVisibility());
+            if (v instanceof TextView) {
+                CharSequence t = ((TextView) v).getText();
+                if (t != null && t.toString().trim().length() > 0) {
+                    sb.append(" \"").append(t.toString().trim()).append("\"");
+                }
+            }
+            try {
+                if (v.getId() != View.NO_ID) {
+                    sb.append(" #").append(v.getResources().getResourceEntryName(v.getId()));
+                }
+            } catch (Throwable ignored) {
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+        return sb.append("]").toString();
     }
 
     private static boolean badgeStrongHint(String hint) {
