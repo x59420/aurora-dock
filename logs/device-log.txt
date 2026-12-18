@@ -1,4 +1,4 @@
-Aurora Dock 0.2.42 设备日志 · 上传于 2026-12-19 00:31:15
+Aurora Dock 0.2.42 设备日志 · 上传于 2026-12-19 00:41:00
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-18 15:45:15  I [微信] 设置:检测到新配置，重新应用
@@ -941,3 +941,22 @@ Aurora Dock 0.2.42 设备日志 · 上传于 2026-12-19 00:31:15
 12-19 00:30:59  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
 12-19 00:30:59  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
 12-19 00:31:05  I [丝目] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 00:31:15  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 00:31:15  I [丝目] Dock:玻璃位置 Rect(78, 2538 - 1202, 2746)（原生底栏 Rect(0, 2593 - 1280, 2772)）
+12-19 00:31:15  I [丝目] 背景采样: frame · ok · 1280x364 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 00:31:15  I [丝目] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2593 - 1280, 2772)）
+12-19 00:31:15  I [丝目] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 00:38:09  I [丝目] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 00:38:09  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-19 00:38:09  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-19 00:38:09  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 00:38:09  I [丝目] Dock:底栏带层 View 1280x179@2593,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-19 00:38:09  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 00:38:09  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 00:38:09  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 00:38:09  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 00:38:09  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 00:38:09  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 00:38:09  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 00:38:09  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 00:38:09  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
