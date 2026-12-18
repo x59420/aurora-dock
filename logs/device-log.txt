@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:15:28
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:18:09
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -1273,3 +1273,29 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:15:28
 12-19 04:15:19  I [微信:appbrand1] 设置:已挂上即时同步通道
 12-19 04:15:22  I [微信] 设置:收到设置界面的改动，立刻应用
 12-19 04:15:22  I [微信] 底栏:已卸载（设置里关掉了），微信原生底栏恢复
+12-19 04:15:28  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
+12-19 04:15:32  I [QQ] QQ:玻璃层已拆除
+12-19 04:15:32  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:15:51  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:16:13  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:17:47  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:17:53  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 04:17:55  I [QQ] 设置:收到设置界面的改动，立刻应用
+12-19 04:17:55  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:17:55  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-19 04:17:55  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-19 04:17:55  I [QQ] QQ:图标 4 格（线性 4 · 实心 4）
+12-19 04:17:55  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
+12-19 04:17:55  I [QQ] QQ:角标识别 频道=0 无候选
+12-19 04:17:55  I [QQ] QQ:角标识别 联系人=0 无候选
+12-19 04:17:55  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 04:17:55  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:17:55  I [QQ] 背景采样: frame · ok · 1280x460 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:17:55  I [QQ] QQ:底栏采样基线 1 层
+12-19 04:17:55  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-19 04:17:55  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-19 04:17:55  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 04:17:55  I [QQ] QQ:导航栏那条上的层 tab=0 RelativeLayout 1280x230 top=2575 bottom=2805/2772 真列表内(保护) 带内容
+12-19 04:17:55  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @0,2534 tabs=4）
+12-19 04:17:55  I [QQ] [QQ玻璃] 玻璃已绘制
+12-19 04:17:55  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
