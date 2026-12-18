@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:14:29
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:14:53
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -1238,3 +1238,9 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:14:29
 12-19 04:14:04  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=
 12-19 04:14:06  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
 12-19 04:14:14  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
+12-19 04:14:30  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 04:14:38  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
+12-19 04:14:50  I [QQ] QQ:导航栏那条上的层 tab=0 RelativeLayout 1280x230 top=2575 bottom=2805/2772 真列表内(保护) 带内容
+12-19 04:14:50  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 04:14:50  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:14:50  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 导航栏容器 RelativeLayout 1280x230
