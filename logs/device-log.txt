@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:08:04
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:08:25
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -1106,3 +1106,47 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:08:04
 12-19 04:08:02  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
 12-19 04:08:02  I [闲鱼] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
 12-19 04:08:02  I [闲鱼] 背景采样:这条是纯色，取景上移 468px 再采
+12-19 04:08:07  I [闲鱼] 背景采样:还是纯色，再上移一级到 936px
+12-19 04:08:07  I [闲鱼] Dock:Dock 收起（发起新页面，提前收）
+12-19 04:08:09  I [闲鱼] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:08:09  I [闲鱼] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1280x221
+12-19 04:08:09  I [闲鱼] Dock:闲鱼直发点击 第4格 FifthMainTabView
+12-19 04:08:10  I [闲鱼] Dock:Dock 收起（发起新页面，提前收）
+12-19 04:08:10  I [闲鱼] Dock:底栏底色摘掉 铺底导航栏底色 View 1280x65
+12-19 04:08:13  I [闲鱼] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（PermissionActivity）
+12-19 04:08:19  I [得物] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 04:08:19  I [得物] Dock:入口心跳 设置请求=已发
+12-19 04:08:21  I [得物] Dock:设置已同步（日志 开）
+12-19 04:08:21  I [得物] Dock:已挂上系统生命周期回调
+12-19 04:08:21  I [得物] 设置:收到设置界面的改动，立刻应用
+12-19 04:08:21  I [得物] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-19 04:08:21  I [得物] 得物:角标识别 探索=0 无候选
+12-19 04:08:21  I [得物] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
+12-19 04:08:21  I [得物] Dock:角标=[0, 0, 0, 0]
+12-19 04:08:21  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
+12-19 04:08:21  I [得物] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255
+12-19 04:08:21  W [得物] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:08:21  I [得物] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:08:21  I [得物] Dock:底栏采样基线 2 层
+12-19 04:08:21  I [得物] Dock:Dock 已挂上（com.shizhuang.duapp.modules.home.widget.TabLinearLayout 1280x227 @0,2545 tabs=4）
+12-19 04:08:21  I [得物] Dock:宿主策略 DW（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-19 04:08:21  I [得物] [QQ玻璃] 玻璃已绘制
+12-19 04:08:21  I [得物] Dock:LiquidTab移植 —— 回收原生底栏占位 2 处（DW）
+12-19 04:08:21  I [得物] Dock:LiquidTab移植 —— 得物 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-19 04:08:21  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2249 pad 0→162px（末项可滚到 Dock 上方 4dp）
+12-19 04:08:21  I [得物] 得物:角标识别 探索=-3 ImageView 图片 10x10dp @66%,10% notice(imageview/iv_discovery_notice)
+12-19 04:08:21  I [得物] Dock:角标=[0, 0, -3, 0]
+12-19 04:08:22  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→389px（末项可滚到 Dock 上方 4dp）
+12-19 04:08:22  I [得物] Dock:底栏底色摘掉 底部整宽底色 View 1280x227
+12-19 04:08:22  I [得物] Dock:底栏底色摘掉 底部整宽底色 DarkThemeView 1280x227
+12-19 04:08:22  I [得物] 背景采样:这条是纯色，取景上移 468px 再采
+12-19 04:08:22  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→246px（末项可滚到 Dock 上方 4dp）
+12-19 04:08:22  I [得物] Dock:底栏伴生层压掉 View 1280x227
+12-19 04:08:22  I [得物] Dock:底栏伴生层压掉 DarkThemeView 1280x227
+12-19 04:08:22  I [得物] Dock:底栏伴生层压掉 FrameLayout 1280x227
+12-19 04:08:22  I [得物] Dock:底栏底色摘掉 底栏带里那条纯色 View 1280x2
+12-19 04:08:24  I [得物] 设置:收到设置界面的改动，立刻应用
+12-19 04:08:24  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→288px（末项可滚到 Dock 上方 4dp）
+12-19 04:08:24  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→389px（末项可滚到 Dock 上方 4dp）
+12-19 04:08:24  I [得物] 背景采样:还是纯色，再上移一级到 936px
+12-19 04:08:24  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→246px（末项可滚到 Dock 上方 4dp）
