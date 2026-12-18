@@ -15,11 +15,15 @@ import com.aurora.dock.Glass;
  * 这里直接 hook Fragment 生命周期，按 Fragment 类名判断聊天页：
  * 原生底栏在点击处理那一帧就让位（事务提交、转场还没画），只等 onStart
  * 必然慢一拍 —— 用户 2026-12-17 反馈「比以前快一点，但还没做到像原生」。
- * 所以信号提前到最早处：FragmentTransaction.add/replace/show 构建事务那一刻
- * （还在点击处理里、转场第一帧之前）就收；onAttach/onCreateView/onViewCreated/
- * onStart/onResume 逐级兜底（自研容器不走事务时靠它们）。重复信号由控制器去重。
+ * 所以信号提前到最早处：事务 add/replace/show/attach 构建那一刻
+ * （还在点击处理里、转场第一帧之前）就收。事务与生命周期都不能只挂
+ * 抽象基类：具体事务类（BackStackRecord）重写 add/replace/show、聊天
+ * Fragment 子类重写 onAttach/onCreateView 且未必先调 super，挂基类会被
+ * 虚分发绕过——日志里聊天进入行缺席、只剩布局探针兜底就是这一段。
+ * 现同时挂具体事务类与 Fragment.perform* 分发点（框架必经、与子类
+ * 是否调 super 无关），onAttach/onStart 等只作兜底。重复信号由控制器去重。
  * 事务构建了却没提交的误收，靠布局监听的返回检查摆回，不会长期藏着。
- * onPause / onDestroyView 触发返回检查（节点摘掉当帧摆回，不等轮询）。
+ * performPause/performDestroyView 与事务 hide/remove/detach 触发返回检查。
  */
 public final class WxChatFragment {
 
@@ -34,7 +38,9 @@ public final class WxChatFragment {
         hookOne(cl, "androidx.fragment.app.Fragment");
         hookOne(cl, "android.app.Fragment");
         hookTransaction(cl, "androidx.fragment.app.FragmentTransaction");
+        hookTransaction(cl, "androidx.fragment.app.BackStackRecord");
         hookTransaction(cl, "android.app.FragmentTransaction");
+        hookTransaction(cl, "android.app.BackStackRecord");
         Glass.log("聊天Fragment:已挂上");
     }
 
@@ -42,98 +48,71 @@ public final class WxChatFragment {
         try {
             Class<?> cls = XposedHelpers.findClassIfExists(className, cl);
             if (cls == null) return;
-            // 最早的生命周期信号：attach/createView/viewCreated 都在 onStart 之前，
-            // 转场第一帧还没画。子类没调 super 时这几条会漏，事务钩子兜底。
-            String[] early = {"onAttach", "onCreateView", "onViewCreated", "onStart"};
-            for (final String method : early) {
-                XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
-                        try {
-                            if (!isChat(param.thisObject)) {
-                                // 非聊天 Fragment 也是框架信号：主 tab 换页/
-                                // 内容铺开时即时 discovery/tick，不等 poll。
-                                Activity host = activityOf(param.thisObject);
-                                if (host != null) {
-                                    com.aurora.dock.apps.wechat.WxDockController
-                                            .onFrameworkSignal(host, "fragment", false);
+            // perform* 是 FragmentManager 的分发点，子类重写 onAttach/
+            // onCreateView 且不调 super 时基类钩子会被绕过，perform* 不会。
+            String[] enter = {"performAttach", "performCreateView", "performViewCreated",
+                    "performStart", "performResume",
+                    "onAttach", "onCreateView", "onViewCreated", "onStart", "onResume"};
+            for (final String method : enter) {
+                try {
+                    XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (!isChat(param.thisObject)) {
+                                    if (method.equals("performAttach")
+                                            || method.equals("performStart")) {
+                                        Activity host = activityOf(param.thisObject);
+                                        if (host != null) {
+                                            com.aurora.dock.apps.wechat.WxDockController
+                                                    .onFrameworkSignal(host, "fragment", false);
+                                        }
+                                    }
+                                    return;
                                 }
-                                return;
-                            }
-                            Activity act = activityOf(param.thisObject);
-                            if (act == null && param.args != null) {
-                                for (Object a : param.args) {
-                                    if (a instanceof Activity) { act = (Activity) a; break; }
+                                Activity act = activityOf(param.thisObject);
+                                if (act == null && param.args != null) {
+                                    for (Object a : param.args) {
+                                        if (a instanceof Activity) { act = (Activity) a; break; }
+                                    }
                                 }
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onChatFragmentEnter(act, method + ":"
+                                                + param.thisObject.getClass().getSimpleName());
+                            } catch (Throwable ignored) {
                             }
-                            Glass.log("聊天Fragment:" + method + " "
-                                    + param.thisObject.getClass().getName());
-                            com.aurora.dock.apps.wechat.WxDockController
-                                    .onChatFragmentEnter(act);
-                        } catch (Throwable ignored) {
                         }
-                    }
-                });
+                    });
+                } catch (Throwable ignored) {
+                }
             }
-            XposedBridge.hookAllMethods(cls, "onStart", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    try {
-                        if (!isChat(param.thisObject)) return;
-                        Activity act = activityOf(param.thisObject);
-                        Glass.log("聊天Fragment:start "
-                                + param.thisObject.getClass().getName());
-                        com.aurora.dock.apps.wechat.WxDockController.onChatFragmentEnter(act);
-                    } catch (Throwable ignored) {
-                    }
+            String[] leave = {"performPause", "performDestroyView",
+                    "onPause", "onDestroyView"};
+            for (final String method : leave) {
+                try {
+                    XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (!isChat(param.thisObject)) return;
+                                Activity act = activityOf(param.thisObject);
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onChatFragmentLeave(act, method + ":"
+                                                + param.thisObject.getClass().getSimpleName());
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+                } catch (Throwable ignored) {
                 }
-            });
-            XposedBridge.hookAllMethods(cls, "onResume", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    try {
-                        if (!isChat(param.thisObject)) return;
-                        Activity act = activityOf(param.thisObject);
-                        Glass.log("聊天Fragment:resume "
-                                + param.thisObject.getClass().getName());
-                        com.aurora.dock.apps.wechat.WxDockController.onChatFragmentEnter(act);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            });
-            XposedBridge.hookAllMethods(cls, "onPause", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    try {
-                        if (!isChat(param.thisObject)) return;
-                        Activity act = activityOf(param.thisObject);
-                        Glass.log("聊天Fragment:pause "
-                                + param.thisObject.getClass().getName());
-                        com.aurora.dock.apps.wechat.WxDockController.onChatFragmentLeave(act);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            });
-            XposedBridge.hookAllMethods(cls, "onDestroyView", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    try {
-                        if (!isChat(param.thisObject)) return;
-                        Activity act = activityOf(param.thisObject);
-                        Glass.log("聊天Fragment:destroyView "
-                                + param.thisObject.getClass().getName());
-                        com.aurora.dock.apps.wechat.WxDockController.onChatFragmentLeave(act);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            });
+            }
         } catch (Throwable t) {
             Glass.warn("聊天Fragment:挂 " + className + " 失败: " + t);
         }
     }
 
     /**
-     * 事务构建即收：add/replace/show 的参数里出现聊天 Fragment，
+     * 事务构建即收：add/replace/show/attach 的参数里出现聊天 Fragment，
      * 说明点击处理正在把聊天页推上来 —— 这一刻还在转场第一帧之前，
      * 与原生底栏让位同帧。commit 是异步的，等它执行/onStart 就晚了。
      */
@@ -141,25 +120,51 @@ public final class WxChatFragment {
         try {
             Class<?> cls = XposedHelpers.findClassIfExists(className, cl);
             if (cls == null) return;
-            String[] methods = {"add", "replace", "show"};
-            for (final String method : methods) {
-                XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
-                        try {
-                            if (param.args == null) return;
-                            for (Object a : param.args) {
-                                if (a == null || !isChat(a)) continue;
-                                Glass.log("聊天Fragment:事务" + method + " "
-                                        + a.getClass().getName());
-                                com.aurora.dock.apps.wechat.WxDockController
-                                        .onChatFragmentEnter(activityOf(a));
-                                return;
+            String[] enter = {"add", "replace", "show", "attach"};
+            for (final String method : enter) {
+                try {
+                    XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (param.args == null) return;
+                                for (Object a : param.args) {
+                                    if (a == null || !isChat(a)) continue;
+                                    com.aurora.dock.apps.wechat.WxDockController
+                                            .onChatFragmentEnter(activityOf(a),
+                                                    "transaction-" + method + ":"
+                                                            + a.getClass().getSimpleName());
+                                    return;
+                                }
+                            } catch (Throwable ignored) {
                             }
-                        } catch (Throwable ignored) {
                         }
-                    }
-                });
+                    });
+                } catch (Throwable ignored) {
+                }
+            }
+            String[] leave = {"hide", "remove", "detach"};
+            for (final String method : leave) {
+                try {
+                    XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (param.args == null) return;
+                                for (Object a : param.args) {
+                                    if (a == null || !isChat(a)) continue;
+                                    com.aurora.dock.apps.wechat.WxDockController
+                                            .onChatFragmentLeave(activityOf(a),
+                                                    "transaction-" + method + ":"
+                                                            + a.getClass().getSimpleName());
+                                    return;
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+                } catch (Throwable ignored) {
+                }
             }
         } catch (Throwable t) {
             Glass.warn("聊天Fragment:挂事务 " + className + " 失败: " + t);
@@ -170,7 +175,7 @@ public final class WxChatFragment {
         if (fragment == null) return false;
         String name = fragment.getClass().getName().toLowerCase(java.util.Locale.ROOT);
         return name.contains("chatting") || name.contains("chatroom")
-                || name.contains("chatfooter");
+                || name.contains("chatfooter") || name.contains("bizchat");
     }
 
     private static Activity activityOf(Object fragment) {

@@ -75,6 +75,7 @@ public final class WechatEntry {
         hookActivityDestroy();
         hookWindowFocus();
         hookStarts();
+        hookVisibilitySignals();
         hookPopups();
         hookApplication(true);
         registerToCurrentApplication();
@@ -322,30 +323,136 @@ public final class WechatEntry {
             protected void beforeHookedMethod(MethodHookParam param) {
                 try {
                     Object self = param.thisObject;
-                    if (!(self instanceof Activity)) return;
-                    com.aurora.dock.apps.wechat.WxDockController.onLeaving((Activity) self);
+                    Activity act = self instanceof Activity ? (Activity) self
+                            : self instanceof Context ? activityOfContext((Context) self)
+                            : null;
+                    if (act != null) {
+                        com.aurora.dock.apps.wechat.WxDockController.onLeaving(act);
+                    }
                 } catch (Throwable ignored) {
                 }
             }
         };
+        // 逐个挂、单个失败不拖垮其余：微信可能走带 Bundle 的重载、
+        // startActivityFromChild/Fragment，或拿包装 Context 发车，
+        // 只挂三个基础重载会漏掉发车那一帧（进聊天隐藏慢一拍的一段）。
         try {
             XposedHelpers.findAndHookMethod(Activity.class, "startActivity",
                     android.content.Intent.class, hook);
-            XposedHelpers.findAndHookMethod(Activity.class, "startActivityForResult",
-                    android.content.Intent.class, int.class, hook);
+        } catch (Throwable ignored) {
+        }
+        try {
             XposedHelpers.findAndHookMethod(Activity.class, "startActivity",
                     android.content.Intent.class, android.os.Bundle.class, hook);
-            Glass.log("底栏:已挂上 startActivity 提前收起");
+        } catch (Throwable ignored) {
+        }
+        try {
+            XposedHelpers.findAndHookMethod(Activity.class, "startActivityForResult",
+                    android.content.Intent.class, int.class, hook);
+        } catch (Throwable ignored) {
+        }
+        try {
+            XposedHelpers.findAndHookMethod(Activity.class, "startActivityForResult",
+                    android.content.Intent.class, int.class, android.os.Bundle.class, hook);
+        } catch (Throwable ignored) {
+        }
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "startActivityFromChild", hook);
+        } catch (Throwable ignored) {
+        }
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "startActivityFromFragment", hook);
+        } catch (Throwable ignored) {
+        }
+        try {
+            XposedHelpers.findAndHookMethod(ContextWrapper.class, "startActivity",
+                    android.content.Intent.class, hook);
+        } catch (Throwable ignored) {
+        }
+        try {
+            XposedHelpers.findAndHookMethod(ContextWrapper.class, "startActivity",
+                    android.content.Intent.class, android.os.Bundle.class, hook);
+        } catch (Throwable ignored) {
+        }
+        Glass.log("底栏:已挂上 startActivity 提前收起（含重载/包装 Context）");
+    }
+
+    /** 聊天独有节点类：与控制器探针同一组名字，类级缓存过滤热路径。 */
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, Boolean> CHAT_NODE_CLASS =
+            new java.util.concurrent.ConcurrentHashMap<Class<?>, Boolean>();
+
+    private static volatile Class<?> lastChatNodeClass;
+    private static volatile boolean lastChatNodeHit;
+
+    private static boolean isChatNodeClass(Class<?> cls) {
+        if (cls == lastChatNodeClass) return lastChatNodeHit;
+        Boolean cached = CHAT_NODE_CLASS.get(cls);
+        if (cached == null) {
+            String name = cls.getName();
+            cached = name.contains("ChattingFooter")
+                    || name.contains("MMChattingListView")
+                    || name.contains("ChattingAvatar")
+                    || name.contains("chatting.viewitems");
+            CHAT_NODE_CLASS.put(cls, cached);
+        }
+        lastChatNodeClass = cls;
+        lastChatNodeHit = cached;
+        return cached;
+    }
+
+    /**
+     * 显隐信号：原生底栏被宿主藏起/摆回、聊天节点被摆出来，都是与原生
+     * 同帧的硬信号，比布局探针（32ms 节流+树遍历）和轮询早。
+     * 只认底栏类与聊天节点类，其余 View 一次类缓存查询即放行。
+     */
+    private static void hookVisibilitySignals() {
+        try {
+            XposedBridge.hookAllMethods(View.class, "setVisibility", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param.args == null || param.args.length < 1
+                                || !(param.args[0] instanceof Integer)
+                                || !(param.thisObject instanceof View)) return;
+                        View v = (View) param.thisObject;
+                        int visibility = (Integer) param.args[0];
+                        if (v.getVisibility() == visibility) return;
+                        if (isBarClass(v.getClass())) {
+                            Activity act = activityOf(v);
+                            if (act == null) return;
+                            if (visibility != View.VISIBLE) {
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onNativeBarHidden(act);
+                            } else {
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onNativeBarShown(act);
+                            }
+                        } else if (visibility == View.VISIBLE
+                                && isChatNodeClass(v.getClass())) {
+                            Activity act = activityOf(v);
+                            if (act != null) {
+                                com.aurora.dock.apps.wechat.WxDockController
+                                        .onChatFragmentEnter(act, "chat-node-visible:"
+                                                + v.getClass().getSimpleName());
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            Glass.log("底栏:已挂上底栏/聊天节点显隐信号");
         } catch (Throwable t) {
-            Glass.warn("底栏:挂 startActivity 失败 " + t);
+            Glass.warnOnce("wx-visibility-hook", "挂显隐信号失败: " + t);
         }
     }
 
     /**
-     * 「＋」面板 / 大弹层：出来就收 Dock，关掉再放回来。
+     * 通用大弹层：出来就收 Dock，关掉再放回来。
      *
-     * 只认「够大的」：＋面板是整屏宽、接近半屏高；长按菜单、输入法候选是小窗，
-     * 不能因为它们把底栏收掉。
+     * 只认「够大的」：长按菜单、输入法候选是小窗，不能因为它们把底栏收掉。
+     * 右上角「＋」菜单按用户决定不隐藏 Dock：它若走 PopupWindow/Dialog
+     * 且尺寸够大，会被这条通用判据误收，所以按菜单条目组合单独豁免；
+     * 其它大弹层判据不变。
      */
     private static void hookPopups() {
         final java.util.WeakHashMap<Object, Boolean> counted =
@@ -365,8 +472,7 @@ public final class WechatEntry {
                             try {
                                 View c = popupContent(self);
                                 if (c == null) return;
-                                // 「＋」菜单弹窗、聊天消息长按菜单一律恢复微信原生面板，
-                                // 弹层只保留下面那条「够大就收起 Dock」的判据。
+                                if (isPlusMenu(c)) return;
                                 android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
                                 if (c.getWidth() >= dm.widthPixels * 0.55f
                                         || c.getHeight() >= dm.heightPixels * 0.28f) {
@@ -403,10 +509,46 @@ public final class WechatEntry {
             XposedBridge.hookAllMethods(dlg, "show", shown);
             XposedBridge.hookAllMethods(dlg, "dismiss", gone);
             XposedBridge.hookAllMethods(dlg, "hide", gone);
-            Glass.log("底栏:已挂上弹层 / 面板监听");
+            Glass.log("底栏:已挂上大弹层监听（＋菜单豁免）");
         } catch (Throwable t) {
             Glass.warn("底栏:挂弹层监听失败 " + t);
         }
+    }
+
+    /**
+     * 右上角「＋」菜单的条目组合。只用于豁免通用大弹层判据，不参与
+     * Dock 显隐：菜单打开时 Dock 保持显示，点进添加朋友等二级页仍由
+     * 页面启动/标题判据收起。要求至少三条菜单独有组合，避免普通确认框
+     * 偶然带一条同名文字就被豁免。
+     */
+    private static boolean isPlusMenu(View root) {
+        if (root == null) return false;
+        java.util.HashSet<String> hits = new java.util.HashSet<String>();
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        q.add(root);
+        int budget = 1200;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null || !v.isShown()) continue;
+            if (v instanceof android.widget.TextView) {
+                CharSequence cs = ((android.widget.TextView) v).getText();
+                String t = cs == null ? "" : cs.toString().trim();
+                if (t.equals("发起群聊") || t.equals("添加朋友")
+                        || t.equals("扫一扫") || t.equals("收付款")
+                        || t.equals("帮助与反馈")) {
+                    hits.add(t);
+                    if (hits.size() >= 3) return true;
+                }
+            }
+            if (v instanceof android.view.ViewGroup) {
+                android.view.ViewGroup g = (android.view.ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View c = g.getChildAt(i);
+                    if (c != null) q.add(c);
+                }
+            }
+        }
+        return false;
     }
 
     private static View popupContent(Object self) {
@@ -615,6 +757,37 @@ public final class WechatEntry {
      */
     private static void hookBarAddRemove() {
         try {
+            // 聊天节点挂进树的那一刻（布局/绘制之前）就收 Dock，
+            // 不等布局探针遍历到它。before 钩子保证先于第一帧。
+            XposedHelpers.findAndHookMethod(android.view.ViewGroup.class, "addView",
+                    View.class, int.class, android.view.ViewGroup.LayoutParams.class,
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (param.args == null || param.args.length < 1
+                                        || !(param.args[0] instanceof View)) return;
+                                View child = (View) param.args[0];
+                                if (!isChatNodeClass(child.getClass())) return;
+                                // 预加载进隐藏容器的聊天节点不算进入：
+                                // 父容器已显示且节点本身可见才当早信号，
+                                // 隐藏容器后来打开时靠显隐/底栏/探针信号。
+                                if (child.getVisibility() != View.VISIBLE) return;
+                                if (param.thisObject instanceof View
+                                        && !((View) param.thisObject).isShown()) return;
+                                Activity act = activityOf(child);
+                                if (act == null && param.thisObject instanceof View) {
+                                    act = activityOf((View) param.thisObject);
+                                }
+                                if (act != null) {
+                                    com.aurora.dock.apps.wechat.WxDockController
+                                            .onChatFragmentEnter(act, "chat-node-addView:"
+                                                    + child.getClass().getSimpleName());
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
             XposedHelpers.findAndHookMethod(android.view.ViewGroup.class, "addView",
                     View.class, int.class, android.view.ViewGroup.LayoutParams.class,
                     new XC_MethodHook() {

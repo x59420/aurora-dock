@@ -11885,6 +11885,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             String[] labels = new String[shown];
             String[] shownNames = new String[shown];
             int[] badges = new int[shown];
+            String[] badgeTexts = new String[shown];
+            android.graphics.Bitmap[] badgeImages = new android.graphics.Bitmap[shown];
             String[] fixed = Hosts.splitLabels(pkg);
             for (int i = 0; i < shown; i++) {
                 int nativeIdx = h.tabMap[i];
@@ -11939,7 +11941,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     labels[i] = "";   // 闲鱼卖闲置：只要图标不要文字（名字内部识别保留）
                 }
                 badges[i] = real && nativeIdx >= 0 && nativeIdx < h.tabs.size()
-                        ? badgeOf(h.tabs.get(nativeIdx), shownNames[i]) : 0;
+                        ? badgeOf(h.tabs.get(nativeIdx), shownNames[i], badgeTexts, badgeImages, i) : 0;
             }
 
             try {
@@ -12125,11 +12127,17 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 角标：抖音「消息」那种未读数。数字变了才重传（含变回 0 清掉）；
             // 玻璃层重建也要重传，否则新层角标状态和签名对不上。
             int badgeSig = 17;
-            for (int i = 0; i < shown; i++) badgeSig = badgeSig * 31 + badges[i];
+            for (int i = 0; i < shown; i++) {
+                badgeSig = badgeSig * 31 + badges[i];
+                badgeSig = badgeSig * 31 + (badgeTexts[i] == null ? 0 : badgeTexts[i].hashCode());
+                badgeSig = badgeSig * 31 + System.identityHashCode(badgeImages[i]);
+            }
             badgeSig = badgeSig * 31 + System.identityHashCode(h.layer);
             if (badgeSig != h.badgeSig) {
                 h.badgeSig = badgeSig;
                 iso.setBadges(badges);
+                iso.setBadgeTexts(badgeTexts);
+                iso.setBadgeImages(badgeImages);
                 Glass.log("Dock:角标=" + java.util.Arrays.toString(badges));
             }
 
@@ -12211,46 +12219,173 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 抖音原生底栏的角标是贴在图标右上角的一个小红点 + 数字。我们把原生底栏画透明之后
      * 那个数字跟着一起没了，玻璃上就没角标了。这里把数字读出来，交给渲染层画回去。
      */
-    private static int badgeOf(View tab, String label) {
-        if (tab == null) return 0;
+    // 角标识别（2026-12-19 用户定：现在就接，不等自然出现未读再抓）：
+    // 逐格扫原生格子树，数字/纯红点/自绘指示器都认，挂回同格。
+    // 编码：0 无、-1 纯红点、-2 文字（badgeTexts 同格）、-3 图片（badgeImages 同格）、
+    // 1~99 数字、100 = 99+。实时跟随原生：每轮刷新重扫，出现/变化/消失同步，
+    // 消失即清零不残留（签名含全形态，见各调用点）。
+    // 落点门按 2026-12-19 用户清单（见 badgeIsMessageTab）；没念到的格不画。
+    // 运营数字（券额/金币/折扣）靠位置
+    // （图标右上）+ 小字号 + 红底/红字特征过滤，不靠写死格名。
+    private static String lastBadgeDiag = "";
+
+    private static int badgeOf(View tab, String label,
+            String[] badgeTexts, android.graphics.Bitmap[] badgeImages, int idx) {
+        if (badgeTexts != null && idx >= 0 && idx < badgeTexts.length) badgeTexts[idx] = null;
+        if (badgeImages != null && idx >= 0 && idx < badgeImages.length) badgeImages[idx] = null;
+        if (tab == null || !badgeIsMessageTab(label)) return 0;
         try {
+            float density = tab.getResources().getDisplayMetrics().density;
+            if (density <= 0f) density = 1f;
+            int[] tabLoc = new int[2];
+            tab.getLocationOnScreen(tabLoc);
+            int tabW = tab.getWidth(), tabH = tab.getHeight();
+            int best = 0;
+            boolean dot = false;
+            String bestText = null;
+            android.graphics.Bitmap bestImage = null;
+            String diag = "";
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
             q.add(tab);
-            int budget = 40;
+            int budget = 80;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
-                // 看完提示后宿主多半只把角标藏起来（GONE / INVISIBLE / alpha 归零 /
-                // 缩到 0），文字还留在 TextView 里。以前不看可见性、只读文字，
-                // 原生角标没了玻璃上还顶着旧数字。隐藏的子树整棵跳过。
-                // alpha 走 SelfMask.effectiveAlpha：我们自己压零的层按原值算，
-                // 不会把整条底栏误判成隐藏。
+                // 宿主藏起来的角标（GONE/INVISIBLE/原 alpha 归零/缩到 0）整棵跳过；
+                // alpha 用 effectiveAlpha：我们遮罩压的 0 不算宿主隐藏。
                 if (v.getVisibility() != View.VISIBLE
                         || TiebaSelfMask.effectiveAlpha(v) <= 0.02f
                         || Math.abs(v.getScaleX()) <= 0.01f
                         || Math.abs(v.getScaleY()) <= 0.01f) {
                     continue;
                 }
-                if (v instanceof TextView) {
-                    // 字色透明 / 已布局却零尺寸，同样是藏起来的角标。
-                    if ((((TextView) v).getCurrentTextColor() >>> 24) == 0) continue;
-                    if (tab.getWidth() > 0 && v != tab
-                            && (v.getWidth() == 0 || v.getHeight() == 0)) continue;
-                    CharSequence t = ((TextView) v).getText();
-                    String s = t == null ? "" : t.toString().trim();
-                    // 认两种：纯数字（「3」「99+」），以及「未读消息 3」「3 条未读」这种
-                    // 带字的角标（抖音给的是后者，以前完全读不到，所以没有红点）。
-                    if (s.length() > 0 && s.length() <= 16 && !s.equals(label)) {
-                        String num = s.replaceAll("[^0-9]", "");
-                        boolean plausible = num.length() > 0
-                                && (s.replaceAll("[0-9+\\s]", "").length() <= 6)
-                                && (s.length() <= 4 || s.contains("未读") || s.contains("条")
-                                || s.contains("新"));
-                        if (plausible) {
-                            try {
-                                return Math.max(1, Integer.parseInt(num));
-                            } catch (Throwable ignored) {
-                                return 1;
+                if (v != tab && v.getWidth() > 0 && v.getHeight() > 0) {
+                    int[] loc = new int[2];
+                    v.getLocationOnScreen(loc);
+                    float wDp = v.getWidth() / density;
+                    float hDp = v.getHeight() / density;
+                    // 格内相对位置：角标在图标右上，中心 x 偏右、y 在上半。
+                    float cx = tabW > 0 ? (loc[0] + v.getWidth() / 2f - tabLoc[0]) / tabW : 0.6f;
+                    float cy = tabH > 0 ? (loc[1] + v.getHeight() / 2f - tabLoc[1]) / tabH : 0.3f;
+                    boolean upperRight = cx >= 0.36f && cy <= 0.62f;
+                    String hint = badgeNameHint(v);
+                    boolean nameHint = hint.length() > 0;
+                    boolean redBg = badgeIsRed(badgeDrawableColor(v.getBackground()))
+                            || badgeIsRed(badgeDrawableColor(v.getForeground()));
+                    if (v instanceof TextView) {
+                        TextView tv = (TextView) v;
+                        if (((tv.getCurrentTextColor() >>> 24) != 0)) {
+                            CharSequence t = tv.getText();
+                            String s = t == null ? "" : t.toString().trim();
+                            int num = badgeParseCount(s, label);
+                            if (num == 0) {
+                                CharSequence cd = v.getContentDescription();
+                                if (cd != null) num = badgeParseCount(cd.toString().trim(), label);
+                            }
+                            if (num > 0) {
+                                float textSp = tv.getTextSize() / density;
+                                boolean redText = badgeIsRed(tv.getCurrentTextColor());
+                                boolean whiteText = badgeIsWhite(tv.getCurrentTextColor());
+                                // 数字角标：小尺寸 + 右上位置，再加红底/红字/
+                                // 白字红底/小字号/未读文案任一特征，挡运营数字。
+                                boolean feature = redBg || redText || (whiteText && redBg)
+                                        || textSp <= 12.5f || s.contains("未读")
+                                        || s.contains("新消息") || nameHint;
+                                if (upperRight && wDp <= 44f && hDp <= 27f
+                                        && textSp <= 15f && feature
+                                        && (redBg || redText || cy <= 0.5f || nameHint)) {
+                                    if (num > best) {
+                                        best = num;
+                                        diag = v.getClass().getSimpleName() + " \"" + s
+                                                + "\" " + Math.round(wDp) + "x" + Math.round(hDp)
+                                                + "dp @" + Math.round(cx * 100) + "%,"
+                                                + Math.round(cy * 100) + "%"
+                                                + (redBg ? " 红底" : "") + (redText ? " 红字" : "")
+                                                + (hint.length() > 0 ? " " + hint : "");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // 文字角标：右上小字号短文本 + 红底/红字/角标名特征，读原文字照画；
+                    // 非格标签本身、非运营文案（价格/折扣/券/金币等）。数字已认到时不抢。
+                    if (best == 0 && bestText == null && v instanceof TextView) {
+                        TextView tv2 = (TextView) v;
+                        CharSequence t2 = tv2.getText();
+                        String s2 = t2 == null ? "" : t2.toString().trim();
+                        float textSp2 = tv2.getTextSize() / density;
+                        boolean redText2 = badgeIsRed(tv2.getCurrentTextColor());
+                        if (upperRight && s2.length() >= 1 && s2.length() <= 6
+                                && !s2.equals(label) && badgeParseCount(s2, label) == 0
+                                && !s2.contains("元") && !s2.contains("折")
+                                && !s2.contains("券") && !s2.contains("金币")
+                                && !s2.contains("%") && !s2.contains("¥")
+                                && !s2.contains("￥") && !s2.contains("免费")
+                                && wDp <= 56f && hDp <= 27f && textSp2 <= 13f
+                                && ((tv2.getCurrentTextColor() >>> 24) != 0)
+                                && (redBg || redText2 || nameHint)) {
+                            bestText = s2;
+                            diag = v.getClass().getSimpleName() + " 文字\"" + s2 + "\" "
+                                    + Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
+                                    + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%"
+                                    + (redBg ? " 红底" : "") + (redText2 ? " 红字" : "")
+                                    + (hint.length() > 0 ? " " + hint : "");
+                        }
+                    }
+                    // 纯红点 / 自绘指示器：小尺寸、右上、红色或名字带角标语义。
+                    // 贴吧 MainTabBottomOptIndicator、腾讯先锋 MsgView、YouTube
+                    // 末格红圆 ImageView 都走这条；宽薄的选中下划线靠宽高比排除。
+                    boolean selfDrawn = hint.contains("msgview") || hint.contains("badge")
+                            || hint.contains("reddot") || hint.contains("unread")
+                            || hint.contains("indicator");
+                    boolean smallDot = wDp >= 3.5f && wDp <= 17f && hDp >= 3.5f && hDp <= 17f
+                            && wDp <= hDp * 1.9f && hDp <= wDp * 1.9f;
+                    boolean tintRed = false;
+                    if (v instanceof ImageView) {
+                        try {
+                            android.content.res.ColorStateList tint =
+                                    ((ImageView) v).getImageTintList();
+                            tintRed = tint != null && badgeIsRed(tint.getDefaultColor());
+                        } catch (Throwable ignored) {
+                        }
+                        if (!tintRed) {
+                            tintRed = badgeIsRed(badgeDrawableColor(
+                                    ((ImageView) v).getDrawable()));
+                        }
+                    }
+                    if (best == 0 && upperRight && (smallDot || selfDrawn)
+                            && wDp <= 32f && hDp <= 32f && wDp <= hDp * 3f
+                            && (redBg || tintRed || nameHint)) {
+                        // 有文字的 TextView 不算红点（数字那条已处理）。
+                        boolean hasText = v instanceof TextView
+                                && ((TextView) v).getText() != null
+                                && ((TextView) v).getText().toString().trim().length() > 0;
+                        if (!hasText) {
+                            // 图片角标：右上小 ImageView 带原生 Drawable 就复制一份画
+                            // （constantState 新实例+mutate，不共享宿主状态）；复制不到
+                            // 或自绘无 Drawable 时退纯红点。
+                            if (bestImage == null && v instanceof ImageView) {
+                                android.graphics.drawable.Drawable src =
+                                        ((ImageView) v).getDrawable();
+                                if (src != null) {
+                                    bestImage = badgeCopyDrawable(src,
+                                            v.getWidth(), v.getHeight());
+                                    if (bestImage != null) {
+                                        diag = v.getClass().getSimpleName() + " 图片 "
+                                                + Math.round(wDp) + "x" + Math.round(hDp)
+                                                + "dp @" + Math.round(cx * 100) + "%,"
+                                                + Math.round(cy * 100) + "%"
+                                                + (hint.length() > 0 ? " " + hint : "");
+                                    }
+                                }
+                            }
+                            dot = true;
+                            if (diag.length() == 0) {
+                                diag = v.getClass().getSimpleName() + " 红点 "
+                                        + Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
+                                        + Math.round(cx * 100) + "%,"
+                                        + Math.round(cy * 100) + "%"
+                                        + (hint.length() > 0 ? " " + hint : "");
                             }
                         }
                     }
@@ -12259,6 +12394,161 @@ public static void takeOverBand55(Activity act, Holder h) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
+            }
+            int result = best > 0 ? best
+                    : (bestText != null ? -2
+                    : (bestImage != null ? -3 : (dot ? -1 : 0)));
+            if (result == -2 && badgeTexts != null && idx >= 0
+                    && idx < badgeTexts.length) badgeTexts[idx] = bestText;
+            if (result == -3 && badgeImages != null && idx >= 0
+                    && idx < badgeImages.length) badgeImages[idx] = bestImage;
+            if (result != 0) {
+                String key = label + "=" + result + " " + diag;
+                if (!key.equals(lastBadgeDiag)) {
+                    lastBadgeDiag = key;
+                    Glass.log("贴吧:角标识别 " + key);
+                }
+            }
+            return result;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    /** 落点门（2026-12-19 用户清单）：只接消息格（消息/私信/聊天/Messages/Chats/Direct/Inbox）。没念到的格一律不接。 */
+    private static boolean badgeIsMessageTab(String label) {
+        if (label == null) return false;
+        String s = label.trim();
+        if (s.contains("消息") || s.contains("私信") || s.contains("聊天")) return true;
+        String low = s.toLowerCase(java.util.Locale.ROOT);
+        return low.contains("message") || low.contains("chat")
+                || low.contains("direct") || low.contains("inbox");
+    }
+
+    /** 解析角标数字：纯数字/99+/「3 条未读」/「未读消息 3」；运营文案返回 0。 */
+    private static int badgeParseCount(String s, String label) {
+        if (s == null || s.length() == 0 || s.length() > 16) return 0;
+        if (label != null && s.equals(label)) return 0;
+        if (s.contains("元") || s.contains("折") || s.contains("券")
+                || s.contains("金币") || s.contains("%") || s.contains("¥")
+                || s.contains("￥")) return 0;
+        boolean unread = s.contains("未读") || s.contains("新消息") || s.contains("条");
+        String num = s.replaceAll("[^0-9]", "");
+        if (num.length() == 0 || num.length() > 4) return 0;
+        boolean pure = s.matches("[0-9]+\\+?");
+        if (!pure && !unread) return 0;
+        if (!pure && s.replaceAll("[0-9+\\s]", "").length() > 6) return 0;
+        try {
+            int n = Integer.parseInt(num);
+            if (n <= 0) return 0;
+            if (s.contains("+") || n > 99) return 100;
+            return n;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    // 图片角标复制缓存：同一 Drawable 对象+同尺寸复用同一 Bitmap，
+    // 签名才稳定，不会每轮刷新都重推渲染层；宿主换 Drawable 即重新复制。
+    private static android.graphics.drawable.Drawable lastBadgeSrc;
+    private static android.graphics.Bitmap lastBadgeBmp;
+    private static int lastBadgeW;
+    private static int lastBadgeH;
+
+    /** 复制原生角标 Drawable 成 Bitmap（新实例+mutate 防共享状态）；失败返回 null 退红点。 */
+    private static android.graphics.Bitmap badgeCopyDrawable(
+            android.graphics.drawable.Drawable src, int wPx, int hPx) {
+        try {
+            int w = Math.max(1, Math.min(96, wPx));
+            int h = Math.max(1, Math.min(96, hPx));
+            if (src == lastBadgeSrc && lastBadgeBmp != null
+                    && w == lastBadgeW && h == lastBadgeH) return lastBadgeBmp;
+            android.graphics.drawable.Drawable copy = src.getConstantState() != null
+                    ? src.getConstantState().newDrawable() : src;
+            copy = copy.mutate();
+            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(
+                    w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+            copy.setBounds(0, 0, w, h);
+            copy.draw(canvas);
+            lastBadgeSrc = src;
+            lastBadgeBmp = bmp;
+            lastBadgeW = w;
+            lastBadgeH = h;
+            return bmp;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** 类名/资源名里的角标语义（badge/red/dot/unread/msg/indicator）。 */
+    private static String badgeNameHint(View v) {
+        try {
+            String name = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            String simple = name.substring(name.lastIndexOf('.') + 1);
+            String idName = "";
+            try {
+                if (v.getId() != View.NO_ID) {
+                    idName = v.getResources().getResourceEntryName(v.getId())
+                            .toLowerCase(java.util.Locale.ROOT);
+                }
+            } catch (Throwable ignored) {
+            }
+            String all = simple + " " + idName;
+            String[] keys = {"badge", "reddot", "red_dot", "unread", "msgview",
+                    "indicator", "dot", "msg", "red"};
+            for (String k : keys) {
+                if (all.contains(k)) return k + "(" + simple
+                        + (idName.length() > 0 ? "/" + idName : "") + ")";
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
+    }
+
+    private static boolean badgeIsRed(int c) {
+        if ((c >>> 24) == 0) return false;
+        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        return r >= 150 && r > g * 1.55f && r > b * 1.35f;
+    }
+
+    private static boolean badgeIsWhite(int c) {
+        if ((c >>> 24) == 0) return false;
+        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        return r >= 225 && g >= 225 && b >= 225;
+    }
+
+    /** 从背景/前景 drawable 里取代表色（纯色/渐变/图层/状态），取不到返回 0。 */
+    private static int badgeDrawableColor(android.graphics.drawable.Drawable d) {
+        return badgeDrawableColor(d, 0);
+    }
+
+    private static int badgeDrawableColor(android.graphics.drawable.Drawable d, int depth) {
+        if (d == null || depth > 3) return 0;
+        try {
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                return ((android.graphics.drawable.ColorDrawable) d).getColor();
+            }
+            if (d instanceof android.graphics.drawable.GradientDrawable) {
+                android.content.res.ColorStateList c =
+                        ((android.graphics.drawable.GradientDrawable) d).getColor();
+                return c == null ? 0 : c.getDefaultColor();
+            }
+            if (d instanceof android.graphics.drawable.LayerDrawable) {
+                android.graphics.drawable.LayerDrawable layer =
+                        (android.graphics.drawable.LayerDrawable) d;
+                for (int i = 0; i < layer.getNumberOfLayers(); i++) {
+                    int c = badgeDrawableColor(layer.getDrawable(i), depth + 1);
+                    if (c != 0) return c;
+                }
+                return 0;
+            }
+            if (d instanceof android.graphics.drawable.StateListDrawable) {
+                return badgeDrawableColor(d.getCurrent(), depth + 1);
+            }
+            if (d instanceof android.graphics.drawable.InsetDrawable) {
+                return badgeDrawableColor(
+                        ((android.graphics.drawable.InsetDrawable) d).getDrawable(), depth + 1);
             }
         } catch (Throwable ignored) {
         }

@@ -11,6 +11,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,7 +55,7 @@ public final class WxDockController {
      * 合并后即时 tick）；poll 只兜信号全漏的情况，所以从 200ms 降到
      * 400ms。按「轮」计的去抖（SUB_HITS、warmStreak）语义随之校准：
      * 信号 tick 有 100ms 最小间隔，连续两轮至少跨 100ms，poll 兜底时
-     * 两轮跨 400ms——软判据最慢 800ms 生效，强判据（聊天/换页/面板）
+     * 两轮跨 400ms——软判据最慢 800ms 生效，强判据（聊天/换页/大弹层）
      * 走信号当帧收，不受影响。
      */
     private static final long POLL_MS = 400L;
@@ -90,7 +92,12 @@ public final class WxDockController {
     /** Dock 是因为进聊天/群聊被收的：返回时走当帧摆回快路，不等 200ms 轮询。 */
     private static final WeakHashMap<Activity, Boolean> CHAT_HIDDEN =
             new WeakHashMap<Activity, Boolean>();
-    /** 返回确认全扫的节流：退场期间布局回调很密，全扫最多 100ms 一次。 */
+    /** 聊天退场信号时刻与诊断节流：返回慢时日志能说清卡在哪道闸、卡了多久。 */
+    private static final WeakHashMap<Activity, Long> CHAT_LEAVE_AT =
+            new WeakHashMap<Activity, Long>();
+    private static final WeakHashMap<Activity, Long> RETURN_DIAG_AT =
+            new WeakHashMap<Activity, Long>();
+    /** 返回确认全扫的节流：退场期间布局回调很密，全扫最多约两帧一次。 */
     private static final WeakHashMap<Activity, Long> CHAT_SHOW_CHECK_AT =
             new WeakHashMap<Activity, Long>();
     /** 从聊天返回首页的短暂快速模式：只影响显示动画。 */
@@ -201,13 +208,8 @@ public final class WxDockController {
 
     /** 最近一次 resume 的时间：用来给「刚进页面、焦点还没给过来」留一点宽限。 */
     private static final WeakHashMap<Activity, Long> RESUMED_AT = new WeakHashMap<Activity, Long>();
-    /** 首页上又叠了一层自己的面板（「＋」菜单）时，Dock 先收起来。 */
+    /** 首页上叠了通用大弹层时 Dock 先收起来；右上角「＋」菜单不在此列。 */
     private static final WeakHashMap<Activity, Boolean> COVERED = new WeakHashMap<Activity, Boolean>();
-    /** 「＋」面板是自己画在 decor 里还是独立 window，两条路都记一笔，收起 / 放回都用同一套。 */
-    private static final WeakHashMap<Activity, Boolean> PANEL_COVERED =
-            new WeakHashMap<Activity, Boolean>();
-    private static final WeakHashMap<Activity, android.view.ViewTreeObserver.OnGlobalLayoutListener>
-            PANEL_WATCH = new WeakHashMap<Activity, android.view.ViewTreeObserver.OnGlobalLayoutListener>();
     /** 首页窗口当前有没有焦点。失焦基本等于「被别的页面/弹窗盖住了」。 */
     private static final WeakHashMap<Activity, Boolean> FOCUSED = new WeakHashMap<Activity, Boolean>();
 
@@ -360,17 +362,15 @@ public final class WxDockController {
                             long now = android.os.SystemClock.uptimeMillis();
                             synchronized (CHAT_WATCH_AT) {
                                 Long last = CHAT_WATCH_AT.get(act);
-                                if (last != null && now - last < 48L) return;
+                                if (last != null && now - last < 32L) return;
                                 CHAT_WATCH_AT.put(act, now);
                             }
                             // 浅层探针不走 200ms 扫描缓存：缓存里还是进聊天前的快照时，
                             // hasChatInput 会多等一拍（用户说的慢一拍就是这一段）。
                             if (chatProbePresent(decor) || hasChatInput(decor)) {
-                                SUB_PAGE = true;
-                                synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(act, Boolean.TRUE); }
-                                synchronized (OVERLAYS) {
-                                    if (OVERLAYS.containsKey(act)) hideAll();
-                                }
+                                // 布局探针是兜底信号：走到这里说明事务/生命周期/
+                                // addView/底栏让位等早信号都没先收，日志标明来源。
+                                onChatFragmentEnter(act, "layout-probe");
                                 return;
                             }
                             // 从聊天返回：探针已无聊天节点且 Dock 是被聊天收的，
@@ -429,44 +429,95 @@ public final class WxDockController {
             new WeakHashMap<Activity, Long>();
 
     /**
-     * 聊天 Fragment 开始进入：当帧收 Dock。信号源已提前到事务构建
-     * （点击处理里、转场第一帧之前，与原生底栏让位同帧），onStart/onResume 只兜底。
+     * 聊天开始进入：当帧收 Dock。信号源已提前到事务构建/perform 生命周期/
+     * 聊天节点 addView/原生底栏让位（点击处理里、转场第一帧之前），
+     * 布局探针与轮询只兜底。source 进日志，下次慢一拍能直接看是哪条信号
+     * 先到、还是早信号全漏只剩探针。
      */
     public static void onChatFragmentEnter(Activity act) {
+        onChatFragmentEnter(act, "fragment");
+    }
+
+    public static void onChatFragmentEnter(Activity act, String source) {
         Activity host = resolveHost(act);
+        boolean wasVisible = host != null && isVisibleNow(host);
         if (host != null) {
             long now = SystemClock.uptimeMillis();
             synchronized (CHAT_ENTER_AT) {
                 Long last = CHAT_ENTER_AT.get(host);
                 boolean already;
                 synchronized (CHAT_HIDDEN) { already = CHAT_HIDDEN.containsKey(host); }
-                // 已收且 1.2s 内的重复信号直接吞掉（不刷日志、不重启守卫）；
-                // Dock 又被摆出来过（CHAT_HIDDEN 已清）则照常再收，快速进出不漏。
-                if (already && last != null && now - last < 1200L && !isVisibleNow(host)) return;
+                boolean leavePending;
+                synchronized (CHAT_LEAVE_AT) {
+                    leavePending = CHAT_LEAVE_AT.containsKey(host);
+                }
+                // 已收且 Dock 没露着的重复信号直接吞掉（布局探针在聊天内
+                // 每 32ms 都会命中，不能刷日志/重启守卫）；刚退场过又回来
+                // （leavePending）或 Dock 又露出来了则照常再收，快速进出不漏。
+                if (already && !wasVisible && !leavePending) return;
                 CHAT_ENTER_AT.put(host, now);
             }
         }
         if (host != null) {
             synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(host, Boolean.TRUE); }
+            synchronized (CHAT_LEAVE_AT) { CHAT_LEAVE_AT.remove(host); }
             View decor = safeDecor(host);
             if (decor != null) invalidateScan(decor);
         }
         SUB_PAGE = true;
         suppress(true);
-        Glass.log("底栏:聊天Fragment进入，当帧收起");
+        Glass.log("底栏:聊天进入，当帧收起 source=" + source + " wasVisible=" + wasVisible);
+    }
+
+    /** 原生底栏被宿主藏起（进聊天/二级页让位）：与原生同帧收 Dock。 */
+    public static void onNativeBarHidden(Activity act) {
+        Activity host = resolveHost(act);
+        if (host == null || !isVisibleNow(host)) return;
+        onChatFragmentEnter(host, "native-bar-gone");
+    }
+
+    /** 原生底栏被宿主摆回（返回首页）：立刻走返回确认，不等轮询相位。 */
+    public static void onNativeBarShown(Activity act) {
+        Activity host = resolveHost(act);
+        if (host == null) return;
+        boolean chatHidden;
+        synchronized (CHAT_HIDDEN) { chatHidden = CHAT_HIDDEN.containsKey(host); }
+        if (chatHidden && !isVisibleNow(host)) {
+            if (tryShowAfterChat(host)) return;
+            // 底栏已回但聊天节点还没摘干净：补两档短检查接住摘除时刻。
+            final Activity h = host;
+            for (long delay : new long[]{60L, 160L}) {
+                MAIN.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        try { tryShowAfterChat(h); } catch (Throwable ignored) {}
+                    }
+                }, delay);
+            }
+            return;
+        }
+        signalTick(host, true);
     }
 
     /**
-     * 聊天 Fragment 退场（onPause / onDestroyView）：安排返回检查。
+     * 聊天退场（pause/destroyView/事务 hide/remove）：安排返回检查。
      * 退场动画中聊天节点还在树里，探针会拦住提前摆回；节点一摘掉，
-     * 0/60/160ms 三档检查谁先确认首页就当帧摆回，不等 200ms 轮询。
+     * 各档检查谁先确认首页就当帧摆回。档位延长到 700ms，避免四档全错过
+     * 后掉进 400ms 轮询相位（返回慢一拍的一段）。
      */
     public static void onChatFragmentLeave(Activity act) {
+        onChatFragmentLeave(act, "fragment");
+    }
+
+    public static void onChatFragmentLeave(Activity act, String source) {
         suppress(false);
         final Activity host = resolveHost(act);
         if (host == null) return;
         synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(host, Boolean.TRUE); }
-        long[] delays = new long[]{0L, 60L, 160L, 280L};
+        synchronized (CHAT_LEAVE_AT) {
+            CHAT_LEAVE_AT.put(host, SystemClock.uptimeMillis());
+        }
+        Glass.log("底栏:聊天退场信号 source=" + source);
+        long[] delays = new long[]{0L, 60L, 160L, 280L, 450L, 700L};
         for (int i = 0; i < delays.length; i++) {
             MAIN.postDelayed(new Runnable() {
                 @Override public void run() {
@@ -474,6 +525,24 @@ public final class WxDockController {
                 }
             }, delays[i]);
         }
+    }
+
+    /** 返回被某道闸拦住且已慢过 280ms 时打一条诊断（250ms 节流，不刷屏）。 */
+    private static void diagReturnBlocked(Activity act, String reason) {
+        long now = SystemClock.uptimeMillis();
+        long leaveAt;
+        synchronized (CHAT_LEAVE_AT) {
+            Long v = CHAT_LEAVE_AT.get(act);
+            leaveAt = v == null ? 0L : v;
+        }
+        if (leaveAt <= 0L || now - leaveAt < 280L) return;
+        synchronized (RETURN_DIAG_AT) {
+            Long last = RETURN_DIAG_AT.get(act);
+            if (last != null && now - last < 250L) return;
+            RETURN_DIAG_AT.put(act, now);
+        }
+        Glass.log("底栏:聊天返回仍被拦 reason=" + reason
+                + " elapsed=" + (now - leaveAt) + "ms locked=" + showLocked(act));
     }
 
     private static Activity resolveHost(Activity act) {
@@ -494,27 +563,47 @@ public final class WxDockController {
         }
         if (isVisibleNow(act)) {
             synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.remove(act); }
+            synchronized (CHAT_LEAVE_AT) { CHAT_LEAVE_AT.remove(act); }
             return true;
         }
         View decor = safeDecor(act);
         if (decor == null) return false;
-        if (chatProbePresent(decor)) return false;
+        if (chatProbePresent(decor)) {
+            diagReturnBlocked(act, "chat-node-still-present");
+            return false;
+        }
         long now = SystemClock.uptimeMillis();
         synchronized (CHAT_SHOW_CHECK_AT) {
             Long last = CHAT_SHOW_CHECK_AT.get(act);
-            if (last != null && now - last < 100L) return false;
+            if (last != null && now - last < 35L) return false;
             CHAT_SHOW_CHECK_AT.put(act, now);
         }
-        // 一次新鲜全扫确认：主标题回来、无聊天输入框/＋面板/添加朋友。
-        // 只在退场检查档位跑，不进 48ms 布局节流的常态路径。
+        // 一次新鲜全扫确认：主标题回来、无聊天输入框/添加朋友。
+        // 只在退场检查档位跑，不进布局节流的常态路径。
         invalidateScan(decor);
-        if (!hasMainTitle(decor) || hasChatInput(decor)
-                || isPlusPanel(decor) || isAddFriendPage(decor)
-                || hasExplicitNonMainTitle(decor)) {
+        boolean mainTitle = hasMainTitle(decor);
+        boolean chatInput = hasChatInput(decor);
+        boolean addFriend = isAddFriendPage(decor);
+        boolean explicitSub = hasExplicitNonMainTitle(decor);
+        if (!mainTitle || chatInput || addFriend || explicitSub) {
+            diagReturnBlocked(act, "mainTitle=" + mainTitle + " chatInput=" + chatInput
+                    + " addFriend=" + addFriend + " explicitSub=" + explicitSub);
             return false;
         }
         Activity resumed = resumedActivity();
-        if (resumed != null && resumed != act && !resumed.isFinishing()) return false;
+        if (resumed != null && resumed != act && !resumed.isFinishing()) {
+            diagReturnBlocked(act, "resumed=" + resumed.getClass().getSimpleName());
+            return false;
+        }
+        boolean covered;
+        synchronized (COVERED) {
+            Boolean flag = COVERED.get(act);
+            covered = flag != null && flag;
+        }
+        if (covered) {
+            diagReturnBlocked(act, "covered");
+            return false;
+        }
         NON_HOST = false;
         stopSuppressGuard();
         SUB_PAGE = false;
@@ -523,12 +612,22 @@ public final class WxDockController {
         synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.remove(act); }
         synchronized (OVERLAYS) {
             if (!OVERLAYS.containsKey(act)) {
+                synchronized (CHAT_LEAVE_AT) { CHAT_LEAVE_AT.remove(act); }
                 attempt(act, 0);
                 return true;
             }
         }
-        showNowSoft(act);
-        Glass.log("底栏:聊天退场，Dock 当帧摆回（不等轮询）");
+        if (!showNowSoft(act)) {
+            diagReturnBlocked(act, "show-soft-refused");
+            return false;
+        }
+        long leaveAt;
+        synchronized (CHAT_LEAVE_AT) {
+            Long v = CHAT_LEAVE_AT.remove(act);
+            leaveAt = v == null ? 0L : v;
+        }
+        Glass.log("底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed="
+                + (leaveAt > 0L ? (SystemClock.uptimeMillis() - leaveAt) + "ms" : "unknown"));
         return true;
     }
 
@@ -549,7 +648,7 @@ public final class WxDockController {
             java.util.ArrayDeque<Integer> depths = new java.util.ArrayDeque<Integer>();
             java.util.ArrayDeque<Boolean> inChat = new java.util.ArrayDeque<Boolean>();
             q.add(root); depths.add(0); inChat.add(Boolean.FALSE);
-            int budget = 5000;
+            int budget = 7000;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 int depth = depths.poll();
@@ -568,7 +667,7 @@ public final class WxDockController {
                         && v.getWidth() > 0 && v.getHeight() > 0) {
                     return true;
                 }
-                if (depth >= 9 || !(v instanceof ViewGroup)) continue;
+                if (depth >= 12 || !(v instanceof ViewGroup)) continue;
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) {
                     View c = g.getChildAt(i);
@@ -981,6 +1080,10 @@ public final class WxDockController {
         TOP = act;
         NON_HOST = true;
         hideAll();
+        if (blocked) {
+            Glass.log("底栏:聊天/二级页启动信号 " + act.getClass().getSimpleName()
+                    + "，当帧收起");
+        }
         Glass.warnOnce("page-hide-" + act.getClass().getName(),
                 "底栏:" + act.getClass().getSimpleName() + " 启动，已收起（不等 onResume）");
     }
@@ -1031,7 +1134,7 @@ public final class WxDockController {
         }
     }
 
-    /** 「＋」面板这类覆盖层开 / 关：开着的时候 Dock 让位。 */
+    /** 通用大弹层开 / 关：开着的时候 Dock 让位（「＋」菜单已在入口豁免）。 */
     public static void setCovered(Activity act, boolean covered) {
         if (act == null) return;
         synchronized (COVERED) { COVERED.put(act, covered); }
@@ -1043,7 +1146,17 @@ public final class WxDockController {
         // 聊天页 / 二级页正在退场：这一刻就把首页的玻璃摆回去。
         // 等首页 onResume + 下一轮 200ms 轮询才显示，用户看到的就是"返回列表慢一拍"；
         // 实际上首页的窗口一直活着，提前摆好完全看不见，退场一结束它就是现成的一帧。
-        if (!isHost(act) && act.isFinishing()) showHostAfterLeave(act);
+        boolean shownAfterLeave = !isHost(act) && act.isFinishing()
+                && showHostAfterLeave(act);
+        if (shownAfterLeave) {
+            // 退场页已把首页 Dock 摆回：不能紧接着 hideAll 又收掉并上
+            // 700ms 显示锁——首页 resume 的 kickShow 撞锁放弃、轮询也被锁拦，
+            // 这正是返回慢一拍/有时不出现的量级。TOP 仍是退场页，但它
+            // isFinishing，轮询 otherOnTop 已排除，不需要靠 hideAll 兜。
+            Glass.log("底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving="
+                    + act.getClass().getSimpleName());
+            return;
+        }
         // 故意不清空 TOP：清空之后「有没有别的页面压在上面」就变成未知，
         // 轮询里会被判成"没人盖住"而把 Dock 又显示出来。保留最后一个前台页面更安全。
         //
@@ -1429,8 +1542,6 @@ public final class WxDockController {
 
         final boolean[] live = new boolean[]{true};
         synchronized (LIVE) { LIVE.put(act, Boolean.TRUE); }
-        // 「＋」面板一露头就当帧收 Dock（它不走 Activity 生命周期，只能盯布局）。
-        attachPanelWatcher(act, decor);
         final int[] lastWindowW = new int[]{decor.getWidth()};
         final int[] lastWindowH = new int[]{decor.getHeight()};
         final Rect[] band = new Rect[]{null};
@@ -1613,7 +1724,7 @@ public final class WxDockController {
                     boolean nonMain = hasNonMainPageTitle(decor);
                     boolean mainTitle = hasMainTitle(decor);
                     boolean explicitSub = hasExplicitNonMainTitle(decor);
-                    if (chatOpen || explicitSub) {
+                    if (chatOpen || (explicitSub && !mainTitleNow)) {
                         SUB_PAGE = true;
                     } else if (mainTitle) {
                         // 主 tab 标题优先：列表里“微信运动”这种文字不能被当成二级页标题。
@@ -1621,7 +1732,10 @@ public final class WxDockController {
                     } else if (nonMain) {
                         SUB_PAGE = true;
                     }
-                    boolean knownSubNow = isKnownSubPage(decor) || isAddFriendPage(decor);
+                    // 主标题还在时，顶部同名文字更可能是首页列表行/＋菜单，
+                    // 不能当二级页硬拦；真二级页整页替换后主标题已换掉。
+                    boolean knownSubNow = !mainTitleNow
+                            && (isKnownSubPage(decor) || isAddFriendPage(decor));
                     boolean mainTab = isOnMainTab(act, decor);
                     if (knownSubNow) {
                         chatOpen = false;
@@ -1669,7 +1783,7 @@ public final class WxDockController {
                             && decor.getWindowVisibility() == View.VISIBLE;
                     // 前台判定：焦点最准，但微信从后台回来时焦点比窗口可见晚一拍，
                     // 以前只认焦点 → 回来那几秒 Dock 不出现，看着就像"退后台就没了"。
-                    // 现在补一条兜底：窗口自己可见 + 系统记的前台就是首页 + 没被面板盖住。
+                    // 现在补一条兜底：窗口自己可见 + 系统记的前台就是首页 + 没被大弹层盖住。
                     boolean front = !covered
                             && (focused || justResumed || (windowVisible && top == act));
                     boolean strictShow = active && front && windowVisible
@@ -1684,11 +1798,17 @@ public final class WxDockController {
                             && currentBar.getWidth() > 0;
                     boolean returning = justReturned(act);
                     // 刚回到首页：不等底栏量尺寸 / 等焦点，直接摆出来。
-                    // 这里只让"强判据"拦（聊天页真的在前台 / 被面板盖住），
+                    // 这里只让"强判据"拦（聊天页真的在前台 / 被大弹层盖住），
                     // 按标题推出来的软判据（SUB_PAGE）不拦 —— 它就是频繁进出时
                     // "收一下又摆出来"的那一下闪。
+                    boolean homeConfirmed = mainTitleNow && !chatOpen
+                            && !chatInputOnScreen && !strongBlocked && !otherOnTop;
+                    // 已确认回到首页时，上一页留下的显示锁当场作废：
+                    // 锁是防转场闪的，不是让已回首页的 Dock 再等 700ms。
+                    boolean lockBlocks = showLocked(act)
+                            && !(returning && homeConfirmed);
                     boolean warmShow = returning && !otherOnTop && !NON_HOST
-                            && !strongBlocked && !covered && !showLocked(act);
+                            && !strongBlocked && !covered && !lockBlocks;
                     // 回首页的"放宽判据"也要连续两轮成立才真的摆出来：
                     // 频繁进出聊天页时，返回动画里那一帧判据还没稳住，
                     // 这时候摆出来、下一轮又收掉，就是用户看到的那一下闪。
@@ -1703,7 +1823,17 @@ public final class WxDockController {
                     } else {
                         warmStreak[0] = 0;
                     }
-                    boolean wantShow = (strictShow || warmShow) && !showLocked(act);
+                    boolean wantShow = (strictShow || warmShow) && !lockBlocks;
+                    if (returning && !wantShow) {
+                        diagReturnBlocked(act, "poll strict=" + strictShow
+                                + " warm=" + warmShow + " active=" + active
+                                + " front=" + front + " covered=" + covered
+                                + " lockBlocks=" + lockBlocks
+                                + " strongBlocked=" + strongBlocked
+                                + " otherOnTop=" + otherOnTop + " NON_HOST=" + NON_HOST
+                                + " mainTitle=" + mainTitleNow
+                                + " chatInput=" + chatInputOnScreen);
+                    }
 
                     // 显隐跟实际画面对齐，而不是跟一个一次性的布尔位：
                     // 从聊天页回来时玻璃层可能已经被上一步设成 GONE，只看布尔位就不会再显示。
@@ -1712,7 +1842,7 @@ public final class WxDockController {
                     if (wantShow) {
                         if (!visible) {
                             shown[0] = true;
-                            // 从聊天页 / 二级页 / «＋» 面板刚回来：直接瞬间显示。
+                            // 从聊天页 / 二级页刚回来：直接瞬间显示。
                             // 这里再放一次淡入，用户看到的就是"dock 闪一下"。
                             animate(iso.view(), true, returning || returningSoon(act));
                         }
@@ -1736,7 +1866,7 @@ public final class WxDockController {
                                     "底栏:前台是 " + top.getClass().getSimpleName() + "，已收起");
                         } else if (covered) {
                             Glass.warnOnce("dock-hide-covered",
-                                    "底栏:「＋」面板打开中，已收起");
+                                    "底栏:大弹层打开中，已收起");
                         }
                     }
                     backdrop.setActive(wantShow);
@@ -1805,14 +1935,25 @@ public final class WxDockController {
         return s.trim();
     }
 
-    /** 明确知道是二级页的标题；这些优先于主标题判断。 */
+    /**
+     * 文字是否落在顶部标题栏的居中标题位。二级页标题居中；首页列表行
+     * （微信支付/微信团队/群聊等）左对齐贴头像，＋菜单条目在标题栏下方，
+     * 都不该被当成二级页标题拦 Dock（返回有时不出现的一道闸）。
+     */
+    private static boolean isCenteredTitle(Scan s, int i, View root) {
+        int limit = s.statusH + (int) (64 * root.getResources().getDisplayMetrics().density);
+        int x = s.xs.get(i);
+        int y = s.ys.get(i);
+        return y >= s.statusH && y < limit && x > s.w * 0.25f && x < s.w * 0.75f;
+    }
+
+    /** 明确知道是二级页的居中标题。 */
         private static boolean hasExplicitNonMainTitle(View root) {
         // 通讯录列表里本身就有「群聊」「新的朋友」这些词，不能当二级页标题。
         if (isContactsPage(root)) return false;
         Scan s = scan(root);
-        int limit = (int) (s.h * 0.12f);
         for (int i = 0; i < s.texts.size(); i++) {
-            if (s.ys.get(i) >= limit) continue;
+            if (!isCenteredTitle(s, i, root)) continue;
             if (inSet(s.texts.get(i), SUB_TITLES)) return true;
         }
         return false;
@@ -1847,10 +1988,10 @@ public final class WxDockController {
                     || inSet(base.toLowerCase(java.util.Locale.ROOT), MAIN_TITLES))) {
                 continue;
             }
-            if (inSet(t, SUB_TITLES)) return true;
+            if (inSet(t, SUB_TITLES) && isCenteredTitle(s, i, root)) return true;
             // 顶部居中的二级页标题：微信支付 / 服务号 / 公众号文章…
             int x = s.xs.get(i);
-            if (x > s.w * 0.22f && x < s.w * 0.78f
+            if (x > s.w * 0.25f && x < s.w * 0.75f
                     && s.ys.get(i) < centerLimit && t.length() > 0 && t.length() <= 16) {
                 return true;
             }
@@ -1914,7 +2055,7 @@ public final class WxDockController {
      * 一轮里要用到的所有「页面事实」的快照。
      *
      * 背景：微信首页的视图树有几万个节点。以前每 200ms 一轮的轮询里，标题判据、聊天判据、
-     * 通讯录判据、＋面板判据各自把整棵树走一遍（预算 6000~12000），有的还一轮调两次，
+     * 通讯录判据等各自把整棵树走一遍（预算 6000~12000），有的还一轮调两次，
      * 一秒就是十几万次视图访问 —— 用户看到的就是「微信怎么这么卡」。
      * 现在一轮只走一遍，事实收进这里，所有判据都从快照里读。
      */
@@ -1929,7 +2070,6 @@ public final class WxDockController {
         boolean chatInput;
         /** 树里有聊天页独有的节点（聊天列表 / 头像 / 输入栏容器）。 */
         boolean chatRoot;
-        boolean plusPanel;
     }
 
     private static final java.util.WeakHashMap<View, Scan> SCANS =
@@ -1964,10 +2104,7 @@ public final class WxDockController {
         }
         if (s.h <= 0) s.h = decor.getResources().getDisplayMetrics().heightPixels;
         if (s.w <= 0) s.w = decor.getResources().getDisplayMetrics().widthPixels;
-        float density = decor.getResources().getDisplayMetrics().density;
         int bottomLimit = (int) (s.h * 0.78f);
-        String scanText = null, payText = null;
-        int scanX = 0, payX = 0, scanY = 0, payY = 0;
         try {
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
             java.util.IdentityHashMap<View, Boolean> seen = new java.util.IdentityHashMap<View, Boolean>();
@@ -1987,17 +2124,6 @@ public final class WxDockController {
                             s.texts.add(t);
                             s.xs.add(loc[0]);
                             s.ys.add(loc[1]);
-                            if (loc[1] < s.h * 0.72f) {
-                                if (t.equals("扫一扫")) {
-                                    scanText = t;
-                                    scanX = loc[0];
-                                    scanY = loc[1];
-                                } else if (t.equals("收付款")) {
-                                    payText = t;
-                                    payX = loc[0];
-                                    payY = loc[1];
-                                }
-                            }
                         }
                     }
                 }
@@ -2047,13 +2173,6 @@ public final class WxDockController {
             }
         } catch (Throwable ignored) {
         }
-        // ＋ 面板第一行一定是「扫一扫 / 收付款」并排两颗；「发现」页里这些词是竖着一行一个。
-        if (scanText != null && payText != null) {
-            int rowTolerance = (int) (24f * density);
-            boolean sameRow = Math.abs(scanY - payY) <= rowTolerance;
-            boolean sideBySide = Math.abs(scanX - payX) > s.w * 0.18f;
-            s.plusPanel = sameRow && sideBySide;
-        }
         synchronized (SCANS) { SCANS.put(decor, s); }
         return s;
     }
@@ -2079,9 +2198,8 @@ public final class WxDockController {
         /** 顶部标题明确是二级页：微信运动/团队/支付/添加朋友等。 */
     private static boolean isKnownSubPage(View decor) {
         Scan s = scan(decor);
-        int limit = s.statusH + (int) (64 * decor.getResources().getDisplayMetrics().density);
         for (int i = 0; i < s.texts.size(); i++) {
-            if (s.ys.get(i) >= limit) continue;
+            if (!isCenteredTitle(s, i, decor)) continue;
             String t = s.texts.get(i);
             if (t.equals("微信运动") || t.equals("微信团队")
                     || t.equals("微信支付") || t.equals("添加朋友")
@@ -2092,90 +2210,17 @@ public final class WxDockController {
         return false;
     }
 
-    /**
-     * 右上角「＋」展开的那块面板。
-     *
-     * 它不是 Activity，也不一定是 PopupWindow（有的版本直接 addView 到 decor），
-     * 所以「进入其它页面就收」这套判据管不到它 —— 用户看到的就是面板弹出来之后
-     * Dock 还挂着，等下一轮才消失（那一下就是「闪一下再消失」）。
-     *
-     * 认法：面板第一行一定是「扫一扫 / 收付款」并排两颗，而「发现」页里这些词
-     * 是一行一行竖着排的。两颗同一 Y、横向分开、都在屏幕上半部分 = 面板开着。
-     */
-        private static boolean isPlusPanel(View decor) {
-        return scan(decor).plusPanel;
-    }
-
-    /**
-     * 盯「＋」面板：它一露头就当帧收起 Dock，关掉再把 Dock 放回来。
-     * 布局回调很频繁，150ms 节流一次，开销可以忽略。
-     */
-    private static void attachPanelWatcher(final Activity act, final View decor) {
-        if (decor == null || decor.getViewTreeObserver() == null) return;
-        synchronized (PANEL_WATCH) {
-            if (PANEL_WATCH.containsKey(act)) return;
-        }
-        final long[] last = new long[]{0L};
-        android.view.ViewTreeObserver.OnGlobalLayoutListener l =
-                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-                    @Override
-                    public void onGlobalLayout() {
-                        try {
-                            long now = SystemClock.uptimeMillis();
-                            if (now - last[0] < 150L) return;
-                            last[0] = now;
-                            boolean open = isPlusPanel(decor);
-                            boolean was;
-                            synchronized (PANEL_COVERED) {
-                                Boolean f = PANEL_COVERED.get(act);
-                                was = f != null && f;
-                            }
-                            if (open && !was) {
-                                synchronized (PANEL_COVERED) { PANEL_COVERED.put(act, Boolean.TRUE); }
-                                setCovered(act, true);
-                                hideNow(act);
-                                setShield(act, false);
-                                Glass.log("底栏:「＋」面板打开，已收起");
-                            } else if (!open && was) {
-                                synchronized (PANEL_COVERED) { PANEL_COVERED.put(act, Boolean.FALSE); }
-                                setCovered(act, false);
-                                // 以前这里是 40ms 后立刻摆出来：面板里点的如果是「添加朋友」，
-                                // 那一页还在渲染，Dock 就先冒出来、下一轮再收 —— 用户看到的就是
-                                // 「添加朋友那儿还是会出现 Dock 再隐藏」。改成先静默一小会儿，
-                                // 让目标页面把标题渲染出来，再交给轮询按真实页面判断。
-                                lockShow(act, 450L);
-                                Glass.log("底栏:「＋」面板关闭，等页面稳定再判断");
-                            }
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                };
-        try {
-            decor.getViewTreeObserver().addOnGlobalLayoutListener(l);
-            synchronized (PANEL_WATCH) { PANEL_WATCH.put(act, l); }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void removePanelWatcher(Activity act) {
-        if (act == null) return;
-        android.view.ViewTreeObserver.OnGlobalLayoutListener l;
-        synchronized (PANEL_WATCH) { l = PANEL_WATCH.remove(act); }
-        synchronized (PANEL_COVERED) { PANEL_COVERED.remove(act); }
-        if (l == null) return;
-        try {
-            View decor = safeDecor(act);
-            if (decor != null) decor.getViewTreeObserver().removeOnGlobalLayoutListener(l);
-        } catch (Throwable ignored) {
-        }
-    }
-
     /** 添加朋友页是 LauncherUI 里的 Fragment，底栏选中项仍是微信，不能只看 tab。 */
         /** 添加朋友页是 LauncherUI 里的 Fragment，底栏选中项仍是微信，不能只看 tab。 */
     private static boolean isAddFriendPage(View decor) {
+        // 右上角「＋」菜单里也有「添加朋友 / 扫一扫」，但它叠在首页上、
+        // 主标题还在；添加朋友页是整页替换，主标题已换掉。先用主标题排除菜单，
+        // 再要求至少一条添加朋友页独有入口，避免菜单文字凑齐旧判据误收 Dock。
+        if (hasMainTitle(decor)) return false;
         Scan s = scan(decor);
         int limit = (int) (s.h * 0.65f);
         java.util.HashSet<String> hits = new java.util.HashSet<String>();
+        boolean pageSpecific = false;
         for (int i = 0; i < s.texts.size(); i++) {
             if (s.ys.get(i) >= limit) continue;
             String t = s.texts.get(i);
@@ -2183,9 +2228,11 @@ public final class WxDockController {
                     || t.equals("手机联系人") || t.equals("雷达")
                     || t.equals("面对面建群")) {
                 hits.add(t);
+                if (t.equals("手机联系人") || t.equals("雷达")
+                        || t.equals("面对面建群")) pageSpecific = true;
             }
         }
-        return hits.size() >= 2;
+        return pageSpecific && hits.size() >= 2;
     }
 
     /** 通讯录页会强制软件渲染，Compose 的 RuntimeShader 不能用。 */
@@ -2349,6 +2396,342 @@ public final class WxDockController {
     private static final java.util.WeakHashMap<Activity, IconCache> ICONS =
             new java.util.WeakHashMap<Activity, IconCache>();
 
+    // 角标识别（2026-12-19 用户定：现在就接，不等自然出现未读再抓）：
+    // 逐格扫原生格子树，数字/纯红点/自绘指示器都认，挂回同格。
+    // 编码：0 无、-1 纯红点、-2 文字（badgeTexts 同格）、-3 图片（badgeImages 同格）、
+    // 1~99 数字、100 = 99+。实时跟随原生：每轮刷新重扫，出现/变化/消失同步，
+    // 消失即清零不残留（签名含全形态，见各调用点）。
+    // 落点门按 2026-12-19 用户清单（见 badgeIsMessageTab）；没念到的格不画。
+    // 运营数字（券额/金币/折扣）靠位置
+    // （图标右上）+ 小字号 + 红底/红字特征过滤，不靠写死格名。
+    private static String lastBadgeDiag = "";
+
+    private static int badgeOf(View tab, String label,
+            String[] badgeTexts, android.graphics.Bitmap[] badgeImages, int idx) {
+        if (badgeTexts != null && idx >= 0 && idx < badgeTexts.length) badgeTexts[idx] = null;
+        if (badgeImages != null && idx >= 0 && idx < badgeImages.length) badgeImages[idx] = null;
+        if (tab == null || !badgeIsMessageTab(label)) return 0;
+        try {
+            float density = tab.getResources().getDisplayMetrics().density;
+            if (density <= 0f) density = 1f;
+            int[] tabLoc = new int[2];
+            tab.getLocationOnScreen(tabLoc);
+            int tabW = tab.getWidth(), tabH = tab.getHeight();
+            int best = 0;
+            boolean dot = false;
+            String bestText = null;
+            android.graphics.Bitmap bestImage = null;
+            String diag = "";
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(tab);
+            int budget = 80;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                // 宿主藏起来的角标（GONE/INVISIBLE/原 alpha 归零/缩到 0）整棵跳过；
+                // alpha 用 effectiveAlpha：我们遮罩压的 0 不算宿主隐藏。
+                if (v.getVisibility() != View.VISIBLE
+                        || WechatSelfMask.effectiveAlpha(v) <= 0.02f
+                        || Math.abs(v.getScaleX()) <= 0.01f
+                        || Math.abs(v.getScaleY()) <= 0.01f) {
+                    continue;
+                }
+                if (v != tab && v.getWidth() > 0 && v.getHeight() > 0) {
+                    int[] loc = new int[2];
+                    v.getLocationOnScreen(loc);
+                    float wDp = v.getWidth() / density;
+                    float hDp = v.getHeight() / density;
+                    // 格内相对位置：角标在图标右上，中心 x 偏右、y 在上半。
+                    float cx = tabW > 0 ? (loc[0] + v.getWidth() / 2f - tabLoc[0]) / tabW : 0.6f;
+                    float cy = tabH > 0 ? (loc[1] + v.getHeight() / 2f - tabLoc[1]) / tabH : 0.3f;
+                    boolean upperRight = cx >= 0.36f && cy <= 0.62f;
+                    String hint = badgeNameHint(v);
+                    boolean nameHint = hint.length() > 0;
+                    boolean redBg = badgeIsRed(badgeDrawableColor(v.getBackground()))
+                            || badgeIsRed(badgeDrawableColor(v.getForeground()));
+                    if (v instanceof TextView) {
+                        TextView tv = (TextView) v;
+                        if (((tv.getCurrentTextColor() >>> 24) != 0)) {
+                            CharSequence t = tv.getText();
+                            String s = t == null ? "" : t.toString().trim();
+                            int num = badgeParseCount(s, label);
+                            if (num == 0) {
+                                CharSequence cd = v.getContentDescription();
+                                if (cd != null) num = badgeParseCount(cd.toString().trim(), label);
+                            }
+                            if (num > 0) {
+                                float textSp = tv.getTextSize() / density;
+                                boolean redText = badgeIsRed(tv.getCurrentTextColor());
+                                boolean whiteText = badgeIsWhite(tv.getCurrentTextColor());
+                                // 数字角标：小尺寸 + 右上位置，再加红底/红字/
+                                // 白字红底/小字号/未读文案任一特征，挡运营数字。
+                                boolean feature = redBg || redText || (whiteText && redBg)
+                                        || textSp <= 12.5f || s.contains("未读")
+                                        || s.contains("新消息") || nameHint;
+                                if (upperRight && wDp <= 44f && hDp <= 27f
+                                        && textSp <= 15f && feature
+                                        && (redBg || redText || cy <= 0.5f || nameHint)) {
+                                    if (num > best) {
+                                        best = num;
+                                        diag = v.getClass().getSimpleName() + " \"" + s
+                                                + "\" " + Math.round(wDp) + "x" + Math.round(hDp)
+                                                + "dp @" + Math.round(cx * 100) + "%,"
+                                                + Math.round(cy * 100) + "%"
+                                                + (redBg ? " 红底" : "") + (redText ? " 红字" : "")
+                                                + (hint.length() > 0 ? " " + hint : "");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // 文字角标：右上小字号短文本 + 红底/红字/角标名特征，读原文字照画；
+                    // 非格标签本身、非运营文案（价格/折扣/券/金币等）。数字已认到时不抢。
+                    if (best == 0 && bestText == null && v instanceof TextView) {
+                        TextView tv2 = (TextView) v;
+                        CharSequence t2 = tv2.getText();
+                        String s2 = t2 == null ? "" : t2.toString().trim();
+                        float textSp2 = tv2.getTextSize() / density;
+                        boolean redText2 = badgeIsRed(tv2.getCurrentTextColor());
+                        if (upperRight && s2.length() >= 1 && s2.length() <= 6
+                                && !s2.equals(label) && badgeParseCount(s2, label) == 0
+                                && !s2.contains("元") && !s2.contains("折")
+                                && !s2.contains("券") && !s2.contains("金币")
+                                && !s2.contains("%") && !s2.contains("¥")
+                                && !s2.contains("￥") && !s2.contains("免费")
+                                && wDp <= 56f && hDp <= 27f && textSp2 <= 13f
+                                && ((tv2.getCurrentTextColor() >>> 24) != 0)
+                                && (redBg || redText2 || nameHint)) {
+                            bestText = s2;
+                            diag = v.getClass().getSimpleName() + " 文字\"" + s2 + "\" "
+                                    + Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
+                                    + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%"
+                                    + (redBg ? " 红底" : "") + (redText2 ? " 红字" : "")
+                                    + (hint.length() > 0 ? " " + hint : "");
+                        }
+                    }
+                    // 纯红点 / 自绘指示器：小尺寸、右上、红色或名字带角标语义。
+                    // 贴吧 MainTabBottomOptIndicator、腾讯先锋 MsgView、YouTube
+                    // 末格红圆 ImageView 都走这条；宽薄的选中下划线靠宽高比排除。
+                    boolean selfDrawn = hint.contains("msgview") || hint.contains("badge")
+                            || hint.contains("reddot") || hint.contains("unread")
+                            || hint.contains("indicator");
+                    boolean smallDot = wDp >= 3.5f && wDp <= 17f && hDp >= 3.5f && hDp <= 17f
+                            && wDp <= hDp * 1.9f && hDp <= wDp * 1.9f;
+                    boolean tintRed = false;
+                    if (v instanceof ImageView) {
+                        try {
+                            android.content.res.ColorStateList tint =
+                                    ((ImageView) v).getImageTintList();
+                            tintRed = tint != null && badgeIsRed(tint.getDefaultColor());
+                        } catch (Throwable ignored) {
+                        }
+                        if (!tintRed) {
+                            tintRed = badgeIsRed(badgeDrawableColor(
+                                    ((ImageView) v).getDrawable()));
+                        }
+                    }
+                    if (best == 0 && upperRight && (smallDot || selfDrawn)
+                            && wDp <= 32f && hDp <= 32f && wDp <= hDp * 3f
+                            && (redBg || tintRed || nameHint)) {
+                        // 有文字的 TextView 不算红点（数字那条已处理）。
+                        boolean hasText = v instanceof TextView
+                                && ((TextView) v).getText() != null
+                                && ((TextView) v).getText().toString().trim().length() > 0;
+                        if (!hasText) {
+                            // 图片角标：右上小 ImageView 带原生 Drawable 就复制一份画
+                            // （constantState 新实例+mutate，不共享宿主状态）；复制不到
+                            // 或自绘无 Drawable 时退纯红点。
+                            if (bestImage == null && v instanceof ImageView) {
+                                android.graphics.drawable.Drawable src =
+                                        ((ImageView) v).getDrawable();
+                                if (src != null) {
+                                    bestImage = badgeCopyDrawable(src,
+                                            v.getWidth(), v.getHeight());
+                                    if (bestImage != null) {
+                                        diag = v.getClass().getSimpleName() + " 图片 "
+                                                + Math.round(wDp) + "x" + Math.round(hDp)
+                                                + "dp @" + Math.round(cx * 100) + "%,"
+                                                + Math.round(cy * 100) + "%"
+                                                + (hint.length() > 0 ? " " + hint : "");
+                                    }
+                                }
+                            }
+                            dot = true;
+                            if (diag.length() == 0) {
+                                diag = v.getClass().getSimpleName() + " 红点 "
+                                        + Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
+                                        + Math.round(cx * 100) + "%,"
+                                        + Math.round(cy * 100) + "%"
+                                        + (hint.length() > 0 ? " " + hint : "");
+                            }
+                        }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+            int result = best > 0 ? best
+                    : (bestText != null ? -2
+                    : (bestImage != null ? -3 : (dot ? -1 : 0)));
+            if (result == -2 && badgeTexts != null && idx >= 0
+                    && idx < badgeTexts.length) badgeTexts[idx] = bestText;
+            if (result == -3 && badgeImages != null && idx >= 0
+                    && idx < badgeImages.length) badgeImages[idx] = bestImage;
+            if (result != 0) {
+                String key = label + "=" + result + " " + diag;
+                if (!key.equals(lastBadgeDiag)) {
+                    lastBadgeDiag = key;
+                    Glass.log("微信:角标识别 " + key);
+                }
+            }
+            return result;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    /** 落点门（2026-12-19 用户清单）：微信接微信/通讯录/发现三格，我格不接。没念到的格一律不接。 */
+    private static boolean badgeIsMessageTab(String label) {
+        if (label == null) return false;
+        String s = label.trim();
+        if (s.equals("微信") || s.equals("通讯录") || s.equals("发现")) return true;
+        String low = s.toLowerCase(java.util.Locale.ROOT);
+        return low.equals("wechat") || low.equals("chats")
+                || low.equals("contacts") || low.equals("discover");
+    }
+
+    /** 解析角标数字：纯数字/99+/「3 条未读」/「未读消息 3」；运营文案返回 0。 */
+    private static int badgeParseCount(String s, String label) {
+        if (s == null || s.length() == 0 || s.length() > 16) return 0;
+        if (label != null && s.equals(label)) return 0;
+        if (s.contains("元") || s.contains("折") || s.contains("券")
+                || s.contains("金币") || s.contains("%") || s.contains("¥")
+                || s.contains("￥")) return 0;
+        boolean unread = s.contains("未读") || s.contains("新消息") || s.contains("条");
+        String num = s.replaceAll("[^0-9]", "");
+        if (num.length() == 0 || num.length() > 4) return 0;
+        boolean pure = s.matches("[0-9]+\\+?");
+        if (!pure && !unread) return 0;
+        if (!pure && s.replaceAll("[0-9+\\s]", "").length() > 6) return 0;
+        try {
+            int n = Integer.parseInt(num);
+            if (n <= 0) return 0;
+            if (s.contains("+") || n > 99) return 100;
+            return n;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    // 图片角标复制缓存：同一 Drawable 对象+同尺寸复用同一 Bitmap，
+    // 签名才稳定，不会每轮刷新都重推渲染层；宿主换 Drawable 即重新复制。
+    private static android.graphics.drawable.Drawable lastBadgeSrc;
+    private static android.graphics.Bitmap lastBadgeBmp;
+    private static int lastBadgeW;
+    private static int lastBadgeH;
+
+    /** 复制原生角标 Drawable 成 Bitmap（新实例+mutate 防共享状态）；失败返回 null 退红点。 */
+    private static android.graphics.Bitmap badgeCopyDrawable(
+            android.graphics.drawable.Drawable src, int wPx, int hPx) {
+        try {
+            int w = Math.max(1, Math.min(96, wPx));
+            int h = Math.max(1, Math.min(96, hPx));
+            if (src == lastBadgeSrc && lastBadgeBmp != null
+                    && w == lastBadgeW && h == lastBadgeH) return lastBadgeBmp;
+            android.graphics.drawable.Drawable copy = src.getConstantState() != null
+                    ? src.getConstantState().newDrawable() : src;
+            copy = copy.mutate();
+            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(
+                    w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+            copy.setBounds(0, 0, w, h);
+            copy.draw(canvas);
+            lastBadgeSrc = src;
+            lastBadgeBmp = bmp;
+            lastBadgeW = w;
+            lastBadgeH = h;
+            return bmp;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** 类名/资源名里的角标语义（badge/red/dot/unread/msg/indicator）。 */
+    private static String badgeNameHint(View v) {
+        try {
+            String name = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            String simple = name.substring(name.lastIndexOf('.') + 1);
+            String idName = "";
+            try {
+                if (v.getId() != View.NO_ID) {
+                    idName = v.getResources().getResourceEntryName(v.getId())
+                            .toLowerCase(java.util.Locale.ROOT);
+                }
+            } catch (Throwable ignored) {
+            }
+            String all = simple + " " + idName;
+            String[] keys = {"badge", "reddot", "red_dot", "unread", "msgview",
+                    "indicator", "dot", "msg", "red"};
+            for (String k : keys) {
+                if (all.contains(k)) return k + "(" + simple
+                        + (idName.length() > 0 ? "/" + idName : "") + ")";
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
+    }
+
+    private static boolean badgeIsRed(int c) {
+        if ((c >>> 24) == 0) return false;
+        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        return r >= 150 && r > g * 1.55f && r > b * 1.35f;
+    }
+
+    private static boolean badgeIsWhite(int c) {
+        if ((c >>> 24) == 0) return false;
+        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        return r >= 225 && g >= 225 && b >= 225;
+    }
+
+    /** 从背景/前景 drawable 里取代表色（纯色/渐变/图层/状态），取不到返回 0。 */
+    private static int badgeDrawableColor(android.graphics.drawable.Drawable d) {
+        return badgeDrawableColor(d, 0);
+    }
+
+    private static int badgeDrawableColor(android.graphics.drawable.Drawable d, int depth) {
+        if (d == null || depth > 3) return 0;
+        try {
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                return ((android.graphics.drawable.ColorDrawable) d).getColor();
+            }
+            if (d instanceof android.graphics.drawable.GradientDrawable) {
+                android.content.res.ColorStateList c =
+                        ((android.graphics.drawable.GradientDrawable) d).getColor();
+                return c == null ? 0 : c.getDefaultColor();
+            }
+            if (d instanceof android.graphics.drawable.LayerDrawable) {
+                android.graphics.drawable.LayerDrawable layer =
+                        (android.graphics.drawable.LayerDrawable) d;
+                for (int i = 0; i < layer.getNumberOfLayers(); i++) {
+                    int c = badgeDrawableColor(layer.getDrawable(i), depth + 1);
+                    if (c != 0) return c;
+                }
+                return 0;
+            }
+            if (d instanceof android.graphics.drawable.StateListDrawable) {
+                return badgeDrawableColor(d.getCurrent(), depth + 1);
+            }
+            if (d instanceof android.graphics.drawable.InsetDrawable) {
+                return badgeDrawableColor(
+                        ((android.graphics.drawable.InsetDrawable) d).getDrawable(), depth + 1);
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
     private static void refreshTabs(Activity act, DockLayer iso, List<View> items) {
         if (iso == null) return;
         try {
@@ -2369,6 +2752,9 @@ public final class WxDockController {
                 }
                 iso.setTabs(labels, icons, 0);
                 iso.setTabFills(fills, keep);
+                iso.setBadges(new int[count]);
+                iso.setBadgeTexts(new String[count]);
+                iso.setBadgeImages(new android.graphics.Bitmap[count]);
                 return;
             }
             String[] labels = new String[count];
@@ -2382,6 +2768,17 @@ public final class WxDockController {
             }
             int selected = com.aurora.dock.apps.wechat.WxTabBar.selectedIndex(items);
             if (selected < 0) selected = 0;
+            // 角标：逐格扫原生格（微信格数字/发现格红点等），变了要重推，
+            // 所以进签名——不然图标缓存命中直接返回，角标永远不更新。
+            int[] badges = new int[count];
+            String[] badgeTexts = new String[count];
+            android.graphics.Bitmap[] badgeImages = new android.graphics.Bitmap[count];
+            for (int i = 0; i < count; i++) {
+                badges[i] = badgeOf(items.get(i), labels[i], badgeTexts, badgeImages, i);
+                sig = sig * 31 + badges[i];
+                sig = sig * 31 + (badgeTexts[i] == null ? 0 : badgeTexts[i].hashCode());
+                sig = sig * 31 + System.identityHashCode(badgeImages[i]);
+            }
             int night = act.getResources().getConfiguration().uiMode
                     & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
             sig = sig * 31 + selected;
@@ -2411,6 +2808,9 @@ public final class WxDockController {
             }
             iso.setTabs(labels, icons, selected);
             iso.setTabFills(fills, keep);
+            iso.setBadges(badges);
+            iso.setBadgeTexts(badgeTexts);
+            iso.setBadgeImages(badgeImages);
             IconCache fresh = new IconCache();
             fresh.layer = iso;
             fresh.sig = sig;
@@ -2461,7 +2861,7 @@ public final class WxDockController {
 
     /**
      * 现在这一刻是不是「首页真的在前台」：系统记的前台就是本页（或读不到）、
-     * 没有聊天输入框、也没有添加朋友 / 扫一扫那一类面板。
+     * 没有聊天输入框、也不是添加朋友页。
      */
     private static boolean homeReadyNow(Activity act) {
         if (act == null || act.isFinishing() || act.isDestroyed()) return false;
@@ -2472,7 +2872,6 @@ public final class WxDockController {
             if (decor == null) return false;
             if (hasChatInput(decor)) return false;
             if (isAddFriendPage(decor)) return false;
-            if (isPlusPanel(decor)) return false;
             return true;
         } catch (Throwable t) {
             return false;
@@ -2482,7 +2881,7 @@ public final class WxDockController {
     /**
      * 立刻把 Dock 摆出来（不做淡入）。
      *
-     * 从聊天页 / 二级页 / «＋» 面板返回时用这条：轮询那套判据还在等底栏量尺寸、等焦点，
+     * 从聊天页 / 二级页返回时用这条：轮询那套判据还在等底栏量尺寸、等焦点，
      * 等它稳下来就是用户说的「慢一拍」。这里直接按「玻璃层 + 底栏都还在」显示，
      * 下一轮轮询再接管（判据不一致的话它会自己收回去，不会长期错着）。
      */
@@ -2496,19 +2895,19 @@ public final class WxDockController {
      * 「先把玻璃摆回去」的软版本：不看系统记的前台是谁。
      *
      * 用在「聊天页已经在退场」这一刻 —— 此时 resumedActivity() 还是聊天页，
-     * 严格判据必然不过，白等一下轮轮询。真正的拦人判据（「＋」面板、添加朋友页）
+     * 严格判据必然不过，白等一下轮轮询。真正的拦人判据（添加朋友页、大弹层）
      * 照样生效。
      */
-    private static void showNowSoft(Activity act) {
+    private static boolean showNowSoft(Activity act) {
         DockLayer iso;
         synchronized (OVERLAYS) { iso = OVERLAYS.get(act); }
-        if (iso == null) return;
+        if (iso == null) return false;
         boolean covered;
         synchronized (COVERED) {
             Boolean flag = COVERED.get(act);
             covered = flag != null && flag;
         }
-        if (covered) return;
+        if (covered) return false;
         try {
             View v = iso.view();
             v.animate().cancel();
@@ -2524,12 +2923,14 @@ public final class WxDockController {
             // 上一页留下的「刚收起，先别显示」静默期，回首页当场作废。
             synchronized (SHOW_LOCK) { SHOW_LOCK.remove(act); }
             synchronized (HIDDEN_AT) { HIDDEN_AT.remove(act); }
+            return true;
         } catch (Throwable ignored) {
+            return false;
         }
     }
 
     /** 宿主的一个页面正在退场（聊天 / 二级页）：把还活着的首页玻璃先摆回去。 */
-    private static void showHostAfterLeave(Activity leaving) {
+    private static boolean showHostAfterLeave(Activity leaving) {
         List<Activity> hosts;
         synchronized (OVERLAYS) {
             hosts = new ArrayList<Activity>(OVERLAYS.keySet());
@@ -2540,8 +2941,8 @@ public final class WxDockController {
             if (!isHost(host) || host.isFinishing() || host.isDestroyed()) continue;
             View decor = safeDecor(host);
             if (decor == null) continue;
-            // 面板 / 添加朋友页还在屏上：这时候不能摆。
-            if (isPlusPanel(decor) || isAddFriendPage(decor)) continue;
+            // 添加朋友页还在屏上：这时候不能摆。
+            if (isAddFriendPage(decor)) continue;
             boolean covered;
             synchronized (COVERED) {
                 Boolean flag = COVERED.get(host);
@@ -2553,11 +2954,18 @@ public final class WxDockController {
             SUB_PAGE = false;
             SUB_HITS = 0;
             synchronized (RETURN_AT) { RETURN_AT.put(host, SystemClock.uptimeMillis()); }
-            if (!isVisibleNow(host)) {
-                showNowSoft(host);
+            synchronized (CHAT_LEAVE_AT) {
+                if (!CHAT_LEAVE_AT.containsKey(host)) {
+                    CHAT_LEAVE_AT.put(host, SystemClock.uptimeMillis());
+                }
+            }
+            if (isVisibleNow(host)) return true;
+            if (showNowSoft(host)) {
                 Glass.log("底栏:上一页退场，Dock 提前摆回（不等轮询）");
+                return true;
             }
         }
+        return false;
     }
 
     private static boolean isVisibleNow(Activity act) {
@@ -2577,8 +2985,15 @@ public final class WxDockController {
             @Override
             public void run() {
                 try {
-                    if (!homeReadyNow(act)) return;
-                    if (showLocked(act)) return;
+                    if (!homeReadyNow(act)) {
+                        diagReturnBlocked(act, "kickShow-home-not-ready");
+                        return;
+                    }
+                    // homeReady 已确认首页在前台、无聊天/添加朋友：
+                    // 显示锁不再拦，showNowSoft 会清锁当帧摆回。
+                    if (showLocked(act)) {
+                        Glass.log("底栏:kickShow 已确认首页，绕过显示锁摆回");
+                    }
                     showNow(act);
                 } catch (Throwable ignored) {
                 }
@@ -2744,7 +3159,6 @@ public final class WxDockController {
         Runnable pendingAttempt;
         synchronized (ATTEMPT_PENDING) { pendingAttempt = ATTEMPT_PENDING.remove(act); }
         if (pendingAttempt != null) MAIN.removeCallbacks(pendingAttempt);
-        removePanelWatcher(act);
         DockLayer iso;
         WechatBackdrop backdrop;
         ViewGroup bar;
