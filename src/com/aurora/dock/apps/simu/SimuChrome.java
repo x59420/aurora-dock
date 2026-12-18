@@ -77,6 +77,14 @@ public final class SimuChrome {
     /** 已补偿内边距的 View → 原 paddingBottom px。 */
     private static final WeakHashMap<View, Integer> PADDED =
             new WeakHashMap<View, Integer>();
+    /** 已补偿的 View → 上次实际补的 reserve px。reserve 会变
+     *  （首页 container 拉满物理屏底后多补导航条那截），padOne
+     *  靠它认出「当前值=原值+上次 reserve」，不误采纳成新原值
+     *  逐轮叠加。 */
+    private static final WeakHashMap<View, Integer> PADDED_RESERVE =
+            new WeakHashMap<View, Integer>();
+    /** 上次首页实际 reserve，变化才打诊断行。 */
+    private static int lastHomeReserve = -1;
     /** 已同步宿主背景的层 → 原背景（可为 null，containsKey 判登记）。 */
     private static final WeakHashMap<View, Drawable> BG_SYNCED =
             new WeakHashMap<View, Drawable>();
@@ -230,8 +238,20 @@ public final class SimuChrome {
             Set<View> targets = new HashSet<View>();
             if (card != null) targets.add(card);
             restorePaddedExcept(targets);
-            boolean padded = card != null && padOne(card, reserve);
-            if (lastMode != 1 || sel != lastAppliedSel) {
+            // 2026-12-19 用户：底色都没了但首页画面下沉。日志
+            // （0.2.42，00:31 上传）首页 container 底先停
+            // 2528/2707，切过其它格后 container 拉满物理屏底
+            // 2772；reserve 按可见区底（2707）算，container
+            // 伸进导航条那 65px 没算进去，卡片底停在 Dock
+            // 上沿下方（截图量得卡片底约 2490、Dock 上沿
+            // 2473，目标 2460）。只给首页补 container 超出
+            // 可见区底的那截，其它四页 reserve/铺底口径不动，
+            // 底色已除净的现状不碰。
+            int homeReserve = reserve + containerBelowVisible(act, best);
+            boolean padded = card != null && padOne(card, homeReserve);
+            if (lastMode != 1 || sel != lastAppliedSel
+                    || homeReserve != lastHomeReserve) {
+                lastHomeReserve = homeReserve;
                 lastMode = 1;
                 Glass.log("Dock:丝目首页抬高 选中格=" + sel + " 页面根="
                         + (pageRoot == null ? "无"
@@ -244,7 +264,8 @@ public final class SimuChrome {
                                         + " bg=" + bgDesc(card))
                         + " containerBg=" + bgDesc(best)
                         + " rootBg=" + bgDesc(parent)
-                        + " 补内边距=" + padded + " reserve=" + reserve + "px"
+                        + " 补内边距=" + padded + " reserve=" + homeReserve + "px"
+                        + " 卡片窗底=" + (card == null ? -1 : windowBottom(card))
                         + " container底=" + (best.getTop() + best.getHeight())
                         + "/" + rootH + " decorBg=" + decorBgDesc(act));
             }
@@ -455,6 +476,7 @@ public final class SimuChrome {
         }
         for (View v : stale) {
             Integer orig = PADDED.remove(v);
+            PADDED_RESERVE.remove(v);
             SimuLayoutGuard.release(v, SimuLayoutGuard.PADDING_BOTTOM);
             if (orig != null && v.getPaddingBottom() != orig.intValue()) {
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
@@ -561,18 +583,46 @@ public final class SimuChrome {
         return best;
     }
 
+    /** View 底边在窗口坐标的 y（getTop 只是相对父层，不能跨层比）。 */
+    private static int windowBottom(View v) {
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        return loc[1] + v.getHeight();
+    }
+
+    /** container 底超出可见区底的 px（伸进导航条那截）；没超 0。
+     *  首页抬高 reserve 按可见区底算，container 拉满物理屏底后
+     *  要把这截补上，卡片底才停 Dock 上方 4dp。 */
+    private static int containerBelowVisible(Activity act, View container) {
+        try {
+            android.graphics.Rect visible = new android.graphics.Rect();
+            act.getWindow().getDecorView()
+                    .getWindowVisibleDisplayFrame(visible);
+            if (visible.bottom <= 0) return 0;
+            return Math.max(0, windowBottom(container) - visible.bottom);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
     /** paddingBottom = 原值 + reserve，记账原值；已是目标值不写。 */
     private static boolean padOne(View v, int reserve) {
         Integer orig = PADDED.get(v);
+        Integer prevReserve = PADDED_RESERVE.get(v);
         int cur = v.getPaddingBottom();
         if (orig == null) {
             orig = cur;
             PADDED.put(v, orig);
-        } else if (cur != orig.intValue() + reserve && cur != orig.intValue()) {
+        } else if (cur != orig.intValue() + reserve
+                && cur != orig.intValue()
+                && (prevReserve == null
+                        || cur != orig.intValue() + prevReserve.intValue())) {
             // 宿主改写了原值（换内容/规格）：采纳新原值，不顶旧账。
+            // cur=原值+上次 reserve 是自家旧账（reserve 变了），不采纳。
             orig = cur;
             PADDED.put(v, orig);
         }
+        PADDED_RESERVE.put(v, reserve);
         boolean changed = false;
         int want = orig.intValue() + reserve;
         // 守卫登记（第7项）：目标=原值+reserve；宿主写回原值在分发点改回。
