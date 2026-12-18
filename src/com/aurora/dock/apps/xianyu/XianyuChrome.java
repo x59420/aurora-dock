@@ -61,7 +61,7 @@ public final class XianyuChrome {
             XY.put(act, st);
         }
         // 每 300ms 跑一遍就够，页面根本身是有状态的，跑太勤只会让它重排。
-        if (now - st.lastPass < 300L) return;
+        if (now - st.lastPass < 800L) return;
         st.lastPass = now;
 
         // 先把整个壳压掉（LiquidTab `XianyuAdapter.suppressNativeBottomChrome`）：

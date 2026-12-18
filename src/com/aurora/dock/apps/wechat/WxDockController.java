@@ -1530,6 +1530,7 @@ public final class WxDockController {
             @Override
             public void accept(int index) {
                 try {
+                    perfSettle(act, 450L);
                     List<View> list = targets[0];
                     if (list != null && list.size() >= 3
                             && index >= 0 && index < list.size()) {
@@ -1582,6 +1583,7 @@ public final class WxDockController {
             return true;
         }
         final DockLayer iso = created;
+        perfSettle(act, 1800L);
         // 微信底栏四格的图标 / 文字用原生绿（#07C160），不再跟着玻璃的黑白内容色走。
         try {
             iso.setAccent(0xFF07C160);
@@ -1639,6 +1641,7 @@ public final class WxDockController {
         /** 这一次量到的位置是不是来自原生底栏本身（false = 首屏还没布局好时用的兜底）。 */
         final boolean[] bandFromBar = new boolean[]{false};
         final boolean[] shown = new boolean[]{false};
+        final int[] pollTick = new int[]{0};
         final int[] warmStreak = new int[]{0};
 
         backdrop.setOnFrame(new Runnable() {
@@ -1780,7 +1783,9 @@ public final class WxDockController {
                     }
 
                     // 广播丢了也能兜住：设置页在模块进程，这边用 XSharedPreferences 比版本号。
-                    if (DockPrefs.syncFromModule(act)) {
+                    // 性能优化：设置同步每拍→25 拍（5s），沉降期不跑。
+                    if (++pollTick[0] % 25 == 0 && !perfSettling(act)
+                            && DockPrefs.syncFromModule(act)) {
                         Glass.log("设置:检测到新配置，重新应用");
                         band[0] = measureBand(act, currentBar, iso.view(), tabCount(targets[0]));
                         if (band[0] != null) {
@@ -1997,7 +2002,8 @@ public final class WxDockController {
 
                     if (band[0] != null) {
                         backdrop.setRegion(inWindow(iso.view(), band[0]));
-                        backdrop.pump();
+                        // 性能优化：采样泵隔拍且沉降期延后。
+                        if (pollTick[0] % 2 == 0 && !perfSettling(act)) backdrop.pump();
                     }
                     MAIN.postDelayed(this, POLL_MS);
                 } catch (Throwable t) {
@@ -2535,12 +2541,35 @@ public final class WxDockController {
         int sig;
         int count;
         long at;
+        /** 性能优化：角标/图标缓存，沉降期沿用不重扫不重建。 */
+        int[] badges;
+        String[] badgeTexts;
+        Bitmap[] badgeImages;
+        Bitmap[] icons;
+        Bitmap[] fills;
+        boolean[] keep;
         /** 刚切完 tab 的 0.7 秒内宿主还在换图标：这段时间多抓两轮，别把线框当实心存下来。 */
         long settleAt;
     }
 
     private static final java.util.WeakHashMap<Activity, IconCache> ICONS =
             new java.util.WeakHashMap<Activity, IconCache>();
+    /** 性能优化沉降期：冷启动挂载后 1.8s/切格后 450ms 延后重活。 */
+    private static final java.util.WeakHashMap<Activity, Long> PERF_SETTLE =
+            new java.util.WeakHashMap<Activity, Long>();
+    private static boolean perfSettling(Activity act) {
+        synchronized (PERF_SETTLE) {
+            Long until = PERF_SETTLE.get(act);
+            return until != null && SystemClock.uptimeMillis() < until;
+        }
+    }
+    private static void perfSettle(Activity act, long ms) {
+        synchronized (PERF_SETTLE) {
+            long until = SystemClock.uptimeMillis() + ms;
+            Long old = PERF_SETTLE.get(act);
+            if (old == null || old < until) PERF_SETTLE.put(act, until);
+        }
+    }
 
     // 角标识别（2026-12-19 用户定：现在就接，不等自然出现未读再抓）：
     // 逐格扫原生格子树，数字/纯红点/自绘指示器都认，挂回同格。
@@ -2568,6 +2597,11 @@ public final class WxDockController {
             int tabW = tab.getWidth(), tabH = tab.getHeight();
             int best = 0;
             int bestScore = -1;
+            // 数字优先于红点：原生同格红点+数字并存，数字常是白字、红底在父层药丸上，
+            // 只看 TextView 自身背景会因「白字无红底」被拒，红点先占。被特征门拒的数字
+            // 先记下，同格确有红点时数字胜出。
+            int rejectedNum = 0;
+            String rejectedNumDiag = "";
             boolean dot = false;
             String bestText = null;
             android.graphics.Bitmap bestImage = null;
@@ -2632,6 +2666,18 @@ public final class WxDockController {
                     int bgColor = badgeDrawableColor(v.getBackground());
                     int fgColor = badgeDrawableColor(v.getForeground());
                     boolean redBg = badgeIsBadgeColor(bgColor) || badgeIsBadgeColor(fgColor);
+                    if (!redBg) {
+                        // 红底药丸常在父/祖父层，数字 TextView 自身透明。
+                        View anc = v.getParent() instanceof View ? (View) v.getParent() : null;
+                        for (int ai = 0; anc != null && anc != tab && ai < 2; ai++) {
+                            if (badgeIsBadgeColor(badgeDrawableColor(anc.getBackground()))
+                                    || badgeIsBadgeColor(badgeDrawableColor(anc.getForeground()))) {
+                                redBg = true;
+                                break;
+                            }
+                            anc = anc.getParent() instanceof View ? (View) anc.getParent() : null;
+                        }
+                    }
                     String cls = v.getClass().getSimpleName();
                     String geo = Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
                             + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%";
@@ -2668,11 +2714,19 @@ public final class WxDockController {
                                             + (redBg ? " 红底" : "") + (redText ? " 红字" : "")
                                             + (hint.length() > 0 ? " " + hint : "");
                                 }
-                            } else if (candN < 4) {
+                            } else {
+                                if (("无红底红字名字".equals(reject) || "白字无红底".equals(reject))
+                                        && num > rejectedNum) {
+                                    rejectedNum = num;
+                                    rejectedNumDiag = cls + " \"" + s + "\" " + geo
+                                            + " 数字优先(红点同格)";
+                                }
+                                if (candN < 4) {
                                 candN++;
                                 cand.append(" [拒:").append(cls).append(" \"").append(s)
                                         .append("\" ").append(geo).append(" ").append(reject)
                                         .append(hint.length() > 0 ? " " + hint : "").append("]");
+                                }
                             }
                         } else if (best == 0 && bestText == null && s.length() >= 1
                                 && s.length() <= 6 && !isLabel
@@ -2765,9 +2819,14 @@ public final class WxDockController {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            if (best == 0 && dot && rejectedNum > 0) {
+                best = rejectedNum;
+                diag = rejectedNumDiag;
+            }
+            // 角标优先级顺序（用户 2026-12-19 定，21 家统一）：数字 > 红点 > 文字 > 图片。
             int result = best > 0 ? best
-                    : (bestText != null ? -2
-                    : (bestImage != null ? -3 : (dot ? -1 : 0)));
+                    : (dot ? -1
+                    : (bestText != null ? -2 : (bestImage != null ? -3 : 0)));
             if (result == -2 && badgeTexts != null && idx >= 0
                     && idx < badgeTexts.length) badgeTexts[idx] = bestText;
             if (result == -3 && badgeImages != null && idx >= 0
@@ -3074,8 +3133,18 @@ public final class WxDockController {
             int[] badges = new int[count];
             String[] badgeTexts = new String[count];
             android.graphics.Bitmap[] badgeImages = new android.graphics.Bitmap[count];
+            IconCache badgeCache;
+            synchronized (ICONS) { badgeCache = ICONS.get(act); }
+            boolean perfSettlingR = perfSettling(act);
             for (int i = 0; i < count; i++) {
-                badges[i] = badgeOf(items.get(i), labels[i], badgeTexts, badgeImages, i);
+                if (perfSettlingR && badgeCache != null && badgeCache.badges != null
+                        && badgeCache.badges.length == count) {
+                    badges[i] = badgeCache.badges[i];
+                    badgeTexts[i] = badgeCache.badgeTexts == null ? null : badgeCache.badgeTexts[i];
+                    badgeImages[i] = badgeCache.badgeImages == null ? null : badgeCache.badgeImages[i];
+                } else {
+                    badges[i] = badgeOf(items.get(i), labels[i], badgeTexts, badgeImages, i);
+                }
                 sig = sig * 31 + badges[i];
                 sig = sig * 31 + (badgeTexts[i] == null ? 0 : badgeTexts[i].hashCode());
                 sig = sig * 31 + System.identityHashCode(badgeImages[i]);
@@ -3088,6 +3157,18 @@ public final class WxDockController {
             IconCache cache;
             synchronized (ICONS) { cache = ICONS.get(act); }
             boolean settling = cache != null && SystemClock.uptimeMillis() < cache.settleAt;
+            if (cache != null && cache.layer == iso && cache.count == count
+                    && cache.icons != null && perfSettlingR) {
+                // 性能优化：沉降期只同步选中格，图标重建延后到沉降后。
+                iso.setTabs(labels, cache.icons, selected);
+                if (cache.fills != null && cache.keep != null) {
+                    iso.setTabFills(cache.fills, cache.keep);
+                }
+                iso.setBadges(badges);
+                iso.setBadgeTexts(badgeTexts);
+                iso.setBadgeImages(badgeImages);
+                return;
+            }
             if (cache != null && cache.layer == iso && cache.sig == sig
                     && cache.count == count && !settling) {
                 return; // 一点没变：不重画、也不惊动渲染层
@@ -3117,6 +3198,12 @@ public final class WxDockController {
             fresh.sig = sig;
             fresh.count = count;
             fresh.at = SystemClock.uptimeMillis();
+            fresh.badges = badges.clone();
+            fresh.badgeTexts = badgeTexts.clone();
+            fresh.badgeImages = badgeImages.clone();
+            fresh.icons = icons;
+            fresh.fills = fills;
+            fresh.keep = keep;
             fresh.settleAt = (cache == null || cache.layer != iso || cache.sig != sig)
                     ? fresh.at + 700L : 0L;
             synchronized (ICONS) { ICONS.put(act, fresh); }
