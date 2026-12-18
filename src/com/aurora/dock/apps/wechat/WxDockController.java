@@ -58,9 +58,9 @@ public final class WxDockController {
      * 两轮跨 400ms——软判据最慢 800ms 生效，强判据（聊天/换页/大弹层）
      * 走信号当帧收，不受影响。
      */
-    private static final long POLL_MS = 400L;
+    private static final long POLL_MS = 200L;
     /** 信号 tick 的最小间隔：布局回调连发时合并成一轮，防全扫刷屏。 */
-    private static final long SIGNAL_TICK_MIN_MS = 100L;
+    private static final long SIGNAL_TICK_MIN_MS = 16L;
     /** 找底栏的重试：微信首屏要等布局，最多重试这么多次。 */
     private static final int MAX_TRIES = 60;
     private static final long RETRY_MS = 350L;
@@ -335,8 +335,20 @@ public final class WxDockController {
                     for (Activity a : hosts) {
                         if (a == null || a.isFinishing() || a.isDestroyed()) continue;
                         if (!isHost(a)) continue;
-                        synchronized (OVERLAYS) {
-                            if (OVERLAYS.containsKey(a)) continue;
+                        boolean hasOverlay;
+                        synchronized (OVERLAYS) { hasOverlay = OVERLAYS.containsKey(a); }
+                        if (hasOverlay) {
+                            // poll 死了也要自愈：首页标题在、Dock 藏着，
+                            // 直接摆回（600ms 看门狗兜底）。
+                            View d2 = safeDecor(a);
+                            if (d2 != null && !isVisibleNow(a)
+                                    && hasMainTitle(d2) && !hasChatInput(d2)
+                                    && !isAddFriendPage(d2)) {
+                                Glass.log("底栏:看门狗自愈摆回 source=host-watch");
+                                NON_HOST = false; SUB_PAGE = false; SUB_HITS = 0;
+                                showNowSoft(a);
+                            }
+                            continue;
                         }
                         View decor = safeDecor(a);
                         if (decor == null) continue;
@@ -370,7 +382,7 @@ public final class WxDockController {
                             long now = android.os.SystemClock.uptimeMillis();
                             synchronized (CHAT_WATCH_AT) {
                                 Long last = CHAT_WATCH_AT.get(act);
-                                if (last != null && now - last < 32L) return;
+                                if (last != null && now - last < 16L) return;
                                 CHAT_WATCH_AT.put(act, now);
                             }
                             // 浅层探针不走 200ms 扫描缓存：缓存里还是进聊天前的快照时，
@@ -447,6 +459,7 @@ public final class WxDockController {
     }
 
     public static void onChatFragmentEnter(Activity act, String source) {
+      long enterT0 = SystemClock.uptimeMillis();
       try {
         Activity host = resolveHost(act);
         boolean wasVisible = host != null && isVisibleNow(host);
@@ -475,7 +488,8 @@ public final class WxDockController {
         }
         SUB_PAGE = true;
         suppress(true);
-        Glass.log("底栏:聊天进入，当帧收起 source=" + source + " wasVisible=" + wasVisible);
+        Glass.log("底栏:聊天进入，当帧收起 source=" + source + " wasVisible=" + wasVisible
+                + " hideCost=" + (SystemClock.uptimeMillis() - enterT0) + "ms");
       } catch (Throwable t) {
         Glass.warnOnce("wx-chat-enter", "聊天进入信号处理失败 source=" + source + ": " + t);
       }
@@ -495,10 +509,30 @@ public final class WxDockController {
         boolean chatHidden;
         synchronized (CHAT_HIDDEN) { chatHidden = CHAT_HIDDEN.containsKey(host); }
         if (chatHidden && !isVisibleNow(host)) {
+            // 原生底栏被宿主摆回 = 首页已回来硬证据：先显隐后验证，
+            // 当帧用上一帧玻璃摆回，不等 tryShow 全扫确认（全扫+节流
+            // 叠加就是返回慢一拍）。摆错了下一轮 poll 会收回去。
+            long t0 = SystemClock.uptimeMillis();
+            View decor = safeDecor(host);
+            if (decor != null && !isAddFriendPage(decor) && showNowSoft(host)) {
+                synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.remove(host); }
+                long leaveAt;
+                synchronized (CHAT_LEAVE_AT) {
+                    Long v = CHAT_LEAVE_AT.remove(host);
+                    leaveAt = v == null ? 0L : v;
+                }
+                NON_HOST = false; stopSuppressGuard(); SUB_PAGE = false; SUB_HITS = 0;
+                synchronized (RETURN_AT) { RETURN_AT.put(host, t0); }
+                Glass.log("底栏:原生底栏摆回，Dock 同帧摆回 source=native-bar-shown"
+                        + " showCost=" + (SystemClock.uptimeMillis() - t0) + "ms"
+                        + " elapsed=" + (leaveAt > 0L ? (t0 - leaveAt) + "ms" : "unknown"));
+                signalTick(host, true);
+                return;
+            }
             if (tryShowAfterChat(host)) return;
             // 底栏已回但聊天节点还没摘干净：补两档短检查接住摘除时刻。
             final Activity h = host;
-            for (long delay : new long[]{60L, 160L}) {
+            for (long delay : new long[]{16L, 32L, 60L, 160L}) {
                 MAIN.postDelayed(new Runnable() {
                     @Override public void run() {
                         try { tryShowAfterChat(h); } catch (Throwable ignored) {}
@@ -538,7 +572,7 @@ public final class WxDockController {
             CHAT_LEAVE_AT.put(host, SystemClock.uptimeMillis());
         }
         Glass.log("底栏:聊天退场信号 source=" + source);
-        long[] delays = new long[]{0L, 60L, 160L, 280L, 450L, 700L};
+        long[] delays = new long[]{0L, 16L, 32L, 60L, 120L, 240L, 450L, 700L};
         for (int i = 0; i < delays.length; i++) {
             MAIN.postDelayed(new Runnable() {
                 @Override public void run() {
@@ -599,7 +633,7 @@ public final class WxDockController {
         long now = SystemClock.uptimeMillis();
         synchronized (CHAT_SHOW_CHECK_AT) {
             Long last = CHAT_SHOW_CHECK_AT.get(act);
-            if (last != null && now - last < 35L) return false;
+            if (last != null && now - last < 8L) return false;
             CHAT_SHOW_CHECK_AT.put(act, now);
         }
         // 一次新鲜全扫确认：主标题回来、无聊天输入框/添加朋友。
@@ -1014,7 +1048,7 @@ public final class WxDockController {
         // 只有页面销毁才拆，原生底栏则一直压着（下面再 mask 一次，防止微信自己刷回来）。
         for (Activity a : acts) {
             hideNow(a);
-            lockShow(a, 700L);
+            lockShow(a, 150L);
             ViewGroup bar;
             synchronized (BARS) { bar = BARS.get(a); }
             if (bar != null) maskBar(bar, a);
@@ -1059,8 +1093,20 @@ public final class WxDockController {
             // 连续两轮（400ms）判据稳定 —— 用户看到的就是「返回列表，Dock 慢一拍才出来」。
             // 现在只要系统记的前台已经是首页、没有聊天输入框 / 添加朋友面板，就立刻显示；
             // 80ms 后再补一次，兜住「首页先 resume、聊天页还在退场」的那一帧。
+            // 首页 resume 本身即返回硬证据（支付/运动/团队等二级页退场）：
+            // 先当帧摆回上一帧玻璃，再 kickShow/poll 异步验证收回错摆，
+            // 不等 homeReadyNow 全扫（扫描缓存还是二级页快照时必慢一拍）。
+            if (!isVisibleNow(act)) {
+                long t0 = SystemClock.uptimeMillis();
+                View decorFast = safeDecor(act);
+                if (decorFast != null && !isAddFriendPage(decorFast)
+                        && showNowSoft(act)) {
+                    Glass.log("底栏:首页resume，Dock 同帧摆回 source=host-resume"
+                            + " showCost=" + (SystemClock.uptimeMillis() - t0) + "ms");
+                }
+            }
             kickShow(act, 0L);
-            kickShow(act, 80L);
+            kickShow(act, 16L);
             if (signalTick(act, true)) return;
             // 玻璃层还在但轮询已经停了（看门狗、渲染失败都可能把它清掉）：
             // 这种情况下以前会一直黑着不回来，现在直接重装一次。
@@ -1242,7 +1288,7 @@ public final class WxDockController {
         if (from == null || !isHost(from)) return;
         hideNow(from);
         setShield(from, false);
-        lockShow(from, 500L);
+        lockShow(from, 150L);
         Glass.log("底栏:发起新页面，提前收起");
     }
 
@@ -1261,7 +1307,7 @@ public final class WxDockController {
             // INVISIBLE 只是不画，合成还在，回来把 alpha 拉回 1 就是现成的一帧。
             v.setVisibility(View.INVISIBLE);
             synchronized (HIDDEN_AT) { HIDDEN_AT.put(act, SystemClock.uptimeMillis()); }
-            lockShow(act, 500L);
+            lockShow(act, 150L);
         } catch (Throwable ignored) {
         }
     }
@@ -1742,8 +1788,8 @@ public final class WxDockController {
                         }
                     }
 
-                    refreshTabs(act, iso, targets[0]);
-
+                    // refreshTabs 移到显隐之后：先显隐后刷新，
+                    // 角标/tab 全扫不许挡在返回摆回前面。
                     // 常驻模式：这一轮显不显示玻璃，原生底栏都保持压掉。
                     // 从聊天页 / 别的 tab 回来时它不会再闪一下，观感才像"原生本来就不存在"。
                     if (currentBar != null && currentBar.getVisibility() == View.VISIBLE
@@ -1874,6 +1920,33 @@ public final class WxDockController {
                         warmStreak[0] = 0;
                     }
                     boolean wantShow = (strictShow || warmShow) && !lockBlocks;
+                    // 返回不出现自愈：首页前台+主标题在+原生底栏可见+
+                    // 无聊天输入框，Dock 却藏着超过 600ms——任何锁/软判据/
+                    // 焦点判据卡住都不许再拦，强制摆回并打诊断原因。
+                    if (!wantShow && mainTitleNow && !chatInputOnScreen
+                            && !otherOnTop && !covered
+                            && currentBar != null
+                            && currentBar.getVisibility() == View.VISIBLE
+                            && iso.view().getVisibility() != View.VISIBLE) {
+                        long hiddenAt;
+                        synchronized (HIDDEN_AT) {
+                            Long v = HIDDEN_AT.get(act);
+                            hiddenAt = v == null ? 0L : v;
+                        }
+                        if (hiddenAt > 0L
+                                && SystemClock.uptimeMillis() - hiddenAt > 600L) {
+                            Glass.log("底栏:返回不出现自愈强制摆回 hiddenMs="
+                                    + (SystemClock.uptimeMillis() - hiddenAt)
+                                    + " lockBlocks=" + lockBlocks
+                                    + " strict=" + strictShow + " warm=" + warmShow
+                                    + " active=" + active + " front=" + front
+                                    + " blocked=" + blocked + " NON_HOST=" + NON_HOST
+                                    + " SUB_PAGE=" + SUB_PAGE + " SUB_HITS=" + SUB_HITS);
+                            NON_HOST = false; SUB_PAGE = false; SUB_HITS = 0;
+                            synchronized (SHOW_LOCK) { SHOW_LOCK.remove(act); }
+                            wantShow = true;
+                        }
+                    }
                     if (returning && !wantShow) {
                         diagReturnBlocked(act, "poll strict=" + strictShow
                                 + " warm=" + warmShow + " active=" + active
@@ -1920,6 +1993,7 @@ public final class WxDockController {
                         }
                     }
                     backdrop.setActive(wantShow);
+                    refreshTabs(act, iso, targets[0]);
 
                     if (band[0] != null) {
                         backdrop.setRegion(inWindow(iso.view(), band[0]));
