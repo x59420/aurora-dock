@@ -1,4 +1,4 @@
-Aurora Dock 0.2.44 设备日志 · 上传于 2026-12-19 02:47:51
+Aurora Dock 0.2.44 设备日志 · 上传于 2026-12-19 02:51:01
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-18 15:45:15  I [微信] 设置:检测到新配置，重新应用
@@ -1545,3 +1545,36 @@ Aurora Dock 0.2.44 设备日志 · 上传于 2026-12-19 02:47:51
 12-19 02:44:44  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
 12-19 02:45:17  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
 12-19 02:47:44  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-19 02:48:09  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 02:48:09  I [Instagram] Dock:入口心跳 设置请求=已发
+12-19 02:48:12  I [Instagram] Dock:设置已同步（日志 开）
+12-19 02:48:12  I [Instagram] Dock:已挂上系统生命周期回调
+12-19 02:48:12  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-19 02:48:12  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-19 02:48:12  I [Instagram] Dock:末格头像抓到 路径=圆形头像View drawable
+12-19 02:48:12  I [Instagram] Dock:末格头像已抓到
+12-19 02:48:12  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 02:48:12  I [Instagram] Dock:角标=[0, 0, 0, 0, 0]
+12-19 02:48:12  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2499 - 1280, 2772)）
+12-19 02:48:12  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-19 02:48:12  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 02:48:12  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 02:48:12  I [Instagram] Dock:底栏采样基线 2 层
+12-19 02:48:12  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x273 @0,2499 tabs=5）
+12-19 02:48:12  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-19 02:48:12  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-19 02:48:12  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 02:48:12  I [Instagram] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 02:48:12  I [Instagram] Dock:窗口链拉到屏底（第 1 次，com.instagram.android）
+12-19 02:48:12  I [Instagram] Dock:Instagram 延伸链 rootH=2772 ViewPager2(h=2620,padB=0,parent=IgFrameLayout,kids=16) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-19 02:48:12  I [Instagram] Dock:Instagram 延伸链 rootH=2772 IgFrameLayout(h=2620,padB=0,parent=IgFrameLayout,kids=16) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-19 02:48:12  I [Instagram] Dock:Instagram 面板近失 bottom_sheet_camera_container 1280x2620@152 geo=true 屏=1280x2772
+12-19 02:48:12  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 02:48:12  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 02:48:12  I [Instagram] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 02:48:12  W [Instagram] 视频层连续多帧采样接近全黑，已停止挖空该区域并回退内容树背景
+12-19 02:48:12  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 133 · 采样帧龄 -1ms
+12-19 02:48:12  I [Instagram] Dock:InstagramTexture 已切TextureView
+12-19 02:49:17  I [Instagram] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 02:50:47  I [Instagram] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 02:50:47  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
