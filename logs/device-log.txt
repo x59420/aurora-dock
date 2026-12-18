@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:27:35
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:27:56
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �) 选中=1/多多视频 画=1721/失败0 取景上移=开 票=0/6/0/0/0
@@ -1482,3 +1482,78 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:27:35
 12-19 05:27:34  I [YouTube] Dock:YouTube 搜索页，收 Dock
 12-19 05:27:34  I [YouTube] Dock:Dock 收起（评论 / 搜索 / 推入页盖住（熔断期硬证据））
 12-19 05:27:34  I [YouTube] Dock:这一页显隐反复来回，6 秒内不再收放
+12-19 05:27:35  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=0 dockTop=1475
+12-19 05:27:35  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:27:35  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 05:27:35  I [YouTube] Dock:Dock 恢复显示
+12-19 05:27:35  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:27:37  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=99
+12-19 05:27:37  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:27:37  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:27:39  I [YouTube] Dock:YouTube 弹层判据翻转 开→关（复扫未命中，锁存=false）
+12-19 05:27:39  I [YouTube] Dock:Dock 恢复显示
+12-19 05:27:39  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 05:27:39  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 05:27:39  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-19 05:27:39  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 05:27:41  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:27:41  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:27:41  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=2772 dockTop=1475
+12-19 05:27:41  I [YouTube] Dock:Dock 恢复显示
+12-19 05:27:41  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:27:41  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 05:27:42  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=76
+12-19 05:27:42  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=底栏没有尺寸
+12-19 05:27:42  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:27:42  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:27:42  I [YouTube] Dock:显隐在抖，5 秒内保持显示
+12-19 05:27:42  I [YouTube] Dock:这一页显隐反复来回，20 秒内不再收放
+12-19 05:27:44  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:27:44  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 05:27:44  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 05:27:44  I [YouTube] Dock:YouTube 弹层判据翻转 开→关（复扫未命中，锁存=false）
+12-19 05:27:44  I [YouTube] Dock:Dock 恢复显示
+12-19 05:27:46  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:27:46  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:27:46  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=2772 dockTop=1475
+12-19 05:27:46  I [YouTube] Dock:Dock 恢复显示
+12-19 05:27:46  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:27:46  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 05:27:47  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=76
+12-19 05:27:47  I [YouTube] Dock:视频区保留原生（不抬控件/不去底色/不延伸，YT）
+12-19 05:27:47  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 05:27:47  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 05:27:47  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 05:27:47  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 05:27:47  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:27:49  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:27:49  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:27:49  I [YouTube] Dock:YouTube 弹层判据翻转 开→关（复扫未命中，锁存=false）
+12-19 05:27:49  I [YouTube] Dock:Dock 恢复显示
+12-19 05:27:49  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 05:27:49  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 05:27:49  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 05:27:49  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:27:52  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:27:52  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:27:52  I [YouTube] Dock:显隐在抖，5 秒内保持显示
+12-19 05:27:52  I [YouTube] Dock:Dock 恢复显示
+12-19 05:27:52  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 05:27:52  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 05:27:52  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 05:27:52  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:27:53  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=68
+12-19 05:27:53  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 弹层盖住
+12-19 05:27:53  I [YouTube] Dock:视频流收起成按钮（上滑翻页）
+12-19 05:27:53  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 05:27:53  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 05:27:53  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 80 · 采样帧龄 26ms
+12-19 05:27:53  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 148 · luma 80 · 采样帧龄 26ms
+12-19 05:27:53  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=90 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 99 · 采样帧龄 41ms
+12-19 05:27:53  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=57 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 99 · 采样帧龄 66ms
+12-19 05:27:53  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=55 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 15 · 采样帧龄 29ms
+12-19 05:27:53  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 0 · 采样帧龄 33ms
+12-19 05:27:55  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 05:27:55  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 127 · luma 0 · 采样帧龄 150ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:27:55  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:27:55  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
