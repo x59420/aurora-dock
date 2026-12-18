@@ -1,4 +1,4 @@
-Aurora Dock 0.2.39 设备日志 · 上传于 2026-12-18 00:35:37
+Aurora Dock 0.2.39 设备日志 · 上传于 2026-12-18 12:01:15
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 7 22:58:07  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
@@ -2032,3 +2032,199 @@ Aurora Dock 0.2.39 设备日志 · 上传于 2026-12-18 00:35:37
 12-18 00:35:34  I [微信] 设置:检测到新配置，重新应用
 12-18 00:35:35  I [微信] 设置:检测到新配置，重新应用
 12-18 00:35:37  I [微信] 设置:检测到新配置，重新应用
+12-18 00:35:38  I [微信] 设置:检测到新配置，重新应用
+12-18 00:47:51  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-18 00:47:51  I [YouTube] Dock:入口心跳 设置请求=已发
+12-18 00:47:51  I [YouTube] Dock:设置已同步（日志 开）
+12-18 00:47:51  I [YouTube] Dock:已挂上系统生命周期回调
+12-18 00:47:51  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
+12-18 00:47:51  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-18 00:47:51  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
+12-18 00:47:51  W [YouTube] QQ:同步导航状态失败 java.lang.VerifyError: Verifier rejected class com.aurora.dock.apps.youtube.YoutubeDockIcons: void com.aurora.dock.apps.youtube.YoutubeDockIcons.fire(android.graphics.Canvas, android.graphics.Paint, float) failed to verify: void com.aurora.dock.apps.youtube.YoutubeDockIcons.fire(android.graphics.Canvas, android.graphics.Paint, float): [0x40] register v8 has type Reference: android.graphics.Canvas but expected Float
+12-18 00:47:51   void com.aurora.dock.apps.youtube.YoutubeDockIcons.me(an
+12-18 00:47:51  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-18 00:47:51  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-18 00:47:51  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-18 00:47:51  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-18 00:47:51  I [YouTube] Dock:底栏采样基线 2 层
+12-18 00:47:51  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
+12-18 00:47:51  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-18 00:47:51  I [YouTube] [QQ玻璃] 玻璃已绘制
+12-18 00:47:51  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 订阅=false 搜索通知=true 扫=59
+12-18 00:48:38  I [微信] 设置:检测到新配置，重新应用
+12-18 00:48:49  I [微信] 设置:检测到新配置，重新应用
+12-18 00:48:51  I [微信] 设置:检测到新配置，重新应用
+12-18 00:48:52  I [微信] 设置:检测到新配置，重新应用
+12-18 00:48:54  I [微信] 设置:检测到新配置，重新应用
+12-18 00:48:55  I [微信] 设置:检测到新配置，重新应用
+12-18 00:48:57  I [微信] 设置:检测到新配置，重新应用
+12-18 00:48:58  I [微信] 设置:检测到新配置，重新应用
+12-18 00:48:59  I [微信] 设置:检测到新配置，重新应用
+12-18 00:49:00  I [微信] 设置:检测到新配置，重新应用
+12-18 00:49:04  I [微信] 设置:检测到新配置，重新应用
+12-18 00:57:25  I [QQ] QQ:已挂上系统生命周期回调
+12-18 00:57:25  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-18 00:57:25  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-18 00:57:25  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-18 00:57:25  W [QQ] QQ:同步导航状态失败 java.lang.VerifyError: Verifier rejected class com.aurora.dock.apps.qq.QqHostIcons: void com.aurora.dock.apps.qq.QqHostIcons.bell(android.graphics.Canvas, android.graphics.Paint, float, boolean) failed to verify: void com.aurora.dock.apps.qq.QqHostIcons.bell(android.graphics.Canvas, android.graphics.Paint, float, boolean): [0x37] register v10 has type Reference: android.graphics.Canvas but expected Float
+12-18 00:57:25   void com.aurora.dock.apps.qq.QqHostIcons.people(android.graphics.Canvas,
+12-18 00:57:25  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-18 00:57:25  I [QQ] 背景采样: frame · ok · 1280x460 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-18 00:57:25  I [QQ] QQ:底栏采样基线 2 层
+12-18 00:57:25  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-18 00:57:25  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-18 00:57:25  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x230
+12-18 00:57:25  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 00:57:25  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @0,2534 tabs=4）
+12-18 00:57:25  I [QQ] [QQ玻璃] 玻璃已绘制
+12-18 00:57:25  I [QQ] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-18 00:57:26  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 00:57:29  I [QQ] QQ:已挂上系统生命周期回调
+12-18 00:57:29  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-18 00:57:29  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-18 00:57:29  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-18 00:57:29  W [QQ] QQ:同步导航状态失败 java.lang.VerifyError: Verifier rejected class com.aurora.dock.apps.qq.QqHostIcons: void com.aurora.dock.apps.qq.QqHostIcons.bell(android.graphics.Canvas, android.graphics.Paint, float, boolean) failed to verify: void com.aurora.dock.apps.qq.QqHostIcons.bell(android.graphics.Canvas, android.graphics.Paint, float, boolean): [0x37] register v10 has type Reference: android.graphics.Canvas but expected Float
+12-18 00:57:29   void com.aurora.dock.apps.qq.QqHostIcons.people(android.graphics.Canvas,
+12-18 00:57:29  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-18 00:57:29  I [QQ] 背景采样: frame · ok · 1280x460 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-18 00:57:29  I [QQ] QQ:底栏采样基线 2 层
+12-18 00:57:29  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-18 00:57:29  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-18 00:57:29  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x230
+12-18 00:57:29  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 00:57:29  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @0,2534 tabs=4）
+12-18 00:57:29  I [QQ] [QQ玻璃] 玻璃已绘制
+12-18 00:57:29  I [QQ] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-18 00:57:29  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 00:57:31  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-18 00:57:31  I [QQ] QQ:Dock 恢复显示
+12-18 00:57:31  I [QQ] QQ:玻璃层已不在窗口里（宿主移出），重新挂一次
+12-18 00:57:31  I [QQ] QQ:玻璃层已拆除
+12-18 00:57:31  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-18 00:57:31  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-18 00:57:31  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-18 00:57:31  I [QQ] 背景采样: frame · ok · 1280x460 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-18 00:57:31  I [QQ] QQ:底栏采样基线 2 层
+12-18 00:57:31  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-18 00:57:31  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x230
+12-18 00:57:31  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 00:57:31  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @0,2534 tabs=4）
+12-18 00:57:31  I [QQ] [QQ玻璃] 玻璃已绘制
+12-18 00:57:31  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-18 00:57:32  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 00:57:32  I [QQ] QQ:Dock 收起（底栏被页面盖住（IsoOverlay 5/5））
+12-18 00:57:32  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x230
+12-18 00:57:32  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 00:57:32  I [QQ] QQ:导航栏那条上的层 RelativeLayout 1280x230 bottom=2695/2772
+12-18 00:57:32  I [QQ] QQ:底栏底色摘掉 导航栏容器 RelativeLayout 1280x230
+12-18 00:57:35  I [QQ] QQ:底栏底色摘掉 底部容器 LinearLayout 1280x321
+12-18 00:57:35  I [QQ] QQ:底栏底色摘掉 底栏上方容器 LinearLayout 1280x179
+12-18 00:57:35  I [QQ] QQ:底栏底色摘掉 底栏上方容器 RelativeLayout 1280x40
+12-18 00:57:35  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 View 1152x2
+12-18 00:57:36  I [QQ] QQ:心跳 显示=0 暂停=0 深判=1 采样=0/5 大层=5 基线=2 聊天=0 焦点=1 原因=侧栏 / 个人中心页面在前台
+12-18 00:57:36  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-18 00:57:36  I [QQ] QQ:Dock 自愈（宿主回到前台）
+12-18 00:57:36  I [QQ] QQ:玻璃层已不在窗口里（宿主移出），重新挂一次
+12-18 00:57:36  I [QQ] QQ:玻璃层已拆除
+12-18 00:57:36  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-18 00:57:36  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2419 - 1280, 2657)）
+12-18 00:57:36  I [QQ] QQ:底栏采样基线 0 层
+12-18 00:57:36  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-18 00:57:36  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 00:57:36  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @64,2419 tabs=4）
+12-18 00:57:36  I [QQ] QQ:Dock 收起（上面压了 QPublicFragmentActivity）
+12-18 00:57:38  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-18 00:57:38  I [QQ] QQ:底栏底色摘掉 底部容器 LinearLayout 1280x321
+12-18 00:57:38  I [QQ] QQ:底栏底色摘掉 底栏上方容器 RelativeLayout 1280x40
+12-18 00:57:38  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 View 1152x2
+12-18 00:57:38  I [QQ] QQ:底栏底色摘掉 底栏上方容器 LinearLayout 1280x179
+12-18 00:57:38  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-18 00:57:38  I [QQ] [QQ玻璃] 玻璃已绘制
+12-18 00:57:38  I [QQ] QQ:Dock 收起（底栏位置被盖住（IsoOverlay 0/5））
+12-18 00:57:38  I [QQ] QQ:导航栏那条上的层 RelativeLayout 1280x230 bottom=2746/2772
+12-18 00:57:38  I [QQ] QQ:底栏底色摘掉 导航栏容器 RelativeLayout 1280x230
+12-18 00:57:43  I [QQ] QQ:已挂上系统生命周期回调
+12-18 00:57:43  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-18 00:57:43  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-18 00:57:43  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-18 00:57:43  W [QQ] QQ:同步导航状态失败 java.lang.VerifyError: Verifier rejected class com.aurora.dock.apps.qq.QqHostIcons: void com.aurora.dock.apps.qq.QqHostIcons.bell(android.graphics.Canvas, android.graphics.Paint, float, boolean) failed to verify: void com.aurora.dock.apps.qq.QqHostIcons.bell(android.graphics.Canvas, android.graphics.Paint, float, boolean): [0x37] register v10 has type Reference: android.graphics.Canvas but expected Float
+12-18 00:57:43   void com.aurora.dock.apps.qq.QqHostIcons.people(android.graphics.Canvas,
+12-18 00:57:43  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-18 00:57:43  I [QQ] 背景采样: frame · ok · 1280x460 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-18 00:57:43  I [QQ] QQ:底栏采样基线 2 层
+12-18 00:57:43  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-18 00:57:43  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-18 00:57:43  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x230
+12-18 00:57:43  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 00:57:43  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @0,2534 tabs=4）
+12-18 00:57:43  I [QQ] [QQ玻璃] 玻璃已绘制
+12-18 00:57:43  I [QQ] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-18 00:57:44  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 00:57:44  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-18 00:57:44  I [QQ] QQ:Dock 恢复显示
+12-18 00:57:48  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x230
+12-18 00:57:48  I [QQ] QQ:导航栏那条上的层 RelativeLayout 1280x230 bottom=2964/2772
+12-18 00:57:48  I [QQ] QQ:底栏底色摘掉 导航栏容器 RelativeLayout 1280x230
+12-18 00:57:48  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=
+12-18 00:57:48  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-18 00:57:48  I [QQ] QQ:Dock 自愈（宿主回到前台）
+12-18 00:57:50  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 00:57:50  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-18 00:57:50  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-18 00:57:50  I [QQ] QQ:Dock 自愈（宿主回到前台）
+12-18 00:57:55  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 00:57:58  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
+12-18 00:58:09  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
+12-18 00:58:19  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
+12-18 00:58:27  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-18 00:58:27  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 00:58:27  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=
+12-18 00:58:30  I [QQ] QQ:底栏底色摘掉 底部容器 LinearLayout 1280x321
+12-18 00:58:30  I [QQ] QQ:Dock 收起（侧栏 / 个人中心页面在前台）
+12-18 00:58:30  I [QQ] QQ:底栏底色摘掉 底栏上方容器 LinearLayout 1280x179
+12-18 00:58:30  I [QQ] QQ:底栏底色摘掉 底栏上方容器 RelativeLayout 1280x40
+12-18 00:58:30  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 View 1152x2
+12-18 00:58:32  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-18 00:58:34  W [QQ] QQ:重试 10 次仍未认到底栏（com.tencent.mobileqq.activity.QPublicFragmentActivity）
+12-18 00:58:35  W [QQ] QQ:重试 10 次仍未认到底栏（com.tencent.mobileqq.activity.QPublicFragmentActivity）
+12-18 00:58:40  I [QQ] QQ:已挂上系统生命周期回调
+12-18 00:58:40  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-18 00:58:40  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-18 00:58:40  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-18 00:58:40  W [QQ] QQ:同步导航状态失败 java.lang.VerifyError: Verifier rejected class com.aurora.dock.apps.qq.QqHostIcons: void com.aurora.dock.apps.qq.QqHostIcons.bell(android.graphics.Canvas, android.graphics.Paint, float, boolean) failed to verify: void com.aurora.dock.apps.qq.QqHostIcons.bell(android.graphics.Canvas, android.graphics.Paint, float, boolean): [0x37] register v10 has type Reference: android.graphics.Canvas but expected Float
+12-18 00:58:40   void com.aurora.dock.apps.qq.QqHostIcons.people(android.graphics.Canvas,
+12-18 00:58:40  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-18 00:58:40  I [QQ] 背景采样: frame · ok · 1280x460 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-18 00:58:40  I [QQ] QQ:底栏采样基线 2 层
+12-18 00:58:40  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-18 00:58:40  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-18 00:58:40  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x230
+12-18 00:58:40  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 00:58:40  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @0,2534 tabs=4）
+12-18 00:58:40  I [QQ] [QQ玻璃] 玻璃已绘制
+12-18 00:58:40  I [QQ] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-18 00:58:40  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 00:58:42  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-18 00:58:42  I [QQ] QQ:Dock 恢复显示
+12-18 00:59:23  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 00:59:41  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:00:39  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:01:43  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:02:38  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:03:44  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:03:54  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:04:04  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:05:02  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:05:12  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:05:25  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:06:44  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:08:18  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:12:10  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:16:13  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:21:36  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:24:45  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:27:45  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:31:50  I [微信:support] 设置:已挂上即时同步通道
+12-18 01:31:50  I [微信:support] 已挂上系统生命周期回调（页面 resume 一定拿得到）
+12-18 01:35:03  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
+12-18 01:35:39  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=聊天页已铺开
