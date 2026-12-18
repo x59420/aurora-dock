@@ -85,6 +85,14 @@ public final class SimuChrome {
             new WeakHashMap<View, Integer>();
     /** 上次首页实际 reserve，变化才打诊断行。 */
     private static int lastHomeReserve = -1;
+    /** 首页卡片层下边距记账：View → 原 bottomMargin。 */
+    private static final WeakHashMap<View, Integer> CARD_MARGIN =
+            new WeakHashMap<View, Integer>();
+    private static final WeakHashMap<View, Integer> CARD_MARGIN_RESERVE =
+            new WeakHashMap<View, Integer>();
+    /** 首页底部按钮行 translationY 记账：View → 原 translationY。 */
+    private static final WeakHashMap<View, Float> BTN_TY =
+            new WeakHashMap<View, Float>();
     /** 已同步宿主背景的层 → 原背景（可为 null，containsKey 判登记）。 */
     private static final WeakHashMap<View, Drawable> BG_SYNCED =
             new WeakHashMap<View, Drawable>();
@@ -267,8 +275,19 @@ public final class SimuChrome {
                 targets.clear();
                 restorePaddedExcept(targets);
             }
-            boolean padded = card != null && homeReserve > 0 && padOne(card, homeReserve);
-            if (card != null && homeReserve == 0) restorePaddedExcept(new HashSet<View>());
+            // 2026-12-19 截图：卡片底停 Dock 上方，但原生操作按钮
+            // （白圆/紫圆）在 Dock 下方露头。根因：pad 卡片层只缩
+            // 卡片视觉，锚底按钮子层不跟随 padding（且 clipToPadding
+            // =false 放行画进内边距带），按钮仍贴容器底。改卡片层
+            // 下边距抬高整层：卡片+锚底按钮一起上移恢复原生布局，
+            // 背景层不动铺满屏底，Dock 后只透页面背景。
+            boolean padded = card != null && homeReserve > 0
+                    && marginOne(card, homeReserve);
+            if (card != null && homeReserve == 0) {
+                restorePaddedExcept(new HashSet<View>());
+                restoreCardMarginExcept(null);
+            }
+            String btnDiag = liftBottomButtons(pageRoot, card, act, reserve, d);
             if (lastMode != 1 || sel != lastAppliedSel
                     || homeReserve != lastHomeReserve) {
                 lastHomeReserve = homeReserve;
@@ -290,7 +309,8 @@ public final class SimuChrome {
                         + " 补内边距=" + padded + " reserve=" + homeReserve + "px"
                         + " 卡片窗底=" + (card == null ? -1 : windowBottom(card))
                         + " container底=" + (best.getTop() + best.getHeight())
-                        + "/" + rootH + " decorBg=" + decorBgDesc(act));
+                        + "/" + rootH + " decorBg=" + decorBgDesc(act)
+                        + " 按钮行=" + btnDiag);
             }
             lastAppliedSel = sel;
             return;
@@ -306,6 +326,8 @@ public final class SimuChrome {
         // ② 滚动容器内边距补偿：先同步宿主自己的页面背景到被
         // pad 的层，内边距带才画页面色不透窗口底；取不到不 pad。
         // ③ 静态页不 pad 页面根，内容真铺底。切格先还原旧账。
+        restoreCardMarginExcept(null);
+        restoreBtnTyExcept(null);
         List<View> scrollables = best instanceof ViewGroup
                 ? collectScrollables((ViewGroup) best, rootW, rootH)
                 : new ArrayList<View>();
@@ -634,6 +656,121 @@ public final class SimuChrome {
         } catch (Throwable ignored) {
             return 0;
         }
+    }
+
+
+    /** 卡片层下边距 = 原值 + reserve，整层（含锚底按钮）上移。 */
+    private static boolean marginOne(View v, int reserve) {
+        if (!(v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) {
+            return padOne(v, reserve);
+        }
+        ViewGroup.MarginLayoutParams mlp =
+                (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+        Integer orig = CARD_MARGIN.get(v);
+        Integer prev = CARD_MARGIN_RESERVE.get(v);
+        int cur = mlp.bottomMargin;
+        if (orig == null) { orig = cur; CARD_MARGIN.put(v, orig); }
+        else if (cur != orig.intValue() + reserve && cur != orig.intValue()
+                && (prev == null || cur != orig.intValue() + prev.intValue())) {
+            orig = cur; CARD_MARGIN.put(v, orig);
+        }
+        CARD_MARGIN_RESERVE.put(v, reserve);
+        int want = orig.intValue() + reserve;
+        SimuLayoutGuard.ownBottomMargin(v, orig.intValue(), want);
+        restoreCardMarginExcept(v);
+        if (cur != want) {
+            mlp.bottomMargin = want;
+            v.setLayoutParams(mlp);
+            return true;
+        }
+        return false;
+    }
+
+    private static void restoreCardMarginExcept(View keep) {
+        List<View> stale = new ArrayList<View>();
+        for (View v : CARD_MARGIN.keySet()) if (v != keep) stale.add(v);
+        for (View v : stale) {
+            Integer orig = CARD_MARGIN.remove(v);
+            CARD_MARGIN_RESERVE.remove(v);
+            SimuLayoutGuard.release(v, SimuLayoutGuard.BOTTOM_MARGIN);
+            if (orig != null && v.getLayoutParams()
+                    instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp =
+                        (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                if (mlp.bottomMargin != orig.intValue()) {
+                    mlp.bottomMargin = orig.intValue();
+                    v.setLayoutParams(mlp);
+                }
+            }
+        }
+    }
+
+    private static void restoreBtnTyExcept(Set<View> keep) {
+        List<View> stale = new ArrayList<View>();
+        for (View v : BTN_TY.keySet()) {
+            if (keep == null || !keep.contains(v)) stale.add(v);
+        }
+        for (View v : stale) {
+            Float orig = BTN_TY.remove(v);
+            if (orig != null) v.setTranslationY(orig.floatValue());
+        }
+    }
+
+    /** 卡片外底部按钮行：窗底压进 Dock 带的小高可点层，整行上移
+     *  到 Dock 上方 4dp。卡片内按钮靠卡片下边距整层抬，不重复动。 */
+    private static String liftBottomButtons(View pageRoot, View card,
+            Activity act, int reserve, float d) {
+        if (pageRoot == null) { restoreBtnTyExcept(null); return "无页面根"; }
+        android.graphics.Rect visible = new android.graphics.Rect();
+        act.getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
+        int targetBottom = (visible.bottom > 0 ? visible.bottom
+                : pageRoot.getHeight()) - reserve;
+        Set<View> rows = new HashSet<View>();
+        StringBuilder diag = new StringBuilder();
+        ArrayDeque<View> queue = new ArrayDeque<View>();
+        queue.add(pageRoot);
+        int budget = 2500;
+        while (!queue.isEmpty() && budget-- > 0) {
+            View v = queue.poll();
+            if (v == null || v.getVisibility() != View.VISIBLE) continue;
+            if (v == card) continue;
+            int h = v.getHeight();
+            if (v != pageRoot && h > 0 && h <= 96 * d
+                    && v.getWidth() > 0 && v.getWidth() <= pageRoot.getWidth()
+                    && (v.isClickable() || v instanceof android.widget.ImageView)
+                    && windowBottom(v) > targetBottom + 4 * d
+                    && windowBottom(v) - h > targetBottom - 160 * d) {
+                View row = v;
+                ViewParent par = v.getParent();
+                while (par instanceof View && par != pageRoot && par != card
+                        && ((View) par).getHeight() <= 120 * d
+                        && ((View) par).getHeight() > 0) {
+                    row = (View) par;
+                    par = par.getParent();
+                }
+                if (rows.add(row) && diag.length() < 220) {
+                    diag.append(row.getClass().getSimpleName())
+                            .append(" 窗底=").append(windowBottom(row))
+                            .append(" 高=").append(row.getHeight())
+                            .append(" 目标底=").append(targetBottom).append("; ");
+                }
+                continue;
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) queue.add(g.getChildAt(i));
+            }
+        }
+        restoreBtnTyExcept(rows);
+        for (View row : rows) {
+            Float orig = BTN_TY.get(row);
+            float cur = row.getTranslationY();
+            if (orig == null) { orig = cur; BTN_TY.put(row, orig); }
+            int over = windowBottom(row) - targetBottom;
+            // windowBottom 含当前 translationY，over 即还需上移量
+            if (over > 0) row.setTranslationY(cur - over);
+        }
+        return rows.isEmpty() ? "无卡片外按钮行" : diag.toString();
     }
 
     /** paddingBottom = 原值 + reserve，记账原值；已是目标值不写。 */
