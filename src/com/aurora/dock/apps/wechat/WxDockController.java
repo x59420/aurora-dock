@@ -1329,11 +1329,9 @@ public final class WxDockController {
 
         // 先上 Kyant Compose 渲染器；它要是起不来，就退到 Canvas 版，
         // 总之不能让用户看到「底栏一点没变」。
-        // 兜底只用于通讯录这种软件渲染页；回到微信/发现必须恢复 Compose，
-        // 否则整个首页都会变成一块实色玻璃。
-        if (!isContactsPage(decor)) {
-            synchronized (FORCE_FALLBACK) { FORCE_FALLBACK.remove(act); }
-        }
+        // FORCE_FALLBACK 不能在这里清：isBroken/看门狗正是靠它切兜底重装，
+        // install 一清就又去撞 Compose、坏了再切、永远没有 Dock（通讯录
+        // 软件渲染切的兜底由 poll 离开通讯录时清并恢复 Compose）。
         DockLayer created = null;
         if (!Boolean.TRUE.equals(FORCE_FALLBACK.get(act))) {
             created = IsoDock.create(act, glassLog, onTab, onPlus, onLongPress,
@@ -1734,8 +1732,27 @@ public final class WxDockController {
                 if (iso.hasDrawn()) return;
                 live[0] = false;
                 MAIN.removeCallbacks(poll);
-                teardown(act, "玻璃超时没画出来");
-                Glass.warn("底栏:玻璃没画出来，已恢复微信原生底栏");
+                boolean wasFallback;
+                synchronized (FORCE_FALLBACK) {
+                    wasFallback = Boolean.TRUE.equals(FORCE_FALLBACK.get(act));
+                }
+                if (wasFallback) {
+                    teardown(act, "兜底玻璃超时没画出来");
+                    Glass.warn("底栏:兜底玻璃也没画出来，已恢复微信原生底栏");
+                    return;
+                }
+                // Compose 层静默没画出来（isBroken 也没置位）时，此前只拆掉
+                // 还原原生栏、再也不重装，用户看到的就是「打开微信没有 Dock」。
+                // 现在同 isBroken 路径：切 Canvas 兜底重装一次。
+                synchronized (FORCE_FALLBACK) { FORCE_FALLBACK.put(act, Boolean.TRUE); }
+                teardown(act, "玻璃超时没画出来，切换兜底");
+                Glass.warn("底栏:玻璃超时没画出来，切换 Canvas 兜底重装");
+                MAIN.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        attempt(act, 0);
+                    }
+                }, 300L);
             }
         }, WATCHDOG_MS);
 
