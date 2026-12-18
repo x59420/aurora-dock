@@ -570,6 +570,8 @@ public final class TxfDockController {
         public int overlayStreak;
         /** 最近一次弹层收起的时间：收起后给一轮缓冲，别让 Dock 在关闭动画中间冒出来。 */
         public long popupClosedAt;
+        /** 页内底部弹窗开着：导航栏还原原生、不再强制透明（腾讯先锋中间＋弹窗）。 */
+        public boolean sheetNavNative;
         /** 宿主当前是不是深色（按它自己的底色算，不只看系统）。 */
         public boolean dark;
         public long darkAt;
@@ -1298,7 +1300,13 @@ public final class TxfDockController {
             if (act == null) return false;
             Holder h;
             synchronized (ALL) { h = ALL.get(act); }
-            return h != null && h.live && !h.paused;
+            // 只强制宿主主窗口：中间＋的底部弹窗若是 Dialog，它自己的窗口
+            // 导航栏色是原生样子，不许被这条钩子改成透明（用户 2026-12-18
+            // 15:08 截图：弹窗系统导航栏那一条透明了）。页内弹窗开着
+            // （sheetNavNative）或弹层记账中、Dock 没显示时同样放行原生。
+            return h != null && h.live && !h.paused && h.popups == 0
+                    && !h.sheetNavNative && isVisible(h)
+                    && act.getWindow() == w;
         } catch (Throwable t) {
             return false;
         }
@@ -2418,6 +2426,13 @@ public final class TxfDockController {
                         // 用户看到的就是「dock 取不到背景」。先退回 0，恢复 0.1.98 的显示。
                         int shiftUp = 0;
                         canvas.translate(loc[0], loc[1] + shiftUp);
+                        // 部分覆盖（左视频右图片）：挖掉 Surface 视频区，
+                        // 垫底位图的真视频帧透出来，painter 只画其余内容，
+                        // 同一图层统一模糊，不出竖分界/发白补丁。
+                        for (android.graphics.Rect sr : backdrop.surfaceWindowRects()) {
+                            canvas.clipOutRect(sr.left - loc[0], sr.top - loc[1],
+                                    sr.right - loc[0], sr.bottom - loc[1]);
+                        }
                         // 0.1.124：用 RenderNode 缓存内容 —— 内容没变就只画上次录好的显示列表，
                         // 不再每帧重放视图树（每帧重放 = 整页重绘 = 闪）。
                         // 0.1.135（用户：只有「错过等一年」那一页闪）：按页分流 ——
@@ -3511,8 +3526,20 @@ public final class TxfDockController {
         updateCompact(act, h);
         // 视频流收起：切走视频格 / 横屏自动展开。
         updateFeedCollapse(act, h);
+        // 中间＋底部弹窗（页内层）开着时导航栏还原原生：弹窗盖住 Dock
+        // 但 Dock 还在下面「显示」着，以前每轮 applyNavBar 照样把导航栏
+        // 压透明，弹窗底下那一条就透了。认到弹窗当轮还原，关掉自动恢复。
+        boolean sheetNav = bottomSheetOpen(act, h);
+        if (sheetNav && !h.sheetNavNative) {
+            h.sheetNavNative = true;
+            restoreNavBar(act, h);
+            Glass.log("Dock:腾讯先锋底部弹窗开，导航栏还原原生 popups=" + h.popups);
+        } else if (!sheetNav && h.sheetNavNative) {
+            h.sheetNavNative = false;
+            Glass.log("Dock:腾讯先锋底部弹窗关，导航栏恢复透明");
+        }
         // Dock 显示期间，导航栏每一轮都跟一次：宿主按页面刷回来的底色压回透明。
-        if (isVisible(h)) applyNavBar(act, h);
+        if (isVisible(h) && !sheetNav) applyNavBar(act, h);
     }
 
     /**
@@ -6831,6 +6858,7 @@ public final class TxfDockController {
             if (v.getVisibility() != View.VISIBLE) continue;
             if (TxfSelfMask.masked(v) || TxfSelfMask.effectiveAlpha(v) <= 0.02f) continue;
             if (scrollable(v) || looksLikeContentWidget(v)) continue;
+            if (isContentCard(v, h)) continue;
             if (v instanceof android.widget.TextView || v instanceof android.widget.EditText) continue;
             if (hasVideoSurface(v, 1)) continue;
             Rect r = windowRectOf(v);
@@ -8503,7 +8531,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     // 那一条里滚过的帖子下方小层（简介行）也会整宽落进来，
                     // 直达摘背景绕过 maskBgOnly 的闸，登记后宿主刷回又被
                     // reclear 改压 alpha 整块删掉。
-                    if (!hasVideoSurface(v, 2) && !ownBarOnly(h)) {
+                    if (!hasVideoSurface(v, 2) && !ownBarOnly(h) && !isContentCard(v, h)) {
                         TxfSelfMask.clearBackground(v);
                     }
                 }
@@ -10329,6 +10357,48 @@ public static void takeOverBand55(Activity act, Holder h) {
         return false;
     }
 
+    /**
+     * 内容卡片：高过 Dock（72dp）、子树带文字/图标/可点项，且不是
+     * 底栏本身/底栏祖先/底栏子树。底栏外壳装着 tab 子项但高度只有
+     * 底栏量级、且是底栏祖先，不在此列，照常清底色。
+     * （2026-12-18 补遗漏：得物/快手同口径推广到本家，几何清扫
+     * 摘卡片背景同病预防。）
+     */
+    private static boolean isContentCard(View v, Holder h) {
+        try {
+            if (!(v instanceof ViewGroup) || v.getHeight() <= dp(v, 72f)) {
+                return false;
+            }
+            if (h != null && (v == h.bar || v == h.blur)) return false;
+            if (h != null && h.bar != null) {
+                if (inside(v, h.bar)) return false;
+                android.view.ViewParent p = h.bar.getParent();
+                while (p instanceof View) {
+                    if (p == v) return false;
+                    p = ((View) p).getParent();
+                }
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof TextView
+                        || c instanceof ImageView || c.isClickable())) {
+                    return true;
+                }
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        q.add(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     /** 容器只摘底色，不动 alpha、不动子 View（底栏外层、导航栏那条占位层用这个）。 */
     private static void maskBgOnly(View v, Holder h, String why) {
         maskBgOnly(v, h, why, false);
@@ -10348,6 +10418,8 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 加载页脚 / 下拉刷新 …）都不许摘底色。放在这里是因为调用点有好几处，
         // 逐处加容易漏 —— 日志里快手进度条、淘宝页脚被误伤就是这么漏出去的。
         if (!allowContentWidget && looksLikeContentWidget(v)) return;
+        // 内容卡片不摘背景（得物/快手同口径，2026-12-18 补）。
+        if (isContentCard(v, h)) return;
         // 子树里有视频表面的一律不碰：摘它的底色 / 前景等于把视频层扒掉，
         // 快手「精选」整页发黑就是这么来的（日志里那条「底栏底色摘掉 ImageSwitchView」）。
         if (hasVideoSurface(v, 2)) return;
@@ -10489,6 +10561,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 0.2.1：这一家只许动底栏自己那一支（抖音）。
         if (ownBarOnly(h) && !inOwnBar(v, h)) return;
         if (looksLikeContentWidget(v)) return;
+        if (isContentCard(v, h)) return;
         if (hasVideoSurface(v, 2)) return;
         boolean fresh = !TxfSelfMask.masked(v);
         if (fresh) Glass.log("Dock:底栏伴生层压掉 " + why);
@@ -10582,6 +10655,74 @@ public static void takeOverBand55(Activity act, Holder h) {
         } catch (Throwable t) {
             return (int) value;
         }
+    }
+
+    /**
+     * 页内底部弹窗在不在（腾讯先锋中间＋「发现更多精彩玩法」那种）。
+     *
+     * 结构判据、不认类名不认文案：整宽（≥98% decor 宽）、高 30%~80% decor、
+     * 顶边在 decor 高 25% 以下、底边贴到导航栏上沿一带（decor 底往上
+     * 导航栏高+8dp 内），带可点/文字子项；排除底栏、玻璃层、挡板及其子树。
+     * 主内容容器顶边贴顶、高近整屏，不命中。Dialog 形态不在 decor 里，
+     * 由 wantsTransparentNav 只认主窗口那条挡住。
+     */
+    private static boolean bottomSheetOpen(Activity act, Holder h) {
+        try {
+            if (act == null || act.getWindow() == null) return false;
+            View decor = act.getWindow().getDecorView();
+            int dw = decor.getWidth(), dh = decor.getHeight();
+            if (dw <= 0 || dh <= 0) return false;
+            int navH = navigationBarInsetBottom(act);
+            int tol = navH + (int) (8f * decor.getResources().getDisplayMetrics().density);
+            View layerView = null;
+            try { if (h.layer != null) layerView = h.layer.view(); } catch (Throwable ignored) { }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<>();
+            q.add(decor);
+            int budget = 1500;
+            int[] loc = new int[2];
+            int[] dloc = new int[2];
+            decor.getLocationInWindow(dloc);
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == layerView || v == h.shield || v == h.bar) continue;
+                if (v.getVisibility() != View.VISIBLE || v.getWidth() <= 0 || v.getHeight() <= 0) continue;
+                if (v != decor) {
+                    v.getLocationInWindow(loc);
+                    int top = loc[1] - dloc[1];
+                    int bottom = top + v.getHeight();
+                    if (v.getWidth() >= dw * 0.98f
+                            && v.getHeight() >= dh * 0.30f && v.getHeight() <= dh * 0.80f
+                            && top >= dh * 0.25f
+                            && bottom >= dh - tol && bottom <= dh + tol
+                            && hasSheetContent(v, 0)) {
+                        return true;
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 弹窗里要有真内容（可点或文字），纯装饰层不算。 */
+    private static boolean hasSheetContent(View v, int depth) {
+        if (v == null || depth > 5) return false;
+        if (v.isClickable()) return true;
+        if (v instanceof android.widget.TextView
+                && ((android.widget.TextView) v).getText() != null
+                && ((android.widget.TextView) v).getText().length() > 0) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            int n = Math.min(g.getChildCount(), 24);
+            for (int i = 0; i < n; i++) {
+                if (hasSheetContent(g.getChildAt(i), depth + 1)) return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------ 系统导航栏
@@ -12904,8 +13045,8 @@ public static void takeOverBand55(Activity act, Holder h) {
         try {
             boolean videoFrame = backdrop.hasUsableVideoFrame();
             boolean textureCapable = backdrop.textureLive();
-            boolean textureLive = textureCapable
-                    && backdrop.hasTextureVideoLayer();
+            boolean textureLive = backdrop.hasTextureVideoLayer()
+                    && !backdrop.hasSurfaceVideoLayer();
             Bitmap frame = backdrop.bitmap();
             String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
                     + " 纹理路=" + textureCapable + " 黑=" + backdrop.looksBlack()
@@ -12927,7 +13068,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setSideRailBackdrop(null, region, false);
                 return;
             }
-            iso.setSideRailBackdrop(frame, region, videoFrame && !textureLive);
+            iso.setSideRailBackdrop(frame, region, videoFrame && !textureLive
+                    && backdrop.videoCoverage() >= 0.92f);
         } catch (Throwable ignored) {
         }
     }
@@ -12945,8 +13087,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             // TextureView 实时路：painter 画树实时带视频纹理（40fps 重录），
             // 抓帧位图只垫底。以前位图合成无条件优先，pump 又只在 200ms
             // 轮询里跑，玻璃背景 5fps 跟不上视频（IG 采样延迟）。
-            boolean textureLive = backdrop.textureLive()
-                    && backdrop.hasTextureVideoLayer();
+            boolean textureLive = backdrop.hasTextureVideoLayer()
+                    && !backdrop.hasSurfaceVideoLayer();
             // 只在真有 SurfaceView 视频面且抓不到帧时停采防黑块；视频格
             // 误判的非视频页（静态频道/格序读错）照常 painter+位图模糊，
             // 不整页没模糊。TextureView 路翻页瞬间层还没认到（日志
@@ -12957,7 +13099,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
                     + " Surface层=" + backdrop.hasSurfaceVideoLayer()
                     + " 视频页=" + h.videoPage + " 收起=" + h.feedCollapsed
-                    + " 停采=" + suppress;
+                    + " 覆盖=" + Math.round(backdrop.videoCoverage() * 100) + " 停采=" + suppress;
             if (!sig.equals(h.dockBackdropSig)) {
                 h.dockBackdropSig = sig;
                 Glass.logPublic("Dock:Dock采样路 " + sig + " " + backdrop.desc());
@@ -12979,7 +13121,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.lastBackdropEmpty = true;
                 return;
             }
-            iso.setBackdrop(sampled, videoFrame && !textureLive);
+            iso.setBackdrop(sampled, videoFrame && !textureLive
+                    && backdrop.videoCoverage() >= 0.92f);
             h.lastBackdropEmpty = false;
         } catch (Throwable t) {
             Glass.warnOnce("dock-backdrop", "QQ:玻璃背景采样失败 " + t);

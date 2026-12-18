@@ -7,7 +7,7 @@ package com.aurora.dock.apps.telecom;
  * 改这家不会影响别家，平台层也不知道 中国电信 是谁。
  *
  * 0.2.24 真机：底色已去除，但「会有东西消失」。收窄原则：布局改动只由
- * TelecomChrome 一家负责（单链补高 + padding 补偿 + 还原），平台层的
+ * TelecomChrome 一家负责（单链补高（滚动补偿/非滚动真铺底）+ 还原），平台层的
  * 通用让位/硬扫容器摘背景全部关掉，避免叠加延伸和误摘带内容容器；
  * 只保留底栏带薄叶子层的清扫（forceBandClear / stripGuard），底色不回闪。
  *

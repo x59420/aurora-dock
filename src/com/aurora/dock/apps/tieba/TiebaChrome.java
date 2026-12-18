@@ -43,6 +43,10 @@ public final class TiebaChrome {
         boolean preDrawHooked;
         long diagSig = Long.MIN_VALUE;
         long lastPinLogAt;
+        /** 稳住的 dockTop：可见区底边瞬时跳变不许带着按钮跳。 */
+        int stableDockTop;
+        int pendingDockTop;
+        long pendingSince;
     }
 
     private static final WeakHashMap<Activity, State> STATES =
@@ -92,7 +96,13 @@ public final class TiebaChrome {
                                     }
                                     int[] loc = new int[2];
                                     v.getLocationInWindow(loc);
-                                    int bottom = loc[1] + v.getHeight();
+                                    // 按压缩放时视觉底边 = pivot 处按
+                                    // scaleY 收缩后的位置，loc+height
+                                    // 量不到，按钮看着往上跳。按视觉
+                                    // 底边钉，scaleY=1 时与旧法一致。
+                                    int bottom = loc[1] + Math.round(
+                                            v.getPivotY() + (v.getHeight()
+                                                    - v.getPivotY()) * v.getScaleY());
                                     int diff = bottom - target.intValue();
                                     if (diff == 0) continue;
                                     float d = v.getResources().getDisplayMetrics().density;
@@ -157,8 +167,47 @@ public final class TiebaChrome {
             // 原生栏约 56dp）把上沿算低约 12dp，按钮底边停进 Dock 里，
             // 用户真机反馈「抬得不够高」。按实际定位公式算，并读用户
             // 设置的高度/底边距；量不到可见区时退回同中心公式。
-            int dockTop = Glass.dockTop(act, decor, rootH, d,
+            int rawDockTop = Glass.dockTop(act, decor, rootH, d,
                     barTop + (barH - (int) (64f * d)) / 2);
+            // dockTop 迟滞（点击跳的真根因）：Glass.dockTop 按窗口
+            // 可见区底边算，点「＋管理」开面板/宿主改窗口时可见区
+            // 底边瞬时跳变（日志 12-17 23:32 dockTop 一秒内
+            // 2538→2473、target 跟着移 65px、钉底修正 diff=-65）。
+            // 旧锁存只容 dockTop ±2px，跳变即失效重算 lift/target，
+            // 按钮当场往上跳一下。改法：中等跳变（≤48dp）先按旧
+            // dockTop 钉住，持续 800ms 还在新值才认（导航栏真显隐）；
+            // 大跳变（旋转/改设置）立刻认。按钮目标线因此恒定。
+            int dockTop = rawDockTop;
+            long nowMs = SystemClock.elapsedRealtime();
+            if (st.stableDockTop == 0
+                    || Math.abs(rawDockTop - st.stableDockTop) > 48f * d) {
+                st.stableDockTop = rawDockTop;
+                st.pendingDockTop = 0;
+            } else if (Math.abs(rawDockTop - st.stableDockTop) <= 2) {
+                st.pendingDockTop = 0;
+                dockTop = st.stableDockTop;
+            } else if (Math.abs(rawDockTop - st.pendingDockTop) <= 2
+                    && nowMs - st.pendingSince > 800) {
+                st.stableDockTop = rawDockTop;
+                st.pendingDockTop = 0;
+            } else {
+                if (Math.abs(rawDockTop - st.pendingDockTop) > 2) {
+                    st.pendingDockTop = rawDockTop;
+                    st.pendingSince = nowMs;
+                    Glass.log("Dock:贴吧管理按钮 dockTop 跳变先稳住 raw="
+                            + rawDockTop + " stable=" + st.stableDockTop);
+                    final Activity fAct = act;
+                    final ViewGroup fBar = bar;
+                    final int fOrig = origBarH;
+                    final State fSt = st;
+                    root.postDelayed(new Runnable() {
+                        @Override public void run() {
+                            scan(fAct, fBar, fOrig, fSt);
+                        }
+                    }, 850);
+                }
+                dockTop = st.stableDockTop;
+            }
             // 用户 2026-12-16 22:29：管理钮再抬高一点点（间隙 4dp→10dp）。
             int targetBottom = dockTop - (int) (10f * d);
             int maxLift = (int) (120f * d);

@@ -1270,6 +1270,10 @@ public final class WxDockController {
                         content.getLocationInWindow(loc);
                         int save = canvas.save();
                         canvas.translate(loc[0], loc[1]);
+                        for (android.graphics.Rect sr : backdrop.surfaceWindowRects()) {
+                            canvas.clipOutRect(sr.left - loc[0], sr.top - loc[1],
+                                    sr.right - loc[0], sr.bottom - loc[1]);
+                        }
                         content.draw(canvas);
                         canvas.restoreToCount(save);
                     } catch (Throwable t) {

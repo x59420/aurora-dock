@@ -62,7 +62,7 @@ public final class TxfDock {
                     boolean sameBand = Math.abs(r.width() - br.width()) <= 8
                             && r.height() <= (int) (br.height() * 1.8f)
                             && overlap >= br.height() * 0.6f;
-                    if (sameBand) {
+                    if (sameBand && !isContentCard(v, bar)) {
                         v.setBackground(null);
                         com.aurora.dock.Glass.log("Dock:腾讯先锋摘掉底栏同框底色层 " + v.getClass().getSimpleName()
                                 + " " + r.width() + "x" + r.height());
@@ -73,6 +73,36 @@ public final class TxfDock {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+
+    /** 内容卡片：高过 Dock(72dp)、带文字/图标/可点子项、非底栏祖先（2026-12-18 补遗漏）。 */
+    private static boolean isContentCard(View v, View bar) {
+        try {
+            float d = v.getResources().getDisplayMetrics().density;
+            if (!(v instanceof ViewGroup) || v.getHeight() <= 72f * d) return false;
+            if (bar != null) {
+                android.view.ViewParent p = bar.getParent();
+                while (p instanceof View) {
+                    if (p == v) return false;
+                    p = ((View) p).getParent();
+                }
+            }
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View c = q.poll();
+                if (c != v && (c instanceof android.widget.TextView
+                        || c instanceof android.widget.ImageView || c.isClickable())) return true;
+                if (c instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) c;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static void pushChildren(java.util.ArrayDeque<View> q, ViewGroup g) {
