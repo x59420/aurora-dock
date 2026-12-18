@@ -12252,6 +12252,24 @@ public static void takeOverBand55(Activity act, Holder h) {
             int candN = 0;
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
             q.add(tab);
+            // 角标可能是格的兄弟 overlay（锚在图标容器父层），不在格子树里：
+            // 父层子 View 中心落在格范围内的也扫。
+            try {
+                android.view.ViewParent par = tab.getParent();
+                if (par instanceof ViewGroup) {
+                    ViewGroup pg = (ViewGroup) par;
+                    for (int i = 0; i < pg.getChildCount(); i++) {
+                        View sib = pg.getChildAt(i);
+                        if (sib == tab || sib.getWidth() <= 0) continue;
+                        int[] sl = new int[2];
+                        sib.getLocationOnScreen(sl);
+                        int scx = sl[0] + sib.getWidth() / 2;
+                        if (scx >= tabLoc[0] && scx <= tabLoc[0] + tabW
+                                && sib.getWidth() <= tabW) q.add(sib);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
             int budget = 120;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
@@ -12301,13 +12319,17 @@ public static void takeOverBand55(Activity act, Holder h) {
                     boolean weakHint = hint.length() > 0 && !strongHint;
                     // 位置门收紧：角标在图标右上象限。强名字可放宽一档，
                     // 其余必须 cx>=0.52 且 cy<=0.55，挡图标本体/标签/选中指示。
+                    // 丝目图标居中偏小，角标中心常在格宽 45%~55%；
+                    // 685748a 通用收紧 cx>=0.52 把丝目消息角标挡掉（2026-12-19 真机），
+                    // 丝目分类内放宽一档，靠颜色/尺寸特征挡误报。
                     boolean upperRight = strongHint
-                            ? (cx >= 0.42f && cy <= 0.65f)
-                            : (cx >= 0.52f && cy <= 0.55f);
+                            ? (cx >= 0.38f && cy <= 0.65f)
+                            : (cx >= 0.44f && cy <= 0.62f);
                     boolean labelZone = cy > 0.62f;
                     int bgColor = badgeDrawableColor(v.getBackground());
                     int fgColor = badgeDrawableColor(v.getForeground());
-                    boolean redBg = badgeIsBadgeColor(bgColor) || badgeIsBadgeColor(fgColor);
+                    boolean redBg = badgeIsBadgeColor(bgColor) || badgeIsBadgeColor(fgColor)
+                            || badgeIsSaturated(bgColor) || badgeIsSaturated(fgColor);
                     String cls = v.getClass().getSimpleName();
                     String geo = Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
                             + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%";
@@ -12316,7 +12338,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                         CharSequence t = tv.getText();
                         String s = t == null ? "" : t.toString().trim();
                         float textSp = tv.getTextSize() / density;
-                        boolean redText = badgeIsBadgeColor(tv.getCurrentTextColor());
+                        boolean redText = badgeIsBadgeColor(tv.getCurrentTextColor())
+                                || badgeIsSaturated(tv.getCurrentTextColor());
                         boolean whiteText = badgeIsWhite(tv.getCurrentTextColor());
                         boolean isLabel = label != null && s.equals(label.trim());
                         int num = badgeParseCount(s, label);
@@ -12384,12 +12407,13 @@ public static void takeOverBand55(Activity act, Holder h) {
                         try {
                             android.content.res.ColorStateList tint =
                                     ((ImageView) v).getImageTintList();
-                            tintRed = tint != null && badgeIsBadgeColor(tint.getDefaultColor());
+                            tintRed = tint != null && (badgeIsBadgeColor(tint.getDefaultColor())
+                                    || badgeIsSaturated(tint.getDefaultColor()));
                         } catch (Throwable ignored) {
                         }
                         if (!tintRed) {
-                            tintRed = badgeIsBadgeColor(badgeDrawableColor(
-                                    ((ImageView) v).getDrawable()));
+                            int dc = badgeDrawableColor(((ImageView) v).getDrawable());
+                            tintRed = badgeIsBadgeColor(dc) || badgeIsSaturated(dc);
                         }
                     }
                     boolean smallDot = wDp >= 3.5f && wDp <= 18f && hDp >= 3.5f && hDp <= 18f
@@ -12428,7 +12452,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                                         + (redBg ? " 红底" : "") + (tintRed ? " 红图" : "")
                                         + (hint.length() > 0 ? " " + hint : "");
                             }
-                        } else if ((redBg || tintRed || hint.length() > 0) && candN < 4) {
+                        } else if (candN < 6) {
                             candN++;
                             cand.append(" [拒:").append(cls).append(" 点 ").append(geo)
                                     .append(" ").append(reject)
@@ -12450,6 +12474,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     && idx < badgeImages.length) badgeImages[idx] = bestImage;
             // 诊断：每格变化时打（含拒绝候选），无变化 60s 限频打一次，
             // 用户打开一圈日志即可逐家判漏/错原因，不用逐个描述。
+            if (result == 0 && cand.length() == 0) cand.append(" [无任何候选]");
             String key = label + "=" + result
                     + (diag.length() > 0 ? " " + diag : " 无候选") + cand;
             long now = System.currentTimeMillis();
@@ -12568,7 +12593,15 @@ public static void takeOverBand55(Activity act, Holder h) {
         return r >= 185 && r > g + 45 && r > b + 45 && g <= 190;
     }
 
-/** 落点门（2026-12-19 用户清单）：丝目接消息格+动态格。没念到的格一律不接。 */
+/** 丝目深色主题角标可能是品牌紫/粉而非红色：高饱和非灰色也算角标色特征。 */
+    private static boolean badgeIsSaturated(int c) {
+        if ((c >>> 24) < 160) return false;
+        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        int mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b));
+        return mx >= 140 && mx - mn >= 90;
+    }
+
+    /** 落点门（2026-12-19 用户清单）：丝目接消息格+动态格。没念到的格一律不接。 */
     private static boolean badgeIsMessageTab(String label) {
         if (label == null) return false;
         String s = label.trim();
