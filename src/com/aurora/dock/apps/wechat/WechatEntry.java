@@ -405,11 +405,18 @@ public final class WechatEntry {
      * 同帧的硬信号，比布局探针（32ms 节流+树遍历）和轮询早。
      * 只认底栏类与聊天节点类，其余 View 一次类缓存查询即放行。
      */
+    /** 显隐信号重入守卫：处理信号时我们自己改 Dock/挡板显隐会再进钩子。 */
+    private static final ThreadLocal<Boolean> IN_VISIBILITY_SIGNAL =
+            new ThreadLocal<Boolean>();
+    private static final android.os.Handler VIS_MAIN =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+
     private static void hookVisibilitySignals() {
         try {
             XposedBridge.hookAllMethods(View.class, "setVisibility", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
+                    if (Boolean.TRUE.equals(IN_VISIBILITY_SIGNAL.get())) return;
                     try {
                         if (param.args == null || param.args.length < 1
                                 || !(param.args[0] instanceof Integer)
@@ -417,24 +424,44 @@ public final class WechatEntry {
                         View v = (View) param.thisObject;
                         int visibility = (Integer) param.args[0];
                         if (v.getVisibility() == visibility) return;
-                        if (isBarClass(v.getClass())) {
-                            Activity act = activityOf(v);
-                            if (act == null) return;
-                            if (visibility != View.VISIBLE) {
-                                com.aurora.dock.apps.wechat.WxDockController
-                                        .onNativeBarHidden(act);
-                            } else {
-                                com.aurora.dock.apps.wechat.WxDockController
-                                        .onNativeBarShown(act);
+                        final boolean bar = isBarClass(v.getClass());
+                        final boolean chatNode = !bar && visibility == View.VISIBLE
+                                && isChatNodeClass(v.getClass());
+                        if (!bar && !chatNode) return;
+                        final Activity act = activityOf(v);
+                        if (act == null) return;
+                        final String source = chatNode
+                                ? "chat-node-visible:" + v.getClass().getSimpleName() : null;
+                        Runnable signal = new Runnable() {
+                            @Override public void run() {
+                                IN_VISIBILITY_SIGNAL.set(Boolean.TRUE);
+                                try {
+                                    if (bar) {
+                                        if (visibility != View.VISIBLE) {
+                                            com.aurora.dock.apps.wechat.WxDockController
+                                                    .onNativeBarHidden(act);
+                                        } else {
+                                            com.aurora.dock.apps.wechat.WxDockController
+                                                    .onNativeBarShown(act);
+                                        }
+                                    } else {
+                                        com.aurora.dock.apps.wechat.WxDockController
+                                                .onChatFragmentEnter(act, source);
+                                    }
+                                } catch (Throwable t) {
+                                    Glass.warnOnce("wx-vis-signal",
+                                            "显隐信号处理失败: " + t);
+                                } finally {
+                                    IN_VISIBILITY_SIGNAL.remove();
+                                }
                             }
-                        } else if (visibility == View.VISIBLE
-                                && isChatNodeClass(v.getClass())) {
-                            Activity act = activityOf(v);
-                            if (act != null) {
-                                com.aurora.dock.apps.wechat.WxDockController
-                                        .onChatFragmentEnter(act, "chat-node-visible:"
-                                                + v.getClass().getSimpleName());
-                            }
+                        };
+                        // 非主线程不直接碰 Dock View，转投主线程；主线程当帧跑保同帧。
+                        if (android.os.Looper.myLooper()
+                                == android.os.Looper.getMainLooper()) {
+                            signal.run();
+                        } else {
+                            VIS_MAIN.post(signal);
                         }
                     } catch (Throwable ignored) {
                     }
@@ -718,9 +745,13 @@ public final class WechatEntry {
 
     private static Activity activityOfContext(Context c) {
         try {
-            while (c instanceof ContextWrapper) {
+            // 深度上限：个别包装 Context 的 base 可能指回自己，无上限就是
+            // 主线程死循环（点击即卡死重启）。正常链最多几层。
+            for (int depth = 0; depth < 20 && c instanceof ContextWrapper; depth++) {
                 if (c instanceof Activity) return (Activity) c;
-                c = ((ContextWrapper) c).getBaseContext();
+                Context base = ((ContextWrapper) c).getBaseContext();
+                if (base == c) break;
+                c = base;
             }
             if (c instanceof Activity) return (Activity) c;
         } catch (Throwable ignored) {
@@ -764,6 +795,7 @@ public final class WechatEntry {
                     new XC_MethodHook() {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) {
+                            if (Boolean.TRUE.equals(IN_VISIBILITY_SIGNAL.get())) return;
                             try {
                                 if (param.args == null || param.args.length < 1
                                         || !(param.args[0] instanceof View)) return;
@@ -780,9 +812,14 @@ public final class WechatEntry {
                                     act = activityOf((View) param.thisObject);
                                 }
                                 if (act != null) {
-                                    com.aurora.dock.apps.wechat.WxDockController
-                                            .onChatFragmentEnter(act, "chat-node-addView:"
-                                                    + child.getClass().getSimpleName());
+                                    IN_VISIBILITY_SIGNAL.set(Boolean.TRUE);
+                                    try {
+                                        com.aurora.dock.apps.wechat.WxDockController
+                                                .onChatFragmentEnter(act, "chat-node-addView:"
+                                                        + child.getClass().getSimpleName());
+                                    } finally {
+                                        IN_VISIBILITY_SIGNAL.remove();
+                                    }
                                 }
                             } catch (Throwable ignored) {
                             }
@@ -900,9 +937,11 @@ public final class WechatEntry {
     private static Activity activityOf(View view) {
         try {
             Context c = view.getContext();
-            while (c instanceof ContextWrapper) {
+            for (int depth = 0; depth < 20 && c instanceof ContextWrapper; depth++) {
                 if (c instanceof Activity) return (Activity) c;
-                c = ((ContextWrapper) c).getBaseContext();
+                Context base = ((ContextWrapper) c).getBaseContext();
+                if (base == c) break;
+                c = base;
             }
             if (c instanceof Activity) return (Activity) c;
         } catch (Throwable ignored) {

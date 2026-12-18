@@ -439,6 +439,7 @@ public final class WxDockController {
     }
 
     public static void onChatFragmentEnter(Activity act, String source) {
+      try {
         Activity host = resolveHost(act);
         boolean wasVisible = host != null && isVisibleNow(host);
         if (host != null) {
@@ -467,6 +468,9 @@ public final class WxDockController {
         SUB_PAGE = true;
         suppress(true);
         Glass.log("底栏:聊天进入，当帧收起 source=" + source + " wasVisible=" + wasVisible);
+      } catch (Throwable t) {
+        Glass.warnOnce("wx-chat-enter", "聊天进入信号处理失败 source=" + source + ": " + t);
+      }
     }
 
     /** 原生底栏被宿主藏起（进聊天/二级页让位）：与原生同帧收 Dock。 */
@@ -509,9 +513,18 @@ public final class WxDockController {
     }
 
     public static void onChatFragmentLeave(Activity act, String source) {
+      try {
         suppress(false);
         final Activity host = resolveHost(act);
         if (host == null) return;
+        // 退场信号去重：performPause/onPause/事务 hide 同一退场会连发多条，
+        // 每条都打日志+排 6 档检查，洪泛时堵主线程。250ms 内只处理第一条。
+        synchronized (CHAT_LEAVE_AT) {
+            Long lastLeave = CHAT_LEAVE_AT.get(host);
+            long nowLeave = SystemClock.uptimeMillis();
+            if (lastLeave != null && nowLeave - lastLeave < 250L
+                    && !isVisibleNow(host)) return;
+        }
         synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(host, Boolean.TRUE); }
         synchronized (CHAT_LEAVE_AT) {
             CHAT_LEAVE_AT.put(host, SystemClock.uptimeMillis());
@@ -525,6 +538,9 @@ public final class WxDockController {
                 }
             }, delays[i]);
         }
+      } catch (Throwable t) {
+        Glass.warnOnce("wx-chat-leave", "聊天退场信号处理失败 source=" + source + ": " + t);
+      }
     }
 
     /** 返回被某道闸拦住且已慢过 280ms 时打一条诊断（250ms 节流，不刷屏）。 */
@@ -2587,7 +2603,8 @@ public final class WxDockController {
                 }
             }
             return result;
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-badge-scan", "微信角标扫描失败 label=" + label + ": " + t);
             return 0;
         }
     }
