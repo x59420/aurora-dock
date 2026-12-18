@@ -1,4 +1,4 @@
-Aurora Dock 0.2.40 设备日志 · 上传于 2026-12-18 13:37:00
+Aurora Dock 0.2.40 设备日志 · 上传于 2026-12-18 13:37:30
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 :42  W [抖音] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
@@ -1670,3 +1670,68 @@ Aurora Dock 0.2.40 设备日志 · 上传于 2026-12-18 13:37:00
 12-18 13:33:24  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
 12-18 13:33:24  W [微信] 底栏:聊天/添加朋友页在前台（CleanNewUI），已收起
 12-18 13:33:25  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-18 13:37:01  I [中国电信] Dock:电信底色诊断 页面色=#fff6f6f6 来源=ConsecutiveViewPager2 decorBg=#fff6f6f6 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveViewPager2=#fff6f6f6 ViewPager2=无 RecyclerViewImpl=无 RecyclerView=无]
+12-18 13:37:01  I [中国电信] Dock:电信铺底链 候选=21 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=69 其它分支=1] 扫描=2377 明细:ViewPager2 1280x2594@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2594@0+ext178 ViewPager2 1280x2594@0+ext178 RecyclerViewImpl 1280x2594@0+ext178 ConsecutiveViewPager2 1280x2136@458+ext178 ViewPager2 1280x2136@458+ext178 RecyclerViewImpl 1280x2136@458+ext178 RecyclerView 1224x2136@458+ext178 清底带=0
+12-18 13:37:01  I [中国电信] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-18 13:37:01  I [中国电信] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-18 13:37:01  I [中国电信] Dock:电信底色诊断 页面色=#fff6f6f6 来源=DecorView(祖先) decorBg=#fff6f6f6 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 RecyclerView=无 RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无]
+12-18 13:37:01  I [中国电信] Dock:电信铺底链 候选=18 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=72 其它分支=1] 扫描=2295 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2136@513+ext123 RecyclerViewImpl 1280x2136@513+ext123 RecyclerView 1224x2019@575+ext178 RecyclerView 1280x2136@513+ext123 FrameLayout 1280x2136@458+ext178 ConsecutiveScrollerLayout 1280x2136@458+ext178 清底带=0
+12-18 13:37:01  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=72 其它分支=1] 扫描=2295 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 ViewPager2 1280x2259@513+ext123 RecyclerViewImpl 1280x2259@513+ext123 RecyclerView 1224x2019@575+ext178 RecyclerView 1280x2259@513+ext123 FrameLayout 1280x2314@458+ext178 ConsecutiveScrollerLayout 1280x2314@458+ext178 清底带=0
+12-18 13:37:02  I [中国电信] Dock:角标=[0, 0, 0, 0, 0]
+12-18 13:37:02  I [中国电信] Dock:电信底色诊断 页面色=#fff6f6f6 来源=DecorView(祖先) decorBg=#fff6f6f6 链bg[ViewPager2=无 RecyclerViewImpl=无 RecyclerView=无 RecyclerView=无 FrameLayout=无 ConsecutiveScrollerLayout=无 FrameLayout=无 RecyclerView=无]
+12-18 13:37:02  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=6 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=72 其它分支=1] 扫描=2295 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RecyclerView 1280x2136@513+ext123 RecyclerView 1224x2019@575+ext178 FrameLayout 1280x2136@458+ext178 ConsecutiveScrollerLayout 1280x2136@458+ext178 FrameLayout 1280x2136@458+ext178 RecyclerView 1224x2136@458+ext178 清底带=0
+12-18 13:37:02  I [中国电信] Dock:Dock 收起（发起新页面，提前收）
+12-18 13:37:05  I [中国电信] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（DX）
+12-18 13:37:05  I [中国电信] Dock:窗口链拉到屏底（第 6 次，com.ct.client）
+12-18 13:37:05  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=5 离屏=72 其它分支=1] 扫描=2295 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RecyclerView 1280x2259@513+ext123 RecyclerView 1224x2019@575+ext178 FrameLayout 1280x2314@458+ext178 ConsecutiveScrollerLayout 1280x2314@458+ext178 FrameLayout 1280x2314@458+ext178 RecyclerView 1224x2314@458+ext178 清底带=0
+12-18 13:37:05  I [中国电信] Dock:电信铺底链 候选=19 已扩=8 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=5 离屏=71 其它分支=1] 扫描=2295 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 RecyclerViewImpl 1280x2772@0+ext178 RecyclerView 1280x2259@513+ext123 RecyclerView 1224x2019@575+ext178 FrameLayout 1280x2314@458+ext178 ConsecutiveScrollerLayout 1280x2314@458+ext178 FrameLayout 1280x2314@458+ext178 RecyclerView 1224x2314@458+ext178 清底带=0
+12-18 13:37:05  I [中国电信] Dock:电信底色诊断 页面色=无 来源=无 decorBg=#fff6f6f6 链bg[]
+12-18 13:37:05  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=8 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=2295 明细:无 清底带=0
+12-18 13:37:05  I [中国电信] Dock:电信铺底链 候选=0 已扩=0 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=2295 明细:无 清底带=0
+12-18 13:37:05  I [中国电信] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-18 13:37:15  I [QQ] QQ:已挂上系统生命周期回调
+12-18 13:37:15  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-18 13:37:15  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-18 13:37:15  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 952, 2682)（原生底栏 Rect(0, -179 - 1080, 0)）
+12-18 13:37:15  I [QQ] QQ:图标 4 格（线性 4 · 实心 4）
+12-18 13:37:15  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-18 13:37:15  I [QQ] 背景采样: frame · ok · 1080x460 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-18 13:37:15  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 0x0 @0,0 tabs=4）
+12-18 13:37:15  I [QQ] [QQ玻璃] 玻璃已绘制
+12-18 13:37:15  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-18 13:37:15  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-18 13:37:15  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x230
+12-18 13:37:15  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 13:37:15  I [QQ] QQ:底栏采样基线 2 层
+12-18 13:37:15  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-18 13:37:15  I [QQ] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-18 13:37:15  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 13:37:17  I [QQ] QQ:导航栏那条上的层 RelativeLayout 1280x230 bottom=2901/2772
+12-18 13:37:17  I [QQ] QQ:底栏底色摘掉 导航栏容器 RelativeLayout 1280x230
+12-18 13:37:17  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 13:37:17  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-18 13:37:17  I [QQ] QQ:Dock 恢复显示
+12-18 13:37:17  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-18 13:37:17  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-18 13:37:18  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 13:37:18  I [QQ] QQ:底栏底色摘掉 导航栏容器 RelativeLayout 1280x230
+12-18 13:37:19  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=5 摘底色=5
+12-18 13:37:19  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=
+12-18 13:37:21  I [QQ] QQ:切页底色清扫 tab=1 新增=0 累计压掉=5 摘底色=5
+12-18 13:37:21  I [QQ] QQ:底栏伴生层压掉 View 1178x2
+12-18 13:37:21  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 13:37:21  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=
+12-18 13:37:23  I [QQ] QQ:切页底色清扫 tab=3 新增=0 累计压掉=7 摘底色=5
+12-18 13:37:23  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x179
+12-18 13:37:23  I [QQ] QQ:底栏底色摘掉 导航栏容器 RelativeLayout 1280x179
+12-18 13:37:25  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=7 摘底色=7
+12-18 13:37:25  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=
+12-18 13:37:26  I [QQ] QQ:切页底色清扫 tab=1 新增=0 累计压掉=7 摘底色=7
+12-18 13:37:26  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-18 13:37:26  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=7 摘底色=7
+12-18 13:37:26  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 13:37:28  I [QQ] QQ:底栏伴生层压掉 SingleLineTextView 1012x73
+12-18 13:37:30  I [QQ] QQ:切页底色清扫 tab=3 新增=0 累计压掉=9 摘底色=7
+12-18 13:37:30  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=9 摘底色=7
+12-18 13:37:30  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=
+12-18 13:37:30  I [QQ] QQ:切页底色清扫 tab=1 新增=0 累计压掉=9 摘底色=7
