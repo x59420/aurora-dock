@@ -1,4 +1,4 @@
-Aurora Dock 0.2.43 设备日志 · 上传于 2026-12-19 01:26:45
+Aurora Dock 0.2.44 设备日志 · 上传于 2026-12-19 02:38:29
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-18 15:45:15  I [微信] 设置:检测到新配置，重新应用
@@ -1478,3 +1478,66 @@ Aurora Dock 0.2.43 设备日志 · 上传于 2026-12-19 01:26:45
 12-19 01:25:36  I [京东] Dock:Dock 收起（StorageCleanActivity 启动）
 12-19 01:26:30  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
 12-19 01:26:30  I [Instagram] Dock:入口心跳 设置请求=已发
+12-19 01:26:45  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 01:26:45  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 01:26:45  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 01:26:45  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 90 · 采样帧龄 -1ms
+12-19 01:26:45  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=91 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 85 · 采样帧龄 39ms
+12-19 01:26:45  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=52 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 62 · 采样帧龄 41ms
+12-19 01:26:45  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=13 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 29 · 采样帧龄 29ms
+12-19 01:26:45  I [Instagram] Dock:导航栏那条上的层 ComponentHost 1280x182 bottom=2784/2772 在滚动容器里
+12-19 01:26:45  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=4 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 11 · 采样帧龄 39ms
+12-19 01:26:45  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 5 · 采样帧龄 70ms
+12-19 01:26:45  I [Instagram] Dock:InstagramTexture 已切TextureView
+12-19 01:26:46  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 01:26:46  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 42 · luma 5 · 采样帧龄 929ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 01:26:46  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 01:26:46  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 42 · luma 5 · 采样帧龄 1290ms
+12-19 01:26:46  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 5 · 采样帧龄 1490ms
+12-19 01:26:46  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=30 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 5 · 采样帧龄 1726ms
+12-19 01:26:46  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=55 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 5 · 采样帧龄 1972ms
+12-19 01:26:47  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=34 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 5 · 采样帧龄 2242ms
+12-19 01:26:47  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 7 · 采样帧龄 2363ms
+12-19 01:26:47  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 01:26:47  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2515ms
+12-19 01:26:47  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2516ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 01:26:49  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 01:26:49  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 01:26:49  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 76 · 采样帧龄 19ms
+12-19 01:26:49  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 76 · 采样帧龄 20ms
+12-19 01:26:51  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=67 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 98 · 采样帧龄 52ms
+12-19 01:26:51  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=56 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 73 · 采样帧龄 35ms
+12-19 01:26:51  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=48 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 58 · 采样帧龄 23ms
+12-19 01:26:51  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=34 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 51 · 采样帧龄 33ms
+12-19 01:26:51  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=26 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 45 · 采样帧龄 44ms
+12-19 01:26:51  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=17 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 36 · 采样帧龄 47ms
+12-19 01:26:51  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=15 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 19 · 采样帧龄 39ms
+12-19 01:26:51  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=9 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 19 · 采样帧龄 48ms
+12-19 01:26:51  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 20 · 采样帧龄 83ms
+12-19 01:26:52  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 01:26:52  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 42 · luma 20 · 采样帧龄 519ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 01:26:54  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 01:26:54  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 94 · 采样帧龄 37ms
+12-19 01:26:54  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 233 · luma 94 · 采样帧龄 38ms
+12-19 01:38:46  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 01:38:46  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-19 01:38:46  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
+12-19 01:38:46  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-19 01:38:46  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-19 01:38:48  I [微信:xweb_privileged_process_0] 设置:已挂上即时同步通道
+12-19 01:38:48  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-19 01:38:48  I [微信:appbrand0] 设置:已挂上即时同步通道
+12-19 01:38:52  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 01:38:52  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询）
+12-19 01:38:52  I [微信] 转发导航点击 → 第 3 格 (1120,89)
+12-19 01:38:52  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 01:38:54  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 01:38:54  I [微信] 底栏:发起新页面，提前收起
+12-19 01:38:54  W [微信] 底栏:MainSettingsUI 启动，已收起（不等 onResume）
+12-19 01:38:54  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-19 01:38:54  W [微信] 底栏:CleanNewUI 启动，已收起（不等 onResume）
+12-19 01:38:56  W [微信] 底栏:VASCommonActivity 启动，已收起（不等 onResume）
+12-19 01:38:58  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 01:38:58  W [微信] 底栏:CleanCacheProgressUI 启动，已收起（不等 onResume）
+12-19 01:38:58  W [微信] 底栏:聊天/添加朋友页在前台（CleanNewUI），已收起
+12-19 01:39:00  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
