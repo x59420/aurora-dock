@@ -1,4 +1,4 @@
-Aurora Dock 0.2.42 设备日志 · 上传于 2026-12-19 00:25:09
+Aurora Dock 0.2.42 设备日志 · 上传于 2026-12-19 00:31:15
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-18 15:45:15  I [微信] 设置:检测到新配置，重新应用
@@ -879,3 +879,65 @@ Aurora Dock 0.2.42 设备日志 · 上传于 2026-12-19 00:25:09
 12-19 00:25:01  W [微信] 底栏:MMFlutterViewActivity 启动，已收起（不等 onResume）
 12-19 00:25:05  I 微信:文章/WebView页启动 com.tencent.mm.plugin.webview.ui.tools.MMWebViewUI
 12-19 00:25:07  I [微信:hotpot..] 设置:已挂上即时同步通道
+12-19 00:25:09  I [微信] 设置:已挂上即时同步通道
+12-19 00:25:09  I [微信] 已挂上系统生命周期回调（页面 resume 一定拿得到）
+12-19 00:25:09  W [微信] 底栏:SplashHackActivity 启动，已收起（不等 onResume）
+12-19 00:25:09  W [微信] 底栏:WeChatSplashActivity 启动，已收起（不等 onResume）
+12-19 00:25:10  I [微信:support] 设置:已挂上即时同步通道
+12-19 00:25:22  I [微信:recovery] 设置:已挂上即时同步通道
+12-19 00:25:23  I [微信] 设置:已挂上即时同步通道
+12-19 00:25:23  I [微信] 已挂上系统生命周期回调（页面 resume 一定拿得到）
+12-19 00:26:13  I [微信:patch] 设置:已挂上即时同步通道
+12-19 00:30:41  I [丝目] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 00:30:41  I [丝目] Dock:入口心跳 设置请求=已发
+12-19 00:30:41  I [丝目] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 00:30:43  I [丝目] Dock:设置已同步（日志 开）
+12-19 00:30:43  I [丝目] Dock:已挂上系统生命周期回调
+12-19 00:30:43  I [丝目] 设置:收到设置界面的改动，立刻应用
+12-19 00:30:43  I [丝目] Dock:Activity resume com.wuhui.magpie.ui.main.SplashActivity
+12-19 00:30:44  I [丝目] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 00:30:44  I [丝目] Dock:角标=[0, 0, 0, 0, 0]
+12-19 00:30:44  I [丝目] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2528 - 1280, 2707)）
+12-19 00:30:44  I [丝目] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-19 00:30:44  W [丝目] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 00:30:44  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 00:30:44  I [丝目] Dock:底栏采样基线 1 层
+12-19 00:30:44  I [丝目] Dock:Dock 已挂上（android.widget.LinearLayout 1280x179 @0,2528 tabs=5）
+12-19 00:30:44  I [丝目] Dock:宿主策略 SM（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
+12-19 00:30:44  I [丝目] [QQ玻璃] 玻璃已绘制
+12-19 00:30:44  I [丝目] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-19 00:30:44  I [丝目] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（SM）
+12-19 00:30:44  I [丝目] Dock:LiquidTab移植 —— 丝目 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-19 00:30:44  I [丝目] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 00:30:44  I [丝目] Dock:窗口链拉到屏底（第 1 次，com.wuhui.magpie）
+12-19 00:30:44  I [丝目] Dock:丝目导航inset归零重装（原监听器=）
+12-19 00:30:44  I [丝目] Dock:丝目container拉满 底=2528/2707
+12-19 00:30:44  I [丝目] Dock:丝目逐格 选中格=0 container底=2528/2707 containerBg=无 页面根=LinearLayout 底=2528 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 00:30:44  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 底=2220 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=247px container底=2528/2707 decorBg=#ff100e1c
+12-19 00:30:44  I [丝目] 设置:收到设置界面的改动，立刻应用
+12-19 00:30:49  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 00:30:49  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 00:30:49  I [丝目] Dock:丝目铺底 选中格=1 containerBg=无 rootBg=无 container底=2772/2772 decorBg=#ff100e1c
+12-19 00:30:49  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=3 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 00:30:51  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-19 00:30:51  I [丝目] Dock:窗口链拉到屏底（第 3 次，com.wuhui.magpie）
+12-19 00:30:53  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 00:30:53  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 00:30:53  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-19 00:30:53  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=1 补内边距=1 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 00:30:53  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=4226/2772 在滚动容器里
+12-19 00:30:53  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 00:30:54  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 00:30:54  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 00:30:54  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 00:30:54  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 00:30:57  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 00:30:57  I [丝目] Dock:丝目逐格应用 选中格=4 页面根=ScrollView 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 00:30:59  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 00:30:59  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=3 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 00:30:59  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 00:30:59  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=1 补内边距=1 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 00:30:59  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 00:30:59  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 00:30:59  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 00:31:05  I [丝目] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
