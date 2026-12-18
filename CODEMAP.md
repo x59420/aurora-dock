@@ -2,6 +2,10 @@
 
 > 逐文件用途表。改哪家只动 `apps/<app>/`；平台层只问能力位，不写包名分支。
 
+## 构建 / R8（2026-12-18 日志实证）
+
+- release 只收缩不优化：`app/build.gradle.kts` 用 `proguard-android.txt`，`app/proguard-rules.pro` 明示 `-dontoptimize` + `-dontobfuscate`，原有 `-keep class com.aurora.dock.**` 等 keep 规则不变。原因：真机日志凌晨段 QQ/YouTube 出现 `VerifyError`，Verifier 拒绝 `QqHostIcons`/`YoutubeDockIcons`（寄存器类型 Canvas vs Float），Dock 已挂上且玻璃已绘制、同步导航状态失败；21 家 `*HostIcons`/`*DockIcons` 的 bell/fire 等方法签名与方法体逐家一致，无源码类型问题，判断为 R8 优化改写寄存器。代价是包体可能略增，完整包体与真机行为靠 CI/真机确认。
+
 ## 分类审计结论（2026-12-16）
 
 - **21 家宿主各自在 `apps/<app>/`**：每家 Adapter（组装/能力位）+ Assets（包名/格数/标签/品牌色）+ Pages（页面判据）+ Sweep（让位/底色开关）+ Glyphs（本家图标字形；番茄/抖音/快手 Remix A 套，抖音/快手中间＋官方造型）+ 按需 Chrome/Extend/Dock（本家页面规则）。
@@ -77,7 +81,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 | 文件 | 用途 |
 |---|---|
-| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部四格 Dock（应用/主题/日志/关于），大标题应用名，关于页按预览（真应用图标+名称/一句话（顶部不显示版本）+版本/仓库/作者/开源协议卡+更新日志/鸣谢卡，鸣谢行右边不显示名称只留箭头、点进去头像名称列表子页（关于页顶上无标题、子页普通淡入淡出切换不从底部弹上、底部Dock保留照常显示、左上返回液态玻璃版Kyant玻璃圆钮44dp参数同Dock容器/Miuix版纯箭头不弄玻璃）——Kyant0/big-dictator（LiquidTab作者）/aikavvak12una（贴吧ForbidAd4TieBa作者）/YuKongA/LSPosed官方GitHub头像base64文本存app/assets/credits离线解码可看（快照推送只收UTF-8）、点行开对应GitHub，外链点按开浏览器），应用页 LSPosed 状态卡（实色），主题页 KernelSU 主题设置布局（居中手机预览（预览Dock按真机比例缩密度渲染不变形、胶囊可拖容器静态不位移）+主题/界面风格右边无框灰字+箭头弹窗（箭头分版：Miuix版上下双箭头对齐KernelSU触发端，液态玻璃版右箭头打开spring转90°朝下关闭转回、整行可点）+Monet调色盘选项卡：Monet默认关，开了出强调色15色，选了非默认色才出色彩风格/色彩标准，种子色进MiuixTheme，弹窗悬浮覆盖背景变暗、选中主色字打勾；液态玻璃版Monet开时强调色扩到整页控件——行图标/LiquidToggle开启色/选项触发器/选项与日志弹窗/总开关与宿主启用点/分类计数/玻璃卡面与顶栏带跟scheme.primary生成色走、背景保持单色、状态卡保持KernelSU绿、关Monet回Kyant蓝绿原样，预览Dock选中胶囊可拖且容器静态不缩放位移），顶栏模糊随风格分版不混（Miuix=JMComicX高斯miuix-blur textureBlur半径30表面色α0.82整条无渐隐、API<33退实色；液态玻璃=Kyant渐进AlphaMask渐隐），液态玻璃版深/浅单色底不要彩色背景，卡片/开关/下拉触发器/弹窗随界面风格分版不混（液态玻璃：玻璃卡+LiquidToggle+无框灰字触发器+页面内悬浮层采样内容层做Kyant DialogContent真玻璃——colorControls/blur浅16深8/lens24-48 depthEffect/Highlight.Plain/容器浅#FAFAFAα0.6深#121212α0.4/圆角40，独立Dialog窗口采不到backdrop只能近实色、浅色与miuix面板无区别故不用；Miuix：miuix Card（卡面默认surfaceContainer、页面底scheme.surface深纯黑/浅#F7F7F7对齐KernelSU，液态版浅底同步#F7F7F7；几何与玻璃卡统一顶距12/圆角24/内上下6，切换内容不位移）+miuix Switch+无框灰字上下双箭头触发器（对齐KernelSU；液态版右箭头旋转过渡）+Dialog窗口surfaceContainer实色面板无描边，顶栏高斯混合色用页面底surface与页面同色，整套颜色走scheme使Monet强调色生效），弹窗不限高不滚动整列展开、下方放得下朝下放不下朝上；日志页查看日志/日志自动上传两弹窗同分版（液态玻璃根层悬浮层真玻璃、Miuix Dialog实色走scheme，内容本体共用），弹窗开合进度驱动spring（面板缩放/淡入+dim淡入淡出、退场播完才移除，原AnimatedVisibility(visible=true)不播入场且关闭硬切），应用分类抽屉expand/shrinkVertically+淡入淡出、箭头旋转同步 |
+| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部四格 Dock（应用/主题/日志/关于），大标题应用名，关于页按预览（真应用图标+名称/一句话（顶部不显示版本）+版本/仓库/作者/开源协议卡+更新日志/鸣谢卡，鸣谢行右边不显示名称只留箭头、点进去新开独立窗口CreditsActivity（2026-12-18用户定：改为新窗口、不要有Dock；此前同窗口子页且Dock保留。窗口内只有返回+头像名称列表、无底部Dock无顶栏，主题/风格/强调色与设置页共用SettingsTheme计算，返回finish回关于页；关于页顶上无标题、左上返回液态玻璃版Kyant玻璃圆钮44dp参数同Dock容器/Miuix版纯箭头不弄玻璃）——Kyant0/big-dictator（LiquidTab作者）/aikavvak12una（贴吧ForbidAd4TieBa作者）/YuKongA/LSPosed官方GitHub头像base64文本存app/assets/credits离线解码可看（快照推送只收UTF-8）、点行开对应GitHub，外链点按开浏览器），应用页 LSPosed 状态卡（实色），主题页 KernelSU 主题设置布局（居中手机预览（预览Dock按真机比例缩密度渲染不变形、胶囊可拖容器静态不位移）+主题/界面风格右边无框灰字+箭头弹窗（箭头分版：Miuix版上下双箭头对齐KernelSU触发端，液态玻璃版右箭头打开spring转90°朝下关闭转回、整行可点）+Monet调色盘选项卡：Monet默认关，开了出强调色15色，选了非默认色才出色彩风格/色彩标准，种子色进MiuixTheme，弹窗悬浮覆盖背景变暗、选中主色字打勾；液态玻璃版Monet开时强调色扩到整页控件——行图标/LiquidToggle开启色/选项触发器/选项与日志弹窗/总开关与宿主启用点/分类计数/玻璃卡面与顶栏带跟scheme.primary生成色走、背景保持单色、状态卡保持KernelSU绿、关Monet回Kyant蓝绿原样，预览Dock选中胶囊可拖且容器静态不缩放位移），顶栏模糊随风格分版不混（Miuix=JMComicX高斯miuix-blur textureBlur半径30表面色α0.82整条无渐隐、API<33退实色；液态玻璃=Kyant渐进AlphaMask渐隐），液态玻璃版深/浅单色底不要彩色背景，卡片/开关/下拉触发器/弹窗随界面风格分版不混（液态玻璃：玻璃卡+LiquidToggle+无框灰字触发器+页面内悬浮层采样内容层做Kyant DialogContent真玻璃——colorControls/blur浅16深8/lens24-48 depthEffect/Highlight.Plain/容器浅#FAFAFAα0.6深#121212α0.4/圆角40，独立Dialog窗口采不到backdrop只能近实色、浅色与miuix面板无区别故不用；Miuix：miuix Card（卡面默认surfaceContainer、页面底scheme.surface深纯黑/浅#F7F7F7对齐KernelSU，液态版浅底同步#F7F7F7；几何与玻璃卡统一顶距12/圆角24/内上下6，切换内容不位移）+miuix Switch+无框灰字上下双箭头触发器（对齐KernelSU；液态版右箭头旋转过渡）+Dialog窗口surfaceContainer实色面板无描边，顶栏高斯混合色用页面底surface与页面同色，整套颜色走scheme使Monet强调色生效），弹窗不限高不滚动整列展开、下方放得下朝下放不下朝上；日志页查看日志/日志自动上传两弹窗同分版（液态玻璃根层悬浮层真玻璃、Miuix Dialog实色走scheme，内容本体共用），弹窗开合进度驱动spring（面板缩放/淡入+dim淡入淡出、退场播完才移除，原AnimatedVisibility(visible=true)不播入场且关闭硬切），应用分类抽屉expand/shrinkVertically+淡入淡出、箭头旋转同步 |
 | `DockPrefs.java` | Aurora Dock 自己的配置；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。 |
 | `LogBridge.kt` | 设置页读日志的窄接口。 |
 | `LogBus.java` | 微信进程里的运行日志 -> 模块设置页。 |
@@ -86,7 +90,8 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `LogUploader.java` | 运行日志自动上传（0.2.12）。 |
 | `ReceiverGuard.java` | 广播来源校验。 |
 | `SettingsActivity.java` | 设置页入口。 |
-| `SettingsHost.kt` | 把 Compose 版的设置界面挂到模块自己的 Activity 上。 |
+| `SettingsHost.kt` | 把 Compose 版的设置界面挂到模块自己的 Activity 上（attach 设置页 / attachCredits 鸣谢独立窗口，共用 mount 挂载与 edgeToEdge）。 |
+| `CreditsActivity.java` | 鸣谢独立窗口入口（2026-12-18 用户定：新窗口、不要 Dock）：关于页「鸣谢」行启动，窗口内无底部 Dock，返回 finish 回设置关于页；Manifest 注册 exported=false。 |
 | `SettingsProvider.java` | 模块设置对外只读通道（0.2.12）。 |
 | `SettingsRequestReceiver.java` | 模块进程侧的设置请求接收端（0.2.15 前置）。 |
 | `SettingsState.kt` | 设置页的状态：读写 DockPrefs（模块进程和宿主进程共用同一份），改一项就广播给所有启用的宿主。 |
@@ -131,7 +136,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `AliyunSweep.java` | 阿里云盘 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `AliyunWindowChain.java` | 阿里云盘自家窗口链拉伸+导航 inset 归零（2026-12-17 由共用实现逐行搬回本家）。 |
 | `AliyunEntry.java` | 阿里云盘专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `AliyunDockController.java` | 阿里云盘专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按阿里云盘声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `AliyunDockController.java` | 阿里云盘专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按阿里云盘声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 得物 `apps/dewu/`
 
@@ -143,7 +148,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DewuPages.java` | 得物 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `DewuSweep.java` | 得物 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `DewuEntry.java` | 得物专属入口（2026-12-17 平台层一家一家拆第一家：由 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发，平台 HostEntry 不再处理得物）。 |
-| `DewuDockController.java` | 得物专属 Dock 控制器（2026-12-17 由 GlassDockController 逐行复制只改名/入口引用，4 处 Holder 型门面调用按得物未声明内联默认值；能力值未改，仍共用玻璃/采样/遮罩等机制件，同微信/QQ 口径）。 |
+| `DewuDockController.java` | 得物专属 Dock 控制器（2026-12-17 由 GlassDockController 逐行复制只改名/入口引用，4 处 Holder 型门面调用按得物未声明内联默认值；能力值未改，仍共用玻璃/采样/遮罩等机制件，同微信/QQ 口径）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 抖音 `apps/douyin/`
 
@@ -156,7 +161,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DouyinSideRail.java` | 抖音右侧点赞/评论/收藏/分享竖玻璃条认控件+抓位图（只视频频道，商城/团购/精选等非视频不认，Bridge.sideRailAllowed 门控），贴原生控件走（控件缓存逐帧快跟、缺颗补认、四边距50dp宽）；扫描剪屏外整宽子树（tab pager 多页同树吃预算，朋友页竖条不出），未认到打诊断行。 |
 | `DouyinSweep.java` | 抖音 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `DouyinEntry.java` | 抖音专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `DouyinDockController.java` | 抖音专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按抖音声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件；自家熔断/抗抖锁已删，显隐只跟原生行）。 |
+| `DouyinDockController.java` | 抖音专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按抖音声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件；自家熔断/抗抖锁已删，显隐只跟原生行）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 番茄小说 `apps/fanqie/`
 
@@ -170,7 +175,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `FanqieSweep.java` | 番茄小说 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `FanqieTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 番茄短剧切 TextureView：TTPlayerView viewType=2 + VideoViewConfig.enableSurfaceView=false 双锚点，自校验回落帧捕获。 |
 | `FanqieEntry.java` | 番茄专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `FanqieDockController.java` | 番茄专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按番茄声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `FanqieDockController.java` | 番茄专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按番茄声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### Instagram `apps/instagram/`
 
@@ -187,7 +192,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `InstagramTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； Instagram 切 TextureView：三保留名容器 getEnforceTextureView 拨 true，自校验回落帧捕获。 |
 | `InstagramWindowChain.java` | Instagram 自家窗口链拉伸（2026-12-17 由共用实现逐行搬回本家，不开 zeroNavInset）。 |
 | `InstagramEntry.java` | Instagram专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `InstagramDockController.java` | Instagram专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按Instagram声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `InstagramDockController.java` | Instagram专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按Instagram声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 京东 `apps/jd/`
 
@@ -200,7 +205,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `JdPages.java` | 京东 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `JdSweep.java` | 京东 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `JdEntry.java` | 京东专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `JdDockController.java` | 京东专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按京东声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `JdDockController.java` | 京东专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按京东声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 快手 `apps/kuaishou/`
 
@@ -212,9 +217,9 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `KuaishouSweep.java` | 快手 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `KuaishouTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 快手钉 TextureView：默认已是 Texture，setSurfaceType(0) 钉 1 防服务端配置翻转，HDR 的 2 放行。 |
 | `KuaishouGlyphs.java` | 快手字形：四格 Remix A 套（精选 sparkling-2）+ 中间＋官方橙块白十字。 |
-| `KuaishouChrome.java` | 快手选中探针（标签颜色）、频道底色带清除（带层 guardBackground 预登记逐帧摘、商城带高上限 280dp）、控件固定抬高 Dock 上方 4dp、首页/我展开抽屉判据（宽≤92%+叠兄弟浮层+100ms 迟滞确认，防商城分类栏误认闪现）。 |
+| `KuaishouChrome.java` | 快手选中探针（标签颜色）、频道底色带清除（带层 guardBackground 预登记逐帧摘、商城带高上限 280dp）、控件固定抬高 Dock 上方 4dp、首页/我展开抽屉判据（宽≤92%+叠兄弟浮层+100ms 迟滞确认，防商城分类栏误认闪现）；频道延伸带拉伸诊断日志（被延伸容器类/原高/空档/是否含视频面，2026-12-18 快手画面拉伸反馈，日志未覆盖先植诊断不猜修）。 |
 | `KuaishouEntry.java` | 快手专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `KuaishouDockController.java` | 快手专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按快手声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `KuaishouDockController.java` | 快手专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按快手声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 陌陌 `apps/momo/`
 
@@ -228,7 +233,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `MomoSweep.java` | 陌陌 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `MomoWindowChain.java` | 陌陌自家窗口链拉伸（2026-12-17 由共用实现逐行搬回本家，不开 zeroNavInset）。 |
 | `MomoEntry.java` | 陌陌专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `MomoDockController.java` | 陌陌专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按陌陌声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `MomoDockController.java` | 陌陌专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按陌陌声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 拼多多 `apps/pdd/`
 
@@ -243,7 +248,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `PddPolicy.java` | 拼多多（0.1.113）。 |
 | `PddSweep.java` | 拼多多 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `PddEntry.java` | 拼多多专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `PddDockController.java` | 拼多多专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按拼多多声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `PddDockController.java` | 拼多多专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按拼多多声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### QQ `apps/qq/`
 
@@ -251,7 +256,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `QqAdapter.java` | QQ（com.tencent.mobileqq）的适配入口。 |
 | `QqAssets.java` | QQ 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `QqDockController.java` | QQ 底部导航栏 → 液态玻璃 Dock。第5项信号认栏（setContentView双层/addView底栏类/Fragment信号即时discovery，poll 400ms兜底；装上时底栏0x0基线未落准则布局完补记、补记前不启用遮挡判据）+第7项QqLayoutGuard分发点守卫+tick泵位图采样（此前只有painter，painter停用即整页没模糊） |
+| `QqDockController.java` | QQ 底部导航栏 → 液态玻璃 Dock。第5项信号认栏（setContentView双层/addView底栏类/Fragment信号即时discovery，poll 400ms兜底；装上时底栏0x0基线未落准则布局完补记、补记前不启用遮挡判据）+第7项QqLayoutGuard分发点守卫+tick泵位图采样（此前只有painter，painter停用即整页没模糊）；玻璃层异常/2.5s没画出来拆掉还原原生内容并切Canvas兜底重装（兜底也坏只还原原生栏），Dock收着时底带清扫/stripGuard停跑且hide还原伴生层/容器底色，不影响原生内容 |
 | `QqLayoutGuard.java` | QQ布局守卫：alpha/背景/前景/padding/translation/LP登记原值，分发点拦截写回，release还原 |
 | `QqEntry.java` | QQ 入口：注入钩子与生命周期，页面适配在 QqDockController |
 | `QqGlyphs.java` | qq 专属图标字形（自 NativeGlyphs/HostIcons 迁入本家分类）。 |
@@ -269,7 +274,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `TaobaoPages.java` | 淘宝 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `TaobaoSweep.java` | 淘宝 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `TaobaoEntry.java` | 淘宝专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `TaobaoDockController.java` | 淘宝专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按淘宝声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `TaobaoDockController.java` | 淘宝专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按淘宝声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 中国电信 `apps/telecom/`
 
@@ -283,7 +288,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `TelecomSweep.java` | 中国电信 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `TelecomWindowChain.java` | 电信自家窗口链拉伸+导航 inset 归零（2026-12-17 由共用实现逐行搬回本家）。 |
 | `TelecomEntry.java` | 电信专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `TelecomDockController.java` | 电信专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按电信声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `TelecomDockController.java` | 电信专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按电信声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 腾讯先锋 `apps/tencentpioneer/`
 
@@ -296,7 +301,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `TxfPages.java` | 腾讯先锋 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `TxfSweep.java` | 腾讯先锋 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `TxfEntry.java` | 腾讯先锋专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `TxfDockController.java` | 腾讯先锋专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按腾讯先锋声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `TxfDockController.java` | 腾讯先锋专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按腾讯先锋声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 百度贴吧 `apps/tieba/`
 
@@ -310,7 +315,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `TiebaPublish.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； 贴吧中间那颗「+」—— 0.1.48 重写。 |
 | `TiebaSweep.java` | 百度贴吧 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `TiebaEntry.java` | 贴吧专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `TiebaDockController.java` | 贴吧专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按贴吧声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `TiebaDockController.java` | 贴吧专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按贴吧声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 中国联通 `apps/unicom/`
 
@@ -324,7 +329,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `UnicomSweep.java` | 中国联通 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `UnicomWindowChain.java` | 联通自家窗口链拉伸（2026-12-17 由共用实现逐行搬回本家，不开 zeroNavInset）。 |
 | `UnicomEntry.java` | 联通专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `UnicomDockController.java` | 联通专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按联通声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `UnicomDockController.java` | 联通专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按联通声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 微信 `apps/wechat/`
 
@@ -336,7 +341,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `WechatPages.java` | 微信 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `WechatSweep.java` | 微信 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `WxChatFragment.java` | 微信 8.0.5x 的聊天页不是 Activity，而是 LauncherUI 里的 Fragment。 |
-| `WxDockController.java` | 把微信底部那条原生导航栏换成悬浮液态玻璃 Dock。第5项信号认栏（setContentView双层/addView底栏类/底栏创建即时discovery，poll 400ms兜底）+第7项WxLayoutGuard分发点守卫 |
+| `WxDockController.java` | 把微信底部那条原生导航栏换成悬浮液态玻璃 Dock。第5项信号认栏（setContentView双层/addView底栏类/底栏创建即时discovery，poll 400ms兜底）+第7项WxLayoutGuard分发点守卫；Compose层isBroken/看门狗超时没画出来切Canvas兜底重装，FORCE_FALLBACK只由poll离开通讯录清、install不清（清了会反复撞Compose没有Dock） |
 | `WxLayoutGuard.java` | 微信布局守卫：alpha/背景/前景/padding/translation/LP登记原值，分发点拦截写回，release还原 |
 | `WxTabBar.java` | 微信底部导航栏的定位与操作。 |
 | `WxTheme.java` | 统一深浅色判断：设置里的“跟随系统 / 浅色 / 深色”优先于系统 uiMode。 |
@@ -351,7 +356,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `XhsPages.java` | 小红书 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `XhsSweep.java` | 小红书 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `XhsEntry.java` | 小红书专属入口（2026-12-17 平台层一家一家拆第二家：由 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发，平台 HostEntry 不再处理小红书）。 |
-| `XhsDockController.java` | 小红书专属 Dock 控制器（2026-12-17 由 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按小红书未声明内联默认值；能力值未改，仍共用玻璃/采样/遮罩等机制件，同微信/QQ/得物口径）。 |
+| `XhsDockController.java` | 小红书专属 Dock 控制器（2026-12-17 由 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按小红书未声明内联默认值；能力值未改，仍共用玻璃/采样/遮罩等机制件，同微信/QQ/得物口径）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 闲鱼 `apps/xianyu/`
 
@@ -364,7 +369,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `XianyuPages.java` | 闲鱼 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `XianyuSweep.java` | 闲鱼 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 | `XianyuEntry.java` | 闲鱼专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `XianyuDockController.java` | 闲鱼专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按闲鱼声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `XianyuDockController.java` | 闲鱼专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按闲鱼声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### YouTube `apps/youtube/`
 
@@ -379,7 +384,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `YoutubeSweep.java` | YouTube 的「让位与底色」开关：onlyOwnBar 只动底栏自己那一支、关逐帧守卫防页脚误删、内容让位、原生布局。 |
 | `YoutubeTexture.java` | 类名锚点走DexContract契约解析（已知名快路、改名结构反推、歧义拒选）； YouTube Shorts 自建换 TextureView：无原生分支，单裸 SurfaceView 原位换面+伪造 holder 交付 Surface，无帧装回回落捕获。 |
 | `YoutubeEntry.java` | YouTube专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `YoutubeDockController.java` | YouTube专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按YouTube声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `YoutubeDockController.java` | YouTube专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按YouTube声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 丝目 `apps/simu/`
 
@@ -393,7 +398,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `SimuChrome.java` | 丝目首页整屏卡片保留抬高（页面根 paddingBottom=Dock 上方 4dp，页面背景自然铺到 Dock 后不刷猜测纯色；选中格判首页）；其它页内容铺到 Dock 后（下边距归零）+ 滚动容器/页面根 paddingBottom 补偿末项停 Dock 上方 4dp + 原生栏底 guardBackground 预登记逐帧守卫（底栏整棵子树，当下无底色也登记，宿主后写底色绘制前同帧摘、防闪现）+ SimuWindowChain 窗口链拉伸/导航 inset 归零 + 自家祖先链（含 rootView/content）拉满父层、container 拉满、inset 监听器逐轮认身份防宿主顶掉、逐格几何诊断（2026-12-17 除我的外都有底色：浅色页内容链短一截透深色窗口底，我的页深色同色看不见；日志无丝目段属推断）内容铺到物理屏底（内容链停 2707/屏 2772，底下透窗口底；刷窗口色改了页面背景已删）+ 导航栏色/分隔线逐轮压透明。 |
 | `SimuWindowChain.java` | 丝目自家窗口链拉伸+导航 inset 归零（2026-12-17 由共用实现逐行搬回本家）。 |
 | `SimuEntry.java` | 丝目专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `SimuDockController.java` | 丝目专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按丝目声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `SimuDockController.java` | 丝目专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按丝目声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
 
 ### 支付宝 `apps/alipay/`
 
@@ -425,4 +430,4 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 共 203 个源文件（Java+Kotlin）。
 | `AlipayEntry.java` | 支付宝专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
-| `AlipayDockController.java` | 支付宝专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按支付宝声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）。 |
+| `AlipayDockController.java` | 支付宝专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按支付宝声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |

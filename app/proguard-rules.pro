@@ -15,5 +15,10 @@
 
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# 只做收缩和优化，不做重命名：避免 Compose/LSPosed 任何按名字走的路径被改坏。
+# 只做收缩，不做优化和重命名：避免 Compose/LSPosed 任何按名字走的路径被改坏。
+# 2026-12-18 真机日志凌晨段 QQ/YouTube 出现 VerifyError，Verifier 拒绝
+# QqHostIcons/YoutubeDockIcons（寄存器类型 Canvas vs Float），Dock 已挂上且玻璃
+# 已绘制、同步导航状态时才失败；源码 21 家图标方法签名/方法体一致，判断为
+# R8 优化改写寄存器所致。关优化只收缩，keep 规则不变。
+-dontoptimize
 -dontobfuscate

@@ -37,12 +37,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -169,8 +172,11 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
  * 应用名称，其余页不设大标题（与 Dock 标签重复）；关于页按预览：
  * 真应用图标 + 名称/一句话（顶部不显示版本）+ 版本/仓库/作者/开源协议卡 +
  * 更新日志/鸣谢卡（鸣谢行右边不显示名称，只留箭头），鸣谢
- * 点进去是头像名称列表子页（子页普通淡入淡出切换不从底部弹上、底部 Dock 保留，左上返回
- * 液态玻璃版为 Kyant 玻璃圆钮、Miuix 版纯箭头不弄玻璃；
+ * 点进去新开独立窗口（CreditsActivity，用户 2026-12-18 定：
+ * 改为新窗口、不要有 Dock；此前是同窗口子页且 Dock 保留），
+ * 窗口里只有头像名称列表，左上返回
+ * 液态玻璃版为 Kyant 玻璃圆钮、Miuix 版纯箭头不弄玻璃，
+ * 返回 finish 回关于页；
  * 官方 GitHub 头像打包在 assets，离线可看），外链点按打开浏览器；
  * 应用页顶部 LSPosed 状态卡（KernelSU 式实色卡）；主题页按
  * KernelSU 主题设置布局（不跳页）：居中手机预览（真 Dock 在
@@ -310,39 +316,25 @@ private class Palette(
     val bg = Brush.verticalGradient(listOf(scaffold, scaffold))
 }
 
+/** 设置页与鸣谢独立窗口共用的主题/调色计算结果。 */
+private class SettingsThemeBundle(
+    val pal: Palette,
+    val dark: Boolean,
+    val glassStyle: Boolean,
+    /** miuix scheme.surface（Miuix 版页面底/顶栏混合色，对齐 KernelSU）。 */
+    val schemeSurface: Color,
+)
+
+/**
+ * 主题/界面风格/Monet 强调色 → Palette 的整套计算，设置页与
+ * 鸣谢独立窗口共用一份，保证两窗口深浅、风格、强调色完全一致
+ * （鸣谢窗口 2026-12-18 改独立 Activity 后仍跟设置走）。
+ */
 @Composable
-internal fun GlassDockMiuixSettings(
+private fun SettingsTheme(
     state: SettingsModel,
-    log: LogBridge?,
-    onBack: () -> Unit,
+    content: @Composable (SettingsThemeBundle) -> Unit,
 ) {
-    var tab by remember { mutableIntStateOf(0) }
-    var optionPopup by remember { mutableStateOf<OptionPopupRequest?>(null) }
-    var logOverlay by remember { mutableStateOf<LogOverlay?>(null) }
-    // 关于页鸣谢子页状态提到根层：切 tab 时复位回关于主页；
-    // 子页打开时底部 Dock 保留照常显示（用户定）。
-    var aboutCredits by remember { mutableStateOf(false) }
-    val listState = rememberLazyListState()
-    LaunchedEffect(tab) {
-        listState.scrollToItem(0); optionPopup = null; logOverlay = null
-        aboutCredits = false
-    }
-    // 顶栏收起进度：滚动 56dp 内大标题缩小居中、渐变模糊展开。
-    val density = LocalDensity.current.density
-    val collapse by remember {
-        derivedStateOf {
-            val px = if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE
-            else listState.firstVisibleItemScrollOffset.toFloat()
-            (px / (56f * density)).coerceIn(0f, 1f)
-        }
-    }
-    val backdrop = rememberLayerBackdrop()
-    // 内容层采样：背景 + 列表整层进 backdrop，顶栏模糊与底部
-    // Dock 模糊的才是滚到它们下面的真内容。之前只有纯色背景层进
-    // 采样，顶栏带整条不透明纯色盖住大标题上半截（真机截图
-    // 标题被平切）。主题下拉在列表内，仍用只含背景的 backdrop，
-    // 避免玻璃采到自己所在的层。
-    val contentBackdrop = rememberLayerBackdrop()
     val dark = when (state.themeMode.value) {
         1 -> false
         2 -> true
@@ -402,6 +394,43 @@ internal fun GlassDockMiuixSettings(
             scaffoldOverride = scheme.surface,
             borderOverride = scheme.dividerLine,
         )
+        content(SettingsThemeBundle(pal, dark, glassStyle, scheme.surface))
+    }
+}
+
+@Composable
+internal fun GlassDockMiuixSettings(
+    state: SettingsModel,
+    log: LogBridge?,
+    onBack: () -> Unit,
+) {
+    var tab by remember { mutableIntStateOf(0) }
+    var optionPopup by remember { mutableStateOf<OptionPopupRequest?>(null) }
+    var logOverlay by remember { mutableStateOf<LogOverlay?>(null) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(tab) {
+        listState.scrollToItem(0); optionPopup = null; logOverlay = null
+    }
+    // 顶栏收起进度：滚动 56dp 内大标题缩小居中、渐变模糊展开。
+    val density = LocalDensity.current.density
+    val collapse by remember {
+        derivedStateOf {
+            val px = if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE
+            else listState.firstVisibleItemScrollOffset.toFloat()
+            (px / (56f * density)).coerceIn(0f, 1f)
+        }
+    }
+    val backdrop = rememberLayerBackdrop()
+    // 内容层采样：背景 + 列表整层进 backdrop，顶栏模糊与底部
+    // Dock 模糊的才是滚到它们下面的真内容。之前只有纯色背景层进
+    // 采样，顶栏带整条不透明纯色盖住大标题上半截（真机截图
+    // 标题被平切）。主题下拉在列表内，仍用只含背景的 backdrop，
+    // 避免玻璃采到自己所在的层。
+    val contentBackdrop = rememberLayerBackdrop()
+    SettingsTheme(state) { theme ->
+        val pal = theme.pal
+        val dark = theme.dark
+        val glassStyle = theme.glassStyle
         // Miuix 版顶栏高斯模糊的采样层（miuix-blur 自己的
         // LayerBackdrop，与 Kyant 的 contentBackdrop 分开，不混用）；
         // 不支持 RuntimeShader（API<33）时不挂采样、顶栏退回实色面，
@@ -412,14 +441,12 @@ internal fun GlassDockMiuixSettings(
             // 采样底色与页面底同色（surface，对齐 KernelSU）：
             // 此前页面底是 background、采样底 surface 两色，
             // 顶栏带下沿露一截异色；现页面底也改 surface。
-            drawRect(scheme.surface)
+            drawRect(theme.schemeSurface)
             drawContent()
         }
         Scaffold(
             containerColor = pal.scaffold,
             bottomBar = {
-                // 鸣谢子页保留 Dock tab（用户定）：子页打开底部
-                // 四格 Dock 照常显示，不消失。
                 SettingsDock(tab, contentBackdrop, dark, pal.accent) { tab = it }
             },
         ) { padding ->
@@ -454,9 +481,7 @@ internal fun GlassDockMiuixSettings(
                                 0 -> HostsPage(state, log, pal, backdrop)
                                 1 -> ThemePage(state, pal, backdrop) { optionPopup = it }
                                 2 -> LogPage(state, log, pal, backdrop) { logOverlay = it }
-                                else -> AboutPage(pal, backdrop, aboutCredits) {
-                                    aboutCredits = it
-                                }
+                                else -> AboutMain(pal, backdrop)
                             }
                         }
                     }
@@ -464,7 +489,7 @@ internal fun GlassDockMiuixSettings(
                 TopBarBlur(
                     pal, contentBackdrop,
                     if (!glassStyle && miuixBlurSupported) miuixContentBackdrop else null,
-                    scheme.surface,
+                    theme.schemeSurface,
                     if (tab == 0) collapse else 0f,
                 )
                 // 大标题覆盖层在模糊带之上（后画、z 序最高），祖先
@@ -2058,34 +2083,14 @@ private fun openUrl(ctx: Context, url: String) {
  * 一句话介绍；第一张卡 版本/仓库/作者/开源协议，第二张卡
  * 更新日志/鸣谢；底部「个人项目 · 非官方 · 非商业」。卡面随
  * 界面风格走 StyleCard（两版几何对齐，切换不位移），行排版
- * 与其它页一致（左右 16dp）。鸣谢点进去换成头像名称列表
- * （页内子页，左上返回），头像是五家官方 GitHub 头像以 base64 文本打包在
+ * 与其它页一致（左右 16dp）。鸣谢点进去新开独立窗口
+ * （CreditsActivity，用户 2026-12-18 定：改为新窗口、不要有
+ * Dock），头像是五家官方 GitHub 头像以 base64 文本打包在
  * app/assets/credits（Kyant0 / big-dictator / aikavvak12una / YuKongA / LSPosed，离线可看，
  * 不联网拉图）；每行点按打开对应 GitHub。
  */
 @Composable
-private fun AboutPage(
-    pal: Palette, backdrop: Backdrop,
-    showCredits: Boolean, onShowCreditsChange: (Boolean) -> Unit,
-) {
-    // 子页普通切换（用户定）：鸣谢页不从底部弹上，与关于主页
-    // 一样只淡入淡出；两页叠在 Box 里同位切换，不上下堆叠顶位。
-    Box(Modifier.fillMaxWidth()) {
-        AnimatedVisibility(
-            visible = !showCredits, enter = fadeIn(), exit = fadeOut(),
-        ) {
-            AboutMain(pal, backdrop) { onShowCreditsChange(true) }
-        }
-        AnimatedVisibility(
-            visible = showCredits, enter = fadeIn(), exit = fadeOut(),
-        ) {
-            CreditsPage(pal, backdrop) { onShowCreditsChange(false) }
-        }
-    }
-}
-
-@Composable
-private fun AboutMain(pal: Palette, backdrop: Backdrop, onCredits: () -> Unit) {
+private fun AboutMain(pal: Palette, backdrop: Backdrop) {
     val ctx = LocalContext.current
     val version = remember { moduleVersionName(ctx) }
     val icon = remember {
@@ -2136,8 +2141,13 @@ private fun AboutMain(pal: Palette, backdrop: Backdrop, onCredits: () -> Unit) {
                 openUrl(ctx, "https://github.com/x59420/aurora-dock/releases")
             }
             Divider(pal)
-            // 鸣谢行右边不显示名称（用户定），只留箭头，点进去看列表。
-            AboutRow("鸣谢", "", pal) { onCredits() }
+            // 鸣谢行右边不显示名称（用户定），只留箭头；点按新开
+            // 独立窗口（无 Dock），返回 finish 回本页。
+            AboutRow("鸣谢", "", pal) {
+                runCatching {
+                    ctx.startActivity(Intent(ctx, CreditsActivity::class.java))
+                }
+            }
         }
         Text(
             "个人项目 · 非官方 · 非商业",
@@ -2178,14 +2188,46 @@ private fun AboutRow(
 }
 
 /**
- * 鸣谢子页：头像 + 名称 + 用途，点行打开对应 GitHub。
+ * 鸣谢独立窗口根组合（CreditsActivity，用户 2026-12-18 定：
+ * 改为新窗口、不要有 Dock）：整窗只有背景 + 返回键 + 鸣谢
+ * 列表，没有底部四格 Dock、没有顶栏。主题/风格/强调色走与
+ * 设置页同一套 SettingsTheme 计算，两窗口外观一致；玻璃卡与
+ * 玻璃返回键采样本窗背景层（口径同设置页 backdrop）。
+ * 返回（左上按钮或系统返回键/手势）finish 回设置关于页。
+ */
+@Composable
+internal fun GlassDockCredits(state: SettingsModel, onBack: () -> Unit) {
+    SettingsTheme(state) { theme ->
+        val pal = theme.pal
+        val backdrop = rememberLayerBackdrop()
+        Box(Modifier.fillMaxSize().background(pal.bg)) {
+            Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(pal.bg))
+            Column(
+                Modifier.fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(
+                        top = WindowInsets.statusBars.asPaddingValues()
+                            .calculateTopPadding() + 12.dp,
+                        bottom = WindowInsets.navigationBars.asPaddingValues()
+                            .calculateBottomPadding() + 16.dp,
+                    )
+            ) {
+                CreditsPage(pal, backdrop, onBack)
+            }
+        }
+    }
+}
+
+/**
+ * 鸣谢列表：头像 + 名称 + 用途，点行打开对应 GitHub。
  * 顶上不要标题（用户定）：只留返回，不设「鸣谢」大标题，
  * 关于主页顶上同样无「关于」标题（与 Dock 标签重复）。
  * 返回键随界面风格分版不混（用户定）：液态玻璃版是 Kyant
  * 玻璃圆钮（参数同 Dock 容器：vibrancy + blur 8dp +
  * lens 24/24 + 表面 α0.4，采样背景层同玻璃卡），Miuix 版
  * 没有玻璃返回键口径，就不弄、保持纯箭头。
- * 子页打开时底部 Dock 保留照常显示（用户定）。
+ * 本页在独立窗口里（无 Dock），返回 finish 回关于页。
  */
 @Composable
 private fun CreditsPage(pal: Palette, backdrop: Backdrop, onBack: () -> Unit) {

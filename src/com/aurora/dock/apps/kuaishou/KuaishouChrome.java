@@ -341,6 +341,11 @@ public final class KuaishouChrome {
         int[] loc = new int[2];
         int expanded = 0, cleared = 0, budget = 9000;
         StringBuilder names = new StringBuilder();
+        // 拉伸诊断（2026-12-18 用户报快手画面拉伸，日志未覆盖该时段）：
+        // 记录被延伸容器的类/原高/底部空档/是否含视频面，区分是内容
+        // 容器被改高连带视频面拉伸，还是采样位图比例问题（后者只
+        // 影响 Dock 玻璃内画面，不进这条日志）。
+        StringBuilder stretchDiag = new StringBuilder();
         String nearMiss = "";
         while (!stack.isEmpty() && budget-- > 0) {
             View v = stack.pollLast();
@@ -412,6 +417,13 @@ public final class KuaishouChrome {
                     v.requestLayout();
                     expanded++;
                     if (names.length() < 120) names.append(v.getClass().getSimpleName()).append(' ');
+                    if (stretchDiag.length() < 240) {
+                        stretchDiag.append(v.getClass().getSimpleName())
+                                .append(" h=").append(v.getHeight())
+                                .append(" gap=").append(gapBelow)
+                                .append(" video=").append(hasVideoSurface(v) ? 1 : 0)
+                                .append(" padB=").append(v.getPaddingBottom()).append("; ");
+                    }
                 } else if (nearMiss.isEmpty()) {
                     nearMiss = v.getClass().getSimpleName() + " gap=" + gapBelow
                             + " h=" + v.getHeight() + " padB=" + v.getPaddingBottom();
@@ -460,12 +472,29 @@ public final class KuaishouChrome {
                         + " bg=" + (v.getBackground() != null);
             }
         }
-        String sig = expanded + "/" + cleared + " " + names + "|" + nearMiss;
+        String sig = expanded + "/" + cleared + " " + names + "|" + nearMiss + "|" + stretchDiag;
         if (!sig.equals(st.bandSig)) {
             st.bandSig = sig;
             Glass.log("Dock:快手频道底色带 延伸=" + expanded + " 清带=" + cleared
-                    + " 类=" + names + " 近失=" + nearMiss);
+                    + " 类=" + names + " 近失=" + nearMiss + " 延伸诊断=" + stretchDiag);
         }
+    }
+
+    /** 子树里有没有视频面（拉伸诊断用，预算封顶防大树拖慢扫描）。 */
+    private static boolean hasVideoSurface(View root) {
+        ArrayDeque<View> stack = new ArrayDeque<View>();
+        stack.add(root);
+        int budget = 2000;
+        while (!stack.isEmpty() && budget-- > 0) {
+            View v = stack.pollLast();
+            if (v instanceof android.view.SurfaceView
+                    || v instanceof android.view.TextureView) return true;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.add(g.getChildAt(i));
+            }
+        }
+        return false;
     }
 
     private static boolean expandStopped(State st, View v) {

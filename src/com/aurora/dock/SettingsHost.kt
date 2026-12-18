@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Build
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -26,14 +27,7 @@ object SettingsHost {
 
     @JvmStatic
     fun attach(activity: Activity, version: String) {
-        edgeToEdge(activity)
-        val owner = HostLifecycleOwner()
-        owner.registry.currentState = Lifecycle.State.RESUMED
-        val view = ComposeView(activity)
-        view.setViewTreeLifecycleOwner(owner)
-        view.setViewTreeSavedStateRegistryOwner(owner)
-        activity.setContentView(view)
-        view.setContent {
+        mount(activity) {
             GlassDockMiuixSettings(
                 state = SettingsState(activity),
                 onBack = { activity.finish() },
@@ -47,6 +41,32 @@ object SettingsHost {
                 },
             )
         }
+    }
+
+    /**
+     * 鸣谢独立窗口（CreditsActivity，用户 2026-12-18 定：新窗口、
+     * 不要 Dock）：只挂鸣谢页，返回 finish 回设置关于页。
+     */
+    @JvmStatic
+    fun attachCredits(activity: Activity) {
+        mount(activity) {
+            GlassDockCredits(
+                state = SettingsState(activity),
+                onBack = { activity.finish() },
+            )
+        }
+    }
+
+    /** 把 Compose 内容挂到原生 Activity 上（设置页与鸣谢窗口共用挂载口径）。 */
+    private fun mount(activity: Activity, content: @Composable () -> Unit) {
+        edgeToEdge(activity)
+        val owner = HostLifecycleOwner()
+        owner.registry.currentState = Lifecycle.State.RESUMED
+        val view = ComposeView(activity)
+        view.setViewTreeLifecycleOwner(owner)
+        view.setViewTreeSavedStateRegistryOwner(owner)
+        activity.setContentView(view)
+        view.setContent(content)
     }
 
     /** 状态栏 / 导航栏全透明，内容铺到边，图标深浅跟着界面走。 */

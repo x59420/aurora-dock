@@ -97,6 +97,14 @@
             android:exported="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
+        <!-- 鸣谢独立窗口（2026-12-18 用户定：新窗口、不要 Dock）：
+             只从设置关于页「鸣谢」行启动，不导出、无桌面入口。 -->
+        <activity
+            android:name=".CreditsActivity"
+            android:label="鸣谢"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+
         <activity-alias
             android:name=".Launcher"
             android:targetActivity=".SettingsActivity"
