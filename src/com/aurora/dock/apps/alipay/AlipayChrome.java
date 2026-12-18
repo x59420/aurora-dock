@@ -62,12 +62,24 @@ import java.util.WeakHashMap;
  * 视频格保留原生（videoKeepNative，经 AlipayLiquidTabPort.
  * maintain → AlipayHostChrome → AlipayAdapter 最小接线传到
  * 这里，此前门控传不到 Chrome）时停 expand 并还原全部记账。
+ *
+ * 2026-12-19 01:46 用户再报理财/视频还有底色（最新日志上传
+ * 01:26、零支付宝行，不覆盖反馈，以下代码审计）：视频格底色
+ * 是上面保留原生口径的直接结果——停 expand 后内容停在底栏
+ * 上沿，Dock 后透窗口/页面纯色。理财格疑似 H5/RN/Compose
+ * 页面：badClass 把 webview/react/hippo/yoga/compose 容器整
+ * 类排除出内容链，链只扩到它们的外壳，内层页面底边仍停在
+ * 底栏上沿；且只选一条粘性链，切格后旧格根仍是候选时会
+ * 继续扩旧分支、新格分支进 skip[4] 不扩。
+ * 修法：视频格只保留控件原生（不抬锚底控件），铺底照跑；
+ * badClass 容器作链内叶子只补高（不加 padding、不下钻）；
+ * 所有高过半屏的顶层候选根各扩一条链，不再只扩粘性一条。
  */
 public final class AlipayChrome {
 
     private AlipayChrome() {}
 
-    private static final int MAX_CHAIN = 8;
+    private static final int MAX_CHAIN = 24; // 多格根各一条链（五格）
 
     private static final WeakHashMap<Activity, Boolean> INSETS_HOOKED =
             new WeakHashMap<Activity, Boolean>();
@@ -136,30 +148,21 @@ public final class AlipayChrome {
                 unhook(st);
                 return;
             }
-            if (keepNativeVideo) {
-                // 视频格保留原生：停 expand 并还原全部记账（高度/
-                // padding/clip/ABOVE/占位条/锚底抬高），出格后
-                // 下一趟 pass 重新选链铺底。
-                int n = restoreAll(st);
-                st.rootRef = null;
-                if (n > 0 || !"video".equals(st.diagSig)) {
-                    st.diagSig = "video";
-                    Glass.log("Dock:支付宝视频格保留原生，停铺底并还原 " + n + " 处");
-                }
-                return;
-            }
             long now = android.os.SystemClock.uptimeMillis();
             if (now - st.lastPass < 400L) return;
             st.lastPass = now;
             hookLayoutListener(act, bar, st);
-            pass(act, bar, st);
+            // 视频格保留原生只保留控件位置（不抬锚底控件），
+            // 铺底照跑——停铺底正是视频格底色还在的根子。
+            pass(act, bar, st, !keepNativeVideo);
         } catch (Throwable ignored) {
         }
     }
 
     // ------------------------------------------------------------------ 主流程
 
-    private static void pass(Activity act, ViewGroup bar, State st) {
+    private static void pass(Activity act, ViewGroup bar, State st,
+                             boolean raiseControls) {
         View rootV = bar.getRootView();
         if (!(rootV instanceof ViewGroup)) return;
         ViewGroup root = (ViewGroup) rootV;
@@ -235,7 +238,12 @@ public final class AlipayChrome {
                 skip[2]++;
                 continue;
             }
-            if (badClass(v)) {
+            // badClass（WebView/RN/Compose 等）不再整类排除：
+            // 理财这类页面内层正是它们，排除后底边停在底栏上
+            // 沿。它们作链内叶子只补高、不加 padding（expand
+            // 里 isScrollContainer 对它们恒 false），不下钻
+            // （noDescend 已挡）。自家 Dock 层仍排除。
+            if (v.getClass().getName().startsWith("com.aurora")) {
                 skip[0]++;
                 continue;
             }
@@ -271,8 +279,20 @@ public final class AlipayChrome {
         }
         ArrayList<Cand> chain = new ArrayList<Cand>();
         if (chosen != null) {
+            // 所有高过半屏的顶层候选根各扩一条链：切格后旧格
+            // 粘性根仍是候选时，只扩一条会漏掉当前格（理财）。
+            ArrayList<Cand> roots = new ArrayList<Cand>();
             for (Cand c : cands) {
-                if (c == chosen || isAncestor(chosen.v, c.v)) chain.add(c);
+                if (!hasCandAncestor(c, cands) && c.h > rootH / 2) {
+                    roots.add(c);
+                }
+            }
+            for (Cand c : cands) {
+                boolean in = false;
+                for (Cand r : roots) {
+                    if (c == r || isAncestor(r.v, c.v)) { in = true; break; }
+                }
+                if (in) chain.add(c);
                 else skip[4]++;
             }
             Collections.sort(chain, new java.util.Comparator<Cand>() {
@@ -347,7 +367,8 @@ public final class AlipayChrome {
         if (chain.isEmpty()) restoreSpacers(st);
         // 锚底控件：非滚动容器真铺底后锚底子项下沉到 Dock 后，
         // 只抬控件本身到 Dock 上方固定 4dp（出现即在抬高位）。
-        String raisedDetail = raiseAnchoredControls(st, chosen, bar, rootH, d);
+        String raisedDetail = raiseControls
+                ? raiseAnchoredControls(st, chosen, bar, rootH, d) : "视频保留原生不抬";
 
         int tab = selectedTab(bar);
         String sig = tab + "|" + expanded + "|" + detail + "|"

@@ -76,6 +76,8 @@ public final class IsoDock implements DockLayer {
     private final Method setTabKeepLineMethod;
     private final Method setPlusMethod;
     private final Method setBadgesMethod;
+    private final Method setBadgeTextsMethod;
+    private final Method setBadgeImagesMethod;
     private final Method setPlusCameraMethod;
     private final Method setPlusSquareMethod;
     private final Method setPlusWideMethod;
@@ -127,6 +129,18 @@ public final class IsoDock implements DockLayer {
         this.setTabKeepLineMethod = keepLine;
         this.setPlusMethod = iso.getMethod("setPlus", int.class, int.class);
         this.setBadgesMethod = iso.getMethod("setBadges", int[].class);
+        Method badgeTexts = null;
+        try {
+            badgeTexts = iso.getMethod("setBadgeTexts", String[].class);
+        } catch (Throwable ignored) {
+        }
+        this.setBadgeTextsMethod = badgeTexts;
+        Method badgeImages = null;
+        try {
+            badgeImages = iso.getMethod("setBadgeImages", Bitmap[].class);
+        } catch (Throwable ignored) {
+        }
+        this.setBadgeImagesMethod = badgeImages;
         Method cam = null;
         try {
             cam = iso.getMethod("setPlusCamera", boolean.class);
@@ -431,6 +445,18 @@ public final class IsoDock implements DockLayer {
     @Override
     public void setBadges(int[] counts) {
         invoke(setBadgesMethod, "setBadges", (Object) counts);
+    }
+
+    @Override
+    public void setBadgeTexts(String[] texts) {
+        if (setBadgeTextsMethod == null) return;
+        invoke(setBadgeTextsMethod, "setBadgeTexts", (Object) texts);
+    }
+
+    @Override
+    public void setBadgeImages(Bitmap[] images) {
+        if (setBadgeImagesMethod == null) return;
+        invoke(setBadgeImagesMethod, "setBadgeImages", (Object) images);
     }
 
     @Override

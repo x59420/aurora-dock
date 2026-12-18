@@ -90,14 +90,25 @@ public final class FallbackDock implements DockLayer {
         glass.setTabs(labels, icons, selected);
     }
 
-    // 兜底渲染器只画胶囊 + 图标，没有独立的「＋」和角标：留空不算错，
-    // 主路径（IsoDock）才有这两样。
+    // 兜底渲染器没有独立的「＋」；角标照画（落点门在各家控制器，编码与主路径一致：
+    // 0 无、-1 纯红点、-2 文字、-3 图片、1~99 数字、100 = 99+）。
     @Override
     public void setPlus(int color, int inlineIndex) {
     }
 
     @Override
     public void setBadges(int[] counts) {
+        glass.setBadges(counts);
+    }
+
+    @Override
+    public void setBadgeTexts(String[] texts) {
+        glass.setBadgeTexts(texts);
+    }
+
+    @Override
+    public void setBadgeImages(Bitmap[] images) {
+        glass.setBadgeImages(images);
     }
 
     @Override
@@ -141,6 +152,9 @@ public final class FallbackDock implements DockLayer {
         private Bitmap blurred;
         private Rect tabs = new Rect();
         private String[] labels = new String[0];
+        private int[] badges = new int[0];
+        private String[] badgeTexts = new String[0];
+        private Bitmap[] badgeImages = new Bitmap[0];
         private Bitmap[] icons = new Bitmap[0];
         private int selected;
         private boolean hideBackground;
@@ -175,6 +189,21 @@ public final class FallbackDock implements DockLayer {
         public void setAppearance(boolean hideBackground, int themeMode) {
             this.hideBackground = hideBackground;
             this.dark = themeMode != 1;
+            invalidate();
+        }
+
+        public void setBadges(int[] counts) {
+            this.badges = counts == null ? new int[0] : counts.clone();
+            invalidate();
+        }
+
+        public void setBadgeTexts(String[] texts) {
+            this.badgeTexts = texts == null ? new String[0] : texts.clone();
+            invalidate();
+        }
+
+        public void setBadgeImages(Bitmap[] images) {
+            this.badgeImages = images == null ? new Bitmap[0] : images.clone();
             invalidate();
         }
 
@@ -267,6 +296,43 @@ public final class FallbackDock implements DockLayer {
                                 : (on ? 0xFF000000 : 0xAA000000));
                     }
                     canvas.drawText(label, cx, tabs.bottom - labelSize * 0.55f, text);
+                }
+
+                int badge = i < badges.length ? badges[i] : 0;
+                if (badge != 0) {
+                    String badgeText = badge == -2
+                            ? (i < badgeTexts.length && badgeTexts[i] != null ? badgeTexts[i] : "")
+                            : (badge < 0 ? "" : (badge > 99 ? "99+" : String.valueOf(badge)));
+                    Bitmap badgeImage = badge == -3 && i < badgeImages.length
+                            ? badgeImages[i] : null;
+                    float bh = badge == -1 ? dp(8f) : (badge == -3 ? dp(18f) : dp(15f));
+                    float bw = badge == -1 ? dp(8f)
+                            : (badge == -3 ? dp(18f)
+                            : dp(15f) + Math.max(0, badgeText.length() - 1)
+                                    * dp(badge == -2 ? 9f : 6f));
+                    float bx = cx + cell * 0.17f;
+                    float by = tabs.top + tabs.height() * 0.28f;
+                    if (badge == -3) {
+                        if (badgeImage != null && !badgeImage.isRecycled()) {
+                            canvas.drawBitmap(badgeImage, null,
+                                    new RectF(bx - bw / 2f, by - bh / 2f,
+                                            bx + bw / 2f, by + bh / 2f), null);
+                        }
+                    } else {
+                        fill.setStyle(Paint.Style.FILL);
+                        fill.setColor(0xFFFE2C55);
+                        canvas.drawRoundRect(new RectF(bx - bw / 2f, by - bh / 2f,
+                                bx + bw / 2f, by + bh / 2f), bh / 2f, bh / 2f, fill);
+                    }
+                    if (badgeText.length() > 0) {
+                        text.setFakeBoldText(false);
+                        text.setColor(0xFFFFFFFF);
+                        text.setTextSize(dp(9f));
+                        Paint.FontMetrics fm = text.getFontMetrics();
+                        canvas.drawText(badgeText, bx,
+                                by - (fm.ascent + fm.descent) / 2f, text);
+                        text.setTextSize(labelSize);
+                    }
                 }
             }
         }

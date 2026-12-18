@@ -70,9 +70,9 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | 文件 | 用途 |
 |---|---|
 | 各家 `Backdrop` 副本（见下「平台层拆分回归分类」） | 玻璃底下那块真实画面（层按身份保留帧+认层迟滞（扫落空不误杀活层）、最后一帧好画面2.5s宽限（淘宝/番茄/京东采样回退修）、采样器与层抓帧双通道并行（采样器没出帧层通道照抓，不二选一断采）、认层扫描剪采样区外clipChildren子树、瞬时抓帧失败不丢旧帧+立刻重试、区域尺寸变不清采样帧、ui层1s定期刷新、无帧重扫+不停泵、PixelCopy看门狗、纹理四分之一分辨率、视频页不上移取景；部分视频覆盖（左视频右图片）videoCoverage<92% 时不走位图优先、painter+位图垫底统一模糊，painter 挖 Surface 区透垫底真帧，防非视频区透明直透出竖分界，2026-12-18 20 家同步，抖音未动、保持 7535200 状态）。 |
-| `DockLayer.java` | Dock 玻璃层的最小接口。 |
+| `DockLayer.java` | Dock 玻璃层的最小接口（含角标三通道：编码/文字/图片）。 |
 | 各家 `SideRail` 副本（见下「平台层拆分回归分类」） | 右侧竖玻璃条数据（iPhone Duo 式，各家认控件抓位图，平台转发）。 |
-| `FallbackDock.java` | 兜底玻璃层：纯 Java + Canvas，不依赖 Compose / Miuix。 |
+| `FallbackDock.java` | 兜底玻璃层：纯 Java + Canvas，不依赖 Compose / Miuix（角标数字/文字/红点/图片照画）。 |
 | `IsoDock.java` | 玻璃层的外壳：把 Compose + Miuix 那一整套放进独立类加载器里跑。 |
 | `DampedDragAnimation.kt` | Kyant 原版阻尼拖动动画（弹簧跟随/按压进度/速度形变） |
 | `DragGestureInspector.kt` | Kyant 拖动手势识别（两段式 awaitFirstDown+消费检查） |
@@ -80,7 +80,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `LiquidBottomTab.kt` | Kyant 原版单格组件（图标+文字，取样层标记） |
 | `LiquidBottomTabs.kt` | Kyant 原版底栏组件（容器/取样层/胶囊三层，仅选中胶囊可拖，staticContainer 容器静态供设置页预览拖动，适配项见文件头） |
 | `LiquidToggle.kt` | Kyant 原版液态开关组件（设置页开关用，dark 由设置主题传入，accentOverride 可换开启色供 Monet 强调色，适配项见文件头） |
-| `IsoOverlay.kt` | 玻璃层本体（独立类加载器）：Dock 绘制/图标文字/角标/收起动画/采样合成 |
+| `IsoOverlay.kt` | 玻璃层本体（独立类加载器）：Dock 绘制/图标文字/角标（数字/文字/红点/图片）/收起动画/采样合成 |
 | `SettingsModel.kt` | 设置界面与配置存储的窄接口（隔离渲染器用） |
 
 ## 设置与日志

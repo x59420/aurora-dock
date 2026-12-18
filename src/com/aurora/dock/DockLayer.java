@@ -70,8 +70,16 @@ public interface DockLayer {
     /** 「＋」的外观：color=0 保持默认；inlineIndex=-1 表示独立悬浮按钮，>=0 表示画在 tabs 这一格。 */
     void setPlus(int color, int inlineIndex);
 
-    /** 每格的角标数（0 = 不画）。 */
+    /** 每格角标编码：0 不画、-1 纯红点、-2 文字、-3 图片、1~99 数字、100 = 99+。 */
     void setBadges(int[] counts);
+
+    /** 文字角标原文（与 setBadges 同格对齐，-2 的格取这里照画）；默认不画。 */
+    default void setBadgeTexts(String[] texts) {
+    }
+
+    /** 图片角标位图（原生 Drawable 的复制，与 setBadges 同格对齐，-3 的格画它）；默认不画。 */
+    default void setBadgeImages(Bitmap[] images) {
+    }
 
     /** 独立那颗「＋」画成相机图标（0.1.48，抖音）；默认什么都不做。 */
     default void setPlusCamera(boolean on) {
