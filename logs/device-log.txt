@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:06:37
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:06:58
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -812,3 +812,63 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:06:37
 12-19 04:06:37  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 56 · 采样帧龄 20ms
 12-19 04:06:37  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=42 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 55 · 采样帧龄 22ms
 12-19 04:06:37  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=43 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 55 · 采样帧龄 38ms
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 61 · 采样帧龄 44ms
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=32 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 50 · 采样帧龄 19ms
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=24 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 39 · 采样帧龄 26ms
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=13 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 29 · 采样帧龄 38ms
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=4 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 20 · 采样帧龄 22ms
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 20 · 采样帧龄 41ms
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 10 · 采样帧龄 55ms
+12-19 04:06:38  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:06:38  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 21 · luma 10 · 采样帧龄 773ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:06:38  I [淘宝] 背景采样：检测到视频层 1 个（DWTextureView）
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=10 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 8 · 采样帧龄 891ms
+12-19 04:06:38  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 21 · luma 8 · 采样帧龄 891ms
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=12 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 8 · 采样帧龄 908ms
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=14 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 16 · 采样帧龄 927ms
+12-19 04:06:38  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=15 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 16 · 采样帧龄 35ms
+12-19 04:06:40  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=16 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 15 · 采样帧龄 27ms
+12-19 04:06:40  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=13 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 17 · 采样帧龄 37ms
+12-19 04:06:40  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 17 · 采样帧龄 34ms
+12-19 04:06:41  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:06:41  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 42 · luma 17 · 采样帧龄 1026ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:06:41  I [淘宝] Dock:淘宝抬高诊断 sel=1 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-19 04:06:41  I [淘宝] Dock:视频流收起成按钮（上滑翻页）
+12-19 04:06:41  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 42 · luma 17 · 采样帧龄 1464ms
+12-19 04:06:43  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2528ms
+12-19 04:06:43  I [淘宝] Dock:视频流展开（回滑）
+12-19 04:06:43  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 3611ms
+12-19 04:06:45  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 04:06:45  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 6039ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:06:45  I [淘宝] Dock:淘宝抬高诊断 sel=1 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-19 04:06:49  I [淘宝] Dock:视频流收起成按钮（上滑翻页）
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 8808ms
+12-19 04:06:49  I [淘宝] 背景采样：检测到视频层 1 个（DWTextureView）
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=22 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 15 · 采样帧龄 31ms
+12-19 04:06:49  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 42 · luma 15 · 采样帧龄 31ms
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=28 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 22 · 采样帧龄 25ms
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=36 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 29 · 采样帧龄 31ms
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=43 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 33 · 采样帧龄 10ms
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=51 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 38 · 采样帧龄 29ms
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=57 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 42 · 采样帧龄 31ms
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=62 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 41 · 采样帧龄 32ms
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=68 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 47 · 采样帧龄 31ms
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=72 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 53 · 采样帧龄 35ms
+12-19 04:06:49  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=73 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 56 · 采样帧龄 27ms
+12-19 04:06:50  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=74 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 84 · 采样帧龄 25ms
+12-19 04:06:50  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=82 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 97 · 采样帧龄 25ms
+12-19 04:06:50  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=91 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 121 · 采样帧龄 22ms
+12-19 04:06:50  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=95 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 144 · 采样帧龄 20ms
+12-19 04:06:50  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=91 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 165 · 采样帧龄 31ms
+12-19 04:06:50  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=77 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 152 · 采样帧龄 37ms
+12-19 04:06:50  I [淘宝] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=38 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 127 · 采样帧龄 48ms
+12-19 04:06:50  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 53 · 采样帧龄 59ms
+12-19 04:06:50  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 04:06:50  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 106 · luma 53 · 采样帧龄 796ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:06:50  I [淘宝] Dock:视频流展开（回滑）
+12-19 04:06:50  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 106 · luma 53 · 采样帧龄 968ms
+12-19 04:06:52  I [淘宝] Dock:淘宝抬高诊断 sel=1 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-19 04:06:52  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2531ms
+12-19 04:06:56  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 5826ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 04:06:56  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 04:06:56  I [淘宝] Dock:淘宝抬高诊断 sel=1 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
