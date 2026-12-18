@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:13:09
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:13:38
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -1165,3 +1165,12 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:13:09
 12-19 04:10:45  I [得物] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
 12-19 04:10:49  I [得物] Dock:Dock 收起（发起新页面，提前收）
 12-19 04:10:52  I [得物] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 04:13:09  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
+12-19 04:13:09  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-19 04:13:09  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-19 04:13:10  I [微信:xweb_privileged_process_0] 设置:已挂上即时同步通道
+12-19 04:13:10  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-19 04:13:10  I [微信:appbrand0] 设置:已挂上即时同步通道
+12-19 04:13:14  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:13:19  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-19 04:13:28  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
