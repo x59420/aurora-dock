@@ -1,7 +1,21 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.44（versionCode 244）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.45（versionCode 245）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 未发行记录（2026-12-19 本地）微信 0.2.44 点击闪退重启防御修复（未定罪）
+
+- 用户装 0.2.44 后点击微信就重启闪退，日志不覆盖、无崩溃栈。审计 0.2.43->0.2.44 微信三批（＋菜单/显隐慢一拍/角标）：钩子与角标扫描均有 try/catch，未找到能定罪的未捕获异常。最可疑三处：①新 View.setVisibility/addView 显隐信号处理中改 Dock 显隐重入钩子、非主线程直接碰 View；②startActivity 包装 Context 新路径 activityOfContext 无深度上限，base 自引用即主线程死循环；③聊天退场信号无去重（performPause/onPause/事务 hide 连发），每条打日志+排 6 档检查，洪泛堵主线程。
+- 防御（只动 apps/wechat/WechatEntry+WxDockController，不回退角标/显隐功能）：显隐/addView 信号 ThreadLocal 重入守卫、非主线程转投主线程；Context 链深度上限 20+自引用断开；聊天进/退信号全身 try/catch+warnOnce 诊断、退场 250ms 去重；角标扫描异常改 warnOnce 留痕。
+- 验证：git diff --check 通过；全仓 javac 38 个既有错误同数、微信零错误。未真机验证、未发行；若仍闪，日志应有 wx-vis-signal/wx-chat-enter/wx-chat-leave/wx-badge-scan 或崩溃栈定罪。
+
+## 0.2.45（2026-12-19）微信点击闪退防御
+
+### 改了什么
+- 微信 0.2.44 点击重启闪退，日志未覆盖无崩溃栈，未定罪。防御三处最可疑：显隐/addView 信号重入守卫+非主线程转投主线程、Context 链深度上限防死循环、聊天退场信号去重防日志洪泛；进退/角标异常 warnOnce 留痕。只动 apps/wechat，不回退角标/显隐。
+
+### 验证
+- 本地 git diff --check 通过，javac 38 既有错误同数、微信零错误。真机待验：微信点击不再闪退；若仍闪看新日志 warnOnce/崩溃栈。
 
 ## 0.2.44（2026-12-19）角标实时跟随原生 + 丝目首页下沉 + 微信＋菜单/显隐慢一拍 + 支付宝理财视频底色
 
