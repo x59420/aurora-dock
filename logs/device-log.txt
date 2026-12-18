@@ -1,4 +1,4 @@
-Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:14:01
+Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:14:29
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 动 LivingHomeRecyclerViewContainer 1280x2772@0 原底=2707 补底=2772+ext65 pad=65 滚动 LivingHomeRecyclerview 1280x2707@0 原底=2707 补底=2772+ext65 pad=65 滚动 ScrollableViewPager 1280x2642@0 原底=2707 补底=2772+ext65 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURelativeLayout 1280x2642@0 原底=2642 补底=2772+ext130 pad=0 非滚动 AURel
@@ -1230,3 +1230,11 @@ Aurora Dock 0.2.47 设备日志 · 上传于 2026-12-19 04:14:01
 12-19 04:13:59  I [QQ] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
 12-19 04:13:59  I [QQ] QQ:角标识别 消息=-1 QUIBadge 红点 23x18dp @66%,21% badge(quibadge/khc)
 12-19 04:13:59  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 04:14:01  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-19 04:14:01  I [QQ] QQ:Dock 恢复显示
+12-19 04:14:01  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-19 04:14:01  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-19 04:14:01  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% badge(quibadge)
+12-19 04:14:04  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=
+12-19 04:14:06  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-19 04:14:14  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
