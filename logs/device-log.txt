@@ -1,4 +1,4 @@
-Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:25:59
+Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:26:18
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 �) 选中=1/多多视频 画=1721/失败0 取景上移=开 票=0/6/0/0/0
@@ -1318,3 +1318,58 @@ Aurora Dock 0.2.49 设备日志 · 上传于 2026-12-19 05:25:59
 12-19 05:25:38  I [YouTube] Dock:YouTube 弹层锁存释放（RelativeLayout/app_engagement_panel 验活失败 3 轮，弹层已关）
 12-19 05:25:38  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=101
 12-19 05:25:38  I [YouTube] Dock:Dock 恢复显示
+12-19 05:25:59  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:25:59  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=78
+12-19 05:25:59  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 搜索 / 推入页盖住（熔断期硬证据）
+12-19 05:25:59  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 05:25:59  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 05:25:59  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 05:25:59  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 05:25:59  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 05:26:00  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 05:26:00  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 05:26:00  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 05:26:02  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:26:02  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=33
+12-19 05:26:03  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 2545-2623 alpha=1.0 被Dock压] [服务条款 2545-2623 alpha=1.0 被Dock压]
+12-19 05:26:03  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 05:26:03  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 05:26:03  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 05:26:05  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 05:26:05  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 05:26:05  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 05:26:07  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 05:26:07  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 05:26:07  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 05:26:07  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:26:07  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=104
+12-19 05:26:10  I [YouTube] Dock:Dock 收起（发起新页面，提前收）
+12-19 05:26:10  I [YouTube] Dock:Dock 自愈（宿主回到前台）
+12-19 05:26:10  I [YouTube] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=评论 / 搜索 / 推入页盖住（熔断期硬证据）
+12-19 05:26:10  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 2382-2460 alpha=1.0 Dock上方] [服务条款 2382-2460 alpha=1.0 Dock上方]
+12-19 05:26:10  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:26:10  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 05:26:10  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=3 dockTop=1475
+12-19 05:26:12  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-19 05:26:12  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 05:26:12  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 05:26:12  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 05:26:12  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 05:26:12  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:26:12  I [YouTube] Dock:Dock 收起（评论 / 搜索 / 推入页盖住（熔断期硬证据））
+12-19 05:26:12  I [YouTube] Dock:显隐在抖，5 秒内保持显示
+12-19 05:26:12  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=104
+12-19 05:26:12  I [YouTube] Dock:YouTube 弹层判据翻转 开→关（复扫未命中，锁存=false）
+12-19 05:26:12  I [YouTube] Dock:Dock 恢复显示
+12-19 05:26:14  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 05:26:14  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 05:26:14  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 05:26:14  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 2382-2460 alpha=1.0 Dock上方] [服务条款 2382-2460 alpha=1.0 Dock上方]
+12-19 05:26:16  I [YouTube] Dock:视频区保留原生（不抬控件/不去底色/不延伸，YT）
+12-19 05:26:16  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 05:26:16  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 05:26:16  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 05:26:16  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 05:26:16  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 05:26:18  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=68
+12-19 05:26:18  I [YouTube] Dock:YouTube 弹层记账（独立窗口菜单/对话框，Dock 不收防抖）
