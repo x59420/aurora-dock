@@ -99,7 +99,7 @@ public final class UnicomChrome {
         } catch (Throwable ignored) {
         }
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - st.lastPass < 800L) return;
+        if (now - st.lastPass < 400L) return; // 铺底节流恢复400ms（审计恢复）
         st.lastPass = now;
         try {
             hookLayoutListener(act, bar, st);
