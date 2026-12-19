@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:07:20
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:07:42
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -1557,3 +1557,20 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:07:20
 12-19 13:07:16  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 13:07:17  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 13:07:19  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:21  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:22  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:24  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:25  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:26  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:27  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:28  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:30  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:32  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:33  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:34  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:36  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:37  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:38  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:39  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:40  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:07:42  I [微信] 底栏:看门狗自愈摆回 source=host-watch
