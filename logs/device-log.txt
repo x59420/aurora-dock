@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:55:26
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:56:13
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -1320,3 +1320,35 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:55:26
 12-19 12:55:26  I [微信] 微信:角标识别 通讯录=0 无候选
 12-19 12:55:26  I [微信] 微信:角标识别 发现=0 无候选
 12-19 12:55:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1019 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:55:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1023 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:55:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1052 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:55:58  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1022 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:55:59  I [拼多多] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 12:55:59  I [拼多多] Dock:入口心跳 设置请求=已发
+12-19 12:56:02  I [拼多多] Dock:设置已同步（日志 开）
+12-19 12:56:02  I [拼多多] Dock:已挂上系统生命周期回调
+12-19 12:56:02  I [拼多多] 设置:收到设置界面的改动，立刻应用
+12-19 12:56:02  I [拼多多] 拼多多:角标识别 聊天=0 无候选
+12-19 12:56:02  I [拼多多] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 12:56:02  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
+12-19 12:56:02  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2707)）
+12-19 12:56:02  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-19 12:56:02  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-19 12:56:02  I [拼多多] Dock:底栏采样基线 1 层
+12-19 12:56:02  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabPlaceholderLayout 1280x211 @0,2496 tabs=5）
+12-19 12:56:02  I [拼多多] Dock:宿主策略 PDD（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
+12-19 12:56:02  I [拼多多] [QQ玻璃] 玻璃已绘制
+12-19 12:56:02  I [拼多多] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 12:56:02  I [拼多多] Dock:玻璃层已拆除
+12-19 12:56:02  I [拼多多] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-19 12:56:02  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabView 1280x211 @0,2496 tabs=5）
+12-19 12:56:02  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-19 12:56:02  W [拼多多] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 12:56:02  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:56:02  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区挖空防回授）
+12-19 12:56:02  I [拼多多] Dock:拼多多领券采样首帧（原位 alpha=164 luma=155 方差=13286）
+12-19 12:56:02  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=LayerDrawable 父=MainFrameContainerView/#ffffffff 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=146 上移=0 说明=领券窗口直采 ok 原位 采样页=开(点我领券) 选中=2/点我领券 画=98/失败0 取景上移=开 票=0/0/1/0/0
+12-19 12:56:02  I [拼多多] Dock:拼多多外壳背景不再摘（改为保留，避免整页重绘）
+12-19 12:56:02  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
+12-19 12:56:03  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
+12-19 12:56:03  I [拼多多] 设置:收到设置界面的改动，立刻应用
