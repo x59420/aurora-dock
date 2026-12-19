@@ -1,4 +1,4 @@
-Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:32:48
+Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:33:15
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 3  I [微信] 底栏:看门狗自愈摆回 source=host-watch
@@ -1439,3 +1439,27 @@ Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:32:48
 12-19 20:32:26  I [闲鱼] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（PermissionActivity）
 12-19 20:32:38  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
 12-19 20:32:40  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 20:32:54  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=3 dockTop=2473
+12-19 20:32:54  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:32:54  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=58
+12-19 20:32:54  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 20:32:54  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 20:32:54  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 20:32:54  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 20:32:54  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 20:32:54  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
+12-19 20:32:54  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-19 20:32:54  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2127 目标=2460 shift=0
+12-19 20:32:54  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2127 目标=2460 shift=0
+12-19 20:32:55  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 20:32:55  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 2382-2460 alpha=1.0 Dock上方 已救援] [服务条款 2382-2460 alpha=1.0 Dock上方]
+12-19 20:32:55  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=105
+12-19 20:32:56  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-19 20:32:56  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 20:32:56  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 20:32:57  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 20:32:57  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
+12-19 20:32:57  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-19 20:32:58  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 20:33:05  I [YouTube] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 20:33:10  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
