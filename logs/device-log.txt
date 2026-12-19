@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:37:59
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:38:27
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 x468 · 视频层 2 · alpha 148 · luma 79 · 采样帧龄 16ms
@@ -1220,3 +1220,96 @@ x468 · 视频层 2 · alpha 148 · luma 79 · 采样帧龄 16ms
 12-19 12:37:58  I [中国电信] Dock:电信底色诊断 页面色=#fff6f6f6 来源=ConsecutiveViewPager2 decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 ConsecutiveScrollerLayout=无 ConsecutiveViewPager2=#fff6f6f6 ViewPager2=无 RecyclerViewImpl=无]
 12-19 12:37:58  I [中国电信] Dock:电信铺底链 候选=15 已扩=2 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=38 其它分支=0] 扫描=1645 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
 12-19 12:37:58  I [中国电信] Dock:电信铺底链 候选=15 已扩=5 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=38 其它分支=0] 扫描=1645 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 ConsecutiveViewPager2 1280x2314@254+ext204 pad=0 盒底=2772 ViewPager2 1280x2314@254+ext204 pad=0 盒底=2772 RecyclerViewImpl 1280x2314@254+ext204 pad=0 盒底=2772 清底带=0
+12-19 12:38:00  I [中国电信] Dock:电信底色诊断 页面色=#fff6f6f6 来源=ConsecutiveViewPager2 decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 TwoLevelHeader=#ffffffff ConsecutiveViewPager2=#fff6f6f6 ViewPager2=无 RecyclerViewImpl=无]
+12-19 12:38:00  I [中国电信] Dock:电信铺底链 候选=13 已扩=2 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=28 其它分支=0] 扫描=1797 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 12:38:00  I [中国电信] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 12:38:00  I [中国电信] Dock:电信底色诊断 页面色=#ffffffff 来源=TwoLevelHeader decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 ViewPager2=无 RecyclerViewImpl=无 MySmartRefreshLayout=无 RelativeLayout=#ffffffff TwoLevelHeader=#ffffffff ConsecutiveScrollerLayout=无]
+12-19 12:38:00  I [中国电信] Dock:电信底色诊断 页面色=#ffffffff 来源=RelativeLayout decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#ffffffff SmartRefreshLayout=无 CoordinatorLayout=无]
+12-19 12:38:00  I [中国电信] Dock:电信铺底链 候选=6 已扩=3 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=34 其它分支=0] 扫描=1842 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 CoordinatorLayout 1280x2314@316+ext142 pad=0 盒底=2772 清底带=0
+12-19 12:38:00  I [中国电信] Dock:电信底色急扫 格=3
+12-19 12:38:00  I [中国电信] Dock:电信铺底链 候选=6 已扩=3 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=34 其它分支=0] 扫描=1834 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 CoordinatorLayout 1280x2456@316+ext142 pad=0 盒底=2772 清底带=0
+12-19 12:38:00  I [中国电信] 电信:角标识别 消息=8 ExcludeFontPaddingTextView "8" 12x12dp @79%,33% redpoint(excludefontpaddingtextview/tvredpoint)
+12-19 12:38:00  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:38:00  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1031 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:02  I [中国电信] 背景采样:还是纯色，再上移一级到 1022px
+12-19 12:38:02  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 RelativeLayout=无 CoordinatorLayout=无]
+12-19 12:38:02  I [中国电信] Dock:电信铺底链 候选=7 已扩=2 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=33 其它分支=0] 扫描=1839 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 12:38:02  I [中国电信] Dock:电信底色急扫 格=4
+12-19 12:38:02  I [中国电信] Dock:电信铺底链 候选=7 已扩=2 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=33 其它分支=0] 扫描=1839 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 12:38:02  I [中国电信] 电信:角标识别 消息=8 ExcludeFontPaddingTextView "8" 12x12dp @78%,34% redpoint(excludefontpaddingtextview/tvredpoint)
+12-19 12:38:02  I [中国电信] Dock:电信底色诊断 页面色=#ffffffff 来源=RelativeLayout decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#ffffffff SmartRefreshLayout=无 CoordinatorLayout=无]
+12-19 12:38:02  I [中国电信] Dock:电信铺底链 候选=6 已扩=3 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=34 其它分支=0] 扫描=1839 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 CoordinatorLayout 1280x2314@316+ext142 pad=0 盒底=2772 清底带=0
+12-19 12:38:02  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1048 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:03  I [中国电信] Dock:电信底色急扫 格=3
+12-19 12:38:03  I [中国电信] Dock:电信铺底链 候选=6 已扩=3 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=34 其它分支=0] 扫描=1839 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 CoordinatorLayout 1280x2456@316+ext142 pad=0 盒底=2772 清底带=0
+12-19 12:38:03  I [中国电信] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 12:38:03  I [中国电信] 电信:角标识别 消息=8 ExcludeFontPaddingTextView "8" 12x12dp @79%,33% redpoint(excludefontpaddingtextview/tvredpoint)
+12-19 12:38:03  I [中国电信] 背景采样: frame · ok · 取景上移 1022 · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 取景上移 1022 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:38:03  I [中国电信] 电信:角标识别 消息=0 无候选 结构:TabWidgetItem72x50#tabMain4 RelativeLayout72x50#rlRoot LinearLayout30x15#llTitleContent ExcludeFontPaddingTextView12x12="8"#tvRedPoint(隐) AppCompatImageView0x0#ivRedPoint(隐) ExcludeFontPaddingTextView30x15="消息"#tvTitle AppCompatImageView0x0#ivBackToTop(隐)
+12-19 12:38:03  I [中国电信] Dock:角标=[0, 0, 0, 0, 0]
+12-19 12:38:06  I [中国电信] Dock:电信底色诊断 页面色=#fff8f8f8 来源=RelativeLayout decorBg=#fffafafa 链bg[ViewPager2=无 RecyclerViewImpl=无 FrameLayout=无 RelativeLayout=#fff8f8f8 SmartRefreshLayout=无 RelativeLayout=无 CoordinatorLayout=无]
+12-19 12:38:06  I [中国电信] Dock:电信铺底链 候选=7 已扩=2 还原=1 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=33 其它分支=0] 扫描=1839 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 12:38:06  I [中国电信] Dock:电信底色急扫 格=4
+12-19 12:38:06  I [中国电信] Dock:电信铺底链 候选=7 已扩=2 还原=0 跳过[坏类=5 线性兄弟=0 底栏祖先=5 离屏=33 其它分支=0] 扫描=1839 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 12:38:06  I [中国电信] 电信:角标识别 消息=0 无候选 结构:TabWidgetItem72x50#tabMain4 RelativeLayout72x50#rlRoot LinearLayout28x14#llTitleContent ExcludeFontPaddingTextView12x12="8"#tvRedPoint(隐) AppCompatImageView0x0#ivRedPoint(隐) ExcludeFontPaddingTextView28x14="消息"#tvTitle AppCompatImageView0x0#ivBackToTop(隐)
+12-19 12:38:06  I [中国电信] Dock:Dock 收起（发起新页面，提前收）
+12-19 12:38:06  I [中国电信] Dock:窗口链拉到屏底（第 4 次，com.ct.client）
+12-19 12:38:06  I [中国电信] Dock:电信铺底链 候选=7 已扩=2 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=5 离屏=33 其它分支=0] 扫描=1839 明细:ViewPager2 1280x2707@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 12:38:06  I [中国电信] Dock:电信铺底链 候选=8 已扩=2 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=5 离屏=33 其它分支=1] 扫描=1839 明细:ViewPager2 1280x2772@0+ext178+ABOVE摘 pad=0 盒底=2772 RecyclerViewImpl 1280x2772@0+ext178 pad=0 盒底=2772 清底带=0
+12-19 12:38:11  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=0 已扩=0 还原=6 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=969 明细:无 锚底抬=无
+12-19 12:38:11  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:38:11  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=18 已扩=17 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=969 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 
+12-19 12:38:11  I [支付宝] 支付宝:角标识别 视频=0 无候选
+12-19 12:38:11  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=15 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=967 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:11  I [支付宝] Dock:支付宝底色急扫 格=4
+12-19 12:38:11  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=967 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:11  I [支付宝] Dock:Dock 收起（发起新页面，提前收）
+12-19 12:38:11  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=967 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:11  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=0 已扩=0 还原=2 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=967 明细:无 锚底抬=无
+12-19 12:38:15  I [支付宝] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 12:38:15  I [支付宝] Dock:入口心跳 设置请求=已发
+12-19 12:38:17  I [支付宝] Dock:设置已同步（日志 开）
+12-19 12:38:17  I [支付宝] Dock:已挂上系统生命周期回调
+12-19 12:38:17  I [支付宝] 设置:收到设置界面的改动，立刻应用
+12-19 12:38:17  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1014 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:18  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1019 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:18  I [支付宝] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-19 12:38:18  I [支付宝] 支付宝:角标识别 视频=0 无候选
+12-19 12:38:18  I [支付宝] 支付宝:角标识别 消息=0 无候选
+12-19 12:38:18  I [支付宝] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 12:38:18  I [支付宝] Dock:角标=[0, 0, 0, 0, 0]
+12-19 12:38:18  I [支付宝] Dock:玻璃位置 Rect(85, 2452 - 1195, 2679)（原生底栏 Rect(0, 2515 - 1280, 2707)）
+12-19 12:38:18  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x511 · 1280x511 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-19 12:38:18  W [支付宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 12:38:18  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:38:18  I [支付宝] Dock:底栏采样基线 2 层
+12-19 12:38:18  I [支付宝] Dock:Dock 已挂上（android.widget.TabWidget 1280x192 @0,2515 tabs=5）
+12-19 12:38:18  I [支付宝] Dock:宿主策略 ZFB（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
+12-19 12:38:18  I [支付宝] [QQ玻璃] 玻璃已绘制
+12-19 12:38:18  I [支付宝] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-19 12:38:18  I [支付宝] Dock:支付宝导航inset归零（内容铺到屏底）
+12-19 12:38:18  I [支付宝] Dock:支付宝壳层守卫 壳=1 [FrameLayout 1280x257 子=4] 底栏=1280x192 窗口底=2772
+12-19 12:38:18  I [支付宝] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 12:38:18  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=18 已扩=17 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=0 其它分支=0] 扫描=286 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 
+12-19 12:38:18  I [支付宝] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
+12-19 12:38:18  I [支付宝] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x257
+12-19 12:38:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1018 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:21  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=18 已扩=17 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=0 其它分支=0] 扫描=493 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 
+12-19 12:38:21  I [支付宝] 设置:收到设置界面的改动，立刻应用
+12-19 12:38:21  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=18 已扩=17 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=963 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 
+12-19 12:38:21  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1024 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:22  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1027 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:22  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=15 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=961 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:22  I [支付宝] Dock:支付宝底色急扫 格=4
+12-19 12:38:22  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=961 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:22  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:38:22  I [支付宝] Dock:支付宝铺底链 格=3 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=962 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MsgTabComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:23  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:38:23  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1027 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:24  I [支付宝] Dock:支付宝底色急扫 格=3
+12-19 12:38:24  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=18 已扩=6 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=962 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2
+12-19 12:38:25  I [支付宝] Dock:支付宝底色急扫 格=0
+12-19 12:38:25  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=18 已扩=6 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=962 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2
+12-19 12:38:25  I [支付宝] Dock:支付宝铺底链 格=3 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=4 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=962 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MsgTabComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:25  I [支付宝] Dock:支付宝底色急扫 格=3
+12-19 12:38:25  I [支付宝] Dock:支付宝铺底链 格=3 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=962 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MsgTabComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
