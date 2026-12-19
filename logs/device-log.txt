@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 17:14:28
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 17:15:14
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 104 · 采样帧龄 66ms
@@ -1611,3 +1611,45 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 17:14:28
 12-19 17:11:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=957 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 17:11:57  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1025 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 17:11:57  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 17:14:35  I [小红书] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 17:14:35  I [小红书] Dock:入口心跳 设置请求=已发
+12-19 17:14:35  I [小红书] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 17:14:36  I [小红书] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 17:14:36  I [小红书] Dock:设置已同步（日志 开）
+12-19 17:14:36  I [小红书] 设置:收到设置界面的改动，立刻应用
+12-19 17:14:36  I [小红书] Dock:入口心跳 设置请求=已发
+12-19 17:14:37  I [小红书] Dock:设置已同步（日志 开）
+12-19 17:14:37  I [小红书] 设置:收到设置界面的改动，立刻应用
+12-19 17:14:37  I [小红书] 背景采样:还是纯色，再上移一级到 936px
+12-19 17:14:37  I [小红书] Dock:Dock 自愈（宿主回到前台）
+12-19 17:14:37  I [小红书] Dock:Dock 收起（NoteDetailActivity 启动）
+12-19 17:14:37  I [小红书] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 17:14:37  I [小红书] Dock:入口心跳 设置请求=已发
+12-19 17:14:40  I [小红书] Dock:设置已同步（日志 开）
+12-19 17:14:40  I [小红书] 设置:收到设置界面的改动，立刻应用
+12-19 17:14:40  I [小红书] Dock:Dock 收起（上面压了另一页（NoteDetailActivity））
+12-19 17:14:40  I [小红书] Dock:显隐在抖，5 秒内保持显示
+12-19 17:14:40  I [小红书] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（NoteDetailActivity）
+12-19 17:14:41  I [小红书] 设置:收到设置界面的改动，立刻应用
+12-19 17:14:41  I [小红书] Dock:Dock 收起（上面压了另一页（NoteDetailActivity））
+12-19 17:14:41  I [小红书] Dock:这一页显隐反复来回，6 秒内不再收放
+12-19 17:14:41  I [小红书] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 17:14:43  I [小红书] Dock:Dock 收起（同一 App 的另一页在前台）
+12-19 17:14:49  I [小红书] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（NoteDetailActivity）
+12-19 17:14:49  I [小红书] Dock:整屏祖先带底色，不摘（摘了整页会发黑） IndexView 1280x2772
+12-19 17:14:49  I [小红书] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-19 17:14:49  I [小红书] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-19 17:14:49  I [小红书] Dock:底栏带层 SwipeBackLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 17:14:49  I [小红书] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 17:14:49  I [小红书] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 17:14:49  I [小红书] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 17:14:49  I [小红书] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 17:14:49  I [小红书] Dock:底栏带层 IndexView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=2
+12-19 17:14:49  I [小红书] Dock:底栏带层 ContentView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 17:14:49  I [小红书] Dock:底栏带层 ConstraintLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-19 17:14:49  I [小红书] Dock:底栏带层 ExploreScrollableViewPager 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 17:14:49  I [小红书] Dock:底栏带层 TabBarView 1280x211@2561,2772 bg=- fg=- 原始alpha=1.0 [已压] [已摘底色] 子=6
+12-19 17:14:49  I [小红书] 小红书:角标识别 消息=0 无候选
+12-19 17:14:49  I [小红书] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 17:14:50  I [小红书] Dock:Dock 收起（同一 App 的另一页在前台）
+12-19 17:14:59  I [小红书] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（NoteDetailActivity）
