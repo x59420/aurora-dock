@@ -106,10 +106,13 @@ public final class PddBackdrop {
     // 下方领券页真实合成像素，位置与画面一比一对齐。旧版取景整体
     // 上移 342px 采 Dock 上方内容搬进玻璃，用户真机指出采样位置
     // 不对（玻璃里是上方内容的复制、与周围对不上）。原位采会把
-    // 玻璃自己拍进去（回授重影），所以合成时把玻璃矩形那一块
-    // 挖空：那块透出玻璃后面真实领券内容（原位、清晰），采样区
-    // 其余部分（玻璃四周 pad 区）是原位真实像素供模糊/折射边缘。
-    // 不重绘内容树（不闪）。
+    // 玻璃自己拍进去（回授重影），所以合成时玻璃矩形那一块不能
+    // 用拍到的像素：上一版把那块挖空透真实内容，用户真机指出
+    // 玻璃变透明采样、透出清晰画面没模糊（日志 alpha=164 就是
+    // 挖空那块）。改镜像填充：玻璃上半用玻璃上方真实内容翻折、
+    // 下半用玻璃下方真实内容翻折，上下边缘与周围原位像素连续，
+    // 填满不透明后交给玻璃模糊——有模糊、不是透明透清晰，也不
+    // 回授玻璃自己。不重绘内容树（不闪）。
     private boolean couponCapture;
     private android.view.Window couponWindow;
     private int couponDockTop;
@@ -139,7 +142,7 @@ public final class PddBackdrop {
             force = true;
             Glass.log("Dock:拼多多领券采样切窗口直采（Dock上沿=" + couponDockTop
                     + " 区域=" + region.width() + "x" + region.height() + "@" + region.top
-                    + "，原位采 Dock 下方领券内容、玻璃区挖空防回授）");
+                    + "，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）");
             // 切格即开始采样：不等下一拍泵（沉降期/隔拍都会让玻璃
             // 先露旧帧/无采样、首帧到时跳一下）。
             lastCouponAt = 0L;
@@ -155,7 +158,7 @@ public final class PddBackdrop {
         if (couponInflight && now - couponInflightSince < 600L) return;
         if (now - lastCouponAt < 40L) return;
         lastCouponAt = now;
-        // 原位取景：源矩形 = 采样区，不上移。玻璃自身那块在合成时挖空。
+        // 原位取景：源矩形 = 采样区，不上移。玻璃自身那块在合成时镜像填充。
         Rect src = new Rect(region);
         if (src.width() < 8 || src.height() < 8) return;
         int sw = Math.max(8, Math.round(region.width() / downscaleFactor));
@@ -196,23 +199,40 @@ public final class PddBackdrop {
                                     uc.drawBitmap(dest, null,
                                             new Rect(0, 0, ui.getWidth(), ui.getHeight()),
                                             paint);
-                                    // 挖空玻璃自身矩形：窗口直采把玻璃
-                                    // 自己也拍进来了，不挖就是回授重影；
-                                    // 挖空后透出玻璃后真实领券内容原位。
+                                    // 玻璃自身矩形镜像填充：窗口直采把
+                                    // 玻璃自己也拍进来了，直接用是回授
+                                    // 重影；挖空则是透明透清晰没模糊
+                                    // （用户报的透明采样）。上半翻折
+                                    // 玻璃上方真实内容、下半翻折下方
+                                    // 真实内容，边缘连续、整块不透明，
+                                    // 玻璃模糊糊的是这块镜像内容。
                                     if (!couponGlass.isEmpty()) {
                                         float kx = ui.getWidth() / (float) region.width();
                                         float ky = ui.getHeight() / (float) region.height();
-                                        uc.drawRect(
-                                                (couponGlass.left - region.left) * kx,
-                                                (couponGlass.top - region.top) * ky,
-                                                (couponGlass.right - region.left) * kx,
-                                                (couponGlass.bottom - region.top) * ky,
-                                                clear);
+                                        float gx0 = (couponGlass.left - region.left) * kx;
+                                        float gy0 = (couponGlass.top - region.top) * ky;
+                                        float gx1 = (couponGlass.right - region.left) * kx;
+                                        float gy1 = (couponGlass.bottom - region.top) * ky;
+                                        float mid = (gy0 + gy1) / 2f;
+                                        Rect full = new Rect(0, 0,
+                                                ui.getWidth(), ui.getHeight());
+                                        uc.save();
+                                        uc.clipRect(gx0, gy0, gx1, mid);
+                                        uc.translate(0f, 2f * gy0);
+                                        uc.scale(1f, -1f);
+                                        uc.drawBitmap(dest, null, full, paint);
+                                        uc.restore();
+                                        uc.save();
+                                        uc.clipRect(gx0, mid, gx1, gy1);
+                                        uc.translate(0f, 2f * gy1);
+                                        uc.scale(1f, -1f);
+                                        uc.drawBitmap(dest, null, full, paint);
+                                        uc.restore();
                                     }
                                     uiValid = true;
                                     lastUiDrawAt = SystemClock.uptimeMillis();
                                     compose();
-                                    note = "领券窗口直采 ok 原位";
+                                    note = "领券窗口直采 ok 原位镜像填充";
                                     if (!couponLoggedOk) {
                                         couponLoggedOk = true;
                                         Glass.log("Dock:拼多多领券采样首帧（原位"
@@ -1046,7 +1066,8 @@ public final class PddBackdrop {
         measure();
         // 抓不到任何视频帧、合成结果又几乎透明/全黑：用内容树主色垫一层不透明底。
         // 只在「没有可用视频帧」时做，正常能抓到画面的页面完全不受影响（外观不变）。
-        // 领券原位直采玻璃区挖空是故意的（透真实内容），不许主色垫底盖回去。
+        // 领券原位直采玻璃区镜像填充不透明，正常不会走到主色垫底；
+        // 仍豁免，免得镜像填充失败那帧被主色盖成纯色块。
         if (!couponCapture && needsTint() && tintEnabled() && tintUnderlay()) {
             measure();
         }

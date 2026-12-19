@@ -37,8 +37,9 @@ public final class PddAssets {
 
     /**
      * 拼多多：首页 / 多多视频 / 点我领券 / 聊天 / 个人中心。
-     * 首页、聊天、个人中心是官方包里那颗（res/x/bu* 一组，normal / selected 各一份）；
-     * 多多视频与领券在包里是服务端下发的贴图，按底栏实拍重绘成同一套规范。
+     * 四格官方包 8.36.0 WebP 位图原图（PddOfficialBitmaps，无真矢量）；
+     * 中间点我领券是服务端活动格，运行时抓原生图标跟随（PddIconPick），
+     * 抓不到回落用户选的 Lucide ticket。
      */
     /** 线框数组（与实心同序）。 */
     public static int[] nativeIconLine() { return null; }

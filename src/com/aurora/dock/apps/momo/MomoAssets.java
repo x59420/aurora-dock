@@ -29,7 +29,8 @@ public final class MomoAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
 
-    public static int accent() { return 0xFF323333; }
+    /** 陌陌字形黑 #1A1A1A；图标原图原色（选中彩色底衬+黑描边），文字取当前图标主色、逐格不同，accent 只作中间块/设置色点。 */
+    public static int accent() { return 0xFF1A1A1A; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }
