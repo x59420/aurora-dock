@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:42:10
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:42:32
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 x468 · 视频层 2 · alpha 148 · luma 79 · 采样帧龄 16ms
@@ -1540,3 +1540,15 @@ x468 · 视频层 2 · alpha 148 · luma 79 · 采样帧龄 16ms
 12-19 12:42:01  I [闲鱼] 背景采样：检测到视频层 1 个（FlutterTextureView）
 12-19 12:42:01  I [闲鱼] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 255 · luma 234 · 取景上移 468
 12-19 12:42:01  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 234
+12-19 12:42:15  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:42:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1092 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:42:17  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1050 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:42:18  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:42:18  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:42:21  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1038 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:42:22  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:42:22  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:42:30  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:42:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1094 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:42:32  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:42:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1030 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
