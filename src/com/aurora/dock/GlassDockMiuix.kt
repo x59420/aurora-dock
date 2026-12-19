@@ -478,13 +478,10 @@ internal fun GlassDockMiuixSettings(
         // 同 JMComicX rememberBarBackdrop 的门控。onDraw 先铺表面色
         // 再画内容，避免透明区模糊扩散出色块（同 JMComicX）。
         val miuixBlurSupported = remember { isRuntimeShaderSupported() }
-        val miuixContentBackdrop = rememberMiuixLayerBackdrop {
-            // 采样底色与页面底同色（surface，对齐 KernelSU）：
-            // 此前页面底是 background、采样底 surface 两色，
-            // 顶栏带下沿露一截异色；现页面底也改 surface。
-            drawRect(theme.schemeSurface)
-            drawContent()
-        }
+        // 采样底色与页面底同色（surface，对齐 KernelSU
+        // rememberBlurBackdrop 的 backgroundColor 写法）。
+        val miuixContentBackdrop =
+            rememberMiuixLayerBackdrop(backgroundColor = theme.schemeSurface)
         // Miuix 版玻璃组件的采样层：不支持 RuntimeShader 时传
         // null，官方组件退回不透明填充（同 KernelSU
         // rememberBlurBackdrop 门控）。
