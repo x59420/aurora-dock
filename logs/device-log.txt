@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:08:42
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:09:15
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -1635,3 +1635,27 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:08:42
 12-19 13:08:38  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 13:08:40  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 13:08:41  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:42  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:43  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:44  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:44  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 13:08:46  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:47  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:48  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:49  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:51  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:52  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:53  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:54  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:54  I [微信] 微信:角标识别 微信=0 无候选
+12-19 13:08:55  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:55  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 13:08:55  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=SnsBrowseUI
+12-19 13:08:57  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=false covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=false chatInput=false elapsed=419ms locked=false
+12-19 13:08:57  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=false covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=false chatInput=false elapsed=717ms locked=false
+12-19 13:08:57  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:08:58  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-19 13:08:58  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=ImproveSnsTimelineUI
+12-19 13:08:58  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=true front=true covered=false lockBlocks=false strongBlocked=false otherOnTop=false NON_HOST=false mainTitle=false chatInput=false elapsed=1702ms locked=false
+12-19 13:08:58  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 13:09:00  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=true front=false covered=false lockBlocks=false strongBlocked=false otherOnTop=false NON_HOST=false mainTitle=false chatInput=false elapsed=3611ms locked=false
