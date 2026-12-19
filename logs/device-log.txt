@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:30:33
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:35:25
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 104 · 采样帧龄 66ms
@@ -1319,3 +1319,84 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:30:33
 12-19 13:30:24  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1023 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 13:30:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1025 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 13:30:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1101 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:30:34  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:30:34  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:30:35  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:30:36  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1090 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:31:07  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:31:07  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5523 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:31:13  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 13:31:17  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:31:17  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=916 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:31:25  I [微信] 微信:角标识别 微信=0 无候选
+12-19 13:31:25  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 13:31:25  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 13:31:25  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=948 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:31:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1087 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:31:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:31:29  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:31:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1076 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:31:31  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:31:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1088 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5200 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:28  I [微信] 微信:角标识别 微信=0 无候选
+12-19 13:32:28  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 13:32:28  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 13:32:28  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:32:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=939 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:31  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:32:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=934 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:35  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 13:32:36  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:32:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1058 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5222 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:39  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:32:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=942 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:46  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:46  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=904 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:57  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1057 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:59  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:32:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:32:59  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:33:03  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:33:05  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:33:05  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=981 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:33:05  I [微信] 微信:角标识别 微信=1 TextView "1" 18x18dp @65%,27% 红底
+12-19 13:33:05  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 13:33:06  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 13:33:06  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1062 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:33:08  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:33:08  I [微信] 微信:角标识别 微信=2 TextView "2" 18x18dp @65%,27% 红底
+12-19 13:33:08  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 13:33:10  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 13:33:12  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:33:12  I [微信] 微信:角标识别 微信=3 TextView "3" 18x18dp @65%,27% 红底
+12-19 13:33:12  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 13:33:12  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1087 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:33:18  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1057 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:33:20  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:33:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:33:20  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:33:36  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:33:36  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=8829 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:33:36  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 13:33:36  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 13:33:36  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:33:37  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:33:39  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:33:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1071 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:34:03  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:34:03  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1049 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:34:20  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 13:34:21  I [微信] 微信:角标识别 微信=3 TextView "3" 18x18dp @65%,27% 红底
+12-19 13:34:21  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:34:23  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1017 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:34:25  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:34:25  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1049 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:35:22  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:35:22  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 13:35:22  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 13:35:22  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1105 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:35:22  I [微信] 微信:角标识别 微信=3 TextView "3" 18x18dp @65%,27% 红底
+12-19 13:35:24  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1043 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
