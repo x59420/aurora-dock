@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:09:15
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:09:44
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -1659,3 +1659,28 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:09:15
 12-19 13:08:58  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=true front=true covered=false lockBlocks=false strongBlocked=false otherOnTop=false NON_HOST=false mainTitle=false chatInput=false elapsed=1702ms locked=false
 12-19 13:08:58  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
 12-19 13:09:00  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=true front=false covered=false lockBlocks=false strongBlocked=false otherOnTop=false NON_HOST=false mainTitle=false chatInput=false elapsed=3611ms locked=false
+12-19 13:09:16  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:09:17  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:09:17  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1050 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:09:19  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1061 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:09:20  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:09:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1058 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:09:23  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:09:24  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:09:24  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:09:32  I [百度贴吧] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 13:09:32  I [百度贴吧] Dock:入口心跳 设置请求=已发
+12-19 13:09:36  I [百度贴吧] Dock:设置已同步（日志 开）
+12-19 13:09:36  I [百度贴吧] Dock:已挂上系统生命周期回调
+12-19 13:09:36  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
+12-19 13:09:36  I [百度贴吧] 贴吧:角标识别 消息=0 无候选
+12-19 13:09:36  I [百度贴吧] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 13:09:36  I [百度贴吧] Dock:角标=[0, 0, 0, 0, 0]
+12-19 13:09:36  I [百度贴吧] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2566 - 1280, 2707)）
+12-19 13:09:36  I [百度贴吧] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255
+12-19 13:09:36  W [百度贴吧] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 13:09:36  I [百度贴吧] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 13:09:36  I [百度贴吧] Dock:底栏采样基线 1 层
+12-19 13:09:36  I [百度贴吧] Dock:Dock 已挂上（com.baidu.tbadk.core.tabHost.FragmentTabWidget 1280x141 @0,2566 tabs=5）
+12-19 13:09:36  I [百度贴吧] Dock:宿主策略 TIEBA（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
+12-19 13:09:36  I [百度贴吧] [QQ玻璃] 玻璃已绘制
