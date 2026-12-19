@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:47:20
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:49:52
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 104 · 采样帧龄 66ms
@@ -1498,3 +1498,25 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:47:20
 12-19 13:47:14  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
 12-19 13:47:14  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 13:47:17  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:47:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1041 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:47:31  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:47:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1033 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:47:33  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1041 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:47:55  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 13:48:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1065 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:48:43  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:48:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:48:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1049 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:48:46  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1039 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:48:48  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:48:48  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:48:48  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:48:54  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 13:49:03  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:49:06  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=12067 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:49:06  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:49:12  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:49:12  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:49:20  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:49:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=936 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:49:52  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
