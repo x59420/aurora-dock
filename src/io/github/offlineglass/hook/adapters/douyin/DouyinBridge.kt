@@ -120,9 +120,17 @@ object DouyinBridge {
      * 认栏失败诊断（不改判据）：重试耗尽时打一条，记录抖音版本与全部
      * root_view 候选卡在哪条子判据。判据放宽等这批数据回来再定。
      */
+    private var lastDiagAt = 0L
+
     @JvmStatic
     fun diagnoseNavigation(act: Activity?, root: View?) {
         if (act == null || root == null) return
+        // 此前 warnOnce 全进程只打一条：Splash 阶段先耗尽重试把名额用掉，
+        // Main 真失败时再无诊断，日志里永远看不到候选（2026-12-19 日志
+        // 无抖音段）。改 30 秒节流可重复。
+        val now = SystemClock.uptimeMillis()
+        if (now - lastDiagAt < 30_000L) return
+        lastDiagAt = now
         try {
             val info = act.packageManager.getPackageInfo(act.packageName, 0)
             val version = info.versionName + "(" +
@@ -156,8 +164,7 @@ object DouyinBridge {
                     }
                 }
             }
-            Glass.warnOncePublic(
-                "douyin-nav-diag",
+            Glass.logPublic(
                 "抖音:认栏诊断 版本=$version 活动=${act.javaClass.name}" +
                     " decor=${root.width}x${root.height} root_view候选=$total " +
                     if (candidates.isEmpty()) "（树里一个 root_view 都没有）"
@@ -184,7 +191,7 @@ object DouyinBridge {
         installPreDraw(act, bar, st)
         try {
             val root = bar.rootView ?: return
-            val row = DouyinAdapter.findNavigation(root, spec())?.view
+            val row = findNavigation(root)
             if (row != null) {
                 st.row = WeakReference(row)
                 DouyinAdapter.suppressNativeBottomChrome(row)
@@ -268,7 +275,7 @@ object DouyinBridge {
         try {
             var row = st.row?.get()
             if (row == null || !row.isAttachedToWindow) {
-                row = DouyinAdapter.findNavigation(root, spec())?.view
+                row = findNavigation(root)
                 if (row != null) st.row = WeakReference(row)
             }
             if (row != null) DouyinAdapter.suppressNativeBottomChrome(row)
@@ -306,7 +313,7 @@ object DouyinBridge {
         if (act == null) return false
         return try {
             val root = act.window?.decorView ?: return false
-            DouyinAdapter.findNavigation(root, spec()) != null
+            findNavigation(root) != null
         } catch (t: Throwable) {
             false
         }
@@ -315,7 +322,32 @@ object DouyinBridge {
     @JvmStatic
     fun findNavigation(root: View?): ViewGroup? {
         if (root == null) return null
-        return DouyinAdapter.findNavigation(root, spec())?.view
+        DouyinAdapter.findNavigation(root, spec())?.view?.let { return it }
+        // 上游 findFirst 是 DFS 预算 4000/判据深度≤14：抖音首页树巨大，
+        // 视频流子树排在前面时预算先耗完、真底栏还没轮到就报认不到
+        // （0.2.41 起从未挂载、判据本身未实证有问题）。接线层兜底深扫：
+        // 判据与上游逐字相同（root_view+attached+可见+宽≥0.9+五格全可点），
+        // 只扩大搜索到达范围（预算 20000/深度 32，同诊断扫描口径），
+        // 不放宽任何一条子判据。
+        if (root.width <= 0) return null
+        val stack = ArrayDeque<Pair<View, Int>>()
+        stack += root to 0
+        var visited = 0
+        while (stack.isNotEmpty() && visited++ < 20_000) {
+            val (view, depth) = stack.removeLast()
+            if (view is ViewGroup && resourceEntryName(view) == "root_view" &&
+                view.isAttachedToWindow && view.visibility == View.VISIBLE &&
+                view.width >= root.width * 0.9f && view.height > 0 &&
+                view.childCount == 5 &&
+                (0 until view.childCount).all { view.getChildAt(it).isClickable }
+            ) return view
+            if (view is ViewGroup && depth < 32) {
+                for (i in view.childCount - 1 downTo 0) {
+                    stack += view.getChildAt(i) to (depth + 1)
+                }
+            }
+        }
+        return null
     }
 
     @JvmStatic

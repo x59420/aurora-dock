@@ -76,6 +76,13 @@ internal class GlassHostLayout(
 
     init {
         setWillNotDraw(false)
+        // 上游 GlassHostLayout 自己按 ownsNavigationTap 设可点；垫片此前
+        // 从没设，顶栏面板（侧边栏/频道/搜索）全不可点，原生顶栏又被
+        // 上游 suppress 压掉 alpha+clickable，顶部控件点击全死（用户
+        // 2026-12-19 真机）。评论玻璃在各自构造后显式 isClickable=false
+        // 覆盖，不受影响。
+        isClickable = adapterOverride?.ownsNavigationTap == true
+        isFocusable = false
     }
 
     override fun onAttachedToWindow() {
@@ -164,11 +171,12 @@ internal class GlassHostLayout(
                 if (handled) {
                     adapterSelectedIndex = index
                     invalidate()
-                    return true
                 }
+                return true
             }
         }
-        return super.onTouchEvent(event)
+        // 可点面板整段手势都吃下：DOWN 不吃，UP 就送不到这里。
+        return true
     }
 
     fun refreshAnimatedBarGeometry() {

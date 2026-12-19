@@ -29,7 +29,8 @@ public final class YoutubeAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
 
-    public static int accent() { return -65485; }
+    /** YouTube 实心图标黑/白，不是品牌红；文字跟图标走黑白（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
+    public static int accent() { return 0; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }

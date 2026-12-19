@@ -47,7 +47,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -88,7 +87,6 @@ import com.kyant.backdrop.effects.vibrancy
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -117,6 +115,70 @@ private const val BADGE_FONT_DP = 9f
 // 视觉对齐。与 FallbackDock 同名常量一致，改一处同步另一处。
 private const val BADGE_OVERLAP_FRACTION = 1f / 3f
 private const val BADGE_TOP_LIFT_DP = 6f
+// 角标形状（用户 2026-12-19 看形状预览选定第 3 种「镂空圆环」）：
+// 红色透明模糊玻璃环——环内透出背后模糊画面（同 Dock 的 backdrop 模糊）、
+// 只叠一层淡红，环身红色半透明，数字/文字红色居中；红点是小镂空环。
+// 图片角标保留原生图片、只加同款环边。与 FallbackDock 同口径（兜底无 backdrop，
+// 环内淡红半透明、其余一致），改一处同步另一处。
+private const val BADGE_RING_DP = 2f
+private const val BADGE_DOT_RING_DP = 1.5f
+private val BADGE_RED = Color(0xFFFE2C55)
+
+/** 镂空圆环角标（纯显示共用件，主层与扇形同用）：modifier 决定位置与尺寸。 */
+@Composable
+private fun BadgeRing(
+    modifier: Modifier,
+    backdrop: Backdrop,
+    blurEnabled: Boolean,
+    label: String,
+    image: ImageBitmap?,
+    dot: Boolean
+) {
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .then(
+                if (blurEnabled) {
+                    Modifier.drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { CircleShape },
+                        effects = {
+                            padding = 40.dp.toPx()
+                            vibrancy()
+                            blur(8.dp.toPx())
+                        },
+                        onDrawSurface = { drawRect(BADGE_RED.copy(alpha = 0.10f)) }
+                    )
+                } else {
+                    Modifier.background(BADGE_RED.copy(alpha = 0.14f), CircleShape)
+                }
+            )
+            .border(
+                width = (if (dot) BADGE_DOT_RING_DP else BADGE_RING_DP).dp,
+                color = BADGE_RED.copy(alpha = 0.85f),
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (image != null) {
+            androidx.compose.foundation.Image(
+                bitmap = image,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
+        } else if (label.isNotEmpty()) {
+            Text(
+                text = label,
+                color = BADGE_RED,
+                fontSize = with(LocalDensity.current) { BADGE_FONT_DP.dp.toSp() },
+                lineHeight = with(LocalDensity.current) { BADGE_FONT_DP.dp.toSp() },
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
 // 角标锚点跟图标形状（用户 2026-12-19「有的图标不是那样长着的」）：
 // 有的图标右上角是空的，按图标盒右上角固定锚会飘在空处。改量每张图标位图
 // 实际墨迹的右上角：上半部最右墨迹定右边缘、右半部最上墨迹定顶边，
@@ -167,6 +229,57 @@ private fun badgeInkAnchor(bitmap: Bitmap?): FloatArray {
         )
     } catch (_: Throwable) {
         floatArrayOf(1f, 0f)
+    }
+}
+
+/**
+ * 图标原图的主色（文字跟随图标原色，用户 2026-12-19 定「原图是什么就是什么」）：
+ * 渲染层不再给图标 tint，文字颜色直接取当前显示那张图标位图里
+ * 占比最大的不透明颜色。按 4bit/通道分桶再取桶内平均，
+ * 渐变图标（电信/联通）也能落到主色调；抗锯齿边缘的杂色进不了大桶。
+ * 读不到/全透明返回 0，调用方退回玻璃内容色（头像照片也走这条，不取照片色）。
+ */
+private fun dominantInk(bitmap: Bitmap?): Int {
+    if (bitmap == null || bitmap.isRecycled) return 0
+    return try {
+        val w = bitmap.width; val h = bitmap.height
+        if (w <= 0 || h <= 0) return 0
+        val px = IntArray(w * h)
+        bitmap.getPixels(px, 0, w, 0, 0, w, h)
+        val step = maxOf(1, maxOf(w, h) / 64)
+        val counts = IntArray(4096)
+        val sums = LongArray(4096 * 3)
+        var y = 0
+        while (y < h) {
+            var x = 0
+            while (x < w) {
+                val c = px[y * w + x]
+                if ((c ushr 24) > 128) {
+                    val r = (c shr 16) and 0xFF
+                    val g = (c shr 8) and 0xFF
+                    val b = c and 0xFF
+                    val bucket = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
+                    counts[bucket]++
+                    sums[bucket * 3] += r
+                    sums[bucket * 3 + 1] += g
+                    sums[bucket * 3 + 2] += b
+                }
+                x += step
+            }
+            y += step
+        }
+        var best = -1; var bestCount = 0
+        for (i in counts.indices) {
+            if (counts[i] > bestCount) { bestCount = counts[i]; best = i }
+        }
+        if (best < 0 || bestCount == 0) 0 else {
+            val r = (sums[best * 3] / bestCount).toInt()
+            val g = (sums[best * 3 + 1] / bestCount).toInt()
+            val b = (sums[best * 3 + 2] / bestCount).toInt()
+            (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        }
+    } catch (_: Throwable) {
+        0
     }
 }
 
@@ -239,12 +352,12 @@ class IsoOverlay private constructor(
     private var fillAnchors by mutableStateOf<List<FloatArray>>(emptyList())
     private var lastIconBitmaps: Array<Bitmap?> = emptyArray()
     private var lastFillBitmaps: Array<Bitmap?> = emptyArray()
-    /** 照片型图标（头像那格）：不要 tint，否则会变成一块纯色。 */
-    private var keepColors by mutableStateOf<List<Boolean>>(emptyList())
-    /** 末格头像标记：两态都原色，选中加描边环。 */
+    /** 每格未选中图标原图主色（文字跟随图标原色，见 dominantInk）。 */
+    private var iconInks by mutableStateOf<List<Int>>(emptyList())
+    /** 每格实心图标原图主色（选中/拖动取样层文字用）。 */
+    private var fillInks by mutableStateOf<List<Int>>(emptyList())
+    /** 末格头像标记：照片原色，选中加描边环；文字不取照片色。 */
     private var avatarFlags by mutableStateOf<List<Boolean>>(emptyList())
-    /** 未选中图标保留官方原色（腾讯先锋灰阶多层填充，tint 会压成黑剪影）。 */
-    private var keepLineColors by mutableStateOf<List<Boolean>>(emptyList())
     /** 每格图标尺寸 dp：恒 24，仅中间格例外（闲鱼 60 / 抖音宽形＋）传规格值。 */
     private var iconSizes by mutableStateOf<List<Float>>(emptyList())
     /** 标签字号 sp（全宿主恒 12）。 */
@@ -254,8 +367,6 @@ class IsoOverlay private constructor(
     private val hideSurface = mutableStateOf(false)
     /** 0=跟随系统 1=浅色 2=深色；0 时行为和以前完全一致。 */
     private val themeMode = mutableIntStateOf(0)
-    /** 图标 / 文字的自定义颜色（0 = 不指定，跟玻璃内容色走）。微信要原生绿。 */
-    private var accentColor = mutableIntStateOf(0)
     /**
      * 那颗「＋」画成一块实色（和宿主原生那颗一个观感）。
      * 0 = 不画实色块；其他值是 ARGB。
@@ -383,15 +494,14 @@ class IsoOverlay private constructor(
                     fills = fills,
                     iconAnchors = iconAnchors,
                     fillAnchors = fillAnchors,
-                    keepColors = keepColors,
+                    iconInks = iconInks,
+                    fillInks = fillInks,
                     avatarFlags = avatarFlags,
-                    keepLineColors = keepLineColors,
                     iconSizes = iconSizes,
                     labelTextSizeSp = labelTextSizeSpState,
                     selectedIndex = selectedIndex,
                     hideSurface = hideSurface.value,
                     dark = dark,
-                    accent = accentColor.intValue,
                     plusTint = plusTint.intValue,
                     plusInline = plusInline.intValue,
                     plusCamera = plusCamera.value,
@@ -496,11 +606,6 @@ class IsoOverlay private constructor(
         if (sideRailVideoState != videoComposite) sideRailVideoState = videoComposite
         sideRailBackdropImage.value = if (bitmap == null || bitmap.isRecycled) null
         else try { bitmap.asImageBitmap() } catch (_: Throwable) { null }
-    }
-
-    /** 图标 / 文字颜色。传 0 恢复默认（跟随玻璃内容色）。 */
-    fun setAccent(color: Int) {
-        accentColor.intValue = color
     }
 
     /**
@@ -636,6 +741,10 @@ class IsoOverlay private constructor(
             if (bitmap != null && i < lastIconBitmaps.size && lastIconBitmaps[i] === bitmap
                 && i < iconAnchors.size) iconAnchors[i] else badgeInkAnchor(bitmap)
         }
+        iconInks = iconArray.mapIndexed { i, bitmap ->
+            if (bitmap != null && i < lastIconBitmaps.size && lastIconBitmaps[i] === bitmap
+                && i < iconInks.size) iconInks[i] else dominantInk(bitmap)
+        }
         lastIconBitmaps = iconArray.copyOf()
         selectedIndex = selected.coerceIn(0, maxOf(0, labelArray.size - 1))
     }
@@ -648,6 +757,7 @@ class IsoOverlay private constructor(
      * 拖动时「当前高亮」跟着手指走，所以拖动中拎起来那一格也会自动变成实心。
      */
     fun setTabFills(fillArray: Array<Bitmap?>?, keepArray: BooleanArray?) {
+        // keepArray 是旧「保留原色」标记：原图原色后所有图标都不重染，此参数不再使用。
         if (disposed) return
         fills = (fillArray ?: emptyArray()).map { bitmap ->
             if (bitmap == null || bitmap.isRecycled) {
@@ -665,8 +775,11 @@ class IsoOverlay private constructor(
             if (bitmap != null && i < lastFillBitmaps.size && lastFillBitmaps[i] === bitmap
                 && i < fillAnchors.size) fillAnchors[i] else badgeInkAnchor(bitmap)
         }
+        fillInks = fillBitmaps.mapIndexed { i, bitmap ->
+            if (bitmap != null && i < lastFillBitmaps.size && lastFillBitmaps[i] === bitmap
+                && i < fillInks.size) fillInks[i] else dominantInk(bitmap)
+        }
         lastFillBitmaps = fillBitmaps.copyOf()
-        keepColors = (keepArray ?: BooleanArray(0)).map { it }
     }
 
     fun setTabAvatars(avatarArray: BooleanArray?) {
@@ -674,9 +787,8 @@ class IsoOverlay private constructor(
         avatarFlags = (avatarArray ?: BooleanArray(0)).map { it }
     }
 
+    /** 旧「未选中保留原色」标记：原图原色后不再需要，保留空实现兼容旧调用。 */
     fun setTabKeepLineColors(keepArray: BooleanArray?) {
-        if (disposed) return
-        keepLineColors = (keepArray ?: BooleanArray(0)).map { it }
     }
 
     fun isBroken(): Boolean = composeView.broken
@@ -740,15 +852,14 @@ private fun GlassSurface(
     fills: List<ImageBitmap?> = emptyList(),
     iconAnchors: List<FloatArray> = emptyList(),
     fillAnchors: List<FloatArray> = emptyList(),
-    keepColors: List<Boolean> = emptyList(),
+    iconInks: List<Int> = emptyList(),
+    fillInks: List<Int> = emptyList(),
     avatarFlags: List<Boolean> = emptyList(),
-    keepLineColors: List<Boolean> = emptyList(),
     iconSizes: List<Float> = emptyList(),
     labelTextSizeSp: Float = 12f,
     selectedIndex: Int,
     hideSurface: Boolean,
     dark: Boolean,
-    accent: Int,
     plusTint: Int = 0,
     plusInline: Int = -1,
     plusCamera: Boolean = false,
@@ -1078,7 +1189,7 @@ private fun GlassSurface(
                     hideSurface = hideSurface,
                     darkOverride = dark,
                     contentColor = contentColor,
-                    accentOverride = accent,
+                    accentOverride = 0,
                     onDraggingChanged = { dockDragging = it },
                     collapseProgress = collapseProgress,
                     onCollapsedTap = onFeedExpand
@@ -1231,21 +1342,20 @@ private fun GlassSurface(
                             } else {
                                 icons.getOrNull(index)
                             }
-                            // 只有「实心 / 选中」那一份可能是官方彩色图标；线框版一律由渲染层着色。
-                            // 例外是末格头像：未选中也要原色显示头像（0.2.21 只在选中态保留原色，
-                            // 未选中被 tint 成剪影，看着像没头像），选中靠描边环区分，与原生一致。
+                            // 图标原图原色不重染（用户 2026-12-19 定「原图是什么就是什么」）：
+                            // 位图什么颜色就画什么颜色，深色玻璃上近黑图标也照原图，
+                            // 不再 tint 成玻璃内容色/品牌强调色。文字跟随当前显示
+                            // 那张图标的主色（实心态取实心图主色、未选中取线框图主色）；
+                            // 头像照片没有单一原色，文字退回玻璃内容色，选中靠描边环区分。
                             val isAvatar = avatarFlags.getOrNull(index) == true
-                            val keepNativeColor = isAvatar
-                                || (showFill && keepColors.getOrNull(index) == true)
-                                || (!showFill && keepLineColors.getOrNull(index) == true)
-                            // 原生微信 / QQ 的底栏是「选中一颗亮色，其余是浅色/深色的字和图标」。
-                            // 只给当前高亮那一颗上 accent（拖动时就是手指那一颗），
-                            // 未选中的跟随玻璃自己的内容色（浅色/深色）。
-                            // 主层：选中那颗是高亮色，其余是玻璃内容色；
-                            // 拖动取样层（LiquidBottomTabs 里那层透明的镜像）里 LocalContentColor
-                            // 已经是 accent，被拎起来那颗因此一直是高亮的 —— 拖动时看得见。
-                            val ink = if (accent != 0 && (isSelected || sampled)) Color(accent)
-                                      else LocalContentColor.current
+                            val iconInk = if (showFill) {
+                                fillInks.getOrNull(index)?.takeIf { it != 0 }
+                                    ?: iconInks.getOrNull(index)?.takeIf { it != 0 }
+                            } else {
+                                iconInks.getOrNull(index)?.takeIf { it != 0 }
+                            }
+                            val ink = if (!isAvatar && iconInk != null) Color(iconInk)
+                                      else contentColor
                             // icons 为空 = 这个宿主一个真实图标都没取到：
                             // 干脆不画图标，只留文字。以前这里会退回一套通用线稿图标，
                             // 跟原生完全对不上，用户看到的就是「tab 图标都不对」。
@@ -1297,9 +1407,8 @@ private fun GlassSurface(
                                     // 0.1.22：图标位图现在是按显示尺寸 2 倍以上栅格化的，
                                     // 交给高画质缩放下采样，边缘才不会有锯齿。
                                     filterQuality = FilterQuality.High,
-                                    // 头像这类照片原样画；单色矢量图标统一按当前配色着色。
-                                    colorFilter = if (keepNativeColor) null
-                                    else androidx.compose.ui.graphics.ColorFilter.tint(ink)
+                                    // 原图原色：不加任何 colorFilter。
+                                    colorFilter = null
                                 )
                             }
                             // 关掉文字标签时不再塞一个空 Text —— 空 Text 照样占 14sp 的行高，
@@ -1396,7 +1505,7 @@ private fun GlassSurface(
                     -3 -> with(density) { BADGE_HEIGHT_DP.dp.toPx() }
                     else -> dot
                 }
-                Box(
+                BadgeRing(
                     modifier = Modifier
                         .graphicsLayer { alpha = (1f - collapseProgress * 2f).coerceIn(0f, 1f) }
                         .offset(
@@ -1410,32 +1519,13 @@ private fun GlassSurface(
                         .size(
                             with(density) { w.toDp() },
                             with(density) { h.toDp() }
-                        )
-                        .clip(CircleShape)
-                        .then(
-                            if (count == -3) Modifier
-                            else Modifier.background(Color(0xFFFE2C55))
                         ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (count == -3 && badgeImage != null) {
-                        androidx.compose.foundation.Image(
-                            bitmap = badgeImage,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
-                    } else if (label.isNotEmpty()) {
-                        Text(
-                            text = label,
-                            color = Color.White,
-                            fontSize = with(density) { BADGE_FONT_DP.dp.toSp() },
-                            lineHeight = with(density) { BADGE_FONT_DP.dp.toSp() },
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
+                    backdrop = backdrop,
+                    blurEnabled = isBlurEnabled && !hideSurface,
+                    label = label,
+                    image = if (count == -3) badgeImage else null,
+                    dot = count == -1
+                )
             }
         }
 
@@ -1655,7 +1745,6 @@ private fun GlassSurface(
                 isBlurEnabled = isBlurEnabled,
                 hideSurface = hideSurface,
                 dark = dark,
-                accent = accent,
                 badges = badges,
                 badgeTexts = badgeTexts,
                 badgeImages = badgeImages,
@@ -1692,7 +1781,6 @@ private fun FanDock(
     isBlurEnabled: Boolean,
     hideSurface: Boolean,
     dark: Boolean,
-    accent: Int,
     badges: List<Int>,
     badgeTexts: List<String?> = emptyList(),
     badgeImages: List<ImageBitmap?> = emptyList(),
@@ -1713,7 +1801,8 @@ private fun FanDock(
     val reach = ball * 1.72f
     val tint = if (dark) Color(0xFF121212) else Color(0xFFFAFAFA)
     val surfaceInk = if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
-    val plusFallback = if (accent != 0) Color(accent) else Color(0xFFFE2C55)
+    // 扇形＋球底色用抖音官方双色块的粉红原色，不再吃 accent。
+    val plusFallback = Color(0xFFFE2C55)
     val shape = CircleShape
 
     // 展开 / 收回的进度。只在绘制阶段读它，不触发重组。
@@ -1741,7 +1830,6 @@ private fun FanDock(
         // 所以这里不能靠文字认，直接看宿主传进来的下标。
         val isPlus = index == plusIndex
         val isSelected = index == selectedIndex
-        val ink = if (accent != 0 && isSelected) Color(accent) else surfaceInk
         val dot = with(density) { BADGE_HEIGHT_DP.dp.toPx() }
         val badge = badges.getOrNull(index) ?: 0
 
@@ -1806,7 +1894,8 @@ private fun FanDock(
                         bitmap = icon,
                         contentDescription = label,
                         modifier = Modifier.size(24.dp),
-                        colorFilter = ColorFilter.tint(ink)
+                        // 原图原色，不 tint。
+                        colorFilter = null
                     )
                 }
             }
@@ -1834,7 +1923,7 @@ private fun FanDock(
                     -3 -> with(density) { BADGE_HEIGHT_DP.dp.toPx() }
                     else -> dot
                 }
-                Box(
+                BadgeRing(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset(
@@ -1857,32 +1946,13 @@ private fun FanDock(
                         .size(
                             with(density) { badgeW.toDp() },
                             with(density) { badgeH.toDp() }
-                        )
-                        .clip(CircleShape)
-                        .then(
-                            if (badge == -3) Modifier
-                            else Modifier.background(Color(0xFFFE2C55))
                         ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (badge == -3 && badgeImage != null) {
-                        androidx.compose.foundation.Image(
-                            bitmap = badgeImage,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
-                    } else if (badgeLabel.isNotEmpty()) {
-                        Text(
-                            text = badgeLabel,
-                            color = Color.White,
-                            fontSize = with(density) { BADGE_FONT_DP.dp.toSp() },
-                            lineHeight = with(density) { BADGE_FONT_DP.dp.toSp() },
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
+                    backdrop = backdrop,
+                    blurEnabled = isBlurEnabled && !hideSurface,
+                    label = badgeLabel,
+                    image = if (badge == -3) badgeImage else null,
+                    dot = badge == -1
+                )
             }
         }
     }
@@ -1927,7 +1997,8 @@ private fun FanDock(
                 modifier = Modifier
                     .size(22.dp)
                     .graphicsLayer { alpha = 1f - progress.value },
-                colorFilter = ColorFilter.tint(surfaceInk)
+                // 原图原色，不 tint。
+                colorFilter = null
             )
         }
         // × ：展开时压在上面出现，收回时跟着淡掉。只画两条线，不依赖字体。

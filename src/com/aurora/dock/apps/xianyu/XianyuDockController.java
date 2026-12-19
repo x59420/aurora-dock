@@ -527,6 +527,8 @@ public final class XianyuDockController {
         public View centerAction;
         /** 中间那颗按钮是不是已经被我们压掉（宿主会重建，每轮复查）。 */
         public boolean centerMasked;
+        /** 中间按钮急扫连续没找到的次数：封顶后退回清扫节奏，防常驻全树扫。 */
+        public int centerFastTries;
         /** 底栏中间那格是不是「发布 / +」这种特殊格：只有这种宿主才去找那颗浮动按钮。 */
         public boolean centerPlusSlot;
         /**
@@ -3345,6 +3347,13 @@ public final class XianyuDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
+        // 闲鱼中间原生「卖闲置」慢一拍才消失（用户 2026-12-19 真机 0.2.50）：
+        // 压它的 maskCenterAction 在 maskBandLayers 里，而清扫被性能优化降到
+        // 1.2 秒一轮、沉降期（挂载 1.8s/切格 450ms）还整段延后——冷启动/
+        // 切格/返回时宿主把这颗按钮（重）画出来，要等沉降完+下一轮清扫才消失。
+        // 这颗按钮单独急扫：没压住时每拍（200ms）找+压，豁免沉降与降频；
+        // 压住后只廉价复查 alpha（enforceFrame 本就逐帧按住），稳态零扫描。
+        if (isVisible(h) && !h.videoKeepNative) maskCenterFast(h);
         if (!perfSettling && h.tick % 6 == 0) {
             maskBandLayers(h);
         }
@@ -6713,6 +6722,51 @@ public final class XianyuDockController {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
+        }
+    }
+
+    /**
+     * 中间原生按钮急扫（闲鱼「卖闲置」慢一拍才消失的定点修，2026-12-19）：
+     * 只在还没压住时才跑 maskCenterAction 的找+压；已压住/宿主自己藏着时
+     * 只读一次 alpha 就返回。连续 25 拍（5 秒）没找到就退回 1.2 秒清扫节奏，
+     * 免得节点真不在树上时常驻全树扫拖卡冷启动；压住即清零计数，
+     * 之后宿主重建节点（旧节点 detach）又能重新急扫。
+     */
+    private static void maskCenterFast(Holder h) {
+        try {
+            ViewGroup bar = h.bar;
+            if (bar == null) return;
+            if (!h.centerPlusSlot && !Hosts.centerPlusAlways(pkgOfView(bar))) return;
+            View action = h.centerAction;
+            if (action != null && action.isAttachedToWindow()) {
+                if (XianyuSelfMask.masked(action)) { h.centerFastTries = 0; return; }
+                // 宿主自己藏着（alpha≈0）：没露出来，不用扫；每拍廉价复查，
+                // 它一露头（alpha 起来）下一拍就走下面的急扫压掉。
+                if (action.getAlpha() <= 0.02f) return;
+            }
+            if (h.centerFastTries >= 25) return;
+            h.centerFastTries++;
+            Rect band = windowRectOf(bar);
+            View rootNow = bar.getRootView();
+            int rootW = rootNow == null ? 0 : rootNow.getWidth();
+            int rootH = rootNow == null ? 0 : rootNow.getHeight();
+            if (rootW <= 0 || rootH <= 0) return;
+            if (!bandSane(h, band, rootW, rootH)) {
+                Rect fixed = repairBand(h, band, rootW, rootH);
+                if (fixed == null) return;
+                band = fixed;
+            }
+            if (band.height() <= 0) {
+                band = new Rect(band);
+                band.bottom = band.top;
+                band.top = band.bottom - Math.max(1, h.barOrigH);
+            }
+            maskCenterAction(bar, h, band, rootW, rootH);
+            if (h.centerAction != null && XianyuSelfMask.masked(h.centerAction)) {
+                h.centerFastTries = 0;
+                Glass.log("Dock:闲鱼中间卖闲置急扫压住（豁免沉降/降频）");
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -11370,7 +11424,6 @@ public static void takeOverBand55(Activity act, Holder h) {
             iso.setAppearance(false, dark ? 2 : 1);
             // 高亮色：宿主自己的原生选中色。以前只有微信传了 accent，
             // 其它宿主一颗都不会变色 —— 就是「除了微信，别的都没有长按拖动高亮色」。
-            iso.setAccent(hostAccent(act, h));
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);
@@ -12807,96 +12860,12 @@ public static void takeOverBand55(Activity act, Holder h) {
     }
 
     /**
-     * 宿主底栏的「原生强调色」：选中那一格的文字色 / 图标 tint。
-     *
-     * 用户要的是「按应用原生的颜色」高亮。国内这些 App 的 tab 选中态基本都靠
-     * TextView.setTextColor / ImageView.setImageTintList 换成一个品牌色，未选中是灰。
-     * 所以先看选中格；宿主不给 selected 标记（Instagram 那种自绘的）就看谁不是灰阶。
-     * 都拿不到才退回主题的 colorPrimary —— 总比没有强。
+     * 中间「＋」块的兜底色（Assets.accent）。图标/文字已改原图原色不重染
+     * （用户 2026-12-19 定「原图是什么就是什么」），accent 不再染图标和文字，
+     * 只在中间格没有图标、要画实色块时作块色兜底。
      */
     private static int hostAccent(Activity act, Holder h) {
-        try {
-            // brandAccentFirst 的宿主强调色**直接**用自家 accent，不去读原生
-            // 那一格（探针可能读不到/读成灰）：贴吧 accent 即原生选中蓝
-            // #3A7BF7（用户 2026-12-16 定原生色，推翻 0.1.71 统一紫）。
-            if (act != null && Hosts.brandAccentFirst(act.getPackageName())) {
-                int brand = Hosts.accent(act.getPackageName());
-                if (brand != 0) return brand;
-            }
-            if (h != null && h.tabs.size() >= 3) {
-                for (int i = 0; i < h.tabs.size(); i++) {
-                    View tab = h.tabs.get(i);
-                    if (tab != null && isSelected(tab)) {
-                        int c = inkOf(tab);
-                        if (c != 0) return c;
-                    }
-                }
-                for (int i = 0; i < h.tabs.size(); i++) {
-                    int c = inkOf(h.tabs.get(i));
-                    if (c != 0) return c;
-                }
-            }
-            if (act != null) {
-                // 先给宿主自己的品牌色。
-                //
-                // 用户报「贴吧 / Instagram 拖动高亮怎么是绿色」：这两个宿主的底栏是纯黑白灰，
-                // 从格子里取不到强调色，落到主题的 colorPrimary —— 而 colorPrimary 是宿主
-                // 主题里一个跟我们无关的通配色（有的版本正好是绿色），一眼就不对。
-                // 品牌色是确定的（贴吧蓝、IG 粉红），先给它。
-                int brand = Hosts.accent(act.getPackageName());
-                if (brand != 0) return brand;
-            }
-            if (act != null) {
-                android.util.TypedValue tv = new android.util.TypedValue();
-                if (act.getTheme().resolveAttribute(android.R.attr.colorPrimary, tv, true)) {
-                    int c = tv.data;
-                    if (!plainInk(c)) return c;
-                }
-                if (act.getTheme().resolveAttribute(android.R.attr.colorAccent, tv, true)) {
-                    int c = tv.data;
-                    if (!plainInk(c)) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    /** 从一格里的文字 / 图标 tint 取颜色；取到的必须是「有颜色」的，灰黑白不算强调色。 */
-    private static int inkOf(View v) {
-        if (v == null) return 0;
-        try {
-            if (v instanceof TextView) {
-                int c = ((TextView) v).getCurrentTextColor();
-                if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
-            }
-            if (v instanceof ImageView) {
-                android.content.res.ColorStateList tint = ((ImageView) v).getImageTintList();
-                if (tint != null) {
-                    int c = tint.getDefaultColor();
-                    if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    int c = inkOf(g.getChildAt(i));
-                    if (c != 0) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    /** 灰阶（黑白灰）：这不是强调色，选中态不会用它们。 */
-    private static boolean plainInk(int c) {
-        int r = android.graphics.Color.red(c);
-        int g = android.graphics.Color.green(c);
-        int b = android.graphics.Color.blue(c);
-        int max = Math.max(r, Math.max(g, b));
-        int min = Math.min(r, Math.min(g, b));
-        return max - min < 26;
+        return act != null ? Hosts.accent(act.getPackageName()) : 0;
     }
 
     private static String labelOf(View v, int index, String pkg) {
