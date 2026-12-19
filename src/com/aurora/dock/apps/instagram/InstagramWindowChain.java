@@ -27,6 +27,10 @@ public final class InstagramWindowChain {
         boolean insetsHooked;
         int passes;
         long lastLogAt;
+        /** 拉伸动过的层（Reels 保留原生时按原值还原）。 */
+        final java.util.List<java.lang.ref.WeakReference<View>> touched =
+                new java.util.ArrayList<java.lang.ref.WeakReference<View>>();
+        boolean restored;
     }
 
     private static final WeakHashMap<Activity, InstagramState> STATES =
@@ -39,7 +43,41 @@ public final class InstagramWindowChain {
             st = new InstagramState();
             STATES.put(act, st);
         }
+        st.restored = false;
         stretchChain(act, bar, st);
+    }
+
+    /**
+     * Reels 保留原生还原（用户 2026-12-19：Reels 盖住一点点画面）：
+     * 窗口链拉伸此前只在非 Reels 页 apply、进 Reels 只是停跑，首页
+     * 拉满的祖先链（height=MATCH_PARENT/paddingBottom 归零/内容容器
+     * 补高）与 LayoutGuard 强制登记一直留着，Reels 画面被拉高一截
+     * 沉到 Dock/导航带后面，底边被盖住一点。进 Reels 按原值还原
+     * 全部动过的层并注销守卫；离开 Reels apply 重新拉伸（sig 清掉
+     * 强制重跑）。只还原一次，重复调用无操作。
+     */
+    public static void restore(Activity act, ViewGroup bar) {
+        if (act == null || bar == null) return;
+        InstagramState st = STATES.get(act);
+        if (st == null || st.restored) return;
+        st.restored = true;
+        st.sig = Long.MIN_VALUE;
+        int n = 0;
+        for (java.lang.ref.WeakReference<View> ref : st.touched) {
+            View v = ref.get();
+            if (v != null && InstagramLayoutGuard.restoreOrig(v)) n++;
+        }
+        st.touched.clear();
+        if (n > 0) {
+            Glass.log("Dock:Instagram 窗口链已还原（Reels 保留原生，" + n + " 层）");
+        }
+    }
+
+    private static void touch(InstagramState st, View v) {
+        for (java.lang.ref.WeakReference<View> ref : st.touched) {
+            if (ref.get() == v) return;
+        }
+        st.touched.add(new java.lang.ref.WeakReference<View>(v));
     }
 
 
@@ -73,6 +111,7 @@ public final class InstagramWindowChain {
             ViewGroup a = (ViewGroup) p;
             int hgt = a.getHeight();
             if (hgt > rh * 0.35f && hgt < rh - 20) {
+                touch(st, a);
                 try {
                     if (a.getPaddingBottom() > 40) {
                         InstagramLayoutGuard.ownPaddingBottom(a, a.getPaddingBottom(), 0);
@@ -107,6 +146,7 @@ public final class InstagramWindowChain {
             p = a.getParent();
         }
         if (root.getPaddingBottom() > 40) {
+            touch(st, root);
             InstagramLayoutGuard.ownPaddingBottom(root, root.getPaddingBottom(), 0);
             root.setPadding(root.getPaddingLeft(), root.getPaddingTop(),
                     root.getPaddingRight(), 0);
@@ -129,6 +169,7 @@ public final class InstagramWindowChain {
                             || cur == 0
                             || (cur > 0 && cur < want);
                     if (growable && want > 0) {
+                        touch(st, scope);
                         InstagramLayoutGuard.ownHeight(scope, cur, Math.max(cur, want));
                         lp.height = Math.max(cur, want);
                         scope.setLayoutParams(lp);

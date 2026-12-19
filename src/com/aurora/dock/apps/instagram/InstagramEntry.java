@@ -161,6 +161,7 @@ public final class InstagramEntry {
         hookActivities();
         hookContentSignals();
         hookFeedTouch();
+        hookClickBackSignals();
         hookStarts();
         hookWindowColors();
         hookPopups();
@@ -490,6 +491,69 @@ public final class InstagramEntry {
      *
      * 只收不锁：万一这个 Intent 最后没起来，InstagramDockController 那边有兜底会把玻璃放回来。
      */
+    /**
+     * 点击/返回同帧显隐信号（同微信口径）：performClick before 在宿主
+     * 监听器与转场第一帧之前触发，顶栏＋/爱心/收藏/分享评论更多当刻
+     * 收 Dock、左上角返回箭头当刻摆回；返回键按下当刻摆回。不等
+     * 200ms 轮询判据认出来——那正是慢一拍/首页＋没收的根。判据与
+     * 排除全在控制器 onHostClick/onHostBackKey。
+     */
+    private static void hookClickBackSignals() {
+        try {
+            XposedBridge.hookAllMethods(View.class, "performClick",
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (!(param.thisObject instanceof View)) return;
+                                View view = (View) param.thisObject;
+                                Activity a = InstagramDockController
+                                        .activityOf(view.getContext());
+                                if (a == null || !Hosts.isHost(a.getPackageName())) return;
+                                InstagramDockController.onHostClick(a, view);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            XC_MethodHook keyHook = new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!(param.thisObject instanceof Activity)) return;
+                        Activity a = (Activity) param.thisObject;
+                        if (!Hosts.isHost(a.getPackageName())) return;
+                        if (param.args == null || param.args.length < 1
+                                || !(param.args[0] instanceof android.view.KeyEvent)) return;
+                        android.view.KeyEvent event =
+                                (android.view.KeyEvent) param.args[0];
+                        if (event.getKeyCode() != android.view.KeyEvent.KEYCODE_BACK
+                                || event.getAction() != android.view.KeyEvent.ACTION_DOWN
+                                || event.getRepeatCount() != 0) return;
+                        InstagramDockController.onHostBackKey(a);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            XposedBridge.hookAllMethods(Activity.class, "dispatchKeyEvent", keyHook);
+            XposedBridge.hookAllMethods(Activity.class, "onBackPressed",
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (!(param.thisObject instanceof Activity)) return;
+                                Activity a = (Activity) param.thisObject;
+                                if (!Hosts.isHost(a.getPackageName())) return;
+                                InstagramDockController.onHostBackKey(a);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            Glass.log("Dock:已挂上点击/返回同帧显隐信号");
+        } catch (Throwable t) {
+            Glass.warnOnce("ig-click-hook", "挂点击/返回显隐信号失败: " + t);
+        }
+    }
+
     private static void hookStarts() {
         XC_MethodHook hook = new XC_MethodHook() {
             @Override

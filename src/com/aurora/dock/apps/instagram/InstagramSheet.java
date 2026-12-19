@@ -112,14 +112,14 @@ public final class InstagramSheet {
                 // 该层记关闭中 900ms，复扫不许重新锁存把 Dock 再收掉
                 // （返回跳一下就是放→再收→再放）。
                 if (sh0 > 0 && st.heldMinTop != Integer.MAX_VALUE
-                        && (hvTop - st.heldMinTop > sh0 * 0.35f
+                        && (hvTop - st.heldMinTop > sh0 * 0.18f
                         // 顶部锚定菜单（头像页「＋」/搜索页收藏）关闭是
                         // 向上收缩、高变小，不是下滑：高缩到一半以下即
                         // 关闭中，提前放，不等容器 GONE（返回慢一拍）。
                         || (st.heldMaxHeight > 0
-                                && hv.getHeight() < st.heldMaxHeight * 0.5f
+                                && hv.getHeight() < st.heldMaxHeight * 0.65f
                                 && now - st.heldSince > 600L)
-                        || (hv.getAlpha() < 0.35f && now - st.heldSince > 600L))) {
+                        || (hv.getAlpha() < 0.55f && now - st.heldSince > 600L))) {
                     Glass.log("Dock:Instagram 面板关闭中（top " + st.heldMinTop
                             + "→" + hvTop + " alpha=" + hv.getAlpha()
                             + "），提前放 Dock");

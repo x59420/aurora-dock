@@ -298,6 +298,12 @@ public final class InstagramDockController {
          * 1.8s 与切格后 450ms 内为沉降期，重活（全树扫/采样泵/角标扫/图标重建）
          * 延后到沉降后补；显隐判据/逐帧底色守卫/选中同步不降。 */
         public long perfSettleUntil;
+        /** 底色急扫窗（2026-12-19 21家慢一拍审计恢复，同支付宝/淘宝）：Instagram此前没有，
+         *  摘底色/铺底被沉降 1.8s+takeOver 每 8 拍+mask 每 6 拍挡住慢一拍；
+         *  挂载 2.5s/切格 1.5s 内豁免沉降与 tick 分频每拍跑，deep 前 4 拍强制。 */
+        public long baseUrgentUntil;
+        public int baseUrgentDeepLeft;
+        public int lastBaseSel = -2;
         /** 格子列表缓存时刻/底栏子数（结构没变不重扫 tabItems）。 */
         public long lastTabsScanAt;
         public int lastBarChildCount = -1;
@@ -340,6 +346,16 @@ public final class InstagramDockController {
         public View guardDecor;
         /** 最近一次「发起新页面、提前收起」的时间。 */
         public long lastLeavingAt;
+        /** 返回宽限截止：返回键/返回箭头/面板·推入页·弹层放回后这段时间内
+         *  轮询不许再收（退场动画里判据/底栏几何还没归位，收回去就是慢一拍/
+         *  不出现）。另一 Activity 压上来不受宽限影响。 */
+        public long returnGraceUntil;
+        /** 点击同帧收起时刻（顶栏＋/爱心/收藏/分享评论更多）：1.2s 后没真
+         *  开面板/推入页就自愈摆回（误点原地控件不许一直藏着）。 */
+        public long clickHideAt;
+        /** 上一轮面板/推入页判据值：true→false 放回当轮开返回宽限。 */
+        public boolean prevSheetHeld;
+        public boolean prevPushedHeld;
         /** 底栏那一条扫过几轮（给"每 N 轮做一次的活"用）。 */
         public int bandSweeps;
         /**
@@ -1291,6 +1307,11 @@ public final class InstagramDockController {
             if (h == null || !h.live) continue;
             if (h.popups > 0) h.popups--;
             h.popupClosedAt = SystemClock.uptimeMillis();
+            // 返回宽限：dismiss 后退场动画里底栏几何/面板判据还没归位，
+            // 轮询当轮又判收就是返回慢一拍/不出现（≡/收藏/头像页＋）。
+            if (h.popups == 0) {
+                h.returnGraceUntil = h.popupClosedAt + 700L;
+            }
             // 关掉当刻就触发一轮判显隐，Dock 立马放回，不等下一拍 200ms 轮询
             // （「≡」更多面板返回慢一拍）。主路径见 hostShowsDockSimple 弹层条。
             if (h.popups == 0) {
@@ -1410,23 +1431,35 @@ public final class InstagramDockController {
         h.paused = true;
         hide(from, h);
         Glass.log("Dock:Dock 收起（发起新页面，提前收）");
+        // 复查必须重试（2026-12-19 日志实锤）：旧版 1.6s 只查一次，焦点
+        // 那一刻没回来就 return 再也不查，paused 锁死——分享面板关了同秒
+        // startActivity 提前收，心跳暂停=1 一直挂到 40 秒后。改 400ms
+        // 一查、最多约 6 秒；判据也不再只认焦点（弹层/面板窗口抢焦点时
+        // 主窗口长期失焦）：系统栈顶就是本页即算新页面没盖住/已返回。
+        final long leavingAt = now;
         MAIN.postDelayed(new Runnable() {
             @Override
             public void run() {
                 try {
                     if (!h.live || !h.paused) return;
-                    // 新页面真起来了：焦点不在本页，保持收起。
-                    if (!from.hasWindowFocus()) return;
                     if (from.isFinishing() || from.isDestroyed()) return;
                     Activity topNow = InstagramEntry.topActivity();
-                    if (topNow != null && topNow != from && !topNow.isFinishing()) return;
+                    boolean backInFront = topNow == from
+                            || (topNow == null && from.hasWindowFocus());
+                    if (!backInFront) {
+                        if (SystemClock.uptimeMillis() - leavingAt < 6000L) {
+                            MAIN.postDelayed(this, 400L);
+                        }
+                        return;
+                    }
                     h.paused = false;
+                    h.returnGraceUntil = SystemClock.uptimeMillis() + 700L;
                     show(from, h);
-                    Glass.log("Dock:Dock 恢复显示（新页面没起来）");
+                    Glass.log("Dock:Dock 恢复显示（新页面没起来/已返回）");
                 } catch (Throwable ignored) {
                 }
             }
-        }, 1600L);
+        }, 400L);
     }
 
     /**
@@ -1972,6 +2005,25 @@ public final class InstagramDockController {
         }
         h.bandMasked.clear();
         h.bgCleared.clear();
+        // bleedContent 清掉的列表 paddingBottom/clipToPadding 也还原：
+        // Reels pager 是整宽可滚容器，首页清的 padding 残留进 Reels
+        // 会让底部控件/底色带位置偏离原生（盖住一点画面）。
+        try {
+            for (java.util.Map.Entry<View, int[]> e : h.padSaved.entrySet()) {
+                View v = e.getKey();
+                int[] o = e.getValue();
+                if (v == null || o == null) continue;
+                InstagramLayoutGuard.release(v, InstagramLayoutGuard.PADDING_BOTTOM);
+                if (v.getPaddingBottom() != o[0]) {
+                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                            v.getPaddingRight(), o[0]);
+                }
+                if (v instanceof ViewGroup && o.length > 1) {
+                    ((ViewGroup) v).setClipToPadding(o[1] != 0);
+                }
+            }
+            h.padSaved.clear();
+        } catch (Throwable ignored) {}
         try { restoreLayoutPulls(h); } catch (Throwable ignored) {}
         try { restoreGrow(h); } catch (Throwable ignored) {}
         try {
@@ -2030,6 +2082,143 @@ public final class InstagramDockController {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * 点击同帧显隐（同微信口径，用户 2026-12-19：Instagram 其它照旧慢
+     * 一拍、首页左上角＋点开 Dock 没收）：performClick before 钩子在宿主
+     * 监听器/转场第一帧之前触发。
+     *  - Dock 藏着：点左上角返回箭头同帧摆回+返回宽限，不等退场确认。
+     *  - Dock 显示：点顶栏区（＋/爱心/收藏/搜索框）或分享/评论/更多/
+     *    创建类控件同帧收起，不等面板判据/推入判据下一拍认出来；首页＋
+     *    面板容器名/几何一直没认到（今晚日志无命中），点击信号是唯一
+     *    不靠容器名的收法。误点原地控件 1.2s 后自愈摆回。
+     * 排除：原生底栏/Dock 本体（切 tab）、弹层窗口内点击（窗口 token
+     * 不同，弹层记账管）、底部 tab 带。
+     */
+    public static void onHostClick(Activity act, View view) {
+        try {
+            if (act == null || view == null) return;
+            Holder h;
+            synchronized (ALL) { h = ALL.get(act); }
+            if (h == null || !h.live || h.layer == null) return;
+            View decor = decorOf(act);
+            if (decor == null) return;
+            if (view.getWindowToken() == null
+                    || view.getWindowToken() != decor.getWindowToken()) return;
+            if (isDescendantOf(view, h.layer.view())) return;
+            if (h.bar != null && isDescendantOf(view, h.bar)) return;
+            if (h.shield != null && isDescendantOf(view, h.shield)) return;
+            float density = act.getResources().getDisplayMetrics().density;
+            int[] loc = new int[2];
+            view.getLocationOnScreen(loc);
+            int[] decorLoc = new int[2];
+            decor.getLocationOnScreen(decorLoc);
+            int x = loc[0] - decorLoc[0];
+            int y = loc[1] - decorLoc[1];
+            int decorW = decor.getWidth();
+            int decorH = decor.getHeight();
+            if (decorW <= 0 || decorH <= 0) return;
+            if (!isVisible(h)) {
+                if (x < 64 * density && y < 110 * density) {
+                    showFromBack(act, h, "back-arrow-click");
+                }
+                return;
+            }
+            if (y + view.getHeight() > decorH - 72 * density) return;
+            boolean topZone = y < 110 * density;
+            boolean sheetOpener = false;
+            CharSequence cd = view.getContentDescription();
+            if (cd != null) {
+                String c = cd.toString().toLowerCase(java.util.Locale.ROOT);
+                sheetOpener = c.contains("share") || c.contains("comment")
+                        || c.contains("more option") || c.contains("create")
+                        || c.contains("分享") || c.contains("评论")
+                        || c.contains("更多") || c.contains("创建")
+                        || c.contains("新建");
+            }
+            if (!topZone && !sheetOpener) return;
+            long t0 = SystemClock.uptimeMillis();
+            h.clickHideAt = t0;
+            h.returnGraceUntil = 0L;
+            hide(act, h);
+            h.lastWhy = "点击同帧收起（顶栏/面板入口）";
+            Glass.log("Dock:Instagram 点击同帧收起 top=" + topZone
+                    + " opener=" + sheetOpener + " y=" + y);
+            final Activity host = act;
+            final Holder holder = h;
+            final long clickAt = t0;
+            MAIN.postDelayed(new Runnable() {
+                @Override public void run() {
+                    try { recoverClickHide(host, holder, clickAt); }
+                    catch (Throwable ignored) {}
+                }
+            }, 1200L);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean isDescendantOf(View view, View ancestor) {
+        View v = view;
+        for (int depth = 0; v != null && depth < 40; depth++) {
+            if (v == ancestor) return true;
+            android.view.ViewParent parent = v.getParent();
+            v = parent instanceof View ? (View) parent : null;
+        }
+        return false;
+    }
+
+    /** 点击收起后 1.2s 没真开面板/推入页/弹层/新 Activity：摆回。 */
+    private static void recoverClickHide(Activity act, Holder h, long clickAt) {
+        if (!h.live || h.clickHideAt != clickAt || isVisible(h)) return;
+        h.clickHideAt = 0L;
+        if (h.paused || h.popups > 0) return;
+        Activity top = InstagramEntry.topActivity();
+        if (top != null && top != act && !top.isFinishing()) return;
+        View decor = decorOf(act);
+        if (decor == null) return;
+        View layerView = null;
+        try {
+            if (h.layer != null) layerView = h.layer.view();
+        } catch (Throwable ignored) {
+        }
+        if (Hosts.sheetOpen(act.getPackageName(), act, decor, h.bar, h.shield, layerView)) return;
+        if (Hosts.pushedPageOpen(act.getPackageName(), act, decor, h.bar, h.shield, layerView)) return;
+        h.returnGraceUntil = SystemClock.uptimeMillis() + 700L;
+        show(act, h);
+        Glass.log("Dock:Instagram 点击未开面板，自愈摆回");
+    }
+
+    /**
+     * 返回键同帧摆回（同微信）：dispatchKeyEvent/onBackPressed before
+     * 钩子在页面退场之前触发。输入法开着时返回先关键盘，不摆。
+     */
+    public static void onHostBackKey(Activity act) {
+        try {
+            if (act == null) return;
+            Holder h;
+            synchronized (ALL) { h = ALL.get(act); }
+            if (h == null || !h.live || isVisible(h)) return;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                View decor = decorOf(act);
+                if (decor != null && decor.getRootWindowInsets() != null
+                        && decor.getRootWindowInsets().isVisible(
+                                android.view.WindowInsets.Type.ime())) {
+                    return;
+                }
+            }
+            showFromBack(act, h, "back-key");
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 返回同帧摆回共同出口：清暂停/点击收账，开宽限，立刻摆。 */
+    private static void showFromBack(Activity act, Holder h, String source) {
+        h.paused = false;
+        h.clickHideAt = 0L;
+        h.returnGraceUntil = SystemClock.uptimeMillis() + 700L;
+        show(act, h);
+        Glass.log("Dock:Instagram 返回同帧摆回 source=" + source);
     }
 
     /**
@@ -2381,6 +2570,8 @@ public final class InstagramDockController {
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
         h.perfSettleUntil = h.lastAttachAt + 1800L;
+        h.baseUrgentUntil = h.lastAttachAt + 2500L;
+        h.baseUrgentDeepLeft = 4;
 
         // 采样可行性只当诊断用：底栏还没量出尺寸时量一次必然落空，
         // 上一版就是把这个结果当成"永久关闭遮挡判据"的开关，于是侧栏怎么开都不收。
@@ -3157,6 +3348,16 @@ public final class InstagramDockController {
         // 强信号（换 content/底栏 detach/尺寸变）标记 barCheckDue 时立刻复查
         // 底栏节点，不等 %10 的 2 秒轮询；无信号时照旧 %10 兜底。
         boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
+        long baseNow = SystemClock.uptimeMillis();
+        if (h.shownSelected >= 0 && h.shownSelected != h.lastBaseSel) {
+            if (h.lastBaseSel != -2) {
+                h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 1500L);
+                h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
+                Glass.log("Dock:Instagram底色急扫 格=" + h.shownSelected);
+            }
+            h.lastBaseSel = h.shownSelected;
+        }
+        boolean baseUrgent = baseNow < h.baseUrgentUntil || baseNow < h.tabSwitchUntil;
         boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue;
         h.barCheckDue = false;
         if (decorV instanceof ViewGroup && barCheck) {
@@ -3281,7 +3482,7 @@ public final class InstagramDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = new InstagramAdapter().policy().skipBandSweeps();
-            if (!perfSettling && h.tick % 2 == 0 && DockPrefs.bottomTransparent(act) && !pddNoSweep
+            if ((!perfSettling || baseUrgent) && (h.tick % 2 == 0 || baseUrgent) && DockPrefs.bottomTransparent(act) && !pddNoSweep
                     && !h.videoKeepNative) {
                 InstagramSelfMask.reclearBackgrounds();
             }
@@ -3298,7 +3499,7 @@ public final class InstagramDockController {
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
-        if (isVisible(h) && !perfSettling && h.tick % 8 == 0) takeOverBand(act, h);
+        if (isVisible(h) && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3313,14 +3514,14 @@ public final class InstagramDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && !perfSettling && h.tick % 8 == 0) {
+        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if (!perfSettling && h.tick % 4 == 0 && h.bar != null) {
+        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3334,7 +3535,7 @@ public final class InstagramDockController {
                 } catch (Throwable ignored) {
                 }
             }
-            InstagramLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative);
+            InstagramLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative, baseUrgent);
         }
         h.tick++;
         // 每 10 秒一条心跳：下次出问题时，日志里能直接看到"当时是哪条判据把它按住的"。
@@ -3359,8 +3560,10 @@ public final class InstagramDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if (!perfSettling && h.tick % 6 == 0) {
-            maskBandLayers(h);
+        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent)) {
+            boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
+            if (forceDeep) h.baseUrgentDeepLeft--;
+            maskBandLayers(h, forceDeep);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
         // 每一轮都压一遍。宿主每帧都在重写自己的背景，隔轮跑就正好隔一帧漏出来 ——
@@ -3369,14 +3572,21 @@ public final class InstagramDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if (!perfSettling && h.tick % 5 == 0 && !h.videoKeepNative
+        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
         // 主界面 pause 掉，标记一挂就再也不复位，Dock 会永久消失。宿主重新拿到焦点的
         // 那一刻就把它解掉，后面交给正常判据。
         if (h.paused) {
-            if (hostBackInFront(act, h)) {
+            // 栈顶就是本页也解暂停：只认焦点时弹层/面板窗口抢焦点会让
+            // paused 锁死（分享关闭后 Dock 40 秒不出现，2026-12-19 日志）。
+            boolean topIsSelf = false;
+            try {
+                topIsSelf = InstagramEntry.topActivity() == act;
+            } catch (Throwable ignored) {
+            }
+            if (topIsSelf || hostBackInFront(act, h)) {
                 h.paused = false;
                 Glass.log("Dock:Dock 自愈（宿主回到前台）");
             } else {
@@ -3517,6 +3727,15 @@ public final class InstagramDockController {
                 }
             } else {
                 h.hideStreak = 0;
+            }
+            // 收着期间快复查：面板/推入页/弹层关闭是动画过程，放回判据
+            // 在两拍轮询之间成立时等满 200ms 就是慢一拍。信号 tick 最小
+            // 间隔 16ms 合并，判据 32ms 节流，显示后自然停。
+            if (!visible && h.lastWhy != null
+                    && (h.lastWhy.startsWith("评论 / 分享")
+                            || h.lastWhy.startsWith("压上了新的一页")
+                            || h.lastWhy.startsWith("弹层在前台"))) {
+                queueSignalTick(act, h);
             }
             reviveIfStuck(act, h);
             return;
@@ -3949,24 +4168,13 @@ public final class InstagramDockController {
                 return false;
             }
         }
-        // ①.75 独立窗口弹层（「≡」更多/选项面板，首页帖子右上与 Reels 右栏
-        // 底部，用户 2026-12-19 05:33 截图圈出）：PopupWindow/Dialog 不在主
-        // 视图树里，sheetOpen 扫不到；以前只靠 onPopupShown 当刻收一次，
-        // 下一拍主路径判「底栏正常」又放回来——开着跳一下、还攒 flips 点亮
-        // 抖锁，返回就慢一拍/跳一下/干脆不出现。记账进主路径：弹层开着
-        // 一直收，dismiss 当刻触发 tick 立马放回（见 onPopupDismissed）。
-        if (h.popups > 0) {
-            h.lastWhy = "弹层在前台（更多 / 选项面板）";
-            h.hardHide = true;
-            h.hardWhy = h.lastWhy;
-            return false;
-        }
-        // ①.8 评论 / 分享 / 更多底部面板（Instagram Reels，用户 2026-12-16）：
-        // 面板开着就收 Dock。必须排在下面视频格「保留 Dock」之前——
-        // 以前这条判据只在自愈复查里跑，Reels 上点评论/分享/更多
-        // 主路径直接保留返回，Dock 一直压在面板上。判据各家自己认
-        // （sheetOpen 能力位，平台无包名分支）；contentSwapCollapses
-        // 宿主（YouTube）上面 ①.5 已判过，不重复扫。
+        // ①.75 评论/分享/更多面板 + 推入页判据先求值（放回转移检测用），
+        // 再判返回宽限，最后才按开着收。旧顺序是弹层→面板→推入→底栏几何
+        // 逐条 return：面板关了那一轮底栏几何还没归位（日志 20:30:29
+        // 推入页放回同秒底栏在位=false、20:30:32 才恢复显示），Dock 被
+        // 底栏几何继续按住，就是返回慢一拍/干脆不出现。
+        boolean sheetHeld = false;
+        boolean pushedHeld = false;
         if (!Hosts.contentSwapCollapses(act.getPackageName())) {
             View sDecor = decorOf(act);
             View sLayer = null;
@@ -3974,18 +4182,11 @@ public final class InstagramDockController {
                 if (h.layer != null) sLayer = h.layer.view();
             } catch (Throwable ignored) {
             }
-            if (sDecor != null && Hosts.sheetOpen(act.getPackageName(), act, sDecor,
-                    h.bar, h.shield, sLayer)) {
-                h.lastWhy = "评论 / 分享 / 更多面板盖住";
-                h.hardHide = true;
-                h.hardWhy = h.lastWhy;
-                return false;
+            if (sDecor != null) {
+                sheetHeld = Hosts.sheetOpen(act.getPackageName(), act, sDecor,
+                        h.bar, h.shield, sLayer);
             }
         }
-        // ①.9 推入的二级页（Instagram 别人主页，用户 2026-12-17）：原生底栏
-        // 原地不动、内容停在底栏上沿，几何判据全不成立，Dock 一直挂在别人
-        // 主页上。判据各家自己认（pushedPageOpen 能力位，平台无包名分支），
-        // 排在视频格「保留 Dock」之前，从 Reels 点进主页也照样收。
         {
             View pDecor = decorOf(act);
             View pLayer = null;
@@ -3993,13 +4194,45 @@ public final class InstagramDockController {
                 if (h.layer != null) pLayer = h.layer.view();
             } catch (Throwable ignored) {
             }
-            if (pDecor != null && Hosts.pushedPageOpen(act.getPackageName(), act,
-                    pDecor, h.bar, h.shield, pLayer)) {
-                h.lastWhy = "压上了新的一页（推入页）";
-                h.hardHide = true;
-                h.hardWhy = h.lastWhy;
-                return false;
+            if (pDecor != null) {
+                pushedHeld = Hosts.pushedPageOpen(act.getPackageName(), act,
+                        pDecor, h.bar, h.shield, pLayer);
             }
+        }
+        long nowGrace = SystemClock.uptimeMillis();
+        if ((h.prevSheetHeld && !sheetHeld) || (h.prevPushedHeld && !pushedHeld)) {
+            // 面板/推入页刚放回：开返回宽限，退场动画里不许被底栏几何/
+            // 残留判据再收回去（放→再收→再放就是慢一拍加跳）。
+            h.returnGraceUntil = Math.max(h.returnGraceUntil, nowGrace + 700L);
+        }
+        h.prevSheetHeld = sheetHeld;
+        h.prevPushedHeld = pushedHeld;
+        if (nowGrace < h.returnGraceUntil) {
+            h.geoBadStreak = 0;
+            h.deepHide = false;
+            h.hardHide = false;
+            h.hardWhy = null;
+            return true;
+        }
+        // 独立窗口弹层（「≡」更多/选项面板）：PopupWindow/Dialog 不在主
+        // 视图树里，记账开着一直收，dismiss 开宽限当刻放回。
+        if (h.popups > 0) {
+            h.lastWhy = "弹层在前台（更多 / 选项面板）";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            return false;
+        }
+        if (sheetHeld) {
+            h.lastWhy = "评论 / 分享 / 更多面板盖住";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            return false;
+        }
+        if (pushedHeld) {
+            h.lastWhy = "压上了新的一页（推入页）";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            return false;
         }
         // ② 原生底栏自身：宿主藏了 / 重建了 / 挪走了 —— 跟着它走。
         //    连续 2 轮（≈400ms）确认，单帧量歪不打断。
@@ -5957,13 +6190,13 @@ public final class InstagramDockController {
         }
     }
 
-    private static void maskBandLayers(Holder h) {
+    private static void maskBandLayers(Holder h, boolean forceDeep) {
         try {
             ViewGroup bar = h.bar;
             // 0.1.51：最贵的那几趟（一趟 900 节点起，串着十来趟就是主线程重活）
             // 不再每轮都跑，隔 3 轮（≈1.8 秒）跑一次。要清的那些层是静态的，
             // 宿主刷回来也以秒计；每 600ms 全树扫十遍只会让页面卡（番茄点 tab）。
-            final boolean deep = (++h.bandSweeps % 3 == 0);
+            final boolean deep = (++h.bandSweeps % 3 == 0) || forceDeep;
             Rect band = windowRectOf(bar);
             View rootNow = bar.getRootView();
             int rootW = rootNow == null ? 0 : rootNow.getWidth();

@@ -104,9 +104,9 @@ public final class InstagramProfile {
                 // 就是退出中，提前放并记关闭中。
                 boolean exiting = hr.right <= hv.getWidth() * 0.5f
                         || (st.heldMinLeft != Integer.MAX_VALUE
-                                && hr.left - st.heldMinLeft > sw * 0.12f
+                                && hr.left - st.heldMinLeft > sw * 0.06f
                                 && now - st.heldSince > 600L)
-                        || (hv.getAlpha() < 0.35f && now - st.heldSince > 600L);
+                        || (hv.getAlpha() < 0.55f && now - st.heldSince > 600L);
                 if (exiting) {
                     Glass.log("Dock:Instagram 推入页退出中（返回键 "
                             + hr + " alpha=" + hv.getAlpha() + "），提前放 Dock");

@@ -206,6 +206,57 @@ public final class InstagramLayoutGuard {
         }
     }
 
+    /** 按原值还原某 view 的登记字段并注销（Reels 保留原生还原窗口链用）：
+     *  先注销再写原值，守卫分发点不会把原值改回目标。返回是否动过。 */
+    public static boolean restoreOrig(View v) {
+        if (v == null) return false;
+        Entry e;
+        synchronized (ENTRIES) {
+            e = ENTRIES.remove(v);
+            if (e != null) {
+                activeCount = ENTRIES.size();
+                removeFromAncestors(v, e);
+            }
+        }
+        if (e == null || e.fields == 0) return false;
+        try {
+            if ((e.fields & PADDING_BOTTOM) != 0
+                    && v.getPaddingBottom() != e.origPaddingBottom) {
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                        v.getPaddingRight(), e.origPaddingBottom);
+            }
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp != null) {
+                boolean dirty = false;
+                if ((e.fields & HEIGHT) != 0 && lp.height != e.origHeight) {
+                    lp.height = e.origHeight;
+                    dirty = true;
+                }
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams mlp =
+                            (ViewGroup.MarginLayoutParams) lp;
+                    if ((e.fields & BOTTOM_MARGIN) != 0
+                            && mlp.bottomMargin != e.origBottomMargin) {
+                        mlp.bottomMargin = e.origBottomMargin;
+                        dirty = true;
+                    }
+                    if ((e.fields & TOP_MARGIN) != 0
+                            && mlp.topMargin != e.origTopMargin) {
+                        mlp.topMargin = e.origTopMargin;
+                        dirty = true;
+                    }
+                }
+                if (dirty) v.setLayoutParams(lp);
+            }
+            if ((e.fields & TRANSLATION_Y) != 0
+                    && v.getTranslationY() != e.origTranslationY) {
+                v.setTranslationY(e.origTranslationY);
+            }
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
     /** 整表注销（detach 兜底：还原路径漏掉的登记不许留到下一任 holder）。 */
     public static void releaseAll() {
         synchronized (ENTRIES) {
