@@ -1,4 +1,4 @@
-Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:33:48
+Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:39:28
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 3  I [微信] 底栏:看门狗自愈摆回 source=host-watch
@@ -1505,3 +1505,7 @@ Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:33:48
 12-19 20:33:36  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 2564ms
 12-19 20:33:36  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 2586ms
 12-19 20:33:36  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 27ms
+12-19 20:34:08  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 20:34:08  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 20:39:15  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 20:39:15  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
