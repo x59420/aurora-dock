@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:10:43
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:12:28
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -1698,3 +1698,51 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:10:43
 12-19 13:10:04  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
 12-19 13:10:13  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1035 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 13:10:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:10:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1051 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:11:15  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:11:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:11:17  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:11:18  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:11:18  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:11:25  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 13:11:25  I [YouTube] Dock:入口心跳 设置请求=已发
+12-19 13:11:25  I [YouTube] Dock:设置已同步（日志 开）
+12-19 13:11:25  I [YouTube] Dock:已挂上系统生命周期回调
+12-19 13:11:25  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
+12-19 13:11:25  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-19 13:11:25  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
+12-19 13:11:25  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[Space Space Space ViewStub ViewStub FrameLayout ClippedCircularImageView AppCompatImageView ConstraintLayout ] drawables=[BitmapDrawable GradientDrawable ] 格子=320x156 vis=0 alpha=1.0 整格渲染=栏disc=0.58 盒=98x78 判据=圆View=ClippedCircularImageView 78x78 vis=0 d=BitmapDrawable 78x78 原图=72x72/ARGB_8888 占位盘拒#0 原图=72x72/ARGB_8888 格disc=0.58盒156x125 栏disc=0.58盒98x78 账号候选0 
+12-19 13:11:25  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
+12-19 13:11:25  I [YouTube] Dock:角标=[0, 0, 0, 0]
+12-19 13:11:25  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-19 13:11:25  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-19 13:11:25  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 13:11:25  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 13:11:25  I [YouTube] Dock:底栏采样基线 2 层
+12-19 13:11:25  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
+12-19 13:11:25  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-19 13:11:25  I [YouTube] [QQ玻璃] 玻璃已绘制
+12-19 13:11:25  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=62
+12-19 13:11:25  I [YouTube] Dock:末格头像抓到 路径=圆形头像View原图
+12-19 13:11:25  I [YouTube] Dock:末格头像已抓到
+12-19 13:11:25  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 13:11:25  I [YouTube] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 13:11:25  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 13:11:25  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=0 dockTop=2473
+12-19 13:11:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=6760 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:11:26  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:11:27  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:11:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1019 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:11:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1039 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:12:00  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:12:00  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:12:02  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1032 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:12:03  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:12:03  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1048 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:12:10  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5265 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:12:10  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:12:11  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:12:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1030 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:12:13  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1052 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:12:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1043 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:12:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1039 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
