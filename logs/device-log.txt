@@ -1,4 +1,4 @@
-Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:28:36
+Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:29:07
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 104 · 采样帧龄 66ms
@@ -1956,3 +1956,18 @@ Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:28:36
 12-19 20:28:23  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 12 · 采样帧龄 77ms
 12-19 20:28:23  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
 12-19 20:28:25  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 17 · 采样帧龄 30ms
+12-19 20:28:36  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 20 · 采样帧龄 26ms
+12-19 20:28:36  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 16 · 采样帧龄 91ms
+12-19 20:28:37  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 20:28:40  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 19 · 采样帧龄 64ms
+12-19 20:28:45  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 17 · 采样帧龄 40ms
+12-19 20:28:45  I [Instagram] Instagram:角标识别 消息=0 无候选
+12-19 20:28:47  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=32 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 15 · 采样帧龄 244ms
+12-19 20:28:47  I [Instagram] Dock:Instagram 评论/分享/更多面板开着，Dock 收起（bottom_sheet_container 1280x2620@152）
+12-19 20:28:47  I [Instagram] Dock:Instagram Dock 收起（评论 / 分享 / 更多面板盖住）hideCost tick=238
+12-19 20:28:49  I [Instagram] Dock:Instagram 面板关了，Dock 放回（容器GONE）
+12-19 20:28:49  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=245
+12-19 20:28:49  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 15 · 采样帧龄 1731ms
+12-19 20:28:49  I [Instagram] Dock:Dock 收起（发起新页面，提前收）
+12-19 20:28:49  I [Instagram] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=评论 / 分享 / 更多面板盖住
+12-19 20:29:00  I [Instagram] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=评论 / 分享 / 更多面板盖住
