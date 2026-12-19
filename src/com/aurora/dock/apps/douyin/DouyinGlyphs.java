@@ -18,6 +18,14 @@ public final class DouyinGlyphs {
 
     private DouyinGlyphs() {}
 
+    /** 选中（实心）填充抖音红 #FE2C55（用户2026-12-20同意改红色）：Remix 路径只换填充色，
+     * 形状/分辨率/alpha边缘全不动，清晰度与原图一致；未选中线框不走这里，中间＋不变。 */
+    private static Paint selectedRedFiller(Paint p) {
+        Paint r = new Paint(p);
+        r.setColor(0xFFFE2C55);
+        return filler(r);
+    }
+
     /** 首页：Remix Icon home-5 线框/实心两态（用户选 A 套）。 */
     public static void dyHome(Canvas c, Paint p, float k, boolean filled) {
         Path q = new Path();
@@ -65,7 +73,7 @@ public final class DouyinGlyphs {
             q.lineTo(21.000f*k, 20.000f*k);
             q.close();
         }
-        c.drawPath(q, filler(p));
+        c.drawPath(q, filled ? selectedRedFiller(p) : filler(p));
     }
 
     /** 朋友：Remix Icon group 线框/实心两态（用户选 A 套）。 */
@@ -131,7 +139,7 @@ public final class DouyinGlyphs {
             q.lineTo(17.596f*k, 3.413f*k);
             q.close();
         }
-        c.drawPath(q, filler(p));
+        c.drawPath(q, filled ? selectedRedFiller(p) : filler(p));
     }
 
     /** 消息：Remix Icon message-3 线框/实心两态（用户选 A 套）。 */
@@ -191,7 +199,7 @@ public final class DouyinGlyphs {
             q.lineTo(8.000f*k, 11.000f*k);
             q.close();
         }
-        c.drawPath(q, filler(p));
+        c.drawPath(q, filled ? selectedRedFiller(p) : filler(p));
     }
 
     /** 我：Remix Icon user-3 线框/实心两态（用户选 A 套）。 */
@@ -240,7 +248,7 @@ public final class DouyinGlyphs {
             q.cubicTo(8.000f*k, 9.209f*k, 9.791f*k, 11.000f*k, 12.000f*k, 11.000f*k);
             q.close();
         }
-        c.drawPath(q, filler(p));
+        c.drawPath(q, filled ? selectedRedFiller(p) : filler(p));
     }
 
     private static Paint filler(Paint src) {

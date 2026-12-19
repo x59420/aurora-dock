@@ -28,6 +28,7 @@ public final class KuaishouAdapter extends HostAdapter {
     @Override public String[] splitLabels() { return KuaishouAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return KuaishouAssets.fixedLabels(); }
     @Override public int accent() { return KuaishouAssets.accent(); }
+    @Override public int selectedLabelColor() { return KuaishouAssets.selectedLabelColor(); }
     @Override public boolean selfDrawn() { return KuaishouAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return KuaishouAssets.nativeFirst(); }
     @Override public int[] nativeIconLine() { return KuaishouAssets.nativeIconLine(); }

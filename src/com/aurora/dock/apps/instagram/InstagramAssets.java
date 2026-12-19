@@ -32,8 +32,15 @@ public final class InstagramAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
 
-    /** 品牌/选中色：原生黑白，选中纯黑。 */
-    /** Instagram 实心图标黑/白；文字跟图标走黑白（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
+    /** 选中实心官方图标渐变色标（左下→右上）：黄/橙/粉红/紫/蓝紫。 */
+    public static int[] selectedGradient() {
+        return new int[]{0xFFFEDA75, 0xFFFA7E1E, 0xFFD62976, 0xFF962FBF, 0xFF4F5BD5};
+    }
+
+    /** 选中标签渐变与图标同色标（用户 2026-12-20 定）；真实头像照片不动。 */
+    public static int[] selectedLabelGradient() { return selectedGradient(); }
+
+    /** 单色强调色不声明：选中是渐变，accent 保持 0 免得把位图染成单色。 */
     public static int accent() { return 0; }
 
     /** 图标自绘（本家 Glyphs，不碰原生 drawable）。 */

@@ -83,6 +83,8 @@ public final class IsoDock implements DockLayer {
     private final Method setIconBounceMethod;
     private final Method setIconSizesMethod;
     private final Method setLabelTextSizeSpMethod;
+    private final Method setSelectedLabelColorMethod;
+    private final Method setSelectedLabelGradientMethod;
     private final Method setFeedCollapsedMethod;
     private final Method setSideRailMethod;
     private final Method setSideRailBackdropMethod;
@@ -175,6 +177,18 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setLabelTextSizeSpMethod = labelSize;
+        Method selLabel = null;
+        try {
+            selLabel = iso.getMethod("setSelectedLabelColor", int.class);
+        } catch (Throwable ignored) {
+        }
+        this.setSelectedLabelColorMethod = selLabel;
+        Method selGrad = null;
+        try {
+            selGrad = iso.getMethod("setSelectedLabelGradient", int[].class);
+        } catch (Throwable ignored) {
+        }
+        this.setSelectedLabelGradientMethod = selGrad;
         Method feed = null;
         try {
             feed = iso.getMethod("setFeedCollapsed", boolean.class);
@@ -486,6 +500,19 @@ public final class IsoDock implements DockLayer {
     public void setLabelTextSizeSp(float sizeSp) {
         if (setLabelTextSizeSpMethod == null) return;
         invoke(setLabelTextSizeSpMethod, "setLabelTextSizeSp", sizeSp);
+    }
+
+    @Override
+    public void setSelectedLabelColor(int color) {
+        if (setSelectedLabelColorMethod == null) return;
+        invoke(setSelectedLabelColorMethod, "setSelectedLabelColor", color);
+    }
+
+    @Override
+    public void setSelectedLabelGradient(int[] colors) {
+        if (setSelectedLabelGradientMethod == null) return;
+        invoke(setSelectedLabelGradientMethod, "setSelectedLabelGradient",
+                new Object[]{colors});
     }
 
     @Override

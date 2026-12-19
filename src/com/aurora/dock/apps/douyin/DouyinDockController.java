@@ -49,6 +49,7 @@ public final class DouyinDockController {
     private static final String[] LABELS = {"首页", "朋友", "", "消息", "我"};
     private static final WeakHashMap<Activity, Holder> ALL = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Integer> TRYING = new WeakHashMap<>();
+    private static final WeakHashMap<Activity, Long> TRYING_SINCE = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Boolean> DISCOVER = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> BAR_WATCHED = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Boolean> FORCE_FALLBACK = new WeakHashMap<>();
@@ -117,12 +118,19 @@ public final class DouyinDockController {
         }
     }
 
-    /** 公开版 activityHints：只认 Splash 与 Main 两个页面。 */
+    /**
+     * 主页活动判据：Splash/Main 简单名（包名不限）。
+     * 2026-12-20 日志：入口心跳+钩子已装，但无认栏/挂载/诊断行，
+     * 旧判据全限定名写死，活动类改名/换包就静默不挂。改简单名，
+     * 非主页活动打一条诊断日志（每类一次），下次日志能直接判。
+     */
+    private static final java.util.Set<String> LOGGED_ACTIVITIES =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
     private static boolean isHomeActivity(Activity act) {
         if (act == null) return false;
-        String name = act.getClass().getName();
-        return "com.ss.android.ugc.aweme.splash.SplashActivity".equals(name)
-                || "com.ss.android.ugc.aweme.main.MainActivity".equals(name);
+        String simple = act.getClass().getSimpleName();
+        return "SplashActivity".equals(simple) || "MainActivity".equals(simple);
     }
 
     public static void attach(final Activity act) {
@@ -132,8 +140,14 @@ public final class DouyinDockController {
             return;
         }
         if (!isHomeActivity(act)) {
+            if (LOGGED_ACTIVITIES.add(act.getClass().getName())) {
+                Glass.log("抖音:非主页活动不挂 Dock " + act.getClass().getName());
+            }
             if (ALL.containsKey(act)) detach(act, false);
             return;
+        }
+        if (LOGGED_ACTIVITIES.add("home:" + act.getClass().getName())) {
+            Glass.log("抖音:主页活动 attach " + act.getClass().getName());
         }
         Holder h = ALL.get(act);
         if (h != null) {
@@ -178,15 +192,22 @@ public final class DouyinDockController {
         if (!enabled(act) || !isHomeActivity(act)) return;
         if (ALL.containsKey(act)) return;
         Integer cur = TRYING.get(act);
-        if (tries == 0 && cur != null) return;
+        if (tries == 0 && cur != null) {
+            Long since = TRYING_SINCE.get(act);
+            if (since != null && SystemClock.uptimeMillis() - since < 15000L) return;
+            TRYING.remove(act); // 重试链卡死自愈：15 秒后允许重开
+        }
+        if (tries == 0) TRYING_SINCE.put(act, SystemClock.uptimeMillis());
         TRYING.put(act, tries);
         if (install(act)) {
             TRYING.remove(act);
+            TRYING_SINCE.remove(act);
             return;
         }
         ensureDiscover(act);
         if (tries + 1 >= MAX_TRIES) {
             TRYING.remove(act);
+            TRYING_SINCE.remove(act);
             Glass.log("抖音:重试 " + MAX_TRIES + " 次仍没认到原生底栏，等页面信号再试");
             DouyinBridge.diagnoseNavigation(act, act.getWindow().getDecorView());
             return;
@@ -243,7 +264,7 @@ public final class DouyinDockController {
             View decor = window.getDecorView();
             View content = decor.findViewById(android.R.id.content);
             if (content == null || decor.getWidth() <= 0) return false;
-            View bar = DouyinBridge.findNavigation(decor);
+            View bar = findBar(decor);
             if (bar == null) return false;
 
             // 同一时刻只挂一个页面：Splash 的先摘掉，Main 接手。
@@ -326,6 +347,73 @@ public final class DouyinDockController {
         }
     }
 
+    /**
+     * 认栏：先上游判据（Bridge），认不到走标签兜底——底部整宽行、
+     * 4~6 格、后代文字含首页/朋友/消息/我至少三格。root_view 改名、
+     * 格子 clickable 形态变化时上游判据会全灭（2026-12-20 仍不识别），
+     * 标签是原生底栏最稳的证据。兜底认到打日志标明。
+     */
+    private static View findBar(View decor) {
+        View bar = DouyinBridge.findNavigation(decor);
+        if (bar != null) return bar;
+        if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return null;
+        float density = decor.getResources().getDisplayMetrics().density;
+        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<>();
+        stack.push(decor);
+        int visited = 0;
+        int[] loc = new int[2];
+        while (!stack.isEmpty() && visited++ < 20000) {
+            View v = stack.pop();
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.push(g.getChildAt(i));
+                if (v == decor || !v.isAttachedToWindow()
+                        || v.getVisibility() != View.VISIBLE) continue;
+                int childCount = g.getChildCount();
+                if (childCount < 4 || childCount > 6) continue;
+                if (v.getWidth() < decor.getWidth() * 0.85f) continue;
+                if (v.getHeight() < 36f * density || v.getHeight() > 120f * density) continue;
+                v.getLocationInWindow(loc);
+                if (loc[1] + v.getHeight() < decor.getHeight() - 140f * density) continue;
+                if (labelHits(g) >= 3) {
+                    Glass.log("抖音:标签兜底认到原生底栏 " + describe(v)
+                            + " 格=" + childCount);
+                    return v;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static int labelHits(ViewGroup row) {
+        java.util.Set<String> hits = new java.util.HashSet<>();
+        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<>();
+        stack.push(row);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 600) {
+            View v = stack.pop();
+            if (v instanceof TextView) {
+                CharSequence t = ((TextView) v).getText();
+                if (t != null) {
+                    String text = t.toString().trim();
+                    if (text.equals("首页") || text.equals("朋友")
+                            || text.equals("消息") || text.equals("我")
+                            || text.equalsIgnoreCase("Home")
+                            || text.equalsIgnoreCase("Friends")
+                            || text.equalsIgnoreCase("Messages")
+                            || text.equalsIgnoreCase("Profile")) {
+                        hits.add(text);
+                    }
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.push(g.getChildAt(i));
+            }
+        }
+        return hits.size();
+    }
+
     private static void collectTabs(Holder h) {
         h.tabs.clear();
         if (h.bar instanceof ViewGroup) {
@@ -361,7 +449,7 @@ public final class DouyinDockController {
         h.perfSettleUntil = Math.max(h.perfSettleUntil,
                 SystemClock.uptimeMillis() + 450L);
         try {
-            View row = DouyinBridge.findNavigation(act.getWindow().getDecorView());
+            View row = findBar(act.getWindow().getDecorView());
             View item = null;
             if (row instanceof ViewGroup && ((ViewGroup) row).getChildCount() == 5) {
                 item = ((ViewGroup) row).getChildAt(index);
@@ -407,7 +495,7 @@ public final class DouyinDockController {
             if (h.barCheckDue || (h.tick % 25 == 0
                     && SystemClock.uptimeMillis() >= h.perfSettleUntil)) {
                 h.barCheckDue = false;
-                View row = DouyinBridge.findNavigation(act.getWindow().getDecorView());
+                View row = findBar(act.getWindow().getDecorView());
                 if (row != null && row != h.bar) {
                     retarget(act, h, row);
                 }
@@ -469,7 +557,10 @@ public final class DouyinDockController {
             }
             Activity top = DouyinEntry.topActivity();
             boolean otherOnTop = top != null && top != act;
-            boolean show = !otherOnTop && DouyinBridge.rowReady(act);
+            boolean show = !otherOnTop && h.bar != null
+                    && h.bar.isAttachedToWindow()
+                    && h.bar.getVisibility() == View.VISIBLE
+                    && h.bar.getWidth() > 0;
             if (!show) {
                 hide(act, h);
                 return;
@@ -702,6 +793,7 @@ public final class DouyinDockController {
             h.layer.setTabKeepLineColors(keepLine);
             h.layer.setIconSizes(sizes);
             h.layer.setLabelTextSizeSp(12f);
+            h.layer.setSelectedLabelColor(DouyinAssets.selectedLabelColor());
             h.layer.setPlus(DouyinAssets.ACCENT, 2);
             h.layer.setPlusWide(true);
             h.layer.setBadges(badges);

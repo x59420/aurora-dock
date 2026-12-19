@@ -160,6 +160,7 @@ public final class DouyinEntry {
 
                         @Override
                         public void onActivityStarted(Activity a) {
+                            DouyinDockController.attach(a);
                         }
 
                         @Override
@@ -196,5 +197,38 @@ public final class DouyinEntry {
             lifecycleHooked = false;
             Glass.warn("抖音:注册生命周期回调失败 " + t);
         }
+        // 生命周期回调注册时主页可能已经 resumed（冷启动时序竞态），
+        // 那样 created/resumed 都不会再来、Dock 永远不挂。补挂当前活动。
+        try {
+            Activity current = currentActivity();
+            if (current != null) {
+                TOP = new WeakReference<>(current);
+                DouyinDockController.attach(current);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 反射 ActivityThread 取当前 resumed 活动（补挂用，失败返回 null）。 */
+    private static Activity currentActivity() {
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Object thread = at.getMethod("currentActivityThread").invoke(null);
+            java.lang.reflect.Field f = at.getDeclaredField("mActivities");
+            f.setAccessible(true);
+            java.util.Map<?, ?> activities = (java.util.Map<?, ?>) f.get(thread);
+            for (Object record : activities.values()) {
+                java.lang.reflect.Field paused = record.getClass().getDeclaredField("paused");
+                paused.setAccessible(true);
+                if (paused.getBoolean(record)) continue;
+                java.lang.reflect.Field actField =
+                        record.getClass().getDeclaredField("activity");
+                actField.setAccessible(true);
+                Object act = actField.get(record);
+                if (act instanceof Activity) return (Activity) act;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 }

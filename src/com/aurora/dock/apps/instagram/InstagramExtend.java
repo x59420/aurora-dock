@@ -216,6 +216,7 @@ public final class InstagramExtend {
         float animHostBase; // 相对动画开始时的宿主意图
         float lastHostValue; // 宿主最近一次写入的值
         long lastHostWriteAt;
+        float lastLift; // 上次我们叠加的上抬量，0 = 没抬过（sync 不写）
     }
 
     private static final WeakHashMap<View, Comp> COMPS = new WeakHashMap<View, Comp>();
@@ -830,6 +831,19 @@ public final class InstagramExtend {
             float liftAmt = c.raise ? lift(c) : 0f;
             long now = android.os.SystemClock.uptimeMillis();
             float cur = v.getTranslationY();
+            // 不抬且从没抬过：translation 完全不写。旧版 lift=0 时
+            // target=hostBase 照样写回，hostBase 若在组件回收/动画
+            // 中途记偏，控件就被钉在偏离原生的位置（Reels 抬高
+            // 一点）。只记账跟随宿主值，宿主写什么画什么。
+            if (liftAmt == 0f && c.lastLift == 0f) {
+                c.hostBase = cur;
+                c.lastHostValue = cur;
+                c.lastSet = cur;
+                c.hasSet = true;
+                c.known = true;
+                c.mode = MODE_NONE;
+                return;
+            }
             if (!c.known) {
                 c.hostBase = cur;
                 c.lastHostValue = cur;
@@ -896,6 +910,7 @@ public final class InstagramExtend {
             }
             c.lastSet = target;
             c.hasSet = true;
+            c.lastLift = liftAmt;
         } catch (Throwable ignored) {
         }
     }

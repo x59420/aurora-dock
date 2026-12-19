@@ -305,6 +305,10 @@ public final class AlipayDockController {
          * 出现即定；稳态节流不变（防切格钝）。日志实证旧路：挂载 05:09:16
          * 铺底 05:09:18、mask 每 6 拍+deep 每 3 次 mask=3.6s 一轮深扫。 */
         public long baseUrgentUntil;
+        /** 首帧几何已量到下半屏（2026-12-20 用户截图：刚挂上 Dock 在顶部、立马恢复——
+         * 挂载时底栏/覆盖层还没布局完，band 量在顶部就推了几何。未就绪前不显形，
+         * 量到下半屏才放行，show() 也不许提前 alpha=1）。 */
+        public boolean geometryReady;
         public int baseUrgentDeepLeft;
         public int lastBaseSel = -2;
         /** 角标缓存：沉降期沿用上一轮结果，不逐格扫子树。 */
@@ -1474,6 +1478,13 @@ public final class AlipayDockController {
                                 // 200ms 轮询只能发现，救不了「刷回 -> 立刻画出来」的那几帧
                                 // （拼多多领券页整页闪白就是这么来的）。
                                 if (frameEnforce) AlipaySelfMask.enforceFrame();
+                                // 首页滑动时导航栏那一条白底（2026-12-20 用户：
+                                // 滑动列表有、回顶部没有）：宿主滚动中按页面
+                                // 明暗写导航栏色/壳层底色，200ms tick 压回
+                                // 永远晚几帧，滑动全程都露着。绘制前每帧压
+                                // 导航栏色（只在值不对时写，applyNavBar 内
+                                // 已判等，不触发重排）。
+                                if (isVisible(h) && !h.videoKeepNative) applyNavBar(act, h);
                                 // 布局守卫兜底网：分发点钩子是主路（setter/
                                 // requestLayout 在 measure 前改回），这里接
                                 // 「直接改字段+祖先链外 requestLayout」的漏网，
@@ -1737,6 +1748,28 @@ public final class AlipayDockController {
         }
     }
 
+    /** 点格后逐帧急扫（2026-12-20 用户：每次点理财都有白色底色跳出来再消失）：
+     * 切格新页根/壳层是点后几十毫秒才建出来的，200ms tick + 铺底 200ms 节流
+     * 必然晚一拍上屏。点后 0/60/150/300ms 各急扫一趟（导航栏色+摘底色+
+     * 铺底 force+伴生层深扫），白底建出来当帧就被压，不等 tick。 */
+    private static void scheduleTabUrgentSweeps(final Activity act, final Holder h) {
+        long[] delays = {0L, 60L, 150L, 300L};
+        for (long d : delays) {
+            MAIN.postDelayed(new Runnable() {
+                @Override public void run() {
+                    try {
+                        if (!h.live || h.videoKeepNative) return;
+                        applyNavBar(act, h);
+                        AlipaySelfMask.reclearBackgrounds();
+                        AlipayLiquidTabPort.maintain(act, h.bar, h.barOrigH, false, true);
+                        maskBandLayers(h, true);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, d);
+        }
+    }
+
     private static void show(Activity act, Holder h) {
         h.lastShowAt = SystemClock.uptimeMillis();
         // 拼多多：摆出来之后这一段时间内不许被软判据收掉（抗闪）。
@@ -1767,7 +1800,7 @@ public final class AlipayDockController {
                         }).start();
             } else {
                 gv.animate().cancel();
-                gv.setAlpha(1f);
+                gv.setAlpha(h.geometryReady ? 1f : 0f);
                 gv.setScaleX(1f);
                 gv.setScaleY(1f);
                 gv.setTranslationY(0f);
@@ -2616,6 +2649,7 @@ public final class AlipayDockController {
                     h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
                     h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
+                    scheduleTabUrgentSweeps(act, h);
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
                     h.fanOpenAt = 0L;
@@ -2897,6 +2931,7 @@ public final class AlipayDockController {
         }
 
         try {
+            layer.view().setAlpha(0f); // 几何量到下半屏前不显形，防首帧在顶部
             decor.addView(layer.view(), new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } catch (Throwable t) {
@@ -11708,6 +11743,22 @@ public static void takeOverBand55(Activity act, Holder h) {
             int fromBand = bandTop + barH - gapPx - pill;
             if (Math.abs(top - fromBand) > Math.max(pill, barH) * 2) {
                 top = fromBand;
+            }
+
+            // 首帧几何门（2026-12-20 截图 Dock 在顶部）：覆盖层已量出高度
+            // 而胶囊顶还在上半屏，说明 band/可见区还没布局完，这帧几何
+            // 不推、也不显形；下一 tick 量准了再推。已就绪后不再拦
+            // （换页短暂量歪由上面 fromBand 兜底，不闪没）。
+            if (!h.geometryReady) {
+                if (overlayHeight <= 0 || top < overlayHeight / 2) {
+                    try { iso.view().setAlpha(0f); } catch (Throwable ignored) {}
+                    return;
+                }
+                h.geometryReady = true;
+                if (isVisible(h)) {
+                    try { iso.view().setAlpha(1f); } catch (Throwable ignored) {}
+                }
+                Glass.log("Dock:支付宝首帧几何就绪 top=" + top + " overlayH=" + overlayHeight);
             }
 
             // 支付宝视频页收起圆避让底部搜索条（用户 2026-12-19 截图对比：

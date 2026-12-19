@@ -29,6 +29,7 @@ public final class InstagramAdapter extends HostAdapter {
     @Override public String[] splitLabels() { return InstagramAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return InstagramAssets.fixedLabels(); }
     @Override public int accent() { return InstagramAssets.accent(); }
+    @Override public int[] selectedLabelGradient() { return InstagramAssets.selectedLabelGradient(); }
     @Override public boolean selfDrawn() { return InstagramAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return InstagramAssets.nativeFirst(); }
     /** 原生底栏纯图标无文字，Dock 同步隐藏标签。 */

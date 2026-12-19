@@ -57,6 +57,9 @@ public final class InstagramSheet {
         int heldMinTop = Integer.MAX_VALUE;
         /** 锁存期间最大高：顶部锚定菜单向上收缩关闭的提前放判据。 */
         int heldMaxHeight;
+        /** 锁存面板内层内容最上位置：容器本身不动、内层 sheet 下滑
+         *  关闭时靠它提前放（容器 GONE 才放就是返回慢一拍）。 */
+        int heldInnerMinTop = Integer.MAX_VALUE;
         /** 正在关闭的面板 View：900ms 内复扫不许重新锁存把 Dock 再收掉。 */
         java.lang.ref.WeakReference<View> closingView;
         long closingUntil;
@@ -95,6 +98,7 @@ public final class InstagramSheet {
                 st.missStreak = 0;
                 st.held = false;
                 st.heldMinTop = Integer.MAX_VALUE;
+                st.heldInnerMinTop = Integer.MAX_VALUE;
                 // 继续往下扫：底下还压着另一层面板就接着收。
             } else {
                 int[] hvLoc = new int[2];
@@ -107,11 +111,28 @@ public final class InstagramSheet {
                     st.heldMaxHeight = hv.getHeight();
                 }
                 int sh0 = decor.getHeight();
+                // 内层下滑关闭提前放：bottom_sheet_container 本身是
+                // 固定事务容器，top/alpha/height 关闭动画里都不变
+                // （日志从没打过「面板关闭中」，全是容器 GONE 才放），
+                // 动的是里面那层 sheet。量内层最大可见子层 top，
+                // 比锁存最上位置下移 4% 屏高就是正在关，当场放
+                // Dock，面板滑下去时 Dock 本来就在那里。
+                int innerTop = innerContentTop(hv, dLoc);
+                if (innerTop != Integer.MAX_VALUE
+                        && innerTop < st.heldInnerMinTop) {
+                    st.heldInnerMinTop = innerTop;
+                }
+                boolean innerClosing = sh0 > 0
+                        && innerTop != Integer.MAX_VALUE
+                        && st.heldInnerMinTop != Integer.MAX_VALUE
+                        && innerTop - st.heldInnerMinTop > sh0 * 0.04f
+                        && now - st.heldSince > 500L;
                 // 关闭中提前放：下滑出 35% 屏高、或淡出（alpha<0.35 且锁存
                 // 超 600ms 防打开淡入误判），不等动画播完容器 GONE。
                 // 该层记关闭中 900ms，复扫不许重新锁存把 Dock 再收掉
                 // （返回跳一下就是放→再收→再放）。
-                if (sh0 > 0 && st.heldMinTop != Integer.MAX_VALUE
+                if (innerClosing
+                        || (sh0 > 0 && st.heldMinTop != Integer.MAX_VALUE
                         && (hvTop - st.heldMinTop > sh0 * 0.18f
                         // 顶部锚定菜单（头像页「＋」/搜索页收藏）关闭是
                         // 向上收缩、高变小，不是下滑：高缩到一半以下即
@@ -119,7 +140,7 @@ public final class InstagramSheet {
                         || (st.heldMaxHeight > 0
                                 && hv.getHeight() < st.heldMaxHeight * 0.65f
                                 && now - st.heldSince > 600L)
-                        || (hv.getAlpha() < 0.55f && now - st.heldSince > 600L))) {
+                        || (hv.getAlpha() < 0.55f && now - st.heldSince > 600L)))) {
                     Glass.log("Dock:Instagram 面板关闭中（top " + st.heldMinTop
                             + "→" + hvTop + " alpha=" + hv.getAlpha()
                             + "），提前放 Dock");
@@ -129,6 +150,7 @@ public final class InstagramSheet {
                     st.missStreak = 0;
                     st.held = false;
                     st.heldMinTop = Integer.MAX_VALUE;
+                st.heldInnerMinTop = Integer.MAX_VALUE;
                     return false;
                 }
                 if (hv.getAlpha() >= 0.1f) {
@@ -146,6 +168,7 @@ public final class InstagramSheet {
                 st.missStreak = 0;
                 st.held = false;
                 st.heldMinTop = Integer.MAX_VALUE;
+                st.heldInnerMinTop = Integer.MAX_VALUE;
                 Glass.log("Dock:Instagram 面板关了，Dock 放回（alpha 验活失败 10 拍）");
             }
         }
@@ -207,7 +230,9 @@ public final class InstagramSheet {
                     if (st != null && r.width() >= sw * 0.5f
                             && r.height() >= sh * 0.08f) {
                         String key = nameOf(v) + " " + r.width() + "x" + r.height()
-                                + "@" + r.top + " geo=" + geo;
+                                + "@" + r.top + " geo=" + geo
+                                + " content=" + hasVisibleContent(v, sw)
+                                + " alpha=" + v.getAlpha();
                         if (!key.equals(st.nearMissKey)
                                 && now - st.nearMissAt > 5000L) {
                             st.nearMissKey = key;
@@ -240,10 +265,101 @@ public final class InstagramSheet {
                 st.missStreak = 0;
                 st.heldSince = now;
                 st.heldMinTop = Integer.MAX_VALUE;
+                st.heldInnerMinTop = Integer.MAX_VALUE;
                 st.heldMaxHeight = 0;
             }
         }
         return found;
+    }
+
+    /** 面板内层内容 top（窗口坐标）：直接子层里最高的那层可见子层。
+     *  容器是固定事务层时它不动，内层 sheet 下滑关闭靠这个量。 */
+    private static int innerContentTop(View container, int[] decorLoc) {
+        try {
+            if (!(container instanceof ViewGroup)) return Integer.MAX_VALUE;
+            ViewGroup g = (ViewGroup) container;
+            View best = null;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c == null || c.getVisibility() != View.VISIBLE
+                        || c.getHeight() <= 0) continue;
+                if (best == null || c.getHeight() > best.getHeight()) best = c;
+            }
+            if (best == null) return Integer.MAX_VALUE;
+            int[] loc = new int[2];
+            best.getLocationInWindow(loc);
+            return loc[1] - decorLoc[1];
+        } catch (Throwable ignored) {
+            return Integer.MAX_VALUE;
+        }
+    }
+
+    /**
+     * 首页＋创建页开着吗：bottom_sheet_camera_container 一类容器
+     * 几何够大且里面有可见内容。只在点击收起复查时问（常驻 stub
+     * 在首页也挂着，不能当通用面板判据一直收），返回信号清账后
+     * 复查自动停。
+     */
+    public static boolean createContainerOpen(View decor, View bar,
+                                              View shield, View layerView) {
+        try {
+            if (!(decor instanceof ViewGroup)) return false;
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            int[] decorLoc = new int[2];
+            decor.getLocationInWindow(decorLoc);
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 16000;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                if (v == bar || v == shield || v == layerView) continue;
+                String nm = idNameOf(v);
+                if (nm != null && v.getAlpha() >= 0.5f
+                        && (nm.contains("bottom_sheet_camera")
+                                || nm.contains("camera_container")
+                                || nm.contains("creation_container")
+                                || nm.contains("create_container"))) {
+                    Rect r = rectIn(v, decor, decorLoc);
+                    if (r.width() >= sw * 0.7f && r.height() >= sh * 0.5f
+                            && hasAnyVisibleContent(v, sw)) {
+                        return true;
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        q.add(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 创建容器里有没有真内容（比面板内容闸宽：相机控件行/预览层
+     *  不一定整宽，宽 ≥25% 屏宽、高 ≥40、alpha ≥0.1 的可见子层
+     *  就算；空 stub 没有）。 */
+    private static boolean hasAnyVisibleContent(View root, int sw) {
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add(root);
+        int budget = 600;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null || v.getVisibility() != View.VISIBLE) continue;
+            if (v != root && v.getWidth() >= sw * 0.25f && v.getHeight() >= 40
+                    && v.getAlpha() >= 0.1f) {
+                return true;
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+        return false;
     }
 
     /** 常驻空容器（stub/事务容器关面板时还在树里）不算面板：

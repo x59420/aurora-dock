@@ -20,7 +20,7 @@
 - **已归位**：QQ 入口 `QqEntry` 从平台根目录移到 `apps/qq/`（2026-12-16）。
 - **删通用（2026-12-17 用户定：不能有通用、不影响功能）**：`apps/generic/` 已删——窗口链拉伸逐家搬回阿里云盘/陌陌/电信/联通/Instagram/丝目各自 `*WindowChain.java`（逻辑逐行不变，zeroNavInset 按各家声明硬编码）；`HostAdapter.applyChrome` 默认改空，不再落共用实现；抖音声明 `skipLiquidTabPort`，平台通用三手不再碰抖音（只转发移植层 applyChrome）；`GenericEntry` 改名 `HostEntry`；共用 policy 单例已删、每家 Adapter 各持一份。src 内 generic 字样零残留。平台机制层随后逐家拆完（见下条）。未知包兜底适配器改名 UNKNOWN 保留（模块进程按自己包名问门面时防空指针，不是宿主）。
 - **保留例外（有原因，不搬）**：
-  - 抖音移植层在 `src/io/github/offlineglass/`：LiquidTab v2.2.0 公开版抖音适配 36 文件原样源码（2026-12-18 更正，此前误移植 v2.1.0），保留原包名保出处与 internal 访问；框架小文件原样搬，TargetAdapter/AppCatalog 只抽接口数据类，GlassHostLayout/HookConfigReader/compat 桥为 Aurora shim（上游自绘渲染器不搬，Dock 用 Kyant）；入口经 `apps/douyin/DouyinEntry`+移植层 `DouyinBridge` 接线（bootstrap/ensureInstalled/认栏诊断）。
+  - 抖音移植层在 `src/io/github/offlineglass/`：LiquidTab v2.2.0 公开版抖音基础代码（认栏/压栏/页面几何/视频采样/纹理钩子），保留原包名保出处与 internal 访问；2026-12-20 用户定上游玻璃全删（顶栏/评论玻璃、材质垫片、上游导航渲染、收起状态机、TargetAdapter 等已删零残留），只保留 Aurora Dock 本身与右侧竖条；入口经 `apps/douyin/DouyinEntry`+移植层 `DouyinBridge` 接线（bootstrap/ensureInstalled/认栏诊断）。
   - **平台层一家一家拆完（2026-12-17 用户定：不能有通用、一个一个弄、弄完验证、不影响功能）**：21 家全有自家入口+控制器（微信 WxDockController、QQ QqEntry/QqDockController、其余 19 家 apps/<app>/*Entry+*DockController，由原 HostEntry/GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按各家声明内联：拼多多/腾讯先锋接自家 Dock、其余未声明内联默认值）；平台通用 `HostEntry.java`/`GlassDockController.java` 已删，HostAdapter/Hosts 的 Holder 型门面四法已删，`iconByDrawingCell` 搬入 NativeIcons。仍共用的只是机制件（玻璃渲染/采样/遮罩/布局守卫/图标抓取，差异走能力位），同微信/QQ 口径。代价：控制器整份复制，后续修一家只落自家文件、别家不自动跟。
 
 
@@ -417,19 +417,15 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 ## 抖音移植层 `src/io/github/offlineglass/`（单独归类，不进 apps 分类）
 
-用户 2026-12-18 定最终形态：只用上游公开版基础代码（认栏/压栏/页面几何/控件避让/视频采样/纹理钩子），Dock 换 Aurora Kyant 玻璃（Remix 图标/官方＋），多一个右侧竖条；收起圆圈/显隐四排除/顶栏频道绑定/显隐动画等新版与自加项全部删除。新版无公开代码、不靠猜，有问题后续再修。
+用户 2026-12-18 定最终形态、2026-12-20 再定上游玻璃全删：只用上游公开版基础代码（认栏/压栏/页面几何/控件避让/视频采样/纹理钩子），Dock 换 Aurora Kyant 玻璃（Remix 图标/官方＋），多一个右侧竖条；顶栏玻璃/评论玻璃/材质垫片/上游导航渲染/收起状态机全部删除零残留。
 
 | 文件 | 用途 |
 |---|---|
-| `GlassShim.kt` | 移植件宿主接口垫片（GlassHostLayout/GlassInstaller） |
+| `GlassShim.kt` | 配置读取/导航栏沉浸空入口（玻璃材质垫片已删） |
 | `hook/adapters/AppVideoBackdrop.kt` | 上游采样快照数据类原样 |
 | `rendering/NativeBackdropBlur.kt` | 上游模糊 padding 计算，逐字节一致 |
-| `DouyinAdapter.kt` | 上游认栏单判据（root_view 五格行，遍历同上游 AdapterNavigationSearch：DFS/预算4000/判据深度14/展开深度16）+压原生 chrome+采样常量（框架接口不搬） |
+| `DouyinAdapter.kt` | 认栏（root_view 五格行深扫）+压原生 chrome+页面钩子安装（玻璃全删后瘦身） |
 | `DouyinBridge.kt` | Java 入口+上游驱动接线（每帧 preDraw update+压 chrome、商城停采、dispose 只摘不还原、rowReady 逐拍真判、竖条频道探针） |
-| `hook/navigation/FeedNavigationCollapse.kt` | 上游 v3.0.1 收起状态机按反编译重写（手势旁观/停留计时/点圆展开/session） |
-| `hook/navigation/FeedCollapsePage.kt` / `FeedCollapseMotion.kt` | 上游 v3.0.1 收起页模式/进度，按反编译重写 |
-| `hook/navigation/EdgeNavigationCollapse.kt` | 上游 v3.0.1 收起 panel 曲线/时长钳制/compact 高度，按反编译重写 |
-| `hook/navigation/BarVisibilityAnimation.kt` | 上游显隐场景动画（公开版参数原值：1/3 宽、0.72 高、下沉、300ms+overshoot/settle） |
 | `DouyinPageController.kt` | 上游页面几何/控件避让，逐字节一致 |
 | `DouyinControlMarginGuard.kt` | 上游控件边距守卫，逐字节一致 |
 | `DouyinFeedCornerMasks.kt` | 上游 feed 圆角遮罩，逐字节一致 |

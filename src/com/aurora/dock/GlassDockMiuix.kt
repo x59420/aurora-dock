@@ -146,14 +146,14 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Backup
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.Item
 import top.yukonga.miuix.kmp.icon.symbol.Log1
-import top.yukonga.miuix.kmp.icon.symbol.Messages
 import top.yukonga.miuix.kmp.icon.symbol.OuterScreenApps
+import top.yukonga.miuix.kmp.icon.symbol.Reply
 import top.yukonga.miuix.kmp.icon.symbol.Store
-import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.icon.symbol.SystemPersonalization
 import top.yukonga.miuix.kmp.icon.symbol.Video
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -340,7 +340,7 @@ internal fun GlassDockMiuixSettings(
     // 内容层采样（Kyant）：玻璃悬浮底栏模糊滚到它下面的真内容。
     val contentBackdrop = rememberLayerBackdrop()
     // 主题页预览 Dock 按住拖动期间锁页面：Pager 不翻页、
-    // LazyColumn 不滚动（预览区还消费移动事件，双保险），
+    // LazyColumn 不滚动（预览区 Main pass 后消费移动，双保险），
     // 松手放开；只在按住预览 Dock 时锁，其它区域照常滑。
     var previewPressed by remember { mutableStateOf(false) }
     SettingsTheme(state) { theme ->
@@ -562,15 +562,16 @@ private fun OptionPicker(
 
 // ---------------------------------------------------------------- 应用页
 
-/** 应用分类标题图标：同底栏/鸣谢箭头的 miuix Symbol 风格，
- * 每类一个贴切图标，默认字重（同 Theme/Log1/Info）。 */
+/** 应用分类标题图标：miuix Symbol 全线框统一（用户
+ * 2026-12-20 定，旧 Messages/Item 实心与 Video/Store
+ * 线框混搭），默认字重。 */
 @Composable
 private fun catIconVector(cat: String): ImageVector = remember(cat) {
     when (cat) {
-        "社交" -> MiuixIcons.Symbol.Messages.toImageVector()
+        "社交" -> MiuixIcons.Symbol.Reply.toImageVector()
         "视频" -> MiuixIcons.Symbol.Video.toImageVector()
         "购物" -> MiuixIcons.Symbol.Store.toImageVector()
-        else -> MiuixIcons.Symbol.Item.toImageVector()
+        else -> MiuixIcons.Symbol.Backup.toImageVector()
     }
 }
 
@@ -588,11 +589,19 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette) {
             Row(
                 Modifier.fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .padding(16.dp),
+                    // 用户定（2026-12-19 23:48-23:49）：不用
+                    // 独特方案，现开关按钮放大、文字加大即可，
+                    // 和分类行不用对齐；但卡框还是原来的大小。
+                    // 原卡高约 72.7dp（0.2.52 截图量：上下
+                    // 内边距 16+16 + 两行文字约 40.7dp），按钮
+                    // 40dp 不撑高，撑高的是放大后的两行文字
+                    // （约 46dp）；上下内边距收到 13dp 抵掉，
+                    // 卡框回到原高，按钮/文字放大保留。
+                    .padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(28.dp)
+                    Modifier.size(40.dp)
                         .semantics {
                             role = Role.Switch
                             selected = masterOn
@@ -605,16 +614,16 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette) {
                         Icons.Filled.PowerSettingsNew,
                         contentDescription = null,
                         tint = if (!masterOn) pal.sub else EnabledDot,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(32.dp),
                     )
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("启用液态玻璃 Dock", color = pal.fg, fontSize = 17.sp,
+                    Text("启用液态玻璃 Dock", color = pal.fg, fontSize = 20.sp,
                         fontWeight = FontWeight.Medium)
                     Text(
                         "关掉恢复原生底栏",
-                        color = pal.sub, fontSize = 14.sp,
+                        color = pal.sub, fontSize = 15.sp,
                     )
                 }
             }
@@ -936,7 +945,7 @@ private fun ThemePage(
             // 切换即时生效、持久化。
             OptionPicker(
                 icon = Icons.Filled.DisplaySettings, title = "悬浮底栏",
-                options = listOf("Miuix", "玻璃"),
+                options = listOf("Miuix", "Liquid"),
                 selected = state.floatingBar.value.coerceIn(0, 1),
                 pal = pal, miuixBackdrop = miuixBackdrop,
             ) { state.setFloatingBar(it) }
@@ -991,7 +1000,7 @@ private fun ThemePage(
  * 胶囊可拖动（同真机）；容器静态（staticContainer）——按住
  * 拖动时整条 Dock 不缩放不位移，胶囊自身按压放大/高光保留。
  * 按住预览底栏期间锁页面滑动（回调上层禁 Pager 翻页与列表
- * 滚动 + 本区 Initial pass 消费移动事件，松手放开），拖
+ * 滚动 + 本区 Main pass 后消费移动事件，松手放开），拖
  * Dock 不再连带滑界面。壁纸深浅随设置主题。
  */
 @Composable
@@ -1073,11 +1082,16 @@ private fun PhonePreview(
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 8.dp)
-                    // 按住预览底栏锁页面：Initial pass 先于
-                    // Pager/LazyColumn 的 Main pass 消费移动
-                    // 事件（down/up 不消费，点按切格照常；
-                    // 玻璃胶囊拖动对已消费的位移照常派发），
-                    // 同时回调上层禁翻页/滚动，松手放开。
+                    // 按住预览底栏锁页面：down 在 Initial pass
+                    // 先回调上层禁 Pager 翻页/LazyColumn 滚动
+                    // （长按拖动时锁已生效，页面不跟着滑），
+                    // 松手放开。移动事件只在 Main pass 消费：
+                    // Main 自下而上，底栏先处理拖动、这里后
+                    // 消费挡上层。旧版 Initial pass 消费移动，
+                    // Miuix 官方底栏拖动循环见 change.isConsumed
+                    // 立刻退出（GlassNavigationBar 源码），长按
+                    // 拖动被吃掉；玻璃胶囊的自定义拖动容忍已
+                    // 消费位移才没暴露。两种预览统一 Main 消费。
                     .pointerInput(Unit) {
                         awaitEachGesture {
                             awaitFirstDown(
@@ -1087,7 +1101,7 @@ private fun PhonePreview(
                             try {
                                 while (true) {
                                     val event = awaitPointerEvent(
-                                        PointerEventPass.Initial,
+                                        PointerEventPass.Main,
                                     )
                                     event.changes.forEach { change ->
                                         if (change.positionChange() !=
@@ -1258,6 +1272,9 @@ private fun UploadDialogContent(
         modifier = Modifier.padding(top = 10.dp))
     Spacer(Modifier.height(8.dp))
     // 三个动作等宽、间距 12dp，Normal/Primary 角色色吃官方参数。
+    // 按钮内边距官方默认左右各 24dp，三等宽时「立即上传」四字
+    // 加内边距超按钮宽被折成两行（0.2.52 截图）；三钮统一改
+    // 左右 8dp + 文字单行不折。
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1265,7 +1282,8 @@ private fun UploadDialogContent(
         GlassDialogButton(
             onClick = { onClose() },
             modifier = Modifier.weight(1f),
-        ) { Text("取消", color = normalButtonColor, fontSize = 15.sp) }
+            insideMargin = PaddingValues(horizontal = 8.dp),
+        ) { Text("取消", color = normalButtonColor, fontSize = 15.sp, maxLines = 1, softWrap = false) }
         Spacer(Modifier.width(12.dp))
         GlassDialogButton(
             onClick = {
@@ -1273,7 +1291,8 @@ private fun UploadDialogContent(
                 state.uploadLogNow()
             },
             modifier = Modifier.weight(1f),
-        ) { Text("立即上传", color = normalButtonColor, fontSize = 15.sp) }
+            insideMargin = PaddingValues(horizontal = 8.dp),
+        ) { Text("立即上传", color = normalButtonColor, fontSize = 15.sp, maxLines = 1, softWrap = false) }
         Spacer(Modifier.width(12.dp))
         GlassDialogButton(
             onClick = {
@@ -1282,7 +1301,8 @@ private fun UploadDialogContent(
             },
             modifier = Modifier.weight(1f),
             role = GlassDialogButtonRole.Primary,
-        ) { Text("保存", color = primaryButtonColor, fontSize = 15.sp) }
+            insideMargin = PaddingValues(horizontal = 8.dp),
+        ) { Text("保存", color = primaryButtonColor, fontSize = 15.sp, maxLines = 1, softWrap = false) }
     }
 }
 
@@ -1360,7 +1380,10 @@ private fun ColumnScope.LogDialogContent(
     onExport: (String) -> String?,
     onClear: () -> Unit,
 ) {
-    val lines = text.lines().filter { it.isNotBlank() }
+    // 查看倒序：最新在最上面（用户 2026-12-20 01:27 定）。
+    // 导出/复制仍按原时间顺序，checked 是倒序下标，取时翻回。
+    val chronological = text.lines().filter { it.isNotBlank() }
+    val lines = chronological.asReversed()
     var selected by remember { mutableStateOf<Int?>(null) }
     var checked by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var selecting by remember { mutableStateOf(false) }
@@ -1378,16 +1401,16 @@ private fun ColumnScope.LogDialogContent(
         }
         Text("导出", color = colors.accent, fontSize = 14.sp,
             modifier = Modifier.clickable {
-                val payload = if (checked.isEmpty()) lines.joinToString("\n")
-                else checked.sorted().joinToString("\n") { lines[it] }
+                val payload = if (checked.isEmpty()) chronological.joinToString("\n")
+                else checked.sortedDescending().joinToString("\n") { lines[it] }
                 val path = onExport(payload)
                 notice = if (path != null) "已导出：$path" else "导出失败"
             }.padding(8.dp))
         val clipboardCtx = LocalContext.current
         Text("复制", color = colors.accent, fontSize = 14.sp,
             modifier = Modifier.clickable {
-                val payload = if (checked.isEmpty()) lines.joinToString("\n")
-                else checked.sorted().joinToString("\n") { lines[it] }
+                val payload = if (checked.isEmpty()) chronological.joinToString("\n")
+                else checked.sortedDescending().joinToString("\n") { lines[it] }
                 val cm = clipboardCtx.getSystemService(
                     Context.CLIPBOARD_SERVICE)
                     as? android.content.ClipboardManager
@@ -1755,13 +1778,16 @@ private fun CreditRow(
 // ---------------------------------------------------------------- 底部 Dock
 
 /** 底栏四格 Symbol 图标（同 KernelSU 底栏，应用格同它的
- * 模块格 OuterScreenApps Max 字重），两种悬浮底栏共用。 */
+ * 模块格 OuterScreenApps Max 字重），两种悬浮底栏共用。
+ * 主题格实心刷子 SystemPersonalization（用户 2026-12-20
+ * 选 1 号，旧 Theme 线框刷子同图形实心版），关于格保留
+ * 原线框 Info 不换（库里无实心感叹号/i，用户定不换）。 */
 @Composable
 private fun tabIconVector(index: Int): ImageVector = remember(index) {
     when (index) {
         0 -> MiuixIcons.Symbol.OuterScreenApps
             .toImageVector(weight = SymbolWeights.Max)
-        1 -> MiuixIcons.Symbol.Theme.toImageVector()
+        1 -> MiuixIcons.Symbol.SystemPersonalization.toImageVector()
         2 -> MiuixIcons.Symbol.Log1.toImageVector()
         else -> MiuixIcons.Symbol.Info.toImageVector()
     }

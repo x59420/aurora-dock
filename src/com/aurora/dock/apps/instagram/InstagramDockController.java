@@ -353,6 +353,11 @@ public final class InstagramDockController {
         /** 点击同帧收起时刻（顶栏＋/爱心/收藏/分享评论更多）：1.2s 后没真
          *  开面板/推入页就自愈摆回（误点原地控件不许一直藏着）。 */
         public long clickHideAt;
+        /** 点击收起锁存截止：主轮询在这之前不许把 Dock 放回来。旧版只靠
+         *  1.2s 后 recoverClickHide 复查，中间每一拍 tick 判据没认到新页
+         *  就 show() 摆回——首页＋收了又放、看着就是没收（2026-12-19
+         *  23:30 日志：点击同帧收起后同秒恢复显示，无自愈摆回行）。 */
+        public long clickHideHoldUntil;
         /** 上一轮面板/推入页判据值：true→false 放回当轮开返回宽限。 */
         public boolean prevSheetHeld;
         public boolean prevPushedHeld;
@@ -1212,6 +1217,11 @@ public final class InstagramDockController {
                     Holder cur;
                     synchronized (ALL) { cur = ALL.get(act); }
                     if (cur != h) return;
+                    // 收着等放回时先走轻量快查：整轮 tick 前面串着清扫/
+                    // 让位/采样维护，面板已关还要等它跑完才 show，就是
+                    // 返回慢一拍。快查只判显隐，命中当场摆回；没命中
+                    // 再走整轮 tick（维护照常）。
+                    if (!isVisible(h) && fastReturnCheck(act, h)) return;
                     tick(act, h);
                 } catch (Throwable t) {
                     Glass.warnOnce("dock-signal-tick", "Dock:信号 tick 出错 " + t);
@@ -2140,6 +2150,12 @@ public final class InstagramDockController {
             if (!topZone && !sheetOpener) return;
             long t0 = SystemClock.uptimeMillis();
             h.clickHideAt = t0;
+            // 锁存时长：明确入口（＋/分享/评论/更多文案）或顶栏两角
+            // （＋/爱心/收藏）锁满 1.2s 等判据接住；顶栏中部误点
+            // （logo 等原地控件）只锁 350ms，判据没命中就摆回，
+            // 不让 Dock 无故消失一秒多。
+            boolean corner = x < 64 * density || x > decorW - 64 * density;
+            h.clickHideHoldUntil = t0 + ((sheetOpener || corner) ? 1200L : 350L);
             h.returnGraceUntil = 0L;
             hide(act, h);
             h.lastWhy = "点击同帧收起（顶栏/面板入口）";
@@ -2168,25 +2184,67 @@ public final class InstagramDockController {
         return false;
     }
 
-    /** 点击收起后 1.2s 没真开面板/推入页/弹层/新 Activity：摆回。 */
+    /** 点击收起后 1.2s 没真开面板/推入页/弹层/新 Activity：摆回。
+     *  首页＋的创建页（bottom_sheet_camera_container）面板/推入判据都
+     *  接不住（容器几何过闸但内容闸不过、也没有返回键），单独认它：
+     *  容器里有可见内容就续收并 600ms 复查，返回信号清 clickHideAt
+     *  后复查自动停；60s 上限防误判锁死。 */
     private static void recoverClickHide(Activity act, Holder h, long clickAt) {
         if (!h.live || h.clickHideAt != clickAt || isVisible(h)) return;
-        h.clickHideAt = 0L;
-        if (h.paused || h.popups > 0) return;
+        if (h.paused || h.popups > 0) { h.clickHideAt = 0L; return; }
         Activity top = InstagramEntry.topActivity();
-        if (top != null && top != act && !top.isFinishing()) return;
+        if (top != null && top != act && !top.isFinishing()) {
+            h.clickHideAt = 0L;
+            return;
+        }
         View decor = decorOf(act);
-        if (decor == null) return;
+        if (decor == null) { h.clickHideAt = 0L; return; }
         View layerView = null;
         try {
             if (h.layer != null) layerView = h.layer.view();
         } catch (Throwable ignored) {
         }
-        if (Hosts.sheetOpen(act.getPackageName(), act, decor, h.bar, h.shield, layerView)) return;
-        if (Hosts.pushedPageOpen(act.getPackageName(), act, decor, h.bar, h.shield, layerView)) return;
-        h.returnGraceUntil = SystemClock.uptimeMillis() + 700L;
+        if (Hosts.sheetOpen(act.getPackageName(), act, decor, h.bar, h.shield, layerView)
+                || Hosts.pushedPageOpen(act.getPackageName(), act, decor, h.bar, h.shield, layerView)) {
+            h.clickHideAt = 0L;
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        if (now - clickAt < 60000L
+                && InstagramSheet.createContainerOpen(decor, h.bar, h.shield, layerView)) {
+            h.clickHideHoldUntil = now + 900L;
+            if (now - clickAt < 1500L) {
+                Glass.log("Dock:Instagram 创建页开着，Dock 续收（camera 容器有内容）");
+            }
+            MAIN.postDelayed(new Runnable() {
+                @Override public void run() {
+                    try { recoverClickHide(act, h, clickAt); }
+                    catch (Throwable ignored) {}
+                }
+            }, 600L);
+            return;
+        }
+        h.clickHideAt = 0L;
+        h.clickHideHoldUntil = 0L;
+        h.returnGraceUntil = now + 700L;
         show(act, h);
         Glass.log("Dock:Instagram 点击未开面板，自愈摆回");
+    }
+
+    /** 收着时的轻量放回快查（信号 tick 用）：只判显隐、不跑整轮维护。
+     *  面板/推入页/弹层已关就当场摆回，返回那刻 Dock 本来就在那里。 */
+    private static boolean fastReturnCheck(Activity act, Holder h) {
+        try {
+            if (h.paused || h.popups > 0) return false;
+            if (SystemClock.uptimeMillis() < h.clickHideHoldUntil) return false;
+            if (!hostShowsDockSimple(act, h)) return false;
+            show(act, h);
+            h.hiddenSince = 0L;
+            Glass.log("Dock:Instagram Dock 恢复显示（快查）showCost tick=" + h.tick);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /**
@@ -2216,6 +2274,7 @@ public final class InstagramDockController {
     private static void showFromBack(Activity act, Holder h, String source) {
         h.paused = false;
         h.clickHideAt = 0L;
+        h.clickHideHoldUntil = 0L;
         h.returnGraceUntil = SystemClock.uptimeMillis() + 700L;
         show(act, h);
         Glass.log("Dock:Instagram 返回同帧摆回 source=" + source);
@@ -4213,6 +4272,14 @@ public final class InstagramDockController {
             h.hardHide = false;
             h.hardWhy = null;
             return true;
+        }
+        // 点击同帧收起锁存：新页判据还没认出来之前主轮询不许放回
+        // （首页＋收了又放的根）。返回宽限在上面已先判，返回信号
+        // 清锁存；到期由 recoverClickHide 复查证据决定续收还是摆回。
+        if (nowGrace < h.clickHideHoldUntil) {
+            h.lastWhy = "点击同帧收起（等新页判据接住）";
+            h.hardHide = false;
+            return false;
         }
         // 独立窗口弹层（「≡」更多/选项面板）：PopupWindow/Dialog 不在主
         // 视图树里，记账开着一直收，dismiss 开宽限当刻放回。
@@ -12439,6 +12506,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setTabKeepLineColors(h.iconKeepLine);
                 iso.setIconSizes(h.iconSizes);
                 iso.setLabelTextSizeSp(h.labelTextSizeSp);
+                iso.setSelectedLabelGradient(InstagramAssets.selectedLabelGradient());
             }
 
             // 角标：抖音「消息」那种未读数。数字变了才重传（含变回 0 清掉）；

@@ -103,6 +103,14 @@ public interface DockLayer {
     default void setLabelTextSizeSp(float sizeSp) {
     }
 
+    /** 选中（实心）标签指定色；0=跟实心图标主色。仅声明的宿主推非零值。 */
+    default void setSelectedLabelColor(int color) {
+    }
+
+    /** 选中标签渐变色标（左下→右上）；null/空=不用。仅 Instagram 推官方图标渐变。 */
+    default void setSelectedLabelGradient(int[] colors) {
+    }
+
     /** 选中时图标缩放回弹（陌陌原生 SVGA 选中动画）。 */
     default void setIconBounce(boolean on) {
     }

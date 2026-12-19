@@ -162,6 +162,16 @@ public final class FallbackDock implements DockLayer {
         glass.setTabKeepLineColors(keepLine);
     }
 
+    @Override
+    public void setSelectedLabelColor(int color) {
+        glass.setSelectedLabelColor(color);
+    }
+
+    @Override
+    public void setSelectedLabelGradient(int[] colors) {
+        glass.setSelectedLabelGradient(colors);
+    }
+
     // 兜底渲染器没有独立的「＋」；角标照画（落点门在各家控制器，编码与主路径一致：
     // 0 无、-1 纯红点、-2 文字、-3 图片、1~99 数字、100 = 99+）。
     @Override
@@ -223,6 +233,8 @@ public final class FallbackDock implements DockLayer {
         private Bitmap[] icons = new Bitmap[0];
         private boolean[] avatars = new boolean[0];
         private boolean[] keepLines = new boolean[0];
+        private int selectedLabelColor;
+        private int[] selectedLabelGradient;
         private int selected;
         private boolean hideBackground;
         private boolean dark = true;
@@ -281,6 +293,16 @@ public final class FallbackDock implements DockLayer {
 
         public void setTabKeepLineColors(boolean[] keepLine) {
             this.keepLines = keepLine == null ? new boolean[0] : keepLine.clone();
+            invalidate();
+        }
+
+        public void setSelectedLabelColor(int color) {
+            this.selectedLabelColor = color;
+            invalidate();
+        }
+
+        public void setSelectedLabelGradient(int[] colors) {
+            this.selectedLabelGradient = colors == null ? null : colors.clone();
             invalidate();
         }
 
@@ -480,12 +502,27 @@ public final class FallbackDock implements DockLayer {
                 if (label != null && label.length() > 0) {
                     text.setFakeBoldText(on);
                     // 文字跟随图标主色（未选中取翻完后的）；取不到退回玻璃内容色。
-                    int ink = i < avatars.length && avatars[i] ? 0
+                    int ink = on && selectedLabelColor != 0 ? selectedLabelColor
+                            : i < avatars.length && avatars[i] ? 0
                             : (exempt ? dominantInk(icon)
                             : flipInk(dominantInk(icon), dark));
                     text.setColor(ink != 0 ? ink
                             : (dark ? 0xFFEDEDED : 0xFF161616));
+                    // 选中标签渐变（Instagram 官方图标渐变，左下→右上）。
+                    if (on && selectedLabelGradient != null
+                            && selectedLabelGradient.length > 1) {
+                        float tw = Math.max(1f, text.measureText(label));
+                        float th = labelSize;
+                        text.setShader(new android.graphics.LinearGradient(
+                                cx - tw / 2f, tabs.bottom - labelSize * 0.55f,
+                                cx + tw / 2f, tabs.bottom - labelSize * 0.55f - th,
+                                selectedLabelGradient, null,
+                                android.graphics.Shader.TileMode.CLAMP));
+                    } else {
+                        text.setShader(null);
+                    }
                     canvas.drawText(label, cx, tabs.bottom - labelSize * 0.55f, text);
+                    text.setShader(null);
                 }
 
                 int badge = i < badges.length ? badges[i] : 0;

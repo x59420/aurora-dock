@@ -31,11 +31,14 @@ public final class KuaishouAssets {
      *  不靠读出来的名字（读出来的是四格序，套五格会错位）。 */
     public static String[] fixedLabels() { return new String[]{"首页", "精选", "＋", "消息", "我"}; }
 
-    /** 快手实心图标黑/白，不是品牌橙；文字跟图标走黑白，中间橙块见 plusColor（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
-    public static int accent() { return 0; }
-
-    /** 快手中间橙块 #FF4906，只给＋块，不给文字。 */
+    /** 快手橙 #FF4906：中间＋块与选中（实心）图标/文字同色（用户2026-12-20定实心图标和文字都改橙，推翻2026-12-19黑白口径）。 */
     public static int plusColor() { return 0xFFFF4906; }
+
+    /** 选中实心图标实际颜色=快手橙，文字高亮同色。 */
+    public static int accent() { return plusColor(); }
+
+    /** 选中（实心）五格标签统一快手橙，与实心图标同色；未选中不变。 */
+    public static int selectedLabelColor() { return plusColor(); }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return true; }

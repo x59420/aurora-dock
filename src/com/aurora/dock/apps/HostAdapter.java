@@ -200,6 +200,12 @@ public abstract class HostAdapter {
     /** 选中实心图标的实际颜色，文字高亮同色（用户2026-12-19定）；0=实心黑/白，文字跟玻璃内容色。 */
     public int accent() { return 0; }
 
+    /** 选中（实心）标签指定色；0=跟实心图标主色（默认）。仅腾讯先锋声明先锋绿。 */
+    public int selectedLabelColor() { return 0; }
+
+    /** 选中标签渐变色标（左下→右上）；null=不用渐变。仅 Instagram 声明官方图标渐变。 */
+    public int[] selectedLabelGradient() { return null; }
+
     // ---------------------------------------------------------------- 底栏透明 / 底色
 
     /** 「底栏那一带」按几何硬扫（不用管它挂在谁的树里）。 */

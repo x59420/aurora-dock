@@ -102,11 +102,17 @@ public final class InstagramProfile {
                 // 还可能重新锁存（放→再收→再放=跳）。返回键比锁存最左
                 // 位置右移超过 12% 屏宽（且锁存超 600ms 防进入动画误判）
                 // 就是退出中，提前放并记关闭中。
+                // 阈值放宽（2026-12-19 返回慢一拍：日志从没打过
+                // 「退出中」，全是 GONE/验活失败才放）：手势返回
+                // 整页只右移一小截、alpha 只淡一点，6%/0.55 永远
+                // 够不着。右移 2.5% 屏宽或 alpha<0.85（锁存超
+                // 600ms 防进入动画）就是退出中，当场放 Dock，
+                // 页面滑走时 Dock 本来就在那里。
                 boolean exiting = hr.right <= hv.getWidth() * 0.5f
                         || (st.heldMinLeft != Integer.MAX_VALUE
-                                && hr.left - st.heldMinLeft > sw * 0.06f
+                                && hr.left - st.heldMinLeft > sw * 0.025f
                                 && now - st.heldSince > 600L)
-                        || (hv.getAlpha() < 0.55f && now - st.heldSince > 600L);
+                        || (hv.getAlpha() < 0.85f && now - st.heldSince > 600L);
                 if (exiting) {
                     Glass.log("Dock:Instagram 推入页退出中（返回键 "
                             + hr + " alpha=" + hv.getAlpha() + "），提前放 Dock");

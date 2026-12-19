@@ -223,6 +223,10 @@ public final class Hosts {
 
     public static int accent(String pkg) { return p(pkg).accent(); }
 
+    public static int selectedLabelColor(String pkg) { return p(pkg).selectedLabelColor(); }
+
+    public static int[] selectedLabelGradient(String pkg) { return p(pkg).selectedLabelGradient(); }
+
     public static boolean bandHardClear(String pkg) { return p(pkg).bandHardClear(); }
 
     public static boolean forceBandClear(String pkg) { return p(pkg).forceBandClear(); }

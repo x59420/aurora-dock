@@ -20,6 +20,7 @@ public final class DouyinAdapter extends HostAdapter {
     @Override public String[] tabLabels() { return DouyinAssets.tabLabels(); }
     @Override public String[] fixedLabels() { return DouyinAssets.fixedLabels(); }
     @Override public int accent() { return DouyinAssets.accent(); }
+    @Override public int selectedLabelColor() { return DouyinAssets.selectedLabelColor(); }
     @Override public boolean inlinePlus() { return true; }
     @Override public boolean centerPlusAlways() { return true; }
     @Override public boolean plusWideGlyph() { return true; }
