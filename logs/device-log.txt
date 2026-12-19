@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:44:50
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:45:11
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -822,3 +822,24 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:44:50
 12-19 12:44:43  I [京东] Dock:京东结算栏上抬=0 dockTop=2473 target=2460 visited=402 hits=0 探针=2 几何候选=8 Compose=2
 12-19 12:44:43  I [京东] Dock:京东选中探针=0 标签色=0:ffe2231a,ff2e2d2d,ff2e2e2e,ff2e2d2d,ff2e2d2d,
 12-19 12:44:43  I [京东] Dock:京东结算栏上抬=0 dockTop=2473 target=2460 visited=252 hits=0 探针=0 几何候选=6 Compose=2
+12-19 12:44:52  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1034 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:44:56  I [京东] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（JDRiskHandleActivity）
+12-19 12:45:01  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1027 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:45:01  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:45:04  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:45:04  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1036 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:45:06  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1035 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:45:07  I [京东] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（JDRiskHandleActivity）
+12-19 12:45:07  I [京东] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-19 12:45:07  I [京东] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=5
+12-19 12:45:07  I [京东] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 12:45:07  I [京东] Dock:底栏带层 View 1280x195@2512,2707 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-19 12:45:07  I [京东] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 12:45:07  I [京东] Dock:底栏带层 HomePullServeWrapper 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 12:45:07  I [京东] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 12:45:07  I [京东] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 12:45:07  I [京东] Dock:底栏带层 ChannelWrapper 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-19 12:45:07  I [京东] Dock:底栏带层 MainFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-19 12:45:07  I [京东] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 12:45:07  I [京东] Dock:底栏带层 RelativeLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=0
+12-19 12:45:07  I [京东] Dock:底栏带层 HomePullDefault 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=2
