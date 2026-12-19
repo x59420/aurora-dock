@@ -1,4 +1,4 @@
-Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-19 23:38:42
+Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-19 23:40:45
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 =247→312 底边=2772 dockTop=2473
@@ -1533,3 +1533,4 @@ Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-19 23:38:42
 12-19 23:37:46  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=2681
 12-19 23:37:46  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 38 · 采样帧龄 1229ms
 12-19 23:37:46  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 37 · 采样帧龄 1209ms
+12-19 23:39:54  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
