@@ -81,7 +81,7 @@ public final class TaobaoIconKind {
     public static final int QQ_CHANNEL = 90;
     public static final int QQ_CONTACT = 91;
     public static final int QQ_ACTIVITY = 92;
-    /** 淘宝字形（官方底栏真矢量转换）。 */
+    /** 淘宝字形（官方 iconfont 真矢量字形转换，用户 2026-12-19 批准换上）。 */
     public static final int TB_HOME = 93;
     public static final int TB_VIDEO = 94;
     public static final int TB_MESSAGE = 95;

@@ -30,8 +30,6 @@ public final class TxfAdapter extends HostAdapter {
     @Override public String[] splitLabels() { return TxfAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return TxfAssets.fixedLabels(); }
     @Override public int accent() { return TxfAssets.accent(); }
-    /** 文字直接跟图标选中绿，不读原生格（读到的橙黄与图标对不上）。 */
-    @Override public boolean brandAccentFirst() { return true; }
     @Override public boolean selfDrawn() { return TxfAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return TxfAssets.nativeFirst(); }
     @Override public int[] nativeIconLine() { return TxfAssets.nativeIconLine(); }

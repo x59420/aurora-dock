@@ -26,7 +26,7 @@ import android.util.DisplayMetrics;
  *   · YouTube：Material Symbols（Google 官方图标集，与 YouTube 底栏同一套造型）
  *     的线框 / 实心两态；Shorts 那颗取自官方包底栏图标本身；
  *   · 得物：官方包 assets/iconfont.ttf 里的字形（dewu_logo / buy / quanzi / contact）；
- *   · 微信：官方 SVG（一直没动）；淘宝 / 拼多多：官方底栏导出的真矢量。
+ *   · 微信：官方 SVG（一直没动）；拼多多：官方底栏导出的真矢量；淘宝：官方包 assets/uik_iconfont.ttf 成套真矢量字形（用户 2026-12-19 看过原图对照后批准，替换原豆包绘制套）。
  *
  * 绘制永远是我们的：位图只当形状蒙版，颜色由渲染层给（未点击跟玻璃内容色，
  * 点击 / 拖动高亮用宿主强调色）；只有官方那套本身是多色的（QQ 蓝底白图、
