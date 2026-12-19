@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:53:16
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:53:53
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -1109,3 +1109,61 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:53:16
 12-19 12:53:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1043 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 12:53:16  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
 12-19 12:53:16  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=169px 目标底边=2525 dockTop=2538
+12-19 12:53:17  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2525 dockTop=2538
+12-19 12:53:17  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 12:53:17  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=169px 目标底边=2525 dockTop=2538
+12-19 12:53:19  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2525 dockTop=2538
+12-19 12:53:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1049 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:53:21  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-19 12:53:21  W [拼多多] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 12:53:21  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:53:21  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区挖空防回授）
+12-19 12:53:21  I [拼多多] Dock:拼多多领券采样首帧（原位 alpha=164 luma=156 方差=13424）
+12-19 12:53:21  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ffffffff 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=156 上移=0 说明=领券窗口直采 ok 原位 采样页=开(点我领券) 选中=2/点我领券 画=879/失败0 取景上移=开 票=2/0/1/1/6
+12-19 12:53:21  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-19 12:53:22  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
+12-19 12:53:23  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1036 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:53:23  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=3132 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:53:23  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:53:25  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=169px 目标底边=2525 dockTop=2538
+12-19 12:53:25  I [拼多多] Dock:Dock 收起（同一 App 的另一页在前台）
+12-19 12:53:26  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:53:26  I [微信] 微信:角标识别 微信=0 无候选
+12-19 12:53:26  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 12:53:26  I [微信] 微信:角标识别 发现=0 无候选
+12-19 12:53:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1026 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:53:27  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2525 dockTop=2538
+12-19 12:53:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1043 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:53:29  I [拼多多] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 12:53:29  I [拼多多] Dock:整屏祖先带底色，不摘（摘了整页会发黑） MainFrameContainerView 1280x2772
+12-19 12:53:29  I [拼多多] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-19 12:53:36  I [百度贴吧] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 12:53:36  I [百度贴吧] Dock:入口心跳 设置请求=已发
+12-19 12:53:38  I [百度贴吧] Dock:设置已同步（日志 开）
+12-19 12:53:38  I [百度贴吧] Dock:已挂上系统生命周期回调
+12-19 12:53:38  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
+12-19 12:53:38  I [百度贴吧] 贴吧:角标识别 消息=0 无候选
+12-19 12:53:38  I [百度贴吧] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 12:53:38  I [百度贴吧] Dock:角标=[0, 0, 0, 0, 0]
+12-19 12:53:38  I [百度贴吧] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2566 - 1280, 2707)）
+12-19 12:53:38  I [百度贴吧] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255
+12-19 12:53:38  W [百度贴吧] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 12:53:38  I [百度贴吧] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:53:38  I [百度贴吧] Dock:底栏采样基线 1 层
+12-19 12:53:38  I [百度贴吧] Dock:Dock 已挂上（com.baidu.tbadk.core.tabHost.FragmentTabWidget 1280x141 @0,2566 tabs=5）
+12-19 12:53:38  I [百度贴吧] Dock:宿主策略 TIEBA（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
+12-19 12:53:38  I [百度贴吧] [QQ玻璃] 玻璃已绘制
+12-19 12:53:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1031 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:53:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=10075 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:53:39  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:53:44  I [百度贴吧] Dock:底栏底色摘掉 底栏带里那条纯色 View 1280x65
+12-19 12:53:50  I [百度贴吧] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 12:53:53  I [百度贴吧] 贴吧:角标识别 消息=-1 MessageRedDotView 红点 16x16dp @61%,18% reddot(messagereddotview)
+12-19 12:53:53  I [百度贴吧] Dock:角标=[0, 0, 0, -1, 0]
+12-19 12:53:53  I [百度贴吧] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240
+12-19 12:53:53  I [百度贴吧] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=56 停采=false ok · 1280x468 · 视频层 1 · alpha 151 · luma 134
+12-19 12:53:53  I [百度贴吧] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 151 · luma 134
+12-19 12:53:53  I [百度贴吧] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 0 · luma 0
+12-19 12:53:53  I [百度贴吧] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 0 · luma 0
+12-19 12:53:53  W [百度贴吧] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 12:53:53  I [百度贴吧] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
