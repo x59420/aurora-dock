@@ -157,6 +157,11 @@ public final class FallbackDock implements DockLayer {
         glass.setTabAvatars(avatars);
     }
 
+    @Override
+    public void setTabKeepLineColors(boolean[] keepLine) {
+        glass.setTabKeepLineColors(keepLine);
+    }
+
     // 兜底渲染器没有独立的「＋」；角标照画（落点门在各家控制器，编码与主路径一致：
     // 0 无、-1 纯红点、-2 文字、-3 图片、1~99 数字、100 = 99+）。
     @Override
@@ -217,6 +222,7 @@ public final class FallbackDock implements DockLayer {
         private Bitmap[] badgeImages = new Bitmap[0];
         private Bitmap[] icons = new Bitmap[0];
         private boolean[] avatars = new boolean[0];
+        private boolean[] keepLines = new boolean[0];
         private int selected;
         private boolean hideBackground;
         private boolean dark = true;
@@ -271,6 +277,75 @@ public final class FallbackDock implements DockLayer {
         public void setTabAvatars(boolean[] avatars) {
             this.avatars = avatars == null ? new boolean[0] : avatars.clone();
             invalidate();
+        }
+
+        public void setTabKeepLineColors(boolean[] keepLine) {
+            this.keepLines = keepLine == null ? new boolean[0] : keepLine.clone();
+            invalidate();
+        }
+
+        // 未选中方式2（用户 2026-12-19 选定，21 家同步，只动未选中态）：
+        // 逐像素只翻黑/白/灰、彩色保留，只翻和玻璃同侧看不清的那一侧，
+        // alpha 原样。同 iso/IsoOverlay.kt flipAchromatic 口径。
+        private final java.util.IdentityHashMap<Bitmap, Bitmap[]> flipCache =
+                new java.util.IdentityHashMap<>();
+
+        private static int flipGreyValue(int v, boolean dark) {
+            if (dark && v < 128) return Math.min(237, 255 - v);
+            if (!dark && v > 128) return Math.max(22, 255 - v);
+            return v;
+        }
+
+        private static boolean isAchromatic(int r, int g, int b) {
+            return Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) <= 24;
+        }
+
+        private static int flipInk(int color, boolean dark) {
+            if (color == 0) return 0;
+            int r = (color >> 16) & 0xFF, g = (color >> 8) & 0xFF, b = color & 0xFF;
+            if (!isAchromatic(r, g, b)) return color;
+            int v = flipGreyValue((r + g + b) / 3, dark);
+            return 0xFF000000 | (v << 16) | (v << 8) | v;
+        }
+
+        private Bitmap flipAchromatic(Bitmap src, boolean dark) {
+            if (src == null || src.isRecycled()) return src;
+            int slot = dark ? 0 : 1;
+            Bitmap[] arr = flipCache.get(src);
+            if (arr != null && arr[slot] != null) return arr[slot];
+            Bitmap out = src;
+            try {
+                int w = src.getWidth(), h = src.getHeight();
+                if (w > 0 && h > 0) {
+                    int[] px = new int[w * h];
+                    src.getPixels(px, 0, w, 0, 0, w, h);
+                    boolean changed = false;
+                    for (int i = 0; i < px.length; i++) {
+                        int c = px[i];
+                        int a = c >>> 24;
+                        if (a == 0) continue;
+                        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                        if (!isAchromatic(r, g, b)) continue;
+                        int v = (r + g + b) / 3;
+                        int nv = flipGreyValue(v, dark);
+                        if (nv != v) {
+                            px[i] = (a << 24) | (nv << 16) | (nv << 8) | nv;
+                            changed = true;
+                        }
+                    }
+                    if (changed) {
+                        out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                        out.setPixels(px, 0, w, 0, 0, w, h);
+                    }
+                }
+            } catch (Throwable ignored) {
+                out = src;
+            }
+            if (flipCache.size() > 96) flipCache.clear();
+            if (arr == null) arr = new Bitmap[2];
+            arr[slot] = out;
+            flipCache.put(src, arr);
+            return out;
         }
 
         public void setTabs(String[] labels, Bitmap[] icons, int selected) {
@@ -385,15 +460,18 @@ public final class FallbackDock implements DockLayer {
                 float cx = tabs.left + cell * (i + 0.5f);
                 boolean on = i == selected;
                 Bitmap icon = i < icons.length ? icons[i] : null;
+                // 选中格/头像/保留原色格不动；未选中翻黑白灰（方式2）。
+                boolean exempt = on || (i < avatars.length && avatars[i])
+                        || (i < keepLines.length && keepLines[i]);
+                Bitmap shownIcon = exempt ? icon : flipAchromatic(icon, dark);
                 float centerY = tabs.centerY() - (labelSize > 0 ? labelSize * 0.2f : 0f);
 
-                if (icon != null && !icon.isRecycled()) {
+                if (shownIcon != null && !shownIcon.isRecycled()) {
                     float half = iconSize / 2f;
                     iconBox.set(cx - half, centerY - half, cx + half, centerY + half);
-                    // 原图原色不重染：不压暗、不加色滤镜（用户 2026-12-19 定）。
                     image.setAlpha(255);
                     image.setColorFilter(null);
-                    canvas.drawBitmap(icon, null, iconBox, image);
+                    canvas.drawBitmap(shownIcon, null, iconBox, image);
                     image.setAlpha(255);
                     image.setColorFilter(null);
                 }
@@ -401,8 +479,10 @@ public final class FallbackDock implements DockLayer {
                 String label = i < labels.length ? labels[i] : "";
                 if (label != null && label.length() > 0) {
                     text.setFakeBoldText(on);
-                    // 文字跟随图标原图主色；取不到才退回玻璃内容色。
-                    int ink = i < avatars.length && avatars[i] ? 0 : dominantInk(icon);
+                    // 文字跟随图标主色（未选中取翻完后的）；取不到退回玻璃内容色。
+                    int ink = i < avatars.length && avatars[i] ? 0
+                            : (exempt ? dominantInk(icon)
+                            : flipInk(dominantInk(icon), dark));
                     text.setColor(ink != 0 ? ink
                             : (dark ? 0xFFEDEDED : 0xFF161616));
                     canvas.drawText(label, cx, tabs.bottom - labelSize * 0.55f, text);

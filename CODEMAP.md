@@ -79,7 +79,6 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `InteractiveHighlight.kt` | Kyant 原版按压泛光高光手势与 shader |
 | `LiquidBottomTab.kt` | Kyant 原版单格组件（图标+文字，取样层标记） |
 | `LiquidBottomTabs.kt` | Kyant 原版底栏组件（容器/取样层/胶囊三层，仅选中胶囊可拖，staticContainer 容器静态供设置页预览拖动，适配项见文件头） |
-| `LiquidToggle.kt` | Kyant 原版液态开关组件（设置页开关用，dark 由设置主题传入，accentOverride 可换开启色供 Monet 强调色，适配项见文件头） |
 | `IsoOverlay.kt` | 玻璃层本体（独立类加载器）：Dock 绘制/图标文字/角标（数字/文字/红点/图片）/收起动画/采样合成 |
 | `SettingsModel.kt` | 设置界面与配置存储的窄接口（隔离渲染器用） |
 
@@ -87,7 +86,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 | 文件 | 用途 |
 |---|---|
-| `GlassDockMiuix.kt` | 设置页 UI（Compose+Miuix，iOS 规范）：底部四格 Dock（应用/主题/日志/关于），大标题应用名，关于页按预览（真应用图标+名称/一句话（顶部不显示版本）+版本/仓库/作者/开源协议卡+更新日志/鸣谢卡，鸣谢行右边不显示名称只留箭头、点进去新开独立窗口CreditsActivity（2026-12-18用户定：改为新窗口、不要有Dock；此前同窗口子页且Dock保留。窗口内只有返回+头像名称列表、无底部Dock无顶栏，主题/风格/强调色与设置页共用SettingsTheme计算，返回finish回关于页；关于页顶上无标题、左上返回液态玻璃版Kyant玻璃圆钮44dp参数同Dock容器/Miuix版纯箭头不弄玻璃）——Kyant0/big-dictator（LiquidTab作者）/aikavvak12una（贴吧ForbidAd4TieBa作者）/YuKongA/LSPosed官方GitHub头像base64文本存app/assets/credits离线解码可看（快照推送只收UTF-8）、点行开对应GitHub，外链点按开浏览器），应用页 LSPosed 状态卡（实色），主题页 KernelSU 主题设置布局（居中手机预览（预览Dock按真机比例缩密度渲染不变形、胶囊可拖容器静态不位移）+主题/界面风格右边无框灰字+箭头弹窗（箭头分版：Miuix版上下双箭头对齐KernelSU触发端，液态玻璃版右箭头打开spring转90°朝下关闭转回、整行可点）+Monet调色盘选项卡：Monet默认关，开了出强调色15色，选了非默认色才出色彩风格/色彩标准，种子色进MiuixTheme，弹窗悬浮覆盖背景变暗、选中主色字打勾；液态玻璃版Monet开时强调色扩到整页控件——行图标/LiquidToggle开启色/选项触发器/选项与日志弹窗/总开关与宿主启用点/分类计数/玻璃卡面与顶栏带跟scheme.primary生成色走、背景保持单色、状态卡保持KernelSU绿、关Monet回Kyant蓝绿原样，预览Dock选中胶囊可拖且容器静态不缩放位移），顶栏模糊随风格分版不混（Miuix=JMComicX高斯miuix-blur textureBlur半径30表面色α0.82整条无渐隐、API<33退实色；液态玻璃=Kyant渐进AlphaMask渐隐），液态玻璃版深/浅单色底不要彩色背景，卡片/开关/下拉触发器/弹窗随界面风格分版不混（液态玻璃：玻璃卡+LiquidToggle+无框灰字触发器+页面内悬浮层采样内容层做Kyant DialogContent真玻璃——colorControls/blur浅16深8/lens24-48 depthEffect/Highlight.Plain/容器浅#FAFAFAα0.6深#121212α0.4/圆角40，独立Dialog窗口采不到backdrop只能近实色、浅色与miuix面板无区别故不用；Miuix：miuix Card（卡面默认surfaceContainer、页面底scheme.surface深纯黑/浅#F7F7F7对齐KernelSU，液态版浅底同步#F7F7F7；几何与玻璃卡统一顶距12/圆角24/内上下6，切换内容不位移）+miuix Switch+无框灰字上下双箭头触发器（对齐KernelSU；液态版右箭头旋转过渡）+Dialog窗口surfaceContainer实色面板无描边，顶栏高斯混合色用页面底surface与页面同色，整套颜色走scheme使Monet强调色生效），弹窗不限高不滚动整列展开、下方放得下朝下放不下朝上；日志页查看日志/日志自动上传两弹窗同分版（液态玻璃根层悬浮层真玻璃、Miuix Dialog实色走scheme，内容本体共用），弹窗开合进度驱动spring（面板缩放/淡入+dim淡入淡出、退场播完才移除，原AnimatedVisibility(visible=true)不播入场且关闭硬切），应用分类抽屉expand/shrinkVertically+淡入淡出、箭头旋转同步 |
+| `GlassDockMiuix.kt` | 设置页 UI（Compose，只有 Miuix 一种风格，用户 2026-12-19 定删液态玻璃风格+界面风格选项）：HorizontalPager 四页（应用/主题/日志/关于）左右翻、每页 LazyColumn 上下滚且内容不足一屏也能上下拖压弹性回弹（每页独立 MiuixScrollBehavior + overScrollTopAppBar 同 KernelSU 接法），官方 GlassTopAppBar 大标题顶栏滚动模糊、GlassDropdownPreference 下拉、GlassDialog 对话框、SwitchPreference/ArrowPreference 行、miuix Card（页面底 scheme.surface、卡面默认 surfaceContainer）、整套颜色走 scheme 使 Monet/强调色生效；悬浮底栏选项在主题页（默认 Miuix 官方 GlassNavigationBar KernelSU 同款参数/可选 Aurora 自己的 Kyant 玻璃底栏，切换即时生效持久化，Symbol 图标四格共用）；应用页 LSPosed 状态卡（实色，标题「已激活」）+分类图标格，主题页 KernelSU 布局（居中手机预览真 LiquidBottomTabs 缩密度渲染、胶囊可拖容器静态 + 主题/悬浮底栏下拉 + Monet 调色盘默认关），日志页两弹窗官方 GlassDialog，关于页真应用图标+名称/一句话（顶部不显示版本）+版本/仓库/作者/开源协议卡+更新日志/鸣谢卡（鸣谢行右边不显示名称，点进去新开独立窗口 CreditsActivity 无 Dock、「鸣谢」大标题顶栏同四页 GlassTopAppBar（expandable/滚动收起/渐进模糊）、返回 Symbol ChevronBackward 箭头在顶栏 navigationIcon、同四页弹性过滚接法，五家官方 GitHub 头像 base64 存 app/assets/credits 离线解码、点行开对应 GitHub） |
 | `DockPrefs.java` | Aurora Dock 自己的配置；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。 |
 | `LogBridge.kt` | 设置页读日志的窄接口。 |
 | `LogBus.java` | 微信进程里的运行日志 -> 模块设置页。 |
@@ -96,7 +95,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `LogUploader.java` | 运行日志自动上传（0.2.12）。 |
 | `ReceiverGuard.java` | 广播来源校验。 |
 | `SettingsActivity.java` | 设置页入口。 |
-| `SettingsHost.kt` | 把 Compose 版的设置界面挂到模块自己的 Activity 上（attach 设置页 / attachCredits 鸣谢独立窗口，共用 mount 挂载与 edgeToEdge）。 |
+| `SettingsHost.kt` | 把 Compose 版的设置界面挂到 ComponentActivity 上（attach 设置页 / attachCredits 鸣谢独立窗口，setContent 正规挂载提供全部 owner——miuix 弹窗要 NavigationEventDispatcherOwner，手动 ComposeView 会点弹窗闪退；共用 edgeToEdge 与设置进程崩溃捕获落 host.log）。 |
 | `CreditsActivity.java` | 鸣谢独立窗口入口（2026-12-18 用户定：新窗口、不要 Dock）：关于页「鸣谢」行启动，窗口内无底部 Dock，返回 finish 回设置关于页；Manifest 注册 exported=false。 |
 | `SettingsProvider.java` | 模块设置对外只读通道（0.2.12）。 |
 | `SettingsRequestReceiver.java` | 模块进程侧的设置请求接收端（0.2.15 前置）。 |

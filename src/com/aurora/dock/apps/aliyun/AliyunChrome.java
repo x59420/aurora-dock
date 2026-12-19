@@ -92,7 +92,7 @@ public final class AliyunChrome {
         } catch (Throwable ignored) {
         }
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - st.lastAt < 800L) return;
+        if (now - st.lastAt < 500L) return; // 铺底节流恢复500ms（审计恢复）
         st.lastAt = now;
         try {
             View root = bar.getRootView();

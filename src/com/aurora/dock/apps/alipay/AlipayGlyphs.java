@@ -358,12 +358,14 @@ public final class AlipayGlyphs {
     }
 
     // 视频（生活字形）LivingOutline/Fill U+E6A5/E6A6
+    // 轮廓互相重叠（外框+斜置内形）：必须 WINDING 非零环绕，EVEN_ODD 会把
+    // 重叠的右半截抵消掉（2026-12-19 真机未选中图标右半截缺失）。
     public static void apLife(Canvas c, Paint p, float k, boolean filled) {
         c.save();
         c.scale(0.85f, 0.85f, 12.0f * k, 12.0f * k);
         p.setStyle(Paint.Style.FILL);
         if (filled) {
-            Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
+            Path q = new Path(); q.setFillType(Path.FillType.WINDING);
             q.moveTo(21.5862f*k, 4.1673f*k);
             q.quadTo(21.0602f*k, 3.1444f*k, 19.8327f*k, 2.4138f*k);
             q.quadTo(19.2481f*k, 2.0923f*k, 18.5175f*k, 1.9461f*k);
@@ -437,7 +439,7 @@ public final class AlipayGlyphs {
             q.close();
             c.drawPath(q, p);
         } else {
-            Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
+            Path q = new Path(); q.setFillType(Path.FillType.WINDING);
             q.moveTo(22.2f*k, 7.7914f*k);
             q.quadTo(22.2f*k, 6.3009f*k, 22.0539f*k, 5.4825f*k);
             q.quadTo(21.9077f*k, 4.7519f*k, 21.5862f*k, 4.1673f*k);

@@ -16,7 +16,7 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     override val showPlus = mutableStateOf(DockPrefs.showPlusButton(ctx))
     override val logEnabled = mutableStateOf(DockPrefs.logEnabled(ctx))
     override val themeMode = mutableStateOf(DockPrefs.themeMode(ctx))
-    override val uiStyle = mutableStateOf(DockPrefs.uiStyle(ctx))
+    override val floatingBar = mutableStateOf(DockPrefs.floatingBarStyle(ctx))
     override val monetEnabled = mutableStateOf(DockPrefs.monetEnabled(ctx))
     override val accentColor = mutableStateOf(DockPrefs.accentColor(ctx))
     override val colorStyle = mutableStateOf(DockPrefs.colorStyle(ctx))
@@ -82,9 +82,9 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
         themeMode.value = value; DockPrefs.setThemeMode(ctx, value); push()
     }
 
-    override fun setUiStyle(value: Int) {
-        // 只影响设置页自己的界面风格，不广播宿主。
-        uiStyle.value = value; DockPrefs.setUiStyle(ctx, value)
+    override fun setFloatingBar(value: Int) {
+        // 只影响设置页自己的悬浮底栏，不广播宿主。
+        floatingBar.value = value; DockPrefs.setFloatingBarStyle(ctx, value)
     }
 
     override fun setMonetEnabled(value: Boolean) {

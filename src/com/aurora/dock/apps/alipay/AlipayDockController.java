@@ -1322,10 +1322,25 @@ public final class AlipayDockController {
     public static boolean wantsTransparentNav(Window w) {
         try {
             Activity act = activityOf(w == null ? null : w.getContext());
-            if (act == null) return false;
-            Holder h;
-            synchronized (ALL) { h = ALL.get(act); }
-            return h != null && h.live && !h.paused;
+            Holder h = null;
+            if (act != null) {
+                synchronized (ALL) { h = ALL.get(act); }
+            }
+            if (h == null) {
+                // 宿主滚动时写导航栏色走的 Window context 未必能反解出
+                // Activity（主题包装层断链）：按窗口本身对 holder，
+                // 对上就拦，别让底色在翻动时跑回来。
+                synchronized (ALL) {
+                    for (java.util.Map.Entry<Activity, Holder> e : ALL.entrySet()) {
+                        Activity a = e.getKey();
+                        if (a != null && a.getWindow() == w) { h = e.getValue(); break; }
+                    }
+                }
+            }
+            // 视频格保留原生黑底，不拦；其余只要 Dock 活着就拦，
+            // paused（临时收起）期间宿主写回的颜色回前台还会露，
+            // 旧版 paused 放行正是翻动/切页时底色跑回来的口子。
+            return h != null && h.live && !h.videoKeepNative;
         } catch (Throwable t) {
             return false;
         }
@@ -2375,7 +2390,10 @@ public final class AlipayDockController {
         if (decor.getWidth() < 50 || decor.getHeight() < 50) { lastInstallFail = "decor没尺寸"; return false; }
 
         final ViewGroup bar = findTabLayout(decor, act.getPackageName());
-        if (bar == null) { lastInstallFail = "底栏没认到"; return false; }
+        if (bar == null) {
+            lastInstallFail = "底栏没认到 " + tabWidgetDiag;
+            return false;
+        }
 
         List<View> items = tabItems(bar);
         if (items.size() < 3) {
@@ -10980,22 +10998,39 @@ public static void takeOverBand55(Activity act, Holder h) {
         return findBarByChildren(root, pkg);
     }
 
+    /** 认栏诊断：最近一次直达扫描看到的 TabWidget 状态。 */
+    private static volatile String tabWidgetDiag = "没扫到";
+
     /** 逆序深扫找支付宝真底栏 TabWidget：剪掉不可见与可滚动子树。 */
     private static ViewGroup findAlipayTabWidget(View root) {
         if (!(root instanceof ViewGroup)) return null;
         ArrayDeque<View> stack = new ArrayDeque<View>();
         stack.push(root);
         int budget = 8000;
+        ViewGroup unlaid = null;
         while (!stack.isEmpty() && budget-- > 0) {
             View v = stack.pop();
             if (!(v instanceof ViewGroup)) continue;
             ViewGroup g = (ViewGroup) v;
             if (g.getVisibility() != View.VISIBLE) continue;
-            if (g instanceof android.widget.TabWidget && looksLikeBottomBar(g)) return g;
+            if (g instanceof android.widget.TabWidget) {
+                tabWidgetDiag = "TabWidget子=" + g.getChildCount()
+                        + " 尺寸=" + g.getWidth() + "x" + g.getHeight();
+                if (looksLikeBottomBar(g)) return g;
+                // 还没布局完（宽/高=0）：几何闸恒过不了，等首页数据回来
+                // 才认到就是「慢好几秒」。支付宝真底栏恒 5 格，子数>=3
+                // 的 TabWidget 先接管（install 等分兜底、轮询换真格子），
+                // 不等它量出尺寸。已量出尺寸但不贴底的不是底栏，不收。
+                if (unlaid == null && g.getChildCount() >= 3
+                        && (g.getWidth() <= 0 || g.getHeight() <= 0)) {
+                    unlaid = g;
+                }
+            }
             if (scrollable(g)) continue;
             for (int i = g.getChildCount() - 1; i >= 0; i--) stack.push(g.getChildAt(i));
         }
-        return null;
+        if (unlaid != null) tabWidgetDiag += " 未布局先接管";
+        return unlaid;
     }
 
     /**

@@ -37,8 +37,8 @@ public final class DockPrefs {
     /** 设置页宿主分类里被收起的那些分类名（换 tab / 重开设置都要记住）。 */
     private static final String KEY_HOSTS_EXPANDED = "hosts_expanded_cats";
     private static final String KEY_THEME_MODE = "theme_mode";
-    /** 设置页界面风格：0=液态玻璃，1=Miuix。只影响设置页自己，不同步宿主。 */
-    private static final String KEY_UI_STYLE = "ui_style";
+    /** 设置页悬浮底栏：0=Miuix（默认），1=玻璃（Aurora 自己的 Kyant 玻璃底栏）。只影响设置页自己，不同步宿主。 */
+    private static final String KEY_FLOATING_BAR = "floating_bar_style";
     /** 设置页 Monet 调色盘：默认关；开了才出强调色/色彩风格/色彩标准。只影响设置页。 */
     private static final String KEY_MONET = "monet_enabled";
     /** 强调色下标：0=默认（系统 Monet 种子），1..15=KernelSU 同款色板。 */
@@ -338,13 +338,13 @@ public final class DockPrefs {
         writeInt(context, KEY_THEME_MODE, clamp(value, 0, 2));
     }
 
-    /** 设置页界面风格：0=液态玻璃（旧版玻璃卡+彩色渐变底），1=Miuix（默认）。 */
-    public static int uiStyle(Context context) {
-        return clamp(readInt(context, KEY_UI_STYLE, 1), 0, 1);
+    /** 设置页悬浮底栏：0=Miuix（默认），1=玻璃。旧版界面风格配置不再读取，升级后设置页直接是 Miuix。 */
+    public static int floatingBarStyle(Context context) {
+        return clamp(readInt(context, KEY_FLOATING_BAR, 0), 0, 1);
     }
 
-    public static void setUiStyle(Context context, int value) {
-        writeInt(context, KEY_UI_STYLE, clamp(value, 0, 1));
+    public static void setFloatingBarStyle(Context context, int value) {
+        writeInt(context, KEY_FLOATING_BAR, clamp(value, 0, 1));
     }
 
     /** Monet 调色盘开关，默认关（同 KernelSU）。 */

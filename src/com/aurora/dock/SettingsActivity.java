@@ -1,6 +1,7 @@
 package com.aurora.dock;
 
 import android.app.Activity;
+import androidx.activity.ComponentActivity;
 import android.content.ComponentName;
 import android.content.pm.PackageManager;
 import android.content.Intent;
@@ -9,14 +10,14 @@ import android.os.Bundle;
 /**
  * 设置页入口。
  *
- * 界面本身在 SettingsHost + SettingsScreen（Compose）：整屏液态玻璃、顶部分类、
- * 圆角卡片、状态栏/导航栏透明。这个类只负责把 Compose 挂上去。
+ * 界面本身在 SettingsHost + GlassDockMiuixSettings（Compose，
+ * Miuix 风格、状态栏/导航栏透明）。这个类只负责把 Compose 挂上去。
  *
  * 入口有两个：
  *   桌面 / LSPosed 里的 Aurora Dock 图标（本 Activity 的 LAUNCHER 入口）。
  * 宿主应用里不再有任何设置入口。
  */
-public final class SettingsActivity extends Activity {
+public final class SettingsActivity extends ComponentActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

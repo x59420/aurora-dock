@@ -5,28 +5,20 @@ import android.graphics.Color
 import android.os.Build
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.ComposeView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 /**
  * 把 Compose 版的设置界面挂到模块自己的 Activity 上。
  *
- * 之前那版设置页是纯 View 拼的（一排 Switch + SeekBar），跟 Dock 那套液态玻璃完全两张皮。
- * 这里换成 SettingsScreen 那套 Compose 界面：整屏玻璃、圆角分组、顶部分类、
+ * 这里挂 GlassDockMiuixSettings 那套 Compose 界面（Miuix 风格），
  * 状态栏和导航栏透明（内容直接铺满到边）。
  */
 object SettingsHost {
 
     @JvmStatic
-    fun attach(activity: Activity, version: String) {
+    fun attach(activity: ComponentActivity, version: String) {
         mount(activity) {
             GlassDockMiuixSettings(
                 state = SettingsState(activity),
@@ -48,7 +40,7 @@ object SettingsHost {
      * 不要 Dock）：只挂鸣谢页，返回 finish 回设置关于页。
      */
     @JvmStatic
-    fun attachCredits(activity: Activity) {
+    fun attachCredits(activity: ComponentActivity) {
         mount(activity) {
             GlassDockCredits(
                 state = SettingsState(activity),
@@ -57,16 +49,42 @@ object SettingsHost {
         }
     }
 
-    /** 把 Compose 内容挂到原生 Activity 上（设置页与鸣谢窗口共用挂载口径）。 */
-    private fun mount(activity: Activity, content: @Composable () -> Unit) {
+    /**
+     * 把 Compose 内容挂到 ComponentActivity 上（设置页与鸣谢窗口共用）。
+     * 必须走 setContent 正规挂载：miuix 弹窗（MiuixPopupUtils 的
+     * PopupLayout/DialogEntry）打开时无条件 rememberNavigationEventState
+     * + NavigationBackHandler，要 LocalNavigationEventDispatcherOwner；
+     * 手动 ComposeView 挂原生 Activity 只补了 Lifecycle/SavedState
+     * 两个 owner，弹窗一打开就抛「No NavigationEventDispatcher was
+     * provided」闪退（0.2.51 真机点弹窗闪退）。ComponentActivity
+     * setContent 把 Lifecycle/SavedState/ViewModelStore/返回分发/
+     * NavigationEvent 全部 owner 一并提供，同 KernelSU。
+     */
+    private fun mount(activity: ComponentActivity, content: @Composable () -> Unit) {
+        installCrashCapture(activity)
         edgeToEdge(activity)
-        val owner = HostLifecycleOwner()
-        owner.registry.currentState = Lifecycle.State.RESUMED
-        val view = ComposeView(activity)
-        view.setViewTreeLifecycleOwner(owner)
-        view.setViewTreeSavedStateRegistryOwner(owner)
-        activity.setContentView(view)
-        view.setContent(content)
+        activity.setContent(content = content)
+    }
+
+    /**
+     * 设置进程崩溃捕获：闪退栈落进 host.log，下次打开自动上传能看到
+     * （0.2.51 点弹窗闪退时日志里没有栈，只能靠代码审计）。只装一次，
+     * 落盘后照常交给系统默认处理（该闪还是闪，不吞崩溃）。
+     */
+    private var crashCaptureInstalled = false
+    private fun installCrashCapture(activity: ComponentActivity) {
+        if (crashCaptureInstalled) return
+        crashCaptureInstalled = true
+        val app = activity.applicationContext
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val sw = java.io.StringWriter()
+                error.printStackTrace(java.io.PrintWriter(sw))
+                LogStore.append(app, "设置进程崩溃 thread=${thread.name}\n$sw")
+            }
+            prev?.uncaughtException(thread, error)
+        }
     }
 
     /** 状态栏 / 导航栏全透明，内容铺到边，图标深浅跟着界面走。 */
@@ -103,21 +121,5 @@ object SettingsHost {
             }
         } catch (_: Throwable) {
         }
-    }
-
-    /** ComposeView 要一个 LifecycleOwner / SavedStateRegistryOwner，宿主 Activity 是原生 Activity。 */
-    private class HostLifecycleOwner : LifecycleOwner, SavedStateRegistryOwner {
-        val registry = LifecycleRegistry(this)
-        private val saved = SavedStateRegistryController.create(this)
-
-        init {
-            // androidx.savedstate 1.3 起：先 performAttach 再 performRestore，顺序不合规会在
-            // ComposeView 组合期抛异常（点开就闪退）。两条都兜住，不让它把进程带走。
-            runCatching { saved.performAttach() }
-            runCatching { saved.performRestore(null) }
-        }
-
-        override val lifecycle: Lifecycle get() = registry
-        override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
     }
 }
