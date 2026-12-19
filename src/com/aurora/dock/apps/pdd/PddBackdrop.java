@@ -160,7 +160,7 @@ public final class PddBackdrop {
         if (couponInflight && now - couponInflightSince < 600L) return;
         if (now - lastCouponAt < 40L) return;
         lastCouponAt = now;
-        // 采样源改内容根视图（android.R.id.content）PixelCopy：只采它
+        // 采样源改内容根视图（android.R.id.content）手动 draw：只采它
         // 自己的层，正下方领券内容原位进玻璃，Dock 玻璃是 decor 的
         // 兄弟节点不在这棵树里，不回授、不用镜像填充。上一版窗口直采
         // 把玻璃自己拍进来、玻璃区靠上下翻折镜像填，用户真机指出采的
@@ -295,7 +295,13 @@ public final class PddBackdrop {
                         }
                     };
             if (useContent) {
-                PixelCopy.request(croot, src, dest, couponListener, main);
+                // PixelCopy 没有 View 重载（CI 编译实锤），手动把内容根
+                // 画进 dest：只画它自己的树，Dock 玻璃不在树里不回授。
+                Canvas dc = new Canvas(dest);
+                dc.drawColor(0, PorterDuff.Mode.CLEAR);
+                dc.translate(-src.left, -src.top);
+                croot.draw(dc);
+                couponListener.onPixelCopyFinished(PixelCopy.SUCCESS);
             } else {
                 PixelCopy.request(couponWindow, src, dest, couponListener, main);
             }
