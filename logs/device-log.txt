@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:26:49
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:27:11
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 104 · 采样帧龄 66ms
@@ -1241,3 +1241,24 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:26:49
 12-19 13:26:46  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 13:26:47  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 13:26:49  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:26:50  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:26:51  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:26:52  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:26:53  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:26:55  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:26:56  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:26:56  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:26:57  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:26:58  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:26:59  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 13:26:59  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:27:01  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:27:02  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:27:03  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:27:04  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:27:05  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:27:07  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:27:08  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:27:08  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:27:09  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:27:10  I [微信] 底栏:看门狗自愈摆回 source=host-watch
