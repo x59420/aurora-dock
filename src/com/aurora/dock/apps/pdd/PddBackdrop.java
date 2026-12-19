@@ -123,6 +123,7 @@ public final class PddBackdrop {
     private int couponFails;
     private Bitmap couponBmp;
     private boolean couponLoggedOk;
+    private int couponContentFails;
 
     public void setCouponCapture(boolean on, android.view.Window w, int dockTop,
                                  Rect glassInWindow) {
@@ -134,6 +135,7 @@ public final class PddBackdrop {
         if (on == couponCapture) return;
         couponCapture = on;
         couponFails = 0;
+        couponContentFails = 0;
         couponLoggedOk = false;
         if (on) {
             // 视频页残留的采样器帧不许垫到领券玻璃后面。
@@ -158,8 +160,33 @@ public final class PddBackdrop {
         if (couponInflight && now - couponInflightSince < 600L) return;
         if (now - lastCouponAt < 40L) return;
         lastCouponAt = now;
-        // 原位取景：源矩形 = 采样区，不上移。玻璃自身那块在合成时镜像填充。
+        // 采样源改内容根视图（android.R.id.content）PixelCopy：只采它
+        // 自己的层，正下方领券内容原位进玻璃，Dock 玻璃是 decor 的
+        // 兄弟节点不在这棵树里，不回授、不用镜像填充。上一版窗口直采
+        // 把玻璃自己拍进来、玻璃区靠上下翻折镜像填，用户真机指出采的
+        // 不是正下方那块（2026-12-19）。内容根采不到（连败 3 次）才
+        // 回落窗口直采+镜像，保底有模糊。
         Rect src = new Rect(region);
+        Rect contentSrc = null;
+        View croot = content;
+        if (couponContentFails < 3 && croot != null && croot.isAttachedToWindow()
+                && croot.getWidth() > 0 && croot.getHeight() > 0) {
+            int[] cl = new int[2];
+            croot.getLocationInWindow(cl);
+            Rect inter = new Rect(region);
+            if (inter.intersect(cl[0], cl[1],
+                    cl[0] + croot.getWidth(), cl[1] + croot.getHeight())
+                    && inter.width() >= region.width() * 0.9f
+                    && inter.height() >= region.height() * 0.7f) {
+                contentSrc = new Rect(inter);
+                contentSrc.offset(-cl[0], -cl[1]);
+                src = inter;
+            }
+        }
+        final boolean useContent = contentSrc != null;
+        final Rect srcInRegion = new Rect(src);
+        srcInRegion.offset(-region.left, -region.top);
+        if (useContent) src = contentSrc;
         if (src.width() < 8 || src.height() < 8) return;
         int sw = Math.max(8, Math.round(region.width() / downscaleFactor));
         int sh = Math.max(8, Math.round(region.height() / downscaleFactor));
@@ -185,7 +212,7 @@ public final class PddBackdrop {
         couponInflight = true;
         couponInflightSince = now;
         try {
-            PixelCopy.request(couponWindow, src, dest,
+            final PixelCopy.OnPixelCopyFinishedListener couponListener =
                     new PixelCopy.OnPixelCopyFinishedListener() {
                         @Override
                         public void onPixelCopyFinished(int result) {
@@ -193,12 +220,25 @@ public final class PddBackdrop {
                             if (!couponCapture) return;
                             if (result == PixelCopy.SUCCESS) {
                                 couponFails = 0;
+                                if (useContent) couponContentFails = 0;
                                 try {
                                     Canvas uc = new Canvas(ui);
                                     uc.drawColor(0, PorterDuff.Mode.CLEAR);
+                                    if (useContent) {
+                                        // 内容根原位像素按采样区坐标落位，
+                                        // 玻璃正下方就是这块，不镜像。
+                                        float kx = ui.getWidth() / (float) region.width();
+                                        float ky = ui.getHeight() / (float) region.height();
+                                        uc.drawBitmap(dest, null, new Rect(
+                                                Math.round(srcInRegion.left * kx),
+                                                Math.round(srcInRegion.top * ky),
+                                                Math.round(srcInRegion.right * kx),
+                                                Math.round(srcInRegion.bottom * ky)), paint);
+                                    } else {
                                     uc.drawBitmap(dest, null,
                                             new Rect(0, 0, ui.getWidth(), ui.getHeight()),
                                             paint);
+                                    }
                                     // 玻璃自身矩形镜像填充：窗口直采把
                                     // 玻璃自己也拍进来了，直接用是回授
                                     // 重影；挖空则是透明透清晰没模糊
@@ -206,7 +246,7 @@ public final class PddBackdrop {
                                     // 玻璃上方真实内容、下半翻折下方
                                     // 真实内容，边缘连续、整块不透明，
                                     // 玻璃模糊糊的是这块镜像内容。
-                                    if (!couponGlass.isEmpty()) {
+                                    if (!useContent && !couponGlass.isEmpty()) {
                                         float kx = ui.getWidth() / (float) region.width();
                                         float ky = ui.getHeight() / (float) region.height();
                                         float gx0 = (couponGlass.left - region.left) * kx;
@@ -232,10 +272,10 @@ public final class PddBackdrop {
                                     uiValid = true;
                                     lastUiDrawAt = SystemClock.uptimeMillis();
                                     compose();
-                                    note = "领券窗口直采 ok 原位镜像填充";
+                                    note = useContent ? "领券内容根直采 ok 正下方原位" : "领券窗口直采 ok 原位镜像填充";
                                     if (!couponLoggedOk) {
                                         couponLoggedOk = true;
-                                        Glass.log("Dock:拼多多领券采样首帧（原位"
+                                        Glass.log("Dock:拼多多领券采样首帧（" + (useContent ? "内容根正下方" : "窗口镜像") + " 原位"
                                                 + " alpha=" + meanAlpha + " luma=" + meanLuma
                                                 + " 方差=" + meanVariance + "）");
                                     }
@@ -245,15 +285,23 @@ public final class PddBackdrop {
                                     Glass.warnOnce("coupon-compose",
                                             "领券直采合成失败: " + t);
                                 }
+                            } else if (useContent && ++couponContentFails < 3) {
+                                // 内容根这条路先重试，连败 3 次回落窗口镜像。
                             } else if (++couponFails == 1 || couponFails == 30) {
                                 Glass.warn("Dock:拼多多领券窗口直采失败 code=" + result
                                         + " 连败=" + couponFails
                                         + "（玻璃暂用上一帧/主色垫底）");
                             }
                         }
-                    }, main);
+                    };
+            if (useContent) {
+                PixelCopy.request(croot, src, dest, couponListener, main);
+            } else {
+                PixelCopy.request(couponWindow, src, dest, couponListener, main);
+            }
         } catch (Throwable t) {
             couponInflight = false;
+            if (useContent) couponContentFails++;
             if (++couponFails == 1) {
                 Glass.warn("Dock:拼多多领券窗口直采起不来: " + t);
             }
