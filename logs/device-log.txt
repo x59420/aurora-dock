@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:38:27
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:38:49
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 x468 · 视频层 2 · alpha 148 · luma 79 · 采样帧龄 16ms
@@ -1313,3 +1313,65 @@ x468 · 视频层 2 · alpha 148 · luma 79 · 采样帧龄 16ms
 12-19 12:38:25  I [支付宝] Dock:支付宝铺底链 格=3 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=4 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=962 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MsgTabComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
 12-19 12:38:25  I [支付宝] Dock:支付宝底色急扫 格=3
 12-19 12:38:25  I [支付宝] Dock:支付宝铺底链 格=3 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=962 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MsgTabComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:28  I [支付宝] Dock:支付宝铺底链 格=1 窗口底=2772 栏上沿=2515 候选=9 已扩=4 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1536 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FHVolkFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 PreHandleTouchRecyclerView 1280x24
+12-19 12:38:28  I [支付宝] Dock:底栏底色摘掉 View 1280x323
+12-19 12:38:28  I [支付宝] Dock:底栏底色摘掉 底栏整条 AURelativeLayout 1280x160
+12-19 12:38:28  I [支付宝] Dock:底栏伴生层压掉 底栏整条 AURelativeLayout 933x160
+12-19 12:38:28  I [支付宝] Dock:底栏伴生层压掉 底栏整条 SwitchTabLayout 933x160
+12-19 12:38:28  I [支付宝] Dock:底栏伴生层压掉 底栏整条 a 933x160
+12-19 12:38:28  I [支付宝] Dock:底栏底色摘掉 底部整宽底色 RoundFrameLayout 1280x323
+12-19 12:38:28  I [支付宝] Dock:底栏底色摘掉 底部整宽底色 View 1194x398
+12-19 12:38:28  I [支付宝] Dock:支付宝底色急扫 格=1
+12-19 12:38:28  I [支付宝] Dock:支付宝铺底链 格=1 窗口底=2772 栏上沿=2515 候选=9 已扩=4 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1349 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FHVolkFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 PreHandleTouchRecyclerView 1280x24
+12-19 12:38:28  W [支付宝] Dock:假底栏跳过（com.alipay.mobile.tabhomefeeds.multitab.ui.MultiTabBarLayout）
+12-19 12:38:28  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:38:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=4137 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:29  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:38:29  I [支付宝] Dock:支付宝铺底链 格=1 窗口底=2772 栏上沿=2515 候选=9 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1609 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FHVolkFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 PreHandleTouchRecyclerView 1280x24
+12-19 12:38:29  I [支付宝] Dock:底栏伴生层压掉 底栏整条 AURelativeLayout 1280x160
+12-19 12:38:29  I [支付宝] Dock:支付宝铺底链 格=1 窗口底=2772 栏上沿=2515 候选=7 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1268 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FHVolkFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 PreHandleTouchRecyclerView 1280x24
+12-19 12:38:30  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:38:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1036 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:31  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=18 已扩=6 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1656 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=
+12-19 12:38:31  I [支付宝] Dock:支付宝底色急扫 格=0
+12-19 12:38:31  I [支付宝] Dock:支付宝铺底链 格=1 窗口底=2772 栏上沿=2515 候选=7 已扩=2 还原=4 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1646 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FHVolkFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 PreHandleTouchRecyclerView 1280x24
+12-19 12:38:31  I [支付宝] Dock:支付宝底色急扫 格=1
+12-19 12:38:31  I [支付宝] Dock:支付宝铺底链 格=1 窗口底=2772 栏上沿=2515 候选=7 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1646 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FHVolkFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 PreHandleTouchRecyclerView 1280x24
+12-19 12:38:33  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1656 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:33  I [支付宝] Dock:支付宝底色急扫 格=4
+12-19 12:38:33  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=18 已扩=6 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1656 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=
+12-19 12:38:33  I [支付宝] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:38:33  I [支付宝] Dock:支付宝底色急扫 格=0
+12-19 12:38:33  I [支付宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 12:38:33  I [支付宝] Dock:整屏祖先带底色，不摘（摘了整页会发黑） LinearLayout 1280x2772
+12-19 12:38:33  I [支付宝] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SlideTransitionLayout 1280x2772
+12-19 12:38:33  I [支付宝] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-19 12:38:33  I [支付宝] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-19 12:38:33  I [支付宝] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 12:38:33  I [支付宝] Dock:底栏带层 View 1280x192@2515,2707 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-19 12:38:33  I [支付宝] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 12:38:33  I [支付宝] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 12:38:33  I [支付宝] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 12:38:33  I [支付宝] Dock:底栏带层 RelativeLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=13
+12-19 12:38:33  I [支付宝] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 12:38:33  I [支付宝] Dock:底栏带层 SlideTransitionLayout 1280x2772@0,2772 bg=GradientDrawable fg=- 原始alpha=1.0 子=3
+12-19 12:38:33  I [支付宝] Dock:底栏带层 RelativeLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-19 12:38:33  I [支付宝] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 12:38:33  I [支付宝] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 12:38:34  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=4 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1656 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:34  I [支付宝] Dock:支付宝底色急扫 格=4
+12-19 12:38:34  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1656 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:34  I [支付宝] Dock:Dock 收起（发起新页面，提前收）
+12-19 12:38:34  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1656 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
+12-19 12:38:36  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=0 已扩=0 还原=2 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=1656 明细:无 锚底抬=无
+12-19 12:38:36  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=0 已扩=0 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=1656 明细:无 锚底抬=无
+12-19 12:38:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1026 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=10041 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:43  I [微信] 微信:角标识别 微信=0 无候选
+12-19 12:38:43  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 12:38:43  I [微信] 微信:角标识别 发现=0 无候选
+12-19 12:38:43  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:38:44  I [支付宝] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 12:38:45  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:38:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1028 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:38:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1021 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
