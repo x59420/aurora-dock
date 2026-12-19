@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:43:01
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:43:21
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 x468 · 视频层 2 · alpha 148 · luma 79 · 采样帧龄 16ms
@@ -1603,3 +1603,33 @@ x468 · 视频层 2 · alpha 148 · luma 79 · 采样帧龄 16ms
 12-19 12:42:42  I [闲鱼] Dock:角标=[0, 0, 0, -1, 0]
 12-19 12:42:43  I [闲鱼] Dock:闲鱼占位高度=163px（原生底栏 0 / 归零前 163）
 12-19 12:42:43  I [闲鱼] 背景采样:这条是纯色，取景上移 468px 再采
+12-19 12:43:01  I [闲鱼] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 12:43:02  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:43:02  I [闲鱼] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:43:02  I [闲鱼] Dock:闲鱼直发点击 第3格 ForthMainTabView
+12-19 12:43:03  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1028 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:43:03  I [闲鱼] 背景采样：检测到视频层 1 个（FlutterTextureView）
+12-19 12:43:03  I [闲鱼] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 取景上移 468 · 1280x468 · 视频层 1 · alpha 255 · luma 234 · 取景上移 468
+12-19 12:43:03  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 234
+12-19 12:43:04  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1017 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:43:05  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 12:43:06  I [闲鱼] Dock:闲鱼直发点击 第0格 FirstMainTabView
+12-19 12:43:06  I [闲鱼] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 235
+12-19 12:43:06  I [闲鱼] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 235
+12-19 12:43:06  W [闲鱼] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 12:43:06  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:43:11  I [闲鱼] Dock:闲鱼直发点击 第0格 FirstMainTabView
+12-19 12:43:11  I [闲鱼] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 12:43:11  I [闲鱼] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:43:12  I [闲鱼] Dock:闲鱼直发点击 第4格 FifthMainTabView
+12-19 12:43:12  I [闲鱼] Dock:闲鱼直发点击 第0格 FirstMainTabView
+12-19 12:43:12  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1015 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:43:12  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=7901 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:43:12  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:43:14  I [闲鱼] Dock:闲鱼直发点击 第4格 FifthMainTabView
+12-19 12:43:15  I [闲鱼] Dock:Dock 收起（发起新页面，提前收）
+12-19 12:43:17  I [闲鱼] 背景采样:还是纯色，再上移一级到 936px
+12-19 12:43:17  I [闲鱼] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 12:43:17  I [闲鱼] Dock:Dock 收起（发起新页面，提前收）
+12-19 12:43:18  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 12:43:20  I [闲鱼] Dock:底栏底色摘掉 底栏带里那条纯色 View 1280x65
