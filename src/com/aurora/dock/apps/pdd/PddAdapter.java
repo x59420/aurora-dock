@@ -33,6 +33,7 @@ public final class PddAdapter extends HostAdapter {
     @Override public String[] splitLabels() { return PddAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return PddAssets.fixedLabels(); }
     @Override public int accent() { return PddAssets.accent(); }
+    @Override public int selectedLabelColor() { return PddAssets.selectedLabelColor(); }
     @Override public boolean selfDrawn() { return PddAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return PddAssets.nativeFirst(); }
     @Override public boolean stripGuardEveryFrame() { return true; }

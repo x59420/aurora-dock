@@ -31,6 +31,13 @@ public final class PddAssets {
 
     public static int accent() { return -2085340; }
 
+    /** 选中标签色 = 原生选中红 #E02E24，与选中实心图标原色同色
+     *  （官方位图选中态就是这个红，未选中灰 #666666 跟图标主色）。
+     *  以前没声明、靠显示层从图标位图算主色，用户问「文字怎么是
+     *  默认红色」——其实是原生红，但来源不写明就像默认色，现写死
+     *  声明并由控制器推给显示层，来源可查。 */
+    public static int selectedLabelColor() { return accent(); }
+
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return true; }
     public static boolean nativeFirst() { return false; }

@@ -2594,6 +2594,7 @@ public final class PddDockController {
                     // 点格即失效领券文案探针缓存：不失效要等 1 秒缓存
                     // 过期才认出领券面板，采样晚开、玻璃跳一下。
                     h.pddCouponProbeAt = 0L;
+                    if (index == 2) PddDock.noteCouponClick(h);
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
                     h.fanOpenAt = 0L;
@@ -12237,6 +12238,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setTabKeepLineColors(h.iconKeepLine);
                 iso.setIconSizes(h.iconSizes);
                 iso.setLabelTextSizeSp(h.labelTextSizeSp);
+                iso.setSelectedLabelColor(PddAssets.selectedLabelColor());
             }
 
             // 角标：抖音「消息」那种未读数。数字变了才重传（含变回 0 清掉）；

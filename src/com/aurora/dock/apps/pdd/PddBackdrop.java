@@ -158,7 +158,10 @@ public final class PddBackdrop {
         if (couponWindow == null || region.isEmpty() || couponDockTop <= 0) return;
         long now = SystemClock.uptimeMillis();
         if (couponInflight && now - couponInflightSince < 600L) return;
-        if (now - lastCouponAt < 40L) return;
+        // 40ms 节流=采样只有 25fps，领券页滑动时玻璃背景明显
+        // 慢一拍（用户报采样延迟）；内容根直采是同步 draw，
+        // 降到 16ms 跟快泵节拍对齐，仍防同帧重复采。
+        if (now - lastCouponAt < 16L) return;
         lastCouponAt = now;
         // 采样源改内容根视图（android.R.id.content）手动 draw：只采它
         // 自己的层，正下方领券内容原位进玻璃，Dock 玻璃是 decor 的
@@ -299,6 +302,10 @@ public final class PddBackdrop {
                 // 画进 dest：只画它自己的树，Dock 玻璃不在树里不回授。
                 Canvas dc = new Canvas(dest);
                 dc.drawColor(0, PorterDuff.Mode.CLEAR);
+                // 只画采样条带：不裁剪时整棵 RN 树每采一帧全遍历，
+                // 主线程被采样占住、画面本身也跟着迟。裁到 src 后
+                // 条带外子节点快速剔除。
+                dc.clipRect(0, 0, dest.getWidth(), dest.getHeight());
                 dc.translate(-src.left, -src.top);
                 croot.draw(dc);
                 couponListener.onPixelCopyFinished(PixelCopy.SUCCESS);

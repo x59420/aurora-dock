@@ -48,6 +48,15 @@ public final class PddDock {
 
     /** 领券面板是不是正开着（专属文案在屏上）：弹窗格不切 tab，
      *  选中名还停在上一格，视频格上打开时靠它退出视频保留原生。 */
+    /** 点了点我领券格的时刻：面板文案要等动画落位才上屏，
+     *  这段窗口内探针阴性只缓存 100ms 重扫（见 couponTextOnScreen）。 */
+    private static volatile long couponClickAt;
+
+    public static void noteCouponClick(PddDockController.Holder h) {
+        couponClickAt = android.os.SystemClock.uptimeMillis();
+        if (h != null) h.pddCouponProbeAt = 0L;
+    }
+
     public static boolean couponPanelOpen(PddDockController.Holder h) {
         return couponTextOnScreen(h);
     }
@@ -182,7 +191,15 @@ public final class PddDock {
     public static boolean couponTextOnScreen(PddDockController.Holder h) {
         if (h == null || h.bar == null) return false;
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - h.pddCouponProbeAt < 1000L) return h.pddCouponProbeHit;
+        // 阴性缓存是采样延迟的根：点格当帧失效缓存后立刻扫，
+        // 面板文案还没上屏扫到阴性，阴性再缓存整整 1 秒，
+        // 采样门晚开约 1 秒（用户报领券采样延迟）。点格后
+        // 3 秒窗口内阴性只缓存 100ms 重扫，文案一上屏就开门；
+        // 窗口外维持 1 秒，不给 RN 大树常态加扫描负担。
+        // 阳性维持 1 秒（面板开着文案一直在，不用勤扫）。
+        long cacheMs = h.pddCouponProbeHit ? 1000L
+                : (now - couponClickAt < 3000L ? 100L : 1000L);
+        if (now - h.pddCouponProbeAt < cacheMs) return h.pddCouponProbeHit;
         h.pddCouponProbeAt = now;
         boolean hit = false;
         View root = h.bar.getRootView();
