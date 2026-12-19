@@ -1,4 +1,4 @@
-Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:26:57
+Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:27:21
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 104 · 采样帧龄 66ms
@@ -1749,3 +1749,53 @@ Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:26:57
 12-19 20:26:56  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
 12-19 20:26:56  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=0 transY=0 alpha=0.0）
 12-19 20:26:57  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
+12-19 20:26:59  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=75
+12-19 20:26:59  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 20:26:59  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=0 transY=0 alpha=0.0）
+12-19 20:26:59  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:26:59  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2554 - 1280, 2772)）
+12-19 20:27:03  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 20:27:03  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 20:27:03  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 20:27:03  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=首页上滑隐藏（跟原生）
+12-19 20:27:03  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
+12-19 20:27:03  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-19 20:27:04  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=103
+12-19 20:27:04  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 2545-2623 alpha=1.0 被Dock压] [服务条款 2545-2623 alpha=1.0 被Dock压]
+12-19 20:27:04  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 20:27:04  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 20:27:04  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 20:27:04  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:04  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
+12-19 20:27:04  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-19 20:27:09  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
+12-19 20:27:09  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-19 20:27:09  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=110
+12-19 20:27:09  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:11  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 2545-2623 alpha=1.0 被Dock压 已救援] [服务条款 2545-2623 alpha=1.0 被Dock压]
+12-19 20:27:11  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 20:27:11  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 20:27:11  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 20:27:11  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-19 20:27:12  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 20:27:12  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 20:27:12  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
+12-19 20:27:12  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-19 20:27:14  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=首页上滑隐藏（跟原生）
+12-19 20:27:14  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=32
+12-19 20:27:14  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=3 dockTop=2473
+12-19 20:27:14  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:16  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 20:27:18  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 20:27:18  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 20:27:18  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 20:27:18  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 20:27:19  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=74
+12-19 20:27:19  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:19  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 20:27:19  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 20:27:19  I [YouTube] Dock:YouTube视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-19 20:27:19  I [YouTube] Dock:YouTube视频采样 PixelCopy 失败 code=3
+12-19 20:27:19  W [YouTube] 抓视频画面失败 code=3（画面受保护时玻璃退回内容树采样）
+12-19 20:27:19  I [YouTube] Dock:视频区保留原生（不抬控件/不去底色/不延伸，YT）
+12-19 20:27:19  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
