@@ -1,994 +1,7 @@
-Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:41:04
+Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-19 23:13:44
 （自动上传：用户打开软件后日志自动同步到仓库）
 
-3  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:15:13  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:15:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:15:17  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:15:17  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:15:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:15:27  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:15:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1047 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:15:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1050 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:15:30  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:15:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1040 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:15:33  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1032 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:15:34  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1037 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:15:35  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:15:35  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:15:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:00  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1019 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1066 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=10006 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:11  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:16:11  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:16:11  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:16:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:17  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:16:17  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1057 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:19  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1036 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:21  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:16:21  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:28  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:16:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1069 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1062 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:16:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1068 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:17:00  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:17:00  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:17:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1044 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:17:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:17:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1052 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:17:48  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:17:48  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1051 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:17:51  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:17:51  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1085 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:17:54  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:17:55  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:17:55  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:17:57  I [微信] 微信:角标识别 发现=0 无候选
-12-19 13:17:57  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:17:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1076 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:17:59  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:18:00  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:18:01  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:18:13  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:18:13  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:18:41  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:18:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:18:43  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:18:44  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:18:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:19:00  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1068 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:19:00  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:19:00  I [微信] 微信:角标识别 发现=0 无候选
-12-19 13:19:06  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:19:20  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:19:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1069 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:19:28  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:19:28  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:19:30  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:19:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1044 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:19:33  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1057 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:19:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1022 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:19:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1016 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:19:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1073 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:19:44  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:19:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1057 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:19:46  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:19:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:20:09  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:20:09  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=10162 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:20:09  I [微信] 微信:角标识别 发现=0 无候选
-12-19 13:20:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1016 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:20:16  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1019 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:20:18  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:20:19  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:20:19  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1057 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:20:25  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5206 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:20:25  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:20:27  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:20:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1065 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:20:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1066 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:20:29  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:20:29  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:21:22  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:21:22  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1149 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:21:22  I [微信] 微信:角标识别 发现=0 无候选
-12-19 13:21:30  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:21:30  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:21:30  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:21:56  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:21:56  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1043 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:21:58  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1040 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:21:59  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:21:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1068 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:02  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:03  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:03  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:10  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5719 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:10  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:11  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:14  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:14  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1066 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:25  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=10070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:25  I [微信] 微信:角标识别 发现=0 无候选
-12-19 13:22:25  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:26  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1068 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:29  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:29  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:22:29  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:22:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:41  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:44  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:46  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1062 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:47  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:50  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:56  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:57  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:22:59  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:22:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:23:10  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=10114 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:23:10  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:23:11  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:23:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:23:14  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1065 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:23:26  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:23:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:23:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1065 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:23:29  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:23:29  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:23:41  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:23:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1062 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:23:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1062 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:23:56  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:23:56  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:23:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1066 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:08  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:24:08  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:10  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:11  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:24:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1061 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:14  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:24:14  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:26  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:24:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1047 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:29  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:24:29  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:24:41  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:24:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1067 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:45  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:24:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1071 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:47  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:24:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1069 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:50  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:50  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:24:53  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:24:54  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:24:54  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=4137 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:56  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:24:56  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1023 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:24:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:25:11  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:25:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1082 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:25:14  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:25:14  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:25:26  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:25:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1065 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:25:28  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:25:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1067 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:25:30  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:25:30  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:25:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1065 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:25:31  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:25:31  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:25:32  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:25:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:25:41  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:25:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1081 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:25:43  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:25:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1066 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:25:56  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:25:56  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:25:58  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:25:58  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:26:11  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1057 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:26:13  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1061 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:26:19  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
-12-19 13:26:19  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 13:26:21  I [微信] 背景采样：检测到视频层 1 个（DynamicBackgroundGLSurfaceView）
-12-19 13:26:21  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 1 · alpha 255 · luma 240
-12-19 13:26:21  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=0ms
-12-19 13:26:21  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
-12-19 13:26:21  I [微信] 底栏:聊天进入，当帧收起 source=chat-node-addView:kh wasVisible=true hideCost=1ms
-12-19 13:26:21  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:26:22  I [微信] 底栏:发起新页面，提前收起
-12-19 13:26:22  W [微信] 底栏:ContactInfoUI 启动，已收起（不等 onResume）
-12-19 13:26:22  I [微信] 底栏:聊天/二级页启动信号 ChattingUI，当帧收起
-12-19 13:26:22  W [微信] 底栏:ChattingUI 启动，已收起（不等 onResume）
-12-19 13:26:23  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:26:24  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:24  I [微信] 微信:角标识别 发现=0 无候选
-12-19 13:26:26  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:27  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:28  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:29  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:29  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:26:29  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:26:30  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:32  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:33  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:34  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:34  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:26:35  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:36  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:38  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:39  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:40  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:41  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:42  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:44  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:45  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:46  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:47  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:49  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:50  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:51  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:52  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:53  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:55  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:56  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:56  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:26:57  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:58  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:26:59  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:26:59  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:01  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:02  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:03  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:04  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:05  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:07  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:08  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:27:08  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:09  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:10  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:11  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:13  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:14  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:15  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:17  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:17  I [微信] 底栏:聊天/二级页启动信号 ChattingUI，当帧收起
-12-19 13:27:20  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:20  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-19 13:27:20  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=ChattingUI
-12-19 13:27:20  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=false covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=false chatInput=false elapsed=376ms locked=false
-12-19 13:27:21  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:27:21  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:27:21  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-19 13:27:21  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=ContactInfoUI
-12-19 13:27:21  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
-12-19 13:27:21  I [微信] 底栏:kickShow 已确认首页，绕过显示锁摆回
-12-19 13:27:21  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
-12-19 13:27:21  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:27:21  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-19 13:27:21  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=1ms
-12-19 13:27:21  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 13:27:21  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 13:27:22  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
-12-19 13:27:26  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1032 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:27:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1065 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:27:28  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1098 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:27:30  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:27:30  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:27:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1035 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:27:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:27:33  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:33  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:27:35  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1041 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:27:37  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1046 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:27:38  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:27:38  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:27:40  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:27:42  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:27:54  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:28:08  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:28:21  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:28:24  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:28:35  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:29:09  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:29:13  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:29:27  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:29:34  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:29:42  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:29:55  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:29:59  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:30:20  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:30:24  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:30:24  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1023 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:30:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1025 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:30:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1101 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:30:34  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:30:34  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:30:35  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:30:36  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1090 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:31:07  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:31:07  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5523 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:31:13  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:31:17  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:31:17  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=916 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:31:25  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:31:25  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:31:25  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:31:25  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=948 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:31:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1087 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:31:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:31:29  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:31:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1076 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:31:31  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:31:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1088 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5200 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:28  I [微信] 微信:角标识别 微信=0 无候选
-12-19 13:32:28  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:32:28  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:32:28  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:32:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=939 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:31  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:32:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=934 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:35  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:32:36  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:32:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1058 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5222 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:39  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:32:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=942 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:46  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:46  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=904 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:57  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1057 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:59  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:32:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:32:59  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:33:03  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:33:05  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:33:05  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=981 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:33:05  I [微信] 微信:角标识别 微信=1 TextView "1" 18x18dp @65%,27% 红底
-12-19 13:33:05  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-19 13:33:06  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-19 13:33:06  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1062 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:33:08  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:33:08  I [微信] 微信:角标识别 微信=2 TextView "2" 18x18dp @65%,27% 红底
-12-19 13:33:08  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-19 13:33:10  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:33:12  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:33:12  I [微信] 微信:角标识别 微信=3 TextView "3" 18x18dp @65%,27% 红底
-12-19 13:33:12  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-19 13:33:12  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1087 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:33:18  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1057 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:33:20  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:33:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:33:20  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:33:36  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:33:36  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=8829 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:33:36  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:33:36  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:33:36  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:33:37  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:33:39  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:33:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1071 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:34:03  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:34:03  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1049 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:34:20  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:34:21  I [微信] 微信:角标识别 微信=3 TextView "3" 18x18dp @65%,27% 红底
-12-19 13:34:21  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:34:23  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1017 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:34:25  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:34:25  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1049 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:35:22  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:35:22  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:35:22  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:35:22  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1105 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:35:22  I [微信] 微信:角标识别 微信=3 TextView "3" 18x18dp @65%,27% 红底
-12-19 13:35:24  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1043 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:35:42  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:35:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1075 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:35:42  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:35:42  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:36:40  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5469 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:36:40  I [微信] 微信:角标识别 微信=3 TextView "3" 18x18dp @65%,27% 红底
-12-19 13:36:40  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:36:40  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:36:40  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:37:02  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:37:03  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:37:03  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1074 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:37:04  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:37:05  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:37:05  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:37:08  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:37:08  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1079 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:38:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1073 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:38:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=3498 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:38:45  I [微信] 微信:角标识别 微信=3 TextView "3" 18x18dp @65%,27% 红底
-12-19 13:38:45  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:38:45  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:38:45  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:38:47  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:38:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:38:49  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:38:49  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1076 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:38:54  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1065 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:39:54  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:39:54  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1074 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:39:57  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:39:57  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1023 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:40:30  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:40:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1476 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:40:52  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:40:52  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:40:56  I [微信] 微信:角标识别 微信=3 TextView "3" 18x18dp @65%,27% 红底
-12-19 13:40:56  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:40:56  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:40:56  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1061 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:42:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:42:32  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:42:33  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:42:33  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1051 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:42:35  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:42:36  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:42:36  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1083 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:42:39  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:42:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:42:50  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1078 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:42:51  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1062 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:42:52  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:42:52  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:43:00  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:43:00  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:43:01  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:43:01  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1069 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:43:16  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=961 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:43:31  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:43:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5706 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:43:31  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:43:31  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:43:33  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:43:33  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1061 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:21  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1089 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:22  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:44:22  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1071 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:34  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:44:34  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:44:34  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=914 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:34  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:44:35  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1424 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:42  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:44:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1065 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=910 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:48  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:44:56  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1073 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:44:56  I [微信] 微信:角标识别 微信=5 TextView "5" 18x18dp @65%,27% 红底
-12-19 13:45:13  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:45:13  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1084 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:45:15  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:45:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1074 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:46:08  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:46:08  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:46:08  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=931 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:46:08  I [微信] 微信:角标识别 微信=5 TextView "5" 18x18dp @65%,27% 红底
-12-19 13:46:40  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:47:14  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:47:14  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:47:14  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=10020 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:47:14  I [微信] 微信:角标识别 微信=5 TextView "5" 18x18dp @65%,27% 红底
-12-19 13:47:14  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:47:14  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:47:14  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:47:17  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:47:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1041 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:47:31  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:47:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1033 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:47:33  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1041 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:47:55  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:48:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1065 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:48:43  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:48:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:48:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1049 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:48:46  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1039 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:48:48  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:48:48  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:48:48  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:48:54  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:49:03  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:49:06  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=12067 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:49:06  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:49:12  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:49:12  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:49:20  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:49:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=936 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:49:52  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:49:53  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:49:55  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=10132 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:49:55  I [微信] 微信:角标识别 微信=5 TextView "5" 18x18dp @65%,27% 红底
-12-19 13:49:55  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:49:55  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:49:55  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:49:56  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:49:56  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1027 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:49:58  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1073 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:50:09  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:50:09  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=10135 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:50:11  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:50:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:50:13  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:50:13  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1091 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:50:14  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:50:22  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:50:22  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1077 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:50:24  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:50:24  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1062 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:50:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:50:28  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:50:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1075 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:50:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:50:39  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:50:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5942 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:50:56  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:50:56  I [微信] 微信:角标识别 微信=5 TextView "5" 18x18dp @65%,27% 红底
-12-19 13:50:56  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:50:56  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:51:17  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:51:17  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=934 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:52:37  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=925 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:52:37  I [微信] 微信:角标识别 微信=5 TextView "5" 18x18dp @65%,27% 红底
-12-19 13:52:37  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:52:37  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:52:48  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:53:08  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1043 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:53:08  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=10108 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:53:08  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:53:11  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:53:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:53:12  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:53:12  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:53:13  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:53:13  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1056 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:53:57  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:53:57  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:53:59  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:53:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1077 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:54:00  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:54:02  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1079 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:54:51  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:54:51  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=916 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:55:05  I [微信] 微信:角标识别 微信=5 TextView "5" 18x18dp @65%,27% 红底
-12-19 13:55:05  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:55:05  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:55:05  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:55:18  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 13:55:18  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1058 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:55:22  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:55:22  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:55:55  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1077 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:55:55  I [微信] 微信:角标识别 微信=5 TextView "5" 18x18dp @65%,27% 红底
-12-19 13:55:55  I [微信] 微信:角标识别 通讯录=0 无候选
-12-19 13:55:55  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-19 13:55:55  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 13:56:25  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1061 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:56:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1084 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:56:45  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-19 13:56:46  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1051 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 13:56:46  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=941 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:03  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1031 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:03  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 17:11:12  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:12  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1035 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1078 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:29  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 17:11:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1071 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1040 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:31  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1029 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:34  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:34  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1024 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1013 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:41  I [微信] 微信:角标识别 微信=0 无候选
-12-19 17:11:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1040 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:43  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 17:11:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=957 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:57  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1025 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-19 17:11:57  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-19 17:14:35  I [小红书] Dock:入口心跳 设置同步=有更新 日志=开
-12-19 17:14:35  I [小红书] Dock:入口心跳 设置请求=已发
-12-19 17:14:35  I [小红书] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-19 17:14:36  I [小红书] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 17:14:36  I [小红书] Dock:设置已同步（日志 开）
-12-19 17:14:36  I [小红书] 设置:收到设置界面的改动，立刻应用
-12-19 17:14:36  I [小红书] Dock:入口心跳 设置请求=已发
-12-19 17:14:37  I [小红书] Dock:设置已同步（日志 开）
-12-19 17:14:37  I [小红书] 设置:收到设置界面的改动，立刻应用
-12-19 17:14:37  I [小红书] 背景采样:还是纯色，再上移一级到 936px
-12-19 17:14:37  I [小红书] Dock:Dock 自愈（宿主回到前台）
-12-19 17:14:37  I [小红书] Dock:Dock 收起（NoteDetailActivity 启动）
-12-19 17:14:37  I [小红书] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-19 17:14:37  I [小红书] Dock:入口心跳 设置请求=已发
-12-19 17:14:40  I [小红书] Dock:设置已同步（日志 开）
-12-19 17:14:40  I [小红书] 设置:收到设置界面的改动，立刻应用
-12-19 17:14:40  I [小红书] Dock:Dock 收起（上面压了另一页（NoteDetailActivity））
-12-19 17:14:40  I [小红书] Dock:显隐在抖，5 秒内保持显示
-12-19 17:14:40  I [小红书] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（NoteDetailActivity）
-12-19 17:14:41  I [小红书] 设置:收到设置界面的改动，立刻应用
-12-19 17:14:41  I [小红书] Dock:Dock 收起（上面压了另一页（NoteDetailActivity））
-12-19 17:14:41  I [小红书] Dock:这一页显隐反复来回，6 秒内不再收放
-12-19 17:14:41  I [小红书] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 17:14:43  I [小红书] Dock:Dock 收起（同一 App 的另一页在前台）
-12-19 17:14:49  I [小红书] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（NoteDetailActivity）
-12-19 17:14:49  I [小红书] Dock:整屏祖先带底色，不摘（摘了整页会发黑） IndexView 1280x2772
-12-19 17:14:49  I [小红书] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-19 17:14:49  I [小红书] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
-12-19 17:14:49  I [小红书] Dock:底栏带层 SwipeBackLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-19 17:14:49  I [小红书] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-19 17:14:49  I [小红书] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-19 17:14:49  I [小红书] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-19 17:14:49  I [小红书] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-19 17:14:49  I [小红书] Dock:底栏带层 IndexView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=2
-12-19 17:14:49  I [小红书] Dock:底栏带层 ContentView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-19 17:14:49  I [小红书] Dock:底栏带层 ConstraintLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
-12-19 17:14:49  I [小红书] Dock:底栏带层 ExploreScrollableViewPager 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-19 17:14:49  I [小红书] Dock:底栏带层 TabBarView 1280x211@2561,2772 bg=- fg=- 原始alpha=1.0 [已压] [已摘底色] 子=6
-12-19 17:14:49  I [小红书] 小红书:角标识别 消息=0 无候选
-12-19 17:14:49  I [小红书] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 17:14:50  I [小红书] Dock:Dock 收起（同一 App 的另一页在前台）
-12-19 17:14:59  I [小红书] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（NoteDetailActivity）
-12-19 20:25:54  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-19 20:25:54  I [YouTube] Dock:入口心跳 设置请求=已发
-12-19 20:25:54  I [YouTube] Dock:设置已同步（日志 开）
-12-19 20:25:54  I [YouTube] Dock:已挂上系统生命周期回调
-12-19 20:25:54  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
-12-19 20:25:54  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-19 20:25:54  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
-12-19 20:25:54  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[ConstraintLayout Space Space FrameLayout ClippedCircularImageView AppCompatImageView Space ViewStub ViewStub ] drawables=[BitmapDrawable GradientDrawable ] 格子=0x0 vis=0 alpha=1.0 整格渲染=图标区无内容 1600x195 判据=圆View=ClippedCircularImageView 0x0 vis=0 d=BitmapDrawable 78x78 原图=72x72/ARGB_8888 占位盘拒#0 原图=72x72/ARGB_8888 格未布局0x0 栏无墨 栏固定=0.00 账号候选0 
-12-19 20:25:54  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
-12-19 20:25:54  I [YouTube] Dock:角标=[0, 0, 0, 0]
-12-19 20:25:54  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
-12-19 20:25:54  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-19 20:25:54  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:25:54  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:25:54  I [YouTube] Dock:底栏采样基线 2 层
-12-19 20:25:54  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
-12-19 20:25:54  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
-12-19 20:25:54  I [YouTube] [QQ玻璃] 玻璃已绘制
-12-19 20:25:54  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=58
-12-19 20:25:55  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
-12-19 20:25:55  I [Instagram] Dock:入口心跳 设置请求=已发
-12-19 20:25:57  I [Instagram] Dock:设置已同步（日志 开）
-12-19 20:25:57  I [Instagram] Dock:已挂上系统生命周期回调
-12-19 20:25:57  I [Instagram] 设置:收到设置界面的改动，立刻应用
-12-19 20:25:59  I [Instagram] Dock:InstagramTexture 已切TextureView
-12-19 20:25:59  I [Instagram] 设置:收到设置界面的改动，立刻应用
-12-19 20:26:34  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-19 20:26:34  I [YouTube] Dock:入口心跳 设置请求=已发
-12-19 20:26:34  I [YouTube] Dock:设置已同步（日志 开）
-12-19 20:26:34  I [YouTube] Dock:已挂上系统生命周期回调
-12-19 20:26:34  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
-12-19 20:26:34  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-19 20:26:34  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
-12-19 20:26:34  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[ConstraintLayout Space Space FrameLayout ClippedCircularImageView AppCompatImageView Space ViewStub ViewStub ] drawables=[BitmapDrawable GradientDrawable ] 格子=0x0 vis=0 alpha=1.0 整格渲染=图标区无内容 1600x195 判据=圆View=ClippedCircularImageView 0x0 vis=0 d=BitmapDrawable 78x78 原图=72x72/ARGB_8888 占位盘拒#0 原图=72x72/ARGB_8888 格未布局0x0 栏无墨 栏固定=0.00 账号候选0 
-12-19 20:26:34  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
-12-19 20:26:34  I [YouTube] Dock:角标=[0, 0, 0, 0]
-12-19 20:26:34  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
-12-19 20:26:34  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-19 20:26:34  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:26:34  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:26:34  I [YouTube] Dock:底栏采样基线 2 层
-12-19 20:26:34  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
-12-19 20:26:34  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
-12-19 20:26:34  I [YouTube] [QQ玻璃] 玻璃已绘制
-12-19 20:26:34  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=58
-12-19 20:26:35  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-19 20:26:35  I [YouTube] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-19 20:26:35  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
-12-19 20:26:35  I [YouTube] Dock:末格头像抓到 路径=圆形头像View原图
-12-19 20:26:35  I [YouTube] Dock:末格头像已抓到
-12-19 20:26:35  I [YouTube] 设置:收到设置界面的改动，立刻应用
-12-19 20:26:35  I [YouTube] Dock:玻璃层已拆除
-12-19 20:26:38  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-19 20:26:38  I [YouTube] Dock:入口心跳 设置请求=已发
-12-19 20:26:39  I [YouTube] Dock:设置已同步（日志 开）
-12-19 20:26:39  I [YouTube] Dock:已挂上系统生命周期回调
-12-19 20:26:39  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
-12-19 20:26:39  I [YouTube] 设置:收到设置界面的改动，立刻应用
-12-19 20:26:44  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-19 20:26:44  I [YouTube] Dock:入口心跳 设置请求=已发
-12-19 20:26:46  I [YouTube] Dock:设置已同步（日志 开）
-12-19 20:26:46  I [YouTube] Dock:已挂上系统生命周期回调
-12-19 20:26:46  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
-12-19 20:26:46  I [YouTube] 设置:收到设置界面的改动，立刻应用
-12-19 20:26:49  I [YouTube] 设置:收到设置界面的改动，立刻应用
-12-19 20:26:51  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-19 20:26:51  I [YouTube] Dock:入口心跳 设置请求=已发
-12-19 20:26:52  I [YouTube] Dock:设置已同步（日志 开）
-12-19 20:26:52  I [YouTube] Dock:已挂上系统生命周期回调
-12-19 20:26:52  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
-12-19 20:26:52  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-19 20:26:52  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
-12-19 20:26:52  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[ConstraintLayout Space Space FrameLayout ClippedCircularImageView AppCompatImageView Space ViewStub ViewStub ] drawables=[BitmapDrawable GradientDrawable ] 格子=0x0 vis=0 alpha=1.0 整格渲染=图标区无内容 1600x195 判据=圆View=ClippedCircularImageView 0x0 vis=0 d=BitmapDrawable 78x78 原图=72x72/ARGB_8888 占位盘拒#0 原图=72x72/ARGB_8888 格未布局0x0 栏无墨 栏固定=0.00 账号候选0 
-12-19 20:26:52  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
-12-19 20:26:52  I [YouTube] Dock:角标=[0, 0, 0, 0]
-12-19 20:26:52  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
-12-19 20:26:52  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-19 20:26:52  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:26:52  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:26:52  I [YouTube] Dock:底栏采样基线 2 层
-12-19 20:26:52  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
-12-19 20:26:52  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
-12-19 20:26:52  I [YouTube] [QQ玻璃] 玻璃已绘制
-12-19 20:26:52  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=58
-12-19 20:26:52  I [YouTube] 设置:收到设置界面的改动，立刻应用
-12-19 20:26:54  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
-12-19 20:26:54  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-19 20:26:54  I [YouTube] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-19 20:26:54  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
-12-19 20:26:54  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=8 transY=0 alpha=0.0）
-12-19 20:26:54  I [YouTube] Dock:末格头像抓到 路径=圆形头像View原图
-12-19 20:26:54  I [YouTube] Dock:末格头像已抓到
-12-19 20:26:54  I [YouTube] 设置:收到设置界面的改动，立刻应用
-12-19 20:26:56  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
-12-19 20:26:56  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=0 transY=0 alpha=0.0）
-12-19 20:26:57  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
-12-19 20:26:59  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=75
-12-19 20:26:59  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-19 20:26:59  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=0 transY=0 alpha=0.0）
-12-19 20:26:59  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:26:59  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2554 - 1280, 2772)）
-12-19 20:27:03  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
-12-19 20:27:03  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
-12-19 20:27:03  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
-12-19 20:27:03  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=首页上滑隐藏（跟原生）
-12-19 20:27:03  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
-12-19 20:27:03  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
-12-19 20:27:04  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=103
-12-19 20:27:04  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 2545-2623 alpha=1.0 被Dock压] [服务条款 2545-2623 alpha=1.0 被Dock压]
-12-19 20:27:04  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
-12-19 20:27:04  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
-12-19 20:27:04  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
-12-19 20:27:04  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:04  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
-12-19 20:27:04  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
-12-19 20:27:09  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
-12-19 20:27:09  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
-12-19 20:27:09  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=110
-12-19 20:27:09  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:11  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 2545-2623 alpha=1.0 被Dock压 已救援] [服务条款 2545-2623 alpha=1.0 被Dock压]
-12-19 20:27:11  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
-12-19 20:27:11  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
-12-19 20:27:11  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
-12-19 20:27:11  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
-12-19 20:27:12  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
-12-19 20:27:12  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
-12-19 20:27:12  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
-12-19 20:27:12  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
-12-19 20:27:14  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=首页上滑隐藏（跟原生）
-12-19 20:27:14  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=32
-12-19 20:27:14  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=3 dockTop=2473
-12-19 20:27:14  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:16  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-19 20:27:18  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
-12-19 20:27:18  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
-12-19 20:27:18  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
-12-19 20:27:18  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
-12-19 20:27:19  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=74
-12-19 20:27:19  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:19  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
-12-19 20:27:19  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-19 20:27:19  I [YouTube] Dock:YouTube视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
-12-19 20:27:19  I [YouTube] Dock:YouTube视频采样 PixelCopy 失败 code=3
-12-19 20:27:19  W [YouTube] 抓视频画面失败 code=3（画面受保护时玻璃退回内容树采样）
-12-19 20:27:19  I [YouTube] Dock:视频区保留原生（不抬控件/不去底色/不延伸，YT）
-12-19 20:27:19  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-19 20:27:22  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:27:22  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:22  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-19 20:27:22  I [YouTube] Dock:视频流收起成按钮（上滑翻页）
-12-19 20:27:22  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-19 20:27:24  I [YouTube] Dock:视频流展开（点圆展开）
-12-19 20:27:24  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=62
-12-19 20:27:24  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-19 20:27:24  I [YouTube] Dock:YouTubeTexture 换面无帧，装回SurfaceView回落帧捕获
-12-19 20:27:24  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
-12-19 20:27:24  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-19 20:27:24  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-19 20:27:24  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=首页上滑隐藏（跟原生）
-12-19 20:27:26  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-19 20:27:26  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:27:26  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:26  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-19 20:27:26  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
-12-19 20:27:27  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
-12-19 20:27:27  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
-12-19 20:27:27  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
-12-19 20:27:27  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
-12-19 20:27:27  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
-12-19 20:27:30  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=104
-12-19 20:27:31  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
-12-19 20:27:31  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
-12-19 20:27:31  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
-12-19 20:27:31  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:31  I [YouTube] Dock:Dock 收起（首页上滑隐藏（跟原生））
-12-19 20:27:31  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-19 20:27:32  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=8 transY=0 alpha=0.0）
-12-19 20:27:34  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
-12-19 20:27:34  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
-12-19 20:27:34  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
-12-19 20:27:34  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
-12-19 20:27:34  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
-12-19 20:27:34  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=104
-12-19 20:27:36  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-19 20:27:36  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2289 目标=2460 shift=0
-12-19 20:27:36  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2289 目标=2460 shift=0
-12-19 20:27:36  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→474 底边=2934 dockTop=2473
-12-19 20:27:36  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:36  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 2049-2127 alpha=1.0 Dock上方] [服务条款 2049-2127 alpha=1.0 Dock上方]
-12-19 20:27:36  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
-12-19 20:27:44  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
-12-19 20:27:44  I [Instagram] Dock:入口心跳 设置请求=已发
-12-19 20:27:48  I [Instagram] Dock:设置已同步（日志 开）
-12-19 20:27:48  I [Instagram] Dock:已挂上系统生命周期回调
-12-19 20:27:48  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-19 20:27:48  I [Instagram] Instagram:角标识别 消息=0 无候选
-12-19 20:27:48  I [Instagram] Dock:末格头像抓到 路径=圆形头像View drawable
-12-19 20:27:48  I [Instagram] Dock:末格头像已抓到
-12-19 20:27:48  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-19 20:27:48  I [Instagram] Dock:角标=[0, 0, 0, 0, 0]
-12-19 20:27:48  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
-12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-19 20:27:48  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:27:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:48  I [Instagram] Dock:底栏采样基线 2 层
-12-19 20:27:48  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x247 @0,2525 tabs=5）
-12-19 20:27:48  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
-12-19 20:27:48  I [Instagram] 设置:收到设置界面的改动，立刻应用
-12-19 20:27:48  I [Instagram] [QQ玻璃] 玻璃已绘制
-12-19 20:27:48  I [Instagram] Dock:视频区保留原生（不抬控件/不去底色/不延伸，IG）
-12-19 20:27:48  I [Instagram] Dock:Instagram 面板近失 bottom_sheet_camera_container 1280x2620@152 geo=true 屏=1280x2772
-12-19 20:27:48  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 48ms
-12-19 20:27:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 48ms
-12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=38 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 90ms
-12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 26ms
-12-19 20:27:48  I [Instagram] Dock:InstagramTexture 已切TextureView
-12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 106 · luma 49 · 采样帧龄 126ms
-12-19 20:27:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 106 · luma 49 · 采样帧龄 126ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 106 · luma 49 · 采样帧龄 198ms
-12-19 20:27:48  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
-12-19 20:27:48  I [Instagram] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-19 20:27:48  I [Instagram] Dock:窗口链拉到屏底（第 1 次，com.instagram.android）
-12-19 20:27:48  I [Instagram] Dock:Instagram 延伸链 rootH=2772 ViewPager2(h=2620,padB=0,parent=IgFrameLayout,kids=17) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
-12-19 20:27:48  I [Instagram] Dock:Instagram 延伸链 rootH=2772 IgFrameLayout(h=2373,padB=0,parent=IgFrameLayout,kids=17) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
-12-19 20:27:48  I [Instagram] Dock:Instagram 内容链已延伸到屏底（pager/main 容器）
-12-19 20:27:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 49 · 采样帧龄 1278ms
-12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 7 · 采样帧龄 27ms
-12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=93 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 32 · 采样帧龄 36ms
-12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=78 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 12 · 采样帧龄 27ms
-12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 10 · 采样帧龄 37ms
-12-19 20:27:50  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-19 20:27:50  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:27:50  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 191 · luma 10 · 采样帧龄 675ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:50  I [Instagram] 设置:收到设置界面的改动，立刻应用
-12-19 20:27:51  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=3 dockTop=2473
-12-19 20:27:52  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2509ms
-12-19 20:27:55  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 5703ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:27:58  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-19 20:27:58  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
-12-19 20:28:00  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 10706ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:28:00  I [Instagram] Dock:Instagram 上下文 选中格=2 底栏在位=true（Reels 保留原生，控件不抬）
-12-19 20:28:00  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-19 20:28:00  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 11341ms
-12-19 20:28:00  I [Instagram] Dock:视频区保留原生（不抬控件/不去底色/不延伸，IG）
-12-19 20:28:00  I [Instagram] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 11442ms
-12-19 20:28:00  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 47 · 采样帧龄 11479ms
-12-19 20:28:00  I [YouTube] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 20:28:01  I [Instagram] Dock:Instagram 上下文 选中格=1 底栏在位=true（Reels 保留原生，控件不抬）
-12-19 20:28:01  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 57ms
-12-19 20:28:01  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 158ms
-12-19 20:28:01  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:28:01  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 106 · luma 48 · 采样帧龄 916ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:28:02  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-19 20:28:02  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=3 dockTop=2473
-12-19 20:28:04  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2522ms
-12-19 20:28:07  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 5946ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:28:07  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
-12-19 20:28:07  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
-12-19 20:28:09  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 73 · 采样帧龄 26ms
-12-19 20:28:09  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-19 20:28:09  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 64 · 采样帧龄 29ms
-12-19 20:28:09  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 64 · 采样帧龄 29ms
-12-19 20:28:09  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 119 · 采样帧龄 31ms
-12-19 20:28:11  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:28:11  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 119 · 采样帧龄 588ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:28:11  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-19 20:28:11  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 119 · 采样帧龄 858ms
-12-19 20:28:11  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 119 · 采样帧龄 917ms
-12-19 20:28:11  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
-12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=82 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 134 · 采样帧龄 30ms
-12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=42 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 103 · 采样帧龄 30ms
-12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=5 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 41 · 采样帧龄 33ms
-12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 41 · 采样帧龄 83ms
-12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 10 · 采样帧龄 88ms
-12-19 20:28:13  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:28:13  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 21 · luma 10 · 采样帧龄 835ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:28:14  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2528ms
-12-19 20:28:18  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 5876ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:28:19  I [Instagram] Dock:Instagram 上下文 选中格=2 底栏在位=true（Reels 保留原生，控件不抬）
-12-19 20:28:19  I [Instagram] Dock:视频区保留原生（不抬控件/不去底色/不延伸，IG）
-12-19 20:28:19  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 7933ms
-12-19 20:28:19  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-19 20:28:19  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 7943ms
-12-19 20:28:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 47 · 采样帧龄 8006ms
-12-19 20:28:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=19 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 46 · 采样帧龄 25ms
-12-19 20:28:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=4 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 25 · 采样帧龄 49ms
-12-19 20:28:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 7 · 采样帧龄 97ms
-12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 16 · 采样帧龄 44ms
-12-19 20:28:21  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
-12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=34 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 16 · 采样帧龄 34ms
-12-19 20:28:21  I [Instagram] Dock:Instagram 上下文 选中格=1 底栏在位=true（Reels 保留原生，控件不抬）
-12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=25 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 15 · 采样帧龄 48ms
-12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=20 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 9 · 采样帧龄 25ms
-12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=19 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 8 · 采样帧龄 33ms
-12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=13 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 8 · 采样帧龄 37ms
-12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 5 · 采样帧龄 32ms
-12-19 20:28:21  I [Instagram] Dock:视频流展开（回滑）
-12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 134 · 采样帧龄 24ms
-12-19 20:28:23  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 12 · 采样帧龄 77ms
-12-19 20:28:23  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-19 20:28:25  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 17 · 采样帧龄 30ms
-12-19 20:28:36  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 20 · 采样帧龄 26ms
-12-19 20:28:36  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 16 · 采样帧龄 91ms
-12-19 20:28:37  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-19 20:28:40  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 19 · 采样帧龄 64ms
-12-19 20:28:45  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 17 · 采样帧龄 40ms
-12-19 20:28:45  I [Instagram] Instagram:角标识别 消息=0 无候选
-12-19 20:28:47  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=32 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 15 · 采样帧龄 244ms
-12-19 20:28:47  I [Instagram] Dock:Instagram 评论/分享/更多面板开着，Dock 收起（bottom_sheet_container 1280x2620@152）
-12-19 20:28:47  I [Instagram] Dock:Instagram Dock 收起（评论 / 分享 / 更多面板盖住）hideCost tick=238
-12-19 20:28:49  I [Instagram] Dock:Instagram 面板关了，Dock 放回（容器GONE）
-12-19 20:28:49  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=245
-12-19 20:28:49  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 15 · 采样帧龄 1731ms
-12-19 20:28:49  I [Instagram] Dock:Dock 收起（发起新页面，提前收）
-12-19 20:28:49  I [Instagram] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=评论 / 分享 / 更多面板盖住
-12-19 20:29:00  I [Instagram] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=评论 / 分享 / 更多面板盖住
-12-19 20:29:10  I [Instagram] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=评论 / 分享 / 更多面板盖住
-12-19 20:29:20  I [YouTube] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-19 20:29:20  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-19 20:29:20  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=3 dockTop=2473
-12-19 20:29:20  I [Instagram] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=评论 / 分享 / 更多面板盖住
-12-19 20:29:27  I [Instagram] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 37899ms
-12-19 20:29:27  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 37900ms
-12-19 20:29:27  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 12 · 采样帧龄 37978ms
-12-19 20:29:27  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=38 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 12 · 采样帧龄 44ms
-12-19 20:29:27  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 12 · 采样帧龄 31ms
-12-19 20:29:27  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
-12-19 20:29:27  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=35 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 11 · 采样帧龄 31ms
-12-19 20:29:27  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 11 · 采样帧龄 108ms
-12-19 20:29:27  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 15 · 采样帧龄 74ms
-12-19 20:29:28  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 20:29:28  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 63 · luma 9 · 采样帧龄 547ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-19 20:29:28  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-19 20:29:28  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 63 · luma 9 · 采样帧龄 995ms
-12-19 20:29:28  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=77 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 88 · 采样帧龄 31ms
+理层=true Surface层=false 视频页=true 收起=true 覆盖=77 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 88 · 采样帧龄 31ms
 12-19 20:29:28  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=43 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 86 · 采样帧龄 27ms
 12-19 20:29:28  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 52 · 采样帧龄 22ms
 12-19 20:29:31  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
@@ -1582,3 +595,584 @@ Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:41:04
 12-19 20:40:59  I [Instagram] Dock:Instagram 上下文 选中格=1 底栏在位=true（Reels 保留原生，控件不抬）
 12-19 20:40:59  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=25 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 88 · 采样帧龄 30ms
 12-19 20:41:01  I [Instagram] Dock:Instagram 上下文 选中格=1 底栏在位=false（Reels 保留原生，控件不抬）
+12-19 20:41:04  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 63 · luma 48 · 采样帧龄 37ms
+12-19 20:41:05  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 20:41:09  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 63 · luma 48 · 采样帧龄 31ms
+12-19 20:41:12  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
+12-19 20:41:14  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 63 · luma 48 · 采样帧龄 23ms
+12-19 20:41:17  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 20:41:19  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 63 · luma 48 · 采样帧龄 60ms
+12-19 21:03:22  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 21:03:48  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=237 上移=0 说明=领券窗口直采 ok 原位镜像填充 采样页=开(点我领券) 选中=2/点我领券 画=2823/失败0 取景上移=开 票=0/0/5/0/0
+12-19 21:03:48  I [拼多多] 背景采样: frame · 领券窗口直采 ok 原位镜像填充 · 1280x468 · 视频层 0 · alpha 255 · luma 249 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 21:03:48  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
+12-19 21:03:48  I [拼多多] 拼多多:角标识别 聊天=0 无候选
+12-19 21:03:48  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
+12-19 21:03:48  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-19 21:03:49  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
+12-19 21:03:49  I [拼多多] Dock:拼多多领券采样首帧（原位 alpha=255 luma=222 方差=2804）
+12-19 21:03:49  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=169px 目标底边=2525 dockTop=2538
+12-19 21:03:49  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
+12-19 21:03:51  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2525 dockTop=2538
+12-19 21:03:51  I [拼多多] 拼多多:角标识别 首页=0 无候选
+12-19 21:03:51  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
+12-19 21:03:51  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=169px 目标底边=2525 dockTop=2538
+12-19 21:03:51  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 21:03:52  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2525 dockTop=2538
+12-19 21:03:52  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=169px 目标底边=2525 dockTop=2538
+12-19 21:03:54  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2525 dockTop=2538
+12-19 21:03:54  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=38px 目标底边=2525 dockTop=2538
+12-19 21:03:54  I [拼多多] Dock:视频区保留原生（不抬控件/不去底色/不延伸/挡板只盖胶囊，PDD）
+12-19 21:03:54  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false 领券窗口直采 ok 原位镜像填充 · 1280x468 · 视频层 0 · alpha 255 · luma 147 · 采样帧龄 -1ms
+12-19 21:03:54  I [拼多多] Dock:拼多多采样开（多多视频，视频帧/位图进 backdrop 模糊）
+12-19 21:03:54  I [拼多多] 背景采样：检测到视频层 2 个（GLRenderTextureView）
+12-19 21:03:54  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false 领券窗口直采 ok 原位镜像填充 · 1280x468 · 视频层 2 · alpha 148 · luma 131 · 采样帧龄 -1ms
+12-19 21:03:54  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 170 · luma 133 · 采样帧龄 -1ms
+12-19 21:03:56  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
+12-19 21:03:56  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 21:03:57  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 21:03:58  I [拼多多] Dock:视频流收起成按钮（上滑翻页）
+12-19 21:03:58  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 112 · 采样帧龄 46ms
+12-19 21:03:58  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=44 上移=0 说明=ok 采样页=开(多多视频) 选中=1/多多视频 画=3398/失败0 取景上移=开 票=0/1/0/0/0
+12-19 21:04:00  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 148 · luma 105 · 采样帧龄 20ms
+12-19 21:04:00  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=94 停采=false ok · 1280x468 · 视频层 2 · alpha 170 · luma 109 · 采样帧龄 17ms
+12-19 21:04:00  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=92 停采=false ok · 1280x468 · 视频层 2 · alpha 170 · luma 109 · 采样帧龄 51ms
+12-19 21:04:00  I [拼多多] 背景采样：检测到视频层 1 个（GLRenderTextureView）
+12-19 21:04:00  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 148 · luma 100 · 采样帧龄 28ms
+12-19 21:04:03  I [拼多多] 背景采样：检测到视频层 2 个（GLRenderTextureView）
+12-19 21:04:03  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 106 · 采样帧龄 21ms
+12-19 21:04:03  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 148 · luma 106 · 采样帧龄 21ms
+12-19 21:04:07  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 21:04:07  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 21 · luma 15 · 采样帧龄 2234ms
+12-19 21:04:08  I [拼多多] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 50 · 采样帧龄 2505ms
+12-19 21:04:08  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 102 · 采样帧龄 2564ms
+12-19 21:04:08  I [拼多多] Dock:Dock 收起（宿主弹层 / 对话框打开，记账=1 收起圆=true）
+12-19 21:04:10  I [拼多多] Dock:宿主弹层关闭（记账=0，全关后 Dock 恢复收起圆）
+12-19 21:04:10  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-19 21:04:10  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2772(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=117 上移=0 说明=ok 采样页=开(多多视频) 选中=1/多多视频 画=3918/失败0 取景上移=开 票=0/4/0/0/0
+12-19 21:04:10  I [拼多多] Dock:Dock 恢复显示
+12-19 21:04:10  I [拼多多] Dock:视频流收起成按钮（弹层关闭恢复）
+12-19 21:04:13  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 170 · luma 98 · 采样帧龄 7298ms
+12-19 21:04:18  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 170 · luma 121 · 采样帧龄 12312ms
+12-19 21:04:18  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=弹层在前台（评论 / 对话框）
+12-19 21:04:21  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2772(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=120 上移=0 说明=ok 采样页=开(多多视频) 选中=1/多多视频 画=4138/失败0 取景上移=开 票=0/3/0/0/0
+12-19 21:04:23  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 170 · luma 118 · 采样帧龄 17368ms
+12-19 21:04:25  I [拼多多] Dock:Dock 收起（宿主弹层 / 对话框打开，记账=1 收起圆=true）
+12-19 21:04:27  I [拼多多] Dock:宿主弹层关闭（记账=0，全关后 Dock 恢复收起圆）
+12-19 21:04:27  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-19 21:04:27  I [拼多多] Dock:Dock 恢复显示
+12-19 21:04:27  I [拼多多] Dock:视频流收起成按钮（弹层关闭恢复）
+12-19 21:04:27  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 170 · luma 48 · 采样帧龄 22362ms
+12-19 21:04:28  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=96 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 182 · 采样帧龄 56ms
+12-19 21:04:28  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=92 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 182 · 采样帧龄 54ms
+12-19 21:04:28  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 233 · luma 167 · 采样帧龄 63ms
+12-19 21:04:31  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=弹层在前台（评论 / 对话框）
+12-19 21:04:31  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2772(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=22 上移=0 说明=ok 采样页=开(多多视频) 选中=1/多多视频 画=4404/失败0 取景上移=开 票=0/4/0/0/0
+12-19 21:04:33  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 148 · luma 22 · 采样帧龄 36ms
+12-19 21:04:38  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 148 · luma 20 · 采样帧龄 20ms
+12-19 21:04:42  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=弹层在前台（评论 / 对话框）
+12-19 21:04:42  I [拼多多] Dock:Dock 收起（宿主弹层 / 对话框打开，记账=1 收起圆=true）
+12-19 21:04:47  I [拼多多] Dock:宿主弹层关闭（记账=0，全关后 Dock 恢复收起圆）
+12-19 21:04:47  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-19 21:04:47  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2772(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=22 上移=0 说明=ok 采样页=开(多多视频) 选中=1/多多视频 画=4886/失败0 取景上移=开 票=0/6/0/0/0
+12-19 21:04:47  I [拼多多] Dock:Dock 恢复显示
+12-19 21:04:47  I [拼多多] Dock:视频流收起成按钮（弹层关闭恢复）
+12-19 21:04:47  I [拼多多] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 22 · 采样帧龄 3829ms
+12-19 21:04:47  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 21 · luma 13 · 采样帧龄 3884ms
+12-19 21:04:47  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 21 · luma 13 · 采样帧龄 3889ms
+12-19 21:04:48  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=94 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 215 · 采样帧龄 58ms
+12-19 21:04:48  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=92 停采=false ok · 1280x468 · 视频层 2 · alpha 255 · luma 215 · 采样帧龄 52ms
+12-19 21:04:48  I [拼多多] 背景采样：检测到视频层 1 个（GLRenderTextureView）
+12-19 21:04:48  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 233 · luma 197 · 采样帧龄 52ms
+12-19 21:04:48  I [拼多多] 拼多多:角标识别 聊天=0 无候选
+12-19 21:04:49  I [拼多多] Dock:Dock 收起（宿主弹层 / 对话框打开，记账=1 收起圆=true）
+12-19 21:04:49  I [拼多多] Dock:宿主弹层关闭（记账=0，全关后 Dock 恢复收起圆）
+12-19 21:04:49  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-19 21:04:49  I [拼多多] Dock:Dock 恢复显示
+12-19 21:04:49  I [拼多多] Dock:视频流收起成按钮（弹层关闭恢复）
+12-19 21:04:49  I [拼多多] 背景采样：检测到视频层 2 个（GLRenderTextureView）
+12-19 21:04:49  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 148 · luma 30 · 采样帧龄 998ms
+12-19 21:04:49  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 148 · luma 30 · 采样帧龄 998ms
+12-19 21:04:51  I [拼多多] 拼多多:角标识别 首页=0 无候选
+12-19 21:06:51  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 21:06:57  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 21:09:51  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 21:09:57  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 22:58:42  I [丝目] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 22:58:42  I [丝目] Dock:入口心跳 设置请求=已发
+12-19 22:58:42  I [丝目] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 22:58:45  I [丝目] Dock:设置已同步（日志 开）
+12-19 22:58:45  I [丝目] Dock:已挂上系统生命周期回调
+12-19 22:58:45  I [丝目] 设置:收到设置界面的改动，立刻应用
+12-19 22:58:45  I [丝目] Dock:Activity resume com.wuhui.magpie.ui.main.SplashActivity
+12-19 22:58:45  I [丝目] 丝目:角标识别 消息=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-19 22:58:45  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-19 22:58:45  I [丝目] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 22:58:45  I [丝目] Dock:角标=[0, 0, 0, 0, 0]
+12-19 22:58:45  I [丝目] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2528 - 1280, 2707)）
+12-19 22:58:45  I [丝目] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-19 22:58:45  W [丝目] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 22:58:45  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 22:58:45  I [丝目] Dock:底栏采样基线 1 层
+12-19 22:58:45  I [丝目] Dock:Dock 已挂上（android.widget.LinearLayout 1280x179 @0,2528 tabs=5）
+12-19 22:58:45  I [丝目] Dock:宿主策略 SM（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
+12-19 22:58:45  I [丝目] [QQ玻璃] 玻璃已绘制
+12-19 22:58:45  I [丝目] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（SM）
+12-19 22:58:45  I [丝目] Dock:LiquidTab移植 —— 丝目 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-19 22:58:45  I [丝目] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 22:58:45  I [丝目] Dock:窗口链拉到屏底（第 1 次，com.wuhui.magpie）
+12-19 22:58:45  I [丝目] Dock:丝目导航inset归零重装（原监听器=）
+12-19 22:58:45  I [丝目] Dock:丝目container拉满 底=2528/2707
+12-19 22:58:45  I [丝目] Dock:丝目逐格 选中格=0 container底=2528/2707 containerBg=无 页面根=LinearLayout 底=2528 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 22:58:45  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 顶=0 高=2220 底=2220 padB=0 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=312px 卡片窗底=2528 container底=2528/2707 decorBg=#ff100e1c 按钮行=无卡片外按钮行
+12-19 22:58:50  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 22:58:50  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-19 22:58:51  I [丝目] Dock:窗口链拉到屏底（第 3 次，com.wuhui.magpie）
+12-19 22:58:51  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-19 22:58:55  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 22:58:59  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 22:58:59  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-19 22:59:00  I [丝目] Dock:窗口链拉到屏底（第 7 次，com.wuhui.magpie）
+12-19 22:59:03  I [丝目] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 22:59:03  I [丝目] Dock:入口心跳 设置请求=已发
+12-19 22:59:04  I [丝目] Dock:设置已同步（日志 开）
+12-19 22:59:04  I [丝目] Dock:已挂上系统生命周期回调
+12-19 22:59:04  I [丝目] 设置:收到设置界面的改动，立刻应用
+12-19 22:59:04  I [丝目] Dock:Activity resume com.wuhui.magpie.ui.main.SplashActivity
+12-19 22:59:06  I [丝目] 丝目:角标识别 消息=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-19 22:59:06  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-19 22:59:06  I [丝目] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 22:59:06  I [丝目] Dock:角标=[0, 0, 0, 0, 0]
+12-19 22:59:06  I [丝目] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2528 - 1280, 2707)）
+12-19 22:59:06  I [丝目] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-19 22:59:06  W [丝目] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 22:59:06  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 22:59:06  I [丝目] Dock:底栏采样基线 1 层
+12-19 22:59:06  I [丝目] Dock:Dock 已挂上（android.widget.LinearLayout 1280x179 @0,2528 tabs=5）
+12-19 22:59:06  I [丝目] Dock:宿主策略 SM（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
+12-19 22:59:06  I [丝目] [QQ玻璃] 玻璃已绘制
+12-19 22:59:06  I [丝目] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（SM）
+12-19 22:59:06  I [丝目] Dock:LiquidTab移植 —— 丝目 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-19 22:59:06  I [丝目] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 22:59:06  I [丝目] Dock:窗口链拉到屏底（第 1 次，com.wuhui.magpie）
+12-19 22:59:06  I [丝目] Dock:丝目导航inset归零重装（原监听器=）
+12-19 22:59:06  I [丝目] Dock:丝目container拉满 底=2528/2707
+12-19 22:59:06  I [丝目] Dock:丝目逐格 选中格=0 container底=2528/2707 containerBg=无 页面根=LinearLayout 底=2528 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 22:59:06  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 顶=0 高=2220 底=2220 padB=0 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=312px 卡片窗底=2528 container底=2528/2707 decorBg=#ff100e1c 按钮行=无卡片外按钮行
+12-19 22:59:07  I [丝目] 设置:收到设置界面的改动，立刻应用
+12-19 22:59:11  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 22:59:11  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-19 22:59:11  I [丝目] Dock:窗口链拉到屏底（第 3 次，com.wuhui.magpie）
+12-19 22:59:12  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-19 22:59:14  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 22:59:14  I [丝目] Dock:丝目铺底 选中格=1 containerBg=无 rootBg=无 container底=2772/2772 decorBg=#ff100e1c
+12-19 22:59:14  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:14  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=3 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 22:59:14  I [丝目] Dock:丝目底色急扫 格=1
+12-19 22:59:14  I [丝目] 丝目:角标识别 消息=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-19 22:59:16  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 22:59:16  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:16  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 22:59:16  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 22:59:16  I [丝目] Dock:丝目底色急扫 格=2
+12-19 22:59:16  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 22:59:16  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=3823/2772 在滚动容器里
+12-19 22:59:16  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:16  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
+12-19 22:59:16  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-19 22:59:16  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-19 22:59:16  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-19 22:59:16  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 22:59:16  I [丝目] Dock:底栏带层 View 1280x179@2593,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-19 22:59:16  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 22:59:16  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 22:59:16  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 22:59:16  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 22:59:16  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 22:59:16  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 22:59:16  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 22:59:16  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 22:59:16  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-19 22:59:16  I [丝目] 丝目:角标识别 消息=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-19 22:59:16  I [丝目] 丝目:角标识别 动态=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-19 22:59:17  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 22:59:17  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:17  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 22:59:17  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:17  I [丝目] Dock:丝目底色急扫 格=3
+12-19 22:59:17  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-19 22:59:17  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 22:59:17  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-19 22:59:17  I [丝目] Dock:丝目逐格应用 选中格=4 页面根=ScrollView 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 22:59:18  I [丝目] Dock:丝目底色急扫 格=4
+12-19 22:59:18  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-19 22:59:18  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:18  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 22:59:18  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:18  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 22:59:18  I [丝目] Dock:丝目底色急扫 格=3
+12-19 22:59:20  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:20  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:20  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-19 22:59:20  I [丝目] Dock:窗口链拉到屏底（第 7 次，com.wuhui.magpie）
+12-19 22:59:21  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:21  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:23  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:24  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:24  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:26  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:26  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 22:59:28  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:28  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:29  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:29  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 22:59:31  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:31  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:32  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-19 22:59:32  I [丝目] Dock:窗口链拉到屏底（第 9 次，com.wuhui.magpie）
+12-19 22:59:32  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:32  I [丝目] Dock:Dock 自愈（宿主回到前台）
+12-19 22:59:32  I [丝目] Dock:Dock 收起（AudienceActivity 启动）
+12-19 22:59:34  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:35  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 22:59:35  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:35  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:35  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-19 22:59:35  I [丝目] Dock:窗口链拉到屏底（第 11 次，com.wuhui.magpie）
+12-19 22:59:36  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 22:59:36  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-19 22:59:36  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-19 22:59:36  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 22:59:36  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 22:59:36  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 22:59:36  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 22:59:36  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 22:59:36  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
+12-19 22:59:36  I [丝目] Dock:底栏带层 LinearLayout 1280x179@2593,2772 bg=- fg=- 原始alpha=1.0 [已压] [已摘底色] 子=5
+12-19 22:59:36  I [丝目] Dock:底栏带层 CoordinatorLayout 1280x2464@308,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-19 22:59:36  I [丝目] Dock:底栏带层 SwipeRefreshLayout 1280x2464@308,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 22:59:36  I [丝目] Dock:底栏带层 RecyclerView 1280x2464@308,2772 bg=- fg=- 原始alpha=1.0 子=8
+12-19 22:59:36  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:38  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:38  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=3823/2772 在滚动容器里
+12-19 22:59:38  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:38  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
+12-19 22:59:39  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:39  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-19 22:59:39  I [丝目] Dock:窗口链拉到屏底（第 13 次，com.wuhui.magpie）
+12-19 22:59:41  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:41  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 22:59:42  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:42  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:46  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 22:59:46  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 22:59:46  I [丝目] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 22:59:47  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 23:02:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1068 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:02:20  I [微信] 设置:检测到新配置，重新应用
+12-19 23:02:21  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 23:02:21  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:02:23  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1067 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:02:25  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 23:02:25  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1076 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:05:59  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 23:06:01  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 23:06:01  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 23:07:43  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 23:07:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:07:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:07:47  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 23:07:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:07:49  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1063 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:07:50  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 23:07:50  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1061 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:08:11  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1032 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:08:20  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 23:08:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=917 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:08:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1062 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:08:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=928 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:08:47  I [微信] 微信:角标识别 微信=0 无候选
+12-19 23:08:47  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 23:08:47  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 23:10:27  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 23:10:29  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:10:29  I [丝目] 丝目:角标识别 消息=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-19 23:10:29  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-19 23:10:29  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 23:10:29  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=3823/2772 在滚动容器里
+12-19 23:10:29  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 23:10:29  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
+12-19 23:10:29  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 23:10:29  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-19 23:10:29  I [丝目] Dock:丝目逐格应用 选中格=4 页面根=ScrollView 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 23:10:29  I [丝目] Dock:丝目底色急扫 格=4
+12-19 23:10:30  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-19 23:10:30  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 23:10:30  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 23:10:30  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-19 23:10:30  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-19 23:10:30  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 23:10:30  I [丝目] Dock:底栏带层 View 1280x179@2593,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-19 23:10:30  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 23:10:30  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 23:10:30  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 23:10:30  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 23:10:30  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 23:10:30  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 23:10:30  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 23:10:30  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 23:10:30  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-19 23:10:30  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 23:10:30  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 23:10:30  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 23:10:30  I [丝目] Dock:丝目底色急扫 格=3
+12-19 23:10:31  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 23:10:31  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-19 23:10:31  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 23:10:31  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-19 23:10:31  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-19 23:10:31  I [丝目] Dock:丝目底色急扫 格=2
+12-19 23:10:31  I [丝目] 丝目:角标识别 动态=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-19 23:10:31  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-19 23:10:31  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-19 23:10:31  I [丝目] Dock:丝目底色急扫 格=1
+12-19 23:10:31  I [丝目] 丝目:角标识别 消息=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-19 23:10:31  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-19 23:11:20  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-19 23:11:20  I [YouTube] Dock:入口心跳 设置请求=已发
+12-19 23:11:20  I [YouTube] Dock:设置已同步（日志 开）
+12-19 23:11:20  I [YouTube] Dock:已挂上系统生命周期回调
+12-19 23:11:20  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
+12-19 23:11:20  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-19 23:11:20  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
+12-19 23:11:20  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[ConstraintLayout Space Space FrameLayout ClippedCircularImageView AppCompatImageView Space ViewStub ViewStub ] drawables=[BitmapDrawable GradientDrawable ] 格子=0x0 vis=0 alpha=1.0 整格渲染=图标区无内容 1600x195 判据=圆View=ClippedCircularImageView 0x0 vis=0 d=BitmapDrawable 78x78 原图=72x72/ARGB_8888 占位盘拒#0 原图=72x72/ARGB_8888 格未布局0x0 栏无墨 栏固定=0.00 账号候选0 
+12-19 23:11:20  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
+12-19 23:11:20  I [YouTube] Dock:角标=[0, 0, 0, 0]
+12-19 23:11:20  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-19 23:11:20  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-19 23:11:20  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 23:11:20  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:11:20  I [YouTube] Dock:底栏采样基线 2 层
+12-19 23:11:20  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
+12-19 23:11:20  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-19 23:11:20  I [YouTube] [QQ玻璃] 玻璃已绘制
+12-19 23:11:20  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:11:20  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=0 dockTop=2473
+12-19 23:11:20  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=58
+12-19 23:11:20  I [YouTube] Dock:末格头像抓到 路径=圆形头像View原图
+12-19 23:11:20  I [YouTube] Dock:末格头像已抓到
+12-19 23:11:20  I [YouTube] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 23:11:20  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 23:11:20  I [YouTube] 设置:收到设置界面的改动，立刻应用
+12-19 23:11:22  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:11:22  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:11:22  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=80
+12-19 23:11:23  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
+12-19 23:11:23  I [YouTube] Dock:YouTube 首页滚动隐藏态作废（切格/停顶）→Dock 出现
+12-19 23:11:23  I [YouTube] Dock:Dock 恢复显示
+12-19 23:11:25  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
+12-19 23:11:27  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:11:27  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=8 transY=0 alpha=0.0）
+12-19 23:11:27  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:11:27  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=首页上滑隐藏（跟原生）
+12-19 23:11:27  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=80
+12-19 23:11:29  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 23:11:29  I [YouTube] Dock:YouTube视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-19 23:11:29  I [YouTube] Dock:YouTube视频采样 PixelCopy 失败 code=3
+12-19 23:11:29  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
+12-19 23:11:29  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=92 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
+12-19 23:11:29  W [YouTube] 抓视频画面失败 code=3（画面受保护时玻璃退回内容树采样）
+12-19 23:11:29  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
+12-19 23:11:29  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 23:11:29  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:11:29  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms
+12-19 23:11:32  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-19 23:11:32  I [YouTube] Dock:YouTubeTexture 换面无帧，装回SurfaceView回落帧捕获
+12-19 23:11:32  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 23:11:32  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 23:11:32  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 23:11:32  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 82 · 采样帧龄 30ms
+12-19 23:11:32  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:11:32  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:11:37  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 69 · 采样帧龄 31ms
+12-19 23:11:37  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:11:37  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:11:37  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=首页上滑隐藏（跟原生）
+12-19 23:11:42  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 68 · 采样帧龄 26ms
+12-19 23:11:42  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:11:42  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:11:47  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 82 · 采样帧龄 27ms
+12-19 23:11:47  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:11:47  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=1586 bottom=4358，评论期收 Dock）
+12-19 23:11:47  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 23:11:48  I [YouTube] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 弹层盖住
+12-19 23:11:53  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:11:53  I [YouTube] Dock:中间那颗原生按钮已去掉 ImageView 59x59
+12-19 23:11:53  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 160x156
+12-19 23:11:55  I [YouTube] Dock:YouTube 评论层关闭中（top 679→2720 alpha=1.0），提前放 Dock
+12-19 23:11:55  I [YouTube] Dock:Dock 恢复显示
+12-19 23:11:55  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 82 · 采样帧龄 7149ms
+12-19 23:11:55  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 7163ms
+12-19 23:11:55  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 7164ms
+12-19 23:11:55  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 82 · 采样帧龄 33ms
+12-19 23:11:55  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=88
+12-19 23:11:56  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 82 · 采样帧龄 66ms
+12-19 23:11:56  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 23:11:56  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 127 · luma 82 · 采样帧龄 129ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:11:56  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 23:11:56  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 23:11:56  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 82 · 采样帧龄 1263ms
+12-19 23:11:58  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 82 · 采样帧龄 1328ms
+12-19 23:11:58  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 2507ms
+12-19 23:11:59  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 23:11:59  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:11:59  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 33ms
+12-19 23:12:01  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=71
+12-19 23:12:02  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 39ms
+12-19 23:12:04  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:06  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:12:07  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 54ms
+12-19 23:12:09  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:09  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 23:12:11  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:12:11  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 37ms
+12-19 23:12:14  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:17  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:12:17  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 47ms
+12-19 23:12:20  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:20  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 23:12:22  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:12:22  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 37ms
+12-19 23:12:25  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:27  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:12:27  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 49ms
+12-19 23:12:29  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=2772 bottom=5544，评论期收 Dock）
+12-19 23:12:29  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 23:12:29  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:30  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 142x52
+12-19 23:12:30  I [YouTube] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 弹层盖住
+12-19 23:12:32  I [YouTube] Dock:YouTube 评论层关闭中（top 679→2613 alpha=1.0），提前放 Dock
+12-19 23:12:32  I [YouTube] Dock:Dock 恢复显示
+12-19 23:12:32  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 2721ms
+12-19 23:12:32  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 5ms
+12-19 23:12:32  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:12:32  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 23ms
+12-19 23:12:32  I [YouTube] Dock:YouTube 弹层锁存（ConstraintLayout/engagement_panel_content 1280x2422 top=1080 bottom=3502，评论期收 Dock）
+12-19 23:12:32  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-19 23:12:32  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 142x52
+12-19 23:12:34  I [YouTube] Dock:中间那颗原生按钮已去掉 ImageView 59x59
+12-19 23:12:36  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:38  I [YouTube] Dock:中间那颗原生按钮已去掉 ImageView 59x59
+12-19 23:12:38  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 160x156
+12-19 23:12:38  I [YouTube] Dock:YouTube 弹层锁存释放（ConstraintLayout/engagement_panel_content 验活失败 1 轮，弹层已关）
+12-19 23:12:38  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:12:38  I [YouTube] Dock:Dock 恢复显示
+12-19 23:12:38  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 5365ms
+12-19 23:12:38  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 5383ms
+12-19 23:12:38  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 5384ms
+12-19 23:12:38  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 26ms
+12-19 23:12:41  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 23:12:41  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:43  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 61ms
+12-19 23:12:43  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:12:46  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:48  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 21ms
+12-19 23:12:48  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:12:51  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:51  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 23:12:53  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 24ms
+12-19 23:12:53  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:12:57  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:12:58  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 32ms
+12-19 23:12:58  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:13:02  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:13:02  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 23:13:03  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 39ms
+12-19 23:13:03  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:13:07  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:13:07  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 33ms
+12-19 23:13:08  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:13:12  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:13:12  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 31ms
+12-19 23:13:12  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 23:13:14  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:13:17  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:13:17  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 166ms
+12-19 23:13:19  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=84
+12-19 23:13:22  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:13:22  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 24ms
+12-19 23:13:24  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 23:13:24  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=85
+12-19 23:13:26  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
+12-19 23:13:28  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:13:28  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 23:13:28  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=0 transY=0 alpha=0.0）
+12-19 23:13:28  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=57 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 25 · 采样帧龄 30ms
+12-19 23:13:28  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 31 · 采样帧龄 26ms
+12-19 23:13:28  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 0 · 采样帧龄 28ms
+12-19 23:13:28  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 27ms
+12-19 23:13:28  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
+12-19 23:13:29  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=85
+12-19 23:13:29  I [YouTube] Dock:Dock 恢复显示
+12-19 23:13:31  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=31 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 46 · 采样帧龄 28ms
+12-19 23:13:31  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=93 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 34 · 采样帧龄 18ms
+12-19 23:13:31  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 101 · 采样帧龄 25ms
+12-19 23:13:31  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 7 · 采样帧龄 28ms
+12-19 23:13:31  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=0 transY=0 alpha=0.0）
+12-19 23:13:31  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=69 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 12 · 采样帧龄 25ms
+12-19 23:13:31  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 21 · 采样帧龄 28ms
+12-19 23:13:31  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=19 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 21 · 采样帧龄 196ms
+12-19 23:13:31  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=25 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 4 · 采样帧龄 211ms
+12-19 23:13:31  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 13 · 采样帧龄 29ms
+12-19 23:13:32  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=69 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 25 · 采样帧龄 31ms
+12-19 23:13:32  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 42 · 采样帧龄 29ms
+12-19 23:13:32  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 23:13:32  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 191 · luma 42 · 采样帧龄 127ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:13:32  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 23:13:32  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 27ms
+12-19 23:13:32  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 0 · 采样帧龄 27ms
+12-19 23:13:34  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 23:13:34  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=首页上滑隐藏（跟原生）
+12-19 23:13:34  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=83
+12-19 23:13:34  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
+12-19 23:13:35  I [YouTube] Dock:Dock 恢复显示
+12-19 23:13:35  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 31 · 采样帧龄 17ms
+12-19 23:13:35  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=74 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 29 · 采样帧龄 31ms
+12-19 23:13:35  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 15 · 采样帧龄 27ms
+12-19 23:13:35  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 12 · 采样帧龄 27ms
+12-19 23:13:35  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 12 · 采样帧龄 47ms
+12-19 23:13:35  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 58 · 采样帧龄 13ms
+12-19 23:13:35  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 23 · 采样帧龄 162ms
+12-19 23:13:36  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 23 · 采样帧龄 582ms
+12-19 23:13:36  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 23:13:36  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 23:13:36  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 23 · 采样帧龄 1373ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:13:36  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 23:13:36  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 23 · 采样帧龄 1607ms
+12-19 23:13:36  I [YouTube] Dock:视频区保留原生（不抬控件/不去底色/不延伸，YT）
+12-19 23:13:36  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 23 · 采样帧龄 1641ms
+12-19 23:13:38  I [YouTube] Dock:YouTube底色急扫 格=1
+12-19 23:13:38  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 23 · 采样帧龄 2271ms
+12-19 23:13:38  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 23:13:38  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2506ms
+12-19 23:13:38  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2506ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:13:39  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 23:13:39  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 3176ms
+12-19 23:13:39  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 3289ms
+12-19 23:13:39  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 4301ms
+12-19 23:13:39  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 23:13:39  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 4326ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:13:40  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 23:13:40  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 4457ms
+12-19 23:13:40  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 4503ms
+12-19 23:13:40  I [YouTube] Dock:视频流收起成按钮（上滑翻页）
+12-19 23:13:40  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 5123ms
+12-19 23:13:40  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=71
+12-19 23:13:40  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 5325ms
+12-19 23:13:42  I [YouTube] Dock:视频流展开（回滑）
+12-19 23:13:42  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 23:13:42  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 6044ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:13:42  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 6141ms
+12-19 23:13:42  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 23:13:42  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 6300ms
+12-19 23:13:42  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 6348ms
