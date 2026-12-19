@@ -2,7 +2,17 @@ package com.aurora.dock.apps.pdd;
 // 平台层拆分回归分类（2026-12-17 用户定）：IconPick 的Pdd自家一份，只服务本家；liquid 纯显示件不动。
 
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import com.aurora.dock.Glass;
 
 import java.util.HashMap;
 import java.util.WeakHashMap;
@@ -88,7 +98,8 @@ public final class PddIconPick {
      */
     public static void put(String pkg, String label, int index, int count, float density,
                     View cell, boolean selected, PddNativeIcons.Shot shot,
-                    Bitmap[] lines, Bitmap[] fills, boolean[] keeps, boolean[] avatars) {
+                    Bitmap[] lines, Bitmap[] fills, boolean[] keeps, boolean[] avatars,
+                    boolean[] keepLines) {
         Bitmap line = null;
         Bitmap fill = null;
         boolean keep = false;
@@ -101,6 +112,18 @@ public final class PddIconPick {
                 fill = av;
                 keep = true;
                 if (avatars != null && index < avatars.length) avatars[index] = true;
+            }
+        }
+        // ⓪½ 拼多多中间格（点我领券）：服务端下发的活动格，图标随活动换
+        //    （2026-12-19 真机原生中间是红色「元旦」字样，包内无此图）。
+        //    运行时抓原生中间格图标原图跟随，抓不到回落 Lucide ticket。
+        if (count >= 4 && index == 2 && cell != null) {
+            Bitmap center = centerIcon(cell, density);
+            if (center != null) {
+                line = center;
+                fill = center;
+                keep = true;
+                if (keepLines != null && index < keepLines.length) keepLines[index] = true;
             }
         }
         // ① 有官方矢量资源的宿主（微信 / 小红书 / QQ / YouTube）：**一律用矢量**。
@@ -179,6 +202,249 @@ public final class PddIconPick {
         if (lines != null && index < lines.length) lines[index] = line;
         if (fills != null && index < fills.length) fills[index] = fill;
         if (keeps != null && index < keeps.length) keeps[index] = keep;
+    }
+
+
+    // -------------------------------------------------- 拼多多中间活动格
+
+    /** 中间格抓到的原生图标（活动图两态同图）；失败保留上一份好的。 */
+    private static Bitmap centerBmp;
+    private static long centerAttemptAt;
+    private static long centerOkAt;
+    private static Object centerDrawableKey;
+    private static volatile float centerSizeDp;
+    private static String centerDiagSig = "";
+
+    /** 中间格显示尺寸 dp（宽活动图放大，0=恒 24）。 */
+    public static float centerSizeDp() { return centerSizeDp; }
+
+    /** 中间格该重抓了：从没抓到 3 秒重试，抓到后 45 秒刷新跟活动换图。 */
+    public static boolean centerStale() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (centerBmp == null) return now - centerAttemptAt > 3000L;
+        return now - centerOkAt > 45000L;
+    }
+
+    private static synchronized Bitmap centerIcon(View cell, float density) {
+        long now = android.os.SystemClock.uptimeMillis();
+        centerAttemptAt = now;
+        try {
+            // 扫描中间格：最大 ImageView drawable / 大字 TextView / 标签位置
+            ImageView bestImg = null;
+            int bestArea = 0;
+            TextView bigText = null;
+            int labelTop = -1;
+            StringBuilder diag = new StringBuilder();
+            java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<>();
+            stack.add(cell);
+            int budget = 80;
+            int[] cellLoc = new int[2];
+            cell.getLocationInWindow(cellLoc);
+            while (!stack.isEmpty() && budget-- > 0) {
+                View v = stack.poll();
+                if (v == null) continue;
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int j = 0; j < g.getChildCount(); j++) stack.add(g.getChildAt(j));
+                }
+                if (v == cell) continue;
+                if (v instanceof TextView) {
+                    CharSequence t = ((TextView) v).getText();
+                    String txt = t == null ? "" : t.toString().trim();
+                    if (!txt.isEmpty()) {
+                        int[] loc = new int[2];
+                        v.getLocationInWindow(loc);
+                        int top = loc[1] - cellLoc[1];
+                        if (txt.contains("领券") || txt.length() >= 4) {
+                            if (labelTop < 0 || top < labelTop) labelTop = top;
+                        } else if (((TextView) v).getTextSize() >= 15f * density
+                                && v.getHeight() >= 14f * density
+                                && (bigText == null || v.getHeight() > bigText.getHeight())) {
+                            bigText = (TextView) v;
+                        }
+                        diag.append("文=").append(txt).append(' ')
+                                .append(v.getWidth()).append('x').append(v.getHeight()).append(' ');
+                    }
+                }
+                if (v instanceof ImageView && ((ImageView) v).getDrawable() != null
+                        && v.getWidth() >= 12f * density && v.getHeight() >= 10f * density
+                        && !(v.getWidth() > cell.getWidth() * 0.95f
+                                && v.getHeight() > cell.getHeight() * 0.9f)) {
+                    int area = v.getWidth() * v.getHeight();
+                    if (area > bestArea) { bestArea = area; bestImg = (ImageView) v; }
+                }
+            }
+            Bitmap raw = null;
+            String via = "";
+            if (bestImg != null) {
+                Drawable dr = bestImg.getDrawable();
+                diag.append("图=").append(dr.getClass().getSimpleName()).append(' ')
+                        .append(bestImg.getWidth()).append('x').append(bestImg.getHeight()).append(' ');
+                if (dr == centerDrawableKey && centerBmp != null
+                        && now - centerOkAt < 45000L) {
+                    centerOkAt = now;
+                    return centerBmp;
+                }
+                raw = rasterDrawable(dr, bestImg.getWidth(), bestImg.getHeight());
+                via = "drawable";
+                if (raw != null && !usableCenter(raw)) raw = null;
+                if (raw != null) centerDrawableKey = dr;
+            }
+            if (raw == null && bigText != null) {
+                raw = drawViewInk(bigText);
+                via = "大字TextView";
+                if (raw != null && !usableCenter(raw)) raw = null;
+            }
+            if (raw == null) {
+                raw = renderCellAboveLabel(cell, labelTop, density);
+                via = "整格裁标签上";
+                if (raw != null && !usableCenter(raw)) raw = null;
+            }
+            if (raw == null) {
+                String sig = "抓空 " + diag;
+                if (!sig.equals(centerDiagSig)) {
+                    centerDiagSig = sig;
+                    Glass.log("Dock:拼多多中间活动格" + sig + "，回落ticket");
+                }
+                centerSizeDp = centerBmp != null ? centerSizeDp : 0f;
+                return centerBmp;
+            }
+            Bitmap composed = composeCenter(raw);
+            if (composed == null) return centerBmp;
+            centerBmp = composed;
+            centerOkAt = now;
+            String sig = via + " " + diag + "尺寸dp=" + centerSizeDp;
+            if (!sig.equals(centerDiagSig)) {
+                centerDiagSig = sig;
+                Glass.log("Dock:拼多多中间活动格已抓原生 " + sig);
+            }
+            return centerBmp;
+        } catch (Throwable t) {
+            return centerBmp;
+        }
+    }
+
+    private static Bitmap rasterDrawable(Drawable dr, int vw, int vh) {
+        try {
+            int iw = dr.getIntrinsicWidth(), ih = dr.getIntrinsicHeight();
+            int w = iw > 0 ? Math.min(512, Math.max(96, iw)) : Math.max(96, vw * 2);
+            int h = ih > 0 ? Math.min(512, Math.max(96, ih)) : Math.max(96, vh * 2);
+            if (iw > 0 && ih > 0) {
+                float sc = Math.min(512f / iw, 512f / ih);
+                if (sc < 1f) { w = (int) (iw * sc); h = (int) (ih * sc); }
+                else { w = iw; h = ih; }
+            }
+            Bitmap b = Bitmap.createBitmap(Math.max(8, w), Math.max(8, h),
+                    Bitmap.Config.ARGB_8888);
+            Drawable copy = dr.mutate();
+            Rect old = new Rect(copy.getBounds());
+            int oldAlpha = copy.getAlpha();
+            copy.setAlpha(255);
+            copy.setBounds(0, 0, b.getWidth(), b.getHeight());
+            copy.draw(new Canvas(b));
+            copy.setBounds(old);
+            copy.setAlpha(oldAlpha);
+            return b;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Bitmap drawViewInk(View v) {
+        try {
+            int w = v.getWidth(), h = v.getHeight();
+            if (w < 8 || h < 8) return null;
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            float oldAlpha = v.getAlpha();
+            int oldVis = v.getVisibility();
+            try {
+                v.setAlpha(1f);
+                if (oldVis != View.VISIBLE) v.setVisibility(View.VISIBLE);
+                v.draw(new Canvas(b));
+            } finally {
+                v.setAlpha(oldAlpha);
+                v.setVisibility(oldVis);
+            }
+            return b;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 整格渲染只取标签上方图标区，墨迹贴裁切下沿（裁到标签）拒认。 */
+    private static Bitmap renderCellAboveLabel(View cell, int labelTop, float density) {
+        try {
+            int w = cell.getWidth(), h = cell.getHeight();
+            if (w < 24f * density || h < 24f * density) return null;
+            int cropH = labelTop > 10f * density ? labelTop : (int) (h * 0.62f);
+            Bitmap full = drawViewInk(cell);
+            if (full == null) return null;
+            int[] ink = inkBounds(full, cropH);
+            if (ink == null || ink[3] >= cropH - 2) return null;
+            if (ink[2] - ink[0] > w * 0.92f) return null;
+            return Bitmap.createBitmap(full, ink[0], ink[1],
+                    ink[2] - ink[0] + 1, ink[3] - ink[1] + 1);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static int[] inkBounds(Bitmap b, int maxY) {
+        int w = b.getWidth(), h = Math.min(maxY, b.getHeight());
+        int minX = w, minY = h, maxX = -1, maxY2 = -1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if ((b.getPixel(x, y) >>> 24) > 40) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY2) maxY2 = y;
+                }
+            }
+        }
+        if (maxX < 0) return null;
+        return new int[]{minX, minY, maxX, maxY2};
+    }
+
+    /** 活动图质量闸：有墨迹、不是整块底色/纯色块。 */
+    private static boolean usableCenter(Bitmap b) {
+        int[] ink = inkBounds(b, b.getHeight());
+        if (ink == null) return false;
+        int iw = ink[2] - ink[0] + 1, ih = ink[3] - ink[1] + 1;
+        if (iw < 12 || ih < 8) return false;
+        long total = 0, opaque = 0;
+        java.util.HashSet<Integer> colors = new java.util.HashSet<>();
+        for (int y = ink[1]; y <= ink[3]; y += 2) {
+            for (int x = ink[0]; x <= ink[2]; x += 2) {
+                total++;
+                int px = b.getPixel(x, y);
+                if ((px >>> 24) > 200) {
+                    opaque++;
+                    if (colors.size() < 64) colors.add(px & 0xF8F8F8);
+                }
+            }
+        }
+        if (total == 0 || opaque * 100 / total > 92) return false;
+        return colors.size() >= 2 || opaque * 100 / total < 70;
+    }
+
+    /** 墨迹居中放进 256 画布；宽活动图（元旦字样）墨迹占宽 92% 并放大显示尺寸。 */
+    private static Bitmap composeCenter(Bitmap raw) {
+        int[] ink = inkBounds(raw, raw.getHeight());
+        if (ink == null) return null;
+        int iw = ink[2] - ink[0] + 1, ih = ink[3] - ink[1] + 1;
+        float aspect = (float) iw / Math.max(1, ih);
+        Bitmap out = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        float targetW = aspect >= 1.3f ? 236f : 200f;
+        float scale = Math.min(targetW / iw, 200f / ih);
+        float dw = iw * scale, dh = ih * scale;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        c.drawBitmap(raw, new Rect(ink[0], ink[1], ink[2] + 1, ink[3] + 1),
+                new RectF(128f - dw / 2f, 128f - dh / 2f, 128f + dw / 2f, 128f + dh / 2f), p);
+        centerSizeDp = aspect >= 1.3f
+                ? Math.min(38f, Math.max(28f, 24f * aspect * 0.92f)) : 0f;
+        return out;
     }
 
     /** 头像缓存（按格子 View，60 秒；换头像/重建底栏由 invalidate 作废）。 */

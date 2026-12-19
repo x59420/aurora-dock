@@ -11369,7 +11369,6 @@ public static void takeOverBand55(Activity act, Holder h) {
             iso.setAppearance(false, dark ? 2 : 1);
             // 高亮色：宿主自己的原生选中色。以前只有微信传了 accent，
             // 其它宿主一颗都不会变色 —— 就是「除了微信，别的都没有长按拖动高亮色」。
-            iso.setAccent(hostAccent(act, h));
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);
@@ -12275,11 +12274,28 @@ public static void takeOverBand55(Activity act, Holder h) {
             new java.util.HashMap<String, String>();
     private static final java.util.HashMap<String, Long> lastBadgeDiagAt =
             new java.util.HashMap<String, Long>();
+    /** 上次真扫到的角标（按格名）：宿主未选中时把角标层藏起/不绑数据，
+     *  选中才扫得到（2026-12-19 真机 0.2.50 消息格、动态格同毛病）。
+     *  未选中扫不到时沿用上次真值不消失；选中态扫到 0 才清（原生真没了）。
+     *  格名先归一（badgeCanonicalLabel）再作缓存键，选中/未选中读法
+     *  不一致时也对得上。 */
+    private static final java.util.HashMap<String, Integer> badgeSeenCache =
+            new java.util.HashMap<String, Integer>();
+    private static final java.util.HashMap<String, String> badgeSeenText =
+            new java.util.HashMap<String, String>();
+    private static final java.util.HashMap<String, android.graphics.Bitmap> badgeSeenImage =
+            new java.util.HashMap<String, android.graphics.Bitmap>();
 
     private static int badgeOf(View tab, String label,
             String[] badgeTexts, android.graphics.Bitmap[] badgeImages, int idx) {
         if (badgeTexts != null && idx >= 0 && idx < badgeTexts.length) badgeTexts[idx] = null;
         if (badgeImages != null && idx >= 0 && idx < badgeImages.length) badgeImages[idx] = null;
+        // 格名归一：动态格旧落点门是精确相等「动态」，标签读法带数字/
+        // 后缀就整格不扫、缓存键也与选中时对不上（消息格是包含匹配
+        // 没这毛病）。归一成固定格名再进落点门与缓存；名字读空/读成
+        // 数字时按丝目固定五格序（首页/消息/动态/直播/我的）兜底，
+        // 动态格未选中也照常优先扫+沿用兜底缓存。
+        label = badgeCanonicalLabel(label, idx);
         if (tab == null || !badgeIsMessageTab(label)) return 0;
         try {
             float density = tab.getResources().getDisplayMetrics().density;
@@ -12301,7 +12317,9 @@ public static void takeOverBand55(Activity act, Holder h) {
             StringBuilder cand = new StringBuilder();
             int candN = 0;
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            q.add(tab);
+            // 栈式深扫：格子树先扫完，overlay 兄弟后扫。旧 BFS 把父/祖父
+            // 层兄弟（含整页内容根）排在格子层前面，120 预算被页面子树
+            // 吃完、角标节点还没轮到就扫完报无候选。tab 最后入栈先出。
             // 角标可能是格的兄弟 overlay（锚在图标容器父层），不在格子树里：
             // 父层子 View 中心落在格范围内的也扫。
             // 2026-12-19 真机 0.2.49：消息=0 无任何候选。角标不在格子树里，
@@ -12329,9 +12347,10 @@ public static void takeOverBand55(Activity act, Holder h) {
                 }
             } catch (Throwable ignored) {
             }
-            int budget = 120;
+            q.add(tab);
+            int budget = 240;
             while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
+                View v = q.pollLast();
                 if (v == null) continue;
                 if (v.getVisibility() != View.VISIBLE
                         || SimuSelfMask.effectiveAlpha(v) <= 0.02f
@@ -12389,7 +12408,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                     int vcx = loc[0] + v.getWidth() / 2;
                     if (!inTabTree && (vcx < tabLoc[0] - tabW / 4
                             || vcx > tabLoc[0] + tabW * 5 / 4)) {
-                        if (v instanceof ViewGroup) {
+                        if (v instanceof ViewGroup
+                                && !(v.getWidth() > tabW * 2
+                                        && v.getHeight() > tabH * 2)) {
                             ViewGroup g0 = (ViewGroup) v;
                             for (int i = 0; i < g0.getChildCount(); i++) q.add(g0.getChildAt(i));
                         }
@@ -12566,8 +12587,17 @@ public static void takeOverBand55(Activity act, Holder h) {
                     }
                 }
                 if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                    // 整页内容根这类大容器不是角标 overlay，不展开吃预算。
+                    boolean inTab = false;
+                    for (View a = v; a != null; a = a.getParent() instanceof View
+                            ? (View) a.getParent() : null) {
+                        if (a == tab) { inTab = true; break; }
+                    }
+                    if (inTab || !(v.getWidth() > tabW * 2
+                            && v.getHeight() > tabH * 2)) {
+                        ViewGroup g = (ViewGroup) v;
+                        for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                    }
                 }
             }
             // 自绘角标：计数只存在自定义 Tab View 字段/getter 里（子树无候选）。
@@ -12591,6 +12621,24 @@ public static void takeOverBand55(Activity act, Holder h) {
             int result = best > 0 ? best
                     : (dot ? -1
                     : (bestText != null ? -2 : (bestImage != null ? -3 : 0)));
+            if (result != 0) {
+                badgeSeenCache.put(label, result);
+                if (bestText != null) badgeSeenText.put(label, bestText);
+                if (bestImage != null) badgeSeenImage.put(label, bestImage);
+            } else if (isSelected(tab)) {
+                badgeSeenCache.remove(label);
+                badgeSeenText.remove(label);
+                badgeSeenImage.remove(label);
+            } else {
+                Integer seen = badgeSeenCache.get(label);
+                if (seen != null && seen.intValue() != 0) {
+                    result = seen.intValue();
+                    bestText = badgeSeenText.get(label);
+                    bestImage = badgeSeenImage.get(label);
+                    diag = "沿用选中时扫到的角标(未选中扫不到)";
+                    cand.setLength(0);
+                }
+            }
             if (result == -2 && badgeTexts != null && idx >= 0
                     && idx < badgeTexts.length) badgeTexts[idx] = bestText;
             if (result == -3 && badgeImages != null && idx >= 0
@@ -12602,7 +12650,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 cand.append(" [无任何候选]");
                 structDump = badgeStructDump(tab, density);
             }
-            String key = label + "=" + result
+            String key = label + "=" + result + " sel=" + (isSelected(tab) ? 1 : 0)
                     + (diag.length() > 0 ? " " + diag : " 无候选") + cand;
             long now = System.currentTimeMillis();
             String prev = lastBadgeDiagMap.get(label);
@@ -12822,12 +12870,26 @@ public static void takeOverBand55(Activity act, Holder h) {
         return mx >= 140 && mx - mn >= 90;
     }
 
+    /** 角标格名归一：消息/动态两格固定成规范名作落点门与缓存键；
+     *  名字读空/纯数字时按丝目固定五格序兜底（1=消息、2=动态），
+     *  其余原样返回（落点门会挡掉）。 */
+    private static String badgeCanonicalLabel(String label, int idx) {
+        String s = label == null ? "" : label.trim();
+        if (s.contains("动态")) return "动态";
+        if (s.contains("消息") || s.contains("私信") || s.contains("聊天")) return "消息";
+        if (s.isEmpty() || s.matches("[0-9+]+")) {
+            if (idx == 1) return "消息";
+            if (idx == 2) return "动态";
+        }
+        return s;
+    }
+
     /** 落点门（2026-12-19 用户清单）：丝目接消息格+动态格。没念到的格一律不接。 */
     private static boolean badgeIsMessageTab(String label) {
         if (label == null) return false;
         String s = label.trim();
         if (s.contains("消息") || s.contains("私信") || s.contains("聊天")
-                || s.equals("动态")) return true;
+                || s.contains("动态")) return true;
         String low = s.toLowerCase(java.util.Locale.ROOT);
         return low.contains("message") || low.contains("chat")
                 || low.contains("direct") || low.contains("inbox");
@@ -12985,96 +13047,12 @@ public static void takeOverBand55(Activity act, Holder h) {
     }
 
     /**
-     * 宿主底栏的「原生强调色」：选中那一格的文字色 / 图标 tint。
-     *
-     * 用户要的是「按应用原生的颜色」高亮。国内这些 App 的 tab 选中态基本都靠
-     * TextView.setTextColor / ImageView.setImageTintList 换成一个品牌色，未选中是灰。
-     * 所以先看选中格；宿主不给 selected 标记（Instagram 那种自绘的）就看谁不是灰阶。
-     * 都拿不到才退回主题的 colorPrimary —— 总比没有强。
+     * 中间「＋」块的兜底色（Assets.accent）。图标/文字已改原图原色不重染
+     * （用户 2026-12-19 定「原图是什么就是什么」），accent 不再染图标和文字，
+     * 只在中间格没有图标、要画实色块时作块色兜底。
      */
     private static int hostAccent(Activity act, Holder h) {
-        try {
-            // brandAccentFirst 的宿主强调色**直接**用自家 accent，不去读原生
-            // 那一格（探针可能读不到/读成灰）：贴吧 accent 即原生选中蓝
-            // #3A7BF7（用户 2026-12-16 定原生色，推翻 0.1.71 统一紫）。
-            if (act != null && Hosts.brandAccentFirst(act.getPackageName())) {
-                int brand = Hosts.accent(act.getPackageName());
-                if (brand != 0) return brand;
-            }
-            if (h != null && h.tabs.size() >= 3) {
-                for (int i = 0; i < h.tabs.size(); i++) {
-                    View tab = h.tabs.get(i);
-                    if (tab != null && isSelected(tab)) {
-                        int c = inkOf(tab);
-                        if (c != 0) return c;
-                    }
-                }
-                for (int i = 0; i < h.tabs.size(); i++) {
-                    int c = inkOf(h.tabs.get(i));
-                    if (c != 0) return c;
-                }
-            }
-            if (act != null) {
-                // 先给宿主自己的品牌色。
-                //
-                // 用户报「贴吧 / Instagram 拖动高亮怎么是绿色」：这两个宿主的底栏是纯黑白灰，
-                // 从格子里取不到强调色，落到主题的 colorPrimary —— 而 colorPrimary 是宿主
-                // 主题里一个跟我们无关的通配色（有的版本正好是绿色），一眼就不对。
-                // 品牌色是确定的（贴吧蓝、IG 粉红），先给它。
-                int brand = Hosts.accent(act.getPackageName());
-                if (brand != 0) return brand;
-            }
-            if (act != null) {
-                android.util.TypedValue tv = new android.util.TypedValue();
-                if (act.getTheme().resolveAttribute(android.R.attr.colorPrimary, tv, true)) {
-                    int c = tv.data;
-                    if (!plainInk(c)) return c;
-                }
-                if (act.getTheme().resolveAttribute(android.R.attr.colorAccent, tv, true)) {
-                    int c = tv.data;
-                    if (!plainInk(c)) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    /** 从一格里的文字 / 图标 tint 取颜色；取到的必须是「有颜色」的，灰黑白不算强调色。 */
-    private static int inkOf(View v) {
-        if (v == null) return 0;
-        try {
-            if (v instanceof TextView) {
-                int c = ((TextView) v).getCurrentTextColor();
-                if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
-            }
-            if (v instanceof ImageView) {
-                android.content.res.ColorStateList tint = ((ImageView) v).getImageTintList();
-                if (tint != null) {
-                    int c = tint.getDefaultColor();
-                    if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    int c = inkOf(g.getChildAt(i));
-                    if (c != 0) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    /** 灰阶（黑白灰）：这不是强调色，选中态不会用它们。 */
-    private static boolean plainInk(int c) {
-        int r = android.graphics.Color.red(c);
-        int g = android.graphics.Color.green(c);
-        int b = android.graphics.Color.blue(c);
-        int max = Math.max(r, Math.max(g, b));
-        int min = Math.min(r, Math.min(g, b));
-        return max - min < 26;
+        return act != null ? Hosts.accent(act.getPackageName()) : 0;
     }
 
     private static String labelOf(View v, int index, String pkg) {

@@ -120,6 +120,11 @@ public final class SimuChrome {
     private static boolean homeSettled;
     private static int guardCancels;
     private static boolean inPreDraw;
+    /** 本轮 fillContainer 是否写了布局几何（边距/高度）：写了的那帧
+     *  绘制用的还是旧布局，必须取消等下一帧，否则先画未抬高再跳。 */
+    private static boolean geomChanged;
+    private static java.lang.ref.WeakReference<View> homeCardRef;
+    private static int homeCardWantMargin = Integer.MIN_VALUE;
     /** 首页卡片本轮状态：1=已按最终 reserve 抬好 2=搜索页等有意不抬 0=未到位。 */
     private static int homeCardState;
     /** 自家导航 inset 监听器（认身份，宿主顶掉就重装）。 */
@@ -215,6 +220,7 @@ public final class SimuChrome {
             int was = mlp.bottomMargin;
             mlp.bottomMargin = 0;
             best.setLayoutParams(mlp);
+            geomChanged = true;
             Integer logged = LOGGED.get(best);
             if (logged == null || logged.intValue() != was) {
                 LOGGED.put(best, was);
@@ -230,6 +236,7 @@ public final class SimuChrome {
                     ViewGroup.LayoutParams.MATCH_PARENT);
             mlp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             best.setLayoutParams(mlp);
+            geomChanged = true;
             Glass.log("Dock:丝目container拉满 底="
                     + (best.getTop() + best.getHeight()) + "/" + rootH);
         }
@@ -314,6 +321,12 @@ public final class SimuChrome {
             // 背景层不动铺满屏底，Dock 后只透页面背景。
             boolean padded = card != null && homeReserve > 0
                     && marginOne(card, homeReserve);
+            homeCardRef = card == null ? null
+                    : new java.lang.ref.WeakReference<View>(card);
+            homeCardWantMargin = card != null
+                    && card.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
+                    ? ((ViewGroup.MarginLayoutParams) card.getLayoutParams()).bottomMargin
+                    : Integer.MIN_VALUE;
             homeCardState = card != null
                     ? (containerFull ? 1 : 0)
                     : (pageRoot != null && hasSearchBox(pageRoot) ? 2 : 0);
@@ -568,6 +581,7 @@ public final class SimuChrome {
             if (orig != null && v.getPaddingBottom() != orig.intValue()) {
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                         v.getPaddingRight(), orig.intValue());
+                geomChanged = true;
             }
             if (BG_SYNCED.containsKey(v)) {
                 v.setBackground(BG_SYNCED.remove(v));
@@ -720,7 +734,20 @@ public final class SimuChrome {
                             homeSettled = false;
                             guardCancels = 0;
                         }
-                        if (sel != 0 || homeSettled) return true;
+                        if (sel != 0) return true;
+                        if (homeSettled) {
+                            // 卡片层异步换掉/边距被宿主写回时重新守一轮，
+                            // 不等轮询在已画出的未抬高帧上改几何跳一下。
+                            View hc = homeCardRef == null ? null : homeCardRef.get();
+                            if (homeCardState == 2 || hc == null) return true;
+                            if (hc.isAttachedToWindow()
+                                    && hc.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
+                                    && ((ViewGroup.MarginLayoutParams) hc.getLayoutParams()).bottomMargin
+                                            == homeCardWantMargin) return true;
+                            homeSettled = false;
+                            guardCancels = 0;
+                        }
+                        geomChanged = false;
                         inPreDraw = true;
                         try {
                             fillContainer(a, b);
@@ -728,10 +755,12 @@ public final class SimuChrome {
                         } finally {
                             inPreDraw = false;
                         }
-                        if (homeCardState != 0) {
+                        if (homeCardState != 0 && !geomChanged) {
                             homeSettled = true;
                             return true;
                         }
+                        // 几何刚写（边距/高度）还没布局：这一帧画的是旧
+                        // 位置，取消等下一帧一次画对（跳一下的根源）。
                         // 未到位：取消这一帧，等布局拉满后下一帧一次画对；
                         // 最多取消 6 帧防卡死，超限放行（宁可跳不冻结）。
                         if (guardCancels < 6) {
@@ -780,6 +809,7 @@ public final class SimuChrome {
         if (cur != want) {
             mlp.bottomMargin = want;
             v.setLayoutParams(mlp);
+            geomChanged = true;
             return true;
         }
         return false;
@@ -799,6 +829,7 @@ public final class SimuChrome {
                 if (mlp.bottomMargin != orig.intValue()) {
                     mlp.bottomMargin = orig.intValue();
                     v.setLayoutParams(mlp);
+                    geomChanged = true;
                 }
             }
         }
@@ -906,6 +937,7 @@ public final class SimuChrome {
             ((ViewGroup) v).setClipToPadding(false);
             changed = true;
         }
+        if (changed) geomChanged = true;
         return changed;
     }
 

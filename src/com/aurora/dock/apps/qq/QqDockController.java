@@ -295,6 +295,11 @@ public final class QqDockController {
         long bandDiagAt;
         /** 页面背景保护诊断限频。 */
         long protectDiagAt;
+        /** 内容铺底改过的下边距原值（hide/detach 还原）。 */
+        final java.util.IdentityHashMap<View, Integer> fillMarginOrig =
+                new java.util.IdentityHashMap<>();
+        /** 内容铺底诊断限频。 */
+        long fillDiagAt;
 
         Holder(ViewGroup bar) {
             this.bar = bar;
@@ -1203,6 +1208,7 @@ public final class QqDockController {
             }
         }
         h.bgCleared.clear();
+        restoreFill(h);
         try {
             restoreLayer(h.bar);
         } catch (Throwable ignored) {
@@ -1281,6 +1287,7 @@ public final class QqDockController {
             try { restoreBg(h.bgCleared.get(i)); } catch (Throwable ignored) { }
         }
         h.bgCleared.clear();
+        restoreFill(h);
         // 我们改过的窗口底色不留在宿主页面上，收起来就还它原样。
         restoreNavBar(act, h);
     }
@@ -2854,6 +2861,10 @@ public final class QqDockController {
             // 一直扫到屏幕最底下：QQ 有些页面（频道页）在系统导航栏那一条上自己又铺了一层
             // 底色，光扫底栏本身那一带扫不到，看到的就是"下半截还是不透"。
             expanded.bottom = Math.max(expanded.bottom, sh);
+            // 内容先铺到屏底，底色清扫才有东西可透：频道/联系人/动态三页
+            // 内容容器底边停在原生底栏上沿，Dock 与导航栏那一条下面是窗口
+            // 黑底，清扫摘什么都摘不掉这条（切页清扫新增=0 实证）。
+            fillContentBottom(h, root0, sw, sh, band);
 
             View cur = bar;
             for (int depth = 0; depth < 3; depth++) {
@@ -2887,6 +2898,105 @@ public final class QqDockController {
         } catch (Throwable t) {
             Glass.warnOnce("qq-band", "QQ:底栏伴生层清扫出错 " + t);
         }
+    }
+
+    /**
+     * 内容铺底：整宽大容器（页面根 / 列表 / 分页）底边停在原生底栏附近、
+     * 没到屏底的，用负下边距把它延到屏底，内容真画到 Dock 后面。
+     * 消息页列表本来就铺满（行底 2805/2772），频道/联系人/动态三页
+     * 容器为原生底栏让了位，Dock 下方露窗口黑底——用户报了十几次的
+     * 「三界面底色」就是这条，清扫类判据对它无效（没有层可摘）。
+     * 不碰底栏祖先（延高会把底栏顶下去）、不碰小容器；原值记账，
+     * hide/detach 还原，布局守卫拦宿主写回。
+     */
+    private static void fillContentBottom(Holder h, View root, int sw, int sh, Rect band) {
+        if (h == null || root == null || sw <= 0 || sh <= 0) return;
+        try {
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(root);
+            int budget = 4000;
+            int filled = 0;
+            String diag = null;
+            int nearestBottom = -1;
+            String nearest = null;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v == root || v == h.bar || v == h.shield) continue;
+                try {
+                    if (h.layer != null && v == h.layer.view()) continue;
+                } catch (Throwable ignored) {
+                }
+                if (v.getVisibility() != View.VISIBLE) continue;
+                Rect r = windowRect(v);
+                if (r.width() >= sw * 0.92f && r.height() >= sh * 0.5f
+                        && r.top <= sh * 0.25f && !inside(h.bar, v)) {
+                    if (r.bottom > nearestBottom && r.bottom < sh) {
+                        nearestBottom = r.bottom;
+                        nearest = v.getClass().getSimpleName() + " " + r.width() + "x"
+                                + r.height() + " bottom=" + r.bottom + "/" + sh;
+                    }
+                    boolean stopsNearBar = r.bottom < sh - dp(v, 4)
+                            && r.bottom >= band.top - dp(v, 64);
+                    if (stopsNearBar && filled < 6
+                            && v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                        ViewGroup.MarginLayoutParams mlp =
+                                (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                        Integer orig = h.fillMarginOrig.get(v);
+                        if (orig == null) {
+                            orig = mlp.bottomMargin;
+                            h.fillMarginOrig.put(v, orig);
+                        }
+                        int target = orig - (sh - r.bottom);
+                        if (mlp.bottomMargin != target) {
+                            QqDockLayoutGuard.ownBottomMargin(v, orig, target);
+                            mlp.bottomMargin = target;
+                            v.requestLayout();
+                            filled++;
+                            if (diag == null) {
+                                diag = v.getClass().getSimpleName() + " " + r.width()
+                                        + "x" + r.height() + " bottom=" + r.bottom
+                                        + "->" + sh + " margin=" + orig + "->" + target;
+                            }
+                        }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+            long now = SystemClock.uptimeMillis();
+            if ((filled > 0 || nearest != null) && now - h.fillDiagAt >= 20000L) {
+                h.fillDiagAt = now;
+                Glass.log("QQ:内容铺底 tab=" + currentTab(h.bar)
+                        + " 延高=" + filled + " " + (diag == null ? "无" : diag)
+                        + " 最近容器=" + (nearest == null ? "无" : nearest));
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("qq-fill", "QQ:内容铺底出错 " + t);
+        }
+    }
+
+    /** 还原内容铺底改过的下边距（hide/detach）。 */
+    private static void restoreFill(Holder h) {
+        if (h == null || h.fillMarginOrig.isEmpty()) return;
+        try {
+            for (java.util.Map.Entry<View, Integer> e
+                    : new ArrayList<>(h.fillMarginOrig.entrySet())) {
+                View v = e.getKey();
+                QqDockLayoutGuard.release(v, QqDockLayoutGuard.BOTTOM_MARGIN);
+                if (v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams mlp =
+                            (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                    if (mlp.bottomMargin != e.getValue()) {
+                        mlp.bottomMargin = e.getValue();
+                        v.requestLayout();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        h.fillMarginOrig.clear();
     }
 
     /**
@@ -3913,9 +4023,8 @@ public final class QqDockController {
             boolean dark = night == Configuration.UI_MODE_NIGHT_YES;
             iso.setAppearance(false, dark ? 2 : 1);
             // 长按拖动的高亮色：取底栏选中那一格的原生颜色（QQ 就是那颗蓝），
-            // 取不到才用 QQ 品牌蓝兜底。以前这条路径一次都没设过，accent 一直是 0，
+            // 实心图标蓝 #0099FF，文字同蓝。以前这条路径一次都没设过，accent 一直是 0，
             // 所以拖动时一格都不变色 —— 用户报的「QQ 还是没有高亮色」。
-            iso.setAccent(nativeAccent(act, h));
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);
@@ -4258,9 +4367,15 @@ public final class QqDockController {
                             // 真机日志 消息=-1 QUIBadge 23x18dp）。强名字自绘层
                             // 先反射读文字/计数，读到数字按数字走；药丸形
                             // （宽明显大于高）读不到也打字段诊断，不冒充红点结论。
+                            // 形态以原生几何为准：动态原生只有红点时 QUIBadge 是
+                            // 10x10dp 点尺寸，字段里可能还留着计数/类型值，反射
+                            // 读到也不能画数字（2026-12-19 真机 0.2.50 动态误报
+                            // 数字）。只有数字药丸尺寸（高/宽≥14dp，单数字约
+                            // 18x18、两位数 23x18）才反射，点尺寸直接红点。
+                            boolean numberSized = hDp >= 14f && wDp >= 14f;
                             int reflNum = 0;
                             String reflDiag = "";
-                            if (strongHint && !(v instanceof ImageView)) {
+                            if (strongHint && numberSized && !(v instanceof ImageView)) {
                                 String[] rd = new String[1];
                                 reflNum = badgeViewReflect(v, label, rd);
                                 reflDiag = rd[0] == null ? "" : rd[0];
@@ -4276,7 +4391,9 @@ public final class QqDockController {
                             if (diag.length() == 0) {
                                 diag = cls + " 红点 " + geo
                                         + (wDp > hDp * 1.15f && wDp >= 19f
-                                                ? " 药丸形未读到数字" + reflDiag : "")
+                                                ? " 药丸形未读到数字" + reflDiag
+                                                : (strongHint && !numberSized
+                                                        ? " 点尺寸不读数字" : ""))
                                         + (redBg ? " 红底" : "") + (tintRed ? " 红图" : "")
                                         + (hint.length() > 0 ? " " + hint : "");
                             }
@@ -4859,70 +4976,6 @@ public final class QqDockController {
             }
         }
         return false;
-    }
-
-    /**
-     * 底栏的原生强调色：选中那一格的文字色 / 图标 tint。
-     *
-     * 用户要的是「按应用原生的颜色」——QQ 就是那颗蓝。宿主给不出颜色（有的版本底栏
-     * 全是黑白灰）时用 QQ 品牌蓝兜底，保证拖动时一定有高亮，不会是「一格都不变色」。
-     */
-    private static int nativeAccent(Activity act, Holder h) {
-        try {
-            if (h != null && h.tabs.size() >= 3) {
-                for (int i = 0; i < h.tabs.size(); i++) {
-                    View tab = h.tabs.get(i);
-                    if (tab != null && isSelected(tab)) {
-                        int c = inkColor(tab);
-                        if (c != 0) return c;
-                    }
-                }
-                for (int i = 0; i < h.tabs.size(); i++) {
-                    int c = inkColor(h.tabs.get(i));
-                    if (c != 0) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            if (act != null) {
-                int brand = Hosts.accent(act.getPackageName());
-                if (brand != 0) return brand;
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0xFF12B7F5;
-    }
-
-    /** 从一格里的文字 / 图标 tint 取颜色；黑白灰不算强调色。 */
-    private static int inkColor(View v) {
-        if (v == null) return 0;
-        try {
-            if (v instanceof android.widget.TextView) {
-                int c = ((android.widget.TextView) v).getCurrentTextColor();
-                if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
-            }
-            if (v instanceof android.widget.ImageView) {
-                android.content.res.ColorStateList tint =
-                        ((android.widget.ImageView) v).getImageTintList();
-                if (tint != null) {
-                    int c = tint.getDefaultColor();
-                    if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    /** 黑白灰 / 近似无色：不能拿来当高亮色。 */
-    private static boolean plainInk(int c) {
-        int r = (c >> 16) & 0xFF;
-        int g = (c >> 8) & 0xFF;
-        int b = c & 0xFF;
-        int max = Math.max(r, Math.max(g, b));
-        int min = Math.min(r, Math.min(g, b));
-        return max - min < 24;
     }
 
     /** 位图里有没有像素（全透明 = 没画东西）。 */
