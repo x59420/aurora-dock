@@ -1,4 +1,4 @@
-Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-19 23:32:30
+Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-19 23:34:11
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 =247→312 底边=2772 dockTop=2473
@@ -1185,3 +1185,86 @@ Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-19 23:32:30
 12-19 23:32:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=71 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 0 · 采样帧龄 1244ms
 12-19 23:32:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 0 · 采样帧龄 27ms
 12-19 23:32:15  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 23:32:37  I [微信] 设置:检测到新配置，重新应用
+12-19 23:32:37  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=34895 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:32:37  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 23:32:39  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 23:32:39  I [微信] 微信:角标识别 微信=0 无候选
+12-19 23:32:39  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 23:32:39  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 23:32:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1028 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:32:40  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 15 · 采样帧龄 28098ms
+12-19 23:32:40  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 15 · 采样帧龄 43ms
+12-19 23:32:40  I [Instagram] Dock:Dock 自愈（宿主回到前台）
+12-19 23:32:42  I [Instagram] Dock:Instagram Dock 收起（原生底栏不在原位）hideCost tick=1165
+12-19 23:32:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=3222 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:32:43  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 23:32:44  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 23:32:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1061 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:32:51  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 23:33:31  I [Instagram] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false 根视图 1280x2772 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 47473ms
+12-19 23:33:31  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 47474ms
+12-19 23:33:31  I [Instagram] Instagram:角标识别 消息=0 无候选
+12-19 23:33:31  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 47674ms
+12-19 23:33:31  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=true y=152
+12-19 23:33:31  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=1182
+12-19 23:33:31  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 177ms
+12-19 23:33:31  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 23:33:31  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 37 · 采样帧龄 899ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:33:31  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 23:33:31  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 37 · 采样帧龄 65ms
+12-19 23:33:31  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 37 · 采样帧龄 65ms
+12-19 23:33:52  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 14 · 采样帧龄 17257ms
+12-19 23:33:52  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 14 · 采样帧龄 69ms
+12-19 23:33:52  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 23:33:52  I [Instagram] Dock:Instagram底色急扫 格=4
+12-19 23:33:52  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=3776/2772 在滚动容器里
+12-19 23:33:52  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 23:33:52  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 38 · 采样帧龄 501ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:33:52  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=152
+12-19 23:33:52  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=false（Reels 保留原生，控件不抬）
+12-19 23:33:54  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 23:33:54  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=1236
+12-19 23:33:54  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2554ms
+12-19 23:33:55  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 23:33:55  I [Instagram] Dock:Instagram底色急扫 格=3
+12-19 23:33:55  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=152
+12-19 23:33:55  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=false（Reels 保留原生，控件不抬）
+12-19 23:33:55  I [Instagram] Dock:Instagram 推入页（别人主页等）开着，Dock 收起（action_bar_button_back 182x182@0,152）
+12-19 23:33:55  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=压上了新的一页（推入页）
+12-19 23:33:57  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 23:33:57  I [Instagram] Dock:Instagram 推入页返回键没了，Dock 放回（GONE）
+12-19 23:33:57  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=1277
+12-19 23:33:57  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 5536ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:33:58  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=174
+12-19 23:33:58  I [Instagram] Dock:Instagram 推入页（别人主页等）开着，Dock 收起（action_bar_button_back 182x182@0,152）
+12-19 23:33:58  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=false（Reels 保留原生，控件不抬）
+12-19 23:33:58  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 23:33:58  I [Instagram] Dock:Instagram 推入页返回键没了，Dock 放回（验活失败 2 拍）
+12-19 23:33:58  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=1298
+12-19 23:33:58  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=压上了新的一页（推入页）
+12-19 23:34:01  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=152
+12-19 23:34:01  I [Instagram] Dock:Instagram 推入页（别人主页等）开着，Dock 收起（action_bar_button_back 182x182@0,152）
+12-19 23:34:01  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=false（Reels 保留原生，控件不抬）
+12-19 23:34:01  I [Instagram] Dock:Instagram 推入页返回键没了，Dock 放回（GONE）
+12-19 23:34:01  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=1335
+12-19 23:34:02  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 23:34:02  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 10584ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:34:04  I [Instagram] Dock:Instagram 上下文 选中格=2 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 23:34:04  I [Instagram] Dock:Instagram底色急扫 格=2
+12-19 23:34:07  I [Instagram] Dock:Dock 收起（发起新页面，提前收）
+12-19 23:34:07  I [Instagram] Dock:Dock 自愈（宿主回到前台）
+12-19 23:34:07  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ModalActivity）
+12-19 23:34:07  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 15612ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 23:34:07  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 23:34:07  I [Instagram] Dock:Instagram底色急扫 格=3
+12-19 23:34:07  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=152
+12-19 23:34:07  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=false（Reels 保留原生，控件不抬）
+12-19 23:34:07  I [Instagram] Dock:Instagram 推入页（别人主页等）开着，Dock 收起（action_bar_button_back 182x182@0,152）
+12-19 23:34:09  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 23:34:09  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 23:34:09  I [Instagram] Dock:Instagram 推入页返回键没了，Dock 放回（GONE）
+12-19 23:34:09  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=1405
+12-19 23:34:09  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 23:34:09  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=25 停采=false ok · 1280x468 · 视频层 1 · alpha 74 · luma 32 · 采样帧龄 18121ms
+12-19 23:34:09  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 74 · luma 32 · 采样帧龄 18127ms
