@@ -443,7 +443,7 @@ class IsoOverlay private constructor(
     /** 标签字号 sp（全宿主恒 12）。 */
     private var labelTextSizeSpState by mutableFloatStateOf(12f)
     /** 选中（实心）标签指定色；0=跟实心图标主色（仅腾讯先锋推先锋绿）。 */
-    private var selectedLabelColor by mutableIntStateOf(0)
+    private var selectedLabelColorState by mutableIntStateOf(0)
     private var selectedLabelGradient by mutableStateOf<List<Int>>(emptyList())
     private var selectedIndex by mutableIntStateOf(0)
     /** 隐藏玻璃背景：只留图标。 */
@@ -584,7 +584,7 @@ class IsoOverlay private constructor(
                     iconBitmaps = iconBitmaps,
                     iconSizes = iconSizes,
                     labelTextSizeSp = labelTextSizeSpState,
-                    selectedLabelColor = selectedLabelColor,
+                    selectedLabelColor = selectedLabelColorState,
                     selectedLabelGradient = selectedLabelGradient,
                     selectedIndex = selectedIndex,
                     hideSurface = hideSurface.value,
@@ -744,7 +744,7 @@ class IsoOverlay private constructor(
     /** 选中（实心）标签指定色；0=跟实心图标主色。 */
     fun setSelectedLabelColor(color: Int) {
         if (disposed) return
-        if (selectedLabelColor != color) selectedLabelColor = color
+        if (selectedLabelColorState != color) selectedLabelColorState = color
     }
 
     /** 选中标签渐变色标（左下→右上）；空=不用。仅 Instagram 官方图标渐变。 */
