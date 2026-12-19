@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:10:13
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:10:43
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -1696,3 +1696,5 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:10:13
 12-19 13:10:02  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 13:10:02  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1032 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 13:10:04  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 13:10:13  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1035 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:10:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
