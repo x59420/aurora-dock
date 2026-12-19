@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:39:19
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:39:44
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 x468 · 视频层 2 · alpha 148 · luma 79 · 采样帧龄 16ms
@@ -1380,3 +1380,26 @@ x468 · 视频层 2 · alpha 148 · luma 79 · 采样帧龄 16ms
 12-19 12:39:02  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1028 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 12:39:15  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 12:39:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:39:20  I [支付宝] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-19 12:39:20  I [支付宝] Dock:整屏祖先带底色，不摘（摘了整页会发黑） LinearLayout 1280x2772
+12-19 12:39:20  I [支付宝] Dock:整屏祖先带底色，不摘（摘了整页会发黑） SlideTransitionLayout 1280x2772
+12-19 12:39:20  I [支付宝] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-19 12:39:20  I [支付宝] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-19 12:39:20  I [支付宝] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 12:39:20  I [支付宝] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-19 12:39:20  I [支付宝] Dock:底栏带层 RelativeLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=13
+12-19 12:39:20  I [支付宝] Dock:底栏带层 SlideTransitionLayout 1280x2772@0,2772 bg=GradientDrawable fg=- 原始alpha=1.0 子=3
+12-19 12:39:20  I [支付宝] Dock:底栏带层 RelativeLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-19 12:39:20  I [支付宝] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 12:39:20  I [支付宝] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-19 12:39:20  I [支付宝] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-19 12:39:20  I [支付宝] Dock:底栏带层 TabHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-19 12:39:20  I [支付宝] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-19 12:39:21  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:39:22  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:39:22  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1036 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:39:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5221 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:39:29  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:39:30  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:39:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:39:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1055 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
