@@ -284,6 +284,79 @@ private fun dominantInk(bitmap: Bitmap?): Int {
 }
 
 /**
+ * 未选中图标跟随深浅（用户 2026-12-19 选方式2，21 家同步，只动未选中态）：
+ * 逐像素只翻黑/白/灰（通道差 <=24 视为无彩色），彩色像素原样保留；
+ * 只翻「和玻璃同侧看不清」的那一侧——深色玻璃上偏暗的灰翻亮、浅色玻璃上
+ * 偏亮的灰翻暗，已经看得清的一侧不动（得物白线在深色下保持白）。
+ * alpha 原样保留，抗锯齿边缘不糊。选中/拖动实心图不走这里，完全不动。
+ */
+private fun flipGreyValue(v: Int, dark: Boolean): Int = when {
+    dark && v < 128 -> minOf(237, 255 - v)
+    !dark && v > 128 -> maxOf(22, 255 - v)
+    else -> v
+}
+
+private fun isAchromatic(r: Int, g: Int, b: Int): Boolean {
+    val mx = maxOf(r, g, b); val mn = minOf(r, g, b)
+    return mx - mn <= 24
+}
+
+/** 文字色跟翻完后的图标同色：主色是黑白灰就同规则翻，彩色主色原样。 */
+private fun flipInk(color: Int, dark: Boolean): Int {
+    if (color == 0) return 0
+    val r = (color shr 16) and 0xFF; val g = (color shr 8) and 0xFF; val b = color and 0xFF
+    if (!isAchromatic(r, g, b)) return color
+    val v = flipGreyValue((r + g + b) / 3, dark)
+    return (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+}
+
+private val flipCache = java.util.Collections.synchronizedMap(
+    java.util.IdentityHashMap<Bitmap, Array<Bitmap?>>())
+
+private fun flipAchromatic(src: Bitmap?, dark: Boolean): Bitmap? {
+    if (src == null || src.isRecycled) return src
+    val slot = if (dark) 0 else 1
+    synchronized(flipCache) {
+        flipCache[src]?.get(slot)?.let { return it }
+    }
+    val out = try {
+        val w = src.width; val h = src.height
+        if (w <= 0 || h <= 0) src else {
+            val px = IntArray(w * h)
+            src.getPixels(px, 0, w, 0, 0, w, h)
+            var changed = false
+            for (i in px.indices) {
+                val c = px[i]
+                val a = c ushr 24
+                if (a == 0) continue
+                val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+                if (!isAchromatic(r, g, b)) continue
+                val v = (r + g + b) / 3
+                val nv = flipGreyValue(v, dark)
+                if (nv != v) {
+                    px[i] = (a shl 24) or (nv shl 16) or (nv shl 8) or nv
+                    changed = true
+                }
+            }
+            if (!changed) src else {
+                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                bmp.setPixels(px, 0, w, 0, 0, w, h)
+                bmp
+            }
+        }
+    } catch (_: Throwable) {
+        src
+    }
+    synchronized(flipCache) {
+        if (flipCache.size > 96) flipCache.clear()
+        val arr = flipCache[src] ?: arrayOfNulls<Bitmap>(2)
+        arr[slot] = out
+        flipCache[src] = arr
+    }
+    return out
+}
+
+/**
  * 玻璃层本体。
  *
  * **这个类只会在独立类加载器里被加载**（见 IsoDock），所以它可以随便用
@@ -358,6 +431,10 @@ class IsoOverlay private constructor(
     private var fillInks by mutableStateOf<List<Int>>(emptyList())
     /** 末格头像标记：照片原色，选中加描边环；文字不取照片色。 */
     private var avatarFlags by mutableStateOf<List<Boolean>>(emptyList())
+    /** 未选中保留原色标记（头像/中间活动格/腾讯先锋）：方式2 翻色跳过这些格。 */
+    private var keepLineFlags by mutableStateOf<List<Boolean>>(emptyList())
+    /** 未选中图标原位图（翻色在组合时按当前深浅派生，不改原图）。 */
+    private var iconBitmaps by mutableStateOf<List<Bitmap?>>(emptyList())
     /** 每格图标尺寸 dp：恒 24，仅中间格例外（闲鱼 60 / 抖音宽形＋）传规格值。 */
     private var iconSizes by mutableStateOf<List<Float>>(emptyList())
     /** 标签字号 sp（全宿主恒 12）。 */
@@ -497,6 +574,8 @@ class IsoOverlay private constructor(
                     iconInks = iconInks,
                     fillInks = fillInks,
                     avatarFlags = avatarFlags,
+                    keepLineFlags = keepLineFlags,
+                    iconBitmaps = iconBitmaps,
                     iconSizes = iconSizes,
                     labelTextSizeSp = labelTextSizeSpState,
                     selectedIndex = selectedIndex,
@@ -746,6 +825,7 @@ class IsoOverlay private constructor(
                 && i < iconInks.size) iconInks[i] else dominantInk(bitmap)
         }
         lastIconBitmaps = iconArray.copyOf()
+        iconBitmaps = iconArray.toList()
         selectedIndex = selected.coerceIn(0, maxOf(0, labelArray.size - 1))
     }
 
@@ -787,8 +867,11 @@ class IsoOverlay private constructor(
         avatarFlags = (avatarArray ?: BooleanArray(0)).map { it }
     }
 
-    /** 旧「未选中保留原色」标记：原图原色后不再需要，保留空实现兼容旧调用。 */
+    /** 未选中保留原色标记：方式2 翻色跳过这些格（中间活动格/腾讯先锋等）。 */
     fun setTabKeepLineColors(keepArray: BooleanArray?) {
+        if (disposed) return
+        val list = (keepArray ?: BooleanArray(0)).map { it }
+        if (keepLineFlags != list) keepLineFlags = list
     }
 
     fun isBroken(): Boolean = composeView.broken
@@ -855,6 +938,8 @@ private fun GlassSurface(
     iconInks: List<Int> = emptyList(),
     fillInks: List<Int> = emptyList(),
     avatarFlags: List<Boolean> = emptyList(),
+    keepLineFlags: List<Boolean> = emptyList(),
+    iconBitmaps: List<Bitmap?> = emptyList(),
     iconSizes: List<Float> = emptyList(),
     labelTextSizeSp: Float = 12f,
     selectedIndex: Int,
@@ -906,6 +991,28 @@ private fun GlassSurface(
     // 深色玻璃上会压一行深色的字 —— 正常状态勉强能看见，被拎起来那一颗直接把背景换成
     // 玻璃映射的画面，就彻底看不见了（用户报的「文字和图标没颜色」）。
     val contentColor = if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
+
+    // 未选中方式2：只翻黑白灰、彩色保留（见 flipAchromatic）。例外格保留原色：
+    // 头像、keepLine 标记格（拼多多中间活动格/抖音快手中间＋/腾讯先锋）、
+    // plusInline 中间按钮格（闲鱼黄圆黑字这类完整按钮图）。选中实心图不经这里。
+    val displayIcons = remember(iconBitmaps, icons, dark, keepLineFlags, avatarFlags, plusInline) {
+        icons.mapIndexed { i, img ->
+            val exempt = avatarFlags.getOrNull(i) == true ||
+                keepLineFlags.getOrNull(i) == true || i == plusInline
+            if (exempt) img else {
+                val flipped = flipAchromatic(iconBitmaps.getOrNull(i), dark)
+                if (flipped == null || flipped === iconBitmaps.getOrNull(i)) img
+                else try { flipped.asImageBitmap() } catch (_: Throwable) { img }
+            }
+        }
+    }
+    val displayInks = remember(iconInks, dark, keepLineFlags, avatarFlags, plusInline) {
+        iconInks.mapIndexed { i, ink ->
+            val exempt = avatarFlags.getOrNull(i) == true ||
+                keepLineFlags.getOrNull(i) == true || i == plusInline
+            if (exempt) ink else flipInk(ink, dark)
+        }
+    }
 
     val regionLeft = region.left.toFloat()
     val regionTop = region.top.toFloat()
@@ -1340,19 +1447,18 @@ private fun GlassSurface(
                             val nativeIcon = if (showFill) {
                                 fills.getOrNull(index) ?: icons.getOrNull(index)
                             } else {
-                                icons.getOrNull(index)
+                                displayIcons.getOrNull(index)
                             }
-                            // 图标原图原色不重染（用户 2026-12-19 定「原图是什么就是什么」）：
-                            // 位图什么颜色就画什么颜色，深色玻璃上近黑图标也照原图，
-                            // 不再 tint 成玻璃内容色/品牌强调色。文字跟随当前显示
-                            // 那张图标的主色（实心态取实心图主色、未选中取线框图主色）；
+                            // 选中实心图原图原色完全不动；未选中方式2 只翻黑白灰、
+                            // 彩色保留（用户 2026-12-19 选定，21 家同步）。
+                            // 文字跟随当前显示那张图标的主色（未选中取翻完后的主色）；
                             // 头像照片没有单一原色，文字退回玻璃内容色，选中靠描边环区分。
                             val isAvatar = avatarFlags.getOrNull(index) == true
                             val iconInk = if (showFill) {
                                 fillInks.getOrNull(index)?.takeIf { it != 0 }
                                     ?: iconInks.getOrNull(index)?.takeIf { it != 0 }
                             } else {
-                                iconInks.getOrNull(index)?.takeIf { it != 0 }
+                                displayInks.getOrNull(index)?.takeIf { it != 0 }
                             }
                             val ink = if (!isAvatar && iconInk != null) Color(iconInk)
                                       else contentColor
@@ -1739,7 +1845,7 @@ private fun GlassSurface(
                 anchor = fanAnchor,
                 open = fanOpen,
                 labels = labels,
-                icons = icons,
+                icons = displayIcons,
                 iconAnchors = iconAnchors,
                 selectedIndex = selectedIndex,
                 isBlurEnabled = isBlurEnabled,
