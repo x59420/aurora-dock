@@ -29,7 +29,11 @@ public final class XhsAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
 
-    public static int accent() { return -53684; }
+    /** 小红书实心图标黑/白，不是品牌红；文字跟图标走黑白，中间红块见 plusColor（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
+    public static int accent() { return 0; }
+
+    /** 小红书中间红圆角块 #FF2442，只给＋块，不给文字。 */
+    public static int plusColor() { return 0xFFFF2442; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return true; }

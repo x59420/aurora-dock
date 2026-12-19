@@ -1801,9 +1801,9 @@ public final class WxDockController {
         }
         final DockLayer iso = created;
         perfSettle(act, 1800L);
-        // 微信底栏四格的图标 / 文字用原生绿（#07C160），不再跟着玻璃的黑白内容色走。
+        // 微信 Duo 实心图标是黑/白、不是品牌绿：文字跟图标走黑白内容色
+        // （用户2026-12-19定取消品牌强调色文字），accent 传 0。
         try {
-            iso.setAccent(0xFF07C160);
         } catch (Throwable t) {
             Glass.warnOnce("wx-accent", "底栏着色失败 " + t);
         }

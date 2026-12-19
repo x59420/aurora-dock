@@ -29,7 +29,8 @@ public final class WechatAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
 
-    public static int accent() { return -16268960; }
+    /** 微信 Duo 实心图标是黑/白，不是品牌绿；文字跟图标走黑白（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
+    public static int accent() { return 0; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }

@@ -298,6 +298,13 @@ public final class XhsDockController {
          * 1.8s 与切格后 450ms 内为沉降期，重活（全树扫/采样泵/角标扫/图标重建）
          * 延后到沉降后补；显隐判据/逐帧底色守卫/选中同步不降。 */
         public long perfSettleUntil;
+        /** 底色急扫窗（2026-12-19 用户：小红书刚打开底色消失不及时、会停留一会）：
+         * 挂载后 2.5s 内摘底色/铺底/伴生层不受沉降期（1.8s）与 tick 分频挡，
+         * 每拍（200ms）跑、deep 深扫前 4 拍强制，出现即定；稳态节流不变。
+         * 旧路：沉降 1.8s 全挡 + mask 每 6 拍（1.2s）+ deep 每 3 次 mask，
+         * 冷启动底色最长停留约 3~5s。日志 17:11 上传无小红书段，代码审计。 */
+        public long baseUrgentUntil;
+        public int baseUrgentDeepLeft;
         /** 格子列表缓存时刻/底栏子数（结构没变不重扫 tabItems）。 */
         public long lastTabsScanAt;
         public int lastBarChildCount = -1;
@@ -2391,6 +2398,8 @@ public final class XhsDockController {
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
         h.perfSettleUntil = h.lastAttachAt + 1800L;
+        h.baseUrgentUntil = h.lastAttachAt + 2500L;
+        h.baseUrgentDeepLeft = 4;
 
         // 采样可行性只当诊断用：底栏还没量出尺寸时量一次必然落空，
         // 上一版就是把这个结果当成"永久关闭遮挡判据"的开关，于是侧栏怎么开都不收。
@@ -3167,6 +3176,7 @@ public final class XhsDockController {
         // 强信号（换 content/底栏 detach/尺寸变）标记 barCheckDue 时立刻复查
         // 底栏节点，不等 %10 的 2 秒轮询；无信号时照旧 %10 兜底。
         boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
+        boolean baseUrgent = SystemClock.uptimeMillis() < h.baseUrgentUntil;
         boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue;
         h.barCheckDue = false;
         if (decorV instanceof ViewGroup && barCheck) {
@@ -3291,7 +3301,7 @@ public final class XhsDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = new XhsAdapter().policy().skipBandSweeps();
-            if (!perfSettling && h.tick % 2 == 0 && DockPrefs.bottomTransparent(act) && !pddNoSweep
+            if ((!perfSettling || baseUrgent) && (h.tick % 2 == 0 || baseUrgent) && DockPrefs.bottomTransparent(act) && !pddNoSweep
                     && !h.videoKeepNative) {
                 XhsSelfMask.reclearBackgrounds();
             }
@@ -3308,7 +3318,7 @@ public final class XhsDockController {
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
-        if (isVisible(h) && !perfSettling && h.tick % 8 == 0) takeOverBand(act, h);
+        if (isVisible(h) && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3323,14 +3333,14 @@ public final class XhsDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && !perfSettling && h.tick % 8 == 0) {
+        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if (!perfSettling && h.tick % 4 == 0 && h.bar != null) {
+        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3369,8 +3379,10 @@ public final class XhsDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if (!perfSettling && h.tick % 6 == 0) {
-            maskBandLayers(h);
+        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent)) {
+            boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
+            if (forceDeep) h.baseUrgentDeepLeft--;
+            maskBandLayers(h, forceDeep);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
         // 每一轮都压一遍。宿主每帧都在重写自己的背景，隔轮跑就正好隔一帧漏出来 ——
@@ -3379,7 +3391,7 @@ public final class XhsDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if (!perfSettling && h.tick % 5 == 0 && !h.videoKeepNative
+        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -5907,13 +5919,13 @@ public final class XhsDockController {
         }
     }
 
-    private static void maskBandLayers(Holder h) {
+    private static void maskBandLayers(Holder h, boolean forceDeep) {
         try {
             ViewGroup bar = h.bar;
             // 0.1.51：最贵的那几趟（一趟 900 节点起，串着十来趟就是主线程重活）
             // 不再每轮都跑，隔 3 轮（≈1.8 秒）跑一次。要清的那些层是静态的，
             // 宿主刷回来也以秒计；每 600ms 全树扫十遍只会让页面卡（番茄点 tab）。
-            final boolean deep = (++h.bandSweeps % 3 == 0);
+            final boolean deep = forceDeep || (++h.bandSweeps % 3 == 0);
             Rect band = windowRectOf(bar);
             View rootNow = bar.getRootView();
             int rootW = rootNow == null ? 0 : rootNow.getWidth();
@@ -11394,7 +11406,6 @@ public static void takeOverBand55(Activity act, Holder h) {
             iso.setAppearance(false, dark ? 2 : 1);
             // 高亮色：宿主自己的原生选中色。以前只有微信传了 accent，
             // 其它宿主一颗都不会变色 —— 就是「除了微信，别的都没有长按拖动高亮色」。
-            iso.setAccent(hostAccent(act, h));
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);
@@ -12211,8 +12222,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             }
 
             // 「＋」：抖音 / 快手是右边一颗独立的实色按钮；贴吧是排在中间那一格的实色块。
-            int plusColor = Hosts.accent(pkg);
-            if (plusColor == 0) plusColor = hostAccent(act, h);
+            // ＋块是品牌色块，和文字/图标高亮色分开（文字跟实心图标黑白走）。
+            int plusColor = XhsAssets.plusColor();
             // 抖音：右边那颗独立按钮画成纯相机图标、不带文字（用户点名）。
             // 快手没提，保持加号。
             iso.setPlusCamera(false);
@@ -12827,99 +12838,6 @@ public static void takeOverBand55(Activity act, Holder h) {
         } catch (Throwable ignored) {
         }
         return 0;
-    }
-
-    /**
-     * 宿主底栏的「原生强调色」：选中那一格的文字色 / 图标 tint。
-     *
-     * 用户要的是「按应用原生的颜色」高亮。国内这些 App 的 tab 选中态基本都靠
-     * TextView.setTextColor / ImageView.setImageTintList 换成一个品牌色，未选中是灰。
-     * 所以先看选中格；宿主不给 selected 标记（Instagram 那种自绘的）就看谁不是灰阶。
-     * 都拿不到才退回主题的 colorPrimary —— 总比没有强。
-     */
-    private static int hostAccent(Activity act, Holder h) {
-        try {
-            // brandAccentFirst 的宿主强调色**直接**用自家 accent，不去读原生
-            // 那一格（探针可能读不到/读成灰）：贴吧 accent 即原生选中蓝
-            // #3A7BF7（用户 2026-12-16 定原生色，推翻 0.1.71 统一紫）。
-            if (act != null && Hosts.brandAccentFirst(act.getPackageName())) {
-                int brand = Hosts.accent(act.getPackageName());
-                if (brand != 0) return brand;
-            }
-            if (h != null && h.tabs.size() >= 3) {
-                for (int i = 0; i < h.tabs.size(); i++) {
-                    View tab = h.tabs.get(i);
-                    if (tab != null && isSelected(tab)) {
-                        int c = inkOf(tab);
-                        if (c != 0) return c;
-                    }
-                }
-                for (int i = 0; i < h.tabs.size(); i++) {
-                    int c = inkOf(h.tabs.get(i));
-                    if (c != 0) return c;
-                }
-            }
-            if (act != null) {
-                // 先给宿主自己的品牌色。
-                //
-                // 用户报「贴吧 / Instagram 拖动高亮怎么是绿色」：这两个宿主的底栏是纯黑白灰，
-                // 从格子里取不到强调色，落到主题的 colorPrimary —— 而 colorPrimary 是宿主
-                // 主题里一个跟我们无关的通配色（有的版本正好是绿色），一眼就不对。
-                // 品牌色是确定的（贴吧蓝、IG 粉红），先给它。
-                int brand = Hosts.accent(act.getPackageName());
-                if (brand != 0) return brand;
-            }
-            if (act != null) {
-                android.util.TypedValue tv = new android.util.TypedValue();
-                if (act.getTheme().resolveAttribute(android.R.attr.colorPrimary, tv, true)) {
-                    int c = tv.data;
-                    if (!plainInk(c)) return c;
-                }
-                if (act.getTheme().resolveAttribute(android.R.attr.colorAccent, tv, true)) {
-                    int c = tv.data;
-                    if (!plainInk(c)) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    /** 从一格里的文字 / 图标 tint 取颜色；取到的必须是「有颜色」的，灰黑白不算强调色。 */
-    private static int inkOf(View v) {
-        if (v == null) return 0;
-        try {
-            if (v instanceof TextView) {
-                int c = ((TextView) v).getCurrentTextColor();
-                if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
-            }
-            if (v instanceof ImageView) {
-                android.content.res.ColorStateList tint = ((ImageView) v).getImageTintList();
-                if (tint != null) {
-                    int c = tint.getDefaultColor();
-                    if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    int c = inkOf(g.getChildAt(i));
-                    if (c != 0) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    /** 灰阶（黑白灰）：这不是强调色，选中态不会用它们。 */
-    private static boolean plainInk(int c) {
-        int r = android.graphics.Color.red(c);
-        int g = android.graphics.Color.green(c);
-        int b = android.graphics.Color.blue(c);
-        int max = Math.max(r, Math.max(g, b));
-        int min = Math.min(r, Math.min(g, b));
-        return max - min < 26;
     }
 
     private static String labelOf(View v, int index, String pkg) {
