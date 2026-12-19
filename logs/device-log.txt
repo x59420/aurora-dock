@@ -1,4 +1,4 @@
-Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:28:14
+Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:28:36
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 104 · 采样帧龄 66ms
@@ -1931,3 +1931,28 @@ Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:28:14
 12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 10 · 采样帧龄 88ms
 12-19 20:28:13  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
 12-19 20:28:13  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 21 · luma 10 · 采样帧龄 835ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:28:14  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2528ms
+12-19 20:28:18  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 5876ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:28:19  I [Instagram] Dock:Instagram 上下文 选中格=2 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 20:28:19  I [Instagram] Dock:视频区保留原生（不抬控件/不去底色/不延伸，IG）
+12-19 20:28:19  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 7933ms
+12-19 20:28:19  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 20:28:19  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 7943ms
+12-19 20:28:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 47 · 采样帧龄 8006ms
+12-19 20:28:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=19 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 46 · 采样帧龄 25ms
+12-19 20:28:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=4 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 25 · 采样帧龄 49ms
+12-19 20:28:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 7 · 采样帧龄 97ms
+12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 16 · 采样帧龄 44ms
+12-19 20:28:21  I [Instagram] Dock:视频流收起成按钮（上滑翻页）
+12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=34 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 16 · 采样帧龄 34ms
+12-19 20:28:21  I [Instagram] Dock:Instagram 上下文 选中格=1 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=25 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 15 · 采样帧龄 48ms
+12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=20 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 9 · 采样帧龄 25ms
+12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=19 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 8 · 采样帧龄 33ms
+12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=13 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 8 · 采样帧龄 37ms
+12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 5 · 采样帧龄 32ms
+12-19 20:28:21  I [Instagram] Dock:视频流展开（回滑）
+12-19 20:28:21  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 134 · 采样帧龄 24ms
+12-19 20:28:23  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 12 · 采样帧龄 77ms
+12-19 20:28:23  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 20:28:25  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 17 · 采样帧龄 30ms
