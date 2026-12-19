@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:46:22
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:47:15
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -891,3 +891,26 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:46:22
 12-19 12:45:55  I [京东] Dock:显隐在抖，5 秒内保持显示
 12-19 12:45:57  I [京东] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（StorageCleanActivity）
 12-19 12:46:07  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1040 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:46:24  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:46:24  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=3132 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:46:30  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:46:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1066 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:46:33  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1040 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:46:34  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:46:34  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1036 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:46:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5491 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:46:41  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:46:42  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:46:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1049 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:46:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1051 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:46:57  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:46:57  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1055 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:46:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1064 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:47:01  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:47:01  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1074 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:47:03  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1057 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:47:04  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:47:04  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1047 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:47:10  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1055 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:47:10  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=4012 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:47:10  I [微信] 底栏:看门狗自愈摆回 source=host-watch
