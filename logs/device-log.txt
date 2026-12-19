@@ -1,4 +1,4 @@
-Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-20 00:49:40
+Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-20 01:04:08
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
@@ -1174,3 +1174,247 @@ Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-20 00:49:40
 12-20 00:49:38  I [抖音] 设置:收到设置界面的改动，立刻应用
 12-20 00:49:38  I [抖音] Dock:设置已同步（日志 开）
 12-20 00:49:39  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:49:41  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:49:43  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 00:49:44  I [抖音] 抖音上游:LiquidTab Douyin live bottom gradient matched by structure
+12-20 00:49:44  I [抖音] Dock:设置已同步（日志 开）
+12-20 00:49:44  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:49:45  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 00:49:47  I [抖音] Dock:设置已同步（日志 开）
+12-20 00:49:47  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:49:47  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 00:49:48  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:49:48  I [抖音] Dock:设置已同步（日志 开）
+12-20 00:49:50  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:49:50  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试
+12-20 00:49:50  I [抖音] 抖音:认栏诊断 版本=41.6.0(410601) 活动=com.ss.android.ugc.aweme.main.MainActivity decor=1280x2772 root_view候选=2 深度22 类LivePreviewFrameLayout 父RTViewPager attached=true vis=0 1280x2548 宽比1.00 子格2 可点00 | 深度13 类LinearLayout 父LinearLayout attached=true vis=0 1280x157 宽比1.00 子格5 可点11111
+12-20 00:49:51  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 00:49:51  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:49:51  I [抖音] Dock:设置已同步（日志 开）
+12-20 00:49:52  I [抖音] Dock:设置已同步（日志 开）
+12-20 00:49:52  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:49:55  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:50:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1022 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:55:38  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1031 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:55:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:55:40  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 00:55:40  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1061 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:55:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:57:12  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 00:57:12  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:57:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1046 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:57:16  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 00:57:16  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1046 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:57:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=9625 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:57:27  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 00:57:28  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 00:57:28  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 00:57:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1039 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:57:29  I [抖音] Dock:设置已同步（日志 开）
+12-20 00:57:29  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:57:30  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 00:57:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1021 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:58:22  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 00:58:23  I [抖音] Dock:设置已同步（日志 开）
+12-20 00:58:23  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 00:59:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1033 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:59:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=131689 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:59:42  I [微信] 微信:角标识别 微信=0 无候选
+12-20 00:59:42  I [微信] 微信:角标识别 通讯录=0 无候选
+12-20 00:59:42  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-20 00:59:42  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 00:59:45  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 00:59:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1052 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:59:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:59:48  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 00:59:48  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1052 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:59:51  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1047 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 00:59:52  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1050 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-20 01:00:58  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 01:00:58  I [微信] 微信:角标识别 微信=0 无候选
+12-20 01:00:58  I [微信] 微信:角标识别 通讯录=0 无候选
+12-20 01:00:58  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-20 01:00:58  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
+12-20 01:00:58  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 01:00:58  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:00:58  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-20 01:00:58  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-20 01:01:02  I [微信] 设置:已挂上即时同步通道
+12-20 01:01:02  I [微信] 已挂上系统生命周期回调（页面 resume 一定拿得到）
+12-20 01:01:02  W [微信] 底栏:WeChatSplashActivity 启动，已收起（不等 onResume）
+12-20 01:01:02  I [微信] Dock 已挂上 · 底栏 LauncherUIBottomTabView 1280x244 · 格子 4 个
+12-20 01:01:02  I [微信] [玻璃] 玻璃已绘制
+12-20 01:01:02  I [微信] 微信:角标识别 微信=0 无候选
+12-20 01:01:02  I [微信] 微信:角标识别 通讯录=0 无候选
+12-20 01:01:02  I [微信] 微信:角标识别 发现=0 无候选
+12-20 01:01:02  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 01:01:02  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-20 01:01:03  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 01:01:03  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:01:04  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:push
+12-20 01:01:04  I [微信:appbrand0] 设置:已挂上即时同步通道
+12-20 01:01:04  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-20 01:01:05  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-20 01:01:05  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 01:01:05  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 01:01:05  I [微信:push] 设置:已挂上即时同步通道
+12-20 01:01:05  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-20 01:01:09  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:01:09  I [微信] 背景采样:还是纯色，再上移一级到 488px
+12-20 01:01:12  I [微信] 转发导航点击 → 第 3 格 (1120,89)
+12-20 01:01:12  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
+12-20 01:01:12  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 01:01:12  I [微信] 转发导航点击 → 第 0 格 (160,89)
+12-20 01:01:12  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 01:01:12  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:hotpot..
+12-20 01:01:13  I [抖音] Dock:设置已同步（日志 开）
+12-20 01:01:13  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 01:01:13  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 01:01:13  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:01:14  I [微信:hotpot..] 设置:已挂上即时同步通道
+12-20 01:01:15  I [微信] 背景采样:还是纯色，再上移一级到 732px
+12-20 01:01:16  I [微信] 转发导航点击 → 第 3 格 (1120,89)
+12-20 01:01:16  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
+12-20 01:01:16  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 01:01:16  I [微信] 转发导航点击 → 第 0 格 (160,89)
+12-20 01:01:18  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 01:01:51  I [拼多多] Dock:入口心跳 设置同步=有更新 日志=开
+12-20 01:01:51  I [拼多多] Dock:入口心跳 设置请求=已发
+12-20 01:01:54  I [拼多多] Dock:设置已同步（日志 开）
+12-20 01:01:54  I [拼多多] Dock:已挂上系统生命周期回调
+12-20 01:01:54  I [拼多多] 设置:收到设置界面的改动，立刻应用
+12-20 01:01:54  I [拼多多] 拼多多:角标识别 首页=0 无候选
+12-20 01:01:54  I [拼多多] 拼多多:角标识别 聊天=0 无候选
+12-20 01:01:54  I [拼多多] Dock:拼多多中间活动格抓空 文=点我领券 128x43 ，回落ticket
+12-20 01:01:54  I [拼多多] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-20 01:01:54  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
+12-20 01:01:54  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2707)）
+12-20 01:01:54  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-20 01:01:54  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-20 01:01:54  I [拼多多] Dock:底栏采样基线 1 层
+12-20 01:01:54  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabPlaceholderLayout 1280x211 @0,2496 tabs=5）
+12-20 01:01:54  I [拼多多] Dock:宿主策略 PDD（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
+12-20 01:01:54  I [拼多多] [QQ玻璃] 玻璃已绘制
+12-20 01:01:54  I [拼多多] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-20 01:01:54  I [拼多多] Dock:玻璃层已拆除
+12-20 01:01:54  I [拼多多] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-20 01:01:54  I [拼多多] Dock:拼多多中间活动格已抓原生 drawable 文=点我领券 128x43 图=i 182x72 尺寸dp=0.0
+12-20 01:01:54  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabView 1280x211 @0,2496 tabs=5）
+12-20 01:01:54  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=LayerDrawable 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=0/首页 画=12/失败0 取景上移=开 票=0/0/0/0/0
+12-20 01:01:54  I [拼多多] Dock:拼多多外壳背景不再摘（改为保留，避免整页重绘）
+12-20 01:01:54  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
+12-20 01:01:54  I [拼多多] Dock:拼多多底色急扫 格=3
+12-20 01:01:54  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-20 01:01:54  W [拼多多] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 01:01:54  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:01:54  I [拼多多] Dock:拼多多底色急扫 格=2
+12-20 01:01:54  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-20 01:01:54  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
+12-20 01:01:54  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=223 方差=5071）
+12-20 01:01:55  I [拼多多] 设置:收到设置界面的改动，立刻应用
+12-20 01:01:55  I [拼多多] Dock:拼多多底色急扫 格=3
+12-20 01:01:55  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
+12-20 01:01:59  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
+12-20 01:01:59  I [拼多多] Dock:拼多多底色急扫 格=4
+12-20 01:01:59  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
+12-20 01:01:59  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-20 01:01:59  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:01:59  I [拼多多] Dock:拼多多底色急扫 格=2
+12-20 01:01:59  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-20 01:01:59  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
+12-20 01:01:59  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=184 方差=8423）
+12-20 01:02:01  I [拼多多] Dock:拼多多底色急扫 格=3
+12-20 01:02:01  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
+12-20 01:02:01  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-20 01:02:01  I [拼多多] Dock:拼多多底色急扫 格=2
+12-20 01:02:01  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-20 01:02:01  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
+12-20 01:02:01  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=224 方差=4671）
+12-20 01:02:03  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=219 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=346/失败0 取景上移=开 票=2/0/12/10/4
+12-20 01:02:05  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 01:02:05  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 187 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:02:09  I [拼多多] Dock:拼多多底色急扫 格=3
+12-20 01:02:09  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
+12-20 01:02:09  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
+12-20 01:02:09  I [拼多多] Dock:拼多多底色急扫 格=4
+12-20 01:02:09  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
+12-20 01:02:10  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-20 01:02:10  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:02:10  I [拼多多] Dock:拼多多底色急扫 格=2
+12-20 01:02:10  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-20 01:02:10  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
+12-20 01:02:10  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=186 方差=9433）
+12-20 01:02:15  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=191 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=660/失败0 取景上移=开 票=0/0/12/5/2
+12-20 01:02:15  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 193 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:02:18  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 01:02:21  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 207 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:02:26  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 195 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:02:26  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=202 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=970/失败0 取景上移=开 票=0/0/6/1/0
+12-20 01:02:31  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 01:02:31  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 192 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:03:04  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 212 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:03:04  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=212 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=1121/失败0 取景上移=开 票=0/0/4/0/0
+12-20 01:03:04  I [拼多多] 拼多多:角标识别 首页=0 无候选
+12-20 01:03:04  I [拼多多] 拼多多:角标识别 聊天=0 无候选
+12-20 01:03:04  I [拼多多] Dock:拼多多中间活动格已抓原生 drawable 文=点我领券 128x43 图=BitmapDrawable 182x72 尺寸dp=0.0
+12-20 01:03:04  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
+12-20 01:03:04  I [拼多多] Dock:角标=[-1, 0, 0, 0, 0]
+12-20 01:03:04  I [拼多多] Dock:拼多多底色急扫 格=3
+12-20 01:03:04  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
+12-20 01:03:06  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
+12-20 01:03:06  I [拼多多] Dock:拼多多底色急扫 格=4
+12-20 01:03:08  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
+12-20 01:03:08  I [拼多多] Dock:拼多多底色急扫 格=3
+12-20 01:03:08  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 01:03:08  I [拼多多] Dock:整屏祖先带底色，不摘（摘了整页会发黑） MainFrameContainerView 1280x2772
+12-20 01:03:08  I [拼多多] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-20 01:03:13  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=125 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=关 选中=3/聊天 画=1441/失败0 取景上移=开 票=0/0/1/8/3
+12-20 01:03:26  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=125 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=关 选中=3/聊天 画=1441/失败0 取景上移=开 票=0/0/1/10/3
+12-20 01:03:27  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 01:03:29  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
+12-20 01:03:29  I [拼多多] Dock:拼多多底色急扫 格=4
+12-20 01:03:29  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
+12-20 01:03:29  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-20 01:03:29  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:03:30  I [拼多多] Dock:拼多多底色急扫 格=2
+12-20 01:03:30  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-20 01:03:30  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
+12-20 01:03:30  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=212 方差=5876）
+12-20 01:03:30  I [拼多多] Dock:拼多多底色急扫 格=3
+12-20 01:03:30  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
+12-20 01:03:32  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-20 01:03:32  I [拼多多] Dock:拼多多底色急扫 格=2
+12-20 01:03:32  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-20 01:03:32  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
+12-20 01:03:32  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=212 方差=5876）
+12-20 01:03:39  I [拼多多] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-20 01:03:39  I [拼多多] Dock:整屏祖先带底色，不摘（摘了整页会发黑） MainFrameContainerView 1280x2772
+12-20 01:03:39  I [拼多多] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-20 01:03:56  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=125 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=关 选中=3/聊天 画=1779/失败0 取景上移=开 票=0/0/2/6/0
+12-20 01:03:56  I [拼多多] Dock:拼多多底色急扫 格=0
+12-20 01:03:56  I [拼多多] 拼多多:角标识别 首页=0 无候选
+12-20 01:03:56  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
+12-20 01:03:56  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
+12-20 01:03:56  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
+12-20 01:03:56  I [拼多多] Dock:视频区保留原生（不抬控件/不去底色/不延伸/挡板只盖胶囊，PDD）
+12-20 01:03:56  I [拼多多] Dock:拼多多底色急扫 格=4
+12-20 01:03:56  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
+12-20 01:03:56  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 125 · 采样帧龄 -1ms
+12-20 01:03:56  I [拼多多] Dock:拼多多采样开（多多视频，视频帧/位图进 backdrop 模糊）
+12-20 01:03:56  I [拼多多] 背景采样：检测到视频层 1 个（GLRenderTextureView）
+12-20 01:03:56  I [拼多多] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=92 停采=false 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-20 01:03:56  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-20 01:03:56  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=92 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 83 · 采样帧龄 -1ms
+12-20 01:03:56  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 95 · 采样帧龄 36ms
+12-20 01:03:56  I [拼多多] Dock:退出视频保留原生（切走视频格，让位/清扫恢复）
+12-20 01:03:56  I [拼多多] Dock:拼多多底色急扫 格=1
+12-20 01:03:56  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 95 · 采样帧龄 37ms
+12-20 01:03:56  I [拼多多] Dock:拼多多底色急扫 格=3
+12-20 01:04:00  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-20 01:04:00  I [拼多多] Dock:拼多多底色急扫 格=2
+12-20 01:04:00  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-20 01:04:00  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
+12-20 01:04:00  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=186 方差=9433）
+12-20 01:04:00  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 1 · alpha 233 · luma 186 · 采样帧龄 -1ms
+12-20 01:04:00  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
+12-20 01:04:00  I [拼多多] Dock:角标=[-1, 0, 0, 0, 0]
