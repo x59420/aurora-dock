@@ -16,8 +16,8 @@ android {
         applicationId = "com.aurora.dock"
         minSdk = 26
         targetSdk = 34
-        versionCode = 251
-        versionName = "0.2.51"
+        versionCode = 252
+        versionName = "0.2.52"
     }
 
     sourceSets {
@@ -101,6 +101,10 @@ dependencies {
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.core:core-ktx:1.17.0")
+    // 设置/鸣谢 Activity 用 ComponentActivity.setContent 正规挂载：miuix 弹窗
+    // （MiuixPopupUtils）打开时要 LocalNavigationEventDispatcherOwner，手动
+    // ComposeView 挂原生 Activity 不提供，点弹窗直接闪退（0.2.51 真机）。
+    implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
     implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc06")
     implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc06")
