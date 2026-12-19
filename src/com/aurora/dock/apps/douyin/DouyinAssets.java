@@ -22,5 +22,6 @@ public final class DouyinAssets {
         return new String[]{"首页", "朋友", "＋", "消息", "我"};
     }
     public static String[] fixedLabels() { return tabLabels(); }
-    public static int accent() { return ACCENT; }
+    /** 抖音实心图标白/黑，不是品牌粉；文字跟图标走黑白，中间双色块用 ACCENT（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
+    public static int accent() { return 0; }
 }

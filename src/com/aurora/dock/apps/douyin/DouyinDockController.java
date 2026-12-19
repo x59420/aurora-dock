@@ -698,7 +698,6 @@ public final class DouyinDockController {
             if (sig.equals(h.lastSig)) return;
             h.lastSig = sig;
             h.layer.setAppearance(false, dark ? 2 : 1);
-            h.layer.setAccent(DouyinAssets.ACCENT);
             h.layer.setTabs(LABELS.clone(), icons, h.shownSelected);
             h.layer.setTabFills(fills, keep);
             h.layer.setTabKeepLineColors(keepLine);

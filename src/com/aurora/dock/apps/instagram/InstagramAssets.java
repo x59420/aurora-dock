@@ -33,7 +33,8 @@ public final class InstagramAssets {
     public static String[] fixedLabels() { return null; }
 
     /** 品牌/选中色：原生黑白，选中纯黑。 */
-    public static int accent() { return -16777216; }
+    /** Instagram 实心图标黑/白；文字跟图标走黑白（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
+    public static int accent() { return 0; }
 
     /** 图标自绘（本家 Glyphs，不碰原生 drawable）。 */
     public static boolean selfDrawn() { return true; }

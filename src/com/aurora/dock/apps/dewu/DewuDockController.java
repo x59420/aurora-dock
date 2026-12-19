@@ -11371,7 +11371,6 @@ public static void takeOverBand55(Activity act, Holder h) {
             iso.setAppearance(false, dark ? 2 : 1);
             // 高亮色：宿主自己的原生选中色。以前只有微信传了 accent，
             // 其它宿主一颗都不会变色 —— 就是「除了微信，别的都没有长按拖动高亮色」。
-            iso.setAccent(hostAccent(act, h));
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);
@@ -12226,7 +12225,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         if (s.isEmpty()) return false;
         String[] words = {"首页", "朋友", "消息", "我", "我的", "精选", "发现", "进吧",
                 "小卖部", "视频", "购物车", "个人中心", "推荐", "聊天", "书城", "书架",
-                "短剧", "同城", "卖闲置", "得物", "购买", "社区", "游戏", "文件",
+                "短剧", "同城", "卖闲置", "得物", "购买", "社区", "探索", "游戏", "文件",
                 "相册", "订阅", "资料库", "逛逛", "热搜", "关注"};
         for (String w : words) if (s.equals(w) || s.contains(w)) return true;
         return false;
@@ -12808,96 +12807,12 @@ public static void takeOverBand55(Activity act, Holder h) {
     }
 
     /**
-     * 宿主底栏的「原生强调色」：选中那一格的文字色 / 图标 tint。
-     *
-     * 用户要的是「按应用原生的颜色」高亮。国内这些 App 的 tab 选中态基本都靠
-     * TextView.setTextColor / ImageView.setImageTintList 换成一个品牌色，未选中是灰。
-     * 所以先看选中格；宿主不给 selected 标记（Instagram 那种自绘的）就看谁不是灰阶。
-     * 都拿不到才退回主题的 colorPrimary —— 总比没有强。
+     * 中间「＋」块的兜底色（Assets.accent）。图标/文字已改原图原色不重染
+     * （用户 2026-12-19 定「原图是什么就是什么」），accent 不再染图标和文字，
+     * 只在中间格没有图标、要画实色块时作块色兜底。
      */
     private static int hostAccent(Activity act, Holder h) {
-        try {
-            // brandAccentFirst 的宿主强调色**直接**用自家 accent，不去读原生
-            // 那一格（探针可能读不到/读成灰）：贴吧 accent 即原生选中蓝
-            // #3A7BF7（用户 2026-12-16 定原生色，推翻 0.1.71 统一紫）。
-            if (act != null && Hosts.brandAccentFirst(act.getPackageName())) {
-                int brand = Hosts.accent(act.getPackageName());
-                if (brand != 0) return brand;
-            }
-            if (h != null && h.tabs.size() >= 3) {
-                for (int i = 0; i < h.tabs.size(); i++) {
-                    View tab = h.tabs.get(i);
-                    if (tab != null && isSelected(tab)) {
-                        int c = inkOf(tab);
-                        if (c != 0) return c;
-                    }
-                }
-                for (int i = 0; i < h.tabs.size(); i++) {
-                    int c = inkOf(h.tabs.get(i));
-                    if (c != 0) return c;
-                }
-            }
-            if (act != null) {
-                // 先给宿主自己的品牌色。
-                //
-                // 用户报「贴吧 / Instagram 拖动高亮怎么是绿色」：这两个宿主的底栏是纯黑白灰，
-                // 从格子里取不到强调色，落到主题的 colorPrimary —— 而 colorPrimary 是宿主
-                // 主题里一个跟我们无关的通配色（有的版本正好是绿色），一眼就不对。
-                // 品牌色是确定的（贴吧蓝、IG 粉红），先给它。
-                int brand = Hosts.accent(act.getPackageName());
-                if (brand != 0) return brand;
-            }
-            if (act != null) {
-                android.util.TypedValue tv = new android.util.TypedValue();
-                if (act.getTheme().resolveAttribute(android.R.attr.colorPrimary, tv, true)) {
-                    int c = tv.data;
-                    if (!plainInk(c)) return c;
-                }
-                if (act.getTheme().resolveAttribute(android.R.attr.colorAccent, tv, true)) {
-                    int c = tv.data;
-                    if (!plainInk(c)) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    /** 从一格里的文字 / 图标 tint 取颜色；取到的必须是「有颜色」的，灰黑白不算强调色。 */
-    private static int inkOf(View v) {
-        if (v == null) return 0;
-        try {
-            if (v instanceof TextView) {
-                int c = ((TextView) v).getCurrentTextColor();
-                if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
-            }
-            if (v instanceof ImageView) {
-                android.content.res.ColorStateList tint = ((ImageView) v).getImageTintList();
-                if (tint != null) {
-                    int c = tint.getDefaultColor();
-                    if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    int c = inkOf(g.getChildAt(i));
-                    if (c != 0) return c;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    /** 灰阶（黑白灰）：这不是强调色，选中态不会用它们。 */
-    private static boolean plainInk(int c) {
-        int r = android.graphics.Color.red(c);
-        int g = android.graphics.Color.green(c);
-        int b = android.graphics.Color.blue(c);
-        int max = Math.max(r, Math.max(g, b));
-        int min = Math.min(r, Math.min(g, b));
-        return max - min < 26;
+        return act != null ? Hosts.accent(act.getPackageName()) : 0;
     }
 
     private static String labelOf(View v, int index, String pkg) {

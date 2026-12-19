@@ -199,6 +199,7 @@ public final class DewuHostIcons {
     /** [形状][0 = 未点击线性 · 1 = 点击实心] */
     private static final Bitmap[][] CACHE = new Bitmap[KINDS][2];
     private static int cacheSize = 0;
+    private static boolean cacheNight = DewuOfficialBitmaps.isNight();
 
     private DewuHostIcons() {
     }
@@ -237,7 +238,9 @@ public final class DewuHostIcons {
         int px = (int) (32f * Math.max(3f, density) * 2f);
         if (px < 192) px = 192;
         if (px > 384) px = 384;
-        if (px != cacheSize) {
+        boolean night = DewuOfficialBitmaps.isNight();
+        if (px != cacheSize || night != cacheNight) {
+            cacheNight = night;
             // 只丢引用，绝不 recycle：Compose 那边还握着上一批 ImageBitmap 的包装。
             for (int i = 0; i < KINDS; i++) {
                 CACHE[i][0] = null;
