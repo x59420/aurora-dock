@@ -1,4 +1,4 @@
-Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-20 01:04:08
+Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-20 01:10:35
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
@@ -1418,3 +1418,124 @@ Aurora Dock 0.2.52 设备日志 · 上传于 2026-12-20 01:04:08
 12-20 01:04:00  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 1 · alpha 233 · luma 186 · 采样帧龄 -1ms
 12-20 01:04:00  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
 12-20 01:04:00  I [拼多多] Dock:角标=[-1, 0, 0, 0, 0]
+12-20 01:04:25  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 1 · alpha 233 · luma 187 · 采样帧龄 -1ms
+12-20 01:05:04  I [QQ] QQ:已挂上系统生命周期回调
+12-20 01:05:04  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-20 01:05:04  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-20 01:05:04  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-20 01:05:04  I [QQ] QQ:图标 4 格（线性 4 · 实心 4）
+12-20 01:05:04  I [QQ] QQ:角标识别 消息=0 无候选
+12-20 01:05:04  I [QQ] QQ:角标识别 频道=0 无候选
+12-20 01:05:04  I [QQ] QQ:角标识别 联系人=0 无候选
+12-20 01:05:04  I [QQ] QQ:角标识别 动态=0 无候选
+12-20 01:05:04  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 01:05:04  I [QQ] 背景采样: frame · ok · 1280x460 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 01:05:04  I [QQ] QQ:底栏采样基线 2 层
+12-20 01:05:04  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 遍历=402 bandTop=2534 sh=2772
+12-20 01:05:04  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-20 01:05:04  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-20 01:05:04  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-20 01:05:04  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
+12-20 01:05:04  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
+12-20 01:05:04  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @0,2534 tabs=4）
+12-20 01:05:04  I [QQ] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-20 01:05:04  I [QQ] [QQ玻璃] 玻璃已绘制
+12-20 01:05:04  I [QQ] QQ:角标识别 消息=6 QUIBadge 自绘数字=6 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=6 mText="6"
+12-20 01:05:04  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-20 01:05:04  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=2 摘底色=0
+12-20 01:05:04  I [QQ] QQ:角标识别 消息=8 QUIBadge 自绘数字=8 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=8 mText="8"
+12-20 01:05:04  I [QQ] QQ:Dock 收起（聊天页已铺开）
+12-20 01:05:04  I [QQ] QQ:Dock 恢复显示
+12-20 01:05:04  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
+12-20 01:05:04  I [QQ] QQ:角标识别 频道=-1 QUIBadge 红点 10x10dp @60%,21% 点尺寸不读数字 badge(quibadge)
+12-20 01:05:04  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% 点尺寸不读数字 badge(quibadge)
+12-20 01:05:07  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
+12-20 01:05:08  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-20 01:05:08  I [QQ] QQ:内容铺底 tab=2 延高=0 无 最近容器=无 已延高登记=0 遍历=412 bandTop=2534 sh=2772
+12-20 01:05:08  I [QQ] QQ:导航栏那条上的层 tab=2 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
+12-20 01:05:08  I [QQ] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-20 01:05:08  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=2 摘底色=0
+12-20 01:05:12  I [QQ] QQ:内容铺底 tab=1 延高=0 无 最近容器=无 已延高登记=1 遍历=58 bandTop=2534 sh=2772
+12-20 01:05:12  I [QQ] QQ:切页底色清扫 tab=1 新增=0 累计压掉=2 摘底色=0
+12-20 01:05:12  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
+12-20 01:05:12  I [QQ] QQ:角标识别 频道=0 无候选
+12-20 01:05:14  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-20 01:05:14  I [QQ] QQ:内容铺底 tab=2 延高=1 FrameLayout 1280x2595 bottom=2595->2772 margin=0->-177 最近容器=FrameLayout 1280x2595 bottom=2595/2772 已延高登记=2 遍历=78 bandTop=2534 sh=2772
+12-20 01:05:15  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=2 摘底色=0
+12-20 01:05:15  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=2 遍历=58 bandTop=2534 sh=2772
+12-20 01:05:15  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
+12-20 01:05:15  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
+12-20 01:05:17  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=2 摘底色=0
+12-20 01:05:19  I [QQ] QQ:Dock 收起（聊天页已铺开）
+12-20 01:05:22  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
+12-20 01:05:22  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-20 01:05:22  I [QQ] QQ:Dock 恢复显示
+12-20 01:05:22  I [QQ] QQ:玻璃位置 Rect(128, 1480 - 1152, 1684)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-20 01:05:22  I [QQ] QQ:角标识别 消息=5 QUIBadge 自绘数字=5 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=5 mText="5"
+12-20 01:05:22  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
+12-20 01:05:22  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-20 01:05:22  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-20 01:05:22  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部条容器 RelativeLayout 1280x230
+12-20 01:05:22  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
+12-20 01:05:26  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=0 遍历=414 bandTop=2534 sh=2772
+12-20 01:05:26  I [QQ] QQ:导航栏那条上的层 tab=3 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
+12-20 01:05:26  I [QQ] QQ:底栏底色摘掉 底部条容器 RelativeLayout 1280x179
+12-20 01:05:26  I [QQ] QQ:切页底色清扫 tab=3 新增=0 累计压掉=2 摘底色=1
+12-20 01:05:26  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-20 01:05:26  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-20 01:05:28  I [QQ] QQ:Dock 收起（发起新页面，提前收）
+12-20 01:05:30  W [QQ] QQ:重试 10 次仍未认到底栏（com.qzone.reborn.feedpro.activity.QzoneFriendFeedProActivity）
+12-20 01:05:37  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-20 01:05:37  I [QQ] QQ:角标识别 消息=6 QUIBadge 自绘数字=6 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=6 mText="6"
+12-20 01:05:37  I [QQ] QQ:角标识别 动态=0 无候选
+12-20 01:05:37  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-20 01:05:37  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
+12-20 01:05:37  I [QQ] QQ:底栏底色摘掉 底部条容器 RelativeLayout 1280x179
+12-20 01:05:37  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-20 01:05:37  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=OverScrollHeaderView 1280x2459 bottom=313/2772 已延高登记=0 遍历=264 bandTop=2534 sh=2772
+12-20 01:05:37  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x179 top=2552 bottom=2731/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 在滚动容器里 父=RedTouch
+12-20 01:05:38  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=2 摘底色=0
+12-20 01:05:38  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 RFWNavigationBarBackgroundView 1280x65
+12-20 01:05:38  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 QQNativeBlurViewWrapper 1280x313
+12-20 01:05:38  I [QQ] QQ:底栏底色摘掉 底栏上方容器 PanelIconLinearLayout 1280x140
+12-20 01:05:38  I [QQ] QQ:底栏底色摘掉 底栏上方容器 LinearLayout 1280x173
+12-20 01:05:38  I [QQ] QQ:Dock 收起（聊天页已铺开）
+12-20 01:05:41  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
+12-20 01:05:47  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-20 01:05:47  I [QQ] QQ:Dock 恢复显示
+12-20 01:05:47  I [QQ] QQ:玻璃位置 Rect(128, 1480 - 1152, 1684)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-20 01:05:47  I [QQ] QQ:角标识别 消息=5 QUIBadge 自绘数字=5 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=5 mText="5"
+12-20 01:05:47  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
+12-20 01:05:47  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部条容器 RelativeLayout 1280x230
+12-20 01:05:47  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
+12-20 01:05:47  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-20 01:05:47  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-20 01:05:47  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-20 01:05:57  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 01:05:58  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 遍历=1 bandTop=2534 sh=2772
+12-20 01:06:04  I [QQ] QQ:底栏伴生层压掉 底部条 RFWNavigationBarBackgroundView 1280x65
+12-20 01:06:04  I [QQ] QQ:底栏底色摘掉 底部条容器 PanelIconLinearLayout 1280x140
+12-20 01:06:04  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x313
+12-20 01:06:04  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-20 01:06:04  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
+12-20 01:06:12  I [QQ] QQ:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=0 原因=原生底栏被宿主隐藏
+12-20 01:06:25  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=FrameLayout 1280x1709 bottom=1709/2772 已延高登记=0 遍历=266 bandTop=2534 sh=2772
+12-20 01:06:25  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-20 01:06:25  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-20 01:06:25  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-20 01:06:25  I [QQ] QQ:底栏伴生层压掉 底部条 RFWNavigationBarBackgroundView 1280x65
+12-20 01:06:25  I [QQ] QQ:Dock 收起（聊天页已铺开）
+12-20 01:06:25  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-20 01:06:25  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-20 01:06:25  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=0 原因=原生底栏被宿主隐藏
+12-20 01:06:32  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
+12-20 01:06:33  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-20 01:06:33  I [QQ] QQ:Dock 恢复显示
+12-20 01:06:33  I [QQ] QQ:角标识别 消息=5 QUIBadge 自绘数字=5 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=5 mText="5"
+12-20 01:06:33  I [QQ] QQ:角标识别 频道=0 无候选
+12-20 01:06:33  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
+12-20 01:06:33  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
+12-20 01:06:33  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
+12-20 01:06:33  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-20 01:06:33  I [QQ] QQ:底栏伴生层压掉 模糊层 QQBlurViewWrapper 1280x313
+12-20 01:06:33  I [QQ] QQ:底栏伴生层压掉 模糊层 QQNativeBlurViewWrapper 1280x313
