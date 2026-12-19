@@ -443,7 +443,9 @@ public final class AliyunHostIcons {
         float k = size / GRID;
 
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(Color.BLACK);
+        // 原图原色（用户 2026-12-19 定）：单色字形原图无颜色，实心态烘阿里云蓝 #1E6FFF
+        // （同淘宝橙烘进字形），线框黑；渲染层不再 tint。
+        p.setColor(filled ? 0xFF1E6FFF : Color.BLACK);
         p.setStyle(filled ? Paint.Style.FILL : Paint.Style.STROKE);
         p.setStrokeWidth(STROKE * k);
         p.setStrokeCap(Paint.Cap.ROUND);

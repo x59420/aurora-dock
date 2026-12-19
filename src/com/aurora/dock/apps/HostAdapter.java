@@ -166,9 +166,6 @@ public abstract class HostAdapter {
     public int selectedTabProbe(android.app.Activity act, android.view.ViewGroup bar,
                                 java.util.List<android.view.View> tabs) { return -1; }
 
-    /** 强调色直接用品牌色，不去读原生那一格（贴吧：原生是蓝，用户要的是紫）。 */
-    public boolean brandAccentFirst() { return false; }
-
     /** 左侧抽屉（左上角菜单）打开时要收起 Dock。 */
     public boolean leftSheetHides() { return false; }
 
@@ -200,7 +197,7 @@ public abstract class HostAdapter {
     /** 这一家的页面逻辑由 LiquidTab 移植层控制器驱动（抖音）：需要把胶囊高度喂给它。 */
     public boolean liquidTabPort() { return false; }
 
-    /** 品牌色兜底（宿主自己的底栏取不到强调色时用）。 */
+    /** 选中实心图标的实际颜色，文字高亮同色（用户2026-12-19定）；0=实心黑/白，文字跟玻璃内容色。 */
     public int accent() { return 0; }
 
     // ---------------------------------------------------------------- 底栏透明 / 底色

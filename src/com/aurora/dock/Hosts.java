@@ -187,8 +187,6 @@ public final class Hosts {
         return p(pkg).selectedTabProbe(act, bar, tabs);
     }
 
-    public static boolean brandAccentFirst(String pkg) { return p(pkg).brandAccentFirst(); }
-
     public static boolean leftSheetHides(String pkg) { return p(pkg).leftSheetHides(); }
 
     public static boolean hasDramaPage(String pkg) { return p(pkg).hasDramaPage(); }

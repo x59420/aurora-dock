@@ -65,7 +65,6 @@ public final class IsoDock implements DockLayer {
 
     private final Method setGeometryMethod;
     private final Method setFanMethod;
-    private final Method setAccentMethod;
     private final Method setBackdropMethod;
     private final Method setBackdropVideoMethod;
     private final Method clearBackdropMethod;
@@ -98,7 +97,6 @@ public final class IsoDock implements DockLayer {
         this.view = view;
         this.setGeometryMethod = iso.getMethod("setGeometry", Rect.class, Rect.class, Rect.class);
         this.setFanMethod = iso.getMethod("setFan", boolean.class, Rect.class, boolean.class);
-        this.setAccentMethod = iso.getMethod("setAccent", int.class);
         this.setBackdropMethod = iso.getMethod("setBackdrop", Bitmap.class);
         Method backdropVideo = null;
         try {
@@ -376,11 +374,6 @@ public final class IsoDock implements DockLayer {
     public void setFan(boolean enabled, Rect anchor, boolean open) {
         if (setFanMethod == null) return;
         invoke(setFanMethod, "setFan", enabled, anchor, open);
-    }
-
-    @Override
-    public void setAccent(int color) {
-        invoke(setAccentMethod, "setAccent", color);
     }
 
     @Override

@@ -38,6 +38,10 @@ public final class FallbackDock implements DockLayer {
     // 红点/数字/文字/图片同锚点视觉对齐。与 iso/IsoOverlay.kt 同名常量一致。
     private static final float BADGE_OVERLAP_FRACTION = 1f / 3f;
     private static final float BADGE_TOP_LIFT_DP = 6f;
+    // 角标形状（用户 2026-12-19 选定镂空圆环）：红色透明玻璃环、数字红色居中，
+    // 红点小镂空环；兜底无 backdrop 模糊，环内淡红半透明。与 iso/IsoOverlay.kt 同口径。
+    private static final float BADGE_RING_DP = 2f;
+    private static final float BADGE_DOT_RING_DP = 1.5f;
     // 角标锚点跟图标形状（用户 2026-12-19「有的图标不是那样长着的」）：量图标位图
     // 实际墨迹右上角（上半部最右、右半部最上），右上角空的形状不飘空处；
     // 大小 15/8 不变。与 iso/IsoOverlay.kt badgeInkAnchor 同口径。
@@ -129,11 +133,6 @@ public final class FallbackDock implements DockLayer {
     }
 
     @Override
-    public void setAccent(int color) {
-        glass.setAccent(color);
-    }
-
-    @Override
     public void setBackdrop(Bitmap bitmap) {
         glass.setBackdrop(bitmap);
     }
@@ -151,6 +150,11 @@ public final class FallbackDock implements DockLayer {
     @Override
     public void setTabs(String[] labels, Bitmap[] icons, int selected) {
         glass.setTabs(labels, icons, selected);
+    }
+
+    @Override
+    public void setTabAvatars(boolean[] avatars) {
+        glass.setTabAvatars(avatars);
     }
 
     // 兜底渲染器没有独立的「＋」；角标照画（落点门在各家控制器，编码与主路径一致：
@@ -204,13 +208,6 @@ public final class FallbackDock implements DockLayer {
         private final Consumer<String> log;
         private final IntConsumer onTab;
 
-        private int accent = 0;
-
-        public void setAccent(int color) {
-            accent = color;
-            invalidate();
-        }
-
         private Bitmap raw;
         private Bitmap blurred;
         private Rect tabs = new Rect();
@@ -219,6 +216,7 @@ public final class FallbackDock implements DockLayer {
         private String[] badgeTexts = new String[0];
         private Bitmap[] badgeImages = new Bitmap[0];
         private Bitmap[] icons = new Bitmap[0];
+        private boolean[] avatars = new boolean[0];
         private int selected;
         private boolean hideBackground;
         private boolean dark = true;
@@ -267,6 +265,11 @@ public final class FallbackDock implements DockLayer {
 
         public void setBadgeImages(Bitmap[] images) {
             this.badgeImages = images == null ? new Bitmap[0] : images.clone();
+            invalidate();
+        }
+
+        public void setTabAvatars(boolean[] avatars) {
+            this.avatars = avatars == null ? new boolean[0] : avatars.clone();
             invalidate();
         }
 
@@ -320,6 +323,56 @@ public final class FallbackDock implements DockLayer {
             hasDrawn = true;
         }
 
+        /** 图标原图主色（同 IsoOverlay.dominantInk 口径），按位图身份缓存。 */
+        private final java.util.IdentityHashMap<Bitmap, Integer> inkCache =
+                new java.util.IdentityHashMap<>();
+
+        private int dominantInk(Bitmap bitmap) {
+            if (bitmap == null || bitmap.isRecycled()) return 0;
+            Integer cached = inkCache.get(bitmap);
+            if (cached != null) return cached;
+            int result = 0;
+            try {
+                int w = bitmap.getWidth(), h = bitmap.getHeight();
+                if (w > 0 && h > 0) {
+                    int[] px = new int[w * h];
+                    bitmap.getPixels(px, 0, w, 0, 0, w, h);
+                    int step = Math.max(1, Math.max(w, h) / 64);
+                    int[] counts = new int[4096];
+                    long[] sums = new long[4096 * 3];
+                    for (int y = 0; y < h; y += step) {
+                        for (int x = 0; x < w; x += step) {
+                            int c = px[y * w + x];
+                            if ((c >>> 24) > 128) {
+                                int r = (c >> 16) & 0xFF;
+                                int g = (c >> 8) & 0xFF;
+                                int b = c & 0xFF;
+                                int bucket = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+                                counts[bucket]++;
+                                sums[bucket * 3] += r;
+                                sums[bucket * 3 + 1] += g;
+                                sums[bucket * 3 + 2] += b;
+                            }
+                        }
+                    }
+                    int best = -1, bestCount = 0;
+                    for (int i = 0; i < counts.length; i++) {
+                        if (counts[i] > bestCount) { bestCount = counts[i]; best = i; }
+                    }
+                    if (best >= 0 && bestCount > 0) {
+                        int r = (int) (sums[best * 3] / bestCount);
+                        int g = (int) (sums[best * 3 + 1] / bestCount);
+                        int b = (int) (sums[best * 3 + 2] / bestCount);
+                        result = 0xFF000000 | (r << 16) | (g << 8) | b;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            if (inkCache.size() > 64) inkCache.clear();
+            inkCache.put(bitmap, result);
+            return result;
+        }
+
         private void drawTabs(Canvas canvas) {
             int count = Math.max(1, labels.length);
             if (count == 0) return;
@@ -337,13 +390,9 @@ public final class FallbackDock implements DockLayer {
                 if (icon != null && !icon.isRecycled()) {
                     float half = iconSize / 2f;
                     iconBox.set(cx - half, centerY - half, cx + half, centerY + half);
-                    image.setAlpha(on ? 255 : 190);
-                    if (accent != 0) {
-                        image.setColorFilter(new android.graphics.PorterDuffColorFilter(
-                                accent, android.graphics.PorterDuff.Mode.SRC_IN));
-                    } else {
-                        image.setColorFilter(null);
-                    }
+                    // 原图原色不重染：不压暗、不加色滤镜（用户 2026-12-19 定）。
+                    image.setAlpha(255);
+                    image.setColorFilter(null);
                     canvas.drawBitmap(icon, null, iconBox, image);
                     image.setAlpha(255);
                     image.setColorFilter(null);
@@ -352,12 +401,10 @@ public final class FallbackDock implements DockLayer {
                 String label = i < labels.length ? labels[i] : "";
                 if (label != null && label.length() > 0) {
                     text.setFakeBoldText(on);
-                    if (accent != 0) {
-                        text.setColor(accent);
-                    } else {
-                        text.setColor(dark ? (on ? 0xFFFFFFFF : 0xCCFFFFFF)
-                                : (on ? 0xFF000000 : 0xAA000000));
-                    }
+                    // 文字跟随图标原图主色；取不到才退回玻璃内容色。
+                    int ink = i < avatars.length && avatars[i] ? 0 : dominantInk(icon);
+                    text.setColor(ink != 0 ? ink
+                            : (dark ? 0xFFEDEDED : 0xFF161616));
                     canvas.drawText(label, cx, tabs.bottom - labelSize * 0.55f, text);
                 }
 
@@ -379,21 +426,30 @@ public final class FallbackDock implements DockLayer {
                     float iconTop = centerY - iconSize / 2f + iconSize * anchor[1];
                     float bx = iconRight - bw * BADGE_OVERLAP_FRACTION + bw / 2f;
                     float by = iconTop - dp(BADGE_TOP_LIFT_DP) + bh / 2f;
+                    RectF badgeRect = new RectF(bx - bw / 2f, by - bh / 2f,
+                            bx + bw / 2f, by + bh / 2f);
                     if (badge == -3) {
                         if (badgeImage != null && !badgeImage.isRecycled()) {
-                            canvas.drawBitmap(badgeImage, null,
-                                    new RectF(bx - bw / 2f, by - bh / 2f,
-                                            bx + bw / 2f, by + bh / 2f), null);
+                            canvas.drawBitmap(badgeImage, null, badgeRect, null);
                         }
                     } else {
+                        // 镂空环：环内淡红半透明透出玻璃，环身红色半透明描边。
                         fill.setStyle(Paint.Style.FILL);
-                        fill.setColor(0xFFFE2C55);
-                        canvas.drawRoundRect(new RectF(bx - bw / 2f, by - bh / 2f,
-                                bx + bw / 2f, by + bh / 2f), bh / 2f, bh / 2f, fill);
+                        fill.setColor(0x24FE2C55);
+                        canvas.drawRoundRect(badgeRect, bh / 2f, bh / 2f, fill);
                     }
+                    float ring = dp(badge == -1 ? BADGE_DOT_RING_DP : BADGE_RING_DP);
+                    fill.setStyle(Paint.Style.STROKE);
+                    fill.setStrokeWidth(ring);
+                    fill.setColor(0xD9FE2C55);
+                    RectF ringRect = new RectF(badgeRect.left + ring / 2f,
+                            badgeRect.top + ring / 2f, badgeRect.right - ring / 2f,
+                            badgeRect.bottom - ring / 2f);
+                    canvas.drawRoundRect(ringRect, bh / 2f, bh / 2f, fill);
+                    fill.setStyle(Paint.Style.FILL);
                     if (badgeText.length() > 0) {
                         text.setFakeBoldText(false);
-                        text.setColor(0xFFFFFFFF);
+                        text.setColor(0xFFFE2C55);
                         text.setTextSize(dp(BADGE_FONT_DP));
                         Paint.FontMetrics fm = text.getFontMetrics();
                         canvas.drawText(badgeText, bx,

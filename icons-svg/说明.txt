@@ -1,8 +1,11 @@
 Aurora Dock · 21 家宿主底栏图标存档
 ====================================
-- 代码里实际用的就是这套：全部为 24 网格矢量路径（viewBox="0 0 24 24"），
-  由代码 glyph 绘制录制导出，与真机 Dock 显示一致；仓库里没有 PNG 原图文件。
-- 文件名标注来源格式：官方矢量/官方原图转换 = 官方路径原值；
+- 代码里实际用的就是这套：矢量格为 24 网格路径（viewBox="0 0 24 24"），
+  由代码 glyph 绘制录制导出；官方位图原图格（闲鱼四格/京东五格/拼多多四格/
+  贴吧五格/丝目五格/联通五格/电信首页我的及看看逛逛兜底/腾讯先锋五格/得物四格，
+  用户 2026-12-19 批准）存官方 PNG/WebP 原图文件，代码内嵌同一原图。
+- 文件名标注来源格式：官方矢量/官方iconfont真矢量/官方experimental真矢量/
+  Lottie真路径 = 官方路径原值；官方位图原图/官方WebP原图 = 官方位图原件直用；
   PNG描摹/WebP轮廓追踪 = 官方位图描摹转矢量；手绘 = 无官方原图、按形状重做。
 - line = 未选中，fill = 选中。颜色为代码实际绘制色（多为纯黑，渲染层着色；
   品牌色格保留原色）。
@@ -22,25 +25,30 @@ wechat/  微信（com.tencent.mm）
   04-我-fill-官方iOS矢量.svg
 
 qq/  QQ（com.tencent.mobileqq）
-  01-消息-line-PNG描摹.svg
-  01-消息-fill-PNG描摹.svg
-  02-频道-line-PNG描摹.svg
-  02-频道-fill-PNG描摹.svg
-  03-联系人-line-PNG描摹.svg
-  03-联系人-fill-PNG描摹.svg
-  04-动态-line-PNG描摹.svg
-  04-动态-fill-PNG描摹.svg
+  01-消息-line-Lottie真路径.svg
+  01-消息-fill-Lottie真路径.svg
+  02-频道-line-Lottie真路径.svg
+  02-频道-fill-Lottie真路径.svg
+  03-联系人-line-Lottie真路径.svg
+  03-联系人-fill-Lottie真路径.svg
+  04-动态-line-Lottie真路径.svg
+  04-动态-fill-Lottie真路径.svg
 
 youtube/  YouTube（com.google.android.youtube）
-  01-首页-line-PNG描摹.svg
-  01-首页-fill-PNG描摹.svg
-  02-Shorts-line-PNG描摹.svg
-  02-Shorts-fill-PNG描摹.svg
-  03-＋-line-PNG描摹.svg
-  03-＋-fill-PNG描摹.svg
-  04-你-line-PNG描摹.svg
-  04-你-fill-PNG描摹.svg
-  注：末格运行时显示原生头像，存的是抓不到头像时的兜底字形。
+  注：五格已换官方包 21.18.164 experimental 真矢量（yt_outline/fill_experimental_*_vd_theme_24，
+  用户 2026-12-19 看对照定「就用真矢量」；原生 cairo 只有 96 PNG、experimental 线框比 cairo 粗一圈）。
+  中间＋为圆形版 yt_outline_experimental_add_circle_vd_theme_24，官方只有一态、两态同图，
+  与其它四格同大小。末格运行时显示原生头像，存的是抓不到头像时的兜底字形。
+  01-首页-line-官方experimental真矢量.svg
+  01-首页-fill-官方experimental真矢量.svg
+  02-Shorts-line-官方experimental真矢量.svg
+  02-Shorts-fill-官方experimental真矢量.svg
+  03-＋-line-官方experimental真矢量.svg
+  03-＋-fill-官方experimental真矢量.svg
+  04-订阅-line-官方experimental真矢量.svg
+  04-订阅-fill-官方experimental真矢量.svg
+  05-你-line-官方experimental真矢量.svg
+  05-你-fill-官方experimental真矢量.svg
 
 xhs/  小红书（com.xingin.xhs）
   01-首页-line-官方矢量转换.svg
@@ -55,62 +63,79 @@ xhs/  小红书（com.xingin.xhs）
   05-我-fill-官方矢量转换.svg
 
 xianyu/  闲鱼（com.taobao.idlefish）
-  01-闲鱼-line-官方图标描摹.svg
-  01-闲鱼-fill-官方图标描摹.svg
-  02-同城-line-官方图标描摹.svg
-  02-同城-fill-官方图标描摹.svg
+  注：闲鱼/同城/消息/我的四格已换官方包 7.29.52.2 位图原图（84×84 PNG，
+  用户 2026-12-19 定「中间的不用换，其它的换上」）；中间卖闲置保留原描摹未换。
+  01-闲鱼-line-官方位图原图.png
+  01-闲鱼-fill-官方位图原图.png
+  02-同城-line-官方位图原图.png
+  02-同城-fill-官方位图原图.png
   03-卖闲置-line-官方PNG轮廓追踪.svg
   03-卖闲置-fill-官方PNG轮廓追踪.svg
-  04-消息-line-官方图标描摹.svg
-  04-消息-fill-官方图标描摹.svg
-  05-我的-line-官方图标描摹.svg
-  05-我的-fill-官方图标描摹.svg
+  04-消息-line-官方位图原图.png
+  04-消息-fill-官方位图原图.png
+  05-我的-line-官方位图原图.png
+  05-我的-fill-官方位图原图.png
 
 taobao/  淘宝（com.taobao.taobao）
-  01-首页-line-官方真矢量.svg
-  01-首页-fill-官方真矢量.svg
-  02-逛逛-line-官方真矢量.svg
-  02-逛逛-fill-官方真矢量.svg
-  03-消息-line-官方真矢量.svg
-  03-消息-fill-官方真矢量.svg
-  04-购物车-line-官方真矢量.svg
-  04-购物车-fill-官方真矢量.svg
-  05-我的-line-官方真矢量.svg
-  05-我的-fill-官方真矢量.svg
+  注：五格已换官方包 assets/uik_iconfont.ttf 成套真矢量字形（tb_Home/Guangguang/Message/Cart/My Outlined/Filled，用户 2026-12-19 看过原图对照批准，替换原豆包绘制套）；字体字形 y 轴减 3 落回 24 网格，路径原值未描摹。逛逛备选 tb_Video 两态同为官方 iconfont 真矢量，存档未启用（现行逛逛用 tb_Guangguang 小人造型）。
+  01-首页-line-官方iconfont真矢量.svg
+  01-首页-fill-官方iconfont真矢量.svg
+  02-逛逛-line-官方iconfont真矢量.svg
+  02-逛逛-fill-官方iconfont真矢量.svg
+  02-逛逛备选-line-官方iconfont真矢量.svg
+  02-逛逛备选-fill-官方iconfont真矢量.svg
+  03-消息-line-官方iconfont真矢量.svg
+  03-消息-fill-官方iconfont真矢量.svg
+  04-购物车-line-官方iconfont真矢量.svg
+  04-购物车-fill-官方iconfont真矢量.svg
+  05-我的-line-官方iconfont真矢量.svg
+  05-我的-fill-官方iconfont真矢量.svg
 
 pdd/  拼多多（com.xunmeng.pinduoduo）
-  01-首页-line-WebP轮廓追踪.svg
-  01-首页-fill-WebP轮廓追踪.svg
-  02-多多视频-line-WebP轮廓追踪.svg
-  02-多多视频-fill-WebP轮廓追踪.svg
+  注：首页/多多视频/聊天/个人中心四格已换官方包 8.36.0 WebP 位图原图
+  （用户 2026-12-19 批准；包内无真矢量两态，全字体核查过）。中间点我领券是
+  服务端活动格（当前为「元旦」字样），代码运行时抓原生中间格跟随活动，
+  下列 Lucide ticket 只是从没抓到时的兜底存档。
+  01-首页-line-官方WebP原图.webp
+  01-首页-fill-官方WebP原图.webp
+  02-多多视频-line-官方WebP原图.webp
+  02-多多视频-fill-官方WebP原图.webp
   03-点我领券-line-Lucideticket.svg
   03-点我领券-fill-Lucideticket.svg
-  04-聊天-line-WebP轮廓追踪.svg
-  04-聊天-fill-WebP轮廓追踪.svg
-  05-个人中心-line-WebP轮廓追踪.svg
-  05-个人中心-fill-WebP轮廓追踪.svg
+  04-聊天-line-官方WebP原图.webp
+  04-聊天-fill-官方WebP原图.webp
+  05-个人中心-line-官方WebP原图.webp
+  05-个人中心-fill-官方WebP原图.webp
 
-dewu/  得物（com.shizhuang.duapp）
-  01-得物-line-官方iconfont描摹.svg
-  01-得物-fill-官方iconfont描摹.svg
-  02-购买-line-官方iconfont描摹.svg
-  02-购买-fill-官方iconfont描摹.svg
-  03-社区-line-官方iconfont描摹.svg
-  03-社区-fill-官方iconfont描摹.svg
-  04-我-line-官方iconfont描摹.svg
-  04-我-fill-官方iconfont描摹.svg
+dewu/  得物（com.shizhuang.duapp）官方包6.6.5位图原图126/127x96（服务端下发皮肤的包内兜底图，用户2026-12-19定按官方位图换上；未选中白线框、选中深/浅两版）
+  01-得物-line-官方位图.webp
+  01-得物-fill-dark-官方位图.webp
+  01-得物-fill-light-官方位图.webp
+  02-购买-line-官方位图.webp
+  02-购买-fill-dark-官方位图.webp
+  02-购买-fill-light-官方位图.webp
+  03-探索-line-官方位图.webp
+  03-探索-fill-dark-官方位图.webp
+  03-探索-fill-light-官方位图.webp
+  04-我-line-官方位图.webp
+  04-我-fill-dark-官方位图.webp
+  04-我-fill-light-官方位图.webp
 
 tieba/  百度贴吧（com.baidu.tieba）
-  01-首页-line-WebP轮廓追踪.svg
-  01-首页-fill-WebP轮廓追踪.svg
-  02-进吧-line-WebP轮廓追踪.svg
-  02-进吧-fill-WebP轮廓追踪.svg
-  03-小卖部-line-WebP轮廓追踪.svg
-  03-小卖部-fill-WebP轮廓追踪.svg
-  04-消息-line-WebP轮廓追踪.svg
-  04-消息-fill-WebP轮廓追踪.svg
-  05-我的-line-WebP轮廓追踪.svg
-  05-我的-fill-WebP轮廓追踪.svg
+  注：五格已换官方包 22.15.5.0 xxhdpi 73×73 WebP 位图原图两态、不锐化
+  （用户 2026-12-19 定「不用锐化，用位图吧」；23.0.1.0 同套逐字节相同、
+  无更清晰原图，Lottie 选中蓝线框与原生实心对不上）。原图近黑蒙版，
+  代码原图原色直画、不再染选中蓝。
+  01-首页-line-官方位图原图.webp
+  01-首页-fill-官方位图原图.webp
+  02-进吧-line-官方位图原图.webp
+  02-进吧-fill-官方位图原图.webp
+  03-小卖部-line-官方位图原图.webp
+  03-小卖部-fill-官方位图原图.webp
+  04-消息-line-官方位图原图.webp
+  04-消息-fill-官方位图原图.webp
+  05-我的-line-官方位图原图.webp
+  05-我的-fill-官方位图原图.webp
 
 aliyun/  阿里云盘（com.alicloud.databox）
   01-首页-line-通用字形库.svg
@@ -120,17 +145,17 @@ aliyun/  阿里云盘（com.alicloud.databox）
   03-我的-line-通用字形库.svg
   03-我的-fill-通用字形库.svg
 
-tencentpioneer/  腾讯先锋（com.tencent.gamereva）
-  01-首页-line-官方原图转换.svg
-  01-首页-fill-官方原图转换.svg
-  02-游戏-line-官方原图转换.svg
-  02-游戏-fill-官方原图转换.svg
-  03-＋-line-官方原图转换.svg
-  03-＋-fill-官方原图转换.svg
-  04-社群-line-官方原图重着色.svg
-  04-社群-fill-官方原图重着色.svg
-  05-我的-line-官方原图转换.svg
-  05-我的-fill-官方原图转换.svg
+tencentpioneer/  腾讯先锋（com.tencent.gamereva，官方包7.10.0位图原图，社群选中为点击APNG末帧按原生大小）
+  01-首页-未选中-官方位图原图.png
+  01-首页-选中-官方位图原图.png
+  02-游戏-未选中-官方位图原图.png
+  02-游戏-选中-官方位图原图.png
+  03-＋-未选中-官方位图原图.png
+  03-＋-选中-官方位图原图.png
+  04-社群-未选中-官方位图原图.png
+  04-社群-选中-官方位图原图.png
+  05-我的-未选中-官方位图原图.png
+  05-我的-选中-官方位图原图.png
 
 fanqie/  番茄小说（com.dragon.read）
   01-书城-line-Remixbook-open.svg
@@ -169,40 +194,43 @@ kuaishou/  快手（com.smile.gifmaker）
   05-我-fill-Remixuser-3.svg
 
 jd/  京东（com.jingdong.app.mall）
-  01-首页-line-官方原图转换.svg
-  01-首页-fill-官方原图转换.svg
-  02-逛-line-官方原图转换.svg
-  02-逛-fill-官方原图转换.svg
-  03-消息-line-官方原图转换.svg
-  03-消息-fill-官方原图转换.svg
-  04-购物车-line-官方原图转换.svg
-  04-购物车-fill-官方原图转换.svg
-  05-我的-line-官方原图转换.svg
-  05-我的-fill-官方原图转换.svg
+  注：五格已换官方包 16.2.50 位图原图（main_bottom_tab_* normal/focus_ai.png，
+  逛 144×144、其余 60×60；用户 2026-12-19 定「实在找不到京东就用官方位图原图」，
+  因 iconfont 真矢量两态形态重叠位置与原生对不上）。
+  01-首页-line-官方位图原图.png
+  01-首页-fill-官方位图原图.png
+  02-逛-line-官方位图原图.png
+  02-逛-fill-官方位图原图.png
+  03-消息-line-官方位图原图.png
+  03-消息-fill-官方位图原图.png
+  04-购物车-line-官方位图原图.png
+  04-购物车-fill-官方位图原图.png
+  05-我的-line-官方位图原图.png
+  05-我的-fill-官方位图原图.png
 
 unicom/  中国联通（com.sinovatech.unicom.ui）
-  01-首页-line-官方原图转换.svg
-  01-首页-fill-官方原图转换.svg
-  02-服务-line-官方原图转换.svg
-  02-服务-fill-官方原图转换.svg
-  03-商城-line-官方原图转换.svg
-  03-商城-fill-官方原图转换.svg
-  04-权益-line-官方原图转换.svg
-  04-权益-fill-官方原图转换.svg
-  05-我的-line-官方原图转换.svg
-  05-我的-fill-官方原图转换.svg
+  01-首页-line-官方位图原图.png
+  01-首页-fill-官方位图原图.png
+  02-服务-line-官方位图原图.png
+  02-服务-fill-官方位图原图.png
+  03-商城-line-官方位图原图.png
+  03-商城-fill-官方位图原图.png
+  04-权益-line-官方位图原图.png
+  04-权益-fill-官方位图原图.png
+  05-我的-line-官方位图原图.png
+  05-我的-fill-官方位图原图.png
 
 telecom/  中国电信（com.ct.client）
-  01-首页-line-官方原图转换.svg
-  01-首页-fill-官方原图转换.svg
-  02-看看-line-官方原图转换.svg
-  02-看看-fill-官方原图转换.svg
-  03-逛逛-line-官方原图转换.svg
-  03-逛逛-fill-官方原图转换.svg
+  01-首页-line-官方位图原图.png
+  01-首页-fill-官方位图原图.png
+  02-看看-line-官方位图原图.png
+  02-看看-fill-官方位图原图.png
+  03-逛逛-line-官方位图原图.png
+  03-逛逛-fill-官方位图原图.png
   04-消息-line-手绘铃铛.svg
   04-消息-fill-手绘铃铛.svg
-  05-我-line-官方原图转换.svg
-  05-我-fill-官方原图转换.svg
+  05-我-line-官方位图原图.png
+  05-我-fill-官方位图原图.png
 
 momo/  陌陌（com.immomo.momo）
   01-首页-line-官方vector.svg
@@ -230,13 +258,32 @@ instagram/  Instagram（com.instagram.android）
   注：末格运行时显示原生头像，存的是抓不到头像时的兜底字形。
 
 alipay/  支付宝（com.eg.android.AlipayGphone）
-  01-首页-line-官方PNG轮廓追踪.svg
-  01-首页-fill-官方PNG轮廓追踪.svg
-  02-理财-line-官方PNG轮廓追踪.svg
-  02-理财-fill-官方PNG轮廓追踪.svg
-  03-生活-line-官方PNG轮廓追踪.svg
-  03-生活-fill-官方PNG轮廓追踪.svg
-  04-消息-line-官方PNG轮廓追踪.svg
-  04-消息-fill-官方PNG轮廓追踪.svg
-  05-我的-line-官方PNG轮廓追踪.svg
-  05-我的-fill-官方PNG轮廓追踪.svg
+  注：五格已换官方包 12.12.66.8000 assets/default/default.ttf 官方 iconfont 真矢量
+  （Home/Fortune/Living/Message/Me Outline/Fill，用户 2026-12-19 看对照批准，
+  替换原官方 PNG 轮廓追踪模糊套；03 格应用内标签为「视频」、字形名为 Living）。
+  01-首页-line-官方iconfont真矢量.svg
+  01-首页-fill-官方iconfont真矢量.svg
+  02-理财-line-官方iconfont真矢量.svg
+  02-理财-fill-官方iconfont真矢量.svg
+  03-生活-line-官方iconfont真矢量.svg
+  03-生活-fill-官方iconfont真矢量.svg
+  04-消息-line-官方iconfont真矢量.svg
+  04-消息-fill-官方iconfont真矢量.svg
+  05-我的-line-官方iconfont真矢量.svg
+  05-我的-fill-官方iconfont真矢量.svg
+
+simu/  丝目（com.wuhui.magpie）
+  注：五格已换官方包 5.18.0 位图原图两态（res/mipmap-xxhdpi-v4/tab_*_n/s.png，
+  首页 75×75、其余 72×72；全包无字体/iconfont、assets 无 Lottie/SVG、
+  vector drawable 无底栏五格，真矢量确实没有，用户 2026-12-19 批准）。
+  原生两态同形只换颜色（未选中灰 #5E5E68/选中白 #F7F7FF），代码原图原色直画。
+  01-首页-line-官方位图原图.png
+  01-首页-fill-官方位图原图.png
+  02-消息-line-官方位图原图.png
+  02-消息-fill-官方位图原图.png
+  03-动态-line-官方位图原图.png
+  03-动态-fill-官方位图原图.png
+  04-直播-line-官方位图原图.png
+  04-直播-fill-官方位图原图.png
+  05-我的-line-官方位图原图.png
+  05-我的-fill-官方位图原图.png

@@ -95,6 +95,13 @@ public final class LogStore {
             if (!f.isFile() || f.length() == 0) return "";
             FileInputStream in = new FileInputStream(f);
             try {
+                // 读尾部：文件超过上限时从头读会漏掉最新日志（上传的正是旧的）。
+                long skip = Math.max(0, f.length() - MAX_BYTES);
+                while (skip > 0) {
+                    long n = in.skip(skip);
+                    if (n <= 0) break;
+                    skip -= n;
+                }
                 byte[] buffer = new byte[(int) Math.min(f.length(), MAX_BYTES)];
                 int read = 0;
                 while (read < buffer.length) {

@@ -214,42 +214,6 @@ public final class AlipayEntry {
         } catch (Throwable t) {
             Glass.warn("Dock:设置同步通道挂载失败 " + t);
         }
-        // 0.2.12：Application 起来后立刻通过 Provider 同步一次设置。
-        // 入口阶段（handleLoadPackage）还没有 Context，日志开关只能靠文件读，
-        // 读不到就整段没日志；这里用 Binder 通道补上，从第一页就有日志。
-        try {
-            boolean synced = DockPrefs.syncFromModule(app);
-            Glass.setVerbose(DockPrefs.logEnabled(app));
-            Glass.log("Dock:设置已同步（日志 " + (Glass.verbose() ? "开" : "关") + "）");
-            // 0.2.14：同步结果也走心跳，Provider 读不到时日志里能直接看到。
-            LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 设置同步="
-                    + (synced ? "有更新" : "无更新/读不到")
-                    + " 日志=" + (Glass.verbose() ? "开" : "关"));
-        } catch (Throwable t) {
-            Glass.warn("Dock:设置同步失败 " + t);
-            try {
-                LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 设置同步异常="
-                        + t.getClass().getSimpleName());
-            } catch (Throwable ignored) {
-            }
-        }
-        // 广播请求通道兜底：部分宿主冷启动时 Provider 与文件两条路都读不到设置，
-        // 向模块进程发显式广播请求回推；3 秒后再补发一次，覆盖模块进程
-        // 冷启动竞态。回推走 SettingsSync.apply，重复到达幂等。
-        try {
-            SettingsSync.requestSettings(app);
-            LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 设置请求=已发");
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
-                    new Runnable() {
-                        @Override public void run() {
-                            try {
-                                SettingsSync.requestSettings(app);
-                            } catch (Throwable ignored) {
-                            }
-                        }
-                    }, 3000L);
-        } catch (Throwable ignored) {
-        }
         if (lifecycleHooked) return;
         lifecycleHooked = true;
         try {
@@ -319,6 +283,51 @@ public final class AlipayEntry {
             lifecycleHooked = false;
             Glass.warn("Dock:注册生命周期回调失败 " + t);
         }
+        // 设置同步挪到异步：syncFromModule 走 Binder 读模块 Provider，
+        // 模块进程冷启动时可能堵主线程几秒（日志 12:36:56 入口心跳→
+        // 12:37:00 才同步完、12:37:03 才挂上 Dock），堵在 Application
+        // 阶段连生命周期注册和支付宝自己启动都拖住。先注册生命周期、
+        // 同步排队异步跑，attach 按默认开先认栏，同步回来再对齐。
+        new Thread(new Runnable() {
+            @Override public void run() {
+            // 0.2.12：Application 起来后立刻通过 Provider 同步一次设置。
+            // 入口阶段（handleLoadPackage）还没有 Context，日志开关只能靠文件读，
+            // 读不到就整段没日志；这里用 Binder 通道补上，从第一页就有日志。
+            try {
+                boolean synced = DockPrefs.syncFromModule(app);
+                Glass.setVerbose(DockPrefs.logEnabled(app));
+                Glass.log("Dock:设置已同步（日志 " + (Glass.verbose() ? "开" : "关") + "）");
+                // 0.2.14：同步结果也走心跳，Provider 读不到时日志里能直接看到。
+                LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 设置同步="
+                        + (synced ? "有更新" : "无更新/读不到")
+                        + " 日志=" + (Glass.verbose() ? "开" : "关"));
+            } catch (Throwable t) {
+                Glass.warn("Dock:设置同步失败 " + t);
+                try {
+                    LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 设置同步异常="
+                            + t.getClass().getSimpleName());
+                } catch (Throwable ignored) {
+                }
+            }
+            // 广播请求通道兜底：部分宿主冷启动时 Provider 与文件两条路都读不到设置，
+            // 向模块进程发显式广播请求回推；3 秒后再补发一次，覆盖模块进程
+            // 冷启动竞态。回推走 SettingsSync.apply，重复到达幂等。
+            try {
+                SettingsSync.requestSettings(app);
+                LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 设置请求=已发");
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                        new Runnable() {
+                            @Override public void run() {
+                                try {
+                                    SettingsSync.requestSettings(app);
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        }, 3000L);
+            } catch (Throwable ignored) {
+            }
+            }
+        }, "aurora-alipay-settings-sync").start();
     }
 
     /**

@@ -41,11 +41,16 @@ final class LogUploader {
             "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + PATH;
     /** 上传内容上限：只带最近约 300KB，够排障又不让仓库文件无限长。 */
     private static final int MAX_UPLOAD_CHARS = 300 * 1024;
-    private static final long DEBOUNCE_MS = 15_000L;
+    private static final long DEBOUNCE_MS = 10_000L;
+    /** 失败重试：手机到 GitHub 的网络本就不稳（Release 资产都下不动），
+     *  一次失败就放弃等于日志老是送不到。退避重试，sha 每轮重取。 */
+    private static final long[] RETRY_BACKOFF_MS = {4_000L, 12_000L, 30_000L};
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean scheduled;
     private static volatile boolean running;
+    /** 上传进行中新日志又来了：记一笔，传完自动补传，别把尾巴丢了。 */
+    private static volatile boolean pending;
     private static volatile Context appCtx;
 
     private static final Runnable TASK = new Runnable() {
@@ -63,7 +68,8 @@ final class LogUploader {
     static void schedule(Context ctx) {
         if (ctx == null) return;
         appCtx = ctx.getApplicationContext();
-        if (scheduled || running) return;
+        if (running) { pending = true; return; }
+        if (scheduled) return;
         if (DockPrefs.githubToken(appCtx).isEmpty()) return;
         scheduled = true;
         MAIN.postDelayed(TASK, DEBOUNCE_MS);
@@ -71,7 +77,8 @@ final class LogUploader {
 
     /** 立即上传（设置页按钮 / 防抖到期）。结果写进 DockPrefs 给设置页显示。 */
     static void uploadNow(final Context ctx) {
-        if (ctx == null || running) return;
+        if (ctx == null) return;
+        if (running) { pending = true; return; }
         final Context app = ctx.getApplicationContext();
         final String token = DockPrefs.githubToken(app);
         if (token.isEmpty()) {
@@ -82,17 +89,33 @@ final class LogUploader {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                String status;
-                try {
-                    status = doUpload(app, token);
-                } catch (Throwable t) {
-                    status = "失败：" + t.getClass().getSimpleName();
+                String status = "失败";
+                for (int attempt = 0; ; attempt++) {
+                    try {
+                        status = doUpload(app, token);
+                    } catch (Throwable t) {
+                        status = "失败：" + t.getClass().getSimpleName()
+                                + (t.getMessage() == null ? "" : " " + brief(t.getMessage()));
+                    }
+                    if (!status.startsWith("失败") || !retryable(status)
+                            || attempt >= RETRY_BACKOFF_MS.length) break;
+                    try {
+                        Thread.sleep(RETRY_BACKOFF_MS[attempt]);
+                    } catch (InterruptedException e) {
+                        break;
+                    }
+                    // 重试前重读日志，顺带把等待期间的新行也带上。
+                    pending = false;
                 }
                 DockPrefs.setLogUploadStatus(app, status);
                 if (status.startsWith("成功")) {
                     DockPrefs.setLogUploadAt(app, System.currentTimeMillis());
                 }
                 running = false;
+                if (pending) {
+                    pending = false;
+                    schedule(app);
+                }
             }
         }, "aurora-log-upload").start();
     }
@@ -131,19 +154,25 @@ final class LogUploader {
         return "失败 HTTP " + code + " " + brief(resp);
     }
 
-    /** 已有文件时 Contents API 要求带上当前 sha；没有就返回 null 走新建。 */
-    private static String fetchSha(String token) {
-        try {
-            HttpURLConnection conn = open("GET", token);
-            int code = conn.getResponseCode();
-            String resp = readBody(conn, code);
-            conn.disconnect();
-            if (code != 200) return null;
-            String sha = new JSONObject(resp).optString("sha", "");
-            return sha.isEmpty() ? null : sha;
-        } catch (Throwable t) {
-            return null;
-        }
+    /** 令牌错（401）重试也没用；网络抖动、sha 冲突（409/422）、限流和 5xx 都值得重试。 */
+    private static boolean retryable(String status) {
+        if (status.contains("HTTP 401")) return false;
+        return true;
+    }
+
+    /** 已有文件时 Contents API 要求带上当前 sha；404 才是真没有、走新建。
+     *  以前 GET 一失败就返回 null、不带 sha 硬 PUT，文件明明存在必吃 422，
+     *  一次网络抖动就整轮失败。现在 GET 非 200/404 直接抛给重试层。 */
+    private static String fetchSha(String token) throws Exception {
+        HttpURLConnection conn = open("GET", token);
+        int code = conn.getResponseCode();
+        String resp = readBody(conn, code);
+        conn.disconnect();
+        if (code == 404) return null;
+        if (code != 200) throw new java.io.IOException("GET sha HTTP " + code);
+        String sha = new JSONObject(resp).optString("sha", "");
+        if (sha.isEmpty()) throw new java.io.IOException("GET sha empty");
+        return sha;
     }
 
     private static HttpURLConnection open(String method, String token) throws Exception {
