@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:45:11
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:45:29
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -843,3 +843,14 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:45:11
 12-19 12:45:07  I [京东] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
 12-19 12:45:07  I [京东] Dock:底栏带层 RelativeLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=0
 12-19 12:45:07  I [京东] Dock:底栏带层 HomePullDefault 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=2
+12-19 12:45:16  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1058 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:45:16  I [微信] 微信:角标识别 微信=0 无候选
+12-19 12:45:16  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 12:45:16  I [微信] 微信:角标识别 发现=0 无候选
+12-19 12:45:16  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:45:17  I [京东] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（JDRiskHandleActivity）
+12-19 12:45:18  I [微信] 设置:检测到新配置，重新应用
+12-19 12:45:18  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:45:20  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1046 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:45:21  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1052 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:45:27  I [京东] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（JDRiskHandleActivity）
