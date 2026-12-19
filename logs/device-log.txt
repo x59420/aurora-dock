@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:49:57
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:50:56
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -1035,3 +1035,12 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 12:49:57
 12-19 12:49:42  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 12:49:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1082 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 12:49:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:49:57  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:49:57  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:49:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:50:13  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1035 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:50:14  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1020 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:50:41  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 12:50:41  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1070 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:50:43  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1041 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 12:50:44  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1053 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
