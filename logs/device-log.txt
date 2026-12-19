@@ -1,4 +1,4 @@
-Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:27:21
+Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:27:49
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 104 · 采样帧龄 66ms
@@ -1799,3 +1799,88 @@ Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:27:21
 12-19 20:27:19  W [YouTube] 抓视频画面失败 code=3（画面受保护时玻璃退回内容树采样）
 12-19 20:27:19  I [YouTube] Dock:视频区保留原生（不抬控件/不去底色/不延伸，YT）
 12-19 20:27:19  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 20:27:22  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 20:27:22  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:22  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 20:27:22  I [YouTube] Dock:视频流收起成按钮（上滑翻页）
+12-19 20:27:22  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 20:27:24  I [YouTube] Dock:视频流展开（点圆展开）
+12-19 20:27:24  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=62
+12-19 20:27:24  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 20:27:24  I [YouTube] Dock:YouTubeTexture 换面无帧，装回SurfaceView回落帧捕获
+12-19 20:27:24  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
+12-19 20:27:24  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 20:27:24  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 20:27:24  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=首页上滑隐藏（跟原生）
+12-19 20:27:26  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-19 20:27:26  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 20:27:26  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:26  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 20:27:26  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 20:27:27  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 20:27:27  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 20:27:27  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 20:27:27  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
+12-19 20:27:27  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-19 20:27:30  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=104
+12-19 20:27:31  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 20:27:31  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
+12-19 20:27:31  W [YouTube] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-19 20:27:31  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:31  I [YouTube] Dock:Dock 收起（首页上滑隐藏（跟原生））
+12-19 20:27:31  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 20:27:32  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=8 transY=0 alpha=0.0）
+12-19 20:27:34  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
+12-19 20:27:34  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-19 20:27:34  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2623 目标=2460 shift=-163
+12-19 20:27:34  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2623 目标=2460 shift=-163
+12-19 20:27:34  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→520 底边=3268 dockTop=2473
+12-19 20:27:34  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=104
+12-19 20:27:36  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-19 20:27:36  I [YouTube] Dock:YouTube页脚抬升 隐私权政策 底边=2289 目标=2460 shift=0
+12-19 20:27:36  I [YouTube] Dock:YouTube页脚抬升 服务条款 底边=2289 目标=2460 shift=0
+12-19 20:27:36  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→474 底边=2934 dockTop=2473
+12-19 20:27:36  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:36  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 2049-2127 alpha=1.0 Dock上方] [服务条款 2049-2127 alpha=1.0 Dock上方]
+12-19 20:27:36  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-19 20:27:44  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
+12-19 20:27:44  I [Instagram] Dock:入口心跳 设置请求=已发
+12-19 20:27:48  I [Instagram] Dock:设置已同步（日志 开）
+12-19 20:27:48  I [Instagram] Dock:已挂上系统生命周期回调
+12-19 20:27:48  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-19 20:27:48  I [Instagram] Instagram:角标识别 消息=0 无候选
+12-19 20:27:48  I [Instagram] Dock:末格头像抓到 路径=圆形头像View drawable
+12-19 20:27:48  I [Instagram] Dock:末格头像已抓到
+12-19 20:27:48  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-19 20:27:48  I [Instagram] Dock:角标=[0, 0, 0, 0, 0]
+12-19 20:27:48  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2772)）
+12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-19 20:27:48  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 20:27:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:48  I [Instagram] Dock:底栏采样基线 2 层
+12-19 20:27:48  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x247 @0,2525 tabs=5）
+12-19 20:27:48  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-19 20:27:48  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-19 20:27:48  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-19 20:27:48  I [Instagram] Dock:视频区保留原生（不抬控件/不去底色/不延伸，IG）
+12-19 20:27:48  I [Instagram] Dock:Instagram 面板近失 bottom_sheet_camera_container 1280x2620@152 geo=true 屏=1280x2772
+12-19 20:27:48  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 48ms
+12-19 20:27:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 48ms
+12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=38 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 90ms
+12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 26ms
+12-19 20:27:48  I [Instagram] Dock:InstagramTexture 已切TextureView
+12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 106 · luma 49 · 采样帧龄 126ms
+12-19 20:27:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 106 · luma 49 · 采样帧龄 126ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 106 · luma 49 · 采样帧龄 198ms
+12-19 20:27:48  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 20:27:48  I [Instagram] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-19 20:27:48  I [Instagram] Dock:窗口链拉到屏底（第 1 次，com.instagram.android）
+12-19 20:27:48  I [Instagram] Dock:Instagram 延伸链 rootH=2772 ViewPager2(h=2620,padB=0,parent=IgFrameLayout,kids=17) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-19 20:27:48  I [Instagram] Dock:Instagram 延伸链 rootH=2772 IgFrameLayout(h=2373,padB=0,parent=IgFrameLayout,kids=17) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-19 20:27:48  I [Instagram] Dock:Instagram 内容链已延伸到屏底（pager/main 容器）
+12-19 20:27:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 49 · 采样帧龄 1278ms
+12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 7 · 采样帧龄 27ms
+12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=93 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 32 · 采样帧龄 36ms
+12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=78 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 12 · 采样帧龄 27ms
+12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 10 · 采样帧龄 37ms
