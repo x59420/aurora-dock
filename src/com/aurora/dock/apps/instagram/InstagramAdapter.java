@@ -83,8 +83,12 @@ public final class InstagramAdapter extends HostAdapter {
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         // Reels 保留原生（用户 2026-12-17 定）：通用延伸也停；
-        // 其它页 feed 内容铺到屏底照常。
-        if (!InstagramExtend.onReelsPage(bar)) {
+        // 其它页 feed 内容铺到屏底照常。进 Reels 还要把窗口链拉伸
+        // 按原值还原（只停跑不还原，拉满的祖先链会把 Reels 画面
+        // 底边盖住一点，用户 2026-12-19）。
+        if (InstagramExtend.onReelsPage(bar)) {
+            InstagramWindowChain.restore(act, bar);
+        } else {
             InstagramWindowChain.apply(act, bar);
         }
         InstagramExtend.apply(act, bar, origBarH);

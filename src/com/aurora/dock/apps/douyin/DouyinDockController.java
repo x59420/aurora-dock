@@ -484,8 +484,7 @@ public final class DouyinDockController {
             h.lastH = decor.getHeight();
             applyGeometry(act, h);
             refreshTabs(act, h);
-            if (h.tick % 2 == 0
-                    && SystemClock.uptimeMillis() >= h.perfSettleUntil) h.backdrop.pump();
+            if (h.tick % 2 == 0) h.backdrop.pump(); // 采样泵不沉降延后（审计恢复，只动接线）
             pushBackdrop(h);
             h.backdrop.setActive(true);
             h.backdrop.setVideoSamplingBlocked(DouyinBridge.shopActive(act));
