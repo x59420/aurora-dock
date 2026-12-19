@@ -40,10 +40,8 @@ internal object DouyinCommentLayoutHooks {
         val listener = ViewTreeObserver.OnPreDrawListener {
             if (homeRoots[root] == true &&
                 HookConfigReader.startupSnapshot(sheet.context.packageName)?.enabled == true) {
-                DouyinDetailCommentGlass.activity(sheet.context)?.let { activity ->
-                    val visible = visibleSheet(root)
+                activityOf(sheet.context)?.let { activity ->
                     val config = HookConfigReader.read(sheet.context, sheet.context.packageName)
-                    DouyinHomeCommentGlass.update(activity, root, visible, config)
                     if (config.enabled) {
                         val fit = requiresNativeNavigationFit(root)
                         if (previousFit != fit) GlassInstaller.setNavigationBarImmersion(activity, !fit)
@@ -71,7 +69,16 @@ internal object DouyinCommentLayoutHooks {
     }
 
     fun requiresNativeNavigationFit(root: View): Boolean =
-        visibleSheet(root) != null && !DouyinHomeCommentGlass.edgeToEdge(root)
+        visibleSheet(root) != null
+
+    private fun activityOf(context: android.content.Context): Activity? {
+        var current: android.content.Context? = context
+        repeat(12) {
+            if (current is Activity) return current
+            current = (current as? android.content.ContextWrapper)?.baseContext ?: return null
+        }
+        return null
+    }
 
     private data class NavigationAppearance(val color: Int, val darkIcons: Boolean)
     private data class NavigationOwnership(val original: NavigationAppearance, val applied: NavigationAppearance)
@@ -97,7 +104,7 @@ internal object DouyinCommentLayoutHooks {
         }
 
         val desired = NavigationAppearance(
-            if (DouyinHomeCommentGlass.edgeToEdge(root)) Color.TRANSPARENT else color,
+            color,
             Color.luminance(color) > 0.179f,
         )
         if (current == desired) return

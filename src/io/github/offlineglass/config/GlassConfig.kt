@@ -53,12 +53,10 @@ data class GlassConfig(
     val bilibiliDetachedSearch: Boolean = false,
     val bilibiliInVideoAmbient: Boolean = false,
     val bilibiliVideoAmbient: Boolean = false,
-    val douyinTopBar: Boolean = true,
     val hongguoTopBar: Boolean = true,
     val hongguoDetachedSearch: Boolean = false,
     val hongguoAutoCollapse: Boolean = true,
     val hongguoCollapseSeconds: Int = 30,
-    val douyinDetachedSearch: Boolean = false,
     val tiktokTopBar: Boolean = true,
     val xhsTopBar: Boolean = true,
     val xhsScrollCollapse: Boolean = false,
@@ -70,8 +68,6 @@ data class GlassConfig(
     val weiboHomeTopBar: Boolean = true,
     /** Translate only adapter-painted bottom labels; native clicks/accessibility remain untouched. */
     val managerEnglishNavigationLabels: Boolean = false,
-    val tiktokPinnedTabs: String = io.github.offlineglass.config.TikTokTopChannels.DEFAULT_PINS,
-    val douyinPinnedTabs: String = DouyinTopChannels.DEFAULT_PINS,
     val tiktokTallVideoFill: Boolean = false,
     val showPostButton: Boolean = true,
     val customAccentEnabled: Boolean = false,
@@ -137,7 +133,6 @@ data class GlassConfig(
     fun normalized(packageName: String = ""): GlassConfig = copy(
         douyinCollapseSeconds = douyinCollapseSeconds.coerceIn(15, 120),
         hongguoCollapseSeconds = hongguoCollapseSeconds.coerceIn(15, 120),
-        douyinDetachedSearch = douyinTopBar && douyinDetachedSearch,
         xhsDetachedSearch = xhsTopBar && xhsDetachedSearch,
         bilibiliDetachedSearch = bilibiliDetachedSearch &&
             (packageName != "tv.danmaku.bili" || hiddenMask and 31 != 0),
@@ -145,13 +140,10 @@ data class GlassConfig(
             (packageName != "com.baidu.tieba" || isTiebaPublishVisible()) &&
             (packageName != "com.google.android.youtube" || isYouTubeCreateVisible()) &&
             (packageName != "com.zhiliaoapp.musically" || hiddenMask and (1 shl 2) == 0) &&
-            (packageName != "com.ss.android.ugc.aweme" || (hiddenMask and 4 == 0 && !(douyinTopBar && douyinDetachedSearch))) &&
             (packageName != "com.xingin.xhs" || hiddenMask and (1 shl 2) == 0) &&
             (packageName != "com.taobao.idlefish" || hiddenMask and (1 shl 2) == 0) &&
             (packageName != "tv.danmaku.bili" ||
                 (hiddenMask and (1 shl 2) == 0 && !(bilibiliDetachedSearch && hiddenMask and 31 != 0))),
-        tiktokPinnedTabs = io.github.offlineglass.config.TikTokTopChannels.pins(tiktokPinnedTabs).joinToString("\n"),
-        douyinPinnedTabs = DouyinTopChannels.pins(douyinPinnedTabs).joinToString("\n"),
         themeMode = themeMode.coerceIn(THEME_SYSTEM, THEME_DARK),
         tabWidth = tabWidth.coerceIn(64f, 92f),
         bottomPadding = bottomPadding.coerceIn(4f, 28f),
@@ -236,12 +228,10 @@ data class GlassConfig(
         putBoolean(ConfigContract.KEY_BILIBILI_DETACHED_SEARCH, value.bilibiliDetachedSearch)
         putBoolean(ConfigContract.KEY_BILIBILI_IN_VIDEO_AMBIENT, value.bilibiliInVideoAmbient)
         putBoolean(ConfigContract.KEY_BILIBILI_VIDEO_AMBIENT, value.bilibiliVideoAmbient)
-        putBoolean(ConfigContract.KEY_DOUYIN_TOP_BAR, value.douyinTopBar)
         putBoolean(ConfigContract.KEY_HONGGUO_TOP_BAR, value.hongguoTopBar)
         putBoolean(ConfigContract.KEY_HONGGUO_DETACHED_SEARCH, value.hongguoDetachedSearch)
         putBoolean(ConfigContract.KEY_HONGGUO_AUTO_COLLAPSE, value.hongguoAutoCollapse)
         putInt(ConfigContract.KEY_HONGGUO_COLLAPSE_SECONDS, value.hongguoCollapseSeconds)
-        putBoolean(ConfigContract.KEY_DOUYIN_DETACHED_SEARCH, value.douyinDetachedSearch)
         putBoolean(ConfigContract.KEY_TIKTOK_TOP_BAR, value.tiktokTopBar)
         putBoolean(ConfigContract.KEY_XHS_TOP_BAR, value.xhsTopBar)
         putBoolean(ConfigContract.KEY_XHS_SCROLL_COLLAPSE, value.xhsScrollCollapse)
@@ -252,8 +242,6 @@ data class GlassConfig(
         putBoolean(ConfigContract.KEY_XHS_EDGE_TO_EDGE_FEED, value.xhsEdgeToEdgeFeed)
         putBoolean(ConfigContract.KEY_WEIBO_HOME_TOP_BAR, value.weiboHomeTopBar)
         putBoolean(ConfigContract.KEY_MANAGER_ENGLISH_LABELS, value.managerEnglishNavigationLabels)
-        putString(ConfigContract.KEY_TIKTOK_PINNED_TABS, value.tiktokPinnedTabs)
-        putString(ConfigContract.KEY_DOUYIN_PINNED_TABS, value.douyinPinnedTabs)
         putBoolean(ConfigContract.KEY_TIKTOK_TALL_VIDEO_FILL, value.tiktokTallVideoFill)
         putBoolean(ConfigContract.KEY_SHOW_POST, value.showPostButton)
         putBoolean(ConfigContract.KEY_CUSTOM_ACCENT_ENABLED, value.customAccentEnabled)
@@ -345,12 +333,10 @@ data class GlassConfig(
                 bilibiliDetachedSearch = bundle.getBoolean(ConfigContract.KEY_BILIBILI_DETACHED_SEARCH, false),
                 bilibiliInVideoAmbient = bundle.getBoolean(ConfigContract.KEY_BILIBILI_IN_VIDEO_AMBIENT, false),
                 bilibiliVideoAmbient = bundle.getBoolean(ConfigContract.KEY_BILIBILI_VIDEO_AMBIENT, false),
-                douyinTopBar = bundle.getBoolean(ConfigContract.KEY_DOUYIN_TOP_BAR, true),
                 hongguoTopBar = bundle.getBoolean(ConfigContract.KEY_HONGGUO_TOP_BAR, true),
                 hongguoDetachedSearch = bundle.getBoolean(ConfigContract.KEY_HONGGUO_DETACHED_SEARCH),
                 hongguoAutoCollapse = bundle.getBoolean(ConfigContract.KEY_HONGGUO_AUTO_COLLAPSE, true),
                 hongguoCollapseSeconds = bundle.getInt(ConfigContract.KEY_HONGGUO_COLLAPSE_SECONDS, 30),
-                douyinDetachedSearch = bundle.getBoolean(ConfigContract.KEY_DOUYIN_DETACHED_SEARCH),
                 tiktokTopBar = bundle.getBoolean(ConfigContract.KEY_TIKTOK_TOP_BAR, true),
                 xhsTopBar = bundle.getBoolean(ConfigContract.KEY_XHS_TOP_BAR, true),
                 xhsScrollCollapse = bundle.getBoolean(ConfigContract.KEY_XHS_SCROLL_COLLAPSE),
@@ -361,9 +347,6 @@ data class GlassConfig(
                 xhsEdgeToEdgeFeed = bundle.getBoolean(ConfigContract.KEY_XHS_EDGE_TO_EDGE_FEED, false),
                 weiboHomeTopBar = bundle.getBoolean(ConfigContract.KEY_WEIBO_HOME_TOP_BAR, true),
                 managerEnglishNavigationLabels = bundle.getBoolean(ConfigContract.KEY_MANAGER_ENGLISH_LABELS, false),
-                tiktokPinnedTabs = bundle.getString(ConfigContract.KEY_TIKTOK_PINNED_TABS,
-                    io.github.offlineglass.config.TikTokTopChannels.DEFAULT_PINS).orEmpty(),
-                douyinPinnedTabs = bundle.getString(ConfigContract.KEY_DOUYIN_PINNED_TABS, DouyinTopChannels.DEFAULT_PINS).orEmpty(),
                 tiktokTallVideoFill = bundle.getBoolean(ConfigContract.KEY_TIKTOK_TALL_VIDEO_FILL, false),
                 showPostButton = bundle.getBoolean(ConfigContract.KEY_SHOW_POST, true),
                 customAccentEnabled = bundle.getBoolean(ConfigContract.KEY_CUSTOM_ACCENT_ENABLED, false),

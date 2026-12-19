@@ -19,7 +19,16 @@ import android.graphics.RectF;
 public final class YoutubeGlyphs {
 
 
+    /** 选中（实心）填充YouTube 红 #FF0033：官方路径只换填充色，形状/分辨率/alpha边缘全不动，清晰度与原图一致；未选中线框不走这里。 */
+    private static Paint selectedPaint(Paint p, boolean filled) {
+        if (!filled) return p;
+        Paint r = new Paint(p);
+        r.setColor(0xFFFF0033);
+        return r;
+    }
+
     public static void shorts(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         // YouTube Shorts：竖着的一颗播放键。
         RectF box = new RectF(6.0f * k, 2.8f * k, 18.0f * k, 21.2f * k);
         float r = 5.4f * k;
@@ -39,6 +48,7 @@ public final class YoutubeGlyphs {
     }
 
     public static void subscribe(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         RectF box = new RectF(3.4f * k, 6.8f * k, 20.6f * k, 19.2f * k);
         float r = 2.6f * k;
         c.drawRoundRect(box, r, r, p);
@@ -62,6 +72,7 @@ public final class YoutubeGlyphs {
     }
 
     public static void library(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         RectF back = new RectF(8.0f * k, 3.4f * k, 20.8f * k, 14.6f * k);
         RectF front = new RectF(3.2f * k, 7.4f * k, 16.4f * k, 20.6f * k);
         float r = 2.4f * k;
@@ -98,6 +109,7 @@ public final class YoutubeGlyphs {
 
     // 首页 yt_outline/fill_experimental_home_vd_theme_24
     public static void ytHome(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         if (filled) {
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
             q.moveTo(11.5365f*k, 3.1287f*k);
@@ -166,6 +178,7 @@ public final class YoutubeGlyphs {
 
     // Shorts yt_outline/fill_experimental_shorts_vd_theme_24
     public static void ytShorts(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         if (filled) {
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
             q.moveTo(13.7766f*k, 3.0468f*k);
@@ -241,6 +254,7 @@ public final class YoutubeGlyphs {
     // 同其它四格统一 0.9 缩放，外径 2.1–21.9 与订阅格同宽一样大小；
     // 官方只有一态，两态同图）
     public static void ytPlus(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
         q.moveTo(12f*k, 2.1f*k);
         q.cubicTo(6.5325f*k, 2.1f*k, 2.1f*k, 6.5325f*k, 2.1f*k, 12f*k);
@@ -277,6 +291,7 @@ public final class YoutubeGlyphs {
 
     // 订阅 yt_outline/fill_experimental_subscriptions_vd_theme_24
     public static void ytSubs(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         if (filled) {
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
             q.moveTo(6.6f*k, 2.1f*k);
@@ -336,6 +351,7 @@ public final class YoutubeGlyphs {
 
     // 你（头像兜底） yt_outline/fill_experimental_person_vd_theme_24
     public static void ytLib(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         if (filled) {
             Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
             q.moveTo(12f*k, 3f*k);

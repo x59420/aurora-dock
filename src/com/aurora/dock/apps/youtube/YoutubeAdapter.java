@@ -29,6 +29,7 @@ public final class YoutubeAdapter extends HostAdapter {
     @Override public String[] splitLabels() { return YoutubeAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return YoutubeAssets.fixedLabels(); }
     @Override public int accent() { return YoutubeAssets.accent(); }
+    @Override public int selectedLabelColor() { return YoutubeAssets.selectedLabelColor(); }
     @Override public boolean selfDrawn() { return YoutubeAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return YoutubeAssets.nativeFirst(); }
     @Override public boolean sheetOpen(android.app.Activity act, android.view.View decor, android.view.View bar,

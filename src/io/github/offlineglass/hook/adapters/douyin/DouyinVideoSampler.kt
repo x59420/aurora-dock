@@ -16,7 +16,6 @@ import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import io.github.offlineglass.hook.adapters.AppVideoBackdrop
-import io.github.offlineglass.hook.GlassHostLayout
 import io.github.offlineglass.rendering.NativeBackdropBlur
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -466,8 +465,7 @@ internal class DouyinVideoSampler(
         // Use exactly the static renderer's blur margin. Reading the host's
         // existing config needs no app-specific changes to the shared renderer.
         val density = context.resources.displayMetrics.density
-        val radius = ((host as? GlassHostLayout)?.config?.blurRadius ?: 16f) *
-            density * DouyinAdapter.secondaryBlurScale
+        val radius = 16f * density * DouyinAdapter.secondaryBlurScale
         val padding = kotlin.math.ceil(NativeBackdropBlur.padding(radius, 24f * density)).toInt() + 2
         val crop = Rect(
             maxOf(0, hostLocation[0] - padding - location[0]),

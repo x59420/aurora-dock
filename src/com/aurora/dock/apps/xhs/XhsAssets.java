@@ -29,11 +29,14 @@ public final class XhsAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
 
-    /** 小红书实心图标黑/白，不是品牌红；文字跟图标走黑白，中间红块见 plusColor（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
-    public static int accent() { return 0; }
-
-    /** 小红书中间红圆角块 #FF2442，只给＋块，不给文字。 */
+    /** 小红书红 #FF2442：中间＋块与选中（实心）图标/文字同色（用户2026-12-20定实心图标和文字都改红）。 */
     public static int plusColor() { return 0xFFFF2442; }
+
+    /** 选中实心图标实际颜色=小红书红，文字高亮同色。 */
+    public static int accent() { return plusColor(); }
+
+    /** 选中（实心）五格标签统一小红书红，与实心图标同色；未选中不变。 */
+    public static int selectedLabelColor() { return plusColor(); }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return true; }

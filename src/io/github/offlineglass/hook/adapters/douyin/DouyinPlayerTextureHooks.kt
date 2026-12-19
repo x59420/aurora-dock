@@ -173,9 +173,8 @@ internal object DouyinPlayerTextureHooks {
         if (!requireHomepage) return true
         var current = context
         repeat(12) {
-            if (current.javaClass.name == "com.ss.android.ugc.aweme.main.MainActivity" ||
-                current.javaClass.name == "com.ss.android.ugc.aweme.splash.SplashActivity" ||
-                DouyinDetailCommentGlass.isDetailContext(current)) return true
+            val simple = current.javaClass.simpleName
+            if (simple == "MainActivity" || simple == "SplashActivity") return true
             val base = (current as? ContextWrapper)?.baseContext ?: return false
             if (base === current) return false
             current = base

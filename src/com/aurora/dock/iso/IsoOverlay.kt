@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.FilterQuality
@@ -63,6 +64,8 @@ import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -439,6 +442,9 @@ class IsoOverlay private constructor(
     private var iconSizes by mutableStateOf<List<Float>>(emptyList())
     /** 标签字号 sp（全宿主恒 12）。 */
     private var labelTextSizeSpState by mutableFloatStateOf(12f)
+    /** 选中（实心）标签指定色；0=跟实心图标主色（仅腾讯先锋推先锋绿）。 */
+    private var selectedLabelColor by mutableIntStateOf(0)
+    private var selectedLabelGradient by mutableStateOf<List<Int>>(emptyList())
     private var selectedIndex by mutableIntStateOf(0)
     /** 隐藏玻璃背景：只留图标。 */
     private val hideSurface = mutableStateOf(false)
@@ -578,6 +584,8 @@ class IsoOverlay private constructor(
                     iconBitmaps = iconBitmaps,
                     iconSizes = iconSizes,
                     labelTextSizeSp = labelTextSizeSpState,
+                    selectedLabelColor = selectedLabelColor,
+                    selectedLabelGradient = selectedLabelGradient,
                     selectedIndex = selectedIndex,
                     hideSurface = hideSurface.value,
                     dark = dark,
@@ -731,6 +739,19 @@ class IsoOverlay private constructor(
         if (disposed) return
         val v = sizeSp.coerceIn(12f, 20f)
         if (labelTextSizeSpState != v) labelTextSizeSpState = v
+    }
+
+    /** 选中（实心）标签指定色；0=跟实心图标主色。 */
+    fun setSelectedLabelColor(color: Int) {
+        if (disposed) return
+        if (selectedLabelColor != color) selectedLabelColor = color
+    }
+
+    /** 选中标签渐变色标（左下→右上）；空=不用。仅 Instagram 官方图标渐变。 */
+    fun setSelectedLabelGradient(colors: IntArray?) {
+        if (disposed) return
+        val list = (colors ?: IntArray(0)).toList()
+        if (selectedLabelGradient != list) selectedLabelGradient = list
     }
 
     /** 选中时图标缩放回弹（陌陌）。 */
@@ -942,6 +963,8 @@ private fun GlassSurface(
     iconBitmaps: List<Bitmap?> = emptyList(),
     iconSizes: List<Float> = emptyList(),
     labelTextSizeSp: Float = 12f,
+    selectedLabelColor: Int = 0,
+    selectedLabelGradient: List<Int> = emptyList(),
     selectedIndex: Int,
     hideSurface: Boolean,
     dark: Boolean,
@@ -1454,7 +1477,11 @@ private fun GlassSurface(
                             // 文字跟随当前显示那张图标的主色（未选中取翻完后的主色）；
                             // 头像照片没有单一原色，文字退回玻璃内容色，选中靠描边环区分。
                             val isAvatar = avatarFlags.getOrNull(index) == true
-                            val iconInk = if (showFill) {
+                            val iconInk = if (showFill && selectedLabelColor != 0) {
+                                // 宿主指定选中标签色（腾讯先锋五格统一先锋绿，
+                                // 游戏/我的实心主色是黑不跟）；未选中不走这里。
+                                selectedLabelColor
+                            } else if (showFill) {
                                 fillInks.getOrNull(index)?.takeIf { it != 0 }
                                     ?: iconInks.getOrNull(index)?.takeIf { it != 0 }
                             } else {
@@ -1529,7 +1556,30 @@ private fun GlassSurface(
                                 // 图标平滑滑到圆心。图标全空兜底时收起圆里
                                 // 选中文字是唯一内容，至少放大到 14sp；其余恒 12sp。
                                 val baseLabelSp = if (noIcons) labelTextSizeSp else 12f
-                                Text(
+                                if (showFill && selectedLabelGradient.size > 1) {
+                                    // 选中标签渐变（Instagram 官方图标渐变，左下黄橙→右上紫蓝）。
+                                    BasicText(
+                                        text = label,
+                                        modifier = Modifier.graphicsLayer {
+                                            alpha = if (isSelected && noIcons) 1f
+                                                else (1f - collapse * 2f).coerceIn(0f, 1f)
+                                        },
+                                        style = TextStyle(
+                                            brush = Brush.linearGradient(
+                                                colors = selectedLabelGradient.map { Color(it) },
+                                                start = Offset(0f, Float.POSITIVE_INFINITY),
+                                                end = Offset(Float.POSITIVE_INFINITY, 0f)
+                                            ),
+                                            fontSize = (if (isSelected && noIcons)
+                                                (baseLabelSp + (14f - baseLabelSp)
+                                                    .coerceAtLeast(0f) * collapse)
+                                                else baseLabelSp).sp
+                                        ),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Visible
+                                    )
+                                } else Text(
                                     text = label,
                                     modifier = Modifier.graphicsLayer {
                                         alpha = if (isSelected && noIcons) 1f

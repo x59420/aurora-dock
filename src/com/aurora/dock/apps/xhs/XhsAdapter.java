@@ -30,6 +30,7 @@ public final class XhsAdapter extends HostAdapter {
     @Override public String[] splitLabels() { return XhsAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return XhsAssets.fixedLabels(); }
     @Override public int accent() { return XhsAssets.accent(); }
+    @Override public int selectedLabelColor() { return XhsAssets.selectedLabelColor(); }
     @Override public boolean selfDrawn() { return XhsAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return XhsAssets.nativeFirst(); }
     @Override public int[] nativeIconLine() { return XhsAssets.nativeIconLine(); }

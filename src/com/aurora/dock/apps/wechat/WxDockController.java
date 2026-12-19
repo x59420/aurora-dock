@@ -3106,6 +3106,7 @@ public final class WxDockController {
             // 隐藏玻璃已从设置里去掉：材质固定成默认那一档。
             boolean wechatDark = hostDark(act, backdrop);
             iso.setAppearance(false, wechatDark ? 2 : 1);
+            iso.setSelectedLabelColor(WechatAssets.selectedLabelColor());
 
             int[] overlayLoc = new int[2];
             iso.view().getLocationInWindow(overlayLoc);

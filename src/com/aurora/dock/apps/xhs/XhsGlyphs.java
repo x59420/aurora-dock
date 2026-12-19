@@ -12,6 +12,22 @@ import android.graphics.RectF;
  */
 public final class XhsGlyphs {
 
+    /** 选中（实心）填充小红书红 #FF2442（用户2026-12-20定）：官方矢量路径只换填充色，
+     * 形状/分辨率/alpha边缘全不动，清晰度与原图一致；未选中线框不走这里。 */
+    private static Paint selectedRedFiller(Paint p) {
+        Paint r = new Paint(p);
+        r.setColor(0xFFFF2442);
+        return XhsNativeGlyphs.filler(r);
+    }
+
+    /** 选中态描边件（购物袋提手）同红：提手原走入参黑笔，袋身变红后整图被判
+     *  彩色保留原色、渲染层不再着色，黑提手会留下来（2026-12-20 预览核查发现）。 */
+    private static Paint selectedRedStroker(Paint p, float k) {
+        Paint r = new Paint(p);
+        r.setColor(0xFFFF2442);
+        return XhsNativeGlyphs.stroker(r, k);
+    }
+
 
 
     public static void flame(Canvas c, Paint p, float k, boolean filled) {
@@ -99,7 +115,7 @@ public final class XhsGlyphs {
                 q.lineTo(4.70f*k, 11.80f*k);
                 q.lineTo(3.80f*k, 12.60f*k);
                 q.close();
-                c.drawPath(q, XhsNativeGlyphs.filler(p));
+                c.drawPath(q, selectedRedFiller(p));
             }
         } else {
             {
@@ -139,7 +155,7 @@ public final class XhsGlyphs {
                 q.lineTo(18.55f*k, 20.75f*k);
                 q.lineTo(5.45f*k, 20.75f*k);
                 q.close();
-                c.drawPath(q, XhsNativeGlyphs.filler(p));
+                c.drawPath(q, selectedRedFiller(p));
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.WINDING);
@@ -148,7 +164,7 @@ public final class XhsGlyphs {
                 q.cubicTo(8.90f*k, 5.40f*k, 10.30f*k, 4.00f*k, 12.00f*k, 4.00f*k);
                 q.cubicTo(13.70f*k, 4.00f*k, 15.10f*k, 5.40f*k, 15.10f*k, 7.10f*k);
                 q.lineTo(15.10f*k, 8.35f*k);
-                Paint s = XhsNativeGlyphs.stroker(p, k); s.setStrokeWidth(1.90f*k); c.drawPath(q, s);
+                Paint s = selectedRedStroker(p, k); s.setStrokeWidth(1.90f*k); c.drawPath(q, s);
             }
         } else {
             {
@@ -233,7 +249,7 @@ public final class XhsGlyphs {
                 q.lineTo(17.10f*k, 8.10f*k);
                 q.cubicTo(17.10f*k, 5.00f*k, 15.00f*k, 2.70f*k, 12.00f*k, 2.70f*k);
                 q.close();
-                c.drawPath(q, XhsNativeGlyphs.filler(p));
+                c.drawPath(q, selectedRedFiller(p));
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -241,7 +257,7 @@ public final class XhsGlyphs {
                 q.lineTo(13.90f*k, 17.40f*k);
                 q.cubicTo(13.50f*k, 18.70f*k, 10.50f*k, 18.70f*k, 10.10f*k, 17.40f*k);
                 q.close();
-                c.drawPath(q, XhsNativeGlyphs.filler(p));
+                c.drawPath(q, selectedRedFiller(p));
             }
         } else {
             {
@@ -279,7 +295,7 @@ public final class XhsGlyphs {
                 q.cubicTo(7.61f*k, 9.20f*k, 7.61f*k, 7.60f*k, 8.36f*k, 6.30f*k);
                 q.cubicTo(9.11f*k, 5.00f*k, 10.50f*k, 4.20f*k, 12.00f*k, 4.20f*k);
                 q.close();
-                c.drawPath(q, XhsNativeGlyphs.filler(p));
+                c.drawPath(q, selectedRedFiller(p));
             }
             {
                 Path q = new Path(); q.setFillType(Path.FillType.EVEN_ODD);
@@ -287,7 +303,7 @@ public final class XhsGlyphs {
                 q.cubicTo(4.00f*k, 16.60f*k, 7.60f*k, 13.60f*k, 12.00f*k, 13.60f*k);
                 q.cubicTo(16.40f*k, 13.60f*k, 20.00f*k, 16.60f*k, 20.00f*k, 21.00f*k);
                 q.close();
-                c.drawPath(q, XhsNativeGlyphs.filler(p));
+                c.drawPath(q, selectedRedFiller(p));
             }
         } else {
             {

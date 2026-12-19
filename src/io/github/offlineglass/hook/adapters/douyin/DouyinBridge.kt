@@ -15,13 +15,13 @@ import java.util.WeakHashMap
 import kotlin.math.roundToInt
 
 /**
- * 抖音移植层接线（2026-12-18 解除冻结，移植 LiquidTab v2.2.0 公开版
- * 抖音适配全部 36 文件，替换此前误移植的 v2.1.0）：上游抖音逻辑本体
- * （认栏/压栏/页面几何/顶栏/评论玻璃/侧边栏/列表/资料页/直播长按
- * Seek 遮罩/启动兼容/视频采样/纹理钩子）+ Aurora Kyant Dock + 图标 +
- * 右侧竖条。本文件只做接线传话：bootstrap、配置就绪后装钩、每帧
- * preDraw 调上游 pageController.update 与压 chrome、采样请求、竖条
- * 频道探针、认栏失败诊断。框架渲染宿主/配置读取走 GlassShim。
+ * 抖音移植层接线：上游抖音基础代码（认栏/压栏/页面几何/侧边栏/列表/
+ * 资料页/直播长按 Seek 遮罩/启动兼容/视频采样/纹理钩子）+ Aurora
+ * Kyant Dock + 图标 + 右侧竖条。2026-12-20 用户定：上游顶栏玻璃、
+ * 评论玻璃等玻璃全删，只保留 Aurora Dock 本身与右侧竖条。
+ * 本文件只做接线传话：bootstrap、配置就绪后装钩、每帧 preDraw 调
+ * pageController.update 与压 chrome、采样请求、竖条频道探针、
+ * 认栏失败诊断。
  */
 object DouyinBridge {
 
@@ -95,7 +95,7 @@ object DouyinBridge {
             Glass.logPublic("抖音:2.2 onConfigurationReady 失败 " + t)
         }
         try {
-            DouyinAdapter.installHooks(p, spec())
+            DouyinAdapter.installHooks(p)
             Glass.logPublic("抖音:2.2 全部钩子已装")
         } catch (t: Throwable) {
             Glass.logPublic("抖音:2.2 钩子装载失败 " + t)
@@ -108,72 +108,6 @@ object DouyinBridge {
         installBootstrap(cl)
     }
 
-    private fun spec(): io.github.offlineglass.targets.TargetSpec =
-        io.github.offlineglass.targets.TargetSpec(
-            key = "douyin",
-            packageName = "com.ss.android.ugc.aweme",
-            displayName = "抖音",
-            source = io.github.offlineglass.targets.AdapterSource.DEDICATED,
-        )
-
-    /**
-     * 认栏失败诊断（不改判据）：重试耗尽时打一条，记录抖音版本与全部
-     * root_view 候选卡在哪条子判据。判据放宽等这批数据回来再定。
-     */
-    private var lastDiagAt = 0L
-
-    @JvmStatic
-    fun diagnoseNavigation(act: Activity?, root: View?) {
-        if (act == null || root == null) return
-        // 此前 warnOnce 全进程只打一条：Splash 阶段先耗尽重试把名额用掉，
-        // Main 真失败时再无诊断，日志里永远看不到候选（2026-12-19 日志
-        // 无抖音段）。改 30 秒节流可重复。
-        val now = SystemClock.uptimeMillis()
-        if (now - lastDiagAt < 30_000L) return
-        lastDiagAt = now
-        try {
-            val info = act.packageManager.getPackageInfo(act.packageName, 0)
-            val version = info.versionName + "(" +
-                (if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode
-                 else @Suppress("DEPRECATION") info.versionCode.toLong()) + ")"
-            val candidates = ArrayList<String>()
-            var total = 0
-            val stack = ArrayDeque<Pair<View, Int>>()
-            stack += root to 0
-            var visited = 0
-            while (stack.isNotEmpty() && visited++ < 20_000) {
-                val (view, depth) = stack.removeLast()
-                if (view is ViewGroup && resourceEntryName(view) == "root_view") {
-                    total++
-                    if (candidates.size < 8) {
-                        val clicks = buildString {
-                            for (i in 0 until view.childCount) {
-                                append(if (view.getChildAt(i).isClickable) '1' else '0')
-                            }
-                        }
-                        val ratio = if (root.width > 0) view.width.toFloat() / root.width else 0f
-                        candidates += "深度$depth 类${view.javaClass.simpleName} 父${view.parent?.javaClass?.simpleName}" +
-                            " attached=${view.isAttachedToWindow} vis=${view.visibility}" +
-                            " ${view.width}x${view.height} 宽比${"%.2f".format(ratio)}" +
-                            " 子格${view.childCount} 可点$clicks"
-                    }
-                }
-                if (view is ViewGroup && depth < 24) {
-                    for (i in view.childCount - 1 downTo 0) {
-                        stack += view.getChildAt(i) to (depth + 1)
-                    }
-                }
-            }
-            Glass.logPublic(
-                "抖音:认栏诊断 版本=$version 活动=${act.javaClass.name}" +
-                    " decor=${root.width}x${root.height} root_view候选=$total " +
-                    if (candidates.isEmpty()) "（树里一个 root_view 都没有）"
-                    else candidates.joinToString(" | ")
-            )
-        } catch (t: Throwable) {
-            Glass.logPublic("抖音:认栏诊断失败 " + t)
-        }
-    }
 
     private fun resourceEntryName(view: View): String? = try {
         if (view.id == View.NO_ID) null else view.resources.getResourceEntryName(view.id)
@@ -322,32 +256,7 @@ object DouyinBridge {
     @JvmStatic
     fun findNavigation(root: View?): ViewGroup? {
         if (root == null) return null
-        DouyinAdapter.findNavigation(root, spec())?.view?.let { return it }
-        // 上游 findFirst 是 DFS 预算 4000/判据深度≤14：抖音首页树巨大，
-        // 视频流子树排在前面时预算先耗完、真底栏还没轮到就报认不到
-        // （0.2.41 起从未挂载、判据本身未实证有问题）。接线层兜底深扫：
-        // 判据与上游逐字相同（root_view+attached+可见+宽≥0.9+五格全可点），
-        // 只扩大搜索到达范围（预算 20000/深度 32，同诊断扫描口径），
-        // 不放宽任何一条子判据。
-        if (root.width <= 0) return null
-        val stack = ArrayDeque<Pair<View, Int>>()
-        stack += root to 0
-        var visited = 0
-        while (stack.isNotEmpty() && visited++ < 20_000) {
-            val (view, depth) = stack.removeLast()
-            if (view is ViewGroup && resourceEntryName(view) == "root_view" &&
-                view.isAttachedToWindow && view.visibility == View.VISIBLE &&
-                view.width >= root.width * 0.9f && view.height > 0 &&
-                view.childCount == 5 &&
-                (0 until view.childCount).all { view.getChildAt(it).isClickable }
-            ) return view
-            if (view is ViewGroup && depth < 32) {
-                for (i in view.childCount - 1 downTo 0) {
-                    stack += view.getChildAt(i) to (depth + 1)
-                }
-            }
-        }
-        return null
+        return DouyinAdapter.findNavigation(root)
     }
 
     @JvmStatic

@@ -677,6 +677,8 @@ public final class YoutubeDockController {
         public long feedSuppressUntil;
         /** 首页信息流上滑隐藏态（原生底栏上滑消失/下滑出现，用户 2026-12-19）。 */
         public boolean homeScrollHidden;
+        /** 首页点进 Shorts 播放器中（选中格仍首页）：进页收起一次的边沿记账。 */
+        public boolean shortsFromHome;
         public boolean homeTouchArmed;
         public float homeLastY;
         public float homeAccumY;
@@ -1922,6 +1924,10 @@ public final class YoutubeDockController {
             if (Hosts.onFeedCollapsePage(pkg, act, h.bar)) return true;
         } catch (Throwable ignored) {
         }
+        // 首页点 Shorts 进播放器：选中格还停首页，只认格号判不在
+        // 视频格（用户 2026-12-19 23:21 Dock 没收起动画）。播放器
+        // 整屏在屏就算视频流界面。
+        if (YoutubeChrome.shortsPlayerOpen(act, decorOf(act))) return true;
         try {
             int count = tabCountOf(h);
             int declared = Hosts.forcedTabs(pkg);
@@ -2013,12 +2019,33 @@ public final class YoutubeDockController {
         Glass.log("Dock:视频流" + (collapsed ? "收起成按钮" : "展开") + "（" + why + "）");
     }
 
-    /** 轮询复核：切走视频格 / 横屏自动展开。 */
+    /** 轮询复核：切走视频格 / 横屏 / 进频道主页自动展开；首页点进 Shorts 收起。 */
     private static void updateFeedCollapse(Activity act, Holder h) {
         try {
-            if (h == null || !h.feedCollapsed) return;
+            if (h == null) return;
+            // 别人主页要有 Dock（用户 2026-12-19 23:25）：Shorts 收起态
+            // 与首页滑动隐藏态都不许带进来，进页当轮清掉。
+            if (YoutubeChrome.channelPageOpen(act)) {
+                h.homeScrollHidden = false;
+                h.shortsFromHome = false;
+                if (h.feedCollapsed) setFeedCollapsed(act, h, false, "进频道主页");
+                return;
+            }
             View decor = decorOf(act);
             boolean landscape = decor != null && decor.getWidth() > decor.getHeight();
+            // 首页信息流点 Shorts 进去（选中格仍首页、播放器整屏）：
+            // 进页边沿收成小圆圈一次，用户点圆展开后不反复收。
+            boolean shorts = YoutubeChrome.shortsPlayerOpen(act, decor);
+            int sel = -1;
+            try { sel = selectedIndexOf(h.bar, Math.max(4, tabCountOf(h))); }
+            catch (Throwable ignored) { }
+            boolean fromHome = shorts && sel != 1;
+            if (fromHome && !h.shortsFromHome && !landscape) {
+                h.homeScrollHidden = false;
+                setFeedCollapsed(act, h, true, "首页点进Shorts");
+            }
+            h.shortsFromHome = fromHome;
+            if (!h.feedCollapsed) return;
             if (landscape) {
                 setFeedCollapsed(act, h, false, "横屏");
             } else if (!onFeedTabOf(act, h)) {
@@ -2044,7 +2071,16 @@ public final class YoutubeDockController {
             // 其余隐藏原因（搜索/评论/推入页）不武装，照旧直接返回。
             if (!isVisible(h) && !h.homeScrollHidden) return;
             int action = e.getActionMasked();
-            if (isHomeTab(h)) {
+            // 频道主页滑动不许触发首页显隐（选中格还停首页/Shorts，
+            // 状态带入就是用户 2026-12-19 23:23 说的影响）。
+            if (YoutubeChrome.channelPageOpen(act)) {
+                h.homeScrollHidden = false;
+                h.homeTouchArmed = false;
+                h.feedArmed = false;
+                return;
+            }
+            if (isHomeTab(h)
+                    && !YoutubeChrome.shortsPlayerOpen(act, decorOf(act))) {
                 onHomeTouch(act, h, e, action);
                 return;
             }
@@ -3824,7 +3860,8 @@ public final class YoutubeDockController {
         }
         // 首页上滑隐藏还成立：自愈不许 1.6 秒就把 Dock 放回来，
         // 下滑/停顶由触摸与主路径自己放（用户 2026-12-19）。
-        if (h.homeScrollHidden && isHomeTab(h)) return true;
+        if (h.homeScrollHidden && isHomeTab(h)
+                && !YoutubeChrome.channelPageOpen(act)) return true;
         // 独立窗口弹层记账不再算「不在这一页」：菜单期 Dock 稳定显示
         // （用户 2026-12-19），自愈不许被记账挡住放回。
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -4066,6 +4103,17 @@ public final class YoutubeDockController {
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
                 return false;
+            }
+            // 频道主页要有 Dock（用户 2026-12-19 23:25 最终定）：内容
+            // 换页指纹不许把它收掉，首页显隐/Shorts 收起状态当轮清。
+            if (YoutubeChrome.channelPageOpen(act)) {
+                h.homeScrollHidden = false;
+                if (h.feedCollapsed) setFeedCollapsed(act, h, false, "进频道主页");
+                h.geoBadStreak = 0;
+                h.deepHide = false;
+                h.hardHide = false;
+                h.hardWhy = null;
+                return true;
             }
             if (contentPageSwapped(ytDecor, h, act.getPackageName())) {
                 h.homeScrollHidden = false;
@@ -12375,6 +12423,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setTabKeepLineColors(h.iconKeepLine);
                 iso.setIconSizes(h.iconSizes);
                 iso.setLabelTextSizeSp(h.labelTextSizeSp);
+                iso.setSelectedLabelColor(YoutubeAssets.selectedLabelColor());
             }
 
             // 角标：抖音「消息」那种未读数。数字变了才重传（含变回 0 清掉）；

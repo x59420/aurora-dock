@@ -16,7 +16,6 @@ import android.widget.ImageView
 import android.widget.RelativeLayout
 import android.widget.SeekBar
 import io.github.offlineglass.hook.GlassInstaller
-import io.github.offlineglass.hook.GlassHostLayout
 import java.lang.ref.WeakReference
 import java.util.ArrayDeque
 import java.util.LinkedHashMap
@@ -167,7 +166,7 @@ private val douyinAdvertisementCache = java.util.WeakHashMap<View, Pair<Long, Bo
 
     fun update(host: View, barHeightPx: Int, selectedTab: Int) {
         currentBarHeightPx = barHeightPx
-        val classicNavigation = (host as? GlassHostLayout)?.config?.classicNavigation == true
+        val classicNavigation = false
         if (classicNavigationLift != classicNavigation) {
             classicNavigationLift = classicNavigation
             // The 10/16dp adjustment is below the existing lock threshold.
@@ -727,12 +726,10 @@ if (relatedHit && view.isAttachedToWindow) {
         // page-relative position fixed, so swiping slides the controls
         // together with the video exactly like the native feed.
 
-        val panel = host as? GlassHostLayout
-        val panelParent = panel?.parent as? View
+        val panelParent = host.parent as? View
         val commentVisible = DouyinCommentLayoutHooks.visibleSheet(root) != null
-        val preserveLift = commentVisible || panel?.barVisibilityAnimating == true ||
-            panel?.barVisibilityTarget == false
-        if (panel != null && !preserveLift && panel.isShown && panel.isLaidOut &&
+        val preserveLift = commentVisible
+        if (!preserveLift && host.isShown && host.isLaidOut &&
             !host.isLayoutRequested && host.height > 0 && panelParent != null
         ) {
             panelParent.getLocationOnScreen(barPosition)

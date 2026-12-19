@@ -61,7 +61,6 @@ internal object DouyinListPages {
 
     /** One bounded viewport search per page construction; never descend into adapter items. */
     class Layout(private val loader: ClassLoader) {
-        private val binding by lazy { DouyinTopBarBinding.shared(loader) }
         private val recycler by lazy { Class.forName("androidx.recyclerview.widget.RecyclerView", false, loader) }
         private val adapter by lazy { recycler.getMethod("getAdapter") }
         private var page = WeakReference<View>(null)
@@ -82,20 +81,26 @@ internal object DouyinListPages {
         fun update(window: ViewGroup, releaseLift: (View) -> Unit) {
             activeGrouponRoot = null
             activeMallRoot = null
-            val state = runCatching { binding.state() }.getOrNull() ?: return
-            if (state.current != "homepage_groupon" && state.current != "homepage_mediumvideo" && state.current != "homepage_mall") return
+            // 顶栏玻璃已删（2026-12-20）：频道身份改由可见列表页根自身判定，
+            // 恰好一个可见角色才算当前页。
+            val visibleRoles = roots.entries.filter { (root, _) ->
+                root.isAttachedToWindow && root.rootView === window && root.isShown &&
+                    root.width > window.width / 2
+            }.map { it.value }.distinct()
+            if (visibleRoles.size != 1) return
+            val current = visibleRoles.single()
             val candidates = roots.entries.filter { (root, role) ->
-                role == state.current && root.isAttachedToWindow && root.rootView === window && root.isShown
+                role == current && root.isAttachedToWindow && root.rootView === window && root.isShown
             }
             if (candidates.size != 1) return
             val root = candidates.single().key
-            if (state.current == "homepage_mall") {
+            if (current == "homepage_mall") {
                 if (root.getGlobalVisibleRect(visible) && visible.width() > window.width / 2) {
                     activeMallRoot = root
                 }
                 return
             }
-            if (state.current == "homepage_groupon" && root.getGlobalVisibleRect(visible) &&
+            if (current == "homepage_groupon" && root.getGlobalVisibleRect(visible) &&
                 visible.width() > window.width / 2) activeGrouponRoot = root
             if (page.get() !== root) { page = WeakReference(root); list.clear(); searchedAt = 0 }
             var viewport = list.get()?.takeIf { it.isAttachedToWindow && descendant(it, root) }
@@ -120,7 +125,7 @@ internal object DouyinListPages {
                 list = WeakReference(viewport)
             }
             val target = viewport ?: return
-            val evidence = if (reports < 8) StringBuilder("page=${state.current}\n") else null
+            val evidence = if (reports < 8) StringBuilder("page=${current}\n") else null
             // Only the actual scrolling viewport and its containing layers. Headers,
             // overlays, cards and AppBar siblings are never changed.
             var node: View? = target

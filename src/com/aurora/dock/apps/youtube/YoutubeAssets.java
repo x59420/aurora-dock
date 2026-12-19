@@ -29,8 +29,11 @@ public final class YoutubeAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
 
-    /** YouTube 实心图标黑/白，不是品牌红；文字跟图标走黑白（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
-    public static int accent() { return 0; }
+    /** YouTube 红 #FF0033（Google Partner Marketing Hub 现行官方 YouTube Red，非旧 #FF0000）：选中（实心）图标原图与文字同色。 */
+    public static int accent() { return 0xFFFF0033; }
+
+    /** 选中（实心）标签统一 YouTube 红，与实心图标同色；未选中不变。 */
+    public static int selectedLabelColor() { return accent(); }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }
