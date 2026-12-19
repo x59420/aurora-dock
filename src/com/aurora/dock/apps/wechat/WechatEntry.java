@@ -384,7 +384,11 @@ public final class WechatEntry {
      * 点击分发同帧显隐：performClick/performItemClick 的 before 钩子在
      * 宿主监听器跑之前、转场第一帧之前触发，控制器据此同帧收/摆回
      * （判据与排除都在控制器 onHostClick）。点击是低频事件，热路径
-     * 只做类名检查，非 LauncherUI 直接放行。
+     * 只做类名检查。聊天是独立 ChattingUI Activity（不在 LauncherUI
+     * 里），旧过滤只放 LauncherUI，聊天页点返回箭头信号 0 次触发
+     * （2026-12-19 审计）——isBlockedPage 的页面一并放行，控制器
+     * 只认它的左上角返回箭头、resolveHost 摆回首页 Dock。文章/
+     * WebView 页不在 isBlockedPage 里，不碰。
      */
     private static void hookClickSignals() {
         try {
@@ -396,7 +400,9 @@ public final class WechatEntry {
                         View view = (View) param.thisObject;
                         Activity act = activityOf(view);
                         if (act == null
-                                || !act.getClass().getName().endsWith("LauncherUI")) return;
+                                || (!act.getClass().getName().endsWith("LauncherUI")
+                                && !com.aurora.dock.apps.wechat.WxDockController
+                                        .isBlockedPage(act))) return;
                         com.aurora.dock.apps.wechat.WxDockController.onHostClick(
                                 act, view, "performClick:"
                                         + view.getClass().getSimpleName());
@@ -414,8 +420,10 @@ public final class WechatEntry {
                                 View view = (View) param.args[0];
                                 Activity act = activityOf(view);
                                 if (act == null
-                                        || !act.getClass().getName()
-                                                .endsWith("LauncherUI")) return;
+                                        || (!act.getClass().getName()
+                                                .endsWith("LauncherUI")
+                                        && !com.aurora.dock.apps.wechat.WxDockController
+                                                .isBlockedPage(act))) return;
                                 com.aurora.dock.apps.wechat.WxDockController
                                         .onHostClick(act, view, "performItemClick:"
                                                 + view.getClass().getSimpleName());
@@ -431,9 +439,11 @@ public final class WechatEntry {
 
     /**
      * 返回同帧摆回：返回键按下那一刻（dispatchKeyEvent/onBackPressed
-     * 的 before，页面还没退场）就摆。基类与 LauncherUI 自家重写都挂，
-     * 子类重写不调 super 时基类钩子会被虚分发绕过。重复触发由控制
-     * 器按 Dock 已可见去重。
+     * 的 before，页面还没退场）就摆。基类、LauncherUI 与聊天页
+     * （ChattingUI 等独立 Activity）自家重写都挂，子类重写不调
+     * super 时基类钩子会被虚分发绕过。旧过滤只放 LauncherUI，
+     * 聊天页按返回信号 0 次触发（2026-12-19 审计 hiddenMs 中位
+     * 1062ms 全靠 900ms 自愈+轮询）。重复触发由控制器去重。
      */
     private static void hookBackSignals(ClassLoader cl) {
         XC_MethodHook keyHook = new XC_MethodHook() {
@@ -442,7 +452,9 @@ public final class WechatEntry {
                 try {
                     if (!(param.thisObject instanceof Activity)) return;
                     Activity act = (Activity) param.thisObject;
-                    if (!act.getClass().getName().endsWith("LauncherUI")) return;
+                    if (!act.getClass().getName().endsWith("LauncherUI")
+                            && !com.aurora.dock.apps.wechat.WxDockController
+                                    .isBlockedPage(act)) return;
                     if (param.args == null || param.args.length < 1
                             || !(param.args[0] instanceof android.view.KeyEvent)) return;
                     android.view.KeyEvent event =
@@ -461,7 +473,9 @@ public final class WechatEntry {
                 try {
                     if (!(param.thisObject instanceof Activity)) return;
                     Activity act = (Activity) param.thisObject;
-                    if (!act.getClass().getName().endsWith("LauncherUI")) return;
+                    if (!act.getClass().getName().endsWith("LauncherUI")
+                            && !com.aurora.dock.apps.wechat.WxDockController
+                                    .isBlockedPage(act)) return;
                     com.aurora.dock.apps.wechat.WxDockController.onHostBackKey(act);
                 } catch (Throwable ignored) {
                 }
@@ -475,20 +489,28 @@ public final class WechatEntry {
             XposedBridge.hookAllMethods(Activity.class, "onBackPressed", backHook);
         } catch (Throwable ignored) {
         }
-        try {
-            Class<?> launcher = XposedHelpers.findClassIfExists(
-                    "com.tencent.mm.ui.LauncherUI", cl);
-            if (launcher != null) {
+        String[] backPages = {
+                "com.tencent.mm.ui.LauncherUI",
+                "com.tencent.mm.ui.chatting.ChattingMainUI",
+                "com.tencent.mm.ui.chatting.ChattingUI",
+                "com.tencent.mm.ui.chatting.ChattingUIProxyUI",
+                "com.tencent.mm.ui.FindMoreFriendsUI",
+                "com.tencent.mm.ui.AddMoreFriendsUI",
+        };
+        for (String name : backPages) {
+            try {
+                Class<?> cls = XposedHelpers.findClassIfExists(name, cl);
+                if (cls == null) continue;
                 try {
-                    XposedBridge.hookAllMethods(launcher, "dispatchKeyEvent", keyHook);
+                    XposedBridge.hookAllMethods(cls, "dispatchKeyEvent", keyHook);
                 } catch (Throwable ignored) {
                 }
                 try {
-                    XposedBridge.hookAllMethods(launcher, "onBackPressed", backHook);
+                    XposedBridge.hookAllMethods(cls, "onBackPressed", backHook);
                 } catch (Throwable ignored) {
                 }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
         Glass.log("底栏:已挂上返回同帧摆回信号");
     }

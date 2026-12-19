@@ -145,13 +145,14 @@ public final class YoutubeChrome {
             // 按屏底算不按列表底边算：占位回收把页根 margin/padding 归零后
             // 列表底边可能停在屏底上方，末项（页脚隐私行）滚到底仍压在
             // Dock 后面（用户 2026-12-18：隐私权限政策消失、只剩服务条款）。
-            int need = Math.max(listBottom, decor.getHeight())
+            // 列表底边可能伸到屏外（日志 20:27 底边=3268>屏高2772，
+            // 按它算 need 冲到 cap、pad 被顶到 520，宿主每轮又写回
+            // 247，补偿来回跳、页脚跟着没）。只按可见底边算。
+            int need = Math.min(listBottom, decor.getHeight())
                     - (dockTop - (int) (4 * d));
             footerDiag(act, bar, dockTop);
             footerLift(act, bar, dockTop, d);
             if (need <= 0) return;
-            int cap = (int) (160 * d);
-            if (need > cap) need = cap;
             Integer orig = YOU_PAD_ORIG.get(list);
             if (orig == null) {
                 orig = list.getPaddingBottom();
@@ -272,6 +273,13 @@ public final class YoutubeChrome {
             View decor = bar.getRootView();
             if (!(decor instanceof ViewGroup)) return;
             int target = dockTop - (int) (4 * d);
+            // 先收集页脚文字，再抬它们共同的整行容器：只平移文字子层
+            // 会被父层 clipChildren 裁掉（日志 20:27 每轮 shift=-163
+            // 已施加、下一轮文字仍在 2545-2623 被 Dock 压，用户真机
+            // 两行都消失）。抬整行（列表项）只受列表本身边界裁剪，
+            // 行底停 Dock 上方 4dp 看得见也点得到。
+            java.util.LinkedHashMap<View, Integer> rows =
+                    new java.util.LinkedHashMap<View, Integer>();
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(decor);
             int budget = 20000;
@@ -286,25 +294,58 @@ public final class YoutubeChrome {
                 if (t != null && v.getHeight() > 0 && v.getHeight() < 80 * d
                         && (t.contains("隐私") || t.contains("Privacy")
                         || t.contains("服务条款") || t.contains("Terms"))) {
-                    v.getLocationInWindow(loc);
-                    float applied = FOOTER_TRANS_SET.containsKey(v)
-                            ? FOOTER_TRANS_SET.get(v) : 0f;
-                    int baseBottom = loc[1] + v.getHeight() - (int) applied;
-                    float want = baseBottom > target ? target - baseBottom : 0f;
-                    if (want < -120 * d) want = -120 * d;
-                    if (!FOOTER_TRANS_ORIG.containsKey(v)) {
-                        FOOTER_TRANS_ORIG.put(v, v.getTranslationY() - applied);
+                    View row = v;
+                    int guard = 0;
+                    while (row.getParent() instanceof ViewGroup && guard++ < 8) {
+                        ViewGroup par = (ViewGroup) row.getParent();
+                        String pc = par.getClass().getName();
+                        if (pc.contains("RecyclerView") || pc.contains("ScrollView")
+                                || par.getHeight() <= 0
+                                || par.getHeight() > v.getHeight() + 64 * d
+                                || par.getWidth() < row.getWidth()) break;
+                        row = par;
                     }
-                    if (Math.abs(want - applied) > 1f) {
-                        v.setTranslationY(FOOTER_TRANS_ORIG.get(v) + want);
-                        FOOTER_TRANS_SET.put(v, want);
-                        Glass.log("Dock:YouTube页脚抬升 " + t + " 底边=" + baseBottom
-                                + " 目标=" + target + " shift=" + (int) want);
-                    }
+                    row.getLocationInWindow(loc);
+                    int bottom = loc[1] + row.getHeight();
+                    Integer prev = rows.get(row);
+                    if (prev == null || bottom > prev.intValue()) rows.put(row, bottom);
                 }
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = g.getChildCount() - 1; i >= 0; i--) q.addFirst(g.getChildAt(i));
+                }
+            }
+            for (java.util.Map.Entry<View, Integer> e : rows.entrySet()) {
+                View row = e.getKey();
+                float applied = FOOTER_TRANS_SET.containsKey(row)
+                        ? FOOTER_TRANS_SET.get(row) : 0f;
+                int baseBottom = e.getValue().intValue() - (int) applied;
+                float want = baseBottom > target ? target - baseBottom : 0f;
+                if (want < -120 * d) want = -120 * d;
+                if (!FOOTER_TRANS_ORIG.containsKey(row)) {
+                    FOOTER_TRANS_ORIG.put(row, row.getTranslationY() - applied);
+                }
+                if (Math.abs(want - applied) > 1f) {
+                    // 行的直接父层若是小容器也关裁剪，免得整行抬出
+                    // 父层范围又被裁没。
+                    if (row.getParent() instanceof ViewGroup) {
+                        ViewGroup par = (ViewGroup) row.getParent();
+                        if (par.getHeight() > 0
+                                && par.getHeight() < decor.getHeight() * 0.5f) {
+                            par.setClipChildren(false);
+                            par.setClipToPadding(false);
+                        }
+                    }
+                    if (row instanceof ViewGroup) {
+                        ((ViewGroup) row).setClipChildren(false);
+                    }
+                    row.setTranslationY(FOOTER_TRANS_ORIG.get(row) + want);
+                    FOOTER_TRANS_SET.put(row, want);
+                    Glass.log("Dock:YouTube页脚整行抬升 行="
+                            + row.getClass().getSimpleName()
+                            + " " + row.getWidth() + "x" + row.getHeight()
+                            + " 底边=" + baseBottom + " 目标=" + target
+                            + " shift=" + (int) want);
                 }
             }
         } catch (Throwable ignored) {
@@ -516,7 +557,8 @@ public final class YoutubeChrome {
      * 认法按结构，不认某一个固定类名：
      *   · 评论区 engagement_panel（可见、够宽够高、底边压在屏幕下部）→ 收；
      *   · 搜索页 / 推入页（左上返回 + 顶部搜索框/标题，或顶部宽输入框）→ 收；
-     *     频道主页不收（用户 2026-12-19 最终定：搜索还是收、频道主页不用收）；
+     *     频道主页收（用户 2026-12-19 20:34 再定：首页/Shorts 点头像
+     *     进别人主页 Dock 要收起来，推翻此前频道主页不收）；
      *   · ⋮ 更多菜单这类 bottom_sheet / BottomSheet → 不收（用户
      *     2026-12-19：「不用消失，修抖动」），只锁存那一层防判据翻转，
      *     菜单期 Dock 稳定显示；锁存期间不复扫，关菜单验活失败才释放。
@@ -631,6 +673,10 @@ public final class YoutubeChrome {
             int scanned = 0;
             boolean backTopLeft = false;
             boolean pushedTitle = false;
+            boolean subscribe = false;
+            boolean subscribeWide = false;
+            boolean channelHandle = false;
+            java.util.HashSet<String> channelTabs = new java.util.HashSet<String>();
             boolean searchInput = false;
             boolean searchIdTop = false;
             while (!q.isEmpty() && budget-- > 0) {
@@ -648,16 +694,12 @@ public final class YoutubeChrome {
                 }
                 // 信息流卡片在滚动列表里：视频标题含「通知/历史记录」等
                 // 会凑齐推入页证据误收 Dock（用户 2026-12-18：Dock 有时候
-                // 会消失）。推入页的返回/标题在列表外，列表内的证据一律
-                // 不算。频道主页不收（用户 2026-12-19 最终定），订阅按钮
-                // 不再当推入证据；搜索页照收。
-                if (insideScrollingList(v)) {
-                    if (v instanceof ViewGroup) {
-                        ViewGroup g = (ViewGroup) v;
-                        for (int i = g.getChildCount() - 1; i >= 0; i--) q.addFirst(g.getChildAt(i));
-                    }
-                    continue;
-                }
+                // 会消失）。推入页标题/搜索只认列表外；但频道主页整页
+                // 就是滚动列表、频道头全在列表里（用户 2026-12-19
+                // 20:34：首页/Shorts 点头像进别人主页 Dock 没收，日志
+                // 推入页判据只半命中 返回=false 标题=true），列表内只
+                // 收频道头强证据：宽订阅大按钮+频道页签+@handle/返回。
+                boolean inList = insideScrollingList(v);
                 try {
                     CharSequence cd = v.getContentDescription();
                     CharSequence tx = v instanceof TextView ? ((TextView) v).getText() : null;
@@ -673,24 +715,63 @@ public final class YoutubeChrome {
                             && (cd.toString().contains("返回") || cd.toString().contains("后退")
                             || cd.toString().contains("Back")
                             || cd.toString().contains("Navigate up"))) backTopLeft = true;
+                    if (!inList && vr != null && vr.top < sh * 0.5f && vr.bottom > 0
+                            && (isSubscribeLabel(cd) || isSubscribeLabel(tx))) {
+                        subscribe = true;
+                    }
+                    // 频道头强证据（列表内也算）：上半屏宽「订阅/已订阅」
+                    // 大按钮（信息流/Shorts 订阅 pill 小、宽不过 35%
+                    // 屏宽；文字层本身窄时看父按钮宽）、@handle、频道
+                    // 页签行（25%~68% 屏高带，首页顶部 chips 不在带内）。
+                    if (vr != null && vr.bottom > 0
+                            && (isSubscribeLabel(cd) || isSubscribeLabel(tx))
+                            && vr.top > sh * 0.15f && vr.top < sh * 0.60f) {
+                        int w = vr.width();
+                        if (v.getParent() instanceof View) {
+                            w = Math.max(w, ((View) v.getParent()).getWidth());
+                        }
+                        if (w > sw * 0.35f) subscribeWide = true;
+                    }
+                    if (inList && vr != null && vr.bottom > 0 && vr.top < sh * 0.45f) {
+                        String hs = tx != null ? tx.toString().trim()
+                                : cd != null ? cd.toString().trim() : "";
+                        if (hs.startsWith("@") && hs.length() > 2
+                                && hs.indexOf(' ') < 0) channelHandle = true;
+                    }
+                    if (inList && vr != null && vr.top > sh * 0.25f
+                            && vr.top < sh * 0.68f) {
+                        String ts = tx != null ? tx.toString().trim()
+                                : cd != null ? cd.toString().trim() : "";
+                        if ("首页".equals(ts) || "视频".equals(ts)
+                                || "Shorts".equals(ts) || "播放列表".equals(ts)
+                                || "帖子".equals(ts) || "直播".equals(ts)
+                                || "Home".equals(ts) || "Videos".equals(ts)
+                                || "Playlists".equals(ts) || "Posts".equals(ts)
+                                || "Live".equals(ts)) channelTabs.add(ts);
+                    }
                     // 搜索页 / 通知页同样是推入页：左上返回 + 顶部搜索框或
                     // 「通知」标题。首页顶栏也有搜索/通知图标，但没有左上返回，
-                    // 两条凑齐才收，不误收首页（用户 2026-12-19 最终定：
-                    // 搜索还是收，频道主页不收）。
-                    if (vr != null && vr.top < sh * 0.2f && vr.bottom > 0
+                    // 两条凑齐才收，不误收首页。
+                    if (!inList && vr != null && vr.top < sh * 0.2f && vr.bottom > 0
                             && (isPushedTitle(cd) || isPushedTitle(tx)
                             || isPushedTitle(hint))) pushedTitle = true;
                     // 搜索页硬证据：顶部一整条宽输入框（首页顶栏只有搜索
                     // 图标、没有输入框；评论输入框在底部不在顶部），
                     // 或顶部带 search 资源名的层 + 左上返回。
-                    if (vr != null && vr.top < sh * 0.15f && vr.bottom > 0) {
+                    if (!inList && vr != null && vr.top < sh * 0.15f && vr.bottom > 0) {
                         if (v instanceof android.widget.EditText
                                 && vr.width() > sw * 0.35f) searchInput = true;
                         if (searchId) searchIdTop = true;
                     }
                     boolean searchPage = searchInput || (backTopLeft && searchIdTop);
-                    if (searchPage || (backTopLeft && pushedTitle)) {
-                        String name = searchPage ? "搜索页" : "推入页（返回+标题）";
+                    boolean channelPage = subscribeWide && channelTabs.size() >= 2
+                            && (backTopLeft || channelHandle);
+                    if (searchPage || channelPage
+                            || (backTopLeft && (subscribe || pushedTitle))) {
+                        String name = searchPage ? "搜索页"
+                                : channelPage ? "频道主页（宽订阅+页签"
+                                        + channelTabs.size() + "）"
+                                : "推入页（返回+标题）";
                         if (st != null) {
                             // 首页/Shorts 搜索返回慢一拍+跳一下（用户
                             // 2026-12-19）：以前命中就盲粘 800ms、期间不
@@ -718,7 +799,7 @@ public final class YoutubeChrome {
                 } catch (Throwable ignored) {
                 }
                 String cls = v.getClass().getSimpleName();
-                boolean looksSheet = ((idName != null
+                boolean looksSheet = !inList && ((idName != null
                         && (idName.contains("engagement_panel") || idName.contains("bottom_sheet")))
                         || (cls != null && cls.contains("BottomSheet")));
                 if (looksSheet) {
@@ -838,6 +919,14 @@ public final class YoutubeChrome {
             cur = par instanceof View ? (View) par : null;
         }
         return false;
+    }
+
+    private static boolean isSubscribeLabel(CharSequence t) {
+        if (t == null) return false;
+        String s = t.toString().trim();
+        return "订阅".equals(s) || "已订阅".equals(s)
+                || "Subscribe".equals(s) || "Subscribed".equals(s)
+                || (s.startsWith("订阅") && s.length() <= 8);
     }
 
     private static boolean isPushedTitle(CharSequence t) {

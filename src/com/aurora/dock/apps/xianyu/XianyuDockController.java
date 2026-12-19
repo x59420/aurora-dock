@@ -298,6 +298,15 @@ public final class XianyuDockController {
          * 1.8s 与切格后 450ms 内为沉降期，重活（全树扫/采样泵/角标扫/图标重建）
          * 延后到沉降后补；显隐判据/逐帧底色守卫/选中同步不降。 */
         public long perfSettleUntil;
+        /** 底色急扫窗（2026-12-19 用户真机 0.2.51：闲鱼底色还是会慢一拍消失；
+         * 日志 20:32:25 上传覆盖反馈，20:31:13 挂载后到 20:31:16 才底栏归零/铺底）：
+         * 挂载后 2.5s、切格后 900ms 内摘底色/铺底/伴生层清扫豁免沉降期
+         * （挂载 1.8s/切格 450ms）与 tick 分频，每拍（200ms）跑、deep 深扫
+         * 前几拍强制，出现即定；稳态节流不变。同小红书 36cb133 口径。
+         * 旧路：沉降全挡 + takeOver 每 8 拍（1.6s）+ mask 每 6 拍（1.2s）
+         * + deep 每 3 次 mask，底色最长停留约 3~5s。 */
+        public long baseUrgentUntil;
+        public int baseUrgentDeepLeft;
         /** 格子列表缓存时刻/底栏子数（结构没变不重扫 tabItems）。 */
         public long lastTabsScanAt;
         public int lastBarChildCount = -1;
@@ -2369,6 +2378,8 @@ public final class XianyuDockController {
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
         h.perfSettleUntil = h.lastAttachAt + 1800L;
+        h.baseUrgentUntil = h.lastAttachAt + 2500L;
+        h.baseUrgentDeepLeft = 4;
 
         // 采样可行性只当诊断用：底栏还没量出尺寸时量一次必然落空，
         // 上一版就是把这个结果当成"永久关闭遮挡判据"的开关，于是侧栏怎么开都不收。
@@ -2569,6 +2580,11 @@ public final class XianyuDockController {
                     // 防点按的手指滚动 / 切页后的第一下被误判成上滑翻页。
                     h.feedArmed = false;
                     h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
+                    // 切格后宿主重画底色：开 900ms 底色急扫窗豁免切格沉降，
+                    // 不等沉降完+下一轮清扫才消失（同挂载急扫窗）。
+                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil,
+                            SystemClock.uptimeMillis() + 900L);
+                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 2);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
@@ -3145,6 +3161,7 @@ public final class XianyuDockController {
         // 强信号（换 content/底栏 detach/尺寸变）标记 barCheckDue 时立刻复查
         // 底栏节点，不等 %10 的 2 秒轮询；无信号时照旧 %10 兜底。
         boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
+        boolean baseUrgent = SystemClock.uptimeMillis() < h.baseUrgentUntil;
         boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue;
         h.barCheckDue = false;
         if (decorV instanceof ViewGroup && barCheck) {
@@ -3269,7 +3286,7 @@ public final class XianyuDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = new XianyuAdapter().policy().skipBandSweeps();
-            if (!perfSettling && h.tick % 2 == 0 && DockPrefs.bottomTransparent(act) && !pddNoSweep
+            if ((!perfSettling || baseUrgent) && (h.tick % 2 == 0 || baseUrgent) && DockPrefs.bottomTransparent(act) && !pddNoSweep
                     && !h.videoKeepNative) {
                 XianyuSelfMask.reclearBackgrounds();
             }
@@ -3286,7 +3303,7 @@ public final class XianyuDockController {
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
-        if (isVisible(h) && !perfSettling && h.tick % 8 == 0) takeOverBand(act, h);
+        if (isVisible(h) && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3301,14 +3318,14 @@ public final class XianyuDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && !perfSettling && h.tick % 8 == 0) {
+        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if (!perfSettling && h.tick % 4 == 0 && h.bar != null) {
+        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3354,8 +3371,10 @@ public final class XianyuDockController {
         // 这颗按钮单独急扫：没压住时每拍（200ms）找+压，豁免沉降与降频；
         // 压住后只廉价复查 alpha（enforceFrame 本就逐帧按住），稳态零扫描。
         if (isVisible(h) && !h.videoKeepNative) maskCenterFast(h);
-        if (!perfSettling && h.tick % 6 == 0) {
-            maskBandLayers(h);
+        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent)) {
+            boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
+            if (forceDeep) h.baseUrgentDeepLeft--;
+            maskBandLayers(h, forceDeep);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
         // 每一轮都压一遍。宿主每帧都在重写自己的背景，隔轮跑就正好隔一帧漏出来 ——
@@ -3364,7 +3383,7 @@ public final class XianyuDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if (!perfSettling && h.tick % 5 == 0 && !h.videoKeepNative
+        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -5891,13 +5910,13 @@ public final class XianyuDockController {
         }
     }
 
-    private static void maskBandLayers(Holder h) {
+    private static void maskBandLayers(Holder h, boolean forceDeep) {
         try {
             ViewGroup bar = h.bar;
             // 0.1.51：最贵的那几趟（一趟 900 节点起，串着十来趟就是主线程重活）
             // 不再每轮都跑，隔 3 轮（≈1.8 秒）跑一次。要清的那些层是静态的，
             // 宿主刷回来也以秒计；每 600ms 全树扫十遍只会让页面卡（番茄点 tab）。
-            final boolean deep = (++h.bandSweeps % 3 == 0);
+            final boolean deep = forceDeep || (++h.bandSweeps % 3 == 0);
             Rect band = windowRectOf(bar);
             View rootNow = bar.getRootView();
             int rootW = rootNow == null ? 0 : rootNow.getWidth();
