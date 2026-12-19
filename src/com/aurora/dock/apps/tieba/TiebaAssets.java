@@ -29,8 +29,11 @@ public final class TiebaAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return new String[]{"首页", "进吧", "小卖部", "消息", "我的"}; }
 
-    /** 原生选中蓝 #3A7BF7，仅作中间块/设置页色点；图标原图近黑、文字跟图标近黑（用户 2026-12-19 定原图原色），accent 不再染图标文字。 */
-    public static int accent() { return -12944393; }
+    /** 贴吧蓝紫 #4070FF（官方包 22.15.5.0 主色 color_bg_primary/color_text_primary 原值；此前 #7559FF 是包内 AI 紫 ai_color_*，非贴吧主色，用户 01:28 觉不对已纠正）：选中（实心）图标原图与文字同色。 */
+    public static int accent() { return 0xFF4070FF; }
+
+    /** 选中（实心）五格标签统一贴吧紫，与实心图标同色；未选中不变。 */
+    public static int selectedLabelColor() { return accent(); }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }
@@ -41,7 +44,7 @@ public final class TiebaAssets {
      * 1280×2772 深色截图逐像素提取、16 倍亚像素重采样、过点三次贝塞尔重建的保形曲线版。
      *
      * 两态位图都是黑剪影、交给渲染层着色：未选中跟玻璃内容色，
-     * 选中 tint accent 原生蓝 #3A7BF7，与选中文字同为原生选中色。
+     * 选中态源图已改贴吧紫 #4070FF（用户 2026-12-20），与选中文字同色。
      */
     /** 线框数组（与实心同序）。 */
     public static int[] nativeIconLine() { return null; }

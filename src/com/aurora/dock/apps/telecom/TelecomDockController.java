@@ -1792,10 +1792,14 @@ public final class TelecomDockController {
                         .setInterpolator(new android.view.animation.PathInterpolator(0.16f, 0.82f, 0.24f, 1f))
                         .withEndAction(new Runnable() {
                             @Override public void run() {
-                                gv.animate().scaleX(1f).scaleY(1f).translationY(0f)
-                                        .setDuration(300L)
-                                        .setInterpolator(new android.view.animation.PathInterpolator(0.16f, 0.82f, 0.24f, 1f))
-                                        .start();
+                                try {
+                                    gv.animate().scaleX(1f).scaleY(1f).translationY(0f)
+                                            .setDuration(300L)
+                                            .setInterpolator(new android.view.animation.PathInterpolator(0.16f, 0.82f, 0.24f, 1f))
+                                            .start();
+                                } catch (Throwable t) {
+                                    Glass.warnOnce("telecom-anim-end", "电信:动画收尾失败 " + t);
+                                }
                             }
                         }).start();
             } else {
@@ -1884,7 +1888,11 @@ public final class TelecomDockController {
                             @Override public void run() {
                                 // show() 取消收起动画时 endAction 也会被触发：
                                 // 已经重新显示（collapsedByAnim 已清）就不许再藏。
-                                if (h.collapsedByAnim) v.setVisibility(View.INVISIBLE);
+                                try {
+                                    if (h.collapsedByAnim) v.setVisibility(View.INVISIBLE);
+                                } catch (Throwable t) {
+                                    Glass.warnOnce("telecom-anim-end", "电信:动画收尾失败 " + t);
+                                }
                             }
                         }).start();
             } else {
@@ -2750,7 +2758,11 @@ public final class TelecomDockController {
                         MAIN.postDelayed(new Runnable() {
                             @Override
                             public void run() {
-                                if (h.live) applyNavBar(act, h);
+                                try {
+                                    if (h.live) applyNavBar(act, h);
+                                } catch (Throwable t) {
+                                    Glass.warnOnce("telecom-navbar-post", "电信:延时压导航栏失败 " + t);
+                                }
                             }
                         }, 120L);
                         return;
@@ -2869,7 +2881,11 @@ public final class TelecomDockController {
 
         final Runnable onFeedExpand = new Runnable() {
             @Override public void run() {
-                setFeedCollapsed(act, h, false, "点圆展开");
+                try {
+                    setFeedCollapsed(act, h, false, "点圆展开");
+                } catch (Throwable t) {
+                    Glass.warnOnce("telecom-feed-expand", "电信:点圆展开失败 " + t);
+                }
             }
         };
         boolean forceFallback;
@@ -2953,7 +2969,11 @@ public final class TelecomDockController {
         backdrop.setOnFrame(new Runnable() {
             @Override
             public void run() {
-                if (h.live) pushBackdrop(h);
+                try {
+                    if (h.live) pushBackdrop(h);
+                } catch (Throwable t) {
+                    Glass.warnOnce("telecom-backdrop-frame", "电信:采样帧推送失败 " + t);
+                }
             }
         });
         backdrop.setActive(true);
@@ -9405,7 +9425,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                             MAIN.postDelayed(new Runnable() {
                                 @Override
                                 public void run() {
-                                    verifyTopAnchors(h, fv, origLp, anchors, top0);
+                                    try {
+                                        verifyTopAnchors(h, fv, origLp, anchors, top0);
+                                    } catch (Throwable t) {
+                                        Glass.warnOnce("telecom-anchor-verify", "电信:顶部锚点校验失败 " + t);
+                                    }
                                 }
                             }, 140L);
                         }
@@ -13735,16 +13759,21 @@ public static void takeOverBand55(Activity act, Holder h) {
         Choreographer.getInstance().postFrameCallback(
                 new Choreographer.FrameCallback() {
                     @Override public void doFrame(long frameTimeNanos) {
-                        if (!h.live || h.sideRailSig.isEmpty()) {
+                        try {
+                            if (!h.live || h.sideRailSig.isEmpty()) {
+                                h.railFastRunning = false;
+                                return;
+                            }
+                            updateSideRail(act, h, h.railOverlayLoc, h.railTop,
+                                    h.railDensity, h.railOverlayWidth, h.railPad);
+                            if (h.live && !h.sideRailSig.isEmpty()) {
+                                Choreographer.getInstance().postFrameCallback(this);
+                            } else {
+                                h.railFastRunning = false;
+                            }
+                        } catch (Throwable t) {
                             h.railFastRunning = false;
-                            return;
-                        }
-                        updateSideRail(act, h, h.railOverlayLoc, h.railTop,
-                                h.railDensity, h.railOverlayWidth, h.railPad);
-                        if (h.live && !h.sideRailSig.isEmpty()) {
-                            Choreographer.getInstance().postFrameCallback(this);
-                        } else {
-                            h.railFastRunning = false;
+                            Glass.warnOnce("telecom-rail-frame", "电信:竖条逐帧跟随失败 " + t);
                         }
                     }
                 });
@@ -13945,7 +13974,11 @@ public static void takeOverBand55(Activity act, Holder h) {
             MAIN.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    tapAfterLayout(h, tab, want, attempt, next);
+                    try {
+                        tapAfterLayout(h, tab, want, attempt, next);
+                    } catch (Throwable t) {
+                        Glass.warnOnce("telecom-tap-layout", "电信:延时点击转发失败 " + t);
+                    }
                 }
             }, 70L);
             return;
@@ -14020,14 +14053,22 @@ public static void takeOverBand55(Activity act, Holder h) {
                 MAIN.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        tapAfterLayout(h, tab, want, attempt, 0);
+                        try {
+                            tapAfterLayout(h, tab, want, attempt, 0);
+                        } catch (Throwable t) {
+                            Glass.warnOnce("telecom-tap-layout", "电信:延时点击转发失败 " + t);
+                        }
                     }
                 }, 16L);
                 MAIN.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        if (!h.live) return;
-                        rezeroAfterTap(h);
+                        try {
+                            if (!h.live) return;
+                            rezeroAfterTap(h);
+                        } catch (Throwable t) {
+                            Glass.warnOnce("telecom-tap-layout", "电信:延时点击转发失败 " + t);
+                        }
                     }
                 }, 1500L);
             } else {
@@ -14114,6 +14155,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         MAIN.postDelayed(new Runnable() {
             @Override
             public void run() {
+              try {
                 if (!h.live) return;
                 // 弹出型中间格（小红书发布 / YouTube 创建 / 拼多多领券）一律不补点：
                 // 它们本来就不切 tab，补那一下只会把刚弹出来的面板点掉。
@@ -14133,6 +14175,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                 boolean selfDrawn = Hosts.selectionSelfDrawn(pkgOfView(h.bar));
                 if (cur < 0 && !selfDrawn) return;
                 tapTabRobust(h, tab, want, attempt + 1);
+              } catch (Throwable t) {
+                Glass.warnOnce("telecom-tap-retry", "电信:补点失败 " + t);
+              }
             }
         }, attempt == 0 ? 300L : 420L);
     }

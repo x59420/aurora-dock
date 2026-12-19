@@ -48,6 +48,48 @@ public final class TelecomEntry {
 
 
     private static volatile boolean appHooksDone = false;
+    private static volatile Thread.UncaughtExceptionHandler CRASH_HANDLER;
+    private static volatile String PROCESS_NAME = "?";
+
+    /**
+     * 崩溃栈捕获（2026-12-20 用户报电信直接闪退，日志 01:23 上传末条
+     * 01:20 贴吧、无电信段未覆盖，无栈没法判根因）：未捕获异常先把栈
+     * 分段写进日志再原样交回原 handler，不吞不改宿主崩溃行为。
+     * 装载时装一次，Application 建好后再装一次——宿主自家 handler
+     * 后装会覆盖装载时那份（微信同坑实证），当前默认不是我们的就包起来。
+     * 子进程也装（在子进程 return 之前调用），闪退在哪个进程都留栈。
+     */
+    private static void installCrashLogger() {
+        try {
+            final Thread.UncaughtExceptionHandler prev =
+                    Thread.getDefaultUncaughtExceptionHandler();
+            if (prev != null && prev == CRASH_HANDLER) return;
+            Thread.UncaughtExceptionHandler handler =
+                    new Thread.UncaughtExceptionHandler() {
+                        @Override
+                        public void uncaughtException(Thread t, Throwable e) {
+                            try {
+                                java.io.StringWriter sw = new java.io.StringWriter();
+                                if (e != null) e.printStackTrace(new java.io.PrintWriter(sw));
+                                String stack = "[电信] 电信进程崩溃 process=" + PROCESS_NAME
+                                        + " thread=" + (t == null ? "?" : t.getName())
+                                        + "\n" + sw;
+                                int chunks = 0;
+                                for (int i = 0; i < stack.length() && chunks < 6;
+                                        i += 450, chunks++) {
+                                    LogBus.writeAlways(stack.substring(i,
+                                            Math.min(stack.length(), i + 450)));
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                            if (prev != null) prev.uncaughtException(t, e);
+                        }
+                    };
+            CRASH_HANDLER = handler;
+            Thread.setDefaultUncaughtExceptionHandler(handler);
+        } catch (Throwable ignored) {
+        }
+    }
     private static volatile boolean lifecycleHooked = false;
 
     /** 系统记的「最上面那一页」：判断是不是有别的 Activity 压上来了。 */
@@ -105,6 +147,8 @@ public final class TelecomEntry {
 
     /** 由 WxEntry 按包名分发进来。 */
     public static void install(XC_LoadPackage.LoadPackageParam lp) {
+        try { PROCESS_NAME = lp.processName; } catch (Throwable ignored) { }
+        installCrashLogger();
         // 0.1.156：先把日志开关按模块进程那份配置对一次。
         //
         // 联通 / 电信这种宿主从来没收到过设置广播，宿主进程里那份配置永远是「关」，
@@ -203,6 +247,9 @@ public final class TelecomEntry {
 
     /** 设置同步通道 + 系统生命周期回调，整个进程只挂一次。 */
     private static void attachToApplication(final Application app) {
+        // 宿主 Application.onCreate 里后装的自家崩溃 handler 会覆盖装载时
+        // 那份，这里再包一次（已是我们的则 installCrashLogger 内直接返回）。
+        installCrashLogger();
         // 各家专属 hook 再补一次（换页面 / 换实例时不丢）。
         try {
             Hosts.installOwnHooks(app.getPackageName(), app.getClassLoader());

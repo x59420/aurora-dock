@@ -30,6 +30,7 @@ public final class WechatAdapter extends HostAdapter {
     @Override public String[] splitLabels() { return WechatAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return WechatAssets.fixedLabels(); }
     @Override public int accent() { return WechatAssets.accent(); }
+    @Override public int selectedLabelColor() { return WechatAssets.selectedLabelColor(); }
     @Override public boolean selfDrawn() { return WechatAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return WechatAssets.nativeFirst(); }
     @Override public void applySettings() { WxDockController.applySettingsToAll(); }

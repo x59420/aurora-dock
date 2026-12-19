@@ -29,8 +29,11 @@ public final class WechatAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return null; }
 
-    /** 微信 Duo 实心图标是黑/白，不是品牌绿；文字跟图标走黑白（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
-    public static int accent() { return 0; }
+    /** 微信绿 #07C160（腾讯 WeUI 官方 --weui-BRAND-100 原值）：选中（实心）图标原图与文字同色。 */
+    public static int accent() { return 0xFF07C160; }
+
+    /** 选中（实心）四格标签统一微信绿，与实心图标同色；未选中不变。 */
+    public static int selectedLabelColor() { return accent(); }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }

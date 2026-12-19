@@ -34,6 +34,9 @@ public final class TxfAssets {
     /** 腾讯先锋实心图标荧光绿 #CCFE4F，文字同色（用户2026-12-19定：文字跟随图标实际颜色，取消品牌强调色文字）。 */
     public static int accent() { return 0xFFCCFE4F; }
 
+    /** 选中（实心）五格标签统一先锋绿（用户2026-12-20定）：游戏/我的实心图主色是黑、文字跟主色发黑，改与选中图标同绿；未选中不变。 */
+    public static int selectedLabelColor() { return accent(); }
+
     /** 图标两套都自绘（不碰原生 drawable）。 */
     public static boolean selfDrawn() { return false; }
     public static boolean nativeFirst() { return false; }

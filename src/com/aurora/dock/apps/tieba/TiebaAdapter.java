@@ -30,6 +30,7 @@ public final class TiebaAdapter extends HostAdapter {
     @Override public String[] splitLabels() { return TiebaAssets.splitLabels(); }
     @Override public String[] fixedLabels() { return TiebaAssets.fixedLabels(); }
     @Override public int accent() { return TiebaAssets.accent(); }
+    @Override public int selectedLabelColor() { return TiebaAssets.selectedLabelColor(); }
     @Override public boolean selfDrawn() { return TiebaAssets.selfDrawn(); }
     @Override public boolean nativeFirst() { return TiebaAssets.nativeFirst(); }
     @Override public int[] nativeIconLine() { return TiebaAssets.nativeIconLine(); }
@@ -45,9 +46,8 @@ public final class TiebaAdapter extends HostAdapter {
 
     // keepsIconFill 不开（默认 false）：字形是官方原图 alpha 轮廓追踪、
     // 位图画的是黑剪影（HostIcons 恒 Color.BLACK；官方 WebP 原图本身
-    // 近黑、原生靠运行时染色）。不保留则渲染层给实心图标 tint accent
-    // 原生蓝 #3A7BF7，与选中文字同为原生选中色（用户 2026-12-16
-    // 22:33 定「原生是什么就什么颜色」，推翻 0.1.71 的统一紫）。
+    // 选中态源图已改贴吧紫 #4070FF、未选中近黑）。不保留则渲染层给实心图标
+    // tint accent 贴吧紫，与选中文字同色（用户 2026-12-20 定原图改贴吧紫）。
 
     /** 用户要求保留选中动画（回弹）。 */
     @Override public boolean iconBounce() { return true; }

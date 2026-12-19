@@ -10,7 +10,8 @@ import android.util.Base64;
 /** 贴吧官方位图原图（官方包 22.15.5.0 xxhdpi 73x73 WebP，首页/进吧/小卖部/消息/我的两态；
  *  23.0.1.0 同套逐字节相同、无更清晰原图，Lottie 选中蓝线框与原生实心对不上，
  *  用户 2026-12-19 定五格用官方位图原图、不锐化）。
- *  原图两态都是近黑像素，用户 2026-12-19 定原图是什么就是什么：两态近黑直画，不再重染成选中蓝。 */
+ *  原图两态本是近黑像素；用户 2026-12-20 定实心原图改贴吧蓝紫 #4070FF（官方主色；原生选中位图本是近黑 #000212）：
+ *  五格选中位图源文件与内嵌副本只换 RGB、alpha 逐像素不动（无损 WebP），形状/清晰度不变，未选中近黑不变。 */
 public final class TiebaOfficialBitmaps {
     private static final String HOME_NOR =
         "UklGRhQCAABXRUJQVlA4WAoAAAAQAAAASAAASAAAQUxQSHYBAAABgFTbdt3mQRCEB8EQBCEMIgY1A4uBw0BmYAiCEAgPgiCcgVRH" +
@@ -22,12 +23,10 @@ public final class TiebaOfficialBitmaps {
         "RJjZ2ldZheJYI0H+S9lIUP7xbOAAAP77ZQYPM3X5AQ3lLUhigg7w5mQlOk+kVyhpw52FQewrMF4/WjYtj9i/83ic9chEf/eopgv1" +
         "DTKF/744W0KouQ4pgAAA";
     private static final String HOME_SEL =
-        "UklGRogBAABXRUJQVlA4WAoAAAAQAAAASAAASAAAQUxQSPoAAAABgFZtb93GEAxBEALBEMJgZtAwiBm0DFIGhWAIgfBBEIRv10SW" +
-        "dv8VEROQ/vGX6wPYeyvB8qr8GDVSAY9DosiD59cc4qK0RPU3dVpv4itfOVAXTwUcC/EineOv2cVF6RF1nOz0usmgJ6VfyJCZriED" +
-        "RH0R2e5B781spnvNVt0fm1FmQBjNESg2LcRscwtRbe7/EBTHNQ5KOjshypLOtyj187gZ9Cj9nDAKy6k1DvIJ0Tjc8yEBAxFyoICh" +
-        "yK28yaXT1hWpewfNnY39Nt1CzDZLiGIzRdBk3ANsVjWAWKXuriVzgbOeBgpc3fOIlJofXdJoqR3jFFvN6R89VlA4IGgAAAAwBQCd" +
-        "ASpJAEkAPp1OnU0EZCk1FgJxLOAZuABbtZdaJMZazcjhOuTlWSU8TeeqN+iHgAD++2UE4IzNX16W/6bH7d5H6j+8cvC4QYYhEk6z" +
-        "e98bseyF2xetSqB1PsuUNEA4NaZQIyAAAA==";
+        "UklGRhoBAABXRUJQVlA4TA0BAAAvSAASEK8gEEhC3h9ghgGaf4JsW7wTvASTNNV2DGoAADg2DwAAgCXbbtuGhKioF+rh7X+xLgKB" +
+        "9K+I/k9A+sdf1hO46lKC5Vn5GkOkAr4PiSIn7885xKi0xOCvq7TexVde2VAnTwVsC/Eile3X7GJUesTQTi563aXRh9IvpElP15AG" +
+        "or6IbHfS+2LW071mq+qPi1FmQBj1ESg2S4jeZgsx2Bz/EBTvaxyUdLdDlCndX6IMn8dmUKPUe8IoLLfmOMg3ROPwym8JGIiQNwoY" +
+        "itzLQy6Vtq5IvSpo7qztt2kL0dtMIYpNF0GTcQ2wWw0BxCpVd0syFzirqaHA1ZFbpLT40Sm1lqGinWIfcvpHDwA=";
     private static final String BAR_NOR =
         "UklGRrYCAABXRUJQVlA4WAoAAAAQAAAASAAASAAAQUxQSBUCAAABkFTbVh1BT8KTgIRIQEIk4KBxEBwkDigH1Q6QEAlIeBLOgHyA" +
         "mnVPImIC5F9+dYtf3K+p34txfZbof8bvxtua3S/4Qt/sZnOF/tlN9ce4LUdYvfdr/Jw31HUezVyXoPLUhXoB2yzu5LJ4ee/PC/Ic" +
@@ -40,14 +39,12 @@ public final class TiebaOfficialBitmaps {
         "LATiWcAz2QC3ay7ur35dfZL52xGRClnTct1gAP77ZQZciaEUDkprcf9vc8hKOOq80skBfAUpkwKspBjvaOpxR/oOkm9GstpZy5gP" +
         "PZfrZzQ/h1SCDY0LnTseUowJt2syW3iIkAAA";
     private static final String BAR_SEL =
-        "UklGRiYCAABXRUJQVlA4WAoAAAAQAAAASAAASAAAQUxQSJYBAAABkFXbbh1JgiAIghAIghAGHQZtBjGDFAOHQZqBIBiCIQjCnUdV" +
-        "bCt/Mz8RMQH0Lz/Loos8jfUwx/tqSR+jh6O3FXmCGsYWiSaG8UVCfTtmtjUOF8zeo0jF/COGNEQsEbgiZglQEDVN+0ZcnSQI3HhO" +
-        "iYSDZ6wIXg8ZZtEAmIxRPHIfUp6BNMIf4tyniO2Jpf6FpS+H8sxExG+0zwLVxPT2jfR5GFP6uP9l1I+Ynpk+yoW/pU8iuCl9loK3" +
-        "mfqXeZaYPqvh/Un9Xz7HLTHdVMPHk/p3zGwvZbrJu+Pzi/p3DPcrCd3lzXDXqX/H2FbSQve1OO7XPkW315KU6T7r4ej+6Wt/eWut" +
-        "Wil5W4S6ebscI3PXBqApDWc9KkZr1wVgpbGshzkmUreNYU2lYfJP3wXguMHLmo6rIeLWtwFALeUyaw2BGw088cw0gl6PaDKE5HzA" +
-        "RqNlO2usRnOXLY7LJKIcZqX5Z5BMEc8QmWK+AmSKmmf5SnGXNsWEQudxnii6nGM8Mz1QNutxW5meyuvLqgPwdiVl+u8TVlA4IGoA" +
-        "AADQBACdASpJAEkAPp1OoU2FFCkAFgJxLOAaAwBbtZd0YK49IW3ziuIc59L9TXzjQAD++2UHGU9rFBPl8qs8Jzg8Y3Iu4kTtFIsR" +
-        "7lxixZ++PdTumlMXqZS5QLxkNa48GhIk3yaJiv3CsAAA";
+        "UklGRrQBAABXRUJQVlA4TKgBAAAvSAASELcgEEhC3h9ghgGaf4JsW7wTvASTNNV2DGoAADi2DwAASbatho0EGJdLliO7kPj736uT" +
+        "SMKz7klE/yeA/uVnWXSRp7Ee5nhfLelj9HD0tiJPUMPYItHEML5IqF/HzLbG4YLZexSpmH/EkIaIJQJXxCwBCqKmab+Iq5MEgRvP" +
+        "KZFw8IwVweshwywaAJMxikfuQ8ozkEb4Q5z7FLE9sdQblr4cyjMTEb/RPgtUE9PbN9LnYUzp434z6kdMz0wf5cJd+iSCm9JnKXib" +
+        "qX+ZZ4npsxren9T/43PcEtOXavh4Uv+Ome2lTF/y7vj8ov4dw/1KQt/yZvjWqX/H2FbSQt9rcXxf+xTdXktSpu9ZD0f3X1+7eWut" +
+        "Wil5W4S6ebscI3PXBqApDWc9KkZr1wVgpbGshzkmUreNYU2lYfJf3wXg+IKXNR1XQ8StbwOAWspl1hoCNxp44plpBL0e0WQIyfmA" +
+        "jUbLdtZYjeYuWxyXSUQ5zErzzyCZIp4hMsV8BcgUNc/yleIubYoJhc7jPFF0Ocd4ZnqgbNbjtjI9ldeXVQfg7UrK9N8n";
     private static final String SHOP_NOR =
         "UklGRmACAABXRUJQVlA4WAoAAAAQAAAASAAASAAAQUxQSLsBAAABkFTbet5WHwRB+CAEgiCEwRODJwYRA5uBwiAQBMEQPgiCcAZy" +
         "9NeOOoqICZA/0RrS6qfu4Qs7Fl3nCru+Vjlj37woc1tt7R1xSaDND1ntS4MuUGui7Hg2ZcEBkGXPAhCmKYDpJr6pbtbVBNn1BDgm" +
@@ -59,13 +56,11 @@ public final class TiebaOfficialBitmaps {
         "IrH2krcV6DYBBrIgAP73zi/lgbIZXHuBlMfbmFhu2a1gbGsPcXKIOy30ubsldFoPkBq4vH/HhncHXWwmlmvcyxcm/RKHHkCNY4t5" +
         "6cIc0UUHMteNH8AyXAAAAA==";
     private static final String SHOP_SEL =
-        "UklGRsIBAABXRUJQVlA4WAoAAAAQAAAASAAASAAAQUxQSDEBAAABkBQAbNxIgiAIghAIhlAIZjBmEDNoGbgMAkEQDEEQDEGzV2RJ" +
-        "e78iYgLgv2iq3ftBMQprRCY/ZI16eqFo3OE0NHJzqRqbHEiCscNTo9dtpOEX7prx9LmpasayhSQFbxmas20gTbrQxlm0m4qmXWgZ" +
-        "ebRZZqJh0cRioN8QyDQtkmhYXomqpeQRtACn6WCmlUTQBi3HItjZbdcyyTStAnurGBqQGC7Et0EO2E3vO3wAAFS5wQUAoMqN1REc" +
-        "qV5TRK5G8MPHm0WEXwV+WF4sInM8EH7BH8V0nDnwqXrSLTxVnxTlPL6HR2P9VkbB72A5l6qqjILfo9o9VBczy9L7wjxFb8tknkuV" +
-        "fWL/XyU/jytY92jBDg9coRhcWyjygXegDt6vMB38q4SQAhGx8nKSUeB/VgBWUDggagAAADAEAJ0BKkkASQA+nU6iTYSUKQAWAnEs" +
-        "4BmpAH0Xqzb8GeOwWJB4/yMpgAD+985BhdAhL81OPhZy7ZrUkQRhNwIm6cfuEaLJZUCsE+/rBO6TIibfGP3v1CFMZ6LPiqAUTQYZ" +
-        "vUJQfmsXAAA=";
+        "UklGRlABAABXRUJQVlA4TEQBAAAvSAASEKdAJm0TyfP/lnkYoPknyLbFO8FLNkBRGB2CNkgcu+0PIEsAkLixgFiz2iBy/8t2QWDe" +
+        "+hXR/wmA/6KpHt4PilFYIzL5IWvU3QtF4zanppE3l6qxyYEkGDucGr1OIw0/cFaPp+ekqhnLFJIUPKVpzm0CadKBNs6ih6lo2oGW" +
+        "lkc3S0/ULJpYDPQbApm6RRI1y5WoWkoeQQtwmgPMNJII2mDLMQhmHrZ7mKSbRoG5VQwbkBhuxKdBFphNz294AQCo8gUXAIAqX4wD" +
+        "wZHq3UXk3gg+Pp4sInwV+FguFpHeHgi/4LWYlj0Hnqo7fYW76klR9uUdLhvrq7SCb7DsQ1VVWsF3VA8P1cHMMvR7Ye6iX0tn7kOV" +
+        "fWL/XyU/xx3s8NiCLR44QjG4bqHIB56BDvC+whzgXyWEFIiIlYeTtAL/swI=";
     private static final String MSG_NOR =
         "UklGRrICAABXRUJQVlA4WAoAAAAQAAAASAAASAAAQUxQSBECAAABgFVrUxgHCSMBCZGAhEhAAg6Cg8QB6yB1MBKQgAQk7LYdYOZP" +
         "n/oUEQwkSY3CJhFv5PYL7r8VtMWUc04x0KMUzvqeoXMOD91/9LcCrXg4+fJWg/cHr+itrxjgBaFNZM27lJbCftUJUwhEx3gkLeX0" +
@@ -78,13 +73,12 @@ public final class TiebaOfficialBitmaps {
         "/cAt2su7+ZqefTSZwKP4XO1HSgUFQAD++2UG2uCQNlqXHl0TXTxupojvHlu1Zt9sxfAIGjf91NseXrL2TU0qZaMBlrjGAbGx9ngU" +
         "rFt9hdHqrxBOUTpVSpm3VmGp5IAAAAA=";
     private static final String MSG_SEL =
-        "UklGRvABAABXRUJQVlA4WAoAAAAQAAAASAAASAAAQUxQSF4BAAABkFXbbh1JF4IgGEJBMISCIAhmYDPoMHAY1DAwBEMQBENQvy1L" +
-        "89VfETEB+GtNDy6ttcKZQuW3qb9do+UYVJcaSk/uUlfz8XRFdenJkfxk0dOdnFR1KMkDdfVZztFUr/UUTfVbD3X1XI9U9f08kNX5" +
-        "SmYk3nSYVfXPRkkDCtn0CFpMkoacJhxDs8UIchmQBhWDHEVpr4V57t1hyt4I02JMsegeBt87DLQQHUBZv1kZAFYEBoB0/7Aawajt" +
-        "3XvtC5D46v1iwrdV98te29PyzWZVw+ceG+gb7dBLLR97yUKFf0V1qSkMxUJV+vPxJXFfajssLptvRfRgscgHziYLzBATpi0E29AK" +
-        "IDAuAdgK053A/OEu2aE4azh5u3rh7HA06RC93EzC8ctLgsPiY8Jlmh7++QBYzjUvAM9T2Q+Q2jwhcE65XGNMmaP3xvev2Nt2avJD" +
-        "Q3hiUdWR8V+kRPjjClZQOCBsAAAAEAUAnQEqSQBJAD6dTp1NCIjIUtQsBOJZwDP3ALdrLsG4uXVOfFnFHW6X/AV+xBbAAAD++2UG" +
-        "2uCQNlvj/TSjMwMnOdHtm9kk0wDyQ+2YXGyWfNPFxJ28PqvqfSjcMXW4D9QSmUtKc1TGIAAA";
+        "UklGRn4BAABXRUJQVlA4THEBAAAvSAASEKdAJm0TyfV/bx4GaP4Jsm3xTvASTNJU2zGowYhj9wAAkGTbSiBJH9NErTCyFdn/ZjOz" +
+        "ROhRjSL6PwH4a00PLq21wplC5Z+pv12j5RhUlxpKT+5SV/PxdEV16cmR/GTR052cVHUoyQN19VnO0VSv9RRN9VsPdfVcj1T1/TyQ" +
+        "1flKZiTedJhV9c9GSQMK2fQIWkyShpwmHEOzxQhyGZAGFYMcRWmvhXnu3WHK3gjTYkyx6B4G3zsMtBAdQFm/WRkAVgQGgHR/WY1g" +
+        "1PbuvfYGJL56v5jwsep+2Wt7Wj5sVjV87rGB/tAOvdTysZcsVPhXVJeawlAsVKU/H2+J+1LbYXHZfBTRg8UiHzibLDBDTJi2EGxD" +
+        "K4DAuARgK0x3AvOHu2SH4qzh5O3qhbPD0aRD9HIzCccvLwkOi48Jl2l6+OcDYDnXvAA8T2U/QGrzhMA55XKNMWWO3hvfv2Jv26nJ" +
+        "l4bwxKKqI+O/SInwxxUA";
     private static final String ME_NOR =
         "UklGRpICAABXRUJQVlA4WAoAAAAQAAAASAAASAAAQUxQSPYBAAABkJRtc9hGA0EQBoIhCIIZrBisGFgMWgYKAy8DQTCEgSAI32Fc" +
         "R1L21FNETID8ug5byqWUvMePCns1nl5f8UPiV+d9q7pebIyuulaoPDbrT+BYae/c95ajitdY2g+YLnNw3/YgzzXZDeRFKrctyshk" +
@@ -96,14 +90,12 @@ public final class TiebaOfficialBitmaps {
         "H6rpvB5YTUE+e4te5Rc2VlA4IHYAAAAwBQCdASpJAEkAPp1KoEyRxFMBLBYCcSzhGETrABBP4DY6byGrfmgO0crTrv7Xzn7vAAD+" +
         "+2UIiBWM2id7Q/681lXoHVQgfraqNAdGfK9s5uM9pRW3+wsCJa8+srJS1MCQlxqT/6aeI5L+Y0SKt3VqosAAAAAA";
     private static final String ME_SEL =
-        "UklGRgoCAABXRUJQVlA4WAoAAAAQAAAASAAASAAAQUxQSIABAAABgJRtTyDnl4CESEACEsZBcVAcDA62DlgHIwEJSIgEJOQw2xAy" +
-        "PfUUEROAf9ch5lJrLUd6VDgai3a80kPSa8o6N/KXulg38hWa7Dw9HVP2Mrk5ZX9x0sTj6WKIz9NBE6/ntlP8fm3K4njSFmJP0rc0" +
-        "8V02RHE+g133JtUsivsZrJpiRCRW/YRQTaQYhakgAEnTAOAy6UaH/N5x1+RbNhGyaY8oNuMRzSTII9gkaYYjCRaHZgYAUdNuzYgs" +
-        "ikYuQmSNFOBbjJNFVYmwLM4pj/H7t5W/I7uolPoKWUQPLwBhLsAyeCAAeOuGCca+invXNZufbQN3En22Sbt6+NAWyAZzy6z4SKLv" +
-        "MK5GYwpfJeAj8UK2IhMmqMMQPcP8bZGhDkMWsx1Ng6RKLIuMjdWgKlKX5bwj8NrMH2Lpst6wNc4lEWFmMWXag2JhPQm7q5uM/dVJ" +
-        "hsfqYWb4LHMbR3gl3nQFOC68gQ/4pjcbzRrgnvIw6AceSvkaCm454Nkx3Qn/sAFWUDggZAAAAPAEAJ0BKkkASQA+nU6dTQkJSFJW" +
-        "LATiWcAz6AC3ay6ySTkMRriY5wGSWRpB7jyA8gD++2UGquCLB44GzUoX2/aIvBxIWwXK//Z4GvWazp/50c6lJ8b/uB2DjoqWem6A" +
-        "AAAAAAA=";
+        "UklGRqABAABXRUJQVlA4TJMBAAAvSAASEK8gEEhC3h9ghgGaf4JsW7wTvASTNNV2DGoAADg2DwAAgGTbTtjmI3ApJiUGof0v1qkQ" +
+        "ckcdRfR/AvDvOsRcaq3lSI8KR2PRjld6SHpNWedG/lIX60a+QpOdp6djyl4mN6fsL06aeDxdDPF5Omji9dx2it+vTVkcT9pC7En6" +
+        "lia+y4Yozmew696kmkVxP4NVU4yIxKqfEKqJFKMwFQQgaRoAXCbd6JDfO+6afMsmQjbtEcVmPKKZBHkEmyTNcCTB4tDMACBq2q0Z" +
+        "kUXRyEWIrJECfItxsqgqEZbFOeUxfv+28ndkF5VSXyGL6OEFIMwFWAYPBABv3TDB2Fdx77pm87Nt4E6izzZpVw8f2gLZYG6ZFR9J" +
+        "9B3G1WhM4asEfCReyFZkwgR1GKJnmL8tMtRhyGK2o2mQVIllkbGxGlRF6rKcdwRem/lDLF3WG7bGuSQizCymTHtQLKwnYXd1k7G/" +
+        "OsnwWD3MDJ9lbuMIr8SbrgDHhTfwAd/0ZqNZA9xTHgb9wEMpX0PBLQc8O6Y74R82AA==";
 
     private static final String[] DATA = {
         HOME_NOR, HOME_SEL, BAR_NOR, BAR_SEL, SHOP_NOR, SHOP_SEL,
@@ -112,8 +104,7 @@ public final class TiebaOfficialBitmaps {
     private static final Bitmap[] CACHE = new Bitmap[DATA.length];
 
     public static void draw(Canvas c, Paint p, float k, int index, boolean filled) {
-        // 原图原色不重染（用户 2026-12-19 定「原图是什么就是什么」）：
-        // 解码出的官方位图像素原样画，笔刷色不再改写任何像素。
+        // 解码出的位图像素原样画（选中态源图已是贴吧紫），笔刷色不再改写任何像素。
         int i = index * 2 + (filled ? 1 : 0);
         Bitmap bmp = CACHE[i];
         if (bmp == null) {

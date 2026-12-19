@@ -12274,6 +12274,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setTabKeepLineColors(h.iconKeepLine);
                 iso.setIconSizes(h.iconSizes);
                 iso.setLabelTextSizeSp(h.labelTextSizeSp);
+                iso.setSelectedLabelColor(Hosts.selectedLabelColor(pkg));
             }
 
             // 角标：抖音「消息」那种未读数。数字变了才重传（含变回 0 清掉）；

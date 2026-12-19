@@ -13,7 +13,16 @@ import android.graphics.RectF;
 public final class WechatGlyphs {
 
 
+    /** 选中（实心）填充微信绿 #07C160：官方路径只换填充色，形状/分辨率/alpha边缘全不动，清晰度与原图一致；未选中线框不走这里。 */
+    private static Paint selectedPaint(Paint p, boolean filled) {
+        if (!filled) return p;
+        Paint r = new Paint(p);
+        r.setColor(0xFF07C160);
+        return r;
+    }
+
     public static void wechat(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         RectF back = new RectF(2.6f * k, 3.4f * k, 17.2f * k, 14.0f * k);
         RectF front = new RectF(10.0f * k, 10.2f * k, 21.4f * k, 19.4f * k);
         float rBack = 4.6f * k;
@@ -60,6 +69,7 @@ public final class WechatGlyphs {
 
 
     public static void contacts(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         // 微信「通讯录」：左边一个人像，右边两条横线（联系人列表）。
         // 0.1.27 之前画成「本子 + 人」是错的，对着商店截图核过：原生就是人像 + 两条线。
         if (filled) {
@@ -89,6 +99,7 @@ public final class WechatGlyphs {
 
     // iPhone Duo 适配版「微信」：路径取自官方 iOS 包 wesvg.vmsvg（未选中 bubble_circle_tabbar / 选中 bubble_circle_filled_redesign），坐标为官方 24 网格原值。
     public static void wxChat(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         if (filled) {
             Path q0 = new Path(); q0.setFillType(Path.FillType.WINDING);
             q0.moveTo(12.000f*k, 3.000f*k);
@@ -132,6 +143,7 @@ public final class WechatGlyphs {
 
     // iPhone Duo 适配版「通讯录」：路径取自官方 iOS 包 wesvg.vmsvg（未选中 person_list_tabbar / 选中 person_list_filled_redesign），坐标为官方 24 网格原值。
     public static void wxContacts(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         if (filled) {
             Path q0 = new Path(); q0.setFillType(Path.FillType.WINDING);
             q0.moveTo(10.249f*k, 13.500f*k);
@@ -249,6 +261,7 @@ public final class WechatGlyphs {
 
     // iPhone Duo 适配版「发现」：路径取自官方 iOS 包 wesvg.vmsvg（未选中 discover_tabbar / 选中 discover_filled_redesign），坐标为官方 24 网格原值。
     public static void wxDiscover(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         if (filled) {
             Path q0 = new Path(); q0.setFillType(Path.FillType.WINDING);
             q0.moveTo(12.000f*k, 2.000f*k);
@@ -306,6 +319,7 @@ public final class WechatGlyphs {
 
     // iPhone Duo 适配版「我」：路径取自官方 iOS 包 wesvg.vmsvg（未选中 person_tabbar / 选中 person_filled_redesign），坐标为官方 24 网格原值。
     public static void wxMe(Canvas c, Paint p, float k, boolean filled) {
+        p = selectedPaint(p, filled);
         if (filled) {
             Path q0 = new Path(); q0.setFillType(Path.FillType.WINDING);
             q0.moveTo(12.000f*k, 13.500f*k);
