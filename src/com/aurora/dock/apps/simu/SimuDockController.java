@@ -298,6 +298,12 @@ public final class SimuDockController {
          * 1.8s 与切格后 450ms 内为沉降期，重活（全树扫/采样泵/角标扫/图标重建）
          * 延后到沉降后补；显隐判据/逐帧底色守卫/选中同步不降。 */
         public long perfSettleUntil;
+        /** 底色急扫窗（2026-12-19 21家慢一拍审计恢复，同支付宝/淘宝）：丝目此前没有，
+         *  摘底色/铺底被沉降 1.8s+takeOver 每 8 拍+mask 每 6 拍挡住慢一拍；
+         *  挂载 2.5s/切格 1.5s 内豁免沉降与 tick 分频每拍跑，deep 前 4 拍强制。 */
+        public long baseUrgentUntil;
+        public int baseUrgentDeepLeft;
+        public int lastBaseSel = -2;
         /** 格子列表缓存时刻/底栏子数（结构没变不重扫 tabItems）。 */
         public long lastTabsScanAt;
         public int lastBarChildCount = -1;
@@ -2367,6 +2373,8 @@ public final class SimuDockController {
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
         h.perfSettleUntil = h.lastAttachAt + 1800L;
+        h.baseUrgentUntil = h.lastAttachAt + 2500L;
+        h.baseUrgentDeepLeft = 4;
 
         // 采样可行性只当诊断用：底栏还没量出尺寸时量一次必然落空，
         // 上一版就是把这个结果当成"永久关闭遮挡判据"的开关，于是侧栏怎么开都不收。
@@ -3143,6 +3151,16 @@ public final class SimuDockController {
         // 强信号（换 content/底栏 detach/尺寸变）标记 barCheckDue 时立刻复查
         // 底栏节点，不等 %10 的 2 秒轮询；无信号时照旧 %10 兜底。
         boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
+        long baseNow = SystemClock.uptimeMillis();
+        if (h.shownSelected >= 0 && h.shownSelected != h.lastBaseSel) {
+            if (h.lastBaseSel != -2) {
+                h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 1500L);
+                h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
+                Glass.log("Dock:丝目底色急扫 格=" + h.shownSelected);
+            }
+            h.lastBaseSel = h.shownSelected;
+        }
+        boolean baseUrgent = baseNow < h.baseUrgentUntil || baseNow < h.tabSwitchUntil;
         boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue;
         h.barCheckDue = false;
         if (decorV instanceof ViewGroup && barCheck) {
@@ -3267,7 +3285,7 @@ public final class SimuDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = new SimuAdapter().policy().skipBandSweeps();
-            if (!perfSettling && h.tick % 2 == 0 && DockPrefs.bottomTransparent(act) && !pddNoSweep
+            if ((!perfSettling || baseUrgent) && (h.tick % 2 == 0 || baseUrgent) && DockPrefs.bottomTransparent(act) && !pddNoSweep
                     && !h.videoKeepNative) {
                 SimuSelfMask.reclearBackgrounds();
             }
@@ -3284,7 +3302,7 @@ public final class SimuDockController {
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
-        if (isVisible(h) && !perfSettling && h.tick % 8 == 0) takeOverBand(act, h);
+        if (isVisible(h) && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3299,14 +3317,14 @@ public final class SimuDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && !perfSettling && h.tick % 8 == 0) {
+        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if (!perfSettling && h.tick % 4 == 0 && h.bar != null) {
+        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3320,7 +3338,7 @@ public final class SimuDockController {
                 } catch (Throwable ignored) {
                 }
             }
-            SimuLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative);
+            SimuLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative, baseUrgent);
         }
         h.tick++;
         // 每 10 秒一条心跳：下次出问题时，日志里能直接看到"当时是哪条判据把它按住的"。
@@ -3345,8 +3363,10 @@ public final class SimuDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if (!perfSettling && h.tick % 6 == 0) {
-            maskBandLayers(h);
+        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent)) {
+            boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
+            if (forceDeep) h.baseUrgentDeepLeft--;
+            maskBandLayers(h, forceDeep);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
         // 每一轮都压一遍。宿主每帧都在重写自己的背景，隔轮跑就正好隔一帧漏出来 ——
@@ -3355,7 +3375,7 @@ public final class SimuDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if (!perfSettling && h.tick % 5 == 0 && !h.videoKeepNative
+        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -5882,13 +5902,13 @@ public final class SimuDockController {
         }
     }
 
-    private static void maskBandLayers(Holder h) {
+    private static void maskBandLayers(Holder h, boolean forceDeep) {
         try {
             ViewGroup bar = h.bar;
             // 0.1.51：最贵的那几趟（一趟 900 节点起，串着十来趟就是主线程重活）
             // 不再每轮都跑，隔 3 轮（≈1.8 秒）跑一次。要清的那些层是静态的，
             // 宿主刷回来也以秒计；每 600ms 全树扫十遍只会让页面卡（番茄点 tab）。
-            final boolean deep = (++h.bandSweeps % 3 == 0);
+            final boolean deep = (++h.bandSweeps % 3 == 0) || forceDeep;
             Rect band = windowRectOf(bar);
             View rootNow = bar.getRootView();
             int rootW = rootNow == null ? 0 : rootNow.getWidth();

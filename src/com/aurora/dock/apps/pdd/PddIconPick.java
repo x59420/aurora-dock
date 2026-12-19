@@ -232,6 +232,8 @@ public final class PddIconPick {
             // 扫描中间格：最大 ImageView drawable / 大字 TextView / 标签位置
             ImageView bestImg = null;
             int bestArea = 0;
+            int bestImgTop = 0;
+            int bestImgBottom = 0;
             TextView bigText = null;
             int labelTop = -1;
             StringBuilder diag = new StringBuilder();
@@ -271,7 +273,14 @@ public final class PddIconPick {
                         && !(v.getWidth() > cell.getWidth() * 0.95f
                                 && v.getHeight() > cell.getHeight() * 0.9f)) {
                     int area = v.getWidth() * v.getHeight();
-                    if (area > bestArea) { bestArea = area; bestImg = (ImageView) v; }
+                    if (area > bestArea) {
+                        bestArea = area;
+                        bestImg = (ImageView) v;
+                        int[] loc = new int[2];
+                        v.getLocationInWindow(loc);
+                        bestImgTop = loc[1] - cellLoc[1];
+                        bestImgBottom = bestImgTop + v.getHeight();
+                    }
                 }
             }
             Bitmap raw = null;
@@ -287,6 +296,20 @@ public final class PddIconPick {
                 }
                 raw = rasterDrawable(dr, bestImg.getWidth(), bestImg.getHeight());
                 via = "drawable";
+                // 原生整图把标签行也画在图里时（元旦圆钮下沿的「点我领券」），
+                // 只留标签上方的图标部分，标签交给 Dock 自己的文字，
+                // 与其它四格同字号同基线，不再图内文字对不上/被裁。
+                if (raw != null && labelTop > bestImgTop
+                        && bestImgBottom > labelTop + 2f * density
+                        && bestImgBottom > bestImgTop) {
+                    float frac = (labelTop - 2f * density - bestImgTop)
+                            / (float) (bestImgBottom - bestImgTop);
+                    int cropH = Math.round(raw.getHeight() * frac);
+                    if (cropH >= 12 && cropH < raw.getHeight()) {
+                        raw = Bitmap.createBitmap(raw, 0, 0, raw.getWidth(), cropH);
+                        via = "drawable裁标签上";
+                    }
+                }
                 if (raw != null && !usableCenter(raw)) raw = null;
                 if (raw != null) centerDrawableKey = dr;
             }
@@ -442,8 +465,11 @@ public final class PddIconPick {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         c.drawBitmap(raw, new Rect(ink[0], ink[1], ink[2] + 1, ink[3] + 1),
                 new RectF(128f - dw / 2f, 128f - dh / 2f, 128f + dw / 2f, 128f + dh / 2f), p);
-        centerSizeDp = aspect >= 1.3f
-                ? Math.min(38f, Math.max(28f, 24f * aspect * 0.92f)) : 0f;
+        // 中间图恒进 24dp 图标盒（centerSizeDp=0）：以前宽活动图放大到
+        // 28-38dp，图标+标签竖排把中间标签顶低 2-7dp、与其它四格基线
+        // 对不上还被 Dock 下沿裁（2026-12-19 真机截图）。宽图墨迹在
+        // 256 画布里占宽 236，24dp 盒里仍有约 22dp 宽，不糊。
+        centerSizeDp = 0f;
         return out;
     }
 

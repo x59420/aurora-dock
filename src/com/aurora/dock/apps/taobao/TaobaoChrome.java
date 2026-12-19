@@ -420,8 +420,13 @@ public final class TaobaoChrome {
             if (probe != null && now - probe < 32L) return;
             TB_FEED_PROBE.put(act, now);
             feed = biggestScroller((ViewGroup) cart, cartW);
-            if (feed == null || feed.getHeight() < cartH * 0.3f) {
-                TB_DIAG_CART += " feed未认到";
+            if (feed == null || feed.getHeight() < cartH * 0.2f) {
+                // feed 没认到也不能整块白带留着：结算栏抬高后露出的那一条
+                // 就是祖先/整页容器/窗口的白底。先把购物车祖先链与宽子层
+                // 背景内缩到结算底边线，线以下不刷色；内容铺底等 feed
+                // 认到再补。旧版这里直接 return，白带一直没去除。
+                TB_DIAG_CART += " feed未认到先内缩背景";
+                insetBandBackgrounds(act, cart, decor, cartW);
                 diag(act, bar, origBarH);
                 return;
             }
@@ -860,6 +865,8 @@ public final class TaobaoChrome {
     private static View biggestScroller(ViewGroup root, int rootW) {
         View best = null;
         int bestH = 0;
+        View wideBest = null;
+        int wideBestH = 0;
         ArrayList<View> stack = new ArrayList<View>();
         stack.add(root);
         int visited = 0;
@@ -873,12 +880,72 @@ public final class TaobaoChrome {
                 best = v;
                 bestH = v.getHeight();
             }
+            // Weex feed 未必带 scroll/recycler 类名：宽幅高层兜底候选，
+            // 滚动类认不到时用它延伸铺底，好过整块白带。
+            if (v instanceof ViewGroup && v.getWidth() >= rootW * 0.8f
+                    && v.getHeight() > wideBestH
+                    && ((ViewGroup) v).getChildCount() >= 2) {
+                wideBest = v;
+                wideBestH = v.getHeight();
+            }
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
             }
         }
-        return best;
+        return best != null ? best : wideBest;
+    }
+
+    /** 结算底边线以下不刷背景：购物车祖先链（到 decor）+ 宽子层背景内缩。 */
+    private static void insetBandBackgrounds(Activity act, View cart, View decor, int cartW) {
+        try {
+            Integer origB = TB_CART_ORIG_BOTTOM.get(cart);
+            Integer cartWant = TB_CART_DESIRED.get(cart);
+            if (origB == null || cartWant == null || cartWant.intValue() <= 0) return;
+            int bandTopY = origB.intValue() - cartWant.intValue();
+            ArrayList<View> insetViews = TB_INSET_VIEWS.get(act);
+            if (insetViews == null) {
+                insetViews = new ArrayList<View>();
+                TB_INSET_VIEWS.put(act, insetViews);
+            }
+            ViewParent up = cart.getParent();
+            while (up instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) up;
+                try {
+                    if (g.getClipChildren()) g.setClipChildren(false);
+                    if (g.getClipToPadding()) g.setClipToPadding(false);
+                    int[] gl = new int[2];
+                    g.getLocationInWindow(gl);
+                    int inset = gl[1] + g.getHeight() - bandTopY;
+                    if (inset > 0 && inset < g.getHeight()) {
+                        insetBackground(g, inset);
+                        if (!insetViews.contains(g)) insetViews.add(g);
+                    }
+                } catch (Throwable ignored) {
+                }
+                if (g == decor) break;
+                up = g.getParent();
+            }
+            if (cart instanceof ViewGroup) {
+                ViewGroup cg = (ViewGroup) cart;
+                if (cg.getClipChildren()) cg.setClipChildren(false);
+                for (int i = 0; i < cg.getChildCount(); i++) {
+                    View child = cg.getChildAt(i);
+                    try {
+                        if (child.getWidth() < cartW * 0.8f) continue;
+                        int[] chl = new int[2];
+                        child.getLocationInWindow(chl);
+                        int inset = chl[1] + child.getHeight() - bandTopY;
+                        if (inset > 0 && inset < child.getHeight()) {
+                            insetBackground(child, inset);
+                            if (!insetViews.contains(child)) insetViews.add(child);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     // 淘宝首页那条领券横条：{原 translationY}（LiquidTab 的 taobaoCouponBaseTranslations）。

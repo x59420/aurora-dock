@@ -152,6 +152,9 @@ public final class QqDockController {
         /** 上一次推给渲染层的签名：没变就不推，省掉每 200ms 一次重组。 */
         int tabsPushSig;
         int fillPushSig;
+        /** 深浅判定缓存（700ms，同其它 19 家 hostDark 口径）。 */
+        boolean dark;
+        long darkAt;
 
         /** Activity 已经 pause（被别的窗口盖住 / 切后台）：轮询不许再把玻璃拉回来。 */
         boolean paused;
@@ -176,6 +179,8 @@ public final class QqDockController {
         int tick;
         /** 性能优化（2026-12-19）：冷启动挂载后 1.8s/切格后 450ms 沉降期延后重活。 */
         long perfSettleUntil;
+        /** 底色急扫窗（2026-12-19 审计恢复）：挂载2.5s/切格1.5s内底带清扫豁免沉降、每拍400ms跑。 */
+        long baseUrgentUntil;
         long lastTabsScanAt;
         int lastBarChildCount = -1;
         int[] perfBadgeCache;
@@ -298,8 +303,9 @@ public final class QqDockController {
         /** 内容铺底改过的下边距原值（hide/detach 还原）。 */
         final java.util.IdentityHashMap<View, Integer> fillMarginOrig =
                 new java.util.IdentityHashMap<>();
-        /** 内容铺底诊断限频。 */
+        /** 内容铺底诊断限频（按 tab：切 tab 立刻打，同 tab 20s 一条）。 */
         long fillDiagAt;
+        int fillDiagTab = -999;
 
         Holder(ViewGroup bar) {
             this.bar = bar;
@@ -1406,6 +1412,7 @@ public final class QqDockController {
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
         h.perfSettleUntil = h.lastAttachAt + 1800L;
+        h.baseUrgentUntil = h.lastAttachAt + 2500L;
 
         // 采样可行性只当诊断用：底栏还没量出尺寸时量一次必然落空，
         // 上一版就是把这个结果当成"永久关闭遮挡判据"的开关，于是侧栏怎么开都不收。
@@ -1459,6 +1466,8 @@ public final class QqDockController {
                 try {
                     h.perfSettleUntil = Math.max(h.perfSettleUntil,
                             SystemClock.uptimeMillis() + 450L);
+                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil,
+                            SystemClock.uptimeMillis() + 1500L);
                     List<View> list = h.tabs;
                     if (list != null && index >= 0 && index < list.size()) {
                         View tab = list.get(index);
@@ -1732,9 +1741,10 @@ public final class QqDockController {
             h.lastTabSel = selNow;
             if (firstSel) scheduleBandSweeps(act, h);
             else scheduleBandSweeps(act, h);
-        } else if (!perfSettling && h.tick % 3 == 0) {
-            // 性能优化：底带清扫 400ms→1.2s 且沉降期不跑；切页清扫走
-            // scheduleBandSweeps 延后补，逐帧底色守卫不降。
+        } else if ((!perfSettling && h.tick % 3 == 0)
+                || SystemClock.uptimeMillis() < h.baseUrgentUntil) {
+            // 底带清扫稳态 1.2s；急扫窗（挂载2.5s/切格1.5s）内豁免沉降每拍跑，
+            // 底色出现即定不慢一拍（2026-12-19 审计恢复）。
             maskBandLayers(h);
         }
 
@@ -2795,8 +2805,11 @@ public final class QqDockController {
     /** 切 tab 底色清扫三连：当刻 + 120ms + 360ms，覆盖页面布局/换实例的时序。 */
     private static void scheduleBandSweeps(final Activity act, final Holder h) {
         try {
-            // 性能优化：切格当帧只压导航栏底色，全树清扫延到沉降后
-            // 450/900ms 两扫（页面布局也更稳），不抢切页首帧。
+            // 切格当帧先扫一遍+压导航栏底色，450/900ms 再补两扫
+            // （2026-12-19 审计恢复：旧版全树清扫延到沉降后，底色慢一拍）。
+            h.baseUrgentUntil = Math.max(h.baseUrgentUntil,
+                    SystemClock.uptimeMillis() + 1500L);
+            maskBandLayers(h);
             applyNavBar(act, h);
             MAIN.postDelayed(new Runnable() {
                 @Override public void run() {
@@ -2835,15 +2848,20 @@ public final class QqDockController {
         try {
             // 已误摘/误压的真列表内容先救援：行回收复用后不在底带里，
             // 靠底带清扫再遇不到它，必须按登记表逐个查祖先还原。
+            // 底带壳（bandShell）不救援：它本就是要摘的底带层，救援还原后
+            // 下一扫又摘，tab3 行在还原/重摘之间循环、计数净 0（2026-12-19
+            // 审计）。与 QqSelfMask/QqLayoutGuard 其它救援判据同口径。
             for (int i = h.bgCleared.size() - 1; i >= 0; i--) {
                 View v = h.bgCleared.get(i);
-                if (v != null && QqSelfMask.insideContentList(v) && !isBandPlaceholder(v)) {
+                if (v != null && QqSelfMask.insideContentList(v) && !isBandPlaceholder(v)
+                        && !QqSelfMask.bandShell(v)) {
                     restoreProtected(v, h, "真列表内容救援");
                 }
             }
             for (int i = h.bandMasked.size() - 1; i >= 0; i--) {
                 View v = h.bandMasked.get(i);
-                if (v != null && QqSelfMask.insideContentList(v) && !isBandPlaceholder(v)) {
+                if (v != null && QqSelfMask.insideContentList(v) && !isBandPlaceholder(v)
+                        && !QqSelfMask.bandShell(v)) {
                     restoreProtected(v, h, "真列表内容救援");
                 }
             }
@@ -2915,62 +2933,89 @@ public final class QqDockController {
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 4000;
+            int visited = 0;
             int filled = 0;
             String diag = null;
             int nearestBottom = -1;
             String nearest = null;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
-                if (v == null || v == root || v == h.bar || v == h.shield) continue;
+                if (v == null) continue;
+                visited++;
+                boolean isLayer = false;
                 try {
-                    if (h.layer != null && v == h.layer.view()) continue;
+                    isLayer = h.layer != null && v == h.layer.view();
                 } catch (Throwable ignored) {
                 }
-                if (v.getVisibility() != View.VISIBLE) continue;
-                Rect r = windowRect(v);
-                if (r.width() >= sw * 0.92f && r.height() >= sh * 0.5f
-                        && r.top <= sh * 0.25f && !inside(h.bar, v)) {
-                    if (r.bottom > nearestBottom && r.bottom < sh) {
-                        nearestBottom = r.bottom;
-                        nearest = v.getClass().getSimpleName() + " " + r.width() + "x"
-                                + r.height() + " bottom=" + r.bottom + "/" + sh;
-                    }
-                    boolean stopsNearBar = r.bottom < sh - dp(v, 4)
-                            && r.bottom >= band.top - dp(v, 64);
-                    if (stopsNearBar && filled < 6
-                            && v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-                        ViewGroup.MarginLayoutParams mlp =
-                                (ViewGroup.MarginLayoutParams) v.getLayoutParams();
-                        Integer orig = h.fillMarginOrig.get(v);
-                        if (orig == null) {
-                            orig = mlp.bottomMargin;
-                            h.fillMarginOrig.put(v, orig);
+                // 根节点只跳处理、照常入队子节点：旧写法 v==root 直接
+                // continue，子节点入队在循环末尾永远够不着，整棵树一个
+                // 节点都没扫到，铺底从未跑过（2026-12-19 审计）。
+                // 底栏/挡板/玻璃层与不可见子树不下钻（玻璃层是整屏容器，
+                // 下钻会把 Dock 自己的层当页面容器延高）。
+                boolean skipProcess = v == root || v == h.bar || v == h.shield || isLayer
+                        || v.getVisibility() != View.VISIBLE;
+                boolean descend = v != h.bar && v != h.shield && !isLayer
+                        && v.getVisibility() == View.VISIBLE;
+                // 同分支只填最外层：已延高过的容器（本次或历次）不再
+                // 下钻，它的子孙再叠一层负边距会把内容顶过屏底。
+                if (descend && h.fillMarginOrig.containsKey(v)) descend = false;
+                boolean filledHere = false;
+                if (!skipProcess) {
+                    Rect r = windowRect(v);
+                    if (r.width() >= sw * 0.92f && r.height() >= sh * 0.5f
+                            && r.top <= sh * 0.25f && !inside(h.bar, v)) {
+                        if (r.bottom > nearestBottom && r.bottom < sh) {
+                            nearestBottom = r.bottom;
+                            nearest = v.getClass().getSimpleName() + " " + r.width() + "x"
+                                    + r.height() + " bottom=" + r.bottom + "/" + sh;
                         }
-                        int target = orig - (sh - r.bottom);
-                        if (mlp.bottomMargin != target) {
-                            QqDockLayoutGuard.ownBottomMargin(v, orig, target);
-                            mlp.bottomMargin = target;
-                            v.requestLayout();
-                            filled++;
-                            if (diag == null) {
-                                diag = v.getClass().getSimpleName() + " " + r.width()
-                                        + "x" + r.height() + " bottom=" + r.bottom
-                                        + "->" + sh + " margin=" + orig + "->" + target;
+                        boolean stopsNearBar = r.bottom < sh - dp(v, 4)
+                                && r.bottom >= band.top - dp(v, 64);
+                        if (stopsNearBar && filled < 6
+                                && v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                            ViewGroup.MarginLayoutParams mlp =
+                                    (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                            Integer orig = h.fillMarginOrig.get(v);
+                            if (orig == null) {
+                                orig = mlp.bottomMargin;
+                                h.fillMarginOrig.put(v, orig);
                             }
+                            int target = orig - (sh - r.bottom);
+                            if (mlp.bottomMargin != target) {
+                                QqDockLayoutGuard.ownBottomMargin(v, orig, target);
+                                mlp.bottomMargin = target;
+                                v.requestLayout();
+                                filled++;
+                                if (diag == null) {
+                                    diag = v.getClass().getSimpleName() + " " + r.width()
+                                            + "x" + r.height() + " bottom=" + r.bottom
+                                            + "->" + sh + " margin=" + orig + "->" + target;
+                                }
+                            }
+                            // 命中并处理过（哪怕边距已是目标值）：子孙跳过，
+                            // 防同一分支多层负边距叠加。
+                            filledHere = true;
                         }
                     }
                 }
-                if (v instanceof ViewGroup) {
+                if (descend && !filledHere && v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            // 诊断无条件打（限频按 tab）：旧写法要求 filled>0 或
+            // nearest!=null，BFS 死了的时候两个恒假、日志永远没有，
+            // 三界面底色查了十几版没证据就是这一条。
             long now = SystemClock.uptimeMillis();
-            if ((filled > 0 || nearest != null) && now - h.fillDiagAt >= 20000L) {
+            int tab = currentTab(h.bar);
+            if (tab != h.fillDiagTab || now - h.fillDiagAt >= 20000L) {
+                h.fillDiagTab = tab;
                 h.fillDiagAt = now;
-                Glass.log("QQ:内容铺底 tab=" + currentTab(h.bar)
+                Glass.log("QQ:内容铺底 tab=" + tab
                         + " 延高=" + filled + " " + (diag == null ? "无" : diag)
-                        + " 最近容器=" + (nearest == null ? "无" : nearest));
+                        + " 最近容器=" + (nearest == null ? "无" : nearest)
+                        + " 已延高登记=" + h.fillMarginOrig.size()
+                        + " 遍历=" + visited + " bandTop=" + band.top + " sh=" + sh);
             }
         } catch (Throwable t) {
             Glass.warnOnce("qq-fill", "QQ:内容铺底出错 " + t);
@@ -3145,12 +3190,40 @@ public final class QqDockController {
         String nearMiss = null;
         while (!q.isEmpty() && budget-- > 0) {
             View v = q.poll();
-            if (v == null || v == root || v == h.shield || v == h.bar) continue;
+            if (v == null) continue;
+            boolean isLayer = false;
             try {
-                if (h.layer != null && v == h.layer.view()) continue;
+                isLayer = h.layer != null && v == h.layer.view();
             } catch (Throwable ignored) {
             }
-            if (inside(v, h.bar)) continue;
+            // 根节点只跳处理、照常入队子节点：旧写法 v==root 直接
+            // continue，子节点入队在循环末尾永远够不着，这道底带清扫
+            // 从未真扫过（2026-12-19 审计）。救活后 preDraw 32ms 节流
+            // 真扫，判据不放宽，带内容页面容器靠 maskBgOnly 中央保护
+            // 闸兜底。底栏分支/挡板/玻璃层/不可见/视频面不下钻。
+            boolean inBar = v == h.bar || inside(v, h.bar);
+            boolean descend = v != h.shield && !isLayer && !inBar
+                    && v.getVisibility() == View.VISIBLE
+                    && !(v instanceof android.view.SurfaceView)
+                    && !(v instanceof android.view.TextureView);
+            if (descend && v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                Rect vr = windowRect(v);
+                if (!(vr.height() > 0 && vr.bottom < sh - maxH - dp(v, 8))
+                        && vr.right > 0 && vr.left < sw) {
+                    // 只入队真正压到底带的子层：BFS 预算先花在整棵树上时，
+                    // 底下那层装饰常常还没轮到预算就没了（频道/联系人底色漏扫）。
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        View c = g.getChildAt(i);
+                        if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                        Rect cr = windowRect(c);
+                        if (cr.height() > 0 && cr.bottom < sh - maxH - dp(c, 8)) continue;
+                        if (cr.right <= 0 || cr.left >= sw) continue;
+                        q.add(c);
+                    }
+                }
+            }
+            if (v == root || v == h.shield || isLayer || inBar) continue;
             if (v.getVisibility() != View.VISIBLE) continue;
             if (v instanceof android.view.SurfaceView
                     || v instanceof android.view.TextureView) continue;
@@ -3188,23 +3261,6 @@ public final class QqDockController {
                         + (hasChildren(v) ? " 容器" : " 叶子")
                         + (scrollable(v) ? " 滚动类" : "")
                         + (insideScrolling(v) ? " 在滚动容器里" : "");
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                Rect vr = windowRect(v);
-                if (v.getVisibility() != View.VISIBLE) continue;
-                if (vr.height() > 0 && vr.bottom < sh - maxH - dp(v, 8)) continue;
-                if (vr.right <= 0 || vr.left >= sw) continue;
-                // 只入队真正压到底带的子层：BFS 预算先花在整棵树上时，
-                // 底下那层装饰常常还没轮到预算就没了（频道/联系人底色漏扫）。
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    View c = g.getChildAt(i);
-                    if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                    Rect cr = windowRect(c);
-                    if (cr.height() > 0 && cr.bottom < sh - maxH - dp(c, 8)) continue;
-                    if (cr.right <= 0 || cr.left >= sw) continue;
-                    q.add(c);
-                }
             }
         }
         if (nearMiss != null) {
@@ -4012,15 +4068,159 @@ public final class QqDockController {
         }
     }
 
+    // ------------------------------------------------------------ 深浅判定
+
+    /**
+     * 宿主此刻是不是深色（2026-12-19 补齐：QQ 以前只看系统夜间模式，
+     * App 内单独切深色、系统浅色时 Dock 深浅和 App 对不上；其它 19 家
+     * 早已是这套）。顺序：原生底栏文字色优先（文字浅=深色主题，不受
+     * 画面内容影响）→ 采样帧明暗（灰区不表态防抖）→ 底栏纯色底 →
+     * 系统栏标志 → 系统夜间模式最后兜底。只在 QQ 分类内补一份。
+     */
+    private static boolean hostDark(Activity act, Holder h) {
+        long now = SystemClock.uptimeMillis();
+        if (h != null && h.darkAt != 0L && now - h.darkAt < 700L) return h.dark;
+        boolean dark;
+        try {
+            Boolean byInk = darkByBarInk(h);
+            if (byInk != null) {
+                dark = byInk;
+            } else {
+                Boolean fromFrame = frameDark(h);
+                Integer solid = solidBg(h == null ? null : h.bar);
+                Boolean byShell = darkByStatusBar(act);
+                if (fromFrame != null) {
+                    dark = fromFrame;
+                } else if (solid != null) {
+                    dark = luma(solid) < 0.5f;
+                } else if (byShell != null) {
+                    dark = byShell;
+                } else {
+                    int night = act.getResources().getConfiguration().uiMode
+                            & Configuration.UI_MODE_NIGHT_MASK;
+                    dark = night == Configuration.UI_MODE_NIGHT_YES;
+                }
+            }
+        } catch (Throwable t) {
+            dark = false;
+        }
+        if (h != null) {
+            h.dark = dark;
+            h.darkAt = now;
+        }
+        return dark;
+    }
+
+    private static Boolean darkByBarInk(Holder h) {
+        if (h == null || h.tabs.isEmpty()) return null;
+        float sum = 0f;
+        int n = 0;
+        for (int i = 0; i < h.tabs.size() && n < 6; i++) {
+            int c = anyTextColor(h.tabs.get(i));
+            if (c == 0) continue;
+            sum += luma(c);
+            n++;
+        }
+        if (n == 0) return null;
+        return (sum / n) > 0.55f;
+    }
+
+    private static int anyTextColor(View v) {
+        if (v == null) return 0;
+        try {
+            if (v instanceof TextView) {
+                CharSequence t = ((TextView) v).getText();
+                if (!TextUtils.isEmpty(t)) {
+                    int c = ((TextView) v).getCurrentTextColor();
+                    if (android.graphics.Color.alpha(c) > 160) return c;
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    int c = anyTextColor(g.getChildAt(i));
+                    if (c != 0) return c;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    private static Boolean darkByStatusBar(Activity act) {
+        try {
+            Window w = act == null ? null : act.getWindow();
+            if (w == null) return null;
+            View decor = w.getDecorView();
+            if (decor == null) return null;
+            int flags = decor.getSystemUiVisibility();
+            boolean lightStatus = (flags & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) != 0;
+            boolean lightNav = Build.VERSION.SDK_INT >= 26
+                    && (flags & View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) != 0;
+            if (lightStatus || lightNav) return false;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static Integer solidBg(View v) {
+        try {
+            View cur = v;
+            for (int i = 0; i < 4 && cur != null; i++) {
+                android.graphics.drawable.Drawable d = cur.getBackground();
+                if (d instanceof android.graphics.drawable.ColorDrawable) {
+                    int c = ((android.graphics.drawable.ColorDrawable) d).getColor();
+                    if (android.graphics.Color.alpha(c) >= 200) return c;
+                }
+                ViewParent p = cur.getParent();
+                cur = p instanceof View ? (View) p : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static Boolean frameDark(Holder h) {
+        if (h == null || h.backdrop == null) return null;
+        try {
+            Bitmap b = h.backdrop.bitmap();
+            if (b == null || b.isRecycled() || b.getWidth() <= 0 || b.getHeight() <= 0) {
+                return null;
+            }
+            int w = b.getWidth();
+            int ht = b.getHeight();
+            long sum = 0L;
+            int n = 0;
+            for (int i = 1; i <= 5; i++) {
+                for (int j = 1; j <= 5; j++) {
+                    int px = b.getPixel(Math.min(w - 1, w * i / 6),
+                            Math.min(ht - 1, ht * j / 6));
+                    sum += (long) (luma(px) * 1000f);
+                    n++;
+                }
+            }
+            if (n == 0) return null;
+            float avg = (sum / (float) n) / 1000f;
+            if (avg < 0.42f) return Boolean.TRUE;
+            if (avg > 0.58f) return Boolean.FALSE;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static float luma(int color) {
+        return (0.2126f * android.graphics.Color.red(color)
+                + 0.7152f * android.graphics.Color.green(color)
+                + 0.0722f * android.graphics.Color.blue(color)) / 255f;
+    }
+
     // ------------------------------------------------------------ 位置 / 外观
 
     private static void applyGeometry(Activity act, Holder h) {
         DockLayer iso = h.layer;
         if (iso == null) return;
         try {
-            int night = act.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK;
-            boolean dark = night == Configuration.UI_MODE_NIGHT_YES;
+            boolean dark = hostDark(act, h);
             iso.setAppearance(false, dark ? 2 : 1);
             // 长按拖动的高亮色：取底栏选中那一格的原生颜色（QQ 就是那颗蓝），
             // 实心图标蓝 #0099FF，文字同蓝。以前这条路径一次都没设过，accent 一直是 0，
