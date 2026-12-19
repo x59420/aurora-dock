@@ -1,4 +1,4 @@
-Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:32:25
+Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:32:48
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 3  I [微信] 底栏:看门狗自愈摆回 source=host-watch
@@ -1425,3 +1425,17 @@ Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:32:25
 12-19 20:32:24  I [闲鱼] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 57 · luma 0
 12-19 20:32:24  I [闲鱼] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 0 · luma 0
 12-19 20:32:24  I [闲鱼] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 0 · luma 0
+12-19 20:32:25  W [闲鱼] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 20:32:25  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:32:25  I [闲鱼] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）NestedRecyclerView
+12-19 20:32:25  I [闲鱼] 背景采样：检测到视频层 1 个（TextureView）
+12-19 20:32:25  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-19 20:32:25  I [闲鱼] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=23 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-19 20:32:25  I [闲鱼] Dock:闲鱼直发点击 第4格 FifthMainTabView
+12-19 20:32:26  I [闲鱼] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39
+12-19 20:32:26  W [闲鱼] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 20:32:26  I [闲鱼] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:32:26  I [闲鱼] Dock:Dock 收起（发起新页面，提前收）
+12-19 20:32:26  I [闲鱼] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（PermissionActivity）
+12-19 20:32:38  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-19 20:32:40  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
