@@ -29,6 +29,9 @@ if command -v sdkmanager >/dev/null 2>&1; then
   sdkmanager "platforms;android-37.2" || true
 fi
 
+# 磁铁图标 PNG 推不上 GitHub（连接器只收 UTF-8），构建前从 base64 副本还原
+python3 tools/gen_magnet_icons.py
+
 export AURORA_KEYSTORE_PASSWORD="${AURORA_KEYSTORE_PASSWORD:-wxglass2024}"
 GRADLE_BIN="${GRADLE_BIN:-gradle}"
 
