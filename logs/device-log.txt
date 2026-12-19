@@ -1,4 +1,4 @@
-Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:27:49
+Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:28:14
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 104 · 采样帧龄 66ms
@@ -1884,3 +1884,50 @@ Aurora Dock 0.2.51 设备日志 · 上传于 2026-12-19 20:27:49
 12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=93 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 32 · 采样帧龄 36ms
 12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=78 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 12 · 采样帧龄 27ms
 12-19 20:27:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 10 · 采样帧龄 37ms
+12-19 20:27:50  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 20:27:50  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 20:27:50  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 191 · luma 10 · 采样帧龄 675ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:50  I [Instagram] 设置:收到设置界面的改动，立刻应用
+12-19 20:27:51  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=3 dockTop=2473
+12-19 20:27:52  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2509ms
+12-19 20:27:55  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 5703ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:27:58  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 20:27:58  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 20:28:00  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 10706ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:28:00  I [Instagram] Dock:Instagram 上下文 选中格=2 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 20:28:00  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 20:28:00  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 11341ms
+12-19 20:28:00  I [Instagram] Dock:视频区保留原生（不抬控件/不去底色/不延伸，IG）
+12-19 20:28:00  I [Instagram] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 11442ms
+12-19 20:28:00  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 47 · 采样帧龄 11479ms
+12-19 20:28:00  I [YouTube] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-19 20:28:01  I [Instagram] Dock:Instagram 上下文 选中格=1 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 20:28:01  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 57ms
+12-19 20:28:01  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 48 · 采样帧龄 158ms
+12-19 20:28:01  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 20:28:01  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 106 · luma 48 · 采样帧龄 916ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:28:02  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-19 20:28:02  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=3 dockTop=2473
+12-19 20:28:04  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2522ms
+12-19 20:28:07  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 5946ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:28:07  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 20:28:07  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 20:28:09  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 73 · 采样帧龄 26ms
+12-19 20:28:09  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 20:28:09  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 64 · 采样帧龄 29ms
+12-19 20:28:09  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 64 · 采样帧龄 29ms
+12-19 20:28:09  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 119 · 采样帧龄 31ms
+12-19 20:28:11  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 20:28:11  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 119 · 采样帧龄 588ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 20:28:11  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-19 20:28:11  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 119 · 采样帧龄 858ms
+12-19 20:28:11  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 119 · 采样帧龄 917ms
+12-19 20:28:11  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
+12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=82 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 134 · 采样帧龄 30ms
+12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=42 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 103 · 采样帧龄 30ms
+12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=5 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 41 · 采样帧龄 33ms
+12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 41 · 采样帧龄 83ms
+12-19 20:28:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 10 · 采样帧龄 88ms
+12-19 20:28:13  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-19 20:28:13  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 21 · luma 10 · 采样帧龄 835ms · 当前只画内容树，未发现视频 Surface/Texture 层
