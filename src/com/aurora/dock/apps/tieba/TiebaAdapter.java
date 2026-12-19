@@ -52,10 +52,6 @@ public final class TiebaAdapter extends HostAdapter {
     /** 用户要求保留选中动画（回弹）。 */
     @Override public boolean iconBounce() { return true; }
 
-    /** accent 本身就是原生选中蓝 #3A7BF7，直接用它不读原生那一格
-     *  （探针读不到/读成灰时也不丢色）：选中图标与文字同为原生蓝，
-     *  未选中同为内容色。 */
-    @Override public boolean brandAccentFirst() { return true; }
     /** 0.2.3：装它自己的 hook（发布键搬到右上角 / 中间那颗＋）。 */
     @Override public void installOwnHooks(ClassLoader cl) { TiebaPublish.install(cl); }
 

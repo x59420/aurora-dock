@@ -29,7 +29,7 @@ public final class TiebaAssets {
     public static String[] splitLabels() { return null; }
     public static String[] fixedLabels() { return new String[]{"首页", "进吧", "小卖部", "消息", "我的"}; }
 
-    /** 原生选中蓝 #3A7BF7（0.1.71 前的 accent，用户 2026-12-16 22:33 定「原生是什么就什么颜色」，不再统一紫）。 */
+    /** 原生选中蓝 #3A7BF7，仅作中间块/设置页色点；图标原图近黑、文字跟图标近黑（用户 2026-12-19 定原图原色），accent 不再染图标文字。 */
     public static int accent() { return -12944393; }
 
     /** 图标两套都自绘（不碰原生 drawable）。 */

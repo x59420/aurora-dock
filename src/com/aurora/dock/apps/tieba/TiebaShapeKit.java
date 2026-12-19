@@ -64,11 +64,37 @@ final class TiebaShapeKit {
             }
             if (out == null) return null;
 
+            // 推导态没有自己的原图，颜色沿用源图主色（原图原色不重染，
+            // 用户 2026-12-19 定；以前一律给黑靠渲染层 tint，现在渲染层不染了）。
+            int ink = 0xFF000000;
+            {
+                int[] counts = new int[4096];
+                long[] sums = new long[4096 * 3];
+                for (int c : px) {
+                    if ((c >>> 24) > 128) {
+                        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                        int bucket = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+                        counts[bucket]++;
+                        sums[bucket * 3] += r;
+                        sums[bucket * 3 + 1] += g;
+                        sums[bucket * 3 + 2] += b;
+                    }
+                }
+                int best = -1, bestCount = 0;
+                for (int i = 0; i < counts.length; i++) {
+                    if (counts[i] > bestCount) { bestCount = counts[i]; best = i; }
+                }
+                if (best >= 0 && bestCount > 0) {
+                    ink = 0xFF000000
+                            | ((int) (sums[best * 3] / bestCount) << 16)
+                            | ((int) (sums[best * 3 + 1] / bestCount) << 8)
+                            | (int) (sums[best * 3 + 2] / bestCount);
+                }
+            }
             int[] dst = new int[w * h];
             int produced = 0;
             for (int i = 0; i < out.length; i++) {
-                // 颜色一律给黑：渲染层按状态统一 tint，这里只要形状。
-                dst[i] = out[i] ? 0xFF000000 : 0;
+                dst[i] = out[i] ? ink : 0;
                 if (out[i]) produced++;
             }
             if (produced == 0) return null;
