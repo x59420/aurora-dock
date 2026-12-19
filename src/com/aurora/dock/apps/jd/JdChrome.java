@@ -185,10 +185,13 @@ public final class JdChrome {
                 decor.getViewTreeObserver().addOnPreDrawListener(
                         new android.view.ViewTreeObserver.OnPreDrawListener() {
                             @Override public boolean onPreDraw() {
-                                // 逛页底栏外壳逐帧压：宿主切格重建/写回
-                                // NavBgBlur 等外壳层，绘制前同帧压掉，
-                                // 不等 400ms 轮询（原生 Dock 出来）。
-                                if (fst.onGuang) suppressBarShell(bar, fst);
+                                // 底栏外壳逐帧压（2026-12-19 用户：京东原生
+                                // 底栏有时候轮廓消不彻底）：原先只在逛页逐帧
+                                // 压，其它页靠 1.2s 轮询清扫，宿主切格重建/
+                                // 写回 NavBgBlur 等外壳层后要等下一轮清扫，
+                                // 轮廓就露一阵。五格全逐帧压，绘制前同帧
+                                // 压掉，不等轮询。范围仍只限底栏自己那支。
+                                suppressBarShell(bar, fst);
                                 // 宿主重排/动画刷回 translationY 时绘制前写回，
                                 // 结算栏不先沉底再升起。
                                 for (java.util.Map.Entry<View, Float> e
@@ -225,6 +228,14 @@ public final class JdChrome {
             int[] barLoc = new int[2];
             bar.getLocationInWindow(barLoc);
             int barBottom = barLoc[1] + barH;
+            // 底栏本体轮廓：背景/前景描边 drawable 宿主会写回，逐帧摘；
+            // elevation 投影也是轮廓一圈，一并压 0（Dock 在时不需要原生影）。
+            JdSelfMask.guardBackground(bar);
+            try {
+                if (bar.getForeground() != null) bar.setForeground(null);
+                if (bar.getElevation() != 0f) bar.setElevation(0f);
+            } catch (Throwable ignored) {
+            }
             View cur = bar;
             for (int depth = 0; depth < 4; depth++) {
                 android.view.ViewParent parent = cur.getParent();
@@ -243,7 +254,7 @@ public final class JdChrome {
                     child.getLocationInWindow(loc);
                     if (Math.abs(loc[1] + child.getHeight() - barBottom) > barH) continue;
                     if (!JdSelfMask.masked(child) && st.shellLogged.add(child)) {
-                        Glass.log("Dock:京东逛底栏外壳压掉 "
+                        Glass.log("Dock:京东底栏外壳压掉 "
                                 + child.getClass().getSimpleName() + " "
                                 + child.getWidth() + "x" + child.getHeight());
                     }
