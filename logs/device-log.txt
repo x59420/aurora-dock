@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:13:51
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:14:26
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -1764,3 +1764,24 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:13:51
 12-19 13:13:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1076 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 13:13:33  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 13:13:33  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1048 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:13:51  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=5341 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:13:51  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:13:51  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=11982 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:13:51  I [微信] 微信:角标识别 发现=0 无候选
+12-19 13:13:54  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:13:54  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 13:13:54  I [微信] 底栏:点击同帧收起 source=performItemClick:LinearLayout hideCost=0ms
+12-19 13:13:54  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
+12-19 13:13:54  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-19 13:13:54  I [微信] 转发导航点击 → 第 0 格 (160,89)
+12-19 13:13:55  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 13:13:55  I [微信] 微信:角标识别 通讯录=0 无候选
+12-19 13:13:55  I [微信] 转发导航点击 → 第 3 格 (1120,89)
+12-19 13:13:56  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 13:13:56  I [微信] 转发导航点击 → 第 2 格 (800,89)
+12-19 13:13:56  I [微信] 微信:角标识别 微信=0 无候选
+12-19 13:13:56  I [微信] 转发导航点击 → 第 0 格 (160,89)
+12-19 13:13:57  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 13:13:57  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 13:14:00  I [微信] 背景采样:还是纯色，再上移一级到 488px
+12-19 13:14:03  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
