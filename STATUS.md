@@ -1,7 +1,17 @@
 # Aurora Dock 状态
 
 ## 当前版本
-**0.2.52（versionCode 252）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.53（versionCode 253）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+
+## 0.2.53（2026-12-20）各家问题修复 + 选中品牌色 + 设置图标统一
+
+### 改了什么
+- YouTube：搜索闪画面、首页点 Shorts 不收起、别人频道主页留 Dock 且状态不串、页脚两行回原生位置。Instagram：首页＋新页隐藏、Reels 抬高底色回原生、返回 Dock 本来就在。支付宝：Dock 首帧在顶部、理财白底跳出、首页滑动导航栏底色。拼多多领券采样延迟。抖音认栏修复，上游顶栏/评论等玻璃全删只留 Dock 与右侧竖条。电信闪退崩溃捕获与异步回调加固。
+- 选中品牌色（官方色）：腾讯先锋文字绿、小红书红、快手橙、抖音红、贴吧官方主色蓝紫、YouTube 官方红、微信官方绿、Instagram 官方图标渐变；原图同步换色，未选中不变。
+- 设置：分类图标统一全线框、底栏主题实心刷子、工具 Backup、总开关放大卡框原大小、预览长按拖动恢复、立即上传一行、悬浮底栏选项改名 Liquid、查看日志倒序；应用图标磁铁恢复原图观感。
+
+### 验证
+- 本地 git diff --check 通过；完整编译靠 CI。真机待验：上述各家问题、品牌色、设置与图标。
 
 ## 0.2.52（2026-12-19）21家慢一拍全恢复 + 各家问题修复 + 设置删液态玻璃风格
 
@@ -13,6 +23,104 @@
 
 ### 验证
 - 本地 git diff --check 通过，各批 javac 既有错误同数零新增；Kotlin 靠 CI 编译。真机待验：21家冷启动/切格底色即时消失、微信聊天进出同帧、QQ三页底色、上述各家问题与设置改动。
+
+## 未发行记录（2026-12-20 本地）微信绿/贴吧紫官方色复核
+- 用户 01:28 觉微信绿/贴吧紫不对。深挖官方原生：微信官方包底栏选中图标色 TabBar_Button_Icon_Active_FG 分量 (0.027,0.757,0.376)=#07C160，与现用一致不改（官方选中文字为近黑，绿文字按用户图标文字同色保留）；贴吧现用 #7559FF 是官方包 AI 紫 ai_color_*、非贴吧主色，官方主色 color_bg_primary/color_text_primary 为蓝紫 #4070FF，图标原图+文字改 #4070FF（原生选中位图本是近黑 #000212，预览已列明）。位图 alpha 逐像素不动、内嵌与源文件一致已核。
+- 验证：对照预览 workspace/scratch/wechat-tieba-color-verify.png 回读；git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）查看日志倒序
+- 用户 01:27 定：设置日志页查看日志改为倒序，最新在最上面。只动 GlassDockMiuix 日志弹窗显示顺序（日期分组随倒序），导出/复制仍按原时间顺序输出。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）电信直接闪退：崩溃捕获+异步回调加固
+- 用户 01:25 报 0.2.52 真机电信直接闪退。日志 logs/device-log.txt 01:23:32 上传、末条 01:20:37 贴吧、全篇无电信段，未覆盖本次闪退、无崩溃栈，根因不能定罪（电信代码 0.2.52 晚间批次未动）。
+- 代码审计：入口钩子/生命周期/认栏重试/轮询均有 Throwable 保护；未保护的是延时/帧/动画回调（延时压导航栏、采样帧推送、顶部锚点校验、竖条逐帧、延时点击/补点、点圆展开、动画收尾），这些在主线程抛异常会直接杀宿主。只动 apps/telecom 两文件：上述回调全包 try/catch+warnOnce 诊断；TelecomEntry 加崩溃栈捕获（装载时+Application 建好后各装一次防宿主 handler 覆盖，子进程也装，栈分段进日志后原样交回原 handler 不吞崩溃），下次闪退能拿到栈定根因。
+- 验证：git diff --check 通过、括号平衡；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）设置悬浮底栏选项改名 Liquid
+- 用户 01:17 定：设置悬浮底栏选项「玻璃」改名为上游的「Liquid」。只改 GlassDockMiuix 主题页下拉显示文字，floating_bar_style 取值与行为不变。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）Instagram 选中官方图标渐变
+- 用户 01:19 定：Instagram 按官方图标渐变（黄橙→粉红→紫）做选中实心图标+文字渐变。色标 #FEDA75/#FA7E1E/#D62976/#962FBF/#4F5BD5 左下→右上，只换颜色不改形状，未选中不变，头像格真实头像不动（个人主页实心字形渐变、真头像照片不染）。icons-svg/instagram 五格 fill 源文件同步渐变定义；标签渐变走新增纯显示通道（DockLayer/IsoDock/IsoOverlay/FallbackDock，默认空、仅 Instagram 推），accent 保持 0 免单色染色。
+- 验证：git diff --check 通过；预览按源文件路径真实渲染回读 workspace/scratch/instagram-gradient-preview.png；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）YouTube/贴吧/微信改官方品牌色核对
+- 用户 01:18 定：三家不要自选颜色，看官方的。核对结果：微信绿 #07C160 与腾讯 WeUI 官方 --weui-BRAND-100 一致，保留；YouTube 现行官方红为 #FF0033（Google Partner Marketing Hub YouTube Red，旧纯红 #FF0000 已被 2024 偏冷红取代），图标原图+文字由 #FF0000 改 #FF0033；贴吧紫官方包 22.15.5.0 颜色资源 ai_color_bg_primary/ai_color_text_primary 为 #7559FF（包内主色 color_bg_primary 为蓝紫 #4070FF），图标原图+文字由自选 #7859FF 改 #7559FF，位图 alpha 逐像素不动、内嵌与源文件一致。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）贴吧紫 / YouTube 红 / 微信绿 + Instagram 候选预览
+- 用户 01:15 定：百度贴吧原图改贴吧紫、YouTube 原图改红、微信改绿，问 Instagram 改什么颜色好。三家只换颜色不改形状/清晰度、未选中不变，各自分类：贴吧五格选中官方位图源文件与内嵌副本只换 RGB 为贴吧紫 #7859FF、alpha 逐像素不动（无损 WebP，内嵌与源文件逐字节一致已核），accent/selectedLabelColor 同紫控制器推送；YouTube 实心填充红 #FF0000、微信实心填充绿 #07C160（官方路径只换填充色），accent/selectedLabelColor 同色，icons-svg 两家 fill 源文件同步换色。
+- Instagram 未改代码，只做实际图标候选预览：候选1 粉红 #E1306C、候选2 紫色 #833AB4、候选3 粉紫渐变，等用户挑。
+- 预览按实际源文件真实渲染回读：workspace/scratch/tieba-youtube-wechat-recolor-instagram-candidates.png。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）支付宝 Dock 首帧在顶部 / 理财白底跳出 / 首页滑动导航条
+- 用户 01:10 报（截图 workspace/user/files/9671_1_189e.jpg，Dock 贴在状态栏处、底部一条白带）：认底栏速度已好；一开始 Dock 在顶部立马恢复；每次点理财白色底色跳出来再消失；首页滑动列表有一条系统导航栏底色、回顶部没有。日志证据：logs/device-log.txt 上传于 01:04:08，早于 01:07 截图与反馈，且全篇无支付宝段，未覆盖三件，靠截图+代码判读。
+- 首帧在顶部：挂载时底栏/覆盖层未布局完，band 量在顶部就推几何且层 alpha=1。改（只动 apps/alipay/AlipayDockController）：挂载 alpha=0，首帧几何门——覆盖层已量高而胶囊顶在上半屏不推几何不显形，量到下半屏才放行并打日志；show() 未就绪不许 alpha=1。就绪后不再拦，换页量歪仍 fromBand 兜底。
+- 理财白底：切格新页根/壳层点后几十毫秒才建，200ms tick+铺底 200ms 节流晚一拍。改：点格后 0/60/150/300ms 逐帧急扫（applyNavBar+reclearBackgrounds+LiquidTabPort maintain force+maskBandLayers 深扫），白底建出当帧压住。
+- 首页滑动导航条：宿主滚动中写导航栏色/壳层底色，tick 压回晚几帧、滑动全程露。改：onPreDraw 每帧 applyNavBar（值不对才写，不触发重排），视频格保留原生不压。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）拼多多领券采样延迟修 + 选中文字色写明原生红
+- 用户 01:03 报拼多多点我领券界面采样有延迟、文字怎么是默认红色。日志证据：logs/device-log.txt 上传于 00:49:40，早于反馈且全篇无拼多多段，未覆盖这两件，靠代码判读。
+- 采样延迟根因：点格当帧失效领券文案探针缓存后立刻扫，面板文案还没上屏扫到阴性，阴性再缓存整整 1 秒，采样门晚开约 1 秒；另领券直采 40ms 节流只有 25fps、内容根 draw 不裁剪整棵 RN 树每帧全遍历。改（只动 apps/pdd/）：点领券格记时刻，点后 3 秒窗口内探针阴性只缓存 100ms 重扫（阳性仍 1 秒、窗口外仍 1 秒不加常态扫描）；直采节流 40→16ms；内容根 draw 裁到采样条带。
+- 文字色：选中红不是默认色，是原生选中红 #E02E24（官方位图选中态同色，未选中灰 #666666 跟图标主色）；此前没声明 selectedLabelColor、靠显示层从图标位图算主色，来源不写明像默认。改：PddAssets.selectedLabelColor=accent 原生红，Adapter 覆写，控制器推给显示层，未选中不变。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）抖音不识别 Dock 修 + 上游玻璃全删
+- 用户 00:53 报抖音现在还是不识别 Dock，并定把上游顶栏玻璃取消、其它地方玻璃也取消。日志证据：logs/device-log.txt 上传于 00:49:40，抖音段只有入口心跳、设置已同步、2.2 全部钩子已装（00:49:34-39），无认栏/挂载/诊断行——日志在进抖音约 6 秒时上传、重试 12 秒未跑完，未覆盖认栏结论；但无任何控制器行说明 attach 可能根本没进（主页活动全限定名写死、生命周期注册时主页已 resumed 都会静默不挂）。
+- 认栏修（只动 apps/douyin/）：主页判据改 Splash/Main 简单名不限包名，非主页/主页活动各打一条诊断日志；入口 onActivityStarted 也 attach，生命周期注册后反射补挂已 resumed 活动；认栏加标签兜底（底部整宽行 4~6 格、后代文字含首页/朋友/消息/我至少三格，认到打日志）；显隐改看已认底栏在位不再每拍深扫 rowReady；重试链卡死 15 秒自愈。
+- 上游玻璃全删零残留：顶栏玻璃（DouyinTopBar/Binding/Contract/TopTabMotion、hook/topbar 三件、顶栏频道配置字段与键）、首页/详情评论玻璃（Home/DetailCommentGlass）、玻璃材质垫片 GlassHostLayout、上游导航渲染（NavigationState/Renderer/IconArtwork/IconLayout）、收起状态机（hook/navigation 四件）、渲染策略（PostureGlass 等四件）、TargetAdapter 接口与标签本地化、TargetSpec/AppCatalog/NavigationCandidate。DouyinAdapter 瘦身为认栏+压 chrome+钩子安装；评论布局钩子只留评论层检测与导航栏外观，列表页频道身份改由可见列表根判定。保留：Aurora Dock 本身、右侧竖条、页面判据/几何（PageController/侧边栏/资料/列表/消息视口）、视频采样与纹理钩子、直播/长按/Seek 遮罩、启动兼容。
+- 验证：git diff --check 通过；上游 io 子集本地 kotlinc 全量编译通过（75 个抖音适配类产出，桩仅 Glass/DockPrefs/HiddenApiBypass）；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）抖音选中图标和文字改红
+- 用户 00:52 问抖音是红色还是啥，答原生选中白、品牌红蓝错影，问改红用户同意。改：只动 apps/douyin/ 图标色，不动 LiquidTab 上游逻辑——DouyinGlyphs 四格实心填充抖音红 #FE2C55（Remix 路径只换填充色，形状/分辨率/alpha边缘不动清晰度一致），DouyinAssets accent/selectedLabelColor=#FE2C55，Adapter 覆写，控制器推选中标签色；icons-svg/douyin 四格 fill 源文件 fill=currentColor→#FE2C55，line 与中间＋官方双色不变，未选中不变。
+- 预览按实际 SVG 源文件路径真实渲染回读：workspace/scratch/douyin-selected-red-preview.png（未选中+选中实心逐格对照）。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）快手选中改橙 + 小红书预览核查修正
+- 用户 00:49 报小红书改红预览图标对不上。核查：旧预览 workspace/scratch/xhs-selected-red-preview.png 把购物袋提手画成实心圆顶（实际是 1.9 描边拱形提手、中间镂空）、纵向比例压扁（横向约10px/单位、纵向约8.5-8.9px/单位）、漏中间＋；且代码改红本身有一处漏：袋身变红后整图判彩色保留原色不再着色，提手原走黑笔会留黑。改：XhsGlyphs 提手选中同走红描边；icons-svg/xhs 四格 fill 源文件 #000000→#FF2442（提手 stroke 同红），line 不变。
+- 用户 00:49-00:50 定快手实心图标和文字都改橙、原图也改橙不只是运行时染色。改：只动 apps/kuaishou/——KuaishouGlyphs 四格实心填充快手橙 #FF4906（Remix 路径只换填充色，形状/分辨率/alpha边缘不动），KuaishouAssets accent/selectedLabelColor=#FF4906，Adapter 覆写，控制器推选中标签色；icons-svg/kuaishou 四格 fill 源文件 fill=currentColor→#FF4906，中间＋本就是橙块，line 不变。未选中不变，其它家不动。
+- 预览全部按实际代码路径/官方位图原图真实渲染、统一24网格同比例回读：workspace/scratch/xhs-selected-red-preview-correct.png、kuaishou-selected-orange-preview.png、three-hosts-icons-original.png（小红书/快手/腾讯先锋三家未选中+选中实心逐格对照，腾讯先锋位图与代码内嵌 base64 逐文件 md5 一致）。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）小红书选中图标和文字改红
+- 用户 00:47 定：小红书实心（选中态）图标和文字都改为红色，问原图改红不影响清晰度。答：能——四格实心本是官方矢量路径（ic_xhs_*_selected 转换），只换填充色 #FF2442，形状/分辨率/alpha 边缘全不动，清晰度与原图一致；中间＋本就是红底白加号不变，未选中线框不变。
+- 改：只动 apps/xhs/——XhsGlyphs 实心填充 selectedRedFiller 换小红书红，XhsAssets accent/selectedLabelColor=#FF2442，XhsAdapter 覆写，控制器推选中标签色（复用腾讯先锋那条指定色通道）。其它 20 家不动。
+- 验证：git diff --check 通过；对照预览 workspace/scratch/xhs-selected-red-preview.png 回读，黑/红同 alpha 蒙版逐像素一致。完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）腾讯先锋选中文字统一先锋绿
+- 用户 00:44 定：腾讯先锋实心（选中态）文字都改为绿色。根因：选中文字跟实心图标主色，首页/社群主色先锋绿 #CDFF50、游戏/我的主色黑 #222，所以那两格文字发黑。
+- 改：该家 TxfAssets.selectedLabelColor=accent 先锋绿 #CCFE4F，五格选中/拖动取样层标签统一绿；未选中不变、图标原图不动。显示层加指定色通道（HostAdapter 默认 0=跟主色、DockLayer/IsoDock/IsoOverlay/FallbackDock 同口径），只有腾讯先锋控制器推非零值，其它 20 家行为不变。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）磁铁图标恢复原图观感
+- 用户 00:15-00:22 定：设置图标图案太大，预览图啥样实际显示就啥样。根因：自适应图标前景制作时把图案居中放大，图案占可见区 86%（原图 66.7%、中心在高度 39% 偏上），关于页取系统图标显示的正是可见区，所以又居中又太满；图标文件尺寸本身规范（前景/背景 108dp、旧式 48dp）。
+- 改：五档 ic_fg 重做——原图整幅放进 108dp 画布中央 72dp 可见区（图案相对旧前景约缩到 77% 并上移），底色层同色无缝；旧式 ic_launcher 本就是原图直缩、关于页取系统图标，三处一致不用改。tools/gen_magnet_icons.py base64 同步重生成。
+- 验证：可见区合成图与原图逐像素差 0，图案占可见区高 67.0%、中心高度 38.9%；还原脚本跑后 15 文件 md5 全同。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-20 本地）设置图标统一：分类全线框 + 底栏主题实心刷子
+- 用户 00:00-00:09 定（只动 GlassDockMiuix 设置页）：分类图标线框实心混搭要统一，全线框——社交 Reply 空气泡（选 S2）、视频 Video、购物 Store 保留、工具先定 FreezePanes 四分格（保留 T7）后 00:10 改选第三批 T6 Backup 层叠；底栏主题选 1 号实心刷子 SystemPersonalization，关于保留原线框 Info 不换（库里无实心感叹号/i，问号圆被否）。
+- 改：catIconVector 社交 Messages→Reply、工具 Item→Backup；tabIconVector 主题 Theme→SystemPersonalization，关于 Info 不动；无用 import（Item/Messages/Theme/FreezePanes）删净。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-19 本地）设置总开关卡框恢复原大小
+- 用户 23:49 定：总开关卡框还是原来的大小（只动 GlassDockMiuix 设置页）。
+- 改：行高下限 64→56dp 恢复原样；原卡高约 72.7dp（0.2.52 截图量：上下内边距 16+16 + 两行文字约 40.7dp，分类行 56dp 定标），按钮 40dp 不撑高，撑高的是放大后的两行文字（约 46dp），上下内边距 16→13dp 抵掉文字变高，卡框回到原高；电源按钮 40/32dp、标题 20sp、副标题 15sp 放大保留。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-19 本地）设置总开关放大
+- 用户 23:48 定：不用独特开关方案、不要太大、不用和分类行对齐，把现在的开关按钮放大、文字再大点即可（只动 GlassDockMiuix 设置页）。
+- 改：电源触摸盒 28→40dp、图标 24→32dp，标题 17→20sp、副标题 14→15sp，行高下限 56→64dp，图标文字间隔 10→12dp。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证。
+
+## 未发行记录（2026-12-19 本地）设置三件：预览长按拖动/立即上传折行/开关行对齐
+- 用户 23:40-23:42 真机 0.2.52 截图（只动 GlassDockMiuix 设置页）：主题预览图 Dock 长按拖动没了、两种底栏都要；日志自动上传弹窗「立即上传」折两行；应用页开关行与分类行没对齐。
+- 预览拖动根因：d194afa 锁页在预览区 Initial pass 消费移动事件，Miuix 官方 GlassNavigationBar 拖动循环 Main pass 见 change.isConsumed 立刻退出，长按拖动被吃；玻璃胶囊自定义拖动容忍已消费位移。改移动只在 Main pass 消费（自下而上底栏先处理、预览区后消费挡上层），down 仍 Initial 回调锁 Pager/LazyColumn、松手放开，两种预览统一。
+- 立即上传：GlassDialogButton 官方 insideMargin 左右各 24dp，三等宽按钮装不下四字+48dp 内边距折行；三钮统一 insideMargin 左右 8dp + 文字 maxLines=1/softWrap=false。
+- 开关行对齐：电源图标 28dp 触摸盒居中 24dp 图标 + padding 16dp，图标左缘 18dp、文字 56dp，分类行图标 16dp、文字 52dp；改左内边距 14dp + 间隔 10dp，图标左缘 16dp、文字 52dp 与分类行同列。
+- 验证：git diff --check 通过；完整编译靠 CI。本地未推送未发行未真机验证，真机待验两种预览长按拖动且页面不滑、立即上传一行、开关行与分类行左缘对齐。
 
 ## 未发行记录（2026-12-19 本地）21家慢一拍审计恢复（性能等待/限频）
 - 起因：用户 21:28 得物认底栏慢一拍+底色消失慢一拍，21:30 要求审计之前性能改动改了哪些、已恢复哪些、还慢的全部恢复，并定大改动先问（已记 AGENTS.md）。目的替代原生底栏，慢一拍目的就没了。
