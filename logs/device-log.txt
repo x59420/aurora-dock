@@ -1,4 +1,4 @@
-Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:05:17
+Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:06:04
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��:看门狗自愈摆回 source=host-watch
@@ -1469,3 +1469,26 @@ Aurora Dock 0.2.50 设备日志 · 上传于 2026-12-19 13:05:17
 12-19 13:05:02  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-19 13:05:15  I [微信] 底栏:看门狗自愈摆回 source=host-watch
 12-19 13:05:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:05:17  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1060 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:05:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1031 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:05:46  I [微信] 微信:角标识别 微信=2 TextView "2" 18x18dp @65%,27% 红底
+12-19 13:05:46  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 13:05:46  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1036 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:05:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1052 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:05:49  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1055 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:05:50  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:05:50  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:05:52  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1072 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:05:56  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:05:56  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1020 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
+12-19 13:05:56  I [微信] 底栏:聊天/二级页启动信号 ChattingMainUI，当帧收起
+12-19 13:05:56  W [微信] 底栏:ChattingMainUI 启动，已收起（不等 onResume）
+12-19 13:05:56  W [微信] 底栏:聊天/添加朋友页在前台（ChattingMainUI），已收起
+12-19 13:05:56  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-19 13:05:56  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-19 13:05:56  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-19 13:05:56  I [微信] 底栏:聊天进入，当帧收起 source=chat-node-addView:kh wasVisible=false hideCost=0ms
+12-19 13:05:56  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
+12-19 13:05:56  I [微信] 微信:角标识别 微信=0 无候选
+12-19 13:06:01  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-19 13:06:03  I [微信] 底栏:看门狗自愈摆回 source=host-watch
