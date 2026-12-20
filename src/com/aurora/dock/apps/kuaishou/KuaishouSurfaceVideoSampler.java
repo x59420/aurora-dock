@@ -58,11 +58,25 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
      *  就判无帧，玻璃掉回纯色/透明没模糊（日志 0.2.37 淘宝/番茄
      *  2~3 秒一循环）。宽限内保留上一帧垫底模糊，新帧到即替换。 */
     private static final long FRAME_MAX_AGE_MS = 2500L;
-    private static final long CALLBACK_TIMEOUT_MS = 150L;
+    // 150ms 太宽（2026-12-20 精选采样延迟/采不到，日志帧龄大量
+    // >500ms、超 2500ms 宽限 28 次停采）：一轮最多试几个探针，
+    // 每个等满 150ms，worker 一轮就堵半秒以上，帧龄直接破宽限。
+    // 90ms 够 PixelCopy 正常回调，超时就换探针/下一轮。
+    private static final long CALLBACK_TIMEOUT_MS = 90L;
 
 
     private HandlerThread thread;
     private Handler worker;
+    private final Runnable captureTask = new Runnable() {
+        @Override public void run() {
+            try {
+                captureOnWorker();
+            } catch (Throwable ignored) {
+            } finally {
+                capturing = false;
+            }
+        }
+    };
     private volatile boolean capturing;
     private volatile long captureStartAt;
     private long lastCaptureAt;
@@ -107,16 +121,13 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
             capturing = true;
             captureStartAt = now;
             lastCaptureAt = now;
-            worker.post(new Runnable() {
-                @Override public void run() {
-                    try {
-                        captureOnWorker();
-                    } catch (Throwable ignored) {
-                    } finally {
-                        capturing = false;
-                    }
-                }
-            });
+            // 只保留一个待跑任务（2026-12-20 精选采样延迟）：看门狗
+            // 放行再投时旧任务可能还排在 worker 队列里，每投一轮
+            // 队列长一截，后面的帧越抓越旧、帧龄线性涨到几秒。
+            // 同一个 Runnable 实例投之前先撤掉排队的旧的，队列里
+            // 永远最多一轮，抓的永远是最新一轮。
+            worker.removeCallbacks(captureTask);
+            worker.post(captureTask);
         }
         Bitmap f = frame;
         if (f != null && !f.isRecycled() && now - frameStamp <= FRAME_MAX_AGE_MS) return f;
@@ -174,8 +185,8 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
         Rect dst = new Rect();
         long attemptStart = SystemClock.uptimeMillis();
         for (int attempt = 0; attempt < Math.min(4, probes.size()); attempt++) {
-            if (attempt >= 2
-                    && SystemClock.uptimeMillis() - attemptStart > 200L) break;
+            if (attempt >= 1
+                    && SystemClock.uptimeMillis() - attemptStart > 160L) break;
             if (probeIndex >= probes.size()) probeIndex = 0;
             View probe = null;
             for (int i = 0; i < probes.size(); i++) {
@@ -306,6 +317,14 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
         probes.clear();
         for (int i = 0; i < found.size() && i < 4; i++) probes.add(found.get(i));
         int keep = current == null ? -1 : probes.indexOf(current);
+        // 探针别粘在旧页（2026-12-20 精选采样延迟）：翻页后旧探针
+        // 还在表里、重叠只剩一截，旧写法只要它还在就继续优先抓它，
+        // 抓到的是邻页暂停帧/超时，玻璃画面慢半拍甚至停采。当前
+        // 探针重叠不到最优的 2/3 就切到最优探针（当前页视频面）。
+        if (keep > 0 && overlaps.size() > keep
+                && overlaps.get(keep) * 3 < overlaps.get(0) * 2) {
+            keep = 0;
+        }
         probeIndex = keep >= 0 ? keep : 0;
     }
 

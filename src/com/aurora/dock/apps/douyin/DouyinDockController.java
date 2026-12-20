@@ -54,6 +54,9 @@ public final class DouyinDockController {
     private static final WeakHashMap<View, Boolean> BAR_WATCHED = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Boolean> FORCE_FALLBACK = new WeakHashMap<>();
     private static long orphanWarnAt;
+    /** 最近一次认栏失败原因/近失候选，诊断行用（2026-12-20 仍不识别且无行）。 */
+    private static String lastFail = "";
+    private static long lastAttemptLogAt;
 
     private DouyinDockController() {
     }
@@ -185,11 +188,25 @@ public final class DouyinDockController {
             if (enabled(act)) attach(act);
             else detach(act, true);
         }
+        // 还没挂上时 ALL 为空，开关打开也得有人触发认栏（旧版空转）。
+        if (ALL.isEmpty()) {
+            Activity top = DouyinEntry.topActivity();
+            if (top != null && enabled(top)) attach(top);
+        }
     }
 
     private static void attempt(final Activity act, final int tries) {
         if (act == null || act.isFinishing() || act.isDestroyed()) return;
-        if (!enabled(act) || !isHomeActivity(act)) return;
+        if (!enabled(act) || !isHomeActivity(act)) {
+            // 旧版静默死链：开关被设置广播翻掉时重试链无声消失、TRYING
+            // 还留着挡新链。打一行并清记账，下次 attach 能立刻重开。
+            if (TRYING.remove(act) != null) {
+                TRYING_SINCE.remove(act);
+                Glass.log("抖音:认栏重试中断 enabled=" + enabled(act)
+                        + " home=" + isHomeActivity(act) + " tries=" + tries);
+            }
+            return;
+        }
         if (ALL.containsKey(act)) return;
         Integer cur = TRYING.get(act);
         if (tries == 0 && cur != null) {
@@ -199,16 +216,29 @@ public final class DouyinDockController {
         }
         if (tries == 0) TRYING_SINCE.put(act, SystemClock.uptimeMillis());
         TRYING.put(act, tries);
+        long t0 = SystemClock.uptimeMillis();
         if (install(act)) {
             TRYING.remove(act);
             TRYING_SINCE.remove(act);
             return;
         }
         ensureDiscover(act);
+        long cost = SystemClock.uptimeMillis() - t0;
+        // 2026-12-20 真机：attach 后 43 秒无挂载/无耗尽/无失败行，
+        // 分不清链在跑还是死了。每 10 次打一行进度+近失候选。
+        if (tries == 0 || tries % 10 == 9 || cost > 800L) {
+            long now = SystemClock.uptimeMillis();
+            if (now - lastAttemptLogAt > 2000L || tries == 0) {
+                lastAttemptLogAt = now;
+                Glass.log("抖音:认栏重试 tries=" + tries + " 单轮耗时=" + cost
+                        + "ms 失败=" + lastFail);
+            }
+        }
         if (tries + 1 >= MAX_TRIES) {
             TRYING.remove(act);
             TRYING_SINCE.remove(act);
-            Glass.log("抖音:重试 " + MAX_TRIES + " 次仍没认到原生底栏，等页面信号再试");
+            Glass.log("抖音:重试 " + MAX_TRIES + " 次仍没认到原生底栏，等页面信号再试 失败="
+                    + lastFail);
             return;
         }
         MAIN.postDelayed(() -> attempt(act, tries + 1), RETRY_MS);
@@ -259,12 +289,19 @@ public final class DouyinDockController {
     private static boolean install(final Activity act) {
         try {
             Window window = act.getWindow();
-            if (window == null) return false;
+            if (window == null) {
+                lastFail = "无窗口";
+                return false;
+            }
             View decor = window.getDecorView();
             View content = decor.findViewById(android.R.id.content);
-            if (content == null || decor.getWidth() <= 0) return false;
+            if (content == null || decor.getWidth() <= 0) {
+                lastFail = "decor未就绪 content=" + (content != null)
+                        + " decor=" + decor.getWidth() + "x" + decor.getHeight();
+                return false;
+            }
             View bar = findBar(decor);
-            if (bar == null) return false;
+            if (bar == null) return false; // lastFail 已由 findBar 写近失候选
 
             // 同一时刻只挂一个页面：Splash 的先摘掉，Main 接手。
             for (Activity other : new ArrayList<>(ALL.keySet())) {
@@ -355,34 +392,76 @@ public final class DouyinDockController {
     private static View findBar(View decor) {
         View bar = DouyinBridge.findNavigation(decor);
         if (bar != null) return bar;
-        if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return null;
+        if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) {
+            lastFail = "decor尺寸0";
+            return null;
+        }
         float density = decor.getResources().getDisplayMetrics().density;
         java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<>();
         stack.push(decor);
         int visited = 0;
         int[] loc = new int[2];
+        String bestNear = "";
+        int bestHits = -1;
+        String rootViewNear = "";
         while (!stack.isEmpty() && visited++ < 20000) {
             View v = stack.pop();
+            if (v != decor && (v.getVisibility() != View.VISIBLE
+                    || v.getAlpha() <= 0.01f)) {
+                continue; // 不可见子树整棵剪掉，旧版照样全遍历拖慢重试链
+            }
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = g.getChildCount() - 1; i >= 0; i--) stack.push(g.getChildAt(i));
-                if (v == decor || !v.isAttachedToWindow()
-                        || v.getVisibility() != View.VISIBLE) continue;
+                if (v == decor || !v.isAttachedToWindow()) continue;
+                // root_view 近失记录：上游判据卡在哪一项下轮日志直接看。
+                if (rootViewNear.isEmpty() && v.getWidth() >= decor.getWidth() * 0.8f) {
+                    String entry = null;
+                    try {
+                        if (v.getId() != View.NO_ID) {
+                            entry = v.getResources().getResourceEntryName(v.getId());
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    if ("root_view".equals(entry)) {
+                        int clickable = 0;
+                        for (int i = 0; i < g.getChildCount(); i++) {
+                            if (g.getChildAt(i).isClickable()) clickable++;
+                        }
+                        rootViewNear = "root_view " + describe(v) + " 格="
+                                + g.getChildCount() + " 可点=" + clickable;
+                    }
+                }
                 int childCount = g.getChildCount();
-                if (childCount < 4 || childCount > 6) continue;
-                if (v.getWidth() < decor.getWidth() * 0.85f) continue;
-                if (v.getHeight() < 36f * density || v.getHeight() > 120f * density) continue;
+                // 2026-12-20 真机仍不识别：旧判据子层 4~6 太窄，底栏行
+                // 带背景层/角标层就超。几何（整宽+贴底+矮）+标签≥3
+                // 已足够防误认，子层放宽到 12。
+                if (childCount < 4 || childCount > 12) continue;
+                if (v.getWidth() < decor.getWidth() * 0.8f) continue;
+                if (v.getHeight() < 30f * density || v.getHeight() > 140f * density) continue;
                 v.getLocationInWindow(loc);
-                if (loc[1] + v.getHeight() < decor.getHeight() - 140f * density) continue;
-                if (labelHits(g) >= 3) {
+                if (loc[1] + v.getHeight() < decor.getHeight() - 170f * density) continue;
+                int hits = labelHits(g);
+                if (hits > bestHits) {
+                    bestHits = hits;
+                    bestNear = describe(v) + " 格=" + childCount + " 标签=" + hits;
+                }
+                if (hits >= 3) {
                     Glass.log("抖音:标签兜底认到原生底栏 " + describe(v)
-                            + " 格=" + childCount);
+                            + " 格=" + childCount + " 标签=" + hits);
                     return v;
                 }
             }
         }
+        lastFail = "上游+标签都没认到 decor=" + decor.getWidth() + "x"
+                + decor.getHeight() + " 遍历=" + visited
+                + (rootViewNear.isEmpty() ? " 无root_view" : " " + rootViewNear)
+                + (bestNear.isEmpty() ? " 无底部候选行" : " 最佳候选 " + bestNear);
         return null;
     }
+
+    private static final String[] TAB_LABELS = {
+            "首页", "朋友", "消息", "我", "Home", "Friends", "Messages", "Profile"};
 
     private static int labelHits(ViewGroup row) {
         java.util.Set<String> hits = new java.util.HashSet<>();
@@ -391,19 +470,13 @@ public final class DouyinDockController {
         int visited = 0;
         while (!stack.isEmpty() && visited++ < 600) {
             View v = stack.pop();
+            // 标签不一定是 TextView 精确文本：格子 contentDescription、
+            // 带角标后缀的文本也算（旧版只认 TextView 全等）。
+            CharSequence cd = v.getContentDescription();
+            if (cd != null) matchLabel(cd.toString().trim(), hits);
             if (v instanceof TextView) {
                 CharSequence t = ((TextView) v).getText();
-                if (t != null) {
-                    String text = t.toString().trim();
-                    if (text.equals("首页") || text.equals("朋友")
-                            || text.equals("消息") || text.equals("我")
-                            || text.equalsIgnoreCase("Home")
-                            || text.equalsIgnoreCase("Friends")
-                            || text.equalsIgnoreCase("Messages")
-                            || text.equalsIgnoreCase("Profile")) {
-                        hits.add(text);
-                    }
-                }
+                if (t != null) matchLabel(t.toString().trim(), hits);
             }
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
@@ -411,6 +484,16 @@ public final class DouyinDockController {
             }
         }
         return hits.size();
+    }
+
+    private static void matchLabel(String text, java.util.Set<String> hits) {
+        if (text.isEmpty() || text.length() > 12) return;
+        for (String label : TAB_LABELS) {
+            if (text.equalsIgnoreCase(label) || text.startsWith(label)) {
+                hits.add(label);
+                return;
+            }
+        }
     }
 
     private static void collectTabs(Holder h) {

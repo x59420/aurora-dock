@@ -127,6 +127,8 @@ public final class PddChrome {
      */
     private static final class FabState {
         final WeakHashMap<View, Float> lifted = new WeakHashMap<View, Float>();
+        /** 漏认起始时刻：瞬时漏认不还原沉底（见 scanPddFabs 还原处）。 */
+        final WeakHashMap<View, Long> missedSince = new WeakHashMap<View, Long>();
         /** 多多视频控件整组抬高记账（与悬浮钮分开，视频页只跑这一套）。 */
         final WeakHashMap<View, Float> videoLifted = new WeakHashMap<View, Float>();
         boolean layoutHooked;
@@ -218,7 +220,16 @@ public final class PddChrome {
             int barTop = barLoc[1] + bar.getHeight() - barH;
             int dockTop = Glass.dockTop(act, decor, rootH, d,
                     barTop + (barH - (int) (64f * d)) / 2);
-            int targetBottom = dockTop - (int) (4f * d);
+            // 几何误算轮次不扫、不还原（日志 14:22:23 dockTop=1475 半屏误算，
+            // 量被封顶 390px 把按钮抬飞；dockTop 还在 2473/2538 间跳）。
+            // 误算时保持上一轮抬高位，等几何可信再扫。
+            if (barTop < rootH * 0.6f || dockTop < rootH * 0.6f
+                    || barTop > rootH || dockTop > rootH) return;
+            // 恢复原生位置（用户 2026-12-20 14:29 三图原生界面）：按钮底边
+            // 停原生底栏上沿上方 4dp（原生图量测间隙约 4dp），不再停
+            // Dock 上沿上方 4dp——Dock 比原生栏高一截，旧目标比原生位
+            // 高约 23px（目标 2460 vs 原生约 2483，barTop=2496）。
+            int targetBottom = barTop - (int) (4f * d);
             int maxLift = (int) (120f * d);
 
             // 多多视频页控件（右侧操作栏/文案/进度条）整组抬高单独一套：
@@ -243,7 +254,7 @@ public final class PddChrome {
             while (!stack.isEmpty() && visited++ < 4000) {
                 View v = stack.poll();
                 if (v == null || v == bar) continue;
-                if (isPddFab(v, root, rootW, rootH, dockTop, d, st)) {
+                if (isPddFab(v, root, rootW, rootH, barTop, d, st)) {
                     cands.add(v);
                     continue; // 最外层已认，子树不再入栈防双重上抬
                 }
@@ -320,13 +331,33 @@ public final class PddChrome {
                 }
             }
             // 不再命中的还原；宿主自己写过 translationY 的不碰。
-            restoreLifts(st.lifted, matched);
+            // 但瞬时漏认不立刻还原：日志里上抬=0/1/2 每秒反复横跳，
+            // 一漏认就还原，按钮沉回内容铺底后的原始底边（2694~2772）
+            // 藏到 Dock 后面，就是用户报的个人中心按钮消失。漏认先
+            // 保持抬高位 3 秒，仍漏认且已脱离窗口才还原；挂在窗口上
+            // 的保持不沉（切格回来还在原位，宿主隐藏时也不打架）。
+            long nowMs = android.os.SystemClock.uptimeMillis();
+            java.util.HashSet<View> keep = new java.util.HashSet<View>(matched);
+            for (View v : new ArrayList<View>(st.lifted.keySet())) {
+                if (v == null || matched.contains(v)) {
+                    if (v != null) st.missedSince.remove(v);
+                    continue;
+                }
+                Long since = st.missedSince.get(v);
+                if (since == null) {
+                    st.missedSince.put(v, nowMs);
+                    since = nowMs;
+                }
+                if (v.isAttachedToWindow() || nowMs - since < 3000L) keep.add(v);
+                else st.missedSince.remove(v);
+            }
+            restoreLifts(st.lifted, keep);
             long sig = matched.size() * 100000L + maxApplied;
             if (sig != st.diagSig) {
                 st.diagSig = sig;
                 Glass.log("Dock:拼多多悬浮按钮上抬=" + matched.size()
                         + " 量=" + maxApplied + "px 目标底边=" + targetBottom
-                        + " dockTop=" + dockTop);
+                        + " dockTop=" + dockTop + " barTop=" + barTop);
             }
         } catch (Throwable ignored) {
         }
@@ -348,7 +379,18 @@ public final class PddChrome {
     /** 右下悬浮按钮几何判据（返回顶部圆钮 / 个人中心红色搜索钮同量级）。 */
     private static boolean isPddFab(View v, ViewGroup root, int rootW, int rootH,
                                     int dockTop, float d, FabState st) {
-        if (!v.isShown() || v.getAlpha() <= 0.02f) return false;
+        if (!v.isShown()) return false;
+        if (v.getAlpha() <= 0.02f) {
+            // 被自家清扫误压 alpha 的悬浮钮救援还原（个人中心按钮消失
+            // 的另一条路：压掉后判据 alpha<=0.02 永远认不回来）。
+            // 只救带搜索/顶部语义的，底栏/色带不碰。
+            if ((hasFabLabel(v) || hasFabLabelDeep(v))
+                    && PddSelfMask.effectiveAlpha(v) > 0.02f) {
+                PddSelfMask.restore(v);
+            } else {
+                return false;
+            }
+        }
         int w = v.getWidth();
         int h = v.getHeight();
         if (w < 32f * d || w > 120f * d) return false;

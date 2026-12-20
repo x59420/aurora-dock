@@ -16,8 +16,10 @@ import com.aurora.dock.Glass;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -59,6 +61,9 @@ import java.util.WeakHashMap;
  *    前先把宿主自己的页面背景（内层画底色的子 View 现有
  *    drawable 复制一份，不是猜色）同步到被 pad 的层，内边距
  *    带画页面色；取不到宿主背景宁可不 pad，内容真铺底。
+ *    例外（2026-12-20 用户截图）：我的页深色与窗口底同色，
+ *    不 pad 最后一行永远滑不到 Dock 上方，这一格强制 pad，
+ *    reserve 按滚动容器窗底实测补齐导航条那截。
  * ③ 没有滚动容器的静态页：撤销页面根内边距补偿，内容真铺
  *    底（静态页 pad 页面根同样留透明带透窗口底）。
  * 首页只 pad 卡片子层，页面根/背景层不动铺满屏底；切格把
@@ -373,23 +378,49 @@ public final class SimuChrome {
         // ② 滚动容器内边距补偿：先同步宿主自己的页面背景到被
         // pad 的层，内边距带才画页面色不透窗口底；取不到不 pad。
         // ③ 静态页不 pad 页面根，内容真铺底。切格先还原旧账。
+        // 2026-12-20 用户截图：我的页最后一行「设置」被 Dock
+        // 挡住、往上滑也滑不上来。日志 13:15:24 上传覆盖本次：
+        // 选中格=4 页面根 ScrollView 1280x2772、滚动容器=1、
+        // 背景同步=0、补内边距=0——整链无背景，旧口径取不到
+        // 整页纯色就不 pad，最后一行永远停在 Dock 后面。我的
+        // 页是深色页、窗口底同为深色 #ff100e1c，内边距带透明
+        // 透的正是页面同色底，不多出底色带，这一格强制 pad；
+        // 其它格维持取不到背景不 pad，防浅色页透深色窗口底
+        // （0.2.40 实证）。reserve 口径一并修正：container 已
+        // 拉满物理屏底 2772、可见区底 2707，旧 reserve=247px
+        // 只够到 2525、仍在 Dock 上沿 2473 下方，pad 了最后
+        // 一行也露不全。按滚动容器窗底实测 need = 窗底 -
+        // (可见区底 - reserve)，我的页 = 2772-(2707-247)
+        // =312px，滚到底最后一行底停 2460 = Dock 上沿上方
+        // 4dp，与首页同口径；clipToPadding 已由 padOne 放开，
+        // 滚动中内容照样从 Dock 后面过，不整体抬高页面。
         restoreCardMarginExcept(null);
         restoreBtnTyExcept(null);
         List<View> scrollables = best instanceof ViewGroup
                 ? collectScrollables((ViewGroup) best, rootW, rootH)
                 : new ArrayList<View>();
-        Set<View> targets = new HashSet<View>();
+        android.graphics.Rect visibleFrame = new android.graphics.Rect();
+        act.getWindow().getDecorView()
+                .getWindowVisibleDisplayFrame(visibleFrame);
+        int visibleBottom = visibleFrame.bottom > 0
+                ? visibleFrame.bottom : rootH;
+        Map<View, Integer> targets = new HashMap<View, Integer>();
         int bgSynced = 0;
+        int maxNeed = 0;
         for (View v : scrollables) {
-            if (syncHostBackground(v)) {
-                targets.add(v);
-                bgSynced++;
-            }
+            boolean synced = syncHostBackground(v);
+            if (synced) bgSynced++;
+            if (!synced && sel != 4) continue;
+            int need = windowBottom(v) - (visibleBottom - reserve);
+            if (need <= 0) continue;
+            targets.put(v, need);
+            if (need > maxNeed) maxNeed = need;
         }
-        restorePaddedExcept(targets);
+        restorePaddedExcept(targets.keySet());
         int padded = 0;
-        for (View v : targets) {
-            if (padOne(v, reserve)) padded++;
+        for (Map.Entry<View, Integer> e : targets.entrySet()) {
+            padOne(e.getKey(), e.getValue().intValue());
+            padded++;
         }
         if (sel != lastAppliedSel || padded > 0) {
             View pageRoot = best instanceof ViewGroup
@@ -402,7 +433,8 @@ public final class SimuChrome {
                                     + " bg=" + bgDesc(pageRoot))
                     + " 滚动容器=" + scrollables.size()
                     + " 背景同步=" + bgSynced
-                    + " 补内边距=" + padded + " reserve=" + reserve + "px"
+                    + " 补内边距=" + padded + " reserve="
+                    + (maxNeed > 0 ? maxNeed : reserve) + "px"
                     + " container底=" + (best.getTop() + best.getHeight())
                     + "/" + rootH + " decorBg=" + decorBgDesc(act));
         }

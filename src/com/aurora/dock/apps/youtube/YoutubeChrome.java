@@ -241,10 +241,26 @@ public final class YoutubeChrome {
                         YoutubeSelfMask.restore(v);
                         rescued = true;
                     }
+                    // 被压的常是链接外层容器（中间＋几何清扫误认
+                    // ComponentHost，2026-12-20 隐私权政策消失），
+                    // 文字层自己 alpha=1.0 诊断看着正常。祖先链上
+                    // 登记过的 alpha 遮罩一并还原，两行都露出来。
+                    android.view.ViewParent fp = v.getParent();
+                    int fguard = 0;
+                    while (fp instanceof View && fguard++ < 8) {
+                        View fv = (View) fp;
+                        if (fv == bar) break;
+                        if (YoutubeSelfMask.masked(fv)) {
+                            YoutubeSelfMask.restore(fv);
+                            rescued = true;
+                        }
+                        fp = fv.getParent();
+                    }
                     v.getLocationInWindow(loc);
                     int textBottom = loc[1] + v.getHeight();
                     sb.append('[').append(t).append(' ')
-                            .append(loc[1]).append('-').append(textBottom)
+                            .append(loc[0]).append('-').append(loc[0] + v.getWidth())
+                            .append(',').append(loc[1]).append('-').append(textBottom)
                             .append(" alpha=").append(v.getAlpha())
                             .append(textBottom > dockTop ? " 被Dock压" : " Dock上方")
                             .append(rescued ? " 已救援" : "").append("] ");

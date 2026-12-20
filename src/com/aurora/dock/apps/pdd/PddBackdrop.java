@@ -191,8 +191,15 @@ public final class PddBackdrop {
         srcInRegion.offset(-region.left, -region.top);
         if (useContent) src = contentSrc;
         if (src.width() < 8 || src.height() < 8) return;
-        int sw = Math.max(8, Math.round(region.width() / downscaleFactor));
-        int sh = Math.max(8, Math.round(region.height() / downscaleFactor));
+        // 领券采样降半分辨率（用户 14:30 采样还是延迟）：SDK>=33 时
+        // downscaleFactor=1，内容根全分辨率 1280x468 同步 draw + 三张
+        // 全尺寸位图合成全在主线程，每泵几十毫秒，采样和页面一起迟。
+        // 玻璃后面还要模糊，半分辨率足够；离开领券常规采集按尺寸
+        // 不符自动重建全尺寸位图。
+        int sw = Math.max(8, Math.round(region.width() / 2f));
+        int sh = Math.max(8, Math.round(region.height() / 2f));
+        int dw = Math.max(8, Math.round(src.width() / 2f));
+        int dh = Math.max(8, Math.round(src.height() / 2f));
         try {
             if (ui == null || ui.isRecycled() || ui.getWidth() != sw || ui.getHeight() != sh) {
                 releaseBitmaps();
@@ -202,9 +209,9 @@ public final class PddBackdrop {
                 uiValid = false;
             }
             if (couponBmp == null || couponBmp.isRecycled()
-                    || couponBmp.getWidth() != src.width()
-                    || couponBmp.getHeight() != src.height()) {
-                couponBmp = Bitmap.createBitmap(src.width(), src.height(),
+                    || couponBmp.getWidth() != dw
+                    || couponBmp.getHeight() != dh) {
+                couponBmp = Bitmap.createBitmap(dw, dh,
                         Bitmap.Config.ARGB_8888);
             }
         } catch (Throwable t) {
@@ -302,10 +309,12 @@ public final class PddBackdrop {
                 // 画进 dest：只画它自己的树，Dock 玻璃不在树里不回授。
                 Canvas dc = new Canvas(dest);
                 dc.drawColor(0, PorterDuff.Mode.CLEAR);
+                dc.scale(dest.getWidth() / (float) src.width(),
+                        dest.getHeight() / (float) src.height());
                 // 只画采样条带：不裁剪时整棵 RN 树每采一帧全遍历，
                 // 主线程被采样占住、画面本身也跟着迟。裁到 src 后
                 // 条带外子节点快速剔除。
-                dc.clipRect(0, 0, dest.getWidth(), dest.getHeight());
+                dc.clipRect(0, 0, src.width(), src.height());
                 dc.translate(-src.left, -src.top);
                 croot.draw(dc);
                 couponListener.onPixelCopyFinished(PixelCopy.SUCCESS);
@@ -344,9 +353,13 @@ public final class PddBackdrop {
     private final Runnable fastPump = new Runnable() {
         @Override public void run() {
             if (!textureLive && !fastPumpEnabled) return;
+            long t0 = SystemClock.uptimeMillis();
             if (liveActive && (fastPumpGate == null
                     || fastPumpGate.getAsBoolean())) pump();
-            main.postDelayed(this, 25L);
+            // 固定节拍：旧写法泵完再等 25ms，单泵耗时全叠进间隔
+            // （领券内容根 draw 几十毫秒时实际只有十几 fps）。
+            long spent = SystemClock.uptimeMillis() - t0;
+            main.postDelayed(this, Math.max(0L, 25L - spent));
         }
     };
 

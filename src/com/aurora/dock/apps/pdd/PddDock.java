@@ -304,12 +304,10 @@ public final class PddDock {
         // videoPage 由 takeOverBand/isPromoPage 每拍刷新；采样照常。
         noteSamplingPage(h);
         if (videoPage) {
-            // 多多视频保留原生：主内容让位守卫注销（第7项），宿主写回
-            // 高度/边距/内边距不再被分发点改回；离开视频重新登记。
-            if (h.pddMainContent != null) {
-                PddLayoutGuard.release(h.pddMainContent, PddLayoutGuard.HEIGHT
-                        | PddLayoutGuard.BOTTOM_MARGIN | PddLayoutGuard.PADDING_BOTTOM);
-            }
+            // 多多视频保留原生：主内容让位不光注销守卫，还要把让位写
+            // 的高/下边距/下内边距写回原值（见 restoreContentInset），
+            // 不然整页画面+控件沉到原生底栏下面。离开视频重新登记。
+            restoreContentInset(h);
             return;
         }
         try {
@@ -379,6 +377,57 @@ public final class PddDock {
             content.requestLayout();
             com.aurora.dock.Glass.log("Dock:拼多多内容让位（主内容 " + content.getClass().getSimpleName()
                     + "，这个实例只写这一次）");
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 进多多视频把主内容让位整套还回去：高/下边距/下内边距写回首次
+     * 登记的原值并注销守卫。以前只 release 注销、值没人写回，主内容
+     * 一直 MATCH_PARENT+边距 0+内边距 0 铺到屏底，画面和控件整页
+     * 下沉一个底栏高（用户 2026-12-20 14:33「不止控件，还有画面」；
+     * 日志 14:32:49 上传覆盖，主内容底 2772/底栏上沿 2634、padB=0）。
+     * 原值里若本来就没有底栏占位（首次登记时已被改过），按原生底栏
+     * 高补下边距兜底，内容底边停回底栏上沿。没让位过（冷启动直进
+     * 视频）一个像素不动。幂等：还原后清记账，离开视频 contentInset
+     * 按还原后的值重新登记让位。
+     */
+    public static void restoreContentInset(PddDockController.Holder h) {
+        try {
+            if (h == null || h.pddMainContent == null) return;
+            View content = h.pddMainContent;
+            if (!INSET_DONE.containsKey(content)) {
+                PddLayoutGuard.release(content, PddLayoutGuard.HEIGHT
+                        | PddLayoutGuard.BOTTOM_MARGIN
+                        | PddLayoutGuard.PADDING_BOTTOM);
+                return;
+            }
+            int[] orig = PddLayoutGuard.restoreOriginals(content,
+                    PddLayoutGuard.HEIGHT | PddLayoutGuard.BOTTOM_MARGIN
+                            | PddLayoutGuard.PADDING_BOTTOM);
+            INSET_DONE.remove(content);
+            PAD_ZEROED.remove(content);
+            int reserve = 0;
+            ViewGroup.LayoutParams lp = content.getLayoutParams();
+            if (lp != null && lp.height == ViewGroup.LayoutParams.MATCH_PARENT
+                    && content.getPaddingBottom() == 0
+                    && (!(lp instanceof ViewGroup.MarginLayoutParams)
+                            || ((ViewGroup.MarginLayoutParams) lp).bottomMargin == 0)) {
+                reserve = Math.max(1, h.barOrigH > 0 ? h.barOrigH
+                        : (h.bar == null ? 0 : h.bar.getHeight()));
+                if (lp instanceof ViewGroup.MarginLayoutParams && reserve > 0) {
+                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = reserve;
+                    content.setLayoutParams(lp);
+                } else {
+                    reserve = 0;
+                }
+            }
+            content.requestLayout();
+            com.aurora.dock.Glass.log("Dock:拼多多视频主内容让位已还原"
+                    + " 原高=" + (orig == null ? "无登记" : String.valueOf(orig[1]))
+                    + " 原下边距=" + (orig == null ? "-" : String.valueOf(orig[2]))
+                    + " 原下内边距=" + (orig == null ? "-" : String.valueOf(orig[3]))
+                    + " 兜底占位=" + reserve + "px");
         } catch (Throwable ignored) {
         }
     }

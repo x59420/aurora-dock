@@ -82,6 +82,9 @@ public final class KuaishouSelfMask {
                     View v = FRAME_BG.get(i);
                     try {
                         if (v == null || !v.isAttachedToWindow()) continue;
+                        // 评论输入层误登记救援：注销并还原原背景，
+                        // 不许逐帧守卫把输入框底色一直摘着。
+                        if (isCommentInputLayer(v)) { restoreBackground(v); continue; }
                         if (v.getBackground() != null) v.setBackground(null);
                         if (v.getForeground() != null) v.setForeground(null);
                     } catch (Throwable ignored) {
@@ -101,6 +104,14 @@ public final class KuaishouSelfMask {
                     View v = FRAME_ALPHA.get(i);
                     try {
                         if (v == null || !v.isAttachedToWindow()) continue;
+                        if (isCommentInputLayer(v)) {
+                            synchronized (ALPHA_KILLED) { ALPHA_KILLED.remove(v); }
+                            restore(v);
+                            Glass.warnOnce("ks-comment-rescue",
+                                    "SelfMask:评论输入层误压已救援还原（"
+                                            + v.getClass().getSimpleName() + "）");
+                            continue;
+                        }
                         if (v.getAlpha() > 0.01f) v.setAlpha(0f);
                     } catch (Throwable ignored) {
                     }
@@ -167,6 +178,58 @@ public final class KuaishouSelfMask {
         return false;
     }
 
+    /**
+     * 评论输入层（2026-12-20 用户对照图：同一评论区一张有输入框、
+     * 一张没有；日志 13:27:23/13:39:44 两次「底栏伴生层压掉
+     * CommentBottomEditorRelativeLayout 1208x125」实锤）。
+     * 输入框正贴屏底、整宽、矮、无背景，几何上和原生底栏伴生层
+     * 一模一样，wipeBand 整条清扫把它和装它的 FrameLayout/
+     * LinearLayout 一起 alpha 压 0，逐帧守卫再守住不让回来——
+     * 有时落在带外/没走 wipeBand 那轮就正常，所以「有时消失」。
+     * 认法：自己或祖先是评论编辑/表情条类名，或矮容器子树里装着
+     * EditText/评论编辑层。原生底栏里永远没有输入框，误伤面为零；
+     * 高容器（整块评论面板）不算，底色清扫照常。
+     */
+    public static boolean isCommentInputLayer(View v) {
+        try {
+            if (v == null) return false;
+            if (v instanceof android.widget.EditText) return true;
+            String cn = v.getClass().getSimpleName();
+            if (cn.contains("CommentBottomEditor") || cn.contains("CommentEditor")
+                    || cn.contains("EmojiQuickSend")) return true;
+            android.view.ViewParent par = v.getParent();
+            int guard = 0;
+            while (par instanceof View && guard++ < 8) {
+                String pn = par.getClass().getSimpleName();
+                if (pn.contains("CommentBottomEditor") || pn.contains("CommentEditor")
+                        || pn.contains("EmojiQuickSend")) return true;
+                par = ((View) par).getParent();
+            }
+            if (!(v instanceof android.view.ViewGroup)) return false;
+            View root = v.getRootView();
+            int rh = root == null ? 0 : root.getHeight();
+            if (rh > 0 && v.getHeight() > rh * 0.30f) return false;
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(v);
+            int budget = 160;
+            while (!q.isEmpty() && budget-- > 0) {
+                View cur = q.poll();
+                if (cur != v) {
+                    if (cur instanceof android.widget.EditText) return true;
+                    String sn = cur.getClass().getSimpleName();
+                    if (sn.contains("CommentBottomEditor") || sn.contains("CommentEditor")
+                            || sn.contains("EmojiQuickSend")) return true;
+                }
+                if (cur instanceof android.view.ViewGroup) {
+                    android.view.ViewGroup g = (android.view.ViewGroup) cur;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     public static boolean isCouponStrip(View v) {
         try {
             if (v == null || v.getWidth() <= 0) return false;
@@ -190,6 +253,9 @@ public final class KuaishouSelfMask {
     public static void clearBackground(View v) {
         if (v == null) return;
         if (isCouponStrip(v)) { restoreBackground(v); return; }
+        // 评论输入层不摘背景：摘了输入框变透明压在评论列表上，
+        // 已摘的当场还原（见 isCommentInputLayer）。
+        if (isCommentInputLayer(v)) { restoreBackground(v); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -230,6 +296,7 @@ public final class KuaishouSelfMask {
     public static void guardBackground(View v) {
         if (v == null) return;
         if (isCouponStrip(v)) { restoreBackground(v); return; }
+        if (isCommentInputLayer(v)) { restoreBackground(v); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -289,6 +356,11 @@ public final class KuaishouSelfMask {
                 try {
                     if (!v.isAttachedToWindow()) {
                         ALPHA_KILLED.remove(v);
+                        continue;
+                    }
+                    if (isCommentInputLayer(v)) {
+                        ALPHA_KILLED.remove(v);
+                        restore(v);
                         continue;
                     }
                     if (scrollingContentToRescue(v)) {
@@ -568,6 +640,37 @@ public final class KuaishouSelfMask {
     }
 
     /**
+     * 把 v 子树里被我们摘掉背景的层全部还原（商城卡片恢复不透明用）：
+     * 卡片本体 bg 可能本就是空的，不透明底是子层画的，底带清扫把
+     * 子层背景摘了卡片就透。还原即移出登记表，逐帧守卫不再摘它们；
+     * 再次被清扫登记由调用方在清扫判据里保护（商城带内容层不摘）。
+     */
+    public static void restoreBackgroundsUnder(View v) {
+        if (v == null) return;
+        synchronized (ORIGINAL_BG) {
+            for (View cur : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
+                try {
+                    if (cur == null) continue;
+                    boolean under = false;
+                    View walk = cur;
+                    int guard = 0;
+                    while (walk != null && guard++ < 32) {
+                        if (walk == v) { under = true; break; }
+                        android.view.ViewParent par = walk.getParent();
+                        walk = par instanceof View ? (View) par : null;
+                    }
+                    if (!under) continue;
+                    android.graphics.drawable.Drawable d = ORIGINAL_BG.remove(cur);
+                    android.graphics.drawable.Drawable f = ORIGINAL_FG.remove(cur);
+                    try { cur.setBackground(d); } catch (Throwable ignored) {}
+                    try { cur.setForeground(f); } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    /**
      * 把 root 里被我们压 alpha 的层全部还原（视频区保留原生用）：
      * except1/except2 是原生底栏与它的模糊层，遮罩保留。
      */
@@ -601,6 +704,13 @@ public final class KuaishouSelfMask {
     public static void mask(View v) {
         if (v == null) return;
         if (isCouponStrip(v)) return;
+        // 评论输入层绝不压 alpha，已压的当场救援还原——
+        // wipeBand/killBandHard/reclear 哪条路进来都堵在这里。
+        if (isCommentInputLayer(v)) {
+            synchronized (ALPHA_KILLED) { ALPHA_KILLED.remove(v); }
+            restore(v);
+            return;
+        }
         synchronized (ORIGINAL) {
             if (!ORIGINAL.containsKey(v)) ORIGINAL.put(v, v.getAlpha());
         }

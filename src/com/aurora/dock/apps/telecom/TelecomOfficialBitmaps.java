@@ -224,6 +224,12 @@ public final class TelecomOfficialBitmaps {
     private static final Bitmap[] CACHE = new Bitmap[DATA.length];
 
     public static void draw(Canvas c, Paint p, float k, int index, boolean filled) {
+        // 官方位图 0.2.51 换上、电信闪退 0.2.52 首报（无栈不能定罪）：
+        // 解码/绘制任何异常只丢这一格图标，绝不带崩宿主。
+        try { drawInner(c, p, k, index, filled); } catch (Throwable ignored) { }
+    }
+
+    private static void drawInner(Canvas c, Paint p, float k, int index, boolean filled) {
         // 原图原色不重染（用户 2026-12-19 定「原图是什么就是什么」）：
         // 解码出的官方位图像素原样画，笔刷色不再改写任何像素。
         int i = index * 2 + (filled ? 1 : 0);

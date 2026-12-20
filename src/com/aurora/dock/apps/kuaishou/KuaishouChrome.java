@@ -76,6 +76,12 @@ public final class KuaishouChrome {
         // 延伸打架熔断：同一容器扩了又被宿主写回，4 趟停手 30 秒
         // （番茄同法），不然逐趟 requestLayout 把页面抖闪。
         final WeakHashMap<View, long[]> expandFight = new WeakHashMap<View, long[]>();
+        String navFixSig = "";
+        // 频道延伸动过的层（高度/边距/父 padding/clip）：评论区打开时
+        // 按原值还原恢复原生，关掉后扫描重新延伸。clip 原值单独记。
+        final WeakHashMap<View, Boolean> extended = new WeakHashMap<View, Boolean>();
+        final WeakHashMap<View, Boolean> clipOrig = new WeakHashMap<View, Boolean>();
+        boolean commentNative;
     }
 
     private static final WeakHashMap<Activity, State> STATES =
@@ -259,10 +265,19 @@ public final class KuaishouChrome {
                 decor.getViewTreeObserver().addOnPreDrawListener(
                         new android.view.ViewTreeObserver.OnPreDrawListener() {
                             @Override public boolean onPreDraw() {
+                                enforceNavBar(act, bar, st);
                                 // 点击动画把控件往上带时绘制前压回钉定位；
                                 // 只防上跑，宿主下沉隐藏不打架。
                                 for (View w : new ArrayList<View>(st.bandWrappers.keySet())) {
                                     if (w != null && w.isAttachedToWindow()) {
+                                        // 评论输入层误登记救援：这条绘制前
+                                        // 直摘绕过 SelfMask 中央闸，必须同闸
+                                        // （输入框背景被逐帧摘掉就变透明）。
+                                        if (KuaishouSelfMask.isCommentInputLayer(w)) {
+                                            st.bandWrappers.remove(w);
+                                            KuaishouSelfMask.restoreBackground(w);
+                                            continue;
+                                        }
                                         if (w.getBackground() != null) w.setBackground(null);
                                         if (w.getForeground() != null) w.setForeground(null);
                                     }
@@ -289,6 +304,57 @@ public final class KuaishouChrome {
                             scan(act, bar, origBarH, st);
                         }
                     });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 导航栏绘制前守卫（2026-12-20 用户报：关注/发现/同城/热门切换
+     * 频道时系统导航栏底色跳一下）。颜色/分隔线/对比度/setSystemUi
+     * Visibility 已有入口钩子在写之前截，但宿主切频道还有别的写
+     * 法（WindowInsetsController、decorFitsSystemWindows 等不经那
+     * 些入口），控制器 applyNavBar 又是 200ms 轮询、切频道后还有
+     * 450ms 沉降，中间几帧导航栏那条就露出底色闪一下。绘制前每帧
+     * 复查：值不对当帧压回透明+补 LAYOUT_HIDE_NAVIGATION，画出来
+     * 之前就是干净的。只在底栏还挂在屏上时管（Dock 在的页面），
+     * 值都对时零写入。纠正了什么打诊断行，下轮日志能对是哪一项
+     * 被宿主刷回。
+     */
+    private static void enforceNavBar(Activity act, ViewGroup bar, State st) {
+        try {
+            if (act == null || bar == null || !bar.isShown()
+                    || !bar.isAttachedToWindow()) return;
+            android.view.Window w = act.getWindow();
+            if (w == null) return;
+            StringBuilder fixed = new StringBuilder();
+            if (w.getNavigationBarColor() != android.graphics.Color.TRANSPARENT) {
+                fixed.append("color=").append(
+                        Integer.toHexString(w.getNavigationBarColor())).append(' ');
+                w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 28
+                    && w.getNavigationBarDividerColor()
+                            != android.graphics.Color.TRANSPARENT) {
+                fixed.append("divider ");
+                w.setNavigationBarDividerColor(android.graphics.Color.TRANSPARENT);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 29
+                    && w.isNavigationBarContrastEnforced()) {
+                fixed.append("contrast ");
+                w.setNavigationBarContrastEnforced(false);
+            }
+            View decor = w.getDecorView();
+            int f = decor.getSystemUiVisibility();
+            int want = f | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            if (want != f) {
+                fixed.append("flags=").append(Integer.toHexString(f)).append(' ');
+                decor.setSystemUiVisibility(want);
+            }
+            if (fixed.length() > 0 && !fixed.toString().equals(st.navFixSig)) {
+                st.navFixSig = fixed.toString();
+                Glass.log("Dock:快手导航栏绘制前纠正 " + fixed);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -371,6 +437,74 @@ public final class KuaishouChrome {
         ArrayDeque<View> stack = new ArrayDeque<View>();
         stack.add(root);
         int[] loc = new int[2];
+        // 先收集再处理：评论区/商城判据要全树证据，处理中途才认到
+        // 评论层时前面几层已经延伸完了（评论 recycler 本身就被延伸过，
+        // 日志 13:36:16）。收集一遍顺带认页，处理走同一份名单。
+        ArrayList<View> all = new ArrayList<View>();
+        boolean commentOpen = false;
+        int commentPanelH = 0, commentPanelTop = 0;
+        boolean mallPage = false;
+        int collectBudget = 9000;
+        while (!stack.isEmpty() && collectBudget-- > 0) {
+            View v = stack.pollLast();
+            v.getLocationInWindow(loc);
+            if (v != root && (loc[0] + v.getWidth() <= 0 || loc[0] >= rootW)) continue;
+            all.add(v);
+            String cn = v.getClass().getSimpleName();
+            if (v.isShown() && (cn.contains("CommentSlide")
+                    || cn.contains("CommentBottomEditor"))) {
+                commentOpen = true;
+                if (cn.contains("CommentSlide")) {
+                    commentPanelH = v.getHeight();
+                    commentPanelTop = loc[1];
+                }
+            }
+            if (cn.contains("MerchantHome") || cn.contains("MallRoot")) {
+                mallPage = true;
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.add(g.getChildAt(i));
+            }
+        }
+        if (commentOpen) {
+            // 精选点开评论区画面变窄（2026-12-20 用户报，日志覆盖：
+            // 13:36:16 CommentSlideOptRecyclerView h=1313 被延伸，
+            // 此前 feed 链含 ScaleHelpView h=2629 gap=143 被延伸改
+            // MATCH_PARENT 并登记守卫）。ScaleHelpView 是宿主评论滑动
+            // 时缩放画面的层，高度被我们钉死、守卫不许宿主改，缩放
+            // 计算带偏，画面比原生窄。评论区开着整段不扫：已延伸的
+            // 层按原值还原（高度/边距/padding/clip），画面恢复原生；
+            // 评论区盖住底部，底色带这时不露。关掉后扫描重新延伸。
+            int restored = 0;
+            for (View v : new ArrayList<View>(st.extended.keySet())) {
+                if (KuaishouLayoutGuard.restoreOrig(v)) restored++;
+                Boolean clip = st.clipOrig.remove(v);
+                if (clip != null && v instanceof ViewGroup) {
+                    ((ViewGroup) v).setClipToPadding(clip.booleanValue());
+                }
+                v.requestLayout();
+            }
+            st.extended.clear();
+            st.clipOrig.clear();
+            // 评论输入层若被底带清扫登记进 bandWrappers，绘制前直摘
+            // 会把输入框背景逐帧摘掉：认到评论开着当场注销+还原。
+            for (View w : new ArrayList<View>(st.bandWrappers.keySet())) {
+                if (w != null && KuaishouSelfMask.isCommentInputLayer(w)) {
+                    st.bandWrappers.remove(w);
+                    KuaishouSelfMask.restoreBackground(w);
+                    KuaishouSelfMask.restore(w);
+                }
+            }
+            if (!st.commentNative) {
+                st.commentNative = true;
+                Glass.log("Dock:快手评论区开着恢复原生不延伸 还原=" + restored
+                        + " 评论列表高=" + commentPanelH
+                        + " 顶=" + commentPanelTop + "/" + rootH);
+            }
+            return;
+        }
+        st.commentNative = false;
         int expanded = 0, cleared = 0, budget = 9000;
         StringBuilder names = new StringBuilder();
         // 拉伸诊断（2026-12-18 用户报快手画面拉伸，日志未覆盖该时段）：
@@ -379,15 +513,9 @@ public final class KuaishouChrome {
         // 影响 Dock 玻璃内画面，不进这条日志）。
         StringBuilder stretchDiag = new StringBuilder();
         String nearMiss = "";
-        while (!stack.isEmpty() && budget-- > 0) {
-            View v = stack.pollLast();
+        for (int ai = 0; ai < all.size() && budget-- > 0; ai++) {
+            View v = all.get(ai);
             v.getLocationInWindow(loc);
-            // 横向完全屏外（pager 邻页）整枝剪掉，预算留给在屏页。
-            if (v != root && (loc[0] + v.getWidth() <= 0 || loc[0] >= rootW)) continue;
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.add(g.getChildAt(i));
-            }
             if (v == root || v == bar || !v.isShown()) continue;
             if (v.getWidth() < rootW * 0.8f) continue;
             // 装底栏的整宽包装层：只摘背景/前景并登记绘制前守卫，
@@ -415,20 +543,47 @@ public final class KuaishouChrome {
                 KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.HEIGHT | KuaishouLayoutGuard.BOTTOM_MARGIN);
             } else if (tall && gapBelow >= 12f * d && gapBelow <= 220f * d) {
                 if (containsView(v, bar)) continue;
+                // 缩放辅助层/评论层永不延伸：ScaleHelpView 的高度是
+                // 宿主评论滑动缩放画面的计算基准，钉成 MATCH_PARENT
+                // 画面就比原生窄（见上 commentOpen 还原）。它不带
+                // 内容铺底，播放器链照常延伸，底色不受影响。
+                String vcn = v.getClass().getSimpleName();
+                if (vcn.contains("ScaleHelp") || vcn.contains("Comment")) {
+                    continue;
+                }
+                // 评论面板容器（装 CommentSlide 的那层 FrameLayout，
+                // 日志 13:36:16 与列表一起被延伸 h=1313）永不延伸：
+                // 它高度是宿主滑动动画的，延伸登记的原值是动画中途
+                // 的半截高，还原写回去面板就只有半截（2026-12-20
+                // 用户报）。只认直接子层是评论层，不误伤 feed 祖先链。
+                if (v instanceof ViewGroup) {
+                    ViewGroup vg = (ViewGroup) v;
+                    boolean panelBox = false;
+                    for (int ci = 0; ci < vg.getChildCount(); ci++) {
+                        String ccn = vg.getChildAt(ci).getClass().getSimpleName();
+                        if (ccn.contains("CommentSlide")
+                                || ccn.contains("CommentBottomEditor")) {
+                            panelBox = true;
+                            break;
+                        }
+                    }
+                    if (panelBox) continue;
+                }
                 boolean changed = false;
                 ViewParent p = v.getParent();
                 if (p instanceof ViewGroup && p != root) {
                     ViewGroup parent = (ViewGroup) p;
                     if (parent.getPaddingBottom() != 0) {
+                        st.extended.put(parent, Boolean.TRUE);
                         KuaishouLayoutGuard.ownPaddingBottom(parent,
                                 parent.getPaddingBottom(), 0);
                         parent.setPadding(parent.getPaddingLeft(), parent.getPaddingTop(),
                                 parent.getPaddingRight(), 0);
                         changed = true;
                     }
-                    if (releaseBottomClip(parent)) changed = true;
+                    if (releaseBottomClip(parent, st)) changed = true;
                 }
-                if (v instanceof ViewGroup && releaseBottomClip((ViewGroup) v)) changed = true;
+                if (v instanceof ViewGroup && releaseBottomClip((ViewGroup) v, st)) changed = true;
                 // padding 带白底（丝目/电信同病）：容器延伸到屏底但
                 // paddingBottom 还留着，非滚动容器那截带里只有它自己
                 // 的白背景、没有真内容，Dock 后就是白底。真滚动容器
@@ -441,6 +596,11 @@ public final class KuaishouChrome {
                             v.getPaddingRight(), 0);
                     changed = true;
                 }
+                // 守卫每轮都登记（ownHeight/ownBottomMargin 无条件调），
+                // extended 必须无条件记：只记 changed 的话，首轮已是
+                // MATCH_PARENT 的层评论打开时不在还原名单里，守卫继续
+                // 钉高和宿主缩放打架，画面横向压窄人细长。
+                st.extended.put(v, Boolean.TRUE);
                 ViewGroup.LayoutParams lp = v.getLayoutParams();
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
                     ViewGroup.MarginLayoutParams mp = (ViewGroup.MarginLayoutParams) lp;
@@ -458,6 +618,7 @@ public final class KuaishouChrome {
                     }
                 }
                 if (changed) { noteExpand(st, v);
+                    st.extended.put(v, Boolean.TRUE);
                     v.requestLayout();
                     expanded++;
                     if (names.length() < 120) names.append(v.getClass().getSimpleName()).append(' ');
@@ -472,15 +633,40 @@ public final class KuaishouChrome {
                     nearMiss = v.getClass().getSimpleName() + " gap=" + gapBelow
                             + " h=" + v.getHeight() + " padB=" + v.getPaddingBottom();
                 }
-            } else if (tall && gapBelow >= -16f * d && gapBelow <= 12f * d
-                    && v instanceof ViewGroup) {
+            } else if (tall && gapBelow >= -16f * d && gapBelow <= 12f * d) {
                 // 已贴屏底但 padding 裁切：关 clip 让内容进 Dock 后面。
                 if (containsView(v, bar)) continue;
                 boolean changed = false;
-                if (v.getPaddingBottom() >= 16f * d
-                        && releaseBottomClip((ViewGroup) v)) changed = true;
+                // 商城底色还是没去除（2026-12-20 日志覆盖：商城页每轮
+                // 近失=SelectShapeView gap=0 h=2350 w=1280 bg=true，从未
+                // 被清）：整宽高层已贴屏底、自己带一层纯底色（商城内容
+                // 底板），旧分支只关 clip/清 padding，背景原样留着，
+                // Dock 后就是一整块白。纯底板层（无可点+文字的真内容、
+                // 或类名就是 ShapeView 底板）只摘背景/前景并预登记逐帧
+                // 守卫，子 View 照常画；内容卡片照旧保护不摘。
+                boolean shapeSheet = v.getClass().getSimpleName()
+                        .contains("ShapeView");
+                if ((v.getBackground() != null || v.getForeground() != null)
+                        && !KuaishouSelfMask.isCouponStrip(v)
+                        && ((shapeSheet && !(mallPage && hasInteractiveContent(v)))
+                                || (!isContentCard(v, bar, d)
+                                && !hasInteractiveContent(v)))) {
+                    KuaishouSelfMask.guardBackground(v);
+                    st.bandWrappers.put(v, Boolean.TRUE);
+                    cleared++;
+                    if (names.length() < 120) {
+                        names.append(v.getClass().getSimpleName())
+                                .append("(sheet) ");
+                    }
+                    changed = true;
+                }
+                if (v instanceof ViewGroup && v.getPaddingBottom() >= 16f * d
+                        && releaseBottomClip((ViewGroup) v, st)) changed = true;
                 // 已贴屏底的非滚动容器同理：padding 带只有白背景。
                 if (!isScrollContainer(v) && v.getPaddingBottom() > 0) {
+                    // 同 tall 分支：登记守卫就要进 extended 还原名单，
+                    // 贴屏底分支此前漏记，评论打开 padding 还原不回来。
+                    st.extended.put(v, Boolean.TRUE);
                     KuaishouLayoutGuard.ownPaddingBottom(v, v.getPaddingBottom(), 0);
                     v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                             v.getPaddingRight(), 0);
@@ -489,7 +675,7 @@ public final class KuaishouChrome {
                 ViewParent p = v.getParent();
                 if (p instanceof ViewGroup && p != root
                         && ((ViewGroup) p).getPaddingBottom() >= 16f * d
-                        && releaseBottomClip((ViewGroup) p)) changed = true;
+                        && releaseBottomClip((ViewGroup) p, st)) changed = true;
                 if (changed) {
                     expanded++;
                     if (names.length() < 120) {
@@ -510,6 +696,13 @@ public final class KuaishouChrome {
                 // 不受内容卡片保护——它的白底正是商城 Dock 后白带，
                 // 只摘包装层背景，横条本体在 SelfMask 中央闸放行。
                 if (KuaishouSelfMask.isCouponStrip(v)) continue;
+                // 商城卡片保持抬高但变透明（2026-12-20 用户报，原生
+                // 不透明）：底带清扫把带文字/可点的卡片层背景摘了，
+                // 卡片就透。商城页带真内容的层不摘（底板/包装层无
+                // 内容照摘，商城底色照去），已摘的在抬高处还原。
+                if (mallPage && (hasCouponText(v) || hasInteractiveContent(v))) {
+                    continue;
+                }
                 if (isContentCard(v, bar, d)
                         && !(v.getHeight() <= 280f * d
                                 && KuaishouSelfMask.hasCouponText(v))) continue;
@@ -580,14 +773,19 @@ public final class KuaishouChrome {
     }
 
     /** 开底边裁剪但保留顶栏裁剪（抖音 releaseBottomClip 同法，防透顶栏）。 */
-    private static boolean releaseBottomClip(ViewGroup v) {
+    private static boolean releaseBottomClip(ViewGroup v, State st) {
         if (v.getPaddingTop() > 0) {
             boolean changed = false;
             if (!v.getClipToPadding()) {
+                if (!st.clipOrig.containsKey(v)) {
+                    st.clipOrig.put(v, Boolean.FALSE);
+                    st.extended.put(v, Boolean.TRUE);
+                }
                 v.setClipToPadding(true);
                 changed = true;
             }
             if (v.getPaddingBottom() != 0) {
+                st.extended.put(v, Boolean.TRUE);
                 KuaishouLayoutGuard.ownPaddingBottom(v, v.getPaddingBottom(), 0);
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                         v.getPaddingRight(), 0);
@@ -596,6 +794,10 @@ public final class KuaishouChrome {
             return changed;
         }
         if (v.getClipToPadding()) {
+            if (!st.clipOrig.containsKey(v)) {
+                st.clipOrig.put(v, Boolean.TRUE);
+                st.extended.put(v, Boolean.TRUE);
+            }
             v.setClipToPadding(false);
             return true;
         }
@@ -652,6 +854,9 @@ public final class KuaishouChrome {
                 // 白底延伸到 Dock 后才是白带。等高包装层可能是横条的
                 // 不透明背板，同样保留。
                 KuaishouSelfMask.restoreBackground(best);
+                // 卡片不透明底可能是子层画的（日志本体 bg=0）：子树里
+                // 被底带清扫摘掉的背景一并还原，卡片恢复原生不透明。
+                KuaishouSelfMask.restoreBackgroundsUnder(best);
                 View cur = best.getParent() instanceof View
                         ? (View) best.getParent() : null;
                 for (int hop = 0; hop < 4 && cur != null; hop++) {
@@ -660,6 +865,11 @@ public final class KuaishouChrome {
                             && !containsView(cur, bar)) {
                         KuaishouSelfMask.guardBackground(cur);
                         st.bandWrappers.put(cur, Boolean.TRUE);
+                    } else if (cur.getHeight() <= best.getHeight() + 24f * d
+                            && !containsView(cur, bar)) {
+                        // 与卡片等高的祖先是卡片背板，不是底色带：
+                        // 摘了卡片就变透明，还原不透明（原生如此）。
+                        KuaishouSelfMask.restoreBackground(cur);
                     }
                     ViewParent parent = cur.getParent();
                     cur = parent instanceof View ? (View) parent : null;
@@ -757,10 +967,18 @@ public final class KuaishouChrome {
         stack.add(root);
         int budget = 9000;
         int[] loc = new int[2];
+        boolean mallPage = false;
         while (!stack.isEmpty() && budget-- > 0) {
             View v = stack.pollLast();
             v.getLocationInWindow(loc);
             if (v != root && (loc[0] + v.getWidth() <= 0 || loc[0] >= rootW)) continue;
+            // 商城卡片保持抬高（2026-12-20 用户定：卡片抬高没问题，
+            // 问题是变透明、原生不透明）。上一轮整页不抬撤回：商城
+            // 控件照常抬，改的是抬起的卡片/祖先不摘背景（见下）。
+            String cn = v.getClass().getSimpleName();
+            if (cn.contains("MerchantHome") || cn.contains("MallRoot")) {
+                mallPage = true;
+            }
             if (v != root && v != bar && v.isShown()
                     && isControl(v, root, bar, targetBottom, nearTop, seedTop, rootH, d)) {
                 cands.add(v);
@@ -841,7 +1059,12 @@ public final class KuaishouChrome {
             // 容器（叶子图标不动，圆形底是图标本体）+ 整宽矮祖先
             // 层（底部信息区 scrim 一类）guardBackground 预登记
             // 逐帧摘，只摘 drawable 不碰 alpha/子 View/点击。
-            if (v instanceof ViewGroup && !isContentCard(v, bar, d)) {
+            if (mallPage) {
+                // 商城卡片保持抬高且不透明：抬起的卡片本体+子层背景
+                // 不摘、已摘的还原（原生不透明，摘了文字压商品图上）。
+                KuaishouSelfMask.restoreBackground(v);
+                KuaishouSelfMask.restoreBackgroundsUnder(v);
+            } else if (v instanceof ViewGroup && !isContentCard(v, bar, d)) {
                 KuaishouSelfMask.guardBackground(v);
             }
             ViewParent anc = v.getParent();
@@ -852,8 +1075,13 @@ public final class KuaishouChrome {
                         && a.getHeight() <= 320f * d
                         && !containsView(a, bar)
                         && !isContentCard(a, bar, d)) {
-                    KuaishouSelfMask.guardBackground(a);
-                    st.bandWrappers.put(a, Boolean.TRUE);
+                    if (mallPage) {
+                        // 商城卡片祖先可能是卡片背板，摘了卡片变透明。
+                        KuaishouSelfMask.restoreBackground(a);
+                    } else {
+                        KuaishouSelfMask.guardBackground(a);
+                        st.bandWrappers.put(a, Boolean.TRUE);
+                    }
                 }
                 anc = a.getParent();
             }
@@ -870,12 +1098,18 @@ public final class KuaishouChrome {
                 + "/" + liftedGroups.size() + "/" + liftSample;
         if (!sig.equals(st.liftSig)) {
             st.liftSig = sig;
+            StringBuilder candNames = new StringBuilder();
+            for (int i = 0; i < n && candNames.length() < 100; i++) {
+                candNames.append(cands.get(i).getClass().getSimpleName())
+                        .append(' ');
+            }
             Glass.log("Dock:快手控件上抬=" + liftedCount + " 候选=" + n
                     + " 组=" + liftedGroups.size()
                     + " 量=" + liftSample + " dockTop=" + dockTop
                     + " target=" + targetBottom
                     + " 最上底边=" + (topLiftedBottom == Integer.MAX_VALUE
-                            ? -1 : topLiftedBottom));
+                            ? -1 : topLiftedBottom)
+                    + " 类=" + candNames);
         }
     }
 

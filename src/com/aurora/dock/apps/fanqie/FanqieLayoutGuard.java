@@ -135,7 +135,40 @@ public final class FanqieLayoutGuard {
         afterRegister(v);
     }
 
+    /** ViewPager2 的页面层：父是其内部 RecyclerView、祖父是 ViewPager2。
+     *  宿主在页面挂回窗口时硬校验 LayoutParams 宽高必须 MATCH_PARENT，
+     *  写精确像素高（页根扩高/铺底）会在切页重挂时抛
+     *  IllegalStateException: Pages must fill the whole ViewPager2 闪退
+     *  （2026-12-20 最新日志 14:00:20/14:20:18/14:20:48 三次实锤）。
+     *  页面铺底靠 pager 本体扩到屏底 + 页面 MATCH_PARENT，不靠精确高。 */
+    public static boolean isViewPager2Page(View v) {
+        try {
+            ViewParent parent = v == null ? null : v.getParent();
+            if (!(parent instanceof View)) return false;
+            if (!parent.getClass().getName().contains("RecyclerView")) return false;
+            ViewParent grand = parent.getParent();
+            return grand != null && grand.getClass().getName().contains("ViewPager2");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** ViewPager2 内部 RecyclerView 本体：同理只许 MATCH_PARENT 填 pager。 */
+    public static boolean isViewPager2Inner(View v) {
+        try {
+            ViewParent parent = v == null ? null : v.getParent();
+            return parent != null && parent.getClass().getName().contains("ViewPager2")
+                    && v.getClass().getName().contains("RecyclerView");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static void ownHeight(View v, int orig, int target) {
+        // 页面层目标强制 MATCH_PARENT：调用方传精确高也在这里截住。
+        if (isViewPager2Page(v) || isViewPager2Inner(v)) {
+            target = ViewGroup.LayoutParams.MATCH_PARENT;
+        }
         Entry e = entryFor(v);
         if (e == null) return;
         synchronized (ENTRIES) {
@@ -295,7 +328,16 @@ public final class FanqieLayoutGuard {
         try {
             ViewGroup.LayoutParams lp = incoming != null ? incoming : v.getLayoutParams();
             if (lp != null) {
-                if ((e.fields & HEIGHT) != 0 && lp.height != e.targetHeight) {
+                if (isViewPager2Page(v) || isViewPager2Inner(v)) {
+                    if (lp.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                        lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                        changed = true;
+                    }
+                    if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                        lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                        changed = true;
+                    }
+                } else if ((e.fields & HEIGHT) != 0 && lp.height != e.targetHeight) {
                     lp.height = e.targetHeight;
                     changed = true;
                 }
@@ -441,7 +483,7 @@ public final class FanqieLayoutGuard {
                         if (e == null) return;
                         // 只改传入 LP 的登记字段；padding/translationY 各有
                         // 自己的 setter 分发点，这里不重复碰。
-                        enforceLpFields(e, (ViewGroup.LayoutParams) param.args[0]);
+                        enforceLpFields(v, e, (ViewGroup.LayoutParams) param.args[0]);
                     }
                 });
                 XposedBridge.hookAllMethods(View.class, "setTranslationY", new XC_MethodHook() {
@@ -509,10 +551,13 @@ public final class FanqieLayoutGuard {
     }
 
     /** 只改 LP 里的登记字段（setLayoutParams 分发点用，不碰 padding）。 */
-    private static void enforceLpFields(Entry e, ViewGroup.LayoutParams lp) {
+    private static void enforceLpFields(View v, Entry e, ViewGroup.LayoutParams lp) {
         if (e == null || e.suspended || allSuspended || lp == null) return;
         try {
-            if ((e.fields & HEIGHT) != 0) lp.height = e.targetHeight;
+            if (isViewPager2Page(v) || isViewPager2Inner(v)) {
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            } else if ((e.fields & HEIGHT) != 0) lp.height = e.targetHeight;
             if (lp instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
                 if ((e.fields & BOTTOM_MARGIN) != 0) mlp.bottomMargin = e.targetBottomMargin;

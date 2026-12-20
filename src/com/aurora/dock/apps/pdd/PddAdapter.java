@@ -39,6 +39,12 @@ public final class PddAdapter extends HostAdapter {
     @Override public boolean stripGuardEveryFrame() { return true; }
     @Override public int bandSweepTickMod() { return 3; }
     @Override public boolean navBarLightOnly() { return true; }
+    /**
+     * 首页滑动时原生底栏隐藏、Dock 跟着隐藏，但系统导航栏不能跟着露底色
+     * （用户 2026-12-20 14:31）。收起不还原导航栏透明状态，恒透明到拆除为止；
+     * 隐藏期间宿主刷回的值由控制器绘制前守卫每帧压回。
+     */
+    @Override public boolean keepNavTransparentOnHide() { return true; }
     @Override public int[] nativeIconLine() { return PddAssets.nativeIconLine(); }
     @Override public int[] nativeIconFill() { return PddAssets.nativeIconFill(); }
     @Override public int[] nativeIconSlots(int count) { return PddAssets.nativeIconSlots(count); }

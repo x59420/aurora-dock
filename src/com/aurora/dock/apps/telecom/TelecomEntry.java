@@ -50,6 +50,42 @@ public final class TelecomEntry {
     private static volatile boolean appHooksDone = false;
     private static volatile Thread.UncaughtExceptionHandler CRASH_HANDLER;
     private static volatile String PROCESS_NAME = "?";
+    /** 装载时 Application 还没建、LogBus 广播拿不到 Context，心跳先排队，
+     *  attachToApplication 时补发——2026-12-20 13:58 电信点开闪退，日志
+     *  13:58:32 上传整份无电信段：入口心跳和崩溃栈都走 writeAlways 广播，
+     *  Context 为空就静默丢弃，普通日志还有 1.2 秒缓冲，点开就崩全丢。 */
+    private static final java.util.List<String> PENDING_ALWAYS =
+            new java.util.ArrayList<String>();
+    private static volatile boolean appMilestoneSent = false;
+    private static volatile boolean activityMilestoneSent = false;
+
+    /** 心跳直发；Context 还没有时排队等 Application 建好补发，不静默丢。 */
+    private static void always(String line) {
+        try {
+            Object app = currentApplication();
+            if (app == null) {
+                synchronized (PENDING_ALWAYS) {
+                    if (PENDING_ALWAYS.size() < 20) PENDING_ALWAYS.add(line);
+                }
+                return;
+            }
+            flushPendingAlways();
+            LogBus.writeAlways(line);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void flushPendingAlways() {
+        java.util.List<String> pending;
+        synchronized (PENDING_ALWAYS) {
+            if (PENDING_ALWAYS.isEmpty()) return;
+            pending = new java.util.ArrayList<String>(PENDING_ALWAYS);
+            PENDING_ALWAYS.clear();
+        }
+        for (String line : pending) {
+            try { LogBus.writeAlways(line); } catch (Throwable ignored) { }
+        }
+    }
 
     /**
      * 崩溃栈捕获（2026-12-20 用户报电信直接闪退，日志 01:23 上传末条
@@ -74,10 +110,13 @@ public final class TelecomEntry {
                                 String stack = "[电信] 电信进程崩溃 process=" + PROCESS_NAME
                                         + " thread=" + (t == null ? "?" : t.getName())
                                         + "\n" + sw;
+                                // LSPosed 日志同步落盘，进程马上被原 handler
+                                // 杀掉时广播可能还没送出，这条不丢。
+                                try { XposedBridge.log(stack); } catch (Throwable ignored2) { }
                                 int chunks = 0;
                                 for (int i = 0; i < stack.length() && chunks < 6;
                                         i += 450, chunks++) {
-                                    LogBus.writeAlways(stack.substring(i,
+                                    always(stack.substring(i,
                                             Math.min(stack.length(), i + 450)));
                                 }
                             } catch (Throwable ignored) {
@@ -168,7 +207,7 @@ public final class TelecomEntry {
         // 「模块没装载」和「通道断了」。心跳绕过本地开关、接收端仍按开关
         // 落盘，开关开着时能看到入口走到了哪一步。
         try {
-            LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 进程="
+            always("[电信] Dock:入口心跳 进程="
                     + lp.processName + " 文件开关=" + (Glass.verbose() ? "开" : "关/读不到"));
         } catch (Throwable ignored) {
         }
@@ -247,6 +286,13 @@ public final class TelecomEntry {
 
     /** 设置同步通道 + 系统生命周期回调，整个进程只挂一次。 */
     private static void attachToApplication(final Application app) {
+        // Application 已建、Context 有了：补发装载时排队的心跳，并打里程碑，
+        // 下次点开闪退能从日志看出崩在 Application 之前还是之后。
+        flushPendingAlways();
+        if (!appMilestoneSent) {
+            appMilestoneSent = true;
+            always("[电信] Dock:入口心跳 Application已建 进程=" + PROCESS_NAME);
+        }
         // 宿主 Application.onCreate 里后装的自家崩溃 handler 会覆盖装载时
         // 那份，这里再包一次（已是我们的则 installCrashLogger 内直接返回）。
         installCrashLogger();
@@ -326,6 +372,11 @@ public final class TelecomEntry {
                 public void onActivityResumed(Activity a) {
                     try {
                         if (!Hosts.isHost(a.getPackageName())) return;
+                        if (!activityMilestoneSent) {
+                            activityMilestoneSent = true;
+                            always("[电信] Dock:入口心跳 首个Activity "
+                                    + a.getClass().getName());
+                        }
                         TOP = new java.lang.ref.WeakReference<Activity>(a);
                         TelecomDockController.attach(a);
                     } catch (Throwable t) {

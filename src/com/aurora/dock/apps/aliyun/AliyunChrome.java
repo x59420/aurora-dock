@@ -66,6 +66,9 @@ public final class AliyunChrome {
         final WeakHashMap<View, String> fixed = new WeakHashMap<View, String>();
         // 诊断日志去重：每种结构只打一行
         final HashSet<String> diagSeen = new HashSet<String>();
+        // + 钮 -> 首次认到时的原生 translationY（还原/原值记账）
+        final WeakHashMap<View, Float> fabOrig = new WeakHashMap<View, Float>();
+        String fabSig = "";
     }
 
     private static final WeakHashMap<Activity, State> STATES = new WeakHashMap<Activity, State>();
@@ -85,10 +88,12 @@ public final class AliyunChrome {
             guardShell(bar, origBarH, st);
         } catch (Throwable ignored) {
         }
-        // 右侧 + 创建钮只记录不改（2026-12-18 用户「恢复原生位置就可以，
-        // 不改这个+」）：每种几何打一行，下轮日志实证它回没回原生位。
+        // 右侧 + 创建钮（2026-12-20 用户改口：还抬高一点、固定高度、
+        // 点时不跳，老规矩高于 Dock 4dp）：translationY 抬到 Dock 上沿
+        // 上方 4dp 并登记 LayoutGuard 分发点守住，宿主点时改
+        // translationY/重排也落不了地，点前点后同一高度。
         try {
-            logFabGeometry(bar, st);
+            liftFab(act, bar, origBarH, st);
         } catch (Throwable ignored) {
         }
         long now = android.os.SystemClock.uptimeMillis();
@@ -189,8 +194,18 @@ public final class AliyunChrome {
         }
     }
 
-    /** 只记录右侧 + 创建钮的几何（类/id/底边/父层），不改它任何属性。 */
-    private static void logFabGeometry(ViewGroup bar, State st) {
+    /**
+     * 右侧 + 创建钮抬高固定：底边停 Dock 上沿上方 4dp（老规矩，
+     * 与其它控件同口径）。原生位锚在底栏带上沿、下沿压着 Dock
+     * （2026-12-20 用户截图），点时宿主重排/改 translationY 还会
+     * 往上跳一下。做法照快手领券条：rawBottom（当前底边减自身
+     * translationY）算抬高量，translationY 写入并登记
+     * AliyunLayoutGuard 分发点守住——宿主动画/点击改
+     * translationY 在 setter 分发点就被改回目标值，跳不起来；
+     * 每轮 apply 按 rawBottom 重算，宿主布局把钮挪了也当轮补回
+     * 同一高度。只动这一颗钮，state_overview_bar 状态条不动。
+     */
+    private static void liftFab(Activity act, ViewGroup bar, int origBarH, State st) {
         View root = bar.getRootView();
         if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) return;
         float d = bar.getResources().getDisplayMetrics().density;
@@ -199,7 +214,8 @@ public final class AliyunChrome {
         java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
         q.add(root);
         int budget = 3000;
-        while (!q.isEmpty() && budget-- > 0) {
+        View fab = null;
+        while (!q.isEmpty() && budget-- > 0 && fab == null) {
             View v = q.poll();
             if (v == null) continue;
             if (v instanceof ViewGroup) {
@@ -225,15 +241,37 @@ public final class AliyunChrome {
                 p = ((View) p).getParent();
             }
             if (inBar) continue;
-            int bottom = loc[1] + h;
-            logOnce(st, "fab:" + v.getClass().getName() + ":" + idName(v)
-                            + ":" + (bottom / 32),
-                    "Dock:阿里云盘+钮几何 " + v.getClass().getSimpleName()
-                            + "/" + idName(v) + " " + w + "x" + h
-                            + " 底边=" + bottom + " 根高=" + root.getHeight()
-                            + " 父=" + parentName(v)
-                            + " alpha=" + v.getAlpha());
-            return;
+            fab = v;
+        }
+        if (fab == null) return;
+        int barH = origBarH > 0 ? origBarH : bar.getHeight();
+        int[] bloc = new int[2];
+        bar.getLocationInWindow(bloc);
+        int barTop = bloc[1] + bar.getHeight() - barH;
+        View decor = act.getWindow() == null ? root : act.getWindow().getDecorView();
+        int dockTop = Glass.dockTop(act, decor, root.getHeight(), d,
+                barTop + (barH - (int) (64f * d)) / 2);
+        int targetBottom = dockTop - (int) (4f * d);
+        Float orig = st.fabOrig.get(fab);
+        if (orig == null) {
+            orig = fab.getTranslationY();
+            st.fabOrig.put(fab, orig);
+        }
+        int[] loc = new int[2];
+        fab.getLocationInWindow(loc);
+        int rawBottom = loc[1] + fab.getHeight() - Math.round(fab.getTranslationY());
+        int lift = rawBottom + Math.round(orig) - targetBottom;
+        if (lift <= 0) return; // 已在 Dock 上方 4dp 之上，不下压
+        float want = orig - lift;
+        AliyunLayoutGuard.ownTranslationY(fab, orig, want);
+        if (fab.getTranslationY() != want) fab.setTranslationY(want);
+        String sig = fab.getClass().getSimpleName() + "/" + idName(fab)
+                + "@" + lift + "/" + targetBottom;
+        if (!sig.equals(st.fabSig)) {
+            st.fabSig = sig;
+            Glass.log("Dock:阿里云盘+钮抬高固定 " + sig
+                    + " rawBottom=" + rawBottom + " dockTop=" + dockTop
+                    + " 父=" + parentName(fab));
         }
     }
 

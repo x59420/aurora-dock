@@ -236,23 +236,49 @@ public final class JdChrome {
                 if (bar.getElevation() != 0f) bar.setElevation(0f);
             } catch (Throwable ignored) {
             }
+            int rootW = root.getWidth();
             View cur = bar;
-            for (int depth = 0; depth < 4; depth++) {
+            for (int depth = 0; depth < 6; depth++) {
                 android.view.ViewParent parent = cur.getParent();
                 if (!(parent instanceof ViewGroup)) return;
                 ViewGroup shell = (ViewGroup) parent;
                 if (shell == root || shell.getId() == android.R.id.content) return;
                 if (shell.getHeight() > rootH * 0.45f) return;
                 JdSelfMask.guardBackground(shell);
+                // 外壳容器投影也是一圈胶囊轮廓（背景摘了影还在，逛页收起时
+                // 露在画面下半截，用户 2026-12-20 14:37 图）：逐帧压 0。
+                try {
+                    if (shell.getElevation() != 0f) shell.setElevation(0f);
+                } catch (Throwable ignored) {
+                }
                 for (int i = 0; i < shell.getChildCount(); i++) {
                     View child = shell.getChildAt(i);
                     if (child == null || child == cur || child == bar) continue;
-                    if (child.getWidth() < barW * 0.8f) continue;
-                    if (child.getHeight() <= 0 || child.getHeight() > barH * 2.2f) continue;
-                    if (isContentCard(child, bar)) continue;
+                    // 整宽层（TNViewGroup 1280x169）比底栏宽一截也算外壳；
+                    // 高度/底边容差放宽：日志里 a/JdBlurView/TNViewGroup 只在
+                    // 非逛页被伴生清扫压掉，进逛还原后本路认不回，轮廓就露着。
+                    if (child.getWidth() < barW * 0.8f
+                            && child.getWidth() < rootW * 0.85f) continue;
+                    if (child.getHeight() <= 0 || child.getHeight() > barH * 3f) continue;
+                    String cn = child.getClass().getSimpleName().toLowerCase(
+                            java.util.Locale.ROOT);
+                    boolean shellName = cn.contains("blur") || cn.contains("nav")
+                            || cn.contains("tab") || cn.contains("shadow")
+                            || cn.contains("decor");
                     int[] loc = new int[2];
                     child.getLocationInWindow(loc);
-                    if (Math.abs(loc[1] + child.getHeight() - barBottom) > barH) continue;
+                    int bottomDiff = Math.abs(loc[1] + child.getHeight() - barBottom);
+                    if ((!shellName && isContentCard(child, bar))
+                            || bottomDiff > barH * 1.5f) {
+                        if (st.shellLogged.add(child)) {
+                            Glass.log("Dock:京东外壳近失 "
+                                    + child.getClass().getSimpleName() + " "
+                                    + child.getWidth() + "x" + child.getHeight()
+                                    + " 底差=" + bottomDiff + " 卡="
+                                    + isContentCard(child, bar));
+                        }
+                        continue;
+                    }
                     if (!JdSelfMask.masked(child) && st.shellLogged.add(child)) {
                         Glass.log("Dock:京东底栏外壳压掉 "
                                 + child.getClass().getSimpleName() + " "
@@ -260,6 +286,10 @@ public final class JdChrome {
                     }
                     JdSelfMask.mask(child);
                     JdSelfMask.guardBackground(child);
+                    try {
+                        if (child.getElevation() != 0f) child.setElevation(0f);
+                    } catch (Throwable ignored) {
+                    }
                 }
                 cur = shell;
             }

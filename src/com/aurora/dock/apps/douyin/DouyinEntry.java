@@ -27,6 +27,7 @@ public final class DouyinEntry {
 
     private static boolean appHooksDone;
     private static boolean lifecycleHooked;
+    private static boolean appAttached;
     private static WeakReference<Activity> TOP;
 
     private DouyinEntry() {
@@ -116,6 +117,22 @@ public final class DouyinEntry {
 
     /** 设置同步通道 + 生命周期回调，整个进程只挂一次。 */
     private static void attachToApplication(final Application app) {
+        // 2026-12-20 真机日志：入口心跳/设置已同步在 20 秒内重复 7 次，
+        // 抖音插件框架反复建 Application、onCreate 钩子反复进这里，
+        // 每次都多注册一个设置接收器+发一轮设置请求，广播洪水拖主线程、
+        // 认栏重试链被饿。进程内只全量挂一次，后续只补挂当前活动。
+        if (appAttached) {
+            try {
+                Activity current = currentActivity();
+                if (current != null) {
+                    TOP = new WeakReference<>(current);
+                    DouyinDockController.attach(current);
+                }
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
+        appAttached = true;
         try {
             SettingsSync.register(app);
         } catch (Throwable t) {

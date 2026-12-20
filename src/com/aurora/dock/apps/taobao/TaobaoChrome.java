@@ -342,6 +342,13 @@ public final class TaobaoChrome {
             // 结算栏要停在 Dock 上沿上方，不是原生栏上沿：Dock 64dp 与原生栏同中心，
             // 上沿比原生栏高一截，按原生栏算结算栏仍被 Dock 压住一截。
             int dockTop0 = dockTop(act, bar, origBarH, d0);
+            // dockTop 量到上半屏 = 底栏被拉离原位（缩视口连带）或换页瞬间，
+            // 这轮不缩视口、保持上一轮高度，绝不跟着错误锚点砍窗口。
+            if (dockTop0 > 0 && dockTop0 < decor.getHeight() * 0.65f) {
+                TB_DIAG_CART = "dockTop量偏不缩视口 dockTop=" + dockTop0
+                        + " decorH=" + decor.getHeight();
+                dockTop0 = -1;
+            }
             if (dockTop0 > 0) {
                 int[] cl = new int[2];
                 cart.getLocationInWindow(cl);
@@ -366,7 +373,12 @@ public final class TaobaoChrome {
                     TB_CART_ORIG_H.put(cart, cartH);
                 }
                 int want = origBottom.intValue() - targetBottom;
-                int max = (int) (cartH * 0.45f);
+                // 上限/下限都按原始高算：按当前 cartH 算，视口一缩上限跟着
+                // 缩、desiredH 地板跟着降，正反馈把窗口越砍越小（14:39 日志
+                // 视口 2733→2343→1409、原生栏 2525→2031→1368，Dock 跑到
+                // 屏幕中间、下面一大片黑，后台卡片只剩上半截）。
+                int origH0 = TB_CART_ORIG_H.get(cart).intValue();
+                int max = (int) (origH0 * 0.45f);
                 if (want < 0) want = 0;
                 if (want > max) want = max;
                 Integer latched = TB_CART_WANT.get(cart);
@@ -376,7 +388,7 @@ public final class TaobaoChrome {
                 TB_CART_DESIRED.put(cart, want);
                 int cartTop0 = origBottom.intValue() - TB_CART_ORIG_H.get(cart).intValue();
                 int desiredH = targetBottom - cartTop0;
-                if (desiredH < cartH * 0.4f) desiredH = (int) (cartH * 0.4f);
+                if (desiredH < origH0 * 0.55f) desiredH = (int) (origH0 * 0.55f);
                 TB_CART_DESIRED_H.put(cart, desiredH);
                 // padding 还原宿主原值：视口高度已承担抬高，再叠 padding 会双算。
                 if (cart.getPaddingBottom() != base[3]) {
@@ -708,6 +720,13 @@ public final class TaobaoChrome {
 
     /** 按当前布局底边钉横条底边到目标线：布局底边跳多少，位移同帧反向补多少，底边恒定。 */
     private static void pinCouponBottom(View strip) {
+        // 切回首页横条变透明（用户 2026-12-20 14:42）：清扫在别的页把
+        // 横条背景摘了登记在册，enforceFrame 逐帧压住。抬高位绘制前
+        // 先把自己那层背景/alpha 还回来（子层在 adjust 里整棵还）。
+        if (TaobaoSelfMask.backgroundCleared(strip)) {
+            TaobaoSelfMask.restoreBackground(strip);
+        }
+        if (TaobaoSelfMask.masked(strip)) TaobaoSelfMask.restore(strip);
         Integer desired = TB_COUPON_DESIRED_BOTTOM.get(strip);
         Float base = TB_COUPON_BASE.get(strip);
         if (desired == null || base == null || strip.getHeight() <= 0) return;
@@ -749,11 +768,18 @@ public final class TaobaoChrome {
         int barTop = loc[1] + bar.getHeight() - barH;
         View decor = bar.getRootView();
         int bandTop = barTop + (barH - (int) (64f * d)) / 2;
-        int visibleTop = Glass.dockTop(ctx, decor, decor == null ? 0 : decor.getHeight(), d,
-                bandTop);
-        // 两路实测取更靠上的顶边：任一路量低了结算栏就压进 Dock 一截，
-        // 取高只会多抬几 px，不会压住。结算栏底边停在该顶边上方 4dp。
-        return Math.min(visibleTop, bandTop);
+        int decorH = decor == null ? 0 : decor.getHeight();
+        int visibleTop = Glass.dockTop(ctx, decor, decorH, d, bandTop);
+        // 锚点以窗口可见底边公式为准（visibleTop，恒在屏底一带）；底栏
+        // 位置那路只作兜底。旧法两路取 min：购物车缩视口把底栏连带拉
+        // 上去，bandTop 跟着上移、min 跟着走，视口越缩越小正反馈砍掉
+        // 半个窗口（2026-12-20 14:39 日志原生栏 2525→2031→1368→1589，
+        // Dock 跑屏幕中间、下面黑一片）。visibleTop 量偏（不在屏底
+        // 一带）才退回 bandTop。
+        if (decorH > 0 && visibleTop > decorH * 0.65f && visibleTop < decorH) {
+            return visibleTop;
+        }
+        return bandTop;
     }
 
     /**
@@ -964,6 +990,55 @@ public final class TaobaoChrome {
      * 认法：优先稳定 id `homepage_pop_view`（淘宝把它当整块运营模块的容器）；
      * 认不到就按几何兜底：整宽（≥92%）、高 28~100dp、底边贴着原生底栏顶边的那一层。
      */
+    /** 抬高中的领券横条本体/子层：清扫中央闸用，背景/alpha 不许摘压。 */
+    public static boolean isRaisedCouponTree(View v) {
+        try {
+            if (v == null) return false;
+            for (WeakReference<View> ref : TB_COUPON.values()) {
+                View strip = ref == null ? null : ref.get();
+                if (strip == null || !TB_COUPON_DESIRED_BOTTOM.containsKey(strip)) {
+                    continue;
+                }
+                for (View cur = v; cur != null; cur = cur.getParent() instanceof View
+                        ? (View) cur.getParent() : null) {
+                    if (cur == strip) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 横条整棵背景/alpha 还原不透明（切页清扫摘过时）。 */
+    private static void restoreCouponPaint(View strip) {
+        try {
+            ArrayList<View> stack = new ArrayList<View>();
+            stack.add(strip);
+            int visited = 0;
+            int restored = 0;
+            while (!stack.isEmpty() && visited++ < 300) {
+                View v = stack.remove(stack.size() - 1);
+                if (v == null) continue;
+                if (TaobaoSelfMask.backgroundCleared(v)) {
+                    TaobaoSelfMask.restoreBackground(v);
+                    restored++;
+                }
+                if (TaobaoSelfMask.masked(v)) {
+                    TaobaoSelfMask.restore(v);
+                    restored++;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+            }
+            if (restored > 0) {
+                Glass.log("Dock:淘宝领券横条背景已恢复不透明 还原=" + restored);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void adjustTaobaoCoupon(Activity act, ViewGroup bar, int origBarH) {
         if (!bar.isAttachedToWindow()) return;
         long now = android.os.SystemClock.uptimeMillis();
@@ -1038,6 +1113,7 @@ public final class TaobaoChrome {
             TB_COUPON_ORIG.put(strip, orig);
         }
         TB_COUPON_DESIRED_BOTTOM.put(strip, desiredBottom);
+        restoreCouponPaint(strip);
         // 与 pinCouponBottom 同一动态公式：按当前布局底边算位移。旧法按锚定
         // 原底算，布局底边在 2616/2798 间跳（差一个栏高，日志实证）时两路
         // 位移差 182px 逐拍打架 = 横条偶尔跳一下。orig 只留诊断。

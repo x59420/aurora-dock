@@ -194,6 +194,70 @@ public final class PddLayoutGuard {
         }
     }
 
+    /**
+     * 把登记字段写回首次登记时的原值并注销（视频区保留原生用）。
+     * 以前视频页只 release 注销守卫、值本身没人写回：主内容让位写的
+     * MATCH_PARENT/下边距 0/内边距 0 一直留着，整页画面+控件沉到
+     * 原生底栏下面（日志主内容底 2772、底栏上沿 2634）。
+     * @return {命中字段掩码, 原高, 原下边距, 原下内边距}，没登记返回 null
+     */
+    public static int[] restoreOriginals(View v, int fieldMask) {
+        if (v == null || fieldMask == 0) return null;
+        Entry e;
+        int fields;
+        int[] out;
+        synchronized (ENTRIES) {
+            e = ENTRIES.get(v);
+            if (e == null) return null;
+            fields = e.fields & fieldMask;
+            if (fields == 0) return null;
+            out = new int[]{fields, e.origHeight, e.origBottomMargin,
+                    e.origPaddingBottom};
+            e.fields &= ~fieldMask;
+            if (e.fields == 0) {
+                ENTRIES.remove(v);
+                activeCount = ENTRIES.size();
+                removeFromAncestors(v, e);
+            }
+        }
+        try {
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            boolean lpChanged = false;
+            if (lp != null) {
+                if ((fields & HEIGHT) != 0 && lp.height != out[1]) {
+                    lp.height = out[1];
+                    lpChanged = true;
+                }
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams mlp =
+                            (ViewGroup.MarginLayoutParams) lp;
+                    if ((fields & BOTTOM_MARGIN) != 0
+                            && mlp.bottomMargin != out[2]) {
+                        mlp.bottomMargin = out[2];
+                        lpChanged = true;
+                    }
+                    if ((fields & TOP_MARGIN) != 0
+                            && mlp.topMargin != e.origTopMargin) {
+                        mlp.topMargin = e.origTopMargin;
+                        lpChanged = true;
+                    }
+                }
+                if (lpChanged) v.setLayoutParams(lp);
+            }
+            if ((fields & PADDING_BOTTOM) != 0
+                    && v.getPaddingBottom() != out[3]) {
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                        v.getPaddingRight(), out[3]);
+            }
+            if ((fields & TRANSLATION_Y) != 0
+                    && v.getTranslationY() != e.origTranslationY) {
+                v.setTranslationY(e.origTranslationY);
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
     /** 注销某 view 的全部字段。 */
     public static void releaseAll(View v) {
         if (v == null) return;

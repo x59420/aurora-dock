@@ -547,6 +547,62 @@ public final class FanqieSelfMask {
         }
     }
 
+    /**
+     * 还原底带里被我们压 alpha / 摘背景的层（番茄书架编辑状态原生操作栏用）：
+     * 只动窗口矩形压进 bandTop 以下的登记层，底栏本身与挡板不碰。
+     * 还原即移出登记表，enforceFrame 不再压它们。返回还原层数。
+     */
+    public static int restoreBandIn(View root, int bandTop, View except1, View except2) {
+        if (root == null) return 0;
+        int n = 0;
+        int[] loc = new int[2];
+        synchronized (ORIGINAL) {
+            for (View v : new java.util.ArrayList<View>(ORIGINAL.keySet())) {
+                try {
+                    if (v == null || v == except1 || v == except2) continue;
+                    if (v.getRootView() != root || !v.isAttachedToWindow()) continue;
+                    v.getLocationInWindow(loc);
+                    if (loc[1] + v.getHeight() <= bandTop) continue;
+                    Float a = ORIGINAL.remove(v);
+                    v.setAlpha(a == null ? 1f : a);
+                    n++;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        synchronized (ALPHA_KILLED) {
+            for (View v : new java.util.ArrayList<View>(ALPHA_KILLED.keySet())) {
+                try {
+                    if (v == null || v == except1 || v == except2) continue;
+                    if (v.getRootView() != root || !v.isAttachedToWindow()) continue;
+                    v.getLocationInWindow(loc);
+                    if (loc[1] + v.getHeight() <= bandTop) continue;
+                    ALPHA_KILLED.remove(v);
+                    if (v.getAlpha() <= 0.01f) v.setAlpha(1f);
+                    n++;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        synchronized (ORIGINAL_BG) {
+            for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
+                try {
+                    if (v == null || v == except1 || v == except2) continue;
+                    if (v.getRootView() != root || !v.isAttachedToWindow()) continue;
+                    v.getLocationInWindow(loc);
+                    if (loc[1] + v.getHeight() <= bandTop) continue;
+                    android.graphics.drawable.Drawable d = ORIGINAL_BG.remove(v);
+                    android.graphics.drawable.Drawable f = ORIGINAL_FG.remove(v);
+                    try { v.setBackground(d); } catch (Throwable ignored) {}
+                    try { v.setForeground(f); } catch (Throwable ignored) {}
+                    n++;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return n;
+    }
+
     /** 归零并把原值记下来（重复调用不会覆盖第一次记下的原值）。 */
     public static void mask(View v) {
         if (v == null) return;

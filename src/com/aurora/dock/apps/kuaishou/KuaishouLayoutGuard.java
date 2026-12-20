@@ -194,6 +194,81 @@ public final class KuaishouLayoutGuard {
         }
     }
 
+    /**
+     * 注销并把登记字段写回首次登记的原值（评论区打开恢复原生用）：
+     * 只 release 不写回的话，延伸改过的 height/margin/padding 还留着，
+     * 宿主评论滑动的缩放计算仍被带偏。原值以首次登记为准。
+     *
+     * @return 是否有登记并已还原。
+     */
+    public static boolean restoreOrig(View v) {
+        if (v == null) return false;
+        Entry e;
+        synchronized (ENTRIES) {
+            e = ENTRIES.remove(v);
+            if (e != null) {
+                activeCount = ENTRIES.size();
+                removeFromAncestors(v, e);
+            }
+        }
+        if (e == null || e.fields == 0) return false;
+        try {
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp != null) {
+                boolean dirty = false;
+                if ((e.fields & HEIGHT) != 0 && lp.height != e.origHeight) {
+                    lp.height = e.origHeight;
+                    dirty = true;
+                }
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams mlp =
+                            (ViewGroup.MarginLayoutParams) lp;
+                    if ((e.fields & BOTTOM_MARGIN) != 0
+                            && mlp.bottomMargin != e.origBottomMargin) {
+                        mlp.bottomMargin = e.origBottomMargin;
+                        dirty = true;
+                    }
+                    if ((e.fields & TOP_MARGIN) != 0
+                            && mlp.topMargin != e.origTopMargin) {
+                        mlp.topMargin = e.origTopMargin;
+                        dirty = true;
+                    }
+                }
+                if (dirty) v.setLayoutParams(lp);
+            }
+            if ((e.fields & PADDING_BOTTOM) != 0
+                    && v.getPaddingBottom() != e.origPaddingBottom) {
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                        v.getPaddingRight(), e.origPaddingBottom);
+            }
+            if ((e.fields & TRANSLATION_Y) != 0
+                    && v.getTranslationY() != e.origTranslationY) {
+                v.setTranslationY(e.origTranslationY);
+            }
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
+    /** 宿主最后想写的高度（动画终值）；没登记 HEIGHT 时返回 fallback。 */
+    public static int origHeight(View v, int fallback) {
+        if (v == null) return fallback;
+        synchronized (ENTRIES) {
+            Entry e = ENTRIES.get(v);
+            return e != null && (e.fields & HEIGHT) != 0 ? e.origHeight : fallback;
+        }
+    }
+
+    /** 宿主最后想写的下边距；没登记 BOTTOM_MARGIN 时返回 fallback。 */
+    public static int origBottomMargin(View v, int fallback) {
+        if (v == null) return fallback;
+        synchronized (ENTRIES) {
+            Entry e = ENTRIES.get(v);
+            return e != null && (e.fields & BOTTOM_MARGIN) != 0
+                    ? e.origBottomMargin : fallback;
+        }
+    }
+
     /** 注销某 view 的全部字段。 */
     public static void releaseAll(View v) {
         if (v == null) return;
@@ -512,11 +587,28 @@ public final class KuaishouLayoutGuard {
     private static void enforceLpFields(Entry e, ViewGroup.LayoutParams lp) {
         if (e == null || e.suspended || allSuspended || lp == null) return;
         try {
-            if ((e.fields & HEIGHT) != 0) lp.height = e.targetHeight;
+            // 同 enforceEntry：宿主想写的值记进 orig（动画终值），
+            // 还原不写首次登记的半截原值；我们写的是 target 不记。
+            if ((e.fields & HEIGHT) != 0) {
+                if (lp.height > 0 && lp.height != e.targetHeight) {
+                    e.origHeight = lp.height;
+                }
+                lp.height = e.targetHeight;
+            }
             if (lp instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-                if ((e.fields & BOTTOM_MARGIN) != 0) mlp.bottomMargin = e.targetBottomMargin;
-                if ((e.fields & TOP_MARGIN) != 0) mlp.topMargin = e.targetTopMargin;
+                if ((e.fields & BOTTOM_MARGIN) != 0) {
+                    if (mlp.bottomMargin != e.targetBottomMargin) {
+                        e.origBottomMargin = mlp.bottomMargin;
+                    }
+                    mlp.bottomMargin = e.targetBottomMargin;
+                }
+                if ((e.fields & TOP_MARGIN) != 0) {
+                    if (mlp.topMargin != e.targetTopMargin) {
+                        e.origTopMargin = mlp.topMargin;
+                    }
+                    mlp.topMargin = e.targetTopMargin;
+                }
             }
         } catch (Throwable ignored) {
         }

@@ -322,17 +322,24 @@ public final class FanqieChrome {
             int[] loc = new int[2];
             page.getLocationInWindow(loc);
             if (loc[1] < -rootH || loc[1] > rootH) return false;
-            int desired = Math.min(rootH, rootH - Math.max(0, loc[1]));
+            // ViewPager2 页面层只许 MATCH_PARENT（精确高切页重挂闪退，
+            // 2026-12-20 日志三连）；铺底靠 pager 本体扩高，页面填满 pager。
+            boolean pagerPage = FanqieLayoutGuard.isViewPager2Page(page)
+                    || FanqieLayoutGuard.isViewPager2Inner(page);
+            int desired = pagerPage ? ViewGroup.LayoutParams.MATCH_PARENT
+                    : Math.min(rootH, rootH - Math.max(0, loc[1]));
             ViewGroup.LayoutParams lp = page.getLayoutParams();
-            if (desired > 0) {
+            if (desired != 0) {
                 // 守卫登记（第7项）：页根高/下边距/下内边距目标登记，
                 // 宿主写回在分发点改回；fights 停手机制保留作兜底。
                 FanqieLayoutGuard.ownHeight(page, sv.height, desired);
                 FanqieLayoutGuard.ownBottomMargin(page, sv.bottomMargin, 0);
                 FanqieLayoutGuard.ownPaddingBottom(page, sv.paddingBottom, 0);
             }
-            if (lp != null && desired > 0 && lp.height != desired) {
+            if (lp != null && desired != 0 && (lp.height != desired
+                    || (pagerPage && lp.width != ViewGroup.LayoutParams.MATCH_PARENT))) {
                 lp.height = desired;
+                if (pagerPage) lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
                     ((ViewGroup.MarginLayoutParams) lp).bottomMargin = 0;
                 }
@@ -370,10 +377,16 @@ public final class FanqieChrome {
                 String gcn = g.getClass().getName();
                 boolean scrollAncestor = gcn.contains("ScrollView")
                         || gcn.contains("RecyclerView") || gcn.contains("ListView");
-                if (!scrollAncestor && glp != null && gbottom < rootH - 2
+                boolean gPagerPage = FanqieLayoutGuard.isViewPager2Page(g)
+                        || FanqieLayoutGuard.isViewPager2Inner(g);
+                if (!scrollAncestor && glp != null
+                        && (gbottom < rootH - 2
+                            || (gPagerPage && glp.height
+                                != ViewGroup.LayoutParams.MATCH_PARENT))
                         && g.getWidth() >= page.getWidth() * 0.85f) {
-                    int gdesired = Math.min(rootH, rootH - Math.max(0, gloc[1]));
-                    if (gdesired > 0) {
+                    int gdesired = gPagerPage ? ViewGroup.LayoutParams.MATCH_PARENT
+                            : Math.min(rootH, rootH - Math.max(0, gloc[1]));
+                    if (gdesired != 0) {
                         FanqieLayoutGuard.ownHeight(g, glp.height, gdesired);
                         if (glp instanceof ViewGroup.MarginLayoutParams) {
                             FanqieLayoutGuard.ownBottomMargin(g,
@@ -381,8 +394,11 @@ public final class FanqieChrome {
                         }
                         st.guardAncestors.put(g, Boolean.TRUE);
                     }
-                    if (gdesired > 0 && glp.height != gdesired) {
+                    if (gdesired != 0 && (glp.height != gdesired
+                            || (gPagerPage && glp.width
+                                != ViewGroup.LayoutParams.MATCH_PARENT))) {
                         glp.height = gdesired;
+                        if (gPagerPage) glp.width = ViewGroup.LayoutParams.MATCH_PARENT;
                         if (glp instanceof ViewGroup.MarginLayoutParams) {
                             ((ViewGroup.MarginLayoutParams) glp).bottomMargin = 0;
                         }
@@ -718,13 +734,15 @@ public final class FanqieChrome {
             }
         });
         int maxLift = (int) (168f * d);
+        int maxDrop = (int) (32f * d);
         int[] amount = new int[n];
         boolean[] assigned = new boolean[n];
         for (int oi = 0; oi < n; oi++) {
             int i = order[oi];
             if (assigned[i]) continue;
-            int amt = Math.max(0, geo.get(i)[3] - st.targetBottom);
+            int amt = geo.get(i)[3] - st.targetBottom;
             if (amt > maxLift) amt = maxLift;
+            if (amt < -maxDrop) amt = -maxDrop;
             ArrayList<Integer> group = new ArrayList<Integer>();
             group.add(i);
             assigned[i] = true;
@@ -753,12 +771,37 @@ public final class FanqieChrome {
                 }
             }
         }
+        // ViewPager 邻页同形按钮会与当前页成组：种子量套过去会保留各页原生
+        // 高差（书城橙钮比书架/我的高 55px 就这么来的，日志目标底边 2460、
+        // 每颗量都是 312px）。与种子尺寸相近且纵向大半重叠的是邻页副本，
+        // 各按自己底边对齐目标线；纵向错开的叠放控件仍用组量保相对间距。
+        for (int oi = 0; oi < n; oi++) {
+            int i = order[oi];
+            int[] seed = geo.get(i);
+            for (int j = 0; j < n; j++) {
+                if (j == i || amount[j] != amount[i]) continue;
+                int[] b = geo.get(j);
+                int overlapY = Math.min(seed[3], b[3]) - Math.max(seed[1], b[1]);
+                int shorter = Math.min(seed[3] - seed[1], b[3] - b[1]);
+                int seedW = seed[2] - seed[0];
+                int bW = b[2] - b[0];
+                boolean sameShape = Math.abs(seedW - bW) <= Math.max(seedW, bW) / 4
+                        && Math.abs((seed[3] - seed[1]) - (b[3] - b[1]))
+                                <= Math.max(seed[3] - seed[1], b[3] - b[1]) / 4;
+                if (sameShape && shorter > 0 && overlapY > shorter / 2) {
+                    int own = b[3] - st.targetBottom;
+                    if (own > maxLift) own = maxLift;
+                    if (own < -maxDrop) own = -maxDrop;
+                    amount[j] = own;
+                }
+            }
+        }
         int hits = 0;
         int totalAmt = 0;
         java.util.HashSet<View> candSet = new java.util.HashSet<View>(cand);
         for (int i = 0; i < n; i++) {
             View v = cand.get(i);
-            if (amount[i] > 0) {
+            if (amount[i] != 0) {
                 // 守卫登记（第7项）：抬高位移登记，宿主入场/重绑写回
                 // 在分发点改回，出现即在抬高位。
                 FanqieLayoutGuard.ownTranslationY(v, 0f, -amount[i]);
@@ -767,7 +810,7 @@ public final class FanqieChrome {
                 FanqieLayoutGuard.release(v, FanqieLayoutGuard.TRANSLATION_Y);
                 if (v.getTranslationY() != 0f) v.setTranslationY(0f);
             }
-            if (amount[i] > 0) {
+            if (amount[i] != 0) {
                 unclipAncestors(v, root, geo.get(i)[1] - amount[i],
                         geo.get(i)[3] - amount[i]);
                 st.fabLift.put(v, amount[i]);
@@ -779,10 +822,19 @@ public final class FanqieChrome {
         }
         restoreStaleFabLifts(st, candSet);
         long sig = ((long) hits << 16) + totalAmt;
+        StringBuilder detail = new StringBuilder();
+        for (int i = 0; i < n && i < 8; i++) {
+            sig = sig * 131L + geo.get(i)[3] * 31L + amount[i];
+            detail.append(' ').append(geo.get(i)[2] - geo.get(i)[0])
+                    .append('x').append(geo.get(i)[3] - geo.get(i)[1])
+                    .append('@').append(geo.get(i)[3])
+                    .append("->").append(amount[i]);
+        }
         if (sig != st.fabDiagSig) {
             st.fabDiagSig = sig;
             Glass.log("Dock:番茄右下悬浮上抬=" + hits
-                    + " 量=" + totalAmt + "px 目标底边=" + st.targetBottom);
+                    + " 量=" + totalAmt + "px 目标底边=" + st.targetBottom
+                    + " 候选" + detail);
         }
         return hits;
     }
@@ -811,7 +863,14 @@ public final class FanqieChrome {
         if (loc[0] < rootW * 0.3f) return false;
         // 底边压过目标线（Dock 上方 4dp）才需要抬；顶边在屏幕下部，
         // 底边不超出屏底太多（屏外 pager 邻页/半藏元素不认）。
-        if (rawBottom <= st.targetBottom + 2f * d) return false;
+        // 例外：右下方形圆钮（书城/书架/我的橙色创作钮）原生底边已在
+        // 目标线上方 32dp 内时也认，往下对齐到同一条线，三页同高；
+        // 其它控件不下压，免把本该在高处的元素拉下来。
+        boolean strictRound = w >= 36f * d && w <= 72f * d
+                && h >= 36f * d && h <= 72f * d
+                && Math.abs(w - h) <= Math.max(w, h) / 4;
+        if (rawBottom <= st.targetBottom + 2f * d
+                && !(strictRound && rawBottom > st.targetBottom - 32f * d)) return false;
         if (rawBottom > rootH + 24f * d) return false;
         if (rawTop < rootH * 0.5f) return false;
         if (!hasControlContent(v)) return false;
@@ -910,8 +969,14 @@ public final class FanqieChrome {
                 if (v == null || sv == null || !v.isAttachedToWindow()) continue;
                 try {
                     ViewGroup.LayoutParams lp = v.getLayoutParams();
-                    if (lp != null && lp.height != sv.height) {
-                        lp.height = sv.height;
+                    int restoreH = FanqieLayoutGuard.isViewPager2Page(v)
+                            || FanqieLayoutGuard.isViewPager2Inner(v)
+                            ? ViewGroup.LayoutParams.MATCH_PARENT : sv.height;
+                    if (lp != null && lp.height != restoreH) {
+                        lp.height = restoreH;
+                        if (restoreH == ViewGroup.LayoutParams.MATCH_PARENT) {
+                            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                        }
                         if (lp instanceof ViewGroup.MarginLayoutParams) {
                             ((ViewGroup.MarginLayoutParams) lp).bottomMargin
                                     = sv.bottomMargin;

@@ -541,6 +541,7 @@ public final class UnicomChrome {
         java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
         stack.add(root);
         java.util.ArrayList<View> cands = new java.util.ArrayList<View>();
+        String pillNear = "";
         int visited = 0;
         while (!stack.isEmpty() && visited++ < 4000) {
             View v = stack.poll();
@@ -548,6 +549,17 @@ public final class UnicomChrome {
             if (isFab(v, root, rootW, rootH, dockTop, d, st)) {
                 cands.add(v);
                 continue; // 最外层已认，子树不再入栈防双重上抬
+            }
+            // 红色药丸钮近失诊断：带「切换/全开封」文字却没认上的，
+            // 记一笔几何，下轮日志直接看卡在哪个判据。
+            if (pillNear.isEmpty() && v.isShown() && hasPillLabel(v)) {
+                int[] pl = new int[2];
+                v.getLocationInWindow(pl);
+                pillNear = " 药丸近失=" + v.getClass().getSimpleName()
+                        + " " + v.getWidth() + "x" + v.getHeight()
+                        + "@" + pl[0] + "," + (pl[1] + v.getHeight()
+                        - Math.round(v.getTranslationY()))
+                        + " click=" + v.isClickable();
             }
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
@@ -617,12 +629,23 @@ public final class UnicomChrome {
                 v.setTranslationY(v.getTranslationY() + lift.floatValue());
             }
         }
-        long sig = matched.size() * 100000L + maxApplied;
+        StringBuilder detail = new StringBuilder();
+        for (View v : matched) {
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            detail.append(" [").append(v.getClass().getSimpleName())
+                    .append(" ").append(v.getWidth()).append("x").append(v.getHeight())
+                    .append("@").append(loc[0]).append(",")
+                    .append(loc[1] + v.getHeight() - Math.round(v.getTranslationY()))
+                    .append("]");
+        }
+        long sig = matched.size() * 100000L + maxApplied
+                + (pillNear.isEmpty() ? 0 : 7);
         if (sig != st.fabDiagSig) {
             st.fabDiagSig = sig;
             Glass.log("Dock:联通悬浮按钮上抬=" + matched.size()
                     + " 量=" + maxApplied + "px 目标底边=" + targetBottom
-                    + " dockTop=" + dockTop);
+                    + " dockTop=" + dockTop + detail + pillNear);
         }
     }
 
@@ -632,18 +655,25 @@ public final class UnicomChrome {
         if (!v.isShown() || v.getAlpha() <= 0.02f) return false;
         int w = v.getWidth();
         int h = v.getHeight();
-        if (w < 32f * d || w > 120f * d) return false;
-        boolean labeled = hasFabLabel(v)
+        // 红色药丸钮（用户 2026-12-20 13:54 截图「切换全开封」）：
+        // 宽扁药丸、带文字语义，量级和回顶部圆钮不同，单独放宽。
+        boolean pill = w >= 48f * d && w <= 160f * d
+                && h >= 18f * d && h <= 64f * d && w > h * 1.8f
+                && (hasPillLabel(v) || hasPillLabelDeep(v));
+        if (w < (pill ? 48f : 32f) * d || w > (pill ? 160f : 120f) * d) return false;
+        boolean labeled = pill || hasFabLabel(v)
                 || ((h > 96f * d || !v.isClickable()) && hasFabLabelDeep(v));
-        if (h < 32f * d || h > (labeled ? 180f : 96f) * d) return false;
+        if (h < (pill ? 18f : 32f) * d
+                || h > (pill ? 64f : labeled ? 180f : 96f) * d) return false;
         if (!v.isClickable() && !labeled) return false;
         int[] loc = new int[2];
         v.getLocationInWindow(loc);
         int rawBottom = loc[1] + h - Math.round(v.getTranslationY());
         int rawTop = rawBottom - h;
         // 右下角：中心在右四分之一、左界过半屏、右缘不探出太多。
-        if (loc[0] + w * 0.5f < rootW * 0.72f) return false;
-        if (loc[0] < rootW * 0.5f) return false;
+        // 药丸钮宽、中心偏左，中心线放宽到右三分之一。
+        if (loc[0] + w * 0.5f < rootW * (pill ? 0.66f : 0.72f)) return false;
+        if (loc[0] < rootW * (pill ? 0.45f : 0.5f)) return false;
         if (loc[0] + w > rootW + 24f * d) return false;
         // 底边落进 Dock 带、顶边在屏幕下部。带语义的叠放上钮放宽到
         // Dock 上沿上方 80dp 内也认，跟下钮同量上抬防相撞；无语义的
@@ -682,6 +712,39 @@ public final class UnicomChrome {
                 View u = stack.poll();
                 if (u == null) continue;
                 if (u != v && hasFabLabel(u)) return true;
+                if (u instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) u;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 红色药丸钮文字语义（切换/全开封一类活动钮）。 */
+    private static boolean hasPillLabel(View v) {
+        try {
+            String label = v instanceof android.widget.TextView
+                    ? String.valueOf(((android.widget.TextView) v).getText()) : "";
+            CharSequence desc = v.getContentDescription();
+            if (desc != null) label = label + "|" + desc;
+            return label.contains("全开封")
+                    || (label.contains("切换") && label.length() <= 12);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean hasPillLabelDeep(View v) {
+        try {
+            java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+            stack.add(v);
+            int visited = 0;
+            while (!stack.isEmpty() && visited++ < 64) {
+                View u = stack.poll();
+                if (u == null) continue;
+                if (u != v && hasPillLabel(u)) return true;
                 if (u instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) u;
                     for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
