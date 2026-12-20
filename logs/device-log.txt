@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:12:24
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:12:40
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
@@ -1870,3 +1870,61 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:12:24
 12-20 13:12:21  I [丝目] Dock:丝目逐格 选中格=0 container底=2528/2707 containerBg=无 页面根=LinearLayout 底=2528 bg=无 rootBg=无 decorBg=#ff100e1c
 12-20 13:12:21  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 顶=0 高=2220 底=2220 padB=0 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=312px 卡片窗底=2528 container底=2528/2707 decorBg=#ff100e1c 按钮行=无卡片外按钮行
 12-20 13:12:23  I [丝目] 设置:收到设置界面的改动，立刻应用
+12-20 13:12:27  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:12:27  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:12:27  I [丝目] Dock:丝目铺底 选中格=3 containerBg=无 rootBg=无 container底=2772/2772 decorBg=#ff100e1c
+12-20 13:12:27  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=无 滚动容器=0 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:12:27  I [丝目] Dock:丝目底色急扫 格=3
+12-20 13:12:27  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:28  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:29  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:12:29  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:29  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:12:29  I [丝目] Dock:丝目底色急扫 格=1
+12-20 13:12:29  I [丝目] 丝目:角标识别 消息=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-20 13:12:31  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:31  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:12:32  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-20 13:12:32  I [丝目] Dock:窗口链拉到屏底（第 3 次，com.wuhui.magpie）
+12-20 13:12:32  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2399
+12-20 13:12:32  I [丝目] Dock:Dock 自愈（宿主回到前台）
+12-20 13:12:32  I [丝目] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
+12-20 13:12:32  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:34  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:34  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:12:34  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:12:34  I [丝目] Dock:丝目底色急扫 格=2
+12-20 13:12:34  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=3823/2772 在滚动容器里
+12-20 13:12:34  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:34  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
+12-20 13:12:34  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-20 13:12:34  I [丝目] 丝目:角标识别 消息=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-20 13:12:34  I [丝目] 丝目:角标识别 动态=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-20 13:12:34  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:12:34  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:12:35  I [丝目] Dock:丝目底色急扫 格=3
+12-20 13:12:35  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:35  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:35  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-20 13:12:35  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:12:35  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:12:35  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-20 13:12:35  I [丝目] Dock:丝目底色急扫 格=2
+12-20 13:12:35  I [丝目] 丝目:角标识别 动态=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-20 13:12:36  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:12:36  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:36  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:12:36  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:36  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:12:36  I [丝目] Dock:丝目底色急扫 格=3
+12-20 13:12:36  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-20 13:12:38  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:38  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:12:38  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:12:38  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:38  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-20 13:12:38  I [丝目] Dock:丝目底色急扫 格=2
+12-20 13:12:38  I [丝目] 丝目:角标识别 动态=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-20 13:12:39  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:39  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-20 13:12:39  I [丝目] Dock:底栏伴生层压掉 底栏整条 RelativeLayout 1280x195
