@@ -313,18 +313,17 @@ public final class TelecomEntry {
      * 分发层，宿主进程跟着死、且后面的钩子全跳过。
      */
     public static void install(XC_LoadPackage.LoadPackageParam lp) {
+        // 二分定位（2026-12-21 02:08 用户同意）：电信关作用域不闪、
+        // 开着闪，0.2.56 LSPosed 日志无装载行，崩在装载日志之前。
+        // 本版入口只装载写这一行 LSPosed 日志就返回：不挂任何钩子、
+        // 不跑崩溃 handler/心跳直发/文件开关/专属 hook/框架钩子，
+        // 电信 Dock 本版不挂（installInner 原样保留待逐个加回）。
+        // 能开 = 崩在钩子段，下版逐个加回定位；还闪且无此行 =
+        // 崩在装载本身/类加载（WxEntry 分发或本类静态初始化之前）。
         try {
-            XposedBridge.log("[电信] Dock:装载 进程="
+            XposedBridge.log("[电信] Dock:二分装载（只装载不挂钩子）进程="
                     + (lp == null ? "?" : lp.processName));
         } catch (Throwable ignored) {
-        }
-        try {
-            installInner(lp);
-        } catch (Throwable t) {
-            try {
-                XposedBridge.log("[电信] Dock:入口异常已吞，不拖崩宿主 " + t);
-            } catch (Throwable ignored) {
-            }
         }
     }
 
