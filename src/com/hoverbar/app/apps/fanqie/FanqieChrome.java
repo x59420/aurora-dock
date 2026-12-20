@@ -295,12 +295,18 @@ public final class FanqieChrome {
             // 原生栏上沿高一个栏高，只认 barTop 附近会漏掉书城页根。
             boolean nearBar = bottom >= barTop - barH - tol && bottom <= barTop + barH + tol;
             boolean atBottom = bottom >= rootH - tol;
-            if (!nearBar && !(atBottom && (compose || v.getPaddingBottom() > 0))) continue;
+            // 已扩过的页根每趟复核：padding 归零后旧判据把它排除，
+            // 宿主写回高度/clipBounds 旧底边就再没人刷新，连接处断开。
+            if (!nearBar && !(atBottom && (compose || v.getPaddingBottom() > 0
+                    || st.roots.containsKey(v)))) continue;
             // 滚动容器里面的整宽高层是滚动内容（卡片区/列表和顶部连成一体），
             // 不是页根：扩高钉死等于把内容底边锚在屏底，滑不动（用户
             // 2026-12-20 21:15 我的页往上滑不动、21:16 卡片和那个东西
             // 原生死连在一起）。只扩滚动容器本体这个视口，不扩里面内容。
-            if (insideVerticalScroll(v)) { skippedScroll++; continue; }
+            // Compose 视口本体例外：书城滚动在 Compose/Coordinator 里，
+            // AndroidComposeView 停在 Dock 上沿不扩，内部底部 padding
+            // 就一直留着、连接处露底色。扩的是视口不是滚动内容。
+            if (!compose && insideVerticalScroll(v)) { skippedScroll++; continue; }
             candidates++;
             boolean nested = false;
             for (View er : expandedRoots) {
@@ -482,8 +488,12 @@ public final class FanqieChrome {
                     || (cb.left == 0 && cb.top == g.getPaddingTop());
             if (!ours) return;
             if (g.getClipToPadding()) g.setClipToPadding(false);
+            // 底边绝不能按当前高钉死：页根/祖先随后扩高到屏底+栏高，
+            // clipBounds 还停在扩高前旧底边，内容被裁在连接处、下面
+            // 露底色（2026-12-21 书城底色出来、连接处没连起）。
+            // 只裁顶部一条，右/底放开到远超屏高。
             android.graphics.Rect want = new android.graphics.Rect(
-                    0, g.getPaddingTop(), g.getWidth(), g.getHeight());
+                    0, g.getPaddingTop(), 100000, 100000);
             if (!want.equals(cb)) {
                 g.setClipBounds(want);
                 if (cb == null) {
@@ -561,7 +571,7 @@ public final class FanqieChrome {
             if (!page.isAttachedToWindow()) return false;
             // 滚动内容层不扩：扩高+守卫钉死会把和卡片连成一体的内容
             // 底边锚在屏底，往上滑不动。以前误扩过的当场还原松开。
-            if (insideVerticalScroll(page)) {
+            if (!isComposeView(page) && insideVerticalScroll(page)) {
                 if (st.roots.containsKey(page)) restoreOneRoot(st, page);
                 return false;
             }

@@ -78,6 +78,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -126,6 +127,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import com.hoverbar.app.iso.SettingsModel
 import com.hoverbar.app.liquid.LiquidBottomTab
 import com.hoverbar.app.liquid.LiquidBottomTabs
@@ -780,8 +784,11 @@ private fun HostCell(
 
 /**
  * LSPosed 状态卡（KernelSU 式实色卡）：深绿底 + 右下大对勾圆被
- * 卡片边缘裁切。判活靠运行日志——模块在宿主里跑过就会留日志；
- * 没日志不假报已激活，提示去 LSPosed 勾作用域。
+ * 卡片边缘裁切。判活靠宿主最近活动时刻（SettingsProvider 判活戳
+ * 与日志文件 mtime 取新，2 分钟内算在跑）：每秒重查，进页面/
+ * 回前台都及时；启用后打开任意宿主即翻已激活，关掉并重启宿主后
+ * 信号过期翻回未检测到运行。旧版 remember(log) 只在进页面读一次
+ * 日志且有日志永远算激活，启用/关掉都不及时（2026-12-21 用户报）。
  * 按压动画同 KernelSU 卡片的 Tilt：按住哪一角，哪一角就 3D
  * 沉下去，对角作转轴不动（transformOrigin 设在触摸点的对角），
  * 不是整卡缩小。角度上限 ±8°，按卡片尺寸衰减（边越长角度越小，
@@ -793,7 +800,34 @@ private fun HostCell(
 private fun LspStatusCard(state: SettingsModel, log: LogBridge?, pal: Palette) {
     val ctx = LocalContext.current
     val density = LocalDensity.current.density
-    val active = remember(log) { !log?.read().isNullOrBlank() }
+    // 判活：宿主活动信号 2 分钟内算在跑，每秒重查。离开过前台
+    // （去 LSPosed 开关/开宿主）后信号过期才翻回未检测；一直盯着
+    // 设置页不翻，免得看一半自己变灰。冷进页面按信号新鲜度定。
+    fun hostFresh(): Boolean {
+        val at = log?.lastHostActivityMs() ?: 0L
+        return at > 0L && System.currentTimeMillis() - at < 120_000L
+    }
+    var active by remember(log) { mutableStateOf(hostFresh()) }
+    var leftForeground by remember { mutableStateOf(false) }
+    val lifecycleOwner = ctx as? LifecycleOwner
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) leftForeground = true
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
+    }
+    LaunchedEffect(log) {
+        while (true) {
+            if (hostFresh()) {
+                active = true
+            } else if (leftForeground) {
+                active = false
+                leftForeground = false
+            }
+            delay(1000L)
+        }
+    }
     val bg = if (active) Color(0xFF1A3825) else Color(0xFF3A3A3C)
     var cardSize by remember { mutableStateOf(IntSize.Zero) }
     // 触摸点归一化坐标（-1..1，中心为 0）；松手后保留最后位置

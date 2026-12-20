@@ -81,12 +81,6 @@ public final class TelecomLiquidTabPort {
      */
     public static void maintain(Activity act, ViewGroup bar, int origBarH,
                          boolean keepNativeVideo) {
-        maintain(act, bar, origBarH, keepNativeVideo, false);
-    }
-
-    /** force=底色急扫窗：铺底/扫带节流 800/600ms→200ms，出现即定。 */
-    public static void maintain(Activity act, ViewGroup bar, int origBarH,
-                         boolean keepNativeVideo, boolean force) {
         if (act == null || bar == null) return;
         String pkg;
         try {
@@ -99,7 +93,7 @@ public final class TelecomLiquidTabPort {
             // 此前一致（tick%2 与换底栏节点时各一轮），其余不碰。
             if (new TelecomAdapter().hasLiquidTabRules()) {
                 try {
-                    com.hoverbar.app.apps.telecom.TelecomHostChrome.apply(act, bar, origBarH, force);
+                    com.hoverbar.app.apps.telecom.TelecomHostChrome.apply(act, bar, origBarH);
                 } catch (Throwable ignored) {
                 }
             }
@@ -130,13 +124,13 @@ public final class TelecomLiquidTabPort {
         // 只有页面结构，渲染和 dock 还是我们自己的。
         if (new TelecomAdapter().hasLiquidTabRules()) {
             try {
-                com.hoverbar.app.apps.telecom.TelecomHostChrome.apply(act, bar, origBarH, force);
+                com.hoverbar.app.apps.telecom.TelecomHostChrome.apply(act, bar, origBarH);
             } catch (Throwable ignored) {
             }
         }
         if (!pddHost && !keepNativeVideo) {
             try {
-                sweepBand(act, bar, origBarH, force);
+                sweepBand(act, bar, origBarH);
             } catch (Throwable ignored) {
             }
         }
@@ -291,7 +285,7 @@ public final class TelecomLiquidTabPort {
 
     // ---------------------------------------------------------------- ③ 扫底栏带
 
-    private static void sweepBand(Activity act, ViewGroup bar, int origBarH, boolean force) {
+    private static void sweepBand(Activity act, ViewGroup bar, int origBarH) {
         // onlyOwnBar 的宿主（抖音/Instagram）页面节点一个都不碰：这一扫
         // 按几何摘「整宽+贴底」的层，信息流帖子下方滚过底栏带时正中判据，
         // 摘完登记、宿主重绑刷回后又被改压 alpha，点赞/评论/简介整块消失
@@ -306,7 +300,7 @@ public final class TelecomLiquidTabPort {
         boolean novel = new TelecomAdapter().looseGrow();
         // 番茄小说这一类「一屏幕长列表」的宿主，整棵树扫一遍太重（用户报的卡顿）。
         // 底色那一带又是静态的，没必要 600ms 一轮 —— 放到 1.5 秒，并且节点上限砍到 700。
-        long interval = force ? 200L : (novel ? 2200L : 600L);
+        long interval = novel ? 2200L : 600L;
         Long last = LAST_SWEEP.get(act);
         if (last != null && now - last < interval) return;
         LAST_SWEEP.put(act, now);

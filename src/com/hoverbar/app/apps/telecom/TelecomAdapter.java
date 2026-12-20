@@ -96,10 +96,4 @@ public final class TelecomAdapter extends HostAdapter {
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         TelecomChrome.apply(act, bar, origBarH);
     }
-
-    /** force=底色急扫窗（电信自家重载，不走平台层签名）。 */
-    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar,
-                            int origBarH, boolean force) {
-        TelecomChrome.apply(act, bar, origBarH, force);
-    }
 }

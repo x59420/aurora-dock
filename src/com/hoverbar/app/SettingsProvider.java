@@ -42,6 +42,11 @@ public final class SettingsProvider extends ContentProvider {
         try {
             android.content.Context ctx = getContext();
             if (ctx == null) return cursor;
+            // 外部进程（宿主）来读设置 = 模块确实在宿主里跑着，打判活戳
+            // 给设置状态卡。模块自己进程的 query 不打，防自证已激活。
+            if (android.os.Binder.getCallingUid() != android.os.Process.myUid()) {
+                DockPrefs.stampHostSeen(ctx);
+            }
             android.content.SharedPreferences p = ctx.getSharedPreferences(
                     DockPrefs.NAME, android.content.Context.MODE_PRIVATE);
             StringBuilder hosts = new StringBuilder();

@@ -25,6 +25,14 @@ object SettingsHost {
                 onBack = { activity.finish() },
                 log = object : LogBridge {
                     override fun read(): String = LogStore.read(activity)
+                    override fun lastHostActivityMs(): Long {
+                        val seen = DockPrefs.lastHostSeenMs(activity)
+                        val logAt = try {
+                            val f = LogStore.file(activity)
+                            if (f.isFile) f.lastModified() else 0L
+                        } catch (_: Throwable) { 0L }
+                        return maxOf(seen, logAt)
+                    }
                     override fun export(): String? = LogStore.export(activity)
                     override fun export(text: String): String? = LogStore.exportText(activity, text)
                     override fun clear() {

@@ -124,6 +124,9 @@ public final class LogStore {
             if (f.isFile()) {
                 FileOutputStream out = new FileOutputStream(f, false);
                 close(out);
+                // 清空别把 mtime 刷成现在：状态卡拿 mtime 判宿主活动，
+                // 不回拨会误报已激活 2 分钟。
+                f.setLastModified(0L);
             }
         } catch (Throwable ignored) {
         }

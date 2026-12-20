@@ -166,8 +166,8 @@ public final class DouyinDockController {
         Holder h = ALL.get(act);
         if (h != null) {
             h.paused = false;
-            if (h.layer instanceof View
-                    && ((View) h.layer).getParent() == null
+            if (h.layer != null && h.layer.view() != null
+                    && h.layer.view().getParent() == null
                     && !act.isFinishing() && !act.isDestroyed()) {
                 detach(act, false);
                 attempt(act, 0);
@@ -420,6 +420,14 @@ public final class DouyinDockController {
                             + t + "，改用 Canvas 兜底先挂 Dock");
                 }
             }
+            // 根因（2026-12-21 05:33 日志 layer=IsoDock@... 非空却报
+            // 「两套渲染器都没起来」）：IsoDock/FallbackDock 都是
+            // DockLayer 外壳、本身不是 View，真正的视图在 layer.view()。
+            // 旧判据 !(layer instanceof View) 把建好的玻璃层当失败判死，
+            // layer 非空又轮不到兜底，看门狗强挂走同一条路也死——
+            // 上游移植前双系统走通用控制器用 layer.view() 能挂，
+            // 移植后的抖音控制器把 layer 当 View 用，从此永远挂不上。
+            if (layer != null && layer.view() == null) layer = null;
             if (layer == null) {
                 if (!FORCE_FALLBACK.containsKey(act)) {
                     LogBus.writeAlways("[抖音] 抖音:Compose 玻璃层没起来，"
@@ -435,14 +443,14 @@ public final class DouyinDockController {
                     return false;
                 }
             }
-            if (!(layer instanceof View)) {
+            if (layer == null || layer.view() == null) {
                 lastFail = "两套渲染器都没起来 layer=" + layer;
                 LogBus.writeAlways("[抖音] 抖音:Dock 挂载失败 " + lastFail);
                 if (bar != null) DouyinSelfMask.restore(bar);
                 return false;
             }
             h.layer = layer;
-            View layerView = (View) layer;
+            View layerView = layer.view();
             backdrop.setExcluded(layerView);
 
             View shield = new View(act);
@@ -967,9 +975,10 @@ public final class DouyinDockController {
             float y = bottom - dp(decor, 25f);
             long now = SystemClock.uptimeMillis();
             ViewGroup group = (ViewGroup) decor;
+            View ownLayer = h.layer == null ? null : h.layer.view();
             for (int i = group.getChildCount() - 1; i >= 0; i--) {
                 View child = group.getChildAt(i);
-                if (child == null || child == h.shield || child == h.layer
+                if (child == null || child == h.shield || child == ownLayer
                         || child.getVisibility() != View.VISIBLE) {
                     continue;
                 }
@@ -1037,8 +1046,8 @@ public final class DouyinDockController {
                     retarget(act, h, row);
                 }
             }
-            if (h.layer instanceof View) {
-                View layerView = (View) h.layer;
+            if (h.layer != null && h.layer.view() != null) {
+                View layerView = h.layer.view();
                 if (layerView.getParent() == null) {
                     long now = SystemClock.uptimeMillis();
                     View decor = act.getWindow().getDecorView();
@@ -1109,8 +1118,8 @@ public final class DouyinDockController {
             // 宿主后加全屏内容层会把 Dock 埋到下面（原生栏不在
             // decor 树里，内容层晚到是常态）：每 25 拍把 shield+
             // 玻璃层提回最上层，alpha 被刷掉也补回。
-            if (h.tick % 25 == 0 && h.layer instanceof View) {
-                View lv = (View) h.layer;
+            if (h.tick % 25 == 0 && h.layer != null && h.layer.view() != null) {
+                View lv = h.layer.view();
                 if (lv.getAlpha() < 1f) lv.setAlpha(1f);
                 ViewGroup parent = lv.getParent() instanceof ViewGroup
                         ? (ViewGroup) lv.getParent() : null;
@@ -1157,12 +1166,13 @@ public final class DouyinDockController {
     }
 
     private static boolean isVisible(Holder h) {
-        return h.layer instanceof View
-                && ((View) h.layer).getVisibility() == View.VISIBLE;
+        return h.layer != null && h.layer.view() != null
+                && h.layer.view().getVisibility() == View.VISIBLE;
     }
 
     private static void show(Activity act, Holder h) {
-        if (h.layer instanceof View) ((View) h.layer).setVisibility(View.VISIBLE);
+        if (h.layer != null && h.layer.view() != null)
+            h.layer.view().setVisibility(View.VISIBLE);
         if (h.shield != null) h.shield.setVisibility(View.VISIBLE);
         if (h.backdrop != null) h.backdrop.setActive(true);
         DouyinSelfMask.mask(h.bar);
@@ -1170,7 +1180,8 @@ public final class DouyinDockController {
     }
 
     private static void hide(Activity act, Holder h) {
-        if (h.layer instanceof View) ((View) h.layer).setVisibility(View.GONE);
+        if (h.layer != null && h.layer.view() != null)
+            h.layer.view().setVisibility(View.GONE);
         if (h.shield != null) h.shield.setVisibility(View.GONE);
         if (h.backdrop != null) h.backdrop.setActive(false);
         if (h.layer != null && !h.sideRailSig.isEmpty()) {
@@ -1201,9 +1212,10 @@ public final class DouyinDockController {
                 h.layer.dispose();
             } catch (Throwable ignored) {
             }
-            if (h.layer instanceof View) {
-                ViewParent p = ((View) h.layer).getParent();
-                if (p instanceof ViewGroup) ((ViewGroup) p).removeView((View) h.layer);
+            if (h.layer.view() != null) {
+                ViewParent p = h.layer.view().getParent();
+                if (p instanceof ViewGroup)
+                    ((ViewGroup) p).removeView(h.layer.view());
             }
         }
         if (h.backdrop != null) h.backdrop.setActive(false);

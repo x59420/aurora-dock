@@ -11,7 +11,10 @@ public final class FanqiePages {
 
     public static boolean hasLiquidTabRules() { return true; }
     public static boolean collapsesOnFullPage() { return false; }
-    public static boolean coversBarHides() { return true; }
+    // 内容已铺到 Dock 后面（铺底设计），底栏带采样摸到整页内容是
+    // 正常态，「被整页盖住」判据对本家结构性误判（点 tab 新页铺满
+    // 就收 Dock），关掉；二级页靠另一 Activity/几何/manage 判据收。
+    public static boolean coversBarHides() { return false; }
     public static boolean ignoresBarVisibility() { return false; }
     public static boolean backMeansPushed() { return false; }
     public static boolean sheetsHide() { return false; }

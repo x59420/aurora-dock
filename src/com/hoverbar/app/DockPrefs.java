@@ -22,6 +22,8 @@ public final class DockPrefs {
     /** 日志自动上传用的 GitHub 令牌：只存模块自己的配置，不广播、不进 Provider。 */
     private static final String KEY_GH_TOKEN = "github_log_token";
     private static final String KEY_LOG_UPLOAD_AT = "log_upload_at";
+    /** 宿主最近一次经 SettingsProvider 读设置的时刻（模块进程写，状态卡判活）。 */
+    private static final String KEY_LAST_HOST_SEEN = "last_host_seen_ms";
     private static final String KEY_LOG_UPLOAD_STATUS = "log_upload_status";
     /** 启用着玻璃 Dock 的宿主包名（换行分隔）。 */
     private static final String KEY_HOSTS = "enabled_hosts";
@@ -88,6 +90,30 @@ public final class DockPrefs {
     private static SharedPreferences prefs(Context context) {
         return context.getApplicationContext()
                 .getSharedPreferences(NAME, Context.MODE_PRIVATE);
+    }
+
+    /**
+     * 状态卡判活时间戳：宿主进程每次经 SettingsProvider 读设置，
+     * Provider 在模块进程里打这个戳（5 秒节流，不 bump settings_rev，
+     * 不触发设置同步）。日志开关关着、日志被清时也能判活。
+     * 只在模块进程调用（Provider/设置页）；宿主进程的同名 prefs 是宿主自己的。
+     */
+    public static void stampHostSeen(Context context) {
+        try {
+            long now = System.currentTimeMillis();
+            SharedPreferences p = prefs(context);
+            if (now - p.getLong(KEY_LAST_HOST_SEEN, 0L) < 5000L) return;
+            p.edit().putLong(KEY_LAST_HOST_SEEN, now).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static long lastHostSeenMs(Context context) {
+        try {
+            return prefs(context).getLong(KEY_LAST_HOST_SEEN, 0L);
+        } catch (Throwable t) {
+            return 0L;
+        }
     }
 
     /** 微信开关：总开关 + 微信这一格。 */

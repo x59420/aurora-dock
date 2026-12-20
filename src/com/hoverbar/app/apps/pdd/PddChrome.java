@@ -262,6 +262,12 @@ public final class PddChrome {
             while (!stack.isEmpty() && visited++ < 8000) {
                 View v = stack.pollLast();
                 if (v == null || v == bar) continue;
+                // 自家玻璃层整棵跳过（同视频控件扫描口径）：DFS 从
+                // decor 末子层先钻，玻璃层 Compose 树能把 8000 上限
+                // 烧完，宿主深层悬浮钮根本扫不到，上抬 0/1/2 横跳。
+                if (v.getClass().getName().startsWith("com.hoverbar.app")) {
+                    continue;
+                }
                 if (isPddFab(v, root, rootW, rootH, barTop, d, st)) {
                     cands.add(v);
                     continue; // 最外层已认，子树不再入栈防双重上抬

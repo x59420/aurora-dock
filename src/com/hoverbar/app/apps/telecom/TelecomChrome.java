@@ -134,8 +134,6 @@ public final class TelecomChrome {
         View.OnLayoutChangeListener listener;
         long lastPass;
         long lastListenerFix;
-        long lastIconCaptureAt;
-        long lastNavCheckAt;
         int origBarH;
         String diagSig = "";
         String bandDiagSig = "";
@@ -148,11 +146,6 @@ public final class TelecomChrome {
     private static View.OnApplyWindowInsetsListener navInsetListener;
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
-        apply(act, bar, origBarH, false);
-    }
-
-    /** force=底色急扫窗：铺底全树扫节流 800ms→200ms，出现即定不跳。 */
-    public static void apply(Activity act, ViewGroup bar, int origBarH, boolean force) {
         TelecomWindowChain.apply(act, bar);
         if (act == null || bar == null) return;
         State st = STATES.get(act);
@@ -166,27 +159,13 @@ public final class TelecomChrome {
             unhook(act, st);
             return;
         }
-        long now0 = android.os.SystemClock.uptimeMillis();
         try {
-            // 卡顿降频：inset 反射核查 2 秒一次、图标抓取未齐 1 秒/齐了 30 秒一次，
-            // 不再每轮 apply（400ms）都反射+扫格子。
-            if (now0 - st.lastNavCheckAt >= 2000L) {
-                st.lastNavCheckAt = now0;
-                ensureNavInsetZero(act);
-            }
-            boolean iconsDone = true;
-            for (int i = 1; i <= 3 && iconsDone; i++) {
-                if (TelecomGlyphs.captured(i, false) == null
-                        || TelecomGlyphs.captured(i, true) == null) iconsDone = false;
-            }
-            if (now0 - st.lastIconCaptureAt >= (iconsDone ? 30000L : 1000L)) {
-                st.lastIconCaptureAt = now0;
-                captureTabIcons(act, bar, st);
-            }
+            ensureNavInsetZero(act);
+            captureTabIcons(act, bar, st);
         } catch (Throwable ignored) {
         }
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - st.lastPass < (force ? 200L : 800L)) return;
+        if (now - st.lastPass < 400L) return;
         st.lastPass = now;
         try {
             hookLayoutListener(act, bar, st);

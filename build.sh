@@ -33,7 +33,7 @@ fi
 # 改名 HoverBar 的 CI 兼容（连接器推不了文件删除与 workflow 更新）：
 # 远端仓库还留着旧包路径 src/com/aurora 与旧 keystore 名，构建前清掉/补名，
 # 保证 APK 里只有 com.hoverbar.app；本地这些路径不存在，全部空操作。
-rm -rf src/com/aurora tools/gen_magnet_icons.py
+rm -rf src/com/aurora tools/gen_magnet_icons.py src/com/hoverbar/app/apps/telecom/TelecomEntryImpl.java
 if [ ! -f keystore/hoverbar.jks ] && [ -f keystore/aurora.jks ]; then
   cp keystore/aurora.jks keystore/hoverbar.jks
 fi

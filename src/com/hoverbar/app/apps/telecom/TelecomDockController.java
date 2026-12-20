@@ -135,27 +135,6 @@ public final class TelecomDockController {
     private static final WeakHashMap<View, Boolean> BAR_WATCHED = new WeakHashMap<>();
     /** Compose 隔离层在电信本页画不出来时，整页改走 Canvas 兜底（只记本家页面）。 */
     private static final WeakHashMap<Activity, Boolean> FORCE_FALLBACK = new WeakHashMap<>();
-    /** 冷启动门（2026-12-19 用户：电信刚打开有时识别错的东西当 Dock）：
-     *  本页第一次尝试安装的时刻，冷启动窗口从这里算。 */
-    private static final WeakHashMap<Activity, Long> FIRST_TRY_AT = new WeakHashMap<>();
-    /** 冷启动期弱候选的稳定性记账：同一节点同几何同格数连续多久。 */
-    private static final WeakHashMap<Activity, ColdCandidate> COLD_CANDIDATE = new WeakHashMap<>();
-    /** 冷启动等待期被先压 alpha 的候选底栏（挂上即转正，换候选/过期还原）。 */
-    private static final WeakHashMap<Activity, View> COLD_PREMASK = new WeakHashMap<>();
-
-    private static void restoreColdPremask(Activity act, View keep) {
-        View pre = COLD_PREMASK.remove(act);
-        if (pre != null && pre != keep) {
-            try { TelecomSelfMask.restore(pre); } catch (Throwable ignored) { }
-        }
-    }
-
-    private static final class ColdCandidate {
-        ViewGroup bar;
-        int sig;
-        long since;
-        boolean logged;
-    }
 
     /** 一条 attempt 重试链的状态：当前第几次、已排队的 runnable、上次真跑时刻。 */
     private static final class AttemptState {
@@ -313,33 +292,8 @@ public final class TelecomDockController {
         public boolean hitReliable = true;
         /** 轮询计数：给「隔几轮才做一次的活」用。 */
         public int tick;
-        /** 格子缓存对应的底栏子数，变了才重扫 tabItems。 */
-        public int tabsChildCount = -1;
         /** 强信号（换 content/底栏 detach/窗口尺寸变）要求下一 tick 立刻复查底栏节点，不等 %10。 */
         public boolean barCheckDue;
-        /** 性能优化（2026-12-19 用户：刚进软件/点 Dock tab 会钝）：冷启动挂载后
-         * 1.8s 与切格后 450ms 内为沉降期，重活（全树扫/采样泵/角标扫/图标重建）
-         * 延后到沉降后补；显隐判据/逐帧底色守卫/选中同步不降。 */
-        public long perfSettleUntil;
-        /** 底色急扫窗（2026-12-19 用户：电信和支付宝一样好久才识别、底色
-         * 有时候也会跳一下）：挂载/点格/选中格变化/换底栏节点后 1.5~2.5s
-         * 内，摘底色/铺底/伴生层不受沉降期与 tick 分频挡，每拍跑、deep
-         * 深扫前 4 拍强制，出现即定；稳态节流不变（防切格钝）。同支付宝
-         * 3eab3d6 的急扫窗，电信自家一份。 */
-        public long baseUrgentUntil;
-        public int baseUrgentDeepLeft;
-        public int lastBaseSel = -2;
-        /** 退役的旧底栏/旧模糊层（2026-12-19 用户：电信偶尔原生底栏会
-         * 跑出来）：换底栏节点时旧节点若还挂在树上，旧路当场 restore
-         * 还原 alpha，之后 tick/preDraw 只压新节点，旧的那条就一直露在
-         * Dock 旁边。退役节点继续压住、逐帧复压，拆除时才还原。 */
-        final List<View> retiredBars = new ArrayList<>();
-        /** 原生底栏被宿主刷回 alpha 的诊断限频。 */
-        public long nativeFlashLogAt;
-        /** 角标缓存：沉降期沿用上一轮结果，不逐格扫子树。 */
-        public int[] perfBadgeCache;
-        public String[] perfBadgeTextCache;
-        public Bitmap[] perfBadgeImageCache;
         /** 这一次判定的原因，进日志用。 */
         public String lastWhy = "";
         /** 侧栏/聊天页/被盖住这三条比较费，隔一轮算一次，结果缓存在这。 */
@@ -1535,12 +1489,6 @@ public final class TelecomDockController {
                                 // 原生底栏一旦被接管就一直是透明的：不因为 Dock 收起就还原。
                                 // 还原会出现「先闪一下原生底栏」的观感，也不是彻底替换。
                                 if (h.bar != null && h.bar.getAlpha() > 0.01f) {
-                                    long flashNow = SystemClock.uptimeMillis();
-                                    if (flashNow - h.nativeFlashLogAt > 10000L) {
-                                        h.nativeFlashLogAt = flashNow;
-                                        Glass.log("电信:原生底栏 alpha 被刷回 "
-                                                + h.bar.getAlpha() + "，绘制前压回");
-                                    }
                                     // 0.1.97 诊断：拼多多只在第一次压，之后不再每帧碰它。
                                     if (!new TelecomAdapter().policy().maskBarOnce() || !h.pddBarMaskedOnce) {
                                         TelecomSelfMask.mask(h.bar);
@@ -1549,22 +1497,6 @@ public final class TelecomDockController {
                                 }
                                 if (h.blur != null && h.blur.getAlpha() > 0.01f) {
                                     TelecomSelfMask.mask(h.blur);
-                                }
-                                // 退役旧底栏还挂在树上就继续压：宿主刷回 alpha
-                                // 也在这一帧画出来之前压回去，不许跑出来。
-                                for (int i = 0; i < h.retiredBars.size(); i++) {
-                                    View rb = h.retiredBars.get(i);
-                                    if (rb != null && rb != h.bar && rb != h.blur
-                                            && rb.isAttachedToWindow()
-                                            && rb.getAlpha() > 0.01f) {
-                                        TelecomSelfMask.mask(rb);
-                                        long flashNow = SystemClock.uptimeMillis();
-                                        if (flashNow - h.nativeFlashLogAt > 10000L) {
-                                            h.nativeFlashLogAt = flashNow;
-                                            Glass.log("电信:退役旧底栏还在树上且 alpha="
-                                                    + rb.getAlpha() + "，继续压住");
-                                        }
-                                    }
                                 }
                                 // 左侧抽屉当帧收（小红书「我」左上角菜单，用户 2026-12-16
                                 // 报收起太慢）：抽屉滑入动画本身要两三百毫秒，判据只在
@@ -1743,13 +1675,6 @@ public final class TelecomDockController {
         } catch (Throwable t) {
             Glass.warn("Dock:拆除未完成 还原模糊层 " + t);
         }
-        for (int i = 0; i < h.retiredBars.size(); i++) {
-            try {
-                TelecomSelfMask.restore(h.retiredBars.get(i));
-            } catch (Throwable ignored) {
-            }
-        }
-        h.retiredBars.clear();
         // 布局守卫整表注销兜底：还原路径逐条注销之外，漏掉的登记
         // 不许留到下一任 holder 继续改宿主布局。
         TelecomLayoutGuard.releaseAll();
@@ -1792,14 +1717,10 @@ public final class TelecomDockController {
                         .setInterpolator(new android.view.animation.PathInterpolator(0.16f, 0.82f, 0.24f, 1f))
                         .withEndAction(new Runnable() {
                             @Override public void run() {
-                                try {
-                                    gv.animate().scaleX(1f).scaleY(1f).translationY(0f)
-                                            .setDuration(300L)
-                                            .setInterpolator(new android.view.animation.PathInterpolator(0.16f, 0.82f, 0.24f, 1f))
-                                            .start();
-                                } catch (Throwable t) {
-                                    Glass.warnOnce("telecom-anim-end", "电信:动画收尾失败 " + t);
-                                }
+                                gv.animate().scaleX(1f).scaleY(1f).translationY(0f)
+                                        .setDuration(300L)
+                                        .setInterpolator(new android.view.animation.PathInterpolator(0.16f, 0.82f, 0.24f, 1f))
+                                        .start();
                             }
                         }).start();
             } else {
@@ -1888,11 +1809,7 @@ public final class TelecomDockController {
                             @Override public void run() {
                                 // show() 取消收起动画时 endAction 也会被触发：
                                 // 已经重新显示（collapsedByAnim 已清）就不许再藏。
-                                try {
-                                    if (h.collapsedByAnim) v.setVisibility(View.INVISIBLE);
-                                } catch (Throwable t) {
-                                    Glass.warnOnce("telecom-anim-end", "电信:动画收尾失败 " + t);
-                                }
+                                if (h.collapsedByAnim) v.setVisibility(View.INVISIBLE);
                             }
                         }).start();
             } else {
@@ -2126,9 +2043,6 @@ public final class TelecomDockController {
             } else if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
                 // 多指不是刷视频：第二根手指落下就解除武装。
                 h.feedArmed = false;
-                h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
-                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
-                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
                 h.feedDecided = true;
             } else if (action == android.view.MotionEvent.ACTION_MOVE) {
                 if (!h.feedArmed || h.feedDecided) return;
@@ -2139,9 +2053,6 @@ public final class TelecomDockController {
                 if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > slop) {
                     h.feedDecided = true;
                     h.feedArmed = false;
-                    h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
-                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
-                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
                     return;
                 }
                 // 阈值 2 倍 slop：1.5 倍时点按的手指滚动就能跨过，点 tab
@@ -2170,9 +2081,6 @@ public final class TelecomDockController {
                     }
                 }
                 h.feedArmed = false;
-                h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
-                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
-                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
             }
         } catch (Throwable ignored) {
         }
@@ -2405,12 +2313,6 @@ public final class TelecomDockController {
     }
 
     private static void doneTrying(Activity act) {
-        // 放弃重试时把冷启动先压的候选还原，不许把宿主那排永久压透明；
-        // 已挂上的 Holder 在 ALL 里，底栏由 tick/preDraw 继续压，不还原。
-        Holder live;
-        synchronized (ALL) { live = ALL.get(act); }
-        if (live == null || !live.live) restoreColdPremask(act, null);
-        else COLD_PREMASK.remove(act);
         AttemptState st;
         synchronized (TRYING) { st = TRYING.remove(act); }
         if (st != null && st.pending != null) {
@@ -2436,7 +2338,6 @@ public final class TelecomDockController {
         if (bar == null) return false;
 
         List<View> items = tabItems(bar);
-        if (!coldGatePass(act, decor, bar, items)) return false;
         if (items.size() < 3) {
             // 格子还没布局完：底栏本身认到了就先接管，位置按等分算，后面轮询会换成真格子。
             Glass.log("Dock:底栏已认出，格子暂只 " + items.size() + " 个，先按等分接管");
@@ -2451,9 +2352,6 @@ public final class TelecomDockController {
         h.blur = blur;
         h.content = content;
         h.lastAttachAt = SystemClock.uptimeMillis();
-        h.perfSettleUntil = h.lastAttachAt + 1800L;
-        h.baseUrgentUntil = h.lastAttachAt + 2500L;
-        h.baseUrgentDeepLeft = 4;
 
         // 采样可行性只当诊断用：底栏还没量出尺寸时量一次必然落空，
         // 上一版就是把这个结果当成"永久关闭遮挡判据"的开关，于是侧栏怎么开都不收。
@@ -2653,9 +2551,6 @@ public final class TelecomDockController {
                     // 点 tab 不是刷视频：解除触摸武装并短暂抑制收起判定，
                     // 防点按的手指滚动 / 切页后的第一下被误判成上滑翻页。
                     h.feedArmed = false;
-                    h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
-                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
-                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
@@ -2758,11 +2653,7 @@ public final class TelecomDockController {
                         MAIN.postDelayed(new Runnable() {
                             @Override
                             public void run() {
-                                try {
-                                    if (h.live) applyNavBar(act, h);
-                                } catch (Throwable t) {
-                                    Glass.warnOnce("telecom-navbar-post", "电信:延时压导航栏失败 " + t);
-                                }
+                                if (h.live) applyNavBar(act, h);
                             }
                         }, 120L);
                         return;
@@ -2786,9 +2677,6 @@ public final class TelecomDockController {
             public void run() {
                 try {
                     h.feedArmed = false;
-                    h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
-                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
-                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                     h.pageSwapHits = 0;
@@ -2881,11 +2769,7 @@ public final class TelecomDockController {
 
         final Runnable onFeedExpand = new Runnable() {
             @Override public void run() {
-                try {
-                    setFeedCollapsed(act, h, false, "点圆展开");
-                } catch (Throwable t) {
-                    Glass.warnOnce("telecom-feed-expand", "电信:点圆展开失败 " + t);
-                }
+                setFeedCollapsed(act, h, false, "点圆展开");
             }
         };
         boolean forceFallback;
@@ -2969,11 +2853,7 @@ public final class TelecomDockController {
         backdrop.setOnFrame(new Runnable() {
             @Override
             public void run() {
-                try {
-                    if (h.live) pushBackdrop(h);
-                } catch (Throwable t) {
-                    Glass.warnOnce("telecom-backdrop-frame", "电信:采样帧推送失败 " + t);
-                }
+                if (h.live) pushBackdrop(h);
             }
         });
         backdrop.setActive(true);
@@ -3061,21 +2941,8 @@ public final class TelecomDockController {
     private static void retarget(Activity act, Holder h, ViewGroup latest) {
         try {
             ViewGroup old = h.bar;
-            // 旧节点还挂在树上就不还原 alpha：还原了它就露在 Dock 旁边，
-            // 之后没人再压它（tick/preDraw 只认 h.bar）。退役继续压住，
-            // 拆除时统一还原；已离树才当场还原（宿主复用不带透明）。
             try {
-                if (old != null && old.isAttachedToWindow()) {
-                    TelecomSelfMask.mask(old);
-                    if (!h.retiredBars.contains(old)) h.retiredBars.add(old);
-                    Glass.log("电信:换底栏节点，旧节点还在树上，退役继续压住");
-                } else {
-                    TelecomSelfMask.restore(old);
-                }
-                if (h.blur != null && h.blur.isAttachedToWindow()
-                        && !h.retiredBars.contains(h.blur)) {
-                    h.retiredBars.add(h.blur);
-                }
+                TelecomSelfMask.restore(old);
             } catch (Throwable ignored) {
             }
             // 换节点前先把旧底栏的让位还回去，新节点按它自己的高度重新让位。
@@ -3133,9 +3000,7 @@ public final class TelecomDockController {
             // 换底栏节点＝新的一轮：移植层立刻按新节点的几何做一遍，不等下一轮轮询。
             {
                 try {
-                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
-                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
-                    TelecomLiquidTabPort.maintain(act, latest, 0, h.videoKeepNative, true);
+                    TelecomLiquidTabPort.maintain(act, latest, 0, h.videoKeepNative);
                 } catch (Throwable ignored) {
                 }
             }
@@ -3260,37 +3125,16 @@ public final class TelecomDockController {
         View decorV = act.getWindow() == null ? null : act.getWindow().getDecorView();
         // 强信号（换 content/底栏 detach/尺寸变）标记 barCheckDue 时立刻复查
         // 底栏节点，不等 %10 的 2 秒轮询；无信号时照旧 %10 兜底。
-        // 冷启动误认自愈：挂上的是弱证据候选（启动页/骨架屏那排）时，
-        // 30 秒内加密复查；真底栏以强证据出现就立刻换过去，不等同位置判据。
-        boolean weakCurrent = SystemClock.uptimeMillis() - h.lastAttachAt < 30000L
-                && decorV instanceof ViewGroup
-                && !barStrong((ViewGroup) decorV, h.bar, tabItems(h.bar), null);
-        boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
-        // 底色急扫窗：选中格变化（非 Dock 点击切格也算）当拍开窗。
-        long baseNow = SystemClock.uptimeMillis();
-        if (h.shownSelected >= 0 && h.shownSelected != h.lastBaseSel) {
-            if (h.lastBaseSel != -2) {
-                h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 1500L);
-                h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
-                Glass.log("Dock:电信底色急扫 格=" + h.shownSelected);
-            }
-            h.lastBaseSel = h.shownSelected;
-        }
-        boolean baseUrgent = baseNow < h.baseUrgentUntil;
-        boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue
-                || (weakCurrent && h.tick % 5 == 0);
+        boolean barCheck = h.tick % 10 == 0 || h.barCheckDue;
         h.barCheckDue = false;
         if (decorV instanceof ViewGroup && barCheck) {
             ViewGroup latest = findTabLayout((View) decorV, act.getPackageName());
-            boolean heal = weakCurrent && latest != null && latest != h.bar
-                    && barStrong((ViewGroup) decorV, latest, tabItems(latest), null);
             if (latest != null && latest != h.bar
                     && latest.isAttachedToWindow() && latest.getWidth() > 0
-                    && (heal || (SystemClock.uptimeMillis() - h.lastAttachAt > 3000L
-                            && sameBarPlace(h.bar, latest)))) {
+                    && SystemClock.uptimeMillis() - h.lastAttachAt > 3000L
+                    && sameBarPlace(h.bar, latest)) {
                 Glass.log("Dock:底栏节点换了（" + h.bar.getClass().getSimpleName()
-                        + " → " + latest.getClass().getSimpleName() + "）"
-                        + (heal ? "，冷启动误认自愈" : "") + "，在线接管");
+                        + " → " + latest.getClass().getSimpleName() + "），在线接管");
                 retarget(act, h, latest);
                 return;
             }
@@ -3373,7 +3217,7 @@ public final class TelecomDockController {
         }
 
         // 模块设置页改的东西从文件里兜一次（广播没收到 / 宿主冷启动时靠这条）。
-        if (h.tick % 25 == 0 && !perfSettling) {
+        if (h.tick % 10 == 0) {
             try {
                 DockPrefs.syncFromModule(act);
             } catch (Throwable ignored) {
@@ -3397,11 +3241,6 @@ public final class TelecomDockController {
         {
             TelecomSelfMask.mask(h.bar);
             if (h.blur != null) TelecomSelfMask.mask(h.blur);
-            for (int i = 0; i < h.retiredBars.size(); i++) {
-                View rb = h.retiredBars.get(i);
-                if (rb != null && rb != h.bar && rb != h.blur
-                        && rb.isAttachedToWindow()) TelecomSelfMask.mask(rb);
-            }
             // 宿主换页时会把我们摘掉的底色重新写回来（淘宝的个人中心 / 拼多多的领券页 /
             // 闲鱼的聊天页都是这种），每轮再摘一次，否则那几条底栏看起来就是不透明。
             // 0.1.49：拼多多领券页冻结 —— 那一页是 RN(Yoga) 渲染，宿主每帧成批重建实例，
@@ -3410,7 +3249,7 @@ public final class TelecomDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = new TelecomAdapter().policy().skipBandSweeps();
-            if ((!perfSettling || baseUrgent) && (h.tick % 2 == 0 || baseUrgent) && DockPrefs.bottomTransparent(act) && !pddNoSweep
+            if (DockPrefs.bottomTransparent(act) && !pddNoSweep
                     && !h.videoKeepNative) {
                 TelecomSelfMask.reclearBackgrounds();
             }
@@ -3427,7 +3266,7 @@ public final class TelecomDockController {
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
-        if (isVisible(h) && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) takeOverBand(act, h);
+        if (isVisible(h) && h.tick % 4 == 0) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3442,14 +3281,14 @@ public final class TelecomDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) {
+        if (isVisible(h) && !h.videoKeepNative && h.tick % 4 == 0) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
+        if (h.tick % 2 == 0 && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3463,7 +3302,7 @@ public final class TelecomDockController {
                 } catch (Throwable ignored) {
                 }
             }
-            TelecomLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative, baseUrgent);
+            TelecomLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative);
         }
         h.tick++;
         // 每 10 秒一条心跳：下次出问题时，日志里能直接看到"当时是哪条判据把它按住的"。
@@ -3488,10 +3327,8 @@ public final class TelecomDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent)) {
-            boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
-            if (forceDeep) h.baseUrgentDeepLeft--;
-            maskBandLayers(h, forceDeep);
+        if (h.tick % 3 == 0) {
+            maskBandLayers(h);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）
         // 每一轮都压一遍。宿主每帧都在重写自己的背景，隔轮跑就正好隔一帧漏出来 ——
@@ -3500,7 +3337,7 @@ public final class TelecomDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
+        if (h.tick % 2 == 0 && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -3636,16 +3473,10 @@ public final class TelecomDockController {
         }
         h.okStreak = 0;
 
-        // 格子列表缓存（电信卡顿降频）：tabItems 要钻子树，结构没变就不重扫；
-        // 每 5 拍（1s）或格子为空/底栏子数变了才重认，选中态仍每拍读 h.tabs。
-        if (h.tabs.size() < 3 || h.tick % 5 == 0
-                || h.bar.getChildCount() != h.tabsChildCount) {
-            List<View> items = tabItems(h.bar);
-            if (items.size() >= 3) {
-                h.tabs.clear();
-                h.tabs.addAll(items);
-            }
-            h.tabsChildCount = h.bar.getChildCount();
+        List<View> items = tabItems(h.bar);
+        if (items.size() >= 3) {
+            h.tabs.clear();
+            h.tabs.addAll(items);
         }
 
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -3669,7 +3500,7 @@ public final class TelecomDockController {
         // 全页泵采样（pump 自带 80ms 节流+变化检测）：以前只视频页泵，
         // 非视频页位图永远是空的，painter 静默画不出/抛错时无兜底、整页没模糊。
         // 策略声明不泵的宿主（拼多多画树会闪）尊重策略，只走 painter。
-        if (!perfSettling && h.tick % 2 == 0 && h.backdrop != null
+        if (h.backdrop != null
                 && new TelecomAdapter().policy().needsBackdropPump()) {
             try { h.backdrop.pump(); } catch (Throwable ignored) { }
         }
@@ -6022,13 +5853,13 @@ public final class TelecomDockController {
         }
     }
 
-    private static void maskBandLayers(Holder h, boolean forceDeep) {
+    private static void maskBandLayers(Holder h) {
         try {
             ViewGroup bar = h.bar;
             // 0.1.51：最贵的那几趟（一趟 900 节点起，串着十来趟就是主线程重活）
             // 不再每轮都跑，隔 3 轮（≈1.8 秒）跑一次。要清的那些层是静态的，
             // 宿主刷回来也以秒计；每 600ms 全树扫十遍只会让页面卡（番茄点 tab）。
-            final boolean deep = (++h.bandSweeps % 3 == 0) || forceDeep;
+            final boolean deep = (++h.bandSweeps % 3 == 0);
             Rect band = windowRectOf(bar);
             View rootNow = bar.getRootView();
             int rootW = rootNow == null ? 0 : rootNow.getWidth();
@@ -9425,11 +9256,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                             MAIN.postDelayed(new Runnable() {
                                 @Override
                                 public void run() {
-                                    try {
-                                        verifyTopAnchors(h, fv, origLp, anchors, top0);
-                                    } catch (Throwable t) {
-                                        Glass.warnOnce("telecom-anchor-verify", "电信:顶部锚点校验失败 " + t);
-                                    }
+                                    verifyTopAnchors(h, fv, origLp, anchors, top0);
                                 }
                             }, 140L);
                         }
@@ -11014,129 +10841,6 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 认类名只能覆盖一部分，所以主判据是几何：
      *   屏幕下方、整屏宽、够矮（<=22% 屏高）、里面有一排（>=3）等宽的可点格子。
      */
-    /** 电信真底栏五格标签（14.0.0 首页/看看/逛逛/消息/我的）。 */
-    private static final String[] TELECOM_TAB_LABELS = {"首页", "看看", "逛逛", "消息", "我的"};
-
-    /** 候选里读得出几个电信真标签；diag 非空时把每格读到的名字写进去。 */
-    private static int knownLabelCount(List<View> items, StringBuilder diag) {
-        int known = 0;
-        for (int i = 0; i < items.size(); i++) {
-            View it = items.get(i);
-            String raw = "";
-            try {
-                CharSequence cd = it.getContentDescription();
-                raw = !TextUtils.isEmpty(cd) ? cd.toString() : textOf(it);
-            } catch (Throwable ignored) {
-            }
-            String clean = cleanLabel(raw);
-            boolean hit = false;
-            for (String k : TELECOM_TAB_LABELS) {
-                if (clean.contains(k)) { hit = true; break; }
-            }
-            if (hit) known++;
-            if (diag != null) {
-                if (i > 0) diag.append('/');
-                diag.append(clean.isEmpty() ? "?" : clean);
-            }
-        }
-        return known;
-    }
-
-    /** 贴底几何：整宽、底边贴屏底、高在底栏范围。 */
-    private static boolean barGeometryOk(ViewGroup root, ViewGroup bar) {
-        try {
-            int sw = root.getWidth();
-            int sh = root.getHeight();
-            if (sw <= 0 || sh <= 0) return false;
-            int[] loc = new int[2];
-            bar.getLocationInWindow(loc);
-            int h = bar.getHeight();
-            int bottom = loc[1] + h;
-            return bar.getWidth() >= sw * 0.75f
-                    && h >= dp(bar, 28) && h <= dp(bar, 120)
-                    && loc[1] >= sh * 0.75f
-                    && bottom >= sh - dp(bar, 72)
-                    && bottom <= sh + dp(bar, 6);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /** 强证据：正好五格、已知标签≥3、贴底几何齐。启动页/广告/骨架屏凑不齐。 */
-    private static boolean barStrong(ViewGroup root, ViewGroup bar, List<View> items,
-                                     StringBuilder diag) {
-        if (bar == null || items == null) return false;
-        int known = knownLabelCount(items, diag);
-        return items.size() == 5 && known >= 3 && barGeometryOk(root, bar);
-    }
-
-    /**
-     * 冷启动门：本页头 8 秒内，强证据立刻挂；中等证据（格数≥4、已知标签≥2、
-     * 贴底几何）要同一节点同几何同格数稳定 600ms 才挂；弱候选不挂、继续重试。
-     * 窗口外照旧（防标签读不出的版本永远挂不上），误认靠 tick 自愈换真栏。
-     * 底色/清扫逻辑不在此门内，不受影响。
-     *
-     * 2026-12-19 用户：电信好久才识别、偶尔原生底栏会跑出来。旧门弱候选
-     * 能拦满 8 秒（标签晚读到时 known 凑不齐），这段时间原生底栏就露着。
-     * 收紧：五格+贴底几何齐、只是标签还没读到的候选，稳定 600ms 也放行
-     * （启动页/骨架屏凑不齐五格贴底行）；中等候选等待期先压 alpha，
-     * Dock 没挂上之前原生底栏也不露脸，候选换掉/窗口过期就还原。
-     */
-    private static boolean coldGatePass(Activity act, ViewGroup decor, ViewGroup bar,
-                                        List<View> items) {
-        long now = SystemClock.uptimeMillis();
-        Long first = FIRST_TRY_AT.get(act);
-        if (first == null) {
-            FIRST_TRY_AT.put(act, now);
-            first = now;
-        }
-        if (now - first >= 8000L) {
-            restoreColdPremask(act, bar);
-            return true;
-        }
-        StringBuilder diag = new StringBuilder();
-        int known = knownLabelCount(items, diag);
-        boolean geo = barGeometryOk(decor, bar);
-        if (items.size() == 5 && known >= 3 && geo) return true;
-        boolean medium = items.size() >= 4 && known >= 2 && geo;
-        // 五格贴底行齐、只是标签晚读到：按中等证据走稳定放行，不再拦满 8 秒。
-        boolean fiveGeo = items.size() == 5 && geo;
-        int[] loc = new int[2];
-        try { bar.getLocationInWindow(loc); } catch (Throwable ignored) { }
-        int sig = items.size() * 1000003 + bar.getWidth() * 31 + bar.getHeight() * 7 + loc[1];
-        ColdCandidate cc = COLD_CANDIDATE.get(act);
-        if (cc == null || cc.bar != bar || cc.sig != sig) {
-            cc = new ColdCandidate();
-            cc.bar = bar;
-            cc.sig = sig;
-            cc.since = now;
-            COLD_CANDIDATE.put(act, cc);
-        }
-        if ((medium || fiveGeo) && now - cc.since >= 600L) {
-            Glass.log("电信:冷启动候选稳定通过 " + describe(bar)
-                    + " 标签=" + diag + " 已知=" + known);
-            return true;
-        }
-        // 等待期先把候选底栏压住：识别没完成之前原生底栏不露脸。
-        // 只压中等/五格贴底候选，弱候选（可能是启动页那排）不碰。
-        if (medium || fiveGeo) {
-            View pre = COLD_PREMASK.get(act);
-            if (pre != null && pre != bar) TelecomSelfMask.restore(pre);
-            if (pre != bar) {
-                COLD_PREMASK.put(act, bar);
-                TelecomSelfMask.mask(bar);
-                Glass.log("电信:冷启动候选等待期先压原生底栏 " + describe(bar));
-            }
-        }
-        if (!cc.logged) {
-            cc.logged = true;
-            Glass.log("电信:冷启动门拦下候选 " + describe(bar)
-                    + " 格=" + items.size() + " 标签=" + diag + " 已知=" + known
-                    + " 贴底=" + geo + " 冷启动已过=" + (now - first) + "ms，等真底栏");
-        }
-        return false;
-    }
-
     private static ViewGroup findTabLayout(View root, String pkg) {
         ViewGroup hinted = findByHints(root, pkg);
         if (hinted != null) return hinted;
@@ -11910,7 +11614,6 @@ public static void takeOverBand55(Activity act, Holder h) {
     private static void refreshTabs(Activity act, Holder h) {
         DockLayer iso = h.layer;
         if (iso == null) return;
-        boolean perfSettlingR = SystemClock.uptimeMillis() < h.perfSettleUntil;
         try {
             boolean real = h.tabs.size() >= 3;
             String pkg = act.getPackageName();
@@ -12235,22 +11938,10 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (plusCell && Hosts.plusNoLabel(pkg)) {
                     labels[i] = "";   // 闲鱼卖闲置：只要图标不要文字（名字内部识别保留）
                 }
-                if (perfSettlingR && h.perfBadgeCache != null
-                    && h.perfBadgeCache.length == shown) {
-                badges[i] = h.perfBadgeCache[i];
-                badgeTexts[i] = h.perfBadgeTextCache == null ? null : h.perfBadgeTextCache[i];
-                badgeImages[i] = h.perfBadgeImageCache == null ? null : h.perfBadgeImageCache[i];
-            } else {
                 badges[i] = real && nativeIdx >= 0 && nativeIdx < h.tabs.size()
                         ? badgeOf(h.tabs.get(nativeIdx), shownNames[i], badgeTexts, badgeImages, i) : 0;
             }
-            }
 
-            if (!perfSettlingR) {
-                h.perfBadgeCache = badges.clone();
-                h.perfBadgeTextCache = badgeTexts.clone();
-                h.perfBadgeImageCache = badgeImages.clone();
-            }
             try {
                 h.shownName = (shownSelected >= 0 && shownSelected < shownNames.length)
                         ? shownNames[shownSelected] : null;
@@ -12297,9 +11988,6 @@ public static void takeOverBand55(Activity act, Holder h) {
             boolean needIcons = h.icons == null || sig != h.tabsSig
                     || h.icons.length != shown
                     || missingLine || missingFill || avatarRetry;
-            // 性能优化：沉降期已有图标就延后重建（头像/实心版沉降后补），不抢切格当帧。
-            if (needIcons && perfSettlingR && h.icons != null
-                    && h.icons.length == shown && !missingLine) needIcons = false;
             if (needIcons) {
                 {
                     Bitmap[] lines = new Bitmap[shown];
@@ -12555,11 +12243,6 @@ public static void takeOverBand55(Activity act, Holder h) {
             int tabW = tab.getWidth(), tabH = tab.getHeight();
             int best = 0;
             int bestScore = -1;
-            // 数字优先于红点：原生同格红点+数字并存，数字常是白字、红底在父层药丸上，
-            // 只看 TextView 自身背景会因「白字无红底」被拒，红点先占。被特征门拒的数字
-            // 先记下，同格确有红点时数字胜出。
-            int rejectedNum = 0;
-            String rejectedNumDiag = "";
             boolean dot = false;
             String bestText = null;
             android.graphics.Bitmap bestImage = null;
@@ -12568,31 +12251,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             int candN = 0;
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
             q.add(tab);
-            // 电信消息角标可能不在格子树里，而是底栏层上压在消息格右上角的
-            // 兄弟覆盖层：把中心落在消息格范围内的兄弟子树一并扫（位置门照旧）。
-            try {
-                ViewParent par = tab.getParent();
-                if (par instanceof ViewGroup) {
-                    ViewGroup pg = (ViewGroup) par;
-                    for (int i = 0; i < pg.getChildCount(); i++) {
-                        View sib = pg.getChildAt(i);
-                        if (sib == null || sib == tab
-                                || sib.getVisibility() != View.VISIBLE
-                                || sib.getWidth() <= 0 || sib.getHeight() <= 0) continue;
-                        int[] sl = new int[2];
-                        sib.getLocationOnScreen(sl);
-                        int scx = sl[0] + sib.getWidth() / 2;
-                        int scy = sl[1] + sib.getHeight() / 2;
-                        if (scx >= tabLoc[0] - tabW / 10 && scx <= tabLoc[0] + tabW * 11 / 10
-                                && scy >= tabLoc[1] - tabH / 5
-                                && scy <= tabLoc[1] + tabH) {
-                            q.add(sib);
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-            int budget = 200;
+            int budget = 120;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
@@ -12648,18 +12307,6 @@ public static void takeOverBand55(Activity act, Holder h) {
                     int bgColor = badgeDrawableColor(v.getBackground());
                     int fgColor = badgeDrawableColor(v.getForeground());
                     boolean redBg = badgeIsBadgeColor(bgColor) || badgeIsBadgeColor(fgColor);
-                    if (!redBg) {
-                        // 红底药丸常在父/祖父层，数字 TextView 自身透明。
-                        View anc = v.getParent() instanceof View ? (View) v.getParent() : null;
-                        for (int ai = 0; anc != null && anc != tab && ai < 2; ai++) {
-                            if (badgeIsBadgeColor(badgeDrawableColor(anc.getBackground()))
-                                    || badgeIsBadgeColor(badgeDrawableColor(anc.getForeground()))) {
-                                redBg = true;
-                                break;
-                            }
-                            anc = anc.getParent() instanceof View ? (View) anc.getParent() : null;
-                        }
-                    }
                     String cls = v.getClass().getSimpleName();
                     String geo = Math.round(wDp) + "x" + Math.round(hDp) + "dp @"
                             + Math.round(cx * 100) + "%," + Math.round(cy * 100) + "%";
@@ -12677,15 +12324,10 @@ public static void takeOverBand55(Activity act, Holder h) {
                                     || s.toLowerCase(java.util.Locale.ROOT).contains("unread");
                             // 数字必须有角标特征：红底/红字/强名字/未读文案。
                             // 小字号 alone 不再算（运营小数字误报源）。
-                            // 电信消息格子树里纯数字（非标签）本身就是角标证据：
-                            // 格内只有图标/标签/角标，运营数字进不来，不再强求红底红字。
-                            boolean pureNum = s.matches("[0-9]+\\+?");
-                            boolean feature = redBg || redText || strongHint || unreadWord
-                                    || pureNum;
+                            boolean feature = redBg || redText || strongHint || unreadWord;
                             String reject = null;
-                            if (!upperRight && !(pureNum && cx >= 0.35f && cy <= 0.70f))
-                                reject = "位置";
-                            else if (labelZone && !pureNum) reject = "标签区";
+                            if (!upperRight) reject = "位置";
+                            else if (labelZone) reject = "标签区";
                             else if (wDp > 42f || hDp > 26f) reject = "尺寸";
                             else if (textSp > 15f) reject = "字号";
                             else if (!feature) reject = "无红底红字名字";
@@ -12701,19 +12343,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                                             + (redBg ? " 红底" : "") + (redText ? " 红字" : "")
                                             + (hint.length() > 0 ? " " + hint : "");
                                 }
-                            } else {
-                                if (("无红底红字名字".equals(reject) || "白字无红底".equals(reject))
-                                        && num > rejectedNum) {
-                                    rejectedNum = num;
-                                    rejectedNumDiag = cls + " \"" + s + "\" " + geo
-                                            + " 数字优先(红点同格)";
-                                }
-                                if (candN < 4) {
+                            } else if (candN < 4) {
                                 candN++;
                                 cand.append(" [拒:").append(cls).append(" \"").append(s)
                                         .append("\" ").append(geo).append(" ").append(reject)
                                         .append(hint.length() > 0 ? " " + hint : "").append("]");
-                                }
                             }
                         } else if (best == 0 && bestText == null && s.length() >= 1
                                 && s.length() <= 6 && !isLabel
@@ -12806,26 +12440,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
-            // 自绘角标（数字画在 Canvas 里，树上没有 TextView）：反射读格对象
-            // 的 badge/unread/redpoint 计数/开关字段与 getter。
-            if (best == 0) {
-                int rc = badgeReflectCount(tab);
-                if (rc > 0) {
-                    best = rc;
-                    diag = tab.getClass().getSimpleName() + " 反射角标=" + rc;
-                } else if (rc == -1 && !dot) {
-                    dot = true;
-                    diag = tab.getClass().getSimpleName() + " 反射红点";
-                }
-            }
-            if (best == 0 && dot && rejectedNum > 0) {
-                best = rejectedNum;
-                diag = rejectedNumDiag;
-            }
-            // 角标优先级顺序（用户 2026-12-19 定，21 家统一）：数字 > 红点 > 文字 > 图片。
             int result = best > 0 ? best
-                    : (dot ? -1
-                    : (bestText != null ? -2 : (bestImage != null ? -3 : 0)));
+                    : (bestText != null ? -2
+                    : (bestImage != null ? -3 : (dot ? -1 : 0)));
             if (result == -2 && badgeTexts != null && idx >= 0
                     && idx < badgeTexts.length) badgeTexts[idx] = bestText;
             if (result == -3 && badgeImages != null && idx >= 0
@@ -12833,8 +12450,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 诊断：每格变化时打（含拒绝候选），无变化 60s 限频打一次，
             // 用户打开一圈日志即可逐家判漏/错原因，不用逐个描述。
             String key = label + "=" + result
-                    + (diag.length() > 0 ? " " + diag : " 无候选") + cand
-                    + (result == 0 ? " 结构:" + badgeCellStructure(tab) : "");
+                    + (diag.length() > 0 ? " " + diag : " 无候选") + cand;
             long now = System.currentTimeMillis();
             String prev = lastBadgeDiagMap.get(label);
             Long prevAt = lastBadgeDiagAt.get(label);
@@ -12851,95 +12467,9 @@ public static void takeOverBand55(Activity act, Holder h) {
         }
     }
 
-    /** 反射读自绘角标计数：>0 数字、-1 红点开关开、0 无。只认名字带
-     *  badge/unread/redpoint/msg 的 int/boolean 字段与无参 getter。 */
-    private static int badgeReflectCount(View tab) {
-        try {
-            Class<?> c = tab.getClass();
-            for (int depth = 0; c != null && depth < 3; depth++, c = c.getSuperclass()) {
-                for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
-                    String n = m.getName().toLowerCase(java.util.Locale.ROOT);
-                    if (m.getParameterTypes().length != 0) continue;
-                    if (!n.contains("badge") && !n.contains("unread")
-                            && !n.contains("redpoint") && !n.contains("reddot")) continue;
-                    try {
-                        m.setAccessible(true);
-                        Object r = m.invoke(tab);
-                        if (r instanceof Number) {
-                            int v = ((Number) r).intValue();
-                            if (v > 0) return v > 99 ? 100 : v;
-                        } else if (r instanceof Boolean
-                                && ((Boolean) r).booleanValue()) {
-                            return -1;
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
-                    String n = f.getName().toLowerCase(java.util.Locale.ROOT);
-                    if (!n.contains("badge") && !n.contains("unread")
-                            && !n.contains("redpoint") && !n.contains("reddot")) continue;
-                    try {
-                        f.setAccessible(true);
-                        Object r = f.get(tab);
-                        if (r instanceof Number) {
-                            int v = ((Number) r).intValue();
-                            if (v > 0) return v > 99 ? 100 : v;
-                        } else if (r instanceof Boolean
-                                && ((Boolean) r).booleanValue()) {
-                            return -1;
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return 0;
-    }
-
-    /** 角标没认到时把消息格结构打进诊断：子层类名/尺寸/文字/id，一行定罪。 */
-    private static String badgeCellStructure(View tab) {
-        StringBuilder sb = new StringBuilder();
-        try {
-            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            q.add(tab);
-            int budget = 24;
-            float density = tab.getResources().getDisplayMetrics().density;
-            if (density <= 0f) density = 1f;
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null) continue;
-                if (sb.length() > 0) sb.append(' ');
-                sb.append(v.getClass().getSimpleName())
-                        .append(Math.round(v.getWidth() / density)).append('x')
-                        .append(Math.round(v.getHeight() / density));
-                if (v instanceof TextView) {
-                    CharSequence t = ((TextView) v).getText();
-                    if (t != null && t.length() > 0) sb.append("=\"").append(t).append('"');
-                }
-                try {
-                    if (v.getId() != View.NO_ID) {
-                        sb.append('#').append(
-                                v.getResources().getResourceEntryName(v.getId()));
-                    }
-                } catch (Throwable ignored) {
-                }
-                if (v.getVisibility() != View.VISIBLE) sb.append("(隐)");
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return sb.toString();
-    }
-
     private static boolean badgeStrongHint(String hint) {
         return hint.startsWith("badge") || hint.startsWith("reddot")
-                || hint.startsWith("red_dot") || hint.startsWith("redpoint")
-                || hint.startsWith("unread") || hint.startsWith("pointview")
+                || hint.startsWith("red_dot") || hint.startsWith("unread")
                 || hint.startsWith("msgview") || hint.startsWith("notice")
                 || hint.startsWith("optindicator");
     }
@@ -13118,9 +12648,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             } catch (Throwable ignored) {
             }
             String all = simple + " " + idName;
-            String[] keys = {"badge", "reddot", "red_dot", "redpoint", "unread",
-                    "msgview", "optindicator", "notice", "indicator", "pointview",
-                    "corner", "bubble", "dot"};
+            String[] keys = {"badge", "reddot", "red_dot", "unread", "msgview",
+                    "optindicator", "notice", "indicator", "dot"};
             for (String k : keys) {
                 if (all.contains(k)) return k + "(" + simple
                         + (idName.length() > 0 ? "/" + idName : "") + ")";
@@ -13200,12 +12729,96 @@ public static void takeOverBand55(Activity act, Holder h) {
     }
 
     /**
-     * 中间「＋」块的兜底色（Assets.accent）。图标/文字已改原图原色不重染
-     * （用户 2026-12-19 定「原图是什么就是什么」），accent 不再染图标和文字，
-     * 只在中间格没有图标、要画实色块时作块色兜底。
+     * 宿主底栏的「原生强调色」：选中那一格的文字色 / 图标 tint。
+     *
+     * 用户要的是「按应用原生的颜色」高亮。国内这些 App 的 tab 选中态基本都靠
+     * TextView.setTextColor / ImageView.setImageTintList 换成一个品牌色，未选中是灰。
+     * 所以先看选中格；宿主不给 selected 标记（Instagram 那种自绘的）就看谁不是灰阶。
+     * 都拿不到才退回主题的 colorPrimary —— 总比没有强。
      */
     private static int hostAccent(Activity act, Holder h) {
-        return act != null ? Hosts.accent(act.getPackageName()) : 0;
+        try {
+            // brandAccentFirst 的宿主强调色**直接**用自家 accent，不去读原生
+            // 那一格（探针可能读不到/读成灰）：贴吧 accent 即原生选中蓝
+            // #3A7BF7（用户 2026-12-16 定原生色，推翻 0.1.71 统一紫）。
+            if (act != null && Hosts.brandAccentFirst(act.getPackageName())) {
+                int brand = Hosts.accent(act.getPackageName());
+                if (brand != 0) return brand;
+            }
+            if (h != null && h.tabs.size() >= 3) {
+                for (int i = 0; i < h.tabs.size(); i++) {
+                    View tab = h.tabs.get(i);
+                    if (tab != null && isSelected(tab)) {
+                        int c = inkOf(tab);
+                        if (c != 0) return c;
+                    }
+                }
+                for (int i = 0; i < h.tabs.size(); i++) {
+                    int c = inkOf(h.tabs.get(i));
+                    if (c != 0) return c;
+                }
+            }
+            if (act != null) {
+                // 先给宿主自己的品牌色。
+                //
+                // 用户报「贴吧 / Instagram 拖动高亮怎么是绿色」：这两个宿主的底栏是纯黑白灰，
+                // 从格子里取不到强调色，落到主题的 colorPrimary —— 而 colorPrimary 是宿主
+                // 主题里一个跟我们无关的通配色（有的版本正好是绿色），一眼就不对。
+                // 品牌色是确定的（贴吧蓝、IG 粉红），先给它。
+                int brand = Hosts.accent(act.getPackageName());
+                if (brand != 0) return brand;
+            }
+            if (act != null) {
+                android.util.TypedValue tv = new android.util.TypedValue();
+                if (act.getTheme().resolveAttribute(android.R.attr.colorPrimary, tv, true)) {
+                    int c = tv.data;
+                    if (!plainInk(c)) return c;
+                }
+                if (act.getTheme().resolveAttribute(android.R.attr.colorAccent, tv, true)) {
+                    int c = tv.data;
+                    if (!plainInk(c)) return c;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    /** 从一格里的文字 / 图标 tint 取颜色；取到的必须是「有颜色」的，灰黑白不算强调色。 */
+    private static int inkOf(View v) {
+        if (v == null) return 0;
+        try {
+            if (v instanceof TextView) {
+                int c = ((TextView) v).getCurrentTextColor();
+                if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
+            }
+            if (v instanceof ImageView) {
+                android.content.res.ColorStateList tint = ((ImageView) v).getImageTintList();
+                if (tint != null) {
+                    int c = tint.getDefaultColor();
+                    if (android.graphics.Color.alpha(c) > 160 && !plainInk(c)) return c;
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    int c = inkOf(g.getChildAt(i));
+                    if (c != 0) return c;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    /** 灰阶（黑白灰）：这不是强调色，选中态不会用它们。 */
+    private static boolean plainInk(int c) {
+        int r = android.graphics.Color.red(c);
+        int g = android.graphics.Color.green(c);
+        int b = android.graphics.Color.blue(c);
+        int max = Math.max(r, Math.max(g, b));
+        int min = Math.min(r, Math.min(g, b));
+        return max - min < 26;
     }
 
     private static String labelOf(View v, int index, String pkg) {
@@ -13759,21 +13372,16 @@ public static void takeOverBand55(Activity act, Holder h) {
         Choreographer.getInstance().postFrameCallback(
                 new Choreographer.FrameCallback() {
                     @Override public void doFrame(long frameTimeNanos) {
-                        try {
-                            if (!h.live || h.sideRailSig.isEmpty()) {
-                                h.railFastRunning = false;
-                                return;
-                            }
-                            updateSideRail(act, h, h.railOverlayLoc, h.railTop,
-                                    h.railDensity, h.railOverlayWidth, h.railPad);
-                            if (h.live && !h.sideRailSig.isEmpty()) {
-                                Choreographer.getInstance().postFrameCallback(this);
-                            } else {
-                                h.railFastRunning = false;
-                            }
-                        } catch (Throwable t) {
+                        if (!h.live || h.sideRailSig.isEmpty()) {
                             h.railFastRunning = false;
-                            Glass.warnOnce("telecom-rail-frame", "电信:竖条逐帧跟随失败 " + t);
+                            return;
+                        }
+                        updateSideRail(act, h, h.railOverlayLoc, h.railTop,
+                                h.railDensity, h.railOverlayWidth, h.railPad);
+                        if (h.live && !h.sideRailSig.isEmpty()) {
+                            Choreographer.getInstance().postFrameCallback(this);
+                        } else {
+                            h.railFastRunning = false;
                         }
                     }
                 });
@@ -13974,11 +13582,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             MAIN.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    try {
-                        tapAfterLayout(h, tab, want, attempt, next);
-                    } catch (Throwable t) {
-                        Glass.warnOnce("telecom-tap-layout", "电信:延时点击转发失败 " + t);
-                    }
+                    tapAfterLayout(h, tab, want, attempt, next);
                 }
             }, 70L);
             return;
@@ -14053,22 +13657,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                 MAIN.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        try {
-                            tapAfterLayout(h, tab, want, attempt, 0);
-                        } catch (Throwable t) {
-                            Glass.warnOnce("telecom-tap-layout", "电信:延时点击转发失败 " + t);
-                        }
+                        tapAfterLayout(h, tab, want, attempt, 0);
                     }
                 }, 16L);
                 MAIN.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        try {
-                            if (!h.live) return;
-                            rezeroAfterTap(h);
-                        } catch (Throwable t) {
-                            Glass.warnOnce("telecom-tap-layout", "电信:延时点击转发失败 " + t);
-                        }
+                        if (!h.live) return;
+                        rezeroAfterTap(h);
                     }
                 }, 1500L);
             } else {
@@ -14155,7 +13751,6 @@ public static void takeOverBand55(Activity act, Holder h) {
         MAIN.postDelayed(new Runnable() {
             @Override
             public void run() {
-              try {
                 if (!h.live) return;
                 // 弹出型中间格（小红书发布 / YouTube 创建 / 拼多多领券）一律不补点：
                 // 它们本来就不切 tab，补那一下只会把刚弹出来的面板点掉。
@@ -14175,9 +13770,6 @@ public static void takeOverBand55(Activity act, Holder h) {
                 boolean selfDrawn = Hosts.selectionSelfDrawn(pkgOfView(h.bar));
                 if (cur < 0 && !selfDrawn) return;
                 tapTabRobust(h, tab, want, attempt + 1);
-              } catch (Throwable t) {
-                Glass.warnOnce("telecom-tap-retry", "电信:补点失败 " + t);
-              }
             }
         }, attempt == 0 ? 300L : 420L);
     }

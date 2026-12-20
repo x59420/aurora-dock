@@ -2662,6 +2662,20 @@ public final class FanqieDockController {
                     h.feedArmed = false;
                     h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
+                    // 点 tab 直接不见（2026-12-21 用户 05:40）：番茄选中格自绘
+                    // 常读不到/滞后，shownSelected 停在书架(3)/我的(4) 时点去
+                    // 别格，manage/expand 判据的格门槛还按旧格放行、在新页上
+                    // 误判收 Dock，且收起后 refreshTabs 不跑、旧格永远刷不掉。
+                    // 点击当帧先把选中格同步成点的这格，清 manage/expand
+                    // 闩锁与判据缓存，切页窗内软判据不收（见 hostShowsDockSimple）。
+                    if (index >= 0 && index < 5) h.shownSelected = index;
+                    h.managePage = false;
+                    h.manageLatchUntil = 0L;
+                    h.manageProbeAt = 0L;
+                    h.expandLayer = false;
+                    h.expandLatchUntil = 0L;
+                    h.expandProbeAt = 0L;
+                    h.tabSwitchUntil = SystemClock.uptimeMillis() + 1800L;
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
                     h.fanOpen = false;
                     h.fanOpenAt = 0L;
@@ -3414,11 +3428,14 @@ public final class FanqieDockController {
         // 带内清扫——旧路清扫不看显隐每轮都跑，判据还原一次下一轮又把
         // 原生操作栏压回去，enforceFrame 再逐帧守住。编辑期只做还原：
         // 带内登记层每轮还回去，原生栏完整显示；退出编辑清扫自动恢复。
-        boolean manageNow = fanqieManagePage(act, h);
+        boolean manageNow = fanqieManagePage(act, h)
+                && (SystemClock.uptimeMillis() >= h.tabSwitchUntil
+                        || SystemClock.uptimeMillis() < h.manageLatchUntil);
         // 编辑期布局整段恢复原生（页根扩高/insets/抬高），退出重新铺底。
         FanqieChrome.setManageMode(act, manageNow);
         if (manageNow && h.bar != null) {
             restoreBandMaskedOnly(h);
+            restoreManageActions(act, h);
             try {
                 View mroot = h.bar.getRootView();
                 Rect mband = windowRectOf(h.bar);
@@ -3950,12 +3967,63 @@ public final class FanqieDockController {
      * 专属文案，正常书架没有）；点编辑/长按的闩锁期内维持编辑态，
      * 判据确认到就清闩锁，闩锁到期没确认打近失行供日志对文案数。
      */
+    /**
+     * 编辑期把原生操作栏五控件逐个还原（2026-12-21 截图：只剩四个、
+     * 最右「删除」没了）：按操作文案找到控件，连同祖先链一起还原
+     * alpha/visibility/translation 并移出遮罩登记——带内清扫/悬浮
+     * 抬高/逐帧 enforce 压过哪一层都当场放回来，不靠登记表猜。
+     * 只在 manage 期 tick 调用，预算封顶。
+     */
+    private static void restoreManageActions(Activity act, Holder h) {
+        try {
+            View decor = decorOf(act);
+            if (decor == null) return;
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.push(decor);
+            int budget = 6000;
+            while (!q.isEmpty() && budget-- > 0) {
+                View cur = q.pop();
+                if (cur == null) continue;
+                if (cur instanceof android.widget.TextView) {
+                    CharSequence t = ((android.widget.TextView) cur).getText();
+                    String text = t == null ? "" : t.toString().trim();
+                    boolean action = false;
+                    for (String a : MANAGE_ACTIONS) if (a.equals(text)) action = true;
+                    if (action) {
+                        View v = cur;
+                        for (int i = 0; i < 6 && v != null && v != decor; i++) {
+                            FanqieSelfMask.restore(v);
+                            if (v.getVisibility() != View.VISIBLE) {
+                                v.setVisibility(View.VISIBLE);
+                            }
+                            if (v.getAlpha() < 0.99f) v.setAlpha(1f);
+                            if (v.getTranslationX() != 0f) v.setTranslationX(0f);
+                            if (v.getTranslationY() != 0f) v.setTranslationY(0f);
+                            ViewParent pp = v.getParent();
+                            v = pp instanceof View ? (View) pp : null;
+                        }
+                    }
+                }
+                if (cur instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) cur;
+                    for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                        q.push(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static boolean fanqieManagePage(Activity act, Holder h) {
         try {
             long now = SystemClock.uptimeMillis();
             boolean latch = now < h.manageLatchUntil;
-            if (h.shownSelected >= 0 && h.shownSelected != 3
-                    && !h.managePage && !latch) return false;
+            // 不再按 shownSelected==3 门槛探：番茄选中格自绘常读不到
+            // （兜底 0）/滞后，门槛会让编辑页永远探不到，清扫继续压
+            // 操作栏（2026-12-21 截图：底部只剩四个、最右「删除」没了）。
+            // 文案判据本身专属（全选+完成/已选择/操作文案>=3），400ms
+            // 节流，全格探也不会误认正常页。
             if (now - h.manageProbeAt < 400L) return h.managePage || latch;
             h.manageProbeAt = now;
             View decor = decorOf(act);
@@ -4051,6 +4119,7 @@ public final class FanqieDockController {
             h.hiddenSince = 0L;
             FanqieChrome.setManageMode(act, true);
             restoreBandMaskedOnly(h);
+            restoreManageActions(act, h);
             if (h.bar != null) {
                 View root = h.bar.getRootView();
                 Rect band = windowRectOf(h.bar);
@@ -4365,14 +4434,18 @@ public final class FanqieDockController {
         // 加入桌面/删除），底栏 View 还在原位、几何判据全过，Dock 一直盖着操作栏。
         // 结构判据：底部带出现 >=3 个操作栏文案且五格标签不再齐全 -> 管理页，
         // 收 Dock 并还原被清扫压过的带内层（操作栏），返回书架自动恢复。
-        if (fanqieManagePage(act, h)) {
+        // 切 tab 窗内（点格后 1.8s）manage/expand 软判据不收：转场期
+        // 新旧页文案/层叠在一起最容易误判，点 tab Dock 直接不见就是
+        // 这一路。真进编辑/展开层有按下闩锁同帧收，不靠这里；窗外照常。
+        boolean tabSwitching = SystemClock.uptimeMillis() < h.tabSwitchUntil;
+        if (!tabSwitching && fanqieManagePage(act, h)) {
             h.lastWhy = "书架管理页（原生操作栏）";
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
             restoreBandMaskedOnly(h);
             return false;
         }
-        if (fanqieExpandLayerOpen(act, h)) {
+        if (!tabSwitching && fanqieExpandLayerOpen(act, h)) {
             h.lastWhy = "我的页展开层打开";
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
