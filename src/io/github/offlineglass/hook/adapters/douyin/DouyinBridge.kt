@@ -8,7 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.TextView
-import com.aurora.dock.Glass
+import com.hoverbar.app.Glass
 import java.lang.ref.WeakReference
 import java.util.ArrayDeque
 import java.util.WeakHashMap
@@ -16,9 +16,9 @@ import kotlin.math.roundToInt
 
 /**
  * 抖音移植层接线：上游抖音基础代码（认栏/压栏/页面几何/侧边栏/列表/
- * 资料页/直播长按 Seek 遮罩/启动兼容/视频采样/纹理钩子）+ Aurora
+ * 资料页/直播长按 Seek 遮罩/启动兼容/视频采样/纹理钩子）+ HoverBar
  * Kyant Dock + 图标 + 右侧竖条。2026-12-20 用户定：上游顶栏玻璃、
- * 评论玻璃等玻璃全删，只保留 Aurora Dock 本身与右侧竖条。
+ * 评论玻璃等玻璃全删，只保留 HoverBar 本身与右侧竖条。
  * 本文件只做接线传话：bootstrap、配置就绪后装钩、每帧 preDraw 调
  * pageController.update 与压 chrome、采样请求、竖条频道探针、
  * 认栏失败诊断。
@@ -35,7 +35,7 @@ object DouyinBridge {
         var listener: ViewTreeObserver.OnPreDrawListener? = null
         var watchedRoot: WeakReference<View>? = null
         var exceptionLogged: Boolean = false
-        // ---- 竖条频道探针状态（竖条是 Aurora 自加功能）----
+        // ---- 竖条频道探针状态（竖条是 HoverBar 自加功能）----
         var feedChannel: String = ""
         var channelEmptySince: Long = 0L
         var railVideoLatched: Boolean = false
@@ -80,12 +80,12 @@ object DouyinBridge {
     /**
      * 上游 onConfigurationReady + installHooks：必须 prepare 先于纹理
      * install（顺序反了纹理钩子永久烧掉），进程内只装一次。
-     * enabled 由入口按 Aurora 开关传入；关着不装，迟开时再调补装。
+     * enabled 由入口按 HoverBar 开关传入；关着不装，迟开时再调补装。
      */
     @JvmStatic
     fun ensureInstalled(context: android.content.Context?, cl: ClassLoader?, enabled: Boolean) {
         if (hooksDone || context == null) return
-        io.github.offlineglass.hook.HookConfigReader.auroraEnabled = enabled
+        io.github.offlineglass.hook.HookConfigReader.hoverbarEnabled = enabled
         if (!enabled) return
         val p = param(cl) ?: return
         hooksDone = true
