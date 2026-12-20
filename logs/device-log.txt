@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:33:30
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:33:56
 （自动上传：用户打开软件后日志自动同步到仓库）
 
  · luma 68 · 采样帧龄 19ms
@@ -1370,3 +1370,67 @@ Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:33:30
 12-20 21:33:26  I [Instagram] Dock:InstagramTexture 已切TextureView
 12-20 21:33:26  I [Instagram] 设置:收到设置界面的改动，立刻应用
 12-20 21:33:28  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 136 · 采样帧龄 -1ms
+12-20 21:33:31  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=98 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 79 · 采样帧龄 21ms
+12-20 21:33:31  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=76 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 49 · 采样帧龄 26ms
+12-20 21:33:31  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=59 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 29 · 采样帧龄 21ms
+12-20 21:33:31  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=47 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 19 · 采样帧龄 32ms
+12-20 21:33:31  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=36 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 19 · 采样帧龄 93ms
+12-20 21:33:31  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=20 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 10 · 采样帧龄 48ms
+12-20 21:33:31  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=16 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 5 · 采样帧龄 34ms
+12-20 21:33:31  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 42 · luma 3 · 采样帧龄 125ms
+12-20 21:33:35  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:33:36  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 42 · luma 11 · 采样帧龄 34ms
+12-20 21:33:36  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 21:33:39  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=3 遍历=1 bandTop=2534 sh=2772
+12-20 21:33:40  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:33:40  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 42 · luma 3 · 采样帧龄 174ms
+12-20 21:33:40  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 42 · luma 3 · 采样帧龄 174ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:33:40  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
+12-20 21:33:40  I [Instagram] Dock:Instagram底色急扫 格=3
+12-20 21:33:46  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 21:33:46  I [YouTube] Dock:入口心跳 设置请求=已发
+12-20 21:33:46  I [YouTube] Dock:设置已同步（日志 开）
+12-20 21:33:46  I [YouTube] Dock:YouTubeTexture 换面锚点已挂
+12-20 21:33:46  I [YouTube] Dock:已挂上系统生命周期回调
+12-20 21:33:46  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
+12-20 21:33:46  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-20 21:33:46  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
+12-20 21:33:46  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[ConstraintLayout Space Space FrameLayout ClippedCircularImageView AppCompatImageView Space ViewStub ViewStub ] drawables=[BitmapDrawable GradientDrawable ] 格子=0x0 vis=0 alpha=1.0 整格渲染=图标区无内容 1600x195 判据=圆View=ClippedCircularImageView 0x0 vis=0 d=BitmapDrawable 78x78 原图=72x72/ARGB_8888 占位盘拒#0 原图=72x72/ARGB_8888 格未布局0x0 栏无墨 栏固定=0.00 账号候选0 
+12-20 21:33:46  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
+12-20 21:33:46  I [YouTube] Dock:角标=[0, 0, 0, 0]
+12-20 21:33:46  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-20 21:33:46  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-20 21:33:46  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:33:46  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:33:46  I [YouTube] Dock:底栏采样基线 2 层
+12-20 21:33:46  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
+12-20 21:33:46  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-20 21:33:46  I [YouTube] [QQ玻璃] 玻璃已绘制
+12-20 21:33:46  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-20 21:33:46  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=0 dockTop=2473
+12-20 21:33:46  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=58
+12-20 21:33:46  I [YouTube] Dock:末格头像抓到 路径=圆形头像View原图
+12-20 21:33:46  I [YouTube] Dock:末格头像已抓到
+12-20 21:33:48  I [百度贴吧] Dock:入口心跳 设置同步=有更新 日志=开
+12-20 21:33:48  I [百度贴吧] Dock:入口心跳 设置请求=已发
+12-20 21:33:50  I [百度贴吧] Dock:设置已同步（日志 开）
+12-20 21:33:50  I [百度贴吧] Dock:已挂上系统生命周期回调
+12-20 21:33:50  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
+12-20 21:33:50  I [百度贴吧] 贴吧:角标识别 消息=0 无候选
+12-20 21:33:50  I [百度贴吧] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-20 21:33:50  I [百度贴吧] Dock:角标=[0, 0, 0, 0, 0]
+12-20 21:33:50  I [百度贴吧] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2566 - 1280, 2707)）
+12-20 21:33:50  I [百度贴吧] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255
+12-20 21:33:50  W [百度贴吧] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:33:50  I [百度贴吧] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:33:50  I [百度贴吧] Dock:底栏采样基线 1 层
+12-20 21:33:50  I [百度贴吧] Dock:Dock 已挂上（com.baidu.tbadk.core.tabHost.FragmentTabWidget 1280x141 @0,2566 tabs=5）
+12-20 21:33:50  I [百度贴吧] Dock:宿主策略 TIEBA（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
+12-20 21:33:50  I [百度贴吧] [QQ玻璃] 玻璃已绘制
+12-20 21:33:50  I [百度贴吧] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-20 21:33:50  I [百度贴吧] Dock:内容铺到底栏下面（负底边距 141px，第 3 层）
+12-20 21:33:50  I [百度贴吧] Dock:贴吧管理按钮上抬=0 dockTop=2473 target=2441 lift=0
+12-20 21:33:53  I [百度贴吧] 贴吧:角标识别 消息=-1 MessageRedDotView 红点 16x16dp @61%,18% reddot(messagereddotview)
+12-20 21:33:53  I [百度贴吧] Dock:角标=[0, 0, 0, -1, 0]
+12-20 21:33:53  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
+12-20 21:33:53  I [百度贴吧] 背景采样:这条是纯色，取景上移 468px 再采
