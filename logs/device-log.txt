@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:37:25
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:37:52
 （自动上传：用户打开软件后日志自动同步到仓库）
 
  · luma 68 · 采样帧龄 19ms
@@ -1664,3 +1664,45 @@ Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:37:25
 12-20 21:37:06  I [Instagram] Dock:这一页显隐反复来回，6 秒内不再收放
 12-20 21:37:08  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
 12-20 21:37:11  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=3 遍历=1 bandTop=2534 sh=2772
+12-20 21:37:25  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:37:25  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 根视图 1280x2772 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 16815ms
+12-20 21:37:25  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 16815ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:37:25  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-20 21:37:25  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 16941ms
+12-20 21:37:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 48 · 采样帧龄 16990ms
+12-20 21:37:25  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=true y=152
+12-20 21:37:25  W [Instagram] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-20 21:37:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 45 · 采样帧龄 23ms
+12-20 21:37:25  I [Instagram] Dock:Instagram Dock 收起（点击同帧收起（等新页判据接住））hideCost tick=87
+12-20 21:37:25  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=91
+12-20 21:37:25  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 45 · 采样帧龄 1162ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:37:26  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2538ms
+12-20 21:37:26  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-20 21:37:26  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 48 · 采样帧龄 2779ms
+12-20 21:37:26  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 48 · 采样帧龄 2781ms
+12-20 21:37:26  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=true y=152
+12-20 21:37:26  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=点击同帧收起（顶栏/面板入口）
+12-20 21:37:28  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:37:28  I [Instagram] Dock:Instagram 点击未开面板，自愈摆回
+12-20 21:37:28  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:37:28  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 45 · 采样帧龄 1253ms
+12-20 21:37:28  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 45 · 采样帧龄 1253ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:37:30  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2546ms
+12-20 21:37:30  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-20 21:37:30  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 2610ms
+12-20 21:37:30  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 41 · 采样帧龄 2673ms
+12-20 21:37:30  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=46 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 41ms
+12-20 21:37:30  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 16 · 采样帧龄 31ms
+12-20 21:37:31  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=true y=152
+12-20 21:37:31  W [Instagram] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-20 21:37:31  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:37:31  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 45 · 采样帧龄 171ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:37:31  I [Instagram] Dock:Instagram Dock 收起（点击同帧收起（等新页判据接住））hideCost tick=117
+12-20 21:37:31  I [Instagram] Dock:显隐在抖，5 秒内保持显示
+12-20 21:37:31  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=3 遍历=1 bandTop=2534 sh=2772
+12-20 21:37:32  I [Instagram] Dock:Instagram 点击未开面板，自愈摆回
+12-20 21:37:32  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
+12-20 21:37:32  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 45 · 采样帧龄 2230ms
+12-20 21:37:32  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 45 · 采样帧龄 23ms
+12-20 21:37:46  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:37:52  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=3 遍历=1 bandTop=2534 sh=2772
