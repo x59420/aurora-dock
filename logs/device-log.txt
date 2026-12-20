@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 20:58:58
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 20:59:43
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ew，玻璃将暂用半透明回退
@@ -1330,3 +1330,48 @@ ew，玻璃将暂用半透明回退
 12-20 20:58:57  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=62 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 108 · 采样帧龄 8273ms
 12-20 20:58:57  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 107 · 采样帧龄 8323ms
 12-20 20:58:57  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 170 · luma 107 · 采样帧龄 9159ms
+12-20 20:58:59  I [快手] 背景采样：检测到视频层 2 个（SurfaceView）
+12-20 20:58:59  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 170 · luma 107 · 采样帧龄 9636ms
+12-20 20:58:59  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 170 · luma 107 · 采样帧龄 9841ms
+12-20 20:58:59  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ImageDetailActivity）
+12-20 20:58:59  I [快手] Dock:整屏祖先带底色，不摘（摘了整页会发黑） KCubeContainerFrameLayout 1280x2772
+12-20 20:58:59  I [快手] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-20 20:58:59  I [快手] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:58:59  I [快手] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=1
+12-20 20:58:59  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
+12-20 20:58:59  I [快手] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=1
+12-20 20:58:59  I [快手] Dock:底栏带层 RootFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:58:59  I [快手] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 20:58:59  I [快手] Dock:底栏带层 KwaiSlidingPaneLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:58:59  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 20:58:59  I [快手] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:58:59  I [快手] Dock:底栏带层 FrameLayout 1023x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 20:58:59  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:58:59  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=true ok · 1280x468 · 视频层 2 · alpha 255 · luma 39 · 采样帧龄 10581ms
+12-20 20:59:04  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 255 · luma 39 · 采样帧龄 14613ms
+12-20 20:59:04  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=View(band)  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:04  I [快手] 背景采样：检测到视频层 1 个（PartialRenderTextureView）
+12-20 20:59:04  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 15426ms
+12-20 20:59:04  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 48 · 采样帧龄 15479ms
+12-20 20:59:04  I [快手] Dock:快手频道底色带 延伸=2 清带=1 类=View(sheet) View(clip) ConstraintLayout(clip)  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:04  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=98 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 47 · 采样帧龄 40ms
+12-20 20:59:04  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=93 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 47 · 采样帧龄 57ms
+12-20 20:59:04  I [快手] Dock:快手频道底色带 延伸=13 清带=0 类=FitNavigationBarFrameLayout ConstraintLayout FrameLayout FrameLayout FrameLayout FrameLayout View FrameLayout ConstraintLayout  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=FitNavigationBarFrameLayout h=2629 gap=143 video=1 padB=0; ConstraintLayout h=2629 gap=143 video=1 padB=0; FrameLayout h=2629 gap=143 video=0 padB=0; FrameLayout h=2629 gap=143 video=0 padB=0; FrameLayout h=2629 gap=143 video=0 padB=0; FrameLayout h=2629 gap=143 video=0 padB=0; 
+12-20 20:59:04  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=92 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 48 · 采样帧龄 57ms
+12-20 20:59:04  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:06  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=74 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 45 · 采样帧龄 46ms
+12-20 20:59:06  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=30 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 32 · 采样帧龄 63ms
+12-20 20:59:06  I [快手] Dock:快手频道底色带 延伸=3 清带=0 类=FrameLayout LivePlayPartialTextureView FrameLayout  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=FrameLayout h=2772 gap=287 video=1 padB=0; LivePlayPartialTextureView h=2772 gap=287 video=1 padB=0; FrameLayout h=2896 gap=93 video=0 padB=0; 
+12-20 20:59:06  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 11 · 采样帧龄 37ms
+12-20 20:59:06  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:06  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 11 · 采样帧龄 482ms
+12-20 20:59:07  I [快手] 背景采样：检测到视频层 2 个（SurfaceView）
+12-20 20:59:07  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 85 · luma 11 · 采样帧龄 1824ms
+12-20 20:59:07  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 2 · alpha 85 · luma 11 · 采样帧龄 2047ms
+12-20 20:59:07  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=true ok · 1280x468 · 视频层 2 · alpha 255 · luma 39 · 采样帧龄 2546ms
+12-20 20:59:07  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=3116 barH=143 rootH=2772
+12-20 20:59:07  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=ImageView  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=ImageView h=1912 gap=143 video=0 padB=0; 
+12-20 20:59:07  I [快手] Dock:玻璃位置 Rect(78, 3025 - 1202, 3233)（原生底栏 Rect(0, 3116 - 1280, 3259)）
+12-20 20:59:07  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 20:59:07  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 20:59:07  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
