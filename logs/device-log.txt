@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:58:21
+Aurora Dock 0.2.55 设备日志 · 上传于 2026-12-21 00:41:46
 （自动上传：用户打开软件后日志自动同步到仓库）
 
  · luma 68 · 采样帧龄 19ms
@@ -1921,3 +1921,28 @@ Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:58:21
 12-20 21:57:34  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=3 遍历=1 bandTop=2534 sh=2772
 12-20 21:57:49  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
 12-20 21:58:11  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:58:23  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 22:42:33  I [抖音] 抖音:非主页活动不挂 Dock com.bytedance.ies.ugc.aweme.photos.detail.flow.page.FlowPageActivity
+12-21 00:41:35  I [微信] 微信:角标识别 微信=1 TextView "1" 18x18dp @65%,27% 红底
+12-21 00:41:35  I [微信] 微信:角标识别 通讯录=0 无候选
+12-21 00:41:35  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-21 00:41:35  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-21 00:41:35  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 00:41:35  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-21 00:41:35  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
+12-21 00:41:35  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-21 00:41:35  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-21 00:41:36  I [微信:xweb_privileged_process_0] 设置:已挂上即时同步通道
+12-21 00:41:36  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-21 00:41:37  I [微信:appbrand0] 设置:已挂上即时同步通道
+12-21 00:41:39  I [微信] 设置:检测到新配置，重新应用
+12-21 00:41:39  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 00:41:40  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-21 00:41:40  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=0ms
+12-21 00:41:40  I [微信] 底栏:显隐信号被拒 source=layout-probe-return reason=chat-node-never-seen page=LauncherUI
+12-21 00:41:40  I [微信] 底栏:聊天进入，当帧收起 source=chat-node-addView:kh wasVisible=true hideCost=0ms
+12-21 00:41:42  I [微信] 微信:角标识别 微信=0 无候选
+12-21 00:41:42  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-21 00:41:42  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-21 00:41:42  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:exdevice
+12-21 00:41:43  I [微信:exdevice] 设置:已挂上即时同步通道
