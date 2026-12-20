@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:22:10
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:22:30
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
@@ -1718,3 +1718,56 @@ rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-20 13:22:08  I [YouTube] Dock:YouTube 搜索页已关，释放 Dock（扫完未命中，距上次命中 200ms，扫=80）
 12-20 13:22:08  I [YouTube] Dock:YouTube 弹层判据翻转 开→关（复扫未命中，锁存=false）
 12-20 13:22:08  I [YouTube] Dock:Dock 恢复显示
+12-20 13:22:10  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-20 13:22:10  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-20 13:22:11  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-20 13:22:11  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=80
+12-20 13:22:11  I [YouTube] Dock:YouTube 搜索页已关，释放 Dock（扫完未命中，距上次命中 200ms，扫=80）
+12-20 13:22:11  I [YouTube] Dock:Dock 恢复显示
+12-20 13:22:11  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 53332ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:22:11  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-20 13:22:12  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-20 13:22:12  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-20 13:22:14  I [YouTube] Dock:YouTube 搜索页已关，释放 Dock（扫完未命中，距上次命中 205ms，扫=80）
+12-20 13:22:14  I [YouTube] Dock:YouTube 弹层判据翻转 开→关（复扫未命中，锁存=false）
+12-20 13:22:14  I [YouTube] Dock:Dock 恢复显示
+12-20 13:22:14  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-20 13:22:16  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-20 13:22:16  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-20 13:22:16  I [YouTube] Dock:YouTube页脚 dockTop=1475 未认到页脚行
+12-20 13:22:16  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=0 dockTop=1475
+12-20 13:22:17  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-20 13:22:17  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=80
+12-20 13:22:17  I [YouTube] Dock:YouTube 搜索页已关，释放 Dock（扫完未命中，距上次命中 200ms，扫=80）
+12-20 13:22:17  I [YouTube] Dock:Dock 恢复显示
+12-20 13:22:17  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 58875ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:22:17  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-20 13:22:17  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-20 13:22:19  I [YouTube] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 弹层盖住
+12-20 13:22:19  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-20 13:22:19  I [YouTube] Dock:YouTube 搜索页已关，释放 Dock（扫完未命中，距上次命中 204ms，扫=80）
+12-20 13:22:19  I [YouTube] Dock:YouTube 弹层判据翻转 开→关（复扫未命中，锁存=false）
+12-20 13:22:19  I [YouTube] Dock:Dock 恢复显示
+12-20 13:22:20  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
+12-20 13:22:20  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=0 transY=0 alpha=0.0）
+12-20 13:22:20  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-20 13:22:22  I [YouTube] Dock:YouTube 搜索页，收 Dock
+12-20 13:22:22  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-20 13:22:24  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=80
+12-20 13:22:24  I [YouTube] Dock:YouTube 搜索页已关，释放 Dock（扫完未命中，距上次命中 217ms，扫=80）
+12-20 13:22:24  I [YouTube] Dock:Dock 恢复显示
+12-20 13:22:24  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 65126ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:22:24  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-20 13:22:24  I [YouTube] Dock:YouTube 首页滚动上滑→Dock 隐藏（原生底栏 vis=0 transY=0 alpha=0.0）
+12-20 13:22:25  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 出现（原生底栏 vis=8 transY=0 alpha=0.0）
+12-20 13:22:27  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-20 13:22:29  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 70167ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:22:29  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=95
+12-20 13:22:29  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
+12-20 13:22:29  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
+12-20 13:22:29  I [YouTube] Dock:YouTube底色急扫 格=3
+12-20 13:22:29  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=3268 dockTop=2473
+12-20 13:22:30  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=首页上滑隐藏（跟原生）
+12-20 13:22:30  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=3268 dockTop=2473
+12-20 13:22:30  I [YouTube] Dock:中间那颗原生按钮已去掉 ComponentHost 195x52
+12-20 13:22:30  I [YouTube] Dock:中间那颗原生按钮的外层已去掉 ComponentHost 253x78
