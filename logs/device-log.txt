@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:34:00
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:34:27
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 attingMainUI 启动，已收起（不等 onResume）
@@ -1557,3 +1557,23 @@ attingMainUI 启动，已收起（不等 onResume）
 12-20 13:33:56  I [快手] 设置:收到设置界面的改动，立刻应用
 12-20 13:33:56  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
 12-20 13:33:59  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 13:34:02  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:34:07  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:34:10  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 13:34:10  I [快手] Dock:整屏祖先带底色，不摘（摘了整页会发黑） KCubeContainerFrameLayout 1280x2772
+12-20 13:34:10  I [快手] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-20 13:34:10  I [快手] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:34:10  I [快手] Dock:底栏带层 View 1280x143@2629,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-20 13:34:10  I [快手] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:34:10  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
+12-20 13:34:10  I [快手] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:34:10  I [快手] Dock:底栏带层 RootFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:34:10  I [快手] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:34:10  I [快手] Dock:底栏带层 KwaiSlidingPaneLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:34:10  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:34:10  I [快手] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:34:10  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:34:12  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:34:17  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:34:21  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 13:34:22  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
