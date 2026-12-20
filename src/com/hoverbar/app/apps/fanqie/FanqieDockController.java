@@ -3415,6 +3415,8 @@ public final class FanqieDockController {
         // 原生操作栏压回去，enforceFrame 再逐帧守住。编辑期只做还原：
         // 带内登记层每轮还回去，原生栏完整显示；退出编辑清扫自动恢复。
         boolean manageNow = fanqieManagePage(act, h);
+        // 编辑期布局整段恢复原生（页根扩高/insets/抬高），退出重新铺底。
+        FanqieChrome.setManageMode(act, manageNow);
         if (manageNow && h.bar != null) {
             restoreBandMaskedOnly(h);
             try {
@@ -4047,6 +4049,7 @@ public final class FanqieDockController {
             Glass.log("Dock:番茄书架" + how + "，Dock 同帧收起、原生操作栏还原");
             hide(act, h);
             h.hiddenSince = 0L;
+            FanqieChrome.setManageMode(act, true);
             restoreBandMaskedOnly(h);
             if (h.bar != null) {
                 View root = h.bar.getRootView();
@@ -9685,6 +9688,14 @@ public static void takeOverBand55(Activity act, Holder h) {
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 700;
+            // 嵌套内容层保护（同 FanqieChrome 书城加载）：本趟已补高的
+            // 外层里面的整宽高层多半是内容层，逐层补高+守卫钉死会挡住
+            // 宿主加载新内容时长高（书城候选46已扩17、跳过滚动内=0，
+            // 翻列表加载不出新书；书架/我的有滚动容器保护所以正常）。
+            // 只补最外层和 pager/Compose/滚动视口本体，嵌套内容层不补
+            // 不钉、以前补过的当场还原。只对番茄 looseGrow 路生效，
+            // 其它家判据不变（本文件是番茄分类副本，fanqie 恒真时才走）。
+            java.util.ArrayList<View> grownRoots = new java.util.ArrayList<View>();
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
@@ -9748,7 +9759,35 @@ public static void takeOverBand55(Activity act, Holder h) {
                 boolean shortEnough = fanqie
                         ? (r.height() >= sh * 0.5f && sh - r.bottom > tol)
                         : shortByBar;
-                if (shortEnough && growable && (fanqie || !topBad(h, v)) && sh - r.bottom > 0) {
+                boolean nestedContent = false;
+                if (fanqie && shortEnough && growable) {
+                    String vcn = v.getClass().getName();
+                    boolean viewport = vcn.contains("ComposeView")
+                            || vcn.contains("ComposeHost")
+                            || vcn.contains("ViewPager")
+                            || FanqieChrome.isVerticalScroll(v);
+                    if (!viewport) {
+                        for (View gr : grownRoots) {
+                            if (gr != v && inside(v, gr)) {
+                                nestedContent = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (nestedContent && h.growSaved.containsKey(v)) {
+                        // 以前逐层补高钉过的内层：还原原高、注销守卫，
+                        // 让宿主加载时能自己长高。
+                        FanqieLayoutGuard.release(v, FanqieLayoutGuard.HEIGHT);
+                        ViewGroup.LayoutParams rlp = v.getLayoutParams();
+                        int orig = h.growSaved.remove(v)[0];
+                        if (rlp != null && rlp.height != orig) {
+                            rlp.height = orig;
+                            v.setLayoutParams(rlp);
+                        }
+                    }
+                }
+                if (!nestedContent && shortEnough && growable && (fanqie || !topBad(h, v)) && sh - r.bottom > 0) {
+                    if (fanqie) grownRoots.add(v);
                     if (!h.growSaved.containsKey(v)) {
                         h.growSaved.put(v, new int[]{lph});
                     }

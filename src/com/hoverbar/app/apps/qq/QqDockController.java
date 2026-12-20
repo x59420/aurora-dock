@@ -306,6 +306,15 @@ public final class QqDockController {
         /** 内容铺底改过的精确高原值（hide/detach 还原）。 */
         final java.util.IdentityHashMap<View, Integer> fillHeightOrig =
                 new java.util.IdentityHashMap<>();
+        /** 内容铺底已施加的延高量 px（自校正：期望延高=已施加+当前缺口）。 */
+        final java.util.IdentityHashMap<View, Integer> fillExt =
+                new java.util.IdentityHashMap<>();
+        /** 内容铺底改过的 paddingBottom 原值（hide/detach 还原）。 */
+        final java.util.IdentityHashMap<View, Integer> fillPadOrig =
+                new java.util.IdentityHashMap<>();
+        /** 内容铺底放开的祖先裁剪原值 bit0=clipChildren bit1=clipToPadding。 */
+        final java.util.IdentityHashMap<View, Integer> fillClipOrig =
+                new java.util.IdentityHashMap<>();
         /** 内容铺底诊断限频（按 tab：切 tab 立刻打，同 tab 20s 一条）。 */
         long fillDiagAt;
         int fillDiagTab = -999;
@@ -2961,9 +2970,10 @@ public final class QqDockController {
                         || v.getVisibility() != View.VISIBLE;
                 boolean descend = v != h.bar && v != h.shield && !isLayer
                         && v.getVisibility() == View.VISIBLE;
-                // 同分支只填最外层：已延高过的容器（本次或历次）不再
-                // 下钻，它的子孙再叠一层负边距会把内容顶过屏底。
-                if (descend && h.fillMarginOrig.containsKey(v)) descend = false;
+                // 已延高容器照常下钻（2026-12-21 审计）：旧写法外层填过
+                // 就不再下钻，外层延高被祖先裁剪/内层 padding 挡住时
+                // 内层真正停在底栏上沿的容器永远够不着，三页底色一直在。
+                // 叠加顶过屏底由延高量自校正兜底（见下 fillExt）。
                 boolean filledHere = false;
                 if (!skipProcess) {
                     Rect r = windowRect(v);
@@ -2973,8 +2983,8 @@ public final class QqDockController {
                     // 容器+底边停底栏附近，卡片/行够不着这个尺寸。
                     boolean bigEnough = r.width() >= sw * 0.92f
                             && r.height() >= sh * 0.35f && r.top <= sh * 0.40f;
-                    if (r.width() >= sw * 0.92f && !bigEnough && !inside(h.bar, v)
-                            && r.bottom < sh && r.bottom >= band.top - dp(v, 64)
+                    if (r.width() >= sw * 0.80f && !bigEnough && !inside(h.bar, v)
+                            && r.bottom < sh && r.bottom >= band.top - dp(v, 120)
                             && r.height() > nearMissH) {
                         nearMissH = r.height();
                         nearMiss = v.getClass().getSimpleName() + " " + r.width()
@@ -2987,9 +2997,16 @@ public final class QqDockController {
                             nearest = v.getClass().getSimpleName() + " " + r.width() + "x"
                                     + r.height() + " bottom=" + r.bottom + "/" + sh;
                         }
-                        boolean stopsNearBar = r.bottom < sh - dp(v, 4)
-                                && r.bottom >= band.top - dp(v, 64);
-                        if (stopsNearBar && filled < 6
+                        // 底边门槛放宽到 band 上方 120dp：联系人容器底边
+                        // 距屏底 233px≈66dp，旧 64dp 门槛贴线，频道/动态
+                        // 容器停得更高就整条够不着（最近容器=无）。整宽+
+                        // 高>=35%屏+顶<=40%屏已挡住卡片/行。
+                        // 已登记容器底边越过屏底也要进来，自校正缩回。
+                        boolean registered = h.fillMarginOrig.containsKey(v);
+                        boolean stopsNearBar = r.bottom >= band.top - dp(v, 120)
+                                && (r.bottom < sh - dp(v, 4)
+                                        || (registered && r.bottom > sh + dp(v, 4)));
+                        if (stopsNearBar && filled < 12
                                 && v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
                             ViewGroup.MarginLayoutParams mlp =
                                     (ViewGroup.MarginLayoutParams) v.getLayoutParams();
@@ -2998,11 +3015,34 @@ public final class QqDockController {
                                 orig = mlp.bottomMargin;
                                 h.fillMarginOrig.put(v, orig);
                             }
-                            int target = orig - (sh - r.bottom);
+                            // 延高量自校正：期望=已施加+当前缺口。外层延高
+                            // 后内层再延、或宿主重排把底边推过屏底，下一趟
+                            // 按当前几何缩回，不叠加顶过屏底。
+                            Integer appliedBox = h.fillExt.get(v);
+                            int applied = appliedBox == null ? 0 : appliedBox;
+                            int desired = Math.max(0, applied + (sh - r.bottom));
+                            h.fillExt.put(v, desired);
+                            int target = orig - desired;
                             boolean changed = false;
                             if (mlp.bottomMargin != target) {
                                 QqDockLayoutGuard.ownBottomMargin(v, orig, target);
                                 mlp.bottomMargin = target;
+                                changed = true;
+                            }
+                            // 延高画不出来的一半在裁剪：祖先停在底栏上沿
+                            // 且 clipChildren 默认开，延出去的那截被裁掉，
+                            // 底边量着到屏底、画面上还是底色带。祖先链
+                            // 裁剪放开并记账；容器自身 paddingBottom 是
+                            // 给原生底栏留的位，不归零行就停在 Dock 上沿，
+                            // 带内露的正是容器底色。原值记账 hide 还原。
+                            if (releaseFillClip(h, v)) changed = true;
+                            if (v.getPaddingBottom() > 0
+                                    && !h.fillPadOrig.containsKey(v)) {
+                                int origPad = v.getPaddingBottom();
+                                h.fillPadOrig.put(v, origPad);
+                                QqDockLayoutGuard.ownPaddingBottom(v, origPad, 0);
+                                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                                        v.getPaddingRight(), 0);
                                 changed = true;
                             }
                             // 精确高容器光改负边距延不下去（2026-12-20 日志：
@@ -3010,13 +3050,16 @@ public final class QqDockController {
                             // 已登记延高、底边纹丝不动）：同步把精确高补到
                             // 屏底，守卫钉住防宿主写回；MATCH_PARENT 靠负
                             // 边距、WRAP_CONTENT 内容块不补高防压缩布局。
-                            if (mlp.height > 0 && !h.fillHeightOrig.containsKey(v)) {
-                                int origH = mlp.height;
-                                int targetH = origH + (sh - r.bottom);
-                                h.fillHeightOrig.put(v, origH);
-                                QqDockLayoutGuard.ownHeight(v, origH, targetH);
-                                mlp.height = targetH;
-                                changed = true;
+                            if (mlp.height > 0) {
+                                Integer origHBox = h.fillHeightOrig.get(v);
+                                int origH = origHBox == null ? mlp.height : origHBox;
+                                if (origHBox == null) h.fillHeightOrig.put(v, origH);
+                                int targetH = origH + desired;
+                                if (mlp.height != targetH) {
+                                    QqDockLayoutGuard.ownHeight(v, origH, targetH);
+                                    mlp.height = targetH;
+                                    changed = true;
+                                }
                             }
                             if (changed) {
                                 v.requestLayout();
@@ -3028,13 +3071,12 @@ public final class QqDockController {
                                             + " height=" + mlp.height;
                                 }
                             }
-                            // 命中并处理过（哪怕边距已是目标值）：子孙跳过，
-                            // 防同一分支多层负边距叠加。
+                            // 命中处理过也照常下钻内层（见上审计注）。
                             filledHere = true;
                         }
                     }
                 }
-                if (descend && !filledHere && v instanceof ViewGroup) {
+                if (descend && v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
@@ -3047,21 +3089,49 @@ public final class QqDockController {
             if (tab != h.fillDiagTab || now - h.fillDiagAt >= 20000L) {
                 h.fillDiagTab = tab;
                 h.fillDiagAt = now;
+                int regBottom = -1;
+                for (View rv : h.fillMarginOrig.keySet()) {
+                    Rect rr = windowRect(rv);
+                    if (rr.bottom > regBottom) regBottom = rr.bottom;
+                }
                 Glass.log("QQ:内容铺底 tab=" + tab
                         + " 延高=" + filled + " " + (diag == null ? "无" : diag)
                         + " 最近容器=" + (nearest == null ? "无" : nearest)
                         + " 已延高登记=" + h.fillMarginOrig.size()
                         + " 近失=" + (nearMiss == null ? "无" : nearMiss)
-                        + " 遍历=" + visited + " bandTop=" + band.top + " sh=" + sh);
+                        + " 遍历=" + visited + " bandTop=" + band.top + " sh=" + sh
+                        + " 已延高底边=" + regBottom);
             }
         } catch (Throwable t) {
             Glass.warnOnce("qq-fill", "QQ:内容铺底出错 " + t);
         }
     }
 
+    /** 放开延高容器祖先链裁剪（记账原值，hide/detach 还原）。 */
+    private static boolean releaseFillClip(Holder h, View v) {
+        boolean changed = false;
+        View cur = v;
+        int guard = 0;
+        while (cur != null && guard++ < 40) {
+            if (cur instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) cur;
+                if (!h.fillClipOrig.containsKey(g)) {
+                    h.fillClipOrig.put(g, (g.getClipChildren() ? 1 : 0)
+                            | (g.getClipToPadding() ? 2 : 0));
+                }
+                if (g.getClipChildren()) { g.setClipChildren(false); changed = true; }
+                if (g.getClipToPadding()) { g.setClipToPadding(false); changed = true; }
+            }
+            ViewParent p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+        }
+        return changed;
+    }
+
     /** 还原内容铺底改过的下边距（hide/detach）。 */
     private static void restoreFill(Holder h) {
-        if (h == null || (h.fillMarginOrig.isEmpty() && h.fillHeightOrig.isEmpty())) return;
+        if (h == null || (h.fillMarginOrig.isEmpty() && h.fillHeightOrig.isEmpty()
+                && h.fillPadOrig.isEmpty() && h.fillClipOrig.isEmpty())) return;
         try {
             for (java.util.Map.Entry<View, Integer> e
                     : new ArrayList<>(h.fillMarginOrig.entrySet())) {
@@ -3088,8 +3158,31 @@ public final class QqDockController {
             }
         } catch (Throwable ignored) {
         }
+        try {
+            for (java.util.Map.Entry<View, Integer> e
+                    : new ArrayList<>(h.fillPadOrig.entrySet())) {
+                View v = e.getKey();
+                QqDockLayoutGuard.release(v, QqDockLayoutGuard.PADDING_BOTTOM);
+                if (v.getPaddingBottom() != e.getValue()) {
+                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                            v.getPaddingRight(), e.getValue());
+                }
+            }
+            for (java.util.Map.Entry<View, Integer> e
+                    : new ArrayList<>(h.fillClipOrig.entrySet())) {
+                if (e.getKey() instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) e.getKey();
+                    g.setClipChildren((e.getValue() & 1) != 0);
+                    g.setClipToPadding((e.getValue() & 2) != 0);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         h.fillMarginOrig.clear();
         h.fillHeightOrig.clear();
+        h.fillExt.clear();
+        h.fillPadOrig.clear();
+        h.fillClipOrig.clear();
     }
 
     /**

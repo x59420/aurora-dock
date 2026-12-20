@@ -58,6 +58,8 @@ public final class DouyinDockController {
     /** 最近一次认栏失败原因/近失候选，诊断行用（2026-12-20 仍不识别且无行）。 */
     private static String lastFail = "";
     private static long lastAttemptLogAt;
+    /** 版本标记节流：重试链开始打一行模块版本，证明进程里跑的是哪版代码。 */
+    private static long lastVersionMarkAt;
     /** 诊断转储记账：每个活动实例只打一次，防页面信号反复耗尽刷爆日志。 */
     private static final WeakHashMap<Activity, Boolean> TREE_DUMPED = new WeakHashMap<>();
     private static final int DUMP_MAX_PRINT = 260;
@@ -225,6 +227,18 @@ public final class DouyinDockController {
         }
         if (tries == 0) TRYING_SINCE.put(act, SystemClock.uptimeMillis());
         TRYING.put(act, tries);
+        // 2026-12-21 03:59 日志：装 0.2.57 后打开抖音只有认栏重试、
+        // 无入口心跳/主页 attach/先挂载/兜底行——抖音进程没重启，
+        // 跑的还是旧版代码，先挂载兜底根本不在进程里。重试链开始
+        // 打版本标记（60 秒节流），下份日志先看版本对不对再判挂载。
+        if (tries == 0) {
+            long nowMark = SystemClock.uptimeMillis();
+            if (nowMark - lastVersionMarkAt > 60000L) {
+                lastVersionMarkAt = nowMark;
+                LogBus.writeAlways("[抖音] 抖音:认栏开始 模块版本="
+                        + Glass.ver() + " 活动=" + act.getClass().getSimpleName());
+            }
+        }
         long t0 = SystemClock.uptimeMillis();
         if (install(act, tries)) {
             TRYING.remove(act);
@@ -232,6 +246,12 @@ public final class DouyinDockController {
             return;
         }
         ensureDiscover(act);
+        // 先挂载门槛 tries=3 已过还挂不上：把真因打出来，别只剩
+        // 认栏失败文案（旧进程/旧代码时这行不会出现，本身就是证据）。
+        if (tries == 3) {
+            LogBus.writeAlways("[抖音] 抖音:先挂载未成 tries=3 失败="
+                    + lastFail);
+        }
         long cost = SystemClock.uptimeMillis() - t0;
         // 2026-12-20 真机：attach 后 43 秒无挂载/无耗尽/无失败行，
         // 分不清链在跑还是死了。每 10 次打一行进度+近失候选。
@@ -253,6 +273,21 @@ public final class DouyinDockController {
             // 底栏不在可见树整宽行形态。耗尽时把下四分之一视图树
             // 整棵打进日志，一次看清底栏在哪层/什么 id/什么几何。
             dumpBottomTree(act);
+            // 看门狗：耗尽后 5 秒强挂一次（tries=MAX_TRIES 绕过
+            // Splash/活动名门槛），不靠布局信号——信号不来旧版就
+            // 永远等下去。强挂成功 ALL 有记账自然停；失败再排。
+            MAIN.postDelayed(() -> {
+                if (!ALL.containsKey(act) && !act.isFinishing()
+                        && !act.isDestroyed() && enabled(act)
+                        && isHomeActivity(act)) {
+                    if (install(act, MAX_TRIES)) {
+                        TRYING.remove(act);
+                        TRYING_SINCE.remove(act);
+                    } else {
+                        attempt(act, 0);
+                    }
+                }
+            }, 5000L);
             return;
         }
         MAIN.postDelayed(() -> attempt(act, tries + 1), RETRY_MS);
@@ -329,7 +364,11 @@ public final class DouyinDockController {
             }
             View bar = findBar(decor);
             boolean barless = bar == null;
-            if (barless && (tries < 3
+            // Splash 不先挂免盖启动页；但重试耗尽（tries>=MAX_TRIES，
+            // 看门狗强挂）时任何主页活动都先挂——活动改名/链卡在
+            // Splash 上时旧门槛会让 Dock 永远不出现（2026-12-21
+            // 用户「必须给我修好」：强停后仍不识别）。
+            if (barless && tries < MAX_TRIES && (tries < 3
                     || !"MainActivity".equals(act.getClass().getSimpleName()))) {
                 return false; // lastFail 已由 findBar 写近失候选
             }
@@ -369,15 +408,32 @@ public final class DouyinDockController {
             // 先挂载条件满足了 Dock 也永远不出现（2026-12-21 真机
             // tries=9 无先挂载行）。失败原因写进 lastFail，认栏重试行
             // 不再被 findBar 的旧文案盖住。
-            DockLayer layer = FORCE_FALLBACK.containsKey(act) ? null
-                    : IsoDock.create(act, Glass::log, i -> onTab(act, h, i),
+            // create 抛异常也要切兜底：旧版只处理返回 null，抛错
+            // 直接进 install catch 重试 40 次，Dock 永远不出现。
+            DockLayer layer = null;
+            if (!FORCE_FALLBACK.containsKey(act)) {
+                try {
+                    layer = IsoDock.create(act, Glass::log, i -> onTab(act, h, i),
                             () -> { }, () -> { }, () -> { }, () -> { }, painter);
+                } catch (Throwable t) {
+                    LogBus.writeAlways("[抖音] 抖音:Compose 玻璃层创建异常 "
+                            + t + "，改用 Canvas 兜底先挂 Dock");
+                }
+            }
             if (layer == null) {
                 if (!FORCE_FALLBACK.containsKey(act)) {
                     LogBus.writeAlways("[抖音] 抖音:Compose 玻璃层没起来，"
                             + "改用 Canvas 兜底先挂 Dock");
                 }
-                layer = FallbackDock.create(act, Glass::log, i -> onTab(act, h, i));
+                try {
+                    layer = FallbackDock.create(act, Glass::log,
+                            i -> onTab(act, h, i));
+                } catch (Throwable t) {
+                    lastFail = "兜底创建异常 " + t;
+                    LogBus.writeAlways("[抖音] 抖音:Dock 挂载失败 " + lastFail);
+                    if (bar != null) DouyinSelfMask.restore(bar);
+                    return false;
+                }
             }
             if (!(layer instanceof View)) {
                 lastFail = "两套渲染器都没起来 layer=" + layer;
@@ -406,14 +462,21 @@ public final class DouyinDockController {
                 if (h.live) pushBackdrop(h);
             });
             backdrop.setActive(true);
+            layerView.setVisibility(View.VISIBLE);
+            layerView.setAlpha(1f);
+            shield.setVisibility(View.VISIBLE);
+            layerView.bringToFront();
             ALL.put(act, h);
-            watchBar(act, bar);
-            ensureGuard(act, h);
-            refreshTabs(act, h);
-            applyGeometry(act, h);
-            pushBackdrop(h);
-            backdrop.pump();
-            applyNavBar(act, h);
+            // 挂载后步骤逐个隔离：任一步抛错不许 detach 把已挂的
+            // Dock 摘掉重试（旧版 ALL.put 后抛错走 catch detach，
+            // 表现为 Dock 闪一下/永远不出现）。tick 里会再补。
+            try { watchBar(act, bar); } catch (Throwable ignored) { }
+            try { ensureGuard(act, h); } catch (Throwable ignored) { }
+            try { refreshTabs(act, h); } catch (Throwable ignored) { }
+            try { applyGeometry(act, h); } catch (Throwable ignored) { }
+            try { pushBackdrop(h); } catch (Throwable ignored) { }
+            try { backdrop.pump(); } catch (Throwable ignored) { }
+            try { applyNavBar(act, h); } catch (Throwable ignored) { }
             h.poll = () -> {
                 if (!h.live) return;
                 tick(act, h);
@@ -422,7 +485,8 @@ public final class DouyinDockController {
             MAIN.postDelayed(h.poll, POLL_MS);
             if (barless) {
                 LogBus.writeAlways("[抖音] 抖音:Dock 先挂载（原生栏未认到，"
-                        + "几何先挂继续找栏）失败=" + lastFail);
+                        + "几何先挂继续找栏）模块版本=" + Glass.ver()
+                        + " 失败=" + lastFail);
             } else {
                 Glass.log("抖音:Dock 已挂载，原生底栏 " + describe(bar));
             }
@@ -1021,15 +1085,18 @@ public final class DouyinDockController {
             DouyinBridge.setGlassHeight(act, h.glassPillPx);
             DouyinBridge.apply(act, h.bar);
             h.tick++;
+            Activity top = DouyinEntry.topActivity();
             if (h.paused) {
-                if (act.hasWindowFocus()) h.paused = false;
+                // 焦点读不到但顶层活动就是自己：别被 paused 卡死
+                // 永远 hide（挂上了也看不见）。
+                if (act.hasWindowFocus() || top == act) h.paused = false;
                 else {
                     hide(act, h);
                     return;
                 }
             }
-            Activity top = DouyinEntry.topActivity();
-            boolean otherOnTop = top != null && top != act;
+            boolean otherOnTop = top != null && top != act
+                    && !top.isFinishing() && !top.isDestroyed();
             boolean show = !otherOnTop && (h.bar == null
                     || (h.bar.isAttachedToWindow()
                     && h.bar.getVisibility() == View.VISIBLE
@@ -1039,6 +1106,20 @@ public final class DouyinDockController {
                 return;
             }
             if (!isVisible(h)) show(act, h);
+            // 宿主后加全屏内容层会把 Dock 埋到下面（原生栏不在
+            // decor 树里，内容层晚到是常态）：每 25 拍把 shield+
+            // 玻璃层提回最上层，alpha 被刷掉也补回。
+            if (h.tick % 25 == 0 && h.layer instanceof View) {
+                View lv = (View) h.layer;
+                if (lv.getAlpha() < 1f) lv.setAlpha(1f);
+                ViewGroup parent = lv.getParent() instanceof ViewGroup
+                        ? (ViewGroup) lv.getParent() : null;
+                if (parent != null
+                        && parent.getChildAt(parent.getChildCount() - 1) != lv) {
+                    if (h.shield != null) h.shield.bringToFront();
+                    lv.bringToFront();
+                }
+            }
             if (h.tabs.isEmpty() || h.bar == null
                     || !(h.bar instanceof ViewGroup)
                     || ((ViewGroup) h.bar).getChildCount() != h.tabs.size()

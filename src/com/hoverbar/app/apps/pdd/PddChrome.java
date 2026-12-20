@@ -250,13 +250,17 @@ public final class PddChrome {
             }
             restoreLifts(st.videoLifted, null);
 
+            // 深树优先：悬浮钮埋在 RN/页面容器深层，广度优先
+            // 4000 上限常在浅层耗尽、钮根本没扫到（三界面按钮
+            // 时有时无、日志上抬 0/1/2 横跳）。DFS 先到深层，
+            // 上限 8000。
             java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
             stack.add(root);
             java.util.HashSet<View> matched = new java.util.HashSet<View>();
             java.util.ArrayList<View> cands = new java.util.ArrayList<View>();
             int visited = 0;
-            while (!stack.isEmpty() && visited++ < 4000) {
-                View v = stack.poll();
+            while (!stack.isEmpty() && visited++ < 8000) {
+                View v = stack.pollLast();
                 if (v == null || v == bar) continue;
                 if (isPddFab(v, root, rootW, rootH, barTop, d, st)) {
                     cands.add(v);
@@ -302,7 +306,14 @@ public final class PddChrome {
                         boolean overlapX = rawL[j] < rawL[a] + cands.get(a).getWidth()
                                 && rawL[a] < rawL[j] + cands.get(j).getWidth();
                         int gapY = Math.max(rawT[j] - rawB[a], rawT[a] - rawB[j]);
-                        if (overlapX && gapY <= (int) (32f * d)) {
+                        // 成组收紧：中心横向接近且间距 ≤20dp 才同量
+                        // 上抬。旧 32dp+任意重叠会把误认的低元素
+                        // （底边 2772）跟真钮成组，真钮被多抬一截
+                        // 没到原生位置（消息界面）。
+                        int centerGap = Math.abs((rawL[j] + cands.get(j).getWidth() / 2)
+                                - (rawL[a] + cands.get(a).getWidth() / 2));
+                        if (overlapX && gapY <= (int) (20f * d)
+                                && centerGap <= (int) (24f * d)) {
                             done[j] = true;
                             group.add(j);
                         }
@@ -359,9 +370,15 @@ public final class PddChrome {
             long sig = matched.size() * 100000L + maxApplied;
             if (sig != st.diagSig) {
                 st.diagSig = sig;
+                StringBuilder candInfo = new StringBuilder();
+                for (int i = 0; i < n; i++) {
+                    candInfo.append(' ').append(cands.get(i).getClass().getSimpleName())
+                            .append('@').append(rawL[i]).append(',').append(rawB[i]);
+                }
                 Glass.log("Dock:拼多多悬浮按钮上抬=" + matched.size()
                         + " 量=" + maxApplied + "px 目标底边=" + targetBottom
-                        + " dockTop=" + dockTop + " barTop=" + barTop);
+                        + " dockTop=" + dockTop + " barTop=" + barTop
+                        + " 候选" + candInfo);
             }
         } catch (Throwable ignored) {
         }
@@ -501,8 +518,22 @@ public final class PddChrome {
         if (v.getAlpha() <= 0.02f) {
             // 被自家清扫误压 alpha 的悬浮钮救援还原（个人中心按钮消失
             // 的另一条路：压掉后判据 alpha<=0.02 永远认不回来）。
-            // 只救带搜索/顶部语义的，底栏/色带不碰。
-            if ((hasFabLabel(v) || hasFabLabelDeep(v))
+            // 旧版只救带搜索/顶部语义的，个人中心红钮是纯图标
+            // 无文字无描述，永远救不回来。放宽：被自家登记压过
+            // （masked）+ 右下几何 + 钮量级尺寸就救，底栏子树
+            // 不进扫描、色带宽度超限不救。
+            int aw = v.getWidth();
+            int ah = v.getHeight();
+            int[] aloc = new int[2];
+            v.getLocationInWindow(aloc);
+            boolean fabGeo = aw >= 32f * d && aw <= 160f * d
+                    && ah >= 32f * d && ah <= 180f * d
+                    && aloc[0] + aw * 0.5f >= rootW * 0.72f
+                    && aloc[1] + ah > rootH * 0.6f;
+            if (fabGeo && PddSelfMask.masked(v)
+                    && PddSelfMask.effectiveAlpha(v) > 0.02f) {
+                PddSelfMask.restore(v);
+            } else if ((hasFabLabel(v) || hasFabLabelDeep(v))
                     && PddSelfMask.effectiveAlpha(v) > 0.02f) {
                 PddSelfMask.restore(v);
             } else {

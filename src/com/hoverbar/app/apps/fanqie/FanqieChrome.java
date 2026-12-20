@@ -55,6 +55,7 @@ public final class FanqieChrome {
         final WeakHashMap<View, Saved> roots = new WeakHashMap<View, Saved>();
         boolean insetsHooked;
         boolean drama;
+        boolean manage;
         long lastPass;
         boolean logged;
         long diagSig = Long.MIN_VALUE;
@@ -139,6 +140,47 @@ public final class FanqieChrome {
         }
     }
 
+    /**
+     * 书架编辑（管理页）进出：编辑期整段恢复原生布局。
+     * 旧路只还原带内 alpha/背景，页根扩高、悬浮抬高和 navigationBars
+     * 下 inset 归零都还留着——原生操作栏被顶到屏底外，只剩图标、
+     * 文字（找相似书/移动至分组/分享至广场/加入桌面/删除）被裁掉
+     * （2026-12-21 用户对照图：挂模块只有图标、没挂图标文字完整）。
+     * 进编辑：还原已扩页根/悬浮抬高，insets 监听放行原值并重派发；
+     * 出编辑：只翻状态并重派发 insets，铺底由下一趟 apply 重新断言。
+     * 幂等：同状态重复调用不做事（tick 每轮都会调）。
+     */
+    public static void setManageMode(Activity act, boolean manage) {
+        if (act == null) return;
+        try {
+            FqState st = FQ.get(act);
+            if (st == null) {
+                if (!manage) return;
+                st = new FqState();
+                FQ.put(act, st);
+            }
+            if (st.manage == manage) return;
+            st.manage = manage;
+            st.lastPass = 0L; // 进出编辑都别被 800ms 节流挡住
+            if (manage) {
+                restoreExpandedRoots(st);
+                restoreDramaCompensation(st);
+                if (!st.fabLift.isEmpty()) restoreFabLifts(st);
+            }
+            View content = act.findViewById(android.R.id.content);
+            if (manage && content instanceof ViewGroup) {
+                // 铺底时设的顶部 clipBounds 按旧 paddingTop 裁，编辑页
+                // 顶部 inset 变了还按旧值裁，「全部书籍」被压住一点点。
+                clearTopClipBounds((ViewGroup) content);
+                ((ViewGroup) content).setClipToPadding(true);
+            }
+            if (content != null) content.requestApplyInsets();
+            Glass.log("Dock:番茄管理页布局" + (manage ? "恢复原生（页根/insets/抬高全还原）"
+                    : "退出，铺底重新断言"));
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void applyInner(Activity act, ViewGroup bar, int origBarH) {
         if (act == null || bar == null) return;
         FqState st = FQ.get(act);
@@ -165,9 +207,17 @@ public final class FanqieChrome {
                 restoreDramaCompensation(st);
             }
             View content = act.findViewById(android.R.id.content);
+            if (st.manage && content instanceof ViewGroup) {
+                // 铺底时设的顶部 clipBounds 按旧 paddingTop 裁，编辑页
+                // 顶部 inset 变了还按旧值裁，「全部书籍」被压住一点点。
+                clearTopClipBounds((ViewGroup) content);
+                ((ViewGroup) content).setClipToPadding(true);
+            }
             if (content != null) content.requestApplyInsets();
         }
         hookInsets(act, st);
+        // 编辑期不铺底不抬高：原生操作栏完整显示（setManageMode 已还原）。
+        if (st.manage) return;
 
         int[] barLoc = new int[2];
         bar.getLocationInWindow(barLoc);
@@ -196,7 +246,13 @@ public final class FanqieChrome {
         // 0.2.8：先撑 pager 本体。页根住在 ViewPager/ViewPager2 里时，改页根高度
         // 会被 pager 的量测吃掉（pager 自己停在底栏上沿，子项再高也出不来）；
         // 把 pager 本体扩到屏底，页根才真能进底栏带。
-        int pagers = barDisplaced ? 0 : growPagers(root, bar, barTop, barH, rootW, rootH, tol, st);
+        // 书城内容和 Dock 没连在一起（2026-12-21 用户图）：页根扩到屏底
+        // 还不够——Compose 内部按原生底栏高留的底部 padding 还在，列表
+        // 可见区停在 Dock 上沿，玻璃后面是空的、上下内容断开。页根/pager
+        // 多扩一个原生栏高，把那段内部 padding 推到屏外，内容真像素
+        // 铺满 Dock 后面连到屏底。编辑/短剧已在上面整段恢复原生，不受影响。
+        int paveBottom = rootH + barH;
+        int pagers = barDisplaced ? 0 : growPagers(root, bar, barTop, barH, rootW, paveBottom, tol, st);
 
         // 扫描页根候选：整宽、高过四成屏、底边停在底栏上沿附近或已贴屏底但带 padding。
         java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
@@ -205,6 +261,18 @@ public final class FanqieChrome {
         int fixed = 0;
         int candidates = 0;
         int skippedScroll = 0;
+        int skippedNested = 0;
+        // 本趟已扩的最外层页根（BFS 先到外层）：嵌套在它里面的整宽高层
+        // 多半是内容层，不是页根。书城日志实证（2026-12-21 04:54）：
+        // 候选 46、已扩 17、跳过滚动内=0——书城滚动不在 View 滚动容器里
+        // （Compose/Coordinator），insideVerticalScroll 认不出，内层内容层
+        // 被逐个扩高+守卫钉死高度/paddingBottom；宿主翻列表加载新书要把
+        // 内容层长高，写回被守卫改回钉死值，新书永远进不来（用户 04:57
+        // 「书城翻列表加载不出来新书籍，书架和我的都可以」；书架/我的
+        // 跳过滚动内=4~6，内容层被保护所以能加载）。只扩最外层页根和
+        // pager/Compose 视口本体，嵌套内容层不扩不钉、已钉的当场还原。
+        java.util.ArrayList<View> expandedRoots = new java.util.ArrayList<View>();
+        StringBuilder expandedNames = new StringBuilder();
         long scanT0 = android.os.SystemClock.uptimeMillis();
         while (!stack.isEmpty() && visited++ < 5000) {
             if ((visited & 511) == 0 && overBudget(scanT0)) break;
@@ -223,7 +291,9 @@ public final class FanqieChrome {
             v.getLocationInWindow(loc);
             int bottom = loc[1] + v.getHeight();
             boolean compose = isComposeView(v);
-            boolean nearBar = bottom >= barTop - tol && bottom <= barTop + barH + tol;
+            // 内容停在 Dock 上沿（内部 padding=栏高）也算候选：底边可比
+            // 原生栏上沿高一个栏高，只认 barTop 附近会漏掉书城页根。
+            boolean nearBar = bottom >= barTop - barH - tol && bottom <= barTop + barH + tol;
             boolean atBottom = bottom >= rootH - tol;
             if (!nearBar && !(atBottom && (compose || v.getPaddingBottom() > 0))) continue;
             // 滚动容器里面的整宽高层是滚动内容（卡片区/列表和顶部连成一体），
@@ -232,15 +302,39 @@ public final class FanqieChrome {
             // 原生死连在一起）。只扩滚动容器本体这个视口，不扩里面内容。
             if (insideVerticalScroll(v)) { skippedScroll++; continue; }
             candidates++;
-            if (!barDisplaced && fixed < 24 && expandRoot(v, rootH, st)) fixed++;
+            boolean nested = false;
+            for (View er : expandedRoots) {
+                if (isDescendantOf(v, er)) { nested = true; break; }
+            }
+            boolean viewport = compose
+                    || v.getClass().getName().contains("ViewPager");
+            if (nested && !viewport) {
+                skippedNested++;
+                if (st.roots.containsKey(v)) restoreOneRoot(st, v);
+                continue;
+            }
+            if (!barDisplaced && fixed < 24 && expandRoot(v, paveBottom, st)) {
+                fixed++;
+                expandedRoots.add(v);
+                if (expandedNames.length() < 220) {
+                    expandedNames.append(' ')
+                            .append(v.getClass().getSimpleName());
+                }
+            } else if (!nested) {
+                // 没扩成（已满/停手）的外层也算边界：内层照样不钉，
+                // 免得外层停手期间内层被逐个钉死挡加载。
+                expandedRoots.add(v);
+            }
         }
-        long sig = (((long) pagers * 131L + candidates) * 131L + fixed) * 131L
-                + skippedScroll;
+        long sig = ((((long) pagers * 131L + candidates) * 131L + fixed) * 131L
+                + skippedScroll) * 131L + skippedNested;
         if (sig != st.diagSig) {
             st.diagSig = sig;
             Glass.log("Dock:番茄诊断 pager已撑=" + pagers + " 页根候选=" + candidates
                     + " 已扩=" + fixed + " 跳过滚动内=" + skippedScroll
-                    + " 短剧=" + drama + " barTop=" + barTop);
+                    + " 跳过嵌套=" + skippedNested
+                    + " 短剧=" + drama + " barTop=" + barTop
+                    + " 已扩层=" + expandedNames);
         }
         // Dock 上沿/目标底边全页都算：短剧控件与非短剧页右下悬浮元素
         // 共用同一条目标线（Dock 上方 4dp，用户定间隙）。
@@ -258,6 +352,20 @@ public final class FanqieChrome {
             st.logged = true;
             Glass.log("Dock:番茄页根铺到屏底（本轮 " + fixed + " 处）");
         }
+    }
+
+    /** v 是否在 ancestor 子树里（不含自身）。 */
+    private static boolean isDescendantOf(View v, View ancestor) {
+        try {
+            ViewParent up = v == null ? null : v.getParent();
+            int hops = 0;
+            while (up instanceof View && hops++ < 64) {
+                if (up == ancestor) return true;
+                up = up.getParent();
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     /**
@@ -546,6 +654,16 @@ public final class FanqieChrome {
                     // 祖先同理不截断：目标比现高小就不写不钉。
                     if (!gPagerPage && gdesired < g.getHeight()) gdesired = 0;
                     if (gdesired != 0) {
+                        // 祖先原值记账：进书架编辑 restoreExpandedRoots 要能
+                        // 把祖先扩高一并还回去，否则操作栏仍被顶出屏底。
+                        if (!st.roots.containsKey(g)) {
+                            Saved gs = new Saved();
+                            gs.height = glp.height;
+                            gs.bottomMargin = glp instanceof ViewGroup.MarginLayoutParams
+                                    ? ((ViewGroup.MarginLayoutParams) glp).bottomMargin : 0;
+                            gs.paddingBottom = g.getPaddingBottom();
+                            st.roots.put(g, gs);
+                        }
                         FanqieLayoutGuard.ownHeight(g, glp.height, gdesired);
                         if (glp instanceof ViewGroup.MarginLayoutParams) {
                             FanqieLayoutGuard.ownBottomMargin(g,
@@ -627,8 +745,9 @@ public final class FanqieChrome {
                             if (r != null) insets = r;
                             if (insets.isConsumed()) return insets;
                         }
-                        // 短剧已铺满，insets 例外保持原样，只补控件位置。
-                        if (st.drama) return insets;
+                        // 短剧已铺满、书架编辑恢复原生：insets 保持原样，
+                        // 否则操作栏少了导航安全区、文字被顶出屏底。
+                        if (st.drama || st.manage) return insets;
                         if (android.os.Build.VERSION.SDK_INT >= 30) {
                             int nav = android.view.WindowInsets.Type.navigationBars();
                             android.graphics.Insets in = insets.getInsets(nav);
@@ -1174,6 +1293,12 @@ public final class FanqieChrome {
                     if (v.getPaddingBottom() != sv.paddingBottom) {
                         v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                                 v.getPaddingRight(), sv.paddingBottom);
+                    }
+                    // 裁剪一并恢复原生：高度还原了但顶部 clipBounds 还按
+                    // 铺底时裁，编辑页标题被压、整页比原生高一截。
+                    if (v instanceof ViewGroup) {
+                        clearTopClipBounds((ViewGroup) v);
+                        ((ViewGroup) v).setClipToPadding(true);
                     }
                 } catch (Throwable ignored) {
                 }

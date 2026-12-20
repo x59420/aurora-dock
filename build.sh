@@ -62,7 +62,6 @@ APK="$ROOT/app/build/outputs/apk/release/app-release.apk"
 test -s "$APK"
 VERSION_NAME=$(grep -m1 "versionName" app/build.gradle.kts | cut -d '"' -f2)
 if [ -z "$VERSION_NAME" ]; then echo "ERROR: versionName not found"; exit 1; fi
-# 远端 workflow 仍按 auroradock- 前缀解析版本发 Release（workflow 推不了），APK 名暂兼容旧前缀
-cp "$APK" "$ROOT/out/auroradock-$VERSION_NAME.apk"
+cp "$APK" "$ROOT/out/hoverbar-$VERSION_NAME.apk"
 echo "== APK ready =="
-ls -lh "$ROOT/out/auroradock-$VERSION_NAME.apk"
+ls -lh "$ROOT/out/hoverbar-$VERSION_NAME.apk"

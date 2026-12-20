@@ -77,6 +77,9 @@ public final class TaobaoChrome {
             new WeakHashMap<View, Integer>();
     private static final WeakHashMap<View, Integer> TB_CART_DESIRED_H =
             new WeakHashMap<View, Integer>();
+    /** 购物车根原始 topMargin/gravity 锁存：顶锚定后还原用。 */
+    private static final WeakHashMap<View, int[]> TB_CART_LP_ORIG =
+            new WeakHashMap<View, int[]>();
     /** 本轮内缩过背景的层（购物车祖先/子层）：切走购物车还原，不影响其它页签底色。 */
     private static final WeakHashMap<Activity, ArrayList<View>> TB_INSET_VIEWS =
             new WeakHashMap<Activity, ArrayList<View>>();
@@ -241,12 +244,82 @@ public final class TaobaoChrome {
     private static boolean applyCartHeight(View cart, int desiredH) {
         ViewGroup.LayoutParams lp = cart.getLayoutParams();
         if (lp == null || desiredH <= 0) return false;
+        boolean changed = false;
+        // 顶锚定（2026-12-21 04:38 截图：取消下边距补偿后结算栏
+        // 沉回 Dock 下方）：只写 lp.height 时，若父布局底锚定
+        // （FrameLayout gravity=bottom / RelativeLayout 贴父底），
+        // 缩高只让顶边下移、底边钉在屏底，结算栏纹丝不动。
+        // 把根改顶锚定并锁存原始 topMargin：缩高即底边上移，
+        // 结算栏停 Dock 上方；不加下边距补偿（用户已取消那版）。
+        if (lp instanceof android.widget.FrameLayout.LayoutParams) {
+            android.widget.FrameLayout.LayoutParams flp =
+                    (android.widget.FrameLayout.LayoutParams) lp;
+            int[] orig = TB_CART_LP_ORIG.get(cart);
+            if (orig == null) {
+                orig = new int[]{flp.topMargin, flp.gravity, cart.getTop()};
+                TB_CART_LP_ORIG.put(cart, orig);
+            }
+            int wantGravity = (flp.gravity
+                    & android.view.Gravity.HORIZONTAL_GRAVITY_MASK)
+                    | android.view.Gravity.TOP;
+            if (flp.gravity != wantGravity) {
+                flp.gravity = wantGravity;
+                changed = true;
+            }
+            if (flp.topMargin != orig[2]) {
+                flp.topMargin = orig[2];
+                changed = true;
+            }
+        } else if (lp instanceof android.widget.RelativeLayout.LayoutParams) {
+            android.widget.RelativeLayout.LayoutParams rlp =
+                    (android.widget.RelativeLayout.LayoutParams) lp;
+            int[] orig = TB_CART_LP_ORIG.get(cart);
+            if (orig == null) {
+                // 规则原值一并锁存：还原时贴父底/贴父顶都要回宿主原样，
+                // 旧版 removeRule 后不还原，切走购物车根还贴着父顶。
+                orig = new int[]{rlp.topMargin,
+                        rlp.getRule(android.widget.RelativeLayout.ALIGN_PARENT_BOTTOM),
+                        cart.getTop(),
+                        rlp.getRule(android.widget.RelativeLayout.ALIGN_PARENT_TOP)};
+                TB_CART_LP_ORIG.put(cart, orig);
+            }
+            if (rlp.getRule(android.widget.RelativeLayout.ALIGN_PARENT_BOTTOM) != 0) {
+                rlp.removeRule(android.widget.RelativeLayout.ALIGN_PARENT_BOTTOM);
+                changed = true;
+            }
+            if (rlp.getRule(android.widget.RelativeLayout.ALIGN_PARENT_TOP) == 0) {
+                rlp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_TOP);
+                changed = true;
+            }
+            if (rlp.topMargin != orig[2]) {
+                rlp.topMargin = orig[2];
+                changed = true;
+            }
+        } else if (lp instanceof ViewGroup.MarginLayoutParams) {
+            // 其它布局参数（LinearLayout/ConstraintLayout 等都是
+            // MarginLayoutParams）：旧版顶锚定只认 Frame/Relative，
+            // 购物车根若是其它类型就静默不生效、缩高底边还钉屏底
+            // （2026-12-21 日志视口高 2486→2486 原底 2772，诊断
+            // 没打 lp 类型分不清）。至少锁 topMargin=原顶边，父布局
+            // 按顶边排时缩高即底边上移；诊断行带 lp 类名下版实锤。
+            ViewGroup.MarginLayoutParams mlp =
+                    (ViewGroup.MarginLayoutParams) lp;
+            int[] orig = TB_CART_LP_ORIG.get(cart);
+            if (orig == null) {
+                orig = new int[]{mlp.topMargin, 0, cart.getTop()};
+                TB_CART_LP_ORIG.put(cart, orig);
+            }
+            if (mlp.topMargin != orig[2]) {
+                mlp.topMargin = orig[2];
+                changed = true;
+            }
+        }
         if (Math.abs(lp.height - desiredH) >= 2) {
             lp.height = desiredH;
-            cart.setLayoutParams(lp);
-            return true;
+            changed = true;
         }
-        return false;
+        if (changed) cart.setLayoutParams(lp);
+        return changed;
     }
 
     private static void applyInternal(Activity act, ViewGroup bar, int origBarH, boolean fromLayout) {
@@ -408,9 +481,17 @@ public final class TaobaoChrome {
                     cart.setPadding(base[0], base[1], base[2], base[3]);
                 }
                 guardCart(cart);
+                int[] cartLoc0 = new int[2];
+                cart.getLocationInWindow(cartLoc0);
+                ViewGroup.LayoutParams cartLp0 = cart.getLayoutParams();
                 TB_DIAG_CART = "根在屏上 视口高=" + cart.getHeight() + "→" + desiredH
                         + " 原底=" + origBottom + " 目标底=" + targetBottom
-                        + " dockTop=" + dockTop0 + settleTextDiag(cart);
+                        + " dockTop=" + dockTop0
+                        + " lp=" + (cartLp0 == null ? "无"
+                                : cartLp0.getClass().getSimpleName())
+                        + " 根顶=" + cartLoc0[1]
+                        + " 根底=" + (cartLoc0[1] + cart.getHeight())
+                        + settleTextDiag(cart);
                 if (applyCartHeight(cart, desiredH)) {
                     // 同帧强制布局：只 requestLayout 结算栏先按旧视口画一帧再跳上去。
                     forceLayout(cart);
@@ -870,10 +951,44 @@ public final class TaobaoChrome {
             TB_CART_DESIRED_H.remove(cart);
             Integer origH = TB_CART_ORIG_H.remove(cart);
             TB_CART_ORIG_BOTTOM.remove(cart);
-            if (origH != null) {
+            int[] lpOrig = TB_CART_LP_ORIG.remove(cart);
+            if (origH != null || lpOrig != null) {
                 ViewGroup.LayoutParams lp = cart.getLayoutParams();
-                if (lp != null && lp.height != origH.intValue()) {
-                    lp.height = origH.intValue();
+                if (lp != null) {
+                    if (origH != null) lp.height = origH.intValue();
+                    // 顶锚定还原：gravity/topMargin 回宿主原值。
+                    if (lpOrig != null
+                            && lp instanceof android.widget.FrameLayout.LayoutParams) {
+                        android.widget.FrameLayout.LayoutParams flp =
+                                (android.widget.FrameLayout.LayoutParams) lp;
+                        flp.topMargin = lpOrig[0];
+                        flp.gravity = lpOrig[1];
+                    } else if (lpOrig != null
+                            && lp instanceof android.widget.RelativeLayout.LayoutParams) {
+                        android.widget.RelativeLayout.LayoutParams rlp =
+                                (android.widget.RelativeLayout.LayoutParams) lp;
+                        rlp.topMargin = lpOrig[0];
+                        if (lpOrig.length > 3) {
+                            if (lpOrig[1] != 0) {
+                                rlp.addRule(android.widget.RelativeLayout
+                                        .ALIGN_PARENT_BOTTOM, lpOrig[1]);
+                            } else {
+                                rlp.removeRule(android.widget.RelativeLayout
+                                        .ALIGN_PARENT_BOTTOM);
+                            }
+                            if (lpOrig[3] != 0) {
+                                rlp.addRule(android.widget.RelativeLayout
+                                        .ALIGN_PARENT_TOP, lpOrig[3]);
+                            } else {
+                                rlp.removeRule(android.widget.RelativeLayout
+                                        .ALIGN_PARENT_TOP);
+                            }
+                        }
+                    } else if (lpOrig != null
+                            && lp instanceof ViewGroup.MarginLayoutParams) {
+                        ((ViewGroup.MarginLayoutParams) lp).topMargin =
+                                lpOrig[0];
+                    }
                     cart.setLayoutParams(lp);
                     cart.requestLayout();
                 }

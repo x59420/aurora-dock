@@ -1202,8 +1202,15 @@ private fun PhonePreview(
                             .coerceIn(0, tabs.lastIndex),
                         onSelect = { selected = it },
                         backdrop = previewMiuixGlassBackdrop,
-                        modifier = Modifier.fillMaxWidth().height(54.dp)
-                            .clip(RoundedCornerShape(27.dp)),
+                        // 官方栏自带导航栏底部内边距：预览缩放密度
+                        // 0.445 下那份内边距按 px 换算放大一倍多，
+                        // 栏被撑成双倍高（02:28「还是和实际不一
+                        // 样」）；硬锁 height(54.dp) 又把内容压扁
+                        // 只剩一条线（04:35 截图）。预览关掉内边
+                        // 距、撤高度锁：栏高=官方 54dp×0.445，
+                        // 与实际栏高宽比一致，四格图标文字完整。
+                        defaultWindowInsetsPadding = false,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 }
@@ -1851,6 +1858,7 @@ private fun MiuixCoverageNavigationBar(
     onSelect: (Int) -> Unit,
     backdrop: LayerBackdrop?,
     modifier: Modifier = Modifier,
+    defaultWindowInsetsPadding: Boolean = true,
 ) {
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
@@ -2037,6 +2045,7 @@ private fun MiuixCoverageNavigationBar(
             // 主层全格原色：选中色只由上面裁剪层按覆盖比例给。
             selectedColor = scheme.onBackground,
             unselectedColor = scheme.onBackground,
+            defaultWindowInsetsPadding = defaultWindowInsetsPadding,
             modifier = Modifier.fillMaxWidth(),
         )
         // 强调色层：全格强调色图标/文字，裁到指示器边界内。
