@@ -12741,7 +12741,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             // brandAccentFirst 的宿主强调色**直接**用自家 accent，不去读原生
             // 那一格（探针可能读不到/读成灰）：贴吧 accent 即原生选中蓝
             // #3A7BF7（用户 2026-12-16 定原生色，推翻 0.1.71 统一紫）。
-            if (act != null && Hosts.brandAccentFirst(act.getPackageName())) {
+            // 现行口径：文字跟随图标原色，强调色直接用自家 accent（brandAccentFirst 已删）。
+            if (act != null) {
                 int brand = Hosts.accent(act.getPackageName());
                 if (brand != 0) return brand;
             }
