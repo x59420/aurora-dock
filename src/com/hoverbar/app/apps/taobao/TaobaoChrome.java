@@ -77,9 +77,6 @@ public final class TaobaoChrome {
             new WeakHashMap<View, Integer>();
     private static final WeakHashMap<View, Integer> TB_CART_DESIRED_H =
             new WeakHashMap<View, Integer>();
-    /** 购物车根原始下边距：缩视口时等量补回，父布局总高不变、底栏不被拉上去、页面不裁。 */
-    private static final WeakHashMap<View, Integer> TB_CART_ORIG_MARGIN =
-            new WeakHashMap<View, Integer>();
     /** 本轮内缩过背景的层（购物车祖先/子层）：切走购物车还原，不影响其它页签底色。 */
     private static final WeakHashMap<Activity, ArrayList<View>> TB_INSET_VIEWS =
             new WeakHashMap<Activity, ArrayList<View>>();
@@ -236,35 +233,20 @@ public final class TaobaoChrome {
     }
 
     /**
-     * 写购物车视口高并等量补下边距。只缩高不补边距时，父布局总高跟着缩：
-     * 原生底栏被连带拉上去约一个 want（Dock 跟着原生栏走、压到结算栏上），
-     * 结算底边以下整段页面被裁成黑带（用户 2026-12-20 20:49 图：结算底边
-     * 正停目标线 2460，Dock 上沿却在约 2186，底下黑带不是底色是裁切）。
-     * 补边距后总高与原生一致，feed 延伸照常从 Dock 后过（祖先裁剪已放开）。
+     * 写购物车视口高。0.2.55（3668c1a）加的等量下边距补偿已取消
+     * （用户 2026-12-21 02:19「把那版加的裁切取消掉」：Dock 压结算栏，
+     * 恢复那版之前只写视口高的口径；缩视口抬结算栏本身是更早的机制，保留）。
      * 返回是否改了布局参数。
      */
     private static boolean applyCartHeight(View cart, int desiredH) {
         ViewGroup.LayoutParams lp = cart.getLayoutParams();
         if (lp == null || desiredH <= 0) return false;
-        boolean changed = false;
         if (Math.abs(lp.height - desiredH) >= 2) {
             lp.height = desiredH;
-            changed = true;
+            cart.setLayoutParams(lp);
+            return true;
         }
-        Integer origH = TB_CART_ORIG_H.get(cart);
-        Integer origMargin = TB_CART_ORIG_MARGIN.get(cart);
-        if (lp instanceof ViewGroup.MarginLayoutParams
-                && origH != null && origMargin != null) {
-            int wantMargin = origMargin.intValue()
-                    + Math.max(0, origH.intValue() - desiredH);
-            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-            if (mlp.bottomMargin != wantMargin) {
-                mlp.bottomMargin = wantMargin;
-                changed = true;
-            }
-        }
-        if (changed) cart.setLayoutParams(lp);
-        return changed;
+        return false;
     }
 
     private static void applyInternal(Activity act, ViewGroup bar, int origBarH, boolean fromLayout) {
@@ -402,13 +384,6 @@ public final class TaobaoChrome {
                     origBottom = cartBottom0;
                     TB_CART_ORIG_BOTTOM.put(cart, origBottom);
                     TB_CART_ORIG_H.put(cart, cartH);
-                    if (!TB_CART_ORIG_MARGIN.containsKey(cart)) {
-                        ViewGroup.LayoutParams olp = cart.getLayoutParams();
-                        TB_CART_ORIG_MARGIN.put(cart,
-                                olp instanceof ViewGroup.MarginLayoutParams
-                                        ? ((ViewGroup.MarginLayoutParams) olp).bottomMargin
-                                        : 0);
-                    }
                 }
                 int want = origBottom.intValue() - targetBottom;
                 // 上限/下限都按原始高算：按当前 cartH 算，视口一缩上限跟着
@@ -435,9 +410,7 @@ public final class TaobaoChrome {
                 guardCart(cart);
                 TB_DIAG_CART = "根在屏上 视口高=" + cart.getHeight() + "→" + desiredH
                         + " 原底=" + origBottom + " 目标底=" + targetBottom
-                        + " dockTop=" + dockTop0
-                        + " 补下边距=" + Math.max(0, origH0 - desiredH)
-                        + settleTextDiag(cart);
+                        + " dockTop=" + dockTop0 + settleTextDiag(cart);
                 if (applyCartHeight(cart, desiredH)) {
                     // 同帧强制布局：只 requestLayout 结算栏先按旧视口画一帧再跳上去。
                     forceLayout(cart);
@@ -897,21 +870,10 @@ public final class TaobaoChrome {
             TB_CART_DESIRED_H.remove(cart);
             Integer origH = TB_CART_ORIG_H.remove(cart);
             TB_CART_ORIG_BOTTOM.remove(cart);
-            Integer origMargin = TB_CART_ORIG_MARGIN.remove(cart);
-            if (origH != null || origMargin != null) {
+            if (origH != null) {
                 ViewGroup.LayoutParams lp = cart.getLayoutParams();
-                boolean changed = false;
-                if (lp != null && origH != null && lp.height != origH.intValue()) {
+                if (lp != null && lp.height != origH.intValue()) {
                     lp.height = origH.intValue();
-                    changed = true;
-                }
-                if (lp instanceof ViewGroup.MarginLayoutParams && origMargin != null
-                        && ((ViewGroup.MarginLayoutParams) lp).bottomMargin
-                                != origMargin.intValue()) {
-                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = origMargin.intValue();
-                    changed = true;
-                }
-                if (changed) {
                     cart.setLayoutParams(lp);
                     cart.requestLayout();
                 }
