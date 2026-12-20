@@ -311,6 +311,9 @@ public final class DouyinDockController {
      * Splash 不先挂，免得 Dock 盖启动页。
      */
     private static boolean install(final Activity act, int tries) {
+        View addedShield = null;
+        View addedLayer = null;
+        ViewGroup addedParent = null;
         try {
             Window window = act.getWindow();
             if (window == null) {
@@ -360,14 +363,25 @@ public final class DouyinDockController {
                     }
                 };
             }
-            DockLayer layer;
-            if (FORCE_FALLBACK.containsKey(act)) {
+            // 与其余 20 家同口径：IsoDock 建不起来立刻切 Canvas 兜底。
+            // 旧抖音版 layer==null 直接 return false 静默重试 40 次，
+            // FORCE_FALLBACK 只在 tick isBroken 时才置位、永远走不到，
+            // 先挂载条件满足了 Dock 也永远不出现（2026-12-21 真机
+            // tries=9 无先挂载行）。失败原因写进 lastFail，认栏重试行
+            // 不再被 findBar 的旧文案盖住。
+            DockLayer layer = FORCE_FALLBACK.containsKey(act) ? null
+                    : IsoDock.create(act, Glass::log, i -> onTab(act, h, i),
+                            () -> { }, () -> { }, () -> { }, () -> { }, painter);
+            if (layer == null) {
+                if (!FORCE_FALLBACK.containsKey(act)) {
+                    LogBus.writeAlways("[抖音] 抖音:Compose 玻璃层没起来，"
+                            + "改用 Canvas 兜底先挂 Dock");
+                }
                 layer = FallbackDock.create(act, Glass::log, i -> onTab(act, h, i));
-            } else {
-                layer = IsoDock.create(act, Glass::log, i -> onTab(act, h, i),
-                        () -> { }, () -> { }, () -> { }, () -> { }, painter);
             }
             if (!(layer instanceof View)) {
+                lastFail = "两套渲染器都没起来 layer=" + layer;
+                LogBus.writeAlways("[抖音] 抖音:Dock 挂载失败 " + lastFail);
                 if (bar != null) DouyinSelfMask.restore(bar);
                 return false;
             }
@@ -384,7 +398,10 @@ public final class DouyinDockController {
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT);
             ((ViewGroup) decor).addView(shield, lp);
+            addedShield = shield;
+            addedParent = (ViewGroup) decor;
             ((ViewGroup) decor).addView(layerView, lp);
+            addedLayer = layerView;
             backdrop.setOnFrame(() -> {
                 if (h.live) pushBackdrop(h);
             });
@@ -411,7 +428,27 @@ public final class DouyinDockController {
             }
             return true;
         } catch (Throwable t) {
-            Glass.warnOnce("douyin-install", "抖音:Dock 挂载失败 " + t);
+            // 异常别被 warnOnce 吞一次就没下文、也别让 lastFail 还停在
+            // findBar 旧文案上误导判读（2026-12-21 tries=9 只见认栏
+            // 失败、不见挂载失败）。半挂的 shield/layer 必须摘掉，
+            // 否则全屏可点 shield 留在 decor 上挡宿主触摸、重试还叠加。
+            if (ALL.containsKey(act)) {
+                // 已 ALL.put 后抛错：走 detach 停 poll/摘层，
+                // 手摘视图 poll 会把 layer 当孤儿挂回去。
+                try {
+                    detach(act, false);
+                } catch (Throwable ignored) {
+                }
+            } else if (addedParent != null) {
+                try {
+                    if (addedLayer != null) addedParent.removeView(addedLayer);
+                    if (addedShield != null) addedParent.removeView(addedShield);
+                } catch (Throwable ignored) {
+                }
+            }
+            lastFail = "挂载异常 " + t;
+            LogBus.writeAlways("[抖音] 抖音:Dock 挂载异常 tries=" + tries
+                    + " " + t);
             return false;
         }
     }
