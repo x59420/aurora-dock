@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:35:59
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:36:24
 （自动上传：用户打开软件后日志自动同步到仓库）
 
  · luma 68 · 采样帧龄 19ms
@@ -1562,3 +1562,37 @@ Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:35:59
 12-20 21:35:33  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=true（Reels 保留原生，控件不抬）
 12-20 21:35:39  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=3776/2772 在滚动容器里
 12-20 21:35:48  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=3 遍历=1 bandTop=2534 sh=2772
+12-20 21:35:59  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 根视图 1280x2772 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 22507ms
+12-20 21:35:59  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 22507ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:36:00  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:36:00  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-20 21:36:02  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 27516ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:36:02  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=3776/2772 在滚动容器里
+12-20 21:36:07  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 32532ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:36:10  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=320
+12-20 21:36:10  I [百度贴吧] 贴吧:角标识别 消息=-1 MessageRedDotView 红点 16x16dp @61%,18% reddot(messagereddotview)
+12-20 21:36:10  I [百度贴吧] 背景采样: frame · ok · 取景上移 1404 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1404 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:36:14  I [百度贴吧] 背景采样:还是纯色，再上移一级到 1872px
+12-20 21:36:15  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:36:15  I [百度贴吧] 背景采样: frame · ok · 取景上移 1872 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1872 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:36:15  I [百度贴吧] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 21:36:15  I [百度贴吧] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=LayerDrawable fg=- 原始alpha=1.0 子=4
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 View 1280x141@2631,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 DrawerLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 DrawerFullDragLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 FragmentTabHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-20 21:36:15  I [百度贴吧] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-20 21:36:19  I [百度贴吧] 背景采样:上移之后还是纯色，保持原取景
+12-20 21:36:19  I [百度贴吧] Dock:Dock 收起（发起新页面，提前收）
+12-20 21:36:19  I [百度贴吧] Dock:贴吧管理按钮钉底修正 diff=-65 bottom=2376 target=2441 ty=-255 h=192 scaleY=1.0 pressed=false
+12-20 21:36:19  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=255
+12-20 21:36:19  I [百度贴吧] Dock:Dock 自愈（宿主回到前台）
+12-20 21:36:22  I [百度贴吧] Dock:Dock 收起（SystemHelpSettingActivity 启动）
+12-20 21:36:24  I [百度贴吧] Dock:底栏底色摘掉 铺底导航栏底色 View 1280x65
