@@ -1,4 +1,4 @@
-HoverBar 0.2.58 设备日志 · 上传于 2026-12-21 05:32:40
+HoverBar 0.2.58 设备日志 · 上传于 2026-12-21 05:32:53
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-21 05:32:30  I [抖音] Dock:入口心跳 进程=com.ss.android.ugc.aweme 文件开关=关/读不到
@@ -34,3 +34,251 @@ HoverBar 0.2.58 设备日志 · 上传于 2026-12-21 05:32:40
 12-21 05:32:40  I [抖音] 抖音上游:LiquidTab Douyin live bottom gradient matched by structure
 12-21 05:32:40  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=9ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@1fa9afd
 12-21 05:32:40  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@30739c9
+12-21 05:32:40  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@4be2a38
+12-21 05:32:41  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2c8ca61
+12-21 05:32:41  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@bfe30d7
+12-21 05:32:41  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@33293a
+12-21 05:32:42  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@fcddd65
+12-21 05:32:42  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@a793dc3
+12-21 05:32:42  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@e6141c
+12-21 05:32:43  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@faa52d6
+12-21 05:32:43  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@4ca3b6a
+12-21 05:32:43  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@29ec29d
+12-21 05:32:44  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@cee572f
+12-21 05:32:44  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=5ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@faa52d6
+12-21 05:32:44  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@b842d3c
+12-21 05:32:44  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@aa36ec6
+12-21 05:32:45  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@afdcfd0
+12-21 05:32:45  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@999637b
+12-21 05:32:45  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@e5243a8
+12-21 05:32:46  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@1b3dcb3
+12-21 05:32:46  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d9f237f
+12-21 05:32:46  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d9f237f
+12-21 05:32:46  I [抖音] 抖音树:开始转储 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d9f237f
+12-21 05:32:46  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@ee9d791
+12-21 05:32:47  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@48e3df1
+12-21 05:32:47  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@887fa1d
+12-21 05:32:47  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@fc887e1
+12-21 05:32:47  I [抖音] 抖音:先挂载未成 tries=3 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@fc887e1
+12-21 05:32:47  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=15ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d9f237f
+12-21 05:32:47  I [抖音] 抖音树:开始 decor=1280x2772 活动=com.ss.android.ugc.aweme.main.MainActivity 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d9f237f
+12-21 05:32:47  I [抖音] 抖音树:[主窗口] 根=com.android.internal.policy.DecorView 1280x2772 下四分之一y>=2079
+12-21 05:32:47  I [抖音] 抖音树 d0 com.android.internal.policy.DecorView id=- @0,0 1280x2772 子=2 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树  d1 android.widget.LinearLayout id=- @0,0 1280x2707 子=2 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树   d2 android.widget.FrameLayout id=content @0,0 1280x2707 子=4 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树    d3 androidx.appcompat.widget.FitWindowsLinearLayout id=action_bar_root @0,0 1280x2707 子=2 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树     d4 androidx.appcompat.widget.ContentFrameLayout id=- @0,0 1280x2707 子=0 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树    d3 com.ss.android.ugc.aweme.viewopt.SurfaceOptimizeFrameLayout id=krz @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树     d4 com.ss.android.ugc.aweme.feed.ui.SafeRequestLayoutFrameLayout id=rhh @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树      d5 android.widget.FrameLayout id=krz @0,0 1280x2707 子=14 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树       d6 com.ss.android.ugc.aweme.homepage.perfopt.switchsmooth.ui.RTMainScrollableViewPager id=viewpager @0,0 1280x2707 子=4 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树        d7 com.bytedance.ies.dmt.ui.widget.tabhost.AwemeFragmentTabHost id=rht @0,0 1280x2707 子=4 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树         d8 com.ss.android.ugc.aweme.o.seekbar.views.touch.ProTouchDelegateFrameLayout id=rgk @0,0 1280x2707 子=11 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树          d9 android.widget.FrameLayout id=1bz @0,0 1280x2707 子=4 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树           d10 com.ss.android.ugc.aweme.feed.quick.presenter.FeedDoctorFrameLayout id=jtg @0,0 1280x2707 子=2 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树            d11 …ss.android.ugc.aweme.base.opensourcemodified.android.support.v4.widget.SwipeRefreshLayout id=0f9 @0,0 1280x2707 子=2 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树             d12 com.ss.android.ugc.aweme.base.ui.CustomInterceptTouchEventFrameLayout id=jko @0,0 1280x2707 子=5 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树              d13 com.ss.android.ugc.aweme.homepage.perfopt.switchsmooth.ui.RTMainFlippableViewPager id=viewpager @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树               d14 com.ss.android.ugc.aweme.views.CheckHiddenFrameLayout id=6a6 @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                d15 com.ss.android.ugc.aweme.c2feed.ui.XTabContainerCustomViewPager id=6a4 @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                 d16 com.ss.android.ugc.aweme.feed.ui.LayoutCheckFrameLayout id=i93 @0,0 1280x2707 子=8 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                  d17 com.ss.android.ugc.aweme.feed.ui.LayoutCheckRefreshLayout id=s2k @0,0 1280x2707 子=2 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                   d18 com.ss.android.ugc.aweme.feedoverscroll.OverScrollLayout id=jre @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                    d19 com.ss.android.ugc.aweme.feed.widget.LoadMoreFrameLayout id=q0t @0,0 1280x2707 子=11 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                     d20 com.ss.android.ugc.aweme.feed.ui.DisallowInterceptRelativeLayout id=6az @0,0 1280x2707 子=8 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                      d21 com.ss.android.ugc.aweme.common.widget.RTViewPager id=viewpager @0,0 1280x2548 子=2 V a=100% 点=0 附=1 述="视频"
+12-21 05:32:47  I [抖音] 抖音树                       d22 com.ss.android.ugc.aweme.ad.feed.VideoViewHolderRootView id=5_k @0,0 1280x2548 子=11 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                        d23 android.widget.FrameLayout id=i4p @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                        d23 com.ss.android.ugc.aweme.feed.widget.VideoPinchViewContainer id=pnd @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                        d23 android.widget.FrameLayout id=rb6 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                        d23 android.widget.FrameLayout id=9h @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                        d23 android.widget.FrameLayout id=rce @152,461 975x1625 子=0 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                        d23 …c.aweme.feed.plato.business.contentconsumption.interestselection.MonitorScrollFrameLayout id=wt3 @0,0 1280x2548 子=10 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                         d24 android.widget.FrameLayout id=rb7 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                         d24 android.widget.FrameLayout id=q7h @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                         d24 com.ss.android.ugc.aweme.view.MeasureOnceCheckDrawChildRelativeLayout id=i6p @0,0 1280x2548 子=38 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                         d25 android.widget.RelativeLayout id=xyr @0,0 1280x2548 子=2 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                         d26 android.view.View id=isb @0,2522 1280x26 子=0 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                         d26 android.view.View id=isc @0,2548 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i73 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:47  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=13ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@ee9d791
+12-21 05:32:48  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@3170696
+12-21 05:32:48  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@405b649
+12-21 05:32:48  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@f6a5b55
+12-21 05:32:49  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@9223239
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=q67 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=q43 @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d26 com.ss.android.ugc.aweme.feed.ui.LongPressLayout id=qan @0,0 1280x2548 子=0 V a=100% 点=1 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5o @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d26 com.bytedance.highperformanceview.fps.FpsControlFrameLayout id=i5n @0,152 1280x2396 子=1 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=- @0,360 1280x2188 子=2 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=bus @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5f @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5l @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=e-0 @0,0 1280x2548 子=2 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i=y @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i88 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=uts @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=z8t @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=q3k @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i4z @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=ekc @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=u4u @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 com.ss.android.ugc.aweme.feed.ui.DrawChildOptFrameLayout id=i=u @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i96 @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5_ @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=jl6 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=rw4 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=57x @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=1b @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=srz @0,0 1280x2548 子=2 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=sr0 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=sr8 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=hcd @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=myl @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.RelativeLayout id=q3f @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=ykc @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=kz5 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=j9o @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d24 com.ss.android.ugc.aweme.feed.ui.PenetrateTouchRelativeLayout id=i2 @0,0 1280x2548 子=34 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=j9q @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.RelativeLayout id=xu @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=s86 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d25 com.ss.android.ugc.aweme.view.MeasureOnceCheckDrawChildFrameLayout id=i6r @0,2137 1280x388 子=5 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音树                         d26 com.ss.android.ugc.aweme.feed.ui.AwemeIntroInfoLayout id=b3k @0,2137 1280x388 子=45 V a=100% 点=0 附=1
+12-21 05:32:49  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@abc54e9
+12-21 05:32:49  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@24b811c
+12-21 05:32:49  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@b36ba46
+12-21 05:32:50  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@61019aa
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i47 @39,2137 1241x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=u5+ @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=f+p @0,2134 1280x130 子=1 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=- @23,2134 1257x130 子=1 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=- @23,2134 1257x130 子=1 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.feed.danmaku.view.DanmakuVisibilityFrameLayout id=- @23,2134 130x130 子=1 V a=100% 点=1 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d31 android.widget.FrameLayout id=f_z @36,2147 104x104 子=3 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d32 android.view.ViewStub id=f_w @36,2147 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:50  I [抖音] 抖音树                         d32 android.view.ViewStub id=f_x @36,2147 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:50  I [抖音] 抖音树                         d32 androidx.appcompat.widget.AppCompatImageView id=f_v @52,2163 72x72 子=0 V a=100% 点=0 附=1 述="发弹幕，按钮"
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=gcf @0,2261 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=dzy @39,2261 1241x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.view.ViewStub id=i9m @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.view.ViewStub id=jyh @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.view.ViewStub id=7z @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.view.ViewStub id=5b9 @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=1q @0,2261 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=440 @0,2261 1280x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=- @0,2261 1280x0 子=2 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d29 android.widget.LinearLayout id=er9 @0,2261 1280x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.base.ui.TagLayout id=547 @39,2261 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=i8- @0,2261 1280x0 子=2 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=i8= @0,2261 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=i24 @0,2261 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d27 com.bytedance.highperformanceview.fps.FpsControlFrameLayout id=i=5 @0,2261 0x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d28 android.widget.LinearLayout id=- @0,2261 0x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=- @0,2261 0x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.base.ui.FeedAnchorLayout id=i=7 @0,2261 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.RelativeLayout id=a9v @0,2261 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i=4 @0,2261 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=wr @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:50  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=nrt @39,2271 273x81 子=2 V a=100% 点=1 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d28 com.ss.android.ugc.aweme.feed.ui.FeedAuthorInfoLayout id=l-r @39,2271 273x81 子=3 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=1=j @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d29 android.widget.LinearLayout id=pdz @312,2312 0x0 子=13 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=enm @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=_x @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=rab @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=h4x @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=dz+ @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:50  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=13ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@24b811c
+12-21 05:32:50  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@4af60c9
+12-21 05:32:50  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@f5f6647
+12-21 05:32:51  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@8f1d2f9
+12-21 05:32:51  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@45ef8d1
+12-21 05:32:51  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=sr_ @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=u1t @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=0s8 @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=eno @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=53n @312,2312 0x0 子=0 V a=100% 点=1 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=s6t @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=zh @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=w= @312,2312 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d29 com.bytedance.ies.dmt.ui.widget.DmtTextView id=title @39,2271 266x81 子=0 V a=100% 点=1 附=1 文="@喜欢胀饭"
+12-21 05:32:51  I [抖音] 抖音树                         d28 android.view.ViewStub id=6n= @39,2271 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:51  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=vno @0,2362 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d27 android.widget.LinearLayout id=enu @39,2362 949x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=ut5 @0,2362 1280x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d28 android.widget.LinearLayout id=faa @39,2362 935x0 子=3 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=f=a @39,2362 935x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=gh9 @39,2362 935x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=s2q @39,2362 935x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=u5y @0,2362 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d27 com.ss.android.ugc.aweme.feed.desc.ui.FeedDescRootLayout id=56t @0,2352 1280x93 子=2 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=i5x @0,2352 1280x93 子=1 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d29 com.ss.android.ugc.aweme.feed.desc.ui.FeedDescFrameLayout id=gh_ @0,2352 945x93 子=3 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=gid @0,2352 945x93 子=0 V a=100% 点=1 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.feed.desc.ui.FeedDescParentLayout id=gi+ @39,2352 906x80 子=1 V a=100% 点=1 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d31 com.ss.android.ugc.aweme.feed.desc.ui.ScrollMentionTextView id=desc @39,2352 906x80 子=0 V a=100% 点=1 附=1 文="#奶蛙 >"
+12-21 05:32:51  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=in7 @0,2352 0x0 子=2 G a=100% 点=0 附=1 【隐】
+12-21 05:32:51  I [抖音] 抖音树                         d31 androidx.appcompat.widget.AppCompatTextView id=3rq @0,2352 0x0 子=0 G a=100% 点=0 附=1 【隐】 文="点击了解更多"
+12-21 05:32:51  I [抖音] 抖音树                         d31 androidx.appcompat.widget.AppCompatTextView id=3rp @0,2352 0x0 子=0 V a=100% 点=1 附=1 文="收起"
+12-21 05:32:51  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=gim @39,2445 0x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=wu @39,2477 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i=e @0,2452 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=s4q @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:51  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=t99 @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:51  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=u5l @0,2452 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d27 android.widget.RelativeLayout id=oun @0,2452 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d27 com.ss.android.ugc.aweme.kiwi.widget.QLayout id=i5h @0,2452 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d27 android.widget.LinearLayout id=i90 @39,2462 433x53 子=1 V a=100% 点=1 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d28 android.widget.LinearLayout id=fb+ @39,2462 433x53 子=6 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d29 com.bytedance.lighten.loader.SmartImageView id=ois @33,2463 52x52 子=0 V a=100% 点=0 附=1
+12-21 05:32:51  I [抖音] 抖音树                         d29 com.ss.android.ugc.aweme.feed.warn.ui.FeedWarnForceCenterTextView id=4n3 @95,2462 332x52 子=0 V a=100% 点=0 附=1 文="作品含 AI 生成内容"
+12-21 05:32:51  I [抖音] 抖音树                         d29 X.04cf id=gx8 @39,2462 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:51  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@9d96b21
+12-21 05:32:51  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@37aa65b
+12-21 05:32:52  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@60f869f
+12-21 05:32:52  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@786dbd2
+12-21 05:32:52  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d164038
+12-21 05:32:52  I [抖音] 抖音树                         d29 X.04cf id=oc1 @39,2462 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d29 X.04cf id=4d1 @39,2462 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d29 androidx.appcompat.widget.AppCompatImageView id=6pf @433,2469 39x39 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=56v @39,2525 585x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i=g @39,2525 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=ytj @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i9f @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=wf @0,2525 0x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d28 X.04cf id=wg @0,2525 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=w7 @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=cqx @39,2525 0x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=wu @39,2557 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.RelativeLayout id=q3e @0,2525 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.view.ViewStub id=5-o @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=ck+ @0,2525 1280x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d28 com.bytedance.highperformanceview.layout.MeasureOnceFrameLayout id=- @0,2525 1280x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=- @0,2525 974x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d30 X.0qnQ id=- @0,2525 0x0 子=1 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d31 android.widget.LinearLayout id=m7v @0,2525 0x0 子=2 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d32 android.view.ViewStub id=zpr @0,2525 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d32 android.view.ViewStub id=zn3 @0,2525 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=q++ @0,2525 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i7= @0,2525 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=5w+ @0,2525 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=5xr @0,2525 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=zc5 @0,2525 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=t7u @0,2525 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.view.ViewStub id=i8z @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d26 X.04cf id=s4r @0,2137 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 05:32:52  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=i85 @39,2137 1241x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i87 @39,2137 1241x0 子=2 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=i84 @39,2137 1241x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=i23 @39,2137 1241x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d26 android.widget.RelativeLayout id=q3d @39,2525 1241x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=i6_ @0,2525 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d25 com.ss.android.ugc.aweme.view.MeasureOnceCheckDrawChildFrameLayout id=z-m @0,2525 1280x0 子=1 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d26 com.ss.android.ugc.aweme.feed.ui.AwemeIntroInfoLayout id=b3k @0,2525 1280x0 子=7 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 com.bytedance.highperformanceview.fps.FpsControlFrameLayout id=i=6 @0,2525 0x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=ewd @0,2525 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=gr2 @0,2525 1280x0 子=0 V a=100% 点=0 附=1
+12-21 05:32:52  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=17ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d164038
+12-21 05:32:53  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@7c9e632
