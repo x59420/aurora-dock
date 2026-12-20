@@ -575,8 +575,18 @@ public final class FanqieDockController {
         public long lastHideAt;
         public long manageProbeAt;
         public boolean managePage;
+        /** 点「编辑」/长按书本同帧收起的闩锁到期时刻：判据确认前不许放回来。 */
+        public long manageLatchUntil;
+        public boolean manageLatchLogged;
+        /** 书架长按判定：按下时刻/位置/代次（抬手或移动超 slop 就作废）。 */
+        public long shelfDownAt;
+        public float shelfDownX;
+        public float shelfDownY;
+        public int shelfDownGen;
         public long expandProbeAt;
         public boolean expandLayer;
+        /** 右上三横杠按下同帧收起的闩锁到期时刻：展开层动画/判据确认前不许放回来。 */
+        public long expandLatchUntil;
         public long bornAt;
         /** 基线层各自的位置：侧栏 / 抽屉滑进来之后位置变了，就不再算「常驻装饰」。 */
         final List<Rect> baselineRects = new ArrayList<>();
@@ -2043,6 +2053,76 @@ public final class FanqieDockController {
             synchronized (ALL) { h = ALL.get(act); }
             if (h == null || h.layer == null || !isVisible(h)) return;
             int action = e.getActionMasked();
+            // 番茄「我的」右上角三横杠（2026-12-20 用户：点后 Dock 收起来，
+            // 不能有延迟）：旧路要等展开层动画起来、400ms 节流判据认到、
+            // 再等 200ms 轮询 tick 才收，最坏慢大半秒。手指按下那一刻
+            // （本钩子在宿主收到触摸之前）就同帧收起，展开层随后打开时
+            // Dock 已经不在画面里。只认「我的」格右上角那颗钮的落点带
+            // （图 9691：三横杠在最右、月亮钮在其左，x>=88% 屏宽把月亮
+            // 排除；y 在状态栏之下、顶栏带内），别的格/别的钮不碰。
+            // 闩锁 1.2 秒桥接展开层动画与判据确认：判据确认到就清闩锁
+            // 转正常判据管关闭；始终没确认（误触滑开没打开）闩锁到期
+            // 判据翻 0，tick 把 Dock 放回来，不会永久消失。
+            if (action == android.view.MotionEvent.ACTION_DOWN
+                    && h.shownSelected == 4 && fanqieExpandButtonDown(act, e)) {
+                long nowDown = SystemClock.uptimeMillis();
+                h.expandLayer = true;
+                h.expandLatchUntil = nowDown + 1200L;
+                h.expandProbeAt = nowDown;
+                h.lastWhy = "我的页展开层打开";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                Glass.log("Dock:番茄我的右上三横杠按下，Dock 同帧收起");
+                hide(act, h);
+                h.hiddenSince = 0L;
+                return;
+            }
+            // 番茄书架编辑（2026-12-20 用户：点右上「编辑」/长按书本进
+            // 编辑状态，Dock 收起、原生操作栏恢复，不能有延迟）：与三横杠
+            // 同口径，手指按下同帧收起+闩锁桥接判据确认。编辑钮落点带
+            // （图 9693：右上「编辑」在搜索行之下、筛选行之上，x>=86% 屏宽、
+            // y 11%~16% 屏高，避开搜索/三点与筛选）；长按书本在按下 450ms
+            // 仍未抬手/未滑动时同帧收起（宿主长按触发编辑的同一时刻）。
+            if (h.shownSelected == 3) {
+                if (action == android.view.MotionEvent.ACTION_DOWN
+                        && fanqieEditButtonDown(act, e)) {
+                    enterFanqieManage(act, h, "点编辑");
+                    return;
+                }
+                if (action == android.view.MotionEvent.ACTION_DOWN
+                        && !downOnDockBand(act, h, e.getRawY())) {
+                    final int gen = ++h.shelfDownGen;
+                    h.shelfDownAt = SystemClock.uptimeMillis();
+                    h.shelfDownX = e.getRawX();
+                    h.shelfDownY = e.getRawY();
+                    View decorLp = decorOf(act);
+                    if (decorLp != null) {
+                        decorLp.postDelayed(new Runnable() {
+                            @Override public void run() {
+                                try {
+                                    if (h.shelfDownGen != gen || h.shelfDownAt == 0L) return;
+                                    if (h.shownSelected != 3 || !isVisible(h)) return;
+                                    enterFanqieManage(act, h, "长按书本");
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                        }, 450L);
+                    }
+                } else if (action == android.view.MotionEvent.ACTION_MOVE) {
+                    float slopLp = android.view.ViewConfiguration.get(act)
+                            .getScaledTouchSlop();
+                    if (Math.abs(e.getRawX() - h.shelfDownX) > slopLp
+                            || Math.abs(e.getRawY() - h.shelfDownY) > slopLp) {
+                        h.shelfDownGen++;
+                        h.shelfDownAt = 0L;
+                    }
+                } else if (action == android.view.MotionEvent.ACTION_UP
+                        || action == android.view.MotionEvent.ACTION_CANCEL
+                        || action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+                    h.shelfDownGen++;
+                    h.shelfDownAt = 0L;
+                }
+            }
             if (action == android.view.MotionEvent.ACTION_DOWN) {
                 h.feedDownX = e.getRawX();
                 h.feedDownY = e.getRawY();
@@ -3330,7 +3410,24 @@ public final class FanqieDockController {
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
+        // 书架编辑状态（2026-12-20 用户报原生操作栏没了）：编辑期整段停
+        // 带内清扫——旧路清扫不看显隐每轮都跑，判据还原一次下一轮又把
+        // 原生操作栏压回去，enforceFrame 再逐帧守住。编辑期只做还原：
+        // 带内登记层每轮还回去，原生栏完整显示；退出编辑清扫自动恢复。
+        boolean manageNow = fanqieManagePage(act, h);
+        if (manageNow && h.bar != null) {
+            restoreBandMaskedOnly(h);
+            try {
+                View mroot = h.bar.getRootView();
+                Rect mband = windowRectOf(h.bar);
+                if (mroot != null && mband.height() > 0) {
+                    FanqieSelfMask.restoreBandIn(mroot,
+                            mband.top - dp(h.bar, 16), h.bar, h.shield);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (!manageNow && (!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3372,7 +3469,7 @@ public final class FanqieDockController {
         // 冷启动头 2.5 秒不跑全树清扫（2026-12-18 用户报刚打开好卡）：
         // 首屏布局风暴期十来趟 900 节点遍历叠主线程，底色晚 2.5 秒清无碍。
         boolean coldGrace = SystemClock.uptimeMillis() - h.bornAt < 2500L;
-        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent) && (!coldGrace || baseUrgent)) {
+        if (!manageNow && (!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent) && (!coldGrace || baseUrgent)) {
             boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
             if (forceDeep) h.baseUrgentDeepLeft--;
             maskBandLayers(h, forceDeep);
@@ -3384,7 +3481,7 @@ public final class FanqieDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && (!coldGrace || baseUrgent) && !h.videoKeepNative
+        if (!manageNow && (!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && (!coldGrace || baseUrgent) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -3841,21 +3938,33 @@ public final class FanqieDockController {
             "找相似书", "移动至分组", "分享至广场", "加入桌面", "删除"};
     private static final String[] FANQIE_TABS = {"书城", "短剧", "赚钱", "书架", "我的"};
 
-    /** 书架管理页结构判据：400ms 节流，预算遍历，文案取 TextView/contentDescription。 */
+    /**
+     * 书架管理页（编辑状态）结构判据：400ms 节流，文案取 TextView/contentDescription。
+     * 2026-12-20 用户报进入编辑原生操作栏没了：旧判据三条全中才认
+     * （操作文案>=3 且五格标签<4 且全选/全部书籍/已选择），BFS 预算 1500
+     * 在书架大树里还可能走不到底部操作栏，认不到就不收 Dock、不停清扫，
+     * 原生栏被带内清扫每轮压掉。改：只在书架格（第 3 格）探、DFS 预算
+     * 6000 走完整棵树；顶部「全选+完成」或「已选择」单独成立（编辑态
+     * 专属文案，正常书架没有）；点编辑/长按的闩锁期内维持编辑态，
+     * 判据确认到就清闩锁，闩锁到期没确认打近失行供日志对文案数。
+     */
     private static boolean fanqieManagePage(Activity act, Holder h) {
         try {
             long now = SystemClock.uptimeMillis();
-            if (now - h.manageProbeAt < 400L) return h.managePage;
+            boolean latch = now < h.manageLatchUntil;
+            if (h.shownSelected >= 0 && h.shownSelected != 3
+                    && !h.managePage && !latch) return false;
+            if (now - h.manageProbeAt < 400L) return h.managePage || latch;
             h.manageProbeAt = now;
             View decor = decorOf(act);
-            if (decor == null) { h.managePage = false; return false; }
+            if (decor == null) { h.managePage = false; return latch; }
             java.util.HashSet<String> texts = new java.util.HashSet<String>();
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            q.add(decor);
-            int budget = 1500;
+            q.push(decor);
+            int budget = 6000;
             int sh = decor.getHeight();
             while (!q.isEmpty() && budget-- > 0) {
-                View cur = q.poll();
+                View cur = q.pop();
                 if (cur == null || cur.getVisibility() != View.VISIBLE) continue;
                 if (cur instanceof android.widget.TextView) {
                     CharSequence t = ((android.widget.TextView) cur).getText();
@@ -3865,16 +3974,30 @@ public final class FanqieDockController {
                 if (cd != null && cd.length() > 0 && cd.length() <= 12) texts.add(cd.toString().trim());
                 if (cur instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) cur;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                    for (int i = g.getChildCount() - 1; i >= 0; i--) q.push(g.getChildAt(i));
                 }
             }
             int actions = 0;
             for (String a : MANAGE_ACTIONS) if (texts.contains(a)) actions++;
             int tabs = 0;
             for (String t : FANQIE_TABS) if (texts.contains(t)) tabs++;
-            boolean manage = actions >= 3 && tabs < 4
-                    && (texts.contains("全选") || texts.contains("全部书籍")
-                        || hasPrefix(texts, "已选择"));
+            boolean top = texts.contains("全选") || texts.contains("全部书籍")
+                    || hasPrefix(texts, "已选择");
+            boolean raw = (actions >= 3 && tabs < 4 && top)
+                    || (texts.contains("全选") && texts.contains("完成"))
+                    || hasPrefix(texts, "已选择");
+            if (raw) {
+                h.manageLatchUntil = 0L;
+                h.manageLatchLogged = false;
+            } else if (latch && !h.manageLatchLogged
+                    && now > h.manageLatchUntil - 900L) {
+                h.manageLatchLogged = true;
+                Glass.log("Dock:番茄管理页闩锁将到期未确认 操作文案=" + actions
+                        + "/5 五格标签=" + tabs + "/5 全选=" + (texts.contains("全选") ? 1 : 0)
+                        + " 完成=" + (texts.contains("完成") ? 1 : 0)
+                        + " 已选择=" + (hasPrefix(texts, "已选择") ? 1 : 0));
+            }
+            boolean manage = raw || latch;
             if (manage != h.managePage) {
                 Glass.log("Dock:番茄管理页判据=" + (manage ? 1 : 0)
                         + " 操作文案=" + actions + "/5 五格标签=" + tabs + "/5 屏高=" + sh);
@@ -3892,12 +4015,81 @@ public final class FanqieDockController {
     }
 
 
+    /** 按下点是不是落在书架右上「编辑」钮的落点带（搜索行之下、筛选行之上）。 */
+    private static boolean fanqieEditButtonDown(Activity act,
+            android.view.MotionEvent e) {
+        try {
+            View decor = decorOf(act);
+            if (decor == null) return false;
+            int sw = decor.getWidth(), sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            int[] loc = new int[2];
+            decor.getLocationOnScreen(loc);
+            float x = e.getRawX() - loc[0];
+            float y = e.getRawY() - loc[1];
+            return x >= sw * 0.86f && y >= sh * 0.11f && y <= sh * 0.16f;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 进书架编辑状态：Dock 同帧收起、带内登记层当场还原、闩锁桥接判据。 */
+    private static void enterFanqieManage(Activity act, Holder h, String how) {
+        try {
+            long now = SystemClock.uptimeMillis();
+            h.managePage = true;
+            h.manageLatchUntil = now + 2500L;
+            h.manageLatchLogged = false;
+            h.manageProbeAt = now;
+            h.lastWhy = "书架管理页（原生操作栏）";
+            h.hardHide = true;
+            h.hardWhy = h.lastWhy;
+            Glass.log("Dock:番茄书架" + how + "，Dock 同帧收起、原生操作栏还原");
+            hide(act, h);
+            h.hiddenSince = 0L;
+            restoreBandMaskedOnly(h);
+            if (h.bar != null) {
+                View root = h.bar.getRootView();
+                Rect band = windowRectOf(h.bar);
+                if (root != null && band.height() > 0) {
+                    FanqieSelfMask.restoreBandIn(root,
+                            band.top - dp(h.bar, 16), h.bar, h.shield);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 按下点是不是落在「我的」页右上角三横杠钮的落点带（最右、顶栏带）。 */
+    private static boolean fanqieExpandButtonDown(Activity act,
+            android.view.MotionEvent e) {
+        try {
+            View decor = decorOf(act);
+            if (decor == null) return false;
+            int sw = decor.getWidth(), sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return false;
+            int[] loc = new int[2];
+            decor.getLocationOnScreen(loc);
+            float x = e.getRawX() - loc[0];
+            float y = e.getRawY() - loc[1];
+            return x >= sw * 0.88f && y >= sh * 0.04f && y <= sh * 0.11f;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /**
      * 番茄「我的」页右上角展开按钮打开的展开层（2026-12-18 用户补充）：
      * 点开后 Dock 要收起来，关闭/返回后恢复。日志不覆盖该页，判据纯结构不猜类名：
      * ① 右侧抽屉型：贴右缘、宽>=45%屏、高>=50%屏、盖住底栏带（左抽屉的镜像）；
      * ② 右上菜单型：贴右缘、顶<=15%屏、宽>=40%屏、高15%~75%屏、>=3可点行，
      *    且不是基线常驻层（展开时新压上来的层）。
+     * 2026-12-20 真机误判（书城/我的滑动 Dock 消失）：滚动内容块
+     * 1202x1226@39,183 / @39,-532、1202x921@39,-599 左右等边距、
+     * 滑进顶带就全中旧判据（新滑上来的卡不在基线、>=3 可点）。
+     * 收紧三条：只在「我的」格判（选中格读得到且不是我的直接放行）、
+     * 滚动容器里的层不算展开层、菜单须右锚不对称（左空 > 右空+24dp，
+     * 等边距内容块排除）且顶不许为负（滑出屏顶的内容块排除）。
      * 400ms 节流，判据翻转打诊断行供真机日志核对形态。
      */
     private static boolean fanqieExpandLayerOpen(Activity act, Holder h) {
@@ -3907,6 +4099,12 @@ public final class FanqieDockController {
             h.expandProbeAt = now;
             View decor = decorOf(act);
             if (decor == null || h.bar == null) { h.expandLayer = false; return false; }
+            // 展开层只在「我的」页（第 4 格）；选中格读得到且不是我的，
+            // 书城/书架/赚钱/短剧滑动一律不判，内容块再像菜单也不收 Dock。
+            if (h.shownSelected >= 0 && h.shownSelected != 4) {
+                if (h.expandLayer) Glass.log("Dock:番茄展开层判据=0（不在我的格）");
+                h.expandLayer = false; h.expandLatchUntil = 0L; return false;
+            }
             int sw = decor.getWidth(), sh = decor.getHeight();
             if (sw <= 0 || sh <= 0) return h.expandLayer;
             Rect br = rectIn(h.bar, decor);
@@ -3928,8 +4126,10 @@ public final class FanqieDockController {
                             && r.height() >= sh * 0.5f && r.top <= br.top
                             && r.bottom >= br.bottom - dp(layer, 8)
                             && FanqieSelfMask.effectiveAlpha(layer) > 0.3f
+                            && !insideScrolling(layer)
                             && !inBaseline(h, layer)) {
-                        found = true; shape = "右抽屉 " + r.width() + "x" + r.height(); break;
+                        found = true; shape = "右抽屉 " + r.width() + "x" + r.height()
+                                + " " + layer.getClass().getSimpleName(); break;
                     }
                 }
             }
@@ -3944,11 +4144,14 @@ public final class FanqieDockController {
                             && FanqieSelfMask.effectiveAlpha(v) > 0.3f && !inBaseline(h, v)) {
                         Rect r = rectIn(v, decor);
                         if (r.right >= sw * 0.92f && r.width() >= sw * 0.40f && r.width() <= sw * 0.98f
-                                && r.top <= sh * 0.15f && r.height() >= sh * 0.15f
+                                && r.top >= 0 && r.top <= sh * 0.15f && r.height() >= sh * 0.15f
                                 && r.height() <= sh * 0.75f && paintsSomething(v)
+                                && !insideScrolling(v)
+                                && r.left > (sw - r.right) + dp(v, 24)
                                 && countClickables(v, 3) >= 3) {
                             found = true; shape = "右上菜单 " + r.width() + "x" + r.height()
-                                    + "@" + r.left + "," + r.top;
+                                    + "@" + r.left + "," + r.top
+                                    + " " + v.getClass().getSimpleName();
                         }
                     }
                     if (v instanceof ViewGroup) {
@@ -3956,6 +4159,15 @@ public final class FanqieDockController {
                         for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                     }
                 }
+            }
+            if (found) {
+                // 判据确认到真展开层：清按下闩锁，之后关闭由判据管。
+                h.expandLatchUntil = 0L;
+            } else if (now < h.expandLatchUntil) {
+                // 三横杠刚按下、展开层还在动画/没被判据认到：闩锁期内
+                // 维持收起，不许判据先翻 0 把 Dock 放回来再收（闪一下）。
+                h.expandLayer = true;
+                return true;
             }
             if (found != h.expandLayer) {
                 Glass.log("Dock:番茄展开层判据=" + (found ? 1 : 0) + (found ? " " + shape : ""));
@@ -9182,15 +9394,22 @@ public static void takeOverBand55(Activity act, Holder h) {
                     try {
                         ViewGroup.LayoutParams lp = c.getLayoutParams();
                         if (lp == null) continue;
-                        int target = rootH - Math.max(0, windowRectOf(c).top);
+                        // ViewPager2 页面层只许 MATCH_PARENT，精确高切页重挂闪退。
+                        int target = FanqieLayoutGuard.isViewPager2Page(c)
+                                || FanqieLayoutGuard.isViewPager2Inner(c)
+                                ? ViewGroup.LayoutParams.MATCH_PARENT
+                                : rootH - Math.max(0, windowRectOf(c).top);
                         // 锚点校验刚还原过的容器不立刻顶回去（topBad 三振保护仍在）；
                         // 豁免宿主 topBad 恒假，照常补。topBad 时不登记守卫，
                         // 否则守卫会绕过三振保护把高度顶回去。
-                        if (target > 0 && !topBad(h, c)) {
+                        if (target != 0 && !topBad(h, c)) {
                             FanqieLayoutGuard.ownHeight(c, e.getValue()[0], target);
                         }
-                        if (lp.height != target && target > 0 && !topBad(h, c)) {
+                        if (lp.height != target && target != 0 && !topBad(h, c)) {
                             lp.height = target;
+                            if (target == ViewGroup.LayoutParams.MATCH_PARENT) {
+                                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                            }
                             c.setLayoutParams(lp);
                         }
                     } catch (Throwable ignored) {
@@ -9460,8 +9679,13 @@ public static void takeOverBand55(Activity act, Holder h) {
                     if (!h.growSaved.containsKey(v)) {
                         h.growSaved.put(v, new int[]{lph});
                     }
-                    int target = Math.max(Math.max(lph, r.height()), sh - Math.max(0, r.top));
-                    if (target > lph) {
+                    // ViewPager2 页面层只许 MATCH_PARENT（精确高闪退，见守卫注释）：
+                    // 目标改 MATCH_PARENT，pager 本体扩高后页面自己填满。
+                    boolean pagerPage = FanqieLayoutGuard.isViewPager2Page(v)
+                            || FanqieLayoutGuard.isViewPager2Inner(v);
+                    int target = pagerPage ? ViewGroup.LayoutParams.MATCH_PARENT
+                            : Math.max(Math.max(lph, r.height()), sh - Math.max(0, r.top));
+                    if (pagerPage ? lph != target : target > lph) {
                         final View fv = v;
                         final int origLp = lph;
                         final java.util.ArrayList<View> anchors = collectTopAnchors(v, sh);
@@ -9470,6 +9694,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                             FanqieLayoutGuard.ownHeight(v, h.growSaved.get(v)[0], target);
                             ViewGroup.LayoutParams lp = v.getLayoutParams();
                             lp.height = target;
+                            if (pagerPage) lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
                             v.setLayoutParams(lp);
                             // 0.1.61（用户：「我就是要内容透到最底部」）：只把外层容器拉高还不够 ——
                             // 里面的滚动容器自己还留着「paddingBottom = 底栏高度」，内容滚到
@@ -9638,7 +9863,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (v == null) continue;
                 FanqieLayoutGuard.release(v, FanqieLayoutGuard.HEIGHT);
                 if (v.getLayoutParams() == null) continue;
-                v.getLayoutParams().height = e.getValue()[0];
+                v.getLayoutParams().height = FanqieLayoutGuard.isViewPager2Page(v)
+                        || FanqieLayoutGuard.isViewPager2Inner(v)
+                        ? ViewGroup.LayoutParams.MATCH_PARENT : e.getValue()[0];
+                if (v.getLayoutParams().height == ViewGroup.LayoutParams.MATCH_PARENT
+                        && (FanqieLayoutGuard.isViewPager2Page(v)
+                            || FanqieLayoutGuard.isViewPager2Inner(v))) {
+                    v.getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
+                }
                 try {
                     v.requestLayout();
                 } catch (Throwable ignored) {
@@ -10553,7 +10785,7 @@ public static void takeOverBand55(Activity act, Holder h) {
     private static boolean insideScrolling(View v) {
         View cur = v;
         int guard = 0;
-        while (cur != null && guard++ < 8) {
+        while (cur != null && guard++ < 16) {
             String cn = cur.getClass().getName().toLowerCase(Locale.ROOT);
             if (cn.contains("recyclerview") || cn.contains("scrollview")
                     || cn.contains("viewpager") || cn.contains("listview")
