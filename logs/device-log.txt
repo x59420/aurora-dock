@@ -1,1153 +1,7 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:28:29
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:29:07
 （自动上传：用户打开软件后日志自动同步到仓库）
 
-rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:46:21  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1038 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:46:21  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=2 量=741px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=362 近失[尺寸=35 贴右=12 底边=2 内容=1 滚动=0 位移=0]
-12-20 00:46:21  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=2 量=247px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=422 近失[尺寸=47 贴右=0 底边=0 内容=0 滚动=0 位移=0]
-12-20 00:46:21  I [陌陌] Dock:陌陌底色急扫 格=2
-12-20 00:46:21  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=3 量=247px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=422 近失[尺寸=47 贴右=0 底边=0 内容=0 滚动=0 位移=0]
-12-20 00:46:21  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=3 量=260px dockTop=2473 目标底边=2460 最下底边=2720 对齐后底边=2460 扫描=298 近失[尺寸=50 贴右=0 底边=2 内容=0 滚动=0 位移=0]
-12-20 00:46:21  I [陌陌] 背景采样：检测到视频层 1 个（TextureViewWrapper）
-12-20 00:46:21  I [陌陌] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
-12-20 00:46:21  I [陌陌] Dock:陌陌底色急扫 格=3
-12-20 00:46:21  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LuaViewGroup 1182x13
-12-20 00:46:21  I [陌陌] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=5 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
-12-20 00:46:21  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=3 量=260px dockTop=2473 目标底边=2460 最下底边=2720 对齐后底边=2460 扫描=298 近失[尺寸=49 贴右=0 底边=2 内容=0 滚动=0 位移=0]
-12-20 00:46:21  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=5 停采=false ok · 1280x468 · 视频层 1 · alpha 12 · luma 8 · 采样帧龄 -1ms
-12-20 00:46:22  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1031 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:46:23  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=1 量=260px dockTop=2473 目标底边=2460 最下底边=2720 对齐后底边=2460 扫描=297 近失[尺寸=49 贴右=0 底边=2 内容=0 滚动=0 位移=0]
-12-20 00:46:23  I [陌陌] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 12 · luma 8 · 采样帧龄 -1ms
-12-20 00:46:23  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=1 量=741px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=362 近失[尺寸=35 贴右=12 底边=2 内容=1 滚动=0 位移=0]
-12-20 00:46:23  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=1 量=741px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=365 近失[尺寸=37 贴右=13 底边=2 内容=1 滚动=0 位移=0]
-12-20 00:46:23  I [陌陌] Dock:陌陌底色急扫 格=1
-12-20 00:46:23  I [陌陌] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 0 · luma 0 · 采样帧龄 -1ms
-12-20 00:46:23  W [陌陌] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 00:46:23  I [陌陌] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 00:46:23  I [陌陌] Dock:Dock 收起（宿主弹层 / 对话框打开）
-12-20 00:46:23  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=1 量=546px dockTop=2473 目标底边=2460 最下底边=2642 对齐后底边=2460 扫描=365 近失[尺寸=36 贴右=13 底边=2 内容=1 滚动=0 位移=0]
-12-20 00:46:23  I [陌陌] Dock:Dock 恢复显示
-12-20 00:46:23  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:46:23  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1219 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:46:25  I [陌陌] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 00:46:25  I [陌陌] Dock:陌陌悬浮按钮上抬=2 页=0 量=494px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=371 近失[尺寸=37 贴右=13 底边=4 内容=0 滚动=0 位移=0]
-12-20 00:46:25  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=0 量=171px dockTop=2473 目标底边=2460 最下底边=2631 对齐后底边=2460 扫描=283 近失[尺寸=36 贴右=1 底边=1 内容=0 滚动=0 位移=0]
-12-20 00:46:25  I [陌陌] 背景采样：检测到视频层 1 个（TextureViewWrapper）
-12-20 00:46:25  I [陌陌] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
-12-20 00:46:25  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 LuaViewGroup 1183x13
-12-20 00:46:25  I [陌陌] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=2 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
-12-20 00:46:25  I [陌陌] Dock:陌陌底色急扫 格=0
-12-20 00:46:25  I [陌陌] Dock:底栏伴生层压掉 底栏整条 FeedTextView 1133x65
-12-20 00:46:25  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=0 量=171px dockTop=2473 目标底边=2460 最下底边=2631 对齐后底边=2460 扫描=283 近失[尺寸=35 贴右=1 底边=1 内容=0 滚动=0 位移=0]
-12-20 00:46:26  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:46:26  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1030 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:46:29  I [陌陌] Dock:陌陌悬浮按钮上抬=2 页=2 量=108px dockTop=2473 目标底边=2460 最下底边=2631 对齐后底边=2460 扫描=281 近失[尺寸=34 贴右=1 底边=0 内容=0 滚动=0 位移=0]
-12-20 00:46:29  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=2 量=247px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=422 近失[尺寸=47 贴右=0 底边=0 内容=0 滚动=0 位移=0]
-12-20 00:46:29  W [陌陌] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 00:46:29  I [陌陌] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 00:46:29  I [陌陌] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms
-12-20 00:46:29  I [陌陌] Dock:陌陌底色急扫 格=2
-12-20 00:46:29  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1024 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:46:30  I [陌陌] Dock:陌陌更多页不抬高 还原=0
-12-20 00:46:30  I [陌陌] Dock:陌陌底色急扫 格=4
-12-20 00:46:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1034 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:46:32  I [陌陌] Dock:Dock 收起（发起新页面，提前收）
-12-20 00:46:32  I [陌陌] Dock:Dock 自愈（宿主回到前台）
-12-20 00:46:32  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:46:32  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1054 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:46:41  I [小红书] Dock:入口心跳 设置同步=有更新 日志=开
-12-20 00:46:41  I [小红书] Dock:入口心跳 设置请求=已发
-12-20 00:46:42  I [小红书] Dock:设置已同步（日志 开）
-12-20 00:46:42  I [小红书] Dock:已挂上系统生命周期回调
-12-20 00:46:42  I [小红书] 设置:收到设置界面的改动，立刻应用
-12-20 00:46:42  I [小红书] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-20 00:46:42  I [小红书] 小红书:角标识别 消息=0 无候选
-12-20 00:46:42  I [小红书] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-20 00:46:42  I [小红书] Dock:角标=[0, 0, 0, 0, 0]
-12-20 00:46:42  I [小红书] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2561 - 1280, 2772)）
-12-20 00:46:42  I [小红书] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255
-12-20 00:46:42  W [小红书] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 00:46:42  I [小红书] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 00:46:42  I [小红书] Dock:底栏采样基线 2 层
-12-20 00:46:42  I [小红书] Dock:Dock 已挂上（com.xingin.xhs.homepage.tabbar.TabBarView 1280x211 @0,2561 tabs=5）
-12-20 00:46:42  I [小红书] Dock:宿主策略 XHS（底栏归零=true · 逐帧守卫=false · 硬扫=true · 让位=true）
-12-20 00:46:42  I [小红书] [QQ玻璃] 玻璃已绘制
-12-20 00:46:42  I [小红书] Dock:滚动容器 ExploreScrollableViewPager 1280x2626 top=0 bottom=2626 padB=0 clipPad=1 子=1
-12-20 00:46:42  I [小红书] Dock:滚动容器 HomeViewPager 1280x2626 top=0 bottom=2626 padB=0 clipPad=1 子=3
-12-20 00:46:42  I [小红书] Dock:滚动容器 ExploreViewPager 1280x2331 top=295 bottom=2626 padB=0 clipPad=1 子=1
-12-20 00:46:42  I [小红书] Dock:滚动容器 FeedRecyclerView 1280x2331 top=295 bottom=2626 padB=0 clipPad=0 子=0
-12-20 00:46:42  I [小红书] Dock:带内诊断 屏高=2772 带=2560~2772 命中=25 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=3] [SwipeBackLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [LinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FitWindowsLinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [ContentFrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [IndexView
-12-20 00:46:42  I [小红书] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-20 00:46:42  I [小红书] Dock:原生底栏已从布局里拿掉（高度归零 211px，内容交给宿主自己铺到屏底）
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 ExploreScrollableViewPager 1280x-1 → 2772
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 ConstraintLayout 1280x-1 → 2772
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 FrameLayout 1280x0 → 2772
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 HomeViewPager 1280x-1 → 2772
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 SmoothExploreView 1280x-1 → 2772
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 FrameLayout 1280x-1 → 2772
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 CoordinatorLayout 1280x-1 → 2477
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 ExploreViewPager 1280x-1 → 2477
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 o0 1280x-1 → 2477
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 SwipeGestureView 1280x-1 → 2477
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 PredictSwipeRefreshLayout 1280x-1 → 2477
-12-20 00:46:42  I [小红书] Dock:内容区已铺到屏底 FeedRecyclerView 1280x-1 → 2477
-12-20 00:46:42  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）HomeViewPager
-12-20 00:46:42  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）SmoothExploreView
-12-20 00:46:42  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）CoordinatorLayout
-12-20 00:46:42  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）ExploreViewPager
-12-20 00:46:42  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）o0
-12-20 00:46:42  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）SwipeGestureView
-12-20 00:46:42  I [小红书] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）PredictSwipeRefreshLayout
-12-20 00:46:42  I [小红书] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:46:42  I [小红书] Dock:入口心跳 设置请求=已发
-12-20 00:46:43  I [小红书] Dock:中间那颗原生按钮已去掉 XYAvatarView 84x84
-12-20 00:46:43  I [小红书] Dock:设置已同步（日志 开）
-12-20 00:46:43  I [小红书] 设置:收到设置界面的改动，立刻应用
-12-20 00:46:45  I [小红书] 设置:收到设置界面的改动，立刻应用
-12-20 00:46:45  I [小红书] 背景采样:这条是纯色，取景上移 468px 再采
-12-20 00:46:46  I [小红书] Dock:点格子前还原底栏 成功（现在 211px，归零前 211px）
-12-20 00:46:46  I [小红书] 设置:收到设置界面的改动，立刻应用
-12-20 00:46:53  I [小红书] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
-12-20 00:46:54  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:46:54  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:46:57  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:47:56  I [小红书] 小红书:角标识别 消息=0 无候选
-12-20 00:47:56  I [小红书] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 00:47:56  I [小红书] Dock:底栏底色摘掉 底部整宽底色 RelativeLayout 1280x234
-12-20 00:47:56  I [小红书] Dock:点格子前还原底栏 成功（现在 211px，归零前 211px）
-12-20 00:47:58  I [小红书] 背景采样:还是纯色，再上移一级到 936px
-12-20 00:47:58  I [小红书] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 00:48:00  I [小红书] Dock:左侧抽屉盖住底栏（HomeNavigationView 1001x2772）
-12-20 00:48:00  I [小红书] Dock:Dock 收起（左侧侧边栏打开，当帧收）
-12-20 00:48:00  I [小红书] Dock:Dock 收起（发起新页面，提前收）
-12-20 00:48:00  I [小红书] Dock:Dock 自愈（宿主回到前台）
-12-20 00:48:01  I [小红书] Dock:左侧抽屉盖住底栏（HomeNavigationView 1001x2772）
-12-20 00:48:05  I [快手] Dock:入口心跳 设置同步=有更新 日志=开
-12-20 00:48:05  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:48:06  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:48:06  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:48:06  I [快手] Dock:设置已同步（日志 开）
-12-20 00:48:06  I [快手] Dock:已挂上系统生命周期回调
-12-20 00:48:06  I [快手] 设置:收到设置界面的改动，立刻应用
-12-20 00:48:06  I [快手] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-20 00:48:06  I [快手] Dock:快手 只读出 4 格，按固定的 5 格等分接管
-12-20 00:48:06  I [快手] Dock:快手选中探针=1 标签色=1:ffb5b5b6,ffffffff,ffb5b5b6,ffb5b5b6,
-12-20 00:48:06  I [快手] 快手:角标识别 首页=0 无候选
-12-20 00:48:06  I [快手] 快手:角标识别 消息=0 无候选
-12-20 00:48:06  I [快手] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-20 00:48:06  I [快手] Dock:角标=[0, 0, 0, 0, 0]
-12-20 00:48:06  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2564 - 1280, 2707)）
-12-20 00:48:06  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-20 00:48:06  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 00:48:06  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 00:48:06  I [快手] Dock:底栏采样基线 1 层
-12-20 00:48:06  I [快手] Dock:Dock 已挂上（com.google.android.material.tabs.BottomActionBarTabLayout 1280x143 @0,2564 tabs=4）
-12-20 00:48:06  I [快手] Dock:宿主策略 KS（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
-12-20 00:48:06  I [快手] Dock:视频流宿主，玻璃取窗口实时画面（含视频层）
-12-20 00:48:06  I [快手] [QQ玻璃] 玻璃已绘制
-12-20 00:48:06  I [快手] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
-12-20 00:48:06  I [快手] Dock:预热期补基线 +1 → 2 层
-12-20 00:48:06  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-20 00:48:06  I [快手] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-20 00:48:06  I [快手] Dock:快手频道底色带 延伸=4 清带=0 类=FrameLayout FrameLayout KwaiPlayerKitView PlayerKitContentFrame  近失=SurfaceView gap=551 h=1813 padB=0 延伸诊断=FrameLayout h=2629 gap=143 video=1 padB=0; FrameLayout h=2629 gap=143 video=1 padB=0; KwaiPlayerKitView h=1813 gap=551 video=1 padB=0; PlayerKitContentFrame h=1813 gap=551 video=1 padB=0; 
-12-20 00:48:06  I [快手] Dock:快手精选不抬高 probe=1
-12-20 00:48:06  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 ImageSwitchView
-12-20 00:48:06  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 View
-12-20 00:48:06  I [快手] Dock:中间那颗原生按钮已去掉 FrameLayout 101x101
-12-20 00:48:06  I [快手] Dock:中间那颗原生按钮的外层已去掉 BottomBarShootView 244x159
-12-20 00:48:06  I [快手] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x143
-12-20 00:48:06  I [快手] Dock:快手抽屉/菜单展开=false 近失=
-12-20 00:48:06  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
-12-20 00:48:06  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-20 00:48:06  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=92 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-20 00:48:06  I [快手] Dock:快手视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
-12-20 00:48:06  I [快手] Dock:快手视频采样 PixelCopy 失败 code=1
-12-20 00:48:06  W [快手] 抓视频画面失败 code=1（画面受保护时玻璃退回内容树采样）
-12-20 00:48:06  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=SurfaceView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
-12-20 00:48:06  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-20 00:48:06  I [快手] Dock:快手频道底色带 延伸=28 清带=1 类=ScrollStrategyViewPager SlidePlayVerticalRelativeLayout FrameLayout CustomAnimationViewPager PressControlSpeedFrameLayout  近失=SurfaceView gap=584 h=1813 padB=0 延伸诊断=ScrollStrategyViewPager h=2707 gap=65 video=1 padB=0; SlidePlayVerticalRelativeLayout h=2707 gap=65 video=1 padB=0; FrameLayout h=2564 gap=208 video=1 padB=0; CustomAnimationViewPager h=2564 gap=208 video=1 padB=0; PressControlSpeedFrameLayout h=2564 gap=208 video=1 padB=0; 
-12-20 00:48:06  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-20 00:48:07  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:48:07  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:48:10  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:48:10  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:48:10  I [快手] 设置:收到设置界面的改动，立刻应用
-12-20 00:48:10  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
-12-20 00:48:10  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-20 00:48:10  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-20 00:48:10  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
-12-20 00:48:10  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-20 00:48:10  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=TouchDelegateFrameLayout  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=TouchDelegateFrameLayout h=2629 gap=143 video=0 padB=0; 
-12-20 00:48:10  I [快手] Dock:设置已同步（日志 开）
-12-20 00:48:10  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-20 00:48:10  I [快手] Dock:快手选中探针=2 标签色=2:ffb5b5b6,ffb5b5b6,ffffffff,ffb5b5b6,
-12-20 00:48:10  I [快手] Dock:快手频道底色带 延伸=5 清带=1 类=FrameLayout ConstraintLayout CommonLogViewPager FrameLayout ConversationRefreshLayout ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=FrameLayout h=2707 gap=65 video=0 padB=0; ConstraintLayout h=2707 gap=65 video=0 padB=0; CommonLogViewPager h=2707 gap=65 video=0 padB=0; FrameLayout h=2707 gap=65 video=0 padB=0; ConversationRefreshLayout h=2399 gap=65 video=0 padB=0; 
-12-20 00:48:10  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
-12-20 00:48:10  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
-12-20 00:48:10  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 00:48:10  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 00:48:10  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-20 00:48:10  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失= 延伸诊断=
-12-20 00:48:10  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
-12-20 00:48:10  I [快手] Dock:快手底色急扫 格=3
-12-20 00:48:10  I [快手] Dock:底栏底色摘掉 底部整宽底色 View 1280x405
-12-20 00:48:10  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:48:11  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:48:11  I [快手] Dock:设置已同步（日志 开）
-12-20 00:48:11  I [快手] 设置:收到设置界面的改动，立刻应用
-12-20 00:48:11  I [快手] Dock:底栏底色摘掉 底部整宽底色 View 1280x358
-12-20 00:48:11  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:48:12  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:49:15  I [快手] Dock:设置已同步（日志 开）
-12-20 00:49:15  I [快手] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:15  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 00:49:15  I [快手] 快手:角标识别 首页=0 无候选
-12-20 00:49:15  I [快手] 快手:角标识别 消息=0 无候选
-12-20 00:49:15  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:15  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:49:16  I [快手] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:16  I [快手] Dock:设置已同步（日志 开）
-12-20 00:49:16  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:16  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:49:19  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:19  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:49:19  I [快手] Dock:Dock 收起（原生底栏不在原位）
-12-20 00:49:19  I [快手] Dock:快手控件上抬=0 候选=0 组=0 量=0 dockTop=2473 target=2460 最上底边=-1
-12-20 00:49:19  I [快手] Dock:设置已同步（日志 开）
-12-20 00:49:21  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:21  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:49:22  I [快手] Dock:设置已同步（日志 开）
-12-20 00:49:22  I [快手] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-20 00:49:22  I [快手] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:22  I [快手] Dock:Dock 收起（原生底栏不在原位）
-12-20 00:49:22  I [快手] Dock:这一页显隐反复来回，6 秒内不再收放
-12-20 00:49:24  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:24  I [快手] Dock:入口心跳 设置请求=已发
-12-20 00:49:24  I [快手] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:24  I [快手] Dock:Dock 收起（原生底栏不在原位）
-12-20 00:49:24  I [快手] Dock:设置已同步（日志 开）
-12-20 00:49:26  I [快手] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:26  I [快手] Dock:设置已同步（日志 开）
-12-20 00:49:26  I [快手] Dock:Dock 收起（原生底栏不在原位）
-12-20 00:49:26  I [快手] Dock:显隐在抖，5 秒内保持显示
-12-20 00:49:29  I [快手] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:29  I [快手] Dock:Dock 收起（原生底栏不在原位）
-12-20 00:49:29  I [快手] Dock:这一页显隐反复来回，20 秒内不再收放
-12-20 00:49:34  I [抖音] Dock:入口心跳 设置同步=有更新 日志=开
-12-20 00:49:36  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:36  I [抖音] Dock:设置已同步（日志 开）
-12-20 00:49:36  I [抖音] 抖音:2.2 全部钩子已装
-12-20 00:49:37  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:38  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:38  I [抖音] Dock:设置已同步（日志 开）
-12-20 00:49:39  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:41  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:43  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:44  I [抖音] 抖音上游:LiquidTab Douyin live bottom gradient matched by structure
-12-20 00:49:44  I [抖音] Dock:设置已同步（日志 开）
-12-20 00:49:44  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:45  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:47  I [抖音] Dock:设置已同步（日志 开）
-12-20 00:49:47  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:47  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:48  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:48  I [抖音] Dock:设置已同步（日志 开）
-12-20 00:49:50  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:50  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试
-12-20 00:49:50  I [抖音] 抖音:认栏诊断 版本=41.6.0(410601) 活动=com.ss.android.ugc.aweme.main.MainActivity decor=1280x2772 root_view候选=2 深度22 类LivePreviewFrameLayout 父RTViewPager attached=true vis=0 1280x2548 宽比1.00 子格2 可点00 | 深度13 类LinearLayout 父LinearLayout attached=true vis=0 1280x157 宽比1.00 子格5 可点11111
-12-20 00:49:51  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:49:51  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:51  I [抖音] Dock:设置已同步（日志 开）
-12-20 00:49:52  I [抖音] Dock:设置已同步（日志 开）
-12-20 00:49:52  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:49:55  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:50:59  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1022 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:55:38  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1031 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:55:39  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1059 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:55:40  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:55:40  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1061 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:55:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1042 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:57:12  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:57:12  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:57:15  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1046 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:57:16  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:57:16  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1046 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:57:27  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=9625 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:57:27  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:57:28  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:57:28  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:57:28  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1039 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:57:29  I [抖音] Dock:设置已同步（日志 开）
-12-20 00:57:29  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:57:30  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:57:30  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1021 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:58:22  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 00:58:23  I [抖音] Dock:设置已同步（日志 开）
-12-20 00:58:23  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 00:59:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1033 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:59:42  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=131689 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:59:42  I [微信] 微信:角标识别 微信=0 无候选
-12-20 00:59:42  I [微信] 微信:角标识别 通讯录=0 无候选
-12-20 00:59:42  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-20 00:59:42  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:59:45  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:59:45  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1052 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:59:47  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1045 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:59:48  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 00:59:48  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1052 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:59:51  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1047 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 00:59:52  I [微信] 底栏:返回不出现自愈强制摆回 hiddenMs=1050 lockBlocks=false strict=false warm=false active=true front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
-12-20 01:00:58  I [微信] 底栏:看门狗自愈摆回 source=host-watch
-12-20 01:00:58  I [微信] 微信:角标识别 微信=0 无候选
-12-20 01:00:58  I [微信] 微信:角标识别 通讯录=0 无候选
-12-20 01:00:58  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-20 01:00:58  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
-12-20 01:00:58  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 01:00:58  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:00:58  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
-12-20 01:00:58  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
-12-20 01:01:02  I [微信] 设置:已挂上即时同步通道
-12-20 01:01:02  I [微信] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-20 01:01:02  W [微信] 底栏:WeChatSplashActivity 启动，已收起（不等 onResume）
-12-20 01:01:02  I [微信] Dock 已挂上 · 底栏 LauncherUIBottomTabView 1280x244 · 格子 4 个
-12-20 01:01:02  I [微信] [玻璃] 玻璃已绘制
-12-20 01:01:02  I [微信] 微信:角标识别 微信=0 无候选
-12-20 01:01:02  I [微信] 微信:角标识别 通讯录=0 无候选
-12-20 01:01:02  I [微信] 微信:角标识别 发现=0 无候选
-12-20 01:01:02  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-20 01:01:02  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
-12-20 01:01:03  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 01:01:03  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:01:04  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:push
-12-20 01:01:04  I [微信:appbrand0] 设置:已挂上即时同步通道
-12-20 01:01:04  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
-12-20 01:01:05  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-20 01:01:05  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-20 01:01:05  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-20 01:01:05  I [微信:push] 设置:已挂上即时同步通道
-12-20 01:01:05  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-20 01:01:09  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:01:09  I [微信] 背景采样:还是纯色，再上移一级到 488px
-12-20 01:01:12  I [微信] 转发导航点击 → 第 3 格 (1120,89)
-12-20 01:01:12  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
-12-20 01:01:12  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-20 01:01:12  I [微信] 转发导航点击 → 第 0 格 (160,89)
-12-20 01:01:12  I [抖音] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 01:01:12  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:hotpot..
-12-20 01:01:13  I [抖音] Dock:设置已同步（日志 开）
-12-20 01:01:13  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 01:01:13  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-20 01:01:13  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:01:14  I [微信:hotpot..] 设置:已挂上即时同步通道
-12-20 01:01:15  I [微信] 背景采样:还是纯色，再上移一级到 732px
-12-20 01:01:16  I [微信] 转发导航点击 → 第 3 格 (1120,89)
-12-20 01:01:16  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
-12-20 01:01:16  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-20 01:01:16  I [微信] 转发导航点击 → 第 0 格 (160,89)
-12-20 01:01:18  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-20 01:01:51  I [拼多多] Dock:入口心跳 设置同步=有更新 日志=开
-12-20 01:01:51  I [拼多多] Dock:入口心跳 设置请求=已发
-12-20 01:01:54  I [拼多多] Dock:设置已同步（日志 开）
-12-20 01:01:54  I [拼多多] Dock:已挂上系统生命周期回调
-12-20 01:01:54  I [拼多多] 设置:收到设置界面的改动，立刻应用
-12-20 01:01:54  I [拼多多] 拼多多:角标识别 首页=0 无候选
-12-20 01:01:54  I [拼多多] 拼多多:角标识别 聊天=0 无候选
-12-20 01:01:54  I [拼多多] Dock:拼多多中间活动格抓空 文=点我领券 128x43 ，回落ticket
-12-20 01:01:54  I [拼多多] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-20 01:01:54  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
-12-20 01:01:54  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2707)）
-12-20 01:01:54  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-20 01:01:54  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
-12-20 01:01:54  I [拼多多] Dock:底栏采样基线 1 层
-12-20 01:01:54  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabPlaceholderLayout 1280x211 @0,2496 tabs=5）
-12-20 01:01:54  I [拼多多] Dock:宿主策略 PDD（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
-12-20 01:01:54  I [拼多多] [QQ玻璃] 玻璃已绘制
-12-20 01:01:54  I [拼多多] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-20 01:01:54  I [拼多多] Dock:玻璃层已拆除
-12-20 01:01:54  I [拼多多] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-20 01:01:54  I [拼多多] Dock:拼多多中间活动格已抓原生 drawable 文=点我领券 128x43 图=i 182x72 尺寸dp=0.0
-12-20 01:01:54  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabView 1280x211 @0,2496 tabs=5）
-12-20 01:01:54  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=LayerDrawable 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=0/首页 画=12/失败0 取景上移=开 票=0/0/0/0/0
-12-20 01:01:54  I [拼多多] Dock:拼多多外壳背景不再摘（改为保留，避免整页重绘）
-12-20 01:01:54  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
-12-20 01:01:54  I [拼多多] Dock:拼多多底色急扫 格=3
-12-20 01:01:54  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
-12-20 01:01:54  W [拼多多] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 01:01:54  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:01:54  I [拼多多] Dock:拼多多底色急扫 格=2
-12-20 01:01:54  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
-12-20 01:01:54  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
-12-20 01:01:54  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=223 方差=5071）
-12-20 01:01:55  I [拼多多] 设置:收到设置界面的改动，立刻应用
-12-20 01:01:55  I [拼多多] Dock:拼多多底色急扫 格=3
-12-20 01:01:55  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
-12-20 01:01:59  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
-12-20 01:01:59  I [拼多多] Dock:拼多多底色急扫 格=4
-12-20 01:01:59  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
-12-20 01:01:59  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
-12-20 01:01:59  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:01:59  I [拼多多] Dock:拼多多底色急扫 格=2
-12-20 01:01:59  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
-12-20 01:01:59  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
-12-20 01:01:59  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=184 方差=8423）
-12-20 01:02:01  I [拼多多] Dock:拼多多底色急扫 格=3
-12-20 01:02:01  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
-12-20 01:02:01  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
-12-20 01:02:01  I [拼多多] Dock:拼多多底色急扫 格=2
-12-20 01:02:01  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
-12-20 01:02:01  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
-12-20 01:02:01  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=224 方差=4671）
-12-20 01:02:03  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=219 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=346/失败0 取景上移=开 票=2/0/12/10/4
-12-20 01:02:05  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 01:02:05  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 187 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:02:09  I [拼多多] Dock:拼多多底色急扫 格=3
-12-20 01:02:09  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
-12-20 01:02:09  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
-12-20 01:02:09  I [拼多多] Dock:拼多多底色急扫 格=4
-12-20 01:02:09  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
-12-20 01:02:10  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
-12-20 01:02:10  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:02:10  I [拼多多] Dock:拼多多底色急扫 格=2
-12-20 01:02:10  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
-12-20 01:02:10  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
-12-20 01:02:10  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=186 方差=9433）
-12-20 01:02:15  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=191 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=660/失败0 取景上移=开 票=0/0/12/5/2
-12-20 01:02:15  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 193 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:02:18  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 01:02:21  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 207 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:02:26  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 195 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:02:26  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=202 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=970/失败0 取景上移=开 票=0/0/6/1/0
-12-20 01:02:31  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 01:02:31  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 192 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:03:04  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 212 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:03:04  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=212 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=1121/失败0 取景上移=开 票=0/0/4/0/0
-12-20 01:03:04  I [拼多多] 拼多多:角标识别 首页=0 无候选
-12-20 01:03:04  I [拼多多] 拼多多:角标识别 聊天=0 无候选
-12-20 01:03:04  I [拼多多] Dock:拼多多中间活动格已抓原生 drawable 文=点我领券 128x43 图=BitmapDrawable 182x72 尺寸dp=0.0
-12-20 01:03:04  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
-12-20 01:03:04  I [拼多多] Dock:角标=[-1, 0, 0, 0, 0]
-12-20 01:03:04  I [拼多多] Dock:拼多多底色急扫 格=3
-12-20 01:03:04  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
-12-20 01:03:06  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
-12-20 01:03:06  I [拼多多] Dock:拼多多底色急扫 格=4
-12-20 01:03:08  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
-12-20 01:03:08  I [拼多多] Dock:拼多多底色急扫 格=3
-12-20 01:03:08  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 01:03:08  I [拼多多] Dock:整屏祖先带底色，不摘（摘了整页会发黑） MainFrameContainerView 1280x2772
-12-20 01:03:08  I [拼多多] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-20 01:03:13  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=125 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=关 选中=3/聊天 画=1441/失败0 取景上移=开 票=0/0/1/8/3
-12-20 01:03:26  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=125 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=关 选中=3/聊天 画=1441/失败0 取景上移=开 票=0/0/1/10/3
-12-20 01:03:27  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 01:03:29  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
-12-20 01:03:29  I [拼多多] Dock:拼多多底色急扫 格=4
-12-20 01:03:29  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
-12-20 01:03:29  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
-12-20 01:03:29  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:03:30  I [拼多多] Dock:拼多多底色急扫 格=2
-12-20 01:03:30  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
-12-20 01:03:30  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
-12-20 01:03:30  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=212 方差=5876）
-12-20 01:03:30  I [拼多多] Dock:拼多多底色急扫 格=3
-12-20 01:03:30  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
-12-20 01:03:32  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
-12-20 01:03:32  I [拼多多] Dock:拼多多底色急扫 格=2
-12-20 01:03:32  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
-12-20 01:03:32  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
-12-20 01:03:32  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=212 方差=5876）
-12-20 01:03:39  I [拼多多] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
-12-20 01:03:39  I [拼多多] Dock:整屏祖先带底色，不摘（摘了整页会发黑） MainFrameContainerView 1280x2772
-12-20 01:03:39  I [拼多多] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-20 01:03:56  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=125 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=关 选中=3/聊天 画=1779/失败0 取景上移=开 票=0/0/2/6/0
-12-20 01:03:56  I [拼多多] Dock:拼多多底色急扫 格=0
-12-20 01:03:56  I [拼多多] 拼多多:角标识别 首页=0 无候选
-12-20 01:03:56  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
-12-20 01:03:56  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
-12-20 01:03:56  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
-12-20 01:03:56  I [拼多多] Dock:视频区保留原生（不抬控件/不去底色/不延伸/挡板只盖胶囊，PDD）
-12-20 01:03:56  I [拼多多] Dock:拼多多底色急扫 格=4
-12-20 01:03:56  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
-12-20 01:03:56  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 233 · luma 125 · 采样帧龄 -1ms
-12-20 01:03:56  I [拼多多] Dock:拼多多采样开（多多视频，视频帧/位图进 backdrop 模糊）
-12-20 01:03:56  I [拼多多] 背景采样：检测到视频层 1 个（GLRenderTextureView）
-12-20 01:03:56  I [拼多多] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=92 停采=false 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-20 01:03:56  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-20 01:03:56  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=92 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 83 · 采样帧龄 -1ms
-12-20 01:03:56  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 95 · 采样帧龄 36ms
-12-20 01:03:56  I [拼多多] Dock:退出视频保留原生（切走视频格，让位/清扫恢复）
-12-20 01:03:56  I [拼多多] Dock:拼多多底色急扫 格=1
-12-20 01:03:56  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 95 · 采样帧龄 37ms
-12-20 01:03:56  I [拼多多] Dock:拼多多底色急扫 格=3
-12-20 01:04:00  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
-12-20 01:04:00  I [拼多多] Dock:拼多多底色急扫 格=2
-12-20 01:04:00  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
-12-20 01:04:00  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
-12-20 01:04:00  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=233 luma=186 方差=9433）
-12-20 01:04:00  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 1 · alpha 233 · luma 186 · 采样帧龄 -1ms
-12-20 01:04:00  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
-12-20 01:04:00  I [拼多多] Dock:角标=[-1, 0, 0, 0, 0]
-12-20 01:04:25  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 1 · alpha 233 · luma 187 · 采样帧龄 -1ms
-12-20 01:05:04  I [QQ] QQ:已挂上系统生命周期回调
-12-20 01:05:04  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
-12-20 01:05:04  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-20 01:05:04  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
-12-20 01:05:04  I [QQ] QQ:图标 4 格（线性 4 · 实心 4）
-12-20 01:05:04  I [QQ] QQ:角标识别 消息=0 无候选
-12-20 01:05:04  I [QQ] QQ:角标识别 频道=0 无候选
-12-20 01:05:04  I [QQ] QQ:角标识别 联系人=0 无候选
-12-20 01:05:04  I [QQ] QQ:角标识别 动态=0 无候选
-12-20 01:05:04  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 01:05:04  I [QQ] 背景采样: frame · ok · 1280x460 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:05:04  I [QQ] QQ:底栏采样基线 2 层
-12-20 01:05:04  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 遍历=402 bandTop=2534 sh=2772
-12-20 01:05:04  I [QQ] QQ:底栏伴生层压掉 View 1280x1
-12-20 01:05:04  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
-12-20 01:05:04  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-20 01:05:04  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
-12-20 01:05:04  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
-12-20 01:05:04  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @0,2534 tabs=4）
-12-20 01:05:04  I [QQ] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
-12-20 01:05:04  I [QQ] [QQ玻璃] 玻璃已绘制
-12-20 01:05:04  I [QQ] QQ:角标识别 消息=6 QUIBadge 自绘数字=6 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=6 mText="6"
-12-20 01:05:04  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
-12-20 01:05:04  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=2 摘底色=0
-12-20 01:05:04  I [QQ] QQ:角标识别 消息=8 QUIBadge 自绘数字=8 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=8 mText="8"
-12-20 01:05:04  I [QQ] QQ:Dock 收起（聊天页已铺开）
-12-20 01:05:04  I [QQ] QQ:Dock 恢复显示
-12-20 01:05:04  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
-12-20 01:05:04  I [QQ] QQ:角标识别 频道=-1 QUIBadge 红点 10x10dp @60%,21% 点尺寸不读数字 badge(quibadge)
-12-20 01:05:04  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% 点尺寸不读数字 badge(quibadge)
-12-20 01:05:07  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
-12-20 01:05:08  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
-12-20 01:05:08  I [QQ] QQ:内容铺底 tab=2 延高=0 无 最近容器=无 已延高登记=0 遍历=412 bandTop=2534 sh=2772
-12-20 01:05:08  I [QQ] QQ:导航栏那条上的层 tab=2 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
-12-20 01:05:08  I [QQ] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-20 01:05:08  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=2 摘底色=0
-12-20 01:05:12  I [QQ] QQ:内容铺底 tab=1 延高=0 无 最近容器=无 已延高登记=1 遍历=58 bandTop=2534 sh=2772
-12-20 01:05:12  I [QQ] QQ:切页底色清扫 tab=1 新增=0 累计压掉=2 摘底色=0
-12-20 01:05:12  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
-12-20 01:05:12  I [QQ] QQ:角标识别 频道=0 无候选
-12-20 01:05:14  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
-12-20 01:05:14  I [QQ] QQ:内容铺底 tab=2 延高=1 FrameLayout 1280x2595 bottom=2595->2772 margin=0->-177 最近容器=FrameLayout 1280x2595 bottom=2595/2772 已延高登记=2 遍历=78 bandTop=2534 sh=2772
-12-20 01:05:15  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=2 摘底色=0
-12-20 01:05:15  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=2 遍历=58 bandTop=2534 sh=2772
-12-20 01:05:15  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
-12-20 01:05:15  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
-12-20 01:05:17  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=2 摘底色=0
-12-20 01:05:19  I [QQ] QQ:Dock 收起（聊天页已铺开）
-12-20 01:05:22  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
-12-20 01:05:22  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
-12-20 01:05:22  I [QQ] QQ:Dock 恢复显示
-12-20 01:05:22  I [QQ] QQ:玻璃位置 Rect(128, 1480 - 1152, 1684)（原生底栏 Rect(0, 2534 - 1280, 2772)）
-12-20 01:05:22  I [QQ] QQ:角标识别 消息=5 QUIBadge 自绘数字=5 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=5 mText="5"
-12-20 01:05:22  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
-12-20 01:05:22  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
-12-20 01:05:22  I [QQ] QQ:底栏伴生层压掉 View 1280x1
-12-20 01:05:22  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部条容器 RelativeLayout 1280x230
-12-20 01:05:22  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
-12-20 01:05:26  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=0 遍历=414 bandTop=2534 sh=2772
-12-20 01:05:26  I [QQ] QQ:导航栏那条上的层 tab=3 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
-12-20 01:05:26  I [QQ] QQ:底栏底色摘掉 底部条容器 RelativeLayout 1280x179
-12-20 01:05:26  I [QQ] QQ:切页底色清扫 tab=3 新增=0 累计压掉=2 摘底色=1
-12-20 01:05:26  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-20 01:05:26  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-20 01:05:28  I [QQ] QQ:Dock 收起（发起新页面，提前收）
-12-20 01:05:30  W [QQ] QQ:重试 10 次仍未认到底栏（com.qzone.reborn.feedpro.activity.QzoneFriendFeedProActivity）
-12-20 01:05:37  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
-12-20 01:05:37  I [QQ] QQ:角标识别 消息=6 QUIBadge 自绘数字=6 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=6 mText="6"
-12-20 01:05:37  I [QQ] QQ:角标识别 动态=0 无候选
-12-20 01:05:37  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
-12-20 01:05:37  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
-12-20 01:05:37  I [QQ] QQ:底栏底色摘掉 底部条容器 RelativeLayout 1280x179
-12-20 01:05:37  I [QQ] QQ:底栏伴生层压掉 View 1280x1
-12-20 01:05:37  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=OverScrollHeaderView 1280x2459 bottom=313/2772 已延高登记=0 遍历=264 bandTop=2534 sh=2772
-12-20 01:05:37  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x179 top=2552 bottom=2731/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 在滚动容器里 父=RedTouch
-12-20 01:05:38  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=2 摘底色=0
-12-20 01:05:38  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 RFWNavigationBarBackgroundView 1280x65
-12-20 01:05:38  I [QQ] QQ:底栏伴生层压掉 底栏上方装饰 QQNativeBlurViewWrapper 1280x313
-12-20 01:05:38  I [QQ] QQ:底栏底色摘掉 底栏上方容器 PanelIconLinearLayout 1280x140
-12-20 01:05:38  I [QQ] QQ:底栏底色摘掉 底栏上方容器 LinearLayout 1280x173
-12-20 01:05:38  I [QQ] QQ:Dock 收起（聊天页已铺开）
-12-20 01:05:41  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
-12-20 01:05:47  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
-12-20 01:05:47  I [QQ] QQ:Dock 恢复显示
-12-20 01:05:47  I [QQ] QQ:玻璃位置 Rect(128, 1480 - 1152, 1684)（原生底栏 Rect(0, 2534 - 1280, 2772)）
-12-20 01:05:47  I [QQ] QQ:角标识别 消息=5 QUIBadge 自绘数字=5 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=5 mText="5"
-12-20 01:05:47  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
-12-20 01:05:47  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部条容器 RelativeLayout 1280x230
-12-20 01:05:47  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
-12-20 01:05:47  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-20 01:05:47  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
-12-20 01:05:47  I [QQ] QQ:底栏伴生层压掉 View 1280x1
-12-20 01:05:57  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-20 01:05:58  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 遍历=1 bandTop=2534 sh=2772
-12-20 01:06:04  I [QQ] QQ:底栏伴生层压掉 底部条 RFWNavigationBarBackgroundView 1280x65
-12-20 01:06:04  I [QQ] QQ:底栏底色摘掉 底部条容器 PanelIconLinearLayout 1280x140
-12-20 01:06:04  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x313
-12-20 01:06:04  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
-12-20 01:06:04  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
-12-20 01:06:12  I [QQ] QQ:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=0 原因=原生底栏被宿主隐藏
-12-20 01:06:25  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=FrameLayout 1280x1709 bottom=1709/2772 已延高登记=0 遍历=266 bandTop=2534 sh=2772
-12-20 01:06:25  I [QQ] QQ:底栏伴生层压掉 View 1280x1
-12-20 01:06:25  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
-12-20 01:06:25  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-20 01:06:25  I [QQ] QQ:底栏伴生层压掉 底部条 RFWNavigationBarBackgroundView 1280x65
-12-20 01:06:25  I [QQ] QQ:Dock 收起（聊天页已铺开）
-12-20 01:06:25  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
-12-20 01:06:25  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
-12-20 01:06:25  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=0 原因=原生底栏被宿主隐藏
-12-20 01:06:32  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=1 焦点=1 原因=原生底栏被宿主隐藏
-12-20 01:06:33  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
-12-20 01:06:33  I [QQ] QQ:Dock 恢复显示
-12-20 01:06:33  I [QQ] QQ:角标识别 消息=5 QUIBadge 自绘数字=5 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=5 mText="5"
-12-20 01:06:33  I [QQ] QQ:角标识别 频道=0 无候选
-12-20 01:06:33  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
-12-20 01:06:33  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
-12-20 01:06:33  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
-12-20 01:06:33  I [QQ] QQ:底栏伴生层压掉 View 1280x1
-12-20 01:06:33  I [QQ] QQ:底栏伴生层压掉 模糊层 QQBlurViewWrapper 1280x313
-12-20 01:06:33  I [QQ] QQ:底栏伴生层压掉 模糊层 QQNativeBlurViewWrapper 1280x313
-12-20 01:10:47  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 遍历=1 bandTop=2534 sh=2772
-12-20 01:10:47  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-20 01:11:34  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 遍历=1 bandTop=2534 sh=2772
-12-20 01:11:34  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
-12-20 01:12:12  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
-12-20 01:12:12  I [QQ] QQ:角标识别 消息=6 QUIBadge 自绘数字=6 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=6 mText="6"
-12-20 01:12:12  I [QQ] QQ:角标识别 频道=0 无候选
-12-20 01:12:12  I [QQ] QQ:角标识别 联系人=0 无候选
-12-20 01:12:12  I [QQ] QQ:角标识别 动态=0 无候选
-12-20 01:12:12  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
-12-20 01:12:12  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
-12-20 01:12:12  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
-12-20 01:12:12  I [QQ] QQ:Dock 收起（侧栏 / 个人中心页面在前台）
-12-20 01:12:13  I [QQ] QQ:Dock 收起（发起新页面，提前收）
-12-20 01:12:13  I [QQ] QQ:Dock 自愈（宿主回到前台）
-12-20 01:12:13  I [QQ] QQ:Dock 恢复显示（侧栏关闭，快速放回）
-12-20 01:12:13  I [QQ] QQ:底栏底色摘掉 底部条容器 LinearLayout 1280x321
-12-20 01:12:13  I [QQ] QQ:Dock 收起（上面压了 QPublicFragmentActivity）
-12-20 01:12:13  I [QQ] QQ:Dock 收起（QPublicFragmentActivity 启动）
-12-20 01:12:15  W [QQ] QQ:重试 10 次仍未认到底栏（com.tencent.mobileqq.activity.QPublicFragmentActivity）
-12-20 01:12:24  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 1 · alpha 233 · luma 187 · 采样帧龄 -1ms
-12-20 01:12:24  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=187 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=2081/失败0 取景上移=开 票=1/0/7/2/0
-12-20 01:12:24  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
-12-20 01:12:24  I [拼多多] 拼多多:角标识别 聊天=0 无候选
-12-20 01:12:24  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=234px 目标底边=2460 dockTop=2473
-12-20 01:12:25  I [拼多多] Dock:拼多多底色急扫 格=4
-12-20 01:12:25  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
-12-20 01:12:28  I [拼多多] Dock:Dock 收起（同一 App 的另一页在前台）
-12-20 01:12:28  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=169px 目标底边=2460 dockTop=2473
-12-20 01:12:28  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2460 dockTop=2473
-12-20 01:12:34  I [得物] Dock:入口心跳 设置同步=有更新 日志=开
-12-20 01:12:34  I [得物] Dock:入口心跳 设置请求=已发
-12-20 01:12:37  I [得物] Dock:设置已同步（日志 开）
-12-20 01:12:37  I [得物] Dock:已挂上系统生命周期回调
-12-20 01:12:37  I [得物] 设置:收到设置界面的改动，立刻应用
-12-20 01:12:37  I [得物] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-20 01:12:37  I [得物] 得物:角标识别 探索=0 无候选
-12-20 01:12:37  I [得物] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
-12-20 01:12:37  I [得物] Dock:角标=[0, 0, 0, 0]
-12-20 01:12:37  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
-12-20 01:12:37  I [得物] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255
-12-20 01:12:37  W [得物] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 01:12:37  I [得物] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:12:37  I [得物] Dock:底栏采样基线 2 层
-12-20 01:12:37  I [得物] Dock:Dock 已挂上（com.shizhuang.duapp.modules.home.widget.TabLinearLayout 1280x227 @0,2545 tabs=4）
-12-20 01:12:37  I [得物] Dock:宿主策略 DW（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
-12-20 01:12:37  I [得物] [QQ玻璃] 玻璃已绘制
-12-20 01:12:37  I [得物] Dock:LiquidTab移植 —— 回收原生底栏占位 2 处（DW）
-12-20 01:12:37  I [得物] Dock:LiquidTab移植 —— 得物 走移植层（清 chrome / 回收占位 / 扫底栏带）
-12-20 01:12:37  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2249 pad 0→162px（末项可滚到 Dock 上方 4dp）
-12-20 01:12:37  I [得物] Dock:底栏底色摘掉 View 1280x227
-12-20 01:12:37  I [得物] Dock:底栏底色摘掉 DarkThemeView 1280x227
-12-20 01:12:37  I [得物] Dock:底栏伴生层压掉 FrameLayout 1280x227
-12-20 01:12:37  I [得物] Dock:底栏伴生层压掉 View 1280x227
-12-20 01:12:37  I [得物] Dock:底栏伴生层压掉 DarkThemeView 1280x227
-12-20 01:12:37  I [得物] Dock:底栏伴生层压掉 底栏整条 RelativeLayout 1280x195
-12-20 01:12:37  I [得物] Dock:底栏底色摘掉 底栏带里那条纯色 View 1280x2
-12-20 01:12:37  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→389px（末项可滚到 Dock 上方 4dp）
-12-20 01:12:37  I [得物] 得物:角标识别 探索=-1 ImageView 图片 10x10dp @66%,10% notice(imageview/iv_discovery_notice)
-12-20 01:12:37  I [得物] Dock:角标=[0, 0, -1, 0]
-12-20 01:12:38  I [得物] 设置:收到设置界面的改动，立刻应用
-12-20 01:12:38  I [得物] 背景采样:这条是纯色，取景上移 468px 再采
-12-20 01:12:40  I [得物] Dock:得物底色急扫 格=2
-12-20 01:12:40  I [得物] Dock:得物滚动补偿 RecyclerView 1280x2772 pad 0→247px（末项可滚到 Dock 上方 4dp）
-12-20 01:12:42  I [得物] Dock:得物底色急扫 格=3
-12-20 01:12:42  I [得物] Dock:得物滚动补偿 RecyclerView 1280x2334 pad 0→247px（末项可滚到 Dock 上方 4dp）
-12-20 01:12:42  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
-12-20 01:12:42  I [得物] Dock:得物底色急扫 格=1
-12-20 01:12:42  I [得物] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:12:44  I [得物] Dock:得物底色急扫 格=0
-12-20 01:12:44  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
-12-20 01:12:44  I [得物] Dock:得物底色急扫 格=1
-12-20 01:12:45  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
-12-20 01:12:47  I [得物] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 01:12:47  I [得物] 背景采样:还是纯色，再上移一级到 936px
-12-20 01:12:47  I [得物] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:12:50  I [得物] Dock:得物底色急扫 格=3
-12-20 01:12:50  I [得物] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2545 - 1280, 2772)）
-12-20 01:12:52  I [得物] Dock:得物底色急扫 格=2
-12-20 01:12:52  I [得物] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:12:52  I [得物] Dock:得物底色急扫 格=0
-12-20 01:12:54  I [得物] 背景采样:还是纯色，再上移一级到 1404px
-12-20 01:12:54  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→246px（末项可滚到 Dock 上方 4dp）
-12-20 01:12:55  I [得物] Dock:得物滚动补偿 FoldDisplayRecyclerView 1280x2476 pad 0→389px（末项可滚到 Dock 上方 4dp）
-12-20 01:12:58  I [得物] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 01:12:58  I [得物] 背景采样: frame · ok · 取景上移 1404 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1404 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:12:59  I [得物] 背景采样:还是纯色，再上移一级到 1872px
-12-20 01:13:02  I [得物] Dock:得物底色急扫 格=3
-12-20 01:13:03  I [得物] Dock:Dock 收起（发起新页面，提前收）
-12-20 01:13:12  I [百度贴吧] Dock:入口心跳 设置同步=有更新 日志=开
-12-20 01:13:12  I [百度贴吧] Dock:入口心跳 设置请求=已发
-12-20 01:13:14  I [百度贴吧] Dock:设置已同步（日志 开）
-12-20 01:13:14  I [百度贴吧] Dock:已挂上系统生命周期回调
-12-20 01:13:14  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
-12-20 01:13:14  I [百度贴吧] 贴吧:角标识别 消息=0 无候选
-12-20 01:13:14  I [百度贴吧] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-20 01:13:14  I [百度贴吧] Dock:角标=[0, 0, 0, 0, 0]
-12-20 01:13:14  I [百度贴吧] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2566 - 1280, 2707)）
-12-20 01:13:14  I [百度贴吧] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255
-12-20 01:13:14  W [百度贴吧] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 01:13:14  I [百度贴吧] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:13:14  I [百度贴吧] Dock:底栏采样基线 1 层
-12-20 01:13:14  I [百度贴吧] Dock:Dock 已挂上（com.baidu.tbadk.core.tabHost.FragmentTabWidget 1280x141 @0,2566 tabs=5）
-12-20 01:13:14  I [百度贴吧] Dock:宿主策略 TIEBA（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
-12-20 01:13:14  I [百度贴吧] [QQ玻璃] 玻璃已绘制
-12-20 01:13:14  I [百度贴吧] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-20 01:13:14  I [百度贴吧] Dock:内容铺到底栏下面（负底边距 141px，第 3 层）
-12-20 01:13:14  I [百度贴吧] Dock:贴吧管理按钮上抬=0 dockTop=2473 target=2441 lift=0
-12-20 01:13:16  I [百度贴吧] Dock:中间那颗原生按钮已去掉 RelativeLayout 56x56
-12-20 01:13:16  I [百度贴吧] Dock:中间那颗原生按钮的外层已去掉 LinearLayout 390x130
-12-20 01:13:16  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
-12-20 01:13:16  I [百度贴吧] 背景采样:这条是纯色，取景上移 468px 再采
-12-20 01:13:17  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=320
-12-20 01:13:17  I [百度贴吧] Dock:贴吧底色急扫 格=3
-12-20 01:13:17  I [百度贴吧] 贴吧:角标识别 消息=-1 MessageRedDotView 红点 16x16dp @61%,18% reddot(messagereddotview)
-12-20 01:13:17  I [百度贴吧] Dock:角标=[0, 0, 0, -1, 0]
-12-20 01:13:17  I [百度贴吧] Dock:贴吧底色急扫 格=4
-12-20 01:13:20  I [百度贴吧] Dock:贴吧管理按钮上抬=0 dockTop=2473 target=2441 lift=0
-12-20 01:13:20  I [百度贴吧] Dock:贴吧底色急扫 格=2
-12-20 01:13:20  I [百度贴吧] Dock:贴吧底色急扫 格=1
-12-20 01:13:21  I [百度贴吧] Dock:贴吧底色急扫 格=0
-12-20 01:13:21  I [百度贴吧] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:13:25  I [百度贴吧] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 01:13:25  I [百度贴吧] 背景采样:还是纯色，再上移一级到 936px
-12-20 01:13:27  I [百度贴吧] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:13:30  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=320
-12-20 01:13:30  I [百度贴吧] Dock:贴吧底色急扫 格=4
-12-20 01:13:31  I [百度贴吧] Dock:贴吧底色急扫 格=3
-12-20 01:13:31  I [百度贴吧] Dock:贴吧管理按钮上抬=0 dockTop=2473 target=2441 lift=0
-12-20 01:13:31  I [百度贴吧] Dock:贴吧底色急扫 格=0
-12-20 01:13:31  I [百度贴吧] 背景采样:还是纯色，再上移一级到 1404px
-12-20 01:13:31  I [百度贴吧] 背景采样: frame · ok · 取景上移 1404 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1404 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:13:33  I [百度贴吧] Dock:贴吧底色急扫 格=1
-12-20 01:13:33  I [百度贴吧] Dock:贴吧底色急扫 格=2
-12-20 01:13:34  I [百度贴吧] Dock:贴吧底色急扫 格=0
-12-20 01:13:36  I [百度贴吧] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 01:13:37  I [百度贴吧] 背景采样: frame · ok · 取景上移 1404 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1404 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:13:37  I [百度贴吧] 背景采样:还是纯色，再上移一级到 1872px
-12-20 01:14:30  I [微信] 微信:角标识别 微信=0 无候选
-12-20 01:14:30  I [微信] 微信:角标识别 通讯录=0 无候选
-12-20 01:14:30  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-20 01:14:30  I [微信] 背景采样: frame · ok · 取景上移 976 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 976 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:14:30  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
-12-20 01:14:31  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
-12-20 01:14:33  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-20 01:14:33  I [微信:appbrand0] 设置:已挂上即时同步通道
-12-20 01:14:34  I [微信] 设置:检测到新配置，重新应用
-12-20 01:14:35  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-20 01:14:35  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:14:40  I [微信] 背景采样:还是纯色，再上移一级到 488px
-12-20 01:14:40  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:14:41  I [百度贴吧] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=LayerDrawable fg=- 原始alpha=1.0 子=4
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 View 1280x141@2631,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 DrawerLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 DrawerFullDragLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 FragmentTabHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
-12-20 01:14:41  I [百度贴吧] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
-12-20 01:14:45  I [微信] 背景采样:还是纯色，再上移一级到 732px
-12-20 01:14:45  I [微信] 转发导航点击 → 第 1 格 (480,89)
-12-20 01:14:45  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
-12-20 01:14:45  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-20 01:14:45  I [微信] 背景采样: frame · ok · 取景上移 732 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 732 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:14:45  I [微信] 转发导航点击 → 第 0 格 (160,89)
-12-20 01:14:47  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-20 01:14:47  I [微信] 转发导航点击 → 第 2 格 (800,89)
-12-20 01:14:47  I [微信] 转发导航点击 → 第 3 格 (1120,89)
-12-20 01:14:47  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
-12-20 01:14:47  I [微信] 转发导航点击 → 第 0 格 (160,89)
-12-20 01:14:48  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
-12-20 01:15:53  I [百度贴吧] 贴吧:角标识别 消息=-1 MessageRedDotView 红点 16x16dp @61%,18% reddot(messagereddotview)
-12-20 01:15:53  I [百度贴吧] 背景采样: frame · ok · 取景上移 1872 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1872 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:16:00  I [百度贴吧] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
-12-20 01:17:12  I [百度贴吧] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
-12-20 01:20:30  I [百度贴吧] Dock:Dock 收起（同一 App 的另一页在前台）
-12-20 01:20:30  I [百度贴吧] 贴吧:角标识别 消息=-1 MessageRedDotView 红点 16x16dp @61%,18% reddot(messagereddotview)
-12-20 01:20:30  I [百度贴吧] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:20:30  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=320
-12-20 01:20:31  I [百度贴吧] Dock:贴吧底色急扫 格=4
-12-20 01:20:33  I [百度贴吧] Dock:贴吧底色急扫 格=3
-12-20 01:20:33  I [百度贴吧] Dock:Dock 收起（发起新页面，提前收）
-12-20 01:20:33  I [百度贴吧] Dock:贴吧管理按钮钉底修正 diff=-65 bottom=2376 target=2441 ty=-255 h=192 scaleY=1.0 pressed=true
-12-20 01:20:33  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=255
-12-20 01:20:33  I [百度贴吧] Dock:底栏底色摘掉 铺底导航栏底色 View 1280x65
-12-20 01:20:33  I [百度贴吧] Dock:Dock 自愈（宿主回到前台）
-12-20 01:20:35  I [百度贴吧] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:20:35  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=320
-12-20 01:20:35  I [百度贴吧] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=LayerDrawable fg=- 原始alpha=1.0 子=4
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 View 1280x141@2631,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 DrawerLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 DrawerFullDragLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 FragmentTabHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
-12-20 01:20:35  I [百度贴吧] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
-12-20 01:20:35  I [百度贴吧] Dock:贴吧底色急扫 格=4
-12-20 01:20:37  I [百度贴吧] Dock:Dock 收起（发起新页面，提前收）
-12-20 01:20:37  I [百度贴吧] Dock:贴吧管理按钮钉底修正 diff=-65 bottom=2376 target=2441 ty=-255 h=192 scaleY=1.0 pressed=false
-12-20 01:20:37  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=255
-12-20 01:20:37  I [百度贴吧] Dock:Dock 自愈（宿主回到前台）
-12-20 01:24:50  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
-12-20 01:24:50  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
-12-20 01:25:09  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
-12-20 01:25:09  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
-12-20 01:25:19  I [微信] 背景采样: frame · ok · 取景上移 976 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 976 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 01:25:19  I [微信] 设置:检测到新配置，重新应用
-12-20 01:25:20  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-20 13:11:52  I [腾讯先锋] Dock:入口心跳 设置同步=有更新 日志=开
-12-20 13:11:52  I [腾讯先锋] Dock:入口心跳 设置请求=已发
-12-20 13:11:55  I [腾讯先锋] Dock:设置已同步（日志 开）
-12-20 13:11:55  I [腾讯先锋] Dock:已挂上系统生命周期回调
-12-20 13:11:55  I [腾讯先锋] 设置:收到设置界面的改动，立刻应用
-12-20 13:11:56  I [腾讯先锋] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-20 13:11:56  I [腾讯先锋] Dock:角标=[0, 0, 0, 0, 0]
-12-20 13:11:56  I [腾讯先锋] Dock:玻璃位置 Rect(81, 2462 - 1199, 2680)（原生底栏 Rect(0, 2516 - 1280, 2707)）
-12-20 13:11:56  I [腾讯先锋] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x490 · 1280x490 · 视频层 0 · alpha 0 · luma 255
-12-20 13:11:56  W [腾讯先锋] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 13:11:56  I [腾讯先锋] 背景采样: frame · ok · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:11:56  I [腾讯先锋] Dock:底栏采样基线 1 层
-12-20 13:11:56  I [腾讯先锋] Dock:Dock 已挂上（com.tencent.gamermm.ui.widget.tablayout.GamerBottomTabLayout 1280x191 @0,2516 tabs=5）
-12-20 13:11:56  I [腾讯先锋] Dock:宿主策略 TXF（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
-12-20 13:11:56  I [腾讯先锋] [QQ玻璃] 玻璃已绘制
-12-20 13:11:56  I [腾讯先锋] Dock:滚动容器 BanScrollViewPager 1280x2581 top=0 bottom=2581 padB=0 clipPad=1 子=5
-12-20 13:11:56  I [腾讯先锋] Dock:滚动容器 NestedScrollView 1280x2581 top=0 bottom=2581 padB=0 clipPad=1 子=1
-12-20 13:11:56  I [腾讯先锋] Dock:滚动容器 ViewPager 1280x2581 top=0 bottom=2581 padB=0 clipPad=1 子=3
-12-20 13:11:56  I [腾讯先锋] Dock:滚动容器 ViewPager 1280x2279 top=302 bottom=2581 padB=0 clipPad=1 子=0
-12-20 13:11:56  I [腾讯先锋] Dock:带内诊断 屏高=2772 带=2580~2772 命中=41 [DecorView 1280x2772 @0 padB=0 clipPad=1 bg=ColorDrawable a=100 子=4] [LinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [FrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [FitWindowsLinearLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=2] [ContentFrameLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=1] [CommonCoordinatorLayout 1280x2772 @0 padB=0 clipPad=1 bg=- a=100 子=3] [ConstraintLayout 1280x2772 @0 padB=0 clipPad=1 bg=ColorDraw
-12-20 13:11:56  I [腾讯先锋] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-20 13:11:56  I [腾讯先锋] Dock:内容铺到底栏下面（负底边距 191px，第 1 层）
-12-20 13:11:56  I [腾讯先锋] Dock:腾讯先锋摘掉底栏同框底色层 View 1280x191
-12-20 13:11:56  I [腾讯先锋] Dock:内容区已铺到屏底 BanScrollViewPager 1280x0 → 2772
-12-20 13:11:56  I [腾讯先锋] Dock:内容区已铺到屏底 CommonCoordinatorLayout 1280x-1 → 2772
-12-20 13:11:56  I [腾讯先锋] Dock:内容区已铺到屏底 RelativeLayout 1280x-1 → 2772
-12-20 13:11:56  I [腾讯先锋] Dock:内容区已铺到屏底 ConstraintLayout 1280x-1 → 2772
-12-20 13:11:56  I [腾讯先锋] Dock:内容区已铺到屏底 UfoSmartRefreshLayout 1280x-1 → 2772
-12-20 13:11:56  I [腾讯先锋] Dock:内容区已铺到屏底 NestedScrollView 1280x-1 → 2772
-12-20 13:11:56  I [腾讯先锋] Dock:内容区已铺到屏底 ViewPager 1280x0 → 2772
-12-20 13:11:56  I [腾讯先锋] Dock:内容区已铺到屏底 ViewPager 1280x0 → 2470
-12-20 13:11:56  I [腾讯先锋] Dock:底栏命中链 (640,2677)：[DecorView 1280x2772@0 bg=ColorDrawable a=1.00, LinearLayout 1280x2772@0 bg=- a=1.00, View 1280x191@2516 bg=- a=1.00, FrameLayout 1280x2772@0 bg=- a=1.00, FitWindowsLinearLayout 1280x2772@0 bg=- a=1.00, ContentFrameLayout 1280x2772@0 bg=- a=1.00, CommonCoordinatorLayout 1280x2772@0 bg=- a=1.00, ConstraintLayout 1280x2772@0 bg=ColorDrawable a=1.00, GamerBottomTabLayout 1280x191@2581 bg=ColorDrawable a=0.00, LinearLayout 1280x191@2581 bg=- a=1.00]
-12-20 13:11:56  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）BanScrollViewPager
-12-20 13:11:56  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）CommonCoordinatorLayout
-12-20 13:11:56  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）RelativeLayout
-12-20 13:11:56  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）ConstraintLayout
-12-20 13:11:56  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）UfoSmartRefreshLayout
-12-20 13:11:56  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）NestedScrollView
-12-20 13:11:56  I [腾讯先锋] 设置:收到设置界面的改动，立刻应用
-12-20 13:11:56  I [腾讯先锋] Dock:中间那颗原生按钮已去掉 AppCompatImageView 103x7
-12-20 13:11:56  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1170x107
-12-20 13:11:56  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1171x116
-12-20 13:11:58  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1171x116
-12-20 13:11:58  I [腾讯先锋] 背景采样:这条是纯色，取景上移 490px 再采
-12-20 13:12:01  I [腾讯先锋] 背景采样: frame · ok · 取景上移 490 · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 取景上移 490 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:12:03  I [腾讯先锋] Dock:腾讯先锋底色急扫 格=4
-12-20 13:12:03  I [腾讯先锋] 背景采样:还是纯色，再上移一级到 980px
-12-20 13:12:05  I [腾讯先锋] Dock:腾讯先锋底色急扫 格=0
-12-20 13:12:05  I [腾讯先锋] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 View 1280x191@2581,2772 bg=- fg=- 原始alpha=1.0 子=0
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 CommonCoordinatorLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
-12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
-12-20 13:12:05  I [腾讯先锋] 背景采样: frame · ok · 取景上移 980 · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 取景上移 980 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:12:07  I [腾讯先锋] Dock:底栏命中链 (640,2677)：[DecorView 1280x2772@0 bg=ColorDrawable a=1.00, LinearLayout 1280x2772@0 bg=- a=1.00, View 1280x191@2581 bg=- a=1.00, FrameLayout 1280x2772@0 bg=- a=1.00, FitWindowsLinearLayout 1280x2772@0 bg=- a=1.00, ContentFrameLayout 1280x2772@0 bg=- a=1.00, CommonCoordinatorLayout 1280x2772@0 bg=- a=1.00, ConstraintLayout 1280x2772@0 bg=ColorDrawable a=1.00, GamerBottomTabLayout 1280x191@2581 bg=- a=0.00, BanScrollViewPager 1280x2772@0 bg=- a=1.00, LinearLayout 1280x191@2581 
-12-20 13:12:07  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1226x143
-12-20 13:12:07  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 AppCompatImageView 1137x2
-12-20 13:12:07  I [腾讯先锋] Dock:腾讯先锋底部弹窗开，导航栏还原原生 popups=0
-12-20 13:12:08  I [腾讯先锋] Dock:腾讯先锋底部弹窗关，导航栏恢复透明
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）ConstraintLayout
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）BanScrollViewPager
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）CommonCoordinatorLayout
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）RelativeLayout
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）ConstraintLayout
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）UfoSmartRefreshLayout
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）NestedScrollView
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）CommonCoordinatorLayout
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）UfoSmartRefreshLayout
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）LinearLayout
-12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）RecyclerView
-12-20 13:12:08  I [腾讯先锋] Dock:腾讯先锋底部弹窗开，导航栏还原原生 popups=0
-12-20 13:12:08  I [腾讯先锋] Dock:中间那颗原生按钮已去掉 AppCompatImageView 103x7
-12-20 13:12:08  I [腾讯先锋] Dock:底栏底色摘掉 铺底导航栏底色 View 1280x65
-12-20 13:12:08  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1171x116
-12-20 13:12:10  I [腾讯先锋] 背景采样:还是纯色，再上移一级到 1470px
-12-20 13:12:10  I [腾讯先锋] Dock:腾讯先锋底色急扫 格=4
-12-20 13:12:12  I [腾讯先锋] Dock:Dock 收起（同一 App 的另一页在前台）
-12-20 13:12:19  I [丝目] Dock:入口心跳 设置同步=有更新 日志=开
-12-20 13:12:19  I [丝目] Dock:入口心跳 设置请求=已发
-12-20 13:12:19  I [丝目] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-20 13:12:21  I [丝目] Dock:设置已同步（日志 开）
-12-20 13:12:21  I [丝目] Dock:已挂上系统生命周期回调
-12-20 13:12:21  I [丝目] 设置:收到设置界面的改动，立刻应用
-12-20 13:12:21  I [丝目] Dock:Activity resume com.wuhui.magpie.ui.main.SplashActivity
-12-20 13:12:21  I [丝目] 丝目:角标识别 消息=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
-12-20 13:12:21  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
-12-20 13:12:21  I [丝目] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-20 13:12:21  I [丝目] Dock:角标=[0, 0, 0, 0, 0]
-12-20 13:12:21  I [丝目] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2528 - 1280, 2707)）
-12-20 13:12:21  I [丝目] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-20 13:12:21  W [丝目] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-20 13:12:21  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:12:21  I [丝目] Dock:底栏采样基线 1 层
-12-20 13:12:21  I [丝目] Dock:Dock 已挂上（android.widget.LinearLayout 1280x179 @0,2528 tabs=5）
-12-20 13:12:21  I [丝目] Dock:宿主策略 SM（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
-12-20 13:12:21  I [丝目] [QQ玻璃] 玻璃已绘制
-12-20 13:12:21  I [丝目] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（SM）
-12-20 13:12:21  I [丝目] Dock:LiquidTab移植 —— 丝目 走移植层（清 chrome / 回收占位 / 扫底栏带）
-12-20 13:12:21  I [丝目] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-20 13:12:21  I [丝目] Dock:窗口链拉到屏底（第 1 次，com.wuhui.magpie）
-12-20 13:12:21  I [丝目] Dock:丝目导航inset归零重装（原监听器=）
-12-20 13:12:21  I [丝目] Dock:丝目container拉满 底=2528/2707
-12-20 13:12:21  I [丝目] Dock:丝目逐格 选中格=0 container底=2528/2707 containerBg=无 页面根=LinearLayout 底=2528 bg=无 rootBg=无 decorBg=#ff100e1c
-12-20 13:12:21  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 顶=0 高=2220 底=2220 padB=0 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=312px 卡片窗底=2528 container底=2528/2707 decorBg=#ff100e1c 按钮行=无卡片外按钮行
-12-20 13:12:23  I [丝目] 设置:收到设置界面的改动，立刻应用
-12-20 13:12:27  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:12:27  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=无 rootBg=无 decorBg=#ff100e1c
-12-20 13:12:27  I [丝目] Dock:丝目铺底 选中格=3 containerBg=无 rootBg=无 container底=2772/2772 decorBg=#ff100e1c
-12-20 13:12:27  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=无 滚动容器=0 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
-12-20 13:12:27  I [丝目] Dock:丝目底色急扫 格=3
-12-20 13:12:27  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:28  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:29  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
-12-20 13:12:29  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:29  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
-12-20 13:12:29  I [丝目] Dock:丝目底色急扫 格=1
-12-20 13:12:29  I [丝目] 丝目:角标识别 消息=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
-12-20 13:12:31  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:31  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:12:32  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-20 13:12:32  I [丝目] Dock:窗口链拉到屏底（第 3 次，com.wuhui.magpie）
-12-20 13:12:32  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2399
-12-20 13:12:32  I [丝目] Dock:Dock 自愈（宿主回到前台）
-12-20 13:12:32  I [丝目] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
-12-20 13:12:32  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:34  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:34  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
-12-20 13:12:34  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
-12-20 13:12:34  I [丝目] Dock:丝目底色急扫 格=2
-12-20 13:12:34  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=3823/2772 在滚动容器里
-12-20 13:12:34  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:34  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
-12-20 13:12:34  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
-12-20 13:12:34  I [丝目] 丝目:角标识别 消息=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
-12-20 13:12:34  I [丝目] 丝目:角标识别 动态=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
-12-20 13:12:34  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
-12-20 13:12:34  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
-12-20 13:12:35  I [丝目] Dock:丝目底色急扫 格=3
-12-20 13:12:35  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:35  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:35  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
-12-20 13:12:35  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
-12-20 13:12:35  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
-12-20 13:12:35  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
-12-20 13:12:35  I [丝目] Dock:丝目底色急扫 格=2
-12-20 13:12:35  I [丝目] 丝目:角标识别 动态=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
-12-20 13:12:36  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
-12-20 13:12:36  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:36  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
-12-20 13:12:36  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:36  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:12:36  I [丝目] Dock:丝目底色急扫 格=3
-12-20 13:12:36  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
-12-20 13:12:38  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:38  I [丝目] Dock:丝目逐格 选中格=2 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
-12-20 13:12:38  I [丝目] Dock:丝目逐格应用 选中格=2 页面根=LinearLayout 底=2772 bg=无 滚动容器=2 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
-12-20 13:12:38  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:38  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
-12-20 13:12:38  I [丝目] Dock:丝目底色急扫 格=2
-12-20 13:12:38  I [丝目] 丝目:角标识别 动态=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
-12-20 13:12:39  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:39  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
-12-20 13:12:39  I [丝目] Dock:底栏伴生层压掉 底栏整条 RelativeLayout 1280x195
-12-20 13:12:41  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:41  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:41  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
-12-20 13:12:41  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:12:41  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
-12-20 13:12:41  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
-12-20 13:12:41  I [丝目] Dock:丝目逐格应用 选中格=4 页面根=ScrollView 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
-12-20 13:12:42  I [丝目] Dock:丝目底色急扫 格=4
-12-20 13:12:42  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
-12-20 13:12:42  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:42  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
-12-20 13:12:42  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ChatActivity）
-12-20 13:12:42  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-20 13:12:42  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
-12-20 13:12:42  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:42  I [丝目] Dock:底栏带层 View 1280x179@2593,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
-12-20 13:12:42  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-20 13:12:42  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:12:42  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-20 13:12:42  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:42  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:12:42  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:12:42  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:42  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:42  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
-12-20 13:12:44  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
-12-20 13:12:44  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:45  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
-12-20 13:12:47  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:12:47  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
-12-20 13:12:47  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:47  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
-12-20 13:12:47  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:47  I [丝目] Dock:丝目底色急扫 格=3
-12-20 13:12:48  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:48  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:49  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:49  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:51  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:51  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:12:53  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:53  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-20 13:12:53  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:53  I [丝目] Dock:窗口链拉到屏底（第 5 次，com.wuhui.magpie）
-12-20 13:12:54  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:54  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ChatActivity）
-12-20 13:12:54  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-20 13:12:54  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
-12-20 13:12:54  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:54  I [丝目] Dock:底栏带层 View 1280x179@2593,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
-12-20 13:12:54  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-20 13:12:54  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:12:54  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-20 13:12:54  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:54  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:12:54  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:12:54  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:54  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:12:54  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
-12-20 13:12:56  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:56  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:12:56  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=3823/2772 在滚动容器里
-12-20 13:12:56  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:12:56  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
-12-20 13:12:58  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:12:58  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-20 13:12:58  I [丝目] Dock:窗口链拉到屏底（第 7 次，com.wuhui.magpie）
-12-20 13:12:59  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:00  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-20 13:13:00  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:00  I [丝目] Dock:Dock 自愈（宿主回到前台）
-12-20 13:13:00  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:02  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:04  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:04  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:04  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
-12-20 13:13:05  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:13:05  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:07  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:07  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-20 13:13:07  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:07  I [丝目] Dock:窗口链拉到屏底（第 11 次，com.wuhui.magpie）
-12-20 13:13:09  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:11  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:11  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:12  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:14  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:14  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
-12-20 13:13:15  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:15  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:17  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:19  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:19  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=3823/2772 在滚动容器里
-12-20 13:13:19  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:19  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
-12-20 13:13:20  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:22  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:22  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:24  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:25  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
-12-20 13:13:25  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-20 13:13:25  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
-12-20 13:13:25  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:13:25  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:13:25  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:13:25  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-20 13:13:25  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:13:25  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
-12-20 13:13:25  I [丝目] Dock:底栏带层 LinearLayout 1280x179@2593,2772 bg=- fg=- 原始alpha=1.0 [已压] [已摘底色] 子=5
-12-20 13:13:25  I [丝目] Dock:底栏带层 CoordinatorLayout 1280x2464@308,2772 bg=- fg=- 原始alpha=1.0 子=3
-12-20 13:13:25  I [丝目] Dock:底栏带层 SwipeRefreshLayout 1280x2464@308,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-20 13:13:25  I [丝目] Dock:底栏带层 RecyclerView 1280x2464@308,2772 bg=- fg=- 原始alpha=1.0 子=10
-12-20 13:13:25  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:26  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:26  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:28  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:29  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:29  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:31  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:31  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:13:32  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:32  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-20 13:13:32  I [丝目] Dock:窗口链拉到屏底（第 13 次，com.wuhui.magpie）
-12-20 13:13:32  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:34  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:34  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
-12-20 13:13:36  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:37  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:37  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:39  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:40  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:40  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=3823/2772 在滚动容器里
-12-20 13:13:40  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:40  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
-12-20 13:13:42  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:44  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:44  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:45  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
-12-20 13:13:45  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:47  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:47  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:49  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:49  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-20 13:13:49  I [丝目] 丝目:角标识别 消息=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
-12-20 13:13:49  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
-12-20 13:13:50  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:50  I [丝目] Dock:Dock 收起（发起新页面，提前收）
-12-20 13:13:50  I [丝目] Dock:Dock 自愈（宿主回到前台）
-12-20 13:13:50  I [丝目] Dock:窗口链拉到屏底（第 15 次，com.wuhui.magpie）
-12-20 13:13:52  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
-12-20 13:13:52  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
-12-20 13:13:54  I [微信] 底栏:聊天/二级页启动信号 ChattingMainUI，当帧收起
-12-20 13:13:54  W [微信] 底栏:ChattingMainUI 启动，已收起（不等 onResume）
+attingMainUI 启动，已收起（不等 onResume）
 12-20 13:13:54  I [微信] 微信:角标识别 微信=2 TextView "2" 18x18dp @65%,27% 红底
 12-20 13:13:54  I [微信] 微信:角标识别 通讯录=0 无候选
 12-20 13:13:54  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
@@ -2144,3 +998,145 @@ rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-20 13:28:26  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=88 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 89 · 采样帧龄 54ms
 12-20 13:28:26  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=91 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 89 · 采样帧龄 68ms
 12-20 13:28:26  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 107 · 采样帧龄 33ms
+12-20 13:28:29  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 108 · 采样帧龄 417ms
+12-20 13:28:29  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=62 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 108 · 采样帧龄 800ms
+12-20 13:28:29  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 108 · 采样帧龄 1015ms
+12-20 13:28:30  I [快手] Dock:视频流收起成按钮（上滑翻页）
+12-20 13:28:30  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 108 · 采样帧龄 2128ms
+12-20 13:28:30  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 108 · 采样帧龄 2348ms
+12-20 13:28:30  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 2520ms
+12-20 13:28:30  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 13:28:30  I [快手] Dock:视频流展开（回滑）
+12-20 13:28:30  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=100 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 3002ms
+12-20 13:28:32  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 183 · 采样帧龄 3581ms
+12-20 13:28:34  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 183 · 采样帧龄 25ms
+12-20 13:28:36  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=96 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 83 · 采样帧龄 23ms
+12-20 13:28:36  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=88 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 73 · 采样帧龄 23ms
+12-20 13:28:36  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=79 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 66 · 采样帧龄 21ms
+12-20 13:28:36  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=72 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 57 · 采样帧龄 20ms
+12-20 13:28:36  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=70 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 57 · 采样帧龄 37ms
+12-20 13:28:36  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=67 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 49 · 采样帧龄 25ms
+12-20 13:28:36  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=64 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 46 · 采样帧龄 21ms
+12-20 13:28:36  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=62 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 39 · 采样帧龄 24ms
+12-20 13:28:36  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=72 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 39 · 采样帧龄 19ms
+12-20 13:28:36  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 51 · 采样帧龄 36ms
+12-20 13:28:38  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 149 · 采样帧龄 93ms
+12-20 13:28:38  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 149 · 采样帧龄 81ms
+12-20 13:28:38  I [快手] Dock:视频流收起成按钮（上滑翻页）
+12-20 13:28:38  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=94 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 149 · 采样帧龄 280ms
+12-20 13:28:38  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 149 · 采样帧龄 487ms
+12-20 13:28:38  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 149 · 采样帧龄 783ms
+12-20 13:28:38  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 149 · 采样帧龄 973ms
+12-20 13:28:40  I [快手] Dock:视频流展开（点圆展开）
+12-20 13:28:40  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 149 · 采样帧龄 1524ms
+12-20 13:28:40  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 2520ms
+12-20 13:28:40  I [快手] Dock:视频流收起成按钮（上滑翻页）
+12-20 13:28:40  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=54 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 2614ms
+12-20 13:28:41  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 13:28:41  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2770ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:28:41  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2822ms
+12-20 13:28:41  I [快手] Dock:快手频道底色带 延伸=11 清带=0 类=PressControlSpeedFrameLayout SlideHorizontalAtlasPlayer SlideHorizontalAtlasItemView PhotosScaleHelpView TouchDelegateFrameLayout  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=PressControlSpeedFrameLayout h=2629 gap=143 video=1 padB=0; SlideHorizontalAtlasPlayer h=1802 gap=675 video=0 padB=0; SlideHorizontalAtlasItemView h=1802 gap=675 video=0 padB=0; PhotosScaleHelpView h=2629 gap=143 video=0 padB=0; TouchDelegateFrameLayout h=2629 gap=143 video=0 padB=0; 
+12-20 13:28:41  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=KwaiImageView  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=KwaiImageView h=1704 gap=458 video=0 padB=0; 
+12-20 13:28:41  I [快手] Dock:视频流展开（回滑）
+12-20 13:28:41  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 13:28:41  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 3474ms
+12-20 13:28:41  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 13:28:41  I [快手] Dock:快手频道底色带 延伸=2 清带=0 类=SlideHorizontalAtlasItemView KwaiImageView  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=SlideHorizontalAtlasItemView h=2334 gap=123 video=0 padB=0; KwaiImageView h=1704 gap=438 video=0 padB=0; 
+12-20 13:28:43  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 13:28:43  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=KwaiImageView  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=KwaiImageView h=1280 gap=457 video=0 padB=0; 
+12-20 13:28:44  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 13:28:46  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 7779ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:28:50  I [快手] Dock:视频流收起成按钮（上滑翻页）
+12-20 13:28:50  I [快手] Dock:快手频道底色带 延伸=2 清带=0 类=SlideHorizontalAtlasItemView KwaiImageView  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=SlideHorizontalAtlasItemView h=2334 gap=183 video=0 padB=0; KwaiImageView h=1704 gap=498 video=0 padB=0; 
+12-20 13:28:50  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 12389ms
+12-20 13:28:50  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 13:28:50  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
+12-20 13:28:50  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 12650ms
+12-20 13:28:50  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=63 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 12815ms
+12-20 13:28:50  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 13023ms
+12-20 13:28:50  I [快手] Dock:视频流展开（回滑）
+12-20 13:28:50  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=100 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 13242ms
+12-20 13:28:53  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 13:28:53  I [快手] Dock:整屏祖先带底色，不摘（摘了整页会发黑） KCubeContainerFrameLayout 1280x2772
+12-20 13:28:53  I [快手] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-20 13:28:53  I [快手] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:28:53  I [快手] Dock:底栏带层 View 1280x143@2629,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-20 13:28:53  I [快手] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:28:53  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-20 13:28:53  I [快手] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:28:53  I [快手] Dock:底栏带层 RootFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:28:53  I [快手] Dock:底栏带层 ComboAnimView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-20 13:28:53  I [快手] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:28:53  I [快手] Dock:底栏带层 KwaiSlidingPaneLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:28:53  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:28:53  I [快手] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:28:53  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 102 · 采样帧龄 14539ms
+12-20 13:28:55  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 101 · 采样帧龄 453ms
+12-20 13:28:55  I [快手] Dock:视频流收起成按钮（上滑翻页）
+12-20 13:28:55  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 13:28:55  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 101 · 采样帧龄 1031ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:28:55  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 101 · 采样帧龄 1178ms
+12-20 13:28:55  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
+12-20 13:28:55  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 101 · 采样帧龄 1180ms
+12-20 13:28:55  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 101 · 采样帧龄 1395ms
+12-20 13:28:55  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 101 · 采样帧龄 1610ms
+12-20 13:28:57  I [快手] Dock:视频流展开（点圆展开）
+12-20 13:28:57  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 101 · 采样帧龄 2461ms
+12-20 13:28:57  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 13:28:57  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2548ms
+12-20 13:28:57  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2548ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:28:57  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:28:57  I [快手] Dock:快手选中探针=0 标签色=0:ffffffff,ffb5b5b6,ffb5b5b6,ffb5b5b6,
+12-20 13:28:57  I [快手] Dock:快手频道底色带 延伸=6 清带=1 类=KCubeContainerFrameLayout ScrollStrategyViewPager FrameLayout ConstraintLayout ConstraintLayout ConstraintLayout ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=KCubeContainerFrameLayout h=2707 gap=65 video=0 padB=0; ScrollStrategyViewPager h=2707 gap=65 video=0 padB=0; FrameLayout h=2707 gap=65 video=0 padB=0; ConstraintLayout h=2291 gap=205 video=0 padB=0; ConstraintLayout h=2291 gap=205 video=0 padB=0; 
+12-20 13:28:57  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
+12-20 13:28:57  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:28:57  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 3246ms
+12-20 13:28:57  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:28:57  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:28:57  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:28:57  I [快手] Dock:快手底色急扫 格=0
+12-20 13:29:00  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:29:00  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:29:00  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:29:00  I [快手] Dock:快手频道底色带 延伸=1 清带=1 类=FrameLayout ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=FrameLayout h=2707 gap=65 video=0 padB=0; 
+12-20 13:29:00  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:29:00  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:29:00  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:29:03  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 7760ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:29:03  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:29:03  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:29:03  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:29:03  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 13:29:04  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:29:04  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:29:04  I [快手] Dock:快手频道底色带 延伸=1 清带=1 类=AlwaysInterceptTouchEventCoordinatorLayout ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=AlwaysInterceptTouchEventCoordinatorLayout h=2707 gap=65 video=0 padB=0; 
+12-20 13:29:04  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:29:04  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:29:04  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:29:04  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:29:05  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 13:29:05  I [快手] Dock:入口心跳 设置请求=已发
+12-20 13:29:05  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:29:05  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:29:05  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:29:05  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:29:05  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:29:05  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:29:05  I [快手] Dock:设置已同步（日志 开）
+12-20 13:29:05  I [快手] 设置:收到设置界面的改动，立刻应用
+12-20 13:29:05  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:29:05  I [快手] 背景采样：检测到视频层 1 个（TextureViewProxy）
+12-20 13:29:05  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 11684ms
+12-20 13:29:05  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=23 停采=false ok · 1280x468 · 视频层 1 · alpha 57 · luma 38 · 采样帧龄 11749ms
+12-20 13:29:07  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
+12-20 13:29:07  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=28 停采=false ok · 1280x468 · 视频层 1 · alpha 66 · luma 45 · 采样帧龄 29ms
+12-20 13:29:07  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=34 停采=false ok · 1280x468 · 视频层 1 · alpha 86 · luma 58 · 采样帧龄 49ms
+12-20 13:29:07  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=38 停采=false ok · 1280x468 · 视频层 1 · alpha 95 · luma 65 · 采样帧龄 45ms
+12-20 13:29:07  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 95 · luma 64 · 采样帧龄 37ms
+12-20 13:29:07  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=40 停采=false ok · 1280x468 · 视频层 1 · alpha 95 · luma 64 · 采样帧龄 33ms
+12-20 13:29:07  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=41 停采=false ok · 1280x468 · 视频层 1 · alpha 105 · luma 71 · 采样帧龄 43ms
+12-20 13:29:07  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=25 停采=false ok · 1280x468 · 视频层 1 · alpha 105 · luma 70 · 采样帧龄 42ms
+12-20 13:29:07  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=23 停采=false ok · 1280x468 · 视频层 1 · alpha 66 · luma 44 · 采样帧龄 47ms
+12-20 13:29:07  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 57 · luma 34 · 采样帧龄 92ms
+12-20 13:29:07  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 13:29:07  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 57 · luma 34 · 采样帧龄 425ms · 当前只画内容树，未发现视频 Surface/Texture 层
