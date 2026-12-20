@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:11:29
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:18:14
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 aceView）
@@ -1242,3 +1242,28 @@ aceView）
 12-20 14:11:27  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
 12-20 14:11:27  I [微信] 背景采样：检测到视频层 1 个（DynamicBackgroundGLSurfaceView）
 12-20 14:11:27  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 1 · alpha 255 · luma 240
+12-20 14:11:30  I [微信] 底栏:聊天进入，当帧收起 source=native-bar-gone wasVisible=true hideCost=0ms
+12-20 14:11:30  I [微信] 底栏:显隐信号被拒 source=layout-probe-return reason=chat-node-never-seen page=LauncherUI
+12-20 14:11:30  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 14:11:30  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:11:30  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 14:11:32  I [微信] 背景采样：检测到视频层 1 个（DynamicBackgroundGLSurfaceView）
+12-20 14:11:32  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 1 · alpha 255 · luma 240
+12-20 14:11:32  I [微信] 底栏:聊天进入，当帧收起 source=native-bar-gone wasVisible=true hideCost=0ms
+12-20 14:11:32  I [微信] 底栏:显隐信号被拒 source=layout-probe-return reason=chat-node-never-seen page=LauncherUI
+12-20 14:11:32  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 14:11:32  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:11:34  I [微信] 底栏:原生底栏摆回，Dock 同帧摆回 source=native-bar-shown showCost=0ms elapsed=unknown
+12-20 14:11:34  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:11:34  I [微信] 背景采样：检测到视频层 1 个（DynamicBackgroundGLSurfaceView）
+12-20 14:11:34  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 1 · alpha 255 · luma 240
+12-20 14:11:35  I [微信] 底栏:聊天进入，当帧收起 source=native-bar-gone wasVisible=true hideCost=1ms
+12-20 14:11:35  I [微信] 底栏:显隐信号被拒 source=layout-probe-return reason=chat-node-never-seen page=LauncherUI
+12-20 14:11:35  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 14:11:35  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:11:37  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 14:11:37  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:11:39  I [微信] 背景采样：检测到视频层 1 个（DynamicBackgroundGLSurfaceView）
+12-20 14:11:39  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 1 · alpha 255 · luma 240
+12-20 14:11:39  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 14:11:39  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
