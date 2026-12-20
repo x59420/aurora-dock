@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:28:58
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:29:26
 （自动上传：用户打开软件后日志自动同步到仓库）
 
  · luma 68 · 采样帧龄 19ms
@@ -1275,3 +1275,27 @@ Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:28:58
 12-20 21:28:57  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 181 · 采样帧龄 24ms
 12-20 21:28:57  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 95 · 采样帧龄 24ms
 12-20 21:28:57  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 95 · 采样帧龄 59ms
+12-20 21:29:00  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:29:01  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 32 · 采样帧龄 42ms
+12-20 21:29:01  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-20 21:29:03  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=68
+12-20 21:29:03  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=3 遍历=1 bandTop=2534 sh=2772
+12-20 21:29:05  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=33 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 33 · 采样帧龄 37ms
+12-20 21:29:05  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 22 · 采样帧龄 31ms
+12-20 21:29:05  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 78 · 采样帧龄 26ms
+12-20 21:29:05  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=89 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 134 · 采样帧龄 40ms
+12-20 21:29:05  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=54 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 81 · 采样帧龄 24ms
+12-20 21:29:05  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 51 · 采样帧龄 39ms
+12-20 21:29:05  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 45 · 采样帧龄 30ms
+12-20 21:29:08  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=67
+12-20 21:29:10  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:29:11  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 31 · 采样帧龄 47ms
+12-20 21:29:12  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-20 21:29:12  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=67
+12-20 21:29:16  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 46 · 采样帧龄 43ms
+12-20 21:29:18  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=67
+12-20 21:29:20  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:29:21  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 67 · 采样帧龄 58ms
+12-20 21:29:23  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-20 21:29:23  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=67
+12-20 21:29:26  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 41 · 采样帧龄 56ms
