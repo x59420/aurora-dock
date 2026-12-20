@@ -23,7 +23,7 @@ import java.util.Locale;
  * 用户的要求：每次更新后打开几个软件就行，日志自己送到仓库里，
  * 不用再进设置页导出、再手动发文件。这里把模块进程收到的日志
  * （LogStore 的 host.log）通过 GitHub Contents API 写到仓库
- * x59420/aurora-dock 的 logs/device-log.txt，我在仓库里直接看。
+ * x59420/hoverbar 的 logs/device-log.txt，我在仓库里直接看。
  *
  * 令牌由用户在设置里填一次（细粒度令牌，只给这个仓库的 Contents 读写），
  * 只存在模块自己的私有配置里，不进仓库、不广播给宿主。
@@ -35,7 +35,7 @@ import java.util.Locale;
 final class LogUploader {
 
     private static final String OWNER = "x59420";
-    private static final String REPO = "aurora-dock";
+    private static final String REPO = "hoverbar";
     private static final String PATH = "logs/device-log.txt";
     private static final String API =
             "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + PATH;
