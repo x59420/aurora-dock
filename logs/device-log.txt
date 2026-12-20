@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 20:50:26
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 20:50:50
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ma 12 · 采样帧龄 74ms
@@ -1457,3 +1457,52 @@ ma 12 · 采样帧龄 74ms
 12-20 20:50:25  I [淘宝] Dock:底栏带层 ContentFrameLayout 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
 12-20 20:50:25  I [淘宝] Dock:底栏带层 Canvas 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=1
 12-20 20:50:25  I [淘宝] Dock:底栏带层 AndroidComposeView 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:50:27  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2278 - 1280, 2460)）
+12-20 20:50:27  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 208ms
+12-20 20:50:27  I [淘宝] Dock:淘宝底色急扫 格=0
+12-20 20:50:27  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 20:50:27  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 85 · luma 17 · 采样帧龄 1158ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 20:50:28  I [淘宝] 背景采样：检测到视频层 1 个（UnicornSurfaceView）
+12-20 20:50:28  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 1633ms
+12-20 20:50:28  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 2031 - 1280, 2213)）
+12-20 20:50:28  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=31 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 1695ms
+12-20 20:50:28  I [淘宝] Dock:淘宝底色急扫 格=3
+12-20 20:50:30  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 视口高=2486→2486 原底=2772 目标底=2460 dockTop=2473 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
+12-20 20:50:30  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 137ms
+12-20 20:50:30  I [淘宝] Dock:淘宝底色急扫 格=4
+12-20 20:50:30  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 DXNativeFrameLayout 1226x396
+12-20 20:50:30  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 View 1226x396
+12-20 20:50:30  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2343 - 1280, 2525)）
+12-20 20:50:31  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 20:50:31  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 85 · luma 17 · 采样帧龄 1025ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 20:50:31  I [淘宝] 背景采样：检测到视频层 1 个（UnicornSurfaceView）
+12-20 20:50:31  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 1503ms
+12-20 20:50:31  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 2031 - 1280, 2213)）
+12-20 20:50:31  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=31 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 41ms
+12-20 20:50:31  I [淘宝] Dock:淘宝底色急扫 格=3
+12-20 20:50:33  I [淘宝] Dock:淘宝底色急扫 格=4
+12-20 20:50:33  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 View 1280x260
+12-20 20:50:33  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2343 - 1280, 2525)）
+12-20 20:50:33  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 265ms
+12-20 20:50:33  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 20:50:33  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 85 · luma 17 · 采样帧龄 372ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 20:50:33  I [淘宝] 背景采样：检测到视频层 1 个（UnicornSurfaceView）
+12-20 20:50:33  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 17ms
+12-20 20:50:33  I [淘宝] Dock:淘宝底色急扫 格=3
+12-20 20:50:33  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 1966 - 1280, 2148)）
+12-20 20:50:33  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=31 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 63ms
+12-20 20:50:35  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 视口高=2486→2486 原底=2772 目标底=2460 dockTop=2473 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
+12-20 20:50:35  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏不在原位
+12-20 20:50:35  I [淘宝] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=InsetDrawable fg=- 原始alpha=1.0 子=4
+12-20 20:50:35  I [淘宝] Dock:底栏带层 LinearLayout 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:50:35  I [淘宝] Dock:底栏带层 View 1280x182@1966,2148 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-20 20:50:35  I [淘宝] Dock:底栏带层 IsoOverlay 1280x2460@0,2460 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 20:50:35  I [淘宝] Dock:底栏带层 FrameLayout 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:50:35  I [淘宝] Dock:底栏带层 SafeComposeHost 1280x2460@0,2460 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 20:50:35  I [淘宝] Dock:底栏带层 FitWindowsLinearLayout 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:50:35  I [淘宝] Dock:底栏带层 PopLayerViewContainer 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=1
+12-20 20:50:35  I [淘宝] Dock:底栏带层 ComposeView 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=1
+12-20 20:50:35  I [淘宝] Dock:底栏带层 ContentFrameLayout 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:50:35  I [淘宝] Dock:底栏带层 Canvas 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=1
+12-20 20:50:35  I [淘宝] Dock:底栏带层 AndroidComposeView 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:50:41  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 视口高=2486→2486 原底=2772 目标底=2460 dockTop=2473 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
