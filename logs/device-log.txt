@@ -1,4 +1,4 @@
-HoverBar 0.2.57 设备日志 · 上传于 2026-12-21 04:52:48
+HoverBar 0.2.57 设备日志 · 上传于 2026-12-21 04:53:01
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-21 02:04:07  I [抖音] Dock:入口心跳 进程=com.ss.android.ugc.aweme 文件开关=关/读不到
@@ -1310,3 +1310,20 @@ HoverBar 0.2.57 设备日志 · 上传于 2026-12-21 04:52:48
 12-21 04:52:47  I [QQ] QQ:导航栏那条上的层 tab=1 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
 12-21 04:52:47  I [QQ] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
 12-21 04:52:47  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-21 04:52:48  I [QQ] QQ:Dock 恢复显示
+12-21 04:52:48  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-21 04:52:48  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-21 04:52:48  I [QQ] QQ:内容铺底 tab=2 延高=0 无 最近容器=无 已延高登记=1 近失=View 1280x1 top=2533 bottom=2534/2772 遍历=103 bandTop=2534 sh=2772
+12-21 04:52:48  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% 点尺寸不读数字 badge(quibadge)
+12-21 04:52:48  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=2 摘底色=0
+12-21 04:52:48  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=2 近失=View 1280x1 top=2533 bottom=2534/2772 遍历=58 bandTop=2534 sh=2772
+12-21 04:52:48  I [QQ] QQ:底栏底色摘掉 底部条容器 RelativeLayout 1280x179
+12-21 04:52:48  I [QQ] QQ:导航栏那条上的层 tab=3 android.widget.RelativeLayout 1280x179 top=2552 bottom=2731/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 在滚动容器里 父=RedTouch
+12-21 04:52:48  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=3 近失=View 1280x1 top=2533 bottom=2534/2772 遍历=57 bandTop=2534 sh=2772
+12-21 04:52:48  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x179 top=2552 bottom=2731/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 在滚动容器里 父=RedTouch
+12-21 04:52:48  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=2 摘底色=0
+12-21 04:52:48  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=
+12-21 04:52:50  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=2 摘底色=0
+12-21 04:52:59  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
+12-21 04:52:59  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-21 04:52:59  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
