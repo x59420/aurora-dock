@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:19:20
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:20:00
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 aceView）
@@ -1401,3 +1401,20 @@ aceView）
 12-20 14:19:16  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 67 · 采样帧龄 32ms
 12-20 14:19:19  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 68 · 采样帧龄 33ms
 12-20 14:19:19  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
+12-20 14:19:24  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 71 · 采样帧龄 86ms
+12-20 14:19:46  I [微信] 微信:角标识别 微信=4 TextView "4" 18x18dp @65%,27% 红底
+12-20 14:19:46  I [微信] 微信:角标识别 通讯录=0 无候选
+12-20 14:19:46  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-20 14:19:46  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 14:19:46  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:19:46  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
+12-20 14:19:46  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-20 14:19:46  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-20 14:19:47  I [微信] 底栏:返回同帧摆回 source=back-arrow-click showCost=0ms
+12-20 14:19:47  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-20 14:19:47  I [微信] 底栏:显隐信号被拒 source=poll reason=back-grace-hold otherOnTop=false strongBlocked=false knownSub=false chatOpen=false page=LauncherUI
+12-20 14:19:47  I [微信] 微信:角标识别 微信=0 无候选
+12-20 14:19:47  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 14:19:47  I [微信:xweb_privileged_process_0] 设置:已挂上即时同步通道
+12-20 14:19:47  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-20 14:19:47  I [微信:appbrand0] 设置:已挂上即时同步通道
