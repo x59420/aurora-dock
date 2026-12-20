@@ -1,999 +1,7 @@
-HoverBar 0.2.57 设备日志 · 上传于 2026-12-21 04:53:01
+HoverBar 0.2.57 设备日志 · 上传于 2026-12-21 04:54:28
 （自动上传：用户打开软件后日志自动同步到仓库）
 
-12-21 02:04:07  I [抖音] Dock:入口心跳 进程=com.ss.android.ugc.aweme 文件开关=关/读不到
-12-21 02:04:07  I [抖音] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:04:08  I [抖音] 抖音:主页活动 attach com.ss.android.ugc.aweme.main.MainActivity
-12-21 02:04:08  I [抖音] Dock:设置已同步（日志 开）
-12-21 02:04:08  I [抖音] 抖音:2.2 全部钩子已装
-12-21 02:04:08  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=2ms 失败=decor未就绪 content=true decor=0x0
-12-21 02:04:08  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-21 02:04:12  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-21 02:04:12  I [抖音] 抖音上游:LiquidTab Douyin live bottom gradient matched by structure
-12-21 02:04:14  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=5ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:08:56  I [抖音] Dock:入口心跳 进程=com.ss.android.ugc.aweme 文件开关=关/读不到
-12-21 02:08:56  I [抖音] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:08:57  I [抖音] 抖音:主页活动 attach com.ss.android.ugc.aweme.main.MainActivity
-12-21 02:08:58  I [抖音] Dock:设置已同步（日志 开）
-12-21 02:08:58  I [抖音] 抖音:2.2 全部钩子已装
-12-21 02:08:58  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=2ms 失败=decor未就绪 content=true decor=0x0
-12-21 02:08:58  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-21 02:09:01  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-21 02:09:01  I [抖音] 抖音上游:LiquidTab Douyin live bottom gradient matched by structure
-12-21 02:09:01  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=8ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:06  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=2ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:09  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=3ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:11  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:11  I [抖音] 抖音树:开始转储 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:31  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:31  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=3ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:32  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=3ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:35  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=3ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:38  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=12ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:41  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=8ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:42  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:44  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=2ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:44  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=5ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:44  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:46  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=12ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:46  I [抖音] 抖音:非主页活动不挂 Dock com.ss.android.ugc.aweme.detail.ultra.ui.UltraDetailActivity
-12-21 02:09:46  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=4ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:50  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=10ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:53  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=5ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:55  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:56  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=20ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:56  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=6ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:59  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:09:59  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=15ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:02  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=18ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:05  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=17ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:07  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:09  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=14ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:09  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=13ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:12  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=9ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:15  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=8ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:19  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=13ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:21  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:22  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=10ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:22  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=11ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:26  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=19ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:29  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=8ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:32  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=3ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:34  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:35  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=20ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:35  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=11ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:39  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=17ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:42  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=7ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:45  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=11ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:47  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:48  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=16ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:48  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=11ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:52  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=16ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:55  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=16ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:10:58  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=19ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:00  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:02  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=17ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:02  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=11ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:05  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=19ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:08  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=18ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:11  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=15ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:13  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:15  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=18ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:15  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=9ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:18  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=14ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:21  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=15ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:24  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=8ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:26  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:28  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=10ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:28  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=9ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:31  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=13ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:34  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=11ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:38  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=8ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:40  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:41  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=19ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:41  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=18ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:44  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=19ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:11:48  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=8ms 失败=上游+标签都没认到 decor=1280x2772 遍历=125 无root_view 无底部候选行
-12-21 02:12:10  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:12:10  I [Instagram] Dock:入口心跳 设置请求=已发
-12-21 02:12:13  I [Instagram] Dock:设置已同步（日志 开）
-12-21 02:12:13  I [Instagram] Dock:已挂上系统生命周期回调
-12-21 02:12:13  I [Instagram] 设置:收到设置界面的改动，立刻应用
-12-21 02:12:13  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-21 02:12:13  I [Instagram] Instagram:角标识别 消息=0 无候选
-12-21 02:12:13  I [Instagram] Dock:末格头像抓到 路径=圆形头像View drawable
-12-21 02:12:13  I [Instagram] Dock:末格头像已抓到
-12-21 02:12:13  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-21 02:12:13  I [Instagram] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:12:13  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2499 - 1280, 2772)）
-12-21 02:12:13  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-21 02:12:13  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:12:13  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:12:13  I [Instagram] Dock:底栏采样基线 2 层
-12-21 02:12:13  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x273 @0,2499 tabs=5）
-12-21 02:12:13  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
-12-21 02:12:13  I [Instagram] [QQ玻璃] 玻璃已绘制
-12-21 02:12:13  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:12:13  I [Instagram] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-21 02:12:13  I [Instagram] Dock:窗口链拉到屏底（第 1 次，com.instagram.android）
-12-21 02:12:13  I [Instagram] Dock:Instagram 延伸链 rootH=2772 ViewPager2(h=2620,padB=0,parent=IgFrameLayout,kids=16) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
-12-21 02:12:13  I [Instagram] Dock:Instagram 延伸链 rootH=2772 IgFrameLayout(h=2620,padB=0,parent=IgFrameLayout,kids=16) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
-12-21 02:12:13  I [Instagram] Dock:Instagram 面板近失 bottom_sheet_camera_container 1280x2620@152 geo=true content=false alpha=1.0 屏=1280x2772
-12-21 02:12:13  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-21 02:12:13  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-21 02:12:13  I [Instagram] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-21 02:12:13  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=true y=152
-12-21 02:12:13  I [Instagram] Dock:Dock 自愈（宿主回到前台）
-12-21 02:12:17  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=13
-12-21 02:12:17  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-21 02:12:17  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:12:17  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:12:17  I [Instagram] 设置:收到设置界面的改动，立刻应用
-12-21 02:12:18  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-21 02:12:18  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-21 02:12:18  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 89 · 采样帧龄 -1ms
-12-21 02:12:18  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=true y=152
-12-21 02:12:19  I [Instagram] Dock:Instagram 创建页开着，Dock 续收（camera 容器指纹变了 1043312→4043321）
-12-21 02:12:21  I [Instagram] Dock:Instagram 点击未开面板，自愈摆回
-12-21 02:12:21  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=true y=152
-12-21 02:12:22  I [Instagram] Dock:Instagram 创建页开着，Dock 续收（camera 容器指纹变了 1043312→4043321）
-12-21 02:12:22  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=点击同帧收起（等新页判据接住）
-12-21 02:12:25  I [Instagram] Dock:Instagram 点击未开面板，自愈摆回
-12-21 02:12:25  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 101 · 采样帧龄 4035ms
-12-21 02:12:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=87 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 100 · 采样帧龄 40ms
-12-21 02:12:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=25 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 82 · 采样帧龄 42ms
-12-21 02:12:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 25 · 采样帧龄 34ms
-12-21 02:12:25  I [Instagram] Dock:InstagramTexture 已切TextureView
-12-21 02:12:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=9 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 25 · 采样帧龄 836ms
-12-21 02:12:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=32 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 33 · 采样帧龄 854ms
-12-21 02:12:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=60 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 68 · 采样帧龄 38ms
-12-21 02:12:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=84 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 92 · 采样帧龄 57ms
-12-21 02:12:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 101 · 采样帧龄 44ms
-12-21 02:12:30  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 106 · 采样帧龄 42ms
-12-21 02:12:34  I [Instagram] Dock:Instagram Dock拖动结束 清扫降频不停 时长=7298ms 格=0
-12-21 02:12:34  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 74 · 采样帧龄 238ms
-12-21 02:12:34  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:12:34  I [Instagram] Dock:Instagram底色急扫 格=3
-12-21 02:12:34  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 74 · 采样帧龄 821ms
-12-21 02:12:34  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:12:36  I [Instagram] Dock:Instagram底色急扫 格=4
-12-21 02:12:36  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=2898/2772 在滚动容器里
-12-21 02:12:36  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:12:36  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 74 · 采样帧龄 1563ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:12:36  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=点击同帧收起（等新页判据接住）
-12-21 02:12:36  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2559ms
-12-21 02:12:41  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 6594ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:12:46  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 11655ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:12:49  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=点击同帧收起（等新页判据接住）
-12-21 02:12:51  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 16668ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:12:51  I [Instagram] Dock:Instagram Dock拖动结束 清扫降频不停 时长=15753ms 格=4
-12-21 02:12:56  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 21673ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:12:57  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=3776/2772 在滚动容器里
-12-21 02:13:01  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=点击同帧收起（等新页判据接住）
-12-21 02:13:01  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 26685ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:13:04  I [Instagram] Dock:Instagram Dock拖动结束 清扫降频不停 时长=10861ms 格=4
-12-21 02:13:04  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-21 02:13:04  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 73 · 采样帧龄 29536ms
-12-21 02:13:04  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 73 · 采样帧龄 29538ms
-12-21 02:13:04  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:13:04  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 73 · 采样帧龄 29601ms
-12-21 02:13:04  I [Instagram] Dock:Instagram底色急扫 格=0
-12-21 02:13:05  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 94 · 采样帧龄 26ms
-12-21 02:13:05  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=true y=152
-12-21 02:13:05  W [Instagram] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
-12-21 02:13:05  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 103 · 采样帧龄 174ms
-12-21 02:13:05  I [Instagram] Dock:Instagram Dock 收起（点击同帧收起（等新页判据接住））hideCost tick=220
-12-21 02:13:07  I [Instagram] Dock:Instagram 创建页开着，Dock 续收（camera 容器指纹变了 1043312→4043321）
-12-21 02:13:10  I [Instagram] Dock:Instagram 点击未开面板，自愈摆回
-12-21 02:13:10  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 97 · 采样帧龄 4050ms
-12-21 02:13:10  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 97 · 采样帧龄 4053ms
-12-21 02:13:10  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=81 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 98 · 采样帧龄 46ms
-12-21 02:13:10  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=13 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 74 · 采样帧龄 26ms
-12-21 02:13:10  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 12 · 采样帧龄 33ms
-12-21 02:13:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 68 · 采样帧龄 26ms
-12-21 02:13:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=76 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 60 · 采样帧龄 27ms
-12-21 02:13:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=55 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 40 · 采样帧龄 25ms
-12-21 02:13:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 27 · 采样帧龄 27ms
-12-21 02:13:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=29 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 18 · 采样帧龄 24ms
-12-21 02:13:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=23 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 14 · 采样帧龄 22ms
-12-21 02:13:11  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=22 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 10 · 采样帧龄 25ms
-12-21 02:13:13  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:13:13  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 63 · luma 10 · 采样帧龄 123ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:13:13  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:13:13  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 63 · luma 10 · 采样帧龄 227ms
-12-21 02:13:13  I [Instagram] Dock:Instagram底色急扫 格=3
-12-21 02:13:13  I [Instagram] Instagram:角标识别 消息=0 无候选
-12-21 02:13:13  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=点击同帧收起（等新页判据接住）
-12-21 02:13:13  I [Instagram] Dock:视频区保留原生（不抬控件/不去底色/不延伸，IG）
-12-21 02:13:13  I [Instagram] Dock:Instagram 占位/clip 已还原（Reels 保留原生）
-12-21 02:13:13  I [Instagram] Dock:Instagram 上下文 选中格=1 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:13:13  I [Instagram] Dock:Instagram 窗口链已还原（Reels 保留原生，2 层）
-12-21 02:13:13  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 63 · luma 10 · 采样帧龄 1488ms
-12-21 02:13:14  I [Instagram] Dock:Instagram底色急扫 格=1
-12-21 02:13:14  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-21 02:13:14  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 63 · luma 10 · 采样帧龄 1785ms
-12-21 02:13:14  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=38 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 10 · 采样帧龄 1785ms
-12-21 02:13:14  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 11 · 采样帧龄 40ms
-12-21 02:13:16  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 15 · 采样帧龄 135ms
-12-21 02:13:16  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:13:16  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 106 · luma 15 · 采样帧龄 194ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:13:16  I [Instagram] Dock:Instagram 上下文 选中格=2 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:13:16  I [Instagram] Dock:窗口链拉到屏底（第 2 次，com.instagram.android）
-12-21 02:13:16  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 106 · luma 15 · 采样帧龄 262ms
-12-21 02:13:16  I [Instagram] Dock:Instagram底色急扫 格=2
-12-21 02:13:17  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:13:17  I [Instagram] Dock:Instagram 内容链已延伸到屏底（pager/main 容器）
-12-21 02:13:17  I [Instagram] Dock:Instagram底色急扫 格=4
-12-21 02:13:17  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=3776/2772 在滚动容器里
-12-21 02:13:17  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2532ms
-12-21 02:13:21  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 5211ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:13:23  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=152
-12-21 02:13:23  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=false（Reels 保留原生，控件不抬）
-12-21 02:13:24  I [Instagram] Dock:Instagram 点击未开面板，自愈摆回
-12-21 02:13:24  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:13:25  I [Instagram] Dock:Instagram 弹层记账 1280x2772 屏=1280x2772
-12-21 02:13:25  I [Instagram] Dock:Dock 收起（宿主弹层 / 对话框打开）
-12-21 02:13:25  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=弹层在前台（更多 / 选项面板）
-12-21 02:13:28  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=330
-12-21 02:13:28  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 11956ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:13:28  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:13:29  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-21 02:13:29  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=25 停采=false ok · 1280x468 · 视频层 1 · alpha 74 · luma 5 · 采样帧龄 13259ms
-12-21 02:13:29  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 74 · luma 5 · 采样帧龄 13261ms
-12-21 02:13:29  I [Instagram] Dock:Instagram底色急扫 格=3
-12-21 02:13:32  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=弹层在前台（更多 / 选项面板）
-12-21 02:13:34  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 74 · luma 5 · 采样帧龄 18266ms
-12-21 02:13:39  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 74 · luma 5 · 采样帧龄 23309ms
-12-21 02:13:44  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 74 · luma 5 · 采样帧龄 28363ms
-12-21 02:13:46  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=弹层在前台（更多 / 选项面板）
-12-21 02:13:51  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 74 · luma 5 · 采样帧龄 33373ms
-12-21 02:13:52  I [Instagram] Dock:Instagram Dock拖动结束 清扫降频不停 时长=21690ms 格=3
-12-21 02:13:52  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 0 · luma 0 · 采样帧龄 36758ms
-12-21 02:13:52  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:13:52  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=3776/2772 在滚动容器里
-12-21 02:13:52  I [Instagram] Dock:Instagram底色急扫 格=4
-12-21 02:13:52  I [Instagram] Dock:Dock 自愈（宿主回到前台）
-12-21 02:13:52  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:13:52  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 37215ms
-12-21 02:13:52  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 37215ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:13:58  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏不在原位
-12-21 02:13:59  I [百度贴吧] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:13:59  I [百度贴吧] Dock:入口心跳 设置请求=已发
-12-21 02:14:01  I [百度贴吧] Dock:设置已同步（日志 开）
-12-21 02:14:01  I [百度贴吧] Dock:已挂上系统生命周期回调
-12-21 02:14:01  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
-12-21 02:14:01  I [百度贴吧] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-21 02:14:01  I [百度贴吧] 贴吧:角标识别 消息=0 无候选
-12-21 02:14:01  I [百度贴吧] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-21 02:14:01  I [百度贴吧] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:14:01  I [百度贴吧] Dock:玻璃位置 Rect(78, 2538 - 1202, 2746)（原生底栏 Rect(0, 2631 - 1280, 2772)）
-12-21 02:14:01  I [百度贴吧] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255
-12-21 02:14:01  W [百度贴吧] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:14:01  I [百度贴吧] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:14:01  I [百度贴吧] Dock:底栏采样基线 1 层
-12-21 02:14:01  I [百度贴吧] Dock:Dock 已挂上（com.baidu.tbadk.core.tabHost.FragmentTabWidget 1280x141 @0,2631 tabs=5）
-12-21 02:14:01  I [百度贴吧] Dock:宿主策略 TIEBA（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
-12-21 02:14:01  I [百度贴吧] [QQ玻璃] 玻璃已绘制
-12-21 02:14:01  I [百度贴吧] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-21 02:14:01  I [百度贴吧] Dock:内容铺到底栏下面（负底边距 141px，第 3 层）
-12-21 02:14:01  I [百度贴吧] Dock:贴吧管理按钮上抬=0 dockTop=2538 target=2506 lift=0
-12-21 02:14:01  I [百度贴吧] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2631 - 1280, 2772)）
-12-21 02:14:01  I [百度贴吧] Dock:Dock 收起（原生底栏不在原位）
-12-21 02:14:03  I [百度贴吧] Dock:贴吧管理按钮 dockTop 跳变先稳住 raw=2473 stable=2538
-12-21 02:14:03  I [百度贴吧] Dock:预热期补基线 +1 → 2 层
-12-21 02:14:03  I [百度贴吧] Dock:底栏底色摘掉 铺底导航栏底色 View 1280x65
-12-21 02:14:03  I [百度贴吧] Dock:Dock 恢复显示
-12-21 02:14:03  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
-12-21 02:14:03  I [百度贴吧] Dock:贴吧管理按钮上抬=0 dockTop=2473 target=2441 lift=0
-12-21 02:14:03  I [百度贴吧] 背景采样:这条是纯色，取景上移 468px 再采
-12-21 02:14:06  I [百度贴吧] Dock:贴吧底色急扫 格=2
-12-21 02:14:06  I [百度贴吧] 贴吧:角标识别 消息=-1 MessageRedDotView 红点 16x16dp @61%,18% reddot(messagereddotview)
-12-21 02:14:06  I [百度贴吧] Dock:角标=[0, 0, 0, -1, 0]
-12-21 02:14:06  I [百度贴吧] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:14:10  I [百度贴吧] 背景采样:还是纯色，再上移一级到 936px
-12-21 02:14:11  I [百度贴吧] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:14:11  I [百度贴吧] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏不在原位
-12-21 02:14:15  I [百度贴吧] 背景采样:还是纯色，再上移一级到 1404px
-12-21 02:14:17  I [百度贴吧] 背景采样: frame · ok · 取景上移 1404 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1404 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:14:21  I [百度贴吧] 背景采样:还是纯色，再上移一级到 1872px
-12-21 02:14:22  I [百度贴吧] 背景采样: frame · ok · 取景上移 1872 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1872 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:14:22  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=320
-12-21 02:14:22  I [百度贴吧] Dock:贴吧底色急扫 格=4
-12-21 02:14:25  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 68147ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:14:25  I [Instagram] Instagram:角标识别 消息=0 无候选
-12-21 02:14:26  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=3776/2772 在滚动容器里
-12-21 02:14:26  I [Instagram] Dock:Instagram Dock拖动结束 清扫降频不停 时长=2048ms 格=4
-12-21 02:14:55  I [Instagram] Dock:Dock 自愈（宿主回到前台）
-12-21 02:14:55  I [Instagram] Dock:Instagram Dock 收起（原生底栏不在原位）hideCost tick=477
-12-21 02:14:55  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 97983ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:14:56  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=3776/2772 在滚动容器里
-12-21 02:14:56  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-21 02:14:56  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=25 停采=false ok · 1280x468 · 视频层 1 · alpha 74 · luma 5 · 采样帧龄 100820ms
-12-21 02:14:56  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 74 · luma 5 · 采样帧龄 100821ms
-12-21 02:14:56  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:14:56  I [Instagram] Dock:Instagram底色急扫 格=3
-12-21 02:14:59  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:14:59  I [Instagram] Dock:入口心跳 设置请求=已发
-12-21 02:15:00  I [Instagram] Dock:设置已同步（日志 开）
-12-21 02:15:00  I [Instagram] Dock:已挂上系统生命周期回调
-12-21 02:15:00  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-21 02:15:00  I [Instagram] Instagram:角标识别 消息=0 无候选
-12-21 02:15:00  I [Instagram] Dock:末格头像抓到 路径=圆形头像View drawable
-12-21 02:15:00  I [Instagram] Dock:末格头像已抓到
-12-21 02:15:00  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-21 02:15:00  I [Instagram] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:15:00  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2499 - 1280, 2772)）
-12-21 02:15:00  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-21 02:15:00  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:15:00  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:15:00  I [Instagram] Dock:底栏采样基线 2 层
-12-21 02:15:00  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x273 @0,2499 tabs=5）
-12-21 02:15:00  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
-12-21 02:15:00  I [Instagram] [QQ玻璃] 玻璃已绘制
-12-21 02:15:00  I [Instagram] 设置:收到设置界面的改动，立刻应用
-12-21 02:15:00  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:15:00  I [Instagram] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-21 02:15:00  I [Instagram] Dock:窗口链拉到屏底（第 1 次，com.instagram.android）
-12-21 02:15:00  I [Instagram] Dock:Instagram 延伸链 rootH=2772 ViewPager2(h=2620,padB=0,parent=IgFrameLayout,kids=16) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
-12-21 02:15:00  I [Instagram] Dock:Instagram 延伸链 rootH=2772 IgFrameLayout(h=2620,padB=0,parent=IgFrameLayout,kids=16) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
-12-21 02:15:00  I [Instagram] Dock:Instagram 面板近失 bottom_sheet_camera_container 1280x2620@152 geo=true content=false alpha=1.0 屏=1280x2772
-12-21 02:15:03  I [Instagram] Dock:Instagram 创建页开着，Dock 续收（camera 容器指纹变了 1043312→4043321）
-12-21 02:15:03  I [Instagram] Dock:Instagram Dock 收起（点击同帧收起（等新页判据接住））hideCost tick=15
-12-21 02:15:05  I [Instagram] Dock:Instagram 点击未开面板，自愈摆回
-12-21 02:15:05  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-21 02:15:05  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 89 · 采样帧龄 -1ms
-12-21 02:15:05  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 89 · 采样帧龄 -1ms
-12-21 02:15:05  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=176
-12-21 02:15:07  I [Instagram] Dock:Instagram 点击未开面板，自愈摆回
-12-21 02:15:07  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=176
-12-21 02:15:10  I [Instagram] Dock:Instagram 点击未开面板，自愈摆回
-12-21 02:15:10  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 90 · 采样帧龄 28ms
-12-21 02:15:12  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=94 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 96 · 采样帧龄 32ms
-12-21 02:15:12  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=59 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 92 · 采样帧龄 25ms
-12-21 02:15:12  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=15 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 59 · 采样帧龄 24ms
-12-21 02:15:12  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 12 · 采样帧龄 23ms
-12-21 02:15:12  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=点击同帧收起（等新页判据接住）
-12-21 02:15:12  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=72 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 6 · 采样帧龄 538ms
-12-21 02:15:12  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 21 · luma 6 · 采样帧龄 588ms
-12-21 02:15:13  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=176
-12-21 02:15:13  I [Instagram] Dock:Instagram 返回同帧摆回 source=back-arrow-click
-12-21 02:15:15  I [Instagram] Dock:Instagram Dock 收起（原生底栏不在原位）hideCost tick=62
-12-21 02:15:15  I [Instagram] Dock:Instagram 推入页（别人主页等）开着，Dock 收起（action_bar_button_back 182x182@0,152）
-12-21 02:15:15  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=false（Reels 保留原生，控件不抬）
-12-21 02:15:15  I [Instagram] Dock:Instagram 内容链已延伸到屏底（pager/main 容器）
-12-21 02:15:15  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=压上了新的一页（推入页）
-12-21 02:15:16  I [Instagram] Dock:Instagram 推入页返回键没了，Dock 放回（验活失败 2 拍）
-12-21 02:15:16  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=112
-12-21 02:15:16  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:15:16  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 81 · 采样帧龄 1497ms
-12-21 02:15:16  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 81 · 采样帧龄 1497ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:15:16  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:15:16  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-21 02:15:16  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 36 · 采样帧龄 46ms
-12-21 02:15:16  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 36 · 采样帧龄 47ms
-12-21 02:15:16  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=176
-12-21 02:15:16  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=false（Reels 保留原生，控件不抬）
-12-21 02:15:16  I [Instagram] Dock:Instagram 推入页（别人主页等）开着，Dock 收起（action_bar_button_back 182x182@0,152）
-12-21 02:15:19  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=压上了新的一页（推入页）
-12-21 02:15:19  I [Instagram] Dock:Instagram 推入页返回键没了，Dock 放回（验活失败 2 拍）
-12-21 02:15:19  I [Instagram] Dock:Instagram Dock 恢复显示（快查）showCost tick=171
-12-21 02:15:19  I [Instagram] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 2635ms
-12-21 02:15:19  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 2744ms
-12-21 02:15:19  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:15:20  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=176
-12-21 02:15:20  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=180
-12-21 02:15:22  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 32ms
-12-21 02:15:22  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=152
-12-21 02:15:22  I [Instagram] Dock:Instagram 推入页（别人主页等）开着，Dock 收起（action_bar_button_back 182x182@0,152）
-12-21 02:15:23  I [Instagram] Dock:Instagram 推入页返回键没了，Dock 放回（GONE）
-12-21 02:15:23  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=188
-12-21 02:15:23  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=152
-12-21 02:15:23  I [Instagram] Dock:Instagram 推入页（别人主页等）开着，Dock 收起（action_bar_button_back 182x182@0,152）
-12-21 02:15:25  I [Instagram] Dock:Instagram 推入页返回键没了，Dock 放回（GONE）
-12-21 02:15:25  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=196
-12-21 02:15:25  I [Instagram] Dock:Instagram 点击同帧收起 top=true opener=false y=176
-12-21 02:15:25  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=点击同帧收起（等新页判据接住）
-12-21 02:15:27  I [Instagram] Dock:Instagram Dock 恢复显示 showCost tick=203
-12-21 02:15:27  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 122 · 采样帧龄 1255ms
-12-21 02:15:31  I [Instagram] Dock:Dock 自愈（宿主回到前台）
-12-21 02:15:31  I [Instagram] Dock:Instagram Dock 收起（原生底栏不在原位）hideCost tick=219
-12-21 02:16:07  I [微信] 设置:已挂上即时同步通道
-12-21 02:16:07  I [微信] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-21 02:16:07  W [微信] 底栏:WeChatSplashActivity 启动，已收起（不等 onResume）
-12-21 02:16:07  I [微信] Dock 已挂上 · 底栏 LauncherUIBottomTabView 1280x244 · 格子 4 个
-12-21 02:16:08  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
-12-21 02:16:09  I [微信] [玻璃] 玻璃已绘制
-12-21 02:16:09  I [微信] 微信:角标识别 微信=0 无候选
-12-21 02:16:09  I [微信] 微信:角标识别 通讯录=0 无候选
-12-21 02:16:09  I [微信] 微信:角标识别 发现=0 无候选
-12-21 02:16:09  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-21 02:16:09  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:16:09  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:16:10  I [微信:appbrand0] 设置:已挂上即时同步通道
-12-21 02:16:10  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
-12-21 02:16:10  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:push
-12-21 02:16:10  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-21 02:16:10  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-21 02:16:10  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-21 02:16:10  I [微信] 转发导航点击 → 第 3 格 (1120,89)
-12-21 02:16:10  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
-12-21 02:16:11  I [微信:appbrand1] 设置:已挂上即时同步通道
-12-21 02:16:11  I [微信:push] 设置:已挂上即时同步通道
-12-21 02:16:12  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-21 02:16:12  I [微信] 转发导航点击 → 第 0 格 (160,89)
-12-21 02:16:12  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:hotpot..
-12-21 02:16:12  I 微信:文章页 resume com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
-12-21 02:16:12  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
-12-21 02:16:13  I 微信:文章页 pause com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
-12-21 02:16:13  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-21 02:16:13  I [微信] 底栏:返回同帧摆回 source=back-arrow-click showCost=0ms
-12-21 02:16:13  I [微信] 底栏:发起新页面，提前收起
-12-21 02:16:13  W [微信] 底栏:BizFlutterTLFlutterViewActivity 启动，已收起（不等 onResume）
-12-21 02:16:13  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-21 02:16:13  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BizFlutterTLFlutterViewActivity
-12-21 02:16:13  I [微信:hotpot..] 设置:已挂上即时同步通道
-12-21 02:16:13  I [微信:appbrand0] 设置:已挂上即时同步通道
-12-21 02:16:15  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
-12-21 02:16:15  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:16:15  I [微信] 转发导航点击 → 第 3 格 (1120,89)
-12-21 02:16:15  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
-12-21 02:16:15  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-21 02:16:15  I [微信] 底栏:点击同帧收起 source=performItemClick:LinearLayout hideCost=0ms
-12-21 02:16:15  I [微信] 底栏:发起新页面，提前收起
-12-21 02:16:15  W [微信] 底栏:MallIndexUIv2 启动，已收起（不等 onResume）
-12-21 02:16:16  I [微信:xweb_privileged_process_0] 设置:已挂上即时同步通道
-12-21 02:16:21  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-21 02:16:21  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=MallIndexUIv2
-12-21 02:16:21  I [微信] 背景采样:还是纯色，再上移一级到 488px
-12-21 02:16:21  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:16:21  I [微信] 底栏:点击同帧收起 source=performItemClick:LinearLayout hideCost=0ms
-12-21 02:16:21  I [微信] 底栏:发起新页面，提前收起
-12-21 02:16:21  I [微信] 底栏:显隐信号被拒 source=layout-probe-return reason=chat-node-never-seen page=LauncherUI
-12-21 02:16:21  W [微信] 底栏:FavoriteIndexUI 启动，已收起（不等 onResume）
-12-21 02:16:23  W [微信] 底栏:WeNoteFlutterUI 启动，已收起（不等 onResume）
-12-21 02:16:30  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
-12-21 02:16:30  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=WeNoteFlutterUI
-12-21 02:16:30  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=FavoriteIndexUI
-12-21 02:16:30  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:16:32  I [微信] 转发导航点击 → 第 0 格 (160,89)
-12-21 02:16:32  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
-12-21 02:16:32  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-21 02:16:32  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=0ms
-12-21 02:16:34  I [微信] 设置:检测到新配置，重新应用
-12-21 02:16:34  I [微信] 底栏:显隐信号被拒 source=click-recover reason=home-not-confirmed page=LauncherUI
-12-21 02:16:34  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
-12-21 02:16:34  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
-12-21 02:16:35  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=0ms
-12-21 02:16:35  I [微信] 底栏:显隐信号被拒 source=click-recover reason=home-not-confirmed page=LauncherUI
-12-21 02:16:35  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
-12-21 02:16:35  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
-12-21 02:16:48  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:16:48  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 根视图 1280x2772 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 75678ms
-12-21 02:16:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 75678ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:16:48  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-21 02:16:48  I [Instagram] Instagram:角标识别 消息=0 无候选
-12-21 02:16:48  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:16:48  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=2898/2772 在滚动容器里
-12-21 02:16:48  I [Instagram] Dock:Instagram底色急扫 格=4
-12-21 02:16:48  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:16:48  I [Instagram] Dock:Instagram底色急扫 格=3
-12-21 02:16:48  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
-12-21 02:16:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 0 · 采样帧龄 77850ms
-12-21 02:16:48  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 106 · luma 0 · 采样帧龄 77852ms
-12-21 02:16:48  I [Instagram] Dock:视频区保留原生（不抬控件/不去底色/不延伸，IG）
-12-21 02:16:48  I [Instagram] Dock:Instagram 占位/clip 已还原（Reels 保留原生）
-12-21 02:16:48  I [Instagram] Dock:Instagram 上下文 选中格=1 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:16:48  I [Instagram] Dock:Instagram 窗口链已还原（Reels 保留原生，2 层）
-12-21 02:16:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=38 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 0 · 采样帧龄 77913ms
-12-21 02:16:48  I [Instagram] Dock:Instagram底色急扫 格=1
-12-21 02:16:48  I [Instagram] Dock:窗口链拉到屏底（第 2 次，com.instagram.android）
-12-21 02:16:48  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 0 · 采样帧龄 213ms
-12-21 02:16:49  I [Instagram] Dock:视频区保留原生（不抬控件/不去底色/不延伸，IG）
-12-21 02:16:49  I [Instagram] Dock:Instagram底色急扫 格=3
-12-21 02:16:49  I [Instagram] Dock:Instagram 占位/clip 已还原（Reels 保留原生）
-12-21 02:16:49  I [Instagram] Dock:Instagram 上下文 选中格=1 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:16:49  I [Instagram] Dock:Instagram 窗口链已还原（Reels 保留原生，2 层）
-12-21 02:16:49  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 0 · 采样帧龄 472ms
-12-21 02:16:49  I [Instagram] Dock:Instagram底色急扫 格=1
-12-21 02:16:49  I [Instagram] Dock:Instagram 上下文 选中格=2 底栏在位=true（Reels 保留原生，控件不抬）
-12-21 02:16:49  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 0 · 采样帧龄 768ms
-12-21 02:16:49  I [Instagram] Dock:Instagram底色急扫 格=2
-12-21 02:16:49  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 0 · 采样帧龄 1043ms
-12-21 02:16:49  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 0 · 采样帧龄 62ms
-12-21 02:16:49  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=25 停采=false ok · 1280x468 · 视频层 1 · alpha 106 · luma 0 · 采样帧龄 29ms
-12-21 02:16:49  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 0 · 采样帧龄 63ms
-12-21 02:16:49  I [Instagram] Dock:Instagram 上下文 选中格=1 底栏在位=false（Reels 保留原生，控件不抬）
-12-21 02:16:56  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=关
-12-21 02:16:56  I [YouTube] Dock:入口心跳 设置请求=已发
-12-21 02:16:58  I [YouTube] 设置:收到设置界面的改动，立刻应用
-12-21 02:16:58  I [YouTube] Dock:YouTube 首页滚动下滑→Dock 展开（原生底栏 vis=8 transY=0 alpha=0.0）
-12-21 02:16:58  I [YouTube] Dock:视频流展开（首页滚动下滑）
-12-21 02:16:58  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms
-12-21 02:16:59  I [YouTube] 背景采样：检测到视频层 1 个（SurfaceView）
-12-21 02:16:59  I [YouTube] Dock:YouTube视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
-12-21 02:16:59  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
-12-21 02:16:59  I [YouTube] Dock:YouTube视频采样 PixelCopy 失败 code=3
-12-21 02:16:59  W [YouTube] 抓视频画面失败 code=3（画面受保护时玻璃退回内容树采样）
-12-21 02:16:59  I [YouTube] Dock:视频区保留原生（不抬控件/不去底色/不延伸，YT）
-12-21 02:16:59  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
-12-21 02:16:59  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:16:59  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:16:59  I [YouTube] Dock:YouTube底色急扫 格=1
-12-21 02:16:59  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms
-12-21 02:17:01  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=70
-12-21 02:17:01  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 394-647,2545-2623 alpha=1.0 被Dock压] [服务条款 673-887,2545-2623 alpha=1.0 被Dock压]
-12-21 02:17:01  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=3268 dockTop=2473
-12-21 02:17:01  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms
-12-21 02:17:01  I [YouTube] Dock:YouTube底色急扫 格=3
-12-21 02:17:02  I [YouTube] Dock:YouTubeTexture 换面无帧，装回SurfaceView回落帧捕获
-12-21 02:17:02  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2996 dockTop=2473
-12-21 02:17:02  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
-12-21 02:17:04  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:17:04  I [YouTube] Dock:Dock 收起（发起新页面，提前收）
-12-21 02:17:06  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-21 02:17:06  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=105
-12-21 02:17:06  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-21 02:17:06  I [YouTube] Dock:YouTube底色急扫 格=0
-12-21 02:17:06  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
-12-21 02:17:06  I [YouTube] Dock:YouTube 点搜索手指落下，Dock 当帧先收防残留闪
-12-21 02:17:07  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→1310 底边=2772 dockTop=1475
-12-21 02:17:07  I [YouTube] Dock:YouTube 搜索页，收 Dock
-12-21 02:17:07  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=0 dockTop=1475
-12-21 02:17:09  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
-12-21 02:17:09  I [YouTube] Dock:YouTube 搜索页已关，释放 Dock（扫完未命中，距上次命中 220ms，扫=76）
-12-21 02:17:09  I [YouTube] Dock:YouTube 弹层判据翻转 开→关（复扫未命中，锁存=false）
-12-21 02:17:09  I [YouTube] Dock:Dock 恢复显示
-12-21 02:17:09  I [YouTube] Dock:YouTube 点搜索手指落下，Dock 当帧先收防残留闪
-12-21 02:17:09  I [YouTube] Dock:YouTube 搜索页，收 Dock
-12-21 02:17:09  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→1310 底边=2772 dockTop=1475
-12-21 02:17:12  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-21 02:17:12  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
-12-21 02:17:12  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=76
-12-21 02:17:12  I [YouTube] Dock:YouTube 搜索页已关，释放 Dock（扫完未命中，距上次命中 202ms，扫=76）
-12-21 02:17:12  I [YouTube] Dock:Dock 恢复显示
-12-21 02:17:12  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:17:17  I [抖音] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:17:28  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-21 02:17:28  I [YouTube] Dock:入口心跳 设置请求=已发
-12-21 02:17:28  I [YouTube] Dock:设置已同步（日志 开）
-12-21 02:17:28  I [YouTube] Dock:已挂上系统生命周期回调
-12-21 02:17:28  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
-12-21 02:17:28  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-21 02:17:28  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
-12-21 02:17:28  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[ConstraintLayout Space Space FrameLayout ClippedCircularImageView AppCompatImageView Space ViewStub ViewStub ] drawables=[BitmapDrawable GradientDrawable ] 格子=0x0 vis=0 alpha=1.0 整格渲染=图标区无内容 1600x195 判据=圆View=ClippedCircularImageView 0x0 vis=0 d=BitmapDrawable 78x78 原图=72x72/ARGB_8888 占位盘拒#0 原图=72x72/ARGB_8888 格未布局0x0 栏无墨 栏固定=0.00 账号候选0 
-12-21 02:17:28  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
-12-21 02:17:28  I [YouTube] Dock:角标=[0, 0, 0, 0]
-12-21 02:17:28  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
-12-21 02:17:28  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-21 02:17:28  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:17:28  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:17:28  I [YouTube] Dock:底栏采样基线 2 层
-12-21 02:17:28  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
-12-21 02:17:28  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
-12-21 02:17:28  I [YouTube] [QQ玻璃] 玻璃已绘制
-12-21 02:17:28  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
-12-21 02:17:28  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=0 dockTop=2473
-12-21 02:17:28  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=58
-12-21 02:17:28  I [YouTube] Dock:YouTubeTexture 换面锚点已挂
-12-21 02:17:29  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-21 02:17:29  I [YouTube] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-21 02:17:29  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
-12-21 02:17:29  I [YouTube] 设置:收到设置界面的改动，立刻应用
-12-21 02:17:29  I [YouTube] Dock:玻璃层已拆除
-12-21 02:17:29  I [微信] 设置:收到设置界面的改动，立刻应用
-12-21 02:17:29  I [微信] 底栏:已卸载（设置里关掉了），微信原生底栏恢复
-12-21 02:17:30  I [YouTube] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-21 02:17:30  I [YouTube] Dock:入口心跳 设置请求=已发
-12-21 02:17:31  I [YouTube] Dock:设置已同步（日志 开）
-12-21 02:17:31  I [YouTube] Dock:已挂上系统生命周期回调
-12-21 02:17:31  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
-12-21 02:17:31  I [YouTube] 设置:收到设置界面的改动，立刻应用
-12-21 02:17:35  I [YouTube] 设置:收到设置界面的改动，立刻应用
-12-21 02:18:14  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-21 02:18:14  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
-12-21 02:18:14  I [百度贴吧] 贴吧:角标识别 消息=-1 MessageRedDotView 红点 16x16dp @61%,18% reddot(messagereddotview)
-12-21 02:18:14  I [百度贴吧] Dock:Dock 收起（原生底栏不在原位）
-12-21 02:18:14  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-21 02:18:14  I [微信] 设置:收到设置界面的改动，立刻应用
-12-21 02:18:14  I [微信] Dock 已挂上 · 底栏 LauncherUIBottomTabView 1280x244 · 格子 4 个
-12-21 02:18:14  I [微信] [玻璃] 玻璃已绘制
-12-21 02:18:16  I [百度贴吧] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=LayerDrawable fg=- 原始alpha=1.0 子=4
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 DrawerLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 DrawerFullDragLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 FragmentTabHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 CustomViewPager 1280x2913@0,2913 bg=- fg=- 原始alpha=1.0 子=5
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 LinearLayout 1280x141@2631,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 ScrollFragmentTabHost 1280x2913@0,2913 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 RelativeLayout 1280x2913@0,2913 bg=- fg=- 原始alpha=1.0 子=1
-12-21 02:18:16  I [百度贴吧] Dock:底栏带层 RelativeLayout 1280x2913@0,2913 bg=ji6 fg=- 原始alpha=1.0 子=1
-12-21 02:18:34  I [淘宝] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:18:34  I [淘宝] Dock:入口心跳 设置请求=已发
-12-21 02:18:37  I [淘宝] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-21 02:18:37  I [淘宝] Dock:入口心跳 设置请求=已发
-12-21 02:18:37  I [淘宝] Dock:设置已同步（日志 开）
-12-21 02:18:37  I [淘宝] Dock:已挂上系统生命周期回调
-12-21 02:18:37  I [淘宝] 设置:收到设置界面的改动，立刻应用
-12-21 02:18:37  I [淘宝] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-21 02:18:37  I [淘宝] 淘宝:角标识别 消息=0 无候选
-12-21 02:18:37  I [淘宝] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-21 02:18:37  I [淘宝] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:18:37  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2707)）
-12-21 02:18:37  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-21 02:18:37  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:18:37  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:18:37  I [淘宝] Dock:底栏采样基线 1 层
-12-21 02:18:37  I [淘宝] Dock:Dock 已挂上（com.taobao.tao.navigation.TBFragmentTabHost 1280x182 @0,2525 tabs=5）
-12-21 02:18:37  I [淘宝] Dock:宿主策略 TB（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
-12-21 02:18:37  I [淘宝] [QQ玻璃] 玻璃已绘制
-12-21 02:18:37  I [淘宝] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-21 02:18:37  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
-12-21 02:18:37  I [淘宝] Dock:淘宝领券横条已抬到 Dock 上方（id，高 123px，Dock 上沿 2473，目标底边 2460）
-12-21 02:18:37  I [淘宝] Dock:淘宝抬高诊断 sel=0 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[id 高=123 底=2616 原底=2616 位移=0.0→-156.0]
-12-21 02:18:37  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 ImageView 1280x487
-12-21 02:18:37  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x156
-12-21 02:18:37  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 View 1280x1
-12-21 02:18:37  I [淘宝] Dock:预热期补基线 +1 → 2 层
-12-21 02:18:37  I [淘宝] Dock:淘宝购物车结算栏已抬到玻璃上方（视口高 2486px，结算底边目标 2460）
-12-21 02:18:37  I [淘宝] 背景采样：检测到视频层 1 个（UnicornSurfaceView）
-12-21 02:18:37  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-21 02:18:37  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=31 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-21 02:18:37  I [淘宝] Dock:淘宝视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
-12-21 02:18:37  W [淘宝] 抓视频画面失败 code=3（画面受保护时玻璃退回内容树采样）
-12-21 02:18:37  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=31 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 26ms
-12-21 02:18:37  I [淘宝] Dock:淘宝底色急扫 格=3
-12-21 02:18:37  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 1966 - 1280, 2148)）
-12-21 02:18:37  I [淘宝] 淘宝:角标识别 消息=2 TextView "2" 20x20dp @72%,32% 红底
-12-21 02:18:37  I [淘宝] Dock:角标=[0, 0, 2, 0, 0]
-12-21 02:18:38  I [淘宝] 设置:收到设置界面的改动，立刻应用
-12-21 02:18:40  I [淘宝] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-21 02:18:40  I [淘宝] Dock:入口心跳 设置请求=已发
-12-21 02:18:41  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 视口高=2486→2486 原底=2772 目标底=2460 dockTop=2473 补下边距=312 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
-12-21 02:18:41  I [淘宝] Dock:设置已同步（日志 开）
-12-21 02:18:41  I [淘宝] 设置:收到设置界面的改动，立刻应用
-12-21 02:18:41  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 23ms
-12-21 02:18:45  I [淘宝] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-21 02:18:45  I [淘宝] Dock:入口心跳 设置请求=已发
-12-21 02:18:46  I [淘宝] Dock:淘宝视频采样 PixelCopy 失败 code=3
-12-21 02:18:46  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-21 02:18:46  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 视口高=2486→2486 原底=2772 目标底=2460 dockTop=2473 补下边距=312 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
-12-21 02:18:46  I [淘宝] Dock:设置已同步（日志 开）
-12-21 02:18:46  I [淘宝] 设置:收到设置界面的改动，立刻应用
-12-21 02:18:46  I [淘宝] 淘宝:角标识别 消息=0 无候选
-12-21 02:18:46  I [淘宝] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:18:46  I [淘宝] 淘宝:角标识别 消息=2 TextView "2" 20x20dp @72%,32% 红底
-12-21 02:18:46  I [淘宝] Dock:角标=[0, 0, 2, 0, 0]
-12-21 02:18:46  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 24ms
-12-21 02:18:49  I [淘宝] 设置:收到设置界面的改动，立刻应用
-12-21 02:18:59  I [淘宝] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
-12-21 02:18:59  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 视口高=2486→2486 原底=2772 目标底=2460 dockTop=2473 补下边距=312 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
-12-21 02:19:10  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 视口高=2486→2486 原底=2772 目标底=2460 dockTop=2473 补下边距=312 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
-12-21 02:19:10  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=31 停采=false 根视图 1280x2460 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 18975ms
-12-21 02:19:10  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 18975ms
-12-21 02:19:10  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=31 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 18985ms
-12-21 02:19:12  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 85 · luma 17 · 采样帧龄 128ms
-12-21 02:19:12  I [淘宝] Dock:淘宝底色急扫 格=0
-12-21 02:19:12  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2278 - 1280, 2460)）
-12-21 02:19:22  I [淘宝] Dock:淘宝抬高诊断 sel=0 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=true id高=123]
-12-21 02:20:05  I [淘宝] Dock:淘宝抬高诊断 sel=0 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[缓存 高=123 底=2148 原底=2148 位移=0.0→0.0]
-12-21 02:20:05  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 根视图 1280x2772 · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 51710ms
-12-21 02:20:05  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 51710ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:20:05  I [淘宝] 淘宝:角标识别 消息=2 TextView "2" 20x20dp @72%,32% 红底
-12-21 02:20:05  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-21 02:20:05  I [淘宝] Dock:淘宝底色急扫 格=2
-12-21 02:20:05  I [淘宝] Dock:淘宝底色急扫 格=4
-12-21 02:20:09  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 56724ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:20:09  I [淘宝] Dock:Dock 收起（发起新页面，提前收）
-12-21 02:20:09  I [淘宝] Dock:淘宝抬高诊断 sel=4 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
-12-21 02:20:21  I [中国联通] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:20:21  I [中国联通] Dock:入口心跳 设置请求=已发
-12-21 02:20:21  I [中国联通] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-21 02:20:27  I [中国联通] 联通:角标识别 我的=0 无候选
-12-21 02:20:27  I [中国联通] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-21 02:20:27  I [中国联通] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:20:27  I [中国联通] Dock:玻璃位置 Rect(85, 2452 - 1195, 2679)（原生底栏 Rect(0, 2494 - 1280, 2707)）
-12-21 02:20:27  I [中国联通] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x511 · 1280x511 · 视频层 0 · alpha 0 · luma 255
-12-21 02:20:27  W [中国联通] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:20:27  I [中国联通] 背景采样: frame · ok · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:20:27  I [中国联通] Dock:底栏采样基线 1 层
-12-21 02:20:27  I [中国联通] Dock:Dock 已挂上（android.widget.LinearLayout 1280x213 @0,2494 tabs=5）
-12-21 02:20:27  I [中国联通] Dock:宿主策略 LT（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=true）
-12-21 02:20:27  I [中国联通] [QQ玻璃] 玻璃已绘制
-12-21 02:20:27  I [中国联通] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
-12-21 02:20:27  I [中国联通] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-21 02:20:27  I [中国联通] Dock:内容铺到底栏下面（负底边距 213px，第 2 层）
-12-21 02:20:27  I [中国联通] Dock:内容让位已生效（底栏不动，com.sinovatech.unicom.ui）
-12-21 02:20:27  I [中国联通] Dock:联通悬浮按钮上抬=1 量=128px 目标底边=2438 dockTop=2452 [AppCompatTextView 267x68@856,2566]
-12-21 02:20:27  I [中国联通] Dock:联通占位条已收起 View 高=178px→0 内容根=FrameLayout（weight 子项，显式补高会被权重吃掉）
-12-21 02:20:27  I [中国联通] Dock:联通诊断 内容根候选=40 已扩=40 最近底边差=35px 扫描节点=353 权重候选=2 收占位条=1 未命中[未显示=1 高不足=3 底边不在容差=8 padding守卫=0]
-12-21 02:20:27  I [中国联通] Dock:联通内容铺到屏底并挂布局守卫（40 处）
-12-21 02:20:27  I [中国联通] Dock:底栏伴生层压掉 铺底导航栏底色 View 1280x178
-12-21 02:20:27  I [中国联通] Dock:底栏底色摘掉 底部整宽底色 LinearLayout 1216x124
-12-21 02:20:27  I [中国联通] Dock:联通悬浮按钮上抬=1 量=288px 目标底边=2438 dockTop=2452 [AppCompatTextView 267x68@856,2726]
-12-21 02:20:28  I [中国联通] Dock:联通悬浮按钮上抬=2 量=288px 目标底边=2438 dockTop=2452 [AppCompatTextView 267x68@856,2726] [LinearLayout 217x213@1045,2594]
-12-21 02:20:28  I [中国联通] 设置:收到设置界面的改动，立刻应用
-12-21 02:20:28  I [中国联通] 背景采样:这条是纯色，取景上移 511px 再采
-12-21 02:20:31  I [中国联通] Dock:联通导航栏状态变 色=#0 sysUi=0x2500 winFlags=0x81810100
-12-21 02:20:31  I [中国联通] Dock:联通悬浮按钮上抬=0 量=0px 目标底边=2438 dockTop=2452
-12-21 02:20:31  I [中国联通] Dock:联通导航栏状态变 色=#0 sysUi=0x2700 winFlags=0x81810100
-12-21 02:20:31  I [中国联通] 联通:角标识别 我的=-1 AppCompatTextView 红点 6x6dp @63%,33% 红底 notice(appcompattextview/main_tab_user_notice)
-12-21 02:20:31  I [中国联通] Dock:角标=[0, 0, 0, 0, -1]
-12-21 02:20:31  I [中国联通] 背景采样: frame · ok · 取景上移 511 · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 取景上移 511 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:20:31  I [中国联通] Dock:联通诊断 内容根候选=22 已扩=0 最近底边差=213px 扫描节点=100 权重候选=2 收占位条=0 未命中[未显示=3 高不足=0 底边不在容差=0 padding守卫=0]
-12-21 02:20:34  I [中国联通] Dock:联通导航栏状态变 色=#fff7f7f7 sysUi=0x2500 winFlags=0x81810100
-12-21 02:20:34  I [中国联通] Dock:底栏底色摘掉 铺底导航栏底色 View 1280x65
-12-21 02:20:34  I [中国联通] Dock:联通导航栏状态变 色=#0 sysUi=0x2700 winFlags=0x81810100
-12-21 02:20:34  I [中国联通] 背景采样:还是纯色，再上移一级到 1022px
-12-21 02:20:36  I [中国联通] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-21 02:20:36  I [中国联通] 背景采样: frame · ok · 取景上移 1022 · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1022 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:20:36  I [中国联通] Dock:联通悬浮按钮上抬=2 量=288px 目标底边=2438 dockTop=2452 [AppCompatTextView 267x68@856,2726] [LinearLayout 217x213@1045,2594]
-12-21 02:20:36  I [中国联通] Dock:联通导航栏状态变 色=#0 sysUi=0x700 winFlags=0x81810100
-12-21 02:20:36  I [中国联通] Dock:联通诊断 内容根候选=44 已扩=0 最近底边差=213px 扫描节点=355 权重候选=2 收占位条=0 未命中[未显示=3 高不足=3 底边不在容差=2 padding守卫=0]
-12-21 02:20:39  I [中国联通] Dock:联通导航栏状态变 色=#0 sysUi=0x2700 winFlags=0x81810100
-12-21 02:20:39  I [中国联通] Dock:联通悬浮按钮上抬=0 量=0px 目标底边=2438 dockTop=2452
-12-21 02:20:42  I [中国联通] 背景采样:还是纯色，再上移一级到 1533px
-12-21 02:20:42  I [中国联通] 背景采样: frame · ok · 取景上移 1533 · 1280x511 · 视频层 0 · alpha 255 · luma 39 · 取景上移 1533 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:20:42  I [中国联通] Dock:联通诊断 内容根候选=22 已扩=5 最近底边差=192px 扫描节点=101 权重候选=2 收占位条=0 未命中[未显示=3 高不足=0 底边不在容差=0 padding守卫=0]
-12-21 02:20:42  I [中国联通] Dock:Dock 收起（发起新页面，提前收）
-12-21 02:20:42  I [中国联通] Dock:Dock 自愈（宿主回到前台）
-12-21 02:20:42  I [中国联通] Dock:Dock 收起（WebDetailActivity 启动）
-12-21 02:20:45  W [中国联通] Dock:底栏硬扫·刷回底色改压透明 View 1280x65
-12-21 02:20:45  I [中国联通] Dock:Dock 自愈（宿主回到前台）
-12-21 02:20:45  I [中国联通] Dock:Dock 收起（上面压了另一页（SettingNewActivity））
-12-21 02:20:47  I [中国联通] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（SettingNewActivity）
-12-21 02:20:47  I [中国联通] Dock:Dock 收起（MessageNotificationActivity 启动）
-12-21 02:20:47  I [中国联通] Dock:联通诊断 内容根候选=0 已扩=0 最近底边差=-1px 扫描节点=101 权重候选=0 收占位条=0 未命中[未显示=25 高不足=0 底边不在容差=0 padding守卫=0]
-12-21 02:20:52  I [拼多多] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:20:52  I [拼多多] Dock:入口心跳 设置请求=已发
-12-21 02:20:55  I [拼多多] Dock:设置已同步（日志 开）
-12-21 02:20:55  I [拼多多] Dock:已挂上系统生命周期回调
-12-21 02:20:55  I [拼多多] 设置:收到设置界面的改动，立刻应用
-12-21 02:20:55  I [拼多多] 拼多多:角标识别 首页=0 无候选
-12-21 02:20:55  I [拼多多] 拼多多:角标识别 聊天=0 无候选
-12-21 02:20:55  I [拼多多] Dock:拼多多中间活动格抓空 文=点我领券 128x43 ，回落ticket
-12-21 02:20:55  I [拼多多] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-21 02:20:55  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:20:55  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2707)）
-12-21 02:20:55  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-21 02:20:55  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
-12-21 02:20:55  I [拼多多] Dock:底栏采样基线 1 层
-12-21 02:20:55  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabPlaceholderLayout 1280x211 @0,2496 tabs=5）
-12-21 02:20:55  I [拼多多] Dock:宿主策略 PDD（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
-12-21 02:20:55  I [拼多多] [QQ玻璃] 玻璃已绘制
-12-21 02:20:55  I [拼多多] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-21 02:20:55  I [拼多多] Dock:玻璃层已拆除
-12-21 02:20:55  I [拼多多] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-21 02:20:55  I [拼多多] Dock:拼多多中间活动格已抓原生 drawable 文=点我领券 128x43 图=i 182x72 尺寸dp=0.0
-12-21 02:20:55  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabView 1280x211 @0,2496 tabs=5）
-12-21 02:20:55  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=LayerDrawable 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=0/首页 画=11/失败0 取景上移=开 票=0/0/0/0/0
-12-21 02:20:55  I [拼多多] Dock:拼多多外壳背景不再摘（改为保留，避免整页重绘）
-12-21 02:20:55  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:20:56  I [拼多多] Dock:Dock 收起（原生底栏不在原位）
-12-21 02:20:56  I [拼多多] 设置:收到设置界面的改动，立刻应用
-12-21 02:20:56  I [拼多多] Dock:显隐在抖，5 秒内保持显示
-12-21 02:20:57  I [拼多多] Dock:Dock 恢复显示
-12-21 02:20:59  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=211px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:20:59  I [拼多多] Dock:拼多多底色急扫 格=4
-12-21 02:21:02  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=211px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:04  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-21 02:21:05  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=4/个人中心 画=613/失败0 取景上移=开 票=7/0/0/0/9
-12-21 02:21:05  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:05  I [拼多多] Dock:拼多多底色急扫 格=3
-12-21 02:21:08  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=289px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:08  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:09  I [拼多多] Dock:拼多多底色急扫 格=0
-12-21 02:21:11  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=289px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:11  I [拼多多] Dock:拼多多底色急扫 格=3
-12-21 02:21:15  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-21 02:21:15  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=211px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:15  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=3/聊天 画=1202/失败0 取景上移=开 票=6/0/0/8/2
-12-21 02:21:16  I [拼多多] Dock:拼多多底色急扫 格=4
-12-21 02:21:16  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=289px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:16  I [拼多多] Dock:拼多多底色急扫 格=3
-12-21 02:21:16  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:18  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=289px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:18  I [拼多多] Dock:玻璃位置 Rect(78, 2538 - 1202, 2746)（原生底栏 Rect(0, 2496 - 1280, 2772)）
-12-21 02:21:20  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
-12-21 02:21:20  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=211px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:21  I [拼多多] Dock:拼多多底色急扫 格=4
-12-21 02:21:31  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-21 02:21:31  I [拼多多] Dock:整屏祖先带底色，不摘（摘了整页会发黑） MainFrameContainerView 1280x2772
-12-21 02:21:31  I [拼多多] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-21 02:21:31  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x429 采样页=关 选中=4/个人中心 画=1777/失败0 取景上移=开 票=6/0/0/18/14
-12-21 02:21:31  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:31  I [拼多多] Dock:拼多多底色急扫 格=0
-12-21 02:21:31  I [拼多多] Dock:视频区保留原生（画面铺满/控件回原生位/无黑带/挡板只盖胶囊，采样不动，PDD）
-12-21 02:21:31  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2772)）
-12-21 02:21:31  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false 换区域 1280x429 · 1280x429 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-21 02:21:31  I [拼多多] Dock:拼多多采样开（多多视频，视频帧/位图进 backdrop 模糊）
-12-21 02:21:31  W [拼多多] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:21:31  I [拼多多] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:21:31  I [拼多多] Dock:拼多多视频控件回原生位 层=1 量=276px barTop=2496 类=View
-12-21 02:21:31  I [拼多多] 背景采样：检测到视频层 1 个（GLRenderTextureView）
-12-21 02:21:31  I [拼多多] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 41 · 采样帧龄 -1ms
-12-21 02:21:31  I [拼多多] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 41 · 采样帧龄 -1ms
-12-21 02:21:31  I [拼多多] Dock:拼多多底色急扫 格=1
-12-21 02:21:31  I [拼多多] Dock:拼多多视频控件回原生位 层=2 量=276px barTop=2496 类=FrameLayout/View
-12-21 02:21:31  I [拼多多] Dock:拼多多视频控件回原生位 层=3 量=276px barTop=2496 类=FrameLayout/View/ConstraintLayout
-12-21 02:21:31  I [拼多多] Dock:拼多多视频控件回原生位 层=4 量=276px barTop=2496 类=FrameLayout/View/ConstraintLayout/YogaLayoutV8
-12-21 02:21:31  I [拼多多] Dock:拼多多视频控件回原生位 层=3 量=276px barTop=2496 类=FrameLayout/View/YogaLayoutV8
-12-21 02:21:31  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 41 · 采样帧龄 102ms
-12-21 02:21:31  I [拼多多] Dock:退出视频保留原生（切走视频格，让位/清扫恢复）
-12-21 02:21:31  I [拼多多] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 41 · 采样帧龄 106ms
-12-21 02:21:31  I [拼多多] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 98 · luma 41 · 采样帧龄 279ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:21:31  I [拼多多] Dock:拼多多底色急扫 格=2
-12-21 02:21:31  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
-12-21 02:21:31  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x429@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
-12-21 02:21:31  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=255 luma=243 方差=432）
-12-21 02:21:31  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x429 · 视频层 0 · alpha 255 · luma 243 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:21:31  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 领券内容根直采 ok 正下方原位 · 1280x429 · 视频层 0 · alpha 255 · luma 243 · 采样帧龄 -1ms
-12-21 02:21:34  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x429 · 视频层 0 · alpha 255 · luma 213 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:21:34  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=289px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:34  I [拼多多] Dock:拼多多底色急扫 格=3
-12-21 02:21:34  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
-12-21 02:21:35  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=211px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:35  I [拼多多] Dock:拼多多底色急扫 格=4
-12-21 02:21:35  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=152 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=关 选中=4/个人中心 画=2101/失败0 取景上移=开 票=3/1/2/8/4
-12-21 02:21:35  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=289px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:21:35  I [拼多多] Dock:拼多多底色急扫 格=3
-12-21 02:22:40  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=152 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=关 选中=3/聊天 画=2233/失败0 取景上移=开 票=1/0/1/11/3
-12-21 02:22:40  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=289px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:22:40  I [拼多多] 拼多多:角标识别 首页=0 无候选
-12-21 02:22:40  I [拼多多] 拼多多:角标识别 聊天=0 无候选
-12-21 02:22:40  I [拼多多] Dock:拼多多中间活动格已抓原生 drawable 文=点我领券 128x43 图=BitmapDrawable 182x72 尺寸dp=0.0
-12-21 02:22:40  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
-12-21 02:22:40  I [拼多多] Dock:角标=[-1, 0, 0, 0, 0]
-12-21 02:22:40  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:22:40  I [拼多多] Dock:拼多多底色急扫 格=0
-12-21 02:22:40  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:22:41  I [拼多多] Dock:Dock 收起（原生底栏不在原位）
-12-21 02:22:41  I [拼多多] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-21 02:22:43  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=289px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:22:43  I [拼多多] Dock:拼多多底色急扫 格=3
-12-21 02:22:43  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=211px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:22:45  I [拼多多] Dock:拼多多底色急扫 格=4
-12-21 02:22:46  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:22:46  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=211px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:22:51  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
-12-21 02:22:51  I [拼多多] Dock:角标=[-1, 0, 0, 0, 0]
-12-21 02:22:51  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=152 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=关 选中=4/个人中心 画=2684/失败0 取景上移=开 票=4/0/0/6/11
-12-21 02:22:51  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:22:51  I [拼多多] Dock:拼多多底色急扫 格=0
-12-21 02:22:51  I [拼多多] 拼多多:角标识别 首页=0 无候选
-12-21 02:22:51  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:22:52  I [拼多多] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
-12-21 02:22:52  I [拼多多] Dock:整屏祖先带底色，不摘（摘了整页会发黑） MainFrameContainerView 1280x2772
-12-21 02:22:52  I [拼多多] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
-12-21 02:23:21  I [拼多多] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:23:21  I [拼多多] Dock:入口心跳 设置请求=已发
-12-21 02:23:23  I [拼多多] Dock:设置已同步（日志 开）
-12-21 02:23:23  I [拼多多] Dock:已挂上系统生命周期回调
-12-21 02:23:23  I [拼多多] 设置:收到设置界面的改动，立刻应用
-12-21 02:23:25  I [拼多多] 设置:收到设置界面的改动，立刻应用
-12-21 02:23:54  I [拼多多] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:23:54  I [拼多多] Dock:入口心跳 设置请求=已发
-12-21 02:23:55  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
-12-21 02:23:55  I [百度贴吧] 贴吧:角标识别 消息=-1 MessageRedDotView 红点 16x16dp @61%,18% reddot(messagereddotview)
-12-21 02:23:55  I [百度贴吧] Dock:Dock 收起（原生底栏不在原位）
-12-21 02:23:55  I [抖音] 设置:收到设置界面的改动，立刻应用
-12-21 02:23:55  I [微信:push] 设置:收到设置界面的改动，立刻应用
-12-21 02:23:55  I [微信] 设置:收到设置界面的改动，立刻应用
-12-21 02:23:55  I [微信] 微信:角标识别 微信=0 无候选
-12-21 02:23:55  I [微信] 微信:角标识别 通讯录=0 无候选
-12-21 02:23:55  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-21 02:23:55  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-21 02:23:55  I [拼多多] Dock:设置已同步（日志 开）
-12-21 02:23:55  I [拼多多] Dock:已挂上系统生命周期回调
-12-21 02:23:55  I [拼多多] 设置:收到设置界面的改动，立刻应用
-12-21 02:23:55  I [拼多多] 拼多多:角标识别 首页=0 无候选
-12-21 02:23:55  I [拼多多] 拼多多:角标识别 聊天=0 无候选
-12-21 02:23:55  I [拼多多] Dock:拼多多中间活动格抓空 文=点我领券 128x43 ，回落ticket
-12-21 02:23:55  I [拼多多] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-21 02:23:55  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:23:55  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2707)）
-12-21 02:23:55  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-21 02:23:55  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
-12-21 02:23:55  I [拼多多] Dock:底栏采样基线 1 层
-12-21 02:23:55  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabPlaceholderLayout 1280x211 @0,2496 tabs=5）
-12-21 02:23:55  I [拼多多] Dock:宿主策略 PDD（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
-12-21 02:23:55  I [拼多多] [QQ玻璃] 玻璃已绘制
-12-21 02:23:55  I [拼多多] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-21 02:23:55  I [拼多多] Dock:玻璃层已拆除
-12-21 02:23:55  I [拼多多] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-21 02:23:55  I [拼多多] Dock:拼多多中间活动格已抓原生 drawable 文=点我领券 128x43 图=i 182x72 尺寸dp=0.0
-12-21 02:23:55  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabView 1280x211 @0,2496 tabs=5）
-12-21 02:23:55  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=LayerDrawable 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=0/首页 画=11/失败0 取景上移=开 票=0/0/0/0/0
-12-21 02:23:55  I [拼多多] Dock:拼多多外壳背景不再摘（改为保留，避免整页重绘）
-12-21 02:23:55  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:23:58  I [拼多多] Dock:Dock 收起（原生底栏不在原位）
-12-21 02:23:58  I [拼多多] 设置:收到设置界面的改动，立刻应用
-12-21 02:23:59  I [拼多多] Dock:拼多多悬浮按钮上抬=1 量=211px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:23:59  I [拼多多] Dock:拼多多底色急扫 格=4
-12-21 02:23:59  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=211px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:24:04  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:24:04  I [拼多多] Dock:拼多多底色急扫 格=3
-12-21 02:24:06  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=289px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:24:06  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=3/聊天 画=553/失败0 取景上移=关 票=5/0/0/4/4
-12-21 02:24:06  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-21 02:24:08  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
-12-21 02:24:08  I [拼多多] Dock:拼多多底色急扫 格=0
-12-21 02:24:26  I [支付宝] Dock:入口心跳 设置同步=有更新 日志=开
-12-21 02:24:26  I [支付宝] Dock:入口心跳 设置请求=已发
-12-21 02:24:28  I [支付宝] Dock:设置已同步（日志 开）
-12-21 02:24:28  I [支付宝] 设置:收到设置界面的改动，立刻应用
-12-21 02:24:28  I [支付宝] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-21 02:24:28  I [支付宝] 支付宝:角标识别 视频=0 无候选
-12-21 02:24:28  I [支付宝] 支付宝:角标识别 消息=0 无候选
-12-21 02:24:28  I [支付宝] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-21 02:24:28  I [支付宝] Dock:角标=[0, 0, 0, 0, 0]
-12-21 02:24:28  I [支付宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换采集根 · 0x0 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-21 02:24:28  I [支付宝] Dock:Dock 已挂上（android.widget.TabWidget 0x0 @0,0 tabs=5）
-12-21 02:24:28  I [支付宝] Dock:宿主策略 ZFB（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
-12-21 02:24:28  I [支付宝] Dock:支付宝认栏装上 第2次尝试 耗时619ms
-12-21 02:24:28  I [支付宝] [QQ玻璃] 玻璃已绘制
-12-21 02:24:28  I [支付宝] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
-12-21 02:24:31  I [支付宝] Dock:底栏采样基线 2 层
-12-21 02:24:31  I [支付宝] Dock:支付宝导航inset归零（内容铺到屏底）
-12-21 02:24:31  I [支付宝] Dock:支付宝壳层守卫 壳=1 [FrameLayout 1280x257 子=4] 底栏=1280x192 窗口底=2772
-12-21 02:24:31  I [支付宝] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-21 02:24:31  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=19 已扩=18 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=0 其它分支=0] 扫描=210 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 
-12-21 02:24:31  I [支付宝] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
-12-21 02:24:31  I [支付宝] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x257
-12-21 02:24:31  I [支付宝] Dock:底栏底色摘掉 底部整宽底色 View 1280x249
-12-21 02:24:31  I [支付宝] Dock:支付宝首帧几何就绪 top=2452 overlayH=2772
-12-21 02:24:31  I [支付宝] Dock:玻璃位置 Rect(85, 2452 - 1195, 2679)（原生底栏 Rect(0, 2515 - 1280, 2707)）
-12-21 02:24:31  W [支付宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-21 02:24:31  I [支付宝] 背景采样: frame · ok · 1280x462 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:24:31  I [支付宝] 支付宝:角标识别 视频=-1 BadgeView 红点 26x16dp @75%,20% badge(badgeview/alipay_tab_flag)
-12-21 02:24:31  I [支付宝] Dock:角标=[0, 0, -1, 0, 0]
-12-21 02:24:34  I [支付宝] 支付宝:角标识别 视频=-1 BadgeView 红点 25x16dp @74%,20% badge(badgeview/alipay_tab_flag)
-12-21 02:24:34  I [支付宝] 支付宝:角标识别 消息=1 AUTextView "1" 16x16dp @71%,20% 数字优先(红点同格) [拒:AUTextView "1" 16x16dp @71%,20% 无红底红字名字]
-12-21 02:24:34  I [支付宝] Dock:角标=[0, 0, -1, 1, 0]
-12-21 02:24:34  I [支付宝] 设置:收到设置界面的改动，立刻应用
-12-21 02:24:34  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=19 已扩=18 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=0 其它分支=0] 扫描=847 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 
-12-21 02:24:35  I [支付宝] Dock:Dock 收起（发起新页面，提前收）
-12-21 02:24:35  I [支付宝] Dock:Dock 自愈（宿主回到前台）
-12-21 02:24:35  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=19 已扩=18 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=972 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 
-12-21 02:24:37  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=0 已扩=0 还原=18 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=972 明细:无 锚底抬=无
-12-21 02:24:37  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=0 已扩=0 还原=0 跳过[坏类=0 线性兄弟=0 底栏祖先=0 离屏=0 其它分支=0] 扫描=972 明细:无 锚底抬=无
-12-21 02:24:38  I [支付宝] 背景采样: frame · ok · 1280x462 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:24:40  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=20 已扩=18 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=982 明细:StandardLayer 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2707@0 原底=2707
-12-21 02:24:40  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=20 已扩=18 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=982 明细:StandardLayer 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707
-12-21 02:24:42  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=26 已扩=24 还原=1 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=660 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底
-12-21 02:24:42  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=26 已扩=24 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=857 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底
-12-21 02:24:42  I [支付宝] 背景采样: frame · ok · 1280x462 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:24:44  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=26 已扩=17 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=975 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底
-12-21 02:24:44  I [支付宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-21 02:24:44  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=19 已扩=18 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=975 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2707@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 
-12-21 02:24:46  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=19 已扩=18 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=972 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 
-12-21 02:24:48  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=26 已扩=24 还原=1 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=657 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底
-12-21 02:24:48  I [支付宝] 背景采样: frame · ok · 1280x462 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:24:51  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=26 已扩=24 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=657 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底
-12-21 02:24:51  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=26 已扩=24 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=782 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底
-12-21 02:24:52  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=26 已扩=24 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=710 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底
-12-21 02:24:52  I [支付宝] 背景采样: frame · ok · 1280x462 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:24:54  I [支付宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-21 02:24:54  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=26 已扩=24 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=710 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底
-12-21 02:24:56  I [支付宝] Dock:支付宝铺底链 格=0 窗口底=2772 栏上沿=2515 候选=26 已扩=24 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=710 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 HomeV2View 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 APRelativeLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底=2772+ext65 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2707 补底
-12-21 02:24:56  I [支付宝] Dock:支付宝铺底链 格=3 窗口底=2772 栏上沿=2515 候选=4 已扩=3 还原=23 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=711 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2515@0 原底=2515 补底=2772+ext257 pad=0 非滚动 MsgTabComposeRootView 1280x2515@0 原底=2515 补底=2772+ext257 pad=0 非滚动 锚底抬=无
-12-21 02:24:58  I [支付宝] Dock:支付宝底色急扫 格=3
-12-21 02:24:58  I [支付宝] Dock:支付宝铺底链 格=3 窗口底=2772 栏上沿=2515 候选=4 已扩=3 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=711 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 MsgTabComposeRootView 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 锚底抬=无
-12-21 02:24:58  I [支付宝] 背景采样: frame · ok · 1280x462 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:25:04  I [支付宝] 背景采样: frame · ok · 1280x462 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-21 02:25:04  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=1 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=712 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
-12-21 02:25:04  I [支付宝] Dock:支付宝底色急扫 格=4
-12-21 02:25:04  I [支付宝] Dock:支付宝铺底链 格=4 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=712 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 MyComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
-12-21 02:25:04  I [支付宝] Dock:支付宝铺底链 格=3 窗口底=2772 栏上沿=2515 候选=4 已扩=2 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=712 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 MsgTabComposeRootView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 锚底抬=无
-12-21 02:25:05  I [支付宝] Dock:支付宝底色急扫 格=3
-12-21 02:25:08  I [支付宝] Dock:支付宝铺底链 格=1 窗口底=2772 栏上沿=2515 候选=9 已扩=4 还原=0 跳过[坏类=1 线性兄弟=0 底栏祖先=8 离屏=1 其它分支=0] 扫描=1267 明细:RelativeLayout 1280x2447@0 原底=2447 补底=2772+ext325 pad=0 非滚动 ABOVE摘(ImageView) RelativeLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2515 补底=2772+ext257 pad=0 非滚动 FrameLayout 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 HomeFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 FHVolkFeedsView 1280x2772@0 原底=2772 补底=2772+ext0 pad=0 非滚动 PreHandleTouchRecyclerView 1280x2
-12-21 02:25:08  I [支付宝] Dock:底栏底色摘掉 View 1280x323
-12-21 02:25:08  I [支付宝] Dock:底栏底色摘掉 底栏整条 AURelativeLayout 1280x160
-12-21 02:25:08  I [支付宝] Dock:底栏伴生层压掉 底栏整条 AURelativeLayout 933x160
-12-21 02:25:08  I [支付宝] Dock:底栏伴生层压掉 底栏整条 SwitchTabLayout 933x160
-12-21 02:25:08  I [支付宝] Dock:底栏伴生层压掉 底栏整条 a 933x160
-12-21 02:25:08  I [支付宝] Dock:底栏底色摘掉 底部整宽底色 RoundFrameLayout 1280x323
+��部整宽底色 RoundFrameLayout 1280x323
 12-21 02:25:08  I [支付宝] Dock:底栏底色摘掉 底部整宽底色 View 1194x398
 12-21 02:25:08  I [支付宝] Dock:底栏伴生层压掉 底栏整条 AURelativeLayout 1280x160
 12-21 02:25:08  I [支付宝] Dock:支付宝底色急扫 格=1
@@ -1327,3 +335,614 @@ HoverBar 0.2.57 设备日志 · 上传于 2026-12-21 04:53:01
 12-21 04:52:59  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
 12-21 04:52:59  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
 12-21 04:52:59  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-21 04:53:24  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-21 04:53:24  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=3 近失=无 遍历=1 bandTop=2534 sh=2772
+12-21 04:53:24  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-21 04:53:24  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
+12-21 04:53:24  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
+12-21 04:53:24  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-21 04:53:24  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=
+12-21 04:53:24  I [QQ] QQ:内容铺底 tab=1 延高=0 无 最近容器=无 已延高登记=3 近失=SwipeMenuLayout 1280x230 top=2115 bottom=2345/2772 遍历=412 bandTop=2534 sh=2772
+12-21 04:53:24  I [QQ] QQ:导航栏那条上的层 tab=1 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
+12-21 04:53:24  I [QQ] QQ:内容铺底 tab=2 延高=1 FrameLayout 1280x2580 bottom=2580->2772 margin=0->-192 height=-1 最近容器=FrameLayout 1280x2580 bottom=2580/2772 已延高登记=3 近失=View 1280x1 top=2533 bottom=2534/2772 遍历=78 bandTop=2534 sh=2772
+12-21 04:53:24  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=2 摘底色=0
+12-21 04:53:24  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=3 近失=View 1280x1 top=2533 bottom=2534/2772 遍历=58 bandTop=2534 sh=2772
+12-21 04:53:24  I [QQ] QQ:底栏底色摘掉 底部容器 RelativeLayout 1280x179
+12-21 04:53:24  I [QQ] QQ:导航栏那条上的层 tab=3 android.widget.RelativeLayout 1280x179 top=2552 bottom=2731/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 在滚动容器里 父=RedTouch
+12-21 04:53:24  I [QQ] QQ:切页底色清扫 tab=3 新增=0 累计压掉=2 摘底色=1
+12-21 04:53:24  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=3 近失=View 1280x1 top=2533 bottom=2534/2772 遍历=57 bandTop=2534 sh=2772
+12-21 04:53:24  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x179 top=2552 bottom=2731/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 在滚动容器里 父=RedTouch
+12-21 04:53:24  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=2 摘底色=0
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i73 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=q67 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=q43 @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d26 com.ss.android.ugc.aweme.feed.ui.LongPressLayout id=qan @0,0 1280x2548 子=0 V a=100% 点=1 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5o @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d26 com.bytedance.highperformanceview.fps.FpsControlFrameLayout id=i5n @0,152 1280x2396 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=- @0,360 1280x2188 子=2 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=bus @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5f @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5l @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=e-0 @0,0 1280x2548 子=2 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i=y @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i88 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=uts @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=z8t @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=q3k @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i4z @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=ekc @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=u4u @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 com.ss.android.ugc.aweme.feed.ui.DrawChildOptFrameLayout id=i=u @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i96 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5_ @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=jl6 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=rw4 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=57x @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 com.ss.android.ugc.aweme.feed.mask.ui.MultiSegmentMaskView id=kw9 @0,2256 1280x292 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=1b @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=srz @0,0 1280x2548 子=2 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=sr0 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=sr8 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=hcd @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=myl @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.RelativeLayout id=q3f @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=ykc @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=kz5 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=j9o @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d24 com.ss.android.ugc.aweme.feed.ui.PenetrateTouchRelativeLayout id=i2 @0,0 1280x2548 子=34 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=j9q @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.RelativeLayout id=xu @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=s86 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@7b638d6
+12-21 04:53:24  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@5347ef5
+12-21 04:53:24  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@63692bc
+12-21 04:53:24  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@5570e4d
+12-21 04:53:24  I [抖音] 抖音树                         d25 com.ss.android.ugc.aweme.view.MeasureOnceCheckDrawChildFrameLayout id=i6r @0,2176 1280x349 子=5 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d26 com.ss.android.ugc.aweme.feed.ui.AwemeIntroInfoLayout id=b3k @0,2176 1280x349 子=44 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i47 @39,2176 1241x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=u5+ @0,2176 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=f+p @0,2173 1280x130 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=- @23,2173 1257x130 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=- @23,2173 1257x130 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.feed.danmaku.view.DanmakuVisibilityFrameLayout id=- @23,2173 130x130 子=1 V a=100% 点=1 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d31 android.widget.FrameLayout id=f_z @36,2186 104x104 子=3 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d32 android.view.ViewStub id=f_w @36,2186 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:24  I [抖音] 抖音树                         d32 android.view.ViewStub id=f_x @36,2186 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:24  I [抖音] 抖音树                         d32 androidx.appcompat.widget.AppCompatImageView id=f_v @52,2202 72x72 子=0 V a=100% 点=0 附=1 述="发弹幕，按钮"
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=gcf @0,2300 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=dzy @39,2300 1241x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.view.ViewStub id=i9m @0,2176 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.view.ViewStub id=jyh @0,2176 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.view.ViewStub id=7z @0,2176 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.view.ViewStub id=5b9 @0,2176 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=1q @0,2300 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=440 @0,2300 1280x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=- @0,2300 1280x0 子=2 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d29 android.widget.LinearLayout id=er9 @0,2300 1280x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.base.ui.TagLayout id=547 @39,2300 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=i8- @0,2300 1280x0 子=2 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=i8= @0,2300 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=i24 @0,2300 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d27 com.bytedance.highperformanceview.fps.FpsControlFrameLayout id=i=5 @0,2300 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d28 android.widget.LinearLayout id=- @0,2300 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=- @0,2300 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.base.ui.FeedAnchorLayout id=i=7 @0,2300 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.RelativeLayout id=a9v @0,2300 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i=4 @0,2300 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=wr @0,2176 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:24  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=nrt @39,2310 342x115 子=2 V a=100% 点=1 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d28 com.ss.android.ugc.aweme.feed.ui.FeedAuthorInfoLayout id=l-r @39,2310 342x115 子=3 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=1=j @381,2368 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d29 android.widget.LinearLayout id=pdz @381,2368 0x0 子=13 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=enm @381,2368 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=_x @381,2368 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=rab @381,2368 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:24  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=5ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@7b638d6
+12-21 04:53:24  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@7f3e5a1
+12-21 04:53:24  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@b9f59b1
+12-21 04:53:24  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@20060d8
+12-21 04:53:24  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d581ec3
+12-21 04:53:24  I [抖音] Dock:入口心跳 进程=com.ss.android.ugc.aweme 文件开关=关/读不到
+12-21 04:53:24  I [抖音] Dock:入口心跳 设置同步=有更新 日志=开
+12-21 04:53:25  I [抖音] 抖音:主页活动 attach com.ss.android.ugc.aweme.main.MainActivity
+12-21 04:53:26  I [抖音] Dock:设置已同步（日志 开）
+12-21 04:53:26  I [抖音] 抖音:2.2 全部钩子已装
+12-21 04:53:26  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=4ms 失败=decor未就绪 content=true decor=0x0
+12-21 04:53:26  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-21 04:53:26  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@4ccc2b2
+12-21 04:53:27  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@a3b9375
+12-21 04:53:27  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@584a7e6
+12-21 04:53:27  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@e8192b4
+12-21 04:53:28  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@b1ee3ff
+12-21 04:53:28  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@b474799
+12-21 04:53:28  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@f72dea6
+12-21 04:53:29  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d6db09d
+12-21 04:53:29  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d421cf2
+12-21 04:53:29  I [抖音] 设置:收到设置界面的改动，立刻应用
+12-21 04:53:29  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=5ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d6db09d
+12-21 04:53:29  I [抖音] 抖音上游:LiquidTab Douyin live bottom gradient matched by structure
+12-21 04:53:30  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@7d48426
+12-21 04:53:30  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@db9be91
+12-21 04:53:30  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@5ca7a65
+12-21 04:53:31  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@cd0fe5
+12-21 04:53:31  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@c80b4bd
+12-21 04:53:32  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@33f26c3
+12-21 04:53:32  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@6a69a6c
+12-21 04:53:32  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@e615380
+12-21 04:53:33  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@c830fa3
+12-21 04:53:33  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@cfc4aaf
+12-21 04:53:33  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@ea8ab48
+12-21 04:53:34  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@a23ef4f
+12-21 04:53:34  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=9ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@c830fa3
+12-21 04:53:34  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@31f5ee
+12-21 04:53:34  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@cfdb825
+12-21 04:53:35  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@f402a5d
+12-21 04:53:35  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@4307662
+12-21 04:53:35  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@53e9589
+12-21 04:53:36  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2a82fa4
+12-21 04:53:36  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@73e8d13
+12-21 04:53:36  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@b48b0cf
+12-21 04:53:37  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2f93222
+12-21 04:53:37  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@a9d7390
+12-21 04:53:37  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=9ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@73e8d13
+12-21 04:53:37  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2411c3f
+12-21 04:53:38  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@1a88b94
+12-21 04:53:38  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d9d4471
+12-21 04:53:38  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d9f237f
+12-21 04:53:39  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@4bf84b6
+12-21 04:53:39  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@7b52830
+12-21 04:53:39  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@c66b8c3
+12-21 04:53:39  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@c66b8c3
+12-21 04:53:39  I [抖音] 抖音树:开始转储 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@c66b8c3
+12-21 04:53:39  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@944393a
+12-21 04:53:40  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@c1435ff
+12-21 04:53:40  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@54e7ed8
+12-21 04:53:40  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=21ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@c66b8c3
+12-21 04:53:40  I [抖音] 抖音树:开始 decor=1280x2772 活动=com.ss.android.ugc.aweme.main.MainActivity 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@c66b8c3
+12-21 04:53:40  I [抖音] 抖音树:[主窗口] 根=com.android.internal.policy.DecorView 1280x2772 下四分之一y>=2079
+12-21 04:53:40  I [抖音] 抖音树 d0 com.android.internal.policy.DecorView id=- @0,0 1280x2772 子=2 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树  d1 android.widget.LinearLayout id=- @0,0 1280x2707 子=2 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树   d2 android.widget.FrameLayout id=content @0,0 1280x2707 子=4 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树    d3 androidx.appcompat.widget.FitWindowsLinearLayout id=action_bar_root @0,0 1280x2707 子=2 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树     d4 androidx.appcompat.widget.ContentFrameLayout id=- @0,0 1280x2707 子=0 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树    d3 com.ss.android.ugc.aweme.viewopt.SurfaceOptimizeFrameLayout id=krz @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树     d4 com.ss.android.ugc.aweme.feed.ui.SafeRequestLayoutFrameLayout id=rhh @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树      d5 android.widget.FrameLayout id=krz @0,0 1280x2707 子=14 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树       d6 com.ss.android.ugc.aweme.homepage.perfopt.switchsmooth.ui.RTMainScrollableViewPager id=viewpager @0,0 1280x2707 子=4 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树        d7 com.bytedance.ies.dmt.ui.widget.tabhost.AwemeFragmentTabHost id=rht @0,0 1280x2707 子=4 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树         d8 com.ss.android.ugc.aweme.o.seekbar.views.touch.ProTouchDelegateFrameLayout id=rgk @0,0 1280x2707 子=11 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树          d9 android.widget.FrameLayout id=1bz @0,0 1280x2707 子=4 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树           d10 com.ss.android.ugc.aweme.feed.quick.presenter.FeedDoctorFrameLayout id=jtg @0,0 1280x2707 子=2 G a=100% 点=0 附=1 【隐】
+12-21 04:53:40  I [抖音] 抖音树            d11 …ss.android.ugc.aweme.base.opensourcemodified.android.support.v4.widget.SwipeRefreshLayout id=0f9 @0,0 1280x2707 子=2 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树             d12 com.ss.android.ugc.aweme.base.ui.CustomInterceptTouchEventFrameLayout id=jko @0,0 1280x2707 子=5 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树              d13 com.ss.android.ugc.aweme.homepage.perfopt.switchsmooth.ui.RTMainFlippableViewPager id=viewpager @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树               d14 com.ss.android.ugc.aweme.views.CheckHiddenFrameLayout id=6a6 @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                d15 com.ss.android.ugc.aweme.c2feed.ui.XTabContainerCustomViewPager id=6a4 @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                 d16 com.ss.android.ugc.aweme.feed.ui.LayoutCheckFrameLayout id=i93 @0,0 1280x2707 子=8 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                  d17 com.ss.android.ugc.aweme.feed.ui.LayoutCheckRefreshLayout id=s2k @0,0 1280x2707 子=2 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                   d18 com.ss.android.ugc.aweme.feedoverscroll.OverScrollLayout id=jre @0,0 1280x2707 子=1 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                    d19 com.ss.android.ugc.aweme.feed.widget.LoadMoreFrameLayout id=q0t @0,0 1280x2707 子=11 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                     d20 com.ss.android.ugc.aweme.feed.ui.DisallowInterceptRelativeLayout id=6az @0,0 1280x2707 子=8 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                      d21 com.ss.android.ugc.aweme.common.widget.RTViewPager id=viewpager @0,0 1280x2548 子=2 V a=100% 点=0 附=1 述="视频"
+12-21 04:53:40  I [抖音] 抖音树                       d22 com.ss.android.ugc.aweme.ad.feed.VideoViewHolderRootView id=5_k @0,0 1280x2548 子=11 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                        d23 android.widget.FrameLayout id=i4p @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                        d23 com.ss.android.ugc.aweme.feed.widget.VideoPinchViewContainer id=pnd @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                         d24 com.ss.android.ugc.playerkit.videoview.KeepSurfaceTextureView id=- @-76,0 1433x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                        d23 android.widget.FrameLayout id=rb6 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                        d23 android.widget.FrameLayout id=9h @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                        d23 android.widget.FrameLayout id=rce @152,461 975x1625 子=0 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                        d23 …c.aweme.feed.plato.business.contentconsumption.interestselection.MonitorScrollFrameLayout id=wt3 @0,0 1280x2548 子=10 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                         d24 android.widget.FrameLayout id=rb7 @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=j_+ @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                         d24 android.widget.FrameLayout id=q7h @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                         d24 com.ss.android.ugc.aweme.view.MeasureOnceCheckDrawChildRelativeLayout id=i6p @0,0 1280x2548 子=38 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                         d25 android.widget.RelativeLayout id=xyr @0,0 1280x2548 子=2 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音树                         d26 android.view.View id=isb @0,2522 1280x26 子=0 V a=100% 点=0 附=1
+12-21 04:53:40  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=4ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@944393a
+12-21 04:53:40  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@6be5f67
+12-21 04:53:41  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2f36a66
+12-21 04:53:41  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@f2f7ce
+12-21 04:53:41  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@ee08df
+12-21 04:53:42  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@ab572c9
+12-21 04:53:42  I [抖音] 抖音树                         d26 android.view.View id=isc @0,2548 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i73 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=q67 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=q43 @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d26 com.ss.android.ugc.aweme.feed.ui.LongPressLayout id=qan @0,0 1280x2548 子=0 V a=100% 点=1 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5o @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d26 com.bytedance.highperformanceview.fps.FpsControlFrameLayout id=i5n @0,152 1280x2396 子=1 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=- @0,360 1280x2188 子=2 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=bus @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5f @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5l @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=e-0 @0,0 1280x2548 子=2 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d27 com.ss.android.ugc.aweme.feed.widget.CoverImageView id=cover @-76,0 1433x2548 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i=y @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i88 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=uts @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=z8t @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=q3k @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i4z @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=ekc @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=u4u @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 com.ss.android.ugc.aweme.feed.ui.DrawChildOptFrameLayout id=i=u @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i96 @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=i98 @-76,0 1433x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i5_ @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=jl6 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=rw4 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=57x @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=1b @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=srz @0,0 1280x2548 子=2 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=sr0 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=sr8 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=hcd @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=myl @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.RelativeLayout id=q3f @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=ykc @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=kz5 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=j9o @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d24 com.ss.android.ugc.aweme.feed.ui.PenetrateTouchRelativeLayout id=i2 @0,0 1280x2548 子=34 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=j9q @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:42  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@354a910
+12-21 04:53:42  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@325e88f
+12-21 04:53:43  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@fce280
+12-21 04:53:43  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@72f669b
+12-21 04:53:43  I [抖音] 抖音树                         d25 android.widget.RelativeLayout id=xu @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=s86 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d25 com.ss.android.ugc.aweme.view.MeasureOnceCheckDrawChildFrameLayout id=i6r @0,2007 1280x388 子=5 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d26 com.ss.android.ugc.aweme.feed.ui.AwemeIntroInfoLayout id=b3k @0,2007 1280x388 子=44 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=f+p @0,2004 1280x130 子=1 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=- @23,2004 1257x130 子=1 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=- @23,2004 1257x130 子=1 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.feed.danmaku.view.DanmakuVisibilityFrameLayout id=- @23,2004 130x130 子=1 V a=100% 点=1 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d31 android.widget.FrameLayout id=f_z @36,2017 104x104 子=3 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d32 androidx.appcompat.widget.AppCompatImageView id=f_v @52,2033 72x72 子=0 V a=100% 点=0 附=1 述="发弹幕，按钮"
+12-21 04:53:43  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=gcf @0,2131 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=dzy @39,2131 1241x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=1q @0,2131 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=440 @0,2131 1280x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=- @0,2131 1280x0 子=2 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=i8- @0,2131 1280x0 子=2 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=i8= @0,2131 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=i24 @0,2131 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d29 android.widget.LinearLayout id=er9 @0,2131 1280x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.base.ui.TagLayout id=547 @39,2131 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d27 com.bytedance.highperformanceview.fps.FpsControlFrameLayout id=i=5 @0,2131 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d28 android.widget.LinearLayout id=- @0,2131 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=- @0,2131 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.base.ui.FeedAnchorLayout id=i=7 @0,2131 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:43  I [抖音] 抖音树                         d27 android.widget.RelativeLayout id=a9v @0,2131 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i=4 @0,2131 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=nrt @39,2141 341x81 子=2 V a=100% 点=1 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d28 com.ss.android.ugc.aweme.feed.ui.FeedAuthorInfoLayout id=l-r @39,2141 341x81 子=3 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=1=j @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d29 android.widget.LinearLayout id=pdz @380,2182 0x0 子=13 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=enm @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=_x @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=rab @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=h4x @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=dz+ @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=sr_ @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=u1t @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=0s8 @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=eno @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:43  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=53n @380,2182 0x0 子=0 V a=100% 点=1 附=1
+12-21 04:53:43  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=11ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@325e88f
+12-21 04:53:43  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2321b4b
+12-21 04:53:44  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@eb2da2b
+12-21 04:53:44  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@6118770
+12-21 04:53:44  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2a72710
+12-21 04:53:44  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=s6t @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=zh @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=w= @380,2182 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d29 com.bytedance.ies.dmt.ui.widget.DmtTextView id=title @39,2141 334x81 子=0 V a=100% 点=1 附=1 文="@心随雲霄🍞"
+12-21 04:53:44  I [抖音] 抖音树                         d28 android.view.ViewStub id=6n= @39,2141 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=vno @0,2232 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.LinearLayout id=enu @39,2232 949x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=ut5 @0,2232 1280x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d28 android.widget.LinearLayout id=faa @39,2232 935x0 子=3 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=f=a @39,2232 935x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=gh9 @39,2232 935x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=s2q @39,2232 935x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=u5y @0,2232 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 com.ss.android.ugc.aweme.feed.desc.ui.FeedDescRootLayout id=56t @0,2222 1280x166 子=2 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=i5x @0,2222 1280x166 子=1 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d29 com.ss.android.ugc.aweme.feed.desc.ui.FeedDescFrameLayout id=gh_ @0,2222 945x166 子=3 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=gid @0,2222 945x166 子=0 V a=100% 点=1 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.feed.desc.ui.FeedDescParentLayout id=gi+ @39,2222 906x153 子=1 V a=100% 点=1 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d31 com.ss.android.ugc.aweme.feed.desc.ui.ScrollMentionTextView id=desc @39,2222 906x153 子=0 V a=100% 点=1 附=1 文="#黄霄雲 哈哈哈哈哈，冲浪这一块，面包一直在浪尖…"
+12-21 04:53:44  I [抖音] 抖音树                         d30 android.widget.FrameLayout id=in7 @0,2222 0x0 子=2 G a=100% 点=0 附=1 【隐】
+12-21 04:53:44  I [抖音] 抖音树                         d31 androidx.appcompat.widget.AppCompatTextView id=3rq @0,2222 0x0 子=0 G a=100% 点=0 附=1 【隐】 文="点击了解更多"
+12-21 04:53:44  I [抖音] 抖音树                         d31 androidx.appcompat.widget.AppCompatTextView id=3rp @0,2222 0x0 子=0 V a=100% 点=1 附=1 文="收起"
+12-21 04:53:44  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=gim @39,2388 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=wu @39,2420 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i=e @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=u5l @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.RelativeLayout id=oun @0,2395 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 com.ss.android.ugc.aweme.kiwi.widget.QLayout id=i5h @0,2395 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=56v @39,2395 585x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i=g @39,2395 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=wf @0,2395 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d28 X.04cf id=wg @0,2395 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=cqx @39,2395 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=wu @39,2427 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.RelativeLayout id=q3e @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=ck+ @0,2395 1280x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d28 com.bytedance.highperformanceview.layout.MeasureOnceFrameLayout id=- @0,2395 1280x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=- @0,2395 974x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:44  I [抖音] 抖音树                         d30 X.0qnQ id=- @0,2395 0x0 子=1 G a=100% 点=0 附=1 【隐】
+12-21 04:53:44  I [抖音] 抖音树                         d31 android.widget.LinearLayout id=m7v @0,2395 0x0 子=2 G a=100% 点=0 附=1 【隐】
+12-21 04:53:45  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@8cb56f8
+12-21 04:53:45  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@3f48c2d
+12-21 04:53:45  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@58c23d1
+12-21 04:53:45  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d56c2ed
+12-21 04:53:46  I [抖音] 抖音树                         d32 android.view.ViewStub id=zpr @0,2395 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:46  I [抖音] 抖音树                         d32 android.view.ViewStub id=zn3 @0,2395 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=q++ @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i7= @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=5w+ @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=5xr @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=zc5 @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=t7u @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d26 android.widget.RelativeLayout id=q3d @39,2395 1241x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=i6_ @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d25 com.ss.android.ugc.aweme.view.MeasureOnceCheckDrawChildFrameLayout id=z-m @0,2395 1280x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d26 com.ss.android.ugc.aweme.feed.ui.AwemeIntroInfoLayout id=b3k @0,2395 1280x0 子=7 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 com.bytedance.highperformanceview.fps.FpsControlFrameLayout id=i=6 @0,2395 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=ewd @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=gr2 @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=z-n @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=z_- @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=i=7 @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.FrameLayout id=0th @0,2395 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d25 android.widget.RelativeLayout id=q3b @39,2395 1241x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=vq= @39,2395 910x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i_j @0,2395 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d26 android.widget.LinearLayout id=i90 @0,2395 0x0 子=1 G a=100% 点=1 附=1 【隐】
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.LinearLayout id=fb+ @0,2395 0x0 子=6 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d28 com.bytedance.lighten.loader.SmartImageView id=ois @0,2395 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d28 com.ss.android.ugc.aweme.feed.warn.ui.FeedWarnForceCenterTextView id=4n3 @0,2395 0x0 子=0 V a=100% 点=0 附=1 文="了解更多"
+12-21 04:53:46  I [抖音] 抖音树                         d28 X.04cf id=gx8 @0,2395 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:46  I [抖音] 抖音树                         d28 X.04cf id=oc1 @0,2395 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:46  I [抖音] 抖音树                         d28 X.04cf id=4d1 @0,2395 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:46  I [抖音] 抖音树                         d28 androidx.appcompat.widget.AppCompatImageView id=6pf @0,2395 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:46  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=vo+ @0,2389 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=jl9 @0,2389 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i9y @39,2509 1241x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=i80 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=f_9 @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d26 android.widget.FrameLayout id=f-k @0,0 1280x2548 子=1 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d25 androidx.appcompat.widget.LinearLayoutCompat id=clh @0,2395 1280x153 子=2 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d26 com.ss.android.ugc.aweme.kiwi.widget.QLayout id=i6g @0,2418 1280x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d27 android.widget.LinearLayout id=- @0,2418 1280x0 子=2 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=i6h @0,2418 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:46  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=5ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d56c2ed
+12-21 04:53:46  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@102965b
+12-21 04:53:46  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@17ff9dd
+12-21 04:53:46  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@32a7b8c
+12-21 04:53:47  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@ae0f3ed
+12-21 04:53:47  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=0tp @0,2418 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d26 android.widget.LinearLayout id=crb @0,2418 1280x130 子=2 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d27 com.bytedance.highperformanceview.layout.MeasureOnceFrameLayout id=ckp @0,2418 1280x130 子=6 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d28 X.04cf id=rby @0,2418 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d28 X.04cf id=s0- @0,2418 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=i4w @0,2548 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d28 android.view.ViewStub id=i8t @0,2418 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d28 android.widget.FrameLayout id=u5x @0,2548 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d28 com.bytedance.highperformanceview.layout.MeasureOnceFrameLayout id=e=x @0,2418 1280x130 子=1 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=container @0,2418 1280x130 子=5 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d30 android.widget.LinearLayout id=fex @0,2418 0x0 子=6 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d31 com.bytedance.lighten.loader.SmartImageView id=lb3 @0,2418 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d31 com.bytedance.dux.text.DuxTextView id=title @0,2418 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d31 com.bytedance.dux.image.DuxImageView id=gzp @0,2418 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d31 com.bytedance.dux.text.DuxTextView id=grf @0,2418 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d31 androidx.constraintlayout.widget.ConstraintLayout id=rgi @0,2418 0x0 子=3 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d32 com.bytedance.dux.text.DuxTextView id=n+b @0,2418 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d32 com.bytedance.dux.text.DuxTextView id=rgh @0,2418 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d32 com.ss.android.ugc.aweme.base.ui.RemoteImageView id=u6i @0,2418 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d31 android.widget.LinearLayout id=- @0,2418 0x0 子=3 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d32 com.bytedance.dux.text.DuxTextView id=0zd @0,2418 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d32 com.bytedance.lighten.loader.SmartImageView id=1h3 @0,2418 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d32 com.bytedance.dux.widget.RadiusLayout id=1hx @0,2418 0x0 子=1 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d33 com.bytedance.dux.text.DuxTextView id=1hy @0,2418 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d30 com.bytedance.highperformanceview.layout.MeasureOnceRelativeLayout2 id=60f @0,2418 1280x130 子=3 V a=100% 点=1 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d31 com.bytedance.lighten.loader.SmartImageView id=lb3 @36,2450 65x65 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d31 android.widget.LinearLayout id=1+v @114,2455 1081x56 子=6 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d32 com.bytedance.dux.text.DuxTextView id=title @114,2455 126x56 子=0 V a=100% 点=0 附=1 文="娱乐榜"
+12-21 04:53:47  I [抖音] 抖音树                         d32 com.bytedance.dux.image.DuxImageView id=gzp @260,2478 10x10 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d32 com.bytedance.dux.text.DuxTextView id=grf @114,2455 0x0 子=0 G a=100% 点=0 附=1 【隐】 文="："
+12-21 04:53:47  I [抖音] 抖音树                         d32 com.bytedance.dux.text.DuxTextView id=n+b @290,2455 599x56 子=0 V a=100% 点=0 附=1 文="黄霄雲加油别哭"
+12-21 04:53:47  I [抖音] 抖音树                         d32 android.view.View id=divider @114,2455 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d32 android.widget.LinearLayout id=0ze @915,2455 280x56 子=1 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d33 com.bytedance.dux.text.DuxTextView id=0zd @915,2455 280x56 子=0 V a=100% 点=0 附=1 文="372.6万人在看"
+12-21 04:53:47  I [抖音] 抖音树                         d31 com.bytedance.lighten.loader.SmartImageView id=1h3 @1202,2463 39x39 子=0 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d30 android.widget.LinearLayout id=fey @0,2418 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d30 android.view.ViewStub id=48m @0,2418 0x0 子=0 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d30 android.widget.LinearLayout id=_z @0,2418 0x0 子=1 G a=100% 点=0 附=1 【隐】
+12-21 04:53:47  I [抖音] 抖音树                         d31 android.widget.FrameLayout id=hb9 @0,2418 0x0 子=2 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音树                         d32 android.widget.LinearLayout id=hb6 @0,2418 0x0 子=2 V a=100% 点=0 附=1
+12-21 04:53:47  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@e4625ab
+12-21 04:53:47  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@412a6e3
+12-21 04:53:48  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2058a03
+12-21 04:53:48  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@893b4ee
+12-21 04:53:48  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=3 近失=无 遍历=1 bandTop=2534 sh=2772
+12-21 04:53:48  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-21 04:53:48  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
+12-21 04:53:48  I [抖音] 抖音树                         d33 com.bytedance.lighten.loader.SmartImageView id=lb3 @0,2418 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d33 androidx.constraintlayout.widget.ConstraintLayout id=hb5 @0,2418 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d34 com.bytedance.dux.text.DuxTextView id=hb= @0,2418 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d32 android.widget.LinearLayout id=hb7 @0,2418 0x0 子=2 G a=100% 点=0 附=1 【隐】
+12-21 04:53:48  I [抖音] 抖音树                         d33 com.bytedance.lighten.loader.SmartImageView id=lb6 @0,2418 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d33 androidx.constraintlayout.widget.ConstraintLayout id=hb8 @0,2418 0x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d34 com.bytedance.dux.text.DuxTextView id=hb_ @0,2418 0x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d27 com.ss.android.ugc.aweme.kiwi.widget.QLayout id=cmg @0,2548 1280x0 子=1 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d28 android.widget.LinearLayout id=- @0,2548 1280x0 子=2 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=i4r @0,2548 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d29 android.widget.FrameLayout id=i4s @0,2548 1280x0 子=0 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d25 android.widget.RelativeLayout id=q3c @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=x+ @0,0 1280x2395 子=0 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d25 android.widget.FrameLayout id=q66 @0,0 1280x2548 子=0 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d25 com.ss.android.ugc.aweme.view.MeasureOnceCheckDrawChildRelativeLayout id=i6v @0,0 1280x2395 子=3 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d26 com.ss.android.ugc.aweme.feed.ui.FeedRightScaleView id=xtd @965,1048 315x1178 子=14 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d27 com.ss.android.ugc.aweme.feed.share.long_click.FrameLayoutHoldTouchListener id=w0a @968,2002 312x224 子=1 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d28 android.widget.LinearLayout id=zqk @1085,2002 195x224 子=2 V a=100% 点=1 附=1 述="分享18.1万，按钮"
+12-21 04:53:48  I [抖音] 抖音树                         d29 com.ss.android.ugc.aweme.feed.share.long_click.FrameLayoutHoldTouchListener id=share_container @1085,2002 195x169 子=4 V a=100% 点=1 附=1
+12-21 04:53:48  I [抖音] 抖音树                         d30 com.ss.android.ugc.aweme.feed.widget.right.FeedShareImageView id=znb @1124,2028 117x117 子=0 V a=100% 点=0 附=1
+12-21 04:53:48  I [抖音] 抖音树:结束 遍历=2912 打印=259 截断未打=541 收集溢出=1135
+12-21 04:53:48  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@7a0bdd8
+12-21 04:53:49  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@dc803
+12-21 04:53:49  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@668aad5
+12-21 04:53:49  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@300f0e7
+12-21 04:53:50  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@1e8df30
+12-21 04:53:50  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=6ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@dc803
+12-21 04:53:50  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@bb063
+12-21 04:53:50  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@df0b24
+12-21 04:53:51  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@97d5a45
+12-21 04:53:51  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@5644df2
+12-21 04:53:51  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d314c9e
+12-21 04:53:59  I [淘宝] Dock:入口心跳 设置同步=有更新 日志=开
+12-21 04:53:59  I [淘宝] Dock:入口心跳 设置请求=已发
+12-21 04:54:00  I [淘宝] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-21 04:54:00  I [淘宝] Dock:入口心跳 设置请求=已发
+12-21 04:54:00  I [淘宝] Dock:设置已同步（日志 开）
+12-21 04:54:00  I [淘宝] Dock:已挂上系统生命周期回调
+12-21 04:54:00  I [淘宝] 设置:收到设置界面的改动，立刻应用
+12-21 04:54:00  I [淘宝] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-21 04:54:00  I [淘宝] 淘宝:角标识别 消息=0 无候选
+12-21 04:54:00  I [淘宝] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-21 04:54:00  I [淘宝] Dock:角标=[0, 0, 0, 0, 0]
+12-21 04:54:00  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2707)）
+12-21 04:54:00  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-21 04:54:00  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-21 04:54:00  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 04:54:00  I [淘宝] Dock:底栏采样基线 1 层
+12-21 04:54:00  I [淘宝] Dock:Dock 已挂上（com.taobao.tao.navigation.TBFragmentTabHost 1280x182 @0,2525 tabs=5）
+12-21 04:54:00  I [淘宝] Dock:宿主策略 TB（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
+12-21 04:54:00  I [淘宝] [QQ玻璃] 玻璃已绘制
+12-21 04:54:00  I [淘宝] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-21 04:54:00  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
+12-21 04:54:00  I [淘宝] Dock:淘宝领券横条已抬到 Dock 上方（id，高 123px，Dock 上沿 2473，目标底边 2460）
+12-21 04:54:00  I [淘宝] Dock:淘宝抬高诊断 sel=0 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[id 高=123 底=2616 原底=2616 位移=0.0→-156.0]
+12-21 04:54:00  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 ImageView 1280x487
+12-21 04:54:00  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x156
+12-21 04:54:00  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 View 1280x1
+12-21 04:54:00  I [淘宝] Dock:入口心跳 设置同步=有更新 日志=开
+12-21 04:54:02  I [淘宝] Dock:设置已同步（日志 开）
+12-21 04:54:02  I [淘宝] 设置:收到设置界面的改动，立刻应用
+12-21 04:54:02  I [淘宝] Dock:预热期补基线 +1 → 2 层
+12-21 04:54:02  I [淘宝] Dock:淘宝底色急扫 格=2
+12-21 04:54:02  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 DXNativeLinearLayout 1280x218
+12-21 04:54:02  I [淘宝] Dock:视频区保留原生（不抬控件/不去底色/不延伸，TB）
+12-21 04:54:02  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-21 04:54:02  I [淘宝] Dock:淘宝底色急扫 格=1
+12-21 04:54:02  I [淘宝] Dock:淘宝购物车结算栏已抬到玻璃上方（视口高 2239px，结算底边目标 2460）
+12-21 04:54:02  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x156
+12-21 04:54:02  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 2031 - 1280, 2213)）
+12-21 04:54:02  I [淘宝] 淘宝:角标识别 消息=2 TextView "2" 20x20dp @72%,32% 红底
+12-21 04:54:02  I [淘宝] Dock:角标=[0, 0, 2, 0, 0]
+12-21 04:54:02  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-21 04:54:03  I [淘宝] Dock:淘宝底色急扫 格=3
+12-21 04:54:03  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
+12-21 04:54:03  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2278 - 1280, 2460)）
+12-21 04:54:03  I [淘宝] Dock:淘宝视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-21 04:54:03  I [淘宝] Dock:淘宝视频采样 PixelCopy 失败 code=3
+12-21 04:54:03  I [淘宝] Dock:淘宝底色急扫 格=4
+12-21 04:54:03  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 127 · luma 21 · 采样帧龄 46ms
+12-21 04:54:03  I [淘宝] 设置:收到设置界面的改动，立刻应用
+12-21 04:54:03  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x143
+12-21 04:54:03  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 DOJOTabLayout 1280x143
+12-21 04:54:03  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 1901 - 1280, 2083)）
+12-21 04:54:03  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 View 1280x260
+12-21 04:54:04  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 1966 - 1280, 2148)）
+12-21 04:54:04  I [淘宝] 设置:收到设置界面的改动，立刻应用
+12-21 04:54:04  I [淘宝] Dock:淘宝底色急扫 格=3
+12-21 04:54:04  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2529ms
+12-21 04:54:04  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
+12-21 04:54:05  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2582ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 04:54:05  I [淘宝] Dock:淘宝底色急扫 格=2
+12-21 04:54:05  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2278 - 1280, 2460)）
+12-21 04:54:05  I [淘宝] Dock:淘宝抬高诊断 sel=2 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-21 04:54:05  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 DXNativeFrameLayout 1280x123
+12-21 04:54:07  I [淘宝] Dock:淘宝底色急扫 格=0
+12-21 04:54:07  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 DXNativeFrameLayout 1280x123
+12-21 04:54:07  I [淘宝] Dock:淘宝领券横条背景已恢复不透明 还原=1
+12-21 04:54:07  I [淘宝] Dock:视频区保留原生（不抬控件/不去底色/不延伸，TB）
+12-21 04:54:07  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 4536ms
+12-21 04:54:07  I [淘宝] Dock:淘宝底色急扫 格=1
+12-21 04:54:07  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x156
+12-21 04:54:07  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 4958ms
+12-21 04:54:08  I [淘宝] Dock:淘宝底色急扫 格=4
+12-21 04:54:08  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
+12-21 04:54:08  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 1966 - 1280, 2148)）
+12-21 04:54:08  I [淘宝] Dock:淘宝底色急扫 格=3
+12-21 04:54:08  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=3 近失=无 遍历=1 bandTop=2534 sh=2772
+12-21 04:54:08  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-21 04:54:09  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@823680c
+12-21 04:54:09  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@823680c
+12-21 04:54:09  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2343 - 1280, 2525)）
+12-21 04:54:09  I [淘宝] Dock:淘宝底色急扫 格=2
+12-21 04:54:09  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 DXNativeLinearLayout 1280x218
+12-21 04:54:09  I [淘宝] Dock:淘宝底色急扫 格=0
+12-21 04:54:09  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 7630ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 04:54:10  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=20ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@823680c
+12-21 04:54:10  I [淘宝] Dock:视频区保留原生（不抬控件/不去底色/不延伸，TB）
+12-21 04:54:10  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 7689ms
+12-21 04:54:10  I [淘宝] Dock:淘宝底色急扫 格=1
+12-21 04:54:10  I [淘宝] Dock:淘宝抬高诊断 sel=2 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-21 04:54:10  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x156
+12-21 04:54:10  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 8331ms
+12-21 04:54:10  I [淘宝] Dock:淘宝底色急扫 格=2
+12-21 04:54:10  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
+12-21 04:54:10  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-21 04:54:10  I [淘宝] Dock:整屏祖先带底色，不摘（摘了整页会发黑） TBFragmentFrameLayout 1280x2772
+12-21 04:54:10  I [淘宝] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-21 04:54:10  I [淘宝] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
+12-21 04:54:10  I [淘宝] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-21 04:54:10  I [淘宝] Dock:底栏带层 View 1280x182@2343,2525 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-21 04:54:10  I [淘宝] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-21 04:54:10  I [淘宝] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-21 04:54:10  I [淘宝] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-21 04:54:10  I [淘宝] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-21 04:54:10  I [淘宝] Dock:底栏带层 PopLayerViewContainer 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-21 04:54:10  I [淘宝] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-21 04:54:10  I [淘宝] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-21 04:54:10  I [淘宝] Dock:底栏带层 Canvas 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-21 04:54:10  I [淘宝] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-21 04:54:12  I [淘宝] Dock:淘宝底色急扫 格=3
+12-21 04:54:12  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 2031 - 1280, 2213)）
+12-21 04:54:13  I [淘宝] Dock:淘宝底色急扫 格=4
+12-21 04:54:13  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2343 - 1280, 2525)）
+12-21 04:54:15  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 12651ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 04:54:15  I [淘宝] Dock:淘宝抬高诊断 sel=4 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[未认到 id找到=false]
+12-21 04:54:15  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 2031 - 1280, 2213)）
+12-21 04:54:17  I [淘宝] Dock:淘宝底色急扫 格=3
+12-21 04:54:17  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 DXNativeLinearLayout 1280x218
+12-21 04:54:17  I [淘宝] Dock:淘宝底色急扫 格=2
+12-21 04:54:17  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2343 - 1280, 2525)）
+12-21 04:54:19  I [淘宝] Dock:视频区保留原生（不抬控件/不去底色/不延伸，TB）
+12-21 04:54:19  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 16365ms
+12-21 04:54:19  I [淘宝] Dock:淘宝底色急扫 格=1
+12-21 04:54:19  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x156
+12-21 04:54:19  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 17233ms
+12-21 04:54:19  I [淘宝] Dock:淘宝底色急扫 格=0
+12-21 04:54:19  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
+12-21 04:54:20  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 17667ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 04:54:20  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 2031 - 1280, 2213)）
+12-21 04:54:20  I [淘宝] Dock:淘宝底色急扫 格=3
+12-21 04:54:20  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 视口高=2239→2239 原底=2772 目标底=2460 dockTop=2473 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
+12-21 04:54:22  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-21 04:54:22  I [淘宝] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=InsetDrawable fg=- 原始alpha=1.0 子=4
+12-21 04:54:22  I [淘宝] Dock:底栏带层 LinearLayout 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-21 04:54:22  I [淘宝] Dock:底栏带层 View 1280x182@2031,2213 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-21 04:54:22  I [淘宝] Dock:底栏带层 IsoOverlay 1280x2460@0,2460 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-21 04:54:22  I [淘宝] Dock:底栏带层 FrameLayout 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-21 04:54:22  I [淘宝] Dock:底栏带层 SafeComposeHost 1280x2460@0,2460 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-21 04:54:22  I [淘宝] Dock:底栏带层 FitWindowsLinearLayout 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-21 04:54:22  I [淘宝] Dock:底栏带层 PopLayerViewContainer 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=1
+12-21 04:54:22  I [淘宝] Dock:底栏带层 ComposeView 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=1
+12-21 04:54:22  I [淘宝] Dock:底栏带层 ContentFrameLayout 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-21 04:54:22  I [淘宝] Dock:底栏带层 Canvas 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=1
+12-21 04:54:22  I [淘宝] Dock:底栏带层 AndroidComposeView 1280x2460@0,2460 bg=- fg=- 原始alpha=1.0 子=2
+12-21 04:54:25  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 22666ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 04:54:25  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根在屏上 视口高=2239→2239 原底=2772 目标底=2460 dockTop=2473 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
