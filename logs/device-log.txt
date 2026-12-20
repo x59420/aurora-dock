@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:35:06
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:35:22
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-20 14:21:06  I [抖音] 设置:收到设置界面的改动，立刻应用
@@ -658,3 +658,99 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:35:06
 12-20 14:35:03  I [京东] Dock:显隐在抖，5 秒内保持显示
 12-20 14:35:06  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
 12-20 14:35:06  I [京东] Dock:入口心跳 设置请求=已发
+12-20 14:35:07  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 14:35:07  I [京东] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（JDRiskHandleActivity）
+12-20 14:35:07  I [京东] Dock:底栏节点换了（NavBoxContainer → AiNavigationGroup），在线接管
+12-20 14:35:07  I [京东] 京东:角标识别 消息=0 扩扫仍无 格=AiNavigationButton 209x169 子=1 祖先=AiNavigationGroup 1098x195>RelativeLayout 1098x195>FrameLayout 1098x195>NavBoxContainer 1098x195>RelativeLayout 1280x416>
+12-20 14:35:07  I [京东] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-20 14:35:07  I [京东] Dock:底栏采样基线 0 层
+12-20 14:35:07  I [京东] Dock:已接管新的底栏节点（com.jingdong.app.mall.navigationbar.refactor.view.AiNavigationGroup 1098x195 @143,2512 tabs=5）
+12-20 14:35:07  I [京东] Dock:设置已同步（日志 开）
+12-20 14:35:07  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 14:35:07  I [京东] Dock:Dock 收起（上面压了另一页（JDRiskHandleActivity））
+12-20 14:35:07  I [京东] Dock:这一页显隐反复来回，6 秒内不再收放
+12-20 14:35:07  I [京东] Dock:入口心跳 设置请求=已发
+12-20 14:35:08  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 14:35:08  I [京东] Dock:入口心跳 设置请求=已发
+12-20 14:35:08  I [京东] Dock:设置已同步（日志 开）
+12-20 14:35:08  I [京东] Dock:底栏采样基线 0 层
+12-20 14:35:08  I [京东] Dock:底栏伴生层压掉 底栏外壳同宽装饰 a
+12-20 14:35:08  I [京东] Dock:底栏伴生层压掉 底栏外壳同宽装饰 NavBgBlur
+12-20 14:35:08  I [京东] Dock:底栏伴生层压掉 JdBlurView 1098x169
+12-20 14:35:08  I [京东] Dock:Dock 收起（上面压了另一页（JDRiskHandleActivity））
+12-20 14:35:08  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 14:35:08  I [京东] Dock:显隐在抖，5 秒内保持显示
+12-20 14:35:09  I [京东] Dock:底栏采样基线 0 层
+12-20 14:35:09  I [京东] Dock:Dock 收起（上面压了另一页（JDRiskHandleActivity））
+12-20 14:35:09  W [京东] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-20 14:35:09  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 14:35:11  I [京东] Dock:底栏采样基线 0 层
+12-20 14:35:11  I [京东] Dock:Dock 收起（上面压了另一页（JDRiskHandleActivity））
+12-20 14:35:11  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 14:35:11  W [京东] Dock:页面判据反复误判（Dock 出现就消失），15 秒内只按底栏可见性判断
+12-20 14:35:12  I [京东] Dock:底栏采样基线 0 层
+12-20 14:35:12  I [京东] Dock:Dock 收起（上面压了另一页（JDRiskHandleActivity））
+12-20 14:35:12  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 14:35:12  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 15696ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:35:12  I [京东] Dock:底栏采样基线 1 层
+12-20 14:35:13  I [京东] Dock:京东选中探针=2 标签色=2:ff2e2d2d,-,ffe2231a,ff2e2d2d,ff2e2d2d,
+12-20 14:35:13  I [京东] Dock:京东选中探针=3 标签色=3:ff2e2d2d,-,ff2e2e2e,ffe2231a,ff2e2d2d,
+12-20 14:35:13  I [京东] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-20 14:35:13  I [京东] Dock:京东结算栏上抬=1 dockTop=2473 target=2460 visited=43 hits=0 探针=3 几何候选=5 Compose=2 近失=几何兜底 AIJoyContent 1280x416 rawBottom=2772
+12-20 14:35:13  I [京东] Dock:京东底色急扫 格=3
+12-20 14:35:13  I [京东] Dock:底栏伴生层压掉 底栏整条 NavBoxContainer 1098x195
+12-20 14:35:13  I [京东] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1098x195
+12-20 14:35:13  I [京东] Dock:底栏伴生层压掉 底栏整条 RelativeLayout 1098x195
+12-20 14:35:13  I [京东] Dock:底栏伴生层压掉 底栏整条 ReactViewGroup 1280x260
+12-20 14:35:15  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 14:35:15  I [京东] Dock:入口心跳 设置请求=已发
+12-20 14:35:16  I [京东] Dock:设置已同步（日志 开）
+12-20 14:35:16  I [京东] Dock:京东选中探针=4 标签色=4:ff2e2d2d,-,ff2e2e2e,ff2e2d2d,ffe2231a,
+12-20 14:35:16  I [京东] Dock:京东结算栏上抬=0 dockTop=2473 target=2460 visited=267 hits=0 探针=4 几何候选=5 Compose=2
+12-20 14:35:16  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 14:35:16  I [京东] Dock:京东底色急扫 格=4
+12-20 14:35:18  I [京东] Dock:京东选中探针=4 标签色=4:ff2e2d2d,ff2e2d2d,ff2e2e2e,ff2e2d2d,ffe2231a,
+12-20 14:35:18  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 20722ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:35:18  I [京东] Dock:京东选中探针=4 标签色=4:ff2e2d2d,ff2e2d2d,-,ff2e2d2d,ffe2231a,
+12-20 14:35:18  I [京东] Dock:京东选中探针=2 标签色=2:ff2e2d2d,ff2e2d2d,ffe2231a,ff2e2d2d,ff2e2d2d,
+12-20 14:35:18  I [京东] Dock:京东结算栏上抬=0 dockTop=2473 target=2460 visited=311 hits=0 探针=2 几何候选=5 Compose=2
+12-20 14:35:18  I [京东] Dock:京东选中探针=2 标签色=2:ff2e2d2d,-,ffe2231a,ff2e2d2d,ff2e2d2d,
+12-20 14:35:18  I [京东] Dock:京东底色急扫 格=2
+12-20 14:35:18  I [京东] Dock:心跳 显示=1 暂停=0 深判=0 采样=-1/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（JDRiskHandleActivity）
+12-20 14:35:18  I [京东] Dock:底栏伴生层压掉 底栏整条 TNViewGroup 1171x152
+12-20 14:35:18  I [京东] Dock:底栏伴生层压掉 底栏整条 TNViewGroup 919x152
+12-20 14:35:18  I [京东] Dock:底栏底色摘掉 底栏整条 TNRichText 918x152
+12-20 14:35:18  I [京东] Dock:底栏底色摘掉 底栏带里那条纯色 RecommendContentTabWidget 1280x234
+12-20 14:35:18  I [京东] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-20 14:35:18  I [京东] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=5
+12-20 14:35:18  I [京东] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 14:35:18  I [京东] Dock:底栏带层 View 1280x195@2512,2707 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-20 14:35:18  I [京东] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 14:35:18  I [京东] Dock:底栏带层 HomePullServeWrapper 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 14:35:18  I [京东] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 14:35:18  I [京东] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 14:35:18  I [京东] Dock:底栏带层 ChannelWrapper 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-20 14:35:18  I [京东] Dock:底栏带层 MainFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-20 14:35:18  I [京东] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 14:35:18  I [京东] Dock:底栏带层 RelativeLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=0
+12-20 14:35:18  I [京东] Dock:底栏带层 HomePullDefault 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=2
+12-20 14:35:19  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 14:35:19  I [京东] Dock:底栏伴生层压掉 底栏整条 RecommendContentTabWidget 1280x234
+12-20 14:35:19  I [京东] Dock:底栏底色摘掉 底栏整条 AppBarLayout 1280x123
+12-20 14:35:19  I [京东] Dock:底栏底色摘掉 底栏整条 FrameLayout 1280x123
+12-20 14:35:19  I [京东] Dock:底栏伴生层压掉 底栏整条 GoodPriceTabSliding 1280x123
+12-20 14:35:19  I [京东] Dock:底栏伴生层压掉 底栏整条 TNRootView 1280x123
+12-20 14:35:19  I [京东] Dock:底栏伴生层压掉 底栏整条 FrameLayout 4315x123
+12-20 14:35:19  I [京东] Dock:底栏伴生层压掉 底栏整条 TNViewGroup 1280x123
+12-20 14:35:19  I [京东] Dock:底栏伴生层压掉 底栏整条 LinearLayout 4315x123
+12-20 14:35:19  I [京东] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x104
+12-20 14:35:19  I [京东] Dock:底栏底色摘掉 底部整宽底色 View 1280x478
+12-20 14:35:19  I [京东] Dock:底栏伴生层压掉 底栏整条 AppBarLayout 1280x123
+12-20 14:35:19  I [京东] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x123
+12-20 14:35:19  I [京东] Dock:底栏底色摘掉 底部整宽底色 TNViewGroup 1171x2
+12-20 14:35:22  I [京东] Dock:京东选中探针=3 标签色=3:ff2e2d2d,-,ff2e2e2e,ffe2231a,ff2e2d2d,
+12-20 14:35:22  I [京东] Dock:京东结算栏上抬=1 dockTop=2473 target=2460 visited=258 hits=0 探针=3 几何候选=5 Compose=2 近失=几何兜底 AIJoyContent 1280x416 rawBottom=2772
+12-20 14:35:22  I [京东] Dock:京东底色急扫 格=3
+12-20 14:35:22  I [京东] Dock:京东选中探针=2 标签色=2:ff2e2d2d,-,ffe2231a,ff2e2d2d,ff2e2d2d,
+12-20 14:35:22  I [京东] Dock:京东结算栏上抬=0 dockTop=2473 target=2460 visited=273 hits=0 探针=2 几何候选=8 Compose=2
+12-20 14:35:22  I [京东] Dock:京东底色急扫 格=2
