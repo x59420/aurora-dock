@@ -2039,7 +2039,7 @@ public final class PddDockController {
             ViewGroup barPar = h.barParentRef == null ? null : h.barParentRef.get();
             if (barPar != null) PddLayoutGuard.suspend(barPar);
         } catch (Throwable ignored) {}
-        Glass.log("Dock:视频区保留原生（不抬控件/不去底色/不延伸/挡板只盖胶囊，"
+        Glass.log("Dock:视频区保留原生（画面铺满/控件回原生位/无黑带/挡板只盖胶囊，采样不动，"
                 + Hosts.shortName(act.getPackageName()) + "）");
     }
 
