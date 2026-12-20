@@ -2087,9 +2087,10 @@ private fun MiuixCoverageNavigationBar(
                             tint = accent,
                             modifier = Modifier.size(25.dp),
                         )
-                        if (item.label != null) {
+                        val itemLabel = item.label
+                        if (itemLabel != null) {
                             Text(
-                                text = item.label,
+                                text = itemLabel,
                                 color = accent,
                                 style = labelStyle,
                                 textAlign = TextAlign.Center,
