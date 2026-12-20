@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:15:50
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:16:30
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
@@ -1361,3 +1361,17 @@ rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-20 13:15:24  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
 12-20 13:15:25  I [微信:appbrand0] 设置:已挂上即时同步通道
 12-20 13:15:25  I [微信:appbrand1] 设置:已挂上即时同步通道
+12-20 13:15:51  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:15:51  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=4386/2772 在滚动容器里
+12-20 13:15:51  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:15:51  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
+12-20 13:15:53  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:15:55  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:15:55  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:15:57  I [微信] 底栏:聊天/二级页启动信号 ChattingMainUI，当帧收起
+12-20 13:15:57  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-20 13:15:57  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=ChattingMainUI
+12-20 13:15:57  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:15:57  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
+12-20 13:15:57  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-20 13:15:57  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
