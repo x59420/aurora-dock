@@ -320,6 +320,8 @@ public final class PddDockController {
         public int navColor;
         public int navFlags;
         public boolean navContrast;
+        /** 导航栏绘制前纠正诊断签名：同一组纠正只打一次，别每帧刷屏。 */
+        public String navFixSig;
         /** 窗口 flags 原值（导航栏透明要动到 DRAWS_SYSTEM_BAR_BACKGROUNDS）。 */
         public boolean navWinSaved;
         public int navWinFlags;
@@ -1279,7 +1281,14 @@ public final class PddDockController {
             h.hardWhy = "弹层在前台";
             h.lastWhy = "弹层在前台（评论 / 对话框）";
             if (isVisible(h)) {
-                hide(a, h);
+                // 多多视频评论弹层：hide() 的挡板 GONE/收起圆复位/几何
+                // 重算会触发 decor 整棵重排，锚在页面控件上的评论
+                // PopupWindow 当场被宿主 dismiss（日志 14:32 多次弹层
+                // 打开/关闭同秒，用户「点一下立马闪一下收起来」）。
+                // 视频保留原生时只把玻璃+挡板置 INVISIBLE（不改布局、
+                // 不复位收起圆），弹层期间 tick 也不碰宿主（见 tick）。
+                if (h.videoKeepNative) hideForPopup(a, h);
+                else hide(a, h);
                 Glass.log("Dock:Dock 收起（宿主弹层 / 对话框打开，记账=" + h.popups
                         + " 收起圆=" + h.popupWasFeedCollapsed + "）");
             } else {
@@ -1456,10 +1465,18 @@ public final class PddDockController {
                         public boolean onPreDraw() {
                             try {
                                 if (!h.live) return true;
+                                // 视频评论弹层开着：绘制前一律不写宿主
+                                // （底色/alpha/导航栏窗口位），窗口一动
+                                // 锚定弹层就被宿主关掉（闪一下收起来）。
+                                boolean videoPopupOpen = h.videoKeepNative
+                                        && h.popups > 0;
                                 // 这一帧还没画：先把宿主刚刷回来的底色 / alpha 压住。
                                 // 200ms 轮询只能发现，救不了「刷回 -> 立刻画出来」的那几帧
                                 // （拼多多领券页整页闪白就是这么来的）。
-                                if (frameEnforce) PddSelfMask.enforceFrame();
+                                if (frameEnforce && !videoPopupOpen) PddSelfMask.enforceFrame();
+                                // 首页滑动 Dock 隐藏期间导航栏也恒透明：宿主在隐藏期
+                                // 刷回底色/清窗口位，绘制前当帧压回，不等 Dock 再显示。
+                                if (!videoPopupOpen) enforceNavBarFrame(act, h);
                                 // 布局守卫兜底网：分发点钩子是主路（setter/
                                 // requestLayout 在 measure 前改回），这里接
                                 // 「直接改字段+祖先链外 requestLayout」的漏网，
@@ -1516,7 +1533,7 @@ public final class PddDockController {
                                 }
                                 // 原生底栏一旦被接管就一直是透明的：不因为 Dock 收起就还原。
                                 // 还原会出现「先闪一下原生底栏」的观感，也不是彻底替换。
-                                if (h.bar != null && h.bar.getAlpha() > 0.01f) {
+                                if (!videoPopupOpen && h.bar != null && h.bar.getAlpha() > 0.01f) {
                                     // 0.1.97 诊断：拼多多只在第一次压，之后不再每帧碰它。
                                     if (!new PddAdapter().policy().maskBarOnce() || !h.pddBarMaskedOnce) {
                                         PddSelfMask.mask(h.bar);
@@ -1805,6 +1822,33 @@ public final class PddDockController {
         }
     }
 
+    /**
+     * 视频页弹层（评论）打开时的最小收起：只置 INVISIBLE，不改任何
+     * 布局、不复位 feedCollapsed、不动窗口位。hide() 的挡板 GONE +
+     * 收起圆复位 + applyGeometry 会让 decor 重排，锚定评论弹层被
+     * 宿主当场关掉（闪一下就没）。关弹层 show() 照常放回，收起圆
+     * 状态原样保留。
+     */
+    private static void hideForPopup(Activity act, Holder h) {
+        PddLayoutGuard.suspendAll();
+        try {
+            h.lastHideAt = SystemClock.uptimeMillis();
+            View v = h.layer.view();
+            v.animate().cancel();
+            v.setAlpha(0f);
+            v.setVisibility(View.INVISIBLE);
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (h.shield != null) h.shield.setVisibility(View.INVISIBLE);
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (h.backdrop != null) h.backdrop.setActive(false);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void hide(Activity act, Holder h) {
         // Dock 收起期间布局守卫整表挂起：二级页/聊天页/弹层上宿主改
         // padding/margin（键盘、弹层、页面自身布局）不许被守卫挡住；
@@ -1860,7 +1904,7 @@ public final class PddDockController {
         } catch (Throwable ignored) {
         }
         // 我们改过的窗口底色不留在宿主页面上，收起来就还它原样。
-        // 例外：声明 keepNavTransparentOnHide 的宿主（联通）收起不还原 ——
+        // 例外：声明 keepNavTransparentOnHide 的宿主（拼多多）收起不还原 ——
         // 还原窗口 flags 那一帧系统按不透明画导航栏、显示再压回透明，
         // 显隐翻转就是用户看到的「导航栏闪一下再消失」；拆除时照常还原。
         if (!Hosts.keepNavTransparentOnHide(act.getPackageName())) restoreNavBar(act, h);
@@ -1979,6 +2023,9 @@ public final class PddDockController {
         }
         h.bandMasked.clear();
         h.bgCleared.clear();
+        // 主内容让位（高/下边距/下内边距）写回原值：只注销守卫不写回
+        // 整页画面+控件就沉一个底栏高（2026-12-20 14:33 用户报下沉）。
+        try { PddDock.restoreContentInset(h); } catch (Throwable ignored) {}
         try { restoreLayoutPulls(h); } catch (Throwable ignored) {}
         try { restoreGrow(h); } catch (Throwable ignored) {}
         try {
@@ -3346,7 +3393,10 @@ public final class PddDockController {
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
+        // 视频评论弹层开着：不跑页面规则/清扫，不碰宿主布局与控件
+        // 位移，免得锚定弹层被重排顶掉（同 hideForPopup 口径）。
+        boolean videoPopupOpen = h.videoKeepNative && h.popups > 0;
+        if (!videoPopupOpen && (!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3385,7 +3435,7 @@ public final class PddDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent)) {
+        if (!videoPopupOpen && (!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent)) {
             boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
             if (forceDeep) h.baseUrgentDeepLeft--;
             maskBandLayers(h, forceDeep);
@@ -3397,7 +3447,7 @@ public final class PddDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
+        if (!videoPopupOpen && (!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -10867,6 +10917,60 @@ public static void takeOverBand55(Activity act, Holder h) {
             }
         } catch (Throwable t) {
             Glass.warnOnce("dock-nav-light", "Dock:导航栏透明（轻量）失败 " + t);
+        }
+    }
+
+    /**
+     * 导航栏绘制前守卫（2026-12-20 用户报：拼多多首页滑动 Dock 隐藏时
+     * 系统导航栏底色出现）。入口钩子能截颜色/分隔线/对比度/flag 的
+     * 常规写法，但 hide() 旧路会把原导航栏色与窗口位整套还原，轮询
+     * applyNavBar 又只在 Dock 可见时跑，隐藏整段没人守，底色就露出来。
+     * 现在收起不还原（keepNavTransparentOnHide），这里再每帧复查：
+     * 颜色/分隔线/对比度/LAYOUT_HIDE_NAVIGATION/窗口 attrs 任一被宿主
+     * 刷回，绘制前当帧经 applyNavBar 压回透明，值都对时不写。纠正了
+     * 哪一项打诊断行（同签名只打一次），下轮日志能对隐藏期刷的是哪项。
+     */
+    private static void enforceNavBarFrame(Activity act, Holder h) {
+        try {
+            if (act == null || h == null || !h.live || h.paused) return;
+            Window w = act.getWindow();
+            if (w == null) return;
+            StringBuilder fixed = new StringBuilder();
+            if (w.getNavigationBarColor() != android.graphics.Color.TRANSPARENT) {
+                fixed.append("color=")
+                        .append(Integer.toHexString(w.getNavigationBarColor()))
+                        .append(' ');
+            }
+            if (Build.VERSION.SDK_INT >= 28
+                    && w.getNavigationBarDividerColor()
+                            != android.graphics.Color.TRANSPARENT) {
+                fixed.append("divider ");
+            }
+            if (Build.VERSION.SDK_INT >= 29 && w.isNavigationBarContrastEnforced()) {
+                fixed.append("contrast ");
+            }
+            View decor = w.getDecorView();
+            int f = decor.getSystemUiVisibility();
+            if ((f & View.SYSTEM_UI_FLAG_LAYOUT_STABLE) == 0
+                    || (f & View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION) == 0) {
+                fixed.append("flags=").append(Integer.toHexString(f)).append(' ');
+            }
+            int lpFlags = w.getAttributes().flags;
+            if ((lpFlags & android.view.WindowManager.LayoutParams
+                            .FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS) == 0
+                    || (lpFlags & android.view.WindowManager.LayoutParams
+                            .FLAG_TRANSLUCENT_NAVIGATION) != 0) {
+                fixed.append("attrs=").append(Integer.toHexString(lpFlags)).append(' ');
+            }
+            if (fixed.length() == 0) return;
+            String sig = fixed.toString();
+            if (!sig.equals(h.navFixSig)) {
+                h.navFixSig = sig;
+                Glass.log("Dock:拼多多导航栏绘制前纠正 " + sig
+                        + "显示=" + (isVisible(h) ? 1 : 0));
+            }
+            applyNavBar(act, h);
+        } catch (Throwable ignored) {
         }
     }
 
