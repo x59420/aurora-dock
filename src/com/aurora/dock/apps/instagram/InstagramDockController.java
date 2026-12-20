@@ -304,6 +304,10 @@ public final class InstagramDockController {
         public long baseUrgentUntil;
         public int baseUrgentDeepLeft;
         public int lastBaseSel = -2;
+        /** 手指按在 Dock 本体上的时刻（0=没按）：长按拖胶囊期间底色清扫
+         *  降频不停（用户 2026-12-20 21:41「还是别停吧」怕底色冒出来）、
+         *  视频层重扫放宽、采样不降速，松手恢复急扫（21:35 拖动有点卡）。 */
+        public long dockTouchDownAt;
         /** 格子列表缓存时刻/底栏子数（结构没变不重扫 tabItems）。 */
         public long lastTabsScanAt;
         public int lastBarChildCount = -1;
@@ -358,6 +362,12 @@ public final class InstagramDockController {
          *  就 show() 摆回——首页＋收了又放、看着就是没收（2026-12-19
          *  23:30 日志：点击同帧收起后同秒恢复显示，无自愈摆回行）。 */
         public long clickHideHoldUntil;
+        /** 本次点击收起是不是首页＋创作入口（顶栏+创建文案）：复查靠
+         *  相机容器指纹续收，内容闸认不到也不许 1.2s 就放回创作页。 */
+        public boolean clickHideCreate;
+        /** 点＋当刻相机容器子树指纹基线（宿主监听器之前量，创作内容
+         *  还没进来）；复查指纹变了=创作页开着，变回=关了。 */
+        public long clickHideBaseStats = -2L;
         /** 上一轮面板/推入页判据值：true→false 放回当轮开返回宽限。 */
         public boolean prevSheetHeld;
         public boolean prevPushedHeld;
@@ -2156,6 +2166,21 @@ public final class InstagramDockController {
             // 不让 Dock 无故消失一秒多。
             boolean corner = x < 64 * density || x > decorW - 64 * density;
             h.clickHideHoldUntil = t0 + ((sheetOpener || corner) ? 1200L : 350L);
+            // 首页＋创作入口：performClick before 钩子在宿主监听器之前，
+            // 此刻相机容器还是首页 stub 形态，记指纹基线给复查续收用
+            // （2026-12-20 21:37 日志：内容闸恒 false，Dock 1.2s 跑回
+            // 创作页、连环自愈摆回+显隐抖锁）。
+            h.clickHideCreate = topZone && (sheetOpener || x < 64 * density);
+            h.clickHideBaseStats = -2L;
+            if (h.clickHideCreate) {
+                View layerView0 = null;
+                try {
+                    if (h.layer != null) layerView0 = h.layer.view();
+                } catch (Throwable ignored) {
+                }
+                h.clickHideBaseStats = InstagramSheet.createContainerStats(
+                        decor, h.bar, h.shield, layerView0);
+            }
             h.returnGraceUntil = 0L;
             hide(act, h);
             h.lastWhy = "点击同帧收起（顶栏/面板入口）";
@@ -2189,6 +2214,14 @@ public final class InstagramDockController {
      *  接不住（容器几何过闸但内容闸不过、也没有返回键），单独认它：
      *  容器里有可见内容就续收并 600ms 复查，返回信号清 clickHideAt
      *  后复查自动停；60s 上限防误判锁死。 */
+    /** barGeometryOk 会写 lastWhy，复查里问它不能污染显隐原因。 */
+    private static boolean barGeometryOkQuiet(Activity act, Holder h) {
+        String why = h.lastWhy;
+        boolean ok = barGeometryOk(act, h);
+        h.lastWhy = why;
+        return ok;
+    }
+
     private static void recoverClickHide(Activity act, Holder h, long clickAt) {
         if (!h.live || h.clickHideAt != clickAt || isVisible(h)) return;
         if (h.paused || h.popups > 0) { h.clickHideAt = 0L; return; }
@@ -2210,11 +2243,34 @@ public final class InstagramDockController {
             return;
         }
         long now = SystemClock.uptimeMillis();
-        if (now - clickAt < 60000L
-                && InstagramSheet.createContainerOpen(decor, h.bar, h.shield, layerView)) {
+        // 创作页续收三证据任一：容器有内容 / 容器指纹异于点＋基线
+        // （内容进来了，内容闸认不到也算）/ 原生底栏已被宿主藏掉
+        // （不在首页了）。指纹变回基线且底栏在位=创作页关了，摆回；
+        // 返回键/左上关闭键走 showFromBack 清账，复查自动停。
+        boolean createHeld = false;
+        String createWhy = "";
+        if (now - clickAt < 60000L && h.clickHideCreate) {
+            if (InstagramSheet.createContainerOpen(decor, h.bar, h.shield, layerView)) {
+                createHeld = true;
+                createWhy = "camera 容器有内容";
+            } else {
+                long stats = InstagramSheet.createContainerStats(
+                        decor, h.bar, h.shield, layerView);
+                if (stats != -1L && h.clickHideBaseStats != -2L
+                        && stats != h.clickHideBaseStats) {
+                    createHeld = true;
+                    createWhy = "camera 容器指纹变了 " + h.clickHideBaseStats
+                            + "→" + stats;
+                } else if (!barGeometryOkQuiet(act, h)) {
+                    createHeld = true;
+                    createWhy = "原生底栏不在原位";
+                }
+            }
+        }
+        if (createHeld) {
             h.clickHideHoldUntil = now + 900L;
             if (now - clickAt < 1500L) {
-                Glass.log("Dock:Instagram 创建页开着，Dock 续收（camera 容器有内容）");
+                Glass.log("Dock:Instagram 创建页开着，Dock 续收（" + createWhy + "）");
             }
             MAIN.postDelayed(new Runnable() {
                 @Override public void run() {
@@ -2226,6 +2282,7 @@ public final class InstagramDockController {
         }
         h.clickHideAt = 0L;
         h.clickHideHoldUntil = 0L;
+        h.clickHideCreate = false;
         h.returnGraceUntil = now + 700L;
         show(act, h);
         Glass.log("Dock:Instagram 点击未开面板，自愈摆回");
@@ -2275,6 +2332,7 @@ public final class InstagramDockController {
         h.paused = false;
         h.clickHideAt = 0L;
         h.clickHideHoldUntil = 0L;
+        h.clickHideCreate = false;
         h.returnGraceUntil = SystemClock.uptimeMillis() + 700L;
         show(act, h);
         Glass.log("Dock:Instagram 返回同帧摆回 source=" + source);
@@ -2291,8 +2349,17 @@ public final class InstagramDockController {
             if (Hosts.feedCollapseTab(act.getPackageName()) < 0) return;
             Holder h;
             synchronized (ALL) { h = ALL.get(act); }
-            if (h == null || h.layer == null || !isVisible(h)) return;
+            if (h == null || h.layer == null) return;
             int action = e.getActionMasked();
+            // 松手先结拖动静默账（Dock 中途收起 isVisible 变假也不能漏，
+            // 否则重扫一直放宽）。
+            if ((action == android.view.MotionEvent.ACTION_UP
+                    || action == android.view.MotionEvent.ACTION_CANCEL
+                    || action == android.view.MotionEvent.ACTION_POINTER_DOWN)
+                    && h.dockTouchDownAt > 0L) {
+                endDockTouch(h);
+            }
+            if (!isVisible(h)) return;
             if (action == android.view.MotionEvent.ACTION_DOWN) {
                 h.feedDownX = e.getRawX();
                 h.feedDownY = e.getRawY();
@@ -2303,6 +2370,12 @@ public final class InstagramDockController {
                 // slop）就被当上滑翻页，Dock 点一下就收起来。按下时实测
                 // 挡板/原生底栏的屏幕位置兜底，取两者算出的更靠上的顶边。
                 boolean onDock = downOnDockBand(act, h, e.getRawY());
+                if (onDock) {
+                    // 按在 Dock 本体（点格/长按拖胶囊）：拖动期间清扫降频
+                    // 不停、重扫放宽，松手 endDockTouch 恢复急扫。
+                    h.dockTouchDownAt = SystemClock.uptimeMillis();
+                    setDragQuiet(h, true);
+                }
                 boolean suppressed = SystemClock.uptimeMillis() < h.feedSuppressUntil;
                 boolean probe = false;
                 try {
@@ -2359,6 +2432,29 @@ public final class InstagramDockController {
                 h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /** Dock 本体+右侧竖条两个采样器一起静默/恢复。 */
+    private static void setDragQuiet(Holder h, boolean quiet) {
+        if (h.backdrop != null) h.backdrop.setDragQuiet(quiet);
+        if (h.railBackdrop != null) h.railBackdrop.setDragQuiet(quiet);
+    }
+
+    /** 松手结拖动账：重扫恢复 100ms，底色急扫恢复 800ms（deep 2 拍把
+     *  拖动期间降频没跑的深扫补上，切格急扫窗可能在长拖中过期）。
+     *  长按拖动（≥400ms）留一行诊断，下轮日志能把拖动窗口和采样帧龄
+     *  对上，分清卡/跟手。 */
+    private static void endDockTouch(Holder h) {
+        long now = SystemClock.uptimeMillis();
+        long dur = now - h.dockTouchDownAt;
+        h.dockTouchDownAt = 0L;
+        setDragQuiet(h, false);
+        h.baseUrgentUntil = Math.max(h.baseUrgentUntil, now + 800L);
+        h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 2);
+        if (dur >= 400L) {
+            Glass.log("Dock:Instagram Dock拖动结束 清扫降频不停 时长=" + dur
+                    + "ms 格=" + h.shownSelected);
         }
     }
 
@@ -3406,8 +3502,21 @@ public final class InstagramDockController {
         View decorV = act.getWindow() == null ? null : act.getWindow().getDecorView();
         // 强信号（换 content/底栏 detach/尺寸变）标记 barCheckDue 时立刻复查
         // 底栏节点，不等 %10 的 2 秒轮询；无信号时照旧 %10 兜底。
-        boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
         long baseNow = SystemClock.uptimeMillis();
+        // 长按拖胶囊中（按下在 Dock 本体、4 秒内没松手）：底色清扫降频
+        // 不停。a683ed8 原来拖动中停急扫，用户 2026-12-20 21:41「还是别
+        // 停吧」怕底色冒出来，撤掉停扫：拖动中只压 baseUrgent（急扫窗
+        // 每拍豁免分频跑 reclear/takeOver/maskBandLayers/purge 多趟全树
+        // 遍历，正赶上手指拖动动画抢帧——21:35「长按拖动有点卡」），
+        // 各趟清扫改走平时分频（tick%2/4/5/6/8）照常跑，底色不会冒；
+        // deep 深扫（forceDeep）拖动中不跑、deepLeft 不消耗，松手
+        // endDockTouch 恢复 800ms 急扫补上。perfSettling 不再含拖动：
+        // 它还挡 backdrop pump（采样）和 barCheck，拖动中一并停是误伤，
+        // 采样照常。角标/图标缓存仍在 refreshTabs 单独判拖动保留。
+        boolean dockDragging = h.dockTouchDownAt > 0L
+                && baseNow - h.dockTouchDownAt < 4000L;
+        setDragQuiet(h, dockDragging);
+        boolean perfSettling = baseNow < h.perfSettleUntil;
         if (h.shownSelected >= 0 && h.shownSelected != h.lastBaseSel) {
             if (h.lastBaseSel != -2) {
                 h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 1500L);
@@ -3416,7 +3525,8 @@ public final class InstagramDockController {
             }
             h.lastBaseSel = h.shownSelected;
         }
-        boolean baseUrgent = baseNow < h.baseUrgentUntil || baseNow < h.tabSwitchUntil;
+        boolean baseUrgent = (baseNow < h.baseUrgentUntil || baseNow < h.tabSwitchUntil)
+                && !dockDragging;
         boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue;
         h.barCheckDue = false;
         if (decorV instanceof ViewGroup && barCheck) {
@@ -3541,7 +3651,7 @@ public final class InstagramDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = new InstagramAdapter().policy().skipBandSweeps();
-            if ((!perfSettling || baseUrgent) && (h.tick % 2 == 0 || baseUrgent) && DockPrefs.bottomTransparent(act) && !pddNoSweep
+            if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 2 == 0 || baseUrgent) && DockPrefs.bottomTransparent(act) && !pddNoSweep
                     && !h.videoKeepNative) {
                 InstagramSelfMask.reclearBackgrounds();
             }
@@ -3558,7 +3668,7 @@ public final class InstagramDockController {
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
-        if (isVisible(h) && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) takeOverBand(act, h);
+        if (isVisible(h) && (!perfSettling || baseUrgent || dockDragging) && (h.tick % 8 == 0 || baseUrgent)) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3573,14 +3683,14 @@ public final class InstagramDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) {
+        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent || dockDragging) && (h.tick % 8 == 0 || baseUrgent)) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
+        if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3619,7 +3729,7 @@ public final class InstagramDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent)) {
+        if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 6 == 0 || baseUrgent)) {
             boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
             if (forceDeep) h.baseUrgentDeepLeft--;
             maskBandLayers(h, forceDeep);
@@ -3631,7 +3741,7 @@ public final class InstagramDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
+        if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -3781,6 +3891,7 @@ public final class InstagramDockController {
                 // 被锁搅乱（慢一拍/跳一下/干脆不出现）。
                 if (h.lastWhy == null || (!h.lastWhy.startsWith("评论 / 分享")
                         && !h.lastWhy.startsWith("弹层在前台")
+                        && !h.lastWhy.startsWith("点击同帧收起")
                         && !h.lastWhy.startsWith("压上了新的一页"))) {
                     noteFlip(h);
                 }
@@ -3971,6 +4082,11 @@ public final class InstagramDockController {
         // 独立窗口弹层（「≡」更多面板是 PopupWindow，不在主树里）记账还在
         // 就是硬证据，自愈不许抢放回来（放→再收就是跳一下）。
         if (h.popups > 0) return true;
+        // 点击同帧收起锁存还活着（复查续收中）：自愈不许抢放回来。
+        // 2026-12-20 21:37 日志创作页连环「被页面判据卡住放回来」+
+        // 「显隐在抖保持显示」，就是自愈和复查互相打架把 Dock 放出来。
+        if (h.clickHideAt != 0L
+                && SystemClock.uptimeMillis() - h.clickHideAt < 60000L) return true;
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (decor == null) return false;
         String pkg = act.getPackageName();
@@ -11984,7 +12100,11 @@ public static void takeOverBand55(Activity act, Holder h) {
     private static void refreshTabs(Activity act, Holder h) {
         DockLayer iso = h.layer;
         if (iso == null) return;
-        boolean perfSettlingR = SystemClock.uptimeMillis() < h.perfSettleUntil;
+        // 长按拖胶囊中同沉降期：角标沿用缓存不逐格扫子树、图标不重建
+        // （头像重试/实心补抓松手后补），拖动动画不被 refreshTabs 抢帧。
+        long nowR = SystemClock.uptimeMillis();
+        boolean perfSettlingR = nowR < h.perfSettleUntil
+                || (h.dockTouchDownAt > 0L && nowR - h.dockTouchDownAt < 4000L);
         try {
             boolean real = h.tabs.size() >= 3;
             String pkg = act.getPackageName();
