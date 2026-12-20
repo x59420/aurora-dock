@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:32:46
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:33:08
 （自动上传：用户打开软件后日志自动同步到仓库）
 
  · luma 68 · 采样帧龄 19ms
@@ -1334,3 +1334,4 @@ Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:32:46
 12-20 21:30:09  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=46 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 54 · 采样帧龄 20ms
 12-20 21:30:09  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 35 · 采样帧龄 31ms
 12-20 21:32:37  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:32:58  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=3 遍历=1 bandTop=2534 sh=2772
