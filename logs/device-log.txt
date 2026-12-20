@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:14:35
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:15:24
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
@@ -1279,3 +1279,80 @@ rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-20 13:14:33  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
 12-20 13:14:34  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
 12-20 13:14:34  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:35  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:35  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-20 13:14:35  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:35  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:14:37  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-20 13:14:37  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:37  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（WalletActivity）
+12-20 13:14:38  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:14:38  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:38  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:14:38  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:38  I [丝目] Dock:丝目底色急扫 格=3
+12-20 13:14:38  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-20 13:14:38  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:14:38  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:14:38  I [丝目] Dock:丝目逐格应用 选中格=4 页面根=ScrollView 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:14:38  I [丝目] Dock:丝目底色急扫 格=4
+12-20 13:14:39  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:14:39  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:39  I [丝目] Dock:丝目逐格 选中格=1 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:14:39  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:39  I [丝目] Dock:丝目逐格应用 选中格=1 页面根=LinearLayout 底=2772 bg=无 滚动容器=3 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:14:41  I [丝目] Dock:丝目底色急扫 格=1
+12-20 13:14:41  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:41  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:41  I [丝目] 丝目:角标识别 消息=0 sel=1 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-20 13:14:41  I [丝目] Dock:丝目逐格 选中格=0 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:14:41  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=RecyclerView 顶=0 高=2464 底=2464 padB=0 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=312px 卡片窗底=2772 container底=2772/2772 decorBg=#ff100e1c 按钮行=无卡片外按钮行
+12-20 13:14:41  I [丝目] Dock:丝目底色急扫 格=0
+12-20 13:14:41  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:14:41  I [丝目] 丝目:角标识别 消息=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-20 13:14:42  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:42  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=4386/2772 在滚动容器里
+12-20 13:14:42  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
+12-20 13:14:45  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:14:45  I [丝目] Dock:丝目铺底 选中格=4 containerBg=无 rootBg=无 container底=2772/2772 decorBg=#ff100e1c
+12-20 13:14:45  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:14:45  I [丝目] Dock:丝目逐格应用 选中格=4 页面根=ScrollView 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:14:45  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:45  I [丝目] Dock:丝目底色急扫 格=4
+12-20 13:14:46  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:14:46  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:46  I [丝目] Dock:丝目逐格 选中格=0 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:14:46  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=ScrollView bg=无 卡片层=无 containerBg=无 rootBg=无 补内边距=false reserve=312px 卡片窗底=-1 container底=2772/2772 decorBg=#ff100e1c 按钮行=z 窗底=2608 高=162 目标底=2460; z 窗底=2770 高=162 目标底=2460; z 窗底=2932 高=162 目标底=2460; 
+12-20 13:14:46  I [丝目] Dock:丝目底色急扫 格=0
+12-20 13:14:46  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:14:47  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:14:47  I [丝目] Dock:丝目铺底 选中格=4 containerBg=无 rootBg=无 container底=2772/2772 decorBg=#ff100e1c
+12-20 13:14:47  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:14:47  I [丝目] Dock:丝目逐格应用 选中格=4 页面根=ScrollView 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:14:47  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:47  I [丝目] Dock:丝目底色急扫 格=4
+12-20 13:14:47  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（WalletActivity）
+12-20 13:14:47  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-20 13:14:47  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-20 13:14:47  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:14:47  I [丝目] Dock:底栏带层 View 1280x179@2593,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-20 13:14:47  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:14:47  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:14:47  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:14:47  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:14:47  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:14:47  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:14:47  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:14:47  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:14:47  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-20 13:14:49  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:14:49  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:15:24  I [微信] 底栏:聊天/二级页启动信号 ChattingMainUI，当帧收起
+12-20 13:15:24  I [微信] 微信:角标识别 微信=2 TextView "2" 18x18dp @65%,27% 红底
+12-20 13:15:24  I [微信] 微信:角标识别 通讯录=0 无候选
+12-20 13:15:24  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-20 13:15:24  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 13:15:24  I [微信] 底栏:聊天进入，当帧收起 source=chat-node-addView:kh wasVisible=false hideCost=0ms
+12-20 13:15:24  I [微信] 底栏:显隐信号被拒 source=layout-probe-return reason=chat-node-never-seen page=LauncherUI
+12-20 13:15:24  I [微信] 微信:角标识别 微信=0 无候选
+12-20 13:15:24  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
