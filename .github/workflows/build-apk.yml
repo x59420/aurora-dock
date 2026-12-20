@@ -45,7 +45,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: auroradock-apk
+          name: hoverbar-apk
           path: out/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -65,7 +65,7 @@ jobs:
       - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: auroradock-apk
+          name: hoverbar-apk
           path: artifact
 
       - name: Publish GitHub Release
@@ -74,7 +74,7 @@ jobs:
         run: |
           APK="$(find artifact -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          VER="$(basename "$APK" .apk | sed 's/^auroradock-//')"
+          VER="$(basename "$APK" .apk | sed 's/^hoverbar-//')"
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             TAG="${GITHUB_REF_NAME}"
             case "$TAG" in
@@ -115,7 +115,7 @@ jobs:
               ' STATUS.md)"
             fi
             {
-              echo "## Aurora Dock ${VER} 改了什么"
+              echo "## HoverBar ${VER} 改了什么"
               echo
               echo "$BODY"
               echo
@@ -128,7 +128,7 @@ jobs:
             } > "$NOTES_FILE"
             if gh release create "$TAG" "$APK" $PRE \
               --target "$GITHUB_SHA" \
-              --title "Aurora Dock ${VER}${PRE:+ · 测试版}" \
+              --title "HoverBar ${VER}${PRE:+ · 测试版}" \
               --notes-file "$NOTES_FILE"; then
               ok=1; break
             fi
