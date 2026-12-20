@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:35:03
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:36:03
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 attingMainUI 启动，已收起（不等 onResume）
@@ -1632,3 +1632,14 @@ attingMainUI 启动，已收起（不等 onResume）
 12-20 13:35:01  I [快手] Dock:快手控件上抬=9 候选=19 组=1 量=336 dockTop=2473 target=2460 最上底边=2621
 12-20 13:35:01  I [快手] Dock:快手控件上抬=12 候选=21 组=1 量=320 dockTop=2473 target=2460 最上底边=2436
 12-20 13:35:01  I [快手] Dock:快手控件上抬=12 候选=21 组=2 量=320 dockTop=2473 target=2460 最上底边=2362
+12-20 13:35:03  I [快手] Dock:快手频道底色带 延伸=8 清带=0 类=DynamicMultiTabsViewSupportRn LinearLayout FrameLayout ViewPager2 RecyclerViewImpl FrameLayout RootNodeView DynamicNestedRecyclerView  近失=SelectShapeView gap=0 h=2350 w=1280 padB=0 bg=true 延伸诊断=DynamicMultiTabsViewSupportRn h=2107 gap=94 video=0 padB=0; LinearLayout h=2107 gap=94 video=0 padB=0; FrameLayout h=2107 gap=94 video=0 padB=0; ViewPager2 h=2107 gap=94 video=0 padB=0; RecyclerViewImpl h=2107 gap=94 video=0 padB=0; FrameLayout h=2107 gap=94 video=0 padB=0;
+12-20 13:35:03  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2772
+12-20 13:35:03  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=SelectShapeView gap=0 h=2350 w=1280 padB=0 bg=true 延伸诊断=
+12-20 13:35:03  I [快手] Dock:快手控件上抬=2 候选=22 组=1 量=320 dockTop=2473 target=2460 最上底边=2772
+12-20 13:35:03  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:35:03  I [快手] Dock:快手控件上抬=2 候选=21 组=1 量=320 dockTop=2473 target=2460 最上底边=2772
+12-20 13:35:03  I [快手] Dock:快手控件上抬=12 候选=21 组=1 量=320 dockTop=2473 target=2460 最上底边=2442
+12-20 13:35:06  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失= 延伸诊断=
+12-20 13:35:06  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
+12-20 13:35:06  I [快手] Dock:快手控件上抬=0 候选=0 组=0 量=0 dockTop=2473 target=2460 最上底边=-1
+12-20 13:35:06  I [快手] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
