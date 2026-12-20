@@ -1,4 +1,4 @@
-HoverBar 0.2.58 设备日志 · 上传于 2026-12-21 05:33:05
+HoverBar 0.2.58 设备日志 · 上传于 2026-12-21 05:33:18
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-21 05:32:30  I [抖音] Dock:入口心跳 进程=com.ss.android.ugc.aweme 文件开关=关/读不到
@@ -374,3 +374,43 @@ HoverBar 0.2.58 设备日志 · 上传于 2026-12-21 05:33:05
 12-21 05:33:05  I [抖音] 抖音:先挂载未成 tries=3 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@ee73017
 12-21 05:33:05  I [抖音] 抖音:认栏重试 tries=0 单轮耗时=11ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@baba886
 12-21 05:33:05  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@88a7c64
+12-21 05:33:06  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@e3cfafb
+12-21 05:33:06  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@ba25649
+12-21 05:33:06  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d4f96fc
+12-21 05:33:06  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d8928e0
+12-21 05:33:07  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d460e16
+12-21 05:33:07  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d3aec47
+12-21 05:33:07  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@501fd10
+12-21 05:33:08  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@a4eaa21
+12-21 05:33:08  I [抖音] 抖音:认栏重试 tries=9 单轮耗时=19ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@d460e16
+12-21 05:33:08  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@21e6618
+12-21 05:33:08  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2b6536d
+12-21 05:33:09  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@79685fe
+12-21 05:33:09  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@4ac5337
+12-21 05:33:09  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@4f9934d
+12-21 05:33:10  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@7d565ca
+12-21 05:33:10  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2bfd2a
+12-21 05:33:10  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@7f75578
+12-21 05:33:11  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@e06ed7b
+12-21 05:33:11  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@52a4f77
+12-21 05:33:11  I [抖音] 抖音:认栏重试 tries=19 单轮耗时=8ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@2bfd2a
+12-21 05:33:11  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@cb6c55d
+12-21 05:33:12  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@3406fc5
+12-21 05:33:12  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@f9f6407
+12-21 05:33:12  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@9a9ad28
+12-21 05:33:13  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@16f1fce
+12-21 05:33:13  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@e0c4dd7
+12-21 05:33:13  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@a21081d
+12-21 05:33:13  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@123f6fc
+12-21 05:33:14  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@911176b
+12-21 05:33:14  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@4846730
+12-21 05:33:14  I [抖音] 抖音:认栏重试 tries=29 单轮耗时=10ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@a21081d
+12-21 05:33:14  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@dd4b031
+12-21 05:33:15  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@8781804
+12-21 05:33:15  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@300b983
+12-21 05:33:15  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@557c09e
+12-21 05:33:16  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@7bd044
+12-21 05:33:16  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@8112fcd
+12-21 05:33:16  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@be1f18d
+12-21 05:33:16  I [抖音] 抖音:重试 40 次仍没认到原生底栏，等页面信号再试 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@be1f18d
+12-21 05:33:17  I [抖音] 抖音:认栏重试 tries=39 单轮耗时=6ms 失败=两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@be1f18d
