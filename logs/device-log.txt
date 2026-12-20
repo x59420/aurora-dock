@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:50:44
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:51:03
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��] Dock:视频流展开（点圆展开）
@@ -1089,3 +1089,62 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:50:44
 12-20 13:50:43  I [百度贴吧] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
 12-20 13:50:43  I [百度贴吧] Dock:内容铺到底栏下面（负底边距 141px，第 3 层）
 12-20 13:50:43  I [百度贴吧] Dock:贴吧管理按钮上抬=0 dockTop=2473 target=2441 lift=0
+12-20 13:50:46  I [百度贴吧] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 13:50:46  I [百度贴吧] Dock:入口心跳 设置请求=已发
+12-20 13:50:47  I [百度贴吧] Dock:设置已同步（日志 开）
+12-20 13:50:47  I [百度贴吧] Dock:已挂上系统生命周期回调
+12-20 13:50:47  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
+12-20 13:50:47  I [百度贴吧] 贴吧:角标识别 消息=0 无候选
+12-20 13:50:47  I [百度贴吧] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-20 13:50:47  I [百度贴吧] Dock:角标=[0, 0, 0, 0, 0]
+12-20 13:50:47  I [百度贴吧] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2566 - 1280, 2707)）
+12-20 13:50:47  I [百度贴吧] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255
+12-20 13:50:47  W [百度贴吧] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 13:50:47  I [百度贴吧] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:50:47  I [百度贴吧] Dock:底栏采样基线 1 层
+12-20 13:50:47  I [百度贴吧] Dock:Dock 已挂上（com.baidu.tbadk.core.tabHost.FragmentTabWidget 1280x141 @0,2566 tabs=5）
+12-20 13:50:47  I [百度贴吧] Dock:宿主策略 TIEBA（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
+12-20 13:50:47  I [百度贴吧] [QQ玻璃] 玻璃已绘制
+12-20 13:50:49  I [百度贴吧] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-20 13:50:49  I [百度贴吧] Dock:内容铺到底栏下面（负底边距 141px，第 3 层）
+12-20 13:50:49  I [百度贴吧] Dock:贴吧管理按钮上抬=0 dockTop=2473 target=2441 lift=0
+12-20 13:50:50  I [百度贴吧] 设置:收到设置界面的改动，立刻应用
+12-20 13:50:50  I [百度贴吧] Dock:中间那颗原生按钮已去掉 RelativeLayout 56x56
+12-20 13:50:50  I [百度贴吧] Dock:中间那颗原生按钮的外层已去掉 LinearLayout 390x130
+12-20 13:50:50  I [百度贴吧] 背景采样:这条是纯色，取景上移 468px 再采
+12-20 13:50:52  I [百度贴吧] 贴吧:角标识别 消息=-1 MessageRedDotView 红点 16x16dp @61%,18% reddot(messagereddotview)
+12-20 13:50:52  I [百度贴吧] Dock:角标=[0, 0, 0, -1, 0]
+12-20 13:50:52  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=320
+12-20 13:50:54  I [百度贴吧] Dock:贴吧底色急扫 格=4
+12-20 13:50:54  I [百度贴吧] 背景采样: frame · ok · 取景上移 468 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 468 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:50:55  I [百度贴吧] Dock:贴吧底色急扫 格=3
+12-20 13:50:55  I [百度贴吧] Dock:Dock 收起（发起新页面，提前收）
+12-20 13:50:55  I [百度贴吧] Dock:贴吧管理按钮钉底修正 diff=-65 bottom=2376 target=2441 ty=-255 h=192 scaleY=1.0 pressed=true
+12-20 13:50:55  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=255
+12-20 13:50:55  I [百度贴吧] Dock:底栏底色摘掉 铺底导航栏底色 View 1280x65
+12-20 13:50:55  I [百度贴吧] Dock:Dock 自愈（宿主回到前台）
+12-20 13:50:57  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=320
+12-20 13:50:57  I [百度贴吧] Dock:贴吧管理按钮上抬=0 dockTop=2473 target=2441 lift=0
+12-20 13:50:57  I [百度贴吧] Dock:贴吧底色急扫 格=0
+12-20 13:50:57  I [百度贴吧] 背景采样:还是纯色，再上移一级到 936px
+12-20 13:50:59  I [百度贴吧] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:50:59  I [百度贴吧] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（TBWebContainerActivity）
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=LayerDrawable fg=- 原始alpha=1.0 子=4
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 View 1280x141@2631,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 DrawerLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 DrawerFullDragLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 FragmentTabHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-20 13:50:59  I [百度贴吧] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-20 13:50:59  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=320
+12-20 13:51:00  I [百度贴吧] Dock:贴吧底色急扫 格=4
+12-20 13:51:00  I [百度贴吧] Dock:Dock 收起（发起新页面，提前收）
+12-20 13:51:00  I [百度贴吧] Dock:贴吧管理按钮钉底修正 diff=-65 bottom=2376 target=2441 ty=-255 h=192 scaleY=1.0 pressed=false
+12-20 13:51:00  I [百度贴吧] Dock:贴吧管理按钮上抬=1 dockTop=2473 target=2441 lift=255
+12-20 13:51:00  I [百度贴吧] Dock:Dock 自愈（宿主回到前台）
+12-20 13:51:00  I [百度贴吧] Dock:Dock 收起（MoreActivity 启动）
