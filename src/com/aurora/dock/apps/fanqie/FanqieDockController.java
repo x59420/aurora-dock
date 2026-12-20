@@ -8695,6 +8695,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                     View c = parent.getChildAt(i);
                     if (c == null || c == cur || inside(c, bar) || inside(bar, c)) continue;
                     if (c.getVisibility() != View.VISIBLE) continue;
+                    // 滚动容器里面的层和顶部搜索/频道/榜单卡连成一体
+                    // （书城 21:20「原生也是连着的」），负边距钉它就拆开。
+                    if (FanqieChrome.insideVerticalScroll(c)) continue;
                     if (c.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("overlay")) continue;
                     Rect r = windowRectOf(c);
                     if (r.width() < sw * 0.6f || r.height() < sh * 0.3f) continue;
@@ -8737,7 +8740,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                             FanqieLayoutGuard.ownPaddingBottom(c, h.padSaved.get(c)[0], 0);
                             c.setPadding(c.getPaddingLeft(), c.getPaddingTop(),
                                     c.getPaddingRight(), 0);
-                            if (c instanceof ViewGroup) ((ViewGroup) c).setClipToPadding(false);
+                            if (c instanceof ViewGroup) FanqieChrome.relaxClipToPaddingBottom((ViewGroup) c);
                         }
                     } catch (Throwable ignored) {
                     }
@@ -8810,6 +8813,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (v == h.shield || v == bar || inside(bar, v) || inside(v, bar)) continue;
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
+                if (FanqieChrome.insideVerticalScroll(v)) continue;
                 if (hasVideoSurface(v, 2)) continue;
                 Rect r = windowRectOf(v);
                 if (r.width() < sw * 0.7f || r.height() > sh * 1.1f) continue;
@@ -8851,7 +8855,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     FanqieLayoutGuard.ownPaddingBottom(best, h.padSaved.get(best)[0], 0);
                     best.setPadding(best.getPaddingLeft(), best.getPaddingTop(),
                             best.getPaddingRight(), 0);
-                    if (best instanceof ViewGroup) ((ViewGroup) best).setClipToPadding(false);
+                    if (best instanceof ViewGroup) FanqieChrome.relaxClipToPaddingBottom((ViewGroup) best);
                 }
             } catch (Throwable ignored) {
             }
@@ -9131,6 +9135,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                 View v = q.poll();
                 if (v == null) continue;
                 if (!(v instanceof ViewGroup)) continue;
+                // 滚动容器里面的层和顶部连成一体（书城/我的），改它的
+                // padding 就拆开钉住；只动视口本体和视口外面的层。
+                if (FanqieChrome.insideVerticalScroll(v)) continue;
                 ViewGroup g = (ViewGroup) v;
                 try {
                     int pb = g.getPaddingBottom();
@@ -9141,7 +9148,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                         FanqieLayoutGuard.ownPaddingBottom(g, h.padSaved.get(g)[0], 0);
                         g.setPadding(g.getPaddingLeft(), g.getPaddingTop(),
                                 g.getPaddingRight(), 0);
-                        g.setClipToPadding(false);
+                        FanqieChrome.relaxClipToPaddingBottom(g);
                     }
                     // 0.1.64：paddingBottom 本来就是 0、但「按 padding 裁剪」还开着的时候，
                     // 滚到底最后一项仍会被裁在底栏上沿 —— 玻璃那边就只剩底色。
@@ -9150,7 +9157,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                         if (!h.padSaved.containsKey(g)) {
                             h.padSaved.put(g, new int[]{pb, 1});
                         }
-                        g.setClipToPadding(false);
+                        FanqieChrome.relaxClipToPaddingBottom(g);
                     }
                     // 0.1.55：这里不再 setClipChildren(false)。
                     // 放开它等于允许列表把子项画到自己的边界外面 —— 滚起来卡片会画到
@@ -9159,7 +9166,10 @@ public static void takeOverBand55(Activity act, Holder h) {
                     // 铺到底栏下面只需要 paddingBottom = 0 + clipToPadding = false，够用。
                 } catch (Throwable ignored) {
                 }
-                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                // 不钻进滚动容器里面找：里面全是连成一体的滚动内容。
+                if (!FanqieChrome.isVerticalScroll(g)) {
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -9186,7 +9196,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (val == null || val.length == 0) continue;
                 FanqieLayoutGuard.release(c, FanqieLayoutGuard.PADDING_BOTTOM);
                 c.setPadding(c.getPaddingLeft(), c.getPaddingTop(), c.getPaddingRight(), val[0]);
-                if (c instanceof ViewGroup) ((ViewGroup) c).setClipToPadding(val[1] == 1);
+                if (c instanceof ViewGroup) { ((ViewGroup) c).setClipToPadding(val[1] == 1); FanqieChrome.clearTopClipBounds(c); }
             }
         } catch (Throwable ignored) {
         }
@@ -9352,9 +9362,27 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.contentPulled = false;
                 return;
             }
+            java.util.ArrayList<View> marginUnstick = new java.util.ArrayList<View>();
             for (java.util.Map.Entry<View, int[]> e : h.marginSaved.entrySet()) {
                 View c = e.getKey();
                 int[] val = e.getValue();
+                // 滚动内层以前误记的负边距：还原原边距注销，不再每拍钉。
+                if (c != null && FanqieChrome.insideVerticalScroll(c)) {
+                    try {
+                        FanqieLayoutGuard.release(c,
+                                FanqieLayoutGuard.BOTTOM_MARGIN);
+                        ViewGroup.LayoutParams lp0 = c.getLayoutParams();
+                        if (lp0 instanceof ViewGroup.MarginLayoutParams
+                                && ((ViewGroup.MarginLayoutParams) lp0).bottomMargin
+                                        != val[0]) {
+                            ((ViewGroup.MarginLayoutParams) lp0).bottomMargin = val[0];
+                            c.setLayoutParams(lp0);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    marginUnstick.add(c);
+                    continue;
+                }
                 ViewGroup.LayoutParams lp = c.getLayoutParams();
                 if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
                 ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
@@ -9367,38 +9395,76 @@ public static void takeOverBand55(Activity act, Holder h) {
                     }
                 }
             }
+            for (View c : marginUnstick) h.marginSaved.remove(c);
             // 0.2.7：margin 有 reapply、padding 与补过的高度没有 —— 宿主一重设
             // padding/height，底色就回来，要等 2 秒一轮的 bleedContent 或下一轮 grow。
             // 这里把三样一起补：只写「值已漂移」的条目，不新增遍历、节拍不变。
+            java.util.ArrayList<View> padUnstick = new java.util.ArrayList<View>();
             for (java.util.Map.Entry<View, int[]> e : h.padSaved.entrySet()) {
                 View c = e.getKey();
                 if (c == null || !c.isAttachedToWindow()) continue;
+                // 滚动内层以前误记的：还原 padding/clip 并注销，不再每拍钉。
+                if (FanqieChrome.insideVerticalScroll(c)) {
+                    try {
+                        FanqieLayoutGuard.release(c,
+                                FanqieLayoutGuard.PADDING_BOTTOM);
+                        c.setPadding(c.getPaddingLeft(), c.getPaddingTop(),
+                                c.getPaddingRight(), e.getValue()[0]);
+                        if (c instanceof ViewGroup) {
+                            ((ViewGroup) c).setClipToPadding(e.getValue()[1] == 1);
+                            FanqieChrome.clearTopClipBounds(c);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    padUnstick.add(c);
+                    continue;
+                }
                 try {
                     FanqieLayoutGuard.ownPaddingBottom(c, e.getValue()[0], 0);
                     if (c.getPaddingBottom() != 0) {
                         c.setPadding(c.getPaddingLeft(), c.getPaddingTop(),
                                 c.getPaddingRight(), 0);
                     }
-                    if (c instanceof ViewGroup && ((ViewGroup) c).getClipToPadding()) {
-                        ((ViewGroup) c).setClipToPadding(false);
+                    if (c instanceof ViewGroup) {
+                        FanqieChrome.relaxClipToPaddingBottom((ViewGroup) c);
                     }
                 } catch (Throwable ignored) {
                 }
             }
+            for (View c : padUnstick) h.padSaved.remove(c);
             View root = h.bar == null ? null : h.bar.getRootView();
             int rootH = root == null ? 0 : root.getHeight();
             if (rootH > 0) {
+                java.util.ArrayList<View> unstick = new java.util.ArrayList<View>();
                 for (java.util.Map.Entry<View, int[]> e : h.growSaved.entrySet()) {
                     View c = e.getKey();
                     if (c == null || !c.isAttachedToWindow()) continue;
                     try {
                         ViewGroup.LayoutParams lp = c.getLayoutParams();
                         if (lp == null) continue;
+                        // 滚动内容/Wrap 层以前误补过高的：还原原高注销守卫，
+                        // 不再每拍把连成一体的内容钉回屏底锚点滑不动。
+                        if (FanqieChrome.insideVerticalScroll(c)
+                                || e.getValue()[0]
+                                        == ViewGroup.LayoutParams.WRAP_CONTENT) {
+                            FanqieLayoutGuard.release(c,
+                                    FanqieLayoutGuard.HEIGHT);
+                            if (lp.height != e.getValue()[0]) {
+                                lp.height = e.getValue()[0];
+                                c.setLayoutParams(lp);
+                            }
+                            unstick.add(c);
+                            continue;
+                        }
                         // ViewPager2 页面层只许 MATCH_PARENT，精确高切页重挂闪退。
                         int target = FanqieLayoutGuard.isViewPager2Page(c)
                                 || FanqieLayoutGuard.isViewPager2Inner(c)
                                 ? ViewGroup.LayoutParams.MATCH_PARENT
                                 : rootH - Math.max(0, windowRectOf(c).top);
+                        // 目标比现高小是截断不是铺底（内容已滚出/长高），
+                        // 不写不钉，免把内容底边锚死。
+                        if (target != ViewGroup.LayoutParams.MATCH_PARENT
+                                && target < c.getHeight()) continue;
                         // 锚点校验刚还原过的容器不立刻顶回去（topBad 三振保护仍在）；
                         // 豁免宿主 topBad 恒假，照常补。topBad 时不登记守卫，
                         // 否则守卫会绕过三振保护把高度顶回去。
@@ -9415,6 +9481,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     } catch (Throwable ignored) {
                     }
                 }
+                for (View c : unstick) h.growSaved.remove(c);
             }
         } catch (Throwable ignored) {
         }
@@ -9626,6 +9693,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (v.getLayoutParams() == null) continue;
+                // 滚动容器里面的层是和卡片连成一体的滚动内容，不补高钉死
+                // （用户 2026-12-20 21:15 我的页往上滑不动）；视口本体可扩。
+                if (FanqieChrome.insideVerticalScroll(v)) continue;
                 Rect r = windowRectOf(v);
                 if (r.width() < sw * 0.8f || r.height() <= 0) {
                     if (v instanceof ViewGroup) {
@@ -9658,9 +9728,12 @@ public static void takeOverBand55(Activity act, Holder h) {
                 // 阿里云盘那类「列表子项 0dp + bottom 约束钉在底栏上沿」的结构，
                 // 容器补高了列表也不动，底栏那一带只剩容器底色。0dp 纳入可补：
                 // 写显式高度（sh - top）后约束的 top 锚点不变，底边落到屏底。
+                // 番茄不补 WRAP_CONTENT：那是内容自适应高，钉精确高截断
+                // 连成一体的卡片/列表；番茄页根是 MATCH/宿主写死高。
                 boolean growable = lph > 0 ? lph < sh
                         : (lph == ViewGroup.LayoutParams.MATCH_PARENT
-                           || lph == ViewGroup.LayoutParams.WRAP_CONTENT
+                           || (!fanqie
+                               && lph == ViewGroup.LayoutParams.WRAP_CONTENT)
                            || lph == 0);
                 // 0.1.56：删掉 0.1.55 那条「小红书整屏容器不补高度」的排他判据。
                 //
@@ -9717,7 +9790,8 @@ public static void takeOverBand55(Activity act, Holder h) {
                         }
                     }
                 }
-                if (v instanceof ViewGroup) {
+                // 滚动视口里面全是滚动内容，不再往里找补高目标。
+                if (v instanceof ViewGroup && !FanqieChrome.isVerticalScroll(v)) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
@@ -10226,7 +10300,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (h.layer != null && v == h.layer.view()) continue;
                 if (v == h.shield) continue;
                 if (v.getVisibility() != View.VISIBLE) continue;
-                if (scrollable(v)) {
+                if (scrollable(v) && !FanqieChrome.insideVerticalScroll(v)) {
                     Rect r = windowRectOf(v);
                     boolean reachesBottom = r.height() > 0 && r.bottom >= bandTop - dp(v, 24);
                     boolean wide = r.width() >= sw * 0.7f;
@@ -10242,7 +10316,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                             v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                                     v.getPaddingRight(), 0);
                         }
-                        if (clipPad) ((ViewGroup) v).setClipToPadding(false);
+                        if (clipPad) FanqieChrome.relaxClipToPaddingBottom((ViewGroup) v);
                         // 只动这个列表自己，绝不动它的祖先容器。
                         //
                         // 上一版在这一段顺手把上面四层容器的 clipChildren / clipToPadding
@@ -10252,7 +10326,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                         // clipToPadding = false + paddingBottom 归零，祖先那几层完全不用碰。
                     }
                 }
-                if (v instanceof ViewGroup) {
+                // 不钻进滚动容器：嵌套内层列表和顶部连成一体，不动它。
+                if (v instanceof ViewGroup
+                        && !FanqieChrome.isVerticalScroll(v)) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
@@ -10291,7 +10367,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 int[] val = e.getValue();
                 FanqieLayoutGuard.release(v, FanqieLayoutGuard.PADDING_BOTTOM);
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), val[0]);
-                if (v instanceof ViewGroup) ((ViewGroup) v).setClipToPadding(val[1] == 1);
+                if (v instanceof ViewGroup) { ((ViewGroup) v).setClipToPadding(val[1] == 1); FanqieChrome.clearTopClipBounds(v); }
             }
         } catch (Throwable ignored) {
         }
