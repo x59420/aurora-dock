@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:35:39
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:36:03
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-20 14:21:06  I [抖音] 设置:收到设置界面的改动，立刻应用
@@ -786,3 +786,135 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:35:39
 12-20 14:35:32  I [京东] 设置:收到设置界面的改动，立刻应用
 12-20 14:35:34  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 63 · 采样帧龄 28ms
 12-20 14:35:39  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 48 · 采样帧龄 40ms
+12-20 14:35:41  I [京东] Dock:心跳 显示=1 暂停=0 深判=0 采样=-1/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（JDRiskHandleActivity）
+12-20 14:35:44  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 36 · 采样帧龄 58ms
+12-20 14:35:44  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=28 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 36 · 采样帧龄 65ms
+12-20 14:35:44  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=7 停采=false ok · 1280x429 · 视频层 1 · alpha 78 · luma 28 · 采样帧龄 28ms
+12-20 14:35:44  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 19 · luma 7 · 采样帧龄 61ms
+12-20 14:35:46  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 5 · 采样帧龄 20ms
+12-20 14:35:46  I [京东] Dock:视频流展开（点圆展开）
+12-20 14:35:46  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 14 · 采样帧龄 30ms
+12-20 14:35:49  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=33 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 23 · 采样帧龄 84ms
+12-20 14:35:49  I [京东] Dock:视频流收起成按钮（上滑翻页）
+12-20 14:35:49  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 23 · 采样帧龄 43ms
+12-20 14:35:49  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=67 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 197 · 采样帧龄 30ms
+12-20 14:35:49  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 176 · luma 122 · 采样帧龄 47ms
+12-20 14:35:49  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 40 · 采样帧龄 32ms
+12-20 14:35:49  I [京东] Dock:视频流展开（回滑）
+12-20 14:35:49  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=91 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 42 · 采样帧龄 91ms
+12-20 14:35:49  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x429 · 视频层 1 · alpha 235 · luma 150 · 采样帧龄 34ms
+12-20 14:35:49  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=2 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 90 · 采样帧龄 32ms
+12-20 14:35:49  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 19 · luma 8 · 采样帧龄 67ms
+12-20 14:35:51  I [京东] Dock:Dock 收起（发起新页面，提前收）
+12-20 14:35:51  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 7 · 采样帧龄 1080ms
+12-20 14:35:52  I [京东] Dock:心跳 显示=1 暂停=0 深判=0 采样=-1/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（JDRiskHandleActivity）
+12-20 14:35:53  I [京东] Dock:视频流收起成按钮（上滑翻页）
+12-20 14:35:53  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=31 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 23 · 采样帧龄 85ms
+12-20 14:35:53  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=11 停采=false ok · 1280x429 · 视频层 1 · alpha 78 · luma 18 · 采样帧龄 25ms
+12-20 14:35:53  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=9 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 8 · 采样帧龄 65ms
+12-20 14:35:53  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=8 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 8 · 采样帧龄 100ms
+12-20 14:35:53  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 8 · 采样帧龄 409ms
+12-20 14:35:53  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 130 · 采样帧龄 25ms
+12-20 14:35:53  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 42 · 采样帧龄 30ms
+12-20 14:35:53  I [京东] Dock:视频流展开（回滑）
+12-20 14:35:55  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 215 · luma 143 · 采样帧龄 36ms
+12-20 14:35:55  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=19 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 122 · 采样帧龄 19ms
+12-20 14:35:55  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 17 · 采样帧龄 33ms
+12-20 14:35:55  I [京东] Dock:视频流收起成按钮（上滑翻页）
+12-20 14:35:55  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=25 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 10 · 采样帧龄 72ms
+12-20 14:35:55  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=11 停采=false ok · 1280x429 · 视频层 1 · alpha 78 · luma 7 · 采样帧龄 23ms
+12-20 14:35:55  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=4 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 3 · 采样帧龄 57ms
+12-20 14:35:55  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 19 · luma 1 · 采样帧龄 104ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=55 停采=false ok · 1280x429 · 视频层 1 · alpha 137 · luma 71 · 采样帧龄 32ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=58 停采=false ok · 1280x429 · 视频层 1 · alpha 137 · luma 66 · 采样帧龄 24ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=62 停采=false ok · 1280x429 · 视频层 1 · alpha 137 · luma 72 · 采样帧龄 27ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=65 停采=false ok · 1280x429 · 视频层 1 · alpha 137 · luma 72 · 采样帧龄 44ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=66 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 88 · 采样帧龄 28ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=68 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 83 · 采样帧龄 23ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=63 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 84 · 采样帧龄 26ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=58 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 87 · 采样帧龄 40ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=55 停采=false ok · 1280x429 · 视频层 1 · alpha 137 · luma 75 · 采样帧龄 26ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=53 停采=false ok · 1280x429 · 视频层 1 · alpha 137 · luma 75 · 采样帧龄 64ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=50 停采=false ok · 1280x429 · 视频层 1 · alpha 137 · luma 69 · 采样帧龄 36ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=48 停采=false ok · 1280x429 · 视频层 1 · alpha 117 · luma 64 · 采样帧龄 32ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=47 停采=false ok · 1280x429 · 视频层 1 · alpha 117 · luma 73 · 采样帧龄 38ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=46 停采=false ok · 1280x429 · 视频层 1 · alpha 117 · luma 74 · 采样帧龄 31ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=42 停采=false ok · 1280x429 · 视频层 1 · alpha 117 · luma 76 · 采样帧龄 24ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 64 · 采样帧龄 32ms
+12-20 14:35:56  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=32 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 59 · 采样帧龄 44ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=31 停采=false ok · 1280x429 · 视频层 1 · alpha 78 · luma 46 · 采样帧龄 38ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=29 停采=false ok · 1280x429 · 视频层 1 · alpha 78 · luma 47 · 采样帧龄 25ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=26 停采=false ok · 1280x429 · 视频层 1 · alpha 78 · luma 47 · 采样帧龄 29ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=22 停采=false ok · 1280x429 · 视频层 1 · alpha 58 · luma 35 · 采样帧龄 15ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=20 停采=false ok · 1280x429 · 视频层 1 · alpha 58 · luma 35 · 采样帧龄 35ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=17 停采=false ok · 1280x429 · 视频层 1 · alpha 58 · luma 35 · 采样帧龄 24ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=14 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 23 · 采样帧龄 29ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=10 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 24 · 采样帧龄 26ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=6 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 24 · 采样帧龄 63ms
+12-20 14:35:57  I [京东] 背景采样：检测到视频层 2 个（TextureRenderView）
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 2 · alpha 19 · luma 12 · 采样帧龄 102ms
+12-20 14:35:57  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 2 · alpha 19 · luma 12 · 采样帧龄 102ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=39 停采=false ok · 1280x429 · 视频层 2 · alpha 19 · luma 12 · 采样帧龄 183ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=64 停采=false ok · 1280x429 · 视频层 2 · alpha 98 · luma 24 · 采样帧龄 34ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=68 停采=false ok · 1280x429 · 视频层 2 · alpha 156 · luma 56 · 采样帧龄 25ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=72 停采=false ok · 1280x429 · 视频层 2 · alpha 176 · luma 65 · 采样帧龄 27ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=76 停采=false ok · 1280x429 · 视频层 2 · alpha 176 · luma 69 · 采样帧龄 29ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=79 停采=false ok · 1280x429 · 视频层 2 · alpha 196 · luma 78 · 采样帧龄 24ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=83 停采=false ok · 1280x429 · 视频层 2 · alpha 196 · luma 78 · 采样帧龄 55ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=87 停采=false ok · 1280x429 · 视频层 2 · alpha 215 · luma 94 · 采样帧龄 27ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=91 停采=false ok · 1280x429 · 视频层 2 · alpha 215 · luma 99 · 采样帧龄 28ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=94 停采=false ok · 1280x429 · 视频层 2 · alpha 235 · luma 110 · 采样帧龄 23ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=97 停采=false ok · 1280x429 · 视频层 2 · alpha 235 · luma 115 · 采样帧龄 20ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=98 停采=false ok · 1280x429 · 视频层 2 · alpha 235 · luma 119 · 采样帧龄 26ms
+12-20 14:35:57  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x429 · 视频层 2 · alpha 255 · luma 125 · 采样帧龄 25ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=94 停采=false ok · 1280x429 · 视频层 2 · alpha 255 · luma 29 · 采样帧龄 36ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=83 停采=false ok · 1280x429 · 视频层 2 · alpha 235 · luma 8 · 采样帧龄 24ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=73 停采=false ok · 1280x429 · 视频层 2 · alpha 215 · luma 7 · 采样帧龄 27ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=69 停采=false ok · 1280x429 · 视频层 2 · alpha 215 · luma 7 · 采样帧龄 59ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=68 停采=false ok · 1280x429 · 视频层 2 · alpha 176 · luma 5 · 采样帧龄 42ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=70 停采=false ok · 1280x429 · 视频层 2 · alpha 176 · luma 3 · 采样帧龄 27ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=79 停采=false ok · 1280x429 · 视频层 2 · alpha 176 · luma 3 · 采样帧龄 25ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=89 停采=false ok · 1280x429 · 视频层 2 · alpha 196 · luma 3 · 采样帧龄 26ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x429 · 视频层 2 · alpha 215 · luma 4 · 采样帧龄 37ms
+12-20 14:35:59  I [京东] 背景采样：检测到视频层 1 个（TextureRenderView）
+12-20 14:35:59  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 49 · 采样帧龄 23ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=91 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 24 · 采样帧龄 20ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=75 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 24 · 采样帧龄 56ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=54 停采=false ok · 1280x429 · 视频层 1 · alpha 196 · luma 15 · 采样帧龄 40ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=41 停采=false ok · 1280x429 · 视频层 1 · alpha 137 · luma 11 · 采样帧龄 27ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=28 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 8 · 采样帧龄 39ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=22 停采=false ok · 1280x429 · 视频层 1 · alpha 78 · luma 6 · 采样帧龄 35ms
+12-20 14:35:59  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=15 停采=false ok · 1280x429 · 视频层 1 · alpha 58 · luma 4 · 采样帧龄 37ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=13 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 3 · 采样帧龄 21ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=12 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 4 · 采样帧龄 43ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=11 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 6 · 采样帧龄 78ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=9 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 7 · 采样帧龄 112ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=7 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 9 · 采样帧龄 147ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=3 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 9 · 采样帧龄 177ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 19 · luma 3 · 采样帧龄 195ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=66 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 102 · 采样帧龄 39ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=69 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 98 · 采样帧龄 23ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=76 停采=false ok · 1280x429 · 视频层 1 · alpha 176 · luma 115 · 采样帧龄 27ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=83 停采=false ok · 1280x429 · 视频层 1 · alpha 176 · luma 115 · 采样帧龄 59ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=92 停采=false ok · 1280x429 · 视频层 1 · alpha 196 · luma 119 · 采样帧龄 40ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=98 停采=false ok · 1280x429 · 视频层 1 · alpha 215 · luma 136 · 采样帧龄 25ms
+12-20 14:36:00  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x429 · 视频层 1 · alpha 235 · luma 139 · 采样帧龄 32ms
+12-20 14:36:02  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=96 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 139 · 采样帧龄 22ms
+12-20 14:36:02  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=93 停采=false ok · 1280x429 · 视频层 1 · alpha 235 · luma 123 · 采样帧龄 24ms
+12-20 14:36:02  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=92 停采=false ok · 1280x429 · 视频层 1 · alpha 235 · luma 136 · 采样帧龄 21ms
+12-20 14:36:02  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x429 · 视频层 1 · alpha 235 · luma 130 · 采样帧龄 30ms
+12-20 14:36:02  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=98 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 134 · 采样帧龄 25ms
+12-20 14:36:02  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=44 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 122 · 采样帧龄 21ms
+12-20 14:36:02  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 117 · luma 58 · 采样帧龄 32ms
+12-20 14:36:02  I [京东] Dock:心跳 显示=1 暂停=0 深判=0 采样=-1/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（JDRiskHandleActivity）
+12-20 14:36:02  I [京东] Dock:视频流展开（回滑）
+12-20 14:36:03  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 48 · 采样帧龄 88ms
+12-20 14:36:03  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=63 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 122 · 采样帧龄 34ms
+12-20 14:36:03  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=7 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 93 · 采样帧龄 19ms
+12-20 14:36:03  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 19 · luma 10 · 采样帧龄 52ms
+12-20 14:36:03  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=4 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 6 · 采样帧龄 26ms
+12-20 14:36:03  I [京东] Dock:视频流收起成按钮（上滑翻页）
+12-20 14:36:03  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=18 停采=false ok · 1280x429 · 视频层 1 · alpha 78 · luma 5 · 采样帧龄 24ms
+12-20 14:36:03  I [京东] 背景采样：检测到视频层 2 个（TextureRenderView）
+12-20 14:36:03  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 2 · alpha 58 · luma 3 · 采样帧龄 35ms
+12-20 14:36:03  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 2 · alpha 58 · luma 3 · 采样帧龄 35ms
