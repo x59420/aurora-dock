@@ -1,4 +1,4 @@
-Aurora Dock 0.2.55 设备日志 · 上传于 2026-12-21 00:41:46
+Aurora Dock 0.2.55 设备日志 · 上传于 2026-12-21 00:43:58
 （自动上传：用户打开软件后日志自动同步到仓库）
 
  · luma 68 · 采样帧龄 19ms
@@ -1946,3 +1946,22 @@ Aurora Dock 0.2.55 设备日志 · 上传于 2026-12-21 00:41:46
 12-21 00:41:42  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
 12-21 00:41:42  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:exdevice
 12-21 00:41:43  I [微信:exdevice] 设置:已挂上即时同步通道
+12-21 00:41:46  I 微信:文章页 resume com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-21 00:41:46  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-21 00:41:46  I [微信] 背景采样：检测到视频层 1 个（DynamicBackgroundGLSurfaceView）
+12-21 00:41:46  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 1 · alpha 255 · luma 39
+12-21 00:41:46  I [微信] 底栏:返回同帧摆回 source=back-arrow-click showCost=0ms
+12-21 00:41:46  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-21 00:41:46  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 00:41:46  I [微信] 底栏:发起新页面，提前收起
+12-21 00:41:46  I 微信:文章页 pause com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-21 00:41:46  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-21 00:41:46  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BizFlutterTLFlutterViewActivity
+12-21 00:41:49  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=1ms
+12-21 00:41:49  I [微信] 底栏:显隐信号被拒 source=layout-probe-return reason=chat-node-never-seen page=LauncherUI
+12-21 00:41:52  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=1ms
+12-21 00:41:52  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-21 00:41:52  I [微信] 底栏:显隐信号被拒 source=poll reason=back-grace-hold otherOnTop=false strongBlocked=true knownSub=true chatOpen=false page=LauncherUI
+12-21 00:42:00  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=1ms
+12-21 00:42:00  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-21 00:42:00  I [微信] 底栏:显隐信号被拒 source=poll reason=back-grace-hold otherOnTop=false strongBlocked=true knownSub=true chatOpen=false page=LauncherUI
