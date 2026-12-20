@@ -1962,7 +1962,40 @@ public final class JdDockController {
             JdSelfMask.restoreAlphasIn(root, h.bar, h.blur);
         } catch (Throwable ignored) {
         }
+        // 底栏伴生层（胶囊外壳/模糊层）不属于「保留原生」：全还回去后
+        // 逛页伴生清扫整条停、suppressBarShell 又认不回 a/JdBlurView/
+        // TNViewGroup 一类，Dock 收起时原生胶囊轮廓露在画面上（用户
+        // 2026-12-20 14:37 图）。同带几何的伴生层还原后立刻重压并保留
+        // 登记，内容层照常全还。
+        java.util.ArrayList<View> shellKeep = new java.util.ArrayList<View>();
+        try {
+            Rect band = windowRectOf(h.bar);
+            int sw = root == null ? 0 : root.getWidth();
+            for (View v : h.bandMasked) {
+                if (v == null || v == h.bar || v == h.blur) continue;
+                Rect r = windowRectOf(v);
+                if (r.width() >= sw * 0.5f && r.height() > 0
+                        && r.height() <= band.height() * 3f
+                        && Math.abs(r.bottom - band.bottom) <= band.height() * 1.5f
+                        && !looksLikeContentWidget(v)) {
+                    shellKeep.add(v);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         h.bandMasked.clear();
+        h.bandMasked.addAll(shellKeep);
+        for (View v : shellKeep) {
+            JdSelfMask.mask(v);
+            JdSelfMask.guardBackground(v);
+            try {
+                if (v.getElevation() != 0f) v.setElevation(0f);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (!shellKeep.isEmpty()) {
+            Glass.log("Dock:京东逛保留原生但底栏外壳不还 重压=" + shellKeep.size());
+        }
         h.bgCleared.clear();
         try { restoreLayoutPulls(h); } catch (Throwable ignored) {}
         try { restoreGrow(h); } catch (Throwable ignored) {}
