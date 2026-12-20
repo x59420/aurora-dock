@@ -92,7 +92,7 @@ public final class AlipayChrome {
             new WeakHashMap<Activity, Long>();
     /** 视频格 inset 原样放行（不归零）：底部内容回原生高度。 */
     private static final WeakHashMap<Activity, Boolean> INSETS_PASSTHROUGH =
-            new WeakHashMap<Activity, Long>();
+            new WeakHashMap<Activity, Boolean>();
     private static long lastLogSig = Long.MIN_VALUE;
 
     private static final class Saved {
