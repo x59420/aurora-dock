@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:56:14
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:56:44
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��] Dock:视频流展开（点圆展开）
@@ -1368,3 +1368,45 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:56:14
 12-20 13:55:04  I [中国联通] Dock:内容区已铺到屏底 FrameLayout 1280x2411 → 2423
 12-20 13:55:04  I [中国联通] Dock:联通诊断 内容根候选=22 已扩=0 最近底边差=201px 扫描节点=104 权重候选=2 收占位条=0 未命中[未显示=3 高不足=0 底边不在容差=0 padding守卫=0]
 12-20 13:55:04  I [中国联通] Dock:Dock 收起（同一 App 的另一页在前台）
+12-20 13:56:31  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 13:56:31  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 769133ms
+12-20 13:56:31  I [快手] 快手:角标识别 首页=0 无候选
+12-20 13:56:31  I [快手] 快手:角标识别 消息=0 无候选
+12-20 13:56:34  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=4 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 773023ms
+12-20 13:56:34  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=64 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 773225ms
+12-20 13:56:34  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 13:56:34  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 773465ms
+12-20 13:56:34  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 774173ms
+12-20 13:56:36  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 775014ms
+12-20 13:56:36  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 13:56:36  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 775038ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:56:36  I [快手] Dock:视频流展开（回滑）
+12-20 13:56:36  I [快手] Dock:底栏伴生层压掉 底栏整条 GeneralBottomEntryTextLayout 1071x56
+12-20 13:56:36  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 775700ms
+12-20 13:56:36  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
+12-20 13:56:36  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 775885ms
+12-20 13:56:36  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=51 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 775901ms
+12-20 13:56:36  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 776115ms
+12-20 13:56:38  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 13:56:38  I [快手] Dock:入口心跳 设置请求=已发
+12-20 13:56:39  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 13:56:39  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 778084ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:56:39  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 778101ms
+12-20 13:56:39  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
+12-20 13:56:39  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 778199ms
+12-20 13:56:39  I [快手] Dock:底栏底色摘掉 底部整宽底色 View 1280x358
+12-20 13:56:39  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 778323ms
+12-20 13:56:39  I [快手] Dock:设置已同步（日志 开）
+12-20 13:56:39  I [快手] Dock:快手选中探针=3 标签色=3:ffb5b5b6,ffb5b5b6,ffb5b5b6,ffffffff,
+12-20 13:56:39  I [快手] Dock:快手我的页不扫不抬 probe=3
+12-20 13:56:39  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 779075ms
+12-20 13:56:39  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 779094ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:56:39  I [快手] 设置:收到设置界面的改动，立刻应用
+12-20 13:56:39  I [快手] Dock:快手底色急扫 格=4
+12-20 13:56:39  I [快手] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x143
+12-20 13:56:39  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 779407ms
+12-20 13:56:40  I [快手] 设置:收到设置界面的改动，立刻应用
+12-20 13:56:40  I [快手] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x130
+12-20 13:56:40  I [快手] Dock:Dock 收起（宿主弹层 / 对话框打开）
+12-20 13:56:40  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:56:40  I [快手] Dock:Dock 恢复显示
