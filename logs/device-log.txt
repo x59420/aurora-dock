@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:41:24
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:41:46
 （自动上传：用户打开软件后日志自动同步到仓库）
 
  · luma 68 · 采样帧龄 19ms
@@ -1826,3 +1826,18 @@ Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:41:24
 12-20 21:41:09  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
 12-20 21:41:20  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
 12-20 21:41:21  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:41:24  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 86 · 采样帧龄 40326ms
+12-20 21:41:24  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 86 · 采样帧龄 52ms
+12-20 21:41:24  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 92 · 采样帧龄 20ms
+12-20 21:41:24  I [Instagram] Dock:Instagram 上下文 选中格=4 底栏在位=true（Reels 保留原生，控件不抬）
+12-20 21:41:24  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 86 · 采样帧龄 164ms
+12-20 21:41:24  I [Instagram] Dock:Instagram底色急扫 格=4
+12-20 21:41:24  I [Instagram] Dock:导航栏那条上的层 View 1280x104 bottom=3776/2772 在滚动容器里
+12-20 21:41:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 99 · 采样帧龄 27ms
+12-20 21:41:25  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
+12-20 21:41:25  I [Instagram] Dock:Instagram底色急扫 格=0
+12-20 21:41:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=91 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 93 · 采样帧龄 46ms
+12-20 21:41:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=51 停采=false ok · 1280x468 · 视频层 1 · alpha 233 · luma 93 · 采样帧龄 24ms
+12-20 21:41:25  I [Instagram] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 148 · luma 57 · 采样帧龄 29ms
+12-20 21:41:32  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
+12-20 21:41:38  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=原生底栏被宿主隐藏
