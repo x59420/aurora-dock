@@ -308,6 +308,11 @@ public final class InstagramDockController {
          *  降频不停（用户 2026-12-20 21:41「还是别停吧」怕底色冒出来）、
          *  视频层重扫放宽、采样不降速，松手恢复急扫（21:35 拖动有点卡）。 */
         public long dockTouchDownAt;
+        /** 拖动中各趟清扫上次真跑时刻（下标见 dragSweepGate）：信号 tick
+         *  最小间隔 16ms 会把 tick 分频加速，清扫按设计节拍限时不停扫。 */
+        public final long[] dragSweepAt = new long[6];
+        /** 拖动中 refreshTabs/applyGeometry 上次真跑时刻（100ms 限频）。 */
+        public long dragRefreshAt;
         /** 格子列表缓存时刻/底栏子数（结构没变不重扫 tabItems）。 */
         public long lastTabsScanAt;
         public int lastBarChildCount = -1;
@@ -2441,6 +2446,24 @@ public final class InstagramDockController {
         if (h.railBackdrop != null) h.railBackdrop.setDragQuiet(quiet);
     }
 
+    /**
+     * 拖动中清扫限时闸：tick 分频（%2/4/5/6/8）按 200ms 轮询设计，
+     * 但信号 tick 最小间隔 16ms，拖胶囊跨格切页时信号连打、tick 计数
+     * 被加速，清扫实际跑成每 32~128ms 一趟多趟全树遍历，抢拖动弹簧帧
+     * （用户 2026-12-21 02:14 长按滑动还是不流畅）。拖动中改按设计节拍
+     * 限时：清扫照常跑不停（用户定过别停、怕底色冒），采样不经此闸不降速；
+     * 不拖动时恒放行，行为与以前一致。
+     * 下标：0 reclear 400ms、1 takeOver 1600ms、2 suppress 1600ms、
+     * 3 LiquidTabPort 800ms、4 mask 1200ms、5 purge 1000ms。
+     */
+    private static boolean dragSweepGate(Holder h, boolean dragging, int idx,
+                                         long cadenceMs, long now) {
+        if (!dragging) return true;
+        if (now - h.dragSweepAt[idx] < cadenceMs) return false;
+        h.dragSweepAt[idx] = now;
+        return true;
+    }
+
     /** 松手结拖动账：重扫恢复 100ms，底色急扫恢复 800ms（deep 2 拍把
      *  拖动期间降频没跑的深扫补上，切格急扫窗可能在长拖中过期）。
      *  长按拖动（≥400ms）留一行诊断，下轮日志能把拖动窗口和采样帧龄
@@ -3527,8 +3550,12 @@ public final class InstagramDockController {
         }
         boolean baseUrgent = (baseNow < h.baseUrgentUntil || baseNow < h.tabSwitchUntil)
                 && !dockDragging;
-        boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue;
-        h.barCheckDue = false;
+        // 拖胶囊中不复查底栏节点：findTabLayout 是整树扫，跨格切页信号
+        // 连打 barCheckDue 时每 16ms 一趟；底栏节点不会在手指拖动中途换，
+        // due 保留，松手后下一拍补查。
+        boolean barCheck = ((h.tick % 25 == 0 && !perfSettling) || h.barCheckDue)
+                && !dockDragging;
+        if (barCheck) h.barCheckDue = false;
         if (decorV instanceof ViewGroup && barCheck) {
             ViewGroup latest = findTabLayout((View) decorV, act.getPackageName());
             if (latest != null && latest != h.bar
@@ -3651,7 +3678,7 @@ public final class InstagramDockController {
             // 0.1.86：拼多多不再做「刷回就再摘一次」——宿主(或 RN)每写回一次就换我们一次
             // invalidate，整页跟着重绘。LiquidTab 对这家完全不摘页面背景。
             boolean pddNoSweep = new InstagramAdapter().policy().skipBandSweeps();
-            if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 2 == 0 || baseUrgent) && DockPrefs.bottomTransparent(act) && !pddNoSweep
+            if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 2 == 0 || baseUrgent) && dragSweepGate(h, dockDragging, 0, 400L, baseNow) && DockPrefs.bottomTransparent(act) && !pddNoSweep
                     && !h.videoKeepNative) {
                 InstagramSelfMask.reclearBackgrounds();
             }
@@ -3668,7 +3695,7 @@ public final class InstagramDockController {
             dumpBand(h);
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
-        if (isVisible(h) && (!perfSettling || baseUrgent || dockDragging) && (h.tick % 8 == 0 || baseUrgent)) takeOverBand(act, h);
+        if (isVisible(h) && (!perfSettling || baseUrgent || dockDragging) && (h.tick % 8 == 0 || baseUrgent) && dragSweepGate(h, dockDragging, 1, 1600L, baseNow)) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3683,14 +3710,14 @@ public final class InstagramDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent || dockDragging) && (h.tick % 8 == 0 || baseUrgent)) {
+        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent || dockDragging) && (h.tick % 8 == 0 || baseUrgent) && dragSweepGate(h, dockDragging, 2, 1600L, baseNow)) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
         // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
-        if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
+        if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 4 == 0 || baseUrgent) && dragSweepGate(h, dockDragging, 3, 800L, baseNow) && h.bar != null) {
             // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
             // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
             // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
@@ -3729,7 +3756,7 @@ public final class InstagramDockController {
         // 0.1.54（用户点名「抖音只替换底栏」）：这一家除了底栏自己，宿主树一个节点都不碰。
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
-        if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 6 == 0 || baseUrgent)) {
+        if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 6 == 0 || baseUrgent) && dragSweepGate(h, dockDragging, 4, 1200L, baseNow)) {
             boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
             if (forceDeep) h.baseUrgentDeepLeft--;
             maskBandLayers(h, forceDeep);
@@ -3741,7 +3768,7 @@ public final class InstagramDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
+        if ((!perfSettling || baseUrgent || dockDragging) && (h.tick % 5 == 0 || baseUrgent) && dragSweepGate(h, dockDragging, 5, 1000L, baseNow) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把
@@ -3951,8 +3978,15 @@ public final class InstagramDockController {
             }
         }
 
-        applyGeometry(act, h);
-        refreshTabs(act, h);
+        // 拖胶囊中 applyGeometry+refreshTabs 限频 100ms：信号 tick 16ms
+        // 连打时两趟（几何/深浅色 + 逐格读名选中角标缓存）每拍全跑抢帧；
+        // 选中同步最多晚 100ms，胶囊位置由触摸层自己驱动不受影响，
+        // 采样泵/pushBackdrop 不经此闸照常。松手后下一拍立刻补齐。
+        if (!dockDragging || baseNow - h.dragRefreshAt >= 100L) {
+            h.dragRefreshAt = baseNow;
+            applyGeometry(act, h);
+            refreshTabs(act, h);
+        }
         // 0.1.72（用户第 2 条）：番茄「启动默认落到书架」整段停用。
         // 用户原话：「不是默认打开要到书架，你把打开番茄小说、还有点击 dock 各个 tab 的动作
         // 全部恢复到官方默认」。所以打开哪一页就是宿主自己那页，我们一下都不点。

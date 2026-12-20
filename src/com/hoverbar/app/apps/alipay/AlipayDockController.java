@@ -1753,7 +1753,7 @@ public final class AlipayDockController {
      * 必然晚一拍上屏。点后 0/60/150/300ms 各急扫一趟（导航栏色+摘底色+
      * 铺底 force+伴生层深扫），白底建出来当帧就被压，不等 tick。 */
     private static void scheduleTabUrgentSweeps(final Activity act, final Holder h) {
-        long[] delays = {0L, 60L, 150L, 300L};
+        long[] delays = {0L, 60L, 150L, 300L, 600L, 1000L, 1600L, 2400L};
         for (long d : delays) {
             MAIN.postDelayed(new Runnable() {
                 @Override public void run() {
@@ -2647,7 +2647,7 @@ public final class AlipayDockController {
                     h.feedArmed = false;
                     h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
                     h.baseUrgentUntil = Math.max(h.baseUrgentUntil, SystemClock.uptimeMillis() + 1500L);
-                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
+                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 8);
                     h.feedSuppressUntil = SystemClock.uptimeMillis() + 700L;
                     scheduleTabUrgentSweeps(act, h);
                     // 扇形模式下点了任何一颗球都收回去：选完就该让位给画面。
@@ -3233,7 +3233,7 @@ public final class AlipayDockController {
         long baseNow = SystemClock.uptimeMillis();
         if (h.shownSelected >= 0 && h.shownSelected != h.lastBaseSel) {
             if (h.lastBaseSel != -2) {
-                h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 1500L);
+                h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 3000L);
                 h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
                 Glass.log("Dock:支付宝底色急扫 格=" + h.shownSelected);
             }
