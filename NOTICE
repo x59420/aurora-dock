@@ -1,4 +1,4 @@
-Aurora Dock —— Android 底部导航栏的液态玻璃 Dock（LSPosed 模块）
+HoverBar —— Android 底部导航栏的液态玻璃 Dock（LSPosed 模块）
 Copyright (C) 2026 x59420
 
 个人项目，非官方、非商业。自有代码与资源按 Apache License 2.0 发布，见 LICENSE。
@@ -15,7 +15,7 @@ Copyright (C) 2026 x59420
   来源：io.github.kyant0:backdrop 官方库，以及 catalog 的
   LiquidBottomTabs / LiquidBottomTab / DampedDragAnimation /
   InteractiveHighlight / DragGestureInspector 组件（照搬进
-  src/com/aurora/dock/liquid/，保留出处注释，含用户确认的适配项）。
+  src/com/hoverbar/app/liquid/，保留出处注释，含用户确认的适配项）。
 
   compose-miuix-ui (top.yukonga.miuix)
   https://github.com/miuix-kotlin-multiplatform/compose-miuix-ui
@@ -29,13 +29,13 @@ Copyright (C) 2026 x59420
 
 衍生文件：
 
-  src/com/aurora/dock/liquid/{LiquidBottomTabs,LiquidBottomTab}.kt
+  src/com/hoverbar/app/liquid/{LiquidBottomTabs,LiquidBottomTab}.kt
       底栏容器/胶囊/取样层与每格组件（Kyant catalog 原版 + 适配项）
 
-  src/com/aurora/dock/liquid/{DampedDragAnimation,InteractiveHighlight,DragGestureInspector}.kt
+  src/com/hoverbar/app/liquid/{DampedDragAnimation,InteractiveHighlight,DragGestureInspector}.kt
       拖动阻尼、按压高光与手势探测（Kyant catalog）
 
-  src/com/aurora/dock/iso/IsoOverlay.kt
+  src/com/hoverbar/app/iso/IsoOverlay.kt
       玻璃层组装（采样背板、胶囊、图标与文字、点击转发）
       改编自同作者早期的 dydock 同名文件
 
@@ -79,7 +79,7 @@ Copyright (C) 2026 x59420
       本项目写的桥接/shim 层：Bridge 按上游驱动方式接线（bootstrap、
       配置就绪后装钩、每帧 preDraw、竖条探针、认栏诊断）；compat 桥
       后端转 de.robv API 82；GlassHostLayout/配置读取为同签名 shim
-      （上游 15k 行自绘渲染器不搬，Dock 用 Aurora Kyant 玻璃）；
+      （上游 15k 行自绘渲染器不搬，Dock 用 HoverBar Kyant 玻璃）；
       TargetAdapter/AppCatalog 只抽接口与数据类，注册表不搬。
 
 ================================================================

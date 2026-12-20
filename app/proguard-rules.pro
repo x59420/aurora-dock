@@ -1,8 +1,8 @@
 # LSPosed 按 assets/xposed_init 里的全名反射加载入口类，名字必须保留。
--keep class com.aurora.dock.** { *; }
+-keep class com.hoverbar.app.** { *; }
 
 # 玻璃层是在独立类加载器里按名字反射加载的（IsoDock），R8 必须原样保留整个 iso 包；
--keep class com.aurora.dock.iso.** { *; }
+-keep class com.hoverbar.app.iso.** { *; }
 
 # Xposed API 由 LSPosed 运行时提供，不打进包里。
 -keep class de.robv.android.xposed.** { *; }
