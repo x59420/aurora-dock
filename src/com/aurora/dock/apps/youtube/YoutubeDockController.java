@@ -346,6 +346,9 @@ public final class YoutubeDockController {
         public View guardDecor;
         /** 最近一次「发起新页面、提前收起」的时间。 */
         public long lastLeavingAt;
+        /** 点搜索图标手指落下当帧预收的截止时刻：搜索页证据锁存接管前
+         *  不许轮询把 Dock 放回来（放回来带着首页采样帧就是残留闪）。 */
+        public long searchPreHideUntil;
         /** 底栏那一条扫过几轮（给"每 N 轮做一次的活"用）。 */
         public int bandSweeps;
         /**
@@ -2085,6 +2088,22 @@ public final class YoutubeDockController {
                 h.feedArmed = false;
                 return;
             }
+            // 点搜索残留闪（用户 2026-12-20 21:32，0.2.54 还是闪）：
+            // 以前等搜索页挂载+200ms 轮询+sheetOpen 200ms 扫节流才收，
+            // 最坏约 400ms 里 Dock 带着首页/Shorts 采样帧挂在搜索页上，
+            // 就是那一下残留画面。锁存只防命中后翻转，防不了命中前窗口。
+            // 手指落在顶栏搜索图标当帧先收（同微信 finger-down 口径），
+            // 显隐门桥到搜索证据锁存接管；没进搜索 900ms 过期自动放回。
+            if (action == android.view.MotionEvent.ACTION_DOWN
+                    && hitTopSearchIcon(act, h, e)) {
+                h.searchPreHideUntil = SystemClock.uptimeMillis() + 900L;
+                h.homeScrollCollapsed = false;
+                h.homeTouchArmed = false;
+                h.feedArmed = false;
+                hide(act, h);
+                Glass.log("Dock:YouTube 点搜索手指落下，Dock 当帧先收防残留闪");
+                return;
+            }
             if (isHomeTab(h)
                     && !YoutubeChrome.shortsPlayerOpen(act, decorOf(act))) {
                 onHomeTouch(act, h, e, action);
@@ -2158,6 +2177,79 @@ public final class YoutubeDockController {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * 按下点是不是落在顶栏搜索图标上：只认顶部 15% 屏高内、手指点
+     * 命中的小层，contentDescription 是「搜索/Search」或带 search
+     * 资源名且可点。点位包含剪枝走树，不整棵扫；信息流里的搜索
+     * 字样不在顶带、尺寸也不合，不会误收。
+     */
+    private static boolean hitTopSearchIcon(Activity act, Holder h,
+            android.view.MotionEvent e) {
+        try {
+            View decor = decorOf(act);
+            if (decor == null || decor.getWidth() <= 0
+                    || decor.getHeight() <= 0) return false;
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            int[] dloc = new int[2];
+            decor.getLocationOnScreen(dloc);
+            float x = e.getRawX() - dloc[0];
+            float y = e.getRawY() - dloc[1];
+            if (y < 0 || y > sh * 0.15f) return false;
+            View layerView = null;
+            try {
+                if (h.layer != null) layerView = h.layer.view();
+            } catch (Throwable ignored) {
+            }
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 6000;
+            int[] loc = new int[2];
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                if (v == h.bar || v == h.shield || v == layerView) continue;
+                v.getLocationOnScreen(loc);
+                int left = loc[0] - dloc[0];
+                int top = loc[1] - dloc[1];
+                int w = v.getWidth();
+                int ht = v.getHeight();
+                if (w <= 0 || ht <= 0) continue;
+                // 点位不在这一层里，它的孩子也不可能命中（溢出绘制的
+                // 图标层本身仍在父层范围内），整枝剪掉。
+                if (x < left || x > left + w || y < top || y > top + ht) continue;
+                if (v != decor && top < sh * 0.15f
+                        && w < sw * 0.30f && ht < sh * 0.12f) {
+                    CharSequence cd = v.getContentDescription();
+                    if (cd != null) {
+                        String t = cd.toString().trim();
+                        if ("搜索".equals(t) || "Search".equalsIgnoreCase(t)
+                                || (t.contains("搜索") && t.length() <= 6)) {
+                            return true;
+                        }
+                    }
+                    if (v.isClickable() && v.getId() != View.NO_ID) {
+                        try {
+                            String idName = v.getResources()
+                                    .getResourceEntryName(v.getId());
+                            if (idName != null && idName.toLowerCase(Locale.ROOT)
+                                    .contains("search")) return true;
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                        q.addFirst(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     /**
@@ -4047,6 +4139,38 @@ public final class YoutubeDockController {
             h.hardHide = true;
             h.hardWhy = h.lastWhy;
             return false;
+        }
+        // ①.1 点搜索预收桥接（用户 2026-12-20 21:32 残留闪）：手指
+        // 落下已当帧收掉，搜索页证据命中前轮询不许放回来；期间照常
+        // 跑 sheetOpen 让证据锁存武装，命中即交接给锁存长期收。900ms
+        // 过期还没证据=没进搜索（误点/取消）或判据没命中，放回并留
+        // 一行日志，下轮能分清是预收没触发还是判据漏认。
+        if (h.searchPreHideUntil > 0L) {
+            long nowPre = SystemClock.uptimeMillis();
+            View pDecor = decorOf(act);
+            View pLayer = null;
+            try {
+                if (h.layer != null) pLayer = h.layer.view();
+            } catch (Throwable ignored) {
+            }
+            boolean sheet = pDecor != null && Hosts.sheetOpen(
+                    act.getPackageName(), act, pDecor, h.bar, h.shield, pLayer);
+            if (sheet) {
+                h.searchPreHideUntil = 0L;
+                h.homeScrollCollapsed = false;
+                h.lastWhy = "评论 / 弹层盖住";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
+            if (nowPre < h.searchPreHideUntil) {
+                h.lastWhy = "搜索预收（手指落下先收）";
+                h.hardHide = true;
+                h.hardWhy = h.lastWhy;
+                return false;
+            }
+            h.searchPreHideUntil = 0L;
+            Glass.log("Dock:YouTube 搜索预收过期没认到搜索页，放回 Dock");
         }
         // ①.2 独立窗口弹层（PopupWindow / Dialog）记账不触发收起：
         // 首页点 ⋮ 更多菜单 Dock 不用消失、只修抖动（用户 2026-12-19
