@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:45:19
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:45:52
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-20 14:21:06  I [抖音] 设置:收到设置界面的改动，立刻应用
@@ -1734,3 +1734,40 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:45:19
 12-20 14:43:05  I [得物] 背景采样: frame · ok · 取景上移 936 · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 取景上移 936 · 当前只画内容树，未发现视频 Surface/Texture 层
 12-20 14:43:07  I [得物] Dock:得物底色急扫 格=3
 12-20 14:43:07  I [得物] Dock:Dock 收起（发起新页面，提前收）
+12-20 14:45:19  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-20 14:45:19  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-20 14:45:29  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:45:29  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=1ms
+12-20 14:45:29  I [微信] 底栏:显隐信号被拒 source=layout-probe-return reason=chat-node-never-seen page=LauncherUI
+12-20 14:45:31  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=0ms
+12-20 14:45:31  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
+12-20 14:45:33  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:45:33  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=plus-menu page=LauncherUI
+12-20 14:45:33  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:45:33  I [微信] 底栏:发起新页面，提前收起
+12-20 14:45:33  W [微信] 底栏:添加朋友页标题命中，Dock 收起
+12-20 14:45:36  I [微信] 底栏:返回同帧摆回 source=back-key showCost=1ms
+12-20 14:45:36  I [微信] 底栏:显隐信号被拒 source=poll reason=back-grace-hold otherOnTop=false strongBlocked=true knownSub=true chatOpen=false page=LauncherUI
+12-20 14:45:38  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:45:38  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:45:38  I [微信] 底栏:发起新页面，提前收起
+12-20 14:45:38  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=1ms
+12-20 14:45:38  I [微信] 底栏:显隐信号被拒 source=poll reason=back-grace-hold otherOnTop=false strongBlocked=true knownSub=true chatOpen=false page=LauncherUI
+12-20 14:45:40  I [微信] 底栏:发起新页面，提前收起
+12-20 14:45:40  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 14:45:40  I [微信] 底栏:显隐信号被拒 source=poll reason=back-grace-hold otherOnTop=false strongBlocked=true knownSub=true chatOpen=false page=LauncherUI
+12-20 14:45:40  W [微信] 底栏:聊天/添加朋友页在前台（LauncherUI），已收起
+12-20 14:45:42  I [微信] 底栏:返回同帧摆回 source=back-key showCost=1ms
+12-20 14:45:43  I [微信] 底栏:显隐信号被拒 source=performItemClick:LinearLayout reason=popup-window page=LauncherUI
+12-20 14:45:43  I [微信] 底栏:发起新页面，提前收起
+12-20 14:45:43  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
+12-20 14:45:43  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:45:45  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:45:47  I [微信] 底栏:返回同帧摆回 source=back-key showCost=0ms
+12-20 14:45:47  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=plus-menu page=LauncherUI
+12-20 14:45:48  I [微信] 底栏:发起新页面，提前收起
+12-20 14:45:48  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:45:48  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
+12-20 14:45:48  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:45:50  I [微信] 底栏:返回同帧摆回 source=back-key showCost=1ms
+12-20 14:45:50  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=plus-menu page=LauncherUI
