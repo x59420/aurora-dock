@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:00:06
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:00:27
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ew，玻璃将暂用半透明回退
@@ -1438,3 +1438,85 @@ ew，玻璃将暂用半透明回退
 12-20 20:59:58  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
 12-20 20:59:58  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 9056ms · 当前只画内容树，未发现视频 Surface/Texture 层
 12-20 20:59:58  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=FrameLayout  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=FrameLayout h=2629 gap=42 video=0 padB=0; 
+12-20 21:00:07  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 21:00:07  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=true 根视图 1280x2772 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 7014ms
+12-20 21:00:07  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 7015ms
+12-20 21:00:07  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ImageDetailActivity）
+12-20 21:00:07  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=51 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 7924ms
+12-20 21:00:07  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=79 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 8133ms
+12-20 21:00:08  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 8336ms
+12-20 21:00:08  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 8978ms
+12-20 21:00:08  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 63 · luma 22 · 采样帧龄 8980ms
+12-20 21:00:08  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=82 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 75 · 采样帧龄 9086ms
+12-20 21:00:08  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=76 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 83 · 采样帧龄 9108ms
+12-20 21:00:08  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=68 停采=false ok · 1280x468 · 视频层 1 · alpha 191 · luma 75 · 采样帧龄 9136ms
+12-20 21:00:08  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=63 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 59 · 采样帧龄 9165ms
+12-20 21:00:08  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=62 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 59 · 采样帧龄 9186ms
+12-20 21:00:08  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 67 · 采样帧龄 9203ms
+12-20 21:00:10  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=49 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 45 · 采样帧龄 10294ms
+12-20 21:00:10  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 10360ms
+12-20 21:00:10  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 100 · 采样帧龄 10375ms
+12-20 21:00:10  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=88 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 100 · 采样帧龄 88ms
+12-20 21:00:10  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=70 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 103 · 采样帧龄 146ms
+12-20 21:00:10  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=65 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 105 · 采样帧龄 188ms
+12-20 21:00:10  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 102 · 采样帧龄 233ms
+12-20 21:00:12  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 102 · 采样帧龄 1711ms
+12-20 21:00:12  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 2508ms
+12-20 21:00:17  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 6720ms
+12-20 21:00:18  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ImageDetailActivity）
+12-20 21:00:18  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=0 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 8375ms
+12-20 21:00:18  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:00:18  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 8380ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:00:18  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
+12-20 21:00:18  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 8486ms
+12-20 21:00:18  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=true 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 8579ms
+12-20 21:00:20  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:00:20  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 9412ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:00:20  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 9441ms
+12-20 21:00:20  I [快手] Dock:快手频道底色带 延伸=11 清带=0 类=PressControlSpeedFrameLayout SlideHorizontalAtlasPlayer SlideHorizontalAtlasItemView KwaiImageView TouchDelegateFrameLayout  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=PressControlSpeedFrameLayout h=2629 gap=143 video=1 padB=0; SlideHorizontalAtlasPlayer h=2629 gap=143 video=0 padB=0; SlideHorizontalAtlasItemView h=2629 gap=143 video=0 padB=0; KwaiImageView h=1711 gap=602 video=0 padB=0; TouchDelegateFrameLayout h=2629 gap=143 video=0 padB=0; 
+12-20 21:00:20  I [快手] 背景采样：检测到视频层 1 个（PartialRenderTextureView）
+12-20 21:00:20  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 9909ms
+12-20 21:00:20  I [快手] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 9940ms
+12-20 21:00:20  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 21:00:21  I [快手] Dock:视频流展开（回滑）
+12-20 21:00:21  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:00:21  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 11335ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:00:21  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 11395ms
+12-20 21:00:21  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
+12-20 21:00:21  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 11454ms
+12-20 21:00:21  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 11607ms
+12-20 21:00:21  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 12036ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:00:21  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 12088ms
+12-20 21:00:23  I [快手] 背景采样：检测到视频层 1 个（PartialRenderTextureView）
+12-20 21:00:23  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 12581ms
+12-20 21:00:23  I [快手] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=39 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 12586ms
+12-20 21:00:23  I [快手] Dock:快手频道底色带 延伸=2 清带=0 类=SlideHorizontalAtlasItemView KwaiImageView  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=SlideHorizontalAtlasItemView h=2629 gap=143 video=0 padB=0; KwaiImageView h=1633 gap=641 video=0 padB=0; 
+12-20 21:00:24  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 21:00:24  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=3116 barH=143 rootH=2772
+12-20 21:00:24  I [快手] Dock:玻璃位置 Rect(78, 3025 - 1202, 3233)（原生底栏 Rect(0, 3116 - 1280, 3259)）
+12-20 21:00:25  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 21:00:25  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 21:00:25  I [快手] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 16221ms
+12-20 21:00:25  I [快手] Dock:快手频道底色带 延伸=14 清带=0 类=FitNavigationBarFrameLayout ConstraintLayout FrameLayout FrameLayout LivePlayPartialTextureView FrameLayout FrameLayout  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=FitNavigationBarFrameLayout h=2629 gap=143 video=1 padB=0; ConstraintLayout h=2629 gap=143 video=1 padB=0; FrameLayout h=2629 gap=143 video=0 padB=0; FrameLayout h=2629 gap=143 video=1 padB=0; LivePlayPartialTextureView h=2629 gap=143 video=1 padB=0; 
+12-20 21:00:27  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 21:00:27  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=76 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 56 · 采样帧龄 16466ms
+12-20 21:00:27  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=FrameLayout  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=FrameLayout h=2629 gap=143 video=0 padB=0; 
+12-20 21:00:27  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 21:00:27  I [快手] Dock:快手选中探针=0 标签色=0:ff222222,ff7c7c7c,ff7c7c7c,ff7c7c7c,
+12-20 21:00:27  I [快手] Dock:快手频道底色带 延伸=33 清带=1 类=ScrollStrategyViewPager KCubeContainerFrameLayout ScrollStrategyViewPager FrameLayout FrameLayout FrameLayout MerchantHomeObservableRootView  近失=SelectShapeView gap=65 h=2285 padB=0 延伸诊断=ScrollStrategyViewPager h=2707 gap=65 video=1 padB=0; KCubeContainerFrameLayout h=2707 gap=65 video=1 padB=0; ScrollStrategyViewPager h=2707 gap=65 video=1 padB=0; FrameLayout h=2707 gap=65 video=0 padB=0; FrameLayout h=2431 gap=65 video=0 padB=0; 
+12-20 21:00:27  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
+12-20 21:00:27  I [快手] Dock:快手控件上抬=2 候选=2 组=1 量=255 dockTop=2473 target=2460 最上底边=2564 类=RootNodeView BottomBarShootView 
+12-20 21:00:27  I [快手] Dock:快手导航栏绘制前纠正 flags=2510 
+12-20 21:00:27  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=2 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 57 · 采样帧龄 219ms
+12-20 21:00:27  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2564 - 1280, 2707)）
+12-20 21:00:27  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=2 停采=false ok · 1280x468 · 视频层 1 · alpha 212 · luma 57 · 采样帧龄 235ms
+12-20 21:00:27  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 21:00:27  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 21:00:27  I [快手] Dock:快手商城领券条上抬=1 量=312 target=2460 本体bg=0 高=124
+12-20 21:00:27  I [快手] Dock:快手控件上抬=2 候选=2 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=RootNodeView BottomBarShootView 
+12-20 21:00:27  I [快手] Dock:快手底色急扫 格=0
+12-20 21:00:27  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 0 · luma 0 · 采样帧龄 508ms
+12-20 21:00:27  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 21:00:27  I [快手] Dock:快手商城领券条上抬=1 量=247 target=2460 本体bg=0 高=124
+12-20 21:00:27  I [快手] Dock:快手控件上抬=2 候选=2 组=1 量=255 dockTop=2473 target=2460 最上底边=2707 类=RootNodeView BottomBarShootView 
+12-20 21:00:27  I [快手] Dock:快手导航栏绘制前纠正 flags=2500 
