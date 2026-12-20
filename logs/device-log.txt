@@ -1,4 +1,4 @@
-HoverBar 0.2.58 设备日志 · 上传于 2026-12-21 05:33:32
+HoverBar 0.2.58 设备日志 · 上传于 2026-12-21 05:41:25
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-21 05:32:30  I [抖音] Dock:入口心跳 进程=com.ss.android.ugc.aweme 文件开关=关/读不到
@@ -438,3 +438,4 @@ HoverBar 0.2.58 设备日志 · 上传于 2026-12-21 05:33:32
 12-21 05:33:27  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@140f2c8
 12-21 05:33:27  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@447fb0d
 12-21 05:33:27  I [抖音] 抖音:Dock 挂载失败 两套渲染器都没起来 layer=com.hoverbar.app.IsoDock@25e6296
+12-21 05:40:50  I [番茄小说] Dock:底栏底色摘掉 底栏上方装饰 View 1280x65
