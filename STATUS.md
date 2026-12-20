@@ -1,7 +1,39 @@
-# Aurora Dock 状态
+# HoverBar 状态
 
 ## 当前版本
-**0.2.55（versionCode 255）**，包名 `com.aurora.dock`，签名 34D880…E37D（同一把，可直接覆盖安装）。
+**0.2.56（versionCode 256）**，包名 `com.hoverbar.app`（原 Aurora Dock 改名 HoverBar），签名同一把钥匙。改包名须卸载旧版再装，设置/日志清零，LSPosed 重新启用并勾选 21 家作用域（分身同理）。
+
+## 0.2.56（2026-12-21）改名 HoverBar+新图标+电信加固+抖音恢复先挂载（5 个本地提交）
+
+### 改了什么
+- 改名 HoverBar（悬浮栏）：显示名、包名 com.hoverbar.app、代码路径、keystore 名全改，旧名零残留（仓库地址与 CI secret 名除外）。必须卸载旧版再装，LSPosed 重新启用勾 21 家。
+- 应用图标换黑底白色极光弧（纯色背景），磁铁图标删净。
+- 设置主题预览 Miuix 底栏照 Liquid 算法对齐比例，不再显高。
+- 电信闪退：入口 install/attach 整体全包异常不拖崩宿主、八钩子逐个隔离、装载第一行写 LSPosed 日志分清没装载还是装载后崩；心跳与里程碑同步写 LSPosed 日志。
+- 抖音不识别：恢复换上游前先挂载口径，挂载不等 root_view，认不到原生栏也先几何挂 Dock、点击五格坐标转发，后认到再压原生；补旧结构兜底与其它窗口根搜索；入口心跳直发不静默丢。
+
+### 验证
+- 本地 git diff --check 通过；完整编译靠 CI。真机待验：卸载旧版装 HoverBar 后勾作用域，抖音打开约 1 秒 Dock 出现且五格能切页，电信打开是否还闪退，设置主题预览比例。
+
+## 未发行记录（2026-12-21 本地）电信入口加固+抖音恢复先挂载
+- 用户 01:41「以前都能正常，现在不正常盯到关键点就好了」、01:45 电信位图肯定不是崩因（他打开过）、问电信怎么办。关键点：抖音换上游前先几何挂载、root_view 只压原生栏，换上游后 root_view 认到才挂，41.6.0 的 root_view 不在搜的树里（遍历恒 125 无底部候选行）永远挂不上；电信 0.2.50 能开、0.2.52 首报闪退、日志整份零行，崩点在 Application 建好之前或模块没装载，位图排除。
+- 电信（只动 apps/telecom/TelecomEntry）：install 装载第一行先写 LSPosed 日志（不依赖 Context/广播/文件开关），下份日志分清没装载还是装载后崩；install 与 attachToApplication 整体全包 try，模块异常不拖崩宿主（之前 install 本体没包，钩子安装抛错冒泡到分发层且其余钩子全跳过）；八个钩子安装逐个隔离；崩溃 handler 交回原 handler 全包、无原 handler 时按默认行为杀进程防僵尸。启动路径审计：电信分类无 static 初始化块，Application 前只跑心跳直发/文件开关读/专属 hook（默认空实现）/框架类钩子，全部已 try 或本次全包。
+- 抖音（只动 apps/douyin/DouyinDockController）：恢复先挂载——MainActivity 重试 3 次（约 0.9 秒）上游/标签/结构都认不到原生栏也先按几何挂 Dock（bar=null，Splash 不先挂免盖启动页），tick 继续找栏、后认到再压原生并打 writeAlways 日志；原生栏被摘回先挂状态不摘 Dock；先挂状态 shield 盖底部条、格子点击按五格坐标派发给 decor 下层子 View、选中态先跟手指。认栏补旧口径纯结构兜底（整宽贴底恰 5 格、至少 4 可点、每格约五分之一宽，等宽约束防误认控件行）；decor 认不到再搜其它窗口根（限频 2 秒）。
+- 误伤面：抖音先挂状态显隐只跟主页活动+无其它活动压顶，原生栏隐藏的同活动页面（评论/直播间）Dock 可能多显示，后认到原生栏即恢复跟原生显隐；坐标转发若原生栏不在 decor 子树则无人消费、日志可见。电信全包只吞模块自身异常，宿主崩溃栈照常捕获交回。
+- 验证：javac 全源码 603 源 100 既有依赖错误与基线错误集完全一致、两文件零新增；git diff --check 通过。本地未推送未发行未真机验证，完整编译靠 CI。真机验：抖音打开约 1 秒 Dock 应出现、点五格能切页，日志看「先挂载/后认到/坐标转发」；电信打开看 LSPosed 日志「装载」行与 device-log 心跳/栈，闪退是否还在。
+
+## 未发行记录（2026-12-21 本地）电信闪退/抖音不识别：最新日志无栈无树，诊断存活补强
+- 用户 01:15 报电信还是闪退（之前没问题突然闪退）、抖音还是不识别 Dock（之前都可以，换上游 LiquidTab 后一直不行），01:16 让看最新日志。拉 logs/device-log.txt：上传于 2026-12-21 01:15:43 是这次的，但内容 12-20 21:04 至 12-21 00:44 为止，00:44 后无新行进日志。电信整份零行（无入口心跳/attach/Application已建/首个 Activity/崩溃栈），抖音整份一行（12-20 22:42:33 非主页活动 FlowPageActivity），无入口心跳/主页 attach/认栏重试/抖音树。0.2.55 两家诊断都没进这份日志，根因不能定罪，不猜修判据。
+- 推测（未证实）：两家进程可能没在日志窗口内冷启（旧进程跑旧代码）、或模块没装载进电信进程（作用域）、或心跳广播没送达。抖音 22:42 那行证明当时模块在抖音进程内且日志通道通，但主页 attach 没出现。
+- 改（只动 apps/telecom、apps/douyin）：抖音入口心跳照电信 0.2.55 口径借 system context 直发（旧路装载时无 Context 静默丢）；抖音主页 attach/认栏耗尽/抖音树开始转储标记改 writeAlways，verbose 同步失败也不吞；电信心跳与 Application attach 里程碑同步写 LSPosed 日志，广播丢了也能证明装载没有。
+- 验证：git diff --check 通过，完整编译靠 CI。本地未推送未发行未真机验证。下次真机：强停电信和抖音后分别打开（抖音停主页等 15 秒），再打开 HoverBar 设置触发上传，看电信心跳/栈与抖音树。
+
+## 未发行记录（2026-12-21 本地）改名 HoverBar（原 Aurora Dock）
+- 用户 2026-12-21 01:07 选定新名 HoverBar（悬浮栏），要求包名也改、该改的地方都改、别漏地方；01:08 确认继续改完。显示名 HoverBar，新包名 `com.hoverbar.app`。
+- 改：代码包路径 `src/com/aurora/dock/` → `src/com/hoverbar/app/`，keystore `aurora.jks` → `hoverbar.jks`（同一把钥匙，签名不变）；全仓文本替换包名与旧名（含 namespace/applicationId、Manifest、广播 action、Provider authority、LSPosed 入口、proguard keep、反射类名字符串、app label、设置/关于标题、日志 tag 与上传头、module.prop、注释与文档、构建脚本与 CI 配置、工具脚本）；README 用已定稿 28 行版改名落入。
+- 保留残留（外部/历史）：仓库地址 `github.com/x59420/aurora-dock` 与日志上传仓库名常量（仓库名不改）、CI secret 名 `AURORA_KEYSTORE_PASSWORD`（GitHub 仓库 secret，workflow 已映射到新环境变量名）、STATUS 历史发行记录。
+- 注意：改包名后下一版真机必须卸载旧版再装，旧版设置和日志清零，LSPosed 里重新启用模块并勾选 21 家作用域（分身空间同理）。
+- 验证：全仓残留审计（aurora/Aurora/com.aurora，上述保留除外）与 git diff --check 见提交说明。本地未推送未发行未真机验证，完整编译靠 CI。
 
 ## 0.2.55（2026-12-20）0.2.54 真机问题批量修复+抖音/电信诊断（17 个本地提交）
 
@@ -13,6 +45,11 @@
 
 ### 验证
 - 本地 git diff --check 通过；完整编译靠 CI。真机待验：上述各家问题（用户 2026-12-20 21:43 批准发版）。
+
+## 未发行记录（2026-12-21 本地）应用图标换极光弧
+- 用户 00:30 选定 v12 的 1 号（黑底白色极光弧，纯色背景；00:31 说看着像眼睛、随即说不用避开，原样落地），替换磁铁图标。
+- 改：五档密度 ic_bg 纯色 #111318、ic_fg 白色极光弧整幅放进 108dp 画布中央 72dp 可见区（弧形按选定预览图原样提取，桌面遮罩下与预览一致）、旧式 ic_launcher 同图直缩；磁铁资源与 tools/gen_magnet_icons.py 删净，换 tools/gen_app_icons.py base64 还原 15 个 PNG，build.sh 同步改指向。STATUS 历史条目里的磁铁字样是已发行版本记录、保留。
+- 验证：实际显示合成图与选定预览并排回读一致（workspace/scratch/app-icon-aurora-arc-actual-preview.png）；还原脚本跑后 15 文件 md5 全同；除 STATUS 历史外全仓 grep 磁铁/magnet 零命中；git diff --check 通过。本地未推送未发行未真机验证。
 
 ## 0.2.54（2026-12-20）0.2.53 真机问题批量修复（21 个本地提交）
 

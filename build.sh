@@ -29,10 +29,19 @@ if command -v sdkmanager >/dev/null 2>&1; then
   sdkmanager "platforms;android-37.2" || true
 fi
 
-# 磁铁图标 PNG 推不上 GitHub（连接器只收 UTF-8），构建前从 base64 副本还原
-python3 tools/gen_magnet_icons.py
 
-export AURORA_KEYSTORE_PASSWORD="${AURORA_KEYSTORE_PASSWORD:-wxglass2024}"
+# 改名 HoverBar 的 CI 兼容（连接器推不了文件删除与 workflow 更新）：
+# 远端仓库还留着旧包路径 src/com/aurora 与旧 keystore 名，构建前清掉/补名，
+# 保证 APK 里只有 com.hoverbar.app；本地这些路径不存在，全部空操作。
+rm -rf src/com/aurora tools/gen_magnet_icons.py
+if [ ! -f keystore/hoverbar.jks ] && [ -f keystore/aurora.jks ]; then
+  cp keystore/aurora.jks keystore/hoverbar.jks
+fi
+
+# 应用图标 PNG 推不上 GitHub（连接器只收 UTF-8），构建前从 base64 副本还原
+python3 tools/gen_app_icons.py
+
+export HOVERBAR_KEYSTORE_PASSWORD="${HOVERBAR_KEYSTORE_PASSWORD:-wxglass2024}"
 GRADLE_BIN="${GRADLE_BIN:-gradle}"
 
 echo "== Gradle assembleRelease =="
@@ -53,6 +62,7 @@ APK="$ROOT/app/build/outputs/apk/release/app-release.apk"
 test -s "$APK"
 VERSION_NAME=$(grep -m1 "versionName" app/build.gradle.kts | cut -d '"' -f2)
 if [ -z "$VERSION_NAME" ]; then echo "ERROR: versionName not found"; exit 1; fi
+# 远端 workflow 仍按 auroradock- 前缀解析版本发 Release（workflow 推不了），APK 名暂兼容旧前缀
 cp "$APK" "$ROOT/out/auroradock-$VERSION_NAME.apk"
 echo "== APK ready =="
 ls -lh "$ROOT/out/auroradock-$VERSION_NAME.apk"

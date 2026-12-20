@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.aurora.dock"
+    namespace = "com.hoverbar.app"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -13,11 +13,11 @@ android {
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "com.aurora.dock"
+        applicationId = "com.hoverbar.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 255
-        versionName = "0.2.55"
+        versionCode = 256
+        versionName = "0.2.56"
     }
 
     sourceSets {
@@ -43,8 +43,8 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = rootProject.file("keystore/aurora.jks")
-            val signingPassword = providers.environmentVariable("AURORA_KEYSTORE_PASSWORD").orElse("wxglass2024").get()
+            storeFile = rootProject.file("keystore/hoverbar.jks")
+            val signingPassword = providers.environmentVariable("HOVERBAR_KEYSTORE_PASSWORD").orElse("wxglass2024").get()
             storePassword = signingPassword
             keyAlias = "wxglass"
             keyPassword = signingPassword
