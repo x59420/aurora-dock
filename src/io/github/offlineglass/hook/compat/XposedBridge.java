@@ -7,8 +7,8 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * LiquidTab v2.2.0 compat 桥的 Aurora 后端：上游本体走 libxposed API 101，
- * Aurora 宿主是 de.robv API 82，这里把同一套 hookMethod/hookAllMethods/log
+ * LiquidTab v2.2.0 compat 桥的 HoverBar 后端：上游本体走 libxposed API 101，
+ * HoverBar 宿主是 de.robv API 82，这里把同一套 hookMethod/hookAllMethods/log
  * 语义转到 de.robv XposedBridge，移植文件 import 与调用一字不改。
  */
 public final class XposedBridge {
@@ -86,7 +86,7 @@ public final class XposedBridge {
     public static void log(String message) {
         Log.i("LiquidTab", message);
         try {
-            com.aurora.dock.Glass.logPublic("抖音上游:" + message);
+            com.hoverbar.app.Glass.logPublic("抖音上游:" + message);
         } catch (Throwable ignored) {
         }
     }

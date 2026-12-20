@@ -1,4 +1,4 @@
-package com.aurora.dock;
+package com.hoverbar.app;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;

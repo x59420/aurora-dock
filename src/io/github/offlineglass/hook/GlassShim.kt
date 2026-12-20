@@ -2,16 +2,16 @@ package io.github.offlineglass.hook
 
 import android.app.Activity
 import android.content.Context
-import com.aurora.dock.DockPrefs
+import com.hoverbar.app.DockPrefs
 import io.github.offlineglass.config.GlassConfig
 
 /**
- * 上游配置/沉浸入口的 Aurora 映射。2026-12-20 用户定上游玻璃全删：
+ * 上游配置/沉浸入口的 HoverBar 映射。2026-12-20 用户定上游玻璃全删：
  * 原 GlassHostLayout 材质垫片（顶栏/评论玻璃面板）已删除，只剩
- * 配置读取与导航栏沉浸空入口（Aurora 控制器每轮自己设透明）。
+ * 配置读取与导航栏沉浸空入口（HoverBar 控制器每轮自己设透明）。
  */
 
-/** 上游系统导航栏沉浸入口：Aurora 控制器每轮自己设透明，这里留空。 */
+/** 上游系统导航栏沉浸入口：HoverBar 控制器每轮自己设透明，这里留空。 */
 internal object GlassInstaller {
     fun ensureNavigationBarImmersion(activity: Activity?) {
     }
@@ -21,7 +21,7 @@ internal object GlassInstaller {
 }
 
 /**
- * 上游配置读取的 Aurora 映射：enabled 跟 Aurora 总开关+抖音开关走，
+ * 上游配置读取的 HoverBar 映射：enabled 跟 HoverBar 总开关+抖音开关走，
  * 其余字段用 GlassConfig 默认值。
  */
 internal object HookConfigReader {
@@ -34,19 +34,19 @@ internal object HookConfigReader {
     )
 
     @Volatile
-    var auroraEnabled: Boolean = true
+    var hoverbarEnabled: Boolean = true
 
     fun read(context: Context, packageName: String): GlassConfig {
         val enabled = try {
             DockPrefs.enabled(context) && DockPrefs.hostEnabled(context, packageName)
         } catch (t: Throwable) {
-            auroraEnabled
+            hoverbarEnabled
         }
         return GlassConfig(enabled = enabled)
     }
 
     fun startupSnapshot(packageName: String): StartupSnapshot? {
-        val config = GlassConfig(enabled = auroraEnabled)
+        val config = GlassConfig(enabled = hoverbarEnabled)
         return StartupSnapshot(
             enabled = config.enabled,
             liquidGlassEnabled = config.liquidGlassEnabled,
