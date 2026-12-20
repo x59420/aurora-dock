@@ -603,11 +603,11 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette) {
                     // 用户定（2026-12-20 20:45）：开关文字
                     // 和分类行一样大小（标题 17sp、副标题
                     // 14sp）；电源按钮放大保留。
-                    .padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 13.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(40.dp)
+                    Modifier.size(24.dp)
                         .semantics {
                             role = Role.Switch
                             selected = masterOn
@@ -620,7 +620,7 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette) {
                         Icons.Filled.PowerSettingsNew,
                         contentDescription = null,
                         tint = if (!masterOn) pal.sub else EnabledDot,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -1202,7 +1202,8 @@ private fun PhonePreview(
                             .coerceIn(0, tabs.lastIndex),
                         onSelect = { selected = it },
                         backdrop = previewMiuixGlassBackdrop,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(54.dp)
+                            .clip(RoundedCornerShape(27.dp)),
                     )
                 }
                 }
@@ -1281,7 +1282,7 @@ private fun UploadDialogContent(
     var tokenDraft by remember { mutableStateOf(state.githubToken.value) }
     Text(
         "打开软件后，运行日志会自动同步到 GitHub 仓库 " +
-            "x59420/aurora-dock 的 logs/device-log.txt，不用再手动导出。" +
+            "x59420/hoverbar 的 logs/device-log.txt，不用再手动导出。" +
             "令牌只存在本机，不会进仓库。",
         color = subColor, fontSize = 14.sp,
         modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
@@ -1562,20 +1563,20 @@ private fun AboutMain(pal: Palette) {
         )
         AboutCard {
             AboutRow("版本", version, pal, arrow = false) {}
-            AboutRow("仓库", "github.com/x59420/aurora-dock", pal) {
-                openUrl(ctx, "https://github.com/x59420/aurora-dock")
+            AboutRow("仓库", "github.com/x59420/hoverbar", pal) {
+                openUrl(ctx, "https://github.com/x59420/hoverbar")
             }
             AboutRow("作者", "x59420", pal, arrow = false) {}
             AboutRow("开源协议", "Apache-2.0", pal) {
                 openUrl(
                     ctx,
-                    "https://github.com/x59420/aurora-dock/blob/main/LICENSE",
+                    "https://github.com/x59420/hoverbar/blob/main/LICENSE",
                 )
             }
         }
         AboutCard {
             AboutRow("更新日志", "", pal) {
-                openUrl(ctx, "https://github.com/x59420/aurora-dock/releases")
+                openUrl(ctx, "https://github.com/x59420/hoverbar/releases")
             }
             // 鸣谢行右边不显示名称（用户定），只留箭头；点按新开
             // 独立窗口（无 Dock），返回 finish 回本页。
