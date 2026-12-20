@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:01:00
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:01:23
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��] Dock:视频流展开（点圆展开）
@@ -1672,3 +1672,68 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:01:00
 12-20 14:00:58  I [番茄小说] Dock:Dock 收起（我的页展开层打开）
 12-20 14:00:58  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=23 已扩=5 短剧=false barTop=2629
 12-20 14:00:58  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=19 已扩=0 短剧=false barTop=2629
+12-20 14:01:01  I [番茄小说] Dock:番茄展开层判据=0
+12-20 14:01:01  I [番茄小说] Dock:Dock 恢复显示
+12-20 14:01:01  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:01:01  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=22 已扩=0 短剧=false barTop=2629
+12-20 14:01:01  I [番茄小说] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=我的页展开层打开
+12-20 14:01:01  I [番茄小说] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=LayerDrawable fg=- 原始alpha=1.0 子=4
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 View 1280x143@2629,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 MainPageDrawerLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-20 14:01:01  I [番茄小说] Dock:底栏带层 w 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 14:01:01  I [番茄小说] Dock:番茄展开层判据=1 右上菜单 1202x921@39,245
+12-20 14:01:01  I [番茄小说] Dock:Dock 收起（我的页展开层打开）
+12-20 14:01:01  I [番茄小说] Dock:显隐在抖，5 秒内保持显示
+12-20 14:01:03  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=19 已扩=0 短剧=false barTop=2629
+12-20 14:01:03  I [番茄小说] Dock:番茄展开层判据=0
+12-20 14:01:03  I [番茄小说] Dock:Dock 恢复显示
+12-20 14:01:03  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=22 已扩=0 短剧=false barTop=2629
+12-20 14:01:03  I [番茄小说] Dock:点第 3 格（番茄小说，原生 performClick 一次）
+12-20 14:01:04  I [番茄小说] Dock:番茄底色急扫 格=3
+12-20 14:01:04  I [番茄小说] Dock:番茄诊断 pager已撑=1 页根候选=25 已扩=9 短剧=false barTop=2629
+12-20 14:01:04  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=25 已扩=1 短剧=false barTop=2629
+12-20 14:01:06  I [番茄小说] Dock:番茄右下悬浮上抬=3 量=936px 目标底边=2460
+12-20 14:01:06  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:01:06  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=33 已扩=9 短剧=false barTop=2629
+12-20 14:01:12  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:01:12  I [番茄小说] Dock:点第 2 格（番茄小说，原生 performClick 一次）
+12-20 14:01:12  I [番茄小说] Dock:番茄诊断 pager已撑=1 页根候选=33 已扩=12 短剧=false barTop=2629
+12-20 14:01:12  I [番茄小说] Dock:番茄底色急扫 格=2
+12-20 14:01:12  I [番茄小说] 番茄:角标识别 赚钱=0 无候选
+12-20 14:01:12  I [番茄小说] Dock:角标=[0, 0, 0, 0, -1]
+12-20 14:01:13  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=35 已扩=5 短剧=false barTop=2629
+12-20 14:01:13  I [番茄小说] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=我的页展开层打开
+12-20 14:01:13  I [番茄小说] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=LayerDrawable fg=- 原始alpha=1.0 子=4
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 View 1280x143@2629,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 MainPageDrawerLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-20 14:01:13  I [番茄小说] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-20 14:01:13  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=30 已扩=0 短剧=false barTop=2629
+12-20 14:01:15  I [番茄小说] Dock:番茄右下悬浮上抬=4 量=1248px 目标底边=2460
+12-20 14:01:15  I [番茄小说] Dock:番茄右下悬浮上抬=3 量=936px 目标底边=2460
+12-20 14:01:17  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:01:17  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=32 已扩=0 短剧=false barTop=2629
+12-20 14:01:18  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=30 已扩=0 短剧=false barTop=2629
+12-20 14:01:18  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=31 已扩=0 短剧=false barTop=2629
+12-20 14:01:21  I [番茄小说] Dock:番茄诊断 pager已撑=0 页根候选=30 已扩=0 短剧=false barTop=2629
+12-20 14:01:21  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:01:21  I [番茄小说] Dock:底栏底色摘掉 底部整宽底色 AndroidScrollView 1150x199
+12-20 14:01:21  I [番茄小说] Dock:底栏底色摘掉 底部整宽底色 AndroidScrollView 1150x182
+12-20 14:01:21  I [番茄小说] Dock:底栏底色摘掉 底部整宽底色 AndroidScrollView 1150x238
