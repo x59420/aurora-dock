@@ -397,6 +397,11 @@ public final class KuaishouDockController {
         final java.util.IdentityHashMap<View, int[]> marginSaved = new java.util.IdentityHashMap<>();
         /** 已经给内容做过"铺到底"（找到位置后就每轮复查一次，不重复遍历全树）。 */
         public boolean contentPulled;
+        /** 评论区开着已把铺底/补高还原原生（只还原一次，动画期间不打架）。 */
+        public boolean commentNative;
+        /** 评论区探测缓存（250ms 内复用，防每轮全树扫）。 */
+        public long commentProbeAt;
+        public boolean commentProbeOpen;
         /** 这一页「铺底」铺了几次 / 第一次的时刻：用来识别宿主每轮重建内容层导致的页面闪。 */
         public int pullCount;
         public long pullFirstAt;
@@ -8248,6 +8253,11 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (h != null && h.contentPulled) restoreContentPull(h);
                 return false;
             }
+            // 评论开着不新铺底；已铺的走 reapply 的评论还原分支。
+            if (h != null && commentPanelOpen(h)) {
+                if (h.contentPulled) reapplyContentPull(h);
+                return h.contentPulled;
+            }
             // 同一页反复「铺底 → 内容层被换掉 → 再铺底」，每次都会改一次布局参数，
             // 页面就跟着抖一下 —— 用户看到的是「这一页一直在闪」（拼多多「点我领券」）。
             // 4 秒内已经铺过 3 次就说明这家的内容层是每轮重建的，这一页不再铺，
@@ -8934,8 +8944,119 @@ public static void takeOverBand55(Activity act, Holder h) {
         h.contentPulled = false;
     }
 
+    /**
+     * 评论区开着没（精选点开评论，2026-12-20 用户截图：画面人变
+     * 细长）。宿主开评论时把视频容器缩放/改高让出下半屏，横向
+     * scaleX 按容器高算；我们这边 grow 把容器高钉到屏底、
+     * reapply 每轮把高度/边距/padding 顶回去、LayoutGuard 在
+     * 分发点守住目标值——宿主横向缩了、纵向被我们钉死，人就
+     * 细长变形。abd7783 只还原了 Chrome 频道延伸那一份，控制
+     * 器这三份（growSaved/marginSaved/padSaved）没闸，照样打架。
+     * 评论开着：铺底/补高/bleed/pull 全停，已改的一次性还原
+     * 原值并注销守卫，画面全交宿主原生；关掉后 reapply 重新钉。
+     */
+    private static boolean commentPanelOpen(Holder h) {
+        try {
+            if (h == null || h.bar == null) return false;
+            long now = SystemClock.uptimeMillis();
+            if (now - h.commentProbeAt < 250L) return h.commentProbeOpen;
+            h.commentProbeAt = now;
+            h.commentProbeOpen = false;
+            View root = h.bar.getRootView();
+            if (!(root instanceof ViewGroup)) return false;
+            int rootW = root.getWidth();
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(root);
+            int budget = 6000;
+            int[] loc = new int[2];
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                String cn = v.getClass().getSimpleName();
+                if (v.isShown() && (cn.contains("CommentSlide")
+                        || cn.contains("CommentBottomEditor"))) {
+                    v.getLocationInWindow(loc);
+                    if (rootW <= 0 || (loc[0] + v.getWidth() > 0 && loc[0] < rootW)) {
+                        h.commentProbeOpen = true;
+                        return true;
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return h != null && h.commentProbeOpen;
+    }
+
+    /** 评论开着把铺底/补高三份登记一次性还原原值+注销守卫（动画期间只做一次）。 */
+    private static void restorePullForComment(Holder h) {
+        int n = 0;
+        try {
+            for (java.util.Map.Entry<View, int[]> e : h.growSaved.entrySet()) {
+                View c = e.getKey();
+                if (c == null) continue;
+                // 原值用守卫记的宿主最后想写高度（动画终值），不用
+                // growSaved 首次登记值——动画中途登记的是半截高，
+                // 写回去评论面板就只有半截（2026-12-20 用户报）。
+                int origH = KuaishouLayoutGuard.origHeight(c, e.getValue()[0]);
+                KuaishouLayoutGuard.release(c, KuaishouLayoutGuard.HEIGHT);
+                ViewGroup.LayoutParams lp = c.getLayoutParams();
+                if (lp != null && lp.height != origH) {
+                    lp.height = origH;
+                    c.setLayoutParams(lp);
+                    n++;
+                }
+            }
+            for (java.util.Map.Entry<View, int[]> e : h.marginSaved.entrySet()) {
+                View c = e.getKey();
+                if (c == null) continue;
+                int origM = KuaishouLayoutGuard.origBottomMargin(c, e.getValue()[0]);
+                KuaishouLayoutGuard.release(c, KuaishouLayoutGuard.BOTTOM_MARGIN);
+                ViewGroup.LayoutParams lp = c.getLayoutParams();
+                if (lp instanceof ViewGroup.MarginLayoutParams
+                        && ((ViewGroup.MarginLayoutParams) lp).bottomMargin != origM) {
+                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = origM;
+                    c.setLayoutParams(lp);
+                    n++;
+                }
+            }
+            for (java.util.Map.Entry<View, int[]> e : h.padSaved.entrySet()) {
+                View c = e.getKey();
+                if (c == null) continue;
+                KuaishouLayoutGuard.release(c, KuaishouLayoutGuard.PADDING_BOTTOM);
+                int[] val = e.getValue();
+                if (c.getPaddingBottom() != val[0]) {
+                    c.setPadding(c.getPaddingLeft(), c.getPaddingTop(),
+                            c.getPaddingRight(), val[0]);
+                    n++;
+                }
+                if (c instanceof ViewGroup && val.length > 1) {
+                    ((ViewGroup) c).setClipToPadding(val[1] == 1);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        Glass.log("Dock:快手评论区开着铺底补高还原原生 还原=" + n
+                + " grow=" + h.growSaved.size()
+                + " margin=" + h.marginSaved.size()
+                + " pad=" + h.padSaved.size());
+    }
+
     /** 宿主换页会重设 layoutParams：每轮把内容那个负底边距补回去（很便宜，只碰记下来的那几个）。 */
     private static void reapplyContentPull(Holder h) {
+        // 评论开着不顶回去（画面细长根因，见 commentPanelOpen）：
+        // 第一次认到时一次性还原原值，之后整段不碰，宿主动画自由。
+        if (commentPanelOpen(h)) {
+            if (!h.commentNative) {
+                h.commentNative = true;
+                restorePullForComment(h);
+            }
+            return;
+        }
+        h.commentNative = false;
         try {
             if (h == null || (h.marginSaved.isEmpty() && h.padSaved.isEmpty()
                     && h.growSaved.isEmpty())) {
@@ -9194,6 +9315,8 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     public static void growContentToBottom(Holder h) {
         if (h == null || h.bar == null) return;
+        // 评论开着不补高：容器高是宿主缩放画面的基准（见 commentPanelOpen）。
+        if (commentPanelOpen(h)) return;
         long now = SystemClock.uptimeMillis();
         if (now - h.lastGrowAt < 600L) return;
         h.lastGrowAt = now;
@@ -9668,6 +9791,9 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (!(p instanceof ViewGroup)) return;
                 ViewGroup par = (ViewGroup) p;
                 if (par == root) return;                 // 窗口根永远不碰
+                // 评论输入层所在的包装不压不摘（直写 alpha/background
+                // 绕过 SelfMask 中央闸，这里同闸）。
+                if (KuaishouSelfMask.isCommentInputLayer(par)) return;
                 Rect r = windowRectOf(par);
                 boolean wrap = r.width() >= sw * 0.9f && r.height() > 0
                         && Math.abs(r.height() - bh) <= tol;
@@ -9791,6 +9917,8 @@ public static void takeOverBand55(Activity act, Holder h) {
      */
     private static void bleedContent(Holder h) {
         if (h == null || h.bar == null) return;
+        // 评论开着不放开列表 padding/clip（评论列表几何交宿主原生）。
+        if (commentPanelOpen(h)) return;
         // 全树遍历 + 改列表 padding 会让宿主重新测量一次。每 200ms 一轮、
         // 每轮都跑，页面就一直重排 —— 拼多多「点我领券」闪就是这么来的。
         // 现在按时间节流：两秒最多动一次，同一棵树动够了就不再动。
@@ -10450,6 +10578,9 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 加载页脚 / 下拉刷新 …）都不许摘底色。放在这里是因为调用点有好几处，
         // 逐处加容易漏 —— 日志里快手进度条、淘宝页脚被误伤就是这么漏出去的。
         if (!allowContentWidget && looksLikeContentWidget(v)) return;
+        // 评论输入层不摘背景（输入框贴屏底整宽矮，几何同底栏伴生层，
+        // 日志实锤被整条压掉，见 KuaishouSelfMask.isCommentInputLayer）。
+        if (KuaishouSelfMask.isCommentInputLayer(v)) return;
         if (isContentCard(v, h)) return;
         // 子树里有视频表面的一律不碰：摘它的底色 / 前景等于把视频层扒掉，
         // 快手「精选」整页发黑就是这么来的（日志里那条「底栏底色摘掉 ImageSwitchView」）。
@@ -10592,6 +10723,13 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 0.2.1：这一家只许动底栏自己那一支（抖音）。
         if (ownBarOnly(h) && !inOwnBar(v, h)) return;
         if (looksLikeContentWidget(v)) return;
+        // 评论输入层绝不压 alpha（wipeBand 整条清扫误压实锤）。
+        if (KuaishouSelfMask.isCommentInputLayer(v)) {
+            Glass.warnOnce("ks-comment-mask-skip",
+                    "Dock:评论输入层不压 " + v.getClass().getSimpleName()
+                            + " " + v.getWidth() + "x" + v.getHeight());
+            return;
+        }
         if (isContentCard(v, h)) return;
         if (hasVideoSurface(v, 2)) return;
         // 顶部闸与 maskBgOnly 对齐：底在屏高 12% 内的层（资料页顶栏/
