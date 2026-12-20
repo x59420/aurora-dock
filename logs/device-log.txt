@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:12:22
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:12:41
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 :54  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
@@ -1413,3 +1413,18 @@ Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:12:22
 12-20 21:12:20  I [番茄小说] 背景采样: no-frame · ok · 1280x429 · 视频层 1 · alpha 0 · luma 0 · 采样帧龄 33ms
 12-20 21:12:20  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 57 · 采样帧龄 42ms
 12-20 21:12:21  I [番茄小说] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 21:12:24  I [番茄小说] Dock:视频流收起成按钮（上滑翻页）
+12-20 21:12:24  I [番茄小说] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=72 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 57 · 采样帧龄 70ms
+12-20 21:12:24  I [番茄小说] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x429 · 视频层 1 · alpha 176 · luma 106 · 采样帧龄 31ms
+12-20 21:12:24  I [番茄小说] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=91 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 154 · 采样帧龄 29ms
+12-20 21:12:24  I [番茄小说] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=71 停采=false ok · 1280x429 · 视频层 1 · alpha 215 · luma 130 · 采样帧龄 36ms
+12-20 21:12:24  I [番茄小说] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=50 停采=false ok · 1280x429 · 视频层 1 · alpha 176 · luma 106 · 采样帧龄 41ms
+12-20 21:12:24  I [番茄小说] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=41 停采=false ok · 1280x429 · 视频层 1 · alpha 117 · luma 69 · 采样帧龄 31ms
+12-20 21:12:24  I [番茄小说] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=38 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 57 · 采样帧龄 25ms
+12-20 21:12:24  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 57 · 采样帧龄 39ms
+12-20 21:12:30  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 57 · 采样帧龄 38ms
+12-20 21:12:32  I [番茄小说] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 21:12:35  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 57 · 采样帧龄 32ms
+12-20 21:12:40  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 57 · 采样帧龄 54ms
+12-20 21:12:40  I [番茄小说] 背景采样: no-frame · ok · 1280x429 · 视频层 1 · alpha 0 · luma 0 · 采样帧龄 36ms
+12-20 21:12:40  I [番茄小说] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 57 · 采样帧龄 33ms
