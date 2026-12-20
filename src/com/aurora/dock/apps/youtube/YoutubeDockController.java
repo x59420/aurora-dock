@@ -675,8 +675,8 @@ public final class YoutubeDockController {
         public boolean feedDecided;
         /** 刚点过 Dock 的格子 / ＋：这段时间内不武装视频收起（点 tab 不是刷视频）。 */
         public long feedSuppressUntil;
-        /** 首页信息流上滑隐藏态（原生底栏上滑消失/下滑出现，用户 2026-12-19）。 */
-        public boolean homeScrollHidden;
+        /** 首页信息流上滑收起态：收成小圆按钮不直接消失（用户 2026-12-20）。 */
+        public boolean homeScrollCollapsed;
         /** 首页点进 Shorts 播放器中（选中格仍首页）：进页收起一次的边沿记账。 */
         public boolean shortsFromHome;
         public boolean homeTouchArmed;
@@ -2024,9 +2024,9 @@ public final class YoutubeDockController {
         try {
             if (h == null) return;
             // 别人主页要有 Dock（用户 2026-12-19 23:25）：Shorts 收起态
-            // 与首页滑动隐藏态都不许带进来，进页当轮清掉。
+            // 与首页滑动收起态都不许带进来，进页当轮清掉。
             if (YoutubeChrome.channelPageOpen(act)) {
-                h.homeScrollHidden = false;
+                h.homeScrollCollapsed = false;
                 h.shortsFromHome = false;
                 if (h.feedCollapsed) setFeedCollapsed(act, h, false, "进频道主页");
                 return;
@@ -2041,14 +2041,20 @@ public final class YoutubeDockController {
             catch (Throwable ignored) { }
             boolean fromHome = shorts && sel != 1;
             if (fromHome && !h.shortsFromHome && !landscape) {
-                h.homeScrollHidden = false;
+                h.homeScrollCollapsed = false;
                 setFeedCollapsed(act, h, true, "首页点进Shorts");
             }
             h.shortsFromHome = fromHome;
             if (!h.feedCollapsed) return;
             if (landscape) {
+                h.homeScrollCollapsed = false;
                 setFeedCollapsed(act, h, false, "横屏");
+            } else if (h.homeScrollCollapsed && isHomeTab(h) && !shorts) {
+                // 首页上滑收起的圆还停在首页：不是切走视频格，不许误展开。
+                // 下滑/停顶/点圆展开由首页触摸与显隐主路径清记账。
+                return;
             } else if (!onFeedTabOf(act, h)) {
+                h.homeScrollCollapsed = false;
                 setFeedCollapsed(act, h, false, "切走视频格");
             }
         } catch (Throwable ignored) {
@@ -2067,14 +2073,14 @@ public final class YoutubeDockController {
             Holder h;
             synchronized (ALL) { h = ALL.get(act); }
             if (h == null || h.layer == null) return;
-            // 首页上滑隐藏后 Dock 不可见，下滑手势仍要旁观到才能放回来；
+            // 首页上滑收起后 Dock 是颗圆仍可见，下滑手势旁观到才能展开；
             // 其余隐藏原因（搜索/评论/推入页）不武装，照旧直接返回。
-            if (!isVisible(h) && !h.homeScrollHidden) return;
+            if (!isVisible(h) && !h.homeScrollCollapsed) return;
             int action = e.getActionMasked();
-            // 频道主页滑动不许触发首页显隐（选中格还停首页/Shorts，
+            // 频道主页滑动不许触发首页收起（选中格还停首页/Shorts，
             // 状态带入就是用户 2026-12-19 23:23 说的影响）。
             if (YoutubeChrome.channelPageOpen(act)) {
-                h.homeScrollHidden = false;
+                h.homeScrollCollapsed = false;
                 h.homeTouchArmed = false;
                 h.feedArmed = false;
                 return;
@@ -2084,7 +2090,7 @@ public final class YoutubeDockController {
                 onHomeTouch(act, h, e, action);
                 return;
             }
-            if (h.homeScrollHidden) h.homeScrollHidden = false;
+            if (h.homeScrollCollapsed) h.homeScrollCollapsed = false;
             if (action == android.view.MotionEvent.ACTION_DOWN) {
                 h.feedDownX = e.getRawX();
                 h.feedDownY = e.getRawY();
@@ -2206,12 +2212,12 @@ public final class YoutubeDockController {
     }
 
     /**
-     * 首页信息流翻动显隐（用户 2026-12-19：上滑消失、下滑出现，和原生一样）。
-     * 原先 retainWhenNativeHidden 对首页无条件保留 Dock，原生底栏上滑藏了
-     * Dock 还挂着——这正是没生效的根。现在触摸方向驱动状态，显隐主路径
-     * 认 homeScrollHidden 不许 retain 放回，自愈也不许强行放回；停在
-     * 信息流顶部必出（hostShowsDockSimple 里复核）。阈值取 28dp 累计
-     * 位移：小抖动不翻转，正常一滑就跟上原生节奏。
+     * 首页信息流翻动收起（用户 2026-12-20：上滑不要直接隐藏，改成和
+     * Shorts 一样的收起动画，收成小圆按钮；下滑展开回来）。
+     * 触摸方向驱动状态，收起/展开走 setFeedCollapsed 同一套动画；显隐
+     * 主路径认 homeScrollCollapsed 保留圆不许当隐藏收掉；停在信息流
+     * 顶部必展开（hostShowsDockSimple 里复核）。阈值取 28dp 累计位移：
+     * 小抖动不翻转，正常一滑就跟上节奏。
      */
     private static void onHomeTouch(Activity act, Holder h,
             android.view.MotionEvent e, int action) {
@@ -2239,11 +2245,11 @@ public final class YoutubeDockController {
             }
             h.homeAccumY += e.getRawY() - h.homeLastY;
             h.homeLastY = e.getRawY();
-            if (!h.homeScrollHidden && h.homeAccumY < -threshold) {
-                setHomeScrollHidden(act, h, true, "上滑");
+            if (!h.homeScrollCollapsed && h.homeAccumY < -threshold) {
+                setHomeScrollCollapsed(act, h, true, "上滑");
                 h.homeAccumY = 0f;
-            } else if (h.homeScrollHidden && h.homeAccumY > threshold) {
-                setHomeScrollHidden(act, h, false, "下滑");
+            } else if (h.homeScrollCollapsed && h.homeAccumY > threshold) {
+                setHomeScrollCollapsed(act, h, false, "下滑");
                 h.homeAccumY = 0f;
             }
         } else if (action == android.view.MotionEvent.ACTION_UP
@@ -2254,10 +2260,10 @@ public final class YoutubeDockController {
                 float dyTotal = e.getRawY() - h.feedDownY;
                 float dx = e.getRawX() - h.feedDownX;
                 if (Math.abs(dyTotal) > Math.abs(dx)) {
-                    if (!h.homeScrollHidden && dyTotal < -threshold) {
-                        setHomeScrollHidden(act, h, true, "上滑甩动");
-                    } else if (h.homeScrollHidden && dyTotal > threshold) {
-                        setHomeScrollHidden(act, h, false, "下滑甩动");
+                    if (!h.homeScrollCollapsed && dyTotal < -threshold) {
+                        setHomeScrollCollapsed(act, h, true, "上滑甩动");
+                    } else if (h.homeScrollCollapsed && dyTotal > threshold) {
+                        setHomeScrollCollapsed(act, h, false, "下滑甩动");
                     }
                 }
             }
@@ -2265,10 +2271,10 @@ public final class YoutubeDockController {
         }
     }
 
-    private static void setHomeScrollHidden(Activity act, Holder h,
-            boolean hidden, String why) {
-        if (h.homeScrollHidden == hidden) return;
-        h.homeScrollHidden = hidden;
+    private static void setHomeScrollCollapsed(Activity act, Holder h,
+            boolean collapsed, String why) {
+        if (h.homeScrollCollapsed == collapsed) return;
+        h.homeScrollCollapsed = collapsed;
         // 诊断带原生底栏当下状态：下版日志能看出原生是平移还是隐藏、
         // 我们跟没跟上同一节奏。
         String barState = "?";
@@ -2281,13 +2287,10 @@ public final class YoutubeDockController {
         } catch (Throwable ignored) {
         }
         Glass.log("Dock:YouTube 首页滚动" + why + "→Dock "
-                + (hidden ? "隐藏" : "出现") + "（原生底栏 " + barState + "）");
-        // 当帧显隐，不等 200ms 轮询（原生是跟手消失/出现的）。
-        if (hidden) {
-            if (isVisible(h)) hide(act, h);
-        } else if (!isVisible(h)) {
-            show(act, h);
-        }
+                + (collapsed ? "收起成按钮" : "展开") + "（原生底栏 " + barState + "）");
+        // 当帧收起/展开，不等 200ms 轮询；和 Shorts 同一套收起动画，
+        // 不直接消失（用户 2026-12-20）。
+        setFeedCollapsed(act, h, collapsed, "首页滚动" + why);
     }
 
     /** 首页信息流是不是停在顶部（主滚动容器不能再往上滚）：停顶必出。 */
@@ -2975,6 +2978,7 @@ public final class YoutubeDockController {
 
         final Runnable onFeedExpand = new Runnable() {
             @Override public void run() {
+                h.homeScrollCollapsed = false;
                 setFeedCollapsed(act, h, false, "点圆展开");
             }
         };
@@ -3025,6 +3029,7 @@ public final class YoutubeDockController {
                     // 收起态挡板只剩左下角那颗圆，点它展开。
                     if (h.feedCollapsed
                             && e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                        h.homeScrollCollapsed = false;
                         setFeedCollapsed(act, h, false, "点圆展开");
                     }
                     return true;
@@ -3858,10 +3863,8 @@ public final class YoutubeDockController {
             if (top != null && top != act && !top.isFinishing() && !top.isDestroyed()) return true;
         } catch (Throwable ignored) {
         }
-        // 首页上滑隐藏还成立：自愈不许 1.6 秒就把 Dock 放回来，
-        // 下滑/停顶由触摸与主路径自己放（用户 2026-12-19）。
-        if (h.homeScrollHidden && isHomeTab(h)
-                && !YoutubeChrome.channelPageOpen(act)) return true;
+        // 首页上滑是收成圆、Dock 还在，不算「不在这一页」，
+        // 自愈照常按硬判据走（用户 2026-12-20 改收起动画）。
         // 独立窗口弹层记账不再算「不在这一页」：菜单期 Dock 稳定显示
         // （用户 2026-12-19），自愈不许被记账挡住放回。
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -4097,17 +4100,17 @@ public final class YoutubeDockController {
             } catch (Throwable ignored) {
             }
             if (Hosts.sheetOpen(act.getPackageName(), act, ytDecor, h.bar, h.shield, layerView)) {
-                // 评论/搜索盖住期间首页滚动隐藏态作废：关掉回来按原生显示。
-                h.homeScrollHidden = false;
+                // 评论/搜索盖住期间首页滚动收起态作废：关掉回来是整条。
+                h.homeScrollCollapsed = false;
                 h.lastWhy = "评论 / 弹层盖住";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
                 return false;
             }
             // 频道主页要有 Dock（用户 2026-12-19 23:25 最终定）：内容
-            // 换页指纹不许把它收掉，首页显隐/Shorts 收起状态当轮清。
+            // 换页指纹不许把它收掉，首页收起/Shorts 收起状态当轮清。
             if (YoutubeChrome.channelPageOpen(act)) {
-                h.homeScrollHidden = false;
+                h.homeScrollCollapsed = false;
                 if (h.feedCollapsed) setFeedCollapsed(act, h, false, "进频道主页");
                 h.geoBadStreak = 0;
                 h.deepHide = false;
@@ -4116,24 +4119,30 @@ public final class YoutubeDockController {
                 return true;
             }
             if (contentPageSwapped(ytDecor, h, act.getPackageName())) {
-                h.homeScrollHidden = false;
+                h.homeScrollCollapsed = false;
                 h.lastWhy = "压上了新的一页";
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
                 return false;
             }
-            // 首页翻动显隐（用户 2026-12-19：上滑消失、下滑出现，和原生
-            // 一样）：排在 retain 之前——retain 对首页无条件保留正是原先
-            // 上滑不消失的根。切走首页格/停在信息流顶部，隐藏态作废必出。
-            if (h.homeScrollHidden) {
+            // 首页翻动收起（用户 2026-12-20：上滑收成小圆按钮、不直接
+            // 隐藏，下滑展开）：收起态 Dock 还在，显隐主路径保留圆，
+            // 不许当隐藏收掉。切走首页格/停在信息流顶部，收起态作废
+            // 展开回整条，不许串到其它页。
+            if (h.homeScrollCollapsed) {
                 if (!isHomeTab(h) || homeFeedAtTop(act, h)) {
-                    h.homeScrollHidden = false;
-                    Glass.log("Dock:YouTube 首页滚动隐藏态作废（切格/停顶）→Dock 出现");
+                    h.homeScrollCollapsed = false;
+                    setFeedCollapsed(act, h, false, "首页切格/停顶");
+                    Glass.log("Dock:YouTube 首页滚动收起态作废（切格/停顶）→Dock 展开");
                 } else {
-                    h.lastWhy = "首页上滑隐藏（跟原生）";
-                    h.hardHide = true;
-                    h.hardWhy = h.lastWhy;
-                    return false;
+                    if (!h.feedCollapsed) {
+                        setFeedCollapsed(act, h, true, "首页滚动收起复核");
+                    }
+                    h.geoBadStreak = 0;
+                    h.deepHide = false;
+                    h.hardHide = false;
+                    h.hardWhy = null;
+                    return true;
                 }
             }
             Boolean retain = Hosts.retainWhenNativeHidden(act.getPackageName(), ytDecor, h.bar);
@@ -7038,6 +7047,19 @@ public final class YoutubeDockController {
             View root = bar.getRootView();
             if (!(root instanceof ViewGroup) || band == null) return;
             View action = h.centerAction;
+            // 误认救援（用户 2026-12-20 13:23：你页左边隐私权政策消失、
+            // 服务条款还在）：YouTube 的＋在底栏里面，findCenterAction
+            // 跳过底栏子树后在页面里按几何找「中间可点层」，你页页脚
+            // 链接容器（日志反复「中间那颗原生按钮已去掉 ComponentHost
+            // 195x52 / 外层 253x78」）正落在中线带内被当原生＋压 alpha，
+            // 一行链接整行消失。滚动列表里的层是页面内容，永远不是
+            // 浮动＋：缓存误认的当场还原注销，下面候选也加同一道闸。
+            if (action != null && insideScrolling(action)) {
+                if (YoutubeSelfMask.masked(action)) YoutubeSelfMask.restore(action);
+                action = null;
+                h.centerAction = null;
+                h.centerMasked = false;
+            }
             if (action != null && (action.getWidth() > sw * 0.40f
                     || action.getHeight() > Math.max(band.height() * 2.2f, dp(bar, 96f)))) {
                 // 认错的宽横条（快手日志 574x62）不是＋：丢掉重认，
@@ -7101,6 +7123,7 @@ public final class YoutubeDockController {
                     boolean tight = pr.width() <= maxW && pr.height() <= maxH
                             && Math.abs(pr.centerX() - ar.centerX()) <= dp(parent, 14);
                     if (!tight) break;
+                    if (insideScrolling(parent)) break;
                     if (looksLikeContentWidget(parent) || hasVideoSurface(parent, 2)) break;
                     if (YoutubeSelfMask.effectiveAlpha(parent) > 0.02f && !YoutubeSelfMask.masked(parent)) {
                         YoutubeSelfMask.mask(parent);
@@ -7157,7 +7180,7 @@ public final class YoutubeDockController {
                     || v instanceof android.view.TextureView) continue;
             if (v.getVisibility() != View.VISIBLE) continue;
             if (YoutubeSelfMask.masked(v) || YoutubeSelfMask.effectiveAlpha(v) <= 0.02f) continue;
-            if (scrollable(v) || looksLikeContentWidget(v)) continue;
+            if (scrollable(v) || insideScrolling(v) || looksLikeContentWidget(v)) continue;
             if (v instanceof android.widget.TextView || v instanceof android.widget.EditText) continue;
             if (hasVideoSurface(v, 1)) continue;
             Rect r = windowRectOf(v);
@@ -7306,6 +7329,7 @@ public final class YoutubeDockController {
                         pp = ((View) pp).getParent();
                     }
                     if (!skipSubtree && v.getVisibility() == View.VISIBLE
+                            && !insideScrolling(v)
                             && (pressable || inlinePlusHost)) {
                         Rect r = windowRectOf(v);
                         // 贴吧/闲鱼那颗「＋」常常是个凸出来的圆：允许高出底栏一整个按钮，
@@ -10643,7 +10667,10 @@ public static void takeOverBand55(Activity act, Holder h) {
     private static boolean insideScrolling(View v) {
         View cur = v;
         int guard = 0;
-        while (cur != null && guard++ < 8) {
+        // Litho 树深：页脚链接容器到 RecyclerView 常超过 8 层，8 层
+        // 判不出「在滚动列表里」，中间＋几何清扫就把链接行当按钮压了
+        // （2026-12-20 你页隐私权政策消失）。放到 16 层。
+        while (cur != null && guard++ < 16) {
             String cn = cur.getClass().getName().toLowerCase(Locale.ROOT);
             if (cn.contains("recyclerview") || cn.contains("scrollview")
                     || cn.contains("viewpager") || cn.contains("listview")
