@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 20:52:47
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 20:53:43
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ma 12 · 采样帧龄 74ms
@@ -1778,3 +1778,20 @@ ma 12 · 采样帧龄 74ms
 12-20 20:52:46  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
 12-20 20:52:46  I [快手] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
 12-20 20:52:46  I [快手] Dock:底栏带层 FrameLayout 1023x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 20:52:49  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=63 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 158 · 采样帧龄 197ms
+12-20 20:52:49  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 158 · 采样帧龄 413ms
+12-20 20:52:49  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 20:52:49  I [快手] Dock:快手选中探针=0 标签色=0:ff222222,ff7c7c7c,ff7c7c7c,ff7c7c7c,
+12-20 20:52:49  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 20:52:49  I [快手] Dock:快手商城领券条上抬=1 量=247 target=2460 本体bg=0 高=124
+12-20 20:52:49  I [快手] Dock:快手控件上抬=2 候选=3 组=1 量=255 dockTop=2473 target=2460 最上底边=2707 类=RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:52:49  I [快手] Dock:快手导航栏绘制前纠正 flags=2510 
+12-20 20:52:49  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 158 · 采样帧龄 976ms
+12-20 20:52:49  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 20:52:49  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 20:52:49  I [快手] Dock:快手商城领券条上抬=1 量=312 target=2460 本体bg=0 高=124
+12-20 20:52:49  I [快手] Dock:快手控件上抬=2 候选=3 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:52:49  I [快手] Dock:快手底色急扫 格=0
+12-20 20:52:49  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=MallRootListContainer  近失=RelativeLayout gap=124 h=2226 padB=0 延伸诊断=MallRootListContainer h=2226 gap=124 video=1 padB=0; 
+12-20 20:52:59  I [快手] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-20 20:53:10  I [快手] Dock:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
