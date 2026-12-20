@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "aurora-dock"
+rootProject.name = "hoverbar"
 include(":app")
