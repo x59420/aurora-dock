@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:08:27
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:10:48
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ��] Dock:视频流展开（点圆展开）
@@ -2097,3 +2097,46 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:08:27
 12-20 14:08:24  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
 12-20 14:08:26  I [微信:xweb_privileged_process_0] 设置:已挂上即时同步通道
 12-20 14:08:26  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:08:29  I [微信] 背景采样:还是纯色，再上移一级到 488px
+12-20 14:08:31  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:08:34  I [微信] 背景采样:还是纯色，再上移一级到 732px
+12-20 14:08:36  I [微信] 背景采样: frame · ok · 取景上移 732 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 732 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:08:36  I [微信] 底栏:返回同帧摆回 source=back-arrow-click showCost=0ms
+12-20 14:08:36  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-20 14:08:36  I [微信] 底栏:显隐信号被拒 source=poll reason=back-grace-hold otherOnTop=false strongBlocked=false knownSub=false chatOpen=false page=LauncherUI
+12-20 14:08:38  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-20 14:08:39  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:08:39  I [微信] 底栏:返回同帧摆回 source=back-arrow-click showCost=0ms
+12-20 14:08:39  I [微信] 底栏:显隐信号被拒 source=poll reason=back-grace-hold otherOnTop=false strongBlocked=true knownSub=false chatOpen=true page=LauncherUI
+12-20 14:08:39  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=1ms
+12-20 14:08:39  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-20 14:08:40  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
+12-20 14:08:40  I [微信] 底栏:返回同帧摆回 source=back-arrow-click showCost=0ms
+12-20 14:08:40  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=1ms
+12-20 14:08:41  I [微信] 底栏:显隐信号被拒 source=poll reason=back-grace-hold otherOnTop=false strongBlocked=true knownSub=false chatOpen=true page=LauncherUI
+12-20 14:08:41  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:08:41  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=0ms
+12-20 14:08:41  I [微信] 底栏:聊天进入，当帧收起 source=layout-probe wasVisible=true hideCost=1ms
+12-20 14:08:41  I [微信] 底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed=unknown
+12-20 14:08:42  I 微信:文章页 resume com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-20 14:08:43  I 微信:文章页 pause com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-20 14:08:43  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=1ms
+12-20 14:08:43  I [微信] 底栏:发起新页面，提前收起
+12-20 14:08:43  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 14:08:43  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-20 14:08:43  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BizFlutterTLFlutterViewActivity
+12-20 14:08:43  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:08:44  I 微信:文章页 resume com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-20 14:08:45  I 微信:文章页 pause com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-20 14:08:45  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=1ms
+12-20 14:08:45  I [微信] 底栏:显隐信号被拒 source=layout-probe-return reason=chat-node-never-seen page=LauncherUI
+12-20 14:08:45  I [微信] 底栏:发起新页面，提前收起
+12-20 14:08:45  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-20 14:08:45  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BizFlutterTLFlutterViewActivity
+12-20 14:08:46  I 微信:文章页 resume com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-20 14:08:46  I 微信:文章页 pause com.tencent.mm.plugin.brandservice.ui.flutter.BizFlutterTLFlutterViewActivity
+12-20 14:08:47  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:08:47  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=0ms
+12-20 14:08:47  I [微信] 底栏:发起新页面，提前收起
+12-20 14:08:47  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-20 14:08:47  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BizFlutterTLFlutterViewActivity
