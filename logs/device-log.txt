@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:00:27
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:01:44
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ew，玻璃将暂用半透明回退
@@ -1520,3 +1520,98 @@ ew，玻璃将暂用半透明回退
 12-20 21:00:27  I [快手] Dock:快手商城领券条上抬=1 量=247 target=2460 本体bg=0 高=124
 12-20 21:00:27  I [快手] Dock:快手控件上抬=2 候选=2 组=1 量=255 dockTop=2473 target=2460 最上底边=2707 类=RootNodeView BottomBarShootView 
 12-20 21:00:27  I [快手] Dock:快手导航栏绘制前纠正 flags=2500 
+12-20 21:00:28  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 21:00:28  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 21:00:28  I [快手] Dock:快手商城领券条上抬=1 量=312 target=2460 本体bg=0 高=124
+12-20 21:00:28  I [快手] Dock:快手控件上抬=2 候选=2 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=RootNodeView BottomBarShootView 
+12-20 21:00:28  I [快手] Dock:快手频道底色带 延伸=1 清带=1 类=SelectShapeView(sheet) SelectShapeView(clip)  近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 21:00:28  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=ReactViewGroup  近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=ReactViewGroup h=2772 gap=329 video=0 padB=0; 
+12-20 21:00:28  I [快手] Dock:快手控件上抬=2 候选=3 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=RootNodeView ReactViewGroup BottomBarShootView 
+12-20 21:00:28  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 21:00:28  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 21:00:28  I [快手] Dock:快手选中探针=3 标签色=3:ffb5b5b6,ffb5b5b6,ffb5b5b6,ffffffff,
+12-20 21:00:28  I [快手] Dock:快手我的页不扫不抬 probe=3
+12-20 21:00:28  I [快手] Dock:快手导航栏绘制前纠正 flags=500 
+12-20 21:00:28  I [快手] Dock:底栏伴生层压掉 底栏整条 RootNodeView 1280x124
+12-20 21:00:28  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 0 · luma 0 · 采样帧龄 1445ms
+12-20 21:00:28  I [快手] Dock:快手底色急扫 格=4
+12-20 21:00:28  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 21:00:29  I [快手] Dock:底栏伴生层压掉 底栏整条 RootNodeView 1280x124
+12-20 21:00:29  I [快手] Dock:Dock 收起（宿主弹层 / 对话框打开）
+12-20 21:00:29  I [快手] Dock:Dock 恢复显示
+12-20 21:00:29  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 0 · luma 0 · 采样帧龄 2670ms
+12-20 21:00:29  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:00:29  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2682ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:00:29  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ImageDetailActivity）
+12-20 21:00:29  I [快手] Dock:整屏祖先带底色，不摘（摘了整页会发黑） KCubeContainerFrameLayout 1280x2772
+12-20 21:00:29  I [快手] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-20 21:00:29  I [快手] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 21:00:29  I [快手] Dock:底栏带层 View 1280x143@2629,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-20 21:00:29  I [快手] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=1
+12-20 21:00:29  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
+12-20 21:00:29  I [快手] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=1
+12-20 21:00:29  I [快手] Dock:底栏带层 RootFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 21:00:29  I [快手] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 21:00:29  I [快手] Dock:底栏带层 KwaiSlidingPaneLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 21:00:29  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 21:00:29  I [快手] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 21:00:29  I [快手] Dock:底栏带层 FrameLayout 1023x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 21:00:32  I [快手] Dock:Dock 收起（宿主弹层 / 对话框打开）
+12-20 21:00:32  I [快手] Dock:Dock 恢复显示
+12-20 21:00:32  I [快手] Dock:底栏伴生层压掉 底栏整条 RootNodeView 1280x124
+12-20 21:00:33  I [快手] Dock:Dock 收起（发起新页面，提前收）
+12-20 21:01:05  I [拼多多] Dock:入口心跳 设置同步=有更新 日志=开
+12-20 21:01:05  I [拼多多] Dock:入口心跳 设置请求=已发
+12-20 21:01:08  I [拼多多] Dock:设置已同步（日志 开）
+12-20 21:01:08  I [拼多多] Dock:已挂上系统生命周期回调
+12-20 21:01:08  I [拼多多] 设置:收到设置界面的改动，立刻应用
+12-20 21:01:08  I [拼多多] 拼多多:角标识别 首页=0 无候选
+12-20 21:01:08  I [拼多多] 拼多多:角标识别 聊天=0 无候选
+12-20 21:01:08  I [拼多多] Dock:拼多多中间活动格抓空 文=点我领券 128x43 ，回落ticket
+12-20 21:01:08  I [拼多多] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-20 21:01:08  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
+12-20 21:01:08  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2707)）
+12-20 21:01:08  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-20 21:01:08  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-20 21:01:08  I [拼多多] Dock:底栏采样基线 1 层
+12-20 21:01:08  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabPlaceholderLayout 1280x211 @0,2496 tabs=5）
+12-20 21:01:08  I [拼多多] Dock:宿主策略 PDD（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
+12-20 21:01:08  I [拼多多] [QQ玻璃] 玻璃已绘制
+12-20 21:01:08  I [拼多多] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-20 21:01:08  I [拼多多] Dock:玻璃层已拆除
+12-20 21:01:08  I [拼多多] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-20 21:01:08  I [拼多多] Dock:拼多多中间活动格已抓原生 drawable 文=点我领券 128x43 图=i 182x72 尺寸dp=0.0
+12-20 21:01:08  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabView 1280x211 @0,2496 tabs=5）
+12-20 21:01:08  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=LayerDrawable 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=0/首页 画=12/失败0 取景上移=开 票=0/0/0/0/0
+12-20 21:01:08  I [拼多多] Dock:拼多多外壳背景不再摘（改为保留，避免整页重绘）
+12-20 21:01:08  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
+12-20 21:01:08  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-20 21:01:08  W [拼多多] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:01:08  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:01:08  I [拼多多] Dock:拼多多底色急扫 格=2
+12-20 21:01:08  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-20 21:01:08  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
+12-20 21:01:08  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=235 luma=225 方差=4626）
+12-20 21:01:08  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 225 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:01:14  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 199 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:01:18  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=196 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=253/失败0 取景上移=开 票=3/0/5/0/0
+12-20 21:01:18  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 184 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:01:20  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 21:01:24  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 195 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:01:27  I [拼多多] Dock:拼多多底色急扫 格=3
+12-20 21:01:27  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
+12-20 21:01:27  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=15 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=关 选中=3/聊天 画=463/失败0 取景上移=开 票=3/0/7/3/0
+12-20 21:01:29  I [拼多多] Dock:拼多多悬浮按钮上抬=2 量=289px 目标底边=2483 dockTop=2473 barTop=2496
+12-20 21:01:31  I [拼多多] Dock:拼多多悬浮按钮上抬=0 量=0px 目标底边=2483 dockTop=2473 barTop=2496
+12-20 21:01:31  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
+12-20 21:01:31  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:01:31  I [拼多多] Dock:拼多多底色急扫 格=2
+12-20 21:01:31  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
+12-20 21:01:31  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
+12-20 21:01:31  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=235 luma=182 方差=10139）
+12-20 21:01:31  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 182 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:01:31  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 21:01:37  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 185 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:01:37  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=199 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=805/失败0 取景上移=开 票=1/0/8/5/0
+12-20 21:01:39  I [拼多多] Dock:拼多多底色急扫 格=3
+12-20 21:01:39  I [拼多多] Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）
