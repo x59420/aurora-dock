@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:12:02
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:12:24
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
@@ -1802,3 +1802,71 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:12:02
 12-20 13:11:58  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1171x116
 12-20 13:11:58  I [腾讯先锋] 背景采样:这条是纯色，取景上移 490px 再采
 12-20 13:12:01  I [腾讯先锋] 背景采样: frame · ok · 取景上移 490 · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 取景上移 490 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:12:03  I [腾讯先锋] Dock:腾讯先锋底色急扫 格=4
+12-20 13:12:03  I [腾讯先锋] 背景采样:还是纯色，再上移一级到 980px
+12-20 13:12:05  I [腾讯先锋] Dock:腾讯先锋底色急扫 格=0
+12-20 13:12:05  I [腾讯先锋] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=4
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 View 1280x191@2581,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 CommonCoordinatorLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-20 13:12:05  I [腾讯先锋] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-20 13:12:05  I [腾讯先锋] 背景采样: frame · ok · 取景上移 980 · 1280x490 · 视频层 0 · alpha 255 · luma 240 · 取景上移 980 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:12:07  I [腾讯先锋] Dock:底栏命中链 (640,2677)：[DecorView 1280x2772@0 bg=ColorDrawable a=1.00, LinearLayout 1280x2772@0 bg=- a=1.00, View 1280x191@2581 bg=- a=1.00, FrameLayout 1280x2772@0 bg=- a=1.00, FitWindowsLinearLayout 1280x2772@0 bg=- a=1.00, ContentFrameLayout 1280x2772@0 bg=- a=1.00, CommonCoordinatorLayout 1280x2772@0 bg=- a=1.00, ConstraintLayout 1280x2772@0 bg=ColorDrawable a=1.00, GamerBottomTabLayout 1280x191@2581 bg=- a=0.00, BanScrollViewPager 1280x2772@0 bg=- a=1.00, LinearLayout 1280x191@2581 
+12-20 13:12:07  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1226x143
+12-20 13:12:07  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 AppCompatImageView 1137x2
+12-20 13:12:07  I [腾讯先锋] Dock:腾讯先锋底部弹窗开，导航栏还原原生 popups=0
+12-20 13:12:08  I [腾讯先锋] Dock:腾讯先锋底部弹窗关，导航栏恢复透明
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）ConstraintLayout
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）BanScrollViewPager
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）CommonCoordinatorLayout
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）RelativeLayout
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）ConstraintLayout
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）UfoSmartRefreshLayout
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 2 次）NestedScrollView
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）CommonCoordinatorLayout
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）UfoSmartRefreshLayout
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）LinearLayout
+12-20 13:12:08  I [腾讯先锋] Dock:铺底会把顶部控件挤走，已还原高度（第 1 次）RecyclerView
+12-20 13:12:08  I [腾讯先锋] Dock:腾讯先锋底部弹窗开，导航栏还原原生 popups=0
+12-20 13:12:08  I [腾讯先锋] Dock:中间那颗原生按钮已去掉 AppCompatImageView 103x7
+12-20 13:12:08  I [腾讯先锋] Dock:底栏底色摘掉 铺底导航栏底色 View 1280x65
+12-20 13:12:08  I [腾讯先锋] Dock:底栏底色摘掉 底部整宽底色 View 1171x116
+12-20 13:12:10  I [腾讯先锋] 背景采样:还是纯色，再上移一级到 1470px
+12-20 13:12:10  I [腾讯先锋] Dock:腾讯先锋底色急扫 格=4
+12-20 13:12:12  I [腾讯先锋] Dock:Dock 收起（同一 App 的另一页在前台）
+12-20 13:12:19  I [丝目] Dock:入口心跳 设置同步=有更新 日志=开
+12-20 13:12:19  I [丝目] Dock:入口心跳 设置请求=已发
+12-20 13:12:19  I [丝目] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 13:12:21  I [丝目] Dock:设置已同步（日志 开）
+12-20 13:12:21  I [丝目] Dock:已挂上系统生命周期回调
+12-20 13:12:21  I [丝目] 设置:收到设置界面的改动，立刻应用
+12-20 13:12:21  I [丝目] Dock:Activity resume com.wuhui.magpie.ui.main.SplashActivity
+12-20 13:12:21  I [丝目] 丝目:角标识别 消息=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "消息"]
+12-20 13:12:21  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-20 13:12:21  I [丝目] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-20 13:12:21  I [丝目] Dock:角标=[0, 0, 0, 0, 0]
+12-20 13:12:21  I [丝目] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2528 - 1280, 2707)）
+12-20 13:12:21  I [丝目] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-20 13:12:21  W [丝目] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 13:12:21  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:12:21  I [丝目] Dock:底栏采样基线 1 层
+12-20 13:12:21  I [丝目] Dock:Dock 已挂上（android.widget.LinearLayout 1280x179 @0,2528 tabs=5）
+12-20 13:12:21  I [丝目] Dock:宿主策略 SM（底栏归零=false · 逐帧守卫=true · 硬扫=false · 让位=false）
+12-20 13:12:21  I [丝目] [QQ玻璃] 玻璃已绘制
+12-20 13:12:21  I [丝目] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（SM）
+12-20 13:12:21  I [丝目] Dock:LiquidTab移植 —— 丝目 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-20 13:12:21  I [丝目] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-20 13:12:21  I [丝目] Dock:窗口链拉到屏底（第 1 次，com.wuhui.magpie）
+12-20 13:12:21  I [丝目] Dock:丝目导航inset归零重装（原监听器=）
+12-20 13:12:21  I [丝目] Dock:丝目container拉满 底=2528/2707
+12-20 13:12:21  I [丝目] Dock:丝目逐格 选中格=0 container底=2528/2707 containerBg=无 页面根=LinearLayout 底=2528 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:12:21  I [丝目] Dock:丝目首页抬高 选中格=0 页面根=LinearLayout bg=无 卡片层=t 顶=0 高=2220 底=2220 padB=0 bg=无 containerBg=无 rootBg=无 补内边距=true reserve=312px 卡片窗底=2528 container底=2528/2707 decorBg=#ff100e1c 按钮行=无卡片外按钮行
+12-20 13:12:23  I [丝目] 设置:收到设置界面的改动，立刻应用
