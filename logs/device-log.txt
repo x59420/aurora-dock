@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 20:48:32
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 20:48:54
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ma 12 · 采样帧龄 74ms
@@ -1227,3 +1227,81 @@ ma 12 · 采样帧龄 74ms
 12-20 20:48:32  I [快手] Dock:快手频道底色带 延伸=2 清带=1 类=SelectShapeView(sheet) SelectShapeView(clip) KwaiLoadingView  近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=KwaiLoadingView h=1634 gap=124 video=0 padB=0; 
 12-20 20:48:32  I [快手] Dock:快手商城领券条上抬=1 量=312 target=2460 本体bg=0 高=124
 12-20 20:48:32  I [快手] Dock:快手控件上抬=2 候选=2 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=RootNodeView BottomBarShootView 
+12-20 20:48:33  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 20:48:33  I [快手] Dock:快手控件上抬=4 候选=12 组=1 量=320 dockTop=2473 target=2460 最上底边=2716 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-20 20:48:33  I [快手] Dock:快手控件上抬=6 候选=14 组=1 量=320 dockTop=2473 target=2460 最上底边=2643 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-20 20:48:33  I [快手] 设置:收到设置界面的改动，立刻应用
+12-20 20:48:33  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=ReactViewGroup  近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=ReactViewGroup h=2772 gap=329 video=0 padB=0; 
+12-20 20:48:33  I [快手] Dock:快手控件上抬=6 候选=15 组=1 量=320 dockTop=2473 target=2460 最上底边=2643 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-20 20:48:35  I [快手] Dock:快手控件上抬=10 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2442 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-20 20:48:35  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 20:48:35  I [快手] Dock:快手频道底色带 延伸=8 清带=0 类=DynamicMultiTabsViewSupportRn LinearLayout FrameLayout ViewPager2 RecyclerViewImpl FrameLayout RootNodeView DynamicNestedRecyclerView  近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=DynamicMultiTabsViewSupportRn h=2107 gap=124 video=0 padB=0; LinearLayout h=2107 gap=124 video=0 padB=0; FrameLayout h=2107 gap=124 video=0 padB=0; ViewPager2 h=2107 gap=124 video=0 padB=0; RecyclerViewImpl h=2107 gap=124 video=0 padB=0; FrameLayout h=2107 gap=124 video=0 padB=0; 
+12-20 20:48:35  I [快手] Dock:快手控件上抬=2 候选=16 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-20 20:48:35  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 20:48:35  I [快手] Dock:快手控件上抬=6 候选=15 组=1 量=320 dockTop=2473 target=2460 最上底边=2684 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-20 20:48:35  I [快手] Dock:快手控件上抬=11 候选=19 组=2 量=320 dockTop=2473 target=2460 最上底边=2340 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-20 20:48:35  I [快手] Dock:快手控件上抬=2 候选=17 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-20 20:48:35  I [快手] Dock:快手控件上抬=2 候选=20 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-20 20:48:35  I [快手] Dock:快手控件上抬=3 候选=16 组=1 量=320 dockTop=2473 target=2460 最上底边=2763 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-20 20:48:35  I [快手] Dock:快手控件上抬=4 候选=14 组=1 量=320 dockTop=2473 target=2460 最上底边=2664 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-20 20:48:35  I [快手] Dock:快手控件上抬=6 候选=19 组=3 量=320 dockTop=2473 target=2460 最上底边=2524 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-20 20:48:36  I [快手] Dock:快手控件上抬=4 候选=17 组=1 量=331 dockTop=2473 target=2460 最上底边=2544 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-20 20:48:36  I [快手] Dock:快手控件上抬=3 候选=16 组=1 量=331 dockTop=2473 target=2460 最上底边=2772 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-20 20:48:36  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=KwaiLoadingView  近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=KwaiLoadingView h=2107 gap=124 video=0 padB=0; 
+12-20 20:48:36  I [快手] Dock:快手控件上抬=2 候选=7 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:48:36  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 20:48:36  I [快手] Dock:快手控件上抬=2 候选=3 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:48:38  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 19773ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 20:48:38  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 20:48:38  I [快手] Dock:快手选中探针=0 标签色=0:ffffffff,ffb5b5b6,ffb5b5b6,ffb5b5b6,
+12-20 20:48:38  I [快手] Dock:快手频道底色带 延伸=1 清带=1 类=SizeChangeListeningFrameLayout ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=SizeChangeListeningFrameLayout h=2431 gap=65 video=0 padB=0; 
+12-20 20:48:38  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
+12-20 20:48:38  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715 类=BottomBarShootView 
+12-20 20:48:38  I [快手] Dock:快手导航栏绘制前纠正 flags=500 
+12-20 20:48:39  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 20:48:39  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 20:48:39  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失= 延伸诊断=
+12-20 20:48:39  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=BottomBarShootView 
+12-20 20:48:41  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 20:48:41  I [快手] Dock:快手选中探针=0 标签色=0:ff222222,ff7c7c7c,ff7c7c7c,ff7c7c7c,
+12-20 20:48:41  I [快手] Dock:快手频道底色带 延伸=19 清带=3 类=FrameLayout RootNodeView DynamicNestedRecyclerView TKYogaLayout(band) TKYogaLayout(band) LinkMerchantKrnWidgetContainerView  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=FrameLayout h=2161 gap=70 video=0 padB=0; RootNodeView h=2161 gap=70 video=0 padB=0; DynamicNestedRecyclerView h=2161 gap=70 video=0 padB=0; LinkMerchantKrnWidgetContainerView h=2707 gap=65 video=0 padB=0; KrnRootFrameLayout h=2707 gap=65 video=0 padB=0; 
+12-20 20:48:41  I [快手] Dock:快手商城领券条上抬=1 量=247 target=2460 本体bg=0 高=124
+12-20 20:48:41  I [快手] Dock:快手控件上抬=2 候选=3 组=1 量=255 dockTop=2473 target=2460 最上底边=2707 类=RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:48:41  I [快手] Dock:快手导航栏绘制前纠正 flags=2510 
+12-20 20:48:41  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2564 - 1280, 2707)）
+12-20 20:48:41  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 20:48:41  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 20:48:41  I [快手] Dock:快手商城领券条上抬=1 量=312 target=2460 本体bg=0 高=124
+12-20 20:48:41  I [快手] Dock:快手控件上抬=2 候选=3 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:48:43  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 24796ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 20:48:43  I [快手] Dock:底栏伴生层压掉 底栏整条 LinearLayout 1273x97
+12-20 20:48:44  I [快手] Dock:快手控件上抬=2 候选=5 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=TKYogaLayout TKYogaLayout RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:48:44  I [快手] Dock:快手控件上抬=2 候选=4 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=TKYogaLayout RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:48:44  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 20:48:44  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 20:48:44  I [快手] Dock:快手商城领券条上抬=1 量=247 target=2460 本体bg=0 高=124
+12-20 20:48:44  I [快手] Dock:快手控件上抬=2 候选=4 组=1 量=255 dockTop=2473 target=2460 最上底边=2707 类=TKYogaLayout RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:48:44  I [快手] Dock:快手导航栏绘制前纠正 flags=2500 
+12-20 20:48:44  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 20:48:44  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 20:48:44  I [快手] Dock:快手商城领券条上抬=1 量=312 target=2460 本体bg=0 高=124
+12-20 20:48:44  I [快手] Dock:Dock 收起（同一 App 的另一页在前台）
+12-20 20:48:44  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=View(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 20:48:44  I [快手] Dock:快手导航栏绘制前纠正 color=ff000000 flags=500 
+12-20 20:48:46  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 20:48:46  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 20:48:46  I [快手] Dock:快手商城领券条上抬=1 量=312 target=2460 本体bg=0 高=124
+12-20 20:48:46  I [快手] Dock:快手控件上抬=2 候选=4 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=TKYogaLayout RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:48:46  I [快手] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
+12-20 20:48:46  I [快手] Dock:快手控件上抬=2 候选=3 组=1 量=320 dockTop=2473 target=2460 最上底边=2772 类=RootNodeView ReactViewGroup BottomBarShootView 
+12-20 20:48:47  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=MallRootListContainer  近失=RelativeLayout gap=124 h=2226 padB=0 延伸诊断=MallRootListContainer h=2226 gap=124 video=1 padB=0; 
+12-20 20:48:47  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 29829ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 20:48:47  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=MallRootListContainer gap=124 h=2226 padB=0 延伸诊断=
+12-20 20:48:50  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失= 延伸诊断=
+12-20 20:48:50  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
+12-20 20:48:50  I [快手] Dock:快手控件上抬=0 候选=0 组=0 量=0 dockTop=2473 target=2460 最上底边=-1 类=
+12-20 20:48:50  I [快手] Dock:底栏伴生层压掉 TKYogaLayout 1280x124
+12-20 20:48:50  I [快手] Dock:导航栏那条上的层 TKYogaLayout 1280x124 bottom=2764/2772
+12-20 20:48:50  I [快手] Dock:底栏底色摘掉 导航栏容器 TKYogaLayout 1280x124
+12-20 20:48:51  I [淘宝] Dock:入口心跳 设置同步=有更新 日志=开
+12-20 20:48:51  I [淘宝] Dock:入口心跳 设置请求=已发
