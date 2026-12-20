@@ -90,7 +90,15 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
     private final List<View> callbackHooked = new ArrayList<View>();
 
     private Bitmap frame;
+    /** 双缓冲（2026-12-20 精选采样位置不对/延迟）：旧写法 worker 直接
+     *  往已发布的 frame 里 CLEAR+重画，UI 同帧读到半幅/上一页位置的
+     *  画面，玻璃里位置错位、撕裂。两块轮换，发布的永不被写。 */
+    private Bitmap frameAlt;
     private volatile long frameStamp;
+    private long lastDiagAt;
+    private int diagTimeouts;
+    private int diagFails;
+    private int diagRounds;
     private boolean scLogged;
     private boolean pcLogged;
     /** SurfaceControl 入口在这个机型上根本不存在（日志：CaptureArgs ClassNotFound）：
@@ -153,6 +161,7 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
         callbackHandler = null;
         pcDest = null;
         frame = null;
+        frameAlt = null;
         probes.clear();
         callbackHooked.clear();
     }
@@ -212,16 +221,31 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
             if (++probeFails >= 2) nextProbe();
             else if (probes.size() > 1) probeIndex = (probeIndex + 1) % probes.size();
         }
-        if (got == null) return;
+        diagRounds++;
+        if (got == null) {
+            diagFails++;
+            long dn = SystemClock.uptimeMillis();
+            if (dn - lastDiagAt > 5000L) {
+                lastDiagAt = dn;
+                Glass.log("Dock:快手精选采样诊断 探针=" + probes.size()
+                        + " 轮=" + diagRounds + " 失败轮=" + diagFails
+                        + " 超时=" + diagTimeouts
+                        + " 帧龄=" + (frameStamp == 0L ? -1L : dn - frameStamp)
+                        + " sc不可用=" + (scUnavailable ? 1 : 0));
+                diagRounds = 0; diagFails = 0; diagTimeouts = 0;
+            }
+            return;
+        }
         probeFails = 0;
-        Bitmap out = frame;
-        if (out == null || out.isRecycled()
+        Bitmap out = frameAlt;
+        if (out == null || out.isRecycled() || out == frame
                 || out.getWidth() != reg.width() || out.getHeight() != reg.height()) {
             out = Bitmap.createBitmap(reg.width(), reg.height(), Bitmap.Config.ARGB_8888);
         }
         Canvas c = new Canvas(out);
         c.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
         c.drawBitmap(got, null, dst, null);
+        frameAlt = frame;
         frame = out;
         frameStamp = SystemClock.uptimeMillis();
     }
@@ -346,7 +370,24 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
     private boolean computeCrop(View v, Rect reg, Rect dstOut, Rect cropOut) {
         int[] loc = new int[2];
         v.getLocationInWindow(loc);
-        Rect vr = new Rect(loc[0], loc[1], loc[0] + v.getWidth(), loc[1] + v.getHeight());
+        // 累计缩放（2026-12-20 采样位置不对）：ScaleHelpView 等祖先
+        // scaleX/scaleY 缩放画面时 getWidth 是未缩放宽，旧 vr 按未缩放
+        // 算，交集/裁剪比例全偏，玻璃里画面位置对不上。按祖先链累计
+        // 缩放算屏幕上的实际宽高，crop 再按 surfaceFrame 比例换算。
+        float cumSx = 1f, cumSy = 1f;
+        View walk = v;
+        int guard = 0;
+        while (walk != null && guard++ < 24) {
+            cumSx *= walk.getScaleX();
+            cumSy *= walk.getScaleY();
+            android.view.ViewParent par = walk.getParent();
+            walk = par instanceof View ? (View) par : null;
+        }
+        if (cumSx <= 0f) cumSx = 1f;
+        if (cumSy <= 0f) cumSy = 1f;
+        Rect vr = new Rect(loc[0], loc[1],
+                loc[0] + Math.round(v.getWidth() * cumSx),
+                loc[1] + Math.round(v.getHeight() * cumSy));
         Rect inter = new Rect();
         if (!inter.setIntersect(vr, reg)) return false;
         dstOut.set(inter.left - reg.left, inter.top - reg.top,
@@ -356,9 +397,9 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
         if (v instanceof SurfaceView) {
             try {
                 Rect sf = ((SurfaceView) v).getHolder().getSurfaceFrame();
-                if (sf != null && sf.width() > 0 && v.getWidth() > 0) {
-                    sx = sf.width() / (float) v.getWidth();
-                    sy = sf.height() / (float) v.getHeight();
+                if (sf != null && sf.width() > 0 && vr.width() > 0) {
+                    sx = sf.width() / (float) vr.width();
+                    sy = sf.height() / (float) vr.height();
                 }
             } catch (Throwable ignored) {
             }
@@ -438,7 +479,10 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
                     });
             capture.setAccessible(true);
             capture.invoke(null, args, listener);
-            if (!latch.await(CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)) return null;
+            if (!latch.await(CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                diagTimeouts++;
+                return null;
+            }
             Object shot = result[0];
             if (shot == null) return null;
             Object hb = shot.getClass().getMethod("getHardwareBuffer").invoke(shot);
@@ -493,7 +537,14 @@ public final class KuaishouSurfaceVideoSampler implements KuaishouVideoSampler {
                     latch.countDown();
                 }
             }, callbackHandler());
-            if (!latch.await(CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)) return null;
+            if (!latch.await(CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                diagTimeouts++;
+                // 超时弃图（2026-12-20 位置不对）：迟到的 PixelCopy 还会
+                // 往 dest 写，旧写法下一轮复用同一块，写一半的旧页画面
+                // 被当新帧合成，位置/内容错位。弃掉这块，下一轮新建。
+                if (pcDest == dest) pcDest = null;
+                return null;
+            }
             if (code[0] != PixelCopy.SUCCESS) {
                 if (!pcLogged) {
                     pcLogged = true;

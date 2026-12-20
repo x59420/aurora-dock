@@ -47,6 +47,50 @@ public final class KuaishouSelfMask {
      */
     private static final WeakHashMap<View, Boolean> ALPHA_KILLED = new WeakHashMap<View, Boolean>();
 
+    /** 商城领券条整棵保护名单（2026-12-20 真机 0.2.54 抬高仍透明）：
+     *  abd7783 只在抬高处 restoreBackground，但绘制前 bandWrappers 直摘、
+     *  enforceFrame、reclear 三条路只有评论闸没有领券闸，还原完下一帧
+     *  又被摘，且直摘不记原值、之后 restore 无原值可还（日志本体bg=0）。
+     *  认到领券条就把本体+子树+等高背板祖先登记保护，摘背景/压 alpha
+     *  所有入口同闸放行并救援还原，参考淘宝领券横条中央闸。 */
+    private static final WeakHashMap<View, Boolean> COUPON_PROTECTED =
+            new WeakHashMap<View, Boolean>();
+
+    public static boolean isCouponProtected(View v) {
+        if (v == null) return false;
+        synchronized (COUPON_PROTECTED) {
+            if (COUPON_PROTECTED.containsKey(v)) return true;
+        }
+        return isCouponStrip(v);
+    }
+
+    /** 登记领券条整棵并救援：注销摘背景/压 alpha 登记、还原原值。 */
+    public static void protectCouponTree(View strip) {
+        if (strip == null) return;
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+        q.add(strip);
+        int budget = 400;
+        while (!q.isEmpty() && budget-- > 0) {
+            View cur = q.poll();
+            synchronized (COUPON_PROTECTED) { COUPON_PROTECTED.put(cur, Boolean.TRUE); }
+            restoreBackground(cur);
+            synchronized (ALPHA_KILLED) { ALPHA_KILLED.remove(cur); }
+            restore(cur);
+            if (cur instanceof android.view.ViewGroup) {
+                android.view.ViewGroup g = (android.view.ViewGroup) cur;
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+    }
+
+    public static void protectCouponView(View v) {
+        if (v == null) return;
+        synchronized (COUPON_PROTECTED) { COUPON_PROTECTED.put(v, Boolean.TRUE); }
+        restoreBackground(v);
+        synchronized (ALPHA_KILLED) { ALPHA_KILLED.remove(v); }
+        restore(v);
+    }
+
     /** 绘制前拦截用的复用缓冲区（每帧都跑，不能每帧 new 列表）。 */
     private static final java.util.ArrayList<View> FRAME_BG = new java.util.ArrayList<View>();
     private static final java.util.ArrayList<View> FRAME_ALPHA = new java.util.ArrayList<View>();
@@ -85,6 +129,7 @@ public final class KuaishouSelfMask {
                         // 评论输入层误登记救援：注销并还原原背景，
                         // 不许逐帧守卫把输入框底色一直摘着。
                         if (isCommentInputLayer(v)) { restoreBackground(v); continue; }
+                        if (isCouponProtected(v)) { restoreBackground(v); continue; }
                         if (v.getBackground() != null) v.setBackground(null);
                         if (v.getForeground() != null) v.setForeground(null);
                     } catch (Throwable ignored) {
@@ -104,6 +149,11 @@ public final class KuaishouSelfMask {
                     View v = FRAME_ALPHA.get(i);
                     try {
                         if (v == null || !v.isAttachedToWindow()) continue;
+                        if (isCouponProtected(v)) {
+                            synchronized (ALPHA_KILLED) { ALPHA_KILLED.remove(v); }
+                            restore(v);
+                            continue;
+                        }
                         if (isCommentInputLayer(v)) {
                             synchronized (ALPHA_KILLED) { ALPHA_KILLED.remove(v); }
                             restore(v);
@@ -252,7 +302,7 @@ public final class KuaishouSelfMask {
      */
     public static void clearBackground(View v) {
         if (v == null) return;
-        if (isCouponStrip(v)) { restoreBackground(v); return; }
+        if (isCouponProtected(v)) { restoreBackground(v); return; }
         // 评论输入层不摘背景：摘了输入框变透明压在评论列表上，
         // 已摘的当场还原（见 isCommentInputLayer）。
         if (isCommentInputLayer(v)) { restoreBackground(v); return; }
@@ -295,7 +345,7 @@ public final class KuaishouSelfMask {
      */
     public static void guardBackground(View v) {
         if (v == null) return;
-        if (isCouponStrip(v)) { restoreBackground(v); return; }
+        if (isCouponProtected(v)) { restoreBackground(v); return; }
         if (isCommentInputLayer(v)) { restoreBackground(v); return; }
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
@@ -358,6 +408,11 @@ public final class KuaishouSelfMask {
                         ALPHA_KILLED.remove(v);
                         continue;
                     }
+                    if (isCouponProtected(v)) {
+                        ALPHA_KILLED.remove(v);
+                        restore(v);
+                        continue;
+                    }
                     if (isCommentInputLayer(v)) {
                         ALPHA_KILLED.remove(v);
                         restore(v);
@@ -379,6 +434,10 @@ public final class KuaishouSelfMask {
             long now = android.os.SystemClock.uptimeMillis();
             for (View v : new java.util.ArrayList<View>(ORIGINAL_BG.keySet())) {
                 try {
+                    if (isCouponProtected(v)) {
+                        restoreBackground(v);
+                        continue;
+                    }
                     if (scrollingContentToRescue(v)) {
                         // 内容层误登记：注销名单，宿主刷回的 drawable 不动，
                         // 更不许走到下面「改压 alpha」那一步删掉整块内容。
@@ -524,6 +583,7 @@ public final class KuaishouSelfMask {
                         && hgt <= limitH
                         && t >= band.top - topSlack
                         && containerOk
+                        && !isCouponProtected(v)
                         && !isProtected(v);
                 if (candidate && (v.getBackground() != null || v.getForeground() != null)) {
                     if (added < 8) {
@@ -703,7 +763,11 @@ public final class KuaishouSelfMask {
     /** 归零并把原值记下来（重复调用不会覆盖第一次记下的原值）。 */
     public static void mask(View v) {
         if (v == null) return;
-        if (isCouponStrip(v)) return;
+        if (isCouponProtected(v)) {
+            synchronized (ALPHA_KILLED) { ALPHA_KILLED.remove(v); }
+            restore(v);
+            return;
+        }
         // 评论输入层绝不压 alpha，已压的当场救援还原——
         // wipeBand/killBandHard/reclear 哪条路进来都堵在这里。
         if (isCommentInputLayer(v)) {

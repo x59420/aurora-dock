@@ -54,6 +54,11 @@ public final class KuaishouAdapter extends HostAdapter {
                                         android.view.View layerView) {
         return KuaishouChrome.drawerOpen(decor, bar, shield, layerView);
     }
+    @Override public boolean sheetOpen(android.app.Activity act, android.view.View decor,
+                                       android.view.View bar, android.view.View shield,
+                                       android.view.View layerView) {
+        return KuaishouChrome.commentSheetOpen(decor);
+    }
     @Override public int selectedTabProbe(android.app.Activity act, android.view.ViewGroup bar,
                                           java.util.List<android.view.View> tabs) {
         return KuaishouChrome.probeSelected(bar);
@@ -80,6 +85,10 @@ public final class KuaishouAdapter extends HostAdapter {
                                                 android.view.ViewGroup bar) {
         return KuaishouChrome.probeSelected(bar) == KuaishouPages.feedCollapseTab();
     }
+    /** 精选整页恢复原生、只不动采样（用户 2026-12-20 21:08「恢复原生」，
+     *  同拼多多多多视频口径；Dock 后可能露出原生底色带，用户已接受）。
+     *  进精选停延伸/摘底色/占位回收并还原已动过的，采样照常。 */
+    @Override public boolean videoPageKeepNative() { return true; }
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return KuaishouSweep.bandHardClear(); }

@@ -344,14 +344,23 @@ public final class InstagramSheet {
      *  不一定整宽，宽 ≥25% 屏宽、高 ≥40、alpha ≥0.1 的可见子层
      *  就算；空 stub 没有）。 */
     private static boolean hasAnyVisibleContent(View root, int sw) {
+        // 2026-12-20 21:37 日志：首页＋点开后 bottom_sheet_camera_container
+        // 几何过闸、content 恒 false，1.2s 自愈把 Dock 放回创作页上
+        // （连环「点击未开面板，自愈摆回」）。旧遍历不可见祖先整棵剪掉、
+        // 预算只有 600：相机内容挂在不可见/低 alpha 包装层下或树太深
+        // 就永远认不到。改深搜、不剪不可见祖先（节点本身可见才计数）、
+        // 相机预览面（Surface/Texture）整宽即算内容，预算放大。
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
-        int budget = 600;
+        int budget = 8000;
         while (!q.isEmpty() && budget-- > 0) {
             View v = q.poll();
-            if (v == null || v.getVisibility() != View.VISIBLE) continue;
-            if (v != root && v.getWidth() >= sw * 0.25f && v.getHeight() >= 40
-                    && v.getAlpha() >= 0.1f) {
+            if (v == null) continue;
+            if (v != root && v.getVisibility() == View.VISIBLE
+                    && v.getWidth() >= sw * 0.25f && v.getHeight() >= 40
+                    && (v.getAlpha() >= 0.1f
+                            || v instanceof android.view.SurfaceView
+                            || v instanceof android.view.TextureView)) {
                 return true;
             }
             if (v instanceof ViewGroup) {
@@ -360,6 +369,74 @@ public final class InstagramSheet {
             }
         }
         return false;
+    }
+
+    /**
+     * 相机/创建容器子树指纹：节点数+可见节点数+可见尺寸和揉成一个数。
+     * 容器是常驻 stub（首页也挂着、几何过闸、没内容），光看在不在
+     * 分不清创作页开没开；点＋当刻（宿主监听器之前）记基线，复查时
+     * 指纹变了=内容进来了=创作页开着，变回基线=关了。找不到容器
+     * 返回 -1。只在点击收起复查时问，不当通用判据。
+     */
+    public static long createContainerStats(View decor, View bar,
+                                            View shield, View layerView) {
+        try {
+            if (!(decor instanceof ViewGroup)) return -1L;
+            int sw = decor.getWidth();
+            int sh = decor.getHeight();
+            if (sw <= 0 || sh <= 0) return -1L;
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 16000;
+            View container = null;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                if (v == bar || v == shield || v == layerView) continue;
+                String nm = idNameOf(v);
+                if (nm != null && v.getAlpha() >= 0.5f
+                        && (nm.contains("bottom_sheet_camera")
+                                || nm.contains("camera_container")
+                                || nm.contains("creation_container")
+                                || nm.contains("create_container"))
+                        && v.getWidth() >= sw * 0.7f
+                        && v.getHeight() >= sh * 0.5f) {
+                    container = v;
+                    break;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        q.add(g.getChildAt(i));
+                    }
+                }
+            }
+            if (container == null) return -1L;
+            long nodes = 0L;
+            long visible = 0L;
+            long sizeSum = 0L;
+            ArrayDeque<View> stack = new ArrayDeque<View>();
+            stack.add(container);
+            int innerBudget = 8000;
+            while (!stack.isEmpty() && innerBudget-- > 0) {
+                View v = stack.poll();
+                if (v == null) continue;
+                nodes++;
+                if (v.getVisibility() == View.VISIBLE) {
+                    visible++;
+                    sizeSum += (long) v.getWidth() * 31L + v.getHeight();
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        stack.add(g.getChildAt(i));
+                    }
+                }
+            }
+            return nodes * 1000003L + visible * 1009L + sizeSum;
+        } catch (Throwable ignored) {
+            return -1L;
+        }
     }
 
     /** 常驻空容器（stub/事务容器关面板时还在树里）不算面板：

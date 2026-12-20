@@ -105,6 +105,19 @@ public final class InstagramBackdrop {
         samplerBlocked = blocked;
     }
 
+    /** 长按拖胶囊期间的静默：只放宽视频层不健康重扫，采样泵不降速
+     *  （用户 2026-12-20 21:39 怕采样又延迟；复核 a683ed8：拖动卡主因是
+     *  跨格急扫每 50ms 多趟全树遍历，采样泵 25ms 是恒定背景负载、别家
+     *  快泵宿主也有，且 IG 玻璃背景主要靠 TextureView painter 实时带纹理、
+     *  位图泵只垫底，降泵速对治卡贡献小、却可能让垫底帧变旧，故撤掉）。
+     *  重扫不是采样本身，是层认丢时找视频层的 8000 节点全树扫；拖动中
+     *  放宽到 300ms，松手立刻恢复 100ms，层重认最多晚一拍。 */
+    private boolean dragQuiet;
+
+    public void setDragQuiet(boolean quiet) {
+        dragQuiet = quiet;
+    }
+
     public boolean hasSampler() { return sampler != null; }
 
     /** TextureView 实时路（宿主能力位 textureLiveBackdrop）：painter 画树
@@ -723,6 +736,10 @@ public final class InstagramBackdrop {
         long now = SystemClock.uptimeMillis();
         long rescanGap = (layers.isEmpty() || !hasUsableVideoFrame())
                 ? RESCAN_UNHEALTHY_MS : RESCAN_MS;
+        // 拖动中不健康重扫从 100ms 放宽到 300ms：collect 上限 8000 节点，
+        // 切格翻页时层认丢正好赶上拖动，每 100ms 一趟全树扫最吃帧。
+        // 采样泵本身不降速（用户 2026-12-20 21:39 怕采样延迟）。
+        if (dragQuiet) rescanGap = Math.max(rescanGap, 300L);
         if (now - lastScan > rescanGap) {
             rescanLayers(c, now);
         }

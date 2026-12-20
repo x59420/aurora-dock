@@ -238,10 +238,14 @@ public final class PddChrome {
             // 视频页只跑整组那套，悬浮钮记账先还原防双重上抬；离开视频页
             // 反过来还原视频记账，悬浮钮照常。
             if (PddDock.videoPage()) {
-                // 多多视频保留原生（用户 2026-12-17 定）：控件不整组抬高，
-                // 已抬的全部放回；悬浮钮记账也还原防双重位移。
+                // 多多视频整页恢复原生（用户 2026-12-20 21:05）：
+                // 内容铺满屏底（PddDock.restoreContentInset）盖住
+                // 父容器灰黑带，底部控件层整组上移 reserve 回原生
+                // 位（评论栏/文案/右侧栏/进度条相对位置不变）。
+                // 悬浮钮记账还原防双重位移。采样不动。
                 restoreLifts(st.lifted, null);
-                restoreLifts(st.videoLifted, null);
+                scanPddVideoControls(bar, origBarH, st, root, rootW, rootH,
+                        barTop, d);
                 return;
             }
             restoreLifts(st.videoLifted, null);
@@ -361,6 +365,120 @@ public final class PddChrome {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * 多多视频底部控件层整组回原生位：内容铺满屏底后，锚在内容
+     * 底边的控件层（评论栏/文案/右侧操作栏/进度条）会沉进原生
+     * 底栏带一个 reserve；把沉进带内的最外层控件层统一上移
+     * reserve，相对位置不变、底边停回原生位。判据认几何+语义：
+     * 顶在屏下半、底沉进底栏带、含可点或文字、不含视频面
+     * （Surface/Texture 的容器是画面本身，永不抬）、自家玻璃层
+     * 不碰。没沉（冷启动直进、宿主自己已留占位）就不抬，自校准。
+     * 固定量、出现即在原生位；绘制前守卫已钉 videoLifted 防上跑。
+     */
+    private static void scanPddVideoControls(ViewGroup bar, int origBarH,
+            FabState st, ViewGroup root, int rootW, int rootH,
+            int barTop, float d) {
+        int reserve = origBarH > 0 ? origBarH : bar.getHeight();
+        if (reserve <= 0) return;
+        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+        stack.add(root);
+        java.util.HashSet<View> matched = new java.util.HashSet<View>();
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 6000) {
+            View v = stack.poll();
+            if (v == null || v == bar) continue;
+            String cn = v.getClass().getName();
+            if (cn.startsWith("com.aurora.dock")) continue;
+            if (isPddVideoControlLayer(v, rootW, rootH, barTop, d)) {
+                PddLayoutGuard.ownTranslationY(v, 0f, -reserve);
+                if (v.getTranslationY() != -reserve) {
+                    v.setTranslationY(-reserve);
+                }
+                st.videoLifted.put(v, (float) reserve);
+                matched.add(v);
+                continue;
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    stack.add(g.getChildAt(i));
+                }
+            }
+        }
+        // 不再命中的只还原已脱离窗口的（翻页新层进来、旧层回收）；
+        // 还挂在窗口上的保持原生位不沉，离开视频页整组还原。
+        java.util.HashSet<View> keep = new java.util.HashSet<View>(matched);
+        for (View v : new ArrayList<View>(st.videoLifted.keySet())) {
+            if (v != null && v.isAttachedToWindow()) keep.add(v);
+        }
+        restoreLifts(st.videoLifted, keep);
+        long sig = matched.size() * 100000L + reserve;
+        if (sig != st.diagSig) {
+            st.diagSig = sig;
+            StringBuilder names = new StringBuilder();
+            for (View v : matched) {
+                if (names.length() > 0) names.append('/');
+                names.append(v.getClass().getSimpleName());
+            }
+            Glass.log("Dock:拼多多视频控件回原生位 层=" + matched.size()
+                    + " 量=" + reserve + "px barTop=" + barTop
+                    + " 类=" + names);
+        }
+    }
+
+    /** 沉进底栏带的底部控件层（评论栏/文案/右侧栏/进度条）。 */
+    private static boolean isPddVideoControlLayer(View v, int rootW,
+            int rootH, int barTop, float d) {
+        if (!v.isShown() || v.getAlpha() <= 0.02f) return false;
+        int w = v.getWidth();
+        int h = v.getHeight();
+        if (w < 36f * d || h < 2f * d) return false;
+        if (h > rootH * 0.55f) return false;
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        int rawBottom = loc[1] + h - Math.round(v.getTranslationY());
+        int rawTop = rawBottom - h;
+        if (rawTop < rootH * 0.42f) return false;
+        if (rawBottom <= barTop + 16f * d) return false;
+        if (rawBottom > rootH + 24f * d) return false;
+        // 全宽薄进度条无文字无可点也认。
+        boolean progress = h <= 6f * d && w >= rootW * 0.8f;
+        // 子树查：含视频面的是画面容器不抬（往下找控件层）；
+        // 含可点/文字的才是控件层，纯渐变遮罩不抬（留着盖画面）。
+        boolean hasControl = progress;
+        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+        stack.add(v);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 256) {
+            View u = stack.poll();
+            if (u == null) continue;
+            String cn = u.getClass().getName();
+            if (cn.contains("SurfaceView") || cn.contains("TextureView")) {
+                return false;
+            }
+            if (u.isClickable()) hasControl = true;
+            if (u instanceof TextView) {
+                CharSequence t = ((TextView) u).getText();
+                CharSequence hint = ((TextView) u).getHint();
+                if ((t != null && t.length() > 0)
+                        || (hint != null && hint.length() > 0)) {
+                    hasControl = true;
+                }
+            }
+            if (u.getContentDescription() != null
+                    && u.getContentDescription().length() > 0) {
+                hasControl = true;
+            }
+            if (u instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) u;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    stack.add(g.getChildAt(i));
+                }
+            }
+        }
+        return hasControl;
     }
 
     /** 还原记账里的抬高（matched 里的保留）；只摘自己那份量，宿主偏移保留。 */

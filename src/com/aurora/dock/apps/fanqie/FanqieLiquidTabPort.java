@@ -151,7 +151,7 @@ public final class FanqieLiquidTabPort {
             ViewGroup content = (ViewGroup) contentV;
             // 玻璃的折射 / 内阴影会溢出底栏边界，容器必须放开裁剪（LiquidTab 装完必做的一步）。
             if (content.getClipChildren() && content.getChildCount() > 0) content.setClipChildren(false);
-            if (content.getClipToPadding()) content.setClipToPadding(false);
+            FanqieChrome.relaxClipToPaddingBottom(content);
         }
 
         // 底栏自己：底色 / 着色。
@@ -186,8 +186,9 @@ public final class FanqieLiquidTabPort {
                     if (parent.getBackgroundTintList() != null) parent.setBackgroundTintList(null);
                 } catch (Throwable ignored) {
                 }
-                if (parent.getClipChildren()) parent.setClipChildren(false);
-                if (parent.getClipToPadding()) parent.setClipToPadding(false);
+                if (!FanqieChrome.isVerticalScroll(parent)
+                        && parent.getClipChildren()) parent.setClipChildren(false);
+                FanqieChrome.relaxClipToPaddingBottom(parent);
             }
             ViewParent up = parent.getParent();
             parent = up instanceof ViewGroup ? (ViewGroup) up : null;
@@ -255,6 +256,8 @@ public final class FanqieLiquidTabPort {
         for (int i = 0; i < count; i++) {
             View child = parent.getChildAt(i);
             if (child == null || child == bar) continue;
+            // 滚动内层和顶部连成一体，边距/padding 不动（书城 21:20）。
+            if (FanqieChrome.insideVerticalScroll(child)) continue;
             if (child.getVisibility() != View.VISIBLE) continue;
             int w = child.getWidth();
             // 只碰整宽的那几层：页面根 / 分页容器。行内控件、卡片、按钮一律不动。
@@ -277,7 +280,7 @@ public final class FanqieLiquidTabPort {
                             && child.getHeight() >= parent.getHeight() * 0.5f) {
                         child.setPadding(child.getPaddingLeft(), child.getPaddingTop(),
                                 child.getPaddingRight(), 0);
-                        ((ViewGroup) child).setClipToPadding(false);
+                        FanqieChrome.relaxClipToPaddingBottom((ViewGroup) child);
                         fixed[0]++;
                     }
                 } catch (Throwable ignored) {

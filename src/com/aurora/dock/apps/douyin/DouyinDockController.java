@@ -57,6 +57,11 @@ public final class DouyinDockController {
     /** 最近一次认栏失败原因/近失候选，诊断行用（2026-12-20 仍不识别且无行）。 */
     private static String lastFail = "";
     private static long lastAttemptLogAt;
+    /** 诊断转储记账：每个活动实例只打一次，防页面信号反复耗尽刷爆日志。 */
+    private static final WeakHashMap<Activity, Boolean> TREE_DUMPED = new WeakHashMap<>();
+    private static final int DUMP_MAX_PRINT = 260;
+    private static final int DUMP_MAX_DEPTH = 40;
+    private static final int DUMP_BATCH_LINES = 40;
 
     private DouyinDockController() {
     }
@@ -239,6 +244,11 @@ public final class DouyinDockController {
             TRYING_SINCE.remove(act);
             Glass.log("抖音:重试 " + MAX_TRIES + " 次仍没认到原生底栏，等页面信号再试 失败="
                     + lastFail);
+            // 2026-12-20 诊断版（用户批准，只加诊断不改判据）：抖音
+            // 41.6.0 两轮重试遍历恒 125、无 root_view、无底部候选行，
+            // 底栏不在可见树整宽行形态。耗尽时把下四分之一视图树
+            // 整棵打进日志，一次看清底栏在哪层/什么 id/什么几何。
+            dumpBottomTree(act);
             return;
         }
         MAIN.postDelayed(() -> attempt(act, tries + 1), RETRY_MS);
@@ -510,6 +520,203 @@ public final class DouyinDockController {
         bar.getLocationInWindow(loc);
         return bar.getClass().getSimpleName() + " " + bar.getWidth() + "x"
                 + bar.getHeight() + "@" + loc[0] + "," + loc[1];
+    }
+
+    // ------------------------------------------------------------ 诊断转储
+    // 只打日志，不改任何判据行为（2026-12-20 用户批准的诊断版）。
+    // 认栏耗尽时打：主窗口 + 其它窗口根，下四分之一相交节点在前
+    // （DFS 序、含全屏祖先链），其它位置的不可见节点在后——底栏若
+    // 被藏在不可见祖先下或挂在别的窗口，这两段里必有一段能看到它。
+    // 不剪枝：不可见子树照样往下走。打印/深度/遍历三上限防爆日志，
+    // 分批 40 行、间隔 1.3 秒发，避开 LogBus 待发队列 300 行上限。
+
+    private static void dumpBottomTree(final Activity act) {
+        try {
+            if (act == null || TREE_DUMPED.containsKey(act)) return;
+            View decor = act.getWindow() == null ? null
+                    : act.getWindow().getDecorView();
+            if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) {
+                // decor 没就绪打出来也是空树，且会烧掉每活动一次的名额。
+                Glass.log("抖音树:decor未就绪，跳过转储（不记账，下轮耗尽再打）");
+                return;
+            }
+            TREE_DUMPED.put(act, Boolean.TRUE);
+            List<String> bottom = new ArrayList<>();
+            List<String> hidden = new ArrayList<>();
+            int[] stats = new int[3]; // 遍历 / 深度截断 / 收集溢出
+            bottom.add("抖音树:开始 decor=" + decor.getWidth() + "x"
+                    + decor.getHeight() + " 活动=" + act.getClass().getName()
+                    + " 失败=" + lastFail);
+            collectRoot(decor, "主窗口", bottom, hidden, stats);
+            for (View root : otherWindowRoots(decor, bottom)) {
+                collectRoot(root, "其它窗口", bottom, hidden, stats);
+            }
+            List<String> lines = new ArrayList<>();
+            int takeBottom = Math.min(bottom.size(), DUMP_MAX_PRINT);
+            lines.addAll(bottom.subList(0, takeBottom));
+            int dropped = bottom.size() - takeBottom;
+            int takeHidden = Math.min(hidden.size(), DUMP_MAX_PRINT - takeBottom);
+            if (takeHidden > 0) {
+                lines.add("抖音树:--- 其它位置不可见节点（下四分之一之外）---");
+                lines.addAll(hidden.subList(0, takeHidden));
+            }
+            dropped += hidden.size() - takeHidden;
+            lines.add("抖音树:结束 遍历=" + stats[0] + " 打印=" + (lines.size() - 1)
+                    + (dropped > 0 ? " 截断未打=" + dropped : "")
+                    + (stats[1] > 0 ? " 深度截断=" + stats[1] : "")
+                    + (stats[2] > 0 ? " 收集溢出=" + stats[2] : ""));
+            emitDumpLines(lines, 0);
+        } catch (Throwable t) {
+            Glass.log("抖音树:转储失败 " + t);
+        }
+    }
+
+    private static void emitDumpLines(final List<String> lines, final int from) {
+        int to = Math.min(lines.size(), from + DUMP_BATCH_LINES);
+        for (int i = from; i < to; i++) Glass.log(lines.get(i));
+        if (to < lines.size()) {
+            MAIN.postDelayed(() -> emitDumpLines(lines, to), 1300L);
+        }
+    }
+
+    /** 底栏可能挂在别的窗口（弹窗/悬浮窗）：枚举全部窗口根，失败只打一行。 */
+    private static List<View> otherWindowRoots(View decor, List<String> note) {
+        List<View> out = new ArrayList<>();
+        try {
+            Class<?> g = Class.forName("android.view.WindowManagerGlobal");
+            Object inst = g.getMethod("getInstance").invoke(null);
+            java.lang.reflect.Field f = g.getDeclaredField("mViews");
+            f.setAccessible(true);
+            Object views = f.get(inst);
+            if (views instanceof List) {
+                for (Object o : (List<?>) views) {
+                    if (o instanceof View && o != decor) out.add((View) o);
+                }
+            }
+            note.add("抖音树:窗口根总数=" + (out.size() + 1)
+                    + " 其它窗口=" + out.size());
+        } catch (Throwable t) {
+            note.add("抖音树:其它窗口枚举失败 " + t.getClass().getSimpleName());
+        }
+        return out;
+    }
+
+    private static void collectRoot(View root, String tag, List<String> bottom,
+            List<String> hidden, int[] stats) {
+        int quarterTop = root.getHeight() * 3 / 4;
+        bottom.add("抖音树:[" + tag + "] 根=" + root.getClass().getName()
+                + " " + root.getWidth() + "x" + root.getHeight()
+                + " 下四分之一y>=" + quarterTop);
+        collectNode(root, 0, quarterTop, root.getHeight(), bottom, hidden, stats);
+    }
+
+    private static void collectNode(View v, int depth, int quarterTop, int rootH,
+            List<String> bottom, List<String> hidden, int[] stats) {
+        if (v == null || stats[0]++ > 20000) return;
+        int[] loc = new int[2];
+        try {
+            v.getLocationInWindow(loc);
+        } catch (Throwable ignored) {
+        }
+        boolean intersects = loc[1] + Math.max(v.getHeight(), 1) > quarterTop
+                && loc[1] <= rootH;
+        boolean invisible = v.getVisibility() != View.VISIBLE
+                || v.getAlpha() <= 0.01f;
+        boolean label = hasTabLabel(v);
+        if (intersects || label) {
+            if (bottom.size() < 400) {
+                bottom.add(describeNode(v, depth, loc, invisible, label));
+            } else {
+                stats[2]++;
+            }
+        } else if (invisible) {
+            if (hidden.size() < 400) {
+                hidden.add(describeNode(v, depth, loc, true, false));
+            } else {
+                stats[2]++;
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            if (depth >= DUMP_MAX_DEPTH) {
+                if (g.getChildCount() > 0) stats[1]++;
+                return;
+            }
+            for (int i = 0; i < g.getChildCount(); i++) {
+                collectNode(g.getChildAt(i), depth + 1, quarterTop, rootH,
+                        bottom, hidden, stats);
+            }
+        }
+    }
+
+    private static boolean hasTabLabel(View v) {
+        try {
+            CharSequence cd = v.getContentDescription();
+            if (cd != null && isTabLabel(cd.toString().trim())) return true;
+            if (v instanceof TextView) {
+                CharSequence t = ((TextView) v).getText();
+                if (t != null && isTabLabel(t.toString().trim())) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static boolean isTabLabel(String text) {
+        if (text.isEmpty() || text.length() > 12) return false;
+        for (String label : TAB_LABELS) {
+            if (text.equalsIgnoreCase(label) || text.startsWith(label)) return true;
+        }
+        return false;
+    }
+
+    private static String describeNode(View v, int depth, int[] loc,
+            boolean invisible, boolean label) {
+        StringBuilder sb = new StringBuilder("抖音树 ");
+        for (int i = 0; i < Math.min(depth, 24); i++) sb.append(' ');
+        sb.append('d').append(depth).append(' ');
+        String cls = v.getClass().getName();
+        if (cls.length() > 90) cls = "…" + cls.substring(cls.length() - 89);
+        sb.append(cls);
+        String idName = "-";
+        try {
+            if (v.getId() != View.NO_ID) {
+                idName = v.getResources().getResourceEntryName(v.getId());
+            }
+        } catch (Throwable t) {
+            idName = "0x" + Integer.toHexString(v.getId());
+        }
+        sb.append(" id=").append(idName);
+        sb.append(" @").append(loc[0]).append(',').append(loc[1])
+                .append(' ').append(v.getWidth()).append('x').append(v.getHeight());
+        sb.append(" 子=").append(v instanceof ViewGroup
+                ? ((ViewGroup) v).getChildCount() : 0);
+        sb.append(' ').append(v.getVisibility() == View.VISIBLE ? "V"
+                : v.getVisibility() == View.INVISIBLE ? "I" : "G");
+        sb.append(" a=").append(Math.round(v.getAlpha() * 100f)).append('%');
+        sb.append(" 点=").append(v.isClickable() ? 1 : 0);
+        sb.append(" 附=").append(v.isAttachedToWindow() ? 1 : 0);
+        if (invisible) sb.append(" 【隐】");
+        if (label) sb.append(" 【签】");
+        try {
+            if (v instanceof TextView) {
+                CharSequence t = ((TextView) v).getText();
+                if (t != null && t.length() > 0) {
+                    sb.append(" 文=\"").append(shortText(t)).append('"');
+                }
+            }
+            CharSequence cd = v.getContentDescription();
+            if (cd != null && cd.length() > 0) {
+                sb.append(" 述=\"").append(shortText(cd)).append('"');
+            }
+        } catch (Throwable ignored) {
+        }
+        return sb.toString();
+    }
+
+    private static String shortText(CharSequence s) {
+        String t = s.toString().replace('\n', ' ').replace('\r', ' ').trim();
+        return t.length() > 24 ? t.substring(0, 24) + "…" : t;
     }
 
     private static void wireSampler(Activity act, DouyinBackdrop backdrop) {

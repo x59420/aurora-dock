@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
@@ -82,17 +84,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -103,7 +108,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -115,17 +122,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.aurora.dock.iso.SettingsModel
 import com.aurora.dock.liquid.LiquidBottomTab
 import com.aurora.dock.liquid.LiquidBottomTabs
+import com.aurora.dock.liquid.LocalLiquidBottomTabSample
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.effects.blur
+import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -589,14 +600,9 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette) {
             Row(
                 Modifier.fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    // 用户定（2026-12-19 23:48-23:49）：不用
-                    // 独特方案，现开关按钮放大、文字加大即可，
-                    // 和分类行不用对齐；但卡框还是原来的大小。
-                    // 原卡高约 72.7dp（0.2.52 截图量：上下
-                    // 内边距 16+16 + 两行文字约 40.7dp），按钮
-                    // 40dp 不撑高，撑高的是放大后的两行文字
-                    // （约 46dp）；上下内边距收到 13dp 抵掉，
-                    // 卡框回到原高，按钮/文字放大保留。
+                    // 用户定（2026-12-20 20:45）：开关文字
+                    // 和分类行一样大小（标题 17sp、副标题
+                    // 14sp）；电源按钮放大保留。
                     .padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -619,11 +625,11 @@ private fun HostsPage(state: SettingsModel, log: LogBridge?, pal: Palette) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("启用液态玻璃 Dock", color = pal.fg, fontSize = 20.sp,
+                    Text("启用液态玻璃 Dock", color = pal.fg, fontSize = 17.sp,
                         fontWeight = FontWeight.Medium)
                     Text(
                         "关掉恢复原生底栏",
-                        color = pal.sub, fontSize = 15.sp,
+                        color = pal.sub, fontSize = 14.sp,
                     )
                 }
             }
@@ -1081,7 +1087,14 @@ private fun PhonePreview(
             }
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                    // Miuix 实际栏更宽更扁（左右边距 24dp、
+                    // 最大宽 400dp），预览里横向只留 2dp 把栏
+                    // 撑宽，配合下面单独的缩放系数，高宽比才
+                    // 和实际一致；Liquid 预览保持 8dp 不动。
+                    .padding(
+                        horizontal = if (floatingBarStyle == 1) 8.dp else 2.dp,
+                        vertical = 8.dp,
+                    )
                     // 按住预览底栏锁页面：down 在 Initial pass
                     // 先回调上层禁 Pager 翻页/LazyColumn 滚动
                     // （长按拖动时锁已生效，页面不跟着滑），
@@ -1125,10 +1138,17 @@ private fun PhonePreview(
                 // 胶囊会被挤成竖椭圆（截图变形根因）。按真机四格宽
                 // 约 276dp 等比缩密度渲染：宽高、图标、文字、模糊
                 // 一起缩，比例与真机一致；采样坐标是 px，不受影响。
+                // Miuix 实际栏宽约 360dp、高 54dp（高宽比约 15%），
+                // 共用 0.58 缩放塞进 160dp 宽会显胖显高（约 20%）；
+                // 单独降到 0.50 并撑宽到 172dp，预览高约 27dp、
+                // 高宽比约 16%，和实际扁平比例一致，图标文字等比
+                // 缩小不挤压。Liquid 预览缩放不变。
                 val baseDensity = LocalDensity.current
                 CompositionLocalProvider(
                     LocalDensity provides Density(
-                        baseDensity.density * 0.58f, baseDensity.fontScale,
+                        baseDensity.density *
+                            if (floatingBarStyle == 1) 0.58f else 0.50f,
+                        baseDensity.fontScale,
                     )
                 ) {
                 if (floatingBarStyle == 1) {
@@ -1151,9 +1171,11 @@ private fun PhonePreview(
                             selected = selected == index,
                             onClick = { activate(index) },
                         ) {
-                            val nearest = progressValue.roundToInt()
-                                .coerceIn(0, tabs.lastIndex)
-                            val ink = if (index == nearest) pal.accent else Color.White
+                            // 同应用 Dock：取样层全格按强调色画，胶囊
+                            // 裁到哪、哪部分变色（照一半显一半）；
+                            // 主层全格原色，不再整格跳变。
+                            val sampled = LocalLiquidBottomTabSample.current
+                            val ink = if (sampled) pal.accent else Color.White
                             Icon(icon, contentDescription = label, tint = ink,
                                 modifier = Modifier.size(24.dp))
                             Text(label, color = ink, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
@@ -1163,14 +1185,14 @@ private fun PhonePreview(
                 } else {
                     // Miuix 预览：官方 GlassNavigationBar 本体，
                     // 同四格标签/选中态，采样预览壁纸。
-                    GlassNavigationBar(
+                    MiuixCoverageNavigationBar(
                         items = tabs.map { (icon, label) ->
                             GlassNavigationItem(
                                 icon = icon,
                                 label = label,
                             )
                         },
-                        selectedIndex = selected
+                        selected = selected
                             .coerceIn(0, tabs.lastIndex),
                         onSelect = { selected = it },
                         backdrop = previewMiuixGlassBackdrop,
@@ -1806,6 +1828,283 @@ private fun TabIcon(index: Int, ink: Color) {
 }
 
 /**
+ * Miuix 官方底栏 + 覆盖比例高亮（用户 2026-12-20 定，同应用
+ * Dock）：官方 GlassNavigationBar 的指示器跟手，但图标/文字
+ * 只认 selectedIndex 整格变色、松手才换，不跟手。这里把官方
+ * 栏的选中/未选中色都设成原色，再在上面叠一层全格强调色的
+ * 图标/文字，按指示器当前左右边界裁剪——圈照到一半，那一半
+ * 变色、另一半原色。指示器边界在 Initial pass 旁观同一手势
+ * 按官方几何/弹簧镜像（不消费事件，官方拖动照常），裁剪边界
+ * 与官方指示器同帧同位。实际底栏与主题预览共用。
+ */
+@Composable
+private fun MiuixCoverageNavigationBar(
+    items: List<GlassNavigationItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: LayerBackdrop?,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val scope = rememberCoroutineScope()
+    val selectedNow by rememberUpdatedState(selected)
+    var barWidthPx by remember { mutableIntStateOf(0) }
+    var dragging by remember { mutableStateOf(false) }
+    var pressedIndex by remember { mutableIntStateOf(-1) }
+    val left = remember { Animatable(0f) }
+    val right = remember { Animatable(0f) }
+    // 官方 GlassMotion 弹簧换算：stiffness=(2π/response)²。
+    fun edgeSpring(leading: Boolean): SpringSpec<Float> =
+        if (leading) spring(dampingRatio = 0.7f, stiffness = 247f)
+        else spring(dampingRatio = 0.75f, stiffness = 158f)
+    fun animateIndicator(
+        newLeft: Float, newRight: Float,
+        leftSpring: SpringSpec<Float>, rightSpring: SpringSpec<Float>,
+    ) {
+        if (left.targetValue == newLeft && right.targetValue == newRight) return
+        scope.launch { left.animateTo(newLeft, leftSpring) }
+        scope.launch { right.animateTo(newRight, rightSpring) }
+    }
+    fun slotWidthPx(width: Float): Float = with(density) {
+        ((width - 16.dp.toPx()) / items.size).coerceAtLeast(0f)
+    }
+    fun restingLeftPx(index: Int, width: Float): Float =
+        with(density) { 3.dp.toPx() } + index * slotWidthPx(width)
+    // 静止/切页：指示器滑到选中格（同官方 LaunchedEffect 口径）。
+    LaunchedEffect(selected, barWidthPx, items.size) {
+        if (dragging || barWidthPx <= 0) return@LaunchedEffect
+        val width = barWidthPx.toFloat()
+        if (width <= with(density) { 16.dp.toPx() }) return@LaunchedEffect
+        val targetLeft = restingLeftPx(selected, width)
+        val targetRight = targetLeft + slotWidthPx(width) +
+            with(density) { 10.dp.toPx() }
+        if (right.value <= left.value) {
+            left.snapTo(targetLeft)
+            right.snapTo(targetRight)
+        } else {
+            animateIndicator(
+                targetLeft, targetRight,
+                edgeSpring(targetLeft <= left.value),
+                edgeSpring(targetLeft > left.value),
+            )
+        }
+    }
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressedIndex >= 0) 0.9f else 1f,
+        animationSpec = spring(
+            dampingRatio = 0.99f,
+            stiffness = if (pressedIndex >= 0) 1755f else 438f,
+        ),
+        label = "miuixCoveragePressScale",
+    )
+    val scheme = MiuixTheme.colorScheme
+    val accent = if (MiuixTheme.isDynamicColor) scheme.primary
+        else scheme.onBackground
+    val labelSize = with(density) {
+        if (fontScale >= 1.6f) 16.dp.toSp() else 11.dp.toSp()
+    }
+    val baseLabelStyle = MiuixTheme.textStyles.footnote2
+    val labelStyle = remember(baseLabelStyle, labelSize) {
+        baseLabelStyle.copy(fontSize = labelSize)
+    }
+    Box(
+        modifier
+            .onSizeChanged { barWidthPx = it.width }
+            // Initial pass 只旁观不消费：官方栏 Main pass 照常
+            // 拖动/切页，这里镜像指示器边界给裁剪层。
+            .pointerInput(items.size, isLtr, density) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(false, PointerEventPass.Initial)
+                    val width = size.width.toFloat()
+                    val contentStart = 8.dp.toPx()
+                    if (width <= contentStart * 2 ||
+                        down.position.y > 54.dp.toPx() ||
+                        down.position.x < 0f || down.position.x > width
+                    ) return@awaitEachGesture
+                    val slot = (width - contentStart * 2) / items.size
+                    val chipW = slot + 10.dp.toPx()
+                    fun logicalX(x: Float) =
+                        if (isLtr) x else width - x
+                    fun indexAt(x: Float): Int =
+                        ((x - contentStart) / slot).toInt()
+                            .coerceIn(0, items.lastIndex)
+                    val downX = logicalX(down.position.x)
+                    var selectionX = downX
+                    var current = indexAt(downX)
+                    pressedIndex = current
+                    dragging = true
+                    val pressedLeft = 3.dp.toPx() + current * slot
+                    animateIndicator(
+                        pressedLeft, pressedLeft + chipW,
+                        edgeSpring(pressedLeft <= left.value),
+                        edgeSpring(pressedLeft > left.value),
+                    )
+                    var grabOffset = Float.NaN
+                    try {
+                        while (true) {
+                            val event =
+                                awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes
+                                .firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            val pointerDelta = change.positionChange().x
+                            val delta =
+                                if (isLtr) pointerDelta else -pointerDelta
+                            selectionX += delta
+                            if (grabOffset.isNaN()) {
+                                if (abs(selectionX - downX) <
+                                    viewConfiguration.touchSlop
+                                ) {
+                                    pressedIndex = indexAt(selectionX)
+                                    continue
+                                }
+                                grabOffset = downX - pressedLeft
+                            }
+                            val x = logicalX(change.position.x)
+                            val chipLeft = (x - grabOffset)
+                                .coerceIn(
+                                    0f,
+                                    (width - chipW).coerceAtLeast(0f),
+                                )
+                            val next = indexAt(selectionX)
+                            val changed = next != current
+                            // 同官方 navigationDragTarget：同格拖动
+                            // 尾迹拉伸，跨格换边弹簧。
+                            val trail = if (changed) 0f
+                                else (abs(delta) * 4f).coerceAtMost(60f)
+                            val targetLeft =
+                                if (delta > 0f && chipLeft + chipW < width) {
+                                    chipLeft - trail
+                                } else chipLeft
+                            val targetRight =
+                                if (delta < 0f && chipLeft > 0f) {
+                                    chipLeft + chipW + trail
+                                } else chipLeft + chipW
+                            if (!changed) {
+                                val follow: SpringSpec<Float> = spring(
+                                    dampingRatio = 1f, stiffness = 1755f,
+                                )
+                                animateIndicator(
+                                    targetLeft, targetRight, follow, follow,
+                                )
+                            } else {
+                                animateIndicator(
+                                    targetLeft, targetRight,
+                                    edgeSpring(delta <= 0f),
+                                    edgeSpring(delta > 0f),
+                                )
+                            }
+                            current = next
+                            pressedIndex = next
+                        }
+                    } finally {
+                        pressedIndex = -1
+                        dragging = false
+                        // 松手后官方 onSelect 才更新选中格；稍等
+                        // 再对齐静止位（取消/点同格也能回位）。
+                        scope.launch {
+                            delay(60)
+                            if (!dragging && barWidthPx > 0) {
+                                val w = barWidthPx.toFloat()
+                                val targetLeft =
+                                    restingLeftPx(selectedNow, w)
+                                animateIndicator(
+                                    targetLeft,
+                                    targetLeft + slotWidthPx(w) +
+                                        with(density) { 10.dp.toPx() },
+                                    edgeSpring(targetLeft <= left.value),
+                                    edgeSpring(targetLeft > left.value),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+    ) {
+        GlassNavigationBar(
+            items = items,
+            selectedIndex = selected,
+            onSelect = onSelect,
+            backdrop = backdrop,
+            // 主层全格原色：选中色只由上面裁剪层按覆盖比例给。
+            selectedColor = scheme.onBackground,
+            unselectedColor = scheme.onBackground,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // 强调色层：全格强调色图标/文字，裁到指示器边界内。
+        Row(
+            Modifier.fillMaxWidth().height(54.dp)
+                .clearAndSetSemantics {}
+                .drawWithContent {
+                    val inset = 3.dp.toPx()
+                    val min = inset.coerceIn(0f, size.width / 2f)
+                    val max = (size.width - inset).coerceAtLeast(min)
+                    var l = left.value.coerceIn(min, max)
+                    var r = right.value.coerceIn(l, max)
+                    if (!isLtr) {
+                        val mirroredL = size.width - r
+                        r = size.width - l
+                        l = mirroredL
+                    }
+                    // 按压时官方指示器缩到 0.9，裁剪同步缩。
+                    val s = pressScale
+                    val cx = (l + r) / 2f
+                    l = cx + (l - cx) * s
+                    r = cx + (r - cx) * s
+                    val cy = 27.dp.toPx()
+                    val halfH = 24.dp.toPx() * s
+                    clipRect(
+                        left = l, top = cy - halfH,
+                        right = r, bottom = cy + halfH,
+                    ) { this@drawWithContent.drawContent() }
+                }
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEachIndexed { index, item ->
+                val itemAlpha by animateFloatAsState(
+                    targetValue = if (pressedIndex == index) 0.6f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = 1f, stiffness = 1755f,
+                    ),
+                    label = "miuixCoverageItemAlpha",
+                )
+                Box(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .padding(horizontal = 5.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.graphicsLayer {
+                            alpha = itemAlpha
+                        },
+                    ) {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(25.dp),
+                        )
+                        if (item.label != null) {
+                            Text(
+                                text = item.label,
+                                color = accent,
+                                style = labelStyle,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
  * Miuix 悬浮底栏（默认）：miuix-glass 官方 GlassNavigationBar
  * 本体，参数同 KernelSU 3.3.2 BottomBarMiuix（左右 padding
  * 24dp、最大宽 400dp、backdrop 不支持 RuntimeShader 时传
@@ -1818,14 +2117,14 @@ private fun MiuixFloatingBar(
 ) {
     val tabs = listOf("应用", "主题", "日志", "关于")
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        GlassNavigationBar(
+        MiuixCoverageNavigationBar(
             items = tabs.mapIndexed { index, label ->
                 GlassNavigationItem(
                     icon = tabIconVector(index),
                     label = label,
                 )
             },
-            selectedIndex = selected,
+            selected = selected,
             onSelect = onSelect,
             backdrop = backdrop,
             modifier = Modifier.padding(horizontal = 24.dp)
@@ -1876,8 +2175,10 @@ private fun SettingsDock(selected: Int, backdrop: Backdrop, dark: Boolean, accen
                         onSelect(index)
                     },
                 ) {
-                    val nearest = progressValue.roundToInt().coerceIn(0, tabs.lastIndex)
-                    val ink = if (index == nearest) accent
+                    // 同应用 Dock：取样层全格按强调色画，胶囊裁到
+                    // 哪、哪部分变色（照一半显一半）；主层全格原色。
+                    val sampled = LocalLiquidBottomTabSample.current
+                    val ink = if (sampled) accent
                         else if (dark) Color(0xFFEDEDED) else Color(0xFF161616)
                     TabIcon(index, ink)
                     Text(label, color = ink, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)

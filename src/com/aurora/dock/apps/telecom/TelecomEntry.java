@@ -59,23 +59,68 @@ public final class TelecomEntry {
     private static volatile boolean appMilestoneSent = false;
     private static volatile boolean activityMilestoneSent = false;
 
-    /** 心跳直发；Context 还没有时排队等 Application 建好补发，不静默丢。 */
+    /**
+     * 心跳直发（2026-12-20 20:44 电信还是闪退，最新日志 20:42:03 上传
+     * 整份电信零行）：fdde848 的排队补发要等 attachToApplication，崩在
+     * Application 建好之前（构造/attachBaseContext/静态初始化）队列随
+     * 进程一起没，心跳和栈都进不了 device-log.txt。现在装载当刻就借
+     * ActivityThread 的 system context 把广播先送进系统队列——发送方
+     * uid 仍是宿主进程的，接收端 ReceiverGuard 按 uid 认宿主照常放行；
+     * 广播入队后宿主进程马上死也不丢。system context 拿不到/发失败
+     * 才退回排队等 Application 建好补发。
+     */
     private static void always(String line) {
         try {
             Object app = currentApplication();
-            if (app == null) {
-                synchronized (PENDING_ALWAYS) {
-                    if (PENDING_ALWAYS.size() < 20) PENDING_ALWAYS.add(line);
-                }
+            if (app != null) {
+                flushPendingAlways();
+                LogBus.writeAlways(line);
                 return;
             }
-            flushPendingAlways();
-            LogBus.writeAlways(line);
+            if (sendDirect(systemContext(), line)) return;
+            synchronized (PENDING_ALWAYS) {
+                if (PENDING_ALWAYS.size() < 20) PENDING_ALWAYS.add(line);
+            }
         } catch (Throwable ignored) {
         }
     }
 
+    /** ActivityThread 的 system context：Application 还没建时也存在。 */
+    private static android.content.Context systemContext() {
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Object thread = at.getMethod("currentActivityThread").invoke(null);
+            if (thread == null) return null;
+            Object ctx = at.getMethod("getSystemContext").invoke(thread);
+            return ctx instanceof android.content.Context
+                    ? (android.content.Context) ctx : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 与 LogBus.writeAlways 同一条显式广播，只是 Context 由调用方给。 */
+    private static boolean sendDirect(android.content.Context ctx, String line) {
+        if (ctx == null || line == null) return false;
+        try {
+            String text = line.length() > 500 ? line.substring(0, 500) : line;
+            android.content.Intent intent =
+                    new android.content.Intent("com.aurora.dock.LOG");
+            intent.setClassName(Glass.PKG, Glass.PKG + ".LogReceiver");
+            intent.addFlags(android.content.Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+            intent.putExtra("lines", "I " + text);
+            ctx.sendBroadcast(intent);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static void flushPendingAlways() {
+        flushPendingAlways(null);
+    }
+
+    private static void flushPendingAlways(android.content.Context hint) {
         java.util.List<String> pending;
         synchronized (PENDING_ALWAYS) {
             if (PENDING_ALWAYS.isEmpty()) return;
@@ -83,7 +128,56 @@ public final class TelecomEntry {
             PENDING_ALWAYS.clear();
         }
         for (String line : pending) {
-            try { LogBus.writeAlways(line); } catch (Throwable ignored) { }
+            try {
+                if (hint != null && sendDirect(hint, line)) continue;
+                LogBus.writeAlways(line);
+            } catch (Throwable ignored) { }
+        }
+    }
+
+    private static volatile boolean attachHooked = false;
+    private static volatile boolean attachMilestoneSent = false;
+
+    /**
+     * Application.attach 钩子：宿主 attachBaseContext 和 onCreate 之前
+     * 就能拿到宿主 base context。排队心跳在这里补发、打 attach 里程碑，
+     * 崩在 attachBaseContext/onCreate 里日志也能看出崩在哪一步之后；
+     * 崩溃 handler 也在这里再包一次（宿主静态初始化后装的 handler
+     * 覆盖装载时那份时，这里补回来）。
+     */
+    private static void hookApplicationAttach() {
+        if (attachHooked) return;
+        attachHooked = true;
+        try {
+            XposedHelpers.findAndHookMethod(Application.class, "attach",
+                    android.content.Context.class, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (param.args == null || param.args.length < 1
+                                        || !(param.args[0]
+                                                instanceof android.content.Context)) {
+                                    return;
+                                }
+                                android.content.Context base =
+                                        (android.content.Context) param.args[0];
+                                if (!TelecomAssets.PKG.equals(base.getPackageName())) {
+                                    return;
+                                }
+                                installCrashLogger();
+                                flushPendingAlways(base);
+                                if (!attachMilestoneSent) {
+                                    attachMilestoneSent = true;
+                                    sendDirect(base, "[电信] Dock:入口心跳"
+                                            + " Application attach 进程=" + PROCESS_NAME);
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+        } catch (Throwable t) {
+            attachHooked = false;
+            Glass.warn("Dock:挂 Application.attach 失败 " + t);
         }
     }
 
@@ -240,6 +334,7 @@ public final class TelecomEntry {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
 
+        hookApplicationAttach();
         hookApplicationCreate();
         hookActivities();
         hookContentSignals();

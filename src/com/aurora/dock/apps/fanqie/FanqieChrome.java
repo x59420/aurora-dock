@@ -83,6 +83,12 @@ public final class FanqieChrome {
         final java.util.WeakHashMap<View, Boolean> guardAncestors =
                 new java.util.WeakHashMap<View, Boolean>();
         long fabDiagSig = Long.MIN_VALUE;
+        /** 滚动树里候选上次的未抬底边：底边随滚动变的=和卡片死连的内容元素。 */
+        final java.util.WeakHashMap<View, Integer> fabSeenBottom =
+                new java.util.WeakHashMap<View, Integer>();
+        /** 已确认和卡片连成一体随滚动走的元素：永不抬高钉屏。 */
+        final java.util.WeakHashMap<View, Boolean> fabContentAttached =
+                new java.util.WeakHashMap<View, Boolean>();
         // 闪退加固：熔断计数。异常/超时累积到阈值就停本家全部动作，
         // 宁可 Dock 退化成普通玻璃，也不拖宿主一起死（ANR 被杀看着就是闪退）。
         int faultCount;
@@ -198,6 +204,7 @@ public final class FanqieChrome {
         int visited = 0;
         int fixed = 0;
         int candidates = 0;
+        int skippedScroll = 0;
         long scanT0 = android.os.SystemClock.uptimeMillis();
         while (!stack.isEmpty() && visited++ < 5000) {
             if ((visited & 511) == 0 && overBudget(scanT0)) break;
@@ -219,14 +226,21 @@ public final class FanqieChrome {
             boolean nearBar = bottom >= barTop - tol && bottom <= barTop + barH + tol;
             boolean atBottom = bottom >= rootH - tol;
             if (!nearBar && !(atBottom && (compose || v.getPaddingBottom() > 0))) continue;
+            // 滚动容器里面的整宽高层是滚动内容（卡片区/列表和顶部连成一体），
+            // 不是页根：扩高钉死等于把内容底边锚在屏底，滑不动（用户
+            // 2026-12-20 21:15 我的页往上滑不动、21:16 卡片和那个东西
+            // 原生死连在一起）。只扩滚动容器本体这个视口，不扩里面内容。
+            if (insideVerticalScroll(v)) { skippedScroll++; continue; }
             candidates++;
             if (!barDisplaced && fixed < 24 && expandRoot(v, rootH, st)) fixed++;
         }
-        long sig = ((long) pagers * 131L + candidates) * 131L + fixed;
+        long sig = (((long) pagers * 131L + candidates) * 131L + fixed) * 131L
+                + skippedScroll;
         if (sig != st.diagSig) {
             st.diagSig = sig;
             Glass.log("Dock:番茄诊断 pager已撑=" + pagers + " 页根候选=" + candidates
-                    + " 已扩=" + fixed + " 短剧=" + drama + " barTop=" + barTop);
+                    + " 已扩=" + fixed + " 跳过滚动内=" + skippedScroll
+                    + " 短剧=" + drama + " barTop=" + barTop);
         }
         // Dock 上沿/目标底边全页都算：短剧控件与非短剧页右下悬浮元素
         // 共用同一条目标线（Dock 上方 4dp，用户定间隙）。
@@ -295,6 +309,124 @@ public final class FanqieChrome {
         }
     }
 
+    /** 祖先里有竖向滚动容器（ViewPager2 内部 RecyclerView 除外，那是翻页）。 */
+    static boolean insideVerticalScroll(View v) {
+        try {
+            ViewParent up = v == null ? null : v.getParent();
+            int hops = 0;
+            while (up instanceof View && hops++ < 32) {
+                String cn = up.getClass().getName();
+                if (cn.contains("ViewPager")) { up = up.getParent(); continue; }
+                if (cn.contains("RecyclerView")) {
+                    ViewParent grand = up.getParent();
+                    if (grand != null
+                            && grand.getClass().getName().contains("ViewPager2")) {
+                        up = up.getParent();
+                        continue;
+                    }
+                    return true;
+                }
+                if (cn.contains("ScrollView") || cn.contains("ListView")
+                        || cn.contains("GridView")) return true;
+                up = up.getParent();
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 本身是竖向滚动容器（视口可扩，里面内容不可扩）。 */
+    static boolean isVerticalScroll(View v) {
+        try {
+            String cn = v.getClass().getName();
+            if (cn.contains("ViewPager")) return false;
+            if (cn.contains("RecyclerView")) {
+                ViewParent parent = v.getParent();
+                return parent == null
+                        || !parent.getClass().getName().contains("ViewPager2");
+            }
+            return cn.contains("ScrollView") || cn.contains("ListView")
+                    || cn.contains("GridView");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * 只放开底部裁剪、保留顶部裁剪。
+     *
+     * clipToPadding=false 是全方向的：列表顶部 padding 是给筛选标签/顶栏
+     * 留的位（书架「全部/阅读/听书」，原生书从标签下面滚过去），一并放开
+     * 书就盖到标签上（用户 2026-12-20 21:18 图、21:19「原生是书本从它
+     * 下面过去」）。paddingTop>0 时改用 clipBounds 只裁顶部那一条，
+     * 底部照常铺到屏底；宿主自己已有别的 clipBounds 就不碰、保持原裁剪。
+     * 尺寸变了下一趟扫描会把 clipBounds 刷到新宽高。
+     */
+    static void relaxClipToPaddingBottom(ViewGroup g) {
+        if (g == null) return;
+        try {
+            if (g.getPaddingTop() <= 0) {
+                if (g.getClipToPadding()) g.setClipToPadding(false);
+                return;
+            }
+            android.graphics.Rect cb = g.getClipBounds();
+            boolean ours = cb == null
+                    || (cb.left == 0 && cb.top == g.getPaddingTop());
+            if (!ours) return;
+            if (g.getClipToPadding()) g.setClipToPadding(false);
+            android.graphics.Rect want = new android.graphics.Rect(
+                    0, g.getPaddingTop(), g.getWidth(), g.getHeight());
+            if (!want.equals(cb)) {
+                g.setClipBounds(want);
+                if (cb == null) {
+                    Glass.log("Dock:番茄保留顶部裁剪只放底部 "
+                            + g.getClass().getSimpleName()
+                            + " padTop=" + g.getPaddingTop()
+                            + " " + g.getWidth() + "x" + g.getHeight());
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 还原时清掉我们设的顶部 clipBounds（形状对不上的是宿主自己的，不碰）。 */
+    static void clearTopClipBounds(View g) {
+        if (g == null) return;
+        try {
+            android.graphics.Rect cb = g.getClipBounds();
+            if (cb != null && cb.left == 0 && cb.top == g.getPaddingTop()
+                    && g.getPaddingTop() > 0) {
+                g.setClipBounds(null);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 把误扩的层按记账原值还原并注销守卫（滚动内容被钉住时当场松开）。 */
+    private static void restoreOneRoot(FqState st, View v) {
+        Saved sv = st.roots.remove(v);
+        FanqieLayoutGuard.release(v, FanqieLayoutGuard.HEIGHT
+                | FanqieLayoutGuard.BOTTOM_MARGIN
+                | FanqieLayoutGuard.PADDING_BOTTOM);
+        if (sv == null || !v.isAttachedToWindow()) return;
+        try {
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp != null && lp.height != sv.height) {
+                lp.height = sv.height;
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin
+                            = sv.bottomMargin;
+                }
+                v.setLayoutParams(lp);
+            }
+            if (v.getPaddingBottom() != sv.paddingBottom) {
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                        v.getPaddingRight(), sv.paddingBottom);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** 把一个页根扩到屏底：高度补满、底边距与下内边距归零、祖先放开裁剪。幂等。 */
     private static boolean expandRoot(View page, int rootH, FqState st) {
         boolean changed = false;
@@ -319,6 +451,12 @@ public final class FanqieChrome {
                 st.roots.put(page, sv);
             }
             if (!page.isAttachedToWindow()) return false;
+            // 滚动内容层不扩：扩高+守卫钉死会把和卡片连成一体的内容
+            // 底边锚在屏底，往上滑不动。以前误扩过的当场还原松开。
+            if (insideVerticalScroll(page)) {
+                if (st.roots.containsKey(page)) restoreOneRoot(st, page);
+                return false;
+            }
             int[] loc = new int[2];
             page.getLocationInWindow(loc);
             if (loc[1] < -rootH || loc[1] > rootH) return false;
@@ -329,6 +467,15 @@ public final class FanqieChrome {
             int desired = pagerPage ? ViewGroup.LayoutParams.MATCH_PARENT
                     : Math.min(rootH, rootH - Math.max(0, loc[1]));
             ViewGroup.LayoutParams lp = page.getLayoutParams();
+            // WRAP_CONTENT 是内容自适应高（滚动块/卡片区），钉成精确高
+            // 就把连成一体的内容截断钉死；页根是 MATCH/宿主写死高。
+            // 目标比现高还小同理是截断不是铺底，一律不写不钉，已误扩的还原。
+            if (!pagerPage && lp != null
+                    && (lp.height == ViewGroup.LayoutParams.WRAP_CONTENT
+                        || desired < page.getHeight())) {
+                if (st.roots.containsKey(page)) restoreOneRoot(st, page);
+                return false;
+            }
             if (desired != 0) {
                 // 守卫登记（第7项）：页根高/下边距/下内边距目标登记，
                 // 宿主写回在分发点改回；fights 停手机制保留作兜底。
@@ -352,9 +499,12 @@ public final class FanqieChrome {
                         page.getPaddingRight(), 0);
                 changed = true;
             }
-            if (page instanceof ViewGroup && ((ViewGroup) page).getClipToPadding()) {
-                ((ViewGroup) page).setClipToPadding(false);
-                changed = true;
+            if (page instanceof ViewGroup) {
+                boolean wasClip = ((ViewGroup) page).getClipToPadding();
+                relaxClipToPaddingBottom((ViewGroup) page);
+                if (wasClip && !((ViewGroup) page).getClipToPadding()) {
+                    changed = true;
+                }
             }
             ViewParent up = page.getParent();
             int hops = 0;
@@ -365,8 +515,14 @@ public final class FanqieChrome {
                 int[] clipLoc = new int[2];
                 g.getLocationInWindow(clipLoc);
                 if (clipLoc[1] + g.getHeight() < rootH - 2) {
-                    if (g.getClipChildren()) { g.setClipChildren(false); changed = true; }
-                    if (g.getClipToPadding()) { g.setClipToPadding(false); changed = true; }
+                    // 滚动容器自己的 clipChildren 是「书从筛选标签下面过去」
+                    // 的那道裁剪，放开书就盖到标签上，绝不放（书架 21:18）。
+                    if (!isVerticalScroll(g) && g.getClipChildren()) {
+                        g.setClipChildren(false); changed = true;
+                    }
+                    boolean wasClip = g.getClipToPadding();
+                    relaxClipToPaddingBottom(g);
+                    if (wasClip && !g.getClipToPadding()) changed = true;
                 }
                 // 0.2.9：祖先本身停在屏底上方（如 Coordinator 停在 2620）时，
                 // 只放裁剪不够，祖先高度也要补到屏底，否则子项长不出去。
@@ -379,13 +535,16 @@ public final class FanqieChrome {
                         || gcn.contains("RecyclerView") || gcn.contains("ListView");
                 boolean gPagerPage = FanqieLayoutGuard.isViewPager2Page(g)
                         || FanqieLayoutGuard.isViewPager2Inner(g);
-                if (!scrollAncestor && glp != null
+                if (!scrollAncestor && !insideVerticalScroll(g) && glp != null
+                        && glp.height != ViewGroup.LayoutParams.WRAP_CONTENT
                         && (gbottom < rootH - 2
                             || (gPagerPage && glp.height
                                 != ViewGroup.LayoutParams.MATCH_PARENT))
                         && g.getWidth() >= page.getWidth() * 0.85f) {
                     int gdesired = gPagerPage ? ViewGroup.LayoutParams.MATCH_PARENT
                             : Math.min(rootH, rootH - Math.max(0, gloc[1]));
+                    // 祖先同理不截断：目标比现高小就不写不钉。
+                    if (!gPagerPage && gdesired < g.getHeight()) gdesired = 0;
                     if (gdesired != 0) {
                         FanqieLayoutGuard.ownHeight(g, glp.height, gdesired);
                         if (glp instanceof ViewGroup.MarginLayoutParams) {
@@ -535,8 +694,11 @@ public final class FanqieChrome {
                 int gTop = loc[1] - (int) g.getTranslationY();
                 int gBottom = gTop + g.getHeight();
                 if (gTop > liftedTop - 2 || gBottom < liftedBottom + 2) {
-                    if (g.getClipChildren()) g.setClipChildren(false);
-                    if (g.getClipToPadding()) g.setClipToPadding(false);
+                    // 同 expandRoot：滚动容器自己的裁剪不放，免书盖筛选标签。
+                    if (!isVerticalScroll(g) && g.getClipChildren()) {
+                        g.setClipChildren(false);
+                    }
+                    relaxClipToPaddingBottom(g);
                 }
                 up = g.getParent();
             }
@@ -724,6 +886,30 @@ public final class FanqieChrome {
                 addChildren(stack, (ViewGroup) v);
             }
         }
+        // 滚动树里的候选分两种：原生悬浮（底边不随滚动变，书架橙钮）
+        // 和卡片死连的内容元素（底边随滚动变，用户 2026-12-20 21:16
+        // 「卡片和那个东西原生死连在一起的」）。后者抬高+守卫钉屏会和
+        // 卡片拆开、滑不动：一旦量到未抬底边大幅移动，立刻还原位移、
+        // 注销守卫并拉黑，之后跟卡片一起滚。
+        for (int i = cand.size() - 1; i >= 0; i--) {
+            View v = cand.get(i);
+            if (!insideVerticalScroll(v)) continue;
+            int rawBottom = geo.get(i)[3];
+            Integer prev = st.fabSeenBottom.get(v);
+            st.fabSeenBottom.put(v, rawBottom);
+            if (prev != null && Math.abs(rawBottom - prev.intValue())
+                    > (int) (40f * d)) {
+                st.fabContentAttached.put(v, Boolean.TRUE);
+                FanqieLayoutGuard.release(v, FanqieLayoutGuard.TRANSLATION_Y);
+                if (v.getTranslationY() != 0f) v.setTranslationY(0f);
+                st.fabLift.remove(v);
+                cand.remove(i);
+                geo.remove(i);
+                Glass.log("Dock:番茄悬浮候选随卡片滚动不抬高 "
+                        + v.getClass().getSimpleName()
+                        + " 底边" + prev + "->" + rawBottom);
+            }
+        }
         // 分组同短剧：种子是组内最下那颗，组量 = 种子底边 − 目标线。
         int n = cand.size();
         Integer[] order = new Integer[n];
@@ -843,6 +1029,8 @@ public final class FanqieChrome {
     private static boolean isFabCandidate(View v, ViewGroup root, int rootW, int rootH,
                                           float d, FqState st) {
         if (!v.isShown()) return false;
+        // 已确认和卡片死连随滚动走的，永不抬高钉屏。
+        if (st.fabContentAttached.containsKey(v)) return false;
         int w = v.getWidth();
         int h = v.getHeight();
         if (w < 32f * d || w > 300f * d) return false;

@@ -304,9 +304,9 @@ public final class PddDock {
         // videoPage 由 takeOverBand/isPromoPage 每拍刷新；采样照常。
         noteSamplingPage(h);
         if (videoPage) {
-            // 多多视频保留原生：主内容让位不光注销守卫，还要把让位写
-            // 的高/下边距/下内边距写回原值（见 restoreContentInset），
-            // 不然整页画面+控件沉到原生底栏下面。离开视频重新登记。
+            // 多多视频整页恢复原生：内容铺满屏底不留黑带，底部
+            // 控件层整组上移回原生位（见 restoreContentInset 与
+            // PddChrome.scanPddVideoControls）。采样不动。
             restoreContentInset(h);
             return;
         }
@@ -382,52 +382,62 @@ public final class PddDock {
     }
 
     /**
-     * 进多多视频把主内容让位整套还回去：高/下边距/下内边距写回首次
-     * 登记的原值并注销守卫。以前只 release 注销、值没人写回，主内容
-     * 一直 MATCH_PARENT+边距 0+内边距 0 铺到屏底，画面和控件整页
-     * 下沉一个底栏高（用户 2026-12-20 14:33「不止控件，还有画面」；
-     * 日志 14:32:49 上传覆盖，主内容底 2772/底栏上沿 2634、padB=0）。
-     * 原值里若本来就没有底栏占位（首次登记时已被改过），按原生底栏
-     * 高补下边距兜底，内容底边停回底栏上沿。没让位过（冷启动直进
-     * 视频）一个像素不动。幂等：还原后清记账，离开视频 contentInset
-     * 按还原后的值重新登记让位。
+     * 多多视频整页恢复原生（用户 2026-12-20 21:05「这个界面的东西
+     * 恢复到原生」「只不动采样」）：画面铺满屏底、控件/评论栏停
+     * 原生位、底部无黑带。
+     *
+     * 上一版（949510c）把主内容下边距补 reserve 占位，内容底停回
+     * 原生栏上沿（日志 21:02 主内容底 2496/底栏上沿 2496），但
+     * 原生栏已被 Dock 替换压掉，占位那一条露出父容器
+     * MainFrameContainerView 的 #ff1a1a1a，就是用户截图里评论栏
+     * 下面约 276px 的灰黑带（截图量测灰带约 271 设备 px）。
+     * 改法：主内容保持 MATCH_PARENT+下边距 0+下内边距 0 铺满屏底
+     * 盖住父容器底色（画面铺满、无黑带），底部控件层由
+     * PddChrome 整组上移 reserve 回原生位（控件/评论栏原生位置），
+     * 两件事分开做，不再靠缩内容换控件位置。采样一字不动。
+     * 冷启动直进视频（主内容还没认到）不动宿主几何，控件层扫描
+     * 按 rawBottom 是否沉进底栏带自校准，没沉就不抬。
      */
     public static void restoreContentInset(PddDockController.Holder h) {
         try {
             if (h == null || h.pddMainContent == null) return;
             View content = h.pddMainContent;
-            if (!INSET_DONE.containsKey(content)) {
-                PddLayoutGuard.release(content, PddLayoutGuard.HEIGHT
-                        | PddLayoutGuard.BOTTOM_MARGIN
-                        | PddLayoutGuard.PADDING_BOTTOM);
-                return;
-            }
-            int[] orig = PddLayoutGuard.restoreOriginals(content,
-                    PddLayoutGuard.HEIGHT | PddLayoutGuard.BOTTOM_MARGIN
-                            | PddLayoutGuard.PADDING_BOTTOM);
-            INSET_DONE.remove(content);
-            PAD_ZEROED.remove(content);
-            int reserve = 0;
+            if (!content.isAttachedToWindow()) return;
             ViewGroup.LayoutParams lp = content.getLayoutParams();
-            if (lp != null && lp.height == ViewGroup.LayoutParams.MATCH_PARENT
-                    && content.getPaddingBottom() == 0
-                    && (!(lp instanceof ViewGroup.MarginLayoutParams)
-                            || ((ViewGroup.MarginLayoutParams) lp).bottomMargin == 0)) {
-                reserve = Math.max(1, h.barOrigH > 0 ? h.barOrigH
-                        : (h.bar == null ? 0 : h.bar.getHeight()));
-                if (lp instanceof ViewGroup.MarginLayoutParams && reserve > 0) {
-                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = reserve;
-                    content.setLayoutParams(lp);
-                } else {
-                    reserve = 0;
+            if (lp == null) return;
+            PddLayoutGuard.ownHeight(content, lp.height,
+                    ViewGroup.LayoutParams.MATCH_PARENT);
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                PddLayoutGuard.ownBottomMargin(content,
+                        ((ViewGroup.MarginLayoutParams) lp).bottomMargin, 0);
+            }
+            PddLayoutGuard.ownPaddingBottom(content,
+                    content.getPaddingBottom(), 0);
+            boolean changed = false;
+            if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                changed = true;
+            }
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp =
+                        (ViewGroup.MarginLayoutParams) lp;
+                if (mlp.bottomMargin != 0) {
+                    mlp.bottomMargin = 0;
+                    changed = true;
                 }
             }
+            if (content.getPaddingBottom() != 0) {
+                content.setPadding(content.getPaddingLeft(),
+                        content.getPaddingTop(), content.getPaddingRight(), 0);
+                changed = true;
+            }
+            INSET_DONE.put(content, Boolean.TRUE);
+            PAD_ZEROED.put(content, Boolean.TRUE);
+            if (!changed) return;
+            content.setLayoutParams(lp);
             content.requestLayout();
-            com.aurora.dock.Glass.log("Dock:拼多多视频主内容让位已还原"
-                    + " 原高=" + (orig == null ? "无登记" : String.valueOf(orig[1]))
-                    + " 原下边距=" + (orig == null ? "-" : String.valueOf(orig[2]))
-                    + " 原下内边距=" + (orig == null ? "-" : String.valueOf(orig[3]))
-                    + " 兜底占位=" + reserve + "px");
+            com.aurora.dock.Glass.log("Dock:拼多多视频内容铺满屏底"
+                    + "（不留占位黑带，控件层整组回原生位）");
         } catch (Throwable ignored) {
         }
     }
