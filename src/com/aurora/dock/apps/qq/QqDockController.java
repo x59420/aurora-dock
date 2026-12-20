@@ -303,6 +303,9 @@ public final class QqDockController {
         /** 内容铺底改过的下边距原值（hide/detach 还原）。 */
         final java.util.IdentityHashMap<View, Integer> fillMarginOrig =
                 new java.util.IdentityHashMap<>();
+        /** 内容铺底改过的精确高原值（hide/detach 还原）。 */
+        final java.util.IdentityHashMap<View, Integer> fillHeightOrig =
+                new java.util.IdentityHashMap<>();
         /** 内容铺底诊断限频（按 tab：切 tab 立刻打，同 tab 20s 一条）。 */
         long fillDiagAt;
         int fillDiagTab = -999;
@@ -2938,6 +2941,8 @@ public final class QqDockController {
             String diag = null;
             int nearestBottom = -1;
             String nearest = null;
+            int nearMissH = -1;
+            String nearMiss = null;
             while (!q.isEmpty() && budget-- > 0) {
                 View v = q.poll();
                 if (v == null) continue;
@@ -2962,8 +2967,21 @@ public final class QqDockController {
                 boolean filledHere = false;
                 if (!skipProcess) {
                     Rect r = windowRect(v);
-                    if (r.width() >= sw * 0.92f && r.height() >= sh * 0.5f
-                            && r.top <= sh * 0.25f && !inside(h.bar, v)) {
+                    // 2026-12-20 日志（21:22 切三页）：频道/动态最近容器=无，
+                    // 旧判据高>=50%屏+顶<=25%屏把带频道头/页签的页面容器
+                    // 挡在门外；放宽到高>=35%屏+顶<=40%屏，仍只认整宽大
+                    // 容器+底边停底栏附近，卡片/行够不着这个尺寸。
+                    boolean bigEnough = r.width() >= sw * 0.92f
+                            && r.height() >= sh * 0.35f && r.top <= sh * 0.40f;
+                    if (r.width() >= sw * 0.92f && !bigEnough && !inside(h.bar, v)
+                            && r.bottom < sh && r.bottom >= band.top - dp(v, 64)
+                            && r.height() > nearMissH) {
+                        nearMissH = r.height();
+                        nearMiss = v.getClass().getSimpleName() + " " + r.width()
+                                + "x" + r.height() + " top=" + r.top
+                                + " bottom=" + r.bottom + "/" + sh;
+                    }
+                    if (bigEnough && !inside(h.bar, v)) {
                         if (r.bottom > nearestBottom && r.bottom < sh) {
                             nearestBottom = r.bottom;
                             nearest = v.getClass().getSimpleName() + " " + r.width() + "x"
@@ -2981,15 +2999,33 @@ public final class QqDockController {
                                 h.fillMarginOrig.put(v, orig);
                             }
                             int target = orig - (sh - r.bottom);
+                            boolean changed = false;
                             if (mlp.bottomMargin != target) {
                                 QqDockLayoutGuard.ownBottomMargin(v, orig, target);
                                 mlp.bottomMargin = target;
+                                changed = true;
+                            }
+                            // 精确高容器光改负边距延不下去（2026-12-20 日志：
+                            // 联系人 RecyclerViewImpl 1280x2534 bottom=2539
+                            // 已登记延高、底边纹丝不动）：同步把精确高补到
+                            // 屏底，守卫钉住防宿主写回；MATCH_PARENT 靠负
+                            // 边距、WRAP_CONTENT 内容块不补高防压缩布局。
+                            if (mlp.height > 0 && !h.fillHeightOrig.containsKey(v)) {
+                                int origH = mlp.height;
+                                int targetH = origH + (sh - r.bottom);
+                                h.fillHeightOrig.put(v, origH);
+                                QqDockLayoutGuard.ownHeight(v, origH, targetH);
+                                mlp.height = targetH;
+                                changed = true;
+                            }
+                            if (changed) {
                                 v.requestLayout();
                                 filled++;
                                 if (diag == null) {
                                     diag = v.getClass().getSimpleName() + " " + r.width()
                                             + "x" + r.height() + " bottom=" + r.bottom
-                                            + "->" + sh + " margin=" + orig + "->" + target;
+                                            + "->" + sh + " margin=" + orig + "->" + target
+                                            + " height=" + mlp.height;
                                 }
                             }
                             // 命中并处理过（哪怕边距已是目标值）：子孙跳过，
@@ -3015,6 +3051,7 @@ public final class QqDockController {
                         + " 延高=" + filled + " " + (diag == null ? "无" : diag)
                         + " 最近容器=" + (nearest == null ? "无" : nearest)
                         + " 已延高登记=" + h.fillMarginOrig.size()
+                        + " 近失=" + (nearMiss == null ? "无" : nearMiss)
                         + " 遍历=" + visited + " bandTop=" + band.top + " sh=" + sh);
             }
         } catch (Throwable t) {
@@ -3024,7 +3061,7 @@ public final class QqDockController {
 
     /** 还原内容铺底改过的下边距（hide/detach）。 */
     private static void restoreFill(Holder h) {
-        if (h == null || h.fillMarginOrig.isEmpty()) return;
+        if (h == null || (h.fillMarginOrig.isEmpty() && h.fillHeightOrig.isEmpty())) return;
         try {
             for (java.util.Map.Entry<View, Integer> e
                     : new ArrayList<>(h.fillMarginOrig.entrySet())) {
@@ -3039,9 +3076,20 @@ public final class QqDockController {
                     }
                 }
             }
+            for (java.util.Map.Entry<View, Integer> e
+                    : new ArrayList<>(h.fillHeightOrig.entrySet())) {
+                View v = e.getKey();
+                QqDockLayoutGuard.release(v, QqDockLayoutGuard.HEIGHT);
+                if (v.getLayoutParams() != null
+                        && v.getLayoutParams().height != e.getValue()) {
+                    v.getLayoutParams().height = e.getValue();
+                    v.requestLayout();
+                }
+            }
         } catch (Throwable ignored) {
         }
         h.fillMarginOrig.clear();
+        h.fillHeightOrig.clear();
     }
 
     /**
