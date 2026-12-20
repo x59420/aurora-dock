@@ -1,8 +1,7 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:13:31
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:13:45
 （自动上传：用户打开软件后日志自动同步到仓库）
 
-：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-19 23:30:17  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+��路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
 12-19 23:30:17  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
 12-19 23:30:17  I [Instagram] Dock:Instagram 上下文 选中格=3 底栏在位=true（Reels 保留原生，控件不抬）
 12-19 23:30:17  I [Instagram] 背景采样：检测到视频层 1 个（TextureView）
@@ -2048,3 +2047,22 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:13:31
 12-20 13:13:29  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
 12-20 13:13:31  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
 12-20 13:13:31  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:13:32  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:13:32  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-20 13:13:32  I [丝目] Dock:窗口链拉到屏底（第 13 次，com.wuhui.magpie）
+12-20 13:13:32  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:13:34  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:13:34  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
+12-20 13:13:36  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:13:37  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:13:37  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:13:39  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:13:40  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:13:40  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=3823/2772 在滚动容器里
+12-20 13:13:40  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:13:40  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
+12-20 13:13:42  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:13:44  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:13:44  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:13:45  I [丝目] Dock:心跳 显示=0 暂停=1 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=上面压了另一页（ChatActivity）
+12-20 13:13:45  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
