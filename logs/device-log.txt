@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:45:52
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:46:13
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-20 14:21:06  I [抖音] 设置:收到设置界面的改动，立刻应用
@@ -1771,3 +1771,70 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:45:52
 12-20 14:45:48  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
 12-20 14:45:50  I [微信] 底栏:返回同帧摆回 source=back-key showCost=1ms
 12-20 14:45:50  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=plus-menu page=LauncherUI
+12-20 14:45:52  I [微信] 底栏:发起新页面，提前收起
+12-20 14:45:52  W [微信] 底栏:MvvmContactListUI 启动，已收起（不等 onResume）
+12-20 14:45:52  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:45:52  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-20 14:45:52  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=MvvmContactListUI
+12-20 14:45:53  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=plus-menu page=LauncherUI
+12-20 14:45:53  I [微信] 底栏:发起新页面，提前收起
+12-20 14:45:53  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
+12-20 14:45:53  I [微信] 底栏:聊天返回仍被拦 reason=kickShow-home-not-ready elapsed=1807ms locked=false
+12-20 14:45:54  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:45:54  I [微信] 转发导航点击 → 第 3 格 (1120,89)
+12-20 14:45:54  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
+12-20 14:45:54  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 14:45:55  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:hotpot..
+12-20 14:45:56  I [微信] 底栏:点击同帧收起 source=performItemClick:LinearLayout hideCost=0ms
+12-20 14:45:56  I [微信] 底栏:发起新页面，提前收起
+12-20 14:45:56  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 14:45:56  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:45:56  W [微信] 底栏:MallIndexUIv2 启动，已收起（不等 onResume）
+12-20 14:45:56  I [微信:hotpot..] 设置:已挂上即时同步通道
+12-20 14:45:58  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-20 14:45:58  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=MallIndexUIv2
+12-20 14:45:58  I [微信] 转发导航点击 → 第 0 格 (160,89)
+12-20 14:45:58  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
+12-20 14:45:59  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-20 14:45:59  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:45:59  I [微信] 底栏:发起新页面，提前收起
+12-20 14:45:59  W [微信] 底栏:BaseScanUI 启动，已收起（不等 onResume）
+12-20 14:46:01  I [微信] 底栏:上一页退场，Dock 提前摆回（不等轮询）
+12-20 14:46:01  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=BaseScanUI
+12-20 14:46:01  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=plus-menu page=LauncherUI
+12-20 14:46:02  I [微信] 背景采样:还是纯色，再上移一级到 488px
+12-20 14:46:02  I [微信] 底栏:发起新页面，提前收起
+12-20 14:46:02  W [微信] 底栏:WalletOfflineEntranceUI 启动，已收起（不等 onResume）
+12-20 14:46:02  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
+12-20 14:46:02  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=true chatInput=false elapsed=4802ms locked=false
+12-20 14:46:02  W [微信] 底栏:UIPageFragmentActivity 启动，已收起（不等 onResume）
+12-20 14:46:02  I [微信] 底栏:kickShow 已确认首页，绕过显示锁摆回
+12-20 14:46:02  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=true chatInput=false elapsed=5214ms locked=false
+12-20 14:46:02  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=true chatInput=false elapsed=5652ms locked=false
+12-20 14:46:02  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=UIPageFragmentActivity
+12-20 14:46:04  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=plus-menu page=LauncherUI
+12-20 14:46:04  I [微信] 底栏:发起新页面，提前收起
+12-20 14:46:04  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=1ms
+12-20 14:46:04  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=true chatInput=false elapsed=7298ms locked=false
+12-20 14:46:04  I [微信] 背景采样: frame · ok · 取景上移 488 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 488 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:46:04  I [微信] 底栏:kickShow 已确认首页，绕过显示锁摆回
+12-20 14:46:04  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=true chatInput=false elapsed=7750ms locked=false
+12-20 14:46:06  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=true chatInput=false elapsed=8161ms locked=false
+12-20 14:46:06  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=UIPageFragmentActivity
+12-20 14:46:06  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=plus-menu page=LauncherUI
+12-20 14:46:06  I [微信] 背景采样:还是纯色，再上移一级到 732px
+12-20 14:46:07  I [微信] 底栏:发起新页面，提前收起
+12-20 14:46:07  I [微信] 底栏:看门狗自愈摆回 source=host-watch
+12-20 14:46:07  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=0ms
+12-20 14:46:07  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=true chatInput=false elapsed=9864ms locked=false
+12-20 14:46:07  I [微信] 底栏:kickShow 已确认首页，绕过显示锁摆回
+12-20 14:46:07  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=true NON_HOST=false mainTitle=true chatInput=false elapsed=10363ms locked=false
+12-20 14:46:07  I [微信] 底栏:退场页 pause 已摆回首页 Dock，不再 hideAll 上锁 leaving=UIPageFragmentActivity
+12-20 14:46:09  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=plus-menu page=LauncherUI
+12-20 14:46:09  I [微信] 底栏:发起新页面，提前收起
+12-20 14:46:09  I [微信] 底栏:首页resume，Dock 同帧摆回 source=host-resume showCost=1ms
+12-20 14:46:09  I [微信] 底栏:聊天返回仍被拦 reason=kickShow-home-not-ready elapsed=12253ms locked=false
+12-20 14:46:10  I [微信] 底栏:聊天返回仍被拦 reason=poll strict=false warm=false active=false front=true covered=false lockBlocks=false strongBlocked=true otherOnTop=false NON_HOST=false mainTitle=true chatInput=false elapsed=12667ms locked=false
+12-20 14:46:10  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:46:10  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-20 14:46:12  I [微信] 底栏:返回同帧摆回 source=back-key showCost=1ms
