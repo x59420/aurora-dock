@@ -107,7 +107,7 @@ ASSETS_PATH = {
 
 
 def assets_src(const):
-    return new_file(f"src/com/aurora/dock/apps/{ASSETS_PATH[const]}")
+    return new_file(f"src/com/hoverbar/app/apps/{ASSETS_PATH[const]}")
 
 
 def parse_new_iconkinds(src):
@@ -375,10 +375,10 @@ def icon_outcome(has, line, fill, slot):
 def main():
     fails, intentional = [], []
 
-    old_icons = old_file("src/com/aurora/dock/HostIcons.java")
-    new_icons = new_file("src/com/aurora/dock/HostIcons.java")
-    old_native_src = old_file("src/com/aurora/dock/NativeAssets.java")
-    new_native_src = new_file("src/com/aurora/dock/NativeAssets.java")
+    old_icons = old_file("src/com/hoverbar/app/HostIcons.java")
+    new_icons = new_file("src/com/hoverbar/app/HostIcons.java")
+    old_native_src = old_file("src/com/hoverbar/app/NativeAssets.java")
+    new_native_src = new_file("src/com/hoverbar/app/NativeAssets.java")
 
     # 1) byHost
     old_hosts = parse_old_byhost(old_icons)

@@ -1,10 +1,10 @@
-# Aurora Dock 代码地图
+# HoverBar 代码地图
 
 > 逐文件用途表。改哪家只动 `apps/<app>/`；平台层只问能力位，不写包名分支。
 
 ## 构建 / R8（2026-12-18 日志实证）
 
-- release 只收缩不优化：`app/build.gradle.kts` 用 `proguard-android.txt`，`app/proguard-rules.pro` 明示 `-dontoptimize` + `-dontobfuscate`，原有 `-keep class com.aurora.dock.**` 等 keep 规则不变。原因：真机日志凌晨段 QQ/YouTube 出现 `VerifyError`，Verifier 拒绝 `QqHostIcons`/`YoutubeDockIcons`（寄存器类型 Canvas vs Float），Dock 已挂上且玻璃已绘制、同步导航状态失败；21 家 `*HostIcons`/`*DockIcons` 的 bell/fire 等方法签名与方法体逐家一致，无源码类型问题，判断为 R8 优化改写寄存器。代价是包体可能略增，完整包体与真机行为靠 CI/真机确认。
+- release 只收缩不优化：`app/build.gradle.kts` 用 `proguard-android.txt`，`app/proguard-rules.pro` 明示 `-dontoptimize` + `-dontobfuscate`，原有 `-keep class com.hoverbar.app.**` 等 keep 规则不变。原因：真机日志凌晨段 QQ/YouTube 出现 `VerifyError`，Verifier 拒绝 `QqHostIcons`/`YoutubeDockIcons`（寄存器类型 Canvas vs Float），Dock 已挂上且玻璃已绘制、同步导航状态失败；21 家 `*HostIcons`/`*DockIcons` 的 bell/fire 等方法签名与方法体逐家一致，无源码类型问题，判断为 R8 优化改写寄存器。代价是包体可能略增，完整包体与真机行为靠 CI/真机确认。
 
 ## 补遗漏（2026-12-18 本地未发行）
 
@@ -20,7 +20,7 @@
 - **已归位**：QQ 入口 `QqEntry` 从平台根目录移到 `apps/qq/`（2026-12-16）。
 - **删通用（2026-12-17 用户定：不能有通用、不影响功能）**：`apps/generic/` 已删——窗口链拉伸逐家搬回阿里云盘/陌陌/电信/联通/Instagram/丝目各自 `*WindowChain.java`（逻辑逐行不变，zeroNavInset 按各家声明硬编码）；`HostAdapter.applyChrome` 默认改空，不再落共用实现；抖音声明 `skipLiquidTabPort`，平台通用三手不再碰抖音（只转发移植层 applyChrome）；`GenericEntry` 改名 `HostEntry`；共用 policy 单例已删、每家 Adapter 各持一份。src 内 generic 字样零残留。平台机制层随后逐家拆完（见下条）。未知包兜底适配器改名 UNKNOWN 保留（模块进程按自己包名问门面时防空指针，不是宿主）。
 - **保留例外（有原因，不搬）**：
-  - 抖音移植层在 `src/io/github/offlineglass/`：LiquidTab v2.2.0 公开版抖音基础代码（认栏/压栏/页面几何/视频采样/纹理钩子），保留原包名保出处与 internal 访问；2026-12-20 用户定上游玻璃全删（顶栏/评论玻璃、材质垫片、上游导航渲染、收起状态机、TargetAdapter 等已删零残留），只保留 Aurora Dock 本身与右侧竖条；入口经 `apps/douyin/DouyinEntry`+移植层 `DouyinBridge` 接线（bootstrap/ensureInstalled/认栏诊断）。
+  - 抖音移植层在 `src/io/github/offlineglass/`：LiquidTab v2.2.0 公开版抖音基础代码（认栏/压栏/页面几何/视频采样/纹理钩子），保留原包名保出处与 internal 访问；2026-12-20 用户定上游玻璃全删（顶栏/评论玻璃、材质垫片、上游导航渲染、收起状态机、TargetAdapter 等已删零残留），只保留 HoverBar 本身与右侧竖条；入口经 `apps/douyin/DouyinEntry`+移植层 `DouyinBridge` 接线（bootstrap/ensureInstalled/认栏诊断）。
   - **平台层一家一家拆完（2026-12-17 用户定：不能有通用、一个一个弄、弄完验证、不影响功能）**：21 家全有自家入口+控制器（微信 WxDockController、QQ QqEntry/QqDockController、其余 19 家 apps/<app>/*Entry+*DockController，由原 HostEntry/GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按各家声明内联：拼多多/腾讯先锋接自家 Dock、其余未声明内联默认值）；平台通用 `HostEntry.java`/`GlassDockController.java` 已删，HostAdapter/Hosts 的 Holder 型门面四法已删，`iconByDrawingCell` 搬入 NativeIcons。仍共用的只是机制件（玻璃渲染/采样/遮罩/布局守卫/图标抓取，差异走能力位），同微信/QQ 口径。代价：控制器整份复制，后续修一家只落自家文件、别家不自动跟。
 
 
@@ -32,7 +32,7 @@
 - `apps/alipay/`：`AlipayBackdrop.java`、`AlipayVideoSampler.java`、`AlipaySurfaceVideoSampler.java`、`AlipaySelfMask.java`、`AlipayLayoutGuard.java`、`AlipayLiquidTabPort.java`、`AlipaySideRail.java`、`AlipayDockIcons.java`、`AlipayIconKind.java`、`AlipayIconPick.java`、`AlipayHostIcons.java`、`AlipayNativeIcons.java`、`AlipayNativeGlyphs.java`、`AlipayNativeAssets.java`、`AlipayShapeKit.java`、`AlipayDexContract.java`、`AlipayChromeKit.java`、`AlipayHostChrome.java`、`AlipayHostPolicy.java`
 - `apps/aliyun/`：`AliyunBackdrop.java`、`AliyunVideoSampler.java`、`AliyunSurfaceVideoSampler.java`、`AliyunSelfMask.java`、`AliyunLayoutGuard.java`、`AliyunLiquidTabPort.java`、`AliyunSideRail.java`、`AliyunDockIcons.java`、`AliyunIconKind.java`、`AliyunIconPick.java`、`AliyunHostIcons.java`、`AliyunNativeIcons.java`、`AliyunNativeGlyphs.java`、`AliyunNativeAssets.java`、`AliyunShapeKit.java`、`AliyunDexContract.java`、`AliyunChromeKit.java`、`AliyunHostChrome.java`、`AliyunHostPolicy.java`
 - `apps/dewu/`：`DewuBackdrop.java`、`DewuVideoSampler.java`、`DewuSurfaceVideoSampler.java`、`DewuSelfMask.java`、`DewuLayoutGuard.java`、`DewuLiquidTabPort.java`、`DewuSideRail.java`、`DewuDockIcons.java`、`DewuIconKind.java`、`DewuIconPick.java`、`DewuHostIcons.java`、`DewuNativeIcons.java`、`DewuNativeGlyphs.java`、`DewuNativeAssets.java`、`DewuShapeKit.java`、`DewuDexContract.java`、`DewuChrome.java`、`DewuChromeKit.java`、`DewuHostChrome.java`、`DewuHostPolicy.java`
-- `apps/douyin/`（2026-12-18 最终形态，只留公开版基础+Aurora Dock+竖条）：`DouyinAdapter.java`、`DouyinAssets.java`、`DouyinEntry.java`、`DouyinDockController.java`（最小接线）、`DouyinBackdrop.java`、`DouyinVideoSampler.java`、`DouyinSelfMask.java`（原生行 alpha 压零/还原）、`DouyinGlyphs.java`、`DouyinIcons.java`、`DouyinSideRail.java`、`DouyinSideRailData.java`；通用复制件 14 个已整文件删。
+- `apps/douyin/`（2026-12-18 最终形态，只留公开版基础+HoverBar+竖条）：`DouyinAdapter.java`、`DouyinAssets.java`、`DouyinEntry.java`、`DouyinDockController.java`（最小接线）、`DouyinBackdrop.java`、`DouyinVideoSampler.java`、`DouyinSelfMask.java`（原生行 alpha 压零/还原）、`DouyinGlyphs.java`、`DouyinIcons.java`、`DouyinSideRail.java`、`DouyinSideRailData.java`；通用复制件 14 个已整文件删。
 - `apps/fanqie/`：`FanqieBackdrop.java`、`FanqieVideoSampler.java`、`FanqieSurfaceVideoSampler.java`、`FanqieSelfMask.java`、`FanqieLayoutGuard.java`、`FanqieLiquidTabPort.java`、`FanqieSideRail.java`、`FanqieDockIcons.java`、`FanqieIconKind.java`、`FanqieIconPick.java`、`FanqieHostIcons.java`、`FanqieNativeIcons.java`、`FanqieNativeGlyphs.java`、`FanqieNativeAssets.java`、`FanqieShapeKit.java`、`FanqieDexContract.java`、`FanqieChromeKit.java`、`FanqieHostChrome.java`、`FanqieHostPolicy.java`
 - `apps/instagram/`：`InstagramBackdrop.java`、`InstagramVideoSampler.java`、`InstagramSurfaceVideoSampler.java`、`InstagramSelfMask.java`、`InstagramLayoutGuard.java`、`InstagramLiquidTabPort.java`、`InstagramSideRail.java`、`InstagramDockIcons.java`、`InstagramIconKind.java`、`InstagramIconPick.java`、`InstagramHostIcons.java`、`InstagramNativeIcons.java`、`InstagramNativeGlyphs.java`、`InstagramNativeAssets.java`、`InstagramShapeKit.java`、`InstagramDexContract.java`、`InstagramChromeKit.java`、`InstagramHostChrome.java`、`InstagramHostPolicy.java`
 - `apps/jd/`：`JdBackdrop.java`、`JdVideoSampler.java`、`JdSurfaceVideoSampler.java`、`JdSelfMask.java`、`JdLayoutGuard.java`、`JdLiquidTabPort.java`、`JdSideRail.java`、`JdDockIcons.java`、`JdIconKind.java`、`JdIconPick.java`、`JdHostIcons.java`、`JdNativeIcons.java`、`JdNativeGlyphs.java`、`JdNativeAssets.java`、`JdShapeKit.java`、`JdDexContract.java`、`JdChromeKit.java`、`JdHostChrome.java`、`JdHostPolicy.java`
@@ -86,8 +86,8 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 | 文件 | 用途 |
 |---|---|
-| `GlassDockMiuix.kt` | 设置页 UI（Compose，只有 Miuix 一种风格，用户 2026-12-19 定删液态玻璃风格+界面风格选项）：HorizontalPager 四页（应用/主题/日志/关于）左右翻、每页 LazyColumn 上下滚且内容不足一屏也能上下拖压弹性回弹（每页独立 MiuixScrollBehavior + overScrollTopAppBar 同 KernelSU 接法），官方 GlassTopAppBar 大标题顶栏滚动模糊、GlassDropdownPreference 下拉、GlassDialog 对话框、SwitchPreference/ArrowPreference 行、miuix Card（页面底 scheme.surface、卡面默认 surfaceContainer）、整套颜色走 scheme 使 Monet/强调色生效；悬浮底栏选项在主题页（默认 Miuix 官方 GlassNavigationBar KernelSU 同款参数/可选 Aurora 自己的 Kyant 玻璃底栏，切换即时生效持久化，Symbol 图标四格共用）；应用页 LSPosed 状态卡（实色，标题「已激活」）+分类图标格，主题页 KernelSU 布局（居中手机预览真 LiquidBottomTabs 缩密度渲染、胶囊可拖容器静态 + 主题/悬浮底栏下拉 + Monet 调色盘默认关），日志页两弹窗官方 GlassDialog，关于页真应用图标+名称/一句话（顶部不显示版本）+版本/仓库/作者/开源协议卡+更新日志/鸣谢卡（鸣谢行右边不显示名称，点进去新开独立窗口 CreditsActivity 无 Dock、「鸣谢」大标题顶栏同四页 GlassTopAppBar（expandable/滚动收起/渐进模糊）、返回 Symbol ChevronBackward 箭头在顶栏 navigationIcon、同四页弹性过滚接法，五家官方 GitHub 头像 base64 存 app/assets/credits 离线解码、点行开对应 GitHub） |
-| `DockPrefs.java` | Aurora Dock 自己的配置；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。 |
+| `GlassDockMiuix.kt` | 设置页 UI（Compose，只有 Miuix 一种风格，用户 2026-12-19 定删液态玻璃风格+界面风格选项）：HorizontalPager 四页（应用/主题/日志/关于）左右翻、每页 LazyColumn 上下滚且内容不足一屏也能上下拖压弹性回弹（每页独立 MiuixScrollBehavior + overScrollTopAppBar 同 KernelSU 接法），官方 GlassTopAppBar 大标题顶栏滚动模糊、GlassDropdownPreference 下拉、GlassDialog 对话框、SwitchPreference/ArrowPreference 行、miuix Card（页面底 scheme.surface、卡面默认 surfaceContainer）、整套颜色走 scheme 使 Monet/强调色生效；悬浮底栏选项在主题页（默认 Miuix 官方 GlassNavigationBar KernelSU 同款参数/可选 HoverBar 自己的 Kyant 玻璃底栏，切换即时生效持久化，Symbol 图标四格共用）；应用页 LSPosed 状态卡（实色，标题「已激活」）+分类图标格，主题页 KernelSU 布局（居中手机预览真 LiquidBottomTabs 缩密度渲染、胶囊可拖容器静态 + 主题/悬浮底栏下拉 + Monet 调色盘默认关），日志页两弹窗官方 GlassDialog，关于页真应用图标+名称/一句话（顶部不显示版本）+版本/仓库/作者/开源协议卡+更新日志/鸣谢卡（鸣谢行右边不显示名称，点进去新开独立窗口 CreditsActivity 无 Dock、「鸣谢」大标题顶栏同四页 GlassTopAppBar（expandable/滚动收起/渐进模糊）、返回 Symbol ChevronBackward 箭头在顶栏 navigationIcon、同四页弹性过滚接法，五家官方 GitHub 头像 base64 存 app/assets/credits 离线解码、点行开对应 GitHub） |
+| `DockPrefs.java` | HoverBar 自己的配置；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。 |
 | `LogBridge.kt` | 设置页读日志的窄接口。 |
 | `LogBus.java` | 微信进程里的运行日志 -> 模块设置页。 |
 | `LogReceiver.java` | 模块进程里的日志接收端。 |
@@ -125,7 +125,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | 各家 `SelfMask` 副本（见下「平台层拆分回归分类」） | 本模块自己施加的 alpha 遮罩登记表。guardBackground 预登记（当下无底色也进表，丝目/电信防后写底色闪现）。含整树还原（视频区保留原生进格时非底栏层背景/alpha 还回宿主）。 |
 | 各家 `VideoSampler` 副本（见下「平台层拆分回归分类」） | 视频帧采样器接口（各视频宿主在自己 Adapter 声明实例）。 |
 | 各家 `SurfaceVideoSampler` 副本（见下「平台层拆分回归分类」） | 视频面抓帧：SurfaceControl→PixelCopy→TextureView，真帧进 backdrop 模糊（PixelCopy回调独立线程、SC不可用latch、目标位图复用、探针认层迟滞+同轮换探针重试、认层剪隐藏子树（预算不被屏外页吃光）、面积门槛改重叠盖条带一半（信息流嵌视频面也认）、capturing看门狗、帧2.5s宽限）。 |
-| `Glass.java` | Aurora Dock 的公共常量与日志。 |
+| `Glass.java` | HoverBar 的公共常量与日志。 |
 
 ## 宿主分类（21 家）
 
@@ -417,7 +417,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 
 ## 抖音移植层 `src/io/github/offlineglass/`（单独归类，不进 apps 分类）
 
-用户 2026-12-18 定最终形态、2026-12-20 再定上游玻璃全删：只用上游公开版基础代码（认栏/压栏/页面几何/控件避让/视频采样/纹理钩子），Dock 换 Aurora Kyant 玻璃（Remix 图标/官方＋），多一个右侧竖条；顶栏玻璃/评论玻璃/材质垫片/上游导航渲染/收起状态机全部删除零残留。
+用户 2026-12-18 定最终形态、2026-12-20 再定上游玻璃全删：只用上游公开版基础代码（认栏/压栏/页面几何/控件避让/视频采样/纹理钩子），Dock 换 HoverBar Kyant 玻璃（Remix 图标/官方＋），多一个右侧竖条；顶栏玻璃/评论玻璃/材质垫片/上游导航渲染/收起状态机全部删除零残留。
 
 | 文件 | 用途 |
 |---|---|
