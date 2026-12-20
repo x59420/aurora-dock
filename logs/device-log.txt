@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:36:24
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:37:36
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-20 14:21:06  I [抖音] 设置:收到设置界面的改动，立刻应用
@@ -1083,3 +1083,37 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:36:24
 12-20 14:36:19  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=99 停采=false ok · 1280x429 · 视频层 1 · alpha 235 · luma 102 · 采样帧龄 25ms
 12-20 14:36:19  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x429 · 视频层 1 · alpha 235 · luma 102 · 采样帧龄 73ms
 12-20 14:36:22  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 196 · 采样帧龄 21ms
+12-20 14:36:24  I [京东] Dock:心跳 显示=1 暂停=0 深判=0 采样=-1/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（JDRiskHandleActivity）
+12-20 14:36:26  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=77 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 26 · 采样帧龄 22ms
+12-20 14:36:26  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=58 停采=false ok · 1280x429 · 视频层 1 · alpha 196 · luma 16 · 采样帧龄 24ms
+12-20 14:36:26  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=55 停采=false ok · 1280x429 · 视频层 1 · alpha 196 · luma 16 · 采样帧龄 33ms
+12-20 14:36:26  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=47 停采=false ok · 1280x429 · 视频层 1 · alpha 156 · luma 15 · 采样帧龄 30ms
+12-20 14:36:26  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=41 停采=false ok · 1280x429 · 视频层 1 · alpha 117 · luma 14 · 采样帧龄 21ms
+12-20 14:36:26  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=38 停采=false ok · 1280x429 · 视频层 1 · alpha 117 · luma 14 · 采样帧龄 30ms
+12-20 14:36:26  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 12 · 采样帧龄 24ms
+12-20 14:36:26  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 12 · 采样帧龄 31ms
+12-20 14:36:26  I [京东] Dock:视频流展开（点圆展开）
+12-20 14:36:26  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 12 · 采样帧龄 25ms
+12-20 14:36:29  I [京东] Dock:视频流收起成按钮（上滑翻页）
+12-20 14:36:29  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 29 · 采样帧龄 100ms
+12-20 14:36:29  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 74 · 采样帧龄 28ms
+12-20 14:36:30  I [京东] Dock:视频流展开（回滑）
+12-20 14:36:30  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=100 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 45 · 采样帧龄 125ms
+12-20 14:36:30  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=64 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 133 · 采样帧龄 28ms
+12-20 14:36:30  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 39 · luma 15 · 采样帧龄 42ms
+12-20 14:36:31  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 33 · 采样帧龄 27ms
+12-20 14:36:31  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 27 · 采样帧龄 293ms
+12-20 14:36:32  I [京东] Dock:京东选中探针=0 标签色=0:ffe2231a,ff2e2d2d,ff2e2e2e,ff2e2d2d,ff2e2d2d,
+12-20 14:36:32  I [京东] Dock:京东结算栏上抬=0 dockTop=2473 target=2460 visited=210 hits=0 探针=0 几何候选=5 Compose=2
+12-20 14:36:32  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 29 · 采样帧龄 52ms
+12-20 14:36:32  I [京东] Dock:底栏伴生层压掉 底栏外壳同宽装饰 a
+12-20 14:36:32  I [京东] Dock:底栏伴生层压掉 JdBlurView 1098x169
+12-20 14:36:32  I [京东] Dock:底栏伴生层压掉 底栏整条 NavBoxContainer 1098x195
+12-20 14:36:32  I [京东] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1098x195
+12-20 14:36:32  I [京东] Dock:底栏伴生层压掉 底栏整条 RelativeLayout 1098x195
+12-20 14:36:32  I [京东] Dock:底栏伴生层压掉 底栏整条 TNViewGroup 1280x169
+12-20 14:36:32  I [京东] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2512 - 1098, 2707)）
+12-20 14:36:32  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 29 · 采样帧龄 172ms
+12-20 14:36:32  W [京东] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 14:36:32  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 98 · luma 29 · 采样帧龄 284ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:36:32  I [京东] Dock:京东底色急扫 格=0
