@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 20:59:43
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:00:06
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ew，玻璃将暂用半透明回退
@@ -1375,3 +1375,66 @@ ew，玻璃将暂用半透明回退
 12-20 20:59:07  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
 12-20 20:59:07  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
 12-20 20:59:07  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:43  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:43  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 255 · luma 39 · 采样帧龄 37058ms
+12-20 20:59:47  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:47  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 2 · alpha 255 · luma 39 · 采样帧龄 42084ms
+12-20 20:59:47  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=3116 barH=143 rootH=2772
+12-20 20:59:47  I [快手] Dock:玻璃位置 Rect(78, 3025 - 1202, 3233)（原生底栏 Rect(0, 3116 - 1280, 3259)）
+12-20 20:59:47  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 20:59:47  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 20:59:49  I [快手] 背景采样：检测到视频层 1 个（PartialRenderTextureView）
+12-20 20:59:49  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 43495ms
+12-20 20:59:49  I [快手] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 43497ms
+12-20 20:59:49  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 20:59:49  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 43604ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 20:59:49  I [快手] Dock:快手频道底色带 延伸=29 清带=0 类=FitNavigationBarFrameLayout ConstraintLayout FrameLayout FrameLayout VoicePartyAudioChatBgContainerView FrameLayout FrameLayout  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=FitNavigationBarFrameLayout h=2629 gap=91 video=1 padB=0; ConstraintLayout h=2629 gap=91 video=1 padB=0; FrameLayout h=2629 gap=91 video=1 padB=0; FrameLayout h=2629 gap=91 video=1 padB=0; VoicePartyAudioChatBgContainerView h=2629 gap=91 video=1 padB=0; 
+12-20 20:59:49  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 43789ms
+12-20 20:59:49  I [快手] 背景采样：检测到视频层 1 个（VoicePartyVideoBgView）
+12-20 20:59:49  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 43805ms
+12-20 20:59:49  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:49  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 170 · luma 19 · 采样帧龄 43990ms
+12-20 20:59:49  I [快手] Dock:视频流展开（回滑）
+12-20 20:59:49  I [快手] Dock:快手频道底色带 延伸=1 清带=1 类=View(sheet) View(clip)  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:49  I [快手] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=93 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 28 · 采样帧龄 40ms
+12-20 20:59:49  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 27 · 采样帧龄 71ms
+12-20 20:59:51  I [快手] Dock:快手频道底色带 延伸=1 清带=1 类=ScaleHelpView(sheet) ScaleHelpView(clip)  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:51  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:51  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=81 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 27 · 采样帧龄 979ms
+12-20 20:59:51  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 27 · 采样帧龄 1187ms
+12-20 20:59:51  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=3116 barH=143 rootH=2772
+12-20 20:59:51  I [快手] Dock:玻璃位置 Rect(78, 3025 - 1202, 3233)（原生底栏 Rect(0, 3116 - 1280, 3259)）
+12-20 20:59:52  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 20:59:52  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 20:59:52  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 27 · 采样帧龄 2508ms
+12-20 20:59:53  I [快手] Dock:玻璃位置 Rect(78, 3025 - 1202, 3233)（原生底栏 Rect(0, 3116 - 1280, 3259)）
+12-20 20:59:53  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 20:59:53  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 4286ms
+12-20 20:59:53  I [快手] 快手:角标识别 首页=0 无候选
+12-20 20:59:53  I [快手] 快手:角标识别 消息=0 无候选
+12-20 20:59:55  I [快手] Dock:Dock 收起（宿主弹层 / 对话框打开）
+12-20 20:59:55  I [快手] Dock:Dock 恢复显示
+12-20 20:59:55  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ImageDetailActivity）
+12-20 20:59:55  I [快手] Dock:整屏祖先带底色，不摘（摘了整页会发黑） KCubeContainerFrameLayout 1280x2772
+12-20 20:59:55  I [快手] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-20 20:59:55  I [快手] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:59:55  I [快手] Dock:底栏带层 View 1280x143@2629,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-20 20:59:55  I [快手] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=1
+12-20 20:59:55  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
+12-20 20:59:55  I [快手] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=1
+12-20 20:59:55  I [快手] Dock:底栏带层 RootFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:59:55  I [快手] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 20:59:55  I [快手] Dock:底栏带层 KwaiSlidingPaneLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:59:55  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 20:59:55  I [快手] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 20:59:55  I [快手] Dock:底栏带层 FrameLayout 1023x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 20:59:55  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=3116 barH=143 rootH=2772
+12-20 20:59:55  I [快手] Dock:玻璃位置 Rect(78, 3025 - 1202, 3233)（原生底栏 Rect(0, 3116 - 1280, 3259)）
+12-20 20:59:58  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 20:59:58  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 20:59:58  I [快手] Dock:视频流收起成按钮（上滑翻页）
+12-20 20:59:58  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=View(band)  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
+12-20 20:59:58  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 9029ms
+12-20 20:59:58  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 20:59:58  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 9056ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 20:59:58  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=FrameLayout  近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=FrameLayout h=2629 gap=42 video=0 padB=0; 
