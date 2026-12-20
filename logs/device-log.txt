@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:14:05
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:14:22
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
@@ -1188,3 +1188,33 @@ rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-20 13:14:03  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
 12-20 13:14:03  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
 12-20 13:14:03  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:14:05  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（WalletActivity）
+12-20 13:14:05  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:14:07  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:14:07  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:07  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-20 13:14:07  I [丝目] Dock:窗口链拉到屏底（第 19 次，com.wuhui.magpie）
+12-20 13:14:09  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:14:09  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:14:10  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:14:10  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:10  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:14:10  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:10  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:14:12  I [丝目] Dock:丝目底色急扫 格=3
+12-20 13:14:12  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:12  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:13  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:13  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:14  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:14:14  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:14  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:16  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（WalletActivity）
+12-20 13:14:16  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:17  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:17  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-20 13:14:19  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:14:19  I [丝目] Dock:窗口链拉到屏底（第 21 次，com.wuhui.magpie）
+12-20 13:14:19  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:21  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:14:21  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
