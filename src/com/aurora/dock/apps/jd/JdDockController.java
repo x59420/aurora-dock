@@ -1956,8 +1956,8 @@ public final class JdDockController {
      * 遮罩与背景摘除保留——Dock 还在替换它，还原会出现双底栏。
      */
     private static void restoreVideoNativeOnce(Activity act, Holder h) {
+        View root = h.bar == null ? null : h.bar.getRootView();
         try {
-            View root = h.bar == null ? null : h.bar.getRootView();
             JdSelfMask.restoreBackgroundsIn(root, h.bar);
             JdSelfMask.restoreAlphasIn(root, h.bar, h.blur);
         } catch (Throwable ignored) {
