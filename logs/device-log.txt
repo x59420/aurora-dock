@@ -1,4 +1,4 @@
-Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:10:36
+Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:10:59
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 :54  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=FrameLayout gap=143 h=2629 padB=0 延伸诊断=
@@ -1147,3 +1147,83 @@ Aurora Dock 0.2.54 设备日志 · 上传于 2026-12-20 21:10:36
 12-20 21:10:36  I [京东] Dock:京东底色急扫 格=1
 12-20 21:10:36  I [京东] Dock:Dock采样路 帧=false 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
 12-20 21:10:36  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=false 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 6 · 采样帧龄 -1ms
+12-20 21:10:37  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 21:10:37  I [京东] Dock:视频流收起成按钮（上滑翻页）
+12-20 21:10:37  I [京东] 背景采样：检测到视频层 2 个（TextureRenderView）
+12-20 21:10:37  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 2 · alpha 98 · luma 4 · 采样帧龄 57ms
+12-20 21:10:37  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 2 · alpha 98 · luma 4 · 采样帧龄 57ms
+12-20 21:10:37  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=100 停采=false ok · 1280x429 · 视频层 2 · alpha 58 · luma 2 · 采样帧龄 48ms
+12-20 21:10:37  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=44 停采=false ok · 1280x429 · 视频层 2 · alpha 255 · luma 108 · 采样帧龄 69ms
+12-20 21:10:37  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 2 · alpha 255 · luma 108 · 采样帧龄 114ms
+12-20 21:10:39  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 21:10:39  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=21 停采=false ok · 1280x429 · 视频层 2 · alpha 98 · luma 38 · 采样帧龄 45ms
+12-20 21:10:39  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x429 · 视频层 2 · alpha 58 · luma 25 · 采样帧龄 54ms
+12-20 21:10:39  I [京东] 背景采样：检测到视频层 1 个（TextureRenderView）
+12-20 21:10:39  I [京东] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 收起=true 覆盖=37 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 60 · 采样帧龄 32ms
+12-20 21:10:39  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 98 · luma 60 · 采样帧龄 32ms
+12-20 21:10:40  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 98 · luma 60 · 采样帧龄 65ms
+12-20 21:10:40  W [京东] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:10:40  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 98 · luma 60 · 采样帧龄 703ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:10:42  I [京东] Dock:视频流展开（回滑）
+12-20 21:10:42  I [京东] 背景采样：检测到视频层 1 个（TextureRenderView）
+12-20 21:10:42  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 215 · luma 173 · 采样帧龄 614ms
+12-20 21:10:42  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 215 · luma 173 · 采样帧龄 679ms
+12-20 21:10:42  I [京东] Dock:京东选中探针=0 标签色=0:ffff0f23,ffe1e6eb,ffe1e6eb,ffe1e6eb,ffe1e6eb,
+12-20 21:10:42  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 1 · alpha 215 · luma 173 · 采样帧龄 1489ms
+12-20 21:10:42  I [京东] Dock:京东底色急扫 格=0
+12-20 21:10:42  I [京东] Dock:底栏伴生层压掉 底栏整条 TNViewGroup 1280x169
+12-20 21:10:44  I [京东] Dock:京东选中探针=1 标签色=1:ffe1e6eb,ffff0f23,ffe1e6eb,ffe1e6eb,ffe1e6eb,
+12-20 21:10:44  W [京东] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 21:10:44  I [京东] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 215 · luma 173 · 采样帧龄 2198ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 21:10:44  I [京东] Dock:京东逛保留原生但底栏外壳不还 重压=8
+12-20 21:10:44  I [京东] Dock:视频区保留原生（不抬控件/不去底色/不延伸，JD）
+12-20 21:10:44  I [京东] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 0 · alpha 215 · luma 173 · 采样帧龄 2210ms
+12-20 21:10:44  I [京东] Dock:京东底色急扫 格=1
+12-20 21:10:44  I [京东] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2508ms
+12-20 21:10:44  I [京东] Dock:京东选中探针=2 标签色=2:ffe1e6eb,ffe1e6eb,ffff0f23,ffe1e6eb,ffe1e6eb,
+12-20 21:10:44  I [京东] Dock:京东结算栏上抬=0 dockTop=2473 target=2460 visited=74 hits=0 探针=2 几何候选=4 Compose=2
+12-20 21:10:44  I [京东] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 3202ms
+12-20 21:10:44  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 21:10:44  I [京东] Dock:入口心跳 设置请求=已发
+12-20 21:10:45  I [京东] Dock:京东底色急扫 格=2
+12-20 21:10:45  I [京东] Dock:设置已同步（日志 开）
+12-20 21:10:45  I [京东] Dock:底栏底色摘掉 底部整宽底色 View 1280x478
+12-20 21:10:45  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 21:10:45  I [京东] Dock:京东选中探针=3 标签色=3:ffe1e6eb,ffe1e6eb,ffe1e6eb,ffff0f23,ffe1e6eb,
+12-20 21:10:45  I [京东] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-20 21:10:45  I [京东] Dock:京东结算栏上抬=1 dockTop=2473 target=2460 visited=53 hits=0 探针=3 几何候选=5 Compose=2 近失=几何兜底 AIJoyContent 1280x416 rawBottom=2772
+12-20 21:10:45  I [京东] Dock:京东底色急扫 格=3
+12-20 21:10:45  I [京东] Dock:底栏伴生层压掉 底栏整条 ReactViewGroup 1280x260
+12-20 21:10:45  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 21:10:45  I [京东] Dock:入口心跳 设置请求=已发
+12-20 21:10:47  I [京东] Dock:设置已同步（日志 开）
+12-20 21:10:47  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 21:10:47  I [京东] Dock:京东选中探针=4 标签色=4:ffe1e6eb,ffe1e6eb,ffe1e6eb,ffe1e6eb,ffff0f23,
+12-20 21:10:47  I [京东] Dock:京东结算栏上抬=0 dockTop=2473 target=2460 visited=62 hits=0 探针=4 几何候选=5 Compose=2
+12-20 21:10:47  I [京东] Dock:京东底色急扫 格=4
+12-20 21:10:47  I [京东] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 21:10:47  I [京东] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
+12-20 21:10:47  I [京东] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 21:10:47  I [京东] Dock:底栏带层 View 1280x195@2512,2707 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-20 21:10:47  I [京东] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 21:10:47  I [京东] Dock:底栏带层 HomePullServeWrapper 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 21:10:47  I [京东] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 21:10:47  I [京东] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 21:10:47  I [京东] Dock:底栏带层 ChannelWrapper 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=3
+12-20 21:10:47  I [京东] Dock:底栏带层 MainFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=6
+12-20 21:10:47  I [京东] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 21:10:47  I [京东] Dock:底栏带层 RelativeLayout 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=0
+12-20 21:10:47  I [京东] Dock:底栏带层 HomePullDefault 1280x2707@0,2707 bg=- fg=- 原始alpha=1.0 子=2
+12-20 21:10:47  I [京东] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-20 21:10:47  I [京东] Dock:入口心跳 设置请求=已发
+12-20 21:10:48  I [京东] Dock:Dock 收起（发起新页面，提前收）
+12-20 21:10:48  I [京东] Dock:设置已同步（日志 开）
+12-20 21:10:48  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 21:10:48  I [京东] Dock:Dock 收起（上面压了另一页（NewUserManagerActivity））
+12-20 21:10:48  I [京东] Dock:显隐在抖，5 秒内保持显示
+12-20 21:10:49  I [京东] Dock:Dock 收起（上面压了另一页（NewUserManagerActivity））
+12-20 21:10:49  I [京东] Dock:这一页显隐反复来回，6 秒内不再收放
+12-20 21:10:49  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 21:10:49  I [京东] Dock:Dock 收起（StorageCleanActivity 启动）
+12-20 21:10:51  I [京东] 设置:收到设置界面的改动，立刻应用
+12-20 21:10:51  I [京东] Dock:Dock 收起（上面压了另一页（StorageCleanActivity））
