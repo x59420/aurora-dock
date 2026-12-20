@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:19:54
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:20:17
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
@@ -1627,3 +1627,16 @@ rue front=false blocked=false NON_HOST=false SUB_PAGE=false SUB_HITS=0
 12-20 13:19:53  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=69
 12-20 13:19:53  I [YouTube] Dock:YouTube 弹层锁存（RelativeLayout/app_engagement_panel 1280x2772 top=1644 bottom=4416，评论期收 Dock）
 12-20 13:19:53  I [YouTube] Dock:Dock 收起（评论 / 弹层盖住）
+12-20 13:19:55  I [YouTube] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 弹层盖住
+12-20 13:20:04  I [YouTube] Dock:YouTube 评论层关闭中（top 679→2749 alpha=1.0），提前放 Dock
+12-20 13:20:04  I [YouTube] Dock:Dock 恢复显示
+12-20 13:20:04  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 10633ms
+12-20 13:20:04  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 10633ms
+12-20 13:20:04  I [YouTube] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=44 停采=false ok · 1280x468 · 视频层 1 · alpha 127 · luma 18 · 采样帧龄 24ms
+12-20 13:20:04  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=69
+12-20 13:20:04  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
+12-20 13:20:09  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 19 · 采样帧龄 19ms
+12-20 13:20:09  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=69
+12-20 13:20:14  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 127 · luma 19 · 采样帧龄 36ms
+12-20 13:20:14  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=69
+12-20 13:20:16  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
