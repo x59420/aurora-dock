@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:12:40
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:13:02
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 ：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
@@ -1928,3 +1928,75 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:12:40
 12-20 13:12:39  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
 12-20 13:12:39  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
 12-20 13:12:39  I [丝目] Dock:底栏伴生层压掉 底栏整条 RelativeLayout 1280x195
+12-20 13:12:41  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:41  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:41  I [丝目] Dock:底栏底色摘掉 底部整宽底色 View 1280x156
+12-20 13:12:41  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:12:41  I [丝目] Dock:丝目逐格 选中格=4 container底=2772/2772 containerBg=无 页面根=ScrollView 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:12:41  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:12:41  I [丝目] Dock:丝目逐格应用 选中格=4 页面根=ScrollView 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:12:42  I [丝目] Dock:丝目底色急扫 格=4
+12-20 13:12:42  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:12:42  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:42  I [丝目] 丝目:角标识别 动态=0 sel=0 无候选 [无任何候选] [结构:o 79x55dp | TextView 44x42 "动态"]
+12-20 13:12:42  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ChatActivity）
+12-20 13:12:42  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-20 13:12:42  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-20 13:12:42  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:42  I [丝目] Dock:底栏带层 View 1280x179@2593,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-20 13:12:42  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:12:42  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:12:42  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:12:42  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:42  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:12:42  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:12:42  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:42  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:42  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-20 13:12:44  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:12:44  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:45  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）ScrollView 1280x2772
+12-20 13:12:47  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:12:47  I [丝目] Dock:丝目逐格 选中格=3 container底=2772/2772 containerBg=无 页面根=LinearLayout 底=2772 bg=无 rootBg=无 decorBg=#ff100e1c
+12-20 13:12:47  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:47  I [丝目] Dock:丝目逐格应用 选中格=3 页面根=LinearLayout 底=2772 bg=无 滚动容器=1 背景同步=0 补内边距=0 reserve=247px container底=2772/2772 decorBg=#ff100e1c
+12-20 13:12:47  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:47  I [丝目] Dock:丝目底色急扫 格=3
+12-20 13:12:48  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:48  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:49  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:49  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:51  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:51  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:12:53  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:53  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-20 13:12:53  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:53  I [丝目] Dock:窗口链拉到屏底（第 5 次，com.wuhui.magpie）
+12-20 13:12:54  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:54  I [丝目] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=上面压了另一页（ChatActivity）
+12-20 13:12:54  I [丝目] Dock:底栏祖先带底色（这家不做强行清扫，跳过） DecorView 1280x2772
+12-20 13:12:54  I [丝目] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=3
+12-20 13:12:54  I [丝目] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:54  I [丝目] Dock:底栏带层 View 1280x179@2593,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=0
+12-20 13:12:54  I [丝目] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:12:54  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:12:54  I [丝目] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-20 13:12:54  I [丝目] Dock:底栏带层 FitWindowsLinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:54  I [丝目] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:12:54  I [丝目] Dock:底栏带层 ContentFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-20 13:12:54  I [丝目] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:54  I [丝目] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-20 13:12:54  I [丝目] Dock:底栏带层 AndroidViewsHandler 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=0
+12-20 13:12:56  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:56  I [丝目] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:12:56  I [丝目] Dock:导航栏那条上的层 View 1280x156 bottom=3823/2772 在滚动容器里
+12-20 13:12:56  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:12:56  I [丝目] 丝目:真列表背景保护 clearBackground拒绝 View 1280x156
+12-20 13:12:58  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:12:58  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-20 13:12:58  I [丝目] Dock:窗口链拉到屏底（第 7 次，com.wuhui.magpie）
+12-20 13:12:59  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
+12-20 13:13:00  I [丝目] Dock:Dock 收起（发起新页面，提前收）
+12-20 13:13:00  I [丝目] Dock:底栏底色摘掉 导航栏底色 View 1280x156
+12-20 13:13:00  I [丝目] Dock:Dock 自愈（宿主回到前台）
+12-20 13:13:00  I [丝目] Dock:丝目背景同步跳过（无整页纯色背景，不改页面色）RecyclerView 1280x2464
