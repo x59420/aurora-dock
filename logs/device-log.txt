@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:30:56
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 13:31:14
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 attingMainUI 启动，已收起（不等 onResume）
@@ -1373,3 +1373,97 @@ attingMainUI 启动，已收起（不等 onResume）
 12-20 13:30:54  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
 12-20 13:30:54  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
 12-20 13:30:54  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:30:56  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:30:56  I [快手] Dock:快手选中探针=0 标签色=0:ff222222,ff7c7c7c,ff7c7c7c,ff7c7c7c,
+12-20 13:30:56  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:30:56  I [快手] Dock:快手商城领券条上抬=1 量=247 target=2460 本体bg=0 高=124
+12-20 13:30:56  I [快手] Dock:快手控件上抬=7 候选=19 组=1 量=262 dockTop=2473 target=2460 最上底边=2643
+12-20 13:30:56  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2564 - 1280, 2707)）
+12-20 13:30:56  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:30:56  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=SelectShapeView gap=0 h=2350 w=1280 padB=0 bg=true 延伸诊断=
+12-20 13:30:56  I [快手] Dock:快手商城领券条上抬=1 量=312 target=2460 本体bg=0 高=124
+12-20 13:30:56  I [快手] Dock:快手控件上抬=7 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2643
+12-20 13:30:56  I [快手] Dock:快手选中探针=0 标签色=0:ffffffff,ffb5b5b6,ffb5b5b6,ffb5b5b6,
+12-20 13:30:56  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
+12-20 13:30:56  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:30:56  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:30:56  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:30:56  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 13:30:58  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 110047ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:31:01  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:31:01  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:31:01  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:31:01  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:31:01  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:31:01  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:31:01  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 115049ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:31:03  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-20 13:31:03  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:31:03  I [快手] Dock:快手选中探针=3 标签色=3:ffb5b5b6,ffb5b5b6,ffb5b5b6,ffffffff,
+12-20 13:31:03  I [快手] Dock:快手我的页不扫不抬 probe=3
+12-20 13:31:03  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:31:03  I [快手] Dock:快手底色急扫 格=4
+12-20 13:31:05  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:31:05  I [快手] Dock:快手选中探针=0 标签色=0:ffffffff,ffb5b5b6,ffb5b5b6,ffb5b5b6,
+12-20 13:31:05  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:31:05  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:31:05  I [快手] Dock:快手底色急扫 格=0
+12-20 13:31:05  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:31:05  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:31:05  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:31:05  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:31:05  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:31:07  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:31:07  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:31:07  I [快手] Dock:快手频道底色带 延伸=2 清带=1 类=MortiseRefreshLayout GeminiMortiseRecyclerView ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=MortiseRefreshLayout h=2431 gap=65 video=0 padB=0; GeminiMortiseRecyclerView h=2431 gap=65 video=0 padB=0; 
+12-20 13:31:07  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:31:07  I [快手] SelfMask:这一层每帧刷回底色，改压透明（不闪了）（View）
+12-20 13:31:07  I [快手] SelfMask:这一层每帧刷回底色，改压透明（不闪了）（ImageSwitchView）
+12-20 13:31:07  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:31:07  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:31:07  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:31:07  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 120049ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:31:07  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:31:07  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:31:08  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:31:08  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:31:08  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:31:08  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:31:08  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:31:08  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:31:08  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:31:10  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:31:10  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:31:10  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:31:10  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:31:10  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:31:10  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:31:10  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:31:10  I [快手] Dock:快手商城领券条上抬=1 量=247 target=2460 本体bg=0 高=124
+12-20 13:31:10  I [快手] Dock:快手控件上抬=3 候选=7 组=2 量=255 dockTop=2473 target=2460 最上底边=2643
+12-20 13:31:11  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:31:11  I [快手] Dock:快手选中探针=0 标签色=0:ff222222,ff7c7c7c,ff7c7c7c,ff7c7c7c,
+12-20 13:31:11  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=SelectShapeView gap=0 h=2350 w=1280 padB=0 bg=true 延伸诊断=
+12-20 13:31:11  I [快手] Dock:快手商城领券条上抬=1 量=312 target=2460 本体bg=0 高=124
+12-20 13:31:11  I [快手] Dock:快手控件上抬=7 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2643
+12-20 13:31:11  I [快手] Dock:快手控件上抬=7 候选=20 组=1 量=320 dockTop=2473 target=2460 最上底边=2643
+12-20 13:31:11  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 13:31:11  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=SelectShapeView gap=0 h=2350 w=1280 padB=0 bg=true 延伸诊断=
+12-20 13:31:11  I [快手] Dock:快手控件上抬=7 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2643
+12-20 13:31:11  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=KwaiLoadingView  近失=SelectShapeView gap=0 h=2350 w=1280 padB=0 bg=true 延伸诊断=KwaiLoadingView h=1634 gap=124 video=0 padB=0; 
+12-20 13:31:11  I [快手] Dock:快手控件上抬=4 候选=8 组=1 量=320 dockTop=2473 target=2460 最上底边=2643
+12-20 13:31:11  I [快手] Dock:快手控件上抬=2 候选=3 组=1 量=320 dockTop=2473 target=2460 最上底边=2772
+12-20 13:31:12  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=SelectShapeView gap=0 h=2350 w=1280 padB=0 bg=true 延伸诊断=
+12-20 13:31:12  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 125079ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 13:31:12  I [快手] Dock:快手控件上抬=4 候选=13 组=1 量=320 dockTop=2473 target=2460 最上底边=2716
+12-20 13:31:12  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-20 13:31:12  I [快手] Dock:快手选中探针=0 标签色=0:ffffffff,ffb5b5b6,ffb5b5b6,ffb5b5b6,
+12-20 13:31:12  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类=ImageSwitchView(band)  近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:31:12  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
+12-20 13:31:12  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715
+12-20 13:31:14  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ScrollStrategyViewPager gap=65 h=2707 padB=0 延伸诊断=
+12-20 13:31:14  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-20 13:31:14  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ComboAnimView gap=0 h=2772 w=1280 padB=0 bg=false 延伸诊断=
+12-20 13:31:14  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780
+12-20 13:31:14  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-20 13:31:14  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
