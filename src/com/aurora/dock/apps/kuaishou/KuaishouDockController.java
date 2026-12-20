@@ -1943,7 +1943,7 @@ public final class KuaishouDockController {
     /**
      * 当前是不是「视频区保留原生」的那一格：宿主声明了 videoPageKeepNative
      * 且选中格正是它的视频流格（feedCollapseTab，与收起同一证据）。
-     * 抖音/快手没声明，恒 false，一个字节不受影响。
+     * 快手 2026-12-20 起声明（精选整页恢复原生），抖音没声明恒 false。
      */
     private static boolean keepNativeVideoPage(Activity act, Holder h) {
         if (act == null || h == null) return false;
@@ -3130,7 +3130,7 @@ public final class KuaishouDockController {
             attempt(act, 0);
             return;
         }
-        // 视频区保留原生（用户 2026-12-17 定七家，抖音快手排除）：进格先
+        // 视频区保留原生（用户 2026-12-17 定七家，快手 2026-12-20 加入）：进格先
         // 还原一次，之后本 tick 的清扫/让位/占位回收全部跳过（各入口看
         // h.videoKeepNative）；Dock 显隐/收起/采样不走这些入口，照常。
         {
@@ -9313,6 +9313,55 @@ public static void takeOverBand55(Activity act, Holder h) {
         }
     }
 
+    /** 子树里有没有视频面（非全屏视频拉伸守卫，预算封顶）。 */
+    private static boolean containsVideoSurface(View root) {
+        try {
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(root);
+            int budget = 800;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v instanceof android.view.SurfaceView
+                        || v instanceof android.view.TextureView) return true;
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * 子树里有没有整宽大图（图文拉伸守卫，与 KuaishouChrome 同判据）：
+     * 精选图文帖图片填满容器，补高后图片纵向拉长。只认宽≥75%屏、
+     * 高≥35%屏的图片层，商品图/头像/双列卡片图够不着。
+     */
+    private static boolean containsLargeImage(View root, int sw, int sh) {
+        try {
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(root);
+            int budget = 800;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v.isShown() && v.getWidth() >= sw * 0.75f
+                        && v.getHeight() >= sh * 0.35f) {
+                    if (v instanceof ImageView) return true;
+                    String cn = v.getClass().getSimpleName();
+                    if (cn.contains("ImageView") || cn.contains("Drawee")
+                            || cn.contains("PhotoView")) return true;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     public static void growContentToBottom(Holder h) {
         if (h == null || h.bar == null) return;
         // 评论开着不补高：容器高是宿主缩放画面的基准（见 commentPanelOpen）。
@@ -9398,6 +9447,30 @@ public static void takeOverBand55(Activity act, Holder h) {
                 boolean shortEnough = fanqie
                         ? (r.height() >= sh * 0.5f && sh - r.bottom > tol)
                         : shortByBar;
+                // 非全屏视频拉伸（2026-12-20 用户补充：不是全屏视频，
+                // 是非全屏画面被拉伸）：补高容器子树里有视频面（信息流
+                // 卡片/商城视频），容器改高后视频面 MATCH_PARENT 跟着
+                // 填满，画面纵向拉长。含视频面的容器不补高，已补的
+                // 还原原高+注销守卫；底色靠摘背景，不靠改高铺底。
+                // 图文同理（2026-12-20 21:00 用户：图的那种也会拉伸）：
+                // 精选图文帖整宽大图填满容器，补高图片跟着纵向拉长，
+                // 含整宽大图的容器同样不补高、已补的还原。
+                if (shortEnough && (containsVideoSurface(v)
+                        || containsLargeImage(v, sw, sh))) {
+                    int[] saved = h.growSaved.remove(v);
+                    if (saved != null) {
+                        KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.HEIGHT);
+                        try {
+                            ViewGroup.LayoutParams lp0 = v.getLayoutParams();
+                            if (lp0 != null && lp0.height != saved[0]) {
+                                lp0.height = saved[0];
+                                v.setLayoutParams(lp0);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    shortEnough = false;
+                }
                 if (shortEnough && growable && (fanqie || !topBad(h, v)) && sh - r.bottom > 0) {
                     if (!h.growSaved.containsKey(v)) {
                         h.growSaved.put(v, new int[]{lph});
