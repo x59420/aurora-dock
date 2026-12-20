@@ -88,11 +88,11 @@ public final class AlipayChrome {
 
     private static final int MAX_CHAIN = 24; // 多格根各一条链（五格）
 
-    private static final WeakHashMap<Activity, Boolean> INSETS_HOOKED =
-            new WeakHashMap<Activity, Boolean>();
+    private static final WeakHashMap<Activity, Long> INSETS_HOOKED =
+            new WeakHashMap<Activity, Long>();
     /** 视频格 inset 原样放行（不归零）：底部内容回原生高度。 */
     private static final WeakHashMap<Activity, Boolean> INSETS_PASSTHROUGH =
-            new WeakHashMap<Activity, Boolean>();
+            new WeakHashMap<Activity, Long>();
     private static long lastLogSig = Long.MIN_VALUE;
 
     private static final class Saved {
@@ -1152,7 +1152,12 @@ public final class AlipayChrome {
      * 那部分由上面的 expand 内容链补。
      */
     private static void zeroNavInsets(final Activity act) {
-        if (INSETS_HOOKED.containsKey(act)) return;
+        // 宿主滚动/换页会覆盖 content 的 inset 监听，旧版装一次就
+        // 永远返回，首页下滑导航栏底色就跑回来。2 秒节流重装，
+        // 覆盖后最多 2 秒恢复内容铺屏底。
+        Long last = INSETS_HOOKED.get(act);
+        long nowMs = android.os.SystemClock.uptimeMillis();
+        if (last != null && nowMs - last < 2000L) return;
         View content = null;
         try {
             content = act.findViewById(android.R.id.content);
@@ -1189,7 +1194,7 @@ public final class AlipayChrome {
                 }
             });
             content.requestApplyInsets();
-            INSETS_HOOKED.put(act, Boolean.TRUE);
+            INSETS_HOOKED.put(act, nowMs);
             Glass.log("Dock:支付宝导航inset归零（内容铺到屏底）");
         } catch (Throwable ignored) {
         }
