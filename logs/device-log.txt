@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:39:32
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:39:47
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-20 14:21:06  I [抖音] 设置:收到设置界面的改动，立刻应用
@@ -1400,3 +1400,62 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:39:32
 12-20 14:39:30  I [淘宝] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
 12-20 14:39:30  I [淘宝] Dock:视频流收起成按钮（上滑翻页）
 12-20 14:39:30  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms
+12-20 14:39:32  I [淘宝] Dock:视频流展开（点圆展开）
+12-20 14:39:32  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms
+12-20 14:39:32  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x156
+12-20 14:39:32  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 View 1280x1
+12-20 14:39:32  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms
+12-20 14:39:32  I [淘宝] Dock:淘宝底色急扫 格=0
+12-20 14:39:32  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
+12-20 14:39:32  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 DXNativeFrameLayout 1280x123
+12-20 14:39:34  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:39:34  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2590 - 1280, 2772)）
+12-20 14:39:35  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370460 找到=false] 领券[缓存 高=123 底=2460 原底=2798 位移=-273.0→-273.0]
+12-20 14:39:35  I [淘宝] Dock:淘宝购物车结算栏已抬到玻璃上方（视口高 2421px，结算底边目标 2460）
+12-20 14:39:35  I [淘宝] 背景采样：检测到视频层 1 个（UnicornSurfaceView）
+12-20 14:39:35  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
+12-20 14:39:35  W [淘宝] 抓视频画面失败 code=3（画面受保护时玻璃退回内容树采样）
+12-20 14:39:35  I [淘宝] Dock:淘宝视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-20 14:39:35  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=17 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 34 · 采样帧龄 -1ms
+12-20 14:39:35  I [淘宝] Dock:玻璃位置 Rect(78, 2161 - 1202, 2369)（原生底栏 Rect(0, 2031 - 1280, 2213)）
+12-20 14:39:35  I [淘宝] Dock:淘宝底色急扫 格=3
+12-20 14:39:35  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 34 · 采样帧龄 50ms
+12-20 14:39:35  I [淘宝] Dock:玻璃位置 Rect(78, 1706 - 1202, 1914)（原生底栏 Rect(0, 1368 - 1280, 1550)）
+12-20 14:39:35  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 42 · luma 34 · 采样帧龄 222ms
+12-20 14:39:35  I [淘宝] Dock:底栏这一带量得不对（Rect(0, 1589 - 1280, 1771) 屏 1280x2772），这轮不压底色
+12-20 14:39:35  I [淘宝] Dock:玻璃位置 Rect(78, 1589 - 1202, 1797)（原生底栏 Rect(0, 1589 - 1280, 1771)）
+12-20 14:39:36  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 14:39:36  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 42 · luma 34 · 采样帧龄 1277ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:39:38  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 2508ms
+12-20 14:39:38  I [淘宝] Dock:淘宝底色急扫 格=4
+12-20 14:39:39  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2473 - 1280, 2655)）
+12-20 14:39:39  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2395 购物车[根在屏上 视口高=2733→2343 原底=2772 目标底=2382 dockTop=2395 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
+12-20 14:39:39  I [淘宝] Dock:玻璃位置 Rect(78, 1082 - 1202, 1290)（原生底栏 Rect(0, 1134 - 1280, 1316)）
+12-20 14:39:39  I [淘宝] 背景采样：检测到视频层 1 个（UnicornSurfaceView）
+12-20 14:39:39  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 235 · 采样帧龄 18ms
+12-20 14:39:39  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 235 · 采样帧龄 18ms
+12-20 14:39:40  I [淘宝] Dock:淘宝视频采样 PixelCopy 失败 code=3
+12-20 14:39:40  I [淘宝] Dock:淘宝底色急扫 格=3
+12-20 14:39:40  I [淘宝] Dock:Dock 收起（原生底栏不在原位）
+12-20 14:39:40  I [淘宝] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=底栏不在屏幕下方 Rect(0, 1069 - 1280, 1251)
+12-20 14:39:40  I [淘宝] Dock:底栏这一带量得不对（Rect(0, 1069 - 1280, 1251) 屏 1280x2772），这轮不压底色
+12-20 14:39:42  I [淘宝] Dock:Dock 恢复显示
+12-20 14:39:42  I [淘宝] Dock:玻璃位置 Rect(78, 1940 - 1202, 2148)（原生底栏 Rect(0, 1992 - 1280, 2174)）
+12-20 14:39:42  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-20 14:39:42  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 235 · 采样帧龄 1709ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:39:42  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 235 · 采样帧龄 1709ms
+12-20 14:39:42  I [淘宝] Dock:淘宝底色急扫 格=4
+12-20 14:39:42  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 DXNativeFrameLayout 1226x396
+12-20 14:39:42  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 View 1226x396
+12-20 14:39:42  I [淘宝] Dock:玻璃位置 Rect(78, 2005 - 1202, 2213)（原生底栏 Rect(0, 2057 - 1280, 2239)）
+12-20 14:39:42  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 2530ms
+12-20 14:39:44  I [淘宝] Dock:玻璃位置 Rect(78, 1056 - 1202, 1264)（原生底栏 Rect(0, 1108 - 1280, 1290)）
+12-20 14:39:44  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 63 · luma 52 · 采样帧龄 18ms
+12-20 14:39:44  I [淘宝] 背景采样：检测到视频层 1 个（UnicornSurfaceView）
+12-20 14:39:44  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=100 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 232 · 采样帧龄 27ms
+12-20 14:39:44  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 232 · 采样帧龄 28ms
+12-20 14:39:44  I [淘宝] Dock:淘宝底色急扫 格=3
+12-20 14:39:44  I [淘宝] Dock:Dock 收起（原生底栏不在原位）
+12-20 14:39:44  I [淘宝] Dock:Dock 恢复显示
+12-20 14:39:44  I [淘宝] Dock:玻璃位置 Rect(78, 1577 - 1202, 1785)（原生底栏 Rect(0, 1474 - 1280, 1656)）
+12-20 14:39:44  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=1526 购物车[根在屏上 视口高=1409→1474 原底=2772 目标底=1513 dockTop=1526 结算文字未认到 feed未认到先内缩背景] 领券[未认到 id找到=false]
