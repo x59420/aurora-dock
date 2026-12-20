@@ -511,7 +511,8 @@ public final class PddChrome {
         }
         int w = v.getWidth();
         int h = v.getHeight();
-        if (w < 32f * d || w > 120f * d) return false;
+        boolean labeledEarly = hasFabLabel(v) || hasFabLabelDeep(v);
+        if (w < 32f * d || w > (labeledEarly ? 160f : 120f) * d) return false;
         // 聊天页双钮可能装在一个容器里（高约两颗钮）：子树带搜索/回顶部
         // 语义的容器放宽到 180dp，整组一起抬；单钮仍限 96dp。
         boolean labeled = hasFabLabel(v)
@@ -542,14 +543,14 @@ public final class PddChrome {
         // 已抬过的点击动画改 translationY 不判不命中（旧法丢记账、
         // 先沉回再跳起）；未抬过且偏移过大疑似动画中列表项不碰。
         float ty = v.getTranslationY();
-        if (prev == null && Math.abs(ty) > 40f * d) return false;
+        if (prev == null && Math.abs(ty) > (labeled ? 120f : 40f) * d) return false;
         // 滚动容器里的按钮是列表项，抬了会跟着列表走，不碰。
         ViewParent p = v.getParent();
         int hops = 0;
         while (p instanceof View && p != root && hops++ < 16) {
             String cn = p.getClass().getName();
-            if (cn.contains("RecyclerView") || cn.contains("ScrollView")
-                    || cn.contains("ListView")) {
+            if (!labeled && (cn.contains("RecyclerView") || cn.contains("ScrollView")
+                    || cn.contains("ListView"))) {
                 return false;
             }
             p = ((View) p).getParent();
@@ -563,7 +564,7 @@ public final class PddChrome {
             java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
             stack.add(v);
             int visited = 0;
-            while (!stack.isEmpty() && visited++ < 64) {
+            while (!stack.isEmpty() && visited++ < 256) {
                 View u = stack.poll();
                 if (u == null) continue;
                 if (u != v && hasFabLabel(u)) return true;
