@@ -1,4 +1,4 @@
-Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:25:54
+Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:26:10
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-20 14:21:06  I [抖音] 设置:收到设置界面的改动，立刻应用
@@ -262,3 +262,10 @@ Aurora Dock 0.2.53 设备日志 · 上传于 2026-12-20 14:25:54
 12-20 14:25:53  I [Instagram] Dock:Instagram 推入页返回键没了，Dock 放回（离树）
 12-20 14:25:53  I [Instagram] Dock:Instagram Dock 恢复显示（快查）showCost tick=123
 12-20 14:25:53  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 6715ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-20 14:25:55  I [Instagram] Dock:Instagram 推入页（别人主页等）开着，Dock 收起（ImageView 156x182@0,152）
+12-20 14:25:55  I [Instagram] Dock:Instagram Dock 收起（压上了新的一页（推入页））hideCost tick=128
+12-20 14:25:55  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=false（Reels 保留原生，控件不抬）
+12-20 14:25:55  I [Instagram] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=压上了新的一页（推入页）
+12-20 14:25:56  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
+12-20 14:25:56  I [Instagram] Dock:Instagram 推入页返回键没了，Dock 放回（离树）
+12-20 14:25:56  I [Instagram] Dock:Instagram Dock 恢复显示（快查）showCost tick=175
