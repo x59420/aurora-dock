@@ -84,6 +84,7 @@ public final class KuaishouChrome {
         final WeakHashMap<View, Boolean> extended = new WeakHashMap<View, Boolean>();
         final WeakHashMap<View, Boolean> clipOrig = new WeakHashMap<View, Boolean>();
         boolean commentNative;
+        String mallSig = "";
     }
 
     private static final WeakHashMap<Activity, State> STATES =
@@ -431,7 +432,7 @@ public final class KuaishouChrome {
                 }
                 return;
             }
-            clearChannelBand(root, bar, d, st);
+            clearChannelBand(root, bar, dockTop, d, st);
             liftCouponStrip(root, bar, dockTop, d, st);
             liftControls(root, bar, dockTop, d, st);
         } catch (Throwable ignored) {
@@ -442,7 +443,7 @@ public final class KuaishouChrome {
      * 频道底色带（抖音放宽版同步）：整宽容器延伸到底、贴底 padding
      * 裁切关 clip、贴底纯底色带清背景。零命中也打近失诊断。
      */
-    private static void clearChannelBand(ViewGroup root, ViewGroup bar, float d, State st) {
+    private static void clearChannelBand(ViewGroup root, ViewGroup bar, int dockTop, float d, State st) {
         int rootW = root.getWidth(), rootH = root.getHeight();
         int[] rootLoc = new int[2];
         root.getLocationInWindow(rootLoc);
@@ -813,6 +814,47 @@ public final class KuaishouChrome {
                         + " h=" + v.getHeight() + " w=" + v.getWidth()
                         + " padB=" + v.getPaddingBottom()
                         + " bg=" + (v.getBackground() != null);
+            }
+        }
+        // 商城卡片信息被 Dock 盖半截（2026-12-21 19:11 截图：Dock 上方
+        // 卡片底部价格行只露上半）：内容铺到 Dock 后没问题，缺的是列表
+        // 尾部安全内边距——通用铺底把滚动容器 paddingBottom 归零，末排
+        // 卡片滚到底也停在 Dock 后面出不来。商城页滚动容器尾部内边距
+        // 补到 Dock 带高+4dp 并关 clipToPadding：内容照常从 Dock 后透过，
+        // 末卡能完整滚到 Dock 上方 4dp。守卫登记目标值，通用归零写回
+        // 在分发点被改回安全值；进精选/评论打开走 extended 还原名单。
+        int mallTail = 0, mallTailPad = 0;
+        if (mallPage) {
+            int safe = Math.max(0, rootBottom - dockTop) + (int) (4f * d);
+            for (View v : all) {
+                if (v == root || v == bar || !v.isShown()
+                        || !(v instanceof ViewGroup) || !isScrollContainer(v)) continue;
+                if (v.getWidth() < rootW * 0.8f || v.getHeight() < rootH * 0.35f) continue;
+                if (containsView(v, bar)) continue;
+                ViewGroup g = (ViewGroup) v;
+                if (!st.clipOrig.containsKey(g)) {
+                    st.clipOrig.put(g, Boolean.valueOf(g.getClipToPadding()));
+                }
+                st.extended.put(g, Boolean.TRUE);
+                if (g.getClipToPadding()) g.setClipToPadding(false);
+                if (g.getPaddingBottom() < safe) {
+                    KuaishouLayoutGuard.ownPaddingBottom(g, g.getPaddingBottom(), safe);
+                    g.setPadding(g.getPaddingLeft(), g.getPaddingTop(),
+                            g.getPaddingRight(), safe);
+                    g.requestLayout();
+                } else {
+                    KuaishouLayoutGuard.ownPaddingBottom(g, g.getPaddingBottom(),
+                            g.getPaddingBottom());
+                }
+                mallTail++;
+                mallTailPad = Math.max(mallTailPad, g.getPaddingBottom());
+            }
+            String msig = mallTail + "/" + mallTailPad + "/" + safe;
+            if (!msig.equals(st.mallSig)) {
+                st.mallSig = msig;
+                Glass.log("Dock:快手商城列表尾部安全内边距 容器=" + mallTail
+                        + " padB=" + mallTailPad + " safe=" + safe
+                        + " dockTop=" + dockTop);
             }
         }
         String sig = expanded + "/" + cleared + " " + names + "|" + nearMiss + "|" + stretchDiag;
@@ -1217,6 +1259,53 @@ public final class KuaishouChrome {
                     }
                 }
                 anc = a.getParent();
+            }
+        }
+        // 商城回顶部按钮被 Dock 盖半截（2026-12-21 19:11 截图右边向上
+        // 箭头）：它住在滚动容器里，isControl 的列表排除把它挡在候选外，
+        // 容器延伸到屏底后它锚底跟着沉进 Dock 带。商城页单独认右缘窄
+        // 可点浮钮（无文字或语义含顶部/回顶），整颗钉 Dock 上方 4dp；
+        // 带文字的领券浮钮不认，精选不进这里（probe=1 已整页恢复原生）。
+        if (mallPage) {
+            ArrayDeque<View> stack2 = new ArrayDeque<View>();
+            stack2.add(root);
+            int budget2 = 9000;
+            while (!stack2.isEmpty() && budget2-- > 0) {
+                View v = stack2.pollLast();
+                if (v instanceof ViewGroup && v != bar) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                        stack2.add(g.getChildAt(i));
+                    }
+                }
+                if (v == root || v == bar || !v.isShown() || matched.contains(v)) continue;
+                int w = v.getWidth(), h = v.getHeight();
+                if (w < 24f * d || w > 72f * d || h < 24f * d || h > 72f * d) continue;
+                if (!v.isClickable()) continue;
+                v.getLocationInWindow(loc);
+                if (loc[0] + w < rootW * 0.85f) continue;
+                int rawB = loc[1] + h - (int) v.getTranslationY();
+                if (rawB <= targetBottom || rawB > rootH + 8f * d) continue;
+                if (containsView(v, bar) || containsView(bar, v)) continue;
+                CharSequence desc = v.getContentDescription();
+                String sem = (desc == null ? "" : desc.toString())
+                        + v.getClass().getSimpleName();
+                boolean semantic = sem.contains("顶部") || sem.contains("回顶")
+                        || sem.toLowerCase(java.util.Locale.ROOT).contains("backtop")
+                        || sem.toLowerCase(java.util.Locale.ROOT).contains("totop");
+                if (!semantic && hasInteractiveContent(v)) continue;
+                int lift = rawB - targetBottom;
+                if (lift > 120f * d) lift = (int) (120f * d);
+                if (v.getTranslationY() <= 24f * d) {
+                    KuaishouLayoutGuard.ownTranslationY(v, 0f, -lift);
+                    if (v.getTranslationY() != -lift) v.setTranslationY(-lift);
+                } else {
+                    KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.TRANSLATION_Y);
+                }
+                st.lifted.put(v, (float) lift);
+                matched.add(v);
+                liftedCount++;
+                liftSample = lift;
             }
         }
         // 不再命中的还原：只有 translationY 还是我们写的值才归零。

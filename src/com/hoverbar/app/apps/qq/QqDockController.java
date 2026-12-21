@@ -324,6 +324,10 @@ public final class QqDockController {
         /** 已挂顶锚布局监听的容器（防重复挂）。 */
         final java.util.IdentityHashMap<View, Boolean> fillTopAnchored =
                 new java.util.IdentityHashMap<>();
+        /** 顶锚已施加的补回量（绝对量非累加；只动我们补过的容器，
+         *  不跟宿主自己的 translationY 动画打架）。 */
+        final java.util.IdentityHashMap<View, Float> fillTopApplied =
+                new java.util.IdentityHashMap<>();
         /** 内容铺底诊断限频（按 tab：切 tab 立刻打，同 tab 20s 一条）。 */
         long fillDiagAt;
         int fillDiagTab = -999;
@@ -3039,7 +3043,8 @@ public final class QqDockController {
                             // tab=2 记顶边永远记不上、顶锚从没生效
                             // （0.2.61 真机联系人顶部还是上移被切）。
                             // 校正仍只在联系人页做，其它格不动。
-                            if (!h.fillTopOrig.containsKey(v)) {
+                            if (!h.fillTopOrig.containsKey(v)
+                                    && r.top >= 0 && r.top <= sh * 0.40f) {
                                 h.fillTopOrig.put(v, r.top);
                                 h.fillTransOrig.put(v, v.getTranslationY());
                                 anchorTop(h, v);
@@ -3168,25 +3173,58 @@ public final class QqDockController {
         if (h == null || h.fillTopOrig.isEmpty()) return;
         try {
             boolean contacts = currentTab(h.bar) == 2;
-            for (java.util.Map.Entry<View, Integer> e : h.fillTopOrig.entrySet()) {
+            // 浅到深逐个校正：外层补回后内层 windowRect 已含外层位移，
+            // 内层只补自己还差的那截，不双倍下移也不漏内层容器
+            // （旧写法只校最外层，外层顶边没动、内层搜索框被切时
+            // 永远补不到，0.2.62 联系人顶部还是老样子）。
+            java.util.List<java.util.Map.Entry<View, Integer>> entries =
+                    new java.util.ArrayList<>(h.fillTopOrig.entrySet());
+            java.util.Collections.sort(entries, (a, b) ->
+                    Integer.compare(depthOf(a.getKey()), depthOf(b.getKey())));
+            for (java.util.Map.Entry<View, Integer> e : entries) {
                 View v = e.getKey();
-                // 只校正最外层登记容器：外层 translationY 会带着内层
-                // 一起走，内层再补一次就双倍下移。切走还原不受此限。
-                if (contacts && hasAnchoredAncestor(h, v)) continue;
                 Float origTrans = h.fillTransOrig.get(v);
                 float base = origTrans == null ? 0f : origTrans;
+                Float appliedBox = h.fillTopApplied.get(v);
+                float applied = appliedBox == null ? 0f : appliedBox;
                 if (!contacts) {
-                    if (v.getTranslationY() != base) v.setTranslationY(base);
+                    // 只还原我们补过的，不碰宿主自己的 translationY。
+                    if (applied != 0f) {
+                        v.setTranslationY(base);
+                        h.fillTopApplied.put(v, 0f);
+                    }
                     continue;
                 }
-                int curTop = windowRect(v).top;
-                int origTop = e.getValue();
-                if (curTop < origTop - 2) {
-                    v.setTranslationY(v.getTranslationY() + (origTop - curTop));
+                // 绝对量校正、绝不累加：自然顶边 = 当前顶边 - 已施加补回，
+                // 目标补回 = 原顶边 - 自然顶边。旧写法每趟把差值加到
+                // translationY 上，windowRect 不含位移时逐趟累加，
+                // 内容被推出屏外整页黑（0.2.62 联系人黑屏只剩头像）。
+                int naturalTop = windowRect(v).top - Math.round(applied);
+                int want = e.getValue() - naturalTop;
+                int cap = dp(v, 160);
+                if (want < 0) want = 0;
+                if (want > cap) want = cap;
+                if (Math.abs(want - applied) > 1f) {
+                    v.setTranslationY(base + want);
+                    h.fillTopApplied.put(v, (float) want);
                 }
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /** 容器在树里的深度（顶锚浅到深排序用）。 */
+    private static int depthOf(View v) {
+        int d = 0;
+        try {
+            ViewParent par = v == null ? null : v.getParent();
+            while (par instanceof View && d < 60) {
+                d++;
+                par = par.getParent();
+            }
+        } catch (Throwable ignored) {
+        }
+        return d;
     }
 
     /** v 的祖先里有没有已登记顶锚的容器。 */
@@ -3214,11 +3252,13 @@ public final class QqDockController {
         for (java.util.Map.Entry<View, Integer> e : h.fillTopOrig.entrySet()) {
             if (n++ > 0) sb.append(',');
             View v = e.getKey();
-            Float origTrans = h.fillTransOrig.get(v);
-            float base = origTrans == null ? 0f : origTrans;
+            Float appliedBox = h.fillTopApplied.get(v);
             sb.append(v.getClass().getSimpleName()).append(' ')
                     .append(e.getValue()).append("->").append(windowRect(v).top)
-                    .append(" 补").append((int) (v.getTranslationY() - base));
+                    .append(" 补").append(appliedBox == null ? 0
+                            : Math.round(appliedBox))
+                    .append(" transY=").append(Math.round(v.getTranslationY()))
+                    .append(" alpha=").append(v.getAlpha());
             if (n >= 4) break;
         }
         return sb.toString();
@@ -3337,6 +3377,7 @@ public final class QqDockController {
         h.fillClipOrig.clear();
         h.fillTopOrig.clear();
         h.fillTransOrig.clear();
+        h.fillTopApplied.clear();
     }
 
     /**

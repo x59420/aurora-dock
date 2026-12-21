@@ -309,8 +309,13 @@ fun LiquidBottomTabs(
                 // 取样层颜色 = 拖动时被拎起那颗的颜色：品牌色优先。
                 // 原版用 ColorFilter.tint(accent) 整层染色，会把头像也染掉，
                 // 这里改走 LocalContentColor，图标按内容色着色、头像保留原色。
+                // capsuleSurfaceAlpha=0（QQ 动态格去灰）：取样层内容色
+                // 改品牌蓝，胶囊折射出的图标/文字是蓝色不是内容灰，
+                // 灰层全撤透蓝；默认 0.1 的宿主不变。
                 LocalContentColor provides
-                        (if (accentOverride != 0) Color(accentOverride) else tabContentColor),
+                        (if (accentOverride != 0) Color(accentOverride)
+                         else if (capsuleSurfaceAlpha == 0f) accentColor
+                         else tabContentColor),
                 LocalLiquidBottomTabSample provides true,
             ) {
                 Row(

@@ -124,6 +124,13 @@ public final class PddBackdrop {
     private Bitmap couponBmp;
     private boolean couponLoggedOk;
     private int couponContentFails;
+    private int couponDiagFrames;
+    private long couponDiagCostSum;
+    private long couponDiagCostMax;
+    private long couponDiagWindowAt;
+    private int couponSkippedUnchanged;
+    private int lastCouponDrawCount = -1;
+    private long lastCouponOkAt;
 
     public void setCouponCapture(boolean on, android.view.Window w, int dockTop,
                                  Rect glassInWindow) {
@@ -148,6 +155,9 @@ public final class PddBackdrop {
             // 切格即开始采样：不等下一拍泵（沉降期/隔拍都会让玻璃
             // 先露旧帧/无采样、首帧到时跳一下）。
             lastCouponAt = 0L;
+            lastCouponDrawCount = -1;
+            lastCouponOkAt = 0L;
+            attachPreDraw();
             captureCouponWindow();
         } else {
             Glass.log("Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）");
@@ -158,10 +168,23 @@ public final class PddBackdrop {
         if (couponWindow == null || region.isEmpty() || couponDockTop <= 0) return;
         long now = SystemClock.uptimeMillis();
         if (couponInflight && now - couponInflightSince < 600L) return;
-        // 40ms 节流=采样只有 25fps，领券页滑动时玻璃背景明显
-        // 慢一拍（用户报采样延迟）；内容根直采是同步 draw，
-        // 降到 16ms 跟快泵节拍对齐，仍防同帧重复采。
-        if (now - lastCouponAt < 16L) return;
+        // 领券页卡顿新方式（用户 2026-12-21 18:38 真机 0.2.62；
+        // 日志只到 13:17 未覆盖，根因按代码推断）：旧路快泵 25ms
+        // 无条件内容根同步 draw，静态页也每秒重画 RN 树约 40 次
+        // 全在主线程，页面被采样拖卡。不能只降频——采样又不及时。
+        // 改脏区门控：preDraw 计数没变 = 宿主画面没重绘 = Dock
+        // 下方像素没变，直接跳过零开销；画面一动（滚动/动画/切页）
+        // 计数立刻变，下一快泵拍（25ms 内）就采，只采 Dock 条带
+        // 小图（四分之一分辨率、裁剪剔除条带外子节点），位置仍是
+        // 正下方原位。Surface 类不触发重绘的内容靠 600ms 心跳兜底。
+        // 首帧/无帧恒采，帧间保留上一帧不黑不直透。
+        if (now - lastCouponAt < 25L) return;
+        int drawnNow = drawCount.get();
+        if (uiValid && !force && drawnNow == lastCouponDrawCount
+                && now - lastCouponOkAt < 600L) {
+            couponSkippedUnchanged++;
+            return;
+        }
         lastCouponAt = now;
         // 采样源改内容根视图（android.R.id.content）手动 draw：只采它
         // 自己的层，正下方领券内容原位进玻璃，Dock 玻璃是 decor 的
@@ -191,15 +214,14 @@ public final class PddBackdrop {
         srcInRegion.offset(-region.left, -region.top);
         if (useContent) src = contentSrc;
         if (src.width() < 8 || src.height() < 8) return;
-        // 领券采样降半分辨率（用户 14:30 采样还是延迟）：SDK>=33 时
-        // downscaleFactor=1，内容根全分辨率 1280x468 同步 draw + 三张
-        // 全尺寸位图合成全在主线程，每泵几十毫秒，采样和页面一起迟。
-        // 玻璃后面还要模糊，半分辨率足够；离开领券常规采集按尺寸
-        // 不符自动重建全尺寸位图。
-        int sw = Math.max(8, Math.round(region.width() / 2f));
-        int sh = Math.max(8, Math.round(region.height() / 2f));
-        int dw = Math.max(8, Math.round(src.width() / 2f));
-        int dh = Math.max(8, Math.round(src.height() / 2f));
+        // 领券采样四分之一分辨率：半分辨率 640x234 同步 draw +
+        // 三张位图合成仍占主线程；玻璃后面还要 blur8 模糊，
+        // 320x117 足够且不直透清晰画面。离开领券常规采集按尺寸
+        // 不符自动重建。
+        int sw = Math.max(8, Math.round(region.width() / 4f));
+        int sh = Math.max(8, Math.round(region.height() / 4f));
+        int dw = Math.max(8, Math.round(src.width() / 4f));
+        int dh = Math.max(8, Math.round(src.height() / 4f));
         try {
             if (ui == null || ui.isRecycled() || ui.getWidth() != sw || ui.getHeight() != sh) {
                 releaseBitmaps();
@@ -280,7 +302,10 @@ public final class PddBackdrop {
                                         uc.restore();
                                     }
                                     uiValid = true;
-                                    lastUiDrawAt = SystemClock.uptimeMillis();
+                                    force = false;
+                                    lastCouponDrawCount = drawCount.get();
+                                    lastCouponOkAt = SystemClock.uptimeMillis();
+                                    lastUiDrawAt = lastCouponOkAt;
                                     compose();
                                     note = useContent ? "领券内容根直采 ok 正下方原位" : "领券窗口直采 ok 原位镜像填充";
                                     if (!couponLoggedOk) {
@@ -291,6 +316,25 @@ public final class PddBackdrop {
                                     }
                                     logCaptureState(SystemClock.uptimeMillis());
                                     notifyFrame();
+                                    long costMs = SystemClock.uptimeMillis() - now;
+                                    couponDiagFrames++;
+                                    couponDiagCostSum += costMs;
+                                    if (costMs > couponDiagCostMax) couponDiagCostMax = costMs;
+                                    if (couponDiagWindowAt == 0L) couponDiagWindowAt = now;
+                                    if (couponDiagFrames >= 20) {
+                                        long span = Math.max(1L, SystemClock.uptimeMillis() - couponDiagWindowAt);
+                                        Glass.log("Dock:拼多多领券采样诊断 帧=" + couponDiagFrames
+                                                + " 约" + Math.round(couponDiagFrames * 1000f / span) + "fps"
+                                                + " 单帧耗时均=" + (couponDiagCostSum / couponDiagFrames)
+                                                + "ms 峰=" + couponDiagCostMax + "ms"
+                                                + " 尺寸=" + ui.getWidth() + "x" + ui.getHeight()
+                                                + " 节流=25ms脏区门控 跳过未变=" + couponSkippedUnchanged);
+                                        couponDiagFrames = 0;
+                                        couponDiagCostSum = 0L;
+                                        couponDiagCostMax = 0L;
+                                        couponDiagWindowAt = 0L;
+                                        couponSkippedUnchanged = 0;
+                                    }
                                 } catch (Throwable t) {
                                     Glass.warnOnce("coupon-compose",
                                             "领券直采合成失败: " + t);
@@ -896,6 +940,7 @@ public final class PddBackdrop {
      */
     public void pump() {
         if (couponCapture) {
+            attachPreDraw();
             captureCouponWindow();
             return;
         }

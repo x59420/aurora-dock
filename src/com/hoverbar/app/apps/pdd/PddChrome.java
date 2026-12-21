@@ -186,6 +186,24 @@ public final class PddChrome {
                                                 }
                                                 if (v.getAlpha() <= 0.02f) v.setAlpha(1f);
                                             }
+                                            if (v != null && fst.lastTab == 4
+                                                    && v.isAttachedToWindow()) {
+                                                // 祖先被压暗/INVISIBLE 时钮自身正常也看不见，
+                                                // 绘制前同帧救祖先（只登记过的压暗+INVISIBLE）。
+                                                ViewParent ap = v.getParent();
+                                                int hops = 0;
+                                                while (ap instanceof View && hops++ < 12) {
+                                                    View av = (View) ap;
+                                                    if (PddSelfMask.masked(av)) {
+                                                        PddSelfMask.restore(av);
+                                                        if (av.getAlpha() <= 0.02f) av.setAlpha(1f);
+                                                    }
+                                                    if (av.getVisibility() == View.INVISIBLE) {
+                                                        av.setVisibility(View.VISIBLE);
+                                                    }
+                                                    ap = av.getParent();
+                                                }
+                                            }
                                         }
                                         for (java.util.Map.Entry<View, Float> e
                                                 : new ArrayList<java.util.Map.Entry<View, Float>>(
@@ -257,8 +275,12 @@ public final class PddChrome {
             // 才用上面公式兜底，进过首页后自动切实测。首页本身目标
             // 不变、一个像素不动。
             String targetSrc = "公式兜底";
+            // 首页基准只认可信值：偏离公式目标 24dp 以上多半是首页只认到
+            // 上钮/误认元素量出的高位基准，聊天会跟着变高（18:37），弃用走公式。
             if ((pddTab == 3 || pddTab == 4) && st.homeBottom > 0
-                    && Math.abs(st.homeBarTop - barTop) <= 2) {
+                    && Math.abs(st.homeBarTop - barTop) <= 2
+                    && st.homeBottom >= targetBottom - (int) (24f * d)
+                    && st.homeBottom <= barTop + (int) (8f * d)) {
                 targetBottom = st.homeBottom;
                 targetSrc = "首页实测";
             }
@@ -381,7 +403,11 @@ public final class PddChrome {
                         // 聊天双钮高且重叠）。组量=组内最下自然底边-目标线（首页按钮实际底边），
                         // 正负都钉（太高拉回、太低抬起），每颗同量位移，
                         // 原生上下间距不变，底钮底边停目标线、上钮不重叠。
-                        candLift = Math.max(-maxLift, Math.min(maxLift, lift));
+                        // 组量封顶 80dp：组内混进低误认元素（底边贴屏底）
+                        // 时组量会被带大、双钮整体变高；真钮自然底边离
+                        // 目标线约 65dp 内，80dp 足够对齐又防带飞。
+                        int cap34 = (int) (80f * d);
+                        candLift = Math.max(-cap34, Math.min(cap34, lift));
                     } else if (candLift < (int) (4f * d)) {
                         continue;
                     }
@@ -459,7 +485,16 @@ public final class PddChrome {
             if (pddTab == 0 && n > 0) {
                 int lowest = -1;
                 for (int i = 0; i < n; i++) {
-                    lowest = Math.max(lowest, rawB[i] - appliedLift[i]);
+                    int fin = rawB[i] - appliedLift[i];
+                    // 只记真抬过或本就贴目标线的候选，且最终底边在
+                    // 公式目标附近；只认到上钮/没抬的候选底边偏高，
+                    // 记了会把聊天/个人中心基准带高。
+                    if ((appliedLift[i] > 0
+                            || Math.abs(rawB[i] - targetBottom) <= (int) (8f * d))
+                            && fin >= targetBottom - (int) (24f * d)
+                            && fin <= barTop + (int) (8f * d)) {
+                        lowest = Math.max(lowest, fin);
+                    }
                 }
                 if (lowest > 0) {
                     st.homeBottom = lowest;
@@ -502,7 +537,9 @@ public final class PddChrome {
                         .append(" 抬=").append(appliedLift[i])
                         .append(" 底=").append(rawB[i] - appliedLift[i])
                         .append(" 父底=").append(parentBottom(cv))
-                        .append(" 裁=").append(parentClips(cv));
+                        .append(" 裁=").append(parentClips(cv))
+                        .append(" 祖a=").append(ancestorAlpha(cv))
+                        .append(" 祖vis=").append(ancestorVis(cv));
             }
             long sig = matched.size() * 100000L + maxApplied * 10L + pddTab
                     + targetBottom * 131L + targetSrc.hashCode()
@@ -660,6 +697,36 @@ public final class PddChrome {
         return -1;
     }
 
+    private static float ancestorAlpha(View v) {
+        float m = 1f;
+        try {
+            ViewParent p = v.getParent();
+            int hops = 0;
+            while (p instanceof View && hops++ < 12) {
+                m = Math.min(m, ((View) p).getAlpha());
+                p = ((View) p).getParent();
+            }
+        } catch (Throwable ignored) {
+        }
+        return m;
+    }
+
+    private static int ancestorVis(View v) {
+        int worst = View.VISIBLE;
+        try {
+            ViewParent p = v.getParent();
+            int hops = 0;
+            while (p instanceof View && hops++ < 12) {
+                int vis = ((View) p).getVisibility();
+                if (vis == View.GONE) return vis;
+                if (vis == View.INVISIBLE) worst = vis;
+                p = ((View) p).getParent();
+            }
+        } catch (Throwable ignored) {
+        }
+        return worst;
+    }
+
     private static int parentClips(View v) {
         int n = 0;
         try {
@@ -682,13 +749,14 @@ public final class PddChrome {
         // 时根本认不到、救援永远轮不到）：格 4 右下钮量级且带语义/
         // 可点/被自家登记压过，就先还原 alpha 与 INVISIBLE 再走判据。
         if (pddTab == 4 && (v.getAlpha() <= 0.02f
-                || v.getVisibility() == View.INVISIBLE)) {
+                || v.getVisibility() == View.INVISIBLE
+                || !v.isShown())) {
             int aw = v.getWidth();
             int ah = v.getHeight();
             int[] aloc = new int[2];
             v.getLocationInWindow(aloc);
-            boolean fabGeo = aw >= 32f * d && aw <= 160f * d
-                    && ah >= 32f * d && ah <= 180f * d
+            boolean fabGeo = aw >= 32f * d && aw <= 200f * d
+                    && ah >= 32f * d && ah <= 220f * d
                     && aloc[0] + aw * 0.5f >= rootW * 0.72f
                     && aloc[1] + ah > rootH * 0.6f;
             if (fabGeo && (PddSelfMask.masked(v) || v.isClickable()
@@ -697,6 +765,23 @@ public final class PddChrome {
                 if (v.getAlpha() <= 0.02f) v.setAlpha(1f);
                 if (v.getVisibility() == View.INVISIBLE) {
                     v.setVisibility(View.VISIBLE);
+                }
+                // 祖先压暗/INVISIBLE 先救再判：旧救援只救钮自身，
+                // 祖先被压时 isShown=false 在判据前就被淘汰、救援轮不到
+                // （18:37 个人中心又不见推断路）。只救登记压暗与
+                // INVISIBLE 祖先，不碰宿主 GONE 藏的层。
+                ViewParent ap = v.getParent();
+                int hops = 0;
+                while (ap instanceof View && ap != root && hops++ < 12) {
+                    View av = (View) ap;
+                    if (PddSelfMask.masked(av)) {
+                        PddSelfMask.restore(av);
+                        if (av.getAlpha() <= 0.02f) av.setAlpha(1f);
+                    }
+                    if (av.getVisibility() == View.INVISIBLE) {
+                        av.setVisibility(View.VISIBLE);
+                    }
+                    ap = av.getParent();
                 }
             }
         }

@@ -387,17 +387,34 @@ public final class TaobaoChrome {
             int targetBottom = dockTop - (int) (4f * d);
             View settle = TB_SETTLE.get(act);
             ArrayList<View> group = TB_SETTLE_GROUP.get(act);
+            // 缓存校验（2026-12-21 18:51 真机结算栏没抬）：认错行/预加载实例
+            // 一旦缓存住，旧写法只要还挂着可见就永远不再重认，真结算栏永远不抬。
+            // 缓存行必须在购物车根内且布局底边压 Dock 上沿以下（贴屏底那行），
+            // 不合格就还原它的位移记账、丢缓存重认。
+            boolean settleAlive = settle != null && settle.isAttachedToWindow()
+                    && settle.isShown() && isDescendantOf(settle, cart)
+                    && layoutBottomOf(settle) > dockTop;
+            if (settle != null && !settleAlive) {
+                dropSettleCache(settle);
+                TB_SETTLE.remove(act);
+                settle = null;
+            }
             boolean groupAlive = group != null && !group.isEmpty()
-                    && group.get(0).isAttachedToWindow() && group.get(0).isShown();
-            if ((settle == null || !settle.isAttachedToWindow() || !settle.isShown())
-                    && !groupAlive) {
-                settle = findSettleRow(cart, cartW, d);
+                    && group.get(0).isAttachedToWindow() && group.get(0).isShown()
+                    && groupLayoutBottom(group) > dockTop;
+            if (group != null && !groupAlive) {
+                for (View gv : group) dropSettleCache(gv);
+                TB_SETTLE_GROUP.remove(act);
+                group = null;
+            }
+            if (!settleAlive && !groupAlive) {
+                settle = findSettleRow(cart, feed, cartW, d, dockTop);
                 if (settle != null) {
                     TB_SETTLE.put(act, settle);
                     TB_SETTLE_GROUP.remove(act);
                     group = null;
                 } else {
-                    group = findSettleGroup(cart, decor, bar, d, dockTop);
+                    group = findSettleGroup(cart, decor, bar, feed, d, dockTop);
                     if (group != null && !group.isEmpty()) {
                         TB_SETTLE_GROUP.put(act, group);
                         TB_SETTLE.remove(act);
@@ -474,43 +491,136 @@ public final class TaobaoChrome {
      * 语义认结算行：购物车里带全选/合计/结算文案的文字，向上爬到整宽
      * 横条那一层（高 36~100dp）。认不到返回 null，不用几何猜、不缩根兜底。
      */
-    private static View findSettleRow(View cart, int cartW, float d) {
+    private static View findSettleRow(View cart, View feed, int cartW, float d,
+                                      int dockTop) {
         String[] keys = {"全选", "合计", "结算"};
         ArrayList<View> stack = new ArrayList<View>();
         stack.add(cart);
         int visited = 0;
         View best = null;
-        while (!stack.isEmpty() && visited++ < 3000) {
+        int bestKinds = 0;
+        int candidates = 0;
+        boolean[] seenKinds = new boolean[keys.length];
+        while (!stack.isEmpty() && visited++ < 9000) {
             View v = stack.remove(stack.size() - 1);
-            if (v == null) continue;
+            if (v == null || v == feed) continue;
+            // 剪不可见子树和商品列表：列表几千节点不剪，预算耗尽在到达
+            // 结算文案之前（同抖音 3000 预算漏判教训）；列表里的商品文案
+            // 也不该参与认行。
+            if (v != cart && v.getVisibility() != View.VISIBLE) continue;
             if (v instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
             }
-            if (!(v instanceof android.widget.TextView) || !v.isShown()) continue;
-            CharSequence cs = ((android.widget.TextView) v).getText();
-            if (cs == null) continue;
-            String text = cs.toString();
+            String text = settleTextOf(v);
+            if (text == null || !v.isShown()) continue;
             boolean hit = false;
-            for (String k : keys) if (text.contains(k)) { hit = true; break; }
+            for (int i = 0; i < keys.length; i++) {
+                if (text.contains(keys[i])) { hit = true; seenKinds[i] = true; }
+            }
             if (!hit) continue;
             View cur = v;
             View found = null;
             for (int hops = 0; hops < 8; hops++) {
                 ViewParent parent = cur.getParent();
-                if (!(parent instanceof ViewGroup) || parent == cart) break;
-                cur = (View) parent;
-                if (cur.getWidth() >= cartW * 0.8f
-                        && cur.getHeight() >= 36f * d && cur.getHeight() <= 100f * d) {
+                if (!(parent instanceof ViewGroup)) break;
+                // 整行是购物车根直子时 cur 本身就是行，不因 parent==cart 放弃。
+                if (cur != cart && cur.getWidth() >= cartW * 0.8f
+                        && cur.getHeight() >= 36f * d && cur.getHeight() <= 100f * d
+                        && layoutBottomOf(cur) > dockTop) {
                     found = cur;
                 }
+                if (parent == cart) break;
+                cur = (View) parent;
                 if (cur.getHeight() > 120f * d) break;
             }
-            if (found != null && (best == null || found.getHeight() < best.getHeight())) {
+            if (found == null) continue;
+            // 整行必须同带至少两类文案（全选/合计/结算），单文案行
+            // （页眉全选、商品卡结算字样）不认，防认错行缓存住。
+            int kinds = settleKindsIn(found, feed, keys);
+            if (kinds < 2) continue;
+            candidates++;
+            if (best == null || kinds > bestKinds
+                    || (kinds == bestKinds && found.getHeight() < best.getHeight())) {
                 best = found;
+                bestKinds = kinds;
             }
         }
+        int seen = 0;
+        for (boolean b : seenKinds) if (b) seen++;
+        TB_SETTLE_DIAG = "整行探 命中类=" + seen + "/3 候选=" + candidates
+                + " 扫=" + visited;
         return best;
+    }
+
+    /** 文案来源：TextView 文字优先，读不到再 contentDescription（Weex 自绘件）。 */
+    private static String settleTextOf(View v) {
+        if (v instanceof android.widget.TextView) {
+            CharSequence cs = ((android.widget.TextView) v).getText();
+            if (cs != null && cs.length() > 0) return cs.toString();
+        }
+        CharSequence cd = v.getContentDescription();
+        return cd == null ? null : cd.toString();
+    }
+
+    /** 子树里全选/合计/结算命中几类（剪列表子树，有界扫）。 */
+    private static int settleKindsIn(View root, View feed, String[] keys) {
+        boolean[] hit = new boolean[keys.length];
+        ArrayList<View> stack = new ArrayList<View>();
+        stack.add(root);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 600) {
+            View v = stack.remove(stack.size() - 1);
+            if (v == null || v == feed) continue;
+            if (v != root && v.getVisibility() != View.VISIBLE) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+            }
+            String text = settleTextOf(v);
+            if (text == null) continue;
+            for (int i = 0; i < keys.length; i++) {
+                if (text.contains(keys[i])) hit[i] = true;
+            }
+        }
+        int kinds = 0;
+        for (boolean b : hit) if (b) kinds++;
+        return kinds;
+    }
+
+    /** 未加位移的布局底边（窗口坐标）。 */
+    private static int layoutBottomOf(View v) {
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        return loc[1] + v.getHeight() - Math.round(v.getTranslationY());
+    }
+
+    private static int groupLayoutBottom(ArrayList<View> group) {
+        int bottom = Integer.MIN_VALUE;
+        for (View gv : group) {
+            if (gv != null && gv.isAttachedToWindow()) {
+                bottom = Math.max(bottom, layoutBottomOf(gv));
+            }
+        }
+        return bottom;
+    }
+
+    private static boolean isDescendantOf(View v, View root) {
+        for (View cur = v; cur != null;
+             cur = cur.getParent() instanceof View ? (View) cur.getParent() : null) {
+            if (cur == root) return true;
+        }
+        return false;
+    }
+
+    /** 丢弃不合格缓存：位移还原宿主原值、记账注销，不留改动。 */
+    private static void dropSettleCache(View v) {
+        TB_SETTLE_BOTTOM.remove(v);
+        Float base = TB_SETTLE_BASE.remove(v);
+        TaobaoLayoutGuard.release(v, TaobaoLayoutGuard.TRANSLATION_Y);
+        if (base != null && v.getTranslationY() != base.floatValue()) {
+            v.setTranslationY(base.floatValue());
+        }
     }
 
 
@@ -542,7 +652,8 @@ public final class TaobaoChrome {
      * 散件（勾选框/文案/橙钮）收成一组一起钉。列表大容器不收。
      */
     private static ArrayList<View> findSettleGroup(View cart, View decor,
-                                                   ViewGroup bar, float d, int dockTop) {
+                                                   ViewGroup bar, View feed,
+                                                   float d, int dockTop) {
         String[] keys = {"全选", "合计", "结算"};
         for (int scope = 0; scope < 2; scope++) {
             View root = scope == 0 ? cart : decor;
@@ -552,9 +663,10 @@ public final class TaobaoChrome {
             ArrayList<View> stack = new ArrayList<View>();
             stack.add(root);
             int visited = 0;
-            while (!stack.isEmpty() && visited++ < 6000) {
+            while (!stack.isEmpty() && visited++ < 9000) {
                 View v = stack.remove(stack.size() - 1);
-                if (v == null || v == bar) continue;
+                if (v == null || v == bar || v == feed) continue;
+                if (v != root && v.getVisibility() != View.VISIBLE) continue;
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
@@ -569,6 +681,9 @@ public final class TaobaoChrome {
                     text = v.getContentDescription().toString();
                 }
                 if (text == null) continue;
+                // 命中件本身必须压 Dock 上沿以下（贴屏底结算带），页眉/列表
+                // 里的同名文案不进组，防带偏整组钉位。
+                if (layoutBottomOf(v) <= dockTop) continue;
                 for (int i = 0; i < keys.length; i++) {
                     if (text.contains(keys[i])) {
                         keyHit[i] = true;

@@ -332,6 +332,16 @@ public final class AlipayBackdrop {
     private boolean liveActive;
     private int liveFails;
     private final Rect liveSrc = new Rect();
+    /** 直采脏区门控（2026-12-21 用户：支付宝进页面/加载慢）：窗口直采
+     *  原来 33ms 无条件 PixelCopy 整条带+合成+亮度分析，页面静止/加载
+     *  等待时也每秒约 30 次抢主线程与合成器。preDraw 计数没变=宿主
+     *  画面没重绘=Dock 下方像素没变，跳过零开销；画面一动计数立刻变，
+     *  下一个 33ms 拍就采，及时性/位置不变。视频面帧不触发 preDraw，
+     *  有视频层/采样器时不门控；Surface 类靠 600ms 心跳兜底。 */
+    private int lastLiveDrawCount = -1;
+    private long lastLiveCaptureAt;
+    private int liveCaptured;
+    private int liveSkipped;
 
     private final Runnable liveTick = new Runnable() {
         @Override
@@ -369,6 +379,17 @@ public final class AlipayBackdrop {
 
     private void captureLive() {
         if (window == null || region.isEmpty()) return;
+        {
+            long nowLive = SystemClock.uptimeMillis();
+            int dc = drawCount.get();
+            boolean dirty = !uiValid || dc != lastLiveDrawCount
+                    || !layers.isEmpty() || sampler != null
+                    || nowLive - lastLiveCaptureAt >= 600L;
+            if (!dirty) { liveSkipped++; return; }
+            lastLiveDrawCount = dc;
+            lastLiveCaptureAt = nowLive;
+            liveCaptured++;
+        }
         if (inflight > 0
                 && SystemClock.uptimeMillis() - inflightSince > 600L) {
             inflight = 0;
@@ -639,7 +660,8 @@ public final class AlipayBackdrop {
                 + " · 视频层 " + layers.size()
                 + " · alpha " + meanAlpha + " · luma " + meanLuma
                 + (autoShift > 0 ? " · 取景上移 " + autoShift : "")
-                + (sampler != null ? " · 采样帧龄 " + samplerAgeMs() + "ms" : "");
+                + (sampler != null ? " · 采样帧龄 " + samplerAgeMs() + "ms" : "")
+                + " · 直采=" + liveCaptured + "/跳过未变=" + liveSkipped;
     }
 
     public void setOnFrame(Runnable r) {

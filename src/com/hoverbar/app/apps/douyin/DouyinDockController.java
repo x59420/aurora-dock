@@ -139,6 +139,8 @@ public final class DouyinDockController {
         boolean dark;
         long darkAt;
         ViewTreeObserver.OnPreDrawListener guard;
+        boolean a11yInstalled;
+        long lastA11yAt;
         View guardDecor;
         boolean navSaved;
         boolean navLight;
@@ -414,7 +416,10 @@ public final class DouyinDockController {
             if (Build.VERSION.SDK_INT >= 31) {
                 painter = canvas -> {
                     try {
-                        if (h.live && h.content != null) h.content.draw(canvas);
+                        // 视频页 painter 画树会把 TextureView 清晰纹理盖在预模糊
+                        // 采样帧上面，玻璃里就是直透原画面（用户 18:54，182cace8
+                        // 预模糊没生效根子）。视频页只走预模糊位图合成，painter 不画。
+                        if (h.live && h.content != null && !h.videoPage) h.content.draw(canvas);
                     } catch (Throwable ignored) {
                     }
                 };
@@ -997,7 +1002,7 @@ public final class DouyinDockController {
                     h.chatMissSince = 0L;
                     Glass.log("抖音:返回消息列表恢复 Dock 信号="
                             + st.chatSignals);
-                } else if (h.chatHidden) {
+                } else if (h.chatHidden && !st.imeVisible) {
                     if (h.chatMissSince == 0L) h.chatMissSince = now;
                     if (now - h.chatMissSince >= 400L) {
                         h.chatHidden = false;
@@ -1023,7 +1028,7 @@ public final class DouyinDockController {
                     }
                     h.commentHidden = true;
                     h.commentMissSince = 0L;
-                } else if (h.commentHidden) {
+                } else if (h.commentHidden && !st.imeVisible) {
                     if (h.commentMissSince == 0L) h.commentMissSince = now;
                     if (now - h.commentMissSince >= 400L) {
                         h.commentHidden = false;
@@ -1173,13 +1178,18 @@ public final class DouyinDockController {
             // 不抬（精选等视频频道也要抬）；竖条仍走 railAllowed。
             // 抬高只许视频界面且要有视频正证据；评论区/主页信号
             // 任一在就全停还原（判定漏扫兜底，用户 15:13）。
+            // 恢复 82c0afda 前门控：视频格+非停采页就抬，频道名/
+            // 正证据读空不连带停抬（82c0afda 加正证据门后控件
+            // 抬不起来、竖条没了，用户 18:45-18:47）。
             boolean videoPage = st != null && !secondary
-                    && !st.profilePage && !st.profileSignalAny
-                    && !st.chatPage && !st.commentPanel
-                    && !st.blockSampling() && st.feedEvidence
+                    && !st.profilePage && !st.chatPage
+                    && !st.commentPanel && !st.blockSampling()
                     && (h.shownSelected == 0 || h.shownSelected == 1);
+            String paveDiag = videoPage
+                    ? DouyinPageLogic.clearBottomBand(decor, h.bar) : "";
             String raiseDiag = "页面=" + (st == null ? "无" : st.describe())
                     + " 格=" + h.shownSelected + " 视频页=" + videoPage
+                    + " " + paveDiag
                     + " " + DouyinPageLogic.applyControls(
                     decor, h.bar, h.dockTopPx, videoPage);
             if (!raiseDiag.equals(h.lastRaiseDiag)) {
@@ -1261,7 +1271,15 @@ public final class DouyinDockController {
                         .getDisplayMetrics().density;
                 boolean video = h.shownSelected == 0
                         || h.shownSelected == 1;
-                if (video && !h.chatHidden && !h.commentHidden
+                // 收圆只许真视频界面：评论/聊天/主页信号任一在，
+                // 区内上滑是滚评论/滚主页，不许收成圆盖内容
+                // （截图 18:44 评论区左下圆圈）。判定锁存之外再看
+                // 最近一扫页面状态，锁存还没跟上也不误收。
+                DouyinPageLogic.State pst = h.pageState;
+                boolean secondaryNow = pst != null && (pst.commentPanel
+                        || pst.chatPage || pst.profilePage);
+                if (video && !secondaryNow
+                        && !h.chatHidden && !h.commentHidden
                         && !h.profileHidden
                         && Math.abs(dy) > 60f * density
                         && Math.abs(dy) > Math.abs(dx) * 1.5f) {
@@ -1441,6 +1459,54 @@ public final class DouyinDockController {
                 return true;
             };
             decor.getViewTreeObserver().addOnPreDrawListener(h.guard);
+            installA11yDriver(act, h, decor);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 事件驱动重扫（官方 AccessibilityDelegate）：窗口内容变化/
+     * 点击/焦点事件一到就重判页面，不等 80ms 轮询拍。链式调用
+     * 宿主原 delegate，不吞事件。50ms 节流防事件风暴。
+     */
+    private static void installA11yDriver(final Activity act,
+                                          final Holder h, View decor) {
+        if (h.a11yInstalled) return;
+        h.a11yInstalled = true;
+        try {
+            final View.AccessibilityDelegate orig =
+                    android.os.Build.VERSION.SDK_INT >= 29
+                            ? decor.getAccessibilityDelegate() : null;
+            decor.setAccessibilityDelegate(
+                    new View.AccessibilityDelegate() {
+                        @Override
+                        public void sendAccessibilityEvent(View host,
+                                                           int eventType) {
+                            if (orig != null) {
+                                orig.sendAccessibilityEvent(host, eventType);
+                            } else {
+                                super.sendAccessibilityEvent(host, eventType);
+                            }
+                            if (!h.live) return;
+                            if (eventType
+                                    != android.view.accessibility
+                                    .AccessibilityEvent
+                                    .TYPE_WINDOW_CONTENT_CHANGED
+                                    && eventType
+                                    != android.view.accessibility
+                                    .AccessibilityEvent.TYPE_VIEW_CLICKED
+                                    && eventType
+                                    != android.view.accessibility
+                                    .AccessibilityEvent.TYPE_VIEW_FOCUSED) {
+                                return;
+                            }
+                            long now = SystemClock.uptimeMillis();
+                            if (now - h.lastA11yAt < 50L) return;
+                            h.lastA11yAt = now;
+                            h.lastPageScanAt = 0L;
+                            host.post(() -> frame(act, h, true));
+                        }
+                    });
         } catch (Throwable ignored) {
         }
     }
@@ -2500,7 +2566,7 @@ public final class DouyinDockController {
             boolean textureLive = textureCapable
                     && backdrop.hasTextureVideoLayer();
             Bitmap frame = backdrop.bitmap();
-            String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
+            String sig = "帧=" + videoFrame + " 合成优先=" + (videoFrame || h.videoPage || backdrop.hasVideoSurfaceInRegion()) + " 纹理层=" + textureLive
                     + " 纹理路=" + textureCapable + " 黑=" + backdrop.looksBlack()
                     + " 位图=" + (frame != null && !frame.isRecycled());
             if (!sig.equals(h.railBackdropSig)) {
@@ -2520,7 +2586,8 @@ public final class DouyinDockController {
                 iso.setSideRailBackdrop(null, region, false);
                 return;
             }
-            iso.setSideRailBackdrop(frame, region, videoFrame && !textureLive);
+            // 竖条只在视频面出：恒位图合成优先，painter 清晰纹理永不盖预模糊帧。
+            iso.setSideRailBackdrop(frame, region, true);
         } catch (Throwable ignored) {
         }
     }
@@ -2544,31 +2611,47 @@ public final class DouyinDockController {
             // 12:53:23 视频层0）也不停采：painter 画树带纹理，停了
             boolean suppress = h.videoPage && !videoFrame && !textureLive
                     && backdrop.hasSurfaceVideoLayer();
-            String sig = "帧=" + videoFrame + " 纹理层=" + textureLive
+            String sig = "帧=" + videoFrame + " 合成优先=" + (videoFrame || h.videoPage || backdrop.hasVideoSurfaceInRegion()) + " 纹理层=" + textureLive
                     + " Surface层=" + backdrop.hasSurfaceVideoLayer()
                     + " 视频页=" + h.videoPage                    + " 停采=" + suppress;
             if (!sig.equals(h.dockBackdropSig)) {
                 h.dockBackdropSig = sig;
                 Glass.logPublic("Dock:Dock采样路 " + sig + " " + backdrop.desc());
             }
+            // 视频页/采样区有视频面时恒位图合成优先：旧口径只在抓到真帧
+            // (videoFrame) 时才优先，抓不到就 painter 把清晰纹理盖在预模糊
+            // 帧上直透（用户 18:54）。预模糊帧恒兜底，painter 永不盖它。
+            boolean composite = videoFrame || h.videoPage
+                    || backdrop.hasVideoSurfaceInRegion();
             if (suppress) {
                 // 停采只停 painter（防 SurfaceView 黑块），不清空上一帧
                 // 位图：清空后玻璃只剩半透明材质透出真画面、没有模糊
-                // （用户 2026-12-17「有时回退透出画面没模糊」）。保留
-                // 上一帧垫底，玻璃对它照常模糊，抓到新帧即替换。
+                // （用户 2026-12-17「有时回退透出画面没模糊」）。停采前先把
+                // 预模糊帧以合成优先推上，玻璃采样它照常模糊折射。
+                Bitmap kept = backdrop.bitmap();
+                if (kept != null && !kept.isRecycled()) {
+                    iso.setBackdrop(kept, true);
+                }
                 iso.setBackdropSuppressed(true);
-                h.lastBackdropEmpty = true;
+                h.lastBackdropEmpty = kept == null;
                 return;
             }
             iso.setBackdropSuppressed(false);
             Bitmap sampled = backdrop.bitmap();
             if (sampled == null || sampled.isRecycled()
                     || (backdrop.looksBlack() && !videoFrame && !textureLive)) {
+                if (composite) {
+                    // 视频面无帧不清玻璃：清掉只剩半透明表面透清晰真画面。
+                    // 停 painter 保上一帧预模糊垫底，新帧到即替换。
+                    iso.setBackdropSuppressed(true);
+                    h.lastBackdropEmpty = true;
+                    return;
+                }
                 iso.clearBackdrop();
                 h.lastBackdropEmpty = true;
                 return;
             }
-            iso.setBackdrop(sampled, videoFrame && !textureLive);
+            iso.setBackdrop(sampled, composite);
             h.lastBackdropEmpty = false;
         } catch (Throwable t) {
             Glass.warnOnce("douyin-backdrop", "抖音:玻璃背景采样失败 " + t);

@@ -424,7 +424,9 @@ public final class DouyinBackdrop {
 
     public Bitmap bitmap() {
         if (out == null || out.isRecycled()) return null;
-        if (meanAlpha < 8 && !hasVideo()) return null;
+        // 视频面在时帧恒给（已预模糊+不透明垫底）：给 null 控制器会清玻璃，
+        // 只剩半透明表面透清晰真画面（用户 18:54）。
+        if (meanAlpha < 8 && !hasVideo() && !hasVideoSurfaceInRegion()) return null;
         return out;
     }
 
@@ -534,7 +536,7 @@ public final class DouyinBackdrop {
         return note + " · " + region.width() + "x" + region.height()
                 + " · 视频层 " + layers.size()
                 + " · alpha " + meanAlpha + " · luma " + meanLuma
-                + " · 采样路=位图合成预模糊+玻璃blur8/vibrancy/lens"
+                + " · 采样路=预模糊位图合成优先(painter不盖)+玻璃blur8/vibrancy/lens alpha=" + meanAlpha
                 + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
     }
 
@@ -780,20 +782,20 @@ public final class DouyinBackdrop {
         frameStamp = System.nanoTime();
     }
 
-    /** 合成帧预模糊：缩到 1/6 再放大回原尺寸两遍，采样帧本身就是糊的。
+    /** 合成帧预模糊：缩到 1/8 再放大回原尺寸三遍（RenderEffect.createBlurEffect 官方路只作用于 RenderNode/硬件画布、烘不进软件位图，故采样帧本身降采样预糊恒兜底），采样帧本身就是糊的。
      *  玻璃层再走 blur8dp+vibrancy+lens；就算某一路 effects 没吃上/
      *  alpha 直贴兜底，透出的也是模糊画面不是清晰原视频。 */
     private void blurPass() {
         if (out == null || out.isRecycled()) return;
         try {
             int w = out.getWidth(), h = out.getHeight();
-            int tw = Math.max(8, w / 6), th = Math.max(8, h / 6);
+            int tw = Math.max(8, w / 8), th = Math.max(8, h / 8);
             if (blurTmp == null || blurTmp.isRecycled()
                     || blurTmp.getWidth() != tw || blurTmp.getHeight() != th) {
                 blurTmp = recycle(blurTmp);
                 blurTmp = Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888);
             }
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; i < 3; i++) {
                 Canvas tc = new Canvas(blurTmp);
                 tc.drawColor(0, PorterDuff.Mode.CLEAR);
                 tc.drawBitmap(out, null, new Rect(0, 0, tw, th), paint);
@@ -842,6 +844,9 @@ public final class DouyinBackdrop {
     /** 该不该垫底色：没有可用视频帧，而且合成出来又透又黑。 */
     private boolean needsTint() {
         if (hasUsableVideoFrame()) return false;
+        // 视频面在且帧不全不透明：透明部分玻璃表面下就是清晰真视频直透，
+        // 必须垫不透明底再预模糊，恒不透明兜底（用户 18:54）。
+        if (hasVideoSurfaceInRegion() && meanAlpha < 230) return true;
         return meanAlpha < 160 || meanLuma < 18;
     }
 

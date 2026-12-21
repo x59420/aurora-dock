@@ -317,6 +317,9 @@ public final class AlipayDockController {
         public Bitmap[] perfBadgeImageCache;
         /** 格子列表缓存时刻/底栏子数（支付宝卡顿降频：结构没变不重扫 tabItems）。 */
         public long lastTabsScanAt;
+        /** tick 耗时诊断（2026-12-21 支付宝进页面慢）：心跳带最近/峰值 ms。 */
+        public long lastTickMs;
+        public long maxTickMs;
         public int lastBarChildCount = -1;
         /** 这一次判定的原因，进日志用。 */
         public String lastWhy = "";
@@ -1226,7 +1229,10 @@ public final class AlipayDockController {
                     Holder cur;
                     synchronized (ALL) { cur = ALL.get(act); }
                     if (cur != h) return;
+                    long t0 = SystemClock.uptimeMillis();
                     tick(act, h);
+                    h.lastTickMs = SystemClock.uptimeMillis() - t0;
+                    if (h.lastTickMs > h.maxTickMs) h.maxTickMs = h.lastTickMs;
                 } catch (Throwable t) {
                     Glass.warnOnce("dock-signal-tick", "Dock:信号 tick 出错 " + t);
                 }
@@ -3016,7 +3022,10 @@ public final class AlipayDockController {
             public void run() {
                 if (!h.live) return;
                 try {
+                    long t0 = SystemClock.uptimeMillis();
                     tick(act, h);
+                    h.lastTickMs = SystemClock.uptimeMillis() - t0;
+                    if (h.lastTickMs > h.maxTickMs) h.maxTickMs = h.lastTickMs;
                 } catch (Throwable t) {
                     Glass.warnOnce("dock-poll", "QQ:轮询出错 " + t);
                 }
@@ -3253,6 +3262,13 @@ public final class AlipayDockController {
             h.lastBaseSel = h.shownSelected;
         }
         boolean baseUrgent = baseNow < h.baseUrgentUntil || baseNow < h.tabSwitchUntil;
+        // 急扫窗错拍（2026-12-21 用户进页面/加载慢）：急扫期原来每拍
+        // 200ms 全套重扫（让位+外壳+铺底全树+mask+purge）同 tick 叠满，
+        // 加载动画正忙时主线程被一拍吃掉几十毫秒。重活分奇偶拍错开，
+        // 每项急扫期仍 400ms 一轮（快于稳态 800ms-1.6s），逐帧底色守卫
+        // 与显隐判据每拍照跑，底色不回闪、认栏不慢，单拍峰值减半。
+        boolean urgentEven = !baseUrgent || (h.tick % 2 == 0);
+        boolean urgentOdd = !baseUrgent || (h.tick % 2 != 0);
         boolean barCheck = (h.tick % 25 == 0 && !perfSettling) || h.barCheckDue;
         h.barCheckDue = false;
         if (decorV instanceof ViewGroup && barCheck) {
@@ -3426,7 +3442,7 @@ public final class AlipayDockController {
         }
         // 原生底栏让位（内容才铺得到屏幕最底），每轮确认一次：换页后宿主会重建底栏。
         // 支付宝卡顿降频：让位确认 800ms→1.6s（换页信号 tick 仍会带到）。
-        if (isVisible(h) && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) takeOverBand(act, h);
+        if (isVisible(h) && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || (baseUrgent && urgentEven))) takeOverBand(act, h);
         // 0.1.103（用户：底色能去但有延迟）：拼多多的让位改成每拍确认 ——
         // 宿主随时可能把高度写回去，等 4 拍才有一次机会，肉眼看就是「顿一下才去掉」。
         // 这个函数只在值真的不同时才写布局，每拍调用不会额外触发重绘。
@@ -3441,14 +3457,14 @@ public final class AlipayDockController {
         // 0.1.76（用户第 2 条）：淘宝结算栏的内边距只由 LiquidTabHosts 那一处写（0.1.71 的做法）。
         // 这里是 0.1.73 加的同一件事的第二份实现 —— 两边各写一次，结算栏被顶了两次。
         // 外壳 chrome 压像素（闲鱼，0.1.73 照参照实现搬；实现已回各家 Chrome）。
-        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || baseUrgent)) {
+        if (isVisible(h) && !h.videoKeepNative && (!perfSettling || baseUrgent) && (h.tick % 8 == 0 || (baseUrgent && urgentEven))) {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
         // 只对 Hosts.liquidPorted 为真的宿主生效；抖音不走这里，通用三手一手不碰。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
         // 支付宝卡顿降频：LiquidTabPort 维护（含 AlipayChrome 铺底全树扫）400ms→800ms。
-        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
+        if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || (baseUrgent && urgentOdd)) && h.bar != null) {
             AlipayLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative, baseUrgent);
         }
         h.tick++;
@@ -3462,7 +3478,9 @@ public final class AlipayDockController {
                     + " 采样=" + h.spotHits + "/5 大层=" + h.spotBig
                     + " 聊天=" + (h.fastChat ? 1 : 0)
                     + " 焦点=" + (hasFocus ? 1 : 0)
+                    + " tick耗时=" + h.lastTickMs + "/峰" + h.maxTickMs + "ms"
                     + " 原因=" + h.lastWhy);
+            h.maxTickMs = 0L;
         }
         // 上面那些压不住的伴生层（频道页那块灰、导航栏那条底色）600ms 扫一遍：
         // 频道页在顶部用力下拉时那层半透明是跟着手势出来的，900ms 一轮会明显慢半拍。
@@ -3475,7 +3493,7 @@ public final class AlipayDockController {
         // 以前这一趟会去压「底栏同一条」的兄弟层（分隔线、渐变、装饰壳、内容底板），
         // 抖音这些层同时被它的列表 / 播放器复用 —— 压掉就是「有些界面不对劲」。
         // 支付宝卡顿降频：maskBandLayers 600ms→1.2s。
-        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent)) {
+        if ((!perfSettling || baseUrgent) && (h.tick % 6 == 0 || (baseUrgent && urgentEven))) {
             boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
             if (forceDeep) h.baseUrgentDeepLeft--;
             maskBandLayers(h, forceDeep);
@@ -3488,7 +3506,7 @@ public final class AlipayDockController {
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
         // 支付宝卡顿降频：purgeBandCompanions 400ms→1s。
-        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && !h.videoKeepNative
+        if ((!perfSettling || baseUrgent) && (h.tick % 5 == 0 || (baseUrgent && urgentOdd)) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把

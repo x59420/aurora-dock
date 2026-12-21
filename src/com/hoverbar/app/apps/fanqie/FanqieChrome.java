@@ -49,6 +49,7 @@ public final class FanqieChrome {
         // 我们再扩，800ms 一趟 perpetual requestLayout，进程随后重启。
         int fights;
         long giveUpUntil;
+        long lastHeightFightAt;
     }
 
     private static final class FqState {
@@ -57,6 +58,9 @@ public final class FanqieChrome {
         boolean drama;
         boolean manage;
         long lastPass;
+        long bornAt;
+        boolean bookstore;
+        int screenH;
         boolean logged;
         long diagSig = Long.MIN_VALUE;
         int dramaExt;
@@ -170,8 +174,10 @@ public final class FanqieChrome {
             View content = act.findViewById(android.R.id.content);
             if (manage && content instanceof ViewGroup) {
                 // 铺底时设的顶部 clipBounds 按旧 paddingTop 裁，编辑页
-                // 顶部 inset 变了还按旧值裁，「全部书籍」被压住一点点。
-                clearTopClipBounds((ViewGroup) content);
+                // 顶部 inset 变了还按旧值裁，「全部书籍/已选择」被压住一点点。
+                // 整树清签名裁剪：祖先链放过裁剪的层不全在 roots 记账里。
+                clearManageTopClips(act.getWindow() == null ? content
+                        : act.getWindow().getDecorView());
                 ((ViewGroup) content).setClipToPadding(true);
             }
             if (content != null) content.requestApplyInsets();
@@ -189,7 +195,12 @@ public final class FanqieChrome {
             FQ.put(act, st);
         }
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - st.lastPass < 800L) return;
+        if (st.bornAt == 0L) st.bornAt = now;
+        // 打开即去底色（2026-12-21 19:07 用户：底色每次打开都有、有时
+        // 又没了）：冷启动头 3 秒节流 800->150ms，铺底/insets 尽早断言，
+        // 不等宿主首帧画完底色才追。稳态仍 800ms 不烧主线程。
+        long throttle = now - st.bornAt < 3000L ? 150L : 800L;
+        if (now - st.lastPass < throttle) return;
         st.lastPass = now;
 
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -228,7 +239,12 @@ public final class FanqieChrome {
         int barTop = barLoc[1] + bar.getHeight() - barH;
         float d = act.getResources().getDisplayMetrics().density;
         if (!(d > 0f) || d > 10f) return;
-        if (barTop < 0 || barTop > rootH) return;
+        if (barTop < 0 || barTop > rootH) {
+            // 底栏还没布局完的早趟不许吃掉节流：以前这一趟 return 后
+            // 800ms 内不再铺，打开先露底色、过一会儿又没了就是这竞态。
+            st.lastPass = 0L;
+            return;
+        }
         int tol = (int) (24f * d);
 
         // 短剧页底栏被宿主移走时（日志 barTop 2629→2291）几何全是假的：
@@ -251,6 +267,18 @@ public final class FanqieChrome {
         // 可见区停在 Dock 上沿，玻璃后面是空的、上下内容断开。页根/pager
         // 多扩一个原生栏高，把那段内部 padding 推到屏外，内容真像素
         // 铺满 Dock 后面连到屏底。编辑/短剧已在上面整段恢复原生，不受影响。
+        // 书城连接与滚动兼顾（2026-12-21 19:06 往上划不动、19:07 没连
+        // 在一起有时又没问题）：多扩栏高把 Compose 内部底部 padding 推
+        // 屏外治断开，但外层 Coordinator/祖先/pager 也扩过屏底并钉死，
+        // 整页滚动范围被吃。书城只有 Compose 视口本体多扩栏高连内容，
+        // 非 Compose 页根/祖先/pager 只扩到屏底，滚动恢复原生。
+        boolean bookstore = false;
+        try {
+            String label = selectedLabelText(bar);
+            bookstore = label != null && label.contains("书城");
+        } catch (Throwable ignored) { }
+        st.bookstore = bookstore;
+        st.screenH = rootH;
         int paveBottom = rootH + barH;
         int pagers = barDisplaced ? 0 : growPagers(root, bar, barTop, barH, rootW, paveBottom, tol, st);
 
@@ -332,14 +360,17 @@ public final class FanqieChrome {
                 expandedRoots.add(v);
             }
         }
-        long sig = ((((long) pagers * 131L + candidates) * 131L + fixed) * 131L
-                + skippedScroll) * 131L + skippedNested;
+        long sig = (((((long) pagers * 131L + candidates) * 131L + fixed) * 131L
+                + skippedScroll) * 131L + skippedNested) * 131L
+                + (bookstore ? 1L : 0L);
         if (sig != st.diagSig) {
             st.diagSig = sig;
             Glass.log("Dock:番茄诊断 pager已撑=" + pagers + " 页根候选=" + candidates
                     + " 已扩=" + fixed + " 跳过滚动内=" + skippedScroll
                     + " 跳过嵌套=" + skippedNested
-                    + " 短剧=" + drama + " barTop=" + barTop
+                    + " 短剧=" + drama + " 书城=" + bookstore
+                    + " 铺底底边=" + paveBottom + "/" + rootH
+                    + " barTop=" + barTop
                     + " 已扩层=" + expandedNames);
         }
         // Dock 上沿/目标底边全页都算：短剧控件与非短剧页右下悬浮元素
@@ -404,6 +435,13 @@ public final class FanqieChrome {
             int[] loc = new int[2];
             v.getLocationInWindow(loc);
             int bottom = loc[1] + v.getHeight();
+            // 以前多扩栏高扩过头的 pager：底边已在目标底边之外，旧判据
+            // 直接跳过、守卫一直钉着。记账在的先还原，下一趟按新目标扩。
+            int pagerCap = st.bookstore && st.screenH > 0 ? st.screenH : rootH;
+            if (bottom > pagerCap + 2 && st.roots.containsKey(v)) {
+                restoreOneRoot(st, v);
+                continue;
+            }
             if (bottom < barTop - tol || bottom > barTop + barH + tol) continue;
             if (expandRoot(v, rootH, st)) grown++;
         }
@@ -507,14 +545,48 @@ public final class FanqieChrome {
         }
     }
 
-    /** 还原时清掉我们设的顶部 clipBounds（形状对不上的是宿主自己的，不碰）。 */
-    static void clearTopClipBounds(View g) {
-        if (g == null) return;
+    /** 还原时清掉我们设的顶部 clipBounds（形状对不上的是宿主自己的，不碰）。
+     * 认签名不认 paddingTop 等值：编辑页顶部 inset 变了 paddingTop 跟着变，
+     * 旧等值判据对不上、clip 留着按旧顶边裁，「已选择 0 本书」被盖一点点
+     * （2026-12-21 19:05 用户补报）。我们设的形状是 left=0、右/底放开到
+     * 100000，宿主自己的 clipBounds 不会长这样。 */
+    static boolean clearTopClipBounds(View g) {
+        if (g == null) return false;
         try {
             android.graphics.Rect cb = g.getClipBounds();
-            if (cb != null && cb.left == 0 && cb.top == g.getPaddingTop()
-                    && g.getPaddingTop() > 0) {
+            if (cb != null && cb.left == 0 && cb.top > 0
+                    && cb.right >= 100000 && cb.bottom >= 100000) {
                 g.setClipBounds(null);
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 进编辑整树清我们设的顶部裁剪：expandRoot 祖先链上放过裁剪的层
+     * 不一定都进了 roots 记账（没扩高的祖先只放了裁剪），逐个还原漏掉
+     * 它们，编辑页顶部就还按铺底时的旧顶边裁。只清签名对得上的。 */
+    private static void clearManageTopClips(View root) {
+        if (root == null) return;
+        try {
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
+            q.add(root);
+            int budget = 6000;
+            while (!q.isEmpty() && budget-- > 0) {
+                View v = q.poll();
+                if (v == null) continue;
+                if (clearTopClipBounds(v) && v instanceof ViewGroup) {
+                    // 我们放底部裁剪时把 clipToPadding 关了，编辑期恢复原生。
+                    ((ViewGroup) v).setClipToPadding(true);
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        View c = g.getChildAt(i);
+                        if (c != null) q.add(c);
+                    }
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -582,8 +654,12 @@ public final class FanqieChrome {
             // 2026-12-20 日志三连）；铺底靠 pager 本体扩高，页面填满 pager。
             boolean pagerPage = FanqieLayoutGuard.isViewPager2Page(page)
                     || FanqieLayoutGuard.isViewPager2Inner(page);
+            int capBottom = rootH;
+            if (st.bookstore && !isComposeView(page) && st.screenH > 0) {
+                capBottom = Math.min(rootH, st.screenH);
+            }
             int desired = pagerPage ? ViewGroup.LayoutParams.MATCH_PARENT
-                    : Math.min(rootH, rootH - Math.max(0, loc[1]));
+                    : Math.min(capBottom, capBottom - Math.max(0, loc[1]));
             ViewGroup.LayoutParams lp = page.getLayoutParams();
             // WRAP_CONTENT 是内容自适应高（滚动块/卡片区），钉成精确高
             // 就把连成一体的内容截断钉死；页根是 MATCH/宿主写死高。
@@ -601,8 +677,10 @@ public final class FanqieChrome {
                 FanqieLayoutGuard.ownBottomMargin(page, sv.bottomMargin, 0);
                 FanqieLayoutGuard.ownPaddingBottom(page, sv.paddingBottom, 0);
             }
+            boolean heightChanged = false;
             if (lp != null && desired != 0 && (lp.height != desired
                     || (pagerPage && lp.width != ViewGroup.LayoutParams.MATCH_PARENT))) {
+                heightChanged = true;
                 lp.height = desired;
                 if (pagerPage) lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
@@ -653,6 +731,17 @@ public final class FanqieChrome {
                         || gcn.contains("RecyclerView") || gcn.contains("ListView");
                 boolean gPagerPage = FanqieLayoutGuard.isViewPager2Page(g)
                         || FanqieLayoutGuard.isViewPager2Inner(g);
+                // 以前多扩栏高时扩过头的祖先：目标底边收回屏底后它还被
+                // 守卫钉在屏外，滚动范围照样被吃。记账在的先还原原生，
+                // 下一趟按新目标重新扩到屏底。
+                int ancestorCap = st.bookstore && st.screenH > 0
+                        && !isComposeView(g) ? st.screenH : rootH;
+                if (!gPagerPage && gbottom > ancestorCap + 2
+                        && st.roots.containsKey(g)) {
+                    restoreOneRoot(st, g);
+                    st.guardAncestors.remove(g);
+                    changed = true;
+                }
                 if (!scrollAncestor && !insideVerticalScroll(g) && glp != null
                         && glp.height != ViewGroup.LayoutParams.WRAP_CONTENT
                         && (gbottom < rootH - 2
@@ -660,7 +749,8 @@ public final class FanqieChrome {
                                 != ViewGroup.LayoutParams.MATCH_PARENT))
                         && g.getWidth() >= page.getWidth() * 0.85f) {
                     int gdesired = gPagerPage ? ViewGroup.LayoutParams.MATCH_PARENT
-                            : Math.min(rootH, rootH - Math.max(0, gloc[1]));
+                            : Math.min(ancestorCap,
+                                    ancestorCap - Math.max(0, gloc[1]));
                     // 祖先同理不截断：目标比现高小就不写不钉。
                     if (!gPagerPage && gdesired < g.getHeight()) gdesired = 0;
                     if (gdesired != 0) {
@@ -698,15 +788,22 @@ public final class FanqieChrome {
             // 布局进行中再 requestLayout 会和宿主量测打架（警告/重入），
             // setLayoutParams 本身已排了下一趟，这里只在非布局期补一脚。
             if (changed && !page.isInLayout()) page.requestLayout();
-            if (changed) {
+            // 打架只数高度被反复写回（2 秒内连改 4 次）：以前 clip/padding
+            // 每趟被宿主恢复也计数，滚动中凑满 4 次就停手 30 秒，书城
+            // 内容断开一会儿又自己连上（间歇没连在一起的竞态之一）。
+            if (heightChanged) {
                 Saved sv2 = st.roots.get(page);
-                if (sv2 != null && ++sv2.fights >= 4) {
-                    // 同一页根扩了 4 趟还被宿主写回：停手 30 秒，
-                    // 宁可底色残留，也不和宿主布局无限打架拖死进程。
-                    sv2.fights = 0;
-                    sv2.giveUpUntil = android.os.SystemClock.uptimeMillis() + 30000L;
-                    Glass.log("Dock:番茄页根扩高停手30s（宿主反复写回）"
-                            + page.getClass().getSimpleName());
+                if (sv2 != null) {
+                    long nowMs = android.os.SystemClock.uptimeMillis();
+                    if (nowMs - sv2.lastHeightFightAt < 2000L) sv2.fights++;
+                    else sv2.fights = 1;
+                    sv2.lastHeightFightAt = nowMs;
+                    if (sv2.fights >= 4) {
+                        sv2.fights = 0;
+                        sv2.giveUpUntil = nowMs + 30000L;
+                        Glass.log("Dock:番茄页根扩高停手30s（宿主反复写回高度）"
+                                + page.getClass().getSimpleName());
+                    }
                 }
             }
         } catch (Throwable ignored) {

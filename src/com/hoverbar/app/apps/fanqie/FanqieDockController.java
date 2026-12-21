@@ -578,6 +578,7 @@ public final class FanqieDockController {
         /** 点「编辑」/长按书本同帧收起的闩锁到期时刻：判据确认前不许放回来。 */
         public long manageLatchUntil;
         public boolean manageLatchLogged;
+        public long manageRowSig;
         /** 书架长按判定：按下时刻/位置/代次（抬手或移动超 slop 就作废）。 */
         public long shelfDownAt;
         public float shelfDownX;
@@ -3432,6 +3433,7 @@ public final class FanqieDockController {
                         || SystemClock.uptimeMillis() < h.manageLatchUntil);
         // 编辑期布局整段恢复原生（页根扩高/insets/抬高），退出重新铺底。
         FanqieChrome.setManageMode(act, manageNow);
+        if (manageNow) restoreManageLayout(h);
         if (manageNow && h.bar != null) {
             restoreBandMaskedOnly(h);
             restoreManageActions(act, h);
@@ -3960,6 +3962,34 @@ public final class FanqieDockController {
      * 抬高/逐帧 enforce 压过哪一层都当场放回来，不靠登记表猜。
      * 只在 manage 期 tick 调用，预算封顶。
      */
+    /**
+     * 编辑期把控制器让位那套一并还原（2026-12-21 19:03 截图：底部操作行
+     * 图标在、文字被手势条切，还没到原生位置）。
+     * setManageMode 只还原 FanqieChrome 自己扩的页根/insets/悬浮抬高；
+     * takeOverBand 的内容负底边距（pullContentUnder）、列表 paddingBottom
+     * 归零（bleedContent）、容器补高（growContentToBottom）、导航条 strip
+     * 让位记在控制器自己的表里，Dock 收起后 takeOverBand 不再跑、没人
+     * 还原，编辑页容器还比原生高一截，锚在容器底的操作行被顶到手势条
+     * 下面。进编辑同帧+tick 每轮还原（表清完后是空转），退出编辑 Dock
+     * 显示时 show/takeOverBand 重新让位铺底。
+     */
+    private static void restoreManageLayout(Holder h) {
+        if (h == null) return;
+        try { restoreLayoutPulls(h); } catch (Throwable ignored) { }
+        try { restoreGrow(h); } catch (Throwable ignored) { }
+        try {
+            if (h.barNegativeMargin) {
+                restoreTopMargin(h);
+                h.barNegativeMargin = false;
+            }
+        } catch (Throwable ignored) { }
+        // strip 让位的边距已随 restoreLayoutPulls 还原，标记清掉，
+        // 退出编辑后 navStrip 才能重新补那一条。
+        h.navStripPulled = false;
+        h.stripPulled = false;
+        h.navStripKey = null;
+    }
+
     private static void restoreManageActions(Activity act, Holder h) {
         try {
             View decor = decorOf(act);
@@ -3967,6 +3997,8 @@ public final class FanqieDockController {
             java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
             q.push(decor);
             int budget = 6000;
+            int actionCount = 0;
+            int actionBottom = 0;
             while (!q.isEmpty() && budget-- > 0) {
                 View cur = q.pop();
                 if (cur == null) continue;
@@ -3976,6 +4008,9 @@ public final class FanqieDockController {
                     boolean action = false;
                     for (String a : MANAGE_ACTIONS) if (a.equals(text)) action = true;
                     if (action) {
+                        actionCount++;
+                        Rect ar = windowRectOf(cur);
+                        if (ar.bottom > actionBottom) actionBottom = ar.bottom;
                         View v = cur;
                         for (int i = 0; i < 6 && v != null && v != decor; i++) {
                             FanqieSelfMask.restore(v);
@@ -3996,6 +4031,26 @@ public final class FanqieDockController {
                         q.push(g.getChildAt(i));
                     }
                 }
+            }
+            // 操作行底边诊断：底边 vs 屏高/导航 inset，日志能判行到没到
+            // 原生位置（底边应停在屏高-导航inset 附近，压进手势区就是没还原净）。
+            int rootH = decor.getHeight();
+            int navBottom = -1;
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 30
+                        && decor.getRootWindowInsets() != null) {
+                    navBottom = decor.getRootWindowInsets().getInsets(
+                            android.view.WindowInsets.Type.navigationBars()).bottom;
+                }
+            } catch (Throwable ignored) { }
+            long sig = (((long) actionCount * 100000L + actionBottom) * 100000L
+                    + rootH) * 1000L + (navBottom + 1L);
+            if (actionCount > 0 && sig != h.manageRowSig) {
+                h.manageRowSig = sig;
+                Glass.log("Dock:番茄编辑操作行 文案=" + actionCount + "/5"
+                        + " 文字底边=" + actionBottom + " 屏高=" + rootH
+                        + " 导航inset=" + navBottom
+                        + " 距屏底=" + (rootH - actionBottom));
             }
         } catch (Throwable ignored) {
         }
@@ -4104,6 +4159,7 @@ public final class FanqieDockController {
             hide(act, h);
             h.hiddenSince = 0L;
             FanqieChrome.setManageMode(act, true);
+            restoreManageLayout(h);
             restoreBandMaskedOnly(h);
             restoreManageActions(act, h);
             if (h.bar != null) {
@@ -4159,7 +4215,12 @@ public final class FanqieDockController {
             if (decor == null || h.bar == null) { h.expandLayer = false; return false; }
             // 展开层只在「我的」页（第 4 格）；选中格读得到且不是我的，
             // 书城/书架/赚钱/短剧滑动一律不判，内容块再像菜单也不收 Dock。
-            if (h.shownSelected >= 0 && h.shownSelected != 4) {
+            // 选中格读不到（-1）也不判：以前 -1 时在书城/书架滚动内容上
+            // 照样探展开层，内容块像菜单就误收 Dock（Dock 有时消失）。
+            // 三横杠按下闩锁期除外，那是用户真点了展开。
+            boolean onMine = h.shownSelected == 4
+                    || (h.shownName != null && h.shownName.contains("我的"));
+            if (!onMine && now >= h.expandLatchUntil) {
                 if (h.expandLayer) Glass.log("Dock:番茄展开层判据=0（不在我的格）");
                 h.expandLayer = false; h.expandLatchUntil = 0L; return false;
             }
@@ -8512,6 +8573,14 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     private static void takeOverBand(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
+        // 番茄简化（2026-12-21 用户问是不是弄太复杂了）：铺底只留
+        // FanqieChrome 一条路（页根扩高+insets 归零+悬浮抬高）。
+        // 控制器这套通用让位（内容负底边距/补高/bleed/导航 strip）
+        // 与 Chrome 重复铺同一带、互相打架，是书城划不动/断开/底色
+        // 间歇的竞态源，整段停掉：只把以前铺过的还原干净就返回。
+        // 去底色靠 SelfMask 压栏 + maskBandLayers 带内清扫，不靠让位。
+        restoreManageLayout(h);
+        return;
         // 视频区保留原生：内容让位/铺底/补高整条停。拼多多自家 takeOverBand
         // 还要刷新采样页标记（采样照常），只放它进去、它自己跳过让位。
         if (h.videoKeepNative) {
