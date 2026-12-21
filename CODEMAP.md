@@ -18,9 +18,9 @@
 - **平台层无包名分支**：平台根目录无宿主包名字面量；`Hosts` 只做注册表门面（包名常量取自各家 `Assets.PKG`），差异全部走 `HostAdapter` 能力位。例外：`DockPrefs.wxEnabled/qqEnabled` 两个开关便捷方法、`WxEntry` 入口按包名分派（入口本职）。
 - **共享件**（见下「共享层」）：注册表/能力位基类/页面小工具/图标笔刷与栅格/头像抓取/遮罩登记。共享的是机制，不是某家的判据或图标形状。
 - **已归位**：QQ 入口 `QqEntry` 从平台根目录移到 `apps/qq/`（2026-12-16）。
-- **删通用（2026-12-17 用户定：不能有通用、不影响功能）**：`apps/generic/` 已删——窗口链拉伸逐家搬回阿里云盘/陌陌/电信/联通/Instagram/丝目各自 `*WindowChain.java`（逻辑逐行不变，zeroNavInset 按各家声明硬编码）；`HostAdapter.applyChrome` 默认改空，不再落共用实现；抖音声明 `skipLiquidTabPort`，平台通用三手不再碰抖音（只转发移植层 applyChrome）；`GenericEntry` 改名 `HostEntry`；共用 policy 单例已删、每家 Adapter 各持一份。src 内 generic 字样零残留。平台机制层随后逐家拆完（见下条）。未知包兜底适配器改名 UNKNOWN 保留（模块进程按自己包名问门面时防空指针，不是宿主）。
+- **删通用（2026-12-17 用户定：不能有通用、不影响功能）**：`apps/generic/` 已删——窗口链拉伸逐家搬回阿里云盘/陌陌/电信/联通/Instagram/丝目各自 `*WindowChain.java`（逻辑逐行不变，zeroNavInset 按各家声明硬编码）；`HostAdapter.applyChrome` 默认改空，不再落共用实现；抖音不走平台通用三手；`GenericEntry` 改名 `HostEntry`；共用 policy 单例已删、每家 Adapter 各持一份。src 内 generic 字样零残留。平台机制层随后逐家拆完（见下条）。未知包兜底适配器改名 UNKNOWN 保留（模块进程按自己包名问门面时防空指针，不是宿主）。
 - **保留例外（有原因，不搬）**：
-  - 抖音移植层在 `src/io/github/offlineglass/`：LiquidTab v2.2.0 公开版抖音基础代码（认栏/压栏/页面几何/视频采样/纹理钩子），保留原包名保出处与 internal 访问；2026-12-20 用户定上游玻璃全删（顶栏/评论玻璃、材质垫片、上游导航渲染、收起状态机、TargetAdapter 等已删零残留），只保留 HoverBar 本身与右侧竖条；入口经 `apps/douyin/DouyinEntry`+移植层 `DouyinBridge` 接线（bootstrap/ensureInstalled/认栏诊断）。
+  - 抖音自家分类 `apps/douyin/`（2026-12-21 用户定删移植代码自己重写）：认栏/压底色/页面门控/控件抬高全在 DouyinPageLogic，单层 preDraw 驱动。
   - **平台层一家一家拆完（2026-12-17 用户定：不能有通用、一个一个弄、弄完验证、不影响功能）**：21 家全有自家入口+控制器（微信 WxDockController、QQ QqEntry/QqDockController、其余 19 家 apps/<app>/*Entry+*DockController，由原 HostEntry/GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按各家声明内联：拼多多/腾讯先锋接自家 Dock、其余未声明内联默认值）；平台通用 `HostEntry.java`/`GlassDockController.java` 已删，HostAdapter/Hosts 的 Holder 型门面四法已删，`iconByDrawingCell` 搬入 NativeIcons。仍共用的只是机制件（玻璃渲染/采样/遮罩/布局守卫/图标抓取，差异走能力位），同微信/QQ 口径。代价：控制器整份复制，后续修一家只落自家文件、别家不自动跟。
 
 
@@ -32,7 +32,7 @@
 - `apps/alipay/`：`AlipayBackdrop.java`、`AlipayVideoSampler.java`、`AlipaySurfaceVideoSampler.java`、`AlipaySelfMask.java`、`AlipayLayoutGuard.java`、`AlipayLiquidTabPort.java`、`AlipaySideRail.java`、`AlipayDockIcons.java`、`AlipayIconKind.java`、`AlipayIconPick.java`、`AlipayHostIcons.java`、`AlipayNativeIcons.java`、`AlipayNativeGlyphs.java`、`AlipayNativeAssets.java`、`AlipayShapeKit.java`、`AlipayDexContract.java`、`AlipayChromeKit.java`、`AlipayHostChrome.java`、`AlipayHostPolicy.java`
 - `apps/aliyun/`：`AliyunBackdrop.java`、`AliyunVideoSampler.java`、`AliyunSurfaceVideoSampler.java`、`AliyunSelfMask.java`、`AliyunLayoutGuard.java`、`AliyunLiquidTabPort.java`、`AliyunSideRail.java`、`AliyunDockIcons.java`、`AliyunIconKind.java`、`AliyunIconPick.java`、`AliyunHostIcons.java`、`AliyunNativeIcons.java`、`AliyunNativeGlyphs.java`、`AliyunNativeAssets.java`、`AliyunShapeKit.java`、`AliyunDexContract.java`、`AliyunChromeKit.java`、`AliyunHostChrome.java`、`AliyunHostPolicy.java`
 - `apps/dewu/`：`DewuBackdrop.java`、`DewuVideoSampler.java`、`DewuSurfaceVideoSampler.java`、`DewuSelfMask.java`、`DewuLayoutGuard.java`、`DewuLiquidTabPort.java`、`DewuSideRail.java`、`DewuDockIcons.java`、`DewuIconKind.java`、`DewuIconPick.java`、`DewuHostIcons.java`、`DewuNativeIcons.java`、`DewuNativeGlyphs.java`、`DewuNativeAssets.java`、`DewuShapeKit.java`、`DewuDexContract.java`、`DewuChrome.java`、`DewuChromeKit.java`、`DewuHostChrome.java`、`DewuHostPolicy.java`
-- `apps/douyin/`（2026-12-18 最终形态，只留公开版基础+HoverBar+竖条）：`DouyinAdapter.java`、`DouyinAssets.java`、`DouyinEntry.java`、`DouyinDockController.java`（最小接线）、`DouyinBackdrop.java`、`DouyinVideoSampler.java`、`DouyinSelfMask.java`（原生行 alpha 压零/还原）、`DouyinGlyphs.java`、`DouyinIcons.java`、`DouyinSideRail.java`、`DouyinSideRailData.java`；通用复制件 14 个已整文件删。
+- `apps/douyin/`（2026-12-21 删移植代码自己重写）：`DouyinAdapter.java`、`DouyinAssets.java`、`DouyinEntry.java`、`DouyinDockController.java`（单层 preDraw 驱动）、`DouyinPageLogic.java`（认栏/压底色/页面门控/控件抬高）、`DouyinBackdrop.java`、`DouyinVideoSampler.java`、`DouyinSelfMask.java`、`DouyinGlyphs.java`、`DouyinIcons.java`、`DouyinSideRail.java`、`DouyinSideRailData.java`。
 - `apps/fanqie/`：`FanqieBackdrop.java`、`FanqieVideoSampler.java`、`FanqieSurfaceVideoSampler.java`、`FanqieSelfMask.java`、`FanqieLayoutGuard.java`、`FanqieLiquidTabPort.java`、`FanqieSideRail.java`、`FanqieDockIcons.java`、`FanqieIconKind.java`、`FanqieIconPick.java`、`FanqieHostIcons.java`、`FanqieNativeIcons.java`、`FanqieNativeGlyphs.java`、`FanqieNativeAssets.java`、`FanqieShapeKit.java`、`FanqieDexContract.java`、`FanqieChromeKit.java`、`FanqieHostChrome.java`、`FanqieHostPolicy.java`
 - `apps/instagram/`：`InstagramBackdrop.java`、`InstagramVideoSampler.java`、`InstagramSurfaceVideoSampler.java`、`InstagramSelfMask.java`、`InstagramLayoutGuard.java`、`InstagramLiquidTabPort.java`、`InstagramSideRail.java`、`InstagramDockIcons.java`、`InstagramIconKind.java`、`InstagramIconPick.java`、`InstagramHostIcons.java`、`InstagramNativeIcons.java`、`InstagramNativeGlyphs.java`、`InstagramNativeAssets.java`、`InstagramShapeKit.java`、`InstagramDexContract.java`、`InstagramChromeKit.java`、`InstagramHostChrome.java`、`InstagramHostPolicy.java`
 - `apps/jd/`：`JdBackdrop.java`、`JdVideoSampler.java`、`JdSurfaceVideoSampler.java`、`JdSelfMask.java`、`JdLayoutGuard.java`、`JdLiquidTabPort.java`、`JdSideRail.java`、`JdDockIcons.java`、`JdIconKind.java`、`JdIconPick.java`、`JdHostIcons.java`、`JdNativeIcons.java`、`JdNativeGlyphs.java`、`JdNativeAssets.java`、`JdShapeKit.java`、`JdDexContract.java`、`JdChromeKit.java`、`JdHostChrome.java`、`JdHostPolicy.java`
@@ -163,9 +163,10 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `DouyinAdapter.java` | 抖音（com.ss.android.ugc.aweme）的适配入口。 |
 | `DouyinAssets.java` | 抖音 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
 | `DouyinGlyphs.java` | 抖音字形：四格 Remix A 套 + 中间＋官方双色宽形。 |
-| `DouyinSideRail.java` | 抖音右侧点赞/评论/收藏/分享竖玻璃条认控件+抓位图（只视频频道，商城/团购/精选等非视频不认，Bridge.sideRailAllowed 门控），贴原生控件走（控件缓存逐帧快跟、缺颗补认、四边距50dp宽）；扫描剪屏外整宽子树（tab pager 多页同树吃预算，朋友页竖条不出），未认到打诊断行。 |
-| `DouyinEntry.java` | 抖音入口最小接线：主进程闸/模块路径/上游纹理钩子/设置同步/生命周期，WxEntry 按包名分发。 |
-| `DouyinDockController.java` | 抖音最小接线控制器（2026-12-18 重写）：挂载只认 Splash/MainActivity、显隐跟原生行、performClick 点击主路、固定几何、采样推送、竖条、导航栏透明、开关还原原生栏；无收起/排除/动画/清扫。 |
+| `DouyinSideRail.java` | 抖音右侧点赞/评论/收藏/分享竖玻璃条：原生控件抓位图重绘（非手绘非 Remix），只视频频道；四颗全认到且抓图墨迹非空才罩玻璃，缺颗不罩、原生完整露出。 |
+| `DouyinPageLogic.java` | 抖音自家页面逻辑：认栏打分（语义优先预算4000/深度16）、压底色、页面状态门控、视频控件固定抬 Dock 上方 4dp。 |
+| `DouyinEntry.java` | 抖音入口最小接线：主进程闸/模块路径/设置同步/生命周期，无播放器钩子，WxEntry 按包名分发。 |
+| `DouyinDockController.java` | 抖音自家控制器（2026-12-21 重写）：单层 preDraw 节流驱动、认栏装上即停、采样门控、竖条、导航栏透明、开关还原原生栏；无收起/快进/搜索。 |
 
 ### 番茄小说 `apps/fanqie/`
 
@@ -273,7 +274,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 |---|---|
 | `TaobaoAdapter.java` | 淘宝（com.taobao.taobao）的适配入口。 |
 | `TaobaoAssets.java` | 淘宝 的「素材与文案」：包名、格数、标签、品牌色、设置页里的名字与描述。 |
-| `TaobaoChrome.java` | 淘宝 的页面规则（0.2.0：从 LiquidTabHosts 拆出来的一家一份）；购物车结算栏靠 Weex 根下 padding 抬到 Dock 上方 4dp，根/feed/祖先背景内缩到结算栏底边不刷 padding 带白底（2026-12-18）。 |
+| `TaobaoChrome.java` | 淘宝页面规则；购物车只做内容铺到底（列表延伸到 decor 底、结算行语义认行钉 Dock 上方 4dp、切走还原，2026-12-21 删缩视口/补边距/顶锚定整套）；领券横条钉 Dock 上方 4dp。 |
 | `TaobaoGlyphs.java` | taobao 专属图标字形（自原内建矢量资源逐路径转换，品牌色保留）。 |
 | `TaobaoPages.java` | 淘宝 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `TaobaoSweep.java` | 淘宝 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
@@ -415,23 +416,5 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `AlipayPages.java` | 支付宝 的「页面判据」：什么时候该收、视频页怎么认、点击怎么派发。 |
 | `AlipaySweep.java` | 支付宝 的「让位与底色」开关：底栏归零、逐帧守卫、硬扫、内容让位、原生布局。 |
 
-## 抖音移植层 `src/io/github/offlineglass/`（单独归类，不进 apps 分类）
-
-用户 2026-12-18 定最终形态、2026-12-20 再定上游玻璃全删：只用上游公开版基础代码（认栏/压栏/页面几何/控件避让/视频采样/纹理钩子），Dock 换 HoverBar Kyant 玻璃（Remix 图标/官方＋），多一个右侧竖条；顶栏玻璃/评论玻璃/材质垫片/上游导航渲染/收起状态机全部删除零残留。
-
-| 文件 | 用途 |
-|---|---|
-| `GlassShim.kt` | 配置读取/导航栏沉浸空入口（玻璃材质垫片已删） |
-| `hook/adapters/AppVideoBackdrop.kt` | 上游采样快照数据类原样 |
-| `rendering/NativeBackdropBlur.kt` | 上游模糊 padding 计算，逐字节一致 |
-| `DouyinAdapter.kt` | 认栏（root_view 五格行深扫）+压原生 chrome+页面钩子安装（玻璃全删后瘦身） |
-| `DouyinBridge.kt` | Java 入口+上游驱动接线（每帧 preDraw update+压 chrome、商城停采、dispose 只摘不还原、rowReady 逐拍真判、竖条频道探针） |
-| `DouyinPageController.kt` | 上游页面几何/控件避让，逐字节一致 |
-| `DouyinControlMarginGuard.kt` | 上游控件边距守卫，逐字节一致 |
-| `DouyinFeedCornerMasks.kt` | 上游 feed 圆角遮罩，逐字节一致 |
-| `DouyinVideoSampler.kt` | 上游专用视频采样器，逐字节一致 |
-| `DouyinPlayerTextureHooks.kt` | 上游播放器纹理钩子（写死名），逐字节一致 |
-
-共 203 个源文件（Java+Kotlin）。
 | `AlipayEntry.java` | 支付宝专属入口（2026-12-17 平台层一家一家拆：由原 HostEntry 逐行复制只改名与控制器引用，WxEntry 按包名分发）。 |
 | `AlipayDockController.java` | 支付宝专属 Dock 控制器（2026-12-17 由原 GlassDockController 逐行复制只改名/入口引用，Holder 型门面调用按支付宝声明内联；能力值未改，仍共用玻璃/采样/遮罩等机制件）；玻璃层异常/没画出来切 Canvas 兜底重装、兜底也坏只还原原生栏（2026-12-18 真机无 Dock 反馈，同微信/QQ 口径，此前无条件重装同一套 Compose 会循环无 Dock）。 |
