@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 模块说明：libxposed 读 application 上的 android:description（必须是资源引用）。 -->
+    <string name="module_description">用液态玻璃 Dock 替换应用的原生底栏。</string>
+</resources>

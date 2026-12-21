@@ -38,7 +38,7 @@
 
     <application
         android:label="HoverBar"
-        android:description="用液态玻璃 Dock 替换应用的原生底栏。"
+        android:description="@string/module_description"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false">
