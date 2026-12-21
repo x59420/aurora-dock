@@ -176,7 +176,7 @@ public final class DewuChrome {
         if (v == null || depth > 16 || visited[0]++ > 2000) return;
         if (v == bar) return;
         String cn = v.getClass().getName();
-        if (cn.contains("IsoOverlay") || cn.contains("offlineglass")
+        if (cn.contains("IsoOverlay")
                 || cn.startsWith("com.hoverbar.app")) return;
         if (v.getVisibility() != View.VISIBLE) return;
         if (isScrollContainer(v) && v.getWidth() >= rootW * 0.8f
