@@ -304,6 +304,8 @@ public final class FanqieDockController {
          *  挂载 2.5s/切格 1.5s 内豁免沉降与 tick 分频每拍跑，deep 前 4 拍强制。 */
         public long baseUrgentUntil;
         public int baseUrgentDeepLeft;
+        /** 切格/打开后 preDraw 急扫剩余帧数：带内层在画出来前摘。 */
+        public int baseUrgentFrames;
         public int lastBaseSel = -2;
         /** 格子列表缓存时刻/底栏子数（结构没变不重扫 tabItems）。 */
         public long lastTabsScanAt;
@@ -1513,6 +1515,16 @@ public final class FanqieDockController {
                                     }
                                 } catch (Throwable ignored) {
                                 }
+                                // 切格/打开急扫帧：带内底色层在这一帧画出来
+                                // 之前摘掉，不等 200ms tick 的 maskBandLayers。
+                                // 只跑急扫窗头 8 帧，deep 只用急扫配额前 4 次。
+                                if (h.baseUrgentFrames > 0 && isVisible(h)
+                                        && !h.videoKeepNative && !h.managePage) {
+                                    h.baseUrgentFrames--;
+                                    boolean deep = h.baseUrgentDeepLeft > 0;
+                                    if (deep) h.baseUrgentDeepLeft--;
+                                    maskBandLayers(h, deep);
+                                }
                                 // 底色下沉之后，宿主偶尔会把窗口根的背景重置掉 ——
                                 // 每帧补一次，回落的那一帧也不会闪出透明底。
                                 if (h.rootSunk != null && h.bar != null) {
@@ -2671,6 +2683,16 @@ public final class FanqieDockController {
                     // 点击当帧先把选中格同步成点的这格，清 manage/expand
                     // 闩锁与判据缓存，切页窗内软判据不收（见 hostShowsDockSimple）。
                     if (index >= 0 && index < 5) h.shownSelected = index;
+                    // 底色同帧去除：点击当帧就开急扫窗+帧急扫，不等
+                    // 200ms tick 检出选中变化（旧路新页先露几帧底色）。
+                    h.baseUrgentUntil = Math.max(h.baseUrgentUntil,
+                            SystemClock.uptimeMillis() + 1500L);
+                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
+                    h.baseUrgentFrames = Math.max(h.baseUrgentFrames, 8);
+                    com.hoverbar.app.apps.fanqie.FanqieChrome.requestUrgentPass(
+                            act, h.bar, h.barOrigH, 12);
+                    Glass.log("Dock:番茄底色急扫 格=" + index + " 点击当帧");
+                    if (index >= 0 && index < 5) h.lastBaseSel = index;
                     h.managePage = false;
                     h.manageLatchUntil = 0L;
                     h.manageProbeAt = 0L;
@@ -3255,14 +3277,16 @@ public final class FanqieDockController {
         boolean perfSettling = SystemClock.uptimeMillis() < h.perfSettleUntil;
         long baseNow = SystemClock.uptimeMillis();
         if (h.shownSelected >= 0 && h.shownSelected != h.lastBaseSel) {
-            if (h.lastBaseSel != -2) {
-                h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 1500L);
-                h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
-                // 切格是「新页面第一帧」，底色就在那一帧露着；清掉铺底节流，
-                // 下一趟 apply 当场跑（最多等一拍 tick），不用等 800ms。
-                com.hoverbar.app.apps.fanqie.FanqieChrome.requestUrgentPass(act);
-                Glass.log("Dock:番茄底色急扫 格=" + h.shownSelected);
-            }
+            // 切格（含滑动切页）与打开首检都开帧急扫：旧路只清节流、
+            // 等 tick 内 maintain，新页第一帧底色露着。帧急扫在
+            // 遍历前逐帧铺底，preDraw 急扫在画前摘带内层。
+            h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 1500L);
+            h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
+            h.baseUrgentFrames = Math.max(h.baseUrgentFrames, 8);
+            com.hoverbar.app.apps.fanqie.FanqieChrome.requestUrgentPass(
+                    act, h.bar, h.barOrigH, 12);
+            Glass.log("Dock:番茄底色急扫 格=" + h.shownSelected
+                    + (h.lastBaseSel == -2 ? " 打开首检" : " tick检出"));
             h.lastBaseSel = h.shownSelected;
         }
         boolean baseUrgent = baseNow < h.baseUrgentUntil || baseNow < h.tabSwitchUntil;
@@ -3451,7 +3475,20 @@ public final class FanqieDockController {
             } catch (Throwable ignored) {
             }
         }
-        if (!manageNow && (!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
+        // 书城停留急扫（2026-12-22 用户：书城底色得切走再切回才消失；
+        // 日志 03:13:40 急扫触发、03:13:42 才摘 AndroidView、03:13:47
+        // 才摘 AndroidScrollView 三层）：书城是打开默认格，没有切格
+        // 事件时旧路被冷启动 2.5s/沉降 1.8s 挡住，之后 mask 每 6 拍
+        // (1.2s)、deep 每 3 趟(3.6s)，Compose 晚建的底色层就露几秒。
+        // 书城停留期间 maintain/mask 豁免沉降与冷启动、提高到每
+        // 2~4 拍，晚建层 400ms 内被摘；离开书城恢复原节流。
+        boolean bookstoreStay = h.shownSelected == 0 && isVisible(h)
+                && !manageNow && !h.videoKeepNative;
+        if (bookstoreStay && h.tick % 4 == 0) {
+            com.hoverbar.app.apps.fanqie.FanqieChrome.requestUrgentPass(act);
+        }
+        if (!manageNow && (!perfSettling || baseUrgent || bookstoreStay)
+                && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
             FanqieLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative, baseUrgent);
         }
         h.tick++;
@@ -3480,9 +3517,12 @@ public final class FanqieDockController {
         // 冷启动头 2.5 秒不跑全树清扫（2026-12-18 用户报刚打开好卡）：
         // 首屏布局风暴期十来趟 900 节点遍历叠主线程，底色晚 2.5 秒清无碍。
         boolean coldGrace = SystemClock.uptimeMillis() - h.bornAt < 2500L;
-        if (!manageNow && (!perfSettling || baseUrgent) && (h.tick % 6 == 0 || baseUrgent) && (!coldGrace || baseUrgent)) {
-            boolean forceDeep = baseUrgent && h.baseUrgentDeepLeft > 0;
-            if (forceDeep) h.baseUrgentDeepLeft--;
+        if (!manageNow && (!perfSettling || baseUrgent || bookstoreStay)
+                && (h.tick % 6 == 0 || baseUrgent || (bookstoreStay && h.tick % 2 == 0))
+                && (!coldGrace || baseUrgent || bookstoreStay)) {
+            boolean forceDeep = (baseUrgent && h.baseUrgentDeepLeft > 0)
+                    || (bookstoreStay && h.tick % 6 == 0);
+            if (baseUrgent && h.baseUrgentDeepLeft > 0) h.baseUrgentDeepLeft--;
             maskBandLayers(h, forceDeep);
         }
         // 0.1.38：和底栏同一条的那层底色（快手 / 淘宝 / 贴吧 / 阿里云盘 / 拼多多）

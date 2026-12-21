@@ -1003,7 +1003,8 @@ public final class DouyinDockController {
                     h.chatMissSince = 0L;
                     Glass.log("抖音:返回消息列表恢复 Dock 信号="
                             + st.chatSignals);
-                } else if (h.chatHidden && !st.imeVisible) {
+                } else if (h.chatHidden && !st.imeVisible
+                        && !st.chatSignalAny) {
                     if (h.chatMissSince == 0L) h.chatMissSince = now;
                     if (now - h.chatMissSince >= 400L) {
                         h.chatHidden = false;
@@ -1011,6 +1012,8 @@ public final class DouyinDockController {
                         Glass.log("抖音:聊天信号消失满400ms恢复 Dock 信号="
                                 + st.chatSignals);
                     }
+                } else if (h.chatHidden) {
+                    h.chatMissSince = 0L;
                 }
                 String chatDiag = "聊天=" + st.chatPage + " 锁存="
                         + h.chatHidden + " " + st.chatSignals;
@@ -1029,13 +1032,24 @@ public final class DouyinDockController {
                     }
                     h.commentHidden = true;
                     h.commentMissSince = 0L;
-                } else if (h.commentHidden && !st.imeVisible) {
-                    if (h.commentMissSince == 0L) h.commentMissSince = now;
-                    if (now - h.commentMissSince >= 400L) {
+                } else if (h.commentHidden && !st.imeVisible
+                        && !st.commentSignalAny) {
+                    // 关评论返回第一帧不许露原生底栏（用户 03:38）：
+                    // 面板滑下露出底带时锁存还在、Dock 还没回来，
+                    // 原生栏若已还原就会闪一帧。信号一消失先把原生
+                    // 栏压回去，解锁后 Dock 直接滑回，中间只有视频。
+                    DouyinSelfMask.mask(h.bar);
+                    if (h.commentMissSince == 0L) {
+                        h.commentMissSince = now;
+                        Glass.log("抖音:评论关闭预压原生栏 等Dock滑回");
+                    }
+                    if (now - h.commentMissSince >= 160L) {
                         h.commentHidden = false;
                         h.commentMissSince = 0L;
                         Glass.log("抖音:评论区关闭恢复 Dock");
                     }
+                } else if (h.commentHidden) {
+                    h.commentMissSince = 0L;
                 }
             }
             if (st != null) {
@@ -1056,13 +1070,19 @@ public final class DouyinDockController {
                     h.profileMissSince = 0L;
                     Glass.log("抖音:返回视频频道恢复 Dock 频道="
                             + st.channel);
-                } else if (h.profileHidden) {
+                } else if (h.profileHidden && !st.profileLatchSignal) {
+                    // 主页强信号还在（搜作品/获赞+粉丝/关注钮+私信）
+                    // 不许弱解锁：旧写法信号抖一扫就满 400ms 解锁、
+                    // 下一扫再锁，Dock 在主页反复跳。弱信号（作者
+                    // 关注钮等视频页也有）不挡解锁，防锁死不回来。
                     if (h.profileMissSince == 0L) h.profileMissSince = now;
                     if (now - h.profileMissSince >= 400L) {
                         h.profileHidden = false;
                         h.profileMissSince = 0L;
                         Glass.log("抖音:主页信号消失满400ms恢复 Dock");
                     }
+                } else if (h.profileHidden) {
+                    h.profileMissSince = 0L;
                 }
             }
             boolean nativeRestore = st != null
@@ -1088,7 +1108,13 @@ public final class DouyinDockController {
                 // 聊天/评论/别人主页是显隐：Dock 完全隐藏，不收成圆
                 // （收成圆只视频区上滑，用户特意说才套）。隐藏带淡出
                 // 下滑动画，锁存期内稳定不跳，返回播显示动画。
-                DouyinSelfMask.restore(h.bar);
+                // 评论关闭预压期不许还原原生栏，否则同拍把预压
+                // 撤销、返回照样闪原生；其余二级页照旧还原。
+                if (h.commentHidden && h.commentMissSince != 0L) {
+                    DouyinSelfMask.mask(h.bar);
+                } else {
+                    DouyinSelfMask.restore(h.bar);
+                }
                 DouyinPageLogic.restoreControls();
                 DouyinPageLogic.restoreChrome();
                 h.manualExpand = false;
@@ -1114,7 +1140,11 @@ public final class DouyinDockController {
             if (!show) {
                 // 评论面板/侧边栏：恢复原生行为（还原栏与控件、停采样）。
                 if (nativeRestore) {
-                    DouyinSelfMask.restore(h.bar);
+                    if (h.commentHidden && h.commentMissSince != 0L) {
+                        DouyinSelfMask.mask(h.bar);
+                    } else {
+                        DouyinSelfMask.restore(h.bar);
+                    }
                     DouyinPageLogic.restoreControls();
                     DouyinPageLogic.restoreChrome();
                     String stopDiag = "评论/聊天区控件抬高全停 已还原 抬高=0"
@@ -1334,11 +1364,12 @@ public final class DouyinDockController {
     }
 
     private static void show(Activity act, Holder h) {
+        // 先压原生栏再显 Dock：顺序反了返回第一帧原生露头。
+        DouyinSelfMask.mask(h.bar);
         if (h.layer != null && h.layer.view() != null)
             h.layer.view().setVisibility(View.VISIBLE);
         if (h.shield != null) h.shield.setVisibility(View.VISIBLE);
         if (h.backdrop != null) h.backdrop.setActive(true);
-        DouyinSelfMask.mask(h.bar);
         applyNavBar(act, h);
     }
 
@@ -1396,6 +1427,7 @@ public final class DouyinDockController {
         // 隐藏动画被打断时 show() 可能没跑过，采样器要在这里补激活，
         // 否则玻璃拿的是停采前的旧帧（看着像卡了一下）。
         if (h.backdrop != null) h.backdrop.setActive(true);
+        DouyinSelfMask.mask(h.bar);
         v.setVisibility(View.VISIBLE);
         v.setAlpha(1f);
         v.setTranslationY(dy);

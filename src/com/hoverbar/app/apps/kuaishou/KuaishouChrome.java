@@ -84,6 +84,24 @@ public final class KuaishouChrome {
         final WeakHashMap<View, Boolean> extended = new WeakHashMap<View, Boolean>();
         final WeakHashMap<View, Boolean> clipOrig = new WeakHashMap<View, Boolean>();
         boolean commentNative;
+        /** 商城列表尾部安全内边距（新法，见 clearChannelBand 商城段）。 */
+        View mallTailView;
+        int mallTailOrigPad;
+        boolean mallTailOrigClip;
+        int mallTailApplied = -1;
+        String mallTailSig = "";
+        /** 商城回顶钮布局边距原值（bottomMargin 抬法记账）。 */
+        final WeakHashMap<View, Integer> mallTopMarginOrig =
+                new WeakHashMap<View, Integer>();
+        String mallTopSig = "";
+    }
+
+    /** 商城尾距容器登记表：控制器通用归零查这里豁免，不再守卫对抗。 */
+    private static final WeakHashMap<View, Boolean> MALL_TAIL =
+            new WeakHashMap<View, Boolean>();
+
+    public static boolean isMallTail(View v) {
+        return v != null && MALL_TAIL.containsKey(v);
     }
 
     private static final WeakHashMap<Activity, State> STATES =
@@ -98,6 +116,10 @@ public final class KuaishouChrome {
     // 滚动/转场里一闪而过的几何命中直接把 Dock 打掉、下一拍
     // 又回来——商城和其它页面的 Dock 闪现就是这一类。
     private static String drawerCandSig = "";
+    /** 评论面板锁存：确认开后，证据消失须持续 ≥500ms 才释放。 */
+    private static boolean commentLatched;
+    private static long commentAbsentSince;
+    private static String commentLatchSig = "";
     private static long drawerCandSince;
 
     // ------------------------------------------------------------ 选中探针
@@ -406,6 +428,7 @@ public final class KuaishouChrome {
                 // 与底带 guardBackground 预登记都是几何大扫，资料页
                 // 滚动容器正中判据。我的页整段不扫、不抬，只还原已抬
                 // 控件；底栏底色仍由控制器底栏外壳清扫处理。
+                restoreMallTail(st);
                 restoreLifted(st);
                 String msig = "mine/" + probe;
                 if (!msig.equals(st.liftSig)) {
@@ -431,7 +454,7 @@ public final class KuaishouChrome {
                 }
                 return;
             }
-            clearChannelBand(root, bar, d, st);
+            clearChannelBand(root, bar, dockTop, d, st);
             liftCouponStrip(root, bar, dockTop, d, st);
             liftControls(root, bar, dockTop, d, st);
         } catch (Throwable ignored) {
@@ -442,7 +465,7 @@ public final class KuaishouChrome {
      * 频道底色带（抖音放宽版同步）：整宽容器延伸到底、贴底 padding
      * 裁切关 clip、贴底纯底色带清背景。零命中也打近失诊断。
      */
-    private static void clearChannelBand(ViewGroup root, ViewGroup bar, float d, State st) {
+    private static void clearChannelBand(ViewGroup root, ViewGroup bar, int dockTop, float d, State st) {
         int rootW = root.getWidth(), rootH = root.getHeight();
         int[] rootLoc = new int[2];
         root.getLocationInWindow(rootLoc);
@@ -500,6 +523,7 @@ public final class KuaishouChrome {
             }
             st.extended.clear();
             st.clipOrig.clear();
+            restoreMallTail(st);
             // 评论输入层若被底带清扫登记进 bandWrappers，绘制前直摘
             // 会把输入框背景逐帧摘掉：认到评论开着当场注销+还原。
             for (View w : new ArrayList<View>(st.bandWrappers.keySet())) {
@@ -660,7 +684,7 @@ public final class KuaishouChrome {
                 ViewParent p = v.getParent();
                 if (p instanceof ViewGroup && p != root) {
                     ViewGroup parent = (ViewGroup) p;
-                    if (parent.getPaddingBottom() != 0) {
+                    if (parent.getPaddingBottom() != 0 && !isMallTail(parent)) {
                         st.extended.put(parent, Boolean.TRUE);
                         KuaishouLayoutGuard.ownPaddingBottom(parent,
                                 parent.getPaddingBottom(), 0);
@@ -815,11 +839,111 @@ public final class KuaishouChrome {
                         + " bg=" + (v.getBackground() != null);
             }
         }
+        // 商城末排卡片被 Dock 盖半截——新法（不原样加回 0.2.63 那套）：
+        // 旧法对商城所有整宽滚动容器每趟补尾距+守卫登记，通用铺底
+        // 又把 paddingBottom 归零登记守卫，两边目标值每趟互改、
+        // 列表持续 relayout，底色被抢回来。新法四点不同：
+        // ①只认商城根（MerchantHome/MallRoot）子树内最大的那一个
+        //   滚动容器，分类子列表不补、不多一截空白；
+        // ②尾距只在实例/目标值变化时写一次并登记守卫目标=safe，
+        //   不每趟重写不每趟 requestLayout；
+        // ③该容器登记 MALL_TAIL，控制器通用归零（relaxScrollInsets
+        //   等三处）与本类父 padding 归零都豁免它，守卫目标只有一个；
+        // ④离开商城/进精选/评论打开按原值还原并注销。
+        // 内容照常从 Dock 后透过（clipToPadding=false），末卡滚到底
+        // 完整停 Dock 上方 4dp。
+        if (mallPage && dockTop > 0) {
+            View tail = null;
+            long tailArea = 0;
+            for (View v : all) {
+                if (v == root || v == bar || !v.isShown()
+                        || !(v instanceof ViewGroup) || !isScrollContainer(v)) continue;
+                if (v.getWidth() < rootW * 0.8f || v.getHeight() < rootH * 0.35f) continue;
+                if (containsView(v, bar)) continue;
+                if (!insideMallRoot(v, root)) continue;
+                long area = (long) v.getWidth() * v.getHeight();
+                if (area > tailArea) { tailArea = area; tail = v; }
+            }
+            int safe = Math.max(0, rootBottom - dockTop) + (int) (4f * d);
+            if (tail != null) {
+                if (st.mallTailView != tail) {
+                    restoreMallTail(st);
+                    st.mallTailView = tail;
+                    st.mallTailOrigPad = tail.getPaddingBottom();
+                    st.mallTailOrigClip = ((ViewGroup) tail).getClipToPadding();
+                    st.mallTailApplied = -1;
+                    MALL_TAIL.put(tail, Boolean.TRUE);
+                }
+                if (st.mallTailApplied != safe
+                        || tail.getPaddingBottom() != safe) {
+                    KuaishouLayoutGuard.ownPaddingBottom(tail,
+                            st.mallTailOrigPad, safe);
+                    if (tail.getPaddingBottom() != safe) {
+                        tail.setPadding(tail.getPaddingLeft(),
+                                tail.getPaddingTop(), tail.getPaddingRight(), safe);
+                    }
+                    if (((ViewGroup) tail).getClipToPadding()) {
+                        ((ViewGroup) tail).setClipToPadding(false);
+                    }
+                    st.mallTailApplied = safe;
+                    tail.requestLayout();
+                }
+                String msig = tail.getClass().getSimpleName() + "/" + safe
+                        + "/" + dockTop;
+                if (!msig.equals(st.mallTailSig)) {
+                    st.mallTailSig = msig;
+                    Glass.log("Dock:快手商城末排尾距(新法单容器只写一次) 容器="
+                            + tail.getClass().getSimpleName()
+                            + " padB=" + tail.getPaddingBottom()
+                            + " safe=" + safe + " dockTop=" + dockTop);
+                }
+            } else if (!"none".equals(st.mallTailSig)) {
+                st.mallTailSig = "none";
+                Glass.log("Dock:快手商城末排尾距 未认到商城根内滚动容器");
+            }
+        } else if (st.mallTailView != null) {
+            restoreMallTail(st);
+        }
         String sig = expanded + "/" + cleared + " " + names + "|" + nearMiss + "|" + stretchDiag;
         if (!sig.equals(st.bandSig)) {
             st.bandSig = sig;
             Glass.log("Dock:快手频道底色带 延伸=" + expanded + " 清带=" + cleared
                     + " 类=" + names + " 近失=" + nearMiss + " 延伸诊断=" + stretchDiag);
+        }
+    }
+
+    /** 商城根子树内（含商城列表容器本身）。 */
+    private static boolean insideMallRoot(View v, View root) {
+        View cur = v;
+        int hops = 0;
+        while (cur != null && cur != root && hops++ < 16) {
+            String cn = cur.getClass().getSimpleName();
+            if (cn.contains("MerchantHome") || cn.contains("MallRoot")) return true;
+            ViewParent par = cur.getParent();
+            cur = par instanceof View ? (View) par : null;
+        }
+        return false;
+    }
+
+    /** 商城尾距还原：注销守卫+豁免登记，padding/clip 写回原值。 */
+    private static void restoreMallTail(State st) {
+        View tail = st.mallTailView;
+        if (tail == null) return;
+        st.mallTailView = null;
+        st.mallTailApplied = -1;
+        MALL_TAIL.remove(tail);
+        try {
+            KuaishouLayoutGuard.release(tail,
+                    KuaishouLayoutGuard.PADDING_BOTTOM);
+            if (tail.getPaddingBottom() != st.mallTailOrigPad) {
+                tail.setPadding(tail.getPaddingLeft(), tail.getPaddingTop(),
+                        tail.getPaddingRight(), st.mallTailOrigPad);
+            }
+            if (tail instanceof ViewGroup) {
+                ((ViewGroup) tail).setClipToPadding(st.mallTailOrigClip);
+            }
+            tail.requestLayout();
+        } catch (Throwable ignored) {
         }
     }
 
@@ -1219,6 +1343,17 @@ public final class KuaishouChrome {
                 anc = a.getParent();
             }
         }
+        // 商城回顶部按钮半截——新法（不原样加回旧几何认钮）：只认
+        // 语义（类名/描述/id 含回顶/backtop/totop/顶部）的可点钮，
+        // 抬法改布局 bottomMargin（宿主显隐动画走 translationY 时
+        // 不打架、位置由布局恒定）；父级是滚动容器或无边距参数时
+        // 才退回 translationY 记账。认不到只打近失诊断（右缘窄可点
+        // 件类名/描述），不按几何猜着抬别的钮。
+        if (mallPage) {
+            liftMallBackTop(root, bar, targetBottom, rootW, rootH, d, st, matched);
+        } else {
+            restoreMallTop(st);
+        }
         // 不再命中的还原：只有 translationY 还是我们写的值才归零。
         // 宿主已重置/回收复用（ty 变了）就别再加 prev——旧写法
         // ty+prev 会把已归位的控件再往下推一截，压到下面控件上。
@@ -1247,6 +1382,145 @@ public final class KuaishouChrome {
     }
 
 
+    private static void liftMallBackTop(ViewGroup root, ViewGroup bar,
+            int targetBottom, int rootW, int rootH, float d, State st,
+            HashSet<View> matched) {
+        View cand = null;
+        String near = "";
+        ArrayDeque<View> stack = new ArrayDeque<View>();
+        stack.add(root);
+        int budget = 9000;
+        int[] loc = new int[2];
+        while (!stack.isEmpty() && budget-- > 0) {
+            View v = stack.pollLast();
+            if (v == null || v == bar) continue;
+            if (v.getClass().getName().startsWith("com.hoverbar.app")) continue;
+            if (v != root && v.getVisibility() == View.GONE) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.add(g.getChildAt(i));
+            }
+            if (v == root || !v.isShown() || !v.isClickable()) continue;
+            int w = v.getWidth(), h = v.getHeight();
+            if (w < 20f * d || w > 96f * d || h < 20f * d || h > 96f * d) continue;
+            v.getLocationInWindow(loc);
+            if (loc[0] + w < rootW * 0.7f) continue;
+            int rawB = loc[1] + h - (int) v.getTranslationY();
+            // 已用边距抬到位的钮底边=目标线，不因不压带被判不命中
+            // 又还原沉回去（抬/还原循环闪）。
+            if ((rawB <= targetBottom
+                    && !st.mallTopMarginOrig.containsKey(v))
+                    || rawB > rootH + 8f * d) continue;
+            if (containsView(v, bar) || containsView(bar, v)) continue;
+            CharSequence desc = v.getContentDescription();
+            String sem = (desc == null ? "" : desc.toString())
+                    + v.getClass().getSimpleName();
+            String semLow = sem.toLowerCase(java.util.Locale.ROOT);
+            boolean semantic = sem.contains("回顶") || sem.contains("顶部")
+                    || semLow.contains("backtop") || semLow.contains("totop")
+                    || semLow.contains("back_top") || semLow.contains("to_top");
+            if (!semantic) {
+                if (near.length() < 140 && loc[0] + w >= rootW * 0.85f
+                        && !hasInteractiveContent(v)) {
+                    near += v.getClass().getSimpleName()
+                            + "[" + (desc == null ? "" : desc) + "]"
+                            + w + "x" + h + "@" + rawB + " ";
+                }
+                continue;
+            }
+            cand = v;
+            break;
+        }
+        if (cand == null) {
+            restoreMallTop(st);
+            String sig = "none|" + near;
+            if (!sig.equals(st.mallTopSig)) {
+                st.mallTopSig = sig;
+                Glass.log("Dock:快手商城回顶钮 语义未认到 近失=" + near);
+            }
+            return;
+        }
+        int[] cl = new int[2];
+        cand.getLocationInWindow(cl);
+        int rawB = cl[1] + cand.getHeight() - (int) cand.getTranslationY();
+        int lift = Math.min(rawB - targetBottom, (int) (120f * d));
+        Integer appliedOrig = st.mallTopMarginOrig.get(cand);
+        if (appliedOrig != null
+                && cand.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            // 已抬实例：lift 以已施加边距为准保持，不按抬后底边重算成 0。
+            lift = ((ViewGroup.MarginLayoutParams) cand.getLayoutParams())
+                    .bottomMargin - appliedOrig.intValue();
+        }
+        ViewParent par = cand.getParent();
+        boolean parentScroll = par instanceof View
+                && isScrollContainer((View) par);
+        ViewGroup.LayoutParams lp = cand.getLayoutParams();
+        if (!parentScroll && lp instanceof ViewGroup.MarginLayoutParams
+                && lift > 0) {
+            ViewGroup.MarginLayoutParams mp =
+                    (ViewGroup.MarginLayoutParams) lp;
+            Integer orig = st.mallTopMarginOrig.get(cand);
+            if (orig == null) {
+                orig = Integer.valueOf(mp.bottomMargin);
+                st.mallTopMarginOrig.put(cand, orig);
+            }
+            int want = orig.intValue() + lift;
+            if (mp.bottomMargin != want) {
+                mp.bottomMargin = want;
+                cand.setLayoutParams(mp);
+            }
+            matched.add(cand);
+            String sig = "margin/" + cand.getClass().getSimpleName()
+                    + "/" + lift;
+            if (!sig.equals(st.mallTopSig)) {
+                st.mallTopSig = sig;
+                Glass.log("Dock:快手商城回顶钮 布局边距抬 类="
+                        + cand.getClass().getSimpleName()
+                        + " lift=" + lift + " 底边目标=" + targetBottom);
+            }
+        } else if (lift > 0) {
+            // 父级滚动容器/无边距参数：translationY 记账抬（语义认钮
+            // 仍是新判据），还原走 st.lifted 既有路。
+            if (cand.getTranslationY() <= 24f * d) {
+                KuaishouLayoutGuard.ownTranslationY(cand, 0f, -lift);
+                if (cand.getTranslationY() != -lift) {
+                    cand.setTranslationY(-lift);
+                }
+            }
+            st.lifted.put(cand, (float) lift);
+            matched.add(cand);
+            String sig = "ty/" + cand.getClass().getSimpleName() + "/" + lift;
+            if (!sig.equals(st.mallTopSig)) {
+                st.mallTopSig = sig;
+                Glass.log("Dock:快手商城回顶钮 位移抬(父级滚动/无边距) 类="
+                        + cand.getClass().getSimpleName() + " lift=" + lift);
+            }
+        }
+    }
+
+    /** 商城回顶钮边距还原原值。 */
+    private static void restoreMallTop(State st) {
+        if (st.mallTopMarginOrig.isEmpty()) return;
+        for (java.util.Map.Entry<View, Integer> e
+                : new ArrayList<java.util.Map.Entry<View, Integer>>(
+                        st.mallTopMarginOrig.entrySet())) {
+            View v = e.getKey();
+            try {
+                ViewGroup.LayoutParams lp = v.getLayoutParams();
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams mp =
+                            (ViewGroup.MarginLayoutParams) lp;
+                    if (mp.bottomMargin != e.getValue().intValue()) {
+                        mp.bottomMargin = e.getValue().intValue();
+                        v.setLayoutParams(mp);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        st.mallTopMarginOrig.clear();
+    }
+
     /**
      * 进精选整页恢复原生：把频道延伸动过的层（高度/边距/padding/clip）、
      * 底带清扫摘过背景登记守卫的层、抬高过的控件全部按原值还原并注销
@@ -1273,12 +1547,14 @@ public final class KuaishouChrome {
             }
         }
         st.bandWrappers.clear();
+        restoreMallTail(st);
         restoreLifted(st);
         return restored;
     }
 
     /** 已抬控件全部还原原生位（精选恢复原生/我的页不抬时用）。 */
     private static void restoreLifted(State st) {
+        restoreMallTop(st);
         if (st.lifted.isEmpty()) return;
         restoreViews(st, new ArrayList<View>(st.lifted.keySet()));
     }
@@ -1493,34 +1769,77 @@ public final class KuaishouChrome {
      * 3032 在屏外是预置位，只认输入层/面板在屏内那一份）。
      */
     public static boolean commentSheetOpen(View decor) {
+        boolean found = false;
+        String foundInfo = "";
         try {
-            if (!(decor instanceof ViewGroup)) return false;
-            int rootW = decor.getWidth(), rootH = decor.getHeight();
-            if (rootW <= 0 || rootH <= 0) return false;
-            ArrayDeque<View> q = new ArrayDeque<View>();
-            q.add(decor);
-            int budget = 6000;
-            int[] loc = new int[2];
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null) continue;
-                String cn = v.getClass().getSimpleName();
-                if (v.isShown() && (cn.contains("CommentSlide")
-                        || cn.contains("CommentBottomEditor"))) {
-                    v.getLocationInWindow(loc);
-                    if (loc[0] + v.getWidth() > 0 && loc[0] < rootW
-                            && loc[1] < rootH && loc[1] + v.getHeight() > rootH * 0.4f) {
-                        return true;
+            if (decor instanceof ViewGroup
+                    && decor.getWidth() > 0 && decor.getHeight() > 0) {
+                int rootW = decor.getWidth(), rootH = decor.getHeight();
+                // DFS 深优先+剪 GONE/自家玻璃：旧 BFS 6000 预算在大树里
+                // 常在浅层耗尽、深层评论层时认到时认不到，Dock 闪现消失。
+                ArrayDeque<View> stack = new ArrayDeque<View>();
+                stack.add(decor);
+                int budget = 9000;
+                int[] loc = new int[2];
+                while (!stack.isEmpty() && budget-- > 0 && !found) {
+                    View v = stack.pollLast();
+                    if (v == null) continue;
+                    if (v.getClass().getName().startsWith("com.hoverbar.app")) continue;
+                    if (v != decor && v.getVisibility() == View.GONE) continue;
+                    String cn = v.getClass().getSimpleName();
+                    if (v.isShown() && (cn.contains("CommentSlide")
+                            || cn.contains("CommentBottomEditor"))) {
+                        v.getLocationInWindow(loc);
+                        if (loc[0] + v.getWidth() > 0 && loc[0] < rootW
+                                && loc[1] < rootH
+                                && loc[1] + v.getHeight() > rootH * 0.4f) {
+                            found = true;
+                            foundInfo = cn + " 顶=" + loc[1]
+                                    + " 底=" + (loc[1] + v.getHeight())
+                                    + "/" + rootH;
+                            break;
+                        }
                     }
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                    if (v instanceof ViewGroup) {
+                        ViewGroup g = (ViewGroup) v;
+                        for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                            stack.add(g.getChildAt(i));
+                        }
+                    }
                 }
             }
         } catch (Throwable ignored) {
         }
-        return false;
+        // 锁存稳定收起：面板滑动动画/回收重建期间证据会瞬时消失，
+        // 旧判据当帧放行 Dock 闪现、下一拍又收起。确认开后证据
+        // 消失须持续 ≥500ms（真关闭动画走完）才释放恢复 Dock；
+        // 证据回来立刻续锁。恢复原生走同一判据（控制器委托本函数）。
+        long now = android.os.SystemClock.uptimeMillis();
+        boolean open;
+        if (found) {
+            commentLatched = true;
+            commentAbsentSince = 0L;
+            open = true;
+        } else if (commentLatched) {
+            if (commentAbsentSince == 0L) commentAbsentSince = now;
+            if (now - commentAbsentSince >= 500L) {
+                commentLatched = false;
+                commentAbsentSince = 0L;
+                open = false;
+            } else {
+                open = true;
+            }
+        } else {
+            open = false;
+        }
+        String sig = open + "|" + found + "|" + foundInfo;
+        if (!sig.equals(commentLatchSig)) {
+            commentLatchSig = sig;
+            Glass.log("Dock:快手评论面板=" + open
+                    + (found ? " 证据=" + foundInfo
+                            : commentLatched ? " 锁存保持(证据暂失)" : " 已释放"));
+        }
+        return open;
     }
 
     public static boolean drawerOpen(View decor, View bar, View shield, View layerView) {

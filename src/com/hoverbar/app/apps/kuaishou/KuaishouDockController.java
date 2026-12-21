@@ -8332,7 +8332,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                     // 内容就停在导航栏上沿 —— 露出那条就是用户说的「底下还有一小条底色」。
                     try {
                         int pb = c.getPaddingBottom();
-                        if (pb > 0 && pb <= bh * 2) {
+                        if (pb > 0 && pb <= bh * 2 && !KuaishouChrome.isMallTail(c)) {
                             if (!h.padSaved.containsKey(c)) {
                                 h.padSaved.put(c, new int[]{pb,
                                         c instanceof ViewGroup && ((ViewGroup) c)
@@ -8447,7 +8447,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             }
             try {
                 int pb = best.getPaddingBottom();
-                if (pb > 0 && pb <= bh * 2) {
+                if (pb > 0 && pb <= bh * 2 && !KuaishouChrome.isMallTail(best)) {
                     if (!h.padSaved.containsKey(best)) {
                         h.padSaved.put(best, new int[]{pb,
                                 best instanceof ViewGroup && ((ViewGroup) best).getClipToPadding() ? 1 : 0});
@@ -8738,7 +8738,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 ViewGroup g = (ViewGroup) v;
                 try {
                     int pb = g.getPaddingBottom();
-                    if (pb > 0 && pb <= bh * 3) {
+                    if (pb > 0 && pb <= bh * 3 && !KuaishouChrome.isMallTail(g)) {
                         if (!h.padSaved.containsKey(g)) {
                             h.padSaved.put(g, new int[]{pb, g.getClipToPadding() ? 1 : 0});
                         }
@@ -8943,36 +8943,17 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 原值并注销守卫，画面全交宿主原生；关掉后 reapply 重新钉。
      */
     private static boolean commentPanelOpen(Holder h) {
+        // 与 Dock 收起同一判据同一锁存（KuaishouChrome.commentSheetOpen）：
+        // 旧版这里另有一套 BFS+250ms 缓存判据，两套证据不一致时
+        // 布局已恢复原生但 Dock 还在/反之，精选评论 Dock 闪现消失。
         try {
             if (h == null || h.bar == null) return false;
             long now = SystemClock.uptimeMillis();
-            if (now - h.commentProbeAt < 250L) return h.commentProbeOpen;
+            if (now - h.commentProbeAt < 120L) return h.commentProbeOpen;
             h.commentProbeAt = now;
-            h.commentProbeOpen = false;
             View root = h.bar.getRootView();
-            if (!(root instanceof ViewGroup)) return false;
-            int rootW = root.getWidth();
-            ArrayDeque<View> q = new ArrayDeque<View>();
-            q.add(root);
-            int budget = 6000;
-            int[] loc = new int[2];
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null) continue;
-                String cn = v.getClass().getSimpleName();
-                if (v.isShown() && (cn.contains("CommentSlide")
-                        || cn.contains("CommentBottomEditor"))) {
-                    v.getLocationInWindow(loc);
-                    if (rootW <= 0 || (loc[0] + v.getWidth() > 0 && loc[0] < rootW)) {
-                        h.commentProbeOpen = true;
-                        return true;
-                    }
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-                }
-            }
+            h.commentProbeOpen = root != null
+                    && KuaishouChrome.commentSheetOpen(root);
         } catch (Throwable ignored) {
         }
         return h != null && h.commentProbeOpen;

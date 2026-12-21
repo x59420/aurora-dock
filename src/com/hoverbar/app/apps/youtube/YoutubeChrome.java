@@ -88,6 +88,15 @@ public final class YoutubeChrome {
 
     private static void youPagePad(Activity act, ViewGroup bar) {
         try {
+            // 首页进直播（2026-12-22 用户）：选中格还停在首页，下面这套
+            // 「主 tab 列表 padding 补偿」会把直播聊天列表当首页信息流，
+            // 给它补一个 Dock 高的 paddingBottom —— 弹幕/聊天层整层被
+            // 抬高、底部空出一截，键盘弹起时更明显。直播页一律不补，
+            // 以前补过的当场还原，聊天层回原生位置。
+            if (liveWatchOpen(act, bar.getRootView())) {
+                restoreYouPad();
+                return;
+            }
             int sel = selectedIndexOf(bar);
             // 2026-12-19 用户：还是会压到那个文字。补偿只做「你」页不够：
             // 首页/订阅信息流末项文字同样滚到 Dock 后面。非视频主 tab
@@ -517,6 +526,123 @@ public final class YoutubeChrome {
         }
         SHORTS_AT.put(act, now);
         SHORTS_ON.put(act, on);
+        return on;
+    }
+
+    private static final WeakHashMap<Activity, Long> LIVE_AT =
+            new WeakHashMap<Activity, Long>();
+    private static final WeakHashMap<Activity, Boolean> LIVE_ON =
+            new WeakHashMap<Activity, Boolean>();
+    private static final WeakHashMap<Activity, String> LIVE_WHY =
+            new WeakHashMap<Activity, String>();
+
+    /** 最近一次直播判定的证据（诊断日志用，认不到为空）。 */
+    public static String liveEvidence(Activity act) {
+        String s = act == null ? null : LIVE_WHY.get(act);
+        return s == null ? "" : s;
+    }
+
+    /**
+     * 首页点进直播间开着（2026-12-22 用户：进直播 Dock 收成圆不盖
+     * 聊天框、弹幕层不抬高含键盘、画面不分层）。
+     *
+     * 以前直播没有任何专属判据：选中格还停在首页，retain 把它当首页
+     * 留整条 Dock 盖住底部聊天输入框；「主 tab 列表 padding 补偿」
+     * 把直播聊天列表当信息流补 Dock 高的内边距，弹幕/聊天层整层
+     * 被抬高；占位回收/扫带也照常动直播页布局，画面和聊天层分层。
+     *
+     * 判据只认直播聊天自己的语义证据，不按几何猜（整宽贴底的层
+     * 评论框/页脚都长这样）：
+     *   · 资源 entry 名带 live_chat / livechat 的可见层；
+     *   · 聊天输入框 hint「说点什么 / Say something」；
+     *   · 文案/contentDescription 正好是「直播聊天 / Live chat」。
+     * 首页信息流、普通视频评论区（hint 是「添加评论」）都没有这三样，
+     * 不会误认。250ms 缓存防每拍深扫（同 Shorts 判据节拍）；
+     * 证据变化打一行日志，下份日志能直接看出认到的是哪一条、
+     * 还是三条全没认到（那就该补判据而不是调几何）。
+     */
+    public static boolean liveWatchOpen(Activity act, View decor) {
+        if (act == null || !(decor instanceof ViewGroup)) return false;
+        long now = SystemClock.uptimeMillis();
+        Long at = LIVE_AT.get(act);
+        if (at != null && now - at < 250L) {
+            Boolean on = LIVE_ON.get(act);
+            return on != null && on.booleanValue();
+        }
+        String why = "";
+        try {
+            ArrayDeque<View> q = new ArrayDeque<View>();
+            q.add(decor);
+            int budget = 20000;
+            while (!q.isEmpty() && budget-- > 0 && why.length() == 0) {
+                View v = q.poll();
+                if (v == null || v.getVisibility() != View.VISIBLE) continue;
+                String cls = v.getClass().getSimpleName();
+                if (cls != null && cls.contains("IsoOverlay")) continue;
+                if (v.isShown() && v.getWidth() > 0 && v.getHeight() > 0) {
+                    try {
+                        if (v.getId() != View.NO_ID) {
+                            String idName = v.getResources()
+                                    .getResourceEntryName(v.getId());
+                            if (idName != null) {
+                                String low = idName.toLowerCase(
+                                        java.util.Locale.ROOT);
+                                if (low.contains("live_chat")
+                                        || low.contains("livechat")) {
+                                    why = "资源名=" + idName;
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    if (why.length() == 0
+                            && v instanceof android.widget.EditText) {
+                        CharSequence hint =
+                                ((android.widget.EditText) v).getHint();
+                        String hs = hint == null ? "" : hint.toString().trim();
+                        if (hs.startsWith("说点什么")
+                                || hs.startsWith("Say something")) {
+                            why = "聊天输入hint=" + hs;
+                        }
+                    }
+                    if (why.length() == 0) {
+                        CharSequence cd = v.getContentDescription();
+                        CharSequence tx = v instanceof TextView
+                                ? ((TextView) v).getText() : null;
+                        String s = tx != null ? tx.toString().trim()
+                                : (cd != null ? cd.toString().trim() : "");
+                        if ("直播聊天".equals(s) || "直播聊天室".equals(s)
+                                || "Live chat".equals(s)) {
+                            why = "文案=" + s;
+                        }
+                    }
+                }
+                if (v instanceof ViewGroup) {
+                    // 不钻滚动列表子树：直播聊天头/输入框不在列表里，
+                    // 首页信息流整棵钻一遍每 250ms 一次纯烧主线程；
+                    // 列表里某条视频标题带「直播聊天」也不该误认。
+                    String cn = v.getClass().getName();
+                    if (cn.contains("RecyclerView") || cn.contains("ListView")) {
+                        continue;
+                    }
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                        q.addFirst(g.getChildAt(i));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        boolean on = why.length() > 0;
+        Boolean prev = LIVE_ON.get(act);
+        if (prev == null || prev.booleanValue() != on) {
+            Glass.log("Dock:YouTube 直播页" + (on
+                    ? "认到（" + why + "），Dock 收成圆、聊天层保留原生"
+                    : "已离开/未认到，恢复正常显隐"));
+        }
+        LIVE_AT.put(act, now);
+        LIVE_ON.put(act, on);
+        LIVE_WHY.put(act, why);
         return on;
     }
 
@@ -970,6 +1096,11 @@ public final class YoutubeChrome {
     public static Boolean retainWhenNativeHidden(View decor, View bar) {
         if (decor == null) return null;
         try {
+            // 直播间：原生底栏藏了也保留 Dock（收成圆，控制器负责），
+            // 不许跟着原生一起消失、也不许整条留着盖聊天框。
+            Activity act = bar != null && bar.getContext() instanceof Activity
+                    ? (Activity) bar.getContext() : null;
+            if (act != null && liveWatchOpen(act, decor)) return Boolean.TRUE;
             View shorts = findByEntryName(decor, "reel_watch_fragment_root");
             if (shorts != null && shorts.isShown() && shorts.getHeight() > 0) return Boolean.TRUE;
 

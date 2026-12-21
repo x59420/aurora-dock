@@ -1349,7 +1349,7 @@ public final class TelecomDockController {
                     try {
                         if (!h.live || !h.paused) return;
                         // 新页面还在最上面就不放回来（哪怕它没抢焦点）。
-                        Activity topNow = TelecomEntry.topActivity();
+                        Activity topNow = TelecomEntryImpl.topActivity();
                         if (topNow != null && topNow != a && !topNow.isFinishing()) return;
                         if (hostBackInFront(a, h)) {
                             h.paused = false;
@@ -1394,7 +1394,7 @@ public final class TelecomDockController {
                     // 新页面真起来了：焦点不在本页，保持收起。
                     if (!from.hasWindowFocus()) return;
                     if (from.isFinishing() || from.isDestroyed()) return;
-                    Activity topNow = TelecomEntry.topActivity();
+                    Activity topNow = TelecomEntryImpl.topActivity();
                     if (topNow != null && topNow != from && !topNow.isFinishing()) return;
                     h.paused = false;
                     show(from, h);
@@ -3554,7 +3554,7 @@ public final class TelecomDockController {
             // 那就是判据自己卡死了（常驻的一层永远命中），这时才强行放回来。
             boolean selfTop = true;
             try {
-                Activity top = TelecomEntry.topActivity();
+                Activity top = TelecomEntryImpl.topActivity();
                 selfTop = top == null || top == act;
             } catch (Throwable ignored) {
             }
@@ -3599,7 +3599,7 @@ public final class TelecomDockController {
     private static boolean awayStillTrue(Activity act, Holder h) {
         if (act == null || h == null) return false;
         try {
-            Activity top = TelecomEntry.topActivity();
+            Activity top = TelecomEntryImpl.topActivity();
             if (top != null && top != act && !top.isFinishing() && !top.isDestroyed()) return true;
         } catch (Throwable ignored) {
         }
@@ -3766,7 +3766,7 @@ public final class TelecomDockController {
     private static boolean hostShowsDockSimple(Activity act, Holder h) {
         if (h == null) return true;
         // ① 另一个 Activity 压在上面
-        Activity top = TelecomEntry.topActivity();
+        Activity top = TelecomEntryImpl.topActivity();
         if (top != null && top != act && !top.isFinishing() && !top.isDestroyed()) {
             h.lastWhy = "上面压了另一页（" + top.getClass().getSimpleName() + "）";
             h.hardHide = true;
@@ -4984,7 +4984,7 @@ public final class TelecomDockController {
     private static boolean sameAppPageInFront(Activity act) {
         try {
             if (act == null || act.isFinishing() || act.isDestroyed()) return false;
-            Activity top = TelecomEntry.topActivity();
+            Activity top = TelecomEntryImpl.topActivity();
             if (top == null || top == act) return false;
             if (top.isFinishing() || top.isDestroyed()) return false;
             String mine = act.getPackageName();

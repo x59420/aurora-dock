@@ -13,12 +13,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.GraphicsLayer
+import androidx.compose.ui.graphics.drawscope.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -32,7 +36,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
@@ -85,6 +92,22 @@ class WechatTopBarGlassHost(context: Context) : FrameLayout(context) {
     var broken = false
         private set
 
+    /** 最近一次出错位置+原因（控制器打日志用，不再只剩一句「挂不上」）。 */
+    @Volatile
+    var brokenReason: String = ""
+        private set
+
+    /** 自带 Recomposer 反射挂上没有（false=退回宿主 lifecycle 路）。 */
+    @Volatile
+    var recomposerAttached: Boolean = false
+        private set
+
+    /** 官方组件实际来采过几次样 / 其中带 layerBlock（模糊效果）几次。 */
+    @Volatile
+    var backdropDraws: Int = 0
+    @Volatile
+    var backdropLayerBlocks: Int = 0
+
     var onBroken: ((String, Throwable) -> Unit)? = null
 
     private val owner = HostLifecycleOwner()
@@ -96,14 +119,26 @@ class WechatTopBarGlassHost(context: Context) : FrameLayout(context) {
         // 这一层只负责画，不参与命中：所有触摸直接穿透给原生顶栏。
         isClickable = false
         isFocusable = false
+        // 正规挂载（照 IsoOverlay/SafeComposeHost，2026-12-22 真机日志
+        // 03:12:42 实证：IllegalStateException: ViewTreeLifecycleOwner
+        // not found from DecorView[LauncherUI]，玻璃整层挂不上）。
+        // 微信 DecorView 上没有现成 owner，ComposeView attach 时往上
+        // 找 Lifecycle/SavedState/ViewModel 三个 owner，找不到就抛。
+        // 以前只给 inner 挂了两个、没挂外层、也没有 ViewModelStore
+        // owner；现在外层+inner 三个全挂、挂在 addView 之前，
+        // 控制器还会把同一套挂到包顶栏的壳上（installOwners）。
+        installOwners(this)
+        installOwners(inner)
         addView(inner, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        inner.setViewTreeLifecycleOwner(owner)
-        inner.setViewTreeSavedStateRegistryOwner(owner)
         inner.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
         owner.resume()
-        if (attachRecomposer()) {
+        recomposerAttached = attachRecomposer()
+        if (recomposerAttached) {
             recomposerScope.launch { recomposer.runRecomposeAndApplyChanges() }
         } else {
+            // 反射没挂上不静默：记原因，退回上面那套 owner 路
+            // （同 IsoOverlay 回退口径），控制器日志能分清是哪条路。
+            brokenReason = "recomposer-reflect-failed"
             runCatching { recomposer.cancel() }
             runCatching { recomposerScope.cancel() }
         }
@@ -114,7 +149,7 @@ class WechatTopBarGlassHost(context: Context) : FrameLayout(context) {
                         scrolled = scrolled,
                         barHeightPx = barHeightPx,
                         buttonRects = buttonRects,
-                        backdrop = StripBackdrop(this),
+                        host = this,
                     )
                 }
             }
@@ -132,6 +167,13 @@ class WechatTopBarGlassHost(context: Context) : FrameLayout(context) {
     }
 
     private var stripBitmap: android.graphics.Bitmap? = null
+
+    /** 把同一套 owner 挂到指定 View（控制器包顶栏的壳）上。 */
+    fun installOwners(view: View) {
+        view.setViewTreeLifecycleOwner(owner)
+        view.setViewTreeSavedStateRegistryOwner(owner)
+        view.setViewTreeViewModelStoreOwner(owner)
+    }
 
     fun release() {
         runCatching { owner.destroy() }
@@ -160,6 +202,7 @@ class WechatTopBarGlassHost(context: Context) : FrameLayout(context) {
             block()
         } catch (t: Throwable) {
             broken = true
+            brokenReason = where + ": " + t
             runCatching { onBroken?.invoke(where, t) }
         }
     }
@@ -177,7 +220,8 @@ class WechatTopBarGlassHost(context: Context) : FrameLayout(context) {
         field.isAccessible = true
         field.set(inner, recomposer)
         true
-    } catch (_: Throwable) {
+    } catch (t: Throwable) {
+        brokenReason = "parentContext: " + t
         false
     }
 }
@@ -194,8 +238,12 @@ private fun TopBarGlass(
     scrolled: Boolean,
     barHeightPx: Int,
     buttonRects: List<Rect>,
-    backdrop: Backdrop,
+    host: WechatTopBarGlassHost,
 ) {
+    // 采样层只建一次：官方渐进模糊靠 layerBlock 在这层上施加效果，
+    // 每帧新建 layer 会让模糊效果跟着重建、还白烧一层纹理。
+    val layer = rememberGraphicsLayer()
+    val backdrop = remember(host, layer) { StripBackdrop(host, layer) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val barHeightDp = with(density) { barHeightPx.toDp() }
     Box(Modifier.fillMaxSize()) {
@@ -229,8 +277,21 @@ private fun TopBarGlass(
     }
 }
 
-/** 把控制器采到的真实内容帧交给官方渐进模糊当采样源。 */
-private class StripBackdrop(private val host: WechatTopBarGlassHost) : Backdrop {
+/**
+ * 把控制器采到的真实内容帧交给官方渐进模糊当采样源。
+ *
+ * layerBlock 必须施加（2026-12-22 审计）：官方 GlassTopAppBar /
+ * GlassIconButton 的渐进模糊/玻璃效果就是通过 layerBlock 在
+ * GraphicsLayer 上设的（模糊半径、材质），以前这里直接 drawImage
+ * 把它丢掉 —— 采到的内容就算画出来也是锐利原图、没有模糊，
+ * 看着就是「顶栏玻璃没生效」。现在照官方 LayerBackdrop 的路：
+ * 先把采样帧录进 layer 并施加 layerBlock，再 drawLayer。
+ * 同一帧内顶栏和几颗按键先后 record→draw，顺序执行不串。
+ */
+private class StripBackdrop(
+    private val host: WechatTopBarGlassHost,
+    private val layer: GraphicsLayer,
+) : Backdrop {
 
     override val isCoordinatesDependent: Boolean get() = false
 
@@ -240,30 +301,55 @@ private class StripBackdrop(private val host: WechatTopBarGlassHost) : Backdrop 
         layerBlock: (androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit)?,
         downscaleFactor: Float,
     ) {
+        host.backdropDraws++
+        if (layerBlock != null) host.backdropLayerBlocks++
         val image = host.strip ?: return
         val w = size.width.roundToInt()
         val h = size.height.roundToInt()
         if (w <= 0 || h <= 0) return
-        drawImage(
-            image = image,
-            srcOffset = IntOffset.Zero,
-            srcSize = IntSize(image.width, image.height),
-            dstOffset = IntOffset.Zero,
-            dstSize = IntSize(w, h),
-            filterQuality = FilterQuality.Low,
-        )
+        if (layerBlock == null) {
+            drawImage(
+                image = image,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(image.width, image.height),
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(w, h),
+                filterQuality = FilterQuality.Low,
+            )
+            return
+        }
+        layer.record(density, layoutDirection, IntSize(w, h)) {
+            layerBlock()
+            drawImage(
+                image = image,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(image.width, image.height),
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(w, h),
+                filterQuality = FilterQuality.Low,
+            )
+        }
+        drawLayer(layer)
     }
 }
 
-/** ComposeView 需要的生命周期 / 状态宿主；微信 DecorView 上没有现成的。 */
-private class HostLifecycleOwner : SavedStateRegistryOwner {
+/**
+ * ComposeView 需要的生命周期 / 状态 / ViewModel 宿主；微信
+ * DecorView 上没有现成的（2026-12-22 真机日志 03:12:42：
+ * ViewTreeLifecycleOwner not found from DecorView[LauncherUI]）。
+ * 三个 owner 一套齐，照 IsoOverlay 的 OverlayLifecycleOwner 口径。
+ */
+private class HostLifecycleOwner : SavedStateRegistryOwner, ViewModelStoreOwner {
     private val registry = LifecycleRegistry(this)
     private val savedStateController = SavedStateRegistryController.create(this)
+    private val store = ViewModelStore()
 
     override val lifecycle: Lifecycle get() = registry
 
     override val savedStateRegistry: SavedStateRegistry
         get() = savedStateController.savedStateRegistry
+
+    override val viewModelStore: ViewModelStore get() = store
 
     init {
         savedStateController.performAttach()
@@ -279,6 +365,7 @@ private class HostLifecycleOwner : SavedStateRegistryOwner {
 
     fun destroy() {
         registry.currentState = Lifecycle.State.DESTROYED
+        runCatching { store.clear() }
     }
 }
 

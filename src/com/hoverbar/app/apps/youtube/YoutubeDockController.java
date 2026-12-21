@@ -683,6 +683,10 @@ public final class YoutubeDockController {
         public boolean homeScrollCollapsed;
         /** 首页点进 Shorts 播放器中（选中格仍首页）：进页收起一次的边沿记账。 */
         public boolean shortsFromHome;
+        /** 首页进直播中：Dock 收成圆的边沿记账（离开直播清）。 */
+        public boolean liveCollapsed;
+        /** 直播中用户点圆展开过：本场直播不再自动收回，离开直播清。 */
+        public boolean liveExpandLatch;
         public boolean homeTouchArmed;
         public float homeLastY;
         public float homeAccumY;
@@ -1957,6 +1961,11 @@ public final class YoutubeDockController {
     private static boolean keepNativeVideoPage(Activity act, Holder h) {
         if (act == null || h == null) return false;
         try {
+            // 直播页同 Shorts 口径保留原生（2026-12-22 用户）：占位回收/
+            // 扫带/清扫/列表补偿全停，弹幕/聊天层不抬高（含键盘弹起时）、
+            // 画面与聊天层不被我们的布局改动分层。只认直播语义证据，
+            // Shorts/首页上滑路径一个字不动。
+            if (YoutubeChrome.liveWatchOpen(act, decorOf(act))) return true;
             return Hosts.videoPageKeepNative(act.getPackageName())
                     && onFeedTabOf(act, h);
         } catch (Throwable t) {
@@ -2032,11 +2041,39 @@ public final class YoutubeDockController {
             if (YoutubeChrome.channelPageOpen(act)) {
                 h.homeScrollCollapsed = false;
                 h.shortsFromHome = false;
+                h.liveCollapsed = false;
+                h.liveExpandLatch = false;
                 if (h.feedCollapsed) setFeedCollapsed(act, h, false, "进频道主页");
                 return;
             }
             View decor = decorOf(act);
             boolean landscape = decor != null && decor.getWidth() > decor.getHeight();
+            // 首页进直播（2026-12-22 用户）：收成圆不盖聊天框。进页边沿
+            // 收一次；用户点圆展开后本场不再自动收（liveExpandLatch）；
+            // 横屏展开、回竖屏没点过圆就再收；离开直播清记账，展开走
+            // 下面原有「切走视频格」路径。Shorts/首页上滑不经这里。
+            if (YoutubeChrome.liveWatchOpen(act, decor)) {
+                if (!h.liveCollapsed) {
+                    h.liveCollapsed = true;
+                    h.liveExpandLatch = false;
+                    h.homeScrollCollapsed = false;
+                    if (!landscape) {
+                        setFeedCollapsed(act, h, true, "首页进直播");
+                    }
+                } else if (!landscape && !h.liveExpandLatch
+                        && !h.feedCollapsed) {
+                    h.homeScrollCollapsed = false;
+                    setFeedCollapsed(act, h, true, "直播回竖屏");
+                } else if (landscape && h.feedCollapsed
+                        && !h.homeScrollCollapsed) {
+                    setFeedCollapsed(act, h, false, "直播横屏");
+                }
+                return;
+            }
+            if (h.liveCollapsed) {
+                h.liveCollapsed = false;
+                h.liveExpandLatch = false;
+            }
             // 首页信息流点 Shorts 进去（选中格仍首页、播放器整屏）：
             // 进页边沿收成小圆圈一次，用户点圆展开后不反复收。
             boolean shorts = YoutubeChrome.shortsPlayerOpen(act, decor);
@@ -2103,6 +2140,14 @@ public final class YoutubeDockController {
                 h.feedArmed = false;
                 hide(act, h);
                 Glass.log("Dock:YouTube 点搜索手指落下，Dock 当帧先收防残留闪");
+                return;
+            }
+            // 直播中不走首页上滑/视频流滑动判定：选中格还停在首页，
+            // 不拦的话滑聊天列表会把圆展开/再收、和直播收起打架。
+            // 点圆展开走挡板/渲染层回调，不经这里。
+            if (YoutubeChrome.liveWatchOpen(act, decorOf(act))) {
+                h.homeTouchArmed = false;
+                h.feedArmed = false;
                 return;
             }
             if (isHomeTab(h)
@@ -3072,6 +3117,7 @@ public final class YoutubeDockController {
         final Runnable onFeedExpand = new Runnable() {
             @Override public void run() {
                 h.homeScrollCollapsed = false;
+                if (h.liveCollapsed) h.liveExpandLatch = true;
                 setFeedCollapsed(act, h, false, "点圆展开");
             }
         };
@@ -3123,6 +3169,7 @@ public final class YoutubeDockController {
                     if (h.feedCollapsed
                             && e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
                         h.homeScrollCollapsed = false;
+                        if (h.liveCollapsed) h.liveExpandLatch = true;
                         setFeedCollapsed(act, h, false, "点圆展开");
                     }
                     return true;
@@ -4217,6 +4264,34 @@ public final class YoutubeDockController {
                 h.hardHide = true;
                 h.hardWhy = h.lastWhy;
                 return false;
+            }
+            // 首页进直播（2026-12-22 用户）：Dock 留着但收成圆，不整条
+            // 盖聊天框，也不跟着原生底栏隐藏一起消失。评论/搜索弹层
+            // 上面已先判（开着照常全收），这里只管直播本体。
+            if (YoutubeChrome.liveWatchOpen(act, ytDecor)) {
+                boolean landscape = ytDecor != null
+                        && ytDecor.getWidth() > ytDecor.getHeight();
+                if (!h.liveCollapsed) {
+                    h.liveCollapsed = true;
+                    h.liveExpandLatch = false;
+                    h.homeScrollCollapsed = false;
+                    if (!landscape) {
+                        setFeedCollapsed(act, h, true, "首页进直播");
+                    }
+                } else if (!landscape && !h.liveExpandLatch
+                        && !h.feedCollapsed) {
+                    h.homeScrollCollapsed = false;
+                    setFeedCollapsed(act, h, true, "直播收起复核");
+                }
+                h.geoBadStreak = 0;
+                h.deepHide = false;
+                h.hardHide = false;
+                h.hardWhy = null;
+                return true;
+            }
+            if (h.liveCollapsed) {
+                h.liveCollapsed = false;
+                h.liveExpandLatch = false;
             }
             // 频道主页要有 Dock（用户 2026-12-19 23:25 最终定）：内容
             // 换页指纹不许把它收掉，首页收起/Shorts 收起状态当轮清。

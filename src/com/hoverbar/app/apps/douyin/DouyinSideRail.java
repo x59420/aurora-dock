@@ -402,20 +402,48 @@ public final class DouyinSideRail {
         int n = sortedItems.size();
         if (n < 3 || n > 6) return null;
         int[] loc = new int[2];
+        // 纵向对齐复核（缓存路径控件可能已散开/换页）：一颗对不齐
+        // 只丢这一颗、剩 >=3 照常出。旧写法整条 return null 且不打
+        // 日志——日志里补认缺颗 24 次、建成 0 次，竖条就是死在这
+        // 一步看不见。补认的容器矩形常和邻居重叠，拖死整条。
+        List<View> alignedItems = new ArrayList<>();
+        List<String> alignedTexts = new ArrayList<>();
+        List<String> alignedSources = new ArrayList<>();
         List<Rect> sortedRects = new ArrayList<>();
-        for (View item : sortedItems) {
+        int dropped = 0;
+        for (int i = 0; i < n; i++) {
+            View item = sortedItems.get(i);
             item.getLocationInWindow(loc);
-            sortedRects.add(new Rect(loc[0], loc[1],
-                    loc[0] + item.getWidth(), loc[1] + item.getHeight()));
+            Rect r = new Rect(loc[0], loc[1],
+                    loc[0] + item.getWidth(), loc[1] + item.getHeight());
+            if (!sortedRects.isEmpty()) {
+                Rect prev = sortedRects.get(sortedRects.size() - 1);
+                if (r.top < prev.bottom - 4
+                        || Math.abs(r.centerX() - prev.centerX()) > 36f * d
+                        || r.top - prev.bottom > 190f * d) {
+                    dropped++;
+                    continue;
+                }
+            }
+            alignedItems.add(item);
+            alignedTexts.add(i < sortedTexts.size() ? sortedTexts.get(i) : "");
+            alignedSources.add(i < sortedSources.size()
+                    ? sortedSources.get(i) : "未知");
+            sortedRects.add(r);
         }
-        // 纵向对齐复核（缓存路径控件可能已散开/换页）。
-        for (int i = 1; i < n; i++) {
-            Rect prev = sortedRects.get(i - 1);
-            Rect r = sortedRects.get(i);
-            if (r.top < prev.bottom - 4) return null;
-            if (Math.abs(r.centerX() - prev.centerX()) > 36f * d) return null;
-            if (r.top - prev.bottom > 190f * d) return null;
+        if (alignedItems.size() < 3) {
+            String diag = "竖条对齐后不足三颗 认到=" + n
+                    + " 丢弃=" + dropped + " 矩形=" + sortedRects;
+            if (!diag.equals(lastDiagSig)) {
+                lastDiagSig = diag;
+                Glass.logPublic("Dock:抖音" + diag);
+            }
+            return null;
         }
+        sortedItems = alignedItems;
+        sortedTexts = alignedTexts;
+        sortedSources = alignedSources;
+        n = sortedItems.size();
         if (cachedBitmaps == null || cachedBitmaps.length != n) {
             cachedBitmaps = new Bitmap[n];
             cachedInkOffsets = new Rect[n];
@@ -461,7 +489,17 @@ public final class DouyinSideRail {
             if (ink == null) ink = placed;
             else ink.union(placed);
         }
-        if (keptBitmaps.size() < 2) return null;
+        if (keptBitmaps.size() < 3) {
+            // 三颗起罩（0.2.60 口径）：只剩两颗多半认错列或抓图
+            // 大面积失败，宁可不出也不罩错地方。打日志判哪颗空。
+            String diag = "竖条抓图后不足三颗 认到=" + n
+                    + " 抓到=" + keptBitmaps.size() + " 计数=" + sortedTexts;
+            if (!diag.equals(lastDiagSig)) {
+                lastDiagSig = diag;
+                Glass.logPublic("Dock:抖音" + diag);
+            }
+            return null;
+        }
         if (ink == null) {
             ink = new Rect(keptRects.get(0));
             for (Rect r : keptRects) ink.union(r);
@@ -526,6 +564,11 @@ public final class DouyinSideRail {
             int cy = loc[1] + v.getHeight() / 2;
             if (Math.abs(cx - colCx) > 36f * d) continue;
             if (cy <= prev.bottom || cy >= next.top) continue;
+            // 矩形本身不许和上下邻居重叠：只看中心时补认到的是
+            // 一颗大容器（日志 rect 高 228px），组装对齐复核整条
+            // 被拖死、竖条永远不出。
+            if (loc[1] < prev.bottom - 4
+                    || loc[1] + v.getHeight() > next.top + 4) continue;
             int score = 0;
             if (!roleOfItem(v).isEmpty()) score += 3;
             if (v.isClickable()) score += 2;

@@ -1,8 +1,13 @@
 /*
- * 电信入口实现（2026-12-21 从 TelecomEntry 拆出）：全部钩子/心跳/
- * 框架接线都在这里，极小入口 TelecomEntry 只写装载标记就返回，
- * 本类不被直接引用、类验证不连带装载。电信能打开后再逐段反射
- * 装载本类加回钩子定位崩点。
+ * 电信入口实现（延迟段）：全部框架钩子/心跳/设置同步都在这里。
+ *
+ * 2026-12-22 电信闪退最小化/延迟修：本类只由极小门入口 TelecomEntry
+ * 在宿主 Application.onCreate 全部跑完之后（Instrumentation.
+ * callApplicationOnCreate 返回后）反射装载；壳（爱加密）初始化窗口内
+ * 本类及其引用的 Glass/DockPrefs/Hosts/LogBus/IsoDock/控制器一个都不
+ * 装载、不挂钩、不发广播、不读远程配置。门入口不直接引用本类，
+ * 类验证不连带装载（同 0.2.58 极小入口的拆法，但这次延迟段真的接上：
+ * 0.2.58 只装载不挂钩是二分、0.2.59 又恢复成装载即全挂）。
  */
 package com.hoverbar.app.apps.telecom;
 
@@ -42,235 +47,7 @@ import java.lang.reflect.Method;
  */
 public final class TelecomEntryImpl {
 
-    // 类装载标记由极小入口 TelecomEntry 静态初始化打，本类被反射装载时不再重复。
 
-
-    private static volatile boolean appHooksDone = false;
-    private static volatile Thread.UncaughtExceptionHandler CRASH_HANDLER;
-    private static volatile String PROCESS_NAME = "?";
-    /** 装载时 Application 还没建、LogBus 广播拿不到 Context，心跳先排队，
-     *  attachToApplication 时补发——2026-12-20 13:58 电信点开闪退，日志
-     *  13:58:32 上传整份无电信段：入口心跳和崩溃栈都走 writeAlways 广播，
-     *  Context 为空就静默丢弃，普通日志还有 1.2 秒缓冲，点开就崩全丢。 */
-    private static final java.util.List<String> PENDING_ALWAYS =
-            new java.util.ArrayList<String>();
-    private static volatile boolean appMilestoneSent = false;
-    private static volatile boolean activityMilestoneSent = false;
-
-    /**
-     * 心跳直发（2026-12-20 20:44 电信还是闪退，最新日志 20:42:03 上传
-     * 整份电信零行）：fdde848 的排队补发要等 attachToApplication，崩在
-     * Application 建好之前（构造/attachBaseContext/静态初始化）队列随
-     * 进程一起没，心跳和栈都进不了 device-log.txt。现在装载当刻就借
-     * ActivityThread 的 system context 把广播先送进系统队列——发送方
-     * uid 仍是宿主进程的，接收端 ReceiverGuard 按 uid 认宿主照常放行；
-     * 广播入队后宿主进程马上死也不丢。system context 拿不到/发失败
-     * 才退回排队等 Application 建好补发。
-     */
-    /** 二分标记：LSPosed 日志 + 借 system context 直发 device-log
-     *  双写，不依赖 Glass/LogBus/Application，进程马上死广播也已入队。 */
-    private static void bisectMark(String what, String process) {
-        try {
-            String proc = process;
-            if (proc == null) {
-                try {
-                    proc = String.valueOf(Class.forName("android.app.ActivityThread")
-                            .getMethod("currentProcessName").invoke(null));
-                } catch (Throwable ignored) {
-                    proc = "?";
-                }
-            }
-            String line = "[电信] Dock:" + what + " 进程=" + proc;
-            try {
-                Glass.log(line);
-            } catch (Throwable ignored) {
-            }
-            sendDirect(systemContext(), line);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void always(String line) {
-        try {
-            Object app = currentApplication();
-            if (app != null) {
-                flushPendingAlways();
-                LogBus.writeAlways(line);
-                return;
-            }
-            if (sendDirect(systemContext(), line)) return;
-            synchronized (PENDING_ALWAYS) {
-                if (PENDING_ALWAYS.size() < 20) PENDING_ALWAYS.add(line);
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /** ActivityThread 的 system context：Application 还没建时也存在。 */
-    private static android.content.Context systemContext() {
-        try {
-            Class<?> at = Class.forName("android.app.ActivityThread");
-            Object thread = at.getMethod("currentActivityThread").invoke(null);
-            if (thread == null) return null;
-            Object ctx = at.getMethod("getSystemContext").invoke(thread);
-            return ctx instanceof android.content.Context
-                    ? (android.content.Context) ctx : null;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    /** 与 LogBus.writeAlways 同一条显式广播，只是 Context 由调用方给。 */
-    private static boolean sendDirect(android.content.Context ctx, String line) {
-        if (ctx == null || line == null) return false;
-        try {
-            String text = line.length() > 500 ? line.substring(0, 500) : line;
-            android.content.Intent intent =
-                    new android.content.Intent("com.hoverbar.app.LOG");
-            intent.setClassName("com.hoverbar.app", "com.hoverbar.app.LogReceiver");
-            intent.addFlags(android.content.Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-            intent.putExtra("lines", "I " + text);
-            ctx.sendBroadcast(intent);
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private static void flushPendingAlways() {
-        flushPendingAlways(null);
-    }
-
-    private static void flushPendingAlways(android.content.Context hint) {
-        java.util.List<String> pending;
-        synchronized (PENDING_ALWAYS) {
-            if (PENDING_ALWAYS.isEmpty()) return;
-            pending = new java.util.ArrayList<String>(PENDING_ALWAYS);
-            PENDING_ALWAYS.clear();
-        }
-        for (String line : pending) {
-            try {
-                if (hint != null && sendDirect(hint, line)) continue;
-                LogBus.writeAlways(line);
-            } catch (Throwable ignored) { }
-        }
-    }
-
-    private static volatile boolean attachHooked = false;
-    private static volatile boolean attachMilestoneSent = false;
-
-    /**
-     * Application.attach 钩子：宿主 attachBaseContext 和 onCreate 之前
-     * 就能拿到宿主 base context。排队心跳在这里补发、打 attach 里程碑，
-     * 崩在 attachBaseContext/onCreate 里日志也能看出崩在哪一步之后；
-     * 崩溃 handler 也在这里再包一次（宿主静态初始化后装的 handler
-     * 覆盖装载时那份时，这里补回来）。
-     */
-    private static void hookApplicationAttach() {
-        if (attachHooked) return;
-        attachHooked = true;
-        try {
-            Hooks.hook(Hooks.method(Application.class, "attach", android.content.Context.class)).intercept(chain -> {
-                Object[] args = chain.getArgs().toArray();
-                Object[] res = new Object[1];
-                boolean[] skip = new boolean[1];
-                Before: {
-                    
-                    try {
-                        if (args == null || args.length < 1
-                                || !(args[0]
-                                        instanceof android.content.Context)) {
-                            break Before;
-                        }
-                        android.content.Context base =
-                                (android.content.Context) args[0];
-                        if (!TelecomAssets.PKG.equals(base.getPackageName())) {
-                            break Before;
-                        }
-                        installCrashLogger();
-                        flushPendingAlways(base);
-                        if (!attachMilestoneSent) {
-                            attachMilestoneSent = true;
-                            sendDirect(base, "[电信] Dock:入口心跳"
-                                    + " Application attach 进程=" + PROCESS_NAME);
-                            try {
-                                Glass.log("[电信] Dock:入口心跳"
-                                        + " Application attach 进程="
-                                        + PROCESS_NAME);
-                            } catch (Throwable ignored2) {
-                            }
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                    
-                }
-                if (!skip[0]) res[0] = chain.proceed(args);
-                return res[0];
-            });
-        } catch (Throwable t) {
-            attachHooked = false;
-            Glass.warn("Dock:挂 Application.attach 失败 " + t);
-        }
-    }
-
-    /**
-     * 崩溃栈捕获（2026-12-20 用户报电信直接闪退，日志 01:23 上传末条
-     * 01:20 贴吧、无电信段未覆盖，无栈没法判根因）：未捕获异常先把栈
-     * 分段写进日志再原样交回原 handler，不吞不改宿主崩溃行为。
-     * 装载时装一次，Application 建好后再装一次——宿主自家 handler
-     * 后装会覆盖装载时那份（微信同坑实证），当前默认不是我们的就包起来。
-     * 子进程也装（在子进程 return 之前调用），闪退在哪个进程都留栈。
-     */
-    private static void installCrashLogger() {
-        try {
-            final Thread.UncaughtExceptionHandler prev =
-                    Thread.getDefaultUncaughtExceptionHandler();
-            if (prev != null && prev == CRASH_HANDLER) return;
-            Thread.UncaughtExceptionHandler handler =
-                    new Thread.UncaughtExceptionHandler() {
-                        @Override
-                        public void uncaughtException(Thread t, Throwable e) {
-                            try {
-                                java.io.StringWriter sw = new java.io.StringWriter();
-                                if (e != null) e.printStackTrace(new java.io.PrintWriter(sw));
-                                String stack = "[电信] 电信进程崩溃 process=" + PROCESS_NAME
-                                        + " thread=" + (t == null ? "?" : t.getName())
-                                        + "\n" + sw;
-                                // LSPosed 日志同步落盘，进程马上被原 handler
-                                // 杀掉时广播可能还没送出，这条不丢。
-                                try { Glass.log(stack); } catch (Throwable ignored2) { }
-                                int chunks = 0;
-                                for (int i = 0; i < stack.length() && chunks < 6;
-                                        i += 450, chunks++) {
-                                    always(stack.substring(i,
-                                            Math.min(stack.length(), i + 450)));
-                                }
-                            } catch (Throwable ignored) {
-                            }
-                            try {
-                                if (prev != null) {
-                                    prev.uncaughtException(t, e);
-                                } else {
-                                    // 无原 handler 时按系统默认行为结束进程，
-                                    // 只记日志不结束会留僵尸进程像假死。
-                                    android.os.Process.killProcess(
-                                            android.os.Process.myPid());
-                                    System.exit(10);
-                                }
-                            } catch (Throwable ignored2) {
-                                try {
-                                    android.os.Process.killProcess(
-                                            android.os.Process.myPid());
-                                } catch (Throwable ignored3) {
-                                }
-                            }
-                        }
-                    };
-            CRASH_HANDLER = handler;
-            Thread.setDefaultUncaughtExceptionHandler(handler);
-        } catch (Throwable ignored) {
-        }
-    }
     private static volatile boolean lifecycleHooked = false;
 
     /** 系统记的「最上面那一页」：判断是不是有别的 Activity 压上来了。 */
@@ -326,44 +103,8 @@ public final class TelecomEntryImpl {
 
 
 
-    /**
-     * 由 WxEntry 按包名分发进来。
-     *
-     * 入口最早期加固（2026-12-21 用户问电信怎么办：0.2.50 能开、
-     * 0.2.52 首报闪退，日志整份零行连心跳都没有，崩点在
-     * Application 建好之前或模块没装载；位图用户打开过、排除）：
-     * 装载第一行先写 LSPosed 日志（不依赖 Context/广播/文件开关，
-     * 同步落盘），下份日志能分清「没装载」还是「装载后崩」；
-     * 整个 install 全包 try，模块任何异常都不许拖崩宿主——
-     * 之前 install 本体没包，某个钩子安装抛错会一路冒泡到
-     * 分发层，宿主进程跟着死、且后面的钩子全跳过。
-     */
+    /** 由极小门入口在宿主 Application.onCreate 跑完后反射调用（热重载时直接调用）。 */
     public static void install(String pkg, ClassLoader cl) {
-        // 二分定位（2026-12-21 02:08 用户同意）：电信关作用域不闪、
-        // 开着闪，0.2.56 LSPosed 日志无装载行，崩在装载日志之前。
-        // 本版入口只装载写这一行 LSPosed 日志就返回：不挂任何钩子、
-        // 不跑崩溃 handler/心跳直发/文件开关/专属 hook/框架钩子，
-        // 电信 Dock 本版不挂（installInner 原样保留待逐个加回）。
-        // 能开 = 崩在钩子段，下版逐个加回定位；还闪且无此行 =
-        // 崩在装载本身/类加载（WxEntry 分发或本类静态初始化之前）。
-        bisectMark("二分装载（只装载不挂钩子）", Hooks.processName());
-    }
-
-    /** 单个钩子安装隔离：一处失败不跳过其余钩子、不冒泡。 */
-    private static void safeInstall(String name, Runnable r) {
-        try {
-            r.run();
-        } catch (Throwable t) {
-            try {
-                Glass.log("[电信] Dock:挂钩失败 " + name + " " + t);
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    static void installInner(String pkg, ClassLoader cl) {
-        try { PROCESS_NAME = Hooks.processName(); } catch (Throwable ignored) { }
-        installCrashLogger();
         // 0.1.156：先把日志开关按模块进程那份配置对一次。
         //
         // 联通 / 电信这种宿主从来没收到过设置广播，宿主进程里那份配置永远是「关」，
@@ -383,15 +124,8 @@ public final class TelecomEntryImpl {
         // 「模块没装载」和「通道断了」。心跳绕过本地开关、接收端仍按开关
         // 落盘，开关开着时能看到入口走到了哪一步。
         try {
-            always("[电信] Dock:入口心跳 进程="
+            LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳(延迟段) 进程="
                     + Hooks.processName() + " 文件开关=" + (Glass.verbose() ? "开" : "关/读不到"));
-            // 同步写 LSPosed 日志（2026-12-21 最新日志 01:15:43 上传、
-            // 内容只到 00:44，电信整份零行无栈）：广播这条路若被拒收/
-            // 进程死太快，LSPosed 日志里至少能证明模块装载进电信进程没有。
-            try {
-                Glass.log("[电信] Dock:入口心跳 进程=" + Hooks.processName());
-            } catch (Throwable ignored) {
-            }
         } catch (Throwable ignored) {
         }
 
@@ -413,14 +147,14 @@ public final class TelecomEntryImpl {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
 
-        safeInstall("Application.attach", TelecomEntryImpl::hookApplicationAttach);
-        safeInstall("Application.onCreate", TelecomEntryImpl::hookApplicationCreate);
-        safeInstall("Activity生命周期", TelecomEntryImpl::hookActivities);
-        safeInstall("内容信号", TelecomEntryImpl::hookContentSignals);
-        safeInstall("触摸", TelecomEntryImpl::hookFeedTouch);
-        safeInstall("startActivity", TelecomEntryImpl::hookStarts);
-        safeInstall("窗口颜色", TelecomEntryImpl::hookWindowColors);
-        safeInstall("弹层", TelecomEntryImpl::hookPopups);
+        // 不再挂 Application.onCreate：门入口已经等它全部跑完才装载本类，
+        // 再挂也等不到下一次；attach 靠下面 currentApplication() 补挂。
+        hookActivities();
+        hookContentSignals();
+        hookFeedTouch();
+        hookStarts();
+        hookWindowColors();
+        hookPopups();
 
         // 模块可能加载得比 Application 建好还晚：直接补挂一次。
         try {
@@ -434,60 +168,8 @@ public final class TelecomEntryImpl {
 
     }
 
-    private static void hookApplicationCreate() {
-        if (appHooksDone) return;
-        appHooksDone = true;
-        try {
-            Hooks.hook(Hooks.method(Application.class, "onCreate")).intercept(chain -> {
-                Object[] args = chain.getArgs().toArray();
-                Object[] res = new Object[1];
-                boolean[] skip = new boolean[1];
-                res[0] = chain.proceed(args);
-                After: {
-                    
-                    try {
-                        Object self = chain.getThisObject();
-                        if (!(self instanceof Application)) break After;
-                        Application app = (Application) self;
-                        if (!Hosts.isHost(app.getPackageName())) break After;
-                        attachToApplication(app);
-                    } catch (Throwable t) {
-                        Glass.warn("Dock:Application.onCreate 处理失败 " + t);
-                    }
-                    
-                }
-                return res[0];
-            });
-            Glass.log("Dock:已挂上 Application.onCreate");
-        } catch (Throwable t) {
-            Glass.warn("Dock:挂 Application.onCreate 失败 " + t);
-        }
-    }
-
-    /** 设置同步通道 + 系统生命周期回调，整个进程只挂一次。整体全包：
-     *  本方法在宿主 Application.onCreate 钩子后跑，异常冒泡会崩宿主。 */
+    /** 设置同步通道 + 系统生命周期回调，整个进程只挂一次。 */
     private static void attachToApplication(final Application app) {
-        try {
-            attachToApplicationInner(app);
-        } catch (Throwable t) {
-            try {
-                Glass.log("[电信] Dock:Application挂载异常已吞 " + t);
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    private static void attachToApplicationInner(final Application app) {
-        // Application 已建、Context 有了：补发装载时排队的心跳，并打里程碑，
-        // 下次点开闪退能从日志看出崩在 Application 之前还是之后。
-        flushPendingAlways();
-        if (!appMilestoneSent) {
-            appMilestoneSent = true;
-            always("[电信] Dock:入口心跳 Application已建 进程=" + PROCESS_NAME);
-        }
-        // 宿主 Application.onCreate 里后装的自家崩溃 handler 会覆盖装载时
-        // 那份，这里再包一次（已是我们的则 installCrashLogger 内直接返回）。
-        installCrashLogger();
         // 各家专属 hook 再补一次（换页面 / 换实例时不丢）。
         try {
             Hosts.installOwnHooks(app.getPackageName(), app.getClassLoader());
@@ -543,11 +225,6 @@ public final class TelecomEntryImpl {
                 public void onActivityResumed(Activity a) {
                     try {
                         if (!Hosts.isHost(a.getPackageName())) return;
-                        if (!activityMilestoneSent) {
-                            activityMilestoneSent = true;
-                            always("[电信] Dock:入口心跳 首个Activity "
-                                    + a.getClass().getName());
-                        }
                         TOP = new java.lang.ref.WeakReference<Activity>(a);
                         TelecomDockController.attach(a);
                     } catch (Throwable t) {
@@ -916,13 +593,13 @@ public final class TelecomEntryImpl {
         try {
             Class<?> pw = android.widget.PopupWindow.class;
             for (String m : new String[]{"showAtLocation", "showAsDropDown"}) {
-                for (java.lang.reflect.Method hb$291 : pw.getDeclaredMethods()) { if (!hb$291.getName().equals(m)) continue; Hooks.hook(hb$291).intercept(shown); };
+                for (java.lang.reflect.Method hb$282 : pw.getDeclaredMethods()) { if (!hb$282.getName().equals(m)) continue; Hooks.hook(hb$282).intercept(shown); };
             }
-            for (java.lang.reflect.Method hb$292 : pw.getDeclaredMethods()) { if (!hb$292.getName().equals("dismiss")) continue; Hooks.hook(hb$292).intercept(gone); };
+            for (java.lang.reflect.Method hb$283 : pw.getDeclaredMethods()) { if (!hb$283.getName().equals("dismiss")) continue; Hooks.hook(hb$283).intercept(gone); };
             Class<?> dlg = android.app.Dialog.class;
-            for (java.lang.reflect.Method hb$293 : dlg.getDeclaredMethods()) { if (!hb$293.getName().equals("show")) continue; Hooks.hook(hb$293).intercept(shown); };
-            for (java.lang.reflect.Method hb$294 : dlg.getDeclaredMethods()) { if (!hb$294.getName().equals("dismiss")) continue; Hooks.hook(hb$294).intercept(gone); };
-            for (java.lang.reflect.Method hb$295 : dlg.getDeclaredMethods()) { if (!hb$295.getName().equals("hide")) continue; Hooks.hook(hb$295).intercept(gone); };
+            for (java.lang.reflect.Method hb$284 : dlg.getDeclaredMethods()) { if (!hb$284.getName().equals("show")) continue; Hooks.hook(hb$284).intercept(shown); };
+            for (java.lang.reflect.Method hb$285 : dlg.getDeclaredMethods()) { if (!hb$285.getName().equals("dismiss")) continue; Hooks.hook(hb$285).intercept(gone); };
+            for (java.lang.reflect.Method hb$286 : dlg.getDeclaredMethods()) { if (!hb$286.getName().equals("hide")) continue; Hooks.hook(hb$286).intercept(gone); };
             Glass.log("Dock:已挂上弹层 / 对话框监听");
         } catch (Throwable t) {
             Glass.warn("Dock:挂弹层监听失败 " + t);
@@ -991,7 +668,7 @@ public final class TelecomEntryImpl {
     private static void hookWindowColors() {
         try {
             Class<?> phone = Class.forName("com.android.internal.policy.PhoneWindow");
-            for (java.lang.reflect.Method hb$296 : phone.getDeclaredMethods()) { if (!hb$296.getName().equals("setNavigationBarColor")) continue; Hooks.hook(hb$296).intercept(chain -> {
+            for (java.lang.reflect.Method hb$287 : phone.getDeclaredMethods()) { if (!hb$287.getName().equals("setNavigationBarColor")) continue; Hooks.hook(hb$287).intercept(chain -> {
                 Object[] args = chain.getArgs().toArray();
                 Object[] res = new Object[1];
                 boolean[] skip = new boolean[1];
@@ -1010,7 +687,7 @@ public final class TelecomEntryImpl {
                 if (!skip[0]) res[0] = chain.proceed(args);
                 return res[0];
             }); };
-            for (java.lang.reflect.Method hb$297 : phone.getDeclaredMethods()) { if (!hb$297.getName().equals("setNavigationBarDividerColor")) continue; Hooks.hook(hb$297).intercept(chain -> {
+            for (java.lang.reflect.Method hb$288 : phone.getDeclaredMethods()) { if (!hb$288.getName().equals("setNavigationBarDividerColor")) continue; Hooks.hook(hb$288).intercept(chain -> {
                 Object[] args = chain.getArgs().toArray();
                 Object[] res = new Object[1];
                 boolean[] skip = new boolean[1];
@@ -1034,7 +711,7 @@ public final class TelecomEntryImpl {
             // 系统就拿窗口底色把那一条补上 —— 看起来就是底下闪出一条色带，
             // 同时底栏几何量到的高度跟着变，Dock 也跟着一闪一闪。
             // 我们每 200ms 轮询补一次 flag，永远补不过宿主自己那一帧，所以直接在它写之前改掉。
-            for (java.lang.reflect.Method hb$298 : android.view.View.class.getDeclaredMethods()) { if (!hb$298.getName().equals("setSystemUiVisibility")) continue; Hooks.hook(hb$298).intercept(chain -> {
+            for (java.lang.reflect.Method hb$289 : android.view.View.class.getDeclaredMethods()) { if (!hb$289.getName().equals("setSystemUiVisibility")) continue; Hooks.hook(hb$289).intercept(chain -> {
                 Object[] args = chain.getArgs().toArray();
                 Object[] res = new Object[1];
                 boolean[] skip = new boolean[1];
@@ -1065,7 +742,7 @@ public final class TelecomEntryImpl {
             // 系统的「导航栏对比度保护」会给透明导航栏垫一层半透明灰，看着就是没透，
             // 而且它会在宿主每次设颜色时又被打开。这里一并按住。
             if (Build.VERSION.SDK_INT >= 29) {
-                for (java.lang.reflect.Method hb$299 : phone.getDeclaredMethods()) { if (!hb$299.getName().equals("setNavigationBarContrastEnforced")) continue; Hooks.hook(hb$299).intercept(chain -> {
+                for (java.lang.reflect.Method hb$290 : phone.getDeclaredMethods()) { if (!hb$290.getName().equals("setNavigationBarContrastEnforced")) continue; Hooks.hook(hb$290).intercept(chain -> {
                     Object[] args = chain.getArgs().toArray();
                     Object[] res = new Object[1];
                     boolean[] skip = new boolean[1];

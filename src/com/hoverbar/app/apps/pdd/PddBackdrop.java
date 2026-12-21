@@ -129,6 +129,9 @@ public final class PddBackdrop {
     private long couponDiagCostMax;
     private long couponDiagWindowAt;
     private int couponSkippedUnchanged;
+    /** 上一帧领券采样签名：帧没变不通知玻璃重绘，防自激（见合成处）。 */
+    private long lastCouponSig = Long.MIN_VALUE;
+    private int couponSkippedSameFrame;
     private int lastCouponDrawCount = -1;
     private long lastCouponOkAt;
 
@@ -155,12 +158,32 @@ public final class PddBackdrop {
             // 切格即开始采样：不等下一拍泵（沉降期/隔拍都会让玻璃
             // 先露旧帧/无采样、首帧到时跳一下）。
             lastCouponAt = 0L;
+            lastCouponSig = Long.MIN_VALUE;
             lastCouponDrawCount = -1;
             lastCouponOkAt = 0L;
             attachPreDraw();
             captureCouponWindow();
         } else {
             Glass.log("Dock:拼多多领券采样关（离开领券界面，采样源恢复常规）");
+        }
+    }
+
+    /** 领券采样帧签名：8x4 网格取像素哈希，只判帧变没变。 */
+    private static long couponFrameSig(Bitmap bmp) {
+        try {
+            if (bmp == null || bmp.isRecycled()) return Long.MIN_VALUE;
+            long sig = 1469598103934665603L;
+            int w = bmp.getWidth(), h = bmp.getHeight();
+            for (int gy = 0; gy < 4; gy++) {
+                for (int gx = 0; gx < 8; gx++) {
+                    int px = bmp.getPixel(Math.min(w - 1, (gx * 2 + 1) * w / 16),
+                            Math.min(h - 1, (gy * 2 + 1) * h / 8));
+                    sig = (sig ^ (px & 0xffffffffL)) * 1099511628211L;
+                }
+            }
+            return sig;
+        } catch (Throwable ignored) {
+            return Long.MIN_VALUE;
         }
     }
 
@@ -301,6 +324,7 @@ public final class PddBackdrop {
                                         uc.drawBitmap(dest, null, full, paint);
                                         uc.restore();
                                     }
+                                    boolean hadValid = uiValid;
                                     uiValid = true;
                                     force = false;
                                     lastCouponDrawCount = drawCount.get();
@@ -315,7 +339,20 @@ public final class PddBackdrop {
                                                 + " 方差=" + meanVariance + "）");
                                     }
                                     logCaptureState(SystemClock.uptimeMillis());
-                                    notifyFrame();
+                                    // 防自激：preDraw 计数是整棵树共用的，
+                                    // 玻璃自己重绘也涨计数——采一帧通知
+                                    // 玻璃重绘、计数变、下一泵又采，静态
+                                    // 领券页也 25ms 恒采拖卡。帧签名与
+                                    // 上一帧相同就不通知重绘：自激最多
+                                    // 多采一帧就停，宿主画面真变时签名
+                                    // 必变、照常通知，及时性不降。
+                                    long frameSig = couponFrameSig(ui);
+                                    if (hadValid && frameSig == lastCouponSig) {
+                                        couponSkippedSameFrame++;
+                                    } else {
+                                        lastCouponSig = frameSig;
+                                        notifyFrame();
+                                    }
                                     long costMs = SystemClock.uptimeMillis() - now;
                                     couponDiagFrames++;
                                     couponDiagCostSum += costMs;
@@ -328,12 +365,14 @@ public final class PddBackdrop {
                                                 + " 单帧耗时均=" + (couponDiagCostSum / couponDiagFrames)
                                                 + "ms 峰=" + couponDiagCostMax + "ms"
                                                 + " 尺寸=" + ui.getWidth() + "x" + ui.getHeight()
-                                                + " 节流=25ms脏区门控 跳过未变=" + couponSkippedUnchanged);
+                                                + " 节流=25ms脏区门控 跳过未变=" + couponSkippedUnchanged
+                                                + " 同帧跳过通知=" + couponSkippedSameFrame);
                                         couponDiagFrames = 0;
                                         couponDiagCostSum = 0L;
                                         couponDiagCostMax = 0L;
                                         couponDiagWindowAt = 0L;
                                         couponSkippedUnchanged = 0;
+                                        couponSkippedSameFrame = 0;
                                     }
                                 } catch (Throwable t) {
                                     Glass.warnOnce("coupon-compose",

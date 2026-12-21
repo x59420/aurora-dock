@@ -61,8 +61,19 @@ public final class DouyinPageLogic {
         /** IME 可见（WindowInsets 官方信号）：键盘在就说明输入
          *  界面还在，评论/聊天锁存不许因漏扫解锁。 */
         public boolean imeVisible;
+        /** 部分信号还在（标题/面板类/按住说话等）：锁存不许弱解锁。 */
+        public boolean commentSignalAny;
+        public boolean chatSignalAny;
+        /** 主页强信号（搜作品/获赞+粉丝/关注钮+私信）：锁存弱
+         *  解锁门。profileSignalAny 含作者关注钮等视频页也有的
+         *  弱信号，拿它当门会把 Dock 锁死在视频页不回来。 */
+        public boolean profileLatchSignal;
         public long scanCostMs;
         public int scanned;
+        public int maxDepth;
+        public int depthCapped;
+        public int prunedInvisible;
+        public int prunedOffscreen;
 
         /** 视频采样门控：这些页面该停就停。 */
         public boolean blockSampling() {
@@ -94,7 +105,11 @@ public final class DouyinPageLogic {
                     + "(" + profileSignals + ")"
                     + " 视频证据=" + feedEvidence
                     + " 评论信号=(" + commentSignals + ")"
-                    + " 扫描=" + scanned + " 耗时=" + scanCostMs + "ms";
+                    + " 扫描=" + scanned + " 深=" + maxDepth
+                    + " 截断=" + depthCapped
+                    + " 剪不可见=" + prunedInvisible
+                    + " 剪屏外=" + prunedOffscreen
+                    + " 耗时=" + scanCostMs + "ms";
         }
     }
 
@@ -351,6 +366,14 @@ public final class DouyinPageLogic {
                 (int) (barH * 2.6f));
         int bandGapMax = barH + (int) (48f * density);
         int cleared = 0;
+        // 近失诊断：日志清底带恒 0 时分不清卡在哪一项。只记计数+
+        // 最大的一颗受保护候选（类/几何/间隙），不改判据本身。
+        int nearProtected = 0;
+        int nearNoBg = 0;
+        int nearHeight = 0;
+        int nearGap = 0;
+        String nearDesc = "";
+        long nearArea = -1L;
         int[] loc = new int[2];
         int[] rootLoc = new int[2];
         root.getLocationInWindow(rootLoc);
@@ -378,15 +401,32 @@ public final class DouyinPageLogic {
             if (v.getWidth() < w * 0.8f) continue;
             int gapBelow = rootBottom - (loc[1] + v.getHeight());
             if (v.getHeight() < 12f * density
-                    || v.getHeight() > bandMaxH) continue;
+                    || v.getHeight() > bandMaxH) {
+                if (v.getBackground() != null
+                        || v.getForeground() != null) nearHeight++;
+                continue;
+            }
             if (gapBelow < -16f * density || gapBelow > bandGapMax) {
+                if (v.getBackground() != null
+                        || v.getForeground() != null) nearGap++;
                 continue;
             }
             if (v.getBackground() == null && v.getForeground() == null) {
+                nearNoBg++;
                 continue;
             }
             // 可点+有文字是真底栏/控件，不清；纯底色带清。
-            if (hasText(v, 0) && hasClickable(v, 0)) continue;
+            if (hasText(v, 0) && hasClickable(v, 0)) {
+                nearProtected++;
+                long area = (long) v.getWidth() * v.getHeight();
+                if (area > nearArea) {
+                    nearArea = area;
+                    nearDesc = describe(v) + " 间隙=" + gapBelow
+                            + " bg=" + (v.getBackground() != null)
+                            + " fg=" + (v.getForeground() != null);
+                }
+                continue;
+            }
             clearBg(v);
             try {
                 if (v.getForeground() != null) v.setForeground(null);
@@ -394,7 +434,10 @@ public final class DouyinPageLogic {
             }
             cleared++;
         }
-        lastBandDiag = "清底带=" + cleared + " 遍历=" + visited;
+        lastBandDiag = "清底带=" + cleared + " 遍历=" + visited
+                + " 近失(保护=" + nearProtected + " 无背景=" + nearNoBg
+                + " 高不对=" + nearHeight + " 间隙不对=" + nearGap + ")"
+                + (nearDesc.isEmpty() ? "" : " 最大保护候选=" + nearDesc);
         return lastBandDiag;
     }
 
@@ -456,6 +499,18 @@ public final class DouyinPageLogic {
         return "";
     }
 
+    private static boolean onScreenX(View v, int w, int[] loc) {
+        v.getLocationInWindow(loc);
+        return loc[0] + v.getWidth() > 0 && loc[0] < w;
+    }
+
+    /** 评论信号纵向也在屏：面板关闭后残留的屏下标题/输入框/
+     *  回复文案不许继续喂锁存，否则 Dock 永不回来（深扫后
+     *  屏下残留够得着，旧深度够不着）。loc 须已取过。 */
+    private static boolean onScreenY(View v, int h, int[] loc) {
+        return loc[1] + v.getHeight() > 0 && loc[1] < h;
+    }
+
     public static State scanState(View root, int selectedTab) {
         State st = new State();
         long t0 = SystemClock.uptimeMillis();
@@ -500,16 +555,31 @@ public final class DouyinPageLogic {
             View v = stack.pop();
             int depth = depths.pop();
             st.scanned++;
+            if (depth > st.maxDepth) st.maxDepth = depth;
             if (v != root && (v.getVisibility() != View.VISIBLE
                     || v.getAlpha() <= 0.01f)) {
+                st.prunedInvisible++;
                 continue;
             }
-            if (v instanceof ViewGroup && depth < 14) {
+            // 深度上限 40（与树转储 DUMP_MAX_DEPTH 同口径）：旧上限
+            // 14 时日志扫描恒 88~197 节点、频道恒无、视频证据恒
+            // false、聊天/主页信号全 false —— 抖音 feed/面板/输入框
+            // 都埋在 14 层以下，预算 9000 根本用不上。无深度限制的
+            // 底带扫描同机遍历 780，证明树本身够得着。预算仍 9000
+            // 封顶，剪不可见/屏外照旧，误伤面不变。
+            if (v instanceof ViewGroup && depth >= 40
+                    && ((ViewGroup) v).getChildCount() > 0) {
+                st.depthCapped++;
+            }
+            if (v instanceof ViewGroup && depth < 40) {
                 ViewGroup g = (ViewGroup) v;
                 // 屏外整宽子树剪枝（pager 邻页不算当前页）。
                 if (v != root && v.getWidth() >= w * 0.5f) {
                     v.getLocationInWindow(loc);
-                    if (loc[0] + v.getWidth() <= 0 || loc[0] >= w) continue;
+                    if (loc[0] + v.getWidth() <= 0 || loc[0] >= w) {
+                        st.prunedOffscreen++;
+                        continue;
+                    }
                 }
                 for (int i = g.getChildCount() - 1; i >= 0; i--) {
                     stack.push(g.getChildAt(i));
@@ -521,7 +591,12 @@ public final class DouyinPageLogic {
                     && v.getClass().getSimpleName().contains("Comment")
                     && v.getWidth() >= w * 0.85f
                     && v.getHeight() >= h * 0.2f) {
-                commentClassPanel = true;
+                // 深扫后邻页面板也够得着：横向不在屏的不算当前页。
+                v.getLocationInWindow(loc);
+                if (loc[0] + v.getWidth() > 0 && loc[0] < w
+                        && onScreenY(v, h, loc)) {
+                    commentClassPanel = true;
+                }
             }
             // 视频面被宿主缩到屏高 40%~85%（历史几何兜底）：评论/
             // 长按展开时宿主动画缩小视频面，正常 feed 满高。
@@ -535,7 +610,8 @@ public final class DouyinPageLogic {
                     videoShrunk = true;
                 }
             }
-            if (v instanceof EditText && v.isShown()) {
+            if (v instanceof EditText && v.isShown()
+                    && onScreenX(v, w, loc)) {
                 CharSequence hint = ((EditText) v).getHint();
                 String hs = hint == null ? "" : hint.toString();
                 if (hs.contains("说点什么") || hs.contains("评论")
@@ -545,8 +621,9 @@ public final class DouyinPageLogic {
                 // 评论面板输入框占位（截图 18:44「发条评论，和大家
                 // 一起讨论」）：视频底部入口是「说点什么」，发条评论
                 // 只在面板里，强信号。旧判据没认这个文案。
-                if (hs.contains("发条评论")
-                        || hs.contains("和大家一起讨论")) {
+                if ((hs.contains("发条评论")
+                        || hs.contains("和大家一起讨论"))
+                        && onScreenY(v, h, loc)) {
                     commentComposer = true;
                     commentInput = true;
                 }
@@ -570,13 +647,14 @@ public final class DouyinPageLogic {
                 if (hs.contains("搜索") && hs.contains("作品")) {
                     searchWorks = true;
                 }
-                if (hs.contains("留下你的精彩评论")
-                        || hs.contains("善语结善缘")) {
+                if ((hs.contains("留下你的精彩评论")
+                        || hs.contains("善语结善缘"))
+                        && onScreenY(v, h, loc)) {
                     commentComposer = true;
                 }
             }
             CharSequence cd = v.getContentDescription();
-            if (cd != null && v.isShown()) {
+            if (cd != null && v.isShown() && onScreenX(v, w, loc)) {
                 String cds = cd.toString().trim();
                 if (cds.contains("按住说话")) holdTalk = true;
                 if (cds.contains("发送消息") || cds.contains("发消息")) {
@@ -589,7 +667,9 @@ public final class DouyinPageLogic {
                         || cds.contains("已关注")) {
                     followBtn = true;
                 }
-                if (cds.contains("发条评论")) commentComposer = true;
+                if (cds.contains("发条评论") && onScreenY(v, h, loc)) {
+                    commentComposer = true;
+                }
             }
             // 语义节点认自绘输入框（官方 AccessibilityNodeInfo：
             // isEditable/getHintText）：宿主自绘 composer 不是
@@ -608,8 +688,10 @@ public final class DouyinPageLogic {
                                 CharSequence hint = node.getHintText();
                                 String hs = hint == null ? ""
                                         : hint.toString();
-                                if (hs.contains("发条评论")
-                                        || hs.contains("留下你的精彩评论")) {
+                                v.getLocationInWindow(loc);
+                                if ((hs.contains("发条评论")
+                                        || hs.contains("留下你的精彩评论"))
+                                        && onScreenY(v, h, loc)) {
                                     commentComposer = true;
                                     commentInput = true;
                                 } else if (hs.contains("发消息")
@@ -662,16 +744,18 @@ public final class DouyinPageLogic {
                     || "喜欢".equals(text)) {
                 profileStats = true;
             }
-            if (text.contains("全部评论") || text.contains("热门评论")
+            if ((text.contains("全部评论") || text.contains("热门评论")
                     || text.contains("最新评论") || text.endsWith("条评论")
                     // 面板头常是「评论 984」（截图 18:44），旧判据
                     // 只认强标题整词与弱标题精确「评论」，这个形态
                     // 两边都不中，评论判定整条漏掉。
-                    || text.matches("评论\\s*[0-9][0-9.,]*[万亿kK+]?")) {
+                    || text.matches("评论\\s*[0-9][0-9.,]*[万亿kK+]?"))
+                    && onScreenY(v, h, loc)) {
                 commentTitle = true;
             }
-            if (text.contains("发条评论")
-                    || text.contains("和大家一起讨论")) {
+            if ((text.contains("发条评论")
+                    || text.contains("和大家一起讨论"))
+                    && onScreenY(v, h, loc)) {
                 commentComposer = true;
                 commentInput = true;
             }
@@ -694,8 +778,9 @@ public final class DouyinPageLogic {
             if (text.startsWith("发消息") || text.contains("按住说话")) {
                 chatInput = true;
             }
-            if (text.contains("留下你的精彩评论")
-                    || text.contains("善语结善缘")) {
+            if ((text.contains("留下你的精彩评论")
+                    || text.contains("善语结善缘"))
+                    && onScreenY(v, h, loc)) {
                 commentComposer = true;
             }
             // 评论面板弱标题：面板头常只有「评论」/热门/最新，
@@ -706,8 +791,9 @@ public final class DouyinPageLogic {
                     || "最新".equals(text))) {
                 commentWeakTitle = true;
             }
-            if ("回复".equals(text) || text.startsWith("回复 ")
-                    || text.matches("展开[0-9]+条回复")) {
+            if (("回复".equals(text) || text.startsWith("回复 ")
+                    || text.matches("展开[0-9]+条回复"))
+                    && onScreenY(v, h, loc)) {
                 replySignals++;
             }
             // 消息列表强信号（会话列表页才有，聊天页没有）。
@@ -737,6 +823,13 @@ public final class DouyinPageLogic {
                 + " 面板输入框=" + commentComposer
                 + " 面板类=" + commentClassPanel + " 视频缩=" + videoShrunk
                 + " 回复=" + replySignals;
+        // 弱标题（热门/最新）视频页也可能有，不算锁存保持信号；
+        // 发送语义消息列表也可能有，聊天只认按住说话保持。
+        st.commentSignalAny = commentTitle || commentComposer
+                || commentClassPanel || replySignals >= 2;
+        st.chatSignalAny = holdTalk;
+        st.profileLatchSignal = searchWorks || (likes && fans)
+                || (followButton && privateMsg);
         st.messageComposer = selectedTab == 3 && commentInput;
         // 聊天判据认会话本身：聊天输入框语义，或按住说话+发送语义；
         // 评论面板（说点什么）不算聊天；从别处进会话同样收。
@@ -792,6 +885,11 @@ public final class DouyinPageLogic {
 
     private static final WeakHashMap<View, Float> RAISED =
             new WeakHashMap<>();
+    /** true=bottomMargin 路，false=translationY 路。margin 对
+     *  顶锚/双约束容器不挪底边，只会越加越大（棘轮），实测
+     *  不生效就换 translationY 并记下，不再反复试 margin。 */
+    private static final WeakHashMap<View, Boolean> RAISED_MARGIN_MODE =
+            new WeakHashMap<>();
     private static String lastRaiseDiag = "";
 
     /**
@@ -821,8 +919,16 @@ public final class DouyinPageLogic {
         stack.push(root);
         depths.push(0);
         int visited = 0;
+        int depthCapped = 0;
+        int nearBottom = 0;
+        int nearTop = 0;
+        int nearComment = 0;
+        int nearNoText = 0;
+        String nearDesc = "";
         int[] loc = new int[2];
-        while (!stack.isEmpty() && visited < 4000) {
+        // 深度上限 40 同 scanState：旧上限 16 时日志遍历恒 127、
+        // 候选恒 0，控件容器埋在 16 层以下根本扫不到。
+        while (!stack.isEmpty() && visited < 9000) {
             View v = stack.pop();
             int depth = depths.pop();
             visited++;
@@ -831,7 +937,9 @@ public final class DouyinPageLogic {
                 continue;
             }
             if (v == bar || isDescendantOf(v, bar)) continue;
-            if (v instanceof ViewGroup && depth < 16) {
+            if (v instanceof ViewGroup && depth >= 40
+                    && ((ViewGroup) v).getChildCount() > 0) depthCapped++;
+            if (v instanceof ViewGroup && depth < 40) {
                 ViewGroup g = (ViewGroup) v;
                 if (v != root && v.getWidth() >= w * 0.5f) {
                     v.getLocationInWindow(loc);
@@ -847,6 +955,7 @@ public final class DouyinPageLogic {
             if (v.getHeight() < 24f * density
                     || v.getHeight() > 260f * density) continue;
             v.getLocationInWindow(loc);
+            if (loc[0] + v.getWidth() <= 0 || loc[0] >= w) continue;
             int bottom = loc[1] + v.getHeight();
             // 已抬控件的 bottom 已含位移、恰停目标线：按自然底边
             // （扣掉我们加的位移）判候选，否则抬到位就被过滤掉、
@@ -854,8 +963,8 @@ public final class DouyinPageLogic {
             Float raisedOrig = RAISED.get(v);
             float shift = 0f;
             if (raisedOrig != null) {
-                shift = v.getLayoutParams()
-                        instanceof ViewGroup.MarginLayoutParams
+                Boolean marginMode = RAISED_MARGIN_MODE.get(v);
+                shift = Boolean.TRUE.equals(marginMode)
                         ? marginOf(v) - raisedOrig
                         : raisedOrig - v.getTranslationY();
             }
@@ -864,28 +973,44 @@ public final class DouyinPageLogic {
             // 控件容器自然底边落在 Dock 区附近才抬；自然底边已在
             // 目标线以上的不动（原生已避让），沉到屏底以下的整页
             // 容器不算控件。
-            if (naturalBottom <= targetBottom) continue;
+            if (naturalBottom <= targetBottom) {
+                // 自然底边已在目标线以上：原生已避让或候选认错层，
+                // 记最大的一颗近失，下份日志能判控件到底停在哪。
+                if (naturalBottom > targetBottom - 160f * density) {
+                    nearBottom++;
+                    if (nearDesc.isEmpty()) {
+                        nearDesc = describe(v) + "自然底="
+                                + Math.round(naturalBottom);
+                    }
+                }
+                continue;
+            }
             if (naturalBottom > h + 4f * density) continue;
-            if (naturalTop < h * 0.40f) continue;
+            if (naturalTop < h * 0.40f) { nearTop++; continue; }
             // 含评论入口 EditText 的视频控件容器不能整棵排除——
             // 旧版就是这样视频控件永远抬不起来（用户 15:13）；
             // 只排除评论面板量级的大容器（高>120dp 且含输入框），
             // 评论区本体靠 commentPanel 门控全停。
             if (v.getHeight() > 120f * density
-                    && containsEditText(v, 0)) continue;
-            if (containsCommentText(v, 0)) continue;
-            if (!containsText(v, 0) && !v.isClickable()) continue;
+                    && containsEditText(v, 0)) { nearComment++; continue; }
+            if (containsCommentText(v, 0)) { nearComment++; continue; }
+            if (!containsText(v, 0) && !v.isClickable()) {
+                nearNoText++;
+                continue;
+            }
             candidates.add(v);
         }
-        // 只抬最外层候选，嵌套候选跟外层一起走不重复抬。
+        // 只抬最外层候选，嵌套候选跟外层一起走不重复抬。按面积
+        // 从大到小取、只和已取的外层比祖先关系：深度放开后候选
+        // 变多，旧 O(n^2) 全对全比每帧跑会烧主线程。
+        candidates.sort((a, b) -> Long.compare(
+                (long) b.getWidth() * b.getHeight(),
+                (long) a.getWidth() * a.getHeight()));
         List<View> outer = new ArrayList<>();
         for (View c : candidates) {
             boolean nested = false;
-            for (View o : candidates) {
-                if (o != c && isDescendantOf(c, o)) {
-                    nested = true;
-                    break;
-                }
+            for (View o : outer) {
+                if (isDescendantOf(c, o)) { nested = true; break; }
             }
             if (!nested) outer.add(c);
         }
@@ -897,8 +1022,24 @@ public final class DouyinPageLogic {
         StringBuilder detail = new StringBuilder();
         for (View c : outer) {
             // 抬高只挪控件本身不带底色层：候选容器自带整宽底色摘掉
-            // 登记还原，控件浮在铺到底的视频上、间隙透视频。
+            // 登记还原，控件浮在铺到底的视频上、间隙透视频。底色
+            // 常挂在候选上一两层矮壳上（清底带受保护候选就是它），
+            // 只摘同带矮壳（整宽、高<=260dp、底边在 Dock 带内、
+            // 顶在屏下半），不碰整页容器背景、不延伸布局。
             clearBg(c);
+            View shell = c;
+            for (int level = 0; level < 2; level++) {
+                if (!(shell.getParent() instanceof View)) break;
+                shell = (View) shell.getParent();
+                if (shell == bar || shell.getWidth() < w * 0.8f) continue;
+                if (shell.getHeight() > 260f * density) continue;
+                shell.getLocationInWindow(loc);
+                int shellBottom = loc[1] + shell.getHeight();
+                if (loc[1] < h * 0.40f
+                        || shellBottom <= targetBottom
+                        || shellBottom > h + 4f * density) continue;
+                clearBg(shell);
+            }
             c.getLocationInWindow(loc);
             int bottom = loc[1] + c.getHeight();
             // 历史有效路子 bottomMargin（LiquidTab 口径，STATUS
@@ -908,17 +1049,36 @@ public final class DouyinPageLogic {
             // 布局参数才退 translationY。
             boolean hasMargin = c.getLayoutParams()
                     instanceof ViewGroup.MarginLayoutParams;
+            Boolean mode = RAISED_MARGIN_MODE.get(c);
+            boolean marginMode = mode != null ? mode : hasMargin;
             float orig = RAISED.containsKey(c)
-                    ? RAISED.get(c) : marginOf(c);
+                    ? RAISED.get(c)
+                    : (marginMode ? marginOf(c) : c.getTranslationY());
             // margin 路：底边距加大把控件顶上去；translationY 兜底
             // 路方向相反。shift 统一记「已抬量」= margin-原值 /
             // 原 translationY-现 translationY，候选自然底边据此算。
-            float curShift = hasMargin ? marginOf(c) - orig
+            float curShift = marginMode ? marginOf(c) - orig
                     : orig - c.getTranslationY();
+            // margin 已加够量、底边却还压在目标线下：这颗是顶锚/
+            // 双约束容器，bottomMargin 不挪底边，旧写法每帧把
+            // margin 再加一截棘轮涨、控件纹丝不动。还原 margin、
+            // 换 translationY 顶，并记下模式不再试 margin。
+            if (marginMode && curShift > 4f * density
+                    && bottom > targetBottom + 2f * density
+                    && curShift >= bottom - targetBottom) {
+                setMargin(c, Math.round(orig));
+                orig = c.getTranslationY();
+                marginMode = false;
+                RAISED.put(c, orig);
+                RAISED_MARGIN_MODE.put(c, false);
+                curShift = 0f;
+                detail.append(" margin无效换位移");
+            }
             float wantShift = curShift + (bottom - targetBottom);
             if (Math.abs(wantShift - curShift) > 1f) {
                 RAISED.put(c, orig);
-                if (hasMargin) {
+                RAISED_MARGIN_MODE.put(c, marginMode);
+                if (marginMode) {
                     setMargin(c, Math.round(orig + wantShift));
                 } else {
                     c.setTranslationY(orig - wantShift);
@@ -926,16 +1086,21 @@ public final class DouyinPageLogic {
             }
             raised++;
             detail.append(' ').append(describe(c))
+                    .append(marginMode ? "[margin]" : "[位移]")
                     .append("底").append(bottom).append("->").append(targetBottom);
         }
         lastRaiseDiag = "目标底边=" + targetBottom + " Dock顶=" + dockTopPx
                 + " 抬高=" + raised + " 候选=" + candidates.size()
-                + " 遍历=" + visited + detail;
+                + " 遍历=" + visited + " 截断=" + depthCapped
+                + " 近失(底已避让=" + nearBottom + " 顶太高=" + nearTop
+                + " 评论保护=" + nearComment + " 无文案=" + nearNoText + ")"
+                + (nearDesc.isEmpty() ? "" : " 近失例=" + nearDesc)
+                + detail;
         return lastRaiseDiag;
     }
 
     private static boolean containsEditText(View v, int depth) {
-        if (depth > 5) return false;
+        if (depth > 8) return false;
         if (v instanceof EditText) return true;
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
@@ -951,7 +1116,7 @@ public final class DouyinPageLogic {
      * 永不进抬高候选、不许被位移（用户 2026-12-21 14:11）。
      */
     private static boolean containsCommentText(View v, int depth) {
-        if (depth > 5) return false;
+        if (depth > 8) return false;
         CharSequence cd = v.getContentDescription();
         if (cd != null && cd.toString().contains("刚刚看过")) return true;
         // 评论面板输入框（发条评论占位）永不抬：面板判定万一漏扫，
@@ -989,7 +1154,7 @@ public final class DouyinPageLogic {
     }
 
     private static boolean containsText(View v, int depth) {
-        if (depth > 5) return false;
+        if (depth > 8) return false;
         if (v instanceof TextView
                 && !TextUtils.isEmpty(((TextView) v).getText())) return true;
         if (v instanceof ViewGroup) {
@@ -1004,7 +1169,9 @@ public final class DouyinPageLogic {
     private static boolean isDescendantOf(View v, View ancestor) {
         if (v == null || ancestor == null) return false;
         View cur = v;
-        for (int i = 0; i < 24 && cur != null; i++) {
+        // 深度放开到 40 后祖先链也可能超过旧 24 跳：跳数不够会
+        // 把嵌套候选当外层重复抬、或把底栏子层当底带清。
+        for (int i = 0; i < 48 && cur != null; i++) {
             if (cur == ancestor) return true;
             cur = cur.getParent() instanceof View
                     ? (View) cur.getParent() : null;
@@ -1033,9 +1200,14 @@ public final class DouyinPageLogic {
 
     private static void restoreOne(View v) {
         Float orig = RAISED.remove(v);
+        Boolean marginMode = RAISED_MARGIN_MODE.remove(v);
         if (orig != null) {
             try {
-                setMargin(v, Math.round(orig));
+                if (Boolean.FALSE.equals(marginMode)) {
+                    v.setTranslationY(orig);
+                } else {
+                    setMargin(v, Math.round(orig));
+                }
             } catch (Throwable ignored) {
             }
         }

@@ -83,6 +83,13 @@ public final class WechatGlassTopBar {
         long lastTickAt;
         long lastSampleAt;
         String lastDiag = "";
+        /** 接管重试次数 / 上次重试时刻（首屏没布局完不能只试一次）。 */
+        int attachTries;
+        long lastAttachTryAt;
+        /** 采样帧非透明像素占比（千分比，-1=还没采到）：采空了日志能看出来。 */
+        int stripAlphaPermille = -1;
+        /** 顶栏失效（被宿主重建/摘掉）连续拍数，够了就重接。 */
+        int barDeadTicks;
         final Runnable ticker = new Runnable() {
             @Override
             public void run() {
@@ -123,15 +130,11 @@ public final class WechatGlassTopBar {
         }
         h.decor = (ViewGroup) decor;
         if (!attach(act, h)) {
-            // 首屏还没布局完：稍后重试，不猜。
-            final Holder hh = h;
-            decor.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (hh.attached) return;
-                    if (attach(hh.act, hh)) start(hh);
-                }
-            }, 320L);
+            // 首屏还没布局完/标题还没出来：重试到接上为止（上限 25 次
+            // 约 10 秒），不能只试一次就放弃 —— 以前只重试 320ms 一次，
+            // 那一拍标题带未读数/顶栏没量出尺寸就永远没玻璃，
+            // 还没有任何日志说明卡在哪一步。
+            scheduleAttachRetry(h);
             return;
         }
         start(h);
@@ -147,6 +150,42 @@ public final class WechatGlassTopBar {
     public static void release(Activity act) {
         detach(act, "页面销毁");
         HOLDERS.remove(act);
+    }
+
+    private static void scheduleAttachRetry(final Holder h) {
+        if (h.act == null || h.act.getWindow() == null) return;
+        if (h.attachTries >= 25) {
+            Glass.log("顶栏:重试 25 次仍接不上，保持原生（标题="
+                    + findTitleAnywhere(h.act) + "）");
+            return;
+        }
+        h.attachTries++;
+        View decor = h.act.getWindow().getDecorView();
+        decor.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (h.attached || h.act == null) return;
+                if (!WxDockController.isHost(h.act)) return;
+                if (attach(h.act, h)) {
+                    start(h);
+                } else {
+                    scheduleAttachRetry(h);
+                }
+            }
+        }, 400L);
+    }
+
+    /** 诊断用：当前屏上认到的主界面标题（认不到返回「无」）。 */
+    private static String findTitleAnywhere(Activity act) {
+        try {
+            View bar = findTopBar(act);
+            if (bar != null) {
+                String t = findTitle(bar);
+                return t == null ? "栏在标题无" : t;
+            }
+        } catch (Throwable ignored) {
+        }
+        return "无";
     }
 
     private static void start(Holder h) {
@@ -178,6 +217,14 @@ public final class WechatGlassTopBar {
             return false;
         }
         host.setDark(WxTheme.isDark(act));
+        host.setOnBroken(new kotlin.jvm.functions.Function2<String, Throwable, kotlin.Unit>() {
+            @Override
+            public kotlin.Unit invoke(String where, Throwable t) {
+                Glass.warnOnce("wx-topbar-broken",
+                        "顶栏:玻璃层出错 " + where + ": " + t);
+                return kotlin.Unit.INSTANCE;
+            }
+        });
 
         // 原样把顶栏包起来：布局参数照搬给壳，原生容器一像素都不动。
         ViewGroup.LayoutParams lp = bar.getLayoutParams();
@@ -188,6 +235,10 @@ public final class WechatGlassTopBar {
             wrap.setClipChildren(false);
             wrap.setClipToPadding(false);
             wrap.setLayoutParams(lp);
+            // owner 挂到壳上再进树（2026-12-22 真机 03:12:42 实证：
+            // ViewTreeLifecycleOwner not found from DecorView[LauncherUI]，
+            // 玻璃整层挂不上）。壳是我们自己的，挂它不碰微信的 DecorView。
+            host.installOwners(wrap);
             p.addView(wrap, index);
             wrap.addView(host, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
@@ -206,8 +257,11 @@ public final class WechatGlassTopBar {
             h.masked = false;
             h.buttonViews.clear();
             h.attached = true;
+            h.attachTries = 0;
             Glass.log("顶栏:玻璃已接上（" + bar.getClass().getSimpleName()
-                    + " " + bar.getWidth() + "x" + bar.getHeight() + "）");
+                    + " " + bar.getWidth() + "x" + bar.getHeight()
+                    + " recomposer=" + host.getRecomposerAttached()
+                    + " 标题=" + findTitle(bar) + "）");
             return true;
         } catch (Throwable t) {
             // 包壳中途失败：原生顶栏可能已经被摘下来，必须原地还回去，
@@ -281,17 +335,25 @@ public final class WechatGlassTopBar {
      */
     private static void applyBandMask(Holder h, boolean active) {
         if (h.bar == null) return;
-        if (active == h.masked) return;
+        // 滚动中每拍复核（不再只在边沿摘一次）：微信滚动/切格时会把
+        // 顶栏和按键背景刷回来，只摘一次的话底色回来就整条挡住玻璃，
+        // 看着就是「翻动没模糊」。maskView 幂等：已摘的不重复记账，
+        // 被宿主刷回新背景的更新记账后当场再摘。
+        boolean edge = active != h.masked;
         h.masked = active;
         try {
             if (active) {
-                h.maskedViews.clear();
-                h.maskedBgs.clear();
+                if (edge) {
+                    h.maskedViews.clear();
+                    h.maskedBgs.clear();
+                }
                 maskView(h, h.bar);
                 maskBandChildren(h, h.bar, h.bar.getWidth(), 0);
                 for (View v : h.buttonViews) maskView(h, v);
-                Glass.log("顶栏:原生底色已摘 " + h.maskedViews.size() + " 层");
-            } else {
+                if (edge) {
+                    Glass.log("顶栏:原生底色已摘 " + h.maskedViews.size() + " 层");
+                }
+            } else if (edge) {
                 for (int i = 0; i < h.maskedViews.size(); i++) {
                     try {
                         h.maskedViews.get(i).setBackground(h.maskedBgs.get(i));
@@ -310,8 +372,15 @@ public final class WechatGlassTopBar {
         try {
             android.graphics.drawable.Drawable bg = v.getBackground();
             if (bg == null) return;
-            h.maskedViews.add(v);
-            h.maskedBgs.add(bg);
+            int idx = h.maskedViews.indexOf(v);
+            if (idx >= 0) {
+                // 宿主刷回了新背景：记账更新成新值（回顶还原的是它
+                // 当前的原生底色，不是旧账），当场再摘。
+                h.maskedBgs.set(idx, bg);
+            } else {
+                h.maskedViews.add(v);
+                h.maskedBgs.add(bg);
+            }
             v.setBackground(null);
         } catch (Throwable ignored) {
         }
@@ -333,12 +402,40 @@ public final class WechatGlassTopBar {
 
     // ------------------------------------------------------------------ 判据
 
+    /**
+     * 标题归一：微信标题带未读数时是「微信(3)/微信（3）」，精确相等
+     * 认不到 —— 接管找不到顶栏、当前格恒 -1、滚动判定永不激活，
+     * 玻璃整层等于没装。剥掉尾部括号计数再比。
+     */
+    private static String normalizeTitle(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        int cut = t.length();
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (c == '(' || c == '（') {
+                cut = i;
+                break;
+            }
+        }
+        return t.substring(0, cut).trim();
+    }
+
+    private static boolean isTabTitle(String s) {
+        String t = normalizeTitle(s);
+        if (t == null) return false;
+        for (String want : TAB_TITLES) {
+            if (want.equals(t)) return true;
+        }
+        return false;
+    }
+
     /** 当前格：顶栏标题文字 → 0/1/2；认不到（含「我的」）返回 -1，全停。 */
     private static int currentTab(View bar) {
-        String title = findTitle(bar);
+        String title = normalizeTitle(findTitle(bar));
         if (title == null) return -1;
         for (int i = 0; i < TAB_TITLES.length; i++) {
-            if (TAB_TITLES[i].equals(title.trim())) return i;
+            if (TAB_TITLES[i].equals(title)) return i;
         }
         return -1;
     }
@@ -350,18 +447,14 @@ public final class WechatGlassTopBar {
             CharSequence cs = tv.getText();
             if (cs == null) continue;
             String s = cs.toString().trim();
-            for (String t : TAB_TITLES) {
-                if (t.equals(s)) return s;
-            }
+            if (isTabTitle(s)) return s;
         }
         // 标题被宿主换成图片/自绘时退回 contentDescription。
         for (TextView tv : out) {
             CharSequence d = tv.getContentDescription();
             if (d == null) continue;
             String s = d.toString().trim();
-            for (String t : TAB_TITLES) {
-                if (t.equals(s)) return s;
-            }
+            if (isTabTitle(s)) return s;
         }
         return null;
     }
@@ -499,10 +592,28 @@ public final class WechatGlassTopBar {
             String name = v.getClass().getName();
             if (name.contains("ImageView") || name.contains("ImageButton")) return true;
             CharSequence d = v.getContentDescription();
-            return d != null && d.length() > 0;
+            if (d != null && d.length() > 0) return true;
+            // 微信顶栏按键常是可点容器包一颗不可点图标：只认图标本身
+            // 会一颗都认不到、玻璃钮永不出现。容器里有图标后代就算，
+            // 矩形用容器（原生触摸区），位置仍是原生的。
+            return v instanceof ViewGroup && hasImageDescendant(v, 0);
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    private static boolean hasImageDescendant(View v, int depth) {
+        if (depth > 3 || !(v instanceof ViewGroup)) return false;
+        ViewGroup g = (ViewGroup) v;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            String name = c.getClass().getName();
+            if (name.contains("ImageView") || name.contains("ImageButton")) {
+                return true;
+            }
+            if (hasImageDescendant(c, depth + 1)) return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ 每拍
@@ -513,10 +624,25 @@ public final class WechatGlassTopBar {
         WechatTopBarGlassHost host = h.host;
         if (act == null || bar == null || host == null) return;
         if (host.getBroken()) {
+            Glass.log("顶栏:玻璃层出错撤下（" + host.getBrokenReason() + "）");
             detach(act, "玻璃层绘制异常");
+            scheduleAttachRetry(h);
             return;
         }
-        if (!bar.isAttachedToWindow() || !bar.isShown()) return;
+        if (!bar.isAttachedToWindow() || !bar.isShown()) {
+            // 宿主重建/换掉顶栏（切格、主题切换）：旧栏失效就重接新栏，
+            // 以前这里直接 return，玻璃挂在死栏上再也不回来。
+            if (++h.barDeadTicks >= 8) {
+                h.barDeadTicks = 0;
+                Glass.log("顶栏:原生顶栏已失效（attached="
+                        + bar.isAttachedToWindow() + " shown=" + bar.isShown()
+                        + "），重接");
+                detach(act, "顶栏失效重接");
+                scheduleAttachRetry(h);
+            }
+            return;
+        }
+        h.barDeadTicks = 0;
 
         long now = SystemClock.uptimeMillis();
         if (now - h.lastTickAt < TICK_MS) return;
@@ -556,7 +682,12 @@ public final class WechatGlassTopBar {
 
         String diag = "格=" + tab + " 滚动=" + scrolled
                 + " 栏=" + w + "x" + bh + "@" + loc[1]
-                + " 钮=" + (host.getButtonRects() == null ? 0 : host.getButtonRects().size());
+                + " 钮=" + (host.getButtonRects() == null ? 0 : host.getButtonRects().size())
+                + " 摘底=" + h.maskedViews.size()
+                + " 采样alpha=" + h.stripAlphaPermille + "/1000"
+                + " 采样调用=" + host.getBackdropDraws()
+                + "/" + host.getBackdropLayerBlocks()
+                + " recomposer=" + host.getRecomposerAttached();
         if (!diag.equals(h.lastDiag)) {
             h.lastDiag = diag;
             Glass.log("顶栏:" + diag);
@@ -606,6 +737,20 @@ public final class WechatGlassTopBar {
             c.clipRect(0, 0, region.width(), region.height());
             content.draw(c);
             c.restore();
+            // 采样是不是空的当场量：软件画布画不出硬件层时整条透明，
+            // 模糊源是空的、玻璃看着就没生效。占比进诊断日志。
+            try {
+                int total = 0;
+                int opaque = 0;
+                for (int y = 0; y < sh; y += 4) {
+                    for (int x = 0; x < sw; x += 8) {
+                        total++;
+                        if ((h.strip.getPixel(x, y) >>> 24) > 16) opaque++;
+                    }
+                }
+                h.stripAlphaPermille = total == 0 ? -1 : opaque * 1000 / total;
+            } catch (Throwable ignored) {
+            }
             host.setStrip(h.strip);
         } catch (Throwable t) {
             Glass.warnOnce("wx-topbar-sample", "顶栏:采样失败（用上一帧） " + t);
@@ -668,16 +813,11 @@ public final class WechatGlassTopBar {
         if (v instanceof TextView) {
             CharSequence cs = ((TextView) v).getText();
             String s = cs == null ? "" : cs.toString().trim();
-            boolean hit = false;
-            for (String t : TAB_TITLES) {
-                if (t.equals(s)) hit = true;
-            }
+            boolean hit = isTabTitle(s);
             if (!hit) {
                 CharSequence d = ((TextView) v).getContentDescription();
                 String ds = d == null ? "" : d.toString().trim();
-                for (String t : TAB_TITLES) {
-                    if (t.equals(ds)) hit = true;
-                }
+                hit = isTabTitle(ds);
             }
             if (hit) {
                 View p = v;

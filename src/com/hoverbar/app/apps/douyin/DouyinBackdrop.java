@@ -146,6 +146,8 @@ public final class DouyinBackdrop {
     private final List<Layer> layers = new ArrayList<Layer>();
     private long lastScan;
     private boolean layersScanned;
+    /** 上次认层诊断：遍历/深度截断/裁剪剪枝/屏外剪枝计数。 */
+    private String collectDiag = "";
     /** 同一时刻只允许一个 PixelCopy 在飞：30fps 叠多层视频层会堆几十个请求，
      *  渲染线程被压住之后宿主会直接崩，这里统一收口。 */
     private int inflight;
@@ -537,7 +539,8 @@ public final class DouyinBackdrop {
                 + " · 视频层 " + layers.size()
                 + " · alpha " + meanAlpha + " · luma " + meanLuma
                 + " · 采样路=预模糊位图合成优先(painter不盖)+玻璃blur8/vibrancy/lens alpha=" + meanAlpha
-                + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
+                + (autoShift > 0 ? " · 取景上移 " + autoShift : "")
+                + (collectDiag.isEmpty() ? "" : " · 认层" + collectDiag);
     }
 
     public void setOnFrame(Runnable r) {
@@ -1082,7 +1085,13 @@ public final class DouyinBackdrop {
         lastScan = now;
         layersScanned = true;
         List<View> found = new ArrayList<View>();
-        collect(root, found, 0, new int[]{3000});
+        // 预算 9000/深度 40 同页面扫描口径：旧预算 3000/深度 16
+        // 时日志视频层恒 0、alpha255/luma39 一整块纯色——视频面
+        // 埋在 16 层以下没被认到，玻璃只能采内容树底色。
+        int[] stats = new int[4];
+        collect(root, found, 0, new int[]{9000}, root.getWidth(), stats);
+        collectDiag = "(遍历=" + stats[0] + " 截断=" + stats[1]
+                + " 裁剪剪=" + stats[2] + " 屏外剪=" + stats[3] + ")";
         // 按 View 身份保留已有 Layer（帧/usable/pending 都留着）：旧写法只要
         // 层数或顺序一变就把所有帧回收重采，翻页时层数 0/1/2 来回翻，
         // 玻璃就反复掉回无帧 ——「经常没有采样」有一半是它。
@@ -1125,19 +1134,35 @@ public final class DouyinBackdrop {
         }
     }
 
-    private void collect(View v, List<View> outList, int depth, int[] budget) {
-        if (v == null || depth > 16 || outList.size() >= 3) return;
+    private void collect(View v, List<View> outList, int depth,
+                         int[] budget, int rootW, int[] stats) {
+        if (v == null || outList.size() >= 3) return;
+        if (depth > 40) { stats[1]++; return; }
         if (budget[0]-- <= 0) return;
+        stats[0]++;
         if (v.getVisibility() != View.VISIBLE || !v.isShown()) return;
-        if (v instanceof ViewGroup && ((ViewGroup) v).getClipChildren()
-                && v.getWidth() > 0 && v.getHeight() > 0) {
-            // 整块在采样区上方/下方且裁剪子孙的容器：里面不可能有落进
-            // 采样区的视频面，整棵剪掉。信息流大树预算全耗在屏外子项上、
-            // 视频面扫不到，就是采样层 1→0 翻的根子之一。
+        if (v instanceof ViewGroup && v.getWidth() > 0
+                && v.getHeight() > 0) {
             int[] loc = new int[2];
             v.getLocationInWindow(loc);
-            if (loc[1] + v.getHeight() <= region.top
-                    || loc[1] >= region.bottom) return;
+            // 横向屏外整宽子树（pager 邻页）整枝剪：邻页视频面
+            // 不在当前采样区，预算不该耗在它身上。
+            if (rootW > 0 && v.getWidth() >= rootW * 0.5f
+                    && (loc[0] + v.getWidth() <= 0 || loc[0] >= rootW)) {
+                stats[3]++;
+                return;
+            }
+            if (((ViewGroup) v).getClipChildren()) {
+                // 整块在采样区上方/下方且裁剪子孙的容器：里面不可能
+                // 有落进采样区的视频面，整棵剪掉。信息流大树预算全
+                // 耗在屏外子项上、视频面扫不到，就是采样层 1→0 翻
+                // 的根子之一。
+                if (loc[1] + v.getHeight() <= region.top
+                        || loc[1] >= region.bottom) {
+                    stats[2]++;
+                    return;
+                }
+            }
         }
         if (v instanceof SurfaceView || v instanceof TextureView) {
             if (overlapsRegion(v)) outList.add(v);
@@ -1146,7 +1171,8 @@ public final class DouyinBackdrop {
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {
-                collect(g.getChildAt(i), outList, depth + 1, budget);
+                collect(g.getChildAt(i), outList, depth + 1, budget,
+                        rootW, stats);
             }
         }
     }

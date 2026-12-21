@@ -38,8 +38,15 @@ public final class HoverBarModule extends XposedModule {
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
         Hooks.bind(this, param.getProcessName());
         try {
-            // 隔离渲染器要从模块 APK 里解出 iso 那一套；旧版是 StartupParam.modulePath。
-            IsoDock.setModulePath(getModuleApplicationInfo().sourceDir);
+            // 电信（爱加密壳）进程里装载期不碰 IsoDock：连这个类的装载都
+            // 延迟到壳初始化之后（见 TelecomEntry 极小门入口）。模块 APK
+            // 路径 IsoDock 自己有从类加载器翻的兜底，不靠这行 hint。
+            // 其余 20 家原样。
+            String proc = param.getProcessName();
+            if (proc == null || !(proc.equals("com.ct.client") || proc.startsWith("com.ct.client:"))) {
+                // 隔离渲染器要从模块 APK 里解出 iso 那一套；旧版是 StartupParam.modulePath。
+                IsoDock.setModulePath(getModuleApplicationInfo().sourceDir);
+            }
         } catch (Throwable ignored) {
             // 三条兜底仍在（IsoDock 自己会翻模块 APK 路径）。
         }
@@ -99,7 +106,11 @@ public final class HoverBarModule extends XposedModule {
         try {
             ClassLoader cl = classLoaderFor();
             Glass.log("Dock:热重载 新代接管 pkg=" + pkg);
-            if (pkg != null) dispatch(pkg, cl);
+            // 电信热重载时宿主早已跑完 Application.onCreate，极小门入口的
+            // 延迟触发等不到下一次，直接装延迟段（壳初始化早已过去）。
+            if ("com.ct.client".equals(pkg)) {
+                com.hoverbar.app.apps.telecom.TelecomEntry.installNow(pkg, cl);
+            } else if (pkg != null) dispatch(pkg, cl);
         } catch (Throwable t) {
             Glass.warn("Dock:热重载 新代重挂钩子失败 " + t);
         }

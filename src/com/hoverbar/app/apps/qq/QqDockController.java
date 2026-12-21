@@ -2881,8 +2881,9 @@ public final class QqDockController {
             // 审计）。与 QqSelfMask/QqLayoutGuard 其它救援判据同口径。
             for (int i = h.bgCleared.size() - 1; i >= 0; i--) {
                 View v = h.bgCleared.get(i);
-                if (v != null && QqSelfMask.insideContentList(v) && !isBandPlaceholder(v)
-                        && !QqSelfMask.bandShell(v)) {
+                if (v != null && ((QqSelfMask.insideContentList(v) && !isBandPlaceholder(v)
+                        && !QqSelfMask.bandShell(v))
+                        || isDynamicContentContainer(v, h))) {
                     restoreProtected(v, h, "真列表内容救援");
                 }
             }
@@ -2962,6 +2963,12 @@ public final class QqDockController {
             correctTopAnchor(h);
             int tabNow = currentTab(h.bar);
             int channelItemSkip = 0;
+            int wrapSkip = 0;
+            int nestedDefer = 0;
+            // 本趟已改布局的外层容器：内层同趟再延会双倍顶移顶部，
+            // 推迟到下一趟按布局落定后的真实缺口延（联系人顶部被切/黑屏审计）。
+            java.util.IdentityHashMap<View, Boolean> filledChangedThisPass =
+                    new java.util.IdentityHashMap<>();
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 4000;
@@ -3032,8 +3039,23 @@ public final class QqDockController {
                         // 原生排版，只摘底栏底色（清扫照旧）。
                         boolean channelItem = tabNow == 1 && hasScrollAncestor(v);
                         if (channelItem && stopsNearBar) channelItemSkip++;
-                        if (stopsNearBar && !channelItem && filled < 12
-                                && v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                        boolean deferNested = false;
+                        if (tabNow == 2 && stopsNearBar && !filledChangedThisPass.isEmpty()) {
+                            ViewParent par0 = v.getParent();
+                            int g0 = 0;
+                            while (par0 instanceof View && g0++ < 40) {
+                                if (filledChangedThisPass.containsKey(par0)) {
+                                    deferNested = true;
+                                    break;
+                                }
+                                par0 = par0.getParent();
+                            }
+                        }
+                        if (deferNested) nestedDefer++;
+                        if (stopsNearBar && !channelItem && !deferNested && filled < 12
+                                && v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
+                                && ((ViewGroup.MarginLayoutParams) v.getLayoutParams()).height
+                                        != ViewGroup.LayoutParams.WRAP_CONTENT) {
                             // 联系人页只锚顶部（2026-12-21 对照图：搜索框贴
                             // 状态栏被切、感兴趣一行左上角被切，原生标题正常）：
                             // 延高前记原顶边，延高把顶边顶上去就用 translationY
@@ -3045,7 +3067,8 @@ public final class QqDockController {
                             // （0.2.61 真机联系人顶部还是上移被切）。
                             // 校正仍只在联系人页做，其它格不动。
                             if (!h.fillTopOrig.containsKey(v)
-                                    && r.top >= 0 && r.top <= sh * 0.40f) {
+                                    && r.top >= 0 && r.top <= sh * 0.40f
+                                    && r.left > -sw / 2 && r.left < sw / 2) {
                                 h.fillTopOrig.put(v, r.top);
                                 h.fillTransOrig.put(v, v.getTranslationY());
                                 anchorTop(h, v);
@@ -3063,6 +3086,11 @@ public final class QqDockController {
                             Integer appliedBox = h.fillExt.get(v);
                             int applied = appliedBox == null ? 0 : appliedBox;
                             int desired = Math.max(0, applied + (sh - r.bottom));
+                            // 延高封顶：缺口最多是底带高+120dp 门槛余量，
+                            // 超出必是底边没真动却在累加（WRAP/宿主钉死），
+                            // 不许一路累加顶移顶部。
+                            int maxDesired = Math.max(0, sh - band.top) + dp(v, 128);
+                            if (desired > maxDesired) desired = maxDesired;
                             h.fillExt.put(v, desired);
                             int target = orig - desired;
                             boolean changed = false;
@@ -3115,6 +3143,16 @@ public final class QqDockController {
                             }
                             // 命中处理过也照常下钻内层（见上审计注）。
                             filledHere = true;
+                            if (changed) filledChangedThisPass.put(v, Boolean.TRUE);
+                        } else if (stopsNearBar && !channelItem && !deferNested
+                                && v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
+                                && ((ViewGroup.MarginLayoutParams) v.getLayoutParams()).height
+                                        == ViewGroup.LayoutParams.WRAP_CONTENT) {
+                            // WRAP_CONTENT 容器负下边距延不了自己的底边，
+                            // desired 每趟按缺口累加、边距越来越负，把
+                            // 后面的兄弟层（标题/搜索框）一路往上拽被切，
+                            // 甚至整页顶出黑屏。只延 MATCH_PARENT/精确高。
+                            wrapSkip++;
                         }
                     }
                 }
@@ -3146,7 +3184,8 @@ public final class QqDockController {
                         + " 遍历=" + visited + " bandTop=" + band.top + " sh=" + sh
                         + " 已延高底边=" + regBottom
                         + (tab == 2 ? topAnchorDiag(h) : "")
-                        + (tab == 1 ? " 频道帖子跳过=" + channelItemSkip : ""));
+                        + (tab == 1 ? " 频道帖子跳过=" + channelItemSkip : "")
+                        + " wrap跳过=" + wrapSkip + " 嵌套推迟=" + nestedDefer);
             }
         } catch (Throwable t) {
             Glass.warnOnce("qq-fill", "QQ:内容铺底出错 " + t);
@@ -3200,9 +3239,23 @@ public final class QqDockController {
                 // 目标补回 = 原顶边 - 自然顶边。旧写法每趟把差值加到
                 // translationY 上，windowRect 不含位移时逐趟累加，
                 // 内容被推出屏外整页黑（0.2.62 联系人黑屏只剩头像）。
-                int naturalTop = windowRect(v).top - Math.round(applied);
+                Rect vr = windowRect(v);
+                View rootV = v.getRootView();
+                int rootW = rootV == null ? 0 : rootV.getWidth();
+                int rootH = rootV == null ? 0 : rootV.getHeight();
+                // 只锚当前屏内、且铺底已落定到底边的容器：离屏页容器
+                // 的顶边不是联系人页的顶边，拿它补 translationY 会把
+                // 联系人内容整页下推、顶部露黑带（旧 cap 160dp 无关延高量）。
+                if (rootW > 0 && (vr.left <= -rootW / 2 || vr.left >= rootW / 2)) continue;
+                if (rootH > 0 && vr.bottom < rootH - dp(v, 4)) continue;
+                int naturalTop = vr.top - Math.round(applied);
                 int want = e.getValue() - naturalTop;
-                int cap = dp(v, 160);
+                // 补回量不许超过本容器实际延高量+8dp：铺底造成的顶移
+                // 上限就是延高量，超出的是原顶边记在别格/宿主自移，
+                // 不是铺底的账，不补。
+                Integer extBox = h.fillExt.get(v);
+                int ext = extBox == null ? 0 : extBox;
+                int cap = Math.min(dp(v, 160), ext + dp(v, 8));
                 if (want < 0) want = 0;
                 if (want > cap) want = cap;
                 if (Math.abs(want - applied) > 1f) {
@@ -3258,6 +3311,8 @@ public final class QqDockController {
                     .append(e.getValue()).append("->").append(windowRect(v).top)
                     .append(" 补").append(appliedBox == null ? 0
                             : Math.round(appliedBox))
+                    .append(" ext=").append(h.fillExt.get(v) == null ? 0 : h.fillExt.get(v))
+                    .append(" bottom=").append(windowRect(v).bottom)
                     .append(" transY=").append(Math.round(v.getTranslationY()))
                     .append(" alpha=").append(v.getAlpha());
             if (n >= 4) break;
@@ -3940,8 +3995,48 @@ public final class QqDockController {
         }
     }
 
+    /** 子树里有没有滚动容器（有界）：动态页内容段的语义标志。 */
+    private static boolean containsScrollable(View v) {
+        if (!(v instanceof ViewGroup)) return false;
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        ViewGroup g = (ViewGroup) v;
+        for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+        int budget = 80;
+        while (!q.isEmpty() && budget-- > 0) {
+            View c = q.poll();
+            if (c == null || c.getVisibility() != View.VISIBLE) continue;
+            if (scrollable(c)) return true;
+            if (c instanceof ViewGroup) {
+                ViewGroup cg = (ViewGroup) c;
+                for (int i = 0; i < cg.getChildCount(); i++) q.add(cg.getChildAt(i));
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 动态页（tab=3）带真内容的内容段容器：它的背景是页面背景，
+     * 几何清扫按「整宽贴底矮条」摘掉后，带内露深色下层、分界正落在
+     * 原生底栏带上沿（用户：动态 Dock 带背景压深、底色已去除勿动）。
+     * 认语义不认几何：带文字/图标/可点后代 + 自己/祖先/后代有滚动
+     * 容器 + 非装饰类名 + 非底栏祖先 + 非纯装饰占位。底栏壳（底栏
+     * 祖先）和纯装饰层不在此列，照清，底色去除不受影响。
+     */
+    private static boolean isDynamicContentContainer(View v, Holder h) {
+        if (v == null || h == null || !hasChildren(v) || hintClass(v)) return false;
+        if (currentTab(h.bar) != 3) return false;
+        if (h.bar != null && inside(h.bar, v)) return false;
+        if (isBandPlaceholder(v)) return false;
+        if (!hasContentDescendant(v)) return false;
+        return scrollable(v) || insideScrolling(v) || containsScrollable(v);
+    }
+
     private static void maskBgOnly(View v, Holder h, String why) {
         if (v == null) return;
+        if (isDynamicContentContainer(v, h)) {
+            restoreProtected(v, h, why + " 动态内容段保护");
+            return;
+        }
         if (!isBandPlaceholder(v) && isPageContentContainer(v, h)) {
             restoreProtected(v, h, why);
             return;
@@ -3985,6 +4080,10 @@ public final class QqDockController {
     }
 
     private static void maskOnce(View v, Holder h, String why) {
+        if (isDynamicContentContainer(v, h)) {
+            restoreProtected(v, h, why + " 动态内容段保护");
+            return;
+        }
         if (!isBandPlaceholder(v) && (QqSelfMask.insideContentList(v)
                 || isContentLeaf(v) || isPageContentContainer(v, h))) {
             restoreProtected(v, h, why);

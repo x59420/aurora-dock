@@ -104,6 +104,12 @@ public final class FanqieChrome {
         int faultCount;
         long disabledUntil;
         boolean applying;
+        /** 切格/打开急扫剩余帧数（帧回调驱动，见 requestUrgentPass）。 */
+        int urgentLeft;
+        boolean urgentRunning;
+        int urgentOrigBarH;
+        java.lang.ref.WeakReference<Activity> urgentAct;
+        java.lang.ref.WeakReference<ViewGroup> urgentBar;
         long dramaProbeAt;
         boolean dramaProbeVal;
     }
@@ -141,6 +147,60 @@ public final class FanqieChrome {
         if (act == null) return;
         FqState st = FQ.get(act);
         if (st != null) st.lastPass = 0L;
+    }
+
+    /**
+     * 切格/打开同帧急扫（2026-12-22 用户：番茄只有底色去除不及时）。
+     * 旧路只清 800ms 节流时刻，真正跑要等下一拍 200ms tick 检出
+     * 选中格变化、再等 tick 内 maintain——新页第一帧到急扫之间
+     * 最多隔两百多毫秒，底色就在这几帧露着。这里点击当帧先跑
+     * 一趟（目标页多半已在 pager 树里，铺底先于换页落定），随后
+     * 用 Choreographer 帧回调在接下来 frames 帧的遍历前逐帧重跑：
+     * 帧回调在 layout/draw 之前，铺底改动同帧进 layout，新页
+     * 懒创建/晚布局也在它画出来前被铺好。只在切格/打开触发，
+     * 稳态节流不变；manage/短剧守卫在 applyInner 内照旧。
+     */
+    public static void requestUrgentPass(final Activity act, ViewGroup bar,
+                                         int origBarH, int frames) {
+        if (act == null || bar == null) return;
+        FqState st = FQ.get(act);
+        if (st == null) {
+            st = new FqState();
+            FQ.put(act, st);
+        }
+        st.lastPass = 0L;
+        st.urgentLeft = Math.max(st.urgentLeft, Math.max(1, frames));
+        st.urgentOrigBarH = origBarH;
+        st.urgentAct = new java.lang.ref.WeakReference<Activity>(act);
+        st.urgentBar = new java.lang.ref.WeakReference<ViewGroup>(bar);
+        // 点击当帧先跑一趟，不等帧回调。
+        apply(act, bar, origBarH);
+        if (st.urgentRunning) return;
+        st.urgentRunning = true;
+        final FqState fst = st;
+        android.view.Choreographer.getInstance().postFrameCallback(
+                new android.view.Choreographer.FrameCallback() {
+                    @Override public void doFrame(long frameTimeNanos) {
+                        Activity a = fst.urgentAct == null ? null : fst.urgentAct.get();
+                        ViewGroup b = fst.urgentBar == null ? null : fst.urgentBar.get();
+                        if (a == null || b == null || fst.urgentLeft <= 0
+                                || a.isFinishing() || a.isDestroyed()) {
+                            fst.urgentRunning = false;
+                            fst.urgentLeft = 0;
+                            return;
+                        }
+                        fst.urgentLeft--;
+                        fst.lastPass = 0L;
+                        apply(a, b, fst.urgentOrigBarH);
+                        if (fst.urgentLeft > 0) {
+                            android.view.Choreographer.getInstance()
+                                    .postFrameCallback(this);
+                        } else {
+                            fst.urgentRunning = false;
+                            Glass.log("Dock:番茄底色急扫帧结束");
+                        }
+                    }
+                });
     }
 
     public static void apply(Activity act, ViewGroup bar, int origBarH) {

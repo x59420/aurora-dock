@@ -67,6 +67,8 @@ public final class TaobaoChrome {
     private static final WeakHashMap<Activity, ArrayList<View>> TB_SETTLE_GROUP =
             new WeakHashMap<Activity, ArrayList<View>>();
     private static String TB_SETTLE_DIAG = "";
+    /** 无根语义认行上次全扫时刻（认不到时 500ms 节流，缓存钉位不节流）。 */
+    private static long TB_NOROOT_PROBE_LAST = 0L;
     /** 结算栏随行底色层原背景/原 alpha：抬高时摘掉，切走还原（用户
      * 2026-12-21：抬高不能带底色上来和下面连成一片）。 */
     private static final WeakHashMap<View, Drawable> TB_SETTLE_BG_ORIG =
@@ -286,8 +288,25 @@ public final class TaobaoChrome {
                 cart = v;
                 TB_CART.put(act, cart);
             } else {
-                TB_DIAG_CART = "根未挂窗口 id=" + id + " 找到=" + (v != null);
-                restoreCart(act);
+                // 根未挂窗口（旧日志 01:03-01:05 反复「根未挂窗口
+                // 找到=false」）：不依赖购物车根取结算栏——根 id 变了/
+                // 根在别的窗口/顶层 Activity decor 里时，结算行本身
+                // 还在某棵树里。只在购物车格（选中=3）按语义认行
+                // （全选/合计/结算至少两类+压 Dock 带），认到照常
+                // 单独一层钉 Dock 上方 4dp 摘底色；内容铺底这条
+                // 无根时不动（铺底口径不变）。认不到才还原返回。
+                boolean pinned = false;
+                try {
+                    pinned = pinSettleWithoutCart(act, bar, origBarH,
+                            (ViewGroup) decor);
+                } catch (Throwable t) {
+                    TB_DIAG_CART = "无根认行异常 " + t;
+                }
+                if (!pinned) {
+                    TB_DIAG_CART = "根未挂窗口 id=" + id + " 找到=" + (v != null)
+                            + " 无根语义认行未认到 " + TB_SETTLE_DIAG;
+                    restoreCart(act);
+                }
                 diag(act, bar, origBarH);
                 return;
             }
@@ -298,6 +317,152 @@ public final class TaobaoChrome {
             TB_DIAG_CART = "异常 " + t;
         }
         diag(act, bar, origBarH);
+    }
+
+    /**
+     * 无购物车根时语义认结算栏并钉位：搜索范围依次 decor 全树、
+     * 顶层 Activity 的 decor（与当前 act 不同时）、进程内其它窗口根
+     * （WindowManagerGlobal.mViews 反射，失败只记诊断不猜）。
+     * 判据与有根时同一套：整行/散件组、全选/合计/结算至少两类、
+     * 布局底边压 Dock 上沿以下；且只在购物车格跑，防别的页面
+     * 同名文案误认。钉位/摘底色/记账与 paveCart 结算段一致，
+     * 内容铺底不在这里动。
+     */
+    private static boolean pinSettleWithoutCart(Activity act, ViewGroup bar,
+            int origBarH, ViewGroup decor) {
+        if (taobaoSelectedIndex(bar) != 3) {
+            TB_SETTLE_DIAG = "无根探 非购物车格 sel=" + taobaoSelectedIndex(bar);
+            return false;
+        }
+        float d = act.getResources().getDisplayMetrics().density;
+        int dockTop = dockTop(act, bar, origBarH, d);
+        if (dockTop <= 0) return false;
+        int targetBottom = dockTop - (int) (4f * d);
+        int cartW = decor.getWidth();
+        // 缓存还活着（挂窗口+可见+压 Dock 带）直接钉，不重扫。
+        View settle = TB_SETTLE.get(act);
+        ArrayList<View> group = TB_SETTLE_GROUP.get(act);
+        boolean settleAlive = settle != null && settle.isAttachedToWindow()
+                && settle.isShown() && layoutBottomOf(settle) > dockTop;
+        boolean groupAlive = group != null && !group.isEmpty()
+                && group.get(0).isAttachedToWindow() && group.get(0).isShown()
+                && groupLayoutBottom(group) > dockTop;
+        if (settle != null && !settleAlive) {
+            dropSettleCache(settle);
+            TB_SETTLE.remove(act);
+            settle = null;
+        }
+        if (group != null && !groupAlive) {
+            for (View gv : group) dropSettleCache(gv);
+            TB_SETTLE_GROUP.remove(act);
+            group = null;
+        }
+        String source = "缓存";
+        if (!settleAlive && !groupAlive) {
+            long nowMs = android.os.SystemClock.uptimeMillis();
+            if (nowMs - TB_NOROOT_PROBE_LAST < 500L) return false;
+            TB_NOROOT_PROBE_LAST = nowMs;
+            ArrayList<View> roots = new ArrayList<View>();
+            roots.add(decor);
+            try {
+                Activity top = TaobaoEntry.topActivity();
+                if (top != null && top != act && top.getWindow() != null) {
+                    View td = top.getWindow().getDecorView();
+                    if (td != null && td != decor) roots.add(td);
+                }
+            } catch (Throwable ignored) {
+            }
+            roots.addAll(otherWindowRoots(decor));
+            for (View root : roots) {
+                if (!(root instanceof ViewGroup)) continue;
+                // 其它窗口只认整屏量级（坐标与 Dock 同系才可钉），
+                // 小弹窗/菜单里的同名文案不认。
+                if (root != decor && (root.getWidth() < decor.getWidth() * 0.8f
+                        || root.getHeight() < decor.getHeight() * 0.8f)) continue;
+                settle = findSettleRow(root, null, cartW, d, dockTop);
+                if (settle != null && !isDescendantOf(settle, bar)) {
+                    source = root == decor ? "decor语义" : "其它窗口语义";
+                    break;
+                }
+                settle = null;
+                group = findSettleGroup(root, decor, bar, null, d, dockTop);
+                if (group != null && !group.isEmpty()) {
+                    source = root == decor ? "decor散件" : "其它窗口散件";
+                    break;
+                }
+                group = null;
+            }
+            if (settle != null) {
+                TB_SETTLE.put(act, settle);
+                TB_SETTLE_GROUP.remove(act);
+                group = null;
+            } else if (group != null && !group.isEmpty()) {
+                TB_SETTLE_GROUP.put(act, group);
+                TB_SETTLE.remove(act);
+            } else {
+                return false;
+            }
+        }
+        if (settle != null && settle.isAttachedToWindow()) {
+            TB_SETTLE_BOTTOM.put(settle, targetBottom);
+            if (!TB_SETTLE_BASE.containsKey(settle)) {
+                TB_SETTLE_BASE.put(settle, settle.getTranslationY());
+            }
+            stripSettleRowBackground(settle, cartW, d);
+            try { settle.bringToFront(); } catch (Throwable ignored) {}
+            pinSettle(settle);
+            int[] sl = new int[2];
+            settle.getLocationInWindow(sl);
+            TB_DIAG_CART = "无根认行=" + source + " 整行 行底="
+                    + (sl[1] + settle.getHeight()) + " 目标底=" + targetBottom
+                    + " 位移=" + Math.round(settle.getTranslationY())
+                    + " " + TB_SETTLE_BG_DIAG + " " + TB_SETTLE_DIAG;
+            logCartOnce(targetBottom, dockTop);
+            return true;
+        }
+        if (group != null && !group.isEmpty()) {
+            stripSettleGroupBackground(group, cartW, d, dockTop);
+            int maxBottom = 0;
+            for (View gv : group) {
+                if (!gv.isAttachedToWindow()) continue;
+                TB_SETTLE_BOTTOM.put(gv, targetBottom
+                        - settleGroupBottomOffset(group, gv));
+                if (!TB_SETTLE_BASE.containsKey(gv)) {
+                    TB_SETTLE_BASE.put(gv, gv.getTranslationY());
+                }
+                try { gv.bringToFront(); } catch (Throwable ignored) {}
+                pinSettle(gv);
+                int[] gl = new int[2];
+                gv.getLocationInWindow(gl);
+                maxBottom = Math.max(maxBottom, gl[1] + gv.getHeight());
+            }
+            TB_DIAG_CART = "无根认行=" + source + " 散件组 件数=" + group.size()
+                    + " 行底=" + maxBottom + " 目标底=" + targetBottom
+                    + " " + TB_SETTLE_BG_DIAG + " " + TB_SETTLE_DIAG;
+            logCartOnce(targetBottom, dockTop);
+            return true;
+        }
+        return false;
+    }
+
+    /** 进程内其它窗口根（反射 WindowManagerGlobal.mViews；失败返回空）。 */
+    private static ArrayList<View> otherWindowRoots(View decor) {
+        ArrayList<View> out = new ArrayList<View>();
+        try {
+            Class<?> wmg = Class.forName("android.view.WindowManagerGlobal");
+            Object inst = wmg.getMethod("getInstance").invoke(null);
+            java.lang.reflect.Field f = wmg.getDeclaredField("mViews");
+            f.setAccessible(true);
+            Object views = f.get(inst);
+            if (views instanceof java.util.List) {
+                for (Object o : (java.util.List<?>) views) {
+                    if (o instanceof View && o != decor) out.add((View) o);
+                }
+            }
+        } catch (Throwable t) {
+            TB_SETTLE_DIAG = "其它窗口反射失败 " + t.getClass().getSimpleName();
+        }
+        return out;
     }
 
     /**
@@ -504,6 +669,7 @@ public final class TaobaoChrome {
         while (!stack.isEmpty() && visited++ < 9000) {
             View v = stack.remove(stack.size() - 1);
             if (v == null || v == feed) continue;
+            if (v.getClass().getName().startsWith("com.hoverbar.app")) continue;
             // 剪不可见子树和商品列表：列表几千节点不剪，预算耗尽在到达
             // 结算文案之前（同抖音 3000 预算漏判教训）；列表里的商品文案
             // 也不该参与认行。
@@ -666,6 +832,7 @@ public final class TaobaoChrome {
             while (!stack.isEmpty() && visited++ < 9000) {
                 View v = stack.remove(stack.size() - 1);
                 if (v == null || v == bar || v == feed) continue;
+                if (v.getClass().getName().startsWith("com.hoverbar.app")) continue;
                 if (v != root && v.getVisibility() != View.VISIBLE) continue;
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;

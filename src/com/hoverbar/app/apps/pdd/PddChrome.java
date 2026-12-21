@@ -141,6 +141,9 @@ public final class PddChrome {
         /** 量 homeBottom 时的原生栏上沿，栏位变了（旋转/分屏）旧值作废。 */
         int homeBarTop = -1;
         long diagSig = Long.MIN_VALUE;
+        /** 格3/4 认不到双钮时的近失诊断（节流缓存，日志判卡在哪道判据）。 */
+        String nearMiss = "";
+        long nearMissAt = 0L;
     }
 
     private static final WeakHashMap<Activity, FabState> PDD_FAB =
@@ -317,6 +320,11 @@ public final class PddChrome {
             while (!stack.isEmpty() && visited++ < 8000) {
                 View v = stack.pollLast();
                 if (v == null || v == bar) continue;
+                // 格3/4 剪 GONE 子树：pager 邻页/已藏页的整棵树不进预算，
+                // 深层双钮才扫得到（旧日志格4 候选空、量=0）；GONE 层里的
+                // 钮本就不可见、救援口径也不碰 GONE。首页格0 扫描口径不动。
+                if ((pddTab == 3 || pddTab == 4) && v != root
+                        && v.getVisibility() == View.GONE) continue;
                 // 自家玻璃层整棵跳过（同视频控件扫描口径）：DFS 从
                 // decor 末子层先钻，玻璃层 Compose 树能把 8000 上限
                 // 烧完，宿主深层悬浮钮根本扫不到，上抬 0/1/2 横跳。
@@ -353,6 +361,11 @@ public final class PddChrome {
             // 同量上抬（取组内最下底边需要的量），间距不变、最下那颗底边
             // 停目标线（格3/4 对齐首页按钮实际底边）。纵向不相邻的横向重叠候选各自实测，
             // 不被更低的候选带得过高。固定高度无升起过程。
+            boolean[] labeledCand = new boolean[n];
+            for (int i = 0; i < n; i++) {
+                labeledCand[i] = hasFabLabel(cands.get(i))
+                        || hasFabLabelDeep(cands.get(i));
+            }
             boolean[] done = new boolean[n];
             int[] appliedLift = new int[n];
             int maxApplied = 0;
@@ -374,8 +387,21 @@ public final class PddChrome {
                         // 没到原生位置（消息界面）。
                         int centerGap = Math.abs((rawL[j] + cands.get(j).getWidth() / 2)
                                 - (rawL[a] + cands.get(a).getWidth() / 2));
-                        if (overlapX && gapY <= (int) (20f * d)
-                                && centerGap <= (int) (24f * d)) {
+                        // 格3/4 双钮间距可能大于 20dp：不成组时两颗各自
+                        // 钉同一目标底边、间距被压没重叠（聊天双钮重叠
+                        // 的一条确定路）。这两格放宽到间距 64dp，但要
+                        // 中心几乎同列（≤12dp）且带语义或尺寸相近，
+                        // 防把无关低元素收进组带偏；首页成组口径不动。
+                        boolean pair34 = (pddTab == 3 || pddTab == 4)
+                                && gapY <= (int) (64f * d)
+                                && centerGap <= (int) (12f * d)
+                                && (labeledCand[a] || labeledCand[j]
+                                        || Math.max(cands.get(a).getWidth(),
+                                                cands.get(j).getWidth())
+                                                <= Math.min(cands.get(a).getWidth(),
+                                                        cands.get(j).getWidth()) * 3 / 2);
+                        if (overlapX && ((gapY <= (int) (20f * d)
+                                && centerGap <= (int) (24f * d)) || pair34)) {
                             done[j] = true;
                             group.add(j);
                         }
@@ -403,11 +429,21 @@ public final class PddChrome {
                         // 聊天双钮高且重叠）。组量=组内最下自然底边-目标线（首页按钮实际底边），
                         // 正负都钉（太高拉回、太低抬起），每颗同量位移，
                         // 原生上下间距不变，底钮底边停目标线、上钮不重叠。
-                        // 组量封顶 80dp：组内混进低误认元素（底边贴屏底）
-                        // 时组量会被带大、双钮整体变高；真钮自然底边离
-                        // 目标线约 65dp 内，80dp 足够对齐又防带飞。
-                        int cap34 = (int) (80f * d);
+                        // 组量封顶与首页同为 120dp：旧 80dp 小于首页
+                        // 实测组量 289px（d≈3.25 时 80dp=260px），格3/4
+                        // 底钮被封顶截住、底边停目标线下约 29px，
+                        // 正是半截/对不齐首页。误认低元素靠成组判据
+                        // （同列+语义/尺寸相近）挡，不靠截断真组量。
+                        int cap34 = maxLift;
                         candLift = Math.max(-cap34, Math.min(cap34, lift));
+                        // 只认到一颗小钮时不许往下拉：认到的是上钮、
+                        // 下钮漏认时负量会把上钮拉到下钮位置重叠。
+                        // 成组（≥2）或双钮容器（高>96dp）才许负量
+                        // 整组同步拉回对齐首页。
+                        if (group.size() == 1 && candLift < 0
+                                && v.getHeight() <= 96f * d) {
+                            candLift = 0;
+                        }
                     } else if (candLift < (int) (4f * d)) {
                         continue;
                     }
@@ -541,9 +577,22 @@ public final class PddChrome {
                         .append(" 祖a=").append(ancestorAlpha(cv))
                         .append(" 祖vis=").append(ancestorVis(cv));
             }
+            // 格3/4 认不到双钮（<2）时附近失名单：右下钮量级但被
+            // 判据淘汰的视图类/尺寸/位置/alpha/可见/可点/父类，
+            // 下份日志直接判卡在哪道判据，不再只有「候选空」。
+            String nearMiss = "";
+            if ((pddTab == 3 || pddTab == 4) && matched.size() < 2) {
+                long nowNm = android.os.SystemClock.uptimeMillis();
+                if (nowNm - st.nearMissAt >= 2000L) {
+                    st.nearMissAt = nowNm;
+                    st.nearMiss = fabNearMiss(root, bar, rootW, rootH, d);
+                }
+                nearMiss = st.nearMiss;
+            }
             long sig = matched.size() * 100000L + maxApplied * 10L + pddTab
                     + targetBottom * 131L + targetSrc.hashCode()
-                    + candInfo.toString().hashCode();
+                    + candInfo.toString().hashCode() + nearMiss.hashCode()
+                    + (visited >= 8000 ? 1 : 0);
             if (sig != st.diagSig) {
                 st.diagSig = sig;
                 Glass.log("Dock:拼多多悬浮按钮上抬=" + matched.size()
@@ -551,7 +600,9 @@ public final class PddChrome {
                         + " 量=" + maxApplied + "px 目标底边=" + targetBottom
                         + " 目标来源=" + targetSrc + " 首页底边=" + st.homeBottom
                         + " dockTop=" + dockTop + " barTop=" + barTop
-                        + " 候选" + candInfo);
+                        + " 扫=" + visited + (visited >= 8000 ? "(预算耗尽)" : "")
+                        + " 候选" + candInfo
+                        + (nearMiss.isEmpty() ? "" : " 近失" + nearMiss));
             }
         } catch (Throwable ignored) {
         }
@@ -742,7 +793,53 @@ public final class PddChrome {
         return n;
     }
 
-    /** 右下悬浮按钮几何判据（返回顶部圆钮 / 个人中心红色搜索钮同量级）。 */
+    /** 格3/4 近失诊断：右下区域钮量级视图（不论 shown/alpha），上限 6 条。 */
+    private static String fabNearMiss(ViewGroup root, ViewGroup bar,
+                                      int rootW, int rootH, float d) {
+        StringBuilder out = new StringBuilder();
+        try {
+            java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+            stack.add(root);
+            int visited = 0;
+            int shown = 0;
+            int[] loc = new int[2];
+            while (!stack.isEmpty() && visited++ < 8000 && shown < 6) {
+                View v = stack.pollLast();
+                if (v == null || v == bar) continue;
+                if (v.getClass().getName().startsWith("com.hoverbar.app")) continue;
+                if (v != root && v.getVisibility() == View.GONE) continue;
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+                int w = v.getWidth(), h = v.getHeight();
+                if (w < 24f * d || w > 220f * d || h < 24f * d || h > 240f * d) continue;
+                v.getLocationInWindow(loc);
+                if (loc[0] + w * 0.5f < rootW * 0.72f) continue;
+                if (loc[1] + h < rootH * 0.6f) continue;
+                if (!v.isClickable() && !hasFabLabel(v) && !hasFabLabelDeep(v)
+                        && v.getAlpha() > 0.02f) continue;
+                ViewParent par = v.getParent();
+                out.append(' ').append(v.getClass().getSimpleName())
+                        .append('[').append(fabLabelName(v)).append(']')
+                        .append(' ').append(w).append('x').append(h)
+                        .append('@').append(loc[0]).append(',').append(loc[1] + h)
+                        .append(" a=").append(v.getAlpha())
+                        .append(" vis=").append(v.getVisibility())
+                        .append(" shown=").append(v.isShown() ? 1 : 0)
+                        .append(" click=").append(v.isClickable() ? 1 : 0)
+                        .append(" 父=").append(par instanceof View
+                                ? ((View) par).getClass().getSimpleName() : "无");
+                shown++;
+            }
+            if (shown == 0) out.append(" 无右下钮量级视图 扫=").append(visited);
+        } catch (Throwable ignored) {
+        }
+        return out.toString();
+    }
+
+    /** 右下悬浮按钮几何判据（返回顶部圆钮 / 个人中心红色搜索钮同量级）。
+     *  参数 dockTop 实传原生栏上沿 barTop（调用处），底边门槛按它算。 */
     private static boolean isPddFab(View v, ViewGroup root, int rootW, int rootH,
                                     int dockTop, float d, FabState st, int pddTab) {
         // 个人中心钮先救再判（0.2.60 救援在认到之后，alpha/可见性被压
