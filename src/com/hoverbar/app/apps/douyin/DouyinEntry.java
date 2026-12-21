@@ -71,6 +71,7 @@ public final class DouyinEntry {
         Glass.log("抖音:自家入口装钩耗时="
                 + (SystemClock.uptimeMillis() - hookT0) + "ms（无播放器钩子）");
         hookApplicationCreate();
+        hookTouch();
         try {
             Object app = currentApplication();
             if (app instanceof Application) attachToApplication((Application) app);
@@ -115,6 +116,38 @@ public final class DouyinEntry {
             return at.getMethod("currentApplication").invoke(null);
         } catch (Throwable t) {
             return null;
+        }
+    }
+
+    private static boolean touchHooked;
+
+    /** 触摸旁观：视频上滑收起/回滑展开，只看不拦。 */
+    private static void hookTouch() {
+        if (touchHooked) return;
+        touchHooked = true;
+        try {
+            XposedHelpers.findAndHookMethod(Activity.class,
+                    "dispatchTouchEvent", android.view.MotionEvent.class,
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(
+                                MethodHookParam param) {
+                            try {
+                                if (param.thisObject instanceof Activity
+                                        && param.args.length > 0
+                                        && param.args[0] instanceof
+                                        android.view.MotionEvent) {
+                                    DouyinDockController.onHostTouch(
+                                            (Activity) param.thisObject,
+                                            (android.view.MotionEvent)
+                                                    param.args[0]);
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+        } catch (Throwable t) {
+            Glass.warn("抖音:挂触摸旁观失败 " + t);
         }
     }
 

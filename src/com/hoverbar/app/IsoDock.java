@@ -84,6 +84,7 @@ public final class IsoDock implements DockLayer {
     private final Method setIconSizesMethod;
     private final Method setLabelTextSizeSpMethod;
     private final Method setSelectedLabelColorMethod;
+    private final Method setCapsuleSurfaceAlphaMethod;
     private final Method setSelectedLabelGradientMethod;
     private final Method setFeedCollapsedMethod;
     private final Method setSideRailMethod;
@@ -183,6 +184,12 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setSelectedLabelColorMethod = selLabel;
+        Method capAlpha = null;
+        try {
+            capAlpha = iso.getMethod("setCapsuleSurfaceAlpha", float.class);
+        } catch (Throwable ignored) {
+        }
+        this.setCapsuleSurfaceAlphaMethod = capAlpha;
         Method selGrad = null;
         try {
             selGrad = iso.getMethod("setSelectedLabelGradient", int[].class);
@@ -506,6 +513,12 @@ public final class IsoDock implements DockLayer {
     public void setSelectedLabelColor(int color) {
         if (setSelectedLabelColorMethod == null) return;
         invoke(setSelectedLabelColorMethod, "setSelectedLabelColor", color);
+    }
+
+    @Override
+    public void setCapsuleSurfaceAlpha(float alpha) {
+        if (setCapsuleSurfaceAlphaMethod == null) return;
+        invoke(setCapsuleSurfaceAlphaMethod, "setCapsuleSurfaceAlpha", alpha);
     }
 
     @Override

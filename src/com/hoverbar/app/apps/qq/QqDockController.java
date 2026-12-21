@@ -315,6 +315,15 @@ public final class QqDockController {
         /** 内容铺底放开的祖先裁剪原值 bit0=clipChildren bit1=clipToPadding。 */
         final java.util.IdentityHashMap<View, Integer> fillClipOrig =
                 new java.util.IdentityHashMap<>();
+        /** 联系人页铺底延高前容器原顶边（只锚顶部防上移被切，底部铺底不动）。 */
+        final java.util.IdentityHashMap<View, Integer> fillTopOrig =
+                new java.util.IdentityHashMap<>();
+        /** 联系人页顶锚改过的 translationY 原值（hide/detach/切走还原）。 */
+        final java.util.IdentityHashMap<View, Float> fillTransOrig =
+                new java.util.IdentityHashMap<>();
+        /** 已挂顶锚布局监听的容器（防重复挂）。 */
+        final java.util.IdentityHashMap<View, Boolean> fillTopAnchored =
+                new java.util.IdentityHashMap<>();
         /** 内容铺底诊断限频（按 tab：切 tab 立刻打，同 tab 20s 一条）。 */
         long fillDiagAt;
         int fillDiagTab = -999;
@@ -2942,6 +2951,10 @@ public final class QqDockController {
     private static void fillContentBottom(Holder h, View root, int sw, int sh, Rect band) {
         if (h == null || root == null || sw <= 0 || sh <= 0) return;
         try {
+            // 联系人页（tab=2）顶锚校正/切走还原：只锚顶部，铺底照旧。
+            correctTopAnchor(h);
+            int tabNow = currentTab(h.bar);
+            int channelItemSkip = 0;
             ArrayDeque<View> q = new ArrayDeque<View>();
             q.add(root);
             int budget = 4000;
@@ -3006,8 +3019,24 @@ public final class QqDockController {
                         boolean stopsNearBar = r.bottom >= band.top - dp(v, 120)
                                 && (r.bottom < sh - dp(v, 4)
                                         || (registered && r.bottom > sh + dp(v, 4)));
-                        if (stopsNearBar && filled < 12
+                        // 频道页（tab=1）只填列表/页面容器本身：帖子卡片在
+                        // 滚动列表内部，延高卡片+放开裁剪会让图片溢出叠字
+                        // （2026-12-21 频道截图帖子混乱叠在一起）。卡片保持
+                        // 原生排版，只摘底栏底色（清扫照旧）。
+                        boolean channelItem = tabNow == 1 && hasScrollAncestor(v);
+                        if (channelItem && stopsNearBar) channelItemSkip++;
+                        if (stopsNearBar && !channelItem && filled < 12
                                 && v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                            // 联系人页只锚顶部（2026-12-21 对照图：搜索框贴
+                            // 状态栏被切、感兴趣一行左上角被切，原生标题正常）：
+                            // 延高前记原顶边，延高把顶边顶上去就用 translationY
+                            // 补回原位，底部照常铺到底；其它格不记不锚。
+                            if (tabNow == 2
+                                    && !h.fillTopOrig.containsKey(v)) {
+                                h.fillTopOrig.put(v, r.top);
+                                h.fillTransOrig.put(v, v.getTranslationY());
+                                anchorTop(h, v);
+                            }
                             ViewGroup.MarginLayoutParams mlp =
                                     (ViewGroup.MarginLayoutParams) v.getLayoutParams();
                             Integer orig = h.fillMarginOrig.get(v);
@@ -3035,7 +3064,7 @@ public final class QqDockController {
                             // 裁剪放开并记账；容器自身 paddingBottom 是
                             // 给原生底栏留的位，不归零行就停在 Dock 上沿，
                             // 带内露的正是容器底色。原值记账 hide 还原。
-                            if (releaseFillClip(h, v)) changed = true;
+                            if (releaseFillClip(h, v, tabNow == 1, sw)) changed = true;
                             if (v.getPaddingBottom() > 0
                                     && !h.fillPadOrig.containsKey(v)) {
                                 int origPad = v.getPaddingBottom();
@@ -3100,19 +3129,104 @@ public final class QqDockController {
                         + " 已延高登记=" + h.fillMarginOrig.size()
                         + " 近失=" + (nearMiss == null ? "无" : nearMiss)
                         + " 遍历=" + visited + " bandTop=" + band.top + " sh=" + sh
-                        + " 已延高底边=" + regBottom);
+                        + " 已延高底边=" + regBottom
+                        + (tab == 2 ? topAnchorDiag(h) : "")
+                        + (tab == 1 ? " 频道帖子跳过=" + channelItemSkip : ""));
             }
         } catch (Throwable t) {
             Glass.warnOnce("qq-fill", "QQ:内容铺底出错 " + t);
         }
     }
 
-    /** 放开延高容器祖先链裁剪（记账原值，hide/detach 还原）。 */
-    private static boolean releaseFillClip(Holder h, View v) {
+    /** 联系人页顶锚监听：延高布局一落定，顶边被顶上去立刻补回原位。 */
+    private static void anchorTop(final Holder h, View v) {
+        if (h.fillTopAnchored.containsKey(v)) return;
+        h.fillTopAnchored.put(v, Boolean.TRUE);
+        v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View view, int l, int t, int r, int b,
+                    int ol, int ot, int orr, int ob) {
+                correctTopAnchor(h);
+            }
+        });
+    }
+
+    /**
+     * 联系人页顶锚校正：延高容器顶边低于原顶边（被顶上去）就用
+     * translationY 补回，标题/搜索框保持原生位置；切走联系人页
+     * 还原 translationY，不影响其它格。底部铺底量不变。
+     */
+    private static void correctTopAnchor(Holder h) {
+        if (h == null || h.fillTopOrig.isEmpty()) return;
+        try {
+            boolean contacts = currentTab(h.bar) == 2;
+            for (java.util.Map.Entry<View, Integer> e : h.fillTopOrig.entrySet()) {
+                View v = e.getKey();
+                Float origTrans = h.fillTransOrig.get(v);
+                float base = origTrans == null ? 0f : origTrans;
+                if (!contacts) {
+                    if (v.getTranslationY() != base) v.setTranslationY(base);
+                    continue;
+                }
+                int curTop = windowRect(v).top;
+                int origTop = e.getValue();
+                if (curTop < origTop - 2) {
+                    v.setTranslationY(v.getTranslationY() + (origTop - curTop));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 联系人页顶锚诊断：原顶边->当前顶边+补回量，日志判顶部锚没锚住。 */
+    private static String topAnchorDiag(Holder h) {
+        if (h.fillTopOrig.isEmpty()) return " 顶锚=无";
+        StringBuilder sb = new StringBuilder(" 顶锚=");
+        int n = 0;
+        for (java.util.Map.Entry<View, Integer> e : h.fillTopOrig.entrySet()) {
+            if (n++ > 0) sb.append(',');
+            View v = e.getKey();
+            Float origTrans = h.fillTransOrig.get(v);
+            float base = origTrans == null ? 0f : origTrans;
+            sb.append(v.getClass().getSimpleName()).append(' ')
+                    .append(e.getValue()).append("->").append(windowRect(v).top)
+                    .append(" 补").append((int) (v.getTranslationY() - base));
+            if (n >= 4) break;
+        }
+        return sb.toString();
+    }
+
+    /** 严格在滚动列表内部（不含列表本体）：帖子卡片/行就是这种。 */
+    private static boolean hasScrollAncestor(View v) {
+        try {
+            ViewParent par = v == null ? null : v.getParent();
+            int guard = 0;
+            while (par instanceof View && guard++ < 40) {
+                String cn = par.getClass().getName()
+                        .toLowerCase(java.util.Locale.ROOT);
+                if ((cn.contains("recyclerview") || cn.contains("listview")
+                        || cn.contains("gridview") || cn.contains("scrollview")
+                        || cn.contains("nestedscroll") || cn.contains("adapterview"))
+                        && !cn.contains("viewpager")) return true;
+                par = par.getParent();
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** 放开延高容器祖先链裁剪（记账原值，hide/detach 还原）。
+     *  频道页 limited：只放整宽页面容器，帖子卡片祖先裁剪保持原生，
+     *  图片不许溢出叠字。 */
+    private static boolean releaseFillClip(Holder h, View v, boolean limited, int sw) {
         boolean changed = false;
         View cur = v;
         int guard = 0;
         while (cur != null && guard++ < 40) {
+            if (limited && (cur.getWidth() < sw * 0.92f || hasScrollAncestor(cur))) {
+                ViewParent p0 = cur.getParent();
+                cur = p0 instanceof View ? (View) p0 : null;
+                continue;
+            }
             if (cur instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) cur;
                 if (!h.fillClipOrig.containsKey(g)) {
@@ -3131,7 +3245,8 @@ public final class QqDockController {
     /** 还原内容铺底改过的下边距（hide/detach）。 */
     private static void restoreFill(Holder h) {
         if (h == null || (h.fillMarginOrig.isEmpty() && h.fillHeightOrig.isEmpty()
-                && h.fillPadOrig.isEmpty() && h.fillClipOrig.isEmpty())) return;
+                && h.fillPadOrig.isEmpty() && h.fillClipOrig.isEmpty()
+                && h.fillTopOrig.isEmpty())) return;
         try {
             for (java.util.Map.Entry<View, Integer> e
                     : new ArrayList<>(h.fillMarginOrig.entrySet())) {
@@ -3178,11 +3293,21 @@ public final class QqDockController {
             }
         } catch (Throwable ignored) {
         }
+        try {
+            for (java.util.Map.Entry<View, Float> e : h.fillTransOrig.entrySet()) {
+                if (e.getKey().getTranslationY() != e.getValue()) {
+                    e.getKey().setTranslationY(e.getValue());
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         h.fillMarginOrig.clear();
         h.fillHeightOrig.clear();
         h.fillExt.clear();
         h.fillPadOrig.clear();
         h.fillClipOrig.clear();
+        h.fillTopOrig.clear();
+        h.fillTransOrig.clear();
     }
 
     /**
@@ -5202,6 +5327,9 @@ public final class QqDockController {
                 h.tabsPushSig = pushSig;
                 iso.setTabs(labels, h.icons, Math.max(0, selected));
             }
+            // 只动态格（最后一格）：选中胶囊灰压掉图标原色，表面色
+            // 透明度 0.1 降 0.03 透出蓝色原图；其它格恢复默认。
+            iso.setCapsuleSurfaceAlpha(selected == 3 ? 0.03f : 0.1f);
             // 角标：逐格扫原生格（消息格数字/红点等），变了才重传。
             int[] badges = new int[count];
             String[] badgeTexts = new String[count];

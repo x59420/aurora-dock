@@ -133,6 +133,8 @@ public final class PddChrome {
         final WeakHashMap<View, Float> videoLifted = new WeakHashMap<View, Float>();
         boolean layoutHooked;
         boolean preDrawHooked;
+        /** 最近一轮选中格（绘制前 alpha 救援只认个人中心格 4）。 */
+        int lastTab = -1;
         long diagSig = Long.MIN_VALUE;
     }
 
@@ -168,6 +170,16 @@ public final class PddChrome {
                                             if (v != null && e.getValue() != null
                                                     && v.getTranslationY() < -e.getValue() - 2f) {
                                                 v.setTranslationY(-e.getValue());
+                                            }
+                                            // 个人中心钮 alpha 被宿主/自家守卫反复压回：
+                                            // 绘制前同帧救回，不等下一轮扫描（只格 4）。
+                                            if (v != null && fst.lastTab == 4
+                                                    && v.isAttachedToWindow()
+                                                    && v.getAlpha() <= 0.02f) {
+                                                if (PddSelfMask.masked(v)) {
+                                                    PddSelfMask.restore(v);
+                                                }
+                                                if (v.getAlpha() <= 0.02f) v.setAlpha(1f);
                                             }
                                         }
                                         for (java.util.Map.Entry<View, Float> e
@@ -234,6 +246,7 @@ public final class PddChrome {
             // 消息太高、个人中心不见）：首页格 0 保持原成组口径一个像素
             // 不动；聊天格 3 / 个人中心格 4 才走逐颗封顶与救援。
             int pddTab = selectedPddTab(bar);
+            st.lastTab = pddTab;
             int maxLift = (int) (120f * d);
 
             // 多多视频页控件（右侧操作栏/文案/进度条）整组抬高单独一套：
@@ -333,7 +346,10 @@ public final class PddChrome {
                 int lift = 0;
                 for (int idx : group) lift = Math.max(lift, rawB[idx] - targetBottom);
                 if (lift > maxLift) lift = maxLift;
-                if (lift < (int) (4f * d)) continue;
+                // 格 3/4 逐颗钉位不走成组门槛：已在目标线以上的钮
+                // 成组量也可能 <4dp，旧门槛直接跳过、钮停在太高处。
+                if (pddTab != 3 && pddTab != 4
+                        && lift < (int) (4f * d)) continue;
                 for (int idx : group) {
                     View v = cands.get(idx);
                     // 聊天/个人中心逐颗封顶（用户 13:04 消息太高）：成组同量
@@ -343,12 +359,17 @@ public final class PddChrome {
                     // 原成组量不变。
                     int candLift = lift;
                     if (pddTab == 3 || pddTab == 4) {
-                        candLift = Math.min(lift,
-                                Math.max(0, rawB[idx] - targetBottom));
+                        // 逐颗绝对钉位（0.2.60 封顶没生效再修）：rawB 已扣
+                        // 当前 translationY 是自然底边，位移=自然底边-目标线，
+                        // 正负都钉——只封顶不拉回时，已被带到目标线以上的
+                        // 钮 candLift=0 被跳过、永远停在太高处（老样子）。
+                        candLift = Math.max(-maxLift, Math.min(maxLift,
+                                rawB[idx] - targetBottom));
+                    } else if (candLift < (int) (4f * d)) {
+                        continue;
                     }
-                    if (candLift < (int) (4f * d)) continue;
                     appliedLift[idx] = candLift;
-                    maxApplied = Math.max(maxApplied, candLift);
+                    maxApplied = Math.max(maxApplied, Math.abs(candLift));
                     // 绝对设定恒钉目标线。旧条件 ty <= -lift+24dp 在 ty=0
                     // （原生位）时恒假，量算出来却从没写进 translationY，
                     // 控件一直停在原生位被 Dock 压着（日志量一直在变、
@@ -373,6 +394,21 @@ public final class PddChrome {
                         try {
                             if (PddSelfMask.masked(v)) PddSelfMask.restore(v);
                             if (v.getAlpha() <= 0.02f) v.setAlpha(1f);
+                            if (v.getVisibility() == View.INVISIBLE) {
+                                v.setVisibility(View.VISIBLE);
+                            }
+                            // 祖先被自家压暗时钮自身 alpha=1 也看不见：
+                            // 只还原登记过的祖先，不碰宿主自己藏的层。
+                            ViewParent ap = v.getParent();
+                            int hops = 0;
+                            while (ap instanceof View && ap != root && hops++ < 12) {
+                                View av = (View) ap;
+                                if (PddSelfMask.masked(av)) {
+                                    PddSelfMask.restore(av);
+                                    if (av.getAlpha() <= 0.02f) av.setAlpha(1f);
+                                }
+                                ap = av.getParent();
+                            }
                             v.bringToFront();
                         } catch (Throwable ignored) {
                         }
@@ -403,21 +439,24 @@ public final class PddChrome {
                 else st.missedSince.remove(v);
             }
             restoreLifts(st.lifted, keep);
-            long sig = matched.size() * 100000L + maxApplied * 10L + pddTab;
+            StringBuilder candInfo = new StringBuilder();
+            for (int i = 0; i < n; i++) {
+                View cv = cands.get(i);
+                candInfo.append(' ').append(cv.getClass().getSimpleName())
+                        .append('[').append(fabLabelName(cv)).append(']')
+                        .append('@').append(rawL[i]).append(',').append(rawB[i])
+                        .append(' ').append(cv.getWidth()).append('x')
+                        .append(cv.getHeight())
+                        .append(" a=").append(cv.getAlpha())
+                        .append(" ty=").append(Math.round(cv.getTranslationY()))
+                        .append(" vis=").append(cv.getVisibility())
+                        .append(" 抬=").append(appliedLift[i])
+                        .append(" 底=").append(rawB[i] - appliedLift[i]);
+            }
+            long sig = matched.size() * 100000L + maxApplied * 10L + pddTab
+                    + candInfo.toString().hashCode();
             if (sig != st.diagSig) {
                 st.diagSig = sig;
-                StringBuilder candInfo = new StringBuilder();
-                for (int i = 0; i < n; i++) {
-                    View cv = cands.get(i);
-                    candInfo.append(' ').append(cv.getClass().getSimpleName())
-                            .append('[').append(fabLabelName(cv)).append(']')
-                            .append('@').append(rawL[i]).append(',').append(rawB[i])
-                            .append(' ').append(cv.getWidth()).append('x')
-                            .append(cv.getHeight())
-                            .append(" a=").append(cv.getAlpha())
-                            .append(" 抬=").append(appliedLift[i])
-                            .append(" 底=").append(rawB[i] - appliedLift[i]);
-                }
                 Glass.log("Dock:拼多多悬浮按钮上抬=" + matched.size()
                         + " 格=" + pddTab
                         + " 量=" + maxApplied + "px 目标底边=" + targetBottom
@@ -558,6 +597,28 @@ public final class PddChrome {
     /** 右下悬浮按钮几何判据（返回顶部圆钮 / 个人中心红色搜索钮同量级）。 */
     private static boolean isPddFab(View v, ViewGroup root, int rootW, int rootH,
                                     int dockTop, float d, FabState st, int pddTab) {
+        // 个人中心钮先救再判（0.2.60 救援在认到之后，alpha/可见性被压
+        // 时根本认不到、救援永远轮不到）：格 4 右下钮量级且带语义/
+        // 可点/被自家登记压过，就先还原 alpha 与 INVISIBLE 再走判据。
+        if (pddTab == 4 && (v.getAlpha() <= 0.02f
+                || v.getVisibility() == View.INVISIBLE)) {
+            int aw = v.getWidth();
+            int ah = v.getHeight();
+            int[] aloc = new int[2];
+            v.getLocationInWindow(aloc);
+            boolean fabGeo = aw >= 32f * d && aw <= 160f * d
+                    && ah >= 32f * d && ah <= 180f * d
+                    && aloc[0] + aw * 0.5f >= rootW * 0.72f
+                    && aloc[1] + ah > rootH * 0.6f;
+            if (fabGeo && (PddSelfMask.masked(v) || v.isClickable()
+                    || hasFabLabel(v) || hasFabLabelDeep(v))) {
+                if (PddSelfMask.masked(v)) PddSelfMask.restore(v);
+                if (v.getAlpha() <= 0.02f) v.setAlpha(1f);
+                if (v.getVisibility() == View.INVISIBLE) {
+                    v.setVisibility(View.VISIBLE);
+                }
+            }
+        }
         if (!v.isShown()) return false;
         if (v.getAlpha() <= 0.02f) {
             // 被自家清扫误压 alpha 的悬浮钮救援还原（个人中心按钮消失
@@ -638,16 +699,49 @@ public final class PddChrome {
         return true;
     }
 
-    /** 当前选中格（底栏直接子格 isSelected；读不到 -1，判据走原口径）。 */
+    /** 当前选中格（0.2.60 只查直接子格 isSelected，选中标记在子层时
+     *  读 -1、逐颗封顶与个人中心救援整套不跑，就是老样子。改递归收集
+     *  选中标记按中心位置算格号，同 PddDockController 口径；五格）。 */
     private static int selectedPddTab(ViewGroup bar) {
         try {
-            for (int i = 0; i < bar.getChildCount(); i++) {
-                View cell = bar.getChildAt(i);
-                if (cell != null && cell.isSelected()) return i;
+            // 直接子格只有正好五格时下标才是格号；包装层带选中标记
+            // 时下标恒 0，会把消息/个人中心误判成首页。
+            if (bar.getChildCount() == 5) {
+                for (int i = 0; i < 5; i++) {
+                    View cell = bar.getChildAt(i);
+                    if (cell != null && cell.isSelected()) return i;
+                }
             }
+            if (bar.getWidth() <= 0) return -1;
+            java.util.ArrayList<Integer> centers = new java.util.ArrayList<Integer>();
+            collectSelectedCenters(bar, bar, centers, 0);
+            if (centers.isEmpty()) return -1;
+            java.util.Collections.sort(centers);
+            int center = centers.get(centers.size() / 2);
+            int[] barLoc = new int[2];
+            bar.getLocationInWindow(barLoc);
+            int idx = (center - barLoc[0]) * 5 / bar.getWidth();
+            return Math.max(0, Math.min(4, idx));
         } catch (Throwable ignored) {
         }
         return -1;
+    }
+
+    private static void collectSelectedCenters(View bar, View v,
+            java.util.ArrayList<Integer> out, int depth) {
+        if (v == null || depth > 4) return;
+        if (v != bar && v.isSelected() && v.getWidth() > 0
+                && v.getWidth() <= bar.getWidth() * 2 / 5) {
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            out.add(loc[0] + v.getWidth() / 2);
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                collectSelectedCenters(bar, g.getChildAt(i), out, depth + 1);
+            }
+        }
     }
 
     /** 候选语义名（诊断判三颗各自认到没：搜索/顶部/无）。 */

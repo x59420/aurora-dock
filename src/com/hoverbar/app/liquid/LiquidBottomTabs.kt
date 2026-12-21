@@ -103,6 +103,8 @@ fun LiquidBottomTabs(
      *  不缩放不位移（panelOffset 恒 0）。设置页手机预览用——
      *  预览 Dock 要能拖，按住时页面界面不要动。 */
     staticContainer: Boolean = false,
+    /** 选中胶囊表面色透明度；默认 0.1，调低透图标原色（QQ 动态格）。 */
+    capsuleSurfaceAlpha: Float = 0.1f,
     content: @Composable RowScope.((Int) -> Unit, Float, Float) -> Unit
 ) {
     val isLightTheme = !(darkOverride ?: isSystemInDarkTheme())
@@ -410,8 +412,8 @@ fun LiquidBottomTabs(
                             onDrawSurface = {
                                 val progress = dampedDragAnimation.pressProgress
                                 drawRect(
-                                    if (isLightTheme) Color.Black.copy(0.1f)
-                                    else Color.White.copy(0.1f),
+                                    if (isLightTheme) Color.Black.copy(capsuleSurfaceAlpha)
+                                    else Color.White.copy(capsuleSurfaceAlpha),
                                     alpha = 1f - progress
                                 )
                                 drawRect(Color.Black.copy(alpha = 0.03f * progress))

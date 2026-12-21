@@ -93,6 +93,7 @@ public final class DouyinDockController {
         DouyinPageLogic.State pageState;
         String lastPageDiag = "";
         String lastRaiseDiag = "";
+        String lastChromeDiag = "";
         int dockTopPx;
         int tick;
         /** 冷启动/切格沉降期延后角标扫。 */
@@ -109,6 +110,28 @@ public final class DouyinDockController {
         String dockBackdropSig = "";
         int shownSelected;
         boolean videoPage = true;
+        /** 聊天隐藏锁存：进聊天 Dock 完全隐藏，信号抖动不反复跳。 */
+        boolean chatHidden;
+        long chatMissSince;
+        /** 评论区隐藏锁存：同聊天规则，区内不反复跳。 */
+        boolean commentHidden;
+        long commentMissSince;
+        /** 别人主页二级页隐藏锁存：同聊天/评论规则。 */
+        boolean profileHidden;
+        long profileMissSince;
+        String lastChatDiag = "";
+        String lastRailDiag = "";
+        /** 视频区收起成圆按钮（动画在玻璃层 spring 插值，柔和不跳）。
+         *  只视频上滑用；聊天/评论/别人主页是显隐完全隐藏，不套圆。 */
+        boolean feedCollapsed;
+        /** 点圆手动展开（只视频区圆按钮）。 */
+        boolean manualExpand;
+        /** 二级页显隐状态：true=Dock 已完全隐藏（动画中或已 GONE），
+         *  防每帧重启隐藏动画，返回时据此播显示动画。 */
+        boolean secondaryHidden;
+        float touchDownX;
+        float touchDownY;
+        boolean touchTracking;
         boolean lastBackdropEmpty;
         boolean dark;
         long darkAt;
@@ -406,7 +429,8 @@ public final class DouyinDockController {
             if (!FORCE_FALLBACK.containsKey(act)) {
                 try {
                     layer = IsoDock.create(act, Glass::log, i -> onTab(act, h, i),
-                            () -> { }, () -> { }, () -> { }, () -> { }, painter);
+                            () -> { }, () -> { }, () -> { },
+                            () -> onFeedExpand(act, h), painter);
                 } catch (Throwable t) {
                     LogBus.writeAlways("[抖音] 抖音:Compose 玻璃层创建异常 "
                             + t + "，改用 Canvas 兜底先挂 Dock");
@@ -929,7 +953,8 @@ public final class DouyinDockController {
                 }
             }
             // 页面状态 200ms 一扫（预算 3000），门控采样/竖条/控件。
-            if (h.pageState == null || now - h.lastPageScanAt >= 200L) {
+            long scanInterval = h.shownSelected == 3 ? 80L : 200L;
+            if (h.pageState == null || now - h.lastPageScanAt >= scanInterval) {
                 h.lastPageScanAt = now;
                 int sel = selectedIndex(h);
                 if (sel >= 0 && sel != 2) h.shownSelected = sel;
@@ -942,8 +967,86 @@ public final class DouyinDockController {
                 }
             }
             DouyinPageLogic.State st = h.pageState;
+            // 聊天显隐迟滞：认到聊天当场隐藏锁存；聊天内输入框/键盘
+            // 抖动导致一两扫认不到不恢复，消息列表强信号立刻恢复，
+            // 弱信号缺失满 800ms 才恢复，防反复跳动出现。
+            if (st != null) {
+                if (st.chatPage) {
+                    if (!h.chatHidden) {
+                        Glass.log("抖音:聊天隐藏 Dock 信号=" + st.chatSignals);
+                    }
+                    h.chatHidden = true;
+                    h.chatMissSince = 0L;
+                } else if (h.chatHidden && st.messageList) {
+                    h.chatHidden = false;
+                    h.chatMissSince = 0L;
+                    Glass.log("抖音:返回消息列表恢复 Dock 信号="
+                            + st.chatSignals);
+                } else if (h.chatHidden) {
+                    if (h.chatMissSince == 0L) h.chatMissSince = now;
+                    if (now - h.chatMissSince >= 800L) {
+                        h.chatHidden = false;
+                        h.chatMissSince = 0L;
+                        Glass.log("抖音:聊天信号消失满800ms恢复 Dock 信号="
+                                + st.chatSignals);
+                    }
+                }
+                String chatDiag = "聊天=" + st.chatPage + " 锁存="
+                        + h.chatHidden + " " + st.chatSignals;
+                if (!chatDiag.equals(h.lastChatDiag)) {
+                    h.lastChatDiag = chatDiag;
+                    Glass.log("抖音:聊天判定 " + chatDiag);
+                }
+            }
+            // 评论区同聊天迟滞：认到评论面板当场隐藏锁存恢复原生，
+            // 区内输入框/键盘抖动一两扫认不到不恢复，信号消失满
+            // 800ms 才恢复；输入框本身不抬不遮不误伤。
+            if (st != null) {
+                if (st.commentPanel) {
+                    if (!h.commentHidden) {
+                        Glass.log("抖音:评论区隐藏 Dock 恢复原生");
+                    }
+                    h.commentHidden = true;
+                    h.commentMissSince = 0L;
+                } else if (h.commentHidden) {
+                    if (h.commentMissSince == 0L) h.commentMissSince = now;
+                    if (now - h.commentMissSince >= 800L) {
+                        h.commentHidden = false;
+                        h.commentMissSince = 0L;
+                        Glass.log("抖音:评论区关闭恢复 Dock");
+                    }
+                }
+            }
+            if (st != null) {
+                if (st.profilePage) {
+                    if (!h.profileHidden) {
+                        Glass.log("抖音:别人主页隐藏 Dock 信号="
+                                + st.profileSignals);
+                    }
+                    h.profileHidden = true;
+                    h.profileMissSince = 0L;
+                } else if (h.profileHidden
+                        && !st.channel.isEmpty()
+                        && !st.profileSignalAny) {
+                    // 主页顶栏「关注」钮本身就是频道词：主页任一信号
+                    // 还在就不许频道信号解锁，否则锁存/解锁来回跳、
+                    // 刚刚看过等浮动控件被反复抬高还原。
+                    h.profileHidden = false;
+                    h.profileMissSince = 0L;
+                    Glass.log("抖音:返回视频频道恢复 Dock 频道="
+                            + st.channel);
+                } else if (h.profileHidden) {
+                    if (h.profileMissSince == 0L) h.profileMissSince = now;
+                    if (now - h.profileMissSince >= 800L) {
+                        h.profileHidden = false;
+                        h.profileMissSince = 0L;
+                        Glass.log("抖音:主页信号消失满800ms恢复 Dock");
+                    }
+                }
+            }
             boolean nativeRestore = st != null
-                    && (st.commentPanel || st.sidebar);
+                    && (st.commentPanel || st.sidebar || h.chatHidden
+                    || h.commentHidden || h.profileHidden);
             Activity top = DouyinEntry.topActivity();
             if (h.paused) {
                 if (act.hasWindowFocus() || top == act) h.paused = false;
@@ -954,16 +1057,52 @@ public final class DouyinDockController {
             }
             boolean otherOnTop = top != null && top != act
                     && !top.isFinishing() && !top.isDestroyed();
-            boolean show = !otherOnTop && !nativeRestore
+            boolean secondary = h.chatHidden || h.commentHidden
+                    || h.profileHidden;
+            boolean show = !otherOnTop && !nativeRestore && !secondary
                     && (h.bar == null || (h.bar.isAttachedToWindow()
                     && h.bar.getVisibility() == View.VISIBLE
                     && h.bar.getWidth() > 0));
+            if (!show && secondary && !otherOnTop) {
+                // 聊天/评论/别人主页是显隐：Dock 完全隐藏，不收成圆
+                // （收成圆只视频区上滑，用户特意说才套）。隐藏带淡出
+                // 下滑动画，锁存期内稳定不跳，返回播显示动画。
+                DouyinSelfMask.restore(h.bar);
+                DouyinPageLogic.restoreControls();
+                DouyinPageLogic.restoreChrome();
+                h.manualExpand = false;
+                if (h.feedCollapsed) {
+                    setCollapsed(h, false, "二级页显隐隐藏");
+                }
+                hideSecondary(act, h, h.chatHidden ? "聊天界面"
+                        : h.commentHidden ? "评论区" : "别人主页");
+                String stopDiag = "二级页Dock完全隐藏 控件抬高全停 已还原 抬高=0"
+                        + " 评论锁存=" + h.commentHidden
+                        + " 聊天锁存=" + h.chatHidden
+                        + " 主页锁存=" + h.profileHidden
+                        + " 主页判定=" + (st == null ? "无"
+                                : st.profilePage + "("
+                                        + st.profileSignals + ")")
+                        + " 隐藏=" + h.secondaryHidden;
+                if (!stopDiag.equals(h.lastRaiseDiag)) {
+                    h.lastRaiseDiag = stopDiag;
+                    Glass.log("抖音:控件抬高 " + stopDiag);
+                }
+                return;
+            }
             if (!show) {
                 // 评论面板/侧边栏：恢复原生行为（还原栏与控件、停采样）。
                 if (nativeRestore) {
                     DouyinSelfMask.restore(h.bar);
                     DouyinPageLogic.restoreControls();
                     DouyinPageLogic.restoreChrome();
+                    String stopDiag = "评论/聊天区控件抬高全停 已还原 抬高=0"
+                            + " 评论锁存=" + h.commentHidden
+                            + " 聊天锁存=" + h.chatHidden;
+                    if (!stopDiag.equals(h.lastRaiseDiag)) {
+                        h.lastRaiseDiag = stopDiag;
+                        Glass.log("抖音:控件抬高 " + stopDiag);
+                    }
                 }
                 hide(act, h);
                 return;
@@ -983,9 +1122,23 @@ public final class DouyinDockController {
                     return;
                 }
             }
+            boolean wasSecondaryHidden = h.secondaryHidden;
+            h.secondaryHidden = false;
             if (!isVisible(h)) show(act, h);
+            if (wasSecondaryHidden) showAnimated(h);
+            if (h.feedCollapsed
+                    && h.shownSelected != 0 && h.shownSelected != 1) {
+                setCollapsed(h, false, "切走视频格展开");
+            }
+            if (h.shield != null && !h.feedCollapsed) {
+                h.shield.setVisibility(View.VISIBLE);
+            }
             DouyinSelfMask.mask(h.bar);
             DouyinPageLogic.suppressChrome(h.bar);
+            if (!DouyinPageLogic.lastChromeDiag.equals(h.lastChromeDiag)) {
+                h.lastChromeDiag = DouyinPageLogic.lastChromeDiag;
+                Glass.log("抖音:底色 " + h.lastChromeDiag);
+            }
             boolean sizeChanged = decor.getWidth() != h.lastW
                     || decor.getHeight() != h.lastH;
             h.lastW = decor.getWidth();
@@ -994,8 +1147,12 @@ public final class DouyinDockController {
                 h.lastRailAt = now;
                 applyGeometry(act, h);
             }
-            boolean videoPage = st != null
-                    && st.railAllowed(h.shownSelected);
+            // 控件抬高门控只看视频格+非停采页，频道名认错不再连带
+            // 不抬（精选等视频频道也要抬）；竖条仍走 railAllowed。
+            boolean videoPage = st != null && !secondary
+                    && !st.profilePage && !st.chatPage
+                    && !st.commentPanel && !st.blockSampling()
+                    && (h.shownSelected == 0 || h.shownSelected == 1);
             String raiseDiag = DouyinPageLogic.applyControls(
                     decor, h.bar, h.dockTopPx, videoPage);
             if (!raiseDiag.equals(h.lastRaiseDiag)) {
@@ -1038,6 +1195,65 @@ public final class DouyinDockController {
         }
     }
 
+    private static void setCollapsed(Holder h, boolean collapsed,
+                                       String why) {
+        if (h.layer == null || h.feedCollapsed == collapsed) return;
+        h.feedCollapsed = collapsed;
+        try {
+            h.layer.setFeedCollapsed(collapsed);
+        } catch (Throwable ignored) {
+        }
+        Glass.log("抖音:Dock收起状态=" + (collapsed ? "收成圆按钮" : "展开")
+                + " 原因=" + why);
+    }
+
+    private static void onFeedExpand(Activity act, Holder h) {
+        // 点圆展开只视频区；二级页 Dock 完全隐藏，没有圆可点。
+        if (h.chatHidden || h.commentHidden || h.profileHidden) return;
+        h.manualExpand = true;
+        setCollapsed(h, false, "点圆展开");
+        if (h.shield != null) h.shield.setVisibility(View.VISIBLE);
+    }
+
+    /** 触摸旁观只看不拦：视频界面上滑收起、回滑展开。 */
+    public static void onHostTouch(Activity act,
+                                     android.view.MotionEvent e) {
+        try {
+            Holder h = act == null ? null : ALL.get(act);
+            if (h == null || h.layer == null) return;
+            int action = e.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                h.touchDownX = e.getRawX();
+                h.touchDownY = e.getRawY();
+                h.touchTracking = true;
+            } else if (action == android.view.MotionEvent.ACTION_MOVE
+                    && h.touchTracking) {
+                float dy = e.getRawY() - h.touchDownY;
+                float dx = e.getRawX() - h.touchDownX;
+                float density = act.getResources()
+                        .getDisplayMetrics().density;
+                boolean video = h.shownSelected == 0
+                        || h.shownSelected == 1;
+                if (video && !h.chatHidden && !h.commentHidden
+                        && !h.profileHidden
+                        && Math.abs(dy) > 60f * density
+                        && Math.abs(dy) > Math.abs(dx) * 1.5f) {
+                    h.touchTracking = false;
+                    if (dy < 0) {
+                        h.manualExpand = false;
+                        setCollapsed(h, true, "视频上滑");
+                    } else {
+                        setCollapsed(h, false, "视频回滑");
+                    }
+                }
+            } else if (action == android.view.MotionEvent.ACTION_UP
+                    || action == android.view.MotionEvent.ACTION_CANCEL) {
+                h.touchTracking = false;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void retarget(Activity act, Holder h, View row) {
         if (h.bar == null) {
             LogBus.writeAlways("[抖音] 抖音:原生栏后认到，压原生栏 "
@@ -1069,9 +1285,62 @@ public final class DouyinDockController {
         applyNavBar(act, h);
     }
 
+    /** 二级页完全隐藏：淡出下滑后 GONE，锁存期只播一次不反复。 */
+    private static void hideSecondary(Activity act, Holder h, String why) {
+        if (h.shield != null) h.shield.setVisibility(View.GONE);
+        if (h.backdrop != null) h.backdrop.setActive(false);
+        if (h.railBackdrop != null) h.railBackdrop.setActive(false);
+        if (h.layer != null && !h.sideRailSig.isEmpty()) {
+            h.sideRailSig = "";
+            h.railRegion = null;
+            h.layer.setSideRail(new Rect(), new Rect[0], new Bitmap[0]);
+            h.layer.setSideRailBackdrop(null, new Rect(), false);
+        }
+        View v = h.layer == null ? null : h.layer.view();
+        if (h.secondaryHidden) {
+            if (v != null && v.getVisibility() != View.VISIBLE) return;
+            if (v == null) return;
+            // 隐藏动画进行中，不重启。
+            if (v.getAlpha() < 1f) return;
+        }
+        h.secondaryHidden = true;
+        Glass.log("抖音:Dock完全隐藏 原因=" + why);
+        if (v == null || v.getVisibility() != View.VISIBLE) {
+            if (v != null) v.setVisibility(View.GONE);
+            return;
+        }
+        float dy = 18f * v.getResources().getDisplayMetrics().density;
+        v.animate().cancel();
+        v.animate().alpha(0f).translationY(dy).setDuration(160L)
+                .withEndAction(() -> {
+                    if (!h.secondaryHidden) return;
+                    v.setVisibility(View.GONE);
+                    v.setAlpha(1f);
+                    v.setTranslationY(0f);
+                }).start();
+    }
+
+    /** 返回显示动画：从下方淡入滑回，取消未播完的隐藏动画。 */
+    private static void showAnimated(Holder h) {
+        View v = h.layer == null ? null : h.layer.view();
+        if (v == null) return;
+        float dy = 18f * v.getResources().getDisplayMetrics().density;
+        v.animate().cancel();
+        v.setVisibility(View.VISIBLE);
+        v.setAlpha(0f);
+        v.setTranslationY(dy);
+        v.animate().alpha(1f).translationY(0f).setDuration(220L).start();
+        Glass.log("抖音:Dock返回显示动画");
+    }
+
     private static void hide(Activity act, Holder h) {
-        if (h.layer != null && h.layer.view() != null)
+        h.secondaryHidden = false;
+        if (h.layer != null && h.layer.view() != null) {
+            h.layer.view().animate().cancel();
+            h.layer.view().setAlpha(1f);
+            h.layer.view().setTranslationY(0f);
             h.layer.view().setVisibility(View.GONE);
+        }
         if (h.shield != null) h.shield.setVisibility(View.GONE);
         if (h.backdrop != null) h.backdrop.setActive(false);
         if (h.layer != null && !h.sideRailSig.isEmpty()) {
@@ -1180,7 +1449,12 @@ public final class DouyinDockController {
             h.layer.setGeometry(region, tabs, new Rect());
             if (h.shield != null) {
                 FrameLayout.LayoutParams lp;
-                if (h.bar != null) {
+                if (h.feedCollapsed) {
+                    int circle = dp(decor, 56f);
+                    lp = new FrameLayout.LayoutParams(circle, circle);
+                    lp.leftMargin = edge;
+                    lp.topMargin = Math.max(0, bottom - gap - circle);
+                } else if (h.bar != null) {
                     int[] loc = new int[2];
                     h.bar.getLocationInWindow(loc);
                     lp = new FrameLayout.LayoutParams(
@@ -2091,25 +2365,26 @@ public final class DouyinDockController {
         h.railOverlayWidth = overlayWidth;
         h.railPad = pad;
         try {
-            DouyinSideRailData rail = (h.pageState != null
-                    && h.pageState.railAllowed(h.shownSelected))
+            boolean railAllowed = h.pageState != null
+                    && h.pageState.railAllowed(h.shownSelected);
+            String railDiag = "页面=" + (h.pageState == null ? "无"
+                    : h.pageState.describe()) + " 竖条允许=" + railAllowed;
+            if (!railDiag.equals(h.lastRailDiag)) {
+                h.lastRailDiag = railDiag;
+                Glass.log("抖音:竖条判定 " + railDiag);
+            }
+            DouyinSideRailData rail = railAllowed
                     ? DouyinSideRail.scan(act) : null;
             if (rail != null && rail.rect != null && rail.rect.width() > 0
                     && rail.rect.height() > (int) (80f * density)) {
+                // 竖条单独一层锚定原生控件坐标，不上移不居中平移
+                // （旧版 railDy/dx 平移就是位置偏移、与触摸位错开）。
                 Rect railRect = new Rect(rail.rect);
                 railRect.offset(-overlayLoc[0], -overlayLoc[1]);
-                int railBottomLimit = top - (int) (4f * density);
-                int railDy = 0;
-                if (railRect.bottom > railBottomLimit) {
-                    railDy = railRect.bottom - railBottomLimit;
-                    railRect.offset(0, -railDy);
-                }
                 Rect[] itemRects = new Rect[rail.itemRects.length];
                 for (int i = 0; i < rail.itemRects.length; i++) {
                     itemRects[i] = new Rect(rail.itemRects[i]);
-                    itemRects[i].offset(-overlayLoc[0], -overlayLoc[1] - railDy);
-                    int dx = railRect.centerX() - itemRects[i].centerX();
-                    if (dx != 0) itemRects[i].offset(dx, 0);
+                    itemRects[i].offset(-overlayLoc[0], -overlayLoc[1]);
                 }
                 String railSig = rail.sig + "|" + railRect;
                 if (!railSig.equals(h.sideRailSig)) {
@@ -2147,6 +2422,9 @@ public final class DouyinDockController {
                 h.railRegion = null;
                 iso.setSideRail(new Rect(), new Rect[0], new Bitmap[0]);
                 iso.setSideRailBackdrop(null, new Rect(), false);
+                if (h.railBackdrop != null) h.railBackdrop.setActive(false);
+                Glass.log("抖音:竖条撤掉 原因=" + (railAllowed
+                        ? "未认到原生竖条" : "非视频页/主页作品页"));
             }
         } catch (Throwable ignored) {
         }

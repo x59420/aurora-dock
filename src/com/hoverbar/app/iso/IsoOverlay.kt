@@ -444,6 +444,8 @@ class IsoOverlay private constructor(
     private var labelTextSizeSpState by mutableFloatStateOf(12f)
     /** 选中（实心）标签指定色；0=跟实心图标主色（仅腾讯先锋推先锋绿）。 */
     private var selectedLabelColorState by mutableIntStateOf(0)
+    /** 选中胶囊表面色透明度；默认 0.1（QQ 动态格推 0.03 透图标原色）。 */
+    private var capsuleSurfaceAlphaState by mutableFloatStateOf(0.1f)
     private var selectedLabelGradient by mutableStateOf<List<Int>>(emptyList())
     private var selectedIndex by mutableIntStateOf(0)
     /** 隐藏玻璃背景：只留图标。 */
@@ -585,6 +587,7 @@ class IsoOverlay private constructor(
                     iconSizes = iconSizes,
                     labelTextSizeSp = labelTextSizeSpState,
                     selectedLabelColor = selectedLabelColorState,
+                    capsuleSurfaceAlpha = capsuleSurfaceAlphaState,
                     selectedLabelGradient = selectedLabelGradient,
                     selectedIndex = selectedIndex,
                     hideSurface = hideSurface.value,
@@ -745,6 +748,13 @@ class IsoOverlay private constructor(
     fun setSelectedLabelColor(color: Int) {
         if (disposed) return
         if (selectedLabelColorState != color) selectedLabelColorState = color
+    }
+
+    /** 选中胶囊表面色透明度；默认 0.1。 */
+    fun setCapsuleSurfaceAlpha(alpha: Float) {
+        if (disposed) return
+        val v = alpha.coerceIn(0f, 0.3f)
+        if (capsuleSurfaceAlphaState != v) capsuleSurfaceAlphaState = v
     }
 
     /** 选中标签渐变色标（左下→右上）；空=不用。仅 Instagram 官方图标渐变。 */
@@ -964,6 +974,7 @@ private fun GlassSurface(
     iconSizes: List<Float> = emptyList(),
     labelTextSizeSp: Float = 12f,
     selectedLabelColor: Int = 0,
+    capsuleSurfaceAlpha: Float = 0.1f,
     selectedLabelGradient: List<Int> = emptyList(),
     selectedIndex: Int,
     hideSurface: Boolean,
@@ -1322,6 +1333,7 @@ private fun GlassSurface(
                     accentOverride = 0,
                     onDraggingChanged = { dockDragging = it },
                     collapseProgress = collapseProgress,
+                    capsuleSurfaceAlpha = capsuleSurfaceAlpha,
                     onCollapsedTap = onFeedExpand
                 ) { activate, drag, collapse ->
                     // 拖动时高亮跟着手指那一颗走：progress 就是当前拖动位置，

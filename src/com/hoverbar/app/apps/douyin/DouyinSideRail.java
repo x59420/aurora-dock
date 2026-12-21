@@ -46,6 +46,8 @@ public final class DouyinSideRail {
     private static Rect[] cachedInkOffsets;
     private static String[] cachedBitmapKeys;
     private static long lastSeenAt;
+    private static DouyinSideRailData lastGood;
+    private static long lastGoodAt;
 
     private DouyinSideRail() {
     }
@@ -53,6 +55,11 @@ public final class DouyinSideRail {
     public static DouyinSideRailData scan(Activity act) {
         DouyinSideRailData rail = scanInner(act);
         if (rail == null) {
+            // 防闪烁：认漏一两扫先保持上次好竖条（800ms），不整条消失。
+            if (lastGood != null
+                    && SystemClock.uptimeMillis() - lastGoodAt < 800L) {
+                return lastGood;
+            }
             // 离开视频页超过 2.5 秒再回来，控件缓存作废重新认。
             if (cachedItems != null
                     && SystemClock.uptimeMillis() - lastSeenAt > 2500L) {
@@ -65,6 +72,8 @@ public final class DouyinSideRail {
             return null;
         }
         lastSeenAt = SystemClock.uptimeMillis();
+        lastGood = rail;
+        lastGoodAt = lastSeenAt;
         return rail;
     }
 
@@ -167,7 +176,7 @@ public final class DouyinSideRail {
                 if (cx < w * 0.80f || cy < h * 0.28f || cy > h * 0.90f) continue;
                 counts.add((TextView) v);
             }
-            if (counts.size() < 3 && semantic.size() < 4) {
+            if (counts.size() < 3 && semantic.size() < 3) {
                 // 以前静默返回，日志里看不出是没认到还是被门控挡了。
                 String diag = "counts=" + counts.size() + " 预算余=" + budget;
                 if (!diag.equals(lastDiagSig)) {
@@ -215,7 +224,7 @@ public final class DouyinSideRail {
                 itemCounts.add(null);
                 texts.add("");
             }
-            if (items.size() < 4) {
+            if (items.size() < 3) {
                 String diag = "竖条缺颗不罩玻璃 counts=" + counts.size()
                         + " semantic=" + semantic.size()
                         + " items=" + items.size();
@@ -258,7 +267,7 @@ public final class DouyinSideRail {
                 sortedRects.add(r);
                 sortedTexts.add(texts.get(i));
             }
-            if (sortedItems.size() < 4 || sortedItems.size() > 6) return null;
+            if (sortedItems.size() < 3 || sortedItems.size() > 6) return null;
 
             // 缺颗补认（截图 8302/8303：竖条只有赞/收藏/分享，评论不见）：
             // 评论计数常被扫描漏掉（文字形态/容器尺寸对不上判据），列里
@@ -285,7 +294,7 @@ public final class DouyinSideRail {
                     break;
                 }
             }
-            if (sortedItems.size() < 4) {
+            if (sortedItems.size() < 3) {
                 String diag = "竖条缺颗不罩玻璃 counts=" + counts.size()
                         + " items=" + items.size()
                         + " sorted=" + sortedItems.size() + " texts=" + sortedTexts;
@@ -313,7 +322,7 @@ public final class DouyinSideRail {
     private static DouyinSideRailData buildRail(List<View> sortedItems, List<String> sortedTexts,
                                       int w, int h, float d) {
         int n = sortedItems.size();
-        if (n < 4 || n > 6) return null;
+        if (n < 3 || n > 6) return null;
         int[] loc = new int[2];
         List<Rect> sortedRects = new ArrayList<>();
         for (View item : sortedItems) {
@@ -334,7 +343,9 @@ public final class DouyinSideRail {
             cachedInkOffsets = new Rect[n];
             cachedBitmapKeys = new String[n];
         }
-        Bitmap[] bitmaps = new Bitmap[n];
+        List<Bitmap> keptBitmaps = new ArrayList<>();
+        List<Rect> keptRects = new ArrayList<>();
+        List<String> keptTexts = new ArrayList<>();
         Rect ink = null;
         for (int i = 0; i < n; i++) {
             View item = sortedItems.get(i);
@@ -345,30 +356,34 @@ public final class DouyinSideRail {
             if (cachedBitmaps[i] == null || cachedBitmaps[i].isRecycled()
                     || !key.equals(cachedBitmapKeys[i])) {
                 cachedBitmaps[i] = capture(item);
-                if (cachedBitmaps[i] == null) return null;
+                if (cachedBitmaps[i] == null) continue;
                 cachedInkOffsets[i] = alphaBounds(cachedBitmaps[i]);
                 if (cachedInkOffsets[i] == null
                         || cachedInkOffsets[i].width() < 4
                         || cachedInkOffsets[i].height() < 4) {
                     Glass.logPublic("Dock:抖音竖条第" + i
-                            + "颗抓图墨迹为空，不罩玻璃 text="
+                            + "颗抓图墨迹为空，该颗不罩其余照罩 text="
                             + sortedTexts.get(i));
                     cachedBitmaps[i] = null;
-                    return null;
+                    continue;
                 }
                 cachedBitmapKeys[i] = key;
             }
-            bitmaps[i] = cachedBitmaps[i];
+            if (cachedBitmaps[i] == null) continue;
             Rect b = cachedInkOffsets[i];
             if (b == null) continue;
+            keptBitmaps.add(cachedBitmaps[i]);
+            keptRects.add(sortedRects.get(i));
+            keptTexts.add(sortedTexts.get(i));
             Rect placed = new Rect(b);
             placed.offset(sortedRects.get(i).left, sortedRects.get(i).top);
             if (ink == null) ink = placed;
             else ink.union(placed);
         }
+        if (keptBitmaps.size() < 2) return null;
         if (ink == null) {
-            ink = new Rect(sortedRects.get(0));
-            for (Rect r : sortedRects) ink.union(r);
+            ink = new Rect(keptRects.get(0));
+            for (Rect r : keptRects) ink.union(r);
         }
         // 玻璃矩形：以墨迹中心为中心，上下边距=左右边距（等距）。
         // 四边距离稍远一点（用户 2026-12-17，截图 8303）：宽 44->50dp、
@@ -381,17 +396,13 @@ public final class DouyinSideRail {
                 Math.max(0, ink.top - pad),
                 railRight,
                 Math.min(h, ink.bottom + pad));
-        int dx = rail.centerX() - ink.centerX();
-        if (dx != 0) {
-            for (Rect r : sortedRects) r.offset(dx, 0);
-        }
+        // 锚定原生坐标：玻璃矩形贴墨迹算，控件矩形不平移（平移即偏移、
+        // 与原生触摸位错开，用户 2026-12-21 竖条位置偏移）。
         StringBuilder sb = new StringBuilder();
         sb.append(rail).append('|');
-        for (int i = 0; i < n; i++) {
-            View it = sortedItems.get(i);
-            sb.append(sortedRects.get(i)).append(':').append(sortedTexts.get(i))
-                    .append(it.isSelected() ? 'S' : '-')
-                    .append(it.isActivated() ? 'A' : '-').append(';');
+        for (int i = 0; i < keptRects.size(); i++) {
+            sb.append(keptRects.get(i)).append(':').append(keptTexts.get(i))
+                    .append(';');
         }
         // 1 秒一桶：点赞后红心/计数变化最多晚 1 秒同步进玻璃。
         sb.append(SystemClock.uptimeMillis() / 1000L);
@@ -399,12 +410,13 @@ public final class DouyinSideRail {
         String logSig = sig.substring(0, sig.lastIndexOf('|') + 1) + n;
         if (!logSig.equals(lastSig)) {
             lastSig = logSig;
-            Glass.logPublic("Dock:抖音竖玻璃条=" + n
-                    + " rect=" + rail + " 边距=" + Math.round(pad / d)
-                    + "dp 计数=" + sortedTexts);
+            Glass.logPublic("Dock:抖音竖玻璃条=" + keptBitmaps.size()
+                    + "/" + n + " rect=" + rail + " 边距=" + Math.round(pad / d)
+                    + "dp 计数=" + keptTexts + " 坐标=" + keptRects);
         }
         return new DouyinSideRailData(rail,
-                sortedRects.toArray(new Rect[0]), bitmaps, sig);
+                keptRects.toArray(new Rect[0]),
+                keptBitmaps.toArray(new Bitmap[0]), sig);
     }
 
     /** 空档里补认缺的那颗控件（评论）：右列对齐、可点或带图标。 */

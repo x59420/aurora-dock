@@ -107,6 +107,10 @@ public interface DockLayer {
     default void setSelectedLabelColor(int color) {
     }
 
+    /** 选中胶囊表面色透明度；默认 0.1，调低让图标原色透出来。仅声明的宿主推。 */
+    default void setCapsuleSurfaceAlpha(float alpha) {
+    }
+
     /** 选中标签渐变色标（左下→右上）；null/空=不用。仅 Instagram 推官方图标渐变。 */
     default void setSelectedLabelGradient(int[] colors) {
     }

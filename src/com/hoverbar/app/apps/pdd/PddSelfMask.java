@@ -564,6 +564,11 @@ public final class PddSelfMask {
         synchronized (ORIGINAL) {
             a = ORIGINAL.remove(v);
         }
+        // 逐帧压暗名单一并注销：只移 ORIGINAL 时 enforceFrame 每帧
+        // 把刚救回的 alpha 再压 0（个人中心钮救援后仍不见的一条路）。
+        synchronized (ALPHA_KILLED) {
+            ALPHA_KILLED.remove(v);
+        }
         try {
             v.setAlpha(a == null ? 1f : a);
         } catch (Throwable ignored) {

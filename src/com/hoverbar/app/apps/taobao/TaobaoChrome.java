@@ -1,6 +1,8 @@
 package com.hoverbar.app.apps.taobao;
 
 import android.app.Activity;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -61,6 +63,17 @@ public final class TaobaoChrome {
     private static final WeakHashMap<View, Float> TB_SETTLE_BASE = new WeakHashMap<View, Float>();
     private static final WeakHashMap<View, Integer> TB_SETTLE_BOTTOM =
             new WeakHashMap<View, Integer>();
+    /** 结算散件组（空车 Weex 平铺无整行容器时全选/合计/结算等散件一起钉）。 */
+    private static final WeakHashMap<Activity, ArrayList<View>> TB_SETTLE_GROUP =
+            new WeakHashMap<Activity, ArrayList<View>>();
+    private static String TB_SETTLE_DIAG = "";
+    /** 结算栏随行底色层原背景/原 alpha：抬高时摘掉，切走还原（用户
+     * 2026-12-21：抬高不能带底色上来和下面连成一片）。 */
+    private static final WeakHashMap<View, Drawable> TB_SETTLE_BG_ORIG =
+            new WeakHashMap<View, Drawable>();
+    private static final WeakHashMap<View, Float> TB_SETTLE_ALPHA_ORIG =
+            new WeakHashMap<View, Float>();
+    private static String TB_SETTLE_BG_DIAG = "底色未摘";
 
     /**
      * 淘宝购物车（第 4 格）只做一件事：内容铺到底（用户 2026-12-21 定）。
@@ -181,6 +194,10 @@ public final class TaobaoChrome {
             // 结算栏钉位：宿主重排/动画刷掉位移时绘制前写回，恒在 Dock 上方。
             View settle = TB_SETTLE.get(act);
             if (settle != null && settle.isAttachedToWindow()) pinSettle(settle);
+            ArrayList<View> group = TB_SETTLE_GROUP.get(act);
+            if (group != null) for (View gv : group) {
+                if (gv.isAttachedToWindow()) pinSettle(gv);
+            }
         } catch (Throwable ignored) {
         } finally {
             TB_FAST_IN = false;
@@ -361,32 +378,76 @@ public final class TaobaoChrome {
             diag.append(" feed未认到");
         }
 
-        // 2) 结算栏钉 Dock 上方 4dp：按全选/合计/结算文案认整行，只挪这一行。
+        // 2) 结算栏是单独一层浮在铺到底的内容上面：只挪这一层钉 Dock 上方
+        // 4dp，不挤压内容高度，商品内容从结算栏与 Dock 下面穿过可见，
+        // 结算栏底下不留白带。整行容器优先；空车 Weex 平铺无整行时
+        // 全选/合计/结算散件组一起钉（2026-12-21 真机空车整行贴屏底没抬，
+        // 旧认法只认整宽容器，散件平铺认不到就不抬）。
         if (dockTop > 0) {
+            int targetBottom = dockTop - (int) (4f * d);
             View settle = TB_SETTLE.get(act);
-            if (settle == null || !settle.isAttachedToWindow() || !settle.isShown()) {
+            ArrayList<View> group = TB_SETTLE_GROUP.get(act);
+            boolean groupAlive = group != null && !group.isEmpty()
+                    && group.get(0).isAttachedToWindow() && group.get(0).isShown();
+            if ((settle == null || !settle.isAttachedToWindow() || !settle.isShown())
+                    && !groupAlive) {
                 settle = findSettleRow(cart, cartW, d);
-                if (settle != null) TB_SETTLE.put(act, settle);
+                if (settle != null) {
+                    TB_SETTLE.put(act, settle);
+                    TB_SETTLE_GROUP.remove(act);
+                    group = null;
+                } else {
+                    group = findSettleGroup(cart, decor, bar, d, dockTop);
+                    if (group != null && !group.isEmpty()) {
+                        TB_SETTLE_GROUP.put(act, group);
+                        TB_SETTLE.remove(act);
+                        settle = null;
+                    }
+                }
             }
             if (settle != null && settle.isAttachedToWindow()) {
-                int targetBottom = dockTop - (int) (4f * d);
                 TB_SETTLE_BOTTOM.put(settle, targetBottom);
                 if (!TB_SETTLE_BASE.containsKey(settle)) {
                     TB_SETTLE_BASE.put(settle, settle.getTranslationY());
                 }
+                stripSettleRowBackground(settle, cartW, d);
+                try { settle.bringToFront(); } catch (Throwable ignored) {}
                 pinSettle(settle);
                 int[] sl = new int[2];
                 settle.getLocationInWindow(sl);
-                diag.append(" 结算行底=").append(sl[1] + settle.getHeight())
+                diag.append(" 结算认到=整行 行底=").append(sl[1] + settle.getHeight())
                         .append(" 目标底=").append(targetBottom)
-                        .append(" 位移=").append(Math.round(settle.getTranslationY()));
-                if (!TB_CART_LOGGED) {
-                    TB_CART_LOGGED = true;
-                    Glass.log("Dock:淘宝购物车已铺底，结算栏钉 Dock 上方（目标底 "
-                            + targetBottom + "，dockTop " + dockTop + "）");
+                        .append(" 位移=").append(Math.round(settle.getTranslationY()))
+                        .append(" ").append(TB_SETTLE_BG_DIAG)
+                        .append(" ").append(TB_SETTLE_DIAG);
+                logCartOnce(targetBottom, dockTop);
+            } else if (group != null && !group.isEmpty()) {
+                stripSettleGroupBackground(group, cartW, d, dockTop);
+                int maxBottom = 0;
+                float firstShift = 0f;
+                for (View gv : group) {
+                    if (!gv.isAttachedToWindow()) continue;
+                    TB_SETTLE_BOTTOM.put(gv, targetBottom
+                            - settleGroupBottomOffset(group, gv));
+                    if (!TB_SETTLE_BASE.containsKey(gv)) {
+                        TB_SETTLE_BASE.put(gv, gv.getTranslationY());
+                    }
+                    try { gv.bringToFront(); } catch (Throwable ignored) {}
+                    pinSettle(gv);
+                    int[] gl = new int[2];
+                    gv.getLocationInWindow(gl);
+                    maxBottom = Math.max(maxBottom, gl[1] + gv.getHeight());
+                    firstShift = gv.getTranslationY();
                 }
+                diag.append(" 结算认到=散件组 件数=").append(group.size())
+                        .append(" 行底=").append(maxBottom)
+                        .append(" 目标底=").append(targetBottom)
+                        .append(" 位移=").append(Math.round(firstShift))
+                        .append(" ").append(TB_SETTLE_BG_DIAG)
+                        .append(" ").append(TB_SETTLE_DIAG);
+                logCartOnce(targetBottom, dockTop);
             } else {
-                diag.append(" 结算行未认到");
+                diag.append(" 结算行未认到 ").append(TB_SETTLE_DIAG);
             }
         }
         TB_DIAG_CART = diag.toString();
@@ -452,7 +513,247 @@ public final class TaobaoChrome {
         return best;
     }
 
-    /** 切走购物车完整还原：列表高度/内边距、结算行位移都回宿主原值。 */
+
+    private static void logCartOnce(int targetBottom, int dockTop) {
+        if (TB_CART_LOGGED) return;
+        TB_CART_LOGGED = true;
+        Glass.log("Dock:淘宝购物车已铺底，结算栏钉 Dock 上方（目标底 "
+                + targetBottom + "，dockTop " + dockTop + "）");
+    }
+
+    /** 散件相对组底的偏移：组底钉目标线，各件保持原相对位置。 */
+    private static int settleGroupBottomOffset(ArrayList<View> group, View self) {
+        int groupBottom = Integer.MIN_VALUE;
+        int selfBottom = 0;
+        for (View gv : group) {
+            int[] loc = new int[2];
+            gv.getLocationInWindow(loc);
+            int bottom = loc[1] + gv.getHeight() - Math.round(gv.getTranslationY());
+            groupBottom = Math.max(groupBottom, bottom);
+            if (gv == self) selfBottom = bottom;
+        }
+        return groupBottom - selfBottom;
+    }
+
+    /**
+     * 散件认结算组：购物车根（认不到再 decor，排除原生底栏子树）里找
+     * 全选/合计/结算文案或 contentDescription，至少命中两类且底边在
+     * Dock 上沿以下，才把同父级、纵向落在同一带、高度不超过 100dp 的
+     * 散件（勾选框/文案/橙钮）收成一组一起钉。列表大容器不收。
+     */
+    private static ArrayList<View> findSettleGroup(View cart, View decor,
+                                                   ViewGroup bar, float d, int dockTop) {
+        String[] keys = {"全选", "合计", "结算"};
+        for (int scope = 0; scope < 2; scope++) {
+            View root = scope == 0 ? cart : decor;
+            if (root == null) continue;
+            ArrayList<View> hits = new ArrayList<View>();
+            boolean[] keyHit = new boolean[keys.length];
+            ArrayList<View> stack = new ArrayList<View>();
+            stack.add(root);
+            int visited = 0;
+            while (!stack.isEmpty() && visited++ < 6000) {
+                View v = stack.remove(stack.size() - 1);
+                if (v == null || v == bar) continue;
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+                if (!v.isShown() || v.getHeight() <= 0) continue;
+                String text = null;
+                if (v instanceof android.widget.TextView) {
+                    CharSequence cs = ((android.widget.TextView) v).getText();
+                    if (cs != null) text = cs.toString();
+                }
+                if (text == null && v.getContentDescription() != null) {
+                    text = v.getContentDescription().toString();
+                }
+                if (text == null) continue;
+                for (int i = 0; i < keys.length; i++) {
+                    if (text.contains(keys[i])) {
+                        keyHit[i] = true;
+                        if (!hits.contains(v)) hits.add(v);
+                    }
+                }
+            }
+            int kinds = 0;
+            for (boolean b : keyHit) if (b) kinds++;
+            TB_SETTLE_DIAG = "散件探 scope=" + (scope == 0 ? "购物车根" : "decor")
+                    + " 命中类=" + kinds + "/3 件=" + hits.size();
+            if (kinds < 2 || hits.isEmpty()) continue;
+            int bandTop = Integer.MAX_VALUE;
+            int bandBottom = Integer.MIN_VALUE;
+            for (View h : hits) {
+                int[] loc = new int[2];
+                h.getLocationInWindow(loc);
+                bandTop = Math.min(bandTop, loc[1]);
+                bandBottom = Math.max(bandBottom, loc[1] + h.getHeight());
+            }
+            // 结算带必须压在 Dock 上沿以下（贴屏底那行），防误认页面中部文案。
+            if (bandBottom <= dockTop) continue;
+            ArrayList<View> group = new ArrayList<View>();
+            for (View h : hits) if (!group.contains(h)) group.add(h);
+            // 同父级散件：勾选框、橙钮等无文案件，纵向中心落带内才收。
+            for (View h : hits) {
+                ViewParent parent = h.getParent();
+                if (!(parent instanceof ViewGroup)) continue;
+                ViewGroup pg = (ViewGroup) parent;
+                for (int i = 0; i < pg.getChildCount(); i++) {
+                    View sib = pg.getChildAt(i);
+                    if (sib == null || group.contains(sib) || !sib.isShown()) continue;
+                    if (sib.getHeight() <= 0 || sib.getHeight() > 100f * d) continue;
+                    int[] loc = new int[2];
+                    sib.getLocationInWindow(loc);
+                    int centerY = loc[1] + sib.getHeight() / 2;
+                    if (centerY >= bandTop - 8f * d && centerY <= bandBottom + 8f * d) {
+                        group.add(sib);
+                    }
+                }
+            }
+            return group;
+        }
+        return null;
+    }
+
+
+    /**
+     * 抬高不带底色（用户 2026-12-21）：以前结算栏抬高会带一层底色
+     * 上来和下面连成一片。结算栏是单独一层，只挪它本身；整行容器
+     * 自己的背景、行内整宽无文案底色子层、散件组里的整宽底色件、
+     * 以及只包结算带的矮父级背景，抬高期间摘掉透明化，结算栏与
+     * Dock 之间透铺到底的商品内容。橙色结算钮自身颜色、勾选框、
+     * 文案不动：带饱和色的背景（橙钮）不摘，小件非纯色背景不摘。
+     * 原背景/alpha 记账，切走购物车完整还原。
+     */
+    private static void stripSettleRowBackground(View row, int cartW, float d) {
+        int stripped = 0;
+        // 整行容器自身背景就是那层整宽底色，随行挪必然带上来。
+        if (clearSettleBackground(row)) stripped++;
+        if (row instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) row;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View child = g.getChildAt(i);
+                if (child == null || child.getWidth() < cartW * 0.8f) continue;
+                if (child.getHeight() < row.getHeight() * 0.6f) continue;
+                if (hasSettleText(child) || child.isClickable()) continue;
+                if (clearSettleBackground(child)) stripped++;
+                if (child instanceof android.widget.ImageView
+                        && fadeSettleLayer(child)) stripped++;
+            }
+        }
+        // 只包结算带的矮父级：背景留在原地也会在 Dock 后连成白带。
+        ViewParent parent = row.getParent();
+        if (parent instanceof View) {
+            View pv = (View) parent;
+            if (pv.getWidth() >= cartW * 0.8f && pv.getHeight() <= 140f * d
+                    && clearSettleBackground(pv)) stripped++;
+        }
+        TB_SETTLE_BG_DIAG = "底色已摘=" + stripped;
+    }
+
+    private static void stripSettleGroupBackground(ArrayList<View> group,
+                                                   int cartW, float d, int dockTop) {
+        int stripped = 0;
+        for (View gv : group) {
+            if (gv == null) continue;
+            boolean wide = gv.getWidth() >= cartW * 0.8f;
+            if (wide && !hasSettleText(gv) && !gv.isClickable()) {
+                // 整宽无文案散件就是底色层本身，摘背景、图片层淡掉。
+                if (clearSettleBackground(gv)) stripped++;
+                if (gv instanceof android.widget.ImageView
+                        && fadeSettleLayer(gv)) stripped++;
+            } else if (isNeutralOpaqueBackground(gv.getBackground())) {
+                // 文案/勾选小件只摘中性纯色底（白/黑带），橙钮饱和色保护。
+                if (clearSettleBackground(gv)) stripped++;
+            }
+        }
+        // 散件共同父级只包结算带（矮、整宽、底压 Dock 以下）时，
+        // 父级背景不摘会在原地留一层和 Dock 连着的底色。
+        View first = group.isEmpty() ? null : group.get(0);
+        ViewParent parent = first == null ? null : first.getParent();
+        if (parent instanceof View) {
+            View pv = (View) parent;
+            int[] loc = new int[2];
+            pv.getLocationInWindow(loc);
+            if (pv.getWidth() >= cartW * 0.8f && pv.getHeight() <= 140f * d
+                    && loc[1] + pv.getHeight() > dockTop
+                    && clearSettleBackground(pv)) stripped++;
+        }
+        TB_SETTLE_BG_DIAG = "底色已摘=" + stripped;
+    }
+
+    private static boolean hasSettleText(View v) {
+        if (v instanceof android.widget.TextView) {
+            CharSequence cs = ((android.widget.TextView) v).getText();
+            if (cs != null && cs.length() > 0) return true;
+        }
+        CharSequence cd = v.getContentDescription();
+        return cd != null && cd.length() > 0;
+    }
+
+    /** 中性不透明纯色背景（白/灰/黑带）：通道差小才算底色，
+     * 橙色结算钮这类饱和色返回 false，永不摘。 */
+    private static boolean isNeutralOpaqueBackground(Drawable bg) {
+        if (!(bg instanceof ColorDrawable)) return false;
+        int color = ((ColorDrawable) bg).getColor();
+        int a = (color >>> 24) & 0xFF;
+        if (a < 200) return false;
+        int r = (color >> 16) & 0xFF, g = (color >> 8) & 0xFF, b = color & 0xFF;
+        int max = Math.max(r, Math.max(g, b));
+        int min = Math.min(r, Math.min(g, b));
+        return max - min <= 24;
+    }
+
+    /** 摘背景并记原值；宿主重设背景时更新记账再摘。返回是否摘掉一层。 */
+    private static boolean clearSettleBackground(View v) {
+        try {
+            Drawable cur = v.getBackground();
+            if (cur == null) return TB_SETTLE_BG_ORIG.containsKey(v);
+            if (!TB_SETTLE_BG_ORIG.containsKey(v)
+                    || TB_SETTLE_BG_ORIG.get(v) != cur) {
+                TB_SETTLE_BG_ORIG.put(v, cur);
+            }
+            v.setBackground(null);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean fadeSettleLayer(View v) {
+        try {
+            if (!TB_SETTLE_ALPHA_ORIG.containsKey(v)) {
+                TB_SETTLE_ALPHA_ORIG.put(v, v.getAlpha());
+            }
+            if (v.getAlpha() != 0f) v.setAlpha(0f);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 切走购物车还原结算栏底色层原背景/alpha。 */
+    private static void restoreSettleBackground() {
+        try {
+            ArrayList<View> bgViews = new ArrayList<View>(TB_SETTLE_BG_ORIG.keySet());
+            for (View v : bgViews) {
+                Drawable orig = TB_SETTLE_BG_ORIG.remove(v);
+                if (v != null && orig != null && v.getBackground() == null) {
+                    v.setBackground(orig);
+                }
+            }
+            ArrayList<View> alphaViews =
+                    new ArrayList<View>(TB_SETTLE_ALPHA_ORIG.keySet());
+            for (View v : alphaViews) {
+                Float orig = TB_SETTLE_ALPHA_ORIG.remove(v);
+                if (v != null && orig != null) v.setAlpha(orig.floatValue());
+            }
+            TB_SETTLE_BG_DIAG = "底色未摘";
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 切走购物车完整还原：列表高度/内边距、结算行位移、底色层都回宿主原值。 */
     private static void restoreCart(Activity act) {
         try {
             View feed = TB_FEED.get(act);
@@ -481,6 +782,16 @@ public final class TaobaoChrome {
                     settle.setTranslationY(base.floatValue());
                 }
             }
+            ArrayList<View> group = TB_SETTLE_GROUP.remove(act);
+            if (group != null) for (View gv : group) {
+                TB_SETTLE_BOTTOM.remove(gv);
+                Float base = TB_SETTLE_BASE.remove(gv);
+                TaobaoLayoutGuard.release(gv, TaobaoLayoutGuard.TRANSLATION_Y);
+                if (base != null && gv.getTranslationY() != base.floatValue()) {
+                    gv.setTranslationY(base.floatValue());
+                }
+            }
+            restoreSettleBackground();
             TB_DIAG_CART += " 已还原";
         } catch (Throwable ignored) {
         }

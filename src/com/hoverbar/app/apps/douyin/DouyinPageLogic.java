@@ -44,18 +44,30 @@ public final class DouyinPageLogic {
         public boolean sidebar;
         public boolean commentPanel;
         public boolean messageComposer;
+        /** 聊天会话界面（消息格点进会话）：Dock 收起。 */
+        public boolean chatPage;
+        /** 消息列表强信号：返回列表时立刻恢复 Dock，不等迟滞。 */
+        public boolean messageList;
+        public String chatSignals = "";
         public boolean profile;
+        /** 他人主页/作品网格页：竖条不出，Dock 照常。 */
+        public boolean profilePage;
+        /** 主页任一信号（搜作品/作品数/关注钮/获赞粉丝）：锁存解锁门。 */
+        public boolean profileSignalAny;
+        public String profileSignals = "";
         public long scanCostMs;
         public int scanned;
 
         /** 视频采样门控：这些页面该停就停。 */
         public boolean blockSampling() {
             return shop || groupBuy || sidebar || commentPanel
-                    || messageComposer || profile;
+                    || messageComposer || chatPage || profile
+                    || profilePage;
         }
 
         /** 右侧竖条只在视频频道。 */
         public boolean railAllowed(int selectedTab) {
+            if (profilePage || chatPage || commentPanel) return false;
             if (blockSampling()) return false;
             if (selectedTab == 1) return true;
             if (selectedTab != 0) return false;
@@ -66,7 +78,10 @@ public final class DouyinPageLogic {
             return "频道=" + (channel.isEmpty() ? "无" : channel)
                     + " 商城=" + shop + " 团购=" + groupBuy
                     + " 侧边栏=" + sidebar + " 评论面板=" + commentPanel
-                    + " 消息输入=" + messageComposer + " 主页=" + profile
+                    + " 消息输入=" + messageComposer + " 聊天=" + chatPage
+                    + "(" + chatSignals + ") 消息列表=" + messageList
+                    + " 主页=" + profile + " 主页作品页=" + profilePage
+                    + "(" + profileSignals + ")"
                     + " 扫描=" + scanned + " 耗时=" + scanCostMs + "ms";
         }
     }
@@ -226,28 +241,41 @@ public final class DouyinPageLogic {
      * （底色装饰）alpha 压零并登记还原。保护：带文字/可点子项的
      * 兄弟层不压（那是内容不是底色），高过栏 1.5 倍的不压。
      */
+    public static String lastChromeDiag = "";
+
     public static void suppressChrome(View bar) {
         if (bar == null) return;
+        int cleared = 0;
+        int suppressed = 0;
         try {
+            if (bar.getBackground() != null) cleared++;
             clearBg(bar);
             View cur = bar;
-            for (int level = 0; level < 2; level++) {
+            // 底色只摘原生底栏层：栏本体+祖先壳背景全摘（视频铺到
+            // Dock 后面透出来），兄弟整宽底色带压零；带文字/可点的
+            // 兄弟是控件内容不压，视频画面本身不在栏祖先链上不动。
+            for (int level = 0; level < 6; level++) {
                 if (!(cur.getParent() instanceof ViewGroup)) break;
                 ViewGroup parent = (ViewGroup) cur.getParent();
+                if (parent.getBackground() != null) cleared++;
                 clearBg(parent);
                 for (int i = 0; i < parent.getChildCount(); i++) {
                     View child = parent.getChildAt(i);
                     if (child == cur) continue;
                     if (child.getWidth() < bar.getWidth() * 0.8f) continue;
-                    if (child.getHeight() > bar.getHeight() * 1.5f) continue;
+                    if (child.getHeight() > bar.getHeight() * 2.5f) continue;
                     if (hasTextOrClickable(child, 0)) continue;
                     if (!CHROME_ALPHA.containsKey(child)) {
                         CHROME_ALPHA.put(child, child.getAlpha());
                     }
-                    if (child.getAlpha() != 0f) child.setAlpha(0f);
+                    if (child.getAlpha() != 0f) {
+                        child.setAlpha(0f);
+                        suppressed++;
+                    }
                 }
                 cur = parent;
             }
+            lastChromeDiag = "摘背景=" + cleared + " 压底色带=" + suppressed;
         } catch (Throwable ignored) {
         }
     }
@@ -319,6 +347,15 @@ public final class DouyinPageLogic {
         boolean commentInput = false;
         boolean commentSend = false;
         boolean sidebarHit = false;
+        boolean chatInput = false;
+        boolean holdTalk = false;
+        boolean chatSend = false;
+        int listSignals = 0;
+        boolean commentTitle = false;
+        boolean searchWorks = false;
+        boolean worksCount = false;
+        boolean followBtn = false;
+        boolean profileStats = false;
         while (!stack.isEmpty() && st.scanned < 3000) {
             View v = stack.pop();
             int depth = depths.pop();
@@ -346,6 +383,23 @@ public final class DouyinPageLogic {
                         || hs.contains("发消息") || hs.contains("发送")) {
                     commentInput = true;
                 }
+                // 聊天会话输入框语义（评论框的说点什么/评论不算）。
+                if (hs.contains("搜索") && hs.contains("作品")) {
+                    searchWorks = true;
+                }
+                if ((hs.contains("发消息") || hs.contains("发送消息")
+                        || hs.contains("输入消息"))
+                        && !hs.contains("评论")) {
+                    chatInput = true;
+                }
+            }
+            CharSequence cd = v.getContentDescription();
+            if (cd != null && v.isShown()) {
+                String cds = cd.toString().trim();
+                if (cds.contains("按住说话")) holdTalk = true;
+                if (cds.contains("发送消息") || cds.contains("发消息")) {
+                    chatSend = true;
+                }
             }
             if (!(v instanceof TextView) || !v.isShown()) continue;
             CharSequence cs = ((TextView) v).getText();
@@ -366,6 +420,31 @@ public final class DouyinPageLogic {
                 }
             }
             if ("发送".equals(text) && loc[1] > h * 0.5f) commentSend = true;
+            if (text.contains("按住说话")) holdTalk = true;
+            if (text.contains("搜索") && text.contains("作品")) {
+                searchWorks = true;
+            }
+            if (text.startsWith("作品")
+                    && text.replaceAll("[^0-9]", "").length() > 0) {
+                worksCount = true;
+            }
+            if (loc[1] < h * 0.25f && (text.contains("关注")
+                    && text.length() <= 6)) {
+                followBtn = true;
+            }
+            if ("获赞".equals(text) || "粉丝".equals(text)) {
+                profileStats = true;
+            }
+            if (text.contains("全部评论") || text.contains("热门评论")
+                    || text.contains("最新评论") || text.endsWith("条评论")) {
+                commentTitle = true;
+            }
+            // 消息列表强信号（会话列表页才有，聊天页没有）。
+            if ("互动消息".equals(text) || "私信助手".equals(text)
+                    || "消息通知".equals(text) || "搜索联系人".equals(text)
+                    || "朋友私信".equals(text)) {
+                listSignals++;
+            }
             if (loc[0] < w * 0.7f && ("我的订单".equals(text)
                     || "设置".equals(text) && loc[1] > h * 0.6f
                     || "观看历史".equals(text) || "离线缓存".equals(text))) {
@@ -376,9 +455,24 @@ public final class DouyinPageLogic {
         st.shop = "商城".equals(bestChannel);
         st.groupBuy = "团购".equals(bestChannel);
         st.sidebar = sidebarHit;
-        st.commentPanel = commentInput && commentSend;
+        st.commentPanel = !chatInput && (commentTitle
+                || (commentInput && commentSend));
         st.messageComposer = selectedTab == 3 && commentInput;
+        // 聊天判据认会话本身：聊天输入框语义，或按住说话+发送语义；
+        // 评论面板（说点什么）不算聊天；从别处进会话同样收。
+        st.chatPage = !st.commentPanel
+                && (chatInput || (holdTalk && (chatSend || commentSend)));
+        st.messageList = selectedTab == 3 && listSignals > 0 && !st.chatPage;
+        st.chatSignals = "输入=" + chatInput + " 按住说话=" + holdTalk
+                + " 发送=" + (chatSend || commentSend)
+                + " 列表信号=" + listSignals;
         st.profile = selectedTab == 4;
+        st.profilePage = searchWorks
+                || (worksCount && (followBtn || profileStats));
+        st.profileSignalAny = searchWorks || worksCount || followBtn
+                || profileStats;
+        st.profileSignals = "搜作品=" + searchWorks + " 作品数=" + worksCount
+                + " 关注钮=" + followBtn + " 获赞粉丝=" + profileStats;
         st.scanCostMs = SystemClock.uptimeMillis() - t0;
         return st;
     }
@@ -438,18 +532,28 @@ public final class DouyinPageLogic {
                 }
             }
             if (v == root || !(v instanceof ViewGroup)) continue;
-            if (v.getWidth() < w * 0.5f) continue;
+            if (v.getWidth() < w * 0.35f) continue;
             if (v.getHeight() < 24f * density
-                    || v.getHeight() > 200f * density) continue;
+                    || v.getHeight() > 260f * density) continue;
             v.getLocationInWindow(loc);
             int bottom = loc[1] + v.getHeight();
-            // 控件容器底边落在 Dock 区附近才抬；已经在目标线以上的
-            // 不动（原生已避让），沉到屏底以下的整页容器不算控件。
-            if (bottom <= targetBottom) continue;
-            if (bottom > h + 4f * density) continue;
-            if (loc[1] < h * 0.45f) continue;
+            // 已抬控件的 bottom 已含位移、恰停目标线：按自然底边
+            // （扣掉我们加的位移）判候选，否则抬到位就被过滤掉、
+            // 下一帧还原再抬，反复抬高抬下（刚刚看过/评论同因）。
+            Float raisedOrig = RAISED.get(v);
+            float shift = raisedOrig == null ? 0f
+                    : v.getTranslationY() - raisedOrig;
+            float naturalBottom = bottom - shift;
+            float naturalTop = loc[1] - shift;
+            // 控件容器自然底边落在 Dock 区附近才抬；自然底边已在
+            // 目标线以上的不动（原生已避让），沉到屏底以下的整页
+            // 容器不算控件。
+            if (naturalBottom <= targetBottom) continue;
+            if (naturalBottom > h + 4f * density) continue;
+            if (naturalTop < h * 0.40f) continue;
             if (containsEditText(v, 0)) continue;
-            if (!containsText(v, 0)) continue;
+            if (containsCommentText(v, 0)) continue;
+            if (!containsText(v, 0) && !v.isClickable()) continue;
             candidates.add(v);
         }
         // 只抬最外层候选，嵌套候选跟外层一起走不重复抬。
@@ -469,21 +573,30 @@ public final class DouyinPageLogic {
             if (!keep.contains(old)) restoreOne(old);
         }
         int raised = 0;
+        StringBuilder detail = new StringBuilder();
         for (View c : outer) {
+            // 抬高只挪控件本身不带底色层：候选容器自带整宽底色摘掉
+            // 登记还原，控件浮在铺到底的视频上、间隙透视频。
+            clearBg(c);
             c.getLocationInWindow(loc);
             float orig = RAISED.containsKey(c)
                     ? RAISED.get(c) : c.getTranslationY();
             int bottom = loc[1] + c.getHeight();
-            float want = orig + (targetBottom - bottom);
+            // bottom 已含当前 translationY：增量加在当前位移上。
+            // 旧公式 orig+(target-bottom) 已抬到位时算回 orig，
+            // 下一帧又抬上去，控件/评论反复抬高抬下。
+            float want = c.getTranslationY() + (targetBottom - bottom);
             if (Math.abs(c.getTranslationY() - want) > 1f) {
                 RAISED.put(c, orig);
                 c.setTranslationY(want);
             }
             raised++;
+            detail.append(' ').append(describe(c))
+                    .append("底").append(bottom).append("->").append(targetBottom);
         }
         lastRaiseDiag = "目标底边=" + targetBottom + " Dock顶=" + dockTopPx
                 + " 抬高=" + raised + " 候选=" + candidates.size()
-                + " 遍历=" + visited;
+                + " 遍历=" + visited + detail;
         return lastRaiseDiag;
     }
 
@@ -494,6 +607,33 @@ public final class DouyinPageLogic {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {
                 if (containsEditText(g.getChildAt(i), depth + 1)) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 内容保护：带评论标题的容器、别人主页「刚刚看过」浮动控件
+     * 永不进抬高候选、不许被位移（用户 2026-12-21 14:11）。
+     */
+    private static boolean containsCommentText(View v, int depth) {
+        if (depth > 5) return false;
+        CharSequence cd = v.getContentDescription();
+        if (cd != null && cd.toString().contains("刚刚看过")) return true;
+        if (v instanceof TextView) {
+            CharSequence t = ((TextView) v).getText();
+            if (t != null) {
+                String text = t.toString();
+                if (text.contains("全部评论") || text.contains("热门评论")
+                        || text.contains("最新评论")
+                        || text.endsWith("条评论")
+                        || text.contains("刚刚看过")) return true;
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (containsCommentText(g.getChildAt(i), depth + 1)) return true;
             }
         }
         return false;
