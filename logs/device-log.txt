@@ -1,4 +1,4 @@
-HoverBar 0.2.66 设备日志 · 上传于 2026-12-22 01:55:12
+HoverBar 0.2.67 设备日志 · 上传于 2026-12-22 03:11:42
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 -22 01:50:14  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=115 耗时=1ms 竖条允许=true
