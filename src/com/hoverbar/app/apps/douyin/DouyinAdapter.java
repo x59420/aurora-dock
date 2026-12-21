@@ -1,12 +1,10 @@
 package com.hoverbar.app.apps.douyin;
 
 import com.hoverbar.app.apps.HostAdapter;
-import io.github.offlineglass.hook.adapters.douyin.DouyinBridge;
 
 /**
- * 抖音声明：身份/格子/品牌色 + 上游移植层接线 + 竖条。
- * 页面逻辑全在上游公开版基础代码（io.github.offlineglass），
- * 这里不放任何页面判据。
+ * 抖音声明：身份/格子/品牌色 + 竖条。页面逻辑全在自家
+ * apps/douyin/（DouyinPageLogic/DouyinDockController），无移植层。
  */
 public final class DouyinAdapter extends HostAdapter {
 
@@ -30,27 +28,16 @@ public final class DouyinAdapter extends HostAdapter {
     @Override public boolean textureLiveBackdrop() { return true; }
     @Override public boolean fastBackdropPump() { return true; }
 
-    /** 上游播放器纹理钩子（移植层原样）。 */
+    /** 自家无播放器钩子：视频帧走 DouyinBackdrop 的 TextureView/PixelCopy。 */
     @Override
     public void installOwnHooks(ClassLoader cl) {
-        DouyinBridge.installHooks(cl);
     }
 
-    /** 视频帧走上游专用采样器。 */
-    private static final DouyinVideoSampler SAMPLER = new DouyinVideoSampler() {
-        @Override public android.graphics.Bitmap capture(
-                android.app.Activity act, android.graphics.Rect region) {
-            return DouyinBridge.captureVideo(act, region);
-        }
-        @Override public void release() {}
-    };
+    public DouyinVideoSampler videoSampler() { return null; }
 
-    public DouyinVideoSampler videoSampler() { return SAMPLER; }
-
-    /** 右侧竖玻璃条：只在视频频道认。 */
+    /** 右侧竖玻璃条：原生控件抓图，频道门控在控制器。 */
     public DouyinSideRailData sideRail(android.app.Activity act,
                                        android.view.ViewGroup bar) {
-        if (!DouyinBridge.sideRailAllowed(act)) return null;
         return DouyinSideRail.scan(act);
     }
 }

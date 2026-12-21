@@ -55,8 +55,7 @@ import java.util.WeakHashMap;
  * 和 LiquidTab 让玻璃跟着原生底栏走是同一条原则，再叠一套只会互相打架。
  *
  * 通用三手只对 {@link Hosts#liquidPorted(String)} 为真的宿主生效；
- * 微信 / QQ 专用实现一行不碰。抖音声明 skipLiquidTabPort：这里只转发
- * 它的 applyChrome（移植层 DouyinBridge.apply），清外壳 / 回收占位 /
+ * 微信 / QQ 专用实现一行不碰。抖音不走这里：清外壳 / 回收占位 /
  * 扫底栏带一手都不碰（2026-12-17 审计：此前注释写抖音不碰、实际
  * suppressChrome 与 releaseReserve 还在抖音身上跑，现真关掉）。
  */

@@ -5,13 +5,13 @@ import com.hoverbar.app.Glass;
 import com.hoverbar.app.IsoDock;
 import com.hoverbar.app.LogBus;
 import com.hoverbar.app.SettingsSync;
-import io.github.offlineglass.hook.adapters.douyin.DouyinBridge;
 
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import java.lang.ref.WeakReference;
 
@@ -20,8 +20,8 @@ import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 /**
- * 抖音入口最小接线：主进程闸、模块路径、上游纹理钩子、设置同步、
- * 生命周期 attach/pause/destroy。无触摸/弹层/窗口色/startActivity 钩子。
+ * 抖音入口最小接线：主进程闸、模块路径、设置同步、生命周期
+ * attach/pause/destroy。自家无播放器钩子，启动不阻塞封面。
  */
 public final class DouyinEntry {
 
@@ -67,13 +67,9 @@ public final class DouyinEntry {
             }
         } catch (Throwable ignored) {
         }
-        try {
-            // 2.2 bootstrap（启动兼容必须赶在抖音 Tholins 初始化前）；
-            // 全部钩子等设置同步后 ensureInstalled，不再提前装纹理钩子。
-            DouyinBridge.installBootstrap(lp.classLoader);
-        } catch (Throwable t) {
-            Glass.warnOnce("douyin-hooks-early", "抖音:上游 bootstrap 挂载失败 " + t);
-        }
+        long hookT0 = SystemClock.uptimeMillis();
+        Glass.log("抖音:自家入口装钩耗时="
+                + (SystemClock.uptimeMillis() - hookT0) + "ms（无播放器钩子）");
         hookApplicationCreate();
         try {
             Object app = currentApplication();
@@ -179,13 +175,6 @@ public final class DouyinEntry {
             Glass.warn("抖音:设置同步失败 " + t);
         }
         try {
-            boolean enabled = DockPrefs.enabled(app)
-                    && DockPrefs.hostEnabled(app, DouyinAssets.PKG);
-            DouyinBridge.ensureInstalled(app, app.getClassLoader(), enabled);
-        } catch (Throwable t) {
-            Glass.warnOnce("douyin-hooks", "抖音:上游钩子挂载失败 " + t);
-        }
-        try {
             SettingsSync.requestSettings(app);
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 try {
@@ -213,12 +202,6 @@ public final class DouyinEntry {
                         @Override
                         public void onActivityResumed(Activity a) {
                             TOP = new WeakReference<>(a);
-                            try {
-                                boolean enabled = DockPrefs.enabled(a)
-                                        && DockPrefs.hostEnabled(a, DouyinAssets.PKG);
-                                DouyinBridge.ensureInstalled(a, a.getClassLoader(), enabled);
-                            } catch (Throwable ignored) {
-                            }
                             DouyinDockController.attach(a);
                         }
 

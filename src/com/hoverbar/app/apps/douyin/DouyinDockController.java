@@ -6,7 +6,6 @@ import com.hoverbar.app.FallbackDock;
 import com.hoverbar.app.Glass;
 import com.hoverbar.app.IsoDock;
 import com.hoverbar.app.LogBus;
-import io.github.offlineglass.hook.adapters.douyin.DouyinBridge;
 
 import android.app.Activity;
 import android.content.res.Configuration;
@@ -18,7 +17,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.TextUtils;
-import android.view.Choreographer;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -34,19 +32,17 @@ import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
 /**
- * 抖音 Dock 接线（2026-12-18 用户定最终形态）：
- * 上游公开版抖音基础代码（io.github.offlineglass 移植层：认栏/压栏/
- * 页面几何/控件避让/视频采样/纹理钩子）+ HoverBar Kyant Dock（图标/
- * 中间加号）+ 右侧竖条。多一个都不要：无收起圆圈、无显隐排除判据、
- * 无频道绑定、无显隐动画（公开版抖音直接显隐）。
- * 本文件只做把上游状态接到 HoverBar 与竖条的最小接线。
+ * 抖音 Dock 自家接线（2026-12-21 用户定：删掉移植代码、自己重新写）。
+ * HoverBar Kyant Dock（Remix 图标/官方＋）+ 右侧竖条（原生控件抓图）
+ * + DouyinPageLogic 页面判据/控件抬高。单层 preDraw 驱动，认栏装上
+ * 即停，采样有门控。无顶栏/评论/聊天玻璃、无收起状态机。
  */
 public final class DouyinDockController {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final long POLL_MS = 200L;
-    private static final int MAX_TRIES = 40;
-    private static final long RETRY_MS = 300L;
+    private static final long FRAME_THROTTLE_MS = 40L;
+    private static final int MAX_TRIES = 12;
+    private static final long RETRY_MS = 250L;
     private static final String[] LABELS = {"首页", "朋友", "", "消息", "我"};
     private static final WeakHashMap<Activity, Holder> ALL = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Integer> TRYING = new WeakHashMap<>();
@@ -55,6 +51,8 @@ public final class DouyinDockController {
     private static final WeakHashMap<View, Boolean> BAR_WATCHED = new WeakHashMap<>();
     private static final WeakHashMap<Activity, Boolean> FORCE_FALLBACK = new WeakHashMap<>();
     private static long orphanWarnAt;
+    private static long lastDiscoverAt;
+    private static boolean iconInkLogged;
     /** 最近一次认栏失败原因/近失候选，诊断行用（2026-12-20 仍不识别且无行）。 */
     private static String lastFail = "";
     private static long lastAttemptLogAt;
@@ -82,13 +80,22 @@ public final class DouyinDockController {
         float railDensity;
         int railOverlayWidth;
         int railPad;
-        boolean railFastRunning;
         final List<View> tabs = new ArrayList<>();
         boolean live = true;
         boolean paused;
-        Runnable poll;
+        ViewTreeObserver.OnPreDrawListener frameDriver;
+        View frameDecor;
+        long lastFrameAt;
+        long lastPageScanAt;
+        long lastTabsAt;
+        long lastRailAt;
+        long lastSettingsAt;
+        DouyinPageLogic.State pageState;
+        String lastPageDiag = "";
+        String lastRaiseDiag = "";
+        int dockTopPx;
         int tick;
-        /** 性能优化：冷启动 1.8s/切格 450ms 沉降期延后采样泵与角标扫（上游移植文件不动）。 */
+        /** 冷启动/切格沉降期延后角标扫。 */
         long perfSettleUntil;
         int[] perfBadgeCache;
         String[] perfBadgeTextCache;
@@ -173,7 +180,7 @@ public final class DouyinDockController {
                 attempt(act, 0);
                 return;
             }
-            tick(act, h);
+            frame(act, h, true);
             return;
         }
         attempt(act, 0);
@@ -273,21 +280,7 @@ public final class DouyinDockController {
             // 底栏不在可见树整宽行形态。耗尽时把下四分之一视图树
             // 整棵打进日志，一次看清底栏在哪层/什么 id/什么几何。
             dumpBottomTree(act);
-            // 看门狗：耗尽后 5 秒强挂一次（tries=MAX_TRIES 绕过
-            // Splash/活动名门槛），不靠布局信号——信号不来旧版就
-            // 永远等下去。强挂成功 ALL 有记账自然停；失败再排。
-            MAIN.postDelayed(() -> {
-                if (!ALL.containsKey(act) && !act.isFinishing()
-                        && !act.isDestroyed() && enabled(act)
-                        && isHomeActivity(act)) {
-                    if (install(act, MAX_TRIES)) {
-                        TRYING.remove(act);
-                        TRYING_SINCE.remove(act);
-                    } else {
-                        attempt(act, 0);
-                    }
-                }
-            }, 5000L);
+            // 重试耗尽就停，等布局信号/下次 attach 再试，不无限循环。
             return;
         }
         MAIN.postDelayed(() -> attempt(act, tries + 1), RETRY_MS);
@@ -307,7 +300,12 @@ public final class DouyinDockController {
                 }
             });
             decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                if (!ALL.containsKey(act) && !TRYING.containsKey(act)) attempt(act, 0);
+                long now = SystemClock.uptimeMillis();
+                if (!ALL.containsKey(act) && !TRYING.containsKey(act)
+                        && now - lastDiscoverAt > 2000L) {
+                    lastDiscoverAt = now;
+                    attempt(act, 0);
+                }
             });
             decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
                 if ((r - l) != (orr - ol) || (b - t) != (ob - ot)) {
@@ -336,14 +334,9 @@ public final class DouyinDockController {
     // ------------------------------------------------------------ 安装
 
     /**
-     * 挂载不等 root_view（2026-12-21 用户定关键点：换上游前先几何
-     * 挂载、root_view 只压原生栏；换上游后 root_view 认到才挂，
-     * 41.6.0 的 root_view 不在搜的树里、遍历恒 125 无底部候选行，
-     * Dock 永远挂不上）。恢复旧口径：上游判据/标签/结构任一认到
-     * 原生栏就照常挂+压栏；MainActivity 重试 3 次（约 0.9 秒，
-     * 给原生栏晚到留机会）仍认不到，先按几何挂 Dock（bar=null，
-     * 选中态/点击走坐标转发），tick 里继续找栏、后认到再压原生。
-     * Splash 不先挂，免得 Dock 盖启动页。
+     * 挂载不等认栏：MainActivity 重试 3 次（约 0.75 秒）仍认不到
+     * 原生栏，先按几何挂 Dock（bar=null，选中态/点击走坐标转发），
+     * 后认到再压原生。Splash 不先挂，免得 Dock 盖启动页。
      */
     private static boolean install(final Activity act, int tries) {
         View addedShield = null;
@@ -387,10 +380,8 @@ public final class DouyinDockController {
 
             DouyinBackdrop backdrop = new DouyinBackdrop();
             backdrop.setTextureLive(true);
-            backdrop.setFastPump(true, () -> true);
             backdrop.setContent(content);
             backdrop.setSampleScale();
-            wireSampler(act, backdrop);
             h.backdrop = backdrop;
 
             Consumer<Canvas> painter = null;
@@ -410,6 +401,7 @@ public final class DouyinDockController {
             // 不再被 findBar 的旧文案盖住。
             // create 抛异常也要切兜底：旧版只处理返回 null，抛错
             // 直接进 install catch 重试 40 次，Dock 永远不出现。
+            long createT0 = SystemClock.uptimeMillis();
             DockLayer layer = null;
             if (!FORCE_FALLBACK.containsKey(act)) {
                 try {
@@ -420,13 +412,8 @@ public final class DouyinDockController {
                             + t + "，改用 Canvas 兜底先挂 Dock");
                 }
             }
-            // 根因（2026-12-21 05:33 日志 layer=IsoDock@... 非空却报
-            // 「两套渲染器都没起来」）：IsoDock/FallbackDock 都是
-            // DockLayer 外壳、本身不是 View，真正的视图在 layer.view()。
-            // 旧判据 !(layer instanceof View) 把建好的玻璃层当失败判死，
-            // layer 非空又轮不到兜底，看门狗强挂走同一条路也死——
-            // 上游移植前双系统走通用控制器用 layer.view() 能挂，
-            // 移植后的抖音控制器把 layer 当 View 用，从此永远挂不上。
+            // IsoDock/FallbackDock 都是 DockLayer 外壳、本身不是 View，
+            // 真正的视图在 layer.view()，判据只认 view()。
             if (layer != null && layer.view() == null) layer = null;
             if (layer == null) {
                 if (!FORCE_FALLBACK.containsKey(act)) {
@@ -449,6 +436,7 @@ public final class DouyinDockController {
                 if (bar != null) DouyinSelfMask.restore(bar);
                 return false;
             }
+            Glass.log("抖音:建玻璃层耗时=" + (SystemClock.uptimeMillis() - createT0) + "ms");
             h.layer = layer;
             View layerView = layer.view();
             backdrop.setExcluded(layerView);
@@ -485,12 +473,8 @@ public final class DouyinDockController {
             try { pushBackdrop(h); } catch (Throwable ignored) { }
             try { backdrop.pump(); } catch (Throwable ignored) { }
             try { applyNavBar(act, h); } catch (Throwable ignored) { }
-            h.poll = () -> {
-                if (!h.live) return;
-                tick(act, h);
-                if (h.live) MAIN.postDelayed(h.poll, POLL_MS);
-            };
-            MAIN.postDelayed(h.poll, POLL_MS);
+            ensureFrameDriver(act, h);
+            frame(act, h, true);
             if (barless) {
                 LogBus.writeAlways("[抖音] 抖音:Dock 先挂载（原生栏未认到，"
                         + "几何先挂继续找栏）模块版本=" + Glass.ver()
@@ -505,8 +489,7 @@ public final class DouyinDockController {
             // 失败、不见挂载失败）。半挂的 shield/layer 必须摘掉，
             // 否则全屏可点 shield 留在 decor 上挡宿主触摸、重试还叠加。
             if (ALL.containsKey(act)) {
-                // 已 ALL.put 后抛错：走 detach 停 poll/摘层，
-                // 手摘视图 poll 会把 layer 当孤儿挂回去。
+                // 已 ALL.put 后抛错：走 detach 停驱动/摘层。
                 try {
                     detach(act, false);
                 } catch (Throwable ignored) {
@@ -525,21 +508,15 @@ public final class DouyinDockController {
         }
     }
 
-    /**
-     * 认栏：先上游判据（Bridge），认不到走标签兜底——底部整宽行、
-     * 4~6 格、后代文字含首页/朋友/消息/我至少三格。root_view 改名、
-     * 格子 clickable 形态变化时上游判据会全灭（2026-12-20 仍不识别），
-     * 标签是原生底栏最稳的证据。兜底认到打日志标明。
-     */
-    private static long lastOtherWindowSearchAt;
 
-    /**
-     * 认栏入口：先搜本窗口 decor，认不到再搜其它窗口根（41.6.0
-     * decor 遍历恒 125 无底部候选行，原生栏可能不在这棵树里；
-     * 其它窗口搜索限频 2 秒，防重试链每 300ms 全窗口遍历）。
-     */
+    /** 认栏：自家判据（DouyinPageLogic），本窗口认不到才搜其它窗口。 */
+    private static long lastOtherWindowSearchAt;
+    private static final String[] TAB_LABELS = {
+            "首页", "朋友", "消息", "我", "Home", "Friends", "Messages", "Profile"};
+
     private static View findBar(View decor) {
-        View bar = findBarInTree(decor);
+        View bar = DouyinPageLogic.findBar(decor);
+        lastFail = DouyinPageLogic.lastFindDiag;
         if (bar != null) return bar;
         long now = SystemClock.uptimeMillis();
         if (now - lastOtherWindowSearchAt < 2000L) return null;
@@ -554,10 +531,10 @@ public final class DouyinDockController {
             if (views instanceof java.util.List) {
                 for (Object root : (java.util.List<?>) views) {
                     if (!(root instanceof View) || root == decor) continue;
-                    View found = findBarInTree((View) root);
+                    View found = DouyinPageLogic.findBar((View) root);
                     if (found != null) {
                         Glass.log("抖音:原生底栏在其它窗口认到 "
-                                + describe(found));
+                                + DouyinPageLogic.describe(found));
                         return found;
                     }
                 }
@@ -566,141 +543,6 @@ public final class DouyinDockController {
         }
         lastFail = decorFail;
         return null;
-    }
-
-    private static View findBarInTree(View decor) {
-        View bar = DouyinBridge.findNavigation(decor);
-        if (bar != null) return bar;
-        if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) {
-            lastFail = "decor尺寸0";
-            return null;
-        }
-        float density = decor.getResources().getDisplayMetrics().density;
-        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<>();
-        stack.push(decor);
-        int visited = 0;
-        int[] loc = new int[2];
-        String bestNear = "";
-        int bestHits = -1;
-        String rootViewNear = "";
-        while (!stack.isEmpty() && visited++ < 20000) {
-            View v = stack.pop();
-            if (v != decor && (v.getVisibility() != View.VISIBLE
-                    || v.getAlpha() <= 0.01f)) {
-                continue; // 不可见子树整棵剪掉，旧版照样全遍历拖慢重试链
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.push(g.getChildAt(i));
-                if (v == decor || !v.isAttachedToWindow()) continue;
-                // root_view 近失记录：上游判据卡在哪一项下轮日志直接看。
-                if (rootViewNear.isEmpty() && v.getWidth() >= decor.getWidth() * 0.8f) {
-                    String entry = null;
-                    try {
-                        if (v.getId() != View.NO_ID) {
-                            entry = v.getResources().getResourceEntryName(v.getId());
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                    if ("root_view".equals(entry)) {
-                        int clickable = 0;
-                        for (int i = 0; i < g.getChildCount(); i++) {
-                            if (g.getChildAt(i).isClickable()) clickable++;
-                        }
-                        rootViewNear = "root_view " + describe(v) + " 格="
-                                + g.getChildCount() + " 可点=" + clickable;
-                    }
-                }
-                int childCount = g.getChildCount();
-                // 2026-12-20 真机仍不识别：旧判据子层 4~6 太窄，底栏行
-                // 带背景层/角标层就超。几何（整宽+贴底+矮）+标签≥3
-                // 已足够防误认，子层放宽到 12。
-                if (childCount < 4 || childCount > 12) continue;
-                if (v.getWidth() < decor.getWidth() * 0.8f) continue;
-                if (v.getHeight() < 30f * density || v.getHeight() > 140f * density) continue;
-                v.getLocationInWindow(loc);
-                if (loc[1] + v.getHeight() < decor.getHeight() - 170f * density) continue;
-                int hits = labelHits(g);
-                if (hits > bestHits) {
-                    bestHits = hits;
-                    bestNear = describe(v) + " 格=" + childCount + " 标签=" + hits;
-                }
-                if (hits >= 3) {
-                    Glass.log("抖音:标签兜底认到原生底栏 " + describe(v)
-                            + " 格=" + childCount + " 标签=" + hits);
-                    return v;
-                }
-                // 旧口径纯结构兜底（换上游前 DouyinBridge 的判据）：
-                // 整宽贴底行、恰 5 格、至少 4 格可点、每格宽约五分之一。
-                // 等宽+贴底+5 格三重约束防误认视频控件行/评论栏。
-                if (childCount == 5
-                        && v.getWidth() >= decor.getWidth() * 0.9f
-                        && v.getHeight() >= 40f * density
-                        && v.getHeight() <= 90f * density
-                        && loc[1] + v.getHeight()
-                                >= decor.getHeight() - 130f * density) {
-                    int clickable = 0;
-                    boolean equalCells = true;
-                    for (int i = 0; i < childCount; i++) {
-                        View cell = g.getChildAt(i);
-                        if (cell.isClickable()) clickable++;
-                        float ratio = decor.getWidth() <= 0 ? 0f
-                                : (float) cell.getWidth() / decor.getWidth();
-                        if (cell.getVisibility() != View.VISIBLE
-                                || ratio < 0.12f || ratio > 0.28f) {
-                            equalCells = false;
-                            break;
-                        }
-                    }
-                    if (clickable >= 4 && equalCells) {
-                        Glass.log("抖音:结构兜底认到原生底栏 " + describe(v)
-                                + " 可点=" + clickable + " 标签=" + hits);
-                        return v;
-                    }
-                }
-            }
-        }
-        lastFail = "上游+标签都没认到 decor=" + decor.getWidth() + "x"
-                + decor.getHeight() + " 遍历=" + visited
-                + (rootViewNear.isEmpty() ? " 无root_view" : " " + rootViewNear)
-                + (bestNear.isEmpty() ? " 无底部候选行" : " 最佳候选 " + bestNear);
-        return null;
-    }
-
-    private static final String[] TAB_LABELS = {
-            "首页", "朋友", "消息", "我", "Home", "Friends", "Messages", "Profile"};
-
-    private static int labelHits(ViewGroup row) {
-        java.util.Set<String> hits = new java.util.HashSet<>();
-        java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<>();
-        stack.push(row);
-        int visited = 0;
-        while (!stack.isEmpty() && visited++ < 600) {
-            View v = stack.pop();
-            // 标签不一定是 TextView 精确文本：格子 contentDescription、
-            // 带角标后缀的文本也算（旧版只认 TextView 全等）。
-            CharSequence cd = v.getContentDescription();
-            if (cd != null) matchLabel(cd.toString().trim(), hits);
-            if (v instanceof TextView) {
-                CharSequence t = ((TextView) v).getText();
-                if (t != null) matchLabel(t.toString().trim(), hits);
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.push(g.getChildAt(i));
-            }
-        }
-        return hits.size();
-    }
-
-    private static void matchLabel(String text, java.util.Set<String> hits) {
-        if (text.isEmpty() || text.length() > 12) return;
-        for (String label : TAB_LABELS) {
-            if (text.equalsIgnoreCase(label) || text.startsWith(label)) {
-                hits.add(label);
-                return;
-            }
-        }
     }
 
     private static void collectTabs(Holder h) {
@@ -919,17 +761,6 @@ public final class DouyinDockController {
         return t.length() > 24 ? t.substring(0, 24) + "…" : t;
     }
 
-    private static void wireSampler(Activity act, DouyinBackdrop backdrop) {
-        try {
-            DouyinVideoSampler s = new DouyinAdapter().videoSampler();
-            if (s != null) {
-                backdrop.setWindow(null);
-                backdrop.setVideoSampler(s, act);
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
     // ------------------------------------------------------------ 点击
 
     /** 公开版主路：原生格 performClick，失败才在格内找可点后代。 */
@@ -938,7 +769,8 @@ public final class DouyinDockController {
         h.perfSettleUntil = Math.max(h.perfSettleUntil,
                 SystemClock.uptimeMillis() + 450L);
         try {
-            View row = findBar(act.getWindow().getDecorView());
+            View row = h.bar;
+            if (row == null) row = findBar(act.getWindow().getDecorView());
             View item = null;
             if (row instanceof ViewGroup && ((ViewGroup) row).getChildCount() == 5) {
                 item = ((ViewGroup) row).getChildAt(index);
@@ -1020,52 +852,58 @@ public final class DouyinDockController {
 
     // ------------------------------------------------------------ 每拍
 
-    private static void tick(Activity act, Holder h) {
+    /** 单层驱动：decor preDraw 一处，内部节流，不再永久轮询/快泵/逐帧跟随叠加。 */
+    private static void ensureFrameDriver(final Activity act, final Holder h) {
+        try {
+            View decor = act.getWindow().getDecorView();
+            if (h.frameDriver != null && h.frameDecor == decor) return;
+            removeFrameDriver(h);
+            h.frameDecor = decor;
+            h.frameDriver = () -> {
+                if (h.live) frame(act, h, false);
+                return true;
+            };
+            decor.getViewTreeObserver().addOnPreDrawListener(h.frameDriver);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void removeFrameDriver(Holder h) {
+        try {
+            if (h.frameDriver != null && h.frameDecor != null) {
+                ViewTreeObserver o = h.frameDecor.getViewTreeObserver();
+                if (o.isAlive()) o.removeOnPreDrawListener(h.frameDriver);
+            }
+        } catch (Throwable ignored) {
+        }
+        h.frameDriver = null;
+        h.frameDecor = null;
+    }
+
+    private static void frame(Activity act, Holder h, boolean force) {
         if (!h.live) return;
+        long now = SystemClock.uptimeMillis();
+        if (!force && now - h.lastFrameAt < FRAME_THROTTLE_MS) return;
+        h.lastFrameAt = now;
+        long t0 = now;
         try {
             if (act.isFinishing() || act.isDestroyed()) {
                 detach(act, false);
                 return;
             }
+            ensureFrameDriver(act, h);
+            ensureGuard(act, h);
             if (h.bar != null && !h.bar.isAttachedToWindow()) {
-                // 原生栏被宿主摘掉：回先挂状态继续找，不摘 Dock。
                 h.bar = null;
                 h.tabs.clear();
                 h.barCheckDue = true;
             }
-            if (h.bar == null && (h.barCheckDue || h.tick % 25 == 0)) {
+            // 认栏装上即停：只在没栏或栏被摘时、且节流到点才再找。
+            if ((h.bar == null || h.barCheckDue)
+                    && now - h.lastPageScanAt >= 500L) {
                 h.barCheckDue = false;
                 View row = findBar(act.getWindow().getDecorView());
-                if (row != null) retarget(act, h, row);
-            }
-            if (h.bar != null && (h.barCheckDue || (h.tick % 25 == 0
-                    && SystemClock.uptimeMillis() >= h.perfSettleUntil))) {
-                h.barCheckDue = false;
-                View row = findBar(act.getWindow().getDecorView());
-                if (row != null && row != h.bar) {
-                    retarget(act, h, row);
-                }
-            }
-            if (h.layer != null && h.layer.view() != null) {
-                View layerView = h.layer.view();
-                if (layerView.getParent() == null) {
-                    long now = SystemClock.uptimeMillis();
-                    View decor = act.getWindow().getDecorView();
-                    if (decor instanceof ViewGroup) {
-                        ((ViewGroup) decor).addView(layerView,
-                                new FrameLayout.LayoutParams(
-                                        FrameLayout.LayoutParams.MATCH_PARENT,
-                                        FrameLayout.LayoutParams.MATCH_PARENT));
-                        if (now - orphanWarnAt > 60000L) {
-                            orphanWarnAt = now;
-                            Glass.log("抖音:玻璃层被摘出，已挂回");
-                        }
-                    } else {
-                        detach(act, false);
-                        attempt(act, 0);
-                        return;
-                    }
-                }
+                if (row != null && row != h.bar) retarget(act, h, row);
             }
             if (h.layer != null && h.layer.isBroken()) {
                 if (!FORCE_FALLBACK.containsKey(act)) {
@@ -1079,7 +917,8 @@ public final class DouyinDockController {
                 }
                 return;
             }
-            if (h.tick % 25 == 0) {
+            if (now - h.lastSettingsAt >= 5000L) {
+                h.lastSettingsAt = now;
                 try {
                     DockPrefs.syncFromModule(act);
                 } catch (Throwable ignored) {
@@ -1089,15 +928,24 @@ public final class DouyinDockController {
                     return;
                 }
             }
-            ensureGuard(act, h);
-            DouyinSelfMask.mask(h.bar);
-            DouyinBridge.setGlassHeight(act, h.glassPillPx);
-            DouyinBridge.apply(act, h.bar);
-            h.tick++;
+            // 页面状态 200ms 一扫（预算 3000），门控采样/竖条/控件。
+            if (h.pageState == null || now - h.lastPageScanAt >= 200L) {
+                h.lastPageScanAt = now;
+                int sel = selectedIndex(h);
+                if (sel >= 0 && sel != 2) h.shownSelected = sel;
+                h.pageState = DouyinPageLogic.scanState(
+                        act.getWindow().getDecorView(), h.shownSelected);
+                String diag = h.pageState.describe();
+                if (!diag.equals(h.lastPageDiag)) {
+                    h.lastPageDiag = diag;
+                    Glass.log("抖音:页面状态 " + diag);
+                }
+            }
+            DouyinPageLogic.State st = h.pageState;
+            boolean nativeRestore = st != null
+                    && (st.commentPanel || st.sidebar);
             Activity top = DouyinEntry.topActivity();
             if (h.paused) {
-                // 焦点读不到但顶层活动就是自己：别被 paused 卡死
-                // 永远 hide（挂上了也看不见）。
                 if (act.hasWindowFocus() || top == act) h.paused = false;
                 else {
                     hide(act, h);
@@ -1106,45 +954,87 @@ public final class DouyinDockController {
             }
             boolean otherOnTop = top != null && top != act
                     && !top.isFinishing() && !top.isDestroyed();
-            boolean show = !otherOnTop && (h.bar == null
-                    || (h.bar.isAttachedToWindow()
+            boolean show = !otherOnTop && !nativeRestore
+                    && (h.bar == null || (h.bar.isAttachedToWindow()
                     && h.bar.getVisibility() == View.VISIBLE
                     && h.bar.getWidth() > 0));
             if (!show) {
+                // 评论面板/侧边栏：恢复原生行为（还原栏与控件、停采样）。
+                if (nativeRestore) {
+                    DouyinSelfMask.restore(h.bar);
+                    DouyinPageLogic.restoreControls();
+                    DouyinPageLogic.restoreChrome();
+                }
                 hide(act, h);
                 return;
             }
-            if (!isVisible(h)) show(act, h);
-            // 宿主后加全屏内容层会把 Dock 埋到下面（原生栏不在
-            // decor 树里，内容层晚到是常态）：每 25 拍把 shield+
-            // 玻璃层提回最上层，alpha 被刷掉也补回。
-            if (h.tick % 25 == 0 && h.layer != null && h.layer.view() != null) {
-                View lv = h.layer.view();
-                if (lv.getAlpha() < 1f) lv.setAlpha(1f);
-                ViewGroup parent = lv.getParent() instanceof ViewGroup
-                        ? (ViewGroup) lv.getParent() : null;
-                if (parent != null
-                        && parent.getChildAt(parent.getChildCount() - 1) != lv) {
-                    if (h.shield != null) h.shield.bringToFront();
-                    lv.bringToFront();
+            View decor = act.getWindow().getDecorView();
+            if (h.layer != null && h.layer.view() != null
+                    && h.layer.view().getParent() == null) {
+                if (decor instanceof ViewGroup) {
+                    ((ViewGroup) decor).addView(h.layer.view(),
+                            new FrameLayout.LayoutParams(
+                                    FrameLayout.LayoutParams.MATCH_PARENT,
+                                    FrameLayout.LayoutParams.MATCH_PARENT));
+                    Glass.log("抖音:玻璃层被摘出，已挂回");
+                } else {
+                    detach(act, false);
+                    attempt(act, 0);
+                    return;
                 }
             }
-            if (h.tabs.isEmpty() || h.bar == null
-                    || !(h.bar instanceof ViewGroup)
-                    || ((ViewGroup) h.bar).getChildCount() != h.tabs.size()
-                    || h.tick % 5 == 0) collectTabs(h);
-            View decor = act.getWindow().getDecorView();
+            if (!isVisible(h)) show(act, h);
+            DouyinSelfMask.mask(h.bar);
+            DouyinPageLogic.suppressChrome(h.bar);
+            boolean sizeChanged = decor.getWidth() != h.lastW
+                    || decor.getHeight() != h.lastH;
             h.lastW = decor.getWidth();
             h.lastH = decor.getHeight();
-            applyGeometry(act, h);
-            refreshTabs(act, h);
-            if (h.tick % 2 == 0) h.backdrop.pump(); // 采样泵不沉降延后（审计恢复，只动接线）
-            pushBackdrop(h);
-            h.backdrop.setActive(true);
-            h.backdrop.setVideoSamplingBlocked(DouyinBridge.shopActive(act));
-            applyNavBar(act, h);
+            if (sizeChanged || now - h.lastRailAt >= 100L) {
+                h.lastRailAt = now;
+                applyGeometry(act, h);
+            }
+            boolean videoPage = st != null
+                    && st.railAllowed(h.shownSelected);
+            String raiseDiag = DouyinPageLogic.applyControls(
+                    decor, h.bar, h.dockTopPx, videoPage);
+            if (!raiseDiag.equals(h.lastRaiseDiag)) {
+                h.lastRaiseDiag = raiseDiag;
+                Glass.log("抖音:控件抬高 " + raiseDiag);
+            }
+            if (now - h.lastTabsAt >= 500L) {
+                h.lastTabsAt = now;
+                if (h.tabs.isEmpty() || h.bar == null
+                        || !(h.bar instanceof ViewGroup)
+                        || ((ViewGroup) h.bar).getChildCount() != h.tabs.size()) {
+                    collectTabs(h);
+                }
+                refreshTabs(act, h);
+                applyNavBar(act, h);
+            }
+            boolean blockSampling = st != null && st.blockSampling();
+            h.backdrop.setVideoSamplingBlocked(blockSampling);
+            if (!blockSampling) {
+                h.backdrop.setActive(true);
+                h.backdrop.pump();
+                pushBackdrop(h);
+                if (h.railBackdrop != null && !h.sideRailSig.isEmpty()) {
+                    h.railBackdrop.setActive(true);
+                    h.railBackdrop.pump();
+                    pushRailBackdrop(h);
+                }
+            } else {
+                h.backdrop.setActive(false);
+                if (h.railBackdrop != null) h.railBackdrop.setActive(false);
+            }
+            h.tick++;
+            long cost = SystemClock.uptimeMillis() - t0;
+            if (cost > 50L) {
+                Glass.log("抖音:单轮耗时=" + cost + "ms 页面="
+                        + (st == null ? "无" : st.describe()));
+            }
         } catch (Throwable t) {
-            Glass.warnOnce("douyin-tick", "抖音:每拍处理失败 " + t);
+            Glass.warnOnce("douyin-frame", "抖音:每帧处理失败 " + t);
         }
     }
 
@@ -1201,11 +1091,9 @@ public final class DouyinDockController {
         Holder h = ALL.remove(act);
         if (h == null) return;
         h.live = false;
-        try {
-            DouyinBridge.dispose(act);
-        } catch (Throwable ignored) {
-        }
-        if (h.poll != null) MAIN.removeCallbacks(h.poll);
+        removeFrameDriver(h);
+        DouyinPageLogic.restoreControls();
+        DouyinPageLogic.restoreChrome();
         removeGuard(h);
         if (h.layer != null) {
             try {
@@ -1288,6 +1176,7 @@ public final class DouyinDockController {
             Rect region = new Rect(0, Math.max(0, top - pad), width,
                     Math.min(height, bottom + pad));
             h.glassPillPx = pillH;
+            h.dockTopPx = top;
             h.layer.setGeometry(region, tabs, new Rect());
             if (h.shield != null) {
                 FrameLayout.LayoutParams lp;
@@ -1315,9 +1204,7 @@ public final class DouyinDockController {
             h.backdrop.setRegion(backdropRegion);
             int[] overlayLoc = new int[2];
             decor.getLocationInWindow(overlayLoc);
-            if (updateSideRail(act, h, overlayLoc, top, density, width, pad)) {
-                ensureRailFastFollow(act, h);
-            }
+            updateSideRail(act, h, overlayLoc, top, density, width, pad);
         } catch (Throwable t) {
             Glass.warnOnce("douyin-geometry", "抖音:几何计算失败 " + t);
         }
@@ -1359,6 +1246,17 @@ public final class DouyinDockController {
                 h.perfBadgeImageCache = badgeImages.clone();
             }
             boolean dark = hostDark(act, h);
+            if (!iconInkLogged) {
+                iconInkLogged = true;
+                StringBuilder ink = new StringBuilder();
+                for (int i = 0; i < 5; i++) {
+                    ink.append(LABELS[i].isEmpty() ? "＋" : LABELS[i])
+                            .append("线墨=").append(inkPixels(icons[i]))
+                            .append("/实墨=").append(inkPixels(fills[i]))
+                            .append(' ');
+                }
+                Glass.log("抖音:Dock图标墨迹 " + ink + "深色=" + dark);
+            }
             String sig = h.shownSelected + "|" + dark + "|"
                     + badges[0] + "," + badges[1] + "," + badges[3] + "," + badges[4]
                     + "|" + java.util.Arrays.toString(badgeTexts)
@@ -1383,6 +1281,20 @@ public final class DouyinDockController {
         } catch (Throwable t) {
             Glass.warnOnce("douyin-tabs", "抖音:格子刷新失败 " + t);
         }
+    }
+
+    /** 图标位图非空墨迹像素数（信息/消息图标不显示时日志判读）。 */
+    private static int inkPixels(Bitmap b) {
+        if (b == null || b.isRecycled()) return -1;
+        int n = 0;
+        int stepX = Math.max(1, b.getWidth() / 48);
+        int stepY = Math.max(1, b.getHeight() / 48);
+        for (int y = 0; y < b.getHeight(); y += stepY) {
+            for (int x = 0; x < b.getWidth(); x += stepX) {
+                if ((b.getPixel(x, y) >>> 24) > 32) n++;
+            }
+        }
+        return n;
     }
 
     private static int selectedIndex(Holder h) {
@@ -2179,7 +2091,9 @@ public final class DouyinDockController {
         h.railOverlayWidth = overlayWidth;
         h.railPad = pad;
         try {
-            DouyinSideRailData rail = new DouyinAdapter().sideRail(act, h.bar instanceof ViewGroup ? (ViewGroup) h.bar : null);
+            DouyinSideRailData rail = (h.pageState != null
+                    && h.pageState.railAllowed(h.shownSelected))
+                    ? DouyinSideRail.scan(act) : null;
             if (rail != null && rail.rect != null && rail.rect.width() > 0
                     && rail.rect.height() > (int) (80f * density)) {
                 Rect railRect = new Rect(rail.rect);
@@ -2212,15 +2126,7 @@ public final class DouyinDockController {
                     h.railBackdrop = new DouyinBackdrop();
                     h.railBackdrop.setContent(h.content);
                     h.railBackdrop.setSampleScale();
-                    // 竖条抓画面共用上游采样器（与 Dock 同一份帧源，
-                    // 不再单独抓一份，2026-12-18 用户定）。
-                    h.railBackdrop.setVideoSampler(
-                            new DouyinAdapter().videoSampler(), act);
-                    final String railPkg = act.getPackageName();
-                    h.railBackdrop.setTextureLive(
-                            true);
-                    h.railBackdrop.setFastPump(
-                            true, () -> true);
+                    h.railBackdrop.setTextureLive(true);
                     // 新帧一到就推渲染层：以前只在 200ms 几何 tick 推，
                     // 快泵采到的新帧没人推，竖条背景 5fps 慢半拍、翻页
                     // 时还顶着上一页的黑带帧变黑（截图 8302）。
@@ -2245,31 +2151,6 @@ public final class DouyinDockController {
         } catch (Throwable ignored) {
         }
         return false;
-    }
-
-    /** 竖条在时逐帧跟随（Choreographer），贴原生控件走；竖条没了自动停。
-     *  旧版 40ms 一扫，翻页时玻璃比控件慢约 3 帧、不跟手（用户
-     *  2026-12-17 点名）。每帧只读缓存控件位置/文字，位图缓存不重抓，
-     *  采样泵内部仍有 40ms 节拍门，不会逐帧抓帧。 */
-    private static void ensureRailFastFollow(Activity act, Holder h) {
-        if (h.railFastRunning || h.sideRailSig.isEmpty()) return;
-        h.railFastRunning = true;
-        Choreographer.getInstance().postFrameCallback(
-                new Choreographer.FrameCallback() {
-                    @Override public void doFrame(long frameTimeNanos) {
-                        if (!h.live || h.sideRailSig.isEmpty()) {
-                            h.railFastRunning = false;
-                            return;
-                        }
-                        updateSideRail(act, h, h.railOverlayLoc, h.railTop,
-                                h.railDensity, h.railOverlayWidth, h.railPad);
-                        if (h.live && !h.sideRailSig.isEmpty()) {
-                            Choreographer.getInstance().postFrameCallback(this);
-                        } else {
-                            h.railFastRunning = false;
-                        }
-                    }
-                });
     }
 
     /**

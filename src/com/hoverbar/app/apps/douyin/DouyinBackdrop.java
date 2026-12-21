@@ -4,7 +4,6 @@ package com.hoverbar.app.apps.douyin;
 import com.hoverbar.app.Glass;
 import com.hoverbar.app.DockPrefs;
 
-import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -87,57 +86,22 @@ public final class DouyinBackdrop {
     private View content;
     private View excluded;
 
-    // 0.2.7：各家自带视频采样器（抖音 SurfaceControl 通道）。平台通用 PixelCopy
-    // 在抖音播放器缓冲上拿不到帧；有采样器的宿主走它，普通内容树照常画，
-    // 商城页由 videoSamplingBlocked 只停视频采样（照 LiquidTab 原版）。
-    private DouyinVideoSampler sampler;
-    private Activity samplerAct;
+    // 自家采样：内容树 + TextureView/SurfaceView 层抓帧，无外来采样器。
+    // 门控由控制器页面状态决定（商城/团购/侧边栏/评论/消息/主页停采）。
     private boolean samplerBlocked;
-    private Bitmap samplerFrame;
-    private long samplerStamp;
-
-    public void setVideoSampler(DouyinVideoSampler s, Activity act) {
-        sampler = s;
-        samplerAct = act;
-    }
 
     public void setVideoSamplingBlocked(boolean blocked) {
         samplerBlocked = blocked;
     }
 
-    public boolean hasSampler() { return sampler != null; }
+    public boolean samplingBlocked() { return samplerBlocked; }
 
-    /** TextureView 实时路（宿主能力位 textureLiveBackdrop）：painter 画树
-     *  实时带视频纹理，位图只垫底；泵也不再等 200ms 轮询，自驱 40ms
-     *  一泵（日志判读：IG 已切 TextureView，但位图合成优先于 painter，
-     *  pump 又只在 tick 里调，玻璃背景只有 5fps，用户报采样延迟）。 */
+    /** TextureView 实时路：painter 画树带视频纹理，位图垫底。
+     *  泵只由控制器单层 preDraw 节流调用，本类不自起定时器。 */
     private boolean textureLive;
-    /** 抓帧位图宿主的自驱快泵（能力位 fastBackdropPump）：同 40ms 节拍，
-     *  但每泵先过 policy 门（needsBackdropPump），采样页外不泵。 */
-    private boolean fastPumpEnabled;
-    private java.util.function.BooleanSupplier fastPumpGate;
-    private final Runnable fastPump = new Runnable() {
-        @Override public void run() {
-            if (!textureLive && !fastPumpEnabled) return;
-            if (liveActive && (fastPumpGate == null
-                    || fastPumpGate.getAsBoolean())) pump();
-            main.postDelayed(this, 25L);
-        }
-    };
 
     public void setTextureLive(boolean value) {
-        if (textureLive == value) return;
         textureLive = value;
-        main.removeCallbacks(fastPump);
-        if (value || fastPumpEnabled) main.post(fastPump);
-    }
-
-    public void setFastPump(boolean enabled,
-                            java.util.function.BooleanSupplier gate) {
-        fastPumpEnabled = enabled;
-        fastPumpGate = gate;
-        main.removeCallbacks(fastPump);
-        if (enabled || textureLive) main.post(fastPump);
     }
 
     public boolean textureLive() { return textureLive; }
@@ -166,16 +130,6 @@ public final class DouyinBackdrop {
         return false;
     }
 
-    private boolean samplerFresh() {
-        return !samplerBlocked && samplerFrame != null && !samplerFrame.isRecycled()
-                && SystemClock.uptimeMillis() - samplerStamp <= FRAME_GRACE_MS;
-    }
-
-    /** 采样帧龄（诊断日志用）：帧=false 时看是刚过期还是早就没帧。 */
-    private long samplerAgeMs() {
-        if (samplerFrame == null || samplerStamp <= 0) return -1L;
-        return SystemClock.uptimeMillis() - samplerStamp;
-    }
     private final Rect region = new Rect();
     private Bitmap ui;
     private Bitmap vid;
@@ -393,8 +347,6 @@ public final class DouyinBackdrop {
         if (v == content) return;
         detachPreDraw();
         content = v;
-        samplerFrame = null;
-        samplerStamp = 0;
         releaseLayers();
         releaseBitmaps();
         uiValid = false;
@@ -555,7 +507,6 @@ public final class DouyinBackdrop {
      * 用户报的「抖音黑屏」有一半是它。检测到这条就干脆不用这张图，玻璃只留材质。
      */
     public boolean videoOnlyWithoutFrame() {
-        if (samplerFresh()) return false;
         if (layers.isEmpty()) return false;
         return !hasFrameLayer();
     }
@@ -575,8 +526,7 @@ public final class DouyinBackdrop {
         return note + " · " + region.width() + "x" + region.height()
                 + " · 视频层 " + layers.size()
                 + " · alpha " + meanAlpha + " · luma " + meanLuma
-                + (autoShift > 0 ? " · 取景上移 " + autoShift : "")
-                + (sampler != null ? " · 采样帧龄 " + samplerAgeMs() + "ms" : "");
+                + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
     }
 
     public void setOnFrame(Runnable r) {
@@ -594,6 +544,7 @@ public final class DouyinBackdrop {
      * 静态页面（比如个人页）不会每秒画十遍树。
      */
     public void pump() {
+        if (samplerBlocked) return;
         if (window != null) return; // 窗口直采模式：帧由 liveTick 自驱
         if (content == null || region.isEmpty()) return;
         attachPreDraw();
@@ -604,15 +555,15 @@ public final class DouyinBackdrop {
         if (!hasFrame()) changed = true;
         // 播放中的视频层不会让 View 树重绘，只看「重绘次数」的话画面会冻在第一帧，
         // 玻璃里就是一张不动的旧截图。有活着的视频层时按固定节奏重新抓。
-        boolean videoHost = textureLive || fastPumpEnabled;
-        boolean hasLive = hasLiveVideoLayer() || sampler != null;
+        boolean videoHost = textureLive;
+        boolean hasLive = hasLiveVideoLayer();
         // 视频宿主但还没采到可用帧（层没认到/帧全失效）：树不重绘也不能停泵，
         // 停了就永远等不到重扫 —— 日志里「未发现视频层」能挂好几秒就是它。
         boolean live = hasLive || (videoHost && !hasUsableVideoFrame());
         if (!changed && !force && !live) return;
         long now = SystemClock.uptimeMillis();
         long gap = hasLive
-                ? ((textureLive || fastPumpEnabled) ? 25L : UI_GAP_MS)
+                ? (textureLive ? 40L : UI_GAP_MS)
                 : (videoHost ? 120L : UI_GAP_MS);
         if (now - lastUiAt < gap) return;
         lastUiAt = now;
@@ -712,23 +663,8 @@ public final class DouyinBackdrop {
             }
         }
 
-        // 3. 请求新帧。采样器（SurfaceControl 通道）与层抓帧（PixelCopy/
-        // TextureView）双通道并行：旧写法二选一，采样器探针认丢那一轮
-        // 层抓帧根本不发，采样必断、玻璃回退没模糊。采样器已出新鲜帧时
-        // 不重复抓层（省主线程拷贝），没出帧时层通道照常抓。
-        if (sampler != null && !samplerBlocked && samplerAct != null) {
-            try {
-                Rect srcRegion = new Rect(region);
-                Bitmap sf = sampler.capture(samplerAct, srcRegion);
-                if (sf != null && !sf.isRecycled() && quickOpaque(sf) >= 12) {
-                    samplerFrame = sf;
-                    long fs = sampler.frameStamp();
-                    samplerStamp = fs > 0 ? fs : SystemClock.uptimeMillis();
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        if (!samplerFresh()) {
+        // 3. 请求新帧：层抓帧（PixelCopy/TextureView）一通道。
+        if (!samplerBlocked) {
             for (Layer l : layers) {
                 if (!l.pending) requestFrame(l);
             }
@@ -738,9 +674,7 @@ public final class DouyinBackdrop {
         try {
             Canvas uc = new Canvas(ui);
             for (Layer l : layers) {
-                // 有采样器真帧垫底时视频区一律挖空：UI 树里那块深色容器
-                // 盖在真帧上就是灰板分层（usable 判黑降级后尤其如此）。
-                if (l.dst.isEmpty() || (!l.usable && !samplerFresh())) continue;
+                if (l.dst.isEmpty() || !l.usable) continue;
                 uc.drawRect(l.dst.left, l.dst.top, l.dst.right, l.dst.bottom, clear);
             }
         } catch (Throwable t) {
@@ -802,11 +736,6 @@ public final class DouyinBackdrop {
         try {
             Canvas vc = new Canvas(vid);
             vc.drawColor(0, PorterDuff.Mode.CLEAR);
-            // 自带采样器的帧垫底（已按玻璃矩形对齐），再叠各层 PixelCopy 帧。
-            if (samplerFresh()) {
-                vc.drawBitmap(samplerFrame, null,
-                        new Rect(0, 0, vid.getWidth(), vid.getHeight()), paint);
-            }
             for (Layer l : layers) {
                 if (!l.usable || !l.valid || l.frame == null || l.frame.isRecycled()) continue;
                 if (l.dst.isEmpty()) continue;
@@ -843,7 +772,6 @@ public final class DouyinBackdrop {
 
     /** 有没有一帧真正可用、且不是黑的视频画面。 */
     public boolean hasUsableVideoFrame() {
-        if (samplerFresh()) return true;
         long now = SystemClock.uptimeMillis();
         for (Layer l : layers) {
             if (l.usable && l.valid && l.frame != null && !l.frame.isRecycled()
@@ -1017,7 +945,7 @@ public final class DouyinBackdrop {
             // 有活着的视频面/采样器时纯色是视频条带本身没采到帧，上移取景
             // 采到的还是同一条带，只会一级级空转几秒再复位、区域一变又重来
             // （日志：抖音纯色上移循环，luma 恒 39）。视频页不上移。
-            if (hasVideo() || hasLiveVideoLayer() || sampler != null) {
+            if (hasVideo() || hasLiveVideoLayer()) {
                 autoShift = 0;
                 autoShiftStep = 0;
                 flatFrames = 0;
@@ -1113,11 +1041,11 @@ public final class DouyinBackdrop {
         lastScan = now;
         layersScanned = true;
         List<View> found = new ArrayList<View>();
-        collect(root, found, 0, new int[]{8000});
+        collect(root, found, 0, new int[]{3000});
         // 按 View 身份保留已有 Layer（帧/usable/pending 都留着）：旧写法只要
         // 层数或顺序一变就把所有帧回收重采，翻页时层数 0/1/2 来回翻，
         // 玻璃就反复掉回无帧 ——「经常没有采样」有一半是它。
-        // 认层迟滞：大树扫描预算（8000 节点）会被信息流子项吃掉，同一
+        // 认层迟滞：大树扫描预算（3000 节点）会被信息流子项吃掉，同一
         // 视频面这次扫到、下次扫不到（日志 DWTextureView / t
         // 层数 1→0 每 2~3 秒翻一次），扫不到就 releaseLayer 把帧回收，
         // 玻璃当场掉回纯色。旧层只要还活在屏上就保留，不因一次扫描
@@ -1157,7 +1085,7 @@ public final class DouyinBackdrop {
     }
 
     private void collect(View v, List<View> outList, int depth, int[] budget) {
-        if (v == null || depth > 40 || outList.size() >= 3) return;
+        if (v == null || depth > 16 || outList.size() >= 3) return;
         if (budget[0]-- <= 0) return;
         if (v.getVisibility() != View.VISIBLE || !v.isShown()) return;
         if (v instanceof ViewGroup && ((ViewGroup) v).getClipChildren()

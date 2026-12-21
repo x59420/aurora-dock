@@ -121,16 +121,18 @@ public final class DouyinSideRail {
                 cachedBitmapKeys = null;
             }
 
-            // 1) 找右侧数字计数 TextView（操作栏每颗控件下面都有计数）。
+            // 1) 找右侧数字计数 TextView + 语义提示控件（评论计数常
+            // 漏扫，contentDescription 带评论/点赞/收藏/分享的也认）。
             List<TextView> counts = new ArrayList<>();
+            List<View> semantic = new ArrayList<>();
             ArrayDeque<View> queue = new ArrayDeque<>();
             queue.add(decor);
-            int budget = 6000;
+            int budget = 3000;
             while (!queue.isEmpty() && budget-- > 0) {
                 View v = queue.poll();
                 if (v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.1f) continue;
                 // 屏外整宽子树整枝剪掉：tab pager 里首页/朋友/消息几页
-                // 同时活着，屏外页的计数列吃掉 6000 预算，朋友页的真
+                // 同时活着，屏外页的计数列吃掉 3000 预算，朋友页的真
                 // 控件列还没扫到预算就没了，竖条不出（用户实证）。
                 if (v != decor && v instanceof ViewGroup
                         && v.getWidth() >= w * 0.5f) {
@@ -140,6 +142,18 @@ public final class DouyinSideRail {
                 if (v instanceof ViewGroup) {
                     ViewGroup g = (ViewGroup) v;
                     for (int i = 0; i < g.getChildCount(); i++) queue.add(g.getChildAt(i));
+                }
+                CharSequence cd = v.getContentDescription();
+                if (cd != null && v.getWidth() > 0) {
+                    String cds = cd.toString();
+                    if (cds.contains("评论") || cds.contains("点赞")
+                            || cds.contains("收藏") || cds.contains("分享")) {
+                        v.getLocationInWindow(loc);
+                        int scx = loc[0] + v.getWidth() / 2;
+                        int scy = loc[1] + v.getHeight() / 2;
+                        if (scx >= w * 0.78f && scy >= h * 0.20f
+                                && scy <= h * 0.95f) semantic.add(v);
+                    }
                 }
                 if (!(v instanceof TextView) || v.getWidth() <= 0) continue;
                 CharSequence cs = ((TextView) v).getText();
@@ -153,7 +167,7 @@ public final class DouyinSideRail {
                 if (cx < w * 0.80f || cy < h * 0.28f || cy > h * 0.90f) continue;
                 counts.add((TextView) v);
             }
-            if (counts.size() < 3) {
+            if (counts.size() < 3 && semantic.size() < 4) {
                 // 以前静默返回，日志里看不出是没认到还是被门控挡了。
                 String diag = "counts=" + counts.size() + " 预算余=" + budget;
                 if (!diag.equals(lastDiagSig)) {
@@ -174,7 +188,43 @@ public final class DouyinSideRail {
                 itemCounts.add(tv);
                 texts.add(tv.getText().toString().trim());
             }
-            if (items.size() < 3) return null;
+            for (View sv : semantic) {
+                View item = sv;
+                // 语义节点可能是图标本身，爬一层到控件格。
+                if (item.getParent() instanceof View) {
+                    View parent = (View) item.getParent();
+                    if (parent.getWidth() <= 130f * d
+                            && parent.getHeight() <= 160f * d
+                            && parent.getWidth() >= 28f * d) item = parent;
+                }
+                if (items.contains(item)) continue;
+                boolean overlap = false;
+                int[] il = new int[2];
+                item.getLocationInWindow(il);
+                for (View exist : items) {
+                    int[] el = new int[2];
+                    exist.getLocationInWindow(el);
+                    if (Math.abs((il[1] + item.getHeight() / 2)
+                            - (el[1] + exist.getHeight() / 2)) < 36f * d) {
+                        overlap = true;
+                        break;
+                    }
+                }
+                if (overlap) continue;
+                items.add(item);
+                itemCounts.add(null);
+                texts.add("");
+            }
+            if (items.size() < 4) {
+                String diag = "竖条缺颗不罩玻璃 counts=" + counts.size()
+                        + " semantic=" + semantic.size()
+                        + " items=" + items.size();
+                if (!diag.equals(lastDiagSig)) {
+                    lastDiagSig = diag;
+                    Glass.logPublic("Dock:抖音" + diag);
+                }
+                return null;
+            }
 
             // 3) 纵向对齐成列才算：中心 x 互相差 <28dp、相邻间距 <150dp。
             List<Rect> rects = new ArrayList<>();
@@ -208,7 +258,7 @@ public final class DouyinSideRail {
                 sortedRects.add(r);
                 sortedTexts.add(texts.get(i));
             }
-            if (sortedItems.size() < 3 || sortedItems.size() > 6) return null;
+            if (sortedItems.size() < 4 || sortedItems.size() > 6) return null;
 
             // 缺颗补认（截图 8302/8303：竖条只有赞/收藏/分享，评论不见）：
             // 评论计数常被扫描漏掉（文字形态/容器尺寸对不上判据），列里
@@ -236,12 +286,14 @@ public final class DouyinSideRail {
                 }
             }
             if (sortedItems.size() < 4) {
-                String diag = "counts=" + counts.size() + " items=" + items.size()
+                String diag = "竖条缺颗不罩玻璃 counts=" + counts.size()
+                        + " items=" + items.size()
                         + " sorted=" + sortedItems.size() + " texts=" + sortedTexts;
                 if (!diag.equals(lastDiagSig)) {
                     lastDiagSig = diag;
-                    Glass.logPublic("Dock:抖音竖玻璃条缺颗诊断 " + diag);
+                    Glass.logPublic("Dock:抖音" + diag);
                 }
+                return null;
             }
             cachedItems = sortedItems;
             cachedCounts = sortedCounts;
@@ -261,7 +313,7 @@ public final class DouyinSideRail {
     private static DouyinSideRailData buildRail(List<View> sortedItems, List<String> sortedTexts,
                                       int w, int h, float d) {
         int n = sortedItems.size();
-        if (n < 3 || n > 6) return null;
+        if (n < 4 || n > 6) return null;
         int[] loc = new int[2];
         List<Rect> sortedRects = new ArrayList<>();
         for (View item : sortedItems) {
@@ -295,6 +347,15 @@ public final class DouyinSideRail {
                 cachedBitmaps[i] = capture(item);
                 if (cachedBitmaps[i] == null) return null;
                 cachedInkOffsets[i] = alphaBounds(cachedBitmaps[i]);
+                if (cachedInkOffsets[i] == null
+                        || cachedInkOffsets[i].width() < 4
+                        || cachedInkOffsets[i].height() < 4) {
+                    Glass.logPublic("Dock:抖音竖条第" + i
+                            + "颗抓图墨迹为空，不罩玻璃 text="
+                            + sortedTexts.get(i));
+                    cachedBitmaps[i] = null;
+                    return null;
+                }
                 cachedBitmapKeys[i] = key;
             }
             bitmaps[i] = cachedBitmaps[i];
@@ -353,7 +414,7 @@ public final class DouyinSideRail {
         int bestScore = -1;
         ArrayDeque<View> queue = new ArrayDeque<>();
         queue.add(decor);
-        int budget = 6000;
+        int budget = 3000;
         int[] loc = new int[2];
         int colCx = (prev.centerX() + next.centerX()) / 2;
         while (!queue.isEmpty() && budget-- > 0) {

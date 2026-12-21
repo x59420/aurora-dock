@@ -1,0 +1,569 @@
+package com.hoverbar.app.apps.douyin;
+
+import android.graphics.Rect;
+import android.os.SystemClock;
+import android.text.TextUtils;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import com.hoverbar.app.Glass;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+/**
+ * 抖音自家页面逻辑（2026-12-21 用户定：删掉移植代码、自己重新写）。
+ * 只保留用户要的：认原生底栏、压原生底色、页面显隐/采样门控、
+ * 视频控件固定抬高 Dock 上方 4dp。无顶栏/评论/聊天玻璃、无收起、
+ * 无快进提示、无搜索入口。
+ *
+ * 误伤面先保护：评论框（EditText/发送）永不抬高不遮罩；页脚链接、
+ * 悬浮按钮、右侧竖条（窄列）不进控件抬高候选；页面高度不改
+ * （只用 translationY 抬控件，不动布局参数）；商城/团购/侧边栏/
+ * 评论面板/消息输入时停视频采样并还原控件。
+ *
+ * 性能：单次扫描预算 4000 节点/深度 16，失败不双扫、不无限重试；
+ * 调用方单层 preDraw 节流驱动，本类不自起定时器。
+ */
+public final class DouyinPageLogic {
+
+    private DouyinPageLogic() {
+    }
+
+    /** 页面状态快照，调用方节流刷新。 */
+    public static final class State {
+        public String channel = "";
+        public boolean shop;
+        public boolean groupBuy;
+        public boolean sidebar;
+        public boolean commentPanel;
+        public boolean messageComposer;
+        public boolean profile;
+        public long scanCostMs;
+        public int scanned;
+
+        /** 视频采样门控：这些页面该停就停。 */
+        public boolean blockSampling() {
+            return shop || groupBuy || sidebar || commentPanel
+                    || messageComposer || profile;
+        }
+
+        /** 右侧竖条只在视频频道。 */
+        public boolean railAllowed(int selectedTab) {
+            if (blockSampling()) return false;
+            if (selectedTab == 1) return true;
+            if (selectedTab != 0) return false;
+            return channel.isEmpty() || FEED_CHANNELS.contains(channel);
+        }
+
+        public String describe() {
+            return "频道=" + (channel.isEmpty() ? "无" : channel)
+                    + " 商城=" + shop + " 团购=" + groupBuy
+                    + " 侧边栏=" + sidebar + " 评论面板=" + commentPanel
+                    + " 消息输入=" + messageComposer + " 主页=" + profile
+                    + " 扫描=" + scanned + " 耗时=" + scanCostMs + "ms";
+        }
+    }
+
+    private static final Set<String> FEED_CHANNELS = new HashSet<>();
+    private static final Set<String> TOP_CHANNELS = new HashSet<>();
+
+    static {
+        FEED_CHANNELS.add("推荐");
+        FEED_CHANNELS.add("关注");
+        FEED_CHANNELS.add("同城");
+        FEED_CHANNELS.add("直播");
+        FEED_CHANNELS.add("热点");
+        TOP_CHANNELS.addAll(FEED_CHANNELS);
+        TOP_CHANNELS.add("商城");
+        TOP_CHANNELS.add("精选");
+        TOP_CHANNELS.add("团购");
+        TOP_CHANNELS.add("经验");
+    }
+
+    private static final String[] TAB_LABELS = {
+            "首页", "朋友", "消息", "我",
+            "Home", "Friends", "Messages", "Profile"};
+
+    public static String lastFindDiag = "";
+
+    // ------------------------------------------------------------ 认栏
+
+    /**
+     * 认原生底栏本身：语义优先（id 提示 root_view/ctu/cta、五格文案、
+     * 五格可点），几何只做贴底校验不单独定罪。预算 4000/深度 16，
+     * 一遍打分取最高，失败不双扫。
+     */
+    public static View findBar(View root) {
+        long t0 = SystemClock.uptimeMillis();
+        if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) {
+            lastFindDiag = "根尺寸0";
+            return null;
+        }
+        float density = root.getResources().getDisplayMetrics().density;
+        ArrayDeque<View> stack = new ArrayDeque<>();
+        ArrayDeque<Integer> depths = new ArrayDeque<>();
+        stack.push(root);
+        depths.push(0);
+        int visited = 0;
+        int[] loc = new int[2];
+        View best = null;
+        int bestScore = -1;
+        String bestDesc = "";
+        while (!stack.isEmpty() && visited < 4000) {
+            View v = stack.pop();
+            int depth = depths.pop();
+            visited++;
+            if (v != root && (v.getVisibility() != View.VISIBLE
+                    || v.getAlpha() <= 0.01f)) {
+                continue;
+            }
+            if (!(v instanceof ViewGroup)) continue;
+            ViewGroup g = (ViewGroup) v;
+            if (depth < 16) {
+                for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                    stack.push(g.getChildAt(i));
+                    depths.push(depth + 1);
+                }
+            }
+            if (v == root || !v.isAttachedToWindow()) continue;
+            int childCount = g.getChildCount();
+            if (childCount < 4 || childCount > 12) continue;
+            if (v.getWidth() < root.getWidth() * 0.8f) continue;
+            if (v.getHeight() < 30f * density
+                    || v.getHeight() > 140f * density) continue;
+            v.getLocationInWindow(loc);
+            if (loc[1] + v.getHeight()
+                    < root.getHeight() - 170f * density) continue;
+            int score = 0;
+            String entry = entryName(v);
+            if ("root_view".equals(entry)) score += 50;
+            else if ("ctu".equals(entry) || "cta".equals(entry)) score += 30;
+            int hits = labelHits(g);
+            score += hits * 20;
+            int clickable = 0;
+            boolean equalCells = childCount == 5;
+            for (int i = 0; i < childCount; i++) {
+                View cell = g.getChildAt(i);
+                if (cell.isClickable()) clickable++;
+                float ratio = (float) cell.getWidth() / root.getWidth();
+                if (cell.getVisibility() != View.VISIBLE
+                        || ratio < 0.12f || ratio > 0.28f) {
+                    equalCells = false;
+                }
+            }
+            if (childCount == 5 && clickable >= 4) score += 25;
+            if (equalCells && clickable >= 4) score += 15;
+            if (score > bestScore) {
+                bestScore = score;
+                best = v;
+                bestDesc = describe(v) + " 格=" + childCount
+                        + " 标签=" + hits + " 可点=" + clickable
+                        + " id=" + (entry == null ? "无" : entry)
+                        + " 分=" + score;
+            }
+        }
+        long cost = SystemClock.uptimeMillis() - t0;
+        // 门槛：id 命中+五格可点，或标签至少三格，或等宽五格+标签两格。
+        if (best != null && bestScore >= 60) {
+            lastFindDiag = "认到 " + bestDesc + " 遍历=" + visited
+                    + " 耗时=" + cost + "ms";
+            return best;
+        }
+        lastFindDiag = "没认到 最佳=" + (bestDesc.isEmpty() ? "无候选" : bestDesc)
+                + " 遍历=" + visited + " 耗时=" + cost + "ms";
+        return null;
+    }
+
+    private static int labelHits(ViewGroup row) {
+        Set<String> hits = new HashSet<>();
+        ArrayDeque<View> stack = new ArrayDeque<>();
+        stack.push(row);
+        int visited = 0;
+        while (!stack.isEmpty() && visited++ < 300) {
+            View v = stack.pop();
+            CharSequence cd = v.getContentDescription();
+            if (cd != null) matchLabel(cd.toString().trim(), hits);
+            if (v instanceof TextView) {
+                CharSequence t = ((TextView) v).getText();
+                if (t != null) matchLabel(t.toString().trim(), hits);
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                    stack.push(g.getChildAt(i));
+                }
+            }
+        }
+        return hits.size();
+    }
+
+    private static void matchLabel(String text, Set<String> hits) {
+        if (text.isEmpty() || text.length() > 12) return;
+        for (String label : TAB_LABELS) {
+            if (text.equalsIgnoreCase(label) || text.startsWith(label)) {
+                hits.add(label);
+                return;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ 压底色
+
+    private static final WeakHashMap<View, Float> CHROME_ALPHA =
+            new WeakHashMap<>();
+    private static final WeakHashMap<View, android.graphics.drawable.Drawable>
+            CHROME_BG = new WeakHashMap<>();
+
+    /**
+     * 压原生底栏底色带：栏本体与两层父壳背景摘掉，整宽矮兄弟层
+     * （底色装饰）alpha 压零并登记还原。保护：带文字/可点子项的
+     * 兄弟层不压（那是内容不是底色），高过栏 1.5 倍的不压。
+     */
+    public static void suppressChrome(View bar) {
+        if (bar == null) return;
+        try {
+            clearBg(bar);
+            View cur = bar;
+            for (int level = 0; level < 2; level++) {
+                if (!(cur.getParent() instanceof ViewGroup)) break;
+                ViewGroup parent = (ViewGroup) cur.getParent();
+                clearBg(parent);
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View child = parent.getChildAt(i);
+                    if (child == cur) continue;
+                    if (child.getWidth() < bar.getWidth() * 0.8f) continue;
+                    if (child.getHeight() > bar.getHeight() * 1.5f) continue;
+                    if (hasTextOrClickable(child, 0)) continue;
+                    if (!CHROME_ALPHA.containsKey(child)) {
+                        CHROME_ALPHA.put(child, child.getAlpha());
+                    }
+                    if (child.getAlpha() != 0f) child.setAlpha(0f);
+                }
+                cur = parent;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void clearBg(View v) {
+        try {
+            if (v.getBackground() != null) {
+                if (!CHROME_BG.containsKey(v)) {
+                    CHROME_BG.put(v, v.getBackground());
+                }
+                v.setBackground(null);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean hasTextOrClickable(View v, int depth) {
+        if (depth > 4) return false;
+        if (v.isClickable()) return true;
+        if (v instanceof TextView
+                && !TextUtils.isEmpty(((TextView) v).getText())) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (hasTextOrClickable(g.getChildAt(i), depth + 1)) return true;
+            }
+        }
+        return false;
+    }
+
+    public static void restoreChrome() {
+        for (java.util.Map.Entry<View, Float> e
+                : new ArrayList<>(CHROME_ALPHA.entrySet())) {
+            try {
+                e.getKey().setAlpha(e.getValue());
+            } catch (Throwable ignored) {
+            }
+        }
+        CHROME_ALPHA.clear();
+        for (java.util.Map.Entry<View, android.graphics.drawable.Drawable> e
+                : new ArrayList<>(CHROME_BG.entrySet())) {
+            try {
+                e.getKey().setBackground(e.getValue());
+            } catch (Throwable ignored) {
+            }
+        }
+        CHROME_BG.clear();
+    }
+
+    // ------------------------------------------------------------ 页面状态
+
+    /**
+     * 一遍扫描判页面：顶部频道文案、商城/团购、侧边栏、评论面板、
+     * 消息输入。预算 3000/深度 14，只认文案与输入框语义。
+     */
+    public static State scanState(View root, int selectedTab) {
+        State st = new State();
+        long t0 = SystemClock.uptimeMillis();
+        if (root == null || root.getWidth() <= 0) return st;
+        int w = root.getWidth();
+        int h = root.getHeight();
+        ArrayDeque<View> stack = new ArrayDeque<>();
+        ArrayDeque<Integer> depths = new ArrayDeque<>();
+        stack.push(root);
+        depths.push(0);
+        int[] loc = new int[2];
+        String bestChannel = "";
+        float bestChannelScore = -1f;
+        boolean commentInput = false;
+        boolean commentSend = false;
+        boolean sidebarHit = false;
+        while (!stack.isEmpty() && st.scanned < 3000) {
+            View v = stack.pop();
+            int depth = depths.pop();
+            st.scanned++;
+            if (v != root && (v.getVisibility() != View.VISIBLE
+                    || v.getAlpha() <= 0.01f)) {
+                continue;
+            }
+            if (v instanceof ViewGroup && depth < 14) {
+                ViewGroup g = (ViewGroup) v;
+                // 屏外整宽子树剪枝（pager 邻页不算当前页）。
+                if (v != root && v.getWidth() >= w * 0.5f) {
+                    v.getLocationInWindow(loc);
+                    if (loc[0] + v.getWidth() <= 0 || loc[0] >= w) continue;
+                }
+                for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                    stack.push(g.getChildAt(i));
+                    depths.push(depth + 1);
+                }
+            }
+            if (v instanceof EditText && v.isShown()) {
+                CharSequence hint = ((EditText) v).getHint();
+                String hs = hint == null ? "" : hint.toString();
+                if (hs.contains("说点什么") || hs.contains("评论")
+                        || hs.contains("发消息") || hs.contains("发送")) {
+                    commentInput = true;
+                }
+            }
+            if (!(v instanceof TextView) || !v.isShown()) continue;
+            CharSequence cs = ((TextView) v).getText();
+            if (cs == null) continue;
+            String text = cs.toString().trim();
+            if (text.isEmpty() || text.length() > 16) continue;
+            v.getLocationInWindow(loc);
+            if (loc[0] + v.getWidth() <= 0 || loc[0] >= w) continue;
+            if (TOP_CHANNELS.contains(text) && loc[1] >= 0
+                    && loc[1] <= h * 0.16f) {
+                float score = ((TextView) v).getTextSize();
+                if (v.isSelected()) score += 1000f;
+                if (((TextView) v).getTypeface() != null
+                        && ((TextView) v).getTypeface().isBold()) score += 30f;
+                if (score > bestChannelScore) {
+                    bestChannelScore = score;
+                    bestChannel = text;
+                }
+            }
+            if ("发送".equals(text) && loc[1] > h * 0.5f) commentSend = true;
+            if (loc[0] < w * 0.7f && ("我的订单".equals(text)
+                    || "设置".equals(text) && loc[1] > h * 0.6f
+                    || "观看历史".equals(text) || "离线缓存".equals(text))) {
+                sidebarHit = true;
+            }
+        }
+        st.channel = bestChannel;
+        st.shop = "商城".equals(bestChannel);
+        st.groupBuy = "团购".equals(bestChannel);
+        st.sidebar = sidebarHit;
+        st.commentPanel = commentInput && commentSend;
+        st.messageComposer = selectedTab == 3 && commentInput;
+        st.profile = selectedTab == 4;
+        st.scanCostMs = SystemClock.uptimeMillis() - t0;
+        return st;
+    }
+
+    // ------------------------------------------------------------ 控件抬高
+
+    private static final WeakHashMap<View, Float> RAISED =
+            new WeakHashMap<>();
+    private static String lastRaiseDiag = "";
+
+    /**
+     * 视频控件固定抬高：控件容器底边对齐 Dock 顶上方 4dp，出现即在
+     * 抬高位（preDraw 里调用、画前生效，无升起过程），translationY
+     * 移动触摸跟着走仍可点击。候选保护：不碰原生栏子树、不碰评论框
+     * （含 EditText 的容器）、不碰右侧竖条窄列、不碰页脚小链接行
+     * （高 <24dp）、不碰悬浮按钮（宽 <50% 屏）。
+     *
+     * @return 诊断串（目标线/抬高数），变化时调用方打日志
+     */
+    public static String applyControls(View root, View bar, int dockTopPx,
+                                       boolean videoPage) {
+        if (root == null || dockTopPx <= 0) return lastRaiseDiag;
+        float density = root.getResources().getDisplayMetrics().density;
+        int targetBottom = dockTopPx - (int) (4f * density);
+        if (!videoPage) {
+            restoreControls();
+            lastRaiseDiag = "非视频页已还原 目标底边=" + targetBottom;
+            return lastRaiseDiag;
+        }
+        int w = root.getWidth();
+        int h = root.getHeight();
+        List<View> candidates = new ArrayList<>();
+        ArrayDeque<View> stack = new ArrayDeque<>();
+        ArrayDeque<Integer> depths = new ArrayDeque<>();
+        stack.push(root);
+        depths.push(0);
+        int visited = 0;
+        int[] loc = new int[2];
+        while (!stack.isEmpty() && visited < 4000) {
+            View v = stack.pop();
+            int depth = depths.pop();
+            visited++;
+            if (v != root && (v.getVisibility() != View.VISIBLE
+                    || v.getAlpha() <= 0.01f)) {
+                continue;
+            }
+            if (v == bar || isDescendantOf(v, bar)) continue;
+            if (v instanceof ViewGroup && depth < 16) {
+                ViewGroup g = (ViewGroup) v;
+                if (v != root && v.getWidth() >= w * 0.5f) {
+                    v.getLocationInWindow(loc);
+                    if (loc[0] + v.getWidth() <= 0 || loc[0] >= w) continue;
+                }
+                for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                    stack.push(g.getChildAt(i));
+                    depths.push(depth + 1);
+                }
+            }
+            if (v == root || !(v instanceof ViewGroup)) continue;
+            if (v.getWidth() < w * 0.5f) continue;
+            if (v.getHeight() < 24f * density
+                    || v.getHeight() > 200f * density) continue;
+            v.getLocationInWindow(loc);
+            int bottom = loc[1] + v.getHeight();
+            // 控件容器底边落在 Dock 区附近才抬；已经在目标线以上的
+            // 不动（原生已避让），沉到屏底以下的整页容器不算控件。
+            if (bottom <= targetBottom) continue;
+            if (bottom > h + 4f * density) continue;
+            if (loc[1] < h * 0.45f) continue;
+            if (containsEditText(v, 0)) continue;
+            if (!containsText(v, 0)) continue;
+            candidates.add(v);
+        }
+        // 只抬最外层候选，嵌套候选跟外层一起走不重复抬。
+        List<View> outer = new ArrayList<>();
+        for (View c : candidates) {
+            boolean nested = false;
+            for (View o : candidates) {
+                if (o != c && isDescendantOf(c, o)) {
+                    nested = true;
+                    break;
+                }
+            }
+            if (!nested) outer.add(c);
+        }
+        Set<View> keep = new HashSet<>(outer);
+        for (View old : new ArrayList<>(RAISED.keySet())) {
+            if (!keep.contains(old)) restoreOne(old);
+        }
+        int raised = 0;
+        for (View c : outer) {
+            c.getLocationInWindow(loc);
+            float orig = RAISED.containsKey(c)
+                    ? RAISED.get(c) : c.getTranslationY();
+            int bottom = loc[1] + c.getHeight();
+            float want = orig + (targetBottom - bottom);
+            if (Math.abs(c.getTranslationY() - want) > 1f) {
+                RAISED.put(c, orig);
+                c.setTranslationY(want);
+            }
+            raised++;
+        }
+        lastRaiseDiag = "目标底边=" + targetBottom + " Dock顶=" + dockTopPx
+                + " 抬高=" + raised + " 候选=" + candidates.size()
+                + " 遍历=" + visited;
+        return lastRaiseDiag;
+    }
+
+    private static boolean containsEditText(View v, int depth) {
+        if (depth > 5) return false;
+        if (v instanceof EditText) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (containsEditText(g.getChildAt(i), depth + 1)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsText(View v, int depth) {
+        if (depth > 5) return false;
+        if (v instanceof TextView
+                && !TextUtils.isEmpty(((TextView) v).getText())) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (containsText(g.getChildAt(i), depth + 1)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isDescendantOf(View v, View ancestor) {
+        if (v == null || ancestor == null) return false;
+        View cur = v;
+        for (int i = 0; i < 24 && cur != null; i++) {
+            if (cur == ancestor) return true;
+            cur = cur.getParent() instanceof View
+                    ? (View) cur.getParent() : null;
+        }
+        return false;
+    }
+
+    private static void restoreOne(View v) {
+        Float orig = RAISED.remove(v);
+        if (orig != null) {
+            try {
+                v.setTranslationY(orig);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public static void restoreControls() {
+        for (View v : new ArrayList<>(RAISED.keySet())) restoreOne(v);
+    }
+
+    // ------------------------------------------------------------ 工具
+
+    private static String entryName(View v) {
+        try {
+            if (v.getId() == View.NO_ID) return null;
+            return v.getResources().getResourceEntryName(v.getId());
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    public static String describe(View v) {
+        if (v == null) return "无";
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        return v.getClass().getSimpleName() + " " + v.getWidth() + "x"
+                + v.getHeight() + "@" + loc[0] + "," + loc[1];
+    }
+
+    public static void logDiag(String line) {
+        Glass.log("抖音:" + line);
+    }
+
+    public static Rect rectOf(View v) {
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        return new Rect(loc[0], loc[1],
+                loc[0] + v.getWidth(), loc[1] + v.getHeight());
+    }
+}
