@@ -3321,23 +3321,9 @@ public final class AliyunDockController {
             Hosts.suppressShellChrome(pkgOfView(h.bar), h.bar);
         }
         // LiquidTabPort：通用三手（清原生 chrome / 回收底栏占位 / 扫底栏带）
-        // 只对 Hosts.liquidPorted 为真的宿主生效；抖音声明 skipLiquidTabPort，
-        // 这里只转发它的 applyChrome（移植层），通用三手一手不碰（2026-12-17）。
+        // 只对 Hosts.liquidPorted 为真的宿主生效；抖音不走这里，通用三手一手不碰。
         // 里面每一步都带节流、都是幂等的，失败只吞掉不抛。
         if ((!perfSettling || baseUrgent) && (h.tick % 4 == 0 || baseUrgent) && h.bar != null) {
-            // 0.1.75：把玻璃上沿告诉抖音移植层 —— 控件要抬到玻璃上方，不是底栏上方。
-            // 0.1.77（用户第 1 条：抖音搬过来了却没有效果）：这一段以前是空的 ——
-            // 控制器的清除线是 `root.height - barHeightPx`，上游传的是玻璃高度，
-            // 我们传的是原生底栏高度（比玻璃矮 20~30px），于是控件和铺底都差那一截。
-            // 现在把玻璃上沿按窗口坐标写进桥接层，由它折算成控制器要的那个数。
-            // 0.2.3：这一段也收进能力位（{@code liquidTabPort}）—— 平台层不再点名抖音。
-            if (Hosts.liquidTabPort(pkgOfView(h.bar))) {
-                try {
-                    io.github.offlineglass.hook.adapters.douyin.DouyinBridge
-                            .setGlassHeight(act, h.glassPillPx);
-                } catch (Throwable ignored) {
-                }
-            }
             AliyunLiquidTabPort.maintain(act, h.bar, h.barOrigH, h.videoKeepNative, baseUrgent);
         }
         h.tick++;
