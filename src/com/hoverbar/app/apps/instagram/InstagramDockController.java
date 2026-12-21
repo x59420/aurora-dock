@@ -2380,7 +2380,6 @@ public final class InstagramDockController {
                     // 按在 Dock 本体（点格/长按拖胶囊）：拖动期间清扫降频
                     // 不停、重扫放宽，松手 endDockTouch 恢复急扫。
                     h.dockTouchDownAt = SystemClock.uptimeMillis();
-                    setDragQuiet(h, true);
                 }
                 boolean suppressed = SystemClock.uptimeMillis() < h.feedSuppressUntil;
                 boolean probe = false;
@@ -2441,12 +2440,6 @@ public final class InstagramDockController {
         }
     }
 
-    /** Dock 本体+右侧竖条两个采样器一起静默/恢复。 */
-    private static void setDragQuiet(Holder h, boolean quiet) {
-        if (h.backdrop != null) h.backdrop.setDragQuiet(quiet);
-        if (h.railBackdrop != null) h.railBackdrop.setDragQuiet(quiet);
-    }
-
     /**
      * 拖动中清扫限时闸：tick 分频（%2/4/5/6/8）按 200ms 轮询设计，
      * 但信号 tick 最小间隔 16ms，拖胶囊跨格切页时信号连打、tick 计数
@@ -2473,7 +2466,6 @@ public final class InstagramDockController {
         long now = SystemClock.uptimeMillis();
         long dur = now - h.dockTouchDownAt;
         h.dockTouchDownAt = 0L;
-        setDragQuiet(h, false);
         h.baseUrgentUntil = Math.max(h.baseUrgentUntil, now + 800L);
         h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 2);
         if (dur >= 400L) {
@@ -3539,7 +3531,6 @@ public final class InstagramDockController {
         // 采样照常。角标/图标缓存仍在 refreshTabs 单独判拖动保留。
         boolean dockDragging = h.dockTouchDownAt > 0L
                 && baseNow - h.dockTouchDownAt < 4000L;
-        setDragQuiet(h, dockDragging);
         boolean perfSettling = baseNow < h.perfSettleUntil;
         if (h.shownSelected >= 0 && h.shownSelected != h.lastBaseSel) {
             if (h.lastBaseSel != -2) {

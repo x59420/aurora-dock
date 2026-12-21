@@ -105,47 +105,8 @@ public final class InstagramBackdrop {
         samplerBlocked = blocked;
     }
 
-    /** 长按拖胶囊期间的静默（用户 2026-12-21 19:17 长按拖动还是不流畅）：
-     *  ①视频层不健康重扫放宽到 300ms（8000 节点全树扫）；
-     *  ②采样脏区门控——旧泵有活视频层时不看内容是否重绘、每 25ms
-     *  在主线程同步画一遍内容树（33+ 还是 1:1 全宽条带）再合成，胶囊
-     *  弹簧帧和采样抢同一条主线程。拖动中内容没重绘（preDraw 计数没变）
-     *  且没有比上次采样更新的视频帧，Dock 下方像素就没变，直接跳过
-     *  零开销，玻璃保留上一帧位置不偏；内容一重绘（跨格切页/滚动）
-     *  或新视频帧到，下一泵立刻采，采样位置仍是 Dock 正下方原位。
-     *  TextureView painter 实时路不受此门影响，视频画面照常实时带。
-     *  松手恢复原泵速并打一行帧耗时诊断。玻璃参数不变。 */
-    private boolean dragQuiet;
-    private long lastCaptureAt;
-    private int dragCaptures;
-    private int dragSkipped;
-    private long dragCaptureMsTotal;
-    private long dragCaptureMsPeak;
-
-    public void setDragQuiet(boolean quiet) {
-        if (dragQuiet == quiet) return;
-        dragQuiet = quiet;
-        if (!quiet && (dragCaptures > 0 || dragSkipped > 0)) {
-            Glass.log("Dock:Instagram拖动采样诊断 采=" + dragCaptures
-                    + " 跳过未变=" + dragSkipped
-                    + " 单帧均=" + (dragCaptures > 0
-                            ? dragCaptureMsTotal / dragCaptures : 0) + "ms"
-                    + " 峰=" + dragCaptureMsPeak + "ms");
-            dragCaptures = 0;
-            dragSkipped = 0;
-            dragCaptureMsTotal = 0L;
-            dragCaptureMsPeak = 0L;
-        }
-    }
-
-    /** 有没有比上次采样更新的视频帧（采样器/视频层任一）。 */
-    private boolean newerVideoFrame() {
-        if (samplerStamp > lastCaptureAt) return true;
-        for (Layer l : layers) {
-            if (l.valid && l.stamp > lastCaptureAt) return true;
-        }
-        return false;
-    }
+    // 2026-12-22：拖动静默（dragQuiet）整套删掉——Instagram 拖动时背景冻结
+    // 就是它挡的采样，别家没有这套、拖动中照常采样。玻璃参数不动。
 
     public boolean hasSampler() { return sampler != null; }
 
@@ -715,33 +676,15 @@ public final class InstagramBackdrop {
         // 停了就永远等不到重扫 —— 日志里「未发现视频层」能挂好几秒就是它。
         boolean live = hasLive || (videoHost && !hasUsableVideoFrame());
         if (!changed && !force && !live) return;
-        // 拖动脏区门控：内容没重绘且无更新视频帧时像素没变，跳过整趟
-        // 画树+合成，把主线程还给胶囊弹簧；切页重绘/新帧一到立刻放行。
-        if (dragQuiet && !changed && !force && hasFrame()
-                && !newerVideoFrame()) {
-            dragSkipped++;
-            return;
-        }
         long now = SystemClock.uptimeMillis();
         long gap = hasLive
                 ? ((textureLive || fastPumpEnabled) ? 25L : UI_GAP_MS)
                 : (videoHost ? 120L : UI_GAP_MS);
-        // 拖动中内容真变了（跨格切页）不等满 25ms，16ms 内就采新页，
-        // 采样不迟一拍；没变的上面已跳过，不会因此多采。
-        if (dragQuiet && changed) gap = Math.min(gap, 16L);
         if (now - lastUiAt < gap) return;
         lastUiAt = now;
         lastPumpedDrawCount = drawn;
         force = false;
-        long t0 = SystemClock.uptimeMillis();
         capture();
-        lastCaptureAt = SystemClock.uptimeMillis();
-        if (dragQuiet) {
-            long cost = lastCaptureAt - t0;
-            dragCaptures++;
-            dragCaptureMsTotal += cost;
-            if (cost > dragCaptureMsPeak) dragCaptureMsPeak = cost;
-        }
     }
 
     // ------------------------------------------------------------------ 采集
@@ -783,10 +726,6 @@ public final class InstagramBackdrop {
         long now = SystemClock.uptimeMillis();
         long rescanGap = (layers.isEmpty() || !hasUsableVideoFrame())
                 ? RESCAN_UNHEALTHY_MS : RESCAN_MS;
-        // 拖动中不健康重扫从 100ms 放宽到 300ms：collect 上限 8000 节点，
-        // 切格翻页时层认丢正好赶上拖动，每 100ms 一趟全树扫最吃帧。
-        // 采样泵本身不降速（用户 2026-12-20 21:39 怕采样延迟）。
-        if (dragQuiet) rescanGap = Math.max(rescanGap, 300L);
         if (now - lastScan > rescanGap) {
             rescanLayers(c, now);
         }
@@ -812,10 +751,7 @@ public final class InstagramBackdrop {
         // 有可用视频帧时可以少画树，但 ui 层不能无限期停在旧帧：
         // 视频帧一过期，合成只剩旧 ui/透明，玻璃当场回退。1 秒刷一次树。
         boolean skipTree = (excludedInTree && excluded.isShown())
-                || (hasUsableVideoFrame() && now - lastUiDrawAt < 1000L)
-                // 拖动中有可用视频帧就不画内容树：视频合成+painter 够用，
-                // 树帧松手后 1 秒节拍自然补上，拖动帧不被整树绘制抢。
-                || (dragQuiet && hasUsableVideoFrame());
+                || (hasUsableVideoFrame() && now - lastUiDrawAt < 1000L);
         if (!covered && !skipTree) {
             try {
                 Canvas uc = new Canvas(ui);

@@ -61,6 +61,11 @@ public final class FanqieChrome {
         long bornAt;
         boolean bookstore;
         int screenH;
+        /** 真实屏高基线：只记观察到的最小根高，绝不跟着被我们扩高的 root 涨。
+         *  （2026-12-22 日志「铺底底边=2915→3058→3201」：每切一次多一个
+         *  底栏高 —— paveBottom 拿 rootH+barH 算，root 又被扩到 paveBottom，
+         *  自己喂自己，一路往下沉。） */
+        int baseRootH;
         boolean logged;
         long diagSig = Long.MIN_VALUE;
         int dramaExt;
@@ -278,8 +283,9 @@ public final class FanqieChrome {
             bookstore = label != null && label.contains("书城");
         } catch (Throwable ignored) { }
         st.bookstore = bookstore;
-        st.screenH = rootH;
-        int paveBottom = rootH + barH;
+        if (st.baseRootH <= 0 || rootH < st.baseRootH) st.baseRootH = rootH;
+        st.screenH = st.baseRootH;
+        int paveBottom = st.baseRootH + barH;
         int pagers = barDisplaced ? 0 : growPagers(root, bar, barTop, barH, rootW, paveBottom, tol, st);
 
         // 扫描页根候选：整宽、高过四成屏、底边停在底栏上沿附近或已贴屏底但带 padding。
@@ -370,6 +376,7 @@ public final class FanqieChrome {
                     + " 跳过嵌套=" + skippedNested
                     + " 短剧=" + drama + " 书城=" + bookstore
                     + " 铺底底边=" + paveBottom + "/" + rootH
+                    + " 基线=" + st.baseRootH
                     + " barTop=" + barTop
                     + " 已扩层=" + expandedNames);
         }

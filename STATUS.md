@@ -1,4 +1,45 @@
 # HoverBar 状态
+
+## 0.2.66（2026-12-22）本地真编过再推：Instagram 拖动静默删除 / 番茄铺底累加根治 / 快手商城回退 / 抖音页面类名兜底
+
+用户 2026-12-22 01:22：`还是先在本地编译过了再推ci`。本轮先把本地构建链路打通再动代码：
+Gradle 9.6.1（AGP 9.4.1 要求 ≥9.6）+ JDK17 + Android SDK 37.2（可写 SDK 根 + 出网代理），
+`assembleRelease` 两次均 **BUILD SUCCESSFUL**（1m28s / 2m4s），APK 6.0M，签名/版本/包名照旧。
+
+### 改了什么（四处，全部本地编译通过）
+1. **Instagram 拖动静默整套删除**（apps/instagram 两文件）。`dragQuiet` 字段、`setDragQuiet()`、
+   `newerVideoFrame()`、pump 里的脏区跳过/16ms 加速/帧耗时统计、capture 里的 300ms 重扫放宽、
+   `skipTree` 的拖动分支，以及控制器三处调用与包装方法全部删净（grep 已零命中）。
+   拖动中采样与别家一致（活视频层 25ms 泵），玻璃参数一处未动。
+2. **番茄铺底累加根治**（apps/fanqie/FanqieChrome）。日志「铺底底边=2915/2772 → 3058/2915 →
+   3201」实证：`paveBottom = rootH + barH` 取的是**被自己扩高过的** root 高，而 expandRoot 又把
+   祖先顶到 paveBottom，自己喂自己，每切一格多一个底栏高（143px），玻璃位置/悬浮上抬量跟着
+   一路沉。新增 `FqState.baseRootH`（只记观察到的最小根高，永不跟着涨），`screenH` 与
+   `paveBottom` 一律以基线算；诊断行加「基线=」，下轮日志可直接看它是否还涨。
+3. **快手商城回退到 0.2.63 之前**（apps/kuaishou/KuaishouChrome，按用户「把那几行删掉，回到
+   改之前底色没回来的时候」）。撤掉 0.2.63 的商城列表尾部安全内边距 + 回顶按钮单独认钮 +
+   `clearChannelBand` 的 dockTop 签名改动。理由：那套尾部内边距要跟通用铺底的 paddingBottom
+   归零每拍对抗（守卫重写 → 列表持续 relayout），底色就是这样被抢回来的。
+   **卡片末排/回顶按钮的半截问题这轮没有别的实现，未修**，要真机看底色稳住后再上「只写一次 +
+   把该容器排除在通用归零之外」的做法。
+4. **抖音页面类名兜底**（apps/douyin/DouyinPageLogic.activityName）。日志满屏
+   `类名=android.app.ContextImpl` —— root 的 Context 多是不挂 Activity 的 ContextImpl，旧代码
+   直接把这个类名当 Activity 名返回，于是评论页/他人主页/聊天页的 `actName.contains("Comment"
+   /"Chat"/"Profile")` 判据恒 false，这几处 Dock 该隐藏的从来没藏。改成拿不到就退回
+   `Glass.topActivity()`。
+
+### 没做/卡住（如实）
+QQ 联系人顶部黑屏与动态页底色、抖音控件抬高/竖条/采样、拼多多双钮、淘宝结算栏、YouTube 直播、
+电信闪退：本轮没有可落地的判据（电信整份日志零行，连装载心跳都没有；抖音 01:20 日志里
+`视频证据=false / 候选=0 / 清底带=0` 与 `类名=ContextImpl` 同源，先修类名再看下一份日志；
+淘宝日志只有入口装载行，没有结算认行诊断）。这些**没有改**，等下一份日志再定，不猜着改。
+
+### 验证
+- 本地 `assembleRelease`：BUILD SUCCESSFUL（改动前基线一次 + 改后两次），零编译错误。
+- 未真机验证、未推送（本机无 GitHub 凭据，`git push` 报 could not read Username）。
+- APK：out/hoverbar-0.2.66.apk（6.0M，md5 1df631bfe3f4…），版本 0.2.66 / 266，module.prop 由
+  preBuild 同步。
+
 - **0.2.65：热重载开启（2026-12-21 用户定：直接开，更新不用杀宿主）**。`autoHotReload=true`；`onHotReloading`（旧代）先跑 `Reload.runAll()` 把旧代拆干净：21 家控制器 `detachAllForReload()`（`detach(act)` 逐页：视图 dispose、`MAIN.removeCallbacks(poll)`、遮罩/导航栏/内边距还原、采样停）、`Lifecycles.unregisterAll()` 摘掉旧代注册的 Activity 生命周期回调（不摘会双份回调 → 双份挂载）、`LogBus/LogUploader.resetForReload()` 停日志泵与上传防抖、`IsoDock.resetForReload()` 释放隔离渲染器类加载器；`onHotReloaded`（新代）`Hooks.bind` + 按包名 `dispatch` 重装全部钩子 + `Glass.topActivity()` 把 Dock 立刻挂回当前页面（不等切页）。入口签名从 `install(PackageReadyParam)` 改成 `install(String pkg, ClassLoader cl)` 以便新代重新分发；包名经 `setSavedInstanceState` 字符串跨代传递。javac 601 源改前改后同 2 个既有假阳性（Kotlin 源不参与 javac），零新增。风险：热重载本身无真机验证（视图拆除/重挂时序、旧代类加载器能否被 GC 都只能装完看），出问题就强停宿主回退；其余风险同 0.2.64 条。
 - **0.2.64：libxposed API 102 干净重写迁移（2026-12-21，用户：一轮做完，只升一个小版本，发版附 APK）**。入口 `assets/xposed_init`+`WxEntry`（api-82 IXposedHookLoadPackage/IXposedHookZygoteInit）→ `META-INF/xposed/java_init.list`+`HoverBarModule extends XposedModule`（onModuleLoaded 绑实例 / onPackageReady 分发 21 家 / onHotReloading 明确拒绝）；658 处钩子（findAndHookMethod 306、hookAllMethods 347 展开、hookMethod 4、构造器 1）全部改 `Hooks.hook(可执行体).intercept(chain -> ...)`，before 改参数走 proceed(Object[])、after 先 proceed、setResult 短路返回、getResult 取返回值，语义逐处对齐（异常走 module.prop exceptionMode=protective）；配置 `XSharedPreferences`+自建 SettingsProvider+SettingsSync 广播 → 框架远程配置（模块进程 XposedService、宿主只读快照 1 秒缓存）；状态卡判活改问 XposedService（作用域/运行目标/版本），不再靠宿主心跳戳；module.prop 改 minApiVersion=101/targetApiVersion=102/staticScope=true/autoHotReload=false/exceptionMode=protective，manifest 旧四个 xposed meta-data 全删、描述改 android:description，scope.list 21 家原样；构建删 libs/api-82.jar 改 compileOnly api:102.0.0 + implementation service:102.0.0，ProGuard keep 改 io.github.libxposed.*；全仓 de.robv.android.xposed 引用清零（含删掉的 src/com/aurora 旧包与 src/io/github/offlineglass 移植层）。javac 599 源改前改后同为 2 个既有假阳性（SettingsHost/GlassDockMiuix 是 Kotlin，不参与 javac），零新增。风险：入口时序 onPackageReady vs handleLoadPackage 的逐家影响、丢老 LSPosed 兼容（minApi 101）、热重载未开的原因见下条；本地无真机，全部静态+编译验证，真机表现以装完为准。
 - Instagram长按拖动胶囊不流畅本地修（2026-12-21 19:17 用户：ins长按拖动还是不流畅；日志只到 13:17 无 Instagram 行未覆盖本次，按反馈+代码判推断标明；只改 apps/instagram/InstagramBackdrop 拖动采样，玻璃参数不变）：推断旧泵有活视频层时不看内容是否重绘、每 25ms 主线程同步画内容树（33+ 1:1 全宽条带）+合成，与胶囊弹簧抢主线程。改拖动脏区门控——内容没重绘（preDraw 计数没变）且无更新视频帧时 Dock 下方像素没变直接跳过零开销、玻璃保留上一帧位置不偏；内容重绘（跨格切页）或新视频帧到下一泵立刻采且间隔压 16ms 不迟拍，采样仍 Dock 正下方原位；拖动中有可用视频帧不画内容树（视频合成+painter 实时路够用，松手补）；视频层重扫放宽 300ms 保持。诊断松手打拖动采样采数/跳过未变数/单帧均峰耗时。javac 598 源改前改后同 17 既有依赖错误零新增、Instagram 零错误、diff-check 通过；本地未推送未发行未真机验证，完整编译靠 CI。风险：非 TextureView 视频页拖动中位图垫底帧可能停在拖动开始帧（painter 实时路不受影响），松手立刻恢复；内容重绘计数若被玻璃自身触发会多采（跳过数诊断可判）。真机验：长按拖胶囊跨格跟手流畅、玻璃背景位置准不偏不黑、松手采样恢复及时。

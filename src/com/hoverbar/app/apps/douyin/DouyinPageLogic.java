@@ -438,9 +438,19 @@ public final class DouyinPageLogic {
                     ctx = ((android.content.ContextWrapper) ctx)
                             .getBaseContext();
                 } else {
-                    return n;
+                    break;
                 }
             }
+        } catch (Throwable ignored) {
+        }
+        // 2026-12-22：root 的 Context 多数是 ContextImpl（不挂 Activity），
+        // 以前这里直接返回 "android.app.ContextImpl" —— 评论页/他人主页/
+        // 聊天页的类名判据于是永远 false，Dock 该隐藏的地方全都没隐藏
+        // （日志满屏 类名=android.app.ContextImpl）。拿不到就退回当前顶层
+        // Activity 的类名。
+        try {
+            android.app.Activity act = Glass.topActivity();
+            if (act != null) return act.getClass().getName();
         } catch (Throwable ignored) {
         }
         return "";
