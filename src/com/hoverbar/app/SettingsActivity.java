@@ -30,6 +30,11 @@ public final class SettingsActivity extends ComponentActivity {
                     PackageManager.DONT_KILL_APP);
         } catch (Throwable ignored) {
         }
+        // 配置走框架远程仓库、状态卡问框架运行目标：进设置页先连上服务。
+        try {
+            Status.bind(this);
+        } catch (Throwable ignored) {
+        }
         try {
             SettingsHost.attach(this, Glass.ver(this));
         } catch (Throwable t) {

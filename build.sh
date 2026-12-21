@@ -4,12 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
-mkdir -p libs out
-
-if [ ! -f libs/api-82.jar ]; then
-  echo "== 下载 Xposed API 82 =="
-  curl -fsSL -o libs/api-82.jar https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar
-fi
+mkdir -p out
 
 # module.prop 里的版本号必须和 gradle 一致 —— 以前靠手改，0.1.51 那次就漏成 0.1.50，
 # 装上去 LSPosed 里显示的版本和实际包对不上。这里在打包前自动同步，不再有第二次。
@@ -31,9 +26,9 @@ fi
 
 
 # 改名 HoverBar 的 CI 兼容（连接器推不了文件删除与 workflow 更新）：
-# 远端仓库还留着旧包路径 src/com/aurora 与旧 keystore 名，构建前清掉/补名，
+# 远端仓库还留着旧包路径与旧 keystore 名，构建前清掉/补名，
 # 保证 APK 里只有 com.hoverbar.app；本地这些路径不存在，全部空操作。
-rm -rf src/com/aurora tools/gen_magnet_icons.py src/com/hoverbar/app/apps/telecom/TelecomEntryImpl.java src/io/github/offlineglass
+rm -rf src/com/aurora src/io/github/offlineglass tools/gen_magnet_icons.py
 if [ ! -f keystore/hoverbar.jks ] && [ -f keystore/aurora.jks ]; then
   cp keystore/aurora.jks keystore/hoverbar.jks
 fi

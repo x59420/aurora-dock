@@ -117,17 +117,10 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
         videoTint.value = value; DockPrefs.setVideoTintFallback(ctx, value); push()
     }
 
+    /**
+     * 配置只有一份（框架远程配置仓库），写完宿主下一次读就是新值，
+     * 不需要再广播推送；最多 1 秒（宿主侧快照缓存）生效。
+     */
     private fun push() {
-        SettingsSync.push(
-            ctx,
-            enabled.value,
-            showPlus.value,
-            logEnabled.value,
-            bottomTransparent.value,
-            videoTint.value,
-            themeMode.value,
-            hideBackground.value,
-            hostsEnabled.value,
-        )
     }
 }

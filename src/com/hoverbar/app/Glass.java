@@ -96,6 +96,26 @@ public final class Glass {
         return VER_FALLBACK;
     }
 
+    /**
+     * 当前进程的 Application（旧框架的 AndroidAppHelper.currentApplication 在 API 102 里没有）。
+     *
+     * 走 ActivityThread 的标准反射入口，和宿主自己拿 Application 是同一个对象；
+     * 还没起来（进程刚起、Application 未 attach）就返回 null，调用方按「没有」处理。
+     */
+    public static Context currentApplication() {
+        try {
+            Class<?> thread = Class.forName("android.app.ActivityThread");
+            java.lang.reflect.Method current = thread.getMethod("currentActivityThread");
+            Object at = current.invoke(null);
+            if (at == null) return null;
+            java.lang.reflect.Method app = thread.getMethod("getApplication");
+            Object value = app.invoke(at);
+            return value instanceof Context ? (Context) value : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /** 从模块 APK 自己的 manifest 里读 versionName。 */
     private static String versionFromApk() {
         try {
@@ -105,7 +125,7 @@ public final class Glass {
                 path = android.net.Uri.decode(source.getLocation().getPath());
             }
             if (path == null || !path.endsWith(".apk")) return null;
-            Context ctx = android.app.AndroidAppHelper.currentApplication();
+            Context ctx = currentApplication();
             if (ctx == null) return null;
             android.content.pm.PackageInfo pi = ctx.getPackageManager()
                     .getPackageArchiveInfo(path, 0);
@@ -120,7 +140,7 @@ public final class Glass {
     /** 宿主进程里没有现成 Context 时用这个：Xposed 给的当前 Application。 */
     public static String ver() {
         try {
-            return ver(android.app.AndroidAppHelper.currentApplication());
+            return ver(currentApplication());
         } catch (Throwable t) {
             return ver((Context) null);
         }
@@ -198,7 +218,7 @@ public final class Glass {
         }
         if (pkg == null) {
             try {
-                Context c = android.app.AndroidAppHelper.currentApplication();
+                Context c = currentApplication();
                 if (c != null) pkg = c.getPackageName();
             } catch (Throwable ignored) {
             }

@@ -1,5 +1,7 @@
 package com.hoverbar.app.apps.qq;
 
+import com.hoverbar.app.Hooks;
+import io.github.libxposed.api.XposedInterface;
 import android.app.Activity;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -12,8 +14,6 @@ import java.util.WeakHashMap;
 
 import com.hoverbar.app.Glass;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
 
 /**
  * QQ专属布局守卫（LiquidTab 对齐第 7 项）：我们写进宿主视图树的值
@@ -363,141 +363,184 @@ public final class QqLayoutGuard {
             return;
         }
         try {
-            XposedBridge.hookAllMethods(View.class, "setAlpha", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    if (applying() || !(param.thisObject instanceof View)) return;
-                    Entry e = entry((View) param.thisObject, false);
-                    if (e == null || !e.alphaGuard) return;
-                    if (QqSelfMask.insideContentList((View) param.thisObject) && !QqSelfMask.bandPlaceholder((View) param.thisObject)) {
-                        release((View) param.thisObject);
-                        return;
+            for (java.lang.reflect.Method hb$130 : View.class.getDeclaredMethods()) { if (!hb$130.getName().equals("setAlpha")) continue; Hooks.hook(hb$130).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    if (applying() || !(chain.getThisObject() instanceof View)) break Before;
+                    Entry e = entry((View) chain.getThisObject(), false);
+                    if (e == null || !e.alphaGuard) break Before;
+                    if (QqSelfMask.insideContentList((View) chain.getThisObject()) && !QqSelfMask.bandPlaceholder((View) chain.getThisObject())) {
+                        release((View) chain.getThisObject());
+                        break Before;
                     }
-                    if (param.args != null && param.args.length == 1
-                            && param.args[0] instanceof Float
-                            && ((Float) param.args[0]) != e.alphaDesired) {
-                        param.args[0] = e.alphaDesired;
+                    if (args != null && args.length == 1
+                            && args[0] instanceof Float
+                            && ((Float) args[0]) != e.alphaDesired) {
+                        args[0] = e.alphaDesired;
                     }
+                    
                 }
-            });
-            XC_MethodHook bgHook = new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    if (applying() || !(param.thisObject instanceof View)) return;
-                    Entry e = entry((View) param.thisObject, false);
-                    if (e == null || !e.bgGuard) return;
-                    if (QqSelfMask.insideContentList((View) param.thisObject) && !QqSelfMask.bandPlaceholder((View) param.thisObject) && !QqSelfMask.bandShell((View) param.thisObject)) {
-                        release((View) param.thisObject);
-                        return;
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
+            XposedInterface.Hooker bgHook = chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    if (applying() || !(chain.getThisObject() instanceof View)) break Before;
+                    Entry e = entry((View) chain.getThisObject(), false);
+                    if (e == null || !e.bgGuard) break Before;
+                    if (QqSelfMask.insideContentList((View) chain.getThisObject()) && !QqSelfMask.bandPlaceholder((View) chain.getThisObject()) && !QqSelfMask.bandShell((View) chain.getThisObject())) {
+                        release((View) chain.getThisObject());
+                        break Before;
                     }
-                    if (param.args != null && param.args.length == 1
-                            && param.args[0] != null) {
-                        param.args[0] = null;
+                    if (args != null && args.length == 1
+                            && args[0] != null) {
+                        args[0] = null;
                     }
+                    
                 }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
             };
-            XposedBridge.hookAllMethods(View.class, "setBackground", bgHook);
-            XposedBridge.hookAllMethods(View.class, "setForeground", bgHook);
-            XposedBridge.hookAllMethods(View.class, "setPadding", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    if (applying() || !(param.thisObject instanceof View)) return;
-                    Entry e = entry((View) param.thisObject, false);
-                    if (e == null || !e.paddingGuard) return;
-                    if (param.args != null && param.args.length == 4) {
-                        param.args[0] = e.padDesired[0];
-                        param.args[1] = e.padDesired[1];
-                        param.args[2] = e.padDesired[2];
-                        param.args[3] = e.padDesired[3];
+            for (java.lang.reflect.Method hb$131 : View.class.getDeclaredMethods()) { if (!hb$131.getName().equals("setBackground")) continue; Hooks.hook(hb$131).intercept(bgHook); };
+            for (java.lang.reflect.Method hb$132 : View.class.getDeclaredMethods()) { if (!hb$132.getName().equals("setForeground")) continue; Hooks.hook(hb$132).intercept(bgHook); };
+            for (java.lang.reflect.Method hb$133 : View.class.getDeclaredMethods()) { if (!hb$133.getName().equals("setPadding")) continue; Hooks.hook(hb$133).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    if (applying() || !(chain.getThisObject() instanceof View)) break Before;
+                    Entry e = entry((View) chain.getThisObject(), false);
+                    if (e == null || !e.paddingGuard) break Before;
+                    if (args != null && args.length == 4) {
+                        args[0] = e.padDesired[0];
+                        args[1] = e.padDesired[1];
+                        args[2] = e.padDesired[2];
+                        args[3] = e.padDesired[3];
                     }
+                    
                 }
-            });
-            XposedBridge.hookAllMethods(View.class, "setPaddingRelative",
-                    new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            if (applying() || !(param.thisObject instanceof View)) return;
-                            View v = (View) param.thisObject;
-                            Entry e = entry(v, false);
-                            if (e == null || !e.paddingGuard) return;
-                            if (param.args != null && param.args.length == 4) {
-                                boolean rtl = false;
-                                try {
-                                    rtl = v.getLayoutDirection()
-                                            == View.LAYOUT_DIRECTION_RTL;
-                                } catch (Throwable ignored) { }
-                                param.args[0] = rtl ? e.padDesired[2] : e.padDesired[0];
-                                param.args[1] = e.padDesired[1];
-                                param.args[2] = rtl ? e.padDesired[0] : e.padDesired[2];
-                                param.args[3] = e.padDesired[3];
-                            }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
+            for (java.lang.reflect.Method hb$134 : View.class.getDeclaredMethods()) { if (!hb$134.getName().equals("setPaddingRelative")) continue; Hooks.hook(hb$134).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    if (applying() || !(chain.getThisObject() instanceof View)) break Before;
+                    View v = (View) chain.getThisObject();
+                    Entry e = entry(v, false);
+                    if (e == null || !e.paddingGuard) break Before;
+                    if (args != null && args.length == 4) {
+                        boolean rtl = false;
+                        try {
+                            rtl = v.getLayoutDirection()
+                                    == View.LAYOUT_DIRECTION_RTL;
+                        } catch (Throwable ignored) { }
+                        args[0] = rtl ? e.padDesired[2] : e.padDesired[0];
+                        args[1] = e.padDesired[1];
+                        args[2] = rtl ? e.padDesired[0] : e.padDesired[2];
+                        args[3] = e.padDesired[3];
+                    }
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
+            for (java.lang.reflect.Method hb$135 : View.class.getDeclaredMethods()) { if (!hb$135.getName().equals("setTranslationX")) continue; Hooks.hook(hb$135).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    if (applying() || !(chain.getThisObject() instanceof View)) break Before;
+                    Entry e = entry((View) chain.getThisObject(), false);
+                    if (e == null || !e.translationGuard) break Before;
+                    if (args != null && args.length == 1) {
+                        args[0] = e.txDesired;
+                    }
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
+            for (java.lang.reflect.Method hb$136 : View.class.getDeclaredMethods()) { if (!hb$136.getName().equals("setTranslationY")) continue; Hooks.hook(hb$136).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    if (applying() || !(chain.getThisObject() instanceof View)) break Before;
+                    Entry e = entry((View) chain.getThisObject(), false);
+                    if (e == null || !e.translationGuard) break Before;
+                    if (args != null && args.length == 1) {
+                        args[0] = e.tyDesired;
+                    }
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
+            for (java.lang.reflect.Method hb$137 : View.class.getDeclaredMethods()) { if (!hb$137.getName().equals("setLayoutParams")) continue; Hooks.hook(hb$137).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    if (applying() || !(chain.getThisObject() instanceof View)) break Before;
+                    Entry e = entry((View) chain.getThisObject(), false);
+                    if (e == null || e.lpMode == 0) break Before;
+                    if (args == null || args.length != 1
+                            || !(args[0] instanceof ViewGroup.LayoutParams)) {
+                        break Before;
+                    }
+                    ViewGroup.LayoutParams lp =
+                            (ViewGroup.LayoutParams) args[0];
+                    if (e.lpMode == 1) {
+                        lp.width = e.lpWidth;
+                        lp.height = e.lpHeight;
+                        if (lp instanceof ViewGroup.MarginLayoutParams) {
+                            ViewGroup.MarginLayoutParams m =
+                                    (ViewGroup.MarginLayoutParams) lp;
+                            m.leftMargin = e.lpLeft;
+                            m.topMargin = e.lpTop;
+                            m.rightMargin = e.lpRight;
+                            m.bottomMargin = e.lpBottom;
                         }
-                    });
-            XposedBridge.hookAllMethods(View.class, "setTranslationX",
-                    new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            if (applying() || !(param.thisObject instanceof View)) return;
-                            Entry e = entry((View) param.thisObject, false);
-                            if (e == null || !e.translationGuard) return;
-                            if (param.args != null && param.args.length == 1) {
-                                param.args[0] = e.txDesired;
-                            }
-                        }
-                    });
-            XposedBridge.hookAllMethods(View.class, "setTranslationY",
-                    new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            if (applying() || !(param.thisObject instanceof View)) return;
-                            Entry e = entry((View) param.thisObject, false);
-                            if (e == null || !e.translationGuard) return;
-                            if (param.args != null && param.args.length == 1) {
-                                param.args[0] = e.tyDesired;
-                            }
-                        }
-                    });
-            XposedBridge.hookAllMethods(View.class, "setLayoutParams",
-                    new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            if (applying() || !(param.thisObject instanceof View)) return;
-                            Entry e = entry((View) param.thisObject, false);
-                            if (e == null || e.lpMode == 0) return;
-                            if (param.args == null || param.args.length != 1
-                                    || !(param.args[0] instanceof ViewGroup.LayoutParams)) {
-                                return;
-                            }
-                            ViewGroup.LayoutParams lp =
-                                    (ViewGroup.LayoutParams) param.args[0];
-                            if (e.lpMode == 1) {
-                                lp.width = e.lpWidth;
-                                lp.height = e.lpHeight;
-                                if (lp instanceof ViewGroup.MarginLayoutParams) {
-                                    ViewGroup.MarginLayoutParams m =
-                                            (ViewGroup.MarginLayoutParams) lp;
-                                    m.leftMargin = e.lpLeft;
-                                    m.topMargin = e.lpTop;
-                                    m.rightMargin = e.lpRight;
-                                    m.bottomMargin = e.lpBottom;
-                                }
-                            } else {
-                                if (e.lpWidth > 0 && lp.width == 0) lp.width = e.lpWidth;
-                                if (e.lpHeight > 0 && lp.height == 0) lp.height = e.lpHeight;
-                            }
-                        }
-                    });
-            XposedBridge.hookAllMethods(View.class, "requestLayout",
-                    new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            if (applying() || !(param.thisObject instanceof View)) return;
-                            View v = (View) param.thisObject;
-                            Entry e = entry(v, false);
-                            if (e == null) return;
-                            reassert(v, e);
-                        }
-                    });
+                    } else {
+                        if (e.lpWidth > 0 && lp.width == 0) lp.width = e.lpWidth;
+                        if (e.lpHeight > 0 && lp.height == 0) lp.height = e.lpHeight;
+                    }
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
+            for (java.lang.reflect.Method hb$138 : View.class.getDeclaredMethods()) { if (!hb$138.getName().equals("requestLayout")) continue; Hooks.hook(hb$138).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    if (applying() || !(chain.getThisObject() instanceof View)) break Before;
+                    View v = (View) chain.getThisObject();
+                    Entry e = entry(v, false);
+                    if (e == null) break Before;
+                    reassert(v, e);
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
             hooked = true;
             Glass.log("QQ布局守卫:分发点钩子已挂上");
         } catch (Throwable t) {

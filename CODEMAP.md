@@ -2,6 +2,16 @@
 
 > 逐文件用途表。改哪家只动 `apps/<app>/`；平台层只问能力位，不写包名分支。
 
+## libxposed API 102 迁移（2026-12-21）
+
+- **入口**：`assets/xposed_init` + `WxEntry`（`IXposedHookLoadPackage` / `IXposedHookZygoteInit`）→ `META-INF/xposed/java_init.list` + `HoverBarModule extends XposedModule`；`onModuleLoaded` 绑实例、`onPackageReady` 分发 21 家（等价旧 `handleLoadPackage`，时机更早且类加载器已就绪）；模块路径改取 `getModuleApplicationInfo().sourceDir`；进程名改由 `ModuleLoadedParam.getProcessName()` 给一次（`Hooks.processName()`）。
+- **钩子**：658 处（`findAndHookMethod` 306、`hookAllMethods` 347 展开成逐方法、`hookMethod` 4、构造器 1）全部改写为 `Hooks.hook(可执行体).intercept(chain -> ...)`。前/后置语义逐处保持：before 改参数走 `chain.proceed(Object[])`、after 先 proceed 再用结果、`setResult` = 短路返回（after 里等于覆盖结果）、`getResult` = proceed 的返回值、`thisObject` → `chain.getThisObject()`、`args` → `chain.getArgs().toArray()`；异常模式走 `module.prop` 的 `exceptionMode=protective`（等价旧版「钩子抛异常记日志后继续」，不会把宿主弄崩）。
+- **配置**：`XSharedPreferences` + 自建 `SettingsProvider` + `SettingsSync` 广播 → 框架远程配置仓库（模块进程 `XposedService.getRemotePreferences`，宿主 `XposedInterface.getRemotePreferences` 只读快照，1 秒缓存）。
+- **状态卡**：宿主心跳戳 → `XposedService`（作用域 / 运行目标 / 框架版本）。
+- **元数据**：`module.prop` 改 `minApiVersion=101` / `targetApiVersion=102` / `staticScope=true` / `autoHotReload=false` / `exceptionMode=protective`；manifest 里旧 `xposedmodule`/`xposeddescription`/`xposedminversion`/`xposedscope` 四个 meta-data 全删，描述改 `android:description`；`scope.list` 21 家原样保留。
+- **构建**：`libs/api-82.jar` 删除，改 `compileOnly io.github.libxposed:api:102.0.0` + `implementation io.github.libxposed:service:102.0.0`；ProGuard keep 规则改 `io.github.libxposed.api/service`。
+- **热重载**：`onHotReloading` 明确拒绝（返回 false），`autoHotReload=false`。原因：21 家控制器各自持有 Handler/轮询与已挂到宿主窗口的 Dock 视图，逐家清理没有真机验证过就开，最可能的结果是同一页面挂出两份 Dock。
+
 ## 构建 / R8（2026-12-18 日志实证）
 
 - release 只收缩不优化：`app/build.gradle.kts` 用 `proguard-android.txt`，`app/proguard-rules.pro` 明示 `-dontoptimize` + `-dontobfuscate`，原有 `-keep class com.hoverbar.app.**` 等 keep 规则不变。原因：真机日志凌晨段 QQ/YouTube 出现 `VerifyError`，Verifier 拒绝 `QqHostIcons`/`YoutubeDockIcons`（寄存器类型 Canvas vs Float），Dock 已挂上且玻璃已绘制、同步导航状态失败；21 家 `*HostIcons`/`*DockIcons` 的 bell/fire 等方法签名与方法体逐家一致，无源码类型问题，判断为 R8 优化改写寄存器。代价是包体可能略增，完整包体与真机行为靠 CI/真机确认。
@@ -54,7 +64,10 @@
 
 | 文件 | 用途 |
 |---|---|
-| `WxEntry.java` | 模块入口（xposed_init）：只按包名分发 21 家各自入口，不含任何一家逻辑（微信逻辑在 apps/wechat/WechatEntry.java） |
+| `HoverBarModule.java` | 模块入口（libxposed API 102，`META-INF/xposed/java_init.list` 登记）：只按包名分发 21 家各自入口 + 绑定本代实例 + 热重载策略，不含任何一家逻辑（微信逻辑在 apps/wechat/WechatEntry.java） |
+| `Hooks.java` | 平台机制件：本代模块实例句柄 + 反射查找（`method` 沿父类找方法、`ctor`、`cls`/`clsOrNull`、`callStatic`）。钩子统一写成 `Hooks.hook(可执行体).intercept(chain -> ...)`；这里没有旧 API 的任何包装（`XC_MethodHook`/`XposedHelpers` 一个都不留） |
+| `ModulePrefs.java` | 模块进程侧配置：经 `XposedService` 读写框架的远程配置仓库（设置页写、宿主读同一份） |
+| `Status.java` | 设置页状态卡数据源：直接问框架（服务是否连上、作用域几家、`getRunningTargets()` 有没有活目标），不再靠宿主心跳戳 |
 
 ## 平台层（控制器与基础设施）
 
@@ -87,7 +100,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | 文件 | 用途 |
 |---|---|
 | `GlassDockMiuix.kt` | 设置页 UI（Compose，只有 Miuix 一种风格，用户 2026-12-19 定删液态玻璃风格+界面风格选项）：HorizontalPager 四页（应用/主题/日志/关于）左右翻、每页 LazyColumn 上下滚且内容不足一屏也能上下拖压弹性回弹（每页独立 MiuixScrollBehavior + overScrollTopAppBar 同 KernelSU 接法），官方 GlassTopAppBar 大标题顶栏滚动模糊、GlassDropdownPreference 下拉、GlassDialog 对话框、SwitchPreference/ArrowPreference 行、miuix Card（页面底 scheme.surface、卡面默认 surfaceContainer）、整套颜色走 scheme 使 Monet/强调色生效；悬浮底栏选项在主题页（默认 Miuix 官方 GlassNavigationBar KernelSU 同款参数/可选 HoverBar 自己的 Kyant 玻璃底栏，切换即时生效持久化，Symbol 图标四格共用）；应用页 LSPosed 状态卡（实色，标题「已激活」）+分类图标格，主题页 KernelSU 布局（居中手机预览真 LiquidBottomTabs 缩密度渲染、胶囊可拖容器静态 + 主题/悬浮底栏下拉 + Monet 调色盘默认关），日志页两弹窗官方 GlassDialog，关于页真应用图标+名称/一句话（顶部不显示版本）+版本/仓库/作者/开源协议卡+更新日志/鸣谢卡（鸣谢行右边不显示名称，点进去新开独立窗口 CreditsActivity 无 Dock、「鸣谢」大标题顶栏同四页 GlassTopAppBar（expandable/滚动收起/渐进模糊）、返回 Symbol ChevronBackward 箭头在顶栏 navigationIcon、同四页弹性过滚接法，五家官方 GitHub 头像 base64 存 app/assets/credits 离线解码、点行开对应 GitHub） |
-| `DockPrefs.java` | HoverBar 自己的配置；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。 |
+| `DockPrefs.java` | HoverBar 自己的配置（libxposed 远程配置：模块进程经 `ModulePrefs` 读写、宿主进程读框架快照并 1 秒缓存）；Dock 尺寸固定常量（高64/四格留白40/五格24/离底8），不再是设置项。旧的 `XSharedPreferences` 读文件、`SettingsProvider` 只读通道、`SettingsSync` 双向广播三条路已全部删除（2026-12-21 API 102 迁移）。 |
 | `LogBridge.kt` | 设置页读日志的窄接口。 |
 | `LogBus.java` | 微信进程里的运行日志 -> 模块设置页。 |
 | `LogReceiver.java` | 模块进程里的日志接收端。 |
@@ -97,10 +110,7 @@ Kyant 官方 backdrop 库 + catalog 组件原文（`liquid/`），采样与隔�
 | `SettingsActivity.java` | 设置页入口。 |
 | `SettingsHost.kt` | 把 Compose 版的设置界面挂到 ComponentActivity 上（attach 设置页 / attachCredits 鸣谢独立窗口，setContent 正规挂载提供全部 owner——miuix 弹窗要 NavigationEventDispatcherOwner，手动 ComposeView 会点弹窗闪退；共用 edgeToEdge 与设置进程崩溃捕获落 host.log）。 |
 | `CreditsActivity.java` | 鸣谢独立窗口入口（2026-12-18 用户定：新窗口、不要 Dock）：关于页「鸣谢」行启动，窗口内无底部 Dock，返回 finish 回设置关于页；Manifest 注册 exported=false。 |
-| `SettingsProvider.java` | 模块设置对外只读通道（0.2.12）。 |
-| `SettingsRequestReceiver.java` | 模块进程侧的设置请求接收端（0.2.15 前置）。 |
 | `SettingsState.kt` | 设置页的状态：读写 DockPrefs（模块进程和宿主进程共用同一份），改一项就广播给所有启用的宿主。 |
-| `SettingsSync.java` | 设置界面（模块进程）→ 抖音进程 的即时同步通道。 |
 
 ## 共享层（机制共享，判据不共享）
 

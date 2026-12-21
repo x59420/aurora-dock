@@ -1,5 +1,7 @@
 package com.hoverbar.app.apps.kuaishou;
 
+import com.hoverbar.app.Hooks;
+import io.github.libxposed.api.XposedInterface;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
@@ -12,8 +14,6 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
 
 /**
  * 快手视频输出钉 TextureView。
@@ -41,7 +41,7 @@ final class KuaishouTexture {
     private static volatile boolean disabled;
     private static int fails;
     private static boolean okLogged;
-    private static final Set<XC_MethodHook.MethodHookParam> marked =
+    private static final Set<XposedInterface.Chain> marked =
             Collections.synchronizedSet(
                     Collections.newSetFromMap(new WeakHashMap<>()));
 
@@ -80,25 +80,29 @@ final class KuaishouTexture {
                             .build());
             if (frame == null) throw new ClassNotFoundException(CONTENT_FRAME);
             Method set = frame.getMethod("setSurfaceType", int.class);
-            XposedBridge.hookMethod(set, new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+            Hooks.hook(set).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
                     try {
-                        if (disabled) return;
-                        if (Integer.valueOf(0).equals(param.args[0])) {
-                            param.args[0] = 1;
-                            marked.add(param);
+                        if (disabled) break Before;
+                        if (Integer.valueOf(0).equals(args[0])) {
+                            args[0] = 1;
+                            marked.add(chain);
                         }
                     } catch (Throwable ignored) {
                     }
+                    
                 }
-
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+                if (!skip[0]) res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        if (!marked.remove(param)) return;
-                        if (disabled || !(param.thisObject instanceof ViewGroup)) return;
-                        ViewGroup group = (ViewGroup) param.thisObject;
+                        if (!marked.remove(chain)) break After;
+                        if (disabled || !(chain.getThisObject() instanceof ViewGroup)) break After;
+                        ViewGroup group = (ViewGroup) chain.getThisObject();
                         boolean hasTexture = false;
                         boolean hasSurface = false;
                         for (int i = 0; i < group.getChildCount(); i++) {
@@ -119,7 +123,9 @@ final class KuaishouTexture {
                         }
                     } catch (Throwable ignored) {
                     }
+                    
                 }
+                return res[0];
             });
             hooked = true;
             Glass.log("Dock:快手Texture 锚点已挂 setSurfaceType(0->1)");

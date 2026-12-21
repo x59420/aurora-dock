@@ -1,10 +1,11 @@
 package com.hoverbar.app.apps.douyin;
 
+import com.hoverbar.app.Hooks;
+import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
 import com.hoverbar.app.DockPrefs;
 import com.hoverbar.app.Glass;
 import com.hoverbar.app.IsoDock;
 import com.hoverbar.app.LogBus;
-import com.hoverbar.app.SettingsSync;
 
 import android.app.Activity;
 import android.app.Application;
@@ -15,9 +16,6 @@ import android.os.SystemClock;
 
 import java.lang.ref.WeakReference;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedHelpers;
-import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 /**
  * 抖音入口最小接线：主进程闸、模块路径、设置同步、生命周期
@@ -38,21 +36,21 @@ public final class DouyinEntry {
     }
 
     /** 由 WxEntry 按包名分发进来。 */
-    public static void install(XC_LoadPackage.LoadPackageParam lp) {
+    public static void install(PackageReadyParam lp) {
         try {
-            if (!Glass.verbose() && DockPrefs.moduleLogEnabled()) Glass.setVerbose(true);
+            if (!Glass.verbose() && DockPrefs.logEnabled()) Glass.setVerbose(true);
         } catch (Throwable ignored) {
         }
         try {
             Glass.log("入口已加载：HoverBar " + Glass.ver()
-                    + "（进程 " + lp.processName + " · 日志 "
+                    + "（进程 " + Hooks.processName() + " · 日志 "
                     + (Glass.verbose() ? "开" : "关") + "）");
             alwaysDirect("[" + Glass.procTag() + "] Dock:入口心跳 进程="
-                    + lp.processName + " 文件开关=" + (Glass.verbose() ? "开" : "关/读不到"));
+                    + Hooks.processName() + " 文件开关=" + (Glass.verbose() ? "开" : "关/读不到"));
         } catch (Throwable ignored) {
         }
         try {
-            if (lp.processName != null && !lp.processName.equals(lp.packageName)) {
+            if (Hooks.processName() != null && !Hooks.processName().equals(lp.getPackageName())) {
                 return;
             }
         } catch (Throwable ignored) {
@@ -126,26 +124,29 @@ public final class DouyinEntry {
         if (touchHooked) return;
         touchHooked = true;
         try {
-            XposedHelpers.findAndHookMethod(Activity.class,
-                    "dispatchTouchEvent", android.view.MotionEvent.class,
-                    new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(
-                                MethodHookParam param) {
-                            try {
-                                if (param.thisObject instanceof Activity
-                                        && param.args.length > 0
-                                        && param.args[0] instanceof
-                                        android.view.MotionEvent) {
-                                    DouyinDockController.onHostTouch(
-                                            (Activity) param.thisObject,
-                                            (android.view.MotionEvent)
-                                                    param.args[0]);
-                                }
-                            } catch (Throwable ignored) {
-                            }
+            Hooks.hook(Hooks.method(Activity.class, "dispatchTouchEvent", android.view.MotionEvent.class)).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    try {
+                        if (chain.getThisObject() instanceof Activity
+                                && args.length > 0
+                                && args[0] instanceof
+                                android.view.MotionEvent) {
+                            DouyinDockController.onHostTouch(
+                                    (Activity) chain.getThisObject(),
+                                    (android.view.MotionEvent)
+                                            args[0]);
                         }
-                    });
+                    } catch (Throwable ignored) {
+                    }
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            });
         } catch (Throwable t) {
             Glass.warn("抖音:挂触摸旁观失败 " + t);
         }
@@ -155,20 +156,25 @@ public final class DouyinEntry {
         if (appHooksDone) return;
         appHooksDone = true;
         try {
-            XposedHelpers.findAndHookMethod(Application.class, "onCreate",
-                    new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            try {
-                                Object self = param.thisObject;
-                                if (self instanceof Application) {
-                                    attachToApplication((Application) self);
-                                }
-                            } catch (Throwable t) {
-                                Glass.warn("抖音:Application.onCreate 处理失败 " + t);
-                            }
+            Hooks.hook(Hooks.method(Application.class, "onCreate")).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
+                    try {
+                        Object self = chain.getThisObject();
+                        if (self instanceof Application) {
+                            attachToApplication((Application) self);
                         }
-                    });
+                    } catch (Throwable t) {
+                        Glass.warn("抖音:Application.onCreate 处理失败 " + t);
+                    }
+                    
+                }
+                return res[0];
+            });
         } catch (Throwable t) {
             Glass.warn("抖音:挂 Application.onCreate 失败 " + t);
         }
@@ -193,11 +199,6 @@ public final class DouyinEntry {
         }
         appAttached = true;
         try {
-            SettingsSync.register(app);
-        } catch (Throwable t) {
-            Glass.warn("抖音:设置同步通道挂载失败 " + t);
-        }
-        try {
             boolean synced = DockPrefs.syncFromModule(app);
             Glass.setVerbose(DockPrefs.logEnabled(app));
             Glass.log("Dock:设置已同步（日志 " + (Glass.verbose() ? "开" : "关") + "）");
@@ -206,16 +207,6 @@ public final class DouyinEntry {
                     + " 日志=" + (Glass.verbose() ? "开" : "关"));
         } catch (Throwable t) {
             Glass.warn("抖音:设置同步失败 " + t);
-        }
-        try {
-            SettingsSync.requestSettings(app);
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                try {
-                    SettingsSync.requestSettings(app);
-                } catch (Throwable ignored) {
-                }
-            }, 3000L);
-        } catch (Throwable ignored) {
         }
         if (lifecycleHooked) return;
         lifecycleHooked = true;

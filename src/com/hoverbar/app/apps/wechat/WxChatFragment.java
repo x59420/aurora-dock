@@ -1,12 +1,10 @@
 package com.hoverbar.app.apps.wechat;
 
+import com.hoverbar.app.Hooks;
 import android.app.Activity;
 
 import java.lang.reflect.Method;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
 import com.hoverbar.app.Glass;
 
 /**
@@ -46,7 +44,7 @@ public final class WxChatFragment {
 
     private static void hookOne(ClassLoader cl, String className) {
         try {
-            Class<?> cls = XposedHelpers.findClassIfExists(className, cl);
+            Class<?> cls = Hooks.clsOrNull(className, cl);
             if (cls == null) return;
             // perform* 是 FragmentManager 的分发点，子类重写 onAttach/
             // onCreateView 且不调 super 时基类钩子会被绕过，perform* 不会。
@@ -55,34 +53,40 @@ public final class WxChatFragment {
                     "onAttach", "onCreateView", "onViewCreated", "onStart", "onResume"};
             for (final String method : enter) {
                 try {
-                    XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
+                    for (java.lang.reflect.Method hb$213 : cls.getDeclaredMethods()) { if (!hb$213.getName().equals(method)) continue; Hooks.hook(hb$213).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        Object[] res = new Object[1];
+                        boolean[] skip = new boolean[1];
+                        Before: {
+                            
                             try {
-                                if (!isChat(param.thisObject) && !isAddFriend(param.thisObject)) {
+                                if (!isChat(chain.getThisObject()) && !isAddFriend(chain.getThisObject())) {
                                     if (method.equals("performAttach")
                                             || method.equals("performStart")) {
-                                        Activity host = activityOf(param.thisObject);
+                                        Activity host = activityOf(chain.getThisObject());
                                         if (host != null) {
                                             com.hoverbar.app.apps.wechat.WxDockController
                                                     .onFrameworkSignal(host, "fragment", false);
                                         }
                                     }
-                                    return;
+                                    break Before;
                                 }
-                                Activity act = activityOf(param.thisObject);
-                                if (act == null && param.args != null) {
-                                    for (Object a : param.args) {
+                                Activity act = activityOf(chain.getThisObject());
+                                if (act == null && args != null) {
+                                    for (Object a : args) {
                                         if (a instanceof Activity) { act = (Activity) a; break; }
                                     }
                                 }
                                 com.hoverbar.app.apps.wechat.WxDockController
                                         .onChatFragmentEnter(act, method + ":"
-                                                + param.thisObject.getClass().getSimpleName());
+                                                + chain.getThisObject().getClass().getSimpleName());
                             } catch (Throwable ignored) {
                             }
+                            
                         }
-                    });
+                        if (!skip[0]) res[0] = chain.proceed(args);
+                        return res[0];
+                    }); };
                 } catch (Throwable ignored) {
                 }
             }
@@ -90,20 +94,26 @@ public final class WxChatFragment {
                     "onPause", "onDestroyView"};
             for (final String method : leave) {
                 try {
-                    XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
+                    for (java.lang.reflect.Method hb$214 : cls.getDeclaredMethods()) { if (!hb$214.getName().equals(method)) continue; Hooks.hook(hb$214).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        Object[] res = new Object[1];
+                        boolean[] skip = new boolean[1];
+                        Before: {
+                            
                             try {
-                                if (!isChat(param.thisObject)
-                                        && !isAddFriend(param.thisObject)) return;
-                                Activity act = activityOf(param.thisObject);
+                                if (!isChat(chain.getThisObject())
+                                        && !isAddFriend(chain.getThisObject())) break Before;
+                                Activity act = activityOf(chain.getThisObject());
                                 com.hoverbar.app.apps.wechat.WxDockController
                                         .onChatFragmentLeave(act, method + ":"
-                                                + param.thisObject.getClass().getSimpleName());
+                                                + chain.getThisObject().getClass().getSimpleName());
                             } catch (Throwable ignored) {
                             }
+                            
                         }
-                    });
+                        if (!skip[0]) res[0] = chain.proceed(args);
+                        return res[0];
+                    }); };
                 } catch (Throwable ignored) {
                 }
             }
@@ -119,51 +129,63 @@ public final class WxChatFragment {
      */
     private static void hookTransaction(ClassLoader cl, String className) {
         try {
-            Class<?> cls = XposedHelpers.findClassIfExists(className, cl);
+            Class<?> cls = Hooks.clsOrNull(className, cl);
             if (cls == null) return;
             String[] enter = {"add", "replace", "show", "attach"};
             for (final String method : enter) {
                 try {
-                    XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
+                    for (java.lang.reflect.Method hb$215 : cls.getDeclaredMethods()) { if (!hb$215.getName().equals(method)) continue; Hooks.hook(hb$215).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        Object[] res = new Object[1];
+                        boolean[] skip = new boolean[1];
+                        Before: {
+                            
                             try {
-                                if (param.args == null) return;
-                                for (Object a : param.args) {
+                                if (args == null) break Before;
+                                for (Object a : args) {
                                     if (a == null || (!isChat(a) && !isAddFriend(a))) continue;
                                     com.hoverbar.app.apps.wechat.WxDockController
                                             .onChatFragmentEnter(activityOf(a),
                                                     "transaction-" + method + ":"
                                                             + a.getClass().getSimpleName());
-                                    return;
+                                    break Before;
                                 }
                             } catch (Throwable ignored) {
                             }
+                            
                         }
-                    });
+                        if (!skip[0]) res[0] = chain.proceed(args);
+                        return res[0];
+                    }); };
                 } catch (Throwable ignored) {
                 }
             }
             String[] leave = {"hide", "remove", "detach"};
             for (final String method : leave) {
                 try {
-                    XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
+                    for (java.lang.reflect.Method hb$216 : cls.getDeclaredMethods()) { if (!hb$216.getName().equals(method)) continue; Hooks.hook(hb$216).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        Object[] res = new Object[1];
+                        boolean[] skip = new boolean[1];
+                        Before: {
+                            
                             try {
-                                if (param.args == null) return;
-                                for (Object a : param.args) {
+                                if (args == null) break Before;
+                                for (Object a : args) {
                                     if (a == null || (!isChat(a) && !isAddFriend(a))) continue;
                                     com.hoverbar.app.apps.wechat.WxDockController
                                             .onChatFragmentLeave(activityOf(a),
                                                     "transaction-" + method + ":"
                                                             + a.getClass().getSimpleName());
-                                    return;
+                                    break Before;
                                 }
                             } catch (Throwable ignored) {
                             }
+                            
                         }
-                    });
+                        if (!skip[0]) res[0] = chain.proceed(args);
+                        return res[0];
+                    }); };
                 } catch (Throwable ignored) {
                 }
             }

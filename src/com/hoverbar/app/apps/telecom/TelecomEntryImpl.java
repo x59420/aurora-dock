@@ -6,12 +6,14 @@
  */
 package com.hoverbar.app.apps.telecom;
 
+import com.hoverbar.app.Hooks;
+import io.github.libxposed.api.XposedInterface;
+import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
 import com.hoverbar.app.DockPrefs;
 import com.hoverbar.app.Glass;
 import com.hoverbar.app.Hosts;
 import com.hoverbar.app.IsoDock;
 import com.hoverbar.app.LogBus;
-import com.hoverbar.app.SettingsSync;
 
 import android.app.Activity;
 import android.app.Application;
@@ -23,10 +25,6 @@ import android.view.Window;
 
 import java.lang.reflect.Method;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
-import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 /**
  * 宿主入口：微信 / QQ 以外的那些 App（Instagram / YouTube 等）。
@@ -85,7 +83,7 @@ public final class TelecomEntryImpl {
             }
             String line = "[电信] Dock:" + what + " 进程=" + proc;
             try {
-                XposedBridge.log(line);
+                Glass.log(line);
             } catch (Throwable ignored) {
             }
             sendDirect(systemContext(), line);
@@ -173,38 +171,43 @@ public final class TelecomEntryImpl {
         if (attachHooked) return;
         attachHooked = true;
         try {
-            XposedHelpers.findAndHookMethod(Application.class, "attach",
-                    android.content.Context.class, new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
+            Hooks.hook(Hooks.method(Application.class, "attach", android.content.Context.class)).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    try {
+                        if (args == null || args.length < 1
+                                || !(args[0]
+                                        instanceof android.content.Context)) {
+                            break Before;
+                        }
+                        android.content.Context base =
+                                (android.content.Context) args[0];
+                        if (!TelecomAssets.PKG.equals(base.getPackageName())) {
+                            break Before;
+                        }
+                        installCrashLogger();
+                        flushPendingAlways(base);
+                        if (!attachMilestoneSent) {
+                            attachMilestoneSent = true;
+                            sendDirect(base, "[电信] Dock:入口心跳"
+                                    + " Application attach 进程=" + PROCESS_NAME);
                             try {
-                                if (param.args == null || param.args.length < 1
-                                        || !(param.args[0]
-                                                instanceof android.content.Context)) {
-                                    return;
-                                }
-                                android.content.Context base =
-                                        (android.content.Context) param.args[0];
-                                if (!TelecomAssets.PKG.equals(base.getPackageName())) {
-                                    return;
-                                }
-                                installCrashLogger();
-                                flushPendingAlways(base);
-                                if (!attachMilestoneSent) {
-                                    attachMilestoneSent = true;
-                                    sendDirect(base, "[电信] Dock:入口心跳"
-                                            + " Application attach 进程=" + PROCESS_NAME);
-                                    try {
-                                        XposedBridge.log("[电信] Dock:入口心跳"
-                                                + " Application attach 进程="
-                                                + PROCESS_NAME);
-                                    } catch (Throwable ignored2) {
-                                    }
-                                }
-                            } catch (Throwable ignored) {
+                                Glass.log("[电信] Dock:入口心跳"
+                                        + " Application attach 进程="
+                                        + PROCESS_NAME);
+                            } catch (Throwable ignored2) {
                             }
                         }
-                    });
+                    } catch (Throwable ignored) {
+                    }
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            });
         } catch (Throwable t) {
             attachHooked = false;
             Glass.warn("Dock:挂 Application.attach 失败 " + t);
@@ -236,7 +239,7 @@ public final class TelecomEntryImpl {
                                         + "\n" + sw;
                                 // LSPosed 日志同步落盘，进程马上被原 handler
                                 // 杀掉时广播可能还没送出，这条不丢。
-                                try { XposedBridge.log(stack); } catch (Throwable ignored2) { }
+                                try { Glass.log(stack); } catch (Throwable ignored2) { }
                                 int chunks = 0;
                                 for (int i = 0; i < stack.length() && chunks < 6;
                                         i += 450, chunks++) {
@@ -336,7 +339,7 @@ public final class TelecomEntryImpl {
      * 之前 install 本体没包，某个钩子安装抛错会一路冒泡到
      * 分发层，宿主进程跟着死、且后面的钩子全跳过。
      */
-    public static void install(XC_LoadPackage.LoadPackageParam lp) {
+    public static void install(PackageReadyParam lp) {
         // 二分定位（2026-12-21 02:08 用户同意）：电信关作用域不闪、
         // 开着闪，0.2.56 LSPosed 日志无装载行，崩在装载日志之前。
         // 本版入口只装载写这一行 LSPosed 日志就返回：不挂任何钩子、
@@ -345,7 +348,7 @@ public final class TelecomEntryImpl {
         // 能开 = 崩在钩子段，下版逐个加回定位；还闪且无此行 =
         // 崩在装载本身/类加载（WxEntry 分发或本类静态初始化之前）。
         bisectMark("二分装载（只装载不挂钩子）",
-                lp == null ? null : lp.processName);
+                lp == null ? null : Hooks.processName());
     }
 
     /** 单个钩子安装隔离：一处失败不跳过其余钩子、不冒泡。 */
@@ -354,14 +357,14 @@ public final class TelecomEntryImpl {
             r.run();
         } catch (Throwable t) {
             try {
-                XposedBridge.log("[电信] Dock:挂钩失败 " + name + " " + t);
+                Glass.log("[电信] Dock:挂钩失败 " + name + " " + t);
             } catch (Throwable ignored) {
             }
         }
     }
 
-    static void installInner(XC_LoadPackage.LoadPackageParam lp) {
-        try { PROCESS_NAME = lp.processName; } catch (Throwable ignored) { }
+    static void installInner(PackageReadyParam lp) {
+        try { PROCESS_NAME = Hooks.processName(); } catch (Throwable ignored) { }
         installCrashLogger();
         // 0.1.156：先把日志开关按模块进程那份配置对一次。
         //
@@ -369,12 +372,12 @@ public final class TelecomEntryImpl {
         // 于是装上也一行日志都没有 —— 用户连「它到底走到哪一步」都拿不到。
         // 这里直接读一次模块自己的配置：用户开着日志，就从第一行进日志。
         try {
-            if (!Glass.verbose() && DockPrefs.moduleLogEnabled()) Glass.setVerbose(true);
+            if (!Glass.verbose() && DockPrefs.logEnabled()) Glass.setVerbose(true);
         } catch (Throwable ignored) {
         }
         try {
             Glass.log("入口已加载：HoverBar " + Glass.ver()
-                    + "（进程 " + lp.processName + " · 日志 "
+                    + "（进程 " + Hooks.processName() + " · 日志 "
                     + (Glass.verbose() ? "开" : "关") + "）");
         } catch (Throwable ignored) {
         }
@@ -383,12 +386,12 @@ public final class TelecomEntryImpl {
         // 落盘，开关开着时能看到入口走到了哪一步。
         try {
             always("[电信] Dock:入口心跳 进程="
-                    + lp.processName + " 文件开关=" + (Glass.verbose() ? "开" : "关/读不到"));
+                    + Hooks.processName() + " 文件开关=" + (Glass.verbose() ? "开" : "关/读不到"));
             // 同步写 LSPosed 日志（2026-12-21 最新日志 01:15:43 上传、
             // 内容只到 00:44，电信整份零行无栈）：广播这条路若被拒收/
             // 进程死太快，LSPosed 日志里至少能证明模块装载进电信进程没有。
             try {
-                XposedBridge.log("[电信] Dock:入口心跳 进程=" + lp.processName);
+                Glass.log("[电信] Dock:入口心跳 进程=" + Hooks.processName());
             } catch (Throwable ignored) {
             }
         } catch (Throwable ignored) {
@@ -396,7 +399,7 @@ public final class TelecomEntryImpl {
 
         // 只处理主进程：底栏只在主进程里，子进程挂了也白挂（还多一份开销）。
         try {
-            if (lp.processName != null && !lp.processName.equals(lp.packageName)) {
+            if (Hooks.processName() != null && !Hooks.processName().equals(lp.getPackageName())) {
                 return;
             }
         } catch (Throwable ignored) {
@@ -417,7 +420,7 @@ public final class TelecomEntryImpl {
         // 各家专属 hook（贴吧发布键交给右上角的实验开关）：这里先拿宿主真正的
         // ClassLoader 挂一次，Application 建好之后 attachToApplication 里还会再补一次。
         try {
-            Hosts.installOwnHooks(lp.packageName, lp.classLoader);
+            Hosts.installOwnHooks(lp.getPackageName(), lp.getClassLoader());
         } catch (Throwable t) {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
@@ -447,19 +450,25 @@ public final class TelecomEntryImpl {
         if (appHooksDone) return;
         appHooksDone = true;
         try {
-            XposedHelpers.findAndHookMethod(Application.class, "onCreate", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+            Hooks.hook(Hooks.method(Application.class, "onCreate")).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        Object self = param.thisObject;
-                        if (!(self instanceof Application)) return;
+                        Object self = chain.getThisObject();
+                        if (!(self instanceof Application)) break After;
                         Application app = (Application) self;
-                        if (!Hosts.isHost(app.getPackageName())) return;
+                        if (!Hosts.isHost(app.getPackageName())) break After;
                         attachToApplication(app);
                     } catch (Throwable t) {
                         Glass.warn("Dock:Application.onCreate 处理失败 " + t);
                     }
+                    
                 }
+                return res[0];
             });
             Glass.log("Dock:已挂上 Application.onCreate");
         } catch (Throwable t) {
@@ -474,7 +483,7 @@ public final class TelecomEntryImpl {
             attachToApplicationInner(app);
         } catch (Throwable t) {
             try {
-                XposedBridge.log("[电信] Dock:Application挂载异常已吞 " + t);
+                Glass.log("[电信] Dock:Application挂载异常已吞 " + t);
             } catch (Throwable ignored) {
             }
         }
@@ -497,11 +506,6 @@ public final class TelecomEntryImpl {
         } catch (Throwable t) {
             Glass.warnOnce("own-hooks-entry", "Dock:专属 hook 挂载失败 " + t);
         }
-        try {
-            SettingsSync.register(app);
-        } catch (Throwable t) {
-            Glass.warn("Dock:设置同步通道挂载失败 " + t);
-        }
         // 0.2.12：Application 起来后立刻通过 Provider 同步一次设置。
         // 入口阶段（handleLoadPackage）还没有 Context，日志开关只能靠文件读，
         // 读不到就整段没日志；这里用 Binder 通道补上，从第一页就有日志。
@@ -521,23 +525,7 @@ public final class TelecomEntryImpl {
             } catch (Throwable ignored) {
             }
         }
-        // 广播请求通道兜底：部分宿主冷启动时 Provider 与文件两条路都读不到设置，
-        // 向模块进程发显式广播请求回推；3 秒后再补发一次，覆盖模块进程
-        // 冷启动竞态。回推走 SettingsSync.apply，重复到达幂等。
-        try {
-            SettingsSync.requestSettings(app);
-            LogBus.writeAlways("[" + Glass.procTag() + "] Dock:入口心跳 设置请求=已发");
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
-                    new Runnable() {
-                        @Override public void run() {
-                            try {
-                                SettingsSync.requestSettings(app);
-                            } catch (Throwable ignored) {
-                            }
-                        }
-                    }, 3000L);
-        } catch (Throwable ignored) {
-        }
+
         if (lifecycleHooked) return;
         lifecycleHooked = true;
         try {
@@ -622,12 +610,16 @@ public final class TelecomEntryImpl {
      */
     private static void hookActivities() {
         try {
-            XposedHelpers.findAndHookMethod(Activity.class, "onResume", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+            Hooks.hook(Hooks.method(Activity.class, "onResume")).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        Activity a = (Activity) param.thisObject;
-                        if (a == null || !Hosts.isHost(a.getPackageName())) return;
+                        Activity a = (Activity) chain.getThisObject();
+                        if (a == null || !Hosts.isHost(a.getPackageName())) break After;
                         String name = a.getClass().getName();
                         if (name.contains("Splash")) Glass.log("Dock:Activity resume " + name);
                         TOP = new java.lang.ref.WeakReference<Activity>(a);
@@ -635,43 +627,63 @@ public final class TelecomEntryImpl {
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-hook-resume", "Dock:onResume 钩子失败 " + t);
                     }
+                    
                 }
+                return res[0];
             });
-            XposedHelpers.findAndHookMethod(Activity.class, "onStart", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+            Hooks.hook(Hooks.method(Activity.class, "onStart")).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        Activity a = (Activity) param.thisObject;
-                        if (a == null || !Hosts.isHost(a.getPackageName())) return;
+                        Activity a = (Activity) chain.getThisObject();
+                        if (a == null || !Hosts.isHost(a.getPackageName())) break After;
                         TelecomDockController.onPageStarted(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-hook-start", "Dock:onStart 钩子失败 " + t);
                     }
+                    
                 }
+                return res[0];
             });
-            XposedHelpers.findAndHookMethod(Activity.class, "onPause", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+            Hooks.hook(Hooks.method(Activity.class, "onPause")).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
                     try {
-                        Activity a = (Activity) param.thisObject;
-                        if (a == null || !Hosts.isHost(a.getPackageName())) return;
+                        Activity a = (Activity) chain.getThisObject();
+                        if (a == null || !Hosts.isHost(a.getPackageName())) break Before;
                         TelecomDockController.pause(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-hook-pause", "Dock:onPause 钩子失败 " + t);
                     }
+                    
                 }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
             });
-            XposedHelpers.findAndHookMethod(Activity.class, "onDestroy", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+            Hooks.hook(Hooks.method(Activity.class, "onDestroy")).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
                     try {
-                        Activity a = (Activity) param.thisObject;
-                        if (a == null || !Hosts.isHost(a.getPackageName())) return;
+                        Activity a = (Activity) chain.getThisObject();
+                        if (a == null || !Hosts.isHost(a.getPackageName())) break Before;
                         TelecomDockController.detach(a);
                     } catch (Throwable t) {
                         Glass.warnOnce("qq-hook-destroy", "Dock:onDestroy 钩子失败 " + t);
                     }
+                    
                 }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
             });
             Glass.log("Dock:已挂上 Activity 生命周期钩子");
         } catch (Throwable t) {
@@ -696,46 +708,53 @@ public final class TelecomEntryImpl {
     private static void hookContentSignals() {
         if (contentSignalsHooked) return;
         contentSignalsHooked = true;
-        XC_MethodHook signal = new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param) {
+        XposedInterface.Hooker signal = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            res[0] = chain.proceed(args);
+            After: {
+                
                 try {
-                    if (!(param.thisObject instanceof Activity)) return;
-                    Activity a = (Activity) param.thisObject;
-                    if (!Hosts.isHost(a.getPackageName())) return;
+                    if (!(chain.getThisObject() instanceof Activity)) break After;
+                    Activity a = (Activity) chain.getThisObject();
+                    if (!Hosts.isHost(a.getPackageName())) break After;
                     TelecomDockController.onFrameworkSignal(a);
                 } catch (Throwable ignored) {
                 }
+                
             }
+            return res[0];
         };
         try {
-            XposedHelpers.findAndHookMethod(Activity.class, "setContentView",
-                    int.class, signal);
-            XposedHelpers.findAndHookMethod(Activity.class, "setContentView",
-                    View.class, signal);
-            XposedHelpers.findAndHookMethod(Activity.class, "setContentView",
-                    View.class, android.view.ViewGroup.LayoutParams.class, signal);
-            XposedHelpers.findAndHookMethod(Activity.class, "addContentView",
-                    View.class, android.view.ViewGroup.LayoutParams.class, signal);
-            XposedHelpers.findAndHookMethod(Activity.class, "onContentChanged", signal);
+            Hooks.hook(Hooks.method(Activity.class, "setContentView", int.class)).intercept(signal);
+            Hooks.hook(Hooks.method(Activity.class, "setContentView", View.class)).intercept(signal);
+            Hooks.hook(Hooks.method(Activity.class, "setContentView", View.class, android.view.ViewGroup.LayoutParams.class)).intercept(signal);
+            Hooks.hook(Hooks.method(Activity.class, "addContentView", View.class, android.view.ViewGroup.LayoutParams.class)).intercept(signal);
+            Hooks.hook(Hooks.method(Activity.class, "onContentChanged")).intercept(signal);
             // 窗口焦点回来（弹层/抽屉关掉、从别的窗口返回）：立刻 tick
             // 复核显隐，不等轮询。只认拿到焦点这一边。
-            XposedHelpers.findAndHookMethod(Activity.class, "onWindowFocusChanged",
-                    boolean.class, new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            try {
-                                if (!(param.thisObject instanceof Activity)) return;
-                                if (param.args == null || param.args.length < 1
-                                        || !Boolean.TRUE.equals(param.args[0])) return;
-                                Activity a = (Activity) param.thisObject;
-                                if (!Hosts.isHost(a.getPackageName())) return;
-                                TOP = new java.lang.ref.WeakReference<Activity>(a);
-                                TelecomDockController.onFrameworkSignal(a);
-                            } catch (Throwable ignored) {
-                            }
-                        }
-                    });
+            Hooks.hook(Hooks.method(Activity.class, "onWindowFocusChanged", boolean.class)).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
+                    try {
+                        if (!(chain.getThisObject() instanceof Activity)) break After;
+                        if (args == null || args.length < 1
+                                || !Boolean.TRUE.equals(args[0])) break After;
+                        Activity a = (Activity) chain.getThisObject();
+                        if (!Hosts.isHost(a.getPackageName())) break After;
+                        TOP = new java.lang.ref.WeakReference<Activity>(a);
+                        TelecomDockController.onFrameworkSignal(a);
+                    } catch (Throwable ignored) {
+                    }
+                    
+                }
+                return res[0];
+            });
             Glass.log("Dock:已挂上框架信号（setContentView/addContentView/焦点）");
         } catch (Throwable t) {
             contentSignalsHooked = false;
@@ -753,20 +772,25 @@ public final class TelecomEntryImpl {
         if (feedTouchHooked) return;
         feedTouchHooked = true;
         try {
-            XposedHelpers.findAndHookMethod(Activity.class, "dispatchTouchEvent",
-                    android.view.MotionEvent.class, new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            try {
-                                Activity a = (Activity) param.thisObject;
-                                if (a == null || param.args == null || param.args.length == 0) return;
-                                if (!(param.args[0] instanceof android.view.MotionEvent)) return;
-                                TelecomDockController.onHostTouch(a,
-                                        (android.view.MotionEvent) param.args[0]);
-                            } catch (Throwable ignored) {
-                            }
-                        }
-                    });
+            Hooks.hook(Hooks.method(Activity.class, "dispatchTouchEvent", android.view.MotionEvent.class)).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    try {
+                        Activity a = (Activity) chain.getThisObject();
+                        if (a == null || args == null || args.length == 0) break Before;
+                        if (!(args[0] instanceof android.view.MotionEvent)) break Before;
+                        TelecomDockController.onHostTouch(a,
+                                (android.view.MotionEvent) args[0]);
+                    } catch (Throwable ignored) {
+                    }
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            });
             Glass.log("Dock:已挂上视频流触摸旁观");
         } catch (Throwable t) {
             feedTouchHooked = false;
@@ -784,26 +808,29 @@ public final class TelecomEntryImpl {
      * 只收不锁：万一这个 Intent 最后没起来，TelecomDockController 那边有兜底会把玻璃放回来。
      */
     private static void hookStarts() {
-        XC_MethodHook hook = new XC_MethodHook() {
-            @Override
-            protected void beforeHookedMethod(MethodHookParam param) {
+        XposedInterface.Hooker hook = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            Before: {
+                
                 try {
-                    Object self = param.thisObject;
-                    if (!(self instanceof Activity)) return;
+                    Object self = chain.getThisObject();
+                    if (!(self instanceof Activity)) break Before;
                     Activity a = (Activity) self;
-                    if (!Hosts.isHost(a.getPackageName())) return;
+                    if (!Hosts.isHost(a.getPackageName())) break Before;
                     TelecomDockController.onLeaving(a);
                 } catch (Throwable ignored) {
                 }
+                
             }
+            if (!skip[0]) res[0] = chain.proceed(args);
+            return res[0];
         };
         try {
-            XposedHelpers.findAndHookMethod(Activity.class, "startActivity",
-                    android.content.Intent.class, hook);
-            XposedHelpers.findAndHookMethod(Activity.class, "startActivityForResult",
-                    android.content.Intent.class, int.class, hook);
-            XposedHelpers.findAndHookMethod(Activity.class, "startActivity",
-                    android.content.Intent.class, Bundle.class, hook);
+            Hooks.hook(Hooks.method(Activity.class, "startActivity", android.content.Intent.class)).intercept(hook);
+            Hooks.hook(Hooks.method(Activity.class, "startActivityForResult", android.content.Intent.class, int.class)).intercept(hook);
+            Hooks.hook(Hooks.method(Activity.class, "startActivity", android.content.Intent.class, Bundle.class)).intercept(hook);
             Glass.log("Dock:已挂上 startActivity 钩子");
         } catch (Throwable t) {
             Glass.warn("Dock:挂 startActivity 钩子失败 " + t);
@@ -823,13 +850,17 @@ public final class TelecomEntryImpl {
     private static final java.util.WeakHashMap<Object, Boolean> COUNTED = new java.util.WeakHashMap<>();
 
     private static void hookPopups() {
-        XC_MethodHook shown = new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(final MethodHookParam param) {
+        XposedInterface.Hooker shown = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            res[0] = chain.proceed(args);
+            After: {
+                
                 try {
-                    final Object self = param.thisObject;
-                    final Activity a = activityOfParam(param);
-                    if (a == null || !Hosts.isHost(a.getPackageName())) return;
+                    final Object self = chain.getThisObject();
+                    final Activity a = activityOfParam(chain);
+                    if (a == null || !Hosts.isHost(a.getPackageName())) break After;
                     // 弹层在 show 之后还没量出尺寸，等一帧再看：小菜单、长按气泡不该收 Dock，
                     // 头像侧栏 / 个人中心这种整页的才收。
                     // 0.1.36：以前「刚 show 还量不到尺寸」就直接记账 —— 那是最大的一个误报源。
@@ -869,33 +900,41 @@ public final class TelecomEntryImpl {
                     }
                 } catch (Throwable ignored) {
                 }
+                
             }
+            return res[0];
         };
-        XC_MethodHook gone = new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param) {
+        XposedInterface.Hooker gone = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            res[0] = chain.proceed(args);
+            After: {
+                
                 try {
-                    Object self = param.thisObject;
+                    Object self = chain.getThisObject();
                     boolean counted;
                     synchronized (COUNTED) { counted = COUNTED.remove(self) != null; }
-                    if (!counted) return;
-                    Activity a = activityOfParam(param);
-                    if (a == null) return;
+                    if (!counted) break After;
+                    Activity a = activityOfParam(chain);
+                    if (a == null) break After;
                     TelecomDockController.onPopupDismissed(a);
                 } catch (Throwable ignored) {
                 }
+                
             }
+            return res[0];
         };
         try {
             Class<?> pw = android.widget.PopupWindow.class;
             for (String m : new String[]{"showAtLocation", "showAsDropDown"}) {
-                XposedBridge.hookAllMethods(pw, m, shown);
+                for (java.lang.reflect.Method hb$291 : pw.getDeclaredMethods()) { if (!hb$291.getName().equals(m)) continue; Hooks.hook(hb$291).intercept(shown); };
             }
-            XposedBridge.hookAllMethods(pw, "dismiss", gone);
+            for (java.lang.reflect.Method hb$292 : pw.getDeclaredMethods()) { if (!hb$292.getName().equals("dismiss")) continue; Hooks.hook(hb$292).intercept(gone); };
             Class<?> dlg = android.app.Dialog.class;
-            XposedBridge.hookAllMethods(dlg, "show", shown);
-            XposedBridge.hookAllMethods(dlg, "dismiss", gone);
-            XposedBridge.hookAllMethods(dlg, "hide", gone);
+            for (java.lang.reflect.Method hb$293 : dlg.getDeclaredMethods()) { if (!hb$293.getName().equals("show")) continue; Hooks.hook(hb$293).intercept(shown); };
+            for (java.lang.reflect.Method hb$294 : dlg.getDeclaredMethods()) { if (!hb$294.getName().equals("dismiss")) continue; Hooks.hook(hb$294).intercept(gone); };
+            for (java.lang.reflect.Method hb$295 : dlg.getDeclaredMethods()) { if (!hb$295.getName().equals("hide")) continue; Hooks.hook(hb$295).intercept(gone); };
             Glass.log("Dock:已挂上弹层 / 对话框监听");
         } catch (Throwable t) {
             Glass.warn("Dock:挂弹层监听失败 " + t);
@@ -927,17 +966,17 @@ public final class TelecomEntryImpl {
     }
 
     /** 从 PopupWindow / Dialog 的参数里找出它挂在哪个页面上。 */
-    private static Activity activityOfParam(XC_MethodHook.MethodHookParam param) {
+    private static Activity activityOfParam(XposedInterface.Chain param) {
         try {
-            Object self = param.thisObject;
+            Object self = param.getThisObject();
             if (self instanceof android.app.Dialog) {
                 return TelecomDockController.activityOf(((android.app.Dialog) self).getContext());
             }
-            if (self instanceof android.widget.PopupWindow && param.args != null) {
-                for (int i = 0; i < param.args.length; i++) {
-                    if (param.args[i] instanceof View) {
+            if (self instanceof android.widget.PopupWindow && param.getArgs() != null) {
+                for (int i = 0; i < param.getArgs().size(); i++) {
+                    if (param.getArgs().get(i) instanceof View) {
                         Activity a = TelecomDockController.activityOf(
-                                ((View) param.args[i]).getContext());
+                                ((View) param.getArgs().get(i)).getContext());
                         if (a != null) return a;
                     }
                 }
@@ -964,77 +1003,99 @@ public final class TelecomEntryImpl {
     private static void hookWindowColors() {
         try {
             Class<?> phone = Class.forName("com.android.internal.policy.PhoneWindow");
-            XposedBridge.hookAllMethods(phone, "setNavigationBarColor", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+            for (java.lang.reflect.Method hb$296 : phone.getDeclaredMethods()) { if (!hb$296.getName().equals("setNavigationBarColor")) continue; Hooks.hook(hb$296).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
                     try {
-                        if (!(param.thisObject instanceof Window)) return;
-                        Window w = (Window) param.thisObject;
+                        if (!(chain.getThisObject() instanceof Window)) break Before;
+                        Window w = (Window) chain.getThisObject();
                         if (TelecomDockController.wantsTransparentNav(w)) {
-                            param.args[0] = Color.TRANSPARENT;
+                            args[0] = Color.TRANSPARENT;
                         }
                     } catch (Throwable ignored) {
                     }
+                    
                 }
-            });
-            XposedBridge.hookAllMethods(phone, "setNavigationBarDividerColor", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
+            for (java.lang.reflect.Method hb$297 : phone.getDeclaredMethods()) { if (!hb$297.getName().equals("setNavigationBarDividerColor")) continue; Hooks.hook(hb$297).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
                     try {
-                        if (!(param.thisObject instanceof Window)) return;
-                        Window w = (Window) param.thisObject;
+                        if (!(chain.getThisObject() instanceof Window)) break Before;
+                        Window w = (Window) chain.getThisObject();
                         if (TelecomDockController.wantsTransparentNav(w)) {
-                            param.args[0] = Color.TRANSPARENT;
+                            args[0] = Color.TRANSPARENT;
                         }
                     } catch (Throwable ignored) {
                     }
+                    
                 }
-            });
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
             // 导航栏「背景一下出现一下消失」的根在半空：宿主每次换页都会把
             // SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION 清掉，清掉之后窗口不再画到导航栏下面，
             // 系统就拿窗口底色把那一条补上 —— 看起来就是底下闪出一条色带，
             // 同时底栏几何量到的高度跟着变，Dock 也跟着一闪一闪。
             // 我们每 200ms 轮询补一次 flag，永远补不过宿主自己那一帧，所以直接在它写之前改掉。
-            XposedBridge.hookAllMethods(android.view.View.class, "setSystemUiVisibility",
-                    new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            try {
-                                if (!(param.thisObject instanceof android.view.View)) return;
-                                if (param.args == null || param.args.length != 1
-                                        || !(param.args[0] instanceof Integer)) return;
-                                android.view.View v = (android.view.View) param.thisObject;
-                                Activity act = TelecomDockController.activityOf(v.getContext());
-                                if (act == null) return;
-                                Window w = act.getWindow();
-                                if (w == null || w.getDecorView() != v) return;
-                                if (!TelecomDockController.wantsTransparentNav(w)) return;
-                                int flags = (Integer) param.args[0];
-                                int want = flags
-                                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
-                                if (want != flags) param.args[0] = want;
-                            } catch (Throwable ignored) {
-                            }
-                        }
-                    });
+            for (java.lang.reflect.Method hb$298 : android.view.View.class.getDeclaredMethods()) { if (!hb$298.getName().equals("setSystemUiVisibility")) continue; Hooks.hook(hb$298).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    try {
+                        if (!(chain.getThisObject() instanceof android.view.View)) break Before;
+                        if (args == null || args.length != 1
+                                || !(args[0] instanceof Integer)) break Before;
+                        android.view.View v = (android.view.View) chain.getThisObject();
+                        Activity act = TelecomDockController.activityOf(v.getContext());
+                        if (act == null) break Before;
+                        Window w = act.getWindow();
+                        if (w == null || w.getDecorView() != v) break Before;
+                        if (!TelecomDockController.wantsTransparentNav(w)) break Before;
+                        int flags = (Integer) args[0];
+                        int want = flags
+                                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                        if (want != flags) args[0] = want;
+                    } catch (Throwable ignored) {
+                    }
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
             // 系统的「导航栏对比度保护」会给透明导航栏垫一层半透明灰，看着就是没透，
             // 而且它会在宿主每次设颜色时又被打开。这里一并按住。
             if (Build.VERSION.SDK_INT >= 29) {
-                XposedBridge.hookAllMethods(phone, "setNavigationBarContrastEnforced",
-                        new XC_MethodHook() {
-                            @Override
-                            protected void beforeHookedMethod(MethodHookParam param) {
-                                try {
-                                    if (!(param.thisObject instanceof Window)) return;
-                                    Window w = (Window) param.thisObject;
-                                    if (TelecomDockController.wantsTransparentNav(w)) {
-                                        param.args[0] = false;
-                                    }
-                                } catch (Throwable ignored) {
-                                }
+                for (java.lang.reflect.Method hb$299 : phone.getDeclaredMethods()) { if (!hb$299.getName().equals("setNavigationBarContrastEnforced")) continue; Hooks.hook(hb$299).intercept(chain -> {
+                    Object[] args = chain.getArgs().toArray();
+                    Object[] res = new Object[1];
+                    boolean[] skip = new boolean[1];
+                    Before: {
+                        
+                        try {
+                            if (!(chain.getThisObject() instanceof Window)) break Before;
+                            Window w = (Window) chain.getThisObject();
+                            if (TelecomDockController.wantsTransparentNav(w)) {
+                                args[0] = false;
                             }
-                        });
+                        } catch (Throwable ignored) {
+                        }
+                        
+                    }
+                    if (!skip[0]) res[0] = chain.proceed(args);
+                    return res[0];
+                }); };
             }
             Glass.log("Dock:已接管窗口导航栏颜色");
         } catch (Throwable t) {

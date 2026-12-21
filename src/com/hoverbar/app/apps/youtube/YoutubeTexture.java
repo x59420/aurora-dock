@@ -1,5 +1,6 @@
 package com.hoverbar.app.apps.youtube;
 
+import com.hoverbar.app.Hooks;
 import android.graphics.Canvas;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -19,8 +20,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
 
 /**
  * YouTube Shorts 视频面换 TextureView（自建换面版）。
@@ -146,31 +145,37 @@ final class YoutubeTexture {
         try {
             // 视频面是代码 addView 进 PlayerView 的，挂 addView 三参版
             // （其余重载都汇到这里），面一进树就排队换。
-            XposedBridge.hookAllMethods(ViewGroup.class, "addView", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+            for (java.lang.reflect.Method hb$319 : ViewGroup.class.getDeclaredMethods()) { if (!hb$319.getName().equals("addView")) continue; Hooks.hook(hb$319).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        if (disabled || param.args.length != 3) return;
-                        if (!(param.args[0] instanceof SurfaceView)) return;
-                        final SurfaceView surface = (SurfaceView) param.args[0];
+                        if (disabled || args.length != 3) break After;
+                        if (!(args[0] instanceof SurfaceView)) break After;
+                        final SurfaceView surface = (SurfaceView) args[0];
                         // 子类面也认（0.2.32 真机无任何换面日志，精确类判据
                         // 可能把宿主的 SurfaceView 子类全挡了）；GL/安全面靠
                         // 类名排除，双面靠 countSurfaces 排除。
                         String cn = surface.getClass().getName();
                         if (cn.contains("GLSurface") || cn.contains("Secure")) {
                             diag("gl", "跳过 GL/安全面 " + cn);
-                            return;
+                            break After;
                         }
                         if (!inPlayerView(surface)) {
                             diag("noplayer", "面不在播放器子树 " + cn);
-                            return;
+                            break After;
                         }
                         diag("hit", "认到视频面 " + cn + "，尝试换 TextureView");
                         surface.post(() -> swap(surface, 0));
                     } catch (Throwable ignored) {
                     }
+                    
                 }
-            });
+                return res[0];
+            }); };
             hooked = true;
             Glass.log("Dock:YouTubeTexture 换面锚点已挂");
         } catch (Throwable t) {

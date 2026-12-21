@@ -1,5 +1,6 @@
 package com.hoverbar.app.apps.instagram;
 
+import com.hoverbar.app.Hooks;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
@@ -7,8 +8,6 @@ import android.view.ViewGroup;
 
 import com.hoverbar.app.Glass;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
 
 /**
  * Instagram 视频输出切 TextureView（拨宿主自己的休眠开关）。
@@ -78,21 +77,26 @@ final class InstagramTexture {
                                 .excludeNames(CONTAINERS)
                                 .build());
                 if (container == null) throw new ClassNotFoundException(name);
-                XposedBridge.hookAllMethods(container, "getEnforceTextureView",
-                        new XC_MethodHook() {
-                            @Override
-                            protected void afterHookedMethod(MethodHookParam param) {
-                                try {
-                                    if (disabled) return;
-                                    param.setResult(true);
-                                    if (param.thisObject instanceof ViewGroup) {
-                                        ViewGroup group = (ViewGroup) param.thisObject;
-                                        group.postDelayed(() -> verify(group), 1000);
-                                    }
-                                } catch (Throwable ignored) {
-                                }
+                for (java.lang.reflect.Method hb$75 : container.getDeclaredMethods()) { if (!hb$75.getName().equals("getEnforceTextureView")) continue; Hooks.hook(hb$75).intercept(chain -> {
+                    Object[] args = chain.getArgs().toArray();
+                    Object[] res = new Object[1];
+                    boolean[] skip = new boolean[1];
+                    res[0] = chain.proceed(args);
+                    After: {
+                        
+                        try {
+                            if (disabled) break After;
+                            { res[0] = true; break After; };
+                            if (chain.getThisObject() instanceof ViewGroup) {
+                                ViewGroup group = (ViewGroup) chain.getThisObject();
+                                group.postDelayed(() -> verify(group), 1000);
                             }
-                        });
+                        } catch (Throwable ignored) {
+                        }
+                        
+                    }
+                    return res[0];
+                }); };
                 count++;
             } catch (Throwable t) {
                 Glass.log("Dock:InstagramTexture 容器锚点未挂上 " + name + " " + t);

@@ -1,4 +1,7 @@
 package com.hoverbar.app.apps.wechat;
+import com.hoverbar.app.Hooks;
+import io.github.libxposed.api.XposedInterface;
+import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
 // 平台层拆分回归分类（2026-12-17）：微信入口逻辑回归本家分类，平台 WxEntry 只剩按包名分发。
 
 import android.app.Activity;
@@ -16,12 +19,7 @@ import com.hoverbar.app.Hosts;
 import com.hoverbar.app.IsoDock;
 import com.hoverbar.app.LogBus;
 import com.hoverbar.app.LogStore;
-import com.hoverbar.app.SettingsSync;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
-import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 /** 微信专属入口：弹层收 Dock 等微信钩子全在这里，WxEntry 按包名分发进来。 */
 public final class WechatEntry {
@@ -33,7 +31,7 @@ public final class WechatEntry {
 
     private WechatEntry() {}
 
-    public static void install(XC_LoadPackage.LoadPackageParam lp) {
+    public static void install(PackageReadyParam lp) {
         Glass.log("HoverBar " + Glass.ver() + " 装载进微信（只替换底部导航栏）");
 
         // api-82 的桩里没有 modulePath，LSPosed 运行时才有 —— 反射读，读不到就算了
@@ -54,15 +52,15 @@ public final class WechatEntry {
         // 子进程里还在跑的 Activity 生命周期/弹窗/页面启动/底栏创建/聊天
         // Fragment 钩子是嫌疑面 —— 子进程摘到只剩设置同步 + 崩溃捕获，
         // toast 也不再弹；崩溃捕获反过来扩到全部子进程，下次闪退能拿到栈。
-        boolean mainProcess = lp.processName == null
-                || Hosts.WX.equals(lp.processName);
-        PROCESS_NAME = lp.processName;
+        boolean mainProcess = Hooks.processName() == null
+                || Hosts.WX.equals(Hooks.processName());
+        PROCESS_NAME = Hooks.processName();
         MAIN_PROCESS = mainProcess;
-        installCrashLogger(lp.processName);
+        installCrashLogger(Hooks.processName());
         if (!mainProcess) {
             hookApplication(false);
             LogBus.writeAlways("微信:子进程只留设置同步+崩溃捕获 process="
-                    + lp.processName);
+                    + Hooks.processName());
             return;
         }
         // 布局守卫分发点钩子先挂：后面任何一次让位登记都靠它拦宿主写回。
@@ -76,14 +74,14 @@ public final class WechatEntry {
         hookWindowFocus();
         hookStarts();
         hookClickSignals();
-        hookBackSignals(lp.classLoader);
+        hookBackSignals(lp.getClassLoader());
         hookVisibilitySignals();
         hookPopups();
         hookApplication(true);
         registerToCurrentApplication();
-        hookTabBarCreated(lp.classLoader);
-        com.hoverbar.app.apps.wechat.WxChatFragment.hook(lp.classLoader);
-        hookNonHostPages(lp.classLoader);
+        hookTabBarCreated(lp.getClassLoader());
+        com.hoverbar.app.apps.wechat.WxChatFragment.hook(lp.getClassLoader());
+        hookNonHostPages(lp.getClassLoader());
 
         // 装没装上，一眼就能看出来：进微信弹一条，省得再来回猜。
         Glass.toast(Glass.ver() + " 已加载");
@@ -171,12 +169,16 @@ public final class WechatEntry {
      */
     private static void hookActivityCreate() {
         try {
-            XposedBridge.hookAllMethods(Activity.class, "onCreate", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+            for (java.lang.reflect.Method hb$181 : Activity.class.getDeclaredMethods()) { if (!hb$181.getName().equals("onCreate")) continue; Hooks.hook(hb$181).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        if (!(param.thisObject instanceof Activity)) return;
-                        Activity act = (Activity) param.thisObject;
+                        if (!(chain.getThisObject() instanceof Activity)) break After;
+                        Activity act = (Activity) chain.getThisObject();
                         // 公众号文章页诊断：点文章闪退时日志停在进页之前，
                         // 分不清崩在进文章页还是渲染中。文章/WebView 页一启动
                         // 就即时发一条（writeAlways 不走缓冲，紧接着崩也留得下；
@@ -192,8 +194,10 @@ public final class WechatEntry {
                     } catch (Throwable t) {
                         Glass.warnOnce("create", "onCreate 处理失败: " + t);
                     }
+                    
                 }
-            });
+                return res[0];
+            }); };
             Glass.log("已挂上 Activity.onCreate（在这里补挂系统生命周期回调）");
         } catch (Throwable t) {
             Glass.warn("挂 Activity.onCreate 失败: " + t);
@@ -203,21 +207,27 @@ public final class WechatEntry {
     /** 窗口焦点变化：首页被别的页面盖住时焦点会丢，Dock 立刻收起来。 */
     private static void hookWindowFocus() {
         try {
-            XposedBridge.hookAllMethods(Activity.class, "onWindowFocusChanged", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+            for (java.lang.reflect.Method hb$182 : Activity.class.getDeclaredMethods()) { if (!hb$182.getName().equals("onWindowFocusChanged")) continue; Hooks.hook(hb$182).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        if (!(param.thisObject instanceof Activity)) return;
-                        if (param.args == null || param.args.length < 1) return;
-                        Object value = param.args[0];
-                        if (!(value instanceof Boolean)) return;
-                        com.hoverbar.app.apps.wechat.WxDockController.onFocusChanged((Activity) param.thisObject,
+                        if (!(chain.getThisObject() instanceof Activity)) break After;
+                        if (args == null || args.length < 1) break After;
+                        Object value = args[0];
+                        if (!(value instanceof Boolean)) break After;
+                        com.hoverbar.app.apps.wechat.WxDockController.onFocusChanged((Activity) chain.getThisObject(),
                                 (Boolean) value);
                     } catch (Throwable t) {
                         Glass.warnOnce("focus", "onWindowFocusChanged 处理失败: " + t);
                     }
+                    
                 }
-            });
+                return res[0];
+            }); };
         } catch (Throwable t) {
             Glass.warn("挂 onWindowFocusChanged 失败: " + t);
         }
@@ -226,12 +236,16 @@ public final class WechatEntry {
     /** 每次有页面回到前台都问一次：是不是微信首页。 */
     private static void hookActivityResume() {
         try {
-            XposedBridge.hookAllMethods(Activity.class, "onResume", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+            for (java.lang.reflect.Method hb$183 : Activity.class.getDeclaredMethods()) { if (!hb$183.getName().equals("onResume")) continue; Hooks.hook(hb$183).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        Object self = param.thisObject;
-                        if (!(self instanceof Activity)) return;
+                        Object self = chain.getThisObject();
+                        if (!(self instanceof Activity)) break After;
                         final Activity act = (Activity) self;
                         Glass.setVerbose(DockPrefs.logEnabled(act));
                         LogStore.append(act, "微信 打开");
@@ -248,8 +262,10 @@ public final class WechatEntry {
                     } catch (Throwable t) {
                         Glass.warnOnce("resume", "onResume 处理失败: " + t);
                     }
+                    
                 }
-            });
+                return res[0];
+            }); };
         } catch (Throwable t) {
             Glass.warn("挂 Activity.onResume 失败: " + t);
         }
@@ -263,51 +279,69 @@ public final class WechatEntry {
      * 这一钩子也一定跑得到，Dock 一定收得掉。
      */
     private static void hookActivityPause() {
-        XC_MethodHook hook = new XC_MethodHook() {
-            @Override
-            protected void beforeHookedMethod(MethodHookParam param) {
+        XposedInterface.Hooker hook = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            Before: {
+                
                 try {
-                    Object self = param.thisObject;
-                    if (!(self instanceof Activity)) return;
+                    Object self = chain.getThisObject();
+                    if (!(self instanceof Activity)) break Before;
                     com.hoverbar.app.apps.wechat.WxDockController.onAnyPause((Activity) self);
                 } catch (Throwable t) {
                     Glass.warnOnce("pause", "onPause 处理失败: " + t);
                 }
+                
             }
+            if (!skip[0]) res[0] = chain.proceed(args);
+            return res[0];
         };
-        XC_MethodHook stopHook = new XC_MethodHook() {
-            @Override
-            protected void beforeHookedMethod(MethodHookParam param) {
+        XposedInterface.Hooker stopHook = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            Before: {
+                
                 try {
-                    Object self = param.thisObject;
-                    if (!(self instanceof Activity)) return;
+                    Object self = chain.getThisObject();
+                    if (!(self instanceof Activity)) break Before;
                     com.hoverbar.app.apps.wechat.WxDockController.onAnyStop((Activity) self);
                 } catch (Throwable t) {
                     Glass.warnOnce("stop", "onStop 处理失败: " + t);
                 }
+                
             }
+            if (!skip[0]) res[0] = chain.proceed(args);
+            return res[0];
         };
         try {
-            XposedBridge.hookAllMethods(Activity.class, "onPause", hook);
-            XposedBridge.hookAllMethods(Activity.class, "onStop", stopHook);
+            for (java.lang.reflect.Method hb$184 : Activity.class.getDeclaredMethods()) { if (!hb$184.getName().equals("onPause")) continue; Hooks.hook(hb$184).intercept(hook); };
+            for (java.lang.reflect.Method hb$185 : Activity.class.getDeclaredMethods()) { if (!hb$185.getName().equals("onStop")) continue; Hooks.hook(hb$185).intercept(stopHook); };
         } catch (Throwable t) {
             Glass.warn("挂 Activity.onPause / onStop 失败: " + t);
         }
     }
 
     private static void hookActivityDestroy() {        try {
-            XposedBridge.hookAllMethods(Activity.class, "onDestroy", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+            for (java.lang.reflect.Method hb$186 : Activity.class.getDeclaredMethods()) { if (!hb$186.getName().equals("onDestroy")) continue; Hooks.hook(hb$186).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        Object self = param.thisObject;
-                        if (!(self instanceof Activity)) return;
+                        Object self = chain.getThisObject();
+                        if (!(self instanceof Activity)) break After;
                         com.hoverbar.app.apps.wechat.WxDockController.release((Activity) self);
                     } catch (Throwable t) {
                         Glass.warnOnce("destroy", "onDestroy 处理失败: " + t);
                     }
+                    
                 }
-            });
+                return res[0];
+            }); };
         } catch (Throwable t) {
             Glass.warn("挂 Activity.onDestroy 失败: " + t);
         }
@@ -321,11 +355,14 @@ public final class WechatEntry {
      * 发车时先收，并且 500ms 内不许再显示（Intent 没起来轮询会自己放回来）。
      */
     private static void hookStarts() {
-        XC_MethodHook hook = new XC_MethodHook() {
-            @Override
-            protected void beforeHookedMethod(MethodHookParam param) {
+        XposedInterface.Hooker hook = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            Before: {
+                
                 try {
-                    Object self = param.thisObject;
+                    Object self = chain.getThisObject();
                     Activity act = self instanceof Activity ? (Activity) self
                             : self instanceof Context ? activityOfContext((Context) self)
                             : null;
@@ -334,47 +371,44 @@ public final class WechatEntry {
                     }
                 } catch (Throwable ignored) {
                 }
+                
             }
+            if (!skip[0]) res[0] = chain.proceed(args);
+            return res[0];
         };
         // 逐个挂、单个失败不拖垮其余：微信可能走带 Bundle 的重载、
         // startActivityFromChild/Fragment，或拿包装 Context 发车，
         // 只挂三个基础重载会漏掉发车那一帧（进聊天隐藏慢一拍的一段）。
         try {
-            XposedHelpers.findAndHookMethod(Activity.class, "startActivity",
-                    android.content.Intent.class, hook);
+            Hooks.hook(Hooks.method(Activity.class, "startActivity", android.content.Intent.class)).intercept(hook);
         } catch (Throwable ignored) {
         }
         try {
-            XposedHelpers.findAndHookMethod(Activity.class, "startActivity",
-                    android.content.Intent.class, android.os.Bundle.class, hook);
+            Hooks.hook(Hooks.method(Activity.class, "startActivity", android.content.Intent.class, android.os.Bundle.class)).intercept(hook);
         } catch (Throwable ignored) {
         }
         try {
-            XposedHelpers.findAndHookMethod(Activity.class, "startActivityForResult",
-                    android.content.Intent.class, int.class, hook);
+            Hooks.hook(Hooks.method(Activity.class, "startActivityForResult", android.content.Intent.class, int.class)).intercept(hook);
         } catch (Throwable ignored) {
         }
         try {
-            XposedHelpers.findAndHookMethod(Activity.class, "startActivityForResult",
-                    android.content.Intent.class, int.class, android.os.Bundle.class, hook);
+            Hooks.hook(Hooks.method(Activity.class, "startActivityForResult", android.content.Intent.class, int.class, android.os.Bundle.class)).intercept(hook);
         } catch (Throwable ignored) {
         }
         try {
-            XposedBridge.hookAllMethods(Activity.class, "startActivityFromChild", hook);
+            for (java.lang.reflect.Method hb$187 : Activity.class.getDeclaredMethods()) { if (!hb$187.getName().equals("startActivityFromChild")) continue; Hooks.hook(hb$187).intercept(hook); };
         } catch (Throwable ignored) {
         }
         try {
-            XposedBridge.hookAllMethods(Activity.class, "startActivityFromFragment", hook);
+            for (java.lang.reflect.Method hb$188 : Activity.class.getDeclaredMethods()) { if (!hb$188.getName().equals("startActivityFromFragment")) continue; Hooks.hook(hb$188).intercept(hook); };
         } catch (Throwable ignored) {
         }
         try {
-            XposedHelpers.findAndHookMethod(ContextWrapper.class, "startActivity",
-                    android.content.Intent.class, hook);
+            Hooks.hook(Hooks.method(ContextWrapper.class, "startActivity", android.content.Intent.class)).intercept(hook);
         } catch (Throwable ignored) {
         }
         try {
-            XposedHelpers.findAndHookMethod(ContextWrapper.class, "startActivity",
-                    android.content.Intent.class, android.os.Bundle.class, hook);
+            Hooks.hook(Hooks.method(ContextWrapper.class, "startActivity", android.content.Intent.class, android.os.Bundle.class)).intercept(hook);
         } catch (Throwable ignored) {
         }
         Glass.log("底栏:已挂上 startActivity 提前收起（含重载/包装 Context）");
@@ -392,45 +426,56 @@ public final class WechatEntry {
      */
     private static void hookClickSignals() {
         try {
-            XposedBridge.hookAllMethods(View.class, "performClick", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+            for (java.lang.reflect.Method hb$189 : View.class.getDeclaredMethods()) { if (!hb$189.getName().equals("performClick")) continue; Hooks.hook(hb$189).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
                     try {
-                        if (!(param.thisObject instanceof View)) return;
-                        View view = (View) param.thisObject;
+                        if (!(chain.getThisObject() instanceof View)) break Before;
+                        View view = (View) chain.getThisObject();
                         Activity act = activityOf(view);
                         if (act == null
                                 || (!act.getClass().getName().endsWith("LauncherUI")
                                 && !com.hoverbar.app.apps.wechat.WxDockController
-                                        .isBlockedPage(act))) return;
+                                        .isBlockedPage(act))) break Before;
                         com.hoverbar.app.apps.wechat.WxDockController.onHostClick(
                                 act, view, "performClick:"
                                         + view.getClass().getSimpleName());
                     } catch (Throwable ignored) {
                     }
+                    
                 }
-            });
-            XposedBridge.hookAllMethods(android.widget.AdapterView.class,
-                    "performItemClick", new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            try {
-                                if (param.args == null || param.args.length < 1
-                                        || !(param.args[0] instanceof View)) return;
-                                View view = (View) param.args[0];
-                                Activity act = activityOf(view);
-                                if (act == null
-                                        || (!act.getClass().getName()
-                                                .endsWith("LauncherUI")
-                                        && !com.hoverbar.app.apps.wechat.WxDockController
-                                                .isBlockedPage(act))) return;
-                                com.hoverbar.app.apps.wechat.WxDockController
-                                        .onHostClick(act, view, "performItemClick:"
-                                                + view.getClass().getSimpleName());
-                            } catch (Throwable ignored) {
-                            }
-                        }
-                    });
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
+            for (java.lang.reflect.Method hb$190 : android.widget.AdapterView.class.getDeclaredMethods()) { if (!hb$190.getName().equals("performItemClick")) continue; Hooks.hook(hb$190).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    try {
+                        if (args == null || args.length < 1
+                                || !(args[0] instanceof View)) break Before;
+                        View view = (View) args[0];
+                        Activity act = activityOf(view);
+                        if (act == null
+                                || (!act.getClass().getName()
+                                        .endsWith("LauncherUI")
+                                && !com.hoverbar.app.apps.wechat.WxDockController
+                                        .isBlockedPage(act))) break Before;
+                        com.hoverbar.app.apps.wechat.WxDockController
+                                .onHostClick(act, view, "performItemClick:"
+                                        + view.getClass().getSimpleName());
+                    } catch (Throwable ignored) {
+                    }
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
             Glass.log("底栏:已挂上点击同帧显隐信号");
         } catch (Throwable t) {
             Glass.warnOnce("wx-click-hook", "挂点击显隐信号失败: " + t);
@@ -446,47 +491,59 @@ public final class WechatEntry {
      * 1062ms 全靠 900ms 自愈+轮询）。重复触发由控制器去重。
      */
     private static void hookBackSignals(ClassLoader cl) {
-        XC_MethodHook keyHook = new XC_MethodHook() {
-            @Override
-            protected void beforeHookedMethod(MethodHookParam param) {
+        XposedInterface.Hooker keyHook = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            Before: {
+                
                 try {
-                    if (!(param.thisObject instanceof Activity)) return;
-                    Activity act = (Activity) param.thisObject;
+                    if (!(chain.getThisObject() instanceof Activity)) break Before;
+                    Activity act = (Activity) chain.getThisObject();
                     if (!act.getClass().getName().endsWith("LauncherUI")
                             && !com.hoverbar.app.apps.wechat.WxDockController
-                                    .isBlockedPage(act)) return;
-                    if (param.args == null || param.args.length < 1
-                            || !(param.args[0] instanceof android.view.KeyEvent)) return;
+                                    .isBlockedPage(act)) break Before;
+                    if (args == null || args.length < 1
+                            || !(args[0] instanceof android.view.KeyEvent)) break Before;
                     android.view.KeyEvent event =
-                            (android.view.KeyEvent) param.args[0];
+                            (android.view.KeyEvent) args[0];
                     if (event.getKeyCode() != android.view.KeyEvent.KEYCODE_BACK
                             || event.getAction() != android.view.KeyEvent.ACTION_DOWN
-                            || event.getRepeatCount() != 0) return;
+                            || event.getRepeatCount() != 0) break Before;
                     com.hoverbar.app.apps.wechat.WxDockController.onHostBackKey(act);
                 } catch (Throwable ignored) {
                 }
+                
             }
+            if (!skip[0]) res[0] = chain.proceed(args);
+            return res[0];
         };
-        XC_MethodHook backHook = new XC_MethodHook() {
-            @Override
-            protected void beforeHookedMethod(MethodHookParam param) {
+        XposedInterface.Hooker backHook = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            Before: {
+                
                 try {
-                    if (!(param.thisObject instanceof Activity)) return;
-                    Activity act = (Activity) param.thisObject;
+                    if (!(chain.getThisObject() instanceof Activity)) break Before;
+                    Activity act = (Activity) chain.getThisObject();
                     if (!act.getClass().getName().endsWith("LauncherUI")
                             && !com.hoverbar.app.apps.wechat.WxDockController
-                                    .isBlockedPage(act)) return;
+                                    .isBlockedPage(act)) break Before;
                     com.hoverbar.app.apps.wechat.WxDockController.onHostBackKey(act);
                 } catch (Throwable ignored) {
                 }
+                
             }
+            if (!skip[0]) res[0] = chain.proceed(args);
+            return res[0];
         };
         try {
-            XposedBridge.hookAllMethods(Activity.class, "dispatchKeyEvent", keyHook);
+            for (java.lang.reflect.Method hb$191 : Activity.class.getDeclaredMethods()) { if (!hb$191.getName().equals("dispatchKeyEvent")) continue; Hooks.hook(hb$191).intercept(keyHook); };
         } catch (Throwable ignored) {
         }
         try {
-            XposedBridge.hookAllMethods(Activity.class, "onBackPressed", backHook);
+            for (java.lang.reflect.Method hb$192 : Activity.class.getDeclaredMethods()) { if (!hb$192.getName().equals("onBackPressed")) continue; Hooks.hook(hb$192).intercept(backHook); };
         } catch (Throwable ignored) {
         }
         String[] backPages = {
@@ -499,14 +556,14 @@ public final class WechatEntry {
         };
         for (String name : backPages) {
             try {
-                Class<?> cls = XposedHelpers.findClassIfExists(name, cl);
+                Class<?> cls = Hooks.clsOrNull(name, cl);
                 if (cls == null) continue;
                 try {
-                    XposedBridge.hookAllMethods(cls, "dispatchKeyEvent", keyHook);
+                    for (java.lang.reflect.Method hb$193 : cls.getDeclaredMethods()) { if (!hb$193.getName().equals("dispatchKeyEvent")) continue; Hooks.hook(hb$193).intercept(keyHook); };
                 } catch (Throwable ignored) {
                 }
                 try {
-                    XposedBridge.hookAllMethods(cls, "onBackPressed", backHook);
+                    for (java.lang.reflect.Method hb$194 : cls.getDeclaredMethods()) { if (!hb$194.getName().equals("onBackPressed")) continue; Hooks.hook(hb$194).intercept(backHook); };
                 } catch (Throwable ignored) {
                 }
             } catch (Throwable ignored) {
@@ -551,23 +608,26 @@ public final class WechatEntry {
 
     private static void hookVisibilitySignals() {
         try {
-            XposedBridge.hookAllMethods(View.class, "setVisibility", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    if (Boolean.TRUE.equals(IN_VISIBILITY_SIGNAL.get())) return;
+            for (java.lang.reflect.Method hb$195 : View.class.getDeclaredMethods()) { if (!hb$195.getName().equals("setVisibility")) continue; Hooks.hook(hb$195).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    if (Boolean.TRUE.equals(IN_VISIBILITY_SIGNAL.get())) break Before;
                     try {
-                        if (param.args == null || param.args.length < 1
-                                || !(param.args[0] instanceof Integer)
-                                || !(param.thisObject instanceof View)) return;
-                        View v = (View) param.thisObject;
-                        int visibility = (Integer) param.args[0];
-                        if (v.getVisibility() == visibility) return;
+                        if (args == null || args.length < 1
+                                || !(args[0] instanceof Integer)
+                                || !(chain.getThisObject() instanceof View)) break Before;
+                        View v = (View) chain.getThisObject();
+                        int visibility = (Integer) args[0];
+                        if (v.getVisibility() == visibility) break Before;
                         final boolean bar = isBarClass(v.getClass());
                         final boolean chatNode = !bar && visibility == View.VISIBLE
                                 && isChatNodeClass(v.getClass());
-                        if (!bar && !chatNode) return;
+                        if (!bar && !chatNode) break Before;
                         final Activity act = activityOf(v);
-                        if (act == null) return;
+                        if (act == null) break Before;
                         final String source = chatNode
                                 ? "chat-node-visible:" + v.getClass().getSimpleName() : null;
                         Runnable signal = new Runnable() {
@@ -603,8 +663,11 @@ public final class WechatEntry {
                         }
                     } catch (Throwable ignored) {
                     }
+                    
                 }
-            });
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            }); };
             Glass.log("底栏:已挂上底栏/聊天节点显隐信号");
         } catch (Throwable t) {
             Glass.warnOnce("wx-visibility-hook", "挂显隐信号失败: " + t);
@@ -622,15 +685,19 @@ public final class WechatEntry {
     private static void hookPopups() {
         final java.util.WeakHashMap<Object, Boolean> counted =
                 new java.util.WeakHashMap<Object, Boolean>();
-        XC_MethodHook shown = new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(final MethodHookParam param) {
+        XposedInterface.Hooker shown = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            res[0] = chain.proceed(args);
+            After: {
+                
                 try {
-                    final Object self = param.thisObject;
-                    final Activity a = popupActivity(param);
-                    if (a == null) return;
+                    final Object self = chain.getThisObject();
+                    final Activity a = popupActivity(chain);
+                    if (a == null) break After;
                     View content = popupContent(self);
-                    if (content == null) return;
+                    if (content == null) break After;
                     content.post(new Runnable() {
                         @Override
                         public void run() {
@@ -650,30 +717,38 @@ public final class WechatEntry {
                     });
                 } catch (Throwable ignored) {
                 }
+                
             }
+            return res[0];
         };
-        XC_MethodHook gone = new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param) {
+        XposedInterface.Hooker gone = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            res[0] = chain.proceed(args);
+            After: {
+                
                 try {
-                    Object self = param.thisObject;
-                    if (counted.remove(self) == null) return;
-                    Activity a = popupActivity(param);
+                    Object self = chain.getThisObject();
+                    if (counted.remove(self) == null) break After;
+                    Activity a = popupActivity(chain);
                     if (a != null) com.hoverbar.app.apps.wechat.WxDockController.setCovered(a, false);
                 } catch (Throwable ignored) {
                 }
+                
             }
+            return res[0];
         };
         try {
             Class<?> pw = android.widget.PopupWindow.class;
             for (String m : new String[]{"showAtLocation", "showAsDropDown"}) {
-                XposedBridge.hookAllMethods(pw, m, shown);
+                for (java.lang.reflect.Method hb$196 : pw.getDeclaredMethods()) { if (!hb$196.getName().equals(m)) continue; Hooks.hook(hb$196).intercept(shown); };
             }
-            XposedBridge.hookAllMethods(pw, "dismiss", gone);
+            for (java.lang.reflect.Method hb$197 : pw.getDeclaredMethods()) { if (!hb$197.getName().equals("dismiss")) continue; Hooks.hook(hb$197).intercept(gone); };
             Class<?> dlg = android.app.Dialog.class;
-            XposedBridge.hookAllMethods(dlg, "show", shown);
-            XposedBridge.hookAllMethods(dlg, "dismiss", gone);
-            XposedBridge.hookAllMethods(dlg, "hide", gone);
+            for (java.lang.reflect.Method hb$198 : dlg.getDeclaredMethods()) { if (!hb$198.getName().equals("show")) continue; Hooks.hook(hb$198).intercept(shown); };
+            for (java.lang.reflect.Method hb$199 : dlg.getDeclaredMethods()) { if (!hb$199.getName().equals("dismiss")) continue; Hooks.hook(hb$199).intercept(gone); };
+            for (java.lang.reflect.Method hb$200 : dlg.getDeclaredMethods()) { if (!hb$200.getName().equals("hide")) continue; Hooks.hook(hb$200).intercept(gone); };
             Glass.log("底栏:已挂上大弹层监听（＋菜单豁免）");
         } catch (Throwable t) {
             Glass.warn("底栏:挂弹层监听失败 " + t);
@@ -730,17 +805,17 @@ public final class WechatEntry {
         return null;
     }
 
-    private static Activity popupActivity(XC_MethodHook.MethodHookParam param) {
+    private static Activity popupActivity(XposedInterface.Chain param) {
         try {
-            Object self = param.thisObject;
+            Object self = param.getThisObject();
             if (self instanceof android.app.Dialog) {
                 return activityOf(((android.app.Dialog) self).getWindow() == null
                         ? null : ((android.app.Dialog) self).getWindow().getDecorView());
             }
-            if (param.args != null) {
-                for (int i = 0; i < param.args.length; i++) {
-                    if (param.args[i] instanceof View) {
-                        Activity a = activityOf((View) param.args[i]);
+            if (param.getArgs() != null) {
+                for (int i = 0; i < param.getArgs().size(); i++) {
+                    if (param.getArgs().get(i) instanceof View) {
+                        Activity a = activityOf((View) param.getArgs().get(i));
                         if (a != null) return a;
                     }
                 }
@@ -759,35 +834,39 @@ public final class WechatEntry {
      */
     private static void hookApplication(final boolean mainProcess) {
         try {
-            XposedHelpers.findAndHookMethod(Application.class, "onCreate",
-                    new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            Object self = param.thisObject;
-                            if (!(self instanceof Application)) return;
-                            Application app = (Application) self;
-                            APP_CONTEXT = app;
-                            // 微信自家崩溃 handler 这时已经装好，把它包起来；
-                            // 子进程诊断也等到现在发（装载时还没有 Application，
-                            // writeAlways 拿不到 Context 直接丢了，0.2.42 日志
-                            // 里子进程诊断行就是这么没的）。
-                            installCrashLogger(PROCESS_NAME);
-                            if (!mainProcess) {
-                                LogBus.writeAlways("微信:子进程只留设置同步+崩溃捕获 process="
-                                        + PROCESS_NAME);
-                            }
-                            try {
-                                // 0.2.12：先走 Provider 同步，文件读不到也有日志开关。
-                                DockPrefs.syncFromModule(app);
-                                Glass.setVerbose(DockPrefs.logEnabled(app));
-                                SettingsSync.register(app);
-                            } catch (Throwable t) {
-                                Glass.warnOnce("settings-register",
-                                        "注册设置同步失败: " + t);
-                            }
-                            if (mainProcess) registerLifecycle(app);
-                        }
-                    });
+            Hooks.hook(Hooks.method(Application.class, "onCreate")).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
+                    Object self = chain.getThisObject();
+                    if (!(self instanceof Application)) break After;
+                    Application app = (Application) self;
+                    APP_CONTEXT = app;
+                    // 微信自家崩溃 handler 这时已经装好，把它包起来；
+                    // 子进程诊断也等到现在发（装载时还没有 Application，
+                    // writeAlways 拿不到 Context 直接丢了，0.2.42 日志
+                    // 里子进程诊断行就是这么没的）。
+                    installCrashLogger(PROCESS_NAME);
+                    if (!mainProcess) {
+                        LogBus.writeAlways("微信:子进程只留设置同步+崩溃捕获 process="
+                                + PROCESS_NAME);
+                    }
+                    try {
+                        // 0.2.12：先走 Provider 同步，文件读不到也有日志开关。
+                        DockPrefs.syncFromModule(app);
+                        Glass.setVerbose(DockPrefs.logEnabled(app));
+                    } catch (Throwable t) {
+                        Glass.warnOnce("settings-register",
+                                "注册设置同步失败: " + t);
+                    }
+                    if (mainProcess) registerLifecycle(app);
+                    
+                }
+                return res[0];
+            });
         } catch (Throwable t) {
             Glass.warn("挂 Application.onCreate 失败: " + t);
         }
@@ -801,28 +880,32 @@ public final class WechatEntry {
      */
     private static void hookTabBarCreated(final ClassLoader cl) {
         try {
-            XposedHelpers.findAndHookConstructor(
-                    "com.tencent.mm.ui.LauncherUIBottomTabView", cl, Context.class,
-                    new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            try {
-                                if (com.hoverbar.app.apps.wechat.WxDockController.DISABLED) return;
-                                if (!(param.thisObject instanceof View)) return;
-                                // 先让位 + 登记守卫：从微信画出底栏到玻璃画出来
-                                // 这段时间原生那条先藏起来，宿主写回 alpha 也
-                                // 在分发点被拦。发现不再固定等 900ms：底栏创建
-                                // 本身就是最硬的信号，即时 attempt，认不到靠
-                                // attach/layout 信号提前重试。
-                                final Activity act = activityOf((View) param.thisObject);
-                                com.hoverbar.app.apps.wechat.WxDockController
-                                        .onTabBarCreated(act, (View) param.thisObject);
-                            } catch (Throwable t) {
-                                Glass.warnOnce("tabbar-created",
-                                        "底栏创建后处理失败: " + t);
-                            }
-                        }
-                    });
+            Hooks.hook(Hooks.ctor(Hooks.cls("com.tencent.mm.ui.LauncherUIBottomTabView", cl), Context.class)).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
+                    try {
+                        if (com.hoverbar.app.apps.wechat.WxDockController.DISABLED) break After;
+                        if (!(chain.getThisObject() instanceof View)) break After;
+                        // 先让位 + 登记守卫：从微信画出底栏到玻璃画出来
+                        // 这段时间原生那条先藏起来，宿主写回 alpha 也
+                        // 在分发点被拦。发现不再固定等 900ms：底栏创建
+                        // 本身就是最硬的信号，即时 attempt，认不到靠
+                        // attach/layout 信号提前重试。
+                        final Activity act = activityOf((View) chain.getThisObject());
+                        com.hoverbar.app.apps.wechat.WxDockController
+                                .onTabBarCreated(act, (View) chain.getThisObject());
+                    } catch (Throwable t) {
+                        Glass.warnOnce("tabbar-created",
+                                "底栏创建后处理失败: " + t);
+                    }
+                    
+                }
+                return res[0];
+            });
             Glass.log("已挂上底栏创建回调");
         } catch (Throwable t) {
             Glass.warnOnce("tabbar-hook", "挂底栏创建回调失败: " + t);
@@ -837,31 +920,41 @@ public final class WechatEntry {
      * 控制器合并后即时 discovery/tick。只挂框架类，微信改版改不到。
      */
     private static void hookContentSignals() {
-        XC_MethodHook activityHook = new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param) {
+        XposedInterface.Hooker activityHook = chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            res[0] = chain.proceed(args);
+            After: {
+                
                 try {
-                    if (!(param.thisObject instanceof Activity)) return;
+                    if (!(chain.getThisObject() instanceof Activity)) break After;
                     com.hoverbar.app.apps.wechat.WxDockController.onFrameworkSignal(
-                            (Activity) param.thisObject, "setContentView", false);
+                            (Activity) chain.getThisObject(), "setContentView", false);
                 } catch (Throwable ignored) {
                 }
+                
             }
+            return res[0];
         };
         try {
-            XposedBridge.hookAllMethods(Activity.class, "setContentView", activityHook);
-            XposedBridge.hookAllMethods(Activity.class, "addContentView", activityHook);
+            for (java.lang.reflect.Method hb$201 : Activity.class.getDeclaredMethods()) { if (!hb$201.getName().equals("setContentView")) continue; Hooks.hook(hb$201).intercept(activityHook); };
+            for (java.lang.reflect.Method hb$202 : Activity.class.getDeclaredMethods()) { if (!hb$202.getName().equals("addContentView")) continue; Hooks.hook(hb$202).intercept(activityHook); };
         } catch (Throwable t) {
             Glass.warnOnce("wx-content-hook", "挂 setContentView 信号失败: " + t);
         }
         try {
             Class<?> phone = Class.forName("com.android.internal.policy.PhoneWindow");
-            XC_MethodHook windowHook = new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+            XposedInterface.Hooker windowHook = chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        if (!(param.thisObject instanceof android.view.Window)) return;
-                        android.view.Window w = (android.view.Window) param.thisObject;
+                        if (!(chain.getThisObject() instanceof android.view.Window)) break After;
+                        android.view.Window w = (android.view.Window) chain.getThisObject();
                         Activity act = activityOfContext(w.getContext());
                         if (act == null && w.getCallback() instanceof Activity) {
                             act = (Activity) w.getCallback();
@@ -872,10 +965,12 @@ public final class WechatEntry {
                         }
                     } catch (Throwable ignored) {
                     }
+                    
                 }
+                return res[0];
             };
-            XposedBridge.hookAllMethods(phone, "setContentView", windowHook);
-            XposedBridge.hookAllMethods(phone, "addContentView", windowHook);
+            for (java.lang.reflect.Method hb$203 : phone.getDeclaredMethods()) { if (!hb$203.getName().equals("setContentView")) continue; Hooks.hook(hb$203).intercept(windowHook); };
+            for (java.lang.reflect.Method hb$204 : phone.getDeclaredMethods()) { if (!hb$204.getName().equals("addContentView")) continue; Hooks.hook(hb$204).intercept(windowHook); };
         } catch (Throwable t) {
             Glass.warnOnce("wx-window-content-hook", "挂 Window content 信号失败: " + t);
         }
@@ -928,85 +1023,96 @@ public final class WechatEntry {
         try {
             // 聊天节点挂进树的那一刻（布局/绘制之前）就收 Dock，
             // 不等布局探针遍历到它。before 钩子保证先于第一帧。
-            XposedHelpers.findAndHookMethod(android.view.ViewGroup.class, "addView",
-                    View.class, int.class, android.view.ViewGroup.LayoutParams.class,
-                    new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            if (Boolean.TRUE.equals(IN_VISIBILITY_SIGNAL.get())) return;
+            Hooks.hook(Hooks.method(android.view.ViewGroup.class, "addView", View.class, int.class, android.view.ViewGroup.LayoutParams.class)).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
+                    if (Boolean.TRUE.equals(IN_VISIBILITY_SIGNAL.get())) break Before;
+                    try {
+                        if (args == null || args.length < 1
+                                || !(args[0] instanceof View)) break Before;
+                        View child = (View) args[0];
+                        if (!isChatNodeClass(child.getClass())) break Before;
+                        // 预加载进隐藏容器的聊天节点不算进入：
+                        // 父容器已显示且节点本身可见才当早信号，
+                        // 隐藏容器后来打开时靠显隐/底栏/探针信号。
+                        if (child.getVisibility() != View.VISIBLE) break Before;
+                        if (chain.getThisObject() instanceof View
+                                && !((View) chain.getThisObject()).isShown()) break Before;
+                        Activity act = activityOf(child);
+                        if (act == null && chain.getThisObject() instanceof View) {
+                            act = activityOf((View) chain.getThisObject());
+                        }
+                        if (act != null) {
+                            IN_VISIBILITY_SIGNAL.set(Boolean.TRUE);
                             try {
-                                if (param.args == null || param.args.length < 1
-                                        || !(param.args[0] instanceof View)) return;
-                                View child = (View) param.args[0];
-                                if (!isChatNodeClass(child.getClass())) return;
-                                // 预加载进隐藏容器的聊天节点不算进入：
-                                // 父容器已显示且节点本身可见才当早信号，
-                                // 隐藏容器后来打开时靠显隐/底栏/探针信号。
-                                if (child.getVisibility() != View.VISIBLE) return;
-                                if (param.thisObject instanceof View
-                                        && !((View) param.thisObject).isShown()) return;
-                                Activity act = activityOf(child);
-                                if (act == null && param.thisObject instanceof View) {
-                                    act = activityOf((View) param.thisObject);
-                                }
-                                if (act != null) {
-                                    IN_VISIBILITY_SIGNAL.set(Boolean.TRUE);
-                                    try {
-                                        com.hoverbar.app.apps.wechat.WxDockController
-                                                .onChatFragmentEnter(act, "chat-node-addView:"
-                                                        + child.getClass().getSimpleName());
-                                    } finally {
-                                        IN_VISIBILITY_SIGNAL.remove();
-                                    }
-                                }
-                            } catch (Throwable ignored) {
+                                com.hoverbar.app.apps.wechat.WxDockController
+                                        .onChatFragmentEnter(act, "chat-node-addView:"
+                                                + child.getClass().getSimpleName());
+                            } finally {
+                                IN_VISIBILITY_SIGNAL.remove();
                             }
                         }
-                    });
-            XposedHelpers.findAndHookMethod(android.view.ViewGroup.class, "addView",
-                    View.class, int.class, android.view.ViewGroup.LayoutParams.class,
-                    new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            try {
-                                if (param.args == null || param.args.length < 1
-                                        || !(param.args[0] instanceof View)) return;
-                                View child = (View) param.args[0];
-                                if (!isBarClass(child.getClass())) return;
-                                Activity act = activityOf(child);
-                                if (act == null && param.thisObject instanceof View) {
-                                    act = activityOf((View) param.thisObject);
-                                }
-                                if (act != null) {
-                                    com.hoverbar.app.apps.wechat.WxDockController
-                                            .onTabBarCreated(act, child);
-                                }
-                            } catch (Throwable ignored) {
-                            }
+                    } catch (Throwable ignored) {
+                    }
+                    
+                }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
+            });
+            Hooks.hook(Hooks.method(android.view.ViewGroup.class, "addView", View.class, int.class, android.view.ViewGroup.LayoutParams.class)).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
+                    try {
+                        if (args == null || args.length < 1
+                                || !(args[0] instanceof View)) break After;
+                        View child = (View) args[0];
+                        if (!isBarClass(child.getClass())) break After;
+                        Activity act = activityOf(child);
+                        if (act == null && chain.getThisObject() instanceof View) {
+                            act = activityOf((View) chain.getThisObject());
                         }
-                    });
-            XC_MethodHook removed = new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+                        if (act != null) {
+                            com.hoverbar.app.apps.wechat.WxDockController
+                                    .onTabBarCreated(act, child);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    
+                }
+                return res[0];
+            });
+            XposedInterface.Hooker removed = chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
                     try {
                         View child = null;
-                        if (param.args != null && param.args.length >= 1
-                                && param.args[0] instanceof View) {
-                            child = (View) param.args[0];
-                        } else if (param.args != null && param.args.length >= 1
-                                && param.args[0] instanceof Integer
-                                && param.thisObject instanceof android.view.ViewGroup) {
-                            child = ((android.view.ViewGroup) param.thisObject)
-                                    .getChildAt((Integer) param.args[0]);
+                        if (args != null && args.length >= 1
+                                && args[0] instanceof View) {
+                            child = (View) args[0];
+                        } else if (args != null && args.length >= 1
+                                && args[0] instanceof Integer
+                                && chain.getThisObject() instanceof android.view.ViewGroup) {
+                            child = ((android.view.ViewGroup) chain.getThisObject())
+                                    .getChildAt((Integer) args[0]);
                         }
-                        if (child == null) return;
+                        if (child == null) break Before;
                         if (!isBarClass(child.getClass())
                                 && !com.hoverbar.app.apps.wechat.WxLayoutGuard
                                         .isRegistered(child)) {
-                            return;
+                            break Before;
                         }
                         final Activity act = activityOf(child);
-                        if (act == null) return;
+                        if (act == null) break Before;
                         // 摘掉之后再复核：post 到主线程下一拍，树已经更新完。
                         new Handler(Looper.getMainLooper()).post(new Runnable() {
                             @Override
@@ -1017,10 +1123,13 @@ public final class WechatEntry {
                         });
                     } catch (Throwable ignored) {
                     }
+                    
                 }
+                if (!skip[0]) res[0] = chain.proceed(args);
+                return res[0];
             };
-            XposedBridge.hookAllMethods(android.view.ViewGroup.class, "removeView", removed);
-            XposedBridge.hookAllMethods(android.view.ViewGroup.class, "removeViewAt", removed);
+            for (java.lang.reflect.Method hb$205 : android.view.ViewGroup.class.getDeclaredMethods()) { if (!hb$205.getName().equals("removeView")) continue; Hooks.hook(hb$205).intercept(removed); };
+            for (java.lang.reflect.Method hb$206 : android.view.ViewGroup.class.getDeclaredMethods()) { if (!hb$206.getName().equals("removeViewAt")) continue; Hooks.hook(hb$206).intercept(removed); };
             Glass.log("底栏:已挂上 content/addView/removeView 信号");
         } catch (Throwable t) {
             Glass.warnOnce("wx-bar-add-hook", "挂底栏 add/remove 信号失败: " + t);
@@ -1049,18 +1158,24 @@ public final class WechatEntry {
                 // onStart / onResume 一起挂上，哪个先跑到都算。
                 for (String method : early) {
                     try {
-                        XposedBridge.hookAllMethods(cls, method, new XC_MethodHook() {
-                            @Override
-                            protected void afterHookedMethod(MethodHookParam param) {
+                        for (java.lang.reflect.Method hb$207 : cls.getDeclaredMethods()) { if (!hb$207.getName().equals(method)) continue; Hooks.hook(hb$207).intercept(chain -> {
+                            Object[] args = chain.getArgs().toArray();
+                            Object[] res = new Object[1];
+                            boolean[] skip = new boolean[1];
+                            res[0] = chain.proceed(args);
+                            After: {
+                                
                                 try {
-                                    if (param.thisObject instanceof Activity) {
-                                        com.hoverbar.app.apps.wechat.WxDockController.onAnyStart((Activity) param.thisObject);
+                                    if (chain.getThisObject() instanceof Activity) {
+                                        com.hoverbar.app.apps.wechat.WxDockController.onAnyStart((Activity) chain.getThisObject());
                                     }
                                     com.hoverbar.app.apps.wechat.WxDockController.suppress(true);
                                 } catch (Throwable ignored) {
                                 }
+                                
                             }
-                        });
+                            return res[0];
+                        }); };
                     } catch (Throwable ignored) {
                     }
                 }
@@ -1093,8 +1208,8 @@ public final class WechatEntry {
      */
     private static void registerToCurrentApplication() {
         try {
-            Class<?> activityThread = XposedHelpers.findClass("android.app.ActivityThread", null);
-            Object app = XposedHelpers.callStaticMethod(activityThread, "currentApplication");
+            Class<?> activityThread = Hooks.cls("android.app.ActivityThread", null);
+            Object app = Hooks.callStatic(activityThread, "currentApplication");
             if (app instanceof Application) registerLifecycle((Application) app);
         } catch (Throwable t) {
             Glass.warnOnce("lifecycle-current", "补挂生命周期回调失败: " + t);

@@ -26,12 +26,14 @@ object SettingsHost {
                 log = object : LogBridge {
                     override fun read(): String = LogStore.read(activity)
                     override fun lastHostActivityMs(): Long {
-                        val seen = DockPrefs.lastHostSeenMs(activity)
+                        // 状态卡判活改问框架（XposedService.getRunningTargets），
+                        // 不再靠宿主心跳戳；日志文件时间只作参考。
+                        val at = Status.lastActiveMs()
                         val logAt = try {
                             val f = LogStore.file(activity)
                             if (f.isFile) f.lastModified() else 0L
                         } catch (_: Throwable) { 0L }
-                        return maxOf(seen, logAt)
+                        return maxOf(at, logAt)
                     }
                     override fun export(): String? = LogStore.export(activity)
                     override fun export(text: String): String? = LogStore.exportText(activity, text)

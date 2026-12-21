@@ -1,4 +1,6 @@
 package com.hoverbar.app.apps.tencentpioneer;
+import com.hoverbar.app.Hooks;
+import io.github.libxposed.api.XposedInterface;
 // 平台层拆分回归分类（2026-12-17 用户定）：LayoutGuard 的Txf自家一份，只服务本家；liquid 纯显示件不动。
 
 import com.hoverbar.app.Glass;
@@ -13,8 +15,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.WeakHashMap;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
 
 /**
  * 通用布局守卫登记表（平台机制，无包名分支）。
@@ -410,67 +410,88 @@ public final class TxfLayoutGuard {
             installed = true;
             try {
                 // ① setter 分发点：赋值前改参数，宿主原值落不了地。
-                XC_MethodHook paddingHook = new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
+                XposedInterface.Hooker paddingHook = chain -> {
+                    Object[] args = chain.getArgs().toArray();
+                    Object[] res = new Object[1];
+                    boolean[] skip = new boolean[1];
+                    Before: {
+                        
                         if (activeCount == 0 || allSuspended
-                                || IN_GUARD.get() != null) return;
-                        if (!(param.thisObject instanceof View)
-                                || param.args == null || param.args.length != 4
-                                || !(param.args[3] instanceof Integer)) return;
-                        Entry e = lookup((View) param.thisObject);
+                                || IN_GUARD.get() != null) break Before;
+                        if (!(chain.getThisObject() instanceof View)
+                                || args == null || args.length != 4
+                                || !(args[3] instanceof Integer)) break Before;
+                        Entry e = lookup((View) chain.getThisObject());
                         if (e == null || e.suspended
-                                || (e.fields & PADDING_BOTTOM) == 0) return;
-                        if ((Integer) param.args[3] != e.targetPaddingBottom) {
-                            param.args[3] = e.targetPaddingBottom;
+                                || (e.fields & PADDING_BOTTOM) == 0) break Before;
+                        if ((Integer) args[3] != e.targetPaddingBottom) {
+                            args[3] = e.targetPaddingBottom;
                         }
+                        
                     }
+                    if (!skip[0]) res[0] = chain.proceed(args);
+                    return res[0];
                 };
-                XposedBridge.hookAllMethods(View.class, "setPadding", paddingHook);
-                XposedBridge.hookAllMethods(View.class, "setPaddingRelative", paddingHook);
-                XposedBridge.hookAllMethods(View.class, "setLayoutParams", new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
+                for (java.lang.reflect.Method hb$24 : View.class.getDeclaredMethods()) { if (!hb$24.getName().equals("setPadding")) continue; Hooks.hook(hb$24).intercept(paddingHook); };
+                for (java.lang.reflect.Method hb$25 : View.class.getDeclaredMethods()) { if (!hb$25.getName().equals("setPaddingRelative")) continue; Hooks.hook(hb$25).intercept(paddingHook); };
+                for (java.lang.reflect.Method hb$26 : View.class.getDeclaredMethods()) { if (!hb$26.getName().equals("setLayoutParams")) continue; Hooks.hook(hb$26).intercept(chain -> {
+                    Object[] args = chain.getArgs().toArray();
+                    Object[] res = new Object[1];
+                    boolean[] skip = new boolean[1];
+                    Before: {
+                        
                         if (activeCount == 0 || allSuspended
-                                || IN_GUARD.get() != null) return;
-                        if (!(param.thisObject instanceof View)
-                                || param.args == null || param.args.length != 1
-                                || !(param.args[0] instanceof ViewGroup.LayoutParams)) return;
-                        View v = (View) param.thisObject;
+                                || IN_GUARD.get() != null) break Before;
+                        if (!(chain.getThisObject() instanceof View)
+                                || args == null || args.length != 1
+                                || !(args[0] instanceof ViewGroup.LayoutParams)) break Before;
+                        View v = (View) chain.getThisObject();
                         Entry e = lookup(v);
-                        if (e == null) return;
+                        if (e == null) break Before;
                         // 只改传入 LP 的登记字段；padding/translationY 各有
                         // 自己的 setter 分发点，这里不重复碰。
-                        enforceLpFields(e, (ViewGroup.LayoutParams) param.args[0]);
+                        enforceLpFields(e, (ViewGroup.LayoutParams) args[0]);
+                        
                     }
-                });
-                XposedBridge.hookAllMethods(View.class, "setTranslationY", new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
+                    if (!skip[0]) res[0] = chain.proceed(args);
+                    return res[0];
+                }); };
+                for (java.lang.reflect.Method hb$27 : View.class.getDeclaredMethods()) { if (!hb$27.getName().equals("setTranslationY")) continue; Hooks.hook(hb$27).intercept(chain -> {
+                    Object[] args = chain.getArgs().toArray();
+                    Object[] res = new Object[1];
+                    boolean[] skip = new boolean[1];
+                    Before: {
+                        
                         if (activeCount == 0 || allSuspended
-                                || IN_GUARD.get() != null) return;
-                        if (!(param.thisObject instanceof View)
-                                || param.args == null || param.args.length != 1
-                                || !(param.args[0] instanceof Float)) return;
-                        Entry e = lookup((View) param.thisObject);
+                                || IN_GUARD.get() != null) break Before;
+                        if (!(chain.getThisObject() instanceof View)
+                                || args == null || args.length != 1
+                                || !(args[0] instanceof Float)) break Before;
+                        Entry e = lookup((View) chain.getThisObject());
                         if (e == null || e.suspended
-                                || (e.fields & TRANSLATION_Y) == 0) return;
-                        if ((Float) param.args[0] != e.targetTranslationY) {
-                            param.args[0] = e.targetTranslationY;
+                                || (e.fields & TRANSLATION_Y) == 0) break Before;
+                        if ((Float) args[0] != e.targetTranslationY) {
+                            args[0] = e.targetTranslationY;
                         }
+                        
                     }
-                });
+                    if (!skip[0]) res[0] = chain.proceed(args);
+                    return res[0];
+                }); };
                 // ② requestLayout 分发点：宿主直接改 LP 字段后在自己或任意
                 // 祖先上 requestLayout，measure 开始前先改回登记字段。
                 // 注意 requestLayout 会沿父链向上传播，祖先钩子可能在同一次
                 // 传播里命中多次——enforce 只写漂移值，重复命中是几次字段读。
-                XposedBridge.hookAllMethods(View.class, "requestLayout", new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
+                for (java.lang.reflect.Method hb$28 : View.class.getDeclaredMethods()) { if (!hb$28.getName().equals("requestLayout")) continue; Hooks.hook(hb$28).intercept(chain -> {
+                    Object[] args = chain.getArgs().toArray();
+                    Object[] res = new Object[1];
+                    boolean[] skip = new boolean[1];
+                    Before: {
+                        
                         if (activeCount == 0 || allSuspended
-                                || IN_GUARD.get() != null) return;
-                        if (!(param.thisObject instanceof View)) return;
-                        View v = (View) param.thisObject;
+                                || IN_GUARD.get() != null) break Before;
+                        if (!(chain.getThisObject() instanceof View)) break Before;
+                        View v = (View) chain.getThisObject();
                         Entry e = lookup(v);
                         if (e != null) enforceEntry(v, e, null);
                         List<View> descendants = null;
@@ -486,14 +507,17 @@ public final class TxfLayoutGuard {
                                 }
                             }
                         }
-                        if (descendants == null) return;
+                        if (descendants == null) break Before;
                         for (int i = 0; i < descendants.size(); i++) {
                             View d = descendants.get(i);
                             Entry de = lookup(d);
                             if (de != null) enforceEntry(d, de, null);
                         }
+                        
                     }
-                });
+                    if (!skip[0]) res[0] = chain.proceed(args);
+                    return res[0];
+                }); };
                 Glass.log("Dock:布局守卫分发点已挂上（padding/margin/height/translationY）");
             } catch (Throwable t) {
                 Glass.warnOnce("layout-guard-hooks",

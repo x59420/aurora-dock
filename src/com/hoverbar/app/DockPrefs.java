@@ -22,8 +22,6 @@ public final class DockPrefs {
     /** 日志自动上传用的 GitHub 令牌：只存模块自己的配置，不广播、不进 Provider。 */
     private static final String KEY_GH_TOKEN = "github_log_token";
     private static final String KEY_LOG_UPLOAD_AT = "log_upload_at";
-    /** 宿主最近一次经 SettingsProvider 读设置的时刻（模块进程写，状态卡判活）。 */
-    private static final String KEY_LAST_HOST_SEEN = "last_host_seen_ms";
     private static final String KEY_LOG_UPLOAD_STATUS = "log_upload_status";
     /** 启用着玻璃 Dock 的宿主包名（换行分隔）。 */
     private static final String KEY_HOSTS = "enabled_hosts";
@@ -87,32 +85,54 @@ public final class DockPrefs {
     private DockPrefs() {
     }
 
+    /**
+     * 配置的统一入口（libxposed API 102 远程配置）。
+     *
+     * <ul>
+     *   <li>模块自己的进程（设置页）：{@link ModulePrefs} 经框架服务读写，写完宿主立刻能读到；</li>
+     *   <li>宿主进程：框架给的只读快照，1 秒缓存一次（读太频繁会一直走 Binder），
+     *       设置页改完最多 1 秒生效 —— 与迁移前「广播即时 + 一秒轮询兜底」的体感一致。</li>
+     * </ul>
+     *
+     * 快照拿不到（框架不支持远程配置 / 不是 LSPosed）时退回宿主自己的本地 prefs，
+     * 保证任何情况下读配置都不抛、Dock 不会因为配置读不到而不画。
+     */
     private static SharedPreferences prefs(Context context) {
+        try {
+            if (context != null && Glass.PKG.equals(context.getPackageName())) {
+                return ModulePrefs.get(context);
+            }
+        } catch (Throwable ignored) {
+        }
+        SharedPreferences remote = remoteSnapshot(context);
+        if (remote != null) return remote;
         return context.getApplicationContext()
                 .getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }
 
-    /**
-     * 状态卡判活时间戳：宿主进程每次经 SettingsProvider 读设置，
-     * Provider 在模块进程里打这个戳（5 秒节流，不 bump settings_rev，
-     * 不触发设置同步）。日志开关关着、日志被清时也能判活。
-     * 只在模块进程调用（Provider/设置页）；宿主进程的同名 prefs 是宿主自己的。
-     */
-    public static void stampHostSeen(Context context) {
-        try {
-            long now = System.currentTimeMillis();
-            SharedPreferences p = prefs(context);
-            if (now - p.getLong(KEY_LAST_HOST_SEEN, 0L) < 5000L) return;
-            p.edit().putLong(KEY_LAST_HOST_SEEN, now).apply();
-        } catch (Throwable ignored) {
-        }
-    }
+    /** 远程配置快照的缓存（宿主进程侧只读）。 */
+    private static volatile SharedPreferences snapshot;
+    private static volatile long snapshotAt;
+    private static volatile boolean snapshotUnsupported;
+    private static final long SNAPSHOT_TTL_MS = 1000L;
 
-    public static long lastHostSeenMs(Context context) {
+    private static SharedPreferences remoteSnapshot(Context context) {
+        long now = android.os.SystemClock.uptimeMillis();
+        SharedPreferences cached = snapshot;
+        if (cached != null && now - snapshotAt < SNAPSHOT_TTL_MS) return cached;
+        if (snapshotUnsupported) return null;
         try {
-            return prefs(context).getLong(KEY_LAST_HOST_SEEN, 0L);
+            SharedPreferences remote = Hooks.api().getRemotePreferences(NAME);
+            snapshot = remote;
+            snapshotAt = now;
+            return remote;
+        } catch (UnsupportedOperationException e) {
+            snapshotUnsupported = true;
+            Glass.warnOnce("remote-prefs", "Dock:框架不支持远程配置，退回本地配置");
+            return null;
         } catch (Throwable t) {
-            return 0L;
+            // 框架还没就绪：这一轮用本地，下次再试。
+            return cached;
         }
     }
 
@@ -249,51 +269,22 @@ public final class DockPrefs {
      * 现在默认关，只有他自己在设置里打开，才会开始收集（也才会写那个文件）。
      */
     public static boolean logEnabled(Context context) {
-        if (readBool(context, KEY_LOG, false)) return true;
-        // 0.2.0：宿主自己那份还是「关」时，再问一次模块进程的真实设置 ——
-        // 联通 / 电信这类没收到过设置广播的宿主，以前就卡死在这里，一行日志都没有。
-        // 0.2.12：先走 ContentProvider（Binder，不依赖文件权限），文件读作兜底。
-        return moduleLogEnabled(context);
+        return readBool(context, KEY_LOG, false);
     }
 
     /**
-     * 跨进程读一次「记录日志」开关（0.2.12，Provider 版）。
+     * 只问「记录日志」开关（入口阶段还没有 Context 时用）。
      *
-     * 文件那条路（XSharedPreferences）写入是「临时文件 + rename」，权限会丢，
-     * 冷启动的宿主经常读不到 —— 用户开了日志，某些 App 还是一行都没有。
-     * Provider 走 Binder 由系统拉起模块进程回答，不受文件权限影响。
-     * 3 秒缓存，避免每个页面都跨进程问一次。
+     * 迁移到 API 102 后配置来自框架的远程仓库，不需要 Context 也能读；
+     * 读不到就当没开 —— 绝不擅自打开记录。
      */
-    private static volatile long providerLogAt;
-    private static volatile boolean providerLogValue;
-
-    public static boolean moduleLogEnabled(Context context) {
-        // 模块自己的进程里不要 query 自己的 Provider：开关关着时会无限递归。
-        if (context != null && Glass.PKG.equals(context.getPackageName())) {
-            return readBool(context, KEY_LOG, false);
+    public static boolean logEnabled() {
+        try {
+            SharedPreferences remote = remoteSnapshot(null);
+            return remote != null && remote.getBoolean(KEY_LOG, false);
+        } catch (Throwable t) {
+            return false;
         }
-        if (context != null) {
-            long now = android.os.SystemClock.uptimeMillis();
-            if (now - providerLogAt < 3000L) return providerLogValue;
-            try {
-                android.database.Cursor c = context.getContentResolver().query(
-                        SettingsProvider.STATE_URI,
-                        new String[]{"verbose_log"}, null, null, null);
-                if (c != null) {
-                    try {
-                        if (c.moveToFirst()) {
-                            providerLogValue = c.getInt(0) != 0;
-                            providerLogAt = now;
-                            return providerLogValue;
-                        }
-                    } finally {
-                        c.close();
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        return moduleLogEnabled();
     }
 
     // ------------------------------------------------------------ 日志自动上传
@@ -333,25 +324,6 @@ public final class DockPrefs {
                     .putString(KEY_LOG_UPLOAD_STATUS, status == null ? "" : status)
                     .apply();
         } catch (Throwable ignored) {
-        }
-    }
-
-    /**
-     * 跨进程读一次「记录日志」开关（0.2.0）。
-     *
-     * 宿主进程里的配置是它自己那一份，设置页靠广播把值送过来。可要是这台宿主
-     * 从来没收到过广播（联通 / 电信就是这样），它就永远认为用户没开日志 ——
-     * 于是「装上去连一行日志都没有」。这里直接读模块进程那份配置。
-     * 读不到就当没开，绝不擅自打开记录。
-     */
-    public static boolean moduleLogEnabled() {
-        try {
-            de.robv.android.xposed.XSharedPreferences p =
-                    new de.robv.android.xposed.XSharedPreferences("com.hoverbar.app", NAME);
-            p.reload();
-            return p.getBoolean(KEY_LOG, false);
-        } catch (Throwable ignored) {
-            return false;
         }
     }
 
@@ -440,116 +412,35 @@ public final class DockPrefs {
         writeBool(context, KEY_LOG, value);
     }
 
-    /**
-     * 让抖音进程读得到这份配置。
-     *
-     * 设置界面跑在模块进程里，写的是模块包名下的 SharedPreferences；宿主进程用
-     * XSharedPreferences 直接读这个文件。这里把文件和目录设成「其他用户可读/可进入」，
-     * 不需要 Xposed API（模块进程里没有那个类），纯 java.io 就够。
-     */
-    public static void publish(Context context) {
-        try {
-            String dataDir = context.getApplicationInfo().dataDir;
-            java.io.File file = new java.io.File(dataDir, "shared_prefs/" + NAME + ".xml");
-            java.io.File dir = file.getParentFile();
-            if (dir != null && dir.isDirectory()) dir.setExecutable(true, false);
-            if (file.isFile()) file.setReadable(true, false);
-        } catch (Throwable ignored) {
-        }
-    }
+    // ---------------------------------------------------------------- 实时生效
 
-    // ---------------------------------------------------------------- 模块设置页
-
-    private static long lastSyncAt;
+    private static volatile long lastAppliedRev = -1L;
+    private static volatile long lastSyncAt;
 
     /**
-     * 通过 ContentProvider 把模块设置同步进来（0.2.12）。
+     * 把模块设置页改的配置拉到本进程（宿主进程侧）。
      *
-     * 文件那条路（XSharedPreferences）权限会丢、冷启动经常读不到；
-     * Provider 走 Binder，由系统拉起模块进程回答当前设置。
-     * 版本号比本地新才覆盖，语义和文件版一致。
+     * <p>迁移到 API 102 之后配置只有一份（框架的远程配置仓库）：设置页写、宿主读，
+     * 不再需要「广播推一份 + 本地存一份」。这里只做两件事：
+     * <ul>
+     *   <li>把快照缓存作废，下一读就是新值；</li>
+     *   <li>版本号（{@code settings_rev}）变了返回 true，让调用方把新值应用到正在跑的 Dock。</li>
+     * </ul>
+     * 1 秒节流：宿主各家的 tick 都是这个量级，设置页改完最迟一秒生效。
      *
-     * @return 有变化返回 true
-     */
-    public static boolean syncFromProvider(Context context) {
-        if (context == null) return false;
-        // 模块自己的进程不需要（也不能）同步自己。
-        if (Glass.PKG.equals(context.getPackageName())) return false;
-        android.database.Cursor c = null;
-        try {
-            c = context.getContentResolver().query(
-                    SettingsProvider.STATE_URI, null, null, null, null);
-            if (c == null || !c.moveToFirst()) return false;
-            long remoteRev = c.getLong(c.getColumnIndexOrThrow("settings_rev"));
-            long localRev = prefs(context).getLong(KEY_REV, 0L);
-            if (remoteRev <= localRev) return false;
-
-            SharedPreferences.Editor editor = prefs(context).edit();
-            editor.putBoolean(KEY_ENABLED, c.getInt(c.getColumnIndexOrThrow("enabled")) != 0);
-            editor.putBoolean(KEY_SHOW_PLUS, c.getInt(c.getColumnIndexOrThrow("show_plus")) != 0);
-            editor.putInt(KEY_ENTRY_OFFSET, c.getInt(c.getColumnIndexOrThrow("entry_offset")));
-            boolean verbose = c.getInt(c.getColumnIndexOrThrow("verbose_log")) != 0;
-            editor.putBoolean(KEY_LOG, verbose);
-            editor.putInt(KEY_THEME_MODE, c.getInt(c.getColumnIndexOrThrow("theme_mode")));
-            editor.putBoolean(KEY_HIDE_BG, c.getInt(c.getColumnIndexOrThrow("hide_bg")) != 0);
-            editor.putBoolean(KEY_BOTTOM_TRANSPARENT,
-                    c.getInt(c.getColumnIndexOrThrow("bottom_transparent")) != 0);
-            editor.putBoolean(KEY_VIDEO_TINT, c.getInt(c.getColumnIndexOrThrow("video_tint")) != 0);
-            String hostsRaw = c.getString(c.getColumnIndexOrThrow("hosts"));
-            if (hostsRaw != null) editor.putString(KEY_HOSTS, hostsRaw);
-            editor.putLong(KEY_REV, remoteRev);
-            editor.apply();
-            providerLogValue = verbose;
-            providerLogAt = android.os.SystemClock.uptimeMillis();
-            Glass.setVerbose(verbose);
-            return true;
-        } catch (Throwable t) {
-            return false;
-        } finally {
-            if (c != null) {
-                try { c.close(); } catch (Throwable ignored) { }
-            }
-        }
-    }
-
-    /**
-     * 把模块自己那个设置页（桌面图标的设置）里改的东西同步进来。
-     *
-     * 设置页跑在模块进程里，写的是模块包名的 SharedPreferences；
-     * 这边（抖音进程）用 XSharedPreferences 直接读那份文件，谁的版本号新用谁的。
-     * 读不到（旧式框架/文件不可读）就什么也不做，Dock 继续用本地配置，不会崩。
-     *
-     * @return 有变化返回 true
+     * @return 配置有变化返回 true
      */
     public static boolean syncFromModule(Context context) {
+        if (context == null) return false;
         long now = android.os.SystemClock.uptimeMillis();
         if (now - lastSyncAt < 1000L) return false;
         lastSyncAt = now;
-        // 0.2.12：先走 Provider（不依赖文件权限），读不到再退回文件那条路。
-        if (syncFromProvider(context)) return true;
+        snapshot = null;
         try {
-            de.robv.android.xposed.XSharedPreferences remote =
-                    new de.robv.android.xposed.XSharedPreferences(Glass.PKG, NAME);
-            remote.reload();
-            long remoteRev = remote.getLong(KEY_REV, 0L);
-            long localRev = prefs(context).getLong(KEY_REV, 0L);
-            if (remoteRev <= localRev) return false;
-
-            SharedPreferences.Editor editor = prefs(context).edit();
-            editor.putBoolean(KEY_ENABLED, remote.getBoolean(KEY_ENABLED, true));
-            editor.putBoolean(KEY_SHOW_PLUS, remote.getBoolean(KEY_SHOW_PLUS, true));
-            editor.putInt(KEY_ENTRY_OFFSET, remote.getInt(KEY_ENTRY_OFFSET, 0));
-            editor.putBoolean(KEY_LOG, remote.getBoolean(KEY_LOG, false));
-            editor.putInt(KEY_THEME_MODE, remote.getInt(KEY_THEME_MODE, 0));
-            editor.putBoolean(KEY_HIDE_BG, remote.getBoolean(KEY_HIDE_BG, false));
-            editor.putBoolean(KEY_BOTTOM_TRANSPARENT,
-                    remote.getBoolean(KEY_BOTTOM_TRANSPARENT, true));
-            editor.putBoolean(KEY_VIDEO_TINT, remote.getBoolean(KEY_VIDEO_TINT, true));
-            String hostsRaw = remote.getString(KEY_HOSTS, null);
-            if (hostsRaw != null) editor.putString(KEY_HOSTS, hostsRaw);
-            editor.putLong(KEY_REV, remoteRev);
-            editor.apply();
-            Glass.setVerbose(remote.getBoolean(KEY_LOG, false));
+            long rev = prefs(context).getLong(KEY_REV, 0L);
+            if (rev == lastAppliedRev) return false;
+            lastAppliedRev = rev;
+            Glass.setVerbose(prefs(context).getBoolean(KEY_LOG, false));
             return true;
         } catch (Throwable t) {
             return false;
@@ -566,21 +457,9 @@ public final class DockPrefs {
 
     private static void writeBool(Context context, String key, boolean value) {
         try {
-            // 用 commit()：设置界面（模块进程）写完马上要 publish 让宿主读得到，
-            // apply() 是异步落盘，紧接着 publish 会作用在旧文件上，权限也就丢了。
+            // 用 commit()：写完立刻返回，宿主下一秒读到的就是新值。
             prefs(context).edit().putBoolean(key, value)
                     .putLong(KEY_REV, System.currentTimeMillis()).commit();
-            publishIfModule(context);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /** 只有模块自己那个进程写盘时才需要把文件开放给宿主读。 */
-    private static void publishIfModule(Context context) {
-        try {
-            if (context != null && Glass.PKG.equals(context.getPackageName())) {
-                publish(context);
-            }
         } catch (Throwable ignored) {
         }
     }
@@ -597,7 +476,6 @@ public final class DockPrefs {
         try {
             prefs(context).edit().putInt(key, value)
                     .putLong(KEY_REV, System.currentTimeMillis()).commit();
-            publishIfModule(context);
         } catch (Throwable ignored) {
         }
     }
@@ -606,7 +484,6 @@ public final class DockPrefs {
         try {
             prefs(context).edit().putString(key, value)
                     .putLong(KEY_REV, System.currentTimeMillis()).commit();
-            publishIfModule(context);
         } catch (Throwable ignored) {
         }
     }

@@ -2245,7 +2245,7 @@ public final class WxDockController {
                         if (band[0] != null) applyGeometry(act, iso, backdrop, band[0], tabCount(targets[0]));
                     }
 
-                    // 广播丢了也能兜住：设置页在模块进程，这边用 XSharedPreferences 比版本号。
+                    // 广播丢了也能兜住：设置页在模块进程，这边用远程配置比版本号。
                     // 性能优化：设置同步每拍→25 拍（5s），沉降期不跑。
                     if (++pollTick[0] % 25 == 0 && !perfSettling(act)
                             && DockPrefs.syncFromModule(act)) {

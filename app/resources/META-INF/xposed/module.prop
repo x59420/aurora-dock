@@ -1,6 +1,10 @@
 name=HoverBar
-version=0.2.56
-versionCode=256
+version=0.2.63
+versionCode=263
 author=x59420
 description=用液态玻璃 Dock 替换应用的原生底栏。
-minApiVersion=82
+minApiVersion=101
+targetApiVersion=102
+staticScope=true
+autoHotReload=false
+exceptionMode=protective

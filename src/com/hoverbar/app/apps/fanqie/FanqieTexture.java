@@ -1,5 +1,7 @@
 package com.hoverbar.app.apps.fanqie;
 
+import com.hoverbar.app.Hooks;
+import io.github.libxposed.api.XposedInterface;
 import android.content.Context;
 
 import com.hoverbar.app.Glass;
@@ -12,8 +14,6 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
 
 /**
  * 番茄短剧视频输出切 TextureView（双锚点，覆盖服务端 AB 分支）。
@@ -47,7 +47,7 @@ final class FanqieTexture {
     private static int fails;
     private static boolean okLogged;
 
-    private static final Set<XC_MethodHook.MethodHookParam> marked =
+    private static final Set<XposedInterface.Chain> marked =
             Collections.synchronizedSet(
                     Collections.newSetFromMap(new WeakHashMap<>()));
 
@@ -121,27 +121,31 @@ final class FanqieTexture {
             }
             if (viewTypeIndex < 0) continue;
             final int idx = viewTypeIndex;
-            XposedBridge.hookMethod(ctor, new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+            Hooks.hook(ctor).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                Before: {
+                    
                     try {
-                        if (disabled) return;
+                        if (disabled) break Before;
                         // 只拨短剧子类，uniplayer 直构 TTPlayerView 原样放行。
-                        if (param.thisObject.getClass() == playerView) return;
-                        if (!Integer.valueOf(2).equals(param.args[idx])) {
-                            param.args[idx] = 2;
-                            marked.add(param);
+                        if (chain.getThisObject().getClass() == playerView) break Before;
+                        if (!Integer.valueOf(2).equals(args[idx])) {
+                            args[idx] = 2;
+                            marked.add(chain);
                         }
                     } catch (Throwable ignored) {
                     }
+                    
                 }
-
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+                if (!skip[0]) res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        if (!marked.remove(param) || disabled) return;
-                        Object r = param.thisObject.getClass()
-                                .getMethod("isSurfaceView").invoke(param.thisObject);
+                        if (!marked.remove(chain) || disabled) break After;
+                        Object r = chain.getThisObject().getClass()
+                                .getMethod("isSurfaceView").invoke(chain.getThisObject());
                         if (Boolean.FALSE.equals(r)) {
                             fails = 0;
                             if (!okLogged) {
@@ -154,7 +158,9 @@ final class FanqieTexture {
                         }
                     } catch (Throwable ignored) {
                     }
+                    
                 }
+                return res[0];
             });
             count++;
         }
@@ -210,11 +216,15 @@ final class FanqieTexture {
             Glass.log("Dock:番茄Texture config取值方法没认到，回落帧捕获");
             return false;
         }
-        XposedBridge.hookMethod(getter, new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param) {
+        Hooks.hook(getter).intercept(chain -> {
+            Object[] args = chain.getArgs().toArray();
+            Object[] res = new Object[1];
+            boolean[] skip = new boolean[1];
+            res[0] = chain.proceed(args);
+            After: {
+                
                 try {
-                    Object cfg = param.getResult();
+                    Object cfg = res[0];
                     if (cfg != null && Boolean.TRUE.equals(enableSurface.get(cfg))) {
                         enableSurface.set(cfg, false);
                         if (!okLogged) {
@@ -224,7 +234,9 @@ final class FanqieTexture {
                     }
                 } catch (Throwable ignored) {
                 }
+                
             }
+            return res[0];
         });
         Glass.log("Dock:番茄Texture config锚点已挂 " + getter.getName());
         return true;

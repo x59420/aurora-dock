@@ -1,5 +1,6 @@
 package com.hoverbar.app.apps.tieba;
 
+import com.hoverbar.app.Hooks;
 import com.hoverbar.app.Glass;
 
 import android.os.SystemClock;
@@ -7,8 +8,6 @@ import android.os.SystemClock;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
 
 /**
  * 贴吧中间那颗「+」—— 0.1.48 重写。
@@ -87,21 +86,27 @@ final class TiebaPublish {
         if (watching) return;
         watching = true;
         try {
-            XposedBridge.hookAllMethods(ClassLoader.class, "loadClass", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
+            for (java.lang.reflect.Method hb$43 : ClassLoader.class.getDeclaredMethods()) { if (!hb$43.getName().equals("loadClass")) continue; Hooks.hook(hb$43).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object[] res = new Object[1];
+                boolean[] skip = new boolean[1];
+                res[0] = chain.proceed(args);
+                After: {
+                    
                     try {
-                        if (param.args == null || param.args.length == 0) return;
-                        Object name = param.args[0];
+                        if (args == null || args.length == 0) break After;
+                        Object name = args[0];
                         if (!(name instanceof String)
-                            || !(CLS.equals(name) || resolvedCls.equals(name))) return;
-                        Object out = param.getResult();
-                        if (!(out instanceof Class)) return;
+                            || !(CLS.equals(name) || resolvedCls.equals(name))) break After;
+                        Object out = res[0];
+                        if (!(out instanceof Class)) break After;
                         hookClass((Class<?>) out);
                     } catch (Throwable ignored) {
                     }
+                    
                 }
-            });
+                return res[0];
+            }); };
         } catch (Throwable t) {
             Glass.warnOnce("tieba-publish-watch", "Dock:贴吧实验类监听没挂上 " + t);
         }
@@ -162,19 +167,25 @@ final class TiebaPublish {
                 if (ps.length < 1 || ps.length > 2) continue;
                 if (ps[0] != String.class) continue;
                 m.setAccessible(true);
-                XposedBridge.hookMethod(m, new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
+                Hooks.hook(m).intercept(chain -> {
+                    Object[] args = chain.getArgs().toArray();
+                    Object[] res = new Object[1];
+                    boolean[] skip = new boolean[1];
+                    Before: {
+                        
                         try {
-                            if (param.args == null || param.args.length == 0) return;
-                            Object k = param.args[0];
+                            if (args == null || args.length == 0) break Before;
+                            Object k = args[0];
                             if (k instanceof String && KEY.equals(k)) {
                                 // false = 这个实验「没被禁用」= 发布键去右上角。
-                                param.setResult(Boolean.FALSE);
+                                { res[0] = Boolean.FALSE; skip[0] = true; break Before; };
                             }
                         } catch (Throwable ignored) {
                         }
+                        
                     }
+                    if (!skip[0]) res[0] = chain.proceed(args);
+                    return res[0];
                 });
                 ok++;
             } catch (Throwable ignored) {

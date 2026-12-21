@@ -1,12 +1,15 @@
-# LSPosed 按 assets/xposed_init 里的全名反射加载入口类，名字必须保留。
+# libxposed 按 META-INF/xposed/java_init.list 里的全名反射加载入口类，名字必须保留。
 -keep class com.hoverbar.app.** { *; }
 
 # 玻璃层是在独立类加载器里按名字反射加载的（IsoDock），R8 必须原样保留整个 iso 包；
 -keep class com.hoverbar.app.iso.** { *; }
 
-# Xposed API 由 LSPosed 运行时提供，不打进包里。
--keep class de.robv.android.xposed.** { *; }
--dontwarn de.robv.android.xposed.**
+# libxposed API 由框架运行时提供（compileOnly），不打进包里；service 那一侧要留着，
+# 框架会按 manifest 里的 XposedProvider 找回它。
+-keep class io.github.libxposed.api.** { *; }
+-dontwarn io.github.libxposed.api.**
+-keep class io.github.libxposed.service.** { *; }
+-dontwarn io.github.libxposed.service.**
 
 # RecyclerView 只在编译期取个类型，运行期用微信进程里那一份（compileOnly），
 # 所以 R8 会看到"引用但没有实现"，告诉它这是故意的。

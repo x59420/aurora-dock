@@ -16,8 +16,8 @@ android {
         applicationId = "com.hoverbar.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 263
-        versionName = "0.2.63"
+        versionCode = 264
+        versionName = "0.2.64"
     }
 
     sourceSets {
@@ -118,7 +118,10 @@ dependencies {
     implementation("io.github.kyant0:backdrop:2.0.2")
     implementation("io.github.kyant0:shapes:1.2.1")
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
-    compileOnly(files(rootProject.file("libs/api-82.jar")))
+    // libxposed API 102：编译期只要接口（运行时由框架提供，不打进包）；
+    // service 是设置页那一侧用的（连框架服务读写远程配置），必须打进包。
+    compileOnly("io.github.libxposed:api:102.0.0")
+    implementation("io.github.libxposed:service:102.0.0")
     // 只在编译期用一下 RecyclerView 的类型，运行期直接用微信进程里那一份，不重复打包。
     compileOnly("androidx.recyclerview:recyclerview:1.4.0")
 }

@@ -800,10 +800,7 @@ private fun LspStatusCard(state: SettingsModel, log: LogBridge?, pal: Palette) {
     val density = LocalDensity.current.density
     // 判活：宿主活动信号 20 秒内算最近在运行，每秒重查，过期
     // 当场翻回（去掉离开前台门，分屏/小窗拨开关也翻）。
-    fun hostFresh(): Boolean {
-        val at = log?.lastHostActivityMs() ?: 0L
-        return at > 0L && System.currentTimeMillis() - at < 20_000L
-    }
+    fun hostFresh(): Boolean = Status.fresh()
     var active by remember(log) { mutableStateOf(hostFresh()) }
     LaunchedEffect(log) {
         while (true) {
@@ -915,7 +912,7 @@ private fun LspStatusCard(state: SettingsModel, log: LogBridge?, pal: Palette) {
                 )
             }
             Text(
-                if (active) "作用域 ${Hosts.count()} 家应用 · 已启用 " +
+                if (active) "作用域 ${Status.scopeCount()} 家应用 · 已启用 " +
                     "${state.hostsEnabled.value.size} 家 · 最近有应用在用"
                 else "确认 LSPosed 已启用并勾选作用域，再打开任意应用",
                 color = Color(0xFFD8E6DC), fontSize = 16.sp,
