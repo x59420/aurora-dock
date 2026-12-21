@@ -230,6 +230,10 @@ public final class PddChrome {
             // Dock 上沿上方 4dp——Dock 比原生栏高一截，旧目标比原生位
             // 高约 23px（目标 2460 vs 原生约 2483，barTop=2496）。
             int targetBottom = barTop - (int) (4f * d);
+            // 三页按钮分开判（用户 2026-12-21 13:04：首页没问题不动、
+            // 消息太高、个人中心不见）：首页格 0 保持原成组口径一个像素
+            // 不动；聊天格 3 / 个人中心格 4 才走逐颗封顶与救援。
+            int pddTab = selectedPddTab(bar);
             int maxLift = (int) (120f * d);
 
             // 多多视频页控件（右侧操作栏/文案/进度条）整组抬高单独一套：
@@ -268,7 +272,7 @@ public final class PddChrome {
                 if (v.getClass().getName().startsWith("com.hoverbar.app")) {
                     continue;
                 }
-                if (isPddFab(v, root, rootW, rootH, barTop, d, st)) {
+                if (isPddFab(v, root, rootW, rootH, barTop, d, st, pddTab)) {
                     cands.add(v);
                     continue; // 最外层已认，子树不再入栈防双重上抬
                 }
@@ -299,6 +303,7 @@ public final class PddChrome {
             // 停在 Dock 上方 4dp。纵向不相邻的横向重叠候选各自实测，
             // 不被更低的候选带得过高。固定高度无升起过程。
             boolean[] done = new boolean[n];
+            int[] appliedLift = new int[n];
             int maxApplied = 0;
             for (int i = 0; i < n; i++) {
                 if (done[i]) continue;
@@ -329,9 +334,21 @@ public final class PddChrome {
                 for (int idx : group) lift = Math.max(lift, rawB[idx] - targetBottom);
                 if (lift > maxLift) lift = maxLift;
                 if (lift < (int) (4f * d)) continue;
-                maxApplied = Math.max(maxApplied, lift);
                 for (int idx : group) {
                     View v = cands.get(idx);
+                    // 聊天/个人中心逐颗封顶（用户 13:04 消息太高）：成组同量
+                    // 把上钮带过目标线（日志聊天组量 211px、上钮底边被带到
+                    // 2326，目标线 2483）。这两页每颗最多抬到自己底边停
+                    // 目标线，不被组内更低的候选带高；首页格 0 不走这条，
+                    // 原成组量不变。
+                    int candLift = lift;
+                    if (pddTab == 3 || pddTab == 4) {
+                        candLift = Math.min(lift,
+                                Math.max(0, rawB[idx] - targetBottom));
+                    }
+                    if (candLift < (int) (4f * d)) continue;
+                    appliedLift[idx] = candLift;
+                    maxApplied = Math.max(maxApplied, candLift);
                     // 绝对设定恒钉目标线。旧条件 ty <= -lift+24dp 在 ty=0
                     // （原生位）时恒假，量算出来却从没写进 translationY，
                     // 控件一直停在原生位被 Dock 压着（日志量一直在变、
@@ -340,14 +357,27 @@ public final class PddChrome {
                     if (v.getTranslationY() <= 24f * d) {
                         // 守卫登记（第7项）：抬高位移登记；宿主明显下沉
                         // 隐藏（ty>24dp）时注销放行，回来扫描重新登记。
-                        PddLayoutGuard.ownTranslationY(v, 0f, -lift);
-                        if (v.getTranslationY() != -lift) {
-                            v.setTranslationY(-lift);
+                        PddLayoutGuard.ownTranslationY(v, 0f, -candLift);
+                        if (v.getTranslationY() != -candLift) {
+                            v.setTranslationY(-candLift);
                         }
                     } else {
                         PddLayoutGuard.release(v, PddLayoutGuard.TRANSLATION_Y);
                     }
-                    st.lifted.put(v, (float) lift);
+                    if (pddTab == 4) {
+                        // 个人中心不见（用户 13:04，日志 13:06 格=4 认到
+                        // 同一组 ShadowFrameLayout 却看不见）：认到却被
+                        // 内容/Dock 层级盖住或 alpha 被自家压住。只在
+                        // 个人中心页把认到的钮提回父容器最上层、被自家
+                        // 压过的 alpha 还原，不动首页/聊天层级。
+                        try {
+                            if (PddSelfMask.masked(v)) PddSelfMask.restore(v);
+                            if (v.getAlpha() <= 0.02f) v.setAlpha(1f);
+                            v.bringToFront();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    st.lifted.put(v, (float) candLift);
                     matched.add(v);
                 }
             }
@@ -373,15 +403,23 @@ public final class PddChrome {
                 else st.missedSince.remove(v);
             }
             restoreLifts(st.lifted, keep);
-            long sig = matched.size() * 100000L + maxApplied;
+            long sig = matched.size() * 100000L + maxApplied * 10L + pddTab;
             if (sig != st.diagSig) {
                 st.diagSig = sig;
                 StringBuilder candInfo = new StringBuilder();
                 for (int i = 0; i < n; i++) {
-                    candInfo.append(' ').append(cands.get(i).getClass().getSimpleName())
-                            .append('@').append(rawL[i]).append(',').append(rawB[i]);
+                    View cv = cands.get(i);
+                    candInfo.append(' ').append(cv.getClass().getSimpleName())
+                            .append('[').append(fabLabelName(cv)).append(']')
+                            .append('@').append(rawL[i]).append(',').append(rawB[i])
+                            .append(' ').append(cv.getWidth()).append('x')
+                            .append(cv.getHeight())
+                            .append(" a=").append(cv.getAlpha())
+                            .append(" 抬=").append(appliedLift[i])
+                            .append(" 底=").append(rawB[i] - appliedLift[i]);
                 }
                 Glass.log("Dock:拼多多悬浮按钮上抬=" + matched.size()
+                        + " 格=" + pddTab
                         + " 量=" + maxApplied + "px 目标底边=" + targetBottom
                         + " dockTop=" + dockTop + " barTop=" + barTop
                         + " 候选" + candInfo);
@@ -519,7 +557,7 @@ public final class PddChrome {
 
     /** 右下悬浮按钮几何判据（返回顶部圆钮 / 个人中心红色搜索钮同量级）。 */
     private static boolean isPddFab(View v, ViewGroup root, int rootW, int rootH,
-                                    int dockTop, float d, FabState st) {
+                                    int dockTop, float d, FabState st, int pddTab) {
         if (!v.isShown()) return false;
         if (v.getAlpha() <= 0.02f) {
             // 被自家清扫误压 alpha 的悬浮钮救援还原（个人中心按钮消失
@@ -537,7 +575,12 @@ public final class PddChrome {
                     && aloc[0] + aw * 0.5f >= rootW * 0.72f
                     && aloc[1] + ah > rootH * 0.6f;
             if (fabGeo && PddSelfMask.masked(v)
-                    && PddSelfMask.effectiveAlpha(v) > 0.02f) {
+                    && (PddSelfMask.effectiveAlpha(v) > 0.02f
+                    // 个人中心页放宽（用户 13:04 个人中心不见）：被自家
+                    // 压过就救，原值也被记成 0 时旧条件永远救不回来；
+                    // 只限格 4，首页判据不变。还原后仍透明的在抬高处
+                    // 只对格 4 补 alpha。
+                    || pddTab == 4)) {
                 PddSelfMask.restore(v);
             } else if ((hasFabLabel(v) || hasFabLabelDeep(v))
                     && PddSelfMask.effectiveAlpha(v) > 0.02f) {
@@ -593,6 +636,36 @@ public final class PddChrome {
             p = ((View) p).getParent();
         }
         return true;
+    }
+
+    /** 当前选中格（底栏直接子格 isSelected；读不到 -1，判据走原口径）。 */
+    private static int selectedPddTab(ViewGroup bar) {
+        try {
+            for (int i = 0; i < bar.getChildCount(); i++) {
+                View cell = bar.getChildAt(i);
+                if (cell != null && cell.isSelected()) return i;
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    /** 候选语义名（诊断判三颗各自认到没：搜索/顶部/无）。 */
+    private static String fabLabelName(View v) {
+        try {
+            String label = v instanceof TextView
+                    ? String.valueOf(((TextView) v).getText()) : "";
+            CharSequence desc = v.getContentDescription();
+            if (desc != null) label = label + "|" + desc;
+            String idName = nameOf(v).toLowerCase(java.util.Locale.US);
+            if (label.contains("搜索") || idName.contains("search")) return "搜索";
+            if (label.contains("顶部") || idName.contains("back_top")
+                    || idName.contains("backtop") || idName.contains("to_top")) {
+                return "顶部";
+            }
+        } catch (Throwable ignored) {
+        }
+        return "无";
     }
 
     /** 子树里带搜索/回顶部语义（双钮容器的语义在子钮上）。 */
