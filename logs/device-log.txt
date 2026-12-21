@@ -1,685 +1,7 @@
-HoverBar 0.2.66 设备日志 · 上传于 2026-12-22 01:49:57
+HoverBar 0.2.66 设备日志 · 上传于 2026-12-22 01:50:11
 （自动上传：用户打开软件后日志自动同步到仓库）
 
-关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=0ms 竖条允许=false
-12-22 00:47:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
-12-22 00:47:04  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=1ms
-12-22 00:47:04  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=1ms 竖条允许=false
-12-22 00:47:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
-12-22 00:47:04  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=337 耗时=1ms
-12-22 00:47:04  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=337 耗时=1ms 竖条允许=false
-12-22 00:47:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=337 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
-12-22 00:47:04  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=1ms
-12-22 00:47:04  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=1ms 竖条允许=false
-12-22 00:47:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
-12-22 00:47:04  I [抖音] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
-12-22 00:47:04  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=0ms
-12-22 00:47:04  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=0ms 竖条允许=false
-12-22 00:47:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
-12-22 00:47:04  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=2ms
-12-22 00:47:04  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=2ms 竖条允许=false
-12-22 00:47:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=2ms 格=3 视频页=false  非视频页已还原 目标底边=2460
-12-22 00:47:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=1ms
-12-22 00:47:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=1ms 竖条允许=false
-12-22 00:47:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
-12-22 00:47:05  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样路=预模糊位图合成优先(painter不盖)+玻璃blur8/vibrancy/lens alpha=255 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:47:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=2ms
-12-22 00:47:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=2ms 竖条允许=false
-12-22 00:47:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=342 耗时=2ms 格=3 视频页=false  非视频页已还原 目标底边=2460
-12-22 00:47:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=349 耗时=1ms
-12-22 00:47:05  I [抖音] 抖音:底色 摘背景=1 压底色带=0
-12-22 00:47:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=349 耗时=1ms 竖条允许=true
-12-22 00:47:05  I [抖音] Dock:抖音竖玻璃条补认缺颗 rect=Rect(1081, 1968 - 1279, 2196)
-12-22 00:47:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=349 耗时=1ms 格=0 视频页=true 清底带=6 遍历=1731 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=520
-12-22 00:47:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=349 耗时=1ms 格=0 视频页=true 清底带=0 遍历=1767 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=556
-12-22 00:47:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=1ms
-12-22 00:47:05  I [抖音] 抖音:底色 摘背景=0 压底色带=0
-12-22 00:47:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=1ms 竖条允许=true
-12-22 00:47:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=1ms 格=0 视频页=true 清底带=0 遍历=1767 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=556
-12-22 00:47:05  I [抖音] Dock:Dock采样路 帧=false 合成优先=true 纹理层=false Surface层=false 视频页=true 停采=false ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样路=预模糊位图合成优先(painter不盖)+玻璃blur8/vibrancy/lens alpha=255
-12-22 00:47:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=2ms
-12-22 00:47:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=2ms 竖条允许=true
-12-22 00:47:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=2ms 格=0 视频页=true 清底带=0 遍历=1767 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=556
-12-22 00:47:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=1ms
-12-22 00:47:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=1ms 竖条允许=true
-12-22 00:47:09  I [抖音] Dock:抖音竖玻璃条补认缺颗 rect=Rect(1081, 1968 - 1279, 2196)
-12-22 00:47:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=1ms 格=0 视频页=true 清底带=0 遍历=1767 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=556
-12-22 00:47:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=0ms
-12-22 00:47:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=0ms 竖条允许=true
-12-22 00:47:09  I [抖音] Dock:抖音竖玻璃条未认到 counts=0 预算余=4499
-12-22 00:47:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=385 耗时=0ms 格=0 视频页=true 清底带=0 遍历=1767 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=556
-12-22 00:47:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=130 耗时=0ms
-12-22 00:47:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=130 耗时=0ms 竖条允许=true
-12-22 00:47:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=130 耗时=0ms 格=0 视频页=true 清底带=0 遍历=1193 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=137
-12-22 00:47:09  I [抖音] Dock:抖音竖玻璃条未认到 counts=0 预算余=3260
-12-22 00:47:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=130 耗时=1ms
-12-22 00:47:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=130 耗时=1ms 竖条允许=true
-12-22 00:47:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=130 耗时=1ms 格=0 视频页=true 清底带=0 遍历=1211 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=137
-12-22 00:47:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=130 耗时=1ms 格=0 视频页=true 清底带=0 遍历=1218 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=137
-12-22 00:47:09  I [抖音] Dock:抖音竖玻璃条补认缺颗 rect=Rect(988, 1903 - 1186, 2131)
-12-22 00:47:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=130 耗时=0ms 格=0 视频页=true 清底带=0 遍历=1230 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=137
-12-22 00:47:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=130 耗时=0ms 格=0 视频页=true 清底带=0 遍历=1235 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=137
-12-22 00:47:09  I [抖音] Dock:抖音竖玻璃条补认缺颗 rect=Rect(1081, 1903 - 1279, 2131)
-12-22 00:47:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=130 耗时=0ms 格=0 视频页=true 清底带=0 遍历=1234 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=136
-12-22 00:47:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=129 耗时=1ms
-12-22 00:47:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=129 耗时=1ms 竖条允许=true
-12-22 00:47:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=129 耗时=1ms 格=0 视频页=true 清底带=0 遍历=1234 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=136
-12-22 00:47:09  I [抖音] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
-12-22 00:47:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=129 耗时=0ms
-12-22 00:47:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=129 耗时=0ms 竖条允许=true
-12-22 00:47:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=android.app.ContextImpl) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=129 耗时=0ms 格=0 视频页=true 清底带=0 遍历=1234 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=136
-12-22 00:48:44  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=3/聊天 画=485/失败0 取景上移=开 票=1/0/0/5/0
-12-22 00:48:44  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=3 量=260px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1078,2570 202x156 a=1.0 ty=-260 vis=0 抬=260 底=2310 父底=2772 裁=1 祖a=1.0 祖vis=0 FrameLayout[无]@1078,2772 202x202 a=1.0 ty=-260 vis=0 抬=260 底=2512 父底=2772 裁=1 祖a=1.0 祖vis=0
-12-22 00:48:44  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=3 量=260px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1078,2772 202x202 a=1.0 ty=-260 vis=0 抬=260 底=2512 父底=2772 裁=1 祖a=1.0 祖vis=0 FrameLayout[无]@1078,2570 202x156 a=1.0 ty=-260 vis=0 抬=260 底=2310 父底=2772 裁=1 祖a=1.0 祖vis=0
-12-22 00:48:44  I [拼多多] 拼多多:角标识别 首页=0 无候选
-12-22 00:48:44  I [拼多多] 拼多多:角标识别 聊天=0 无候选
-12-22 00:48:44  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
-12-22 00:48:44  I [拼多多] Dock:角标=[-1, 0, 0, 0, 0]
-12-22 00:48:44  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=4 量=0px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选
-12-22 00:48:44  I [拼多多] Dock:拼多多悬浮按钮上抬=1 格=4 量=237px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 ShadowFrameLayout[无]@1091,2694 150x150 a=1.0 ty=-237 vis=0 抬=237 底=2457 父底=2772 裁=1 祖a=0.8 祖vis=0
-12-22 00:48:44  I [拼多多] Dock:拼多多底色急扫 格=4
-12-22 00:48:45  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=4 量=237px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 ShadowFrameLayout[无]@1091,2537 150x150 a=1.0 ty=-237 vis=0 抬=237 底=2300 父底=2537 裁=1 祖a=0.8 祖vis=0 ShadowFrameLayout[无]@1091,2694 150x150 a=1.0 ty=-237 vis=0 抬=237 底=2457 父底=2772 裁=1 祖a=0.8 祖vis=0
-12-22 00:48:47  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-22 00:48:48  I [QQ] QQ:页面背景保护 tab=3 RelativeLayout 1280x179 top=2552 还原=0 真列表内容救援
-12-22 00:48:48  I [QQ] QQ:内容铺底 tab=3 延高=0 无 最近容器=无 已延高登记=8 近失=无 遍历=1 bandTop=2534 sh=2772 已延高底边=2772
-12-22 00:48:50  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=3 量=260px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1078,2570 202x156 a=1.0 ty=-260 vis=0 抬=260 底=2310 父底=2772 裁=1 祖a=1.0 祖vis=0 FrameLayout[无]@1078,2772 202x202 a=1.0 ty=-260 vis=0 抬=260 底=2512 父底=2772 裁=1 祖a=1.0 祖vis=0
-12-22 00:48:50  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=3 量=260px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1078,2772 202x202 a=1.0 ty=-260 vis=0 抬=260 底=2512 父底=2772 裁=1 祖a=1.0 祖vis=0 FrameLayout[无]@1078,2570 202x156 a=1.0 ty=-260 vis=0 抬=260 底=2310 父底=2772 裁=1 祖a=1.0 祖vis=0
-12-22 00:48:50  I [拼多多] Dock:拼多多底色急扫 格=3
-12-22 00:48:51  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=3 量=260px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1078,2772 202x202 a=1.0 ty=-260 vis=0 抬=260 底=2512 父底=2772 裁=1 祖a=1.0 祖vis=0 FrameLayout[无]@1078,2570 202x156 a=1.0 ty=-260 vis=0 抬=260 底=2310 父底=2772 裁=1 祖a=1.0 祖vis=0
-12-22 00:48:51  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=3 量=260px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1078,2570 202x156 a=1.0 ty=-260 vis=0 抬=260 底=2310 父底=2772 裁=1 祖a=1.0 祖vis=0 FrameLayout[无]@1078,2772 202x202 a=1.0 ty=-260 vis=0 抬=260 底=2512 父底=2772 裁=1 祖a=1.0 祖vis=0
-12-22 00:48:51  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=0 量=0px 目标底边=2483 目标来源=公式兜底 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1104,2457 124x124 a=1.0 ty=0 vis=0 抬=0 底=2457 父底=2470 裁=6 祖a=0.8 祖vis=0
-12-22 00:48:51  I [拼多多] Dock:拼多多底色急扫 格=0
-12-22 00:48:51  I [拼多多] 拼多多:角标识别 首页=0 无候选
-12-22 00:48:51  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
-12-22 00:48:52  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
-12-22 00:48:52  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=0/首页 画=1060/失败0 取景上移=开 票=3/0/0/9/4
-12-22 00:48:52  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=3 量=260px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1078,2772 202x202 a=1.0 ty=-260 vis=0 抬=260 底=2512 父底=2772 裁=1 祖a=1.0 祖vis=0 FrameLayout[无]@1078,2570 202x156 a=1.0 ty=-260 vis=0 抬=260 底=2310 父底=2772 裁=1 祖a=1.0 祖vis=0
-12-22 00:48:52  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=3 量=260px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1078,2570 202x156 a=1.0 ty=-260 vis=0 抬=260 底=2310 父底=2772 裁=1 祖a=1.0 祖vis=0 FrameLayout[无]@1078,2772 202x202 a=1.0 ty=-260 vis=0 抬=260 底=2512 父底=2772 裁=1 祖a=1.0 祖vis=0
-12-22 00:48:52  I [拼多多] Dock:拼多多底色急扫 格=3
-12-22 00:49:04  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=3/聊天 画=1191/失败0 取景上移=开 票=2/0/0/11/2
-12-22 00:49:04  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=3 量=260px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1078,2570 202x156 a=1.0 ty=-260 vis=0 抬=260 底=2310 父底=2772 裁=1 祖a=1.0 祖vis=0 FrameLayout[无]@1078,2772 202x202 a=1.0 ty=-260 vis=0 抬=260 底=2512 父底=2772 裁=1 祖a=1.0 祖vis=0
-12-22 00:49:04  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=3 量=260px 目标底边=2457 目标来源=首页实测 首页底边=2457 dockTop=2473 barTop=2496 候选 FrameLayout[无]@1078,2772 202x202 a=1.0 ty=-260 vis=0 抬=260 底=2512 父底=2772 裁=1 祖a=1.0 祖vis=0 FrameLayout[无]@1078,2570 202x156 a=1.0 ty=-260 vis=0 抬=260 底=2310 父底=2772 裁=1 祖a=1.0 祖vis=0
-12-22 00:49:04  I [拼多多] 拼多多:角标识别 首页=-1 ImageView 图片 9x9dp @65%,17%
-12-22 00:49:04  I [拼多多] Dock:角标=[-1, 0, 0, 0, 0]
-12-22 00:49:04  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=2 量=0px 目标底边=2483 目标来源=公式兜底 首页底边=2457 dockTop=2473 barTop=2496 候选
-12-22 00:49:04  I [拼多多] Dock:拼多多采样开（点我领券，视频帧/位图进 backdrop 模糊）
-12-22 00:49:04  W [拼多多] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-22 00:49:04  I [拼多多] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:49:04  I [拼多多] Dock:拼多多底色急扫 格=2
-12-22 00:49:04  I [拼多多] Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据=选中格文字「点我领券」）
-12-22 00:49:04  I [拼多多] Dock:拼多多领券采样切窗口直采（Dock上沿=2473 区域=1280x468@2343，原位采 Dock 下方领券内容、玻璃区镜像填充供模糊）
-12-22 00:49:04  I [拼多多] Dock:拼多多领券采样首帧（内容根正下方 原位 alpha=235 luma=220 方差=4648）
-12-22 00:49:04  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 220 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:49:04  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约23fps 单帧耗时均=28ms 峰=46ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=3
-12-22 00:49:04  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约27fps 单帧耗时均=23ms 峰=34ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=1
-12-22 00:49:06  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约24fps 单帧耗时均=29ms 峰=43ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=2
-12-22 00:49:06  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约20fps 单帧耗时均=37ms 峰=52ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:08  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约24fps 单帧耗时均=29ms 峰=58ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=3
-12-22 00:49:08  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 181 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:49:08  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约23fps 单帧耗时均=33ms 峰=44ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=3
-12-22 00:49:10  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约20fps 单帧耗时均=37ms 峰=48ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:10  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约19fps 单帧耗时均=38ms 峰=53ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:12  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约19fps 单帧耗时均=38ms 峰=49ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:12  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
-12-22 00:49:12  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约22fps 单帧耗时均=33ms 峰=47ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=3
-12-22 00:49:14  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 186 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:49:14  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约16fps 单帧耗时均=39ms 峰=47ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=5
-12-22 00:49:15  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约18fps 单帧耗时均=41ms 峰=54ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:15  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约19fps 单帧耗时均=40ms 峰=53ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:17  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2772 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=有帧 亮度=179 上移=0 说明=领券内容根直采 ok 正下方原位 采样页=开(点我领券) 选中=2/点我领券 画=1522/失败0 取景上移=开 票=0/0/4/3/0
-12-22 00:49:17  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约20fps 单帧耗时均=39ms 峰=52ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:17  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约22fps 单帧耗时均=34ms 峰=46ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=3
-12-22 00:49:19  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 119 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:49:19  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约18fps 单帧耗时均=42ms 峰=62ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=5
-12-22 00:49:21  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约19fps 单帧耗时均=37ms 峰=45ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:21  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约19fps 单帧耗时均=38ms 峰=47ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:23  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约18fps 单帧耗时均=40ms 峰=58ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:23  I [拼多多] Dock:拼多多领券采样诊断 帧=20 约19fps 单帧耗时均=39ms 峰=49ms 尺寸=320x117 节流=25ms脏区门控 跳过未变=4
-12-22 00:49:23  I [拼多多] 背景采样: frame · 领券内容根直采 ok 正下方原位 · 1280x468 · 视频层 0 · alpha 235 · luma 156 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:49:48  I [快手] Dock:入口心跳 设置同步=有更新 日志=开
-12-22 00:49:48  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:49:48  I [快手] 入口已加载：HoverBar 0.1.16（进程 com.smile.gifmaker · 日志 开）
-12-22 00:49:48  I [快手] Dock:已挂上 Application.onCreate
-12-22 00:49:48  I [快手] Dock:快手Texture 锚点已挂 setSurfaceType(0->1)
-12-22 00:49:48  I [快手] Dock:已挂上 Activity 生命周期钩子
-12-22 00:49:48  I [快手] Dock:已挂上框架信号（setContentView/addContentView/焦点）
-12-22 00:49:48  I [快手] Dock:已挂上视频流触摸旁观
-12-22 00:49:48  I [快手] Dock:已挂上 startActivity 钩子
-12-22 00:49:48  I [快手] Dock:已接管窗口导航栏颜色
-12-22 00:49:48  I [快手] Dock:已挂上弹层 / 对话框监听
-12-22 00:49:48  I [快手] Dock:设置已同步（日志 开）
-12-22 00:49:48  I [快手] Dock:已挂上系统生命周期回调
-12-22 00:49:48  I [快手] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-22 00:49:48  I [快手] Dock:快手 只读出 4 格，按固定的 5 格等分接管
-12-22 00:49:48  I [快手] Dock:快手选中探针=1 标签色=1:ffb5b5b6,ffffffff,ffb5b5b6,ffb5b5b6,
-12-22 00:49:48  I [快手] 快手:角标识别 首页=0 无候选
-12-22 00:49:48  I [快手] 快手:角标识别 消息=0 无候选
-12-22 00:49:48  I [快手] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-22 00:49:48  I [快手] Dock:角标=[0, 0, 0, 0, 0]
-12-22 00:49:48  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2564 - 1280, 2707)）
-12-22 00:49:48  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-22 00:49:48  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-22 00:49:48  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:49:48  I [快手] Dock:底栏采样基线 1 层
-12-22 00:49:48  I [快手] Dock:Dock 已挂上（com.google.android.material.tabs.BottomActionBarTabLayout 1280x143 @0,2564 tabs=4）
-12-22 00:49:48  I [快手] Dock:宿主策略 KS（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
-12-22 00:49:48  I [快手] Dock:视频流宿主，玻璃取窗口实时画面（含视频层）
-12-22 00:49:48  I [快手] [QQ玻璃] 玻璃已绘制
-12-22 00:49:48  I [快手] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
-12-22 00:49:48  I [快手] Dock:视频区保留原生（不抬控件/不去底色/不延伸，KS）
-12-22 00:49:48  I [快手] Dock:预热期补基线 +1 → 2 层
-12-22 00:49:48  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-22 00:49:48  I [快手] Dock:快手精选整页恢复原生不延伸不摘底色 还原=0 probe=1
-12-22 00:49:48  I [快手] Dock:快手抽屉/菜单展开=false 近失=
-12-22 00:49:48  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-22 00:49:48  I [快手] Dock:快手导航栏绘制前纠正 flags=500 
-12-22 00:49:48  I [快手:messagesdk] 入口已加载：HoverBar 0.1.16（进程 com.smile.gifmaker:messagesdk · 日志 开）
-12-22 00:49:48  I [快手:push_v3] 入口已加载：HoverBar 0.1.16（进程 com.smile.gifmaker:push_v3 · 日志 开）
-12-22 00:49:49  I [快手] Dock:设置已同步（日志 开）
-12-22 00:49:50  I [快手] Dock:快手精选采样诊断 探针=1 轮=1 失败轮=1 超时=0 帧龄=-1 sc不可用=0
-12-22 00:49:52  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:49:52  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:49:54  I [快手] Dock:设置已同步（日志 开）
-12-22 00:49:54  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:49:55  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:49:56  I [快手] Dock:设置已同步（日志 开）
-12-22 00:49:56  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:49:57  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:49:58  I [快手] Dock:设置已同步（日志 开）
-12-22 00:50:00  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-22 00:50:00  I [快手] Dock:Dock 收起（评论 / 分享 / 更多面板盖住）
-12-22 00:50:02  W [快手] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
-12-22 00:50:02  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:02  I [快手] Dock:Dock 收起（评论 / 分享 / 更多面板盖住）
-12-22 00:50:02  I [快手] Dock:显隐在抖，5 秒内保持显示
-12-22 00:50:02  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:50:03  I [快手] Dock:Dock 恢复显示
-12-22 00:50:03  I [快手] Dock:设置已同步（日志 开）
-12-22 00:50:07  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:10  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
-12-22 00:50:12  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:17  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:20  I [快手] Dock:Dock 收起（评论 / 分享 / 更多面板盖住）
-12-22 00:50:20  I [快手] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
-12-22 00:50:22  W [快手] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
-12-22 00:50:22  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:22  I [快手] Dock:Dock 收起（评论 / 分享 / 更多面板盖住）
-12-22 00:50:22  I [快手] Dock:显隐在抖，5 秒内保持显示
-12-22 00:50:24  W [快手] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
-12-22 00:50:24  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:50:25  I [快手] Dock:Dock 收起（发起新页面，提前收）
-12-22 00:50:25  I [快手] Dock:设置已同步（日志 开）
-12-22 00:50:25  I [快手] Dock:Dock 自愈（宿主回到前台）
-12-22 00:50:27  I [快手] Dock:Dock 恢复显示
-12-22 00:50:27  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:29  I [快手] Dock:Dock 收起（发起新页面，提前收）
-12-22 00:50:29  I [快手] Dock:Dock 自愈（宿主回到前台）
-12-22 00:50:31  I [快手] Dock:Dock 收起（评论 / 分享 / 更多面板盖住）
-12-22 00:50:31  I [快手] Dock:显隐在抖，5 秒内保持显示
-12-22 00:50:31  I [快手] Dock:这一页显隐反复来回，6 秒内不再收放
-12-22 00:50:31  I [快手] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
-12-22 00:50:32  W [快手] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
-12-22 00:50:32  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:32  I [快手] Dock:Dock 收起（评论 / 分享 / 更多面板盖住）
-12-22 00:50:34  I [快手] Dock:Dock 恢复显示
-12-22 00:50:34  I [快手] Dock:Dock 收起（宿主弹层 / 对话框打开）
-12-22 00:50:37  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-22 00:50:37  I [快手] Dock:快手选中探针=0 标签色=0:ffffffff,ffb5b5b6,ffb5b5b6,ffb5b5b6,
-12-22 00:50:37  I [快手] Dock:快手视频容器不延伸防拉伸 类=ScrollStrategyViewPager h=2707 gap=65 mall=0
-12-22 00:50:37  I [快手] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-22 00:50:37  I [快手] Dock:快手频道底色带 延伸=16 清带=4 类=KCubeContainerFrameLayout ScrollStrategyViewPager FrameLayout ConstraintLayout ConstraintLayout ConstraintLayout ImageSwitchView(band)  近失=View gap=205 h=2291 padB=0 延伸诊断=KCubeContainerFrameLayout h=2707 gap=65 video=0 padB=0; ScrollStrategyViewPager h=2707 gap=65 video=0 padB=0; FrameLayout h=2707 gap=65 video=0 padB=0; ConstraintLayout h=2291 gap=205 video=0 padB=0; ConstraintLayout h=2291 gap=205 video=0 padB=0; 
-12-22 00:50:37  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
-12-22 00:50:37  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715 类=BottomBarShootView 
-12-22 00:50:37  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:37  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=KCubeContainerFrameLayout gap=65 h=2707 padB=0 延伸诊断=
-12-22 00:50:37  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 ImageSwitchView
-12-22 00:50:37  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 View
-12-22 00:50:37  I [快手] Dock:底栏底色摘掉 View 1280x1
-12-22 00:50:37  I [快手] Dock:底栏底色摘掉 View 1280x358
-12-22 00:50:37  I [快手] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x143
-12-22 00:50:37  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:50:37  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-22 00:50:37  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失= 延伸诊断=
-12-22 00:50:37  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=BottomBarShootView 
-12-22 00:50:37  I [快手] Dock:快手底色急扫 格=0
-12-22 00:50:37  I [快手] Dock:中间那颗原生按钮已去掉 KwaiImageView 52x52
-12-22 00:50:43  I [快手] Dock:入口心跳 设置同步=有更新 日志=开
-12-22 00:50:43  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:50:44  I [快手] 入口已加载：HoverBar 0.1.16（进程 com.smile.gifmaker · 日志 开）
-12-22 00:50:44  I [快手] Dock:已挂上 Application.onCreate
-12-22 00:50:44  I [快手] Dock:快手Texture 锚点已挂 setSurfaceType(0->1)
-12-22 00:50:44  I [快手] Dock:已挂上 Activity 生命周期钩子
-12-22 00:50:44  I [快手] Dock:已挂上框架信号（setContentView/addContentView/焦点）
-12-22 00:50:44  I [快手] Dock:已挂上视频流触摸旁观
-12-22 00:50:44  I [快手] Dock:已挂上 startActivity 钩子
-12-22 00:50:44  I [快手] Dock:已接管窗口导航栏颜色
-12-22 00:50:44  I [快手] Dock:已挂上弹层 / 对话框监听
-12-22 00:50:44  I [快手] Dock:设置已同步（日志 开）
-12-22 00:50:44  I [快手] Dock:已挂上系统生命周期回调
-12-22 00:50:44  I [快手] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
-12-22 00:50:44  I [快手] Dock:快手 只读出 4 格，按固定的 5 格等分接管
-12-22 00:50:44  I [快手] Dock:快手选中探针=1 标签色=1:ffb5b5b6,ffffffff,ffb5b5b6,ffb5b5b6,
-12-22 00:50:44  I [快手] 快手:角标识别 首页=0 无候选
-12-22 00:50:44  I [快手] 快手:角标识别 消息=0 无候选
-12-22 00:50:44  I [快手] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
-12-22 00:50:44  I [快手] Dock:角标=[0, 0, 0, 0, 0]
-12-22 00:50:44  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2564 - 1280, 2707)）
-12-22 00:50:44  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
-12-22 00:50:44  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
-12-22 00:50:44  I [快手] Dock:快手视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
-12-22 00:50:44  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=47 停采=true 换区域 1280x468 · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:50:44  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:50:44  I [快手] Dock:底栏采样基线 1 层
-12-22 00:50:44  I [快手] Dock:Dock 已挂上（com.google.android.material.tabs.BottomActionBarTabLayout 1280x143 @0,2564 tabs=4）
-12-22 00:50:44  I [快手] Dock:宿主策略 KS（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
-12-22 00:50:44  I [快手] Dock:视频流宿主，玻璃取窗口实时画面（含视频层）
-12-22 00:50:44  I [快手] Dock:快手视频采样 PixelCopy 失败 code=1
-12-22 00:50:44  I [快手] Dock:快手精选采样诊断 探针=1 轮=1 失败轮=1 超时=0 帧龄=-1 sc不可用=1
-12-22 00:50:44  I [快手] [QQ玻璃] 玻璃已绘制
-12-22 00:50:44  W [快手] 抓视频画面失败 code=1（画面受保护时玻璃退回内容树采样）
-12-22 00:50:44  I [快手] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
-12-22 00:50:44  I [快手] Dock:视频区保留原生（不抬控件/不去底色/不延伸，KS）
-12-22 00:50:44  I [快手] Dock:预热期补基线 +1 → 2 层
-12-22 00:50:44  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-22 00:50:44  I [快手] Dock:快手精选整页恢复原生不延伸不摘底色 还原=0 probe=1
-12-22 00:50:44  I [快手] Dock:快手抽屉/菜单展开=false 近失=
-12-22 00:50:44  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:50:44  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-22 00:50:44  I [快手] Dock:快手导航栏绘制前纠正 flags=500 
-12-22 00:50:44  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=47 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:50:44  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:50:45  I [快手] Dock:设置已同步（日志 开）
-12-22 00:50:45  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-22 00:50:45  I [快手] Dock:快手选中探针=0 标签色=0:ffffffff,ffb5b5b6,ffb5b5b6,ffb5b5b6,
-12-22 00:50:45  I [快手] Dock:快手视频容器不延伸防拉伸 类=ScrollStrategyViewPager h=2707 gap=65 mall=0
-12-22 00:50:45  I [快手] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
-12-22 00:50:45  I [快手] Dock:快手频道底色带 延伸=16 清带=4 类=KCubeContainerFrameLayout ScrollStrategyViewPager FrameLayout ConstraintLayout ConstraintLayout ConstraintLayout ImageSwitchView(band)  近失=View gap=205 h=2291 padB=0 延伸诊断=KCubeContainerFrameLayout h=2707 gap=65 video=0 padB=0; ScrollStrategyViewPager h=2707 gap=65 video=0 padB=0; FrameLayout h=2707 gap=65 video=0 padB=0; ConstraintLayout h=2291 gap=205 video=0 padB=0; ConstraintLayout h=2291 gap=205 video=0 padB=0; 
-12-22 00:50:45  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
-12-22 00:50:45  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715 类=BottomBarShootView 
-12-22 00:50:45  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-22 00:50:45  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:45  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 ImageSwitchView
-12-22 00:50:45  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 View
-12-22 00:50:45  I [快手] Dock:底栏底色摘掉 底部整宽底色 View 1280x1
-12-22 00:50:45  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:50:45  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-22 00:50:45  I [快手] Dock:快手频道底色带 延伸=1 清带=1 类=View(sheet) View(clip)  近失= 延伸诊断=
-12-22 00:50:45  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=BottomBarShootView 
-12-22 00:50:45  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失= 延伸诊断=
-12-22 00:50:45  I [快手] Dock:快手底色急扫 格=0
-12-22 00:50:45  I [快手] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x143
-12-22 00:50:46  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:50:46  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:50:47  I [快手] Dock:设置已同步（日志 开）
-12-22 00:50:47  I [快手] Dock:中间那颗原生按钮已去掉 KwaiImageView 52x52
-12-22 00:50:47  I [快手] Dock:底栏底色摘掉 View 1280x358
-12-22 00:50:47  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-22 00:50:47  I [快手] Dock:快手图文容器不延伸防拉伸 类=KCubeContainerFrameLayout h=2707 gap=65 mall=1
-12-22 00:50:47  I [快手] Dock:快手图文容器不延伸防拉伸 类=ScrollStrategyViewPager h=2707 gap=65 mall=1
-12-22 00:50:47  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2707 gap=65 mall=1
-12-22 00:50:47  I [快手] Dock:快手图文容器不延伸防拉伸 类=MerchantHomeObservableRootView h=2707 gap=65 mall=1
-12-22 00:50:47  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2431 gap=65 mall=1
-12-22 00:50:47  I [快手] Dock:快手图文容器不延伸防拉伸 类=LinearLayout h=2431 gap=65 mall=1
-12-22 00:50:47  I [快手] Dock:快手图文容器不延伸防拉伸 类=SelectShapeView h=2431 gap=65 mall=1
-12-22 00:50:47  I [快手] Dock:快手商城列表尾部安全内边距 容器=3 padB=312 safe=312 dockTop=2473
-12-22 00:50:47  I [快手] Dock:快手频道底色带 延伸=10 清带=3 类=FrameLayout FrameLayout FrameRootNodeView RootNodeView MallRootListContainer RelativeLayout DynamicRefreshLayout RelativeLayout  近失=FrameLayout gap=65 h=2707 padB=0 延伸诊断=FrameLayout h=2431 gap=65 video=0 padB=0; FrameLayout h=2431 gap=65 video=0 padB=0; FrameRootNodeView h=2431 gap=65 video=0 padB=0; RootNodeView h=2288 gap=208 video=0 padB=0; MallRootListContainer h=2142 gap=208 video=0 padB=0; RelativeLayout h=2142 gap=208 video=0 padB=0; 
-12-22 00:50:47  I [快手] Dock:快手控件上抬=7 候选=15 组=1 量=71 dockTop=2473 target=2460 最上底边=2470 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:47  I [快手] Dock:快手导航栏绘制前纠正 flags=2500 
-12-22 00:50:48  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2564 - 1280, 2707)）
-12-22 00:50:48  I [快手] Dock:快手选中探针=0 标签色=0:ff222222,ff7c7c7c,ff7c7c7c,ff7c7c7c,
-12-22 00:50:48  I [快手] Dock:快手图文容器不延伸防拉伸 类=KCubeContainerFrameLayout h=2707 gap=65 mall=1
-12-22 00:50:48  I [快手] Dock:快手图文容器不延伸防拉伸 类=ScrollStrategyViewPager h=2707 gap=65 mall=1
-12-22 00:50:48  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2707 gap=65 mall=1
-12-22 00:50:48  I [快手] Dock:快手图文容器不延伸防拉伸 类=MerchantHomeObservableRootView h=2707 gap=65 mall=1
-12-22 00:50:48  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2431 gap=65 mall=1
-12-22 00:50:48  I [快手] Dock:快手图文容器不延伸防拉伸 类=LinearLayout h=2431 gap=65 mall=1
-12-22 00:50:48  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2285 gap=65 mall=1
-12-22 00:50:48  I [快手] Dock:快手图文容器不延伸防拉伸 类=SelectShapeView h=2285 gap=65 mall=1
-12-22 00:50:48  I [快手] Dock:快手频道底色带 延伸=3 清带=1 类=FrameLayout RootNodeView DynamicNestedRecyclerView  近失=FrameLayout gap=65 h=2431 padB=0 延伸诊断=FrameLayout h=1661 gap=343 video=0 padB=0; RootNodeView h=1661 gap=343 video=0 padB=0; DynamicNestedRecyclerView h=1661 gap=343 video=0 padB=312; 
-12-22 00:50:48  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-22 00:50:48  I [快手] Dock:快手频道底色带 延伸=1 清带=1 类=FrameLayout ImageSwitchView(band)  近失=View gap=150 h=1854 padB=0 延伸诊断=FrameLayout h=1854 gap=150 video=0 padB=0; 
-12-22 00:50:48  I [快手] Dock:快手控件上抬=10 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:50:48  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=150 h=1854 padB=0 延伸诊断=FrameLayout h=1854 gap=150 video=0 padB=0; 
-12-22 00:50:48  I [快手] Dock:快手频道延伸停手30s FrameLayout
-12-22 00:50:48  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=150 h=1854 padB=0 延伸诊断=
-12-22 00:50:50  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=ReactViewGroup  近失=View gap=150 h=1854 padB=0 延伸诊断=ReactViewGroup h=2772 gap=329 video=0 padB=0; 
-12-22 00:50:50  I [快手] Dock:快手控件上抬=11 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:50:50  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=150 h=1854 padB=0 延伸诊断=
-12-22 00:50:50  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:50:51  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=312 h=1919 padB=0 延伸诊断=
-12-22 00:50:51  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:50:51  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:51  I [快手] Dock:快手控件上抬=11 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2368 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:50:51  I [快手] Dock:快手控件上抬=2 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:50:51  I [快手] Dock:快手控件上抬=3 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2728 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:51  I [快手] Dock:快手控件上抬=9 候选=17 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:51  I [快手] Dock:快手控件上抬=2 候选=20 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:51  I [快手] Dock:快手控件上抬=6 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2485 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:51  I [快手] Dock:快手控件上抬=2 候选=14 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
-12-22 00:50:51  I [快手] Dock:快手控件上抬=2 候选=12 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:50:52  I [快手] Dock:快手控件上抬=6 候选=17 组=2 量=136 dockTop=2473 target=2460 最上底边=2390 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:52  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:50:52  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:50:52  I [快手] Dock:快手控件上抬=11 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2391 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:50:52  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=237 h=1919 padB=0 延伸诊断=
-12-22 00:50:52  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:50:52  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=312 h=1919 padB=0 延伸诊断=
-12-22 00:50:52  I [快手] Dock:快手控件上抬=4 候选=13 组=1 量=136 dockTop=2473 target=2460 最上底边=2635 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:52  I [快手] Dock:快手控件上抬=6 候选=17 组=2 量=136 dockTop=2473 target=2460 最上底边=2364 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:53  I [快手] Dock:快手控件上抬=10 候选=17 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:53  I [快手] Dock:快手控件上抬=6 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2353 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:53  I [快手] Dock:快手控件上抬=3 候选=20 组=1 量=136 dockTop=2473 target=2460 最上底边=2778 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:53  I [快手] Dock:快手控件上抬=8 候选=20 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:53  I [快手] Dock:快手控件上抬=11 候选=21 组=1 量=136 dockTop=2473 target=2460 最上底边=2398 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:53  I [快手] Dock:快手控件上抬=6 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2489 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:53  I [快手] Dock:快手控件上抬=3 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:53  I [快手] Dock:快手控件上抬=9 候选=17 组=1 量=136 dockTop=2473 target=2460 最上底边=2430 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:53  I [快手] Dock:快手控件上抬=11 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2424 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:50:53  I [快手] Dock:快手控件上抬=3 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:50:55  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:50:55  I [快手] Dock:快手控件上抬=11 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:50:55  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=312 h=1919 padB=0 延伸诊断=
-12-22 00:50:55  I [快手] Dock:快手控件上抬=2 候选=17 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:50:55  I [快手] Dock:快手控件上抬=2 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:50:55  I [快手] Dock:快手控件上抬=4 候选=13 组=1 量=136 dockTop=2473 target=2460 最上底边=2628 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:55  I [快手] Dock:快手控件上抬=6 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2421 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:56  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:50:56  I [快手] Dock:快手控件上抬=2 候选=20 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:56  I [快手] Dock:快手控件上抬=4 候选=13 组=1 量=136 dockTop=2473 target=2460 最上底边=2637 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:56  I [快手] Dock:快手控件上抬=8 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:56  I [快手] Dock:快手控件上抬=10 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2323 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:56  I [快手] Dock:快手控件上抬=6 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2424 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:56  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-22 00:50:56  I [快手] Dock:快手控件上抬=2 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:56  I [快手] Dock:快手控件上抬=6 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2336 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:56  I [快手] Dock:快手控件上抬=11 候选=21 组=1 量=136 dockTop=2473 target=2460 最上底边=2360 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:57  I [快手] Dock:快手控件上抬=6 候选=21 组=1 量=136 dockTop=2473 target=2460 最上底边=2490 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:57  I [快手] Dock:快手控件上抬=6 候选=20 组=2 量=136 dockTop=2473 target=2460 最上底边=2383 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:57  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:57  I [快手] Dock:快手控件上抬=2 候选=20 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:57  I [快手] Dock:快手控件上抬=7 候选=21 组=1 量=136 dockTop=2473 target=2460 最上底边=2467 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:57  I [快手] Dock:快手控件上抬=2 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView 
-12-22 00:50:57  I [快手] Dock:快手控件上抬=7 候选=20 组=2 量=136 dockTop=2473 target=2460 最上底边=2381 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:57  I [快手] Dock:快手控件上抬=6 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2432 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:58  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:58  I [快手] Dock:快手控件上抬=7 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2591 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:58  I [快手] Dock:快手控件上抬=5 候选=25 组=1 量=136 dockTop=2473 target=2460 最上底边=2627 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:58  I [快手] Dock:快手控件上抬=11 候选=21 组=1 量=136 dockTop=2473 target=2460 最上底边=2354 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:58  I [快手] Dock:快手控件上抬=11 候选=24 组=2 量=136 dockTop=2473 target=2460 最上底边=2479 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:58  I [快手] Dock:快手控件上抬=8 候选=25 组=1 量=136 dockTop=2473 target=2460 最上底边=2533 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:58  I [快手] Dock:快手控件上抬=7 候选=24 组=1 量=136 dockTop=2473 target=2460 最上底边=2582 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:58  I [快手] Dock:快手控件上抬=2 候选=20 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:58  I [快手] Dock:快手控件上抬=6 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2369 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:50:59  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:51:00  I [快手] Dock:快手控件上抬=6 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2465 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:00  I [快手] Dock:快手控件上抬=2 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:00  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:00  I [快手] Dock:设置已同步（日志 开）
-12-22 00:51:00  I [快手] Dock:快手控件上抬=4 候选=13 组=1 量=136 dockTop=2473 target=2460 最上底边=2635 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:00  I [快手] Dock:快手控件上抬=2 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:00  I [快手] Dock:快手控件上抬=6 候选=14 组=1 量=136 dockTop=2473 target=2460 最上底边=2631 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:00  I [快手] Dock:快手控件上抬=9 候选=26 组=1 量=136 dockTop=2473 target=2460 最上底边=2568 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:51:00  I [快手] Dock:快手控件上抬=2 候选=17 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:51:00  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=232 h=1919 padB=0 延伸诊断=
-12-22 00:51:00  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:51:00  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:51:01  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=118 h=1919 padB=0 延伸诊断=
-12-22 00:51:01  I [快手] Dock:快手控件上抬=11 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2364 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:51:01  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:51:03  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=329 h=2772 padB=0 延伸诊断=
-12-22 00:51:03  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=67 h=1919 padB=0 延伸诊断=
-12-22 00:51:03  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:51:03  I [快手] Dock:快手控件上抬=11 候选=20 组=2 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:03  I [快手] Dock:快手控件上抬=11 候选=20 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:04  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=70 h=1919 padB=0 延伸诊断=
-12-22 00:51:04  I [快手] Dock:快手控件上抬=11 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2412 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout AppCompatTextView 
-12-22 00:51:04  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:51:04  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=329 h=2772 padB=0 延伸诊断=
-12-22 00:51:04  I [快手] Dock:快手控件上抬=11 候选=20 组=2 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:04  I [快手] Dock:快手控件上抬=10 候选=21 组=1 量=136 dockTop=2473 target=2460 最上底边=2565 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
-12-22 00:51:06  I [快手] Dock:快手控件上抬=11 候选=21 组=3 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
-12-22 00:51:06  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:51:06  I [快手] Dock:快手控件上抬=6 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2625 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:06  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-22 00:51:06  I [快手] Dock:快手图文容器不延伸防拉伸 类=KCubeContainerFrameLayout h=2707 gap=65 mall=1
-12-22 00:51:06  I [快手] Dock:快手图文容器不延伸防拉伸 类=ScrollStrategyViewPager h=2707 gap=65 mall=1
-12-22 00:51:06  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2707 gap=65 mall=1
-12-22 00:51:06  I [快手] Dock:快手图文容器不延伸防拉伸 类=MerchantHomeObservableRootView h=2707 gap=65 mall=1
-12-22 00:51:06  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2431 gap=65 mall=1
-12-22 00:51:06  I [快手] Dock:快手图文容器不延伸防拉伸 类=LinearLayout h=2431 gap=65 mall=1
-12-22 00:51:06  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2285 gap=65 mall=1
-12-22 00:51:06  I [快手] Dock:快手图文容器不延伸防拉伸 类=SelectShapeView h=2285 gap=65 mall=1
-12-22 00:51:06  I [快手] Dock:快手频道底色带 延伸=16 清带=3 类=LinkMerchantKrnWidgetContainerView(mallbg) LinkMerchantKrnWidgetContainerView KrnRootFrameLayout FrameLayout FrameLayout  近失=FrameLayout gap=65 h=2431 padB=0 延伸诊断=LinkMerchantKrnWidgetContainerView h=2707 gap=65 video=0 padB=0; KrnRootFrameLayout h=2707 gap=65 video=0 padB=0; FrameLayout h=2707 gap=65 video=0 padB=0; FrameLayout h=2707 gap=65 video=0 padB=0; KrnReactContainerView h=2707 gap=65 video=0 padB=0; 
-12-22 00:51:06  I [快手] Dock:快手控件上抬=6 候选=16 组=1 量=71 dockTop=2473 target=2460 最上底边=2625 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:06  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-22 00:51:06  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=329 h=2772 padB=0 延伸诊断=
-12-22 00:51:06  I [快手] Dock:快手控件上抬=6 候选=14 组=1 量=136 dockTop=2473 target=2460 最上底边=2625 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout 
-12-22 00:51:07  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-22 00:51:07  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:51:07  I [快手] Dock:快手控件上抬=11 候选=17 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:07  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=150 h=1919 padB=0 延伸诊断=
-12-22 00:51:07  I [快手] Dock:快手控件上抬=11 候选=17 组=3 量=136 dockTop=2473 target=2460 最上底边=2332 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:07  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=312 h=1919 padB=0 延伸诊断=
-12-22 00:51:07  I [快手] Dock:快手控件上抬=11 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:07  I [快手] Dock:快手控件上抬=5 候选=17 组=2 量=136 dockTop=2473 target=2460 最上底边=2743 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:08  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:08  I [快手] Dock:快手控件上抬=2 候选=22 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:08  I [快手] Dock:快手控件上抬=10 候选=21 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:08  I [快手] Dock:快手控件上抬=10 候选=21 组=2 量=136 dockTop=2473 target=2460 最上底边=2392 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:08  I [快手] Dock:快手控件上抬=2 候选=9 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout 
-12-22 00:51:08  I [快手] Dock:快手控件上抬=6 候选=13 组=1 量=136 dockTop=2473 target=2460 最上底边=2706 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout 
-12-22 00:51:08  I [快手] Dock:快手控件上抬=7 候选=21 组=4 量=136 dockTop=2473 target=2460 最上底边=2482 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView 
-12-22 00:51:08  I [快手] Dock:快手控件上抬=5 候选=21 组=1 量=136 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:10  I [快手] Dock:快手控件上抬=2 候选=21 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:10  I [快手] Dock:快手控件上抬=10 候选=21 组=3 量=136 dockTop=2473 target=2460 最上底边=2316 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:10  I [快手] Dock:快手控件上抬=6 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2694 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:10  I [快手] Dock:快手控件上抬=8 候选=28 组=1 量=136 dockTop=2473 target=2460 最上底边=2711 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:10  I [快手] Dock:快手控件上抬=12 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2383 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:10  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:10  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=226 h=1919 padB=0 延伸诊断=
-12-22 00:51:10  I [快手] Dock:快手控件上抬=2 候选=17 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:10  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:51:10  I [快手] Dock:快手控件上抬=11 候选=17 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:10  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:51:11  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
-12-22 00:51:11  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=329 h=2772 padB=0 延伸诊断=
-12-22 00:51:11  I [快手] Dock:快手控件上抬=10 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2509 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:11  I [快手] Dock:快手控件上抬=12 候选=20 组=4 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:11  I [快手] Dock:快手控件上抬=7 候选=16 组=2 量=136 dockTop=2473 target=2460 最上底边=2506 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:11  I [快手] Dock:快手控件上抬=4 候选=13 组=1 量=136 dockTop=2473 target=2460 最上底边=2731 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:11  I [快手] Dock:快手控件上抬=6 候选=15 组=1 量=136 dockTop=2473 target=2460 最上底边=2699 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:11  I [快手] Dock:快手控件上抬=10 候选=18 组=6 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:13  I [快手] Dock:快手控件上抬=5 候选=13 组=3 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:13  I [快手] Dock:快手控件上抬=2 候选=17 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:14  I [快手] Dock:快手控件上抬=6 候选=15 组=1 量=136 dockTop=2473 target=2460 最上底边=2680 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:14  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-22 00:51:14  I [快手] Dock:快手图文容器不延伸防拉伸 类=KCubeContainerFrameLayout h=2707 gap=65 mall=1
-12-22 00:51:14  I [快手] Dock:快手图文容器不延伸防拉伸 类=ScrollStrategyViewPager h=2707 gap=65 mall=1
-12-22 00:51:14  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2707 gap=65 mall=1
-12-22 00:51:14  I [快手] Dock:快手图文容器不延伸防拉伸 类=MerchantHomeObservableRootView h=2707 gap=65 mall=1
-12-22 00:51:14  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2431 gap=65 mall=1
-12-22 00:51:14  I [快手] Dock:快手图文容器不延伸防拉伸 类=LinearLayout h=2431 gap=65 mall=1
-12-22 00:51:14  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2285 gap=65 mall=1
-12-22 00:51:14  I [快手] Dock:快手图文容器不延伸防拉伸 类=SelectShapeView h=2285 gap=65 mall=1
-12-22 00:51:14  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类= 近失=FrameLayout gap=65 h=2431 padB=0 延伸诊断=
-12-22 00:51:14  I [快手] Dock:快手控件上抬=6 候选=14 组=1 量=71 dockTop=2473 target=2460 最上底边=2628 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout 
-12-22 00:51:14  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-22 00:51:14  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=329 h=2772 padB=0 延伸诊断=
-12-22 00:51:14  I [快手] Dock:快手控件上抬=6 候选=14 组=1 量=136 dockTop=2473 target=2460 最上底边=2625 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout 
-12-22 00:51:15  I [快手] Dock:快手控件上抬=6 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2625 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:15  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:51:15  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:51:15  I [快手] Dock:快手控件上抬=10 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:15  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=128 h=1919 padB=0 延伸诊断=
-12-22 00:51:15  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=312 h=1919 padB=0 延伸诊断=
-12-22 00:51:15  I [快手] Dock:快手控件上抬=4 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2766 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
-12-22 00:51:17  I [快手] Dock:快手控件上抬=11 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2424 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView AppCompatTextView AppCompatTextView 
-12-22 00:51:17  I [快手] Dock:快手控件上抬=2 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView AppCompatTextView AppCompatTextView 
-12-22 00:51:17  I [快手] Dock:快手控件上抬=2 候选=20 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView AppCompatTextView AppCompatTextView 
-12-22 00:51:17  I [快手] Dock:快手控件上抬=11 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:17  I [快手] Dock:快手控件上抬=2 候选=13 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
-12-22 00:51:17  I [快手] Dock:快手控件上抬=2 候选=12 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:18  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-22 00:51:18  I [快手] Dock:整屏祖先带底色，不摘（摘了整页会发黑） KCubeContainerFrameLayout 1280x2772
-12-22 00:51:18  I [快手] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
-12-22 00:51:18  I [快手] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-22 00:51:18  I [快手] Dock:底栏带层 View 1280x143@2629,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
-12-22 00:51:18  I [快手] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=1
-12-22 00:51:18  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
-12-22 00:51:18  I [快手] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=1
-12-22 00:51:18  I [快手] Dock:底栏带层 RootFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-22 00:51:18  I [快手] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-22 00:51:18  I [快手] Dock:底栏带层 KwaiSlidingPaneLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-22 00:51:18  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
-12-22 00:51:18  I [快手] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
-12-22 00:51:18  I [快手] Dock:底栏带层 FrameLayout 1023x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
-12-22 00:51:18  I [快手] Dock:快手控件上抬=6 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2718 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:18  I [快手] Dock:快手控件上抬=6 候选=14 组=1 量=136 dockTop=2473 target=2460 最上底边=2641 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:18  I [快手] Dock:快手控件上抬=2 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:18  I [快手] Dock:快手控件上抬=2 候选=13 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView 
-12-22 00:51:18  I [快手] Dock:快手控件上抬=10 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2573 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:18  I [快手] Dock:快手控件上抬=2 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:18  I [快手] Dock:快手控件上抬=4 候选=17 组=1 量=136 dockTop=2473 target=2460 最上底边=2771 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:18  I [快手] Dock:快手控件上抬=11 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:18  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=312 h=1919 padB=0 延伸诊断=FrameLayout h=1919 gap=312 video=0 padB=0; 
-12-22 00:51:18  I [快手] Dock:快手控件上抬=2 候选=13 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:19  I [快手] Dock:快手控件上抬=10 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2560 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
-12-22 00:51:19  I [快手] Dock:快手控件上抬=12 候选=20 组=3 量=136 dockTop=2473 target=2460 最上底边=2305 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:19  I [快手] Dock:快手频道延伸停手30s FrameLayout
-12-22 00:51:19  I [快手] Dock:快手控件上抬=11 候选=18 组=3 量=136 dockTop=2473 target=2460 最上底边=2310 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
-12-22 00:51:19  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=312 h=1919 padB=0 延伸诊断=
-12-22 00:51:19  I [快手] Dock:快手控件上抬=11 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2387 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:19  I [快手] Dock:快手控件上抬=6 候选=14 组=1 量=136 dockTop=2473 target=2460 最上底边=2630 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:19  I [快手] Dock:快手控件上抬=2 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView AppCompatTextView AppCompatTextView 
-12-22 00:51:19  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=212 h=1919 padB=0 延伸诊断=
-12-22 00:51:19  I [快手] Dock:快手控件上抬=2 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:19  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:51:19  I [快手] Dock:快手控件上抬=10 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:19  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=336 h=2772 padB=0 延伸诊断=
-12-22 00:51:19  I [快手] Dock:快手控件上抬=9 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2602 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:21  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=329 h=2772 padB=0 延伸诊断=
-12-22 00:51:21  I [快手] Dock:快手控件上抬=13 候选=29 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:21  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:51:21  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-22 00:51:21  I [快手] Dock:快手图文容器不延伸防拉伸 类=KCubeContainerFrameLayout h=2707 gap=65 mall=1
-12-22 00:51:21  I [快手] Dock:快手图文容器不延伸防拉伸 类=ScrollStrategyViewPager h=2707 gap=65 mall=1
-12-22 00:51:21  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2707 gap=65 mall=1
-12-22 00:51:21  I [快手] Dock:快手图文容器不延伸防拉伸 类=MerchantHomeObservableRootView h=2707 gap=65 mall=1
-12-22 00:51:21  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2431 gap=65 mall=1
-12-22 00:51:21  I [快手] Dock:快手图文容器不延伸防拉伸 类=LinearLayout h=2431 gap=65 mall=1
-12-22 00:51:21  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2285 gap=65 mall=1
-12-22 00:51:21  I [快手] Dock:快手图文容器不延伸防拉伸 类=SelectShapeView h=2285 gap=65 mall=1
-12-22 00:51:21  I [快手] Dock:快手频道底色带 延伸=0 清带=1 类= 近失=FrameLayout gap=65 h=2431 padB=0 延伸诊断=
-12-22 00:51:21  I [快手] Dock:快手控件上抬=9 候选=19 组=1 量=71 dockTop=2473 target=2460 最上底边=2480 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:21  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-22 00:51:21  I [快手] Dock:快手控件上抬=6 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2625 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:22  I [快手] Dock:快手控件上抬=10 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:22  I [快手] Dock:快手控件上抬=11 候选=19 组=1 量=136 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:22  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=84 h=1919 padB=0 延伸诊断=
-12-22 00:51:22  I [快手] Dock:快手控件上抬=11 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2371 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:22  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=250 h=1919 padB=0 延伸诊断=
-12-22 00:51:22  I [快手] Dock:快手控件上抬=2 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:22  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=312 h=1919 padB=0 延伸诊断=
-12-22 00:51:22  I [快手] Dock:快手控件上抬=2 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:23  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:51:23  I [快手] Dock:快手控件上抬=11 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:51:23  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=67 h=1919 padB=0 延伸诊断=
-12-22 00:52:10  I [快手] Dock:快手商城列表尾部安全内边距 容器=3 padB=312 safe=312 dockTop=2473
-12-22 00:52:10  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=85 h=1919 padB=0 延伸诊断=FrameLayout h=1919 gap=85 video=0 padB=0; 
-12-22 00:52:10  I [快手] Dock:快手控件上抬=11 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:52:10  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:52:10  I [快手] 快手:角标识别 首页=0 无候选
-12-22 00:52:10  I [快手] 快手:角标识别 消息=0 无候选
-12-22 00:52:10  I [快手] Dock:快手频道延伸停手30s FrameLayout
-12-22 00:52:10  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=116 h=1919 padB=0 延伸诊断=
-12-22 00:52:10  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=312 h=1919 padB=0 延伸诊断=
-12-22 00:52:10  I [快手] Dock:快手控件上抬=6 候选=16 组=1 量=136 dockTop=2473 target=2460 最上底边=2712 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:52:10  I [快手] Dock:快手控件上抬=11 候选=20 组=3 量=136 dockTop=2473 target=2460 最上底边=2300 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:52:10  I [快手] Dock:快手控件上抬=2 候选=18 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:52:10  I [快手] Dock:快手控件上抬=2 候选=20 组=1 量=136 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:52:10  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:52:12  I [快手] Dock:快手商城列表尾部安全内边距 容器=0 padB=0 safe=312 dockTop=2473
-12-22 00:52:12  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失= 延伸诊断=
-12-22 00:52:12  I [快手] Dock:快手控件上抬=0 候选=0 组=0 量=0 dockTop=2473 target=2460 最上底边=-1 类=
-12-22 00:58:57  I [快手] Dock:快手商城列表尾部安全内边距 容器=3 padB=312 safe=312 dockTop=2473
-12-22 00:58:57  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=FrameLayout  近失=View gap=85 h=1919 padB=0 延伸诊断=FrameLayout h=1919 gap=85 video=0 padB=0; 
-12-22 00:58:57  I [快手] Dock:快手控件上抬=10 候选=17 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:58:57  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:58:57  I [快手] 快手:角标识别 首页=0 无候选
-12-22 00:58:57  I [快手] 快手:角标识别 消息=0 无候选
-12-22 00:58:57  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-22 00:58:57  I [快手] Dock:快手图文容器不延伸防拉伸 类=KCubeContainerFrameLayout h=2707 gap=65 mall=1
-12-22 00:58:57  I [快手] Dock:快手图文容器不延伸防拉伸 类=ScrollStrategyViewPager h=2707 gap=65 mall=1
-12-22 00:58:57  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2707 gap=65 mall=1
-12-22 00:58:57  I [快手] Dock:快手图文容器不延伸防拉伸 类=MerchantHomeObservableRootView h=2707 gap=65 mall=1
-12-22 00:58:57  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2431 gap=65 mall=1
-12-22 00:58:57  I [快手] Dock:快手图文容器不延伸防拉伸 类=LinearLayout h=2431 gap=65 mall=1
-12-22 00:58:57  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2285 gap=65 mall=1
-12-22 00:58:57  I [快手] Dock:快手图文容器不延伸防拉伸 类=SelectShapeView h=2285 gap=65 mall=1
-12-22 00:58:57  I [快手] Dock:快手频道延伸停手30s FrameLayout
-12-22 00:58:57  I [快手] Dock:快手频道底色带 延伸=1 清带=1 类=FrameLayout  近失=FrameLayout gap=65 h=2431 padB=0 延伸诊断=FrameLayout h=1919 gap=85 video=0 padB=0; 
-12-22 00:58:57  I [快手] Dock:快手控件上抬=10 候选=17 组=1 量=71 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:58:57  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-22 00:58:57  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:58:57  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=ReactViewGroup  近失=View gap=85 h=1919 padB=0 延伸诊断=ReactViewGroup h=2772 gap=329 video=0 padB=0; 
-12-22 00:58:57  I [快手] Dock:快手控件上抬=11 候选=18 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
-12-22 00:58:57  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 00:58:57  I [快手] Dock:快手选中探针=1 标签色=1:ffb5b5b6,ffffffff,ffb5b5b6,ffb5b5b6,
-12-22 00:58:57  I [快手] Dock:快手精选整页恢复原生不延伸不摘底色 还原=54 probe=1
-12-22 00:58:57  I [快手] Dock:快手导航栏绘制前纠正 flags=500 
-12-22 00:58:57  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
-12-22 00:58:57  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:58:57  I [快手] Dock:快手精选采样诊断 探针=1 轮=39 失败轮=39 超时=0 帧龄=-1 sc不可用=1
-12-22 00:58:57  I [快手] Dock:视频区保留原生（不抬控件/不去底色/不延伸，KS）
-12-22 00:58:57  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
-12-22 00:58:57  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:58:57  I [快手] Dock:快手底色急扫 格=1
-12-22 00:58:57  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
-12-22 00:58:57  I [快手] Dock:设置已同步（日志 开）
-12-22 00:58:57  I [快手] Dock:快手选中探针=0 标签色=0:ff222222,ff7c7c7c,ff7c7c7c,ff7c7c7c,
-12-22 00:58:57  I [快手] Dock:快手频道底色带 延伸=12 清带=5 类=SelectShapeView(sheet) SelectShapeView(clip) FrameRootNodeView(clip) RootNodeView MallRootListContainer RelativeLayout DynamicRefreshLayout  近失= 延伸诊断=RootNodeView h=2353 gap=143 video=0 padB=0; MallRootListContainer h=2207 gap=143 video=0 padB=0; RelativeLayout h=2207 gap=143 video=0 padB=0; DynamicRefreshLayout h=2207 gap=143 video=0 padB=0; RelativeLayout h=2207 gap=143 video=0 padB=0; 
-12-22 00:58:57  I [快手] Dock:快手控件上抬=11 候选=19 组=2 量=136 dockTop=2473 target=2460 最上底边=2397 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
-12-22 00:58:57  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 ImageSwitchView
-12-22 00:58:57  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 View
-12-22 00:58:57  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
-12-22 00:58:57  I [快手] Dock:底栏底色摘掉 View 1280x1
-12-22 00:58:57  I [快手] Dock:底栏底色摘掉 View 1280x358
-12-22 00:58:57  I [快手] Dock:中间那颗原生按钮已去掉 KwaiImageView 52x52
-12-22 00:58:57  I [快手] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x143
-12-22 00:58:57  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:58:57  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-22 00:58:58  I [快手] Dock:快手频道底色带 延伸=3 清带=0 类=View RootNodeView DynamicNestedRecyclerView  近失=ReactViewGroup gap=329 h=2772 padB=0 延伸诊断=View h=1919 gap=85 video=0 padB=0; RootNodeView h=1919 gap=85 video=0 padB=0; DynamicNestedRecyclerView h=1919 gap=85 video=0 padB=312; 
-12-22 00:58:58  I [快手] Dock:快手底色急扫 格=0
-12-22 00:58:58  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:58:58  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=View gap=85 h=1919 padB=0 延伸诊断=
-12-22 00:59:03  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:59:03  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
-12-22 00:59:03  I [快手] Dock:快手选中探针=1 标签色=1:ffb5b5b6,ffffffff,ffb5b5b6,ffb5b5b6,
-12-22 00:59:03  I [快手] Dock:快手精选整页恢复原生不延伸不摘底色 还原=20 probe=1
-12-22 00:59:03  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
-12-22 00:59:03  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:59:03  I [快手] Dock:快手精选采样诊断 探针=1 轮=27 失败轮=27 超时=0 帧龄=-1 sc不可用=1
-12-22 00:59:03  I [快手] Dock:视频区保留原生（不抬控件/不去底色/不延伸，KS）
-12-22 00:59:03  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
-12-22 00:59:03  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=61 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:59:03  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
-12-22 00:59:03  I [快手] Dock:快手底色急扫 格=1
-12-22 00:59:05  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-22 00:59:05  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 00:59:05  I [快手] Dock:Dock 收起（评论 / 分享 / 更多面板盖住）
-12-22 00:59:05  I [快手] Dock:快手导航栏绘制前纠正 flags=2510 
-12-22 00:59:06  W [快手] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
-12-22 00:59:06  I [快手] Dock:Dock 收起（评论 / 分享 / 更多面板盖住）
-12-22 00:59:06  I [快手] Dock:显隐在抖，5 秒内保持显示
-12-22 00:59:06  I [快手] Dock:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
-12-22 00:59:06  I [快手] Dock:Dock 恢复显示
-12-22 00:59:06  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
-12-22 00:59:06  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:59:06  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=53 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:59:08  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=58 停采=true ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
-12-22 00:59:08  I [快手] Dock:快手精选采样诊断 探针=1 轮=62 失败轮=62 超时=0 帧龄=-1 sc不可用=1
-12-22 01:00:44  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
-12-22 01:00:44  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+luma 39 · 采样帧龄 -1ms
 12-22 01:00:44  I [快手] 快手:角标识别 首页=0 无候选
 12-22 01:00:44  I [快手] 快手:角标识别 消息=0 无候选
 12-22 01:00:44  I [快手] Dock:快手精选采样诊断 探针=1 轮=42 失败轮=42 超时=0 帧龄=-1 sc不可用=1
@@ -1319,3 +641,214 @@ HoverBar 0.2.66 设备日志 · 上传于 2026-12-22 01:49:57
 12-22 01:49:52  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=109 耗时=0ms
 12-22 01:49:52  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=109 耗时=0ms 竖条允许=true
 12-22 01:49:52  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=109 耗时=0ms 格=0 视频页=true 清底带=0 遍历=635 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=116
+12-22 01:49:57  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=109 耗时=0ms 格=0 视频页=true 清底带=0 遍历=751 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=116
+12-22 01:49:57  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=109 耗时=0ms
+12-22 01:49:57  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=109 耗时=0ms 竖条允许=true
+12-22 01:49:57  I [抖音] Dock:抖音竖玻璃条补认缺颗 rect=Rect(1082, 1969 - 1280, 2197)
+12-22 01:49:57  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=109 耗时=0ms 格=0 视频页=true 清底带=0 遍历=751 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=116
+12-22 01:49:57  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=109 耗时=1ms
+12-22 01:49:57  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=109 耗时=1ms 竖条允许=true
+12-22 01:49:57  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=109 耗时=1ms 格=0 视频页=true 清底带=0 遍历=751 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=116
+12-22 01:49:57  I [抖音] 背景采样:还是纯色，再上移一级到 1716px
+12-22 01:49:57  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=110 耗时=0ms
+12-22 01:49:57  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=110 耗时=0ms 竖条允许=true
+12-22 01:49:57  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=110 耗时=0ms 格=0 视频页=true 清底带=0 遍历=752 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=117
+12-22 01:49:57  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=173 耗时=0ms
+12-22 01:49:57  I [抖音] 抖音:评论区隐藏 Dock 恢复原生
+12-22 01:49:57  I [抖音] 抖音:Dock完全隐藏 原因=评论区
+12-22 01:49:57  I [抖音] 抖音:控件抬高 二级页Dock完全隐藏 控件抬高全停 已还原 抬高=0 评论锁存=true 聊天锁存=false 主页锁存=false 主页判定=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 隐藏=true
+12-22 01:49:57  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=167 耗时=1ms
+12-22 01:49:57  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=183 耗时=0ms
+12-22 01:49:57  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=178 耗时=0ms
+12-22 01:49:58  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=178 耗时=1ms
+12-22 01:49:58  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=180 耗时=1ms
+12-22 01:49:58  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=177 耗时=0ms
+12-22 01:49:58  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=177 耗时=1ms
+12-22 01:49:58  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=180 耗时=0ms
+12-22 01:49:59  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=177 耗时=0ms
+12-22 01:49:59  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=180 耗时=0ms
+12-22 01:49:59  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=177 耗时=1ms
+12-22 01:49:59  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=0ms
+12-22 01:49:59  I [抖音] 抖音:评论区关闭恢复 Dock
+12-22 01:49:59  I [抖音] 抖音:Dock返回显示动画
+12-22 01:49:59  I [抖音] 抖音:底色 摘背景=2 压底色带=1
+12-22 01:49:59  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=0ms 竖条允许=true
+12-22 01:49:59  I [抖音] Dock:抖音竖玻璃条补认缺颗 rect=Rect(1082, 1969 - 1280, 2197)
+12-22 01:49:59  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=0ms 格=0 视频页=true 清底带=1 遍历=755 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=119
+12-22 01:49:59  I [抖音] 背景采样: frame · ok · 取景上移 1716 · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样路=预模糊位图合成优先(painter不盖)+玻璃blur8/vibrancy/lens alpha=255 · 取景上移 1716 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 01:49:59  I [抖音] 抖音:底色 摘背景=0 压底色带=0
+12-22 01:49:59  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=0ms 格=0 视频页=true 清底带=0 遍历=755 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=119
+12-22 01:49:59  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=0ms 格=0 视频页=true 清底带=0 遍历=760 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=124
+12-22 01:49:59  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=1ms
+12-22 01:49:59  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=1ms 竖条允许=true
+12-22 01:49:59  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=1ms 格=0 视频页=true 清底带=0 遍历=777 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=124
+12-22 01:49:59  I [抖音] 背景采样:上移之后还是纯色，保持原取景
+12-22 01:49:59  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms
+12-22 01:49:59  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms 竖条允许=true
+12-22 01:49:59  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms 格=0 视频页=true 清底带=0 遍历=777 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=124
+12-22 01:50:00  I [抖音] Dock:抖音竖玻璃条补认缺颗 rect=Rect(1082, 1969 - 1280, 2197)
+12-22 01:50:00  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms
+12-22 01:50:00  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms 竖条允许=true
+12-22 01:50:00  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms 格=0 视频页=true 清底带=0 遍历=777 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=124
+12-22 01:50:00  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=194 耗时=0ms
+12-22 01:50:00  I [抖音] 抖音:评论区隐藏 Dock 恢复原生
+12-22 01:50:00  I [抖音] 抖音:Dock完全隐藏 原因=评论区
+12-22 01:50:00  I [抖音] 抖音:控件抬高 二级页Dock完全隐藏 控件抬高全停 已还原 抬高=0 评论锁存=true 聊天锁存=false 主页锁存=false 主页判定=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 隐藏=true
+12-22 01:50:00  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=181 耗时=1ms
+12-22 01:50:01  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=true 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=true 弱标题=false 面板输入框=false 面板类=true 视频缩=false 回复=0) 扫描=176 耗时=1ms
+12-22 01:50:01  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=0ms
+12-22 01:50:01  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=1ms
+12-22 01:50:01  I [抖音] 抖音:评论区关闭恢复 Dock
+12-22 01:50:01  I [抖音] 抖音:Dock返回显示动画
+12-22 01:50:01  I [抖音] 抖音:底色 摘背景=2 压底色带=1
+12-22 01:50:01  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=0ms 竖条允许=true
+12-22 01:50:01  I [抖音] Dock:抖音竖玻璃条补认缺颗 rect=Rect(1082, 1969 - 1280, 2197)
+12-22 01:50:01  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=0ms 格=0 视频页=true 清底带=1 遍历=772 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=119
+12-22 01:50:01  I [抖音] 抖音:底色 摘背景=0 压底色带=0
+12-22 01:50:01  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=0ms 格=0 视频页=true 清底带=0 遍历=772 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=119
+12-22 01:50:01  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=112 耗时=0ms 格=0 视频页=true 清底带=0 遍历=777 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=124
+12-22 01:50:01  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=1ms
+12-22 01:50:01  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=1ms 竖条允许=true
+12-22 01:50:01  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=1ms 格=0 视频页=true 清底带=0 遍历=777 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=124
+12-22 01:50:01  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms
+12-22 01:50:01  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms 格=0 视频页=true 清底带=0 遍历=777 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=124
+12-22 01:50:01  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms 竖条允许=true
+12-22 01:50:03  I [抖音] Dock:抖音竖玻璃条补认缺颗 rect=Rect(1082, 1969 - 1280, 2197)
+12-22 01:50:03  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms
+12-22 01:50:03  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms 竖条允许=true
+12-22 01:50:03  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=0ms 格=0 视频页=true 清底带=0 遍历=777 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=124
+12-22 01:50:03  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=1ms
+12-22 01:50:03  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=1ms 竖条允许=true
+12-22 01:50:03  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=117 耗时=1ms 格=0 视频页=true 清底带=0 遍历=777 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=124
+12-22 01:50:03  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=113 耗时=0ms
+12-22 01:50:03  I [抖音] 抖音:底色 摘背景=1 压底色带=0
+12-22 01:50:03  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=113 耗时=0ms 竖条允许=false
+12-22 01:50:03  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=113 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:03  I [抖音] Dock:Dock采样路 帧=false 合成优先=false 纹理层=false Surface层=false 视频页=false 停采=false ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样路=预模糊位图合成优先(painter不盖)+玻璃blur8/vibrancy/lens alpha=255
+12-22 01:50:03  I [抖音] 抖音:底色 摘背景=0 压底色带=0
+12-22 01:50:03  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=0ms
+12-22 01:50:03  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=0ms 竖条允许=false
+12-22 01:50:03  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:04  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=1ms
+12-22 01:50:04  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=1ms 竖条允许=false
+12-22 01:50:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:04  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=0ms
+12-22 01:50:04  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=0ms 竖条允许=false
+12-22 01:50:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=86 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:04  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样路=预模糊位图合成优先(painter不盖)+玻璃blur8/vibrancy/lens alpha=255 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 01:50:04  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=315 耗时=1ms
+12-22 01:50:04  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=315 耗时=1ms 竖条允许=false
+12-22 01:50:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=315 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:04  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=1ms
+12-22 01:50:04  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=1ms 竖条允许=false
+12-22 01:50:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:04  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=0ms
+12-22 01:50:04  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=0ms 竖条允许=false
+12-22 01:50:04  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:04  I [抖音] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-22 01:50:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=0ms
+12-22 01:50:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=0ms 竖条允许=false
+12-22 01:50:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=1ms
+12-22 01:50:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=1ms 竖条允许=false
+12-22 01:50:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=2ms
+12-22 01:50:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=2ms 竖条允许=false
+12-22 01:50:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=320 耗时=2ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=88 耗时=0ms
+12-22 01:50:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=88 耗时=0ms 竖条允许=false
+12-22 01:50:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=88 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:05  I [抖音] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-22 01:50:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=1ms
+12-22 01:50:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=1ms 竖条允许=false
+12-22 01:50:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:05  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=0ms
+12-22 01:50:05  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=0ms 竖条允许=false
+12-22 01:50:05  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:07  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=1ms
+12-22 01:50:07  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=1ms 竖条允许=false
+12-22 01:50:07  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:07  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=326 耗时=0ms
+12-22 01:50:07  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=326 耗时=0ms 竖条允许=false
+12-22 01:50:07  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=326 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:07  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=333 耗时=0ms
+12-22 01:50:07  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=333 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:07  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=333 耗时=0ms 竖条允许=false
+12-22 01:50:07  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=333 耗时=1ms
+12-22 01:50:07  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=333 耗时=1ms 竖条允许=false
+12-22 01:50:07  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=333 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:07  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=1ms
+12-22 01:50:07  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=1ms 竖条允许=false
+12-22 01:50:07  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:08  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=2ms
+12-22 01:50:08  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=2ms 竖条允许=false
+12-22 01:50:08  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=2ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:08  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=1ms
+12-22 01:50:08  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=1ms 竖条允许=false
+12-22 01:50:08  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:08  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=0ms
+12-22 01:50:08  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=0ms 竖条允许=false
+12-22 01:50:08  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=310 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:08  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=88 耗时=1ms
+12-22 01:50:08  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=88 耗时=1ms 竖条允许=false
+12-22 01:50:08  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=88 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:08  I [抖音] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-22 01:50:08  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=88 耗时=0ms
+12-22 01:50:08  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=88 耗时=0ms 竖条允许=false
+12-22 01:50:08  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=88 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:08  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=1ms
+12-22 01:50:08  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=1ms 竖条允许=false
+12-22 01:50:08  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=1ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:08  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=0ms
+12-22 01:50:08  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=0ms 竖条允许=false
+12-22 01:50:08  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=87 耗时=0ms 格=3 视频页=false  非视频页已还原 目标底边=2460
+12-22 01:50:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=93 耗时=0ms
+12-22 01:50:09  I [抖音] 抖音:底色 摘背景=1 压底色带=0
+12-22 01:50:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=93 耗时=0ms 竖条允许=true
+12-22 01:50:09  I [抖音] Dock:抖音竖玻璃条补认缺颗 rect=Rect(1082, 1969 - 1280, 2197)
+12-22 01:50:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=93 耗时=0ms 格=0 视频页=true 清底带=1 遍历=753 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=100
+12-22 01:50:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=93 耗时=0ms 格=0 视频页=true 清底带=0 遍历=780 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=127
+12-22 01:50:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=120 耗时=0ms
+12-22 01:50:09  I [抖音] 抖音:底色 摘背景=0 压底色带=0
+12-22 01:50:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=120 耗时=0ms 竖条允许=true
+12-22 01:50:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=120 耗时=0ms 格=0 视频页=true 清底带=0 遍历=780 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=127
+12-22 01:50:09  I [抖音] Dock:Dock采样路 帧=false 合成优先=true 纹理层=false Surface层=false 视频页=true 停采=false ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样路=预模糊位图合成优先(painter不盖)+玻璃blur8/vibrancy/lens alpha=255
+12-22 01:50:09  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样路=预模糊位图合成优先(painter不盖)+玻璃blur8/vibrancy/lens alpha=255 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 01:50:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=123 耗时=0ms
+12-22 01:50:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=123 耗时=0ms 竖条允许=true
+12-22 01:50:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=123 耗时=0ms 格=0 视频页=true 清底带=0 遍历=778 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=130
+12-22 01:50:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=228 耗时=0ms
+12-22 01:50:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=228 耗时=0ms 竖条允许=true
+12-22 01:50:09  I [抖音] Dock:抖音竖玻璃条未认到 counts=0 预算余=3545
+12-22 01:50:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=228 耗时=0ms 格=0 视频页=true 清底带=0 遍历=876 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=287
+12-22 01:50:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=228 耗时=0ms 格=0 视频页=true 清底带=0 遍历=810 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=262
+12-22 01:50:09  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=201 耗时=1ms
+12-22 01:50:09  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=201 耗时=1ms 竖条允许=true
+12-22 01:50:09  I [抖音] Dock:抖音竖玻璃条未认到 counts=0 预算余=3641
+12-22 01:50:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=201 耗时=1ms 格=0 视频页=true 清底带=0 遍历=797 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=262
+12-22 01:50:09  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=201 耗时=1ms 格=0 视频页=true 清底带=0 遍历=783 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=262
+12-22 01:50:10  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=212 耗时=0ms
+12-22 01:50:10  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=212 耗时=0ms 竖条允许=true
+12-22 01:50:10  I [抖音] Dock:抖音竖玻璃条未认到 counts=0 预算余=3592
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=212 耗时=0ms 格=0 视频页=true 清底带=0 遍历=867 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=301
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=212 耗时=0ms 格=0 视频页=true 清底带=0 遍历=868 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=301
+12-22 01:50:10  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=207 耗时=0ms
+12-22 01:50:10  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=207 耗时=0ms 竖条允许=true
+12-22 01:50:10  I [抖音] Dock:抖音竖玻璃条未认到 counts=1 预算余=3192
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=207 耗时=0ms 格=0 视频页=true 清底带=0 遍历=1267 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=306
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=207 耗时=0ms 格=0 视频页=true 清底带=0 遍历=715 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=256
+12-22 01:50:10  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=0ms
+12-22 01:50:10  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=0ms 竖条允许=true
+12-22 01:50:10  I [抖音] Dock:抖音竖玻璃条未认到 counts=1 预算余=3785
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=0ms 格=0 视频页=true 清底带=0 遍历=715 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=256
+12-22 01:50:10  I [抖音] 抖音:页面状态 频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=1ms
+12-22 01:50:10  I [抖音] 抖音:竖条判定 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=1ms 竖条允许=true
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=1ms 格=0 视频页=true 清底带=0 遍历=715 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=256
+12-22 01:50:10  I [抖音] Dock:抖音竖玻璃条未认到 counts=1 预算余=3530
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=0ms 格=0 视频页=true 清底带=0 遍历=970 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=261
+12-22 01:50:10  I [抖音] 抖音:Dock收起状态=收成圆按钮 原因=视频上滑
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=0ms 格=0 视频页=true 清底带=0 遍历=962 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=260
+12-22 01:50:10  I [抖音] Dock:抖音竖玻璃条未认到 counts=2 预算余=3538
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=1ms 格=0 视频页=true 清底带=0 遍历=962 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=260
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=1ms 格=0 视频页=true 清底带=0 遍历=968 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=261
+12-22 01:50:10  I [抖音] 抖音:控件抬高 页面=频道=无 商城=false 团购=false 侧边栏=false 评论面板=false 消息输入=false 聊天=false(输入=false 按住说话=false 发送=false 列表信号=0) 消息列表=false 主页=false 主页作品页=false(搜作品=false 作品数=false 关注钮=false 获赞=false 粉丝=false 私信=false 关注钮形=false 否决=false 类名=com.ss.android.ugc.aweme.main.MainActivity) 视频证据=false 评论信号=(输入=false 发送=false 强标题=false 弱标题=false 面板输入框=false 面板类=false 视频缩=false 回复=0) 扫描=164 耗时=0ms 格=0 视频页=true 清底带=0 遍历=968 目标底边=2460 Dock顶=2473 抬高=0 候选=0 遍历=261
