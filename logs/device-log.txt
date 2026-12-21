@@ -1,4 +1,4 @@
-HoverBar 0.2.59 设备日志 · 上传于 2026-12-21 12:21:44
+HoverBar 0.2.59 设备日志 · 上传于 2026-12-21 12:21:59
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-21 05:32:30  I [抖音] Dock:入口心跳 进程=com.ss.android.ugc.aweme 文件开关=关/读不到
@@ -475,3 +475,23 @@ HoverBar 0.2.59 设备日志 · 上传于 2026-12-21 12:21:44
 12-21 12:21:39  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
 12-21 12:21:39  I [抖音] Dock:竖条采样路 帧=true 纹理层=true 纹理路=true 黑=false 位图=true 换区域 310x1127 · 310x1127 · 视频层 1 · alpha 255 · luma 79 · 采样帧龄 -1ms
 12-21 12:21:39  I [抖音] 背景采样: frame · ok · 310x1127 · 视频层 1 · alpha 255 · luma 79 · 采样帧龄 -1ms
+12-21 12:21:44  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 94 · 采样帧龄 -1ms
+12-21 12:21:44  I [抖音] 抖音上游:LiquidTab Douyin live bottom gradient matched by structure
+12-21 12:21:44  I [抖音] 背景采样: frame · ok · 310x1127 · 视频层 1 · alpha 255 · luma 95 · 采样帧龄 -1ms
+12-21 12:21:49  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 80 · 采样帧龄 -1ms
+12-21 12:21:49  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1099, 1543 - 1261, 2410) 边距=8dp 计数=[14.6万, 1.2万, 8726]
+12-21 12:21:49  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1099, 1542 - 1261, 2409) 边距=8dp 计数=[14.6万, 1.2万, 8726]
+12-21 12:21:50  I [抖音] 背景采样: frame · ok · 310x1127 · 视频层 1 · alpha 255 · luma 74 · 采样帧龄 -1ms
+12-21 12:21:52  I [抖音] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 停采=false ok · 1280x429 · 视频层 1 · alpha 0 · luma 0 · 采样帧龄 -1ms
+12-21 12:21:52  W [抖音] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-21 12:21:52  I [抖音] 背景采样: frame · ok · 310x1127 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 12:21:52  I [抖音] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 停采=false ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-21 12:21:52  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-21 12:21:54  I [抖音] Dock:抖音竖玻璃条未认到 counts=2 预算余=5334
+12-21 12:21:57  I [抖音] 背景采样：检测到视频层 1 个（KeepSurfaceTextureView）
+12-21 12:21:57  I [抖音] 背景采样: frame · ok · 310x1127 · 视频层 1 · alpha 8 · luma 5 · 采样帧龄 -1ms
+12-21 12:21:57  I [抖音] Dock:抖音竖玻璃条未认到 counts=2 预算余=5326
+12-21 12:21:57  I [抖音] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=true 停采=false ok · 1280x429 · 视频层 1 · alpha 255 · luma 74 · 采样帧龄 -1ms
+12-21 12:21:57  I [抖音] 背景采样: frame · ok · 1280x429 · 视频层 1 · alpha 255 · luma 74 · 采样帧龄 -1ms
+12-21 12:21:57  I [抖音] Dock:抖音竖玻璃条缺颗诊断 counts=4 items=3 sorted=3 texts=[14.6万, 1.2万, 8726]
+12-21 12:21:57  I [抖音] Dock:抖音竖玻璃条=3 rect=Rect(1100, 1538 - 1262, 2407) 边距=8dp 计数=[14.6万, 1.2万, 8726]
