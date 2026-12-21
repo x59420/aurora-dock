@@ -336,9 +336,7 @@ public abstract class HostAdapter {
 
     /**
      * 这一家不走平台 LiquidTabPort 的通用三手（清外壳 chrome / 回收占位 /
-     * 扫底栏带）。抖音声明：它的页面逻辑全在移植层（DouyinBridge.apply，
-     * 经 applyChrome 分发），平台通用清扫再叠一层只会和上游打架
-     * （2026-12-17 用户定删自家、其它完全一致后审计发现这两手还在跑）。
+     * 扫底栏带）。抖音页面逻辑全在自家分类，平台通用清扫不叠加。
      * 打开后 LiquidTabPort 只转发 applyChrome，其余一手都不碰。
      */
     public boolean skipLiquidTabPort() { return false; }

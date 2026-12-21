@@ -382,10 +382,11 @@ public final class AlipayChrome {
         }
 
         int maxExt = barH + (int) (128f * d);
+        int tab = selectedTab(bar);
         StringBuilder detail = new StringBuilder();
         int expanded = 0;
         for (Cand c : chain) {
-            int ext = expand(c, root, bar, rootH, maxExt, barH, d, st);
+            int ext = expand(c, root, bar, rootH, maxExt, barH, d, st, tab);
             Saved svd = st.saved.get(c.v);
             if (detail.length() > 0) detail.append(' ');
             detail.append(c.v.getClass().getSimpleName())
@@ -411,7 +412,6 @@ public final class AlipayChrome {
         String raisedDetail = raiseControls
                 ? raiseAnchoredControls(st, chosen, bar, rootH, d) : "视频保留原生不抬";
 
-        int tab = selectedTab(bar);
         String sig = tab + "|" + expanded + "|" + detail + "|"
                 + skip[0] + "," + skip[1] + "," + skip[2] + ","
                 + skip[3] + "," + skip[4] + "|" + restored
@@ -450,7 +450,7 @@ public final class AlipayChrome {
      */
     private static int expand(Cand c, ViewGroup root, ViewGroup bar,
                               int rootH, int maxExt, int barH, float d,
-                              State st) {
+                              State st, int tab) {
         View page = c.v;
         try {
             ViewGroup.LayoutParams lp = page.getLayoutParams();
@@ -482,6 +482,19 @@ public final class AlipayChrome {
             }
             int desiredH = rootH - Math.max(0, c.top);
             int ext = desiredH - sv.nativeH;
+            // 首页频道行被顶栏遮（用户 2026-12-21 13:14 两图对照，日志
+            // 13:08/13:14 格=0）：链里有一层 RelativeLayout 1280x2447
+            // 要 ext325 才补到屏底（其余层 ext65 正好导航条那截），
+            // 把它拉长 325px 会把整页内容往上顶、频道行钻到黄色顶栏
+            // 底下，Dock 后采到的也是这层白底（luma 240）。只在首页
+            // 格 0 封顶：延伸超过底栏高+32dp 的层不扩（已扩的还原），
+            // 其余 ext65 的层照常铺底、内容从 Dock 后过；理财/视频/
+            // 消息/我的页口径不动。
+            if (tab == 0 && ext > barH + (int) (32f * d)) {
+                if (sv.ext != 0) restoreValues(page, sv);
+                st.saved.remove(page);
+                return 0;
+            }
             if (ext <= 0 || ext > maxExt) {
                 // 已扩过但现在算不出合理延伸（宿主改了结构/顶
                 // 边）：还原旧账，不留旧 desiredH 被监听顶回去。

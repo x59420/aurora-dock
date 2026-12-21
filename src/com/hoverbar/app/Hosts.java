@@ -363,7 +363,7 @@ public final class Hosts {
 
     /**
      * 走平台 LiquidTabPort 通用三手的宿主：登记在案、非专用控制器、
-     * 且没声明 skipLiquidTabPort（抖音声明了——页面逻辑全在移植层，
+     * 且没声明 skipLiquidTabPort（抖音页面逻辑全在自家分类，
      * 平台通用清扫不许再叠，2026-12-17）。
      */
     public static boolean liquidPorted(String pkg) {

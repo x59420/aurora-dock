@@ -21,6 +21,9 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lp) {
         if (lp == null) return;
+        // 电信壳检测实验（2026-12-21）：字面量包名最先分发，进电信入口前
+        // 不求值任何别家 Assets.PKG。还闪=与分发顺序无关，指向壳扫注入本身。
+        if ("com.ct.client".equals(lp.packageName)) { com.hoverbar.app.apps.telecom.TelecomEntry.install(lp); return; }
         if (com.hoverbar.app.apps.qq.QqEntry.HOST.equals(lp.packageName)) { com.hoverbar.app.apps.qq.QqEntry.install(lp); return; }
         if (com.hoverbar.app.apps.dewu.DewuAssets.PKG.equals(lp.packageName)) { com.hoverbar.app.apps.dewu.DewuEntry.install(lp); return; }
         if (com.hoverbar.app.apps.xhs.XhsAssets.PKG.equals(lp.packageName)) { com.hoverbar.app.apps.xhs.XhsEntry.install(lp); return; }
@@ -35,7 +38,6 @@ public final class WxEntry implements IXposedHookLoadPackage, IXposedHookZygoteI
         if (com.hoverbar.app.apps.pdd.PddAssets.PKG.equals(lp.packageName)) { com.hoverbar.app.apps.pdd.PddEntry.install(lp); return; }
         if (com.hoverbar.app.apps.simu.SimuAssets.PKG.equals(lp.packageName)) { com.hoverbar.app.apps.simu.SimuEntry.install(lp); return; }
         if (com.hoverbar.app.apps.taobao.TaobaoAssets.PKG.equals(lp.packageName)) { com.hoverbar.app.apps.taobao.TaobaoEntry.install(lp); return; }
-        if (com.hoverbar.app.apps.telecom.TelecomAssets.PKG.equals(lp.packageName)) { com.hoverbar.app.apps.telecom.TelecomEntry.install(lp); return; }
         if (com.hoverbar.app.apps.tencentpioneer.TxfAssets.PKG.equals(lp.packageName)) { com.hoverbar.app.apps.tencentpioneer.TxfEntry.install(lp); return; }
         if (com.hoverbar.app.apps.tieba.TiebaAssets.PKG.equals(lp.packageName)) { com.hoverbar.app.apps.tieba.TiebaEntry.install(lp); return; }
         if (com.hoverbar.app.apps.unicom.UnicomAssets.PKG.equals(lp.packageName)) { com.hoverbar.app.apps.unicom.UnicomEntry.install(lp); return; }

@@ -24,6 +24,10 @@ public final class SettingsRequestReceiver extends BroadcastReceiver {
             if (!SettingsSync.REQUEST_ACTION.equals(intent.getAction())) return;
             String requester = intent.getStringExtra("requester");
             if (requester == null || !Hosts.isHost(requester)) return;
+            // 广播兜底的宿主 Provider 查询读不到、打不了判活戳，
+            // 这条路收到请求同样是模块在宿主里跑着，补打戳给状态卡
+            // （2026-12-21 心跳改良，状态卡只动这一处）。
+            DockPrefs.stampHostSeen(context);
             SettingsSync.pushCurrent(context, requester);
         } catch (Throwable ignored) {
         }
