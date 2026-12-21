@@ -42,6 +42,8 @@ public final class DouyinSideRail {
     // 缓存，没变不重抓、不重算墨迹。
     private static List<View> cachedItems;
     private static List<TextView> cachedCounts;
+    private static List<String> cachedSources;
+    private static long lastFullScanAt;
     private static Bitmap[] cachedBitmaps;
     private static Rect[] cachedInkOffsets;
     private static String[] cachedBitmapKeys;
@@ -52,12 +54,26 @@ public final class DouyinSideRail {
     private DouyinSideRail() {
     }
 
+    /** 页面切换/点击后强制重认：清保持与全扫节流，下一帧就判新页面。 */
+    public static void requestRescan() {
+        lastGood = null;
+        lastFullScanAt = 0L;
+    }
+
+    /** 非视频页撤竖条时清保持，返回视频页重新认，不顶旧位置。 */
+    public static void invalidateLastGood() {
+        lastGood = null;
+    }
+
     public static DouyinSideRailData scan(Activity act) {
         DouyinSideRailData rail = scanInner(act);
         if (rail == null) {
-            // 防闪烁：认漏一两扫先保持上次好竖条（800ms），不整条消失。
+            // 防闪烁只保持 240ms（约两扫），且缓存控件还活着在右列
+            // 才保持；旧版 800ms 无条件保持就是切页后竖条迟迟不撤、
+            // 位置还顶着上一页（用户 15:15 显隐不及时）。
             if (lastGood != null
-                    && SystemClock.uptimeMillis() - lastGoodAt < 800L) {
+                    && SystemClock.uptimeMillis() - lastGoodAt < 240L
+                    && cachedStillInRail(act)) {
                 return lastGood;
             }
             // 离开视频页超过 2.5 秒再回来，控件缓存作废重新认。
@@ -65,6 +81,7 @@ public final class DouyinSideRail {
                     && SystemClock.uptimeMillis() - lastSeenAt > 2500L) {
                 cachedItems = null;
                 cachedCounts = null;
+                cachedSources = null;
                 cachedBitmaps = null;
                 cachedInkOffsets = null;
                 cachedBitmapKeys = null;
@@ -88,55 +105,68 @@ public final class DouyinSideRail {
             int[] loc = new int[2];
 
             // 快跟：缓存控件还活着就直接用，只读当前位置/文字。
+            // 一颗失效只丢一颗（旧版整组作废全扫，预算被屏外页吃掉
+            // 就整条不出，识别不强）；剩 >=3 颗照常出。
             if (cachedItems != null && cachedCounts != null
                     && cachedItems.size() == cachedCounts.size()
                     && cachedItems.size() >= 3) {
                 List<View> items = new ArrayList<>();
                 List<String> texts = new ArrayList<>();
-                boolean valid = true;
+                List<String> sources = new ArrayList<>();
                 for (int i = 0; i < cachedItems.size(); i++) {
                     View item = cachedItems.get(i);
                     TextView tv = cachedCounts.get(i);
+                    String source = cachedSources != null
+                            && i < cachedSources.size()
+                            ? cachedSources.get(i) : "缓存";
                     if (!item.isAttachedToWindow() || !item.isShown()
                             || item.getAlpha() < 0.1f
                             || item.getWidth() <= 0 || item.getHeight() <= 0) {
-                        valid = false;
-                        break;
+                        continue;
                     }
                     CharSequence cs = tv == null ? null : tv.getText();
                     String text = cs == null ? "" : cs.toString().trim();
-                    if (tv != null && !isCountText(text)) {
-                        valid = false;
-                        break;
+                    // 计数变样（如分享计数变「分享」文案）不整组作废：
+                    // 有语义角色就留，没角色才丢这一颗。
+                    if (tv != null && !isCountText(text)
+                            && roleOf(source).isEmpty()
+                            && roleOfItem(item).isEmpty()) {
+                        continue;
                     }
                     item.getLocationInWindow(loc);
                     int cx = loc[0] + item.getWidth() / 2;
                     int cy = loc[1] + item.getHeight() / 2;
                     if (cx < w * 0.78f || cy < h * 0.20f || cy > h * 0.95f) {
-                        valid = false;
-                        break;
+                        continue;
                     }
                     items.add(item);
                     texts.add(text);
+                    sources.add(source.startsWith("缓存")
+                            ? source : "缓存:" + source);
                 }
-                if (valid) {
-                    DouyinSideRailData rail = buildRail(items, texts, w, h, d);
+                if (items.size() >= 3) {
+                    DouyinSideRailData rail = buildRail(items, texts, sources, w, h, d);
                     if (rail != null) return rail;
                 }
-                cachedItems = null;
-                cachedCounts = null;
-                cachedBitmaps = null;
-                cachedInkOffsets = null;
-                cachedBitmapKeys = null;
+                // 缓存凑不齐才全扫；全扫节流防认不到时每帧烧预算，
+                // 点击/切页 requestRescan 会清节流立刻重认。
+                if (SystemClock.uptimeMillis() - lastFullScanAt < 90L) {
+                    return null;
+                }
+            } else if (SystemClock.uptimeMillis() - lastFullScanAt < 90L
+                    && lastFullScanAt != 0L) {
+                return null;
             }
+            lastFullScanAt = SystemClock.uptimeMillis();
 
             // 1) 找右侧数字计数 TextView + 语义提示控件（评论计数常
             // 漏扫，contentDescription 带评论/点赞/收藏/分享的也认）。
             List<TextView> counts = new ArrayList<>();
             List<View> semantic = new ArrayList<>();
+            List<String> semanticRoles = new ArrayList<>();
             ArrayDeque<View> queue = new ArrayDeque<>();
             queue.add(decor);
-            int budget = 3000;
+            int budget = 4500;
             while (!queue.isEmpty() && budget-- > 0) {
                 View v = queue.poll();
                 if (v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.1f) continue;
@@ -153,15 +183,21 @@ public final class DouyinSideRail {
                     for (int i = 0; i < g.getChildCount(); i++) queue.add(g.getChildAt(i));
                 }
                 CharSequence cd = v.getContentDescription();
-                if (cd != null && v.getWidth() > 0) {
-                    String cds = cd.toString();
-                    if (cds.contains("评论") || cds.contains("点赞")
-                            || cds.contains("收藏") || cds.contains("分享")) {
-                        v.getLocationInWindow(loc);
-                        int scx = loc[0] + v.getWidth() / 2;
-                        int scy = loc[1] + v.getHeight() / 2;
-                        if (scx >= w * 0.78f && scy >= h * 0.20f
-                                && scy <= h * 0.95f) semantic.add(v);
+                String role = cd == null ? "" : roleOf(cd.toString());
+                if (role.isEmpty() && v instanceof TextView) {
+                    CharSequence lt = ((TextView) v).getText();
+                    String label = lt == null ? "" : lt.toString().trim();
+                    // 分享等无计数时常只有文案标签，短文案命中角色也认。
+                    if (label.length() <= 6) role = roleOf(label);
+                }
+                if (!role.isEmpty() && v.getWidth() > 0) {
+                    v.getLocationInWindow(loc);
+                    int scx = loc[0] + v.getWidth() / 2;
+                    int scy = loc[1] + v.getHeight() / 2;
+                    if (scx >= w * 0.78f && scy >= h * 0.20f
+                            && scy <= h * 0.95f) {
+                        semantic.add(v);
+                        semanticRoles.add(role);
                     }
                 }
                 if (!(v instanceof TextView) || v.getWidth() <= 0) continue;
@@ -173,7 +209,7 @@ public final class DouyinSideRail {
                 int cx = loc[0] + v.getWidth() / 2;
                 int cy = loc[1] + v.getHeight() / 2;
                 // 右侧一列：中心在屏宽 80% 以右；纵向避开顶部频道栏与底栏。
-                if (cx < w * 0.80f || cy < h * 0.28f || cy > h * 0.90f) continue;
+                if (cx < w * 0.78f || cy < h * 0.24f || cy > h * 0.92f) continue;
                 counts.add((TextView) v);
             }
             if (counts.size() < 3 && semantic.size() < 3) {
@@ -190,14 +226,18 @@ public final class DouyinSideRail {
             List<View> items = new ArrayList<>();
             List<TextView> itemCounts = new ArrayList<>();
             List<String> texts = new ArrayList<>();
+            List<String> sources = new ArrayList<>();
             for (TextView tv : counts) {
                 View item = climbToItem(tv, w, d);
                 if (item == null || items.contains(item)) continue;
                 items.add(item);
                 itemCounts.add(tv);
                 texts.add(tv.getText().toString().trim());
+                String role = roleOfItem(item);
+                sources.add("计数" + (role.isEmpty() ? "" : ":" + role));
             }
-            for (View sv : semantic) {
+            for (int si = 0; si < semantic.size(); si++) {
+                View sv = semantic.get(si);
                 View item = sv;
                 // 语义节点可能是图标本身，爬一层到控件格。
                 if (item.getParent() instanceof View) {
@@ -223,6 +263,7 @@ public final class DouyinSideRail {
                 items.add(item);
                 itemCounts.add(null);
                 texts.add("");
+                sources.add("语义cd:" + semanticRoles.get(si));
             }
             if (items.size() < 3) {
                 String diag = "竖条缺颗不罩玻璃 counts=" + counts.size()
@@ -235,7 +276,9 @@ public final class DouyinSideRail {
                 return null;
             }
 
-            // 3) 纵向对齐成列才算：中心 x 互相差 <28dp、相邻间距 <150dp。
+            // 3) 纵向对齐成列才算：从每颗起链选最优列（旧版贪心
+            // 第一颗是杂计数就把真列全跳过、超 6 颗整条放弃，
+            // 识别不强）。链评分：颗数优先、角色齐次之、间距匀。
             List<Rect> rects = new ArrayList<>();
             for (View item : items) {
                 item.getLocationInWindow(loc);
@@ -249,25 +292,55 @@ public final class DouyinSideRail {
                     return rects.get(a).top - rects.get(b).top;
                 }
             });
+            List<Integer> bestChain = null;
+            int bestScore = -1;
+            for (int startAt = 0; startAt < order.size(); startAt++) {
+                List<Integer> chain = new ArrayList<>();
+                for (int oi = startAt; oi < order.size(); oi++) {
+                    int idx = order.get(oi);
+                    Rect r = rects.get(idx);
+                    if (!chain.isEmpty()) {
+                        Rect prev = rects.get(chain.get(chain.size() - 1));
+                        if (r.top < prev.bottom - 4) continue;
+                        if (Math.abs(r.centerX() - prev.centerX()) > 36f * d) continue;
+                        if (r.top - prev.bottom > 190f * d) continue;
+                    }
+                    chain.add(idx);
+                }
+                if (chain.size() < 3) continue;
+                // 超 5 颗取角色最齐的连续 5 颗窗口，不整条放弃。
+                for (int win = 0; win + 3 <= chain.size(); win++) {
+                    int len = Math.min(5, chain.size() - win);
+                    if (len < 3) break;
+                    java.util.Set<String> roles = new java.util.HashSet<>();
+                    for (int k = win; k < win + len; k++) {
+                        String role = roleOf(sources.get(chain.get(k)));
+                        if (!role.isEmpty()) roles.add(role);
+                    }
+                    int score = len * 10 + roles.size() * 6;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestChain = new ArrayList<>(
+                                chain.subList(win, win + len));
+                    }
+                    if (len == chain.size()) break;
+                }
+            }
             List<View> sortedItems = new ArrayList<>();
             List<TextView> sortedCounts = new ArrayList<>();
             List<Rect> sortedRects = new ArrayList<>();
             List<String> sortedTexts = new ArrayList<>();
-            for (int i : order) {
-                Rect r = rects.get(i);
-                if (!sortedRects.isEmpty()) {
-                    Rect prev = sortedRects.get(sortedRects.size() - 1);
-                    // 同一颗控件的重复计数（图标角标+计数）纵向重叠，只留一个。
-                    if (r.top < prev.bottom - 4) continue;
-                    if (Math.abs(r.centerX() - prev.centerX()) > 36f * d) continue;
-                    if (r.top - prev.bottom > 190f * d) continue;
+            List<String> sortedSources = new ArrayList<>();
+            if (bestChain != null) {
+                for (int i : bestChain) {
+                    sortedItems.add(items.get(i));
+                    sortedCounts.add(itemCounts.get(i));
+                    sortedRects.add(rects.get(i));
+                    sortedTexts.add(texts.get(i));
+                    sortedSources.add(sources.get(i));
                 }
-                sortedItems.add(items.get(i));
-                sortedCounts.add(itemCounts.get(i));
-                sortedRects.add(r);
-                sortedTexts.add(texts.get(i));
             }
-            if (sortedItems.size() < 3 || sortedItems.size() > 6) return null;
+            if (sortedItems.size() < 3) return null;
 
             // 缺颗补认（截图 8302/8303：竖条只有赞/收藏/分享，评论不见）：
             // 评论计数常被扫描漏掉（文字形态/容器尺寸对不上判据），列里
@@ -277,12 +350,15 @@ public final class DouyinSideRail {
                 for (int i = 1; i < sortedRects.size(); i++) {
                     Rect prev = sortedRects.get(i - 1);
                     Rect next = sortedRects.get(i);
-                    if (next.top - prev.bottom < 80f * d) continue;
+                    if (next.top - prev.bottom < 64f * d) continue;
                     View missing = findMissingItem(decor, prev, next, w, d);
                     if (missing != null && !sortedItems.contains(missing)) {
                         sortedItems.add(i, missing);
                         sortedCounts.add(i, null);
                         sortedTexts.add(i, "");
+                        sortedSources.add(i, "补认空档"
+                                + (roleOfItem(missing).isEmpty() ? ""
+                                        : ":" + roleOfItem(missing)));
                         int[] ml = new int[2];
                         missing.getLocationInWindow(ml);
                         sortedRects.add(i, new Rect(ml[0], ml[1],
@@ -306,10 +382,11 @@ public final class DouyinSideRail {
             }
             cachedItems = sortedItems;
             cachedCounts = sortedCounts;
+            cachedSources = sortedSources;
             cachedBitmaps = null;
             cachedInkOffsets = null;
             cachedBitmapKeys = null;
-            return buildRail(sortedItems, sortedTexts, w, h, d);
+            return buildRail(sortedItems, sortedTexts, sortedSources, w, h, d);
         } catch (Throwable t) {
             return null;
         }
@@ -320,6 +397,7 @@ public final class DouyinSideRail {
      * 位图按文字+选中/激活态+尺寸缓存，没变不重抓（逐帧快跟不烧主线程）。
      */
     private static DouyinSideRailData buildRail(List<View> sortedItems, List<String> sortedTexts,
+                                      List<String> sortedSources,
                                       int w, int h, float d) {
         int n = sortedItems.size();
         if (n < 3 || n > 6) return null;
@@ -346,6 +424,7 @@ public final class DouyinSideRail {
         List<Bitmap> keptBitmaps = new ArrayList<>();
         List<Rect> keptRects = new ArrayList<>();
         List<String> keptTexts = new ArrayList<>();
+        List<String> keptSources = new ArrayList<>();
         Rect ink = null;
         for (int i = 0; i < n; i++) {
             View item = sortedItems.get(i);
@@ -375,6 +454,8 @@ public final class DouyinSideRail {
             keptBitmaps.add(cachedBitmaps[i]);
             keptRects.add(sortedRects.get(i));
             keptTexts.add(sortedTexts.get(i));
+            keptSources.add(i < sortedSources.size()
+                    ? sortedSources.get(i) : "未知");
             Rect placed = new Rect(b);
             placed.offset(sortedRects.get(i).left, sortedRects.get(i).top);
             if (ink == null) ink = placed;
@@ -412,11 +493,13 @@ public final class DouyinSideRail {
             lastSig = logSig;
             Glass.logPublic("Dock:抖音竖玻璃条=" + keptBitmaps.size()
                     + "/" + n + " rect=" + rail + " 边距=" + Math.round(pad / d)
-                    + "dp 计数=" + keptTexts + " 坐标=" + keptRects);
+                    + "dp 计数=" + keptTexts + " 来源=" + keptSources
+                    + " 坐标=" + keptRects);
         }
         return new DouyinSideRailData(rail,
                 keptRects.toArray(new Rect[0]),
-                keptBitmaps.toArray(new Bitmap[0]), sig);
+                keptBitmaps.toArray(new Bitmap[0]), sig,
+                "来源=" + keptSources + " 计数=" + keptTexts);
     }
 
     /** 空档里补认缺的那颗控件（评论）：右列对齐、可点或带图标。 */
@@ -444,6 +527,7 @@ public final class DouyinSideRail {
             if (Math.abs(cx - colCx) > 36f * d) continue;
             if (cy <= prev.bottom || cy >= next.top) continue;
             int score = 0;
+            if (!roleOfItem(v).isEmpty()) score += 3;
             if (v.isClickable()) score += 2;
             if (hasImage(v)) score += 2;
             if (v instanceof ViewGroup) score += 1;
@@ -470,14 +554,85 @@ public final class DouyinSideRail {
         return false;
     }
 
-    /** 计数文字：纯数字/小数/万（如 4919、37、1.2万、99+）。 */
+    /** 角色语义：点赞/评论/收藏/分享（含英文与 cd 里的计数后缀）。 */
+    private static String roleOf(String text) {
+        if (text == null) return "";
+        String t = text.toLowerCase(java.util.Locale.ROOT);
+        if (t.contains("点赞") || t.contains("like")) return "点赞";
+        if (t.contains("评论") || t.contains("comment")) return "评论";
+        if (t.contains("收藏") || t.contains("favorite")
+                || t.contains("favourite") || t.contains("collect")) return "收藏";
+        if (t.contains("分享") || t.contains("share")) return "分享";
+        return "";
+    }
+
+    /** 控件格内找角色：自身/子孙的 contentDescription 与短文案。 */
+    private static String roleOfItem(View item) {
+        if (item == null) return "";
+        ArrayDeque<View> queue = new ArrayDeque<>();
+        queue.add(item);
+        int budget = 40;
+        while (!queue.isEmpty() && budget-- > 0) {
+            View v = queue.poll();
+            CharSequence cd = v.getContentDescription();
+            String role = cd == null ? "" : roleOf(cd.toString());
+            if (!role.isEmpty()) return role;
+            if (v instanceof TextView) {
+                CharSequence cs = ((TextView) v).getText();
+                String label = cs == null ? "" : cs.toString().trim();
+                if (label.length() <= 6) {
+                    role = roleOf(label);
+                    if (!role.isEmpty()) return role;
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    queue.add(g.getChildAt(i));
+                }
+            }
+        }
+        return "";
+    }
+
+    /** 保持上次好竖条前复核：缓存控件还活着且仍在右列。 */
+    private static boolean cachedStillInRail(Activity act) {
+        try {
+            if (act == null || act.getWindow() == null
+                    || cachedItems == null || cachedItems.size() < 3) {
+                return false;
+            }
+            View decor = act.getWindow().getDecorView();
+            int w = decor.getWidth();
+            int h = decor.getHeight();
+            if (w <= 0 || h <= 0) return false;
+            int alive = 0;
+            int[] loc = new int[2];
+            for (View item : cachedItems) {
+                if (!item.isAttachedToWindow() || !item.isShown()
+                        || item.getAlpha() < 0.1f) continue;
+                item.getLocationInWindow(loc);
+                int cx = loc[0] + item.getWidth() / 2;
+                int cy = loc[1] + item.getHeight() / 2;
+                if (cx >= w * 0.78f && cy >= h * 0.20f && cy <= h * 0.95f) {
+                    alive++;
+                }
+            }
+            return alive >= 3;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 计数文字：纯数字/小数/万/亿（如 4919、37、1.2万、1.2亿、99+）。 */
     private static boolean isCountText(String text) {
         if (text.isEmpty() || text.length() > 8) return false;
         boolean digit = false;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c >= '0' && c <= '9') digit = true;
-            else if (c != '.' && c != ',' && c != '+' && c != '万' && c != 'w' && c != 'W') {
+            else if (c != '.' && c != ',' && c != '+' && c != '万' && c != '亿'
+                    && c != 'w' && c != 'W' && c != 'k' && c != 'K') {
                 return false;
             }
         }

@@ -21,11 +21,19 @@ public final class DouyinSideRailData {
     public final Bitmap[] items;
     /** 内容签名：矩形/计数/状态变了才重推渲染层。 */
     public final String sig;
+    /** 每颗命中来源诊断（计数/语义cd/补认空档+角色），日志判认颗强弱。 */
+    public final String diag;
 
     public DouyinSideRailData(Rect rect, Rect[] itemRects, Bitmap[] items, String sig) {
+        this(rect, itemRects, items, sig, "");
+    }
+
+    public DouyinSideRailData(Rect rect, Rect[] itemRects, Bitmap[] items, String sig,
+                              String diag) {
         this.rect = rect;
         this.itemRects = itemRects;
         this.items = items;
         this.sig = sig;
+        this.diag = diag == null ? "" : diag;
     }
 }

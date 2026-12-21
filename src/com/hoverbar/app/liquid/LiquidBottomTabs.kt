@@ -334,7 +334,15 @@ fun LiquidBottomTabs(
                             highlight = {
                                 Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
                             },
-                            onDrawSurface = { drawRect(containerColor) }
+                            // 胶囊采样层容器色按 capsuleSurfaceAlpha
+                            // 比例撤：默认 0.1 不变；QQ 动态格推 0 时
+                            // 采样层不再叠一层容器灰压图标原色。
+                            onDrawSurface = {
+                                drawRect(containerColor.copy(
+                                    alpha = containerColor.alpha
+                                        * (capsuleSurfaceAlpha / 0.1f)
+                                            .coerceIn(0f, 1f)))
+                            }
                         )
                         .then(interactiveHighlight?.modifier ?: Modifier)
                         .height(capsuleHeight)
@@ -435,7 +443,7 @@ fun LiquidBottomTabs(
                         }
                         .then(if (collapsed) Modifier else dampedDragAnimation.modifier)
                         .clip(Capsule())
-                        .background(accentColor.copy(alpha = 0.15f), Capsule())
+                        .background(accentColor.copy(alpha = 0.15f * (capsuleSurfaceAlpha / 0.1f).coerceIn(0f, 1f)), Capsule())
                         .height(capsuleHeight)
                         .fillMaxWidth(1f / tabsCount),
                     contentAlignment = Alignment.CenterStart,

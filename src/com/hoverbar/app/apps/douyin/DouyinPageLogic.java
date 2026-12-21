@@ -55,6 +55,9 @@ public final class DouyinPageLogic {
         /** 主页任一信号（搜作品/作品数/关注钮/获赞粉丝）：锁存解锁门。 */
         public boolean profileSignalAny;
         public String profileSignals = "";
+        /** 视频正证据：频道词或视频底部评论入口；主页漏扫时兜底撤竖条/停抬高。 */
+        public boolean feedEvidence;
+        public String commentSignals = "";
         public long scanCostMs;
         public int scanned;
 
@@ -67,11 +70,14 @@ public final class DouyinPageLogic {
 
         /** 右侧竖条只在视频频道。 */
         public boolean railAllowed(int selectedTab) {
-            if (profilePage || chatPage || commentPanel) return false;
+            // 竖条只许视频界面：主页任一信号在就撤（判定漏扫兜底），
+            // 且必须有视频正证据，频道认不到不再默认放行——别人主页
+            // 频道为空正是旧版竖条跑到主页的原因（用户 15:13）。
+            if (profilePage || profileSignalAny || chatPage
+                    || commentPanel) return false;
             if (blockSampling()) return false;
-            if (selectedTab == 1) return true;
-            if (selectedTab != 0) return false;
-            return channel.isEmpty() || FEED_CHANNELS.contains(channel);
+            if (selectedTab != 0 && selectedTab != 1) return false;
+            return feedEvidence;
         }
 
         public String describe() {
@@ -82,6 +88,8 @@ public final class DouyinPageLogic {
                     + "(" + chatSignals + ") 消息列表=" + messageList
                     + " 主页=" + profile + " 主页作品页=" + profilePage
                     + "(" + profileSignals + ")"
+                    + " 视频证据=" + feedEvidence
+                    + " 评论信号=(" + commentSignals + ")"
                     + " 扫描=" + scanned + " 耗时=" + scanCostMs + "ms";
         }
     }
@@ -356,6 +364,8 @@ public final class DouyinPageLogic {
         boolean worksCount = false;
         boolean followBtn = false;
         boolean profileStats = false;
+        boolean commentWeakTitle = false;
+        int replySignals = 0;
         while (!stack.isEmpty() && st.scanned < 3000) {
             View v = stack.pop();
             int depth = depths.pop();
@@ -400,6 +410,13 @@ public final class DouyinPageLogic {
                 if (cds.contains("发送消息") || cds.contains("发消息")) {
                     chatSend = true;
                 }
+                if (cds.contains("搜索") && cds.contains("作品")) {
+                    searchWorks = true;
+                }
+                if (cds.contains("关注他") || cds.contains("关注她")
+                        || cds.contains("已关注")) {
+                    followBtn = true;
+                }
             }
             if (!(v instanceof TextView) || !v.isShown()) continue;
             CharSequence cs = ((TextView) v).getText();
@@ -424,20 +441,36 @@ public final class DouyinPageLogic {
             if (text.contains("搜索") && text.contains("作品")) {
                 searchWorks = true;
             }
-            if (text.startsWith("作品")
-                    && text.replaceAll("[^0-9]", "").length() > 0) {
+            // 作品数常拆成「作品」+数字两个 TextView，精确词也算。
+            if (loc[1] < h * 0.6f && ("作品".equals(text)
+                    || (text.startsWith("作品")
+                    && text.replaceAll("[^0-9]", "").length() > 0))) {
                 worksCount = true;
             }
-            if (loc[1] < h * 0.25f && (text.contains("关注")
-                    && text.length() <= 6)) {
+            // 关注钮排除频道词「关注」本身（视频顶部频道就是它，
+            // 旧判据让视频页主页信号恒真）；主页是 +关注/已关注。
+            if (loc[1] < h * 0.35f && !"关注".equals(text)
+                    && (text.contains("关注") && text.length() <= 6)) {
                 followBtn = true;
             }
-            if ("获赞".equals(text) || "粉丝".equals(text)) {
+            if ("获赞".equals(text) || "粉丝".equals(text)
+                    || "喜欢".equals(text)) {
                 profileStats = true;
             }
             if (text.contains("全部评论") || text.contains("热门评论")
                     || text.contains("最新评论") || text.endsWith("条评论")) {
                 commentTitle = true;
+            }
+            // 评论面板弱标题：面板头常只有「评论」/热门/最新，
+            // 旧判据只认全部评论等强标题，没打字没发送钮时漏判，
+            // 抬高就误伤评论区（用户 15:13）。
+            if (loc[1] > h * 0.12f && loc[1] < h * 0.8f
+                    && ("评论".equals(text) || "热门".equals(text)
+                    || "最新".equals(text))) {
+                commentWeakTitle = true;
+            }
+            if ("回复".equals(text) || text.startsWith("回复 ")) {
+                replySignals++;
             }
             // 消息列表强信号（会话列表页才有，聊天页没有）。
             if ("互动消息".equals(text) || "私信助手".equals(text)
@@ -456,7 +489,11 @@ public final class DouyinPageLogic {
         st.groupBuy = "团购".equals(bestChannel);
         st.sidebar = sidebarHit;
         st.commentPanel = !chatInput && (commentTitle
-                || (commentInput && commentSend));
+                || (commentInput && (commentSend || commentWeakTitle
+                || replySignals >= 2)));
+        st.commentSignals = "输入=" + commentInput + " 发送=" + commentSend
+                + " 强标题=" + commentTitle + " 弱标题=" + commentWeakTitle
+                + " 回复=" + replySignals;
         st.messageComposer = selectedTab == 3 && commentInput;
         // 聊天判据认会话本身：聊天输入框语义，或按住说话+发送语义；
         // 评论面板（说点什么）不算聊天；从别处进会话同样收。
@@ -473,6 +510,14 @@ public final class DouyinPageLogic {
                 || profileStats;
         st.profileSignals = "搜作品=" + searchWorks + " 作品数=" + worksCount
                 + " 关注钮=" + followBtn + " 获赞粉丝=" + profileStats;
+        // 视频正证据：顶部频道词（商城/团购除外），或视频底部
+        // 评论入口（说点什么）且不在评论面板/主页/聊天。别人主页
+        // 两样都没有，判定漏扫时竖条与抬高也兜底停。
+        st.feedEvidence = (TOP_CHANNELS.contains(bestChannel)
+                && !st.shop && !st.groupBuy)
+                || (commentInput && !st.commentPanel && !st.profilePage
+                && !st.profileSignalAny && !st.chatPage
+                && (selectedTab == 0 || selectedTab == 1));
         st.scanCostMs = SystemClock.uptimeMillis() - t0;
         return st;
     }
@@ -551,7 +596,12 @@ public final class DouyinPageLogic {
             if (naturalBottom <= targetBottom) continue;
             if (naturalBottom > h + 4f * density) continue;
             if (naturalTop < h * 0.40f) continue;
-            if (containsEditText(v, 0)) continue;
+            // 含评论入口 EditText 的视频控件容器不能整棵排除——
+            // 旧版就是这样视频控件永远抬不起来（用户 15:13）；
+            // 只排除评论面板量级的大容器（高>120dp 且含输入框），
+            // 评论区本体靠 commentPanel 门控全停。
+            if (v.getHeight() > 120f * density
+                    && containsEditText(v, 0)) continue;
             if (containsCommentText(v, 0)) continue;
             if (!containsText(v, 0) && !v.isClickable()) continue;
             candidates.add(v);
@@ -627,6 +677,7 @@ public final class DouyinPageLogic {
                 if (text.contains("全部评论") || text.contains("热门评论")
                         || text.contains("最新评论")
                         || text.endsWith("条评论")
+                        || "回复".equals(text)
                         || text.contains("刚刚看过")) return true;
             }
         }

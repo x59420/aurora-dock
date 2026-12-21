@@ -41,7 +41,9 @@ import java.util.List;
  */
 public final class DouyinBackdrop {
 
-    /** 采样位图相对屏幕的缩放。33+ 交给 Miuix 在 GPU 上模糊，1:1 采样保证清晰度。 */
+    /** 采样位图相对屏幕的缩放。恒 4 倍降采样：采样帧本身先糊一层，
+     *  再进玻璃 blur8dp+vibrancy+lens，任何一路（位图直贴兜底/painter
+     *  绕过 effects）都不会把清晰原画面直透出来（用户 15:16）。 */
     private float downscaleFactor = 4f;
     /** 视频层重新扫描的间隔（有可用帧时）。 */
     private static final long RESCAN_MS = 1500L;
@@ -104,7 +106,12 @@ public final class DouyinBackdrop {
         textureLive = value;
     }
 
-    public boolean textureLive() { return textureLive; }
+    /** 对外恒报非纹理实时路：控制器据此走位图合成优先
+     *  （videoComposite=true），采样帧进 layerBackdrop 后由玻璃
+     *  blur8dp+vibrancy+lens 处理；纹理实时路 painter 把清晰视频
+     *  画进采样层、effects 一旦没吃上就是直透原画面没模糊
+     *  （用户 15:16）。泵节奏仍用内部 textureLive 字段。 */
+    public boolean textureLive() { return false; }
 
     /** 采样区里有没有活着的 TextureView 视频层（painter 能实时带出）。 */
     public boolean hasTextureVideoLayer() {
@@ -134,6 +141,7 @@ public final class DouyinBackdrop {
     private Bitmap ui;
     private Bitmap vid;
     private Bitmap out;
+    private Bitmap blurTmp;
 
     private final List<Layer> layers = new ArrayList<Layer>();
     private long lastScan;
@@ -210,9 +218,9 @@ public final class DouyinBackdrop {
         clear.setXfermode(new android.graphics.PorterDuffXfermode(PorterDuff.Mode.CLEAR));
     }
 
-    /** 模糊全部由 Miuix 的 GPU 着色器完成，这里只需要决定采样分辨率。 */
+    /** 采样恒降 4 倍预糊，玻璃 effects 再 blur8dp+vibrancy+lens。 */
     public void setSampleScale() {
-        downscaleFactor = android.os.Build.VERSION.SDK_INT >= 33 ? 1f : 4f;
+        downscaleFactor = 4f;
     }
 
     public float downscaleFactor() {
@@ -526,6 +534,7 @@ public final class DouyinBackdrop {
         return note + " · " + region.width() + "x" + region.height()
                 + " · 视频层 " + layers.size()
                 + " · alpha " + meanAlpha + " · luma " + meanLuma
+                + " · 采样路=位图合成预模糊+玻璃blur8/vibrancy/lens"
                 + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
     }
 
@@ -761,6 +770,7 @@ public final class DouyinBackdrop {
             return;
         }
 
+        blurPass();
         measure();
         // 抓不到任何视频帧、合成结果又几乎透明/全黑：用内容树主色垫一层不透明底。
         // 只在「没有可用视频帧」时做，正常能抓到画面的页面完全不受影响（外观不变）。
@@ -768,6 +778,31 @@ public final class DouyinBackdrop {
             measure();
         }
         frameStamp = System.nanoTime();
+    }
+
+    /** 合成帧预模糊：缩到 1/6 再放大回原尺寸两遍，采样帧本身就是糊的。
+     *  玻璃层再走 blur8dp+vibrancy+lens；就算某一路 effects 没吃上/
+     *  alpha 直贴兜底，透出的也是模糊画面不是清晰原视频。 */
+    private void blurPass() {
+        if (out == null || out.isRecycled()) return;
+        try {
+            int w = out.getWidth(), h = out.getHeight();
+            int tw = Math.max(8, w / 6), th = Math.max(8, h / 6);
+            if (blurTmp == null || blurTmp.isRecycled()
+                    || blurTmp.getWidth() != tw || blurTmp.getHeight() != th) {
+                blurTmp = recycle(blurTmp);
+                blurTmp = Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888);
+            }
+            for (int i = 0; i < 2; i++) {
+                Canvas tc = new Canvas(blurTmp);
+                tc.drawColor(0, PorterDuff.Mode.CLEAR);
+                tc.drawBitmap(out, null, new Rect(0, 0, tw, th), paint);
+                Canvas oc = new Canvas(out);
+                oc.drawColor(0, PorterDuff.Mode.CLEAR);
+                oc.drawBitmap(blurTmp, null, new Rect(0, 0, w, h), paint);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 有没有一帧真正可用、且不是黑的视频画面。 */
@@ -829,6 +864,7 @@ public final class DouyinBackdrop {
             oc.drawColor(uiTint);
             oc.drawBitmap(ui, 0f, 0f, paint);
             if (vid != null && !vid.isRecycled()) oc.drawBitmap(vid, 0f, 0f, paint);
+            blurPass();
             return true;
         } catch (Throwable t) {
             return false;
@@ -1323,6 +1359,7 @@ public final class DouyinBackdrop {
         ui = recycle(ui);
         vid = recycle(vid);
         out = recycle(out);
+        blurTmp = recycle(blurTmp);
         uiValid = false;
         notified = false;
     }

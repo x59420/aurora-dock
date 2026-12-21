@@ -135,6 +135,11 @@ public final class PddChrome {
         boolean preDrawHooked;
         /** 最近一轮选中格（绘制前 alpha 救援只认个人中心格 4）。 */
         int lastTab = -1;
+        /** 首页按钮实际最终底边（格 3/4 双钮组对齐基准，用户 15:07：
+         *  不知道是不是 4dp，反正和首页对齐）。-1=还没在首页量到。 */
+        int homeBottom = -1;
+        /** 量 homeBottom 时的原生栏上沿，栏位变了（旋转/分屏）旧值作废。 */
+        int homeBarTop = -1;
         long diagSig = Long.MIN_VALUE;
     }
 
@@ -246,6 +251,17 @@ public final class PddChrome {
             // 消息太高、个人中心不见）：首页格 0 保持原成组口径一个像素
             // 不动；聊天格 3 / 个人中心格 4 才走逐颗封顶与救援。
             int pddTab = selectedPddTab(bar);
+            // 格 3/4 目标线不写死 4dp（用户 15:07：不知道是不是 4dp，
+            // 反正和首页对齐）：以首页按钮实际最终底边为基准，首页
+            // 量到过就用实测值；还没量到（冷启动直进聊天/个人中心）
+            // 才用上面公式兜底，进过首页后自动切实测。首页本身目标
+            // 不变、一个像素不动。
+            String targetSrc = "公式兜底";
+            if ((pddTab == 3 || pddTab == 4) && st.homeBottom > 0
+                    && Math.abs(st.homeBarTop - barTop) <= 2) {
+                targetBottom = st.homeBottom;
+                targetSrc = "首页实测";
+            }
             st.lastTab = pddTab;
             int maxLift = (int) (120f * d);
 
@@ -313,7 +329,7 @@ public final class PddChrome {
             // 聊天页搜索+回顶部是上下叠着的两个钮：逐个抬到同一目标底边会
             // 叠成一颗。只把横向重叠且纵向相邻（间距 ≤32dp）的候选成组，
             // 同量上抬（取组内最下底边需要的量），间距不变、最下那颗底边
-            // 停在 Dock 上方 4dp。纵向不相邻的横向重叠候选各自实测，
+            // 停目标线（格3/4 对齐首页按钮实际底边）。纵向不相邻的横向重叠候选各自实测，
             // 不被更低的候选带得过高。固定高度无升起过程。
             boolean[] done = new boolean[n];
             int[] appliedLift = new int[n];
@@ -343,8 +359,9 @@ public final class PddChrome {
                         }
                     }
                 }
-                int lift = 0;
+                int lift = Integer.MIN_VALUE;
                 for (int idx : group) lift = Math.max(lift, rawB[idx] - targetBottom);
+                if (pddTab != 3 && pddTab != 4) lift = Math.max(0, lift);
                 if (lift > maxLift) lift = maxLift;
                 // 格 3/4 逐颗钉位不走成组门槛：已在目标线以上的钮
                 // 成组量也可能 <4dp，旧门槛直接跳过、钮停在太高处。
@@ -359,12 +376,12 @@ public final class PddChrome {
                     // 原成组量不变。
                     int candLift = lift;
                     if (pddTab == 3 || pddTab == 4) {
-                        // 逐颗绝对钉位（0.2.60 封顶没生效再修）：rawB 已扣
-                        // 当前 translationY 是自然底边，位移=自然底边-目标线，
-                        // 正负都钉——只封顶不拉回时，已被带到目标线以上的
-                        // 钮 candLift=0 被跳过、永远停在太高处（老样子）。
-                        candLift = Math.max(-maxLift, Math.min(maxLift,
-                                rawB[idx] - targetBottom));
+                        // 整组同量绝对钉位（0.2.61 真机：逐颗钉同一底边把
+                        // 上下双钮间距压没、重叠成一颗，个人中心只露半截、
+                        // 聊天双钮高且重叠）。组量=组内最下自然底边-目标线（首页按钮实际底边），
+                        // 正负都钉（太高拉回、太低抬起），每颗同量位移，
+                        // 原生上下间距不变，底钮底边停目标线、上钮不重叠。
+                        candLift = Math.max(-maxLift, Math.min(maxLift, lift));
                     } else if (candLift < (int) (4f * d)) {
                         continue;
                     }
@@ -413,8 +430,40 @@ public final class PddChrome {
                         } catch (Throwable ignored) {
                         }
                     }
+                    if (pddTab == 3 || pddTab == 4) {
+                        // 父级裁剪半截（0.2.61 个人中心搜索钮只露半截）：
+                        // 钮 translationY 抬出父容器边界后被 clipChildren/
+                        // clipToPadding 切掉。只放开祖先裁剪、提层，不改
+                        // 布局尺寸，整颗完整显示可点。
+                        try {
+                            ViewParent cp = v.getParent();
+                            int chops = 0;
+                            while (cp instanceof ViewGroup && cp != root
+                                    && chops++ < 12) {
+                                ViewGroup cg = (ViewGroup) cp;
+                                cg.setClipChildren(false);
+                                cg.setClipToPadding(false);
+                                cp = cg.getParent();
+                            }
+                            v.bringToFront();
+                        } catch (Throwable ignored) {
+                        }
+                    }
                     st.lifted.put(v, (float) candLift);
                     matched.add(v);
+                }
+            }
+            // 首页实测基准：格 0 本轮认到的按钮里最下那颗的实际最终
+            // 底边（自然底边-已施加位移；没抬的位移 0 就是原生底边）。
+            // 只记录不改首页任何量，格 3/4 下一轮起对齐这个底边。
+            if (pddTab == 0 && n > 0) {
+                int lowest = -1;
+                for (int i = 0; i < n; i++) {
+                    lowest = Math.max(lowest, rawB[i] - appliedLift[i]);
+                }
+                if (lowest > 0) {
+                    st.homeBottom = lowest;
+                    st.homeBarTop = barTop;
                 }
             }
             // 不再命中的还原；宿主自己写过 translationY 的不碰。
@@ -451,15 +500,19 @@ public final class PddChrome {
                         .append(" ty=").append(Math.round(cv.getTranslationY()))
                         .append(" vis=").append(cv.getVisibility())
                         .append(" 抬=").append(appliedLift[i])
-                        .append(" 底=").append(rawB[i] - appliedLift[i]);
+                        .append(" 底=").append(rawB[i] - appliedLift[i])
+                        .append(" 父底=").append(parentBottom(cv))
+                        .append(" 裁=").append(parentClips(cv));
             }
             long sig = matched.size() * 100000L + maxApplied * 10L + pddTab
+                    + targetBottom * 131L + targetSrc.hashCode()
                     + candInfo.toString().hashCode();
             if (sig != st.diagSig) {
                 st.diagSig = sig;
                 Glass.log("Dock:拼多多悬浮按钮上抬=" + matched.size()
                         + " 格=" + pddTab
                         + " 量=" + maxApplied + "px 目标底边=" + targetBottom
+                        + " 目标来源=" + targetSrc + " 首页底边=" + st.homeBottom
                         + " dockTop=" + dockTop + " barTop=" + barTop
                         + " 候选" + candInfo);
             }
@@ -592,6 +645,34 @@ public final class PddChrome {
                 v.setTranslationY(v.getTranslationY() + lift.floatValue());
             }
         }
+    }
+
+    private static int parentBottom(View v) {
+        try {
+            ViewParent p = v.getParent();
+            if (p instanceof View) {
+                int[] loc = new int[2];
+                ((View) p).getLocationInWindow(loc);
+                return loc[1] + ((View) p).getHeight();
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    private static int parentClips(View v) {
+        int n = 0;
+        try {
+            ViewParent p = v.getParent();
+            int hops = 0;
+            while (p instanceof ViewGroup && hops++ < 12) {
+                ViewGroup g = (ViewGroup) p;
+                if (g.getClipChildren() || g.getClipToPadding()) n++;
+                p = g.getParent();
+            }
+        } catch (Throwable ignored) {
+        }
+        return n;
     }
 
     /** 右下悬浮按钮几何判据（返回顶部圆钮 / 个人中心红色搜索钮同量级）。 */

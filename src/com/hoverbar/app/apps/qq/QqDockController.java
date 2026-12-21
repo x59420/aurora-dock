@@ -327,6 +327,8 @@ public final class QqDockController {
         /** 内容铺底诊断限频（按 tab：切 tab 立刻打，同 tab 20s 一条）。 */
         long fillDiagAt;
         int fillDiagTab = -999;
+        /** 动态格胶囊 alpha 诊断限频（变了才打）。 */
+        float lastCapsuleAlpha = -1f;
 
         Holder(ViewGroup bar) {
             this.bar = bar;
@@ -3031,8 +3033,13 @@ public final class QqDockController {
                             // 状态栏被切、感兴趣一行左上角被切，原生标题正常）：
                             // 延高前记原顶边，延高把顶边顶上去就用 translationY
                             // 补回原位，底部照常铺到底；其它格不记不锚。
-                            if (tabNow == 2
-                                    && !h.fillTopOrig.containsKey(v)) {
+                            // 顶边在任何格首次延高前就记：容器多半先在
+                            // 消息/频道/动态格延高登记，切到联系人时底边
+                            // 已到屏底、stopsNearBar 不再成立，旧写法只在
+                            // tab=2 记顶边永远记不上、顶锚从没生效
+                            // （0.2.61 真机联系人顶部还是上移被切）。
+                            // 校正仍只在联系人页做，其它格不动。
+                            if (!h.fillTopOrig.containsKey(v)) {
                                 h.fillTopOrig.put(v, r.top);
                                 h.fillTransOrig.put(v, v.getTranslationY());
                                 anchorTop(h, v);
@@ -3110,6 +3117,8 @@ public final class QqDockController {
                     for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
                 }
             }
+            // 本趟延高落定后再校正一次顶锚（布局监听之外兜底）。
+            correctTopAnchor(h);
             // 诊断无条件打（限频按 tab）：旧写法要求 filled>0 或
             // nearest!=null，BFS 死了的时候两个恒假、日志永远没有，
             // 三界面底色查了十几版没证据就是这一条。
@@ -3161,6 +3170,9 @@ public final class QqDockController {
             boolean contacts = currentTab(h.bar) == 2;
             for (java.util.Map.Entry<View, Integer> e : h.fillTopOrig.entrySet()) {
                 View v = e.getKey();
+                // 只校正最外层登记容器：外层 translationY 会带着内层
+                // 一起走，内层再补一次就双倍下移。切走还原不受此限。
+                if (contacts && hasAnchoredAncestor(h, v)) continue;
                 Float origTrans = h.fillTransOrig.get(v);
                 float base = origTrans == null ? 0f : origTrans;
                 if (!contacts) {
@@ -3177,10 +3189,27 @@ public final class QqDockController {
         }
     }
 
+    /** v 的祖先里有没有已登记顶锚的容器。 */
+    private static boolean hasAnchoredAncestor(Holder h, View v) {
+        try {
+            ViewParent par = v == null ? null : v.getParent();
+            int guard = 0;
+            while (par instanceof View && guard++ < 40) {
+                if (h.fillTopOrig.containsKey(par)) return true;
+                par = par.getParent();
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     /** 联系人页顶锚诊断：原顶边->当前顶边+补回量，日志判顶部锚没锚住。 */
     private static String topAnchorDiag(Holder h) {
-        if (h.fillTopOrig.isEmpty()) return " 顶锚=无";
-        StringBuilder sb = new StringBuilder(" 顶锚=");
+        if (h.fillTopOrig.isEmpty()) {
+            return " 顶锚=无 已延高登记=" + h.fillMarginOrig.size();
+        }
+        StringBuilder sb = new StringBuilder(" 顶锚登记=")
+                .append(h.fillTopOrig.size()).append(' ');
         int n = 0;
         for (java.util.Map.Entry<View, Integer> e : h.fillTopOrig.entrySet()) {
             if (n++ > 0) sb.append(',');
@@ -5327,9 +5356,17 @@ public final class QqDockController {
                 h.tabsPushSig = pushSig;
                 iso.setTabs(labels, h.icons, Math.max(0, selected));
             }
-            // 只动态格（最后一格）：选中胶囊灰压掉图标原色，表面色
-            // 透明度 0.1 降 0.03 透出蓝色原图；其它格恢复默认。
-            iso.setCapsuleSurfaceAlpha(selected == 3 ? 0.03f : 0.1f);
+            // 只动态格（最后一格）：选中胶囊灰压掉图标原色。0.03
+            // 真机还是灰（0.2.61）——灰主要来自胶囊采样层容器色
+            // 叠加，表面色降到 0 并由渲染层按比例撤采样层容器色，
+            // 透出蓝色原图；其它格恢复默认 0.1。
+            float capsuleAlpha = selected == 3 ? 0f : 0.1f;
+            iso.setCapsuleSurfaceAlpha(capsuleAlpha);
+            if (capsuleAlpha != h.lastCapsuleAlpha) {
+                h.lastCapsuleAlpha = capsuleAlpha;
+                Glass.log("QQ:胶囊alpha tab=" + selected
+                        + " alpha=" + capsuleAlpha);
+            }
             // 角标：逐格扫原生格（消息格数字/红点等），变了才重传。
             int[] badges = new int[count];
             String[] badgeTexts = new String[count];

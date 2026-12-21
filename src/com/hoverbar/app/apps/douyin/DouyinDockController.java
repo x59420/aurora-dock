@@ -121,6 +121,9 @@ public final class DouyinDockController {
         long profileMissSince;
         String lastChatDiag = "";
         String lastRailDiag = "";
+        /** 竖条当前是否在画 + 上次页面扫描完成时刻，算显隐延迟诊断。 */
+        boolean railVisible;
+        long pageStateAt;
         /** 视频区收起成圆按钮（动画在玻璃层 spring 插值，柔和不跳）。
          *  只视频上滑用；聊天/评论/别人主页是显隐完全隐藏，不套圆。 */
         boolean feedCollapsed;
@@ -952,14 +955,26 @@ public final class DouyinDockController {
                     return;
                 }
             }
-            // 页面状态 200ms 一扫（预算 3000），门控采样/竖条/控件。
-            long scanInterval = h.shownSelected == 3 ? 80L : 200L;
-            if (h.pageState == null || now - h.lastPageScanAt >= scanInterval) {
+            // 页面状态门控采样/竖条/控件：视频/消息格 80ms、其余
+            // 200ms；切格同帧强制重扫（旧版等 200ms 扫描+100ms
+            // 几何，竖条和 Dock 显隐慢一拍，用户 15:15）。
+            int selNow = selectedIndex(h);
+            boolean tabChanged = selNow >= 0 && selNow != 2
+                    && selNow != h.shownSelected;
+            if (tabChanged) {
+                h.shownSelected = selNow;
+                h.lastRailAt = 0L;
+                DouyinSideRail.requestRescan();
+            }
+            long scanInterval = (h.shownSelected == 0
+                    || h.shownSelected == 1 || h.shownSelected == 3)
+                    ? 80L : 200L;
+            if (tabChanged || h.pageState == null
+                    || now - h.lastPageScanAt >= scanInterval) {
                 h.lastPageScanAt = now;
-                int sel = selectedIndex(h);
-                if (sel >= 0 && sel != 2) h.shownSelected = sel;
                 h.pageState = DouyinPageLogic.scanState(
                         act.getWindow().getDecorView(), h.shownSelected);
+                h.pageStateAt = SystemClock.uptimeMillis();
                 String diag = h.pageState.describe();
                 if (!diag.equals(h.lastPageDiag)) {
                     h.lastPageDiag = diag;
@@ -969,7 +984,7 @@ public final class DouyinDockController {
             DouyinPageLogic.State st = h.pageState;
             // 聊天显隐迟滞：认到聊天当场隐藏锁存；聊天内输入框/键盘
             // 抖动导致一两扫认不到不恢复，消息列表强信号立刻恢复，
-            // 弱信号缺失满 800ms 才恢复，防反复跳动出现。
+            // 弱信号缺失满 400ms 才恢复，防反复跳动又不迟滞过头。
             if (st != null) {
                 if (st.chatPage) {
                     if (!h.chatHidden) {
@@ -984,10 +999,10 @@ public final class DouyinDockController {
                             + st.chatSignals);
                 } else if (h.chatHidden) {
                     if (h.chatMissSince == 0L) h.chatMissSince = now;
-                    if (now - h.chatMissSince >= 800L) {
+                    if (now - h.chatMissSince >= 400L) {
                         h.chatHidden = false;
                         h.chatMissSince = 0L;
-                        Glass.log("抖音:聊天信号消失满800ms恢复 Dock 信号="
+                        Glass.log("抖音:聊天信号消失满400ms恢复 Dock 信号="
                                 + st.chatSignals);
                     }
                 }
@@ -1000,7 +1015,7 @@ public final class DouyinDockController {
             }
             // 评论区同聊天迟滞：认到评论面板当场隐藏锁存恢复原生，
             // 区内输入框/键盘抖动一两扫认不到不恢复，信号消失满
-            // 800ms 才恢复；输入框本身不抬不遮不误伤。
+            // 400ms 才恢复；输入框本身不抬不遮不误伤。
             if (st != null) {
                 if (st.commentPanel) {
                     if (!h.commentHidden) {
@@ -1010,7 +1025,7 @@ public final class DouyinDockController {
                     h.commentMissSince = 0L;
                 } else if (h.commentHidden) {
                     if (h.commentMissSince == 0L) h.commentMissSince = now;
-                    if (now - h.commentMissSince >= 800L) {
+                    if (now - h.commentMissSince >= 400L) {
                         h.commentHidden = false;
                         h.commentMissSince = 0L;
                         Glass.log("抖音:评论区关闭恢复 Dock");
@@ -1037,10 +1052,10 @@ public final class DouyinDockController {
                             + st.channel);
                 } else if (h.profileHidden) {
                     if (h.profileMissSince == 0L) h.profileMissSince = now;
-                    if (now - h.profileMissSince >= 800L) {
+                    if (now - h.profileMissSince >= 400L) {
                         h.profileHidden = false;
                         h.profileMissSince = 0L;
-                        Glass.log("抖音:主页信号消失满800ms恢复 Dock");
+                        Glass.log("抖音:主页信号消失满400ms恢复 Dock");
                     }
                 }
             }
@@ -1146,14 +1161,26 @@ public final class DouyinDockController {
             if (sizeChanged || now - h.lastRailAt >= 100L) {
                 h.lastRailAt = now;
                 applyGeometry(act, h);
+            } else if (now - h.lastRailAt >= 40L
+                    && h.railOverlayWidth > 0) {
+                // 几何 tick 之间竖条单独快跟（缓存控件只读位置，
+                // 40ms 一跟），翻页/切页竖条不慢半拍。
+                h.lastRailAt = now;
+                updateSideRail(act, h, h.railOverlayLoc, h.railTop,
+                        h.railDensity, h.railOverlayWidth, h.railPad);
             }
             // 控件抬高门控只看视频格+非停采页，频道名认错不再连带
             // 不抬（精选等视频频道也要抬）；竖条仍走 railAllowed。
+            // 抬高只许视频界面且要有视频正证据；评论区/主页信号
+            // 任一在就全停还原（判定漏扫兜底，用户 15:13）。
             boolean videoPage = st != null && !secondary
-                    && !st.profilePage && !st.chatPage
-                    && !st.commentPanel && !st.blockSampling()
+                    && !st.profilePage && !st.profileSignalAny
+                    && !st.chatPage && !st.commentPanel
+                    && !st.blockSampling() && st.feedEvidence
                     && (h.shownSelected == 0 || h.shownSelected == 1);
-            String raiseDiag = DouyinPageLogic.applyControls(
+            String raiseDiag = "页面=" + (st == null ? "无" : st.describe())
+                    + " 格=" + h.shownSelected + " 视频页=" + videoPage
+                    + " " + DouyinPageLogic.applyControls(
                     decor, h.bar, h.dockTopPx, videoPage);
             if (!raiseDiag.equals(h.lastRaiseDiag)) {
                 h.lastRaiseDiag = raiseDiag;
@@ -1249,6 +1276,17 @@ public final class DouyinDockController {
             } else if (action == android.view.MotionEvent.ACTION_UP
                     || action == android.view.MotionEvent.ACTION_CANCEL) {
                 h.touchTracking = false;
+                // 点击可能开评论/进主页/返回：页面与竖条下一帧就重判，
+                // 转场中再补两帧，不等 80/100ms 节流拖拍。
+                h.lastPageScanAt = 0L;
+                h.lastRailAt = 0L;
+                DouyinSideRail.requestRescan();
+                View decor = act.getWindow() == null ? null
+                        : act.getWindow().getDecorView();
+                if (decor != null) {
+                    decor.postDelayed(() -> frame(act, h, true), 70L);
+                    decor.postDelayed(() -> frame(act, h, true), 180L);
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -1290,6 +1328,8 @@ public final class DouyinDockController {
         if (h.shield != null) h.shield.setVisibility(View.GONE);
         if (h.backdrop != null) h.backdrop.setActive(false);
         if (h.railBackdrop != null) h.railBackdrop.setActive(false);
+        DouyinSideRail.invalidateLastGood();
+        h.railVisible = false;
         if (h.layer != null && !h.sideRailSig.isEmpty()) {
             h.sideRailSig = "";
             h.railRegion = null;
@@ -1343,6 +1383,8 @@ public final class DouyinDockController {
         }
         if (h.shield != null) h.shield.setVisibility(View.GONE);
         if (h.backdrop != null) h.backdrop.setActive(false);
+        DouyinSideRail.invalidateLastGood();
+        h.railVisible = false;
         if (h.layer != null && !h.sideRailSig.isEmpty()) {
             h.sideRailSig = "";
             h.railRegion = null;
@@ -2415,16 +2457,27 @@ public final class DouyinDockController {
                 h.railBackdrop.setRegion(railRegionInWindow);
                 h.railBackdrop.pump();
                 pushRailBackdrop(h);
+                if (!h.railVisible) {
+                    h.railVisible = true;
+                    Glass.log("抖音:竖条出现 显隐延迟="
+                            + (SystemClock.uptimeMillis() - h.pageStateAt)
+                            + "ms " + rail.diag);
+                }
                 return true;
             }
-            if (!h.sideRailSig.isEmpty()) {
+            if (!railAllowed) DouyinSideRail.invalidateLastGood();
+            if (!h.sideRailSig.isEmpty() || h.railVisible) {
                 h.sideRailSig = "";
                 h.railRegion = null;
+                h.railVisible = false;
                 iso.setSideRail(new Rect(), new Rect[0], new Bitmap[0]);
                 iso.setSideRailBackdrop(null, new Rect(), false);
                 if (h.railBackdrop != null) h.railBackdrop.setActive(false);
                 Glass.log("抖音:竖条撤掉 原因=" + (railAllowed
-                        ? "未认到原生竖条" : "非视频页/主页作品页"));
+                        ? "未认到原生竖条" : "非视频页/主页作品页")
+                        + " 显隐延迟="
+                        + (SystemClock.uptimeMillis() - h.pageStateAt)
+                        + "ms");
             }
         } catch (Throwable ignored) {
         }
