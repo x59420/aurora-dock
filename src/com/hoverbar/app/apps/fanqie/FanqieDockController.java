@@ -3258,6 +3258,9 @@ public final class FanqieDockController {
             if (h.lastBaseSel != -2) {
                 h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 1500L);
                 h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
+                // 切格是「新页面第一帧」，底色就在那一帧露着；清掉铺底节流，
+                // 下一趟 apply 当场跑（最多等一拍 tick），不用等 800ms。
+                com.hoverbar.app.apps.fanqie.FanqieChrome.requestUrgentPass(act);
                 Glass.log("Dock:番茄底色急扫 格=" + h.shownSelected);
             }
             h.lastBaseSel = h.shownSelected;

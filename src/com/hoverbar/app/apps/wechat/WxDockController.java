@@ -1560,6 +1560,7 @@ public final class WxDockController {
 
     public static void release(Activity act) {
         if (act == null) return;
+        WechatGlassTopBar.release(act);
         stopChatLayout(act);
         teardown(act, "页面销毁");
         synchronized (KNOWN) {
@@ -1576,6 +1577,13 @@ public final class WxDockController {
     public static void onAnyResume(Activity act) {
         if (act == null) return;
         TOP = act;
+        // 顶栏玻璃（2026-12-22）：首页接管「微信/通讯录/发现」三个主界面，
+        // 二级页/聊天页直接收掉。只动顶栏，底栏 Dock 那套不受影响。
+        try {
+            WechatGlassTopBar.onResume(act);
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-topbar-resume", "顶栏:接管失败 " + t);
+        }
         synchronized (RESUMED_AT) { RESUMED_AT.put(act, SystemClock.uptimeMillis()); }
         if (!isHost(act)) {
             // 任何非首页 Activity 压上来，先把首页的 Dock 收掉。
@@ -1677,6 +1685,11 @@ public final class WxDockController {
 
     public static void onAnyPause(Activity act) {
         if (act == null) return;
+        try {
+            WechatGlassTopBar.onPause(act);
+        } catch (Throwable t) {
+            Glass.warnOnce("wx-topbar-pause", "顶栏:退场处理失败 " + t);
+        }
         // 非首页页退场 pause 即给首页锁存返回宽限（文章页不碰，
         // articleOnTop 路径保持原样）：showHostAfterLeave 摆回后
         // poll 在退场期不许再 hideNow。摆不回（弹层/添加朋友）

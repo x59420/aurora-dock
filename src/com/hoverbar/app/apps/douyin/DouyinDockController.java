@@ -1373,22 +1373,30 @@ public final class DouyinDockController {
         v.animate().alpha(0f).translationY(dy).setDuration(160L)
                 .withEndAction(() -> {
                     if (!h.secondaryHidden) return;
+                    // 隐藏就停在「透明 + 下移」这一帧：返回时从当前状态接着
+                    // 往上滑，不会先跳回不透明再淡入（那就是用户看到的闪）。
                     v.setVisibility(View.GONE);
-                    v.setAlpha(1f);
-                    v.setTranslationY(0f);
                 }).start();
     }
 
-    /** 返回显示动画：从下方淡入滑回，取消未播完的隐藏动画。 */
+    /**
+     * 返回显示动画：从下方滑回。
+     *
+     * 只做位移不做透明度（2026-12-22 用户：返回会闪 dock）。以前返回是
+     * alpha 0→1 淡入：原生底栏在 show() 里已经压成透明，玻璃却从全透明
+     * 开始，220ms 里那块地方是空的、然后才慢慢浮出来 —— 看着就是闪。
+     * 改成恒不透明、只从下往上滑，任何一帧都有一整块玻璃，没有空档。
+     * 隐藏动画被打断时（alpha 还没到 0）也直接拉回不透明，不跳变。
+     */
     private static void showAnimated(Holder h) {
         View v = h.layer == null ? null : h.layer.view();
         if (v == null) return;
         float dy = 18f * v.getResources().getDisplayMetrics().density;
         v.animate().cancel();
         v.setVisibility(View.VISIBLE);
-        v.setAlpha(0f);
+        v.setAlpha(1f);
         v.setTranslationY(dy);
-        v.animate().alpha(1f).translationY(0f).setDuration(220L).start();
+        v.animate().translationY(0f).setDuration(160L).start();
         Glass.log("抖音:Dock返回显示动画");
     }
 

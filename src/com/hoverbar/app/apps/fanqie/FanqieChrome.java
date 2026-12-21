@@ -129,6 +129,20 @@ public final class FanqieChrome {
 
     private static final WeakHashMap<Activity, FqState> FQ = new WeakHashMap<Activity, FqState>();
 
+    /**
+     * 切格/回前台立刻重跑一趟铺底（2026-12-22 用户：番茄去底色还是不及时）。
+     *
+     * 稳态节流 800ms 是防每拍全树扫烧主线程的，但切格是新页面第一帧，
+     * 底色就在那一帧露着 —— 等下一趟最多要 800ms，看着就是「切过去先露一下
+     * 底色、过会儿才没」。这里只清节流时刻，下一趟 apply 当场跑（不额外加
+     * 扫描频率），铺底/摘底色立即断言。
+     */
+    public static void requestUrgentPass(Activity act) {
+        if (act == null) return;
+        FqState st = FQ.get(act);
+        if (st != null) st.lastPass = 0L;
+    }
+
     public static void apply(Activity act, ViewGroup bar, int origBarH) {
         // 闪退守卫：本家任何异常都不许冒泡进宿主（调用方虽有兜底，这里再挡一层，
         // 保证状态字段不会在半路抛错后留下不一致的值）。
