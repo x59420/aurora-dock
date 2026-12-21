@@ -123,15 +123,15 @@ class WechatTopBarGlassHost(context: Context) : FrameLayout(context) {
 
     /** 换采样帧。传进来的位图由控制器负责回收，这里只做展示。 */
     fun setStrip(bitmap: android.graphics.Bitmap?) {
-        val next = try {
-            bitmap?.takeIf { !it.isRecycled }?.asImageBitmap()
-        } catch (_: Throwable) {
-            null
-        }
+        // 位图是复用的同一张：内容变了要重画，但别每拍都换 State 触发重组。
+        val bmp = bitmap?.takeIf { !it.isRecycled }
+        stripBitmap = bmp
+        val next = bmp?.let { runCatching { it.asImageBitmap() }.getOrNull() }
         if (next !== strip) strip = next
-        // 换帧要重画：Compose 侧读的是 State，这里再请求一次父级重绘兜底。
         guarded("invalidate") { invalidate() }
     }
+
+    private var stripBitmap: android.graphics.Bitmap? = null
 
     fun release() {
         runCatching { owner.destroy() }
@@ -222,7 +222,7 @@ private fun TopBarGlass(
                         )
                         .size(side)
                 ) {
-                    GlassIconButton(onClick = {}) { }
+                    GlassIconButton(onClick = {}, backdrop = backdrop) { }
                 }
             }
         }

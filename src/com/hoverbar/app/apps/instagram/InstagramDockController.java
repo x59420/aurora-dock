@@ -2380,6 +2380,12 @@ public final class InstagramDockController {
                     // 按在 Dock 本体（点格/长按拖胶囊）：拖动期间清扫降频
                     // 不停、重扫放宽，松手 endDockTouch 恢复急扫。
                     h.dockTouchDownAt = SystemClock.uptimeMillis();
+                    // 拖动期采样降倍率（2026-12-22 用户：拖动还是不像其他家流畅）：
+                    // 只压合成/放大的像素量，采样频率不降，画面不冻不迟。
+                    try {
+                        if (h.backdrop != null) h.backdrop.setDragging(true);
+                    } catch (Throwable ignored) {
+                    }
                 }
                 boolean suppressed = SystemClock.uptimeMillis() < h.feedSuppressUntil;
                 boolean probe = false;
@@ -2435,6 +2441,10 @@ public final class InstagramDockController {
                 }
                 h.feedArmed = false;
                 h.perfSettleUntil = Math.max(h.perfSettleUntil, SystemClock.uptimeMillis() + 450L);
+                try {
+                    if (h.backdrop != null) h.backdrop.setDragging(false);
+                } catch (Throwable ignored) {
+                }
             }
         } catch (Throwable ignored) {
         }

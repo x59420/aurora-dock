@@ -1393,6 +1393,9 @@ public final class DouyinDockController {
         if (v == null) return;
         float dy = 18f * v.getResources().getDisplayMetrics().density;
         v.animate().cancel();
+        // 隐藏动画被打断时 show() 可能没跑过，采样器要在这里补激活，
+        // 否则玻璃拿的是停采前的旧帧（看着像卡了一下）。
+        if (h.backdrop != null) h.backdrop.setActive(true);
         v.setVisibility(View.VISIBLE);
         v.setAlpha(1f);
         v.setTranslationY(dy);

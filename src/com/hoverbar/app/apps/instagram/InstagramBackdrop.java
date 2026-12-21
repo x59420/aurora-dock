@@ -105,23 +105,27 @@ public final class InstagramBackdrop {
         samplerBlocked = blocked;
     }
 
-    // 2026-12-22：拖动门控改成「全部路径都生效的脏区门控」。
-    // 上一版把 dragQuiet 整套删了，拖动中只要视频层活着就每 25ms 无条件
-    // 画一遍内容树 + 合成 + 放大（33+ 全宽条带，API33 起还是 1:1 全分辨率），
-    // 和胶囊弹簧抢同一条主线程 —— 用户说的「还是不像其他家流畅」就是它。
-    // 现在：内容没重绘（preDraw 计数没变）且没有比上次采样更新的视频帧时，
-    // Dock 下方像素本来就没变，直接跳过整趟，零开销；画面一动（跨格切页/
-    // 滚动）或新视频帧一到，下一泵立刻采，采样仍走 Dock 正下方原位。
-    // 和拖动静默的区别：拖动中照样采，不再冻背景（那是上一版的毛病）。
-    private long lastCaptureAt;
+    /**
+     * 长按拖动胶囊期间（2026-12-22 用户：还是不像其他家流畅）。
+     *
+     * 先说试过又撤掉的：拖动期「脏区门控」（没重绘就跳过采样）**不能用在
+     * 视频页**——视频层播放不会让 View 树重绘，而 Layer.stamp 是「我们抓帧时
+     * 自己打的」时间戳，不是视频自己的帧时间，门控会把自己判成「没新帧」，
+     * 玻璃直接冻在第一帧（0.2.66 注释里就记过这个坑）。
+     *
+     * 改用拼多多同款办法：**拖动期降采样**。合成/放大的像素少 4 倍，主线程
+     * 那一拍立刻轻下来，而玻璃外层是 8dp 模糊，尺寸减半看不出来。
+     * 采样频率一点没降（25ms 照旧），画面不会冻、不会迟。
+     */
+    private volatile boolean dragging;
 
-    /** 有没有比上次采样更新的视频帧（采样器/视频层任一）。 */
-    private boolean newerVideoFrame() {
-        if (samplerStamp > lastCaptureAt) return true;
-        for (Layer l : layers) {
-            if (l.valid && l.stamp > lastCaptureAt) return true;
-        }
-        return false;
+    public void setDragging(boolean value) {
+        dragging = value;
+    }
+
+    /** 拖动期用的采样倍率：至少 2 倍，稳态维持原值（API33+ 是 1:1）。 */
+    private float activeDownscale() {
+        return dragging ? Math.max(downscaleFactor, 2f) : downscaleFactor;
     }
 
     public boolean hasSampler() { return sampler != null; }
@@ -692,9 +696,6 @@ public final class InstagramBackdrop {
         // 停了就永远等不到重扫 —— 日志里「未发现视频层」能挂好几秒就是它。
         boolean live = hasLive || (videoHost && !hasUsableVideoFrame());
         if (!changed && !force && !live) return;
-        // 脏区门控：没重绘、没有新视频帧，Dock 下方就是同一张图，跳过。
-        // 静态视频页也走这条（以前 live 恒真，每 25ms 白画一遍全宽树）。
-        if (!changed && !force && hasFrame() && !newerVideoFrame()) return;
         long now = SystemClock.uptimeMillis();
         long gap = hasLive
                 ? ((textureLive || fastPumpEnabled) ? 25L : UI_GAP_MS)
@@ -704,7 +705,6 @@ public final class InstagramBackdrop {
         lastPumpedDrawCount = drawn;
         force = false;
         capture();
-        lastCaptureAt = SystemClock.uptimeMillis();
     }
 
     // ------------------------------------------------------------------ 采集
@@ -723,8 +723,9 @@ public final class InstagramBackdrop {
             return false;
         }
 
-        int sw = Math.max(8, Math.round(region.width() / downscaleFactor));
-        int sh = Math.max(8, Math.round(region.height() / downscaleFactor));
+        float ds = activeDownscale();
+        int sw = Math.max(8, Math.round(region.width() / ds));
+        int sh = Math.max(8, Math.round(region.height() / ds));
         float kx = sw / (float) region.width();
         float ky = sh / (float) region.height();
 
