@@ -1,7 +1,6 @@
 package com.hoverbar.app.apps.wechat;
 import com.hoverbar.app.Hooks;
 import io.github.libxposed.api.XposedInterface;
-import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
 // 平台层拆分回归分类（2026-12-17）：微信入口逻辑回归本家分类，平台 WxEntry 只剩按包名分发。
 
 import android.app.Activity;
@@ -31,19 +30,10 @@ public final class WechatEntry {
 
     private WechatEntry() {}
 
-    public static void install(PackageReadyParam lp) {
+    public static void install(String pkg, ClassLoader cl) {
         Glass.log("HoverBar " + Glass.ver() + " 装载进微信（只替换底部导航栏）");
 
-        // api-82 的桩里没有 modulePath，LSPosed 运行时才有 —— 反射读，读不到就算了
-        // （IsoDock 自己还有三条兜底能翻出模块 APK 路径）。
-        try {
-            java.lang.reflect.Field field = lp.getClass().getField("modulePath");
-            Object value = field.get(lp);
-            if (value instanceof String && ((String) value).toLowerCase().endsWith(".apk")) {
-                IsoDock.setModulePath((String) value);
-            }
-        } catch (Throwable ignored) {
-        }
+
 
         // 钩子只挂主进程：appbrand/xweb/push 等子进程没有底栏，
         // 却要为每一次 View setter/addView 付钩子开销（0.2.37 起全进程挂，
@@ -74,14 +64,14 @@ public final class WechatEntry {
         hookWindowFocus();
         hookStarts();
         hookClickSignals();
-        hookBackSignals(lp.getClassLoader());
+        hookBackSignals(cl);
         hookVisibilitySignals();
         hookPopups();
         hookApplication(true);
         registerToCurrentApplication();
-        hookTabBarCreated(lp.getClassLoader());
-        com.hoverbar.app.apps.wechat.WxChatFragment.hook(lp.getClassLoader());
-        hookNonHostPages(lp.getClassLoader());
+        hookTabBarCreated(cl);
+        com.hoverbar.app.apps.wechat.WxChatFragment.hook(cl);
+        hookNonHostPages(cl);
 
         // 装没装上，一眼就能看出来：进微信弹一条，省得再来回猜。
         Glass.toast(Glass.ver() + " 已加载");
@@ -1229,7 +1219,7 @@ public final class WechatEntry {
         if (app == null || LIFECYCLE_REGISTERED) return;
         LIFECYCLE_REGISTERED = true;
         try {
-            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            com.hoverbar.app.Lifecycles.register(app, new Application.ActivityLifecycleCallbacks() {
                 @Override
                 public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
                 }

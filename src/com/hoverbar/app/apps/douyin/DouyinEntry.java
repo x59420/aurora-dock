@@ -1,7 +1,6 @@
 package com.hoverbar.app.apps.douyin;
 
 import com.hoverbar.app.Hooks;
-import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
 import com.hoverbar.app.DockPrefs;
 import com.hoverbar.app.Glass;
 import com.hoverbar.app.IsoDock;
@@ -36,7 +35,7 @@ public final class DouyinEntry {
     }
 
     /** 由 WxEntry 按包名分发进来。 */
-    public static void install(PackageReadyParam lp) {
+    public static void install(String pkg, ClassLoader cl) {
         try {
             if (!Glass.verbose() && DockPrefs.logEnabled()) Glass.setVerbose(true);
         } catch (Throwable ignored) {
@@ -50,21 +49,12 @@ public final class DouyinEntry {
         } catch (Throwable ignored) {
         }
         try {
-            if (Hooks.processName() != null && !Hooks.processName().equals(lp.getPackageName())) {
+            if (Hooks.processName() != null && !Hooks.processName().equals(pkg)) {
                 return;
             }
         } catch (Throwable ignored) {
         }
-        try {
-            java.lang.reflect.Field field = lp.getClass().getField("modulePath");
-            Object value = field.get(lp);
-            if (value instanceof String
-                    && ((String) value).toLowerCase().endsWith(".apk")) {
-                IsoDock.setModulePath((String) value);
-                Glass.log("Dock:模块路径 " + value);
-            }
-        } catch (Throwable ignored) {
-        }
+
         long hookT0 = SystemClock.uptimeMillis();
         Glass.log("抖音:自家入口装钩耗时="
                 + (SystemClock.uptimeMillis() - hookT0) + "ms（无播放器钩子）");
@@ -211,8 +201,7 @@ public final class DouyinEntry {
         if (lifecycleHooked) return;
         lifecycleHooked = true;
         try {
-            app.registerActivityLifecycleCallbacks(
-                    new Application.ActivityLifecycleCallbacks() {
+            com.hoverbar.app.Lifecycles.register(app, new Application.ActivityLifecycleCallbacks() {
                         @Override
                         public void onActivityCreated(Activity a, Bundle b) {
                             DouyinDockController.attach(a);

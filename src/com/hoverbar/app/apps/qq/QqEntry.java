@@ -2,7 +2,6 @@ package com.hoverbar.app.apps.qq;
 
 import com.hoverbar.app.Hooks;
 import io.github.libxposed.api.XposedInterface;
-import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
 import android.app.Activity;
 import android.app.Application;
 import android.graphics.Color;
@@ -43,7 +42,7 @@ public final class QqEntry {
     private QqEntry() {
     }
 
-    public static void install(PackageReadyParam lp) {
+    public static void install(String pkg, ClassLoader cl) {
         try {
             Glass.log("QQ 入口已加载：HoverBar " + Glass.ver()
                     + "（进程 " + Hooks.processName() + "）");
@@ -59,24 +58,14 @@ public final class QqEntry {
         } catch (Throwable ignored) {
         }
 
-        // 玻璃渲染器跑在隔离类加载器里，需要知道模块 APK 在哪。
-        // WxEntry 里那段是在微信分支里做的，QQ 分支走不到，这里补一份。
-        try {
-            java.lang.reflect.Field field = lp.getClass().getField("modulePath");
-            Object value = field.get(lp);
-            if (value instanceof String && ((String) value).toLowerCase().endsWith(".apk")) {
-                IsoDock.setModulePath((String) value);
-                Glass.log("QQ:模块路径 " + value);
-            }
-        } catch (Throwable ignored) {
-        }
+
 
         // 布局守卫分发点钩子先挂：后面任何一次让位/铺底登记都靠它拦写回。
         QqLayoutGuard.installHooks();
         hookApplicationCreate();
         hookContentSignals();
         hookBarAddRemove();
-        hookFragments(lp.getClassLoader());
+        hookFragments(cl);
         hookActivities();
         hookStarts();
         hookWindowColors();
@@ -136,7 +125,7 @@ public final class QqEntry {
         if (lifecycleHooked) return;
         lifecycleHooked = true;
         try {
-            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            com.hoverbar.app.Lifecycles.register(app, new Application.ActivityLifecycleCallbacks() {
                 @Override
                 public void onActivityCreated(Activity a, Bundle b) {
                     try {

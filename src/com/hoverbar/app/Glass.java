@@ -97,6 +97,42 @@ public final class Glass {
     }
 
     /**
+     * 当前进程里「正在前台、没被暂停」的那个 Activity；拿不到返回 null。
+     *
+     * 热重载后要立刻把 Dock 挂回当前页面 —— 换代不会重放 onResume，
+     * 不补这一下用户得切一次页面 Dock 才回来。
+     * 反射 ActivityThread.mActivities（系统类，宿主改版改不到）；任一字段拿不到就返回 null，
+     * 调用方按「没有」处理，不会崩。
+     */
+    public static android.app.Activity topActivity() {
+        try {
+            Class<?> thread = Class.forName("android.app.ActivityThread");
+            Object at = thread.getMethod("currentActivityThread").invoke(null);
+            if (at == null) return null;
+            java.lang.reflect.Field recordsField = thread.getDeclaredField("mActivities");
+            recordsField.setAccessible(true);
+            Object records = recordsField.get(at);
+            if (!(records instanceof java.util.Map)) return null;
+            for (Object record : ((java.util.Map<?, ?>) records).values()) {
+                if (record == null) continue;
+                Class<?> recordClass = record.getClass();
+                java.lang.reflect.Field pausedField = recordClass.getDeclaredField("paused");
+                pausedField.setAccessible(true);
+                if (Boolean.TRUE.equals(pausedField.get(record))) continue;
+                java.lang.reflect.Field activityField = recordClass.getDeclaredField("activity");
+                activityField.setAccessible(true);
+                Object activity = activityField.get(record);
+                if (activity instanceof android.app.Activity) {
+                    return (android.app.Activity) activity;
+                }
+            }
+        } catch (Throwable ignored) {
+            // 拿不到就算了：Dock 会在下一次 onResume 挂回来。
+        }
+        return null;
+    }
+
+    /**
      * 当前进程的 Application（旧框架的 AndroidAppHelper.currentApplication 在 API 102 里没有）。
      *
      * 走 ActivityThread 的标准反射入口，和宿主自己拿 Application 是同一个对象；

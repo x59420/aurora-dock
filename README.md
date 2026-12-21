@@ -17,7 +17,9 @@
 
 需要 Android 设备和 LSPosed（或兼容的 Xposed 框架）：安装 APK，启用模块并在作用域勾选要替换的应用，强停宿主再打开。分身空间里模块也要装到分身用户下。
 
-本版起模块跑在 **libxposed API 102**（`module.prop`：`minApiVersion=101`、`targetApiVersion=102`）。LSPosed 里看到的 API 版本是 102，作用域仍是那 21 家；旧版（api-82）与新框架不通用，升级后请强停宿主再打开。
+本版起模块跑在 **libxposed API 102**（`module.prop`：`minApiVersion=101`、`targetApiVersion=102`、`autoHotReload=true`）。LSPosed 里看到的 API 版本是 102，作用域仍是那 21 家；旧版（api-82）与新框架不通用。
+
+更新模块后**不用杀宿主**：框架会先让旧代把 Dock 视图/轮询/生命周期回调拆干净，新代再重新挂钩子并把 Dock 挂回当前页面（热重载，API 102 能力）。
 
 ## 鸣谢
 

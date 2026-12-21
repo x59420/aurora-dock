@@ -8,7 +8,6 @@ package com.hoverbar.app.apps.telecom;
 
 import com.hoverbar.app.Hooks;
 import io.github.libxposed.api.XposedInterface;
-import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
 import com.hoverbar.app.DockPrefs;
 import com.hoverbar.app.Glass;
 import com.hoverbar.app.Hosts;
@@ -339,7 +338,7 @@ public final class TelecomEntryImpl {
      * 之前 install 本体没包，某个钩子安装抛错会一路冒泡到
      * 分发层，宿主进程跟着死、且后面的钩子全跳过。
      */
-    public static void install(PackageReadyParam lp) {
+    public static void install(String pkg, ClassLoader cl) {
         // 二分定位（2026-12-21 02:08 用户同意）：电信关作用域不闪、
         // 开着闪，0.2.56 LSPosed 日志无装载行，崩在装载日志之前。
         // 本版入口只装载写这一行 LSPosed 日志就返回：不挂任何钩子、
@@ -347,8 +346,7 @@ public final class TelecomEntryImpl {
         // 电信 Dock 本版不挂（installInner 原样保留待逐个加回）。
         // 能开 = 崩在钩子段，下版逐个加回定位；还闪且无此行 =
         // 崩在装载本身/类加载（WxEntry 分发或本类静态初始化之前）。
-        bisectMark("二分装载（只装载不挂钩子）",
-                lp == null ? null : Hooks.processName());
+        bisectMark("二分装载（只装载不挂钩子）", Hooks.processName());
     }
 
     /** 单个钩子安装隔离：一处失败不跳过其余钩子、不冒泡。 */
@@ -363,7 +361,7 @@ public final class TelecomEntryImpl {
         }
     }
 
-    static void installInner(PackageReadyParam lp) {
+    static void installInner(String pkg, ClassLoader cl) {
         try { PROCESS_NAME = Hooks.processName(); } catch (Throwable ignored) { }
         installCrashLogger();
         // 0.1.156：先把日志开关按模块进程那份配置对一次。
@@ -399,28 +397,18 @@ public final class TelecomEntryImpl {
 
         // 只处理主进程：底栏只在主进程里，子进程挂了也白挂（还多一份开销）。
         try {
-            if (Hooks.processName() != null && !Hooks.processName().equals(lp.getPackageName())) {
+            if (Hooks.processName() != null && !Hooks.processName().equals(pkg)) {
                 return;
             }
         } catch (Throwable ignored) {
         }
 
-        // 玻璃渲染器跑在隔离类加载器里，需要知道模块 APK 在哪。
-        // WxEntry 里那段是在微信分支里做的，QQ 分支走不到，这里补一份。
-        try {
-            java.lang.reflect.Field field = lp.getClass().getField("modulePath");
-            Object value = field.get(lp);
-            if (value instanceof String && ((String) value).toLowerCase().endsWith(".apk")) {
-                IsoDock.setModulePath((String) value);
-                Glass.log("Dock:模块路径 " + value);
-            }
-        } catch (Throwable ignored) {
-        }
+
 
         // 各家专属 hook（贴吧发布键交给右上角的实验开关）：这里先拿宿主真正的
         // ClassLoader 挂一次，Application 建好之后 attachToApplication 里还会再补一次。
         try {
-            Hosts.installOwnHooks(lp.getPackageName(), lp.getClassLoader());
+            Hosts.installOwnHooks(pkg, cl);
         } catch (Throwable t) {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
@@ -529,7 +517,7 @@ public final class TelecomEntryImpl {
         if (lifecycleHooked) return;
         lifecycleHooked = true;
         try {
-            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            com.hoverbar.app.Lifecycles.register(app, new Application.ActivityLifecycleCallbacks() {
                 @Override
                 public void onActivityCreated(Activity a, Bundle b) {
                     try {

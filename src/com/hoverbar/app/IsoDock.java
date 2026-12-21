@@ -220,6 +220,19 @@ public final class IsoDock implements DockLayer {
         this.disposeMethod = iso.getMethod("dispose");
     }
 
+    /**
+     * 热重载：把隔离渲染器的缓存（类 + 解出的 native 库路径）丢掉。
+     *
+     * 这一个类加载器里装着 Compose/Miuix 那一整套，旧代不释放的话会一直挂着
+     * 旧模块类加载器的引用，新代再解一份，内存里就有两套渲染器（双份挂载的根）。
+     * modulePathHint 属于「模块 APK 在哪」，换代后仍有效，保留。
+     */
+    static void resetForReload() {
+        isoClass = null;
+        libPath = null;
+        lastFailureAt = 0L;
+    }
+
     public static void setModulePath(String path) {
         if (path != null && !path.isEmpty()) modulePathHint = path;
     }

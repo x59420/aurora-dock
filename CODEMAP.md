@@ -10,7 +10,7 @@
 - **状态卡**：宿主心跳戳 → `XposedService`（作用域 / 运行目标 / 框架版本）。
 - **元数据**：`module.prop` 改 `minApiVersion=101` / `targetApiVersion=102` / `staticScope=true` / `autoHotReload=false` / `exceptionMode=protective`；manifest 里旧 `xposedmodule`/`xposeddescription`/`xposedminversion`/`xposedscope` 四个 meta-data 全删，描述改 `android:description`；`scope.list` 21 家原样保留。
 - **构建**：`libs/api-82.jar` 删除，改 `compileOnly io.github.libxposed:api:102.0.0` + `implementation io.github.libxposed:service:102.0.0`；ProGuard keep 规则改 `io.github.libxposed.api/service`。
-- **热重载**：`onHotReloading` 明确拒绝（返回 false），`autoHotReload=false`。原因：21 家控制器各自持有 Handler/轮询与已挂到宿主窗口的 Dock 视图，逐家清理没有真机验证过就开，最可能的结果是同一页面挂出两份 Dock。
+- **热重载（已开）**：`autoHotReload=true`。换代两步——`onHotReloading`（旧代码）跑 `Reload.runAll()`：21 家控制器 `detachAllForReload()`（视图 dispose / 轮询 removeCallbacks / 遮罩与导航栏还原 / 采样停）+ `Lifecycles.unregisterAll()`（摘掉旧代注册的 Activity 生命周期回调，否则双份回调）+ `LogBus/LogUploader/IsoDock.resetForReload()`（停日志泵、停上传防抖、释放隔离渲染器类加载器）；`onHotReloaded`（新代码）重新 `Hooks.bind`、按包名 `dispatch` 重装全部钩子、`Glass.topActivity()` 把 Dock 立刻挂回当前页面。包名经 `setSavedInstanceState` 用字符串跨代传递（classloader 中立）。
 
 ## 构建 / R8（2026-12-18 日志实证）
 
@@ -68,6 +68,8 @@
 | `Hooks.java` | 平台机制件：本代模块实例句柄 + 反射查找（`method` 沿父类找方法、`ctor`、`cls`/`clsOrNull`、`callStatic`）。钩子统一写成 `Hooks.hook(可执行体).intercept(chain -> ...)`；这里没有旧 API 的任何包装（`XC_MethodHook`/`XposedHelpers` 一个都不留） |
 | `ModulePrefs.java` | 模块进程侧配置：经 `XposedService` 读写框架的远程配置仓库（设置页写、宿主读同一份） |
 | `Status.java` | 设置页状态卡数据源：直接问框架（服务是否连上、作用域几家、`getRunningTargets()` 有没有活目标），不再靠宿主心跳戳 |
+| `Reload.java` | 热重载旧代拆除登记表：各家控制器静态块登记清理器，换代前逐个跑（视图/轮询/遮罩）+ 平台收尾（生命周期回调、日志泵、上传防抖、隔离渲染器缓存） |
+| `Lifecycles.java` | 运行时注册的 `ActivityLifecycleCallbacks` 记账表：热重载前统一 `unregister`，防旧代回调与新代同时挂 Dock |
 
 ## 平台层（控制器与基础设施）
 

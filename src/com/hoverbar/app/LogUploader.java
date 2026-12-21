@@ -53,6 +53,17 @@ final class LogUploader {
     private static volatile boolean pending;
     private static volatile Context appCtx;
 
+    /** 热重载：旧代把防抖任务和状态位清掉，避免换代后旧任务再跑一次（会重复上传）。 */
+    static void resetForReload() {
+        try {
+            MAIN.removeCallbacks(TASK);
+        } catch (Throwable ignored) {
+        }
+        scheduled = false;
+        running = false;
+        pending = false;
+    }
+
     private static final Runnable TASK = new Runnable() {
         @Override
         public void run() {

@@ -98,6 +98,22 @@ public final class LogBus {
         }
     }
 
+    /**
+     * 热重载：旧代把排队中的日志和主线程泵停掉。
+     * 不清理的话，旧代的 FLUSH 还会在换代码之后继续往模块进程发日志，
+     * 新代再排一份，日志里同一行会重复出现两次（双份挂载的日志版）。
+     */
+    static void resetForReload() {
+        try {
+            MAIN.removeCallbacks(FLUSH);
+        } catch (Throwable ignored) {
+        }
+        synchronized (PENDING) {
+            PENDING.clear();
+        }
+        scheduled = false;
+    }
+
     private static final Runnable FLUSH = new Runnable() {
         @Override
         public void run() {

@@ -1,4 +1,5 @@
 package com.hoverbar.app.apps.wechat;
+import com.hoverbar.app.Reload;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
@@ -4279,5 +4280,35 @@ public final class WxDockController {
         if (iso != null || bar != null) {
             Glass.log("底栏:已卸载（" + reason + "），微信原生底栏恢复");
         }
+    }
+
+    /**
+     * 热重载：把本家所有已挂在本进程页面上的 Dock 拆干净。
+     *
+     * <p>走的是各家用了几百次的 {@code release} —— 视图 dispose、轮询 removeCallbacks、
+     * 遮罩/导航栏/内边距还原全部覆盖，拆完就是「从没挂过」的状态。新代随后重新挂载，
+     * 页面上下不会出现两份 Dock。
+     */
+    static void detachAllForReload() {
+        java.util.List<Activity> activities;
+        synchronized (KNOWN) {
+            activities = new java.util.ArrayList<Activity>(KNOWN.keySet());
+        }
+        for (Activity a : activities) {
+            try {
+                release(a);
+            } catch (Throwable t) {
+                Glass.warn("Dock:热重载拆除失败 " + t);
+            }
+        }
+    }
+
+    static {
+        Reload.register(new Runnable() {
+            @Override
+            public void run() {
+                detachAllForReload();
+            }
+        });
     }
 }

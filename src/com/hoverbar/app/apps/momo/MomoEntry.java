@@ -9,7 +9,6 @@ package com.hoverbar.app.apps.momo;
 
 import com.hoverbar.app.Hooks;
 import io.github.libxposed.api.XposedInterface;
-import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam;
 import com.hoverbar.app.DockPrefs;
 import com.hoverbar.app.Glass;
 import com.hoverbar.app.Hosts;
@@ -102,7 +101,7 @@ public final class MomoEntry {
 
 
     /** 由 WxEntry 按包名分发进来。 */
-    public static void install(PackageReadyParam lp) {
+    public static void install(String pkg, ClassLoader cl) {
         // 0.1.156：先把日志开关按模块进程那份配置对一次。
         //
         // 联通 / 电信这种宿主从来没收到过设置广播，宿主进程里那份配置永远是「关」，
@@ -129,28 +128,18 @@ public final class MomoEntry {
 
         // 只处理主进程：底栏只在主进程里，子进程挂了也白挂（还多一份开销）。
         try {
-            if (Hooks.processName() != null && !Hooks.processName().equals(lp.getPackageName())) {
+            if (Hooks.processName() != null && !Hooks.processName().equals(pkg)) {
                 return;
             }
         } catch (Throwable ignored) {
         }
 
-        // 玻璃渲染器跑在隔离类加载器里，需要知道模块 APK 在哪。
-        // WxEntry 里那段是在微信分支里做的，QQ 分支走不到，这里补一份。
-        try {
-            java.lang.reflect.Field field = lp.getClass().getField("modulePath");
-            Object value = field.get(lp);
-            if (value instanceof String && ((String) value).toLowerCase().endsWith(".apk")) {
-                IsoDock.setModulePath((String) value);
-                Glass.log("Dock:模块路径 " + value);
-            }
-        } catch (Throwable ignored) {
-        }
+
 
         // 各家专属 hook（贴吧发布键交给右上角的实验开关）：这里先拿宿主真正的
         // ClassLoader 挂一次，Application 建好之后 attachToApplication 里还会再补一次。
         try {
-            Hosts.installOwnHooks(lp.getPackageName(), lp.getClassLoader());
+            Hosts.installOwnHooks(pkg, cl);
         } catch (Throwable t) {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
@@ -236,7 +225,7 @@ public final class MomoEntry {
         if (lifecycleHooked) return;
         lifecycleHooked = true;
         try {
-            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            com.hoverbar.app.Lifecycles.register(app, new Application.ActivityLifecycleCallbacks() {
                 @Override
                 public void onActivityCreated(Activity a, Bundle b) {
                     try {
