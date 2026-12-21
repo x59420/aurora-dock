@@ -330,7 +330,7 @@ public final class YoutubeChrome {
             View v = q.poll();
             if (v == null || v == bar || v.getVisibility() != View.VISIBLE) continue;
             String cls = v.getClass().getName();
-            if (cls.contains("IsoOverlay") || cls.contains("offlineglass")) continue;
+            if (cls.contains("IsoOverlay")) continue;
             boolean recycler = cls.contains("RecyclerView");
             if (v != decor && (recycler || cls.contains("ScrollView"))) {
                 int w = v.getWidth();
