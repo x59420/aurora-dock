@@ -178,7 +178,8 @@ final class TiebaPublish {
                             Object k = args[0];
                             if (k instanceof String && KEY.equals(k)) {
                                 // false = 这个实验「没被禁用」= 发布键去右上角。
-                                { res[0] = Boolean.FALSE; skip[0] = true; break Before; };
+                                res[0] = Boolean.FALSE;
+                                skip[0] = true;
                             }
                         } catch (Throwable ignored) {
                         }

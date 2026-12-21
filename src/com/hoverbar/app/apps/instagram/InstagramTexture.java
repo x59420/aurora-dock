@@ -86,7 +86,7 @@ final class InstagramTexture {
                         
                         try {
                             if (disabled) break After;
-                            { res[0] = true; break After; };
+                            res[0] = true;
                             if (chain.getThisObject() instanceof ViewGroup) {
                                 ViewGroup group = (ViewGroup) chain.getThisObject();
                                 group.postDelayed(() -> verify(group), 1000);
