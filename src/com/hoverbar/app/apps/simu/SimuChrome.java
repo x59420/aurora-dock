@@ -184,7 +184,7 @@ public final class SimuChrome {
             if (c == null || c == bar) continue;
             if (c.getVisibility() != View.VISIBLE) continue;
             String cls = c.getClass().getName();
-            if (cls.contains("IsoOverlay") || cls.contains("offlineglass")) continue;
+            if (cls.contains("IsoOverlay")) continue;
             if (!(c.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
             int w = c.getWidth();
             int h = c.getHeight();
@@ -639,7 +639,7 @@ public final class SimuChrome {
                 View c = level.getChildAt(i);
                 if (c == null || c.getVisibility() != View.VISIBLE) continue;
                 String cls = c.getClass().getName();
-                if (cls.contains("IsoOverlay") || cls.contains("offlineglass")) continue;
+                if (cls.contains("IsoOverlay")) continue;
                 int w = c.getWidth();
                 int h = c.getHeight();
                 if (w < rootW * 0.8f || h < rootH * 0.4f) continue;
@@ -703,7 +703,7 @@ public final class SimuChrome {
             View c = parent.getChildAt(i);
             if (c == null || c.getVisibility() != View.VISIBLE) continue;
             String cls = c.getClass().getName();
-            if (cls.contains("IsoOverlay") || cls.contains("offlineglass")) continue;
+            if (cls.contains("IsoOverlay")) continue;
             int w = c.getWidth();
             int h = c.getHeight();
             if (w < rootW * 0.8f || h < rootH * 0.5f) continue;
