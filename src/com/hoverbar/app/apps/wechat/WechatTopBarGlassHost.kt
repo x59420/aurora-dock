@@ -20,8 +20,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.GraphicsLayer
-import androidx.compose.ui.graphics.drawscope.drawLayer
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.DefaultCameraDistance
+import androidx.compose.ui.graphics.DefaultShadowColor
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -318,8 +330,14 @@ private class StripBackdrop(
             )
             return
         }
+        // layerBlock 的接收者是 GraphicsLayerScope（官方 Backdrop 接口），
+        // 不能在 record 的 DrawScope 里直接调用；先用捕获 scope 接住它
+        // 设的 renderEffect/alpha，再施加到 layer 上（模糊就走 renderEffect）。
+        val capture = LayerBlockCapture(size, density)
+        layerBlock(capture)
+        layer.alpha = capture.alpha
+        layer.renderEffect = capture.renderEffect
         layer.record(density, layoutDirection, IntSize(w, h)) {
-            layerBlock()
             drawImage(
                 image = image,
                 srcOffset = IntOffset.Zero,
@@ -331,6 +349,34 @@ private class StripBackdrop(
         }
         drawLayer(layer)
     }
+}
+
+/** 接住官方 layerBlock 设值的 GraphicsLayerScope（默认值照官方 InverseLayerScope）。 */
+private class LayerBlockCapture(
+    override var size: Size,
+    density: Density,
+) : GraphicsLayerScope {
+    override var density: Float = density.density
+    override var fontScale: Float = density.fontScale
+    override var scaleX: Float = 1f
+    override var scaleY: Float = 1f
+    override var alpha: Float = 1f
+    override var translationX: Float = 0f
+    override var translationY: Float = 0f
+    override var shadowElevation: Float = 0f
+    override var ambientShadowColor: Color = DefaultShadowColor
+    override var spotShadowColor: Color = DefaultShadowColor
+    override var rotationX: Float = 0f
+    override var rotationY: Float = 0f
+    override var rotationZ: Float = 0f
+    override var cameraDistance: Float = DefaultCameraDistance
+    override var transformOrigin: TransformOrigin = TransformOrigin.Center
+    override var shape: Shape = RectangleShape
+    override var clip: Boolean = false
+    override var renderEffect: RenderEffect? = null
+    override var blendMode: BlendMode = BlendMode.SrcOver
+    override var colorFilter: ColorFilter? = null
+    override var compositingStrategy: CompositingStrategy = CompositingStrategy.Auto
 }
 
 /**
