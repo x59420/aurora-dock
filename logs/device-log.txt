@@ -1,46 +1,50 @@
-HoverBar 0.2.68 设备日志 · 上传于 2026-12-22 14:04:51
+HoverBar 0.2.69 设备日志 · 上传于 2026-12-22 20:49:49
 （自动上传：用户打开软件后日志自动同步到仓库）
 
-12-22 14:04:03  I [微信] 已挂上系统生命周期回调（页面 resume 一定拿得到）
-12-22 14:04:03  W [微信] 底栏:WeChatSplashActivity 启动，已收起（不等 onResume）
-12-22 14:04:03  I [微信] Dock 已挂上 · 底栏 LauncherUIBottomTabView 1280x244 · 格子 4 个
-12-22 14:04:03  I [微信] [玻璃] 玻璃已绘制
-12-22 14:04:03  I [微信] 微信:角标识别 微信=2 TextView "2" 18x18dp @65%,27% 红底
-12-22 14:04:03  I [微信] 微信:角标识别 通讯录=0 无候选
-12-22 14:04:03  I [微信] 微信:角标识别 发现=0 无候选
-12-22 14:04:03  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-22 14:04:04  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
-12-22 14:04:04  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-22 14:04:04  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 14:04:04  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:push
-12-22 14:04:04  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
-12-22 14:04:05  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-22 14:04:05  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
-12-22 14:04:05  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-22 14:04:05  I [微信] 转发导航点击 → 第 1 格 (480,89)
-12-22 14:04:05  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
-12-22 14:04:07  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-22 14:04:07  I [微信] 转发导航点击 → 第 2 格 (800,89)
-12-22 14:04:08  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
-12-22 14:04:08  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-22 14:04:08  I [微信] 顶栏:重试 25 次仍接不上，保持原生（标题=无）
-12-22 14:04:09  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 14:04:09  I [微信] 转发导航点击 → 第 0 格 (160,89)
-12-22 14:04:09  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
-12-22 14:04:09  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-22 14:04:11  I [微信] 背景采样:还是纯色，再上移一级到 488px
-12-22 14:04:11  I [微信] 背景采样：检测到视频层 1 个（DynamicBackgroundGLSurfaceView）
-12-22 14:04:11  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 1 · alpha 255 · luma 240
-12-22 14:04:12  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
-12-22 14:04:12  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 14:04:47  I [微信] 顶栏:重试 25 次仍接不上，保持原生（标题=无）
-12-22 14:04:47  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
-12-22 14:04:47  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
-12-22 14:04:47  I [微信] 底栏:点击同帧收起 source=performClick:ConversationFolderItemView hideCost=0ms
-12-22 14:04:47  I [微信] 底栏:显隐信号被拒 source=layout-probe-return reason=chat-node-never-seen page=LauncherUI
-12-22 14:04:47  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:xweb_privileged_process_0
-12-22 14:04:47  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
-12-22 14:04:47  I [微信] 微信:角标识别 微信=0 无候选
-12-22 14:04:47  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
-12-22 14:04:47  I [微信] 底栏:点击登记（Dock 已不可见） source=performClick:StretchFrameLayout
-12-22 14:04:49  I [微信] 底栏:显隐信号被拒 source=click-recover reason=home-not-confirmed page=LauncherUI
+12-22 20:49:39  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 近失=无 遍历=1 bandTop=2534 sh=2772 已延高底边=-1 wrap跳过=0 嵌套推迟=0
+12-22 20:49:39  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-22 20:49:39  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
+12-22 20:49:45  I [拼多多] Dock:入口心跳 设置同步=有更新 日志=开
+12-22 20:49:45  I [拼多多] 入口已加载：HoverBar 0.1.16（进程 com.xunmeng.pinduoduo · 日志 开）
+12-22 20:49:45  I [拼多多] Dock:已挂上 Application.onCreate
+12-22 20:49:45  I [拼多多] Dock:已挂上 Activity 生命周期钩子
+12-22 20:49:45  I [拼多多] Dock:已挂上框架信号（setContentView/addContentView/焦点）
+12-22 20:49:45  I [拼多多] Dock:已挂上视频流触摸旁观
+12-22 20:49:45  I [拼多多] Dock:已挂上 startActivity 钩子
+12-22 20:49:45  I [拼多多] Dock:已接管窗口导航栏颜色
+12-22 20:49:45  I [拼多多] Dock:已挂上弹层 / 对话框监听
+12-22 20:49:45  I [拼多多] Dock:设置已同步（日志 开）
+12-22 20:49:45  I [拼多多] Dock:已挂上系统生命周期回调
+12-22 20:49:45  I [拼多多] 拼多多:角标识别 首页=0 无候选
+12-22 20:49:45  I [拼多多] 拼多多:角标识别 聊天=0 无候选
+12-22 20:49:45  I [拼多多] Dock:拼多多中间活动格抓空 文=点我领券 128x43 ，回落ticket
+12-22 20:49:45  I [拼多多] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-22 20:49:45  I [拼多多] Dock:角标=[0, 0, 0, 0, 0]
+12-22 20:49:45  I [拼多多] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2496 - 1280, 2707)）
+12-22 20:49:45  I [拼多多] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-22 20:49:45  I [拼多多] Dock:补上「画到导航栏下面」的窗口位（导航栏那一条才透得过去）
+12-22 20:49:45  I [拼多多] Dock:底栏采样基线 1 层
+12-22 20:49:45  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabPlaceholderLayout 1280x211 @0,2496 tabs=5）
+12-22 20:49:45  I [拼多多] Dock:宿主策略 PDD（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
+12-22 20:49:45  I [拼多多] [QQ玻璃] 玻璃已绘制
+12-22 20:49:45  I [拼多多] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-22 20:49:45  I [拼多多] Dock:玻璃层已拆除
+12-22 20:49:45  I [拼多多] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-22 20:49:45  I [拼多多] Dock:拼多多中间活动格已抓原生 drawable 文=点我领券 128x43 图=r 182x72 尺寸dp=0.0
+12-22 20:49:45  I [拼多多] Dock:Dock 已挂上（com.xunmeng.pinduoduo.ui_home_activity.widget.tab.PddTabView 1280x211 @0,2496 tabs=5）
+12-22 20:49:45  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=LayerDrawable 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=0/首页 画=12/失败0 取景上移=开 票=0/0/0/0/0
+12-22 20:49:45  I [拼多多] Dock:拼多多外壳背景不再摘（改为保留，避免整页重绘）
+12-22 20:49:45  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=0 量=0px 目标底边=2483 目标来源=公式兜底 首页底边=-1 dockTop=2473 barTop=2496 扫=276 候选
+12-22 20:49:45  I [拼多多:titan] 入口已加载：HoverBar 0.1.16（进程 com.xunmeng.pinduoduo:titan · 日志 开）
+12-22 20:49:45  I [拼多多:sandboxed_process0] 入口已加载：HoverBar 0.1.16（进程 com.xunmeng.pinduoduo:sandboxed_process0 · 日志 开）
+12-22 20:49:46  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=0 量=0px 目标底边=2644 目标来源=公式兜底 首页底边=-1 dockTop=2473 barTop=2657 扫=256 候选
+12-22 20:49:46  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=0 量=0px 目标底边=2668 目标来源=公式兜底 首页底边=-1 dockTop=2473 barTop=2681 扫=256 候选
+12-22 20:49:46  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=0 量=0px 目标底边=2689 目标来源=公式兜底 首页底边=-1 dockTop=2473 barTop=2702 扫=307 候选
+12-22 20:49:46  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=0 量=0px 目标底边=2759 目标来源=公式兜底 首页底边=-1 dockTop=2473 barTop=2772 扫=257 候选
+12-22 20:49:46  I [拼多多] Dock:Dock 收起（原生底栏不在原位）
+12-22 20:49:47  I [拼多多] Dock:Dock 恢复显示
+12-22 20:49:47  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=0 量=0px 目标底边=2757 目标来源=公式兜底 首页底边=-1 dockTop=2473 barTop=2770 扫=331 候选
+12-22 20:49:47  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=0 量=0px 目标底边=2532 目标来源=公式兜底 首页底边=-1 dockTop=2473 barTop=2545 扫=248 候选
+12-22 20:49:47  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=0 量=0px 目标底边=2483 目标来源=公式兜底 首页底边=-1 dockTop=2473 barTop=2496 扫=249 候选
+12-22 20:49:47  I [拼多多] Dock:拼多多悬浮按钮上抬=0 格=3 量=0px 目标底边=2483 目标来源=公式兜底 首页底边=-1 dockTop=2473 barTop=2496 扫=31 候选 近失 无右下钮量级视图 扫=31
+12-22 20:49:49  I [拼多多] Dock:拼多多底色急扫 格=3
