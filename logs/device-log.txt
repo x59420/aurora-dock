@@ -1,4 +1,4 @@
-HoverBar 0.2.70 设备日志 · 上传于 2026-12-22 23:06:53
+HoverBar 0.2.70 设备日志 · 上传于 2026-12-22 23:11:33
 （手动上传：用户在设置页点立即上传）
 
 12-22 22:29:00  I [淘宝] Dock:入口心跳 设置同步=有更新 日志=开
@@ -3119,3 +3119,397 @@ HoverBar 0.2.70 设备日志 · 上传于 2026-12-22 23:06:53
 12-22 23:06:53  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
 12-22 23:06:53  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
 12-22 23:06:53  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:06:59  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
+12-22 23:06:59  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 23:06:59  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:10:06  I [快手] Dock:入口心跳 设置同步=有更新 日志=开
+12-22 23:10:06  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-22 23:10:06  I [快手] 入口已加载：HoverBar 0.1.16（进程 com.smile.gifmaker · 日志 开）
+12-22 23:10:06  I [快手] Dock:已挂上 Application.onCreate
+12-22 23:10:06  I [快手] Dock:已挂上 Activity 生命周期钩子
+12-22 23:10:06  I [快手] Dock:已挂上框架信号（setContentView/addContentView/焦点）
+12-22 23:10:06  I [快手] Dock:已挂上视频流触摸旁观
+12-22 23:10:06  I [快手] Dock:已挂上 startActivity 钩子
+12-22 23:10:06  I [快手] Dock:已接管窗口导航栏颜色
+12-22 23:10:06  I [快手] Dock:已挂上弹层 / 对话框监听
+12-22 23:10:06  I [快手] Dock:快手Texture 锚点已挂 setSurfaceType(0->1)
+12-22 23:10:06  I [快手] Dock:设置已同步（日志 开）
+12-22 23:10:06  I [快手] Dock:已挂上系统生命周期回调
+12-22 23:10:06  I [快手] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-22 23:10:06  I [快手] Dock:快手 只读出 4 格，按固定的 5 格等分接管
+12-22 23:10:06  I [快手] Dock:快手选中探针=1 标签色=1:ffb5b5b6,ffffffff,ffb5b5b6,ffb5b5b6,
+12-22 23:10:06  I [快手] 快手:角标识别 首页=0 无候选
+12-22 23:10:06  I [快手] 快手:角标识别 消息=0 无候选
+12-22 23:10:06  I [快手] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-22 23:10:06  I [快手] Dock:角标=[0, 0, 0, 0, 0]
+12-22 23:10:06  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2564 - 1280, 2707)）
+12-22 23:10:06  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-22 23:10:06  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-22 23:10:06  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 23:10:06  I [快手] Dock:底栏采样基线 1 层
+12-22 23:10:06  I [快手] Dock:Dock 已挂上（com.google.android.material.tabs.BottomActionBarTabLayout 1280x143 @0,2564 tabs=4）
+12-22 23:10:06  I [快手] Dock:宿主策略 KS（底栏归零=false · 逐帧守卫=true · 硬扫=true · 让位=false）
+12-22 23:10:06  I [快手] Dock:视频流宿主，玻璃取窗口实时画面（含视频层）
+12-22 23:10:06  I [快手] [QQ玻璃] 玻璃已绘制
+12-22 23:10:06  I [快手] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-22 23:10:06  I [快手] Dock:视频区保留原生（不抬控件/不去底色/不延伸，KS）
+12-22 23:10:06  I [快手] Dock:预热期补基线 +1 → 2 层
+12-22 23:10:06  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-22 23:10:06  I [快手] Dock:快手精选整页恢复原生不延伸不摘底色 还原=0 probe=1
+12-22 23:10:06  I [快手] Dock:快手抽屉/菜单展开=false 近失=
+12-22 23:10:06  I [快手] Dock:快手评论面板=false 已释放
+12-22 23:10:06  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-22 23:10:06  I [快手] Dock:快手导航栏绘制前纠正 flags=500 
+12-22 23:10:07  I [快手:messagesdk] 入口已加载：HoverBar 0.1.16（进程 com.smile.gifmaker:messagesdk · 日志 开）
+12-22 23:10:07  I [快手:push_v3] 入口已加载：HoverBar 0.1.16（进程 com.smile.gifmaker:push_v3 · 日志 开）
+12-22 23:10:07  I [快手] Dock:视频流收起成按钮（上滑翻页）
+12-22 23:10:07  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=true 收起=true 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-22 23:10:07  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 23:10:07  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:10:07  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
+12-22 23:10:13  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 23:10:14  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
+12-22 23:10:14  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 23:10:14  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:10:15  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-22 23:10:15  I [快手] Dock:快手评论面板=true 证据=CommentSlideOptRecyclerView 顶=1417 底=2730/2772
+12-22 23:10:15  I [快手] Dock:Dock 收起（评论 / 分享 / 更多面板盖住）
+12-22 23:10:15  I [快手] Dock:快手评论面板=true 证据=CommentSlideOptRecyclerView 顶=1286 底=2599/2772
+12-22 23:10:18  W [快手] Dock:Dock 被页面判据卡住，已按底栏可见性放回来（12 秒内只走硬件判据）
+12-22 23:10:18  I [快手] Dock:快手视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-22 23:10:18  I [快手] Dock:快手视频采样 PixelCopy 失败 code=1
+12-22 23:10:18  I [快手] Dock:快手精选采样诊断 探针=1 轮=1 失败轮=1 超时=0 帧龄=-1 sc不可用=1
+12-22 23:10:18  I [快手] 背景采样：检测到视频层 1 个（SurfaceView）
+12-22 23:10:18  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=56 停采=false ok · 1280x468 · 视频层 1 · alpha 141 · luma 92 · 采样帧龄 19ms
+12-22 23:10:18  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 141 · luma 92 · 采样帧龄 19ms
+12-22 23:10:18  I [快手] Dock:快手评论面板=true 锁存保持(证据暂失)
+12-22 23:10:18  I [快手] Dock:显隐在抖，5 秒内保持显示
+12-22 23:10:18  I [快手] Dock:快手评论面板=false 已释放
+12-22 23:10:18  I [快手] Dock:Dock 恢复显示
+12-22 23:10:18  I [快手] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-22 23:10:19  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 141 · luma 112 · 采样帧龄 55ms
+12-22 23:10:19  I [快手] Dock:这一页显隐反复来回，6 秒内不再收放
+12-22 23:10:19  I [快手] Dock:设置已同步（日志 开）
+12-22 23:10:20  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
+12-22 23:10:20  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 23:10:20  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:10:21  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=true 收起=false 覆盖=56 停采=false ok · 1280x468 · 视频层 1 · alpha 141 · luma 112 · 采样帧龄 1831ms
+12-22 23:10:24  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=true 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 141 · luma 46 · 采样帧龄 184ms
+12-22 23:10:24  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 141 · luma 46 · 采样帧龄 184ms
+12-22 23:10:24  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2564 barH=143 rootH=2772
+12-22 23:10:24  I [快手] Dock:快手选中探针=0 标签色=0:ffffffff,ffb5b5b6,ffb5b5b6,ffb5b5b6,
+12-22 23:10:24  I [快手] Dock:快手视频容器不延伸防拉伸 类=ScrollStrategyViewPager h=2707 gap=65 mall=0
+12-22 23:10:24  I [快手] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-22 23:10:24  I [快手] Dock:快手频道底色带 延伸=14 清带=4 类=KCubeContainerFrameLayout ScrollStrategyViewPager FrameLayout ConstraintLayout ConstraintLayout ConstraintLayout ImageSwitchView(band)  近失=View gap=205 h=2291 padB=0 延伸诊断=KCubeContainerFrameLayout h=2707 gap=65 video=0 padB=0; ScrollStrategyViewPager h=2707 gap=65 video=0 padB=0; FrameLayout h=2707 gap=65 video=0 padB=0; ConstraintLayout h=2291 gap=205 video=0 padB=0; ConstraintLayout h=2291 gap=205 video=0 padB=0; 
+12-22 23:10:24  I [快手] Dock:快手商城领券条上抬=0 量=0 target=2460 本体bg=0 高=0
+12-22 23:10:24  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=255 dockTop=2473 target=2460 最上底边=2715 类=BottomBarShootView 
+12-22 23:10:24  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=KCubeContainerFrameLayout gap=65 h=2707 padB=0 延伸诊断=
+12-22 23:10:24  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 ImageSwitchView
+12-22 23:10:24  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 View
+12-22 23:10:24  I [快手] Dock:底栏底色摘掉 View 1280x1
+12-22 23:10:24  I [快手] Dock:底栏底色摘掉 View 1280x358
+12-22 23:10:24  I [快手] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x143
+12-22 23:10:24  I [快手] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x130
+12-22 23:10:24  I [快手] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 141 · luma 46 · 采样帧龄 376ms
+12-22 23:10:24  I [快手] Dock:快手Chrome扫描 dockTop=2473 barLocY=2629 barH=143 rootH=2772
+12-22 23:10:24  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失= 延伸诊断=
+12-22 23:10:24  I [快手] Dock:快手控件上抬=1 候选=1 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=BottomBarShootView 
+12-22 23:10:24  I [快手] Dock:快手底色急扫 格=0
+12-22 23:10:24  I [快手] Dock:快手图文容器不延伸防拉伸 类=KCubeContainerFrameLayout h=2707 gap=65 mall=1
+12-22 23:10:24  I [快手] Dock:快手图文容器不延伸防拉伸 类=ScrollStrategyViewPager h=2707 gap=65 mall=1
+12-22 23:10:24  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2707 gap=65 mall=1
+12-22 23:10:24  I [快手] Dock:快手图文容器不延伸防拉伸 类=MerchantHomeObservableRootView h=2707 gap=65 mall=1
+12-22 23:10:24  I [快手] Dock:快手图文容器不延伸防拉伸 类=FrameLayout h=2431 gap=65 mall=1
+12-22 23:10:24  I [快手] Dock:快手图文容器不延伸防拉伸 类=LinearLayout h=2431 gap=65 mall=1
+12-22 23:10:24  I [快手] Dock:快手图文容器不延伸防拉伸 类=SelectShapeView h=2431 gap=65 mall=1
+12-22 23:10:24  I [快手] Dock:快手商城末排尾距(新法单容器只写一次) 容器=MallRootRecyclerView padB=312 safe=312 dockTop=2473
+12-22 23:10:24  I [快手] Dock:快手频道底色带 延伸=10 清带=3 类=FrameLayout FrameLayout FrameRootNodeView RootNodeView MallRootListContainer RelativeLayout DynamicRefreshLayout RelativeLayout  近失=FrameLayout gap=65 h=2707 padB=0 延伸诊断=FrameLayout h=2431 gap=65 video=0 padB=0; FrameLayout h=2431 gap=65 video=0 padB=0; FrameRootNodeView h=2431 gap=65 video=0 padB=0; RootNodeView h=2288 gap=208 video=0 padB=0; MallRootListContainer h=2142 gap=208 video=0 padB=0; RelativeLayout h=2142 gap=208 video=0 padB=0; 
+12-22 23:10:24  I [快手] Dock:快手商城回顶钮 语义未认到 近失=FrameLayout[音乐转盘]143x143@2531 
+12-22 23:10:24  I [快手] Dock:快手控件上抬=7 候选=15 组=2 量=255 dockTop=2473 target=2460 最上底边=2474 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:24  I [快手] Dock:快手导航栏绘制前纠正 flags=2500 
+12-22 23:10:24  W [快手] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-22 23:10:24  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 141 · luma 46 · 采样帧龄 2172ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 23:10:24  I [快手] Dock:中间那颗原生按钮已去掉 TKYogaLayout 430x81
+12-22 23:10:25  I [快手] Dock:快手选中探针=0 标签色=0:ff222222,ff7c7c7c,ff7c7c7c,ff7c7c7c,
+12-22 23:10:25  I [快手] Dock:快手商城回顶钮 语义未认到 近失=FrameLayout[音乐转盘]143x143@2596 
+12-22 23:10:25  I [快手] Dock:快手控件上抬=9 候选=17 组=2 量=320 dockTop=2473 target=2460 最上底边=2401 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:25  I [快手] Dock:快手控件上抬=9 候选=18 组=2 量=320 dockTop=2473 target=2460 最上底边=2395 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:25  I [快手] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 2814ms
+12-22 23:10:25  I [快手] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2629 - 1280, 2772)）
+12-22 23:10:25  I [快手] Dock:快手频道底色带 延伸=1 清带=0 类=ReactViewGroup  近失= 延伸诊断=ReactViewGroup h=2772 gap=329 video=0 padB=0; 
+12-22 23:10:25  I [快手] Dock:快手控件上抬=10 候选=19 组=2 量=320 dockTop=2473 target=2460 最上底边=2395 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:26  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=329 h=2772 padB=0 延伸诊断=
+12-22 23:10:26  I [快手] Dock:快手控件上抬=1 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:26  I [快手] Dock:快手控件上抬=5 候选=14 组=1 量=320 dockTop=2473 target=2460 最上底边=2692 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-22 23:10:26  I [快手] Dock:快手控件上抬=10 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2443 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-22 23:10:26  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
+12-22 23:10:26  I [快手] Dock:快手控件上抬=1 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-22 23:10:26  I [快手] Dock:快手控件上抬=2 候选=15 组=1 量=320 dockTop=2473 target=2460 最上底边=2775 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout 
+12-22 23:10:28  I [快手] Dock:快手控件上抬=5 候选=14 组=1 量=330 dockTop=2473 target=2460 最上底边=2609 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:28  I [快手] Dock:快手控件上抬=5 候选=14 组=2 量=320 dockTop=2473 target=2460 最上底边=2514 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:28  I [快手] Dock:快手控件上抬=1 候选=13 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:28  I [快手] Dock:快手控件上抬=1 候选=14 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:29  I [快手] Dock:快手控件上抬=5 候选=14 组=2 量=320 dockTop=2473 target=2460 最上底边=2307 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:29  I [快手] Dock:快手控件上抬=5 候选=14 组=1 量=320 dockTop=2473 target=2460 最上底边=2517 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:29  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 7207ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 23:10:30  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
+12-22 23:10:30  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 23:10:30  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:10:30  I [快手] Dock:快手控件上抬=5 候选=14 组=2 量=320 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:30  I [快手] Dock:底栏伴生层压掉 底栏外壳同宽装饰 FrameLayout
+12-22 23:10:30  I [快手] Dock:快手控件上抬=10 候选=14 组=1 量=320 dockTop=2473 target=2460 最上底边=2443 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:30  I [快手] Dock:快手控件上抬=10 候选=14 组=2 量=320 dockTop=2473 target=2460 最上底边=2363 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:30  I [快手] Dock:快手控件上抬=5 候选=14 组=2 量=320 dockTop=2473 target=2460 最上底边=2318 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:30  I [快手] Dock:快手控件上抬=1 候选=14 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:32  I [快手] Dock:快手控件上抬=5 候选=14 组=2 量=320 dockTop=2473 target=2460 最上底边=2331 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:32  I [快手] Dock:快手控件上抬=10 候选=14 组=2 量=320 dockTop=2473 target=2460 最上底边=2356 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:32  I [快手] Dock:快手控件上抬=10 候选=14 组=1 量=320 dockTop=2473 target=2460 最上底边=2430 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:32  I [快手] Dock:快手控件上抬=9 候选=14 组=1 量=324 dockTop=2473 target=2460 最上底边=2513 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:32  I [快手] Dock:快手控件上抬=11 候选=20 组=2 量=320 dockTop=2473 target=2460 最上底边=2489 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-22 23:10:32  I [快手] Dock:快手控件上抬=8 候选=21 组=5 量=328 dockTop=2473 target=2460 最上底边=2541 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:32  I [快手] Dock:快手控件上抬=4 候选=13 组=1 量=320 dockTop=2473 target=2460 最上底边=2676 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-22 23:10:33  I [快手] Dock:中间那颗原生按钮已去掉 TKYogaLayout 96x74
+12-22 23:10:33  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=307 h=2772 padB=0 延伸诊断=
+12-22 23:10:33  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=341 h=2772 padB=0 延伸诊断=
+12-22 23:10:33  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失=ReactViewGroup gap=385 h=2772 padB=0 延伸诊断=
+12-22 23:10:33  I [快手] Dock:快手控件上抬=5 候选=15 组=1 量=320 dockTop=2473 target=2460 最上底边=2644 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:33  I [快手] Dock:快手控件上抬=4 候选=17 组=1 量=329 dockTop=2473 target=2460 最上底边=2716 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:33  I [快手] Dock:快手控件上抬=1 候选=17 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:33  I [快手] Dock:快手控件上抬=5 候选=15 组=1 量=320 dockTop=2473 target=2460 最上底边=2627 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:34  I [快手] Dock:中间那颗原生按钮已去掉 TKYogaLayout 189x52
+12-22 23:10:34  I [快手] Dock:快手控件上抬=7 候选=19 组=4 量=320 dockTop=2473 target=2460 最上底边=2494 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView 
+12-22 23:10:34  I [快手] Dock:快手控件上抬=4 候选=16 组=1 量=321 dockTop=2473 target=2460 最上底边=2708 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView 
+12-22 23:10:34  I [快手] Dock:快手控件上抬=7 候选=20 组=4 量=323 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:34  I [快手] Dock:快手控件上抬=6 候选=20 组=1 量=334 dockTop=2473 target=2460 最上底边=2738 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:34  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 12220ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 23:10:34  I [快手] Dock:快手控件上抬=3 候选=17 组=1 量=325 dockTop=2473 target=2460 最上底边=2729 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:34  I [快手] Dock:快手控件上抬=10 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:34  I [快手] Dock:快手控件上抬=1 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:35  I [快手] Dock:快手控件上抬=1 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:35  I [快手] Dock:快手控件上抬=5 候选=19 组=2 量=320 dockTop=2473 target=2460 最上底边=2346 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:35  I [快手] Dock:快手控件上抬=10 候选=19 组=3 量=320 dockTop=2473 target=2460 最上底边=2331 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:35  I [快手] Dock:快手控件上抬=10 候选=19 组=2 量=320 dockTop=2473 target=2460 最上底边=2364 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:35  I [快手] Dock:快手控件上抬=10 候选=19 组=3 量=320 dockTop=2473 target=2460 最上底边=2337 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:37  I [快手] Dock:快手控件上抬=1 候选=21 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView 
+12-22 23:10:37  I [快手] Dock:快手控件上抬=4 候选=19 组=1 量=334 dockTop=2473 target=2460 最上底边=2721 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:37  I [快手] Dock:快手控件上抬=7 候选=18 组=1 量=338 dockTop=2473 target=2460 最上底边=2624 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:37  I [快手] Dock:快手控件上抬=11 候选=21 组=1 量=320 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:37  I [快手] Dock:快手控件上抬=6 候选=21 组=2 量=320 dockTop=2473 target=2460 最上底边=2343 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:37  I [快手] Dock:快手控件上抬=1 候选=20 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:37  I [快手] Dock:快手控件上抬=1 候选=21 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:38  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
+12-22 23:10:38  I [快手] Dock:整屏祖先带底色，不摘（摘了整页会发黑） KCubeContainerFrameLayout 1280x2772
+12-22 23:10:38  I [快手] Dock:底栏带层 DecorView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=4
+12-22 23:10:38  I [快手] Dock:底栏带层 LinearLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-22 23:10:38  I [快手] Dock:底栏带层 View 1280x143@2629,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=0
+12-22 23:10:38  I [快手] Dock:底栏带层 IsoOverlay 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=1
+12-22 23:10:38  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=5
+12-22 23:10:38  I [快手] Dock:底栏带层 SafeComposeHost 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 [已摘底色] 子=1
+12-22 23:10:38  I [快手] Dock:底栏带层 RootFrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-22 23:10:38  I [快手] Dock:底栏带层 ComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-22 23:10:38  I [快手] Dock:底栏带层 KwaiSlidingPaneLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-22 23:10:38  I [快手] Dock:底栏带层 FrameLayout 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=1
+12-22 23:10:38  I [快手] Dock:底栏带层 AndroidComposeView 1280x2772@0,2772 bg=- fg=- 原始alpha=1.0 子=2
+12-22 23:10:38  I [快手] Dock:底栏带层 FrameLayout 1023x2772@0,2772 bg=ColorDrawable fg=- 原始alpha=1.0 子=1
+12-22 23:10:38  I [快手] Dock:快手控件上抬=6 候选=21 组=2 量=320 dockTop=2473 target=2460 最上底边=2337 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:38  I [快手] Dock:快手控件上抬=11 候选=21 组=2 量=320 dockTop=2473 target=2460 最上底边=2345 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:38  I [快手] Dock:快手控件上抬=11 候选=21 组=2 量=320 dockTop=2473 target=2460 最上底边=2378 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:38  I [快手] Dock:快手控件上抬=2 候选=20 组=1 量=333 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:39  I [快手] Dock:快手控件上抬=9 候选=20 组=1 量=331 dockTop=2473 target=2460 最上底边=2548 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:39  I [快手] Dock:快手控件上抬=10 候选=20 组=2 量=320 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:39  I [快手] Dock:快手控件上抬=10 候选=20 组=3 量=320 dockTop=2473 target=2460 最上底边=2314 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:39  I [快手] Dock:快手控件上抬=1 候选=20 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:39  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 17231ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 23:10:39  I [快手] Dock:快手控件上抬=1 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:39  I [快手] Dock:快手控件上抬=5 候选=20 组=2 量=320 dockTop=2473 target=2460 最上底边=2314 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:39  I [快手] Dock:快手控件上抬=10 候选=20 组=2 量=320 dockTop=2473 target=2460 最上底边=2373 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:41  I [快手] Dock:快手控件上抬=10 候选=20 组=1 量=320 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:41  I [快手] Dock:快手控件上抬=9 候选=20 组=1 量=320 dockTop=2473 target=2460 最上底边=2513 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:41  I [快手] Dock:快手控件上抬=8 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2521 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:41  I [快手] Dock:快手控件上抬=10 候选=20 组=2 量=320 dockTop=2473 target=2460 最上底边=2377 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:41  I [快手] Dock:快手控件上抬=1 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout 
+12-22 23:10:41  I [快手] Dock:快手控件上抬=3 候选=16 组=1 量=328 dockTop=2473 target=2460 最上底边=2726 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout 
+12-22 23:10:41  I [快手] Dock:快手控件上抬=10 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-22 23:10:41  I [快手] Dock:快手控件上抬=10 候选=18 组=3 量=320 dockTop=2473 target=2460 最上底边=2308 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-22 23:10:41  I [快手] Dock:中间那颗原生按钮已去掉 KwaiImageView 39x39
+12-22 23:10:42  I [快手] Dock:快手控件上抬=1 候选=17 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout AppCompatTextView TKYogaLayout TKYogaLayout AppCompatTextView AppCompatTextView TKYogaLayout 
+12-22 23:10:42  I [快手] Dock:快手控件上抬=7 候选=17 组=1 量=320 dockTop=2473 target=2460 最上底边=2569 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:42  I [快手] Dock:快手控件上抬=4 候选=18 组=2 量=320 dockTop=2473 target=2460 最上底边=2341 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:42  I [快手] Dock:快手控件上抬=1 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:42  I [快手] Dock:快手控件上抬=1 候选=17 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:42  I [快手] Dock:快手控件上抬=1 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:42  I [快手] Dock:快手控件上抬=4 候选=18 组=2 量=320 dockTop=2473 target=2460 最上底边=2315 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:42  I [快手] Dock:快手控件上抬=9 候选=18 组=3 量=320 dockTop=2473 target=2460 最上底边=2311 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:43  I [快手] Dock:快手控件上抬=9 候选=18 组=2 量=320 dockTop=2473 target=2460 最上底边=2357 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:43  I [快手] Dock:快手控件上抬=9 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2387 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:43  I [快手] Dock:快手控件上抬=9 候选=18 组=3 量=320 dockTop=2473 target=2460 最上底边=2305 类=AppCompatTextView AppCompatTextView TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:43  I [快手] Dock:快手控件上抬=7 候选=16 组=1 量=320 dockTop=2473 target=2460 最上底边=2587 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:43  I [快手] Dock:快手控件上抬=10 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:43  I [快手] Dock:快手控件上抬=5 候选=18 组=2 量=320 dockTop=2473 target=2460 最上底边=2351 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:45  I [快手] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 22252ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 23:10:45  I [快手] Dock:快手控件上抬=10 候选=18 组=3 量=320 dockTop=2473 target=2460 最上底边=2323 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:45  I [快手] Dock:快手控件上抬=1 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:45  I [快手] Dock:快手控件上抬=9 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:45  I [快手] Dock:快手控件上抬=4 候选=18 组=2 量=320 dockTop=2473 target=2460 最上底边=2306 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:45  I [快手] Dock:快手控件上抬=1 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:45  I [快手] Dock:快手控件上抬=4 候选=18 组=2 量=320 dockTop=2473 target=2460 最上底边=2338 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:45  I [快手] Dock:快手控件上抬=9 候选=18 组=3 量=320 dockTop=2473 target=2460 最上底边=2311 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:45  I [快手] Dock:快手控件上抬=9 候选=18 组=2 量=320 dockTop=2473 target=2460 最上底边=2361 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:46  I [快手] Dock:快手控件上抬=8 候选=18 组=1 量=320 dockTop=2473 target=2460 最上底边=2503 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:46  I [快手] Dock:快手控件上抬=1 候选=20 组=1 量=320 dockTop=2473 target=2460 最上底边=2780 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:46  I [快手] Dock:快手控件上抬=7 候选=17 组=1 量=320 dockTop=2473 target=2460 最上底边=2598 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:46  I [快手] Dock:快手控件上抬=5 候选=19 组=2 量=320 dockTop=2473 target=2460 最上底边=2311 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:46  I [快手] Dock:快手控件上抬=3 候选=16 组=1 量=329 dockTop=2473 target=2460 最上底边=2733 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:46  I [快手] Dock:快手控件上抬=5 候选=15 组=1 量=320 dockTop=2473 target=2460 最上底边=2644 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:46  I [快手] Dock:快手控件上抬=7 候选=20 组=5 量=337 dockTop=2473 target=2460 最上底边=2497 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:46  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
+12-22 23:10:46  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 23:10:46  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:10:47  I [快手] Dock:快手控件上抬=3 候选=16 组=2 量=320 dockTop=2473 target=2460 最上底边=2479 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:47  I [快手] Dock:快手控件上抬=10 候选=19 组=2 量=320 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:47  I [快手] Dock:快手控件上抬=10 候选=19 组=3 量=320 dockTop=2473 target=2460 最上底边=2300 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:47  I [快手] Dock:快手控件上抬=10 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:47  I [快手] Dock:快手控件上抬=10 候选=19 组=1 量=323 dockTop=2473 target=2460 最上底边=2387 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:47  I [快手] Dock:快手控件上抬=9 候选=19 组=1 量=320 dockTop=2473 target=2460 最上底边=2509 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:47  I [快手] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=评论 / 分享 / 更多面板盖住
+12-22 23:10:47  I [快手] Dock:快手控件上抬=9 候选=20 组=2 量=320 dockTop=2473 target=2460 最上底边=2499 类=TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout TKYogaLayout 
+12-22 23:10:52  I [陌陌] Dock:入口心跳 设置同步=有更新 日志=开
+12-22 23:10:52  I [陌陌] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-22 23:10:53  I [快手] Dock:快手商城末排尾距 未认到商城根内滚动容器
+12-22 23:10:53  I [快手] Dock:快手频道底色带 延伸=0 清带=0 类= 近失= 延伸诊断=
+12-22 23:10:53  I [快手] Dock:快手商城回顶钮 语义未认到 近失=
+12-22 23:10:53  I [快手] Dock:快手控件上抬=0 候选=0 组=0 量=0 dockTop=2473 target=2460 最上底边=-1 类=
+12-22 23:10:53  I [陌陌] 入口已加载：HoverBar 0.1.16（进程 com.immomo.momo · 日志 开）
+12-22 23:10:53  I [陌陌] Dock:已挂上 Application.onCreate
+12-22 23:10:53  I [陌陌] Dock:已挂上 Activity 生命周期钩子
+12-22 23:10:53  I [陌陌] Dock:已挂上框架信号（setContentView/addContentView/焦点）
+12-22 23:10:53  I [陌陌] Dock:已挂上视频流触摸旁观
+12-22 23:10:53  I [陌陌] Dock:已挂上 startActivity 钩子
+12-22 23:10:53  I [陌陌] Dock:已接管窗口导航栏颜色
+12-22 23:10:53  I [陌陌] Dock:已挂上弹层 / 对话框监听
+12-22 23:10:53  I [陌陌] Dock:设置已同步（日志 开）
+12-22 23:10:53  I [陌陌] Dock:已挂上系统生命周期回调
+12-22 23:10:53  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
+12-22 23:10:53  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 23:10:53  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:10:53  I [陌陌] Dock:Activity resume com.immomo.momo.maintab.SplashActivity
+12-22 23:10:53  I [陌陌] 陌陌:角标识别 消息=0 无候选
+12-22 23:10:53  I [陌陌] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-22 23:10:53  I [陌陌] Dock:角标=[0, 0, 0, 0, 0]
+12-22 23:10:53  I [陌陌] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2522 - 1280, 2707)）
+12-22 23:10:53  I [陌陌] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-22 23:10:53  W [陌陌] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-22 23:10:53  I [陌陌] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 23:10:53  I [陌陌] Dock:底栏采样基线 1 层
+12-22 23:10:53  I [陌陌] Dock:Dock 已挂上（android.widget.LinearLayout 1280x185 @0,2522 tabs=5）
+12-22 23:10:53  I [陌陌] Dock:宿主策略 MM（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-22 23:10:53  I [陌陌] [QQ玻璃] 玻璃已绘制
+12-22 23:10:53  I [陌陌] 背景采样：检测到视频层 1 个（TextureViewWrapper）
+12-22 23:10:53  I [陌陌] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 240 · 采样帧龄 -1ms
+12-22 23:10:53  I [陌陌] Dock:LiquidTab移植 —— 回收原生底栏占位 1 处（MM）
+12-22 23:10:53  I [陌陌] Dock:LiquidTab移植 —— 陌陌 走移植层（清 chrome / 回收占位 / 扫底栏带）
+12-22 23:10:53  I [陌陌] Dock:陌陌悬浮按钮上抬=0 页=0 量=0px dockTop=2473 目标底边=2460 最下底边=0 对齐后底边=0 扫描=294 近失[尺寸=41 贴右=1 底边=2 内容=0 滚动=0 位移=0]
+12-22 23:10:53  I [陌陌] Dock:底栏伴生层压掉 底栏外壳同宽装饰 View
+12-22 23:10:53  I [陌陌] Dock:底栏底色摘掉 View 1280x3
+12-22 23:10:53  I [陌陌] Dock:导航栏那条上的层 LuaViewGroup 1183x13 bottom=3165/2772 在滚动容器里
+12-22 23:10:53  I [陌陌] Dock:底栏底色摘掉 导航栏底色 LuaViewGroup 1183x13
+12-22 23:10:53  I [陌陌] Dock:底栏伴生层压掉 底栏整条 FrameLayout 1280x185
+12-22 23:10:53  I [陌陌] Dock:Dock 收起（上面压了另一页（SplashActivity））
+12-22 23:10:56  I [陌陌:im] 入口已加载：HoverBar 0.1.16（进程 com.immomo.momo:im · 日志 开）
+12-22 23:10:56  I [陌陌] Dock:陌陌悬浮按钮上抬=0 页=0 量=0px dockTop=2473 目标底边=2460 最下底边=0 对齐后底边=0 扫描=292 近失[尺寸=39 贴右=1 底边=2 内容=0 滚动=0 位移=0]
+12-22 23:10:56  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=13 停采=false ok · 1280x468 · 视频层 1 · alpha 31 · luma 22 · 采样帧龄 -1ms
+12-22 23:10:56  I [陌陌] 陌陌:角标识别 消息=5 AppCompatTextView "5" 16x15dp @71%,24% 红底 badge(appcompattextview/tab_item_tv_badge) [拒:FrameLayout 点 79x20dp @50%,28% 尺寸 notice(framelayout/tab_item_notice)]
+12-22 23:10:56  I [陌陌] Dock:角标=[0, 0, 5, 0, 0]
+12-22 23:10:57  I [陌陌:work] 入口已加载：HoverBar 0.1.16（进程 com.immomo.momo:work · 日志 开）
+12-22 23:10:58  I [陌陌] 陌陌:角标识别 消息=6 AppCompatTextView "6" 16x15dp @71%,24% 红底 badge(appcompattextview/tab_item_tv_badge) [拒:FrameLayout 点 79x20dp @50%,28% 尺寸 notice(framelayout/tab_item_notice)]
+12-22 23:10:58  I [陌陌] Dock:角标=[0, 0, 6, 0, 0]
+12-22 23:10:58  I [陌陌] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-22 23:10:58  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=1 量=-6px dockTop=2473 目标底边=2460 最下底边=2454 对齐后底边=2460 扫描=290 近失[尺寸=38 贴右=1 底边=0 内容=0 滚动=0 位移=0]
+12-22 23:10:58  I [陌陌] Dock:Dock采样路 帧=true 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 1 · alpha 0 · luma 0 · 采样帧龄 -1ms
+12-22 23:10:58  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=1 量=328px dockTop=2473 目标底边=2460 最下底边=2788 对齐后底边=2460 扫描=130 近失[尺寸=29 贴右=0 底边=0 内容=0 滚动=0 位移=0]
+12-22 23:10:58  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=1 量=328px dockTop=2473 目标底边=2460 最下底边=2788 对齐后底边=2460 扫描=134 近失[尺寸=30 贴右=0 底边=0 内容=0 滚动=0 位移=0]
+12-22 23:10:58  I [陌陌] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms
+12-22 23:10:58  I [陌陌] Dock:陌陌悬浮按钮上抬=2 页=1 量=494px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=352 近失[尺寸=38 贴右=12 底边=2 内容=0 滚动=0 位移=0]
+12-22 23:10:58  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=1 量=741px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=346 近失[尺寸=36 贴右=12 底边=2 内容=1 滚动=0 位移=0]
+12-22 23:10:58  I [陌陌] Dock:陌陌底色急扫 格=1
+12-22 23:10:58  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=1 量=741px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=346 近失[尺寸=37 贴右=12 底边=2 内容=1 滚动=0 位移=0]
+12-22 23:10:58  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=1 量=1119px dockTop=2473 目标底边=2460 最下底边=2833 对齐后底边=2460 扫描=362 近失[尺寸=43 贴右=12 底边=1 内容=0 滚动=0 位移=0]
+12-22 23:10:59  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
+12-22 23:10:59  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 23:10:59  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:10:59  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=1 量=780px dockTop=2473 目标底边=2460 最下底边=2720 对齐后底边=2460 扫描=362 近失[尺寸=37 贴右=12 底边=2 内容=1 滚动=0 位移=0]
+12-22 23:10:59  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=1 量=741px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=362 近失[尺寸=38 贴右=12 底边=2 内容=1 滚动=0 位移=0]
+12-22 23:10:59  I [陌陌] 背景采样：检测到视频层 1 个（LiveIJK2TextureVideoView）
+12-22 23:10:59  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=14 停采=false ok · 1280x468 · 视频层 1 · alpha 28 · luma 14 · 采样帧龄 -1ms
+12-22 23:10:59  I [陌陌] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 28 · luma 14 · 采样帧龄 -1ms
+12-22 23:10:59  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=15 停采=false ok · 1280x468 · 视频层 1 · alpha 28 · luma 14 · 采样帧龄 -1ms
+12-22 23:10:59  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=16 停采=false ok · 1280x468 · 视频层 1 · alpha 38 · luma 19 · 采样帧龄 -1ms
+12-22 23:10:59  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=1 量=741px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=358 近失[尺寸=37 贴右=12 底边=2 内容=1 滚动=0 位移=0]
+12-22 23:11:01  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=22 停采=false ok · 1280x468 · 视频层 1 · alpha 47 · luma 26 · 采样帧龄 -1ms
+12-22 23:11:01  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=42 停采=false ok · 1280x468 · 视频层 1 · alpha 105 · luma 61 · 采样帧龄 -1ms
+12-22 23:11:01  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=45 停采=false ok · 1280x468 · 视频层 1 · alpha 114 · luma 67 · 采样帧龄 -1ms
+12-22 23:11:01  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=37 停采=false ok · 1280x468 · 视频层 1 · alpha 95 · luma 55 · 采样帧龄 -1ms
+12-22 23:11:01  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=33 停采=false ok · 1280x468 · 视频层 1 · alpha 95 · luma 55 · 采样帧龄 -1ms
+12-22 23:11:01  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=29 停采=false ok · 1280x468 · 视频层 1 · alpha 76 · luma 44 · 采样帧龄 -1ms
+12-22 23:11:01  I [陌陌] Dock:Dock采样路 帧=true 纹理层=true Surface层=false 视频页=false 收起=false 覆盖=14 停采=false ok · 1280x468 · 视频层 1 · alpha 38 · luma 21 · 采样帧龄 -1ms
+12-22 23:11:01  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1184x457
+12-22 23:11:01  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=1 量=741px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=357 近失[尺寸=34 贴右=0 底边=0 内容=0 滚动=0 位移=0]
+12-22 23:11:01  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=1 量=247px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=357 近失[尺寸=40 贴右=0 底边=4 内容=0 滚动=0 位移=0]
+12-22 23:11:01  W [陌陌] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-22 23:11:01  I [陌陌] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 23:11:02  I [陌陌] Dock:陌陌悬浮按钮上抬=2 页=1 量=65px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=322 近失[尺寸=26 贴右=0 底边=2 内容=1 滚动=0 位移=0]
+12-22 23:11:02  I [陌陌] Dock:陌陌悬浮按钮上抬=3 页=2 量=933px dockTop=2473 目标底边=2460 最下底边=2771 对齐后底边=2460 扫描=322 近失[尺寸=26 贴右=0 底边=2 内容=0 滚动=0 位移=0]
+12-22 23:11:02  I [陌陌] Dock:陌陌悬浮按钮上抬=0 页=2 量=0px dockTop=2473 目标底边=2460 最下底边=0 对齐后底边=0 扫描=417 近失[尺寸=52 贴右=0 底边=0 内容=0 滚动=0 位移=0]
+12-22 23:11:02  I [陌陌] Dock:陌陌悬浮按钮上抬=0 页=2 量=0px dockTop=2473 目标底边=2460 最下底边=0 对齐后底边=0 扫描=437 近失[尺寸=57 贴右=0 底边=0 内容=0 滚动=0 位移=0]
+12-22 23:11:02  I [陌陌] Dock:陌陌底色急扫 格=2
+12-22 23:11:02  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 976x70
+12-22 23:11:02  I [陌陌] Dock:底栏伴生层压掉 底栏整条 LinearLayout 943x70
+12-22 23:11:02  I [陌陌] Dock:底栏底色摘掉 底部整宽底色 DrawLineRelativeLayout 1280x226
+12-22 23:11:02  I [陌陌] Dock:陌陌悬浮按钮上抬=0 页=2 量=0px dockTop=2473 目标底边=2460 最下底边=0 对齐后底边=0 扫描=424 近失[尺寸=53 贴右=0 底边=0 内容=0 滚动=0 位移=0]
+12-22 23:11:02  I [陌陌] Dock:陌陌悬浮按钮上抬=1 页=2 量=247px dockTop=2473 目标底边=2460 最下底边=2707 对齐后底边=2460 扫描=426 近失[尺寸=54 贴右=0 底边=0 内容=0 滚动=0 位移=0]
+12-22 23:11:11  I [QQ] QQ:已挂上系统生命周期回调
+12-22 23:11:11  I [QQ] QQ:Activity resume com.tencent.mobileqq.activity.SplashActivity
+12-22 23:11:11  I [QQ] QQ:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-22 23:11:11  I [QQ] QQ:玻璃位置 Rect(128, 2478 - 1152, 2682)（原生底栏 Rect(0, 2534 - 1280, 2772)）
+12-22 23:11:11  I [QQ] QQ:图标 4 格（线性 4 · 实心 4）
+12-22 23:11:11  I [QQ] QQ:胶囊alpha tab=0 alpha=0.1
+12-22 23:11:11  I [QQ] QQ:角标识别 消息=0 无候选
+12-22 23:11:11  I [QQ] QQ:角标识别 频道=0 无候选
+12-22 23:11:11  I [QQ] QQ:角标识别 联系人=0 无候选
+12-22 23:11:11  I [QQ] QQ:角标识别 动态=0 无候选
+12-22 23:11:11  W [QQ] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-22 23:11:11  I [QQ] 背景采样: frame · ok · 1280x460 · 视频层 0 · alpha 255 · luma 39 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 23:11:11  I [QQ] QQ:底栏采样基线 2 层
+12-22 23:11:11  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 近失=SwipeMenuLayout 1280x230 top=2115 bottom=2345/2772 遍历=402 bandTop=2534 sh=2772 已延高底边=-1 wrap跳过=0 嵌套推迟=0
+12-22 23:11:11  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-22 23:11:11  I [QQ] QQ:底栏伴生层压掉 QQNativeBlurViewWrapper 1280x238
+12-22 23:11:11  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-22 23:11:11  I [QQ] QQ:导航栏那条上的层 tab=0 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
+12-22 23:11:11  I [QQ] QQ:底带近失 tab=0 RelativeLayout 1280x230 top=2345 带内容 bottom=2575/2772 maxH=512 navH=102 容器
+12-22 23:11:11  I [QQ] QQ:Dock 已挂上（com.tencent.mobileqq.widget.QQTabLayout 1280x238 @0,2534 tabs=4）
+12-22 23:11:11  I [QQ] SelfMask:底栏那一条的薄层按帧守住（新实例也能在第一帧就摘掉）
+12-22 23:11:11  I [QQ] [QQ玻璃] 玻璃已绘制
+12-22 23:11:11  I [QQ] QQ:角标识别 消息=6 QUIBadge 自绘数字=6 18x18dp @63%,21% badge(quibadge/khc) mDragGroup="消息" mNum=6 mText="6"
+12-22 23:11:11  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
+12-22 23:11:11  I [QQ] QQ:切页底色清扫 tab=0 新增=0 累计压掉=2 摘底色=0
+12-22 23:11:11  I [QQ] QQ:内容铺底 tab=2 延高=0 无 最近容器=无 已延高登记=0 近失=SwipeMenuLayout 1280x230 top=2115 bottom=2345/2772 遍历=414 bandTop=2534 sh=2772 已延高底边=-1 顶锚=无 已延高登记=0 wrap跳过=0 嵌套推迟=0
+12-22 23:11:11  I [QQ] QQ:导航栏那条上的层 tab=2 android.widget.RelativeLayout 1280x230 top=2575 bottom=2805/2772 bg=StateListDrawable#ff1a1c1e fg=null alpha=1.0 真列表内 页面容器保护 带内容 父=SwipeMenuLayout
+12-22 23:11:11  I [QQ] QQ:Dock 收起（聊天页已铺开，当帧收）
+12-22 23:11:11  I [QQ] QQ:Dock 恢复显示
+12-22 23:11:11  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
+12-22 23:11:11  I [QQ] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-22 23:11:11  I [QQ] QQ:角标识别 动态=-1 QUIBadge 红点 10x10dp @60%,21% 点尺寸不读数字 badge(quibadge)
+12-22 23:11:11  I [QQ] QQ:切页底色清扫 tab=2 新增=0 累计压掉=2 摘底色=0
+12-22 23:11:12  I [QQ] QQ:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=1 原因=聊天页已铺开
+12-22 23:11:14  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
+12-22 23:11:14  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 23:11:14  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:11:15  I [QQ] QQ:Dock 收起（宿主弹层 / 对话框打开）
+12-22 23:11:17  I [QQ] QQ:Dock 恢复显示
+12-22 23:11:17  I [QQ] QQ:底栏伴生层压掉 底部条 QQNativeBlurViewWrapper 1280x238
+12-22 23:11:17  I [QQ] QQ:底栏伴生层压掉 View 1280x1
+12-22 23:11:19  I [QQ] QQ:心跳 显示=0 暂停=0 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=宿主弹层/对话框在前台
+12-22 23:11:19  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信(1)）
+12-22 23:11:19  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 23:11:19  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 23:11:21  I [QQ] QQ:侧栏候选没算打开 DrawerFrame 1280x2772 @0,0 alpha=1.0 采样=00 在底栏里
