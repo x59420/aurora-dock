@@ -573,6 +573,64 @@ public final class WxDockController {
      * 布局探针与轮询只兜底。source 进日志，下次慢一拍能直接看是哪条信号
      * 先到、还是早信号全漏只剩探针。
      */
+    // ------------------------------------------------------------ 小程序 / 第三方页
+
+    /**
+     * 小程序 / 小程序列表在前台。
+     *
+     * 信号来自 {@link WxNativePages} 的精确钩子（官方 8.0.81 包实证类名
+     * {@code com.tencent.mm.plugin.appbrand.ui.AppBrandUI} / {@code AppBrandLauncherUI}）。
+     *
+     * 这段只做两件事：Dock 整条让开、采样全停。小程序不在微信首页那棵视图树上，
+     * 采样继续跑就会把小程序窗口拍进玻璃（用户报的「Dock 采样采到小程序层」），
+     * 轮询的首页判据也会在小程序页上乱认（主标题、聊天输入框全是别的页面）。
+     */
+    private static volatile boolean THIRD_PARTY;
+
+    public static boolean thirdPartyOnTop() {
+        return THIRD_PARTY;
+    }
+
+    public static void onThirdPartyPageEnter(Activity act, String source) {
+        if (THIRD_PARTY) return;
+        THIRD_PARTY = true;
+        synchronized (THIRD_PARTY_DEPTH) { THIRD_PARTY_DEPTH.put(act, Boolean.TRUE); }
+        Glass.log("小程序/第三方页进入：Dock 让开、采样停 source=" + source);
+        java.util.List<Activity> acts;
+        synchronized (OVERLAYS) {
+            acts = new ArrayList<Activity>(OVERLAYS.keySet());
+        }
+        for (Activity a : acts) {
+            try {
+                WechatBackdrop bd;
+                synchronized (BACKDROPS) { bd = BACKDROPS.get(a); }
+                if (bd != null) bd.setActive(false);
+                hideNow(a);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public static void onThirdPartyPageLeave(Activity act, String source) {
+        boolean otherOpen;
+        synchronized (THIRD_PARTY_DEPTH) {
+            THIRD_PARTY_DEPTH.remove(act);
+            otherOpen = !THIRD_PARTY_DEPTH.isEmpty();
+        }
+        if (otherOpen) return;
+        if (!THIRD_PARTY) return;
+        THIRD_PARTY = false;
+        Glass.log("小程序/第三方页离开：恢复首页 source=" + source);
+        Activity host = resolveHost(act);
+        if (host == null) return;
+        NON_HOST = false;
+        stopSuppressGuard();
+        onHostResume(host);
+    }
+
+    private static final WeakHashMap<Activity, Boolean> THIRD_PARTY_DEPTH =
+            new WeakHashMap<Activity, Boolean>();
+
     public static void onChatFragmentEnter(Activity act) {
         onChatFragmentEnter(act, "fragment");
     }
@@ -2440,6 +2498,17 @@ public final class WxDockController {
                         // 被 poll hideNow 打掉重置 HIDDEN_AT+150ms 锁，
                         // 只剩 900ms 自愈+200ms 轮询≈1050ms。
                         wantShow = true;
+                    }
+                    // 小程序 / 小程序列表在前台：整条让开、采样全停。
+                    // 这一页不在微信首页的视图树里，继续判据只会认错、继续采样只会拍到别人的窗口。
+                    if (THIRD_PARTY) {
+                        if (iso.view().getVisibility() == View.VISIBLE) {
+                            hideNow(act);
+                            setShield(act, false);
+                        }
+                        backdrop.setActive(false);
+                        MAIN.postDelayed(this, POLL_MS);
+                        return;
                     }
                     // 宽限期 poll 不许 hideNow：判据没稳住时保持现状，
                     // 不重置 HIDDEN_AT/显示锁。聊天页真在前台/大弹层除外。

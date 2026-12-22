@@ -71,6 +71,7 @@ public final class WechatEntry {
         registerToCurrentApplication();
         hookTabBarCreated(cl);
         com.hoverbar.app.apps.wechat.WxChatFragment.hook(cl);
+        com.hoverbar.app.apps.wechat.WxNativePages.hook(cl);
         hookNonHostPages(cl);
 
         // 装没装上，一眼就能看出来：进微信弹一条，省得再来回猜。

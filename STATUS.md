@@ -1,5 +1,35 @@
 # HoverBar 状态
 
+## 0.2.72（2026-12-23）微信：聊天页 Activity / 小程序页 精确钩子（拆包实证）
+
+按「精确钩子改造完整流程（21 家）」未完工七家的第 1 家（微信）动手。先把官方包建了档：
+`docs/anchors/wechat.md`（8.0.81 / android3240，dex 类型表实证，只读 string/type 表不反编译）。
+
+### 改了什么（只动 apps/wechat/）
+- **新增 `WxNativePages.java`**：写死三个类名并挂生命周期钩子，只发信号不改宿主像素。
+  - `com.tencent.mm.ui.chatting.ChattingUI`（聊天页 Activity 形态）：
+    onCreate/onStart/onResume → `onChatFragmentEnter`；onPause/onStop/onDestroy → `onChatFragmentLeave`。
+  - `com.tencent.mm.plugin.appbrand.ui.AppBrandUI`、`AppBrandLauncherUI`（小程序 / 小程序列表）：
+    进入 → `onThirdPartyPageEnter`；离开 → `onThirdPartyPageLeave`。
+- **`WxDockController`**：新增 `THIRD_PARTY` 状态 + 两个入口；轮询里小程序在前台时
+  整条让开、`backdrop.setActive(false)` 停采样、本轮直接返回（不再跑首页判据）。
+- **`WechatEntry`**：`WxChatFragment.hook(cl)` 之后接 `WxNativePages.hook(cl)`。
+
+### 为什么（对应未完工七家里微信那几条）
+- 「进聊天 / 群聊 Dock 隐藏慢一拍、返回也慢」：以前聊天页 Activity 形态**没有精确信号**，
+  只能等 200ms 一轮的 poll 拿 `isBlockedPage` 认。现在 Activity 生命周期当帧发信号。
+- 「Dock 采样采到小程序层 / 小程序下拉时顶栏变玻璃」里的采样那半条：小程序页以前
+  一个信号都没有，采样照跑就拍到小程序窗口。现在进小程序停采样、整条让开。
+- 顶栏容器与「下拉露出小程序抽屉」这两条**没做**（dex 里没有语义类名可认，报告里写清了）。
+
+### 验证
+- 本地：`javac` 全量 603 源对照（android-35 android.jar，缺 libxposed/androidx 依赖的既有错误
+  与改动前同一批），`WxDockController` / `WxNativePages` 无新增错误；完整编译靠 CI。
+- 无真机：慢一拍是否消失、小程序里玻璃是否还拍别人的画面，要装上去看。
+  对应日志行：`原生页面:精确钩子 N/3 类挂上`、`底栏:聊天进入，当帧收起 source=activity:onCreate`、
+  `小程序/第三方页进入：Dock 让开、采样停 source=AppBrandUI:onResume`。
+- **不声称修好。**
+
 ## 0.2.71（2026-12-23）微信顶栏玻璃接/撤死循环修复（用户指令发版，待真机验）
 
 用户 00:48 指令：按「精确钩子改造完整流程（21 家）」继续，上传 github 并发版，只递增小版本。
