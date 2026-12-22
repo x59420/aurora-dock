@@ -1,4 +1,4 @@
-HoverBar 0.2.68 设备日志 · 上传于 2026-12-22 13:50:00
+HoverBar 0.2.68 设备日志 · 上传于 2026-12-22 13:50:14
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-22 13:49:48  I [淘宝] Dock:入口心跳 设置同步=有更新 日志=开
@@ -55,3 +55,42 @@ HoverBar 0.2.68 设备日志 · 上传于 2026-12-22 13:50:00
 12-22 13:49:51  I [淘宝] Dock:入口心跳 设置同步=无更新/读不到 日志=开
 12-22 13:49:52  I [淘宝] Dock:设置已同步（日志 开）
 12-22 13:49:52  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根顶=0 根底=2798 decor底=2772 dockTop=2473 feed未认到 结算行未认到 散件探 scope=decor 命中类=0/3 件=0] 领券[未认到 id找到=false]
+12-22 13:50:00  I [Instagram] Dock:入口心跳 设置同步=有更新 日志=开
+12-22 13:50:00  I [Instagram] 入口已加载：HoverBar 0.1.16（进程 com.instagram.android · 日志 开）
+12-22 13:50:00  I [Instagram] Dock:已挂上 Application.onCreate
+12-22 13:50:00  I [Instagram] Dock:已挂上 Activity 生命周期钩子
+12-22 13:50:00  I [Instagram] Dock:已挂上框架信号（setContentView/addContentView/焦点）
+12-22 13:50:00  I [Instagram] Dock:已挂上视频流触摸旁观
+12-22 13:50:00  I [Instagram] Dock:已挂上点击/返回同帧显隐信号
+12-22 13:50:00  I [Instagram] Dock:已挂上 startActivity 钩子
+12-22 13:50:00  I [Instagram] Dock:已接管窗口导航栏颜色
+12-22 13:50:00  I [Instagram] Dock:已挂上弹层 / 对话框监听
+12-22 13:50:00  I [Instagram] Dock:InstagramTexture 锚点已挂 3 个容器
+12-22 13:50:00  I [Instagram] Dock:设置已同步（日志 开）
+12-22 13:50:00  I [Instagram] Dock:已挂上系统生命周期回调
+12-22 13:50:00  I [Instagram] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-22 13:50:00  I [Instagram] Instagram:角标识别 消息=0 无候选
+12-22 13:50:00  I [Instagram] Dock:末格头像抓到 路径=圆形头像View drawable
+12-22 13:50:00  I [Instagram] Dock:末格头像已抓到
+12-22 13:50:00  I [Instagram] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-22 13:50:00  I [Instagram] Dock:角标=[0, 0, 0, 0, 0]
+12-22 13:50:00  I [Instagram] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2499 - 1280, 2772)）
+12-22 13:50:00  I [Instagram] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-22 13:50:00  W [Instagram] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-22 13:50:00  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 13:50:00  I [Instagram] Dock:底栏采样基线 2 层
+12-22 13:50:00  I [Instagram] Dock:Dock 已挂上（com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout 1280x273 @0,2499 tabs=5）
+12-22 13:50:00  I [Instagram] Dock:宿主策略 IG（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-22 13:50:00  I [Instagram] [QQ玻璃] 玻璃已绘制
+12-22 13:50:00  I [Instagram] Dock:Instagram 上下文 选中格=0 底栏在位=true（Reels 保留原生，控件不抬）
+12-22 13:50:00  I [Instagram] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-22 13:50:00  I [Instagram] Dock:窗口链拉到屏底（第 1 次，com.instagram.android）
+12-22 13:50:00  I [Instagram] Dock:Instagram 延伸链 rootH=2772 ViewPager2(h=2620,padB=0,parent=IgFrameLayout,kids=16) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-22 13:50:00  I [Instagram] Dock:Instagram 延伸链 rootH=2772 IgFrameLayout(h=2620,padB=0,parent=IgFrameLayout,kids=16) <- IgFrameLayout(h=2620,padB=0,parent=ConstraintLayout,kids=3)
+12-22 13:50:00  I [Instagram] Dock:Instagram 面板近失 bottom_sheet_camera_container 1280x2620@152 geo=true content=false alpha=1.0 屏=1280x2772
+12-22 13:50:02  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 13:50:06  I [Instagram] Dock:Instagram Dock拖动结束 清扫降频不停 时长=4369ms 格=0
+12-22 13:50:06  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 13:50:09  I [Instagram] Dock:Instagram Dock拖动结束 清扫降频不停 时长=1213ms 格=0
+12-22 13:50:09  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 13:50:09  I [Instagram] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=0 原因=
