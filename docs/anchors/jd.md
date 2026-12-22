@@ -8,7 +8,7 @@
 
 | 用途 | 类名 |
 |---|---|
-| 主页面 Activity | `com.jingdong.app.mall.main.MainActivity` |
+| 主页面 Activity | `com.jingdong.app.mall.MainFrameActivity`（主框架）、`com.jingdong.app.mall.main.MainActivity`（首页） |
 | 底栏格位 | 首页 / 秒杀 / 购物车（仍由控制器读原生底栏子项 + 选中态，未换） |
 
 ## 本版做了什么（0.2.74）

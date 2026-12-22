@@ -22,8 +22,12 @@ import java.lang.reflect.Method;
  */
 public final class PddNativePages {
 
-    /** 主页面 Activity（官方包 实证存在）。 */
-    public static final String MAIN = "com.xunmeng.pinduoduo.ui.activity.HomeActivity";
+    /** 主页面 Activity（官方包实证；拼多多有主框架与首页两个候选，都认）。 */
+    public static final String[] MAINS = {
+            "com.xunmeng.pinduoduo.ui.activity.MainFrameActivity",
+            "com.xunmeng.pinduoduo.ui.activity.HomeActivity"
+    };
+    public static final String MAIN = MAINS[0];
 
     private static final String[] ENTER = {"onCreate", "onStart", "onResume"};
     private static final String[] LEAVE = {"onPause", "onStop", "onDestroy"};
@@ -40,15 +44,21 @@ public final class PddNativePages {
     public static void hook(ClassLoader cl) {
         if (hooked) return;
         hooked = true;
-        int n = hookActivity(cl, MAIN);
+        int n = 0;
+        for (String m : MAINS) n += hookActivity(cl, m);
         resolved = n > 0;
-        Glass.log("com.xunmeng.pinduoduo:原生页面钩子 " + (n > 0 ? "挂上" : "没挂上，退回扫描") + " ("
-                + MAIN + ", " + n + " 个生命周期方法)");
+        Glass.log("拼多多:原生页面钩子 " + (n > 0 ? "挂上" : "没挂上，退回扫描") + " ("
+                + MAINS[0] + ", " + n + " 个生命周期方法)");
     }
 
     /** 该类名是否就是主页面 Activity（官方包实证的类名，完全相等）。 */
     public static boolean isMainClass(Activity act) {
-        return act != null && MAIN.equals(act.getClass().getName());
+        if (act == null) return false;
+        String n = act.getClass().getName();
+        for (String m : MAINS) {
+            if (m.equals(n)) return true;
+        }
+        return false;
     }
 
     /** 主页面类名在宿主里确认存在过（hook 挂上了）。没确认就不许拿它否掉别的页。 */

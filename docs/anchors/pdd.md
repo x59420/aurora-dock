@@ -8,7 +8,7 @@
 
 | 用途 | 类名 |
 |---|---|
-| 主页面 Activity | `com.xunmeng.pinduoduo.ui.activity.HomeActivity` |
+| 主页面 Activity | `com.xunmeng.pinduoduo.ui.activity.MainFrameActivity`（主框架）、`com.xunmeng.pinduoduo.ui.activity.HomeActivity`（首页） |
 | 底栏格位 | 首页四格 / 商品流（仍由控制器读原生底栏子项 + 选中态，未换） |
 
 ## 本版做了什么（0.2.74）

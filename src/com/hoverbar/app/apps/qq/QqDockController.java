@@ -3363,13 +3363,21 @@ public final class QqDockController {
         View cur = v;
         int guard = 0;
         while (cur != null && guard++ < 40) {
-            boolean scrollish = cur == v || isScrollContainer(cur);
+            if (mode == 2) {
+                // 联系人页：只放开「列表本身 + 它到页面根之前的滚动祖先」。
+                // 页面级容器（不在任何滚动容器里的那层）一律不放：那层一放开，
+                // 滚动的行就画到页面根外面，盖住标题/搜索栏、直顶状态栏。
+                if (cur == v) {
+                    if (!isScrollContainer(v) && !hasScrollAncestor(v)) break;
+                } else if (!isScrollContainer(cur)) {
+                    break;
+                }
+            }
             if (mode == 1 && (cur.getWidth() < sw * 0.92f || hasScrollAncestor(cur))) {
                 ViewParent p0 = cur.getParent();
                 cur = p0 instanceof View ? (View) p0 : null;
                 continue;
             }
-            if (mode == 2 && !scrollish) break;
             if (cur instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) cur;
                 if (!h.fillClipOrig.containsKey(g)) {

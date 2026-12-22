@@ -1,5 +1,23 @@
 # HoverBar 状态
 
+## 0.2.75（2026-12-23）修正版：拼多多/京东主界面类名 + QQ 裁剪再收紧
+
+0.2.74 发出去后自检出的两个必须修的问题，本版修掉：
+
+1. **拼多多 / 京东的主界面类名选错了**（会直接导致 Dock 不出现）：
+   - 拼多多主界面是 `com.xunmeng.pinduoduo.ui.activity.MainFrameActivity`，
+     我原来只写了 `HomeActivity`（首页那层）。现在两个候选都认。
+   - 京东主界面是 `com.jingdong.app.mall.MainFrameActivity`，
+     原来是 `com.jingdong.app.mall.main.MainActivity`。同样两个都认。
+   - 判定依据：`aapt2 dump badging` 挨家看启动 Activity，
+     pdd 的启动链是 `MainFrameActivityLauncherAssist → MainFrameActivity`，
+     京东启动的是 `MainFrameActivity`；启动页本身是 splash/launcher，不能当主界面用。
+2. **QQ 联系人页裁剪收紧**：mode=2 时，只有「本身是滚动容器、或有滚动祖先」的
+   容器才放开裁剪，页面级容器一律不放 —— 上一版还会把页面级容器自己放开，
+   滚动的行照样能画到顶栏上面。
+3. 12 家 NativePages 的日志前缀改成中文名（拼多多/京东/…），上一版打进日志
+   的是包名（`com.xunmeng.pinduoduo:原生页面钩子`），真机 grep 不好找。
+
 ## 0.2.74（2026-12-23）21 家换成钩子方式：14 家判据切换，7 家如实卡住
 
 用户定：不是只做剩下六家，**已完工的 13 家也要一起换成钩子方式**，全部做完再整理
