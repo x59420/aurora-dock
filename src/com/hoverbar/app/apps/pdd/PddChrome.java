@@ -278,6 +278,15 @@ public final class PddChrome {
             // 才用上面公式兜底，进过首页后自动切实测。首页本身目标
             // 不变、一个像素不动。
             String targetSrc = "公式兜底";
+            // 格3/4 公式兜底不能用原生栏上沿-4dp：日志 20:49 首页钮
+            // 本轮没出现、homeBottom=-1，兜底目标 2483 比首页实测位
+            // 2457 低 26px、压进 Dock 上沿以下，就是老样子。兜底改
+            // Dock 上沿-4dp（2460，与首页实测差 3px）；首页格0 目标
+            // 不变。进过首页量到实测后仍优先实测。
+            if (pddTab == 3 || pddTab == 4) {
+                targetBottom = dockTop - (int) (4f * d);
+                targetSrc = "公式兜底(Dock上沿-4dp)";
+            }
             // 首页基准只认可信值：偏离公式目标 24dp 以上多半是首页只认到
             // 上钮/误认元素量出的高位基准，聊天会跟着变高（18:37），弃用走公式。
             if ((pddTab == 3 || pddTab == 4) && st.homeBottom > 0

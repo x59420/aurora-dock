@@ -374,6 +374,8 @@ public final class DouyinPageLogic {
         int nearGap = 0;
         String nearDesc = "";
         long nearArea = -1L;
+        int clearedProtectedBg = 0;
+        StringBuilder bandSamples = new StringBuilder();
         int[] loc = new int[2];
         int[] rootLoc = new int[2];
         root.getLocationInWindow(rootLoc);
@@ -411,12 +413,29 @@ public final class DouyinPageLogic {
                         || v.getForeground() != null) nearGap++;
                 continue;
             }
+            if (bandSamples.length() < 220) {
+                bandSamples.append(' ').append(describe(v))
+                        .append("间隙=").append(gapBelow)
+                        .append("bg=").append(v.getBackground() != null)
+                        .append("fg=").append(v.getForeground() != null)
+                        .append("文=").append(hasText(v, 0))
+                        .append("点=").append(hasClickable(v, 0));
+            }
             if (v.getBackground() == null && v.getForeground() == null) {
                 nearNoBg++;
                 continue;
             }
             // 可点+有文字是真底栏/控件，不清；纯底色带清。
             if (hasText(v, 0) && hasClickable(v, 0)) {
+                // 受保护的是控件内容本身，但它自带的整宽背景就是
+                // Dock 后面那条底色（日志最大保护候选 1280x159/
+                // 176 bg=true）：只摘背景登记还原，文字/可点/前景
+                // 不动。限栏高1.6倍内矮带，整页容器不摘。
+                if (v.getBackground() != null
+                        && v.getHeight() <= barH * 1.6f) {
+                    clearBg(v);
+                    clearedProtectedBg++;
+                }
                 nearProtected++;
                 long area = (long) v.getWidth() * v.getHeight();
                 if (area > nearArea) {
@@ -434,10 +453,13 @@ public final class DouyinPageLogic {
             }
             cleared++;
         }
-        lastBandDiag = "清底带=" + cleared + " 遍历=" + visited
+        lastBandDiag = "清底带=" + cleared + " 摘保护带bg="
+                + clearedProtectedBg + " 遍历=" + visited
                 + " 近失(保护=" + nearProtected + " 无背景=" + nearNoBg
                 + " 高不对=" + nearHeight + " 间隙不对=" + nearGap + ")"
-                + (nearDesc.isEmpty() ? "" : " 最大保护候选=" + nearDesc);
+                + (nearDesc.isEmpty() ? "" : " 最大保护候选=" + nearDesc)
+                + (bandSamples.length() == 0 ? ""
+                        : " 底带样本=" + bandSamples);
         return lastBandDiag;
     }
 
@@ -818,8 +840,15 @@ public final class DouyinPageLogic {
         st.sidebar = sidebarHit;
         String actName = activityName(root);
         boolean commentAct = actName.contains("Comment");
+        // 视频缩单独不算评论（2026-12-22 日志：正常视频面高
+        // 40%~85% 恒真、其余信号全 false，却判评论面板，Dock
+        // 反复隐藏恢复原生=原生栏闪、控件全停、底色回来）。
+        // 视频缩只作佐证：须另有弱标题/回复/评论输入框之一。
+        // 真评论（强标题/面板类/面板输入框齐全）路径不变。
         st.commentPanel = !chatInput && (commentTitle || commentComposer
-                || commentClassPanel || videoShrunk || commentAct
+                || commentClassPanel || commentAct
+                || (videoShrunk && (commentWeakTitle
+                || replySignals >= 1 || commentInput))
                 || (commentInput && (commentSend || commentWeakTitle
                 || replySignals >= 2)));
         st.commentSignals = "输入=" + commentInput + " 发送=" + commentSend
@@ -832,8 +861,8 @@ public final class DouyinPageLogic {
         st.commentSignalAny = commentTitle || commentComposer
                 || commentClassPanel || replySignals >= 2;
         st.chatSignalAny = holdTalk;
-        st.profileLatchSignal = searchWorks || (likes && fans)
-                || (followButton && privateMsg);
+        st.profileLatchSignal = searchWorks || worksCount
+                || (likes && fans) || (followButton && privateMsg);
         st.messageComposer = selectedTab == 3 && commentInput;
         // 聊天判据认会话本身：聊天输入框语义，或按住说话+发送语义；
         // 评论面板（说点什么）不算聊天；从别处进会话同样收。
@@ -853,8 +882,15 @@ public final class DouyinPageLogic {
         // 作品网格截图实证，保留。
         boolean profileAct = actName.contains("Profile")
                 && !actName.contains("Main");
+        // 进主页第一拍常只有「作品」格、获赞/粉丝/私信还没
+        // 加载或在折叠区下，翻动后才齐（2026-12-22 日志
+        // 21:00:40 作品数先 true、其余后到）。视频格+频道词
+        // 读空+作品格=已离开视频流进主页作品页，当场认；
+        // 自己主页格4排除、否决字样排除，视频页频道词在不误认。
+        boolean worksEntry = worksCount && bestChannel.isEmpty()
+                && (selectedTab == 0 || selectedTab == 1);
         st.profilePage = selectedTab != 4 && !profileVeto
-                && (profileAct || searchWorks
+                && (profileAct || searchWorks || worksEntry
                 || (likes && fans
                 && (followButton || (bareFollow && privateMsg))));
         st.profileSignalAny = searchWorks || worksCount || followBtn
@@ -974,8 +1010,12 @@ public final class DouyinPageLogic {
                         ? marginOf(v) - raisedOrig
                         : raisedOrig - v.getTranslationY();
             }
-            float naturalBottom = bottom - shift;
-            float naturalTop = loc[1] - shift;
+            // shift 是已抬量：现底边=自然底边-shift，故自然底边
+            // =现底边+shift。旧写法减 shift 把已抬到位（底2460）
+            // 算成自然底2148、候选被过滤，漏认3拍还原再抬，
+            // 控件永远固定不住（2026-12-22 日志实证）。
+            float naturalBottom = bottom + shift;
+            float naturalTop = loc[1] + shift;
             // 控件容器自然底边落在 Dock 区附近才抬；自然底边已在
             // 目标线以上的不动（原生已避让），沉到屏底以下的整页
             // 容器不算控件。

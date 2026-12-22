@@ -26,7 +26,7 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     override val videoTint = mutableStateOf(DockPrefs.videoTintFallback(ctx))
     override val expandedCats = mutableStateOf(DockPrefs.expandedCats(ctx))
 
-    /** 日志自动上传（0.2.12）：GitHub 令牌 + 最近一次上传状态，只在本机设置页用。 */
+    /** 日志手动上传：GitHub 令牌 + 最近一次上传状态，只在本机设置页用。 */
     override val githubToken = mutableStateOf(DockPrefs.githubToken(ctx))
     override val logUploadStatus = mutableStateOf(DockPrefs.logUploadStatus(ctx))
 
@@ -38,6 +38,24 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     override fun uploadLogNow() {
         LogUploader.uploadNow(ctx)
         logUploadStatus.value = "上传中…"
+        // 上传在后台线程跑、结果写 DockPrefs；以前只在打开弹窗时
+        // 刷新一次状态，传完了界面还停在「上传中…」像卡死。每秒
+        // 轮询到状态变化为止，最多 3 分钟。
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        var ticks = 0
+        lateinit var poll: Runnable
+        poll = Runnable {
+            ticks++
+            val now = DockPrefs.logUploadStatus(ctx)
+            if (now.isNotBlank() && !now.startsWith("上传中")) {
+                logUploadStatus.value = now
+            } else if (ticks < 180) {
+                handler.postDelayed(poll, 1000L)
+            } else {
+                logUploadStatus.value = "上传超时，请重试"
+            }
+        }
+        handler.postDelayed(poll, 1000L)
     }
 
     override fun refreshLogUploadStatus() {

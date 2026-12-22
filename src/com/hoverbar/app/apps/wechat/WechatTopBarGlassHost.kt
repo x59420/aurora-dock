@@ -272,7 +272,10 @@ private fun TopBarGlass(
                 actions = {},
             )
             // 原生按键位置铺官方玻璃钮：内容留空，图标仍是原生那颗。
-            buttonRects.forEach { r ->
+            // 玻璃钮在 GlassTopAppBar 外单独用时 floating 恒 true
+            // （官方默认），不按滚动门控回顶也一直是玻璃、回不了原生；
+            // 只在滚动时铺，回顶撤掉恢复原生按键。
+            if (scrolled) buttonRects.forEach { r ->
                 val side = with(density) { r.height().coerceAtLeast(r.width()).toDp() }
                 Box(
                     Modifier

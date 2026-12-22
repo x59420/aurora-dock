@@ -2687,8 +2687,8 @@ public final class FanqieDockController {
                     // 200ms tick 检出选中变化（旧路新页先露几帧底色）。
                     h.baseUrgentUntil = Math.max(h.baseUrgentUntil,
                             SystemClock.uptimeMillis() + 1500L);
-                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
-                    h.baseUrgentFrames = Math.max(h.baseUrgentFrames, 8);
+                    h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 12);
+                    h.baseUrgentFrames = Math.max(h.baseUrgentFrames, 48);
                     com.hoverbar.app.apps.fanqie.FanqieChrome.requestUrgentPass(
                             act, h.bar, h.barOrigH, 12);
                     Glass.log("Dock:番茄底色急扫 格=" + index + " 点击当帧");
@@ -3281,8 +3281,8 @@ public final class FanqieDockController {
             // 等 tick 内 maintain，新页第一帧底色露着。帧急扫在
             // 遍历前逐帧铺底，preDraw 急扫在画前摘带内层。
             h.baseUrgentUntil = Math.max(h.baseUrgentUntil, baseNow + 1500L);
-            h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 4);
-            h.baseUrgentFrames = Math.max(h.baseUrgentFrames, 8);
+            h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 12);
+            h.baseUrgentFrames = Math.max(h.baseUrgentFrames, 48);
             com.hoverbar.app.apps.fanqie.FanqieChrome.requestUrgentPass(
                     act, h.bar, h.barOrigH, 12);
             Glass.log("Dock:番茄底色急扫 格=" + h.shownSelected
@@ -3482,9 +3482,14 @@ public final class FanqieDockController {
         // (1.2s)、deep 每 3 趟(3.6s)，Compose 晚建的底色层就露几秒。
         // 书城停留期间 maintain/mask 豁免沉降与冷启动、提高到每
         // 2~4 拍，晚建层 400ms 内被摘；离开书城恢复原节流。
-        boolean bookstoreStay = h.shownSelected == 0 && isVisible(h)
+        // 2026-12-22 用户：番茄底色容易出现（不只书城）。日志实证伴生层
+        // 在切格/退出编辑后被宿主重建（20:56:14 三层重压、20:56:17
+        // tab4 才摘底色），非书城格 mask 每6拍(1.2s)/伴生每5拍(1s)
+        // 的空窗就是底色露着的时间。停留提频扩到所有非视频非编辑格：
+        // mask 每2拍、伴生每3拍、deep 每6拍；短剧/编辑整段停扫不变。
+        boolean bookstoreStay = h.shownSelected >= 0 && isVisible(h)
                 && !manageNow && !h.videoKeepNative;
-        if (bookstoreStay && h.tick % 4 == 0) {
+        if (bookstoreStay && h.shownSelected == 0 && h.tick % 4 == 0) {
             com.hoverbar.app.apps.fanqie.FanqieChrome.requestUrgentPass(act);
         }
         if (!manageNow && (!perfSettling || baseUrgent || bookstoreStay)
@@ -3532,7 +3537,7 @@ public final class FanqieDockController {
         // 0.1.51：隔一轮跑（400ms），不再每轮 —— 它也是一趟全树遍历，跟着上面一起降。
         // 0.1.52（用户点名抖音）：这一家“只替换 dock”，底栏旁边那些伴生层（分隔线、
         // 渐变、装饰壳）也交给宿主管，我们不压。别的宿主照旧。
-        if (!manageNow && (!perfSettling || baseUrgent) && (h.tick % 5 == 0 || baseUrgent) && (!coldGrace || baseUrgent) && !h.videoKeepNative
+        if (!manageNow && (!perfSettling || baseUrgent || bookstoreStay) && (h.tick % 5 == 0 || baseUrgent || (bookstoreStay && h.tick % 3 == 0)) && (!coldGrace || baseUrgent || bookstoreStay) && !h.videoKeepNative
                 && !Hosts.minimalSweep(pkgOfView(h.bar))) purgeBandCompanions(h);
 
         // 暂停标记自己会失效：QQ 有些页面（半透明弹层、独立窗口的抽屉）起来了却没有把

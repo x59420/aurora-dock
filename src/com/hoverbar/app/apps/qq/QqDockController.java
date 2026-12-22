@@ -3243,21 +3243,29 @@ public final class QqDockController {
                 View rootV = v.getRootView();
                 int rootW = rootV == null ? 0 : rootV.getWidth();
                 int rootH = rootV == null ? 0 : rootV.getHeight();
-                // 只锚当前屏内、且铺底已落定到底边的容器：离屏页容器
-                // 的顶边不是联系人页的顶边，拿它补 translationY 会把
-                // 联系人内容整页下推、顶部露黑带（旧 cap 160dp 无关延高量）。
+                // 只锚当前屏内的容器：离屏页容器的顶边不是联系人页的
+                // 顶边，拿它补 translationY 会把联系人内容整页下推。
                 if (rootW > 0 && (vr.left <= -rootW / 2 || vr.left >= rootW / 2)) continue;
-                if (rootH > 0 && vr.bottom < rootH - dp(v, 4)) continue;
+                if (!v.isShown() || vr.height() <= 0) continue;
                 int naturalTop = vr.top - Math.round(applied);
                 int want = e.getValue() - naturalTop;
-                // 补回量不许超过本容器实际延高量+8dp：铺底造成的顶移
-                // 上限就是延高量，超出的是原顶边记在别格/宿主自移，
-                // 不是铺底的账，不补。
-                Integer extBox = h.fillExt.get(v);
-                int ext = extBox == null ? 0 : extBox;
-                int cap = Math.min(dp(v, 160), ext + dp(v, 8));
+                // 日志 2026-12-22 20:55 tab=2：四层容器原顶边 313、
+                // 当前顶边 0、底边 2459，自身 ext 只有 0~65。顶移
+                // 不是本容器延高顶的，是祖先延高/负边距把整页上拽，
+                // 旧门槛「底边须落到屏底」+「补回≤ext+8dp」把四层
+                // 全拦掉、补回恒 0，顶部还是老样子。补回 313 后底边
+                // 正好 2459+313=2772=屏底，铺底与顶锚同时成立。
+                // 新封顶认几何本身：补回不许把顶边推过原顶边（want
+                // 本身即差值），也不许把底边推出屏底+8dp；160dp
+                // 绝对上限保留防原顶边记错格时整页下推露黑带。
+                int cap = dp(v, 160);
+                if (rootH > 0) {
+                    int room = rootH + dp(v, 8) - (vr.bottom - Math.round(applied));
+                    if (room < cap) cap = room;
+                }
                 if (want < 0) want = 0;
                 if (want > cap) want = cap;
+                if (cap < 0) want = 0;
                 if (Math.abs(want - applied) > 1f) {
                     v.setTranslationY(base + want);
                     h.fillTopApplied.put(v, (float) want);

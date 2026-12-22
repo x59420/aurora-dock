@@ -18,7 +18,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * 运行日志自动上传（0.2.12）。
+ * 运行日志手动上传（用户 2026-12-22 定：不要自动上传）。
  *
  * 用户的要求：每次更新后打开几个软件就行，日志自己送到仓库里，
  * 不用再进设置页导出、再手动发文件。这里把模块进程收到的日志
@@ -29,7 +29,7 @@ import java.util.Locale;
  * 只存在模块自己的私有配置里，不进仓库、不广播给宿主。
  * 没填令牌就不上传；日志开关关着也不上传（LogStore 本来就不会有新内容）。
  *
- * 触发：LogReceiver 收到新日志后防抖 15 秒上传一次；设置里也能手动立即上传。
+ * 触发：只在设置页手动点立即上传；收到新日志只落盘不上传。
  * 失败只记录状态，不打扰宿主、不弹窗。
  */
 final class LogUploader {
@@ -123,10 +123,7 @@ final class LogUploader {
                     DockPrefs.setLogUploadAt(app, System.currentTimeMillis());
                 }
                 running = false;
-                if (pending) {
-                    pending = false;
-                    schedule(app);
-                }
+                pending = false;
             }
         }, "hoverbar-log-upload").start();
     }
@@ -142,7 +139,7 @@ final class LogUploader {
         String stamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
                 .format(new Date());
         String content = "HoverBar " + Glass.ver(app) + " 设备日志 · 上传于 " + stamp
-                + "\n（自动上传：用户打开软件后日志自动同步到仓库）\n\n" + text;
+                + "\n（手动上传：用户在设置页点立即上传）\n\n" + text;
 
         String sha = fetchSha(token);
         JSONObject body = new JSONObject();

@@ -83,6 +83,7 @@ public final class FanqieAdapter extends HostAdapter {
     @Override public boolean bandHardClear() { return FanqieSweep.bandHardClear(); }
     @Override public boolean forceBandClear() { return FanqieSweep.forceBandClear(); }
     @Override public boolean stripGuard() { return FanqieSweep.stripGuard(); }
+    @Override public boolean stripGuardEveryFrame() { return FanqieSweep.stripGuardEveryFrame(); }
     @Override public boolean bandColorFix() { return FanqieSweep.bandColorFix(); }
     @Override public boolean zeroBarHeight() { return FanqieSweep.zeroBarHeight(); }
     @Override public boolean minimalSweep() { return FanqieSweep.minimalSweep(); }

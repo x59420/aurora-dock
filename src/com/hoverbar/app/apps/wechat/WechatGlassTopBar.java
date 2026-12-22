@@ -350,8 +350,22 @@ public final class WechatGlassTopBar {
                 maskView(h, h.bar);
                 maskBandChildren(h, h.bar, h.bar.getWidth(), 0);
                 for (View v : h.buttonViews) maskView(h, v);
+                // 日志20:55摘底恒0：栏自身/整宽子层/按键背景全是null，
+                // 原生底色在别处（祖先顶条容器或非整宽覆盖层）。
+                // 祖先只摘「顶条量级」的（高<=栏高+状态栏），整页容器
+                // 背景是页面底色不碰；壳是我们自己的跳过。
+                ViewParent up = h.wrap == null ? null : h.wrap.getParent();
+                int hops = 0;
+                while (up instanceof ViewGroup && hops++ < 4) {
+                    ViewGroup g = (ViewGroup) up;
+                    if (g.getHeight() > 0 && g.getHeight() <= h.barH * 2) {
+                        maskView(h, g);
+                    }
+                    up = g.getParent();
+                }
                 if (edge) {
-                    Glass.log("顶栏:原生底色已摘 " + h.maskedViews.size() + " 层");
+                    Glass.log("顶栏:原生底色已摘 " + h.maskedViews.size()
+                            + " 层 背景链=" + dumpBgChain(h));
                 }
             } else if (edge) {
                 for (int i = 0; i < h.maskedViews.size(); i++) {
@@ -386,18 +400,52 @@ public final class WechatGlassTopBar {
         }
     }
 
-    /** 整条宽、贴着顶栏、没有文字内容的底色子层（状态栏填充/底色带）。 */
+    /** 覆盖顶栏大半面积、没有文字内容的底色子层（状态栏填充/底色带）。
+     *  旧门槛整宽98%+高<=栏高，日志摘底恒0：放宽到宽>=50%、高>=
+     *  栏高一半（底色层常带状态栏高、或只盖标题行那截）。带文字的
+     *  不摘（标题/未读数），按键图标层由 buttonViews 单独摘。 */
     private static void maskBandChildren(Holder h, View v, int barW, int depth) {
         if (depth > 6 || !(v instanceof ViewGroup)) return;
         ViewGroup g = (ViewGroup) v;
         for (int i = 0; i < g.getChildCount(); i++) {
             View c = g.getChildAt(i);
-            if (c.getWidth() >= barW * 0.98f && c.getHeight() > 0
-                    && c.getHeight() <= h.barH && !(c instanceof TextView)) {
+            if (c.getWidth() >= barW * 0.5f && c.getHeight() >= h.barH / 2
+                    && !(c instanceof TextView)
+                    && !h.buttonViews.contains(c)) {
                 maskView(h, c);
             }
             maskBandChildren(h, c, barW, depth + 1);
         }
+    }
+
+    /** 诊断：栏/祖先/大子层的背景有无，摘底=0时判底色到底在哪层。 */
+    private static String dumpBgChain(Holder h) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            sb.append("栏=").append(h.bar.getBackground() == null ? "无" : "有");
+            ViewParent up = h.wrap == null ? null : h.wrap.getParent();
+            int hops = 0;
+            while (up instanceof ViewGroup && hops++ < 4) {
+                ViewGroup g = (ViewGroup) up;
+                sb.append(" 祖").append(hops).append('=')
+                        .append(g.getClass().getSimpleName())
+                        .append(g.getWidth()).append('x').append(g.getHeight())
+                        .append(g.getBackground() == null ? "/无bg" : "/有bg");
+                up = g.getParent();
+            }
+            if (h.bar instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) h.bar;
+                for (int i = 0; i < g.getChildCount() && i < 8; i++) {
+                    View c = g.getChildAt(i);
+                    sb.append(" 子").append(i).append('=')
+                            .append(c.getClass().getSimpleName())
+                            .append(c.getWidth()).append('x').append(c.getHeight())
+                            .append(c.getBackground() == null ? "/无bg" : "/有bg");
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return sb.toString();
     }
 
     // ------------------------------------------------------------------ 判据
@@ -730,11 +778,13 @@ public final class WechatGlassTopBar {
             Canvas c = h.stripCanvas;
             c.drawColor(0, PorterDuff.Mode.CLEAR);
             c.save();
+            // clipRect 受当前矩阵变换：必须在 scale/translate 之前按
+            // 位图坐标裁。旧写法变换后再 clipRect(0,0,w,h)，裁剪区被
+            // 平移 -region.top 又缩放，整条落到画布上方外——日志
+            // 20:55 采样alpha恒0、栏被顶到负坐标时才非0，就是它。
+            c.clipRect(0, 0, sw, sh);
             c.scale(sw / (float) region.width(), sh / (float) region.height());
             c.translate(-region.left, -region.top);
-            // 裁剪矩形是「位图坐标系」：移完原点后条带落在 (0,0,w,h)。
-            // 以前写 clipRect(region) 会把带子整体挪出画布，采出来是空的。
-            c.clipRect(0, 0, region.width(), region.height());
             content.draw(c);
             c.restore();
             // 采样是不是空的当场量：软件画布画不出硬件层时整条透明，

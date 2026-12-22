@@ -16,6 +16,10 @@ public final class FanqieSweep {
     public static boolean forceBandClear() { return true; }
     /** 逐帧薄层守卫：宿主重建的实例第一帧就被压住。 */
     public static boolean stripGuard() { return true; }
+    /** 逐帧扫不隔帧（2026-12-22 用户：底色容易出现）：宿主切格/退出
+     *  编辑会重建伴生层，隔帧扫最多晚一帧上屏露底色；遍历被几何
+     *  裁到底栏带，开销几十节点。 */
+    public static boolean stripGuardEveryFrame() { return true; }
     /** 允许「只装着底栏的包装容器」也摘背景。 */
     public static boolean bandColorFix() { return true; }
     /** 原生底栏从布局里拿掉（高度归零，内容铺到屏底）。 */

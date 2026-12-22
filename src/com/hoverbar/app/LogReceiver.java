@@ -25,8 +25,9 @@ public final class LogReceiver extends BroadcastReceiver {
             String lines = intent.getStringExtra(LogBus.EXTRA_LINES);
             if (lines == null || lines.length() == 0) return;
             LogStore.append(context.getApplicationContext(), lines);
-            // 0.2.12：有新日志就安排一次自动上传（防抖合并，填了令牌才真正上传）。
-            LogUploader.schedule(context);
+            // 用户 2026-12-22 定：不要自动上传，手动上传。自动上传
+            // 会在判读中途把新片段顶上来，出现「没看见」。只落盘，
+            // 上传只走设置页手动按钮。
         } catch (Throwable ignored) {
         }
     }

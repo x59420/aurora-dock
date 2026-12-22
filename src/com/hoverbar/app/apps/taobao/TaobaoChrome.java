@@ -655,7 +655,32 @@ public final class TaobaoChrome {
                         .append(" ").append(TB_SETTLE_DIAG);
                 logCartOnce(targetBottom, dockTop);
             } else {
-                diag.append(" 结算行未认到 ").append(TB_SETTLE_DIAG);
+                // 语义全空（日志 20:50:08 散件探命中0/3 扫=21：购物车
+                // 是自绘面，结算文案不在 View 树里）：几何兜底只认购物车
+                // 格内贴底整宽横条，底边在 Dock 上沿到其下 80dp、高度
+                // 40-80dp、非滚动容器/非底栏；候选清单进诊断，认错可判。
+                View geo = findSettleRowGeometric(cart, decor, bar, feed,
+                        cartW, d, dockTop);
+                if (geo != null) {
+                    TB_SETTLE.put(act, geo);
+                    TB_SETTLE_BOTTOM.put(geo, targetBottom);
+                    if (!TB_SETTLE_BASE.containsKey(geo)) {
+                        TB_SETTLE_BASE.put(geo, geo.getTranslationY());
+                    }
+                    stripSettleRowBackground(geo, cartW, d);
+                    releaseSettleClip(geo);
+                    try { geo.bringToFront(); } catch (Throwable ignored) {}
+                    pinSettle(geo);
+                    diag.append(" 结算认到=几何兜底 行底=")
+                            .append(layoutBottomOf(geo)
+                                    + Math.round(geo.getTranslationY()))
+                            .append(" 目标底=").append(targetBottom)
+                            .append(" 位移=")
+                            .append(Math.round(geo.getTranslationY()))
+                            .append(" ").append(TB_SETTLE_DIAG);
+                } else {
+                    diag.append(" 结算行未认到 ").append(TB_SETTLE_DIAG);
+                }
             }
         }
         TB_DIAG_CART = diag.toString();
@@ -817,6 +842,63 @@ public final class TaobaoChrome {
                 + " 近失=" + nearMiss + " 扫=" + visited
                 + (best == null && singleBest != null ? " 单类结算兜底" : "");
         return best != null ? best : singleBest;
+    }
+
+    /** 几何兜底认结算行（语义全空时）：购物车根+decor 两 scope 扫
+     *  贴底整宽横条。严格门槛防误钉页脚/横条：宽≥92%、高40-80dp、
+     *  底边 dockTop..dockTop+80dp、中心在屏内、非滚动/非底栏子树。
+     *  多候选取底边最靠下、高最矮者；全部候选进诊断。 */
+    private static View findSettleRowGeometric(View cart, View decor,
+                                               ViewGroup bar, View feed,
+                                               int cartW, float d,
+                                               int dockTop) {
+        View best = null;
+        StringBuilder cand = new StringBuilder();
+        int candN = 0;
+        for (int scope = 0; scope < 2; scope++) {
+            View root = scope == 0 ? cart : decor;
+            if (root == null) continue;
+            ArrayList<View> stack = new ArrayList<View>();
+            stack.add(root);
+            int visited = 0;
+            while (!stack.isEmpty() && visited++ < 20000) {
+                View v = stack.remove(stack.size() - 1);
+                if (v == null || v == bar || v == feed || v == cart
+                        || v == decor) continue;
+                if (v.getClass().getName().startsWith("com.hoverbar.app")) continue;
+                if (v.getVisibility() != View.VISIBLE) continue;
+                if (isScrollerSubtree(v)) continue;
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
+                }
+                if (!v.isShown()) continue;
+                if (v.getWidth() < cartW * 0.92f) continue;
+                if (v.getHeight() < 40f * d || v.getHeight() > 80f * d) continue;
+                int bottom = layoutBottomOf(v);
+                if (bottom < dockTop || bottom > dockTop + 80f * d) continue;
+                int[] loc = new int[2];
+                v.getLocationInWindow(loc);
+                int centerX = loc[0] + v.getWidth() / 2;
+                if (centerX < 0 || centerX > cartW) continue;
+                if (isDescendantOf(v, bar)) continue;
+                candN++;
+                if (candN <= 6) {
+                    String cls = v.getClass().getName();
+                    cand.append(" [").append(cls.substring(cls.lastIndexOf('.') + 1))
+                            .append(" ").append(v.getWidth()).append("x")
+                            .append(v.getHeight()).append(" 底=").append(bottom)
+                            .append(" id=").append(nameOf(v)).append("]");
+                }
+                if (best == null || bottom > layoutBottomOf(best)
+                        || (bottom == layoutBottomOf(best)
+                                && v.getHeight() < best.getHeight())) {
+                    best = v;
+                }
+            }
+        }
+        TB_SETTLE_DIAG = TB_SETTLE_DIAG + " 几何候选=" + candN + cand;
+        return best;
     }
 
     /** 文案来源：TextView 文字优先，读不到再 contentDescription（Weex 自绘件）。 */

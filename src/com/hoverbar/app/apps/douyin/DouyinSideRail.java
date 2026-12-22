@@ -162,6 +162,9 @@ public final class DouyinSideRail {
             // 1) 找右侧数字计数 TextView + 语义提示控件（评论计数常
             // 漏扫，contentDescription 带评论/点赞/收藏/分享的也认）。
             List<TextView> counts = new ArrayList<>();
+            List<View> geoCands = new ArrayList<>();
+            int rightTexts = 0;
+            StringBuilder rightSamples = new StringBuilder();
             List<View> semantic = new ArrayList<>();
             List<String> semanticRoles = new ArrayList<>();
             ArrayDeque<View> queue = new ArrayDeque<>();
@@ -200,21 +203,49 @@ public final class DouyinSideRail {
                         semanticRoles.add(role);
                     }
                 }
+                // 几何列候选：计数/语义都认不到时（日志 counts
+                // 恒0/1、预算余4200不是预算问题，是计数不在
+                // TextView 里或形态对不上），右列可点/带图标的
+                // 控件格本身成列也可认，抓图墨迹复核把关。
+                if (v.getWidth() >= 28f * d && v.getWidth() <= 130f * d
+                        && v.getHeight() >= 36f * d
+                        && v.getHeight() <= 160f * d
+                        && (v.isClickable() || hasImage(v))) {
+                    v.getLocationInWindow(loc);
+                    int gcx = loc[0] + v.getWidth() / 2;
+                    int gcy = loc[1] + v.getHeight() / 2;
+                    if (gcx >= w * 0.78f && gcy >= h * 0.20f
+                            && gcy <= h * 0.92f) geoCands.add(v);
+                }
                 if (!(v instanceof TextView) || v.getWidth() <= 0) continue;
                 CharSequence cs = ((TextView) v).getText();
                 if (cs == null) continue;
                 String text = cs.toString().trim();
-                if (!isCountText(text)) continue;
                 v.getLocationInWindow(loc);
+                if (loc[0] + v.getWidth() / 2 >= w * 0.78f
+                        && !text.isEmpty()) {
+                    rightTexts++;
+                    if (rightSamples.length() < 160) {
+                        rightSamples.append(' ').append(text)
+                                .append('@').append(loc[0])
+                                .append(',').append(loc[1]);
+                    }
+                }
+                if (!isCountText(text)) continue;
                 int cx = loc[0] + v.getWidth() / 2;
                 int cy = loc[1] + v.getHeight() / 2;
                 // 右侧一列：中心在屏宽 80% 以右；纵向避开顶部频道栏与底栏。
                 if (cx < w * 0.78f || cy < h * 0.24f || cy > h * 0.92f) continue;
                 counts.add((TextView) v);
             }
-            if (counts.size() < 3 && semantic.size() < 3) {
-                // 以前静默返回，日志里看不出是没认到还是被门控挡了。
-                String diag = "counts=" + counts.size() + " 预算余=" + budget;
+            if (counts.size() < 4 && semantic.size() < 4) {
+                DouyinSideRailData geo = buildGeoRail(geoCands, w, h, d);
+                if (geo != null) return geo;
+                String diag = "counts=" + counts.size()
+                        + " semantic=" + semantic.size()
+                        + " 几何候选=" + geoCands.size()
+                        + " 右列文字=" + rightTexts + rightSamples
+                        + " 预算余=" + budget;
                 if (!diag.equals(lastDiagSig)) {
                     lastDiagSig = diag;
                     Glass.logPublic("Dock:抖音竖玻璃条未认到 " + diag);
@@ -392,6 +423,84 @@ public final class DouyinSideRail {
         }
     }
 
+    /** 几何列兜底：右列控件格去重叠、纵向成列、四颗齐才组。 */
+    private static DouyinSideRailData buildGeoRail(List<View> cands,
+                                                   int w, int h, float d) {
+        if (cands.size() < 4) return null;
+        int[] loc = new int[2];
+        List<View> uniq = new ArrayList<>();
+        for (View v : cands) {
+            v.getLocationInWindow(loc);
+            int cy = loc[1] + v.getHeight() / 2;
+            View clash = null;
+            for (View u : uniq) {
+                int[] ul = new int[2];
+                u.getLocationInWindow(ul);
+                if (Math.abs(cy - (ul[1] + u.getHeight() / 2)) < 36f * d) {
+                    clash = u;
+                    break;
+                }
+            }
+            if (clash == null) {
+                uniq.add(v);
+            } else if (v.getWidth() * v.getHeight()
+                    < clash.getWidth() * clash.getHeight()) {
+                uniq.remove(clash);
+                uniq.add(v);
+            }
+        }
+        Collections.sort(uniq, (a, b) -> {
+            int[] la = new int[2];
+            int[] lb = new int[2];
+            a.getLocationInWindow(la);
+            b.getLocationInWindow(lb);
+            return la[1] - lb[1];
+        });
+        // 取间距匀、四颗以上的最长连续列（头像在最上也算一颗，
+        // 抓图墨迹复核；列外杂控件间距不对自动断链）。
+        List<View> best = null;
+        for (int start = 0; start < uniq.size(); start++) {
+            List<View> chain = new ArrayList<>();
+            for (int i = start; i < uniq.size(); i++) {
+                View v = uniq.get(i);
+                if (!chain.isEmpty()) {
+                    View prev = chain.get(chain.size() - 1);
+                    int[] vl = new int[2];
+                    int[] pl = new int[2];
+                    v.getLocationInWindow(vl);
+                    prev.getLocationInWindow(pl);
+                    int gap = vl[1] - (pl[1] + prev.getHeight());
+                    if (gap < -4 || gap > 120f * d) continue;
+                    if (Math.abs((vl[0] + v.getWidth() / 2)
+                            - (pl[0] + prev.getWidth() / 2)) > 36f * d) {
+                        continue;
+                    }
+                }
+                chain.add(v);
+            }
+            if (chain.size() >= 4 && (best == null
+                    || chain.size() > best.size())) best = chain;
+        }
+        if (best == null) return null;
+        if (best.size() > 5) best = best.subList(best.size() - 5, best.size());
+        List<String> texts = new ArrayList<>();
+        List<String> sources = new ArrayList<>();
+        for (int i = 0; i < best.size(); i++) {
+            texts.add("");
+            String role = roleOfItem(best.get(i));
+            sources.add("几何列" + (role.isEmpty() ? "" : ":" + role));
+        }
+        cachedItems = new ArrayList<>(best);
+        cachedCounts = new ArrayList<>();
+        for (int i = 0; i < best.size(); i++) cachedCounts.add(null);
+        cachedSources = sources;
+        cachedBitmaps = null;
+        cachedInkOffsets = null;
+        cachedBitmapKeys = null;
+        Glass.logPublic("Dock:抖音竖条几何列认到=" + best.size());
+        return buildRail(new ArrayList<>(best), texts, sources, w, h, d);
+    }
+
     /**
      * 按控件当前位置组竖条：玻璃矩形贴原生墨迹现算，翻页时随控件走。
      * 位图按文字+选中/激活态+尺寸缓存，没变不重抓（逐帧快跟不烧主线程）。
@@ -400,7 +509,9 @@ public final class DouyinSideRail {
                                       List<String> sortedSources,
                                       int w, int h, float d) {
         int n = sortedItems.size();
-        if (n < 3 || n > 6) return null;
+        // 四项齐认才罩玻璃（赞/评论/收藏/分享），缺颗不罩、
+        // 原生完整露出，不罩半截。
+        if (n < 4 || n > 6) return null;
         int[] loc = new int[2];
         // 纵向对齐复核（缓存路径控件可能已散开/换页）：一颗对不齐
         // 只丢这一颗、剩 >=3 照常出。旧写法整条 return null 且不打
@@ -431,8 +542,8 @@ public final class DouyinSideRail {
                     ? sortedSources.get(i) : "未知");
             sortedRects.add(r);
         }
-        if (alignedItems.size() < 3) {
-            String diag = "竖条对齐后不足三颗 认到=" + n
+        if (alignedItems.size() < 4) {
+            String diag = "竖条对齐后不足四颗 认到=" + n
                     + " 丢弃=" + dropped + " 矩形=" + sortedRects;
             if (!diag.equals(lastDiagSig)) {
                 lastDiagSig = diag;
@@ -489,10 +600,9 @@ public final class DouyinSideRail {
             if (ink == null) ink = placed;
             else ink.union(placed);
         }
-        if (keptBitmaps.size() < 3) {
-            // 三颗起罩（0.2.60 口径）：只剩两颗多半认错列或抓图
-            // 大面积失败，宁可不出也不罩错地方。打日志判哪颗空。
-            String diag = "竖条抓图后不足三颗 认到=" + n
+        if (keptBitmaps.size() < 4) {
+            // 四颗齐且抓图全非空才罩，缺一颗原生完整露出。
+            String diag = "竖条抓图后不足四颗 认到=" + n
                     + " 抓到=" + keptBitmaps.size() + " 计数=" + sortedTexts;
             if (!diag.equals(lastDiagSig)) {
                 lastDiagSig = diag;

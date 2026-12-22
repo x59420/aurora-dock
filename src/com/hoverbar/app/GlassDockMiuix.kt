@@ -1257,10 +1257,10 @@ private fun LogPage(
             if (text.isBlank()) "暂无日志" else "点击查看日志明细", pal,
         ) { showLog = true }
         ArrowRow(
-            Icons.AutoMirrored.Filled.Article, "日志自动上传",
+            Icons.AutoMirrored.Filled.Article, "日志手动上传",
             when {
-                state.githubToken.value.isBlank() -> "填一次 GitHub 令牌，日志自动同步到仓库"
-                state.logUploadStatus.value.isBlank() -> "已开启，打开软件后自动上传"
+                state.githubToken.value.isBlank() -> "填一次 GitHub 令牌，点立即上传同步到仓库"
+                state.logUploadStatus.value.isBlank() -> "点立即上传，日志同步到仓库"
                 else -> state.logUploadStatus.value
             },
             pal,
@@ -1279,7 +1279,7 @@ private fun LogPage(
         onClear = { log?.clear() },
     )
     SettingsDialog(
-        "日志自动上传", show = showUpload, backdrop = miuixBackdrop,
+        "日志手动上传", show = showUpload, backdrop = miuixBackdrop,
         onDismiss = { showUpload = false },
     ) { close ->
         val scheme = MiuixTheme.colorScheme
@@ -1302,8 +1302,8 @@ private fun UploadDialogContent(
 ) {
     var tokenDraft by remember { mutableStateOf(state.githubToken.value) }
     Text(
-        "打开软件后，运行日志会自动同步到 GitHub 仓库 " +
-            "x59420/hoverbar 的 logs/device-log.txt，不用再手动导出。" +
+        "点立即上传，运行日志同步到 GitHub 仓库 " +
+            "x59420/hoverbar 的 logs/device-log.txt，不会自动上传。" +
             "令牌只存在本机，不会进仓库。",
         color = subColor, fontSize = 14.sp,
         modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
