@@ -677,18 +677,35 @@ public final class WechatGlassTopBar {
             scheduleAttachRetry(h);
             return;
         }
-        if (!bar.isAttachedToWindow() || !bar.isShown()) {
-            // 宿主重建/换掉顶栏（切格、主题切换）：旧栏失效就重接新栏，
+        if (!bar.isAttachedToWindow()) {
+            // 宿主重建/换掉顶栏（切格、主题切换）：旧栏真的从窗口摘了才失效重接，
             // 以前这里直接 return，玻璃挂在死栏上再也不回来。
             if (++h.barDeadTicks >= 8) {
                 h.barDeadTicks = 0;
-                Glass.log("顶栏:原生顶栏已失效（attached="
-                        + bar.isAttachedToWindow() + " shown=" + bar.isShown()
-                        + "），重接");
+                Glass.log("顶栏:原生顶栏已失效（attached=false shown="
+                        + bar.isShown() + "），重接");
                 detach(act, "顶栏失效重接");
                 scheduleAttachRetry(h);
             }
             return;
+        }
+        if (!bar.isShown()) {
+            // 真机日志 23:06:11-23:11:19 实证：bar 还挂在窗口上（attached=true）
+            // 只是暂时不可见（shown=false）时，旧写法 8 拍后也当「顶栏失效」
+            // 整段拆壳重接，接上立刻又判失效 —— 每 5 秒一次
+            // 「玻璃已接上 → 原生顶栏已失效 → 玻璃已撤」死循环，玻璃和
+            // 按钮一阵一阵地没。这里只把玻璃层藏起来：壳和原生顶栏
+            // 一个像素都不动，等它重新 shown 直接接着用。
+            h.barDeadTicks = 0;
+            if (host.getVisibility() != View.INVISIBLE) {
+                host.setVisibility(View.INVISIBLE);
+                Glass.log("顶栏:原生顶栏暂不可见，玻璃先隐藏（不拆壳）");
+            }
+            return;
+        }
+        if (host.getVisibility() != View.VISIBLE) {
+            host.setVisibility(View.VISIBLE);
+            Glass.log("顶栏:原生顶栏恢复可见，玻璃接回");
         }
         h.barDeadTicks = 0;
 
@@ -733,12 +750,14 @@ public final class WechatGlassTopBar {
                 + " 钮=" + (host.getButtonRects() == null ? 0 : host.getButtonRects().size())
                 + " 摘底=" + h.maskedViews.size()
                 + " 采样alpha=" + h.stripAlphaPermille + "/1000"
-                + " 采样调用=" + host.getBackdropDraws()
-                + "/" + host.getBackdropLayerBlocks()
                 + " recomposer=" + host.getRecomposerAttached();
         if (!diag.equals(h.lastDiag)) {
             h.lastDiag = diag;
-            Glass.log("顶栏:" + diag);
+            // 采样调用计数每拍在涨，放在比较串里会让 diag 每拍都「变了」→
+            // 真机日志 23:05 每秒好几行顶栏诊断。状态真变了才打，计数随行附上。
+            Glass.log("顶栏:" + diag
+                    + " 采样调用=" + host.getBackdropDraws()
+                    + "/" + host.getBackdropLayerBlocks());
         }
     }
 
