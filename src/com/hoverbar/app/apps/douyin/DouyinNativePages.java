@@ -44,6 +44,8 @@ public final class DouyinNativePages {
     private static volatile long detailAt;
     private static volatile long mainAt;
     private static volatile long profileAt;
+    /** 评论面板（类名含 comment 的 Fragment）最近一次 resume 的时刻。 */
+    private static volatile long commentAt;
 
     private DouyinNativePages() {
     }
@@ -55,8 +57,10 @@ public final class DouyinNativePages {
         n += hookActivity(cl, DETAIL, 0) ? 1 : 0;
         n += hookActivity(cl, MAIN, 1) ? 1 : 0;
         n += hookActivity(cl, PROFILE, 2) ? 1 : 0;
+        int frag = hookCommentFragments(cl);
         Glass.log("抖音:原生页面钩子 " + n + "/3 类挂上（视频页=" + DETAIL
-                + " 主页=" + PROFILE + "）");
+                + " 主页=" + PROFILE + "） 评论面板信号="
+                + (frag > 0 ? ("挂上/" + frag) : "没挂上，退回扫描"));
     }
 
     /** 视频详情页在前台（最近一次进入且未超过时效）。 */
@@ -74,6 +78,11 @@ public final class DouyinNativePages {
         return fresh(profileAt);
     }
 
+    /** 评论面板是否在前台（1.5 秒内有 resume 且没被新页面顶掉）。 */
+    public static boolean commentPanelForeground() {
+        return fresh(commentAt);
+    }
+
     public static String source() {
         return "视频页=" + fresh(detailAt) + " 主界面=" + fresh(mainAt)
                 + " 别人主页=" + fresh(profileAt);
@@ -81,6 +90,46 @@ public final class DouyinNativePages {
 
     private static boolean fresh(long at) {
         return at > 0 && SystemClock.uptimeMillis() - at < TTL;
+    }
+
+    /**
+     * 评论面板信号：钩 {@code Fragment.performResume/performPause}（框架调用、子类不重写），
+     * 只认类名里带 comment 的 Fragment。以前评论面板靠「扫输入框 + 弱标题」判，
+     * 面板一翻动节点就换、判据漏一拍，Dock 就冒出来。
+     */
+    private static int hookCommentFragments(ClassLoader cl) {
+        int n = 0;
+        for (String cn : new String[]{"androidx.fragment.app.Fragment",
+                "android.app.Fragment", "android.support.v4.app.Fragment"}) {
+            Class<?> cls;
+            try {
+                cls = Hooks.clsOrNull(cn, cl);
+            } catch (Throwable t) {
+                continue;
+            }
+            if (cls == null) continue;
+            for (final Method m : cls.getDeclaredMethods()) {
+                final boolean resume = "performResume".equals(m.getName());
+                final boolean pause = "performPause".equals(m.getName());
+                if (!resume && !pause) continue;
+                try {
+                    Hooks.hook(m).intercept(chain -> {
+                        try {
+                            Object self = chain.getThisObject();
+                            if (self != null && self.getClass().getName()
+                                    .toLowerCase(java.util.Locale.ROOT).contains("comment")) {
+                                if (resume) commentAt = SystemClock.uptimeMillis();
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                        return chain.proceed(chain.getArgs().toArray());
+                    });
+                    n++;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return n;
     }
 
     private static boolean hookActivity(ClassLoader cl, String className, final int kind) {

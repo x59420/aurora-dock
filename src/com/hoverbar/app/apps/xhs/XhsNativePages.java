@@ -32,6 +32,7 @@ public final class XhsNativePages {
 
     private static volatile boolean hooked;
     private static volatile boolean resolved;
+    private static volatile long commentAt;
     private static volatile long mainAt;
 
     private XhsNativePages() {
@@ -41,9 +42,54 @@ public final class XhsNativePages {
         if (hooked) return;
         hooked = true;
         int n = hookActivity(cl, MAIN);
+        int frag = hookCommentFragments(cl);
         resolved = n > 0;
         Glass.log("小红书:原生页面钩子 " + (n > 0 ? "挂上" : "没挂上，退回扫描") + " ("
-                + MAIN + ", " + n + " 个生命周期方法)");
+                + MAIN + ", " + n + " 个生命周期方法) 评论面板信号="
+                + (frag > 0 ? ("挂上/" + frag) : "没挂上，退回扫描"));
+    }
+
+    /** 评论/面板类 Fragment 是否在前台（1.5 秒内 resume 过）。 */
+    public static boolean commentPanelForeground() {
+        return commentAt > 0 && SystemClock.uptimeMillis() - commentAt < 1500L;
+    }
+
+    /**
+     * 评论 / 弹层信号：钩 Fragment.performResume（框架调用、子类不重写），
+     * 只认类名里带 comment 的 Fragment。以前这类面板靠扫输入框与标题文字判，
+     * 面板一翻动节点就换、判据漏一拍，Dock 就冒出来。
+     */
+    private static int hookCommentFragments(ClassLoader cl) {
+        int n = 0;
+        for (String cn : new String[]{"androidx.fragment.app.Fragment",
+                "android.app.Fragment", "android.support.v4.app.Fragment"}) {
+            Class<?> cls;
+            try {
+                cls = Hooks.clsOrNull(cn, cl);
+            } catch (Throwable t) {
+                continue;
+            }
+            if (cls == null) continue;
+            for (final Method m : cls.getDeclaredMethods()) {
+                if (!"performResume".equals(m.getName())) continue;
+                try {
+                    Hooks.hook(m).intercept(chain -> {
+                        try {
+                            Object self = chain.getThisObject();
+                            if (self != null && self.getClass().getName()
+                                    .toLowerCase(java.util.Locale.ROOT).contains("comment")) {
+                                commentAt = SystemClock.uptimeMillis();
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                        return chain.proceed(chain.getArgs().toArray());
+                    });
+                    n++;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return n;
     }
 
     /** 该类名是否就是主页面 Activity（官方包实证的类名，完全相等）。 */

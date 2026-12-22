@@ -8949,6 +8949,9 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 原值并注销守卫，画面全交宿主原生；关掉后 reapply 重新钉。
      */
     private static boolean commentPanelOpen(Holder h) {
+        // 精确信号优先（Fragment.performResume，类名含 comment）：
+        // 面板一开就认，不再只靠扫层（翻动时节点换掉会漏一拍，Dock 冒出来）。
+        if (KuaishouNativePages.commentPanelForeground()) return true;
         // 与 Dock 收起同一判据同一锁存（KuaishouChrome.commentSheetOpen）：
         // 旧版这里另有一套 BFS+250ms 缓存判据，两套证据不一致时
         // 布局已恢复原生但 Dock 还在/反之，精选评论 Dock 闪现消失。

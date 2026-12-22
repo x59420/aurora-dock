@@ -2301,6 +2301,10 @@ public final class FanqieDockController {
     }
 
     private static boolean isVisible(Holder h) {
+        // 评论 / 弹层面板精确信号（Fragment 最近 resume，类名含 comment）：
+        // 面板刚开 / 翻动那一下先让开，治「评论区一翻 Dock 冒出来闪一下」。
+        // 1.5 秒后自动失效，不会把 Dock 永久压住。
+        if (FanqieNativePages.commentPanelForeground()) return false;
         try {
             return h.layer != null && h.layer.view().getVisibility() == View.VISIBLE;
         } catch (Throwable t) {

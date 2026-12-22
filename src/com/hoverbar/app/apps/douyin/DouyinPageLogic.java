@@ -110,7 +110,8 @@ public final class DouyinPageLogic {
                     + " 剪不可见=" + prunedInvisible
                     + " 剪屏外=" + prunedOffscreen
                     + " 耗时=" + scanCostMs + "ms"
-                    + " 原生页面=(" + DouyinNativePages.source() + ")";
+                    + " 原生页面=(" + DouyinNativePages.source() + ")"
+                    + " 评论面板信号=" + DouyinNativePages.commentPanelForeground();
         }
     }
 
@@ -852,6 +853,9 @@ public final class DouyinPageLogic {
                 || replySignals >= 1 || commentInput))
                 || (commentInput && (commentSend || commentWeakTitle
                 || replySignals >= 2)));
+        // 评论面板精确信号（Fragment.performResume，类名含 comment）：面板一开就认，
+        // 面板翻动导致文本节点换掉、判据漏一拍时，Dock 不再冒出来。
+        if (DouyinNativePages.commentPanelForeground()) st.commentPanel = true;
         st.commentSignals = "输入=" + commentInput + " 发送=" + commentSend
                 + " 强标题=" + commentTitle + " 弱标题=" + commentWeakTitle
                 + " 面板输入框=" + commentComposer

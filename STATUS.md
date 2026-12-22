@@ -1,5 +1,40 @@
 # HoverBar 状态
 
+## 0.2.77（2026-12-23）面板也换成钩子：评论/弹层走 Fragment 生命周期
+
+用户定：15 家只换了「主页面判定」还不够，页内面板也得换。本版把「评论 / 弹层」
+这一层从扫文字改成钩子。
+
+### 做法（不新增共用件，每家各写一份）
+
+- 钩 `Fragment.performResume`（框架自己调用、子类不重写），按 `thisObject`
+  类名含 `comment` 过滤 → 记 `commentAt`。**不看子类有没有重写 onResume**，
+  所以宿主换实现也不会失效。
+- 各家 `*NativePages` 各加一份 `hookCommentFragments` + `commentPanelForeground()`，
+  爱用不用，挂不上就是 0。
+- 使用点：
+  - 抖音 `DouyinPageLogic`：`st.commentPanel = true`（面板一 resume 就认，
+    不再等「输入框 + 弱标题」；翻动时节点换掉也不会漏一拍）。
+  - 快手 `commentPanelOpen()`：精确信号优先，再退回 `KuaishouChrome.commentSheetOpen` 扫层。
+  - 拼多多 / 得物 / 京东 / 闲鱼 / 贴吧 / 阿里云盘 / 番茄 / 陌陌 / 淘宝 / 小红书：
+    `isVisible()` 里 1.5 秒让开 —— 治「评论区一翻 Dock 冒出来闪一下」。
+    1.5 秒自动失效，不会永久压住 Dock。
+
+### 覆盖进度（21 家）
+
+- **页面判据已换（15 家）**：微信、QQ、抖音、拼多多、得物、京东、闲鱼、贴吧、
+  阿里云盘、番茄、快手、陌陌、淘宝、小红书、腾讯先锋。
+- **面板信号已接（13 家）**：抖音、快手 + 上面 10 家 `isVisible`。
+- **仍然卡住（6 家，都是没有类名可写，不是没做）**：支付宝（首页在动态 bundle）、
+  联通（dex 0 个 Activity，Hybrid/WebView）、丝目（dex 0 个自有类）、
+  电信（dex 55 类全是基础类型 + 壳自检闪退）、YouTube / Instagram（官方包 403 下不到）。
+
+### 验证
+
+- 本地 `javac -Xmaxerrs 5000`：616 源，新增/改动文件零错误；250 条全是缺 libxposed 的既有连锁。
+- CI 编译出包 + 发行；**真机没验**，装上先看各家一行「原生页面钩子」与
+  「评论面板信号=挂上/N」。
+
 ## 0.2.76（2026-12-23）QQ 联系人页信号健壮性
 
 - `QqNativePages` 加 `setUserVisibleHint(boolean)`（旧版 Fragment 切格只走这条），
