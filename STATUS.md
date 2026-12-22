@@ -1,5 +1,19 @@
 # HoverBar 状态
 
+## 0.2.76（2026-12-23）QQ 联系人页信号健壮性
+
+- `QqNativePages` 加 `setUserVisibleHint(boolean)`（旧版 Fragment 切格只走这条），
+  与 `onHiddenChanged(boolean)` 一起按参数判断可说/不可见。
+- 信号有效期 4s → **1.5s**：切格时宿主没调 onPause 也不会长时间把别的格当联系人页。
+- 本地 javac 复跑（`-Xmaxerrs 5000`）：NativePages 零错误；
+  其余 250 条全是缺 libxposed/androidx 的既有连锁错误。
+
+### 教训（写下来防重犯）
+
+本地 javac 默认只报 100 条，上一版被 libxposed 的既有错误吃满，
+`MAINS[0]` 这个真错误没露出来，直接推上去让 CI 挂了一次。
+以后本地检查一律带 `-Xmaxerrs 5000`。
+
 ## 0.2.75（2026-12-23）修正版：拼多多/京东主界面类名 + QQ 裁剪再收紧
 
 0.2.74 发出去后自检出的两个必须修的问题，本版修掉：

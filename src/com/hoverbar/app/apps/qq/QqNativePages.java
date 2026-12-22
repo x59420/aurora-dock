@@ -35,10 +35,14 @@ public final class QqNativePages {
     private static final String[] LEAVE = {"onPause", "onStop", "onDestroyView", "onDestroy"};
     /** onHiddenChanged(boolean)：hidden=false 进、true 出（Fragment 切 tab 只走这条）。 */
     private static final String HIDDEN = "onHiddenChanged";
+    /** 旧版 Fragment 可见性回调：setUserVisibleHint(boolean)，true=可见。 */
+    private static final String VISIBLE_HINT = "setUserVisibleHint";
 
     private static volatile boolean hooked;
     private static volatile boolean contactsOn;
     private static volatile long contactsStamp;
+    /** 信号时效：切格时 onPause 没来也不会长时间把别的格当联系人页。 */
+    private static final long TTL = 1500L;
     private static volatile String contactsSource = "无";
 
     private QqNativePages() {
@@ -55,7 +59,7 @@ public final class QqNativePages {
     /** 联系人页是否在前台（4 秒时效，防止离开信号丢失后一直当真）。 */
     public static boolean contactsForeground() {
         if (!contactsOn) return false;
-        return SystemClock.uptimeMillis() - contactsStamp < 4000L;
+        return SystemClock.uptimeMillis() - contactsStamp < TTL;
     }
 
     /** 联系人页前台信号来源，日志用。 */
@@ -79,7 +83,7 @@ public final class QqNativePages {
                 enter = true;
             } else if (contains(LEAVE, name)) {
                 enter = false;
-            } else if (HIDDEN.equals(name)) {
+            } else if (HIDDEN.equals(name) || VISIBLE_HINT.equals(name)) {
                 // 带 boolean 参数由入参决定进/出，见下面链里再判。
                 enter = false;
             } else {
@@ -90,9 +94,11 @@ public final class QqNativePages {
                     try {
                         boolean going;
                         Object[] args = chain.getArgs().toArray();
-                        if (HIDDEN.equals(name)) {
-                            going = args.length == 1 && args[0] instanceof Boolean
-                                    && !((Boolean) args[0]);
+                        if (HIDDEN.equals(name) || VISIBLE_HINT.equals(name)) {
+                            boolean truthy = args.length == 1 && args[0] instanceof Boolean
+                                    && (Boolean) args[0];
+                            // onHiddenChanged(true)=隐藏 → 算离开；setUserVisibleHint(true)=可见 → 算进入。
+                            going = HIDDEN.equals(name) ? !truthy : truthy;
                         } else {
                             going = enter;
                         }
