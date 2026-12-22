@@ -1,5 +1,46 @@
 # HoverBar 状态
 
+## 0.2.73（2026-12-23）照 LiquidTab 补微信两条真信号 + 参考项目/版本核对
+
+用户 19:52 问：「有没有看参考项目，确保下载的都是最新版」。补上，并把照搬结果落地。
+
+### 参考项目核对（LiquidTab 2.0，`github.com/big-dictator/LiquidTab`，已 clone）
+- LiquidTab 2.0 正式作用域 24 家：与我们的 21 家有 9 家重叠（微信、抖音、淘宝、拼多多、小红书、闲鱼、
+  京东、贴吧、YouTube）。QQ / 快手 / 番茄 / 得物 / 阿里云盘 / 腾讯先锋 / 联通 / 电信 / 陌陌 /
+  Instagram / 支付宝 / 丝目 **LiquidTab 没有**，这几家只能自己拆包。
+- 微信那套它写在 `hook/adapters/wechat/`：`WeChatChatTransitionHooks.kt`（聊天进出）、
+  `WeChatMiniProgramDetector.kt`（小程序下拉面板）、`WeChatChatTransitionState.kt`。
+
+### 本版照搬的锚点（逐个在 8.0.81 包里核过存在）
+| 锚点 | 类名 | 我们怎么用 |
+|---|---|---|
+| 聊天容器 View | `com.tencent.mm.ui.tools.TestTimeForChatting` | 钩 `View.setVisibility` 按类名完全相等过滤，GONE/INVISIBLE → 退场 |
+| 关聊天方法 | `LauncherUI.closeChatting(boolean)` | 方法进入即发退场（最靠前的原生信号） |
+| 关聊天方法 | `NewChattingTabUI.f(boolean)` | 同上（宿主不在 thisObject 时从字段捞 Activity） |
+| 关聊天方法 | `conversation.BaseConversationUI.closeChatting(boolean)` | 同上 |
+
+- 加在 `WxNativePages`：`hookChatContainer` + `hookNativeClose`，日志 `原生页面:精确钩子 N/5 类挂上`
+  （N=5 表示三个 Activity + 容器 + 关聊天方法全挂上）。
+- 这两条替换的是「退场后 8 档延迟（0/16/32/60/120/240/450/700ms）逐次全扫确认首页」——
+  以前那 8 档就是返回慢的来源。
+
+### 没照搬的（如实）
+- LiquidTab 把 `closeChatting` **整个方法推迟**（`shouldSequenceWeChatChatBack` + 重投）来让 Dock 动画跟手。
+  我们这版只发信号不推迟宿主方法，先看退场信号本身够不够快；不够再上推迟那套。
+- 小程序下拉面板判据（LiquidTab：`"最近"` + `搜索小程序/最近使用的小程序/常用的小程序/我的小程序`，
+  外加 bounce view `com.tencent.mm.ui.widget.pulldown.MMWeUIBounceView` 诊断）**这版没接**，
+  写进 `docs/anchors/wechat.md`，下一版接。
+
+### 版本核对（用户要求：确保最新）
+- 应用宝分发页里的 `versionName` 与我们下到的包逐家一致（脚本核过 17 家）。
+- 微信走官网 CDN 的 8.0.81（android3240）为官网最新；丝目走 appsimu.com 的 5.18.0。
+- YouTube / Instagram 仍缺（应用宝不供，APKMirror/APKPure 403）。
+
+### 验证
+- 本地 javac 全量 603 源对照：`WxNativePages` 零新增错误（其余 100 条是缺 libxposed/androidx 的既有错误）。
+- 无真机；退回聊天是否当帧、8 档扫描是否还需要，装上看日志 `底栏:聊天退场信号 source=container:setVisibility=8`
+  或 `source=native:f`。**不声称修好。**
+
 ## 0.2.72（2026-12-23）微信：聊天页 Activity / 小程序页 精确钩子（拆包实证）
 
 按「精确钩子改造完整流程（21 家）」未完工七家的第 1 家（微信）动手。先把官方包建了档：
