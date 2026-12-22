@@ -32,3 +32,18 @@
 - 本版（0.2.72）只做了微信；QQ 这条还没动代码。
 - `ContactsBaseFragment` 的具体实现类（friend/troop/publicaccount 各自子类）未逐个核类名，
   接的时候再跑一次本脚本按前缀取。
+
+## 0.2.74 已接（本轮）
+
+- 新增 `apps/qq/QqNativePages.java`：钩 `contacts.base.Contacts` 的
+  onCreateView/onViewCreated/onStart/onResume（进入）与
+  onPause/onStop/onDestroyView/onDestroy（离开），另接 onHiddenChanged(boolean)，
+  只发信号不改像素。日志 `QQ:联系人页信号 进入 source=…`。
+- `QqDockController.tabOf()`：联系人页精确信号优先（=2），否则仍读原生 tab。
+  `fillContentBottom` / `correctTopAnchor` 都改用它 —— 以前 tab 猜错时
+  联系人页被当成别的格做延高，就是「整页上移、内容顶到状态栏」的来源。
+- 裁剪放开改三态：联系人页（mode=2）只放开「容器自己 + 它的滚动祖先」，
+  到页面根就停。以前整条祖先链全放开，滚动的行画到页面根外面，盖住
+  标题/搜索栏、一直画到状态栏（用户报的「联系人顶栏消失」）。
+
+未验证：真机。看日志 `QQ:原生页面钩子 N 类挂上` 与 `联系人页信号`。

@@ -62,6 +62,8 @@ public final class QqEntry {
 
         // 布局守卫分发点钩子先挂：后面任何一次让位/铺底登记都靠它拦写回。
         QqLayoutGuard.installHooks();
+        // 页面精确信号（联系人整页）：替代 currentTab 猜。挂不上就退化成猜，不崩。
+        QqNativePages.hook(cl);
         hookApplicationCreate();
         hookContentSignals();
         hookBarAddRemove();

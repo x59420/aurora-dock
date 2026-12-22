@@ -755,6 +755,10 @@ public final class TxfDockController {
 
     /** 这一页能不能挂 Dock：同包已经有活着的「主页面」时，别的页面一律不接。 */
     private static boolean isHomeFor(Activity act) {
+        // 精确信号优先：主页面 Activity 类名完全相等才算主页；没挂上退回旧逻辑。
+        if (TxfNativePages.mainResolved()) {
+            return TxfNativePages.isMainClass(act);
+        }
         try {
             String pkg = act.getPackageName();
             synchronized (HOME) {

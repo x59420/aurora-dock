@@ -109,7 +109,8 @@ public final class DouyinPageLogic {
                     + " 截断=" + depthCapped
                     + " 剪不可见=" + prunedInvisible
                     + " 剪屏外=" + prunedOffscreen
-                    + " 耗时=" + scanCostMs + "ms";
+                    + " 耗时=" + scanCostMs + "ms"
+                    + " 原生页面=(" + DouyinNativePages.source() + ")";
         }
     }
 
@@ -893,6 +894,18 @@ public final class DouyinPageLogic {
                 && (profileAct || searchWorks || worksEntry
                 || (likes && fans
                 && (followButton || (bareFollow && privateMsg))));
+        // 精确页面信号（DouyinNativePages，官方包 41.7.0 三个未混淆 Activity）：
+        // 别人主页当拍就认，不用等「搜作品 / 获赞+粉丝 / 关注钮」文字凑齐
+        // （用户报「进主页 Dock 不立刻消失、翻动才收」）。反过来，详情页在
+        // 前台且没有任何主页强信号时，一条「作品数」弱判据不再把视频页
+        // 误判成主页/作品页（用户报「竖列翻页瞬间消失」）。
+        boolean nvProfile = DouyinNativePages.otherProfileForeground();
+        boolean nvDetail = DouyinNativePages.videoDetailForeground();
+        if (nvProfile) {
+            st.profilePage = true;
+        } else if (nvDetail && !(searchWorks || (likes && fans))) {
+            st.profilePage = false;
+        }
         st.profileSignalAny = searchWorks || worksCount || followBtn
                 || profileStats;
         st.profileSignals = "搜作品=" + searchWorks + " 作品数=" + worksCount
@@ -905,6 +918,10 @@ public final class DouyinPageLogic {
         // 两样都没有，判定漏扫时竖条与抬高也兜底停。
         st.feedEvidence = (TOP_CHANNELS.contains(bestChannel)
                 && !st.shop && !st.groupBuy)
+                // 视频详情页前台 = 视频正在放，翻页瞬间频道词读空也不再
+                // 把整页判成「不是视频页」（竖列消失的根）。
+                || (nvDetail && !st.profilePage && !st.chatPage
+                && !st.commentPanel && !st.profileSignalAny)
                 || (commentInput && !st.commentPanel && !st.profilePage
                 && !st.profileSignalAny && !st.chatPage
                 && (selectedTab == 0 || selectedTab == 1));

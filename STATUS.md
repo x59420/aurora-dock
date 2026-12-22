@@ -1,5 +1,72 @@
 # HoverBar 状态
 
+## 0.2.74（2026-12-23）21 家换成钩子方式：14 家判据切换，7 家如实卡住
+
+用户定：不是只做剩下六家，**已完工的 13 家也要一起换成钩子方式**，全部做完再整理
+代码、删掉没用的，最后一起发行。本版把「21 家包逐个抽类表」这一层先做完，
+能确认类名的全部切到精确判据。
+
+### 拆包底账（19 家包已抽，每家整份 dex 类型表落盘）
+
+| 宿 | 类数 | 宿 | 类数 | 宿 | 类数 |
+|---|---|---|---|---|---|
+| 微信 | 277,321 | QQ | 478,291 | 抖音 | 606,212 |
+| 番茄 | 368,568 | 快手 | 363,136 | 小红书 | 296,969 |
+| 得物 | 225,110 | 支付宝 | 193,608 | 闲鱼 | 120,323 |
+| 贴吧 | 112,602 | 淘宝 | 109,860 | 京东 | 98,884 |
+| 阿里云盘 | 76,587 | 拼多多 | 48,602 | 腾讯先锋 | 40,649 |
+| 陌陌 | 133,457 | 联通 | 318 | 丝目 | 202 |
+| 电信 | **55** | YouTube/Instagram | **包没下到** | | |
+
+### 本版改了什么（只动各自 apps/<app>/）
+
+1. **新增 12 家 `*NativePages.java`**（每家独立一个类，不搞平台共用）：
+   钩主页面 Activity 的 onCreate/onStart/onResume 与 onPause/onStop/onDestroy，
+   只发信号、不改像素，类名挂不上就退回旧扫描。
+   拼多多 `ui.activity.HomeActivity`、得物 `modules.home.ui.HomeActivity`、
+   京东 `app.mall.main.MainActivity`、闲鱼 `maincontainer.activity.MainActivity`、
+   贴吧 `tblauncher.MainTabActivity`、阿里云盘 `databox.MainActivity`、
+   番茄 `pages.main.MainFragmentActivity`、快手 `yxcorp.gifshow.HomeActivity`、
+   陌陌 `maintab.MaintabActivity`、淘宝 `taobao.tao.TBMainActivity`、
+   小红书 `index.v2.IndexActivityV2`、腾讯先锋 `home.UfoHomeActivity`。
+2. **12 家 `isHomeFor(Activity)` 换成精确判据**：主页面类名完全相等才算主页。
+   旧逻辑是「同包第一个 attach 的 Activity 当主页」——二级页抢先 attach 就把
+   Dock 挂到那一页上。`mainResolved()` 为假（类名没挂上）时退回旧逻辑，不会崩。
+
+### QQ（本轮第二批，未完工七家之一）
+
+- 新增 `QqNativePages`：钩 `contacts.base.Contacts` 生命周期 +
+  `onHiddenChanged(boolean)`，给出「联系人页在前台」的当拍信号；
+- `tabOf()`：联系人页精确信号优先（=2）。`fillContentBottom` / `correctTopAnchor`
+  都改用它 —— 以前 tab 猜错时联系人页被当成别的格延高，整页上移；
+- 裁剪放开改三态：联系人页只放开「容器自己 + 它的滚动祖先」，到页面根就停。
+  以前整条祖先链全放开，滚动内容画到页面根外，盖住标题/搜索栏、顶到状态栏。
+
+### 抖音（未完工七家之一）
+
+- 新增 `DouyinNativePages`：DetailActivity / MainActivity / UserProfileActivity；
+- `scanState`：别人主页当拍生效；视频详情页在前台且无主页强信号 → 视频正证据成立，
+  翻页瞬间频道词读空不再判成「不是视频页」；「作品数先到」不再把视频页误判成主页。
+
+### 如实说卡住的 7 家
+
+| 宿 | 卡在哪（实证，不是猜） |
+|---|---|
+| 支付宝 | 首页在动态 bundle（mPaaS/Nebula），静态类表里没有首页 Activity |
+| 联通 | dex 318 类里 **0 个 Activity**，界面是 Hybrid/WebView |
+| 丝目 | dex 202 类里 **0 个自有类**，加固壳 |
+| 电信 | dex **55 个类全是 java/android 基础类型**，真实代码运行时解密；壳自检 → 闪退、日志零行 |
+| YouTube | 官方包没下到（应用宝不供，APKMirror/APKPure 403） |
+| Instagram | 同上 |
+| 淘宝 / 番茄 / 快手 / 陌陌 | 判据已换，但用户点名的具体问题（结算栏、底栏背景层、评论面板、角标）还在旧实现 |
+
+### 验证
+
+- javac 全量 616 源：新增 / 改动文件**零语法错误**（其余 100 条是缺 libxposed 的既有错误）。
+- 本机只有 android-35，项目 compileSdk 37.2，**本地出不了包**，编译与出包走 CI。
+- 真机效果**未验证**：装上先看各家一行 `XX:原生页面钩子 挂上`。
+- 本版**不声称修好任何一条用户报的问题**。
+
 ## 0.2.73（2026-12-23）照 LiquidTab 补微信两条真信号 + 参考项目/版本核对
 
 用户 19:52 问：「有没有看参考项目，确保下载的都是最新版」。补上，并把照搬结果落地。

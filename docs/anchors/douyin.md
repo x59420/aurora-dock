@@ -31,3 +31,17 @@
 - 本版（0.2.72）只做了微信，抖音这条锚点还没接进 `DouyinPageLogic`。
 - 抖音控件层/右侧竖列的容器类名仍是混淆短名，需要另找资源 id 或结构定位；
   文档里「控件固定抬到 Dock 上方 4dp」这条要靠实测坐标 + 宿主自身 margin 通道，不硬位移。
+
+## 0.2.74 已接（本轮）
+
+- 新增 `apps/douyin/DouyinNativePages.java`：钩 DetailActivity / MainActivity /
+  UserProfileActivity 的 onCreate/onStart/onResume 与 onPause/onStop/onDestroy
+  （8 秒 TTL，只发信号）。
+- `DouyinPageLogic.scanState`：
+  - 别人主页在前台 → `profilePage=true` 当拍生效，不等「搜作品/获赞+粉丝/关注钮」凑齐；
+  - 视频详情页在前台且无主页强信号 → `feedEvidence=true`，翻页瞬间频道词读空
+    也不再判成「不是视频页」（竖列消失的根）；同时压掉「作品数先到」把视频页
+    误判成主页作品的路径。
+- `State.describe()` 追加 `原生页面=(视频页=… 主界面=… 别人主页=…)` 便于真机核对。
+
+未验证：真机。看日志 `抖音:原生页面钩子 N/3 类挂上`。

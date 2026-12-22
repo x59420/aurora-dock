@@ -1,0 +1,103 @@
+package com.hoverbar.app.apps.jd;
+
+import android.app.Activity;
+import android.os.SystemClock;
+
+import com.hoverbar.app.Glass;
+import com.hoverbar.app.Hooks;
+
+import java.lang.reflect.Method;
+
+/**
+ * com.jingdong.app.mall 主页面信号（类名来自官方包的类型表，未混淆；拆包报告见 docs/anchors/jd.md）。
+ *
+ * <p>锚点：{@code com.jingdong.app.mall.main.MainActivity}
+ *
+ * <p>为什么要有这个文件：现在「是不是主页面 / 是不是二级页」这一步在各控制器里
+ * 靠扫描文案与几何猜，猜错就是 Dock 慢一拍或误隐藏。这里把宿主的
+ * onCreate/onStart/onResume 与 onPause/onStop/onDestroy 直接当信号用，
+ * 当拍就到，不用等扫描。
+ *
+ * <p>只发信号，不改宿主一个像素；类名对不上就退化成原来的扫描，不会崩。
+ */
+public final class JdNativePages {
+
+    /** 主页面 Activity（官方包 实证存在）。 */
+    public static final String MAIN = "com.jingdong.app.mall.main.MainActivity";
+
+    private static final String[] ENTER = {"onCreate", "onStart", "onResume"};
+    private static final String[] LEAVE = {"onPause", "onStop", "onDestroy"};
+    /** 信号时效：离开回调丢了也不许一直当真。 */
+    private static final long TTL = 8000L;
+
+    private static volatile boolean hooked;
+    private static volatile boolean resolved;
+    private static volatile long mainAt;
+
+    private JdNativePages() {
+    }
+
+    public static void hook(ClassLoader cl) {
+        if (hooked) return;
+        hooked = true;
+        int n = hookActivity(cl, MAIN);
+        resolved = n > 0;
+        Glass.log("com.jingdong.app.mall:原生页面钩子 " + (n > 0 ? "挂上" : "没挂上，退回扫描") + " ("
+                + MAIN + ", " + n + " 个生命周期方法)");
+    }
+
+    /** 该类名是否就是主页面 Activity（官方包实证的类名，完全相等）。 */
+    public static boolean isMainClass(Activity act) {
+        return act != null && MAIN.equals(act.getClass().getName());
+    }
+
+    /** 主页面类名在宿主里确认存在过（hook 挂上了）。没确认就不许拿它否掉别的页。 */
+    public static boolean mainResolved() {
+        return resolved;
+    }
+
+    /** 主页面是否在前台（TTL 内）。 */
+    public static boolean mainForeground() {
+        return mainAt > 0 && SystemClock.uptimeMillis() - mainAt < TTL;
+    }
+
+    /** 诊断用：主页面剩余有效毫秒数，0=不在前台。 */
+    public static long mainAgeMs() {
+        return mainAt == 0 ? 0L : SystemClock.uptimeMillis() - mainAt;
+    }
+
+    private static int hookActivity(ClassLoader cl, String className) {
+        Class<?> cls;
+        try {
+            cls = Hooks.clsOrNull(className, cl);
+        } catch (Throwable t) {
+            cls = null;
+        }
+        if (cls == null || !Activity.class.isAssignableFrom(cls)) return 0;
+        int n = 0;
+        for (final Method m : cls.getDeclaredMethods()) {
+            final boolean enter = has(ENTER, m.getName());
+            final boolean leave = has(LEAVE, m.getName());
+            if (!enter && !leave) continue;
+            try {
+                Hooks.hook(m).intercept(chain -> {
+                    try {
+                        mainAt = enter ? SystemClock.uptimeMillis() : 0L;
+                    } catch (Throwable ignored) {
+                    }
+                    return chain.proceed(chain.getArgs().toArray());
+                });
+                n++;
+            } catch (Throwable ignored) {
+            }
+        }
+        return n;
+    }
+
+    private static boolean has(String[] arr, String s) {
+        for (String a : arr) {
+            if (a.equals(s)) return true;
+        }
+        return false;
+    }
+}

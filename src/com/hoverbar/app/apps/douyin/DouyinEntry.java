@@ -56,6 +56,8 @@ public final class DouyinEntry {
         }
 
         long hookT0 = SystemClock.uptimeMillis();
+        // 页面精确信号（视频页 / 主界面 / 别人主页）：替代文字凑齐的猜法。
+        DouyinNativePages.hook(cl);
         Glass.log("抖音:自家入口装钩耗时="
                 + (SystemClock.uptimeMillis() - hookT0) + "ms（无播放器钩子）");
         hookApplicationCreate();

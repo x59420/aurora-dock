@@ -753,6 +753,12 @@ public final class TiebaDockController {
 
     /** 这一页能不能挂 Dock：同包已经有活着的「主页面」时，别的页面一律不接。 */
     private static boolean isHomeFor(Activity act) {
+        // 精确信号优先：主页面 Activity 类名（官方包类型表实证）完全相等才算主页。
+        // 以前是「同包第一个 attach 的 Activity 当主页」——二级页 / 悬浮页抢先
+        // attach 就把 Dock 挂到那一页上。类名没挂上（resolved=false）退回旧逻辑。
+        if (TiebaNativePages.mainResolved()) {
+            return TiebaNativePages.isMainClass(act);
+        }
         try {
             String pkg = act.getPackageName();
             synchronized (HOME) {

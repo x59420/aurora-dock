@@ -2961,7 +2961,7 @@ public final class QqDockController {
         try {
             // 联系人页（tab=2）顶锚校正/切走还原：只锚顶部，铺底照旧。
             correctTopAnchor(h);
-            int tabNow = currentTab(h.bar);
+            int tabNow = tabOf(h);
             int channelItemSkip = 0;
             int wrapSkip = 0;
             int nestedDefer = 0;
@@ -3105,7 +3105,12 @@ public final class QqDockController {
                             // 裁剪放开并记账；容器自身 paddingBottom 是
                             // 给原生底栏留的位，不归零行就停在 Dock 上沿，
                             // 带内露的正是容器底色。原值记账 hide 还原。
-                            if (releaseFillClip(h, v, tabNow == 1, sw)) changed = true;
+                            // 联系人页（tab=2）只放开「容器自己 + 它的滚动容器」这几层：
+                            // 以前整条祖先链全放，滚动的行就画到页面根外面，盖住
+                            // 标题/搜索栏、一直画到状态栏（用户报的「内容盖住顶栏、
+                            // 顶到状态栏、顶栏消失」）。顶部固定区的裁剪保持原生。
+                            int clipMode = tabNow == 2 ? 2 : (tabNow == 1 ? 1 : 0);
+                            if (releaseFillClip(h, v, clipMode, sw)) changed = true;
                             if (v.getPaddingBottom() > 0
                                     && !h.fillPadOrig.containsKey(v)) {
                                 int origPad = v.getPaddingBottom();
@@ -3167,7 +3172,7 @@ public final class QqDockController {
             // nearest!=null，BFS 死了的时候两个恒假、日志永远没有，
             // 三界面底色查了十几版没证据就是这一条。
             long now = SystemClock.uptimeMillis();
-            int tab = currentTab(h.bar);
+            int tab = tabNow;
             if (tab != h.fillDiagTab || now - h.fillDiagAt >= 20000L) {
                 h.fillDiagTab = tab;
                 h.fillDiagAt = now;
@@ -3212,7 +3217,7 @@ public final class QqDockController {
     private static void correctTopAnchor(Holder h) {
         if (h == null || h.fillTopOrig.isEmpty()) return;
         try {
-            boolean contacts = currentTab(h.bar) == 2;
+            boolean contacts = tabOf(h) == 2;
             // 浅到深逐个校正：外层补回后内层 windowRect 已含外层位移，
             // 内层只补自己还差的那截，不双倍下移也不漏内层容器
             // （旧写法只校最外层，外层顶边没动、内层搜索框被切时
@@ -3350,16 +3355,21 @@ public final class QqDockController {
     /** 放开延高容器祖先链裁剪（记账原值，hide/detach 还原）。
      *  频道页 limited：只放整宽页面容器，帖子卡片祖先裁剪保持原生，
      *  图片不许溢出叠字。 */
-    private static boolean releaseFillClip(Holder h, View v, boolean limited, int sw) {
+    private static boolean releaseFillClip(Holder h, View v, int mode, int sw) {
+        // mode: 0=整条祖先链（消息/动态页），1=频道页只放整宽页面容器（帖子卡片保持原生），
+        //       2=联系人页只放「容器自己 + 它的滚动祖先」，到页面根就停 ——
+        //       页面根一放开，滚动的行就画到顶栏上面、直顶状态栏（用户报的顶栏消失）。
         boolean changed = false;
         View cur = v;
         int guard = 0;
         while (cur != null && guard++ < 40) {
-            if (limited && (cur.getWidth() < sw * 0.92f || hasScrollAncestor(cur))) {
+            boolean scrollish = cur == v || isScrollContainer(cur);
+            if (mode == 1 && (cur.getWidth() < sw * 0.92f || hasScrollAncestor(cur))) {
                 ViewParent p0 = cur.getParent();
                 cur = p0 instanceof View ? (View) p0 : null;
                 continue;
             }
+            if (mode == 2 && !scrollish) break;
             if (cur instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) cur;
                 if (!h.fillClipOrig.containsKey(g)) {
@@ -5565,6 +5575,32 @@ public final class QqDockController {
             m.invoke(bar, index);
         } catch (Throwable t) {
             Glass.warnOnce("qq-settab", "QQ:切页兜底失败 " + t);
+        }
+    }
+
+    /**
+     * 本页 tab 号：联系人页有 {@link QqNativePages} 的精确信号时以它为准，
+     * 其余页仍按原生 tab 选中态（{@link #currentTab}）。
+     * 精确信号就是为了治「猜错 tab → 联系人页当成别的格延高 → 整页上移」。
+     */
+    private static int tabOf(Holder h) {
+        try {
+            if (QqNativePages.contactsForeground()) return 2;
+        } catch (Throwable ignored) {
+        }
+        return currentTab(h == null ? null : h.bar);
+    }
+
+    /** 滚动容器（RecyclerView / ListView / ScrollView 系）。裁剪放开只认这几层。 */
+    private static boolean isScrollContainer(View v) {
+        if (v == null) return false;
+        try {
+            String cn = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            return cn.contains("recyclerview") || cn.contains("listview")
+                    || cn.contains("gridview") || cn.contains("scrollview")
+                    || cn.contains("nestedscroll") || cn.contains("adapterview");
+        } catch (Throwable t) {
+            return false;
         }
     }
 

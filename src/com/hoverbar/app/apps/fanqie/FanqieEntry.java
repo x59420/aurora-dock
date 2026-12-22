@@ -145,6 +145,8 @@ public final class FanqieEntry {
         }
 
         installCrashDiag();
+        // 页面精确信号（主页面 Activity）：替代扫描文案猜页面，挂不上退回扫描。
+        FanqieNativePages.hook(cl);
         hookApplicationCreate();
         hookActivities();
         hookContentSignals();
