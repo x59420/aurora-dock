@@ -1,4 +1,4 @@
-HoverBar 0.2.69 设备日志 · 上传于 2026-12-22 21:03:58
+HoverBar 0.2.69 设备日志 · 上传于 2026-12-22 21:07:08
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-22 20:49:39  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 近失=无 遍历=1 bandTop=2534 sh=2772 已延高底边=-1 wrap跳过=0 嵌套推迟=0
@@ -1322,3 +1322,11 @@ HoverBar 0.2.69 设备日志 · 上传于 2026-12-22 21:03:58
 12-22 21:03:45  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信）
 12-22 21:03:45  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
 12-22 21:03:45  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 21:04:09  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信）
+12-22 21:04:09  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 21:04:09  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 21:04:11  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=宿主弹层/对话框在前台
+12-22 21:04:12  I [微信] 顶栏:玻璃已接上（RelativeLayout 1280x179 recomposer=true 标题=微信）
+12-22 21:04:12  I [微信] 顶栏:原生顶栏已失效（attached=true shown=false），重接
+12-22 21:04:12  I [微信] 顶栏:玻璃已撤（顶栏失效重接）
+12-22 21:04:19  I [QQ] QQ:内容铺底 tab=2 延高=0 无 最近容器=无 已延高登记=8 近失=无 遍历=1 bandTop=2534 sh=2772 已延高底边=2793 顶锚登记=8 LebaPluginListView 313->0 补0 ext=65 bottom=2459 transY=0 alpha=1.0,ClippableConstraintLayout 313->0 补0 ext=2 bottom=2458 transY=0 alpha=1.0,LebaOverScrollRecyclerView 313->0 补0 ext=0 bottom=2459 transY=0 alpha=1.0,DiscoveryNestScrollView 313->0 补0 ext=0 bottom=2458 transY=0 alpha=1.0 wrap跳过=0 嵌套推迟=0
