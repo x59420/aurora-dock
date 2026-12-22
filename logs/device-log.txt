@@ -1,4 +1,4 @@
-HoverBar 0.2.68 设备日志 · 上传于 2026-12-22 12:33:33
+HoverBar 0.2.68 设备日志 · 上传于 2026-12-22 12:51:45
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-22 03:12:38  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
@@ -507,3 +507,71 @@ HoverBar 0.2.68 设备日志 · 上传于 2026-12-22 12:33:33
 12-22 12:33:32  I [Instagram] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
 12-22 12:33:32  I [Instagram] Dock:Instagram Dock拖动结束 清扫降频不停 时长=4690ms 格=0
 12-22 12:33:32  I [Instagram] Dock:Instagram 上下文 选中格=2 底栏在位=true（Reels 保留原生，控件不抬）
+12-22 12:33:40  I [微信] 已挂上系统生命周期回调（页面 resume 一定拿得到）
+12-22 12:33:40  W [微信] 底栏:WeChatSplashActivity 启动，已收起（不等 onResume）
+12-22 12:33:40  I [微信] Dock 已挂上 · 底栏 LauncherUIBottomTabView 1280x244 · 格子 4 个
+12-22 12:33:40  I [微信] [玻璃] 玻璃已绘制
+12-22 12:33:40  I [微信] 微信:角标识别 微信=0 无候选
+12-22 12:33:40  I [微信] 微信:角标识别 通讯录=0 无候选
+12-22 12:33:40  I [微信] 微信:角标识别 发现=0 无候选
+12-22 12:33:40  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-22 12:33:40  W [微信] 顶栏玻璃层挂不上: java.lang.IllegalStateException: ViewTreeLifecycleOwner not found from com.android.internal.policy.DecorView{1936213 V.E...... R.....ID 0,0-1280,2772 aid=1073741825}[LauncherUI]
+12-22 12:33:40  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand0
+12-22 12:33:41  W [微信] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-22 12:33:41  I [微信] 背景采样: frame · ok · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 12:33:41  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:push
+12-22 12:33:41  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:appbrand1
+12-22 12:33:42  I [微信] 微信:角标识别 发现=-1 ImageView 红点 8x8dp @63%,20% 红底
+12-22 12:33:42  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-22 12:33:42  I [微信] 背景采样:这条是纯色，取景上移 244px 再采
+12-22 12:33:46  I [微信] 背景采样: frame · ok · 取景上移 244 · 1280x244 · 视频层 0 · alpha 255 · luma 240 · 取景上移 244 · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 12:33:46  I [微信] 转发导航点击 → 第 1 格 (480,89)
+12-22 12:33:46  I [微信] 底栏:显隐信号被拒 source=performClick:RelativeLayout reason=native-bar-itself page=LauncherUI
+12-22 12:33:46  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-22 12:33:47  I [微信] 转发导航点击 → 第 0 格 (160,89)
+12-22 12:33:47  I [微信] 背景采样:还是纯色，再上移一级到 488px
+12-22 12:33:47  I [微信] 底栏:图标 4 格（线性 4 · 实心 4）
+12-22 12:33:48  I 微信:子进程只留设置同步+崩溃捕获 process=com.tencent.mm:hotpot..
+12-22 12:35:59  I [YouTube] Dock:入口心跳 设置同步=有更新 日志=开
+12-22 12:35:59  I [YouTube] 入口已加载：HoverBar 0.1.16（进程 com.google.android.youtube · 日志 开）
+12-22 12:35:59  I [YouTube] Dock:已挂上 Application.onCreate
+12-22 12:35:59  I [YouTube] Dock:已挂上 Activity 生命周期钩子
+12-22 12:35:59  I [YouTube] Dock:YouTubeTexture 换面锚点已挂
+12-22 12:35:59  I [YouTube] Dock:已挂上框架信号（setContentView/addContentView/焦点）
+12-22 12:35:59  I [YouTube] Dock:已挂上视频流触摸旁观
+12-22 12:35:59  I [YouTube] Dock:已挂上 startActivity 钩子
+12-22 12:35:59  I [YouTube] Dock:已接管窗口导航栏颜色
+12-22 12:35:59  I [YouTube] Dock:已挂上弹层 / 对话框监听
+12-22 12:35:59  I [YouTube] Dock:设置已同步（日志 开）
+12-22 12:35:59  I [YouTube] Dock:已挂上系统生命周期回调
+12-22 12:35:59  I [YouTube] Dock:YouTubeTexture 面不在播放器子树 android.view.SurfaceView
+12-22 12:35:59  I [YouTube] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-22 12:35:59  I [YouTube] [QQ玻璃] 已从模块 APK 解出 1 个 native 库
+12-22 12:35:59  I [YouTube] Dock:末格头像未抓到 结构=ConstraintLayout[ConstraintLayout Space Space FrameLayout ClippedCircularImageView AppCompatImageView Space ViewStub ViewStub ] drawables=[BitmapDrawable GradientDrawable ] 格子=0x0 vis=0 alpha=1.0 整格渲染=图标区无内容 1600x195 判据=圆View=ClippedCircularImageView 0x0 vis=0 d=BitmapDrawable 78x78 原图=72x72/ARGB_8888 占位盘拒#0 原图=72x72/ARGB_8888 格未布局0x0 栏无墨 栏固定=0.00 账号候选0 
+12-22 12:35:59  I [YouTube] Dock:图标 4 格（线性 4 · 实心 4 · 取不到 0）
+12-22 12:35:59  I [YouTube] Dock:角标=[0, 0, 0, 0]
+12-22 12:35:59  I [YouTube] Dock:玻璃位置 Rect(130, 2473 - 1150, 2681)（原生底栏 Rect(0, 2551 - 1280, 2772)）
+12-22 12:35:59  I [YouTube] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-22 12:35:59  W [YouTube] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-22 12:35:59  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 12:35:59  I [YouTube] Dock:底栏采样基线 2 层
+12-22 12:35:59  I [YouTube] Dock:Dock 已挂上（com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar 1280x221 @0,2551 tabs=4）
+12-22 12:35:59  I [YouTube] Dock:宿主策略 YT（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=false）
+12-22 12:35:59  I [YouTube] [QQ玻璃] 玻璃已绘制
+12-22 12:35:59  I [YouTube] Dock:YouTube 直播页已离开/未认到，恢复正常显隐
+12-22 12:35:59  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-22 12:35:59  I [YouTube] Dock:YouTube我的页未认到主滚动容器 选中格=0 dockTop=2473
+12-22 12:35:59  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=58
+12-22 12:36:02  I [YouTube] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-22 12:36:02  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=2772 dockTop=2473
+12-22 12:36:02  I [YouTube] Dock:末格头像抓到 路径=圆形头像View原图
+12-22 12:36:02  I [YouTube] Dock:末格头像已抓到
+12-22 12:36:05  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 12:36:05  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=93
+12-22 12:36:05  I [YouTube] Dock:YouTube页脚 dockTop=2473 未认到页脚行
+12-22 12:36:10  I [YouTube] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 240 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 12:36:10  I [YouTube] Dock:YouTube 推入页判据半命中 返回=false 标题=true 扫=31
+12-22 12:36:10  I [YouTube] Dock:YouTube底色急扫 格=3
+12-22 12:36:10  I [YouTube] Dock:YouTube我的页内容补偿 容器=SnappyRecyclerView pad=247→312 底边=3232 dockTop=2473
+12-22 12:36:10  I [YouTube] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=
+12-22 12:36:10  I [YouTube] Dock:YouTube页脚 dockTop=2473 [隐私权政策 394-647,2049-2127 alpha=1.0 Dock上方] [服务条款 673-887,2049-2127 alpha=1.0 Dock上方]
