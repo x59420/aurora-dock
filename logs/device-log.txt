@@ -1,4 +1,4 @@
-HoverBar 0.2.69 设备日志 · 上传于 2026-12-22 20:50:06
+HoverBar 0.2.69 设备日志 · 上传于 2026-12-22 20:50:53
 （自动上传：用户打开软件后日志自动同步到仓库）
 
 12-22 20:49:39  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 近失=无 遍历=1 bandTop=2534 sh=2772 已延高底边=-1 wrap跳过=0 嵌套推迟=0
@@ -68,3 +68,49 @@ HoverBar 0.2.69 设备日志 · 上传于 2026-12-22 20:50:06
 12-22 20:49:53  I [拼多多] Dock:拼多多悬浮按钮上抬=2 格=4 量=198px 目标底边=2483 目标来源=公式兜底 首页底边=-1 dockTop=2473 barTop=2496 扫=223 候选 ShadowFrameLayout[无]@1091,2537 150x150 a=1.0 ty=-198 vis=0 抬=198 底=2339 可见底=2326 内边距=13 父底=2537 裁=1 祖a=0.8 祖vis=0 ShadowFrameLayout[无]@1091,2694 150x150 a=1.0 ty=-198 vis=0 抬=198 底=2496 可见底=2483 内边距=13 父底=2772 裁=1 祖a=0.8 祖vis=0
 12-22 20:49:53  I [拼多多] Dock:心跳 显示=1 暂停=0 深判=0 采样=0/5 大层=0 聊天=0 焦点=1 原因=原生底栏被宿主隐藏
 12-22 20:49:56  I [拼多多] Dock:拼多多状态 让位=主内容底2772/底栏上沿2496(已覆盖) h=2620 padB=0 bar alpha=0.00 barBg=无 父=MainFrameContainerView/#ff1a1a1a 祖父=FrameLayout/无 rootSunk=未设 让位=已做过 采样=无帧 亮度=255 上移=0 说明=换区域 1280x468 采样页=关 选中=4/个人中心 画=603/失败0 取景上移=开 票=6/0/0/9/9
+12-22 20:50:06  I [淘宝] Dock:入口心跳 设置同步=有更新 日志=开
+12-22 20:50:06  I [淘宝] Dock:入口心跳 设置同步=无更新/读不到 日志=开
+12-22 20:50:06  I [淘宝] 入口已加载：HoverBar 0.1.16（进程 com.taobao.taobao · 日志 开）
+12-22 20:50:06  I [淘宝] Dock:已挂上 Application.onCreate
+12-22 20:50:06  I [淘宝] Dock:已挂上 Activity 生命周期钩子
+12-22 20:50:06  I [淘宝] Dock:已挂上框架信号（setContentView/addContentView/焦点）
+12-22 20:50:06  I [淘宝] Dock:已挂上视频流触摸旁观
+12-22 20:50:06  I [淘宝] Dock:已挂上 startActivity 钩子
+12-22 20:50:06  I [淘宝] Dock:已接管窗口导航栏颜色
+12-22 20:50:06  I [淘宝] Dock:已挂上弹层 / 对话框监听
+12-22 20:50:06  I [淘宝] Dock:设置已同步（日志 开）
+12-22 20:50:06  I [淘宝] Dock:已挂上系统生命周期回调
+12-22 20:50:06  I [淘宝] Dock:装上那一刻底栏采样没落准（底栏还没布局完），判据照旧按实时采样走
+12-22 20:50:06  I [淘宝] 淘宝:角标识别 消息=0 无候选
+12-22 20:50:06  I [淘宝] Dock:图标 5 格（线性 5 · 实心 5 · 取不到 0）
+12-22 20:50:06  I [淘宝] Dock:角标=[0, 0, 0, 0, 0]
+12-22 20:50:06  I [淘宝] Dock:玻璃位置 Rect(78, 2473 - 1202, 2681)（原生底栏 Rect(0, 2525 - 1280, 2707)）
+12-22 20:50:06  I [淘宝] Dock:Dock采样路 帧=false 纹理层=false Surface层=false 视频页=false 收起=false 覆盖=0 停采=false 换区域 1280x468 · 1280x468 · 视频层 0 · alpha 0 · luma 255 · 采样帧龄 -1ms
+12-22 20:50:06  W [淘宝] 背景采样：当前 Dock 区域未发现 SurfaceView/TextureView，玻璃将暂用半透明回退
+12-22 20:50:06  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 0 · alpha 255 · luma 39 · 采样帧龄 -1ms · 当前只画内容树，未发现视频 Surface/Texture 层
+12-22 20:50:06  I [淘宝] Dock:底栏采样基线 1 层
+12-22 20:50:06  I [淘宝] Dock:Dock 已挂上（com.taobao.tao.navigation.TBFragmentTabHost 1280x182 @0,2525 tabs=5）
+12-22 20:50:06  I [淘宝] Dock:宿主策略 TB（底栏归零=false · 逐帧守卫=false · 硬扫=false · 让位=true）
+12-22 20:50:06  I [淘宝] [QQ玻璃] 玻璃已绘制
+12-22 20:50:06  I [淘宝] Dock:布局守卫分发点已挂上（padding/margin/height/translationY）
+12-22 20:50:06  I [淘宝] Dock:内容铺到底栏下面（负底边距 182px，第 1 层）
+12-22 20:50:06  I [淘宝] Dock:淘宝领券横条已抬到 Dock 上方（id，高 123px，Dock 上沿 2473，目标底边 2460）
+12-22 20:50:06  I [淘宝] Dock:淘宝抬高诊断 sel=0 origBarH=182 barH=182 dockTop=2473 购物车[根未挂窗口 id=2131370461 找到=false 无根语义认行未认到 无根探 非购物车格 sel=0 已还原(根未挂且无根认行未认到)] 领券[id 高=123 底=2616 原底=2616 位移=0.0→-156.0]
+12-22 20:50:06  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 ImageView 1280x487
+12-22 20:50:06  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 FrameLayout 1280x156
+12-22 20:50:06  I [淘宝] Dock:底栏底色摘掉 底部整宽底色 View 1280x1
+12-22 20:50:06  I [淘宝:channel] 入口已加载：HoverBar 0.1.16（进程 com.taobao.taobao:channel · 日志 开）
+12-22 20:50:06  I [淘宝:sandboxed_privilege_process0] 入口已加载：HoverBar 0.1.16（进程 com.taobao.taobao:sandboxed_privilege_process0 · 日志 开）
+12-22 20:50:06  I [淘宝] Dock:预热期补基线 +1 → 2 层
+12-22 20:50:06  I [淘宝] 淘宝:角标识别 消息=6 TextView "6" 20x20dp @72%,32% 红底
+12-22 20:50:06  I [淘宝] Dock:角标=[0, 0, 6, 0, 0]
+12-22 20:50:06  I [淘宝] Dock:淘宝底色急扫 格=3
+12-22 20:50:06  I [淘宝] Dock:淘宝视频采样 SurfaceControl 不可用，降级 PixelCopy（java.lang.ClassNotFoundException: android.view.SurfaceControl$CaptureArgs）
+12-22 20:50:06  I [淘宝] 背景采样：检测到视频层 1 个（UnicornSurfaceView）
+12-22 20:50:06  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 39 · 采样帧龄 -1ms
+12-22 20:50:06  I [淘宝] Dock:Dock采样路 帧=true 纹理层=false Surface层=true 视频页=false 收起=false 覆盖=97 停采=false ok · 1280x468 · 视频层 1 · alpha 255 · luma 38 · 采样帧龄 -1ms
+12-22 20:50:08  I [淘宝] Dock:淘宝抬高诊断 sel=3 origBarH=182 barH=182 dockTop=2473 购物车[根顶=0 根底=2798 decor底=2772 dockTop=2473 feed未认到 结算行未认到 散件探 scope=decor 命中类=0/3 件=0 扫=21] 领券[未认到 id找到=false]
+12-22 20:50:08  I [QQ] QQ:内容铺底 tab=0 延高=0 无 最近容器=无 已延高登记=0 近失=无 遍历=1 bandTop=2534 sh=2772 已延高底边=-1 wrap跳过=0 嵌套推迟=0
+12-22 20:50:08  I [QQ] QQ:页面背景保护 tab=0 RelativeLayout 1280x230 top=2575 还原=0 底部容器 RelativeLayout 1280x230
+12-22 20:50:09  I [淘宝] 背景采样: frame · ok · 1280x468 · 视频层 1 · alpha 255 · luma 70 · 采样帧龄 27ms
+12-22 20:50:10  I [QQ] QQ:心跳 显示=1 暂停=1 深判=0 采样=0/5 大层=0 基线=2 聊天=0 焦点=0 原因=
