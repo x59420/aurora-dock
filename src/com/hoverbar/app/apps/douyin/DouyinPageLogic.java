@@ -764,13 +764,17 @@ public final class DouyinPageLogic {
             // 我的钱包一票否决（自己页）。作品/抖音号不单独凑数。
             if ("编辑资料".equals(text) || "我的订单".equals(text)
                     || "我的钱包".equals(text)) profileVeto = true;
-            if ("获赞".equals(text)) likes = true;
-            if ("粉丝".equals(text)) fans = true;
-            if ("私信".equals(text)) privateMsg = true;
-            if ("+关注".equals(text) || "+ 关注".equals(text)
-                    || "＋关注".equals(text) || "已关注".equals(text)
-                    || "互相关注".equals(text) || "回关".equals(text)
-                    || "关注TA".equals(text) || "关注 Ta".equals(text)) {
+            // 主页统计常是合并文案（获赞1.2万/粉丝3万）或语义节点，
+            // 精确相等整组漏认、别人主页 Dock 不隐藏。改包含匹配，
+            // 仍须获赞+粉丝+关注/私信组合才触发，视频页不误认。
+            if (text.contains("获赞")) likes = true;
+            if (text.contains("粉丝")) fans = true;
+            if (text.contains("私信")) privateMsg = true;
+            if (text.contains("+关注") || text.contains("+ 关注")
+                    || text.contains("＋关注") || text.contains("已关注")
+                    || text.contains("互相关注") || text.contains("回关")
+                    || text.contains("关注TA") || text.contains("关注 Ta")
+                    || text.contains("关注他") || text.contains("关注她")) {
                 followButton = true;
             }
             if ("关注".equals(text)) bareFollow = true;
@@ -890,6 +894,8 @@ public final class DouyinPageLogic {
      *  不生效就换 translationY 并记下，不再反复试 margin。 */
     private static final WeakHashMap<View, Boolean> RAISED_MARGIN_MODE =
             new WeakHashMap<>();
+    private static final java.util.Map<View, Integer> RAISED_MISS =
+            new java.util.WeakHashMap<>();
     private static String lastRaiseDiag = "";
 
     /**
@@ -1015,8 +1021,24 @@ public final class DouyinPageLogic {
             if (!nested) outer.add(c);
         }
         Set<View> keep = new HashSet<>(outer);
+        // 身份迟滞（用户13:53控件一直反复抬高）：翻页动画中候选
+        // alpha/底边抖动，一拍没扫到就立刻还原、下一拍再抬，
+        // 就是反复抬高。已抬控件连续漏认3拍（约240ms）或脱离
+        // 窗口才还原；评论/聊天/主页门控走 restoreControls 立即
+        // 全停，不受迟滞影响，评论区不被抬住。
         for (View old : new ArrayList<>(RAISED.keySet())) {
-            if (!keep.contains(old)) restoreOne(old);
+            if (keep.contains(old)) {
+                RAISED_MISS.remove(old);
+                continue;
+            }
+            int miss = RAISED_MISS.containsKey(old)
+                    ? RAISED_MISS.get(old) + 1 : 1;
+            if (miss >= 3 || !old.isAttachedToWindow()) {
+                RAISED_MISS.remove(old);
+                restoreOne(old);
+            } else {
+                RAISED_MISS.put(old, miss);
+            }
         }
         int raised = 0;
         StringBuilder detail = new StringBuilder();
@@ -1063,9 +1085,12 @@ public final class DouyinPageLogic {
             // 双约束容器，bottomMargin 不挪底边，旧写法每帧把
             // margin 再加一截棘轮涨、控件纹丝不动。还原 margin、
             // 换 translationY 顶，并记下模式不再试 margin。
+            // 部分生效也换位移（抬得不够高）：margin 只挪半截时
+            // 旧条件 curShift>=缺口永远不成立、一直加 margin 停
+            // 不到目标线。已加量达到缺口一半、底边仍压线下就换。
             if (marginMode && curShift > 4f * density
                     && bottom > targetBottom + 2f * density
-                    && curShift >= bottom - targetBottom) {
+                    && curShift >= (bottom - targetBottom) * 0.5f) {
                 setMargin(c, Math.round(orig));
                 orig = c.getTranslationY();
                 marginMode = false;

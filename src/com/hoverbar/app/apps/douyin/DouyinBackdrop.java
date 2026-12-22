@@ -151,6 +151,9 @@ public final class DouyinBackdrop {
     /** 同一时刻只允许一个 PixelCopy 在飞：30fps 叠多层视频层会堆几十个请求，
      *  渲染线程被压住之后宿主会直接崩，这里统一收口。 */
     private int inflight;
+    private int pixelCopyOk;
+    private int pixelCopyFail;
+    private int lastPixelCopyCode;
     private long inflightSeq;
     private long inflightSince;
     private long lastRequestAt;
@@ -678,6 +681,16 @@ public final class DouyinBackdrop {
         }
 
         // 3. 请求新帧：层抓帧（PixelCopy/TextureView）一通道。
+        // 看门狗必须在泵入口跑：旧写法只在 requestFrame 内部查，
+        // pending=true 且回调丢失的层永远进不了 requestFrame，
+        // 看门狗永远轮不到，Surface 层在、帧永远不来（日志
+        // 13:54 frame ok luma恒39=主色兜底、停采=true）。
+        if (inflight > 0 && now - inflightSince > 600L) {
+            inflight = 0;
+            inflightSeq++;
+            for (Layer o : layers) o.pending = false;
+            Glass.log("抖音采样:PixelCopy回调超时600ms作废重试 层=" + layers.size());
+        }
         if (!samplerBlocked) {
             for (Layer l : layers) {
                 if (!l.pending) requestFrame(l);
@@ -703,7 +716,11 @@ public final class DouyinBackdrop {
         // 这里在每次画树采集后也判一次：连续几帧纯色就把取景上移一级（最多四级）。
         noteFrameFlatness();
         notifyFrame();
-        note = "ok" + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
+        // 状态说实话：有可用视频帧才叫视频帧ok；层在但没真帧时
+        // 玻璃里是主色兜底，不许再写普通 ok 误导判读。
+        note = (!layers.isEmpty() && !hasUsableVideoFrame()
+                ? "主色兜底(无可用视频帧)" : "ok")
+                + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
         logCaptureState(now);
         return true;
     }
@@ -740,7 +757,10 @@ public final class DouyinBackdrop {
         if (key.equals(lastDiagnostic) && now - lastDiagnosticAt < 5000L) return;
         lastDiagnostic = key;
         lastDiagnosticAt = now;
-        Glass.log("背景采样: " + (hasFrame() ? "frame" : "no-frame") + " · " + desc()
+        Glass.log("背景采样: " + (hasFrame() ? "frame" : "no-frame")
+                + " 可用视频帧=" + hasUsableVideoFrame()
+                + " PixelCopy成功=" + pixelCopyOk + " 失败=" + pixelCopyFail
+                + " 末失败码=" + lastPixelCopyCode + " · " + desc()
                 + (layers.isEmpty() ? " · 当前只画内容树，未发现视频 Surface/Texture 层" : ""));
     }
 
@@ -1309,6 +1329,7 @@ public final class DouyinBackdrop {
                         if (seq == inflightSeq && inflight > 0) inflight--;
                     }
                     if (result == PixelCopy.SUCCESS) {
+                        pixelCopyOk++;
                         if (l.pendingFrame != null) l.frame = l.pendingFrame;
                         l.valid = true;
                         l.stamp = SystemClock.uptimeMillis();
@@ -1317,6 +1338,8 @@ public final class DouyinBackdrop {
                     } else {
                         // 单次失败不丢旧帧、立刻排下一泵重试抓帧，
                         // 不等帧过期才发现没采样。
+                        pixelCopyFail++;
+                        lastPixelCopyCode = result;
                         Glass.warnOnce("pixelcopy", "抓视频画面失败 code=" + result
                                 + "（画面受保护时玻璃退回内容树采样）");
                         if (liveActive) main.postDelayed(new Runnable() {

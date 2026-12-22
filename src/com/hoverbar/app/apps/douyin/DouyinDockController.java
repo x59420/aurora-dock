@@ -1006,10 +1006,14 @@ public final class DouyinDockController {
                 } else if (h.chatHidden && !st.imeVisible
                         && !st.chatSignalAny) {
                     if (h.chatMissSince == 0L) h.chatMissSince = now;
-                    if (now - h.chatMissSince >= 400L) {
+                    // 返回慢一拍（用户13:52）：400ms闩锁+80ms扫描+
+                    // 160ms动画感知近0.7秒。改连续两扫确认消失
+                    // （160ms）就恢复；按住说话/键盘保护不变，
+                    // 聊天内一扫漏认仍不放出来。评论恢复不动。
+                    if (now - h.chatMissSince >= 160L) {
                         h.chatHidden = false;
                         h.chatMissSince = 0L;
-                        Glass.log("抖音:聊天信号消失满400ms恢复 Dock 信号="
+                        Glass.log("抖音:聊天信号消失满160ms恢复 Dock 信号="
                                 + st.chatSignals);
                     }
                 } else if (h.chatHidden) {
@@ -1216,10 +1220,17 @@ public final class DouyinDockController {
                     && !st.profilePage && !st.chatPage
                     && !st.commentPanel && !st.blockSampling()
                     && (h.shownSelected == 0 || h.shownSelected == 1);
-            String paveDiag = videoPage
+            // 消息/朋友底色还在（用户13:54）：清底带旧门控只在
+            // videoPage 跑，消息格3永远不跑、朋友格1判据一偏也不跑。
+            // 这两格在非评论/聊天/主页时同样清底带，保护规则不变。
+            boolean bandPage = videoPage || (st != null && !secondary
+                    && !st.profilePage && !st.chatPage && !st.commentPanel
+                    && (h.shownSelected == 1 || h.shownSelected == 3));
+            String paveDiag = bandPage
                     ? DouyinPageLogic.clearBottomBand(decor, h.bar) : "";
-            String raiseDiag = "页面=" + (st == null ? "无" : st.describe())
-                    + " 格=" + h.shownSelected + " 视频页=" + videoPage
+            // 诊断不再拼整段页面状态：日志行500字截断把控件明细
+            // 截没了，看不到哪几个容器反复进出。只留格/视频页/明细。
+            String raiseDiag = "格=" + h.shownSelected + " 视频页=" + videoPage
                     + " " + paveDiag
                     + " " + DouyinPageLogic.applyControls(
                     decor, h.bar, h.dockTopPx, videoPage);

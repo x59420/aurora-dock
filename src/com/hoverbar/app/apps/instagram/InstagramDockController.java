@@ -314,6 +314,14 @@ public final class InstagramDockController {
         public final long[] dragSweepAt = new long[6];
         /** 拖动中 refreshTabs/applyGeometry 上次真跑时刻（100ms 限频）。 */
         public long dragRefreshAt;
+        /** 本次拖动期间 tick 真跑次数（松手诊断对账）。 */
+        public long dragTickCount;
+        /** 上次 pushBackdrop 推的帧戳/状态签名：帧没变不重推反射调用。 */
+        public String lastPushSig = "";
+        /** 上次 applyGeometry 推给渲染层的几何签名：没变不重推。 */
+        public String geometryPushSig = "";
+        /** 上次 refreshTabs 推的＋/图标样式签名：没变不重推。 */
+        public long plusPushSig = Long.MIN_VALUE;
         /** 格子列表缓存时刻/底栏子数（结构没变不重扫 tabItems）。 */
         public long lastTabsScanAt;
         public int lastBarChildCount = -1;
@@ -2380,6 +2388,9 @@ public final class InstagramDockController {
                     // 按在 Dock 本体（点格/长按拖胶囊）：拖动期间清扫降频
                     // 不停、重扫放宽，松手 endDockTouch 恢复急扫。
                     h.dockTouchDownAt = SystemClock.uptimeMillis();
+                    h.dragTickCount = 0L;
+                    InstagramSheet.resetScanStats();
+                    InstagramProfile.resetScanStats();
                     // 拖动期采样降倍率（2026-12-22 用户：拖动还是不像其他家流畅）：
                     // 只压合成/放大的像素量，采样频率不降，画面不冻不迟。
                     try {
@@ -2479,8 +2490,25 @@ public final class InstagramDockController {
         h.baseUrgentUntil = Math.max(h.baseUrgentUntil, now + 800L);
         h.baseUrgentDeepLeft = Math.max(h.baseUrgentDeepLeft, 2);
         if (dur >= 400L) {
-            Glass.log("Dock:Instagram Dock拖动结束 清扫降频不停 时长=" + dur
-                    + "ms 格=" + h.shownSelected);
+            // 拖动账一行：采样帧数/间隔/每泵耗时 + tick/面板/推入扫描
+            // 次数耗时，下轮日志直接判主线程耗在哪（采样不停不降频）。
+            Glass.log("Dock:Instagram Dock拖动结束 时长=" + dur
+                    + "ms 格=" + h.shownSelected
+                    + " tick=" + h.dragTickCount
+                    + " 采样[" + (h.backdrop == null ? "无"
+                            : h.backdrop.dragStats()) + "]"
+                    + " 面板扫=" + InstagramSheet.scanCount + "次/"
+                    + InstagramSheet.scanMsTotal + "ms/最大"
+                    + InstagramSheet.scanMsMax + "ms"
+                    + " 推入扫=" + InstagramProfile.scanCount + "次/"
+                    + InstagramProfile.scanMsTotal + "ms/最大"
+                    + InstagramProfile.scanMsMax + "ms");
+        }
+        // 松手必清拖动态：旧写法只在 UP 分支清，Dock 中途收起时
+        // isVisible 先 return，dragging 卡 true、采样倍率一直压着。
+        try {
+            if (h.backdrop != null) h.backdrop.setDragging(false);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -3539,8 +3567,12 @@ public final class InstagramDockController {
         // endDockTouch 恢复 800ms 急扫补上。perfSettling 不再含拖动：
         // 它还挡 backdrop pump（采样）和 barCheck，拖动中一并停是误伤，
         // 采样照常。角标/图标缓存仍在 refreshTabs 单独判拖动保留。
+        // 拖动窗 15 秒：旧 4 秒上限在长拖（日志实测 4690ms）中途到期，
+        // 清扫/扫描/刷新限频全部失效、手指还没松就全速跑，正是后半程卡。
+        // 松手 UP/CANCEL/多指都会 endDockTouch 结账，卡死风险靠那条兜。
         boolean dockDragging = h.dockTouchDownAt > 0L
-                && baseNow - h.dockTouchDownAt < 4000L;
+                && baseNow - h.dockTouchDownAt < 15000L;
+        if (dockDragging) h.dragTickCount++;
         boolean perfSettling = baseNow < h.perfSettleUntil;
         if (h.shownSelected >= 0 && h.shownSelected != h.lastBaseSel) {
             if (h.lastBaseSel != -2) {
@@ -4372,7 +4404,16 @@ public final class InstagramDockController {
         // 底栏几何继续按住，就是返回慢一拍/干脆不出现。
         boolean sheetHeld = false;
         boolean pushedHeld = false;
-        if (!Hosts.contentSwapCollapses(act.getPackageName())) {
+        // 手指按在 Dock 上拖胶囊期间不跑面板/推入全树扫（各 16000 节点
+        // 预算、32ms 节流，信号 tick 连打时约 30 趟/秒抢拖动帧）：
+        // 面板/推入页不可能在拖胶囊中途打开（手指在 Dock 上），沿用
+        // 上一轮结论，松手下一拍立刻复扫。采样与显隐硬判据不受影响。
+        boolean dockDraggingNow = h.dockTouchDownAt > 0L
+                && SystemClock.uptimeMillis() - h.dockTouchDownAt < 15000L;
+        if (dockDraggingNow) {
+            sheetHeld = h.prevSheetHeld;
+            pushedHeld = h.prevPushedHeld;
+        } else if (!Hosts.contentSwapCollapses(act.getPackageName())) {
             View sDecor = decorOf(act);
             View sLayer = null;
             try {
@@ -4384,7 +4425,7 @@ public final class InstagramDockController {
                         h.bar, h.shield, sLayer);
             }
         }
-        {
+        if (!dockDraggingNow) {
             View pDecor = decorOf(act);
             View pLayer = null;
             try {
@@ -11834,7 +11875,8 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 页面本来就在玻璃后面，靠合成透上来即可，完全不需要采样，也就不会有重绘。
             // 90% 会让它看起来是块实心板，这里压到 55%，直接透出下面的页面。
             // 0.1.128：撤掉 55% 上限 —— 那会把图标和文字一起变透明（看不见了）。
-            iso.setAppearance(false, dark ? 2 : 1);
+            // setAppearance 与几何一起签名门控（见下方 push 点）：拖动期
+            // applyGeometry 100ms 一趟，值没变还反射推渲染层就是白抢帧。
             // 高亮色：宿主自己的原生选中色。以前只有微信传了 accent，
             // 其它宿主一颗都不会变色 —— 就是「除了微信，别的都没有长按拖动高亮色」。
 
@@ -12012,7 +12054,6 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 兜底渲染器（Compose 起不来时的纯 Canvas 版）不认识扇形，那种情况退回一排，
             // 至少还是一个能用的底栏，而不是一颗不知道点哪儿的格子。
             h.fanUi = false;
-            iso.setFan(false, null, false);
             if (h.backdrop != null) h.backdrop.setShiftEnabled(true);
             // 采样区往上多带一整块「胶囊高度」。
             //
@@ -12039,7 +12080,14 @@ public static void takeOverBand55(Activity act, Holder h) {
             regionInWindow.offset(overlayLoc[0], overlayLoc[1]);
 
             if (h.backdrop != null) h.backdrop.setRegion(regionInWindow);
-            iso.setGeometry(region, tabsRect, plusRect);
+            String geoSig = dark + "|" + region + "|" + tabsRect + "|" + plusRect
+                    + "|" + System.identityHashCode(iso);
+            if (!geoSig.equals(h.geometryPushSig)) {
+                h.geometryPushSig = geoSig;
+                iso.setAppearance(false, dark ? 2 : 1);
+                iso.setFan(false, null, false);
+                iso.setGeometry(region, tabsRect, plusRect);
+            }
 
             // 挡板跟着原生底栏走：位置变了就挪，别让它盖到内容区。
             // 底栏还没量出高度时（loc/高度都是 0）宁可不拦，也不能在屏幕顶上铺一块吃触摸的透明层。
@@ -12126,7 +12174,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         // （头像重试/实心补抓松手后补），拖动动画不被 refreshTabs 抢帧。
         long nowR = SystemClock.uptimeMillis();
         boolean perfSettlingR = nowR < h.perfSettleUntil
-                || (h.dockTouchDownAt > 0L && nowR - h.dockTouchDownAt < 4000L);
+                || (h.dockTouchDownAt > 0L && nowR - h.dockTouchDownAt < 15000L);
         try {
             boolean real = h.tabs.size() >= 3;
             String pkg = act.getPackageName();
@@ -12671,6 +12719,13 @@ public static void takeOverBand55(Activity act, Holder h) {
             // 「＋」：抖音 / 快手是右边一颗独立的实色按钮；贴吧是排在中间那一格的实色块。
             int plusColor = Hosts.accent(pkg);
             if (plusColor == 0) plusColor = hostAccent(act, h);
+            long plusSig = plusColor * 31L + (split ? 1 : 0) * 7L + mid
+                    + (fanHost ? 13L : 0L)
+                    + System.identityHashCode(h.layer) * 131L;
+            if (plusSig == h.plusPushSig) {
+                // ＋/图标样式没变不重推（拖动期 refreshTabs 100ms 一趟）。
+            } else {
+            h.plusPushSig = plusSig;
             // 抖音：右边那颗独立按钮画成纯相机图标、不带文字（用户点名）。
             // 快手没提，保持加号。
             iso.setPlusCamera(false);
@@ -12689,6 +12744,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setPlus(plusColor, mid);
             } else {
                 iso.setPlus(0, -1);
+            }
             }
         } catch (Throwable t) {
             Glass.warnOnce("dock-tabs", "QQ:同步导航状态失败 " + t);
@@ -13934,6 +13990,14 @@ public static void takeOverBand55(Activity act, Holder h) {
                 h.dockBackdropSig = sig;
                 Glass.logPublic("Dock:Dock采样路 " + sig + " " + backdrop.desc());
             }
+            // 帧没变、状态没变、层没换就不重推：tick 信号连打时每 16ms
+            // 一次反射 setBackdrop+覆盖率计算纯抢拖动帧；新帧由 onFrame
+            // 当场推（frameStamp 变了这里自然放行），采样及时性不变。
+            String pushKey = sig + "|" + backdrop.frameStamp()
+                    + "|" + System.identityHashCode(iso)
+                    + "|" + (backdrop.bitmap() == null);
+            if (pushKey.equals(h.lastPushSig)) return;
+            h.lastPushSig = pushKey;
             if (suppress) {
                 // 停采只停 painter（防 SurfaceView 黑块），不清空上一帧
                 // 位图：清空后玻璃只剩半透明材质透出真画面、没有模糊

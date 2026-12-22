@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import com.hoverbar.app.Glass;
 
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.WeakHashMap;
 
 /**
@@ -70,6 +71,19 @@ public final class InstagramSheet {
     private static final WeakHashMap<Activity, State> STATES =
             new WeakHashMap<Activity, State>();
 
+    /** 资源 id → entry 名缓存：全树扫每节点 getResourceEntryName 是
+     *  主线程重活（拖动期信号 tick 连打时每 32ms 一趟 16000 节点预算）。
+     *  同一宿主进程内 id 名不变，缓存安全；上限防异常 id 涨爆。 */
+    private static final HashMap<Integer, String> ID_NAMES =
+            new HashMap<Integer, String>();
+    /** 拖动诊断：真扫次数/总耗时/最大耗时（松手日志对账用）。 */
+    public static long scanCount;
+    public static long scanMsTotal;
+    public static long scanMsMax;
+    public static void resetScanStats() {
+        scanCount = 0L; scanMsTotal = 0L; scanMsMax = 0L;
+    }
+
     public static boolean sheetOpen(Activity act, View decor, View bar,
                                     View shield, View layerView) {
         if (!(decor instanceof ViewGroup)) return false;
@@ -81,6 +95,7 @@ public final class InstagramSheet {
         long now = SystemClock.uptimeMillis();
         if (st != null && now - st.scanAt < 32L) return st.held;
         if (st != null) st.scanAt = now;
+        long scanStart = now;
         // 锁存优先：面板还挂着就一直收，翻评论/滚动不重认、不闪。
         if (st != null && st.heldView != null) {
             View hv = st.heldView.get();
@@ -151,6 +166,7 @@ public final class InstagramSheet {
                     st.held = false;
                     st.heldMinTop = Integer.MAX_VALUE;
                 st.heldInnerMinTop = Integer.MAX_VALUE;
+                    noteScan(scanStart);
                     return false;
                 }
                 if (hv.getAlpha() >= 0.1f) {
@@ -159,11 +175,12 @@ public final class InstagramSheet {
                     // 连续 miss 放行 Dock 冒出来。容器还挂着/可见/有尺寸
                     // 就是面板还在，关面板容器必 GONE/离树。
                     st.missStreak = 0;
+                    noteScan(scanStart);
                     return true;
                 }
                 // 只剩 alpha 极低这一类不确定信号：连续 10 拍才放，
                 // 翻动/转场 alpha 抖动不放 Dock 冒头。
-                if (++st.missStreak < 10) return true;
+                if (++st.missStreak < 10) { noteScan(scanStart); return true; }
                 st.heldView = null;
                 st.missStreak = 0;
                 st.held = false;
@@ -178,7 +195,7 @@ public final class InstagramSheet {
         try {
             int sw = decor.getWidth();
             int sh = decor.getHeight();
-            if (sw <= 0 || sh <= 0) return st != null && st.held;
+            if (sw <= 0 || sh <= 0) { noteScan(scanStart); return st != null && st.held; }
             int[] decorLoc = new int[2];
             decor.getLocationInWindow(decorLoc);
             ArrayDeque<View> q = new ArrayDeque<View>();
@@ -190,7 +207,10 @@ public final class InstagramSheet {
                 if (v == bar || v == shield || v == layerView) continue;
                 // alpha 低不剪子树：滚动/转场时祖先 alpha 抖一下，
                 // 以前整棵面板被剪掉一拍，Dock 就闪出来。
-                if (looksLikeSheet(v) && v.getAlpha() >= 0.1f) {
+                // 几何预筛再认名字：两道面板闸都要求宽≥55%屏宽、高≥10%屏高，
+                // feed 里绝大多数节点先被尺寸挡掉，不付资源名查询。
+                if (v.getWidth() >= sw * 0.55f && v.getHeight() >= sh * 0.10f
+                        && looksLikeSheet(v) && v.getAlpha() >= 0.1f) {
                     Rect r = rectIn(v, decor, decorLoc);
                     // 分享是内缩悬浮面板：宽不到整屏、底边不到屏底，
                     // 旧闸（85% 宽 / 底边 90%）永远过不了。放宽到
@@ -269,7 +289,15 @@ public final class InstagramSheet {
                 st.heldMaxHeight = 0;
             }
         }
+        noteScan(scanStart);
         return found;
+    }
+
+    private static void noteScan(long start) {
+        long ms = SystemClock.uptimeMillis() - start;
+        scanCount++;
+        scanMsTotal += ms;
+        if (ms > scanMsMax) scanMsMax = ms;
     }
 
     /** 面板内层内容 top（窗口坐标）：直接子层里最高的那层可见子层。
@@ -490,8 +518,19 @@ public final class InstagramSheet {
 
     private static String idNameOf(View v) {
         try {
-            if (v.getId() != View.NO_ID) {
-                return v.getResources().getResourceEntryName(v.getId());
+            int id = v.getId();
+            if (id != View.NO_ID) {
+                String cached = ID_NAMES.get(id);
+                if (cached != null) return cached.length() == 0 ? null : cached;
+                String name = null;
+                try {
+                    name = v.getResources().getResourceEntryName(id);
+                } catch (Throwable ignored) {
+                }
+                if (ID_NAMES.size() < 4096) {
+                    ID_NAMES.put(id, name == null ? "" : name);
+                }
+                return name;
             }
         } catch (Throwable ignored) {
         }

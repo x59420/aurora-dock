@@ -348,6 +348,13 @@ public final class PddChrome {
             int[] rawL = new int[n];
             int[] rawT = new int[n];
             int[] rawB = new int[n];
+            // 格3/4 可见底边：候选是装钮的容器（聊天202px/个人中心
+            // 150px），容器底边与看得见的钮底边隔一层内边距（日志
+            // 13:54 个人中心内层真钮底边比容器高13px）。对齐容器
+            // 等于把可见钮抬高这层内边距、与首页对不齐。格3/4 组量
+            // 改用可见底边；首页候选本身就是真钮、口径一个像素不动。
+            int[] effB = new int[n];
+            int[] insetB = new int[n];
             for (int i = 0; i < n; i++) {
                 View v = cands.get(i);
                 int[] loc = new int[2];
@@ -355,6 +362,9 @@ public final class PddChrome {
                 rawL[i] = loc[0];
                 rawB[i] = loc[1] + v.getHeight() - Math.round(v.getTranslationY());
                 rawT[i] = rawB[i] - v.getHeight();
+                insetB[i] = (pddTab == 3 || pddTab == 4)
+                        ? visibleBottomInset(v, d) : 0;
+                effB[i] = rawB[i] - insetB[i];
             }
             // 聊天页搜索+回顶部是上下叠着的两个钮：逐个抬到同一目标底边会
             // 叠成一颗。只把横向重叠且纵向相邻（间距 ≤32dp）的候选成组，
@@ -408,7 +418,9 @@ public final class PddChrome {
                     }
                 }
                 int lift = Integer.MIN_VALUE;
-                for (int idx : group) lift = Math.max(lift, rawB[idx] - targetBottom);
+                for (int idx : group) lift = Math.max(lift,
+                        ((pddTab == 3 || pddTab == 4) ? effB[idx] : rawB[idx])
+                                - targetBottom);
                 if (pddTab != 3 && pddTab != 4) lift = Math.max(0, lift);
                 if (lift > maxLift) lift = maxLift;
                 // 格 3/4 逐颗钉位不走成组门槛：已在目标线以上的钮
@@ -488,7 +500,7 @@ public final class PddChrome {
                                 }
                                 ap = av.getParent();
                             }
-                            v.bringToFront();
+                            bringToFrontIfNeeded(v);
                         } catch (Throwable ignored) {
                         }
                     }
@@ -507,7 +519,7 @@ public final class PddChrome {
                                 cg.setClipToPadding(false);
                                 cp = cg.getParent();
                             }
-                            v.bringToFront();
+                            bringToFrontIfNeeded(v);
                         } catch (Throwable ignored) {
                         }
                     }
@@ -572,6 +584,8 @@ public final class PddChrome {
                         .append(" vis=").append(cv.getVisibility())
                         .append(" 抬=").append(appliedLift[i])
                         .append(" 底=").append(rawB[i] - appliedLift[i])
+                        .append(" 可见底=").append(effB[i] - appliedLift[i])
+                        .append(" 内边距=").append(insetB[i])
                         .append(" 父底=").append(parentBottom(cv))
                         .append(" 裁=").append(parentClips(cv))
                         .append(" 祖a=").append(ancestorAlpha(cv))
@@ -836,6 +850,67 @@ public final class PddChrome {
         } catch (Throwable ignored) {
         }
         return out.toString();
+    }
+
+
+    /** 只在不是父容器最上层时才提层：每轮扫描无条件 bringToFront
+     *  会触发父容器重排、与布局监听互相喂养白烧主线程。 */
+    private static void bringToFrontIfNeeded(View v) {
+        ViewParent par = v.getParent();
+        if (par instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) par;
+            if (g.getChildCount() > 0
+                    && g.getChildAt(g.getChildCount() - 1) == v) return;
+        }
+        v.bringToFront();
+    }
+
+    /** 容器底边与里面可见真钮底边的差（内边距）：向下找最深一层
+     *  可见、钮量级、带图或可点的内层视图，量它的底边。量不到或
+     *  差值离谱（>20dp）就返回 0 保持旧口径，不猜。只给格3/4 用。 */
+    private static int visibleBottomInset(View cand, float d) {
+        try {
+            if (!(cand instanceof ViewGroup)) return 0;
+            int[] cloc = new int[2];
+            cand.getLocationInWindow(cloc);
+            int candBottom = cloc[1] + cand.getHeight()
+                    - Math.round(cand.getTranslationY());
+            int bestBottom = -1;
+            java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<View>();
+            ViewGroup cg = (ViewGroup) cand;
+            for (int i = 0; i < cg.getChildCount(); i++) stack.add(cg.getChildAt(i));
+            int visited = 0;
+            while (!stack.isEmpty() && visited++ < 200) {
+                View v = stack.pollLast();
+                if (v == null || v.getVisibility() != View.VISIBLE
+                        || v.getAlpha() <= 0.02f) continue;
+                int w = v.getWidth();
+                int h = v.getHeight();
+                boolean btnSize = w >= 24f * d && w <= 96f * d
+                        && h >= 24f * d && h <= 96f * d;
+                boolean hasVisual = v.isClickable()
+                        || v instanceof android.widget.ImageView
+                        || v.getBackground() != null;
+                if (btnSize && hasVisual) {
+                    int[] loc = new int[2];
+                    v.getLocationInWindow(loc);
+                    int b = loc[1] + h - Math.round(cand.getTranslationY());
+                    if (b <= candBottom && b > bestBottom) bestBottom = b;
+                }
+                if (v instanceof ViewGroup) {
+                    ViewGroup g = (ViewGroup) v;
+                    for (int i = 0; i < g.getChildCount(); i++) {
+                        stack.add(g.getChildAt(i));
+                    }
+                }
+            }
+            if (bestBottom < 0) return 0;
+            int inset = candBottom - bestBottom;
+            if (inset < 0 || inset > 20f * d) return 0;
+            return inset;
+        } catch (Throwable ignored) {
+            return 0;
+        }
     }
 
     /** 右下悬浮按钮几何判据（返回顶部圆钮 / 个人中心红色搜索钮同量级）。

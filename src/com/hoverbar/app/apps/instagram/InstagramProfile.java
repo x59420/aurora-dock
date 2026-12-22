@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import com.hoverbar.app.Glass;
 
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.WeakHashMap;
 
@@ -58,6 +59,18 @@ public final class InstagramProfile {
     private static final WeakHashMap<Activity, State> STATES =
             new WeakHashMap<Activity, State>();
 
+    /** 资源 id → entry 名缓存（同 InstagramSheet：全树扫每节点查
+     *  资源名是主线程重活，拖动期信号 tick 连打时最明显）。 */
+    private static final HashMap<Integer, String> ID_NAMES =
+            new HashMap<Integer, String>();
+    /** 拖动诊断：真扫次数/总耗时/最大耗时（松手日志对账用）。 */
+    public static long scanCount;
+    public static long scanMsTotal;
+    public static long scanMsMax;
+    public static void resetScanStats() {
+        scanCount = 0L; scanMsTotal = 0L; scanMsMax = 0L;
+    }
+
     public static boolean pushedPageOpen(Activity act, View decor, View bar,
                                          View shield, View layerView) {
         if (!(decor instanceof ViewGroup)) return false;
@@ -69,9 +82,10 @@ public final class InstagramProfile {
         long now = SystemClock.uptimeMillis();
         if (st != null && now - st.scanAt < 32L) return st.held;
         if (st != null) st.scanAt = now;
+        long scanStart = now;
         int sw = decor.getWidth();
         int sh = decor.getHeight();
-        if (sw <= 0 || sh <= 0) return st != null && st.held;
+        if (sw <= 0 || sh <= 0) { noteScan(scanStart); return st != null && st.held; }
         int[] decorLoc = new int[2];
         decor.getLocationInWindow(decorLoc);
         // 锁存优先：返回键还在左上角就一直收，主页滚动不重认、不闪。
@@ -121,15 +135,17 @@ public final class InstagramProfile {
                     st.heldView = null;
                     st.missStreak = 0;
                     st.held = false;
+                    noteScan(scanStart);
                     return false;
                 }
                 if (hv.isShown() && hv.getAlpha() >= 0.1f
                         && topLeftBack(hr, sw, sh)) {
                     st.missStreak = 0;
+                    noteScan(scanStart);
                     return true;
                 }
                 // 只剩几何漂移/alpha 极低这类不确定信号：连续 2 拍才放。
-                if (++st.missStreak < 2) return true;
+                if (++st.missStreak < 2) { noteScan(scanStart); return true; }
                 st.closingView = new java.lang.ref.WeakReference<View>(hv);
                 st.closingUntil = now + 900L;
                 st.heldView = null;
@@ -149,8 +165,11 @@ public final class InstagramProfile {
                 View v = q.poll();
                 if (v == null || v.getVisibility() != View.VISIBLE) continue;
                 if (v == bar || v == shield || v == layerView) continue;
-                if (looksLikeBack(v) && v.isShown() && v.getAlpha() >= 0.1f
-                        && v.getWidth() > 0 && v.getHeight() > 0) {
+                // 尺寸预筛再认名字：返回键闸要求宽≤25%屏宽、高≤12%屏高，
+                // 大容器先挡掉，不付资源名/contentDescription 查询。
+                if (v.getWidth() > 0 && v.getWidth() <= sw * 0.25f
+                        && v.getHeight() > 0 && v.getHeight() <= sh * 0.12f
+                        && looksLikeBack(v) && v.isShown() && v.getAlpha() >= 0.1f) {
                     Rect r = rectIn(v, decorLoc);
                     boolean closing = st != null && st.closingView != null
                             && st.closingView.get() == v && now < st.closingUntil;
@@ -196,7 +215,15 @@ public final class InstagramProfile {
                 st.heldMinLeft = Integer.MAX_VALUE;
             }
         }
+        noteScan(scanStart);
         return found;
+    }
+
+    private static void noteScan(long start) {
+        long ms = SystemClock.uptimeMillis() - start;
+        scanCount++;
+        scanMsTotal += ms;
+        if (ms > scanMsMax) scanMsMax = ms;
     }
 
     /** 左上角一颗顶栏返回键的几何：贴左贴顶、尺寸像按钮。 */
@@ -228,8 +255,19 @@ public final class InstagramProfile {
 
     private static String idNameOf(View v) {
         try {
-            if (v.getId() != View.NO_ID) {
-                return v.getResources().getResourceEntryName(v.getId());
+            int id = v.getId();
+            if (id != View.NO_ID) {
+                String cached = ID_NAMES.get(id);
+                if (cached != null) return cached.length() == 0 ? null : cached;
+                String name = null;
+                try {
+                    name = v.getResources().getResourceEntryName(id);
+                } catch (Throwable ignored) {
+                }
+                if (ID_NAMES.size() < 4096) {
+                    ID_NAMES.put(id, name == null ? "" : name);
+                }
+                return name;
             }
         } catch (Throwable ignored) {
         }

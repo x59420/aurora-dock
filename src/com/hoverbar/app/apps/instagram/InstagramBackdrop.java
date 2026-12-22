@@ -119,8 +119,49 @@ public final class InstagramBackdrop {
      */
     private volatile boolean dragging;
 
+    /** 拖动期采样诊断（2026-12-22 用户：拖动不流畅、不要停止采样）：
+     *  松手一行日志对账——泵调用/真采集帧数、采集间隔最大、每泵耗时
+     *  均值/最大、视频层重扫次数/耗时、推帧次数。采样不停不降频，
+     *  先量清主线程到底耗在哪，再决定下一步。 */
+    private long dragPumpCalls;
+    private long dragCaptures;
+    private long dragCaptureMsTotal;
+    private long dragCaptureMsMax;
+    private long dragLastCaptureAt;
+    private long dragIntervalMax;
+    private long dragRescans;
+    private long dragRescanMsTotal;
+    private long dragRescanMsMax;
+    private long dragNotifies;
+
     public void setDragging(boolean value) {
+        if (value && !dragging) {
+            dragPumpCalls = 0L;
+            dragCaptures = 0L;
+            dragCaptureMsTotal = 0L;
+            dragCaptureMsMax = 0L;
+            dragLastCaptureAt = 0L;
+            dragIntervalMax = 0L;
+            dragRescans = 0L;
+            dragRescanMsTotal = 0L;
+            dragRescanMsMax = 0L;
+            dragNotifies = 0L;
+        }
         dragging = value;
+    }
+
+    public boolean isDragging() { return dragging; }
+
+    /** 拖动采样账一行（松手时控制器打进日志）。 */
+    public String dragStats() {
+        long avg = dragCaptures > 0 ? dragCaptureMsTotal / dragCaptures : 0L;
+        long rescanAvg = dragRescans > 0 ? dragRescanMsTotal / dragRescans : 0L;
+        return "泵调用=" + dragPumpCalls + " 采集帧=" + dragCaptures
+                + " 间隔最大=" + dragIntervalMax + "ms"
+                + " 采集均耗=" + avg + "ms 最大=" + dragCaptureMsMax + "ms"
+                + " 重扫=" + dragRescans + "次 均耗=" + rescanAvg
+                + "ms 最大=" + dragRescanMsMax + "ms"
+                + " 推帧=" + dragNotifies;
     }
 
     /** 拖动期用的采样倍率：至少 2 倍，稳态维持原值（API33+ 是 1:1）。 */
@@ -680,6 +721,7 @@ public final class InstagramBackdrop {
      * 静态页面（比如个人页）不会每秒画十遍树。
      */
     public void pump() {
+        if (dragging) dragPumpCalls++;
         if (window != null) return; // 窗口直采模式：帧由 liveTick 自驱
         if (content == null || region.isEmpty()) return;
         attachPreDraw();
@@ -711,6 +753,7 @@ public final class InstagramBackdrop {
 
     /** 重采一帧：内容树 + 视频层。开销按区域算，别每帧都调（走 pump）。 */
     public boolean capture() {
+        long captureStart = dragging ? SystemClock.uptimeMillis() : 0L;
         View c = content;
         if (c == null || region.isEmpty()) {
             note = "没根视图或没区域";
@@ -748,7 +791,14 @@ public final class InstagramBackdrop {
         long rescanGap = (layers.isEmpty() || !hasUsableVideoFrame())
                 ? RESCAN_UNHEALTHY_MS : RESCAN_MS;
         if (now - lastScan > rescanGap) {
+            long rescanStart = dragging ? SystemClock.uptimeMillis() : 0L;
             rescanLayers(c, now);
+            if (dragging) {
+                long ms = SystemClock.uptimeMillis() - rescanStart;
+                dragRescans++;
+                dragRescanMsTotal += ms;
+                if (ms > dragRescanMsMax) dragRescanMsMax = ms;
+            }
         }
 
         // 1. 先算视频层落在哪
@@ -844,6 +894,18 @@ public final class InstagramBackdrop {
         notifyFrame();
         note = "ok" + (autoShift > 0 ? " · 取景上移 " + autoShift : "");
         logCaptureState(now);
+        if (dragging) {
+            long doneAt = SystemClock.uptimeMillis();
+            long ms = doneAt - captureStart;
+            dragCaptures++;
+            dragCaptureMsTotal += ms;
+            if (ms > dragCaptureMsMax) dragCaptureMsMax = ms;
+            if (dragLastCaptureAt > 0L
+                    && doneAt - dragLastCaptureAt > dragIntervalMax) {
+                dragIntervalMax = doneAt - dragLastCaptureAt;
+            }
+            dragLastCaptureAt = doneAt;
+        }
         return true;
     }
 
@@ -1062,6 +1124,7 @@ public final class InstagramBackdrop {
         if (notified && frameSignature == lastNotifiedSignature) return;
         notified = true;
         lastNotifiedSignature = frameSignature;
+        if (dragging) dragNotifies++;
         try {
             cb.run();
         } catch (Throwable t) {

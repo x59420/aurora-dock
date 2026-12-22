@@ -27,7 +27,10 @@ public final class LogStore {
 
     private static final String FILE = "host.log";
     /** 超过这个大小就把旧的一半丢掉，别让日志无限增长。 */
-    private static final long MAX_BYTES = 256 * 1024L;
+    // 2MB（旧256KB）：抖音/拼多多诊断行一刷，几分钟就把别的
+    // 宿主和别的页面片段挤没了（13:56日志只剩抖音+拼多多，
+    // Instagram/淘宝/别人主页片段全被顶掉）。加大保留窗。
+    private static final long MAX_BYTES = 2 * 1024 * 1024L;
 
     /**
      * 同一条日志在极短时间内重复出现就只留一条。
@@ -36,7 +39,7 @@ public final class LogStore {
      * 几百行全是重复，真正有用的「收起 / 重装 / 接管」全被挤掉。这里按行文本去个重，
      * 只去掉 800ms 内的重复，不影响正常的连续事件。
      */
-    private static final long DEDUPE_MS = 800L;
+    private static final long DEDUPE_MS = 5000L;
     private static final java.util.LinkedHashMap<String, Long> RECENT =
             new java.util.LinkedHashMap<String, Long>(256, 0.75f, true) {
                 @Override

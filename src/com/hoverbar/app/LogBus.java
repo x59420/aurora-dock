@@ -29,8 +29,10 @@ public final class LogBus {
     static final String EXTRA_LINES = "lines";
 
     /** 一次最多带多少行、一行最长多少字符。 */
-    private static final int MAX_PENDING = 300;
-    private static final int MAX_LINE = 500;
+    // 待发1000行/单行900字（旧300/500）：诊断行拼页面状态时
+    // 500字把控件明细截没了，300行缓冲一刷就丢最旧的宿主片段。
+    private static final int MAX_PENDING = 1000;
+    private static final int MAX_LINE = 900;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final List<String> PENDING = new ArrayList<String>();

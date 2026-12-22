@@ -156,7 +156,7 @@ public final class WechatGlassTopBar {
         if (h.act == null || h.act.getWindow() == null) return;
         if (h.attachTries >= 25) {
             Glass.log("顶栏:重试 25 次仍接不上，保持原生（标题="
-                    + findTitleAnywhere(h.act) + "）");
+                    + findTitleAnywhere(h.act) + "）顶部区=" + dumpTopArea(h.act));
             return;
         }
         h.attachTries++;
@@ -807,9 +807,64 @@ public final class WechatGlassTopBar {
         return best;
     }
 
+
+    /** 诊断：屏幕顶部 20% 内的文字/语义/类名清单，判标题到底长什么样。 */
+    private static String dumpTopArea(Activity act) {
+        try {
+            View content = act.findViewById(android.R.id.content);
+            if (content == null) return "无content";
+            int screenH = act.getResources().getDisplayMetrics().heightPixels;
+            StringBuilder sb = new StringBuilder();
+            dumpTop(content, sb, 0, screenH);
+            return sb.length() == 0 ? "空" : sb.toString();
+        } catch (Throwable t) {
+            return "异常" + t.getClass().getSimpleName();
+        }
+    }
+
+    private static void dumpTop(View v, StringBuilder sb, int depth, int screenH) {
+        if (depth > 24 || sb.length() > 700) return;
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        if (loc[1] < screenH * 0.2f && v.getWidth() > 0 && v.getHeight() > 0) {
+            String text = null;
+            if (v instanceof TextView) {
+                CharSequence cs = ((TextView) v).getText();
+                if (cs != null && cs.length() > 0) text = cs.toString();
+            }
+            CharSequence cd = v.getContentDescription();
+            if (text != null || (cd != null && cd.length() > 0)) {
+                sb.append(' ').append(v.getClass().getSimpleName())
+                        .append('[').append(text == null ? "" : text)
+                        .append('|').append(cd == null ? "" : cd).append(']')
+                        .append(v.getWidth()).append('x').append(v.getHeight())
+                        .append('@').append(loc[1]);
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                dumpTop(g.getChildAt(i), sb, depth + 1, screenH);
+            }
+        }
+    }
+
     /** 标题文字往上爬，取「第一层满屏宽」的祖先当顶栏容器。 */
     private static void findTitleHolder(View v, List<View> out, int depth, int screenW) {
-        if (depth > 14 || out.size() > 8) return;
+        if (depth > 24 || out.size() > 8) return;
+        // 标题可能是自绘 View（非 TextView），只带 contentDescription：
+        // 日志14:04重试25次标题=无，TextView 路整条漏掉。
+        if (!(v instanceof TextView) && v.getContentDescription() != null
+                && isTabTitle(v.getContentDescription().toString().trim())) {
+            View p = v;
+            for (int i = 0; i < 10 && p.getParent() instanceof View; i++) {
+                p = (View) p.getParent();
+                if (p.getWidth() >= screenW * 0.9f) {
+                    out.add(p);
+                    break;
+                }
+            }
+        }
         if (v instanceof TextView) {
             CharSequence cs = ((TextView) v).getText();
             String s = cs == null ? "" : cs.toString().trim();
@@ -821,7 +876,7 @@ public final class WechatGlassTopBar {
             }
             if (hit) {
                 View p = v;
-                for (int i = 0; i < 6 && p.getParent() instanceof View; i++) {
+                for (int i = 0; i < 10 && p.getParent() instanceof View; i++) {
                     p = (View) p.getParent();
                     // 第一层满屏宽的祖先就是顶栏容器：标题行/图标行的共同父级。
                     // 再往上会吃到页面根（整页高），往下只包住标题行、图标落在

@@ -40,7 +40,7 @@ final class LogUploader {
     private static final String API =
             "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + PATH;
     /** 上传内容上限：只带最近约 300KB，够排障又不让仓库文件无限长。 */
-    private static final int MAX_UPLOAD_CHARS = 300 * 1024;
+    private static final int MAX_UPLOAD_CHARS = 1536 * 1024;
     private static final long DEBOUNCE_MS = 10_000L;
     /** 失败重试：手机到 GitHub 的网络本就不稳（Release 资产都下不动），
      *  一次失败就放弃等于日志老是送不到。退避重试，sha 每轮重取。 */

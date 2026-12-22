@@ -120,6 +120,7 @@ public final class PddBackdrop {
     private boolean couponInflight;
     private long couponInflightSince;
     private long lastCouponAt;
+    private long lastCouponCostMs;
     private int couponFails;
     private Bitmap couponBmp;
     private boolean couponLoggedOk;
@@ -201,9 +202,16 @@ public final class PddBackdrop {
         // 小图（四分之一分辨率、裁剪剔除条带外子节点），位置仍是
         // 正下方原位。Surface 类不触发重绘的内容靠 600ms 心跳兜底。
         // 首帧/无帧恒采，帧间保留上一帧不黑不直透。
-        if (now - lastCouponAt < 25L) return;
+        // 背压（日志13:55单帧42-47ms、帧率掉到15fps）：单帧耗时
+        // 超过节拍就拉长间隔，宁可玻璃慢半拍不许采样拖卡宿主。
+        long minInterval = Math.max(25L,
+                Math.min(80L, lastCouponCostMs * 3L / 2L));
+        if (now - lastCouponAt < minInterval) return;
         int drawnNow = drawCount.get();
-        if (uiValid && !force && drawnNow == lastCouponDrawCount
+        // 自激真断掉：通知玻璃重绘后整窗计数必涨一格，旧门控
+        // 下一泵必然再采一帧、约一半是同帧白采。记录通知时计数，
+        // 只涨了自家这一格不算宿主画面变了。
+        if (uiValid && !force && drawnNow <= lastCouponDrawCount + 1
                 && now - lastCouponOkAt < 600L) {
             couponSkippedUnchanged++;
             return;
@@ -241,10 +249,12 @@ public final class PddBackdrop {
         // 三张位图合成仍占主线程；玻璃后面还要 blur8 模糊，
         // 320x117 足够且不直透清晰画面。离开领券常规采集按尺寸
         // 不符自动重建。
-        int sw = Math.max(8, Math.round(region.width() / 4f));
-        int sh = Math.max(8, Math.round(region.height() / 4f));
-        int dw = Math.max(8, Math.round(src.width() / 4f));
-        int dh = Math.max(8, Math.round(src.height() / 4f));
+        // 六分之一分辨率（旧四分之一320x117软件重画RN树越采越贵；
+        // 玻璃后还有blur8，213x78足够不直透）。只领券这一路。
+        int sw = Math.max(8, Math.round(region.width() / 6f));
+        int sh = Math.max(8, Math.round(region.height() / 6f));
+        int dw = Math.max(8, Math.round(src.width() / 6f));
+        int dh = Math.max(8, Math.round(src.height() / 6f));
         try {
             if (ui == null || ui.isRecycled() || ui.getWidth() != sw || ui.getHeight() != sh) {
                 releaseBitmaps();
@@ -354,6 +364,7 @@ public final class PddBackdrop {
                                         notifyFrame();
                                     }
                                     long costMs = SystemClock.uptimeMillis() - now;
+                                    lastCouponCostMs = costMs;
                                     couponDiagFrames++;
                                     couponDiagCostSum += costMs;
                                     if (costMs > couponDiagCostMax) couponDiagCostMax = costMs;
