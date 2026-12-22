@@ -1,5 +1,33 @@
 # HoverBar 状态
 
+## 0.2.78（2026-12-23）补上 YouTube / Instagram：包换渠道下、页面判据与认栏都换钩子
+
+用户要求这两家也补包、全换钩子。包是用 Aptoide 的 ws75 API 拿到的 CDN 直链直连下载的
+（APKMirror / APKPure / apkcombo 直连全 403，Uptodown 的下载按钮要前端令牌）。
+
+| 宿 | 包版本 | 锚点（实证） | 本版做了什么 |
+|---|---|---|---|
+| YouTube | **20.26.46** | 主页面 `...watchwhile.MainActivity`；底栏 `...pivotbar.PivotBar` | 页面判据 + 评论文号 + 认栏精确类名 |
+| Instagram | **435.0.0.37.76** | 主页面 `com.instagram.mainactivity.InstagramMainActivity`；底栏 `...fixedtabbar.FixedTabBar` | 同上 |
+
+- 认栏：两家原有的 `BAR_HINTS` 是「类名子串猜」，本版加 `BAR_EXACT` 精确类名数组，
+  完全相等才认（评分 +40，远高于子串的 +8）。
+- 落点：`YoutubeNativePages` / `InstagramNativePages`（各一份，不共用），
+  Entry 挂载、`isHomeFor` 类名判据、`isVisible` 面板信号。
+
+### 版本如实说（重要）
+
+- **YouTube 这份是 20.26.46，不是最新的 21.51.367**。Uptodown 页面上 21.51.367 在售
+  （2026-12-18），但它的下载走前端令牌；APKMirror / APKPure / apkcombo / apkdone
+  直连全 403 或给假包。要真跟到最新版，需要用户从手机导出安装包发我，或提供能直连的镜像。
+- Instagram 435.0.0.37.76 是 Aptoide 当前最新。
+
+### 覆盖率
+
+- 主页面类名判据：**19 家**（21 家减掉支付宝/联通/丝目）。
+- 面板信号：17 家。
+- 精确认栏：YouTube / Instagram / QQ（原有）三家；其余家的底栏类名还要逐家抽包补。
+
 ## 0.2.77（2026-12-23）面板也换成钩子：评论/弹层走 Fragment 生命周期
 
 用户定：15 家只换了「主页面判定」还不够，页内面板也得换。本版把「评论 / 弹层」

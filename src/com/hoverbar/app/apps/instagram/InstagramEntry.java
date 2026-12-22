@@ -144,6 +144,8 @@ public final class InstagramEntry {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
 
+        // 页面精确信号（主页面 Activity）：替代扫描文案猜页面。
+        InstagramNativePages.hook(cl);
         hookApplicationCreate();
         hookActivities();
         hookContentSignals();

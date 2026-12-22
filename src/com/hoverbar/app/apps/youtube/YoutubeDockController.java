@@ -91,6 +91,20 @@ public final class YoutubeDockController {
             "navigation_bar", "bottombar", "bottom_nav"
     };
 
+    /** 精确底栏类名（官方包类型表实证）：完全相等优先，不再靠子串猜。 */
+    private static final String[] BAR_EXACT = {
+            "com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar"
+    };
+
+    /** 类名（小写）是否就是实底栏那一层。 */
+    private static boolean isExactBar(String lowerClassName) {
+        if (lowerClassName == null) return false;
+        for (String e : BAR_EXACT) {
+            if (e.toLowerCase(java.util.Locale.ROOT).equals(lowerClassName)) return true;
+        }
+        return false;
+    }
+
     /** 认不到真实格子时的兜底文案。 */
     private static final String[] FALLBACK_LABELS = {"1", "2", "3", "4"};
 
@@ -767,6 +781,10 @@ public final class YoutubeDockController {
 
     /** 这一页能不能挂 Dock：同包已经有活着的「主页面」时，别的页面一律不接。 */
     private static boolean isHomeFor(Activity act) {
+        // 精确信号优先：主页面 Activity 类名完全相等才算主页；没挂上退回旧逻辑。
+        if (YoutubeNativePages.mainResolved()) {
+            return YoutubeNativePages.isMainClass(act);
+        }
         try {
             String pkg = act.getPackageName();
             synchronized (HOME) {
@@ -2517,6 +2535,9 @@ public final class YoutubeDockController {
     }
 
     private static boolean isVisible(Holder h) {
+        // 评论 / 弹层面板精确信号（Fragment 最近 resume，类名含 comment）：
+        // 面板刚开 / 翻动那一下先让开，1.5 秒后自动失效。
+        if (YoutubeNativePages.commentPanelForeground()) return false;
         try {
             return h.layer != null && h.layer.view().getVisibility() == View.VISIBLE;
         } catch (Throwable t) {
@@ -11440,8 +11461,12 @@ public static void takeOverBand55(Activity act, Holder h) {
             boolean hint = false;
             if (v instanceof ViewGroup) {
                 String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
-                for (int i = 0; i < BAR_HINTS.length; i++) {
-                    if (cn.contains(BAR_HINTS[i])) { hint = true; break; }
+                if (isExactBar(cn)) {
+                    hint = true;
+                } else {
+                    for (int i = 0; i < BAR_HINTS.length; i++) {
+                        if (cn.contains(BAR_HINTS[i])) { hint = true; break; }
+                    }
                 }
                 if (hint) {
                     ViewGroup g = (ViewGroup) v;
@@ -11512,8 +11537,12 @@ public static void takeOverBand55(Activity act, Holder h) {
                     if (g.getWidth() >= g.getRootView().getWidth() * 0.9f) score += 4;
                     if (visibleChildCount(g) >= 3) score += 4;
                     String cn = g.getClass().getName().toLowerCase(Locale.ROOT);
-                    for (int i = 0; i < BAR_HINTS.length; i++) {
-                        if (cn.contains(BAR_HINTS[i])) { score += 8; break; }
+                    if (isExactBar(cn)) {
+                        score += 40;
+                    } else {
+                        for (int i = 0; i < BAR_HINTS.length; i++) {
+                            if (cn.contains(BAR_HINTS[i])) { score += 8; break; }
+                        }
                     }
                 } catch (Throwable ignored) {
                 }
