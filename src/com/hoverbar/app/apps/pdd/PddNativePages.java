@@ -48,7 +48,7 @@ public final class PddNativePages {
         for (String m : MAINS) n += hookActivity(cl, m);
         resolved = n > 0;
         Glass.log("拼多多:原生页面钩子 " + (n > 0 ? "挂上" : "没挂上，退回扫描") + " ("
-                + MAINS[0] + ", " + n + " 个生命周期方法)");
+                + MAIN + ", " + n + " 个生命周期方法)");
     }
 
     /** 该类名是否就是主页面 Activity（官方包实证的类名，完全相等）。 */
