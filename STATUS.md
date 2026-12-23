@@ -1,5 +1,26 @@
 # HoverBar 状态
 
+## 0.2.97（2026-12-24）微信角标宿主精确钩子（拆包得 6 写入点）+ 微信/QQ/抖音角标证据日志
+
+### 拆包复核（回应「为什么不敢确定钩子」）
+- 官方包 8.0.81 android3240 重新下到 refs/wx.apk；`refs/dexscan.py`（只读 type/class 表）
+  找到底栏类后，用 baksmali 只反汇编含它的 classes10.dex，确认底栏类
+  `com.tencent.mm.ui.LauncherUIBottomTabView` 的角标写入方法：
+  `k(I)`→字段 f（格0 微信 数字）、`j(I)`→g（格1 通讯录 数字）、`i(I)`→h（格2 发现 数字）、
+  `l(I)`→i（格3 我 数字）、`f(Z)`→g（格1 红点）、`h(Z)`→i（格3 红点）。
+- 之前只读了类名表，没有方法级证据，所以没把逐格钩子写死；这次补上。
+
+### 改了什么
+- `apps/wechat/WxBadgeSignal.java`：上述 6 个宿主方法逐个挂钩子（类找不到就只留原 10 个通用写入点，不硬猜），
+  返回后调 `WxDockController.onNativeBadgePulse()` 当帧 post 刷新。
+- `apps/wechat/WxDockController.java`：新增 `onNativeBadgePulse()`；`refreshTabs` 里补 `Evidence.ok("角标", …)`（角标变化才记）。
+- `apps/qq/QqDockController.java`、`apps/douyin/DouyinDockController.java`：角标变化时补 `Evidence.ok("角标", …)`。
+- 清单：勾 2 项（微信「逐格钩子镜像」+「角标」父项，代码证据·真机未验）→ 212/845。
+
+### 验证
+- 改动文件 javac 单文件核对无新错误（缺 libxposed/kotlin 的既有错误不计）。
+- CI 出包 v0.2.97；真机未验。
+
 ## 0.2.96（2026-12-24）按钮抬高证据日志（15 家）+ 清单一次性对账 170 项（累计 210/845 = 24.9%）
 
 ### 一、按钮抬高证据日志（只加日志，不改任何判据/行为）
