@@ -4336,14 +4336,9 @@ public final class QqDockController {
             com.hoverbar.app.BarProbe.onBar(exact);
             return (ViewGroup) exact;
         }
-        ViewGroup shaped = findTabLayoutByShape(root);
-        if (shaped != null) {
-            com.hoverbar.app.BarProbe.onBar(shaped);
-        } else {
-            com.hoverbar.app.BarProbe.onMiss(com.hoverbar.app.Hosts.QQ, root,
-                    "类名=未命中(QQTabLayout) 形状=未命中");
-        }
-        return shaped;
+        com.hoverbar.app.BarProbe.onMiss(com.hoverbar.app.Hosts.QQ, root,
+                "类名=未命中(QQTabLayout) 形状=已删");
+        return null;
     }
 
     private static boolean looksLikeBottomBar(ViewGroup g) {
@@ -4366,49 +4361,7 @@ public final class QqDockController {
         }
     }
 
-    private static ViewGroup findTabLayoutByShape(View root) {
-        ArrayDeque<View> q = new ArrayDeque<>();
-        q.add(root);
-        int budget = 4000;
-        View best = null;
-        while (!q.isEmpty() && budget-- > 0) {
-            View v = q.poll();
-            if (v == null || !(v instanceof ViewGroup)) continue;
-            ViewGroup g = (ViewGroup) v;
-            if (g.getVisibility() != View.VISIBLE) continue;
-            if (isTabLayoutType(g) && g.getChildCount() > 0) {
-                int h = g.getHeight();
-                View rootView = g.getRootView();
-                int screenH = rootView == null ? 0 : rootView.getHeight();
-                if (screenH > 0 && h > 0) {
-                    int[] loc = new int[2];
-                    g.getLocationInWindow(loc);
-                    if (h < screenH * 0.22f && loc[1] + h > screenH * 0.55f) {
-                        best = g; // 取最靠后的（最底下的那个）
-                    }
-                } else if (best == null) {
-                    best = g;
-                    com.hoverbar.app.BarProbe.onBar(g);
-                }
-            }
-            int n = g.getChildCount();
-            for (int i = 0; i < n; i++) q.add(g.getChildAt(i));
-        }
-        return best instanceof ViewGroup ? (ViewGroup) best : null;
-    }
-
-    private static boolean isTabLayoutType(View v) {
-        Class<?> c = v.getClass();
-        for (int i = 0; i < 6 && c != null; i++) {
-            String name = c.getName();
-            if (name.equals(TAB_LAYOUT)) return true;
-            if (name.equals("com.google.android.material.tabs.TabLayout")) return true;
-            c = c.getSuperclass();
-        }
-        return false;
-    }
-
-    private static View findByClassName(View root, String className) {
+            private static View findByClassName(View root, String className) {
         ArrayDeque<View> q = new ArrayDeque<>();
         q.add(root);
         // QQ 的视图树很深（首页 + ViewPager2 + 各种包装层），预算给足。

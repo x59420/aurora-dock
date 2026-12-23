@@ -77,51 +77,9 @@ public final class WxTabBar {
             return named;
         }
 
-        // 3) 最后按形状兜底
-        ViewGroup shape = findByShape(root);
-        if (shape == null) dumpTabCandidates(root);
-        if (shape != null) {
-            com.hoverbar.app.BarProbe.onBar(shape);
-        } else {
-            com.hoverbar.app.BarProbe.onMiss(com.hoverbar.app.Hosts.WX, root,
-                    "id=未命中 类名=未命中 形状=未命中");
-        }
-        return shape;
-    }
-
-    /** 找不到底栏时，把贴底的候选容器打出来，定位是换节点还是被隐藏。 */
-    private static void dumpTabCandidates(View root) {
-        try {
-            if (!(root instanceof ViewGroup)) return;
-            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            java.util.IdentityHashMap<View, Boolean> seen = new java.util.IdentityHashMap<View, Boolean>();
-            q.add(root);
-            int[] loc = new int[2];
-            int screenH = root.getResources().getDisplayMetrics().heightPixels;
-            int budget = 20000;
-            int count = 0;
-            while (!q.isEmpty() && budget-- > 0 && count < 12) {
-                View v = q.poll();
-                if (v == null || seen.put(v, Boolean.TRUE) != null) continue;
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-                    v.getLocationInWindow(loc);
-                    String n = v.getClass().getName();
-                    boolean bottom = loc[1] > screenH * 0.72f;
-                    if (bottom && (n.toLowerCase().contains("tab")
-                            || n.toLowerCase().contains("bottom")
-                            || ((ViewGroup) v).getChildCount() >= 3)) {
-                        Glass.log("底栏候选:" + n + " " + v.getWidth() + "x" + v.getHeight()
-                                + " y=" + loc[1] + " shown=" + v.isShown()
-                                + " vis=" + v.getVisibility()
-                                + " children=" + ((ViewGroup) v).getChildCount());
-                        count++;
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
+        com.hoverbar.app.BarProbe.onMiss(com.hoverbar.app.Hosts.WX, root,
+                "id=未命中 类名=未命中 形状=已删");
+        return null;
     }
 
     /** 只按 id 快速探一下，给"这是不是首页"这种每页都要问的判断用。 */
@@ -198,39 +156,7 @@ public final class WxTabBar {
         return false;
     }
 
-    // ------------------------------------------------------------ 按形状兜底
-
-    /**
-     * 全屏找一行「贴底、等宽、3~5 个、里面没有输入框」的横向导航项。
-     *
-     * 只在类名认不到时才走这里，所以宁严勿松：同时要求等宽、同高、从左到右排开、
-     * 整行贴在屏幕下半部分，而且每个子项都带图标或文字。
-     */
-    private static ViewGroup findByShape(View root) {
-        ViewGroup found = walkShape(root, 0, new int[]{WALK_BUDGET});
-        if (found != null) {
-            Glass.warn("底栏类名没认到，按形状命中：" + found.getClass().getName()
-                    + " tabs=" + found.getChildCount());
-        }
-        return found;
-    }
-
-    private static ViewGroup walkShape(View v, int depth, int[] budget) {
-        if (v == null || depth > WALK_DEPTH || budget[0]-- <= 0) return null;
-        if (v instanceof ViewGroup && looksLikeTabRow((ViewGroup) v)) {
-            return (ViewGroup) v;
-        }
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                ViewGroup found = walkShape(g.getChildAt(i), depth + 1, budget);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static boolean looksLikeTabRow(ViewGroup g) {
+        private static boolean looksLikeTabRow(ViewGroup g) {
         if (g.getVisibility() != View.VISIBLE || g.getWidth() <= 0 || g.getHeight() <= 0) {
             return false;
         }
