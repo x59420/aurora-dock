@@ -1487,7 +1487,6 @@ public final class AlipayDockController {
             if (decor == null || decor.getViewTreeObserver() == null) return;
             // 微信 / YouTube 已经是「很完美」的两家，绘制前这一刀不往它们身上加，
             // 免得把它们的还原时机也一起压住。
-            final boolean frameEnforce = Hosts.frameEnforce(act.getPackageName());
             android.view.ViewTreeObserver.OnPreDrawListener l =
                     new android.view.ViewTreeObserver.OnPreDrawListener() {
                         @Override
@@ -1497,7 +1496,6 @@ public final class AlipayDockController {
                                 // 这一帧还没画：先把宿主刚刷回来的底色 / alpha 压住。
                                 // 200ms 轮询只能发现，救不了「刷回 -> 立刻画出来」的那几帧
                                 // （拼多多领券页整页闪白就是这么来的）。
-                                if (frameEnforce) AlipaySelfMask.enforceFrame();
                                 // 首页滑动时导航栏那一条白底（2026-12-20 用户：
                                 // 滑动列表有、回顶部没有）：宿主滚动中按页面
                                 // 明暗写导航栏色/壳层底色，200ms tick 压回

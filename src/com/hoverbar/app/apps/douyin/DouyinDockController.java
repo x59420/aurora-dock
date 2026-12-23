@@ -1505,18 +1505,16 @@ public final class DouyinDockController {
         }
     }
 
-    /** 每帧复压原生行 alpha，防宿主刷回。 */
+    /**
+     * 0.2.90：每帧复压原生行 alpha 的监听已删（0.2.86 的背景/alpha 写入钩子挂上后，
+     * 宿主把 alpha 写回会被直接吞掉，不再需要每帧再压一遍）。这里只留无障碍事件驱动。
+     */
     private static void ensureGuard(final Activity act, final Holder h) {
         try {
             View decor = act.getWindow().getDecorView();
-            if (h.guard != null && h.guardDecor == decor) return;
+            if (h.guardDecor == decor) return;
             removeGuard(h);
             h.guardDecor = decor;
-            h.guard = () -> {
-                if (h.live) DouyinSelfMask.mask(h.bar);
-                return true;
-            };
-            decor.getViewTreeObserver().addOnPreDrawListener(h.guard);
             installA11yDriver(act, h, decor);
         } catch (Throwable ignored) {
         }

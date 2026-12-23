@@ -1094,7 +1094,6 @@ public final class QqDockController {
                                         }
                                     }
                                 }
-                                QqSelfMask.enforceFrame();
                                 // 抽屉滑入不触发布局（纯 translation），只能在绘制前查：
                                 // 32ms 节流查缓存容器子层，面板一露头这一帧就收，不等轮询。
                                 long now = SystemClock.uptimeMillis();

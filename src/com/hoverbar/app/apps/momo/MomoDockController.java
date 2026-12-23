@@ -1445,7 +1445,6 @@ public final class MomoDockController {
             if (decor == null || decor.getViewTreeObserver() == null) return;
             // 微信 / YouTube 已经是「很完美」的两家，绘制前这一刀不往它们身上加，
             // 免得把它们的还原时机也一起压住。
-            final boolean frameEnforce = Hosts.frameEnforce(act.getPackageName());
             android.view.ViewTreeObserver.OnPreDrawListener l =
                     new android.view.ViewTreeObserver.OnPreDrawListener() {
                         @Override
@@ -1455,7 +1454,6 @@ public final class MomoDockController {
                                 // 这一帧还没画：先把宿主刚刷回来的底色 / alpha 压住。
                                 // 200ms 轮询只能发现，救不了「刷回 -> 立刻画出来」的那几帧
                                 // （拼多多领券页整页闪白就是这么来的）。
-                                if (frameEnforce) MomoSelfMask.enforceFrame();
                                 // 布局守卫兜底网：分发点钩子是主路（setter/
                                 // requestLayout 在 measure 前改回），这里接
                                 // 「直接改字段+祖先链外 requestLayout」的漏网，

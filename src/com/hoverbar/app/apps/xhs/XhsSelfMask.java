@@ -47,9 +47,8 @@ public final class XhsSelfMask {
      */
     private static final WeakHashMap<View, Boolean> ALPHA_KILLED = new WeakHashMap<View, Boolean>();
 
-    /** 绘制前拦截用的复用缓冲区（每帧都跑，不能每帧 new 列表）。 */
-    private static final java.util.ArrayList<View> FRAME_BG = new java.util.ArrayList<View>();
-    private static final java.util.ArrayList<View> FRAME_ALPHA = new java.util.ArrayList<View>();
+
+
 
     /** 已经打过日志的层（同一层别每 200ms 重复打一行）。 */
     private static final java.util.ArrayList<View> quitLogged = new java.util.ArrayList<View>();
@@ -61,56 +60,6 @@ public final class XhsSelfMask {
     /** stripGuard 的帧计数（每两帧跑一次）。 */
     private static int GUARD_FRAME = 0;
 
-    /**
-     * 每帧绘制之前跑一遍：把宿主刚刚刷回来的底色 / alpha 再压回去。
-     *
-     * 200ms 轮询只能「发现」，拦不住「刷回 -> 画出来」这一帧 —— 拼多多领券页一直闪、
-     * 小红书 / 番茄 / 阿里云盘那条底色清了又回来，根子都在这里：宿主在 draw / onLayout
-     * 里把 background 重新设一遍，我们要等下一轮轮询才摘，中间那些帧已经画到屏幕上了。
-     *
-     * 挂在 onPreDraw 上就简单了：这一帧还没画，先摘 / 先压，画出来就是干净的；
-     * 宿主下一帧再刷回来也无所谓，下一帧还在同一个位置压住。全程不闪。
-     */
-    public static void enforceFrame() {
-        try {
-            if (!com.hoverbar.app.BgWriteHook.installed())
-            synchronized (FRAME_BG) {
-                FRAME_BG.clear();
-                synchronized (ORIGINAL_BG) {
-                    if (!ORIGINAL_BG.isEmpty()) FRAME_BG.addAll(ORIGINAL_BG.keySet());
-                }
-                for (int i = 0, n = FRAME_BG.size(); i < n; i++) {
-                    View v = FRAME_BG.get(i);
-                    try {
-                        if (v == null || !v.isAttachedToWindow()) continue;
-                        if (v.getBackground() != null) v.setBackground(null);
-                        if (v.getForeground() != null) v.setForeground(null);
-                    } catch (Throwable ignored) {
-                    }
-                }
-                FRAME_BG.clear();
-            }
-            synchronized (FRAME_ALPHA) {
-                FRAME_ALPHA.clear();
-                synchronized (ORIGINAL) {
-                    if (!ORIGINAL.isEmpty()) FRAME_ALPHA.addAll(ORIGINAL.keySet());
-                }
-                synchronized (ALPHA_KILLED) {
-                    if (!ALPHA_KILLED.isEmpty()) FRAME_ALPHA.addAll(ALPHA_KILLED.keySet());
-                }
-                for (int i = 0, n = FRAME_ALPHA.size(); i < n; i++) {
-                    View v = FRAME_ALPHA.get(i);
-                    try {
-                        if (v == null || !v.isAttachedToWindow()) continue;
-                        if (v.getAlpha() > 0.01f) v.setAlpha(0f);
-                    } catch (Throwable ignored) {
-                    }
-                }
-                FRAME_ALPHA.clear();
-            }
-        } catch (Throwable ignored) {
-        }
-    }
 
     /** 这层看起来是「整宽的一条」（底栏 / 色带 / 细线），压 alpha 不会带走内容。 */
     private static boolean looksLikeStrip(View v) {
