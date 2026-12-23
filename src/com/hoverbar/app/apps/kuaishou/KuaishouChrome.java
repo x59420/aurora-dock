@@ -1402,7 +1402,9 @@ public final class KuaishouChrome {
             }
             if (v == root || !v.isShown() || !v.isClickable()) continue;
             int w = v.getWidth(), h = v.getHeight();
-            if (w < 20f * d || w > 96f * d || h < 20f * d || h > 96f * d) continue;
+            // 尺寸窗口放宽到 16~120dp：快手商城回顶钮有 40dp 小圆钮和带文字的
+            // 长条两种形态，旧的 20~96dp 会把长条直接筛掉（用户报「被 Dock 挡一半」）。
+            if (w < 16f * d || w > 120f * d || h < 16f * d || h > 120f * d) continue;
             v.getLocationInWindow(loc);
             if (loc[0] + w < rootW * 0.7f) continue;
             int rawB = loc[1] + h - (int) v.getTranslationY();
@@ -1413,8 +1415,17 @@ public final class KuaishouChrome {
                     || rawB > rootH + 8f * d) continue;
             if (containsView(v, bar) || containsView(bar, v)) continue;
             CharSequence desc = v.getContentDescription();
+            // 资源 id 也是语义（2026-12-23）：回顶钮越来越多是纯图标 + android:id，
+            // 既没有 contentDescription 也没有能看懂的类名，只按前两者会一直认不到。
+            String idName = "";
+            try {
+                if (v.getId() != View.NO_ID) {
+                    idName = v.getResources().getResourceEntryName(v.getId());
+                }
+            } catch (Throwable ignored) {
+            }
             String sem = (desc == null ? "" : desc.toString())
-                    + v.getClass().getSimpleName();
+                    + " " + idName + " " + v.getClass().getSimpleName();
             String semLow = sem.toLowerCase(java.util.Locale.ROOT);
             boolean semantic = sem.contains("回顶") || sem.contains("顶部")
                     || semLow.contains("backtop") || semLow.contains("totop")
