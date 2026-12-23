@@ -1,5 +1,31 @@
 # HoverBar 状态
 
+## 0.2.91（2026-12-24）淘宝角标写入钩子：setText / setVisibility 当帧触发角标刷新
+
+依据：清单第 4 节·角标「实时镜像原生形态，出现变化消失跟原生同步」+「逐格钩子镜像」。
+
+0.2.90 之前淘宝角标只在 200ms 轮询里 `refreshTabs()` 读一次：原生的数字变 2→3、
+红点出来 / 消失，最多要慢一拍。宿主改角标只会走两个写入点，这里直接挂上：
+
+1. 新增 `apps/taobao/TaobaoBadgeSignal.java`：
+   - 钩 `TextView.setText(CharSequence)`、`TextView.setText(int)`、`View.setVisibility(int)`；
+   - 写入完成后回调 `TaobaoDockController.onNativeBadgeChanged(this)`（异常全吞、不改返回值）。
+2. `TaobaoDockController` 加 `onNativeBadgeChanged / inTabsTree`：
+   - 只认底栏格子子树里的 View（沿父链最多走 16 层，命中 `h.tabs` 才触发；
+     页面其他地方 setText 一律不管，不增加全局开销）；
+   - 命中后主线程 post 一次 `BADGE_SIGNAL_RUN`，对全部活着的 holder 做 `refreshTabs`
+     （角标解析还是原来的 `badgeOf` 逐格判据，数字>红点>文字>图片，不硬编码数字）；
+   - 60ms 节流：宿主连改（99+ 逐次跳）时最多 60ms 一次，防事件风暴。
+3. `TaobaoEntry.install` 里挂 `TaobaoBadgeSignal.install(cl)`，日志：
+   `淘宝角标信号钩子 挂上 3/3`。
+
+### 验证
+
+- 本地 javac 全量 584 源（android-37.0）：248 条错误，与 0.2.90 基线逐条一致（零新增）。
+- CI 出包 v0.2.91；**真机未验**。
+- 还没做：真机逐格核对（淘宝消息格数字 / 红点出现与消失是否与原生同一帧）、
+  其余 20 家角标钩子、按钮抬高钩子、删扫描/删轮询、电信壳。
+
 ## 0.2.90（2026-12-24，已发版）淘宝锚点定死 + 认栏几何判据删除 + 21 家每帧清扫代码删除
 
 依据：用户 0.2.89 淘宝日志（12-24 03:52，满屏）+ 细版清单 v2 第 6 节。
