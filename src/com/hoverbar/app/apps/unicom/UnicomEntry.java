@@ -140,6 +140,11 @@ public final class UnicomEntry {
         // ClassLoader 挂一次，Application 建好之后 attachToApplication 里还会再补一次。
         try {
             Hosts.installOwnHooks(pkg, cl);
+        try {
+            UnicomBadgeSignal.install(cl);
+        } catch (Throwable ignored) {
+        }
+
         } catch (Throwable t) {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }

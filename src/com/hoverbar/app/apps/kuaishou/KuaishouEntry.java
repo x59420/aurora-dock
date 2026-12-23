@@ -146,6 +146,11 @@ public final class KuaishouEntry {
 
         // 页面精确信号（主页面 Activity）：替代扫描文案猜页面，挂不上退回扫描。
         KuaishouNativePages.hook(cl);
+        try {
+            KuaishouBadgeSignal.install(cl);
+        } catch (Throwable ignored) {
+        }
+
         hookApplicationCreate();
         hookActivities();
         hookContentSignals();

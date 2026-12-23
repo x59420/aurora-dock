@@ -146,6 +146,11 @@ public final class InstagramEntry {
 
         // 页面精确信号（主页面 Activity）：替代扫描文案猜页面。
         InstagramNativePages.hook(cl);
+        try {
+            InstagramBadgeSignal.install(cl);
+        } catch (Throwable ignored) {
+        }
+
         hookApplicationCreate();
         hookActivities();
         hookContentSignals();

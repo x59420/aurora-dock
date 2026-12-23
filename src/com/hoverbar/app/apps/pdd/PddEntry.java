@@ -146,6 +146,11 @@ public final class PddEntry {
 
         // 页面精确信号（主页面 Activity）：替代扫描文案猜页面，挂不上退回扫描。
         PddNativePages.hook(cl);
+        try {
+            PddBadgeSignal.install(cl);
+        } catch (Throwable ignored) {
+        }
+
         hookApplicationCreate();
         hookActivities();
         hookContentSignals();

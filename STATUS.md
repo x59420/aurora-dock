@@ -1,5 +1,30 @@
 # HoverBar 状态
 
+## 0.2.92（2026-12-24）角标写入钩子扩到其余 17 家（21 家里 18 家接上；QQ/微信/抖音另做）
+
+0.2.91 先在淘宝验证了「宿主改角标 → 钩子当帧触发 refreshTabs」这条路，这一版逐家复制进
+各家自己的目录（每家自己的 `*BadgeSignal.java`，不是平台层共用）：
+
+- 接入的 17 家：支付宝、阿里云盘、得物、番茄小说、Instagram、京东、快手、陌陌、拼多多、
+  丝目、中国电信、腾讯先锋、百度贴吧、中国联通、小红书、闲鱼、YouTube（+ 0.2.91 的淘宝 = 18 家）。
+- 每家挂 3 个写入点：`TextView.setText(CharSequence)`、`TextView.setText(int)`、`View.setVisibility(int)`；
+  写入后回调本家控制器的 `onNativeBadgeChanged`，只认底栏格子子树（`h.tabs`）里的 View，
+  命中后主线程触发一次 `refreshTabs`，60ms 节流防事件风暴。
+- 入口挂载：有 NativePages 的家挂在 `XxxNativePages.hook(cl)` 后面；支付宝/丝目/联通
+  挂在 `Hosts.installOwnHooks(pkg, cl)` 后；电信挂在 `TelecomEntryImpl` 同位置。
+- 日志：每家一条 `<家>角标信号钩子 挂上 3/3`。
+
+### 还没接的
+
+- 微信（WxTabBar，控制器结构不同）、QQ（QqDockController 没有 ALL/live 同结构）、
+  抖音（DouyinDockController 没有 ALL/live 同结构）：下一批按各自结构补。
+- 角标解析本身仍是原来的 `badgeOf` 逐格判据（数字>红点>文字>图片），逐格精确钩子未全换。
+
+### 验证
+
+- 本地 javac 全量 601 源（android-37.0）：248 条错误，与 0.2.90 基线逐条一致（零新增）。
+- CI 出包 v0.2.92；真机未验。
+
 ## 0.2.91（2026-12-24）淘宝角标写入钩子：setText / setVisibility 当帧触发角标刷新
 
 依据：清单第 4 节·角标「实时镜像原生形态，出现变化消失跟原生同步」+「逐格钩子镜像」。
