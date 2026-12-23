@@ -83,6 +83,42 @@ public final class LogBus {
         }
     }
 
+    /**
+     * 警告 / 错误专用（2026-12-23 用户定：详细日志关掉时，W/E 也要进上传日志）。
+     *
+     * <p>和 {@link #write} 的唯一区别是不看「记录详细日志」开关：
+     * 详细日志管的是 I 级流水（每拍诊断），关掉它不该把真正的错误一起吞掉。
+     */
+    public static void writeCritical(String line) {
+        if (line == null) return;
+        String text = line.length() > MAX_LINE ? line.substring(0, MAX_LINE) : line;
+        synchronized (PENDING) {
+            if (PENDING.size() >= MAX_PENDING) PENDING.remove(0);
+            PENDING.add(text);
+        }
+        if (scheduled) return;
+        scheduled = true;
+        try {
+            MAIN.postDelayed(FLUSH, 1200L);
+        } catch (Throwable t) {
+            scheduled = false;
+        }
+    }
+
+    /** 这一批是不是全是警告 / 错误行：接收端据此决定关掉详细日志时要不要落盘。 */
+    static boolean allCritical(String lines) {
+        if (lines == null || lines.length() == 0) return false;
+        int start = 0;
+        while (start < lines.length()) {
+            int end = lines.indexOf('\n', start);
+            if (end < 0) end = lines.length();
+            String one = lines.substring(start, end);
+            if (!(one.startsWith("W ") || one.startsWith("E "))) return false;
+            start = end + 1;
+        }
+        return true;
+    }
+
     /** 日志统一入口：普通流程、警告、错误都从这里进。 */
     static void write(String line) {
         if (disabled || line == null) return;

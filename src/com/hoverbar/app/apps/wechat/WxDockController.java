@@ -408,6 +408,11 @@ public final class WxDockController {
 
     /** 聊天输入框一出现就立刻收 Dock，不等 200ms 轮询。只认聊天输入框。 */
     private static void watchChatLayout(final Activity act, final View decor) {
+        // 钩子全挂上（信号层 5/5）：聊天进出已经有当帧信号（聊天页 Activity 生命周期 /
+        // 聊天容器 setVisibility / 原生关聊天方法），这条「每次全局布局扫一遍树找聊天节点」
+        // 的探针不再注册。2026-12-23 用户定：换完一层删一层，不许钩子与扫描长期并行。
+        // 钩子没全挂上（宿主换版本、类名失效）才回到这条老兜底。
+        if (WxNativePages.signalsActive()) return;
         synchronized (CHAT_WATCHERS) {
             if (CHAT_WATCHERS.containsKey(act)) return;
         }
@@ -656,6 +661,12 @@ public final class WxDockController {
                 if (already && !wasVisible && !leavePending) return;
                 CHAT_ENTER_AT.put(host, now);
             }
+        }
+        if (host != null && (source.startsWith("native:")
+                || source.startsWith("container:"))) {
+            // 钩子在发信号了：首页上那条每 16ms 扫树的布局探针当场撤掉，
+            // 不留「钩子报一次、探针再扫一遍」的并行（2026-12-23 用户定）。
+            stopChatLayout(host);
         }
         if (host != null) {
             synchronized (CHAT_HIDDEN) { CHAT_HIDDEN.put(host, Boolean.TRUE); }
@@ -1065,7 +1076,10 @@ public final class WxDockController {
             CHAT_LEAVE_AT.put(host, SystemClock.uptimeMillis());
         }
         Glass.log("底栏:聊天退场信号 source=" + source);
-        long[] delays = new long[]{0L, 16L, 32L, 60L, 120L, 240L, 450L, 700L};
+        // 退场只排 3 档短确认（0/32/96ms），长尾不再逐档全扫：
+        // 原生底栏一摆回就走 onNativeBarShown 当帧摆回，剩下交给 200ms 轮询兜底。
+        // 旧写法 8 档（0/16/32/60/120/240/450/700）每档一次全树确认，返回慢的主因。
+        long[] delays = new long[]{0L, 32L, 96L};
         for (int i = 0; i < delays.length; i++) {
             MAIN.postDelayed(new Runnable() {
                 @Override public void run() {
@@ -2350,8 +2364,16 @@ public final class WxDockController {
                     boolean otherOnTop = top != null && top != act
                             && !top.isFinishing() && !top.isDestroyed();
                     boolean mainTitleNow = hasMainTitle(decor);
-                    boolean chatInputOnScreen = hasChatInput(decor);
-                    boolean chatOpen = !isContactsPage(decor) && !mainTitleNow && chatInputOnScreen;
+                    // 钩子全挂上（5/5）：聊天页由信号层管（进入当帧收 + CHAT_HIDDEN 记账），
+                    // 这里不再每轮扫全树按「聊天输入框」推测聊天页 —— 那正是「点进聊天慢一拍」的来源，
+                    // 也是用户点名要删的并行判据。isBlockedPage(top) 的类名快判仍在（添加朋友 /
+                    // 选联系人等没有钩子的页面还要靠它），它不是扫树。
+                    boolean hookSignals = WxNativePages.signalsActive();
+                    boolean chatHiddenFlag;
+                    synchronized (CHAT_HIDDEN) { chatHiddenFlag = CHAT_HIDDEN.containsKey(act); }
+                    boolean chatInputOnScreen = !hookSignals && hasChatInput(decor);
+                    boolean chatOpen = !hookSignals && !isContactsPage(decor)
+                            && !mainTitleNow && chatInputOnScreen;
                     boolean nonMain = hasNonMainPageTitle(decor);
                     boolean mainTitle = hasMainTitle(decor);
                     boolean explicitSub = hasExplicitNonMainTitle(decor);
@@ -2450,13 +2472,14 @@ public final class WxDockController {
                     // 按标题推出来的软判据（SUB_PAGE）不拦 —— 它就是频繁进出时
                     // "收一下又摆出来"的那一下闪。
                     boolean homeConfirmed = (mainTitleNow || negativeHome) && !chatOpen
-                            && !chatInputOnScreen && !strongBlocked && !otherOnTop;
+                            && !chatInputOnScreen && !chatHiddenFlag
+                            && !strongBlocked && !otherOnTop;
                     // 已确认回到首页时，上一页留下的显示锁当场作废：
                     // 锁是防转场闪的，不是让已回首页的 Dock 再等 700ms。
                     boolean lockBlocks = showLocked(act)
                             && !(returning && homeConfirmed);
                     boolean warmShow = returning && !otherOnTop && !NON_HOST
-                            && !strongBlocked && !covered && !lockBlocks;
+                            && !strongBlocked && !covered && !lockBlocks && !chatHiddenFlag;
                     // 回首页的"放宽判据"也要连续两轮成立才真的摆出来：
                     // 频繁进出聊天页时，返回动画里那一帧判据还没稳住，
                     // 这时候摆出来、下一轮又收掉，就是用户看到的那一下闪。
@@ -2525,7 +2548,8 @@ public final class WxDockController {
                             && currentBar != null
                             && currentBar.getVisibility() == View.VISIBLE
                             && iso.view().getVisibility() != View.VISIBLE
-                            && !chatProbePresent(decor)) {
+                            // 钩子上线时用信号层的「聊天中」记账当闸，不再扫树找聊天节点。
+                            && !(hookSignals ? chatHiddenFlag : chatProbePresent(decor))) {
                         long hiddenAt;
                         synchronized (HIDDEN_AT) {
                             Long v = HIDDEN_AT.get(act);

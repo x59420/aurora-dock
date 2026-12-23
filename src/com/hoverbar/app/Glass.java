@@ -183,6 +183,12 @@ public final class Glass {
     }
 
     private static volatile boolean verbose = false;
+    /**
+     * 按家开关（2026-12-23 用户定）：非空时只有这些宿主的 I 级流水会记录，
+     * 哪家出问题单独开哪家、修完关掉。空 = 全局开关说了算。
+     */
+    private static volatile Set<String> VERBOSE_APPS = null;
+    private static volatile long appsReadAt;
     private static final Set<String> SAID = new HashSet<String>();
 
     private Glass() {
@@ -191,14 +197,45 @@ public final class Glass {
     public static void setVerbose(boolean value) {
         verbose = value;
         LogBus.setEnabled(value);
+        // 按家开关顺手在这里读一次：21 家入口 / 控制器设 verbose 都会走到这一处，
+        // 不用每家各接一遍。5 秒节流，避免每拍都读一遍配置。
+        try {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - appsReadAt > 5000L) {
+                appsReadAt = now;
+                Context c = currentApplication();
+                if (c != null) setVerboseApps(DockPrefs.logApps(c));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 设置页「只记录这几家」的开关：传空集合表示不限制（回到全局开关）。 */
+    public static void setVerboseApps(Set<String> pkgs) {
+        VERBOSE_APPS = pkgs == null || pkgs.isEmpty()
+                ? null : new HashSet<String>(pkgs);
     }
 
     public static boolean verbose() {
         return verbose;
     }
 
+    /** 本进程宿主的包名（procTag 里已经解析过一次，这里复用）。 */
+    public static String hostPkg() {
+        procTag();
+        return procPkg == null ? "" : procPkg;
+    }
+
+    /** 这家宿主这次要不要记 I 级流水。 */
+    private static boolean appVerbose() {
+        Set<String> only = VERBOSE_APPS;
+        if (only == null) return true;
+        String pkg = hostPkg();
+        return pkg.length() > 0 && only.contains(pkg);
+    }
+
     public static void log(String message) {
-        if (!verbose) return;
+        if (!verbose || !appVerbose()) return;
         try {
             Log.i(TAG, tagged(message));
         } catch (Throwable ignored) {
@@ -211,7 +248,8 @@ public final class Glass {
             Log.w(TAG, tagged(message));
         } catch (Throwable ignored) {
         }
-        if (verbose) LogBus.write("W " + tagged(message));
+        // 警告不看详细开关：详细关掉只该省掉流水，不该把真正的异常一起吞了。
+        LogBus.writeCritical("W " + tagged(message));
     }
 
     public static void error(String message, Throwable t) {
@@ -219,11 +257,13 @@ public final class Glass {
             Log.e(TAG, tagged(message), t);
         } catch (Throwable ignored) {
         }
-        if (verbose) LogBus.write("E " + tagged(message) + (t == null ? "" : (" <- " + t)));
+        LogBus.writeCritical("E " + tagged(message) + (t == null ? "" : (" <- " + t)));
     }
 
     /** 当前进程的标签：模块装进了哪个 App，日志就带哪个名字。 */
     private static volatile String procTag;
+    /** 解析 procTag 时顺手记下的宿主包名（按家开关要用）。 */
+    private static volatile String procPkg;
 
     /**
      * 日志前面那个「哪个软件」的标记。
@@ -278,6 +318,7 @@ public final class Glass {
             if (label == null || label.length() == 0) label = main;
         }
         String tag = sub.length() > 0 ? label + sub : label;
+        procPkg = main;
         procTag = tag;
         return tag;
     }

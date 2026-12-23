@@ -20,10 +20,12 @@ public final class LogReceiver extends BroadcastReceiver {
             // 0.1.37：开关关掉以后，运行中的宿主进程可能还留着上一轮打开的 verbose，
             // 于是日志照样往这儿送、设置页照样能"获取到"。
             // 落盘这一端也认一下开关：关着就直接丢掉，不再写进文件。
-            if (!DockPrefs.logEnabled(context)) return;
-            if (!ReceiverGuard.fromHost(context, this, intent)) return;
             String lines = intent.getStringExtra(LogBus.EXTRA_LINES);
             if (lines == null || lines.length() == 0) return;
+            // 详细日志关着时，只有整批都是警告 / 错误（W/E）才落盘；
+            // 带任何一条 I 级流水的批次仍然按开关拒掉（用户 2026-12-23 定）。
+            if (!DockPrefs.logEnabled(context) && !LogBus.allCritical(lines)) return;
+            if (!ReceiverGuard.fromHost(context, this, intent)) return;
             LogStore.append(context.getApplicationContext(), lines);
             // 用户 2026-12-22 定：不要自动上传，手动上传。自动上传
             // 会在判读中途把新片段顶上来，出现「没看见」。只落盘，

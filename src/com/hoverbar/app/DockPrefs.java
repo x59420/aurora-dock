@@ -19,6 +19,11 @@ public final class DockPrefs {
     private static final String KEY_ENTRY_OFFSET = "entry_top_offset_dp";
     /** 日志开关：关掉之后只留警告/错误，LSPosed 里不再刷日常流程。 */
     private static final String KEY_LOG = "verbose_log";
+    /**
+     * 按家日志开关（2026-12-23 用户定）：非空时只记这些宿主的 I 级流水，
+     * 哪家出问题单独开哪家、修完关掉；警告/错误不受这个开关限制。
+     */
+    private static final String KEY_LOG_APPS = "verbose_apps";
     /** 日志自动上传用的 GitHub 令牌：只存模块自己的配置，不广播、不进 Provider。 */
     private static final String KEY_GH_TOKEN = "github_log_token";
     private static final String KEY_LOG_UPLOAD_AT = "log_upload_at";
@@ -412,6 +417,29 @@ public final class DockPrefs {
         writeBool(context, KEY_LOG, value);
     }
 
+    /**
+     * 按家日志开关：勾了哪几家，就只记哪几家的 I 级流水（空 = 全部按总开关）。
+     * 警告 / 错误不受这个开关限制，永远落盘（2026-12-23 用户定）。
+     */
+    public static java.util.Set<String> logApps(Context context) {
+        try {
+            java.util.Set<String> v = prefs(context).getStringSet(KEY_LOG_APPS, null);
+            return v == null ? new java.util.HashSet<String>() : new java.util.HashSet<String>(v);
+        } catch (Throwable t) {
+            return new java.util.HashSet<String>();
+        }
+    }
+
+    public static void setLogApps(Context context, java.util.Set<String> pkgs) {
+        try {
+            java.util.Set<String> copy = pkgs == null
+                    ? new java.util.HashSet<String>() : new java.util.HashSet<String>(pkgs);
+            prefs(context).edit().putStringSet(KEY_LOG_APPS, copy)
+                    .putLong(KEY_REV, System.currentTimeMillis()).commit();
+        } catch (Throwable ignored) {
+        }
+    }
+
     // ---------------------------------------------------------------- 实时生效
 
     private static volatile long lastAppliedRev = -1L;
@@ -441,14 +469,14 @@ public final class DockPrefs {
             if (rev == lastAppliedRev) return false;
             lastAppliedRev = rev;
             Glass.setVerbose(prefs(context).getBoolean(KEY_LOG, false));
+            Glass.setVerboseApps(logApps(context));
             return true;
         } catch (Throwable t) {
             return false;
         }
     }
 
-    private static boolean readBool(Context context, String key, boolean def) {
-        try {
+    private static boolean readBool(Context context, String key, boolean def) {        try {
             return prefs(context).getBoolean(key, def);
         } catch (Throwable t) {
             return def;

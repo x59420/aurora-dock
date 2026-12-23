@@ -49,8 +49,22 @@ public final class WxNativePages {
     private static final int KIND_THIRD_PARTY = 2;
 
     private static volatile boolean hooked;
+    /** 挂上的锚点数（5 = 聊天 Activity / 两个小程序页 / 聊天容器 / 关聊天方法全挂上）。 */
+    private static volatile int hookedCount;
 
     private WxNativePages() {
+    }
+
+    /**
+     * 这一层钩子是不是已经全挂上了。
+     *
+     * <p>2026-12-23 用户定「换完一层删一层，不许钩子与扫描长期并行」：
+     * 全挂上之后，控制器那侧的布局探针（每 16ms 扫一次树找聊天节点）和
+     * 轮询里「按聊天输入框推聊天页」的老判据就可以真撤掉，只留类名快判兜底；
+     * 没全挂上（宿主版本变了、类名失效）时返回 false，旧兜底照常生效。
+     */
+    public static boolean signalsActive() {
+        return hookedCount >= 5;
     }
 
     public static void hook(ClassLoader cl) {
@@ -62,6 +76,7 @@ public final class WxNativePages {
         ok += hookActivity(cl, APP_BRAND_LAUNCHER, KIND_THIRD_PARTY) ? 1 : 0;
         ok += hookChatContainer(cl) ? 1 : 0;
         ok += hookNativeClose(cl);
+        hookedCount = ok;
         Glass.log("原生页面:精确钩子 " + ok + "/5 类挂上（聊天=" + CHAT_ACTIVITY
                 + " 容器=" + CHAT_CONTAINER + " 小程序=" + APP_BRAND_UI + "," + APP_BRAND_LAUNCHER + "）");
     }

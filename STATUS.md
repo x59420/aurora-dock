@@ -1,5 +1,49 @@
 # HoverBar 状态
 
+## 0.2.80（2026-12-23）微信：钩子上线即撤扫描层 + 日志按规约（警告/错误恒落盘、按家开关）
+
+用户这一轮文件第二条点名「换完一层删一层，不许并行跑，微信 4396 行控制器里的
+postDelayed/isBlockedPage 36 处先删」。本版按「钩子覆盖到哪就删到哪」落地：
+
+### 1. 微信：信号层接管后真撤扫描（`apps/wechat/`）
+
+- `WxNativePages` 新增 `signalsActive()`：5 个锚点（聊天 Activity / 小程序两个页 /
+  聊天容器 `TestTimeForChatting` / 三个原生关聊天方法）**全挂上**才为真。
+- **布局探针不再注册**（`WxDockController.watchChatLayout`）：钩子全挂上时直接 return，
+  不再每 16ms 扫一遍树找聊天节点；钩子后来才挂上/先注册了探针的，第一条
+  `native:` / `container:` 信号进来时 `stopChatLayout()` 当场摘掉。
+- **轮询不再按聊天输入框推测聊天页**（poll 内）：钩子全挂上时 `chatOpen` 不再走
+  `hasChatInput()` 全树扫，改由信号层的 `CHAT_HIDDEN` 记账 + `isBlockedPage(top)` 类名快判；
+  `homeConfirmed` / `warmShow` / 返回自愈三处同步加 `!chatHiddenFlag` 闸，防聊天中误摆回。
+- **退场 8 档 → 3 档**：`0/16/32/60/120/240/450/700ms` 改 `0/32/96ms`，长尾交给
+  「原生底栏摆回」信号与 200ms 轮询。返回慢的主因就是这 8 档逐次全树确认。
+
+### 2. 没删的，逐条写明原因（不是漏做）
+
+| 旧判据 | 保留原因 |
+|---|---|
+| `isBlockedPage(top)` 类名快判 | 纯字符串比较、不扫树。它覆盖的 7 个场景里只有 `chatting` 有钩子；`chatroom` / `findmorefriends` / `addmorefriends` / `addfriend` / `addcontact` / `selectcontact` / `moretabui` 都没有可钩类名，删了这些页 Dock 会冒出来 |
+| 布局探针（钩子**没全挂上**时） | 宿主换版本类名失效时唯一的聊天发现路径，保留为回退 |
+| `hasChatInput` 在 `tryShowAfterChat` / 看门狗自愈里 | 这两条是「返回确认」与「装死自愈」，不在每拍轮询主链上；钩子活跃时已在 poll 自愈里换成 `CHAT_HIDDEN` 闸，剩余两处待真机日志确认后再撤 |
+
+### 3. 日志（用户第五条）
+
+- `Glass.warn` / `error` 改走 `LogBus.writeCritical()`：**详细日志关着也落盘/进上传缓冲**，
+  不再被「没开详细」吞掉；I 级流水照旧只在详细开关打开时记。
+- `LogReceiver`：详细开关关着时，只有整批都是 W/E 才落盘，混着 I 的行仍按开关拒掉。
+- **按家开关**：`DockPrefs.logApps/setLogApps`（`verbose_apps`）+ `Glass.setVerboseApps()`，
+  `setVerbose()` 里 5 秒节流读一次 → 21 家入口不用各改；非空时只记勾选宿主的 I 级流水，
+  空 = 全按总开关。设置页勾选 UI 还没加（下一批），当前只能写配置。
+- 自动上传仍关：`LogReceiver` 只落盘，上传走设置页手动按钮。
+
+### 4. 验证
+
+- 本地 `javac -Xmaxerrs 5000` 全量 580 源：**248 条错误，与改前基线完全一致**
+  （全是缺 libxposed / Kotlin 的既有连锁），改动的 6 个文件零错误。
+- 本地出不了包：`/usr/lib/android-sdk` 只读、只有 android-35，compileSdk 37.2 装不上 → CI 出包。
+- **真机未验**：装上看 `微信:原生页面钩子 5/5 类挂上` 与 `底栏:聊天退场信号 source=...`
+  时间差；`source=layout-probe` 这条行**不该再出现**（出现=钩子没全挂上、探针还在）。
+
 ## 0.2.79（2026-12-23）21 家自检 + 删死代码 39 个 + 版本逐家核对
 
 ### 1. 版本核对（应用宝/官网 vs 本地包）
