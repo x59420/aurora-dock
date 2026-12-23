@@ -11058,6 +11058,59 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     // ------------------------------------------------------------ 找底栏 / 格子
 
+    /** 精确底栏锚点（0.2.86 日志探针实测：android.widget.TabWidget#tabs，5 格）。 */
+    private static final String[] BAR_ANCHOR = {
+            "android.widget.tabwidget#tabs",
+    };
+
+    private static boolean matchesAnchor(String lowerClass, String idLower) {
+        if (lowerClass == null) return false;
+        for (String e : BAR_ANCHOR) {
+            if (e.equals(lowerClass)) return true;
+            if (idLower != null && e.equals(lowerClass + "#" + idLower)) return true;
+        }
+        return false;
+    }
+
+    private static String anchorId(View v) {
+        try {
+            int id = v.getId();
+            if (id == View.NO_ID) return "";
+            return String.valueOf(v.getResources().getResourceEntryName(id))
+                    .toLowerCase(Locale.ROOT);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** 按探针实测定下的锚点直取底栏；没布局完（0x0）但子项 >= 3 的 TabWidget 照旧先接管。 */
+    private static ViewGroup findExactAnchor(View root, String pkg) {
+        if (BAR_ANCHOR.length == 0) return null;
+        if (!(root instanceof ViewGroup)) return null;
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add(root);
+        int budget = 3000;
+        ViewGroup unlaid = null;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                if (g.getVisibility() == View.VISIBLE
+                        && matchesAnchor(g.getClass().getName().toLowerCase(Locale.ROOT), anchorId(g))
+                        && !Hosts.rejectBarCandidate(pkg, g)) {
+                    tabWidgetDiag = "TabWidget子=" + g.getChildCount()
+                            + " 尺寸=" + g.getWidth() + "x" + g.getHeight();
+                    if (looksLikeBottomBar(g)) return g;
+                    if (unlaid == null && g.getChildCount() >= 3
+                            && (g.getWidth() <= 0 || g.getHeight() <= 0)) unlaid = g;
+                }
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+        return unlaid;
+    }
+
     /**
      * 认宿主底栏：先看类名特征，再纯按几何找。
      *
@@ -11066,6 +11119,11 @@ public static void takeOverBand55(Activity act, Holder h) {
      *   屏幕下方、整屏宽、够矮（<=22% 屏高）、里面有一排（>=3）等宽的可点格子。
      */
     private static ViewGroup findTabLayout(View root, String pkg) {
+        ViewGroup anchored = findExactAnchor(root, pkg);
+        if (anchored != null) {
+            com.hoverbar.app.BarProbe.onBar(anchored);
+            return anchored;
+        }
         // 支付宝真底栏是 android.widget.TabWidget（日志实证 1280x192 tabs=5），
         // 类名不在通用 hints 里时只能靠几何：格子没布局完（宽=0）几何闸全过不了，
         // 要等首页数据回来格子量出宽才认到，就是用户说的「识别慢几秒」。

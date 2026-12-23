@@ -27,3 +27,10 @@
 
 - 本地：javac 全量 616 源，新增/改动文件零语法错误（其余 100 条是缺 libxposed 的既有错误）。
 - 编译与出包走 CI；真机效果未验证，装上看日志 `快手:原生页面钩子 挂上`。
+
+## 认栏锚点（0.2.87，按 0.2.86 日志探针）
+
+- 0.2.86 真机日志（2026-12-24 02:12）`底栏探针 com.google.android.material.tabs.BottomActionBarTabLayout#tab_layout
+  尺寸=394x44dp 子项=1 树=[SlidingTabIndicator 394x44>TabView>TabView>TabView]`；Dock 已按它接管（4 格按固定 5 格等分）。
+- 写进 `KuaishouDockController.BAR_ANCHOR`：`com.google.android.material.tabs.bottomactionbartablayout#tab_layout`。
+- 日志同时给出：`中间那颗原生按钮已去掉 AppCompatImageView 52x52`（第 5 格是独立按钮、不在 TabLayout 里）。

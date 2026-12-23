@@ -34,10 +34,13 @@ public final class BarProbe {
      *
      * 同一次运行里同一条根容器只记一次（最多 12 条），不会刷屏。
      * detail 由各家 findTabLayout 传进来（哪几档试过、哪档没配置）。
+     *
+     * 0.2.87：按清单总规矩「认栏失败必须记一行原因并记警告级（详细日志关着也要进上传日志），
+     * 不许静默」——原来这条跟探针共用 Glass.verbose() 那把闸（默认详细关着就是一个字不记），
+     * 改成 Glass.warnOnce：警告级、不受详细开关限制、同一个 key 一次运行只落一条。
      */
     public static void onMiss(String pkg, android.view.View root, String detail) {
         try {
-            if (!Glass.verbose()) return;
             if (root == null) return;
             String cls = root.getClass().getName();
             String key = cls + "|" + detail;
@@ -47,7 +50,7 @@ public final class BarProbe {
                 MISS_SEEN.add(key);
             }
             int[] st = geometryStats(root);
-            Glass.log("底栏认栏失败 pkg=" + pkg + " 根=" + cls
+            Glass.warnOnce("bar-miss|" + key, "底栏认栏失败 pkg=" + pkg + " 根=" + cls
                     + " 尺寸=" + dp(root, root.getWidth()) + "x" + dp(root, root.getHeight()) + "dp"
                     + " " + detail
                     + " 节点=" + st[0] + " 贴底=" + st[1] + " 宽合格=" + st[2]

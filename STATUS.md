@@ -1,19 +1,22 @@
 # HoverBar 状态
 
-## 0.2.87（2026-12-24）2 家锚点按 0.2.86 日志写进代码（阿里云盘 / 快手）+ 淘宝 attach 闸门诊断
+## 0.2.87（2026-12-24）3 家锚点按 0.2.86 日志写进代码（阿里云盘 / 快手 / 支付宝）+ 淘宝 attach 闸门诊断 + 认栏失败改警告级
 
-依据：用户 0.2.86 日志（02:12 上传，`logs/device-log.txt`）。
+依据：用户 0.2.86 日志（02:12 上传，`logs/device-log.txt`）+ 21 家细版清单（`docs/checklist.md`）。
 
 ### 改了什么
 
-**1. 第 2 节：阿里云盘、快手 锚点写进各自控制器**
+**1. 第 2 节：阿里云盘、快手、支付宝 锚点写进各自控制器**
 
 | 家 | 探针（0.2.86 日志） | 写进的 BAR_ANCHOR |
 |---|---|---|
 | 阿里云盘 | `com.google.android.material.tabs.TabLayout#tabBar` 394x50dp 3 格（TabView navigation_home / navigation_file / navigation_mine） | `com.google.android.material.tabs.tablayout#tabbar` |
 | 快手 | `com.google.android.material.tabs.BottomActionBarTabLayout#tab_layout` 394x44dp，Dock 已按它接管（4 格按 5 格等分） | `com.google.android.material.tabs.bottomactionbartablayout#tab_layout` |
+| 支付宝 | `android.widget.TabWidget#tabs` 子项=5（HomeTabWidgetItemView / TabWidgetItemView …），装上那一刻 0x0 | `android.widget.tabwidget#tabs` |
 
 锚点仍要过 `looksLikeBottomBar` + `Hosts.rejectBarCandidate` 两道校验，不会认错顶部 tab。
+支付宝新增 `findExactAnchor`：锚点命中先直取；没布局完（0x0）但子项 ≥ 3 的 TabWidget 照旧先接管
+（等 `install` 等分兜底、轮询再换真格子）—— 0.2.86 日志里「第 2 次尝试 264ms 才装上」就是这一下。
 
 **2. 第 1 节后半：淘宝 attach 每一道闸记跳过原因**
 
@@ -22,16 +25,24 @@
 - `Dock:attach 跳过 页=… 原因=开关关着 总=… 本家=…`
 - `Dock:attach 跳过 页=… 原因=非主页面 homeResolved=…`
 
+**3. 总规矩：认栏失败改警告级、不受详细日志开关限制（`BarProbe.onMiss`）**
+
+以前这条跟探针共用 `Glass.verbose()` 那把闸（默认详细日志关着就是一个字不记）——
+和清单要去「认栏失败必须记一行原因并记警告级（详细日志关着也要进上传日志），不许静默」不符。
+改成 `Glass.warnOnce`：警告级、详细开关关着也落盘，同一 key 一次运行只记一条、最多 12 条。
+
 ### 验证
 
-- 本地 `javac`（android-35 jar，sourcepath 全量）：改动前后都是 102 条（全是缺 libxposed 等既有错误），**零新增**。
+- 本地 `javac`（android-37.0 jar，全量 582 源，`-Xmaxerrs 10000`）：248 条错误，与 0.2.85/0.2.86 基线完全一致
+  （全是缺 libxposed / Kotlin 的既有连锁），改动文件（BarProbe / AlipayDockController）**零新增**。
 - 出包走 GitHub Actions（v0.2.87）；**真机未验**（无宿主真机）。
 
 ### 还没做完的（按 21 家清单，next）
 
 - 淘宝：等这次 attach 诊断日志（被哪道闸挡）才能定认栏为什么没被调用。
-- 支付宝：日志 `底栏认栏失败 … TabWidget=未命中(没扫到) 根=DecorView 节点=19`，第 2 次尝试才装上 —— `findAlipayTabWidget` 的剪枝还要看。
+- 阿里云盘：0.2.86 日志里 `底栏底色摘掉` 一条都没有（支付宝/快手都有），等挂上锚点后的日志看 `阿里云盘底色急扫` 是否带出摘除行。
 - 第 3 节（扫描轮询归零）、第 4 节（按钮抬高/角标换钩子）、第 5 节（电信壳）、第 9 节、第 12 节（京东扫描未删）：与 0.2.86 同，未动。
+- 清单每项的「对着原生核对效果」「真机验证」：都要等真机，未验。
 
 ## 0.2.86（2026-12-24）探针日志落 5 家锚点（第 2 节）+ 背景/透明度写入钩子（第 3/4 节换钩子）
 

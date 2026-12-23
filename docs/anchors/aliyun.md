@@ -27,3 +27,10 @@
 
 - 本地：javac 全量 616 源，新增/改动文件零语法错误（其余 100 条是缺 libxposed 的既有错误）。
 - 编译与出包走 CI；真机效果未验证，装上看日志 `阿里云盘:原生页面钩子 挂上`。
+
+## 认栏锚点（0.2.87，按 0.2.86 日志探针）
+
+- 0.2.86 真机日志（2026-12-24 02:12）`底栏探针 com.google.android.material.tabs.TabLayout#tabBar
+  尺寸=394x50dp 子项=1 树=[SlidingTabIndicator 394x50>TabView#navigation_home>TabView#navigation_file>TabView#navigation_mine]`。
+- 写进 `AliyunDockController.BAR_ANCHOR`：`com.google.android.material.tabs.tablayout#tabbar`（3 格）。
+- 日志同时给出：`阿里云盘壳层守卫 壳=3 [TabLayout+LinearLayout/tabBarContainer 1280x186+View/bottomLine]`。
