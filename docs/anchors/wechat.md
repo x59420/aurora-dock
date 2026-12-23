@@ -62,3 +62,21 @@ LiquidTab 2.0 `hook/adapters/wechat/WeChatChatTransitionHooks.kt` 的做法，�
   以及类名含 `appbrand / pulldown / bounce / recent` 的层。
 - 上限：768 个 View、深度 16（照它的预算，别全树扫）。
 
+
+## 0.2.80 追加：信号层接管后撤掉的扫描（用户文件第二条）
+
+锚点版本不变：官方包 8.0.81 / android3240（微信官网 CDN），容器类与关聊天方法
+逐个在类型表里核过存在。
+
+| 旧判据 | 处置 | 依据 |
+|---|---|---|
+| 布局探针 `OnGlobalLayoutListener`（16ms 节流扫树找聊天节点） | 钩子 5/5 全挂上时不注册；已注册的第一条 `native:`/`container:` 信号进来时当场 `stopChatLayout` | 聊天页 Activity 生命周期 / 容器 `setVisibility` / 三个 `closeChatting` 方法已覆盖进出 |
+| 轮询 `chatOpen = hasChatInput(decor)` 全树扫 | 钩子 5/5 时不再执行，改 `CHAT_HIDDEN` 记账 + `isBlockedPage(top)` 类名快判 | 同上；`isBlockedPage` 是纯字符串比较，不是扫描，保留 |
+| 退场 8 档 `0/16/32/60/120/240/450/700ms` 逐次全树确认 | 缩成 `0/32/96ms`，长尾交给「原生底栏摆回」信号 + 200ms 轮询 | 8 档就是返回慢一拍的来源 |
+
+**没有钩子的 7 个页面**（保留 `isBlockedPage` 的原因）：`chatroom`、`findmorefriends`、
+`addmorefriends`、`addfriend`、`addcontact`、`selectcontact`、`moretabui` —— 这 7 个
+场景在 8.0.81 类型表里没有可钩的 Activity/Fragment 语义类，删掉拦截这些页 Dock 会冒出来。
+
+真机观察点：`微信:原生页面钩子 5/5 类挂上`；`source=layout-probe` 这条**不应再出现**；
+`底栏:聊天退场信号 source=...` 到 Dock 摆回的时间差。
