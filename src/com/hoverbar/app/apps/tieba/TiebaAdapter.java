@@ -53,7 +53,8 @@ public final class TiebaAdapter extends HostAdapter {
     @Override public boolean iconBounce() { return true; }
 
     /** 0.2.3：装它自己的 hook（发布键搬到右上角 / 中间那颗＋）。 */
-    @Override public void installOwnHooks(ClassLoader cl) { TiebaPublish.install(cl); }
+    @Override public void installOwnHooks(ClassLoader cl) {
+        TiebaSelfMask.installBgWriteHook(cl); TiebaPublish.install(cl); }
 
     // ---- 页面判据 ----
     @Override public boolean hasLiquidTabRules() { return TiebaPages.hasLiquidTabRules(); }

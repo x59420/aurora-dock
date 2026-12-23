@@ -98,4 +98,8 @@ public final class UnicomAdapter extends HostAdapter {
      * 联通恒透明到拆除为止，不再来回倒。
      */
     @Override public boolean keepNavTransparentOnHide() { return true; }
+
+    /** 0.2.86：装本家的背景/透明度写入钩子（宿主写回的底色直接吞掉）。 */
+    @Override public void installOwnHooks(ClassLoader cl) { UnicomSelfMask.installBgWriteHook(cl); }
+
 }

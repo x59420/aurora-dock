@@ -31,6 +31,7 @@ public final class DouyinAdapter extends HostAdapter {
     /** 自家无播放器钩子：视频帧走 DouyinBackdrop 的 TextureView/PixelCopy。 */
     @Override
     public void installOwnHooks(ClassLoader cl) {
+        DouyinSelfMask.installBgWriteHook(cl);
     }
 
     public DouyinVideoSampler videoSampler() { return null; }

@@ -91,4 +91,8 @@ public final class TaobaoAdapter extends HostAdapter {
     /** 采样延迟统一修（用户 2026-12-17）：抓帧位图自驱 40ms 一泵，
      *  不等 200ms 轮询 tick（5fps + 一帧异步旧帧就是慢半拍）。 */
     @Override public boolean fastBackdropPump() { return true; }
+
+    /** 0.2.86：装本家的背景/透明度写入钩子（宿主写回的底色直接吞掉）。 */
+    @Override public void installOwnHooks(ClassLoader cl) { TaobaoSelfMask.installBgWriteHook(cl); }
+
 }

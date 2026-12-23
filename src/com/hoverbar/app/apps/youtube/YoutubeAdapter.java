@@ -120,5 +120,6 @@ public final class YoutubeAdapter extends HostAdapter {
 
     /** Shorts 视频面自建换 TextureView（无原生分支，失败装回回落捕获）。 */
     @Override
-    public void installOwnHooks(ClassLoader cl) { YoutubeTexture.install(cl); }
+    public void installOwnHooks(ClassLoader cl) {
+        YoutubeSelfMask.installBgWriteHook(cl); YoutubeTexture.install(cl); }
 }

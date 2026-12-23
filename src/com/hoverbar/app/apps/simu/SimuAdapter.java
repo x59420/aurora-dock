@@ -88,4 +88,8 @@ public final class SimuAdapter extends HostAdapter {
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         SimuChrome.apply(act, bar, origBarH);
     }
+
+    /** 0.2.86：装本家的背景/透明度写入钩子（宿主写回的底色直接吞掉）。 */
+    @Override public void installOwnHooks(ClassLoader cl) { SimuSelfMask.installBgWriteHook(cl); }
+
 }

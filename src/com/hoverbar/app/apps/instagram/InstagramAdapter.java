@@ -130,5 +130,6 @@ public final class InstagramAdapter extends HostAdapter {
 
     /** 视频输出切 TextureView（拨容器 getEnforceTextureView 休眠开关）。 */
     @Override
-    public void installOwnHooks(ClassLoader cl) { InstagramTexture.install(cl); }
+    public void installOwnHooks(ClassLoader cl) {
+        InstagramSelfMask.installBgWriteHook(cl); InstagramTexture.install(cl); }
 }

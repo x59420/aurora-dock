@@ -74,6 +74,7 @@ public final class UnicomSelfMask {
      */
     public static void enforceFrame() {
         try {
+            if (!com.hoverbar.app.BgWriteHook.installed())
             synchronized (FRAME_BG) {
                 FRAME_BG.clear();
                 synchronized (ORIGINAL_BG) {
@@ -652,4 +653,38 @@ public final class UnicomSelfMask {
         }
         return false;
     }
+
+    /** 换钩子（0.2.86）：宿主把我们摘掉的底色 / 压成 0 的 alpha 写回来，这一下直接吞掉。 */
+    private static volatile boolean bgHookTried;
+
+    public static void installBgWriteHook(ClassLoader cl) {
+        if (bgHookTried) return;
+        bgHookTried = true;
+        try {
+            com.hoverbar.app.BgWriteHook.install(cl, UnicomSelfMask::hookBlocked);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 这一层是不是已经登记过（摘过底色 / 压过 alpha）：是就拦下宿主的写入。 */
+    private static boolean hookBlocked(View v) {
+        if (v == null) return false;
+        synchronized (GIVE_UP) {
+            if (GIVE_UP.containsKey(v)) return false;
+        }
+        synchronized (ORIGINAL_BG) {
+            if (ORIGINAL_BG.containsKey(v)) return true;
+        }
+        synchronized (ORIGINAL_FG) {
+            if (ORIGINAL_FG.containsKey(v)) return true;
+        }
+        synchronized (ORIGINAL) {
+            if (ORIGINAL.containsKey(v)) return true;
+        }
+        synchronized (ALPHA_KILLED) {
+            if (ALPHA_KILLED.containsKey(v)) return true;
+        }
+        return false;
+    }
+
 }

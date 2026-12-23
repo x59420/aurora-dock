@@ -70,4 +70,8 @@ public final class QqAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return QqSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return QqSweep.legacyLayout(); }
     @Override public boolean iconBounce() { return true; }
+
+    /** 0.2.86：装本家的背景/透明度写入钩子（宿主写回的底色直接吞掉）。 */
+    @Override public void installOwnHooks(ClassLoader cl) { QqSelfMask.installBgWriteHook(cl); }
+
 }

@@ -107,4 +107,8 @@ public final class PddAdapter extends HostAdapter {
     /** 多多视频/点我领券采样自驱 40ms 快泵（policy 门只开这两页）：
      *  只靠 200ms tick 泵，玻璃背景 5fps 还叠异步旧帧，用户报采样延迟。 */
     @Override public boolean fastBackdropPump() { return true; }
+
+    /** 0.2.86：装本家的背景/透明度写入钩子（宿主写回的底色直接吞掉）。 */
+    @Override public void installOwnHooks(ClassLoader cl) { PddSelfMask.installBgWriteHook(cl); }
+
 }

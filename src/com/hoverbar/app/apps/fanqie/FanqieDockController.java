@@ -11496,6 +11496,7 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     /** 精确底栏锚点（0.2.84 探针实测，类名#资源id）。本家还没锚点，留空 = 不走直取。 */
     private static final String[] BAR_ANCHOR = {
+            "com.dragon.read.widget.bottomtabbarlayout#bc",
     };
 
     private static boolean matchesAnchor(String lowerClass, String idLower) {

@@ -90,4 +90,8 @@ public final class MomoAdapter extends HostAdapter {
         // 右下角悬浮按钮被 Dock 盖住：上抬到 Dock 上方（用户决定）。
         MomoChrome.apply(act, bar, origBarH);
     }
+
+    /** 0.2.86：装本家的背景/透明度写入钩子（宿主写回的底色直接吞掉）。 */
+    @Override public void installOwnHooks(ClassLoader cl) { MomoSelfMask.installBgWriteHook(cl); }
+
 }

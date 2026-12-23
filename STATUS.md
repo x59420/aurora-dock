@@ -1,5 +1,58 @@
 # HoverBar 状态
 
+## 0.2.86（2026-12-24）探针日志落 5 家锚点（第 2 节）+ 背景/透明度写入钩子（第 3/4 节换钩子）
+
+依据：用户 0.2.85 日志（01:52 上传，430 行，带 `底栏认栏失败` 与 `底栏探针`）。
+
+### 改了什么
+
+**1. 第 2 节：5 家锚点按探针实测写进代码（每家自己那一个数组）**
+
+| 家 | 探针（0.2.85 日志） | 写进的 BAR_ANCHOR |
+|---|---|---|
+| 番茄 | `com.dragon.read.widget.BottomTabBarLayout#bc` 378x44dp 5 格 | `dragon.read.widget.bottomtabbarlayout#bc` |
+| 京东 | `com.jingdong.app.mall.navigationbar.refactor.view.AiNavigationGroup#fl` 338x60dp 5 格 | `…refactor.view.ainavigationgroup#fl` |
+| 小红书 | `com.xingin.xhs.homepage.tabbar.TabBarView` 394x65dp（5 格 + 1 个 0x0 图） | 类名全等 `…homepage.tabbar.tabbarview` |
+| 贴吧 | `com.baidu.tbadk.core.tabHost.FragmentTabWidget#obfuscated` 394x43dp 5 格（id 名已混淆） | 类名全等 `…tabhost.fragmenttabwidget` |
+| 腾讯先锋 | `com.tencent.gamermm.ui.widget.tablayout.GamerBottomTabLayout#home_bottom_tab` 375x56dp | `…tablayout.gamerbottomtablayout#home_bottom_tab` |
+
+锚点仍要过 `looksLikeBottomBar` + `Hosts.rejectBarCandidate` 两道校验，不会认错顶部 tab。
+
+**这次日志里拿不到的 4 家（如实，不是漏）**
+
+- 淘宝：日志 13 行只有入口/钩子，**没有一行 `Dock:认栏调用`** —— 这一版淘宝的认栏一次都没被调用，得再看是 attach 没跑到还是页面没进首页（下次开详细日志停首页 5 秒）。
+- 阿里云盘：这次日志没有这家（没打开）。
+- 支付宝：日志 11 行，同样没有认栏调用（首页在动态 bundle，另行处理）。
+- 快手：探针命中 `com.google.android.material.tabs.BottomActionBarTabLayout#tab_layout` 只有 1 个子项 3 个 TabView，而日志里 Dock 读出 4 格 —— 这条不是主底栏，不能拿来当锚点，等再开一次首页看下一行。
+
+**2. 换钩子：背景 / 透明度写入钩子（新机制件 `BgWriteHook`，21 家各自接入）**
+
+- 新文件 `src/com/hoverbar/app/BgWriteHook.java`：在宿主进程里钩住
+  `View.setBackground(Drawable)` / `setBackgroundDrawable` / `setBackgroundColor` / `setBackgroundResource` /
+  `setForeground(Drawable)` / `setAlpha(float)`（alpha 只在「往上抬」时吞，往 0 压照常放行）。
+- 21 家 `XxxSelfMask` 各加 `installBgWriteHook(cl)` + `hookBlocked(v)`（查本家自己的登记表：
+  `GIVE_UP` / `ORIGINAL_BG` / `ORIGINAL_FG` / `ORIGINAL` / `ALPHA_KILLED`）；
+  各家 `XxxAdapter.installOwnHooks` 接上。
+- 效果：宿主把我们摘掉的底色 / 压成 0 的 alpha 再写回来，**这一下直接被吞掉、落不到 View 上** ——
+  番茄底栏背景层「摘了每帧刷回」从此不用靠每帧再清一遍（各家 `enforceFrame` 里背景那一轮，
+  钩子活着就整段跳过；alpha 那一轮照旧）。
+- 还原不受影响：各家 `restore*` 都是先从登记表移除再调 setter，钩子放行。
+
+### 验证
+
+- 本地 javac 全量 583 源（带 android-37.2）：**248 条错误，与 0.2.85 基线完全一致**（全是缺 libxposed / Kotlin 的既有连锁），改动文件零新增。
+- CI 出包走 GitHub Actions；**真机未验**（无宿主真机）。装上看日志 `背景写入钩子 挂上 N/6`。
+
+### 还没做完的（十三节，下一轮）
+
+- 第 1 节后半：淘宝 / 阿里云盘 / 支付宝 三家还缺「认栏调用 / 探针」行（见上）。
+- 第 2 节：剩余 4 家锚点（同上，等日志）。
+- 第 3 节：抖音 `scanState` 老扫描未删；其余已换钩子的家扫描/轮询未归零。
+- 第 4 节：按钮抬高、角标换钩子未做；淘宝结算栏/番茄底栏背景层(已换写入钩子，仍需真机看)、快手商城/回顶、陌陌直播+小宇宙角标、抖音 4dp 抬高与右竖列未做。
+- 第 5 节：电信壳、支付宝 bundle 卡点仍照旧。
+- 第 9 节：7 家老问题未消。
+- 第 12 节：京东按钮抬高/去底色已删；扫描轮询**还没删**（角标要换钩子后再删）。
+
 ## 0.2.85（2026-12-24）认栏失败不再静默（第 1 节）+ 认栏调用日志
 
 依据：用户 2026-12-24 的十三节任务清单 + 0.2.84 上传日志（logs/device-log.txt，00:47）。

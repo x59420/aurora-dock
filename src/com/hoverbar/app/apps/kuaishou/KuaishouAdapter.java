@@ -125,5 +125,6 @@ public final class KuaishouAdapter extends HostAdapter {
 
     /** 视频输出钉 TextureView（默认已是，防服务端配置翻成 SurfaceView）。 */
     @Override
-    public void installOwnHooks(ClassLoader cl) { KuaishouTexture.install(cl); }
+    public void installOwnHooks(ClassLoader cl) {
+        KuaishouSelfMask.installBgWriteHook(cl); KuaishouTexture.install(cl); }
 }

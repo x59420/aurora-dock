@@ -98,4 +98,8 @@ public final class TxfAdapter extends HostAdapter {
     // ---- 0.2.1：平台层里剩下的按包名分支，收回成能力位 ----
     @Override public boolean skipStructuralChrome() { return true; }
     @Override public boolean dumpsBand() { return true; }
+
+    /** 0.2.86：装本家的背景/透明度写入钩子（宿主写回的底色直接吞掉）。 */
+    @Override public void installOwnHooks(ClassLoader cl) { TxfSelfMask.installBgWriteHook(cl); }
+
 }

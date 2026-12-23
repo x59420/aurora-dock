@@ -113,7 +113,8 @@ public final class FanqieAdapter extends HostAdapter {
 
     /** 短剧视频输出切 TextureView（TTPlayerView viewType + config 双锚点）。 */
     @Override
-    public void installOwnHooks(ClassLoader cl) { FanqieTexture.install(cl); }
+    public void installOwnHooks(ClassLoader cl) {
+        FanqieSelfMask.installBgWriteHook(cl); FanqieTexture.install(cl); }
 
     /** 短剧采样延迟（用户 2026-12-17 报）：已切 TextureView，但玻璃背景
      *  仍走抓帧位图优先于 painter，泵又只在 200ms 轮询 tick 里跑，
