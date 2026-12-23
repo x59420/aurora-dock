@@ -73,13 +73,8 @@ public final class JdAdapter extends HostAdapter {
     @Override public boolean legacyLayout() { return JdSweep.legacyLayout(); }
 
     // ---- 页面规则 ----
-    // 只跑自家的 JdChrome（购物车结算栏固定上抬 Dock 上方 4dp）。
-    // 共用窗口链拉伸从未在京东生效（门票一直 false），不带回；
-    // hasLiquidTabRules 必须为 true 平台层才会调到这里。
-    @Override
-    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        JdChrome.apply(act, bar, origBarH);
-    }
+    // 第十二节（用户 2026-12-24）：京东按钮抬高整块删除 —— applyChrome 不再覆写，
+    // 只保留三件：认底栏替换底栏、角标、视频收起动画。
 
     /** 选中格自认（标签色，返回声明五格序号）：原生只读出 3 格，
      *  isSelected 递归扫描会误命中消息格，探针优先。 */
