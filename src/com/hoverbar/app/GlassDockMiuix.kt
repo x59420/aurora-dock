@@ -1247,11 +1247,20 @@ private fun LogPage(
     val text = log?.read().orEmpty()
     var showLog by remember { mutableStateOf(false) }
     var showUpload by remember { mutableStateOf(false) }
+    var showLogApps by remember { mutableStateOf(false) }
     StyleCard() {
         SwitchRow(
             Icons.Filled.Description, "运行日志", "记录打开、关闭和页面关键步骤",
             state.logEnabled.value, pal, state::setLogEnabled,
         )
+        // 按家开关（2026-12-23 用户定）：哪家出问题单独开哪家、修完关掉。
+        // 警告 / 错误不受这里限制，始终记录。
+        ArrowRow(
+            Icons.Filled.Description, "只记这几家",
+            if (state.logApps.value.isEmpty()) "未选：详细日志按上面的总开关记全部"
+            else "已选 ${state.logApps.value.size} 家：只记这几家的详细日志",
+            pal,
+        ) { showLogApps = true }
         ArrowRow(
             Icons.AutoMirrored.Filled.Article, "查看日志",
             if (text.isBlank()) "暂无日志" else "点击查看日志明细", pal,
@@ -1268,6 +1277,36 @@ private fun LogPage(
             state.refreshLogUploadStatus()
             showUpload = true
         }
+    }
+    SettingsDialog(
+        "只记这几家", show = showLogApps, backdrop = miuixBackdrop,
+        onDismiss = { showLogApps = false },
+    ) { close ->
+        Text(
+            "详细日志只记勾选的宿主；警告和错误不受影响，始终记录。" +
+                "一个都不勾 = 按上面的总开关记录全部。",
+            color = pal.sub, fontSize = 13.sp,
+            modifier = Modifier.padding(top = 8.dp, bottom = 10.dp))
+        Hosts.all().toList().chunked(4).forEach { rowItems ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                rowItems.forEach { pkg ->
+                    HostCell(
+                        pkg = pkg,
+                        enabled = state.logApps.value.contains(pkg),
+                        pal = pal,
+                        modifier = Modifier.weight(1f),
+                    ) { state.setLogApp(pkg, it) }
+                }
+                repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        GlassDialogButton(
+            onClick = { close() },
+            modifier = Modifier.fillMaxWidth(),
+            role = GlassDialogButtonRole.Primary,
+            insideMargin = PaddingValues(horizontal = 8.dp),
+        ) { Text("完成", fontSize = 15.sp, maxLines = 1, softWrap = false) }
     }
     LogDialog(
         show = showLog,

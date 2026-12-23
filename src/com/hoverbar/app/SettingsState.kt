@@ -15,6 +15,7 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
     override val hostsEnabled = mutableStateOf(DockPrefs.enabledHosts(ctx))
     override val showPlus = mutableStateOf(DockPrefs.showPlusButton(ctx))
     override val logEnabled = mutableStateOf(DockPrefs.logEnabled(ctx))
+    override val logApps = mutableStateOf(DockPrefs.logApps(ctx))
     override val themeMode = mutableStateOf(DockPrefs.themeMode(ctx))
     override val floatingBar = mutableStateOf(DockPrefs.floatingBarStyle(ctx))
     override val monetEnabled = mutableStateOf(DockPrefs.monetEnabled(ctx))
@@ -93,6 +94,14 @@ internal class SettingsState(private val ctx: Context) : SettingsModel {
         // 关掉就把已经收上来的那份清掉：以前关了再去"获取日志"，读到的还是上一轮留下的
         // 那一整份，看着就像"关了也能获取到"。
         if (!value) runCatching { LogStore.clear(ctx) }
+        push()
+    }
+
+    override fun setLogApp(pkg: String, value: Boolean) {
+        val next = logApps.value.toMutableSet()
+        if (value) next.add(pkg) else next.remove(pkg)
+        logApps.value = next
+        DockPrefs.setLogApps(ctx, next)
         push()
     }
 

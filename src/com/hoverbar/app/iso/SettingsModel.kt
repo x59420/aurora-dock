@@ -12,6 +12,8 @@ internal interface SettingsModel {
     val hostsEnabled: MutableState<Set<String>>
     val showPlus: MutableState<Boolean>
     val logEnabled: MutableState<Boolean>
+    /** 按家日志开关：只记这些宿主的 I 级流水（空 = 全部按总开关）。 */
+    val logApps: MutableState<Set<String>>
     val themeMode: MutableState<Int>
     /** 设置页悬浮底栏：0=Miuix（默认），1=玻璃。 */
     val floatingBar: MutableState<Int>
@@ -35,6 +37,7 @@ internal interface SettingsModel {
     fun setCatExpanded(cat: String, expanded: Boolean)
     fun setShowPlus(value: Boolean)
     fun setLogEnabled(value: Boolean)
+    fun setLogApp(pkg: String, value: Boolean)
     fun setThemeMode(value: Int)
     fun setFloatingBar(value: Int)
     fun setMonetEnabled(value: Boolean)
