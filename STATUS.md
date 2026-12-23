@@ -1,5 +1,38 @@
 # HoverBar 状态
 
+## 0.2.87（2026-12-24）2 家锚点按 0.2.86 日志写进代码（阿里云盘 / 快手）+ 淘宝 attach 闸门诊断
+
+依据：用户 0.2.86 日志（02:12 上传，`logs/device-log.txt`）。
+
+### 改了什么
+
+**1. 第 2 节：阿里云盘、快手 锚点写进各自控制器**
+
+| 家 | 探针（0.2.86 日志） | 写进的 BAR_ANCHOR |
+|---|---|---|
+| 阿里云盘 | `com.google.android.material.tabs.TabLayout#tabBar` 394x50dp 3 格（TabView navigation_home / navigation_file / navigation_mine） | `com.google.android.material.tabs.tablayout#tabbar` |
+| 快手 | `com.google.android.material.tabs.BottomActionBarTabLayout#tab_layout` 394x44dp，Dock 已按它接管（4 格按 5 格等分） | `com.google.android.material.tabs.bottomactionbartablayout#tab_layout` |
+
+锚点仍要过 `looksLikeBottomBar` + `Hosts.rejectBarCandidate` 两道校验，不会认错顶部 tab。
+
+**2. 第 1 节后半：淘宝 attach 每一道闸记跳过原因**
+
+0.2.86 日志里淘宝入口钩子 10 行全挂上，但一行 `Dock:认栏调用` 都没有 —— attach 没走到 `attempt`。
+新增 `diagAttach()`（同页同原因一次运行只记一条，走 `Glass.log` 详细日志闸）：
+- `Dock:attach 跳过 页=… 原因=开关关着 总=… 本家=…`
+- `Dock:attach 跳过 页=… 原因=非主页面 homeResolved=…`
+
+### 验证
+
+- 本地 `javac`（android-35 jar，sourcepath 全量）：改动前后都是 102 条（全是缺 libxposed 等既有错误），**零新增**。
+- 出包走 GitHub Actions（v0.2.87）；**真机未验**（无宿主真机）。
+
+### 还没做完的（按 21 家清单，next）
+
+- 淘宝：等这次 attach 诊断日志（被哪道闸挡）才能定认栏为什么没被调用。
+- 支付宝：日志 `底栏认栏失败 … TabWidget=未命中(没扫到) 根=DecorView 节点=19`，第 2 次尝试才装上 —— `findAlipayTabWidget` 的剪枝还要看。
+- 第 3 节（扫描轮询归零）、第 4 节（按钮抬高/角标换钩子）、第 5 节（电信壳）、第 9 节、第 12 节（京东扫描未删）：与 0.2.86 同，未动。
+
 ## 0.2.86（2026-12-24）探针日志落 5 家锚点（第 2 节）+ 背景/透明度写入钩子（第 3/4 节换钩子）
 
 依据：用户 0.2.85 日志（01:52 上传，430 行，带 `底栏认栏失败` 与 `底栏探针`）。

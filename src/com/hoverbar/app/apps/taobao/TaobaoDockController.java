@@ -985,15 +985,35 @@ public final class TaobaoDockController {
 
     // ------------------------------------------------------------ 生命周期
 
+    /**
+     * 0.2.87：attach 每一道闸的跳过分原因各记一行（同一页同一原因一次运行只记一条）。
+     * 0.2.86 日志里淘宝一行「认栏调用」都没有 —— 挂是挂上了，就是没有走到认栏，
+     * 到底被哪道闸挡在门外，这条日志说得清。
+     */
+    private static final java.util.Set<String> ATTACH_DIAG_SEEN =
+            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
+
+    private static void diagAttach(String key, String msg) {
+        if (ATTACH_DIAG_SEEN.add(key)) Glass.log(msg);
+    }
+
     /** 页面回到前台：已经有玻璃就只显示，没有就重新装。 */
     public static void attach(final Activity act) {
         if (act == null) return;
-        if (!DockPrefs.enabled(act) || !DockPrefs.hostEnabled(act, act.getPackageName())) {
+        boolean on = DockPrefs.enabled(act);
+        boolean hostOn = on && DockPrefs.hostEnabled(act, act.getPackageName());
+        if (!on || !hostOn) {
+            diagAttach("off:" + act.getClass().getName(),
+                    "Dock:attach 跳过 页=" + act.getClass().getName()
+                            + " 原因=开关关着 总=" + on + " 本家=" + hostOn);
             detach(act);
             return;
         }
         // 同一个 App 已经在别的页面挂了 Dock：这一页是后开的二级页，不接管。
         if (!isHomeFor(act)) {
+            diagAttach("notHome:" + act.getClass().getName(),
+                    "Dock:attach 跳过 页=" + act.getClass().getName()
+                            + " 原因=非主页面 homeResolved=" + TaobaoNativePages.mainResolved());
             Holder other;
             synchronized (ALL) { other = ALL.get(act); }
             if (other != null) detach(act);

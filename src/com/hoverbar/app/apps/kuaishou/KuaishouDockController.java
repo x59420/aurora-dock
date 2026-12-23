@@ -11093,8 +11093,9 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     // ------------------------------------------------------------ 找底栏 / 格子
 
-    /** 精确底栏锚点（0.2.84 探针实测，类名#资源id）。本家还没锚点，留空 = 不走直取。 */
+    /** 精确底栏锚点（0.2.86 日志探针实测：BottomActionBarTabLayout#tab_layout 394x44dp，Dock 已按它接管）。 */
     private static final String[] BAR_ANCHOR = {
+            "com.google.android.material.tabs.bottomactionbartablayout#tab_layout",
     };
 
     private static boolean matchesAnchor(String lowerClass, String idLower) {
