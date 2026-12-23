@@ -218,6 +218,7 @@ public final class DouyinPageLogic {
         if (best != null && bestScore >= 60) {
             lastFindDiag = "认到 " + bestDesc + " 遍历=" + visited
                     + " 耗时=" + cost + "ms";
+            com.hoverbar.app.BarProbe.onBar(best);
             return best;
         }
         lastFindDiag = "没认到 最佳=" + (bestDesc.isEmpty() ? "无候选" : bestDesc)

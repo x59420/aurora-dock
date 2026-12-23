@@ -69,11 +69,15 @@ public final class WxTabBar {
 
         // 2) 按类名广度遍历（不钻死胡同，节点预算给足）
         ViewGroup named = bfsByName(root);
-        if (named != null) return named;
+        if (named != null) {
+            com.hoverbar.app.BarProbe.onBar(named);
+            return named;
+        }
 
         // 3) 最后按形状兜底
         ViewGroup shape = findByShape(root);
         if (shape == null) dumpTabCandidates(root);
+        com.hoverbar.app.BarProbe.onBar(shape);
         return shape;
     }
 
