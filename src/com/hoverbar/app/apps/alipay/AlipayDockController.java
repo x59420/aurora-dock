@@ -11092,7 +11092,13 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 整屏高的 FrameLayout，按「容器要矮」去量永远不合格 —— 这一档直接量子 View
         // 铺出来的那一排：3~6 个、同一行、等宽、贴着屏幕最下面，就强制接管。
         ViewGroup byChildren = findBarByChildren(root, pkg);
-        com.hoverbar.app.BarProbe.onBar(byChildren);
+        if (byChildren != null) {
+            com.hoverbar.app.BarProbe.onBar(byChildren);
+        } else {
+            com.hoverbar.app.BarProbe.onMiss(pkg, root,
+                    "TabWidget=未命中(" + tabWidgetDiag + ")"
+                            + " 类名=未命中 形状=未命中 子排=未命中");
+        }
         return byChildren;
     }
 

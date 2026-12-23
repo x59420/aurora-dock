@@ -4334,7 +4334,12 @@ public final class QqDockController {
             return (ViewGroup) exact;
         }
         ViewGroup shaped = findTabLayoutByShape(root);
-        com.hoverbar.app.BarProbe.onBar(shaped);
+        if (shaped != null) {
+            com.hoverbar.app.BarProbe.onBar(shaped);
+        } else {
+            com.hoverbar.app.BarProbe.onMiss(com.hoverbar.app.Hosts.QQ, root,
+                    "类名=未命中(QQTabLayout) 形状=未命中");
+        }
         return shaped;
     }
 

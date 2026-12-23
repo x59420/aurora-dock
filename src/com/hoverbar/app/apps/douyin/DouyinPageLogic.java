@@ -232,6 +232,8 @@ public final class DouyinPageLogic {
         }
         lastFindDiag = "没认到 最佳=" + (bestDesc.isEmpty() ? "无候选" : bestDesc)
                 + " 遍历=" + visited + " 耗时=" + cost + "ms";
+        com.hoverbar.app.BarProbe.onMiss(com.hoverbar.app.Hosts.DOUYIN, root,
+                "锚点=未命中 打分未过 " + lastFindDiag);
         return null;
     }
 

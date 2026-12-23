@@ -27,6 +27,75 @@ public final class BarProbe {
     private BarProbe() {
     }
 
+    /**
+     * 认栏失败诊断（0.2.85）：四档全落空时记一行，说明
+     * 「认栏被调用了没有 / 四档各自差在哪」—— 以前认不到什么都不记，
+     * 用户点完 9 家一个探针行都没有，根本分不清是没调用还是没认到。
+     *
+     * 同一次运行里同一条根容器只记一次（最多 12 条），不会刷屏。
+     * detail 由各家 findTabLayout 传进来（哪几档试过、哪档没配置）。
+     */
+    public static void onMiss(String pkg, android.view.View root, String detail) {
+        try {
+            if (!Glass.verbose()) return;
+            if (root == null) return;
+            String cls = root.getClass().getName();
+            String key = cls + "|" + detail;
+            synchronized (MISS_SEEN) {
+                if (MISS_SEEN.contains(key)) return;
+                if (MISS_SEEN.size() >= 12) return;
+                MISS_SEEN.add(key);
+            }
+            int[] st = geometryStats(root);
+            Glass.log("底栏认栏失败 pkg=" + pkg + " 根=" + cls
+                    + " 尺寸=" + dp(root, root.getWidth()) + "x" + dp(root, root.getHeight()) + "dp"
+                    + " " + detail
+                    + " 节点=" + st[0] + " 贴底=" + st[1] + " 宽合格=" + st[2]
+                    + " 矮合格=" + st[3] + " 格子候选=" + st[4]);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static final Set<String> MISS_SEEN = new HashSet<String>();
+
+    /** 认栏失败的几何统计：节点数 / 贴底 / 宽合格 / 矮合格 / 四道同时合格。 */
+    private static int[] geometryStats(android.view.View root) {
+        int nodes = 0, bottom = 0, wide = 0, shortH = 0, cells = 0;
+        try {
+            int sw = root.getWidth();
+            int sh = root.getHeight();
+            float d = root.getResources().getDisplayMetrics().density;
+            int gap = Math.max((int) (24f * d), 1);
+            java.util.ArrayDeque<android.view.View> q = new java.util.ArrayDeque<android.view.View>();
+            q.add(root);
+            int budget = 1500;
+            int[] loc = new int[2];
+            while (!q.isEmpty() && budget-- > 0) {
+                android.view.View v = q.poll();
+                if (v == null) continue;
+                nodes++;
+                if (v instanceof android.view.ViewGroup) {
+                    android.view.ViewGroup g = (android.view.ViewGroup) v;
+                    int n = g.getChildCount();
+                    if (n >= 3 && n <= 6 && sh > 0) {
+                        g.getLocationInWindow(loc);
+                        int gh = g.getHeight();
+                        boolean b = loc[1] + gh >= sh - gap;
+                        boolean w = sw > 0 && g.getWidth() >= (int) (sw * 0.8f);
+                        boolean s = gh > 0 && gh <= (int) (sh * 0.22f);
+                        if (b) bottom++;
+                        if (w) wide++;
+                        if (s) shortH++;
+                        if (b && w && s) cells++;
+                    }
+                    for (int i = 0; i < n; i++) q.add(g.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return new int[]{nodes, bottom, wide, shortH, cells};
+    }
+
     /** 认到一条底栏时调一次；一切异常都吞掉，绝不影响 Dock 本身。 */
     public static void onBar(View bar) {
         if (bar == null) return;

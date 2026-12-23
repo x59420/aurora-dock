@@ -65,7 +65,10 @@ public final class WxTabBar {
         ViewGroup byId = findById(act);
         // 这里不打日志：find 每个轮询（200ms）都会被调一次，打出来就是每秒几十行，
         // 把真正有用的收起 / 重装日志全冲掉了。接管的节点由调用方在节点变化时记一条。
-        if (byId != null) return byId;
+        if (byId != null) {
+            com.hoverbar.app.BarProbe.onBar(byId);
+            return byId;
+        }
 
         // 2) 按类名广度遍历（不钻死胡同，节点预算给足）
         ViewGroup named = bfsByName(root);
@@ -77,7 +80,12 @@ public final class WxTabBar {
         // 3) 最后按形状兜底
         ViewGroup shape = findByShape(root);
         if (shape == null) dumpTabCandidates(root);
-        com.hoverbar.app.BarProbe.onBar(shape);
+        if (shape != null) {
+            com.hoverbar.app.BarProbe.onBar(shape);
+        } else {
+            com.hoverbar.app.BarProbe.onMiss(com.hoverbar.app.Hosts.WX, root,
+                    "id=未命中 类名=未命中 形状=未命中");
+        }
         return shape;
     }
 
