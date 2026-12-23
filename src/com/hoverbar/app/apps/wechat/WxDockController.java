@@ -3885,6 +3885,71 @@ public final class WxDockController {
         return 0;
     }
 
+    // ------------------------------------------------------------ 角标信号（0.2.94）
+
+    /** 0.2.94：宿主改角标（setText / setVisibility）时当帧触发一次 refreshTabs，不等下一轮轮询。 */
+    private static volatile boolean badgeSignalPending = false;
+    private static long badgeSignalAt = 0L;
+
+    private static final Runnable BADGE_SIGNAL_RUN = new Runnable() {
+        @Override
+        public void run() {
+            long now = SystemClock.uptimeMillis();
+            long wait = 60L - (now - badgeSignalAt);
+            if (wait > 0) {
+                MAIN.postDelayed(this, wait);
+                return;
+            }
+            badgeSignalAt = now;
+            badgeSignalPending = false;
+            List<Activity> acts;
+            synchronized (OVERLAYS) { acts = new ArrayList<Activity>(OVERLAYS.keySet()); }
+            for (int i = 0; i < acts.size(); i++) {
+                Activity a = acts.get(i);
+                DockLayer iso = OVERLAYS.get(a);
+                if (iso == null) continue;
+                try {
+                    refreshTabs(a, iso, ITEMS.get(a));
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    };
+
+    /** 由 WxBadgeSignal 的宿主写入钩子回调（主线程）。只认底栏格子子树里的改动。 */
+    static void onNativeBadgeChanged(View v) {
+        if (v == null) return;
+        try {
+            boolean hit = false;
+            synchronized (ITEMS) {
+                for (java.util.Map.Entry<Activity, List<View>> e : ITEMS.entrySet()) {
+                    List<View> items = e.getValue();
+                    if (items == null) continue;
+                    ViewGroup bar = BARS.get(e.getKey());
+                    if (inTabsTree(items, bar, v)) { hit = true; break; }
+                }
+            }
+            if (!hit) return;
+            if (badgeSignalPending) return;
+            badgeSignalPending = true;
+            MAIN.post(BADGE_SIGNAL_RUN);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean inTabsTree(List<View> items, ViewGroup bar, View v) {
+        View p = v;
+        for (int i = 0; p != null && i < 16; i++) {
+            for (int k = 0, n = items.size(); k < n; k++) {
+                if (items.get(k) == p) return true;
+            }
+            if (p == bar) return false;
+            ViewParent par = p.getParent();
+            p = par instanceof View ? (View) par : null;
+        }
+        return false;
+    }
+
     private static void refreshTabs(Activity act, DockLayer iso, List<View> items) {
         if (iso == null) return;
         try {

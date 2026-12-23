@@ -72,6 +72,11 @@ public final class WechatEntry {
         hookTabBarCreated(cl);
         com.hoverbar.app.apps.wechat.WxChatFragment.hook(cl);
         com.hoverbar.app.apps.wechat.WxNativePages.hook(cl);
+        try {
+            com.hoverbar.app.apps.wechat.WxBadgeSignal.install(cl);
+        } catch (Throwable ignored) {
+        }
+
         hookNonHostPages(cl);
 
         // 装没装上，一眼就能看出来：进微信弹一条，省得再来回猜。

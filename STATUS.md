@@ -1,5 +1,28 @@
 # HoverBar 状态
 
+## 0.2.94（2026-12-24）角标写入钩子补齐 微信 / QQ / 抖音（18 家有角标的全接上）
+
+前三家的控制器结构跟其余家不一样（微信是 `ITEMS`/`BARS`/`OVERLAYS`，QQ 与抖音是自家 `Holder`），
+各自按自己的结构写了写入钩子（都在各家的目录里）：
+
+- 微信 `apps/wechat/WxBadgeSignal.java` + `WxDockController.onNativeBadgeChanged`：
+  命中 `ITEMS` 格子子树 → 主线程 `refreshTabs(act, iso, items)`；入口 `WechatEntry` 在
+  `WxNativePages.hook(cl)` 后面挂 `WxBadgeSignal.install(cl)`。
+- QQ `apps/qq/QqBadgeSignal.java` + `QqDockController.onNativeBadgeChanged`（`ALL` / `h.tabs` / `h.bar`）。
+- 抖音 `apps/douyin/DouyinBadgeSignal.java` + `DouyinDockController.onNativeBadgeChanged`（同上）。
+- 三家都是 3 个写入点：`TextView.setText(CharSequence)` / `TextView.setText(int)` /
+  `View.setVisibility(int)`，命中格子子树才刷，60ms 节流。
+
+角标接入合计 18 家（21 家里阿里云盘 / 腾讯先锋 / YouTube 按清单本来就不加角标）：
+淘宝、支付宝、得物、番茄小说、Instagram、京东、快手、陌陌、拼多多、丝目、中国电信、
+百度贴吧、中国联通、小红书、闲鱼、微信、QQ、抖音。
+
+### 验证
+
+- 本地 javac 全量 601 源（android-37.0）：248 条错误，与基线逐条一致（零新增）。
+- CI 出包 v0.2.94；真机未验。
+- 角标解析本身仍是各家 `badgeOf` 逐格判据（数字>红点>文字>图片）；「逐格精确钩子」未全换。
+
 ## 0.2.93（2026-12-24）角标钩子收口：撤掉不加角标三家的钩子（现 15 家接入）
 
 0.2.92 把角标写入钩子挂到 17 家时，里面阿里云盘 / 腾讯先锋 / YouTube 按清单是「核对没加」

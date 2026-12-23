@@ -64,6 +64,11 @@ public final class QqEntry {
         QqLayoutGuard.installHooks();
         // 页面精确信号（联系人整页）：替代 currentTab 猜。挂不上就退化成猜，不崩。
         QqNativePages.hook(cl);
+        try {
+            QqBadgeSignal.install(cl);
+        } catch (Throwable ignored) {
+        }
+
         hookApplicationCreate();
         hookContentSignals();
         hookBarAddRemove();
