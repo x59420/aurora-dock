@@ -146,10 +146,6 @@ public final class YoutubeEntry {
 
         // 页面精确信号（主页面 Activity）：替代扫描文案猜页面。
         YoutubeNativePages.hook(cl);
-        try {
-            YoutubeBadgeSignal.install(cl);
-        } catch (Throwable ignored) {
-        }
 
         hookApplicationCreate();
         hookActivities();

@@ -146,10 +146,6 @@ public final class TxfEntry {
 
         // 页面精确信号（主页面 Activity）：替代扫描文案猜页面。
         TxfNativePages.hook(cl);
-        try {
-            TxfBadgeSignal.install(cl);
-        } catch (Throwable ignored) {
-        }
 
         hookApplicationCreate();
         hookActivities();
