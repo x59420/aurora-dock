@@ -4330,9 +4330,12 @@ public final class QqDockController {
     private static ViewGroup findTabLayout(View root) {
         View exact = findByClassName(root, TAB_LAYOUT);
         if (exact instanceof ViewGroup && looksLikeBottomBar((ViewGroup) exact)) {
+            com.hoverbar.app.BarProbe.onBar(exact);
             return (ViewGroup) exact;
         }
-        return findTabLayoutByShape(root);
+        ViewGroup shaped = findTabLayoutByShape(root);
+        com.hoverbar.app.BarProbe.onBar(shaped);
+        return shaped;
     }
 
     private static boolean looksLikeBottomBar(ViewGroup g) {

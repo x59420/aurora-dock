@@ -3126,6 +3126,7 @@ public final class AliyunDockController {
     }
 
     private static void tick(Activity act, Holder h) {
+        final long tickT0 = SystemClock.uptimeMillis();
         if (act.isFinishing() || act.isDestroyed()) {
             detach(act);
             return;
@@ -3483,7 +3484,9 @@ public final class AliyunDockController {
                     return;
                 }
                 h.hideStreak = 0;
-                Glass.log("Dock:Dock 收起（" + h.lastWhy + "）");
+                Glass.log("Dock:Dock 收起（" + h.lastWhy + "）hideCost="
+                        + (SystemClock.uptimeMillis() - tickT0) + "ms source="
+                        + (h.hardHide ? "钩子信号" : "扫描"));
                 hide(act, h);
                 h.hiddenSince = 0L;
                 noteFlip(h);
@@ -3503,7 +3506,9 @@ public final class AliyunDockController {
             if (++h.okStreak < 2 && justHid) return;
             show(act, h);
             h.hiddenSince = 0L;
-            Glass.log("Dock:Dock 恢复显示");
+            Glass.log("Dock:Dock 恢复显示 okCost="
+                    + (SystemClock.uptimeMillis() - tickT0) + "ms source="
+                    + (h.hardHide ? "钩子信号" : "扫描"));
             h.lastFlipAt = SystemClock.uptimeMillis();
         }
         h.okStreak = 0;
@@ -10835,6 +10840,55 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     // ------------------------------------------------------------ 找底栏 / 格子
 
+    /** 精确底栏锚点（0.2.84 探针实测，类名#资源id）。本家还没锚点，留空 = 不走直取。 */
+    private static final String[] BAR_ANCHOR = {
+    };
+
+    private static boolean matchesAnchor(String lowerClass, String idLower) {
+        if (lowerClass == null) return false;
+        for (String e : BAR_ANCHOR) {
+            if (e.equals(lowerClass)) return true;
+            if (idLower != null && e.equals(lowerClass + "#" + idLower)) return true;
+        }
+        return false;
+    }
+
+    private static String anchorId(View v) {
+        try {
+            int id = v.getId();
+            if (id == View.NO_ID) return "";
+            return String.valueOf(v.getResources().getResourceEntryName(id))
+                    .toLowerCase(java.util.Locale.ROOT);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** 先按探针实测定下的锚点直取底栏（贴底校验仍然生效，不认错页面）。 */
+    private static ViewGroup findExactAnchor(View root, String pkg) {
+        if (BAR_ANCHOR.length == 0) return null;
+        if (!(root instanceof ViewGroup)) return null;
+        ArrayDeque<View> q = new ArrayDeque<View>();
+        q.add(root);
+        int budget = 3000;
+        while (!q.isEmpty() && budget-- > 0) {
+            View v = q.poll();
+            if (v == null) continue;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                if (g.getVisibility() == View.VISIBLE && !scrollable(g)
+                        && matchesAnchor(g.getClass().getName().toLowerCase(java.util.Locale.ROOT),
+                        anchorId(g))
+                        && !Hosts.rejectBarCandidate(pkg, g)
+                        && looksLikeBottomBar(g)) {
+                    return g;
+                }
+                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+            }
+        }
+        return null;
+    }
+
     /**
      * 认宿主底栏：先看类名特征，再纯按几何找。
      *
@@ -10843,15 +10897,28 @@ public static void takeOverBand55(Activity act, Holder h) {
      *   屏幕下方、整屏宽、够矮（<=22% 屏高）、里面有一排（>=3）等宽的可点格子。
      */
     private static ViewGroup findTabLayout(View root, String pkg) {
+        ViewGroup anchor = findExactAnchor(root, pkg);
+        if (anchor != null) {
+            com.hoverbar.app.BarProbe.onBar(anchor);
+            return anchor;
+        }
         ViewGroup hinted = findByHints(root, pkg);
-        if (hinted != null) return hinted;
+        if (hinted != null) {
+            com.hoverbar.app.BarProbe.onBar(hinted);
+            return hinted;
+        }
         ViewGroup shaped = findTabLayoutByShape(root, pkg);
-        if (shaped != null) return shaped;
+        if (shaped != null) {
+            com.hoverbar.app.BarProbe.onBar(shaped);
+            return shaped;
+        }
         // 最后一档：不管容器自己多高，只看「里面那一排」。
         // 国内这几个 App（小红书 / 淘宝 / 拼多多 / 得物 / 贴吧…）的底栏外面常套着一个
         // 整屏高的 FrameLayout，按「容器要矮」去量永远不合格 —— 这一档直接量子 View
         // 铺出来的那一排：3~6 个、同一行、等宽、贴着屏幕最下面，就强制接管。
-        return findBarByChildren(root, pkg);
+        ViewGroup byChildren = findBarByChildren(root, pkg);
+        com.hoverbar.app.BarProbe.onBar(byChildren);
+        return byChildren;
     }
 
     /**

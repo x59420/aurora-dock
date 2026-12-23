@@ -3215,6 +3215,7 @@ public final class AlipayDockController {
     }
 
     private static void tick(Activity act, Holder h) {
+        final long tickT0 = SystemClock.uptimeMillis();
         if (act.isFinishing() || act.isDestroyed()) {
             detach(act);
             return;
@@ -3618,7 +3619,9 @@ public final class AlipayDockController {
                     return;
                 }
                 h.hideStreak = 0;
-                Glass.log("Dock:Dock 收起（" + h.lastWhy + "）");
+                Glass.log("Dock:Dock 收起（" + h.lastWhy + "）hideCost="
+                        + (SystemClock.uptimeMillis() - tickT0) + "ms source="
+                        + (h.hardHide ? "钩子信号" : "扫描"));
                 hide(act, h);
                 h.hiddenSince = 0L;
                 noteFlip(h);
@@ -3638,7 +3641,9 @@ public final class AlipayDockController {
             if (++h.okStreak < 2 && justHid) return;
             show(act, h);
             h.hiddenSince = 0L;
-            Glass.log("Dock:Dock 恢复显示");
+            Glass.log("Dock:Dock 恢复显示 okCost="
+                    + (SystemClock.uptimeMillis() - tickT0) + "ms source="
+                    + (h.hardHide ? "钩子信号" : "扫描"));
             h.lastFlipAt = SystemClock.uptimeMillis();
         }
         h.okStreak = 0;
@@ -11068,16 +11073,27 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 首页 Compose 大树整棵 BFS 一遍），节点本身贴底够宽就接管，
         // 格子没好由 install 的等分接管兜底、轮询再换真格子。
         ViewGroup tabWidget = findAlipayTabWidget(root);
-        if (tabWidget != null) return tabWidget;
+        if (tabWidget != null) {
+            com.hoverbar.app.BarProbe.onBar(tabWidget);
+            return tabWidget;
+        }
         ViewGroup hinted = findByHints(root, pkg);
-        if (hinted != null) return hinted;
+        if (hinted != null) {
+            com.hoverbar.app.BarProbe.onBar(hinted);
+            return hinted;
+        }
         ViewGroup shaped = findTabLayoutByShape(root, pkg);
-        if (shaped != null) return shaped;
+        if (shaped != null) {
+            com.hoverbar.app.BarProbe.onBar(shaped);
+            return shaped;
+        }
         // 最后一档：不管容器自己多高，只看「里面那一排」。
         // 国内这几个 App（小红书 / 淘宝 / 拼多多 / 得物 / 贴吧…）的底栏外面常套着一个
         // 整屏高的 FrameLayout，按「容器要矮」去量永远不合格 —— 这一档直接量子 View
         // 铺出来的那一排：3~6 个、同一行、等宽、贴着屏幕最下面，就强制接管。
-        return findBarByChildren(root, pkg);
+        ViewGroup byChildren = findBarByChildren(root, pkg);
+        com.hoverbar.app.BarProbe.onBar(byChildren);
+        return byChildren;
     }
 
     /** 认栏诊断：最近一次直达扫描看到的 TabWidget 状态。 */

@@ -185,6 +185,15 @@ public final class DouyinPageLogic {
             v.getLocationInWindow(loc);
             if (loc[1] + v.getHeight()
                     < root.getHeight() - 170f * density) continue;
+            // 0.2.84 探针实测锚点：android.widget.LinearLayout#root_view，
+            // 五格 = BottomTab x4 + PublishButton（子类 BottomTab >= 3 才认，防误认普通 LinearLayout）。
+            String anchorEntry = entryName(v);
+            if (childCount == 5 && "root_view".equals(anchorEntry) && bottomTabChildren(g) >= 3) {
+                lastFindDiag = "锚点认到 " + describe(v) + " 遍历=" + visited
+                        + " 耗时=" + (SystemClock.uptimeMillis() - t0) + "ms";
+                com.hoverbar.app.BarProbe.onBar(v);
+                return v;
+            }
             int score = 0;
             String entry = entryName(v);
             if ("root_view".equals(entry)) score += 50;
@@ -224,6 +233,17 @@ public final class DouyinPageLogic {
         lastFindDiag = "没认到 最佳=" + (bestDesc.isEmpty() ? "无候选" : bestDesc)
                 + " 遍历=" + visited + " 耗时=" + cost + "ms";
         return null;
+    }
+
+
+    /** 五格里 BottomTab 子类的个数（抖音底栏锚点校验：探针实测 BottomTab x4 + PublishButton）。 */
+    private static int bottomTabChildren(ViewGroup g) {
+        int n = 0;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c != null && c.getClass().getSimpleName().contains("BottomTab")) n++;
+        }
+        return n;
     }
 
     private static int labelHits(ViewGroup row) {

@@ -1,5 +1,58 @@
 # HoverBar 状态
 
+## 0.2.84（2026-12-23）9 家探针锚点写进代码 + 探针落点补全（9 家/QQ/YouTube）+ 显隐日志毫秒与来源
+
+依据：logs/device-log.txt（2026-12-23 22:02:35 上传）里 9 家「底栏探针」那一行：
+- 丝目 android.widget.LinearLayout#layoutTabs 5 格
+- Instagram TouchInterceptorLinearLayout#tab_bar 5 格
+- 陌陌 android.widget.LinearLayout#tabwidget 5 格
+- 联通 MainTabView#main_tab_layout（内层 LinearLayout 7 项，含 main_tab_home_parent_layout 等）
+- 得物 TabLinearLayout#ll_tabs 4 格
+- 拼多多 PddTabView#pdd 5 格（PddTabPlaceholderLayout#pdd 同 id）
+- 闲鱼 android.widget.LinearLayout#indicator_itmes 5 格
+- 微信 LauncherUIBottomTabView#huj（原本就按类名认）
+- 抖音 android.widget.LinearLayout#root_view 5 格（BottomTab x4 + PublishButton）
+
+### 1. 底栏锚点写进各家自己的控制器（每家一份，不跨家共用）
+
+新增 `BAR_ANCHOR`（类名#资源id，整串小写比较）+ `findExactAnchor`：
+- 拼多多、得物、闲鱼、陌陌、丝目、联通、Instagram 各写自己那一条，认栏第一步先直取，
+  仍要过 `looksLikeBottomBar` + `Hosts.rejectBarCandidate` 两道校验（不认错顶部 tab）。
+- 抖音：`DouyinPageLogic.findBar` 加锚点快路径 —— `root_view` + 5 格 + 子类 `BottomTab` >= 3
+  才认（防普通 LinearLayout 撞 id），认到即返回，不再走完整打分扫树。
+- 微信：原本就按 `LauncherUIBottomTabView` 类名认（探针实证一致，未改）。
+- 精确认栏覆盖：以上 7 家 + 抖音 + 微信 + QQ（QQTabLayout）+ YouTube（PivotBar）= 11 家。
+
+### 2. 探针落点补全（上一轮 9 家没触发的原因）
+
+`BarProbe.onBar` 原来只挂在 `findTabLayoutByShape` / `findBarByChildren` 的返回点，
+`findByHints` 命中（含 exact 类名）是提前 return，探针从来走不到 —— 所以小红书、淘宝、贴吧、
+阿里云盘、腾讯先锋、番茄、快手、京东、支付宝、QQ、YouTube 都没记上。
+现在 18 家通用控制器 `findTabLayout` 的每个返回点都调 `BarProbe.onBar(结果)`
+（SEEN 去重，同一条栏一次运行只记一条）；支付宝 `findAlipayTabWidget` 返回点补上；
+QQ `findTabLayout` 两个返回点补上。探针仍只跟详细日志开关，默认一个字不记。
+
+### 3. 显隐日志加毫秒时间 + 触发来源（18 家通用控制器）
+
+`tick` 起点记 `tickT0`，收起/恢复两行日志改成：
+`Dock 收起（原因）hideCost=Nms source=钩子信号/扫描` / `Dock 恢复显示 okCost=Nms source=…`。
+（微信、抖音原本就有 hideCost/显隐延迟/来源。）
+
+### 验证
+
+- 本地 javac 全量 581 源：248 条错误与改动前完全一致（全是缺 libxposed 接口的既有错误），改动文件零新增。
+- 真机未验（无宿主真机）；CI 出包后核对 versionCode/versionName 与签名。
+- 保护清单未动：只加了锚点常量/落点/日志行，评论、首页按钮、内容铺底、选中胶囊、橙钮、汉堡、短剧逻辑一行没碰。
+
+### 还没做完的（下一轮继续，按文件十二节）
+
+- 其余 10 家认栏锚点：等这次修复后的探针行（小红书、淘宝、贴吧、阿里云盘、腾讯先锋、番茄、快手、京东、支付宝、QQ）。
+- 抖音扫描换钩子：显隐已接原生页面/评论面板信号，整树 `scanState` 还在（本次只加了锚点快路径）。
+- 淘宝购物车结算栏、番茄底栏背景层、快手商城/回顶、陌陌直播/小宇宙角标、抖音 4dp 抬高与右竖列：仍要真机日志/截图。
+- 按钮抬高 / 角标换钩子：未开始（21 家）。
+- 4 家壳（支付宝 bundle / 联通 Hybrid / 丝目·电信）：静态类名无解。
+- 版本对齐：Instagram 460 / YouTube 21.51.370 / 腾讯先锋 8.0.0.7029501 仍拿不到包。
+
 ## 0.2.83（2026-12-23）探针补到 21 家 + 锚点全量复核（最新 5 个新包）+ 底栏候选扫描定论
 
 ### 1. 探针补全
