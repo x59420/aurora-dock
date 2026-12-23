@@ -11171,6 +11171,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (ok && bottom > bestBottom) {
                     bestBottom = bottom;
                     best = g;
+                    com.hoverbar.app.BarProbe.onBar(g);
                 }
             }
             for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
@@ -11283,6 +11284,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (score > bestScore) {
                     bestScore = score;
                     best = g;
+                    com.hoverbar.app.BarProbe.onBar(g);
                 }
             }
             for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));

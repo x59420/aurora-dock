@@ -4377,6 +4377,7 @@ public final class QqDockController {
                     }
                 } else if (best == null) {
                     best = g;
+                    com.hoverbar.app.BarProbe.onBar(g);
                 }
             }
             int n = g.getChildCount();

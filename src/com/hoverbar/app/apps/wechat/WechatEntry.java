@@ -539,11 +539,8 @@ public final class WechatEntry {
         }
         String[] backPages = {
                 "com.tencent.mm.ui.LauncherUI",
-                "com.tencent.mm.ui.chatting.ChattingMainUI",
                 "com.tencent.mm.ui.chatting.ChattingUI",
-                "com.tencent.mm.ui.chatting.ChattingUIProxyUI",
                 "com.tencent.mm.ui.FindMoreFriendsUI",
-                "com.tencent.mm.ui.AddMoreFriendsUI",
         };
         for (String name : backPages) {
             try {
@@ -1133,12 +1130,9 @@ public final class WechatEntry {
      */
     private static void hookNonHostPages(ClassLoader cl) {
         String[] pages = {
-                "com.tencent.mm.ui.chatting.ChattingMainUI",
                 "com.tencent.mm.ui.chatting.ChattingUI",
-                "com.tencent.mm.ui.chatting.ChattingUIProxyUI",
                 "com.tencent.mm.plugin.profile.ui.ContactInfoUI",
                 "com.tencent.mm.ui.FindMoreFriendsUI",
-                "com.tencent.mm.ui.AddMoreFriendsUI",
         };
         int count = 0;
         String[] early = {"onCreate", "onStart", "onResume"};
