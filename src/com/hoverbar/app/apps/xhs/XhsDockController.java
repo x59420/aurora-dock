@@ -2977,6 +2977,7 @@ public final class XhsDockController {
         MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("Dock:Dock 已挂上（" + describe(bar) + "）");
+        com.hoverbar.app.Evidence.ok("替换", 0L, "attach", describe(bar));
         // 0.1.156：把这家走的是哪条策略写进日志。联通 / 电信这种「装上去没反应」的宿主，
         // 有这一行就能一眼看出是没认到底栏，还是认到了但走的路线不对。
         try {
@@ -3506,6 +3507,8 @@ public final class XhsDockController {
                 Glass.log("Dock:Dock 收起（" + h.lastWhy + "）hideCost="
                         + (SystemClock.uptimeMillis() - tickT0) + "ms source="
                         + (h.hardHide ? "钩子信号" : "扫描"));
+                com.hoverbar.app.Evidence.ok("显隐", SystemClock.uptimeMillis() - tickT0,
+                        (h.hardHide ? "钩子信号" : "扫描"), act.getClass().getName());
                 hide(act, h);
                 if ("左侧侧边栏打开".equals(h.lastWhy)) h.sheetHidden = true;
                 h.hiddenSince = 0L;
@@ -3529,6 +3532,8 @@ public final class XhsDockController {
             Glass.log("Dock:Dock 恢复显示 okCost="
                     + (SystemClock.uptimeMillis() - tickT0) + "ms source="
                     + (h.hardHide ? "钩子信号" : "扫描"));
+            com.hoverbar.app.Evidence.ok("显隐", SystemClock.uptimeMillis() - tickT0,
+                    (h.hardHide ? "钩子信号" : "扫描"), act.getClass().getName());
             h.lastFlipAt = SystemClock.uptimeMillis();
         }
         h.okStreak = 0;
@@ -8390,6 +8395,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                         h.pullCount++;
                     }
                     Glass.log("Dock:内容铺到底栏下面（负底边距 " + bh + "px，第 " + (level + 1) + " 层）");
+                    com.hoverbar.app.Evidence.ok("铺底", 0L, "hook:pull", "level" + (level + 1));
                     return true;
                 }
                 cur = parent;
@@ -8491,6 +8497,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             h.pullFirstAt = android.os.SystemClock.uptimeMillis();
             Glass.log("Dock:内容铺到底栏下面（根层让位 " + bh + "px，"
                     + best.getClass().getSimpleName() + "）");
+            com.hoverbar.app.Evidence.ok("铺底", 0L, "hook:pull", best.getClass().getName());
             return true;
         } catch (Throwable t) {
             return false;
@@ -10490,6 +10497,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         }
         boolean fresh = !XhsSelfMask.backgroundCleared(v);
         if (fresh) Glass.log("Dock:底栏底色摘掉 " + why);
+        com.hoverbar.app.Evidence.ok("去底色", 0L, "hook:bgClear", why);
         XhsSelfMask.clearBackground(v);
         if (fresh && h != null && v != h.bar && v != h.blur
                 && !h.bgCleared.contains(v) && h.bgCleared.size() < 80) {
@@ -12296,6 +12304,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setBadgeTexts(badgeTexts);
                 iso.setBadgeImages(badgeImages);
                 Glass.log("Dock:角标=" + java.util.Arrays.toString(badges));
+                com.hoverbar.app.Evidence.ok("角标", 0L, "hook:badge", "Dock");
             }
 
             // 「＋」：抖音 / 快手是右边一颗独立的实色按钮；贴吧是排在中间那一格的实色块。

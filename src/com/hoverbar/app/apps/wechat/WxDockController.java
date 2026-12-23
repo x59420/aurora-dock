@@ -680,6 +680,8 @@ public final class WxDockController {
         suppress(true);
         Glass.log("底栏:聊天进入，当帧收起 source=" + source + " wasVisible=" + wasVisible
                 + " hideCost=" + (SystemClock.uptimeMillis() - enterT0) + "ms");
+        com.hoverbar.app.Evidence.ok("显隐", SystemClock.uptimeMillis() - enterT0, "hook:" + source,
+                act.getClass().getName());
       } catch (Throwable t) {
         Glass.warnOnce("wx-chat-enter", "聊天进入信号处理失败 source=" + source + ": " + t);
       }
@@ -885,6 +887,8 @@ public final class WxDockController {
             lockShow(host, 900L);
             Glass.log("底栏:点击同帧收起 source=" + source
                     + " hideCost=" + (SystemClock.uptimeMillis() - t0) + "ms");
+            com.hoverbar.app.Evidence.ok("显隐", SystemClock.uptimeMillis() - t0, "hook:" + source,
+                    host.getClass().getName());
         } catch (Throwable t) {
             Glass.warnOnce("wx-click-signal", "点击显隐信号失败: " + t);
         }
@@ -1026,6 +1030,8 @@ public final class WxDockController {
         latchBackReturn(act);
         Glass.log("底栏:返回同帧摆回 source=" + source
                 + " showCost=" + (SystemClock.uptimeMillis() - t0) + "ms");
+        com.hoverbar.app.Evidence.ok("显隐", SystemClock.uptimeMillis() - t0, "hook:" + source,
+                act.getClass().getName());
         // 预备口径：摆回只是翻转常驻玻璃层（帧/几何/图标/角标在
         // 聊天期间轮询一直备着，采样停在进聊天前的首页帧，摆回第一
         // 帧就是对的）。验证轮询（全扫+角标刷新）是点击后的准备活，
@@ -1197,6 +1203,8 @@ public final class WxDockController {
         }
         Glass.log("底栏:聊天退场，Dock 当帧摆回（不等轮询） elapsed="
                 + (leaveAt > 0L ? (SystemClock.uptimeMillis() - leaveAt) + "ms" : "unknown"));
+        com.hoverbar.app.Evidence.ok("显隐", leaveAt > 0L ? SystemClock.uptimeMillis() - leaveAt : 0L,
+                "hook:chatLeave", act.getClass().getName());
         return true;
     }
 
@@ -1616,6 +1624,8 @@ public final class WxDockController {
                         && showNowSoft(act)) {
                     Glass.log("底栏:首页resume，Dock 同帧摆回 source=host-resume"
                             + " showCost=" + (SystemClock.uptimeMillis() - t0) + "ms");
+                    com.hoverbar.app.Evidence.ok("显隐", SystemClock.uptimeMillis() - t0, "hook:host-resume",
+                            act.getClass().getName());
                 }
             }
             kickShow(act, 0L);
@@ -1829,6 +1839,7 @@ public final class WxDockController {
         setShield(from, false);
         lockShow(from, 150L);
         Glass.log("底栏:发起新页面，提前收起");
+        com.hoverbar.app.Evidence.ok("显隐", 0L, "hook:onLeaving", from.getClass().getName());
     }
 
     /** 立刻收起 Dock（不拆玻璃层，回来还能接着用）。 */

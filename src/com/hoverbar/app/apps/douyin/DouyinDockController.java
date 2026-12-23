@@ -514,6 +514,7 @@ public final class DouyinDockController {
                         + " 失败=" + lastFail);
             } else {
                 Glass.log("抖音:Dock 已挂载，原生底栏 " + describe(bar));
+                com.hoverbar.app.Evidence.ok("替换", 0L, "attach", describe(bar));
             }
             return true;
         } catch (Throwable t) {
@@ -1375,6 +1376,7 @@ public final class DouyinDockController {
     }
 
     private static void show(Activity act, Holder h) {
+        com.hoverbar.app.Evidence.ok("显隐", 0L, "show", act.getClass().getName());
         // 先压原生栏再显 Dock：顺序反了返回第一帧原生露头。
         DouyinSelfMask.mask(h.bar);
         if (h.layer != null && h.layer.view() != null)
@@ -1447,6 +1449,7 @@ public final class DouyinDockController {
     }
 
     private static void hide(Activity act, Holder h) {
+        com.hoverbar.app.Evidence.ok("显隐", 0L, "hide", act.getClass().getName());
         h.secondaryHidden = false;
         if (h.layer != null && h.layer.view() != null) {
             h.layer.view().animate().cancel();

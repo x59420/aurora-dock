@@ -1268,6 +1268,7 @@ public final class QqDockController {
     }
 
     private static void show(Activity act, Holder h) {
+        com.hoverbar.app.Evidence.ok("显隐", 0L, "show", act.getClass().getName());
         h.drawerHidden = false;
         try {
             h.layer.view().setVisibility(View.VISIBLE);
@@ -1290,6 +1291,7 @@ public final class QqDockController {
     }
 
     private static void hide(Activity act, Holder h) {
+        com.hoverbar.app.Evidence.ok("显隐", 0L, "hide", act.getClass().getName());
         try {
             h.lastHideAt = SystemClock.uptimeMillis();
             View v = h.layer.view();
@@ -1634,6 +1636,7 @@ public final class QqDockController {
         MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("QQ:Dock 已挂上（" + describe(bar) + "）");
+        com.hoverbar.app.Evidence.ok("替换", 0L, "attach", describe(bar));
         return true;
     }
 

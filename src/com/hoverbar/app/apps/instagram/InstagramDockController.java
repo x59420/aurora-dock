@@ -1807,6 +1807,7 @@ public final class InstagramDockController {
 
     private static void show(Activity act, Holder h) {
         h.lastShowAt = SystemClock.uptimeMillis();
+        com.hoverbar.app.Evidence.ok("显隐", 0L, "show", act.getClass().getName());
         // 拼多多：摆出来之后这一段时间内不许被软判据收掉（抗闪）。
         if (Hosts.noContentSwap(act.getPackageName())) {
             h.showGuardUntil = h.lastShowAt + 1500L;
@@ -1894,6 +1895,7 @@ public final class InstagramDockController {
         InstagramLayoutGuard.suspendAll();
         try {
             h.lastHideAt = SystemClock.uptimeMillis();
+            com.hoverbar.app.Evidence.ok("显隐", 0L, "hide", act.getClass().getName());
             // 扇形跟着一起合上：下次出来先从一颗球开始。
             h.fanOpen = false;
             h.fanOpenAt = 0L;
@@ -3368,6 +3370,7 @@ public final class InstagramDockController {
         MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("Dock:Dock 已挂上（" + describe(bar) + "）");
+        com.hoverbar.app.Evidence.ok("替换", 0L, "attach", describe(bar));
         // 0.1.156：把这家走的是哪条策略写进日志。联通 / 电信这种「装上去没反应」的宿主，
         // 有这一行就能一眼看出是没认到底栏，还是认到了但走的路线不对。
         try {
@@ -8927,6 +8930,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                         h.pullCount++;
                     }
                     Glass.log("Dock:内容铺到底栏下面（负底边距 " + bh + "px，第 " + (level + 1) + " 层）");
+                    com.hoverbar.app.Evidence.ok("铺底", 0L, "hook:pull", "level" + (level + 1));
                     return true;
                 }
                 cur = parent;
@@ -9028,6 +9032,7 @@ public static void takeOverBand55(Activity act, Holder h) {
             h.pullFirstAt = android.os.SystemClock.uptimeMillis();
             Glass.log("Dock:内容铺到底栏下面（根层让位 " + bh + "px，"
                     + best.getClass().getSimpleName() + "）");
+            com.hoverbar.app.Evidence.ok("铺底", 0L, "hook:pull", best.getClass().getName());
             return true;
         } catch (Throwable t) {
             return false;
@@ -10983,6 +10988,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         }
         boolean fresh = !InstagramSelfMask.backgroundCleared(v);
         if (fresh) Glass.log("Dock:底栏底色摘掉 " + why);
+        com.hoverbar.app.Evidence.ok("去底色", 0L, "hook:bgClear", why);
         InstagramSelfMask.clearBackground(v);
         if (fresh && h != null && v != h.bar && v != h.blur
                 && !h.bgCleared.contains(v) && h.bgCleared.size() < 80) {
@@ -12819,6 +12825,7 @@ public static void takeOverBand55(Activity act, Holder h) {
                 iso.setBadgeTexts(badgeTexts);
                 iso.setBadgeImages(badgeImages);
                 Glass.log("Dock:角标=" + java.util.Arrays.toString(badges));
+                com.hoverbar.app.Evidence.ok("角标", 0L, "hook:badge", "Dock");
             }
 
             // 「＋」：抖音 / 快手是右边一颗独立的实色按钮；贴吧是排在中间那一格的实色块。

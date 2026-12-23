@@ -55,6 +55,7 @@ public final class BarProbe {
                     + " " + detail
                     + " 节点=" + st[0] + " 贴底=" + st[1] + " 宽合格=" + st[2]
                     + " 矮合格=" + st[3] + " 格子候选=" + st[4]);
+            Evidence.fail("认栏", 0L, "识别", cls + " " + detail);
         } catch (Throwable ignored) {
         }
     }
@@ -117,6 +118,7 @@ public final class BarProbe {
                     + " 尺寸=" + dp(bar, bar.getWidth()) + "x" + dp(bar, bar.getHeight()) + "dp"
                     + " 子项=" + (g == null ? 0 : g.getChildCount())
                     + " 树=" + tree(bar));
+            Evidence.ok("认栏", 0L, "识别", key);
         } catch (Throwable ignored) {
         }
     }
