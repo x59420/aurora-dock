@@ -1,5 +1,52 @@
 # HoverBar 状态
 
+## 0.2.96（2026-12-24）按钮抬高证据日志（15 家）+ 清单一次性对账 170 项（累计 210/845 = 24.9%）
+
+### 一、按钮抬高证据日志（只加日志，不改任何判据/行为）
+
+清单总规矩「各子项日志行格式」要求「抬高」类也有 `<家> 抬高 结果=… 来源=… 详情=…` 行。
+此前 140 条 Evidence 只覆盖 认栏/替换/显隐/铺底/去底色/角标，抬高一条没有。本版在各家
+「抬到 Dock 上方 4dp」算完并落到控件上之后的既有去重日志点补 `Evidence.ok("抬高", 0, "hook:raise", <明细>)`：
+
+| 家 | 抬高落点（文件:函数） | 明细 |
+|---|---|---|
+| 支付宝 | AlipayChrome.raiseAnchoredControls（bottomMargin 抬 4dp） | 锚底控件明细（→目标底） |
+| 阿里云盘 | AliyunChrome.liftFab（+ 创建钮 translationY） | sig + rawBottom |
+| 得物 | DewuChrome.applyInner（滚动容器 padding 补 4dp） | pad 原→补 |
+| 番茄 | FanqieChrome.compensateFabs（右下悬浮） | hits + 目标底边 |
+| 快手 | KuaishouChrome.liftCouponStrip / liftControls | 领券条量 / 控件数+量 |
+| 陌陌 | MomoChrome（悬浮按钮） | hits + 目标底边 |
+| 拼多多 | PddChrome（悬浮按钮） | 上抬数 + 格 + 目标底边 + 来源 |
+| 淘宝 | TaobaoChrome（购物车结算栏 / 领券横条） | 目标底 + dockTop |
+| 联通 | UnicomChrome（回顶悬浮钮 / pill） | 上抬数 + 目标底边 |
+| Instagram | InstagramExtend（Reels 控件统一上抬） | 上抬 px + 目标底边 |
+| 丝目 | SimuChrome（首页抬高） | 选中格 + 补内边距 + reserve |
+| 贴吧 | TiebaChrome（管理按钮） | 上抬数 + target + lift（该家间隙 10dp，2026-12-16 用户定，未改） |
+| YouTube | YoutubeChrome（页脚） | dockTop + 页脚行 |
+| 电信 | TelecomChrome.raiseAnchoredControls（锚底控件） | 抬高数（okOnce） |
+| 抖音 | DouyinDockController（视频控件抬高） | 既有 raiseDiag 同一句 |
+
+### 二、清单 v2 对账（本轮勾 170 项，全部代码证据，真机未验）
+
+- 认栏锚点定死 16（除淘宝已勾、电信）
+- 替换成Dock 17、内容铺底 17、冷启动认栏 17
+- 只摘底栏层 16、当场去掉 16（京东按其清单是「删」不是「做」，不勾）
+- 形态位置 17（IsoOverlay.BadgeRing：BADGE_DOT_DP=8 / BADGE_HEIGHT_DP=15 / badgeInkAnchor 墨迹右上）
+- 逐页面列明 21（逐家从 `apps/<app>/<App>Pages.java` 的 hasLiquidTabRules / coversBarHides /
+  feedCollapseNames / videoTabNames 读出来写进清单）
+- 子项全勾后父项同步勾 33（底栏认准/替换 17 + 去底色 16）
+
+### 三、没动的（逐条对账）
+
+- 删扫描 / 删轮询 / 删几何判据：未动（轮询 tick 还驱动遮挡/采样/角标兜底，换钩子前不能删）。
+- 逐格钩子镜像、逐个钩子抬高：未动（解析仍是各家 badgeOf；抬高仍是 preDraw/扫描驱动）。
+- 对着原生核对效果、真机验证：无真机，未验、未勾。
+
+### 验证
+
+- 本地 javac 全量 601 源（android-35 android.jar）：248 条错误，与 0.2.95 基线逐条一致（零新增、零减少）。
+- CI 出包 v0.2.96；真机未验。
+
 ## 0.2.95（2026-12-24）角标信号钩子补齐写入点（18 家 3→10）+ 陌陌直播/小宇宙角标进门
 
 依据：清单第 18 节·角标「消息+直播+小宇宙，不加首页/更多；直播/小宇宙这次接上」+ 各家角标「逐格列明」
