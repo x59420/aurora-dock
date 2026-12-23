@@ -1328,6 +1328,10 @@ public final class FanqieChrome {
             Glass.log("Dock:番茄右下悬浮上抬=" + hits
                     + " 量=" + totalAmt + "px 目标底边=" + st.targetBottom
                     + " 候选" + detail);
+            if (hits > 0) {
+                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                        "番茄右下悬浮 hits=" + hits + " 目标底边=" + st.targetBottom);
+            }
         }
         return hits;
     }

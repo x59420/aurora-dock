@@ -362,6 +362,10 @@ public final class MomoChrome {
                         + " 近失[尺寸=" + near[R_SIZE] + " 贴右=" + near[R_RIGHT]
                         + " 底边=" + near[R_BOTTOM] + " 内容=" + near[R_CONTENT]
                         + " 滚动=" + near[R_SCROLL] + " 位移=" + near[R_TY] + "]");
+                if (hits > 0) {
+                    com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                            "陌陌悬浮按钮 hits=" + hits + " 目标底边=" + targetBottom);
+                }
             }
         } catch (Throwable ignored) {
         } finally {

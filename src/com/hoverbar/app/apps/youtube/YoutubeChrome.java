@@ -281,6 +281,10 @@ public final class YoutubeChrome {
             }
             Glass.log("Dock:YouTube页脚 dockTop=" + dockTop + " "
                     + (sb.length() == 0 ? "未认到页脚行" : sb.toString().trim()));
+            if (sb.length() > 0) {
+                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                        "YouTube 页脚 dockTop=" + dockTop + " " + sb.toString().trim());
+            }
         } catch (Throwable ignored) {
         }
     }

@@ -729,6 +729,11 @@ public final class InstagramExtend {
                 Glass.log("Dock:Instagram Reels 控件统一实测上抬=" + liftLatch
                         + "px 目标底边=" + targetBottom
                         + " 最下底边=" + maxBottom);
+                if (liftLatch > 0) {
+                    com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                            "Instagram Reels 上抬=" + liftLatch
+                                    + " 目标底边=" + targetBottom);
+                }
             }
         } catch (Throwable ignored) {
         }

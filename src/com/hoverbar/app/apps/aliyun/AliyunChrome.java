@@ -272,6 +272,9 @@ public final class AliyunChrome {
             Glass.log("Dock:阿里云盘+钮抬高固定 " + sig
                     + " rawBottom=" + rawBottom + " dockTop=" + dockTop
                     + " 父=" + parentName(fab));
+            com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                    "阿里云盘+钮 " + sig + " rawBottom=" + rawBottom
+                            + " dockTop=" + dockTop);
         }
     }
 

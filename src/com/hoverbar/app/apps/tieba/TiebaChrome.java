@@ -313,6 +313,11 @@ public final class TiebaChrome {
                 Glass.log("Dock:贴吧管理按钮上抬=" + matched.size()
                         + " dockTop=" + dockTop + " target=" + targetBottom
                         + " lift=" + liftSum);
+                if (matched.size() > 0) {
+                    com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                            "贴吧管理按钮上抬=" + matched.size()
+                                    + " target=" + targetBottom + " lift=" + liftSum);
+                }
             }
         } catch (Throwable ignored) {
         }

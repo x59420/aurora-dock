@@ -973,6 +973,8 @@ public final class TaobaoChrome {
         TB_CART_LOGGED = true;
         Glass.log("Dock:淘宝购物车已铺底，结算栏钉 Dock 上方（目标底 "
                 + targetBottom + "，dockTop " + dockTop + "）");
+        com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                "淘宝购物车结算栏 目标底=" + targetBottom + " dockTop=" + dockTop);
     }
 
     /** 散件相对组底的偏移：组底钉目标线，各件保持原相对位置。 */
@@ -1572,6 +1574,8 @@ public final class TaobaoChrome {
                 TB_COUPON_LOGGED = true;
                 Glass.log("Dock:淘宝领券横条已抬到 Dock 上方（" + how + "，高 " + strip.getHeight()
                         + "px，Dock 上沿 " + dockTop + "，目标底边 " + desiredBottom + "）");
+                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                        "淘宝领券横条 " + how + " 目标底边=" + desiredBottom);
             }
         }
         // 位移以后要能画到底栏那一条里，上面 6 层祖先放开裁剪。

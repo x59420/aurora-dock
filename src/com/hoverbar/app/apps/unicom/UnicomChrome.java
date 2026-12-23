@@ -646,6 +646,11 @@ public final class UnicomChrome {
             Glass.log("Dock:联通悬浮按钮上抬=" + matched.size()
                     + " 量=" + maxApplied + "px 目标底边=" + targetBottom
                     + " dockTop=" + dockTop + detail + pillNear);
+            if (matched.size() > 0) {
+                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                        "联通悬浮按钮上抬=" + matched.size()
+                                + " 目标底边=" + targetBottom);
+            }
         }
     }
 

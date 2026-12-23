@@ -143,6 +143,9 @@ public final class DewuChrome {
                         + " " + v.getWidth() + "x" + v.getHeight()
                         + " pad " + sv.origPad + "→" + desired
                         + "px（末项可滚到 Dock 上方 4dp）");
+                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                        v.getClass().getSimpleName() + " pad " + sv.origPad
+                                + "→" + desired + " 目标底 " + targetBottom);
             }
         }
     }

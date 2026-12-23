@@ -1158,6 +1158,11 @@ public final class TelecomChrome {
             }
         } catch (Throwable ignored) {
         }
+        if (st.raised.size() > 0) {
+            com.hoverbar.app.Evidence.okOnce("抬高|telecom|" + st.raised.size(),
+                    "抬高", 0L, "hook:raise",
+                    "电信锚底控件 抬高数=" + st.raised.size());
+        }
         // 不在本趟扫描内（切格/离树/结构变化）的抬高还原，防串格。
         Iterator<Map.Entry<View, int[]>> it = st.raised.entrySet().iterator();
         while (it.hasNext()) {

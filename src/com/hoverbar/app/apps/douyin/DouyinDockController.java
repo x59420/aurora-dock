@@ -1238,6 +1238,7 @@ public final class DouyinDockController {
             if (!raiseDiag.equals(h.lastRaiseDiag)) {
                 h.lastRaiseDiag = raiseDiag;
                 Glass.log("抖音:控件抬高 " + raiseDiag);
+                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise", raiseDiag);
             }
             if (now - h.lastTabsAt >= 500L) {
                 h.lastTabsAt = now;

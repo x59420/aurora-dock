@@ -428,6 +428,9 @@ public final class AlipayChrome {
                     + " 明细:" + (detail.length() == 0 ? "无" : detail)
                     + " 锚底抬=" + (raisedDetail.length() == 0
                             ? "无" : raisedDetail));
+            if (raisedDetail.indexOf('→') >= 0) {
+                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise", raisedDetail);
+            }
         }
     }
 

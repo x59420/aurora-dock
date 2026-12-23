@@ -1145,6 +1145,10 @@ public final class KuaishouChrome {
                     + " 量=" + lift + " target=" + targetBottom
                     + " 本体bg=" + (best != null && best.getBackground() != null ? 1 : 0)
                     + " 高=" + (best == null ? 0 : best.getHeight()));
+            if (best != null) {
+                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                        "快手商城领券条 量=" + lift + " target=" + targetBottom);
+            }
         }
     }
 
@@ -1378,6 +1382,11 @@ public final class KuaishouChrome {
                     + " 最上底边=" + (topLiftedBottom == Integer.MAX_VALUE
                             ? -1 : topLiftedBottom)
                     + " 类=" + candNames);
+            if (liftedCount > 0) {
+                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                        "快手控件上抬=" + liftedCount + " 量=" + liftSample
+                                + " target=" + targetBottom);
+            }
         }
     }
 

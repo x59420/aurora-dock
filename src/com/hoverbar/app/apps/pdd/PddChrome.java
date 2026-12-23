@@ -626,6 +626,12 @@ public final class PddChrome {
                         + " 扫=" + visited + (visited >= 8000 ? "(预算耗尽)" : "")
                         + " 候选" + candInfo
                         + (nearMiss.isEmpty() ? "" : " 近失" + nearMiss));
+                if (matched.size() > 0) {
+                    com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
+                            "拼多多悬浮按钮上抬=" + matched.size() + " 格=" + pddTab
+                                    + " 目标底边=" + targetBottom
+                                    + " 目标来源=" + targetSrc);
+                }
             }
         } catch (Throwable ignored) {
         }
