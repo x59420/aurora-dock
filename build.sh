@@ -17,6 +17,15 @@ if [ -n "$GRADLE_VERSION_NAME" ] && [ -n "$GRADLE_VERSION_CODE" ] && [ -f "$PROP
   echo "== module.prop 同步：$GRADLE_VERSION_NAME / $GRADLE_VERSION_CODE =="
 fi
 
+# 宿主进程里读不到模块 APK 的 versionName（0.2.87 日志就是 0.1.16），日志版本号
+# 会落到 Glass.VER_FALLBACK 这个写死的常量上。打包前跟 gradle 版本号同步，
+# 以后日志里看到的永远是这一版的真实版本号。
+GLASS_FILE="src/com/hoverbar/app/Glass.java"
+if [ -n "$GRADLE_VERSION_NAME" ] && [ -f "$GLASS_FILE" ]; then
+  sed -i "s/static final String VER_FALLBACK = \"[^\"]*\";/static final String VER_FALLBACK = \"$GRADLE_VERSION_NAME\";/" "$GLASS_FILE"
+  echo "== Glass.VER_FALLBACK 同步：$GRADLE_VERSION_NAME =="
+fi
+
 # backdrop 2.0.2 要求 compileSdk 37.2+；CI workflow 只装了 37.0 平台，这里补装 37.2
 # （workflow 文件推不了，sdkmanager 在 runner 上可用，license 已在 workflow 接受）。
 if command -v sdkmanager >/dev/null 2>&1; then

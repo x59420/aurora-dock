@@ -22,8 +22,20 @@ import java.lang.reflect.Method;
  */
 public final class TaobaoNativePages {
 
-    /** 主页面 Activity（官方包 实证存在）。 */
+    /**
+     * 主页面 Activity。
+     *
+     * 0.2.88：用户 12-24 03:08 日志里只有一行
+     * 「Dock:attach 跳过 页=com.taobao.tao.welcome.Welcome 原因=非主页面 homeResolved=true」
+     * —— 淘宝真正承载首页那排 tab 的 Activity 是 welcome.Welcome（启动后直接停在里面），
+     * TBMainActivity 只挂在类型表里、没被拉起来。以前主页面只认 TBMainActivity，
+     * 于是淘宝永远被这道闸挡在门外，认栏一次都没被调用。两个都算主页面。
+     */
     public static final String MAIN = "com.taobao.tao.TBMainActivity";
+    public static final String HOME_WRAPPER = "com.taobao.tao.welcome.Welcome";
+
+    /** 主页面容器集合（TBMainActivity / Welcome 都算主页；二级页仍是别的 Activity）。 */
+    private static final String[] HOME_ACTS = {MAIN, HOME_WRAPPER};
 
     private static final String[] ENTER = {"onCreate", "onStart", "onResume"};
     private static final String[] LEAVE = {"onPause", "onStop", "onDestroy"};
@@ -41,11 +53,20 @@ public final class TaobaoNativePages {
     public static void hook(ClassLoader cl) {
         if (hooked) return;
         hooked = true;
-        int n = hookActivity(cl, MAIN);
+        int n = 0;
+        java.util.List<String> hookedNames = new java.util.ArrayList<String>();
+        for (String cn : HOME_ACTS) {
+            int c = hookActivity(cl, cn);
+            if (c > 0) {
+                n += c;
+                hookedNames.add(cn.substring(cn.lastIndexOf('.') + 1) + "×" + c);
+            }
+        }
         int frag = hookCommentFragments(cl);
         resolved = n > 0;
         Glass.log("淘宝:原生页面钩子 " + (n > 0 ? "挂上" : "没挂上，退回扫描") + " ("
-                + MAIN + ", " + n + " 个生命周期方法) 评论面板信号="
+                + (hookedNames.isEmpty() ? "无" : android.text.TextUtils.join("/", hookedNames))
+                + ", " + n + " 个生命周期方法) 评论面板信号="
                 + (frag > 0 ? ("挂上/" + frag) : "没挂上，退回扫描"));
     }
 
@@ -94,7 +115,12 @@ public final class TaobaoNativePages {
 
     /** 该类名是否就是主页面 Activity（官方包实证的类名，完全相等）。 */
     public static boolean isMainClass(Activity act) {
-        return act != null && MAIN.equals(act.getClass().getName());
+        if (act == null) return false;
+        String cn = act.getClass().getName();
+        for (String e : HOME_ACTS) {
+            if (e.equals(cn)) return true;
+        }
+        return false;
     }
 
     /** 主页面类名在宿主里确认存在过（hook 挂上了）。没确认就不许拿它否掉别的页。 */

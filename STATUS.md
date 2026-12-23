@@ -1,5 +1,49 @@
 # HoverBar 状态
 
+## 0.2.88（2026-12-24）淘宝主页面容器按日志补 Welcome（第 6 节·认栏前置）+ 日志版本号兜底同步
+
+依据：用户 0.2.87 淘宝日志（12-24 03:08，33 行）+ 细版清单 v2（`docs/checklist-v2.md`）。
+
+### 1. 淘宝：主页面容器补 `com.taobao.tao.welcome.Welcome`（卡点定因）
+
+日志只有一行态度明确：
+
+```
+Dock:attach 跳过 页=com.taobao.tao.welcome.Welcome 原因=非主页面 homeResolved=true
+```
+
+`homeResolved=true` = `TBMainActivity` 类名解析成功；但那只是一个类型表里的类，
+**真正承载首页 tab 的是 `welcome.Welcome`**，启动后一直停在它里面。以前 `isHomeFor`
+只认 `TBMainActivity`，于是淘宝每一页都被这道闸挡在门外 —— 0.2.84/86/87 三轮日志
+淘宝一行 `Dock:认栏调用` 都没有，根子在这。
+
+改动（`apps/taobao/TaobaoNativePages.java`）：
+- 新增 `HOME_WRAPPER = "com.taobao.tao.welcome.Welcome"`，`HOME_ACTS = {TBMainActivity, Welcome}`；
+- `hook()` 两个都挂生命周期方法，日志逐类打印挂上的方法数；
+- `isMainClass()` 两个都算主页面；二级页仍是别的 Activity，`isHomeFor` 照拦。
+
+### 2. 日志版本号：`Glass.VER_FALLBACK` 同步进构建脚本
+
+0.2.87 的日志每行都是 `HoverBar 0.1.16` —— 宿主进程里 `versionFromApk()` 读不到模块 APK
+（`CodeSource` 为空）就落到了写死的兜底常量 `0.1.16`，碰上排查容易误判装的是旧版。
+现在 `build.sh` 打包前把 `Glass.VER_FALLBACK` 跟 gradle 的 `versionName` 同步
+（和 module.prop 同一条做法），源码里同步成 `0.2.88`。以后日志里看到的永远是真实版本号。
+
+### 验证
+
+- 本地 javac 全量 582 源（android-37.0）：**248 条错误，与 0.2.87 基线完全一致**，
+  改动的 `TaobaoNativePages.java` / `Glass.java` 零新增错误。
+- CI 出包 v0.2.88；**真机未验**（无淘宝真机）。
+- 装上看两行：`淘宝:原生页面钩子 挂上 (TBMainActivity×4/Welcome×4 …)`、
+  `Dock:attach 跳过 页=…` 不再把 Welcome 当非主页面，接着应有 `Dock:认栏调用 页=…` 与 `底栏探针 …`。
+
+### 还没做完的（同清单 v2）
+
+- 淘宝：等新日志里的 `底栏探针` 行拿到「类名#资源id」锚点（清单第 6 节）。
+- 第 3 节（扫描轮询归零）、第 4 节（按钮抬高/角标换钩子）、第 5 节（电信壳）、
+  第 7 节（对着原生核对）、第 8 节（真机验证）：与 0.2.87 同，未动。
+
+
 ## 0.2.87（2026-12-24）3 家锚点按 0.2.86 日志写进代码（阿里云盘 / 快手 / 支付宝）+ 淘宝 attach 闸门诊断 + 认栏失败改警告级
 
 依据：用户 0.2.86 日志（02:12 上传，`logs/device-log.txt`）+ 21 家细版清单（`docs/checklist.md`）。
