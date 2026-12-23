@@ -3916,6 +3916,13 @@ public final class WxDockController {
         }
     };
 
+    /** 0.2.97：宿主底栏类写入角标（LauncherUIBottomTabView.k/j/i/l 数字、f/h 红点）回调。 */
+    static void onNativeBadgePulse(String source) {
+        if (badgeSignalPending) return;
+        badgeSignalPending = true;
+        MAIN.post(BADGE_SIGNAL_RUN);
+    }
+
     /** 由 WxBadgeSignal 的宿主写入钩子回调（主线程）。只认底栏格子子树里的改动。 */
     static void onNativeBadgeChanged(View v) {
         if (v == null) return;
@@ -4015,6 +4022,17 @@ public final class WxDockController {
             IconCache cache;
             synchronized (ICONS) { cache = ICONS.get(act); }
             boolean settling = cache != null && SystemClock.uptimeMillis() < cache.settleAt;
+            try {
+                boolean badgeChanged = cache == null || cache.badges == null
+                        || !java.util.Arrays.equals(cache.badges, badges)
+                        || !java.util.Arrays.equals(cache.badgeTexts, badgeTexts)
+                        || !java.util.Arrays.equals(cache.badgeImages, badgeImages);
+                if (badgeChanged) {
+                    com.hoverbar.app.Evidence.ok("角标", 0L, "hook:badge",
+                            "Dock " + java.util.Arrays.toString(badges));
+                }
+            } catch (Throwable ignored) {
+            }
             if (cache != null && cache.layer == iso && cache.count == count
                     && cache.icons != null && perfSettlingR) {
                 // 性能优化：沉降期只同步选中格，图标重建延后到沉降后。

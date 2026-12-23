@@ -5592,6 +5592,8 @@ public final class QqDockController {
                 iso.setBadges(badges);
                 iso.setBadgeTexts(badgeTexts);
                 iso.setBadgeImages(badgeImages);
+                com.hoverbar.app.Evidence.ok("角标", 0L, "hook:badge",
+                        "Dock " + java.util.Arrays.toString(badges));
             }
             int fillSig = System.identityHashCode(h.iconFills) * 31
                     + System.identityHashCode(h.iconKeep)

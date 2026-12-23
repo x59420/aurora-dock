@@ -1770,6 +1770,8 @@ public final class DouyinDockController {
                     + "," + System.identityHashCode(badgeImages[4]);
             if (sig.equals(h.lastSig)) return;
             h.lastSig = sig;
+            com.hoverbar.app.Evidence.ok("角标", 0L, "hook:badge",
+                    "Dock " + java.util.Arrays.toString(badges));
             h.layer.setAppearance(false, dark ? 2 : 1);
             h.layer.setTabs(LABELS.clone(), icons, h.shownSelected);
             h.layer.setTabFills(fills, keep);
