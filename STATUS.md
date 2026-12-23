@@ -1,5 +1,39 @@
 # HoverBar 状态
 
+## 0.2.90（未发版，2026-12-24）淘宝锚点定死（0.2.89 日志实证）+ 淘宝认栏几何判据删除
+
+依据：用户 0.2.89 淘宝日志（12-24 03:52，满屏）+ 细版清单 v2 第 6 节。
+
+### 1. 淘宝认栏锚点写入 `BAR_ANCHOR`
+
+日志实证：`底栏探针 com.taobao.tao.navigation.TBFragmentTabHost#tabhost 尺寸=394x56dp 子项=2`，
+认栏/替换/去底色/角标全是「结果=成功」。锚点写进 `TaobaoDockController.BAR_ANCHOR`：
+`com.taobao.tao.navigation.tbfragmenttabhost#tabhost`；报告补进 `docs/anchors/taobao.md`。
+`findExactAnchor` 补「锚点命中但还没布局完（0x0）也先接管」一条（冷启动首帧）。
+注意：0.2.89 日志里的上一版是走 `findTabLayoutByShape` 认到的，锚点写入后走直取。
+
+### 2. 淘宝认栏几何判据删除（清单第 6 节·删几何判据的第一步）
+
+删掉：`findByHints`、`findTabLayoutByShape`、`findBarByChildren`，以及只被它们用的
+`looksLikeTabStrip` / `looksLikeTabStripDirect` / `hasIconOrText` / `hasClickableChild`。
+`findTabLayout` 现在只走 `findExactAnchor`，认不到就打 `BarProbe.onMiss`（警告级、带
+「锚点=未命中 类名=已删 形状=已删 子排=已删」）。淘宝认栏的几何判据调用数 3→0。
+
+### 3. 验证
+
+- 本地 javac 全量 583 源（android-35）：100 条错误，与 0.2.89 基线一致，零新增。
+- 未发版（按总规矩：代码没全做完不中途发版）。
+- 未真机验。
+
+### 还没做完的（逐条对账）
+
+- 淘宝：删扫描/删轮询/删每帧清扫（200ms poll 还在驱动 tick，先不动）；
+  按钮抬高（购物车结算栏，日志里只出现非购物车格，没样本）；
+  视频采样 `ClassNotFoundException: android.view.SurfaceControl$CaptureArgs` + PixelCopy code=3；
+  角标换钩子。
+- 其余 20 家：与 0.2.89 相同，未动。
+
+
 ## 0.2.89（2026-12-24）总规矩·统一各子项日志行格式（认栏/替换/显隐/铺底/去底色/角标）
 
 依据：细版清单 v2 总规矩「各子项日志行格式」：

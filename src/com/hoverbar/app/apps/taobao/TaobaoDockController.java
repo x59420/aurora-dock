@@ -10917,8 +10917,9 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     // ------------------------------------------------------------ 找底栏 / 格子
 
-    /** 精确底栏锚点（0.2.84 探针实测，类名#资源id）。本家还没锚点，留空 = 不走直取。 */
+    /** 精确底栏锚点（0.2.90：0.2.89 日志「底栏探针 com.taobao.tao.navigation.TBFragmentTabHost#tabhost」实测）。 */
     private static final String[] BAR_ANCHOR = {
+            "com.taobao.tao.navigation.tbfragmenttabhost#tabhost",
     };
 
     private static boolean matchesAnchor(String lowerClass, String idLower) {
@@ -10948,6 +10949,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         ArrayDeque<View> q = new ArrayDeque<View>();
         q.add(root);
         int budget = 3000;
+        ViewGroup unlaid = null;
         while (!q.isEmpty() && budget-- > 0) {
             View v = q.poll();
             if (v == null) continue;
@@ -10956,22 +10958,25 @@ public static void takeOverBand55(Activity act, Holder h) {
                 if (g.getVisibility() == View.VISIBLE && !scrollable(g)
                         && matchesAnchor(g.getClass().getName().toLowerCase(java.util.Locale.ROOT),
                         anchorId(g))
-                        && !Hosts.rejectBarCandidate(pkg, g)
-                        && looksLikeBottomBar(g)) {
-                    return g;
+                        && !Hosts.rejectBarCandidate(pkg, g)) {
+                    if (looksLikeBottomBar(g)) return g;
+                    // 锚点已定死（类名#资源id 完全相等）：还没布局完（0x0）也先接管，
+                    // 不然冷启动首帧要等下一轮才认到（清单：冷启动认栏不闪原生底栏）。
+                    if (unlaid == null && (g.getWidth() <= 0 || g.getHeight() <= 0)) {
+                        unlaid = g;
+                    }
                 }
                 for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
         }
-        return null;
+        return unlaid;
     }
 
     /**
-     * 认宿主底栏：先看类名特征，再纯按几何找。
+     * 认宿主底栏：只认 0.2.89 日志探针实测的锚点（类名#资源id）。
      *
-     * 七个 App 的底栏各写各的（PivotBar / BottomNavigationView / 自绘 LinearLayout），
-     * 认类名只能覆盖一部分，所以主判据是几何：
-     *   屏幕下方、整屏宽、够矮（<=22% 屏高）、里面有一排（>=3）等宽的可点格子。
+     * 旧的类名 hints / 几何形状 / 子排几何三档已删（清单：老扫描、几何判据删到调用归零）。
+     * 锚点没布局完（0x0）时按锚点先接管，布局好了由 install 的实时采样对齐。
      */
     private static ViewGroup findTabLayout(View root, String pkg) {
         ViewGroup anchor = findExactAnchor(root, pkg);
@@ -10979,152 +10984,15 @@ public static void takeOverBand55(Activity act, Holder h) {
             com.hoverbar.app.BarProbe.onBar(anchor);
             return anchor;
         }
-        ViewGroup hinted = findByHints(root, pkg);
-        if (hinted != null) {
-            com.hoverbar.app.BarProbe.onBar(hinted);
-            return hinted;
-        }
-        ViewGroup shaped = findTabLayoutByShape(root, pkg);
-        if (shaped != null) {
-            com.hoverbar.app.BarProbe.onBar(shaped);
-            return shaped;
-        }
-        // 最后一档：不管容器自己多高，只看「里面那一排」。
-        // 国内这几个 App（小红书 / 淘宝 / 拼多多 / 得物 / 贴吧…）的底栏外面常套着一个
-        // 整屏高的 FrameLayout，按「容器要矮」去量永远不合格 —— 这一档直接量子 View
-        // 铺出来的那一排：3~6 个、同一行、等宽、贴着屏幕最下面，就强制接管。
-        ViewGroup byChildren = findBarByChildren(root, pkg);
-        if (byChildren != null) {
-            com.hoverbar.app.BarProbe.onBar(byChildren);
-        } else {
-            com.hoverbar.app.BarProbe.onMiss(pkg, root,
-                    "锚点=" + (BAR_ANCHOR.length == 0 ? "未配置" : "未命中")
-                            + " 类名=未命中 形状=未命中 子排=未命中");
-        }
-        return byChildren;
+        com.hoverbar.app.BarProbe.onMiss(pkg, root,
+                "锚点=" + (BAR_ANCHOR.length == 0 ? "未配置" : "未命中")
+                        + " 类名=已删 形状=已删 子排=已删");
+        return null;
     }
 
-    /**
-     * 强制认底栏：不看外层容器多高，只看「子 View 排出来的那一排」。
-     *
-     * 微信 / QQ 是结构已知的专用识别；其余宿主以前是「容器必须贴底、整宽、够矮」，
-     * 套着一层整屏容器的底栏就永远认不到，用户看到的就是「这个 App 没生效」。
-     * 这里按子项自身的位置算：同一行、3~6 个、总宽够、底边贴屏幕下沿。
-     */
-    private static ViewGroup findBarByChildren(View root, String pkg) {
-        if (!(root instanceof ViewGroup)) return null;
-        ArrayDeque<View> q = new ArrayDeque<View>();
-        q.add(root);
-        int budget = 6000;
-        ViewGroup best = null;
-        int bestBottom = -1;
-        while (!q.isEmpty() && budget-- > 0) {
-            View v = q.poll();
-            if (!(v instanceof ViewGroup)) continue;
-            ViewGroup g = (ViewGroup) v;
-            if (g.getVisibility() != View.VISIBLE) continue;
-            if (scrollable(g)) continue;
-            int n = g.getChildCount();
-            if (n >= 3 && n <= 6 && !Hosts.rejectBarCandidate(pkg, g)) {
-                int[] loc = new int[2];
-                g.getLocationInWindow(loc);
-                int sw = root.getWidth();
-                int sh = root.getHeight();
-                int top = Integer.MAX_VALUE;
-                int bottom = Integer.MIN_VALUE;
-                int left = Integer.MAX_VALUE;
-                int right = Integer.MIN_VALUE;
-                int valid = 0;
-                int minW = Integer.MAX_VALUE;
-                int maxW = 0;
-                int withInk = 0;
-                for (int i = 0; i < n; i++) {
-                    View c = g.getChildAt(i);
-                    if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                    if (c.getWidth() <= 0 || c.getHeight() <= 0) continue;
-                    if (c.getWidth() < minW) minW = c.getWidth();
-                    if (c.getWidth() > maxW) maxW = c.getWidth();
-                    // 每一格得有点内容（图标或文字）。底部的「取消 / 确定」这种按钮条
-                    // 也有三四个等宽块，但它通常只有文字、没有图标位；真正的底栏每格都有图标。
-                    if (hasIconOrText(c)) withInk++;
-                    int ct = loc[1] + c.getTop();
-                    int cb = ct + c.getHeight();
-                    if (ct < top) top = ct;
-                    if (cb > bottom) bottom = cb;
-                    int cl = loc[0] + c.getLeft();
-                    if (cl < left) left = cl;
-                    if (cl + c.getWidth() > right) right = cl + c.getWidth();
-                    valid++;
-                }
-                // 等宽（允许中间那个「＋」宽出一截）+ 每格都有图标或文字，才像底栏。
-                boolean equalish = minW > 0 && maxW <= minW * 2.4f;
-                boolean ok = valid >= 3 && withInk >= valid - 1 && equalish && sw > 0 && sh > 0
-                        && right - left >= sw * 0.4f
-                        && bottom - top >= dp(g, 28)
-                        && bottom - top <= dp(g, 110)
-                        // 0.2.14 收紧：真底栏底边贴屏幕最下沿（含导航栏区），
-                        // 0.82 的旧门槛会把详情页中下部的按钮排误认成底栏
-                        // （用户反馈「错误识别别的东西变成 Dock」）。
-                        && bottom >= sh - dp(g, 72)
-                        && top >= sh * 0.78f
-                        && left >= -sw * 0.05f && right <= sw * 1.05f;
-                if (ok && bottom > bestBottom) {
-                    bestBottom = bottom;
-                    best = g;
-                    com.hoverbar.app.BarProbe.onBar(g);
-                }
-            }
-            for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-        }
-        if (best != null) {
-            Glass.log("Dock:强制接管底栏（按子项排布认出 " + best.getClass().getSimpleName()
-                    + " " + best.getWidth() + "x" + best.getHeight() + "）");
-        }
-        return best;
-    }
 
-    /**
-     * 先按类名特征找。
-     *
-     * 这一类 App 的底栏名字五花八门（PivotBar / BottomNavigationView / TabBar /
-     * BottomTabLayout / 自绘 …），而且有些版本把真格子套了一层，外面那层也叫 bottom。
-     * 所以这里不是「撞到第一个就返回」，而是：
-     *   1. 撞到像底栏、里面又确实是一排格子 → 直接用它；
-     *   2. 只像底栏、里面不是一排 → 先记下，继续找更像的；
-     *   3. 都没找到一排格子，再退回那层「像底栏」的壳（tabItems 会再往里钻一层）。
-     */
-    private static ViewGroup findByHints(View root, String pkg) {
-        ArrayDeque<View> q = new ArrayDeque<View>();
-        q.add(root);
-        int budget = 3000;
-        ViewGroup loose = null;
-        while (!q.isEmpty() && budget-- > 0) {
-            View v = q.poll();
-            if (v == null) continue;
-            boolean hint = false;
-            if (v instanceof ViewGroup) {
-                String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
-                for (int i = 0; i < BAR_HINTS.length; i++) {
-                    if (cn.contains(BAR_HINTS[i])) { hint = true; break; }
-                }
-                if (hint) {
-                    ViewGroup g = (ViewGroup) v;
-                    if (Hosts.rejectBarCandidate(pkg, g)) {
-                        Glass.warnOnce("dock-reject-bar-" + pkg,
-                                "Dock:假底栏跳过（" + g.getClass().getName() + "）");
-                    } else if (looksLikeBottomBar(g)) {
-                        if (looksLikeTabStrip(g)) return g;
-                        if (loose == null) loose = g;
-                    }
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-            }
-        }
-        return loose;
-    }
+
+
 
     /** 这一层在屏幕上像不像「贴底的一条」。 */
     private static boolean looksLikeBottomBar(ViewGroup g) {
@@ -11147,144 +11015,13 @@ public static void takeOverBand55(Activity act, Holder h) {
         }
     }
 
-    /**
-     * 纯几何找底栏：找「贴底 + 够宽 + 够矮 + 里面一排（>=3）可点格子」的那一层。
-     *
-     * 和上一版的区别：
-     *   · 宽度门槛 60% → 45%（Play 商店那种带左右留白的胶囊底栏也能进来）；
-     *   · 格子容差放宽，允许中间一颗加号宽出一截；
-     *   · 取「最靠下、最像一排」的那层，而不是 BFS 最后撞到的那层；
-     *   · 套了一层壳的（只包着一条格子）会往里钻一层，不再把壳当成底栏。
-     */
-    private static ViewGroup findTabLayoutByShape(View root, String pkg) {
-        ArrayDeque<View> q = new ArrayDeque<View>();
-        q.add(root);
-        int budget = 5000;
-        ViewGroup best = null;
-        int bestScore = -1;
-        while (!q.isEmpty() && budget-- > 0) {
-            View v = q.poll();
-            if (!(v instanceof ViewGroup)) continue;
-            ViewGroup g = (ViewGroup) v;
-            if (g.getVisibility() != View.VISIBLE) continue;
-            if (!scrollable(g) && !Hosts.rejectBarCandidate(pkg, g) && looksLikeTabStrip(g)) {
-                int score = 0;
-                try {
-                    int[] loc = new int[2];
-                    g.getLocationInWindow(loc);
-                    score += Math.min(20, (loc[1] + g.getHeight()) / 20);
-                    if (g.getWidth() >= g.getRootView().getWidth() * 0.9f) score += 4;
-                    if (visibleChildCount(g) >= 3) score += 4;
-                    String cn = g.getClass().getName().toLowerCase(Locale.ROOT);
-                    for (int i = 0; i < BAR_HINTS.length; i++) {
-                        if (cn.contains(BAR_HINTS[i])) { score += 8; break; }
-                    }
-                } catch (Throwable ignored) {
-                }
-                if (score > bestScore) {
-                    bestScore = score;
-                    best = g;
-                    com.hoverbar.app.BarProbe.onBar(g);
-                }
-            }
-            for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-        }
-        return best;
-    }
 
-    /** 这一格里有图标或文字（底栏的每一格都有；普通按钮条不一定）。 */
-    private static boolean hasIconOrText(View v) {
-        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-        q.add(v);
-        int budget = 60;
-        while (!q.isEmpty() && budget-- > 0) {
-            View cur = q.poll();
-            if (cur == null) continue;
-            if (cur instanceof android.widget.ImageView) {
-                if (((android.widget.ImageView) cur).getDrawable() != null) return true;
-            }
-            if (cur instanceof android.widget.TextView) {
-                CharSequence t = ((android.widget.TextView) cur).getText();
-                if (t != null && t.length() > 0) return true;
-            }
-            if (cur instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) cur;
-                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-            }
-        }
-        return false;
-    }
 
-    /** 这一层是不是「一排等宽（近似）格子」，或者只套了一层那样的格子。 */
-    private static boolean looksLikeTabStrip(ViewGroup g) {
-        try {
-            View root = g.getRootView();
-            int sw = root == null ? 0 : root.getWidth();
-            int sh = root == null ? 0 : root.getHeight();
-            if (sw <= 0 || sh <= 0) return false;
-            if (g.getWidth() < sw * 0.45f) return false;
-            // 列表 / 分页自己也会「横向排开一堆等宽子项」（RecyclerView 里的卡片一屏三张），
-            // 按尺寸能被当成底栏 —— 上一版 Instagram 就是这么把信息流认成底栏，
-            // 玻璃跟过去又跟着被拆掉，用户看到的就是「点搜索 / 探索变成原生底栏」。
-            if (scrollable(g)) return false;
-            int h = g.getHeight() > 0 ? g.getHeight() : g.getMeasuredHeight();
-            // 底栏不会有一百多 dp 高：超过就是内容容器，不是底栏。
-            if (h <= 0 || h > dp(g, 120) || h < dp(g, 28)) return false;
-            int[] loc = new int[2];
-            g.getLocationInWindow(loc);
-            // 底栏一定贴着屏幕最下面那一条（系统导航栏之上）。0.55 太松，内容区中段也能进来。
-            if (loc[1] + h < sh * 0.82f) return false;
 
-            // 只套着一层：钻进去看里面那条。
-            int visible = visibleChildCount(g);
-            if (visible == 1 && g.getChildCount() == 1
-                    && g.getChildAt(0) instanceof ViewGroup) {
-                ViewGroup inner = (ViewGroup) g.getChildAt(0);
-                int innerH = inner.getHeight();
-                if (innerH > 0 && Math.abs(innerH - h) <= dp(g, 16)) {
-                    if (looksLikeTabStripDirect(inner)) return true;
-                }
-            }
-            return looksLikeTabStripDirect(g);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
 
-    private static boolean looksLikeTabStripDirect(ViewGroup g) {
-        try {
-            int n = g.getChildCount();
-            if (n < 3 || n > 12) return false;
-            int visible = 0;
-            int clickable = 0;
-            int lastLeft = Integer.MIN_VALUE;
-            int firstWidth = -1;
-            int widthSum = 0;
-            int wideDeviations = 0;
-            for (int i = 0; i < n; i++) {
-                View c = g.getChildAt(i);
-                if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                visible++;
-                int cw = c.getWidth();
-                if (cw <= 0) continue;
-                if (c.isClickable() || hasClickableChild(c)) clickable++;
-                if (firstWidth < 0) firstWidth = cw;
-                widthSum += cw;
-                if (firstWidth > 0 && Math.abs(cw - firstWidth) > firstWidth * 0.60f) {
-                    wideDeviations++;
-                }
-                if (c.getLeft() <= lastLeft && lastLeft != Integer.MIN_VALUE) return false;
-                lastLeft = c.getLeft();
-            }
-            if (visible < 3) return false;
-            // 允许中间一颗（加号 / 发布）宽出一截，但不能个个都不一样宽。
-            if (wideDeviations > 1) return false;
-            if (widthSum < g.getWidth() * 0.55f) return false;
-            return clickable >= 3 || visible >= 3;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
+
+
+    
 
     private static int visibleChildCount(ViewGroup g) {
         int n = 0;
@@ -11295,16 +11032,7 @@ public static void takeOverBand55(Activity act, Holder h) {
         return n;
     }
 
-    private static boolean hasClickableChild(View v) {
-        if (!(v instanceof ViewGroup)) return false;
-        ViewGroup g = (ViewGroup) v;
-        for (int i = 0; i < g.getChildCount(); i++) {
-            View c = g.getChildAt(i);
-            if (c == null) continue;
-            if (c.isClickable() || hasClickableChild(c)) return true;
-        }
-        return false;
-    }
+    
 
     /** 底栏下面那层原生模糊底（少数版本有）。这几个宿主基本都是纯色，先不处理。 */
     private static View findBlur(ViewGroup bar) {
