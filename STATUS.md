@@ -1,5 +1,43 @@
 # HoverBar 状态
 
+## 0.2.95（2026-12-24）角标信号钩子补齐写入点（18 家 3→10）+ 陌陌直播/小宇宙角标进门
+
+依据：清单第 18 节·角标「消息+直播+小宇宙，不加首页/更多；直播/小宇宙这次接上」+ 各家角标「逐格列明」
+「实时镜像原生形态，出现变化消失跟原生同步」。
+
+### 一、角标写入钩子补全（18 家，各家自己目录）
+
+0.2.91～0.2.94 只挂了 3 个写入点（TextView.setText(CharSequence) / TextView.setText(int) /
+View.setVisibility(int)），漏了这几条宿主改角标的真实路径：
+
+- `TextView.setText(CharSequence, TextView.BufferType)`：带 BufferType 的换字（宿主常走这个重载）。
+- `ImageView.setImageDrawable(Drawable)` / `ImageView.setImageResource(int)`：图片型角标
+  （清单角标优先级「数字>红点>文字>图片」里最后那一档）。
+- `ViewGroup.addView(View)` / `addView(View, int, ViewGroup.LayoutParams)`：宿主动态挂新角标 View。
+  以前这种时点 setText 发生在入树之前，`inTabsTree` 沿父链走不到格子 → 漏一次；
+  现在 addView 钩子把传入的子 View 也交给 `onNativeBadgeChanged`。
+- `ViewGroup.removeView(View)` / `removeViewAt(int)`：宿主动态摘掉角标（传父层，`inTabsTree` 命中）。
+
+18 家 `apps/<app>/*BadgeSignal.java` 全部改成同一套 10 个写入点（每家仍自己的文件、自己的控制器回调）：
+支付宝、得物、抖音、番茄小说、Instagram、京东、快手、陌陌、拼多多、QQ、丝目、淘宝、中国电信、
+百度贴吧、中国联通、微信、小红书、闲鱼。日志行：`<家>角标信号钩子 挂上 10/10`。
+
+### 二、陌陌角标格子门补直播 / 小宇宙
+
+`apps/momo/MomoDockController.badgeIsMessageTab` 以前只接「消息/私信/聊天/message/chat/direct/inbox」，
+而清单第 18 节写的是「消息+直播+小宇宙，不加首页/更多；直播/小宇宙这次接上」。
+本版把 `直播` / `小宇宙`（及 live/universe/planet）加进落点门，`首页`/`更多` 仍不接。
+
+### 三、清单
+
+18 家有角标家的「逐格列明」子项补上逐格列表并勾选（格子是从各家自己的落点门函数读出来的，
+不是猜的）；「逐格钩子镜像」仍保留未勾，只加进度注记（逐格精确钩子未换，解析仍走各家 `badgeOf`）。
+
+### 验证
+
+- 本地 javac 全量 601 源（android-35 android.jar）：100 条错误，与改前基线逐条一致（零新增、零减少）。
+- CI 出包 v0.2.95；真机未验。玻璃参数 / 图标 / 点击转发 / 微信 / YouTube 一行没动。
+
 ## 0.2.94（2026-12-24）角标写入钩子补齐 微信 / QQ / 抖音（18 家有角标的全接上）
 
 前三家的控制器结构跟其余家不一样（微信是 `ITEMS`/`BARS`/`OVERLAYS`，QQ 与抖音是自家 `Holder`），

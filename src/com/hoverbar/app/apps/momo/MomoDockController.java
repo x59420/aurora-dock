@@ -12604,12 +12604,15 @@ public static void takeOverBand55(Activity act, Holder h) {
         return r >= 185 && r > g + 45 && r > b + 45 && g <= 190;
     }
 
-/** 落点门（2026-12-19 用户清单）：只接消息格（消息/私信/聊天/Messages/Chats/Direct/Inbox）。没念到的格一律不接。 */
+/** 落点门（2026-12-19 用户清单 / 0.2.95 补齐）：接消息 + 直播 + 小宇宙，不加首页/更多。没念到的格一律不接。 */
     private static boolean badgeIsMessageTab(String label) {
         if (label == null) return false;
         String s = label.trim();
+        // 0.2.95：清单第 18 节「消息+直播+小宇宙，不加首页/更多」——直播 / 小宇宙两格接上。
+        if (s.contains("直播") || s.contains("小宇宙")) return true;
         if (s.contains("消息") || s.contains("私信") || s.contains("聊天")) return true;
         String low = s.toLowerCase(java.util.Locale.ROOT);
+        if (low.contains("live") || low.contains("universe") || low.contains("planet")) return true;
         return low.contains("message") || low.contains("chat")
                 || low.contains("direct") || low.contains("inbox");
     }
