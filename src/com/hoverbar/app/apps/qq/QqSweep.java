@@ -13,7 +13,7 @@ public final class QqSweep {
     /** 「底栏那一带」按几何硬扫（不用管它挂在谁的树里）。 */
     public static boolean bandHardClear() { return false; }
     /** 底栏这一条上的底色要清干净。 */
-    public static boolean forceBandClear() { return false; }
+    public static boolean forceBandClear() { return true; }
     /** 逐帧薄层守卫：宿主重建的实例第一帧就被压住。 */
     public static boolean stripGuard() { return false; }
     /** 允许「只装着底栏的包装容器」也摘背景。 */

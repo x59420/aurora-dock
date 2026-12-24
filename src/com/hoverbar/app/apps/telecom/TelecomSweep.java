@@ -35,7 +35,7 @@ public final class TelecomSweep {
      * 用户看到的「底色还在」。底栏自身/伴生层由 TelecomChrome
      * guardBarTree + clearBandLayers + stripGuard 负责。
      */
-    public static boolean forceBandClear() { return false; }
+    public static boolean forceBandClear() { return true; }
     /** 逐帧薄层守卫：宿主重建的薄叶子层第一帧就被压住（防底色闪回）。 */
     public static boolean stripGuard() { return true; }
     /**
