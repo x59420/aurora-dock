@@ -1,6 +1,53 @@
 # HoverBar 状态
 
-## 0.2.98（2026-12-24）按钮抬高：14 家逐项对账 + 得物补钩子 + 抬高明细日志（353/845 = 41.8%）
+## 0.2.99（2026-12-24）抖音抬高接本家守卫 + Instagram Reels 空转整套删除 + 6 家抬高按用户口径销项（424/845 = 50.2%）
+
+### 一、抖音「按钮抬高」接上本家 LayoutGuard（此前只有 preDraw 每帧重写这一条路）
+
+- 新建 `apps/douyin/DouyinLayoutGuard.java`（本家一份，与本家模式同构：①setter 分发点赋值前改参数 ②requestLayout 分发点补直接改字段这条路 ③preDraw 兜底网）。
+- `DouyinPageLogic.java:1188/1194`：抬高写入在写时登记目标值
+  `DouyinLayoutGuard.ownBottomMargin(c, orig, orig+wantShift)` / `ownTranslationY(c, orig, orig-wantShift)`；
+  margin→位移换模式处先 `release(BOTTOM_MARGIN)`（:1181）；`restoreOne` 先 `release` 再写原值，守卫不和还原打架。
+- `DouyinDockController.java:900`：frameDriver 每帧 `enforceAll()`，宿主绕过 setter 直接改字段再在祖先链外 requestLayout 时绘制前改回。
+- 语义不变：抖音 fals 路的 `RAISED` 记账、候选筛选、评论保护、视频区不抬全部照旧，守卫只负责「目标值不被宿主写掉」。
+
+### 二、Instagram Reels「抬高空转」整套删除（用户 2026-12-17 定：Reels 保留原生，控件不抬）
+
+之前 `classifyRaise()` 已恒返回 false（不抬），但 `scanAndCompensate → collect(pager, hits, 8000 预算) → measureGroupLift → hasHitAncestor` 这套整树遍历还在 attach / layout / preDraw / draw 四个入口跑，只为了算一个恒为 0 的上抬量。
+
+- 删除：`scanAndCompensate` / `collect`（8000 节点预算）/ `measureGroupLift` / `hasHitAncestor` / `lift`（共 222 行）。
+- 四处调用点：attach 处删除；layout / preDraw 两处改 `syncRegistered()`（只遍历已注册组件，空表零开销）；draw 阶段爆发窗监听整段删除（`scanBurstUntil` / `mediaMissing` 不再有消费者）。
+- `sync` 里 `liftAmt` 恒 0，只走「不抬就记账 return」这条路，translation 完全不写（原生位置）。
+- 取证：`grep scanAndCompensate|measureGroupLift|hasHitAncestor|collect(` 在 instagram/ 归零。
+
+### 三、按用户 2026-12-24 口径销项 6 家「按钮抬高」
+
+- 微信 / QQ / 小红书 / 闲鱼 / 腾讯先锋：这几家没定过要抬的控件 → 按原生不需要抬销项，**不新增抬高实现**。
+- Instagram：Reels 以前定过取消抬高、保留原生 → 不恢复，按不需要抬销项（本版同时把空转代码删掉）。
+
+### 四、核对勾选（有代码证据，真机未验）
+
+| 批次 | 家数 | 证据 |
+|---|---|---|
+| 删几何判据 | 20 家（除电信） | 认栏几何兜底三档 `findBarByChildren / findByHints / findTabLayoutByShape / hasIconOrText` grep 归零（0.2.90 04aa5913 已删，本版复核）；仅中国电信 10932~11114 仍残留，如实不勾 |
+| 删扫描 | 15 家 | 视图树扫描调用归零（`scan( / scanTree / walkTree / traverse(` 命中 0；DexContract 的类加载器解析不计）；微信/抖音/陌陌/快手/贴吧/Instagram 仍有真树扫描，不勾 |
+| 角标 | 3 家（阿里云盘/腾讯先锋/YouTube） | 无 `*BadgeSignal` 写入钩子、无原生角标读取，仅 Dock 自绘 `perfBadgeCache` 字段 |
+| QQ | 3 子项 + 1 专项 | 锚点 `QQTabLayout`（:70）/ 替换走宿主公开方法（:1506）/ 铺底 `expanded.inset`（:2909）；频道相关文件本轮零改动 |
+| 京东 | 1 专项 | 0.2.85 a6a5534 已删抬高与去底色，本轮复核 5 个抬高函数 0 命中 |
+| 抖音 | 1 子项 | 认栏 `LinearLayout#root_view` 快路径，只认底栏根容器 |
+
+### 五、验证
+
+- 本地 javac 全量（601 源，android-35 android.jar）：**100 条错误，与 0.2.98 基线逐条一致（零新增、零减少）**；新增/改动文件无语法错。
+- CI 出包 v0.2.99；真机未验。
+
+### 六、仍未做（如实报）
+
+- 删轮询 21 项：各家 tick 还担着遮挡与角标兜底，删前要先补钩子；本版没动（不许只关开关）。
+- 除微信外 17 家「逐格角标精确钩子」：工作区无官方 APK 参考包（refs/ 为空），要逐家下包 + baksmali 拆包找宿主角标写入方法。
+- 对着原生核对 126 项、真机验证 105 项：需要真机逐项对，本环境无真机。
+- 中国电信：壳（dex 只有壳，真实代码动态加载），三档几何兜底未删、锚点未定，单独报进展。
+
 
 ### 一、抬高写入从「每趟扫描写值」收到各家 setter 分发点钩子（13 家 + 京东零残留）
 
