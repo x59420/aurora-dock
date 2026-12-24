@@ -894,7 +894,12 @@ public final class DouyinDockController {
             removeFrameDriver(h);
             h.frameDecor = decor;
             h.frameDriver = () -> {
-                if (h.live) frame(act, h, false);
+                if (h.live) {
+                    // 0.2.99：布局守卫兜底网——宿主绕过 setter 直接改字段再
+                    // 在祖先链外 requestLayout 时，绘制前把抬高位改回来。
+                    DouyinLayoutGuard.enforceAll();
+                    frame(act, h, false);
+                }
                 return true;
             };
             decor.getViewTreeObserver().addOnPreDrawListener(h.frameDriver);

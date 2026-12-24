@@ -1175,6 +1175,7 @@ public final class DouyinPageLogic {
             if (marginMode && curShift > 4f * density
                     && bottom > targetBottom + 2f * density
                     && curShift >= (bottom - targetBottom) * 0.5f) {
+                DouyinLayoutGuard.release(c, DouyinLayoutGuard.BOTTOM_MARGIN);
                 setMargin(c, Math.round(orig));
                 orig = c.getTranslationY();
                 marginMode = false;
@@ -1188,8 +1189,14 @@ public final class DouyinPageLogic {
                 RAISED.put(c, orig);
                 RAISED_MARGIN_MODE.put(c, marginMode);
                 if (marginMode) {
+                    // 0.2.99：抬高写入登记到本家守卫（setter/requestLayout 分发点），
+                    // 宿主逐帧动画改写 translationY / margin 时当场改回目标值，
+                    // 不再靠每帧重扫重写（抖音的 tick 抬升这条路留着，守卫是主路）。
+                    DouyinLayoutGuard.ownBottomMargin(c, Math.round(orig),
+                            Math.round(orig + wantShift));
                     setMargin(c, Math.round(orig + wantShift));
                 } else {
+                    DouyinLayoutGuard.ownTranslationY(c, orig, orig - wantShift);
                     c.setTranslationY(orig - wantShift);
                 }
             }
@@ -1310,6 +1317,9 @@ public final class DouyinPageLogic {
     private static void restoreOne(View v) {
         Float orig = RAISED.remove(v);
         Boolean marginMode = RAISED_MARGIN_MODE.remove(v);
+        // 0.2.99：先撤守卫再写原值，否则守卫会把还原值当宿主改写改回去。
+        DouyinLayoutGuard.release(v,
+                DouyinLayoutGuard.BOTTOM_MARGIN | DouyinLayoutGuard.TRANSLATION_Y);
         if (orig != null) {
             try {
                 if (Boolean.FALSE.equals(marginMode)) {
