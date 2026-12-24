@@ -112,6 +112,10 @@ public final class MuseBarHook {
                 try {
                     Object[] args = chain.getArgs().toArray();
                     int hit = counter.incrementAndGet();
+                    if (!isHost) {
+                        // 底栏单格：把 key / 点击回调记给控制器；Dock 活着时这一格不画（藏原生栏）。
+                        MuseDockController.noteItem(args);
+                    }
                     long now = SystemClock.uptimeMillis();
                     if (isHost) lastHostHitAt = now; else lastItemHitAt = now;
                     // 第 3 个参数是 AuraTabRootNavKey 那一格的 key
@@ -130,6 +134,10 @@ public final class MuseBarHook {
                                 + " key=" + lastKeyClass);
                     }
                 } catch (Throwable ignored) {
+                }
+                if (!isHost && MuseDockController.suppressNative()) {
+                    // Dock 已挂上：原生底栏单格不画（等同藏原生栏），由玻璃层接替。
+                    return null;
                 }
                 return chain.proceed(chain.getArgs().toArray());
             });

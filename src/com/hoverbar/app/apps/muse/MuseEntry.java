@@ -66,15 +66,19 @@ public final class MuseEntry {
         try {
             if (a == null || !MuseAssets.PKG.equals(a.getPackageName())) return;
             String name = a.getClass().getName();
+            boolean first;
             synchronized (SEEN) {
-                if (SEEN.contains(name) || SEEN.size() >= 8) return;
-                SEEN.add(name);
+                first = SEEN.add(name);
             }
-            View decor = a.getWindow() == null ? null : a.getWindow().getDecorView();
-            Glass.log("Muse:Activity resume " + name
-                    + " decor=" + (decor == null ? "null" : decor.getClass().getName())
-                    + " " + (decor == null ? "0x0" : decor.getWidth() + "x" + decor.getHeight())
-                    + " 钩子=" + (MuseBarHook.installed() ? "已挂" : "未挂"));
+            if (first && SEEN.size() <= 12) {
+                View decor = a.getWindow() == null ? null : a.getWindow().getDecorView();
+                Glass.log("Muse:Activity resume " + name
+                        + " decor=" + (decor == null ? "null" : decor.getClass().getName())
+                        + " " + (decor == null ? "0x0" : decor.getWidth() + "x" + decor.getHeight())
+                        + " 钩子=" + (MuseBarHook.installed() ? "已挂" : "未挂"));
+            }
+            // 钩子探针已挂上 → 给前台页铺 Dock（钩子驱动的底栏替换）。
+            if (MuseBarHook.installed()) MuseDockController.attach(a);
         } catch (Throwable ignored) {
         }
     }

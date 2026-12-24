@@ -1,5 +1,28 @@
 # HoverBar 状态
 
+## 0.2.104（2026-12-25）Muse Dock 本体（钩子驱动）：藏原生栏 + 玻璃层 + 点击切格
+
+### 改了什么
+
+- 新增 `apps/muse/MuseDockController.java`：Muse 的 Dock 本体，全走钩子，不遍历视图树、不轮询。
+  - **藏原生栏**：模块进 Muse 进程即开始压制；钩子拦到固定底栏单格 composable（`X/1Fu->A05`）时
+    **不调原方法**（原生那几格不画）。渲染器起不来（IsoDock/FallbackDock 都 null 或挂不上窗口）时
+    放弃压制、把原生底栏还给宿主。
+  - **玻璃层**：`IsoDock.create`（失败退 `FallbackDock`）铺在 decor 上，底部 64dp 胶囊 + 8dp 底距
+    （`DockPrefs`，与别家一致），几何随 decor 布局变化重算（`OnLayoutChangeListener`），不走轮询。
+  - **点击切格**：拦单格时记下该格 `AuraTabRootNavKey` 与点击回调（A05 第 4 个参数 `Function0`），
+    点玻璃格子直接调那一格的原生回调，宿主自己切页；点了即高亮。
+  - 底部挡板盖住底栏带吃触摸。
+- `MuseEntry`：resume 时（每次，不只第一次）调 `MuseDockController.attach`；钩子未挂上时不 attach。
+- `MuseBarHook`：拦到单格先喂 `MuseDockController.noteItem(args)`，再按压力开关决定是否 proceed。
+
+### 没做 / 待真机日志
+
+- 选中态还是「点按即高亮」，没读宿主真实选中态（`LX/194` 状态表还没接）。
+- 显隐跟随原生（二级页自动收起）还没信号：当前 Dock 常驻在 AuraMainActivity 上。
+- 角标、图标：官方 `aura_tab_*` 路径已导出到 `docs/anchors/muse-icons.txt`，还没接进玻璃层（暂时无图标）。
+- 真机未验（本机没有 Muse）。
+
 ## 0.2.103（2026-12-25）新增 Muse（com.facebook.aura）· 钩子方式探针底栏
 
 用户口径：「新增 muse 21.0.0.28.138，用钩子方式探针底栏」。
