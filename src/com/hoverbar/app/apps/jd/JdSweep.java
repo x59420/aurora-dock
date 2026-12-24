@@ -13,7 +13,6 @@ public final class JdSweep {
     /** 「底栏那一带」按几何硬扫（不用管它挂在谁的树里）。 */
     public static boolean bandHardClear() { return false; }
     /** 第十二节（用户 2026-12-24）：京东去底色删除。 */
-    public static boolean forceBandClear() { return false; }
     /** 逐帧薄层守卫：宿主重建的实例第一帧就被压住。 */
     public static boolean stripGuard() { return false; }
     /** 允许「只装着底栏的包装容器」也摘背景。 */

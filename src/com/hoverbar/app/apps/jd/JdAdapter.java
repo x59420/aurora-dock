@@ -64,7 +64,6 @@ public final class JdAdapter extends HostAdapter {
 
     // ---- 底色与让位 ----
     @Override public boolean bandHardClear() { return JdSweep.bandHardClear(); }
-    @Override public boolean forceBandClear() { return JdSweep.forceBandClear(); }
     @Override public boolean stripGuard() { return JdSweep.stripGuard(); }
     @Override public boolean bandColorFix() { return JdSweep.bandColorFix(); }
     @Override public boolean zeroBarHeight() { return JdSweep.zeroBarHeight(); }

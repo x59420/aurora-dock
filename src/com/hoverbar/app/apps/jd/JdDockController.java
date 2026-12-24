@@ -5817,7 +5817,7 @@ public final class JdDockController {
     }
 
     /**
-     * 底栏矩形「位置对、高度没量到」时补一个能用的（只给 forceBandClear 那几个宿主）。
+     * 底栏矩形「位置对、高度没量到」时补一个能用的（0.2.100 去底色删除后这里恒返回 null）。
      *
      * 日志证据：`底栏这一带量得不对（Rect(0, 2707 - 1280, 2707) 屏 1280x2772）` ——
      * 位置在屏幕最下面、但 top==bottom（换页那一瞬 getHeight() 是 0）。以前这一轮整段
@@ -5828,7 +5828,7 @@ public final class JdDockController {
         try {
             if (h == null || band == null || rootW <= 0 || rootH <= 0) return null;
             if (h.bar == null) return null;
-            if (!Hosts.forceBandClear(pkgOfView(h.bar))) return null;
+            return null; // 0.2.100：京东去底色删除，不再需要这条补矩形。
             // 高度归零之后 bar 自己贴在父容器底边，windowRect 量出来是 0 高 ——
             // 这时清扫范围必须用归零前那个矩形，否则会按「底栏底边 = 屏底」重算，
             // 番茄这种差 65px 的宿主就会多扫一条、把导航区的东西一起压掉。
@@ -6086,21 +6086,14 @@ public final class JdDockController {
                     if (deep && root0 instanceof ViewGroup) {
                         sweepNavStripUnder((ViewGroup) root0, bar, h, sw0, sh0);
                         clearThinLines((ViewGroup) root0, bar, h, band, sw0, sh0);
-                        clearBandScrims((ViewGroup) root0, bar, h, band, sw0);
-                        // 底栏那一带上还压着宿主自己的纯色块（快手 / 闲鱼 / 小红书报的
-                        // 「那一条底色还是没去掉」就是这种）：只摘背景，不动 alpha、不动子 View。
-                        clearBandBgsUnder((ViewGroup) root0, bar, h, band, sw0, sh0);
+                        // 0.2.100：京东去底色整体删除，这里不再摘底栏底色层。
                     }
                     // ★ 小红书 / 闲鱼 / 快手 的「那一条底色」专用清扫，以前写在下面那个
                     //   「没让位」的分支里，可这三家几乎每页都是 contentPulled = true，
                     //   所以这两段从头到尾没被执行过 —— 用户从 0.1.16 报到现在的
                     //   「小红书底色还是没去掉」就是这么来的。只摘背景 / 不动 alpha，
                     //   在铺底状态下也安全。
-                    if (deep && Hosts.forceBandClear(pkgOfView(bar))) {
-                        clearBarSelfBg(h, band, sw0, sh0);
-                        clearBottomBandBgs((ViewGroup) root0, h, band, sw0, sh0);
-                        sweepBarGapStrip((ViewGroup) root0, bar, h, band, sw0, sh0);
-                    }
+                    // 0.2.100：去底色分支删除（京东不再摘底栏底色）。
                     // 0.1.36：铺底状态下以前整段跳过下面这几样，于是
                     // 「底栏这一带最上面还压着一层宿主自己的东西」永远没人管 ——
                     // 小红书从 0.1.16 报到现在的「底色一直去不掉」就卡在这。
@@ -6120,10 +6113,7 @@ public final class JdDockController {
                         // 0.1.49：用户点名的四家（闲鱼 / 番茄 / 小红书 / 阿里云盘）在这里硬扫。
                         killBandHard(h, band, sw0, sh0);
                     }
-                    if (Hosts.forceBandClear(pkgOfView(bar)) && h.tick % 50 == 0
-                            && root0 instanceof ViewGroup) {
-                        dumpBandLayers(h, bar, band, sw0, sh0);
-                    }
+                    // 0.2.100：底栏层 dump（去底色诊断）删除。
                 }
                 return;
             }
@@ -6170,12 +6160,7 @@ public final class JdDockController {
             // 这一条以前只在「让位 / 铺底」那条分支里跑，于是没让位成功的宿主
             // （小红书 / 闲鱼 / 快手的某些版本）那条色带永远没人摘 —— 用户就是
             // 「底色怎么又全部出现了」。这里也跑一遍，只摘背景，不动子 View。
-            if (deep && root0 instanceof ViewGroup) {
-                // forceBandClear 的宿主（小红书这类）底下那条色带常常一路铺到系统导航栏，
-                // 只扫底栏本身那一条会漏掉下面半截 —— 用扩到屏底的矩形再扫一遍。
-                Rect bgs = Hosts.forceBandClear(pkgOfView(bar)) ? expanded : band;
-                clearBandBgsUnder((ViewGroup) root0, bar, h, bgs, sw, sh);
-            }
+            // 0.2.100：京东去底色整体删除（只留认底栏换 Dock / 角标 / 逛视频收起三件）。
 
             // 底栏这一条上「还在画东西」的宿主自己的层：整条压掉。
             //
@@ -6226,19 +6211,10 @@ public final class JdDockController {
             // forceBandClear 的宿主（小红书 / 闲鱼 / 快手）：底栏自己那一层 /
             // 包着它的容器本身带底色时，上面的清扫都会跳过（那是「底栏」，不是装饰层），
             // 于是玻璃背后永远铺着一条原生色带 —— 用户报的「底色怎么又全部出现了」。
-            if (Hosts.forceBandClear(pkgOfView(bar))) {
-                clearBarSelfBg(h, band, sw, sh);
-                if (root0 instanceof ViewGroup) {
-                    clearBottomBandBgs((ViewGroup) root0, h, band, sw, sh);
-                    sweepBarGapStrip((ViewGroup) root0, bar, h, band, sw, sh);
-                }
-            }
+            // 0.2.100：去底色分支删除（京东不再摘底栏底色）。
             // forceBandClear 的宿主（小红书 / 闲鱼）每 10 秒打一份这一带的层清单：
             // 底色到底是哪一层画的，看这个就知道。
-            if (Hosts.forceBandClear(pkgOfView(bar)) && h.tick % 50 == 0
-                    && root0 instanceof ViewGroup) {
-                dumpBandLayers(h, bar, band, sw, sh);
-            }
+            // 0.2.100：底栏层 dump（去底色诊断）删除。
             // 每 2 秒在整棵树上找一遍模糊 / 遮罩类层：频道页换页会换实例，
             // 装上时抓到的那个已经不是画面上那一个了，只扫底栏往上三层够不着。
             if (deep && root0 instanceof ViewGroup) {
@@ -6524,7 +6500,7 @@ public final class JdDockController {
                     maskBgOnly(cur, h, "底栏自身底色 " + cur.getClass().getSimpleName()
                             + " " + r.width() + "x" + r.height());
                 } else if (wide && low && hasPaint && !flat
-                        && Hosts.forceBandClear(pkgOfView(h.bar))
+                        && false /* 0.2.100 京东去底色整体删除，此分支不再启用 */
                         && cur != h.bar.getRootView()
                         && !JdSelfMask.backgroundCleared(cur)) {
                     // 0.1.47：**这里绝对不能再摘。**
@@ -6683,97 +6659,6 @@ public final class JdDockController {
             }
         } catch (Throwable t) {
             Glass.warnOnce("dock-band-dump", "Dock:底栏带层清单失败 " + t);
-        }
-    }
-
-    static void clearBandBgsUnder(ViewGroup root, ViewGroup bar, Holder h,
-                                          Rect band, int sw, int sh) {
-        if (root == null || bar == null || band == null) return;
-        if (band.height() <= 0 || band.width() < sw * 0.5f) return;
-        // 快手 / 小红书 / 闲鱼 底下那条色带常常是「底栏 + 导航栏」一起的一个容器，
-        // 高度是底栏的 1.8 倍左右，卡 1.35 倍永远漏掉 —— 用户眼里就是「那条底色怎么还在」。
-        int maxH = (int) Math.max(band.height() * 2.4f, dp(bar, 96f));
-        String hostPkg = pkgOfView(bar);
-        boolean force = Hosts.forceBandClear(hostPkg);
-        ArrayDeque<View> q = new ArrayDeque<View>();
-        q.add(root);
-        int budget = 700;
-        int cleared = 0;
-        while (!q.isEmpty() && budget-- > 0 && cleared < 24) {
-            View v = q.poll();
-            if (v == null || v == bar) continue;
-            if (v == h.shield) continue;
-            try {
-                if (h.layer != null && v == h.layer.view()) continue;
-            } catch (Throwable ignored) {
-            }
-            if (inside(v, bar)) continue;
-            if (v.getVisibility() != View.VISIBLE) continue;
-            if (v instanceof android.view.SurfaceView
-                    || v instanceof android.view.TextureView) continue;
-            if (scrollable(v) || insideScrolling(v)) {
-                // 小红书 / 闲鱼 / 快手的底栏底色容器就挂在列表 / 分页里，整段跳过等于
-                // 「底色永远去不掉」。这三家只按几何（整宽 + 贴着底栏 + 不太高）放行，
-                // 而且只摘背景 drawable。
-                if (!force) continue;
-                Rect fr = windowRectOf(v);
-                if (fr.height() <= 0 || fr.height() > maxH) continue;
-            }
-            if (looksLikeContentWidget(v)) {
-                if (!force) continue;
-                Rect cr0 = windowRectOf(v);
-                if (cr0.height() <= 0 || cr0.height() > maxH) continue;
-            }
-            if (JdSelfMask.backgroundCleared(v)) continue;
-            if (JdSelfMask.effectiveAlpha(v) <= 0.01f) continue;
-            Rect r = windowRectOf(v);
-            if (v.getBackground() == null && v.getForeground() == null) {
-                // 没有 background / foreground，却是自己 onDraw 里填了一条纯色（小红书「我」
-                // 页底部那条、导航栏那条最常见）：以前这里直接 continue，所以怎么扫都扫不掉。
-                // 只在 force 宿主、且这一层是「叶子 + 整宽 + 贴着屏幕最底 + 不高」时才压 alpha，
-                // 认错最多是那一条透明，绝不会把列表 / 视频 / 内容压掉。
-                boolean leafContainer = !(v instanceof ViewGroup)
-                        || ((ViewGroup) v).getChildCount() == 0;
-                if (force && leafContainer
-                        && !(v instanceof android.view.SurfaceView)
-                        && !(v instanceof android.view.TextureView)
-                        && r.width() >= sw * 0.85f && r.height() > 0 && r.height() <= maxH
-                        && r.top >= band.top - (int) (band.height() * 1.2f)
-                        && r.bottom >= band.top + band.height() / 2
-                        && r.bottom <= sh + dp(v, 4)) {
-                    String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
-                    boolean content = cn.contains("recycler") || cn.contains("list")
-                            || cn.contains("pager") || cn.contains("web")
-                            || cn.contains("video") || cn.contains("player")
-                            || cn.contains("image") || cn.contains("photo")
-                            || cn.contains("surface");
-                    if (!content) {
-                        maskOnce(v, h, "底部自绘色条 " + v.getClass().getSimpleName()
-                                + " " + r.width() + "x" + r.height());
-                        cleared++;
-                    }
-                }
-                continue;
-            }
-            // 0.1.17：以前还要求 r.bottom <= band.bottom + 10dp。
-            // 可快手 / 闲鱼 / 小红书那条色带常常一直铺到系统导航栏，bottom 比底栏低一截，
-            // 这条一律不成立 —— 用户看到的就是「底色又全部回来了」。现在只要求
-            // 「从底栏上沿往下、整宽、不太高」，铺到屏幕最底的那条也一起摘。
-            boolean hit = r.width() >= sw * 0.85f && r.height() > 0 && r.height() <= maxH
-                    && r.top >= band.top - (int) (band.height() * 1.2f)
-                    && r.bottom >= band.bottom - dp(v, 16)
-                    && r.bottom <= sh + dp(v, 4);
-            if (hit) {
-                maskBgOnly(v, h, "铺底底栏带 " + v.getClass().getSimpleName()
-                        + " " + r.width() + "x" + r.height(), force);
-                cleared++;
-            }
-            if (v instanceof ViewGroup) {
-                Rect vr = windowRectOf(v);
-                if (vr.height() > 0 && vr.bottom < band.top - dp(v, 12)) continue;
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-            }
         }
     }
 
@@ -7502,62 +7387,6 @@ public final class JdDockController {
                     && !(v instanceof TextView) && !(v instanceof ImageView)) {
                 maskOnce(v, h, "底栏上沿细线 " + v.getClass().getSimpleName()
                         + " " + r.width() + "x" + r.height());
-            }
-        }
-    }
-
-    /**
-     * 底栏这一带上的「渐变遮罩」。
-     *
-     * 抖音 / 快手 / 小红书这类视频流 App 会在底栏上方铺一层黑色渐变（让白字看得清），
-     * 它是整屏宽、几十到一百多 dp 高、没有子 View、自己 draw 渐变。内容铺到底栏下面
-     * 之后整条清扫不跑，这层就一直留着 —— 玻璃背后不是视频，而是一块压暗的灰。
-     *
-     * 只认：叶子节点、不可点、不是文字/图标/编辑框、不在列表里、整屏宽、高度不超过
-     * 底栏的 2.5 倍、而且就压在底栏这一带上。视频层（SurfaceView / TextureView）不碰。
-     */
-    private static void clearBandScrims(ViewGroup root, ViewGroup bar, Holder h, Rect band, int sw) {
-        if (root == null || band == null || band.height() <= 0 || sw <= 0) return;
-        int maxH = Math.max(band.height() * 5 / 2, dp(bar, 120));
-        ArrayDeque<View> q = new ArrayDeque<View>();
-        q.add(root);
-        int budget = 900;
-        while (!q.isEmpty() && budget-- > 0) {
-            View v = q.poll();
-            if (v == null || v == bar) continue;
-            if (h != null) {
-                if (v == h.shield) continue;
-                try {
-                    if (h.layer != null && v == h.layer.view()) continue;
-                } catch (Throwable ignored) {
-                }
-            }
-            if (inside(v, bar)) continue;
-            if (v.getVisibility() != View.VISIBLE) continue;
-            if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) continue;
-            if (scrollable(v) || insideScrolling(v)) continue;
-            if (JdSelfMask.masked(v) || JdSelfMask.backgroundCleared(v)) continue;
-            if (JdSelfMask.effectiveAlpha(v) <= 0.01f) continue;
-            Rect r = windowRectOf(v);
-            boolean bandTop = r.top >= band.top - dp(v, 8) && r.top <= band.top + band.height() / 2;
-            boolean hit = r.width() >= sw * 0.85f && r.height() > 0 && r.height() <= maxH
-                    && bandTop && r.bottom >= band.top;
-            if (hit && !hasChildren(v) && !v.isClickable()
-                    && !(v instanceof TextView) && !(v instanceof ImageView)
-                    && !(v instanceof EditText) && !(v instanceof android.widget.Button)) {
-                if (v.getBackground() != null || v.getForeground() != null) {
-                    maskBgOnly(v, h, "底栏上沿遮罩 " + v.getClass().getSimpleName()
-                            + " " + r.width() + "x" + r.height());
-                } else if (!v.getClass().getName().startsWith("android.widget.")) {
-                    maskOnce(v, h, "底栏上沿遮罩 " + v.getClass().getSimpleName()
-                            + " " + r.width() + "x" + r.height());
-                }
-            }
-            if (v instanceof ViewGroup) {
-                Rect vr = windowRectOf(v);
-                if (vr.height() > 0 && vr.bottom < band.top - maxH) continue;
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
             }
         }
     }

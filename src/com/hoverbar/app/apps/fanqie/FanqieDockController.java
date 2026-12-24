@@ -108,6 +108,11 @@ public final class FanqieDockController {
      * 不漏。两者分工，不互相替代。
      */
     private static final long POLL_MS = 200L;
+    /**
+     * 信号脉冲窗口（0.2.100）：只在收到信号后的这段时间里跑 200ms 兜底拍，
+     * 窗口一过彻底停表。没有常驻轮询了，宿主毫无动静时一次都不再自转。
+     */
+    private static final long PULSE_MS = 2000L;
     /** 信号驱动的 discovery 两次扫描最小间隔（trailing edge 合并，见 expediteAttempt）。 */
     private static final long SIGNAL_SCAN_MIN_MS = 90L;
     /** 信号驱动的 tick 两次最小间隔（强信号稀有，只防旋转/重排风暴连打 tick）。 */
@@ -182,6 +187,8 @@ public final class FanqieDockController {
         public final List<View> tabs = new ArrayList<>();
         /** 轮询还活着吗。 */
         public boolean live = true;
+        /** 信号脉冲窗口截止时刻：过点即停表，常驻轮询归零（0.2.100）。 */
+        public long pulseUntil;
         public Runnable poll;
         /** 上一次量到的窗口尺寸，变了就重量位置。 */
         public int lastW = -1;
@@ -1202,6 +1209,8 @@ public final class FanqieDockController {
 
     /** coalesced 信号 tick：已排队就合并；距上次太近就排到最小间隔的 trailing edge。 */
     private static void queueSignalTick(final Activity act, final Holder h) {
+        // 信号到达：开一个脉冲窗，窗口内的兜底拍继续跑，窗口外停表（0.2.100）。
+        h.pulseUntil = SystemClock.uptimeMillis() + PULSE_MS;
         final SignalState st;
         synchronized (SIGNALS) {
             SignalState found = SIGNALS.get(act);
@@ -3067,9 +3076,10 @@ public final class FanqieDockController {
                 } catch (Throwable t) {
                     Glass.warnOnce("dock-poll", "QQ:轮询出错 " + t);
                 }
-                if (h.live) MAIN.postDelayed(this, POLL_MS);
+                if (h.live && SystemClock.uptimeMillis() < h.pulseUntil) MAIN.postDelayed(this, POLL_MS);
             }
         };
+        h.pulseUntil = SystemClock.uptimeMillis() + PULSE_MS;
         MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("Dock:Dock 已挂上（" + describe(bar) + "）");

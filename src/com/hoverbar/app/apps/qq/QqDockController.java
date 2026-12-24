@@ -87,6 +87,11 @@ public final class QqDockController {
      * 强信号（抽屉/弹层/聊天布局）当帧收，不走去抖。
      */
     private static final long POLL_MS = 400L;
+    /**
+     * 信号脉冲窗口（0.2.100）：只在收到信号后的这段时间里跑 400ms 兜底拍，
+     * 窗口一过彻底停表，没有常驻轮询。
+     */
+    private static final long PULSE_MS = 2000L;
     /** 信号 tick 最小间隔：连发信号合并成一轮。 */
     private static final long SIGNAL_TICK_MIN_MS = 100L;
     /** 找底栏的重试次数与间隔。QQ 首屏要等 ViewPager2 布局完。 */
@@ -122,6 +127,8 @@ public final class QqDockController {
         final List<View> tabs = new ArrayList<>();
         /** 轮询还活着吗。 */
         boolean live = true;
+        /** 信号脉冲窗口截止时刻：过点即停表，常驻轮询归零（0.2.100）。 */
+        long pulseUntil;
         Runnable poll;
         /** 上一次量到的窗口尺寸，变了就重量位置。 */
         int lastW = -1;
@@ -549,6 +556,7 @@ public final class QqDockController {
             Holder h;
             synchronized (ALL) { h = ALL.get(act); }
             if (h != null && h.live) {
+                h.pulseUntil = SystemClock.uptimeMillis() + PULSE_MS;
                 signalTick(act, false);
                 return;
             }
@@ -1629,9 +1637,10 @@ public final class QqDockController {
                 } catch (Throwable t) {
                     Glass.warnOnce("qq-poll", "QQ:轮询出错 " + t);
                 }
-                if (h.live) MAIN.postDelayed(this, POLL_MS);
+                if (h.live && SystemClock.uptimeMillis() < h.pulseUntil) MAIN.postDelayed(this, POLL_MS);
             }
         };
+        h.pulseUntil = SystemClock.uptimeMillis() + PULSE_MS;
         MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("QQ:Dock 已挂上（" + describe(bar) + "）");
