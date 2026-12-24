@@ -5825,28 +5825,9 @@ public final class JdDockController {
      * 其余状态（整条 (0,0) 那种彻底不可信的）照旧跳过，绝不放宽到会误压整屏。
      */
     private static Rect repairBand(Holder h, Rect band, int rootW, int rootH) {
-        try {
-            if (h == null || band == null || rootW <= 0 || rootH <= 0) return null;
-            if (h.bar == null) return null;
-            return null; // 0.2.100：京东去底色删除，不再需要这条补矩形。
-            // 高度归零之后 bar 自己贴在父容器底边，windowRect 量出来是 0 高 ——
-            // 这时清扫范围必须用归零前那个矩形，否则会按「底栏底边 = 屏底」重算，
-            // 番茄这种差 65px 的宿主就会多扫一条、把导航区的东西一起压掉。
-            if (h.barZeroed && h.barZeroTop != Integer.MIN_VALUE
-                    && h.barZeroBottom > h.barZeroTop) {
-                return new Rect(band.left, h.barZeroTop, band.right, h.barZeroBottom);
-            }
-            int barH = h.barOrigH > 0 ? h.barOrigH : h.bar.getHeight();
-            if (barH <= 0) return null;
-            if (band.top < rootH * 0.5f) return null;
-            int bottom = band.bottom;
-            if (bottom < rootH * 0.72f) return null;
-            Rect r = new Rect(band.left, bottom - barH, band.right, bottom);
-            if (r.width() <= 0 || r.height() <= 0) return null;
-            return r;
-        } catch (Throwable t) {
-            return null;
-        }
+        // 0.2.100：京东去底色整体删除（用户定只留认底栏换 Dock / 角标 / 逛视频收起），
+        // 这条「补去色用底栏矩形」的兜底一并删掉，恒返回 null。
+        return null;
     }
 
     /**
