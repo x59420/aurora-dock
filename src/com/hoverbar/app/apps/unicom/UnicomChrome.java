@@ -649,7 +649,8 @@ public final class UnicomChrome {
             if (matched.size() > 0) {
                 com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
                         "联通悬浮按钮上抬=" + matched.size()
-                                + " 目标底边=" + targetBottom);
+                                + " 目标底边=" + targetBottom
+                                + " 明细=" + detail.toString().trim());
             }
         }
     }

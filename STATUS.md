@@ -1,5 +1,67 @@
 # HoverBar 状态
 
+## 0.2.98（2026-12-24）按钮抬高：14 家逐项对账 + 得物补钩子 + 抬高明细日志（353/845 = 41.8%）
+
+### 一、抬高写入从「每趟扫描写值」收到各家 setter 分发点钩子（13 家 + 京东零残留）
+
+逐家核对了抬高落点与它挂的守卫，确认抬高不是裸写：
+
+| 家 | 抬高判据（控件） | 写入钩子（setter 分发点） |
+|---|---|---|
+| 支付宝 | `AlipayChrome.raiseAnchoredControls` 锚底控件（ALIGN_PARENT_BOTTOM / gravity=bottom / bottomToBottomOf parent，高≤96dp，非滚动容器） | `AlipayLayoutGuard.ownBottomMargin`（889） |
+| 中国电信 | `TelecomChrome.raiseAnchoredControls` 同锚底判据 | `TelecomLayoutGuard.ownBottomMargin`（1153） |
+| 阿里云盘 | `AliyunChrome.liftFab` 文件页右下「+」方形钮（40–76dp、宽高差≤16dp、可点、贴右、屏幕下半） | `AliyunLayoutGuard.ownTranslationY`（266） |
+| 得物 | `DewuChrome.applyInner` 滚动容器底部 padding 补偿（末项可滚到 Dock 上方 4dp，嵌套只补最深一层） | **本版新挂** `DewuLayoutGuard.ownPaddingBottom`（137），还原同步 release |
+| 番茄小说 | `FanqieChrome` 非短剧页右下悬浮元素 | `FanqieLayoutGuard.ownTranslationY`（1300） |
+| 快手 | 商城领券横条 / 各格悬浮控件 / 商城回顶钮 | `KuaishouLayoutGuard.ownTranslationY`（1090 / 1295 / 1507） |
+| 陌陌 | 右下悬浮按钮（直播/动态入口，更多页整页不抬） | `MomoLayoutGuard.ownTranslationY`（311） |
+| 拼多多 | `isPddFab` 各格悬浮按钮（排除底栏子树/滚动内容，多多视频不抬） | `PddLayoutGuard.ownTranslationY`（481 / 666） |
+| 百度贴吧 | 吧内管理按钮 | `TiebaLayoutGuard.ownTranslationY`（113 / 274） |
+| 淘宝 | 购物车结算行（三类文案或 settle/checkout/total 语义 id）+ 商城领券横条 | `TaobaoLayoutGuard.ownTranslationY`（699 / 1315 / 1566，写前 cancel 宿主动画） |
+| 中国联通 | 回顶圆钮 + 领券胶囊 | `UnicomLayoutGuard.ownTranslationY`（614） |
+| YouTube | 页脚行（服务条款/隐私权政策整行） | `YoutubeLayoutGuard.ownPaddingBottom`（178 / 193） |
+| 丝目 | 首页底部按钮行 + 首页卡片底部 padding | `SimuLayoutGuard.ownBottomMargin`（846）/ `ownPaddingBottom`（968） |
+| 京东 | 按清单「按钮抬高删代码」已整块删除 | 零残留：`raiseAnchored/pinSettle/liftFab/liftControls/compensateFabs` 0 命中；jd 目录 `setTranslationY(` 只剩 JdDockController.java:1753 选中动画归零 |
+
+抖音：抬高判据在 `DouyinPageLogic.applyControls`（视频页底部控件容器：ViewGroup、宽≥35% 屏、高 24–260dp、
+自然底边在目标线以下且不超屏底、自然顶边≥屏高 40%，排除底栏子树与评论输入框子树），
+但**没有 LayoutGuard 分发点守卫**，目前仍是 preDraw 驱动 —— 这一家「逐个钩子抬高」本轮没勾，留在下一批。
+
+### 二、抬高明细日志（设备上可逐颗核对）
+
+以前有几家只记「抬高数=3」这种数量，设备上看不出抬的是哪颗。本版补到逐颗：
+
+- 中国电信 `TelecomChrome`：`明细=` 逐颗控件类名
+- 陌陌 `MomoChrome`：逐颗类名@抬量
+- 番茄 `FanqieChrome`：逐颗类名@底边→抬量
+- 快手 `KuaishouChrome`：领券条带类名、控件带候选类名
+- 拼多多 `PddChrome`：候选明细并入证据行
+- 贴吧 `TiebaChrome`：逐颗类名
+- 联通 `UnicomChrome`：类名 宽x高@x,y
+- 丝目 `SimuChrome`：选中格/卡片类名/补内边距/按钮行
+- Instagram `InstagramExtend`：Reels 在屏锚点类名
+
+### 三、抬高目标改读实时 Dock 参数（改 Dock 高度不再偏）
+
+支付宝 / 中国电信的抬高位以前写死 `72f * d`（=64 高 + 8 底距），用户把 Dock 高度或底距改掉后
+抬高位就偏；本版改成 `DockPrefs.HEIGHT_DP + DockPrefs.BOTTOM_GAP_DP`，默认值下几何一位不变。
+
+### 四、清单
+
+按代码证据勾 57 项：13 家抬高（逐个列明控件 / 逐个钩子抬高 / 不误伤 + 父项 = 52）+ 抖音 2 项（列明 / 不误伤）
++ 京东 3 项（按钮抬高删除 / 删代码 / 零残留核对）。累计 353/845 = 41.8%，全部标注「代码证据·真机未验」。
+
+仍未做、也如实报：删扫描 / 删轮询 / 删几何判据（63 项，轮询 tick 还担着遮挡与角标兜底，删前要先补钩子）、
+除微信外 17 家逐格角标精确钩子（需要逐家重新拆包找宿主写入方法）、对着原生核对（126 项）、
+真机验证（102 项）。另外微信 / QQ / 小红书 / 闲鱼 / 腾讯先锋这 5 家**当前没有按钮抬高实现**，
+「逐个列明控件」勾不了 —— 要么先定该家哪些控件要抬，要么按该家原生本来就不需要抬来销项，需要用户拍一下。
+
+### 验证
+
+- 本地 javac 全量 601 源（android-35 android.jar）：100 条错误，与 0.2.97 基线逐条一致（零新增、零减少）。
+- 改动文件只碰抬高落点/证据日志/版本号；认栏、替换、去底色、显隐、角标、铺底一行没动。
+- CI 出包 v0.2.98；真机未验。
+
 ## 0.2.97 后续（2026-12-24）显隐三子项按代码证据对账：296/845（35.0%）
 
 - 21 家「进页当帧 / 返回在位 / 评论/弹层」三个子项逐个核对：页面信号钩子 →

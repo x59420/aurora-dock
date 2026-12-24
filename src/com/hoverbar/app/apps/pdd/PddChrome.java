@@ -630,7 +630,8 @@ public final class PddChrome {
                     com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
                             "拼多多悬浮按钮上抬=" + matched.size() + " 格=" + pddTab
                                     + " 目标底边=" + targetBottom
-                                    + " 目标来源=" + targetSrc);
+                                    + " 目标来源=" + targetSrc
+                                    + " 明细=" + candInfo.toString().trim());
                 }
             }
         } catch (Throwable ignored) {

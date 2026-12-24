@@ -835,7 +835,8 @@ public final class AlipayChrome {
         StringBuilder detail = new StringBuilder();
         try {
             if (chosen != null) {
-                int dockTop = rootH - (int) (72f * d); // 64 高 + 8 底距
+                int dockTop = rootH - (int) ((com.hoverbar.app.DockPrefs.HEIGHT_DP
+                        + com.hoverbar.app.DockPrefs.BOTTOM_GAP_DP) * d);
                 int targetBottom = dockTop - (int) (4f * d);
                 int maxCtrlH = (int) (96f * d);
                 ArrayDeque<View> stack = new ArrayDeque<View>();

@@ -131,6 +131,10 @@ public final class DewuChrome {
                     || v.getPaddingBottom() != desired;
             sv.desiredPad = desired;
             if (v.getPaddingBottom() != desired) {
+                // 抬高补偿也要挂分发点守卫：宿主下一趟写回 paddingBottom
+                // （重绑/刷新/键盘）在 setter 就被改回目标值，控件不会先
+                // 落回 Dock 后面再被扫描抬起来（无升起过程）。
+                DewuLayoutGuard.ownPaddingBottom(v, sv.origPad, desired);
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                         v.getPaddingRight(), desired);
             }
@@ -152,6 +156,7 @@ public final class DewuChrome {
 
     private static void restore(View v, Saved sv) {
         try {
+            DewuLayoutGuard.release(v, DewuLayoutGuard.PADDING_BOTTOM);
             if (v.getPaddingBottom() == sv.desiredPad
                     && sv.desiredPad != sv.origPad) {
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),

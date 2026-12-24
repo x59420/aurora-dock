@@ -364,8 +364,12 @@ public final class SimuChrome {
                         + "/" + rootH + " decorBg=" + decorBgDesc(act)
                         + " 按钮行=" + btnDiag);
                 com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
-                        "丝目首页 选中格=" + sel + " 补内边距=" + padded
-                                + " reserve=" + homeReserve);
+                        "丝目首页 选中格=" + sel
+                                + " 卡片=" + (card == null ? "无"
+                                        : card.getClass().getSimpleName())
+                                + " 补内边距=" + padded
+                                + " reserve=" + homeReserve
+                                + " 按钮行=" + btnDiag);
             }
             lastAppliedSel = sel;
             return;

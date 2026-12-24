@@ -1329,8 +1329,15 @@ public final class FanqieChrome {
                     + " 量=" + totalAmt + "px 目标底边=" + st.targetBottom
                     + " 候选" + detail);
             if (hits > 0) {
+                StringBuilder names = new StringBuilder();
+                for (int i2 = 0; i2 < n && names.length() < 120; i2++) {
+                    names.append(cand.get(i2).getClass().getSimpleName())
+                            .append('@').append(geo.get(i2)[3]).append("->")
+                            .append(amount[i2]).append(' ');
+                }
                 com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
-                        "番茄右下悬浮 hits=" + hits + " 目标底边=" + st.targetBottom);
+                        "番茄右下悬浮 hits=" + hits + " 目标底边=" + st.targetBottom
+                                + " 明细=" + names.toString().trim());
             }
         }
         return hits;

@@ -1104,7 +1104,8 @@ public final class TelecomChrome {
                 new IdentityHashMap<View, Boolean>());
         try {
             if (chosen != null) {
-                int dockTop = rootH - (int) (72f * d); // 64 高 + 8 底距
+                int dockTop = rootH - (int) ((com.hoverbar.app.DockPrefs.HEIGHT_DP
+                        + com.hoverbar.app.DockPrefs.BOTTOM_GAP_DP) * d);
                 int targetBottom = dockTop - (int) (4f * d);
                 int maxCtrlH = (int) (96f * d);
                 ArrayDeque<View> stack = new ArrayDeque<View>();
@@ -1159,9 +1160,15 @@ public final class TelecomChrome {
         } catch (Throwable ignored) {
         }
         if (st.raised.size() > 0) {
+            StringBuilder names = new StringBuilder();
+            for (View rv : seen) {
+                if (rv == null || names.length() >= 120) continue;
+                names.append(rv.getClass().getSimpleName()).append(' ');
+            }
             com.hoverbar.app.Evidence.okOnce("抬高|telecom|" + st.raised.size(),
                     "抬高", 0L, "hook:raise",
-                    "电信锚底控件 抬高数=" + st.raised.size());
+                    "电信锚底控件 抬高数=" + st.raised.size()
+                            + " 明细=" + names.toString().trim());
         }
         // 不在本趟扫描内（切格/离树/结构变化）的抬高还原，防串格。
         Iterator<Map.Entry<View, int[]>> it = st.raised.entrySet().iterator();

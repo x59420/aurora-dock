@@ -314,9 +314,15 @@ public final class TiebaChrome {
                         + " dockTop=" + dockTop + " target=" + targetBottom
                         + " lift=" + liftSum);
                 if (matched.size() > 0) {
+                    StringBuilder names = new StringBuilder();
+                    for (View mv : matched) {
+                        if (mv == null || names.length() >= 120) continue;
+                        names.append(mv.getClass().getSimpleName()).append(' ');
+                    }
                     com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
                             "贴吧管理按钮上抬=" + matched.size()
-                                    + " target=" + targetBottom + " lift=" + liftSum);
+                                    + " target=" + targetBottom + " lift=" + liftSum
+                                    + " 明细=" + names.toString().trim());
                 }
             }
         } catch (Throwable ignored) {

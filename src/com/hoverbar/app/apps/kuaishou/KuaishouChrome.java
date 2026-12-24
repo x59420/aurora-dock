@@ -1147,7 +1147,8 @@ public final class KuaishouChrome {
                     + " 高=" + (best == null ? 0 : best.getHeight()));
             if (best != null) {
                 com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
-                        "快手商城领券条 量=" + lift + " target=" + targetBottom);
+                        "快手商城领券条 控件=" + best.getClass().getSimpleName()
+                                + " 量=" + lift + " target=" + targetBottom);
             }
         }
     }
@@ -1385,7 +1386,8 @@ public final class KuaishouChrome {
             if (liftedCount > 0) {
                 com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
                         "快手控件上抬=" + liftedCount + " 量=" + liftSample
-                                + " target=" + targetBottom);
+                                + " target=" + targetBottom
+                                + " 明细=" + candNames.toString().trim());
             }
         }
     }

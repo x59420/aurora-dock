@@ -363,8 +363,17 @@ public final class MomoChrome {
                         + " 底边=" + near[R_BOTTOM] + " 内容=" + near[R_CONTENT]
                         + " 滚动=" + near[R_SCROLL] + " 位移=" + near[R_TY] + "]");
                 if (hits > 0) {
+                    StringBuilder names = new StringBuilder();
+                    for (View lv : st.lifted.keySet()) {
+                        if (lv == null || names.length() >= 120) continue;
+                        Float amt = st.lifted.get(lv);
+                        names.append(lv.getClass().getSimpleName()).append('@')
+                                .append(amt == null ? 0 : -amt.floatValue())
+                                .append(' ');
+                    }
                     com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
-                            "陌陌悬浮按钮 hits=" + hits + " 目标底边=" + targetBottom);
+                            "陌陌悬浮按钮 hits=" + hits + " 目标底边=" + targetBottom
+                                    + " 明细=" + names.toString().trim());
                 }
             }
         } catch (Throwable ignored) {

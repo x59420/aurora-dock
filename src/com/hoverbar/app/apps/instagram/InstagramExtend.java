@@ -730,9 +730,16 @@ public final class InstagramExtend {
                         + "px 目标底边=" + targetBottom
                         + " 最下底边=" + maxBottom);
                 if (liftLatch > 0) {
+                    StringBuilder names = new StringBuilder();
+                    for (View hv : hits) {
+                        if (hv == null || names.length() >= 120) continue;
+                        if (!hv.isShown()) continue;
+                        names.append(hv.getClass().getSimpleName()).append(' ');
+                    }
                     com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
                             "Instagram Reels 上抬=" + liftLatch
-                                    + " 目标底边=" + targetBottom);
+                                    + " 目标底边=" + targetBottom
+                                    + " 明细=" + names.toString().trim());
                 }
             }
         } catch (Throwable ignored) {
