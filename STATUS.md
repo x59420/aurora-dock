@@ -33,6 +33,14 @@
 
 - 本轮**没有真机**：脉冲化与京东删除都只过了 javac 语法校验，行为对不对要你装上看。重点看两条：①静置几秒再切页，Dock 是否照常跟手（脉冲停表后靠信号唤醒）②京东底栏底色是否真的没了、内容没被压掉。
 
+### 五、发行
+
+- CI（Build APK）第一轮 failed：京东 `repairBand` 改恒 null 后留下 unreachable statement，已把该方法收敛成只 return null，重跑成功。
+- 发行：v0.2.100，包 hoverbar-0.2.100.apk（5.86 MB，CI 签名出包）。
+  https://github.com/x59420/hoverbar/releases/tag/v0.2.100
+- 提交：0ead9138（本体）+ 287b9cf5（CI 修复）。
+
+
 ## 0.2.99（2026-12-24）抖音抬高接本家守卫 + Instagram Reels 空转整套删除 + 6 家抬高按用户口径销项（424/845 = 50.2%）
 
 ### 一、抖音「按钮抬高」接上本家 LayoutGuard（此前只有 preDraw 每帧重写这一条路）
