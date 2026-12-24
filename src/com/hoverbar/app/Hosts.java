@@ -33,6 +33,7 @@ public final class Hosts {
     public static final String UNICOM = com.hoverbar.app.apps.unicom.UnicomAssets.PKG;
     public static final String TELECOM = com.hoverbar.app.apps.telecom.TelecomAssets.PKG;
     public static final String MOMO = com.hoverbar.app.apps.momo.MomoAssets.PKG;
+    public static final String MUSE = com.hoverbar.app.apps.muse.MuseAssets.PKG;
 
     private Hosts() {
     }

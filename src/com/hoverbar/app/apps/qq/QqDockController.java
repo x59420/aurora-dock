@@ -86,12 +86,10 @@ public final class QqDockController {
      * 100ms 最小间隔，3 轮至少跨 200ms；poll 兜底时 3 轮跨 800ms，
      * 强信号（抽屉/弹层/聊天布局）当帧收，不走去抖。
      */
-    private static final long POLL_MS = 400L;
     /**
      * 信号脉冲窗口（0.2.100）：只在收到信号后的这段时间里跑 400ms 兜底拍，
      * 窗口一过彻底停表，没有常驻轮询。
      */
-    private static final long PULSE_MS = 2000L;
     /** 信号 tick 最小间隔：连发信号合并成一轮。 */
     private static final long SIGNAL_TICK_MIN_MS = 100L;
     /** 找底栏的重试次数与间隔。QQ 首屏要等 ViewPager2 布局完。 */
@@ -128,7 +126,6 @@ public final class QqDockController {
         /** 轮询还活着吗。 */
         boolean live = true;
         /** 信号脉冲窗口截止时刻：过点即停表，常驻轮询归零（0.2.100）。 */
-        long pulseUntil;
         Runnable poll;
         /** 上一次量到的窗口尺寸，变了就重量位置。 */
         int lastW = -1;
@@ -556,7 +553,6 @@ public final class QqDockController {
             Holder h;
             synchronized (ALL) { h = ALL.get(act); }
             if (h != null && h.live) {
-                h.pulseUntil = SystemClock.uptimeMillis() + PULSE_MS;
                 signalTick(act, false);
                 return;
             }
@@ -594,8 +590,7 @@ public final class QqDockController {
     private static boolean signalTick(final Activity act, boolean force) {
         Holder h;
         synchronized (ALL) { h = ALL.get(act); }
-        if (h == null || !h.live || h.poll == null) return false;
-        final Runnable poll = h.poll;
+        if (h == null || !h.live) return false;
         long now = SystemClock.uptimeMillis();
         if (!force) {
             long wait;
@@ -623,8 +618,11 @@ public final class QqDockController {
         } else {
             synchronized (SIGNAL_TICK_AT) { SIGNAL_TICK_AT.put(act, now); }
         }
-        MAIN.removeCallbacks(poll);
-        poll.run();
+        try {
+            tick(act, h);
+        } catch (Throwable t) {
+            Glass.warnOnce("qq-signal-tick", "QQ:信号 tick 出错 " + t);
+        }
         return true;
     }
 
@@ -1218,7 +1216,6 @@ public final class QqDockController {
         if (h == null) return;
         h.live = false;
         try {
-            if (h.poll != null) MAIN.removeCallbacks(h.poll);
         } catch (Throwable ignored) {
         }
         removeGuard(h);
@@ -1628,20 +1625,6 @@ public final class QqDockController {
         captureBaseline(decor, h);
         maskBandLayers(h);
 
-        h.poll = new Runnable() {
-            @Override
-            public void run() {
-                if (!h.live) return;
-                try {
-                    tick(act, h);
-                } catch (Throwable t) {
-                    Glass.warnOnce("qq-poll", "QQ:轮询出错 " + t);
-                }
-                if (h.live && SystemClock.uptimeMillis() < h.pulseUntil) MAIN.postDelayed(this, POLL_MS);
-            }
-        };
-        h.pulseUntil = SystemClock.uptimeMillis() + PULSE_MS;
-        MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("QQ:Dock 已挂上（" + describe(bar) + "）");
         com.hoverbar.app.Evidence.ok("替换", 0L, "attach", describe(bar));
@@ -3306,18 +3289,7 @@ public final class QqDockController {
     }
 
     /** v 的祖先里有没有已登记顶锚的容器。 */
-    private static boolean hasAnchoredAncestor(Holder h, View v) {
-        try {
-            ViewParent par = v == null ? null : v.getParent();
-            int guard = 0;
-            while (par instanceof View && guard++ < 40) {
-                if (h.fillTopOrig.containsKey(par)) return true;
-                par = par.getParent();
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
+
 
     /** 联系人页顶锚诊断：原顶边->当前顶边+补回量，日志判顶部锚没锚住。 */
     private static String topAnchorDiag(Holder h) {
@@ -5718,22 +5690,7 @@ public final class QqDockController {
     }
 
     /** 位图里有没有像素（全透明 = 没画东西）。 */
-    private static boolean hasInk(Bitmap b) {
-        if (b == null || b.isRecycled()) return false;
-        try {
-            int w = b.getWidth();
-            int h = b.getHeight();
-            int stepX = Math.max(1, w / 12);
-            int stepY = Math.max(1, h / 12);
-            for (int y = 0; y < h; y += stepY) {
-                for (int x = 0; x < w; x += stepX) {
-                    if (android.graphics.Color.alpha(b.getPixel(x, y)) > 24) return true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
+
 
     /** 从这一格里找原生图标 drawable（ImageView 的 src / TextView 的 compound drawable）。 */
     private static android.graphics.drawable.Drawable drawableOf(View v) {
@@ -5768,51 +5725,7 @@ public final class QqDockController {
     }
 
     /** 格子里没有 ImageView 时，按几何找「像图标」的那一块（不碰文字、比格子小、偏上）。 */
-    private static View findIconByShape(View cell) {
-        try {
-            if (!(cell instanceof ViewGroup)) return null;
-            int cw = cell.getWidth();
-            int ch = cell.getHeight();
-            if (cw <= 0 || ch <= 0) return null;
-            int[] cl = new int[2];
-            cell.getLocationInWindow(cl);
-            View best = null;
-            float bestScore = -1f;
-            ArrayDeque<View> q = new ArrayDeque<View>();
-            q.add(cell);
-            int budget = 60;
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null) continue;
-                if (v != cell && v.getVisibility() == View.VISIBLE
-                        && !(v instanceof android.widget.TextView)) {
-                    int w = v.getWidth();
-                    int h = v.getHeight();
-                    if (w > 0 && h > 0 && w <= cw * 0.85f && h <= ch * 0.75f) {
-                        float ratio = (float) w / (float) h;
-                        if (ratio > 0.55f && ratio < 1.8f) {
-                            int[] vl = new int[2];
-                            v.getLocationInWindow(vl);
-                            float top = (vl[1] - cl[1]) / (float) ch;
-                            float score = (1f - Math.abs(ratio - 1f)) * 0.6f
-                                    + (1f - Math.min(1f, Math.max(0f, top))) * 0.4f;
-                            if (score > bestScore) {
-                                bestScore = score;
-                                best = v;
-                            }
-                        }
-                    }
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-                }
-            }
-            return best;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
+
 
     private static View findIcon(View v) {
         if (v instanceof ImageView) return v;

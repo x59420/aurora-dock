@@ -1,5 +1,50 @@
 # HoverBar 状态
 
+## 0.2.103（2026-12-25）新增 Muse（com.facebook.aura）· 钩子方式探针底栏
+
+用户口径：「新增 muse 21.0.0.28.138，用钩子方式探针底栏」。
+
+### 改了什么
+
+**新增 Muse 宿主（第 22 家，com.facebook.aura，官方包 21.0.0.28.138）**
+
+- 拆包口径：versionCode 1062601821，66.2MB，md5 0021203445bdb8e45e9ae2b3f5102110（Aptoide ws75 直链）；
+  主 Activity `com.facebook.aura.main.AuraMainActivity`（ComponentActivity，整屏 Compose）。
+- 底栏是 Compose 不是 View：`AuraTabBarHostKt.AuraTabBarHost()` 混淆后是 `X/19G->A00(...)`，
+  参数里带没混淆的 `com.facebook.aura.navigation.AuraTabRootNavKey`；
+  固定底栏单格 composable 是 `X/1Fu->A05`（testTag `hatch-fixed-nav-bar`）。
+- 底栏图标资源 `aura_tab_{chat,feed,ideas,goals,library}_{filled,outline}_24`（10 个官方矢量，
+  路径数据已导出到 `docs/anchors/muse-icons.txt`）。
+- 五格：对话 / 动态 / 构想 / 目标 / 资料库，accent 0xFF0082FB（沿用 0.2.7 截图定版）。
+- 新目录 `apps/muse/`：`MuseAssets` / `MusePages` / `MuseSweep` / `MuseAdapter` / `MuseEntry` / `MuseBarHook`。
+- **MuseBarHook（钩子方式探针）**：不遍历视图树、没有几何判据。在锚点类里找「参数列表带
+  AuraTabRootNavKey」的 composable 拦下来：命中记一行 `Muse:底栏探针 … 来源=钩子/X/19G#A00(7参)`
+  + Evidence「认栏」；没挂上/找不到方法记警告（详细日志关着也进上传日志）。记最后一次命中时刻给下一步接 Dock。
+- 注册：HostRegistry（22 家）/ Hosts.MUSE / HoverBarModule dispatch+reAttach / scope.list 加
+  `com.facebook.aura` / AndroidManifest queries 加包名 / README 22 家 / anchor 报告 `docs/anchors/muse.md`。
+
+**同时带上 0.2.102 收尾（上一轮改完未提交）**
+
+- 17 家 Entry 接 `installBarHook(cl)`（底栏挂载钩子进各宿主入口）；控制器删轮询 poll 本体与脉冲窗字段、
+  删几何扫栏残留方法（`findExactAnchor` BFS、`barSpotHits`、`looksLikeBottomBar`、`looksLikeTabStrip`、
+  `findIconByShape`、`isStaticTab`、`diagDrawer` 等）。
+
+### 没做 / 待验证
+
+- **Muse 这一版只做探针**：不压原生栏、不改布局、没有 Dock 玻璃层、点击切格、角标、图标也还没接。
+  等真机日志确认钩子命中（`Muse:底栏探针 … 命中#1`）和窗口结构后再接 Dock，不在没日志的情况下硬猜。
+- 本机没有 Muse 真机可验；本地只过了 gradle 编译（assembleRelease 成功，签名未变 34d880…e37d，versionCode 303）。
+
+## 0.2.102（2026-12-24）17 家入口接底栏挂载钩子 + 删轮询本体 / 几何扫栏残留
+
+### 改了什么
+
+- 17 家 Entry 调 `installBarHook(cl)`：底栏挂载钩子进各宿主入口（认栏拿实例不再遍历树）。
+- 控制器删轮询本体（`POLL_MS` / `PULSE_MS` / `h.poll` Runnable）与几何扫栏残留方法
+  （`findExactAnchor` BFS、`barSpotHits`、`looksLikeBottomBar`、`looksLikeTabStrip`、`findIconByShape`、
+  `isStaticTab`、`diagDrawer`、`hasAnchoredAncestor` 等），QQ/微信个别零调用工具方法一并删。
+- 本地 gradle assembleRelease 通过（out/hoverbar-0.2.102.apk，未发行）。
+
 ## 0.2.101（2026-12-24）去底色 3 家打开 + 微信轮询脉冲化 + 清单 817/845（96.7%）
 
 用户口径：本轮要求「把剩余的进度做完」。能落的先落，落不了的如实写卡点。

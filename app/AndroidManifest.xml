@@ -34,6 +34,7 @@
         <package android:name="com.instagram.android" />
         <package android:name="com.wuhui.magpie" />
         <package android:name="com.eg.android.AlipayGphone" />
+        <package android:name="com.facebook.aura" />
     </queries>
 
     <application

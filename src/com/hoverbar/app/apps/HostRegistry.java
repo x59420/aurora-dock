@@ -21,6 +21,7 @@ import com.hoverbar.app.apps.momo.MomoAdapter;
 import com.hoverbar.app.apps.instagram.InstagramAdapter;
 import com.hoverbar.app.apps.simu.SimuAdapter;
 import com.hoverbar.app.apps.alipay.AlipayAdapter;
+import com.hoverbar.app.apps.muse.MuseAdapter;
 
 /**
  * 宿主登记表（0.2.0）：包名 → Adapter。
@@ -53,6 +54,7 @@ public final class HostRegistry {
     private static final InstagramAdapter Instagram = new InstagramAdapter();
     private static final SimuAdapter Simu = new SimuAdapter();
     private static final AlipayAdapter Alipay = new AlipayAdapter();
+    private static final MuseAdapter Muse = new MuseAdapter();
 
     private static final HostAdapter[] ALL = {
             Wechat,
@@ -76,6 +78,7 @@ public final class HostRegistry {
             Instagram,
             Simu,
             Alipay,
+            Muse,
     };
 
     public static HostAdapter[] all() {

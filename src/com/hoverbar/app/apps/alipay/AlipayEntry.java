@@ -149,6 +149,12 @@ public final class AlipayEntry {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
 
+        // 底栏挂载钩子：宿主把底栏挂上窗口那一刻拿到实例（认栏不再遍历树找）。
+        try {
+            AlipayDockController.installBarHook(cl);
+        } catch (Throwable ignored) {
+        }
+
         hookApplicationCreate();
         hookActivities();
         hookContentSignals();

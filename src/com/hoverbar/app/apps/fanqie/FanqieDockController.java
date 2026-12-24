@@ -107,12 +107,10 @@ public final class FanqieDockController {
      * 信号的宿主自发变化」（alpha/背景刷回、选中态、采样、Fragment 内换页）
      * 不漏。两者分工，不互相替代。
      */
-    private static final long POLL_MS = 200L;
     /**
      * 信号脉冲窗口（0.2.100）：只在收到信号后的这段时间里跑 200ms 兜底拍，
      * 窗口一过彻底停表。没有常驻轮询了，宿主毫无动静时一次都不再自转。
      */
-    private static final long PULSE_MS = 2000L;
     /** 信号驱动的 discovery 两次扫描最小间隔（trailing edge 合并，见 expediteAttempt）。 */
     private static final long SIGNAL_SCAN_MIN_MS = 90L;
     /** 信号驱动的 tick 两次最小间隔（强信号稀有，只防旋转/重排风暴连打 tick）。 */
@@ -188,8 +186,6 @@ public final class FanqieDockController {
         /** 轮询还活着吗。 */
         public boolean live = true;
         /** 信号脉冲窗口截止时刻：过点即停表，常驻轮询归零（0.2.100）。 */
-        public long pulseUntil;
-        public Runnable poll;
         /** 上一次量到的窗口尺寸，变了就重量位置。 */
         public int lastW = -1;
         public int lastH = -1;
@@ -1209,8 +1205,6 @@ public final class FanqieDockController {
 
     /** coalesced 信号 tick：已排队就合并；距上次太近就排到最小间隔的 trailing edge。 */
     private static void queueSignalTick(final Activity act, final Holder h) {
-        // 信号到达：开一个脉冲窗，窗口内的兜底拍继续跑，窗口外停表（0.2.100）。
-        h.pulseUntil = SystemClock.uptimeMillis() + PULSE_MS;
         final SignalState st;
         synchronized (SIGNALS) {
             SignalState found = SIGNALS.get(act);
@@ -1687,7 +1681,6 @@ public final class FanqieDockController {
         if (h == null) return;
         h.live = false;
         try {
-            if (h.poll != null) MAIN.removeCallbacks(h.poll);
         } catch (Throwable t) {
             Glass.warn("Dock:拆除未完成 停轮询 " + t);
         }
@@ -3067,20 +3060,6 @@ public final class FanqieDockController {
         captureBaseline(decor, h);
         h.baselineReady = !h.baselineLayers.isEmpty();
 
-        h.poll = new Runnable() {
-            @Override
-            public void run() {
-                if (!h.live) return;
-                try {
-                    tick(act, h);
-                } catch (Throwable t) {
-                    Glass.warnOnce("dock-poll", "QQ:轮询出错 " + t);
-                }
-                if (h.live && SystemClock.uptimeMillis() < h.pulseUntil) MAIN.postDelayed(this, POLL_MS);
-            }
-        };
-        h.pulseUntil = SystemClock.uptimeMillis() + PULSE_MS;
-        MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("Dock:Dock 已挂上（" + describe(bar) + "）");
         com.hoverbar.app.Evidence.ok("替换", 0L, "attach", describe(bar));
@@ -5872,51 +5851,7 @@ public final class FanqieDockController {
      *      QQ 的头像侧栏在有的版本是 SettingMe、有的版本是混淆类名、还有的是整页抽屉，
       *      按类名认全会漏，按位置认一个都跑不掉。
      */
-    private static int barSpotHits(View decor, Holder h) {
-        try {
-            ViewGroup bar = h.bar;
-            h.spotBig = 0;
-            if (bar == null || decor == null) return -1;
-            if (bar.getWidth() <= 0 || bar.getHeight() <= 0) return -1;
-            if (bar.getWidth() < decor.getWidth() * 0.5f) return -1;
-            Rect br = rectIn(bar, decor);
-            if (br.width() <= 0 || br.height() <= 0) return -1;
-            int sw = decor.getWidth();
-            int sh = decor.getHeight();
-            if (sw <= 0 || sh <= 0) return -1;
-            int y = br.centerY();
-            float[] ratios = { 0.08f, 0.30f, 0.50f, 0.70f, 0.92f };
-            int hits = 0;
-            int big = 0;
-            String culprit = "";
-            for (int i = 0; i < ratios.length; i++) {
-                int x = br.left + (int) (br.width() * ratios[i]);
-                View hit = topAt(decor, x, y, h);
-                if (hit != null && inside(hit, bar)) {
-                    hits++;
-                    continue;
-                }
-                // 不是底栏 —— 再确认盖上来的是不是"一整页"，而不是底栏上的一条装饰。
-                if (!drawsAtPoint(hit)) continue;
-                View page = pageLayerFrom(hit, h);
-                if (page == null) continue;
-                // 装上那一刻就已经在这里的层（常驻透明装饰 / 触摸层）不算遮挡：
-                // 算进去的话这条判据在那一版 QQ 上永远成立，Dock 会永久收着不出来。
-                if (inBaseline(h, page)) continue;
-                if (FanqieSelfMask.masked(page)) continue;
-                if (FanqieSelfMask.effectiveAlpha(page) < 0.3f) continue;
-                Rect r = rectIn(page, decor);
-                if (r.width() < sw * 0.45f || r.height() < sh * 0.45f) continue;
-                big++;
-                if (culprit.isEmpty()) culprit = page.getClass().getSimpleName();
-            }
-            h.spotWhy = culprit;
-            h.spotBig = big;
-            return hits;
-        } catch (Throwable t) {
-            return -1;
-        }
-    }
+
 
     /** 从命中的 View 往上爬到「这一页」那一层（已经命中过的可以直接走这里，省一次遍历）。 */
     private static View pageLayerFrom(View hit, Holder h) {
@@ -6249,21 +6184,7 @@ public final class FanqieDockController {
      * 下一次如果侧栏还是不收，这条日志能直接说明是哪一步没过：不是这层没认出来，
      * 就是它在这个窗口里根本没露头 —— 不用再靠猜。
      */
-    private static void diagDrawer(Holder h, View v, Rect r, int sw, int sh) {
-        if (h == null) return;
-        long now = SystemClock.uptimeMillis();
-        if (now - h.drawerLoggedAt < 5000L) return;
-        h.drawerLoggedAt = now;
-        boolean c1 = coversPoint(v.getRootView(), v, h, Math.max(1, (int) (sw * 0.16f)),
-                Math.max(1, (int) (sh * 0.34f)));
-        boolean c2 = coversPoint(v.getRootView(), v, h, Math.max(1, (int) (sw * 0.16f)),
-                Math.max(1, (int) (sh * 0.62f)));
-        Glass.log("Dock:侧栏候选没算打开 " + v.getClass().getSimpleName()
-                + " " + r.width() + "x" + r.height() + " @" + r.left + "," + r.top
-                + " alpha=" + FanqieSelfMask.effectiveAlpha(v)
-                + " 采样=" + (c1 ? "1" : "0") + (c2 ? "1" : "0")
-                + (inside(h.bar, v) ? " 在底栏里" : ""));
-    }
+
 
     /**
      * 聊天页（私聊 / 群聊 / 频道会话）判据：
@@ -8211,221 +8132,7 @@ public final class FanqieDockController {
      * 所以这里把那一版的原流程整段接回来，**只给这四家用**；其它宿主仍然走下面
      * 「只还原、不动页面」的新路线，多动一下都不会发生。
      */
-    private static void takeOverBandLegacy(Activity act, Holder h) {
-        if (h == null || h.bar == null) return;
-        if (!DockPrefs.bottomTransparent(act)) return;
-        // 用户点名：YouTube 不动（只有折射那条要跟着回 0.1.6）。
-        // 0.2.3：原来这里有一句「YouTube 不动」—— YT 的 legacyLayout 是 false，
-        // 根本走不到这两个 legacy 流程，那句话是死代码，删掉免得再被当成有效判据。
-        // 0.1.42：视频那一格不让位（拼多多「多多视频」/ 淘宝「视频」）。
-        // 用户点名：全屏视频画面不需要下沉。这一页 Dock 本来就收着，
-        // 让位只会给内容加一个负底边距 —— 画面被拽长、回来时底部多一条，
-        // 所以这一格把之前铺过的还回去，老老实实保持原样。
-        try {
-            if (Hosts.hidesInVideo(act.getPackageName()) && onVideoTabOf(act.getPackageName(), h)) {
-                restoreContentPull(h);
-                return;
-            }
-        } catch (Throwable ignored) {
-        }
-        // 0.1.57（用户第 2 条：番茄小说「短剧界面不要下沉，只是短剧界面」）：
-        //
-        // 短剧页是一整屏竖版视频，「铺到屏底 / 把容器拉长 / 套负边距」这几手在那一页上
-        // 全都会让画面重新排一次 —— 用户看到的就是整页往下沉一截。
-        // 那一页本来就没有「底栏上面那条死色」的问题（视频铺满），所以这一页
-        // 只保留「底栏归零」（不然原生底栏会冒回来），内容布局一个像素都不碰，
-        // 之前铺过的全部还回去。离开短剧页照旧走下面的正常流程。
-        try {
-            if (Hosts.hasDramaPage(act.getPackageName()) && onDramaTab(h)) {
-                if (!h.dramaRestored) {
-                    h.dramaRestored = true;
-                    restoreContentPull(h);
-                    restoreLayoutPulls(h);
-                    if (h.barNegativeMargin) restoreTopMargin(h);
-                    Glass.log("Dock:番茄短剧页 —— 不铺底、不让位，只保持底栏归零");
-                }
-                if (Hosts.zeroBarHeight(act.getPackageName())) applyZeroBar(act, h);
-                return;
-            }
-            h.dramaRestored = false;
-        } catch (Throwable ignored) {
-        }
-        // 0.1.45：不给内容让位的宿主（拼多多）—— 布局一动它就闪。
-        // 0.1.46：以前这里只把内容还回去，可下面「底栏收起」那条分支还会给底栏套负
-        // topMargin、再走通用让位 —— 宿主重排一次、页面抖一下，"点我领券"那张卡
-        // 就一直闪。用户说的是「布局一动就闪」，那这一家就彻底不动布局：
-        // 只做透明（透明在别的地方做），让位这一段整段不跑。
-        if (Hosts.noContentPull(act.getPackageName())) {
-            // 0.1.47：完全不动布局 —— 连 bleedContent（按底栏高度归零列表的 paddingBottom、
-            // 放开 clipToPadding）也不再跑。
-            //
-            // 抖音：用户点名「视频区画面不要下沉」，这条就是拽画面的那只手。
-            // 拼多多：布局一动就闪，这条同样是「动一下」。
-            //
-            // 0.1.50（用户点名抖音消息 / 商城 / 团购 / 精选 / 经验那几页的底色）：
-            // 那几页背后根本没有画面 —— 列表内容到原底栏上沿就结束了，剩下的是页面底色，
-            // 玻璃透出它，看着就是「一条底色怎么都去不掉」。
-            //
-            // 这里有个坑：商城 / 团购 / 精选 / 经验是抖音**顶部的子页**，底栏选中的还是
-            // 「首页」那一格，按 videoPage 判会一直当成视频页跳过 —— 于是这几页永远不铺。
-            // 所以抖音 / 快手不再看 videoPage：统一只做最轻的那一步 ——
-            // 把滚动容器**自己**的 paddingBottom 归零、clipToPadding 关掉。
-            // 不改外框高度、不碰视频表面、不套负边距（那才是「拽画面」的手），2 秒最多一次。
-            // 0.1.52（用户点名抖音）：「只替换 dock，其它所有逻辑全部交给官方控制」。
-            //
-            // 以前抖音在这条分支里还会跑 bleedContent（把列表的 paddingBottom 归零、
-            // 放开 clipToPadding），等于让内容自己长到底栏下面 —— 那是“动页面”。
-            // 现在抖音连这一步都不做：内容一个像素不动，只把底栏自己弄透明、
-            // 把玻璃画上去，显隐跟原生底栏走。底下缺的像素是抖音自己的事。
-            restoreLayoutPulls(h);
-            if (h.barNegativeMargin) restoreTopMargin(h);
-            // 0.1.56（用户第 3 条）：拼多多「底色又回来了」。
-            //
-            // 0.1.52 为了「不闪」把它整条让位关掉了，代价就是底栏那一带彻底没有像素，
-            // 露出来的就是它自己的页面底色。用户这次说得很清楚：底色要去，
-            // 但**别去动那个会闪的东西**。闪的根子是「反复改布局」（每轮改一次边距、
-            // 宿主就重排一次），所以这里只铺一次：铺成了记下来，之后宿主写回也不再碰。
-            // 拼多多那一家的让位在它自己的 PddDock 里（按页记账、领券页退回原生）：
-            // 领券页只补导航栏那一条，其余页走它自己的 takeOverBand。
-            boolean frozenPage = false /* 番茄未声明 onFrozenPage */;
-            if (!frozenPage && false /* 番茄未声明 takeOverBand，走自家 legacy 让位 */) {
-                return;
-            }
-            if (frozenPage) {
-                navStripPerPage(act, h);
-                return;
-            }
-            // 0.1.57（用户第 4 条：抖音「底色和系统导航栏背景都没有透明」）：
-            //
-            // 抖音的底栏底边停在 2707，屏底是 2772 —— 中间那 65px 就是系统导航栏，
-            // 窗口没把内容画到那一条下面，露的是窗口底色（玻璃再好也透不过去）。
-            // 这里只做一件事：把「底栏底边 → 屏底」这一小条用内容铺上，
-            // 不碰容器高度、不碰视频表面、不套整条负边距 —— 视频区一个像素不动。
-            navStripPerPage(act, h);
-            return;
-        }
-        try {
-            ViewGroup bar = h.bar;
-            if (bar.getWidth() <= 0) return;
-            // 0.1.50（用户点名四家底色）：不再跟「哪一层画了那条色」较劲，
-            // 直接把原生底栏从布局里拿掉 —— 内容区由宿主自己铺到屏底，那一带才有真像素。
-            // 只对 zeroBarHeight 名单生效，其它宿主一行不变。
-            if (Hosts.zeroBarHeight(act.getPackageName())) {
-                applyZeroBar(act, h);
-                // 0.1.52：底栏不占位之后，内容容器自己还停在「屏高 - 底栏高」——
-                // 这一条才是底色一直去不掉的最后一道门（见 growContentToBottom）。
-                growContentToBottom(h);
-                // 0.1.56（用户第 4 条：阿里云盘「还是有一小块底色没去除」）：
-                // 这家的底栏压根没贴到物理屏底（日志里 2687，屏 2772，差 85px）。
-                // 那一截里没有任何页面像素，露出的是窗口自己的颜色 —— 内容铺到屏底也没用。
-                // 这里只给「底栏底边 → 屏底」这一条补一次负底边距，幅度小、不动页面结构。
-                if (!h.stripPulled) {
-                    try {
-                        View r0 = bar.getRootView();
-                        int rootH0 = r0 == null ? 0 : r0.getHeight();
-                        if (rootH0 > 0 && pullStripUnder(bar, h, rootH0)) {
-                            h.stripPulled = true;
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-                // 0.1.57（用户第 5 条：阿里云盘「系统导航栏那块区域还有一小块底色」）：
-                // 上面那条只在「整条让位没成」时才会补，而这家一直卡在两个前提上：
-                //   ① 候选容器必须是**底栏的兄弟** —— 可阿里云盘装内容的 ConstraintLayout
-                //      本身就是底栏的祖先，被 `inside(bar, v)` 整条跳过，所以一次都没铺过；
-                //   ② 补过一次就不再试，换页之后新容器又露出来。
-                // 现在这条单独走「按页补」：底栏底边到屏底那一条（<=140dp 才算，
-                // 超过就说明不是导航栏那一条，不碰）找一层整宽容器把底边拉下去，
-                // 换页（容器实例变了）才会再来一次。
-                navStripPerPage(act, h);
-            }
-            if (h.barCollapsed) {
-                if (h.barNegativeMargin) {
-                    if (!hasNegativeTopMargin(bar)) {
-                        // 宿主换页时会把布局改回去：每轮确认一次。
-                        applyNegativeMargin(bar, h);
-                    } else if (!barStillAtBottom(bar)) {
-                        // 让位之后底栏没贴在屏幕底（这一家的内容不是靠 weight 撑满的），
-                        // 再让就飘到屏幕中间了：撤掉这个负边距，底栏仍然保持透明。
-                        //
-                        // 0.1.17：以前一帧量歪就撤，宿主换页那一下布局还没落定时
-                        // 「量歪 → 撤 → 再让 → 再量歪」来回摆，用户看到的是原生底栏
-                        // 和玻璃在抢位置。现在必须连续三轮都不在底部才撤。
-                        if (++h.offBottomHits >= 3) {
-                            restoreTopMargin(h);
-                            // 0.1.45：负 topMargin 这家撑不动（底栏会整体被拽上去），
-                            // 但「给内容一个负的 bottomMargin」这条通用路通常还能走 ——
-                            // 阿里云盘 / 番茄就是这种：底栏是 BottomNavigationView，
-                            // 父容器虽然是竖排，可它自己不带 weight，让出来的空间没人接。
-                            // 以前这里直接认输（"只保持透明"），于是底栏那一条永远是
-                            // 宿主自己的底色。现在先试通用让位，试成了就有真画面。
-                            if (!h.contentPulled && pullContentUnder(h.bar, h)) {
-                                Glass.log("Dock:这家改用内容让位（底栏不动），有真画面了");
-                            } else {
-                                h.bleedSkip = true;
-                                // 0.1.47：整条让位不成，至少把导航栏那一条补上。
-                                try {
-                                    View r0 = bar.getRootView();
-                                    int rootH0 = r0 == null ? 0 : r0.getHeight();
-                                    if (rootH0 > 0) pullStripUnder(bar, h, rootH0);
-                                } catch (Throwable ignored) {
-                                }
-                                Glass.log("Dock:这家让位会把底栏挪走，只保持透明");
-                            }
-                        }
-                    } else {
-                        h.offBottomHits = 0;
-                    }
-                }
-                if (h.contentPulled) reapplyContentPull(h);
-                bleedContent(h);
-                return;
-            }
-            if (h.bleedSkip) return;
-            if (Hosts.noContentPull(act.getPackageName())) return;
-            int now = bar.getHeight();
-            if (now <= 0) return;
-            if (!looksLikePureBar(bar)) {
-                Glass.warnOnce("dock-takeover", "Dock:底栏子树里有页面主体，只做透明、不让位");
-                return;
-            }
-            h.barOrigH = now;
-            boolean ok = false;
-            // 首选：垂直 LinearLayout 里的底栏，给它一个负的 topMargin。
-            // 这样父容器会把这一个底栏高度重新分给上面那块内容（带 weight 的），
-            // 内容就正好铺到屏幕最底，而底栏自己还在原位、格子照常测量 ——
-            // 图标 / 文字不会因为高度变 0 而量丢。
-            if (parentIsVerticalLinear(bar)) {
-                ok = applyNegativeMargin(bar, h);
-            }
-            if (!ok) {
-                // 父容器不是「竖排、且能把空间让给内容」的那几种。以前这里直接放弃、
-                // 只把底栏画透明 —— 结果就是这八家宿主里大半都是"底栏那一带还是块死色"。
-                // 现在换一招通用的：底栏原地不动（格子照常测量、点击照常转发），
-                // 给它的内容兄弟一个负的 bottomMargin，让页面内容铺到屏幕最底，
-                // 玻璃背后就是画面本身。淘宝 / 拼多多 / 闲鱼 / 小红书 / 得物 / 贴吧 / IG 走这条。
-                ok = pullContentUnder(bar, h);
-                if (!ok) {
-                    // 0.1.47：整条让位铺不成时，至少把「底栏底边 → 屏幕最底」那一条补上。
-                    // 阿里云盘 / 闲鱼 / 番茄露的就是那一条（窗口自己的底色，摘不得），
-                    // 以前这里直接认输，于是那一条永远是纯色。
-                    try {
-                        View r0 = bar.getRootView();
-                        int rootH0 = r0 == null ? 0 : r0.getHeight();
-                        if (rootH0 > 0 && pullStripUnder(bar, h, rootH0)) {
-                            Glass.log("Dock:整条让位没成，导航栏那一条已补铺");
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                    Glass.warnOnce("dock-takeover-skip",
-                            "Dock:这家底栏外层不是竖排容器，跳过让位，只做透明");
-                }
-            }
-            bleedContent(h);
-        } catch (Throwable t) {
-            Glass.warnOnce("dock-takeover", "Dock:底栏让位出错 " + t);
-        }
-    }
+
 
     /**
      * 拼多多这一条的入口（0.1.86 起）。
@@ -8463,45 +8170,7 @@ public final class FanqieDockController {
     
     /** 0.1.149：腾讯先锋照 0.1.55 原样搬过来的让位流程（只给这一家用）。 */
     /** 0.1.153：底栏中心点的命中链（谁在画那块色）。只打日志。 */
-    private static void dumpBandHitChain(Holder h) {
-        try {
-            if (h == null || h.bar == null) return;
-            View root = h.bar.getRootView();
-            if (!(root instanceof ViewGroup)) return;
-            ViewGroup g = (ViewGroup) root;
-            int sw = g.getWidth(), sh = g.getHeight();
-            if (sw <= 0 || sh <= 0) return;
-            int px = sw / 2;
-            int py = Math.max(1, h.barOrigH > 0 ? sh - h.barOrigH / 2 : sh - 100);
-            java.util.ArrayList<String> hits = new java.util.ArrayList<String>();
-            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            q.add(g);
-            int budget = 4000;
-            while (!q.isEmpty() && budget-- > 0 && hits.size() < 14) {
-                View v = q.poll();
-                if (v == null) continue;
-                try {
-                    if (v.getVisibility() != View.VISIBLE) continue;
-                    if (h.layer != null && v == h.layer.view()) continue;
-                    Rect r = windowRectOf(v);
-                    boolean covers = px >= r.left && px < r.right && py >= r.top && py < r.bottom;
-                    if (covers && v.getWidth() > sw * 0.5f) {
-                        hits.add(v.getClass().getSimpleName() + " " + r.width() + "x" + r.height()
-                                + "@" + r.top + " bg=" + (v.getBackground() == null ? "-"
-                                : v.getBackground().getClass().getSimpleName())
-                                + " a=" + String.format(java.util.Locale.ROOT, "%.2f", v.getAlpha()));
-                    }
-                    if (v instanceof ViewGroup) {
-                        ViewGroup vg = (ViewGroup) v;
-                        for (int ci = 0, n = vg.getChildCount(); ci < n; ci++) q.add(vg.getChildAt(ci));
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-            Glass.log("Dock:底栏命中链 (" + px + "," + py + ")：" + hits);
-        } catch (Throwable ignored) {
-        }
-    }
+
 
 public static void takeOverBand55(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
@@ -9347,44 +9016,7 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 新页面那一带就又是底色。以前每轮都「还原 + 重新找」，所以换页自然能跟上；
      * 现在为了让位不被自己打断、改成跨轮保留，就得在这里补一句「目标还在不在」。
      */
-    private static boolean pullTargetsAlive(Holder h) {
-        if (h == null) return false;
-        try {
-            // 0.2.7：逐项剔除离树条目、保留存活条目。以前是全有全无 —— 任何一个
-            // 记着的 View 离树就整表还原，宿主换一页就把另一页的铺底连带清掉，
-            // 还顺带触发 pullContentUnder 的 8 秒冷却，底色周期性赖着不走。
-            boolean any = false;
-            java.util.Iterator<java.util.Map.Entry<View, int[]>> it =
-                    h.marginSaved.entrySet().iterator();
-            while (it.hasNext()) {
-                View v = it.next().getKey();
-                if (v == null || !v.isAttachedToWindow()) {
-                    // 离树条目守卫同步注销：宿主复用该 view 时不许旧目标跟着。
-                    if (v != null) FanqieLayoutGuard.release(v, FanqieLayoutGuard.BOTTOM_MARGIN);
-                    it.remove();
-                } else any = true;
-            }
-            it = h.padSaved.entrySet().iterator();
-            while (it.hasNext()) {
-                View v = it.next().getKey();
-                if (v == null || !v.isAttachedToWindow()) {
-                    if (v != null) FanqieLayoutGuard.release(v, FanqieLayoutGuard.PADDING_BOTTOM);
-                    it.remove();
-                } else any = true;
-            }
-            it = h.growSaved.entrySet().iterator();
-            while (it.hasNext()) {
-                View v = it.next().getKey();
-                if (v == null || !v.isAttachedToWindow()) {
-                    if (v != null) FanqieLayoutGuard.release(v, FanqieLayoutGuard.HEIGHT);
-                    it.remove();
-                } else any = true;
-            }
-            return any;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
+
 
     private static void restoreContentPull(Holder h) {
         if (h == null) return;
@@ -11536,33 +11168,49 @@ public static void takeOverBand55(Activity act, Holder h) {
     }
 
     /** 先按探针实测定下的锚点直取底栏（贴底校验仍然生效，不认错页面）。 */
+    /** 底栏挂载钩子交出来的实例（宿主把底栏挂上窗口那一刻记下，不再遍历树找）。 */
+    private static volatile java.lang.ref.WeakReference<ViewGroup> HOOKED_BAR;
+
+    /** 挂底栏挂载钩子：认栏改由钩子拿实例，判据还是这一家的锚点（类名#资源 id）。 */
+    static void installBarHook(ClassLoader cl) {
+        com.hoverbar.app.BarAttachHook.install(cl, new com.hoverbar.app.BarAttachHook.Sink() {
+            @Override
+            public void onAttached(View v) {
+                try {
+                    if (!(v instanceof ViewGroup)) return;
+                    ViewGroup g = (ViewGroup) v;
+                    if (matchesAnchor(g.getClass().getName().toLowerCase(java.util.Locale.ROOT),
+                            anchorId(g))) {
+                        HOOKED_BAR = new java.lang.ref.WeakReference<ViewGroup>(g);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+
+            @Override
+            public void onDetached(View v) {
+                try {
+                    ViewGroup b = HOOKED_BAR == null ? null : HOOKED_BAR.get();
+                    if (b == v) HOOKED_BAR = null;
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
+
+    /**
+     * 认底栏：只认挂载钩子交出来的那一个实例（类名#资源 id 与锚点完全相等）。
+     * 旧的整树 BFS 遍历已删（清单：认栏要钩挂载拿实例，不许遍历找）。
+     */
     private static ViewGroup findExactAnchor(View root, String pkg) {
         if (BAR_ANCHOR.length == 0) return null;
-        if (!(root instanceof ViewGroup)) return null;
-        ArrayDeque<View> q = new ArrayDeque<View>();
-        q.add(root);
-        int budget = 3000;
-        ViewGroup unlaid = null;
-        while (!q.isEmpty() && budget-- > 0) {
-            View v = q.poll();
-            if (v == null) continue;
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                if (g.getVisibility() == View.VISIBLE && !scrollable(g)
-                        && matchesAnchor(g.getClass().getName().toLowerCase(java.util.Locale.ROOT),
-                        anchorId(g))
-                        && !Hosts.rejectBarCandidate(pkg, g)) {
-                    if (looksLikeBottomBar(g)) return g;
-                    // 锚点已定死（类名#资源id 完全相等）：还没布局完（0x0）也先接管，
-                    // 不然冷启动首帧要等下一轮才认到（清单：冷启动认栏不闪原生底栏）。
-                    if (unlaid == null && (g.getWidth() <= 0 || g.getHeight() <= 0)) {
-                        unlaid = g;
-                    }
-                }
-                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-            }
+        ViewGroup g = HOOKED_BAR == null ? null : HOOKED_BAR.get();
+        if (g == null || !g.isAttachedToWindow()) return null;
+        if (!matchesAnchor(g.getClass().getName().toLowerCase(java.util.Locale.ROOT), anchorId(g))) {
+            return null;
         }
-        return unlaid;
+        if (Hosts.rejectBarCandidate(pkg, g)) return null;
+        return g;
     }
 
     /**
@@ -11583,61 +11231,10 @@ public static void takeOverBand55(Activity act, Holder h) {
     }
 
     /** 这一层在屏幕上像不像「贴底的一条」。 */
-    private static boolean looksLikeBottomBar(ViewGroup g) {
-        try {
-            int h = g.getHeight();
-            if (h <= 0) h = g.getMeasuredHeight();
-            if (h <= 0) return false;
-            View rootView = g.getRootView();
-            int screenH = rootView == null ? 0 : rootView.getHeight();
-            int screenW = rootView == null ? 0 : rootView.getWidth();
-            if (screenH <= 0 || screenW <= 0) return false;
-            int[] loc = new int[2];
-            g.getLocationInWindow(loc);
-            return g.getWidth() >= screenW * 0.45f
-                    && h >= dp(g, 28)
-                    && h <= screenH * 0.30f
-                    && (loc[1] + h) >= screenH * 0.55f;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
+
 
     /** 这一层是不是「一排等宽（近似）格子」，或者只套了一层那样的格子。 */
-    private static boolean looksLikeTabStrip(ViewGroup g) {
-        try {
-            View root = g.getRootView();
-            int sw = root == null ? 0 : root.getWidth();
-            int sh = root == null ? 0 : root.getHeight();
-            if (sw <= 0 || sh <= 0) return false;
-            if (g.getWidth() < sw * 0.45f) return false;
-            // 列表 / 分页自己也会「横向排开一堆等宽子项」（RecyclerView 里的卡片一屏三张），
-            // 按尺寸能被当成底栏 —— 上一版 Instagram 就是这么把信息流认成底栏，
-            // 玻璃跟过去又跟着被拆掉，用户看到的就是「点搜索 / 探索变成原生底栏」。
-            if (scrollable(g)) return false;
-            int h = g.getHeight() > 0 ? g.getHeight() : g.getMeasuredHeight();
-            // 底栏不会有一百多 dp 高：超过就是内容容器，不是底栏。
-            if (h <= 0 || h > dp(g, 120) || h < dp(g, 28)) return false;
-            int[] loc = new int[2];
-            g.getLocationInWindow(loc);
-            // 底栏一定贴着屏幕最下面那一条（系统导航栏之上）。0.55 太松，内容区中段也能进来。
-            if (loc[1] + h < sh * 0.82f) return false;
 
-            // 只套着一层：钻进去看里面那条。
-            int visible = visibleChildCount(g);
-            if (visible == 1 && g.getChildCount() == 1
-                    && g.getChildAt(0) instanceof ViewGroup) {
-                ViewGroup inner = (ViewGroup) g.getChildAt(0);
-                int innerH = inner.getHeight();
-                if (innerH > 0 && Math.abs(innerH - h) <= dp(g, 16)) {
-                    if (looksLikeTabStripDirect(inner)) return true;
-                }
-            }
-            return looksLikeTabStripDirect(g);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
 
     private static boolean looksLikeTabStripDirect(ViewGroup g) {
         try {
@@ -12819,13 +12416,7 @@ public static void takeOverBand55(Activity act, Holder h) {
     }
 
     /** 视频流页面里的「静态页」标签：这几个 tab 背后不是视频，照常采背景。 */
-    private static boolean isStaticTab(String label) {
-        if (label == null) return false;
-        String s = label.trim();
-        return s.contains("消息") || s.contains("私信") || s.contains("通知")
-                || s.equals("我") || s.contains("我的") || s.contains("个人中心")
-                || s.contains("设置");
-    }
+
 
     /**
      * 这一格是不是「什么都没写」的按钮格（中间那颗发布键通常就是这样：
@@ -13752,57 +13343,7 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 认错最多是抓到一个空白位图 —— 下面 {@link #hasInk} 会把它拦掉，退回线稿，
      * 不会出现「图标变成一个黑方块」。
      */
-    private static View findIconByShape(View cell) {
-        try {
-            if (!(cell instanceof ViewGroup)) return null;
-            int cw = cell.getWidth();
-            int ch = cell.getHeight();
-            if (cw <= 0 || ch <= 0) return null;
-            int[] cl = new int[2];
-            cell.getLocationInWindow(cl);
-            View best = null;
-            float bestScore = -1f;
-            ArrayDeque<View> q = new ArrayDeque<View>();
-            q.add(cell);
-            int budget = 60;
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null) continue;
-                if (v != cell && v.getVisibility() == View.VISIBLE
-                        && !(v instanceof android.widget.TextView)) {
-                    int w = v.getWidth();
-                    int h = v.getHeight();
-                    if (w > 0 && h > 0 && w <= cw * 0.95f && h <= ch * 0.85f) {
-                        float ratio = (float) w / (float) h;
-                        if (ratio > 0.5f && ratio < 2.0f) {
-                            int[] vl = new int[2];
-                            v.getLocationInWindow(vl);
-                            float top = (vl[1] - cl[1]) / (float) ch;
-                            // 越方、越靠上越像图标；类名里带 icon / image 的直接加分
-                            // （淘宝 / 得物 / YouTube 的格子容器叫 ImageView、IconView 这类）。
-                            String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
-                            float hint = (cn.contains("icon") || cn.contains("image")
-                                    || cn.contains("img") || cn.contains("drawable")) ? 0.35f : 0f;
-                            float score = (1f - Math.abs(ratio - 1f)) * 0.5f
-                                    + (1f - Math.min(1f, Math.max(0f, top))) * 0.3f
-                                    + hint;
-                            if (score > bestScore) {
-                                bestScore = score;
-                                best = v;
-                            }
-                        }
-                    }
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-                }
-            }
-            return best;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
+
 
     /** 位图里有没有像素（全透明 = 没画东西，不能当图标用）。 */
     private static boolean hasInk(Bitmap b) {

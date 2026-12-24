@@ -107,12 +107,10 @@ public final class XhsDockController {
      * 信号的宿主自发变化」（alpha/背景刷回、选中态、采样、Fragment 内换页）
      * 不漏。两者分工，不互相替代。
      */
-    private static final long POLL_MS = 200L;
     /**
      * 信号脉冲窗口（0.2.100）：只在收到信号后的这段时间里跑 200ms 兜底拍，
      * 窗口一过彻底停表。没有常驻轮询了，宿主毫无动静时一次都不再自转。
      */
-    private static final long PULSE_MS = 2000L;
     /** 信号驱动的 discovery 两次扫描最小间隔（trailing edge 合并，见 expediteAttempt）。 */
     private static final long SIGNAL_SCAN_MIN_MS = 90L;
     /** 信号驱动的 tick 两次最小间隔（强信号稀有，只防旋转/重排风暴连打 tick）。 */
@@ -188,8 +186,6 @@ public final class XhsDockController {
         /** 轮询还活着吗。 */
         public boolean live = true;
         /** 信号脉冲窗口截止时刻：过点即停表，常驻轮询归零（0.2.100）。 */
-        public long pulseUntil;
-        public Runnable poll;
         /** 上一次量到的窗口尺寸，变了就重量位置。 */
         public int lastW = -1;
         public int lastH = -1;
@@ -1193,8 +1189,6 @@ public final class XhsDockController {
 
     /** coalesced 信号 tick：已排队就合并；距上次太近就排到最小间隔的 trailing edge。 */
     private static void queueSignalTick(final Activity act, final Holder h) {
-        // 信号到达：开一个脉冲窗，窗口内的兜底拍继续跑，窗口外停表（0.2.100）。
-        h.pulseUntil = SystemClock.uptimeMillis() + PULSE_MS;
         final SignalState st;
         synchronized (SIGNALS) {
             SignalState found = SIGNALS.get(act);
@@ -1682,7 +1676,6 @@ public final class XhsDockController {
         if (h == null) return;
         h.live = false;
         try {
-            if (h.poll != null) MAIN.removeCallbacks(h.poll);
         } catch (Throwable t) {
             Glass.warn("Dock:拆除未完成 停轮询 " + t);
         }
@@ -2969,20 +2962,6 @@ public final class XhsDockController {
         captureBaseline(decor, h);
         h.baselineReady = !h.baselineLayers.isEmpty();
 
-        h.poll = new Runnable() {
-            @Override
-            public void run() {
-                if (!h.live) return;
-                try {
-                    tick(act, h);
-                } catch (Throwable t) {
-                    Glass.warnOnce("dock-poll", "QQ:轮询出错 " + t);
-                }
-                if (h.live && SystemClock.uptimeMillis() < h.pulseUntil) MAIN.postDelayed(this, POLL_MS);
-            }
-        };
-        h.pulseUntil = SystemClock.uptimeMillis() + PULSE_MS;
-        MAIN.postDelayed(h.poll, POLL_MS);
 
         Glass.log("Dock:Dock 已挂上（" + describe(bar) + "）");
         com.hoverbar.app.Evidence.ok("替换", 0L, "attach", describe(bar));
@@ -5311,51 +5290,7 @@ public final class XhsDockController {
      *      QQ 的头像侧栏在有的版本是 SettingMe、有的版本是混淆类名、还有的是整页抽屉，
       *      按类名认全会漏，按位置认一个都跑不掉。
      */
-    private static int barSpotHits(View decor, Holder h) {
-        try {
-            ViewGroup bar = h.bar;
-            h.spotBig = 0;
-            if (bar == null || decor == null) return -1;
-            if (bar.getWidth() <= 0 || bar.getHeight() <= 0) return -1;
-            if (bar.getWidth() < decor.getWidth() * 0.5f) return -1;
-            Rect br = rectIn(bar, decor);
-            if (br.width() <= 0 || br.height() <= 0) return -1;
-            int sw = decor.getWidth();
-            int sh = decor.getHeight();
-            if (sw <= 0 || sh <= 0) return -1;
-            int y = br.centerY();
-            float[] ratios = { 0.08f, 0.30f, 0.50f, 0.70f, 0.92f };
-            int hits = 0;
-            int big = 0;
-            String culprit = "";
-            for (int i = 0; i < ratios.length; i++) {
-                int x = br.left + (int) (br.width() * ratios[i]);
-                View hit = topAt(decor, x, y, h);
-                if (hit != null && inside(hit, bar)) {
-                    hits++;
-                    continue;
-                }
-                // 不是底栏 —— 再确认盖上来的是不是"一整页"，而不是底栏上的一条装饰。
-                if (!drawsAtPoint(hit)) continue;
-                View page = pageLayerFrom(hit, h);
-                if (page == null) continue;
-                // 装上那一刻就已经在这里的层（常驻透明装饰 / 触摸层）不算遮挡：
-                // 算进去的话这条判据在那一版 QQ 上永远成立，Dock 会永久收着不出来。
-                if (inBaseline(h, page)) continue;
-                if (XhsSelfMask.masked(page)) continue;
-                if (XhsSelfMask.effectiveAlpha(page) < 0.3f) continue;
-                Rect r = rectIn(page, decor);
-                if (r.width() < sw * 0.45f || r.height() < sh * 0.45f) continue;
-                big++;
-                if (culprit.isEmpty()) culprit = page.getClass().getSimpleName();
-            }
-            h.spotWhy = culprit;
-            h.spotBig = big;
-            return hits;
-        } catch (Throwable t) {
-            return -1;
-        }
-    }
+
 
     /** 从命中的 View 往上爬到「这一页」那一层（已经命中过的可以直接走这里，省一次遍历）。 */
     private static View pageLayerFrom(View hit, Holder h) {
@@ -5688,21 +5623,7 @@ public final class XhsDockController {
      * 下一次如果侧栏还是不收，这条日志能直接说明是哪一步没过：不是这层没认出来，
      * 就是它在这个窗口里根本没露头 —— 不用再靠猜。
      */
-    private static void diagDrawer(Holder h, View v, Rect r, int sw, int sh) {
-        if (h == null) return;
-        long now = SystemClock.uptimeMillis();
-        if (now - h.drawerLoggedAt < 5000L) return;
-        h.drawerLoggedAt = now;
-        boolean c1 = coversPoint(v.getRootView(), v, h, Math.max(1, (int) (sw * 0.16f)),
-                Math.max(1, (int) (sh * 0.34f)));
-        boolean c2 = coversPoint(v.getRootView(), v, h, Math.max(1, (int) (sw * 0.16f)),
-                Math.max(1, (int) (sh * 0.62f)));
-        Glass.log("Dock:侧栏候选没算打开 " + v.getClass().getSimpleName()
-                + " " + r.width() + "x" + r.height() + " @" + r.left + "," + r.top
-                + " alpha=" + XhsSelfMask.effectiveAlpha(v)
-                + " 采样=" + (c1 ? "1" : "0") + (c2 ? "1" : "0")
-                + (inside(h.bar, v) ? " 在底栏里" : ""));
-    }
+
 
     /**
      * 聊天页（私聊 / 群聊 / 频道会话）判据：
@@ -10947,33 +10868,49 @@ public static void takeOverBand55(Activity act, Holder h) {
     }
 
     /** 先按探针实测定下的锚点直取底栏（贴底校验仍然生效，不认错页面）。 */
+    /** 底栏挂载钩子交出来的实例（宿主把底栏挂上窗口那一刻记下，不再遍历树找）。 */
+    private static volatile java.lang.ref.WeakReference<ViewGroup> HOOKED_BAR;
+
+    /** 挂底栏挂载钩子：认栏改由钩子拿实例，判据还是这一家的锚点（类名#资源 id）。 */
+    static void installBarHook(ClassLoader cl) {
+        com.hoverbar.app.BarAttachHook.install(cl, new com.hoverbar.app.BarAttachHook.Sink() {
+            @Override
+            public void onAttached(View v) {
+                try {
+                    if (!(v instanceof ViewGroup)) return;
+                    ViewGroup g = (ViewGroup) v;
+                    if (matchesAnchor(g.getClass().getName().toLowerCase(java.util.Locale.ROOT),
+                            anchorId(g))) {
+                        HOOKED_BAR = new java.lang.ref.WeakReference<ViewGroup>(g);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+
+            @Override
+            public void onDetached(View v) {
+                try {
+                    ViewGroup b = HOOKED_BAR == null ? null : HOOKED_BAR.get();
+                    if (b == v) HOOKED_BAR = null;
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
+
+    /**
+     * 认底栏：只认挂载钩子交出来的那一个实例（类名#资源 id 与锚点完全相等）。
+     * 旧的整树 BFS 遍历已删（清单：认栏要钩挂载拿实例，不许遍历找）。
+     */
     private static ViewGroup findExactAnchor(View root, String pkg) {
         if (BAR_ANCHOR.length == 0) return null;
-        if (!(root instanceof ViewGroup)) return null;
-        ArrayDeque<View> q = new ArrayDeque<View>();
-        q.add(root);
-        int budget = 3000;
-        ViewGroup unlaid = null;
-        while (!q.isEmpty() && budget-- > 0) {
-            View v = q.poll();
-            if (v == null) continue;
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                if (g.getVisibility() == View.VISIBLE && !scrollable(g)
-                        && matchesAnchor(g.getClass().getName().toLowerCase(java.util.Locale.ROOT),
-                        anchorId(g))
-                        && !Hosts.rejectBarCandidate(pkg, g)) {
-                    if (looksLikeBottomBar(g)) return g;
-                    // 锚点已定死（类名#资源id 完全相等）：还没布局完（0x0）也先接管，
-                    // 不然冷启动首帧要等下一轮才认到（清单：冷启动认栏不闪原生底栏）。
-                    if (unlaid == null && (g.getWidth() <= 0 || g.getHeight() <= 0)) {
-                        unlaid = g;
-                    }
-                }
-                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-            }
+        ViewGroup g = HOOKED_BAR == null ? null : HOOKED_BAR.get();
+        if (g == null || !g.isAttachedToWindow()) return null;
+        if (!matchesAnchor(g.getClass().getName().toLowerCase(java.util.Locale.ROOT), anchorId(g))) {
+            return null;
         }
-        return unlaid;
+        if (Hosts.rejectBarCandidate(pkg, g)) return null;
+        return g;
     }
 
     /**
@@ -10994,61 +10931,10 @@ public static void takeOverBand55(Activity act, Holder h) {
     }
 
     /** 这一层在屏幕上像不像「贴底的一条」。 */
-    private static boolean looksLikeBottomBar(ViewGroup g) {
-        try {
-            int h = g.getHeight();
-            if (h <= 0) h = g.getMeasuredHeight();
-            if (h <= 0) return false;
-            View rootView = g.getRootView();
-            int screenH = rootView == null ? 0 : rootView.getHeight();
-            int screenW = rootView == null ? 0 : rootView.getWidth();
-            if (screenH <= 0 || screenW <= 0) return false;
-            int[] loc = new int[2];
-            g.getLocationInWindow(loc);
-            return g.getWidth() >= screenW * 0.45f
-                    && h >= dp(g, 28)
-                    && h <= screenH * 0.30f
-                    && (loc[1] + h) >= screenH * 0.55f;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
+
 
     /** 这一层是不是「一排等宽（近似）格子」，或者只套了一层那样的格子。 */
-    private static boolean looksLikeTabStrip(ViewGroup g) {
-        try {
-            View root = g.getRootView();
-            int sw = root == null ? 0 : root.getWidth();
-            int sh = root == null ? 0 : root.getHeight();
-            if (sw <= 0 || sh <= 0) return false;
-            if (g.getWidth() < sw * 0.45f) return false;
-            // 列表 / 分页自己也会「横向排开一堆等宽子项」（RecyclerView 里的卡片一屏三张），
-            // 按尺寸能被当成底栏 —— 上一版 Instagram 就是这么把信息流认成底栏，
-            // 玻璃跟过去又跟着被拆掉，用户看到的就是「点搜索 / 探索变成原生底栏」。
-            if (scrollable(g)) return false;
-            int h = g.getHeight() > 0 ? g.getHeight() : g.getMeasuredHeight();
-            // 底栏不会有一百多 dp 高：超过就是内容容器，不是底栏。
-            if (h <= 0 || h > dp(g, 120) || h < dp(g, 28)) return false;
-            int[] loc = new int[2];
-            g.getLocationInWindow(loc);
-            // 底栏一定贴着屏幕最下面那一条（系统导航栏之上）。0.55 太松，内容区中段也能进来。
-            if (loc[1] + h < sh * 0.82f) return false;
 
-            // 只套着一层：钻进去看里面那条。
-            int visible = visibleChildCount(g);
-            if (visible == 1 && g.getChildCount() == 1
-                    && g.getChildAt(0) instanceof ViewGroup) {
-                ViewGroup inner = (ViewGroup) g.getChildAt(0);
-                int innerH = inner.getHeight();
-                if (innerH > 0 && Math.abs(innerH - h) <= dp(g, 16)) {
-                    if (looksLikeTabStripDirect(inner)) return true;
-                }
-            }
-            return looksLikeTabStripDirect(g);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
 
     private static boolean looksLikeTabStripDirect(ViewGroup g) {
         try {
@@ -12220,13 +12106,7 @@ public static void takeOverBand55(Activity act, Holder h) {
     }
 
     /** 视频流页面里的「静态页」标签：这几个 tab 背后不是视频，照常采背景。 */
-    private static boolean isStaticTab(String label) {
-        if (label == null) return false;
-        String s = label.trim();
-        return s.contains("消息") || s.contains("私信") || s.contains("通知")
-                || s.equals("我") || s.contains("我的") || s.contains("个人中心")
-                || s.contains("设置");
-    }
+
 
     /**
      * 这一格是不是「什么都没写」的按钮格（中间那颗发布键通常就是这样：
@@ -13147,57 +13027,7 @@ public static void takeOverBand55(Activity act, Holder h) {
      * 认错最多是抓到一个空白位图 —— 下面 {@link #hasInk} 会把它拦掉，退回线稿，
      * 不会出现「图标变成一个黑方块」。
      */
-    private static View findIconByShape(View cell) {
-        try {
-            if (!(cell instanceof ViewGroup)) return null;
-            int cw = cell.getWidth();
-            int ch = cell.getHeight();
-            if (cw <= 0 || ch <= 0) return null;
-            int[] cl = new int[2];
-            cell.getLocationInWindow(cl);
-            View best = null;
-            float bestScore = -1f;
-            ArrayDeque<View> q = new ArrayDeque<View>();
-            q.add(cell);
-            int budget = 60;
-            while (!q.isEmpty() && budget-- > 0) {
-                View v = q.poll();
-                if (v == null) continue;
-                if (v != cell && v.getVisibility() == View.VISIBLE
-                        && !(v instanceof android.widget.TextView)) {
-                    int w = v.getWidth();
-                    int h = v.getHeight();
-                    if (w > 0 && h > 0 && w <= cw * 0.95f && h <= ch * 0.85f) {
-                        float ratio = (float) w / (float) h;
-                        if (ratio > 0.5f && ratio < 2.0f) {
-                            int[] vl = new int[2];
-                            v.getLocationInWindow(vl);
-                            float top = (vl[1] - cl[1]) / (float) ch;
-                            // 越方、越靠上越像图标；类名里带 icon / image 的直接加分
-                            // （淘宝 / 得物 / YouTube 的格子容器叫 ImageView、IconView 这类）。
-                            String cn = v.getClass().getName().toLowerCase(Locale.ROOT);
-                            float hint = (cn.contains("icon") || cn.contains("image")
-                                    || cn.contains("img") || cn.contains("drawable")) ? 0.35f : 0f;
-                            float score = (1f - Math.abs(ratio - 1f)) * 0.5f
-                                    + (1f - Math.min(1f, Math.max(0f, top))) * 0.3f
-                                    + hint;
-                            if (score > bestScore) {
-                                bestScore = score;
-                                best = v;
-                            }
-                        }
-                    }
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-                }
-            }
-            return best;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
+
 
     /** 位图里有没有像素（全透明 = 没画东西，不能当图标用）。 */
     private static boolean hasInk(Bitmap b) {

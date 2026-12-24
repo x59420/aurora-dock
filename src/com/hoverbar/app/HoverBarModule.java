@@ -161,6 +161,7 @@ public final class HoverBarModule extends XposedModule {
         if (com.hoverbar.app.apps.xianyu.XianyuAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.xianyu.XianyuEntry.install(pkg, cl); return; }
         if (com.hoverbar.app.apps.youtube.YoutubeAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.youtube.YoutubeEntry.install(pkg, cl); return; }
         if (com.hoverbar.app.apps.wechat.WechatAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.wechat.WechatEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.muse.MuseAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.muse.MuseEntry.install(pkg, cl); return; }
         // 21 家以外不装载（作用域外本就不会进来）。
     }
 
@@ -189,5 +190,6 @@ public final class HoverBarModule extends XposedModule {
         if (com.hoverbar.app.apps.xianyu.XianyuAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.xianyu.XianyuDockController.attach(a); return; }
         if (com.hoverbar.app.apps.youtube.YoutubeAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.youtube.YoutubeDockController.attach(a); return; }
         if (com.hoverbar.app.apps.wechat.WechatAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.wechat.WxDockController.onAnyResume(a); return; }
+        if (com.hoverbar.app.apps.muse.MuseAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.muse.MuseEntry.attach(a); return; }
     }
 }

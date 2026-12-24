@@ -152,6 +152,12 @@ public final class TelecomEntryImpl {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
 
+        // 底栏挂载钩子：宿主把底栏挂上窗口那一刻拿到实例（认栏不再遍历树找）。
+        try {
+            TelecomDockController.installBarHook(cl);
+        } catch (Throwable ignored) {
+        }
+
         // 不再挂 Application.onCreate：门入口已经等它全部跑完才装载本类，
         // 再挂也等不到下一次；attach 靠下面 currentApplication() 补挂。
         hookActivities();

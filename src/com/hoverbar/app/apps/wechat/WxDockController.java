@@ -63,22 +63,6 @@ public final class WxDockController {
      * 两轮跨 400ms——软判据最慢 800ms 生效，强判据（聊天/换页/大弹层）
      * 走信号当帧收，不受影响。
      */
-    private static final long POLL_MS = 200L;
-    /** 信号脉冲窗口（0.2.101）：信号/触摸/页面变化到达才开窗，窗口内跑兜底拍，窗口外停表。 */
-    private static final long PULSE_MS = 2000L;
-    private static final WeakHashMap<Activity, Long> PULSE_UNTIL =
-            new WeakHashMap<Activity, Long>();
-    private static void pulse(Activity a) {
-        if (a == null) return;
-        synchronized (PULSE_UNTIL) { PULSE_UNTIL.put(a, SystemClock.uptimeMillis() + PULSE_MS); }
-    }
-    private static boolean pulseAlive(Activity a) {
-        if (a == null) return false;
-        synchronized (PULSE_UNTIL) {
-            Long t = PULSE_UNTIL.get(a);
-            return t != null && SystemClock.uptimeMillis() < t;
-        }
-    }
     /** 信号 tick 的最小间隔：布局回调连发时合并成一轮，防全扫刷屏。 */
     private static final long SIGNAL_TICK_MIN_MS = 16L;
     /** 找底栏的重试：微信首屏要等布局，最多重试这么多次。 */
@@ -1532,7 +1516,6 @@ public final class WxDockController {
      * 叠出多条 poll 链）。100ms 内连发的信号合并成一轮。
      */
     private static boolean signalTick(final Activity act, boolean force) {
-        pulse(act);
         final Runnable poll;
         synchronized (POLLERS) { poll = POLLERS.get(act); }
         if (poll == null) return false;
@@ -2226,7 +2209,6 @@ public final class WxDockController {
                 // 只续排等它退场（退场后 TOP 更新，下一轮自动恢复）。
                 if (articleOnTop()) {
                     try { backdrop.setActive(false); } catch (Throwable ignored) { }
-                    if (pulseAlive(act)) MAIN.postDelayed(this, POLL_MS);
                     return;
                 }
                 try {
@@ -2242,7 +2224,6 @@ public final class WxDockController {
                     if (!decor.isAttachedToWindow()
                             || decor.getWindowVisibility() != View.VISIBLE) {
                         try { backdrop.setActive(false); } catch (Throwable ignored) { }
-                        if (pulseAlive(act)) MAIN.postDelayed(this, POLL_MS);
                         return;
                     }
                     if (Boolean.TRUE.equals(FORCE_FALLBACK.get(act))
@@ -2557,7 +2538,6 @@ public final class WxDockController {
                             setShield(act, false);
                         }
                         backdrop.setActive(false);
-                        if (pulseAlive(act)) MAIN.postDelayed(this, POLL_MS);
                         return;
                     }
                     // 宽限期 poll 不许 hideNow：判据没稳住时保持现状，
@@ -2662,16 +2642,13 @@ public final class WxDockController {
                         // 性能优化：采样泵隔拍且沉降期延后。
                         if (pollTick[0] % 2 == 0) backdrop.pump(); // 采样泵不沉降延后：玻璃模糊跟画面（审计恢复）
                     }
-                    if (pulseAlive(act)) MAIN.postDelayed(this, POLL_MS);
                 } catch (Throwable t) {
                     Glass.warnOnce("poll-fail", "Dock 轮询出错: " + t);
-                    if (pulseAlive(act)) MAIN.postDelayed(this, POLL_MS);
                 }
             }
         };
 
         synchronized (POLLERS) { POLLERS.put(act, poll); }
-        pulse(act);
         MAIN.post(poll);
 
         // 看门狗：玻璃两秒多还没画出来，就把微信原生底栏原样还回去，绝不留下"两条栏都没了"。

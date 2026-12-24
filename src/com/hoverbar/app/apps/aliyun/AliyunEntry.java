@@ -144,6 +144,12 @@ public final class AliyunEntry {
             Glass.warnOnce("own-hooks-early", "Dock:专属 hook 提前挂载失败 " + t);
         }
 
+        // 底栏挂载钩子：宿主把底栏挂上窗口那一刻拿到实例（认栏不再遍历树找）。
+        try {
+            AliyunDockController.installBarHook(cl);
+        } catch (Throwable ignored) {
+        }
+
         // 页面精确信号（主页面 Activity）：替代扫描文案猜页面，挂不上退回扫描。
         AliyunNativePages.hook(cl);
 
