@@ -857,7 +857,7 @@ public final class UnifiedDock {
      * 跳过 Dock 自己和挡板（画自己会递归/软件着色器崩），原生栏 alpha=0 不显形。
      * 坐标是覆盖层坐标（渲染层已裁到采样区）。
      */
-    static void paintHost(ViewGroup decor, View excludeA, View excludeB, Canvas canvas) {
+    public static void paintHost(ViewGroup decor, View excludeA, View excludeB, Canvas canvas) {
         if (decor == null) return;
         int[] decorLoc = new int[2];
         decor.getLocationInWindow(decorLoc);
