@@ -24,12 +24,17 @@ import java.util.WeakHashMap;
  * 挂载时压一次，宿主切页写回后没人复查；动态/我的页有视频面，
  * painter 采样把视频面画成黑块，玻璃像视频区采样一样发黑。
  *
- * <p>本家做法（只动丝目）：选中格变化（切页）后有界 24 帧复查——
- * 内容层下边距/下内边距还原原生并禁止再铺底拉伸（卡片回原生位置）；
- * 清根容器背景并登记拦截写回；重压导航栏透明；当前格是动态/我的
- * 就停玻璃采样（玻璃留半透明材质透出真画面），其它格恢复采样。
+ * <p>本家做法（只动丝目，2026-12-26 用户真机：底色还是没去除、
+ * Dock 位置下移）：Dock 位置恢复全宿主统一（上一版贴物理屏底把
+ * Dock 压到导航栏那截里，已删）。底色按旧版生效路子：content 的
+ * 导航栏下内边距归零（宿主顶掉就重装，认监听器身份），祖先链
+ * （rootView/content）下内边距清掉，宿主内容自己铺到物理屏底；
+ * container 下边距归零伸到屏底、下内边距补回 55dp（卡片原生
+ * 位置不变），container 背景用当前页根自己的背景 drawable 延伸
+ * （不刷纯色，纯色那条就是用户看到的底色）；清根容器背景并登记
+ * 拦截写回；重压导航栏透明；采样垫页面底色不发黑。
  * 只看栏的父层、直接兄弟和格子标签，不扫页面。
- * 每页实测一行日志（格/标签/导航栏色/内容下边距/停采），说真话。
+ * 每页实测一行日志（格/标签/导航栏色/内容底与屏高/下边距），说真话。
  */
 public final class SimuBaseColor {
 
@@ -55,6 +60,66 @@ public final class SimuBaseColor {
         recheck(bar, decor, selected, state, gen, 60);
     }
 
+    /** 自家导航 inset 监听器（认身份，宿主顶掉就重装）。 */
+    private static View.OnApplyWindowInsetsListener navInsetListener;
+
+    /**
+     * content 的导航栏下内边距归零：宿主算内容高度时减掉导航栏那条，
+     * 屏底永远留一条谁也画不到的带，Dock 后面透出的就是它（底色）。
+     * 归零后宿主内容自己铺到物理屏底。只动 navigationBars 一种，
+     * 状态栏/刘海/输入法不碰。宿主之后给 content 装自己的监听器会
+     * 顶掉自家的，逐帧复查时认身份、不是自家的就重装。
+     */
+    private static void ensureNavInsetZero(ViewGroup decor) {
+        try {
+            View content = decor.findViewById(android.R.id.content);
+            if (content == null) return;
+            if (navInsetListener == null) {
+                navInsetListener = new View.OnApplyWindowInsetsListener() {
+                    @Override
+                    public android.view.WindowInsets onApplyWindowInsets(
+                            View v, android.view.WindowInsets insets) {
+                        try {
+                            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                                int nav = android.view.WindowInsets.Type.navigationBars();
+                                android.graphics.Insets in = insets.getInsets(nav);
+                                android.graphics.Insets zero =
+                                        android.graphics.Insets.of(in.left, in.top, in.right, 0);
+                                return new android.view.WindowInsets.Builder(insets)
+                                        .setInsets(nav, zero)
+                                        .setInsetsIgnoringVisibility(nav, zero)
+                                        .build();
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                        return insets;
+                    }
+                };
+            }
+            if (currentInsetListener(content) != navInsetListener) {
+                content.setOnApplyWindowInsetsListener(navInsetListener);
+                content.requestApplyInsets();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 读 View 当前的 inset 监听器认身份（反射 mListenerInfo，读不到返回 null）。 */
+    private static Object currentInsetListener(View v) {
+        try {
+            java.lang.reflect.Field f = View.class.getDeclaredField("mListenerInfo");
+            f.setAccessible(true);
+            Object info = f.get(v);
+            if (info == null) return null;
+            java.lang.reflect.Field lf =
+                    info.getClass().getDeclaredField("mOnApplyWindowInsetsListener");
+            lf.setAccessible(true);
+            return lf.get(info);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     public static void onTeardown(View bar) {
         State st = STATES.remove(bar);
         if (st != null) st.generation++;
@@ -65,7 +130,7 @@ public final class SimuBaseColor {
     private static void recheck(View bar, ViewGroup decor, int selected,
                                 State state, int gen, int framesLeft) {
         if (gen != state.generation || !bar.isAttachedToWindow()) return;
-        apply(bar, selected);
+        apply(bar, decor, selected);
         if (framesLeft <= 1) {
             logTruth(bar, decor, selected);
             return;
@@ -74,25 +139,45 @@ public final class SimuBaseColor {
                 recheck(bar, decor, selected, state, gen, framesLeft - 1));
     }
 
-    private static void apply(View bar, int selected) {
+    private static void apply(View bar, ViewGroup decor, int selected) {
         try {
             float density = bar.getResources().getDisplayMetrics().density;
             int barH = (int) (55 * density);
+            // 底色根因：content 导航栏下内边距没归零，内容底停在导航栏
+            // 上沿，屏底那条露窗口底。归零后宿主自己铺到物理屏底。
+            ensureNavInsetZero(decor);
             View container = containerOf(bar);
             int pageBg = pageBgColor(bar, container);
-            // 首页卡片回原生位置 + 其它页底色不回来：内容层伸到屏底，
-            // 下内边距补回 55dp，子页面高度不变卡片不移；内容层背景设页面
-            // 底色，Dock 后面是页面底色延伸。上一版把下边距还原 55dp，
-            // 底部那条露窗口底，其它页底色就回来了。
+            // 首页卡片回原生位置：container 伸到屏底、下内边距补回
+            // 55dp，子页面高度不变卡片不移。背景不刷纯色（纯色条就是
+            // 用户看到的底色），用当前页根自己的背景 drawable 延伸；
+            // 页根没背景才退回实测页面底色。
             if (container != null) {
-                UnifiedDock.paveContentWithPaddingExternal(bar, container, barH, pageBg);
-            }
-            Object po = bar.getParent();
-            if (po instanceof ViewGroup) {
-                ViewGroup root = (ViewGroup) po;
-                if (root.getBackground() != null) {
-                    UnifiedDock.clearBgExternal(bar, root);
+                android.graphics.drawable.Drawable pageDrawable =
+                        pageRootDrawable(container);
+                if (pageDrawable != null) {
+                    UnifiedDock.paveContentWithPaddingExternal(bar, container, barH, 0);
+                    UnifiedDock.setBgDrawableExternal(bar, container, pageDrawable);
+                } else {
+                    UnifiedDock.paveContentWithPaddingExternal(bar, container, barH, pageBg);
                 }
+            }
+            // 祖先链（rootView/content）下内边距清掉：inset 归零前框架
+            // 可能已把导航栏那截写成 content 下内边距，留着内容还是
+            // 短一截。只清下内边距，原值记账拆时还。
+            Object po = bar.getParent();
+            int hops = 0;
+            while (po instanceof ViewGroup && po != decor && hops++ < 4) {
+                ViewGroup a = (ViewGroup) po;
+                if (a.getPaddingBottom() > 0) {
+                    UnifiedDock.clearBottomPaddingExternal(bar, a,
+                            (int) (120 * density));
+                }
+                if (a.getBackground() != null && a != container) {
+                    UnifiedDock.clearBgExternal(bar, a);
+                }
+                if (a.getId() == android.R.id.content) break;
+                po = a.getParent();
             }
             UnifiedDock.reapplyTransparentNavExternal(bar);
             // 模糊不能停：上一版动态/我的停采，玻璃没模糊透出画面、
@@ -136,6 +221,36 @@ public final class SimuBaseColor {
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         return dark ? 0xFF101010 : 0xFFFFFFFF;
+    }
+
+    /**
+     * 当前页根自己的背景 drawable（复制一份给 container 延伸到 Dock
+     * 后面，渐变/图片都原样，不刷纯色）。页根没背景返回 null。
+     * 同一页重复复查时 container 已是这份复制，不重复换（防闪）。
+     */
+    private static android.graphics.drawable.Drawable pageRootDrawable(View container) {
+        try {
+            if (!(container instanceof ViewGroup)) return null;
+            ViewGroup g = (ViewGroup) container;
+            for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                View c = g.getChildAt(i);
+                if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                android.graphics.drawable.Drawable bg = c.getBackground();
+                if (bg == null) return null;
+                android.graphics.drawable.Drawable cur = container.getBackground();
+                if (cur != null && cur.getConstantState() != null
+                        && cur.getConstantState() == bg.getConstantState()
+                        && cur != bg) {
+                    return cur;
+                }
+                android.graphics.drawable.Drawable copy =
+                        bg.getConstantState() == null ? bg
+                                : bg.getConstantState().newDrawable();
+                return copy.mutate();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private static int solidBg(View v) {
@@ -206,15 +321,26 @@ public final class SimuBaseColor {
             int pad = container == null ? -1 : container.getPaddingBottom();
             int fill = pageBgColor(bar, container);
             float density = bar.getResources().getDisplayMetrics().density;
+            int contentBottom = -1;
+            if (container != null) {
+                int[] loc = new int[2];
+                container.getLocationInWindow(loc);
+                int[] dloc = new int[2];
+                decor.getLocationInWindow(dloc);
+                contentBottom = loc[1] - dloc[1] + container.getHeight();
+            }
+            int screenH = decor.getHeight();
+            boolean paved = contentBottom >= 0 && screenH - contentBottom <= 2 * density;
             String detail = "格=" + selected
                     + " 标签=" + (label.isEmpty() ? "?" : label)
                     + " 导航栏=" + (nav == Color.TRANSPARENT ? "透明"
                             : "未透明(0x" + Integer.toHexString(nav) + ")")
+                    + " 内容底=" + contentBottom + "/" + screenH
                     + " 内容下边距=" + Math.round(margin / density) + "dp"
                     + " 内容下内边距=" + Math.round(pad / density) + "dp"
                     + " 采样垫色=0x" + Integer.toHexString(fill)
                     + " 停采=否";
-            if (nav == Color.TRANSPARENT) {
+            if (nav == Color.TRANSPARENT && paved) {
                 Glass.log("丝目:底色复查 " + detail);
             } else {
                 Glass.warn("丝目:底色复查导航栏没去净 " + detail);

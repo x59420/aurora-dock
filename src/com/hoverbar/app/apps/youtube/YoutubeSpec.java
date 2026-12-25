@@ -1,10 +1,19 @@
 package com.hoverbar.app.apps.youtube;
 
+import android.graphics.Bitmap;
+import android.view.View;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
- * YouTube规格（干净重写）：只写锚点和几何。
- * 只留原生图标进统一悬浮Dock：藏原生栏去底色，图标/文字/角标/选中实时取原生格子，点击转发原生，显隐跟原生。本家不再有控制器/图标/角标代码。
+ * YouTube规格（干净重写）：只写锚点和本家判据。
+ * 只留原生图标进统一悬浮Dock：藏原生栏去底色，图标/角标/选中实时取原生格子，
+ * 点击转发原生，显隐跟原生。本家不再有控制器/图标/角标代码。
+ *
+ * <p>本家三处与原生对齐（2026-12-26 用户报）：
+ * 原生栏只有图标没文字，Dock 也不许有文字；第四格是用户头像，
+ * 走 {@link YoutubeAvatar} 抓圆形头像 View；首页上滑藏栏和 Shorts
+ * 都收成圆，Shorts 评论面板（engagement_panel）打开时 Dock 全藏。
  */
 public final class YoutubeSpec implements UnifiedDock.Spec {
 
@@ -18,7 +27,25 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     @Override public String anchorClass() { return "com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar"; }
     @Override public String anchorId() { return null; }
     @Override public boolean collapseOnHide() { return true; }
-    @Override public int collapseTab() { return 1; }
+    /** 首页(0)上滑藏栏收圆、Shorts(1)全屏收圆；其余格藏栏跟着隐藏。 */
+    @Override public int[] collapseTabs() { return new int[]{0, 1}; }
+    /** 原生没有文字：不许拿格子无障碍描述顶标签。 */
+    @Override public boolean noLabels() { return true; }
+    /** 第四格（末格）头像：圆形头像 View 直取，抓空保留上一份。 */
+    @Override public Bitmap iconOverride(int index, int count, View cell) {
+        return index == count - 1 && count >= 3 ? YoutubeAvatar.capture(cell) : null;
+    }
+    /** 评论面板：资源 id engagement_panel 可见期间 Dock 全藏，关掉回来。 */
+    @Override public boolean isHideSignal(View v) {
+        try {
+            int id = v.getId();
+            if (id == View.NO_ID) return false;
+            return "engagement_panel".equals(
+                    v.getResources().getResourceEntryName(id));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
     @Override public String category() { return "视频"; }
     @Override public String shortName() { return "YT"; }
     @Override public String desc() { return "PivotBar 四格"; }

@@ -66,49 +66,153 @@ public final class MuseDockController {
     private static final class Cell {
         Object haptic;   // C0OE
         Object nav;      // X/15o
-        Object tab;      // X/1DA 枚举
+        Object tab;      // X/1DA 枚举（space 格为 null）
         Object fn;       // Function0（A07 第3参）
         Object fn2;      // Function0（A07 第4参）
+        Object spaceClick; // space 格原生点击 lambda（X/2Lz），非 space 为 null
+        String label;
         boolean selected;
     }
 
     private static final Cell[] CELLS = new Cell[5];
 
-    private static int indexOfTab(Object tab) {
+    private static final java.util.concurrent.atomic.AtomicBoolean SPACE_LOGGED =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    private static String labelOfTab(Object tab) {
         try {
             String name = ((Enum<?>) tab).name();
-            if ("CHAT".equals(name)) return 0;
-            if ("FEED".equals(name)) return 1;
-            if ("IDEAS".equals(name)) return 2;
-            if ("GOALS".equals(name)) return 3;
-            if ("LIBRARY".equals(name)) return 4;
-            Glass.warnOnce("muse-tab-" + name, "Muse:底栏有非5格tab=" + name + " Dock不显示这一格");
-        } catch (Throwable ignored) {
-        }
-        return -1;
+            if ("CHAT".equals(name)) return "对话";
+            if ("FEED".equals(name)) return "动态";
+            if ("IDEAS".equals(name)) return "构想";
+            if ("GOALS".equals(name)) return "目标";
+            if ("LIBRARY".equals(name)) return "资料库";
+            if ("CONNECTIONS".equals(name)) return "Muse互联";
+            if ("CONNECTORS".equals(name)) return "连接器";
+        } catch (Throwable ignored) {}
+        return null;
     }
 
-    /** A03 单格 compose 时喂进来：记这一格的原生点击数据。 */
-    static void noteCell(Object[] args) {
+    /** 当前 Dock 标签（按原生格子顺序实测更新，space 格用原生标签）。 */
+    private static final String[] LABELS = MuseAssets.tabLabels();
+
+    private static String[] labelsSnapshot() {
+        synchronized (LABELS) { return LABELS.clone(); }
+    }
+
+    private static void noteLabel(int pos, String label) {
+        if (label == null || label.isEmpty() || pos < 0 || pos >= LABELS.length) return;
+        boolean changed;
+        synchronized (LABELS) {
+            changed = !label.equals(LABELS[pos]);
+            if (changed) LABELS[pos] = label;
+        }
+        if (changed) {
+            Glass.log("Muse:第" + (pos + 1) + "格原生标签=" + label + " Dock标签同步");
+            Holder h = CURRENT;
+            if (h != null && h.layer != null) {
+                try {
+                    h.layer.setTabs(labelsSnapshot(),
+                            h.act == null ? new Bitmap[5] : officialIcons(h.act), h.selected);
+                } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    /**
+     * A03 单格 compose 时喂进来：按原生栏内顺序（pos）记这一格的原生点击数据。
+     * 原生 tab 可自定义/置顶 space，固定枚举下标对不上时第5格点了没反应，
+     * 所以格号认顺序不认枚举。
+     */
+    static void noteCell(Object[] args, int pos) {
         try {
-            if (args == null || args.length < 13) return;
-            int idx = indexOfTab(args[4]);
-            if (idx < 0) return;
+            if (args == null || args.length < 13 || pos < 0 || pos >= CELLS.length) return;
             Cell c = new Cell();
             c.haptic = args[2];
             c.nav = args[3];
             c.tab = args[4];
             c.fn = args[7];
             c.fn2 = args[8];
+            c.label = labelOfTab(args[4]);
             c.selected = Boolean.TRUE.equals(args[12]);
-            synchronized (CELLS) { CELLS[idx] = c; }
+            synchronized (CELLS) { CELLS[pos] = c; }
+            noteLabel(pos, c.label);
             if (c.selected) {
                 Holder h = CURRENT;
-                if (h != null && h.layer != null && h.selected != idx) {
-                    h.selected = idx;
+                if (h != null && h.layer != null && h.selected != pos) {
+                    h.selected = pos;
                     try {
-                        h.layer.setTabs(MuseAssets.tabLabels(),
-                                h.act == null ? new Bitmap[5] : officialIcons(h.act), idx);
+                        h.layer.setTabs(labelsSnapshot(),
+                                h.act == null ? new Bitmap[5] : officialIcons(h.act), pos);
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * A04 space 格 compose 时喂进来：原生点击 lambda 按原样构造记下，
+     * 点 Dock 时直接 invoke，宿主自己切页。构造参数照拆包 A04 调用点：
+     * new X/2Lz(scope, fn03, z2, z4, str, fn02, nav, str5, c0oe, 1)，
+     * scope = X/002.A0j(composer)。
+     */
+    static void noteSpaceCell(Object[] args, int pos, ClassLoader cl) {
+        try {
+            if (args == null || args.length < 19 || pos < 0 || pos >= CELLS.length) return;
+            Cell c = new Cell();
+            c.haptic = args[2];
+            c.nav = args[3];
+            c.label = args[5] instanceof String ? (String) args[5] : null;
+            c.selected = Boolean.TRUE.equals(args[18]);
+            try {
+                Class<?> util = Class.forName("X.002", false, cl);
+                Method a0j = null;
+                for (Method m : util.getDeclaredMethods()) {
+                    if (m.getParameterCount() == 1
+                            && m.getParameterTypes()[0].getName().equals("X.3FT")) {
+                        a0j = m;
+                        break;
+                    }
+                }
+                Object scope = null;
+                if (a0j != null) {
+                    a0j.setAccessible(true);
+                    scope = a0j.invoke(null, args[0]);
+                }
+                Class<?> lz = Class.forName("X.2Lz", false, cl);
+                java.lang.reflect.Constructor<?> ctor = null;
+                for (java.lang.reflect.Constructor<?> k : lz.getDeclaredConstructors()) {
+                    if (k.getParameterCount() == 10
+                            && k.getParameterTypes()[9] == int.class) {
+                        ctor = k;
+                        break;
+                    }
+                }
+                if (ctor != null) {
+                    ctor.setAccessible(true);
+                    c.spaceClick = ctor.newInstance(scope, args[11], args[16], args[18],
+                            args[4], args[10], args[3], args[8], args[2], 1);
+                } else {
+                    Glass.warnOnce("muse-space-ctor", "Muse:space格点击lambda构造签名对不上 第"
+                            + (pos + 1) + "格点了可能没反应");
+                }
+            } catch (Throwable t) {
+                Glass.warnOnce("muse-space-click", "Muse:space格点击lambda构造失败 " + t);
+            }
+            synchronized (CELLS) { CELLS[pos] = c; }
+            noteLabel(pos, c.label);
+            if (SPACE_LOGGED.compareAndSet(false, true)) {
+                Glass.log("Muse:第" + (pos + 1) + "格是space格 标签=" + c.label
+                        + " 点击已记=" + (c.spaceClick != null));
+            }
+            if (c.selected) {
+                Holder h = CURRENT;
+                if (h != null && h.layer != null && h.selected != pos) {
+                    h.selected = pos;
+                    try {
+                        h.layer.setTabs(labelsSnapshot(),
+                                h.act == null ? new Bitmap[5] : officialIcons(h.act), pos);
                     } catch (Throwable ignored) {}
                 }
             }
@@ -131,7 +235,18 @@ public final class MuseDockController {
             synchronized (CELLS) {
                 c = (index >= 0 && index < CELLS.length) ? CELLS[index] : null;
             }
-            if (c == null || c.nav == null || c.tab == null) {
+            if (c == null) {
+                Glass.warn("Muse:点格子" + index + " 没记到原生回调（已记=" + cellsRecorded() + "/5）切不了页");
+                return;
+            }
+            if (c.spaceClick != null) {
+                Method invoke = c.spaceClick.getClass().getMethod("invoke");
+                invoke.setAccessible(true);
+                invoke.invoke(c.spaceClick);
+                Glass.log("Muse:点格子" + index + " 走原生space点击 标签=" + c.label);
+                return;
+            }
+            if (c.nav == null || c.tab == null) {
                 Glass.warn("Muse:点格子" + index + " 没记到原生回调（已记=" + cellsRecorded() + "/5）切不了页");
                 return;
             }
@@ -241,7 +356,7 @@ public final class MuseDockController {
         if (h != null && h.layer != null && h.selected != idx) {
             h.selected = idx;
             try {
-                h.layer.setTabs(MuseAssets.tabLabels(),
+                h.layer.setTabs(labelsSnapshot(),
                         h.act == null ? new Bitmap[5] : officialIcons(h.act), idx);
             } catch (Throwable ignored) {}
         }
@@ -348,7 +463,7 @@ public final class MuseDockController {
                         & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                         == android.content.res.Configuration.UI_MODE_NIGHT_YES;
                 layer.setAppearance(false, dark ? 2 : 1);
-                layer.setTabs(MuseAssets.tabLabels(), officialIcons(act), 0);
+                layer.setTabs(labelsSnapshot(), officialIcons(act), 0);
             } catch (Throwable t) {
                 Glass.warnOnce("muse-setup", "Muse:玻璃层初始化失败 " + t);
             }
@@ -406,6 +521,9 @@ public final class MuseDockController {
             android.view.Window w = act.getWindow();
             if (w == null) return;
             w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            // 窗口底色也清掉：内容没铺到的底部那条不许露窗口黑底。
+            try { w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
+                    android.graphics.Color.TRANSPARENT)); } catch (Throwable ignored) {}
             if (Build.VERSION.SDK_INT >= 28) w.setNavigationBarDividerColor(android.graphics.Color.TRANSPARENT);
             if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
         } catch (Throwable t) {
@@ -440,6 +558,7 @@ public final class MuseDockController {
     private static void applyGeometry(Activity act, Holder h) {
         DockLayer iso = h.layer;
         if (iso == null) return;
+        applyTransparentNav(act);
         try {
             View overlay = iso.view();
             int[] overlayLoc = new int[2];

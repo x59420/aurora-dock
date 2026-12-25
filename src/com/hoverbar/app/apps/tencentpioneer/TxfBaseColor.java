@@ -25,9 +25,12 @@ import java.util.WeakHashMap;
  * 切页时原生栏 visibility 不变，统一机制的清底色不会重跑——这就是
  * 「首页干净、其它页不干净」的原因。
  *
- * <p>本家做法（只动腾讯先锋）：选中格变化（切页）后有界 24 帧复查——
+ * <p>本家做法（只动腾讯先锋）：选中格变化（切页）后有界 60 帧复查——
  * 清根容器背景并登记拦截宿主写回、清栏的贴底兄弟色带（含分隔线）、
- * 重新实测把 ViewPager 铺到屏底、清当前页根的下内边距和页内贴底色带。
+ * ViewPager 伸到屏底但下内边距补回原生栏高 56dp（页高/滑到底位置
+ * 与原生一致，四个界面都一样；此前铺底+清页下内边距把内容拉到
+ * Dock 后面，滑到底最后一截滑不上来）、清页内贴底色带。
+ * Pager 背景设页面底色延伸到 Dock 后面，不露窗口底。
  * 只看栏的父层、直接兄弟和 ViewPager 当前页的直接子，不扫页面。
  * 每页实测一行日志（根背景/Pager底/页底/清了几层），说真话。
  * 原值都记在 UnifiedDock 账上，拆除时统一还原。
@@ -40,6 +43,7 @@ public final class TxfBaseColor {
         int generation;
         int lastLoggedTab = -1;
         int cleared;
+        int rootBg;
     }
 
     private static final Map<View, State> STATES =
@@ -89,6 +93,8 @@ public final class TxfBaseColor {
             int barH = (int) (56 * density);
 
             // 根容器背景：Pager 没盖住的底部那截露的就是它。
+            // 清之前先记下它的纯色，作 Pager 底部延伸的页面底色。
+            if (state.rootBg == 0) state.rootBg = solidBg(root);
             if (root.getBackground() != null
                     && UnifiedDock.clearBgExternal(bar, root)) {
                 state.cleared++;
@@ -121,17 +127,26 @@ public final class TxfBaseColor {
                 if (UnifiedDock.clearBgExternal(bar, c)) state.cleared++;
             }
 
-            // 切页后内容层可能换了：重新实测铺到屏底。
-            UnifiedDock.forcePullContent(bar);
+            // 内容回原生位置（四个界面都一样）：原生栏藏后高度归零，
+            // Pager 下约束跟着伸到屏底，页高比原生多一截栏高，滑到底
+            // 最后一截停在 Dock 后面滑不上来。Pager 伸到屏底的同时
+            // 下内边距补回 56dp，页高与原生一致、滑到底停在原生位置；
+            // Pager 背景设页面底色，Dock 后面是页面底色延伸不露窗口底。
+            // 页根自己的下内边距是原生预留，不清。
+            if (pager != null) {
+                int bg = 0;
+                if (pager instanceof ViewGroup) {
+                    View page0 = currentPage((ViewGroup) pager, decor);
+                    if (page0 != null) bg = solidBg(page0);
+                }
+                if (bg == 0) bg = state.rootBg;
+                UnifiedDock.paveContentWithPaddingExternal(bar, pager, barH, bg);
+            }
 
-            // 当前页：清给原生栏预留的下内边距和页内贴底色带。
+            // 当前页：只清页内贴底色带，页根下内边距保留原生。
             if (pager instanceof ViewGroup) {
                 View page = currentPage((ViewGroup) pager, decor);
                 if (page != null) {
-                    if (UnifiedDock.clearBottomPaddingExternal(
-                            bar, page, (int) (96 * density))) {
-                        state.cleared++;
-                    }
                     if (page instanceof ViewGroup) {
                         ViewGroup pg = (ViewGroup) page;
                         for (int i = 0; i < pg.getChildCount(); i++) {
@@ -159,6 +174,16 @@ public final class TxfBaseColor {
                 }
             }
         } catch (Throwable ignored) {}
+    }
+
+    /** 纯色背景色值，非纯色/透明返回 0。 */
+    private static int solidBg(View v) {
+        android.graphics.drawable.Drawable bg = v.getBackground();
+        if (bg instanceof android.graphics.drawable.ColorDrawable) {
+            int c = ((android.graphics.drawable.ColorDrawable) bg).getColor();
+            if (Color.alpha(c) > 200) return c;
+        }
+        return 0;
     }
 
     /** ViewPager 当前页：可见且横向盖住屏幕中心的那一页。 */
@@ -217,6 +242,13 @@ public final class TxfBaseColor {
             }
             boolean rootClear = root.getBackground() == null;
             boolean paved = pagerBottom >= screenH - 2;
+            float density = bar.getResources().getDisplayMetrics().density;
+            int barH = (int) (56 * density);
+            int pagerPad = pager == null ? -1 : pager.getPaddingBottom();
+            // 页底停在原生栏上沿（屏底-56dp）才算滑到底位置原生。
+            boolean nativeBottom = pageBottom > 0
+                    && pageBottom <= screenH - barH + 2
+                    && pagerPad >= barH - 2;
             int nav = UnifiedDock.reapplyTransparentNavExternal(bar);
             boolean navClear = nav == Color.TRANSPARENT;
             String detail = "格=" + selected
@@ -224,10 +256,11 @@ public final class TxfBaseColor {
                     + " Pager底=" + pagerBottom + "/" + screenH
                     + " 页底=" + pageBottom
                     + " 页下内边距=" + pagePad
+                    + " Pager下内边距=" + Math.round(pagerPad / density) + "dp"
                     + " 导航栏=" + (navClear ? "透明"
                             : "未透明(0x" + Integer.toHexString(nav) + ")")
                     + " 本次清=" + state.cleared + "层";
-            if (rootClear && paved && navClear) {
+            if (rootClear && paved && navClear && nativeBottom) {
                 Glass.log("腾讯先锋:底色复查通过 " + detail);
             } else {
                 Glass.warn("腾讯先锋:底色复查没去净 " + detail);

@@ -1,3 +1,25 @@
+## 0.2.126（2026-12-26）只修 YouTube 无文字/第四格头像/评论隐藏/首页Shorts收圆
+
+- 用户真机：YouTube 原生没有文字、第四格不显示头像；补充 Shorts 评论
+  隐藏、首页和 Shorts 收圆。
+- 无文字根因：原生格子没 TextView，readCell 拿 contentDescription 顶标签。
+  Spec 加 noLabels 本家口，YouTube 开，Dock 只剩图标（渲染层空标签已支持）。
+- 头像根因：统一取图按面积挑最大 ImageView 再 draw drawable，格子里有
+  ClippedCircularImageView（头像，硬件位图 draw 抛错）+ AppCompatImageView
+  （角标/占位实心圆）。新增 apps/youtube/YoutubeAvatar 只认圆形/头像
+  ImageView，解包直取位图原图（硬件位图拷贝）、原实例栅格、直绘 View
+  三条路，person 线框占位按不透明覆盖率拒收，抓空保留上一份好头像，
+  宿主异步加载完由 setImage 钩子刷新；日志记抓到路径/没抓到候选。
+  build.sh 白名单加 YoutubeAvatar.java。
+- 收圆：Spec 加 collapseTabs 多格口，YouTube 首页(0)+Shorts(1)，
+  原生藏栏都收圆；其余格藏栏跟着隐藏，其它家默认单格不变。
+- 评论隐藏：Spec 加 isHideSignal 本家口，YouTube 认 engagement_panel
+  （当前官方包 21.51.370 resources.arsc 里该名仍在），UnifiedDock 现有
+  attach/visibility/detach 钩子跟踪，面板可见期间 Dock 全藏不收圆，
+  关掉按正常显隐回来（Shorts 回圆、首页回 Dock）。
+- 版本 0.2.125 → 0.2.126（versionCode 326）。本地未推送，真机未验，
+  清单逐家6项未勾。改动文件 javac 无自身错误（只有既有 libxposed 缺失）。
+
 ## 0.2.121（2026-12-26）只修腾讯先锋/丝目/陌陌底色图标模糊
 
 - 用户真机 0.2.119：腾讯先锋还是一样（切页导航栏底色回来、回首页也有）；
@@ -5478,3 +5500,40 @@ RenderNode 缓存仍闪 → 结论：把宿主页面画进玻璃这件事本身�
 suppressChromeStructural 对该家跳过。
 
 版本 0.1.152 / 152。
+- 2026-12-26 只修 Muse 0.2.122（versionCode 322，本地未推送）：第5格没反应根因
+  疑原生 tab 可自定义/置顶 space，固定枚举下标对不上；改格号认栏内 compose 顺序，
+  A04 space 格按原样构造原生点击 lambda（X/2Lz）记下、点 Dock 直接 invoke，
+  标签按原生实测同步。底色：导航栏色钩 Window.setNavigationBarColor 拦宿主写回
+  不透明色、几何重算时重压透明、窗口背景清透明。对话框抬高 4dp：钩 testTag
+  modifier（hatch-message-input）链尾追加原生 offset(0,-4dp)，只移位形状不变。
+  其它家不动。真机未验，逐家6项仍未勾。
+- 2026-12-26 只修腾讯先锋内容原生位置 0.2.123（versionCode 323，本地未推送）：
+  四个界面滑到底最后一截滑不上来根因=藏栏高度归零后 ViewPager 伸到屏底、
+  页下内边距又被清，内容末尾停在 Dock 后面。改 Pager 伸屏底+下内边距补回
+  原生栏高56dp（页高/滑到底与原生一致）+Pager背景页面底色延伸，页根下内边距
+  保留原生；日志加 Pager下内边距/页底原生位置验真。其它家不动。真机未验，逐家6项仍未勾。
+- 2026-12-26 只修腾讯先锋中间+弹层导航栏填色 0.2.124（versionCode 324，本地未推送）：
+  用户真机截图：中间+弹层「发现更多精彩玩法」底边停在导航栏上沿，导航栏
+  那条透明透出后面页面；要求把上面的颜色填充下来、不改变弹层位置。新增
+  TxfSheetNavFill 钩 Dialog.show，贴底全宽、缺口约等于导航栏 inset 的弹层
+  才处理（居中对话框不碰），颜色取弹层底部实测背景色（纯色/渐变最底色，
+  取不到记警告不编色），弹层窗口导航栏色设该色+decor 最底层同色带盖缺口，
+  弹层位置/尺寸/边距不碰；每弹层实测一行日志。build.sh 白名单加该文件。
+  其它家不动。真机未验，逐家6项仍未勾。
+- 2026-12-26 只修丝目底色/Dock位置 0.2.125（versionCode 325，本地未推送）：
+  用户真机：底色还是没去除、Dock位置下移。Dock下移根因=上一版丝目
+  dockAtPhysicalBottom贴物理屏底，Dock压进导航栏那截；删该开关及
+  UnifiedDock几何分支，Dock回全宿主统一位置。底色按旧版生效路子：
+  content导航栏下内边距归零（监听器认身份防宿主顶掉重装）+祖先链
+  下内边距清掉，宿主内容自己铺到物理屏底；container背景改用当前
+  页根自己的背景drawable延伸、不再刷纯色（纯色条就是看到的底色），
+  下内边距补55dp卡片原生位置不变；日志加内容底/屏高实测，没铺满
+  明说没去净。其它家不动。真机未验，逐家6项仍未勾。
+- 2026-12-26 只修 Instagram 认不到栏 0.2.127（versionCode 327，本地未推送）：
+  根因=锚点写错类。拆官方包 460.0.0.45.74 主布局 layout/tab_bar 核对：
+  底栏是 TouchInterceptorLinearLayout#tab_bar（横向贴底、格子程序添加）；
+  FixedTabBar 是带文字和指示条的通用页签控件（fixed_tabbar_layout），不是
+  底栏，旧锚点认它所以底栏永远认不到。改 InstagramSpec 锚点为
+  TouchInterceptorLinearLayout + anchorId=tab_bar；原生只有图标没文字，
+  noLabels=true 不拿无障碍描述顶标签。只动 Instagram，其它家不动。
+  真机未验，逐家6项仍未勾。

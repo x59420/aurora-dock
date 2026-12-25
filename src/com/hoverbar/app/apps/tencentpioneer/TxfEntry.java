@@ -13,6 +13,7 @@ public final class TxfEntry {
 
     public static void install(String pkg, ClassLoader cl) {
         UnifiedDock.install(pkg, cl, TxfSpec.INSTANCE);
+        TxfSheetNavFill.install();
     }
 
     public static void attach(Activity a) {

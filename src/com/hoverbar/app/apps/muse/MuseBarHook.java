@@ -45,6 +45,16 @@ public final class MuseBarHook {
     /** 正在 compose 整条底栏（同线程同步嵌套）：只在这期间压格子/背景。 */
     private static final ThreadLocal<Integer> IN_BAR = new ThreadLocal<Integer>();
 
+    /** 栏内格子顺序（同线程同步 compose）：格号认顺序，自定义 tab/space 不错位。 */
+    private static final ThreadLocal<Integer> CELL_POS = new ThreadLocal<Integer>();
+
+    private static int claimPos() {
+        Integer p = CELL_POS.get();
+        int pos = p == null ? 0 : p.intValue();
+        CELL_POS.set(Integer.valueOf(pos + 1));
+        return pos;
+    }
+
     private static volatile boolean installed = false;
     private static volatile int hooked = 0;
     private static volatile long lastBarHitAt = 0L;
@@ -67,6 +77,8 @@ public final class MuseBarHook {
         n += hookBackground(cl);
         n += hookPanelOffset(cl);
         hookPillVisibility(cl);
+        hookComposerRaise(cl);
+        hookNavColor();
         hooked = n;
         Glass.log("Muse:底栏钩子 挂上 " + n + "/4（整条栏/单格/背景/侧栏偏移）");
         if (n == 0) {
@@ -120,11 +132,14 @@ public final class MuseBarHook {
                 }
                 Integer d = IN_BAR.get();
                 IN_BAR.set(Integer.valueOf(d == null ? 1 : d.intValue() + 1));
+                Integer prevPos = CELL_POS.get();
+                CELL_POS.set(Integer.valueOf(0));
                 try {
                     return chain.proceed(args);
                 } finally {
                     int nd = IN_BAR.get().intValue() - 1;
                     if (nd <= 0) IN_BAR.remove(); else IN_BAR.set(Integer.valueOf(nd));
+                    if (prevPos == null) CELL_POS.remove(); else CELL_POS.set(prevPos);
                 }
             });
             return 1;
@@ -148,7 +163,7 @@ public final class MuseBarHook {
                         if (inBar() && MuseDockController.suppressNative()) {
                             try {
                                 CELL_HITS.incrementAndGet();
-                                MuseDockController.noteCell(args);
+                                MuseDockController.noteCell(args, claimPos());
                             } catch (Throwable ignored) {
                             }
                             return null;
@@ -158,11 +173,14 @@ public final class MuseBarHook {
                     n++;
                 } else if (pc == 19) {
                     m.setAccessible(true);
+                    final ClassLoader fcl = cl;
                     Hooks.hook(m).intercept(chain -> {
                         Object[] args = chain.getArgs().toArray();
                         if (inBar() && MuseDockController.suppressNative()) {
-                            Glass.warnOnce("muse-space-cell",
-                                    "Muse:底栏有space格（不在5格Dock里）已压绘制");
+                            try {
+                                MuseDockController.noteSpaceCell(args, claimPos(), fcl);
+                            } catch (Throwable ignored) {
+                            }
                             return null;
                         }
                         return chain.proceed(args);
@@ -282,6 +300,88 @@ public final class MuseBarHook {
         } catch (Throwable t) {
             Glass.warnOnce("muse-pill-hook",
                     "Muse:pill显隐钩子 挂不上 类=" + CLS_PILL_LAMBDA + " " + t);
+        }
+    }
+
+    /**
+     * 对话框（输入框）抬高 4dp，形状不变：钩 testTag modifier
+     * X/3xz.A00(Modifier, "hatch-message-input")，在输入框 modifier 链尾
+     * 追加原生 offset(0, -4dp)（X/3SE.A01）。只移位，不改尺寸/圆角/玻璃。
+     */
+    private static void hookComposerRaise(final ClassLoader cl) {
+        try {
+            Class<?> c = Class.forName("X.3xz", false, cl);
+            Method target = null;
+            for (Method m : c.getDeclaredMethods()) {
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length == 2 && pt[1] == String.class
+                        && pt[0].getName().equals("X.3du")) {
+                    target = m;
+                    break;
+                }
+            }
+            if (target == null) {
+                Glass.warnOnce("muse-composer-nomethod",
+                        "Muse:对话框抬高钩子 找不到testTag方法 类=X.3xz");
+                return;
+            }
+            target.setAccessible(true);
+            Hooks.hook(target).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                Object r = chain.proceed(args);
+                try {
+                    if ("hatch-message-input".equals(args[1])
+                            && MuseDockController.suppressNative() && r != null) {
+                        Class<?> offset = Class.forName("X.3SE", false, cl);
+                        Method a01 = null;
+                        for (Method m : offset.getDeclaredMethods()) {
+                            Class<?>[] pt = m.getParameterTypes();
+                            if (pt.length == 3 && pt[0].getName().equals("X.3du")
+                                    && pt[1] == float.class && pt[2] == float.class
+                                    && "A01".equals(m.getName())) {
+                                a01 = m;
+                                break;
+                            }
+                        }
+                        if (a01 != null) {
+                            a01.setAccessible(true);
+                            Object raised = a01.invoke(null, r, 0f, -4f);
+                            if (raised != null) {
+                                Glass.warnOnce("muse-composer-raised", "Muse:对话框已抬高4dp（offset，形状不变）");
+                                return raised;
+                            }
+                        } else {
+                            Glass.warnOnce("muse-composer-offset",
+                                    "Muse:对话框抬高 找不到offset方法 类=X.3SE");
+                        }
+                    }
+                } catch (Throwable t) {
+                    Glass.warnOnce("muse-composer-raise", "Muse:对话框抬高失败 " + t);
+                }
+                return r;
+            });
+            Glass.log("Muse:对话框抬高钩子 已挂 类=X.3xz");
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-composer-hook", "Muse:对话框抬高钩子 挂不上 " + t);
+        }
+    }
+
+    /** 系统导航栏底色：宿主写回不透明色直接改透明（Dock 接管期间）。 */
+    private static void hookNavColor() {
+        try {
+            Hooks.hook(Hooks.method(android.view.Window.class,
+                    "setNavigationBarColor", int.class)).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                if (MuseDockController.suppressNative() && MuseDockController.live()
+                        && args.length > 0 && args[0] instanceof Integer
+                        && ((Integer) args[0]).intValue() != android.graphics.Color.TRANSPARENT) {
+                    args[0] = Integer.valueOf(android.graphics.Color.TRANSPARENT);
+                }
+                return chain.proceed(args);
+            });
+            Glass.log("Muse:导航栏底色拦截 已挂");
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-nav-hook", "Muse:导航栏底色拦截 挂不上 " + t);
         }
     }
 }

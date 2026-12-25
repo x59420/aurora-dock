@@ -46,7 +46,8 @@ find src/com/hoverbar/app/apps -type f \( -name '*.java' -o -name '*.kt' \) \
   ! -name 'DouyinSideRail.java' ! -name 'MuseAssets.java' ! -name 'MuseBarHook.java' \
   ! -name 'MuseDockController.java' ! -name 'TelecomEntryImpl.java' \
   ! -name 'SimuBaseColor.java' ! -name 'TxfBaseColor.java' \
-  ! -name 'MomoBaseColor.java' -delete
+  ! -name 'MomoBaseColor.java' ! -name 'TxfSheetNavFill.java' \
+  ! -name 'YoutubeAvatar.java' -delete
 if [ ! -f keystore/hoverbar.jks ] && [ -f keystore/aurora.jks ]; then
   cp keystore/aurora.jks keystore/hoverbar.jks
 fi

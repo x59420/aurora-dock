@@ -66,12 +66,20 @@ public final class UnifiedDock {
         default boolean validate(ViewGroup bar) { return true; }
         /** 视频收起格下标；-1 = 不收起。原生栏隐藏且选中正是这格才收成圆。 */
         default int collapseTab() { return -1; }
+        /** 收起格不止一格时（YouTube 首页上滑藏栏 + Shorts）列全部下标。 */
+        default int[] collapseTabs() {
+            return collapseTab() >= 0 ? new int[]{collapseTab()} : new int[0];
+        }
+        /** 原生栏本身没文字（YouTube 只有图标）：Dock 不许拿无障碍描述顶文字。 */
+        default boolean noLabels() { return false; }
+        /** 本家图标覆盖（YouTube 第四格头像）；返回 null 用统一取图。 */
+        default Bitmap iconOverride(int index, int count, View cell) { return null; }
+        /** 本家隐藏信号 View（YouTube 评论 engagement_panel）：可见时 Dock 全藏。 */
+        default boolean isHideSignal(View v) { return false; }
         /** 选中格变化后回调（切页复查底色等本家机制）；默认什么都不做。 */
         default void onSelectedChanged(View bar, ViewGroup decor, int selected) {}
         /** Dock 拆除前回调（还原本家改过的层）；默认什么都不做。 */
         default void onTeardown(View bar) {}
-        /** 宿主全屏 edge-to-edge、原生栏贴物理屏底时 Dock 也贴物理底（不被导航栏 inset 抬高）。 */
-        default boolean dockAtPhysicalBottom() { return false; }
         default String category() { return "工具"; }
         default String shortName() { return "?"; }
         default String desc() { return ""; }
@@ -87,6 +95,9 @@ public final class UnifiedDock {
             Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
     private static final java.util.Map<View, Holder> HOLDERS =
             Collections.synchronizedMap(new WeakHashMap<View, Holder>());
+    /** 本家隐藏信号 View（判据在 Spec，如 YouTube 评论面板）：可见期间 Dock 全藏。 */
+    private static final Set<View> HIDE_SIGNALS =
+            Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
 
     private static final class Holder {
         View bar;
@@ -177,7 +188,26 @@ public final class UnifiedDock {
         return hookView("onDetachedFromWindow", v -> {
             Holder h = HOLDERS.get(v);
             if (h != null) teardown(h, true);
+            synchronized (HIDE_SIGNALS) {
+                if (HIDE_SIGNALS.remove(v)) syncAllVisibility();
+            }
         });
+    }
+
+    private static void syncAllVisibility() {
+        for (Holder h : new ArrayList<>(HOLDERS.values())) {
+            if (h != null) syncVisibility(h);
+        }
+    }
+
+    private static boolean hideSignalVisible() {
+        synchronized (HIDE_SIGNALS) {
+            for (View v : HIDE_SIGNALS) {
+                if (v != null && v.isAttachedToWindow()
+                        && v.getVisibility() == View.VISIBLE) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean hookView(String name, Consumer<View> after) {
@@ -209,6 +239,9 @@ public final class UnifiedDock {
                     if (self instanceof View) {
                         Holder h = HOLDERS.get(self);
                         if (h != null && !h.applying) syncVisibility(h);
+                        synchronized (HIDE_SIGNALS) {
+                            if (HIDE_SIGNALS.contains(self)) syncAllVisibility();
+                        }
                     }
                 } catch (Throwable ignored) {}
                 return r;
@@ -374,6 +407,11 @@ public final class UnifiedDock {
     }
 
     private static void onAttached(View v) {
+        if (spec != null && spec.isHideSignal(v)) {
+            synchronized (HIDE_SIGNALS) { HIDE_SIGNALS.add(v); }
+            Glass.log(spec.label() + ":隐藏信号出现(评论面板)，Dock 全藏");
+            syncAllVisibility();
+        }
         Holder existing = HOLDERS.get(v);
         if (existing != null) {
             syncVisibility(existing);
@@ -990,6 +1028,22 @@ public final class UnifiedDock {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * 本家机制给一层设背景 drawable（页面自己的背景延伸到 Dock 后面，
+     * 不刷纯色）；原背景记账，拆除时由 restoreBaseLayers 还原。
+     * 已是同一 drawable 就不重复设。返回实测背景是否已是它。
+     */
+    public static boolean setBgDrawableExternal(View bar, View v, Drawable bg) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || v == null || bg == null) return false;
+        if (v.getBackground() == bg) return true;
+        if (!h.bgSetSaved.containsKey(v)) h.bgSetSaved.put(v, v.getBackground());
+        h.applying = true;
+        try { v.setBackground(bg); } catch (Throwable ignored) {
+        } finally { h.applying = false; }
+        return v.getBackground() == bg;
+    }
+
     /** 本家机制采样垫色：视频面画不进采样层留黑洞时，先垫页面底色再画，玻璃有模糊不发黑。 */
     public static void setPaintFillExternal(View bar, int color) {
         Holder h = HOLDERS.get(bar);
@@ -1042,6 +1096,14 @@ public final class UnifiedDock {
     private static void syncVisibility(Holder h) {
         if (!h.live || h.layer == null) return;
         h.hostVisible = h.bar.getVisibility() == View.VISIBLE;
+        if (hideSignalVisible()) {
+            // 评论面板开着：Dock 全藏（不收圆），面板关掉走下面正常显隐回来。
+            h.collapsed = false;
+            h.layer.setFeedCollapsed(false);
+            h.layer.view().setVisibility(View.GONE);
+            if (h.shield != null) h.shield.setVisibility(View.GONE);
+            return;
+        }
         if (h.hostVisible) {
             hideNativeBar(h);
             h.collapsed = false;
@@ -1073,8 +1135,9 @@ public final class UnifiedDock {
     }
 
     private static boolean canCollapse(Holder h) {
-        return spec != null && spec.collapseOnHide() && spec.collapseTab() >= 0
-                && h.selected == spec.collapseTab();
+        if (spec == null || !spec.collapseOnHide()) return false;
+        for (int t : spec.collapseTabs()) if (h.selected == t) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ 点击
@@ -1165,8 +1228,12 @@ public final class UnifiedDock {
             sig.append(cells.size()).append('/').append(selected);
             for (int i = 0; i < cells.size(); i++) {
                 CellInfo info = readCell(cells.get(i));
-                labels[i] = info.label;
+                labels[i] = spec != null && spec.noLabels() ? "" : info.label;
                 icons[i] = info.icon;
+                if (spec != null) {
+                    Bitmap override = spec.iconOverride(i, cells.size(), cells.get(i));
+                    if (override != null) icons[i] = override;
+                }
                 badges[i] = info.badge;
                 badgeTexts[i] = info.badgeText;
                 keepColor[i] = true; // 原生图标原色，不重染
@@ -1393,11 +1460,9 @@ public final class UnifiedDock {
             Rect visible = new Rect();
             h.decor.getWindowVisibleDisplayFrame(visible);
             int vb = visible.bottom - overlayLoc[1];
-            if (spec != null && spec.dockAtPhysicalBottom()) vb = overlayH;
             int nb = navBottom(h);
             int hard = nb > 0 ? overlayH - nb : 0;
-            if (!(spec != null && spec.dockAtPhysicalBottom())
-                    && hard > 0 && (vb <= 0 || vb > hard)) vb = hard;
+            if (hard > 0 && (vb <= 0 || vb > hard)) vb = hard;
             if (vb > 0) bottom = vb;
 
             int top = bottom - gap - pill;

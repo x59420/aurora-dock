@@ -186,3 +186,41 @@ Instagram（`InstagramExtend` 恒 0 抬高分支 `classifyRaise`/`relProgress`/`
   其它家不动。真机未验，逐家6项仍未勾；Muse 底色去净与否未验。
 - 2026-12-26 只修 Muse 0.2.120（versionCode 320，本地未推送）：点击没接上根因=A05整条栏args[3]全局回调记成每格点击；改钩A03单格记真回调、点Dock调原生A07。底色=pill背景modifier栏内剥掉+导航栏透明实测日志。侧栏=跟X/1Je.A00()右移不消失。真机未验，逐家6项仍未勾。
 - 2026-12-26 只修腾讯先锋/丝目/陌陌 0.2.121（versionCode 321，本地未推送）：腾讯先锋切页逐帧重压导航栏+60帧复查+导航栏实测日志；丝目取消停采改采样垫页面底色（模糊回来）、图标取 TextView 复合图、内容伸屏底+下内边距55dp保卡片位置+页面底色延伸、Dock贴物理底；陌陌新增 MomoBaseColor 清包装层maintab_bottom_container背景/分隔线+内容铺底保高+导航栏重压。真机未验，逐家6项仍未勾。
+- 2026-12-26 Muse 0.2.122 本地未推送：第5格按顺序记格+space格原生点击、底色拦导航栏写回+窗口背景透明、对话框 offset 抬高4dp形状不变。真机未验。
+- 2026-12-26 只修腾讯先锋内容原生位置 0.2.123（versionCode 323，本地未推送）：
+  四个界面滑到底最后一截滑不上来根因=藏栏高度归零后 ViewPager 伸到屏底、
+  页下内边距又被清，内容末尾停在 Dock 后面。改 Pager 伸屏底+下内边距补回
+  原生栏高56dp（页高/滑到底与原生一致）+Pager背景页面底色延伸，页根下内边距
+  保留原生；日志加 Pager下内边距/页底原生位置验真。其它家不动。真机未验，逐家6项仍未勾。
+- 2026-12-26 只修腾讯先锋中间+弹层导航栏填色 0.2.124（versionCode 324，本地未推送）：
+  用户真机截图：中间+弹层「发现更多精彩玩法」底边停在导航栏上沿，导航栏
+  那条透明透出后面页面；要求把上面的颜色填充下来、不改变弹层位置。新增
+  TxfSheetNavFill 钩 Dialog.show，贴底全宽、缺口约等于导航栏 inset 的弹层
+  才处理（居中对话框不碰），颜色取弹层底部实测背景色（纯色/渐变最底色，
+  取不到记警告不编色），弹层窗口导航栏色设该色+decor 最底层同色带盖缺口，
+  弹层位置/尺寸/边距不碰；每弹层实测一行日志。build.sh 白名单加该文件。
+  其它家不动。真机未验，逐家6项仍未勾。
+- 2026-12-26 只修丝目底色/Dock位置 0.2.125（versionCode 325，本地未推送）：
+  用户真机：底色还是没去除、Dock位置下移。Dock下移根因=上一版丝目
+  dockAtPhysicalBottom贴物理屏底，Dock压进导航栏那截；删该开关及
+  UnifiedDock几何分支，Dock回全宿主统一位置。底色按旧版生效路子：
+  content导航栏下内边距归零（监听器认身份防宿主顶掉重装）+祖先链
+  下内边距清掉，宿主内容自己铺到物理屏底；container背景改用当前
+  页根自己的背景drawable延伸、不再刷纯色（纯色条就是看到的底色），
+  下内边距补55dp卡片原生位置不变；日志加内容底/屏高实测，没铺满
+  明说没去净。其它家不动。真机未验，逐家6项仍未勾。
+- 2026-12-26 只修 YouTube 0.2.126（versionCode 326，本地未推送）：
+  原生无文字（noLabels，不拿无障碍描述顶标签）、第四格头像（新增
+  YoutubeAvatar 认 ClippedCircularImageView 直取位图原图，硬件位图拷贝，
+  占位拒收、抓空保留上一份）、首页+Shorts 藏栏收圆（collapseTabs
+  多格口）、Shorts 评论 engagement_panel 可见 Dock 全藏关掉回来。
+  build.sh 白名单加 YoutubeAvatar.java。其它家行为不变（Spec 新口全默认）。
+  真机未验，逐家6项仍未勾。
+- 2026-12-26 只修 Instagram 认不到栏 0.2.127（versionCode 327，本地未推送）：
+  根因=锚点写错类。拆官方包 460.0.0.45.74 主布局 layout/tab_bar 核对：
+  底栏是 TouchInterceptorLinearLayout#tab_bar（横向贴底、格子程序添加）；
+  FixedTabBar 是带文字和指示条的通用页签控件（fixed_tabbar_layout），不是
+  底栏，旧锚点认它所以底栏永远认不到。改 InstagramSpec 锚点为
+  TouchInterceptorLinearLayout + anchorId=tab_bar；原生只有图标没文字，
+  noLabels=true 不拿无障碍描述顶标签。只动 Instagram，其它家不动。
+  真机未验，逐家6项仍未勾。

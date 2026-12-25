@@ -15,8 +15,16 @@ public final class InstagramSpec implements UnifiedDock.Spec {
 
     @Override public String pkg() { return PKG; }
     @Override public String label() { return "Instagram"; }
-    @Override public String anchorClass() { return "com.instagram.ui.widget.fixedtabbar.FixedTabBar"; }
-    @Override public String anchorId() { return null; }
+    // 拆官方包 460.0.0.45.74 主布局（layout/tab_bar）核对：底栏是
+    // TouchInterceptorLinearLayout#tab_bar（横向、贴底，格子程序添加）。
+    // FixedTabBar 是带文字和指示条的通用页签控件，不是底栏——旧锚点写它，
+    // 底栏永远认不到（2026-12-26 用户真机：Instagram 认不到栏）。
+    @Override public String anchorClass() {
+        return "com.instagram.common.ui.widget.touchinterceptorlayout.TouchInterceptorLinearLayout";
+    }
+    @Override public String anchorId() { return "tab_bar"; }
+    /** 原生底栏只有图标没文字：不许拿无障碍描述顶标签。 */
+    @Override public boolean noLabels() { return true; }
     @Override public boolean collapseOnHide() { return true; }
     @Override public int collapseTab() { return 1; }
     @Override public String category() { return "社交"; }
