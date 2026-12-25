@@ -62,7 +62,10 @@
 0.2.108 再追加：番茄（`FanqieChrome` 右下悬浮抬高整套：`hookDramaLayout`/`compensateFabs`/`isFabCandidate`/还原与记账）、
 Instagram（`InstagramExtend` 恒 0 抬高分支 `classifyRaise`/`relProgress`/`lastLift`）、快手两个死方法已删。
 0.2.109 再追加：淘宝领券横条整套（`adjustTaobaoCoupon` / `pinCouponBottom` / `guardCoupon` / `restoreCoupon` / `isRaisedCouponTree` / `findTaobaoCoupon*` / `stripSane` / `TB_COUPON_*`）已删。
-还剩抬高的家：淘宝（购物车结算栏）、丝目（首页卡片层抬高）。
+0.2.110 收尾：淘宝结算栏抬高整套（`pinSettle*` / `findSettle*` / `stripSettle*` / `TB_SETTLE*`）、
+丝目首页卡片层 + 卡片外按钮行 + 绘制前守卫整套（`marginOne` / `liftBottomButtons` / `ensurePreDrawGuard` / `homeReserve`）已删。
+按钮抬高这一项 21 家已全部删完（淘宝结算栏、丝目首页卡片层是最后两处）。另外删掉全仓 31 个 `if (false)` 死分支、
+36 个零引用私有方法。逐家 6 项仍全部未勾（钩子重写/扫描几何零残留/真机都没做）。
 
 ## 本轮（0.2.105）已落地
 

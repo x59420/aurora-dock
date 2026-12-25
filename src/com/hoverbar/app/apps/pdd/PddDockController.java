@@ -11042,40 +11042,6 @@ public static void takeOverBand55(Activity act, Holder h) {
     /** 这一层是不是「一排等宽（近似）格子」，或者只套了一层那样的格子。 */
 
 
-    private static boolean looksLikeTabStripDirect(ViewGroup g) {
-        try {
-            int n = g.getChildCount();
-            if (n < 3 || n > 12) return false;
-            int visible = 0;
-            int clickable = 0;
-            int lastLeft = Integer.MIN_VALUE;
-            int firstWidth = -1;
-            int widthSum = 0;
-            int wideDeviations = 0;
-            for (int i = 0; i < n; i++) {
-                View c = g.getChildAt(i);
-                if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                visible++;
-                int cw = c.getWidth();
-                if (cw <= 0) continue;
-                if (c.isClickable() || hasClickableChild(c)) clickable++;
-                if (firstWidth < 0) firstWidth = cw;
-                widthSum += cw;
-                if (firstWidth > 0 && Math.abs(cw - firstWidth) > firstWidth * 0.60f) {
-                    wideDeviations++;
-                }
-                if (c.getLeft() <= lastLeft && lastLeft != Integer.MIN_VALUE) return false;
-                lastLeft = c.getLeft();
-            }
-            if (visible < 3) return false;
-            // 允许中间一颗（加号 / 发布）宽出一截，但不能个个都不一样宽。
-            if (wideDeviations > 1) return false;
-            if (widthSum < g.getWidth() * 0.55f) return false;
-            return clickable >= 3 || visible >= 3;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
 
     private static int visibleChildCount(ViewGroup g) {
         int n = 0;

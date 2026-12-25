@@ -1,5 +1,48 @@
 # HoverBar 状态
 
+## 0.2.110（2026-12-25）按钮抬高收尾（淘宝结算栏、丝目首页卡片层）+ 死分支/零引用方法清理
+
+### 改了什么
+
+- **淘宝 `TaobaoChrome`**：删掉购物车「结算栏抬高」整套——`pinSettle`、`pinSettleWithoutCart`、
+  `findSettleRow`、`findSettleRowGeometric`、`findSettleGroup`、`settleKindMask`、`settleKindMaskIn`、
+  `settleTextOf`、`settleGroupBottomOffset`、`stripSettleRowBackground`、`stripSettleGroupBackground`、
+  `clearSettleBackground`、`fadeSettleLayer`、`restoreSettleBackground`、`releaseSettleClip`、`dropSettleCache`、
+  `layoutBottomOf`、`groupLayoutBottom`、`isDescendantOf`、`isScrollerSubtree`、`hasSettleText`、
+  `isNeutralOpaqueBackground`、`otherWindowRoots`、`onScreen`、`taobaoSelectedIndex`，以及
+  `TB_SETTLE*` / `TB_NOROOT_*` 全部记账字段和 `applyBody` / `fastPinBeforeDraw` 里的钉位调用。
+  结算栏保留原生位置、原生底色，不再移动也不再摘底色。**内容铺底保留**（feed 列表延伸到 decor 底 +
+  下内边距补 Dock 那截，`paveCart` 第 1 段一行未动）；`hookLayout` / 节流 / `restoreCart` 照旧，
+  只服务于铺底。文件 1278 行 → 383 行。
+- **丝目 `SimuChrome`**：删掉「首页卡片层抬高」整套——`marginOne` / `CARD_MARGIN*` /
+  `restoreCardMarginExcept`（卡片下边距上移）、`liftBottomButtons` / `BTN_TY` / `restoreBtnTyExcept`
+  （卡片外按钮行 translationY 抬高）、`ensurePreDrawGuard` + `guard*` + `homeCardState`（抬高几何守卫）、
+  `homeReserve` / `containerBelowVisible` / `navBelowVisible` / `findCardLayer` / `hasSearchBox` /
+  `isHomePage`，以及 `fillContainer` 的整个首页抬高分支。首页与其它格走同一套铺底，页面根不再被抬高。
+  内容铺底（container 下边距归零/拉满、滚动容器内边距补偿、背景同步、底栏底色摘除）一行未动。
+- **京东 `JdDockController`**：删掉拼多多「点我领券」冻结死分支（`if (false /* 京东未声明 onFrozenPage */)`）
+  和只给它用的 `restoreCouponPage` 方法、`couponFrozen` / `couponWhy` / `pddCouponProbeAt` /
+  `pddCouponProbeHit` 字段、`h.couponFrozen = false` 赋值。
+- **全仓 17 家控制器**：删掉 31 个 `if (false ...)` 死分支（未声明的 `onFrozenPage` / `takeOverBand` 旧路径）。
+  全仓 `if (false` 现在 0 处。
+- **全仓死代码**：删掉 36 个零引用私有方法（17 家控制器里的 `looksLikeTabStripDirect` / `dumpBandHitChain`、
+  快手 `recyclerScrollsVertical` / `union`、番茄 `onDramaTab` / `restoreCouponPage`、Instagram `register`）。
+- 版本 0.2.109 → 0.2.110（versionCode 310）。
+
+### 验证
+
+- 本地全量 javac 对比基线：改前 250 条既有错误，改后同 250 条、错误集合 diff 为空，无新增。
+- 零残留搜索：`TaobaoChrome.java` 里 `settle/SETTLE/抬高/lift` 0 处；`SimuChrome.java` 里
+  `CARD_MARGIN/BTN_TY/homeReserve/liftBottomButtons/抬高函数` 0 处；全仓 `if (false` 0 处。
+- 真机验证：没有真机，一条未验。
+
+### 还没做（整批仍未完成，如实）
+
+- 22 家精确认栏 / 显隐 / 选中 / 点击 / 角标的原生钩子重写（需要官方包拆包定锚点，工作机没有 `refs/` APK）。
+- 18 家复制控制器（14k 行 × 18）收敛、扫描/几何判据零残留、京东只留三件（竖条机器等还没拆）、
+  20 个 HostIcons 跨家引用 400 条。
+- 真机验证：无真机，一条未验。
+
 ## 0.2.109（2026-12-25）按钮抬高整套删除（第四批：淘宝领券横条）
 
 ### 改了什么

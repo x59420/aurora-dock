@@ -39,15 +39,10 @@ import java.util.WeakHashMap;
  * mainTabBg #1f1f2f）。
  *
  * 改法与各家一致：内容铺到屏底、Dock 后面透真内容，可点性靠
- * 内边距补偿，不靠外边距让位。首页（2026-12-17 用户：首页
- * 那里还是需要抬高）是整屏卡片，卡片底必须固定停在 Dock
- * 上方 4dp：第一版用 container 下边距抬高、空带刷猜测的页面
- * 纯色，用户 03:46 反馈还是有底色——日志（0.2.33，03:46 上传）
- * 显示抬高/铺底两态来回翻、采样恒纯色。刷纯色永远对不准
- * 页面真实背景（渐变/照片），改抬高走页面根 paddingBottom：
- * container 下边距归零、页面根背景自然铺到 Dock 后，子内容
- * （卡片）被内边距顶到 Dock 上方，不再刷色。首页判据改选中
- * 格下标优先（首页=0），文字探针只兜底，防两态翻转。原生
+ * 内边距补偿，不靠外边距让位。首页卡片层下边距抬高、卡片外
+ * 按钮行 translationY 抬高、绘制前守卫这一整套（2026-12-25
+ * 干净重写第 5 条：所有控件保留原生位置）已经删除，首页与
+ * 其它格走同一套铺底，页面根不再被抬高。原生
  * 底栏底 mainTabBg #1f1f2f 在自家规则里显式摘，不只靠平台
  * stripGuard。
  * ① container 下边距归零，内容延伸到 Dock 后面，玻璃采样到
@@ -88,16 +83,6 @@ public final class SimuChrome {
      *  逐轮叠加。 */
     private static final WeakHashMap<View, Integer> PADDED_RESERVE =
             new WeakHashMap<View, Integer>();
-    /** 上次首页实际 reserve，变化才打诊断行。 */
-    private static int lastHomeReserve = -1;
-    /** 首页卡片层下边距记账：View → 原 bottomMargin。 */
-    private static final WeakHashMap<View, Integer> CARD_MARGIN =
-            new WeakHashMap<View, Integer>();
-    private static final WeakHashMap<View, Integer> CARD_MARGIN_RESERVE =
-            new WeakHashMap<View, Integer>();
-    /** 首页底部按钮行 translationY 记账：View → 原 translationY。 */
-    private static final WeakHashMap<View, Float> BTN_TY =
-            new WeakHashMap<View, Float>();
     /** 已同步宿主背景的层 → 原背景（可为 null，containsKey 判登记）。 */
     private static final WeakHashMap<View, Drawable> BG_SYNCED =
             new WeakHashMap<View, Drawable>();
@@ -107,31 +92,11 @@ public final class SimuChrome {
     /** 已打过诊断行的 container → 上次边距 px，防日志刷屏。 */
     private static final WeakHashMap<View, Integer> LOGGED =
             new WeakHashMap<View, Integer>();
-    /** 上次模式（1=首页抬高 0=铺底），模式变化才打诊断行。 */
-    private static int lastMode = -1;
     /** 上次选中格，逐格打几何诊断（2026-12-17 用户：除我的外都有
      *  底色；日志 17:31 上传无丝目段，逐格几何下轮对证哪格短一截）。 */
     private static int lastSel = Integer.MIN_VALUE;
     /** 上次已应用补偿的选中格，逐格应用诊断（消息/动态对证）。 */
     private static int lastAppliedSel = Integer.MIN_VALUE;
-    /** 首页 preDraw 守卫状态（2026-12-19 用户：首页抬高了但会跳一下。
-     *  日志 05:05:26 reserve 分三段 68→244→312px、卡片底跟着跳：
-     *  container 拉满前先按中间几何抬一帧、拉满后再抬。守卫在绘制前
-     *  把最终几何一次应用完，未到位的那帧取消绘制，出现即在抬高位）。 */
-    private static java.lang.ref.WeakReference<Activity> guardAct;
-    private static java.lang.ref.WeakReference<ViewGroup> guardBar;
-    private static View guardDecor;
-    private static int guardLastSel = Integer.MIN_VALUE;
-    private static boolean homeSettled;
-    private static int guardCancels;
-    private static boolean inPreDraw;
-    /** 本轮 fillContainer 是否写了布局几何（边距/高度）：写了的那帧
-     *  绘制用的还是旧布局，必须取消等下一帧，否则先画未抬高再跳。 */
-    private static boolean geomChanged;
-    private static java.lang.ref.WeakReference<View> homeCardRef;
-    private static int homeCardWantMargin = Integer.MIN_VALUE;
-    /** 首页卡片本轮状态：1=已按最终 reserve 抬好 2=搜索页等有意不抬 0=未到位。 */
-    private static int homeCardState;
     /** 自家导航 inset 监听器（认身份，宿主顶掉就重装）。 */
     private static View.OnApplyWindowInsetsListener navInsetListener;
 
@@ -158,10 +123,6 @@ public final class SimuChrome {
         }
         try {
             fillContainer(act, bar);
-        } catch (Throwable ignored) {
-        }
-        try {
-            ensurePreDrawGuard(act, bar);
         } catch (Throwable ignored) {
         }
         try {
@@ -218,14 +179,13 @@ public final class SimuChrome {
             parent.setBackground(null);
         }
         // ① 内容铺到屏底：下边距恒归零（原生 55dp / 上一版首页
-        //    约 76dp 都在 Dock 后留空带透底色）。抬高全走内边距。
+        //    约 76dp 都在 Dock 后留空带透底色）。底部让位全走内边距。
         // 守卫登记（第7项）：宿主切 tab 写回下边距在分发点改回，不等轮询。
         SimuLayoutGuard.ownBottomMargin(best, mlp.bottomMargin, 0);
         if (mlp.bottomMargin != 0) {
             int was = mlp.bottomMargin;
             mlp.bottomMargin = 0;
             best.setLayoutParams(mlp);
-            geomChanged = true;
             Integer logged = LOGGED.get(best);
             if (logged == null || logged.intValue() != was) {
                 LOGGED.put(best, was);
@@ -241,7 +201,6 @@ public final class SimuChrome {
                     ViewGroup.LayoutParams.MATCH_PARENT);
             mlp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             best.setLayoutParams(mlp);
-            geomChanged = true;
             Glass.log("Dock:丝目container拉满 底="
                     + (best.getTop() + best.getHeight()) + "/" + rootH);
         }
@@ -262,126 +221,6 @@ public final class SimuChrome {
                     + " rootBg=" + bgDesc(parent)
                     + " decorBg=" + decorBgDesc(act));
         }
-        boolean home = sel >= 0 ? sel == 0 : isHomePage(best);
-        if (home) {
-            // 首页只抬卡片层：不再 pad 整个页面根（页面根 bg=无，
-            // 内边距带透明透深色窗口底，2026-12-18 日志实证），
-            // 只对卡片子 View 底部让位，背景层铺满屏底。搜索页
-            // （顶部输入框）不抬高（2026-12-16 用户定）。
-            View pageRoot = best instanceof ViewGroup
-                    ? largestVisibleChild((ViewGroup) best, rootW, rootH) : null;
-            View card = pageRoot instanceof ViewGroup && !hasSearchBox(pageRoot)
-                    ? findCardLayer((ViewGroup) pageRoot, rootW, rootH) : null;
-            Set<View> targets = new HashSet<View>();
-            if (card != null) targets.add(card);
-            restorePaddedExcept(targets);
-            // 2026-12-19 用户：底色都没了但首页画面下沉。日志
-            // （0.2.42，00:31 上传）首页 container 底先停
-            // 2528/2707，切过其它格后 container 拉满物理屏底
-            // 2772；reserve 按可见区底（2707）算，container
-            // 伸进导航条那 65px 没算进去，卡片底停在 Dock
-            // 上沿下方（截图量得卡片底约 2490、Dock 上沿
-            // 2473，目标 2460）。只给首页补 container 超出
-            // 可见区底的那截，其它四页 reserve/铺底口径不动，
-            // 底色已除净的现状不碰。
-            // 2026-12-19 用户：首页布局还是没有恢复原生。固定 reserve 公式
-            // 在 container 拉伸时机不同时过抬/欠抬，且 pad 错层会压缩布局。
-            // 改实测闭环：目标卡片底 = 可见区底 - reserve（Dock 上方 4dp），
-            // 只补卡片层底超出目标的那截；已在目标上方不补、恢复原生 padding。
-            // 卡片层不够高（不是整屏卡片层）不 pad，避免压缩内层布局。
-            // reserve 一次到位：导航条那截按 decor 高-可见区底算（终值），
-            // 不等 container 拉满才补——分段补就是跳一下的来源。need 闭环
-            // 只在 container 已拉满时封顶，拉满前卡片底偏高、need 偏小，
-            // 拿它封顶会先欠抬一帧再跳。
-            int homeReserve = reserve + Math.max(
-                    containerBelowVisible(act, best), navBelowVisible(act));
-            boolean containerFull = best.getTop() + best.getHeight() >= rootH - 2;
-            if (card != null && card.getHeight() >= rootH * 0.7f) {
-                if (containerFull) {
-                    android.graphics.Rect visible = new android.graphics.Rect();
-                    act.getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
-                    int visibleBottom = visible.bottom > 0 ? visible.bottom : rootH;
-                    int need = windowBottom(card) - (visibleBottom - reserve);
-                    // 已抬过的卡片 windowBottom 含自家边距，need 会随抬高变小；
-                    // 只在 need 明显大于现 reserve 时才封顶防过抬，不回缩。
-                    if (need > homeReserve) homeReserve = need;
-                    else if (CARD_MARGIN_RESERVE.get(card) == null
-                            && need >= 0 && need < homeReserve - reserve) {
-                        homeReserve = Math.max(reserve, need);
-                    }
-                }
-            } else if (card != null) {
-                Glass.log("Dock:丝目首页卡片层不够高不抬高 "
-                        + card.getClass().getSimpleName() + " " + card.getWidth()
-                        + "x" + card.getHeight() + "/" + rootH);
-                card = null;
-                targets.clear();
-                restorePaddedExcept(targets);
-            }
-            // 2026-12-19 截图：卡片底停 Dock 上方，但原生操作按钮
-            // （白圆/紫圆）在 Dock 下方露头。根因：pad 卡片层只缩
-            // 卡片视觉，锚底按钮子层不跟随 padding（且 clipToPadding
-            // =false 放行画进内边距带），按钮仍贴容器底。改卡片层
-            // 下边距抬高整层：卡片+锚底按钮一起上移恢复原生布局，
-            // 背景层不动铺满屏底，Dock 后只透页面背景。
-            boolean padded = card != null && homeReserve > 0
-                    && marginOne(card, homeReserve);
-            homeCardRef = card == null ? null
-                    : new java.lang.ref.WeakReference<View>(card);
-            homeCardWantMargin = card != null
-                    && card.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
-                    ? ((ViewGroup.MarginLayoutParams) card.getLayoutParams()).bottomMargin
-                    : Integer.MIN_VALUE;
-            homeCardState = card != null
-                    ? (containerFull ? 1 : 0)
-                    : (pageRoot != null && hasSearchBox(pageRoot) ? 2 : 0);
-            if (card != null && homeReserve == 0) {
-                restorePaddedExcept(new HashSet<View>());
-                restoreCardMarginExcept(null);
-            }
-            String btnDiag = liftBottomButtons(pageRoot, card, act, reserve, d);
-            if (lastMode != 1 || sel != lastAppliedSel
-                    || homeReserve != lastHomeReserve) {
-                lastHomeReserve = homeReserve;
-                lastMode = 1;
-                Glass.log("Dock:丝目首页抬高 选中格=" + sel + " 页面根="
-                        + (pageRoot == null ? "无"
-                                : pageRoot.getClass().getSimpleName()
-                                        + " bg=" + bgDesc(pageRoot))
-                        + " 卡片层=" + (card == null ? "无"
-                                : card.getClass().getSimpleName()
-                                        + " 顶=" + card.getTop()
-                                        + " 高=" + card.getHeight()
-                                        + " 底=" + (card.getTop()
-                                                + card.getHeight())
-                                        + " padB=" + card.getPaddingBottom()
-                                        + " bg=" + bgDesc(card))
-                        + " containerBg=" + bgDesc(best)
-                        + " rootBg=" + bgDesc(parent)
-                        + " 补内边距=" + padded + " reserve=" + homeReserve + "px"
-                        + " 卡片窗底=" + (card == null ? -1 : windowBottom(card))
-                        + " container底=" + (best.getTop() + best.getHeight())
-                        + "/" + rootH + " decorBg=" + decorBgDesc(act)
-                        + " 按钮行=" + btnDiag);
-                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
-                        "丝目首页 选中格=" + sel
-                                + " 卡片=" + (card == null ? "无"
-                                        : card.getClass().getSimpleName())
-                                + " 补内边距=" + padded
-                                + " reserve=" + homeReserve
-                                + " 按钮行=" + btnDiag);
-            }
-            lastAppliedSel = sel;
-            return;
-        }
-        if (lastMode != 0) {
-            lastMode = 0;
-            Glass.log("Dock:丝目铺底 选中格=" + sel
-                    + " containerBg=" + bgDesc(best)
-                    + " rootBg=" + bgDesc(parent)
-                    + " container底=" + (best.getTop() + best.getHeight())
-                    + "/" + rootH + " decorBg=" + decorBgDesc(act));
-        }
         // ② 滚动容器内边距补偿：先同步宿主自己的页面背景到被
         // pad 的层，内边距带才画页面色不透窗口底；取不到不 pad。
         // ③ 静态页不 pad 页面根，内容真铺底。切格先还原旧账。
@@ -401,8 +240,6 @@ public final class SimuChrome {
         // =312px，滚到底最后一行底停 2460 = Dock 上沿上方
         // 4dp，与首页同口径；clipToPadding 已由 padOne 放开，
         // 滚动中内容照样从 Dock 后面过，不整体抬高页面。
-        restoreCardMarginExcept(null);
-        restoreBtnTyExcept(null);
         List<View> scrollables = best instanceof ViewGroup
                 ? collectScrollables((ViewGroup) best, rootW, rootH)
                 : new ArrayList<View>();
@@ -448,34 +285,6 @@ public final class SimuChrome {
         lastAppliedSel = sel;
     }
 
-    /** 首页判据：顶部 匹配/附近/新人 三段文字凑齐两段（整屏卡片页独有）。 */
-    private static boolean isHomePage(View root) {
-        int hits = 0;
-        int budget = 3000;
-        ArrayDeque<View> queue = new ArrayDeque<View>();
-        queue.add(root);
-        while (!queue.isEmpty() && budget-- > 0) {
-            View v = queue.poll();
-            if (v == null || v.getVisibility() != View.VISIBLE) continue;
-            if (v instanceof TextView) {
-                CharSequence t = ((TextView) v).getText();
-                if (t != null) {
-                    String text = t.toString().trim();
-                    if (text.equals("匹配") || text.equals("附近")
-                            || text.equals("新人")) {
-                        if (++hits >= 2) return true;
-                    }
-                }
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    queue.add(g.getChildAt(i));
-                }
-            }
-        }
-        return false;
-    }
 
     /** 选中格下标（底栏子格 isSelected，含一层子 View）；读不到 -1。 */
     private static int selectedTab(ViewGroup bar) {
@@ -620,8 +429,7 @@ public final class SimuChrome {
             if (orig != null && v.getPaddingBottom() != orig.intValue()) {
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
                         v.getPaddingRight(), orig.intValue());
-                geomChanged = true;
-            }
+                }
             if (BG_SYNCED.containsKey(v)) {
                 v.setBackground(BG_SYNCED.remove(v));
             }
@@ -632,63 +440,7 @@ public final class SimuChrome {
         }
     }
 
-    /** 首页卡片层：页面根里整宽、够高、底边贴页面根底的子层；
-     *  背景层通常铺满整页，卡片层是其中底边贴底的最小一层。
-     *  直接子层找不到就往最大子层里再找一层。 */
-    private static View findCardLayer(ViewGroup pageRoot, int rootW, int rootH) {
-        ViewGroup level = pageRoot;
-        for (int depth = 0; depth < 3 && level != null; depth++) {
-            View best = null;
-            int bestArea = Integer.MAX_VALUE;
-            View largest = null;
-            int largestArea = 0;
-            for (int i = 0; i < level.getChildCount(); i++) {
-                View c = level.getChildAt(i);
-                if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                String cls = c.getClass().getName();
-                if (cls.contains("IsoOverlay")) continue;
-                int w = c.getWidth();
-                int h = c.getHeight();
-                if (w < rootW * 0.8f || h < rootH * 0.4f) continue;
-                int area = w * h;
-                if (area > largestArea) {
-                    largestArea = area;
-                    largest = c;
-                }
-                int bottomGap = (level.getTop() + level.getHeight())
-                        - (c.getTop() + h);
-                if (bottomGap <= rootH * 0.05f && area < bestArea) {
-                    bestArea = area;
-                    best = c;
-                }
-            }
-            if (best != null && best != largest) return best;
-            if (best != null && depth == 2) return best;
-            level = largest instanceof ViewGroup ? (ViewGroup) largest : null;
-            if (best != null && level == null) return best;
-        }
-        return null;
-    }
 
-    /** 顶部可见输入框 = 搜索页，不抬高。 */
-    private static boolean hasSearchBox(View root) {
-        int budget = 1500;
-        ArrayDeque<View> queue = new ArrayDeque<View>();
-        queue.add(root);
-        while (!queue.isEmpty() && budget-- > 0) {
-            View v = queue.poll();
-            if (v == null || v.getVisibility() != View.VISIBLE) continue;
-            if (v instanceof android.widget.EditText
-                    && v.getTop() < root.getHeight() * 0.25f) return true;
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) {
-                    queue.add(g.getChildAt(i));
-                }
-            }
-        }
-        return false;
-    }
 
     private static boolean isVerticalScrollable(View v) {
         String cls = v.getClass().getName();
@@ -730,218 +482,6 @@ public final class SimuChrome {
         return loc[1] + v.getHeight();
     }
 
-    /** container 底超出可见区底的 px（伸进导航条那截）；没超 0。
-     *  首页抬高 reserve 按可见区底算，container 拉满物理屏底后
-     *  要把这截补上，卡片底才停 Dock 上方 4dp。 */
-    /** 导航条那截终值：decor 高 - 可见区底（container 拉满后伸进去的量）。 */
-    private static int navBelowVisible(Activity act) {
-        try {
-            View decor = act.getWindow().getDecorView();
-            android.graphics.Rect visible = new android.graphics.Rect();
-            decor.getWindowVisibleDisplayFrame(visible);
-            if (visible.bottom <= 0 || decor.getHeight() <= 0) return 0;
-            return Math.max(0, decor.getHeight() - visible.bottom);
-        } catch (Throwable ignored) {
-            return 0;
-        }
-    }
-
-    /** 首页绘制前守卫：切回首页/冷启动时，中间几何帧不画出来。 */
-    private static void ensurePreDrawGuard(Activity act, ViewGroup bar) {
-        if (act == null || bar == null) return;
-        guardAct = new java.lang.ref.WeakReference<Activity>(act);
-        guardBar = new java.lang.ref.WeakReference<ViewGroup>(bar);
-        View decor = act.getWindow().getDecorView();
-        if (decor == guardDecor
-                && decor.getViewTreeObserver().isAlive()) return;
-        guardDecor = decor;
-        decor.getViewTreeObserver().addOnPreDrawListener(
-                new android.view.ViewTreeObserver.OnPreDrawListener() {
-                    @Override public boolean onPreDraw() {
-                        if (inPreDraw) return true;
-                        Activity a = guardAct == null ? null : guardAct.get();
-                        ViewGroup b = guardBar == null ? null : guardBar.get();
-                        if (a == null || b == null) return true;
-                        int sel;
-                        try {
-                            sel = selectedTab(b);
-                        } catch (Throwable t) {
-                            return true;
-                        }
-                        if (sel != guardLastSel) {
-                            guardLastSel = sel;
-                            homeSettled = false;
-                            guardCancels = 0;
-                        }
-                        if (sel != 0) return true;
-                        if (homeSettled) {
-                            // 卡片层异步换掉/边距被宿主写回时重新守一轮，
-                            // 不等轮询在已画出的未抬高帧上改几何跳一下。
-                            View hc = homeCardRef == null ? null : homeCardRef.get();
-                            if (homeCardState == 2 || hc == null) return true;
-                            if (hc.isAttachedToWindow()
-                                    && hc.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
-                                    && ((ViewGroup.MarginLayoutParams) hc.getLayoutParams()).bottomMargin
-                                            == homeCardWantMargin) return true;
-                            homeSettled = false;
-                            guardCancels = 0;
-                        }
-                        geomChanged = false;
-                        inPreDraw = true;
-                        try {
-                            fillContainer(a, b);
-                        } catch (Throwable ignored) {
-                        } finally {
-                            inPreDraw = false;
-                        }
-                        if (homeCardState != 0 && !geomChanged) {
-                            homeSettled = true;
-                            return true;
-                        }
-                        // 几何刚写（边距/高度）还没布局：这一帧画的是旧
-                        // 位置，取消等下一帧一次画对（跳一下的根源）。
-                        // 未到位：取消这一帧，等布局拉满后下一帧一次画对；
-                        // 最多取消 6 帧防卡死，超限放行（宁可跳不冻结）。
-                        if (guardCancels < 6) {
-                            guardCancels++;
-                            if (guardDecor != null) guardDecor.invalidate();
-                            return false;
-                        }
-                        homeSettled = true;
-                        return true;
-                    }
-                });
-    }
-
-    private static int containerBelowVisible(Activity act, View container) {
-        try {
-            android.graphics.Rect visible = new android.graphics.Rect();
-            act.getWindow().getDecorView()
-                    .getWindowVisibleDisplayFrame(visible);
-            if (visible.bottom <= 0) return 0;
-            return Math.max(0, windowBottom(container) - visible.bottom);
-        } catch (Throwable ignored) {
-            return 0;
-        }
-    }
-
-
-    /** 卡片层下边距 = 原值 + reserve，整层（含锚底按钮）上移。 */
-    private static boolean marginOne(View v, int reserve) {
-        if (!(v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) {
-            return padOne(v, reserve);
-        }
-        ViewGroup.MarginLayoutParams mlp =
-                (ViewGroup.MarginLayoutParams) v.getLayoutParams();
-        Integer orig = CARD_MARGIN.get(v);
-        Integer prev = CARD_MARGIN_RESERVE.get(v);
-        int cur = mlp.bottomMargin;
-        if (orig == null) { orig = cur; CARD_MARGIN.put(v, orig); }
-        else if (cur != orig.intValue() + reserve && cur != orig.intValue()
-                && (prev == null || cur != orig.intValue() + prev.intValue())) {
-            orig = cur; CARD_MARGIN.put(v, orig);
-        }
-        CARD_MARGIN_RESERVE.put(v, reserve);
-        int want = orig.intValue() + reserve;
-        SimuLayoutGuard.ownBottomMargin(v, orig.intValue(), want);
-        restoreCardMarginExcept(v);
-        if (cur != want) {
-            mlp.bottomMargin = want;
-            v.setLayoutParams(mlp);
-            geomChanged = true;
-            return true;
-        }
-        return false;
-    }
-
-    private static void restoreCardMarginExcept(View keep) {
-        List<View> stale = new ArrayList<View>();
-        for (View v : CARD_MARGIN.keySet()) if (v != keep) stale.add(v);
-        for (View v : stale) {
-            Integer orig = CARD_MARGIN.remove(v);
-            CARD_MARGIN_RESERVE.remove(v);
-            SimuLayoutGuard.release(v, SimuLayoutGuard.BOTTOM_MARGIN);
-            if (orig != null && v.getLayoutParams()
-                    instanceof ViewGroup.MarginLayoutParams) {
-                ViewGroup.MarginLayoutParams mlp =
-                        (ViewGroup.MarginLayoutParams) v.getLayoutParams();
-                if (mlp.bottomMargin != orig.intValue()) {
-                    mlp.bottomMargin = orig.intValue();
-                    v.setLayoutParams(mlp);
-                    geomChanged = true;
-                }
-            }
-        }
-    }
-
-    private static void restoreBtnTyExcept(Set<View> keep) {
-        List<View> stale = new ArrayList<View>();
-        for (View v : BTN_TY.keySet()) {
-            if (keep == null || !keep.contains(v)) stale.add(v);
-        }
-        for (View v : stale) {
-            Float orig = BTN_TY.remove(v);
-            if (orig != null) v.setTranslationY(orig.floatValue());
-        }
-    }
-
-    /** 卡片外底部按钮行：窗底压进 Dock 带的小高可点层，整行上移
-     *  到 Dock 上方 4dp。卡片内按钮靠卡片下边距整层抬，不重复动。 */
-    private static String liftBottomButtons(View pageRoot, View card,
-            Activity act, int reserve, float d) {
-        if (pageRoot == null) { restoreBtnTyExcept(null); return "无页面根"; }
-        android.graphics.Rect visible = new android.graphics.Rect();
-        act.getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
-        int targetBottom = (visible.bottom > 0 ? visible.bottom
-                : pageRoot.getHeight()) - reserve;
-        Set<View> rows = new HashSet<View>();
-        StringBuilder diag = new StringBuilder();
-        ArrayDeque<View> queue = new ArrayDeque<View>();
-        queue.add(pageRoot);
-        int budget = 2500;
-        while (!queue.isEmpty() && budget-- > 0) {
-            View v = queue.poll();
-            if (v == null || v.getVisibility() != View.VISIBLE) continue;
-            if (v == card) continue;
-            int h = v.getHeight();
-            if (v != pageRoot && h > 0 && h <= 96 * d
-                    && v.getWidth() > 0 && v.getWidth() <= pageRoot.getWidth()
-                    && (v.isClickable() || v instanceof android.widget.ImageView)
-                    && windowBottom(v) > targetBottom + 4 * d
-                    && windowBottom(v) - h > targetBottom - 160 * d) {
-                View row = v;
-                ViewParent par = v.getParent();
-                while (par instanceof View && par != pageRoot && par != card
-                        && ((View) par).getHeight() <= 120 * d
-                        && ((View) par).getHeight() > 0) {
-                    row = (View) par;
-                    par = par.getParent();
-                }
-                if (rows.add(row) && diag.length() < 220) {
-                    diag.append(row.getClass().getSimpleName())
-                            .append(" 窗底=").append(windowBottom(row))
-                            .append(" 高=").append(row.getHeight())
-                            .append(" 目标底=").append(targetBottom).append("; ");
-                }
-                continue;
-            }
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) queue.add(g.getChildAt(i));
-            }
-        }
-        restoreBtnTyExcept(rows);
-        for (View row : rows) {
-            Float orig = BTN_TY.get(row);
-            float cur = row.getTranslationY();
-            if (orig == null) { orig = cur; BTN_TY.put(row, orig); }
-            int over = windowBottom(row) - targetBottom;
-            // windowBottom 含当前 translationY，over 即还需上移量
-            if (over > 0) row.setTranslationY(cur - over);
-        }
-        return rows.isEmpty() ? "无卡片外按钮行" : diag.toString();
-    }
-
     /** paddingBottom = 原值 + reserve，记账原值；已是目标值不写。 */
     private static boolean padOne(View v, int reserve) {
         Integer orig = PADDED.get(v);
@@ -976,7 +516,6 @@ public final class SimuChrome {
             ((ViewGroup) v).setClipToPadding(false);
             changed = true;
         }
-        if (changed) geomChanged = true;
         return changed;
     }
 

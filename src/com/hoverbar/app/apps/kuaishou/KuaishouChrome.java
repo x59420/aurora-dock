@@ -1117,27 +1117,8 @@ public final class KuaishouChrome {
         return i;
     }
 
-    private static void union(int[] g, int a, int b) {
-        g[find(g, a)] = find(g, b);
-    }
 
 
-    /** RecyclerView 布局管理器滚动方向：true=纵向列表，false=横向 pager，null=读不到。 */
-    private static Boolean recyclerScrollsVertical(View rv) {
-        try {
-            Object lm = rv.getClass().getMethod("getLayoutManager").invoke(rv);
-            if (lm == null) return null;
-            boolean vert = (Boolean) lm.getClass()
-                    .getMethod("canScrollVertically").invoke(lm);
-            boolean horiz = (Boolean) lm.getClass()
-                    .getMethod("canScrollHorizontally").invoke(lm);
-            if (vert && !horiz) return Boolean.TRUE;
-            if (horiz && !vert) return Boolean.FALSE;
-            return null;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
 
     /** 真底栏判据：可点且有文字；只有其一按纯底色带处理。 */
     private static boolean hasInteractiveContent(View v) {

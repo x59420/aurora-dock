@@ -5897,23 +5897,6 @@ public final class XhsDockController {
             // 它身上的底色 / 压一次 alpha，它就要重绘一次 —— 屏幕上看就是一直闪。
             // 前面试过的办法（单独列在 STATUS 里）都只治了「收放判据」，没治到这一层。
             // 现在这一页直接跳过所有清扫：Dock 照常显示、玻璃照常画，页面不动它。
-            if (false /* 小红书未声明 onFrozenPage */) {
-                // 0.1.50：以前只是「这一轮不扫」，可之前扫过的层还挂在 SelfMask 的登记表里，
-                // onPreDraw 每帧继续压 —— 页面被我们每帧改一次，宿主就跟着重绘一次，
-                // 用户看到的就是「一直闪」。
-                // 现在进这一页就把我们动过的东西**全部还回去**（背景 / alpha / 边距 / 高度），
-                // 登记表清空，页面回到 100% 原生；之后这一页一次都不碰。
-                if (!h.couponFrozen) {
-                    h.couponFrozen = true;
-                    try {
-                        restoreCouponPage(h);
-                        Glass.log("Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据="
-                                + (h.couponWhy == null ? "未记录" : h.couponWhy) + "）");
-                    } catch (Throwable ignored) {
-                    }
-                }
-                return;
-            }
             h.couponFrozen = false;
 
             // 视频区保留原生：整条底色清扫停（结构化压制/硬扫/叶子扫全不跑），
@@ -7822,46 +7805,6 @@ public final class XhsDockController {
     /** 背景的可读描述：没有 / 纯色值 / 类名。 */
     
     /** 0.1.149：腾讯先锋照 0.1.55 原样搬过来的让位流程（只给这一家用）。 */
-    /** 0.1.153：底栏中心点的命中链（谁在画那块色）。只打日志。 */
-    private static void dumpBandHitChain(Holder h) {
-        try {
-            if (h == null || h.bar == null) return;
-            View root = h.bar.getRootView();
-            if (!(root instanceof ViewGroup)) return;
-            ViewGroup g = (ViewGroup) root;
-            int sw = g.getWidth(), sh = g.getHeight();
-            if (sw <= 0 || sh <= 0) return;
-            int px = sw / 2;
-            int py = Math.max(1, h.barOrigH > 0 ? sh - h.barOrigH / 2 : sh - 100);
-            java.util.ArrayList<String> hits = new java.util.ArrayList<String>();
-            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            q.add(g);
-            int budget = 4000;
-            while (!q.isEmpty() && budget-- > 0 && hits.size() < 14) {
-                View v = q.poll();
-                if (v == null) continue;
-                try {
-                    if (v.getVisibility() != View.VISIBLE) continue;
-                    if (h.layer != null && v == h.layer.view()) continue;
-                    Rect r = windowRectOf(v);
-                    boolean covers = px >= r.left && px < r.right && py >= r.top && py < r.bottom;
-                    if (covers && v.getWidth() > sw * 0.5f) {
-                        hits.add(v.getClass().getSimpleName() + " " + r.width() + "x" + r.height()
-                                + "@" + r.top + " bg=" + (v.getBackground() == null ? "-"
-                                : v.getBackground().getClass().getSimpleName())
-                                + " a=" + String.format(java.util.Locale.ROOT, "%.2f", v.getAlpha()));
-                    }
-                    if (v instanceof ViewGroup) {
-                        ViewGroup vg = (ViewGroup) v;
-                        for (int ci = 0, n = vg.getChildCount(); ci < n; ci++) q.add(vg.getChildAt(ci));
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-            Glass.log("Dock:底栏命中链 (" + px + "," + py + ")：" + hits);
-        } catch (Throwable ignored) {
-        }
-    }
 
 public static void takeOverBand55(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
@@ -8043,15 +7986,6 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 和领券页（restoreCouponPage）这两处还原。
         // 拼多多 / 腾讯先锋的让位在各家自己的 Dock 里（takeOverBand 分派）：
         // 拼多多整条自己管；腾讯先锋走它自己的 onTick + 下面这两步平台补齐。
-        if (false /* 小红书未声明 takeOverBand，走自家 legacy 让位 */) {
-            if (Hosts.separateBandPath(pkgOfView(h.bar))) {
-                // 0.2.2：它同样走不到下面那段通用让位（这里直接 return 了），
-                // 所以「按高度补到屏底」在这一支单独接一次。
-                if (Hosts.bandFill(pkgOfView(h.bar))) growContentToBottom(h);
-                if (h.tick % 50 == 0) dumpBandHitChain(h);
-            }
-            return;
-        }
         // 0.1.73（用户第 5、6、9 条）：整条「让位」路线撤掉。
         //
         // 参照 LiquidTab 的做法：原生底栏留在原位 —— 尺寸、层级、padding、insets
@@ -10936,40 +10870,6 @@ public static void takeOverBand55(Activity act, Holder h) {
     /** 这一层是不是「一排等宽（近似）格子」，或者只套了一层那样的格子。 */
 
 
-    private static boolean looksLikeTabStripDirect(ViewGroup g) {
-        try {
-            int n = g.getChildCount();
-            if (n < 3 || n > 12) return false;
-            int visible = 0;
-            int clickable = 0;
-            int lastLeft = Integer.MIN_VALUE;
-            int firstWidth = -1;
-            int widthSum = 0;
-            int wideDeviations = 0;
-            for (int i = 0; i < n; i++) {
-                View c = g.getChildAt(i);
-                if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                visible++;
-                int cw = c.getWidth();
-                if (cw <= 0) continue;
-                if (c.isClickable() || hasClickableChild(c)) clickable++;
-                if (firstWidth < 0) firstWidth = cw;
-                widthSum += cw;
-                if (firstWidth > 0 && Math.abs(cw - firstWidth) > firstWidth * 0.60f) {
-                    wideDeviations++;
-                }
-                if (c.getLeft() <= lastLeft && lastLeft != Integer.MIN_VALUE) return false;
-                lastLeft = c.getLeft();
-            }
-            if (visible < 3) return false;
-            // 允许中间一颗（加号 / 发布）宽出一截，但不能个个都不一样宽。
-            if (wideDeviations > 1) return false;
-            if (widthSum < g.getWidth() * 0.55f) return false;
-            return clickable >= 3 || visible >= 3;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
 
     private static int visibleChildCount(ViewGroup g) {
         int n = 0;

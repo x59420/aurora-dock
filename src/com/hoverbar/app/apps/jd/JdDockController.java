@@ -367,17 +367,11 @@ public final class JdDockController {
         public int barZeroBottom = Integer.MIN_VALUE;
         /** 上一次把高度重新压成 0 的时刻（宿主会把 LayoutParams 改回去，限频重压）。 */
         public long lastZeroAt;
-        /** 拼多多领券页：已经把我们动过的层全部还原、这一页不再插手（止闪）。 */
-        public boolean couponFrozen;
         /** 当前在「视频区保留原生」的那一格（能力位 + feedCollapse 格判定，tick 刷新）。 */
         public boolean videoKeepNative;
         /** 进视频格时已把非底栏的摘底色/压 alpha/让位还原过一次。 */
         public boolean videoNativeRestored;
-        /** 冻结原因（日志用）：文字 / 下标 / 文案，哪一条命中的。 */
-        public String couponWhy;
         /** 拼多多「错过等一年」文案探测的缓存（1 秒一次）。 */
-        public long pddCouponProbeAt;
-        public boolean pddCouponProbeHit;
         /** 这家宿主的布局不适合让位（会让底栏飘走）：不再尝试，只做透明。 */
         public boolean bleedSkip;
         /** 为了把内容铺到底而改过的 padding / 裁剪（拆的时候原样还回去）。 */
@@ -4073,43 +4067,6 @@ public final class JdDockController {
      */
     
     /**
-     * 拼多多「点我领券」这一页：把我们在这页上做过的所有改动原样还回去。
-     *
-     * 顺序很重要 —— 先把登记表里的层还原（背景 / alpha），再清表，
-     * 最后把布局侧的改动（边距 / padding / 裁剪 / 底栏高度）还回去。
-     * 只还原一次（调用方用 couponFrozen 挡着），之后这一页就是宿主自己的页面。
-     */
-    private static void restoreCouponPage(Holder h) {
-        if (h == null) return;
-        try {
-            for (int i = 0; i < h.bandMasked.size(); i++) {
-                try {
-                    JdSelfMask.restore(h.bandMasked.get(i));
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        h.bandMasked.clear();
-        try {
-            for (int i = 0; i < h.bgCleared.size(); i++) {
-                try {
-                    JdSelfMask.restoreBackground(h.bgCleared.get(i));
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        h.bgCleared.clear();
-        try {
-            JdSelfMask.restore(h.bar);
-        } catch (Throwable ignored) {
-        }
-        restoreLayoutPulls(h);
-        restoreZeroBar(h);
-    }
-
-    /**
      * 「底栏那一条的逐帧薄层守卫」在这一页要不要跑。
      *
      * 抖音例外：用户第 5 条只点名了「消息 tab 底色」，首页 / 朋友是视频流，
@@ -5889,24 +5846,6 @@ public final class JdDockController {
             // 它身上的底色 / 压一次 alpha，它就要重绘一次 —— 屏幕上看就是一直闪。
             // 前面试过的办法（单独列在 STATUS 里）都只治了「收放判据」，没治到这一层。
             // 现在这一页直接跳过所有清扫：Dock 照常显示、玻璃照常画，页面不动它。
-            if (false /* 京东未声明 onFrozenPage */) {
-                // 0.1.50：以前只是「这一轮不扫」，可之前扫过的层还挂在 SelfMask 的登记表里，
-                // onPreDraw 每帧继续压 —— 页面被我们每帧改一次，宿主就跟着重绘一次，
-                // 用户看到的就是「一直闪」。
-                // 现在进这一页就把我们动过的东西**全部还回去**（背景 / alpha / 边距 / 高度），
-                // 登记表清空，页面回到 100% 原生；之后这一页一次都不碰。
-                if (!h.couponFrozen) {
-                    h.couponFrozen = true;
-                    try {
-                        restoreCouponPage(h);
-                        Glass.log("Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据="
-                                + (h.couponWhy == null ? "未记录" : h.couponWhy) + "）");
-                    } catch (Throwable ignored) {
-                    }
-                }
-                return;
-            }
-            h.couponFrozen = false;
 
             // 视频区保留原生：整条底色清扫停（结构化压制/硬扫/叶子扫全不跑），
             // 已摘的非底栏层进格时已还原。底栏 alpha 由 tick/preDraw 照常压。
@@ -5945,7 +5884,7 @@ public final class JdDockController {
                 // 0.1.58（用户第 3 条）：错过等一年 / 聊天 / 个人中心这三个 tab 的底色。
                 // 「一个层都不碰」把这条也一起挡掉了：那层是**叶子**（没有子 View、整宽、
                 // 很薄、自己带一个 ColorDrawable），摘它的背景不会让页面重排 —— 「一直闪」
-                // 是改布局 / 改边距造成的，不是这一刀。领券页在上面的 couponFrozen 里整页跳过。
+                // 是改布局 / 改边距造成的，不是这一刀。领券页不碰本家逻辑。
                 View mr = bar.getRootView();
                 if (mr instanceof ViewGroup) {
                     Rect bandP = band;
@@ -5963,7 +5902,7 @@ public final class JdDockController {
                     //   · killBandHard：和底栏同框的兄弟层（宿主那条 ColorDrawable），只摘背景；
                     //   · clearBottomBandBgs：底栏这一带整宽的薄层，只摘背景。
                     // 两条都不碰子 View、不改布局 —— 闪的根子是改布局和逐帧摘，不是它们；
-                    // 领券 / 错过等一年那一页在上面 `couponFrozen` 已经整页返回，这里也碰不到它。
+                    // 领券 / 错过等一年那一页不碰本家逻辑。
                     // 节流到 5 tick（≈1 秒）一次，RN 页面也不至于被扫得太勤。
                     if (!pddNoSweep && h.tick % 5 == 0 && sw0 > 0 && sh0 > 0) {
                         killBandHard(h, bandP, sw0, sh0);
@@ -7603,46 +7542,6 @@ public final class JdDockController {
     /** 背景的可读描述：没有 / 纯色值 / 类名。 */
     
     /** 0.1.149：腾讯先锋照 0.1.55 原样搬过来的让位流程（只给这一家用）。 */
-    /** 0.1.153：底栏中心点的命中链（谁在画那块色）。只打日志。 */
-    private static void dumpBandHitChain(Holder h) {
-        try {
-            if (h == null || h.bar == null) return;
-            View root = h.bar.getRootView();
-            if (!(root instanceof ViewGroup)) return;
-            ViewGroup g = (ViewGroup) root;
-            int sw = g.getWidth(), sh = g.getHeight();
-            if (sw <= 0 || sh <= 0) return;
-            int px = sw / 2;
-            int py = Math.max(1, h.barOrigH > 0 ? sh - h.barOrigH / 2 : sh - 100);
-            java.util.ArrayList<String> hits = new java.util.ArrayList<String>();
-            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-            q.add(g);
-            int budget = 4000;
-            while (!q.isEmpty() && budget-- > 0 && hits.size() < 14) {
-                View v = q.poll();
-                if (v == null) continue;
-                try {
-                    if (v.getVisibility() != View.VISIBLE) continue;
-                    if (h.layer != null && v == h.layer.view()) continue;
-                    Rect r = windowRectOf(v);
-                    boolean covers = px >= r.left && px < r.right && py >= r.top && py < r.bottom;
-                    if (covers && v.getWidth() > sw * 0.5f) {
-                        hits.add(v.getClass().getSimpleName() + " " + r.width() + "x" + r.height()
-                                + "@" + r.top + " bg=" + (v.getBackground() == null ? "-"
-                                : v.getBackground().getClass().getSimpleName())
-                                + " a=" + String.format(java.util.Locale.ROOT, "%.2f", v.getAlpha()));
-                    }
-                    if (v instanceof ViewGroup) {
-                        ViewGroup vg = (ViewGroup) v;
-                        for (int ci = 0, n = vg.getChildCount(); ci < n; ci++) q.add(vg.getChildAt(ci));
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-            Glass.log("Dock:底栏命中链 (" + px + "," + py + ")：" + hits);
-        } catch (Throwable ignored) {
-        }
-    }
 
 public static void takeOverBand55(Activity act, Holder h) {
         if (h == null || h.bar == null) return;
@@ -7824,15 +7723,6 @@ public static void takeOverBand55(Activity act, Holder h) {
         // 和领券页（restoreCouponPage）这两处还原。
         // 拼多多 / 腾讯先锋的让位在各家自己的 Dock 里（takeOverBand 分派）：
         // 拼多多整条自己管；腾讯先锋走它自己的 onTick + 下面这两步平台补齐。
-        if (false /* 京东未声明 takeOverBand，走自家 legacy 让位 */) {
-            if (Hosts.separateBandPath(pkgOfView(h.bar))) {
-                // 0.2.2：它同样走不到下面那段通用让位（这里直接 return 了），
-                // 所以「按高度补到屏底」在这一支单独接一次。
-                if (Hosts.bandFill(pkgOfView(h.bar))) growContentToBottom(h);
-                if (h.tick % 50 == 0) dumpBandHitChain(h);
-            }
-            return;
-        }
         // 0.1.73（用户第 5、6、9 条）：整条「让位」路线撤掉。
         //
         // 参照 LiquidTab 的做法：原生底栏留在原位 —— 尺寸、层级、padding、insets
@@ -10717,40 +10607,6 @@ public static void takeOverBand55(Activity act, Holder h) {
     /** 这一层是不是「一排等宽（近似）格子」，或者只套了一层那样的格子。 */
 
 
-    private static boolean looksLikeTabStripDirect(ViewGroup g) {
-        try {
-            int n = g.getChildCount();
-            if (n < 3 || n > 12) return false;
-            int visible = 0;
-            int clickable = 0;
-            int lastLeft = Integer.MIN_VALUE;
-            int firstWidth = -1;
-            int widthSum = 0;
-            int wideDeviations = 0;
-            for (int i = 0; i < n; i++) {
-                View c = g.getChildAt(i);
-                if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                visible++;
-                int cw = c.getWidth();
-                if (cw <= 0) continue;
-                if (c.isClickable() || hasClickableChild(c)) clickable++;
-                if (firstWidth < 0) firstWidth = cw;
-                widthSum += cw;
-                if (firstWidth > 0 && Math.abs(cw - firstWidth) > firstWidth * 0.60f) {
-                    wideDeviations++;
-                }
-                if (c.getLeft() <= lastLeft && lastLeft != Integer.MIN_VALUE) return false;
-                lastLeft = c.getLeft();
-            }
-            if (visible < 3) return false;
-            // 允许中间一颗（加号 / 发布）宽出一截，但不能个个都不一样宽。
-            if (wideDeviations > 1) return false;
-            if (widthSum < g.getWidth() * 0.55f) return false;
-            return clickable >= 3 || visible >= 3;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
 
     private static int visibleChildCount(ViewGroup g) {
         int n = 0;

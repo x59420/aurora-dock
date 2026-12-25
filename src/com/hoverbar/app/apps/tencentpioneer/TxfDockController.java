@@ -5894,23 +5894,6 @@ public final class TxfDockController {
             // 它身上的底色 / 压一次 alpha，它就要重绘一次 —— 屏幕上看就是一直闪。
             // 前面试过的办法（单独列在 STATUS 里）都只治了「收放判据」，没治到这一层。
             // 现在这一页直接跳过所有清扫：Dock 照常显示、玻璃照常画，页面不动它。
-            if (false /* 腾讯先锋未声明 onFrozenPage */) {
-                // 0.1.50：以前只是「这一轮不扫」，可之前扫过的层还挂在 SelfMask 的登记表里，
-                // onPreDraw 每帧继续压 —— 页面被我们每帧改一次，宿主就跟着重绘一次，
-                // 用户看到的就是「一直闪」。
-                // 现在进这一页就把我们动过的东西**全部还回去**（背景 / alpha / 边距 / 高度），
-                // 登记表清空，页面回到 100% 原生；之后这一页一次都不碰。
-                if (!h.couponFrozen) {
-                    h.couponFrozen = true;
-                    try {
-                        restoreCouponPage(h);
-                        Glass.log("Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据="
-                                + (h.couponWhy == null ? "未记录" : h.couponWhy) + "）");
-                    } catch (Throwable ignored) {
-                    }
-                }
-                return;
-            }
             h.couponFrozen = false;
 
             // 视频区保留原生：整条底色清扫停（结构化压制/硬扫/叶子扫全不跑），
@@ -11002,40 +10985,6 @@ public static void takeOverBand55(Activity act, Holder h) {
     /** 这一层是不是「一排等宽（近似）格子」，或者只套了一层那样的格子。 */
 
 
-    private static boolean looksLikeTabStripDirect(ViewGroup g) {
-        try {
-            int n = g.getChildCount();
-            if (n < 3 || n > 12) return false;
-            int visible = 0;
-            int clickable = 0;
-            int lastLeft = Integer.MIN_VALUE;
-            int firstWidth = -1;
-            int widthSum = 0;
-            int wideDeviations = 0;
-            for (int i = 0; i < n; i++) {
-                View c = g.getChildAt(i);
-                if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                visible++;
-                int cw = c.getWidth();
-                if (cw <= 0) continue;
-                if (c.isClickable() || hasClickableChild(c)) clickable++;
-                if (firstWidth < 0) firstWidth = cw;
-                widthSum += cw;
-                if (firstWidth > 0 && Math.abs(cw - firstWidth) > firstWidth * 0.60f) {
-                    wideDeviations++;
-                }
-                if (c.getLeft() <= lastLeft && lastLeft != Integer.MIN_VALUE) return false;
-                lastLeft = c.getLeft();
-            }
-            if (visible < 3) return false;
-            // 允许中间一颗（加号 / 发布）宽出一截，但不能个个都不一样宽。
-            if (wideDeviations > 1) return false;
-            if (widthSum < g.getWidth() * 0.55f) return false;
-            return clickable >= 3 || visible >= 3;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
 
     private static int visibleChildCount(ViewGroup g) {
         int n = 0;

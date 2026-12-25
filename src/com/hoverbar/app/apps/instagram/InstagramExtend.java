@@ -550,50 +550,6 @@ public final class InstagramExtend {
      * 控件不被测量反向钉住。入口路径锚点偏多少，实测就补多少。
      */
 
-    /** 注册 overlay：立刻补偿 + 挂 attach/layout/draw 同步守卫（只挂一次）。 */
-    private static Comp register(final View v, boolean primary) {
-        Comp c = COMPS.get(v);
-        if (c == null) {
-            c = new Comp();
-            COMPS.put(v, c);
-        }
-        c.primary = primary;
-        if (!c.hooked) {
-            c.hooked = true;
-            final Comp comp = c;
-            v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                @Override public void onViewAttachedToWindow(View view) {
-                    ensureDrawGuard(view, comp);
-                    // 回收复用后重新 attach：绑定写入是绝对值，
-                    // 不按 delta 猜模式，避免旧 item 的 hostBase 残留误判。
-                    sync(view, comp, true);
-                }
-                @Override public void onViewDetachedFromWindow(View view) {
-                    try {
-                        if (comp.observer != null && comp.observer.isAlive()
-                                && comp.drawGuard != null) {
-                            comp.observer.removeOnDrawListener(comp.drawGuard);
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                    comp.observer = null;
-                    // detach 打断动画：相对动画以宿主最后写入值为落点对齐，
-                    // 模式解锁，复用时不带旧动画状态。
-                    if (comp.mode == MODE_REL) comp.hostBase = comp.lastHostValue;
-                    comp.mode = MODE_NONE;
-                    comp.hostIncreasing = false;
-                }
-            });
-            v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-                @Override public void onLayoutChange(View view, int l, int t, int r, int b,
-                                                     int ol, int ot, int orr, int ob) {
-                    sync(view, comp);
-                }
-            });
-        }
-        ensureDrawGuard(v, c);
-        return c;
-    }
 
     /**
      * draw 阶段守卫：dispatchOnDraw 在 animator / layout / pre-draw 一切

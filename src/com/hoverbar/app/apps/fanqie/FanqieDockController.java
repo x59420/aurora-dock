@@ -4622,42 +4622,6 @@ public final class FanqieDockController {
      * 一秒最多扫一次，预算 600 个节点，只在拼多多、只在这一带没冻结的时候跑。
      */
     
-    /**
-     * 拼多多「点我领券」这一页：把我们在这页上做过的所有改动原样还回去。
-     *
-     * 顺序很重要 —— 先把登记表里的层还原（背景 / alpha），再清表，
-     * 最后把布局侧的改动（边距 / padding / 裁剪 / 底栏高度）还回去。
-     * 只还原一次（调用方用 couponFrozen 挡着），之后这一页就是宿主自己的页面。
-     */
-    private static void restoreCouponPage(Holder h) {
-        if (h == null) return;
-        try {
-            for (int i = 0; i < h.bandMasked.size(); i++) {
-                try {
-                    FanqieSelfMask.restore(h.bandMasked.get(i));
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        h.bandMasked.clear();
-        try {
-            for (int i = 0; i < h.bgCleared.size(); i++) {
-                try {
-                    FanqieSelfMask.restoreBackground(h.bgCleared.get(i));
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        h.bgCleared.clear();
-        try {
-            FanqieSelfMask.restore(h.bar);
-        } catch (Throwable ignored) {
-        }
-        restoreLayoutPulls(h);
-        restoreZeroBar(h);
-    }
 
     /**
      * 「底栏那一条的逐帧薄层守卫」在这一页要不要跑。
@@ -6458,23 +6422,6 @@ public final class FanqieDockController {
             // 它身上的底色 / 压一次 alpha，它就要重绘一次 —— 屏幕上看就是一直闪。
             // 前面试过的办法（单独列在 STATUS 里）都只治了「收放判据」，没治到这一层。
             // 现在这一页直接跳过所有清扫：Dock 照常显示、玻璃照常画，页面不动它。
-            if (false /* 番茄未声明 onFrozenPage */) {
-                // 0.1.50：以前只是「这一轮不扫」，可之前扫过的层还挂在 SelfMask 的登记表里，
-                // onPreDraw 每帧继续压 —— 页面被我们每帧改一次，宿主就跟着重绘一次，
-                // 用户看到的就是「一直闪」。
-                // 现在进这一页就把我们动过的东西**全部还回去**（背景 / alpha / 边距 / 高度），
-                // 登记表清空，页面回到 100% 原生；之后这一页一次都不碰。
-                if (!h.couponFrozen) {
-                    h.couponFrozen = true;
-                    try {
-                        restoreCouponPage(h);
-                        Glass.log("Dock:拼多多领券页已整页退回原生（不再碰它，止闪；判据="
-                                + (h.couponWhy == null ? "未记录" : h.couponWhy) + "）");
-                    } catch (Throwable ignored) {
-                    }
-                }
-                return;
-            }
             h.couponFrozen = false;
 
             // 视频区保留原生：整条底色清扫停（结构化压制/硬扫/叶子扫全不跑），
@@ -8763,19 +8710,6 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     /** 拼多多「这一页」的标识：内容根下面那个最大的、不是底栏那条链的子节点。 */
     
-    /** 番茄这一页是不是「短剧」（用户点名：短剧界面不要下沉，别的页照旧）。 */
-    private static boolean onDramaTab(Holder h) {
-        if (h == null) return false;
-        String nm = h.shownName == null ? "" : h.shownName.trim();
-        if (nm.length() > 0) return nm.contains("短剧");
-        // 名字读不出来（自绘底栏常态）就看视频表面：整屏视频 = 短剧页。
-        try {
-            View root = h.bar == null ? null : h.bar.getRootView();
-            return root != null && videoSurfaceFullscreen(root, h);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
 
     public static boolean pullStripUnder(ViewGroup bar, Holder h, int sh) {
         if (bar == null || h == null || sh <= 0) return false;
@@ -11236,40 +11170,6 @@ public static void takeOverBand55(Activity act, Holder h) {
     /** 这一层是不是「一排等宽（近似）格子」，或者只套了一层那样的格子。 */
 
 
-    private static boolean looksLikeTabStripDirect(ViewGroup g) {
-        try {
-            int n = g.getChildCount();
-            if (n < 3 || n > 12) return false;
-            int visible = 0;
-            int clickable = 0;
-            int lastLeft = Integer.MIN_VALUE;
-            int firstWidth = -1;
-            int widthSum = 0;
-            int wideDeviations = 0;
-            for (int i = 0; i < n; i++) {
-                View c = g.getChildAt(i);
-                if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                visible++;
-                int cw = c.getWidth();
-                if (cw <= 0) continue;
-                if (c.isClickable() || hasClickableChild(c)) clickable++;
-                if (firstWidth < 0) firstWidth = cw;
-                widthSum += cw;
-                if (firstWidth > 0 && Math.abs(cw - firstWidth) > firstWidth * 0.60f) {
-                    wideDeviations++;
-                }
-                if (c.getLeft() <= lastLeft && lastLeft != Integer.MIN_VALUE) return false;
-                lastLeft = c.getLeft();
-            }
-            if (visible < 3) return false;
-            // 允许中间一颗（加号 / 发布）宽出一截，但不能个个都不一样宽。
-            if (wideDeviations > 1) return false;
-            if (widthSum < g.getWidth() * 0.55f) return false;
-            return clickable >= 3 || visible >= 3;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
 
     private static int visibleChildCount(ViewGroup g) {
         int n = 0;
