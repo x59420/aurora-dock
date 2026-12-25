@@ -44,7 +44,8 @@ rm -f src/com/hoverbar/app/BarProbe.java src/com/hoverbar/app/NativeBarDock.java
 find src/com/hoverbar/app/apps -type f \( -name '*.java' -o -name '*.kt' \) \
   ! -name '*Spec.java' ! -name '*Entry.java' ! -name 'HostRegistry.java' \
   ! -name 'DouyinSideRail.java' ! -name 'MuseAssets.java' ! -name 'MuseBarHook.java' \
-  ! -name 'MuseDockController.java' ! -name 'TelecomEntryImpl.java' -delete
+  ! -name 'MuseDockController.java' ! -name 'TelecomEntryImpl.java' \
+  ! -name 'SimuBaseColor.java' ! -name 'TxfBaseColor.java' -delete
 if [ ! -f keystore/hoverbar.jks ] && [ -f keystore/aurora.jks ]; then
   cp keystore/aurora.jks keystore/hoverbar.jks
 fi
