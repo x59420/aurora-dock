@@ -42,11 +42,11 @@ public final class Hosts {
         return out.toArray(new String[0]);
     }
 
-    public static String[] hostsOf(String category) {
+    public static List<String> hostsOf(String category) {
         List<String> out = new ArrayList<>();
         for (NativeBarDock.Spec s : HostRegistry.all()) {
             if (s.category().equals(category)) out.add(s.pkg());
         }
-        return out.toArray(new String[0]);
+        return out;
     }
 }
