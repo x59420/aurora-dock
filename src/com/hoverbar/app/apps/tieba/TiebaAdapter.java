@@ -83,14 +83,8 @@ public final class TiebaAdapter extends HostAdapter {
     @Override public boolean legacyLayout() { return TiebaSweep.legacyLayout(); }
 
     // ---- 页面规则 ----
-    // 只跑自家的 TiebaChrome（左下「管理」＋上抬）。共用窗口链
-    // 拉伸贴吧 0.1.76 已退出（会把 Dock 拽到手势条），不能跟着开；
-    // hasLiquidTabRules 必须为 true 平台层才会调到这里（之前 false，
-    // TiebaChrome 从未运行，按钮一直没抬高）。
-    @Override
-    public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
-        TiebaChrome.apply(act, bar, origBarH);
-    }
+    // 干净重写：按钮一律保留原生位置，模块不移动/抬高/隐藏宿主控件；
+    // 这家不再挂任何页面规则（applyChrome 走默认空实现）。
 
     // ---- 0.2.1：平台层里剩下的按包名分支，收回成能力位 ----
     @Override public boolean fourTabsWithoutPlus() { return true; }

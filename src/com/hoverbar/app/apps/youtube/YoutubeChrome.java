@@ -160,11 +160,8 @@ public final class YoutubeChrome {
             int need = Math.min(listBottom, decor.getHeight())
                     - (dockTop - (int) (4 * d));
             footerDiag(act, bar, dockTop);
-            // 页脚回原生位置不抬高（用户 2026-12-19 23:26：服务条款
-            // 被抬高、隐私权政策消失）：整行 translationY 抬升整套撤掉，
-            // 只靠列表 padding 补偿让末项滚到底停 Dock 上方，两排都在
-            // 原生相对位置、不消失。旧抬升先还原。
-            restoreFooterLift();
+            // 页脚保留原生位置（模块不移动宿主控件），只靠列表 padding
+            // 补偿让末项滚到底停 Dock 上方，两排都在原生相对位置。
             if (need <= 0) return;
             Integer orig = YOU_PAD_ORIG.get(list);
             if (orig == null) {
@@ -206,12 +203,6 @@ public final class YoutubeChrome {
         } catch (Throwable ignored) {
         }
     }
-
-    /** 页脚行原 translationY 与已施加的抬升量（负值）。 */
-    private static final WeakHashMap<View, Float> FOOTER_TRANS_ORIG =
-            new WeakHashMap<View, Float>();
-    private static final WeakHashMap<View, Float> FOOTER_TRANS_SET =
-            new WeakHashMap<View, Float>();
 
     private static final WeakHashMap<Activity, Long> FOOTER_DIAG_AT =
             new WeakHashMap<Activity, Long>();
@@ -281,27 +272,11 @@ public final class YoutubeChrome {
             }
             Glass.log("Dock:YouTube页脚 dockTop=" + dockTop + " "
                     + (sb.length() == 0 ? "未认到页脚行" : sb.toString().trim()));
-            if (sb.length() > 0) {
-                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
-                        "YouTube 页脚 dockTop=" + dockTop + " " + sb.toString().trim());
-            }
         } catch (Throwable ignored) {
         }
-    }
-
-    private static void restoreFooterLift() {
-        try {
-            for (View v : new ArrayList<View>(FOOTER_TRANS_ORIG.keySet())) {
-                if (v != null) v.setTranslationY(FOOTER_TRANS_ORIG.get(v));
-            }
-        } catch (Throwable ignored) {
-        }
-        FOOTER_TRANS_ORIG.clear();
-        FOOTER_TRANS_SET.clear();
     }
 
     private static void restoreYouPad() {
-        restoreFooterLift();
         if (YOU_PAD_ORIG.isEmpty()) return;
         try {
             for (View v : new ArrayList<View>(YOU_PAD_ORIG.keySet())) {

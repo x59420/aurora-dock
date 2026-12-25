@@ -81,14 +81,12 @@ public final class MomoAdapter extends HostAdapter {
     @Override public boolean noContentPull() { return MomoSweep.noContentPull(); }
     @Override public boolean legacyLayout() { return MomoSweep.legacyLayout(); }
 
-    // ---- 页面规则（0.2.1）----
-    // 0.2.0 的分派表把这一家显式写在「走通用页面规则」那一列里，
-    // 但它自己的 hasLiquidTabRules 是 false —— 靠默认实现会漏掉，所以这里显式接上。
+    // ---- 页面规则 ----
+    // 干净重写：按钮一律保留原生位置，模块不移动/抬高/隐藏宿主控件；
+    // 这里只留窗口链处理，悬浮按钮抬高已整套删除。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         MomoWindowChain.apply(act, bar);
-        // 右下角悬浮按钮被 Dock 盖住：上抬到 Dock 上方（用户决定）。
-        MomoChrome.apply(act, bar, origBarH);
     }
 
     /** 0.2.86：装本家的背景/透明度写入钩子（宿主写回的底色直接吞掉）。 */

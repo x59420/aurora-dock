@@ -1,5 +1,34 @@
 # HoverBar 状态
 
+## 0.2.106（2026-12-25）按钮抬高整套删除（第一批 8 家）
+
+### 改了什么
+
+- **按钮抬高整套删除，第一批 8 家**（任务文档核心原则第 5 条：所有控件保留原生位置，
+  模块不许移动、抬高、隐藏宿主按钮）：
+  - 贴吧：`TiebaChrome.java`（整份只有左下「管理」＋上抬）**整文件删除**，`TiebaAdapter.applyChrome` 不再挂页面规则。
+  - 陌陌：`MomoChrome.java`（整份只有右下悬浮按钮上抬）**整文件删除**，`MomoAdapter.applyChrome` 只留窗口链。
+  - 拼多多：`PddChrome` 删掉 `liftPddFloatingActions` / `scanPddFabs` / `scanPddVideoControls` / `isPddFab` /
+    `restoreLifts` / 候选判据与选中救援等整套抬高代码（约 1040 行）；`apply()` 只留压原生外壳 + 压分隔线。
+  - 联通：`UnicomChrome` 删掉 `hookFab` / `scanFabs` / `isFab` / 悬浮语义判据整套（约 320 行）及 `apply()` 里的调用。
+  - 阿里云盘：`AliyunChrome` 删掉 `liftFab`（右侧 + 钮抬高）与 `fabOrig/fabSig` 记账。
+  - YouTube：`YoutubeChrome` 删掉 `FOOTER_TRANS_*` / `restoreFooterLift` 残余抬升记账（页脚已回原生位置，只留列表 padding 补偿）。
+  - 支付宝：`AlipayChrome` 删掉 `raiseAnchoredControls` / `restoreRaised` / `anchoredBottom` / `insideScrollContainer`
+    整套锚底控件抬高（约 200 行），`pass()` 不再带 `raiseControls` 参数、日志不再报「锚底抬」。
+  - 中国电信：`TelecomChrome` 删掉 `raiseAnchoredControls` 整套（约 160 行）与 `st.raised` 记账。
+- 本批只动抬高相关代码；玻璃 / 模糊 / 折射 / 高光 / 圆角 / 透明度 / 尺寸 / 8dp 离底 / 图标 / 角标一行未改。
+- 版本 0.2.105 → 0.2.106（versionCode 306）。
+
+### 还没做（整批未完成，如实）
+
+- 任务要求「全部做完才发版」，这次按用户要求（继续未完成的工作并发行）先发 0.2.106，**整批不算完成**。
+- 按钮抬高还剩：快手（领券条/控件组/商城回顶）、番茄（悬浮列表）、淘宝（领券条/购物车结算栏）、
+  Instagram（`classifyRaise` 残留，已恒不抬）、抖音（`DouyinPageLogic` 控件抬高）、丝目（首页卡片层抬高）。
+- 22 家原生钩子重写（精确认栏 / 显隐 / 选中 / 点击 / 角标）、扫描与几何判据零残留、京东只留三件、
+  18 家复制控制器收敛：仍未完成；缺各家官方包锚点（本机没下到最新官方包）。
+- 京东去底色清扫 / 竖条机器 / 别家领券死分支仍在其控制器里，本轮未删。
+- 真机验证：没有真机，一条都没验。
+
 ## 0.2.105（2026-12-25）干净重写起步：平台层挂载钩子回各家 + 真机清单更正
 
 用户 2026-12-25 发来《HoverBar 干净重写任务》（全 22 家只留原生底栏钩子一套，扫描/轮询/几何判据/按钮抬高整套删）。

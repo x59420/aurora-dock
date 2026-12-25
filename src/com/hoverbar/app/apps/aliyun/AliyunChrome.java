@@ -66,9 +66,6 @@ public final class AliyunChrome {
         final WeakHashMap<View, String> fixed = new WeakHashMap<View, String>();
         // 诊断日志去重：每种结构只打一行
         final HashSet<String> diagSeen = new HashSet<String>();
-        // + 钮 -> 首次认到时的原生 translationY（还原/原值记账）
-        final WeakHashMap<View, Float> fabOrig = new WeakHashMap<View, Float>();
-        String fabSig = "";
     }
 
     private static final WeakHashMap<Activity, State> STATES = new WeakHashMap<Activity, State>();
@@ -86,14 +83,6 @@ public final class AliyunChrome {
         // 宿主把 tabBarContainer 底色写回来时下一轮就摘掉，不扫页面节点。
         try {
             guardShell(bar, origBarH, st);
-        } catch (Throwable ignored) {
-        }
-        // 右侧 + 创建钮（2026-12-20 用户改口：还抬高一点、固定高度、
-        // 点时不跳，老规矩高于 Dock 4dp）：translationY 抬到 Dock 上沿
-        // 上方 4dp 并登记 LayoutGuard 分发点守住，宿主点时改
-        // translationY/重排也落不了地，点前点后同一高度。
-        try {
-            liftFab(act, bar, origBarH, st);
         } catch (Throwable ignored) {
         }
         long now = android.os.SystemClock.uptimeMillis();
@@ -191,90 +180,6 @@ public final class AliyunChrome {
             st.shellSig = sig;
             Glass.log("Dock:阿里云盘壳层守卫 壳=" + shells + " [" + desc + "]"
                     + " 窗口底=" + root.getHeight());
-        }
-    }
-
-    /**
-     * 右侧 + 创建钮抬高固定：底边停 Dock 上沿上方 4dp（老规矩，
-     * 与其它控件同口径）。原生位锚在底栏带上沿、下沿压着 Dock
-     * （2026-12-20 用户截图），点时宿主重排/改 translationY 还会
-     * 往上跳一下。做法照快手领券条：rawBottom（当前底边减自身
-     * translationY）算抬高量，translationY 写入并登记
-     * AliyunLayoutGuard 分发点守住——宿主动画/点击改
-     * translationY 在 setter 分发点就被改回目标值，跳不起来；
-     * 每轮 apply 按 rawBottom 重算，宿主布局把钮挪了也当轮补回
-     * 同一高度。只动这一颗钮，state_overview_bar 状态条不动。
-     */
-    private static void liftFab(Activity act, ViewGroup bar, int origBarH, State st) {
-        View root = bar.getRootView();
-        if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) return;
-        float d = bar.getResources().getDisplayMetrics().density;
-        int min = (int) (40f * d);
-        int max = (int) (76f * d);
-        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-        q.add(root);
-        int budget = 3000;
-        View fab = null;
-        while (!q.isEmpty() && budget-- > 0 && fab == null) {
-            View v = q.poll();
-            if (v == null) continue;
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
-            }
-            if (v == bar || v.getVisibility() != View.VISIBLE) continue;
-            int w = v.getWidth();
-            int h = v.getHeight();
-            if (w < min || w > max || h < min || h > max) continue;
-            if (Math.abs(w - h) > (int) (16f * d)) continue;
-            if (!v.isClickable()) continue;
-            int[] loc = new int[2];
-            v.getLocationInWindow(loc);
-            // 右侧、屏幕下半截的方形可点钮（文件页蓝色 +）。
-            if (loc[0] + w < root.getWidth() - (int) (64f * d)) continue;
-            if (loc[1] < root.getHeight() * 0.35f) continue;
-            // 底栏自己那一支里的格子不算。
-            boolean inBar = false;
-            ViewParent p = v.getParent();
-            for (int hop = 0; hop < 8 && p instanceof View; hop++) {
-                if (p == bar) { inBar = true; break; }
-                p = ((View) p).getParent();
-            }
-            if (inBar) continue;
-            fab = v;
-        }
-        if (fab == null) return;
-        int barH = origBarH > 0 ? origBarH : bar.getHeight();
-        int[] bloc = new int[2];
-        bar.getLocationInWindow(bloc);
-        int barTop = bloc[1] + bar.getHeight() - barH;
-        View decor = act.getWindow() == null ? root : act.getWindow().getDecorView();
-        int dockTop = Glass.dockTop(act, decor, root.getHeight(), d,
-                barTop + (barH - (int) (64f * d)) / 2);
-        int targetBottom = dockTop - (int) (4f * d);
-        Float orig = st.fabOrig.get(fab);
-        if (orig == null) {
-            orig = fab.getTranslationY();
-            st.fabOrig.put(fab, orig);
-        }
-        int[] loc = new int[2];
-        fab.getLocationInWindow(loc);
-        int rawBottom = loc[1] + fab.getHeight() - Math.round(fab.getTranslationY());
-        int lift = rawBottom + Math.round(orig) - targetBottom;
-        if (lift <= 0) return; // 已在 Dock 上方 4dp 之上，不下压
-        float want = orig - lift;
-        AliyunLayoutGuard.ownTranslationY(fab, orig, want);
-        if (fab.getTranslationY() != want) fab.setTranslationY(want);
-        String sig = fab.getClass().getSimpleName() + "/" + idName(fab)
-                + "@" + lift + "/" + targetBottom;
-        if (!sig.equals(st.fabSig)) {
-            st.fabSig = sig;
-            Glass.log("Dock:阿里云盘+钮抬高固定 " + sig
-                    + " rawBottom=" + rawBottom + " dockTop=" + dockTop
-                    + " 父=" + parentName(fab));
-            com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
-                    "阿里云盘+钮 " + sig + " rawBottom=" + rawBottom
-                            + " dockTop=" + dockTop);
         }
     }
 

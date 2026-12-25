@@ -121,7 +121,6 @@ public final class AlipayChrome {
         /** 被收起的纯占位条 → 原 lp.height（还原用）。 */
         final WeakHashMap<View, Integer> spacers = new WeakHashMap<View, Integer>();
         /** 被抬的锚底控件 → [原 bottomMargin, 目标 bottomMargin]。 */
-        final WeakHashMap<View, int[]> raised = new WeakHashMap<View, int[]>();
         WeakReference<View> rootRef;
         WeakReference<View> contentRef;
         View.OnLayoutChangeListener listener;
@@ -155,7 +154,7 @@ public final class AlipayChrome {
         // 视频格底部回原生高度（用户 2026-12-19 对比截图：有 Dock
         // 时搜索条/不喜欢/文案整块比原生高一截——量测正好高一个
         // 导航栏 65px，下面还露白带）：inset 归零、壳层守卫摘底、
-        // 铺底链补高/padding 补偿、锚底抬高全是把底部整块顶上去
+        // 铺底链补高/padding 补偿全是把底部整块顶上去
         // 的手，视频格一律停并还原记账，底部只剩原生布局。底栏
         // 本身的透明遮罩在 suppressChrome，Dock 替换不受影响。
         boolean prevPass = Boolean.TRUE.equals(INSETS_PASSTHROUGH.get(act));
@@ -193,17 +192,16 @@ public final class AlipayChrome {
             if (now - st.lastPass < (force ? 200L : 800L)) return;
             st.lastPass = now;
             hookLayoutListener(act, bar, st);
-            // 视频格保留原生只保留控件位置（不抬锚底控件），
-            // 铺底照跑——停铺底正是视频格底色还在的根子。
-            pass(act, bar, st, !keepNativeVideo);
+            // 视频格保留原生只保留控件位置，铺底照跑——
+            // 停铺底正是视频格底色还在的根子。
+            pass(act, bar, st);
         } catch (Throwable ignored) {
         }
     }
 
     // ------------------------------------------------------------------ 主流程
 
-    private static void pass(Activity act, ViewGroup bar, State st,
-                             boolean raiseControls) {
+    private static void pass(Activity act, ViewGroup bar, State st) {
         View rootV = bar.getRootView();
         if (!(rootV instanceof ViewGroup)) return;
         ViewGroup root = (ViewGroup) rootV;
@@ -407,15 +405,10 @@ public final class AlipayChrome {
             if (ext > 0) expanded++;
         }
         if (chain.isEmpty()) restoreSpacers(st);
-        // 锚底控件：非滚动容器真铺底后锚底子项下沉到 Dock 后，
-        // 只抬控件本身到 Dock 上方固定 4dp（出现即在抬高位）。
-        String raisedDetail = raiseControls
-                ? raiseAnchoredControls(st, chosen, bar, rootH, d) : "视频保留原生不抬";
-
         String sig = tab + "|" + expanded + "|" + detail + "|"
                 + skip[0] + "," + skip[1] + "," + skip[2] + ","
                 + skip[3] + "," + skip[4] + "|" + restored
-                + "|" + raisedDetail + "|" + rootH + "," + barTop;
+                + "|" + rootH + "," + barTop;
         if (!sig.equals(st.diagSig)) {
             st.diagSig = sig;
             Glass.log("Dock:支付宝铺底链 格=" + tab
@@ -425,12 +418,7 @@ public final class AlipayChrome {
                     + " 跳过[坏类=" + skip[0] + " 线性兄弟=" + skip[1]
                     + " 底栏祖先=" + skip[2] + " 离屏=" + skip[3]
                     + " 其它分支=" + skip[4] + "] 扫描=" + visited
-                    + " 明细:" + (detail.length() == 0 ? "无" : detail)
-                    + " 锚底抬=" + (raisedDetail.length() == 0
-                            ? "无" : raisedDetail));
-            if (raisedDetail.indexOf('→') >= 0) {
-                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise", raisedDetail);
-            }
+                    + " 明细:" + (detail.length() == 0 ? "无" : detail));
         }
     }
 
@@ -657,7 +645,6 @@ public final class AlipayChrome {
             it.remove();
         }
         restoreSpacers(st);
-        restoreRaised(st, null);
         return n;
     }
 
@@ -815,153 +802,6 @@ public final class AlipayChrome {
 
     private static int score(Cand c, int rootH) {
         return c.h + (c.scrollable ? rootH / 10 : 0);
-    }
-
-    /**
-     * 锚底控件抬到 Dock 上方固定 4dp。非滚动容器真铺底后，锚
-     * 在父容器底的子项（RelativeLayout ALIGN_PARENT_BOTTOM /
-     * FrameLayout gravity bottom / ConstraintLayout
-     * bottomToBottomOf parent）下沉到 Dock 后；只抬控件本身
-     * bottomMargin，出现即在抬高位、无升起过程。本趟刚补高的
-     * 祖先还没布局，预测下沉量取刚扩祖先 ext 的最大值（嵌套
-     * 链只沉一份）。滚动容器内的子项不碰（跟着滚）；切格/离
-     * 树/不再锚底的还原。返回本趟抬高明细（诊断）。
-     */
-    private static String raiseAnchoredControls(State st, Cand chosen,
-                                                ViewGroup bar, int rootH,
-                                                float d) {
-        Set<View> seen = Collections.newSetFromMap(
-                new IdentityHashMap<View, Boolean>());
-        StringBuilder detail = new StringBuilder();
-        try {
-            if (chosen != null) {
-                int dockTop = rootH - (int) ((com.hoverbar.app.DockPrefs.HEIGHT_DP
-                        + com.hoverbar.app.DockPrefs.BOTTOM_GAP_DP) * d);
-                int targetBottom = dockTop - (int) (4f * d);
-                int maxCtrlH = (int) (96f * d);
-                ArrayDeque<View> stack = new ArrayDeque<View>();
-                stack.add(chosen.v);
-                int budget = 3000;
-                while (!stack.isEmpty() && budget-- > 0) {
-                    View v = stack.poll();
-                    if (v == null) continue;
-                    if (v != bar && v instanceof ViewGroup && !noDescend(v)) {
-                        ViewGroup g = (ViewGroup) v;
-                        for (int i = 0; i < g.getChildCount(); i++) {
-                            stack.add(g.getChildAt(i));
-                        }
-                    }
-                    if (v == chosen.v || v == bar || !v.isShown()) continue;
-                    if (st.saved.containsKey(v)) continue;
-                    int h = v.getHeight();
-                    if (h <= 0 || h > maxCtrlH) continue;
-                    if (!anchoredBottom(v)) continue;
-                    if (insideScrollContainer(v, chosen.v)) continue;
-                    ViewGroup.LayoutParams lp = v.getLayoutParams();
-                    if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
-                    int[] loc = new int[2];
-                    v.getLocationInWindow(loc);
-                    int pending = 0;
-                    for (ViewParent p = v.getParent(); p instanceof View;
-                            p = ((View) p).getParent()) {
-                        Saved asv = st.saved.get(p);
-                        if (asv != null && asv.justExpanded && !asv.padComp) {
-                            pending = Math.max(pending, asv.ext);
-                        }
-                        if (p == chosen.v) break;
-                    }
-                    int predictedBottom = loc[1] + h + pending;
-                    ViewGroup.MarginLayoutParams mlp =
-                            (ViewGroup.MarginLayoutParams) lp;
-                    int[] rec = st.raised.get(v);
-                    if (predictedBottom <= targetBottom + 2) {
-                        if (rec != null) {
-                            seen.add(v);
-                            if (detail.length() > 0) detail.append(' ');
-                            detail.append(v.getClass().getSimpleName())
-                                    .append('@').append(predictedBottom);
-                        }
-                        continue;
-                    }
-                    int delta = predictedBottom - targetBottom;
-                    int orig = rec != null ? rec[0] : mlp.bottomMargin;
-                    int target = mlp.bottomMargin + delta;
-                    AlipayLayoutGuard.ownBottomMargin(v, orig, target);
-                    mlp.bottomMargin = target;
-                    v.setLayoutParams(mlp);
-                    st.raised.put(v, new int[]{orig, target});
-                    seen.add(v);
-                    if (detail.length() > 0) detail.append(' ');
-                    detail.append(v.getClass().getSimpleName())
-                            .append('@').append(predictedBottom)
-                            .append("→").append(targetBottom);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        restoreRaised(st, seen);
-        return detail.toString();
-    }
-
-    /** 还原不在 keep 内的锚底抬高（keep=null 全还原），防串格。 */
-    private static void restoreRaised(State st, Set<View> keep) {
-        Iterator<Map.Entry<View, int[]>> it = st.raised.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<View, int[]> e = it.next();
-            View v = e.getKey();
-            if (v != null && keep != null && keep.contains(v)) continue;
-            if (v != null) {
-                AlipayLayoutGuard.release(
-                        v, AlipayLayoutGuard.BOTTOM_MARGIN);
-                try {
-                    ViewGroup.LayoutParams lp = v.getLayoutParams();
-                    if (lp instanceof ViewGroup.MarginLayoutParams
-                            && ((ViewGroup.MarginLayoutParams) lp).bottomMargin
-                                    == e.getValue()[1]) {
-                        ((ViewGroup.MarginLayoutParams) lp).bottomMargin =
-                                e.getValue()[0];
-                        v.setLayoutParams(lp);
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-            it.remove();
-        }
-    }
-
-    private static boolean anchoredBottom(View v) {
-        try {
-            ViewGroup.LayoutParams lp = v.getLayoutParams();
-            if (lp instanceof RelativeLayout.LayoutParams) {
-                return ((RelativeLayout.LayoutParams) lp)
-                        .getRules()[RelativeLayout.ALIGN_PARENT_BOTTOM] != 0;
-            }
-            if (lp instanceof android.widget.FrameLayout.LayoutParams) {
-                int g = ((android.widget.FrameLayout.LayoutParams) lp).gravity;
-                return (g & android.view.Gravity.VERTICAL_GRAVITY_MASK)
-                        == android.view.Gravity.BOTTOM;
-            }
-            // ConstraintLayout bottomToBottomOf=parent(0)：反射读，
-            // 不引 AndroidX 依赖；bottomToTopOf 底栏的不算（位置
-            // 不随父容器补高下沉）。
-            if (lp.getClass().getName().contains("ConstraintLayout")) {
-                java.lang.reflect.Field f = lp.getClass()
-                        .getField("bottomToBottom");
-                return f.getInt(lp) != -1;
-            }
-            return false;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private static boolean insideScrollContainer(View v, View stopAt) {
-        for (ViewParent p = v.getParent(); p instanceof View;
-                p = ((View) p).getParent()) {
-            if (isScrollContainer((View) p)) return true;
-            if (p == stopAt) break;
-        }
-        return false;
     }
 
     /**

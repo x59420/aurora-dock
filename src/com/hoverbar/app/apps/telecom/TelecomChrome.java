@@ -128,7 +128,6 @@ public final class TelecomChrome {
         /** 被收起的纯占位条 → 原 lp.height（还原用）。 */
         final WeakHashMap<View, Integer> spacers = new WeakHashMap<View, Integer>();
         /** 被抬的锚底控件 → [原 bottomMargin, 目标 bottomMargin]。 */
-        final WeakHashMap<View, int[]> raised = new WeakHashMap<View, int[]>();
         WeakReference<View> rootRef;
         WeakReference<View> contentRef;
         View.OnLayoutChangeListener listener;
@@ -333,10 +332,6 @@ public final class TelecomChrome {
             }
         }
         if (chain.isEmpty()) restoreSpacers(st);
-        // 锚底控件：非滚动容器真铺底后锚底子项下沉到 Dock 后，只抬
-        // 控件本身到 Dock 上方固定 4dp（出现即在抬高位、无升起过程）。
-        raiseAnchoredControls(st, chosen, bar, rootH, d);
-
         // 自有清底带：包装容器孩子多/带导航 inset 时平台 stripGuard 够不着，
         // 这里只摘整宽贴带层的背景/前景，子 View 照常画（见类注释 ②）。
         StringBuilder bandDetail = new StringBuilder();
@@ -1088,138 +1083,6 @@ public final class TelecomChrome {
         } catch (Throwable t) {
             return false;
         }
-    }
-
-    /**
-     * 锚底控件抬到 Dock 上方固定 4dp。非滚动容器真铺底后，锚在
-     * 父容器底的子项（RelativeLayout ALIGN_PARENT_BOTTOM / FrameLayout
-     * gravity bottom）下沉到 Dock 后；只抬控件本身 bottomMargin，
-     * 出现即在抬高位、无升起过程。本趟刚补高的祖先还没布局，
-     * 预测下沉量取刚扩祖先 ext 的最大值（嵌套链只沉一份）。
-     * 滚动容器内的子项不碰（跟着滚）；切格/离树/不再锚底的还原。
-     */
-    private static void raiseAnchoredControls(State st, Cand chosen,
-                                              ViewGroup bar, int rootH, float d) {
-        Set<View> seen = Collections.newSetFromMap(
-                new IdentityHashMap<View, Boolean>());
-        try {
-            if (chosen != null) {
-                int dockTop = rootH - (int) ((com.hoverbar.app.DockPrefs.HEIGHT_DP
-                        + com.hoverbar.app.DockPrefs.BOTTOM_GAP_DP) * d);
-                int targetBottom = dockTop - (int) (4f * d);
-                int maxCtrlH = (int) (96f * d);
-                ArrayDeque<View> stack = new ArrayDeque<View>();
-                stack.add(chosen.v);
-                int budget = 3000;
-                while (!stack.isEmpty() && budget-- > 0) {
-                    View v = stack.poll();
-                    if (v == null) continue;
-                    if (v != bar && v instanceof ViewGroup) {
-                        ViewGroup g = (ViewGroup) v;
-                        for (int i = 0; i < g.getChildCount(); i++) {
-                            stack.add(g.getChildAt(i));
-                        }
-                    }
-                    if (v == chosen.v || v == bar || !v.isShown()) continue;
-                    if (st.saved.containsKey(v)) continue;
-                    int h = v.getHeight();
-                    if (h <= 0 || h > maxCtrlH) continue;
-                    if (!anchoredBottom(v)) continue;
-                    if (insideScrollContainer(v, chosen.v)) continue;
-                    ViewGroup.LayoutParams lp = v.getLayoutParams();
-                    if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
-                    int[] loc = new int[2];
-                    v.getLocationInWindow(loc);
-                    int pending = 0;
-                    for (ViewParent p = v.getParent(); p instanceof View;
-                            p = ((View) p).getParent()) {
-                        Saved asv = st.saved.get(p);
-                        if (asv != null && asv.justExpanded && !asv.padComp) {
-                            pending = Math.max(pending, asv.ext);
-                        }
-                        if (p == chosen.v) break;
-                    }
-                    int predictedBottom = loc[1] + h + pending;
-                    ViewGroup.MarginLayoutParams mlp =
-                            (ViewGroup.MarginLayoutParams) lp;
-                    int[] rec = st.raised.get(v);
-                    if (predictedBottom <= targetBottom + 2) {
-                        if (rec != null) seen.add(v);
-                        continue;
-                    }
-                    int delta = predictedBottom - targetBottom;
-                    int orig = rec != null ? rec[0] : mlp.bottomMargin;
-                    int target = mlp.bottomMargin + delta;
-                    TelecomLayoutGuard.ownBottomMargin(v, orig, target);
-                    mlp.bottomMargin = target;
-                    v.setLayoutParams(mlp);
-                    st.raised.put(v, new int[]{orig, target});
-                    seen.add(v);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        if (st.raised.size() > 0) {
-            StringBuilder names = new StringBuilder();
-            for (View rv : seen) {
-                if (rv == null || names.length() >= 120) continue;
-                names.append(rv.getClass().getSimpleName()).append(' ');
-            }
-            com.hoverbar.app.Evidence.okOnce("抬高|telecom|" + st.raised.size(),
-                    "抬高", 0L, "hook:raise",
-                    "电信锚底控件 抬高数=" + st.raised.size()
-                            + " 明细=" + names.toString().trim());
-        }
-        // 不在本趟扫描内（切格/离树/结构变化）的抬高还原，防串格。
-        Iterator<Map.Entry<View, int[]>> it = st.raised.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<View, int[]> e = it.next();
-            View v = e.getKey();
-            if (v != null && seen.contains(v)) continue;
-            if (v != null) {
-                TelecomLayoutGuard.release(v,
-                        TelecomLayoutGuard.BOTTOM_MARGIN);
-                try {
-                    ViewGroup.LayoutParams lp = v.getLayoutParams();
-                    if (lp instanceof ViewGroup.MarginLayoutParams
-                            && ((ViewGroup.MarginLayoutParams) lp).bottomMargin
-                                    == e.getValue()[1]) {
-                        ((ViewGroup.MarginLayoutParams) lp).bottomMargin =
-                                e.getValue()[0];
-                        v.setLayoutParams(lp);
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-            it.remove();
-        }
-    }
-
-    private static boolean anchoredBottom(View v) {
-        try {
-            ViewGroup.LayoutParams lp = v.getLayoutParams();
-            if (lp instanceof RelativeLayout.LayoutParams) {
-                return ((RelativeLayout.LayoutParams) lp)
-                        .getRules()[RelativeLayout.ALIGN_PARENT_BOTTOM] != 0;
-            }
-            if (lp instanceof android.widget.FrameLayout.LayoutParams) {
-                int g = ((android.widget.FrameLayout.LayoutParams) lp).gravity;
-                return (g & android.view.Gravity.VERTICAL_GRAVITY_MASK)
-                        == android.view.Gravity.BOTTOM;
-            }
-            return false;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private static boolean insideScrollContainer(View v, View stopAt) {
-        for (ViewParent p = v.getParent(); p instanceof View;
-                p = ((View) p).getParent()) {
-            if (isScrollContainer((View) p)) return true;
-            if (p == stopAt) break;
-        }
-        return false;
     }
 
     private static boolean scrollableLike(View v) {

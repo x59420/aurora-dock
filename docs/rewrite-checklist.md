@@ -40,6 +40,24 @@
 | 支付宝 | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | Muse | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 
+## 0.2.106（2026-12-25）进展：按钮抬高整套删除（第一批 8 家）
+
+> 逐家 6 项仍全部未勾（这 8 家只是把「按钮抬高」这一个子项删掉了，
+> 认栏/显隐/选中/点击/角标钩子重写、扫描与几何判据零残留都还没做完）。
+
+| 家 | 0.2.106 删掉的抬高代码 | 残余 |
+|---|---|---|
+| 贴吧 | `TiebaChrome.java` 整文件删除（只有管理＋上抬） | — |
+| 陌陌 | `MomoChrome.java` 整文件删除（只有右下悬浮上抬） | — |
+| 拼多多 | `PddChrome` 抬高整套（fab 扫描/视频控件抬高/判据/还原，约 1040 行） | 控制器内扫描/轮询待删 |
+| 联通 | `UnicomChrome` `hookFab/scanFabs/isFab` 整套 | 控制器内扫描/轮询待删 |
+| 阿里云盘 | `AliyunChrome` `liftFab`（+钮抬高） | 控制器内扫描/轮询待删 |
+| YouTube | `YoutubeChrome` 页脚抬升记账 `FOOTER_TRANS_*` / `restoreFooterLift` | 控制器内扫描/轮询待删 |
+| 支付宝 | `AlipayChrome` 锚底控件抬高整套（`raiseAnchoredControls` 等） | 控制器内扫描/轮询待删 |
+| 中国电信 | `TelecomChrome` 锚底控件抬高整套 | 控制器内扫描/轮询待删 |
+
+还剩抬高的家：快手、番茄、淘宝、Instagram（已恒不抬，代码未删）、抖音（DouyinPageLogic）、丝目。
+
 ## 本轮（0.2.105）已落地
 
 - 平台层共用底栏挂载钩子 `src/com/hoverbar/app/BarAttachHook.java` **已删除**；18 家用它的家各自建
