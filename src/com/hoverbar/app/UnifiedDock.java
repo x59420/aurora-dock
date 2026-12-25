@@ -326,6 +326,10 @@ public final class UnifiedDock {
     private static void transform(final View bar) {
         Context ctx = bar.getContext();
         if (ctx == null) return;
+        // 日志开关同步（重写时旧控制器 tick 没了，syncFromModule 无人调用，
+        // verbose 永远关着，I 级日志一条不发——2026-12-26 用户点了半天零日志）。
+        // 认到栏时先同步一次，后面的挂上日志才发得出去。
+        try { DockPrefs.syncFromModule(ctx); } catch (Throwable ignored) {}
         if (!DockPrefs.enabled(ctx) || !DockPrefs.hostEnabled(ctx, spec.pkg())) return;
         Activity act = activityOf(bar);
         if (act == null || act.getWindow() == null) return;

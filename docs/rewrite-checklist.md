@@ -161,3 +161,8 @@ Instagram（`InstagramExtend` 恒 0 抬高分支 `classifyRaise`/`relProgress`/`
   真机一条没验，逐家 6 项仍全部未勾。已知风险：自绘格子图标靠裁格子上半部、
   角标靠格内小 TextView 识别、高度归零对个别父布局的影响，都要真机看。
 - 版本 0.2.111 → 0.2.112（versionCode 312）。
+
+## 0.2.113 日志修复（2026-12-26）
+
+- DockPrefs.syncFromModule 同步恢复（UnifiedDock/Muse），LogBus 早期无 Context 不永久关闭。逐家 6 项仍未勾，真机未验。
+- 版本 0.2.112 → 0.2.113（versionCode 313）。

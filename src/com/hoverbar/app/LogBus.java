@@ -169,7 +169,13 @@ public final class LogBus {
         }
         Context ctx = context();
         if (ctx == null) {
-            disabled = true;
+            // 入口早期 Application 还没建好拿不到 Context：别永久关掉，
+            // 把这批塞回缓冲，下一批日志触发时再发。
+            synchronized (PENDING) {
+                for (int i = lines.length - 1; i >= 0; i--) {
+                    if (PENDING.size() < MAX_PENDING) PENDING.add(0, lines[i]);
+                }
+            }
             return;
         }
         try {

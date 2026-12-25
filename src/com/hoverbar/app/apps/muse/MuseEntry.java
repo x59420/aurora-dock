@@ -3,6 +3,7 @@ package com.hoverbar.app.apps.muse;
 import android.app.Activity;
 import android.view.View;
 
+import com.hoverbar.app.DockPrefs;
 import com.hoverbar.app.Glass;
 import com.hoverbar.app.Hooks;
 
@@ -50,7 +51,7 @@ public final class MuseEntry {
                 Object r = chain.proceed(args);
                 try {
                     Object self = chain.getThisObject();
-                    if (self instanceof Activity) onResume((Activity) self);
+                    if (self instanceof Activity) { try { DockPrefs.syncFromModule((Activity) self); } catch (Throwable ignored) {} onResume((Activity) self); }
                 } catch (Throwable ignored) {
                 }
                 return r;
