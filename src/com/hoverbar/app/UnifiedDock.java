@@ -104,6 +104,7 @@ public final class UnifiedDock {
         int refreshGen;
         boolean verified;
         boolean baseReported;
+        boolean baseRetried;
         int mountChecks;
         // 底色/导航栏记账（拆时原样还）
         final java.util.Map<View, Drawable> clearedBg = new WeakHashMap<>();
@@ -133,6 +134,12 @@ public final class UnifiedDock {
             HOLDERS.clear();
         });
         BgWriteHook.install(cl, v -> {
+            // 自己清背景时 applying=true，不许钩子把 setBackground(null) 也吞了
+            // （2026-12-26 日志：多家原生栏背景=还在，就是这么来的）。
+            for (Holder h : HOLDERS.values()) {
+                if (h != null && h.applying
+                        && (h.bar == v || h.clearedBg.containsKey(v))) return false;
+            }
             synchronized (HIDDEN) { return HIDDEN.contains(v); }
         });
         if (installed) return;
@@ -469,6 +476,8 @@ public final class UnifiedDock {
             if (h.live) applyGeometry(h);
         });
 
+        // 首帧布局落定后再清一遍底色层（attach 时几何常为 0，色带判据会跳过）。
+        h.decor.post(() -> { if (h.live && h.hostVisible) hideNativeBar(h); });
         refresh(h);
         applyGeometry(h);
         syncVisibility(h);
@@ -510,8 +519,7 @@ public final class UnifiedDock {
      */
     private static void clearBaseLayers(Holder h) {
         try {
-            int barH = h.barHeightPx > 0 ? h.barHeightPx
-                    : Math.max(h.bar.getHeight(), 1);
+            int barH = barHeight(h);
             // 包装链
             View cur = h.bar;
             for (int level = 0; level < 4; level++) {
@@ -550,6 +558,19 @@ public final class UnifiedDock {
         } catch (Throwable ignored) {}
     }
 
+    /** 原生栏高：实测/测量/布局参数任一有就用，都没有按 56dp 兜底（attach 时常为 0）。 */
+    private static int barHeight(Holder h) {
+        int bh = Math.max(h.barHeightPx, h.bar.getHeight());
+        if (bh <= 0) bh = h.bar.getMeasuredHeight();
+        if (bh <= 0 && h.origHeight > 0) bh = h.origHeight;
+        if (bh <= 0) {
+            bh = (int) (56 * h.act.getResources().getDisplayMetrics().density);
+        } else {
+            h.barHeightPx = bh;
+        }
+        return bh;
+    }
+
     private static void clearBg(Holder h, View v) {
         synchronized (HIDDEN) { HIDDEN.add(v); }
         if (!h.clearedBg.containsKey(v)) h.clearedBg.put(v, v.getBackground());
@@ -578,11 +599,11 @@ public final class UnifiedDock {
             int screenH = h.decor.getHeight();
             int screenW = h.decor.getWidth();
             if (screenH <= 0 || screenW <= 0) return;
-            int barH = h.barHeightPx > 0 ? h.barHeightPx : h.bar.getHeight();
-            int maxGap = barH + navBottom(h) + (int) (24
+            int barH = barHeight(h);
+            int maxGap = barH + navBottom(h) + (int) (48
                     * h.act.getResources().getDisplayMetrics().density);
             View cur = h.bar;
-            for (int level = 0; level < 3; level++) {
+            for (int level = 0; level < 6; level++) {
                 Object po = cur.getParent();
                 if (!(po instanceof ViewGroup)) break;
                 ViewGroup parent = (ViewGroup) po;
@@ -599,8 +620,9 @@ public final class UnifiedDock {
                     h.decor.getLocationInWindow(dloc);
                     int bottom = loc[1] - dloc[1] + c.getHeight();
                     int gap = screenH - bottom;
-                    if (c.getWidth() < screenW * 0.6f || c.getHeight() < screenH * 0.3f) continue;
-                    if (gap <= 0 || gap > maxGap) continue;
+                    if (c.getWidth() < screenW * 0.5f || c.getHeight() < screenH * 0.25f) continue;
+                    if (gap > maxGap) continue;
+                    if (gap <= 2) { h.pulledContent = c; return; }
                     ViewGroup.LayoutParams lp = c.getLayoutParams();
                     if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
                     ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
@@ -749,14 +771,14 @@ public final class UnifiedDock {
             int nav = w == null ? 0 : w.getNavigationBarColor();
             boolean navClear = nav == android.graphics.Color.TRANSPARENT;
             int screenH = h.decor.getHeight();
-            int contentBottom = -1;
-            if (h.pulledContent != null) {
-                int[] loc = new int[2];
-                h.pulledContent.getLocationInWindow(loc);
-                int[] dloc = new int[2];
-                h.decor.getLocationInWindow(dloc);
-                contentBottom = loc[1] - dloc[1] + h.pulledContent.getHeight();
+            if (!navClear && !h.baseRetried) {
+                h.baseRetried = true;
+                h.baseReported = false;
+                applyTransparentNav(h);
+                h.layer.view().postOnAnimation(() -> { if (h.live) reportBaseTruth(h); });
+                return;
             }
+            int contentBottom = measureContentBottom(h);
             int gap = contentBottom >= 0 ? screenH - contentBottom : -1;
             float density = h.act.getResources().getDisplayMetrics().density;
             boolean paved = gap >= 0 && gap <= 2 * density;
@@ -767,7 +789,8 @@ public final class UnifiedDock {
                     + " 清包装/色带=" + h.clearedBg.size() + "层"
                     + " 原生栏alpha=" + h.bar.getAlpha()
                     + " 原生栏背景=" + (h.bar.getBackground() == null ? "无" : "还在");
-            if (navClear && paved && h.bar.getBackground() == null) {
+            boolean barDrawn = h.bar.getBackground() != null && h.bar.getAlpha() > 0.01f;
+            if (navClear && paved && !barDrawn) {
                 Glass.log(spec.label() + ":底色验真通过 " + detail);
                 Evidence.ok("底色", 0L, "unified-dock", spec.label() + " " + detail);
             } else {
@@ -777,6 +800,35 @@ public final class UnifiedDock {
         } catch (Throwable t) {
             Glass.warn(spec.label() + ":底色验真失败 " + t);
         }
+    }
+
+    /** 实测内容层底边：底栏往上六层里最大的可见内容兄弟底边（不扫页面）。 */
+    private static int measureContentBottom(Holder h) {
+        int screenH = h.decor.getHeight();
+        int screenW = h.decor.getWidth();
+        int best = -1;
+        View cur = h.bar;
+        for (int level = 0; level < 6; level++) {
+            Object po = cur.getParent();
+            if (!(po instanceof ViewGroup)) break;
+            ViewGroup parent = (ViewGroup) po;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View c = parent.getChildAt(i);
+                if (c == null || c == cur || c == h.shield
+                        || (h.layer != null && c == h.layer.view())) continue;
+                if (c.getVisibility() != View.VISIBLE) continue;
+                if (c.getWidth() < screenW * 0.5f || c.getHeight() < screenH * 0.25f) continue;
+                int[] loc = new int[2];
+                c.getLocationInWindow(loc);
+                int[] dloc = new int[2];
+                h.decor.getLocationInWindow(dloc);
+                int bottom = loc[1] - dloc[1] + c.getHeight();
+                if (bottom > best && bottom <= screenH + barHeight(h)) best = bottom;
+            }
+            cur = parent;
+            if (parent == h.decor) break;
+        }
+        return best;
     }
 
     private static void restoreNativeBar(Holder h) {
