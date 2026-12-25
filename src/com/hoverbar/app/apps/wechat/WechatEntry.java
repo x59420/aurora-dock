@@ -2,9 +2,9 @@ package com.hoverbar.app.apps.wechat;
 
 import android.app.Activity;
 
-import com.hoverbar.app.NativeBarDock;
+import com.hoverbar.app.UnifiedDock;
 
-/** 微信入口：装留原生栏钩子。判据在 WechatSpec，机制在 NativeBarDock。 */
+/** 微信入口：装统一Dock钩子（只留原生图标、藏原生栏）。判据在 WechatSpec，机制在 UnifiedDock。 */
 public final class WechatEntry {
 
     public static final String HOST = WechatSpec.PKG;
@@ -12,10 +12,10 @@ public final class WechatEntry {
     private WechatEntry() {}
 
     public static void install(String pkg, ClassLoader cl) {
-        NativeBarDock.install(pkg, cl, WechatSpec.INSTANCE);
+        UnifiedDock.install(pkg, cl, WechatSpec.INSTANCE);
     }
 
     public static void attach(Activity a) {
-        NativeBarDock.attach(a);
+        UnifiedDock.attach(a);
     }
 }

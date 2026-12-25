@@ -1,9 +1,9 @@
 package com.hoverbar.app.apps.muse;
 
-import com.hoverbar.app.NativeBarDock;
+import com.hoverbar.app.UnifiedDock;
 
 /** Muse 规格：Compose 宿主没有原生 View 底栏，锚点为空，走 MuseBarHook 钩子路。 */
-public final class MuseSpec implements NativeBarDock.Spec {
+public final class MuseSpec implements UnifiedDock.Spec {
     public static final String PKG = "com.facebook.aura";
     public static final MuseSpec INSTANCE = new MuseSpec();
     private MuseSpec() {}
@@ -11,8 +11,6 @@ public final class MuseSpec implements NativeBarDock.Spec {
     @Override public String label() { return "Muse"; }
     @Override public String anchorClass() { return null; }
     @Override public String anchorId() { return null; }
-    @Override public int clusterDp() { return 0; }
-    @Override public int liftDp() { return 0; }
     @Override public boolean collapseOnHide() { return false; }
     @Override public String category() { return "工具"; }
     @Override public String shortName() { return "MU"; }

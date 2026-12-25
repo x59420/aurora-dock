@@ -2,9 +2,9 @@ package com.hoverbar.app.apps.simu;
 
 import android.app.Activity;
 
-import com.hoverbar.app.NativeBarDock;
+import com.hoverbar.app.UnifiedDock;
 
-/** 丝目入口：装留原生栏钩子。判据在 SimuSpec，机制在 NativeBarDock。 */
+/** 丝目入口：装统一Dock钩子（只留原生图标、藏原生栏）。判据在 SimuSpec，机制在 UnifiedDock。 */
 public final class SimuEntry {
 
     public static final String HOST = SimuSpec.PKG;
@@ -12,10 +12,10 @@ public final class SimuEntry {
     private SimuEntry() {}
 
     public static void install(String pkg, ClassLoader cl) {
-        NativeBarDock.install(pkg, cl, SimuSpec.INSTANCE);
+        UnifiedDock.install(pkg, cl, SimuSpec.INSTANCE);
     }
 
     public static void attach(Activity a) {
-        NativeBarDock.attach(a);
+        UnifiedDock.attach(a);
     }
 }

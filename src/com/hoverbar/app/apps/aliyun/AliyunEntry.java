@@ -2,9 +2,9 @@ package com.hoverbar.app.apps.aliyun;
 
 import android.app.Activity;
 
-import com.hoverbar.app.NativeBarDock;
+import com.hoverbar.app.UnifiedDock;
 
-/** 阿里云盘入口：装留原生栏钩子。判据在 AliyunSpec，机制在 NativeBarDock。 */
+/** 阿里云盘入口：装统一Dock钩子（只留原生图标、藏原生栏）。判据在 AliyunSpec，机制在 UnifiedDock。 */
 public final class AliyunEntry {
 
     public static final String HOST = AliyunSpec.PKG;
@@ -12,10 +12,10 @@ public final class AliyunEntry {
     private AliyunEntry() {}
 
     public static void install(String pkg, ClassLoader cl) {
-        NativeBarDock.install(pkg, cl, AliyunSpec.INSTANCE);
+        UnifiedDock.install(pkg, cl, AliyunSpec.INSTANCE);
     }
 
     public static void attach(Activity a) {
-        NativeBarDock.attach(a);
+        UnifiedDock.attach(a);
     }
 }

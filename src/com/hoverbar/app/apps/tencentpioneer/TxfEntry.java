@@ -2,9 +2,9 @@ package com.hoverbar.app.apps.tencentpioneer;
 
 import android.app.Activity;
 
-import com.hoverbar.app.NativeBarDock;
+import com.hoverbar.app.UnifiedDock;
 
-/** 腾讯先锋入口：装留原生栏钩子。判据在 TxfSpec，机制在 NativeBarDock。 */
+/** 腾讯先锋入口：装统一Dock钩子（只留原生图标、藏原生栏）。判据在 TxfSpec，机制在 UnifiedDock。 */
 public final class TxfEntry {
 
     public static final String HOST = TxfSpec.PKG;
@@ -12,10 +12,10 @@ public final class TxfEntry {
     private TxfEntry() {}
 
     public static void install(String pkg, ClassLoader cl) {
-        NativeBarDock.install(pkg, cl, TxfSpec.INSTANCE);
+        UnifiedDock.install(pkg, cl, TxfSpec.INSTANCE);
     }
 
     public static void attach(Activity a) {
-        NativeBarDock.attach(a);
+        UnifiedDock.attach(a);
     }
 }

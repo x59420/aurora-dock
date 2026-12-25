@@ -1,6 +1,6 @@
 package com.hoverbar.app.apps;
 
-import com.hoverbar.app.NativeBarDock;
+import com.hoverbar.app.UnifiedDock;
 import com.hoverbar.app.apps.wechat.WechatSpec;
 import com.hoverbar.app.apps.qq.QqSpec;
 import com.hoverbar.app.apps.youtube.YoutubeSpec;
@@ -32,7 +32,7 @@ public final class HostRegistry {
 
     private HostRegistry() {}
 
-    private static final NativeBarDock.Spec[] ALL = {
+    private static final UnifiedDock.Spec[] ALL = {
             WechatSpec.INSTANCE,
             QqSpec.INSTANCE,
             YoutubeSpec.INSTANCE,
@@ -57,22 +57,20 @@ public final class HostRegistry {
             MuseSpec.INSTANCE,
     };
 
-    public static NativeBarDock.Spec[] all() { return ALL.clone(); }
+    public static UnifiedDock.Spec[] all() { return ALL.clone(); }
 
-    public static NativeBarDock.Spec of(String pkg) {
+    public static UnifiedDock.Spec of(String pkg) {
         if (pkg != null) {
-            for (NativeBarDock.Spec s : ALL) if (s.pkg().equals(pkg)) return s;
+            for (UnifiedDock.Spec s : ALL) if (s.pkg().equals(pkg)) return s;
         }
         return UNKNOWN;
     }
 
-    private static final NativeBarDock.Spec UNKNOWN = new NativeBarDock.Spec() {
+    private static final UnifiedDock.Spec UNKNOWN = new UnifiedDock.Spec() {
         @Override public String pkg() { return ""; }
         @Override public String label() { return ""; }
         @Override public String anchorClass() { return null; }
         @Override public String anchorId() { return null; }
-        @Override public int clusterDp() { return 0; }
-        @Override public int liftDp() { return 0; }
         @Override public boolean collapseOnHide() { return false; }
     };
 }

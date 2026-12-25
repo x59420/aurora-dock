@@ -173,6 +173,6 @@ public final class HoverBarModule extends XposedModule {
             com.hoverbar.app.apps.muse.MuseEntry.attach(a);
             return;
         }
-        NativeBarDock.attach(a);
+        UnifiedDock.attach(a);
     }
 }

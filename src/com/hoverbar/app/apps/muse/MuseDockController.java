@@ -192,7 +192,15 @@ public final class MuseDockController {
             };
             Runnable noop = new Runnable() { @Override public void run() { } };
 
-            DockLayer layer = IsoDock.create(act, log, onTab, noop, noop, noop, noop, null);
+            final Holder[] ref = new Holder[1];
+            Consumer<android.graphics.Canvas> painter = canvas -> {
+                Holder hh = ref[0];
+                if (hh != null && hh.live) {
+                    com.hoverbar.app.UnifiedDock.paintHost(root,
+                            hh.layer == null ? null : hh.layer.view(), hh.shield, canvas);
+                }
+            };
+            DockLayer layer = IsoDock.create(act, log, onTab, noop, noop, noop, noop, painter);
             if (layer == null) {
                 Glass.warn("Muse:Compose 渲染器没起来，改用兜底玻璃层");
                 layer = FallbackDock.create(act, log, onTab);
@@ -228,12 +236,16 @@ public final class MuseDockController {
             }
 
             try {
-                layer.setAppearance(false, 2);
+                boolean dark = (act.getResources().getConfiguration().uiMode
+                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                        == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                layer.setAppearance(false, dark ? 2 : 1);
                 layer.setTabs(MuseAssets.tabLabels(), officialIcons(act), 0);
             } catch (Throwable t) {
                 Glass.warnOnce("muse-setup", "Muse:玻璃层初始化失败 " + t);
             }
 
+            ref[0] = h;
             synchronized (ALL) { ALL.put(act, h); }
             CURRENT = h;
 

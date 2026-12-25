@@ -2,9 +2,9 @@ package com.hoverbar.app.apps.instagram;
 
 import android.app.Activity;
 
-import com.hoverbar.app.NativeBarDock;
+import com.hoverbar.app.UnifiedDock;
 
-/** Instagram入口：装留原生栏钩子。判据在 InstagramSpec，机制在 NativeBarDock。 */
+/** Instagram入口：装统一Dock钩子（只留原生图标、藏原生栏）。判据在 InstagramSpec，机制在 UnifiedDock。 */
 public final class InstagramEntry {
 
     public static final String HOST = InstagramSpec.PKG;
@@ -12,10 +12,10 @@ public final class InstagramEntry {
     private InstagramEntry() {}
 
     public static void install(String pkg, ClassLoader cl) {
-        NativeBarDock.install(pkg, cl, InstagramSpec.INSTANCE);
+        UnifiedDock.install(pkg, cl, InstagramSpec.INSTANCE);
     }
 
     public static void attach(Activity a) {
-        NativeBarDock.attach(a);
+        UnifiedDock.attach(a);
     }
 }

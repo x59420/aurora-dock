@@ -2,9 +2,9 @@ package com.hoverbar.app.apps.xianyu;
 
 import android.app.Activity;
 
-import com.hoverbar.app.NativeBarDock;
+import com.hoverbar.app.UnifiedDock;
 
-/** 闲鱼入口：装留原生栏钩子。判据在 XianyuSpec，机制在 NativeBarDock。 */
+/** 闲鱼入口：装统一Dock钩子（只留原生图标、藏原生栏）。判据在 XianyuSpec，机制在 UnifiedDock。 */
 public final class XianyuEntry {
 
     public static final String HOST = XianyuSpec.PKG;
@@ -12,10 +12,10 @@ public final class XianyuEntry {
     private XianyuEntry() {}
 
     public static void install(String pkg, ClassLoader cl) {
-        NativeBarDock.install(pkg, cl, XianyuSpec.INSTANCE);
+        UnifiedDock.install(pkg, cl, XianyuSpec.INSTANCE);
     }
 
     public static void attach(Activity a) {
-        NativeBarDock.attach(a);
+        UnifiedDock.attach(a);
     }
 }

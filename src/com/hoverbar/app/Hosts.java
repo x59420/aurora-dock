@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * 宿主清单门面：只给设置页/日志/作用域用。
- * 干净重写后没有能力位转发——宿主判据在各家 Spec，机制在 NativeBarDock。
+ * 干净重写后没有能力位转发——宿主判据在各家 Spec，机制在 UnifiedDock。
  */
 public final class Hosts {
 
@@ -17,7 +17,7 @@ public final class Hosts {
     private Hosts() {}
 
     public static String[] all() {
-        NativeBarDock.Spec[] ps = HostRegistry.all();
+        UnifiedDock.Spec[] ps = HostRegistry.all();
         String[] out = new String[ps.length];
         for (int i = 0; i < ps.length; i++) out[i] = ps[i].pkg();
         return out;
@@ -36,7 +36,7 @@ public final class Hosts {
 
     public static String[] categories() {
         List<String> out = new ArrayList<>();
-        for (NativeBarDock.Spec s : HostRegistry.all()) {
+        for (UnifiedDock.Spec s : HostRegistry.all()) {
             if (!out.contains(s.category())) out.add(s.category());
         }
         return out.toArray(new String[0]);
@@ -44,7 +44,7 @@ public final class Hosts {
 
     public static List<String> hostsOf(String category) {
         List<String> out = new ArrayList<>();
-        for (NativeBarDock.Spec s : HostRegistry.all()) {
+        for (UnifiedDock.Spec s : HostRegistry.all()) {
             if (s.category().equals(category)) out.add(s.pkg());
         }
         return out;

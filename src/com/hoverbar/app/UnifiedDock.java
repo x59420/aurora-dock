@@ -1,0 +1,895 @@
+package com.hoverbar.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+
+/**
+ * 统一悬浮 Dock（2026-12-25 重写，纠正 0.2.111「整栏都留」）。
+ *
+ * <p>用户定的口径：<b>只留原生图标</b>，不是留整条原生栏。
+ * 所以做法是：
+ * <ol>
+ *   <li>精确认到原生底栏（各家 Spec 的锚点类名/资源 id，钩 attach 拿实例，
+ *       不遍历视图树找栏、不几何猜页面）；</li>
+ *   <li>藏原生栏：alpha 归零 + 背景清掉（背景写入钩子拦写回）+ 高度归零，
+ *       内容铺到屏幕底，底色那一条不存在了；</li>
+ *   <li>只把原生格子的图标/文字/角标/选中态实时取出来，喂给统一的
+ *       Kyant 液态玻璃 Dock（{@link IsoDock}，hostPainter 实时采样模糊；
+ *       Compose 起不来时 {@link FallbackDock} 兜底，形状同一套）；</li>
+ *   <li>点 Dock 转发原生格子点击，宿主自己切页；Dock 显隐跟原生栏
+ *       setVisibility 同帧同步，视频格时原生藏栏则收成圆。</li>
+ * </ol>
+ *
+ * <p>每家样子一致：高 64dp、四格左右留白 40dp、五格 24dp、离底 8dp
+ * （{@link DockPrefs} 固定值），不跟原生栏高度/宽度走。
+ * 宿主差异只在 {@link Spec}：锚点 + 视频收起格。
+ */
+public final class UnifiedDock {
+
+    private UnifiedDock() {}
+
+    /** 一家的规格：锚点 + 视频收起。几何全宿主统一，不进规格。 */
+    public interface Spec {
+        String pkg();
+        String label();
+        /** 原生底栏类名（完全相等，或以 "."+该名结尾）。 */
+        String anchorClass();
+        /** 资源 id 名；null = 只认类名。 */
+        String anchorId();
+        /** 原生栏隐藏时收成圆（全屏视频区）还是跟着隐藏。 */
+        boolean collapseOnHide();
+        /** 锚点类名太通用时的附加校验（只看底栏自己的直接子格）。 */
+        default boolean validate(ViewGroup bar) { return true; }
+        /** 视频收起格下标；-1 = 不收起。原生栏隐藏且选中正是这格才收成圆。 */
+        default int collapseTab() { return -1; }
+        default String category() { return "工具"; }
+        default String shortName() { return "?"; }
+        default String desc() { return ""; }
+        default String sortKey() { return label(); }
+        default int accent() { return 0; }
+    }
+
+    private static volatile Spec spec;
+    private static volatile boolean installed;
+
+    /** 已藏起来的原生栏（背景写入钩子登记表：宿主写回底色直接吞）。 */
+    private static final Set<View> HIDDEN =
+            Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
+    private static final java.util.Map<View, Holder> HOLDERS =
+            Collections.synchronizedMap(new WeakHashMap<View, Holder>());
+
+    private static final class Holder {
+        View bar;
+        Activity act;
+        ViewGroup decor;
+        DockLayer layer;
+        View shield;
+        boolean live = true;
+        boolean hostVisible = true;
+        boolean collapsed;
+        boolean applying;
+        float origAlpha = 1f;
+        Drawable origBg;
+        int origHeight = ViewGroup.LayoutParams.WRAP_CONTENT;
+        boolean heightZeroed;
+        int barHeightPx;
+        List<View> cells = new ArrayList<>();
+        int selected;
+        Bitmap[] lastIcons;
+        String lastSignature = "";
+        int refreshGen;
+    }
+
+    // ------------------------------------------------------------------ install
+
+    public static synchronized void install(String pkg, ClassLoader cl, Spec s) {
+        if (s == null || !s.pkg().equals(pkg)) return;
+        spec = s;
+        Reload.register(() -> {
+            for (Holder h : new ArrayList<>(HOLDERS.values())) {
+                if (h != null) teardown(h, true);
+            }
+            HOLDERS.clear();
+        });
+        BgWriteHook.install(cl, v -> {
+            synchronized (HIDDEN) { return HIDDEN.contains(v); }
+        });
+        if (installed) return;
+        installed = true;
+        int n = 0;
+        n += hookAttach() ? 1 : 0;
+        n += hookDetach() ? 1 : 0;
+        n += hookVisibility() ? 1 : 0;
+        n += hookSelected() ? 1 : 0;
+        n += hookText() ? 1 : 0;
+        n += hookImage() ? 1 : 0;
+        if (n == 0) {
+            Glass.warn(s.label() + ":原生栏钩子一条没挂上，Dock 不生效");
+        } else {
+            Glass.log(s.label() + ":统一Dock钩子 挂上 " + n + "/6 锚点=" + s.anchorClass()
+                    + (s.anchorId() == null ? "" : "#" + s.anchorId()));
+        }
+    }
+
+    private static boolean hookAttach() {
+        return hookView("onAttachedToWindow", v -> onAttached(v));
+    }
+
+    private static boolean hookDetach() {
+        return hookView("onDetachedFromWindow", v -> {
+            Holder h = HOLDERS.get(v);
+            if (h != null) teardown(h, true);
+        });
+    }
+
+    private static boolean hookView(String name, Consumer<View> after) {
+        try {
+            Method m = View.class.getDeclaredMethod(name);
+            m.setAccessible(true);
+            Hooks.hook(m).intercept(chain -> {
+                Object r = chain.proceed(chain.getArgs().toArray());
+                try {
+                    Object self = chain.getThisObject();
+                    if (self instanceof View) after.accept((View) self);
+                } catch (Throwable ignored) {}
+                return r;
+            });
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 显隐跟原生：宿主藏栏 Dock 同帧藏（视频格收圆），宿主显栏 Dock 回来、原生栏仍藏。 */
+    private static boolean hookVisibility() {
+        try {
+            Method m = View.class.getMethod("setVisibility", int.class);
+            Hooks.hook(m).intercept(chain -> {
+                Object r = chain.proceed(chain.getArgs().toArray());
+                try {
+                    Object self = chain.getThisObject();
+                    if (self instanceof View) {
+                        Holder h = HOLDERS.get(self);
+                        if (h != null && !h.applying) syncVisibility(h);
+                    }
+                } catch (Throwable ignored) {}
+                return r;
+            });
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 选中跟原生：底栏直接子格 setSelected 就刷新 Dock 高亮与图标两态。 */
+    private static boolean hookSelected() {
+        try {
+            Method m = View.class.getMethod("setSelected", boolean.class);
+            Hooks.hook(m).intercept(chain -> {
+                Object r = chain.proceed(chain.getArgs().toArray());
+                try {
+                    Object self = chain.getThisObject();
+                    if (self instanceof View) {
+                        Holder h = holderOfCell((View) self);
+                        if (h != null) refreshSoon(h);
+                    }
+                } catch (Throwable ignored) {}
+                return r;
+            });
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 角标/标签跟原生：格子内 TextView 文字变化就刷新（只认已藏底栏的子树）。 */
+    private static boolean hookText() {
+        try {
+            Method m = TextView.class.getMethod("setText", CharSequence.class,
+                    TextView.BufferType.class);
+            Hooks.hook(m).intercept(chain -> {
+                Object r = chain.proceed(chain.getArgs().toArray());
+                try {
+                    Object self = chain.getThisObject();
+                    if (self instanceof View) {
+                        Holder h = holderOfDescendant((View) self);
+                        if (h != null) refreshSoon(h);
+                    }
+                } catch (Throwable ignored) {}
+                return r;
+            });
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 图标跟原生：格子内 ImageView 换图就刷新（头像/选中图/角标图都走这条）。 */
+    private static boolean hookImage() {
+        int n = 0;
+        n += hookImageMethod("setImageDrawable", Drawable.class) ? 1 : 0;
+        n += hookImageMethod("setImageResource", int.class) ? 1 : 0;
+        n += hookImageMethod("setImageBitmap", Bitmap.class) ? 1 : 0;
+        return n > 0;
+    }
+
+    private static boolean hookImageMethod(String name, Class<?> arg) {
+        try {
+            Method m = ImageView.class.getMethod(name, arg);
+            Hooks.hook(m).intercept(chain -> {
+                Object r = chain.proceed(chain.getArgs().toArray());
+                try {
+                    Object self = chain.getThisObject();
+                    if (self instanceof View) {
+                        Holder h = holderOfDescendant((View) self);
+                        if (h != null) refreshSoon(h);
+                    }
+                } catch (Throwable ignored) {}
+                return r;
+            });
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static Holder holderOfCell(View v) {
+        Object p = v.getParent();
+        return p instanceof View ? HOLDERS.get(p) : null;
+    }
+
+    /** 只往上走几层认是不是已藏底栏的后代，不扫页面。 */
+    private static Holder holderOfDescendant(View v) {
+        View cur = v;
+        for (int i = 0; i < 5 && cur != null; i++) {
+            Holder h = HOLDERS.get(cur);
+            if (h != null) return h;
+            Object p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ 认栏
+
+    private static boolean isBar(View v) {
+        Spec s = spec;
+        if (s == null || !(v instanceof ViewGroup)) return false;
+        String cls = v.getClass().getName();
+        String anchor = s.anchorClass();
+        if (anchor == null) return false;
+        if (!cls.equals(anchor) && !cls.endsWith("." + anchor)
+                && !cls.toLowerCase(java.util.Locale.ROOT)
+                        .equals(anchor.toLowerCase(java.util.Locale.ROOT))) {
+            return false;
+        }
+        if (s.anchorId() == null) return s.validate((ViewGroup) v);
+        try {
+            int id = v.getId();
+            if (id == View.NO_ID) return false;
+            String entry = v.getResources().getResourceEntryName(id);
+            return s.anchorId().equalsIgnoreCase(entry) && s.validate((ViewGroup) v);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void onAttached(View v) {
+        Holder existing = HOLDERS.get(v);
+        if (existing != null) {
+            syncVisibility(existing);
+            refreshSoon(existing);
+            return;
+        }
+        if (!isBar(v)) return;
+        try {
+            transform(v);
+        } catch (Throwable t) {
+            Glass.warnOnce("unified-" + spec.pkg(),
+                    spec.label() + ":统一Dock挂载失败，保留原生栏 " + t);
+        }
+    }
+
+    private static Activity activityOf(View v) {
+        Context c = v.getContext();
+        while (c instanceof ContextWrapper) {
+            if (c instanceof Activity) return (Activity) c;
+            c = ((ContextWrapper) c).getBaseContext();
+        }
+        return Glass.topActivity();
+    }
+
+    // ------------------------------------------------------------------ 改造
+
+    private static void transform(final View bar) {
+        Context ctx = bar.getContext();
+        if (ctx == null) return;
+        if (!DockPrefs.enabled(ctx) || !DockPrefs.hostEnabled(ctx, spec.pkg())) return;
+        Activity act = activityOf(bar);
+        if (act == null || act.getWindow() == null) return;
+        View decorView = act.getWindow().getDecorView();
+        if (!(decorView instanceof ViewGroup)) return;
+
+        // 同一窗口已有旧栏的 Dock（宿主重建底栏）：先拆旧的，玻璃只留一份。
+        for (Holder old : new ArrayList<>(HOLDERS.values())) {
+            if (old != null && old.decor == decorView && old.bar != bar) {
+                teardown(old, true);
+            }
+        }
+
+        final Holder h = new Holder();
+        h.bar = bar;
+        h.act = act;
+        h.decor = (ViewGroup) decorView;
+        h.hostVisible = bar.getVisibility() == View.VISIBLE;
+        h.origAlpha = bar.getAlpha();
+        h.origBg = bar.getBackground();
+        ViewGroup.LayoutParams lp = bar.getLayoutParams();
+        h.origHeight = lp == null ? ViewGroup.LayoutParams.WRAP_CONTENT : lp.height;
+        h.barHeightPx = bar.getHeight();
+
+        Consumer<String> log = m -> Glass.log(spec.label() + "玻璃 " + m);
+        IntConsumer onTab = i -> tapCell(h, i);
+        Runnable noop = () -> {};
+        Runnable onFeedExpand = () -> {
+            h.collapsed = false;
+            if (h.layer != null) h.layer.setFeedCollapsed(false);
+            showDock(h);
+        };
+        // 玻璃模糊采样：把窗口内容（除 Dock 自己和挡板外）画进 Kyant 图层。
+        // 原生栏 alpha=0，画进去也是透明的，底色不会回来。
+        Consumer<Canvas> painter = canvas -> paintHost(h, canvas);
+
+        DockLayer layer = IsoDock.create(act, log, onTab, noop, noop, noop,
+                onFeedExpand, painter);
+        if (layer == null) {
+            Glass.warn(spec.label() + ":Compose 渲染器没起来，改用兜底玻璃层");
+            layer = FallbackDock.create(act, log, onTab);
+        }
+        if (layer == null) {
+            Glass.warn(spec.label() + ":两套渲染器都没起来，保留原生底栏");
+            return;
+        }
+        h.layer = layer;
+
+        // 挡板：盖住原生栏那一条吃触摸，防点中看不见的原生格子；Dock 在它上面。
+        try {
+            View shield = new View(act);
+            shield.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            shield.setClickable(true);
+            h.decor.addView(shield, new FrameLayout.LayoutParams(0, 0));
+            h.shield = shield;
+        } catch (Throwable ignored) {}
+
+        try {
+            layer.view().setAlpha(0f); // 几何就绪前不显形，防首帧在顶部
+            h.decor.addView(layer.view(), new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+        } catch (Throwable t) {
+            Glass.warn(spec.label() + ":玻璃层挂不上窗口，保留原生栏 " + t);
+            teardown(h, false);
+            return;
+        }
+
+        HOLDERS.put(bar, h);
+        hideNativeBar(h);
+
+        bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (h.live && bar.getHeight() > 0) h.barHeightPx = bar.getHeight();
+            if (h.live) {
+                applyGeometry(h);
+                refreshSoon(h);
+            }
+        });
+        h.decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (h.live) applyGeometry(h);
+        });
+
+        refresh(h);
+        applyGeometry(h);
+        syncVisibility(h);
+        Glass.log(spec.label() + ":统一Dock已挂上，只留原生图标，藏原生栏去底色");
+        Evidence.ok("替换", 0L, "unified-dock", spec.label() + " 统一悬浮Dock");
+    }
+
+    /** 藏原生栏：透明 + 清底色 + 高度归零让内容铺底。宿主写回底色被写入钩子吞。 */
+    private static void hideNativeBar(Holder h) {
+        synchronized (HIDDEN) { HIDDEN.add(h.bar); }
+        h.applying = true;
+        try {
+            h.bar.setBackground(null);
+            h.bar.setAlpha(0f);
+            ViewGroup.LayoutParams lp = h.bar.getLayoutParams();
+            if (lp != null && lp.height != 0) {
+                if (!h.heightZeroed) h.origHeight = lp.height;
+                lp.height = 0;
+                h.bar.setLayoutParams(lp);
+                h.heightZeroed = true;
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            h.applying = false;
+        }
+    }
+
+    private static void restoreNativeBar(Holder h) {
+        synchronized (HIDDEN) { HIDDEN.remove(h.bar); }
+        h.applying = true;
+        try {
+            ViewGroup.LayoutParams lp = h.bar.getLayoutParams();
+            if (lp != null && h.heightZeroed) {
+                lp.height = h.origHeight;
+                h.bar.setLayoutParams(lp);
+                h.heightZeroed = false;
+            }
+            h.bar.setAlpha(h.origAlpha);
+            h.bar.setBackground(h.origBg);
+            h.bar.setVisibility(h.hostVisible ? View.VISIBLE : View.GONE);
+        } catch (Throwable ignored) {
+        } finally {
+            h.applying = false;
+        }
+    }
+
+    private static void teardown(Holder h, boolean restoreBar) {
+        h.live = false;
+        HOLDERS.remove(h.bar);
+        try {
+            if (h.layer != null) {
+                View v = h.layer.view();
+                if (v.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) v.getParent()).removeView(v);
+                }
+                h.layer.dispose();
+                h.layer = null;
+            }
+            if (h.shield != null && h.shield.getParent() instanceof ViewGroup) {
+                ((ViewGroup) h.shield.getParent()).removeView(h.shield);
+            }
+            h.shield = null;
+        } catch (Throwable ignored) {}
+        if (restoreBar) restoreNativeBar(h);
+    }
+
+    // ------------------------------------------------------------------ 显隐
+
+    private static void syncVisibility(Holder h) {
+        if (!h.live || h.layer == null) return;
+        h.hostVisible = h.bar.getVisibility() == View.VISIBLE;
+        if (h.hostVisible) {
+            hideNativeBar(h);
+            h.collapsed = false;
+            h.layer.setFeedCollapsed(false);
+            showDock(h);
+            applyGeometry(h);
+            refreshSoon(h);
+        } else if (canCollapse(h)) {
+            // 全屏视频：原生藏栏，Dock 收成左下角圆（动画在渲染层）。
+            h.collapsed = true;
+            showDock(h);
+            applyGeometry(h);
+            h.layer.setFeedCollapsed(true);
+        } else {
+            h.collapsed = false;
+            h.layer.setFeedCollapsed(false);
+            h.layer.view().setVisibility(View.GONE);
+            if (h.shield != null) h.shield.setVisibility(View.GONE);
+        }
+    }
+
+    private static void showDock(Holder h) {
+        if (h.layer == null) return;
+        h.layer.view().setVisibility(View.VISIBLE);
+        h.layer.view().setAlpha(1f);
+        if (h.shield != null) h.shield.setVisibility(View.VISIBLE);
+    }
+
+    private static boolean canCollapse(Holder h) {
+        return spec != null && spec.collapseOnHide() && spec.collapseTab() >= 0
+                && h.selected == spec.collapseTab();
+    }
+
+    // ------------------------------------------------------------------ 点击
+
+    /** 点 Dock = 点原生格子，宿主自己切页/播选中动画；随后有界逐帧刷新图标两态。 */
+    private static void tapCell(Holder h, int index) {
+        try {
+            List<View> cells = h.cells;
+            if (index < 0 || index >= cells.size()) return;
+            View cell = cells.get(index);
+            if (cell == null) return;
+            boolean ok = false;
+            try { ok = cell.performClick(); } catch (Throwable ignored) {}
+            if (!ok) {
+                // 格子本身不可点时合成一次触摸落到格子中心，走原生触摸链。
+                int w = Math.max(cell.getWidth(), 48);
+                int ht = Math.max(cell.getHeight(), h.barHeightPx > 0 ? h.barHeightPx : 48);
+                long now = android.os.SystemClock.uptimeMillis();
+                MotionEvent down = MotionEvent.obtain(now, now,
+                        MotionEvent.ACTION_DOWN, w / 2f, ht / 2f, 0);
+                MotionEvent up = MotionEvent.obtain(now, now + 60,
+                        MotionEvent.ACTION_UP, w / 2f, ht / 2f, 0);
+                try {
+                    cell.dispatchTouchEvent(down);
+                    cell.dispatchTouchEvent(up);
+                } finally {
+                    down.recycle();
+                    up.recycle();
+                }
+            }
+            h.selected = index;
+            refreshFrames(h, 36);
+        } catch (Throwable t) {
+            Glass.warnOnce("unified-tap-" + spec.pkg(),
+                    spec.label() + ":转发原生格子点击失败 " + t);
+        }
+    }
+
+    // ------------------------------------------------------------------ 刷新
+
+    private static void refreshSoon(Holder h) {
+        if (!h.live || h.layer == null) return;
+        int gen = ++h.refreshGen;
+        h.layer.view().postOnAnimation(() -> {
+            if (h.live && gen == h.refreshGen) refresh(h);
+        });
+    }
+
+    /** 点击后有界逐帧刷新：把原生选中动画的中间帧也取进来，帧数用完就停。 */
+    private static void refreshFrames(Holder h, int frames) {
+        if (!h.live || h.layer == null || frames <= 0) return;
+        h.layer.view().postOnAnimation(() -> {
+            if (!h.live) return;
+            refresh(h);
+            refreshFrames(h, frames - 1);
+        });
+    }
+
+    /**
+     * 从原生格子取图标/文字/角标/选中，喂统一 Dock。
+     * 只看底栏的直接子格和格子内部，不扫页面。
+     */
+    private static void refresh(Holder h) {
+        if (!h.live || h.layer == null || !(h.bar instanceof ViewGroup)) return;
+        try {
+            ViewGroup bar = (ViewGroup) h.bar;
+            List<View> cells = new ArrayList<>();
+            for (int i = 0; i < bar.getChildCount(); i++) {
+                View c = bar.getChildAt(i);
+                if (c != null && c.getVisibility() != View.GONE) cells.add(c);
+            }
+            if (cells.size() < 2) return;
+            h.cells = cells;
+
+            int selected = h.selected;
+            for (int i = 0; i < cells.size(); i++) {
+                if (cells.get(i).isSelected()) { selected = i; break; }
+            }
+            if (selected < 0 || selected >= cells.size()) selected = 0;
+            h.selected = selected;
+
+            String[] labels = new String[cells.size()];
+            Bitmap[] icons = new Bitmap[cells.size()];
+            int[] badges = new int[cells.size()];
+            String[] badgeTexts = new String[cells.size()];
+            boolean[] keepColor = new boolean[cells.size()];
+            StringBuilder sig = new StringBuilder();
+            sig.append(cells.size()).append('/').append(selected);
+            for (int i = 0; i < cells.size(); i++) {
+                CellInfo info = readCell(cells.get(i));
+                labels[i] = info.label;
+                icons[i] = info.icon;
+                badges[i] = info.badge;
+                badgeTexts[i] = info.badgeText;
+                keepColor[i] = true; // 原生图标原色，不重染
+                sig.append('|').append(labels[i]).append(':').append(badges[i])
+                        .append(':').append(badgeTexts[i])
+                        .append(':').append(icons[i] == null ? 0
+                                : System.identityHashCode(icons[i]));
+            }
+            // 图标位图每帧新画，签名只比文字/角标/选中/格数；图标本身靠
+            // setSelected/setText/setImage 钩子和点击逐帧刷新驱动，不靠签名拦。
+            String s = sig.toString();
+            boolean sameText = s.equals(h.lastSignature);
+            h.lastSignature = s;
+            h.lastIcons = icons;
+            if (sameText && h.layer.hasDrawn()) {
+                // 文字角标选中都没变：只同步选中（拖动高亮在渲染层自己走）。
+                h.layer.setTabs(labels, icons, selected);
+                return;
+            }
+            h.layer.setTabs(labels, icons, selected);
+            h.layer.setTabFills(icons, keepColor);
+            h.layer.setTabKeepLineColors(keepColor);
+            h.layer.setBadges(badges);
+            h.layer.setBadgeTexts(badgeTexts);
+            boolean dark = (h.act.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            h.layer.setAppearance(false, dark ? 2 : 1);
+            applyGeometry(h);
+        } catch (Throwable t) {
+            Glass.warnOnce("unified-refresh-" + spec.pkg(),
+                    spec.label() + ":取原生图标失败 " + t);
+        }
+    }
+
+    private static final class CellInfo {
+        String label = "";
+        Bitmap icon;
+        int badge;
+        String badgeText;
+    }
+
+    /**
+     * 读一格：图标取格内最大的 ImageView 原图（没有就裁格子上半部），
+     * 文字取格内最靠下的 TextView，角标取其余小 TextView 的数字/文字/红点。
+     * 只在格子内部找，不出格子。
+     */
+    private static CellInfo readCell(View cell) {
+        CellInfo info = new CellInfo();
+        List<ImageView> images = new ArrayList<>();
+        List<TextView> texts = new ArrayList<>();
+        collect(cell, images, texts, 0);
+
+        float d = cell.getResources().getDisplayMetrics().density;
+        ImageView best = null;
+        int bestArea = 0;
+        for (ImageView iv : images) {
+            if (iv.getVisibility() != View.VISIBLE || iv.getDrawable() == null) continue;
+            int area = Math.max(iv.getWidth(), iv.getDrawable().getIntrinsicWidth())
+                    * Math.max(iv.getHeight(), iv.getDrawable().getIntrinsicHeight());
+            if (area > bestArea) { bestArea = area; best = iv; }
+        }
+        if (best != null) {
+            info.icon = drawableBitmap(best.getDrawable(), (int) (48 * d));
+        }
+        if (info.icon == null) {
+            info.icon = cropCellIcon(cell);
+        }
+
+        TextView labelView = null;
+        for (TextView tv : texts) {
+            if (tv.getVisibility() != View.VISIBLE) continue;
+            CharSequence cs = tv.getText();
+            if (cs == null || cs.length() == 0) continue;
+            if (labelView == null || tv.getTop() >= labelView.getTop()) labelView = tv;
+        }
+        if (labelView != null) info.label = labelView.getText().toString();
+        if (info.label.isEmpty() && cell.getContentDescription() != null) {
+            info.label = cell.getContentDescription().toString();
+        }
+
+        for (TextView tv : texts) {
+            if (tv == labelView || tv.getVisibility() != View.VISIBLE) continue;
+            CharSequence cs = tv.getText();
+            String text = cs == null ? "" : cs.toString().trim();
+            if (text.isEmpty()) {
+                // 没文字的小可见 TextView 当红点（原生角标点）。
+                if (tv.getWidth() > 0 && tv.getWidth() <= 20 * d
+                        && tv.getHeight() > 0 && tv.getHeight() <= 20 * d
+                        && tv.getBackground() != null) {
+                    info.badge = -1;
+                }
+                continue;
+            }
+            if (text.equals(info.label)) continue;
+            Integer num = parseBadgeNumber(text);
+            if (num != null) {
+                info.badge = num;
+            } else if (text.length() <= 4) {
+                info.badge = -2;
+                info.badgeText = text;
+            }
+        }
+        return info;
+    }
+
+    private static Integer parseBadgeNumber(String text) {
+        try {
+            String t = text.replace("+", "").trim();
+            int v = Integer.parseInt(t);
+            if (v <= 0) return null;
+            return text.contains("+") || v > 99 ? 100 : v;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void collect(View v, List<ImageView> images,
+                                List<TextView> texts, int depth) {
+        if (v == null || depth > 4) return;
+        if (v instanceof ImageView) images.add((ImageView) v);
+        if (v instanceof TextView) texts.add((TextView) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                collect(g.getChildAt(i), images, texts, depth + 1);
+            }
+        }
+    }
+
+    private static Bitmap drawableBitmap(Drawable dr, int px) {
+        try {
+            int w = dr.getIntrinsicWidth();
+            int hgt = dr.getIntrinsicHeight();
+            if (w <= 0 || hgt <= 0) { w = px; hgt = px; }
+            float scale = Math.min(1f, px / (float) Math.max(w, hgt));
+            int bw = Math.max(1, Math.round(w * scale));
+            int bh = Math.max(1, Math.round(hgt * scale));
+            Bitmap bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+            Rect old = new Rect(dr.getBounds());
+            dr.setBounds(0, 0, bw, bh);
+            dr.draw(new Canvas(bmp));
+            dr.setBounds(old);
+            return bmp;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** 格内没有 ImageView（自绘格子）：把格子画出来裁上半图标区。 */
+    private static Bitmap cropCellIcon(View cell) {
+        try {
+            int w = cell.getWidth();
+            int hgt = cell.getHeight();
+            float d = cell.getResources().getDisplayMetrics().density;
+            if (w <= 0) w = (int) (56 * d);
+            if (hgt <= 0) hgt = (int) (56 * d);
+            Bitmap full = Bitmap.createBitmap(w, hgt, Bitmap.Config.ARGB_8888);
+            float oldAlpha = cell.getAlpha();
+            cell.setAlpha(1f);
+            cell.draw(new Canvas(full));
+            cell.setAlpha(oldAlpha);
+            int cropH = Math.min(hgt, (int) (36 * d));
+            int cropW = Math.min(w, (int) (44 * d));
+            int x = Math.max(0, (w - cropW) / 2);
+            if (cropW <= 0 || cropH <= 0) return full;
+            Bitmap icon = Bitmap.createBitmap(full, x, 0, cropW, cropH);
+            if (icon != full) full.recycle();
+            return icon;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------ 几何/采样
+
+    /** 统一几何：高 64dp、留白按格数、离底 8dp，全宿主一致。 */
+    private static void applyGeometry(Holder h) {
+        if (!h.live || h.layer == null) return;
+        try {
+            View overlay = h.layer.view();
+            int overlayW = overlay.getWidth();
+            int overlayH = overlay.getHeight();
+            if (overlayW <= 0) {
+                overlayW = h.act.getResources().getDisplayMetrics().widthPixels;
+            }
+            if (overlayH <= 0) {
+                overlayH = h.act.getResources().getDisplayMetrics().heightPixels;
+            }
+            float density = h.act.getResources().getDisplayMetrics().density;
+            int count = Math.max(2, h.cells.size());
+            int edge = (int) (DockPrefs.sideMarginDp(count) * density);
+            int pill = (int) (DockPrefs.HEIGHT_DP * density);
+            int gap = (int) (DockPrefs.BOTTOM_GAP_DP * density);
+            int available = overlayW - edge * 2;
+            if (available <= 0) return;
+
+            int[] overlayLoc = new int[2];
+            overlay.getLocationInWindow(overlayLoc);
+            int bottom = overlayH;
+            Rect visible = new Rect();
+            h.decor.getWindowVisibleDisplayFrame(visible);
+            int vb = visible.bottom - overlayLoc[1];
+            int nb = navBottom(h);
+            int hard = nb > 0 ? overlayH - nb : 0;
+            if (hard > 0 && (vb <= 0 || vb > hard)) vb = hard;
+            if (vb > 0) bottom = vb;
+
+            int top = bottom - gap - pill;
+            Rect tabs = new Rect(edge, top, edge + available, top + pill);
+            int pad = (int) (40f * density);
+            Rect region = new Rect(
+                    Math.max(0, edge - pad),
+                    Math.max(0, top - pad),
+                    Math.min(overlayW, edge + available + pad),
+                    Math.min(overlayH, top + pill + pad));
+            h.layer.setGeometry(region, tabs, new Rect());
+
+            if (h.shield != null) {
+                FrameLayout.LayoutParams lp =
+                        (FrameLayout.LayoutParams) h.shield.getLayoutParams();
+                int shTop = Math.max(0, top - gap);
+                int shHeight = Math.min(overlayH - shTop, pill + gap * 2);
+                if (lp.width != overlayW || lp.height != shHeight
+                        || lp.topMargin != shTop || lp.leftMargin != 0) {
+                    lp.width = overlayW;
+                    lp.height = shHeight;
+                    lp.topMargin = shTop;
+                    lp.leftMargin = 0;
+                    h.shield.setLayoutParams(lp);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static int navBottom(Holder h) {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsets wi = h.decor.getRootWindowInsets();
+                if (wi != null) {
+                    return wi.getInsets(WindowInsets.Type.navigationBars()).bottom;
+                }
+            } else {
+                WindowInsets wi = h.decor.getRootWindowInsets();
+                if (wi != null) return wi.getSystemWindowInsetBottom();
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    /**
+     * 玻璃采样画师：把窗口内容画进 Kyant 图层做实时模糊。
+     * 跳过 Dock 自己和挡板（画自己会递归/软件着色器崩），原生栏 alpha=0 不显形。
+     * 坐标是覆盖层坐标（渲染层已裁到采样区）。
+     */
+    static void paintHost(ViewGroup decor, View excludeA, View excludeB, Canvas canvas) {
+        if (decor == null) return;
+        int[] decorLoc = new int[2];
+        decor.getLocationInWindow(decorLoc);
+        for (int i = 0; i < decor.getChildCount(); i++) {
+            View child = decor.getChildAt(i);
+            if (child == null || child == excludeA || child == excludeB) continue;
+            if (child.getVisibility() != View.VISIBLE) continue;
+            int[] loc = new int[2];
+            child.getLocationInWindow(loc);
+            int save = canvas.save();
+            canvas.translate(loc[0] - decorLoc[0], loc[1] - decorLoc[1]);
+            try {
+                child.draw(canvas);
+            } catch (Throwable ignored) {}
+            canvas.restoreToCount(save);
+        }
+    }
+
+    private static void paintHost(Holder h, Canvas canvas) {
+        if (!h.live) return;
+        paintHost(h.decor, h.layer == null ? null : h.layer.view(), h.shield, canvas);
+    }
+
+    /** 热重载/前台恢复：已挂的 Dock 重新对齐刷新一次。 */
+    public static void attach(Activity a) {
+        if (a == null || spec == null) return;
+        for (Holder h : HOLDERS.values()) {
+            if (h != null && h.live) {
+                applyGeometry(h);
+                syncVisibility(h);
+                refreshSoon(h);
+            }
+        }
+    }
+}

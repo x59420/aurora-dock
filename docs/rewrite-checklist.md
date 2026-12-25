@@ -136,3 +136,28 @@ Instagram（`InstagramExtend` 恒 0 抬高分支 `classifyRaise`/`relProgress`/`
   Gradle 本地 daemon 失败，完整编译没验；真机一条没验。逐家 6 项仍全部未勾。
 - 仍缺：玻璃实时模糊采样（Kyant backdrop）没接，竖条和 Dock 都是半透明材质；
   微信顶栏玻璃没补。
+
+## 本地批次（2026-12-25 夜，未推送未发版）：只留原生图标进统一悬浮 Dock
+
+用户纠正 0.2.111：只是留原生图标，不是留整条原生栏。整栏留着所以每家
+样子不一样、底色还在。本批从 0.2.110 的统一 Dock 几何/玻璃接回：
+
+- 新增 `UnifiedDock.java`，删除 `NativeBarDock.java`（留整栏+聚拢+水滴面板整套）。
+  精确认栏（各家 Spec 锚点，钩 attach 拿实例）→ 藏原生栏（alpha 归零、
+  清背景且写入钩子拦写回、高度归零内容铺底）→ 只取原生格子的图标/文字/
+  角标/选中喂统一 Kyant 液态玻璃 Dock（IsoDock + hostPainter 实时采样模糊，
+  Compose 起不来 FallbackDock 兜底）→ 点 Dock 转发原生格子点击。
+- 统一几何全宿主一致：高 64dp、四格留白 40dp、五格 24dp、离底 8dp，
+  不跟原生栏尺寸走；Spec 的 clusterDp/liftDp 已删。
+- 显隐跟原生：钩原生栏 setVisibility 同帧同步；视频格（8 家 collapseTab）
+  原生藏栏收成圆（渲染层 setFeedCollapsed 动画），其余跟着隐藏。
+- 选中/角标/图标跟原生：钩格子 setSelected、格内 TextView.setText、
+  ImageView 换图刷新；点击后有界 36 帧刷新取选中动画中间帧。不轮询、
+  不扫页面（只看底栏直接子格与格子内部、采样画窗口内容）。
+- Muse 同步接 hostPainter 玻璃模糊（此前 painter=null 无模糊），
+  深浅色改跟系统 uiMode（此前写死深色）。
+- 抖音竖条保留（玻璃垫原生控件后）；微信顶栏玻璃仍未补。
+- 验证：全部 Java 文件语法解析通过；本地无 JDK/Gradle，完整编译没验；
+  真机一条没验，逐家 6 项仍全部未勾。已知风险：自绘格子图标靠裁格子上半部、
+  角标靠格内小 TextView 识别、高度归零对个别父布局的影响，都要真机看。
+- 版本 0.2.111 → 0.2.112（versionCode 312）。
