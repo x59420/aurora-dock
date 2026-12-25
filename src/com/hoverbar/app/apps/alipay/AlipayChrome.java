@@ -632,7 +632,7 @@ public final class AlipayChrome {
         restoreValues(v, sv);
     }
 
-    /** 还原全部记账：已扩链 + 占位条 + 锚底抬高。返回链还原数。 */
+    /** 还原全部记账：已扩链 + 占位条。返回链还原数。 */
     private static int restoreAll(State st) {
         int n = 0;
         Iterator<Map.Entry<View, Saved>> it = st.saved.entrySet().iterator();

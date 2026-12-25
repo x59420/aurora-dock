@@ -91,7 +91,7 @@ public final class YoutubeChrome {
             // 首页进直播（2026-12-22 用户）：选中格还停在首页，下面这套
             // 「主 tab 列表 padding 补偿」会把直播聊天列表当首页信息流，
             // 给它补一个 Dock 高的 paddingBottom —— 弹幕/聊天层整层被
-            // 抬高、底部空出一截，键盘弹起时更明显。直播页一律不补，
+            // 顶上去了、底部空出一截，键盘弹起时更明显。直播页一律不补，
             // 以前补过的当场还原，聊天层回原生位置。
             if (liveWatchOpen(act, bar.getRootView())) {
                 restoreYouPad();

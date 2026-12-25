@@ -82,8 +82,8 @@ public final class MomoAdapter extends HostAdapter {
     @Override public boolean legacyLayout() { return MomoSweep.legacyLayout(); }
 
     // ---- 页面规则 ----
-    // 干净重写：按钮一律保留原生位置，模块不移动/抬高/隐藏宿主控件；
-    // 这里只留窗口链处理，悬浮按钮抬高已整套删除。
+    // 干净重写：按钮一律保留原生位置，模块不移动宿主控件；
+    // 这里只留窗口链处理。
     @Override
     public void applyChrome(android.app.Activity act, android.view.ViewGroup bar, int origBarH) {
         MomoWindowChain.apply(act, bar);
