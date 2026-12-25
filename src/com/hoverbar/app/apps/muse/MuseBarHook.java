@@ -1,10 +1,5 @@
 package com.hoverbar.app.apps.muse;
 
-import android.app.Activity;
-import android.os.SystemClock;
-import android.view.View;
-import android.view.ViewGroup;
-
 import com.hoverbar.app.Evidence;
 import com.hoverbar.app.Glass;
 import com.hoverbar.app.Hooks;
@@ -13,77 +8,245 @@ import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Muse（com.facebook.aura）底栏探针 —— **钩子方式**，不遍历视图树。
+ * Muse（com.facebook.aura）底栏钩子 —— 精确钩 composable，不遍历视图树。
  *
- * Muse 是整屏 Compose 宿主，底栏不是 View（没有类名#资源 id 可认，视图树里也找不到），
- * 所以认栏改成钩住底栏的 composable：
+ * 拆官方包 21.0.0.28.138 核对（jadx）：
+ *   · X/1Fu.A05 是**整条**固定底栏（testTag=hatch-fixed-nav-bar），不是单格：
+ *     参数 = (Composer, Modifier, 选中key, 全局Function0, 全局Function0, FFF, II)。
+ *     旧版把 args[3] 当每格点击回调记——那是全局回调，点哪格都不切页（真机实证）。
+ *   · X/1Fu.A03 才是单格：(Composer, Modifier, C0OE, 导航X/15o, tab枚举X/1DA,
+ *     角标, 长按Function0, Function0, Function0, alpha, II, selected)。
+ *     原生点击 = C0OE.Anw(26) 后调 X/1Fu.A07(导航, tab, fn, fn2, selected, false)。
+ *   · X/1Fu.A04 是 space 格；X/2UG.A03(Modifier, Shape, 颜色) 是 pill 背景 modifier。
+ *   · X/10V pill 宿主 lambda 捕获 pillVisible(3)/sidePanelController(4)/
+ *     parkedOffsetPx(5)/sidePanelHidesPill(10)/isSidePanelShowing(11)；
+ *     侧栏打开时原生 pill 不是消失，是随 X/1Je.A00() 的偏移量右移
+ *     （X/10W offset lambda：pillVisible 时 x=controller.A00()）。
  *
- *   1. 底栏单格：com.facebook.aura.tabs 的固定底栏（testTag=hatch-fixed-nav-bar），
- *      21.0.0.28.138 混淆后是 X/1Fu->A05（参数里带 AuraTabRootNavKey）。
- *   2. 底栏宿主：AuraTabBarHostKt.AuraTabBarHost() 混淆后是 X/19G->A00，
- *      一格一次调用，参数里同样带 AuraTabRootNavKey。
- *
- * 两个签名里都有没混淆的 com.facebook.aura.navigation.AuraTabRootNavKey，
- * 所以找法 = 「在锚点类里找参数列表带 AuraTabRootNavKey 的方法」，不硬拼混淆后的方法名。
- * 版本更新后类名变了：重新拆包改下面两个常量（见 docs/anchors/muse.md）。
- *
- * 本版只做探针 + 记信号（不压原生栏、不动布局）：
- *   · 钩子真命中了记一行详细日志 + Evidence「认栏」；
- *   · 没挂上 / 没命中记警告（详细日志关着也进上传日志），不静默；
- *   · 记下最后一次命中时刻，给下一步接 Dock 用。
+ * 做法：整条栏照常 compose（拿每格真回调/选中），只压掉单格绘制与 pill 背景
+ * （IN_BAR 期间），玻璃 Dock 接替显示；点 Dock 调原生 A07 切页。
+ * 侧栏：钩 X/1Je.A00() 读原生右移量，Dock 同步右移，不消失。
  */
 public final class MuseBarHook {
 
     private MuseBarHook() {}
 
-    /** 21.0.0.28.138 实测（拆包）：底栏宿主 composable 所在类。 */
+    private static final String CLS_BAR = "X.1Fu";
     private static final String CLS_BAR_HOST = "X.19G";
-    /** 21.0.0.28.138 实测（拆包）：固定底栏单格 composable 所在类。 */
-    private static final String CLS_TAB_ITEM = "X.1Fu";
-
+    private static final String CLS_PILL_LAMBDA = "X.10V";
+    private static final String CLS_BG = "X.2UG";
+    private static final String CLS_PANEL = "X.1Je";
     private static final String KEY_PARAM = "AuraTabRootNavKey";
 
-    /**
-     * 原生 pill 宿主 lambda（21.0.0.28.138 拆包实测 X/10V）：捕获
-     * $pillVisible / $sidePanelHidesPill / $isSidePanelShowing。
-     * 构造参数下标 3=pillVisible、10=sidePanelHidesPill、11=isSidePanelShowing
-     * （jadx 核对字段赋值顺序）。侧栏打开时宿主自己藏 pill，Dock 跟随藏，
-     * 不再残留在侧栏上面。版本更新后类名/参数序变了重新拆包改这里。
-     */
-    private static final String CLS_PILL_LAMBDA = "X.10V";
+    private static final AtomicInteger BAR_HITS = new AtomicInteger();
+    private static final AtomicInteger CELL_HITS = new AtomicInteger();
+    private static final AtomicInteger BG_STRIPPED = new AtomicInteger();
 
-    private static final AtomicInteger HOST_HITS = new AtomicInteger();
-    private static final AtomicInteger ITEM_HITS = new AtomicInteger();
-
-    private static volatile long lastHostHitAt = 0L;
-    private static volatile long lastItemHitAt = 0L;
-    private static volatile String lastKeyClass = "";
+    /** 正在 compose 整条底栏（同线程同步嵌套）：只在这期间压格子/背景。 */
+    private static final ThreadLocal<Integer> IN_BAR = new ThreadLocal<Integer>();
 
     private static volatile boolean installed = false;
     private static volatile int hooked = 0;
+    private static volatile long lastBarHitAt = 0L;
+    private static volatile String lastKeyClass = "";
 
-    /** 装钩子（一个进程一次）。返回挂上了几条。 */
+    static int bgStripped() { return BG_STRIPPED.get(); }
+    static int cellHits() { return CELL_HITS.get(); }
+
+    private static boolean inBar() {
+        Integer d = IN_BAR.get();
+        return d != null && d.intValue() > 0;
+    }
+
     public static synchronized int install(ClassLoader cl) {
         if (installed) return hooked;
         installed = true;
         int n = 0;
-        n += hookByKeyParam(cl, CLS_BAR_HOST, "底栏宿主", HOST_HITS, true);
-        n += hookByKeyParam(cl, CLS_TAB_ITEM, "底栏单格", ITEM_HITS, false);
+        n += hookBar(cl);
+        n += hookCells(cl);
+        n += hookBackground(cl);
+        n += hookPanelOffset(cl);
         hookPillVisibility(cl);
         hooked = n;
-        Glass.log("Muse:底栏钩子 挂上 " + n + "/2（钩子方式探针·不遍历视图树） 锚点="
-                + CLS_BAR_HOST + "#" + CLS_TAB_ITEM);
+        Glass.log("Muse:底栏钩子 挂上 " + n + "/4（整条栏/单格/背景/侧栏偏移）");
         if (n == 0) {
             Glass.warnOnce("muse-bar-hook-miss",
-                    "Muse:底栏钩子 挂上 0/2 锚点类没找到（版本可能变了） 包=" + MuseAssets.PKG);
-            Evidence.fail("认栏", 0L, "钩子", "锚点类没找到 " + CLS_BAR_HOST + "/" + CLS_TAB_ITEM);
+                    "Muse:底栏钩子 挂上 0/4 锚点类没找到（版本可能变了） 包=" + MuseAssets.PKG);
+            Evidence.fail("认栏", 0L, "钩子", "锚点类没找到 " + CLS_BAR);
         }
         return n;
     }
 
     public static boolean installed() { return installed && hooked > 0; }
 
-    /** 钩 pill lambda 构造器，读原生显隐信号喂控制器（不扫页面、不轮询）。 */
+    public static long sinceLastBarMs() {
+        long t = lastBarHitAt;
+        if (t == 0L) return Long.MAX_VALUE;
+        return android.os.SystemClock.uptimeMillis() - t;
+    }
+
+    public static String lastKeyClass() { return lastKeyClass; }
+
+    /** 整条栏 A05：照常 compose，只标记 IN_BAR 并记选中 key。 */
+    private static int hookBar(ClassLoader cl) {
+        try {
+            Class<?> c = Class.forName(CLS_BAR, false, cl);
+            Method target = null;
+            for (Method m : c.getDeclaredMethods()) {
+                if (m.getParameterCount() == 10 && m.toString().contains(KEY_PARAM)) {
+                    target = m;
+                    break;
+                }
+            }
+            if (target == null) {
+                Glass.warnOnce("muse-bar-nomethod", "Muse:整条栏钩子 找不到10参带key方法 类=" + CLS_BAR);
+                return 0;
+            }
+            target.setAccessible(true);
+            Hooks.hook(target).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                try {
+                    int hit = BAR_HITS.incrementAndGet();
+                    lastBarHitAt = android.os.SystemClock.uptimeMillis();
+                    if (args != null && args.length > 2 && args[2] != null) {
+                        lastKeyClass = args[2].getClass().getName();
+                        MuseDockController.noteHostKey(args[2]);
+                    }
+                    if (hit == 1) {
+                        Glass.log("Muse:底栏探针 整条栏命中#1 key=" + lastKeyClass);
+                        Evidence.ok("认栏", 0L, "钩子/" + CLS_BAR + ".A05", "整条栏 " + lastKeyClass);
+                    }
+                } catch (Throwable ignored) {
+                }
+                Integer d = IN_BAR.get();
+                IN_BAR.set(Integer.valueOf(d == null ? 1 : d.intValue() + 1));
+                try {
+                    return chain.proceed(args);
+                } finally {
+                    int nd = IN_BAR.get().intValue() - 1;
+                    if (nd <= 0) IN_BAR.remove(); else IN_BAR.set(Integer.valueOf(nd));
+                }
+            });
+            return 1;
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-bar-fail", "Muse:整条栏钩子 挂不上 类=" + CLS_BAR + " " + t);
+            return 0;
+        }
+    }
+
+    /** 单格 A03（13参，tab枚举在下标4）+ space格 A04（19参）：栏内压绘制，记真回调。 */
+    private static int hookCells(ClassLoader cl) {
+        int n = 0;
+        try {
+            Class<?> c = Class.forName(CLS_BAR, false, cl);
+            for (Method m : c.getDeclaredMethods()) {
+                final int pc = m.getParameterCount();
+                if (pc == 13 && m.getParameterTypes()[4].getName().equals("X.1DA")) {
+                    m.setAccessible(true);
+                    Hooks.hook(m).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        if (inBar() && MuseDockController.suppressNative()) {
+                            try {
+                                CELL_HITS.incrementAndGet();
+                                MuseDockController.noteCell(args);
+                            } catch (Throwable ignored) {
+                            }
+                            return null;
+                        }
+                        return chain.proceed(args);
+                    });
+                    n++;
+                } else if (pc == 19) {
+                    m.setAccessible(true);
+                    Hooks.hook(m).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        if (inBar() && MuseDockController.suppressNative()) {
+                            Glass.warnOnce("muse-space-cell",
+                                    "Muse:底栏有space格（不在5格Dock里）已压绘制");
+                            return null;
+                        }
+                        return chain.proceed(args);
+                    });
+                    n++;
+                }
+            }
+            if (n == 0) {
+                Glass.warnOnce("muse-cell-nomethod", "Muse:单格钩子 找不到A03/A04 类=" + CLS_BAR);
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-cell-fail", "Muse:单格钩子 挂不上 类=" + CLS_BAR + " " + t);
+        }
+        return n > 0 ? 1 : 0;
+    }
+
+    /** pill 背景 modifier X/2UG.A03(Modifier,Shape,long)：栏内剥掉，底色不画。 */
+    private static int hookBackground(ClassLoader cl) {
+        try {
+            Class<?> c = Class.forName(CLS_BG, false, cl);
+            Method target = null;
+            for (Method m : c.getDeclaredMethods()) {
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length == 3 && pt[2] == long.class) {
+                    target = m;
+                    break;
+                }
+            }
+            if (target == null) {
+                Glass.warnOnce("muse-bg-nomethod", "Muse:背景钩子 找不到A03 类=" + CLS_BG + " pill底色可能还在");
+                return 0;
+            }
+            target.setAccessible(true);
+            Hooks.hook(target).intercept(chain -> {
+                Object[] args = chain.getArgs().toArray();
+                if (inBar() && MuseDockController.suppressNative()) {
+                    if (BG_STRIPPED.incrementAndGet() == 1) {
+                        Glass.log("Muse:pill背景已剥（底色不画）");
+                    }
+                    return args[0];
+                }
+                return chain.proceed(args);
+            });
+            return 1;
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-bg-fail", "Muse:背景钩子 挂不上 类=" + CLS_BG + " " + t + " pill底色可能还在");
+            return 0;
+        }
+    }
+
+    /** 侧栏控制器 X/1Je.A00()：原生 pill 右移量（px），Dock 同步右移。 */
+    private static int hookPanelOffset(ClassLoader cl) {
+        try {
+            Class<?> c = Class.forName(CLS_PANEL, false, cl);
+            Method target = null;
+            for (Method m : c.getDeclaredMethods()) {
+                if (m.getParameterCount() == 0 && m.getReturnType() == float.class) {
+                    target = m;
+                    break;
+                }
+            }
+            if (target == null) {
+                Glass.warnOnce("muse-panel-nomethod", "Muse:侧栏偏移钩子 找不到A00 类=" + CLS_PANEL);
+                return 0;
+            }
+            target.setAccessible(true);
+            Hooks.hook(target).intercept(chain -> {
+                Object r = chain.proceed(chain.getArgs().toArray());
+                try {
+                    if (r instanceof Number) {
+                        MuseDockController.notePanelOffset(((Number) r).floatValue());
+                    }
+                } catch (Throwable ignored) {
+                }
+                return r;
+            });
+            return 1;
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-panel-fail", "Muse:侧栏偏移钩子 挂不上 类=" + CLS_PANEL + " " + t);
+            return 0;
+        }
+    }
+
+    /** pill 宿主 lambda 构造器：pillVisible 决定显隐；侧栏只右移不消失。 */
     private static void hookPillVisibility(ClassLoader cl) {
         try {
             Class<?> c = Class.forName(CLS_PILL_LAMBDA, false, cl);
@@ -98,8 +261,7 @@ public final class MuseBarHook {
             }
             if (target == null) {
                 Glass.warnOnce("muse-pill-ctor",
-                        "Muse:pill显隐钩子 构造签名对不上 类=" + CLS_PILL_LAMBDA
-                                + " 侧栏打开时Dock可能残留");
+                        "Muse:pill显隐钩子 构造签名对不上 类=" + CLS_PILL_LAMBDA);
                 return;
             }
             target.setAccessible(true);
@@ -109,10 +271,9 @@ public final class MuseBarHook {
                     boolean pillVisible = Boolean.TRUE.equals(args[3]);
                     boolean hidesPill = Boolean.TRUE.equals(args[10]);
                     boolean panelShowing = Boolean.TRUE.equals(args[11]);
-                    boolean visible = pillVisible && !(panelShowing && hidesPill);
-                    MuseDockController.noteNativeVisible(visible,
+                    MuseDockController.noteNativeVisible(pillVisible,
                             "pillVisible=" + pillVisible + " 侧栏=" + panelShowing
-                                    + " 侧栏藏pill=" + hidesPill);
+                                    + " 侧栏藏pill=" + hidesPill + "（侧栏只右移不藏）");
                 } catch (Throwable ignored) {
                 }
                 return chain.proceed(chain.getArgs().toArray());
@@ -120,88 +281,7 @@ public final class MuseBarHook {
             Glass.log("Muse:pill显隐钩子 已挂 类=" + CLS_PILL_LAMBDA);
         } catch (Throwable t) {
             Glass.warnOnce("muse-pill-hook",
-                    "Muse:pill显隐钩子 挂不上 类=" + CLS_PILL_LAMBDA + " " + t
-                            + " 侧栏打开时Dock可能残留");
+                    "Muse:pill显隐钩子 挂不上 类=" + CLS_PILL_LAMBDA + " " + t);
         }
     }
-
-    /** 底栏最近一次被 compose 的间隔（毫秒）。没命中过返回 Long.MAX_VALUE。 */
-    public static long sinceLastBarMs() {
-        long t = Math.max(lastHostHitAt, lastItemHitAt);
-        if (t == 0L) return Long.MAX_VALUE;
-        return SystemClock.uptimeMillis() - t;
-    }
-
-    public static String lastKeyClass() { return lastKeyClass; }
-
-    /**
-     * 在锚点类里找「参数列表带 AuraTabRootNavKey」的方法并拦。
-     * 方法签名（21.0.0.28.138）：
-     *   X/19G->A00(LX/3FT;LX/3du;Lcom/facebook/aura/navigation/AuraTabRootNavKey;LX/194;IIZ)V
-     *   X/1Fu->A05(LX/3FT;LX/3du;Lcom/facebook/aura/navigation/AuraTabRootNavKey;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;FFFII)V
-     */
-    private static int hookByKeyParam(final ClassLoader cl, String clsName, final String label,
-                                      final AtomicInteger counter, final boolean isHost) {
-        try {
-            Class<?> c = Class.forName(clsName, false, cl);
-            Method target = null;
-            for (Method m : c.getDeclaredMethods()) {
-                String desc = m.toString();
-                if (!desc.contains(KEY_PARAM)) continue;
-                // 只认 composable：参数里带 Compose 的 Composer（看方法参数个数 > 5 同形）。
-                if (m.getParameterCount() < 6) continue;
-                target = m;
-                break;
-            }
-            if (target == null) {
-                Glass.warnOnce("muse-hook-nomethod|" + clsName,
-                        "Muse:" + label + "钩子 找不到带 " + KEY_PARAM + " 的方法 类=" + clsName);
-                return 0;
-            }
-            target.setAccessible(true);
-            final String sig = clsName + "#" + target.getName() + "(" + target.getParameterCount() + "参)";
-            Hooks.hook(target).intercept(chain -> {
-                try {
-                    Object[] args = chain.getArgs().toArray();
-                    int hit = counter.incrementAndGet();
-                    if (!isHost) {
-                        // 底栏单格：把 key / 点击回调记给控制器；Dock 活着时这一格不画（藏原生栏）。
-                        MuseDockController.noteItem(args);
-                    } else if (args != null && args.length > 2) {
-                        // 底栏宿主的 key = 真实选中格。
-                        MuseDockController.noteHostKey(args[2]);
-                    }
-                    long now = SystemClock.uptimeMillis();
-                    if (isHost) lastHostHitAt = now; else lastItemHitAt = now;
-                    // 第 3 个参数是 AuraTabRootNavKey 那一格的 key
-                    if (args != null && args.length > 2 && args[2] != null) {
-                        lastKeyClass = args[2].getClass().getName();
-                    }
-                    if (isHost && hit <= 5) {
-                        Glass.log("Muse:底栏探针 " + label + " 命中#" + hit + " 来源=钩子/" + sig
-                                + " key=" + lastKeyClass);
-                    }
-                    if (isHost && hit == 1) {
-                        Evidence.ok("认栏", 0L, "钩子/" + sig, label + " " + lastKeyClass);
-                    }
-                    if (!isHost && (hit == 1 || hit == 5 || hit == 10)) {
-                        Glass.log("Muse:底栏探针 " + label + " 命中#" + hit + " 来源=钩子/" + sig
-                                + " key=" + lastKeyClass);
-                    }
-                } catch (Throwable ignored) {
-                }
-                if (!isHost && MuseDockController.suppressNative()) {
-                    // Dock 已挂上：原生底栏单格不画（等同藏原生栏），由玻璃层接替。
-                    return null;
-                }
-                return chain.proceed(chain.getArgs().toArray());
-            });
-            return 1;
-        } catch (Throwable t) {
-            Glass.warnOnce("muse-hook-fail|" + clsName,
-                    "Muse:" + label + "钩子 挂不上 类=" + clsName + " " + t);
-            return 0;
-        }
-    }
-
 }

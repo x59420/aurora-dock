@@ -1,5 +1,6 @@
 package com.hoverbar.app.apps.tencentpioneer;
 
+import android.graphics.Color;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -55,7 +56,7 @@ public final class TxfBaseColor {
         final State state = st;
         final int gen = ++state.generation;
         state.cleared = 0;
-        recheck(bar, decor, selected, state, gen, 24);
+        recheck(bar, decor, selected, state, gen, 60);
     }
 
     public static void onTeardown(View bar) {
@@ -77,6 +78,10 @@ public final class TxfBaseColor {
 
     private static void apply(View bar, ViewGroup decor, State state) {
         try {
+            // 导航栏底色切页回来（用户真机：首页干净、切页后导航栏底色在、
+            // 回首页也有）：上一版复查只清根背景/Pager，没重压导航栏，
+            // 宿主切页写回的导航栏色/对比度保护没人压。切页后逐帧重压。
+            UnifiedDock.reapplyTransparentNavExternal(bar);
             Object po = bar.getParent();
             if (!(po instanceof ViewGroup)) return;
             ViewGroup root = (ViewGroup) po;
@@ -212,13 +217,17 @@ public final class TxfBaseColor {
             }
             boolean rootClear = root.getBackground() == null;
             boolean paved = pagerBottom >= screenH - 2;
+            int nav = UnifiedDock.reapplyTransparentNavExternal(bar);
+            boolean navClear = nav == Color.TRANSPARENT;
             String detail = "格=" + selected
                     + " 根背景=" + (rootClear ? "已清" : "还在")
                     + " Pager底=" + pagerBottom + "/" + screenH
                     + " 页底=" + pageBottom
                     + " 页下内边距=" + pagePad
+                    + " 导航栏=" + (navClear ? "透明"
+                            : "未透明(0x" + Integer.toHexString(nav) + ")")
                     + " 本次清=" + state.cleared + "层";
-            if (rootClear && paved) {
+            if (rootClear && paved && navClear) {
                 Glass.log("腾讯先锋:底色复查通过 " + detail);
             } else {
                 Glass.warn("腾讯先锋:底色复查没去净 " + detail);

@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.momo;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -23,4 +26,11 @@ public final class MomoSpec implements UnifiedDock.Spec {
     @Override public String desc() { return "原生底栏"; }
     @Override public String sortKey() { return "MM"; }
     @Override public int accent() { return 0xFF1A1A1A; }
+    // 底色：包装层 maintab_bottom_container 背景/分隔线 + 内容铺底，切页复查（MomoBaseColor）。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        MomoBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        MomoBaseColor.onTeardown(bar);
+    }
 }

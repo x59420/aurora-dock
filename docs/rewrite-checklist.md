@@ -184,3 +184,5 @@ Instagram（`InstagramExtend` 恒 0 抬高分支 `classifyRaise`/`relProgress`/`
   侧栏后 Dock 残留根因=Dock 在 decor 最上层，改钩宿主 pill lambda（X/10V 构造参数
   pillVisible/sidePanelHidesPill/isSidePanelShowing）跟原生显隐，变化日志带实测。
   其它家不动。真机未验，逐家6项仍未勾；Muse 底色去净与否未验。
+- 2026-12-26 只修 Muse 0.2.120（versionCode 320，本地未推送）：点击没接上根因=A05整条栏args[3]全局回调记成每格点击；改钩A03单格记真回调、点Dock调原生A07。底色=pill背景modifier栏内剥掉+导航栏透明实测日志。侧栏=跟X/1Je.A00()右移不消失。真机未验，逐家6项仍未勾。
+- 2026-12-26 只修腾讯先锋/丝目/陌陌 0.2.121（versionCode 321，本地未推送）：腾讯先锋切页逐帧重压导航栏+60帧复查+导航栏实测日志；丝目取消停采改采样垫页面底色（模糊回来）、图标取 TextView 复合图、内容伸屏底+下内边距55dp保卡片位置+页面底色延伸、Dock贴物理底；陌陌新增 MomoBaseColor 清包装层maintab_bottom_container背景/分隔线+内容铺底保高+导航栏重压。真机未验，逐家6项仍未勾。

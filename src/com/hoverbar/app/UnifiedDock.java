@@ -70,6 +70,8 @@ public final class UnifiedDock {
         default void onSelectedChanged(View bar, ViewGroup decor, int selected) {}
         /** Dock 拆除前回调（还原本家改过的层）；默认什么都不做。 */
         default void onTeardown(View bar) {}
+        /** 宿主全屏 edge-to-edge、原生栏贴物理屏底时 Dock 也贴物理底（不被导航栏 inset 抬高）。 */
+        default boolean dockAtPhysicalBottom() { return false; }
         default String category() { return "工具"; }
         default String shortName() { return "?"; }
         default String desc() { return ""; }
@@ -117,6 +119,8 @@ public final class UnifiedDock {
         final java.util.Map<View, int[]> padSaved = new WeakHashMap<>();
         View pulledContent;
         boolean noPull;
+        int paintFillColor;
+        final java.util.Map<View, Drawable> bgSetSaved = new WeakHashMap<>();
         boolean navSaved;
         int origNavColor;
         int origNavDivider;
@@ -321,8 +325,16 @@ public final class UnifiedDock {
     }
 
     private static Holder holderOfCell(View v) {
-        Object p = v.getParent();
-        return p instanceof View ? HOLDERS.get(p) : null;
+        // 格子可能在内层容器里（腾讯先锋 TabLayout）：往上走几层认栏，不扫页面。
+        View cur = v;
+        for (int i = 0; i < 4 && cur != null; i++) {
+            Object p = cur.getParent();
+            if (!(p instanceof View)) return null;
+            Holder h = HOLDERS.get(p);
+            if (h != null) return h;
+            cur = (View) p;
+        }
+        return null;
     }
 
     /** 只往上走几层认是不是已藏底栏的后代，不扫页面。 */
@@ -751,6 +763,10 @@ public final class UnifiedDock {
                 } catch (Throwable ignored) {}
             }
             h.padSaved.clear();
+            for (java.util.Map.Entry<View, Drawable> e : h.bgSetSaved.entrySet()) {
+                try { e.getKey().setBackground(e.getValue()); } catch (Throwable ignored) {}
+            }
+            h.bgSetSaved.clear();
             h.pulledContent = null;
             if (h.navSaved && h.act != null && h.act.getWindow() != null) {
                 Window w = h.act.getWindow();
@@ -922,6 +938,62 @@ public final class UnifiedDock {
             }
         }
         h.pulledContent = null;
+    }
+
+    /**
+     * 本家机制内容铺底保原生位置：内容层下边距归零伸到屏底，但下内边距
+     * 补回原生栏那截，子页面高度/卡片位置不变；内容层背景设为页面底色，
+     * Dock 后面那条是页面底色延伸，不是窗口底色。原值记账拆时还。
+     */
+    public static void paveContentWithPaddingExternal(View bar, View content,
+                                                      int bottomPadPx, int bgColor) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || content == null) return;
+        h.noPull = true;
+        try {
+            ViewGroup.LayoutParams lp = content.getLayoutParams();
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                if (!h.marginSaved.containsKey(content)) {
+                    h.marginSaved.put(content, new int[]{mlp.bottomMargin});
+                }
+                if (mlp.bottomMargin != 0) {
+                    mlp.bottomMargin = 0;
+                    content.setLayoutParams(mlp);
+                }
+            }
+            if (!h.padSaved.containsKey(content)) {
+                h.padSaved.put(content, new int[]{content.getPaddingBottom(),
+                        content instanceof ViewGroup
+                                && ((ViewGroup) content).getClipToPadding() ? 1 : 0});
+            }
+            if (content.getPaddingBottom() != bottomPadPx) {
+                content.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
+                        content.getPaddingRight(), bottomPadPx);
+            }
+            if (content instanceof ViewGroup) {
+                ((ViewGroup) content).setClipToPadding(false);
+            }
+            if (bgColor != 0) {
+                if (!h.bgSetSaved.containsKey(content)) {
+                    h.bgSetSaved.put(content, content.getBackground());
+                }
+                Drawable cur = content.getBackground();
+                if (!(cur instanceof android.graphics.drawable.ColorDrawable)
+                        || ((android.graphics.drawable.ColorDrawable) cur).getColor() != bgColor) {
+                    h.applying = true;
+                    try { content.setBackgroundColor(bgColor); }
+                    finally { h.applying = false; }
+                }
+            }
+            h.pulledContent = content;
+        } catch (Throwable ignored) {}
+    }
+
+    /** 本家机制采样垫色：视频面画不进采样层留黑洞时，先垫页面底色再画，玻璃有模糊不发黑。 */
+    public static void setPaintFillExternal(View bar, int color) {
+        Holder h = HOLDERS.get(bar);
+        if (h != null) h.paintFillColor = color;
     }
 
     private static void restoreNativeBar(Holder h) {
@@ -1161,6 +1233,21 @@ public final class UnifiedDock {
             info.icon = drawableBitmap(best.getDrawable(), (int) (48 * d));
         }
         if (info.icon == null) {
+            // 丝目格子只有 TextView，图标是文字的复合图（drawableTop），没有 ImageView。
+            for (TextView tv : texts) {
+                Drawable[] cds = tv.getCompoundDrawablesRelative();
+                Drawable top = cds != null && cds.length > 1 ? cds[1] : null;
+                if (top == null) {
+                    Drawable[] abs = tv.getCompoundDrawables();
+                    top = abs != null && abs.length > 1 ? abs[1] : null;
+                }
+                if (top != null) {
+                    info.icon = drawableBitmap(top, (int) (48 * d));
+                    if (info.icon != null) break;
+                }
+            }
+        }
+        if (info.icon == null) {
             info.icon = cropCellIcon(cell);
         }
 
@@ -1252,6 +1339,14 @@ public final class UnifiedDock {
             float d = cell.getResources().getDisplayMetrics().density;
             if (w <= 0) w = (int) (56 * d);
             if (hgt <= 0) hgt = (int) (56 * d);
+            if (cell.getHeight() <= 0 || cell.getWidth() <= 0) {
+                // 原生栏高度归零后格子没布局，直接画是空白：先按兜底尺寸量/排一遍再画。
+                int ws = View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY);
+                int hs = View.MeasureSpec.makeMeasureSpec(hgt, View.MeasureSpec.EXACTLY);
+                cell.measure(ws, hs);
+                cell.layout(cell.getLeft(), cell.getTop(),
+                        cell.getLeft() + w, cell.getTop() + hgt);
+            }
             Bitmap full = Bitmap.createBitmap(w, hgt, Bitmap.Config.ARGB_8888);
             float oldAlpha = cell.getAlpha();
             cell.setAlpha(1f);
@@ -1298,9 +1393,11 @@ public final class UnifiedDock {
             Rect visible = new Rect();
             h.decor.getWindowVisibleDisplayFrame(visible);
             int vb = visible.bottom - overlayLoc[1];
+            if (spec != null && spec.dockAtPhysicalBottom()) vb = overlayH;
             int nb = navBottom(h);
             int hard = nb > 0 ? overlayH - nb : 0;
-            if (hard > 0 && (vb <= 0 || vb > hard)) vb = hard;
+            if (!(spec != null && spec.dockAtPhysicalBottom())
+                    && hard > 0 && (vb <= 0 || vb > hard)) vb = hard;
             if (vb > 0) bottom = vb;
 
             int top = bottom - gap - pill;
@@ -1372,6 +1469,7 @@ public final class UnifiedDock {
 
     private static void paintHost(Holder h, Canvas canvas) {
         if (!h.live) return;
+        if (h.paintFillColor != 0) canvas.drawColor(h.paintFillColor);
         paintHost(h.decor, h.layer == null ? null : h.layer.view(), h.shield, canvas);
     }
 

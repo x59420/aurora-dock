@@ -33,4 +33,6 @@ public final class SimuSpec implements UnifiedDock.Spec {
     @Override public void onTeardown(View bar) {
         SimuBaseColor.onTeardown(bar);
     }
+    // 原生栏贴物理屏底（全屏布局），Dock 不被导航栏 inset 抬高。
+    @Override public boolean dockAtPhysicalBottom() { return true; }
 }

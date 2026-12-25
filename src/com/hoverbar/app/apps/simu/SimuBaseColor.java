@@ -52,14 +52,14 @@ public final class SimuBaseColor {
         }
         final State state = st;
         final int gen = ++state.generation;
-        recheck(bar, decor, selected, state, gen, 24);
+        recheck(bar, decor, selected, state, gen, 60);
     }
 
     public static void onTeardown(View bar) {
         State st = STATES.remove(bar);
         if (st != null) st.generation++;
-        // 拆除时采样恢复，避免下一代 Dock 带着停采状态。
         UnifiedDock.setBackdropSuppressedExternal(bar, false);
+        UnifiedDock.setPaintFillExternal(bar, 0);
     }
 
     private static void recheck(View bar, ViewGroup decor, int selected,
@@ -76,9 +76,17 @@ public final class SimuBaseColor {
 
     private static void apply(View bar, int selected) {
         try {
-            // 首页卡片回原生位置：内容层不再负边距拉伸。
-            UnifiedDock.restorePulledContentExternal(bar);
-            // 根容器背景清掉并拦截宿主写回（Dock 后面露的就是它）。
+            float density = bar.getResources().getDisplayMetrics().density;
+            int barH = (int) (55 * density);
+            View container = containerOf(bar);
+            int pageBg = pageBgColor(bar, container);
+            // 首页卡片回原生位置 + 其它页底色不回来：内容层伸到屏底，
+            // 下内边距补回 55dp，子页面高度不变卡片不移；内容层背景设页面
+            // 底色，Dock 后面是页面底色延伸。上一版把下边距还原 55dp，
+            // 底部那条露窗口底，其它页底色就回来了。
+            if (container != null) {
+                UnifiedDock.paveContentWithPaddingExternal(bar, container, barH, pageBg);
+            }
             Object po = bar.getParent();
             if (po instanceof ViewGroup) {
                 ViewGroup root = (ViewGroup) po;
@@ -86,13 +94,57 @@ public final class SimuBaseColor {
                     UnifiedDock.clearBgExternal(bar, root);
                 }
             }
-            // 导航栏底色：切页后重压透明（宿主写回时机在挂载之后）。
             UnifiedDock.reapplyTransparentNavExternal(bar);
-            // 动态/我的不当视频区采样：停采，其它格恢复。
-            String label = cellLabel(bar, selected);
-            boolean suppress = "动态".equals(label) || "我的".equals(label);
-            UnifiedDock.setBackdropSuppressedExternal(bar, suppress);
+            // 模糊不能停：上一版动态/我的停采，玻璃没模糊透出画面、
+            // 白线原生图标也看不见。改采样垫页面底色：视频面画不进
+            // 采样层的黑洞先垫底色，玻璃照常模糊、不发黑、不透底。
+            UnifiedDock.setBackdropSuppressedExternal(bar, false);
+            UnifiedDock.setPaintFillExternal(bar, pageBg);
         } catch (Throwable ignored) {}
+    }
+
+    /** 内容层 container：栏的最大直接兄弟。 */
+    private static View containerOf(View bar) {
+        Object po = bar.getParent();
+        if (!(po instanceof ViewGroup)) return null;
+        ViewGroup root = (ViewGroup) po;
+        View best = null;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View c = root.getChildAt(i);
+            if (c == null || c == bar || c.getVisibility() != View.VISIBLE) continue;
+            if (best == null || c.getHeight() > best.getHeight()) best = c;
+        }
+        return best;
+    }
+
+    /** 页面底色：当前页根/内容层的纯色背景，取不到按深浅模式兜底。 */
+    private static int pageBgColor(View bar, View container) {
+        try {
+            if (container instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) container;
+                for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                    View c = g.getChildAt(i);
+                    if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                    int col = solidBg(c);
+                    if (col != 0) return col;
+                }
+                int col = solidBg(container);
+                if (col != 0) return col;
+            }
+        } catch (Throwable ignored) {}
+        boolean dark = (bar.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        return dark ? 0xFF101010 : 0xFFFFFFFF;
+    }
+
+    private static int solidBg(View v) {
+        android.graphics.drawable.Drawable bg = v.getBackground();
+        if (bg instanceof android.graphics.drawable.ColorDrawable) {
+            int c = ((android.graphics.drawable.ColorDrawable) bg).getColor();
+            if (Color.alpha(c) > 200) return c;
+        }
+        return 0;
     }
 
     /** 选中格标签：只看底栏直接子格内的 TextView，不扫页面。 */
@@ -149,15 +201,19 @@ public final class SimuBaseColor {
         try {
             int nav = UnifiedDock.reapplyTransparentNavExternal(bar);
             String label = cellLabel(bar, selected);
-            boolean suppress = "动态".equals(label) || "我的".equals(label);
             int margin = containerBottomMargin(bar);
+            View container = containerOf(bar);
+            int pad = container == null ? -1 : container.getPaddingBottom();
+            int fill = pageBgColor(bar, container);
             float density = bar.getResources().getDisplayMetrics().density;
             String detail = "格=" + selected
                     + " 标签=" + (label.isEmpty() ? "?" : label)
                     + " 导航栏=" + (nav == Color.TRANSPARENT ? "透明"
                             : "未透明(0x" + Integer.toHexString(nav) + ")")
                     + " 内容下边距=" + Math.round(margin / density) + "dp"
-                    + " 停采=" + (suppress ? "是" : "否");
+                    + " 内容下内边距=" + Math.round(pad / density) + "dp"
+                    + " 采样垫色=0x" + Integer.toHexString(fill)
+                    + " 停采=否";
             if (nav == Color.TRANSPARENT) {
                 Glass.log("丝目:底色复查 " + detail);
             } else {

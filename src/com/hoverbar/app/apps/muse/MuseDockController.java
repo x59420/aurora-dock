@@ -16,9 +16,6 @@ import com.hoverbar.app.Glass;
 import com.hoverbar.app.IsoDock;
 
 import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -26,23 +23,19 @@ import java.util.function.IntConsumer;
 /**
  * Muse（com.facebook.aura）Dock 控制器 —— 钩子驱动，不遍历视图树。
  *
- * 底栏不是 View，是整屏 Compose 里画出来的：
- *   · 底栏单格 composable（X/1Fu->A05，testTag hatch-fixed-nav-bar）每格调一次；
- *     参数里有没混淆的 AuraTabRootNavKey（那一格的 key）和两个 Function0（点击 / 长按）。
- *   · 钩子拦到单格时：把 key/点击回调记下来；本层活着的期间**不调原方法**
- *     （原生底栏那几格就不画了，等于藏原生栏），由我们在窗口底部铺玻璃 Dock。
- *   · 点玻璃上的格子：直接调那一格记下来的点击回调，宿主自己切页。
- *
- * 选中态读底栏宿主 composable 的 key 参数（宿主真实选中格）同步。
+ * 底栏不是 View，是整屏 Compose 里画出来的（拆包 21.0.0.28.138 核对）：
+ *   · X/1Fu.A05 是整条栏，args[3] 是全局回调不是每格点击——旧版记错，
+ *     点哪格都不切页。单格是 X/1Fu.A03，带导航/tab枚举/两个 Function0/选中。
+ *   · 整条栏照常 compose，单格绘制与 pill 背景被压掉（底色不画），
+ *     每格真回调记下来；点 Dock 调原生 X/1Fu.A07(导航,tab,fn,fn2,选中,false) 切页。
+ *   · 侧栏打开原生 pill 右移不消失：Dock 跟 X/1Je.A00() 偏移量同步右移。
+ *   · 系统导航栏压透明，日志报实测色值，不宣称没验过的去底色。
  */
 public final class MuseDockController {
 
     private MuseDockController() {}
 
     private static final Map<Activity, Holder> ALL = new java.util.WeakHashMap<Activity, Holder>();
-
-    /** 这一格 tab 的顺序表（按首次 compose 顺序）：key 类名 -> 点击回调。 */
-    private static final LinkedHashMap<String, Object> SLOTS = new LinkedHashMap<String, Object>();
 
     private static final class Holder {
         DockLayer layer;
@@ -55,8 +48,8 @@ public final class MuseDockController {
     private static volatile Holder CURRENT;
 
     /**
-     * 原生底栏单格要不要压掉：模块一装进 Muse 进程就为 true（首帧就藏原生栏，不等 Dock 挂完）；
-     * 真挂不上（渲染器起不来）就置回 false，把原生底栏还给宿主。
+     * 原生格子/pill背景要不要压掉：模块装进 Muse 就为 true；
+     * 渲染器起不来置回 false，把原生底栏完整还给宿主。
      */
     private static volatile boolean SUPPRESS = true;
 
@@ -69,54 +62,105 @@ public final class MuseDockController {
         return h != null && h.live && h.layer != null;
     }
 
-    /** 钩子拦到一格底栏时喂进来：记 key/点击回调。 */
-    static void noteItem(Object[] args) {
+    /** 每格原生点击数据（A03 单格参数），按 Dock 格号存，每轮 compose 刷新。 */
+    private static final class Cell {
+        Object haptic;   // C0OE
+        Object nav;      // X/15o
+        Object tab;      // X/1DA 枚举
+        Object fn;       // Function0（A07 第3参）
+        Object fn2;      // Function0（A07 第4参）
+        boolean selected;
+    }
+
+    private static final Cell[] CELLS = new Cell[5];
+
+    private static int indexOfTab(Object tab) {
         try {
-            if (args == null || args.length < 5) return;
-            Object key = args[2];
-            if (key == null) return;
-            String cls = key.getClass().getName();
-            synchronized (SLOTS) {
-                if (!SLOTS.containsKey(cls) && SLOTS.size() >= 12) return;
-                // 回调每轮 compose 都刷新：旧 lambda 捕获的导航状态会过期，
-                // 只记第一次会点不动/点错页。LinkedHashMap 更新已有键不改顺序。
-                SLOTS.put(cls, args[3]);   // 点击回调（A05 第 4 个参数 Function0）
+            String name = ((Enum<?>) tab).name();
+            if ("CHAT".equals(name)) return 0;
+            if ("FEED".equals(name)) return 1;
+            if ("IDEAS".equals(name)) return 2;
+            if ("GOALS".equals(name)) return 3;
+            if ("LIBRARY".equals(name)) return 4;
+            Glass.warnOnce("muse-tab-" + name, "Muse:底栏有非5格tab=" + name + " Dock不显示这一格");
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    /** A03 单格 compose 时喂进来：记这一格的原生点击数据。 */
+    static void noteCell(Object[] args) {
+        try {
+            if (args == null || args.length < 13) return;
+            int idx = indexOfTab(args[4]);
+            if (idx < 0) return;
+            Cell c = new Cell();
+            c.haptic = args[2];
+            c.nav = args[3];
+            c.tab = args[4];
+            c.fn = args[7];
+            c.fn2 = args[8];
+            c.selected = Boolean.TRUE.equals(args[12]);
+            synchronized (CELLS) { CELLS[idx] = c; }
+            if (c.selected) {
+                Holder h = CURRENT;
+                if (h != null && h.layer != null && h.selected != idx) {
+                    h.selected = idx;
+                    try {
+                        h.layer.setTabs(MuseAssets.tabLabels(),
+                                h.act == null ? new Bitmap[5] : officialIcons(h.act), idx);
+                    } catch (Throwable ignored) {}
+                }
             }
         } catch (Throwable ignored) {
         }
     }
 
-    private static String[] orderKeys() {
-        synchronized (SLOTS) { return SLOTS.keySet().toArray(new String[0]); }
+    static int cellsRecorded() {
+        int n = 0;
+        synchronized (CELLS) {
+            for (Cell c : CELLS) if (c != null) n++;
+        }
+        return n;
     }
 
+    /** 点 Dock 格子：走原生点击逻辑 C0OE.Anw(26) + X/1Fu.A07(...)，宿主自己切页。 */
     private static void tapTab(Activity act, int index) {
         try {
-            Object lambda;
-            synchronized (SLOTS) {
-                List<Object> vals = new ArrayList<Object>(SLOTS.values());
-                if (index < 0 || index >= vals.size()) {
-                    Glass.warnOnce("muse-tap-empty", "Muse:点格子没回调 index=" + index
-                            + " 已记=" + vals.size());
-                    return;
-                }
-                lambda = vals.get(index);
+            Cell c;
+            synchronized (CELLS) {
+                c = (index >= 0 && index < CELLS.length) ? CELLS[index] : null;
             }
-            if (lambda == null) return;
-            Method invoke = lambda.getClass().getMethod("invoke");
-            invoke.setAccessible(true);
-            invoke.invoke(lambda);
-            Holder h = CURRENT;
-            if (h != null) {
-                h.selected = index;
-                try {
-                    h.layer.setTabs(MuseAssets.tabLabels(), officialIcons(act), index);
-                } catch (Throwable ignored) {
+            if (c == null || c.nav == null || c.tab == null) {
+                Glass.warn("Muse:点格子" + index + " 没记到原生回调（已记=" + cellsRecorded() + "/5）切不了页");
+                return;
+            }
+            try {
+                Method anw = c.haptic.getClass().getMethod("Anw", int.class);
+                anw.setAccessible(true);
+                anw.invoke(c.haptic, 26);
+            } catch (Throwable ignored) {
+            }
+            Class<?> bar = Class.forName("X.1Fu", false, act.getClassLoader());
+            Method a07 = null;
+            for (Method m : bar.getDeclaredMethods()) {
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length == 6 && pt[1].getName().equals("X.1DA")
+                        && pt[4] == boolean.class && pt[5] == boolean.class) {
+                    a07 = m;
+                    break;
                 }
             }
-            Glass.log("Muse:点格子 " + index + " 走原生回调 顺序=" + java.util.Arrays.toString(orderKeys()));
+            if (a07 == null) {
+                Glass.warn("Muse:点格子" + index + " 找不到原生A07 切不了页");
+                return;
+            }
+            a07.setAccessible(true);
+            a07.invoke(null, c.nav, c.tab, c.fn, c.fn2, c.selected, false);
+            Glass.log("Muse:点格子" + index + " 走原生A07 tab=" + ((Enum<?>) c.tab).name()
+                    + " 原选中=" + c.selected);
         } catch (Throwable t) {
-            Glass.warnOnce("muse-tap-fail", "Muse:点格子回调失败 " + t);
+            Glass.warn("Muse:点格子" + index + " 原生回调失败 " + t);
         }
     }
 
@@ -182,27 +226,50 @@ public final class MuseDockController {
         }
     }
 
-    private static volatile String pendingSelectedKey;
-
-    /** 底栏宿主 composable 的 key 参数 = 宿主真实选中格，同步高亮（不点按冒充）。 */
+    /** 整条栏 key = 宿主真实选中格，按 key 类名同步高亮。 */
     static void noteHostKey(Object key) {
         if (key == null) return;
-        String cls = key.getClass().getName();
-        pendingSelectedKey = cls;
-        String[] keys = orderKeys();
-        for (int i = 0; i < keys.length; i++) {
-            if (keys[i].equals(cls)) {
-                Holder h = CURRENT;
-                if (h != null && h.layer != null && h.selected != i) {
-                    h.selected = i;
-                    try {
-                        h.layer.setTabs(MuseAssets.tabLabels(),
-                                h.act == null ? new Bitmap[5] : officialIcons(h.act), i);
-                    } catch (Throwable ignored) {}
-                }
-                return;
-            }
+        String cls = key.getClass().getSimpleName();
+        int idx = -1;
+        if (cls.startsWith("ConversationTab")) idx = 0;
+        else if (cls.startsWith("FeedScreen") || cls.startsWith("FeedModal")) idx = 1;
+        else if (cls.startsWith("Explore")) idx = 2;
+        else if (cls.startsWith("HatchGoals")) idx = 3;
+        else if (cls.startsWith("Library")) idx = 4;
+        if (idx < 0) return;
+        Holder h = CURRENT;
+        if (h != null && h.layer != null && h.selected != idx) {
+            h.selected = idx;
+            try {
+                h.layer.setTabs(MuseAssets.tabLabels(),
+                        h.act == null ? new Bitmap[5] : officialIcons(h.act), idx);
+            } catch (Throwable ignored) {}
         }
+    }
+
+    /** 侧栏右移量（px，原生 X/1Je.A00()）：Dock+挡板同步右移，不消失。 */
+    private static volatile float panelOffsetPx = 0f;
+
+    static void notePanelOffset(final float px) {
+        if (Math.abs(px - panelOffsetPx) < 0.5f) return;
+        boolean wasZero = Math.abs(panelOffsetPx) < 0.5f;
+        panelOffsetPx = px;
+        final Holder h = CURRENT;
+        if (h == null || h.layer == null) return;
+        if (wasZero || Math.abs(px) < 0.5f) {
+            Glass.log("Muse:侧栏偏移=" + Math.round(px) + "px Dock同步右移");
+        }
+        final View v = h.layer.view();
+        Runnable apply = new Runnable() {
+            @Override public void run() {
+                try {
+                    v.setTranslationX(px);
+                    if (h.shield != null) h.shield.setTranslationX(px);
+                } catch (Throwable ignored) {}
+            }
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) apply.run();
+        else v.post(apply);
     }
 
     // ------------------------------------------------------------------ attach
@@ -286,6 +353,7 @@ public final class MuseDockController {
                 Glass.warnOnce("muse-setup", "Muse:玻璃层初始化失败 " + t);
             }
 
+            applyTransparentNav(act);
             ref[0] = h;
             synchronized (ALL) { ALL.put(act, h); }
             CURRENT = h;
@@ -314,7 +382,9 @@ public final class MuseDockController {
                             && v.getWidth() > 0 && v.getHeight() > 0;
                     if (ok) {
                         Glass.log("Muse:Dock 已挂上(验真通过) 玻璃=" + fl.getClass().getSimpleName()
-                                + " 格数=" + MuseAssets.tabs() + " 回调已记=" + orderKeys().length);
+                                + " 格数=" + MuseAssets.tabs() + " 回调已记=" + cellsRecorded() + "/5"
+                                + " pill背景剥=" + MuseBarHook.bgStripped() + "次"
+                                + " 导航栏色=" + navColorHex(act));
                         com.hoverbar.app.Evidence.ok("替换", 0L, "attach", "Muse 钩子底栏");
                     } else if (++checks < 90 && h.live) {
                         v.postOnAnimation(this);
@@ -327,6 +397,28 @@ public final class MuseDockController {
         } catch (Throwable t) {
             Glass.warnOnce("muse-attach", "Muse:Dock 挂载失败 " + t);
             giveUp();
+        }
+    }
+
+    /** 系统导航栏压透明（底色那一条），实测色值进日志。 */
+    private static void applyTransparentNav(Activity act) {
+        try {
+            android.view.Window w = act.getWindow();
+            if (w == null) return;
+            w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= 28) w.setNavigationBarDividerColor(android.graphics.Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-nav", "Muse:导航栏压透明失败 " + t);
+        }
+    }
+
+    private static String navColorHex(Activity act) {
+        try {
+            int c = act.getWindow().getNavigationBarColor();
+            return String.format("#%08X", c);
+        } catch (Throwable ignored) {
+            return "?";
         }
     }
 
