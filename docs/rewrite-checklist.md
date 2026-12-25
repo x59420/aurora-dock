@@ -59,7 +59,9 @@
 0.2.107 追加：快手（`liftCouponStrip` / `liftControls` / `liftMallBackTop` / 守卫与记账整套）、
 抖音（`DouyinPageLogic` 控件抬高整段 + 控制器调用点）已删。
 
-还剩抬高的家：番茄、淘宝、Instagram（已恒不抬，代码未删）、丝目。
+0.2.108 再追加：番茄（`FanqieChrome` 右下悬浮抬高整套：`hookDramaLayout`/`compensateFabs`/`isFabCandidate`/还原与记账）、
+Instagram（`InstagramExtend` 恒 0 抬高分支 `classifyRaise`/`relProgress`/`lastLift`）、快手两个死方法已删。
+还剩抬高的家：淘宝（领券条 / 购物车结算栏）、丝目（首页卡片层抬高）。
 
 ## 本轮（0.2.105）已落地
 

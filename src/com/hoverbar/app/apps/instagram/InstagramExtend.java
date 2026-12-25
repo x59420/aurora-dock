@@ -203,7 +203,6 @@ public final class InstagramExtend {
         float lastSet;
         boolean hasSet;
         boolean primary;
-        boolean raise = false; // 保留原生后一律不抬（2026-12-17）
         int pageIndex = -2;   // overlay 所在 pager 页号，-1 = 不在 pager 里
         boolean hostIncreasing; // 宿主 translation 正在增大（下移隐藏），不钉住
         boolean classified; // 兜底组件已确认是 Reels overlay（粘性，不再翻转）
@@ -216,7 +215,6 @@ public final class InstagramExtend {
         float animHostBase; // 相对动画开始时的宿主意图
         float lastHostValue; // 宿主最近一次写入的值
         long lastHostWriteAt;
-        float lastLift; // 上次我们叠加的上抬量，0 = 没抬过（sync 不写）
     }
 
     private static final WeakHashMap<View, Comp> COMPS = new WeakHashMap<View, Comp>();
@@ -525,15 +523,6 @@ public final class InstagramExtend {
                 + "（Reels 保留原生，控件不抬）");
     }
 
-    /**
-     * 控件一律不抬（用户 2026-12-17 定：Reels 保留原生，搜索/首页
-     * 点入的 viewer 本来就不抬）。sync 据此把位移还给宿主意图。
-     * 旧的按 pager 页号分类整套已删。
-     */
-    private static boolean classifyRaise(View v, Comp c) {
-        c.raise = false;
-        return false;
-    }
 
     /**
      * 在 pager 子树里找 Reels overlay 并同步补偿。
@@ -665,123 +654,19 @@ public final class InstagramExtend {
     private static void sync(View v, Comp c, boolean absoluteHint) {
         try {
             if (extLatch <= 0) return;
-            // 入口上下文每帧重判：同一组件回收复用到搜索/首页推入的
-            // viewer 时立刻停抬并还给宿主，切回 Reels 页立刻恢复抬高，
-            // 不等 tick。分类只走祖先链 + 节流读选中格，开销可忽略。
-            classifyRaise(v, c);
-            // 0.2.99：Reels 保留原生、控件不抬（用户 2026-12-17 定），
-            // 实测上抬量整套已删，这里恒 0，只有「不抬就记账 return」这条路会走。
-            float liftAmt = 0f;
-            long now = android.os.SystemClock.uptimeMillis();
+            // Reels 保留原生、控件一律不抬（用户 2026-12-17 定）；原抬高层
+            // 整套已删，这里只跟随宿主写入的 translation，一个像素都不改。
             float cur = v.getTranslationY();
-            // 不抬且从没抬过：translation 完全不写。旧版 lift=0 时
-            // target=hostBase 照样写回，hostBase 若在组件回收/动画
-            // 中途记偏，控件就被钉在偏离原生的位置（Reels 抬高
-            // 一点）。只记账跟随宿主值，宿主写什么画什么。
-            if (liftAmt == 0f && c.lastLift == 0f) {
-                c.hostBase = cur;
-                c.lastHostValue = cur;
-                c.lastSet = cur;
-                c.hasSet = true;
-                c.known = true;
-                c.mode = MODE_NONE;
-                return;
-            }
-            if (!c.known) {
-                c.hostBase = cur;
-                c.lastHostValue = cur;
-                c.known = true;
-            } else {
-                boolean hostWrote = !c.hasSet || Math.abs(cur - c.lastSet) > 0.5f;
-                boolean animOver = c.mode != MODE_NONE
-                        && now - c.lastHostWriteAt > ANIM_GAP_MS;
-                if (animOver && c.mode == MODE_REL) {
-                    // 上一段相对动画已结束：以宿主最后写入值为意图对齐，
-                    // 再处理这次的新写入，分类基准回到对齐后的渲染值。
-                    c.hostBase = c.lastHostValue;
-                    c.lastSet = c.hostBase - liftAmt;
-                    c.mode = MODE_NONE;
-                } else if (animOver) {
-                    c.mode = MODE_NONE;
-                }
-                if (hostWrote) {
-                    // 宿主值持续增大 = 下移隐藏（跟随）；减小/静止 = 入场
-                    // 滑动或绑定偏移（media_info 钉住）。从 0 一步跳到
-                    // 入场偏移不算增大动画，那是绑定写入，直接钉住。
-                    c.hostIncreasing = cur > c.lastHostValue + 0.5f
-                            && !(Math.abs(c.lastHostValue) <= 0.5f
-                                    && cur > 8f * densityCache);
-                    float delta = c.hasSet ? cur - c.lastSet : 0f;
-                    boolean continuing = c.mode != MODE_NONE;
-                    if (absoluteHint || Math.abs(cur) <= 0.5f
-                            || Math.abs(cur - c.hostBase) <= 0.5f) {
-                        c.mode = MODE_NONE;
-                        c.hostBase = cur;
-                    } else if (continuing) {
-                        if (c.mode == MODE_ABS) c.hostBase = cur;
-                        // MODE_REL：hostBase 保持 animHostBase，目标走斜坡。
-                    } else if (Math.abs(delta) > (extLatch + mediaExtraLatch) * 0.75f) {
-                        c.mode = MODE_ABS;
-                        c.hostBase = cur;
-                    } else {
-                        c.mode = MODE_REL;
-                        c.animS = c.lastSet;
-                        c.animHostBase = c.hostBase;
-                    }
-                    c.lastHostValue = cur;
-                    c.lastHostWriteAt = now;
-                }
-            }
-            float target;
-            if (c.mode == MODE_REL) {
-                target = c.lastHostValue - liftAmt * relProgress(c);
-            } else {
-                float effectiveBase = c.hostBase;
-                // 固定抬高（全部主组件）：入场滑动期间 hostBase 为正且
-                // 不再增大时按 0 算，目标恒为 -lift，新 item 出现即在
-                // 抬高位、无升起过程，入场偏移不逐条残留成高低差。
-                // 宿主下移隐藏（持续增大）不钉，跟随。不抬时 liftAmt=0，
-                // 也不钉入场偏移，目标恒等于宿主意图，原样还给宿主。
-                if (liftAmt > 0f && effectiveBase > 0f && effectiveBase <= liftAmt
-                        && !c.hostIncreasing) {
-                    effectiveBase = 0f;
-                }
-                target = effectiveBase - liftAmt;
-            }
-            if (Math.abs(cur - target) > 0.5f) {
-                v.setTranslationY(target);
-            }
-            c.lastSet = target;
+            c.hostBase = cur;
+            c.lastHostValue = cur;
+            c.lastSet = cur;
             c.hasSet = true;
-            c.lastLift = liftAmt;
+            c.known = true;
+            c.mode = MODE_NONE;
         } catch (Throwable ignored) {
         }
     }
 
-    /**
-     * 相对动画进度估计：动画从 animS（补偿后渲染值）渐变到宿主目标 T，
-     * 理想渲染 = 宿主值 - ext * 进度（起点补偿已含在 animS 里、终点
-     * 需全量补偿，中间斜坡过渡，全程连续不跳）。T 猜测：朝 0 移动且
-     * 原意图非 0（从隐藏位显示）猜 T=0；其余（回静止位/隐藏）猜
-     * T=animHostBase——隐藏时进度先于宿主值到达 1 并钳住，表现为
-     * 控件晚 ext 距离才开始下移，连续无跳。猜错的残差在动画结束
-     * 对齐时一次补齐，上限 ext * (1 - 末帧进度)。
-     */
-    private static float relProgress(Comp c) {
-        float s = c.animS;
-        float cur = c.lastHostValue;
-        float tGuess = c.animHostBase;
-        if (c.animHostBase != 0f && Math.abs(cur) < Math.abs(s)
-                && (cur - s) * (0f - s) > 0f) {
-            tGuess = 0f;
-        }
-        float denom = tGuess - s;
-        if (Math.abs(denom) <= 0.5f) return 1f;
-        float p = (cur - s) / denom;
-        if (p < 0f) return 0f;
-        if (p > 1f) return 1f;
-        return p;
-    }
 
 
 

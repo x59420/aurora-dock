@@ -1,5 +1,32 @@
 # HoverBar 状态
 
+## 0.2.108（2026-12-25）按钮抬高整套删除（第三批收尾：番茄、Instagram 残留）+ 快手死代码
+
+### 改了什么
+
+- **番茄 `FanqieChrome`**：删掉「右下悬浮元素抬高」整套——`hookDramaLayout`（布局/绘制前双守）、
+  `compensateFabs`、`isFabCandidate`、`restoreStaleFabLifts`、`restoreFabLifts`、`restoreDramaCompensation`、
+  `unclipAncestors`、`isOwnOrBar`、`hasControlContent`，以及 `FqState` 里 `fabLift` / `fallbackLift` /
+  `fabSeenBottom` / `fabContentAttached` / `fabDiagSig` / `dramaLayout*` / `targetBottom` / `MAX_CAND` 等记账；
+  管理页/短剧页的还原调用点、`applyInner` 里的 `hookDramaLayout` / `compensateFabs` / `targetBottom` 一并删。
+  铺底、玻璃、图标、显隐、角标一行未动。
+- **Instagram `InstagramExtend`**：`classifyRaise`（已恒不抬）删除，`sync()` 里恒 0 的抬高分支整套删掉
+  （`liftAmt` / `relProgress` / `lastLift` / `raise` 记账），现在只把宿主写入的 translation 原样跟随，不再写像素。
+- **快手 `KuaishouChrome`**：删掉零调用的 `rawBottom` / `inScrollContainer` 两个死方法。
+- 版本 0.2.107 → 0.2.108（versionCode 308）。
+
+### 验证
+
+- 本地全量 javac 编译对比基线：改前 250 条既有错误，改后同为 250 条、错误类型与集合一致，无新增。
+- 真机验证：没有真机，一条未验。
+
+### 还没做（整批仍未完成，如实）
+
+- 抬高原先剩下的：淘宝（领券条 / 购物车结算栏）、丝目（首页卡片层抬高整段）。
+- 22 家原生钩子重写（精确认栏 / 显隐 / 选中 / 点击 / 角标）、扫描与几何判据零残留、京东只留三件、
+  18 家复制控制器收敛、20 个 HostIcons 跨家引用清理：未做。
+- 真机验证：无真机，一条未验。
+
 ## 0.2.107（2026-12-25）按钮抬高整套删除（第二批：快手、抖音）
 
 ### 改了什么

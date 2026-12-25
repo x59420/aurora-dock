@@ -1110,34 +1110,7 @@ public final class KuaishouChrome {
         return false;
     }
 
-    private static boolean isControl(View v, ViewGroup root, ViewGroup bar,
-                                     int targetBottom, int nearTop, int seedTop,
-                                     int rootH, float d) {
-        int w = v.getWidth(), h = v.getHeight();
-        if (w < 24f * d || h < 2f * d || h > 120f * d) return false;
-        int bottom = rawBottom(v);
-        if (bottom <= nearTop || bottom > rootH + 8f * d) return false;
-        // 种子带（目标线往上 80dp）之外只认窄控件：右侧竖列项靠
-        // 相邻链整列进组同量抬，宽卡片/文案块高处不进候选，
-        // 防被竖列或底条链带抬、和别的控件撞位。
-        if (bottom <= seedTop && w > 110f * d) return false;
-        // 全宽薄条（进度条）照认；整宽矮工具条（关注页底部条一类）
-        // 带可点内容也认——旧判据整条排除，它固定在屏底被 Dock 盖住
-        // 点不到。无内容整宽层是底色带，归 clearChannelBand，不抬。
-        if (w >= root.getWidth() * 0.9f && h > 16f * d
-                && !(h <= 80f * d && bottom > targetBottom
-                        && hasInteractiveContent(v))) return false;
-        if (containsView(v, bar) || containsView(bar, v)) return false;
-        if (inScrollContainer(v, root)) return false;
-        return v.isClickable() || hasAnyContent(v);
-    }
 
-    /** 未抬底边（单次实测）：当前底边含自身 translationY，减掉即原始位。 */
-    private static int rawBottom(View v) {
-        int[] loc = new int[2];
-        v.getLocationInWindow(loc);
-        return loc[1] + v.getHeight() - (int) v.getTranslationY();
-    }
 
     private static int find(int[] g, int i) {
         while (g[i] != i) { g[i] = g[g[i]]; i = g[i]; }
@@ -1148,36 +1121,6 @@ public final class KuaishouChrome {
         g[find(g, a)] = find(g, b);
     }
 
-    /**
-     * 滚动列表内的行不抬；视频页控件住在 ViewPager2 的横向 RecyclerView
-     * 里，不能按列表排除。旧判据拿「整屏量级」认 pager：关注/消息页的
-     * 纵向列表同样整屏高，底部行被当控件误抬、盖住/顶掉别的内容
-     * （用户报关注、消息两页同病）。改按滚动方向分：纵向滚的
-     * RecyclerView 是列表（排除），横向滚的是 pager 本体（放行）；
-     * 反射读不到方向才退回整屏量级判据。
-     */
-    private static boolean inScrollContainer(View v, View root) {
-        ViewParent p = v.getParent();
-        int hops = 0;
-        while (p instanceof View && p != root && hops++ < 12) {
-            View pv = (View) p;
-            String n = pv.getClass().getName();
-            if (n.contains("RecyclerView")) {
-                Boolean vertical = recyclerScrollsVertical(pv);
-                if (vertical != null) {
-                    if (vertical) return true;
-                } else {
-                    boolean pagerSized = pv.getHeight() >= root.getHeight() * 0.8f
-                            && pv.getWidth() >= root.getWidth() * 0.9f;
-                    if (!pagerSized) return true;
-                }
-            } else if (n.contains("ScrollView") || n.contains("ListView")) {
-                return true;
-            }
-            p = pv.getParent();
-        }
-        return false;
-    }
 
     /** RecyclerView 布局管理器滚动方向：true=纵向列表，false=横向 pager，null=读不到。 */
     private static Boolean recyclerScrollsVertical(View rv) {
