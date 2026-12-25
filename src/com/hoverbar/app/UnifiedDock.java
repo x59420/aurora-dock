@@ -11,7 +11,9 @@ import android.os.Build;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -101,7 +103,20 @@ public final class UnifiedDock {
         String lastSignature = "";
         int refreshGen;
         boolean verified;
+        boolean baseReported;
         int mountChecks;
+        // 底色/导航栏记账（拆时原样还）
+        final java.util.Map<View, Drawable> clearedBg = new WeakHashMap<>();
+        final java.util.Map<View, Integer> zeroedHeight = new WeakHashMap<>();
+        final java.util.Map<View, int[]> marginSaved = new WeakHashMap<>();
+        final java.util.Map<View, int[]> padSaved = new WeakHashMap<>();
+        View pulledContent;
+        boolean navSaved;
+        int origNavColor;
+        int origNavDivider;
+        boolean origNavContrast;
+        int origWinFlags;
+        int origSysUi;
         Rect tabsRect = new Rect();
         String mountFailReason = "";
     }
@@ -129,6 +144,7 @@ public final class UnifiedDock {
         n += hookSelected() ? 1 : 0;
         n += hookText() ? 1 : 0;
         n += hookImage() ? 1 : 0;
+        hookNavColor();
         if (n == 0) {
             Glass.warn(s.label() + ":原生栏钩子一条没挂上，Dock 不生效");
         } else {
@@ -257,6 +273,34 @@ public final class UnifiedDock {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** 宿主写回不透明导航栏色时改成透明（Dock 显示期间、只限宿主主窗口）。 */
+    private static void hookNavColor() {
+        try {
+            Method m = Window.class.getMethod("setNavigationBarColor", int.class);
+            Hooks.hook(m).intercept(chain -> {
+                try {
+                    Object self = chain.getThisObject();
+                    if (self instanceof Window) {
+                        for (Holder h : HOLDERS.values()) {
+                            if (h != null && h.live && h.hostVisible && h.act != null
+                                    && h.act.getWindow() == self) {
+                                Object[] args = chain.getArgs().toArray();
+                                if (args.length > 0 && args[0] instanceof Number
+                                        && ((Number) args[0]).intValue()
+                                                != android.graphics.Color.TRANSPARENT) {
+                                    h.origNavColor = ((Number) args[0]).intValue();
+                                    args[0] = android.graphics.Color.TRANSPARENT;
+                                }
+                                return chain.proceed(args);
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                return chain.proceed(chain.getArgs().toArray());
+            });
+        } catch (Throwable ignored) {}
     }
 
     private static Holder holderOfCell(View v) {
@@ -434,8 +478,11 @@ public final class UnifiedDock {
         verifyMount(h);
     }
 
-    /** 藏原生栏：透明 + 清底色 + 高度归零让内容铺底。宿主写回底色被写入钩子吞。 */
+    /** 藏原生栏 + 清包装层/贴底色带 + 内容铺到屏底 + 导航栏透明。 */
     private static void hideNativeBar(Holder h) {
+        clearBaseLayers(h);
+        pullContentToBottom(h);
+        applyTransparentNav(h);
         synchronized (HIDDEN) { HIDDEN.add(h.bar); }
         h.applying = true;
         try {
@@ -454,7 +501,286 @@ public final class UnifiedDock {
         }
     }
 
+    /**
+     * 底色不只在原生栏自己身上（2026-12-26 腾讯先锋截图：栏藏了，Dock 后面
+     * 还有一条底色）：栏外面的包装容器、栏旁边的纯色色带也会画。
+     * 只动结构上明确属于底栏这一条的层：包装链（唯一可见子就是底栏这一支、
+     * 高度不超过栏高 2.5 倍）清背景并归零；栏的直接兄弟里贴底的无字叶子
+     * 色带清背景。页面内容层一个不碰。原值记账，拆时还。
+     */
+    private static void clearBaseLayers(Holder h) {
+        try {
+            int barH = h.barHeightPx > 0 ? h.barHeightPx
+                    : Math.max(h.bar.getHeight(), 1);
+            // 包装链
+            View cur = h.bar;
+            for (int level = 0; level < 4; level++) {
+                Object po = cur.getParent();
+                if (!(po instanceof ViewGroup)) break;
+                ViewGroup parent = (ViewGroup) po;
+                if (parent == h.decor || parent.getId() == android.R.id.content) break;
+                if (parent.getHeight() > barH * 2.5f && parent.getHeight() > 0) break;
+                int visible = 0;
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View c = parent.getChildAt(i);
+                    if (c != null && c.getVisibility() != View.GONE) visible++;
+                }
+                if (visible != 1) break;
+                clearBg(h, parent);
+                zeroHeight(h, parent);
+                cur = parent;
+            }
+            // 栏的直接兄弟色带：整宽、矮、无子无字、带背景
+            Object po = h.bar.getParent();
+            if (po instanceof ViewGroup) {
+                ViewGroup parent = (ViewGroup) po;
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View c = parent.getChildAt(i);
+                    if (c == null || c == h.bar || c.getVisibility() == View.GONE) continue;
+                    if (c instanceof ViewGroup && ((ViewGroup) c).getChildCount() > 0) continue;
+                    if (c instanceof TextView
+                            && ((TextView) c).getText() != null
+                            && ((TextView) c).getText().length() > 0) continue;
+                    if (c.getBackground() == null) continue;
+                    if (parent.getWidth() > 0 && c.getWidth() < parent.getWidth() * 0.8f) continue;
+                    if (c.getHeight() > barH * 1.5f) continue;
+                    clearBg(h, c);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void clearBg(Holder h, View v) {
+        synchronized (HIDDEN) { HIDDEN.add(v); }
+        if (!h.clearedBg.containsKey(v)) h.clearedBg.put(v, v.getBackground());
+        h.applying = true;
+        try { v.setBackground(null); } catch (Throwable ignored) {
+        } finally { h.applying = false; }
+    }
+
+    private static void zeroHeight(Holder h, View v) {
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp == null || lp.height == 0) return;
+        if (!h.zeroedHeight.containsKey(v)) h.zeroedHeight.put(v, lp.height);
+        lp.height = 0;
+        try { v.setLayoutParams(lp); } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 内容铺到屏底：内容层底边停在原生栏上沿时，Dock 后面露的就是窗口底色。
+     * 只在实测到「大块内容兄弟底边没到屏底、缺口不超过栏高+导航栏」时，
+     * 给它负 bottomMargin 补齐缺口并清下内边距；已铺满的一律不动。
+     * 只看底栏往上三层的兄弟，不扫页面。
+     */
+    private static void pullContentToBottom(Holder h) {
+        try {
+            if (h.pulledContent != null && h.pulledContent.isAttachedToWindow()) return;
+            int screenH = h.decor.getHeight();
+            int screenW = h.decor.getWidth();
+            if (screenH <= 0 || screenW <= 0) return;
+            int barH = h.barHeightPx > 0 ? h.barHeightPx : h.bar.getHeight();
+            int maxGap = barH + navBottom(h) + (int) (24
+                    * h.act.getResources().getDisplayMetrics().density);
+            View cur = h.bar;
+            for (int level = 0; level < 3; level++) {
+                Object po = cur.getParent();
+                if (!(po instanceof ViewGroup)) break;
+                ViewGroup parent = (ViewGroup) po;
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View c = parent.getChildAt(i);
+                    if (c == null || c == cur || c == h.shield
+                            || (h.layer != null && c == h.layer.view())) continue;
+                    if (c.getVisibility() != View.VISIBLE) continue;
+                    if (c.getClass().getName().toLowerCase(java.util.Locale.ROOT)
+                            .contains("overlay")) continue;
+                    int[] loc = new int[2];
+                    c.getLocationInWindow(loc);
+                    int[] dloc = new int[2];
+                    h.decor.getLocationInWindow(dloc);
+                    int bottom = loc[1] - dloc[1] + c.getHeight();
+                    int gap = screenH - bottom;
+                    if (c.getWidth() < screenW * 0.6f || c.getHeight() < screenH * 0.3f) continue;
+                    if (gap <= 0 || gap > maxGap) continue;
+                    ViewGroup.LayoutParams lp = c.getLayoutParams();
+                    if (!(lp instanceof ViewGroup.MarginLayoutParams)) continue;
+                    ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                    if (!h.marginSaved.containsKey(c)) {
+                        h.marginSaved.put(c, new int[]{mlp.bottomMargin});
+                    }
+                    int want = h.marginSaved.get(c)[0] - gap;
+                    if (mlp.bottomMargin != want) {
+                        mlp.bottomMargin = want;
+                        c.setLayoutParams(mlp);
+                    }
+                    int pb = c.getPaddingBottom();
+                    if (pb > 0 && pb <= maxGap) {
+                        if (!h.padSaved.containsKey(c)) {
+                            h.padSaved.put(c, new int[]{pb,
+                                    c instanceof ViewGroup
+                                            && ((ViewGroup) c).getClipToPadding() ? 1 : 0});
+                        }
+                        c.setPadding(c.getPaddingLeft(), c.getPaddingTop(),
+                                c.getPaddingRight(), 0);
+                        if (c instanceof ViewGroup) ((ViewGroup) c).setClipToPadding(false);
+                    }
+                    h.pulledContent = c;
+                    return;
+                }
+                cur = parent;
+                if (parent == h.decor) break;
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** 系统导航栏透明：颜色/分隔线透明、关对比度保护、补画到导航栏下面的窗口位。 */
+    private static void applyTransparentNav(Holder h) {
+        try {
+            Window w = h.act == null ? null : h.act.getWindow();
+            if (w == null) return;
+            if (!h.navSaved) {
+                h.origNavColor = w.getNavigationBarColor();
+                if (Build.VERSION.SDK_INT >= 28) h.origNavDivider = w.getNavigationBarDividerColor();
+                if (Build.VERSION.SDK_INT >= 29) h.origNavContrast = w.isNavigationBarContrastEnforced();
+                h.origWinFlags = w.getAttributes().flags;
+                h.origSysUi = h.decor.getSystemUiVisibility();
+                h.navSaved = true;
+            }
+            int cur = w.getNavigationBarColor();
+            if (cur != android.graphics.Color.TRANSPARENT) {
+                h.origNavColor = cur;
+                w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            }
+            if (Build.VERSION.SDK_INT >= 28
+                    && w.getNavigationBarDividerColor() != android.graphics.Color.TRANSPARENT) {
+                w.setNavigationBarDividerColor(android.graphics.Color.TRANSPARENT);
+            }
+            if (Build.VERSION.SDK_INT >= 29 && w.isNavigationBarContrastEnforced()) {
+                w.setNavigationBarContrastEnforced(false);
+            }
+            WindowManager.LayoutParams lp = w.getAttributes();
+            int flags = lp.flags;
+            flags |= WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS;
+            flags &= ~WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION;
+            if (flags != lp.flags) {
+                lp.flags = flags;
+                w.setAttributes(lp);
+            }
+            int f = h.decor.getSystemUiVisibility();
+            int want = f | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            if (want != f) h.decor.setSystemUiVisibility(want);
+        } catch (Throwable ignored) {}
+    }
+
+    /** Dock 跟着原生隐藏时，导航栏还给宿主原样（二级页不许被改透明）。 */
+    private static void restoreNavOnly(Holder h) {
+        try {
+            if (!h.navSaved || h.act == null || h.act.getWindow() == null) return;
+            Window w = h.act.getWindow();
+            w.setNavigationBarColor(h.origNavColor);
+            if (Build.VERSION.SDK_INT >= 28) w.setNavigationBarDividerColor(h.origNavDivider);
+            if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(h.origNavContrast);
+            h.navSaved = false;
+        } catch (Throwable ignored) {}
+    }
+
+    private static void restoreBaseLayers(Holder h) {
+        try {
+            for (java.util.Map.Entry<View, Drawable> e : h.clearedBg.entrySet()) {
+                synchronized (HIDDEN) { HIDDEN.remove(e.getKey()); }
+                try { e.getKey().setBackground(e.getValue()); } catch (Throwable ignored) {}
+            }
+            h.clearedBg.clear();
+            for (java.util.Map.Entry<View, Integer> e : h.zeroedHeight.entrySet()) {
+                ViewGroup.LayoutParams lp = e.getKey().getLayoutParams();
+                if (lp != null) {
+                    lp.height = e.getValue();
+                    try { e.getKey().setLayoutParams(lp); } catch (Throwable ignored) {}
+                }
+            }
+            h.zeroedHeight.clear();
+            for (java.util.Map.Entry<View, int[]> e : h.marginSaved.entrySet()) {
+                ViewGroup.LayoutParams lp = e.getKey().getLayoutParams();
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ((ViewGroup.MarginLayoutParams) lp).bottomMargin = e.getValue()[0];
+                    try { e.getKey().setLayoutParams(lp); } catch (Throwable ignored) {}
+                }
+            }
+            h.marginSaved.clear();
+            for (java.util.Map.Entry<View, int[]> e : h.padSaved.entrySet()) {
+                View v = e.getKey();
+                try {
+                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                            v.getPaddingRight(), e.getValue()[0]);
+                    if (v instanceof ViewGroup) {
+                        ((ViewGroup) v).setClipToPadding(e.getValue()[1] == 1);
+                    }
+                } catch (Throwable ignored) {}
+            }
+            h.padSaved.clear();
+            h.pulledContent = null;
+            if (h.navSaved && h.act != null && h.act.getWindow() != null) {
+                Window w = h.act.getWindow();
+                w.setNavigationBarColor(h.origNavColor);
+                if (Build.VERSION.SDK_INT >= 28) w.setNavigationBarDividerColor(h.origNavDivider);
+                if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(h.origNavContrast);
+                WindowManager.LayoutParams lp = w.getAttributes();
+                if (lp.flags != h.origWinFlags) {
+                    lp.flags = h.origWinFlags;
+                    w.setAttributes(lp);
+                }
+                if (h.decor.getSystemUiVisibility() != h.origSysUi) {
+                    h.decor.setSystemUiVisibility(h.origSysUi);
+                }
+                h.navSaved = false;
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 底色实测汇报（日志说真话）：只报量到的数，不下没验过的结论。
+     * 内容底边没到屏底或导航栏没透明，就明说没去净并记失败证据。
+     */
+    private static void reportBaseTruth(Holder h) {
+        if (h.baseReported) return;
+        h.baseReported = true;
+        try {
+            Window w = h.act == null ? null : h.act.getWindow();
+            int nav = w == null ? 0 : w.getNavigationBarColor();
+            boolean navClear = nav == android.graphics.Color.TRANSPARENT;
+            int screenH = h.decor.getHeight();
+            int contentBottom = -1;
+            if (h.pulledContent != null) {
+                int[] loc = new int[2];
+                h.pulledContent.getLocationInWindow(loc);
+                int[] dloc = new int[2];
+                h.decor.getLocationInWindow(dloc);
+                contentBottom = loc[1] - dloc[1] + h.pulledContent.getHeight();
+            }
+            int gap = contentBottom >= 0 ? screenH - contentBottom : -1;
+            float density = h.act.getResources().getDisplayMetrics().density;
+            boolean paved = gap >= 0 && gap <= 2 * density;
+            String detail = "导航栏=" + (navClear ? "透明"
+                    : "未透明(0x" + Integer.toHexString(nav) + ")")
+                    + " 内容底=" + (contentBottom >= 0 ? contentBottom + "/" + screenH
+                            : "未铺(没找到可铺内容层)")
+                    + " 清包装/色带=" + h.clearedBg.size() + "层"
+                    + " 原生栏alpha=" + h.bar.getAlpha()
+                    + " 原生栏背景=" + (h.bar.getBackground() == null ? "无" : "还在");
+            if (navClear && paved && h.bar.getBackground() == null) {
+                Glass.log(spec.label() + ":底色验真通过 " + detail);
+                Evidence.ok("底色", 0L, "unified-dock", spec.label() + " " + detail);
+            } else {
+                Glass.warn(spec.label() + ":底色没去净 " + detail);
+                Evidence.fail("底色", 0L, "unified-dock", spec.label() + " " + detail);
+            }
+        } catch (Throwable t) {
+            Glass.warn(spec.label() + ":底色验真失败 " + t);
+        }
+    }
+
     private static void restoreNativeBar(Holder h) {
+        restoreBaseLayers(h);
         synchronized (HIDDEN) { HIDDEN.remove(h.bar); }
         h.applying = true;
         try {
@@ -515,6 +841,7 @@ public final class UnifiedDock {
         } else {
             h.collapsed = false;
             h.layer.setFeedCollapsed(false);
+            restoreNavOnly(h);
             h.layer.view().setVisibility(View.GONE);
             if (h.shield != null) h.shield.setVisibility(View.GONE);
         }
@@ -943,7 +1270,13 @@ public final class UnifiedDock {
             if (fail == null) {
                 h.verified = true;
                 Glass.log(spec.label() + ":统一Dock已挂上(验真通过 格子=" + h.cells.size()
-                        + ")，只留原生图标，藏原生栏去底色");
+                        + ")，只留原生图标，藏原生栏");
+                hideNativeBar(h);
+                // 底色单独实测汇报：等铺底布局落定再量，不跟挂上成功混为一谈。
+                h.layer.view().postOnAnimation(() ->
+                        h.layer.view().postOnAnimation(() -> {
+                            if (h.live) reportBaseTruth(h);
+                        }));
                 Evidence.ok("替换", 0L, "unified-dock",
                         spec.label() + " 统一悬浮Dock 格子=" + h.cells.size());
                 return;
