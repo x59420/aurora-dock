@@ -444,6 +444,7 @@ class IsoOverlay private constructor(
     private var labelTextSizeSpState by mutableFloatStateOf(12f)
     /** 选中（实心）标签指定色；0=跟实心图标主色（仅腾讯先锋推先锋绿）。 */
     private var selectedLabelColorState by mutableIntStateOf(0)
+    private var unselectedLabelColorState by mutableIntStateOf(0)
     /** 选中胶囊表面色透明度；默认 0.1（QQ 动态格推 0.03 透图标原色）。 */
     private var capsuleSurfaceAlphaState by mutableFloatStateOf(0.1f)
     private var selectedLabelGradient by mutableStateOf<List<Int>>(emptyList())
@@ -481,6 +482,8 @@ class IsoOverlay private constructor(
     private var plusWide = mutableStateOf(false)
     /** 选中时图标缩放回弹（陌陌原生 SVGA 选中动画：0.76→1.10→0.97→1.0）。 */
     private var iconBounce = mutableStateOf(false)
+    /** 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目）；默认关。 */
+    private var longPressDragWholeBar = mutableStateOf(false)
     /** 每格的角标：0 不画、-1 纯红点、-2 文字、-3 图片、1~99 数字、100 = 99+。
      *  落点按用户清单在各家控制器里把门，这里只按形态画。 */
     private var badges = mutableStateOf<List<Int>>(emptyList())
@@ -587,6 +590,7 @@ class IsoOverlay private constructor(
                     iconSizes = iconSizes,
                     labelTextSizeSp = labelTextSizeSpState,
                     selectedLabelColor = selectedLabelColorState,
+                    unselectedLabelColor = unselectedLabelColorState,
                     capsuleSurfaceAlpha = capsuleSurfaceAlphaState,
                     selectedLabelGradient = selectedLabelGradient,
                     selectedIndex = selectedIndex,
@@ -601,6 +605,7 @@ class IsoOverlay private constructor(
                     badgeTexts = badgeTexts.value,
                     badgeImages = badgeImages.value,
                     iconBounceEnabled = iconBounce.value,
+                    longPressDragWholeBar = longPressDragWholeBar.value,
                     onTabClick = { index -> onTabClick.accept(index) },
                     onPlusClick = { onPlusClick.run() },
                     onLongPress = { onLongPress.run() },
@@ -750,6 +755,12 @@ class IsoOverlay private constructor(
         if (selectedLabelColorState != color) selectedLabelColorState = color
     }
 
+    /** 未选中标签指定色（宿主原生文字色实测）；0=跟图标主色。 */
+    fun setUnselectedLabelColor(color: Int) {
+        if (disposed) return
+        if (unselectedLabelColorState != color) unselectedLabelColorState = color
+    }
+
     /** 选中胶囊表面色透明度；默认 0.1。 */
     fun setCapsuleSurfaceAlpha(alpha: Float) {
         if (disposed) return
@@ -768,6 +779,12 @@ class IsoOverlay private constructor(
     fun setIconBounce(on: Boolean) {
         if (disposed) return
         if (iconBounce.value != on) iconBounce.value = on
+    }
+
+    /** 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目）。 */
+    fun setLongPressDragWholeBar(on: Boolean) {
+        if (disposed) return
+        if (longPressDragWholeBar.value != on) longPressDragWholeBar.value = on
     }
 
     /** 每格的角标编码，长度和 tabs 对齐；0 / 不足长度的一律不画。 */
@@ -974,6 +991,7 @@ private fun GlassSurface(
     iconSizes: List<Float> = emptyList(),
     labelTextSizeSp: Float = 12f,
     selectedLabelColor: Int = 0,
+    unselectedLabelColor: Int = 0,
     capsuleSurfaceAlpha: Float = 0.1f,
     selectedLabelGradient: List<Int> = emptyList(),
     selectedIndex: Int,
@@ -988,6 +1006,7 @@ private fun GlassSurface(
     badgeTexts: List<String?> = emptyList(),
     badgeImages: List<ImageBitmap?> = emptyList(),
     iconBounceEnabled: Boolean = false,
+    longPressDragWholeBar: Boolean = false,
     hostPainter: Consumer<android.graphics.Canvas>?,
     backdropVideo: Boolean = false,
     onTabClick: (Int) -> Unit,
@@ -1334,6 +1353,7 @@ private fun GlassSurface(
                     onDraggingChanged = { dockDragging = it },
                     collapseProgress = collapseProgress,
                     capsuleSurfaceAlpha = capsuleSurfaceAlpha,
+                    longPressDragWholeBar = longPressDragWholeBar,
                     onCollapsedTap = onFeedExpand
                 ) { activate, drag, collapse ->
                     // 拖动时高亮跟着手指那一颗走：progress 就是当前拖动位置，
@@ -1490,9 +1510,13 @@ private fun GlassSurface(
                             // 头像照片没有单一原色，文字退回玻璃内容色，选中靠描边环区分。
                             val isAvatar = avatarFlags.getOrNull(index) == true
                             val iconInk = if (showFill && selectedLabelColor != 0) {
-                                // 宿主指定选中标签色（腾讯先锋五格统一先锋绿，
-                                // 游戏/我的实心主色是黑不跟）；未选中不走这里。
+                                // 宿主原生选中文字色实测（腾讯先锋 tv_tab_title
+                                // 当前色，首页/社群同口径）；拖动取样层也走它。
                                 selectedLabelColor
+                            } else if (!showFill && unselectedLabelColor != 0) {
+                                // 宿主原生未选中文字色实测，不按图标主色猜
+                                // （猜出来有的绿有的不绿，用户真机指出）。
+                                unselectedLabelColor
                             } else if (showFill) {
                                 fillInks.getOrNull(index)?.takeIf { it != 0 }
                                     ?: iconInks.getOrNull(index)?.takeIf { it != 0 }

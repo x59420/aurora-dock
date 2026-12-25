@@ -1,3 +1,40 @@
+## 0.2.140（2026-12-26）只修 YouTube Shorts 评论/首页搜索 Dock 全藏
+
+- 用户真机（0.2.135）：Shorts 点评论还是收成圆，首页点搜索也收成圆；
+  两处都应 Dock 全藏、不收圆。
+- 根因：首页(0)和 Shorts(1)都是收圆格，原生栏一藏就收圆；评论隐藏
+  信号又限定选中格=Shorts(1)，从首页点进 Shorts 时选中格还停在
+  首页，信号被挡掉；搜索页根本没有隐藏信号。
+- 改法只动 YouTube 判据：YoutubeSpec 隐藏信号改认 Shorts 专属评论层
+  reel_engagement_panel_overlay(_root)、engagement_panel 只认在
+  reel_ 祖先里面时（首页普通视频评论不藏、恢复之前正常），搜索认
+  search_fragment / search_edit_text / search_results_chip_bar；
+  id 全部核对官方包 21.51.370 resources.arsc；去掉限定选中格。
+  UnifiedDock 隐藏信号复查补子层触发：信号容器常驻空着、内容子层
+  后填进来或子层显隐变化时也复查（只往上走 16 层，没登记信号的家
+  直接跳过，其它家行为不变）。日志仍报实测 id 和选中格，认不到
+  就没有「隐藏信号出现」行，不假报。
+- 版本 0.2.139 → 0.2.140（versionCode 340）。本地未推送，真机未验，
+  清单逐家6项未勾。改动 Java 文件 javac 无自身错误（只有既有
+  libxposed 缺失）；完整编译靠 CI。
+
+## 0.2.139（2026-12-26）只修腾讯先锋/丝目长按拖动高亮跟手指
+
+- 用户真机澄清：两家「高亮没跟」指的是长按拖动那个高亮不跟手指，
+  不是点格切换（腾讯先锋点格高亮已在 0.2.137 本地修、还没装机）。
+- 根因：渲染层原版只拖选中胶囊那一格（Kyant 口径），手指不在胶囊
+  上长按拖，高亮不动；胶囊位置和手指落点对不上时就拖不动。
+- 改法只开这两家：Spec 加 longPressDragWholeBar 本家口默认关，
+  腾讯先锋/丝目开；整条 Dock 长按后高亮按手指落点+累计位移走，
+  松手切落点格（回调宿主点原生格子），取消回原格；手指落在选中
+  胶囊上时事件只进胶囊层，所以胶囊上挂同一套长按拖、起点取胶囊
+  当前值，胶囊即时拖停用免两套打架；松手后同格 300ms 内补发点击
+  不重复回调。点按切页不变，其它家默认关行为不变。挂载日志记
+  「长按拖动高亮=整条Dock跟手指」，不假报。
+- 版本 0.2.138 → 0.2.139（versionCode 339）。本地未推送，真机未验，
+  清单逐家6项未勾。改动 Java 文件 javac 无自身错误（只有既有
+  libxposed 缺失）；Kotlin 无本地 Compose 依赖，完整编译靠 CI。
+
 ## 0.2.126（2026-12-26）只修 YouTube 无文字/第四格头像/评论隐藏/首页Shorts收圆
 
 - 用户真机：YouTube 原生没有文字、第四格不显示头像；补充 Shorts 评论
@@ -5649,4 +5686,117 @@ suppressChromeStructural 对该家跳过。
   Dock（不收圆、挡板同藏），控件 translationY 原样不动、不重算抬高；
   文案收起高度回基线 Dock 按正常显隐回来（Reels 回圆），离开 Reels
   格/拆除解除隐藏。日志记展开/收起实测文案高和基线。只动 Instagram。
+  真机未验，逐家6项仍未勾。
+
+- 2026-12-26 删除腾讯先锋中间+弹层导航栏填充 0.2.136（versionCode 336，
+  本地未推送，叠在 0.2.135 之上）：用户真机指出填充色块比底色
+  还高，明确说不填充了。整套弹层填充删除：填充类文件删掉、腾讯先锋
+  入口不再安装、构建白名单同步移除；腾讯先锋主界面去底色不动，其它家
+  不动。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修腾讯先锋图标高亮跟随+首页/社群文字原生 0.2.137
+  （versionCode 337，本地未推送，叠在 0.2.136 之上）：用户真机指出
+  高亮没跟着走、文字有的绿有的不绿。拆官方包 8.0.0.7029501 核对：
+  GamerBottomTabLayout extends CommonTabLayout，从不调
+  View.setSelected，选中只在 mCurrentTab（getCurrentTab 可读），切格
+  m(int,boolean) 里 q() 设 tv_tab_title 文字两态色+图标两态资源/APNG
+  选中动画；统一机制扫 isSelected 永远扫不到，高亮停旧格，文字色按
+  图标主色猜。新增 apps/tencentpioneer/TxfHighlight：选中读
+  getCurrentTab 实测、钩 m 切格完成通知 Dock 同步+逐帧取图标两态、
+  文字两态色读 tv_tab_title 当前色实测（首页/社群同口径，不写死不
+  猜，+格没文字沿用上一份实测）；UnifiedDock Spec 加
+  selectedIndex/labelColors 本家口（默认 -1/null 其它家不变），
+  DockLayer/IsoDock/IsoOverlay/FallbackDock 加未选中文字色口（默认
+  0 不推的家不变，拖动取样层走选中色）。build.sh 白名单加
+  TxfHighlight.java。日志实测：切格 getCurrentTab 值、文字两态色值，
+  读不到记警告。只动腾讯先锋行为。真机未验，逐家6项未勾。
+
+- 2026-12-26 只修丝目首页卡片与底色区分 0.2.138（versionCode 338，
+  本地未推送，叠在未推的 0.2.137 之上）：用户真机说把首页的卡片和
+  底色区分好。根因：首页整屏卡片，页根直接子层里覆盖整页带背景的
+  那层就是卡片层，上一版 resolvePageBg 把它当「整页背景层」复制到
+  container 当底色，卡片底色刷满屏底、卡片边界和底色混成一层；整个
+  container 一起垫 55dp，卡片底还进 Dock 后面。改法按旧版实证区分：
+  首页底色只认页根背景/窗口底实测色，整页子层不再算底色来源；
+  container 下内边距归零，页面根/背景层铺满物理屏底；卡片层单独认
+  （页根里整宽够高、底边贴底的最小子层，最多下钻三层，不扫页面）
+  加下边距，卡片底停 Dock 上沿上方 4dp，锚底按钮行跟着走，Dock 后
+  只透页面底色；切走首页/换层/拆除还原卡片层原下边距，缺口超过
+  220dp 判定认错层不硬抬。日志每页加报首页卡片层类名/下边距、卡片
+  底与目标底实测，认不到或卡片底没停到目标上方记警告不假报。只动
+  丝目，其它格口径不变。javac 改动文件零自身错误（仅既有 libxposed
+  依赖缺失），完整编译/真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 YouTube 别人主页收圆 0.2.141（versionCode 341，
+  本地未推送，叠在未推的 0.2.140 之上）：用户点名别人主页也要收成圆，
+  并确认首页和 Shorts 有区分、一起修。首页上滑/Shorts 全屏仍按选中格
+  0/1 收圆，Shorts 评论和首页搜索仍按专属 id 全藏、首页普通评论不藏，
+  这套区分不动；别人主页可从任意格点进去，选中格不在 0/1 时旧判据
+  原生藏栏只会让 Dock 消失。UnifiedDock 新增默认关的本家收圆信号口
+  （登记/显隐/detach 复查，隐藏信号优先），YoutubeSpec 只认频道页头/
+  频道导航祖先里面的订阅按钮（channel_subscribe_button(_container)/
+  subscribe_button(_container)，id 核对官方包 21.51.370 resources.arsc），
+  普通视频页订阅按钮无频道页祖先不算，自己主页编辑按钮不进；信号在场
+  且原生栏藏掉时收圆，日志报实测 id 和选中格。只动 YouTube 判据，
+  其它家默认无收圆信号。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Muse 底色/对话框/第五格 0.2.142（versionCode 342，
+  本地未推送，叠在未推的 0.2.141 之上）：用户真机 0.2.135 后仍报
+  Muse 老样子（底色在、对话框没抬高没玻璃、点第5格先跳第1格）。
+  拆官方包 21.0.0.28.138 核对：底栏宿主 X/19G 与整条栏 X/1Fu.A05
+  的 modifier 是父层建好传进来的，链里背景元素 X/39r 建链时不在
+  IN_HOST/IN_BAR 范围内、范围剥除剥不到；新增 rebuildChain 用
+  foldIn 收集元素摘掉背景元素重建链，进宿主/进栏前先摘，日志报
+  链背景摘数量。对话框：testTag=hatch-message-input 是输入框里面
+  文字层，旧版抬的是中间消息、框不动，已删 testTag 抬高钩子；改钩
+  通用 Box X/11v.A03 只认内容 lambda=X/1E0（对话框整列），offset
+  放链最外层整列抬 4dp、形状不变，链里背景元素换 alpha40% 拷贝；
+  玻璃范围从 X/1Go.A01 扩到整列 X/1E0 与父 lambda X/1E1 的 invoke，
+  框体背景在整列 compose 时建、旧范围圈不到。第五格：点格确认窗口
+  原来目标格信号一到就清，宿主随后报的中间态第1格信号把高亮拽回
+  第1格再到第5格；改窗口走满 900ms、期间只认目标格，SpaceTab
+  key 按 space 格位置认。日志挂载行加链背景摘/对话框整框抬实测次数，
+  窗口内忽略中间信号逐条记。只动 Muse 两个文件。javac 改动文件零
+  自身错误（仅既有 libxposed 依赖缺失），完整编译/真机未验，逐家
+  6项仍未勾。
+
+- 2026-12-26 只修 Instagram 首页左上角+ Dock 隐藏 0.2.143
+  （versionCode 343，本地未推送，叠在未推的 0.2.142 之上）：用户
+  真机 0.2.135 后仍报首页左上角+ 时 Dock 还在。根因：+ 菜单不是
+  评论/分享/更多那套 bottom_sheet 容器，拆官方包 460.0.0.45.74
+  resources.arsc 核对，+ 是 universal creation menu
+  （layout_universal_creation_menu），装在 action sheet
+  （action_sheet_fragment/action_sheet_container）里，菜单内 id 有
+  universal_creation_menu_instants/universal_creation_menu_story_
+  highlight，上一版一个都没认。InstagramSpec 隐藏信号补认这三个
+  id；UnifiedDock 隐藏信号实测改 isShown（连祖先看，预挂隐藏祖先
+  里不误藏）、祖先显隐变化也复查、attach 日志报实测显示中与否
+  不假报全藏。只动 Instagram 判据，其它家信号口径不变（isShown
+  更严、只会少误藏）。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 YouTube/Instagram 长按拖动高亮跟手指 0.2.144
+  （versionCode 344，本地未推送，叠在未推的 0.2.143 之上）：用户
+  真机指出 YouTube 和 Instagram 长按高亮都没有跟手。根因与腾讯
+  先锋/丝目同理：渲染层默认只拖选中胶囊那一格，手指落在别的格子
+  长按拖时高亮纹丝不动；两家 Spec 之前没开 longPressDragWholeBar。
+  YoutubeSpec/InstagramSpec 各开本家开关，整条 Dock 任意一格长按
+  后高亮先跟到手指落点、再按手指位移走，松手切落点格（回调点
+  原生格子、宿主自己切页），胶囊上同套手势、即时拖停用防打架，
+  点按切页不变；YouTube 首页/Shorts、Instagram Reels 收成圆时
+  不拖，评论/搜索/弹层全藏口径不动。UnifiedDock 注释同步四家
+  点名。挂载日志记「长按拖动高亮=整条Dock跟手指」。只动这两家
+  开关，其它家默认关行为不变。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Muse 图标不对/没有文字 0.2.145（versionCode 345，
+  本地未推送，叠在未推的 0.2.144 之上）：用户真机指出 Muse 图标不对、
+  没有文字。根因：图标按位置套固定顺序 aura_tab_*_outline_24，只有线框
+  版、选中不换实心，且原图不带色直接画是黑的（原生靠 Compose tint），
+  文字色跟着黑图标主色走，深色玻璃上黑图标黑字看不见。拆官方包
+  21.0.0.28.138 核对：tab 枚举 X/1DA 每格自带 selectedIconRes/
+  unselectedIconRes。改法只动 Muse：noteCell 读每格自己的两态图标
+  资源 id（自定义 tab/置顶顺序不再错位，字段读不到退回按 tab 名拼
+  官方资源名，space 格无图标资源只显文字不套错图标）；未选中线框、
+  选中/拖动实心（setTabFills）；图标按玻璃深浅着色（选中全色、未选中
+  七成），文字色显式推选中/未选中两色；每格图标文字签名变了才重推，
+  日志逐格报 tab/标签/线框图/实心图实测 id，挂载行报五格标签。
   真机未验，逐家6项仍未勾。

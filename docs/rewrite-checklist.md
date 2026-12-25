@@ -306,3 +306,92 @@ Instagram（`InstagramExtend` 恒 0 抬高分支 `classifyRaise`/`relProgress`/`
   文案高度长出基线 32dp/超 96dp 或 expanded_author_info 出现即展开，
   Dock 全藏、控件位置不变；收起/离开 Reels Dock 回来。只动 Instagram。
   真机未验，逐家6项未勾。
+
+- 2026-12-26 删除腾讯先锋中间+弹层导航栏填充 0.2.136（versionCode 336，
+  本地未推送，叠在 0.2.135 之上）：用户真机指出填充色块比底色
+  还高，明确说不填充了。整套弹层填充删除：填充类文件删掉、腾讯先锋
+  入口不再安装、构建白名单同步移除；腾讯先锋主界面去底色不动，其它家
+  不动。真机未验，逐家6项仍未勾。
+- 2026-12-26 只修腾讯先锋图标高亮跟随+首页/社群文字原生 0.2.137
+  （versionCode 337，本地未推送，叠在 0.2.136 之上）：拆包确认
+  CommonTabLayout 不调 setSelected、选中在 getCurrentTab、文字色在
+  tv_tab_title；新增 TxfHighlight 读实测选中+钩 m 切格通知+读原生
+  文字两态色，UnifiedDock/DockLayer/渲染层加本家口默认关。只动腾讯
+  先锋。真机未验，逐家6项未勾。
+- 2026-12-26 只修丝目首页卡片与底色区分 0.2.138（本地未推送）：
+  首页底色只认页根/窗口底，整页卡片层不再当底色复制到 container；
+  container 内边距归零背景铺满屏底，卡片层单独下边距停 Dock 上沿
+  上方 4dp，切走还原；日志报卡片层/卡片底/目标底实测。只动丝目。
+  真机未验，逐家6项未勾。
+
+- 2026-12-26 只修腾讯先锋/丝目长按拖动高亮跟手指 0.2.139
+  （versionCode 339，本地未推送，叠在 0.2.138 之上）：用户澄清
+  高亮没跟是长按拖动那个。原版只拖选中胶囊一格，手指不在胶囊上
+  拖不动；两家开 longPressDragWholeBar，整条 Dock 长按后高亮按
+  手指落点+位移走、松手切落点格，胶囊上同套手势、即时拖停用，
+  点按不变，其它家默认关。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 YouTube Shorts 评论/首页搜索 Dock 全藏 0.2.140
+  （versionCode 340，本地未推送，叠在未推的 0.2.139 之上）：用户
+  真机 Shorts 点评论还是收成圆、首页点搜索也收成圆。根因首页和
+  Shorts 都是收圆格、评论信号限定选中格被从首页进 Shorts 挡掉、
+  搜索无信号。改认 Shorts 专属评论层 reel_engagement_panel_
+  overlay(_root) + engagement_panel 在 reel_ 祖先内 + 搜索页
+  search_fragment/search_edit_text/search_results_chip_bar，
+  去掉限定格，首页评论不藏；UnifiedDock 补信号子层 attach/显隐
+  复查。只动 YouTube 判据。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 YouTube 别人主页收圆 0.2.141（versionCode 341，
+  本地未推送，叠在未推的 0.2.140 之上）：用户点名别人主页也要收成圆，
+  并确认首页和 Shorts 有区分、一起修。首页上滑/Shorts 全屏仍按选中格
+  0/1 收圆，Shorts 评论和首页搜索仍按专属 id 全藏、首页普通评论不藏，
+  这套区分不动；别人主页可从任意格点进去，选中格不在 0/1 时旧判据
+  原生藏栏只会让 Dock 消失。UnifiedDock 新增默认关的本家收圆信号口
+  （登记/显隐/detach 复查，隐藏信号优先），YoutubeSpec 只认频道页头/
+  频道导航祖先里面的订阅按钮（channel_subscribe_button(_container)/
+  subscribe_button(_container)，id 核对官方包 21.51.370 resources.arsc），
+  普通视频页订阅按钮无频道页祖先不算，自己主页编辑按钮不进；信号在场
+  且原生栏藏掉时收圆，日志报实测 id 和选中格。只动 YouTube 判据，
+  其它家默认无收圆信号。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Muse 底色/对话框/第五格 0.2.142（versionCode 342，
+  本地未推送，叠在未推的 0.2.141 之上）：底栏/宿主 modifier 链背景
+  元素摘除（父层建链不在剥除范围内）；对话框删 testTag 抬文字旧钩，
+  改整列 Box offset 最外层抬 4dp + 玻璃范围扩到整列/父 lambda；
+  第五格确认窗口走满 900ms 不提前清、SpaceTab key 认 space 格。
+  只动 Muse。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Instagram 首页左上角+ Dock 隐藏 0.2.143
+  （versionCode 343，本地未推送，叠在未推的 0.2.142 之上）：用户
+  真机 0.2.135 后仍报首页左上角+ 时 Dock 还在。根因：+ 菜单不是
+  评论/分享/更多那套 bottom_sheet 容器，拆官方包 460.0.0.45.74
+  resources.arsc 核对，+ 是 universal creation menu
+  （layout_universal_creation_menu），装在 action sheet
+  （action_sheet_fragment/action_sheet_container）里，菜单内 id 有
+  universal_creation_menu_instants/universal_creation_menu_story_
+  highlight，上一版一个都没认。InstagramSpec 隐藏信号补认这三个
+  id；UnifiedDock 隐藏信号实测改 isShown（连祖先看，预挂隐藏祖先
+  里不误藏）、祖先显隐变化也复查、attach 日志报实测显示中与否
+  不假报全藏。只动 Instagram 判据，其它家信号口径不变（isShown
+  更严、只会少误藏）。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 YouTube/Instagram 长按拖动高亮跟手指 0.2.144
+  （versionCode 344，本地未推送，叠在 0.2.143 之上）：用户真机
+  两家长按高亮不跟手，根因默认只拖选中胶囊一格、手指不在胶囊上
+  拖不动；YoutubeSpec/InstagramSpec 开 longPressDragWholeBar，
+  整条 Dock 长按高亮跟手指、松手切落点格，点按不变，收圆时不拖，
+  其它家默认关。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Muse 图标不对/没有文字 0.2.145（versionCode 345，
+  本地未推送，叠在未推的 0.2.144 之上）：用户真机指出 Muse 图标不对、
+  没有文字。根因：图标按位置套固定顺序 aura_tab_*_outline_24，只有线框
+  版、选中不换实心，且原图不带色直接画是黑的（原生靠 Compose tint），
+  文字色跟着黑图标主色走，深色玻璃上黑图标黑字看不见。拆官方包
+  21.0.0.28.138 核对：tab 枚举 X/1DA 每格自带 selectedIconRes/
+  unselectedIconRes。改法只动 Muse：noteCell 读每格自己的两态图标
+  资源 id（自定义 tab/置顶顺序不再错位，字段读不到退回按 tab 名拼
+  官方资源名，space 格无图标资源只显文字不套错图标）；未选中线框、
+  选中/拖动实心（setTabFills）；图标按玻璃深浅着色（选中全色、未选中
+  七成），文字色显式推选中/未选中两色；每格图标文字签名变了才重推，
+  日志逐格报 tab/标签/线框图/实心图实测 id，挂载行报五格标签。
+  真机未验，逐家6项仍未勾。

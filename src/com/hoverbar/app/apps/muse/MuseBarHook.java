@@ -44,6 +44,8 @@ public final class MuseBarHook {
     private static final AtomicInteger HOST_BG_STRIPPED = new AtomicInteger();
     private static final AtomicInteger BRUSH_STRIPPED = new AtomicInteger();
     private static final AtomicInteger COMPOSER_GLASS = new AtomicInteger();
+    private static final AtomicInteger HOST_CHAIN_STRIPPED = new AtomicInteger();
+    private static final AtomicInteger COMPOSER_RAISED = new AtomicInteger();
 
     /** 正在 compose 整条底栏（同线程同步嵌套）：只在这期间压格子/背景。 */
     private static final ThreadLocal<Integer> IN_BAR = new ThreadLocal<Integer>();
@@ -93,6 +95,8 @@ public final class MuseBarHook {
     static int hostBgStripped() { return HOST_BG_STRIPPED.get(); }
     static int brushStripped() { return BRUSH_STRIPPED.get(); }
     static int composerGlass() { return COMPOSER_GLASS.get(); }
+    static int hostChainStripped() { return HOST_CHAIN_STRIPPED.get(); }
+    static int composerRaised() { return COMPOSER_RAISED.get(); }
     static int cellHits() { return CELL_HITS.get(); }
 
     private static boolean inBar() {
@@ -111,7 +115,7 @@ public final class MuseBarHook {
         hookPillVisibility(cl);
         hookHostScope(cl);
         hookComposerScope(cl);
-        hookComposerRaise(cl);
+        hookComposerBox(cl);
         hookNavColor();
         hooked = n;
         Glass.log("Muse:底栏钩子 挂上 " + n + "/4（整条栏/单格/背景/侧栏偏移）");
@@ -149,9 +153,20 @@ public final class MuseBarHook {
                 return 0;
             }
             target.setAccessible(true);
+            final ClassLoader fcl = cl;
             Hooks.hook(target).intercept(chain -> {
                 Object[] args = chain.getArgs().toArray();
                 try {
+                    // 父层传进来的 modifier 链里若带背景元素，建链时不在
+                    // IN_BAR 范围内、剥不到，进栏前先把链里的背景摘掉。
+                    if (args != null && args.length > 1 && args[1] != null
+                            && MuseDockController.suppressNative()) {
+                        int[] cnt = new int[1];
+                        args[1] = rebuildChain(args[1], fcl, false, cnt);
+                        if (cnt[0] > 0 && HOST_CHAIN_STRIPPED.addAndGet(cnt[0]) == cnt[0]) {
+                            Glass.log("Muse:底栏modifier链背景已摘 数量=" + cnt[0]);
+                        }
+                    }
                     int hit = BAR_HITS.incrementAndGet();
                     lastBarHitAt = android.os.SystemClock.uptimeMillis();
                     if (args != null && args.length > 2 && args[2] != null) {
@@ -321,10 +336,25 @@ public final class MuseBarHook {
                 if (m.getParameterCount() == 7
                         && m.toString().contains(KEY_PARAM)) {
                     m.setAccessible(true);
+                    final ClassLoader fcl = cl;
                     Hooks.hook(m).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        try {
+                            // 宿主 modifier 是父层建好传进来的，链里带背景时
+                            // IN_HOST 范围剥不到（建链在范围外），先摘链。
+                            if (args != null && args.length > 1 && args[1] != null
+                                    && MuseDockController.suppressNative()) {
+                                int[] cnt = new int[1];
+                                args[1] = rebuildChain(args[1], fcl, false, cnt);
+                                if (cnt[0] > 0 && HOST_CHAIN_STRIPPED.addAndGet(cnt[0]) == cnt[0]) {
+                                    Glass.log("Muse:宿主modifier链背景已摘 数量=" + cnt[0]);
+                                }
+                            }
+                        } catch (Throwable ignored) {
+                        }
                         enter(IN_HOST);
                         try {
-                            return chain.proceed(chain.getArgs().toArray());
+                            return chain.proceed(args);
                         } finally {
                             exit(IN_HOST);
                         }
@@ -357,8 +387,36 @@ public final class MuseBarHook {
         }
     }
 
-    /** 对话框容器 X/1Go.A01（13参）compose 期间标记，背景改玻璃范围。 */
+    /**
+     * 对话框玻璃范围：容器 X/1Go.A01 之外再扩到对话框整列 X/1E0 与
+     * 其父 lambda X/1E1 的 invoke——框体背景是在整列 compose 时建的，
+     * 只圈 A01 时建链在范围外，玻璃一直没命中（真机：对话框没玻璃）。
+     */
     private static void hookComposerScope(ClassLoader cl) {
+        for (String cls : new String[]{"X.1E0", "X.1E1"}) {
+            try {
+                Class<?> c = Class.forName(cls, false, cl);
+                int n = 0;
+                for (Method m : c.getDeclaredMethods()) {
+                    if ("invoke".equals(m.getName()) && m.getParameterCount() == 3) {
+                        m.setAccessible(true);
+                        Hooks.hook(m).intercept(chain -> {
+                            enter(IN_COMPOSER);
+                            try {
+                                return chain.proceed(chain.getArgs().toArray());
+                            } finally {
+                                exit(IN_COMPOSER);
+                            }
+                        });
+                        n++;
+                    }
+                }
+                Glass.log("Muse:对话框玻璃范围 已挂 类=" + cls + " invoke=" + n);
+            } catch (Throwable t) {
+                Glass.warnOnce("muse-composer-scope-" + cls,
+                        "Muse:对话框玻璃范围 挂不上 类=" + cls + " " + t);
+            }
+        }
         try {
             Class<?> c = Class.forName("X.1Go", false, cl);
             for (Method m : c.getDeclaredMethods()) {
@@ -456,78 +514,208 @@ public final class MuseBarHook {
     }
 
     /**
-     * 对话框（输入框）抬高 4dp，形状不变：钩 testTag modifier
-     * X/3xz.A00(Modifier, "hatch-message-input")，在输入框 modifier 链尾
-     * 追加原生 offset(0, -4dp)（X/3SE.A01）。只移位，不改尺寸/圆角/玻璃。
+     * 对话框整框抬高 4dp，形状不变：钩通用 Box X/11v.A03，只认内容
+     * lambda 是对话框整列 X/1E0 的那一次，把 offset 放到 modifier 链
+     * 最外层整列一起抬。旧版钩 testTag=hatch-message-input，那是输入框
+     * 里面的文字层，抬的是中间消息、框体不动（真机实证），已删。
+     * 同一次把链里已有的背景元素改半透明（玻璃），形状不动。
      */
-    private static void hookComposerRaise(final ClassLoader cl) {
+    private static void hookComposerBox(final ClassLoader cl) {
         try {
-            Class<?> c = Class.forName("X.3xz", false, cl);
+            Class<?> c = Class.forName("X.11v", false, cl);
             Method target = null;
             for (Method m : c.getDeclaredMethods()) {
                 Class<?>[] pt = m.getParameterTypes();
-                if (pt.length == 2 && pt[1] == String.class
-                        && pt[0].getName().equals("X.3du")) {
+                if ("A03".equals(m.getName()) && pt.length == 5
+                        && pt[1].getName().equals("X.3du")) {
                     target = m;
                     break;
                 }
             }
             if (target == null) {
-                Glass.warnOnce("muse-composer-nomethod",
-                        "Muse:对话框抬高钩子 找不到testTag方法 类=X.3xz");
+                Glass.warnOnce("muse-composer-box-nomethod",
+                        "Muse:对话框整框抬高钩子 找不到A03 类=X.11v");
                 return;
             }
             target.setAccessible(true);
             Hooks.hook(target).intercept(chain -> {
                 Object[] args = chain.getArgs().toArray();
-                Object r = chain.proceed(args);
                 try {
-                    if ("hatch-message-input".equals(args[1])
-                            && MuseDockController.suppressNative() && r != null) {
-                        Class<?> offset = Class.forName("X.3SE", false, cl);
-                        Method a01 = null;
-                        for (Method m : offset.getDeclaredMethods()) {
-                            Class<?>[] pt = m.getParameterTypes();
-                            if (pt.length == 3 && pt[0].getName().equals("X.3du")
-                                    && pt[1] == float.class && pt[2] == float.class
-                                    && "A01".equals(m.getName())) {
-                                a01 = m;
-                                break;
-                            }
+                    if (args != null && args.length > 2 && args[2] != null
+                            && "X.1E0".equals(args[2].getClass().getName())
+                            && MuseDockController.suppressNative()) {
+                        Object modifier = args[1];
+                        if (modifier != null) {
+                            int[] cnt = new int[1];
+                            modifier = rebuildChain(modifier, cl, true, cnt);
+                            if (cnt[0] > 0) COMPOSER_GLASS.addAndGet(cnt[0]);
                         }
-                        if (a01 != null) {
-                            a01.setAccessible(true);
-                            // offset 必须放链最外层：放链尾只抬输入框里面的文字，
-                            // 框体背景不动（真机：对话框没抬高、中间消息抬高了）。
-                            Object raised = null;
-                            try {
-                                Class<?> mod = Class.forName("X.3du", false, cl);
-                                Object empty = mod.getField("A00").get(null);
-                                Object off = a01.invoke(null, empty, 0f, -4f);
-                                Method then = mod.getMethod("B0u", mod);
-                                then.setAccessible(true);
-                                raised = then.invoke(off, r);
-                            } catch (Throwable ignored) {
-                                raised = null;
-                            }
-                            if (raised == null) raised = a01.invoke(null, r, 0f, -4f);
-                            if (raised != null) {
-                                Glass.warnOnce("muse-composer-raised", "Muse:对话框已抬高4dp（offset最外层，整框抬，形状不变）");
-                                return raised;
+                        Object raised = offsetOuter(modifier, cl);
+                        if (raised != null) {
+                            args[1] = raised;
+                            if (COMPOSER_RAISED.incrementAndGet() == 1) {
+                                Glass.log("Muse:对话框整框已抬高4dp（整列offset最外层，形状不变）");
                             }
                         } else {
-                            Glass.warnOnce("muse-composer-offset",
-                                    "Muse:对话框抬高 找不到offset方法 类=X.3SE");
+                            Glass.warnOnce("muse-composer-box-offset",
+                                    "Muse:对话框整框抬高 offset构造失败");
                         }
                     }
                 } catch (Throwable t) {
-                    Glass.warnOnce("muse-composer-raise", "Muse:对话框抬高失败 " + t);
+                    Glass.warnOnce("muse-composer-box", "Muse:对话框整框抬高失败 " + t);
                 }
-                return r;
+                return chain.proceed(args);
             });
-            Glass.log("Muse:对话框抬高钩子 已挂 类=X.3xz");
+            Glass.log("Muse:对话框整框抬高钩子 已挂 类=X.11v");
         } catch (Throwable t) {
-            Glass.warnOnce("muse-composer-hook", "Muse:对话框抬高钩子 挂不上 " + t);
+            Glass.warnOnce("muse-composer-box-hook", "Muse:对话框整框抬高钩子 挂不上 " + t);
+        }
+    }
+
+    /** offset(0,-4dp) 放链最外层：整框一起抬，不只抬里面的文字。 */
+    private static Object offsetOuter(Object modifier, ClassLoader cl) {
+        try {
+            Class<?> mod = Class.forName("X.3du", false, cl);
+            Object empty = mod.getField("A00").get(null);
+            Class<?> offset = Class.forName("X.3SE", false, cl);
+            Method a01 = null;
+            for (Method m : offset.getDeclaredMethods()) {
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length == 3 && pt[0].getName().equals("X.3du")
+                        && pt[1] == float.class && pt[2] == float.class
+                        && "A01".equals(m.getName())) {
+                    a01 = m;
+                    break;
+                }
+            }
+            if (a01 == null) return null;
+            a01.setAccessible(true);
+            Object off = a01.invoke(null, empty, 0f, -4f);
+            Method then = mod.getMethod("B0u", mod);
+            then.setAccessible(true);
+            return then.invoke(off, modifier == null ? empty : modifier);
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-offset-outer", "Muse:offset最外层构造失败 " + t);
+            return null;
+        }
+    }
+
+    /**
+     * modifier 链重建：foldIn 收集元素，背景元素 X/39r（2UG.A03/A02
+     * 建的那种）按模式处理——glass=false 直接摘掉（去底色），
+     * glass=true 换一份 alpha 40% 的拷贝（对话框玻璃，形状不变）。
+     * 父层建好传进来的链不在 compose 范围内，只能这样摘。
+     * cnt[0] 回报实际处理了几个背景元素，0 就是没摘到，日志说真话。
+     */
+    private static Object rebuildChain(Object modifier, ClassLoader cl,
+                                       boolean glass, int[] cnt) {
+        if (modifier == null) return null;
+        try {
+            Class<?> modCls = Class.forName("X.3du", false, cl);
+            Method fold = null;
+            for (Method m : modCls.getMethods()) {
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length == 2 && pt[1].getName().equals("X.84D")) {
+                    fold = m;
+                    break;
+                }
+            }
+            if (fold == null) {
+                Glass.warnOnce("muse-chain-fold", "Muse:modifier链fold方法找不到，链背景摘不了");
+                return modifier;
+            }
+            final java.util.List<Object> elements = new java.util.ArrayList<Object>();
+            Class<?> fn2 = Class.forName("X.84D", false, cl);
+            Object fn = java.lang.reflect.Proxy.newProxyInstance(cl,
+                    new Class<?>[]{fn2},
+                    (proxy, method, margs) -> {
+                        if (margs != null && margs.length == 2) {
+                            elements.add(margs[1]);
+                            return margs[0];
+                        }
+                        if ("hashCode".equals(method.getName())) {
+                            return Integer.valueOf(System.identityHashCode(proxy));
+                        }
+                        if ("equals".equals(method.getName())) {
+                            return Boolean.valueOf(proxy == margs[0]);
+                        }
+                        if ("toString".equals(method.getName())) return "hoverbar-fold";
+                        return null;
+                    });
+            fold.setAccessible(true);
+            fold.invoke(modifier, new Object(), fn);
+            java.util.List<Object> keep = new java.util.ArrayList<Object>();
+            boolean changed = false;
+            for (Object e : elements) {
+                if (e != null && "X.39r".equals(e.getClass().getName())) {
+                    if (glass) {
+                        Object copy = glassCopy(e);
+                        if (copy != null) {
+                            keep.add(copy);
+                            cnt[0]++;
+                            changed = true;
+                            continue;
+                        }
+                        keep.add(e);
+                    } else {
+                        cnt[0]++;
+                        changed = true;
+                    }
+                } else if (e != null) {
+                    keep.add(e);
+                }
+            }
+            if (!changed) return modifier;
+            Object result = modCls.getField("A00").get(null);
+            Method then = modCls.getMethod("B0u", modCls);
+            then.setAccessible(true);
+            for (Object e : keep) result = then.invoke(result, e);
+            return result;
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-chain-rebuild", "Muse:modifier链重建失败 " + t);
+            return modifier;
+        }
+    }
+
+    /** 背景元素拷贝一份只改颜色 alpha（渐变元素无纯色字段则原样返回 null）。 */
+    private static Object glassCopy(Object element) {
+        try {
+            java.lang.reflect.Field[] fields = element.getClass().getDeclaredFields();
+            java.lang.reflect.Constructor<?> ctor = null;
+            for (java.lang.reflect.Constructor<?> k
+                    : element.getClass().getDeclaredConstructors()) {
+                if (k.getParameterCount() == 4
+                        && k.getParameterTypes()[3] == long.class) {
+                    ctor = k;
+                    break;
+                }
+            }
+            if (ctor == null) return null;
+            Class<?>[] pt = ctor.getParameterTypes();
+            Object[] cargs = new Object[4];
+            boolean colorChanged = false;
+            for (int i = 0; i < 4; i++) {
+                for (java.lang.reflect.Field f : fields) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    if (f.getType() == pt[i]) {
+                        f.setAccessible(true);
+                        Object v = f.get(element);
+                        if (pt[i] == long.class && v instanceof Long) {
+                            long g = glassAlpha(((Long) v).longValue());
+                            colorChanged = g != ((Long) v).longValue();
+                            v = Long.valueOf(g);
+                        }
+                        cargs[i] = v;
+                        break;
+                    }
+                }
+            }
+            if (!colorChanged) return null;
+            ctor.setAccessible(true);
+            return ctor.newInstance(cargs);
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-glass-copy", "Muse:背景元素玻璃拷贝失败 " + t);
+            return null;
         }
     }
 

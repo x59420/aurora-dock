@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
@@ -33,12 +34,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -105,6 +108,13 @@ fun LiquidBottomTabs(
     staticContainer: Boolean = false,
     /** 选中胶囊表面色透明度；默认 0.1，调低透图标原色（QQ 动态格）。 */
     capsuleSurfaceAlpha: Float = 0.1f,
+    /**
+     * 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目点名，默认关）：
+     * 原版只拖选中胶囊那一格，手指不在胶囊上长按拖高亮不动；
+     * 开了整条 Dock 长按后高亮按手指位置走、松手切落点格，
+     * 胶囊自己的即时拖动手势停用免得两套打架，点按切页不变。
+     */
+    longPressDragWholeBar: Boolean = false,
     content: @Composable RowScope.((Int) -> Unit, Float, Float) -> Unit
 ) {
     val isLightTheme = !(darkOverride ?: isSystemInDarkTheme())
@@ -226,8 +236,14 @@ fun LiquidBottomTabs(
             }
         }
 
+        // 整条长按拖松手后，手指下那格的 clickable 可能补发一次点击：
+        // 同格 300ms 内不重复回调宿主，免得原生格子被点两次。
+        var wholeBarDragEndAt by remember { mutableLongStateOf(0L) }
+        var wholeBarDragEndIndex by remember { mutableIntStateOf(-1) }
         fun activateTab(index: Int) {
             if (index !in 0 until tabsCount) return
+            if (longPressDragWholeBar && index == wholeBarDragEndIndex &&
+                android.os.SystemClock.uptimeMillis() - wholeBarDragEndAt < 300L) return
             currentIndex = index
             onSelectedUpdated(index)
             dampedDragAnimation.animateToValue(index.toFloat())
@@ -246,6 +262,74 @@ fun LiquidBottomTabs(
                 }
             )
         }
+
+
+        // 整条长按拖动手势（腾讯先锋/丝目）：挂主 Row（手指落在非选中格）
+        // 和选中胶囊（手指落在胶囊上时事件只进胶囊那层、进不了 Row）
+        // 两处，同一套逻辑：长按后高亮按手指累计位移走，松手切落点格。
+        // fromPosition=true 时起点按手指落点格算（整条任意格长按，
+        // 高亮先跟到手指下）；false 时起点是胶囊当前值。
+        fun Modifier.wholeBarLongPressDrag(fromPosition: Boolean): Modifier =
+            if (!longPressDragWholeBar || collapsed) this
+            else this.pointerInput(tabsCount, fromPosition) {
+                var startValue = currentIndex.toFloat()
+                var accumulatedPx = 0f
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { offset ->
+                        draggedPx = 0f
+                        accumulatedPx = 0f
+                        startValue = if (fromPosition && tabWidthNow > 0f) {
+                            val raw = offset.x / tabWidthNow - 0.5f
+                            (if (isLtr) raw else (tabsCount - 1) - raw)
+                                .fastCoerceIn(0f, (tabsCount - 1).toFloat())
+                        } else {
+                            dampedDragAnimation.targetValue
+                        }
+                        onDraggingChanged(true)
+                        dampedDragAnimation.press()
+                        dampedDragAnimation.updateValue(startValue)
+                    },
+                    onDragEnd = {
+                        val targetIndex = dampedDragAnimation.targetValue
+                            .roundToInt().coerceIn(0, tabsCount - 1)
+                        wholeBarDragEndAt = android.os.SystemClock.uptimeMillis()
+                        wholeBarDragEndIndex = targetIndex
+                        if (currentIndex != targetIndex) {
+                            currentIndex = targetIndex
+                            onSelectedUpdated(targetIndex)
+                        }
+                        onDraggingChanged(false)
+                        dampedDragAnimation.updateValue(targetIndex.toFloat())
+                        dampedDragAnimation.release()
+                        animationScope.launch {
+                            offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                        }
+                    },
+                    onDragCancel = {
+                        onDraggingChanged(false)
+                        dampedDragAnimation.updateValue(currentIndex.toFloat())
+                        dampedDragAnimation.release()
+                        animationScope.launch {
+                            offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                        }
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        accumulatedPx += dragAmount.x
+                        if (tabWidthNow > 0f) {
+                            dampedDragAnimation.updateValue(
+                                (startValue + accumulatedPx / tabWidthNow *
+                                    if (isLtr) 1f else -1f)
+                                    .fastCoerceIn(0f, (tabsCount - 1).toFloat())
+                            )
+                        }
+                        draggedPx += dragAmount.x
+                        animationScope.launch {
+                            offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
+                        }
+                    }
+                )
+            }
 
         Row(
             Modifier
@@ -293,7 +377,8 @@ fun LiquidBottomTabs(
                 )
                 .height(containerHeight)
                 .fillMaxWidth()
-                .padding(4f.dp),
+                .padding(4f.dp)
+                .wholeBarLongPressDrag(fromPosition = true),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CompositionLocalProvider(LocalContentColor provides tabContentColor) {
@@ -390,7 +475,11 @@ fun LiquidBottomTabs(
                         .then(
                             if (collapsed) Modifier
                             else (interactiveHighlight?.gestureModifier ?: Modifier)
-                                .then(dampedDragAnimation.modifier)
+                                .then(
+                                    if (longPressDragWholeBar) {
+                                        Modifier.wholeBarLongPressDrag(fromPosition = false)
+                                    } else dampedDragAnimation.modifier
+                                )
                         )
                         .drawBackdrop(
                             backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
@@ -446,7 +535,14 @@ fun LiquidBottomTabs(
                                 if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                                 else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                         }
-                        .then(if (collapsed) Modifier else dampedDragAnimation.modifier)
+                        .then(
+                            when {
+                                collapsed -> Modifier
+                                longPressDragWholeBar ->
+                                    Modifier.wholeBarLongPressDrag(fromPosition = false)
+                                else -> dampedDragAnimation.modifier
+                            }
+                        )
                         .clip(Capsule())
                         .background(accentColor.copy(alpha = 0.15f * (capsuleSurfaceAlpha / 0.1f).coerceIn(0f, 1f)), Capsule())
                         .height(capsuleHeight)

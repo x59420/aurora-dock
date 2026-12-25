@@ -107,6 +107,10 @@ public interface DockLayer {
     default void setSelectedLabelColor(int color) {
     }
 
+    /** 未选中标签指定色（宿主原生文字色实测）；0=跟图标主色。仅声明的宿主推。 */
+    default void setUnselectedLabelColor(int color) {
+    }
+
     /** 选中胶囊表面色透明度；默认 0.1，调低让图标原色透出来。仅声明的宿主推。 */
     default void setCapsuleSurfaceAlpha(float alpha) {
     }
@@ -122,6 +126,10 @@ public interface DockLayer {
     /** 视频流收起：整条 Dock 收成左下角一颗圆按钮（只留选中格图标），
      *  触摸区域随圆缩小、其余穿透回页面控件。兜底渲染器不实现。 */
     default void setFeedCollapsed(boolean collapsed) {
+    }
+
+    /** 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目）；兜底渲染器不实现。 */
+    default void setLongPressDragWholeBar(boolean on) {
     }
 
 

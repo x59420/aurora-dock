@@ -84,9 +84,11 @@ public final class IsoDock implements DockLayer {
     private final Method setIconSizesMethod;
     private final Method setLabelTextSizeSpMethod;
     private final Method setSelectedLabelColorMethod;
+    private final Method setUnselectedLabelColorMethod;
     private final Method setCapsuleSurfaceAlphaMethod;
     private final Method setSelectedLabelGradientMethod;
     private final Method setFeedCollapsedMethod;
+    private final Method setLongPressDragWholeBarMethod;
     private final Method setSideRailMethod;
     private final Method setSideRailBackdropMethod;
     private final Method setAppearanceMethod;
@@ -184,6 +186,12 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setSelectedLabelColorMethod = selLabel;
+        Method unselLabel = null;
+        try {
+            unselLabel = iso.getMethod("setUnselectedLabelColor", int.class);
+        } catch (Throwable ignored) {
+        }
+        this.setUnselectedLabelColorMethod = unselLabel;
         Method capAlpha = null;
         try {
             capAlpha = iso.getMethod("setCapsuleSurfaceAlpha", float.class);
@@ -202,6 +210,12 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setFeedCollapsedMethod = feed;
+        Method wholeBarDrag = null;
+        try {
+            wholeBarDrag = iso.getMethod("setLongPressDragWholeBar", boolean.class);
+        } catch (Throwable ignored) {
+        }
+        this.setLongPressDragWholeBarMethod = wholeBarDrag;
         Method rail = null;
         try {
             rail = iso.getMethod("setSideRail", Rect.class, Rect[].class, Bitmap[].class);
@@ -529,6 +543,12 @@ public final class IsoDock implements DockLayer {
     }
 
     @Override
+    public void setUnselectedLabelColor(int color) {
+        if (setUnselectedLabelColorMethod == null) return;
+        invoke(setUnselectedLabelColorMethod, "setUnselectedLabelColor", color);
+    }
+
+    @Override
     public void setCapsuleSurfaceAlpha(float alpha) {
         if (setCapsuleSurfaceAlphaMethod == null) return;
         invoke(setCapsuleSurfaceAlphaMethod, "setCapsuleSurfaceAlpha", alpha);
@@ -545,6 +565,12 @@ public final class IsoDock implements DockLayer {
     public void setFeedCollapsed(boolean collapsed) {
         if (setFeedCollapsedMethod == null) return;
         invoke(setFeedCollapsedMethod, "setFeedCollapsed", collapsed);
+    }
+
+    @Override
+    public void setLongPressDragWholeBar(boolean on) {
+        if (setLongPressDragWholeBarMethod == null) return;
+        invoke(setLongPressDragWholeBarMethod, "setLongPressDragWholeBar", on);
     }
 
 

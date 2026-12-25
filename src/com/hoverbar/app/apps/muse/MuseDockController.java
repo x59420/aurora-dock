@@ -62,20 +62,50 @@ public final class MuseDockController {
             pendingIndex = -1;
             return true;
         }
-        if (pos == pending) {
-            pendingIndex = -1;
-            return true;
+        // 目标格信号到了也不能提前清窗口：宿主随后还会报一轮中间态
+        // （点第5格先报第1格），窗口一清高亮就先跳第1格再到第5格。
+        // 窗口走满 900ms 为止，期间只认目标格；用户再点别的格会重置窗口。
+        if (pos != pending) {
+            Glass.log("Muse:点格确认窗口内忽略中间选中信号 格=" + (pos + 1)
+                    + " 目标格=" + (pending + 1));
         }
-        return false;
+        return pos == pending;
     }
 
     private static void applySelected(Holder h, int pos) {
         if (h == null || h.layer == null || h.selected == pos) return;
         h.selected = pos;
+        pushTabs(h);
+    }
+
+    /**
+     * 图标+文字一起推给渲染层：未选中=原生线框图、选中/拖动=原生实心图
+     * （setTabFills），文字色按玻璃深浅显式给（选中全色、未选中七成），
+     * 不再让文字跟着未着色的黑图标主色走（深色下黑字压黑玻璃=没文字）。
+     */
+    private static void pushTabs(Holder h) {
+        if (h == null || h.layer == null) return;
         try {
-            h.layer.setTabs(labelsSnapshot(),
-                    h.act == null ? new Bitmap[5] : officialIcons(h.act), pos);
+            if (h.act == null) {
+                h.layer.setTabs(labelsSnapshot(), new Bitmap[5], h.selected);
+                return;
+            }
+            boolean dark = isDark(h.act);
+            h.layer.setTabs(labelsSnapshot(), officialIcons(h.act, false), h.selected);
+            h.layer.setTabFills(officialIcons(h.act, true), null);
+            h.layer.setSelectedLabelColor(dark ? 0xFFFFFFFF : 0xFF161616);
+            h.layer.setUnselectedLabelColor(dark ? 0xB3FFFFFF : 0xB3161616);
         } catch (Throwable ignored) {}
+    }
+
+    private static boolean isDark(Activity act) {
+        try {
+            return (act.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /**
@@ -102,6 +132,9 @@ public final class MuseDockController {
         Object fn2;      // Function0（A07 第4参）
         Object spaceClick; // space 格原生点击 lambda（X/2Lz），非 space 为 null
         String label;
+        String tabName;
+        int selectedIconRes;
+        int unselectedIconRes;
         boolean selected;
     }
 
@@ -140,13 +173,37 @@ public final class MuseDockController {
         }
         if (changed) {
             Glass.log("Muse:第" + (pos + 1) + "格原生标签=" + label + " Dock标签同步");
-            Holder h = CURRENT;
-            if (h != null && h.layer != null) {
-                try {
-                    h.layer.setTabs(labelsSnapshot(),
-                            h.act == null ? new Bitmap[5] : officialIcons(h.act), h.selected);
-                } catch (Throwable ignored) {}
-            }
+            pushTabs(CURRENT);
+        }
+    }
+
+    /** 每格图标/文字签名：变了才重推渲染层，避免每轮 compose 重建位图。 */
+    private static final String[] CELL_SIG = new String[5];
+
+    private static void noteCellVisual(int pos, Cell c) {
+        String sig = c.tabName + "|" + c.label + "|" + c.selectedIconRes
+                + "|" + c.unselectedIconRes + "|" + (c.spaceClick != null);
+        boolean changed;
+        synchronized (CELL_SIG) {
+            changed = !sig.equals(CELL_SIG[pos]);
+            if (changed) CELL_SIG[pos] = sig;
+        }
+        if (changed) {
+            Glass.log("Muse:第" + (pos + 1) + "格原生图标文字 tab=" + c.tabName
+                    + " 标签=" + c.label + " 线框图=" + c.unselectedIconRes
+                    + " 实心图=" + c.selectedIconRes);
+            pushTabs(CURRENT);
+        }
+    }
+
+    private static int intField(Object o, String name) {
+        try {
+            java.lang.reflect.Field f = o.getClass().getField(name);
+            f.setAccessible(true);
+            Object v = f.get(o);
+            return v instanceof Number ? ((Number) v).intValue() : 0;
+        } catch (Throwable ignored) {
+            return 0;
         }
     }
 
@@ -165,9 +222,16 @@ public final class MuseDockController {
             c.fn = args[7];
             c.fn2 = args[8];
             c.label = labelOfTab(args[4]);
+            // 图标认这一格自己的原生 tab 枚举字段（selectedIconRes/
+            // unselectedIconRes，拆包 X/1DA 实测），不按位置套固定顺序：
+            // 自定义 tab/置顶后位置和 tab 对不上，套固定顺序图标就是错的。
+            try { c.tabName = ((Enum<?>) args[4]).name(); } catch (Throwable ignored) {}
+            c.selectedIconRes = intField(args[4], "selectedIconRes");
+            c.unselectedIconRes = intField(args[4], "unselectedIconRes");
             c.selected = Boolean.TRUE.equals(args[12]);
             synchronized (CELLS) { CELLS[pos] = c; }
             noteLabel(pos, c.label);
+            noteCellVisual(pos, c);
             if (c.selected && acceptSelected(pos)) {
                 applySelected(CURRENT, pos);
             }
@@ -224,8 +288,10 @@ public final class MuseDockController {
             } catch (Throwable t) {
                 Glass.warnOnce("muse-space-click", "Muse:space格点击lambda构造失败 " + t);
             }
+            c.tabName = "SPACE";
             synchronized (CELLS) { CELLS[pos] = c; }
             noteLabel(pos, c.label);
+            noteCellVisual(pos, c);
             if (SPACE_LOGGED.compareAndSet(false, true)) {
                 Glass.log("Muse:第" + (pos + 1) + "格是space格 标签=" + c.label
                         + " 点击已记=" + (c.spaceClick != null));
@@ -300,19 +366,49 @@ public final class MuseDockController {
         }
     }
 
-    /** 官方图标：运行时取宿主资源 aura_tab_*_outline_24 原图画成位图，不自绘。 */
-    private static Bitmap[] officialIcons(Activity act) {
+    /**
+     * 官方图标：每格用自己原生 tab 的图标资源（线框/实心两态），
+     * 运行时取宿主原图，不自绘。还没记到格子时才按默认顺序兜底；
+     * space 格原生是头像图、没有图标资源，宁可只显文字也不套错图标。
+     * 原图不带色（原生靠 Compose tint 着色），直接画是黑的：
+     * 深色玻璃上图标和跟着主色走的文字都看不见，所以按玻璃深浅着色，
+     * 选中全色、未选中七成，和原生两态口径一致。
+     */
+    private static Bitmap[] officialIcons(Activity act, boolean filled) {
         Bitmap[] out = new Bitmap[5];
         try {
             android.content.res.Resources res = act.getResources();
             String[] names = MuseAssets.iconNames();
             float d = res.getDisplayMetrics().density;
             int px = Math.max(1, (int) (24 * d));
-            for (int i = 0; i < names.length && i < out.length; i++) {
-                int id = res.getIdentifier(names[i] + "_outline_24", "drawable", MuseAssets.PKG);
+            boolean dark = isDark(act);
+            int tint = filled
+                    ? (dark ? 0xFFFFFFFF : 0xFF161616)
+                    : (dark ? 0xB3FFFFFF : 0xB3161616);
+            Cell[] cells;
+            synchronized (CELLS) { cells = CELLS.clone(); }
+            for (int i = 0; i < out.length; i++) {
+                int id = 0;
+                Cell c = cells[i];
+                if (c != null) {
+                    id = filled ? c.selectedIconRes : c.unselectedIconRes;
+                    if (id == 0 && c.spaceClick == null && c.tabName != null) {
+                        // 枚举字段读不到才退回按 tab 名拼官方资源名。
+                        String base = iconBaseOfTab(c.tabName);
+                        if (base != null) {
+                            id = res.getIdentifier(base + (filled ? "_filled_24" : "_outline_24"),
+                                    "drawable", MuseAssets.PKG);
+                        }
+                    }
+                } else if (i < names.length) {
+                    id = res.getIdentifier(names[i] + (filled ? "_filled_24" : "_outline_24"),
+                            "drawable", MuseAssets.PKG);
+                }
                 if (id == 0) continue;
                 android.graphics.drawable.Drawable dr = res.getDrawable(id, act.getTheme());
                 if (dr == null) continue;
+                dr = dr.mutate();
+                dr.setTint(tint);
                 Bitmap bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
                 dr.setBounds(0, 0, px, px);
                 dr.draw(new android.graphics.Canvas(bmp));
@@ -322,6 +418,15 @@ public final class MuseDockController {
             Glass.warnOnce("muse-icons", "Muse:官方图标取不到 " + t);
         }
         return out;
+    }
+
+    private static String iconBaseOfTab(String tabName) {
+        if ("CHAT".equals(tabName)) return "aura_tab_chat";
+        if ("FEED".equals(tabName)) return "aura_tab_feed";
+        if ("IDEAS".equals(tabName)) return "aura_tab_ideas";
+        if ("GOALS".equals(tabName)) return "aura_tab_goals";
+        if ("LIBRARY".equals(tabName)) return "aura_tab_library";
+        return null;
     }
 
     /** 原生 pill 是否该显示（跟随宿主信号：pillVisible 且侧栏没把它藏掉）。 */
@@ -372,6 +477,13 @@ public final class MuseDockController {
         else if (cls.startsWith("Explore")) idx = 2;
         else if (cls.startsWith("HatchGoals")) idx = 3;
         else if (cls.startsWith("Library")) idx = 4;
+        else if (cls.startsWith("SpaceTab")) {
+            synchronized (CELLS) {
+                for (int i = 0; i < CELLS.length; i++) {
+                    if (CELLS[i] != null && CELLS[i].spaceClick != null) { idx = i; break; }
+                }
+            }
+        }
         if (idx < 0) return;
         if (!acceptSelected(idx)) return;
         applySelected(CURRENT, idx);
@@ -474,11 +586,11 @@ public final class MuseDockController {
             }
 
             try {
-                boolean dark = (act.getResources().getConfiguration().uiMode
-                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                        == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-                layer.setAppearance(false, dark ? 2 : 1);
-                layer.setTabs(labelsSnapshot(), officialIcons(act), 0);
+                layer.setAppearance(false, isDark(act) ? 2 : 1);
+                Holder init = new Holder();
+                init.layer = layer;
+                init.act = act;
+                pushTabs(init);
             } catch (Throwable t) {
                 Glass.warnOnce("muse-setup", "Muse:玻璃层初始化失败 " + t);
             }
@@ -516,8 +628,11 @@ public final class MuseDockController {
                                 + " pill背景剥=" + MuseBarHook.bgStripped() + "次"
                                 + " 宿主背景剥=" + MuseBarHook.hostBgStripped() + "次"
                                 + " 渐变剥=" + MuseBarHook.brushStripped() + "次"
+                                + " 链背景摘=" + MuseBarHook.hostChainStripped() + "个"
                                 + " 对话框玻璃=" + MuseBarHook.composerGlass() + "次"
-                                + " 导航栏色=" + navColorHex(act));
+                                + " 对话框整框抬=" + MuseBarHook.composerRaised() + "次"
+                                + " 导航栏色=" + navColorHex(act)
+                                + " 图标文字=" + java.util.Arrays.toString(labelsSnapshot()));
                         com.hoverbar.app.Evidence.ok("替换", 0L, "attach", "Muse 钩子底栏");
                     } else if (++checks < 90 && h.live) {
                         v.postOnAnimation(this);

@@ -74,14 +74,32 @@ public final class UnifiedDock {
         default boolean noLabels() { return false; }
         /** 本家图标覆盖（YouTube 第四格头像）；返回 null 用统一取图。 */
         default Bitmap iconOverride(int index, int count, View cell) { return null; }
+        /**
+         * 本家原生选中格实测（腾讯先锋 CommonTabLayout 不调 View.setSelected，
+         * 选中只在它自己的 mCurrentTab/getCurrentTab 里）；-1 = 没实测到，
+         * 退回格子 isSelected 扫描。默认 -1，其它家不变。
+         */
+        default int selectedIndex(View bar, List<View> cells) { return -1; }
+        /**
+         * 本家原生文字两态色实测 {选中色, 未选中色}（腾讯先锋 tv_tab_title
+         * 当前文字色，首页/社群等各格同口径）；null = 不推，文字跟图标主色。
+         * 默认 null，其它家不变。
+         */
+        default int[] labelColors(View bar, List<View> cells, int selected) { return null; }
         /** 本家隐藏信号 View（YouTube 评论 engagement_panel）：可见时 Dock 全藏。 */
         default boolean isHideSignal(View v) { return false; }
         /**
+         * 本家收圆信号 View（YouTube 别人主页）：信号在场且原生栏藏掉时
+         * Dock 收成圆，不看当前选中格——别人主页可从任意格点进去，
+         * 选中格不在首页/Shorts 收圆格里时也不能只消失。默认无信号，
+         * 其它家仍只按 collapseTabs 走，行为不变。
+         */
+        default boolean isCollapseSignal(View v) { return false; }
+        /**
          * 隐藏信号只在选中这格时才算数；-1 = 哪格都算。
-         * YouTube 评论面板 engagement_panel 首页普通视频和 Shorts 共用同一个，
-         * 只认面板会把首页评论也藏掉（2026-12-26 用户真机：首页评论之前正常，
-         * 修 Shorts 评论后首页也跟着藏）。所以 YouTube 限定 Shorts 格(1)，
-         * 首页(0)开评论面板不藏，Dock 跟原生走、恢复之前正常样子。
+         * YouTube 不再限定格：从首页点进 Shorts 时选中格还停在首页，
+         * 限定 Shorts 格会把评论信号挡掉、Dock 只收成圆（2026-12-26
+         * 用户真机）；改靠 Shorts 专属评论层 id 区分，见 YoutubeSpec。
          */
         default int hideSignalTab() { return -1; }
         /**
@@ -90,6 +108,14 @@ public final class UnifiedDock {
          * 宿主写回不透明导航栏色也改透明。
          */
         default boolean transparentNavOnCollapse() { return false; }
+        /**
+         * 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目/YouTube/
+         * Instagram 点名）：默认只拖选中胶囊那一格，胶囊不在手指下
+         * 时拖不动（2026-12-26 用户真机：这四家长按拖动高亮不跟
+         * 手指）。开了的家整条 Dock 长按后按手指
+         * 位置走高亮、松手切落点格；其它家默认关、行为不变。
+         */
+        default boolean longPressDragWholeBar() { return false; }
         /** 选中格变化后回调（切页复查底色等本家机制）；默认什么都不做。 */
         default void onSelectedChanged(View bar, ViewGroup decor, int selected) {}
         /** Dock 拆除前回调（还原本家改过的层）；默认什么都不做。 */
@@ -111,6 +137,9 @@ public final class UnifiedDock {
             Collections.synchronizedMap(new WeakHashMap<View, Holder>());
     /** 本家隐藏信号 View（判据在 Spec，如 YouTube 评论面板）：可见期间 Dock 全藏。 */
     private static final Set<View> HIDE_SIGNALS =
+            Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
+    /** 本家收圆信号 View（判据在 Spec，如 YouTube 别人主页）：在场且原生藏栏时收圆。 */
+    private static final Set<View> COLLAPSE_SIGNALS =
             Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
 
     private static final class Holder {
@@ -206,6 +235,9 @@ public final class UnifiedDock {
             synchronized (HIDE_SIGNALS) {
                 if (HIDE_SIGNALS.remove(v)) syncAllVisibility();
             }
+            synchronized (COLLAPSE_SIGNALS) {
+                if (COLLAPSE_SIGNALS.remove(v)) syncAllVisibility();
+            }
         });
     }
 
@@ -215,13 +247,76 @@ public final class UnifiedDock {
         }
     }
 
+    /** v 是已登记隐藏信号或其子层（只往上走 16 层；没登记信号直接否）。 */
+    private static boolean isHideSignalOrDescendant(View v) {
+        synchronized (HIDE_SIGNALS) {
+            if (HIDE_SIGNALS.isEmpty()) return false;
+            View cur = v;
+            for (int i = 0; i < 16 && cur != null; i++) {
+                if (HIDE_SIGNALS.contains(cur)) return true;
+                Object p = cur.getParent();
+                cur = p instanceof View ? (View) p : null;
+            }
+            return false;
+        }
+    }
+
+    /** v 是已登记隐藏信号的祖先（信号预先挂在层级里、开时只把祖先
+     *  显示出来，信号自己显隐不变，不复查 Dock 就不藏）。 */
+    private static boolean isHideSignalAncestor(View v) {
+        if (!(v instanceof ViewGroup)) return false;
+        synchronized (HIDE_SIGNALS) {
+            if (HIDE_SIGNALS.isEmpty()) return false;
+            for (View sig : HIDE_SIGNALS) {
+                View cur = sig;
+                for (int i = 0; i < 32 && cur != null; i++) {
+                    Object par = cur.getParent();
+                    cur = par instanceof View ? (View) par : null;
+                    if (cur == v) return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /** v 是已登记收圆信号或其子层（只往上走 16 层；没登记信号直接否）。 */
+    private static boolean isCollapseSignalOrDescendant(View v) {
+        synchronized (COLLAPSE_SIGNALS) {
+            if (COLLAPSE_SIGNALS.isEmpty()) return false;
+            View cur = v;
+            for (int i = 0; i < 16 && cur != null; i++) {
+                if (COLLAPSE_SIGNALS.contains(cur)) return true;
+                Object p = cur.getParent();
+                cur = p instanceof View ? (View) p : null;
+            }
+            return false;
+        }
+    }
+
+    private static boolean collapseSignalVisible() {
+        synchronized (COLLAPSE_SIGNALS) {
+            for (View v : COLLAPSE_SIGNALS) {
+                // 别人主页页头滚出屏幕时 View 仍是 VISIBLE、只是位置在屏外，
+                // isShown 仍为真；退到后台页时祖先藏掉，isShown 为假，
+                // 不拿旧主页信号误收圆。空容器不算，防常驻空层误收圆。
+                if (v != null && v.isAttachedToWindow()
+                        && v.isShown()
+                        && (!(v instanceof ViewGroup)
+                                || ((ViewGroup) v).getChildCount() > 0)) return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean hideSignalVisible() {
         synchronized (HIDE_SIGNALS) {
             for (View v : HIDE_SIGNALS) {
                 // 空容器不算：Instagram 弹层容器可能常驻层级里，里面没
                 // 弹层内容时不能误藏 Dock；YouTube 评论面板开着必有子 View。
+                // isShown 连祖先一起看：信号预挂在隐藏祖先里时自己
+                // visibility 是 VISIBLE，只看自己会误藏 Dock。
                 if (v != null && v.isAttachedToWindow()
-                        && v.getVisibility() == View.VISIBLE
+                        && v.isShown()
                         && (!(v instanceof ViewGroup)
                                 || ((ViewGroup) v).getChildCount() > 0)) return true;
             }
@@ -258,8 +353,13 @@ public final class UnifiedDock {
                     if (self instanceof View) {
                         Holder h = HOLDERS.get(self);
                         if (h != null && !h.applying) syncVisibility(h);
-                        synchronized (HIDE_SIGNALS) {
-                            if (HIDE_SIGNALS.contains(self)) syncAllVisibility();
+                        // 信号本身或它里面的子层显隐变了都要复查：弹层
+                        // 容器常驻、开时只把内容子层显示出来，信号自己
+                        // 的 visibility 不变，不复查 Dock 就不藏。
+                        if (isHideSignalOrDescendant((View) self)
+                                || isHideSignalAncestor((View) self)
+                                || isCollapseSignalOrDescendant((View) self)) {
+                            syncAllVisibility();
                         }
                     }
                 } catch (Throwable ignored) {}
@@ -436,9 +536,29 @@ public final class UnifiedDock {
             String sigId = "?";
             try { sigId = v.getResources().getResourceEntryName(v.getId()); }
             catch (Throwable ignored) {}
+            boolean showing = hideSignalVisible();
             Glass.log(spec.label() + ":隐藏信号出现 id=" + sigId + " 选中格=" + sel
-                    + " 限定格=" + only
-                    + (only < 0 || sel == only ? "，Dock 全藏" : "，不在限定格不藏"));
+                    + " 限定格=" + only + " 实测显示中=" + showing
+                    + (!showing ? "，还没显示不藏"
+                            : (only < 0 || sel == only
+                                    ? "，Dock 全藏" : "，不在限定格不藏")));
+            syncAllVisibility();
+        } else if (isHideSignalOrDescendant(v)) {
+            // 信号容器先空着挂上、内容子层后填进来：填进来这一刻复查，
+            // 空容器排除才不会让 Dock 一直不藏。
+            syncAllVisibility();
+        }
+        if (spec != null && spec.isCollapseSignal(v)) {
+            synchronized (COLLAPSE_SIGNALS) { COLLAPSE_SIGNALS.add(v); }
+            int sel = -1;
+            for (Holder h : HOLDERS.values()) if (h != null) { sel = h.selected; break; }
+            String sigId = "?";
+            try { sigId = v.getResources().getResourceEntryName(v.getId()); }
+            catch (Throwable ignored) {}
+            Glass.log(spec.label() + ":收圆信号出现 id=" + sigId + " 选中格=" + sel
+                    + "，原生栏藏掉时 Dock 收成圆");
+            syncAllVisibility();
+        } else if (isCollapseSignalOrDescendant(v)) {
             syncAllVisibility();
         }
         Holder existing = HOLDERS.get(v);
@@ -530,6 +650,10 @@ public final class UnifiedDock {
             return;
         }
         h.layer = layer;
+        if (spec.longPressDragWholeBar()) {
+            layer.setLongPressDragWholeBar(true);
+            Glass.log(spec.label() + ":长按拖动高亮=整条Dock跟手指");
+        }
 
         // 挡板：盖住原生栏那一条吃触摸，防点中看不见的原生格子；Dock 在它上面。
         try {
@@ -1243,7 +1367,9 @@ public final class UnifiedDock {
     private static boolean canCollapse(Holder h) {
         if (spec == null || !spec.collapseOnHide()) return false;
         for (int t : spec.collapseTabs()) if (h.selected == t) return true;
-        return false;
+        // 别人主页等本家收圆信号不看选中格：从任意格点进去，
+        // 原生栏藏掉都收圆；隐藏信号（评论/搜索）优先级更高，先全藏。
+        return collapseSignalVisible();
     }
 
     // ------------------------------------------------------------------ 点击
@@ -1319,11 +1445,19 @@ public final class UnifiedDock {
             h.cells = cells;
 
             int selected = h.selected;
-            for (int i = 0; i < cells.size(); i++) {
-                if (cells.get(i).isSelected()) { selected = i; break; }
+            // 本家实测选中优先（腾讯先锋格子从不 setSelected，扫描永远扫不到，
+            // 高亮就停在旧格——2026-12-26 用户真机：高亮没跟着走）。
+            int measured = spec != null ? spec.selectedIndex(bar, cells) : -1;
+            if (measured >= 0 && measured < cells.size()) {
+                selected = measured;
+            } else {
+                for (int i = 0; i < cells.size(); i++) {
+                    if (cells.get(i).isSelected()) { selected = i; break; }
+                }
             }
             if (selected < 0 || selected >= cells.size()) selected = 0;
             h.selected = selected;
+            int[] labelColors = spec != null ? spec.labelColors(bar, cells, selected) : null;
 
             String[] labels = new String[cells.size()];
             Bitmap[] icons = new Bitmap[cells.size()];
@@ -1331,7 +1465,10 @@ public final class UnifiedDock {
             String[] badgeTexts = new String[cells.size()];
             boolean[] keepColor = new boolean[cells.size()];
             StringBuilder sig = new StringBuilder();
-            sig.append(cells.size()).append('/').append(selected);
+            sig.append(cells.size()).append('/').append(selected)
+                    .append('/').append(labelColors == null ? 0 : labelColors[0])
+                    .append('/').append(labelColors == null || labelColors.length < 2
+                            ? 0 : labelColors[1]);
             for (int i = 0; i < cells.size(); i++) {
                 CellInfo info = readCell(cells.get(i));
                 labels[i] = spec != null && spec.noLabels() ? "" : info.label;
@@ -1357,9 +1494,11 @@ public final class UnifiedDock {
             if (sameText && h.layer.hasDrawn()) {
                 // 文字角标选中都没变：只同步选中（拖动高亮在渲染层自己走）。
                 h.layer.setTabs(labels, icons, selected);
+                pushLabelColors(h, labelColors);
                 return;
             }
             h.layer.setTabs(labels, icons, selected);
+            pushLabelColors(h, labelColors);
             h.layer.setTabFills(icons, keepColor);
             h.layer.setTabKeepLineColors(keepColor);
             h.layer.setBadges(badges);
@@ -1373,6 +1512,25 @@ public final class UnifiedDock {
             Glass.warnOnce("unified-refresh-" + spec.pkg(),
                     spec.label() + ":取原生图标失败 " + t);
         }
+    }
+
+    /** 本家原生文字两态色推给渲染层；没推的家（null）一个字不动。 */
+    private static void pushLabelColors(Holder h, int[] labelColors) {
+        if (labelColors == null || labelColors.length < 2) return;
+        h.layer.setSelectedLabelColor(labelColors[0]);
+        h.layer.setUnselectedLabelColor(labelColors[1]);
+    }
+
+    /**
+     * 本家原生选中变化通知（腾讯先锋钩 CommonTabLayout.m 切格方法）：
+     * 同步选中、逐帧刷新图标两态，并走本家切页回调（底色复查）。
+     */
+    public static void selectedChangedExternal(View bar, int index) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || !h.live) return;
+        if (index >= 0) h.selected = index;
+        refreshFrames(h, 36);
+        if (spec != null) spec.onSelectedChanged(h.bar, h.decor, h.selected);
     }
 
     private static final class CellInfo {

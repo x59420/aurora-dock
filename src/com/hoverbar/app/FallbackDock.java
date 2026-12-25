@@ -168,6 +168,11 @@ public final class FallbackDock implements DockLayer {
     }
 
     @Override
+    public void setUnselectedLabelColor(int color) {
+        glass.setUnselectedLabelColor(color);
+    }
+
+    @Override
     public void setSelectedLabelGradient(int[] colors) {
         glass.setSelectedLabelGradient(colors);
     }
@@ -234,6 +239,7 @@ public final class FallbackDock implements DockLayer {
         private boolean[] avatars = new boolean[0];
         private boolean[] keepLines = new boolean[0];
         private int selectedLabelColor;
+        private int unselectedLabelColor;
         private int[] selectedLabelGradient;
         private int selected;
         private boolean hideBackground;
@@ -298,6 +304,11 @@ public final class FallbackDock implements DockLayer {
 
         public void setSelectedLabelColor(int color) {
             this.selectedLabelColor = color;
+            invalidate();
+        }
+
+        public void setUnselectedLabelColor(int color) {
+            this.unselectedLabelColor = color;
             invalidate();
         }
 
@@ -503,6 +514,7 @@ public final class FallbackDock implements DockLayer {
                     text.setFakeBoldText(on);
                     // 文字跟随图标主色（未选中取翻完后的）；取不到退回玻璃内容色。
                     int ink = on && selectedLabelColor != 0 ? selectedLabelColor
+                            : !on && unselectedLabelColor != 0 ? unselectedLabelColor
                             : i < avatars.length && avatars[i] ? 0
                             : (exempt ? dominantInk(icon)
                             : flipInk(dominantInk(icon), dark));

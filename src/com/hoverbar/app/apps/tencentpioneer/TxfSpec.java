@@ -3,6 +3,8 @@ package com.hoverbar.app.apps.tencentpioneer;
 import android.view.View;
 import android.view.ViewGroup;
 
+import java.util.List;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -21,6 +23,8 @@ public final class TxfSpec implements UnifiedDock.Spec {
     @Override public String anchorClass() { return "com.tencent.gamermm.ui.widget.tablayout.GamerBottomTabLayout"; }
     @Override public String anchorId() { return "home_bottom_tab"; }
     @Override public boolean collapseOnHide() { return false; }
+    // 长按拖动高亮跟手指：整条 Dock 长按拖（用户 2026-12-26 点名）。
+    @Override public boolean longPressDragWholeBar() { return true; }
     @Override public String category() { return "工具"; }
     @Override public String shortName() { return "TXF"; }
     @Override public String desc() { return "底部四格"; }
@@ -28,6 +32,14 @@ public final class TxfSpec implements UnifiedDock.Spec {
     @Override public int accent() { return 0xFFCCFE4F; }
         // 选中图标框动画：原生栏不藏，动画由原生自己播，不复刻、不另做。
     // 各页底色：切页复查根容器背景/Pager铺底/当前页预留（TxfBaseColor）。
+    // 高亮跟原生：选中读 getCurrentTab 实测，文字色读 tv_tab_title 实测
+    // （TxfHighlight），不扫 isSelected、不按图标主色猜文字色。
+    @Override public int selectedIndex(View bar, List<View> cells) {
+        return TxfHighlight.selectedIndex(bar, cells.size());
+    }
+    @Override public int[] labelColors(View bar, List<View> cells, int selected) {
+        return TxfHighlight.labelColors(cells, selected);
+    }
     @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
         TxfBaseColor.onSelectedChanged(bar, decor, selected);
     }
