@@ -1,6 +1,5 @@
 package com.hoverbar.app.apps.instagram;
 
-import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -30,12 +29,12 @@ import java.util.WeakHashMap;
  * 没人拦；页面里还有给原生栏留位的那截
  * （clips_bottom_space_filler）和底栏阴影条 tab_bar_shadow。
  * 本家处理：InstagramSpec 开 transparentNavOnCollapse，收圆期间
- * 导航栏照样透明；每页清 filler / footer_mask / navigation_bar
- * 容器背景（登记拦截写回、拆除还原），filler 本身设不可见
- * （留位不画、不挪控件），tab_bar_shadow 清背景；内容容器底边
- * 没到屏底时拉满到父层底，视频铺到 Dock 后面。日志报实测：
- * 导航栏色、filler 高/背景、内容容器底边/屏底，清没清净一看
- * 便知，不假报。
+ * 导航栏照样透明；先实测视频/内容层底边到底到哪、底色层在视频
+ * 上面还是下面。视频已经铺到 Dock 后面（内容底边到 decor 底）时，
+ * filler / footer_mask / navigation_bar / tab_bar_shadow 只把背景
+ * 完全压透明，不动高度、不动内容和控件位置。视频没铺到 Dock 后面
+ * 时压透明只会露窗口黑底/空白，这时不盲目压、不拉高内容，日志记
+ * 警告明说卡在哪。其它 Instagram 界面原生没底色，不碰。
  *
  * <p>触发：锚点 attach 后有界 90 帧复查，布局变化和切到 Reels 格
  * 时再有界复查；帧数用完就停，不轮询。filler 原可见性记账，
@@ -74,7 +73,7 @@ public final class InstagramReels {
             "clips_container",
             "clips_top_level_container",
     };
-    /** 内容容器：底边没到屏底时拉满，视频铺到 Dock 后面。 */
+    /** 内容容器：只量底边判断视频有没有铺到 Dock 后面，不拉高。 */
     private static final String[] ID_CONTENT = {
             "clips_container",
             "clips_items_view",
@@ -103,9 +102,6 @@ public final class InstagramReels {
 
     private static final Map<View, Page> PAGES =
             Collections.synchronizedMap(new WeakHashMap<View, Page>());
-    /** 被设不可见的 filler 的原可见性，拆除时原样还。 */
-    private static final Map<View, Integer> ORIG_VIS =
-            Collections.synchronizedMap(new WeakHashMap<View, Integer>());
     /** 文案收起时的基线高度（量到的最小值），展开判据。 */
     private static final Map<View, Integer> CAPTION_BASE =
             Collections.synchronizedMap(new WeakHashMap<View, Integer>());
@@ -174,14 +170,6 @@ public final class InstagramReels {
 
     /** Dock 拆除：设不可见的 filler 还原原生。 */
     public static void restoreAll() {
-        synchronized (ORIG_VIS) {
-            for (Map.Entry<View, Integer> e : ORIG_VIS.entrySet()) {
-                try {
-                    if (e.getKey() != null) e.getKey().setVisibility(e.getValue());
-                } catch (Throwable ignored) {}
-            }
-            ORIG_VIS.clear();
-        }
         synchronized (PAGES) {
             for (Page p : PAGES.values()) if (p != null) p.generation++;
             PAGES.clear();
@@ -222,7 +210,7 @@ public final class InstagramReels {
             if (idTabShadow == 0) return;
             View shadow = decor.findViewById(idTabShadow);
             if (shadow != null && shadow.getBackground() != null) {
-                UnifiedDock.clearBgExternal(bar, shadow);
+                UnifiedDock.pressTransparentExternal(bar, shadow);
             }
         } catch (Throwable ignored) {}
     }
@@ -299,8 +287,31 @@ public final class InstagramReels {
         int nav = bar == null ? 0 : UnifiedDock.reapplyTransparentNavExternal(bar);
         if (bar != null) clearTabShadow(bar, decorRef);
 
-        // ---- 底色层：清背景，filler 不可见（留位不画）----
+        // ---- 先量视频/内容层底边，再决定能不能压透明 ----
+        // 视频区不能盲目压透明：底色层下面若不是视频画面而是窗口，
+        // 压掉只会露黑底/空白。内容底边到 decor 底才算视频铺到 Dock 后面。
+        int decorBottom = decorRef == null ? 0 : bottomInWindow(decorRef);
+        int contentBottom = Math.max(bottomInWindow(pageRoot), bottomInWindow(anchor));
+        String contentInfo = "单页根底边=" + bottomInWindow(pageRoot)
+                + " 锚点底边=" + bottomInWindow(anchor);
+        View cur = anchor;
+        while (cur != null) {
+            for (int i = 0; i < ID_CONTENT.length; i++) {
+                if (idContent[i] != 0 && cur.getId() == idContent[i]) {
+                    int bottom = bottomInWindow(cur);
+                    contentBottom = Math.max(contentBottom, bottom);
+                    contentInfo += " " + ID_CONTENT[i] + "底边=" + bottom;
+                }
+            }
+            Object parent = cur.getParent();
+            cur = parent instanceof View ? (View) parent : null;
+            if (cur == decorRef) break;
+        }
+        boolean videoBehindDock = decorBottom > 0 && contentBottom >= decorBottom - 2;
+
+        // ---- 底色层：视频在后面才压透明；只压背景，不动高度/位置 ----
         List<String> baseCleared = new ArrayList<>();
+        List<String> baseMeasured = new ArrayList<>();
         String fillerInfo = "没认到";
         if (pageRoot instanceof ViewGroup) {
             for (int i = 0; i < ID_BASE.length; i++) {
@@ -308,45 +319,25 @@ public final class InstagramReels {
                 View v = pageRoot.findViewById(idBase[i]);
                 if (v == null) continue;
                 boolean hadBg = v.getBackground() != null;
-                boolean cleared = bar != null
-                        && UnifiedDock.clearBgExternal(bar, v);
+                int top = topInWindow(v);
+                int bottom = bottomInWindow(v);
+                String relation = bottom <= contentBottom
+                        ? "底边在视频/内容底边内" : "底边超出视频/内容底边";
+                baseMeasured.add(ID_BASE[i] + "[顶=" + top + " 底=" + bottom
+                        + " 高=" + Math.round(v.getHeight() / density) + "dp "
+                        + relation + " 背景=" + (hadBg ? "有" : "无") + "]");
                 if ("clips_bottom_space_filler".equals(ID_BASE[i])) {
                     fillerInfo = "高=" + Math.round(v.getHeight() / density) + "dp"
-                            + " 背景=" + (hadBg ? (cleared ? "已清" : "还在") : "本来没有");
-                    if (v.getVisibility() == View.VISIBLE) {
-                        if (!ORIG_VIS.containsKey(v)) {
-                            ORIG_VIS.put(v, v.getVisibility());
-                        }
-                        v.setVisibility(View.INVISIBLE);
-                    }
-                    baseCleared.add(ID_BASE[i] + "(不可见)");
-                } else if (hadBg) {
-                    baseCleared.add(ID_BASE[i] + (cleared ? "(背景已清)" : "(背景还在)"));
+                            + " 顶=" + top + " 底=" + bottom;
+                }
+                if (videoBehindDock && bar != null) {
+                    boolean cleared = UnifiedDock.pressTransparentExternal(bar, v);
+                    baseCleared.add(ID_BASE[i]
+                            + (cleared ? "(已压透明)" : "(压透明失败)"));
                 }
             }
         }
-
-        // ---- 内容容器拉满到屏底：视频铺到 Dock 后面 ----
-        String contentInfo = "没认到";
-        View cur = anchor;
-        while (cur != null) {
-            for (int i = 0; i < ID_CONTENT.length; i++) {
-                if (idContent[i] != 0 && cur.getId() == idContent[i]) {
-                    int bottom = bottomInWindow(cur);
-                    Rect vis = new Rect();
-                    cur.getWindowVisibleDisplayFrame(vis);
-                    if (bar != null && vis.bottom > 0 && bottom < vis.bottom - 2) {
-                        UnifiedDock.stretchToParentBottomExternal(bar, cur);
-                        bottom = bottomInWindow(cur);
-                    }
-                    contentInfo = ID_CONTENT[i] + "底边=" + bottom
-                            + " 可见区底=" + vis.bottom;
-                }
-            }
-            Object p = cur.getParent();
-            cur = p instanceof View ? (View) p : null;
-            if (cur == decorRef) break;
-        }
+        if (videoBehindDock && bar != null) clearTabShadow(bar, decorRef);
 
         // ---- 文案展开：Dock 全藏，控件停原生位置不碰 ----
         if (pageRoot instanceof ViewGroup
@@ -355,15 +346,32 @@ public final class InstagramReels {
         }
 
         everApplied = true;
-        boolean baseFound = !baseCleared.isEmpty();
+        boolean baseFound = !baseMeasured.isEmpty();
+        boolean pressOk = videoBehindDock && !baseCleared.isEmpty()
+                && baseCleared.toString().indexOf("失败") < 0 && nav == 0;
         if ((baseFound || lastFrame) && !page.logged) {
-            page.logged = true;
-            Glass.log("Instagram:Reels底色实测 导航栏色=" + hex(nav)
-                    + " filler=" + fillerInfo
-                    + " 底色层=" + baseCleared
+            String line = "Instagram:Reels底色"
+                    + (pressOk ? "复查通过(视频在Dock后面，底色层已压透明)"
+                            : videoBehindDock ? "复查没去净"
+                            : "没压透明(视频没铺到Dock后面，压了会露窗口黑底/空白)")
+                    + " 导航栏色=" + hex(nav)
+                    + " 视频/内容底边=" + contentBottom
+                    + " decor底=" + decorBottom
                     + " 内容=" + contentInfo
-                    + " 控件=原生位置未动");
-            if (!baseFound) {
+                    + " filler=" + fillerInfo
+                    + " 底色层位置=" + baseMeasured
+                    + " 压透明层=" + baseCleared
+                    + " 高度/内容位置=未动 控件=原生位置未动";
+            boolean sent = InstagramLog.key(line, anchor.getContext());
+            if (sent || lastFrame) page.logged = true;
+            if (!videoBehindDock) {
+                Glass.warnOnce("ig-reels-video-not-behind-dock",
+                        "Instagram:Reels底色卡住 视频/内容底边=" + contentBottom
+                                + " decor底=" + decorBottom
+                                + " 底色层位置=" + baseMeasured
+                                + "（视频没铺到Dock后面，压透明会露窗口黑底/空白，"
+                                + "不拉高内容、不动控件）");
+            } else if (!baseFound) {
                 Glass.warnOnce("ig-reels-base-missing",
                         "Instagram:Reels底色层一个都没认到 锚点=" + anchorName(anchor));
             }
@@ -420,7 +428,7 @@ public final class InstagramReels {
             boolean any;
             synchronized (CAPTION_EXPANDED) { any = !CAPTION_EXPANDED.isEmpty(); }
             InstagramHidden.set(barRef, InstagramHidden.SOURCE_CAPTION, any);
-            Glass.log("Instagram:Reels文案" + (expanded ? "已展开 Dock全藏" : "已收起 Dock回来")
+            InstagramLog.key("Instagram:Reels文案" + (expanded ? "已展开 Dock全藏" : "已收起 Dock回来")
                     + " 文案高=" + Math.round(capH / density) + "dp"
                     + " 收起基线=" + (base == null ? "没量到"
                             : Math.round(base / density) + "dp")
@@ -440,6 +448,12 @@ public final class InstagramReels {
 
     private static String hex(int color) {
         return String.format("#%08x", color);
+    }
+
+    private static int topInWindow(View v) {
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        return loc[1];
     }
 
     private static int bottomInWindow(View v) {

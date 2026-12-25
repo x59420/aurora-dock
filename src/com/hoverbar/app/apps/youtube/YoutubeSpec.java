@@ -20,9 +20,13 @@ import com.hoverbar.app.UnifiedDock;
  * 首页特例：Shorts 下滑展开恢复，首页下滑不自动展开，只有首页
  * 视频列表真正滑回最顶部才自动展开；点圆手动展开只是当下能用
  * 展开的 Dock，手动展开后只要下滑浏览就又收成圆（滑到顶部时
- * 按顶部规则展开），上滑也照常收圆。别人主页和首页点进
- * Shorts 不受首页特例影响，刚进去不直接收圆，进去以后上滑收圆、
- * 下滑展开；
+ * 按顶部规则展开），上滑也照常收圆。从 Shorts 进别人主页也按
+ * 顶部规则：刚进去不直接收圆，上滑收圆，下滑没划到别人主页列表
+ * 顶部不自动展开，划到顶部才展开，点圆手动展开后下滑又收圆
+ * （到顶除外）；首页等非 Shorts 来源别人主页和首页点进 Shorts
+ * 不受顶部特例影响，刚进去不直接收圆，进去以后上滑收圆、下滑
+ * 展开。Shorts 界面本身展开停留 30 秒自动收成圆，离开 Shorts、
+ * 进评论、进别人主页、回首页不触发；
  * 首页和 Shorts 点开评论都不收圆：评论面板开着时 Dock 跟原生走
  * （首页原生栏在 Dock 就在，Shorts/播放页原生栏藏 Dock 就全藏），
  * 不靠选中格、也不靠祖先区分首页/Shorts——两边共用同一套评论
@@ -45,6 +49,8 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     @Override public int[] collapseTabs() { return new int[]{0, 1}; }
     /** 首页/Shorts 同一套：切 tab 刚进入展开，上滑收圆；首页下滑只认到顶展开。 */
     @Override public boolean scrollDirectionCollapse() { return true; }
+    /** 只在 Shorts 界面本身展开停留 30 秒自动收成圆。 */
+    @Override public long scrollSurfaceAutoCollapseMs() { return 30_000L; }
     /** 原生没有文字：不许拿格子无障碍描述顶标签。 */
     @Override public boolean noLabels() { return true; }
     /**
@@ -116,8 +122,10 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
      * channel_header，导航是 channel_page_navigation_view。
      * 别人主页能从首页、Shorts、订阅、普通视频等任意位置点进去，
      * 选中格不一定在 0/1；信号在场只说明人在别人主页，不是一进去
-     * 就收圆——刚进去 Dock 保持展开，进去以后上滑收圆、下滑展开，
-     * 不受首页下滑特例影响。订阅按钮在普通视频页也会出现，所以必须
+     * 就收圆——刚进去 Dock 保持展开，进去以后上滑收圆。从 Shorts
+     * 进来的别人主页下滑划到列表顶部才展开；非 Shorts 来源别人
+     * 主页下滑展开。来源由 UnifiedDock 按 Shorts 根层/选中格/
+     * Shorts 触摸落下锁存。订阅按钮在普通视频页也会出现，所以必须
      * 同时有频道页头祖先；channel_navigation_container 是普通
      * 视频页 slim_owner 的层，不认它，免得视频页误收圆。自己主页
      * 是编辑频道按钮、没有订阅按钮，不进这条。评论/搜索隐藏信号
@@ -172,13 +180,19 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     }
 
     /**
-     * 首页视频列表信号：首页上滑收圆后下滑不自动展开，只有实测到
-     * 这个列表不能再往上滚（真正滑回最顶部）才自动展开。候选 id
+     * 首页/别人主页列表信号：首页、Shorts 来源和首页来源别人主页
+     * 上滑收圆后下滑不自动展开，只有实测到列表真正滑回最顶部
+     * 才自动展开；首页本身判据不变（山口：首页就是这样的没
+     * 问题，只是返回到顶部慢一拍）。别人主页严格实测第一项
+     * 位置为 0、顶边贴住列表顶边且不能再往上滚；首页来源
+     * 别人主页再量页头初始基准（见 isScrollTopHeaderSignal），
+     * 只看列表会把页头离开初始顶部一点误判到顶。候选 id
      * 全部按 :id/ 类型核对官方包 21.51.370（aapt dump resources）：
      * results_recycler_view / results / results_view 是浏览结果列表
      * 一族。登记时日志记 id/类名/能不能上下滚，真机日志能核对认到
-     * 的是不是首页列表；实测不到显示中的列表时记警告、不假装到顶。
-     * 只在首页收圆状态下受理，Shorts/别人主页不走这条。
+     * 的是不是当前列表；实测不到显示中的列表时记警告、不假装到顶。
+     * 只在首页、Shorts 来源和首页来源别人主页收圆状态下受理，
+     * Shorts 本身和其它来源别人主页不走这条。
      */
     @Override public boolean isScrollTopSignal(View v) {
         String name = idName(v);
@@ -191,6 +205,39 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
             default:
                 return false;
         }
+    }
+
+    /**
+     * 别人主页页头信号：官方包 21.51.370 appbar_layout 里
+     * collapsing_header_container 在 MainCollapsingToolbarLayout
+     * 里、Toolbar 钉住，channel_header 布局根含横幅/头像/信息/
+     * channel_page_navigation_view 分类栏。刚进入别人主页的
+     * 初始状态就是顶部（横幅、头像、大标题、订阅、分类栏都
+     * 在，顶栏无小频道名）；下滑一点页头离开初始顶边/底边/
+     * 高度就没到顶，不能等滑到只剩分类栏贴顶才判定。只给
+     * 首页来源别人主页量初始基准，Shorts 来源规则不变。
+     */
+    @Override public boolean isScrollTopHeaderSignal(View v) {
+        String name = idName(v);
+        if (name == null) return false;
+        switch (name) {
+            case "channel_header":
+            case "collapsing_header_container":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * 别人主页顶栏小标题信号：action_bar_title 是官方包
+     * abc_action_bar_title_item 里的 TextView（:id/ 类型已核对）。
+     * 小频道名出现说明页头已滑离初始顶部，只作否决证据和
+     * 日志；折叠标题也可能是 MainCollapsingToolbarLayout 自绘，
+     * 所以页头初始基准才是主判据，这个信号量不到不假报。
+     */
+    @Override public boolean isScrollTopTitleSignal(View v) {
+        return "action_bar_title".equals(idName(v));
     }
 
     /** 只往上走 16 层认频道页头祖先，不扫页面。 */

@@ -39,6 +39,7 @@ public final class MuseDockController {
 
     private static final class Holder {
         DockLayer layer;
+        DockLayer glassUnderlay;
         View shield;
         Activity act;
         boolean live = true;
@@ -559,6 +560,88 @@ public final class MuseDockController {
             } catch (Throwable ignored) {
             }
 
+            // 对话框玻璃 underlay：第二块隔离玻璃层垫到 decor 最下面
+            // （宿主 ComposeView 下面），只画对话框那块背景面板；
+            // Dock 覆盖层和挡板顺序不动。面板矩形/半径由背景节点
+            // 实测喂进来，没实测到就不画、对话框保持半透明回退。
+            try {
+                MuseComposerGlass.noteScreen(
+                        act.getResources().getDisplayMetrics().widthPixels,
+                        act.getResources().getDisplayMetrics().heightPixels,
+                        act.getResources().getDisplayMetrics().density);
+                final Holder[] href = new Holder[1];
+                Consumer<String> panelLog = new Consumer<String>() {
+                    @Override public void accept(String m) {
+                        Glass.log("Muse玻璃 " + m);
+                        if (m != null && m.startsWith("玻璃面板已画出")) {
+                            // 面板实际画的矩形从 IsoOverlay 回报里解析，
+                            // 和对话框实测矩形比偏差，不拿实测值冒充面板值。
+                            try {
+                                String tail = m.substring(m.indexOf("rect=") + 5);
+                                String[] ab = tail.split("-");
+                                String[] lt = ab[0].split(",");
+                                String[] rb = ab[1].split(",");
+                                Rect drawn = new Rect(
+                                        Integer.parseInt(lt[0].trim()),
+                                        Integer.parseInt(lt[1].trim()),
+                                        Integer.parseInt(rb[0].trim()),
+                                        Integer.parseInt(rb[1].trim()));
+                                // 面板是 underlay 坐标，实测是窗口坐标：
+                                // underlay 全屏垫底，两坐标原点差由推送时
+                                // 已扣除；这里把 drawn 换回窗口坐标再比。
+                                Holder hh = href[0];
+                                if (hh != null && hh.glassUnderlay != null) {
+                                    int[] loc = new int[2];
+                                    hh.glassUnderlay.view()
+                                            .getLocationInWindow(loc);
+                                    drawn.offset(loc[0], loc[1]);
+                                }
+                                MuseComposerGlass.notePanelDrawn(drawn);
+                            } catch (Throwable t) {
+                                Glass.warnOnce("muse-glass-drawn-parse",
+                                        "Muse:玻璃面板画出回报解析失败 回退半透明 " + t);
+                            }
+                        }
+                    }
+                };
+                Consumer<android.graphics.Canvas> panelPainter = canvas -> {
+                    Holder hh = href[0];
+                    if (hh != null && hh.live) {
+                        paintHostExcluding(root, hh, canvas);
+                    }
+                };
+                DockLayer underlay = IsoDock.create(act, panelLog,
+                        new IntConsumer() {
+                            @Override public void accept(int i) { }
+                        }, noop, noop, noop, noop, panelPainter);
+                if (underlay != null) {
+                    underlay.view().setClickable(false);
+                    underlay.view().setFocusable(false);
+                    root.addView(underlay.view(), 0,
+                            new FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT));
+                    h.glassUnderlay = underlay;
+                    href[0] = h;
+                    underlay.setAppearance(false, isDark(act) ? 2 : 1);
+                    logDecorOrder(root);
+                    MuseComposerGlass.setListener(new MuseComposerGlass.Listener() {
+                        @Override public void onMeasured(Rect rect, float[] radii) {
+                            pushGlassPanel(h, rect, radii);
+                        }
+                        @Override public void onStale(String why) {
+                            pushGlassPanel(h, new Rect(), null);
+                        }
+                    });
+                } else {
+                    Glass.warnOnce("muse-glass-underlay",
+                            "Muse:对话框玻璃underlay没起来 回退原形状半透明");
+                }
+            } catch (Throwable t) {
+                Glass.warnOnce("muse-glass-underlay-attach",
+                        "Muse:对话框玻璃underlay挂载失败 回退半透明 " + t);
+            }
+
             try {
                 layer.setAppearance(false, isDark(act) ? 2 : 1);
                 Holder init = new Holder();
@@ -621,6 +704,100 @@ public final class MuseDockController {
         } catch (Throwable t) {
             Glass.warnOnce("muse-attach", "Muse:Dock 挂载失败 " + t);
             giveUp();
+        }
+    }
+
+
+    /** underlay 采样画宿主树：排除 Dock 层、挡板和 underlay 自己。 */
+    private static void paintHostExcluding(ViewGroup decor, Holder h,
+                                           android.graphics.Canvas canvas) {
+        int[] decorLoc = new int[2];
+        decor.getLocationInWindow(decorLoc);
+        for (int i = 0; i < decor.getChildCount(); i++) {
+            View child = decor.getChildAt(i);
+            if (child == null || child == h.shield) continue;
+            if (h.layer != null && child == h.layer.view()) continue;
+            if (h.glassUnderlay != null && child == h.glassUnderlay.view()) continue;
+            if (child.getVisibility() != View.VISIBLE) continue;
+            int[] loc = new int[2];
+            child.getLocationInWindow(loc);
+            int save = canvas.save();
+            canvas.translate(loc[0] - decorLoc[0], loc[1] - decorLoc[1]);
+            try {
+                child.draw(canvas);
+            } catch (Throwable ignored) {
+            }
+            canvas.restoreToCount(save);
+        }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean DECOR_LOGGED =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** decor 子 View 顺序实测一行：underlay 在最下面、宿主 ComposeView 在哪。 */
+    private static void logDecorOrder(ViewGroup root) {
+        if (!DECOR_LOGGED.compareAndSet(false, true)) return;
+        try {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < root.getChildCount(); i++) {
+                View c = root.getChildAt(i);
+                if (sb.length() > 0) sb.append(" | ");
+                sb.append(i).append(':')
+                        .append(c == null ? "null" : c.getClass().getName())
+                        .append(' ').append(c == null ? 0 : c.getWidth())
+                        .append('x').append(c == null ? 0 : c.getHeight());
+            }
+            Glass.log("Muse:decor子View顺序 [" + sb + "]"
+                    + " underlay垫最下面 Dock覆盖层和挡板顺序未动"
+                    + " 窗口底色=透明");
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static final android.os.Handler MAIN =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private static Runnable staleCheck;
+
+    /**
+     * 实测矩形推给 underlay 面板（窗口坐标转 underlay 坐标），并排
+     * 过期检查：节点 2.5 秒没再画（离开聊天页）就回退半透明。
+     * 键盘弹起/多行变高时节点每帧实测，面板跟着变。
+     */
+    private static void pushGlassPanel(final Holder h, final Rect rect,
+                                       final float[] radii) {
+        if (h == null || h.glassUnderlay == null) return;
+        Runnable apply = new Runnable() {
+            @Override public void run() {
+                try {
+                    if (!h.live || h.glassUnderlay == null) return;
+                    Rect local = new Rect(rect);
+                    if (local.width() > 0 && local.height() > 0) {
+                        int[] loc = new int[2];
+                        h.glassUnderlay.view().getLocationInWindow(loc);
+                        local.offset(-loc[0], -loc[1]);
+                    }
+                    h.glassUnderlay.setGlassPanel(local, radii);
+                } catch (Throwable t) {
+                    Glass.warnOnce("muse-glass-push",
+                            "Muse:对话框玻璃面板推送失败 回退半透明 " + t);
+                }
+            }
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            apply.run();
+        } else {
+            MAIN.post(apply);
+        }
+        if (rect != null && rect.width() > 0) {
+            if (staleCheck != null) MAIN.removeCallbacks(staleCheck);
+            staleCheck = new Runnable() {
+                @Override public void run() {
+                    if (!MuseComposerGlass.fresh()) {
+                        MuseComposerGlass.noteStale("实测过期离开聊天页");
+                    }
+                }
+            };
+            MAIN.postDelayed(staleCheck, 2600L);
         }
     }
 

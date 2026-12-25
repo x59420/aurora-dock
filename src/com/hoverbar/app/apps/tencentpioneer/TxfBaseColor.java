@@ -1,44 +1,48 @@
 package com.hoverbar.app.apps.tencentpioneer;
 
+import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.TextView;
 
 import com.hoverbar.app.Glass;
 import com.hoverbar.app.UnifiedDock;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 腾讯先锋各页底色（2026-12-26 用户真机：首页底色去除了，其它页面没去除）。
+ * 腾讯先锋底色压透明不动高度（2026-12-26 用户定 + 0.2.163 真机日志）。
  *
- * <p>官方包 8.0.0.7029501 主布局（res/UG.xml）结构：
- * 根 ConstraintLayout 带背景色 gamer_color_c03；GamerBottomTabLayout
- * （home_bottom_tab，56dp）贴底；BanScrollViewPager 高度 0、上贴顶、
- * 下约束到栏上沿；栏上方还有一条 0.5dp 分隔线 View（默认 gone）。
- * 所以 Dock 后面那条底色不是栏自己（栏已藏且写回被吞），是根容器背景
- * 从 ViewPager 没盖住的底部那截露出来；各页 fragment 还可能给原生栏
- * 预留了下内边距/贴底色带。首页内容铺满看不见，其它页就露出来。
- * 切页时原生栏 visibility 不变，统一机制的清底色不会重跑——这就是
- * 「首页干净、其它页不干净」的原因。
+ * <p>官方包 8.0.0.7029501 主布局 res/UG.xml：根 ConstraintLayout
+ * 背景 gamer_color_c03（#fff5f5f5）；GamerBottomTabLayout
+ * （home_bottom_tab，56dp，背景 gu_skin_color_202 白）贴底；
+ * BanScrollViewPager 高度 0、上贴顶、下约束到栏上沿；栏上方
+ * 0.5dp 分隔线（默认 gone，背景 gu_skin_color_208）。
  *
- * <p>本家做法（只动腾讯先锋）：选中格变化（切页）后有界 60 帧复查——
- * 清根容器背景并登记拦截宿主写回、清栏的贴底兄弟色带（含分隔线）、
- * ViewPager 铺到屏底但下内边距补回原生栏高 56dp
- * （页高/滑到底位置与原生一致，四个界面都一样；此前铺底+清页下内边距
- * 把内容拉到 Dock 后面，滑到底最后一截滑不上来）、清页内贴底色带。
- * Pager 背景设页面底色延伸到 Dock 后面，不露窗口底。
+ * <p>0.2.163 真机日志（06:49）实测：五格根背景已清、导航栏透明、
+ * Pager 底 2644/2772、页底 2453、Pager 下内边距 56dp，底色还是在。
+ * 2644 以下那截没有内容层盖着，露的是根容器往上祖先链/decor/
+ * 窗口背景那几层底色；此前延伸 Pager 到屏底 + 下内边距补 56dp
+ * 的铺底办法真机证明没去净，整套删除（不再改 Pager 高度/边距/
+ * 内边距，不再给 Pager 刷页面底色）。
  *
- * <p>2026-12-26 用户令恢复老办法：0.2.154 换的负下边距延伸
- * 新入口真机毫无变化，整套删除；回到之前生效的清根背景 +
- * paveContentWithPaddingExternal 铺 Pager 到屏底、下内边距
- * 补回 56dp。中间「+」弹层不填充（用户已令删除），本家不碰。
- * 只看栏的父层、直接兄弟和 ViewPager 当前页的直接子，不扫页面。
- * 每页实测一行日志（根背景/Pager底/页底/清了几层），说真话。
- * 原值都记在 UnifiedDock 账上，拆除时统一还原。
+ * <p>本家做法（只动腾讯先锋）：底色层逐层完全压透明——原生栏
+ * 背景（统一机制已压，栏高不归零、布局原生）、根容器背景、栏的
+ * 贴底兄弟色带/分隔线、Pager 背景、当前页贴底色带、根往上祖先链
+ * 背景、decor 背景、窗口背景；每层登记拦截宿主写回，压的是哪几层
+ * 进日志。内容高度/位置不动：Pager/页的边距内边距不改，页根背景
+ * 是页面自己的背景不压（只记日志）。导航栏重压透明。中间「+」
+ * 弹层不填充（用户已令删除），本家不碰；高亮/文字色在
+ * TxfHighlight，不动。拆除时窗口背景还原，其余层由统一机制账本还原。
  */
 public final class TxfBaseColor {
 
@@ -46,9 +50,11 @@ public final class TxfBaseColor {
 
     private static final class State {
         int generation;
-        int lastLoggedTab = -1;
-        int cleared;
-        int rootBg;
+        final Map<String, String> pressed = new LinkedHashMap<>();
+        Drawable origWindowBg;
+        boolean windowPressed;
+        int nativePagerPad = -1;
+        int nativeBarH = -1;
     }
 
     private static final Map<View, State> STATES =
@@ -64,13 +70,15 @@ public final class TxfBaseColor {
         }
         final State state = st;
         final int gen = ++state.generation;
-        state.cleared = 0;
         recheck(bar, decor, selected, state, gen, 60);
     }
 
     public static void onTeardown(View bar) {
         State st = STATES.remove(bar);
-        if (st != null) st.generation++;
+        if (st != null) {
+            st.generation++;
+            restoreWindowBg(bar, st);
+        }
     }
 
     private static void recheck(View bar, ViewGroup decor, int selected,
@@ -87,26 +95,25 @@ public final class TxfBaseColor {
 
     private static void apply(View bar, ViewGroup decor, State state) {
         try {
-            // 导航栏底色切页回来（用户真机：首页干净、切页后导航栏底色在、
-            // 回首页也有）：上一版复查只清根背景/Pager，没重压导航栏，
-            // 宿主切页写回的导航栏色/对比度保护没人压。切页后逐帧重压。
+            // 导航栏底色切页会写回，逐帧重压透明。
             UnifiedDock.reapplyTransparentNavExternal(bar);
+            if (!state.windowPressed && state.origWindowBg == null) {
+                state.origWindowBg = decor.getBackground();
+            }
             Object po = bar.getParent();
             if (!(po instanceof ViewGroup)) return;
             ViewGroup root = (ViewGroup) po;
             float density = bar.getResources().getDisplayMetrics().density;
             int barH = (int) (56 * density);
-
-            // 根容器背景：Pager 没盖住的底部那截露的就是它。
-            // 清之前先记下它的纯色，作 Pager 底部延伸的页面底色。
-            if (state.rootBg == 0) state.rootBg = solidBg(root);
-            if (root.getBackground() != null
-                    && UnifiedDock.clearBgExternal(bar, root)) {
-                state.cleared++;
+            if (state.nativeBarH < 0 && bar.getHeight() > 0) {
+                state.nativeBarH = bar.getHeight();
             }
 
-            // 栏的直接兄弟：贴底色带/分隔线清背景（gone 的也清，
-            // 宿主切页把它显示出来时已经没色了；大块内容层不动）。
+            // 根容器背景 gamer_color_c03：Pager 没盖住的底部露的就是它往上那几层。
+            press(bar, state, "根容器", root);
+
+            // 栏的直接兄弟：贴底色带/分隔线压透明（gone 的也压，
+            // 宿主切页把它显示出来时已经没色了；大块内容层单独认 Pager）。
             View pager = null;
             for (int i = 0; i < root.getChildCount(); i++) {
                 View c = root.getChildAt(i);
@@ -124,69 +131,123 @@ public final class TxfBaseColor {
                         && ((TextView) c).getText().length() > 0) {
                     continue;
                 }
-                if (c.getBackground() == null) continue;
                 if (root.getWidth() > 0 && c.getWidth() < root.getWidth() * 0.8f) {
                     continue;
                 }
                 if (c.getHeight() > barH * 1.5f) continue;
-                if (UnifiedDock.clearBgExternal(bar, c)) state.cleared++;
+                press(bar, state, "栏旁色带", c);
             }
 
-            // 老办法（四个界面都一样）：Pager 下边距归零伸到屏底，
-            // 下内边距补回原生栏高 56dp，页底停在原生位置、滑到底
-            // 最后一截不进 Dock 后面；Pager 背景设页面底色，Dock
-            // 后面是页面底色延伸。页根下内边距是原生预留，不清。
+            // Pager 背景压透明；Pager 高度/边距/内边距一律不动
+            // （删掉延伸铺底：不再下边距归零、不再补 56dp 内边距、
+            // 不再刷页面底色）。原生内边距记一笔，复查时对账没变。
             if (pager != null) {
-                int bg = 0;
-                if (pager instanceof ViewGroup) {
-                    View page0 = currentPage((ViewGroup) pager, decor);
-                    if (page0 != null) bg = solidBg(page0);
+                if (state.nativePagerPad < 0) {
+                    state.nativePagerPad = pager.getPaddingBottom();
                 }
-                if (bg == 0) bg = state.rootBg;
-                UnifiedDock.paveContentWithPaddingExternal(bar, pager, barH, bg);
+                press(bar, state, "Pager", pager);
             }
 
-            // 当前页：只清页内贴底色带，页根下内边距保留原生。
+            // 当前页：只压页内贴底色带，页根背景/下内边距保留原生。
             if (pager instanceof ViewGroup) {
                 View page = currentPage((ViewGroup) pager, decor);
-                if (page != null) {
-                    if (page instanceof ViewGroup) {
-                        ViewGroup pg = (ViewGroup) page;
-                        for (int i = 0; i < pg.getChildCount(); i++) {
-                            View c = pg.getChildAt(i);
-                            if (c == null || c.getVisibility() == View.GONE) continue;
-                            if (c instanceof ViewGroup
-                                    && ((ViewGroup) c).getChildCount() > 0) continue;
-                            if (c instanceof TextView
-                                    && ((TextView) c).getText() != null
-                                    && ((TextView) c).getText().length() > 0) continue;
-                            if (c.getBackground() == null) continue;
-                            if (pg.getWidth() > 0
-                                    && c.getWidth() < pg.getWidth() * 0.8f) continue;
-                            if (c.getHeight() > barH * 1.5f) continue;
-                            // 只清贴着页底的那条，不碰页面中间的分隔线。
-                            int[] loc = new int[2];
-                            c.getLocationInWindow(loc);
-                            int[] dloc = new int[2];
-                            decor.getLocationInWindow(dloc);
-                            int bottom = loc[1] - dloc[1] + c.getHeight();
-                            if (decor.getHeight() - bottom > barH) continue;
-                            if (UnifiedDock.clearBgExternal(bar, c)) state.cleared++;
-                        }
+                if (page instanceof ViewGroup) {
+                    ViewGroup pg = (ViewGroup) page;
+                    for (int i = 0; i < pg.getChildCount(); i++) {
+                        View c = pg.getChildAt(i);
+                        if (c == null || c.getVisibility() == View.GONE) continue;
+                        if (c instanceof ViewGroup
+                                && ((ViewGroup) c).getChildCount() > 0) continue;
+                        if (c instanceof TextView
+                                && ((TextView) c).getText() != null
+                                && ((TextView) c).getText().length() > 0) continue;
+                        if (pg.getWidth() > 0
+                                && c.getWidth() < pg.getWidth() * 0.8f) continue;
+                        if (c.getHeight() > barH * 1.5f) continue;
+                        int[] loc = new int[2];
+                        c.getLocationInWindow(loc);
+                        int[] dloc = new int[2];
+                        decor.getLocationInWindow(dloc);
+                        int bottom = loc[1] - dloc[1] + c.getHeight();
+                        if (decor.getHeight() - bottom > barH) continue;
+                        press(bar, state, "页内贴底色带", c);
                     }
                 }
             }
+
+            // 根往上祖先链 + decor 背景压透明：2644 以下露的底色
+            // 就在这几层和窗口背景上。只压背景，不拉高度不清内边距。
+            Object cur = root.getParent();
+            int hops = 0;
+            while (cur instanceof ViewGroup && hops++ < 8) {
+                ViewGroup a = (ViewGroup) cur;
+                press(bar, state, a == decor ? "decor" : "祖先层", a);
+                if (a == decor) break;
+                cur = a.getParent();
+            }
+            pressWindowBg(bar, decor, state);
         } catch (Throwable ignored) {}
     }
 
-    /** 纯色背景色值，非纯色/透明返回 0。 */
-    private static int solidBg(View v) {
-        android.graphics.drawable.Drawable bg = v.getBackground();
-        if (bg instanceof android.graphics.drawable.ColorDrawable) {
-            int c = ((android.graphics.drawable.ColorDrawable) bg).getColor();
-            if (Color.alpha(c) > 200) return c;
+    /** 压一层底色完全透明并登记层名/原色进日志账（同层只记一次）。 */
+    private static void press(View bar, State state, String name, View v) {
+        if (v == null) return;
+        String key = name + "@" + System.identityHashCode(v);
+        String before = bgDesc(v);
+        boolean ok = UnifiedDock.pressTransparentExternal(bar, v);
+        if (!state.pressed.containsKey(key)) {
+            state.pressed.put(key, name + "(" + v.getClass().getSimpleName()
+                    + " 原背景=" + before + (ok ? " 已压透明" : " 没压掉") + ")");
         }
-        return 0;
+    }
+
+    /** 窗口背景压透明：decor 底下那层，2644 以下最后露的就是它。 */
+    private static void pressWindowBg(View bar, ViewGroup decor, State state) {
+        try {
+            Window w = windowOf(decor);
+            if (w == null) {
+                state.pressed.put("window", "窗口背景(没拿到Window 没压掉)");
+                return;
+            }
+            if (!state.windowPressed) {
+                state.pressed.put("window",
+                        "窗口背景(原背景=" + bgDesc(decor) + " 已压透明)");
+            }
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            state.windowPressed = true;
+        } catch (Throwable t) {
+            state.pressed.put("window", "窗口背景(压失败 " + t + ")");
+        }
+    }
+
+    private static void restoreWindowBg(View bar, State state) {
+        try {
+            if (!state.windowPressed) return;
+            Object po = bar.getParent();
+            View anchor = po instanceof View ? (View) po : bar;
+            Window w = windowOf(anchor);
+            if (w != null) w.setBackgroundDrawable(state.origWindowBg);
+            state.windowPressed = false;
+        } catch (Throwable ignored) {}
+    }
+
+    private static Window windowOf(View v) {
+        Context ctx = v == null ? null : v.getContext();
+        while (ctx instanceof ContextWrapper) {
+            if (ctx instanceof Activity) return ((Activity) ctx).getWindow();
+            ctx = ((ContextWrapper) ctx).getBaseContext();
+        }
+        return null;
+    }
+
+    /** 背景实测描述：纯色报色值，非纯色报类名，空报无。 */
+    private static String bgDesc(View v) {
+        Drawable bg = v.getBackground();
+        if (bg == null) return "无";
+        if (bg instanceof ColorDrawable) {
+            return "0x" + Integer.toHexString(((ColorDrawable) bg).getColor());
+        }
+        return bg.getClass().getSimpleName();
     }
 
     /** ViewPager 当前页：可见且横向盖住屏幕中心的那一页。 */
@@ -207,7 +268,16 @@ public final class TxfBaseColor {
         return best;
     }
 
-    /** 每页实测一行：只报量到的数，底色没去净就明说。 */
+    private static int bottomInDecor(View v, ViewGroup decor) {
+        if (v == null) return -1;
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        int[] dloc = new int[2];
+        decor.getLocationInWindow(dloc);
+        return loc[1] - dloc[1] + v.getHeight();
+    }
+
+    /** 每页实测一行：压了哪几层、高度位置没变、没压净就明说。 */
     private static void logTruth(View bar, ViewGroup decor, int selected, State state) {
         try {
             Object po = bar.getParent();
@@ -224,53 +294,46 @@ public final class TxfBaseColor {
                 }
             }
             int screenH = decor.getHeight();
-            int pagerBottom = -1;
+            int pagerBottom = bottomInDecor(pager, decor);
             int pageBottom = -1;
-            int pagePad = -1;
-            if (pager != null) {
-                int[] loc = new int[2];
-                pager.getLocationInWindow(loc);
-                int[] dloc = new int[2];
-                decor.getLocationInWindow(dloc);
-                pagerBottom = loc[1] - dloc[1] + pager.getHeight();
-                if (pager instanceof ViewGroup) {
-                    View page = currentPage((ViewGroup) pager, decor);
-                    if (page != null) {
-                        int[] ploc = new int[2];
-                        page.getLocationInWindow(ploc);
-                        pageBottom = ploc[1] - dloc[1] + page.getHeight();
-                        pagePad = page.getPaddingBottom();
-                    }
+            String pageBg = "?";
+            if (pager instanceof ViewGroup) {
+                View page = currentPage((ViewGroup) pager, decor);
+                if (page != null) {
+                    pageBottom = bottomInDecor(page, decor);
+                    pageBg = bgDesc(page);
                 }
             }
-            boolean rootClear = root.getBackground() == null;
-            boolean paved = pagerBottom >= screenH - 2;
-            float density = bar.getResources().getDisplayMetrics().density;
-            int barH = (int) (56 * density);
             int pagerPad = pager == null ? -1 : pager.getPaddingBottom();
-            // 页底停在原生位置（不低于原生栏上沿）且 Pager 下内边距
-            // = 56dp，才算滑到底位置原生、铺底没挪页面。
-            boolean nativeBottom = pageBottom > 0
-                    && pageBottom <= screenH - barH + 2
-                    && pagerPad >= barH - 2
-                    && pagerPad <= barH + 2;
+            boolean rootClear = root.getBackground() == null;
+            boolean pagerClear = pager == null || pager.getBackground() == null;
+            boolean decorClear = decor.getBackground() == null;
+            boolean heightNative = state.nativePagerPad < 0
+                    || pagerPad == state.nativePagerPad;
+            boolean barNative = bar.getHeight() > 0
+                    && (state.nativeBarH < 0 || bar.getHeight() == state.nativeBarH);
             int nav = UnifiedDock.reapplyTransparentNavExternal(bar);
             boolean navClear = nav == Color.TRANSPARENT;
             String detail = "格=" + selected
-                    + " 根背景=" + (rootClear ? "已清" : "还在")
+                    + " 压透明层=" + state.pressed.values()
+                    + " 根背景=" + (rootClear ? "已压透明" : "还在")
                     + " Pager底=" + pagerBottom + "/" + screenH
                     + " 页底=" + pageBottom
-                    + " 页下内边距=" + pagePad
-                    + " Pager下内边距=" + Math.round(pagerPad / density) + "dp"
+                    + " 页根背景=" + pageBg + "(页面自己的不压)"
+                    + " Pager下内边距=" + pagerPad + "px"
+                    + (heightNative ? "(原生没改)" : "(被改了!原生=" + state.nativePagerPad + ")")
+                    + " 原生栏高=" + bar.getHeight() + "px"
+                    + (barNative ? "(原生没归零)" : "(被改了!)")
+                    + " decor背景=" + (decorClear ? "已压透明" : "还在")
+                    + " 窗口背景=" + (state.windowPressed ? "已压透明" : "没压掉")
                     + " 导航栏=" + (navClear ? "透明"
-                            : "未透明(0x" + Integer.toHexString(nav) + ")")
-                    + " 本次清=" + state.cleared + "层";
-            if (rootClear && paved && navClear && nativeBottom) {
-                Glass.log("腾讯先锋:底色复查通过 " + detail);
+                            : "未透明(0x" + Integer.toHexString(nav) + ")");
+            if (rootClear && pagerClear && decorClear && state.windowPressed
+                    && navClear && heightNative && barNative) {
+                Glass.log("腾讯先锋:底色复查通过(压透明不动高度) " + detail);
             } else {
                 Glass.warn("腾讯先锋:底色复查没去净 " + detail);
             }
-            state.lastLoggedTab = selected;
         } catch (Throwable ignored) {}
     }
 }

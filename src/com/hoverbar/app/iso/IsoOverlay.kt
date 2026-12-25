@@ -507,6 +507,10 @@ class IsoOverlay private constructor(
     private var sideRailRegion by mutableStateOf(Rect())
     /** 竖条采样帧是否带真视频帧合成（true=位图优先，false=painter 实时优先）。 */
     private var sideRailVideoState by mutableStateOf(false)
+    /** 只做背景的液态玻璃面板矩形（覆盖层坐标，空 = 不画）。 */
+    private var glassPanelRect by mutableStateOf(Rect())
+    /** 玻璃面板四角半径 px（左上/右上/右下/左下），按宿主原形状重建。 */
+    private var glassPanelRadii by mutableStateOf<List<Float>>(emptyList())
 
     @Volatile
     private var disposed = false
@@ -614,6 +618,12 @@ class IsoOverlay private constructor(
                     sideRailBackdropImage = sideRailBackdropImage,
                     sideRailRegion = sideRailRegion,
                     sideRailVideo = sideRailVideoState,
+                    glassPanelRect = glassPanelRect,
+                    glassPanelRadii = glassPanelRadii,
+                    onGlassPanelDrawn = { r ->
+                        onLog.accept("玻璃面板已画出 rect=" + r.left + "," + r.top +
+                            "-" + r.right + "," + r.bottom)
+                    },
                     onFeedExpand = { onFeedExpand.run() },
                     fanEnabled = fanEnabled.intValue != 0,
                     fanAnchor = fanAnchor.value,
@@ -836,6 +846,15 @@ class IsoOverlay private constructor(
      * 外观参数：隐藏玻璃背景 / 深浅模式。玻璃浓淡固定，
      * 默认（不隐藏、跟随系统）和以前的绘制结果完全一致。
      */
+    /** 只做背景的液态玻璃面板：rect 为空收起；不挂 clickable，触摸穿透。 */
+    fun setGlassPanel(rect: Rect, radiiPx: FloatArray?) {
+        if (disposed) return
+        val next = if (rect == null) Rect() else Rect(rect)
+        if (glassPanelRect != next) glassPanelRect = next
+        val radii = radiiPx?.toList() ?: emptyList()
+        if (glassPanelRadii != radii) glassPanelRadii = radii
+    }
+
     fun setAppearance(hide: Boolean, theme: Int) {
         if (disposed) return
         val mode = theme.coerceIn(0, 2)
@@ -1018,6 +1037,9 @@ private fun GlassSurface(
     sideRailRegion: Rect = Rect(),
     sideRailVideo: Boolean = false,
     /** 扇形模式（只抖音）：收起态一颗球，点开五个沿弧线散开。 */
+    glassPanelRect: Rect = Rect(),
+    glassPanelRadii: List<Float> = emptyList(),
+    onGlassPanelDrawn: (Rect) -> Unit = {},
     fanEnabled: Boolean = false,
     fanAnchor: Rect = Rect(),
     fanOpen: Boolean = false,
@@ -1212,6 +1234,53 @@ private fun GlassSurface(
             )
         }
     })
+
+    // 只做背景的玻璃面板自己的 backdrop：采样区 = 面板矩形加四周 40dp，
+    // 面板内部裁掉只采外面、内部填页面底色，防宿主文字被采样成重影。
+    val panelPadPx = with(LocalDensity.current) { 40.dp.toPx() }
+    val panelRegion = Rect(
+        maxOf(0, glassPanelRect.left - panelPadPx.toInt()),
+        maxOf(0, glassPanelRect.top - panelPadPx.toInt()),
+        glassPanelRect.right + panelPadPx.toInt(),
+        glassPanelRect.bottom + panelPadPx.toInt()
+    )
+    val panelRegionLeft = panelRegion.left.toFloat()
+    val panelRegionTop = panelRegion.top.toFloat()
+    val panelBase = if (dark) Color(0xFF121212) else Color(0xFFFAFAFA)
+    val panelBackdrop = rememberLayerBackdrop(onDraw = {
+        drawRect(panelBase)
+        if (hostPainter != null && painterOk()
+            && size.width > 0f && size.height > 0f
+            && glassPanelRect.width() > 0 && glassPanelRect.height() > 0
+        ) {
+            try {
+                drawIntoCanvas { canvas ->
+                    val native = canvas.nativeCanvas
+                    val save = native.save()
+                    native.translate(-panelRegionLeft, -panelRegionTop)
+                    native.clipRect(
+                        panelRegionLeft, panelRegionTop,
+                        panelRegionLeft + size.width, panelRegionTop + size.height
+                    )
+                    // 面板内部挖掉：只采面板外面的页面内容。
+                    native.clipRect(
+                        glassPanelRect.left.toFloat(), glassPanelRect.top.toFloat(),
+                        glassPanelRect.right.toFloat(), glassPanelRect.bottom.toFloat(),
+                        android.graphics.Region.Op.DIFFERENCE
+                    )
+                    hostPainter.accept(native)
+                    native.restoreToCount(save)
+                }
+            } catch (_: Throwable) {
+                painterBrokenAt.set(android.os.SystemClock.uptimeMillis())
+            }
+        }
+    })
+    LaunchedEffect(glassPanelRect) {
+        if (glassPanelRect.width() > 0 && glassPanelRect.height() > 0) {
+            onGlassPanelDrawn(Rect(glassPanelRect))
+        }
+    }
     val density = LocalDensity.current
     // 重录节拍：静止约 60fps（竖条采样延迟点名，24ms 慢一帧半）；拖动期间冻结采样保留最后一帧，松手恢复。
     // 拖动时每帧把整棵宿主树重画进采样层 + 三遍玻璃效果，主线程帧率被拖垮，
@@ -1260,6 +1329,70 @@ private fun GlassSurface(
             .fillMaxSize()
             .onGloballyPositioned { if (labels.size >= 2 && tabsRect.width() > 0 && tabsRect.height() > 0) onDrawn() }
     ) {
+
+        // 只做背景的液态玻璃面板：参数与 Dock 容器完全一致
+        // （vibrancy/blur 8dp/lens 24/24/表面 alpha 0.4），形状按
+        // 宿主原形状四角半径重建，不套 Dock 胶囊；不挂 clickable。
+        if (glassPanelRect.width() > 0 && glassPanelRect.height() > 0) {
+            if (panelRegion.width() > 0 && panelRegion.height() > 0) {
+                Box(
+                    modifier = Modifier
+                        .offset(
+                            with(density) { panelRegion.left.toDp() },
+                            with(density) { panelRegion.top.toDp() }
+                        )
+                        .size(
+                            with(density) { panelRegion.width().toDp() },
+                            with(density) { panelRegion.height().toDp() }
+                        )
+                        .drawWithContent {
+                            if (hostPainter != null && painterOk()) frameTick
+                            drawContent()
+                        }
+                        .layerBackdrop(panelBackdrop)
+                )
+            }
+            fun radiusDp(i: Int) = with(density) {
+                (glassPanelRadii.getOrNull(i) ?: 0f).toDp()
+            }
+            val panelShape = androidx.compose.foundation.shape.RoundedCornerShape(
+                topStart = radiusDp(0), topEnd = radiusDp(1),
+                bottomEnd = radiusDp(2), bottomStart = radiusDp(3)
+            )
+            val panelSurface = panelBase.copy(alpha = 0.4f)
+            Box(
+                modifier = Modifier
+                    .offset(
+                        with(density) { glassPanelRect.left.toDp() },
+                        with(density) { glassPanelRect.top.toDp() }
+                    )
+                    .size(
+                        with(density) { glassPanelRect.width().toDp() },
+                        with(density) { glassPanelRect.height().toDp() }
+                    )
+                    .then(
+                        if (isBlurEnabled && !hideSurface) {
+                            Modifier.drawBackdrop(
+                                backdrop = panelBackdrop,
+                                shape = { panelShape },
+                                effects = {
+                                    padding = 40.dp.toPx()
+                                    vibrancy()
+                                    blur(8.dp.toPx())
+                                    lens(
+                                        refractionHeight = 24.dp.toPx(),
+                                        refractionAmount = 24.dp.toPx()
+                                    )
+                                },
+                                onDrawSurface = { drawRect(panelSurface) }
+                            )
+                        } else if (!hideSurface) {
+                            Modifier.background(panelSurface, panelShape)
+                        } else Modifier
+                    )
+            )
+        }
+
         if (region.width() > 0 && region.height() > 0) {
             Box(
                 modifier = Modifier

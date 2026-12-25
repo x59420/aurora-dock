@@ -223,16 +223,18 @@ final class InstagramPlusProbe {
         if (!candidate(e, cls)) return;
         String key = (e == null ? "(无id)" : e) + "|" + cls;
         synchronized (LOGGED) {
-            if (LOGGED.size() >= LOG_CAP || !LOGGED.add(key)) return;
+            if (LOGGED.size() >= LOG_CAP || LOGGED.contains(key)) return;
         }
         final int kids = v instanceof ViewGroup
                 ? ((ViewGroup) v).getChildCount() : -1;
-        Glass.log("Instagram:加号识别 " + (hit ? "已认隐藏信号" : "候选未认")
+        boolean sent = InstagramLog.keyOnce("probe-" + key, "Instagram:加号识别 " + (hit ? "已认隐藏信号" : "候选未认")
                 + " id=" + (e == null ? "(无id)" : e)
                 + " 类=" + cls
                 + " 显示中=" + v.isShown()
                 + " 子View=" + kids
-                + " 父链=" + parentChain(v));
+                + " 父链=" + parentChain(v), v.getContext());
+        if (!sent) return;
+        synchronized (LOGGED) { LOGGED.add(key); }
         // attach 时尺寸多半还没量出来，布局后再记一行实测位置：
         // 菜单容器贴底、近整宽，日志里一眼能认出是哪一层。
         try {
@@ -240,14 +242,15 @@ final class InstagramPlusProbe {
                 try {
                     int[] loc = new int[2];
                     v.getLocationOnScreen(loc);
-                    Glass.log("Instagram:加号识别实测 id="
+                    InstagramLog.keyOnce("probe-measured-" + key, "Instagram:加号识别实测 id="
                             + (e == null ? "(无id)" : e)
                             + " 类=" + cls
                             + " 显示中=" + v.isShown()
                             + " 位置=" + loc[0] + "," + loc[1]
                             + " 尺寸=" + v.getWidth() + "x" + v.getHeight()
                             + " 子View=" + (v instanceof ViewGroup
-                                    ? ((ViewGroup) v).getChildCount() : -1));
+                                    ? ((ViewGroup) v).getChildCount() : -1),
+                            v.getContext());
                 } catch (Throwable ignored) {}
             });
         } catch (Throwable ignored) {}

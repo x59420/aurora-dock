@@ -125,6 +125,10 @@ final class InstagramPlus {
     private static String evidenceDesc = "";
     private static long weakSince;
     private static long handoffAt;
+    private static long hideAt;
+    private static long closeSignalAt;
+    private static long optionClickedAt;
+    private static WeakReference<View> hookViewRef;
     private static boolean warnedNoEvidence;
     private static int candidateLogs;
     private static View lastTriggerButton;
@@ -192,6 +196,36 @@ final class InstagramPlus {
                 } catch (Throwable ignored) {}
                 return r;
             });
+            Method detach = View.class.getDeclaredMethod("onDetachedFromWindow");
+            detach.setAccessible(true);
+            Hooks.hook(detach).intercept(chain -> {
+                Object self = chain.getThisObject();
+                Object r = chain.proceed(chain.getArgs().toArray());
+                try {
+                    if (hidden && self instanceof View
+                            && InstagramSpec.PKG.equals(packageOf(((View) self).getContext()))
+                            && isMenuCandidate((View) self)) {
+                        closeSignalAt = SystemClock.uptimeMillis();
+                        scheduleCheck(generation, 0L);
+                    }
+                } catch (Throwable ignored) {}
+                return r;
+            });
+            Hooks.hook(Hooks.method(View.class, "setVisibility", int.class))
+                    .intercept(chain -> {
+                        Object r = chain.proceed(chain.getArgs().toArray());
+                        try {
+                            Object self = chain.getThisObject();
+                            if (hidden && self instanceof View
+                                    && InstagramSpec.PKG.equals(packageOf(((View) self).getContext()))
+                                    && isMenuCandidate((View) self)
+                                    && !candidateShown((View) self)) {
+                                closeSignalAt = SystemClock.uptimeMillis();
+                                scheduleCheck(generation, 0L);
+                            }
+                        } catch (Throwable ignored) {}
+                        return r;
+                    });
             Hooks.hook(Hooks.method(Activity.class, "dispatchTouchEvent",
                     MotionEvent.class)).intercept(chain -> {
                 try {
@@ -216,13 +250,15 @@ final class InstagramPlus {
                                 && e.getAction() == KeyEvent.ACTION_DOWN
                                 && InstagramSpec.PKG.equals(
                                         ((Activity) self).getPackageName())) {
-                            scheduleCheck(generation, 400L);
+                            closeSignalAt = SystemClock.uptimeMillis();
+                            scheduleCheck(generation, 0L);
+                            scheduleCheck(generation, 120L);
                         }
                     }
                 } catch (Throwable ignored) {}
                 return chain.proceed(chain.getArgs().toArray());
             });
-            Glass.log("Instagram:加号点击旁观已挂上"
+            InstagramLog.keyOnce("plus-click-hook", "Instagram:加号点击旁观已挂上"
                     + "（认顶栏加号按钮描述点击，点+全藏、菜单关恢复，只看不拦）");
         } catch (Throwable t) {
             installed = false;
@@ -251,7 +287,7 @@ final class InstagramPlus {
                 new Class<?>[]{android.view.View.class, android.os.Bundle.class});
         any |= hookFragmentLifecycle("onDestroyView", new Class<?>[0]);
         if (any) {
-            Glass.log("Instagram:加号菜单钩子已挂上"
+            InstagramLog.keyOnce("plus-menu-hook", "Instagram:加号菜单钩子已挂上"
                     + "（BottomSheetFragment生命周期，命中后核对创建菜单身份）");
         } else {
             Glass.warn("Instagram:加号菜单钩子没挂上，生命周期方法钩不到，"
@@ -424,6 +460,7 @@ final class InstagramPlus {
     private static void confirmHookMenu(Object fragment, View view,
                                         String identity) {
         hookFragmentRef = new WeakReference<>(fragment);
+        hookViewRef = view == null ? null : new WeakReference<>(view);
         hookConfirmed = true;
         hookDestroyed = false;
         if (!hidden) {
@@ -433,7 +470,7 @@ final class InstagramPlus {
         evidenceSeen = true;
         weakSince = 0;
         evidenceDesc = "钩子命中 " + identity;
-        Glass.log("Instagram:加号钩子命中菜单开 " + identity
+        InstagramLog.key("Instagram:加号钩子命中菜单开 " + identity
                 + " Dock确认维持全藏");
     }
 
@@ -443,17 +480,37 @@ final class InstagramPlus {
         hookDestroyed = true;
         hookConfirmed = false;
         if (!hidden) return;
-        if (phase == PHASE_MENU && evidenceSeen) {
-            // 点菜单选项进创建页时菜单先销毁：先交接宽限，不闪恢复。
+        closeSignalAt = SystemClock.uptimeMillis();
+        Evidence cev = immediateCreationEvidence();
+        boolean option = optionClickedAt > 0
+                && closeSignalAt - optionClickedAt < 2000L;
+        if (phase == PHASE_MENU && (option || cev != null)) {
             phase = PHASE_HANDOFF;
-            handoffAt = SystemClock.uptimeMillis();
-            Glass.log("Instagram:加号钩子销毁，进入创建页交接宽限"
-                    + HANDOFF_MS + "ms Dock暂不恢复"
-                    + "（宽限内没创建页证据再恢复）");
-            scheduleCheck(generation, 250L);
+            handoffAt = option ? optionClickedAt : closeSignalAt;
+            InstagramLog.key("Instagram:加号钩子销毁，点菜单选项进创建页交接"
+                    + " 选项点击=" + (option ? "实测" : "没实测")
+                    + " 创建页证据=" + (cev == null ? "待出现" : cev.desc)
+                    + " Dock暂不恢复");
+            scheduleCheck(generation, 0L);
+        } else if (phase == PHASE_MENU) {
+            restore("普通关菜单/返回，菜单钩子销毁即时恢复");
         } else {
-            scheduleCheck(generation, 250L);
+            scheduleCheck(generation, 0L);
         }
+    }
+
+    private static Evidence immediateCreationEvidence() {
+        if (cameraHasContent()) {
+            return new Evidence("bottom_sheet_camera_container有内容", true);
+        }
+        Activity cur = currentActivity;
+        if (cur != null && clickActivity != null && cur != clickActivity) {
+            return new Evidence("新Activity=" + cur.getClass().getName(), true);
+        }
+        if (baselineBarVisible && !nativeBarVisible()) {
+            return new Evidence("原生栏已被宿主藏掉", true);
+        }
+        return null;
     }
 
     /** 选中格变化：记栏/decor；菜单阶段切 tab 说明菜单已关，恢复。 */
@@ -504,7 +561,7 @@ final class InstagramPlus {
             candidateLogs++;
             final int gen = generation;
             final long offset = SystemClock.uptimeMillis() - clickAt;
-            Glass.log("Instagram:加号候选新挂上 t=+" + offset + "ms"
+            InstagramLog.key("Instagram:加号候选新挂上 t=+" + offset + "ms"
                     + " id=" + idText(v) + " 类=" + v.getClass().getName()
                     + " 显示中=" + v.isShown() + " 子View=" + kidsOf(v)
                     + " 尺寸=" + v.getWidth() + "x" + v.getHeight()
@@ -513,7 +570,7 @@ final class InstagramPlus {
             try {
                 v.post(() -> {
                     if (!hidden || gen != generation) return;
-                    Glass.log("Instagram:加号候选实测 t=+"
+                    InstagramLog.key("Instagram:加号候选实测 t=+"
                             + (SystemClock.uptimeMillis() - clickAt) + "ms"
                             + " id=" + idText(v)
                             + " 类=" + v.getClass().getName()
@@ -530,14 +587,22 @@ final class InstagramPlus {
         if (!InstagramSpec.PKG.equals(packageOf(v.getContext()))) return;
         if (barRef != null && isDescendantOf(v, barRef)) return;
         String cd = descriptionOf(v);
+        if (hidden && phase == PHASE_MENU && isMenuOptionClick(v, cd)) {
+            optionClickedAt = SystemClock.uptimeMillis();
+            InstagramLog.key("Instagram:加号菜单选项点击实测 描述="
+                    + (cd == null ? "(无)" : cd)
+                    + " Dock继续全藏等创建页交接");
+            scheduleCheck(generation, 0L);
+            return;
+        }
         if (cd == null || !isCreateDescription(cd)) {
-            if (hidden) scheduleCheck(generation, 450L);
+            if (hidden) scheduleCheck(generation, 0L);
             return;
         }
         boolean actionBar = hasActionBarAncestor(v);
         boolean topZone = inTopZone(v);
         if (!actionBar && !topZone) {
-            if (hidden) scheduleCheck(generation, 450L);
+            if (hidden) scheduleCheck(generation, 0L);
             return;
         }
         synchronized (PLUS_BUTTONS) { PLUS_BUTTONS.add(v); }
@@ -545,6 +610,13 @@ final class InstagramPlus {
         startHide(v, "触发=performClick 按钮id=" + idText(v)
                 + " 描述=" + cd + " 顶栏祖先=" + actionBar
                 + " 顶栏区=" + topZone);
+    }
+
+    private static boolean isMenuOptionClick(View v, String cd) {
+        View hookView = hookViewRef == null ? null : hookViewRef.get();
+        if (hookView != null && isDescendantOf(v, hookView)) return true;
+        return cd != null && isCreationRow(cd)
+                && !hasActionBarAncestor(v) && !inTopZone(v);
     }
 
     private static void onTouch(Activity act, MotionEvent e) {
@@ -573,7 +645,8 @@ final class InstagramPlus {
                     && SystemClock.uptimeMillis() - clickAt > 600L) {
                 // 菜单打开后的触摸多半是点菜单项、点遮罩关闭或下滑
                 // 关闭：等关闭动画走完提前复查，证据还在就继续藏。
-                scheduleCheck(generation, 550L);
+                scheduleCheck(generation, 0L);
+                scheduleCheck(generation, 120L);
             }
         } else if (action == MotionEvent.ACTION_MOVE) {
             if (touchTriggered && touchDownButton != null
@@ -648,7 +721,7 @@ final class InstagramPlus {
         if (hidden) {
             // 已经全藏时重复点 + 不重置基线，提前复查菜单关没关。
             Glass.log("Instagram:加号已全藏不重复触发 " + clickEvidence);
-            scheduleCheck(generation, 450L);
+            scheduleCheck(generation, 0L);
             return;
         }
         View bar = barRef;
@@ -680,6 +753,9 @@ final class InstagramPlus {
         handoffAt = 0;
         warnedNoEvidence = false;
         candidateLogs = 0;
+        hideAt = now;
+        closeSignalAt = 0L;
+        optionClickedAt = 0L;
         synchronized (BASELINE_CANDIDATES) {
             BASELINE_CANDIDATES.clear();
             BASELINE_CANDIDATE_KIDS.clear();
@@ -693,7 +769,7 @@ final class InstagramPlus {
                         shown && creationRowsText(c) != null);
             }
         }
-        Glass.log("Instagram:" + (clickPreHide ? "加号点击预藏" : "加号钩子命中菜单开")
+        InstagramLog.key("Instagram:" + (clickPreHide ? "加号点击预藏" : "加号钩子命中菜单开")
                 + " " + clickEvidence
                 + " 选中格=" + selectedRef
                 + " Dock全藏 隐藏时机=" + (clickPreHide
@@ -735,15 +811,21 @@ final class InstagramPlus {
                 evidenceDesc = cev.desc;
                 Glass.log("Instagram:加号交接创建页证据=" + cev.desc
                         + " Dock继续全藏（没先恢复）");
-                scheduleCheck(gen, 700L);
+                scheduleCheck(gen, 120L);
+                return;
+            }
+            boolean option = optionClickedAt > 0
+                    && now - optionClickedAt < 2000L;
+            if (!option) {
+                restore("普通关菜单/返回，没实测点菜单选项即时恢复");
                 return;
             }
             if (now - handoffAt >= HANDOFF_MS) {
-                restore("菜单证据消失后交接宽限" + HANDOFF_MS
+                restore("点菜单选项后交接宽限" + HANDOFF_MS
                         + "ms内没实测到创建页证据（原菜单证据=" + evidenceDesc + "）");
                 return;
             }
-            scheduleCheck(gen, 250L);
+            scheduleCheck(gen, 100L);
             return;
         }
         if (phase == PHASE_CREATION) {
@@ -753,13 +835,13 @@ final class InstagramPlus {
                     evidenceDesc = cev.desc;
                     Glass.log("Instagram:创建页证据=" + cev.desc + " Dock继续全藏");
                 }
-                scheduleCheck(gen, 700L);
+                scheduleCheck(gen, 120L);
                 return;
             }
             if (nativeBarVisible() && !cameraHasContent()) {
                 restore("创建页证据消失且原生栏恢复显示、相机容器清空");
             } else {
-                scheduleCheck(gen, 700L);
+                scheduleCheck(gen, 120L);
             }
             return;
         }
@@ -775,9 +857,15 @@ final class InstagramPlus {
             if (!evidenceSeen || !ev.desc.equals(evidenceDesc)) {
                 evidenceSeen = true;
                 evidenceDesc = ev.desc;
-                Glass.log("Instagram:加号菜单实测开着 证据=" + ev.desc
+                InstagramLog.key("Instagram:加号菜单实测开着 证据=" + ev.desc
                         + " 强弱=" + (ev.strong ? "强" : "弱候选")
                         + " Dock继续全藏 维持隐藏=复查（非首次隐藏）");
+            }
+            if (!ev.strong && closeSignalAt > 0
+                    && now - closeSignalAt > 350L) {
+                // 已实测返回/关闭信号，弱候选层还残留也不能拖到 30 秒上限。
+                restore("普通关菜单/返回，弱候选残留不拖恢复");
+                return;
             }
             if (ev.strong) {
                 weakSince = 0;
@@ -791,15 +879,24 @@ final class InstagramPlus {
                     return;
                 }
             }
-            scheduleCheck(gen, 700L);
+            scheduleCheck(gen, 120L);
             return;
         }
         if (evidenceSeen) {
-            phase = PHASE_HANDOFF;
-            handoffAt = now;
-            Glass.log("Instagram:加号菜单证据消失，进入创建页交接宽限"
-                    + HANDOFF_MS + "ms Dock暂不恢复 原证据=" + evidenceDesc);
-            scheduleCheck(gen, 250L);
+            if (closeSignalAt == 0L) closeSignalAt = now;
+            boolean option = optionClickedAt > 0
+                    && now - optionClickedAt < 2000L;
+            Evidence cev = immediateCreationEvidence();
+            if (option || cev != null) {
+                phase = PHASE_HANDOFF;
+                handoffAt = option ? optionClickedAt : now;
+                InstagramLog.key("Instagram:加号菜单证据消失，点菜单选项进创建页交接"
+                        + " 创建页证据=" + (cev == null ? "待出现" : cev.desc)
+                        + " 原证据=" + evidenceDesc);
+                scheduleCheck(gen, 0L);
+            } else {
+                restore("普通关菜单/返回，菜单证据消失即时恢复");
+            }
             return;
         }
         if (now - clickAt >= 3000L) {
@@ -815,6 +912,9 @@ final class InstagramPlus {
     }
 
     private static void restore(String why) {
+        long now = SystemClock.uptimeMillis();
+        long closeDelay = closeSignalAt > 0 ? now - closeSignalAt : -1L;
+        long hiddenMs = hideAt > 0 ? now - hideAt : -1L;
         hidden = false;
         touchTriggered = false;
         phase = PHASE_MENU;
@@ -822,9 +922,20 @@ final class InstagramPlus {
         evidenceSeen = false;
         weakSince = 0;
         InstagramHidden.set(barRef, InstagramHidden.SOURCE_PLUS, false);
-        Glass.log("Instagram:加号菜单关闭 Dock恢复打开前状态 原因=" + why
+        String line = "Instagram:加号菜单关闭 Dock恢复打开前状态 原因=" + why
+                + " 隐藏时刻=" + hideAt + " 关闭/返回时刻=" + closeSignalAt
+                + " 恢复时刻=" + now + " 关闭到恢复延迟=" + closeDelay + "ms"
+                + " 全藏时长=" + hiddenMs + "ms"
                 + (why.contains("没实测到") || why.contains("弱候选")
-                        ? " 恢复方式=兜底恢复" : " 恢复方式=证据消失恢复"));
+                        ? " 恢复方式=兜底恢复" : " 恢复方式=即时恢复");
+        InstagramLog.key(line);
+        if (closeDelay > 350L) {
+            Glass.warn("Instagram:加号菜单返回恢复慢 关闭到恢复延迟="
+                    + closeDelay + "ms 原因=" + why);
+        }
+        closeSignalAt = 0L;
+        optionClickedAt = 0L;
+        hideAt = 0L;
     }
 
     private static String phaseName() {

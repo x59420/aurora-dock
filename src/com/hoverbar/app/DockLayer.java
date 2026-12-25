@@ -141,6 +141,12 @@ public interface DockLayer {
     default void setSideRailBackdrop(Bitmap bitmap, Rect rect, boolean videoComposite) {
     }
 
+    /** 只做背景的液态玻璃面板（纯显示）：rect 为覆盖层坐标，radiiPx
+     *  为四角半径 px（左上/右上/右下/左下），rect 为空收起。
+     *  默认不画；只有声明的宿主推非空矩形。兜底渲染器不实现。 */
+    default void setGlassPanel(Rect rect, float[] radiiPx) {
+    }
+
     boolean isBroken();
 
     boolean hasDrawn();

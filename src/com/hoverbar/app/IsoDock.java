@@ -90,6 +90,7 @@ public final class IsoDock implements DockLayer {
     private final Method setFeedCollapsedMethod;
     private final Method setSideRailMethod;
     private final Method setSideRailBackdropMethod;
+    private final Method setGlassPanelMethod;
     private final Method setAppearanceMethod;
     private final Method isBrokenMethod;
     private final Method hasDrawnMethod;
@@ -215,6 +216,12 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setSideRailMethod = rail;
+        Method glassPanel = null;
+        try {
+            glassPanel = iso.getMethod("setGlassPanel", Rect.class, float[].class);
+        } catch (Throwable ignored) {
+        }
+        this.setGlassPanelMethod = glassPanel;
         Method railBackdrop = null;
         try {
             railBackdrop = iso.getMethod("setSideRailBackdrop", Bitmap.class, Rect.class, boolean.class);
@@ -572,6 +579,12 @@ public final class IsoDock implements DockLayer {
     public void setSideRailBackdrop(Bitmap bitmap, Rect rect, boolean videoComposite) {
         if (setSideRailBackdropMethod == null) return;
         invoke(setSideRailBackdropMethod, "setSideRailBackdrop", bitmap, rect, videoComposite);
+    }
+
+    @Override
+    public void setGlassPanel(Rect rect, float[] radiiPx) {
+        if (setGlassPanelMethod == null) return;
+        invoke(setGlassPanelMethod, "setGlassPanel", rect, radiiPx);
     }
 
     @Override

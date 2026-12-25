@@ -44,6 +44,7 @@ public final class InstagramSpec implements UnifiedDock.Spec {
     /** Reels 收圆期间导航栏也透明（用户点名 Reels 底色去除）。 */
     @Override public boolean transparentNavOnCollapse() { return true; }
     @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        InstagramLog.onBarSeen(bar, decor, selected);
         InstagramReels.onSelectedChanged(bar, decor, selected);
         InstagramPlus.onSelectedChanged(bar, decor, selected);
     }

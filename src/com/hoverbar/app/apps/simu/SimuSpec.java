@@ -21,6 +21,8 @@ public final class SimuSpec implements UnifiedDock.Spec {
     @Override public String anchorClass() { return "android.widget.LinearLayout"; }
     @Override public String anchorId() { return "layoutTabs"; }
     @Override public boolean collapseOnHide() { return false; }
+    // 底色压透明不动高度（2026-12-26 用户定）：不延伸内容、不归零栏高。
+    @Override public boolean pressTransparentBase() { return true; }
     @Override public String category() { return "社交"; }
     @Override public String shortName() { return "SM"; }
     @Override public String desc() { return "底部五格"; }

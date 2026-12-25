@@ -39,11 +39,13 @@ import java.util.WeakHashMap;
  * 候选容器互相嵌套时只抬最外层一层，不叠加；高过根六成的整屏容器
  * 不抬（那会把顶部控件一起带走），改抬它里面的小容器。
  *
- * <p>触发：进度条 attach 后有界 90 帧复查（等布局落定、原生栏藏掉后
- * 进度条下沉到位），布局变化和切到 Shorts 格时再有界复查；帧数用完
- * 就停，不轮询。原 translationY 记账，进度条 detach / Dock 拆除时还原。
- * 每页实测一行日志：抬高量、进度条自然底边、目标底边、实际抬了哪些
- * 容器、头像名称容器认到没有；认不到就明说，不假报。
+ * <p>触发：进度条或控件容器 attach 后有界 90 帧复查（等布局落定、
+ * 原生栏藏掉后进度条下沉到位），布局变化和切到 Shorts 格时再有界
+ * 复查；帧数用完就停，不轮询。宿主之后写回 translationY 时按原值
+ * 加抬高量拦截，不让抬高被宿主动画/内边距刷新覆盖。原 translationY
+ * 记账，进度条/控件 detach、离开 Shorts、Dock 拆除时还原。每页实测
+ * 日志记认到/跳过的容器及原因、自然底边、目标底边、抬高量和失败
+ * 警告；认不到就明说，不假报。
  */
 public final class YoutubeShortsLift {
 
@@ -55,7 +57,7 @@ public final class YoutubeShortsLift {
     private static final String ID_TIME_BAR = "reel_time_bar";
     private static final String ID_ROOT = "reel_watch_fragment_root";
     private static final String[] ID_PAGERS = {
-            "reel_watch_pager_view_pager", "reel_watch_pager_fragment"};
+            "reel_watch_pager_view_pager"};
     /** 头像/名称/底部操作/右侧控件的容器 id（同页子树内按 id 找）。 */
     private static final String[] ID_CONTROLS = {
             "reel_bottom_action_bar_container",
@@ -65,6 +67,11 @@ public final class YoutubeShortsLift {
             "reel_right_byline_container",
             "reel_right_byline_container_row",
             "reel_control_group",
+            "reel_right_dyn_bar",
+            "reel_a11y_horizontal_container",
+            "reel_player_suggested_action",
+            "reel_video_interactions",
+            "reel_player_overlay_container",
     };
     /** 这些容器认到才算头像/名称在抬高范围里（日志如实报）。 */
     private static final String[] ID_AVATAR_NAME = {
@@ -95,6 +102,13 @@ public final class YoutubeShortsLift {
     /** 被抬过的 View 的原 translationY，拆除/detach 时原样还。 */
     private static final Map<View, Float> ORIG =
             Collections.synchronizedMap(new WeakHashMap<View, Float>());
+    /** 已抬 View 当前抬高量（px，正数向上）；宿主写回时叠加拦截。 */
+    private static final Map<View, Float> LIFT =
+            Collections.synchronizedMap(new WeakHashMap<View, Float>());
+    /** 已 attach 的控件候选（按 id 登记，apply 时按同根/当前页筛选）。 */
+    private static final Map<View, String> CANDIDATES =
+            Collections.synchronizedMap(new WeakHashMap<View, String>());
+    private static boolean applyingTranslation;
 
     public static synchronized void install() {
         if (installed) return;
@@ -110,6 +124,22 @@ public final class YoutubeShortsLift {
                 } catch (Throwable ignored) {}
                 return r;
             });
+            Method translation = View.class.getMethod(
+                    "setTranslationY", float.class);
+            Hooks.hook(translation).intercept(chain -> {
+                Object self = chain.getThisObject();
+                Object[] args = chain.getArgs().toArray();
+                if (!applyingTranslation && self instanceof View
+                        && args.length > 0 && args[0] instanceof Number) {
+                    Float lift = LIFT.get(self);
+                    if (lift != null && lift > 0f) {
+                        float hostY = ((Number) args[0]).floatValue();
+                        ORIG.put((View) self, hostY);
+                        args[0] = hostY - lift;
+                    }
+                }
+                return chain.proceed(args);
+            });
             Method detach = View.class.getDeclaredMethod("onDetachedFromWindow");
             detach.setAccessible(true);
             Hooks.hook(detach).intercept(chain -> {
@@ -119,7 +149,10 @@ public final class YoutubeShortsLift {
                 } catch (Throwable ignored) {}
                 return chain.proceed(chain.getArgs().toArray());
             });
+            Glass.log("YouTube:Shorts控件抬高钩子已挂上"
+                    + "（attach登记+宿主translationY写回拦截）");
         } catch (Throwable t) {
+            installed = false;
             Glass.warn("YouTube:Shorts控件抬高钩子没挂上 " + t);
         }
     }
@@ -140,11 +173,12 @@ public final class YoutubeShortsLift {
             for (Map.Entry<View, Float> e : ORIG.entrySet()) {
                 try {
                     if (e.getKey() != null) {
-                        e.getKey().setTranslationY(e.getValue());
+                        setTranslationGuarded(e.getKey(), e.getValue());
                     }
                 } catch (Throwable ignored) {}
             }
             ORIG.clear();
+            LIFT.clear();
         }
         synchronized (PAGES) {
             for (Page p : PAGES.values()) if (p != null) p.generation++;
@@ -154,6 +188,18 @@ public final class YoutubeShortsLift {
 
     private static void onAttached(View v) {
         resolveIds(v);
+        String controlName = controlName(v.getId());
+        if (controlName != null) {
+            CANDIDATES.put(v, controlName);
+            for (View timeBar : new ArrayList<>(PAGES.keySet())) {
+                if (timeBar != null && timeBar.isAttachedToWindow()
+                        && ancestorWithId(timeBar, idRoot) != null
+                        && ancestorWithId(timeBar, idRoot)
+                                == ancestorWithId(v, idRoot)) {
+                    schedule(timeBar, 60);
+                }
+            }
+        }
         if (idTimeBar == 0 || v.getId() != idTimeBar) return;
         Page page = PAGES.get(v);
         if (page == null) {
@@ -171,6 +217,10 @@ public final class YoutubeShortsLift {
     }
 
     private static void onDetached(View v) {
+        CANDIDATES.remove(v);
+        Float orig = ORIG.remove(v);
+        LIFT.remove(v);
+        if (orig != null) setTranslationGuarded(v, orig);
         if (idTimeBar == 0 || v.getId() != idTimeBar) return;
         Page page = PAGES.remove(v);
         if (page == null) return;
@@ -181,11 +231,24 @@ public final class YoutubeShortsLift {
     private static void restorePage(Page page) {
         for (View touched : page.touched) {
             Float orig = ORIG.remove(touched);
-            if (orig != null) {
-                try { touched.setTranslationY(orig); } catch (Throwable ignored) {}
-            }
+            LIFT.remove(touched);
+            if (orig != null) setTranslationGuarded(touched, orig);
         }
         page.touched.clear();
+    }
+
+    private static void setTranslationGuarded(View v, float y) {
+        applyingTranslation = true;
+        try { v.setTranslationY(y); } catch (Throwable ignored) {}
+        applyingTranslation = false;
+    }
+
+    private static String controlName(int id) {
+        if (id == 0) return null;
+        for (int i = 0; i < ID_CONTROLS.length; i++) {
+            if (idControls[i] == id) return ID_CONTROLS[i];
+        }
+        return null;
     }
 
     private static void schedule(View timeBar, int frames) {
@@ -235,23 +298,62 @@ public final class YoutubeShortsLift {
         }
 
         View pageRoot = pageRootOf(timeBar, root);
-        // 候选：进度条本身 + 同页按 id 找到的头像/名称/操作/右侧控件容器。
+        // 候选：进度条本身 + 同页按 id 找到/attach 登记的头像、名称、
+        // 文案、底部操作、右侧操作和右下角容器。登记候选按同 Shorts
+        // 根、显示中、与当前页纵向重叠筛选，免得抬到相邻页控件。
         Map<View, String> candidates = new LinkedHashMap<>();
         candidates.put(timeBar, ID_TIME_BAR);
         List<String> found = new ArrayList<>();
+        List<String> skipped = new ArrayList<>();
         found.add(ID_TIME_BAR);
+        int rootTop = topInWindow(root);
+        int rootBottom = bottomInWindow(root);
+        java.util.Set<View> seen = Collections.newSetFromMap(
+                new WeakHashMap<View, Boolean>());
+        List<View> pool = new ArrayList<>();
         if (pageRoot instanceof ViewGroup) {
             for (int i = 0; i < ID_CONTROLS.length; i++) {
                 if (idControls[i] == 0) continue;
                 View c = pageRoot.findViewById(idControls[i]);
-                if (c == null || c == timeBar || c == pageRoot) continue;
-                if (c.getVisibility() == View.GONE || c.getHeight() <= 0) continue;
-                // 整屏容器不抬：会把顶部控件一起带走，抬它里面的小容器。
-                if (c.getHeight() > root.getHeight() * 0.6f) continue;
-                if (!candidates.containsKey(c)) {
-                    candidates.put(c, ID_CONTROLS[i]);
-                    found.add(ID_CONTROLS[i]);
-                }
+                if (c != null && seen.add(c)) pool.add(c);
+                View r = root.findViewById(idControls[i]);
+                if (r != null && seen.add(r)) pool.add(r);
+            }
+        }
+        synchronized (CANDIDATES) {
+            for (View c : CANDIDATES.keySet()) {
+                if (c != null && seen.add(c)) pool.add(c);
+            }
+        }
+        for (View c : pool) {
+            String name = controlName(c.getId());
+            if (name == null || c == timeBar || c == pageRoot || c == root) continue;
+            if (ancestorWithId(c, idRoot) != root) {
+                skipped.add(name + ":不在同一Shorts根");
+                continue;
+            }
+            if (!c.isAttachedToWindow() || !c.isShown()
+                    || c.getVisibility() == View.GONE || c.getHeight() <= 0) {
+                skipped.add(name + ":没显示/高0");
+                continue;
+            }
+            int cTop = topInWindow(c);
+            int cBottom = bottomInWindow(c);
+            if (cBottom <= rootTop + c.getHeight() / 2
+                    || cTop >= rootBottom - c.getHeight() / 2) {
+                skipped.add(name + ":相邻页");
+                continue;
+            }
+            // 整屏 overlay/interactions 含顶部控件，不整层抬；里面的
+            // footer/info/right 小容器单独认。footer 本身只有 184dp，
+            // 不在这条里。
+            if (c.getHeight() > root.getHeight() * 0.6f) {
+                skipped.add(name + ":整屏容器高" + c.getHeight());
+                continue;
+            }
+            if (!candidates.containsKey(c)) {
+                candidates.put(c, name);
+                if (!found.contains(name)) found.add(name);
             }
         }
         // 嵌套去重：只抬最外层，里面的跟外层一起走，不叠加两遍。
@@ -269,8 +371,7 @@ public final class YoutubeShortsLift {
         int naturalBottom = bottomInWindow(timeBar);
         Rect visible = new Rect();
         timeBar.getWindowVisibleDisplayFrame(visible);
-        int visibleBottom = visible.bottom > 0
-                ? visible.bottom : bottomInWindow(root);
+        int visibleBottom = Math.max(visible.bottom, bottomInWindow(root));
         int dockTop = visibleBottom
                 - Math.round((DockPrefs.HEIGHT_DP + DockPrefs.BOTTOM_GAP_DP) * density);
         int targetBottom = dockTop - Math.round(GAP_ABOVE_DOCK_DP * density);
@@ -284,16 +385,27 @@ public final class YoutubeShortsLift {
                 Glass.warn("YouTube:Shorts控件没抬 原因=算出抬高量异常"
                         + " 抬高=" + Math.round(lift / density) + "dp"
                         + " 进度条自然底边=" + naturalBottom
-                        + " 目标底边=" + targetBottom);
+                        + " 目标底边=" + targetBottom
+                        + " 认到的容器=" + found + " 跳过=" + skipped);
             }
             return false;
+        }
+        if (lift == 0 && lastFrame && !page.logged) {
+            page.logged = true;
+            Glass.warn("YouTube:Shorts控件没抬 原因=算出抬高量0"
+                    + " 进度条自然底边=" + naturalBottom
+                    + " 目标底边=" + targetBottom
+                    + " 可见区底=" + visible.bottom
+                    + " Shorts根底=" + bottomInWindow(root)
+                    + " 认到的容器=" + found + " 跳过=" + skipped);
         }
 
         List<String> keptNames = new ArrayList<>();
         for (View c : kept) {
             float orig = c.getTranslationY();
             ORIG.put(c, orig);
-            c.setTranslationY(orig - lift);
+            LIFT.put(c, (float) lift);
+            setTranslationGuarded(c, orig - lift);
             page.touched.add(c);
             keptNames.add(candidates.get(c));
         }
@@ -311,7 +423,7 @@ public final class YoutubeShortsLift {
                     + " 进度条自然底边=" + naturalBottom
                     + " 目标底边=" + targetBottom
                     + " 实际抬的容器=" + keptNames
-                    + " 认到的容器=" + found
+                    + " 认到的容器=" + found + " 跳过=" + skipped
                     + " 头像名称容器=" + (avatarName ? "已认到并同量抬高" : "没认到"));
             if (!avatarName) {
                 Glass.warnOnce("youtube-shorts-lift-noavatar",
@@ -319,9 +431,25 @@ public final class YoutubeShortsLift {
                                 + " 认到的容器=" + found);
             }
         }
-        // 控件容器还没全出现时继续看几帧（头像/名称常晚一帧挂上）；
-        // 进度条已抬且头像名称已认到，就可以停了。
-        return lift > 0 && avatarName;
+        boolean rightRail = found.contains("reel_control_group")
+                || found.contains("reel_right_dyn_bar")
+                || found.contains("reel_a11y_horizontal_container");
+        if (lastFrame && lift > 0 && (!avatarName || !rightRail)) {
+            Glass.warn("YouTube:Shorts控件抬高不全"
+                    + " 头像名称=" + avatarName + " 右侧操作栏=" + rightRail
+                    + " 认到的容器=" + found + " 跳过=" + skipped
+                    + " 实际抬的容器=" + keptNames);
+        }
+        // 控件容器还没全出现时继续看几帧（头像/名称/右侧栏常晚一帧
+        // 挂上）；进度条、头像名称和右侧栏都认到才停。宿主写回由
+        // setTranslationY 拦截守住，不靠继续轮询。
+        return lift > 0 && avatarName && rightRail;
+    }
+
+    private static int topInWindow(View v) {
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        return loc[1];
     }
 
     private static int bottomInWindow(View v) {
@@ -366,7 +494,7 @@ public final class YoutubeShortsLift {
     }
 
     private static void resolveIds(View v) {
-        if (idsResolved) return;
+        if (idsResolved && idTimeBar != 0 && idRoot != 0) return;
         try {
             android.content.res.Resources res = v.getResources();
             String pkg = YoutubeSpec.PKG;
@@ -378,9 +506,15 @@ public final class YoutubeShortsLift {
             for (int i = 0; i < ID_CONTROLS.length; i++) {
                 idControls[i] = res.getIdentifier(ID_CONTROLS[i], "id", pkg);
             }
-            idsResolved = true;
-            if (idTimeBar == 0 || idRoot == 0) {
-                Glass.warn("YouTube:Shorts控件抬高锚点id解析不到"
+            idsResolved = idTimeBar != 0 && idRoot != 0;
+            if (!idsResolved) {
+                Glass.warnOnce("youtube-shorts-lift-idzero",
+                        "YouTube:Shorts控件抬高锚点id解析不到"
+                                + " reel_time_bar=" + idTimeBar
+                                + " reel_watch_fragment_root=" + idRoot
+                                + "，下次attach重试");
+            } else {
+                Glass.log("YouTube:Shorts控件抬高锚点id已解析"
                         + " reel_time_bar=" + idTimeBar
                         + " reel_watch_fragment_root=" + idRoot);
             }
