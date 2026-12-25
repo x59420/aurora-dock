@@ -13,11 +13,16 @@ import com.hoverbar.app.UnifiedDock;
  *
  * <p>本家三处与原生对齐（2026-12-26 用户报）：
  * 原生栏只有图标没文字，Dock 也不许有文字；第四格是用户头像，
- * 走 {@link YoutubeAvatar} 抓圆形头像 View；首页上滑藏栏和 Shorts
- * 都收成圆；别人主页不是一进去就收圆，而是进去后逻辑和首页/
- * Shorts 一样（原生栏在 Dock 显示、滚动藏栏收圆、评论/搜索全藏）；
- * 首页里的 Shorts 入口点进去不是切 tab，选中格仍停在首页，
- * 但 Shorts 播放根层一显示就按 Shorts 逻辑收圆；
+ * 走 {@link YoutubeAvatar} 抓圆形头像 View；首页和 Shorts 同一套
+ * 收圆逻辑：正常点 tab 切换进入首页或 Shorts 时 Dock 保持展开，
+ * 人在界面里上滑才收成圆，不许一进 Shorts 就直接收圆（以前扫描
+ * 时期的旧逻辑，方向信号见 YoutubeScrollCollapse）。展开只有一个
+ * 首页特例：Shorts 下滑展开恢复，首页下滑不自动展开，只有首页
+ * 视频列表真正滑回最顶部才自动展开；点圆手动展开只是当下能用
+ * 展开的 Dock，手动展开后只要下滑浏览就又收成圆（滑到顶部时
+ * 按顶部规则展开），上滑也照常收圆。别人主页和首页点进
+ * Shorts 不受首页特例影响，刚进去不直接收圆，进去以后上滑收圆、
+ * 下滑展开；
  * 首页和 Shorts 点开评论都不收圆：评论面板开着时 Dock 跟原生走
  * （首页原生栏在 Dock 就在，Shorts/播放页原生栏藏 Dock 就全藏），
  * 不靠选中格、也不靠祖先区分首页/Shorts——两边共用同一套评论
@@ -36,8 +41,10 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     @Override public String anchorClass() { return "com.google.android.libraries.youtube.rendering.ui.pivotbar.PivotBar"; }
     @Override public String anchorId() { return null; }
     @Override public boolean collapseOnHide() { return true; }
-    /** 首页(0)上滑藏栏收圆、Shorts(1)全屏收圆；其余格藏栏跟着隐藏。 */
+    /** 首页(0)/Shorts(1)是滑动方向收圆界面；其余格藏栏跟着隐藏。 */
     @Override public int[] collapseTabs() { return new int[]{0, 1}; }
+    /** 首页/Shorts 同一套：切 tab 刚进入展开，上滑收圆；首页下滑只认到顶展开。 */
+    @Override public boolean scrollDirectionCollapse() { return true; }
     /** 原生没有文字：不许拿格子无障碍描述顶标签。 */
     @Override public boolean noLabels() { return true; }
     /**
@@ -85,7 +92,8 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
      * reel 层级里，信号永远不触发，首页和 Shorts 点开评论
      * Dock 都收成圆（2026-12-26 用户真机）。现在不区分首页/
      * Shorts：面板开着就跟原生——首页原生栏在 Dock 显示，
-     * Shorts/播放页原生栏藏 Dock 全藏，关掉评论恢复收圆/显示。
+     * Shorts/播放页原生栏藏 Dock 全藏，关掉评论恢复打开前的
+     * 圆或展开状态。
      */
     @Override public boolean isNoCollapseSignal(View v) {
         String name = idName(v);
@@ -102,14 +110,14 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     }
 
     /**
-     * 别人主页收圆信号：只认频道页头里面的订阅按钮。id 和布局出处
+     * 别人主页界面信号：只认频道页头里面的订阅按钮。id 和布局出处
      * 全部核对官方包 21.51.370：subscribe_button 在
      * channel_header_info(_v2/_with_sponsorship) 布局里，页头根是
      * channel_header，导航是 channel_page_navigation_view。
      * 别人主页能从首页、Shorts、订阅、普通视频等任意位置点进去，
      * 选中格不一定在 0/1；信号在场只说明人在别人主页，不是一进去
-     * 就收圆——原生栏在 Dock 照常显示，滚动把原生栏藏掉才收圆，
-     * 和首页上滑同一逻辑。订阅按钮在普通视频页也会出现，所以必须
+     * 就收圆——刚进去 Dock 保持展开，进去以后上滑收圆、下滑展开，
+     * 不受首页下滑特例影响。订阅按钮在普通视频页也会出现，所以必须
      * 同时有频道页头祖先；channel_navigation_container 是普通
      * 视频页 slim_owner 的层，不认它，免得视频页误收圆。自己主页
      * 是编辑频道按钮、没有订阅按钮，不进这条。评论/搜索隐藏信号
@@ -140,23 +148,45 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     }
 
     /**
-     * Shorts 播放页强制收圆信号：只认播放根层。id 和布局出处核对
-     * 官方包 21.51.370：reel_watch_fragment_root 是
+     * Shorts 界面信号：只认播放根层，信号本身不收圆。id 和布局出处
+     * 核对官方包 21.51.370：reel_watch_fragment_root 是
      * layout/reel_watch_fragment 的根 FrameLayout，
      * reel_watch_pager_view_pager 是 layout/reel_watch_pager_fragment
      * 里的播放页 ViewPager。首页里的 Shorts 入口点进去不是切 tab，
-     * 选中格仍停在首页、底层 PivotBar 可能仍 VISIBLE，所以不能靠
-     * 选中格或原生栏 visibility 判断；根层实测显示中就收圆，
-     * 评论面板/搜索打开仍先全藏，关掉评论回圆，退出 Shorts 根层
-     * 消失后恢复首页/原页面显隐。首页 Shorts 横排预览没有这两个
-     * 根层，不会误收圆。
+     * 选中格仍停在首页、底层 PivotBar 可能仍 VISIBLE，所以靠根层
+     * 认人正在 Shorts 界面；刚进去 Dock 保持展开，上滑才收圆、
+     * 下滑展开，评论面板/搜索打开仍先全藏，关掉评论恢复打开前
+     * 状态，退出 Shorts 根层消失后恢复原页面显隐。首页 Shorts
+     * 横排预览没有这两个根层，不会误认界面。
      */
-    @Override public boolean isForceCollapseSignal(View v) {
+    @Override public boolean isScrollCollapseSurfaceSignal(View v) {
         String name = idName(v);
         if (name == null) return false;
         switch (name) {
             case "reel_watch_fragment_root":
             case "reel_watch_pager_view_pager":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * 首页视频列表信号：首页上滑收圆后下滑不自动展开，只有实测到
+     * 这个列表不能再往上滚（真正滑回最顶部）才自动展开。候选 id
+     * 全部按 :id/ 类型核对官方包 21.51.370（aapt dump resources）：
+     * results_recycler_view / results / results_view 是浏览结果列表
+     * 一族。登记时日志记 id/类名/能不能上下滚，真机日志能核对认到
+     * 的是不是首页列表；实测不到显示中的列表时记警告、不假装到顶。
+     * 只在首页收圆状态下受理，Shorts/别人主页不走这条。
+     */
+    @Override public boolean isScrollTopSignal(View v) {
+        String name = idName(v);
+        if (name == null) return false;
+        switch (name) {
+            case "results_recycler_view":
+            case "results":
+            case "results_view":
                 return true;
             default:
                 return false;

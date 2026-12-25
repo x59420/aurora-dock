@@ -152,7 +152,8 @@ public final class InstagramReels {
         if (selected != REELS_TAB) {
             // 离开 Reels：文案展开隐藏解除，Dock 跟原生走。
             synchronized (CAPTION_EXPANDED) { CAPTION_EXPANDED.clear(); }
-            if (bar != null) UnifiedDock.setExternalHiddenExternal(bar, false);
+            // 只放文案这一份：加号菜单还藏着时不能被这里误放。
+            InstagramHidden.set(bar, InstagramHidden.SOURCE_CAPTION, false);
             return;
         }
         if (bar == null) return;
@@ -189,9 +190,7 @@ public final class InstagramReels {
         synchronized (CAPTION_EXPANDED) { CAPTION_EXPANDED.clear(); }
         CAPTION_BASE.clear();
         CAPTION_HOOKED.clear();
-        if (barRef != null) {
-            UnifiedDock.setExternalHiddenExternal(barRef, false);
-        }
+        InstagramHidden.set(barRef, InstagramHidden.SOURCE_CAPTION, false);
     }
 
     private static void findAnchors(ViewGroup decor, int framesLeft, int navAtSelect) {
@@ -420,9 +419,7 @@ public final class InstagramReels {
         if (expanded != was) {
             boolean any;
             synchronized (CAPTION_EXPANDED) { any = !CAPTION_EXPANDED.isEmpty(); }
-            if (barRef != null) {
-                UnifiedDock.setExternalHiddenExternal(barRef, any);
-            }
+            InstagramHidden.set(barRef, InstagramHidden.SOURCE_CAPTION, any);
             Glass.log("Instagram:Reels文案" + (expanded ? "已展开 Dock全藏" : "已收起 Dock回来")
                     + " 文案高=" + Math.round(capH / density) + "dp"
                     + " 收起基线=" + (base == null ? "没量到"

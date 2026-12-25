@@ -1,7 +1,8 @@
 // Adapted from Kyant0/AndroidLiquidGlass catalog LiquidBottomTabs (Apache 2.0):
 // container/sample/capsule layers, springs and effects follow the original.
-// Drag gestures sit on the selected capsule only, as in the original
-// (default for every host; no whole-bar long-press drag).
+// Whole-bar press-drag restored (scanning-era / settings bottom bar):
+// press any tab, capsule slides to that tab, drag past touch slop and
+// the capsule follows the finger; release selects the finger tab.
 // Retained adaptations (user-confirmed): repeat-tap on current tab callbacks
 // host, host brand accent colour,
 // avatar tab, hide-glass setting, no-blur fallback,
@@ -22,6 +23,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
@@ -34,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -45,6 +49,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -92,6 +100,8 @@ fun LiquidBottomTabs(
     accentOverride: Int = 0,
     /** 拖动状态回调：宿主层据此冻结/恢复背景采样。 */
     onDraggingChanged: (Boolean) -> Unit = {},
+    /** 长按拖动高亮跟手日志：触发/落点/松手切页/取消恢复。 */
+    onDragLog: (String) -> Unit = {},
     /**
      * 视频流收起进度 0..1（平台能力，六家直接全屏视频界面用）：
      * 整条宽度/高度插值到左下角约 50dp 圆，底边与左边缘锚定；
@@ -124,6 +134,7 @@ fun LiquidBottomTabs(
     val animationScope = rememberCoroutineScope()
     var draggedPx = 0f
     var currentIndex by remember { mutableIntStateOf(selectedIndex) }
+    var suppressClickUntilMs by remember { mutableLongStateOf(0L) }
     val onSelectedUpdated by rememberUpdatedState(onSelected)
 
     val collapse = collapseProgress.coerceIn(0f, 1f)
@@ -229,6 +240,9 @@ fun LiquidBottomTabs(
 
         fun activateTab(index: Int) {
             if (index !in 0 until tabsCount) return
+            // 整条拖动松手已切页：格子 clickable 随后可能再触发一次，
+            // 300ms 内吞掉，避免重复切页两次（中间加号格同理）。
+            if (android.os.SystemClock.uptimeMillis() < suppressClickUntilMs) return
             currentIndex = index
             onSelectedUpdated(index)
             dampedDragAnimation.animateToValue(index.toFloat())
@@ -248,9 +262,134 @@ fun LiquidBottomTabs(
             )
         }
 
+
+        // 整条 Dock 长按拖动高亮跟手（扫描时期 / 设置页底栏同款）：
+        // 设置页底栏默认 Miuix 官方 GlassNavigationBar（MiuixCoverage-
+        // NavigationBar 镜像）：按下任意一格指示器先滑到那一格，
+        // 横移超过 touchSlop 后按 grabOffset 跟手指绝对位置走，
+        // 松手按手指所在格切页。这里在共享液态玻璃层同口径恢复：
+        // Initial pass 只旁观按下、接管后才消费移动/抬起，普通点按
+        // 不消费、仍走每格 clickable；不设长按等待（扫描时期
+        // inspectDragGestures 按下即开始，0.2.149 的系统长按检测被
+        // 格子 clickable 消费挡住、0.2.151 的 180ms 接管被指不灵敏，
+        // 两者都不再用）。收起成圆不拖，整颗圆只点开。
+        val wholeBarDragModifier = if (collapsed) Modifier else Modifier.pointerInput(
+            tabsCount, isLtr, density
+        ) {
+            awaitEachGesture {
+                val down = awaitFirstDown(false, PointerEventPass.Initial)
+                val widthPx = size.width.toFloat()
+                val tabW = tabWidthNow
+                if (tabW <= 0f || widthPx <= 0f) return@awaitEachGesture
+                val contentStart = 4f.dp.toPx()
+                fun logicalX(x: Float) = if (isLtr) x else widthPx - x
+                fun indexAt(x: Float): Int =
+                    ((x - contentStart) / tabW).toInt().coerceIn(0, tabsCount - 1)
+                val downX = logicalX(down.position.x)
+                val pressedIndex = indexAt(downX)
+                val startIndex = currentIndex
+                var selectionX = downX
+                var grabOffset = Float.NaN
+                var takenOver = false
+                var lastNearest = pressedIndex
+                draggedPx = 0f
+                onDraggingChanged(true)
+                dampedDragAnimation.press()
+                // 同设置页底栏：按下任意一格，高亮先滑到那一格。
+                dampedDragAnimation.updateValue(pressedIndex.toFloat())
+                var upChange: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                var cancelled = false
+                try {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                            ?: run { cancelled = true; break }
+                        if (change.changedToUpIgnoreConsumed()) {
+                            upChange = change
+                            if (takenOver) change.consume()
+                            break
+                        }
+                        if (!change.pressed) { cancelled = true; break }
+                        val rawDelta = change.positionChange().x
+                        val delta = if (isLtr) rawDelta else -rawDelta
+                        selectionX += delta
+                        draggedPx = selectionX - downX
+                        if (!takenOver) {
+                            if (abs(selectionX - downX) < viewConfiguration.touchSlop) {
+                                continue
+                            }
+                            takenOver = true
+                            grabOffset = downX - (contentStart + pressedIndex * tabW)
+                            onDragLog(
+                                "长按拖动高亮跟手触发 按下格=" + pressedIndex +
+                                " 原选中格=" + startIndex +
+                                " 阈值=touchSlop" +
+                                String.format("%.1f", viewConfiguration.touchSlop) + "px"
+                            )
+                        }
+                        change.consume()
+                        val chipLeft = (logicalX(change.position.x) - grabOffset)
+                            .coerceIn(
+                                contentStart,
+                                contentStart + (tabsCount - 1) * tabW
+                            )
+                        dampedDragAnimation.updateValue((chipLeft - contentStart) / tabW)
+                        animationScope.launch {
+                            if (!staticContainer) offsetAnimation.snapTo(draggedPx)
+                        }
+                        val nearest = indexAt(selectionX)
+                        if (nearest != lastNearest) {
+                            lastNearest = nearest
+                            onDragLog("长按拖动高亮跟手落点格=" + nearest)
+                        }
+                    }
+                } finally {
+                    onDraggingChanged(false)
+                    dampedDragAnimation.release()
+                    animationScope.launch {
+                        offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                    }
+                }
+                val up = upChange
+                if (up != null && takenOver) {
+                    val targetIndex = indexAt(selectionX)
+                    suppressClickUntilMs = up.uptimeMillis + 300L
+                    currentIndex = targetIndex
+                    dampedDragAnimation.updateValue(targetIndex.toFloat())
+                    onDragLog(
+                        "长按拖动高亮跟手松手切页 落点格=" + targetIndex +
+                        " 原选中格=" + startIndex
+                    )
+                    // 松手走原生格点击同一回调（中间加号/头像格同理）。
+                    onSelectedUpdated(targetIndex)
+                } else if (up != null) {
+                    // 普通点按：不消费、不在这里切页，交给每格 clickable；
+                    // 抬起落在按下格内时高亮已在那格，clickable 随后切页。
+                    // 抬起滑出按下格且没接管拖动：高亮回原选中格。
+                    if (indexAt(logicalX(up.position.x)) != pressedIndex) {
+                        dampedDragAnimation.updateValue(startIndex.toFloat())
+                        onDragLog(
+                            "长按拖动高亮跟手取消恢复 原选中格=" + startIndex +
+                            " 原因=抬起滑出按下格"
+                        )
+                    }
+                } else {
+                    // 取消拖动：高亮回到原来选中格，不切页。
+                    suppressClickUntilMs =
+                        android.os.SystemClock.uptimeMillis() + 300L
+                    dampedDragAnimation.updateValue(startIndex.toFloat())
+                    onDragLog(
+                        "长按拖动高亮跟手取消恢复 原选中格=" + startIndex +
+                        " 原因=" + if (cancelled) "手势取消" else "无抬起事件"
+                    )
+                }
+            }
+        }
+
         Row(
             Modifier
                 .selectableGroup()
+                .then(wholeBarDragModifier)
                 .graphicsLayer { translationX = panelOffset }
                 .then(
                     if (isBlurEnabled && !hideSurface) {
@@ -279,7 +418,7 @@ fun LiquidBottomTabs(
                         Modifier.background(containerColor, Capsule())
                     } else Modifier
                 )
-                // 拖动手势只挂选中胶囊（与原版一致），容器不拖。
+                // 整条 Dock 可拖（扫描时期/设置页底栏同款，见上）。
                 // 收起态不拖：整颗圆只负责点开，触摸区域随圆缩小、其余穿透。
                 .then(
                     if (collapsed) {
@@ -388,11 +527,8 @@ fun LiquidBottomTabs(
                                 if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                                 else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                         }
-                        .then(
-                            if (collapsed) Modifier
-                            else (interactiveHighlight?.gestureModifier ?: Modifier)
-                                .then(dampedDragAnimation.modifier)
-                        )
+                        // 胶囊只绘制不接手势：整条拖动在容器层，
+                        // 任意一格按下都能拖（同设置页底栏）。
                         .drawBackdrop(
                             backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                             shape = { Capsule() },
@@ -447,10 +583,7 @@ fun LiquidBottomTabs(
                                 if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                                 else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                         }
-                        .then(
-                            if (collapsed) Modifier
-                            else dampedDragAnimation.modifier
-                        )
+                        // 无模糊兜底同样整条拖动，胶囊不单独接手势。
                         .clip(Capsule())
                         .background(accentColor.copy(alpha = 0.15f * (capsuleSurfaceAlpha / 0.1f).coerceIn(0f, 1f)), Capsule())
                         .height(capsuleHeight)

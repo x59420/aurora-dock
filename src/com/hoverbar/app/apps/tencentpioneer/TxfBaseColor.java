@@ -27,18 +27,15 @@ import java.util.WeakHashMap;
  *
  * <p>本家做法（只动腾讯先锋）：选中格变化（切页）后有界 60 帧复查——
  * 清根容器背景并登记拦截宿主写回、清栏的贴底兄弟色带（含分隔线）、
- * ViewPager 背景延伸到物理屏底但下内边距补回原生栏高 56dp 加延伸量
+ * ViewPager 铺到屏底但下内边距补回原生栏高 56dp
  * （页高/滑到底位置与原生一致，四个界面都一样；此前铺底+清页下内边距
  * 把内容拉到 Dock 后面，滑到底最后一截滑不上来）、清页内贴底色带。
  * Pager 背景设页面底色延伸到 Dock 后面，不露窗口底。
  *
- * <p>2026-12-26 真机日志（0.2.152）：导航栏透明、根背景已清、原生栏
- * 背景无，底色还在——实测 Pager 底 2644/2772、页底 2453、Pager 下
- * 内边距 56dp。根容器停在导航栏内边距上沿，旧铺底把下边距归零，
- * 屏底 128px 没人盖，露的就是窗口底色。改走
- * paveContentToDecorBottomExternal：按实测缺口负下边距延伸 Pager
- * 背景到物理屏底、下内边距等量补回保页底原生位置、祖先链关裁剪
- * 防延伸段被切。中间「+」弹层不填充（用户已令删除），本家不碰。
+ * <p>2026-12-26 用户令恢复老办法：0.2.154 换的负下边距延伸
+ * 新入口真机毫无变化，整套删除；回到之前生效的清根背景 +
+ * paveContentWithPaddingExternal 铺 Pager 到屏底、下内边距
+ * 补回 56dp。中间「+」弹层不填充（用户已令删除），本家不碰。
  * 只看栏的父层、直接兄弟和 ViewPager 当前页的直接子，不扫页面。
  * 每页实测一行日志（根背景/Pager底/页底/清了几层），说真话。
  * 原值都记在 UnifiedDock 账上，拆除时统一还原。
@@ -52,7 +49,6 @@ public final class TxfBaseColor {
         int lastLoggedTab = -1;
         int cleared;
         int rootBg;
-        int paveExtra = -1;
     }
 
     private static final Map<View, State> STATES =
@@ -136,13 +132,10 @@ public final class TxfBaseColor {
                 if (UnifiedDock.clearBgExternal(bar, c)) state.cleared++;
             }
 
-            // 内容回原生位置（四个界面都一样）：根容器停在导航栏内边距
-            // 上沿（真机实测 Pager 底 2644/2772），Pager 只伸到根底，
-            // 屏底 128px 露窗口底色。按实测缺口把 Pager 背景延伸到
-            // 物理屏底，下内边距补回 56dp 加延伸量，页底停在原生位置
-            // （真机页底 2453 不动）、滑到底最后一截不进 Dock 后面；
-            // Pager 背景设页面底色，Dock 后面是页面底色延伸不露窗口底。
-            // 页根自己的下内边距是原生预留，不清。
+            // 老办法（四个界面都一样）：Pager 下边距归零伸到屏底，
+            // 下内边距补回原生栏高 56dp，页底停在原生位置、滑到底
+            // 最后一截不进 Dock 后面；Pager 背景设页面底色，Dock
+            // 后面是页面底色延伸。页根下内边距是原生预留，不清。
             if (pager != null) {
                 int bg = 0;
                 if (pager instanceof ViewGroup) {
@@ -150,8 +143,7 @@ public final class TxfBaseColor {
                     if (page0 != null) bg = solidBg(page0);
                 }
                 if (bg == 0) bg = state.rootBg;
-                state.paveExtra = UnifiedDock.paveContentToDecorBottomExternal(
-                        bar, pager, barH, bg);
+                UnifiedDock.paveContentWithPaddingExternal(bar, pager, barH, bg);
             }
 
             // 当前页：只清页内贴底色带，页根下内边距保留原生。
@@ -257,12 +249,11 @@ public final class TxfBaseColor {
             int barH = (int) (56 * density);
             int pagerPad = pager == null ? -1 : pager.getPaddingBottom();
             // 页底停在原生位置（不低于原生栏上沿）且 Pager 下内边距
-            // = 56dp + 背景延伸量，才算滑到底位置原生、延伸没挪页面。
+            // = 56dp，才算滑到底位置原生、铺底没挪页面。
             boolean nativeBottom = pageBottom > 0
                     && pageBottom <= screenH - barH + 2
-                    && state.paveExtra >= 0
-                    && pagerPad - state.paveExtra >= barH - 2
-                    && pagerPad - state.paveExtra <= barH + 2;
+                    && pagerPad >= barH - 2
+                    && pagerPad <= barH + 2;
             int nav = UnifiedDock.reapplyTransparentNavExternal(bar);
             boolean navClear = nav == Color.TRANSPARENT;
             String detail = "格=" + selected
@@ -271,7 +262,6 @@ public final class TxfBaseColor {
                     + " 页底=" + pageBottom
                     + " 页下内边距=" + pagePad
                     + " Pager下内边距=" + Math.round(pagerPad / density) + "dp"
-                    + " 背景延伸=" + state.paveExtra + "px"
                     + " 导航栏=" + (navClear ? "透明"
                             : "未透明(0x" + Integer.toHexString(nav) + ")")
                     + " 本次清=" + state.cleared + "层";

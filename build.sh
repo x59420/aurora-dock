@@ -47,7 +47,9 @@ find src/com/hoverbar/app/apps -type f \( -name '*.java' -o -name '*.kt' \) \
   ! -name 'MuseDockController.java' ! -name 'TelecomEntryImpl.java' \
   ! -name 'SimuBaseColor.java' ! -name 'TxfBaseColor.java' ! -name 'TxfHighlight.java' \
   ! -name 'MomoBaseColor.java'  ! -name 'YoutubeAvatar.java' ! -name 'YoutubeShortsLift.java' \
-  ! -name 'InstagramReels.java' ! -name 'InstagramPlusProbe.java' -delete
+  ! -name 'YoutubeScrollCollapse.java' \
+  ! -name 'InstagramReels.java' ! -name 'InstagramPlusProbe.java' ! -name 'InstagramPlus.java' \
+  ! -name 'InstagramHidden.java' -delete
 if [ ! -f keystore/hoverbar.jks ] && [ -f keystore/aurora.jks ]; then
   cp keystore/aurora.jks keystore/hoverbar.jks
 fi

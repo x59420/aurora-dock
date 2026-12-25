@@ -14,6 +14,7 @@ public final class YoutubeEntry {
     public static void install(String pkg, ClassLoader cl) {
         UnifiedDock.install(pkg, cl, YoutubeSpec.INSTANCE);
         YoutubeShortsLift.install();
+        YoutubeScrollCollapse.install();
     }
 
     public static void attach(Activity a) {

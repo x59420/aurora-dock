@@ -604,6 +604,7 @@ class IsoOverlay private constructor(
                     badgeImages = badgeImages.value,
                     iconBounceEnabled = iconBounce.value,
                     onTabClick = { index -> onTabClick.accept(index) },
+                    onDragLog = { line -> onLog.accept(line) },
                     onPlusClick = { onPlusClick.run() },
                     onLongPress = { onLongPress.run() },
                     feedCollapsed = feedCollapsed.value,
@@ -1001,6 +1002,7 @@ private fun GlassSurface(
     hostPainter: Consumer<android.graphics.Canvas>?,
     backdropVideo: Boolean = false,
     onTabClick: (Int) -> Unit,
+    onDragLog: (String) -> Unit = {},
     onPlusClick: () -> Unit,
     onLongPress: () -> Unit,
     onDrawn: () -> Unit,
@@ -1342,6 +1344,7 @@ private fun GlassSurface(
                     contentColor = contentColor,
                     accentOverride = 0,
                     onDraggingChanged = { dockDragging = it },
+                    onDragLog = onDragLog,
                     collapseProgress = collapseProgress,
                     capsuleSurfaceAlpha = capsuleSurfaceAlpha,
                     onCollapsedTap = onFeedExpand

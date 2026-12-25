@@ -29,15 +29,13 @@ public final class InstagramSpec implements UnifiedDock.Spec {
     /** 原生底栏只有图标没文字：不许拿无障碍描述顶标签。 */
     @Override public boolean noLabels() { return true; }
     /**
-     * 评论/分享/更多/左上角+ 弹层出现时 Dock 全藏（2026-12-26 用户真机：
-     * 首页和 Reels 点评论区、分享、更多 Dock 都在，左上角+ 也一样；
-     * 0.2.143 补认 action_sheet/universal_creation 三个真 id 后首页
-     * 左上角+ 时 Dock 还是在，用户问「没找到？」）。判据和日志识别
-     * 都在 InstagramPlusProbe：已认 id 扩到同类 sheet 容器，认不到
-     * 的候选容器记「Instagram:加号识别」日志行（id/类名/父链/实测
-     * 位置），点 + 后按日志定位菜单实际容器，不再猜。空容器在
-     * UnifiedDock.hideSignalVisible 里按无子 View 排除，常驻空容器
-     * 不误藏；关掉弹层按正常显隐回来（首页回 Dock、Reels 回圆）。
+     * 评论/分享/更多弹层出现时 Dock 全藏，判据在 InstagramPlusProbe
+     * 的已认 sheet 容器 id，候选容器记「Instagram:加号识别」日志行。
+     * 左上角+ 创建菜单不再靠容器 id（0.2.143/0.2.152 猜 id 真机都
+     * 没藏住），改认加号按钮点击信号在 InstagramPlus：点 + 全藏，
+     * 菜单证据消失恢复。空容器在 UnifiedDock.hideSignalVisible 里
+     * 按无子 View 排除，常驻空容器不误藏；关掉弹层按正常显隐回来
+     * （首页回 Dock、Reels 回圆）。
      */
     @Override public boolean isHideSignal(View v) {
         return InstagramPlusProbe.isHideSignal(v);
@@ -47,9 +45,11 @@ public final class InstagramSpec implements UnifiedDock.Spec {
     @Override public boolean transparentNavOnCollapse() { return true; }
     @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
         InstagramReels.onSelectedChanged(bar, decor, selected);
+        InstagramPlus.onSelectedChanged(bar, decor, selected);
     }
     @Override public void onTeardown(View bar) {
         InstagramReels.restoreAll();
+        InstagramPlus.restoreAll();
     }
     @Override public int collapseTab() { return 1; }
     @Override public String category() { return "社交"; }

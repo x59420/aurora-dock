@@ -14,6 +14,7 @@ public final class InstagramEntry {
     public static void install(String pkg, ClassLoader cl) {
         UnifiedDock.install(pkg, cl, InstagramSpec.INSTANCE);
         InstagramReels.install();
+        InstagramPlus.install(cl);
     }
 
     public static void attach(Activity a) {

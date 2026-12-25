@@ -95,7 +95,7 @@ public final class MuseBarHook {
      */
     private static final ThreadLocal<Integer> IN_HOST = new ThreadLocal<Integer>();
 
-    /** 正在 compose 对话框容器（X/1Go.A01）：期间背景改半透明玻璃，不剥。 */
+    /** 正在 compose 对话框容器（X/1Go.A01）：期间背景改半透明，不剥（不是Dock液态玻璃，见下方说明）。 */
     private static final ThreadLocal<Integer> IN_COMPOSER = new ThreadLocal<Integer>();
 
     private static void enter(ThreadLocal<Integer> tl) {
@@ -288,7 +288,7 @@ public final class MuseBarHook {
     /**
      * 背景 modifier：X/2UG.A03(Modifier,Shape,long) 纯色背景 +
      * X/2UG.A02(Modifier,Brush,Shape) 渐变背景。
-     * 栏内/宿主期间剥掉（底色不画）；对话框期间纯色改半透明（玻璃，形状不变）。
+     * 栏内/宿主期间剥掉（底色不画）；对话框期间纯色改半透明（形状不变；这不是Dock的Kyant液态玻璃）。
      * 认方法必须带名字+首参 Modifier：同类 A00(Composer,Modifier,long)
      * 第三参也是 long，只按参数个数认会钩错。
      */
@@ -320,10 +320,11 @@ public final class MuseBarHook {
                                 identifyBg("2UG.A03纯色", colorDesc(args[2]));
                             }
                             if (inScope(IN_COMPOSER) && args[2] instanceof Long) {
+                                noteComposerShape(args[1], "2UG.A03纯色");
                                 long glass = glassAlpha(((Long) args[2]).longValue());
                                 if (glass != ((Long) args[2]).longValue()) {
                                     if (COMPOSER_GLASS.incrementAndGet() == 1) {
-                                        Glass.log("Muse:对话框背景改半透明玻璃（形状不变）");
+                                        Glass.log("Muse:对话框背景改半透明（原形状不变，不是Dock液态玻璃）");
                                     }
                                     args[2] = Long.valueOf(glass);
                                 }
@@ -354,11 +355,12 @@ public final class MuseBarHook {
                         // 渐变每个色标 alpha 压到 40%，形状/方向不变。
                         if (MuseDockController.suppressNative()
                                 && inScope(IN_COMPOSER) && args.length > 1) {
+                            noteComposerShape(args[2], "2UG.A02渐变");
                             Object glass = glassBrush(args[1]);
                             if (glass != null) {
                                 args[1] = glass;
                                 if (COMPOSER_GLASS.incrementAndGet() == 1) {
-                                    Glass.log("Muse:对话框渐变背景改半透明玻璃（形状不变）");
+                                    Glass.log("Muse:对话框渐变背景改半透明（原形状不变，不是Dock液态玻璃）");
                                 }
                             }
                         }
@@ -374,6 +376,38 @@ public final class MuseBarHook {
         } catch (Throwable t) {
             Glass.warnOnce("muse-bg-fail", "Muse:背景钩子 挂不上 类=" + CLS_BG + " " + t + " pill底色可能还在");
             return 0;
+        }
+    }
+
+
+    /** 对话框原形状类名登记：只记账证明形状没被改，不拿它套 Dock 胶囊。 */
+    private static final java.util.Set<String> COMPOSER_SHAPES =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
+    /**
+     * 对话框液态玻璃为什么这一版没挂上（日志说真话，不拿半透明冒充）：
+     * Dock 的 Kyant 玻璃在独立类加载器的覆盖层里，靠 drawBackdrop
+     * 采样宿主画面；对话框在 Muse 自己的 Compose 树里，文字/按钮/
+     * 输入都在宿主那一层。把玻璃面板盖到对话框上面会盖住文字和按钮，
+     * 垫到宿主下面又被宿主整页内容盖住；宿主 Compose 类名全混淆
+     * （X.*），模块的 Kyant Modifier 也插不进宿主 modifier 链。
+     * 所以这一版只保留原形状半透明背景 + 整框抬高 4dp，形状/圆角/
+     * 尺寸/内部布局全不动，并把原形状类名记进日志给下一版定准
+     * 宿主绘制节点那条路（在对话框背景节点绘制时画采样模糊）。
+     */
+    private static void noteComposerShape(Object shape, String path) {
+        try {
+            String cls = shape == null ? "null" : shape.getClass().getName();
+            if (COMPOSER_SHAPES.add(path + "|" + cls)) {
+                Glass.log("Muse:对话框原形状实测 路径=" + path
+                        + " 形状类=" + cls + " 形状未改（不套Dock胶囊）");
+            }
+            Glass.warnOnce("muse-composer-liquid",
+                    "Muse:对话框液态玻璃未挂上 原因=对话框在宿主Compose内、"
+                            + "Dock玻璃在隔离覆盖层，盖上去会盖住文字按钮；"
+                            + "当前只保留原形状半透明背景+整框抬高4dp，"
+                            + "和Dock还差背景采样/模糊/折射/高光");
+        } catch (Throwable ignored) {
         }
     }
 
@@ -602,7 +636,7 @@ public final class MuseBarHook {
      * modifier 链最外层整列一起抬。内容 lambda 被 Compose 包装成
      * X/84W（真实 lambda 在字段 A01 里，拆包实测）：上一版直接认
      * args[2] 类名 X.1E0 永远认不到，真机对话框没抬高就是这个原因。
-     * 同一次把链里已有的背景元素改半透明（玻璃），形状不动。
+     * 同一次把链里已有的背景元素改半透明，形状不动（不是液态玻璃）。
      */
     private static void hookComposerBox(final ClassLoader cl) {
         try {
@@ -786,7 +820,7 @@ public final class MuseBarHook {
     /**
      * modifier 链重建：字段遍历收集元素，背景元素 X/39r（2UG.A03/A02
      * 建的那种）按模式处理——glass=false 直接摘掉（去底色），
-     * glass=true 换一份 alpha 40% 的拷贝（对话框玻璃，形状不变）。
+     * glass=true 换一份 alpha 40% 的拷贝（对话框半透明，形状不变）。
      * 父层建好传进来的链不在 compose 范围内，只能这样摘。
      * cnt[0] 回报实际处理了几个背景元素，0 就是没摘到，日志说真话。
      */
@@ -924,11 +958,12 @@ public final class MuseBarHook {
                         }
                         if (MuseDockController.suppressNative()
                                 && inScope(IN_COMPOSER) && args[2] instanceof Long) {
+                            noteComposerShape(args[1], "18J.A04纯色");
                             long glass = glassAlpha(((Long) args[2]).longValue());
                             if (glass != ((Long) args[2]).longValue()) {
                                 args[2] = Long.valueOf(glass);
                                 if (COMPOSER_GLASS.incrementAndGet() == 1) {
-                                    Glass.log("Muse:对话框背景改半透明玻璃（18J路径，形状不变）");
+                                    Glass.log("Muse:对话框背景改半透明（18J路径，原形状不变，不是Dock液态玻璃）");
                                 }
                             }
                         }
@@ -966,7 +1001,7 @@ public final class MuseBarHook {
                             if (glass != ((Long) args[1]).longValue()) {
                                 args[1] = Long.valueOf(glass);
                                 if (COMPOSER_GLASS.incrementAndGet() == 1) {
-                                    Glass.log("Muse:对话框背景改半透明玻璃（001路径，形状不变）");
+                                    Glass.log("Muse:对话框背景改半透明（001路径，原形状不变，不是Dock液态玻璃）");
                                 }
                             }
                         }

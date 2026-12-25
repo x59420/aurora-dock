@@ -39,16 +39,11 @@ import java.util.WeakHashMap;
  * 每页实测一行日志（格/标签/导航栏色/内容链各层底/decor高/可见区底/
  * 背景来源/垫色），说真话。
  *
- * <p>首页卡片与底色分开（2026-12-26 用户：把首页的卡片和底色区分
- * 好）：首页是整屏卡片，页根直接子层里覆盖整页带背景的那层就是卡片
- * 层本身，上一版把它当「整页背景层」复制到 container 当底色，卡片
- * 底色刷满屏底、卡片边界和底色混成一层；整个 container 一起垫
- * 55dp，卡片底还进 Dock 后面。旧版实证的区分法：背景层铺满屏底、
- * 只抬卡片层。首页改：底色只认页根背景/窗口底实测色，绝不认整页
- * 子层（那是卡片）；container 下内边距归零让页面根/背景层铺满物理
- * 屏底；卡片层单独加下边距，卡片底停在 Dock 上沿上方 4dp（锚底
- * 按钮行在卡片层里跟着走），Dock 后面只透页面底色。切走首页/拆除
- * 还原卡片层原下边距。其它格口径不变。
+ * <p>恢复老办法（2026-12-26 用户：丝目也是）：五格统一口径，首页
+ * 不再单独 container 内边距归零+卡片层边距/高度让位（0.2.138/155
+ * 新办法真机卡片没动、底色没去），整套删除。首页和其它格一样
+ * container 拉满屏底、下内边距补回 55dp，卡片停原生位置，背景
+ * 延伸页根/整页背景层到 Dock 后面。
  */
 public final class SimuBaseColor {
 
@@ -59,9 +54,6 @@ public final class SimuBaseColor {
         String bgSource = "?";
         int bgColor;
         int fillColor;
-        String cardDesc = "非首页";
-        int cardBottom = -1;
-        int cardTarget = -1;
     }
 
     /** 页面背景实测结果：drawable 优先，color 是垫色/纯色兜底，source 进日志。 */
@@ -74,15 +66,6 @@ public final class SimuBaseColor {
     private static final Map<View, State> STATES =
             Collections.synchronizedMap(new WeakHashMap<View, State>());
 
-    /** 首页卡片层原下边距记账（切走首页/拆除还原，防串格）。 */
-    private static final Map<View, Integer> CARD_ORIG_MARGIN =
-            Collections.synchronizedMap(new WeakHashMap<View, Integer>());
-    /** 首页卡片层原高度记账（边距不生效时改高度让位，拆除还原）。 */
-    private static final Map<View, Integer> CARD_ORIG_HEIGHT =
-            Collections.synchronizedMap(new WeakHashMap<View, Integer>());
-    /** 当前被抬的卡片层（每栏一份，换层先还原旧层）。 */
-    private static final Map<View, View> CARD_OF_BAR =
-            Collections.synchronizedMap(new WeakHashMap<View, View>());
 
     /** 切页（或挂载验真通过）后调用：有界逐帧复查，帧数用完就停。 */
     public static void onSelectedChanged(View bar, ViewGroup decor, int selected) {
@@ -94,7 +77,7 @@ public final class SimuBaseColor {
         }
         final State state = st;
         final int gen = ++state.generation;
-        recheck(bar, decor, selected, state, gen, selected == 0 ? 180 : 60);
+        recheck(bar, decor, selected, state, gen, 60);
     }
 
     /** 自家导航 inset 监听器（认身份，宿主顶掉就重装）。 */
@@ -160,7 +143,6 @@ public final class SimuBaseColor {
     public static void onTeardown(View bar) {
         State st = STATES.remove(bar);
         if (st != null) st.generation++;
-        restoreCardMargin(bar);
         UnifiedDock.setBackdropSuppressedExternal(bar, false);
         UnifiedDock.setPaintFillExternal(bar, 0);
     }
@@ -190,37 +172,19 @@ public final class SimuBaseColor {
                         (int) (120 * density));
             }
             View container = containerOf(bar);
-            boolean home = selected == 0;
-            PageBg bg = resolvePageBg(container, decor, home);
+            PageBg bg = resolvePageBg(container, decor);
             state.bgSource = bg.source;
             state.bgColor = bg.color;
             if (container != null) {
-                if (home) {
-                    // 首页区分卡片/底色：container 不再整层垫 55dp，
-                    // 下内边距归零，页面根/背景层铺满物理屏底，底色
-                    // 只认页根/窗口底（bg 已按首页口径解析，整页卡片
-                    // 层不算底色来源）；卡片层下面单独让位。
-                    if (bg.drawable != null) {
-                        UnifiedDock.paveContentWithPaddingExternal(bar, container, 0, 0);
-                        UnifiedDock.setBgDrawableExternal(bar, container, bg.drawable);
-                    } else {
-                        UnifiedDock.paveContentWithPaddingExternal(bar, container, 0, bg.color);
-                    }
-                    liftHomeCard(bar, container, decor, state);
+                // 老办法五格统一：container 下边距归零伸到屏底、下内
+                // 边距补回 55dp，页面/卡片高度与原生位置不变；背景
+                // 只认实测来源（页根/整页背景层/窗口底）延伸到 Dock
+                // 后面，不猜纯色、不读上一页刷的色。首页不单独处理。
+                if (bg.drawable != null) {
+                    UnifiedDock.paveContentWithPaddingExternal(bar, container, barH, 0);
+                    UnifiedDock.setBgDrawableExternal(bar, container, bg.drawable);
                 } else {
-                    restoreCardMargin(bar);
-                    state.cardDesc = "非首页";
-                    state.cardBottom = -1;
-                    state.cardTarget = -1;
-                    // 其它格：container 伸到屏底、下内边距补回 55dp，
-                    // 子页面高度不变。背景只认实测来源（页根/整页
-                    // 背景层/窗口底），不猜纯色、不读上一页刷的色。
-                    if (bg.drawable != null) {
-                        UnifiedDock.paveContentWithPaddingExternal(bar, container, barH, 0);
-                        UnifiedDock.setBgDrawableExternal(bar, container, bg.drawable);
-                    } else {
-                        UnifiedDock.paveContentWithPaddingExternal(bar, container, barH, bg.color);
-                    }
+                    UnifiedDock.paveContentWithPaddingExternal(bar, container, barH, bg.color);
                 }
             }
             // 祖先链拉满：rootView/content 以及 content 上面那层都算，
@@ -255,181 +219,6 @@ public final class SimuBaseColor {
     }
 
 
-    /**
-     * 首页卡片层单独让位：背景层已铺满屏底（container 内边距归零），
-     * 只给卡片层加下边距，卡片底停 Dock 上沿上方 4dp，Dock 后面只
-     * 透页面底色，卡片和底色分开。认不到卡片层就明说（日志警告），
-     * 不拿整页层冒充。原下边距记账，切走/拆除还原。
-     */
-    private static void liftHomeCard(View bar, View container,
-                                     ViewGroup decor, State state) {
-        try {
-            float density = bar.getResources().getDisplayMetrics().density;
-            View pageRoot = largestVisibleChild(container, decor.getWidth(),
-                    decor.getHeight());
-            View card = pageRoot instanceof ViewGroup
-                    ? findCardLayer((ViewGroup) pageRoot, decor.getWidth(),
-                            decor.getHeight())
-                    : null;
-            if (card == null
-                    || !(card.getLayoutParams()
-                            instanceof ViewGroup.MarginLayoutParams)) {
-                restoreCardMargin(bar);
-                state.cardDesc = "没认到";
-                state.cardBottom = -1;
-                state.cardTarget = -1;
-                return;
-            }
-            View prev = CARD_OF_BAR.get(bar);
-            if (prev != null && prev != card) restoreCardMargin(bar);
-            CARD_OF_BAR.put(bar, card);
-            ViewGroup.MarginLayoutParams mlp =
-                    (ViewGroup.MarginLayoutParams) card.getLayoutParams();
-            if (!CARD_ORIG_MARGIN.containsKey(card)) {
-                CARD_ORIG_MARGIN.put(card, mlp.bottomMargin);
-            }
-            int orig = CARD_ORIG_MARGIN.get(card);
-            android.graphics.Rect visible = new android.graphics.Rect();
-            decor.getWindowVisibleDisplayFrame(visible);
-            int visibleBottom = visible.bottom > 0
-                    ? visible.bottom : decor.getHeight();
-            // Dock 上沿 = 可见区底 - 离底8dp - 高64dp，卡片底停它上方4dp。
-            int target = visibleBottom - (int) ((8 + 64 + 4) * density);
-            int curBottom = windowBottom(card);
-            // 当前底含自家已加的边距，还原成原边距下的自然底再算缺口，
-            // 逐帧复查不叠加。
-            int naturalBottom = curBottom + (mlp.bottomMargin - orig);
-            int need = naturalBottom - target;
-            if (need > (int) (220 * density)) {
-                // 缺口大得不像卡片让位，多半认错层，不硬抬。
-                state.cardDesc = card.getClass().getSimpleName() + "(缺口过大不抬)";
-                state.cardBottom = curBottom;
-                state.cardTarget = target;
-                return;
-            }
-            int want = orig + Math.max(0, need);
-            if (!CARD_ORIG_HEIGHT.containsKey(card)) {
-                CARD_ORIG_HEIGHT.put(card, mlp.height);
-            }
-            int origH = CARD_ORIG_HEIGHT.get(card);
-            // 真机日志（0.2.152）：下边距设到 96dp、60 帧后卡片底仍
-            // 2772 没动，父层不吃这个边距。边距已设满仍贴屏底时改
-            // 高度让位：顶不动、底停目标位，原高度记账还原。
-            boolean marginDead = need > 0 && mlp.bottomMargin >= want
-                    && curBottom > target + 2;
-            if (marginDead && card.getHeight() > need) {
-                int wantH = card.getHeight() - (curBottom - target);
-                if (mlp.height != wantH) {
-                    mlp.height = wantH;
-                    card.setLayoutParams(mlp);
-                }
-            } else if (mlp.bottomMargin != want) {
-                mlp.bottomMargin = want;
-                card.setLayoutParams(mlp);
-            }
-            Object parent = card.getParent();
-            state.cardDesc = card.getClass().getSimpleName()
-                    + " 下边距=" + Math.round(want / density) + "dp"
-                    + " 父层=" + (parent == null ? "无"
-                            : parent.getClass().getSimpleName())
-                    + " 原高=" + origH + " 现高=" + mlp.height;
-            state.cardBottom = windowBottom(card);
-            state.cardTarget = target;
-        } catch (Throwable ignored) {}
-    }
-
-    /** 还原被抬卡片层的原下边距（切走首页/换层/拆除）。 */
-    private static void restoreCardMargin(View bar) {
-        try {
-            View card = CARD_OF_BAR.remove(bar);
-            if (card == null) return;
-            Integer orig = CARD_ORIG_MARGIN.remove(card);
-            Integer origH = CARD_ORIG_HEIGHT.remove(card);
-            if ((orig != null || origH != null)
-                    && card.getLayoutParams()
-                            instanceof ViewGroup.MarginLayoutParams) {
-                ViewGroup.MarginLayoutParams mlp =
-                        (ViewGroup.MarginLayoutParams) card.getLayoutParams();
-                boolean changed = false;
-                if (orig != null && mlp.bottomMargin != orig) {
-                    mlp.bottomMargin = orig;
-                    changed = true;
-                }
-                if (origH != null && mlp.height != origH) {
-                    mlp.height = origH;
-                    changed = true;
-                }
-                if (changed) card.setLayoutParams(mlp);
-            }
-        } catch (Throwable ignored) {}
-    }
-
-    /** 页面根：container 里整宽够高的最大可见子层（跳过小浮层）。 */
-    private static View largestVisibleChild(View container, int rootW,
-                                            int rootH) {
-        if (!(container instanceof ViewGroup)) return null;
-        ViewGroup g = (ViewGroup) container;
-        View best = null;
-        int bestArea = 0;
-        for (int i = 0; i < g.getChildCount(); i++) {
-            View c = g.getChildAt(i);
-            if (c == null || c.getVisibility() != View.VISIBLE) continue;
-            if (c.getWidth() < rootW * 0.8f
-                    || c.getHeight() < rootH * 0.5f) continue;
-            int area = c.getWidth() * c.getHeight();
-            if (area > bestArea) {
-                bestArea = area;
-                best = c;
-            }
-        }
-        return best;
-    }
-
-    /**
-     * 首页卡片层：页根里整宽、够高、底边贴页根底的子层；背景层通常
-     * 铺满整页，卡片层是其中底边贴底的最小一层。直接子层找不到就
-     * 往最大子层里再找，最多三层，不扫页面（旧版实证认法）。
-     */
-    private static View findCardLayer(ViewGroup pageRoot, int rootW,
-                                      int rootH) {
-        ViewGroup level = pageRoot;
-        for (int depth = 0; depth < 3 && level != null; depth++) {
-            View best = null;
-            int bestArea = Integer.MAX_VALUE;
-            View largest = null;
-            int largestArea = 0;
-            for (int i = 0; i < level.getChildCount(); i++) {
-                View c = level.getChildAt(i);
-                if (c == null || c.getVisibility() != View.VISIBLE) continue;
-                int w = c.getWidth();
-                int h = c.getHeight();
-                if (w < rootW * 0.8f || h < rootH * 0.4f) continue;
-                int area = w * h;
-                if (area > largestArea) {
-                    largestArea = area;
-                    largest = c;
-                }
-                int bottomGap = (level.getTop() + level.getHeight())
-                        - (c.getTop() + h);
-                if (bottomGap <= rootH * 0.05f && area < bestArea) {
-                    bestArea = area;
-                    best = c;
-                }
-            }
-            if (best != null && best != largest) return best;
-            if (best != null && depth == 2) return best;
-            level = largest instanceof ViewGroup ? (ViewGroup) largest : null;
-            if (best != null && level == null) return best;
-        }
-        return null;
-    }
-
-    private static int windowBottom(View v) {
-        int[] loc = new int[2];
-        v.getLocationInWindow(loc);
-        return loc[1] + v.getHeight();
-    }
-
     /** 内容层 container：栏的最大直接兄弟。 */
     private static View containerOf(View bar) {
         Object po = bar.getParent();
@@ -450,8 +239,7 @@ public final class SimuBaseColor {
      * 不按系统深浅猜纯色（丝目是深色应用，系统浅色时猜白条就是
      * 用户看到的底色），不读 container 自己上一页刷的色（串页）。
      */
-    private static PageBg resolvePageBg(View container, ViewGroup decor,
-                                        boolean home) {
+    private static PageBg resolvePageBg(View container, ViewGroup decor) {
         PageBg out = new PageBg();
         out.color = windowBgColor(decor);
         try {
@@ -463,10 +251,7 @@ public final class SimuBaseColor {
                 out.source = "页根背景";
                 return out;
             }
-            // 首页整页子层就是卡片层本身，拿它当底色复制到 container
-            // 会把卡片底色刷满屏底、卡片和底色混成一层，首页跳过这
-            // 一来源，只认页根背景/窗口底。
-            if (!home && pageRoot instanceof ViewGroup) {
+            if (pageRoot instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) pageRoot;
                 View best = null;
                 int bestArea = 0;
@@ -638,14 +423,8 @@ public final class SimuBaseColor {
                     + " 背景色=0x" + Integer.toHexString(state.bgColor)
                     + " 采样垫色=" + (state.fillColor == 0 ? "不垫"
                             : "0x" + Integer.toHexString(state.fillColor))
-                    + " 首页卡片层=" + state.cardDesc
-                    + " 卡片底=" + state.cardBottom
-                    + " 卡片目标底=" + state.cardTarget
                     + " 停采=否";
-            boolean cardOk = selected != 0
-                    || (state.cardBottom >= 0 && state.cardTarget >= 0
-                            && state.cardBottom <= state.cardTarget + 2 * density);
-            if (nav == Color.TRANSPARENT && paved && decorPhysical && cardOk) {
+            if (nav == Color.TRANSPARENT && paved && decorPhysical) {
                 Glass.log("丝目:底色复查 " + detail);
             } else {
                 Glass.warn("丝目:底色复查没去净 " + detail
