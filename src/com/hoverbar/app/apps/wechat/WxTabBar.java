@@ -48,7 +48,6 @@ public final class WxTabBar {
 
     /** 遍历预算：微信首页的视图树很大，原来 4000 个节点根本不够翻到底。 */
     private static final int WALK_BUDGET = 200000;
-    private static final int WALK_DEPTH = 80;
 
     private static final String[] DEFAULT_LABELS = {"微信", "通讯录", "发现", "我"};
 
