@@ -1,6 +1,8 @@
 package com.hoverbar.app.apps.tencentpioneer;
 
 import android.app.Dialog;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -19,6 +21,7 @@ import com.hoverbar.app.Hooks;
 
 import java.lang.reflect.Method;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -33,7 +36,7 @@ import java.util.WeakHashMap;
  * 显示后有界逐帧实测——只有贴底、全宽、底边缺口约等于导航栏
  * inset 的弹层才处理（居中对话框不碰）；颜色取弹层底部实测背景色
  * （纯色取色值，渐变取最底一色，取不到就记警告不填、不编颜色）；
- * 填充只做两件事：弹层窗口导航栏色设成该色，decor 最底层加一条
+ * 填充只做两件事：弹层窗口导航栏色设成该色，decor 最上层加一条
  * 同色填充带盖住缺口。弹层自己的位置/尺寸/边距一概不碰。
  * 每弹层实测一行日志（缺口/颜色/导航栏色），说真话。
  */
@@ -43,6 +46,8 @@ public final class TxfSheetNavFill {
 
     private static boolean installed;
     private static final String FILL_TAG = "hoverbar-txf-sheet-nav-fill";
+    private static final Map<Dialog, Integer> SAMPLED =
+            Collections.synchronizedMap(new WeakHashMap<Dialog, Integer>());
     private static final Set<Dialog> LOGGED =
             Collections.synchronizedSet(
                     Collections.newSetFromMap(new WeakHashMap<Dialog, Boolean>()));
@@ -100,12 +105,18 @@ public final class TxfSheetNavFill {
             float density = decor.getResources().getDisplayMetrics().density;
             // 缺口约等于导航栏 inset 才算这条透明带；缺口为 0 说明
             // 弹层已铺到屏底，不用填；缺口过大不是贴底弹层，不碰。
-            if (gap <= 2) return;
+            if (gap <= 2) {
+                // 弹层已到 decor 底：decor 可能不含导航栏那截，
+                // 导航栏色仍要设成弹层底部色，不然那条还是透明/旧色。
+                int c0 = sampledColor(d, sheet);
+                if (c0 != 0) applyNavColor(w, c0);
+                return;
+            }
             if (gap > navInset + 12 * density) {
                 retry(d, decor, framesLeft);
                 return;
             }
-            int color = bottomColor(sheet);
+            int color = sampledColor(d, sheet);
             if (color == 0) {
                 if (framesLeft <= 1 && LOGGED.add(d)) {
                     Glass.warn("腾讯先锋:+弹层导航栏没填 原因=弹层底部颜色取不到"
@@ -115,11 +126,10 @@ public final class TxfSheetNavFill {
                 }
                 return;
             }
-            // 填充一：弹层窗口导航栏色 = 弹层底部色（位置不动）。
-            w.setNavigationBarColor(color);
-            if (Build.VERSION.SDK_INT >= 28) w.setNavigationBarDividerColor(Color.TRANSPARENT);
-            if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
-            // 填充二：decor 最底层加同色带盖住缺口，弹层在它上面，
+            // 填充一：弹层窗口导航栏色 = 弹层底部实测色（位置不动）。
+            applyNavColor(w, color);
+            // 填充二：decor 最上层加同色带盖住缺口（最底层会被弹层
+            // 容器的遮罩盖住看不见）；填充带只占缺口那截，不盖弹层，
             // 只盖弹层下方那条，不移弹层、不挡点击（不可点、不可聚焦）。
             fillStrip(decor, gap, color);
             if (LOGGED.add(d)) {
@@ -228,7 +238,10 @@ public final class TxfSheetNavFill {
         if (bg instanceof GradientDrawable) {
             int[] colors = ((GradientDrawable) bg).getColors();
             if (colors != null && colors.length > 0) {
-                int c = colors[colors.length - 1];
+                // 方向 BOTTOM_TOP 时数组第一色才是底部。
+                boolean bottomFirst = ((GradientDrawable) bg).getOrientation()
+                        == GradientDrawable.Orientation.BOTTOM_TOP;
+                int c = bottomFirst ? colors[0] : colors[colors.length - 1];
                 return Color.alpha(c) > 200 ? c : 0;
             }
             return 0;
@@ -254,13 +267,68 @@ public final class TxfSheetNavFill {
             strip.setFocusable(false);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, gap, Gravity.BOTTOM);
-            fl.addView(strip, 0, lp);
+            fl.addView(strip, lp);
         } else if (strip.getLayoutParams() != null
                 && strip.getLayoutParams().height != gap) {
             strip.getLayoutParams().height = gap;
             strip.requestLayout();
         }
         strip.setBackgroundColor(color);
+        strip.bringToFront();
+    }
+
+    private static void applyNavColor(Window w, int color) {
+        try {
+            w.addFlags(android.view.WindowManager.LayoutParams
+                    .FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            w.clearFlags(android.view.WindowManager.LayoutParams
+                    .FLAG_TRANSLUCENT_NAVIGATION);
+            w.setNavigationBarColor(color);
+            if (Build.VERSION.SDK_INT >= 28) {
+                w.setNavigationBarDividerColor(Color.TRANSPARENT);
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                w.setNavigationBarContrastEnforced(false);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 弹层底部实测像素色：把弹层画到小位图取底边中段像素。
+     * 渐变 drawable 的颜色数组方向不一定是上到下，取最后一色可能
+     * 取到顶部那色（填出来就是一条错色带）；像素是画面真色。
+     * 每弹层只采样一次（动画中底色不变），采不到退回 drawable 取色。
+     */
+    private static int sampledColor(Dialog d, View sheet) {
+        Integer cached = SAMPLED.get(d);
+        if (cached != null && cached != 0) return cached;
+        int c = 0;
+        try {
+            int w = sheet.getWidth();
+            int h = sheet.getHeight();
+            if (w > 0 && h > 0) {
+                float scale = Math.min(1f, 240f / w);
+                int bw = Math.max(1, Math.round(w * scale));
+                int bh = Math.max(1, Math.round(h * scale));
+                Bitmap bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(bmp);
+                canvas.scale(scale, scale);
+                sheet.draw(canvas);
+                float density = sheet.getResources().getDisplayMetrics().density;
+                int y = Math.max(0, bh - Math.max(1, Math.round(2 * density * scale)));
+                int[] xs = {bw / 4, bw / 2, bw * 3 / 4};
+                int best = 0;
+                for (int x : xs) {
+                    int px = bmp.getPixel(Math.min(bw - 1, x), y);
+                    if (Color.alpha(px) > 240) { best = px; break; }
+                }
+                bmp.recycle();
+                if (best != 0) c = best | 0xFF000000;
+            }
+        } catch (Throwable ignored) {}
+        if (c == 0) c = bottomColor(sheet);
+        if (c != 0) SAMPLED.put(d, c);
+        return c;
     }
 
     private static int navInset(View decor) {

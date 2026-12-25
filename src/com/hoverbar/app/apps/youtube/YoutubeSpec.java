@@ -2,6 +2,7 @@ package com.hoverbar.app.apps.youtube;
 
 import android.graphics.Bitmap;
 import android.view.View;
+import android.view.ViewGroup;
 
 import com.hoverbar.app.UnifiedDock;
 
@@ -13,7 +14,8 @@ import com.hoverbar.app.UnifiedDock;
  * <p>本家三处与原生对齐（2026-12-26 用户报）：
  * 原生栏只有图标没文字，Dock 也不许有文字；第四格是用户头像，
  * 走 {@link YoutubeAvatar} 抓圆形头像 View；首页上滑藏栏和 Shorts
- * 都收成圆，Shorts 评论面板（engagement_panel）打开时 Dock 全藏。
+ * 都收成圆，Shorts 评论面板打开时 Dock 全藏；首页评论面板是同一个
+ * engagement_panel，不许跟着藏，靠 hideSignalTab 只认 Shorts 格区分。
  */
 public final class YoutubeSpec implements UnifiedDock.Spec {
 
@@ -35,7 +37,9 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     @Override public Bitmap iconOverride(int index, int count, View cell) {
         return index == count - 1 && count >= 3 ? YoutubeAvatar.capture(cell) : null;
     }
-    /** 评论面板：资源 id engagement_panel 可见期间 Dock 全藏，关掉回来。 */
+    /** 评论面板只在 Shorts 格(1)算数：首页(0)同名面板不藏，恢复之前正常。 */
+    @Override public int hideSignalTab() { return 1; }
+    /** 评论面板：资源 id engagement_panel，Shorts 可见期间 Dock 全藏，关掉回来。 */
     @Override public boolean isHideSignal(View v) {
         try {
             int id = v.getId();
@@ -45,6 +49,14 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
         } catch (Throwable t) {
             return false;
         }
+    }
+    /** 切到 Shorts 格时控件/进度条/头像名称抬高复查（见 YoutubeShortsLift）。 */
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        YoutubeShortsLift.onSelectedChanged(selected);
+    }
+    /** Dock 拆除时 Shorts 控件还原原生位置。 */
+    @Override public void onTeardown(View bar) {
+        YoutubeShortsLift.restoreAll();
     }
     @Override public String category() { return "视频"; }
     @Override public String shortName() { return "YT"; }

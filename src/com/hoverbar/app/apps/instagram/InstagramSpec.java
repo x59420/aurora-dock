@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.instagram;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -25,7 +28,39 @@ public final class InstagramSpec implements UnifiedDock.Spec {
     @Override public String anchorId() { return "tab_bar"; }
     /** 原生底栏只有图标没文字：不许拿无障碍描述顶标签。 */
     @Override public boolean noLabels() { return true; }
+    /**
+     * 评论/分享/更多/左上角+ 弹层出现时 Dock 全藏（2026-12-26 用户真机：
+     * 首页和 Reels 点评论区、分享、更多 Dock 都在，左上角+ 也一样）。
+     * 原生弹层盖住底栏，Dock 跟原生走全藏、不收圆，关掉按正常显隐回来
+     * （首页回 Dock、Reels 回圆）。认官方包 460.0.0.45.74 resources.arsc
+     * 里核对存在的弹层容器 id，不扫页面、不猜几何；空容器在
+     * UnifiedDock.hideSignalVisible 里按无子 View 排除，常驻空容器不误藏。
+     */
+    @Override public boolean isHideSignal(View v) {
+        try {
+            int id = v.getId();
+            if (id == View.NO_ID) return false;
+            String e = v.getResources().getResourceEntryName(id);
+            return "bottom_sheet_container".equals(e)
+                    || "bottom_sheet_container_view".equals(e)
+                    || "bottom_sheet_background_container".equals(e)
+                    || "bottom_sheet_content_container".equals(e)
+                    || "clips_bottom_sheet_fragment_transaction_view".equals(e)
+                    || "compose_bottom_sheet_container".equals(e)
+                    || "transparent_bottom_sheet_container".equals(e);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
     @Override public boolean collapseOnHide() { return true; }
+    /** Reels 收圆期间导航栏也透明（用户点名 Reels 底色去除）。 */
+    @Override public boolean transparentNavOnCollapse() { return true; }
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        InstagramReelsLift.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        InstagramReelsLift.restoreAll();
+    }
     @Override public int collapseTab() { return 1; }
     @Override public String category() { return "社交"; }
     @Override public String shortName() { return "IG"; }

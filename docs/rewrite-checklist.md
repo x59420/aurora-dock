@@ -224,3 +224,85 @@ Instagram（`InstagramExtend` 恒 0 抬高分支 `classifyRaise`/`relProgress`/`
   TouchInterceptorLinearLayout + anchorId=tab_bar；原生只有图标没文字，
   noLabels=true 不拿无障碍描述顶标签。只动 Instagram，其它家不动。
   真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修腾讯先锋中间+弹层导航栏填充 0.2.128（versionCode 328，
+  本地未推送）：用户真机底色又来了，位置就是+弹层填充导航栏那块。
+  根因两处：填充带加在 decor 最底层，被弹层容器遮罩盖住；颜色取渐变
+  drawable 最后一色，方向反时取到顶部色。改弹层底部实测像素取色（每弹层
+  采样一次，采不到退回 drawable 且按方向取底色）、填充带放 decor 最上层
+  只盖缺口不盖弹层、弹层到 decor 底时也设导航栏色、补窗口
+  DRAWS_SYSTEM_BAR_BACKGROUNDS。弹层位置不动。其它家不动。
+  真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Muse 三处 0.2.129（versionCode 329，本地未推送，
+  叠在未推的 0.2.128 之上）：①底色还在——pill 背景只剥栏内一层，宿主
+  容器（X/19G.A00 / X/10V.invoke）那层背景和渐变带没剥；背景剥除范围
+  扩到宿主两层，纯色 X/2UG.A03 和渐变 X/2UG.A02 都剥，认方法带名字+
+  首参 Modifier（同类 A00 第三参也是 long，只按参数个数会钩错）。日志
+  分开报 pill/宿主/渐变剥的次数。②点第5格先跳第1格再到第5格——宿主
+  切页前拿旧选中重画一轮把高亮拽回去；点格先乐观选中，900ms 确认窗口
+  内只认目标格选中信号。③对话框没抬高没玻璃、中间消息抬高——offset
+  放链尾只抬框内文字，改放链最外层整框抬 4dp；玻璃：对话框容器
+  X/1Go.A01 期间纯色背景 alpha 改到 40%（sRGB 打包色才改），形状不变，
+  框内按钮/附件背景同范围一起半透明。只动 Muse，其它家不动。
+  真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修丝目底色/Dock上边缘颜色 0.2.130（versionCode 330，
+  本地未推送，叠在未推的 0.2.129 之上）：用户真机底色还是在、首页
+  卡片左右滑 Dock 上边缘有颜色。根因三处：①祖先链清理在 content
+  就停，content 上面那层留的导航栏内边距没清，内容链短一截透窗口
+  深色底 #100e1c（旧版日志实证的同一条，旧版靠祖先链拉满到 decor
+  +导航 inset 归零生效）；②页根没背景时按系统深浅猜纯色刷条（丝目
+  深色应用、系统浅色猜白），还读 container 上一页刷的色串页；③采样
+  垫色全页都垫，首页滑卡时 Dock 上边缘带垫色。改：祖先链一路拉满
+  到 decor（UnifiedDock 新增本家拉伸入口，记账拆时还，其它家不调用
+  不受影响）；container 背景只认实测来源——页根背景→页根里整页
+  背景层→窗口底实测色，猜色和串页读色删干净；采样垫色只垫动态/
+  我的（视频面黑洞），首页不垫。日志加 container/root/content 底、
+  decor 高、可见区底、导航 inset、背景来源、垫色与否，decor 没到
+  物理屏底明说，不假报铺满。只动丝目。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 YouTube 首页评论被连带隐藏 0.2.131（versionCode 331，
+  本地未推送，叠在未推的 0.2.130 之上）：用户真机：首页评论之前正常，
+  上一版修 Shorts 评论隐藏后首页也和 Shorts 一样藏。根因：评论面板
+  engagement_panel 首页普通视频和 Shorts 共用同一个，只认面板必然两边
+  一起藏。改：Spec 加 hideSignalTab 本家口（默认 -1 哪格都算，其它家
+  不受影响），YouTube 限定 Shorts 格(1)——选中 Shorts 开评论 Dock 全藏、
+  关掉回圆；首页(0)开同名面板不藏，Dock 跟原生走恢复之前正常样子，
+  首页+Shorts 收圆、无文字、第四格头像都不动。日志改报实测选中格和
+  限定格、这次藏不藏，不再无条件报「Dock 全藏」。如实说明：从首页
+  点进 Shorts 时选中格是否切到 Shorts 没真机实证，日志选中格一看便知。
+  只动 YouTube。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 YouTube Shorts 控件抬高 0.2.132（versionCode 332，
+  本地未推送，叠在未推的 0.2.131 之上）：用户点名 Shorts 界面控件
+  抬高到 Dock 上方 4dp、包含最底部进度条，头像名称也抬高（覆盖此前
+  七家视频区取消抬高口径，只覆盖 YouTube Shorts）。新增
+  YoutubeShortsLift：锚点核对官方包 21.51.370 resources.arsc，
+  进度条 reel_time_bar 在 reel_watch_fragment_root 内才处理，同页
+  子树按 id 找头像/名称/操作/右侧控件容器（reel_player_info_panel、
+  reel_right_byline_container(_row)、reel_player_footer_container、
+  reel_bottom_action_bar(_container)、reel_control_group），不扫页面。
+  抬高量实测：进度条自然底边量到展开 Dock 上沿（高64+离底8）上方
+  4dp，同页控件同量抬、嵌套只抬最外层、整屏容器不抬；attach 后
+  有界90帧、布局变化/切 Shorts 格有界复查，不轮询；原 translationY
+  记账，detach/拆除还原。日志实测一行：抬高量、自然/目标底边、实际
+  抬的容器、头像名称容器认到没有，认不到记警告。build.sh 白名单加
+  YoutubeShortsLift.java。只动 YouTube。改动文件 javac 无自身错误
+  （18 个报错全是既有 libxposed 依赖缺失）。真机未验，逐家6项仍未勾。
+- 2026-12-26 只修 Instagram 弹层 Dock 隐藏 0.2.133（versionCode 333，
+  本地未推送）：首页/Reels 评论、分享、更多、左上角+ 弹层出现 Dock
+  全藏不收圆，关掉首页回 Dock、Reels 回圆。InstagramSpec 认官方包
+  arsc 核对的弹层容器 id 走现有隐藏信号机制；UnifiedDock 空容器不算
+  信号、日志报实测 id。容器出现与否没真机实证，靠日志 id 行核对。
+  只动 Instagram。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Instagram Reels 底色去除+控件抬高 0.2.134（本地未推送）：
+  收圆期间导航栏透明拦写回，清 filler/footer_mask/navigation_bar 背景、
+  filler 不可见、tab_bar_shadow 清背景、内容拉满屏底；控件同页按 id 找
+  进度条/作者/文案/UFI 等，最低底边停展开 Dock 上沿上方 4dp 同量抬。
+  只动 Instagram。真机未验，逐家6项未勾。
+- 2026-12-26 只修 Instagram Reels 文案展开 Dock 隐藏 0.2.135（本地未推送）：
+  文案高度长出基线 32dp/超 96dp 或 expanded_author_info 出现即展开，
+  Dock 全藏、控件位置不变；收起/离开 Reels Dock 回来。只动 Instagram。
+  真机未验，逐家6项未勾。

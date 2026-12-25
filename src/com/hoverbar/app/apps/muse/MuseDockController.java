@@ -48,6 +48,37 @@ public final class MuseDockController {
     private static volatile Holder CURRENT;
 
     /**
+     * 点格后等宿主确认的目标格：宿主切页前会先拿旧选中重画一轮，
+     * 不拦的话高亮先跳回旧格（第1格）再到目标格（真机：点5先跳1再到5）。
+     * 点格先乐观选中，确认窗口内只认目标格的选中信号。
+     */
+    private static volatile int pendingIndex = -1;
+    private static volatile long pendingUntilMs = 0L;
+
+    private static boolean acceptSelected(int pos) {
+        int pending = pendingIndex;
+        if (pending < 0) return true;
+        if (android.os.SystemClock.uptimeMillis() > pendingUntilMs) {
+            pendingIndex = -1;
+            return true;
+        }
+        if (pos == pending) {
+            pendingIndex = -1;
+            return true;
+        }
+        return false;
+    }
+
+    private static void applySelected(Holder h, int pos) {
+        if (h == null || h.layer == null || h.selected == pos) return;
+        h.selected = pos;
+        try {
+            h.layer.setTabs(labelsSnapshot(),
+                    h.act == null ? new Bitmap[5] : officialIcons(h.act), pos);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
      * 原生格子/pill背景要不要压掉：模块装进 Muse 就为 true；
      * 渲染器起不来置回 false，把原生底栏完整还给宿主。
      */
@@ -137,15 +168,8 @@ public final class MuseDockController {
             c.selected = Boolean.TRUE.equals(args[12]);
             synchronized (CELLS) { CELLS[pos] = c; }
             noteLabel(pos, c.label);
-            if (c.selected) {
-                Holder h = CURRENT;
-                if (h != null && h.layer != null && h.selected != pos) {
-                    h.selected = pos;
-                    try {
-                        h.layer.setTabs(labelsSnapshot(),
-                                h.act == null ? new Bitmap[5] : officialIcons(h.act), pos);
-                    } catch (Throwable ignored) {}
-                }
+            if (c.selected && acceptSelected(pos)) {
+                applySelected(CURRENT, pos);
             }
         } catch (Throwable ignored) {
         }
@@ -206,15 +230,8 @@ public final class MuseDockController {
                 Glass.log("Muse:第" + (pos + 1) + "格是space格 标签=" + c.label
                         + " 点击已记=" + (c.spaceClick != null));
             }
-            if (c.selected) {
-                Holder h = CURRENT;
-                if (h != null && h.layer != null && h.selected != pos) {
-                    h.selected = pos;
-                    try {
-                        h.layer.setTabs(labelsSnapshot(),
-                                h.act == null ? new Bitmap[5] : officialIcons(h.act), pos);
-                    } catch (Throwable ignored) {}
-                }
+            if (c.selected && acceptSelected(pos)) {
+                applySelected(CURRENT, pos);
             }
         } catch (Throwable ignored) {
         }
@@ -230,6 +247,10 @@ public final class MuseDockController {
 
     /** 点 Dock 格子：走原生点击逻辑 C0OE.Anw(26) + X/1Fu.A07(...)，宿主自己切页。 */
     private static void tapTab(Activity act, int index) {
+        // 先乐观选中再走原生：等宿主回信号才动高亮会先跳回旧格再到目标格。
+        pendingIndex = index;
+        pendingUntilMs = android.os.SystemClock.uptimeMillis() + 900L;
+        applySelected(CURRENT, index);
         try {
             Cell c;
             synchronized (CELLS) {
@@ -352,14 +373,8 @@ public final class MuseDockController {
         else if (cls.startsWith("HatchGoals")) idx = 3;
         else if (cls.startsWith("Library")) idx = 4;
         if (idx < 0) return;
-        Holder h = CURRENT;
-        if (h != null && h.layer != null && h.selected != idx) {
-            h.selected = idx;
-            try {
-                h.layer.setTabs(labelsSnapshot(),
-                        h.act == null ? new Bitmap[5] : officialIcons(h.act), idx);
-            } catch (Throwable ignored) {}
-        }
+        if (!acceptSelected(idx)) return;
+        applySelected(CURRENT, idx);
     }
 
     /** 侧栏右移量（px，原生 X/1Je.A00()）：Dock+挡板同步右移，不消失。 */
@@ -499,6 +514,9 @@ public final class MuseDockController {
                         Glass.log("Muse:Dock 已挂上(验真通过) 玻璃=" + fl.getClass().getSimpleName()
                                 + " 格数=" + MuseAssets.tabs() + " 回调已记=" + cellsRecorded() + "/5"
                                 + " pill背景剥=" + MuseBarHook.bgStripped() + "次"
+                                + " 宿主背景剥=" + MuseBarHook.hostBgStripped() + "次"
+                                + " 渐变剥=" + MuseBarHook.brushStripped() + "次"
+                                + " 对话框玻璃=" + MuseBarHook.composerGlass() + "次"
                                 + " 导航栏色=" + navColorHex(act));
                         com.hoverbar.app.Evidence.ok("替换", 0L, "attach", "Muse 钩子底栏");
                     } else if (++checks < 90 && h.live) {

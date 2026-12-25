@@ -76,6 +76,20 @@ public final class UnifiedDock {
         default Bitmap iconOverride(int index, int count, View cell) { return null; }
         /** 本家隐藏信号 View（YouTube 评论 engagement_panel）：可见时 Dock 全藏。 */
         default boolean isHideSignal(View v) { return false; }
+        /**
+         * 隐藏信号只在选中这格时才算数；-1 = 哪格都算。
+         * YouTube 评论面板 engagement_panel 首页普通视频和 Shorts 共用同一个，
+         * 只认面板会把首页评论也藏掉（2026-12-26 用户真机：首页评论之前正常，
+         * 修 Shorts 评论后首页也跟着藏）。所以 YouTube 限定 Shorts 格(1)，
+         * 首页(0)开评论面板不藏，Dock 跟原生走、恢复之前正常样子。
+         */
+        default int hideSignalTab() { return -1; }
+        /**
+         * 收成圆期间导航栏也压透明（Instagram Reels 点名去底色）；
+         * 默认不压——原生藏栏的二级页导航栏还给宿主。开了的家收圆时
+         * 宿主写回不透明导航栏色也改透明。
+         */
+        default boolean transparentNavOnCollapse() { return false; }
         /** 选中格变化后回调（切页复查底色等本家机制）；默认什么都不做。 */
         default void onSelectedChanged(View bar, ViewGroup decor, int selected) {}
         /** Dock 拆除前回调（还原本家改过的层）；默认什么都不做。 */
@@ -108,6 +122,7 @@ public final class UnifiedDock {
         boolean live = true;
         boolean hostVisible = true;
         boolean collapsed;
+        boolean externalHidden;
         boolean applying;
         float origAlpha = 1f;
         Drawable origBg;
@@ -203,8 +218,12 @@ public final class UnifiedDock {
     private static boolean hideSignalVisible() {
         synchronized (HIDE_SIGNALS) {
             for (View v : HIDE_SIGNALS) {
+                // 空容器不算：Instagram 弹层容器可能常驻层级里，里面没
+                // 弹层内容时不能误藏 Dock；YouTube 评论面板开着必有子 View。
                 if (v != null && v.isAttachedToWindow()
-                        && v.getVisibility() == View.VISIBLE) return true;
+                        && v.getVisibility() == View.VISIBLE
+                        && (!(v instanceof ViewGroup)
+                                || ((ViewGroup) v).getChildCount() > 0)) return true;
             }
         }
         return false;
@@ -338,7 +357,9 @@ public final class UnifiedDock {
                     Object self = chain.getThisObject();
                     if (self instanceof Window) {
                         for (Holder h : HOLDERS.values()) {
-                            if (h != null && h.live && h.hostVisible && h.act != null
+                            if (h != null && h.live && (h.hostVisible || (spec != null
+                                    && spec.transparentNavOnCollapse() && canCollapse(h)))
+                                    && h.act != null
                                     && h.act.getWindow() == self) {
                                 Object[] args = chain.getArgs().toArray();
                                 if (args.length > 0 && args[0] instanceof Number
@@ -409,7 +430,15 @@ public final class UnifiedDock {
     private static void onAttached(View v) {
         if (spec != null && spec.isHideSignal(v)) {
             synchronized (HIDE_SIGNALS) { HIDE_SIGNALS.add(v); }
-            Glass.log(spec.label() + ":隐藏信号出现(评论面板)，Dock 全藏");
+            int sel = -1;
+            for (Holder h : HOLDERS.values()) if (h != null) { sel = h.selected; break; }
+            int only = spec.hideSignalTab();
+            String sigId = "?";
+            try { sigId = v.getResources().getResourceEntryName(v.getId()); }
+            catch (Throwable ignored) {}
+            Glass.log(spec.label() + ":隐藏信号出现 id=" + sigId + " 选中格=" + sel
+                    + " 限定格=" + only
+                    + (only < 0 || sel == only ? "，Dock 全藏" : "，不在限定格不藏"));
             syncAllVisibility();
         }
         Holder existing = HOLDERS.get(v);
@@ -922,6 +951,60 @@ public final class UnifiedDock {
         return v.getPaddingBottom() == 0;
     }
 
+    /**
+     * 本家机制把祖先链一层拉满到父层底：下内边距/下边距归零、高度
+     * MATCH_PARENT。宿主窗口链常在 content 上面那层留导航栏内边距，
+     * 内容链短一截、屏底透窗口底色；只清 content 以下清不到那层。
+     * 原值记账，拆除时由 restoreBaseLayers 还原。返回是否已拉满。
+     */
+    public static boolean stretchToParentBottomExternal(View bar, View v) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || v == null) return false;
+        try {
+            Object po = v.getParent();
+            if (!(po instanceof View)) return false;
+            int parentH = ((View) po).getHeight();
+            if (parentH <= 0) return false;
+            int pb = v.getPaddingBottom();
+            if (pb > 0) {
+                if (!h.padSaved.containsKey(v)) {
+                    h.padSaved.put(v, new int[]{pb,
+                            v instanceof ViewGroup
+                                    && ((ViewGroup) v).getClipToPadding() ? 1 : 0});
+                }
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                        v.getPaddingRight(), 0);
+            }
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp != null) {
+                boolean change = false;
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams mlp =
+                            (ViewGroup.MarginLayoutParams) lp;
+                    if (!h.marginSaved.containsKey(v)) {
+                        h.marginSaved.put(v, new int[]{mlp.bottomMargin});
+                    }
+                    if (mlp.bottomMargin != 0) {
+                        mlp.bottomMargin = 0;
+                        change = true;
+                    }
+                }
+                if (!h.zeroedHeight.containsKey(v)) {
+                    h.zeroedHeight.put(v, lp.height);
+                }
+                if (lp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                    lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                    change = true;
+                }
+                if (change) v.setLayoutParams(lp);
+            }
+            return v.getTop() + v.getHeight() >= parentH - 2
+                    || v.getPaddingBottom() == 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** 切页后内容层可能换了：忘掉上次铺的那层，重新实测铺到屏底。 */
     public static void forcePullContent(View bar) {
         Holder h = HOLDERS.get(bar);
@@ -934,10 +1017,20 @@ public final class UnifiedDock {
     /** 本家机制重压导航栏透明（宿主切页写回/主题色后复查）；返回实测导航栏色。 */
     public static int reapplyTransparentNavExternal(View bar) {
         Holder h = HOLDERS.get(bar);
-        if (h == null || !h.live || !h.hostVisible) return 0;
+        if (h == null || !h.live) return 0;
+        if (!h.hostVisible && !(spec != null
+                && spec.transparentNavOnCollapse() && canCollapse(h))) return 0;
         applyTransparentNav(h);
         Window w = h.act == null ? null : h.act.getWindow();
         return w == null ? 0 : w.getNavigationBarColor();
+    }
+
+    /** 本家机制全藏/恢复 Dock（如 Instagram Reels 文案展开时藏、收起回来）。 */
+    public static void setExternalHiddenExternal(View bar, boolean hidden) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || !h.live || h.externalHidden == hidden) return;
+        h.externalHidden = hidden;
+        syncVisibility(h);
     }
 
     /** 本家机制停/恢复玻璃采样（视频面画进采样层是黑块时停采，玻璃留半透明材质）。 */
@@ -1096,8 +1189,18 @@ public final class UnifiedDock {
     private static void syncVisibility(Holder h) {
         if (!h.live || h.layer == null) return;
         h.hostVisible = h.bar.getVisibility() == View.VISIBLE;
-        if (hideSignalVisible()) {
-            // 评论面板开着：Dock 全藏（不收圆），面板关掉走下面正常显隐回来。
+        if (h.externalHidden) {
+            // 本家机制要求全藏（如 Instagram Reels 文案展开）：Dock 和挡板
+            // 都藏，收圆状态不动，解除后走下面正常显隐回来。
+            h.layer.view().setVisibility(View.GONE);
+            if (h.shield != null) h.shield.setVisibility(View.GONE);
+            return;
+        }
+        if (hideSignalVisible()
+                && (spec == null || spec.hideSignalTab() < 0
+                        || h.selected == spec.hideSignalTab())) {
+            // 限定格的评论面板开着（YouTube 只 Shorts）：Dock 全藏（不收圆），
+            // 面板关掉走下面正常显隐回来。首页同名面板不进这里，跟原生走。
             h.collapsed = false;
             h.layer.setFeedCollapsed(false);
             h.layer.view().setVisibility(View.GONE);
@@ -1115,6 +1218,9 @@ public final class UnifiedDock {
         } else if (canCollapse(h)) {
             // 全屏视频：原生藏栏，Dock 收成左下角圆（动画在渲染层）。
             h.collapsed = true;
+            if (spec != null && spec.transparentNavOnCollapse()) {
+                applyTransparentNav(h);
+            }
             showDock(h);
             applyGeometry(h);
             h.layer.setFeedCollapsed(true);

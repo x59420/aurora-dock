@@ -41,9 +41,38 @@ public final class MuseBarHook {
     private static final AtomicInteger BAR_HITS = new AtomicInteger();
     private static final AtomicInteger CELL_HITS = new AtomicInteger();
     private static final AtomicInteger BG_STRIPPED = new AtomicInteger();
+    private static final AtomicInteger HOST_BG_STRIPPED = new AtomicInteger();
+    private static final AtomicInteger BRUSH_STRIPPED = new AtomicInteger();
+    private static final AtomicInteger COMPOSER_GLASS = new AtomicInteger();
 
     /** 正在 compose 整条底栏（同线程同步嵌套）：只在这期间压格子/背景。 */
     private static final ThreadLocal<Integer> IN_BAR = new ThreadLocal<Integer>();
+
+    /**
+     * 正在 compose pill 宿主（X/19G.A00 / X/10V.invoke，栏外一层）：
+     * 底色不只 pill 自己那块，宿主容器/渐变带也在这一层画（真机：pill
+     * 背景剥了底色还在），所以宿主期间的背景一并剥。
+     */
+    private static final ThreadLocal<Integer> IN_HOST = new ThreadLocal<Integer>();
+
+    /** 正在 compose 对话框容器（X/1Go.A01）：期间背景改半透明玻璃，不剥。 */
+    private static final ThreadLocal<Integer> IN_COMPOSER = new ThreadLocal<Integer>();
+
+    private static void enter(ThreadLocal<Integer> tl) {
+        Integer d = tl.get();
+        tl.set(Integer.valueOf(d == null ? 1 : d.intValue() + 1));
+    }
+
+    private static void exit(ThreadLocal<Integer> tl) {
+        Integer d = tl.get();
+        if (d == null || d.intValue() <= 1) tl.remove();
+        else tl.set(Integer.valueOf(d.intValue() - 1));
+    }
+
+    private static boolean inScope(ThreadLocal<Integer> tl) {
+        Integer d = tl.get();
+        return d != null && d.intValue() > 0;
+    }
 
     /** 栏内格子顺序（同线程同步 compose）：格号认顺序，自定义 tab/space 不错位。 */
     private static final ThreadLocal<Integer> CELL_POS = new ThreadLocal<Integer>();
@@ -61,6 +90,9 @@ public final class MuseBarHook {
     private static volatile String lastKeyClass = "";
 
     static int bgStripped() { return BG_STRIPPED.get(); }
+    static int hostBgStripped() { return HOST_BG_STRIPPED.get(); }
+    static int brushStripped() { return BRUSH_STRIPPED.get(); }
+    static int composerGlass() { return COMPOSER_GLASS.get(); }
     static int cellHits() { return CELL_HITS.get(); }
 
     private static boolean inBar() {
@@ -77,6 +109,8 @@ public final class MuseBarHook {
         n += hookBackground(cl);
         n += hookPanelOffset(cl);
         hookPillVisibility(cl);
+        hookHostScope(cl);
+        hookComposerScope(cl);
         hookComposerRaise(cl);
         hookNavColor();
         hooked = n;
@@ -197,37 +231,155 @@ public final class MuseBarHook {
         return n > 0 ? 1 : 0;
     }
 
-    /** pill 背景 modifier X/2UG.A03(Modifier,Shape,long)：栏内剥掉，底色不画。 */
+    /**
+     * 背景 modifier：X/2UG.A03(Modifier,Shape,long) 纯色背景 +
+     * X/2UG.A02(Modifier,Brush,Shape) 渐变背景。
+     * 栏内/宿主期间剥掉（底色不画）；对话框期间纯色改半透明（玻璃，形状不变）。
+     * 认方法必须带名字+首参 Modifier：同类 A00(Composer,Modifier,long)
+     * 第三参也是 long，只按参数个数认会钩错。
+     */
     private static int hookBackground(ClassLoader cl) {
         try {
             Class<?> c = Class.forName(CLS_BG, false, cl);
-            Method target = null;
+            int n = 0;
             for (Method m : c.getDeclaredMethods()) {
                 Class<?>[] pt = m.getParameterTypes();
-                if (pt.length == 3 && pt[2] == long.class) {
-                    target = m;
-                    break;
+                if (pt.length != 3 || !pt[0].getName().equals("X.3du")) continue;
+                if ("A03".equals(m.getName()) && pt[2] == long.class) {
+                    m.setAccessible(true);
+                    Hooks.hook(m).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        if (MuseDockController.suppressNative()) {
+                            if (inBar()) {
+                                if (BG_STRIPPED.incrementAndGet() == 1) {
+                                    Glass.log("Muse:pill背景已剥（底色不画）");
+                                }
+                                return args[0];
+                            }
+                            if (inScope(IN_HOST)) {
+                                if (HOST_BG_STRIPPED.incrementAndGet() == 1) {
+                                    Glass.log("Muse:宿主容器背景已剥（底色不画）");
+                                }
+                                return args[0];
+                            }
+                            if (inScope(IN_COMPOSER) && args[2] instanceof Long) {
+                                long glass = glassAlpha(((Long) args[2]).longValue());
+                                if (glass != ((Long) args[2]).longValue()) {
+                                    if (COMPOSER_GLASS.incrementAndGet() == 1) {
+                                        Glass.log("Muse:对话框背景改半透明玻璃（形状不变）");
+                                    }
+                                    args[2] = Long.valueOf(glass);
+                                }
+                            }
+                        }
+                        return chain.proceed(args);
+                    });
+                    n++;
+                } else if ("A02".equals(m.getName())) {
+                    m.setAccessible(true);
+                    Hooks.hook(m).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        if (MuseDockController.suppressNative()
+                                && (inBar() || inScope(IN_HOST))) {
+                            if (BRUSH_STRIPPED.incrementAndGet() == 1) {
+                                Glass.log("Muse:渐变背景已剥（底色不画）");
+                            }
+                            return args[0];
+                        }
+                        return chain.proceed(args);
+                    });
+                    n++;
                 }
             }
-            if (target == null) {
-                Glass.warnOnce("muse-bg-nomethod", "Muse:背景钩子 找不到A03 类=" + CLS_BG + " pill底色可能还在");
-                return 0;
+            if (n == 0) {
+                Glass.warnOnce("muse-bg-nomethod", "Muse:背景钩子 找不到A03/A02 类=" + CLS_BG + " pill底色可能还在");
             }
-            target.setAccessible(true);
-            Hooks.hook(target).intercept(chain -> {
-                Object[] args = chain.getArgs().toArray();
-                if (inBar() && MuseDockController.suppressNative()) {
-                    if (BG_STRIPPED.incrementAndGet() == 1) {
-                        Glass.log("Muse:pill背景已剥（底色不画）");
-                    }
-                    return args[0];
-                }
-                return chain.proceed(args);
-            });
-            return 1;
+            return n > 0 ? 1 : 0;
         } catch (Throwable t) {
             Glass.warnOnce("muse-bg-fail", "Muse:背景钩子 挂不上 类=" + CLS_BG + " " + t + " pill底色可能还在");
             return 0;
+        }
+    }
+
+    /**
+     * Compose Color(long)：sRGB 打包时低 6 位是色域 id=0，ARGB 在高 32 位，
+     * alpha 是最高字节。只改 sRGB 打包色，非 sRGB 原样放行不乱改。
+     */
+    private static long glassAlpha(long color) {
+        if ((color & 0x3FL) != 0L) return color;
+        long alpha = (color >>> 56) & 0xFFL;
+        if (alpha == 0L) return color;
+        long glass = Math.max(1L, alpha * 2L / 5L);
+        return (color & 0x00FFFFFFFFFFFFFFL) | (glass << 56);
+    }
+
+    /** pill 宿主两层（X/19G.A00 + X/10V.invoke）compose 期间标记，背景剥除范围。 */
+    private static void hookHostScope(ClassLoader cl) {
+        try {
+            Class<?> host = Class.forName(CLS_BAR_HOST, false, cl);
+            for (Method m : host.getDeclaredMethods()) {
+                if (m.getParameterCount() == 7
+                        && m.toString().contains(KEY_PARAM)) {
+                    m.setAccessible(true);
+                    Hooks.hook(m).intercept(chain -> {
+                        enter(IN_HOST);
+                        try {
+                            return chain.proceed(chain.getArgs().toArray());
+                        } finally {
+                            exit(IN_HOST);
+                        }
+                    });
+                    Glass.log("Muse:宿主背景剥除范围 已挂 类=" + CLS_BAR_HOST);
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-host-scope", "Muse:宿主背景剥除范围 挂不上 " + t + " 底色可能还在");
+        }
+        try {
+            Class<?> lambda = Class.forName(CLS_PILL_LAMBDA, false, cl);
+            for (Method m : lambda.getDeclaredMethods()) {
+                if ("invoke".equals(m.getName()) && m.getParameterCount() == 3) {
+                    m.setAccessible(true);
+                    Hooks.hook(m).intercept(chain -> {
+                        enter(IN_HOST);
+                        try {
+                            return chain.proceed(chain.getArgs().toArray());
+                        } finally {
+                            exit(IN_HOST);
+                        }
+                    });
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-pill-scope", "Muse:pill背景剥除范围 挂不上 " + t);
+        }
+    }
+
+    /** 对话框容器 X/1Go.A01（13参）compose 期间标记，背景改玻璃范围。 */
+    private static void hookComposerScope(ClassLoader cl) {
+        try {
+            Class<?> c = Class.forName("X.1Go", false, cl);
+            for (Method m : c.getDeclaredMethods()) {
+                if ("A01".equals(m.getName()) && m.getParameterCount() == 13) {
+                    m.setAccessible(true);
+                    Hooks.hook(m).intercept(chain -> {
+                        enter(IN_COMPOSER);
+                        try {
+                            return chain.proceed(chain.getArgs().toArray());
+                        } finally {
+                            exit(IN_COMPOSER);
+                        }
+                    });
+                    Glass.log("Muse:对话框玻璃范围 已挂 类=X.1Go");
+                    return;
+                }
+            }
+            Glass.warnOnce("muse-composer-scope-nomethod",
+                    "Muse:对话框玻璃范围 找不到A01 类=X.1Go 对话框可能没玻璃");
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-composer-scope", "Muse:对话框玻璃范围 挂不上 " + t);
         }
     }
 
@@ -345,9 +497,22 @@ public final class MuseBarHook {
                         }
                         if (a01 != null) {
                             a01.setAccessible(true);
-                            Object raised = a01.invoke(null, r, 0f, -4f);
+                            // offset 必须放链最外层：放链尾只抬输入框里面的文字，
+                            // 框体背景不动（真机：对话框没抬高、中间消息抬高了）。
+                            Object raised = null;
+                            try {
+                                Class<?> mod = Class.forName("X.3du", false, cl);
+                                Object empty = mod.getField("A00").get(null);
+                                Object off = a01.invoke(null, empty, 0f, -4f);
+                                Method then = mod.getMethod("B0u", mod);
+                                then.setAccessible(true);
+                                raised = then.invoke(off, r);
+                            } catch (Throwable ignored) {
+                                raised = null;
+                            }
+                            if (raised == null) raised = a01.invoke(null, r, 0f, -4f);
                             if (raised != null) {
-                                Glass.warnOnce("muse-composer-raised", "Muse:对话框已抬高4dp（offset，形状不变）");
+                                Glass.warnOnce("muse-composer-raised", "Muse:对话框已抬高4dp（offset最外层，整框抬，形状不变）");
                                 return raised;
                             }
                         } else {
