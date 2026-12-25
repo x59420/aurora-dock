@@ -5800,3 +5800,141 @@ suppressChromeStructural 对该家跳过。
   七成），文字色显式推选中/未选中两色；每格图标文字签名变了才重推，
   日志逐格报 tab/标签/线框图/实心图实测 id，挂载行报五格标签。
   真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Muse Dock 没有文字 0.2.146（versionCode 346，
+  本地未推送，叠在已发的 0.2.145 之上）：用户真机装 0.2.145 后仍报
+  Muse Dock 没有文字。上一版只在挂载时推一次外观、文字色靠 pushTabs
+  一次推送，attach 已有 Dock 时直接 return 不再重推，pushTabs 失败还
+  被静默吞掉，文字没推上无从判读。改法只动 Muse 一个文件
+  MuseDockController：labelsSnapshot 每格文字不许为空（原生标签没记到
+  退回默认五格标签，渲染层空标签整格不画文字）；pushTabs 每次都带
+  深浅外观、12sp 字号、选中/未选中两态文字色一起推，失败记警告不静默，
+  文字签名变了记一行实测日志（标签/深色/两态色值/选中格）；挂载验真
+  通过后再推一遍图标文字；回前台 attach 已有 Dock 时重推不直接 return。
+  其它宿主不动。本机无 Java 无法编译验证，完整编译靠推送后 CI，
+  真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Muse 原生没文字删文字+对话框抬高玻璃 0.2.147
+  （versionCode 347，本地未推送，叠在未推的 0.2.146 之上）：用户真机
+  纠正 Muse 原生底栏没有文字（0.2.145/0.2.146 误加文字），且对话框
+  还是没抬高、没玻璃。删文字：Dock 只推五格空标签+原生图标，删
+  MuseAssets.tabLabels、标签同步/文字色/字号推送，挂载日志报
+  「文字=无（原生没文字）」。对话框没抬根因拆官方包 21.0.0.28.138
+  实测：Box X/11v.A03 的内容 lambda 被 Compose 包装成 X/84W，真实
+  对话框 X/1E0 在其 A01 字段里，上一版直接认 args[2] 类名永远认不到；
+  改为解包装认 X/1E0/X/1E7（简化版），offset 仍放链最外层整框抬 4dp、
+  形状不变。玻璃补齐背景路径：对话框范围内渐变背景 X/2UG.A02 色标
+  alpha 压 40%、X/18J.A04 与 X/001.A0E 纯色背景 alpha 压 40%，范围扩到
+  X/1E7/X/1EA 简化版，形状参数不动，日志计数只报真改到次数。
+  只动 Muse 三个文件。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Muse 底色日志识别 0.2.148（versionCode 348，
+  本地未推送，叠在未推的 0.2.147 之上）：用户真机报 Muse 底色
+  还是没去除，并定「实在不行弄个日志识别」。改法只动 Muse 一个
+  文件 MuseBarHook：①补剥之前没覆盖的两条背景路径——栏内/宿主
+  期间 X/18J.A04（background+clip）与 X/001.A0E 纯色背景一并剥，
+  不只剥 X/2UG.A03/A02；②日志识别：范围外每种背景（路径+颜色
+  #AARRGGBB+调用方 X 类帧）只记一行「Muse:底色识别 路径=…
+  颜色=… 范围=栏/宿主/对话框 调用方=…」，最多 40 种防刷屏；
+  宿主/底栏 modifier 链元素类名也记一行，底色若不在 X.39r 里
+  日志直接报出链里有什么。下一份日志即可定位底色到底哪条路径、
+  哪个类画的，不再猜范围。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修丝目/腾讯先锋/YouTube/Instagram 长按拖动高亮
+  跟手指 0.2.149（versionCode 349，本地未推送，叠在未推的
+  0.2.148 之上）：用户真机装 0.2.145 后报四家长按还是没有高亮
+  跟手。根因不在开关（四家 Spec 都已开 longPressDragWholeBar），
+  在手势检测：整条 Dock 用 detectDragGesturesAfterLongPress，
+  它等没被消费的按下，而每格 clickable 先把按下消费掉，长按
+  永远触发不了，胶囊上那套同理被选中格 clickable 挡掉。改法
+  只动渲染层手势（开关仍只开这四家，其它家默认关行为不变）：
+  LiquidBottomTabs 整条长按拖改自写检测，Initial pass
+  （clickable 消费之前）看事件，按下先不抢、普通点按照常切页，
+  手指停够系统长按时间且没滑出 touchSlop 才接管，之后移动和
+  松手在 Initial pass 消费，clickable 不补发点击（同格 300ms
+  去重保留）；高亮起点按手指落点格、按累计位移走、松手切落点
+  格、取消回原格，口径不变。胶囊上重复挂的那套长按拖删掉，
+  只留主 Row 一处覆盖整条，免得两套同时拖、双重回调；胶囊
+  即时拖对这四家仍停用。IsoOverlay 注释口径同步四家。本机无
+  Java/Kotlin 无法编译验证，括号配平和接口签名对过现有代码
+  （awaitFirstDown/PointerEventPass/viewConfiguration 均有现成
+  用法），完整编译靠推送后 CI，真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 YouTube 首页/Shorts 点开评论 Dock 收成圆
+  0.2.150（versionCode 350，本地未推送，叠在未推的 0.2.149
+  之上）：用户真机装 0.2.145 报首页和 Shorts 点开评论 Dock
+  都收成圆，首页一开始是对的、被改坏了改不回去。根因查清两层：
+  ①上一版认的 reel_engagement_panel_overlay / search_fragment /
+  search_results_chip_bar 按 aapt dump resources 核对根本不是
+  :id/ 类型（只是布局名/字符串），永远认不到；engagement_panel
+  又要求在 reel_ 祖先里面，评论面板不在 reel 层级里，信号
+  永远不触发。②首页和 Shorts 共用同一套评论面板，靠选中格/
+  祖先区分必然一边错，之前改了几回都是这个坑。改法不再区分
+  首页/Shorts：UnifiedDock 加默认关闭的本家面板信号口
+  isNoCollapseSignal（只有 YouTube 开，其它家行为不变），面板
+  开着 Dock 不收圆、跟原生走——首页原生栏在 Dock 显示，
+  Shorts/播放页原生栏藏 Dock 全藏，关掉评论恢复收圆/显示；
+  隐藏信号（搜索/Shorts 评论层）仍优先全藏。YouTube 判据认
+  四个真 id 并查过布局出处：app_engagement_panel_wrapper /
+  app_engagement_panel（主界面 engagement_panel_layout 根层
+  与内层，初始 GONE 打开才显示）、engagement_panel /
+  engagement_panel_wrapper（播放页 NextGenWatchLayout 的
+  engagementPanelId/WrapperId，初始 GONE）；全藏信号只留真 id
+  reel_engagement_panel_overlay_root 和 search_edit_text，假 id
+  和 hasReelAncestor 删干净；别人主页祖先假 id
+  channel_header_v2_layout 改真 id
+  channel_header_v2_layout_inflated。日志报实测：面板信号出现
+  id/选中格/显示中/子View 数，面板开/关转换一行报原生栏
+  显示/藏和选中格，不假报。只动 YouTube 判据和统一层默认关
+  的信号口。真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 YouTube 别人主页/首页进 Shorts 逻辑 + 四家
+  长按灵敏度 0.2.151（versionCode 351，本地未推送，叠在未推的
+  0.2.150 之上）：用户澄清别人主页不是一进去就收圆，而是进去后
+  Dock 逻辑和首页/Shorts 一样；首页里的 Shorts 入口点进去不是
+  切 tab，逻辑也要和 Shorts 界面一样。拆官方包 21.51.370 布局
+  核对：PivotBar 在 bottom_bar_container 父层里，宿主藏栏可能
+  只藏父层，旧钩子只看 PivotBar 本身 setVisibility 就收不到；
+  reel_watch_fragment_root 是 layout/reel_watch_fragment 根层，
+  reel_watch_pager_view_pager 是播放页 ViewPager；subscribe_button
+  在 channel_header_info(_v2/_with_sponsorship) 里，
+  channel_navigation_container 是普通视频页 slim_owner 的层。
+  改法：UnifiedDock 加默认关的本家口 followBarAncestors（只有
+  YouTube 开，hostVisible 按 bar.isShown() 连父层实测，父层
+  setVisibility 也同步）和 isForceCollapseSignal（只有 YouTube
+  Shorts 根层开，根层实测显示中就收圆，不看选中格、不等原生栏
+  变藏；评论/搜索仍优先全藏，关评论回圆，退出根层消失恢复）。
+  别人主页信号补 channel_header_info 系列祖先、删普通视频页
+  channel_navigation_container 祖先误认；信号在场不立即收圆，
+  原生栏在 Dock 显示、滚动藏栏才收圆。显隐转换记一行实测日志
+  （Dock 状态/原生栏/选中格/Shorts 根层/别人主页信号/评论面板），
+  不假报。四家长按灵敏度（腾讯先锋/丝目/YouTube/Instagram，
+  开关仍只开这四家）：整条 Dock 长按接管从系统长按时间降到
+  180ms，横向拖出一小段立刻接管不再取消，纵向滑出才不抢；
+  胶囊按手指绝对位置 snapValue 直跟、不走弹簧滞后，落点按手指
+  最后位置算，快拖快松不丢格；普通点按不变，其它宿主不变。
+  Java 改动文件 javac 无自身错误（18 个既有 libxposed 依赖缺失），
+  Kotlin 本地无 Compose 依赖未完整编译，完整编译靠推送后 CI，
+  真机未验，逐家6项仍未勾。
+
+- 2026-12-26 只修 Instagram 首页左上角+ 日志识别 0.2.152
+  （versionCode 352，本地未推送，叠在未推的 0.2.151 之上）：
+  用户真机装 0.2.145 后首页左上角+ 时 Dock 还是在，问「没找到？」。
+  上一版认的 action_sheet_container/universal_creation_menu_*
+  三个 id 用 aapt dump resources 按 :id/ 类型核对官方包
+  460.0.0.45.74 都是真 id、不是布局名冒充，但菜单实际容器可能
+  不是这三个（可能换成 Compose/其它 sheet 容器）。改法按用户定的
+  日志识别：新增 apps/instagram/InstagramPlusProbe.java（build.sh
+  白名单同步），已认隐藏信号扩到官方包核对存在的同类 sheet 容器
+  与 action sheet 行 id（sc_action_sheet_container、
+  action_sheet_row_text_view、design_bottom_sheet、bottom_sheet、
+  stacked/basel/custom/profile bottom sheet 容器、
+  cds_bottom_sheet_screen_data 等），任一实测显示中且非空 Dock
+  全藏；同时 attach 进来的候选容器（id/类名带 sheet/creation/
+  menu/dialog/popup/modal，或无 id 的 Compose/Litho 层）记一行
+  「Instagram:加号识别」日志（已认/候选未认、id、类名、显示中、
+  子View、父链，布局后再记实测位置尺寸），同一种只记一次、
+  最多 80 种防刷屏。候选日志只记账不参与显隐，不扫页面、不拿
+  几何猜。只动 Instagram，其它宿主不变。真机未验，逐家6项仍未勾；
+  装上后点首页左上角+ 再手动上传日志，看「加号识别」几行定位
+  菜单实际容器。

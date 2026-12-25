@@ -482,7 +482,7 @@ class IsoOverlay private constructor(
     private var plusWide = mutableStateOf(false)
     /** 选中时图标缩放回弹（陌陌原生 SVGA 选中动画：0.76→1.10→0.97→1.0）。 */
     private var iconBounce = mutableStateOf(false)
-    /** 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目）；默认关。 */
+    /** 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目/YouTube/Instagram）；默认关。 */
     private var longPressDragWholeBar = mutableStateOf(false)
     /** 每格的角标：0 不画、-1 纯红点、-2 文字、-3 图片、1~99 数字、100 = 99+。
      *  落点按用户清单在各家控制器里把门，这里只按形态画。 */
@@ -781,7 +781,7 @@ class IsoOverlay private constructor(
         if (iconBounce.value != on) iconBounce.value = on
     }
 
-    /** 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目）。 */
+    /** 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目/YouTube/Instagram）。 */
     fun setLongPressDragWholeBar(on: Boolean) {
         if (disposed) return
         if (longPressDragWholeBar.value != on) longPressDragWholeBar.value = on

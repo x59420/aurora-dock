@@ -130,6 +130,21 @@ class DampedDragAnimation(
         }
     }
 
+    /**
+     * 整条 Dock 长按拖专用：胶囊直接跟手指，不走弹簧滞后。
+     * 只被 LiquidBottomTabs 的 wholeBarLongPressDrag 调用，
+     * 原版胶囊拖动和其它宿主仍走 updateValue 的弹簧。
+     */
+    fun snapValue(value: Float) {
+        val targetValue = value.coerceIn(valueRange)
+        progressState.floatValue = targetValue
+        animationScope.launch {
+            valueAnimation.snapTo(targetValue)
+            progressState.floatValue = targetValue
+            updateVelocity()
+        }
+    }
+
     fun animateToValue(value: Float) {
         animationScope.launch {
             mutatorMutex.mutate {

@@ -35,38 +35,17 @@ public final class InstagramSpec implements UnifiedDock.Spec {
     @Override public boolean longPressDragWholeBar() { return true; }
     /**
      * 评论/分享/更多/左上角+ 弹层出现时 Dock 全藏（2026-12-26 用户真机：
-     * 首页和 Reels 点评论区、分享、更多 Dock 都在，左上角+ 也一样）。
-     * 原生弹层盖住底栏，Dock 跟原生走全藏、不收圆，关掉按正常显隐回来
-     * （首页回 Dock、Reels 回圆）。认官方包 460.0.0.45.74 resources.arsc
-     * 里核对存在的弹层容器 id，不扫页面、不猜几何；空容器在
-     * UnifiedDock.hideSignalVisible 里按无子 View 排除，常驻空容器不误藏。
-     * 首页/我的左上角+ 不是 bottom_sheet 那套：拆 460 包 resources.arsc
-     * 核对，+ 菜单是 universal creation menu（layout_universal_creation_
-     * menu），装在 action sheet 里（action_sheet_fragment/
-     * action_sheet_container），菜单内有 universal_creation_menu_instants/
-     * universal_creation_menu_story_highlight。上一版只认 bottom_sheet
-     * 容器，所以评论/分享/更多能藏、左上角+ 时 Dock 还在；这版把
-     * action_sheet_container 和菜单内两个 id 一起认，任一出现且实测
-     * 显示中就全藏。
+     * 首页和 Reels 点评论区、分享、更多 Dock 都在，左上角+ 也一样；
+     * 0.2.143 补认 action_sheet/universal_creation 三个真 id 后首页
+     * 左上角+ 时 Dock 还是在，用户问「没找到？」）。判据和日志识别
+     * 都在 InstagramPlusProbe：已认 id 扩到同类 sheet 容器，认不到
+     * 的候选容器记「Instagram:加号识别」日志行（id/类名/父链/实测
+     * 位置），点 + 后按日志定位菜单实际容器，不再猜。空容器在
+     * UnifiedDock.hideSignalVisible 里按无子 View 排除，常驻空容器
+     * 不误藏；关掉弹层按正常显隐回来（首页回 Dock、Reels 回圆）。
      */
     @Override public boolean isHideSignal(View v) {
-        try {
-            int id = v.getId();
-            if (id == View.NO_ID) return false;
-            String e = v.getResources().getResourceEntryName(id);
-            return "bottom_sheet_container".equals(e)
-                    || "bottom_sheet_container_view".equals(e)
-                    || "bottom_sheet_background_container".equals(e)
-                    || "bottom_sheet_content_container".equals(e)
-                    || "clips_bottom_sheet_fragment_transaction_view".equals(e)
-                    || "compose_bottom_sheet_container".equals(e)
-                    || "transparent_bottom_sheet_container".equals(e)
-                    || "action_sheet_container".equals(e)
-                    || "universal_creation_menu_instants".equals(e)
-                    || "universal_creation_menu_story_highlight".equals(e);
-        } catch (Throwable t) {
-            return false;
-        }
+        return InstagramPlusProbe.isHideSignal(v);
     }
     @Override public boolean collapseOnHide() { return true; }
     /** Reels 收圆期间导航栏也透明（用户点名 Reels 底色去除）。 */

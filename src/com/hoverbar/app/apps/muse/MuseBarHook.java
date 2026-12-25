@@ -46,6 +46,44 @@ public final class MuseBarHook {
     private static final AtomicInteger COMPOSER_GLASS = new AtomicInteger();
     private static final AtomicInteger HOST_CHAIN_STRIPPED = new AtomicInteger();
     private static final AtomicInteger COMPOSER_RAISED = new AtomicInteger();
+    private static final AtomicInteger BG_IDENTIFIED = new AtomicInteger();
+    private static final java.util.Set<String> BG_SEEN =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
+    /**
+     * 底色日志识别（用户定：实在不行弄个日志识别）：范围外每种背景
+     * （路径+颜色+调用方）只记一行，日志直接指出底色是哪条路径、
+     * 哪个类画的，不再靠猜范围。最多记 40 种，防刷屏。
+     */
+    private static void identifyBg(String path, String colorDesc) {
+        try {
+            StringBuilder caller = new StringBuilder();
+            int shown = 0;
+            for (StackTraceElement e : new Throwable().getStackTrace()) {
+                String cn = e.getClassName();
+                if (!cn.startsWith("X.") && !cn.startsWith("X/")) continue;
+                if (caller.length() > 0) caller.append(" <- ");
+                caller.append(cn).append('.').append(e.getMethodName());
+                if (++shown >= 4) break;
+            }
+            String key = path + "|" + colorDesc + "|" + caller;
+            if (!BG_SEEN.add(key)) return;
+            if (BG_IDENTIFIED.incrementAndGet() > 40) return;
+            Glass.log("Muse:底色识别 路径=" + path + " 颜色=" + colorDesc
+                    + " 范围=栏" + inBar() + "/宿主" + inScope(IN_HOST)
+                    + "/对话框" + inScope(IN_COMPOSER)
+                    + " 调用方=" + (caller.length() == 0 ? "无X帧" : caller));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Compose Color(long) 转 #AARRGGBB（sRGB 打包时），否则报原值。 */
+    private static String colorDesc(Object v) {
+        if (!(v instanceof Long)) return String.valueOf(v);
+        long c = ((Long) v).longValue();
+        if ((c & 0x3FL) != 0L) return "非sRGB:" + c;
+        return String.format("#%08X", Long.valueOf((c >>> 32) & 0xFFFFFFFFL));
+    }
 
     /** 正在 compose 整条底栏（同线程同步嵌套）：只在这期间压格子/背景。 */
     private static final ThreadLocal<Integer> IN_BAR = new ThreadLocal<Integer>();
@@ -116,6 +154,7 @@ public final class MuseBarHook {
         hookHostScope(cl);
         hookComposerScope(cl);
         hookComposerBox(cl);
+        hookComposerBackground(cl);
         hookNavColor();
         hooked = n;
         Glass.log("Muse:底栏钩子 挂上 " + n + "/4（整条栏/单格/背景/侧栏偏移）");
@@ -277,6 +316,9 @@ public final class MuseBarHook {
                                 }
                                 return args[0];
                             }
+                            if (!inBar() && !inScope(IN_HOST) && !inScope(IN_COMPOSER)) {
+                                identifyBg("2UG.A03纯色", colorDesc(args[2]));
+                            }
                             if (inScope(IN_COMPOSER) && args[2] instanceof Long) {
                                 long glass = glassAlpha(((Long) args[2]).longValue());
                                 if (glass != ((Long) args[2]).longValue()) {
@@ -300,6 +342,25 @@ public final class MuseBarHook {
                                 Glass.log("Muse:渐变背景已剥（底色不画）");
                             }
                             return args[0];
+                        }
+                        if (MuseDockController.suppressNative()
+                                && !inBar() && !inScope(IN_HOST)
+                                && !inScope(IN_COMPOSER)) {
+                            identifyBg("2UG.A02渐变",
+                                    args[1] == null ? "null"
+                                            : args[1].getClass().getName());
+                        }
+                        // 对话框背景可能是渐变（只改纯色时真机没玻璃）：
+                        // 渐变每个色标 alpha 压到 40%，形状/方向不变。
+                        if (MuseDockController.suppressNative()
+                                && inScope(IN_COMPOSER) && args.length > 1) {
+                            Object glass = glassBrush(args[1]);
+                            if (glass != null) {
+                                args[1] = glass;
+                                if (COMPOSER_GLASS.incrementAndGet() == 1) {
+                                    Glass.log("Muse:对话框渐变背景改半透明玻璃（形状不变）");
+                                }
+                            }
                         }
                         return chain.proceed(args);
                     });
@@ -393,7 +454,7 @@ public final class MuseBarHook {
      * 只圈 A01 时建链在范围外，玻璃一直没命中（真机：对话框没玻璃）。
      */
     private static void hookComposerScope(ClassLoader cl) {
-        for (String cls : new String[]{"X.1E0", "X.1E1"}) {
+        for (String cls : new String[]{"X.1E0", "X.1E1", "X.1E7"}) {
             try {
                 Class<?> c = Class.forName(cls, false, cl);
                 int n = 0;
@@ -416,6 +477,28 @@ public final class MuseBarHook {
                 Glass.warnOnce("muse-composer-scope-" + cls,
                         "Muse:对话框玻璃范围 挂不上 类=" + cls + " " + t);
             }
+        }
+        // 简化版对话框 X/1EA.A00（内容 X/1E7）：同样进玻璃范围。
+        try {
+            Class<?> ea = Class.forName("X.1EA", false, cl);
+            for (Method m : ea.getDeclaredMethods()) {
+                if ("A00".equals(m.getName()) && m.getParameterCount() == 15) {
+                    m.setAccessible(true);
+                    Hooks.hook(m).intercept(chain -> {
+                        enter(IN_COMPOSER);
+                        try {
+                            return chain.proceed(chain.getArgs().toArray());
+                        } finally {
+                            exit(IN_COMPOSER);
+                        }
+                    });
+                    Glass.log("Muse:对话框玻璃范围 已挂 类=X.1EA");
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-composer-scope-1EA",
+                    "Muse:对话框玻璃范围 挂不上 类=X.1EA " + t);
         }
         try {
             Class<?> c = Class.forName("X.1Go", false, cl);
@@ -515,9 +598,10 @@ public final class MuseBarHook {
 
     /**
      * 对话框整框抬高 4dp，形状不变：钩通用 Box X/11v.A03，只认内容
-     * lambda 是对话框整列 X/1E0 的那一次，把 offset 放到 modifier 链
-     * 最外层整列一起抬。旧版钩 testTag=hatch-message-input，那是输入框
-     * 里面的文字层，抬的是中间消息、框体不动（真机实证），已删。
+     * 是对话框整列 X/1E0（或简化版 X/1E7）的那一次，把 offset 放到
+     * modifier 链最外层整列一起抬。内容 lambda 被 Compose 包装成
+     * X/84W（真实 lambda 在字段 A01 里，拆包实测）：上一版直接认
+     * args[2] 类名 X.1E0 永远认不到，真机对话框没抬高就是这个原因。
      * 同一次把链里已有的背景元素改半透明（玻璃），形状不动。
      */
     private static void hookComposerBox(final ClassLoader cl) {
@@ -542,7 +626,7 @@ public final class MuseBarHook {
                 Object[] args = chain.getArgs().toArray();
                 try {
                     if (args != null && args.length > 2 && args[2] != null
-                            && "X.1E0".equals(args[2].getClass().getName())
+                            && isComposerContent(args[2])
                             && MuseDockController.suppressNative()) {
                         Object modifier = args[1];
                         if (modifier != null) {
@@ -570,6 +654,78 @@ public final class MuseBarHook {
         } catch (Throwable t) {
             Glass.warnOnce("muse-composer-box-hook", "Muse:对话框整框抬高钩子 挂不上 " + t);
         }
+    }
+
+    /** Box 内容是不是对话框：直接是 X/1E0/X/1E7，或被 X/84W 包装（A01 字段）。 */
+    private static boolean isComposerContent(Object content) {
+        try {
+            Object o = content;
+            for (int i = 0; i < 3 && o != null; i++) {
+                String n = o.getClass().getName();
+                if ("X.1E0".equals(n) || "X.1E7".equals(n)) return true;
+                if (!"X.84W".equals(n)) return false;
+                java.lang.reflect.Field f = o.getClass().getField("A01");
+                f.setAccessible(true);
+                o = f.get(o);
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * 渐变 Brush 玻璃拷贝：找带 List<Color> 的字段（色标），逐个 alpha
+     * 压到 40% 后用同构造器重建；认不出结构返回 null 不乱改，日志计数
+     * 只报真改到的次数。
+     */
+    private static Object glassBrush(Object brush) {
+        try {
+            if (brush == null) return null;
+            java.lang.reflect.Field[] fields = brush.getClass().getDeclaredFields();
+            for (java.lang.reflect.Constructor<?> ctor
+                    : brush.getClass().getDeclaredConstructors()) {
+                Class<?>[] pt = ctor.getParameterTypes();
+                Object[] cargs = new Object[pt.length];
+                boolean ok = true;
+                boolean changed = false;
+                for (int i = 0; i < pt.length && ok; i++) {
+                    boolean found = false;
+                    for (java.lang.reflect.Field f : fields) {
+                        if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                        if (f.getType() != pt[i]) continue;
+                        f.setAccessible(true);
+                        Object v = f.get(brush);
+                        if (v instanceof java.util.List) {
+                            java.util.List<?> list = (java.util.List<?>) v;
+                            java.util.List<Object> copy = new java.util.ArrayList<Object>();
+                            for (Object e : list) {
+                                if (e instanceof Long) {
+                                    long g = glassAlpha(((Long) e).longValue());
+                                    if (g != ((Long) e).longValue()) changed = true;
+                                    copy.add(Long.valueOf(g));
+                                } else if (e instanceof Number) {
+                                    copy.add(e);
+                                } else {
+                                    copy.add(e);
+                                }
+                            }
+                            v = copy;
+                        }
+                        cargs[i] = v;
+                        found = true;
+                        break;
+                    }
+                    if (!found) ok = false;
+                }
+                if (ok && changed) {
+                    ctor.setAccessible(true);
+                    return ctor.newInstance(cargs);
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-glass-brush", "Muse:对话框渐变玻璃拷贝失败 " + t);
+        }
+        return null;
     }
 
     /** offset(0,-4dp) 放链最外层：整框一起抬，不只抬里面的文字。 */
@@ -644,6 +800,19 @@ public final class MuseBarHook {
                     });
             fold.setAccessible(true);
             fold.invoke(modifier, new Object(), fn);
+            if (!glass) {
+                // 链里到底有什么元素记一行：底色若不在 X.39r 里，
+                // 日志直接报出链元素类名，不用再猜。
+                StringBuilder sb = new StringBuilder();
+                for (Object e : elements) {
+                    if (sb.length() > 0) sb.append(',');
+                    sb.append(e == null ? "null" : e.getClass().getName());
+                }
+                if (BG_SEEN.add("chain|" + sb)
+                        && BG_IDENTIFIED.incrementAndGet() <= 40) {
+                    Glass.log("Muse:底色识别 modifier链元素=[" + sb + "]");
+                }
+            }
             java.util.List<Object> keep = new java.util.ArrayList<Object>();
             boolean changed = false;
             for (Object e : elements) {
@@ -716,6 +885,92 @@ public final class MuseBarHook {
         } catch (Throwable t) {
             Glass.warnOnce("muse-glass-copy", "Muse:背景元素玻璃拷贝失败 " + t);
             return null;
+        }
+    }
+
+    /**
+     * 对话框其它背景路径：X/18J.A04(Modifier,Shape,颜色) 是 background+clip，
+     * X/001.A0E(Modifier,颜色) 是纯色 background。只在对话框 compose 范围内
+     * 把颜色 alpha 压到 40%（玻璃），形状参数原样不动；范围外一律放行。
+     */
+    private static void hookComposerBackground(ClassLoader cl) {
+        try {
+            Class<?> c = Class.forName("X.18J", false, cl);
+            for (Method m : c.getDeclaredMethods()) {
+                Class<?>[] pt = m.getParameterTypes();
+                if ("A04".equals(m.getName()) && pt.length == 3
+                        && pt[0].getName().equals("X.3du") && pt[2] == long.class) {
+                    m.setAccessible(true);
+                    Hooks.hook(m).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        if (MuseDockController.suppressNative()
+                                && (inBar() || inScope(IN_HOST))) {
+                            // 底色也可能走这条 background+clip 路径：
+                            // 栏内/宿主期间一并剥，不只剥 2UG 两条。
+                            if (HOST_BG_STRIPPED.incrementAndGet() == 1) {
+                                Glass.log("Muse:宿主背景已剥（18J路径，底色不画）");
+                            }
+                            return args[0];
+                        }
+                        if (MuseDockController.suppressNative()
+                                && !inScope(IN_COMPOSER)) {
+                            identifyBg("18J.A04纯色", colorDesc(args[2]));
+                        }
+                        if (MuseDockController.suppressNative()
+                                && inScope(IN_COMPOSER) && args[2] instanceof Long) {
+                            long glass = glassAlpha(((Long) args[2]).longValue());
+                            if (glass != ((Long) args[2]).longValue()) {
+                                args[2] = Long.valueOf(glass);
+                                if (COMPOSER_GLASS.incrementAndGet() == 1) {
+                                    Glass.log("Muse:对话框背景改半透明玻璃（18J路径，形状不变）");
+                                }
+                            }
+                        }
+                        return chain.proceed(args);
+                    });
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-composer-bg-18j", "Muse:对话框背景钩子挂不上 类=X.18J " + t);
+        }
+        try {
+            Class<?> c = Class.forName("X.001", false, cl);
+            for (Method m : c.getDeclaredMethods()) {
+                Class<?>[] pt = m.getParameterTypes();
+                if ("A0E".equals(m.getName()) && pt.length == 2
+                        && pt[0].getName().equals("X.3du") && pt[1] == long.class) {
+                    m.setAccessible(true);
+                    Hooks.hook(m).intercept(chain -> {
+                        Object[] args = chain.getArgs().toArray();
+                        if (MuseDockController.suppressNative()
+                                && (inBar() || inScope(IN_HOST))) {
+                            if (HOST_BG_STRIPPED.incrementAndGet() == 1) {
+                                Glass.log("Muse:宿主背景已剥（001路径，底色不画）");
+                            }
+                            return args[0];
+                        }
+                        if (MuseDockController.suppressNative()
+                                && !inScope(IN_COMPOSER)) {
+                            identifyBg("001.A0E纯色", colorDesc(args[1]));
+                        }
+                        if (MuseDockController.suppressNative()
+                                && inScope(IN_COMPOSER) && args[1] instanceof Long) {
+                            long glass = glassAlpha(((Long) args[1]).longValue());
+                            if (glass != ((Long) args[1]).longValue()) {
+                                args[1] = Long.valueOf(glass);
+                                if (COMPOSER_GLASS.incrementAndGet() == 1) {
+                                    Glass.log("Muse:对话框背景改半透明玻璃（001路径，形状不变）");
+                                }
+                            }
+                        }
+                        return chain.proceed(args);
+                    });
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-composer-bg-001", "Muse:对话框背景钩子挂不上 类=X.001 " + t);
         }
     }
 

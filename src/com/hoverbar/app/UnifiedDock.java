@@ -86,8 +86,17 @@ public final class UnifiedDock {
          * 默认 null，其它家不变。
          */
         default int[] labelColors(View bar, List<View> cells, int selected) { return null; }
-        /** 本家隐藏信号 View（YouTube 评论 engagement_panel）：可见时 Dock 全藏。 */
+        /** 本家隐藏信号 View（YouTube 搜索/Shorts 评论层）：可见时 Dock 全藏。 */
         default boolean isHideSignal(View v) { return false; }
+        /**
+         * 本家面板信号 View（YouTube 评论面板）：面板开着时 Dock 不收圆、
+         * 跟原生走——原生栏在 Dock 就在（首页点开评论），原生栏藏 Dock
+         * 就全藏（Shorts/播放页点开评论），不靠选中格区分首页/Shorts：
+         * 两边共用同一套评论面板，靠格子区分必然一边错（2026-12-26
+         * 用户真机：首页和 Shorts 点开评论都收成圆）。默认无信号，
+         * 其它家行为不变；隐藏信号（搜索等）优先级更高，仍先全藏。
+         */
+        default boolean isNoCollapseSignal(View v) { return false; }
         /**
          * 本家收圆信号 View（YouTube 别人主页）：信号在场且原生栏藏掉时
          * Dock 收成圆，不看当前选中格——别人主页可从任意格点进去，
@@ -96,10 +105,24 @@ public final class UnifiedDock {
          */
         default boolean isCollapseSignal(View v) { return false; }
         /**
+         * 本家强制收圆信号 View（YouTube Shorts 播放根层）：信号实测显示中
+         * 就收成圆，不看选中格、也不等原生栏 visibility 变藏——首页里
+         * 点 Shorts 入口进播放页时选中格仍停在首页，底层 PivotBar 也可能
+         * 仍是 VISIBLE，只是被播放页盖住。评论/搜索隐藏信号仍优先全藏。
+         * 默认无信号，其它家行为不变。
+         */
+        default boolean isForceCollapseSignal(View v) { return false; }
+        /**
+         * 原生栏显隐连父层一起跟（YouTube PivotBar 在
+         * bottom_bar_container 里，宿主可能只藏父层、不藏 PivotBar
+         * 本身）：开了的家 hostVisible 按 bar.isShown() 实测，父层
+         * setVisibility 也触发同步。默认关，其它家仍只看栏本身。
+         */
+        default boolean followBarAncestors() { return false; }
+        /**
          * 隐藏信号只在选中这格时才算数；-1 = 哪格都算。
-         * YouTube 不再限定格：从首页点进 Shorts 时选中格还停在首页，
-         * 限定 Shorts 格会把评论信号挡掉、Dock 只收成圆（2026-12-26
-         * 用户真机）；改靠 Shorts 专属评论层 id 区分，见 YoutubeSpec。
+         * YouTube 评论不再靠限定格区分（首页/Shorts 共用评论面板，
+         * 靠格子区分必然一边错），改走 isNoCollapseSignal 跟原生。
          */
         default int hideSignalTab() { return -1; }
         /**
@@ -141,6 +164,12 @@ public final class UnifiedDock {
     /** 本家收圆信号 View（判据在 Spec，如 YouTube 别人主页）：在场且原生藏栏时收圆。 */
     private static final Set<View> COLLAPSE_SIGNALS =
             Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
+    /** 本家面板信号 View（判据在 Spec，如 YouTube 评论面板）：开着时不收圆、跟原生。 */
+    private static final Set<View> NO_COLLAPSE_SIGNALS =
+            Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
+    /** 本家强制收圆信号 View（判据在 Spec，如 YouTube Shorts 根层）：显示中就收圆。 */
+    private static final Set<View> FORCE_COLLAPSE_SIGNALS =
+            Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
 
     private static final class Holder {
         View bar;
@@ -152,7 +181,10 @@ public final class UnifiedDock {
         boolean hostVisible = true;
         boolean collapsed;
         boolean externalHidden;
+        boolean panelSignalLogged;
+        String visibilityStateLogged = "";
         boolean applying;
+        int origVisibility = View.VISIBLE;
         float origAlpha = 1f;
         Drawable origBg;
         int origHeight = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -238,6 +270,12 @@ public final class UnifiedDock {
             synchronized (COLLAPSE_SIGNALS) {
                 if (COLLAPSE_SIGNALS.remove(v)) syncAllVisibility();
             }
+            synchronized (NO_COLLAPSE_SIGNALS) {
+                if (NO_COLLAPSE_SIGNALS.remove(v)) syncAllVisibility();
+            }
+            synchronized (FORCE_COLLAPSE_SIGNALS) {
+                if (FORCE_COLLAPSE_SIGNALS.remove(v)) syncAllVisibility();
+            }
         });
     }
 
@@ -308,6 +346,50 @@ public final class UnifiedDock {
         return false;
     }
 
+    /** v 是已登记强制收圆信号或其子层（只往上走 16 层）。 */
+    private static boolean isForceCollapseSignalOrDescendant(View v) {
+        synchronized (FORCE_COLLAPSE_SIGNALS) {
+            if (FORCE_COLLAPSE_SIGNALS.isEmpty()) return false;
+            View cur = v;
+            for (int i = 0; i < 16 && cur != null; i++) {
+                if (FORCE_COLLAPSE_SIGNALS.contains(cur)) return true;
+                Object p = cur.getParent();
+                cur = p instanceof View ? (View) p : null;
+            }
+            return false;
+        }
+    }
+
+    /** v 是已登记强制收圆信号的祖先（播放页预挂、打开时只显示祖先）。 */
+    private static boolean isForceCollapseSignalAncestor(View v) {
+        if (!(v instanceof ViewGroup)) return false;
+        synchronized (FORCE_COLLAPSE_SIGNALS) {
+            if (FORCE_COLLAPSE_SIGNALS.isEmpty()) return false;
+            for (View sig : FORCE_COLLAPSE_SIGNALS) {
+                View cur = sig;
+                for (int i = 0; i < 32 && cur != null; i++) {
+                    Object par = cur.getParent();
+                    cur = par instanceof View ? (View) par : null;
+                    if (cur == v) return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private static boolean forceCollapseSignalVisible() {
+        synchronized (FORCE_COLLAPSE_SIGNALS) {
+            for (View v : FORCE_COLLAPSE_SIGNALS) {
+                // isShown 连祖先一起看：Shorts 页预挂在隐藏祖先里时不误收圆；
+                // 首页点进 Shorts 后根层真显示，立刻收圆，不等选中格变化。
+                if (v != null && v.isAttachedToWindow() && v.isShown()
+                        && (!(v instanceof ViewGroup)
+                                || ((ViewGroup) v).getChildCount() > 0)) return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean hideSignalVisible() {
         synchronized (HIDE_SIGNALS) {
             for (View v : HIDE_SIGNALS) {
@@ -319,6 +401,49 @@ public final class UnifiedDock {
                         && v.isShown()
                         && (!(v instanceof ViewGroup)
                                 || ((ViewGroup) v).getChildCount() > 0)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** v 是已登记面板信号或其子层（只往上走 16 层；没登记信号直接否）。 */
+    private static boolean isNoCollapseSignalOrDescendant(View v) {
+        synchronized (NO_COLLAPSE_SIGNALS) {
+            if (NO_COLLAPSE_SIGNALS.isEmpty()) return false;
+            View cur = v;
+            for (int i = 0; i < 16 && cur != null; i++) {
+                if (NO_COLLAPSE_SIGNALS.contains(cur)) return true;
+                Object p = cur.getParent();
+                cur = p instanceof View ? (View) p : null;
+            }
+            return false;
+        }
+    }
+
+    /** v 是已登记面板信号的祖先（面板预挂在层级里、开时只把祖先显示出来）。 */
+    private static boolean isNoCollapseSignalAncestor(View v) {
+        if (!(v instanceof ViewGroup)) return false;
+        synchronized (NO_COLLAPSE_SIGNALS) {
+            if (NO_COLLAPSE_SIGNALS.isEmpty()) return false;
+            for (View sig : NO_COLLAPSE_SIGNALS) {
+                View cur = sig;
+                for (int i = 0; i < 32 && cur != null; i++) {
+                    Object par = cur.getParent();
+                    cur = par instanceof View ? (View) par : null;
+                    if (cur == v) return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private static boolean noCollapseSignalVisible() {
+        synchronized (NO_COLLAPSE_SIGNALS) {
+            for (View v : NO_COLLAPSE_SIGNALS) {
+                // 评论面板根层在布局里初始 GONE、打开才显示，isShown
+                // 连祖先一起看就是面板开没开；不要求有子 View——面板
+                // 先显示、内容后填的那一帧也不能先收成圆再藏。
+                if (v != null && v.isAttachedToWindow() && v.isShown()) return true;
             }
         }
         return false;
@@ -353,12 +478,26 @@ public final class UnifiedDock {
                     if (self instanceof View) {
                         Holder h = HOLDERS.get(self);
                         if (h != null && !h.applying) syncVisibility(h);
+                        // YouTube 宿主可能只藏 bottom_bar_container 父层：
+                        // 父层显隐变了也要同步，hostVisible 按 isShown 实测。
+                        if (spec != null && spec.followBarAncestors()) {
+                            for (Holder ah : new ArrayList<>(HOLDERS.values())) {
+                                if (ah != null && ah != h && !ah.applying
+                                        && isAncestorOf((View) self, ah.bar)) {
+                                    syncVisibility(ah);
+                                }
+                            }
+                        }
                         // 信号本身或它里面的子层显隐变了都要复查：弹层
                         // 容器常驻、开时只把内容子层显示出来，信号自己
                         // 的 visibility 不变，不复查 Dock 就不藏。
                         if (isHideSignalOrDescendant((View) self)
                                 || isHideSignalAncestor((View) self)
-                                || isCollapseSignalOrDescendant((View) self)) {
+                                || isCollapseSignalOrDescendant((View) self)
+                                || isForceCollapseSignalOrDescendant((View) self)
+                                || isForceCollapseSignalAncestor((View) self)
+                                || isNoCollapseSignalOrDescendant((View) self)
+                                || isNoCollapseSignalAncestor((View) self)) {
                             syncAllVisibility();
                         }
                     }
@@ -478,6 +617,17 @@ public final class UnifiedDock {
         } catch (Throwable ignored) {}
     }
 
+    /** ancestor 是不是 v 的祖先（只往上走 32 层，不扫页面）。 */
+    private static boolean isAncestorOf(View ancestor, View v) {
+        View cur = v;
+        for (int i = 0; i < 32 && cur != null; i++) {
+            Object p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+            if (cur == ancestor) return true;
+        }
+        return false;
+    }
+
     private static Holder holderOfCell(View v) {
         // 格子可能在内层容器里（腾讯先锋 TabLayout）：往上走几层认栏，不扫页面。
         View cur = v;
@@ -561,6 +711,38 @@ public final class UnifiedDock {
         } else if (isCollapseSignalOrDescendant(v)) {
             syncAllVisibility();
         }
+        if (spec != null && spec.isForceCollapseSignal(v)) {
+            synchronized (FORCE_COLLAPSE_SIGNALS) { FORCE_COLLAPSE_SIGNALS.add(v); }
+            int sel = -1;
+            for (Holder h : HOLDERS.values()) if (h != null) { sel = h.selected; break; }
+            String sigId = "?";
+            try { sigId = v.getResources().getResourceEntryName(v.getId()); }
+            catch (Throwable ignored) {}
+            boolean showing = forceCollapseSignalVisible();
+            Glass.log(spec.label() + ":强制收圆信号出现 id=" + sigId + " 选中格=" + sel
+                    + " 实测显示中=" + showing
+                    + (showing ? "，Dock 收成圆" : "，还没显示不收圆"));
+            syncAllVisibility();
+        } else if (isForceCollapseSignalOrDescendant(v)) {
+            syncAllVisibility();
+        }
+        if (spec != null && spec.isNoCollapseSignal(v)) {
+            synchronized (NO_COLLAPSE_SIGNALS) { NO_COLLAPSE_SIGNALS.add(v); }
+            int sel = -1;
+            for (Holder h : HOLDERS.values()) if (h != null) { sel = h.selected; break; }
+            String sigId = "?";
+            try { sigId = v.getResources().getResourceEntryName(v.getId()); }
+            catch (Throwable ignored) {}
+            boolean showing = noCollapseSignalVisible();
+            int kids = v instanceof ViewGroup ? ((ViewGroup) v).getChildCount() : -1;
+            Glass.log(spec.label() + ":评论面板信号出现 id=" + sigId + " 选中格=" + sel
+                    + " 实测显示中=" + showing + " 子View=" + kids
+                    + (showing ? "，Dock 跟原生不收圆" : "，还没显示不影响显隐"));
+            syncAllVisibility();
+        } else if (isNoCollapseSignalOrDescendant(v)) {
+            // 面板先空着挂上、内容子层后填进来：填进来这一刻复查。
+            syncAllVisibility();
+        }
         Holder existing = HOLDERS.get(v);
         if (existing != null) {
             syncVisibility(existing);
@@ -620,7 +802,8 @@ public final class UnifiedDock {
         h.bar = bar;
         h.act = act;
         h.decor = (ViewGroup) decorView;
-        h.hostVisible = bar.getVisibility() == View.VISIBLE;
+        h.hostVisible = measuredHostVisible(bar);
+        h.origVisibility = bar.getVisibility();
         h.origAlpha = bar.getAlpha();
         h.origBg = bar.getBackground();
         ViewGroup.LayoutParams lp = bar.getLayoutParams();
@@ -1280,7 +1463,11 @@ public final class UnifiedDock {
             }
             h.bar.setAlpha(h.origAlpha);
             h.bar.setBackground(h.origBg);
-            h.bar.setVisibility(h.hostVisible ? View.VISIBLE : View.GONE);
+            // 连父层跟显隐的家：父层藏着不等于栏本身 GONE，
+            // 拆除时还栏自己原来的 visibility，不替宿主改。
+            h.bar.setVisibility(spec != null && spec.followBarAncestors()
+                    ? h.origVisibility
+                    : (h.hostVisible ? View.VISIBLE : View.GONE));
         } catch (Throwable ignored) {
         } finally {
             h.applying = false;
@@ -1310,9 +1497,40 @@ public final class UnifiedDock {
 
     // ------------------------------------------------------------------ 显隐
 
+    /** 原生栏实测显隐：开了 followBarAncestors 的家连父层一起看。 */
+    private static boolean measuredHostVisible(View bar) {
+        if (spec != null && spec.followBarAncestors()) return bar.isShown();
+        return bar.getVisibility() == View.VISIBLE;
+    }
+
+    private static void collapseDock(Holder h) {
+        h.collapsed = true;
+        if (spec != null && spec.transparentNavOnCollapse()) {
+            applyTransparentNav(h);
+        }
+        showDock(h);
+        applyGeometry(h);
+        h.layer.setFeedCollapsed(true);
+    }
+
+    private static void logVisibilityState(Holder h, String state,
+            boolean forceCollapse, boolean panelOpen) {
+        if (spec == null || !spec.followBarAncestors()) return;
+        String sig = state + "/" + h.hostVisible + "/" + h.selected + "/"
+                + forceCollapse + "/" + collapseSignalVisible() + "/" + panelOpen;
+        if (sig.equals(h.visibilityStateLogged)) return;
+        h.visibilityStateLogged = sig;
+        Glass.log(spec.label() + ":显隐实测 Dock=" + state
+                + " 原生栏=" + (h.hostVisible ? "显示" : "藏")
+                + " 选中格=" + h.selected
+                + " Shorts根层=" + forceCollapse
+                + " 别人主页信号=" + collapseSignalVisible()
+                + " 评论面板=" + panelOpen);
+    }
+
     private static void syncVisibility(Holder h) {
         if (!h.live || h.layer == null) return;
-        h.hostVisible = h.bar.getVisibility() == View.VISIBLE;
+        h.hostVisible = measuredHostVisible(h.bar);
         if (h.externalHidden) {
             // 本家机制要求全藏（如 Instagram Reels 文案展开）：Dock 和挡板
             // 都藏，收圆状态不动，解除后走下面正常显隐回来。
@@ -1323,35 +1541,64 @@ public final class UnifiedDock {
         if (hideSignalVisible()
                 && (spec == null || spec.hideSignalTab() < 0
                         || h.selected == spec.hideSignalTab())) {
-            // 限定格的评论面板开着（YouTube 只 Shorts）：Dock 全藏（不收圆），
-            // 面板关掉走下面正常显隐回来。首页同名面板不进这里，跟原生走。
+            // 隐藏信号开着（YouTube 搜索/Shorts 评论层）：Dock 全藏（不收圆），
+            // 关掉走下面正常显隐回来。评论面板走下面的跟原生分支。
             h.collapsed = false;
             h.layer.setFeedCollapsed(false);
+            logVisibilityState(h, "全藏(隐藏信号)", forceCollapseSignalVisible(),
+                    noCollapseSignalVisible());
             h.layer.view().setVisibility(View.GONE);
             if (h.shield != null) h.shield.setVisibility(View.GONE);
             return;
         }
-        if (h.hostVisible) {
+        boolean forceCollapse = forceCollapseSignalVisible();
+        boolean panelOpen = noCollapseSignalVisible();
+        if (spec != null && panelOpen != h.panelSignalLogged) {
+            h.panelSignalLogged = panelOpen;
+            Glass.log(spec.label() + ":评论面板" + (panelOpen ? "开" : "关")
+                    + " 原生栏=" + (h.hostVisible ? "显示" : "藏")
+                    + " 选中格=" + h.selected
+                    + (panelOpen
+                            ? (forceCollapse || !h.hostVisible
+                                    ? "，Dock 全藏不收圆" : "，Dock 跟原生显示不收圆")
+                            : "，Dock 恢复正常显隐"));
+        }
+        if (panelOpen && (forceCollapse || !h.hostVisible)) {
+            // 评论面板开着、原生栏藏着（Shorts/播放页）：Dock 全藏，
+            // 不许收成圆；面板关掉走下面正常显隐回来（Shorts 回圆、
+            // 首页上滑回圆）。原生栏在时（首页点开评论）走 hostVisible
+            // 分支 Dock 照常显示，同样不收圆。
+            h.collapsed = false;
+            h.layer.setFeedCollapsed(false);
+            restoreNavOnly(h);
+            logVisibilityState(h, "全藏(评论面板)", forceCollapse, panelOpen);
+            h.layer.view().setVisibility(View.GONE);
+            if (h.shield != null) h.shield.setVisibility(View.GONE);
+            return;
+        }
+        if (forceCollapse) {
+            // Shorts 播放页在场就收圆：首页点入口进来选中格仍是首页、
+            // 底层原生栏可能仍 VISIBLE，都不影响；评论/搜索已在上面全藏。
+            collapseDock(h);
+            logVisibilityState(h, "收圆(Shorts)", forceCollapse, panelOpen);
+        } else if (h.hostVisible) {
             hideNativeBar(h);
             h.collapsed = false;
             h.layer.setFeedCollapsed(false);
             showDock(h);
             applyGeometry(h);
             refreshSoon(h);
+            logVisibilityState(h, "显示", forceCollapse, panelOpen);
             if (!h.verified) verifyMount(h);
         } else if (canCollapse(h)) {
-            // 全屏视频：原生藏栏，Dock 收成左下角圆（动画在渲染层）。
-            h.collapsed = true;
-            if (spec != null && spec.transparentNavOnCollapse()) {
-                applyTransparentNav(h);
-            }
-            showDock(h);
-            applyGeometry(h);
-            h.layer.setFeedCollapsed(true);
+            // 首页上滑/别人主页滚动藏栏：Dock 收成左下角圆（动画在渲染层）。
+            collapseDock(h);
+            logVisibilityState(h, "收圆(原生藏栏)", forceCollapse, panelOpen);
         } else {
             h.collapsed = false;
             h.layer.setFeedCollapsed(false);
             restoreNavOnly(h);
+            logVisibilityState(h, "全藏(跟原生)", forceCollapse, panelOpen);
             h.layer.view().setVisibility(View.GONE);
             if (h.shield != null) h.shield.setVisibility(View.GONE);
         }

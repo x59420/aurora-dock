@@ -1,6 +1,7 @@
 // Adapted from Kyant0/AndroidLiquidGlass catalog LiquidBottomTabs (Apache 2.0):
 // container/sample/capsule layers, springs and effects follow the original.
-// Drag gestures sit on the selected capsule only, as in the original.
+// Drag gestures sit on the selected capsule only, as in the original,
+// except named hosts that opt into whole-bar long-press drag below.
 // Retained adaptations (user-confirmed): repeat-tap on current tab callbacks
 // host, host brand accent colour,
 // avatar tab, hide-glass setting, no-blur fallback,
@@ -21,7 +22,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
@@ -41,7 +43,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -68,6 +73,7 @@ import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
@@ -109,10 +115,10 @@ fun LiquidBottomTabs(
     /** 选中胶囊表面色透明度；默认 0.1，调低透图标原色（QQ 动态格）。 */
     capsuleSurfaceAlpha: Float = 0.1f,
     /**
-     * 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目点名，默认关）：
-     * 原版只拖选中胶囊那一格，手指不在胶囊上长按拖高亮不动；
-     * 开了整条 Dock 长按后高亮按手指位置走、松手切落点格，
-     * 胶囊自己的即时拖动手势停用免得两套打架，点按切页不变。
+     * 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目/YouTube/Instagram
+     * 点名，默认关）：原版只拖选中胶囊那一格，手指不在胶囊上长按
+     * 拖高亮不动；开了整条 Dock 长按后高亮按手指位置走、松手切
+     * 落点格，胶囊自己的即时拖动手势停用免得两套打架，点按不变。
      */
     longPressDragWholeBar: Boolean = false,
     content: @Composable RowScope.((Int) -> Unit, Float, Float) -> Unit
@@ -264,35 +270,119 @@ fun LiquidBottomTabs(
         }
 
 
-        // 整条长按拖动手势（腾讯先锋/丝目）：挂主 Row（手指落在非选中格）
-        // 和选中胶囊（手指落在胶囊上时事件只进胶囊那层、进不了 Row）
-        // 两处，同一套逻辑：长按后高亮按手指累计位移走，松手切落点格。
-        // fromPosition=true 时起点按手指落点格算（整条任意格长按，
-        // 高亮先跟到手指下）；false 时起点是胶囊当前值。
-        fun Modifier.wholeBarLongPressDrag(fromPosition: Boolean): Modifier =
+        // 整条长按拖动手势（四家点名）：只挂主 Row 一处，整条 Dock
+        // 任意一格（含选中格，胶囊是盖在上面的兄弟层、触摸照样进
+        // 主 Row）长按后高亮按手指位置走，松手切落点格。
+        // 不能用 detectDragGesturesAfterLongPress：它等的是没被消费
+        // 的按下，而每格 clickable 先把按下消费掉，长按永远触发不
+        // 了（2026-12-26 四家真机长按还是不跟手根因）。这里在
+        // Initial pass（clickable 消费之前）看事件：按下先不抢、
+        // 普通点按照常切页。灵敏度（2026-12-26 四家点名）：不等
+        // 系统长按时间（约 400ms），停够 180ms 就接管；横向拖出
+        // 一小段也立刻接管，不因手指先动就取消；接管后胶囊按手指
+        // 绝对位置直跟（snapValue，不走弹簧滞后）。之后移动和
+        // 松手在 Initial pass 消费掉，clickable 不再补发点击。
+        fun Modifier.wholeBarLongPressDrag(): Modifier =
             if (!longPressDragWholeBar || collapsed) this
-            else this.pointerInput(tabsCount, fromPosition) {
-                var startValue = currentIndex.toFloat()
-                var accumulatedPx = 0f
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { offset ->
-                        draggedPx = 0f
-                        accumulatedPx = 0f
-                        startValue = if (fromPosition && tabWidthNow > 0f) {
-                            val raw = offset.x / tabWidthNow - 0.5f
-                            (if (isLtr) raw else (tabsCount - 1) - raw)
-                                .fastCoerceIn(0f, (tabsCount - 1).toFloat())
-                        } else {
-                            dampedDragAnimation.targetValue
+            else this.pointerInput(tabsCount) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(
+                        requireUnconsumed = false,
+                        pass = PointerEventPass.Initial
+                    )
+                    var lastPosition = down.position
+                    var longPressed = true
+                    // 180ms 就接管：系统长按时间太钝，手指按住拖
+                    // 半天高亮才动。普通点按在 180ms 内抬起，不受影响。
+                    withTimeoutOrNull(180L) {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes
+                                .firstOrNull { it.id == down.id }
+                            if (change == null ||
+                                change.changedToUpIgnoreConsumed() ||
+                                !change.pressed
+                            ) {
+                                longPressed = false
+                                break
+                            }
+                            lastPosition = change.position
+                            val dx = change.position.x - down.position.x
+                            val dy = change.position.y - down.position.y
+                            // 横向先拖出一小段：立刻接管跟手指，
+                            // 不再像以前那样一动就取消长按。
+                            if (abs(dx) > viewConfiguration.touchSlop * 0.75f &&
+                                abs(dx) > abs(dy)
+                            ) {
+                                break
+                            }
+                            // 纵向滑出太多（上滑收起等）：不抢手势。
+                            if (abs(dy) > viewConfiguration.touchSlop * 2.5f &&
+                                abs(dy) > abs(dx)
+                            ) {
+                                longPressed = false
+                                break
+                            }
                         }
-                        onDraggingChanged(true)
-                        dampedDragAnimation.press()
-                        dampedDragAnimation.updateValue(startValue)
-                    },
-                    onDragEnd = {
-                        val targetIndex = dampedDragAnimation.targetValue
+                    }
+                    if (!longPressed) return@awaitEachGesture
+
+                    draggedPx = 0f
+                    // 胶囊中心直接对手指绝对位置（扣掉 Row 左侧 4dp
+                    // 内边距），不按累计位移慢慢追。
+                    fun valueAt(position: Offset): Float {
+                        if (tabWidthNow <= 0f) return currentIndex.toFloat()
+                        val raw = (position.x - 4f.dp.toPx()) / tabWidthNow - 0.5f
+                        return (if (isLtr) raw else (tabsCount - 1) - raw)
+                            .fastCoerceIn(0f, (tabsCount - 1).toFloat())
+                    }
+                    var dragValue = valueAt(lastPosition)
+                    onDraggingChanged(true)
+                    dampedDragAnimation.press()
+                    dampedDragAnimation.snapValue(dragValue)
+
+                    var cancelled = false
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes
+                            .firstOrNull { it.id == down.id }
+                        if (change == null) {
+                            cancelled = true
+                            break
+                        }
+                        if (change.changedToUpIgnoreConsumed() ||
+                            !change.pressed
+                        ) {
+                            change.consume()
+                            break
+                        }
+                        val dragAmount = change.positionChange()
+                        if (dragAmount != Offset.Zero) {
+                            change.consume()
+                            draggedPx += dragAmount.x
+                            // 绝对位置直跟：事件合并/丢帧也不丢位移，
+                            // 胶囊不走弹簧滞后，手指到哪高亮到哪。
+                            dragValue = valueAt(change.position)
+                            dampedDragAnimation.snapValue(dragValue)
+                            animationScope.launch {
+                                offsetAnimation.snapTo(
+                                    offsetAnimation.value + dragAmount.x
+                                )
+                            }
+                        }
+                    }
+
+                    if (cancelled) {
+                        onDraggingChanged(false)
+                        dampedDragAnimation.updateValue(currentIndex.toFloat())
+                        dampedDragAnimation.release()
+                    } else {
+                        // 落点按手指最后位置算，不等 snapTo 协程跑完
+                        // 才更新的动画 targetValue，快拖快松也不丢格。
+                        val targetIndex = dragValue
                             .roundToInt().coerceIn(0, tabsCount - 1)
-                        wholeBarDragEndAt = android.os.SystemClock.uptimeMillis()
+                        wholeBarDragEndAt =
+                            android.os.SystemClock.uptimeMillis()
                         wholeBarDragEndIndex = targetIndex
                         if (currentIndex != targetIndex) {
                             currentIndex = targetIndex
@@ -301,34 +391,11 @@ fun LiquidBottomTabs(
                         onDraggingChanged(false)
                         dampedDragAnimation.updateValue(targetIndex.toFloat())
                         dampedDragAnimation.release()
-                        animationScope.launch {
-                            offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
-                        }
-                    },
-                    onDragCancel = {
-                        onDraggingChanged(false)
-                        dampedDragAnimation.updateValue(currentIndex.toFloat())
-                        dampedDragAnimation.release()
-                        animationScope.launch {
-                            offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
-                        }
-                    },
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        accumulatedPx += dragAmount.x
-                        if (tabWidthNow > 0f) {
-                            dampedDragAnimation.updateValue(
-                                (startValue + accumulatedPx / tabWidthNow *
-                                    if (isLtr) 1f else -1f)
-                                    .fastCoerceIn(0f, (tabsCount - 1).toFloat())
-                            )
-                        }
-                        draggedPx += dragAmount.x
-                        animationScope.launch {
-                            offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
-                        }
                     }
-                )
+                    animationScope.launch {
+                        offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                    }
+                }
             }
 
         Row(
@@ -378,7 +445,7 @@ fun LiquidBottomTabs(
                 .height(containerHeight)
                 .fillMaxWidth()
                 .padding(4f.dp)
-                .wholeBarLongPressDrag(fromPosition = true),
+                .wholeBarLongPressDrag(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CompositionLocalProvider(LocalContentColor provides tabContentColor) {
@@ -476,9 +543,10 @@ fun LiquidBottomTabs(
                             if (collapsed) Modifier
                             else (interactiveHighlight?.gestureModifier ?: Modifier)
                                 .then(
-                                    if (longPressDragWholeBar) {
-                                        Modifier.wholeBarLongPressDrag(fromPosition = false)
-                                    } else dampedDragAnimation.modifier
+                                    // 整条长按拖只挂主 Row 一处，胶囊不再
+                                    // 挂第二套，免得两套同时拖、双重回调。
+                                    if (longPressDragWholeBar) Modifier
+                                    else dampedDragAnimation.modifier
                                 )
                         )
                         .drawBackdrop(
@@ -538,8 +606,8 @@ fun LiquidBottomTabs(
                         .then(
                             when {
                                 collapsed -> Modifier
-                                longPressDragWholeBar ->
-                                    Modifier.wholeBarLongPressDrag(fromPosition = false)
+                                // 整条长按拖只挂主 Row 一处（见上）。
+                                longPressDragWholeBar -> Modifier
                                 else -> dampedDragAnimation.modifier
                             }
                         )

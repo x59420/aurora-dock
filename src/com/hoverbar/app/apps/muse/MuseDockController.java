@@ -79,23 +79,26 @@ public final class MuseDockController {
     }
 
     /**
-     * 图标+文字一起推给渲染层：未选中=原生线框图、选中/拖动=原生实心图
-     * （setTabFills），文字色按玻璃深浅显式给（选中全色、未选中七成），
-     * 不再让文字跟着未着色的黑图标主色走（深色下黑字压黑玻璃=没文字）。
+     * 只推图标：Muse 原生底栏没有文字，Dock 不许编造标签
+     * （0.2.145/0.2.146 误加文字，用户真机纠正原生没文字，已删）。
+     * 未选中=原生线框图、选中/拖动=原生实心图（setTabFills）。
      */
+    private static final String[] NO_LABELS = new String[]{"", "", "", "", ""};
+
     private static void pushTabs(Holder h) {
         if (h == null || h.layer == null) return;
         try {
             if (h.act == null) {
-                h.layer.setTabs(labelsSnapshot(), new Bitmap[5], h.selected);
+                h.layer.setTabs(NO_LABELS, new Bitmap[5], h.selected);
                 return;
             }
             boolean dark = isDark(h.act);
-            h.layer.setTabs(labelsSnapshot(), officialIcons(h.act, false), h.selected);
+            h.layer.setAppearance(false, dark ? 2 : 1);
+            h.layer.setTabs(NO_LABELS, officialIcons(h.act, false), h.selected);
             h.layer.setTabFills(officialIcons(h.act, true), null);
-            h.layer.setSelectedLabelColor(dark ? 0xFFFFFFFF : 0xFF161616);
-            h.layer.setUnselectedLabelColor(dark ? 0xB3FFFFFF : 0xB3161616);
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-push-tabs", "Muse:Dock图标推送失败 " + t);
+        }
     }
 
     private static boolean isDark(Activity act) {
@@ -143,45 +146,11 @@ public final class MuseDockController {
     private static final java.util.concurrent.atomic.AtomicBoolean SPACE_LOGGED =
             new java.util.concurrent.atomic.AtomicBoolean();
 
-    private static String labelOfTab(Object tab) {
-        try {
-            String name = ((Enum<?>) tab).name();
-            if ("CHAT".equals(name)) return "对话";
-            if ("FEED".equals(name)) return "动态";
-            if ("IDEAS".equals(name)) return "构想";
-            if ("GOALS".equals(name)) return "目标";
-            if ("LIBRARY".equals(name)) return "资料库";
-            if ("CONNECTIONS".equals(name)) return "Muse互联";
-            if ("CONNECTORS".equals(name)) return "连接器";
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    /** 当前 Dock 标签（按原生格子顺序实测更新，space 格用原生标签）。 */
-    private static final String[] LABELS = MuseAssets.tabLabels();
-
-    private static String[] labelsSnapshot() {
-        synchronized (LABELS) { return LABELS.clone(); }
-    }
-
-    private static void noteLabel(int pos, String label) {
-        if (label == null || label.isEmpty() || pos < 0 || pos >= LABELS.length) return;
-        boolean changed;
-        synchronized (LABELS) {
-            changed = !label.equals(LABELS[pos]);
-            if (changed) LABELS[pos] = label;
-        }
-        if (changed) {
-            Glass.log("Muse:第" + (pos + 1) + "格原生标签=" + label + " Dock标签同步");
-            pushTabs(CURRENT);
-        }
-    }
-
-    /** 每格图标/文字签名：变了才重推渲染层，避免每轮 compose 重建位图。 */
+    /** 每格图标签名：变了才重推渲染层，避免每轮 compose 重建位图。 */
     private static final String[] CELL_SIG = new String[5];
 
     private static void noteCellVisual(int pos, Cell c) {
-        String sig = c.tabName + "|" + c.label + "|" + c.selectedIconRes
+        String sig = c.tabName + "|" + c.selectedIconRes
                 + "|" + c.unselectedIconRes + "|" + (c.spaceClick != null);
         boolean changed;
         synchronized (CELL_SIG) {
@@ -189,8 +158,8 @@ public final class MuseDockController {
             if (changed) CELL_SIG[pos] = sig;
         }
         if (changed) {
-            Glass.log("Muse:第" + (pos + 1) + "格原生图标文字 tab=" + c.tabName
-                    + " 标签=" + c.label + " 线框图=" + c.unselectedIconRes
+            Glass.log("Muse:第" + (pos + 1) + "格原生图标 tab=" + c.tabName
+                    + " 线框图=" + c.unselectedIconRes
                     + " 实心图=" + c.selectedIconRes);
             pushTabs(CURRENT);
         }
@@ -221,7 +190,6 @@ public final class MuseDockController {
             c.tab = args[4];
             c.fn = args[7];
             c.fn2 = args[8];
-            c.label = labelOfTab(args[4]);
             // 图标认这一格自己的原生 tab 枚举字段（selectedIconRes/
             // unselectedIconRes，拆包 X/1DA 实测），不按位置套固定顺序：
             // 自定义 tab/置顶后位置和 tab 对不上，套固定顺序图标就是错的。
@@ -230,7 +198,6 @@ public final class MuseDockController {
             c.unselectedIconRes = intField(args[4], "unselectedIconRes");
             c.selected = Boolean.TRUE.equals(args[12]);
             synchronized (CELLS) { CELLS[pos] = c; }
-            noteLabel(pos, c.label);
             noteCellVisual(pos, c);
             if (c.selected && acceptSelected(pos)) {
                 applySelected(CURRENT, pos);
@@ -290,7 +257,6 @@ public final class MuseDockController {
             }
             c.tabName = "SPACE";
             synchronized (CELLS) { CELLS[pos] = c; }
-            noteLabel(pos, c.label);
             noteCellVisual(pos, c);
             if (SPACE_LOGGED.compareAndSet(false, true)) {
                 Glass.log("Muse:第" + (pos + 1) + "格是space格 标签=" + c.label
@@ -369,9 +335,9 @@ public final class MuseDockController {
     /**
      * 官方图标：每格用自己原生 tab 的图标资源（线框/实心两态），
      * 运行时取宿主原图，不自绘。还没记到格子时才按默认顺序兜底；
-     * space 格原生是头像图、没有图标资源，宁可只显文字也不套错图标。
+     * space 格原生是头像图、没有图标资源，不套错图标（原生也没文字）。
      * 原图不带色（原生靠 Compose tint 着色），直接画是黑的：
-     * 深色玻璃上图标和跟着主色走的文字都看不见，所以按玻璃深浅着色，
+     * 深色玻璃上黑图标看不见，所以按玻璃深浅着色，
      * 选中全色、未选中七成，和原生两态口径一致。
      */
     private static Bitmap[] officialIcons(Activity act, boolean filled) {
@@ -524,7 +490,15 @@ public final class MuseDockController {
             return;
         }
         synchronized (ALL) {
-            if (ALL.containsKey(act)) return;
+            Holder existing = ALL.get(act);
+            if (existing != null) {
+                // 回前台（onResume 每次都调 attach）：已有 Dock 不重挂，
+                // 但把图标重推一遍（原生没文字，只推图标）。
+                CURRENT = existing;
+                existing.act = act;
+                pushTabs(existing);
+                return;
+            }
         }
         try {
             final View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
@@ -623,6 +597,8 @@ public final class MuseDockController {
                             && (v.getVisibility() == View.VISIBLE || !nativeVisible)
                             && v.getWidth() > 0 && v.getHeight() > 0;
                     if (ok) {
+                        // 玻璃真画出来后再推一遍图标。
+                        pushTabs(h);
                         Glass.log("Muse:Dock 已挂上(验真通过) 玻璃=" + fl.getClass().getSimpleName()
                                 + " 格数=" + MuseAssets.tabs() + " 回调已记=" + cellsRecorded() + "/5"
                                 + " pill背景剥=" + MuseBarHook.bgStripped() + "次"
@@ -632,7 +608,7 @@ public final class MuseDockController {
                                 + " 对话框玻璃=" + MuseBarHook.composerGlass() + "次"
                                 + " 对话框整框抬=" + MuseBarHook.composerRaised() + "次"
                                 + " 导航栏色=" + navColorHex(act)
-                                + " 图标文字=" + java.util.Arrays.toString(labelsSnapshot()));
+                                + " 文字=无（原生没文字）");
                         com.hoverbar.app.Evidence.ok("替换", 0L, "attach", "Muse 钩子底栏");
                     } else if (++checks < 90 && h.live) {
                         v.postOnAnimation(this);
