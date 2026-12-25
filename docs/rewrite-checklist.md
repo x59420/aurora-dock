@@ -56,7 +56,10 @@
 | 支付宝 | `AlipayChrome` 锚底控件抬高整套（`raiseAnchoredControls` 等） | 控制器内扫描/轮询待删 |
 | 中国电信 | `TelecomChrome` 锚底控件抬高整套 | 控制器内扫描/轮询待删 |
 
-还剩抬高的家：快手、番茄、淘宝、Instagram（已恒不抬，代码未删）、抖音（DouyinPageLogic）、丝目。
+0.2.107 追加：快手（`liftCouponStrip` / `liftControls` / `liftMallBackTop` / 守卫与记账整套）、
+抖音（`DouyinPageLogic` 控件抬高整段 + 控制器调用点）已删。
+
+还剩抬高的家：番茄、淘宝、Instagram（已恒不抬，代码未删）、丝目。
 
 ## 本轮（0.2.105）已落地
 

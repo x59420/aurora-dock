@@ -1125,7 +1125,6 @@ public final class DouyinDockController {
                 } else {
                     DouyinSelfMask.restore(h.bar);
                 }
-                DouyinPageLogic.restoreControls();
                 DouyinPageLogic.restoreChrome();
                 h.manualExpand = false;
                 if (h.feedCollapsed) {
@@ -1155,8 +1154,7 @@ public final class DouyinDockController {
                     } else {
                         DouyinSelfMask.restore(h.bar);
                     }
-                    DouyinPageLogic.restoreControls();
-                    DouyinPageLogic.restoreChrome();
+                        DouyinPageLogic.restoreChrome();
                     String stopDiag = "评论/聊天区控件抬高全停 已还原 抬高=0"
                             + " 评论锁存=" + h.commentHidden
                             + " 聊天锁存=" + h.chatHidden;
@@ -1236,15 +1234,6 @@ public final class DouyinDockController {
                     ? DouyinPageLogic.clearBottomBand(decor, h.bar) : "";
             // 诊断不再拼整段页面状态：日志行500字截断把控件明细
             // 截没了，看不到哪几个容器反复进出。只留格/视频页/明细。
-            String raiseDiag = "格=" + h.shownSelected + " 视频页=" + videoPage
-                    + " " + paveDiag
-                    + " " + DouyinPageLogic.applyControls(
-                    decor, h.bar, h.dockTopPx, videoPage);
-            if (!raiseDiag.equals(h.lastRaiseDiag)) {
-                h.lastRaiseDiag = raiseDiag;
-                Glass.log("抖音:控件抬高 " + raiseDiag);
-                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise", raiseDiag);
-            }
             if (now - h.lastTabsAt >= 500L) {
                 h.lastTabsAt = now;
                 if (h.tabs.isEmpty() || h.bar == null
@@ -1485,7 +1474,6 @@ public final class DouyinDockController {
         if (h == null) return;
         h.live = false;
         removeFrameDriver(h);
-        DouyinPageLogic.restoreControls();
         DouyinPageLogic.restoreChrome();
         removeGuard(h);
         if (h.layer != null) {

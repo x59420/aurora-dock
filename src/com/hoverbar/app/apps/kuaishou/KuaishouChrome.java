@@ -60,15 +60,12 @@ public final class KuaishouChrome {
     private KuaishouChrome() {}
 
     private static final class State {
-        final WeakHashMap<View, Float> lifted = new WeakHashMap<View, Float>();
         boolean layoutHooked;
         boolean preDrawHooked;
         long lastScanAt;
         String bandSig = "";
         String liftSig = "";
         String scanSig = "";
-        String stripSig = "";
-        final WeakHashMap<View, Float> stripLifted = new WeakHashMap<View, Float>();
         // 装着底栏的整宽包装层（日志 ConstraintLayout 1280x248）：宿主切频道
         // 就把底色写回来，200ms 轮询摘一次 = 底色闪、Dock 忽隐忽现。
         // 登记后绘制前每帧摘，画出来之前就是干净的。
@@ -90,10 +87,6 @@ public final class KuaishouChrome {
         boolean mallTailOrigClip;
         int mallTailApplied = -1;
         String mallTailSig = "";
-        /** 商城回顶钮布局边距原值（bottomMargin 抬法记账）。 */
-        final WeakHashMap<View, Integer> mallTopMarginOrig =
-                new WeakHashMap<View, Integer>();
-        String mallTopSig = "";
     }
 
     /** 商城尾距容器登记表：控制器通用归零查这里豁免，不再守卫对抗。 */
@@ -314,15 +307,6 @@ public final class KuaishouChrome {
                                         if (w.getForeground() != null) w.setForeground(null);
                                     }
                                 }
-                                for (java.util.Map.Entry<View, Float> e
-                                        : new ArrayList<java.util.Map.Entry<View, Float>>(
-                                                st.lifted.entrySet())) {
-                                    View v = e.getKey();
-                                    if (v != null && e.getValue() != null
-                                            && v.getTranslationY() < -e.getValue() - 2f) {
-                                        v.setTranslationY(-e.getValue());
-                                    }
-                                }
                                 return true;
                             }
                         });
@@ -429,7 +413,6 @@ public final class KuaishouChrome {
                 // 滚动容器正中判据。我的页整段不扫、不抬，只还原已抬
                 // 控件；底栏底色仍由控制器底栏外壳清扫处理。
                 restoreMallTail(st);
-                restoreLifted(st);
                 String msig = "mine/" + probe;
                 if (!msig.equals(st.liftSig)) {
                     st.liftSig = msig;
@@ -455,8 +438,6 @@ public final class KuaishouChrome {
                 return;
             }
             clearChannelBand(root, bar, dockTop, d, st);
-            liftCouponStrip(root, bar, dockTop, d, st);
-            liftControls(root, bar, dockTop, d, st);
         } catch (Throwable ignored) {
         }
     }
@@ -1047,136 +1028,6 @@ public final class KuaishouChrome {
         return false;
     }
 
-    /**
-     * 商城底部领券条（领190元…立即领取）：整宽底栏被 isControl 的
-     * 全宽排除挡住、又被底色清除当真底栏保留，所以一直压在 Dock 下。
-     * 按领券语义认整宽横条，固定抬到 Dock 上方 4dp（单次实测幂等）。
-     * 横条原生不透明、本体背景保留（2026-12-18 用户纠正，此前摘掉
-     * 变透明）；只摘比横条高出一截的包装层白底，Dock 后透内容。
-     * 绘制前守卫防宿主刷回 translationY 出现升起过程。
-     */
-    private static void liftCouponStrip(ViewGroup root, ViewGroup bar, int dockTop,
-                                        float d, State st) {
-        int rootW = root.getWidth(), rootH = root.getHeight();
-        int targetBottom = dockTop - (int) (4f * d);
-        View best = null;
-        ArrayDeque<View> stack = new ArrayDeque<View>();
-        stack.add(root);
-        int budget = 9000;
-        int[] loc = new int[2];
-        while (!stack.isEmpty() && budget-- > 0) {
-            View v = stack.pollLast();
-            v.getLocationInWindow(loc);
-            if (v != root && (loc[0] + v.getWidth() <= 0 || loc[0] >= rootW)) continue;
-            if (v instanceof ViewGroup && v != bar) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.add(g.getChildAt(i));
-            }
-            if (v == root || v == bar || !v.isShown()) continue;
-            if (v.getWidth() < rootW * 0.85f) continue;
-            if (v.getHeight() < 28f * d || v.getHeight() > 100f * d) continue;
-            int bottom = rawBottom(v);
-            if (bottom < rootH - 24f * d || bottom > rootH + 8f * d) continue;
-            if (containsView(v, bar) || containsView(bar, v)) continue;
-            if (!hasCouponText(v)) continue;
-            // 取最矮的整宽层（横条本体），不取更高包装层。
-            if (best == null || v.getHeight() < best.getHeight()) best = v;
-        }
-        HashSet<View> matched = new HashSet<View>();
-        int lift = 0;
-        if (best != null) {
-            lift = rawBottom(best) - targetBottom;
-            if (lift > 0) {
-                KuaishouLayoutGuard.ownTranslationY(best, 0f, -lift);
-                if (best.getTranslationY() != -lift) best.setTranslationY(-lift);
-                st.stripLifted.put(best, (float) lift);
-                matched.add(best);
-                guardStrip(best, -lift);
-                // 横条原生不透明（2026-12-18 用户截图纠正）：本体背景
-                // 不摘、已摘的还原；只摘比横条高出一截的包装层——那层
-                // 白底延伸到 Dock 后才是白带。等高包装层可能是横条的
-                // 不透明背板，同样保留。
-                KuaishouSelfMask.restoreBackground(best);
-                // 卡片不透明底可能是子层画的（日志本体 bg=0）：子树里
-                // 被底带清扫摘掉的背景一并还原，卡片恢复原生不透明。
-                KuaishouSelfMask.restoreBackgroundsUnder(best);
-                // 整棵登记保护+移出 bandWrappers：只还原不注销，绘制前
-                // 直摘下一帧又摘且不记原值，横条永久透明（0.2.54 实锤）。
-                KuaishouSelfMask.protectCouponTree(best);
-                st.bandWrappers.remove(best);
-                View cur = best.getParent() instanceof View
-                        ? (View) best.getParent() : null;
-                for (int hop = 0; hop < 4 && cur != null; hop++) {
-                    if (cur.getHeight() > best.getHeight() + 24f * d
-                            && cur.getHeight() <= 320f * d
-                            && !containsView(cur, bar)) {
-                        KuaishouSelfMask.guardBackground(cur);
-                        st.bandWrappers.put(cur, Boolean.TRUE);
-                    } else if (cur.getHeight() <= best.getHeight() + 24f * d
-                            && !containsView(cur, bar)) {
-                        // 与卡片等高的祖先是卡片背板，不是底色带：
-                        // 摘了卡片就变透明，还原不透明（原生如此）。
-                        KuaishouSelfMask.restoreBackground(cur);
-                        KuaishouSelfMask.protectCouponView(cur);
-                        st.bandWrappers.remove(cur);
-                    }
-                    ViewParent parent = cur.getParent();
-                    cur = parent instanceof View ? (View) parent : null;
-                    if (cur == root) break;
-                }
-            }
-        }
-        ArrayList<View> restore = new ArrayList<View>();
-        for (View v : st.stripLifted.keySet()) {
-            if (!matched.contains(v)) restore.add(v);
-        }
-        for (View v : restore) {
-            Float prev = st.stripLifted.remove(v);
-            STRIP_GUARD.remove(v);
-            KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.TRANSLATION_Y);
-            if (prev != null && v.getTranslationY() != 0f) {
-                v.setTranslationY(v.getTranslationY() + prev.floatValue());
-            }
-        }
-        String sig = (best == null ? 0 : 1) + "@" + lift + "/" + targetBottom;
-        if (!sig.equals(st.stripSig)) {
-            st.stripSig = sig;
-            Glass.log("Dock:快手商城领券条上抬=" + (best == null ? 0 : 1)
-                    + " 量=" + lift + " target=" + targetBottom
-                    + " 本体bg=" + (best != null && best.getBackground() != null ? 1 : 0)
-                    + " 高=" + (best == null ? 0 : best.getHeight()));
-            if (best != null) {
-                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
-                        "快手商城领券条 控件=" + best.getClass().getSimpleName()
-                                + " 量=" + lift + " target=" + targetBottom);
-            }
-        }
-    }
-
-    private static final WeakHashMap<View, Float> STRIP_GUARD =
-            new WeakHashMap<View, Float>();
-
-    /** 绘制前写回期望位移：出现即在抬高位，无升起过程。 */
-    private static void guardStrip(final View strip, float ty) {
-        boolean first = !STRIP_GUARD.containsKey(strip);
-        STRIP_GUARD.put(strip, ty);
-        if (!first) return;
-        try {
-            strip.getViewTreeObserver().addOnPreDrawListener(
-                    new android.view.ViewTreeObserver.OnPreDrawListener() {
-                        @Override public boolean onPreDraw() {
-                            Float want = STRIP_GUARD.get(strip);
-                            if (want != null && strip.isShown()
-                                    && strip.getTranslationY() < want.floatValue() - 2f) {
-                                strip.setTranslationY(want.floatValue());
-                            }
-                            return true;
-                        }
-                    });
-        } catch (Throwable ignored) {
-        }
-    }
-
     private static boolean hasCouponText(View v) {
         int budget = 200;
         ArrayDeque<View> queue = new ArrayDeque<View>();
@@ -1198,349 +1049,6 @@ public final class KuaishouChrome {
             }
         }
         return false;
-    }
-
-    /**
-     * 控件固定抬高：种子（底边压进 Dock 带）+ 横向重叠且纵向相邻成组同量，
-     * 组内最下底边固定在 Dock 上方 4dp，间距不变、出现即在抬高位。
-     * 收集窗必须盖住整条右侧竖列（头像/赞/评论/分享/收藏/唱片，底边
-     * 跨度约 400dp）：旧窗只有目标线往上 80dp，只有最下几个进组被抬、
-     * 上面的没抬，下半截撞进上半截（用户截图分享与收藏图标计数重叠）。
-     * 窗放宽到 440dp，80dp 以上的链成员只认窄控件（竖列项），宽卡片/
-     * 文案块不靠链带抬；组里没有压进 Dock 带的种子就不抬（lift<4dp 跳过），
-     * 高处无关控件不会被带走。
-     */
-    private static void liftControls(ViewGroup root, ViewGroup bar, int dockTop,
-                                     float d, State st) {
-        int rootW = root.getWidth(), rootH = root.getHeight();
-        int targetBottom = dockTop - (int) (4f * d);
-        int nearTop = targetBottom - (int) (440f * d);
-        int seedTop = targetBottom - (int) (80f * d);
-        ArrayList<View> cands = new ArrayList<View>();
-        ArrayDeque<View> stack = new ArrayDeque<View>();
-        stack.add(root);
-        int budget = 9000;
-        int[] loc = new int[2];
-        boolean mallPage = false;
-        while (!stack.isEmpty() && budget-- > 0) {
-            View v = stack.pollLast();
-            v.getLocationInWindow(loc);
-            if (v != root && (loc[0] + v.getWidth() <= 0 || loc[0] >= rootW)) continue;
-            // 商城卡片保持抬高（2026-12-20 用户定：卡片抬高没问题，
-            // 问题是变透明、原生不透明）。上一轮整页不抬撤回：商城
-            // 控件照常抬，改的是抬起的卡片/祖先不摘背景（见下）。
-            String cn = v.getClass().getSimpleName();
-            if (cn.contains("MerchantHome") || cn.contains("MallRoot")) {
-                mallPage = true;
-            }
-            if (v != root && v != bar && v.isShown()
-                    && isControl(v, root, bar, targetBottom, nearTop, seedTop, rootH, d)) {
-                cands.add(v);
-                continue; // 最外层命中不再下钻，防子控件二次抬高
-            }
-            if (v instanceof ViewGroup && v != bar) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.add(g.getChildAt(i));
-            }
-        }
-        // 单次实测快照：成组/抬高量全用同一份未抬几何，不逐对重测
-        // （窗放宽后候选变多，逐对 getLocationInWindow 又慢又可能
-        // 测到宿主动画中间位、组内量不一致）。
-        int n = cands.size();
-        int[] lefts = new int[n];
-        int[] bottoms = new int[n];
-        for (int i = 0; i < n; i++) {
-            View v = cands.get(i);
-            v.getLocationInWindow(loc);
-            lefts[i] = loc[0];
-            bottoms[i] = loc[1] + v.getHeight() - (int) v.getTranslationY();
-        }
-        // 成组：横向重叠且纵向相邻（间距 ≤32dp）的候选同组，
-        // 组抬高量 = 组内最下未抬底边 − 目标线，间距不变。
-        int[] group = new int[n];
-        for (int i = 0; i < n; i++) group[i] = i;
-        for (int i = 0; i < n; i++) {
-            for (int j = i + 1; j < n; j++) {
-                boolean xOverlap = lefts[i] < lefts[j] + cands.get(j).getWidth()
-                        && lefts[j] < lefts[i] + cands.get(i).getWidth();
-                int gap = Math.max(
-                        (bottoms[j] - cands.get(j).getHeight()) - bottoms[i],
-                        (bottoms[i] - cands.get(i).getHeight()) - bottoms[j]);
-                if (xOverlap && gap <= 32f * d) union(group, i, j);
-            }
-        }
-        HashSet<View> matched = new HashSet<View>();
-        HashSet<Integer> liftedGroups = new HashSet<Integer>();
-        int liftedCount = 0;
-        int liftSample = 0;
-        int topLiftedBottom = Integer.MAX_VALUE;
-        for (int i = 0; i < n; i++) {
-            int lift = 0;
-            for (int j = 0; j < n; j++) {
-                if (find(group, j) != find(group, i)) continue;
-                lift = Math.max(lift, bottoms[j] - targetBottom);
-            }
-            if (lift < 4f * d) continue;
-            if (lift > 120f * d) lift = (int) (120f * d);
-            View v = cands.get(i);
-            // 绝对设定恒钉目标线。旧条件 ty <= -lift+24dp 在 ty=0
-            // （原生位）时恒假（lift>24dp 时右边为负），量算出来却
-            // 从没写进 translationY，控件一直停在原生位被 Dock 压着
-            // （拼多多同坑，日志量在变、位置没动）。只有宿主明显下沉
-            // 隐藏（ty 正向 >24dp）才不硬拽回，记账保留待其回来；
-            // 点击小位移直接压回，不跑高。
-            if (v.getTranslationY() <= 24f * d) {
-                // 守卫登记（第7项）：控件抬高位移登记；宿主明显下沉
-                // 隐藏（ty>24dp）时注销放行，回来扫描重新登记。
-                KuaishouLayoutGuard.ownTranslationY(v, 0f, -lift);
-                if (v.getTranslationY() != -lift) {
-                    v.setTranslationY(-lift);
-                }
-            } else {
-                KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.TRANSLATION_Y);
-            }
-            st.lifted.put(v, (float) lift);
-            matched.add(v);
-            liftedGroups.add(find(group, i));
-            liftedCount++;
-            liftSample = lift;
-            topLiftedBottom = Math.min(topLiftedBottom, bottoms[i]);
-            // 精选控件底色（用户 2026-12-17，按抖音视频区方法）：
-            // 抖音那边控件抬高不带底色——控件容器/底色带层登记后
-            // 每泵复摘背景/前景，宿主写回绘制前就没了。快手此前
-            // 只 translationY 抬控件，容器自带的渐变/实底跟着一起
-            // 上去（或留在 Dock 后成一条带）。照抖音：抬起的控件
-            // 容器（叶子图标不动，圆形底是图标本体）+ 整宽矮祖先
-            // 层（底部信息区 scrim 一类）guardBackground 预登记
-            // 逐帧摘，只摘 drawable 不碰 alpha/子 View/点击。
-            if (mallPage) {
-                // 商城卡片保持抬高且不透明：抬起的卡片本体+子层背景
-                // 不摘、已摘的还原（原生不透明，摘了文字压商品图上）。
-                KuaishouSelfMask.restoreBackground(v);
-                KuaishouSelfMask.restoreBackgroundsUnder(v);
-                if (hasCouponText(v)) {
-                    KuaishouSelfMask.protectCouponTree(v);
-                    st.bandWrappers.remove(v);
-                }
-            } else if (v instanceof ViewGroup && !isContentCard(v, bar, d)) {
-                KuaishouSelfMask.guardBackground(v);
-            }
-            ViewParent anc = v.getParent();
-            for (int hop = 0; hop < 4 && anc instanceof View; hop++) {
-                View a = (View) anc;
-                if (a == root || a == bar) break;
-                if (a.getWidth() >= rootW * 0.8f
-                        && a.getHeight() <= 320f * d
-                        && !containsView(a, bar)
-                        && !isContentCard(a, bar, d)) {
-                    if (mallPage) {
-                        // 商城卡片祖先可能是卡片背板，摘了卡片变透明。
-                        KuaishouSelfMask.restoreBackground(a);
-                        if (hasCouponText(a)) {
-                            KuaishouSelfMask.protectCouponView(a);
-                            st.bandWrappers.remove(a);
-                        }
-                    } else {
-                        KuaishouSelfMask.guardBackground(a);
-                        st.bandWrappers.put(a, Boolean.TRUE);
-                    }
-                }
-                anc = a.getParent();
-            }
-        }
-        // 商城回顶部按钮半截——新法（不原样加回旧几何认钮）：只认
-        // 语义（类名/描述/id 含回顶/backtop/totop/顶部）的可点钮，
-        // 抬法改布局 bottomMargin（宿主显隐动画走 translationY 时
-        // 不打架、位置由布局恒定）；父级是滚动容器或无边距参数时
-        // 才退回 translationY 记账。认不到只打近失诊断（右缘窄可点
-        // 件类名/描述），不按几何猜着抬别的钮。
-        if (mallPage) {
-            liftMallBackTop(root, bar, targetBottom, rootW, rootH, d, st, matched);
-        } else {
-            restoreMallTop(st);
-        }
-        // 不再命中的还原：只有 translationY 还是我们写的值才归零。
-        // 宿主已重置/回收复用（ty 变了）就别再加 prev——旧写法
-        // ty+prev 会把已归位的控件再往下推一截，压到下面控件上。
-        ArrayList<View> restore = new ArrayList<View>();
-        for (java.util.Map.Entry<View, Float> e : st.lifted.entrySet()) {
-            if (!matched.contains(e.getKey())) restore.add(e.getKey());
-        }
-        restoreViews(st, restore);
-        String sig = liftedCount + "@" + targetBottom + "/" + n
-                + "/" + liftedGroups.size() + "/" + liftSample;
-        if (!sig.equals(st.liftSig)) {
-            st.liftSig = sig;
-            StringBuilder candNames = new StringBuilder();
-            for (int i = 0; i < n && candNames.length() < 100; i++) {
-                candNames.append(cands.get(i).getClass().getSimpleName())
-                        .append(' ');
-            }
-            Glass.log("Dock:快手控件上抬=" + liftedCount + " 候选=" + n
-                    + " 组=" + liftedGroups.size()
-                    + " 量=" + liftSample + " dockTop=" + dockTop
-                    + " target=" + targetBottom
-                    + " 最上底边=" + (topLiftedBottom == Integer.MAX_VALUE
-                            ? -1 : topLiftedBottom)
-                    + " 类=" + candNames);
-            if (liftedCount > 0) {
-                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
-                        "快手控件上抬=" + liftedCount + " 量=" + liftSample
-                                + " target=" + targetBottom
-                                + " 明细=" + candNames.toString().trim());
-            }
-        }
-    }
-
-
-    private static void liftMallBackTop(ViewGroup root, ViewGroup bar,
-            int targetBottom, int rootW, int rootH, float d, State st,
-            HashSet<View> matched) {
-        View cand = null;
-        String near = "";
-        ArrayDeque<View> stack = new ArrayDeque<View>();
-        stack.add(root);
-        int budget = 9000;
-        int[] loc = new int[2];
-        while (!stack.isEmpty() && budget-- > 0) {
-            View v = stack.pollLast();
-            if (v == null || v == bar) continue;
-            if (v.getClass().getName().startsWith("com.hoverbar.app")) continue;
-            if (v != root && v.getVisibility() == View.GONE) continue;
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = g.getChildCount() - 1; i >= 0; i--) stack.add(g.getChildAt(i));
-            }
-            if (v == root || !v.isShown() || !v.isClickable()) continue;
-            int w = v.getWidth(), h = v.getHeight();
-            // 尺寸窗口放宽到 16~120dp：快手商城回顶钮有 40dp 小圆钮和带文字的
-            // 长条两种形态，旧的 20~96dp 会把长条直接筛掉（用户报「被 Dock 挡一半」）。
-            if (w < 16f * d || w > 120f * d || h < 16f * d || h > 120f * d) continue;
-            v.getLocationInWindow(loc);
-            if (loc[0] + w < rootW * 0.7f) continue;
-            int rawB = loc[1] + h - (int) v.getTranslationY();
-            // 已用边距抬到位的钮底边=目标线，不因不压带被判不命中
-            // 又还原沉回去（抬/还原循环闪）。
-            if ((rawB <= targetBottom
-                    && !st.mallTopMarginOrig.containsKey(v))
-                    || rawB > rootH + 8f * d) continue;
-            if (containsView(v, bar) || containsView(bar, v)) continue;
-            CharSequence desc = v.getContentDescription();
-            // 资源 id 也是语义（2026-12-23）：回顶钮越来越多是纯图标 + android:id，
-            // 既没有 contentDescription 也没有能看懂的类名，只按前两者会一直认不到。
-            String idName = "";
-            try {
-                if (v.getId() != View.NO_ID) {
-                    idName = v.getResources().getResourceEntryName(v.getId());
-                }
-            } catch (Throwable ignored) {
-            }
-            String sem = (desc == null ? "" : desc.toString())
-                    + " " + idName + " " + v.getClass().getSimpleName();
-            String semLow = sem.toLowerCase(java.util.Locale.ROOT);
-            boolean semantic = sem.contains("回顶") || sem.contains("顶部")
-                    || semLow.contains("backtop") || semLow.contains("totop")
-                    || semLow.contains("back_top") || semLow.contains("to_top");
-            if (!semantic) {
-                if (near.length() < 140 && loc[0] + w >= rootW * 0.85f
-                        && !hasInteractiveContent(v)) {
-                    near += v.getClass().getSimpleName()
-                            + "[" + (desc == null ? "" : desc) + "]"
-                            + w + "x" + h + "@" + rawB + " ";
-                }
-                continue;
-            }
-            cand = v;
-            break;
-        }
-        if (cand == null) {
-            restoreMallTop(st);
-            String sig = "none|" + near;
-            if (!sig.equals(st.mallTopSig)) {
-                st.mallTopSig = sig;
-                Glass.log("Dock:快手商城回顶钮 语义未认到 近失=" + near);
-            }
-            return;
-        }
-        int[] cl = new int[2];
-        cand.getLocationInWindow(cl);
-        int rawB = cl[1] + cand.getHeight() - (int) cand.getTranslationY();
-        int lift = Math.min(rawB - targetBottom, (int) (120f * d));
-        Integer appliedOrig = st.mallTopMarginOrig.get(cand);
-        if (appliedOrig != null
-                && cand.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-            // 已抬实例：lift 以已施加边距为准保持，不按抬后底边重算成 0。
-            lift = ((ViewGroup.MarginLayoutParams) cand.getLayoutParams())
-                    .bottomMargin - appliedOrig.intValue();
-        }
-        ViewParent par = cand.getParent();
-        boolean parentScroll = par instanceof View
-                && isScrollContainer((View) par);
-        ViewGroup.LayoutParams lp = cand.getLayoutParams();
-        if (!parentScroll && lp instanceof ViewGroup.MarginLayoutParams
-                && lift > 0) {
-            ViewGroup.MarginLayoutParams mp =
-                    (ViewGroup.MarginLayoutParams) lp;
-            Integer orig = st.mallTopMarginOrig.get(cand);
-            if (orig == null) {
-                orig = Integer.valueOf(mp.bottomMargin);
-                st.mallTopMarginOrig.put(cand, orig);
-            }
-            int want = orig.intValue() + lift;
-            if (mp.bottomMargin != want) {
-                mp.bottomMargin = want;
-                cand.setLayoutParams(mp);
-            }
-            matched.add(cand);
-            String sig = "margin/" + cand.getClass().getSimpleName()
-                    + "/" + lift;
-            if (!sig.equals(st.mallTopSig)) {
-                st.mallTopSig = sig;
-                Glass.log("Dock:快手商城回顶钮 布局边距抬 类="
-                        + cand.getClass().getSimpleName()
-                        + " lift=" + lift + " 底边目标=" + targetBottom);
-            }
-        } else if (lift > 0) {
-            // 父级滚动容器/无边距参数：translationY 记账抬（语义认钮
-            // 仍是新判据），还原走 st.lifted 既有路。
-            if (cand.getTranslationY() <= 24f * d) {
-                KuaishouLayoutGuard.ownTranslationY(cand, 0f, -lift);
-                if (cand.getTranslationY() != -lift) {
-                    cand.setTranslationY(-lift);
-                }
-            }
-            st.lifted.put(cand, (float) lift);
-            matched.add(cand);
-            String sig = "ty/" + cand.getClass().getSimpleName() + "/" + lift;
-            if (!sig.equals(st.mallTopSig)) {
-                st.mallTopSig = sig;
-                Glass.log("Dock:快手商城回顶钮 位移抬(父级滚动/无边距) 类="
-                        + cand.getClass().getSimpleName() + " lift=" + lift);
-            }
-        }
-    }
-
-    /** 商城回顶钮边距还原原值。 */
-    private static void restoreMallTop(State st) {
-        if (st.mallTopMarginOrig.isEmpty()) return;
-        for (java.util.Map.Entry<View, Integer> e
-                : new ArrayList<java.util.Map.Entry<View, Integer>>(
-                        st.mallTopMarginOrig.entrySet())) {
-            View v = e.getKey();
-            try {
-                ViewGroup.LayoutParams lp = v.getLayoutParams();
-                if (lp instanceof ViewGroup.MarginLayoutParams) {
-                    ViewGroup.MarginLayoutParams mp =
-                            (ViewGroup.MarginLayoutParams) lp;
-                    if (mp.bottomMargin != e.getValue().intValue()) {
-                        mp.bottomMargin = e.getValue().intValue();
-                        v.setLayoutParams(mp);
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        st.mallTopMarginOrig.clear();
     }
 
     /**
@@ -1570,26 +1078,7 @@ public final class KuaishouChrome {
         }
         st.bandWrappers.clear();
         restoreMallTail(st);
-        restoreLifted(st);
         return restored;
-    }
-
-    /** 已抬控件全部还原原生位（精选恢复原生/我的页不抬时用）。 */
-    private static void restoreLifted(State st) {
-        restoreMallTop(st);
-        if (st.lifted.isEmpty()) return;
-        restoreViews(st, new ArrayList<View>(st.lifted.keySet()));
-    }
-
-    private static void restoreViews(State st, ArrayList<View> restore) {
-        for (View v : restore) {
-            Float prev = st.lifted.remove(v);
-            KuaishouLayoutGuard.release(v, KuaishouLayoutGuard.TRANSLATION_Y);
-            if (prev != null
-                    && Math.abs(v.getTranslationY() + prev.floatValue()) <= 2f) {
-                v.setTranslationY(0f);
-            }
-        }
     }
 
     /**

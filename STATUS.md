@@ -1,5 +1,26 @@
 # HoverBar 状态
 
+## 0.2.107（2026-12-25）按钮抬高整套删除（第二批：快手、抖音）
+
+### 改了什么
+
+- **快手**：`KuaishouChrome` 删掉 `liftCouponStrip`（商城领券条抬高）、`liftControls`（控件组成组抬高）、
+  `liftMallBackTop`（商城回顶钮 bottomMargin 抬高）、`guardStrip` / `STRIP_GUARD`、`restoreMallTop` /
+  `restoreLifted` / `restoreViews` 与 `st.lifted` / `stripLifted` / `mallTopMarginOrig` 记账；
+  `scan()` 不再调这两个抬高入口，绘制前不再写回位移。
+- **抖音**：`DouyinPageLogic` 删掉「控件抬高」整段（`RAISED` / `RAISED_MARGIN_MODE` / `RAISED_MISS` /
+  `applyControls` / `restoreControls` / `restoreOne` / `marginOf` / `setMargin` 等）；`DouyinDockController`
+  不再每帧调 `applyControls`、不再打「控件抬高」诊断与 `hook:raise` 证据，二级页/评论/摘除路径不再调 `restoreControls`。
+- 本批只动抬高相关代码；玻璃 / 图标 / 角标 / 显隐判据与其它逻辑未改。
+- 版本 0.2.106 → 0.2.107（versionCode 307）。
+
+### 还没做（整批仍未完成，如实）
+
+- 抬高原先剩下的：番茄（右下悬浮列表）、淘宝（领券条 / 购物车结算栏）、Instagram（`classifyRaise` 残留，已恒不抬）、
+  丝目（首页卡片层抬高）。
+- 22 家原生钩子重写、扫描/几何判据零残留、京东只留三件、18 家复制控制器收敛：仍未做。
+- 真机验证：无真机，一条未验。
+
 ## 0.2.106（2026-12-25）按钮抬高整套删除（第一批 8 家）
 
 ### 改了什么
