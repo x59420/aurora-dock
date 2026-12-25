@@ -35,25 +35,16 @@ public final class TaobaoChrome {
     private static final WeakHashMap<Activity, Long> TB_FEED_PROBE = new WeakHashMap<Activity, Long>();
     private static boolean TB_CART_LOGGED = false;
     /** 领券容器实例：换了新容器（横条刚出现）绘制前立刻认条，不等节流。 */
-    private static final WeakHashMap<Activity, View> TB_COUPON_CONTAINER = new WeakHashMap<Activity, View>();
-    private static final WeakHashMap<Activity, Integer> TB_COUPON_SIG = new WeakHashMap<Activity, Integer>();
     private static boolean TB_FAST_IN = false;
-    private static boolean TB_COUPON_LOGGED = false;
     /** 领券横条期望 translationY / 原始底边：宿主入场动画或重排刷掉位移时同帧写回。 */
-    private static final WeakHashMap<View, Float> TB_COUPON_WANTED = new WeakHashMap<View, Float>();
-    private static final WeakHashMap<View, Integer> TB_COUPON_ORIG = new WeakHashMap<View, Integer>();
     /** 领券横条目标底边：守卫按当前布局底边动态算位移钉底边，不钉死位移。
      * 日志实证布局底边在 2616/2798 间跳（差一个栏高），钉死位移时底边跟着跳。 */
-    private static final WeakHashMap<View, Integer> TB_COUPON_DESIRED_BOTTOM =
-            new WeakHashMap<View, Integer>();
-    private static final WeakHashMap<View, Boolean> TB_COUPON_GUARDED = new WeakHashMap<View, Boolean>();
     private static long TB_DIAG_LAST = 0L;
     /** decor 布局监听已挂（同帧守卫：新出现的横条/购物车根在这一帧绘制前就抬好）。 */
     private static final WeakHashMap<Activity, Boolean> TB_LAYOUT_HOOKED =
             new WeakHashMap<Activity, Boolean>();
     private static boolean TB_IN_APPLY = false;
     private static String TB_DIAG_CART = "未认到";
-    private static String TB_DIAG_COUPON = "未认到";
     private static long TB_CART_PROBE_LAST = 0L;
     // 购物车铺底记账：只记宿主原值，切走完整还原。不锁存期望高、不守卫改高。
     /** feed 原始 lp.height / 下内边距。 */
@@ -124,52 +115,9 @@ public final class TaobaoChrome {
     /** 绘制前快道：只做便宜的钉位/认新条，全量扫描仍走节流的 applyInternal。 */
     private static void fastPinBeforeDraw(Activity act, ViewGroup bar, int origBarH) {
         if (TB_FAST_IN || TB_IN_APPLY) return;
-        // 视频格保留原生：领券钉位快道停（购物车铺底在下面照常，
-        // 它只认购物车根）。领券段单独跳过靠 strip 目标已摘（restoreCoupon）。
-        boolean videoPage = onVideoPage(bar);
         TB_FAST_IN = true;
         try {
-            // 领券：已认到的条钉底边；容器换新实例 = 横条刚出现，立刻认条抬好。
-            WeakReference<View> ref = videoPage ? null : TB_COUPON.get(act);
-            View strip = ref == null ? null : ref.get();
-            float d = act.getResources().getDisplayMetrics().density;
             View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
-            if (strip != null && strip.isAttachedToWindow() && stripSane(strip, d)
-                    && TB_COUPON_DESIRED_BOTTOM.containsKey(strip)) {
-                pinCouponBottom(strip);
-            } else if (!videoPage && strip != null && strip.isAttachedToWindow()
-                    && stripSane(strip, d)) {
-                // 条还在但目标被摘过（进出视频格/还原后）：绘制前立刻重认钉好，
-                // 不等 80/200ms 节流的 applyInternal，先沉底一帧再跳上去。
-                try { adjustTaobaoCoupon(act, bar, origBarH); } catch (Throwable ignored) {}
-            } else if (!videoPage && decor instanceof ViewGroup
-                    && (strip == null || !strip.isAttachedToWindow())) {
-                // 容器引用缓存住不每帧全树 findViewById；容器换新实例、或同容器
-                // 子数/高度变了（横条后塞进来）才绘制前重认。
-                View container = TB_COUPON_CONTAINER.get(act);
-                if (container == null || !container.isAttachedToWindow()) {
-                    int id = 0;
-                    try {
-                        id = act.getResources().getIdentifier(
-                                "homepage_pop_view", "id", act.getPackageName());
-                    } catch (Throwable ignored) {
-                    }
-                    container = id == 0 ? null : decor.findViewById(id);
-                    if (container != null) TB_COUPON_CONTAINER.put(act, container);
-                }
-                if (container != null && container.isAttachedToWindow()) {
-                    int sig = container.getHeight();
-                    if (container instanceof ViewGroup) {
-                        sig = sig * 131 + ((ViewGroup) container).getChildCount();
-                    }
-                    Integer prevSig = TB_COUPON_SIG.get(act);
-                    if (prevSig == null || prevSig.intValue() != sig) {
-                        TB_COUPON_SIG.put(act, sig);
-                        TB_COUPON_PROBE.remove(act);
-                        try { adjustTaobaoCoupon(act, bar, origBarH); } catch (Throwable ignored) {}
-                    }
-                }
-            }
             // 购物车首次出现：根还没认到时绘制前探 id（32ms 节流），认到立刻
             // 绕节流全量 apply 铺底钉结算栏，出现即在抬高位，不先沉底再跳。
             View cartKnown = TB_CART.get(act);
@@ -223,52 +171,9 @@ public final class TaobaoChrome {
         }
     }
 
-    /** 逛逛/视频格（保留原生）：选中格文字或格号认。 */
-    private static boolean onVideoPage(ViewGroup bar) {
-        try {
-            String label = selectedLabelText(bar);
-            if (label != null && (label.contains("逛逛") || label.contains("视频"))) {
-                return true;
-            }
-            return taobaoSelectedIndex(bar) == 1;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
 
-    /** 进视频格把领券横条位移还回宿主原值，守卫目标一并摘掉。 */
-    private static void restoreCoupon(Activity act) {
-        try {
-            WeakReference<View> ref = TB_COUPON.get(act);
-            View strip = ref == null ? null : ref.get();
-            if (strip == null) return;
-            TB_COUPON_DESIRED_BOTTOM.remove(strip);
-            TB_COUPON_WANTED.remove(strip);
-            // 进视频格保留原生：还原先注销守卫（第7项）。
-            TaobaoLayoutGuard.release(strip, TaobaoLayoutGuard.TRANSLATION_Y);
-            Float base = TB_COUPON_BASE.get(strip);
-            if (base != null && strip.getTranslationY() != base.floatValue()) {
-                strip.setTranslationY(base.floatValue());
-            }
-        } catch (Throwable ignored) {
-        }
-    }
 
     private static void applyBody(Activity act, ViewGroup bar, int origBarH, long now) {
-
-        // 逛逛/视频保留原生（用户 2026-12-17 定）：领券横条不抬、已抬放回；
-        // 购物车逻辑只认购物车根，与视频页无关照常。
-        if (onVideoPage(bar)) {
-            restoreCoupon(act);
-        } else
-        // 首页那条「立即领取 / 领券」横条：LiquidTab 的 adjustCoupon。所有页签都可能出现。
-        // 两处抬高各自 try：领券认条抛错不能连带把购物车结算栏一起杀掉（旧版共用一条路，
-        // HostChrome 外层吞异常，真机表现就是两个抬高都没生效且无日志）。
-        try {
-            adjustTaobaoCoupon(act, bar, origBarH);
-        } catch (Throwable t) {
-            TB_DIAG_COUPON = "异常 " + t;
-        }
 
         View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
         if (!(decor instanceof ViewGroup)) return;
@@ -1266,58 +1171,7 @@ public final class TaobaoChrome {
         }
     }
 
-    /**
-     * 领券横条位移守卫：布局回调 + 绘制前双守。
-     * 宿主入场动画逐帧改 translationY、不触发布局，只靠布局监听压不住，
-     * 横条会先沉底再升起；pre-draw 在每帧绘制前写回期望值，画出来恒在抬高位。
-     */
-    private static void guardCoupon(final View strip) {
-        if (TB_COUPON_GUARDED.containsKey(strip)) return;
-        TB_COUPON_GUARDED.put(strip, Boolean.TRUE);
-        strip.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(View v, int l, int t, int r, int b,
-                                       int ol, int ot, int orr, int ob) {
-                pinCouponBottom(v);
-            }
-        });
-        try {
-            strip.getViewTreeObserver().addOnPreDrawListener(
-                    new android.view.ViewTreeObserver.OnPreDrawListener() {
-                        @Override public boolean onPreDraw() {
-                            if (strip.isAttachedToWindow()) pinCouponBottom(strip);
-                            return true;
-                        }
-                    });
-        } catch (Throwable ignored) {
-        }
-    }
 
-    /** 按当前布局底边钉横条底边到目标线：布局底边跳多少，位移同帧反向补多少，底边恒定。 */
-    private static void pinCouponBottom(View strip) {
-        // 切回首页横条变透明（用户 2026-12-20 14:42）：清扫在别的页把
-        // 横条背景摘了登记在册，enforceFrame 逐帧压住。抬高位绘制前
-        // 先把自己那层背景/alpha 还回来（子层在 adjust 里整棵还）。
-        if (TaobaoSelfMask.backgroundCleared(strip)) {
-            TaobaoSelfMask.restoreBackground(strip);
-        }
-        if (TaobaoSelfMask.masked(strip)) TaobaoSelfMask.restore(strip);
-        Integer desired = TB_COUPON_DESIRED_BOTTOM.get(strip);
-        Float base = TB_COUPON_BASE.get(strip);
-        if (desired == null || base == null || strip.getHeight() <= 0) return;
-        int[] loc = new int[2];
-        strip.getLocationInWindow(loc);
-        int layoutBottom = loc[1] + strip.getHeight() - Math.round(strip.getTranslationY());
-        float want = desired - layoutBottom;
-        if (want > base) want = base;
-        TB_COUPON_WANTED.put(strip, want);
-        // 动态钉底先更新守卫目标（第7项），自己的修正不被分发点改回。
-        TaobaoLayoutGuard.ownTranslationY(strip, base.floatValue(), want);
-        if (Math.abs(strip.getTranslationY() - want) > 1f) {
-            try { strip.animate().cancel(); } catch (Throwable ignored) {}
-            strip.setTranslationY(want);
-        }
-    }
 
     /** 抬高诊断（5 秒一行）：下轮真机看这行就知断在哪一环。 */
     private static void diag(Activity act, ViewGroup bar, int origBarH) {
@@ -1328,7 +1182,7 @@ public final class TaobaoChrome {
         Glass.log("Dock:淘宝抬高诊断 sel=" + taobaoSelectedIndex(bar)
                 + " origBarH=" + origBarH + " barH=" + bar.getHeight()
                 + " dockTop=" + dockTop(act, bar, origBarH, d)
-                + " 购物车[" + TB_DIAG_CART + "] 领券[" + TB_DIAG_COUPON + "]");
+                + " 购物车[" + TB_DIAG_CART + "]");
     }
 
     /** Dock 上沿（窗口坐标）：实际定位公式（Glass.dockTop），同中心兜底。 */
@@ -1414,278 +1268,11 @@ public final class TaobaoChrome {
     }
 
     // 淘宝首页那条领券横条：{原 translationY}（LiquidTab 的 taobaoCouponBaseTranslations）。
-    private static final WeakHashMap<View, Float> TB_COUPON_BASE = new WeakHashMap<View, Float>();
-    private static final WeakHashMap<Activity, WeakReference<View>> TB_COUPON =
-            new WeakHashMap<Activity, WeakReference<View>>();
-    private static final WeakHashMap<Activity, Long> TB_COUPON_PROBE = new WeakHashMap<Activity, Long>();
 
-    /**
-     * 淘宝首页底部那条领券横条（LiquidTab `TaobaoPageChrome.adjustCoupon`）。
-     *
-     * 那条横条的原生位置正好压在底栏上，玻璃出来以后它要么被盖住、要么把玻璃顶上去。
-     * LiquidTab 的做法是**只挪它**（translationY），底边停在玻璃上沿往上 4dp，并且
-     * 放开上面 6 层祖先的裁剪 —— 布局结构一个像素不动，所以来回切页不会跳。
-     *
-     * 认法：优先稳定 id `homepage_pop_view`（淘宝把它当整块运营模块的容器）；
-     * 认不到就按几何兜底：整宽（≥92%）、高 28~100dp、底边贴着原生底栏顶边的那一层。
-     */
-    /** 抬高中的领券横条本体/子层：清扫中央闸用，背景/alpha 不许摘压。 */
-    public static boolean isRaisedCouponTree(View v) {
-        try {
-            if (v == null) return false;
-            for (WeakReference<View> ref : TB_COUPON.values()) {
-                View strip = ref == null ? null : ref.get();
-                if (strip == null || !TB_COUPON_DESIRED_BOTTOM.containsKey(strip)) {
-                    continue;
-                }
-                for (View cur = v; cur != null; cur = cur.getParent() instanceof View
-                        ? (View) cur.getParent() : null) {
-                    if (cur == strip) return true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
-    }
 
-    /** 横条整棵背景/alpha 还原不透明（切页清扫摘过时）。 */
-    private static void restoreCouponPaint(View strip) {
-        try {
-            ArrayList<View> stack = new ArrayList<View>();
-            stack.add(strip);
-            int visited = 0;
-            int restored = 0;
-            while (!stack.isEmpty() && visited++ < 300) {
-                View v = stack.remove(stack.size() - 1);
-                if (v == null) continue;
-                if (TaobaoSelfMask.backgroundCleared(v)) {
-                    TaobaoSelfMask.restoreBackground(v);
-                    restored++;
-                }
-                if (TaobaoSelfMask.masked(v)) {
-                    TaobaoSelfMask.restore(v);
-                    restored++;
-                }
-                if (v instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) v;
-                    for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
-                }
-            }
-            if (restored > 0) {
-                Glass.log("Dock:淘宝领券横条背景已恢复不透明 还原=" + restored);
-            }
-        } catch (Throwable ignored) {
-        }
-    }
 
-    private static void adjustTaobaoCoupon(Activity act, ViewGroup bar, int origBarH) {
-        if (!bar.isAttachedToWindow()) return;
-        long now = android.os.SystemClock.uptimeMillis();
-        float d = act.getResources().getDisplayMetrics().density;
 
-        View decor = act.getWindow() == null ? null : act.getWindow().getDecorView();
-        if (!(decor instanceof ViewGroup)) return;
-        ViewGroup root = (ViewGroup) decor;
-        int dockTop = dockTop(act, bar, origBarH, d);
-        if (dockTop <= 0) {
-            TB_DIAG_COUPON = "dockTop无效";
-            return;
-        }
 
-        View strip = null;
-        String how = "";
-        WeakReference<View> ref = TB_COUPON.get(act);
-        if (ref != null) {
-            View v = ref.get();
-            if (v != null && onScreen(v, decor) && stripSane(v, d)) { strip = v; how = "缓存"; }
-        }
-        if (strip == null) {
-            int id = 0;
-            try {
-                id = act.getResources().getIdentifier("homepage_pop_view", "id", act.getPackageName());
-            } catch (Throwable ignored) {
-            }
-            View v = id == 0 ? null : root.findViewById(id);
-            // id 容器可能是整块运营模块（远高于一条横条）：高不合横条量级时不直接挪它，
-            // 在它子树里按语义/几何找真正的横条。旧版无条件挪 id 容器，挪的是大容器
-            // 一小截，横条看起来纹丝不动。
-            if (v != null && onScreen(v, decor) && stripSane(v, d)) {
-                strip = v;
-                how = "id";
-            } else {
-                Long probe = TB_COUPON_PROBE.get(act);
-                if (probe != null && now - probe < 120L) return;
-                TB_COUPON_PROBE.put(act, now);
-                View scope = v instanceof ViewGroup ? v : root;
-                strip = findTaobaoCouponByText(scope, root, dockTop, d);
-                how = "语义";
-                if (strip == null) {
-                    strip = findTaobaoCouponByGeometry(root, bar, origBarH);
-                    how = "几何";
-                }
-                if (strip == null) {
-                    TB_DIAG_COUPON = "未认到 id找到=" + (v != null)
-                            + (v != null ? " id高=" + v.getHeight() : "");
-                    return;
-                }
-            }
-            TB_COUPON.put(act, new WeakReference<View>(strip));
-        }
 
-        int desiredBottom = dockTop - (int) (4f * d);
-        Float base = TB_COUPON_BASE.get(strip);
-        if (base == null) {
-            base = strip.getTranslationY();
-            TB_COUPON_BASE.put(strip, base);
-        }
-        int[] loc = new int[2];
-        strip.getLocationInWindow(loc);
-        int bottomNow = loc[1] + strip.getHeight();
-        // 原始底边锚定：宿主把 translationY 刷回 base 时以当前底边为原始底边重锚；
-        // 我们自己的位移在位时用存下的原始底边，不越算越偏。
-        // 原始底边只锚一次：旧法宿主把位移刷回 base 就重锚，入场动画逐帧经过
-        // base 附近时 orig/wanted 逐帧漂移，横条跳动。锚定后 wanted 恒定。
-        Integer orig = TB_COUPON_ORIG.get(strip);
-        if (orig == null) {
-            // 首次见到时若已被我们/宿主挪过，按当前位移还原未挪底边。
-            orig = bottomNow - Math.round(strip.getTranslationY() - base);
-            TB_COUPON_ORIG.put(strip, orig);
-        }
-        TB_COUPON_DESIRED_BOTTOM.put(strip, desiredBottom);
-        restoreCouponPaint(strip);
-        // 与 pinCouponBottom 同一动态公式：按当前布局底边算位移。旧法按锚定
-        // 原底算，布局底边在 2616/2798 间跳（差一个栏高，日志实证）时两路
-        // 位移差 182px 逐拍打架 = 横条偶尔跳一下。orig 只留诊断。
-        int layoutBottom = bottomNow - Math.round(strip.getTranslationY());
-        float wanted = desiredBottom - layoutBottom;
-        // 只往上抬：横条本来就在 Dock 上方时不往下拽。
-        if (wanted > base) wanted = base;
-        Float prevWanted = TB_COUPON_WANTED.get(strip);
-        if (prevWanted != null && Math.abs(wanted - prevWanted) < 2f) wanted = prevWanted;
-        TB_COUPON_WANTED.put(strip, wanted);
-        TaobaoLayoutGuard.ownTranslationY(strip, base.floatValue(), wanted);
-        guardCoupon(strip);
-        TB_DIAG_COUPON = how + " 高=" + strip.getHeight() + " 底=" + bottomNow
-                + " 原底=" + orig + " 位移=" + strip.getTranslationY() + "→" + wanted;
-        if (Math.abs(strip.getTranslationY() - wanted) > 2f) {
-            try { strip.animate().cancel(); } catch (Throwable ignored) {}
-            strip.setTranslationY(wanted);
-            if (!TB_COUPON_LOGGED) {
-                TB_COUPON_LOGGED = true;
-                Glass.log("Dock:淘宝领券横条已抬到 Dock 上方（" + how + "，高 " + strip.getHeight()
-                        + "px，Dock 上沿 " + dockTop + "，目标底边 " + desiredBottom + "）");
-                com.hoverbar.app.Evidence.ok("抬高", 0L, "hook:raise",
-                        "淘宝领券横条 " + how + " 目标底边=" + desiredBottom);
-            }
-        }
-        // 位移以后要能画到底栏那一条里，上面 6 层祖先放开裁剪。
-        ViewParent up = strip.getParent();
-        int hops = 0;
-        while (up instanceof ViewGroup && hops++ < 6) {
-            ViewGroup g = (ViewGroup) up;
-            try {
-                if (g.getClipChildren()) g.setClipChildren(false);
-                if (g.getClipToPadding()) g.setClipToPadding(false);
-            } catch (Throwable ignored) {
-            }
-            up = g.getParent();
-        }
-    }
-
-    /** 横条量级：高 20~120dp。 */
-    private static boolean stripSane(View v, float d) {
-        return v.getHeight() >= 20f * d && v.getHeight() <= 120f * d;
-    }
-
-    /**
-     * 语义认条：底部区域里带领券文字的 TextView，向上爬到整宽横条那一层。
-     * 文字是宿主自己写的，比 id 名和几何窗口都稳。
-     */
-    private static View findTaobaoCouponByText(View scope, ViewGroup root, int dockTop, float d) {
-        String[] keys = {"领券", "立即领取", "立即使用", "消费券", "去使用", "限时可用"};
-        ArrayList<View> stack = new ArrayList<View>();
-        stack.add(scope);
-        int visited = 0;
-        View best = null;
-        while (!stack.isEmpty() && visited++ < 2000) {
-            View v = stack.remove(stack.size() - 1);
-            if (v == null) continue;
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
-            }
-            if (!(v instanceof android.widget.TextView) || !v.isShown()) continue;
-            CharSequence cs = ((android.widget.TextView) v).getText();
-            if (cs == null) continue;
-            String text = cs.toString();
-            boolean hit = false;
-            for (String k : keys) if (text.contains(k)) { hit = true; break; }
-            if (!hit) continue;
-            int[] loc = new int[2];
-            v.getLocationInWindow(loc);
-            // 只认底部横条：文字底边在 Dock 上沿往上 120dp 到屏底之间。
-            if (loc[1] + v.getHeight() < dockTop - 120f * d) continue;
-            // 向上爬到整宽且横条量级的那一层（爬的过程中取最外一层合规的）。
-            View cur = v;
-            View found = null;
-            for (int hops = 0; hops < 6; hops++) {
-                ViewParent parent = cur.getParent();
-                if (!(parent instanceof ViewGroup) || parent == root) break;
-                cur = (View) parent;
-                if (cur.getWidth() >= root.getWidth() * 0.85f && stripSane(cur, d)
-                        && onScreen(cur, root)) {
-                    found = cur;
-                }
-                if (cur.getHeight() > 140f * d) break;
-            }
-            if (found != null && (best == null || found.getHeight() < best.getHeight())) {
-                best = found;
-            }
-        }
-        return best;
-    }
-
-    private static View findTaobaoCouponByGeometry(ViewGroup root, ViewGroup bar, int origBarH) {
-        float d = root.getResources().getDisplayMetrics().density;
-        int[] barLoc = new int[2];
-        bar.getLocationInWindow(barLoc);
-        // 原生底栏可能已被压成 0 高：barLoc 是底边不是上沿。按原栏高还原上沿。
-        int barH = origBarH > 0 ? origBarH : bar.getHeight();
-        int barTop = barLoc[1] + bar.getHeight() - barH;
-        int dockTop = dockTop(root.getContext(), bar, origBarH, d);
-        int minH = (int) (20f * d);
-        int maxH = (int) (120f * d);
-        View best = null;
-        int bestScore = Integer.MAX_VALUE;
-        ArrayList<View> stack = new ArrayList<View>();
-        stack.add(root);
-        int visited = 0;
-        while (!stack.isEmpty() && visited++ < 2000) {
-            View v = stack.remove(stack.size() - 1);
-            if (v == null || v == root || v == bar) continue;
-            if (v instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) v;
-                for (int i = 0; i < g.getChildCount(); i++) stack.add(g.getChildAt(i));
-            }
-            if (!onScreen(v, root)) continue;
-            if (v.getWidth() < root.getWidth() * 0.85f) continue;
-            if (v.getHeight() < minH || v.getHeight() > maxH) continue;
-            int[] loc = new int[2];
-            v.getLocationInWindow(loc);
-            int top = loc[1];
-            int bottom = top + v.getHeight();
-            // 横条锚在屏底时底边在原生栏上沿之下很深（旧判据只容 +14dp，永远认不到）：
-            // 放宽到底边落在 Dock 带内、顶边在 Dock 上沿附近即可。
-            if (dockTop <= 0 || bottom < dockTop - (int) (8f * d)) continue;
-            if (top > dockTop + (int) (24f * d)) continue;
-            if (top < barTop - (int) (140f * d)) continue;
-            int score = Math.abs(bottom - (barTop + barH)) + (v instanceof ViewGroup ? 0 : 20);
-            if (score < bestScore) {
-                bestScore = score;
-                best = v;
-            }
-        }
-        return best;
-    }
 
 }

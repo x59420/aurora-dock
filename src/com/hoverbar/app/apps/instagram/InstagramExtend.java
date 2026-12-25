@@ -147,9 +147,8 @@ public final class InstagramExtend {
     /** Reels overlay 组件 id（右侧操作栏 / 左下媒体信息 / 兜底文案 / 作者），0 = 还没解析。 */
     private static int[] overlayIds;
     private static boolean logged;
-    private static boolean loggedComp;
+
     private static int chainLogs;
-    private static boolean loggedFeedSkip;
 
     /** 延伸量（原生栏高度）锁存：栏高瞬时波动不许让补偿目标跟着跳。 */
     private static int extLatch;
@@ -167,16 +166,16 @@ public final class InstagramExtend {
     /** 公式额外上抬量：实测未出结果前的兜底。 */
     private static int mediaExtraLatch;
     /** 实测统一上抬量（组内最下底边 -> Dock 上方 4dp），0 = 未测到。 */
-    private static int liftLatch;
-    private static int liftCandidate;
-    private static int liftCandidateHits;
-    private static int liftGeomRootH;
-    private static int liftGeomDockTop;
-    private static int liftGeomExt;
-    private static int loggedLift;
+
+
+
+
+
+
+
     /** draw 阶段发现爆发窗：布局后一段时间内 media_info 缺席就每帧扫。 */
     private static long scanBurstUntil;
-    private static boolean mediaMissing;
+
     /** Reels 格号（主页 / Reels / 私信 / 搜索 / 个人主页），与 InstagramPages 一致。 */
     private static final int REELS_TAB = 1;
     private static final int TAB_COUNT = 5;
@@ -191,10 +190,9 @@ public final class InstagramExtend {
 
     /** 宿主动画模式：无 / 绝对值写入（补偿叠加跟随）/ 相对渐变（斜坡叠加）。 */
     private static final int MODE_NONE = 0;
-    private static final int MODE_ABS = 1;
+
     private static final int MODE_REL = 2;
     /** 宿主两次写入间隔超过它视为动画已结束（约 8 帧 @120Hz / 4 帧 @60Hz）。 */
-    private static final long ANIM_GAP_MS = 70L;
 
     /** 单个 overlay 的补偿状态。hostBase = 宿主意图的 translationY，目标 = hostBase - ext。 */
     private static final class Comp {

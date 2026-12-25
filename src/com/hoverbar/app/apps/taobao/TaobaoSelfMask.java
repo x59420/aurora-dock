@@ -90,7 +90,6 @@ public final class TaobaoSelfMask {
     public static void clearBackground(View v) {
         if (v == null) return;
         // 抬高中的领券横条不许摘背景（切回首页变透明，用户 2026-12-20）。
-        if (TaobaoChrome.isRaisedCouponTree(v)) return;
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -130,7 +129,6 @@ public final class TaobaoSelfMask {
      */
     public static void guardBackground(View v) {
         if (v == null) return;
-        if (TaobaoChrome.isRaisedCouponTree(v)) return;
         synchronized (GIVE_UP) {
             if (GIVE_UP.containsKey(v)) return;
         }
@@ -501,7 +499,6 @@ public final class TaobaoSelfMask {
     /** 归零并把原值记下来（重复调用不会覆盖第一次记下的原值）。 */
     public static void mask(View v) {
         if (v == null) return;
-        if (TaobaoChrome.isRaisedCouponTree(v)) return;
         synchronized (ORIGINAL) {
             if (!ORIGINAL.containsKey(v)) ORIGINAL.put(v, v.getAlpha());
         }

@@ -16,8 +16,8 @@ android {
         applicationId = "com.hoverbar.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 308
-        versionName = "0.2.108"
+        versionCode = 309
+        versionName = "0.2.109"
     }
 
     sourceSets {

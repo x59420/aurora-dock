@@ -1,5 +1,30 @@
 # HoverBar 状态
 
+## 0.2.109（2026-12-25）按钮抬高整套删除（第四批：淘宝领券横条）
+
+### 改了什么
+
+- **淘宝 `TaobaoChrome`**：删掉首页「领券横条抬高」整套——`adjustTaobaoCoupon`、`pinCouponBottom`、`guardCoupon`、
+  `restoreCoupon`、`restoreCouponPaint`、`findTaobaoCouponByText`、`findTaobaoCouponByGeometry`、`stripSane`、
+  `isRaisedCouponTree`、`onVideoPage`，以及 `TB_COUPON_*` / `TB_DIAG_COUPON` 全部记账字段；
+  `fastPinBeforeDraw` 里领券快道、`applyBody` 里领券调用、`diag()` 里的领券槽一并删。
+  购物车铺底 / 结算栏钉位、去底色、玻璃、图标、显隐、角标一行未动。
+- **淘宝 `TaobaoSelfMask`**：3 处 `TaobaoChrome.isRaisedCouponTree(v)` 闸门（抬高中的领券横条不摘背景）随抬高一起删。
+- **Instagram `InstagramExtend`**：清掉 0.2.108 删抬高后留下的 12 个死字段（`liftLatch` / `liftCandidate*` /
+  `liftGeom*` / `loggedLift` / `loggedComp` / `loggedFeedSkip` / `mediaMissing` / `MODE_ABS` / `ANIM_GAP_MS`）。
+- 版本 0.2.108 → 0.2.109（versionCode 309）。
+
+### 验证
+
+- 本地全量 javac 对比基线：改前 250 条既有错误，改后同 250 条、无新增。
+- 真机验证：没有真机，一条未验。
+
+### 还没做（整批仍未完成，如实）
+
+- 抬高原先剩下的：淘宝（购物车结算栏）、丝目（首页卡片层抬高）。
+- 22 家原生钩子重写、扫描与几何判据零残留、京东只留三件、18 家复制控制器收敛、HostIcons 跨家引用清理：未做。
+- 真机验证：无真机，一条未验。
+
 ## 0.2.108（2026-12-25）按钮抬高整套删除（第三批收尾：番茄、Instagram 残留）+ 快手死代码
 
 ### 改了什么
