@@ -166,3 +166,5 @@ Instagram（`InstagramExtend` 恒 0 抬高分支 `classifyRaise`/`relProgress`/`
 
 - DockPrefs.syncFromModule 同步恢复（UnifiedDock/Muse），LogBus 早期无 Context 不永久关闭。逐家 6 项仍未勾，真机未验。
 - 版本 0.2.112 → 0.2.113（versionCode 313）。
+
+- 2026-12-26 挂载验真 0.2.114（versionCode 314）：腾讯先锋日志假成功根因=transform 无条件记成功、玻璃已绘制只看全屏 Box 定位、格子认不到静默返回。改：格子下钻内层容器一层；成功只在验到 Dock 在窗口/可见/有格子有图标/几何有效后记；失败逐帧重试约90帧，仍失败记警告+失败证据并恢复原生栏；没认到栏/开关关/拿不到窗口都记明原因。Muse 同步验真。真机未验。

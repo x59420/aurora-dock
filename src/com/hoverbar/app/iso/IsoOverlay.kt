@@ -619,7 +619,7 @@ class IsoOverlay private constructor(
                     hostPainter = if (backdropSuppressedState) null else hostPainter,
                     backdropVideo = backdropVideoState,
                     onDrawn = {
-                        if (drawn.compareAndSet(false, true)) log("玻璃已绘制")
+                        if (drawn.compareAndSet(false, true)) log("玻璃已绘制(格子=" + labels.size + ")")
                     }
                 )
             }
@@ -1246,7 +1246,7 @@ private fun GlassSurface(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onGloballyPositioned { onDrawn() }
+            .onGloballyPositioned { if (labels.size >= 2 && tabsRect.width() > 0 && tabsRect.height() > 0) onDrawn() }
     ) {
         if (region.width() > 0 && region.height() > 0) {
             Box(

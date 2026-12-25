@@ -261,9 +261,27 @@ public final class MuseDockController {
             });
             applyGeometry(act, h);
 
-            Glass.log("Muse:Dock 已挂上 玻璃=" + layer.getClass().getSimpleName()
-                    + " 格数=" + MuseAssets.tabs() + " 回调已记=" + orderKeys().length);
-            com.hoverbar.app.Evidence.ok("替换", 0L, "attach", "Muse 钩子底栏");
+            // 成功验真后再记，不许假成功：玻璃层真挂到窗口、可见、有尺寸才算。
+            final DockLayer fl = layer;
+            fl.view().postOnAnimation(new Runnable() {
+                int checks;
+                @Override public void run() {
+                    View v = fl.view();
+                    boolean ok = h.live && v.isAttachedToWindow()
+                            && v.getVisibility() == View.VISIBLE
+                            && v.getWidth() > 0 && v.getHeight() > 0;
+                    if (ok) {
+                        Glass.log("Muse:Dock 已挂上(验真通过) 玻璃=" + fl.getClass().getSimpleName()
+                                + " 格数=" + MuseAssets.tabs() + " 回调已记=" + orderKeys().length);
+                        com.hoverbar.app.Evidence.ok("替换", 0L, "attach", "Muse 钩子底栏");
+                    } else if (++checks < 90 && h.live) {
+                        v.postOnAnimation(this);
+                    } else if (h.live) {
+                        Glass.warn("Muse:Dock 挂载失败，原因=玻璃层没在窗口里显示");
+                        com.hoverbar.app.Evidence.fail("替换", 0L, "attach", "Muse 玻璃层没显示");
+                    }
+                }
+            });
         } catch (Throwable t) {
             Glass.warnOnce("muse-attach", "Muse:Dock 挂载失败 " + t);
             giveUp();

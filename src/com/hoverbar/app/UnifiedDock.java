@@ -100,6 +100,10 @@ public final class UnifiedDock {
         Bitmap[] lastIcons;
         String lastSignature = "";
         int refreshGen;
+        boolean verified;
+        int mountChecks;
+        Rect tabsRect = new Rect();
+        String mountFailReason = "";
     }
 
     // ------------------------------------------------------------------ install
@@ -325,16 +329,25 @@ public final class UnifiedDock {
 
     private static void transform(final View bar) {
         Context ctx = bar.getContext();
-        if (ctx == null) return;
+        if (ctx == null) { Glass.warn(spec.label() + ":统一Dock挂载失败，原因=原生栏没有Context"); return; }
         // 日志开关同步（重写时旧控制器 tick 没了，syncFromModule 无人调用，
         // verbose 永远关着，I 级日志一条不发——2026-12-26 用户点了半天零日志）。
         // 认到栏时先同步一次，后面的挂上日志才发得出去。
         try { DockPrefs.syncFromModule(ctx); } catch (Throwable ignored) {}
-        if (!DockPrefs.enabled(ctx) || !DockPrefs.hostEnabled(ctx, spec.pkg())) return;
+        if (!DockPrefs.enabled(ctx) || !DockPrefs.hostEnabled(ctx, spec.pkg())) {
+            Glass.log(spec.label() + ":统一Dock未挂载，原因=开关关着");
+            return;
+        }
         Activity act = activityOf(bar);
-        if (act == null || act.getWindow() == null) return;
+        if (act == null || act.getWindow() == null) {
+            Glass.warn(spec.label() + ":统一Dock挂载失败，原因=拿不到Activity窗口");
+            return;
+        }
         View decorView = act.getWindow().getDecorView();
-        if (!(decorView instanceof ViewGroup)) return;
+        if (!(decorView instanceof ViewGroup)) {
+            Glass.warn(spec.label() + ":统一Dock挂载失败，原因=窗口Decor不是ViewGroup");
+            return;
+        }
 
         // 同一窗口已有旧栏的 Dock（宿主重建底栏）：先拆旧的，玻璃只留一份。
         for (Holder old : new ArrayList<>(HOLDERS.values())) {
@@ -415,8 +428,10 @@ public final class UnifiedDock {
         refresh(h);
         applyGeometry(h);
         syncVisibility(h);
-        Glass.log(spec.label() + ":统一Dock已挂上，只留原生图标，藏原生栏去底色");
-        Evidence.ok("替换", 0L, "unified-dock", spec.label() + " 统一悬浮Dock");
+        // 不许假成功（2026-12-26 腾讯先锋：日志报已挂上，画面没Dock）。
+        // 成功只在 verifyMount 验到 Dock 真在窗口里、可见、有格子有图标后才记。
+        Glass.log(spec.label() + ":统一Dock挂载中，等待画面验真");
+        verifyMount(h);
     }
 
     /** 藏原生栏：透明 + 清底色 + 高度归零让内容铺底。宿主写回底色被写入钩子吞。 */
@@ -490,6 +505,7 @@ public final class UnifiedDock {
             showDock(h);
             applyGeometry(h);
             refreshSoon(h);
+            if (!h.verified) verifyMount(h);
         } else if (canCollapse(h)) {
             // 全屏视频：原生藏栏，Dock 收成左下角圆（动画在渲染层）。
             h.collapsed = true;
@@ -580,12 +596,11 @@ public final class UnifiedDock {
         if (!h.live || h.layer == null || !(h.bar instanceof ViewGroup)) return;
         try {
             ViewGroup bar = (ViewGroup) h.bar;
-            List<View> cells = new ArrayList<>();
-            for (int i = 0; i < bar.getChildCount(); i++) {
-                View c = bar.getChildAt(i);
-                if (c != null && c.getVisibility() != View.GONE) cells.add(c);
+            List<View> cells = cellsOf(bar);
+            if (cells.size() < 2) {
+                h.mountFailReason = "原生栏里认不到格子(直接子=" + bar.getChildCount() + ")";
+                return;
             }
-            if (cells.size() < 2) return;
             h.cells = cells;
 
             int selected = h.selected;
@@ -822,6 +837,7 @@ public final class UnifiedDock {
                     Math.max(0, top - pad),
                     Math.min(overlayW, edge + available + pad),
                     Math.min(overlayH, top + pill + pad));
+            h.tabsRect = new Rect(tabs);
             h.layer.setGeometry(region, tabs, new Rect());
 
             if (h.shield != null) {
@@ -885,9 +901,91 @@ public final class UnifiedDock {
         paintHost(h.decor, h.layer == null ? null : h.layer.view(), h.shield, canvas);
     }
 
+
+    /** 格子：底栏直接子格；TabLayout 类底栏只有一个内层容器时下钻一层（只在栏内，不扫页面）。 */
+    private static List<View> cellsOf(ViewGroup bar) {
+        List<View> cells = visibleChildren(bar);
+        int depth = 0;
+        while (cells.size() < 2 && depth < 2) {
+            ViewGroup wrapper = null;
+            for (View c : cells) if (c instanceof ViewGroup) wrapper = (ViewGroup) c;
+            if (wrapper == null) break;
+            List<View> inner = visibleChildren(wrapper);
+            if (inner.size() < 2) break;
+            cells = inner;
+            depth++;
+        }
+        return cells;
+    }
+
+    private static List<View> visibleChildren(ViewGroup g) {
+        List<View> out = new ArrayList<>();
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c != null && c.getVisibility() != View.GONE) out.add(c);
+        }
+        return out;
+    }
+
+    /**
+     * 挂载验真：Dock 真在窗口里、原生栏该显示时 Dock 可见、有格子有图标、几何有效，
+     * 才记成功。验不过逐帧重试（等布局/格子填充），约 90 帧仍不过：
+     * 记警告+失败证据，并恢复原生栏——宁可原生栏回来，不许两边都没有。
+     * 原生栏本就隐藏（二级页）时不判失败，等它显示再验。
+     */
+    private static void verifyMount(Holder h) {
+        if (!h.live || h.layer == null || h.verified) return;
+        h.layer.view().postOnAnimation(() -> {
+            if (!h.live || h.layer == null || h.verified) return;
+            refresh(h);
+            applyGeometry(h);
+            String fail = mountFailReason(h);
+            if (fail == null) {
+                h.verified = true;
+                Glass.log(spec.label() + ":统一Dock已挂上(验真通过 格子=" + h.cells.size()
+                        + ")，只留原生图标，藏原生栏去底色");
+                Evidence.ok("替换", 0L, "unified-dock",
+                        spec.label() + " 统一悬浮Dock 格子=" + h.cells.size());
+                return;
+            }
+            h.mountFailReason = fail;
+            if (!h.hostVisible) { h.mountChecks = 0; return; }
+            if (++h.mountChecks < 90) { verifyMount(h); return; }
+            Glass.warn(spec.label() + ":统一Dock挂载失败，原因=" + fail + "，已恢复原生栏");
+            Evidence.fail("替换", 0L, "unified-dock", spec.label() + " " + fail);
+            teardown(h, true);
+        });
+    }
+
+    /** null = 验真通过；否则是失败原因（给日志看的人话）。 */
+    private static String mountFailReason(Holder h) {
+        View v = h.layer.view();
+        if (v.getParent() != h.decor) return "玻璃层不在窗口里";
+        if (!v.isAttachedToWindow()) return "玻璃层没挂到窗口";
+        if (h.cells.size() < 2) {
+            return h.mountFailReason.isEmpty() ? "格子不足2个" : h.mountFailReason;
+        }
+        int icons = 0;
+        if (h.lastIcons != null) for (Bitmap b : h.lastIcons) if (b != null) icons++;
+        if (icons < 2) return "原生图标取不到(有图格子=" + icons + "/" + h.cells.size() + ")";
+        if (h.tabsRect.width() <= 0 || h.tabsRect.height() <= 0) return "Dock几何无效";
+        if (h.hostVisible && !h.collapsed) {
+            if (v.getVisibility() != View.VISIBLE) return "Dock被隐藏了";
+            if (v.getAlpha() <= 0f) return "Dock透明度为0";
+            if (v.getWidth() <= 0 || v.getHeight() <= 0) return "Dock尺寸为0";
+        }
+        return null;
+    }
+
     /** 热重载/前台恢复：已挂的 Dock 重新对齐刷新一次。 */
     public static void attach(Activity a) {
         if (a == null || spec == null) return;
+        if (HOLDERS.isEmpty()) {
+            Glass.warnOnce("unified-nobar-" + spec.pkg(),
+                    spec.label() + ":统一Dock没挂上，原因=还没认到原生栏 锚点="
+                            + spec.anchorClass()
+                            + (spec.anchorId() == null ? "" : "#" + spec.anchorId()));
+        }
         for (Holder h : HOLDERS.values()) {
             if (h != null && h.live) {
                 applyGeometry(h);
