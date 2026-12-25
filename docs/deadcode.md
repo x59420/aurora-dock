@@ -1,5 +1,9 @@
 # 死代码清理清单（2026-12-23，0.2.75）
 
+> 2026-12-25 复核：下表 38 个文件里 **37 个已经删掉**（旧版落的），文档没同步。
+> `CreditsActivity.java` 仍在用（AndroidManifest / SettingsHost / GlassDockMiuix），没删。
+> 重新扫当前全仓：零引用 .java 只剩 `tools/EquivalenceDump.java`（离线工具）。
+
 扫法：全仓 616 个 .java 逐文件取标识符集合，类名只在自己那一个文件里出现 → 没有任何别的源码引用它。
 字符串/反射里写了类名同样计入，所以「只在自己文件出现」= 连反射都没有。
 

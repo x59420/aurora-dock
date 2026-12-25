@@ -1,20 +1,19 @@
-package com.hoverbar.app;
+package com.hoverbar.app.apps.fanqie;
 
 import android.view.View;
 
 import java.lang.reflect.Method;
 
+import com.hoverbar.app.Glass;
+import com.hoverbar.app.Hooks;
+
 /**
- * 底栏挂载钩子（平台机制件，2026-12-25 / 0.2.95）。
+ * 底栏挂载钩子（本家一份）。2026-12-25 干净重写：平台层共用文件已删，钩子与判据回各自 apps/<app>/。
  *
- * <p>以前认底栏是「遍历视图树找」：每轮把 decor 里的 View 挨个比对类名和资源 id
- * （findExactAnchor 的 BFS）。锚点虽然定死了，找法还是扫描。
- *
- * <p>这里换成钩 {@link View#onAttachedToWindow()} / {@link View#onDetachedFromWindow()}：
- * 宿主把底栏挂到窗口的那一刻，框架自己把实例交到我们手上，根本不用遍历。
- * 「哪个 View 是底栏」的判据由各家自己给（{@link Sink}），这里不含任何一家的判据。
+ * <p>钩 {@link View#onAttachedToWindow()} / {@link View#onDetachedFromWindow()}：宿主把底栏挂到窗口的
+ * 那一刻直接拿到实例，不遍历视图树。只服务本家。
  */
-public final class BarAttachHook {
+public final class FanqieBarAttachHook {
 
     /** 各家的底栏判据（类名#资源 id 由各家自己比）。 */
     public interface Sink {
@@ -27,7 +26,7 @@ public final class BarAttachHook {
     private static volatile boolean installed;
     private static volatile int hooked;
 
-    private BarAttachHook() {
+    private FanqieBarAttachHook() {
     }
 
     /** 挂上钩子（一个进程一次）。返回钩子挂上了几条。 */

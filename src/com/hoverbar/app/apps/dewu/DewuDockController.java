@@ -10859,7 +10859,7 @@ public static void takeOverBand55(Activity act, Holder h) {
 
     /** 挂底栏挂载钩子：认栏改由钩子拿实例，判据还是这一家的锚点（类名#资源 id）。 */
     static void installBarHook(ClassLoader cl) {
-        com.hoverbar.app.BarAttachHook.install(cl, new com.hoverbar.app.BarAttachHook.Sink() {
+        com.hoverbar.app.apps.dewu.DewuBarAttachHook.install(cl, new com.hoverbar.app.apps.dewu.DewuBarAttachHook.Sink() {
             @Override
             public void onAttached(View v) {
                 try {
