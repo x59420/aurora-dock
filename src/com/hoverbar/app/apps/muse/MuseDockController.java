@@ -77,10 +77,10 @@ public final class MuseDockController {
             if (key == null) return;
             String cls = key.getClass().getName();
             synchronized (SLOTS) {
-                if (!SLOTS.containsKey(cls)) {
-                    if (SLOTS.size() >= 12) return;
-                    SLOTS.put(cls, args[3]);   // 点击回调（A05 第 4 个参数 Function0）
-                }
+                if (!SLOTS.containsKey(cls) && SLOTS.size() >= 12) return;
+                // 回调每轮 compose 都刷新：旧 lambda 捕获的导航状态会过期，
+                // 只记第一次会点不动/点错页。LinkedHashMap 更新已有键不改顺序。
+                SLOTS.put(cls, args[3]);   // 点击回调（A05 第 4 个参数 Function0）
             }
         } catch (Throwable ignored) {
         }
@@ -142,6 +142,44 @@ public final class MuseDockController {
             Glass.warnOnce("muse-icons", "Muse:官方图标取不到 " + t);
         }
         return out;
+    }
+
+    /** 原生 pill 是否该显示（跟随宿主信号：pillVisible 且侧栏没把它藏掉）。 */
+    private static volatile boolean nativeVisible = true;
+    private static volatile boolean visKnown = false;
+
+    /** 宿主 pill 状态变化（侧栏打开/关闭、二级页等）：Dock 跟原生显隐。 */
+    static void noteNativeVisible(boolean visible, String why) {
+        if (visKnown && nativeVisible == visible) return;
+        visKnown = true;
+        nativeVisible = visible;
+        Glass.log("Muse:原生pill显隐=" + (visible ? "显示" : "隐藏") + " 原因=" + why
+                + " Dock跟随" + (visible ? "显示" : "隐藏"));
+        Holder h = CURRENT;
+        if (h != null) applyVisibility(h);
+    }
+
+    private static void applyVisibility(final Holder h) {
+        try {
+            final int vis = nativeVisible ? View.VISIBLE : View.GONE;
+            View v = h.layer == null ? null : h.layer.view();
+            if (v != null) {
+                if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                    v.setVisibility(vis);
+                    if (h.shield != null) h.shield.setVisibility(vis);
+                } else {
+                    v.post(new Runnable() {
+                        @Override public void run() {
+                            try {
+                                if (h.layer != null) h.layer.view().setVisibility(vis);
+                                if (h.shield != null) h.shield.setVisibility(vis);
+                            } catch (Throwable ignored) {}
+                        }
+                    });
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static volatile String pendingSelectedKey;
@@ -232,6 +270,9 @@ public final class MuseDockController {
                 FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(0, 0);
                 root.addView(shield, slp);
                 h.shield = shield;
+                // 挡板后加会盖在玻璃层上面吃掉所有点击（真机：Dock 显示但点不动）。
+                // 玻璃层必须在挡板之上，挡板只挡 Dock 外面的底栏带。
+                layer.view().bringToFront();
             } catch (Throwable ignored) {
             }
 
@@ -248,6 +289,7 @@ public final class MuseDockController {
             ref[0] = h;
             synchronized (ALL) { ALL.put(act, h); }
             CURRENT = h;
+            if (visKnown) applyVisibility(h);
 
             // 布局没出来前先 post 一次；decor 尺寸变了也重算。
             root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
@@ -268,7 +310,7 @@ public final class MuseDockController {
                 @Override public void run() {
                     View v = fl.view();
                     boolean ok = h.live && v.isAttachedToWindow()
-                            && v.getVisibility() == View.VISIBLE
+                            && (v.getVisibility() == View.VISIBLE || !nativeVisible)
                             && v.getWidth() > 0 && v.getHeight() > 0;
                     if (ok) {
                         Glass.log("Muse:Dock 已挂上(验真通过) 玻璃=" + fl.getClass().getSimpleName()

@@ -66,6 +66,10 @@ public final class UnifiedDock {
         default boolean validate(ViewGroup bar) { return true; }
         /** 视频收起格下标；-1 = 不收起。原生栏隐藏且选中正是这格才收成圆。 */
         default int collapseTab() { return -1; }
+        /** 选中格变化后回调（切页复查底色等本家机制）；默认什么都不做。 */
+        default void onSelectedChanged(View bar, ViewGroup decor, int selected) {}
+        /** Dock 拆除前回调（还原本家改过的层）；默认什么都不做。 */
+        default void onTeardown(View bar) {}
         default String category() { return "工具"; }
         default String shortName() { return "?"; }
         default String desc() { return ""; }
@@ -112,6 +116,7 @@ public final class UnifiedDock {
         final java.util.Map<View, int[]> marginSaved = new WeakHashMap<>();
         final java.util.Map<View, int[]> padSaved = new WeakHashMap<>();
         View pulledContent;
+        boolean noPull;
         boolean navSaved;
         int origNavColor;
         int origNavDivider;
@@ -220,7 +225,12 @@ public final class UnifiedDock {
                     Object self = chain.getThisObject();
                     if (self instanceof View) {
                         Holder h = holderOfCell((View) self);
-                        if (h != null) refreshSoon(h);
+                        if (h != null) {
+                            refreshSoon(h);
+                            if (spec != null) {
+                                spec.onSelectedChanged(h.bar, h.decor, h.selected);
+                            }
+                        }
                     }
                 } catch (Throwable ignored) {}
                 return r;
@@ -595,6 +605,7 @@ public final class UnifiedDock {
      */
     private static void pullContentToBottom(Holder h) {
         try {
+            if (h.noPull) return;
             if (h.pulledContent != null && h.pulledContent.isAttachedToWindow()) return;
             int screenH = h.decor.getHeight();
             int screenW = h.decor.getWidth();
@@ -831,6 +842,88 @@ public final class UnifiedDock {
         return best;
     }
 
+    /**
+     * 本家机制清一层的背景：登记进写入钩子拦截表（宿主切页写回直接吞），
+     * 原背景记账，拆除时由 restoreBaseLayers 还原。自己清不被钩子吞。
+     */
+    public static boolean clearBgExternal(View bar, View v) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || v == null || v.getBackground() == null) return false;
+        clearBg(h, v);
+        return v.getBackground() == null;
+    }
+
+    /** 本家机制清一层的下内边距（页面给原生栏预留的那截）；原值记账拆时还。 */
+    public static boolean clearBottomPaddingExternal(View bar, View v, int maxPx) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || v == null) return false;
+        int pb = v.getPaddingBottom();
+        if (pb <= 0 || pb > maxPx) return false;
+        if (!h.padSaved.containsKey(v)) {
+            h.padSaved.put(v, new int[]{pb,
+                    v instanceof ViewGroup && ((ViewGroup) v).getClipToPadding() ? 1 : 0});
+        }
+        v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), 0);
+        if (v instanceof ViewGroup) ((ViewGroup) v).setClipToPadding(false);
+        return v.getPaddingBottom() == 0;
+    }
+
+    /** 切页后内容层可能换了：忘掉上次铺的那层，重新实测铺到屏底。 */
+    public static void forcePullContent(View bar) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || !h.live || !h.hostVisible || h.noPull) return;
+        h.pulledContent = null;
+        pullContentToBottom(h);
+    }
+
+
+    /** 本家机制重压导航栏透明（宿主切页写回/主题色后复查）；返回实测导航栏色。 */
+    public static int reapplyTransparentNavExternal(View bar) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || !h.live || !h.hostVisible) return 0;
+        applyTransparentNav(h);
+        Window w = h.act == null ? null : h.act.getWindow();
+        return w == null ? 0 : w.getNavigationBarColor();
+    }
+
+    /** 本家机制停/恢复玻璃采样（视频面画进采样层是黑块时停采，玻璃留半透明材质）。 */
+    public static void setBackdropSuppressedExternal(View bar, boolean suppressed) {
+        Holder h = HOLDERS.get(bar);
+        if (h != null && h.layer != null) h.layer.setBackdropSuppressed(suppressed);
+    }
+
+    /**
+     * 本家机制把内容层还原原生位置：下边距/下内边距还回记账原值，
+     * 并禁止后续再铺底拉伸（卡片位置跟原生一致，代价是 Dock 后面露窗口底，
+     * 由本家清根背景+导航栏透明处理，日志如实报缺口）。
+     */
+    public static void restorePulledContentExternal(View bar) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null) return;
+        h.noPull = true;
+        for (java.util.Map.Entry<View, int[]> e : h.marginSaved.entrySet()) {
+            ViewGroup.LayoutParams lp = e.getKey().getLayoutParams();
+            if (lp instanceof ViewGroup.MarginLayoutParams
+                    && ((ViewGroup.MarginLayoutParams) lp).bottomMargin != e.getValue()[0]) {
+                ((ViewGroup.MarginLayoutParams) lp).bottomMargin = e.getValue()[0];
+                try { e.getKey().setLayoutParams(lp); } catch (Throwable ignored) {}
+            }
+        }
+        for (java.util.Map.Entry<View, int[]> e : h.padSaved.entrySet()) {
+            View v = e.getKey();
+            if (v.getPaddingBottom() != e.getValue()[0]) {
+                try {
+                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                            v.getPaddingRight(), e.getValue()[0]);
+                    if (v instanceof ViewGroup) {
+                        ((ViewGroup) v).setClipToPadding(e.getValue()[1] == 1);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+        h.pulledContent = null;
+    }
+
     private static void restoreNativeBar(Holder h) {
         restoreBaseLayers(h);
         synchronized (HIDDEN) { HIDDEN.remove(h.bar); }
@@ -853,6 +946,7 @@ public final class UnifiedDock {
 
     private static void teardown(Holder h, boolean restoreBar) {
         h.live = false;
+        try { if (spec != null) spec.onTeardown(h.bar); } catch (Throwable ignored) {}
         HOLDERS.remove(h.bar);
         try {
             if (h.layer != null) {
@@ -941,6 +1035,7 @@ public final class UnifiedDock {
             }
             h.selected = index;
             refreshFrames(h, 36);
+            if (spec != null) spec.onSelectedChanged(h.bar, h.decor, index);
         } catch (Throwable t) {
             Glass.warnOnce("unified-tap-" + spec.pkg(),
                     spec.label() + ":转发原生格子点击失败 " + t);
@@ -1331,6 +1426,7 @@ public final class UnifiedDock {
                         }));
                 Evidence.ok("替换", 0L, "unified-dock",
                         spec.label() + " 统一悬浮Dock 格子=" + h.cells.size());
+                spec.onSelectedChanged(h.bar, h.decor, h.selected);
                 return;
             }
             h.mountFailReason = fail;

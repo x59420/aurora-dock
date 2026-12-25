@@ -43,6 +43,15 @@ public final class MuseBarHook {
 
     private static final String KEY_PARAM = "AuraTabRootNavKey";
 
+    /**
+     * 原生 pill 宿主 lambda（21.0.0.28.138 拆包实测 X/10V）：捕获
+     * $pillVisible / $sidePanelHidesPill / $isSidePanelShowing。
+     * 构造参数下标 3=pillVisible、10=sidePanelHidesPill、11=isSidePanelShowing
+     * （jadx 核对字段赋值顺序）。侧栏打开时宿主自己藏 pill，Dock 跟随藏，
+     * 不再残留在侧栏上面。版本更新后类名/参数序变了重新拆包改这里。
+     */
+    private static final String CLS_PILL_LAMBDA = "X.10V";
+
     private static final AtomicInteger HOST_HITS = new AtomicInteger();
     private static final AtomicInteger ITEM_HITS = new AtomicInteger();
 
@@ -60,6 +69,7 @@ public final class MuseBarHook {
         int n = 0;
         n += hookByKeyParam(cl, CLS_BAR_HOST, "底栏宿主", HOST_HITS, true);
         n += hookByKeyParam(cl, CLS_TAB_ITEM, "底栏单格", ITEM_HITS, false);
+        hookPillVisibility(cl);
         hooked = n;
         Glass.log("Muse:底栏钩子 挂上 " + n + "/2（钩子方式探针·不遍历视图树） 锚点="
                 + CLS_BAR_HOST + "#" + CLS_TAB_ITEM);
@@ -72,6 +82,48 @@ public final class MuseBarHook {
     }
 
     public static boolean installed() { return installed && hooked > 0; }
+
+    /** 钩 pill lambda 构造器，读原生显隐信号喂控制器（不扫页面、不轮询）。 */
+    private static void hookPillVisibility(ClassLoader cl) {
+        try {
+            Class<?> c = Class.forName(CLS_PILL_LAMBDA, false, cl);
+            java.lang.reflect.Constructor<?> target = null;
+            for (java.lang.reflect.Constructor<?> ctor : c.getDeclaredConstructors()) {
+                Class<?>[] pt = ctor.getParameterTypes();
+                if (pt.length == 17 && pt[3] == boolean.class
+                        && pt[10] == boolean.class && pt[11] == boolean.class) {
+                    target = ctor;
+                    break;
+                }
+            }
+            if (target == null) {
+                Glass.warnOnce("muse-pill-ctor",
+                        "Muse:pill显隐钩子 构造签名对不上 类=" + CLS_PILL_LAMBDA
+                                + " 侧栏打开时Dock可能残留");
+                return;
+            }
+            target.setAccessible(true);
+            Hooks.hook(target).intercept(chain -> {
+                try {
+                    Object[] args = chain.getArgs().toArray();
+                    boolean pillVisible = Boolean.TRUE.equals(args[3]);
+                    boolean hidesPill = Boolean.TRUE.equals(args[10]);
+                    boolean panelShowing = Boolean.TRUE.equals(args[11]);
+                    boolean visible = pillVisible && !(panelShowing && hidesPill);
+                    MuseDockController.noteNativeVisible(visible,
+                            "pillVisible=" + pillVisible + " 侧栏=" + panelShowing
+                                    + " 侧栏藏pill=" + hidesPill);
+                } catch (Throwable ignored) {
+                }
+                return chain.proceed(chain.getArgs().toArray());
+            });
+            Glass.log("Muse:pill显隐钩子 已挂 类=" + CLS_PILL_LAMBDA);
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-pill-hook",
+                    "Muse:pill显隐钩子 挂不上 类=" + CLS_PILL_LAMBDA + " " + t
+                            + " 侧栏打开时Dock可能残留");
+        }
+    }
 
     /** 底栏最近一次被 compose 的间隔（毫秒）。没命中过返回 Long.MAX_VALUE。 */
     public static long sinceLastBarMs() {

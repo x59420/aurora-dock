@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.simu;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -23,4 +26,11 @@ public final class SimuSpec implements UnifiedDock.Spec {
     @Override public String desc() { return "底部五格"; }
     @Override public String sortKey() { return "SM"; }
     @Override public int accent() { return 0xFFFFFFFF; }
+    // 底色/卡片位置/采样：切页复查（SimuBaseColor），只动丝目。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        SimuBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        SimuBaseColor.onTeardown(bar);
+    }
 }

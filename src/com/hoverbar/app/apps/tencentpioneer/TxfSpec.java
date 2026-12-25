@@ -1,5 +1,8 @@
 package com.hoverbar.app.apps.tencentpioneer;
 
+import android.view.View;
+import android.view.ViewGroup;
+
 import com.hoverbar.app.UnifiedDock;
 
 /**
@@ -24,4 +27,11 @@ public final class TxfSpec implements UnifiedDock.Spec {
     @Override public String sortKey() { return "TXXF"; }
     @Override public int accent() { return 0xFFCCFE4F; }
         // 选中图标框动画：原生栏不藏，动画由原生自己播，不复刻、不另做。
+    // 各页底色：切页复查根容器背景/Pager铺底/当前页预留（TxfBaseColor）。
+    @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        TxfBaseColor.onSelectedChanged(bar, decor, selected);
+    }
+    @Override public void onTeardown(View bar) {
+        TxfBaseColor.onTeardown(bar);
+    }
 }
