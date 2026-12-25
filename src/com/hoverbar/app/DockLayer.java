@@ -128,9 +128,6 @@ public interface DockLayer {
     default void setFeedCollapsed(boolean collapsed) {
     }
 
-    /** 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目）；兜底渲染器不实现。 */
-    default void setLongPressDragWholeBar(boolean on) {
-    }
 
 
     /** 右侧竖玻璃条：rect/itemRects 为覆盖层坐标，items 为控件位图；

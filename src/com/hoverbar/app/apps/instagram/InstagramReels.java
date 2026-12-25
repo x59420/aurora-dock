@@ -1,0 +1,506 @@
+package com.hoverbar.app.apps.instagram;
+
+import android.graphics.Rect;
+import android.view.View;
+import android.view.ViewGroup;
+
+import com.hoverbar.app.Glass;
+import com.hoverbar.app.Hooks;
+import com.hoverbar.app.UnifiedDock;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Instagram Reels 底色去除 + 文案展开隐藏 Dock。
+ *
+ * <p>控件恢复原生位置（2026-12-26 用户纠正：Reels 控件为什么抬高了，
+ * 后面说了不要动，恢复到原生位置）：控件抬高整套删除，不再写任何
+ * 控件的 translationY，进度条/作者/文案/右侧操作/回复栏全部停在
+ * 原生位置，模块不碰。只保留此前点名的两件：Reels 底色去除
+ * （导航栏透明、filler/遮罩/导航容器清背景、内容铺到屏底）和
+ * 文案展开时 Dock 全藏。其它宿主/其它界面不动。
+ *
+ * <p>底色为什么在：Reels 时原生栏藏掉、Dock 收成圆，统一机制的
+ * 导航栏透明只在原生栏可见时压，宿主切 Reels 写回的黑色导航栏色
+ * 没人拦；页面里还有给原生栏留位的那截
+ * （clips_bottom_space_filler）和底栏阴影条 tab_bar_shadow。
+ * 本家处理：InstagramSpec 开 transparentNavOnCollapse，收圆期间
+ * 导航栏照样透明；每页清 filler / footer_mask / navigation_bar
+ * 容器背景（登记拦截写回、拆除还原），filler 本身设不可见
+ * （留位不画、不挪控件），tab_bar_shadow 清背景；内容容器底边
+ * 没到屏底时拉满到父层底，视频铺到 Dock 后面。日志报实测：
+ * 导航栏色、filler 高/背景、内容容器底边/屏底，清没清净一看
+ * 便知，不假报。
+ *
+ * <p>触发：锚点 attach 后有界 90 帧复查，布局变化和切到 Reels 格
+ * 时再有界复查；帧数用完就停，不轮询。filler 原可见性记账，
+ * Dock 拆除时还原。锚点一个都没认到时记警告明说。
+ */
+public final class InstagramReels {
+
+    private InstagramReels() {}
+
+    /** Reels 格下标（collapseTab=1）。 */
+    private static final int REELS_TAB = 1;
+
+    /** 每页锚点：任一出现就复查这一页。 */
+    private static final String[] ID_ANCHORS = {
+            "clips_item_overlay_component",
+            "clips_attached_scrubber_container",
+            "clips_ufi_component",
+            "clips_author_info_component",
+    };
+    /** 文案展开判据只认这两个 id，只读高度、不挪位置。 */
+    private static final String[] ID_CAPTION = {
+            "clips_caption_component",
+            "clips_expanded_author_info_component",
+    };
+    /** 底色层：清背景（filler 另设不可见，留位不画）。 */
+    private static final String[] ID_BASE = {
+            "clips_bottom_space_filler",
+            "clips_footer_mask_container",
+            "clips_navigation_bar_container",
+            "clips_navigation_bar_area",
+    };
+    /** 单页子树的父层 id：锚点往上、父层是这些的那一层就是单页根。 */
+    private static final String[] ID_PARENTS = {
+            "clips_items_view",
+            "clips_tab_view_pager",
+            "clips_container",
+            "clips_top_level_container",
+    };
+    /** 内容容器：底边没到屏底时拉满，视频铺到 Dock 后面。 */
+    private static final String[] ID_CONTENT = {
+            "clips_container",
+            "clips_items_view",
+            "clips_top_level_container",
+    };
+
+    private static boolean installed;
+    private static boolean idsResolved;
+    private static final int[] idAnchors = new int[ID_ANCHORS.length];
+    private static final int[] idCaption = new int[ID_CAPTION.length];
+    private static final int[] idBase = new int[ID_BASE.length];
+    private static final int[] idParents = new int[ID_PARENTS.length];
+    private static final int[] idContent = new int[ID_CONTENT.length];
+    private static int idTabShadow;
+
+    private static volatile View barRef;
+    private static volatile ViewGroup decorRef;
+    private static volatile int selectedRef = -1;
+    private static volatile boolean everApplied;
+
+    private static final class Page {
+        int generation;
+        boolean layoutHooked;
+        boolean logged;
+    }
+
+    private static final Map<View, Page> PAGES =
+            Collections.synchronizedMap(new WeakHashMap<View, Page>());
+    /** 被设不可见的 filler 的原可见性，拆除时原样还。 */
+    private static final Map<View, Integer> ORIG_VIS =
+            Collections.synchronizedMap(new WeakHashMap<View, Integer>());
+    /** 文案收起时的基线高度（量到的最小值），展开判据。 */
+    private static final Map<View, Integer> CAPTION_BASE =
+            Collections.synchronizedMap(new WeakHashMap<View, Integer>());
+    /** 当前展开着的文案 View；非空 = Dock 全藏。 */
+    private static final java.util.Set<View> CAPTION_EXPANDED =
+            Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
+    /** 已挂布局监听的文案 View（文案高度变了复查展开状态）。 */
+    private static final java.util.Set<View> CAPTION_HOOKED =
+            Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
+
+    public static synchronized void install() {
+        if (installed) return;
+        installed = true;
+        try {
+            Method attach = View.class.getDeclaredMethod("onAttachedToWindow");
+            attach.setAccessible(true);
+            Hooks.hook(attach).intercept(chain -> {
+                Object r = chain.proceed(chain.getArgs().toArray());
+                try {
+                    Object self = chain.getThisObject();
+                    if (self instanceof View) onAttached((View) self);
+                } catch (Throwable ignored) {}
+                return r;
+            });
+            Method detach = View.class.getDeclaredMethod("onDetachedFromWindow");
+            detach.setAccessible(true);
+            Hooks.hook(detach).intercept(chain -> {
+                try {
+                    Object self = chain.getThisObject();
+                    if (self instanceof View) onDetached((View) self);
+                } catch (Throwable ignored) {}
+                return chain.proceed(chain.getArgs().toArray());
+            });
+        } catch (Throwable t) {
+            Glass.warn("Instagram:Reels底色钩子没挂上 " + t);
+        }
+    }
+
+    /** 选中格变化：记下栏/decor；切到 Reels 格时重压导航栏、清阴影条、复查各页。 */
+    public static void onSelectedChanged(View bar, ViewGroup decor, int selected) {
+        barRef = bar;
+        decorRef = decor;
+        selectedRef = selected;
+        if (selected != REELS_TAB) {
+            // 离开 Reels：文案展开隐藏解除，Dock 跟原生走。
+            synchronized (CAPTION_EXPANDED) { CAPTION_EXPANDED.clear(); }
+            if (bar != null) UnifiedDock.setExternalHiddenExternal(bar, false);
+            return;
+        }
+        if (bar == null) return;
+        int nav = UnifiedDock.reapplyTransparentNavExternal(bar);
+        clearTabShadow(bar, decor);
+        for (View anchor : new ArrayList<>(PAGES.keySet())) {
+            if (anchor != null && anchor.isAttachedToWindow()) {
+                schedule(anchor, 60);
+            }
+        }
+        // 锚点 attach 钩子可能错过已挂着的页：从 decor 按 id 找一遍兜底，
+        // 90 帧后一个锚点都没认到就记警告，不假报已处理。
+        if (decor != null) {
+            resolveIds(decor);
+            decor.postOnAnimation(() -> findAnchors(decor, 90, nav));
+        }
+    }
+
+    /** Dock 拆除：设不可见的 filler 还原原生。 */
+    public static void restoreAll() {
+        synchronized (ORIG_VIS) {
+            for (Map.Entry<View, Integer> e : ORIG_VIS.entrySet()) {
+                try {
+                    if (e.getKey() != null) e.getKey().setVisibility(e.getValue());
+                } catch (Throwable ignored) {}
+            }
+            ORIG_VIS.clear();
+        }
+        synchronized (PAGES) {
+            for (Page p : PAGES.values()) if (p != null) p.generation++;
+            PAGES.clear();
+        }
+        everApplied = false;
+        synchronized (CAPTION_EXPANDED) { CAPTION_EXPANDED.clear(); }
+        CAPTION_BASE.clear();
+        CAPTION_HOOKED.clear();
+        if (barRef != null) {
+            UnifiedDock.setExternalHiddenExternal(barRef, false);
+        }
+    }
+
+    private static void findAnchors(ViewGroup decor, int framesLeft, int navAtSelect) {
+        if (selectedRef != REELS_TAB || !decor.isAttachedToWindow()) return;
+        boolean found = false;
+        for (int id : idAnchors) {
+            if (id == 0) continue;
+            View v = decor.findViewById(id);
+            if (v != null) {
+                found = true;
+                onAttached(v);
+            }
+        }
+        if (found || everApplied) return;
+        if (framesLeft <= 1) {
+            Glass.warnOnce("ig-reels-noanchor",
+                    "Instagram:Reels底色没处理 原因=锚点id一个都没认到"
+                            + " 导航栏色=" + hex(navAtSelect)
+                            + "（导航栏已重压透明，页面底色层没动）");
+            return;
+        }
+        decor.postOnAnimation(() -> findAnchors(decor, framesLeft - 1, navAtSelect));
+    }
+
+    private static void clearTabShadow(View bar, ViewGroup decor) {
+        try {
+            if (decor == null) return;
+            resolveIds(decor);
+            if (idTabShadow == 0) return;
+            View shadow = decor.findViewById(idTabShadow);
+            if (shadow != null && shadow.getBackground() != null) {
+                UnifiedDock.clearBgExternal(bar, shadow);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void onAttached(View v) {
+        resolveIds(v);
+        if (!isAnchor(v.getId())) return;
+        Page page = PAGES.get(v);
+        if (page == null) {
+            page = new Page();
+            PAGES.put(v, page);
+        }
+        if (!page.layoutHooked) {
+            page.layoutHooked = true;
+            // 原生栏藏掉/转屏/弹层开合都会改布局：布局一变有界复查，
+            // 不靠轮询守。
+            v.addOnLayoutChangeListener(
+                    (view, l, t, r, b, ol, ot, or, ob) -> schedule(v, 30));
+        }
+        schedule(v, 90);
+    }
+
+    private static void onDetached(View v) {
+        if (!isAnchor(v.getId())) return;
+        Page page = PAGES.remove(v);
+        if (page == null) return;
+        page.generation++;
+    }
+
+    private static boolean isAnchor(int id) {
+        if (id == View.NO_ID) return false;
+        for (int a : idAnchors) if (a != 0 && a == id) return true;
+        return false;
+    }
+
+    private static void schedule(View anchor, int frames) {
+        Page page = PAGES.get(anchor);
+        if (page == null) return;
+        final int gen = ++page.generation;
+        anchor.postOnAnimation(() -> recheck(anchor, page, gen, frames));
+    }
+
+    private static void recheck(View anchor, Page page, int gen, int framesLeft) {
+        if (gen != page.generation || !anchor.isAttachedToWindow()) return;
+        boolean done = false;
+        try {
+            done = apply(anchor, page, framesLeft <= 1);
+        } catch (Throwable t) {
+            Glass.warnOnce("ig-reels-lift-fail",
+                    "Instagram:Reels底色处理失败 " + t);
+            return;
+        }
+        if (done || framesLeft <= 1) return;
+        anchor.postOnAnimation(() -> recheck(anchor, page, gen, framesLeft - 1));
+    }
+
+    /**
+     * 一轮实测：清底色层 + 文案展开判据，控件不碰、停原生位置。
+     * 返回 true = 这一页已落定；
+     * false = 几何/容器还没落定，下一帧再看（帧数有界）。
+     */
+    private static boolean apply(View anchor, Page page, boolean lastFrame) {
+        float density = anchor.getResources().getDisplayMetrics().density;
+        View pageRoot = pageRootOf(anchor);
+        if (pageRoot == null || pageRoot.getHeight() <= 0) {
+            if (lastFrame && !page.logged) {
+                page.logged = true;
+                Glass.warn("Instagram:Reels底色没处理 原因=单页根高度为0"
+                        + " 锚点=" + anchorName(anchor));
+            }
+            return false;
+        }
+        View bar = barRef;
+        int nav = bar == null ? 0 : UnifiedDock.reapplyTransparentNavExternal(bar);
+        if (bar != null) clearTabShadow(bar, decorRef);
+
+        // ---- 底色层：清背景，filler 不可见（留位不画）----
+        List<String> baseCleared = new ArrayList<>();
+        String fillerInfo = "没认到";
+        if (pageRoot instanceof ViewGroup) {
+            for (int i = 0; i < ID_BASE.length; i++) {
+                if (idBase[i] == 0) continue;
+                View v = pageRoot.findViewById(idBase[i]);
+                if (v == null) continue;
+                boolean hadBg = v.getBackground() != null;
+                boolean cleared = bar != null
+                        && UnifiedDock.clearBgExternal(bar, v);
+                if ("clips_bottom_space_filler".equals(ID_BASE[i])) {
+                    fillerInfo = "高=" + Math.round(v.getHeight() / density) + "dp"
+                            + " 背景=" + (hadBg ? (cleared ? "已清" : "还在") : "本来没有");
+                    if (v.getVisibility() == View.VISIBLE) {
+                        if (!ORIG_VIS.containsKey(v)) {
+                            ORIG_VIS.put(v, v.getVisibility());
+                        }
+                        v.setVisibility(View.INVISIBLE);
+                    }
+                    baseCleared.add(ID_BASE[i] + "(不可见)");
+                } else if (hadBg) {
+                    baseCleared.add(ID_BASE[i] + (cleared ? "(背景已清)" : "(背景还在)"));
+                }
+            }
+        }
+
+        // ---- 内容容器拉满到屏底：视频铺到 Dock 后面 ----
+        String contentInfo = "没认到";
+        View cur = anchor;
+        while (cur != null) {
+            for (int i = 0; i < ID_CONTENT.length; i++) {
+                if (idContent[i] != 0 && cur.getId() == idContent[i]) {
+                    int bottom = bottomInWindow(cur);
+                    Rect vis = new Rect();
+                    cur.getWindowVisibleDisplayFrame(vis);
+                    if (bar != null && vis.bottom > 0 && bottom < vis.bottom - 2) {
+                        UnifiedDock.stretchToParentBottomExternal(bar, cur);
+                        bottom = bottomInWindow(cur);
+                    }
+                    contentInfo = ID_CONTENT[i] + "底边=" + bottom
+                            + " 可见区底=" + vis.bottom;
+                }
+            }
+            Object p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+            if (cur == decorRef) break;
+        }
+
+        // ---- 文案展开：Dock 全藏，控件停原生位置不碰 ----
+        if (pageRoot instanceof ViewGroup
+                && checkCaptionExpanded(anchor, (ViewGroup) pageRoot, density)) {
+            return true;
+        }
+
+        everApplied = true;
+        boolean baseFound = !baseCleared.isEmpty();
+        if ((baseFound || lastFrame) && !page.logged) {
+            page.logged = true;
+            Glass.log("Instagram:Reels底色实测 导航栏色=" + hex(nav)
+                    + " filler=" + fillerInfo
+                    + " 底色层=" + baseCleared
+                    + " 内容=" + contentInfo
+                    + " 控件=原生位置未动");
+            if (!baseFound) {
+                Glass.warnOnce("ig-reels-base-missing",
+                        "Instagram:Reels底色层一个都没认到 锚点=" + anchorName(anchor));
+            }
+            if (nav != 0) {
+                Glass.warnOnce("ig-reels-nav-notclear",
+                        "Instagram:Reels导航栏色没去净 实测=" + hex(nav));
+            }
+        }
+        // 底色层还没出现时继续看几帧（常晚一帧挂上），帧数有界。
+        return baseFound;
+    }
+
+    /**
+     * 文案展开判据：expanded_author_info 出现，或 caption 高度比收起
+     * 基线长出 32dp 以上、或绝对高度超过 96dp。展开时 Dock 全藏且
+     * 控件停原生位置不碰；收起时恢复。
+     * 返回 true = 当前展开中。
+     */
+    private static boolean checkCaptionExpanded(View anchor, ViewGroup pageRoot,
+                                                float density) {
+        View caption = null;
+        View expandedAuthor = null;
+        if (idCaption[0] != 0) caption = pageRoot.findViewById(idCaption[0]);
+        if (idCaption[1] != 0) expandedAuthor = pageRoot.findViewById(idCaption[1]);
+        if (caption == null && expandedAuthor == null) return false;
+        View key = caption != null ? caption : expandedAuthor;
+        int capH = caption == null ? 0 : caption.getHeight();
+        if (caption != null && !CAPTION_HOOKED.contains(caption)) {
+            CAPTION_HOOKED.add(caption);
+            final View cap = caption;
+            cap.addOnLayoutChangeListener(
+                    (view, l, t, r, b, ol, ot, or, ob) -> {
+                        if (b - t != ob - ot) schedule(anchor, 30);
+                    });
+        }
+        boolean authorExpanded = expandedAuthor != null
+                && expandedAuthor.getVisibility() == View.VISIBLE
+                && expandedAuthor.getHeight() > 0;
+        Integer base = CAPTION_BASE.get(key);
+        if (capH > 0 && (base == null || capH < base)) {
+            base = capH;
+            CAPTION_BASE.put(key, base);
+        }
+        boolean expanded = authorExpanded
+                || capH > Math.round(96 * density)
+                || (base != null && capH - base >= Math.round(32 * density));
+        boolean was;
+        synchronized (CAPTION_EXPANDED) {
+            was = CAPTION_EXPANDED.contains(key);
+            if (expanded) CAPTION_EXPANDED.add(key);
+            else CAPTION_EXPANDED.remove(key);
+        }
+        if (expanded != was) {
+            boolean any;
+            synchronized (CAPTION_EXPANDED) { any = !CAPTION_EXPANDED.isEmpty(); }
+            if (barRef != null) {
+                UnifiedDock.setExternalHiddenExternal(barRef, any);
+            }
+            Glass.log("Instagram:Reels文案" + (expanded ? "已展开 Dock全藏" : "已收起 Dock回来")
+                    + " 文案高=" + Math.round(capH / density) + "dp"
+                    + " 收起基线=" + (base == null ? "没量到"
+                            : Math.round(base / density) + "dp")
+                    + " expanded_author_info=" + (authorExpanded ? "出现" : "没出现")
+                    + " 控件=原生位置未动");
+        }
+        return expanded;
+    }
+
+    private static String anchorName(View v) {
+        try {
+            return v.getResources().getResourceEntryName(v.getId());
+        } catch (Throwable t) {
+            return String.valueOf(v.getId());
+        }
+    }
+
+    private static String hex(int color) {
+        return String.format("#%08x", color);
+    }
+
+    private static int bottomInWindow(View v) {
+        int[] loc = new int[2];
+        v.getLocationInWindow(loc);
+        return loc[1] + v.getHeight();
+    }
+
+    /** 单页子树根：锚点往上、父层是 pager/items 容器或 RecyclerView 的那一层。 */
+    private static View pageRootOf(View anchor) {
+        View cur = anchor;
+        Object p = cur.getParent();
+        while (p instanceof View) {
+            View parent = (View) p;
+            for (int pid : idParents) {
+                if (pid != 0 && parent.getId() == pid) return cur;
+            }
+            String cls = parent.getClass().getName();
+            if (cls.contains("RecyclerView") || cls.contains("ViewPager")) {
+                return cur;
+            }
+            if (parent == decorRef) return cur;
+            cur = parent;
+            p = cur.getParent();
+        }
+        return cur;
+    }
+
+    private static void resolveIds(View v) {
+        if (idsResolved) return;
+        try {
+            android.content.res.Resources res = v.getResources();
+            String pkg = InstagramSpec.PKG;
+            for (int i = 0; i < ID_ANCHORS.length; i++) {
+                idAnchors[i] = res.getIdentifier(ID_ANCHORS[i], "id", pkg);
+            }
+            for (int i = 0; i < ID_CAPTION.length; i++) {
+                idCaption[i] = res.getIdentifier(ID_CAPTION[i], "id", pkg);
+            }
+            for (int i = 0; i < ID_BASE.length; i++) {
+                idBase[i] = res.getIdentifier(ID_BASE[i], "id", pkg);
+            }
+            for (int i = 0; i < ID_PARENTS.length; i++) {
+                idParents[i] = res.getIdentifier(ID_PARENTS[i], "id", pkg);
+            }
+            for (int i = 0; i < ID_CONTENT.length; i++) {
+                idContent[i] = res.getIdentifier(ID_CONTENT[i], "id", pkg);
+            }
+            idTabShadow = res.getIdentifier("tab_bar_shadow", "id", pkg);
+            idsResolved = true;
+            if (idAnchors[0] == 0 && idAnchors[1] == 0) {
+                Glass.warn("Instagram:Reels锚点id解析不到"
+                        + " clips_item_overlay_component=" + idAnchors[0]
+                        + " clips_attached_scrubber_container=" + idAnchors[1]);
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("ig-reels-ids",
+                    "Instagram:Reels锚点id解析失败 " + t);
+        }
+    }
+}

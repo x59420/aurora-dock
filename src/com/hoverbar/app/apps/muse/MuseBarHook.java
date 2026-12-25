@@ -756,8 +756,35 @@ public final class MuseBarHook {
         }
     }
 
+    /** 递归展开 modifier 链：字段类型是 modifier 接口的继续展开，其余是叶子元素。 */
+    private static void collectElements(Object mod, Class<?> modCls,
+                                        java.util.List<Object> out, int depth) {
+        if (mod == null || depth > 64) return;
+        if (modCls.isInstance(mod)) {
+            boolean expanded = false;
+            for (Class<?> c = mod.getClass(); c != null && c != Object.class;
+                 c = c.getSuperclass()) {
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    if (!modCls.isAssignableFrom(f.getType())) continue;
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(mod);
+                        if (v != null && v != mod) {
+                            expanded = true;
+                            collectElements(v, modCls, out, depth + 1);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            if (expanded) return;
+        }
+        out.add(mod);
+    }
+
     /**
-     * modifier 链重建：foldIn 收集元素，背景元素 X/39r（2UG.A03/A02
+     * modifier 链重建：字段遍历收集元素，背景元素 X/39r（2UG.A03/A02
      * 建的那种）按模式处理——glass=false 直接摘掉（去底色），
      * glass=true 换一份 alpha 40% 的拷贝（对话框玻璃，形状不变）。
      * 父层建好传进来的链不在 compose 范围内，只能这样摘。
@@ -768,38 +795,17 @@ public final class MuseBarHook {
         if (modifier == null) return null;
         try {
             Class<?> modCls = Class.forName("X.3du", false, cl);
-            Method fold = null;
-            for (Method m : modCls.getMethods()) {
-                Class<?>[] pt = m.getParameterTypes();
-                if (pt.length == 2 && pt[1].getName().equals("X.84D")) {
-                    fold = m;
-                    break;
-                }
-            }
-            if (fold == null) {
-                Glass.warnOnce("muse-chain-fold", "Muse:modifier链fold方法找不到，链背景摘不了");
+            // 真机日志（0.2.152）：fold 方法按 X.84D 签名找不到、链背景
+            // 摘 0 个。改走字段遍历：CombinedModifier 的外/内层字段类型
+            // 都是 modifier 接口，递归展开到叶子元素，不靠 fold 签名。
+            final java.util.List<Object> elements = new java.util.ArrayList<Object>();
+            collectElements(modifier, modCls, elements, 0);
+            if (elements.isEmpty()) {
+                Glass.warnOnce("muse-chain-empty",
+                        "Muse:modifier链元素遍历为空 类="
+                                + modifier.getClass().getName());
                 return modifier;
             }
-            final java.util.List<Object> elements = new java.util.ArrayList<Object>();
-            Class<?> fn2 = Class.forName("X.84D", false, cl);
-            Object fn = java.lang.reflect.Proxy.newProxyInstance(cl,
-                    new Class<?>[]{fn2},
-                    (proxy, method, margs) -> {
-                        if (margs != null && margs.length == 2) {
-                            elements.add(margs[1]);
-                            return margs[0];
-                        }
-                        if ("hashCode".equals(method.getName())) {
-                            return Integer.valueOf(System.identityHashCode(proxy));
-                        }
-                        if ("equals".equals(method.getName())) {
-                            return Boolean.valueOf(proxy == margs[0]);
-                        }
-                        if ("toString".equals(method.getName())) return "hoverbar-fold";
-                        return null;
-                    });
-            fold.setAccessible(true);
-            fold.invoke(modifier, new Object(), fn);
             if (!glass) {
                 // 链里到底有什么元素记一行：底色若不在 X.39r 里，
                 // 日志直接报出链元素类名，不用再猜。

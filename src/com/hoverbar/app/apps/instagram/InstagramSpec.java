@@ -28,11 +28,6 @@ public final class InstagramSpec implements UnifiedDock.Spec {
     @Override public String anchorId() { return "tab_bar"; }
     /** 原生底栏只有图标没文字：不许拿无障碍描述顶标签。 */
     @Override public boolean noLabels() { return true; }
-    // 长按拖动高亮跟手指：整条 Dock 长按拖（用户 2026-12-26 点名
-    // Instagram 长按高亮不跟手）。默认只拖选中胶囊那一格，手指不在
-    // 胶囊上就拖不动；开了整条 Dock 长按后高亮按手指位置走、
-    // 松手切落点格，点按切页不变，Reels 收成圆时不拖。
-    @Override public boolean longPressDragWholeBar() { return true; }
     /**
      * 评论/分享/更多/左上角+ 弹层出现时 Dock 全藏（2026-12-26 用户真机：
      * 首页和 Reels 点评论区、分享、更多 Dock 都在，左上角+ 也一样；
@@ -51,10 +46,10 @@ public final class InstagramSpec implements UnifiedDock.Spec {
     /** Reels 收圆期间导航栏也透明（用户点名 Reels 底色去除）。 */
     @Override public boolean transparentNavOnCollapse() { return true; }
     @Override public void onSelectedChanged(View bar, ViewGroup decor, int selected) {
-        InstagramReelsLift.onSelectedChanged(bar, decor, selected);
+        InstagramReels.onSelectedChanged(bar, decor, selected);
     }
     @Override public void onTeardown(View bar) {
-        InstagramReelsLift.restoreAll();
+        InstagramReels.restoreAll();
     }
     @Override public int collapseTab() { return 1; }
     @Override public String category() { return "社交"; }

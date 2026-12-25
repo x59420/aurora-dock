@@ -21,8 +21,6 @@ public final class SimuSpec implements UnifiedDock.Spec {
     @Override public String anchorClass() { return "android.widget.LinearLayout"; }
     @Override public String anchorId() { return "layoutTabs"; }
     @Override public boolean collapseOnHide() { return false; }
-    // 长按拖动高亮跟手指：整条 Dock 长按拖（用户 2026-12-26 点名）。
-    @Override public boolean longPressDragWholeBar() { return true; }
     @Override public String category() { return "社交"; }
     @Override public String shortName() { return "SM"; }
     @Override public String desc() { return "底部五格"; }

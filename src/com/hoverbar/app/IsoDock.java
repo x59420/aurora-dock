@@ -88,7 +88,6 @@ public final class IsoDock implements DockLayer {
     private final Method setCapsuleSurfaceAlphaMethod;
     private final Method setSelectedLabelGradientMethod;
     private final Method setFeedCollapsedMethod;
-    private final Method setLongPressDragWholeBarMethod;
     private final Method setSideRailMethod;
     private final Method setSideRailBackdropMethod;
     private final Method setAppearanceMethod;
@@ -210,12 +209,6 @@ public final class IsoDock implements DockLayer {
         } catch (Throwable ignored) {
         }
         this.setFeedCollapsedMethod = feed;
-        Method wholeBarDrag = null;
-        try {
-            wholeBarDrag = iso.getMethod("setLongPressDragWholeBar", boolean.class);
-        } catch (Throwable ignored) {
-        }
-        this.setLongPressDragWholeBarMethod = wholeBarDrag;
         Method rail = null;
         try {
             rail = iso.getMethod("setSideRail", Rect.class, Rect[].class, Bitmap[].class);
@@ -567,11 +560,6 @@ public final class IsoDock implements DockLayer {
         invoke(setFeedCollapsedMethod, "setFeedCollapsed", collapsed);
     }
 
-    @Override
-    public void setLongPressDragWholeBar(boolean on) {
-        if (setLongPressDragWholeBarMethod == null) return;
-        invoke(setLongPressDragWholeBarMethod, "setLongPressDragWholeBar", on);
-    }
 
 
     @Override

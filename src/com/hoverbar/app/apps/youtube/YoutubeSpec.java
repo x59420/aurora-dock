@@ -40,11 +40,6 @@ public final class YoutubeSpec implements UnifiedDock.Spec {
     @Override public int[] collapseTabs() { return new int[]{0, 1}; }
     /** 原生没有文字：不许拿格子无障碍描述顶标签。 */
     @Override public boolean noLabels() { return true; }
-    // 长按拖动高亮跟手指：整条 Dock 长按拖（用户 2026-12-26 点名
-    // YouTube 长按高亮不跟手）。默认只拖选中胶囊那一格，手指不在
-    // 胶囊上就拖不动；开了整条 Dock 长按后高亮按手指位置走、
-    // 松手切落点格，点按切页不变，收成圆时不拖。
-    @Override public boolean longPressDragWholeBar() { return true; }
     /**
      * PivotBar 在 bottom_bar_container 父层里（官方包主布局
      * watch_while_activity...optimized 核对）：宿主藏栏可能只藏

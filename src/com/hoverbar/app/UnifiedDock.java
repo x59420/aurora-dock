@@ -131,14 +131,6 @@ public final class UnifiedDock {
          * 宿主写回不透明导航栏色也改透明。
          */
         default boolean transparentNavOnCollapse() { return false; }
-        /**
-         * 长按整条 Dock 拖动高亮跟手指（腾讯先锋/丝目/YouTube/
-         * Instagram 点名）：默认只拖选中胶囊那一格，胶囊不在手指下
-         * 时拖不动（2026-12-26 用户真机：这四家长按拖动高亮不跟
-         * 手指）。开了的家整条 Dock 长按后按手指
-         * 位置走高亮、松手切落点格；其它家默认关、行为不变。
-         */
-        default boolean longPressDragWholeBar() { return false; }
         /** 选中格变化后回调（切页复查底色等本家机制）；默认什么都不做。 */
         default void onSelectedChanged(View bar, ViewGroup decor, int selected) {}
         /** Dock 拆除前回调（还原本家改过的层）；默认什么都不做。 */
@@ -208,6 +200,7 @@ public final class UnifiedDock {
         boolean noPull;
         int paintFillColor;
         final java.util.Map<View, Drawable> bgSetSaved = new WeakHashMap<>();
+        final java.util.Map<View, int[]> clipSaved = new WeakHashMap<>();
         boolean navSaved;
         int origNavColor;
         int origNavDivider;
@@ -833,10 +826,6 @@ public final class UnifiedDock {
             return;
         }
         h.layer = layer;
-        if (spec.longPressDragWholeBar()) {
-            layer.setLongPressDragWholeBar(true);
-            Glass.log(spec.label() + ":长按拖动高亮=整条Dock跟手指");
-        }
 
         // 挡板：盖住原生栏那一条吃触摸，防点中看不见的原生格子；Dock 在它上面。
         try {
@@ -1141,6 +1130,16 @@ public final class UnifiedDock {
                 try { e.getKey().setBackground(e.getValue()); } catch (Throwable ignored) {}
             }
             h.bgSetSaved.clear();
+            for (java.util.Map.Entry<View, int[]> e : h.clipSaved.entrySet()) {
+                if (e.getKey() instanceof ViewGroup) {
+                    ViewGroup vg = (ViewGroup) e.getKey();
+                    try {
+                        vg.setClipChildren(e.getValue()[0] == 1);
+                        vg.setClipToPadding(e.getValue()[1] == 1);
+                    } catch (Throwable ignored) {}
+                }
+            }
+            h.clipSaved.clear();
             h.pulledContent = null;
             if (h.navSaved && h.act != null && h.act.getWindow() != null) {
                 Window w = h.act.getWindow();
@@ -1426,6 +1425,98 @@ public final class UnifiedDock {
             }
             h.pulledContent = content;
         } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 本家机制内容背景延伸到物理屏底、页面位置不动（2026-12-26 腾讯先锋
+     * 真机日志：导航栏透明、根背景已清、原生栏背景无，但 Pager 底停在
+     * 2644/2772，根容器停在导航栏内边距上沿，屏底 128px 露窗口底色；
+     * 旧 paveContentWithPaddingExternal 把下边距归零，正好把统一机制先拉的
+     * 负边距撤销了）。按实测缺口给内容层负下边距把背景延伸到 decor 底，
+     * 下内边距等量补回（原生栏高 + 延伸量），子页面底边停在原生位置；
+     * 祖先链关裁剪，延伸段不被根容器底边切掉。缺口按「已延伸量 + 当前
+     * 实测缺口」算，逐帧复查自校正、不累加。原边距/内边距/背景/裁剪
+     * 全部记账，拆除时 restoreBaseLayers 还原。返回实测延伸量 px，
+     * 没铺成返回 -1（日志如实报，不假报去净）。
+     */
+    public static int paveContentToDecorBottomExternal(View bar, View content,
+                                                       int bottomPadPx, int bgColor) {
+        Holder h = HOLDERS.get(bar);
+        if (h == null || content == null || h.decor == null) return -1;
+        h.noPull = true;
+        try {
+            int decorH = h.decor.getHeight();
+            if (decorH <= 0 || content.getHeight() <= 0) return -1;
+            ViewGroup.LayoutParams lp = content.getLayoutParams();
+            if (!(lp instanceof ViewGroup.MarginLayoutParams)) return -1;
+            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            if (!h.marginSaved.containsKey(content)) {
+                h.marginSaved.put(content, new int[]{mlp.bottomMargin});
+            }
+            int origMargin = h.marginSaved.get(content)[0];
+            int applied = origMargin - mlp.bottomMargin;
+            if (applied < 0) applied = 0;
+            int[] loc = new int[2];
+            content.getLocationInWindow(loc);
+            int[] dloc = new int[2];
+            h.decor.getLocationInWindow(dloc);
+            int contentBottom = loc[1] - dloc[1] + content.getHeight();
+            int gap = decorH - contentBottom;
+            float density = h.act.getResources().getDisplayMetrics().density;
+            int maxExtra = barHeight(h) + navBottom(h) + (int) (64 * density);
+            int extra = applied + gap;
+            if (extra < 0) extra = 0;
+            if (extra > maxExtra) return -1;
+            int wantMargin = origMargin - extra;
+            if (mlp.bottomMargin != wantMargin) {
+                mlp.bottomMargin = wantMargin;
+                content.setLayoutParams(mlp);
+            }
+            if (!h.padSaved.containsKey(content)) {
+                h.padSaved.put(content, new int[]{content.getPaddingBottom(),
+                        content instanceof ViewGroup
+                                && ((ViewGroup) content).getClipToPadding() ? 1 : 0});
+            }
+            int wantPad = bottomPadPx + extra;
+            if (content.getPaddingBottom() != wantPad) {
+                content.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
+                        content.getPaddingRight(), wantPad);
+            }
+            if (content instanceof ViewGroup) {
+                ((ViewGroup) content).setClipToPadding(false);
+            }
+            // 延伸段画在根容器底边以下：祖先链一路关裁剪到 decor，
+            // 否则背景延伸了也被父层切掉、屏底照样露底色。
+            Object po = content.getParent();
+            int hops = 0;
+            while (po instanceof ViewGroup && hops++ < 8) {
+                ViewGroup a = (ViewGroup) po;
+                if (!h.clipSaved.containsKey(a)) {
+                    h.clipSaved.put(a, new int[]{a.getClipChildren() ? 1 : 0,
+                            a.getClipToPadding() ? 1 : 0});
+                }
+                a.setClipChildren(false);
+                a.setClipToPadding(false);
+                if (a == h.decor) break;
+                po = a.getParent();
+            }
+            if (bgColor != 0) {
+                if (!h.bgSetSaved.containsKey(content)) {
+                    h.bgSetSaved.put(content, content.getBackground());
+                }
+                Drawable cur = content.getBackground();
+                if (!(cur instanceof android.graphics.drawable.ColorDrawable)
+                        || ((android.graphics.drawable.ColorDrawable) cur).getColor() != bgColor) {
+                    h.applying = true;
+                    try { content.setBackgroundColor(bgColor); }
+                    finally { h.applying = false; }
+                }
+            }
+            h.pulledContent = content;
+            return extra;
+        } catch (Throwable t) {
+            return -1;
+        }
     }
 
     /**

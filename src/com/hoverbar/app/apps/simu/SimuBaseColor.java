@@ -77,6 +77,9 @@ public final class SimuBaseColor {
     /** 首页卡片层原下边距记账（切走首页/拆除还原，防串格）。 */
     private static final Map<View, Integer> CARD_ORIG_MARGIN =
             Collections.synchronizedMap(new WeakHashMap<View, Integer>());
+    /** 首页卡片层原高度记账（边距不生效时改高度让位，拆除还原）。 */
+    private static final Map<View, Integer> CARD_ORIG_HEIGHT =
+            Collections.synchronizedMap(new WeakHashMap<View, Integer>());
     /** 当前被抬的卡片层（每栏一份，换层先还原旧层）。 */
     private static final Map<View, View> CARD_OF_BAR =
             Collections.synchronizedMap(new WeakHashMap<View, View>());
@@ -91,7 +94,7 @@ public final class SimuBaseColor {
         }
         final State state = st;
         final int gen = ++state.generation;
-        recheck(bar, decor, selected, state, gen, 60);
+        recheck(bar, decor, selected, state, gen, selected == 0 ? 180 : 60);
     }
 
     /** 自家导航 inset 监听器（认身份，宿主顶掉就重装）。 */
@@ -305,12 +308,31 @@ public final class SimuBaseColor {
                 return;
             }
             int want = orig + Math.max(0, need);
-            if (mlp.bottomMargin != want) {
+            if (!CARD_ORIG_HEIGHT.containsKey(card)) {
+                CARD_ORIG_HEIGHT.put(card, mlp.height);
+            }
+            int origH = CARD_ORIG_HEIGHT.get(card);
+            // 真机日志（0.2.152）：下边距设到 96dp、60 帧后卡片底仍
+            // 2772 没动，父层不吃这个边距。边距已设满仍贴屏底时改
+            // 高度让位：顶不动、底停目标位，原高度记账还原。
+            boolean marginDead = need > 0 && mlp.bottomMargin >= want
+                    && curBottom > target + 2;
+            if (marginDead && card.getHeight() > need) {
+                int wantH = card.getHeight() - (curBottom - target);
+                if (mlp.height != wantH) {
+                    mlp.height = wantH;
+                    card.setLayoutParams(mlp);
+                }
+            } else if (mlp.bottomMargin != want) {
                 mlp.bottomMargin = want;
                 card.setLayoutParams(mlp);
             }
+            Object parent = card.getParent();
             state.cardDesc = card.getClass().getSimpleName()
-                    + " 下边距=" + Math.round(want / density) + "dp";
+                    + " 下边距=" + Math.round(want / density) + "dp"
+                    + " 父层=" + (parent == null ? "无"
+                            : parent.getClass().getSimpleName())
+                    + " 原高=" + origH + " 现高=" + mlp.height;
             state.cardBottom = windowBottom(card);
             state.cardTarget = target;
         } catch (Throwable ignored) {}
@@ -322,15 +344,22 @@ public final class SimuBaseColor {
             View card = CARD_OF_BAR.remove(bar);
             if (card == null) return;
             Integer orig = CARD_ORIG_MARGIN.remove(card);
-            if (orig != null
+            Integer origH = CARD_ORIG_HEIGHT.remove(card);
+            if ((orig != null || origH != null)
                     && card.getLayoutParams()
                             instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams mlp =
                         (ViewGroup.MarginLayoutParams) card.getLayoutParams();
-                if (mlp.bottomMargin != orig) {
+                boolean changed = false;
+                if (orig != null && mlp.bottomMargin != orig) {
                     mlp.bottomMargin = orig;
-                    card.setLayoutParams(mlp);
+                    changed = true;
                 }
+                if (origH != null && mlp.height != origH) {
+                    mlp.height = origH;
+                    changed = true;
+                }
+                if (changed) card.setLayoutParams(mlp);
             }
         } catch (Throwable ignored) {}
     }
