@@ -33,7 +33,7 @@ import java.util.function.IntConsumer;
  *     （原生底栏那几格就不画了，等于藏原生栏），由我们在窗口底部铺玻璃 Dock。
  *   · 点玻璃上的格子：直接调那一格记下来的点击回调，宿主自己切页。
  *
- * 选中的格子先只做点按即高亮（宿主真实选中态还没接，等真机日志确认 key 顺序后再接）。
+ * 选中态读底栏宿主 composable 的 key 参数（宿主真实选中格）同步。
  */
 public final class MuseDockController {
 
@@ -110,7 +110,7 @@ public final class MuseDockController {
             if (h != null) {
                 h.selected = index;
                 try {
-                    h.layer.setTabs(MuseAssets.tabLabels(), blankIcons(), index);
+                    h.layer.setTabs(MuseAssets.tabLabels(), officialIcons(act), index);
                 } catch (Throwable ignored) {
                 }
             }
@@ -120,8 +120,51 @@ public final class MuseDockController {
         }
     }
 
-    private static Bitmap[] blankIcons() {
-        return new Bitmap[5];
+    /** 官方图标：运行时取宿主资源 aura_tab_*_outline_24 原图画成位图，不自绘。 */
+    private static Bitmap[] officialIcons(Activity act) {
+        Bitmap[] out = new Bitmap[5];
+        try {
+            android.content.res.Resources res = act.getResources();
+            String[] names = MuseAssets.iconNames();
+            float d = res.getDisplayMetrics().density;
+            int px = Math.max(1, (int) (24 * d));
+            for (int i = 0; i < names.length && i < out.length; i++) {
+                int id = res.getIdentifier(names[i] + "_outline_24", "drawable", MuseAssets.PKG);
+                if (id == 0) continue;
+                android.graphics.drawable.Drawable dr = res.getDrawable(id, act.getTheme());
+                if (dr == null) continue;
+                Bitmap bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+                dr.setBounds(0, 0, px, px);
+                dr.draw(new android.graphics.Canvas(bmp));
+                out[i] = bmp;
+            }
+        } catch (Throwable t) {
+            Glass.warnOnce("muse-icons", "Muse:官方图标取不到 " + t);
+        }
+        return out;
+    }
+
+    private static volatile String pendingSelectedKey;
+
+    /** 底栏宿主 composable 的 key 参数 = 宿主真实选中格，同步高亮（不点按冒充）。 */
+    static void noteHostKey(Object key) {
+        if (key == null) return;
+        String cls = key.getClass().getName();
+        pendingSelectedKey = cls;
+        String[] keys = orderKeys();
+        for (int i = 0; i < keys.length; i++) {
+            if (keys[i].equals(cls)) {
+                Holder h = CURRENT;
+                if (h != null && h.layer != null && h.selected != i) {
+                    h.selected = i;
+                    try {
+                        h.layer.setTabs(MuseAssets.tabLabels(),
+                                h.act == null ? new Bitmap[5] : officialIcons(h.act), i);
+                    } catch (Throwable ignored) {}
+                }
+                return;
+            }
+        }
     }
 
     // ------------------------------------------------------------------ attach
@@ -186,7 +229,7 @@ public final class MuseDockController {
 
             try {
                 layer.setAppearance(false, 2);
-                layer.setTabs(MuseAssets.tabLabels(), blankIcons(), 0);
+                layer.setTabs(MuseAssets.tabLabels(), officialIcons(act), 0);
             } catch (Throwable t) {
                 Glass.warnOnce("muse-setup", "Muse:玻璃层初始化失败 " + t);
             }

@@ -38,6 +38,13 @@ fi
 # 远端仓库还留着旧包路径与旧 keystore 名，构建前清掉/补名，
 # 保证 APK 里只有 com.hoverbar.app；本地这些路径不存在，全部空操作。
 rm -rf src/com/aurora src/io/github/offlineglass tools/gen_magnet_icons.py
+# 0.2.111 干净重写（连接器推不了文件删除）：远端还留着旧控制器/扫描/采样文件，
+# 构建前按白名单清掉，APK 里只有新树；本地这些文件已删，全部空操作。
+rm -f src/com/hoverbar/app/BarProbe.java
+find src/com/hoverbar/app/apps -type f \( -name '*.java' -o -name '*.kt' \) \
+  ! -name '*Spec.java' ! -name '*Entry.java' ! -name 'HostRegistry.java' \
+  ! -name 'DouyinSideRail.java' ! -name 'MuseAssets.java' ! -name 'MuseBarHook.java' \
+  ! -name 'MuseDockController.java' ! -name 'TelecomEntryImpl.java' -delete
 if [ ! -f keystore/hoverbar.jks ] && [ -f keystore/aurora.jks ]; then
   cp keystore/aurora.jks keystore/hoverbar.jks
 fi

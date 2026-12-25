@@ -115,6 +115,9 @@ public final class MuseBarHook {
                     if (!isHost) {
                         // 底栏单格：把 key / 点击回调记给控制器；Dock 活着时这一格不画（藏原生栏）。
                         MuseDockController.noteItem(args);
+                    } else if (args != null && args.length > 2) {
+                        // 底栏宿主的 key = 真实选中格。
+                        MuseDockController.noteHostKey(args[2]);
                     }
                     long now = SystemClock.uptimeMillis();
                     if (isHost) lastHostHitAt = now; else lastItemHitAt = now;
@@ -124,7 +127,7 @@ public final class MuseBarHook {
                     }
                     if (isHost && hit <= 5) {
                         Glass.log("Muse:底栏探针 " + label + " 命中#" + hit + " 来源=钩子/" + sig
-                                + " key=" + lastKeyClass + " 来源注=" + probeWindow());
+                                + " key=" + lastKeyClass);
                     }
                     if (isHost && hit == 1) {
                         Evidence.ok("认栏", 0L, "钩子/" + sig, label + " " + lastKeyClass);
@@ -149,40 +152,4 @@ public final class MuseBarHook {
         }
     }
 
-    /** 窗口侧线索：一眼能看出 ComposeView 是不是整屏一块、大小多少。 */
-    private static String probeWindow() {
-        try {
-            Activity a = Glass.topActivity();
-            if (a == null) return "Activity=null";
-            View decor = a.getWindow() == null ? null : a.getWindow().getDecorView();
-            if (decor == null) return "Activity=" + a.getClass().getName() + " decor=null";
-            String compose = "无";
-            try {
-                ViewGroup g = (decor instanceof ViewGroup) ? (ViewGroup) decor : null;
-                if (g != null) {
-                    java.util.ArrayDeque<View> q = new java.util.ArrayDeque<View>();
-                    q.add(g);
-                    int budget = 800;
-                    while (!q.isEmpty() && budget-- > 0) {
-                        View v = q.poll();
-                        if (v == null) continue;
-                        String cn = v.getClass().getName();
-                        if (cn.contains("AndroidComposeView")) {
-                            compose = cn + " " + v.getWidth() + "x" + v.getHeight();
-                            break;
-                        }
-                        if (v instanceof ViewGroup) {
-                            ViewGroup vg = (ViewGroup) v;
-                            for (int i = 0; i < vg.getChildCount(); i++) q.add(vg.getChildAt(i));
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-            return "Activity=" + a.getClass().getName() + " decor=" + decor.getClass().getName()
-                    + " " + decor.getWidth() + "x" + decor.getHeight() + " ComposeView=" + compose;
-        } catch (Throwable t) {
-            return "探针窗口失败 " + t;
-        }
-    }
 }

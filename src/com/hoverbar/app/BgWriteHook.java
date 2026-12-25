@@ -54,9 +54,9 @@ public final class BgWriteHook {
         n += hook("setBackgroundColor", int.class, 0) ? 1 : 0;
         n += hook("setBackgroundResource", int.class, 0) ? 1 : 0;
         n += hook("setForeground", Drawable.class, 0) ? 1 : 0;
-        n += hook("setAlpha", float.class, 1) ? 1 : 0;
+        // setAlpha 不钩：显隐/透明度跟随原生，模块不压 alpha。
         hooked = n;
-        Glass.log("背景写入钩子 挂上 " + n + "/6（宿主写回的底色/透明度直接吞掉）");
+        Glass.log("背景写入钩子 挂上 " + n + "/5（宿主写回的底色/透明度直接吞掉）");
     }
 
     /**

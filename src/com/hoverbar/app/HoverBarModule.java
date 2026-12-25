@@ -8,7 +8,7 @@ import io.github.libxposed.api.XposedModuleInterface;
 /**
  * 模块入口（libxposed API 102，{@code META-INF/xposed/java_init.list} 里登记这一个类）。
  *
- * <p>只做三件事：绑定本代模块实例、按包名把宿主分发到 21 家各自入口、热重载时先拆旧代再接管。
+ * <p>只做三件事：绑定本代模块实例、按包名把宿主分发到 22 家各自入口、热重载时先拆旧代再接管。
  * 任何一家的判据/图标/页面逻辑都不在这里（各在 {@code apps/<app>/}）。
  *
  * <p>与旧版（api-82 {@code IXposedHookLoadPackage.handleLoadPackage}）的时序差异：
@@ -135,61 +135,44 @@ public final class HoverBarModule extends XposedModule {
         return Thread.currentThread().getContextClassLoader();
     }
 
-    /** 按包名把宿主分发到 21 家各自入口（只分派，不含任何一家逻辑）。 */
+    /** 按包名把宿主分发到 22 家各自入口（只分派，不含任何一家逻辑）。 */
     private void dispatch(String pkg, ClassLoader cl) {
         if (pkg == null) return;
         // 电信壳检测实验（2026-12-21）：字面量包名最先分发，进电信入口前
         // 不求值任何别家 Assets.PKG。还闪=与分发顺序无关，指向壳扫注入本身。
         if ("com.ct.client".equals(pkg)) { com.hoverbar.app.apps.telecom.TelecomEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.qq.QqEntry.HOST.equals(pkg)) { com.hoverbar.app.apps.qq.QqEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.dewu.DewuAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.dewu.DewuEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.xhs.XhsAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.xhs.XhsEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.alipay.AlipayAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.alipay.AlipayEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.aliyun.AliyunAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.aliyun.AliyunEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.douyin.DouyinAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.douyin.DouyinEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.fanqie.FanqieAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.fanqie.FanqieEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.instagram.InstagramAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.instagram.InstagramEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.jd.JdAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.jd.JdEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.kuaishou.KuaishouAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.kuaishou.KuaishouEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.momo.MomoAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.momo.MomoEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.pdd.PddAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.pdd.PddEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.simu.SimuAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.simu.SimuEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.taobao.TaobaoAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.taobao.TaobaoEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.tencentpioneer.TxfAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.tencentpioneer.TxfEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.tieba.TiebaAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.tieba.TiebaEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.unicom.UnicomAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.unicom.UnicomEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.xianyu.XianyuAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.xianyu.XianyuEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.youtube.YoutubeAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.youtube.YoutubeEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.wechat.WechatAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.wechat.WechatEntry.install(pkg, cl); return; }
-        if (com.hoverbar.app.apps.muse.MuseAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.muse.MuseEntry.install(pkg, cl); return; }
-        // 21 家以外不装载（作用域外本就不会进来）。
+        if (com.hoverbar.app.apps.wechat.WechatSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.wechat.WechatEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.qq.QqSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.qq.QqEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.youtube.YoutubeSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.youtube.YoutubeEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.xhs.XhsSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.xhs.XhsEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.xianyu.XianyuSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.xianyu.XianyuEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.taobao.TaobaoSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.taobao.TaobaoEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.pdd.PddSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.pdd.PddEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.dewu.DewuSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.dewu.DewuEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.tieba.TiebaSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.tieba.TiebaEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.aliyun.AliyunSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.aliyun.AliyunEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.tencentpioneer.TxfSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.tencentpioneer.TxfEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.fanqie.FanqieSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.fanqie.FanqieEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.douyin.DouyinSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.douyin.DouyinEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.kuaishou.KuaishouSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.kuaishou.KuaishouEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.jd.JdSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.jd.JdEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.unicom.UnicomSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.unicom.UnicomEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.momo.MomoSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.momo.MomoEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.instagram.InstagramSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.instagram.InstagramEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.simu.SimuSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.simu.SimuEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.alipay.AlipaySpec.PKG.equals(pkg)) { com.hoverbar.app.apps.alipay.AlipayEntry.install(pkg, cl); return; }
+        if (com.hoverbar.app.apps.muse.MuseSpec.PKG.equals(pkg)) { com.hoverbar.app.apps.muse.MuseEntry.install(pkg, cl); return; }
+        // 22 家以外不装载（作用域外本就不会进来）。
     }
 
-    /** 热重载后把 Dock 立刻挂回当前页面（否则要等用户切一次页面才回来）。 */
+    /** 热重载后把 Dock 立刻挂回当前页面（原生栏还在树上时重新对齐）。 */
     private static void reAttach(Activity a) {
         String pkg = a.getPackageName();
         if (pkg == null) return;
-        if ("com.ct.client".equals(pkg)) { com.hoverbar.app.apps.telecom.TelecomDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.qq.QqEntry.HOST.equals(pkg)) { com.hoverbar.app.apps.qq.QqDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.dewu.DewuAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.dewu.DewuDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.xhs.XhsAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.xhs.XhsDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.alipay.AlipayAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.alipay.AlipayDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.aliyun.AliyunAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.aliyun.AliyunDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.douyin.DouyinAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.douyin.DouyinDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.fanqie.FanqieAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.fanqie.FanqieDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.instagram.InstagramAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.instagram.InstagramDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.jd.JdAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.jd.JdDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.kuaishou.KuaishouAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.kuaishou.KuaishouDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.momo.MomoAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.momo.MomoDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.pdd.PddAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.pdd.PddDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.simu.SimuAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.simu.SimuDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.taobao.TaobaoAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.taobao.TaobaoDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.tencentpioneer.TxfAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.tencentpioneer.TxfDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.tieba.TiebaAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.tieba.TiebaDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.unicom.UnicomAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.unicom.UnicomDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.xianyu.XianyuAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.xianyu.XianyuDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.youtube.YoutubeAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.youtube.YoutubeDockController.attach(a); return; }
-        if (com.hoverbar.app.apps.wechat.WechatAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.wechat.WxDockController.onAnyResume(a); return; }
-        if (com.hoverbar.app.apps.muse.MuseAssets.PKG.equals(pkg)) { com.hoverbar.app.apps.muse.MuseEntry.attach(a); return; }
+        if (com.hoverbar.app.apps.muse.MuseSpec.PKG.equals(pkg)) {
+            com.hoverbar.app.apps.muse.MuseEntry.attach(a);
+            return;
+        }
+        NativeBarDock.attach(a);
     }
 }
