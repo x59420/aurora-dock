@@ -3150,14 +3150,14 @@ public final class UnifiedDock {
                 if (inner.size() >= 2) {
                     if (CELLS_CONTAINER_LOGGED.add(viewName(container)
                             + inner.size())) {
-                        Glass.log(hostName + ":格子容器认到 "
+                        Glass.log(spec.label() + ":格子容器认到 "
                                 + viewName(container) + " 子格=" + inner.size());
                     }
                     return inner;
                 }
             }
             Glass.warnOnce("cells-container-miss-" + viewName(bar),
-                    hostName + ":格子容器没认到（#"
+                    spec.label() + ":格子容器没认到（#"
                             + spec.cellContainerId()
                             + " TabWidget 不在锚点子树3层内，直接子层="
                             + bar.getChildCount() + "），不凑格挂载");
