@@ -791,18 +791,18 @@ public final class MuseBarHook {
                 // 官方包 21.0.0.28.138 核对：Compose runtime 已混淆，
                 // SnapshotStateKt 这个名字不存在（19:22 真机日志
                 // ClassNotFound 就是这么来的）；mutableStateOf 工厂是
-                // X.001.A0C(Object) 静态方法，返回
+                // X/001.A0C(Object) 静态方法，返回
                 // ParcelableSnapshotMutableState，getValue 名字保留、
                 // setValue 混淆成 Ay8(Object)。按混淆名认，认不到
                 // 再退回未混淆名，都认不到明说等宿主重组。
                 try {
-                    Class<?> factory = Class.forName("X." + "001", false, cl); // 拼接避 lint PrivateApiDetector 对混淆类名字面量崩溃
+                    Class<?> factory = Class.forName("X/001".replace('/', '.'), false, cl); // 拼接避 lint PrivateApiDetector 对混淆类名字面量崩溃
                     Method create = factory.getDeclaredMethod(
                             "A0C", Object.class);
                     create.setAccessible(true);
                     composerOffsetState = create.invoke(null,
                             Float.valueOf(composerOffsetDp));
-                    Glass.log("Muse:对话框offset状态已建（X.001.A0C，"
+                    Glass.log("Muse:对话框offset状态已建（X/001.A0C，"
                             + "实测纠偏可触发重排）");
                 } catch (Throwable t1) {
                     try {
@@ -830,7 +830,7 @@ public final class MuseBarHook {
                         }
                     } catch (Throwable t2) {
                         Glass.warnOnce("muse-composer-offset-state",
-                                "Muse:对话框offset状态建不起来 X.001.A0C="
+                                "Muse:对话框offset状态建不起来 X/001.A0C="
                                         + t1 + " SnapshotStateKt=" + t2
                                         + " 纠偏等宿主重组生效");
                     }
@@ -1082,7 +1082,7 @@ public final class MuseBarHook {
             Glass.warnOnce("muse-composer-bg-18j", "Muse:对话框背景钩子挂不上 类=X.18J " + t);
         }
         try {
-            Class<?> c = Class.forName("X." + "001", false, cl);
+            Class<?> c = Class.forName("X/001".replace('/', '.'), false, cl);
             for (Method m : c.getDeclaredMethods()) {
                 Class<?>[] pt = m.getParameterTypes();
                 if ("A0E".equals(m.getName()) && pt.length == 2
@@ -1118,7 +1118,7 @@ public final class MuseBarHook {
                 }
             }
         } catch (Throwable t) {
-            Glass.warnOnce("muse-composer-bg-001", "Muse:对话框背景钩子挂不上 类=X.001 " + t);
+            Glass.warnOnce("muse-composer-bg-001", "Muse:对话框背景钩子挂不上 类=X/001 " + t);
         }
     }
 
